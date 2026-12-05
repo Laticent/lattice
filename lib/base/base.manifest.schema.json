@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://lattice.laticent.io/base.manifest.schema.json",
+  "$id": "https://lattice.style/schemas/base.manifest.schema.json",
   "title": "Lattice base manifest",
   "description": "lib/base/base.manifest.json: every class word a slide accepts without a component declaring it, grouped, and every front-matter register with the groups it stamps. See engineering/decisions/2026-11-19-deterministic-authoring-audit.md W5.",
   "type": "object",

@@ -1,4 +1,4 @@
-import { currentSlide, expect, gotoStudio, openArchitect, railButtons, setEditorContent, shareExport, test, toastText } from '../studio-fixture';
+import { currentSlide, expect, gotoStudio, openCoach, railButtons, setEditorContent, shareExport, test, toastText } from '../studio-fixture';
 
 // Persona: an exec prepping a board update. Goal: draft a ~6-slide quarterly
 // deck, have the Coach score it board-ready, and walk out with a PDF. The test
@@ -36,19 +36,19 @@ test('an exec drafts a quarterly deck, the Coach scores it board-ready, and it e
 	// The Coach scores it with the REAL engine scorecard — an overall out of 100 and a
 	// per-dimension read. The persona's goal is a BOARD-READY grade, so that bar is the
 	// oracle, not merely "some grade rendered".
-	await openArchitect(page);
+	await openCoach(page);
 	await expect(page.getByText('Deck read')).toBeVisible();
 
 	// WAIT for THIS deck's assessment. The Coach re-assesses on every source change behind a
 	// 400ms debounce, and while it re-runs it keeps the PREVIOUS deck's card on screen —
 	// StudioShell.tsx swaps in the "Assessing" skeleton only when there is no scorecard at
-	// all, which after the seeded deck is never. So reading straight after openArchitect
+	// all, which after the seeded deck is never. So reading straight after openCoach
 	// races the SEEDED deck's grade: it returned "A−\n90 / 100" (the seed's), while this
 	// deck scores 100/A. Polling for the top band is both the wait and the assertion, and it
 	// discriminates — the stale `A−` can never satisfy it, so this cannot pass on stale state.
 	// WAIT for THIS deck's assessment, then assert on it. The Coach re-assesses behind a
 	// 400ms debounce and keeps the PREVIOUS deck's card on screen while it re-runs, so
-	// reading straight after openArchitect races the SEEDED deck's grade. Polling is both
+	// reading straight after openCoach races the SEEDED deck's grade. Polling is both
 	// the wait and the assertion.
 	//
 	// TWO grades now, not one "NN / 100": Craft (genre-blind authoring quality) and Style

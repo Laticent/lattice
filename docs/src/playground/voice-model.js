@@ -1,6 +1,6 @@
 // The Drawing Board — the VoiceModel adapter (the read-aloud voice ladder).
 //
-// Twin of architect-model.js: one interface, rungs behind capability/connection
+// Twin of mastro-model.js: one interface, rungs behind capability/connection
 // detection. This adapter is a BYTE SOURCE — it synthesizes audio BYTES and never
 // branches on the rung for the caller; every public call always resolves (falling
 // through to a silent/null floor), so a missing voice degrades to "no audio"
@@ -28,7 +28,7 @@ import { wavBlob } from '../../../lib/core/speech-pcm.mjs';
 import { isLiteDevice } from '../lib/device-lite.js';
 import { healTarget } from '../lib/model-family.js';
 // CDN entrypoint for the in-browser engine (no npm dep; loaded on demand the
-// first time the user summons the local voice). Mirrors architect-model.js.
+// first time the user summons the local voice). Mirrors mastro-model.js.
 // The two on-device tiers this module writes through to. Both are plain, node-safe JS
 // with the same no-alias/no-TS constraint as this file (see the header) — the import
 // graph stays loadable under `node --test`, and both degrade to no-ops without a DOM.
@@ -56,7 +56,7 @@ const WASM_Q8 = { dtype: 'q8', device: 'wasm' };
 // and returns a RAW audio byte stream (mp3) — NOT a chat message with base64 deltas.
 // (An earlier version wrongly went through chat-completions with a non-TTS model, so
 // no audio ever came back.) CORS-enabled for the browser, authenticated with the SAME
-// key the architect model already holds.
+// key the Mastro model already holds.
 // Docs: https://openrouter.ai/docs/guides/overview/multimodal/tts
 // TTS models: https://openrouter.ai/api/v1/models?output_modalities=speech
 const OR_SPEECH_URL = 'https://openrouter.ai/api/v1/audio/speech';
@@ -93,9 +93,9 @@ function langSubtag(tag) {
 const PREVIEW_TEXT = 'This is how your slides will sound.';
 
 // OpenRouter pricing strings are per-character (TTS) USD; convert to per-MILLION,
-// same convention + edge cases as architect-model.js's orPricePerM twin (kept as a
+// same convention + edge cases as mastro-model.js's orPricePerM twin (kept as a
 // tiny local copy, not an import — this file must stay plain-Node-loadable with no
-// dependency on architect-model.js's larger, browser-leaning import graph. See the
+// dependency on mastro-model.js's larger, browser-leaning import graph. See the
 // Node-loadable-by-design note at the top of this file).
 function orPricePerM(raw) {
   if (raw == null || (typeof raw === 'string' && raw.trim() === '')) return null;
@@ -104,7 +104,7 @@ function orPricePerM(raw) {
 }
 
 // The OpenRouter TTS-capable model catalog — public + unauthenticated, same shape
-// contract as architect-model.js's chat-model listModels(): id/name/pricing, PLUS
+// contract as mastro-model.js's chat-model listModels(): id/name/pricing, PLUS
 // `voices` — the model's published `supported_voices` array straight off the live
 // catalog response. This is the single source of truth for every voice dropdown
 // (docs/src/components/studio/tts-voice-catalog.ts derives from it) — no more
@@ -405,8 +405,8 @@ function wavLike(buf) {
 // CALLER (Suono) plays them — this module no longer owns playback. speechSynthesis
 // is special-cased (it plays itself); silent is the floor (produces nothing).
 
-// OpenRouter TTS — a fetch on the architect's existing OAuth key. Deck text leaves
-// the device (gated by the same consent the architect connect flow already takes).
+// OpenRouter TTS — a fetch on Mastro's existing OAuth key. Deck text leaves
+// the device (gated by the same consent the Mastro connect flow already takes).
 /**
  * A provider's refusal as an Error the voice scheduler can act on (docs/src/playground/voice-scheduler.js): the HTTP `status`, the
  * `Retry-After` header when the provider sent one, and `kind` from the shared provider-error classifier, so a 429 that
@@ -881,7 +881,7 @@ export const SENTENCE_PAUSE_MS = { ',': 60, ';': 105, ':': 105, '.': 165, '!': 1
 // NOTE: no `= false`/`= 'db'` default on any destructured param here — a defaulted
 // binding makes tsc (checkJs) infer the param type as ONLY the properties that HAVE
 // a default (e.g. `{ keyPrefix?: string }`), which drops getOpenRouterKey and breaks
-// every typed caller (read-aloud.ts, architect.ts's Studio bridge). Default inside
+// every typed caller (read-aloud.ts, mastro.ts's Studio bridge). Default inside
 // the body instead — `=== true` / `|| 'db'` below are already correct for undefined,
 // so an inline default is unnecessary anyway.
 // The two deadlines are injectable ONLY so tests can reach them without burning wall clock.
@@ -2017,7 +2017,7 @@ export function createVoiceModel({ getOpenRouterKey, getSettings, fetchImpl, all
       };
     },
     // Summon the in-browser Kokoro model (the deliberate ~80 MB download). Mirrors
-    // architect-model's summon()/loadUniversal(). Surfaces progress; never throws
+    // mastro-model's summon()/loadUniversal(). Surfaces progress; never throws
     // into the caller's flow beyond an explicit reject the UI can show.
     async loadKokoro(onProgress, signal) { return loadKokoroOnce(onProgress, signal); },
     // Start the desktop default's download in the background, if it applies and has not
@@ -2089,7 +2089,7 @@ export function createVoiceModel({ getOpenRouterKey, getSettings, fetchImpl, all
 }
 
 // Announce a voice-tier change so live surfaces re-evaluate what they offer
-// (mirrors architect-model's db-model-changed event).
+// (mirrors mastro-model's db-model-changed event).
 function emitChange() {
   if (!hasWindow) return;
   try { window.dispatchEvent(new Event('db-voice-changed')); } catch {}

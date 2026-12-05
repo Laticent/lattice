@@ -1,4 +1,4 @@
-// THE PACKAGE'S ES ENTRY HOLDS THE COMMONJS CONTRACT. `@laticent/lattice` and `@laticent/lattice/engine` resolve to
+// THE PACKAGE'S ES ENTRY HOLDS THE COMMONJS CONTRACT. `@laticent/lattice` resolves to
 // lib/engine/index.mjs, an ES module in front of the CommonJS engine (owner, 2026-11-30: the entry ships before 1.0,
 // the inside converts after it; followups.d/3500-p1-engine-es-modules.md). These tests hold three things:
 // - `import` offers exactly the names `require` returns, so a name added to the engine and missed here fails;
@@ -101,10 +101,23 @@ test('require and import of the entry return the engine object itself', async ()
 	assert.equal(ns.render, engine.render, 'a named export must be the engine function itself');
 });
 
-test("the package's root and ./engine resolve to the ES entry", () => {
+test("the package's root is the ES entry, and the only engine path (#3776)", () => {
 	const { exports } = JSON.parse(fs.readFileSync(MANIFEST, 'utf8'));
 	assert.equal(exports['.'], './lib/engine/index.mjs');
-	assert.equal(exports['./engine'], './lib/engine/index.mjs');
+	const others = Object.entries(exports).filter(([k, v]) => k !== '.' && v === './lib/engine/index.mjs').map(([k]) => k);
+	assert.deepEqual(others, [], 'a second subpath names the engine; 1.0 has one');
+});
+
+// THE PUBLIC API IS SIX NAMES (#3776; README.md "The engine API"). A name added to the engine object, or to an
+// engine createEngine() returns, publishes it on npm for the life of 1.x; it must be documented first.
+test('the engine publishes exactly the documented names', () => {
+	const engine = require(ENGINE);
+	const PUBLIC = ['addThemes', 'createEngine', 'geometry', 'hasTheme', 'languages', 'render'];
+	assert.deepEqual(Object.keys(engine).sort(), PUBLIC);
+	assert.deepEqual(Object.keys(engine.createEngine()).sort(), PUBLIC.filter((n) => n !== 'createEngine'));
+	const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+	const table = readme.slice(readme.indexOf('### The engine API'), readme.indexOf('### Render to PDF'));
+	for (const name of PUBLIC) assert.match(table, new RegExp('`' + name + '[`(]'), `README.md's engine API table does not document ${name}`);
 });
 
 test('nothing the engine loads uses top-level await', async () => {

@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { type ArchitectModel, loadChatAgent } from './architect';
+import { loadChatAgent, type MastroModel } from './mastro';
 
 // The clip, followed from the chat agent to the model call: what `model.complete` is handed is what goes on the wire,
 // so a `video_url` part that is missing here is a clip the provider never sees.
@@ -12,7 +12,7 @@ function fakeModel() {
 		openRouterModelPrice: () => ({ promptPerM: 1, completionPerM: 1 }),
 		listOpenRouterModels: async () => [{ id: 'google/gemini-3.8-flash', vision: true, video: true, aliasSlug: null }],
 		complete,
-	} as unknown as ArchitectModel;
+	} as unknown as MastroModel;
 	return { model, complete };
 }
 

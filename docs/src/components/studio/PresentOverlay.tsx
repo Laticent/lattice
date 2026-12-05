@@ -1122,7 +1122,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// Autoplay = read-aloud that chains across slides. Refs (declared above, near the
 	// narration state the projection-upgrade guard reads) let the once-bound onFinish read
 	// live position/intent without re-binding the reader each slide.
-	// The deck's term registry (`terms:`, with the `acronyms:` and `lexicon:` it absorbs), parsed from
+	// The deck's term registry (`terms:`), parsed from
 	// front-matter. Author pronunciations beat the built-in dictionary, the symbol commons and the
 	// patterns, on BOTH the live reader and the warm-ahead prefetch (same map → cache keys match).
 	const terms = React.useMemo(() => termsSpokenMap(frontMatter), [frontMatter]);

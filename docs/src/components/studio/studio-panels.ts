@@ -14,7 +14,7 @@ const withAuthoring = <T,>(load: Promise<T>): Promise<T> =>
 export const sharePanel = lazyPanel('Share', () => withAuthoring(import('./ShareSheet')).then((m) => m.ShareSheet));
 export const workspacePanel = lazyPanel('Workspace settings', () => import('./WorkspaceSheet').then((m) => m.WorkspaceSheet));
 export const slideSettingsPanel = lazyPanel('Slide settings', () => withAuthoring(import('./SlideContext')).then((m) => m.SlideContextBody));
-export const chatPanel = lazyPanel('Chat', () => import('./ArchitectChat').then((m) => m.ArchitectChat));
+export const chatPanel = lazyPanel('Chat', () => import('./MastroChat').then((m) => m.MastroChat));
 export const libraryPanel = lazyPanel('The Library', () => import('./Library').then((m) => m.Library));
 export const lensesPanel = lazyPanel('Reader views', () => import('./LensesPanel').then((m) => m.LensesPanel));
 export const slidePickerPanel = lazyPanel('New slide', () => import('./SlidePicker').then((m) => m.SlidePicker));

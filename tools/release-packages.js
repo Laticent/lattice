@@ -18,8 +18,9 @@
  * missing or private stops before it opens a PR, rather than publishing an engine whose
  * dependencies 404. The two differ only by PENDING and PENDING_RENAMES, which excuse, for the
  * default check alone, a publish-set package an open PR is about to make public or rename into
- * place. Both are empty today: #3451 made markup and lastra public, and #3488 renamed
- * segno-markdown to segno-languages.
+ * place. Both are empty today: #3451 made markup (now ordito) and lastra public, #3488 renamed
+ * segno-markdown to segno-languages, and #3776 renamed ltt to battuta and markup to ordito in
+ * the same commit that moved every reference, so nothing was left pending.
  *
  * Decision: engineering/decisions/2026-10-07-first-npm-release.md §11.
  */
@@ -33,14 +34,14 @@ const ENGINE = '@laticent/lattice';
 /** The owner's 1.0.0 list: the engine and twelve libraries (2026-11-23). */
 const PUBLISH_SET = Object.freeze([
   ENGINE,
+  '@laticent/battuta',
   '@laticent/cadenza',
   '@laticent/calco',
   '@laticent/fluido',
   '@laticent/lastra',
   '@laticent/lente',
-  '@laticent/ltt',
-  '@laticent/markup',
   '@laticent/mosaico',
+  '@laticent/ordito',
   '@laticent/segno',
   '@laticent/segno-languages',
   '@laticent/squadra',

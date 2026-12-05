@@ -69,7 +69,7 @@ for (const { copy, source, make } of COPIES) {
 test('the copy exports exactly what the package entry exports', async () => {
   const cjs = require('../../../lib/core/css-tokens.js');
   const r = await esbuild.build({
-    entryPoints: [path.join(ROOT, 'docs/src/lib/segno-markdown/css/index.ts')],
+    entryPoints: [path.join(ROOT, 'docs/src/lib/segno-languages/css/index.ts')],
     bundle: true, write: false, format: 'cjs', platform: 'neutral', tsconfigRaw: '{}', logLevel: 'silent',
   });
   const mod = { exports: {} };
@@ -85,7 +85,7 @@ test('the HTML copies read what the package entry reads', async () => {
   const { makeScanHtml } = require('../../../lib/core/html-ref-reader.js');
   const scan = makeScanHtml(require('../../../lib/core/html-ref.generated.js'));
   const r = await esbuild.build({
-    entryPoints: [path.join(ROOT, 'docs/src/lib/segno-markdown/html/index.ts')],
+    entryPoints: [path.join(ROOT, 'docs/src/lib/segno-languages/html/index.ts')],
     bundle: true, write: false, format: 'cjs', platform: 'neutral', tsconfigRaw: '{}', logLevel: 'silent',
   });
   const mod = { exports: {} };
@@ -164,7 +164,7 @@ test(`${rel(G.FM_FENCE)} holds the package's fence parser and driver byte for by
 test('the fence copy exports exactly what the package entry exports, and reads the same block', async () => {
   const copy = await import('../../../lib/core/front-matter-fence.mjs');
   const r = await esbuild.build({
-    entryPoints: [path.join(ROOT, 'docs/src/lib/segno-markdown/front-matter/index.ts')],
+    entryPoints: [path.join(ROOT, 'docs/src/lib/segno-languages/front-matter/index.ts')],
     bundle: true, write: false, format: 'cjs', platform: 'neutral', tsconfigRaw: '{}', logLevel: 'silent',
   });
   const mod = { exports: {} };

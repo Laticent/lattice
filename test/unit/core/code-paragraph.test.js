@@ -7,7 +7,7 @@
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const { codeParagraphs, codeParagraphAt, trailingCodeParagraph } = require('../../../lib/core/code-paragraph');
-const { findTopLevelTag } = require('@laticent/markup');
+const { findTopLevelTag } = require('@laticent/ordito');
 const { __findTopLevelEyebrowForTest: findTopLevelEyebrow } = require('../../../lib/forms/cell/masthead/masthead.transform');
 const { mulberry32 } = require('../../helpers/regex-differential');
 const { charReads } = require('../../helpers/work-count');

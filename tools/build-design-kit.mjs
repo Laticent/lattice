@@ -53,7 +53,7 @@ const SKILLS_OUT = path.join(ROOT, 'design', 'kit', 'skills');
 const INDEX_OUT = path.join(ROOT, 'design', 'kit', 'index.json');
 const DIST = path.join(ROOT, 'dist', 'design-kit');
 const STARTER_THEME = 'themes/indaco/indaco.css';
-const LICENSE_SRC = 'docs/src/lib/ltt/LICENSE'; // the Apache-2.0 text every @laticent library ships
+const LICENSE_SRC = 'docs/src/lib/battuta/LICENSE'; // the Apache-2.0 text every @laticent library ships
 const LICENSE_ID = 'Apache-2.0';
 const DESCRIPTION_MAX = 200;
 

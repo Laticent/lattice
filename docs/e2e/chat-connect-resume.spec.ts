@@ -38,7 +38,7 @@ for (const [w, h] of [
 		await gotoStudio(page);
 		await openChatAtWidth(page, w);
 		// No model: the author asks anyway, and is sent to connect one.
-		await page.getByRole('textbox', { name: 'Message the Architect' }).fill('hi');
+		await page.getByRole('textbox', { name: 'Message Mastro' }).fill('hi');
 		await page.getByRole('button', { name: 'Send', exact: true }).click();
 		// Wait for the turn to END, on its own visible signal: the chat's notice naming what to connect. (Waiting for "a
 		// dialog that mentions a model" matched the phone's chat sheet itself, so the test stored the key and reloaded

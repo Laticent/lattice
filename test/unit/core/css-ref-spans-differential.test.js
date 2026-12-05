@@ -1,5 +1,5 @@
 /**
- * `cssRefSpans` reads CSS through a generated Segno parser (docs/src/lib/segno-markdown/css/grammar.ts). The
+ * `cssRefSpans` reads CSS through a generated Segno parser (docs/src/lib/segno-languages/css/grammar.ts). The
  * hand-written tokenizer it replaced is frozen in tools/segno-legacy/css-ref-spans.js, and the two
  * must return the same spans, field for field, on every input: a span the new reader drops is a
  * fetch the sanitizer no longer sees (HARD RULE #22).

@@ -5,8 +5,8 @@
 // Studio's first load does not carry it (docs/route-budget.json).
 
 import { decodeGift, extractGiftToken, GiftLinkError } from '../../../../lib/core/gift-link.mjs';
-import { architectModel, type CloudProvider } from './architect';
 import { guessProvider, KEY_PROVIDER_INFO } from './key-providers';
+import { type CloudProvider, mastroModel } from './mastro';
 
 export { guessProvider, KEY_PROVIDER_INFO };
 
@@ -38,7 +38,7 @@ export async function saveProviderKey(provider: CloudProvider, raw: string): Pro
 	const looks = guessProvider(key);
 	if (looks && looks !== provider) return { ok: false, note: `That looks like ${/^[AEIOU]/.test(KEY_PROVIDER_INFO[looks].label) ? 'an' : 'a'} ${KEY_PROVIDER_INFO[looks].label} key — add it on the ${KEY_PROVIDER_INFO[looks].label} row.` };
 	if (!info.shape.test(key)) return { ok: false, note: info.shapeNote };
-	const m = await architectModel();
+	const m = await mastroModel();
 	if (!m) return { ok: false, note: 'AI is unavailable in this environment.' };
 	let status: number;
 	if (provider === 'openrouter') {
@@ -66,30 +66,30 @@ export function saveOpenRouterKey(raw: string) {
 	return saveProviderKey('openrouter', raw);
 }
 
-// The key-list helpers live here, not in architect.ts, so the eager Studio chunk does not carry
+// The key-list helpers live here, not in mastro.ts, so the eager Studio chunk does not carry
 // them: only the lazily loaded Workspace sheet and its Privacy tab call them (docs/route-budget.json).
 /** Remove every stored AI key — OpenRouter and the direct providers (Privacy & Data → clear). */
 export async function disconnectAllProviders(): Promise<void> {
-	const m = await architectModel();
+	const m = await mastroModel();
 	if (m?.disconnectAllProviders) m.disconnectAllProviders();
 	else m?.disconnectOpenRouter?.();
 }
 
 /** Remove one provider's key. A selection that used it stays and reads "needs a key". */
 export async function removeProviderKey(provider: CloudProvider): Promise<void> {
-	const m = await architectModel();
+	const m = await mastroModel();
 	if (provider === 'openrouter') m?.disconnectOpenRouter?.();
 	else m?.removeProviderKey?.(provider);
 }
 
 /** The providers holding a key in this browser, for the API key tab. */
 export async function providersWithKeys(): Promise<CloudProvider[]> {
-	const m = await architectModel();
+	const m = await mastroModel();
 	return m?.providersWithKeys?.() ?? [];
 }
 
 /** Select the chat model of a provider that already holds a key. */
 export async function switchProvider(provider: CloudProvider): Promise<void> {
-	const m = await architectModel();
+	const m = await mastroModel();
 	m?.switchProvider?.(provider);
 }

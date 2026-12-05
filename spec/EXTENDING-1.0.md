@@ -2,8 +2,8 @@
 
 <!-- spec-parts
 schema: none: this document states rules, not a file shape
-reference: docs/src/lib/ltt/validate.ts lib/core/reopenable.js
-tests: docs/src/lib/ltt/conformance/ spec/conformance/lattice-file/
+reference: docs/src/lib/battuta/validate.ts lib/core/reopenable.js
+tests: docs/src/lib/battuta/conformance/ spec/conformance/lattice-file/
 -->
 
 **Version:** 1.0 · **Status:** Draft, for the owner's sign-off · **Date:** 2026-11-27 · **Owner:** @saden1 ·

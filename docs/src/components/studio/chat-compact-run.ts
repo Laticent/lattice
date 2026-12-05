@@ -1,6 +1,6 @@
 import { getSpendDeck, recordSpend } from '@/components/studio/ai/spend.js';
-import { architectModel, cloudBudgetBlock, estTokens, withStudioVoice } from './architect';
 import { SUMMARY_MAX_TOKENS, SUMMARY_SYSTEM } from './chat-compact';
+import { cloudBudgetBlock, estTokens, mastroModel, withStudioVoice } from './mastro';
 
 // The one model call behind "Compact conversation". Its own module, loaded when the button is
 // pressed, so the prompt text and this code stay out of the Studio's startup bundle.
@@ -14,7 +14,7 @@ export type CompactOutcome = { status: 'ok'; summary: string; cost: number } | {
 
 export async function summarizeChat(transcript: string, deckLang?: string): Promise<CompactOutcome> {
 	if (!transcript.trim()) return { status: 'nochange' };
-	const model = await architectModel();
+	const model = await mastroModel();
 	if (!model || model.availability().generation !== 'openrouter') return { status: 'offline' };
 	const blk = await cloudBudgetBlock(model, transcript, estTokens(SUMMARY_SYSTEM), SUMMARY_MAX_TOKENS);
 	if (blk) return { status: 'blocked', note: blk };

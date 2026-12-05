@@ -462,6 +462,7 @@
       "verdict": "unknown",
       "why": "recheck cannot model it: look-ahead assertion"
     },
+    "/(^|[{,\\s])expansion\\s*:\\s*\\S/": "safe",
     "/(^|[{,]\\s*)(format|copy)(\\s*(?=[,}]))/g": {
       "verdict": "unknown",
       "why": "recheck cannot model it: look-ahead assertion"
@@ -1386,6 +1387,7 @@
     "/\\r\\n|[\\n\\r\\u2028\\u2029]/": "safe",
     "/\\r\\n|\\r|\\n/": "safe",
     "/\\r\\n|\\r|\\n/g": "safe",
+    "/\\s#/": "safe",
     "/\\s$/": "safe",
     "/\\s*!important\\s*$/i": "polynomial",
     "/\\s*$/": "polynomial",
@@ -1807,7 +1809,6 @@
     "/^([-*]|\\d+\\.)\\s+\\S/": "safe",
     "/^([-+*#>])(?=\\s|$)/": "safe",
     "/^([A-Za-z0-9][\\w.&/-]*)\\s*:\\s*([\\s\\S]*)$/": "safe",
-    "/^([A-Za-z0-9][\\w.&/-]*)\\s*:\\s*(\\S[\\s\\S]*)$/": "safe",
     "/^([A-Za-z0-9_]\\w*)/": "safe",
     "/^([A-Za-z][A-Za-z0-9+.-]*):/": "safe",
     "/^([A-Za-z][\\w-]*)[ \\t]*:/": "safe",
@@ -1893,7 +1894,7 @@
     "/^(absolute|fixed)$/": "safe",
     "/^(accTitle|accDescr)\\b/i": "safe",
     "/^(acronyms|lexicon|terms)[ \\t]*:/": "safe",
-    "/^(acronyms|lexicon|terms)[ \\t]*:[ \\t]*$/": "safe",
+    "/^(acronyms|lexicon|terms)[ \\t]*:[ \\t]*(#.*)?$/": "safe",
     "/^(agenda|contents|table of contents)$/i": "safe",
     "/^(autonumber|activate|deactivate|title|accTitle|accDescr|link|links|properties|rect|box)\\b/i": "safe",
     "/^(bar|line)\\b\\s*(.*?)\\s*\\[([^\\]]*)\\]$/i": "polynomial",
@@ -2261,7 +2262,6 @@
     "/^[A-Za-z0-9:/;,+=._%-]$/": "safe",
     "/^[A-Za-z0-9=,:#!?@.+-]*$/": "safe",
     "/^[A-Za-z0-9][A-Za-z0-9_-]*$/": "safe",
-    "/^[A-Za-z0-9][\\w.&/-]*\\s*:/": "safe",
     "/^[A-Za-z0-9_-]+$/": "safe",
     "/^[A-Za-z0-9_-]+/": "safe",
     "/^[A-Za-z0-9_:.-]+$/": "safe",

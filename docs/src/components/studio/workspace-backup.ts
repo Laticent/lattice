@@ -177,7 +177,7 @@ export async function packWorkspace(now: number, report?: PackReport): Promise<B
 	if (unreadableScenes.length) {
 		zip.file('library-unreadable-scenes.json', JSON.stringify(unreadableScenes.map((s) => ({ name: s.name, label: s.label, reason: s.reason, specVersion: s.specVersion, record: s.raw })), null, 2));
 	}
-	// Reference docs are user-imported content (the Architect's brand guidelines
+	// Reference docs are user-imported content (Mastro's brand guidelines
 	// etc.) — as much "the workspace" as the decks are.
 	if (refdocs.length) {
 		// A PDF is binary in the Library but base64 text in this file: the format older versions read, so a backup

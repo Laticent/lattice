@@ -31,8 +31,8 @@ const NAMED_AS_OLD = /\b(?:old|older|legacy|lint error|migrat\w*)\b/i;
 
 /** The AI prompt sources: each one writes the slide syntax a model then copies. */
 const PROMPT_SOURCES = Object.freeze([
-  'docs/src/lib/architect-knowledge.js',
-  'docs/src/components/studio/architect-agent.ts',
+  'docs/src/lib/mastro-knowledge.js',
+  'docs/src/components/studio/mastro-agent.ts',
   'lib/core/deck-settings.prose.js',
   'lib/core/deck-settings.js',
   'lib/layout/ai.js',

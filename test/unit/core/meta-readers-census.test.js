@@ -73,7 +73,7 @@ const CENSUS = [
   ['lib/packages/rename.js', S, 'rewrites class tokens in place inside the comment bytes, and in a record\'s class-shaped fields; the shared reader unquotes'],
   ['lib/playground/index.js', M, 'chartsNeeded reads comment text through commentBodies'],
   // ── Strip, skip, tokenize or escape only (17) ───────────────────────────
-  ['docs/src/components/studio/architect-agent.ts', M, 'the outline reads each slide\'s class through meta-edit readMetaField (§15, slice A); the rest strips comments'],
+  ['docs/src/components/studio/mastro-agent.ts', M, 'the outline reads each slide\'s class through meta-edit readMetaField (§15, slice A); the rest strips comments'],
   ['docs/src/lib/caret-probe.ts', S, 'only strips, skips or tokenizes comments'],
   ['docs/src/lib/deck-outline/deck-outline.ts', S, 'only strips, skips or tokenizes comments'],
   ['docs/src/lib/playground-controller.ts', M, 'classTokenLine and detectComponent read the first spot class through class-entries classEntries (§15, slice A)'],
@@ -100,7 +100,9 @@ const PINNED = { 'docs/src/components/studio/pane-probe.ts': 'docs/src/component
 describe('the reader census (design note §14)', () => {
   const note = fs.readFileSync(path.join(ROOT, 'engineering/decisions/2026-10-17-meta-record.md'), 'utf8');
   const section = note.slice(note.indexOf('## 14. Appendix'));
-  const listed = [...section.matchAll(/^- `([^`]+)`$/gm)].map((m) => m[1]);
+  // A file renamed after the note was written. The note is history and keeps the old path.
+  const RENAMED = { 'docs/src/components/studio/architect-agent.ts': 'docs/src/components/studio/mastro-agent.ts' };
+  const listed = [...section.matchAll(/^- `([^`]+)`$/gm)].map((m) => RENAMED[m[1]] ?? m[1]);
 
   test('every file the note lists has a decision here, and nothing else is claimed', () => {
     const have = new Set(CENSUS.map(([f]) => f));

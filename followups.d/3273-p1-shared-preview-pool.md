@@ -18,7 +18,7 @@ why now   — The owner asked that the empty-deck start grid use "the shared pre
             cap. PR 3273 ships the start grid on its own 4-frame pool, made once per session and reused (0 new frames over
             two type-and-Undo cycles, Chromium and WebKit).
 where     — docs/src/components/studio/preview-pool.tsx (the kernel), and its hosts: SlidePicker.tsx, LayoutMenu.tsx,
-            StudioMap.tsx, SlideOverview.tsx, ReshapePicker.tsx, ArchitectChat.tsx, EmptyDeckStart.tsx, PrintOptionsPanel.tsx,
+            StudioMap.tsx, SlideOverview.tsx, ReshapePicker.tsx, MastroChat.tsx, EmptyDeckStart.tsx, PrintOptionsPanel.tsx,
             StudioShell.tsx (the Coach list).
 done when — every Studio grid draws its tiles from one pool with one global frame cap, a frame is never created twice for
             the same slot across surfaces, and the session's frame count stays at or under that cap however many surfaces

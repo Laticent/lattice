@@ -404,7 +404,7 @@ describe('chart-family.applyToDom — the rebuild guard', () => {
     assert.notEqual(ticks(sec), mono,
       'the axis kept its mono tick count while the CSS moved to the hand face');
     assert.equal(ticks(sec), ganttKernel.buildGanttChart(
-      require('@laticent/markup').extractFirstList(GANTT.match(/<ul>[\s\S]*<\/ul>/)[0]).inner,
+      require('@laticent/ordito').extractFirstList(GANTT.match(/<ul>[\s\S]*<\/ul>/)[0]).inner,
       { window: '2026-01-01 .. 2027-03-31' }, undefined, true,
     ).match(/class="gantt-tick"/g).length, 'the rebuild must match what the engine builds');
   });

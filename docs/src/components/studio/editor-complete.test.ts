@@ -455,8 +455,8 @@ describe('front-matter registers — keys and values', () => {
 	});
 
 	it('does not complete a register value on an indented line (a nested map entry)', () => {
-		// `lexicon:` takes arbitrary word keys; `  cards: …` there is data, not the register.
-		expect(done('---\nlexicon:\n  cards: ')).toEqual([]);
+		// `terms:` takes arbitrary word keys; `  cards: …` there is data, not the register.
+		expect(done('---\nterms:\n  cards: ')).toEqual([]);
 		// …and never outside the front matter.
 		expect(done('---\ntitle: x\n---\n\ncards: ')).toEqual([]);
 	});
@@ -776,7 +776,7 @@ describe('altFromAssetName / inCollageSlide', () => {
 });
 
 describe('frontMatterKeyAt — the hover over a front-matter key', () => {
-	const doc = '---\nfinish: halo\nplugins: [icons]\nicon: bare\n  lexicon: x\n---\n\n## A\n';
+	const doc = '---\nfinish: halo\nplugins: [icons]\nicon: bare\n  terms: x\n---\n\n## A\n';
 	const at = (lineNo: number, col: number) => {
 		const lines = doc.split('\n');
 		const from = lines.slice(0, lineNo - 1).reduce((n, l) => n + l.length + 1, 0);

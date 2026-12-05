@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadAuthoring } from '@/playground/authoring-door.js';
 import { getClassTokens } from '../../lib/slide-directives';
-import { connectOpenRouter, generateDescription, useArchitectStatus } from './architect';
+import { connectOpenRouter, generateDescription, useMastroStatus } from './mastro';
 import { SlideContextBody } from './SlideContext';
 import { listComments } from './slide-comments';
 
@@ -11,20 +11,20 @@ import { listComments } from './slide-comments';
 beforeAll(() => loadAuthoring());
 
 
-// The architect module is a network/model boundary — mock it so the confirm-gate +
-// Connect tests drive state deterministically. `useArchitectStatus` defaults to a
+// The Mastro module is a network/model boundary — mock it so the confirm-gate +
+// Connect tests drive state deterministically. `useMastroStatus` defaults to a
 // cloud-connected model (so the Generate button shows); a test flips it to offline.
-vi.mock('./architect', () => ({
+vi.mock('./mastro', () => ({
 	generateDescription: vi.fn(),
 	connectOpenRouter: vi.fn(() => Promise.resolve()),
-	useArchitectStatus: vi.fn(() => ({ openRouterReady: true })),
+	useMastroStatus: vi.fn(() => ({ openRouterReady: true })),
 }));
 const mockGenerate = vi.mocked(generateDescription);
 const mockConnect = vi.mocked(connectOpenRouter);
-const mockStatus = vi.mocked(useArchitectStatus);
+const mockStatus = vi.mocked(useMastroStatus);
 
 beforeEach(() => {
-	mockStatus.mockReturnValue({ openRouterReady: true } as ReturnType<typeof useArchitectStatus>);
+	mockStatus.mockReturnValue({ openRouterReady: true } as ReturnType<typeof useMastroStatus>);
 	mockConnect.mockClear();
 });
 
@@ -556,7 +556,7 @@ describe('SlideContextBody controls', () => {
 	});
 
 	it('with no cloud model, the Description offers a Connect button instead of Generate', async () => {
-		mockStatus.mockReturnValue({ openRouterReady: false } as ReturnType<typeof useArchitectStatus>);
+		mockStatus.mockReturnValue({ openRouterReady: false } as ReturnType<typeof useMastroStatus>);
 		setup('<!-- @meta{layout=kpi} -->\n\n# Q3');
 		await goTab('Notes');
 		// Generate is gone (it can't work without cloud); a one-tap Connect stands in.
@@ -567,7 +567,7 @@ describe('SlideContextBody controls', () => {
 	});
 
 	it('once a cloud model is connected, the Description shows Generate (not Connect)', async () => {
-		mockStatus.mockReturnValue({ openRouterReady: true } as ReturnType<typeof useArchitectStatus>);
+		mockStatus.mockReturnValue({ openRouterReady: true } as ReturnType<typeof useMastroStatus>);
 		setup('<!-- @meta{layout=kpi} -->\n\n# Q3');
 		await goTab('Notes');
 		expect(screen.getByRole('button', { name: /generate/i })).toBeTruthy();

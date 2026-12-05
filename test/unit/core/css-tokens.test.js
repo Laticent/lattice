@@ -5,7 +5,7 @@
  * non-ASCII names). The inputs leave out the four places the tokenizer differs from the spec on purpose, which its
  * header lists (numbers, `\` before a newline, a `-` that starts no name), and one where css-tree differs from the
  * spec and from browsers: a `url` name spelled with escapes (`u\72l(`), which css-tree reads as a function. That one
- * is pinned below on its own, to the reading the CSS grammar's header (docs/src/lib/segno-markdown/css/grammar.ts) records from Chromium. css-tree also keeps the
+ * is pinned below on its own, to the reading the CSS grammar's header (docs/src/lib/segno-languages/css/grammar.ts) records from Chromium. css-tree also keeps the
  * newline that ends a bad string inside the token, where the spec and Chromium read it as whitespace, and ends a bad
  * url that closes on an escape at the end of the input one past the end; `oracle` corrects both. Seeded (HARD RULE #32).
  */

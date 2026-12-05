@@ -11,7 +11,7 @@ swimlane: engineering/decisions/2026-10-22-preview-baseline-oct-8-vs-frame.md
 
 why now   — the owner asked why a deck-wide syntax check runs while typing, and deferred the change ("we will
             revisit"). The slide you edit already shows its own error through the render; the check only grounds
-            the Architect chat, and `checkDraft` already runs it on the Architect's drafts.
+            the Mastro chat, and `checkDraft` already runs it on Mastro's drafts.
 where     — docs/src/components/studio/StudioShell.tsx (the `diagramSignature` effect, ~line 3558).
 progress  — 2026-10-23: engineering/decisions/2026-10-23-diagram-check-at-chat-send.md has the measured cost (1 preview draw + 6
             check draws per diagram edit) and recommends check-at-send; default keep. Waiting on the owner.

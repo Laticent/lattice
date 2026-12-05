@@ -1,7 +1,7 @@
 // Studio reference documents — user-supplied grounding for AI generation (#640).
 //
 // A user attaches their OWN material (brand guide, an existing deck, a content
-// brief) so the Architect grounds theme / component / deck generation in it
+// brief) so Mastro grounds theme / component / deck generation in it
 // instead of generic defaults. This is the LEGITIMATE use of file input, decided
 // in engineering/decisions/2026-06-29-studio-spend-budget.md § "Knowledge file":
 // it ADDS a capability (costed honestly — the user pays tokens for their own

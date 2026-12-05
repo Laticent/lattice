@@ -22,7 +22,7 @@ why now   — Four items from #3113, checked against main (164ecfa):
             4. OpenRouter's activation delay for a freshly minted key was never seen live (the `minted: true`
                path). The sandbox proxy could not show a minted key's first model call.
 where     — openrouter.ai settings (1); test/unit/cli/build-pick-list.test.js:266 and tools/build-docs-portal.js
-            `renderPickMd` (2); docs/src/components/studio/architect.ts `TRUNCATION_NOTE` and the note near line
+            `renderPickMd` (2); docs/src/components/studio/mastro.ts `TRUNCATION_NOTE` and the note near line
             830 (3); the Studio's `writeOpenRouterKey(key, { minted: true })` path (4).
 done when — (1) the owner confirms the key is deleted; (2) the ceiling is re-justified with measured headroom, or
             the list is trimmed; (3) a clamped reply's note names the key's limit; (4) a minted key's first call is

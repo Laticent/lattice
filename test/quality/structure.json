@@ -62,7 +62,7 @@
       "cohesion": 1
     },
     {
-      "part": "@laticent/ltt",
+      "part": "@laticent/battuta",
       "layer": 0,
       "files": 10,
       "lines": 2094,
@@ -72,7 +72,7 @@
       "cohesion": 1
     },
     {
-      "part": "@laticent/markup",
+      "part": "@laticent/ordito",
       "layer": 0,
       "files": 9,
       "lines": 1722,

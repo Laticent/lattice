@@ -7,7 +7,7 @@
 // #1/#15 — reuse, don't reinvent). Everything here is pure (no DOM, no fetch) so
 // both consumers and the unit tests can import it freely.
 //
-// A catalog entry is the shape architect-model.js `listOpenRouterModels()` yields:
+// A catalog entry is the shape mastro-model.js `listOpenRouterModels()` yields:
 //   { id, name, promptPerM, completionPerM, contextLength, maxOutput, vision }
 // where the per-million prices are already normalized (null = "pricing varies").
 
@@ -17,7 +17,7 @@ import { MODELS } from '../../../lib/models-config.js';
 // → 4.6 → 5) stays featured without an edit AND a retired id can't strand the
 // list (the old pinned `claude-3.5-sonnet`/`claude-3.5-haiku` 404'd — #614).
 // `inSet` prefix-matches these against the LIVE catalog; the connect-time default
-// in architect-model.js is the `~*-latest` alias of the Sonnet family.
+// in mastro-model.js is the `~*-latest` alias of the Sonnet family.
 export const OR_FEATURED = MODELS.openrouter.chatFeatured;
 
 // Strong performers that punch above their price (the "Value" lens) — family

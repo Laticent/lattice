@@ -5,7 +5,7 @@ theme: indaco
 pagination: true
 profile: teaching
 header: "Semantic Testing · Deep dive"
-acronyms:
+terms:
   API: { expansion: application programming interface }
   CPU: { expansion: central processing unit }
   SAST: { expansion: static application security testing }

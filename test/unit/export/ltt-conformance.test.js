@@ -6,33 +6,33 @@ const path = require('node:path');
 
 // THE LTT CONFORMANCE FIXTURES, AGAINST THE COPY THE PLAYER SHIPS.
 //
-// docs/src/lib/ltt/position.test.ts runs the same fixtures against the TypeScript source. That
+// docs/src/lib/battuta/position.test.ts runs the same fixtures against the TypeScript source. That
 // is not the code a recipient runs: the exported player carries `positionAt`, `makeCursor` and
 // `unpackTrack` as SOURCE TEXT, serialized with `.toString()` and evaluated in a scope that holds
 // nothing else. And the Studio's copy of that text comes out of the docs site's PRODUCTION bundle,
 // which is minified — the docs bundle has broken an inlined kernel through minifier renames before
-// (player-core.mjs `playerJs`). So this file minifies the ltt package the way a production bundle
+// (player-core.mjs `playerJs`). So this file minifies the battuta package the way a production bundle
 // does, inlines each kernel exactly as `playerJs` does, and runs every fixture through the result
 // (2026-09-24-lattice-timing-track.md §5, "Inlining").
 
 const ROOT = path.join(__dirname, '../../..');
-const FIXTURES = path.join(ROOT, 'docs/src/lib/ltt/conformance');
+const FIXTURES = path.join(ROOT, 'docs/src/lib/battuta/conformance');
 
 /** `var name = <source>` in an empty scope — the player's kernel block, verbatim in shape. */
 function inline(fn, name) {
 	return new Function(`"use strict"; var ${name} = ${fn.toString()}; return ${name};`)();
 }
 
-/** The ltt package, bundled and MINIFIED by esbuild, then imported. Renamed module-scope bindings
+/** The battuta package, bundled and MINIFIED by esbuild, then imported. Renamed module-scope bindings
  *  are exactly what this exercises: a kernel that leans on one breaks here the way it would in a
  *  Studio export. esbuild is not the docs site's minifier (Vite 8 minifies with rolldown/Oxc), but
  *  it is the one installed at the root, where this suite runs; any minifier renames module-scope
- *  bindings. docs/src/lib/ltt/inlined.test.ts runs the same fixtures through rolldown itself, in
+ *  bindings. docs/src/lib/battuta/inlined.test.ts runs the same fixtures through rolldown itself, in
  *  the docs workspace where rolldown is installed. */
 async function minifiedLtt() {
 	const esbuild = require('esbuild');
 	const out = await esbuild.build({
-		entryPoints: [path.join(ROOT, 'docs/src/lib/ltt/index.ts')],
+		entryPoints: [path.join(ROOT, 'docs/src/lib/battuta/index.ts')],
 		bundle: true,
 		minify: true,
 		format: 'esm',
@@ -57,7 +57,7 @@ const fixtures = fs
 	.map((f) => JSON.parse(fs.readFileSync(path.join(FIXTURES, f), 'utf8')));
 
 for (const [label, load] of [
-	['unminified', () => import('@laticent/ltt')],
+	['unminified', () => import('@laticent/battuta')],
 	['minified', minifiedLtt],
 ]) {
 	test(`the inlined ${label} kernels pass every conformance fixture`, async () => {

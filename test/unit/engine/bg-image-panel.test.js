@@ -7,7 +7,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { render, createEngine } = require('../../../lib/engine');
-const { readClassAttr } = require('@laticent/markup');
+const { readClassAttr } = require('@laticent/ordito');
 
 const lastSection = (html) => (String(html).match(/<section\b[^>]*>/g) || []).pop() || '';
 const engineSaysImage = (md) => /\bimage\b/.test(readClassAttr(lastSection(render(md.replace(/!\[A\]\([^)]*\)/g, 'MARK'), {}).html)));

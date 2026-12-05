@@ -3,7 +3,7 @@ theme: indaco
 pagination: true
 progress-track: on
 glossary: auto
-acronyms:
+terms:
   ARR:
     definition: Annual recurring revenue
 ---

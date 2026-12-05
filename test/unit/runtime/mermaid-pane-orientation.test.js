@@ -15,6 +15,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM } = require('jsdom');
 const engine = require('../../../lib/engine');
+const doors = require('../../../lib/engine/doors.js');
 const { reorientMermaidForPortrait } = require('../../../lib/plugins/mermaid/shared/reorient');
 
 const REPO = path.join(__dirname, '..', '..', '..');
@@ -36,18 +37,18 @@ function stamped(src) {
 /** The orientation the CLI gives the fence opening on the line holding `probe`. */
 function fenceOrientation(src, probe) {
   const line = src.split('\n').findIndex((l) => l.includes(probe));
-  const pane = engine.paneOrientations(src).find((p) => p.lines.some(([a, b]) => line >= a && line < b));
+  const pane = doors.paneOrientations(engine, src).find((p) => p.lines.some(([a, b]) => line >= a && line < b));
   return pane ? pane.orientation : 'deck';
 }
 
 describe('engine.paneOrientations — the CLI\'s answer before it bakes a fence', () => {
   test('matches the orientation render() stamps, on the demo deck and a tall/wide pair', () => {
     for (const src of [DECK, fs.readFileSync(path.join(REPO, 'examples/panes.md'), 'utf8'), fs.readFileSync(path.join(REPO, 'examples/panes-mermaid.md'), 'utf8')]) {
-      assert.deepEqual(engine.paneOrientations(src).map((p) => p.orientation), stamped(src));
+      assert.deepEqual(doors.paneOrientations(engine, src).map((p) => p.orientation), stamped(src));
     }
     assert.equal(fenceOrientation(DECK, '## A tall pane.') , 'deck', 'a masthead line is in no pane');
     const fences = DECK.split('\n').flatMap((l, i) => (l.startsWith('```mermaid') ? [i] : []));
-    const at = (line) => engine.paneOrientations(DECK).find((p) => p.lines.some(([a, b]) => line >= a && line < b)).orientation;
+    const at = (line) => doors.paneOrientations(engine, DECK).find((p) => p.lines.some(([a, b]) => line >= a && line < b)).orientation;
     assert.deepEqual(fences.map(at), ['portrait', 'landscape']);
   });
 
@@ -68,8 +69,8 @@ describe('engine.paneOrientations — the CLI\'s answer before it bakes a fence'
   });
 
   test('a deck with no panes, or one that splits them into slides, answers nothing', () => {
-    assert.deepEqual(engine.paneOrientations('# Just a slide\n'), []);
-    assert.deepEqual(engine.paneOrientations(DECK.replace('theme: indaco', 'theme: indaco\nsize: 9:16')), []);
+    assert.deepEqual(doors.paneOrientations(engine, '# Just a slide\n'), []);
+    assert.deepEqual(doors.paneOrientations(engine, DECK.replace('theme: indaco', 'theme: indaco\nsize: 9:16')), []);
   });
 });
 

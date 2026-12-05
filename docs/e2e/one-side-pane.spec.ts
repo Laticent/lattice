@@ -34,7 +34,7 @@ test.describe('desktop @crosswidth @webkit-tablet @gecko', () => {
 		await expect(chip).toBeVisible();
 		await expect(page.getByRole('button', { name: CHROME.library, exact: true }).first()).toHaveAttribute('aria-pressed', 'true');
 		await chip.click();
-		await expect(page.getByRole('textbox', { name: 'Message the Architect' })).toBeVisible();
+		await expect(page.getByRole('textbox', { name: 'Message Mastro' })).toBeVisible();
 		await expect(chip).toHaveCount(0);
 		// The title still fits beside the chip at the dock's default width.
 		// Drill in again, then close (the docked Library closes from its rail icon): the canvas, not Chat.
@@ -145,13 +145,13 @@ test.describe('phone @mobile @webkit-phone', () => {
 	test('a drill-in relabels the sheet\'s back chevron to its source, and the chevron returns there', async ({ page }) => {
 		await gotoStudio(page);
 		await page.getByRole('button', { name: CHROME.chat, exact: true }).first().click();
-		await expect(page.getByRole('textbox', { name: 'Message the Architect' })).toBeVisible();
+		await expect(page.getByRole('textbox', { name: 'Message Mastro' })).toBeVisible();
 		await page.getByRole('button', { name: 'Attach from your Library' }).click();
 		await page.getByRole('button', { name: 'Open Library ↗' }).click();
 		const back = page.getByRole('dialog').getByRole('button', { name: 'Back to Chat' });
 		await expect(back).toBeVisible();
 		await back.click();
-		await expect(page.getByRole('textbox', { name: 'Message the Architect' })).toBeVisible();
+		await expect(page.getByRole('textbox', { name: 'Message Mastro' })).toBeVisible();
 		await expect(page.getByRole('button', { name: 'Back to Chat' })).toHaveCount(0);
 	});
 });

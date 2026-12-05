@@ -15,7 +15,7 @@
 // line, hands the text to the pure functions, and shapes the result into
 // CodeMirror's { from, options, validFor }. Vocabulary (component catalog +
 // universal modifiers) comes from the page handoff the Drawing Board already
-// builds for the Architect's linter, so completion and lint speak the same
+// builds for the Coach's linter, so completion and lint speak the same
 // vocabulary; when it's absent (the single-component Specimen editor) the
 // class-directive and skeleton sources are simply inert.
 

@@ -35,7 +35,7 @@ function loadHighlighter(): Promise<Highlighter> {
 	return highlighterLoad;
 }
 
-// A fenced code block in an Architect reply. Rendered as a REACT component (NOT inside
+// A fenced code block in a Mastro reply. Rendered as a REACT component (NOT inside
 // the sanitized prose innerHTML) for two reasons the adversarial trio surfaced:
 //  1. XSS — each highlighted token is an escaped React text child, so model-authored
 //     code can never become live HTML (no post-sanitize innerHTML write path).

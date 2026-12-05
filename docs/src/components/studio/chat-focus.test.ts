@@ -4,12 +4,12 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { deckOutliner } from '@/lib/deck-outline';
 import { createFocusHub } from '@/lib/fuoco/hub';
-import { chatAgentDeps, loadArchitectAuthoring } from './architect';
-import { deckBrief, deckSlides } from './architect-agent';
 import { agentSystemParts, init as initChatAgent } from './chat-agent';
+import { chatAgentDeps, loadMastroAuthoring } from './mastro';
+import { deckBrief, deckSlides } from './mastro-agent';
 
 beforeAll(async () => {
-	await loadArchitectAuthoring();
+	await loadMastroAuthoring();
 	initChatAgent(chatAgentDeps());
 });
 

@@ -78,7 +78,7 @@ const SPECS = [
     title: 'LTT 1.0 — the Lattice Timing Track',
     description:
       'The normative specification for the Lattice Timing Track: one JSON file that says when each word of a narration is spoken, for a deck or a tour, with its encodings, staleness hash, timing functions and transport rules.',
-    intro: 'The reference implementation is the `@laticent/ltt` package.',
+    intro: 'The reference implementation is the `@laticent/battuta` package.',
   },
 ];
 

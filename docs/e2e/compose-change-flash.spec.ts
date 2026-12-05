@@ -57,7 +57,7 @@ test.describe('an outside change shown in Compose', () => {
 	});
 
 	test('an AI edit applied from the chat is shown on the line it rewrote', async ({ page }) => {
-		// The model is MOCKED, not spent (HARD RULE #24); the Architect's real edit and Apply path runs.
+		// The model is MOCKED, not spent (HARD RULE #24); Mastro's real edit and Apply path runs.
 		test.setTimeout(120_000);
 		await page.setViewportSize({ width: 1440, height: 900 });
 		await page.addInitScript(() => {
@@ -93,7 +93,7 @@ test.describe('an outside change shown in Compose', () => {
 		await gotoStudio(page);
 		await setEditorContent(page, DECK);
 		await openChat(page);
-		await page.getByRole('textbox', { name: 'Message the Architect' }).fill('Move the launch to Tuesday morning.');
+		await page.getByRole('textbox', { name: 'Message Mastro' }).fill('Move the launch to Tuesday morning.');
 		await page.getByRole('button', { name: 'Send', exact: true }).click();
 		await expect(page.getByText('Moved the launch to Tuesday morning.').first()).toBeVisible({ timeout: 60_000 });
 		await page.getByRole('button', { name: 'Compose — rich editor', exact: true }).first().click();

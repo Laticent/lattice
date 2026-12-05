@@ -16,10 +16,10 @@ const { assertLinearRegexes } = require('../../helpers/regex-trace');
 
 /**
  * The regexes the heatmap render guard below runs that tools/regex-census.json cannot hold: markdown-it's own rules,
- * @laticent/markup's, and patterns built at run time. recheck 4.6.2 (automaton) called each `safe` on 2026-11-23
+ * @laticent/ordito's, and patterns built at run time. recheck 4.6.2 (automaton) called each `safe` on 2026-11-23
  * unless its own reason says otherwise. A new one fails the guard until it is named here with a reason.
  */
-const SAFE_OUTSIDE_LIB = 'not a lib/** literal (markdown-it, @laticent/markup, or built at run time); recheck 4.6.2 automaton: safe, 2026-11-23';
+const SAFE_OUTSIDE_LIB = 'not a lib/** literal (markdown-it, @laticent/ordito, or built at run time); recheck 4.6.2 automaton: safe, 2026-11-23';
 const RENDER_PATH_ALLOW = {
   "/[.?*+^$[\\]\\\\(){}|-]/g": SAFE_OUTSIDE_LIB,
   "/<script type=\"application\\/lattice-export-settings\">[^<]*<\\/script>\\n?/g": SAFE_OUTSIDE_LIB,
@@ -39,13 +39,13 @@ const RENDER_PATH_ALLOW = {
   "/^(?:Mio|Mrd|mn|Md|Cr)$/": SAFE_OUTSIDE_LIB,
   "/[&<>\"]/": SAFE_OUTSIDE_LIB,
   "/<(\\/?)section(?![a-zA-Z0-9-])/gi": SAFE_OUTSIDE_LIB,
-  "/<!|<\\?|<(?:script|style|textarea)(?![a-zA-Z0-9-])|=\\s*(?:\"[^\"<>]*[<>]|'[^'<>]*[<>])|<\\/?[a-zA-Z][^<>]*</gi": "@laticent/markup, a workspace library outside lib/**; recheck: unknown. Every open-ended run stops at the next <, > or quote, so runs from different starts do not overlap",
+  "/<!|<\\?|<(?:script|style|textarea)(?![a-zA-Z0-9-])|=\\s*(?:\"[^\"<>]*[<>]|'[^'<>]*[<>])|<\\/?[a-zA-Z][^<>]*</gi": "@laticent/ordito, a workspace library outside lib/**; recheck: unknown. Every open-ended run stops at the next <, > or quote, so runs from different starts do not overlap",
   "/<(\\/?)([a-zA-Z][a-zA-Z0-9-]*)/y": SAFE_OUTSIDE_LIB,
   "/[>\"']/g": SAFE_OUTSIDE_LIB,
   "/(?:^|\\s)class=\"([^\"]*)\"/": SAFE_OUTSIDE_LIB,
   "/^(?:(?:USD|EUR|GBP|JPY|CHF|CNY|HKD|SGD|AUD|CAD|NZD|INR|BRL|ZAR|SEK|NOK|DKK|MXN|KRW|AED|SAR|ILS|PLN|CZK|HUF|TRY|THB|MYR|IDR|PHP|TWD|CLP|COP|PEN|ARS|EGP|NGN|KES|QAR|KWD|BHD|OMR|VND|PKR|BDT|ISK|RON|BGN)|(?:US|AU|A|CA|C|HK|NZ|SG|S|NT|MX|R)\\$|\\p{Sc})$/u": SAFE_OUTSIDE_LIB,
   "/<div\\s+class=\"(?:bar-figure|bullet-figure|ep-curve-figure|flowchart-figure|funnel-figure|gantt-chart|histogram-figure|hub-spoke-figure|journey-board|heatmap-figure|kanban-board|line-figure|map-figure|matrix-grid-figure|piechart-figure|progress-bars|radar-figure|quadrant-figure|risk-matrix-figure|roadmap-figure|scatter-figure|slope-figure|stacked-bar-figure|state-chart-figure|timeline-spine|tower-figure|waterfall-figure|word-cloud-canvas)\"[^>]*>/": "chart-frame.js BODY_RE, built from FIGURE_CLASSES at run time; recheck timed out on the alternation. Every start is a literal <div, and [^>]* stops at the first >",
-  "/\\bclass\\s*=\\s*([\"'])(.*?)\\1/i": "@laticent/markup readClassAttr; recheck: unknown (back-reference). The lazy value ends at the next matching quote on its line, and every later class= start supplies one",
+  "/\\bclass\\s*=\\s*([\"'])(.*?)\\1/i": "@laticent/ordito readClassAttr; recheck: unknown (back-reference). The lazy value ends at the next matching quote on its line, and every later class= start supplies one",
   "/<svg\\b|<\\/svg\\s*>/gi": SAFE_OUTSIDE_LIB,
   "/^\\s*<p(?:\\s[^>]*)?>\\s*<code[^>]*>(?:(?!<\\/code>)[\\s\\S])*<\\/code>\\s*<\\/p>/": "masthead.transform.js, regex-ok: anchored at ^ with no m flag, so it is tried at one position, and each piece is deterministic",
   "/(?<!\\s)\\s+data-debug(?:=\"[^\"]*\")?/g": "lib/engine/index.js, regex-ok: (?<!\\s) starts a match only at a blank run's first character, so each run is tried once",

@@ -4,10 +4,10 @@ theme: indaco
 pagination: true
 color-mode: dark
 footer: "Laticent · charts explained, not just read"
-acronyms:
-  EMEA: Europe, the Middle East and Africa
-  APAC: Asia Pacific
-  LATAM: Latin America
+terms:
+  EMEA: { expansion: "Europe, the Middle East and Africa" }
+  APAC: { expansion: Asia Pacific }
+  LATAM: { expansion: Latin America }
 ---
 
 <!-- @meta{layout=title, class=silent} -->

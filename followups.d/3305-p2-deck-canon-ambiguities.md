@@ -24,7 +24,7 @@ where     — `lib/authoring/deck-canon.js` (quoted in start.md §2 and in the S
               - "aim ~70 words of body" against the `content` skeleton's "under forty words".
               - "a human beat (a quote)": say to skip it when the brief has no quote, never invent one.
               - "both the title and the closing carry `silent`" (also in
-                `docs/src/lib/architect-knowledge.js` and the title/closing samples) against
+                `docs/src/lib/mastro-knowledge.js` and the title/closing samples) against
                 each manifest's `chrome` field, which already drops the header and page number
                 and keeps the footer on purpose. `silent` also drops the footer and the rail.
                 The owner leans to the manifest (2026-11-19); the skeletons follow it, the

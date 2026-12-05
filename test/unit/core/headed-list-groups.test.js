@@ -15,7 +15,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { createEngine } = require('../../../lib/engine');
-const { splitSections } = require('@laticent/markup');
+const { splitSections } = require('@laticent/ordito');
 const { headedListGroups, withGroupOrdinals } = require('../../../lib/core/split-envelope');
 const { carouselize } = require('../../../lib/core/carousel');
 const { loadAll } = require('../../../lib/components');

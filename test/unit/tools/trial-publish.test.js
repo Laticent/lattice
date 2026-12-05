@@ -30,17 +30,17 @@ test('publishSet is every non-private library under docs/src/lib/, and nothing e
     'packages/lattice': engine({}),
     'docs/src/lib/segno': { name: '@laticent/segno' },
     'docs/src/lib/cenno': { name: '@laticent/cenno', private: true },
-    'docs/src/lib/ltt': { name: '@laticent/ltt' },
+    'docs/src/lib/battuta': { name: '@laticent/battuta' },
     'tools/elsewhere': { name: '@laticent/elsewhere' },
   });
-  assert.deepEqual(publishSet(root), ['@laticent/ltt', '@laticent/segno']);
+  assert.deepEqual(publishSet(root), ['@laticent/battuta', '@laticent/segno']);
 });
 
 test('blockers is empty when every @laticent package the engine needs can be published', (t) => {
   const root = fixture(t, {
     'packages/lattice': engine({ '@laticent/segno': '^0.1.0' }),
-    'docs/src/lib/segno': { name: '@laticent/segno', dependencies: { '@laticent/ltt': '^0.1.0' } },
-    'docs/src/lib/ltt': { name: '@laticent/ltt' },
+    'docs/src/lib/segno': { name: '@laticent/segno', dependencies: { '@laticent/battuta': '^0.1.0' } },
+    'docs/src/lib/battuta': { name: '@laticent/battuta' },
     'docs/src/lib/cenno': { name: '@laticent/cenno', private: true }, // private, but nothing needs it
   });
   assert.deepEqual(blockers(root), []);
@@ -48,14 +48,14 @@ test('blockers is empty when every @laticent package the engine needs can be pub
 
 test('blockers names a private dependency, a private one reached through another, and a missing one', (t) => {
   const root = fixture(t, {
-    'packages/lattice': engine({ '@laticent/markup': '^0.1.0', '@laticent/segno': '^0.1.0', '@laticent/gone': '^1.0.0' }),
-    'docs/src/lib/markup': { name: '@laticent/markup', private: true },
+    'packages/lattice': engine({ '@laticent/ordito': '^0.1.0', '@laticent/segno': '^0.1.0', '@laticent/gone': '^1.0.0' }),
+    'docs/src/lib/ordito': { name: '@laticent/ordito', private: true },
     'docs/src/lib/segno': { name: '@laticent/segno', optionalDependencies: { '@laticent/lastra': '^0.1.0' } },
     'docs/src/lib/lastra': { name: '@laticent/lastra', private: true },
   });
   const found = blockers(root);
   assert.equal(found.length, 3, found.join('\n'));
-  assert.match(found.join('\n'), /@laticent\/markup \(needed by @laticent\/lattice\) is "private": true in docs\/src\/lib\/markup\/package\.json/);
+  assert.match(found.join('\n'), /@laticent\/ordito \(needed by @laticent\/lattice\) is "private": true in docs\/src\/lib\/ordito\/package\.json/);
   assert.match(found.join('\n'), /@laticent\/lastra \(needed by @laticent\/segno\) is "private": true/);
   assert.match(found.join('\n'), /@laticent\/gone \(needed by @laticent\/lattice\) is not a workspace/);
 });
@@ -92,7 +92,7 @@ test('pinnedOverrides pins single-version third-party names and leaves ours and 
       'node_modules/ansi-regex': { version: '6.1.0' },
       'node_modules/cliui/node_modules/ansi-regex': { version: '5.0.1' },
       'node_modules/@laticent/segno': { version: '0.1.0', link: true },
-      'node_modules/@laticent/markup': { version: '0.1.0' },
+      'node_modules/@laticent/ordito': { version: '0.1.0' },
       'docs/src/lib/segno': { version: '0.1.0' },
     },
   };
@@ -128,9 +128,9 @@ test('pinnedRegistries names a package whose publishConfig.registry would send i
   const root = fixture(t, {
     'packages/lattice': engine({}),
     'docs/src/lib/segno': { name: '@laticent/segno', publishConfig: { access: 'public' } },
-    'docs/src/lib/ltt': { name: '@laticent/ltt', publishConfig: { access: 'public', registry: 'https://npm.example/' } },
+    'docs/src/lib/battuta': { name: '@laticent/battuta', publishConfig: { access: 'public', registry: 'https://npm.example/' } },
   });
   const found = pinnedRegistries(root);
   assert.equal(found.length, 1);
-  assert.match(found[0], /@laticent\/ltt sets publishConfig\.registry \(https:\/\/npm\.example\/\)/);
+  assert.match(found[0], /@laticent\/battuta sets publishConfig\.registry \(https:\/\/npm\.example\/\)/);
 });

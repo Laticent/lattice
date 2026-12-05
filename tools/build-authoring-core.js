@@ -5,13 +5,13 @@
  *   lib/authoring/{lint-core,review-core,scorecard,notes-core}.js
  *     →  docs/src/playground/authoring-core.generated.js   (ESM, named exports)
  *
- * WHY a bundle: the Drawing Board's Architect / Coach panels run the SAME
+ * WHY a bundle: the Drawing Board's Mastro / Coach panels run the SAME
  * lint / review / scorecard checks as the Node CLI, so they import the repo's
  * pure CommonJS authoring cores. A *direct* `import x from '../../../lib/...'`
  * works in the Rollup BUILD (astro.config's commonjsOptions converts it) but
  * NOT in `astro dev`: Vite serves a source CJS file fetched over /@fs without
  * the CJS→ESM transform, so its `module.exports` reads as no `default` export
- * and the whole Architect <script> block fails to load (the panels go dead in
+ * and the whole Mastro <script> block fails to load (the panels go dead in
  * dev). esbuild bundling emits one in-root ESM module with real named exports
  * that Vite serves in dev AND Rollup ships in the build — the same fix the
  * Theme Studio (theme-core.generated.js) and Layout Studio
@@ -64,7 +64,7 @@ import deckProfiles from './deck-profiles.js';
 // needs to be extracted correctly: notesCore reads per-slide HTML, and deriving those
 // slides with a flat "next </section>" scan truncates any slide holding a hand-authored
 // <section>, silently emptying its notes. Bundled beside the channel that depends on it.
-import { splitSections as splitSectionsCore } from '@laticent/markup';
+import { splitSections as splitSectionsCore } from '@laticent/ordito';
 
 // This bundle's OWN copy of the boundary parser's admission switch, so a host that narrowed its
 // plugin set can point the lint's parser at the deck's admission (docs/src/lib/plugin-admission.ts).

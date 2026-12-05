@@ -16,7 +16,7 @@ const { DECK_SETTING_PROSE } = require('../../../lib/core/deck-settings.prose.js
 describe('model-facing strings (#3531)', () => {
   test('the edit-block protocol asks for the slide from its @meta line, with a fence that exists', async () => {
     // Writers emit `@meta` since #3433, and the authoring rules say there is no ```chart fence.
-    const { EDIT_PROTOCOL } = await import('../../../docs/src/components/studio/ai/architect-edits.js');
+    const { EDIT_PROTOCOL } = await import('../../../docs/src/components/studio/ai/mastro-edits.js');
     assert.match(EDIT_PROTOCOL, /give the WHOLE slide \(its `@meta\{…\}` line through its last line\)/);
     assert.doesNotMatch(EDIT_PROTOCOL, /_class/);
     assert.doesNotMatch(EDIT_PROTOCOL, /```chart/);
@@ -24,7 +24,7 @@ describe('model-facing strings (#3531)', () => {
 
   test('the authoring rules name no layout that does not exist', async () => {
     // `bleed` is a collage variant, not a layout; a full-slide photo is `image` with `class=full-bleed`.
-    const { AUTHORING_RULES } = await import('../../../docs/src/lib/architect-knowledge.js');
+    const { AUTHORING_RULES } = await import('../../../docs/src/lib/mastro-knowledge.js');
     const photo = AUTHORING_RULES.find((r) => r.startsWith('A photo is'));
     assert.ok(photo, 'the photo rule is present');
     assert.match(photo, /`class=full-bleed` behind the whole slide/);
@@ -38,7 +38,7 @@ describe('model-facing strings (#3531)', () => {
   });
 
   test('the glossary blurb names the registry it reads', () => {
-    // lib/core/glossary-auto.mjs builds from `terms:`, which absorbs `acronyms:` (2026-11-16-terms-registry.md).
+    // lib/core/glossary-auto.mjs builds from `terms:` (2026-11-16-terms-registry.md).
     assert.match(DECK_SETTING_PROSE.glossary.info, /built from the terms: definitions/);
     assert.doesNotMatch(DECK_SETTING_PROSE.glossary.info, /acronyms:/);
   });

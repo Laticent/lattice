@@ -13,8 +13,8 @@ import { modelDisplayName } from '@/lib/model-name';
 import { notify } from '@/lib/notify';
 import { CURATED, curate } from '@/lib/provider-registry.js';
 import { cn } from '@/lib/utils';
-import { type ArchitectStatus, type CloudProvider, listStudioModels, type ORModel, setStudioModel } from './architect';
 import { KEY_PROVIDER_INFO } from './key-providers';
+import { type CloudProvider, listStudioModels, type MastroStatus, type ORModel, setStudioModel } from './mastro';
 
 // A React port of the Drawing Board's model accordion (drawing-board-settings.js), reusing the
 // SAME curated lists + helpers from the shared catalog (or-catalog.js) so the surfaces can't
@@ -22,7 +22,7 @@ import { KEY_PROVIDER_INFO } from './key-providers';
 /** The catalog, the lens, the search and the selection — one hook so the Workspace accordion and
  *  the chat's header chip are the SAME picker rather than two that drift (HARD RULE #15). */
 export function useModelCatalog(
-	status: ArchitectStatus,
+	status: MastroStatus,
 	opts: {
 		onPicked?: (m: ORModel) => void;
 		enabled?: boolean;
@@ -190,8 +190,8 @@ export function ModelList({ catalog, searchRef, maxHeight = 280 }: { catalog: Re
 
 // The OpenRouter model picker — the Workspace accordion. Collapsed: the active model + its
 // meta line. Expanded: the shared ModelList. Only the model PROPOSES nothing here — this
-// just selects which OpenRouter model the architect calls.
-export function ModelPicker({ status }: { status: ArchitectStatus }) {
+// just selects which OpenRouter model Mastro calls.
+export function ModelPicker({ status }: { status: MastroStatus }) {
 	const [open, setOpen] = React.useState(false);
 	const searchRef = React.useRef<HTMLInputElement>(null);
 	const catalog = useModelCatalog(status, { onPicked: () => setOpen(false) });
@@ -233,7 +233,7 @@ export function ModelPicker({ status }: { status: ArchitectStatus }) {
 			    version here ("Sonnet 4") goes stale the moment that alias moves — and this line
 			    is the only place an author is ever told what they're spending on. */}
 			<p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
-				{provider === 'openrouter' ? 'Defaults to the latest Claude Sonnet.' : `The models your ${label} key can use. Until you pick one, the newest mid-priced model is used.`} Switch any time — the architect uses the selected model for every edit and chat.
+				{provider === 'openrouter' ? 'Defaults to the latest Claude Sonnet.' : `The models your ${label} key can use. Until you pick one, the newest mid-priced model is used.`} Switch any time — Mastro uses the selected model for every edit and chat.
 			</p>
 		</div>
 	);

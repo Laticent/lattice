@@ -37,9 +37,9 @@ contains:
    The manifest **owns the name** — the
    filename and this directive are projections of `manifest.json`'s `name`, and
    `check:ownership` fails if the three disagree. The directive stays in the CSS
-   (rather than being stamped into `dist/` like `@size`) because
-   `@laticent/lattice/themes/<name>.css` is a published export documented as a
-   Marp theme file, and Marp throws without it. A palette does **not** declare
+   (rather than being stamped into `dist/` like `@size`) because the file is
+   published as-is (`@laticent/lattice/themes/<name>.theme.css`, and in the Marp
+   kit and the Export-to-Marp bundle), and the engine and Marp both read it. A palette does **not** declare
    `@size` — the page box belongs to the engine's registry
    (`lib/core/sizes.js`), and the build stamps those directives into `dist/`.
    See `engineering/decisions/2026-08-16-size-registry-ownership.md` and

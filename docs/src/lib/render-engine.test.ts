@@ -51,7 +51,7 @@ describe('renderMarkdown', () => {
 	it('appends the auto-glossary slide on `glossary: auto` before handing source to PG.render', async () => {
 		const render = vi.fn().mockReturnValue({ html: '', css: '' });
 		const PG = { render, addThemes: vi.fn(), hasTheme: vi.fn() };
-		const src = '---\nglossary: auto\nacronyms:\n  ARR: { expansion: annual recurring revenue, definition: "Recurs yearly." }\n---\n\n# Deck\n';
+		const src = '---\nglossary: auto\nterms:\n  ARR: { expansion: annual recurring revenue, definition: "Recurs yearly." }\n---\n\n# Deck\n';
 		await renderMarkdown(PG, src, 'indaco');
 		const forwarded = render.mock.calls[0][0] as string;
 		expect(forwarded).toContain('<!-- @meta{layout=glossary} -->');
@@ -61,7 +61,7 @@ describe('renderMarkdown', () => {
 	it('is a byte-identical no-op for a deck without `glossary: auto`', async () => {
 		const render = vi.fn().mockReturnValue({ html: '', css: '' });
 		const PG = { render, addThemes: vi.fn(), hasTheme: vi.fn() };
-		const src = '---\nacronyms:\n  ARR: { expansion: annual recurring revenue, definition: "Recurs yearly." }\n---\n\n# Deck\n';
+		const src = '---\nterms:\n  ARR: { expansion: annual recurring revenue, definition: "Recurs yearly." }\n---\n\n# Deck\n';
 		await renderMarkdown(PG, src, 'indaco');
 		expect(render.mock.calls[0][0]).toBe(src); // unchanged — no opt-in
 	});

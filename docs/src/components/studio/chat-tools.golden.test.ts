@@ -1,10 +1,10 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { chatAgentDeps, loadArchitectAuthoring } from './architect';
-import { chatOfferedTools, createToolbox, EDIT_TOOLS } from './architect-agent';
 import { CHAT_MODES, TOOL_TIERS } from './chat-actions';
 import { init as initChatAgent, TOOL_ACTIVITY, TOOL_DRAFTING } from './chat-agent';
+import { chatAgentDeps, loadMastroAuthoring } from './mastro';
+import { chatOfferedTools, createToolbox, EDIT_TOOLS } from './mastro-agent';
 
 // WHAT THE MODEL SEES, FROZEN. The tool definitions a chat request carries are the head of the cached
 // prompt prefix: a changed byte re-bills the whole prefix and can change what the model does. The move
@@ -62,7 +62,7 @@ describe('the chat tool definitions are byte-identical to the frozen fixture', (
 // (the inversion on #3208 step 1). The dispatcher cannot see this; the manifests and the toolbox can.
 describe('every chat tool has a handler, and every handler a tool', () => {
 	beforeAll(async () => {
-		await loadArchitectAuthoring();
+		await loadMastroAuthoring();
 		initChatAgent(chatAgentDeps());
 	});
 	it('the toolbox handles exactly the chat-hosted use cases', () => {

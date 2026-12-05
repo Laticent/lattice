@@ -1,16 +1,16 @@
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('./architect', () => ({ loadUniversalModel: vi.fn(), setStudioTier: vi.fn(), summonWebLLM: vi.fn() }));
+vi.mock('./mastro', () => ({ loadUniversalModel: vi.fn(), setStudioTier: vi.fn(), summonWebLLM: vi.fn() }));
 
-import type { ArchitectStatus } from './architect';
+import type { MastroStatus } from './mastro';
 import { OnDeviceTier } from './OnDeviceTier';
 
 // The on-device chat models on a LITE device (engineering/decisions/2026-11-12-device-capability-tiers.md §4.2): the two
 // downloads stay listed, disabled, with the reason; the browser's built-in model, which downloads nothing, stays usable.
 // The tier is set on <html> by hand, so the runner's own machine never decides (HARD RULE #32).
 
-const status = { promptApi: 'available', webgpu: true, webllmReady: false, universalReady: false, readiness: null } as unknown as ArchitectStatus;
+const status = { promptApi: 'available', webgpu: true, webllmReady: false, universalReady: false, readiness: null } as unknown as MastroStatus;
 
 afterEach(() => document.documentElement.removeAttribute('data-device-tier'));
 

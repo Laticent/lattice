@@ -1343,7 +1343,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 	}, [compsKey, finishKey, classKey, paletteKey, modifierKey, registersKey, completionVocab, completionLoading]);
 
 	// Reconfigure the linter when the vocab set changes, so a freshly-saved finish
-	// stops being flagged `unknown-finish` inline (the Architect panel already reacts).
+	// stops being flagged `unknown-finish` inline (the Coach panel already reacts).
 	// biome-ignore lint/correctness/useExhaustiveDependencies: vocabSets/known are the reactive inputs; buildLint reads the live props.
 	React.useEffect(() => {
 		viewRef.current?.dispatch({ effects: lintComp.current.reconfigure(buildLint()) });

@@ -1,7 +1,7 @@
 import { Check, Eye, X } from 'lucide-react';
 import * as React from 'react';
 import { createPortal } from 'react-dom';
-import { sliceSlide, slideCount } from '@/components/studio/ai/architect-edits.js';
+import { sliceSlide, slideCount } from '@/components/studio/ai/mastro-edits.js';
 import { cn } from '@/lib/utils';
 import type { SingleSlideOptions } from '@/playground/single-slide-render';
 import { frontMatterBlock } from '../../lib/front-matter';

@@ -1,4 +1,4 @@
-import { tolerateRawtextClose } from '@laticent/markup';
+import { tolerateRawtextClose } from '@laticent/ordito';
 import MarkdownIt from 'markdown-it';
 import type { NodeSpec, Node as PMNode } from 'prosemirror-model';
 import { PLUGIN_GRAMMAR } from '../../../../lib/plugins/grammar.generated.mjs';

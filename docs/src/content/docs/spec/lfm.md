@@ -15,7 +15,7 @@ reference: lib/engine/index.js lib/authoring/lint-core.js lib/core/meta-door.mjs
 tests: spec/conformance/lfm/ tools/lfm-conformance.js
 -->
 
-**Version:** 1.0 · **Status:** Draft, for the owner's ratification at Lattice 1.0 · **Date:** 2026-11-27 · **Owner:** @saden1
+**Version:** 1.0 · **Status:** Release candidate; ratified by the owner to become Stable at Lattice 1.0.0 (2026-12-04, #3776) · **Date:** 2026-11-27 · **Owner:** @saden1
 **Follows:** [How the Lattice specs version and extend](https://github.com/Laticent/lattice/blob/main/spec/EXTENDING-1.0.md) (core, profiles, registries, prefixed
 names, unknown things, the version line).
 **License:** [CC-BY-4.0](#13-governance-and-license)

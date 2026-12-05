@@ -26,7 +26,7 @@ const core = require('../../../lib/authoring/lint-core');
 const { buildGanttChart, GANTT_GEOM, GANTT_GEOM_TALL, ganttGutter } = ganttKernel;
 const { LINE_HEIGHT } = require('../../../lib/plugins/chart-family/shared/svg-label.js');
 const { resetRenderIds } = require('../../../lib/core/render-ids');
-const { extractFirstList } = require('@laticent/markup');
+const { extractFirstList } = require('@laticent/ordito');
 const inner = (ul) => extractFirstList(ul).inner;
 
 // The gantt is SVG-native (2026-07-26): marks are <rect>/<polygon> in viewBox

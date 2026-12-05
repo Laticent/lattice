@@ -3,8 +3,8 @@ marp: true
 theme: indaco
 pagination: true
 header: "Lattice · chart axis grammar"
-acronyms:
-  SMB: small and mid-sized business
+terms:
+  SMB: { expansion: small and mid-sized business }
 ---
 
 <!-- @meta{layout=title, class=silent} -->

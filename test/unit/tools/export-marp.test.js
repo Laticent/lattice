@@ -245,7 +245,7 @@ describe('export-marp bundle (end-to-end)', () => {
     }
   });
 
-  // The auto-glossary APPENDS a whole slide from front-matter `acronyms:`. It is a
+  // The auto-glossary APPENDS a whole slide from front-matter `terms:`. It is a
   // source transform the recipient's Marp will never run, so the export must bake
   // it exactly like splits — before #1256 the exported deck was one slide short,
   // and the slide before it still announced "the next slide is generated".

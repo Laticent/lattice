@@ -55,7 +55,7 @@ spec. A rule ID listed here must never appear in a spec (the same test checks).
 |---|---|---|---|
 | `note-key-retired` | error / warning | — | An old note key, which the engine no longer reads, so the line reaches nothing: a `say:` or `caption:` comment (now `@say`), a `describe:` comment (now `@alt`), a `reader:` comment (now `@handout`), or a front-matter `say:` / `captions:` map (each line now `@say` on its slide), all errors; a lowercase `note:` comment (now `@note`) is a warning, because it is also how an author opens a comment to themselves. `lattice migrate notes` rewrites a deck. |
 | `plain-comment-notes` | info | ✓ | A deck with no named note and two or more plain comments: the shape of an LFM 1.x deck whose plain comments were its speaker notes, which now exports with none. The fix runs the notes migration over the whole deck (`lattice migrate notes`), turning each plain comment into `@note`. |
-| `terms-key-renamed` | suggestion | ✓ | An `acronyms:` or `lexicon:` block, both older names for `terms:` and both still read. The fix renames the block and writes each plain `acronyms:` value as `{ expansion: … }`; it is offered only when the deck has one of the three blocks. |
+| `terms-key-renamed` | error | ✓ | An `acronyms:` or `lexicon:` block, the two retired names for `terms:`, which the engine no longer reads. The fix moves the entries under `terms:` (joining the deck's `terms:` block when it has one) and writes each plain `acronyms:` value as `{ expansion: … }`. It is refused where the move would change what the deck says: a term `terms:` already sets, an entry the old reader skipped, or an old key written inline or twice. |
 
 ## Charts: gantt, journey and quadrant
 

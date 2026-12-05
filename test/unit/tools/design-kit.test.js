@@ -4,7 +4,7 @@
  * type tokens hit their endpoints. engineering/decisions/2026-12-02-design-kit.md.
  *
  * Which skills the Studio chat offers (core and review, not web) is tested on the Studio side:
- * docs/src/components/studio/architect-agent.test.ts § the design kit on the reading shelf, and
+ * docs/src/components/studio/mastro-agent.test.ts § the design kit on the reading shelf, and
  * docs/e2e/chat-skill-index.spec.ts on the built Studio.
  */
 

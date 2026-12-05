@@ -1,7 +1,7 @@
 import * as React from 'react';
 
 // The Studio adapts its layout across three first-class widths (CLAUDE.md Quality
-// Bar): desktop (~1440), tablet (~820), mobile (~390). At desktop the Architect
+// Bar): desktop (~1440), tablet (~820), mobile (~390). At desktop the Mastro
 // and Inspector are persistent grid columns; below 1100 they become slide-in
 // sheets and the body drops a column; below 700 the body is a single swappable
 // Edit/Preview pane. matchMedia drives the switch (the island is client:only, so
@@ -95,7 +95,7 @@ export function useLandscapePhone(): boolean {
 }
 
 // The scope rail shows icon + caption at 72px, but at the NARROW end of desktop
-// (1100–1160px) that column can't share the row with an open Architect + Inspector
+// (1100–1160px) that column can't share the row with an open Mastro + Inspector
 // without breaking the split's zero-void invariant (#721: pair-space ≥ 2×minB =
 // 560px). In that band the rail falls back to 48px icons (when shown) and folds away
 // entirely when both panels are open — a display override, not a preference change.

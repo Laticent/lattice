@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const complete = vi.hoisted(() => vi.fn());
 const generation = vi.hoisted(() => ({ v: 'openrouter' }));
 const block = vi.hoisted(() => ({ v: null as string | null }));
-vi.mock('./architect', () => ({
-	architectModel: async () => ({ availability: () => ({ generation: generation.v }), complete }),
+vi.mock('./mastro', () => ({
+	mastroModel: async () => ({ availability: () => ({ generation: generation.v }), complete }),
 	cloudBudgetBlock: async () => block.v,
 	estTokens: (s: string) => Math.ceil(s.length / 4),
 	withStudioVoice: (m: unknown) => m,

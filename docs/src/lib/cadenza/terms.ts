@@ -1,7 +1,7 @@
 // Cadenza — the deck TERM matcher: which registry key, if any, a written token or run of words means.
 //
-// A deck's front matter declares how its terms are spoken (`terms:`, and the older `acronyms:` and
-// `lexicon:` it absorbs — lib/core/resolve-narration.mjs parses all three into one map). This module
+// A deck's front matter declares how its terms are spoken (`terms:` — lib/core/resolve-narration.mjs
+// parses it into one map). This module
 // answers ONE question for every narration producer: does this written token match a key? It used to
 // be an exact, case-sensitive whole-token lookup, so `CROs`, `CRO's`, `CRO-led`, `derby` and any
 // two-word name read as written. The forms it now matches, in order (engineering/decisions/
@@ -40,10 +40,8 @@ export interface TermIndex {
   readonly phrases: ReadonlyMap<string, readonly Phrase[]>;
 }
 
-/** The three registries a caller may pass; later ones win (`terms` beats `acronyms` beats `lexicon`). */
+/** The registry a caller may pass. */
 export interface TermSources {
-  lexicon?: TermMap;
-  acronyms?: TermMap;
   terms?: TermMap;
 }
 
@@ -75,27 +73,20 @@ export function wordMatches(key: string, word: string): boolean {
   return isFoldable(key) ? caseMatches(key, word) : word === key;
 }
 
-const EMPTY: TermMap = new Map();
-const cache = new WeakMap<TermMap, WeakMap<TermMap, WeakMap<TermMap, TermIndex>>>();
+const cache = new WeakMap<TermMap, TermIndex>();
 
-/** Build (or fetch) the index for a caller's registries. Null when there is nothing to match. */
+/** Build (or fetch) the index for a caller's registry. Null when there is nothing to match. */
 export function termIndex(src: TermSources): TermIndex | null {
-  const lexicon = src.lexicon ?? EMPTY;
-  const acronyms = src.acronyms ?? EMPTY;
-  const terms = src.terms ?? EMPTY;
-  if (!lexicon.size && !acronyms.size && !terms.size) return null;
-  let a = cache.get(lexicon);
-  if (!a) cache.set(lexicon, (a = new WeakMap()));
-  let b = a.get(acronyms);
-  if (!b) a.set(acronyms, (b = new WeakMap()));
-  let idx = b.get(terms);
-  if (!idx) b.set(terms, (idx = build(lexicon, acronyms, terms)));
+  const terms = src.terms;
+  if (!terms?.size) return null;
+  let idx = cache.get(terms);
+  if (!idx) cache.set(terms, (idx = build(terms)));
   return idx;
 }
 
-function build(lexicon: TermMap, acronyms: TermMap, terms: TermMap): TermIndex {
+function build(terms: TermMap): TermIndex {
   const exact = new Map<string, string>();
-  for (const map of [lexicon, acronyms, terms]) for (const [k, v] of map) if (k) exact.set(k, v);
+  for (const [k, v] of terms) if (k) exact.set(k, v);
   const folded = new Map<string, string>();
   const phrases = new Map<string, Phrase[]>();
   for (const [key, value] of exact) {

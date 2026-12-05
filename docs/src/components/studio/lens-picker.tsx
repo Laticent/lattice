@@ -74,7 +74,7 @@ export function LensPicker({ value, onChange, count, total, align = 'start', cla
 	 *  menu already sits above Present's `z-[100]` takeover, and above toasts (ui/sonner.tsx, LAYERING). */
 	menuClassName?: string;
 	/** Editor-only: when the deck has no reader views yet, make the "Full deck" pill open the Lenses panel
-	 *  so the feature is discoverable from the deck surface (not buried in the Architect). */
+	 *  so the feature is discoverable from the deck surface (not buried in Mastro). */
 	onAddView?: () => void;
 	lenses?: LensEntry[];
 }) {

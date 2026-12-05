@@ -125,7 +125,7 @@ async function useBuiltIn(page: Page) {
 }
 
 async function send(page: Page, text: string) {
-	await page.getByRole('textbox', { name: 'Message the Architect' }).fill(text);
+	await page.getByRole('textbox', { name: 'Message Mastro' }).fill(text);
 	await page.getByRole('button', { name: 'Send', exact: true }).click();
 }
 
@@ -464,7 +464,7 @@ test('@crosswidth @webkit-tablet @gecko a chat model the config retires stops ch
 	expect(await page.evaluate(() => (window as unknown as { __promptApiUsed: number }).__promptApiUsed)).toBe(0);
 	expect(await stored(page, 'lattice-studio-chat-selection')).toMatchObject({ provider: 'openrouter', model: 'qwen/qwq-32b' });
 	await shot(page, `chat-retired-${page.viewportSize()?.width}`);
-	// The refused send opened the Workspace over the chat (ArchitectChat's `onConnect`). On a phone that sheet is what
+	// The refused send opened the Workspace over the chat (MastroChat's `onConnect`). On a phone that sheet is what
 	// the author is looking at, so read the AI tab there: going back out to the header's Workspace settings button by
 	// keyboard pops the Chat cell's hint over it (see closeChat). Wider, the first Escape only leaves the composer: press
 	// until every sheet is gone, then open the Workspace from the header.

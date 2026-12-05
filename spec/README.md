@@ -7,7 +7,7 @@ the Lattice Timing Track (LTT):
   and the four notes. A **draft** for the owner's sign-off. Its shared test cases are in `conformance/lfm/`.
 - `diagnostics.md`
 - `LTT-1.0.md` — the Lattice Timing Track, ratified. Its conformance fixtures stay beside its reference implementation, in
-  `docs/src/lib/ltt/conformance/`.
+  `docs/src/lib/battuta/conformance/`.
 - `THEME-1.0.md` — the theme contract: what a theme file holds, the 118 tokens, the manifest and what a
   reader refuses. A **draft** for the owner's sign-off; its cases are in `conformance/theme/`.
 - `LATTICE-FILE-1.0.md` — the `.lattice` project file. A **draft** for the owner's sign-off; its

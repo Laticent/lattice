@@ -773,7 +773,7 @@ AI agents authoring decks get a discovery surface and a validation loop:
   rules run in `validate()`; the repo-wide commit gate is
   `test/unit/components/deck-authoring.test.js`. All checks live in the pure,
   browser-safe `lib/authoring/lint-core.js` — the single source shared by the
-  CLI, `validate()`, and the Studio's Coach / Architect panels.
+  CLI, `validate()`, and the Studio's Coach and Chat panels.
 - **`AGENTS.md`** (repo root) — the vendor-neutral entrypoint pointing any
   agent at `design/skill.md`, the catalog, and the linter.
 
