@@ -6,7 +6,7 @@ changelog. This file is the index; it gets no entries.
 | Package | Changelog |
 |---|---|
 | `@laticent/lattice` (the engine and CLI) | [`packages/lattice/CHANGELOG.md`](https://github.com/Laticent/lattice/blob/main/packages/lattice/CHANGELOG.md) |
-| `@laticent/<library>` | `docs/src/lib/<library>/CHANGELOG.md`, for example [`ltt`](https://github.com/Laticent/lattice/blob/main/docs/src/lib/ltt/CHANGELOG.md) |
+| `@laticent/<library>` | `docs/src/lib/<library>/CHANGELOG.md`, for example `docs/src/lib/battuta/CHANGELOG.md`, written at the library's first release |
 
 Each changelog is written by the release (`changeset version`), never by hand, and each package's
 npm tarball carries its own.
