@@ -11,15 +11,13 @@
 # Usage:   tools/css-census/run.sh [out-dir] [jobs]
 #          out-dir defaults to .scratch/css-census; jobs (parallel renderers) defaults to 2.
 # Needs:   npm run build (it reads dist/lattice.css and dist/lattice-min.css).
-# Cost:    about an hour at 2 jobs on a 4-core sandbox; each renderer can reach ~5 GB on the 120-slide gallery, so
+# Cost:    about an hour for each pass at 2 jobs on a 4-core sandbox; each renderer can reach ~5 GB on the 120-slide gallery, so
 #          keep jobs at 2 under a 15 GB limit. One deck per process: the engine's caches grow with every deck.
 #
-# What it cannot see (classify these before deleting anything):
-#   - classes the runtime adds after load (auto-split, focus steps, legend, chart callouts): "code-produced";
-#   - what the CLI stamps from files (image compositions read from image sizes) and host modes (Studio, player,
-#     fluid view, print, export);
-#   - palettes other than indaco (accessibility textures);
-#   - Mermaid and KaTeX output (rendered by their libraries in a browser): treat those sheets as external.
+# A second pass (browser-pass.mjs) loads the CLI's export of each deck in Chrome, so it sees what the runtime adds
+# after load and what the CLI stamps from files, and exports the gallery in every palette, in print mode and as the
+# player. What neither pass sees (classify these before deleting anything): Studio, the fluid viewer, print on decks
+# other than the gallery, and Mermaid and KaTeX markup not on any deck.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="${1:-$ROOT/.scratch/css-census}"
@@ -44,4 +42,7 @@ seq 0 $((n - 1)) | xargs -P "$JOBS" -I{} sh -c \
   "node --max-old-space-size=5500 '$HERE/render-shard.cjs' '$OUT/arms.json' '$OUT/decks.txt' {} $n '$OUT/shard{}.json' > '$OUT/shard{}.log' 2>&1 || echo 'deck {} failed: see $OUT/shard{}.log'"
 
 node "$HERE/classify.cjs" "$OUT"
+# Second pass: the CLI export of each deck in Chrome (runtime classes, image stamps), the gallery in every palette,
+# in print mode and as the player. Drops every arm it matches from classified.json.
+node "$HERE/browser-pass.mjs" "$OUT" "$JOBS"
 echo "css-census: never-matched arms with their class and producers in $OUT/classified.json"
