@@ -4,11 +4,17 @@ import { askToKeepStorage, STORAGE_REFUSAL_WARNED_LS, STORAGE_REFUSED_EVENT } fr
 // The browser's answer to persist() is read, and a refusal is reported once ever (#3782 B1, #3526).
 describe('askToKeepStorage', () => {
 	let refusals: number;
-	const count = () => refusals++;
+	// The shell cancels the event when it shows the warning; `told` = false plays a shell that could not (a dialog was open).
+	let told: boolean;
+	const count = (e: Event) => {
+		refusals++;
+		if (told) e.preventDefault();
+	};
 	const stubPersist = (persist: unknown) => vi.stubGlobal('navigator', { ...navigator, storage: persist === undefined ? undefined : { persist } });
 
 	beforeEach(() => {
 		refusals = 0;
+		told = true;
 		localStorage.clear();
 		window.addEventListener(STORAGE_REFUSED_EVENT, count);
 	});
@@ -48,6 +54,17 @@ describe('askToKeepStorage', () => {
 		expect(refusals).toBe(0);
 		expect(await askToKeepStorage()).toBe(false);
 		expect(refusals).toBe(1);
+	});
+
+	it('tries again when nobody could tell the person', async () => {
+		stubPersist(async () => false);
+		told = false;
+		expect(await askToKeepStorage()).toBe(false);
+		expect(localStorage.getItem(STORAGE_REFUSAL_WARNED_LS)).toBeNull();
+		told = true;
+		expect(await askToKeepStorage()).toBe(false);
+		expect(refusals).toBe(2);
+		expect(localStorage.getItem(STORAGE_REFUSAL_WARNED_LS)).not.toBeNull();
 	});
 
 	it('stays quiet on a refusal it already reported on an earlier visit', async () => {

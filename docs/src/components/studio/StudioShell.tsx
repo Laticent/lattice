@@ -4357,15 +4357,20 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			notify(`${edited} decks live only in this browser — a backup takes 10 s: Workspace → General.${isEvictionProneBrowser() ? ' (Safari clears unused site data after a week.)' : ''}`);
 		}
 	}, []);
-	// The browser refused to keep this site's storage (storage-durability.ts fires this once ever): say what
-	// that means, in words a person can act on, with the backup one tap away in Workspace → General.
+	// The browser refused to keep this site's storage (storage-durability.ts): say what that means, in words a
+	// person can act on, with the backup one tap away in Workspace → General. Cancelling the event marks it told,
+	// once ever. Not over an open dialog, where a toast sits above the dialog and takes its button's clicks: left
+	// uncancelled, the next boot tries again.
 	React.useEffect(() => {
-		const onRefused = () =>
+		const onRefused = (e: Event) => {
+			if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
+			e.preventDefault();
 			notifyAction('This browser may clear your decks and photos when it runs low on space. Keep a backup to be safe.', {
 				duration: DEGRADED_TOAST_MS,
 				label: 'Back up',
 				onClick: () => setWorkspaceOpen(true),
 			});
+		};
 		window.addEventListener(STORAGE_REFUSED_EVENT, onRefused);
 		return () => window.removeEventListener(STORAGE_REFUSED_EVENT, onRefused);
 	}, []);

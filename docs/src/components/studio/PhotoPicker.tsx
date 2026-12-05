@@ -59,7 +59,7 @@ export function PhotoPicker({ open, onOpenChange, onPick, onOpenLibrary }: { ope
 			if (renamed.length) notify(`${renamed.slice(0, 2).join('; ')}.`);
 			if (failed.length) notify(failed.slice(0, 2).join(' ') + (failed.length > 2 ? ` (+${failed.length - 2} more)` : ''));
 			if (!saved.length) return;
-			void askToKeepStorage();
+			void askToKeepStorage({ warn: false });
 			await refreshAssetUrls();
 			const described = await ensureAssetAlts();
 			onPick({ name: saved[0], caption: described[saved[0]] ?? null });

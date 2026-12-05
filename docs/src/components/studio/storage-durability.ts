@@ -14,7 +14,7 @@
  * Once ever: the browser's answer rarely changes, and a warning on every photo would be noise.
  */
 
-/** Fired on `window` the first time the browser refuses to keep this site's storage. */
+/** Fired on `window`, cancelable, when the browser refuses to keep this site's storage and nobody has been told yet. */
 export const STORAGE_REFUSED_EVENT = 'lattice:storage-refused';
 
 /** Set once the refusal has been reported, so it is reported once ever. */
@@ -39,8 +39,10 @@ function markWarned(): void {
 /**
  * Ask the browser to keep this site's storage. Resolves `true` when it will, `false` when it refused,
  * and `null` where the browser has no such API or the ask failed. The first refusal fires
- * `STORAGE_REFUSED_EVENT`; never throws. `warn: false` asks without reporting a refusal, and leaves the
- * report for a later ask: the Studio's boot asks so, until the person has decks of their own to lose.
+ * `STORAGE_REFUSED_EVENT`, and counts as reported once a listener cancels it; never throws. `warn: false`
+ * asks without reporting a refusal, and leaves the report for a later ask: a photo or video add asks so (a
+ * warning there covered the next photo dialog's Add button), and so does the Studio's boot until the person
+ * has decks of their own to lose.
  */
 export async function askToKeepStorage({ warn = true }: { warn?: boolean } = {}): Promise<boolean | null> {
 	let kept: boolean;
@@ -51,9 +53,8 @@ export async function askToKeepStorage({ warn = true }: { warn?: boolean } = {})
 	} catch {
 		return null;
 	}
-	if (!kept && warn && !warnedBefore()) {
-		markWarned();
-		window.dispatchEvent(new Event(STORAGE_REFUSED_EVENT));
-	}
+	// The listener cancels the event to say it told the person. One that could not (a dialog was open) leaves the
+	// refusal unreported, for the next ask to try again.
+	if (!kept && warn && !warnedBefore() && !window.dispatchEvent(new Event(STORAGE_REFUSED_EVENT, { cancelable: true }))) markWarned();
 	return kept;
 }
