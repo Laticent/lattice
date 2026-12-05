@@ -402,8 +402,9 @@ Anything unreadable, missing, or over 300 files is a no. **Visual PRs wait for t
 they come to the owner in the merge question with their artifacts. **A new push turns auto-merge off**
 (`.github/workflows/disarm-on-push.yml`, owner-approved): an approval or an eligibility check covers
 the head it saw, and GitHub's auto-merge does not, so the PR is asked about or checked again.
-It skips Dependabot and the two generated branches that re-arm themselves after a force-push
-(`chore/golden-bless`, `chore/backlog-sync`). It disarms a clean rebase too, which is stricter
+It skips the two generated branches that re-arm themselves after a force-push
+(`chore/golden-bless`, `chore/backlog-sync`), and the Dependabot PRs the retired
+`dependabot-auto-merge.yml` armed; a Dependabot PR the owner armed is disarmed on a rebase (#3810). It disarms a clean rebase too, which is stricter
 than the approval rule above: re-arm after one.
 
 What no machine checks, stated plainly:

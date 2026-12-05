@@ -49,8 +49,8 @@ floor. 3. **Cheapest path that meets the bar**; batch questions, never re-ask a 
 6. **Docs + changeset in the same change** (#10). 7. **Open the PR, drive it green, then ASK to
 merge through the command center**: a human approves every merge, by my answer to its one merge question
 (`tools/merge-question.mjs`), or the safe-to-undo flow there for eligible non-visual VERY HIGH PRs; my whole-message
-`stop` holds every merge until my `go` (`workflow/merging.md` §Merging); authorization covers one head, squash by default. Four bot PR classes auto-merge (backlog
-mirror, release, patch/minor deps, nightly bless); none licenses auto-merging your work.
+`stop` holds every merge until my `go` (`workflow/merging.md` §Merging); authorization covers one head, squash by default. Three bot PR classes auto-merge (backlog
+mirror, release, nightly bless); Dependabot PRs merge on my word like any other; none licenses auto-merging your work.
 
 **Prime directive: lean, mean, effective.** No settling, jank, tech debt or broken windows, and no wasted
 effort: every message, agent, question and turn must earn its cost. Ethos (not gated, never overrides a

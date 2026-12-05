@@ -16,9 +16,9 @@
 // Nothing else in the repo would catch that. Every other assertion about this
 // design reads the exported theme OBJECT, which stays perfectly valid while the
 // DOM underneath it moves. And the exposure is not hypothetical: `@codemirror/lint`
-// is pinned `^6.9.7` and sits in dependabot's `routine` group, which auto-merges
-// minor and patch bumps unattended once CI is green (.github/dependabot.yml,
-// .github/workflows/dependabot-auto-merge.yml). So a green pipeline is exactly
+// is pinned `^6.9.7` and sits in dependabot's `routine` group, whose minor and
+// patch bumps merge in a batch on the owner's word once CI is green, nobody reading
+// the package's diff (.github/dependabot.yml). So a green pipeline is exactly
 // the condition under which this could ship broken.
 //
 // This test drives the REAL package — not a fixture of what we think it emits —

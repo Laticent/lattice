@@ -87,7 +87,7 @@
     {
       "file": "automation.md",
       "title": "Workflow — automation and the main ruleset",
-      "when": "Bot PRs, `AUTOMATION_PAT`, dependency auto-merge",
+      "when": "Bot PRs, `AUTOMATION_PAT`, dependency updates",
       "sections": [
         "Automation vs. the main ruleset"
       ]

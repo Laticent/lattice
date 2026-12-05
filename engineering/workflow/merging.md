@@ -8,8 +8,9 @@
   merge. **Scope: authored work.** Three machine-generated PR classes auto-merge
   themselves through the queue — the backlog mirror (`sync-backlog.yml`), the
   release (`release.yml`, where dispatching the workflow *is* the
-  authorization), and patch/minor dependency bumps
-  (`dependabot-auto-merge.yml`; majors wait). See
+  authorization), and the nightly golden bless (`golden-bless.yml`). Dependabot PRs
+  do not: a green one joins the merge question and arms through arm-batch like any
+  other PR (owner, 2026-12-04, #3810). See
   `engineering/workflow/automation.md` § Automation vs. the main ruleset. **The safe-to-undo flow** is the
   one standing grant for authored work, and **the merge brake** holds every merge: both below.
 - **A machine checks the authorization, not the model.** A `PreToolUse` hook,

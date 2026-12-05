@@ -95,8 +95,8 @@ and a p90 21 minutes for a runner in merge-queue runs, so PR runs compete with t
 - **Never park a PR that is in the merge queue.** Converting it to a draft removes it from the queue.
 - **Forgetting to park costs nothing since 2026-11-29**: a push to a ready PR runs no tier, and its
   `ci` reads "head not built" until the next signal. Nothing reaches `main` unchecked either way.
-- **Dependabot is unaffected.** It never opens drafts, so its PRs run CI on open, and
-  `dependabot-auto-merge.yml` still sees a `ci` result.
+- **Dependabot is unaffected.** It never opens drafts, so its PRs run CI on open and on each
+  rebase push.
 - **CodeQL's default setup is not gated.** GitHub runs it on every PR push, and no workflow here
   controls it.
 

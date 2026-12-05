@@ -8,10 +8,12 @@ name: Disarm auto-merge on push
 # PR that has it on; the PR merges again only after a fresh ask or a fresh gate
 # check. The owner approved this job on 2026-11-21.
 #
-# Dependabot is left alone: dependabot-auto-merge.yml re-arms its own patch and
-# minor bumps after each rebase, by design. So are the two generated branches that
-# force-push and re-arm themselves (golden-bless.yml, sync-backlog.yml): this job
-# would run after their re-arm and silently turn it off. A release uses a fresh
+# Dependabot PRs are disarmed like any other since 2026-12-04 (#3810): the owner arms
+# them through arm-batch, so a rebase is a head nobody saw. The one exception is the
+# PRs the retired dependabot-auto-merge.yml armed (enabled by github-actions[bot]);
+# the owner said to disarm none of those without their word. The job also skips the two
+# generated branches that force-push and re-arm themselves (golden-bless.yml,
+# sync-backlog.yml): it would run after their re-arm and silently turn it off. A release uses a fresh
 # branch each time, so it never gets a `synchronize` while armed. Fork PRs never get here with
 # auto-merge on, and their token cannot change it anyway.
 on:
@@ -30,7 +32,7 @@ jobs:
   disarm:
     if: >-
       github.event.pull_request.auto_merge != null &&
-      github.event.pull_request.user.login != 'dependabot[bot]' &&
+      !(github.event.pull_request.user.login == 'dependabot[bot]' && github.event.pull_request.auto_merge.enabled_by.login == 'github-actions[bot]') &&
       github.event.pull_request.head.ref != 'chore/golden-bless' &&
       github.event.pull_request.head.ref != 'chore/backlog-sync' &&
       github.event.pull_request.head.repo.full_name == github.repository
