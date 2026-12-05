@@ -35,7 +35,13 @@ for (const [label, width, height] of [
 	['tablet', 820, 1180],
 	['phone', 390, 844],
 ] as const) {
+	// Two titles, one body: the `desktop` project drops any title tagged `@webkit-tablet`, so WebKit gets its own copy
+	// and Chromium (with Firefox, via `@gecko`) keeps this one.
 	test(`@gecko a new deck from the home page takes typing into slide 1 at ${label} width`, async ({ page }) => {
+		await page.setViewportSize({ width, height });
+		await typesIntoSlideOne(page);
+	});
+	test(`@webkit-tablet in WebKit, a new deck takes typing into slide 1 at ${label} width`, async ({ page }) => {
 		await page.setViewportSize({ width, height });
 		await typesIntoSlideOne(page);
 	});
