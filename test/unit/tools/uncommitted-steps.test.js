@@ -153,6 +153,7 @@ const EXPECTED_PR_OWNED = new Set([
   // lib/base/base.finish.css and lib/packages/reserved-classes.generated.js, all tracked —
   // the spine's registry, the finish register and the Studio's shipped-motion list read them.
   'build-packages-index.js', // lib/packages
+  'build-venue-type.js', // lib/base/base.modifiers.css (its GENERATED VENUE TYPE region)
   'build-axis-dom-catalog.js', // lib/runtime
   // Measured 2026-09-21 against a timestamped tree: its whole write set is
   // docs/src/components/studio/guide-handles.generated.ts, which git tracks — the Guide

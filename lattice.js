@@ -1908,15 +1908,15 @@ function readScopeToken(scope, name) {
 /** Accept a bare band string as well as a scope object — the look re-bake passes one. */
 function normalizeScope(scope) {
   const s = typeof scope === 'string' ? { band: scope, hand: false } : (scope || { band: 'light', hand: false });
-  return { ...s, venue: s.venue || 'laptop' };
+  return { ...s, family: s.family || 'wide', venue: s.venue || 'laptop', scale: s.scale || '' };
 }
 
 /** Names the palette a scope resolves, for the kernel's per-palette memoization. */
 function diagramScopeKey(scope) {
-  const { band, hand, venue } = normalizeScope(scope);
-  // The venue joined the key with the design voice (#3666 S5): two slides in one band at different venues size their
-  // diagram labels differently, so they are two themes.
-  return `${band}|${hand ? 'hand' : 'clean'}|${venue}`;
+  const { band, hand, family, venue, scale } = normalizeScope(scope);
+  // Where the type sits joined the key with the design voice (#3666 S5): two slides in one band at different shapes,
+  // venues or `scale-*` size their diagram labels differently, so they are two themes.
+  return `${band}|${hand ? 'hand' : 'clean'}|${family}.${venue}.${scale || '1'}`;
 }
 // The browser every Chromium launch in the CLI uses — the render, the diagram worker, and the code
 // sandbox, which must be the SAME browser `lattice packages trust` measured the OS sandbox on

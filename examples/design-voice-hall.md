@@ -18,9 +18,9 @@ The same flowchart as `examples/design-voice.md`, with the deck set for a hall.
 
 <!-- @meta{layout=diagram} -->
 
-`venue: hall · 30.7 px labels`
+`venue: hall · 29.2 px labels`
 
-## Labels grow with the room.
+## Labels grow with the room, as the slide's own do.
 
 ```mermaid
 flowchart LR

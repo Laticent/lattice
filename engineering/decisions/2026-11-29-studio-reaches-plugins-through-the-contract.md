@@ -483,11 +483,20 @@ was built:
    reader moved unchanged from the pass (`openSectionReader`) to `lib/theme/voice-reader.js`, with `srgbToRgba` and
    `writtenSide`. §5 said the browser side would use `ctx.token`; that reader cannot resolve `light-dark()` to the
    spelling Mermaid needs, so the probe reader moved instead.
-4. **Size: `textScale` is the venue's growth.** §5 named `ctx.textScale`. A diagram has no chart frame and no chrome
-   model, so the voice takes the pane form of the chart family's factor, `chartTextGrowth(venue)` (huddle 1.16,
-   conference 1.54, hall 2.05). The venue travels in the bake's scope (`{ band, hand, venue }`, from `slideAt`) and
-   in the scope key, so two slides at two venues are two themes; the browser's key is the class list, which already
-   carries `venue-*`. Orientation uses its own coefficients, as `--fs-*` does.
+4. **Size: the slide's own `--fs-*`, from one table.** §5 named `ctx.textScale`, and the first build took the chart
+   family's factor, `chartTextGrowth(venue)`. The inversion review on #3829 measured where that left the slide: it
+   matched `--fs-meta` on a landscape laptop slide only (square 22.1 px against 36, story 30 against 36, portrait hall
+   61.5 against 47.6, `scale-2xl` 15 against 22.5), because it ignored each shape's handheld default, the venue lifts
+   and `scale-*`. The owner chose correctness over the narrower fix (2026-12-05: "a scalable and sustainable solution
+   that is correct when we release"). So the venue and shape rules moved into one table, `lib/typography/venue-type.js`
+   (`--fs-scale` and the meta, compact and chrome lifts per shape × venue, the `scale-*` rungs, the handheld
+   exemptions). `tools/build-venue-type.js` writes the CSS rules from it into a GENERATED region of base.modifiers.css
+   (`build:check` fails on a hand edit), `lib/core/resolve-venue.js` derives its step table from it, and `textPx` is
+   the product the token computes: coefficient × reference width × `--fs-scale` × the role's lift. Where the slide is
+   travels as `{ family, venue, scale }`: in the bake's scope (from `slideAt`, which applies the deck's `size:`,
+   `venue:` and front-matter `class:` and the `keeps-laptop` rule) and its key, and from the live section's
+   `data-family` and classes in the browser. `test/integration/voice/voice-type-parity.test.js` renders seven sizes ×
+   seven deck venues × six slide forms and holds the voice, the CLI's `slideAt` and the cascade's computed tokens equal.
 5. **`missing` replaced `#000000`.** The bake's `readPaletteToken` returns null on a miss; the voice warns
    `voice/missing-token` once per token and hands the library '' (Mermaid then derives that key itself). The preview's
    empty string stays `pending` and keeps its retry budget.
@@ -506,9 +515,7 @@ was built:
    on a light and a `_class: dark` slide, and compares the whole Mermaid theme and the voice's colors and faces: 33
    themes, both modes, no difference. Breaking `writtenSide` turns it red.
 9. **Not done here.** KaTeX's surrounding text and error box, and the `assets.fonts` `role: "notation"` declaration
-   (§5 Fonts), belong to the inline slice (S6). anima `paint.ts` moves with anima (S7). A `keeps-laptop` code or math
-   slide inside a venue deck takes the deck's venue on the CLI; the browser drops the deck's `venue-*` there. No
-   shipped deck puts a Mermaid fence on one.
+   (§5 Fonts), belong to the inline slice (S6). anima `paint.ts` moves with anima (S7).
 
 ### 8.4 Cites re-checked on `683489f`
 

@@ -805,17 +805,19 @@ readers on every theme, light and dark.
 **The type comes from the design voice** (lib/theme/voice.js, since 2026-12-05). The map's
 `fontFamily` is the voice's body face, and its four sizes are text roles, not px literals:
 
-| Mermaid key | Voice role | `--fs-*` role | Laptop (1280 px) | Hall | Was |
-|---|---|---|---|---|---|
-| `fontSize` (every label) | `label` | `--fs-meta` | 15 px | 30.7 px | 14 px |
-| `pieTitleTextSize` | `title` | `--fs-body-compact` | 17.9 px | 36.7 px | 18 px |
-| `pieSectionTextSize` | `value` | `--fs-body` | 21.4 px | 43.8 px | 22 px |
-| `pieLegendTextSize` | `key` | `--fs-body` | 21.4 px | 43.8 px | 20 px |
+| Mermaid key | Voice role | `--fs-*` role | Laptop (1280 px) | Hall | Square (phone) | Story (phone) | Was |
+|---|---|---|---|---|---|---|---|
+| `fontSize` (every label) | `label` | `--fs-meta` | 15 px | 29.2 px | 36 px | 36 px | 14 px |
+| `pieTitleTextSize` | `title` | `--fs-body-compact` | 17.9 px | 30.6 px | 41.4 px | 41.2 px | 18 px |
+| `pieSectionTextSize` | `value` | `--fs-body` | 21.4 px | 32.1 px | 42.3 px | 47 px | 22 px |
+| `pieLegendTextSize` | `key` | `--fs-body` | 21.4 px | 32.1 px | 42.3 px | 47 px | 20 px |
 
-The px is the role's coefficient at the orientation's reference width (lib/typography/scale.js)
-times the venue factor the chart family uses (`chartTextGrowth`), so a diagram's labels grow
-with the chart labels beside them. Portrait and square slides read their own coefficients
-(labels 30 px). A token the palette lacks no longer paints black on the PDF path: the voice warns
+Each px is what the slide's own `--fs-*` token computes to: the role's coefficient at the
+shape's reference width (lib/typography/scale.js) × `--fs-scale` × the role's venue lift, with
+the step read from lib/typography/venue-type.js, the table the CSS rules are generated from. So a
+diagram's labels match the slide's labels on every deck shape, venue and `scale-*`
+(`test/integration/voice/voice-type-parity.test.js` measures both). Square and story decks read
+large because `phone` is their default venue. A token the palette lacks no longer paints black on the PDF path: the voice warns
 `voice/missing-token` once and Mermaid derives that color itself. Before that, the two paths held separate copies of the same map
 and 38 values had drifted apart. There is now **no sanctioned divergence at all**:
 `fontFamily` was the last one and retired with #1674, and

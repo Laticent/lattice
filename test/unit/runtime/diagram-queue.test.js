@@ -94,7 +94,7 @@ function liftQueue({ mermaid, log, capMs, attachErrorThrows = false, overrides =
     // The label-length guard is the shipped kernel itself: a fence it refuses never reaches
     // `mermaid.render` (lib/plugins/mermaid/shared/label-length.js).
     ...require('../../../lib/plugins/mermaid/shared/label-length'),
-    // The name floor and the sankey collapse are the shipped kernel too (shared/baked-figure.js).
+    // The name floor, the sankey collapse and the pie-key spacing are the shipped kernel too (shared/baked-figure.js).
     ...require('../../../lib/plugins/mermaid/shared/baked-figure'),
     // A preview render: Mermaid's own temporary box, never the export stage.
     exportStage: () => undefined,
@@ -104,13 +104,13 @@ function liftQueue({ mermaid, log, capMs, attachErrorThrows = false, overrides =
   };
   // biome-ignore lint/security/noGlobalEval: evaluating the SHIPPED queue is the point — a paraphrase would test the paraphrase.
   const factory = eval(
-    `(function (configureForScope, attachError, pinMermaidTooltip, resetFenceAfterFailure, markFenceDrawn, rememberDrawnScope, diagramFontReady, tagDiagramMotion, bindDiagramFunctions, rememberDiagram, overlongLabelText, overlongMessage, labelDiagramSvg, collapseSankeyText, exportStage, scheduleRun) {
+    `(function (configureForScope, attachError, pinMermaidTooltip, resetFenceAfterFailure, markFenceDrawn, rememberDrawnScope, diagramFontReady, tagDiagramMotion, bindDiagramFunctions, rememberDiagram, overlongLabelText, overlongMessage, labelDiagramSvg, collapseSankeyText, spacePieLegend, exportStage, scheduleRun) {
        let renderCounter = 0;
 ${block}
        return { beginDiagramRun, enqueueDiagramJob, endDiagramRuns, get queue() { return diagramQueue; } };
      })`,
   );
-  const q = factory(deps.configureForScope, deps.attachError, deps.pinMermaidTooltip, deps.resetFenceAfterFailure, deps.markFenceDrawn, deps.rememberDrawnScope, deps.diagramFontReady, deps.tagDiagramMotion, deps.bindDiagramFunctions, deps.rememberDiagram, deps.overlongLabelText, deps.overlongMessage, deps.labelDiagramSvg, deps.collapseSankeyText, deps.exportStage, deps.scheduleRun);
+  const q = factory(deps.configureForScope, deps.attachError, deps.pinMermaidTooltip, deps.resetFenceAfterFailure, deps.markFenceDrawn, deps.rememberDrawnScope, deps.diagramFontReady, deps.tagDiagramMotion, deps.bindDiagramFunctions, deps.rememberDiagram, deps.overlongLabelText, deps.overlongMessage, deps.labelDiagramSvg, deps.collapseSankeyText, deps.spacePieLegend, deps.exportStage, deps.scheduleRun);
 
   /** Drive the real kernel over a deck, exactly as the runtime does. */
   const tagOf = new WeakMap();

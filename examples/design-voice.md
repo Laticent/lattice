@@ -11,7 +11,7 @@ header: "Lattice · the design voice"
 
 `Mermaid · function-plot · the design voice`
 
-Diagram labels follow the slide's label size, and grow with the room like the charts beside them. `examples/design-voice-hall.md` shows the same flowchart at `venue: hall`.
+Diagram labels print at the slide's own label size, on every deck shape, venue and `scale-*`. `examples/design-voice-hall.md` shows the same flowchart at `venue: hall`.
 
 ---
 
@@ -28,6 +28,22 @@ flowchart LR
   C -->|yes| D[Proposal]
   C -->|no| E[Nurture]
   D --> F[Closed won]
+```
+
+---
+
+<!-- @meta{layout=diagram, class=scale-xl} -->
+
+`scale-xl · 19.5 px labels`
+
+## A scale step moves the diagram with the slide.
+
+```mermaid
+flowchart LR
+  A[Lead captured] --> B[Qualified]
+  B --> C{Fit?}
+  C -->|yes| D[Proposal]
+  C -->|no| E[Nurture]
 ```
 
 ---

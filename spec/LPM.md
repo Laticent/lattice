@@ -392,8 +392,9 @@ font comes from the host through `ctx`. `ctx` is frozen and carries:
   the design voice below, not directly.
 - what the HOST adds to every bake: `fonts.faces` (the deck's text faces), `slideAt(offset)` (where a
   source offset falls, as the engine reads the deck: the slide's `index`, its `class`, its color `band`,
-  its `venue`, and the diagram `look` and `hand` its finish asks for), the design voice — `voice(scope)` for a
-  `{ band, hand, venue }` scope and `voiceOver(palette, hand, venue)` for a palette in hand, each with `read(name)`
+  its deck shape `family`, its `venue` and `scale` as the cascade resolves them, and the diagram `look` and `hand` its
+  finish asks for), the design voice — `voice(scope)` for a
+  `{ band, hand, family, venue, scale }` scope and `voiceOver(palette, hand, at)` for a palette in hand, each with `read(name)`
   (the miss policy applied: `voice/missing-token`, once) and `type`, `face`, `color` — and `runPage(job, { timeout })`, which runs the plugin's `page.js`
   `draw` inside a locked page the host launches, confines and serves the plugin's committed files to,
   and returns `{ status, stderr, error, out }`. A plugin never launches or confines a browser itself.
@@ -487,7 +488,7 @@ once per memoized parser, so each per-render member reads the render in progress
 | `ctx.decodeConfig(el)` | the body the renderer packed |
 | `ctx.settle(el, state)` | report a state (§6); a plugin reports `error` |
 | `ctx.token(el, name)` | a token's computed value on that element, so a slide's own `dark` wins |
-| `ctx.voice` | the design voice's type half for the placeholder's slide (§12, 0.16-draft): `type.<role>.px` for `label`, `title`, `key` and `value` at the slide's orientation and venue, and `slidePx`, the section's px per reference px; null where the host has none |
+| `ctx.voice` | the design voice's type half for the placeholder's slide (§12, 0.16-draft): `type.<role>.px` for `label`, `title`, `key` and `value` at the slide's shape, venue and `scale-*`, and `slidePx`, the section's px per reference px; null where the host has none |
 | `ctx.draw(job)`, `ctx.drawInto(target, job)` | present only where the page's host offers a sandboxed draw frame (manifest `draw`): send the figure out to be drawn and get back markup the host has sanitized; `drawInto` is the one sanctioned place that markup is written into the placeholder (HARD RULE #22) |
 
 ## 6. The settle protocol
@@ -669,10 +670,11 @@ highlight.js language or alias, and at most 64 characters.
 
 - **0.16-draft, the design voice (2026-12-05).** The host hands every library adapter its type and color as
   `ctx.voice` (lib/plugins/host-voice.js over lib/theme/voice.js): to a pass, `voice(section)` with the section's
-  reader open (§4.3); to a bake, `voice(scope)` and `voiceOver(palette, hand, venue)`, and `slideAt` gains `venue`
-  (§4.5); to a hydrate, the type half (§5.2). A voice holds color roles as `{ink, ground}` pairs the theme contract
-  promises, faces read by token, and text roles named by their `--fs-*` role whose px is the role's coefficient at the
-  orientation's reference width times the venue factor. It reports one of three states: `resolved`, `pending` (the
+  reader open (§4.3); to a bake, `voice(scope)` and `voiceOver(palette, hand, at)`, and `slideAt` gains `family`,
+  `venue` and `scale`, where the slide's type sits as the cascade resolves it (§4.5); to a hydrate, the type half (§5.2). A voice holds color roles as `{ink, ground}` pairs the theme contract
+  promises, faces read by token, and text roles named by their `--fs-*` role whose px is what the slide's own token
+  computes: the role's coefficient at the shape's reference width × `--fs-scale` × the role's venue lift
+  (lib/typography/venue-type.js, the table the CSS rules are generated from). It reports one of three states: `resolved`, `pending` (the
   preview's empty string), `missing` (`voice/missing-token`, which replaced the PDF path's `#000000` for what a plugin
   reads through the voice). A bake's `readToken` and `paletteReader` keep their api 1 answer (a string; a gap warned and
   `#000000`). In-tree adapters only read the voice: the ownership gate's

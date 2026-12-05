@@ -351,7 +351,7 @@ describe('neither path keeps a private copy', () => {
     // generic reader, so the one assembly site still routes through the map.
     const EMULATOR_ONLY = fs.readFileSync(path.join(REPO, 'lattice.js'), 'utf8');
     assert.equal(/buildDiagramTheme\(/.test(EMULATOR_ONLY), false, 'the emulator must not assemble Mermaid theme variables');
-    assert.match(EMULATOR_SRC, /function themeFor\(palette, hand = false, venue = 'laptop'\) \{[\s\S]{0,600}ctx\.voiceOver\(palette, hand, venue\)[\s\S]{0,100}buildDiagramTheme\(voice\.read, voice\)/);
+    assert.match(EMULATOR_SRC, /function themeFor\(palette, hand = false, at = \{\}\) \{[\s\S]{0,600}ctx\.voiceOver\(palette, hand, at\)[\s\S]{0,100}buildDiagramTheme\(voice\.read, voice\)/);
   });
 
   test('the runtime no longer points at the emulator for an explanation', () => {
