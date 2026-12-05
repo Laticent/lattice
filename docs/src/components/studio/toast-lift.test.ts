@@ -47,6 +47,36 @@ describe('liftToastsOver', () => {
 		behind.remove();
 	});
 
+	it('rises over a door floating above the strip, and comes down when it goes', async () => {
+		const stack = box({ top: window.innerHeight - 80, height: 80, width: 400 });
+		const stop = liftToastsOver(stack);
+		expect(root()).toBe('80px');
+		const door = box({ top: window.innerHeight - 140, height: 44, width: 104 });
+		stack.append(door);
+		await Promise.resolve();
+		expect(root()).toBe('140px');
+		door.remove();
+		await Promise.resolve();
+		expect(root()).toBe('80px');
+		stop();
+	});
+
+	it('reads coverage from the strip, which a sheet marks, not from the stack around it', async () => {
+		const stack = box({ top: window.innerHeight - 80, height: 80, width: 400 });
+		const row = document.createElement('div');
+		const strip = document.createElement('nav');
+		row.append(strip);
+		stack.append(row);
+		document.body.append(stack);
+		const stop = liftToastsOver(stack, strip);
+		expect(root()).toBe('80px');
+		row.setAttribute('aria-hidden', 'true');
+		await Promise.resolve();
+		expect(root()).toBe('');
+		stop();
+		stack.remove();
+	});
+
 	it('publishes nothing for a hidden strip', () => {
 		const stop = liftToastsOver(box({ top: 0, height: 0, width: 0 }));
 		expect(root()).toBe('');

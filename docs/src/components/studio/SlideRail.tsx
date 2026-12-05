@@ -139,9 +139,11 @@ export const SlideRail = React.memo(function SlideRail({ hub, index, view, readL
 			// A mouse wheel over the pills scrolls them sideways (lib/wheel-sideways.ts).
 			wheelOffRef.current?.();
 			wheelOffRef.current = nav ? wheelSideways(nav) : null;
-			// Toasts rise over the strip's row while it is on screen, so none covers a pill (toast-lift.ts).
+			// Toasts rise over the strip's stack while it is on screen, so none covers a pill or the New slide door
+			// (toast-lift.ts). The stack is the row's parent (StudioShell §THE STRIP STACK).
 			liftOffRef.current?.();
-			liftOffRef.current = nav ? liftToastsOver(nav.parentElement ?? nav) : null;
+			const stack = nav?.parentElement?.parentElement ?? nav?.parentElement ?? nav;
+			liftOffRef.current = nav && stack ? liftToastsOver(stack, nav) : null;
 			navRef.current = nav;
 			center(nav, false);
 			if (nav && !nav.clientWidth && typeof ResizeObserver !== 'undefined') {
