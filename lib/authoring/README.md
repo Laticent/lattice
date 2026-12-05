@@ -25,8 +25,30 @@ is listed in `spec/diagnostics.md` §3, and
 `test/unit/authoring/diagnostics-registry.test.js` fails until the new ID has a
 row there (with its severity, whether it can autofix, and what it catches). An ID
 generated at run time (`` `unknown-${key}` ``) gets one `<…>` family row instead.
+The test also fails when the registry lists an ID the code no longer emits, or when
+a row's Severity or Autofix cell disagrees with what the code can produce. It reads
+the code statically: a rule ID set through a variable passes only where its
+`SANCTIONED_RULE_PASSTHROUGHS` list says where the ID really comes from.
 A rule that only catches a pre-1.0 form (a renamed key, an old directive comment) goes in
 `pre-1.0-migration.md` instead, never in a spec; that file is removed after 1.0.
 Then run `npm run docs:spec` to refresh the site's copy.
+
+**The fix API** (spec/diagnostics.md §4 states the contract these meet):
+
+- `autofixNestedTitle(line)` — the inline shape `- **Title.** body` → `- Title` /
+  `  - body`. Returns `null` for a shape with no unique fix (a bare title, an
+  ambiguous non-bold split); that finding emits `autofixable: false`.
+- `applyFix(source, finding, vocab)` — applies one autofixable finding, scoped to
+  the finding's `---` chunk so an identical line on another slide is untouched;
+  the rewrite is computed from the located line, so its indentation is kept.
+  Returns `null` when the fix cannot apply cleanly.
+- `fixAllDetailed(source, vocab)` — applies every autofixable finding through
+  Squadra's fix driver (`squadra/bridge.js`, loaded on demand: `loadFixDriver()`
+  in a browser). It batches fixes that do not overlap, re-lints between passes,
+  and refuses a fix that changes the slide count, drops the front matter, edits
+  inside a code fence or leaves its own finding. Returns
+  `{ text, applied, skipped, passes }`; each `skipped` entry names the rule, slide
+  and reason. Backs the Studio's "Fix all issues" and `lint:deck --fix`.
+- `applyAllFixes(source, vocab)` — `fixAllDetailed(source, vocab).text`.
 
 *(File lists here are a snapshot — `ls` is the truth if they ever disagree.)*

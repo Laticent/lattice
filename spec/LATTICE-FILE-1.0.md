@@ -11,8 +11,8 @@ tests: spec/conformance/lattice-file/
 **License:** [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/) (this document and its shared test cases)
 
 A `.lattice` file is a deck as a project: its Markdown source, byte for byte, plus what the source
-alone cannot carry. Today that is the review comments people left on its slides and the saved
-themes, components and finishes the deck uses. Opening one restores exactly what was written, on a
+alone cannot carry. In 1.0 that is the review comments people left on its slides and the saved
+packages the deck uses. Opening one restores exactly what was written, on a
 machine that has never seen the author's library. This spec says what the file holds and what a
 reader must check before it trusts any of it, so another tool can write a `.lattice` that Lattice
 opens, or open one Lattice wrote.
@@ -30,7 +30,7 @@ file must get; how a reader words its message is its own business.
 |---|---|
 | Document | this file |
 | Schema | §3 below (the manifest is small enough to state in full) |
-| Reference implementation | the writer, `buildLatticeZip` and `buildLatticeManifest` in `lib/core/reopenable.js`; the reader, `readLatticeFile` and `parseLatticeManifest` in `docs/src/components/studio/lattice-file.ts`, with each comment's shape checked by `isComment` in `docs/src/components/studio/slide-comments.ts` before it is stored |
+| Reference implementation | informative: Lattice's writer and reader, used by the Studio and the CLI |
 | Shared test cases | [`spec/conformance/lattice-file/`](./conformance/lattice-file/README.md) |
 
 ## 2. The container
@@ -82,7 +82,7 @@ prefixes it with its name (`acme.reviewRound`), so it cannot collide with a fiel
 ([EXTENDING §4](./EXTENDING-1.0.md)).
 
 **The manifest is regenerated metadata.** A writer builds the manifest each time it writes the file, from the deck and
-its comments; the reference writer (`buildLatticeManifest`) writes only the fields of §3. So a writer that saves a
+its comments. So a writer that saves a
 file it opened MAY drop a manifest field it does not know, and this is the one place the shared rule "a writer keeps
 what it does not know" ([EXTENDING §5](./EXTENDING-1.0.md)) does not apply. It never applies to `deck.md`, which a
 writer keeps byte for byte (§2).
@@ -104,20 +104,32 @@ refuses one.
 
 A `.lattice` file is a file from anyone. Before it trusts any part of one, a reader MUST:
 
-1. **Refuse an archive that is too large** before inflating it. The reference reader refuses an
-   archive over 25 MiB, a total declared inflated size over 64 MiB, and more than 2,000 entries; it
-   also stops reading at the chunk that crosses 64 MiB, so an entry that understates its size cannot
-   inflate past the cap. A reader MAY choose other limits; it MUST have some.
+1. **Refuse an archive that is too large** (`too-large`), before it inflates anything past its
+   limits. A reader MUST open a file within all of these limits, so a writer that stays inside them
+   writes a file every reader opens:
+
+   | Limit | Value |
+   |---|---|
+   | The archive, on disk | 25 MiB (26,214,400 bytes) |
+   | Entries in the archive | 2,000 |
+   | `deck.md`, `manifest.json` and the `packages/` entries, inflated together | 64 MiB (67,108,864 bytes) |
+
+   A reader MAY refuse a file past any of them. A reader checks the sizes the archive declares
+   before inflating, and also counts the bytes as they inflate, stopping at its limit, so an entry
+   that understates its size cannot inflate past it.
 2. **Refuse a file missing `deck.md` or `manifest.json`** (`missing-entry`).
 3. **Refuse a manifest that does not parse as JSON, or has no `"format": "lattice"`**
    (`not-lattice`).
 4. **Refuse a `version` that is not a whole number of at least 1** (`bad-version`), **and one newer
    than it reads** (`newer-version`), with a message that says a newer reader is needed, rather
    than half-reading it.
-5. **Clamp the title** to one line (collapse whitespace) and a sane length; the reference reader
-   keeps 120 characters and uses `Untitled deck` when nothing is left.
-6. **Treat each comment as untrusted** data: check its shape before storing or showing it, and never
-   render its text as markup.
+5. **Clamp the title**: replace each run of white space (the characters ECMAScript's `\s` matches)
+   with one space, trim both ends, and keep the first 120 UTF-16 code units. A title that is absent,
+   not a string, or empty after the clamp reads as `Untitled deck`.
+6. **Treat each comment as untrusted** data. A reader drops a comment that does not have §3's shape
+   (a string `id`, a whole-number `slide` of at least 1, a string `author` and `body`, a finite
+   number `createdAt` and a true-or-false `resolved`), keeps reading the rest, and never renders a
+   comment's text as markup.
 
 ## 6. Conformance
 
@@ -150,5 +162,4 @@ version may change, and for this file that means:
 
 | Version | Date | Change |
 |---|---|---|
-| 1.0 | 2026-11-27 | Readied for ratification at Lattice 1.0 (owner, 2026-11-27: ".lattice for sure"). Cites the shared rules; a tool's own manifest field carries its prefix; the manifest is regenerated metadata, so a writer MAY drop a manifest field it does not know (§3). No change to what a conformant reader or writer does. Record: `engineering/decisions/2026-11-27-specs-1-0.md`. |
-| 1 | 2026-10-08 | First version, written from the reference implementation (spec audit §8.1), which has written manifest version 1 since 2026-06-16 (`engineering/decisions/2026-06-16-lattice-export-format.md`). Waits on the owner's sign-off. |
+| 1.0 | 2026-11-27 | First published version, for ratification at Lattice 1.0 (owner, 2026-11-27: ".lattice for sure"). Manifest version `1`. Records: `engineering/decisions/2026-10-08-spec-audit.md` §8.1, `engineering/decisions/2026-11-27-specs-1-0.md`. |

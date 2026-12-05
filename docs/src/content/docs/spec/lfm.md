@@ -66,8 +66,8 @@ profile.
 ### 2.1 Front matter
 
 A leading YAML front-matter block carries deck-wide settings. The settings a reader may meet are listed in the
-**settings registry**, `dist/schemas/front-matter.schema.json`, generated from the reference implementation's
-`lib/core/deck-settings.js`; each entry names its key, its values, the part of LFM it belongs to
+**settings registry**, published as `dist/schemas/front-matter.schema.json`
+(`https://lattice.style/schemas/front-matter.schema.json`); each entry names its key, its values, the part of LFM it belongs to
 (`x-lattice-profile`: `core`, `presentation`, `notation`, `lens`, `timing`, or `application` for a host's own key)
 and the registry version that added it (`x-lattice-since`); a retired key also names the version that retired it
 (`x-lattice-deprecated`) and its replacement (`x-lattice-replacement`). The record fields that are not front-matter keys
@@ -133,7 +133,7 @@ item, a blockquote or another HTML block), whose body starts `@meta{`:
   (`footer`, `header`, `background-image`, `focus-steps`, `pane`, `lens`, …).
 - A record sets its own slide. `carry` makes it run on to every later slide.
 - `lens` is the slide's reader-lens tag, with the Lens profile's value (§6.1). Two records that set one field on a slide resolve as
-  any repeated field does: the last one wins, and the L2 linter reports the repeat.
+  any repeated field does: the last one wins, and an L2 tool reports the repeat (`meta-record`).
 - **Only a record sets a slide.** A comment whose body does not start `@meta{` sets nothing, and a conformant renderer
   MUST NOT apply it as a setting.
 - **Degrades to:** nothing visible (HTML comment). **L0-clean.**
@@ -208,16 +208,12 @@ A comment inside a code fence, an indented code block or an inline code span is 
 never a note.
 
 **Degradation.** Every note is an HTML comment, so a CommonMark viewer that has no knowledge of
-Lattice shows nothing (§7's governing rule holds unchanged). A Marp renderer reading an LFM deck directly shows
-every comment as a speaker note, `@say{…}` and plain comments included; an implementation's export to
-Marp should write `@note` and `@handout` as Marp notes and drop the rest.
+Lattice shows nothing (§7's governing rule holds unchanged).
 
-The reference linter reports a comment that almost is a note (a capitalized name, braces that
-never balance, text after the closing brace) as `note-malformed`.
+An L2 tool reports a comment that almost is a note (a capitalized name, braces that never
+balance, text after the closing brace) as `note-malformed`.
 
-The reference implementation is `lib/core/note-grammar.mjs` (the grammar) and
-`lib/authoring/notes-core.js` (the notes a rendered slide carries). The shared test case is
-`spec/conformance/lfm/four-notes`. Design record: `engineering/decisions/2026-11-20-four-notes.md`.
+The shared test case is `spec/conformance/lfm/four-notes`.
 
 ## 3. Block-level extensions (core)
 
@@ -243,8 +239,8 @@ render the same, on a `numbered-tags` layout `1.` turns on the number tags, and 
 The title is the item's own text, and a renderer MUST NOT need `**` to recognize it. Bold never
 marks structure: `**bold**` inside a title is emphasis, and an L2 tool reports a bold lead on a titled
 layout as `bold-lead`, with a fix that nests the body. `grammar.json` publishes each layout's
-`titledItems`. Where `liftsTitle` is true, the engine wraps each top-level item's whole lead in its
-own label element (with `needsBody`, only an item with a list nested directly under it, so on
+`titledItems`. Where `liftsTitle` is true, a renderer draws each top-level item's whole lead as its
+own label (with `needsBody`, only an item with a list nested directly under it, so on
 `inventory` and `citation-card` a one-line item stays plain), so an author's `**` around the whole title changes nothing. Elsewhere the layout's stylesheet
 sets the title's weight, and an author's `**` keeps its ordinary meaning: it adds stress.
 
@@ -282,7 +278,7 @@ is its own mini-spec; LFM only requires that it degrades to a code block.
 
 | Info string | Sub-language | Degrades to |
 |---|---|---|
-| `functionplot` | A [function-plot](https://mauriciopoppe.github.io/function-plot/) graph spec (JSON body: mathematical functions + axes). Used today by the `math` component's `canvas` variant to draw a curve beside an equation. | A code block showing the JSON config. **L0-clean.** |
+| `functionplot` | A [function-plot](https://mauriciopoppe.github.io/function-plot/) graph spec (JSON body: mathematical functions + axes). Used by the `math` component's `canvas` variant to draw a curve beside an equation. | A code block showing the JSON config. **L0-clean.** |
 | `mermaid` | Mermaid (passthrough), used by the `diagram` component. | A code block. **L0-clean** (and Mermaid-aware hosts render the diagram). |
 | `math` | A TeX display equation, used by the `math` component, written as a fence instead of `$$…$$`. | A code block showing the TeX. **L0-clean.** |
 | `anima` | An Anima motion-scene spec (JSON body), used by the `scene` component to animate its poster still on the HTML and present surfaces. The PDF keeps the poster. | A code block showing the JSON spec. **L0-clean.** |
@@ -297,8 +293,8 @@ What LFM owns is narrow and consistent across every fence: the fence
 registration, the SVG **theming** that makes the output inherit the deck's
 palette tokens, and the **degradation contract**. The fence body is the
 renderer library's own configuration language, not Markdown, and LFM does not
-own its schema — including Anima's, which Lattice writes but which belongs to
-the Anima host (its scene parser validates it), not to this spec.
+own its schema, Anima's included: that schema belongs to the Anima host, not to
+this spec.
 [`dist/docs/grammar.json`](https://github.com/Laticent/lattice/blob/main/dist/docs/grammar.json) records
 each fence's library and component; the config schema stays
 with that library, so this prose spec stays stable as those options evolve.
@@ -374,11 +370,10 @@ is generated, not enumerated here, so it cannot drift:
   description), its **skeleton**, the **fences/state-markers** it reads, and its
   **data slots** (`dataSlots`, §5.1 rule 4).
 - **Modifiers** — recognized by set membership or by a prefix family (`tint-`,
-  `mark-`, `with-`, `no-`, …), plus the universal/semi-universal variant sets. The authoritative prefix list
-  is `vocabularies.modifierPrefixes` in the component registry,
-  `dist/docs/components.json`; the enumerated
-  variant tiers are cataloged in
-  [`design/design-system.md`](https://github.com/Laticent/lattice/blob/main/design/design-system.md) §6.5.
+  `mark-`, `with-`, `no-`, …), plus the universal/semi-universal variant sets. The component registry,
+  `dist/docs/components.json`, lists the prefixes in `vocabularies.modifierPrefixes`, the variant sets in
+  `vocabularies.universalVariants` and `vocabularies.semiUniversalVariants`, and every modifier family in
+  `vocabularies.modifierGroups`.
 
 An unrecognised token is a diagnostic (`unknown-class`) with a did-you-mean
 suggestion, never a hard parse error — an LFM document with a typo is still a
@@ -399,18 +394,15 @@ it knows and ignores the rest, so `card-tag: corner foot` places tags in the cor
 tool reports an unknown word, or a second word for one axis, as `unknown-<key>` (the registry names the rule ID for each register).
 
 Many registers also have a per-slide token a slide's `class` field can carry (`card-lift-on`, `slide-corners-rounded`,
-`inline-code-literal`). Those tokens are listed in `lib/base/base.registers.docs.md`; the registry lists them, and `split:` and `preset:` have none.
+`inline-code-literal`). The component registry lists them in `vocabularies.modifierGroups` (§4.1); `split:` and `preset:` have none.
 
 **`header` and `footer` are set for every slide only in front matter.** In a slide's record (`header=`,
-`footer=`) they apply to that slide only, unless the record carries `carry`. This differs from Marpit,
-where the plain spelling carries onto every later slide. A slide drops the deck's chrome with the `no-header`
-or `no-footer` class. A renderer that exports to Marpit MUST write the result as Marpit's own
-directives, so the exported deck renders the same.
+`footer=`) they apply to that slide only, unless the record carries `carry`. A slide drops the deck's chrome
+with the `no-header` or `no-footer` class.
 
 **`pagination` is a front-matter key only, and on unless it says off.** A record field cannot set it. A slide drops its page number
 with the `no-pagination` class and keeps it with `with-pagination`; a
-component may opt out in its manifest. A renderer that exports to Marpit MUST write the result as Marpit's own
-`paginate:` front matter and `_paginate` comments, so the exported deck numbers the same slides.
+component may opt out in its manifest.
 
 **Settings** carry a value that is not one word from a list (`logo:`, `plugins:`); the registry gives each
 one's shape. `plugins:` names the plugins a deck needs loaded; it only adds, and a renderer that loads more by default
@@ -424,7 +416,7 @@ still does.
 
 A **single-backtick inline code span** whose whole content matches one of the forms below
 renders as a drawn element instead of code. Every form shares one notation
-([Segno](https://github.com/Laticent/lattice/blob/main/docs/src/lib/segno/README.md)): an opening sigil and brace, a comma-separated
+([Segno 1.0](https://github.com/Laticent/lattice/blob/main/spec/SEGNO-1.0.md)): an opening sigil and brace, a comma-separated
 list of words, a closing brace. The first item is the subject; the rest are modifier words
 in any order, each also writable by name (`shape=tag`). An item that holds a comma, `|`,
 `=`, `[`, `]`, `{`, `}` or `"` is quoted (`{"Cost, excluding tax"}`).
@@ -462,7 +454,7 @@ Four rules hold for every form:
 3. **Only inline code.** A fenced or indented code block is never read as notation, and
    neither is any span when the deck sets `inline-code: literal` (§4.2).
 4. **A data slot owns its spans.** A component MAY declare a **data slot**: a place in its
-   content, today its list rows, where a span is that component's data rather than inline
+   content (in LFM 1.0, its list rows) where a span is that component's data rather than inline
    notation. A span in a declared data slot MUST NOT render as a pill, mark, spark or icon,
    even when it would parse as one: on a flowchart, `` - Start `{diamond, c2}` `` styles the
    node and draws no pill. The slot's grammar reads the span, and a span it cannot read is
@@ -476,13 +468,10 @@ Four rules hold for every form:
    a depth per modifier (`{ "default": 2, "tiered": 3 }`); a modifier present on the slide
    wins over the default. A row below that depth is not in the slot, so its spans are
    notation. Which components declare a slot, and what each slot reads, belongs to the
-   component grammar, which `grammar.json` publishes from the reference implementation's
-   manifests. Declaring a slot on a component that already ships changes what existing spans
-   render, so the engine's changelog carries it as `**Breaking:**`; LFM's own rules do not
-   change.
-
-The full behavior of each form is documented in `lib/base/base.docs.md` (§ Inline pills,
-§ Inline state marks), `lib/plugins/sparks/sparks.docs.md` and `lib/plugins/icons/icons.docs.md`.
+   component grammar that `grammar.json` publishes. A slot is never added where a deck
+   already has spans: on a component that already exists it would change what those spans
+   render (EXTENDING §7). A new data slot comes with a new component, or applies only under a
+   new variant.
 
 - **Degrades to:** inline code showing the span as written. A reader of the raw Markdown
   sees `{BETA, tag, c4}` or `~{12 14 17}`. **L0-clean.**
@@ -499,13 +488,15 @@ A slide's `lens` record field (§2.3) names the reader lenses it belongs to:
 ```
 
 The value is a space-separated list of lens ids. A bare id or `+id` puts the slide **in** that lens; `-id` takes it
-**out**. Ids are compared exactly as written, so authors write them in lowercase. A value that both includes and
-excludes one id carries both, and what that means is the host's call. A front-matter `lenses:` key may name the lenses
-a deck defines; its shape is in the settings registry (§4.2).
+**out**. Ids are compared exactly as written, so authors write them in lowercase. A front-matter `lenses:` key may name
+the lenses a deck defines; its shape is in the settings registry (§4.2).
+
+A tag changes a lens only where it differs from the lens's start: a lens that starts with every slide drops a slide
+tagged `-id`, and a lens that starts with none adds a slide tagged `+id`. So a value that names one id both ways keeps
+both tokens, and only the one that differs from that lens's start counts.
 
 A lens tag says who a slide is for, which an exported deck should not reveal: a renderer MUST NOT copy it into rendered
-or exported output. What a lens *does* (which slides a reader sees) belongs to the host. LFM fixes only the tag. The
-reference implementation is `parseSlideTags` in `@laticent/lente`.
+or exported output. Which lenses a deck has, and how a host shows one, belong to the host.
 
 - **Degrades to:** nothing visible (HTML comment). **L0-clean.**
 
@@ -542,14 +533,8 @@ documented exception, not a conformance failure.
 - **CommonMark** — LFM is a strict superset. Every CommonMark document is a
   valid (if Lattice-inert) LFM document.
 - **GFM** — LFM adopts GFM task lists and tables. The only divergence is §7.1.
-- **Marpit / Marp** — LFM's slide model (`---` separators, front matter) comes from Marpit, and an
-  export to Marp writes a Marp deck back (§2.3, §4.2); Lattice's own engine natively re-implements
-  that model (zero `@marp-team` runtime dependency — see
-  `engineering/marp-independence.md`), it isn't a Marp wrapper. Marpit gives
-  you slides and a directive syntax; LFM adds what Marpit does not specify — a
-  named, versioned, conformance-levelled contract, the degradation guarantee
-  (§7), a fixed component/modifier vocabulary (§4.1), and a stable diagnostic
-  protocol. LFM names and constrains the subset that produces boardroom layouts.
+- **Marpit / Marp** — LFM's slide model (`---` separators, front matter) comes from Marpit. LFM is
+  not a Marp dialect: its records, notes and settings are its own, and an LFM reader needs no Marp.
 - **Mermaid** — embedded as a fenced sub-language (§3.3), unchanged.
 - **Segno** — a record's body is a profile of [Segno 1.0](https://github.com/Laticent/lattice/blob/main/spec/SEGNO-1.0.md) notation (§2.3), and so is the
   inline notation (§5.1).
@@ -567,10 +552,9 @@ only with the owner's consent. A deck written for an older major is upgraded fir
 
 A new component, modifier, register, record field or fence is a **registry** change, not a version of this document.
 The registries (`dist/docs/grammar.json`, `dist/docs/components.json`, `dist/schemas/front-matter.schema.json`) are
-generated from the reference implementation on every build, so they always match the engine that ships beside this
-document. Each states its version and each entry its `since` ([EXTENDING §3](https://github.com/Laticent/lattice/blob/main/spec/EXTENDING-1.0.md)), and an entry 1.0
-listed is retired, never dropped, in a 1.x: `spec/conformance/registry/1.0.json` holds the names, and a test fails
-when a build drops one.
+published beside this document. Each states its version and each entry its `since` ([EXTENDING §3](https://github.com/Laticent/lattice/blob/main/spec/EXTENDING-1.0.md)),
+and an entry 1.0 listed is retired, never dropped, in a 1.x: `spec/conformance/registry/1.0.json` holds the names 1.0
+listed.
 
 ## 10. Conformance testing
 
@@ -578,9 +562,8 @@ The shared test cases live in [`spec/conformance/lfm/`](https://github.com/Latic
 it must produce, in JSON a second implementation can read. Each case names the part it tests (Core, Presentation,
 Notation, Lens) so a reader runs the cases for the parts it claims. A degradation case pairs a fragment with the
 readable Markdown a Lattice-unaware renderer shows; a structure case pairs a deck with the components, slots, records
-and notes a reader MUST resolve; a diagnostics case pairs a deck with the exact findings an L2 tool MUST emit. The
-reference adapter, `tools/lfm-conformance.js`, runs them against the Lattice engine in the unit tier. Where a case and
-this prose disagree, the disagreement is a defect in one of them, and the owner decides which.
+and notes a reader MUST resolve; a diagnostics case pairs a deck with the exact findings an L2 tool MUST emit. Where
+a case and this prose disagree, the disagreement is a defect in one of them, and the owner decides which.
 
 ## 11. Security considerations
 
@@ -590,7 +573,7 @@ host renders** (§3.3): Mermaid and function-plot both produce SVG from
 author-supplied configuration. A host that renders untrusted LFM MUST treat
 them as it treats any embedded renderer.
 
-- **Sanitise the rendered SVG.** Strip scripts, foreign objects, and event
+- **Sanitize the rendered SVG.** Strip scripts, foreign objects, and event
   handlers before inlining the output — exactly as a host already does for a
   `mermaid` block.
 - **Bound the work.** A fence body is attacker-controllable. A host SHOULD cap
@@ -598,9 +581,7 @@ them as it treats any embedded renderer.
   config.
 - **Resolve asset paths under the host's policy.** The `logo:` setting (§4.2)
   and any local-file reference resolve against the host's asset policy, not
-  LFM's; a host MUST NOT widen its file-access surface to render LFM. The
-  Lattice reference engine gates local files behind an explicit
-  `--allow-local-files` flag.
+  LFM's; a host MUST NOT widen its file-access surface to render LFM.
 - **Treat a prefixed value as untrusted.** A front-matter key or note with a prefix
   (§2.1) reaches only the plugin that owns it, and whatever that plugin returns passes the host's
   markup and stylesheet sanitizers before it reaches a rendered document
@@ -617,7 +598,7 @@ LFM 1.0 deliberately does **not**:
 - **Re-encode the `[-]` / `[!]` / `[?]` / `[/]` state markers** into GFM-clean glyphs (§7.1).
 - **Read prefixed notes.** They are reserved for plugins (§2.3, EXTENDING §4); reading them is a 1.x addition. A slide record never carries a prefixed field.
 - **Open a registration path** for out-of-tree components, modifiers or fences: new vocabulary enters through the
-  registries, which the reference implementation generates.
+  published registries ([EXTENDING §3](https://github.com/Laticent/lattice/blob/main/spec/EXTENDING-1.0.md)).
 - **Ship a Language Server or character-precise diagnostic ranges**; the Diagnostic Protocol is their foundation.
 
 ## 13. Governance and license
@@ -713,7 +694,6 @@ leaks up into the degraded view.
 
 ---
 
-*This spec is generated-adjacent: `tools/build-docs-portal.js` builds the
-vocabulary and per-component grammar it points to (`dist/docs/grammar.json`,
-`dist/docs/components.json`) from the component manifests. This prose is the
-stable contract; the machine artifacts are the always-current detail.*
+*This prose is the stable contract. The registries it cites (`dist/docs/grammar.json`,
+`dist/docs/components.json`, `dist/schemas/front-matter.schema.json`) are the
+always-current detail.*

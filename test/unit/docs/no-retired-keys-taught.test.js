@@ -82,10 +82,6 @@ const SANCTIONED = {
     why: 'the diagnostics table names `say:` as an unknown `terms:` field, not the retired deck key.',
     keys: { say: 1 },
   },
-  'docs/src/content/docs/spec/lfm.md': {
-    why: "LFM §4.2's export rule: a deck exported to Marpit carries Marpit's own `paginate:` front matter, so the export numbers the same slides",
-    keys: { paginate: 1 },
-  },
   'docs/src/content/catalog/libraries/suono.md': {
     why: "`tone:${hz}` is a JavaScript template string, the audio example's cache key, not the retired deck key (now `status-shape:`)",
     keys: { tone: 1 },
