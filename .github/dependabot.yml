@@ -11,8 +11,8 @@ version: 2
 # Sixteen ungrouped bumps is sixteen of those. One grouped PR is one.
 updates:
   - package-ecosystem: npm
-    # Covers the root manifest AND the four npm workspaces it declares
-    # (docs/src/lib/{cadenza,lente,suono,vetrina}) — one resolution, one PR.
+    # Covers the root manifest AND every npm workspace it declares (`workspaces` in package.json:
+    # packages/lattice and the libraries under docs/src/lib/) — one resolution, one PR.
     directory: /
     schedule:
       interval: weekly
@@ -48,6 +48,21 @@ updates:
       - dependency-name: "marp-core-4.1.0"
       - dependency-name: "marp-core-4.3.0"
       - dependency-name: "marp-core-4.4.0"
+      # Held on purpose (owner, 2026-12-05, on #3787's decision card). Each skips only the version
+      # step that needs code: patches still arrive, and a major still opens its own PR.
+      # trystero 0.27 rewrites the transport API Tavola's adapter uses (a 0.x minor is a break).
+      # When it lands, delete docs/patches/@trystero-p2p+core+0.26.0.patch (#3801) in the same change.
+      - dependency-name: trystero
+        update-types: ["version-update:semver-minor"]
+      # QuickJS 0.32 builds its WebAssembly asynchronously; the math wall builds it synchronously
+      # (lib/plugins/host-katex-wall.js).
+      - dependency-name: "@jitl/quickjs-wasmfile-release-sync"
+        update-types: ["version-update:semver-minor"]
+      - dependency-name: quickjs-emscripten-core
+        update-types: ["version-update:semver-minor"]
+      # React stays on 19.2: 19.3 puts two docs routes past their eager-JS ceilings (#3787).
+      - dependency-name: "@types/react"
+        update-types: ["version-update:semver-minor"]
     commit-message:
       prefix: build(deps)
       prefix-development: build(deps-dev)
@@ -65,6 +80,23 @@ updates:
       security:
         applies-to: security-updates
         update-types: [minor, patch]
+    # Held on purpose (owner, 2026-12-05, on #3787's decision card); the root entry above says why.
+    # Each skips only the minor step: patches still arrive, and a major still opens its own PR.
+    ignore:
+      - dependency-name: trystero
+        update-types: ["version-update:semver-minor"]
+      # React 19.3 puts the playground and getting-started routes past their eager-JS ceilings.
+      - dependency-name: react
+        update-types: ["version-update:semver-minor"]
+      - dependency-name: react-dom
+        update-types: ["version-update:semver-minor"]
+      - dependency-name: "@types/react"
+        update-types: ["version-update:semver-minor"]
+      - dependency-name: "@types/react-dom"
+        update-types: ["version-update:semver-minor"]
+      # 4.27's bundle is about five times 4.12's: +6.7 KB of eager JS on the Studio and the playground.
+      - dependency-name: react-resizable-panels
+        update-types: ["version-update:semver-minor"]
     commit-message:
       prefix: build(deps)
       prefix-development: build(deps-dev)
