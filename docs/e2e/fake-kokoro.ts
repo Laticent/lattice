@@ -4,12 +4,15 @@ import type { Page } from '@playwright/test';
 // one surface the voice worker (src/playground/kokoro-worker.js) calls, and its `from_pretrained` waits until the TEST
 // says the "download" is done, so a spec decides when the voice arrives.
 //
-// THE RELEASE GOES TO THE WORKER ITSELF (`worker.postMessage`), not over a BroadcastChannel. The fake used to wait on a
-// `BroadcastChannel('fake-kokoro')` that the page posted 'go' to, and Chromium registers a new channel with the browser
-// process asynchronously: a 'go' posted before the worker's channel finished registering was dropped, and the load
-// hung at its progress for good. model-spine's "Present waits for the on-device voice" lost it 3 runs in 30 at 4 workers
-// (the worker logged `from_pretrained` 40 times and the 'go' 39). A message to the worker is queued in order and never
-// dropped. The worker's own handler ignores the release, which has no `type` it knows.
+// THE RELEASE GOES TO THE WORKER ITSELF (`worker.postMessage`), not over a BroadcastChannel. The fake used to report
+// its progress FIRST and only then open `BroadcastChannel('fake-kokoro')`, and the page posted 'go' to that channel the
+// moment the pill showed the progress. A worker's message reaches the page while the worker is still running, so the
+// page could post 'go' before the worker's channel existed, and a BroadcastChannel delivers only to channels open at
+// the time: the 'go' was lost and the load hung at its progress for good. model-spine's "Present waits for the
+// on-device voice" hung 3 runs in 30 at 4 workers, and in a 40-run instrumented rerun the worker logged
+// `from_pretrained` 40 times and the 'go' 39. (Chromium also registers a new channel asynchronously, which may widen the
+// window; that part is not confirmed.) A message to the worker is queued in order and never dropped. The worker's own
+// handler ignores the release, which has no `type` it knows.
 //
 // The fake registers its listener BEFORE it reports progress, and `releaseFakeKokoro` posts only after the worker has
 // reported it (`kokoro-progress-seen`), so the release can never arrive before something is listening for it.
