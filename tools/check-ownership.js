@@ -9864,7 +9864,11 @@ function flakyTestHits(text, rel = 'test/x.test.js') {
     const isShell = (n) => {
       const e = n.expression;
       if (ts.isIdentifier(e)) return /^(?:execSync|exec)$/.test(e.text);
-      return ts.isPropertyAccessExpression(e) && /^(?:execSync|exec)$/.test(e.name.text) && ts.isIdentifier(e.expression) && /^(?:child_process|cp|childProcess)$/.test(e.expression.text);
+      if (!ts.isPropertyAccessExpression(e) || !/^(?:execSync|exec)$/.test(e.name.text)) return false;
+      const o = e.expression;
+      if (ts.isIdentifier(o)) return /^(?:child_process|cp|childProcess)$/.test(o.text);
+      // `require('node:child_process').execSync(…)`
+      return ts.isCallExpression(o) && ts.isIdentifier(o.expression) && o.expression.text === 'require' && /^(?:node:)?child_process$/.test(strText(o.arguments[0]) || '');
     };
     // The text a shell string starts with: a literal, a template's head before its first value, or the left-most
     // literal of a `+` chain. `git init ${dir}` reads as `git init `; `git -C ${dir} init` stays unseen.

@@ -409,6 +409,7 @@ describe('scratch-git: a git init or clone without the scratch-git helper (#3805
     assert.equal(G(`execSync(\`git clone ${value('src')} ${value('dst')}\`);`), 1);
     assert.equal(G("execSync('git init -q ' + dir);"), 1, 'a + chain: its left-most literal');
     assert.equal(G("child_process.execSync('git --git-dir=x init');"), 1);
+    assert.equal(G("require('node:child_process').execSync('git init -q');"), 1, 'an inline require');
     assert.equal(G("const git = (...a) => execFileSync('git', a, { cwd: d });\ngit('init', '-q', '-b', 'main');"), 1);
     assert.equal(G("const g = (...a) => execFileSync('git', ['-c', 'user.email=t', ...a]);\ng('init');"), 1);
     assert.equal(G("function git(...a) { return execFileSync('git', a); }\ngit('-c', 'a=b', 'init');"), 1);
@@ -419,6 +420,7 @@ describe('scratch-git: a git init or clone without the scratch-git helper (#3805
     assert.equal(G(`import { scratchRepo } from '../../test/helpers/scratch-git.js';\n${SPAWN}`), 0);
     assert.equal(G(`import '../../helpers/scratch-git.js';\n${SPAWN}`), 0, 'a side-effect import loads it too');
     assert.equal(G(`require('../../helpers/scratch-git');\n${SPAWN}`), 0, 'the extension may be left off');
+    assert.equal(G(`await import('../../helpers/scratch-git.js');\n${SPAWN}`), 0, 'a dynamic import loads it too');
     assert.equal(G("execFileSync('git', ['ls-files'], { cwd: ROOT });\nconst git = (...a) => execFileSync('git', a);\ngit('status');"), 0);
     assert.equal(G(`const s = "git init";\n// ${SPAWN}`), 0);
     assert.equal(G(`// adapted from '../helpers/scratch-git.js'\n${SPAWN}`), 1, 'a comment naming the helper does not exempt the file');
