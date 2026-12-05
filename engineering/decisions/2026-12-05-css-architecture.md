@@ -1,0 +1,200 @@
+---
+status: proposed
+summary: >
+  Lattice's stylesheet makes its selectors do two jobs, finding the element and deciding which rule wins, and that second job
+  is where its weight and its speed go. 52% of lattice-min.css is selector text, much of it precedence logic (`:where()` to
+  lower specificity, `:is()` and extra classes to raise it, `:not(lat-pane)` and `figure` twins to fence rules apart), and
+  413 of its 920 `!important` are our chart finishes overriding our own chart paint. Proposed model - selectors only target;
+  values replace through custom properties set on an ancestor (a component's slots); every package is scoped to one root, so
+  its rules cannot match outside it; the base is defined by rule, not by how often decks match it; a chart finish is a theme
+  for charts (token values), not a set of paint rules. Prime directive (owner, 2026-12-05) - every slide looks the same,
+  measured by the computed-style gate and the goldens, and renders faster, measured against the S0 baseline in this note.
+---
+
+# CSS architecture: selectors target, values replace, packages scope
+
+css-architecture line, session A, 2026-12-05. Draft PR #3817. 🗺️ plan approved by the owner (event `a01f4b70`).
+**Docs and measurements only in this PR: no CSS bytes change.**
+
+## 1. The ask, in the owner's words
+
+> "We need to clean up, optimize and refactor our CSS. The prime directive is everything still looks the same but we are
+> more efficient, scalable and sustainable. And we become a bunch faster at rendering a slide and entire decks."
+
+> "This type of absolute jank and other jank like it needs to go away." (on the chart finishes' `!important` paint)
+
+The owner's framing of the problem, which this note adopts: **it is a style placement and replacement problem.** A
+property should be placed once and replaced by changing a value, never by stacking a stronger rule on top.
+
+## 2. What the sheet is today (measured on main `138bb2a1f`, after `npm run build`)
+
+### 2.1 Shape
+
+| | Value |
+|---|---|
+| `dist/lattice-min.css` | 1,201 KB minified · 149 KB gzip · 106 KB brotli |
+| Rules · selector arms · declarations | 5,793 · 9,318 · 18,442 (6,487 distinct) |
+| Selector text · declaration text | 609 KB · 550 KB |
+| `:where(…)` · `:not(…)` · `:is(…)` | 2,508 uses, 127 KB · 4,638 uses, 95 KB · 2,179 uses, 80 KB |
+| `figure …` twin arms | 1,382 uses, 58 KB |
+| Custom-property declarations | 3,836, 155 KB |
+| Rules repeating another rule's exact declaration block | 1,554, 74 KB |
+| `:has()` rules | 562 |
+
+Compression hides the repetition on the wire (11:1 with brotli). It does not hide it from the browser, which parses,
+indexes and matches every rule.
+
+### 2.2 `!important`, by source
+
+| Source | Count | Why |
+|---|---|---|
+| `lib/plugins/chart-family/chart-family.styles.generated.css` | 413 | a deck's chart finish repaints every mark over the chart kind's own paint (`engineering/chart-styling.md` §Specificity) |
+| `lib/plugins/mermaid/mermaid.styles.css` | 412 | overrides the inline styles Mermaid writes: the legitimate case |
+| `lib/base/base.print-textures.css` | 50 | accessibility textures that must beat the finish |
+| `lib/plugins/function-plot/function-plot.styles.css` | 15 | external library inline styles |
+| base modifiers, fluid view, focus, chart-family styles, image, callout, KaTeX | 30 | internal |
+| **Total** | **920** | |
+
+`engineering/cascade.md` §The `!important` inventory says 426 and calls the internal block "essentially gone". Both are
+stale: the chart finishes alone are 413 internal `!important`.
+
+### 2.3 Why the chart finishes paint with `!important`
+
+`engineering/decisions/2026-09-07-chart-design-language/slot-contract.md` (revision 2, after the adversarial trio) designed
+mark slots (`--mark-hue`, `--mark-ink`, `--mark-fill`) and found three constraints:
+
+1. **Our chart kernels write inline styles and SVG presentation attributes** (a pie wedge is
+   `style="fill:url(#pie-wedge-11-1)"`). Only `!important` beats an inline style.
+2. **A gradient's `<stop>` is not a descendant of the mark,** so a variable set on the mark cannot reach it (9 of 21
+   members paint this way).
+3. **Bundle order:** chart-family CSS is bundled after every component, so at equal specificity it silently wins.
+
+All three are self-inflicted. The kernels are ours and can write `var(--mark-fill, <default>)` instead of a literal. A
+variable set on the **chart frame**, which contains both the marks and their `<defs>`, reaches every `<stop>` by
+inheritance. And bundle order only matters when two rules set the same property; with one placing rule there is no
+contest. This is a hypothesis until slice S4 proves it on a pie and a bar.
+
+### 2.4 The base is chosen by frequency
+
+`tools/style-needs-common.json` puts a module in the loader's floor when the token scan names it on at least 95% of example
+decks. Today that floor is 44 modules, 166 KB, and it carries Mermaid's styles (59 KB, 36% of it) onto decks with no
+diagram, because Mermaid selectors such as `section [class$=TitleText]` and `section svg[aria-roledescription] …` cannot be
+ruled out by a token scan. The `head:` modules every slide needs (tokens, typography, elements, scaffold) are 49 KB.
+#3722 already stopped the index over-matching chart finishes, table reflow and KaTeX; the model below removes the cause.
+
+### 2.5 Co-usage
+
+Across the 46 realistic decks in `exemplars/`, components are popular independently, not together: the strongest pair
+(kpi + big-number) co-occurs only 1.5× more than chance. Where modules do travel together, it is one feature split across
+files (KaTeX + the math layout, flowchart + state-chart, split-panel + its two modifiers). So the seam is the **package**,
+not a usage cluster.
+
+### 2.6 Speed baseline (S0)
+
+_Pending: `npm run bench:css` at 1x and 4x CPU on its five default decks, `npm run bench`, `tools/bench-pdf-export.mjs`,
+and the Studio benches (`docs/scripts/startup-bench.mjs`, `frame-bench.mjs`) after a docs build, all on a quiet machine._
+
+A first trace on a loaded machine already shows the shape: on `examples/focus.md` style recalc cost about 28 times the
+stylesheet parse, and the single most expensive selector was `section:where(:not(section *)) ::highlight(lat-said)`,
+tested against every element. Matching is the cost, not bytes.
+
+### 2.7 Never-matched rules (S1)
+
+_Pending: every selector arm tested against 668 decks (examples, exemplars, the gallery, every component gallery and
+fixture, the test decks) in 8 variants each (as authored, square, portrait, story, mobile, standard, card, dark); each
+never-matched arm classified by what could produce its missing classes (code, a template, the runtime, a manifest or doc,
+or nothing), and every rule nothing produces traced through git history to the commit that added it and the one that
+removed its producer._
+
+## 3. The cause
+
+**Selectors carry precedence.** A selector should say *where*. In this sheet it also says *who wins*, so it grows weapons:
+`:where()` to lose, `:is()` and extra classes to win, `:not(lat-pane)` and `figure` twins to stay out of places it would win
+wrongly, and `!important` when specificity runs out. Each weapon is a cost the browser pays on every element it matches,
+and a trap for the next author, who must know every competing rule to change one.
+
+Three habits feed it:
+
+1. **Rules place literal values that others must beat,** instead of reading a value others can set.
+2. **Packages are not scoped.** A rule can match anywhere, so it carries guards against everywhere.
+3. **The base is decided by frequency,** so a loose selector is "needed everywhere" and nobody notices.
+
+## 4. The model
+
+### 4.1 Selectors target; values replace
+
+- **One placing rule per property per element kind.** `.bar { fill: var(--mark-fill, var(--chart-cat-1-fill)); }` is the
+  only rule in the sheet that sets a bar's `fill`.
+- **Everything else sets values, never properties.** A component's default, a deck's theme, a chart finish, a slide
+  modifier and an accessibility palette each set custom properties on an ancestor. Inheritance decides: the nearest
+  ancestor wins.
+- **Precedence is written as where a value is set, not as selector weight:** component default → deck theme → chart finish
+  (on the chart frame) → slide modifier → accessibility palette.
+- **A component declares its slots:** the custom properties it reads, in its manifest. A finish, theme or modifier may set
+  only declared slots.
+- **`!important` is for external markup only:** Mermaid, KaTeX and function-plot write inline styles we do not control.
+  Internal `!important` goes to zero.
+
+### 4.2 Every package is scoped to one root
+
+A package is a component, a plugin, a base part or a finish, with its own folder. All its rules sit under one root
+selector: the component's slide class, `.chart-frame` for chart kinds, the diagram container for Mermaid. A rule cannot
+match outside its package. That makes the guard patterns (`:not(lat-pane)`, `figure` twins, `:where([data-family=…])`
+fences) unnecessary: they exist to keep rules out of places scoping already excludes.
+
+### 4.3 The base is defined by rule
+
+Base is what every slide needs to render correctly with no layout at all: tokens, typography, elements, the frame, the
+cell stage, meta, pagination and the universal modifiers (dark, light, silent, divider, fit and clip marks). Target about
+120 KB minified, all of it matched by every deck. Frequency decides only what to prefetch.
+
+### 4.4 One bundle per package; heavy packages split along their own seams
+
+| Package | Seams |
+|---|---|
+| Charts | core + one file per kind (28 kinds already have their own folders) + one token set per finish |
+| Mermaid | core + one file per diagram type |
+| Table reflow | by slide shape (half its rules serve `square` and `strip`) |
+| `base.modifiers` | universal parts to the base; feature-owned parts (split-compare, deck-logo, collage) to their owners |
+
+Source order stays the master sheet's order (no `@layer`, HARD RULE #26). Marp export keeps one whole sheet.
+
+### 4.5 A chart finish is a theme for charts
+
+Chart kinds become finish-blind, the way layouts are palette-blind. A finish (pigment, tone, etch) is a set of token values
+on the chart frame. No finish paint rules, no `!important`, no finish class stamped on every slide. The slide *finish*
+(the backdrop) is a different thing with the same name; the rename is a question for the owner when S6 starts.
+
+## 5. The prime directive, as gates
+
+Every slice on this line must pass all of these, or it does not merge:
+
+| Promise | Gate |
+|---|---|
+| Looks the same | computed style of every element and `::before`/`::after`, every deck, screen and print, light and dark, every palette: 0 differences (the harness `tools/style-loader-gate.mjs` and `tools/style-needs-audit.mjs` already use); goldens pixel-identical |
+| Faster | `npm run bench:css` on its five decks at 1x and 4x, better than §2.6; plus the bench the slice's path touches (`npm run bench`, `bench-pdf-export`, the Studio benches) |
+| Export bytes | a change to exported CSS ships dark and light renders of a demo deck to the owner first (Quality Bar) |
+| Sustainable | the slice leaves the gate in §6 that stops its pattern from coming back |
+
+## 6. Gates to add (slice S5; the gate design goes to the owner first, because it touches lint and CI)
+
+- **Scoped roots:** every rule in a package's sheet starts with that package's root.
+- **Internal `!important` ratchet:** the count outside the external-markup sheets may only fall.
+- **Guard ratchet:** `:not(lat-pane)`, `figure` twin arms and `:where([data-family=…])` fences may only fall.
+- **Slot check:** a finish, theme or modifier sets only slots a component declares.
+
+## 7. Risks
+
+- Some kernels may need to change to emit `var()` instead of literal colors (S4 finds out on a pie and a bar first).
+- `packSelector` (`lib/engine/css.js`) rewrites selectors for the live hosts; a scoped root must survive it (the
+  slot-contract note §3a records one root that did not).
+- `lib/export/player-core.mjs` depends on the card's exact specificity (11-19 note, guard G5).
+- Speed claims need the quiet-machine baseline; the census and the commit hooks share this sandbox's CPU and memory.
+
+## 8. Related
+
+- `engineering/decisions/2026-11-19-bundle-legibility-and-slimming.md`: the slimming plan this line absorbs (phases 2–4, 6).
+- `engineering/decisions/2026-12-01-studio-styles-per-deck.md`: the loader plan; §4.3 here replaces its slice 1.
+- `engineering/decisions/2026-10-18-on-demand-styles.md`: the module manifest and the scanner.
+- `engineering/decisions/2026-09-07-chart-design-language/slot-contract.md`: the mark slots this note completes.
+- `engineering/cascade.md`: the cascade contract; its `!important` inventory is stale (§2.2).
