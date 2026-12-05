@@ -181,22 +181,22 @@ section.list-steps.capsule ol:where(.cell-stage > *) > li > ul > li {
  * progression, each meant to read as its own thing) and want each badge
  * tinted on its own — the same reasoning `statement/premise`'s per-row
  * color already established. Mirrors premise's exact 8-slot
- * nth-child(8n+N) mechanism and its --cat-N-fill/--cat-N-mark pairing. */
+ * nth-child(8n+N) mechanism and its --cat-N-pale/--cat-N-edge pairing. */
 /* The pair is set on the CARD as the card-tag tokens (the pill reads them), the way
  * decision sets its own; a register word on the pill itself then wins.
  * The SATURATED tier, like every other categorical card tag (owner decision Q4): a
- * `--cat-N-mark` fill with `--cat-on-mark` ink, the pair the categorical contract pins at
- * >=4.5:1 (test/unit/palette/contrast.test.js). It was the pale `--cat-N-fill` with
- * `--cat-on-fill`, the one categorical tag on the soft tier. (Mark INK on the pale fill was
+ * `--cat-N-edge` fill with `--on-cat-edge` ink, the pair the categorical contract pins at
+ * >=4.5:1 (test/unit/palette/contrast.test.js). It was the pale `--cat-N-pale` with
+ * `--on-cat-pale`, the one categorical tag on the soft tier. (Mark INK on the pale fill was
  * the pair that failed AA, at 4.25:1 — mark as a FILL under on-mark ink is the pinned pair.) */
-section.list-steps.capsule ol:where(.cell-stage > *) > li:nth-child(8n+1) { --card-tag-fill: var(--cat-1-mark); --card-tag-ink: var(--cat-on-mark); }
-section.list-steps.capsule ol:where(.cell-stage > *) > li:nth-child(8n+2) { --card-tag-fill: var(--cat-2-mark); --card-tag-ink: var(--cat-on-mark); }
-section.list-steps.capsule ol:where(.cell-stage > *) > li:nth-child(8n+3) { --card-tag-fill: var(--cat-3-mark); --card-tag-ink: var(--cat-on-mark); }
-section.list-steps.capsule ol:where(.cell-stage > *) > li:nth-child(8n+4) { --card-tag-fill: var(--cat-4-mark); --card-tag-ink: var(--cat-on-mark); }
-section.list-steps.capsule ol:where(.cell-stage > *) > li:nth-child(8n+5) { --card-tag-fill: var(--cat-5-mark); --card-tag-ink: var(--cat-on-mark); }
-section.list-steps.capsule ol:where(.cell-stage > *) > li:nth-child(8n+6) { --card-tag-fill: var(--cat-6-mark); --card-tag-ink: var(--cat-on-mark); }
-section.list-steps.capsule ol:where(.cell-stage > *) > li:nth-child(8n+7) { --card-tag-fill: var(--cat-7-mark); --card-tag-ink: var(--cat-on-mark); }
-section.list-steps.capsule ol:where(.cell-stage > *) > li:nth-child(8n) { --card-tag-fill: var(--cat-8-mark); --card-tag-ink: var(--cat-on-mark); }
+section.list-steps.capsule ol:where(.cell-stage > *) > li:nth-child(8n+1) { --card-tag-fill: var(--cat-1-edge); --card-tag-ink: var(--on-cat-edge); }
+section.list-steps.capsule ol:where(.cell-stage > *) > li:nth-child(8n+2) { --card-tag-fill: var(--cat-2-edge); --card-tag-ink: var(--on-cat-edge); }
+section.list-steps.capsule ol:where(.cell-stage > *) > li:nth-child(8n+3) { --card-tag-fill: var(--cat-3-edge); --card-tag-ink: var(--on-cat-edge); }
+section.list-steps.capsule ol:where(.cell-stage > *) > li:nth-child(8n+4) { --card-tag-fill: var(--cat-4-edge); --card-tag-ink: var(--on-cat-edge); }
+section.list-steps.capsule ol:where(.cell-stage > *) > li:nth-child(8n+5) { --card-tag-fill: var(--cat-5-edge); --card-tag-ink: var(--on-cat-edge); }
+section.list-steps.capsule ol:where(.cell-stage > *) > li:nth-child(8n+6) { --card-tag-fill: var(--cat-6-edge); --card-tag-ink: var(--on-cat-edge); }
+section.list-steps.capsule ol:where(.cell-stage > *) > li:nth-child(8n+7) { --card-tag-fill: var(--cat-7-edge); --card-tag-ink: var(--on-cat-edge); }
+section.list-steps.capsule ol:where(.cell-stage > *) > li:nth-child(8n) { --card-tag-fill: var(--cat-8-edge); --card-tag-ink: var(--on-cat-edge); }
 
 /* ── timeline variant — former `timeline` component (progression.list-steps.timeline) ──
  * Dots-on-a-spine: ordered stages as labeled nodes along one horizontal axis.
@@ -272,7 +272,7 @@ section.list-steps.timeline > .cell-stage > ol > li::before {
   content:counter(ls-timeline-counter);
   display:flex; align-items:center; justify-content:center;
   width:var(--ls-disc); height:var(--ls-disc); border-radius:50%;
-  background:var(--accent); color:var(--on-accent, var(--on-dark-primary));
+  background:var(--accent); color:var(--on-accent, var(--on-bg-inverse));
   font-family:var(--font-label); font-size:var(--fs-meta); font-weight:700; line-height:1;
   flex-shrink:0;
 }

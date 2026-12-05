@@ -57,7 +57,7 @@ describe('match the theme — the only color mechanism that reaches the PDF', ()
 	it('assigns ramp slots in first-seen order, so the drawing decides its own palette', () => {
 		const assigned = new Map<string, string>();
 		expect(tokenFor('#3366cc', assigned)).toBe('var(--accent)');
-		expect(tokenFor('#cc6633', assigned)).toBe('var(--cat-2-mark)');
+		expect(tokenFor('#cc6633', assigned)).toBe('var(--cat-2-edge)');
 		expect(tokenFor('#3366cc', assigned)).toBe('var(--accent)');
 	});
 

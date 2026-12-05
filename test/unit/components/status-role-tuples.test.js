@@ -24,8 +24,8 @@ const FILES = [
 
 const ROLE_SETS = new Set([
   '--state-color:var(--state-pass-hue); --state-ink:var(--pass); --state-signal:initial; --state-glyph-mark:var(--state-pass-on-ink); --state-edge:var(--state-pass-edge);',
-  '--state-color:var(--state-warn-hue); --state-ink:var(--warn); --state-signal:var(--warn-signal-mark); --state-glyph-mark:var(--state-warn-on-ink); --state-edge:var(--state-warn-edge);',
-  '--state-color:var(--state-fail-hue); --state-ink:var(--fail); --state-signal:var(--fail-signal-mark); --state-glyph-mark:var(--state-fail-on-ink); --state-edge:var(--state-fail-edge);',
+  '--state-color:var(--state-warn-hue); --state-ink:var(--warn); --state-signal:var(--warn-signal); --state-glyph-mark:var(--state-warn-on-ink); --state-edge:var(--state-warn-edge);',
+  '--state-color:var(--state-fail-hue); --state-ink:var(--fail); --state-signal:var(--fail-signal); --state-glyph-mark:var(--state-fail-on-ink); --state-edge:var(--state-fail-edge);',
   '--state-color:var(--muted-mark); --state-ink:var(--muted-mark); --state-signal:initial; --state-glyph-mark:var(--bg); --state-edge:initial;',
 ]);
 

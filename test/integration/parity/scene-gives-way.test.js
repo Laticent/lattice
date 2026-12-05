@@ -33,7 +33,7 @@ size: square
 
 An extreme aspect would waste a card, so the resolver upgrades to **split** — a full-height column that shows the whole tall scene, the argument leading beside it.
 
-<svg viewBox="0 0 150 230" xmlns="http://www.w3.org/2000/svg"><rect x="46" y="18" width="58" height="52" rx="9" fill="none" stroke="var(--cat-2-mark)" stroke-width="7"/><rect x="46" y="98" width="58" height="52" rx="9" fill="none" stroke="var(--cat-4-mark)" stroke-width="7"/><rect x="46" y="178" width="58" height="52" rx="9" fill="var(--accent)"/></svg>
+<svg viewBox="0 0 150 230" xmlns="http://www.w3.org/2000/svg"><rect x="46" y="18" width="58" height="52" rx="9" fill="none" stroke="var(--cat-2-edge)" stroke-width="7"/><rect x="46" y="98" width="58" height="52" rx="9" fill="none" stroke="var(--cat-4-edge)" stroke-width="7"/><rect x="46" y="178" width="58" height="52" rx="9" fill="var(--accent)"/></svg>
 
 ---
 
@@ -43,7 +43,7 @@ An extreme aspect would waste a card, so the resolver upgrades to **split** — 
 
 Under \`prefers-reduced-motion\`, the vestibular spin doesn't autoplay — a scene whose whole point is the sweep falls back to this poster, now with a **Play the motion** control so a reader who wants it can still opt in. The default respects the reader; the choice stays theirs.
 
-<svg viewBox="0 0 240 180" xmlns="http://www.w3.org/2000/svg"><ellipse cx="120" cy="92" rx="86" ry="30" fill="none" stroke="var(--cat-2-mark)" stroke-width="9"/><polygon points="120,50 156,112 84,112" fill="var(--accent)"/><circle cx="206" cy="92" r="11" fill="var(--cat-4-mark)"/></svg>
+<svg viewBox="0 0 240 180" xmlns="http://www.w3.org/2000/svg"><ellipse cx="120" cy="92" rx="86" ry="30" fill="none" stroke="var(--cat-2-edge)" stroke-width="9"/><polygon points="120,50 156,112 84,112" fill="var(--accent)"/><circle cx="206" cy="92" r="11" fill="var(--cat-4-edge)"/></svg>
 `;
 
 let dir;

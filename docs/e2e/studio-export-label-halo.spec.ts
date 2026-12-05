@@ -6,7 +6,7 @@ import { expect, gotoStudio, SHARE_EXPORTS, setEditorContent, test } from './stu
 // The webpage export bakes each Mermaid diagram for the player (`bakeSvg(…, { foreignObjectLabels: 'text' })`,
 // docs/src/components/studio/export/deck-export.js), which rewrites an edge label's halo as a `<rect>` filled from a
 // scheme token so the toggle can recolor it. The halo used to follow the FIRST token sharing its light value; on cuoio
-// that is `--pass-on-mark`, white in dark, so after the toggle the label read light ink on a white box, 1.07:1
+// that is `--on-pass-mark`, white in dark, so after the toggle the label read light ink on a white box, 1.07:1
 // (lib/plugins/chart-family/shared/standalone-svg.js `HALO_SURFACE_TOKENS`). The CLI path is pinned by
 // test/integration/export/html-player.test.js; this drives the Studio's copy of the bake through the real Share sheet,
 // opens the file it downloads and clicks the player's real toggle. Tagged for WebKit and Gecko: the bake matches

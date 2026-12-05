@@ -5,11 +5,11 @@
  * THE BUG THIS EXISTS TO CATCH. A Mermaid SVG bakes its colors to literal hex,
  * so `themeVariables` decide legibility outright; no CSS can rescue them
  * afterwards. The map used to feed EVERY text key from one token,
- * `--cat-on-fill`, on the reasoning that "the fills flip with the canvas too, so
+ * `--on-cat-pale`, on the reasoning that "the fills flip with the canvas too, so
  * ink and fill always stay matched". True for 27 of 32 palettes, false for the
  * `a11y-*` family, which PINS its categorical tier mode-invariant (fixed pale
  * chips carrying CVD-safe textures) while the canvas still flips. On
- * a11y-deuteranopia in a dark context that made `--cat-on-fill` #000000 —
+ * a11y-deuteranopia in a dark context that made `--on-cat-pale` #000000 —
  * correct on the pinned chips — and `--bg` #000000 too, so every canvas-sited
  * label rendered at 1.00:1. Flowchart edge labels vanished outright.
  *
@@ -76,7 +76,9 @@ const SITES = {
   // Gantt
   taskTextColor:          'taskBkgColor',
   taskTextLightColor:     'taskBkgColor',
-  taskTextDarkColor:      'taskBkgColor',
+  // The text INSIDE an active, done or critical bar (Mermaid's `.activeText`/`.doneText`, and our
+  // `.critText` rule): each is a strong status solid, so this one ink is judged on all three.
+  taskTextDarkColor:      ['activeTaskBkgColor', 'doneTaskBkgColor', 'critBkgColor'],
   taskTextClickableColor: 'taskBkgColor',
   taskTextOutsideColor:   'background',
   // Git graph
@@ -91,7 +93,7 @@ const SITES = {
   quadrantPointTextFill: 'quadrant1Fill',
   // NOT text — a plotted point and the rule between quadrants. They are listed
   // because they are drawn ON a quadrant fill and therefore read the tier curated
-  // for that surface (`--cat-on-fill`), which sweeps them into `inkKeys()`. Being
+  // for that surface (`--on-cat-pale`), which sweeps them into `inkKeys()`. Being
   // held to the 4.5 text floor rather than 1.4.11's 3:1 is deliberate: they clear
   // it (worst 5.11:1) and the stricter floor costs nothing. Their graphical floor
   // is also covered by `tools/audit-diagram-contrast.mjs --report contrast`.
@@ -115,7 +117,7 @@ const SITES = {
   // The surface is `xyChart.plotColorPalette` — but that key is a comma-JOINED
   // string, so `tokenFor` returns null for it and the pair would be skipped in
   // silence, which is the one failure mode this gate must not have. `cScale0` is
-  // fed from `--cat-1-mark`, the SAME value as the first plot series, so naming it
+  // fed from `--cat-1-edge`, the SAME value as the first plot series, so naming it
   // here judges the real pairing against a key the resolver can actually read.
   'xyChart.dataLabelColor': 'cScale0',
   // Error box
@@ -124,7 +126,7 @@ const SITES = {
 
 // `cScaleLabel{N}` is the auto-generated `.section-N text` fill. Mermaid derives
 // it from `cScale{N}`, but mermaid.css's band cycle repaints those bands with
-// `--cat-N-fill`, so the surface the ink actually lands on is the PALE fill, not
+// `--cat-N-pale`, so the surface the ink actually lands on is the PALE fill, not
 // the mid-tone mark. That repaint is why the map pins these at all.
 for (let i = 0; i < 12; i++) SITES[`cScaleLabel${i}`] = `fillType${i % 8}`;
 // Git branch labels sit on the branch chips themselves.
@@ -147,33 +149,33 @@ for (const k of ['titleColor', 'xAxisLabelColor', 'xAxisTitleColor', 'yAxisLabel
  * `Set` fifty lines below it, in a file whose whole subject is gates that assert what they
  * do not do.
  *
- * All four entries it once held shared ONE shape — `--cat-on-fill` is curated for the PALE
- * `--cat-N-fill` band, and each key put it somewhere else — and each needed a different
+ * All four entries it once held shared ONE shape — `--on-cat-pale` is curated for the PALE
+ * `--cat-N-pale` band, and each key put it somewhere else — and each needed a different
  * answer, which is why they came off the list one at a time:
  *
  *   gitBranchLabel0-7  on `git0-7` = `--cat-N-MARK`, 1.2-3.0:1 EVERYWHERE. The sanction
  *                      asked for "a third ink tier or move the chips to the pale band".
- *                      The third tier already existed — `--cat-on-mark`, with nothing
+ *                      The third tier already existed — `--on-cat-edge`, with nothing
  *                      pointing at it. `themes/a11y-base/a11y-base.css` additionally pins that ink,
  *                      because the a11y family holds its categorical ramp mode-invariant
- *                      while inheriting a flipping `--cat-on-mark` from onyx.
+ *                      while inheriting a flipping `--on-cat-edge` from onyx.
  *
- *   noteTextColor      on `--diagram-note`, 3.83:1 on the five a11y palettes in dark.
- *                      `--diagram-note` is not in the categorical band at all, so the ink
+ *   noteTextColor      on `--mermaid-note`, 3.83:1 on the five a11y palettes in dark.
+ *                      `--mermaid-note` is not in the categorical band at all, so the ink
  *                      already curated against the non-categorical diagram surfaces —
  *                      `--text-heading` — is the tier that belongs there. Clears all 64,
  *                      worst 4.63:1.
  *
  *   sequenceNumberColor  on `signalColor` = `--diagram-LINE`. The worst of the four and
  *                      the least visible: 57 of 64 combos below AA, and 47 of those at
- *                      exactly 1.00:1, because most palettes derive `--cat-on-fill` and
- *                      `--diagram-line` from the same end of the ramp — the autonumber
+ *                      exactly 1.00:1, because most palettes derive `--on-cat-pale` and
+ *                      `--mermaid-line` from the same end of the ramp — the autonumber
  *                      badge rendered as a blank disc. The fill is a FOREGROUND tier, so
  *                      the ink that belongs on it is the CANVAS (`--bg`), the same
  *                      inversion `errorTextColor` already uses on `--fail`. Of seven
  *                      candidate inks measured, it was the only one close: worst 3.59:1
- *                      against `--cat-on-mark`'s 7 failures and `--text-heading`'s 62.
- *                      The residual two combos were cuoio's dark `--diagram-line`, lifted
+ *                      against `--on-cat-edge`'s 7 failures and `--text-heading`'s 62.
+ *                      The residual two combos were cuoio's dark `--mermaid-line`, lifted
  *                      #786A5B -> #8C7C6B, which also raises every cuoio-dark edge and
  *                      arrow against the canvas from 3.59:1 to 4.66:1.
  *
@@ -229,10 +231,15 @@ function paletteSource(name, seen = new Set()) {
   return out + css;
 }
 
+// The `:root` blocks only, as the PDF path's own reader takes them (`parsePaletteVars` in lattice.js): a
+// declaration on `section.print` or any other class scope is not the palette a diagram bakes from. Reading
+// every declaration let the print band's `--mermaid-*` re-points win once no theme declared those names.
 function declaredVars(css) {
   const stripped = css.replace(/\/\*[\s\S]*?\*\//g, '');
   const vars = {};
-  for (const m of stripped.matchAll(/--([a-zA-Z0-9-]+)\s*:\s*([^;}]+)[;}]/g)) vars[m[1]] = m[2].trim();
+  for (const block of stripped.match(/:root\s*\{[^}]*\}/g) || []) {
+    for (const m of block.matchAll(/--([a-zA-Z0-9-]+)\s*:\s*([^;}]+)[;}]/g)) vars[m[1]] = m[2].trim();
+  }
   return vars;
 }
 
@@ -309,11 +316,11 @@ function textBearingKeys() {
 
 /** Every ink-bearing themeVariable, nested blocks included, as dotted keys. */
 function inkKeys() {
-  // All three ink tiers the map feeds. `cat-on-mark` joined when the gitgraph
+  // All three ink tiers the map feeds. `on-cat-edge` joined when the gitgraph
   // branch labels moved onto it (#1348) — without it those eight keys would drop
   // out of the coverage assertion below, and a later mis-assignment could delete
   // their SITES rows unnoticed.
-  const INK_TOKENS = new Set(['cat-on-fill', 'cat-on-mark', 'text-heading']);
+  const INK_TOKENS = new Set(['on-cat-pale', 'on-cat-edge', 'text-heading']);
   const out = [];
   for (const [key, entry] of Object.entries(MERMAID_VAR_MAP)) {
     if (entry.nested) {
@@ -354,7 +361,7 @@ describe('baked diagram ink clears AA on the surface it sits on', () => {
       if (!entry) return false;
       return nested === undefined ? true : Boolean(entry.nested?.[nested]);
     };
-    const missing = [...new Set(Object.values(SITES))].filter((k) => !exists(k));
+    const missing = [...new Set(Object.values(SITES).flat())].filter((k) => !exists(k));
     assert.deepEqual(missing, [], 'SITES names surfaces the map does not define');
   });
 
@@ -367,13 +374,15 @@ describe('baked diagram ink clears AA on the surface it sits on', () => {
       for (const dark of [false, true]) {
         const resolve = (t) => resolveTokenExpr(raw[t], raw, dark);
         for (const inkKey of KNOWN_BELOW_AA) {
-          const inkToken = tokenFor(inkKey);
-          const surfaceToken = tokenFor(SITES[inkKey]);
-          if (!inkToken || !surfaceToken) continue;
-          const ink = resolve(inkToken);
-          const surface = resolve(surfaceToken);
-          if (!isHex(ink) || !isHex(surface)) continue;
-          if (contrast(ink, surface) < AA) stillFailing.add(inkKey);
+          for (const surfaceKey of [SITES[inkKey]].flat()) {
+            const inkToken = tokenFor(inkKey);
+            const surfaceToken = tokenFor(surfaceKey);
+            if (!inkToken || !surfaceToken) continue;
+            const ink = resolve(inkToken);
+            const surface = resolve(surfaceToken);
+            if (!isHex(ink) || !isHex(surface)) continue;
+            if (contrast(ink, surface) < AA) stillFailing.add(inkKey);
+          }
         }
       }
     }
@@ -388,7 +397,8 @@ describe('baked diagram ink clears AA on the surface it sits on', () => {
       test(`${theme} · ${scheme}`, () => {
         const resolve = (token) => resolveTokenExpr(raw[token], raw, dark);
         const failures = [];
-        for (const [inkKey, surfaceKey] of Object.entries(SITES)) {
+        // A SITES value may name several surfaces (one ink on three gantt state bars); each is a pair.
+        for (const [inkKey, surfaceKey] of Object.entries(SITES).flatMap(([k, v]) => [v].flat().map((x) => [k, x]))) {
           if (KNOWN_BELOW_AA.has(inkKey)) continue;
           const inkToken = tokenFor(inkKey);
           const surfaceToken = tokenFor(surfaceKey);

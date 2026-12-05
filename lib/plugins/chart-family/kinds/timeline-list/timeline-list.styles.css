@@ -135,7 +135,7 @@ figure.timeline-list.chart-frame .chart-body {
    * outside the flex content box). */
   border-radius: calc(0.9375em / 1.17);
   background: var(--bg);
-  border: var(--chart-hairline) solid color-mix(in oklab, var(--accent) 40%, var(--border));
+  border: var(--chart-hairline) solid color-mix(in srgb, var(--accent) 40%, transparent); /* a wash over the badge's own --bg (T5) */
   color: var(--accent);
   font-family: var(--font-label);
   font-size: var(--fs-meta);

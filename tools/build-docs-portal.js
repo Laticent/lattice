@@ -206,12 +206,12 @@ const PORTAL_TOKENS = [
   // empty/skipped marks. The docs chrome reads it too, and a token the portal does
   // not emit is a token the docs site reads and never resolves.
   'muted-mark',
-  'accent', 'accent-soft', 'on-accent', 'surface-inverse',
+  'accent', 'accent-soft', 'on-accent', 'bg-inverse',
   // The per-palette categorical series (each tuned per palette AND light/dark),
   // so the docs chrome can use distinct-but-on-palette colors — e.g. the Card
   // icon tiles cycle through these instead of Starlight's fixed rainbow.
-  'chart-cat1', 'chart-cat2', 'chart-cat3', 'chart-cat4',
-  'chart-cat5', 'chart-cat6', 'chart-cat7', 'chart-cat8',
+  'cat-1', 'cat-2', 'cat-3', 'cat-4',
+  'cat-5', 'cat-6', 'cat-7', 'cat-8',
   // The status trio (pass/warn/fail). Every base palette defines it (as a
   // light-dark() pair), but until it was on this list it lived ONLY inside the
   // slide iframe's theme — so any docs CHROME outside a slide (a diagnostics
@@ -222,21 +222,21 @@ const PORTAL_TOKENS = [
   // ── The families the deck themes grew after this list stopped growing (2026-07..11) ──
   // Each line below is a WHOLE family, built from its own contract rather than picked
   // token by token, so the site cannot hold half of one: a hand-picked subset is what let
-  // the site read `--text-secondary`, `--cat-N-mark` and `--warn-bg` for months while
+  // the site read `--text-secondary`, `--cat-N-edge` and `--warn-bg` for months while
   // every one of them fell back (engineering/decisions/2026-11-28-site-token-fidelity.md).
   //
   // Status is FIVE kinds, not three (2026-10-24-status-is-one-system.md), each a TRIPLET
   // of text ink, mark and the ink drawn on that mark (2026-11-16-status-triplets.md), plus
   // the pass/warn/fail row tints (`--{s}-bg`) that only the trio declares.
-  ...['pass', 'warn', 'fail', 'info', 'mute'].flatMap((s) => [`${s}-mark`, `${s}-on-mark`]),
+  ...['pass', 'warn', 'fail', 'info', 'mute'].flatMap((s) => [`${s}-mark`, `on-${s}-mark`]),
   'info', 'mute',
   'pass-bg', 'warn-bg', 'fail-bg',
   // The 12-slot categorical contract: fill, mark and ink are three tiers of ONE hue, and
   // the two `-on-` tokens are what reads on a fill and on a mark
-  // (2026-07-15-categorical-token-contract.md). `--chart-catN` above is the CHART family's
+  // (2026-07-15-categorical-token-contract.md). `--cat-N` above is the CHART family's
   // own 8-hue cycle, a separate live contract, and stays.
-  ...Array.from({ length: 12 }, (_, i) => [`cat-${i + 1}-fill`, `cat-${i + 1}-mark`, `cat-${i + 1}-ink`]).flat(),
-  'cat-on-fill', 'cat-on-mark',
+  ...Array.from({ length: 12 }, (_, i) => [`cat-${i + 1}-pale`, `cat-${i + 1}-edge`, `cat-${i + 1}-text`]).flat(),
+  'on-cat-pale', 'on-cat-edge',
   // The text tiers between body and muted, and the display ink above heading
   // (design/theming.md, the text roles).
   'text-secondary', 'text-label', 'text-display',
@@ -258,7 +258,7 @@ const PORTAL_OPTIONAL_TOKENS = ['spectrum-solid', 'spectrum-vertical'];
 // code-token colors the Studio's CodeMirror editors and chat code blocks paint, solved
 // to read as TEXT on the EDITOR canvas (`--bg` / `--bg-alt`) rather than on the slide's
 // dark code panel. Derived here, not declared by any palette — the same shape the
-// status FILL tokens below already use, and the same recipe as `--cat-N-ink`
+// status FILL tokens below already use, and the same recipe as `--cat-N-text`
 // (`lib/theme/cat-ink.js`: hold hue and chroma, move lightness by binary search until
 // it clears AA on both surfaces).
 //
@@ -524,7 +524,7 @@ function resolveToken(map, tokenName) {
  * Solve one palette-mode's syntax ink tier: `seeds` (role → hex) against the editor
  * canvas, kept clear of the roles the editor paints from OTHER tokens.
  *
- * TWO STEPS, and the second is the one the `--cat-N-ink` tier does not need.
+ * TWO STEPS, and the second is the one the `--cat-N-text` tier does not need.
  *
  * 1. LEGIBILITY. `solveInk` — hue and chroma held, lightness bisected until the value
  *    clears AA + margin against BOTH `--bg` and `--bg-alt`. A seed that already clears
@@ -710,7 +710,7 @@ function resolvePalettes() {
     }
     // (A site-derived `--{pass,warn,fail}-fill` tier used to be derived here: the status hue
     // darkened until white text cleared AA, one value for both modes. Every theme now curates that
-    // pill itself, `--X-mark` under `--X-on-mark` (2026-11-16-status-triplets.md), so the site paints
+    // pill itself, `--X-mark` under `--on-X-mark` (2026-11-16-status-triplets.md), so the site paints
     // the theme's pill and invents none. engineering/decisions/2026-11-28-site-token-fidelity.md.)
     // The editor SYNTAX INK tier, per mode against that mode's own canvas pair. Seeded
     // from tokens that are NOT all on PORTAL_TOKENS (`--syntax-string` / `--syntax-number`),
@@ -733,7 +733,7 @@ function resolvePalettes() {
       // That is precisely the failure `lib/theme/cat-ink.js` documents as the thing its own
       // null-check exists to prevent, and the status-fill block above already guards the same way
       // for the same reason. Non-hex token values are a live shape here: the generated sheet
-      // already carries `color-mix(...)` for the `--chart-cat*` family.
+      // already carries `color-mix(...)` for the `--cat-*` family.
       for (const [label, value] of [['--bg', set.bg], ['--bg-alt', set['bg-alt']],
         ...Object.entries(seeds).map(([role, hex]) => [`--${seedNames[role]} (the ${role} seed)`, hex])]) {
         if (!/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(String(value ?? '').trim())) {
@@ -859,7 +859,7 @@ function paletteCss() {
   if (!def) throw new Error(`site default palette "${siteDefaultPalette()}" is not a selectable base palette`);
   blocks.push(`:root{${tokenDecls(def.light, { fallback: true })}}`);
   blocks.push(`@media (prefers-color-scheme:dark){:root{${tokenDecls(def.dark, { fallback: true })}}}`);
-  // The on-dark ink ramp is palette-independent (white at four alphas,
+  // The inverse-page ink ramp is palette-independent (white at four alphas,
   // 2026-08-11-on-dark-ink-tiers.md), so it is read from the engine base once, not per palette.
   blocks.push(`:root{${onDarkInks().map(([k, v]) => `--${k}:${v};`).join('')}}`);
   blocks.push(`:root{${siteFontStacks().map(([k, v]) => `--${k}:${v};`).join('')}}`);
@@ -905,14 +905,14 @@ function siteFontStacks() {
   return out;
 }
 
-/** The engine's `--on-dark-*` ramp, as declared in lib/base/base.tokens.css. */
+/** The engine's `--on-bg-inverse*` ramp, as declared in lib/base/base.tokens.css. */
 function onDarkInks() {
   const css = fs.readFileSync(path.join(ROOT, 'lib', 'base', 'base.tokens.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   const found = new Map();
-  for (const m of css.matchAll(/--(on-dark-(?:primary|secondary|ghost|watermark))\s*:\s*([^;]+);/g)) {
+  for (const m of css.matchAll(/--(on-bg-inverse(?:-secondary|-ghost|-watermark)?)\s*:\s*([^;]+);/g)) {
     if (!found.has(m[1])) found.set(m[1], m[2].trim());
   }
-  if (found.size !== 4) throw new Error(`lib/base/base.tokens.css: expected the four --on-dark-* rungs, found ${[...found.keys()].join(', ') || 'none'}`);
+  if (found.size !== 4) throw new Error(`lib/base/base.tokens.css: expected the four --on-bg-inverse* rungs, found ${[...found.keys()].join(', ') || 'none'}`);
   return [...found];
 }
 

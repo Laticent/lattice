@@ -88,15 +88,15 @@ section.statute-stack > .cell-stage > ul > li::marker,
 section.statute-stack > .cell-stage > ol > li::marker { content:''; }
 /* Three-jurisdiction hue rotation. Federal = warm cobalt, State = warm
  * sienna, Local = warm slate. Cycles after three. */
-/* Paired INK for the text uses (#1263). The hue token above stays on --cat-N-mark,
+/* Paired INK for the text uses (#1263). The hue token above stays on --cat-N-edge,
  * which is gated at the 3:1 WCAG 1.4.11 NON-TEXT bar its border/stroke/fill role is
  * scoped to. The label drawn in it is small text and needs 4.5:1, which the raw mark
  * misses on 372 of 1536 theme x mode x slot x surface pairs (worst 1.28:1).
- * --cat-N-ink is the shared on-canvas tier that clears the floor while keeping the
+ * --cat-N-text is the shared on-canvas tier that clears the floor while keeping the
  * hue; see lib/base/base.tokens.css. Stroke keeps the mark, text takes the ink. */
-section.statute-stack > .cell-stage > :is(ul, ol) > li:nth-child(3n+1) { --jur-accent:var(--cat-4-mark); --jur-ink:var(--cat-4-ink, var(--cat-4-mark)); }
-section.statute-stack > .cell-stage > :is(ul, ol) > li:nth-child(3n+2) { --jur-accent:var(--cat-6-mark); --jur-ink:var(--cat-6-ink, var(--cat-6-mark)); }
-section.statute-stack > .cell-stage > :is(ul, ol) > li:nth-child(3n)   { --jur-accent:var(--cat-1-mark); --jur-ink:var(--cat-1-ink, var(--cat-1-mark)); }
+section.statute-stack > .cell-stage > :is(ul, ol) > li:nth-child(3n+1) { --jur-accent:var(--cat-4-edge); --jur-ink:var(--cat-4-text, var(--cat-4-edge)); }
+section.statute-stack > .cell-stage > :is(ul, ol) > li:nth-child(3n+2) { --jur-accent:var(--cat-6-edge); --jur-ink:var(--cat-6-text, var(--cat-6-edge)); }
+section.statute-stack > .cell-stage > :is(ul, ol) > li:nth-child(3n)   { --jur-accent:var(--cat-1-edge); --jur-ink:var(--cat-1-text, var(--cat-1-edge)); }
 /* Jurisdiction label — eyebrow chrome (auto-bolded by slotLabelLift). The lifted
  * `.lat-label` is the card's HEADER ROW: the label sits left, and trailing inline `code` pills
  * ride the same row. Placement is keyed to the card SHAPE:
@@ -176,7 +176,7 @@ section.statute-stack:is(.hierarchy, .bands, .preemption) > .cell-stage > :is(ul
 /* The status pill takes the jurisdiction hue (the signal color).
  * Border keeps the mark (a 1px stroke, 3:1); the pill's TEXT takes the ink, like
  * every other categorical label here. Missed in the first pass because the pill's ink
- * is a SECOND alias hop (ink <- --jur-accent <- --cat-N-mark) and the sweep
+ * is a SECOND alias hop (ink <- --jur-accent <- --cat-N-edge) and the sweep
  * that found the other sites only followed one. Measured at 3.27:1 on `concrete`
  * light and 1.28:1 on a11y under `_class: dark` — the same numbers this change
  * exists to retire. (#1263) */
@@ -394,9 +394,9 @@ section.statute-stack.lane td:nth-child(2) {
   color:var(--text-heading);
   white-space:nowrap;
 }
-section.statute-stack.lane tbody tr:nth-child(3n+1) { --lane-jur:var(--cat-4-mark); --lane-ink:var(--cat-4-ink, var(--cat-4-mark)); }
-section.statute-stack.lane tbody tr:nth-child(3n+2) { --lane-jur:var(--cat-6-mark); --lane-ink:var(--cat-6-ink, var(--cat-6-mark)); }
-section.statute-stack.lane tbody tr:nth-child(3n)   { --lane-jur:var(--cat-1-mark); --lane-ink:var(--cat-1-ink, var(--cat-1-mark)); }
+section.statute-stack.lane tbody tr:nth-child(3n+1) { --lane-jur:var(--cat-4-edge); --lane-ink:var(--cat-4-text, var(--cat-4-edge)); }
+section.statute-stack.lane tbody tr:nth-child(3n+2) { --lane-jur:var(--cat-6-edge); --lane-ink:var(--cat-6-text, var(--cat-6-edge)); }
+section.statute-stack.lane tbody tr:nth-child(3n)   { --lane-jur:var(--cat-1-edge); --lane-ink:var(--cat-1-text, var(--cat-1-edge)); }
 section.statute-stack.lane tbody tr > td:first-child {
   border-inline-start:3px solid var(--lane-jur, var(--accent));
   padding-inline-start:var(--sp-md);

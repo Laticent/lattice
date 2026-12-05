@@ -26,7 +26,7 @@ The section bar on every journey board was inked for a dark surface it only reac
 
 ## White labels on a surface that was never actually dark.
 
-The stage bar fills `--bg-alt` deepened toward `--surface-inverse`, so it follows whatever canvas it sits on — dark in dark mode, a mid slate in light. Its ink was pinned to always-white on the strength of a comment claiming the fill was "always dark". Light mode shipped 1.87:1 against a 3:1 floor, in every palette.
+The stage bar fills `--bg-alt` deepened toward `--bg-inverse`, so it follows whatever canvas it sits on — dark in dark mode, a mid slate in light. Its ink was pinned to always-white on the strength of a comment claiming the fill was "always dark". Light mode shipped 1.87:1 against a 3:1 floor, in every palette.
 
 ---
 

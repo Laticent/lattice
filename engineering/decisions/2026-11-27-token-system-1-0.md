@@ -592,3 +592,261 @@ no origin, no `isSynthetic` and no tool result. It also carries `"text_not_typed
 for. Accepted as the owner's own turn, with the field recorded here. What it unlocks now is only T1 (the name list),
 which touches no file the in-flight PRs touch; everything else waits for them (§9.5), within §9.7's two PRs and 12
 agents.
+
+### 9.9 T4 as built (2026-12-03, #3562)
+
+The choices T4 made, so the sign-off round can check them against the values.
+
+- **A category's hue is its chart solid's.** Slots 1 to 8 keep `--chart-catN` unchanged; the pale (`--cat-N-fill`) and text
+  (`--cat-N-mark`) arms that strayed more than 10° turn to the solid's hue at their own lightness and chroma, then move
+  lightness only as far as their old contrast against their ink (and a mark's against the slide) needs. The hue is read
+  off the solid's more chromatic face, because a quiet palette's deep light solid can sit at C 0.022 and still read as
+  olive (ardesia). Measured after: every colored tier within 10.1° of its solid in all 15 cycle palettes, both faces.
+  A tier counts as colored from C 0.015: cuoio's pale fills sit at C 0.02 to 0.03 and still read as
+  tints, and at 0.03 its plum category kept a blue-gray fill.
+  Charts were kept and the cycles moved, because bars are the most-seen category color and the chart orders were
+  curated (carbone's most-distinct-first order, #3360).
+- **What it costs.** The old cycles rotated freely; the chart orders are less spread. 88 of the 130 saturated-tier
+  adjacent readings (13 palettes, 2 faces, 5 neighbor pairs among slots 1 to 6) fell, most staying above the floor,
+  and three sit under the saturated adjacency floor, each at the chart order's own distance (magnolia-dark 2^3 at
+  0.0758, where its forest and steel bars are 0.072 apart). `cat-adjacency-floor.test.js` is re-blessed with the reason.
+- **Slots 9 to 12** are seeded once. A brand palette keeps the slot's old hue if its solid stands at least as far from
+  every solid before it as the palette's closest pair among 1 to 8, else takes the hue whose solid stands farthest; a
+  gray slot (onyx) takes the gray lightness farthest from the grays before it, inside the band whose dark-face mirrors
+  stay apart; the a11y palettes keep their own cycle. Twelve deep solids under white at 7:1 share a narrow band, so in
+  carbone and magnolia the new slots sit closer than the old closest pair. The gate is a just-noticeable floor (0.02
+  OKLab) plus a raise-only table, not a promise that 12 is as distinct as 6.
+- **`--seq-N` is the heatmap's stop N** (the pole mixed into the heatmap's neutral, `rampFor`), so T5 can point the
+  heatmap at it and paint the same pixels. `--on-seq-N` is the stop's committed ink.
+- **`--div-N`** runs from category 1 to the category farthest from it in OKLab (through an a11y palette's own
+  condition), through the heatmap's neutral. Every step takes the heading ink, light or dark, that needs the smaller
+  lightness move to clear 4.55:1. In achromatopsia the two ends differ only in lightness; that palette's diverging
+  reading rests on the labels.
+- **The Studio's generator** emits the same: twelve chart solids on the twelve cycle hues (it had spaced 8 and 12
+  separately) and both ramps, from the shared `lib/theme/chart-solids.js`.
+- **Found for T6:** `--chart-catN-ink` and `--cat-N-ink` are one job (the category's hue as text on the slide), and with
+  one hue per slot they now hold near-equal values. names.md maps `--chart-catN-ink` to `--on-cat-N` (ink on the
+  strong color), which is not what it is: it is text on the page. T6 folds the two into one text token.
+
+### 9.10 T5 as built (2026-12-03, #3562)
+
+**The rule applied.** A renderer reads a theme token; where none exists it uses its own FIXED fallback color (the
+Hollywood principle: "use them or use your own"); the one computed form kept is a see-through wash,
+`color-mix(in <space>, X N%, transparent)`, which is X at an opacity over what is under it. `renderer-reads.test.js`
+holds the chart family, sparks and icons to that, with a shrink-only ledger for what is left.
+
+| Formula family | Now reads | Visual change |
+|---|---|---|
+| `--chart-cat-N-fill` (24% into the page, 40% into black) | `--cat-N-fill`, same hue since T4 | light: small; dark: a jewel tone, not a near-black tint |
+| `--chart-cat-N-ink` fallback (mix toward the heading ink) | `--chart-catN-ink` → `--cat-N-ink` → `--cat-N-mark` | none on shipped palettes (they commit the first) |
+| `--state-X-fill` (24% / 50% black) | `--X-bg`; `--info-bg`, `--mute-bg` added to the base | status tints are lighter on light, darker on dark |
+| labels on a category tint (quadrant, matrix-grid: ink 65% into heading) | `--cat-on-fill`, gated 4.5:1 on every fill | labels lose their hue, gain a contrast guarantee |
+| heatmap cell and value | `--seq-N`, `--on-seq-N` (`--mix` stays for the finishes) | none: `--seq-N` is the old stop (cat-ramps.test.js) |
+| heatmap and map anchors, empty cell | `--div-3`, the same 16% neutral | none |
+| journey mood ramp, inks, deep chips | `--seq-N`; `--cat-1-ink`; the deep chips were unused and are gone | the mood scale follows the heatmap's ramp |
+| neutral tints of the page (bullet, tower, waterfall, flowchart and state-chart tiles, journey stage, timeline border, roadmap) | see-through washes; layered over `--bg-alt` where the element is opaque, as `background-color` plus `background-image` (#1528); roadmap's export is unchanged (same shape count, no picture) | small; sRGB compositing instead of an OKLab mix |
+| kanban cards and columns, the journey's heatmap, weighted and vertical task tints | **kept as opaque mixes** (ledger) | none: the office export lifts a box into a native shape only when its fill is opaque, and a see-through layer sent kanban cards and two journey variants out as pictures (measured in the PPTX: the demo's `on-track` card, journey slides 3 and 6). An opaque pale tier curated by the theme settles them |
+| sparks and icons | slot 1-8: the category's solid, text ink and pale tier; 9-12 unchanged (the mark), until the family reads 9-12 | tiles are the pale tier |
+| tower figure ink (a luminance switch) | `--chart-on-mark`, the ink every solid carries | none under the default finish, which sets its own |
+| hub-spoke neutral, status disc, group band, dark hub, status word | `--muted-mark`; the status solid; `--mark-fill`; `--text-secondary`; the status ink (`--pass` …) | the status word now uses AA status ink rather than a 3:1 edge |
+
+**What the export found.** A wash is free on the slide and not free in PowerPoint: the office export (Calco) rasterizes a box whose background has a see-through layer. So a wash is right for marks and rules, and wrong for a box the export must lift; for those, 1.0 needs opaque pale tiers the theme curates (status, and the journey's mood tints), solved once like the ramps.
+
+**What the gates found.** Plain reads are visible to gates that formulas hid. The seam gate saw the journey face's
+color and the badge's fallback (one declared as a graphic, one fixed), and 11 frozen seam violations in these files
+are gone. The ownership guard required a record for every new fallback chain (SANCTIONED_FALLBACK_READS: the chart
+ink's hop to `--cat-N-ink`, `--on-seq-N`'s to the stop ink) and longhand backgrounds for layered washes.
+
+**Left computed (the ledger).** Kanban's card and column fills and the journey's task tints (the office export needs an opaque box; above); the risk matrix's critical band (no core token; T1's `--risk-critical-*` AUDIT);
+hub-spoke's group-disc lightness guard and icon ink (dropping the guard re-opens onyx's slot-4 collision with the hub);
+the heatmap's dark pole and the map's continuous choropleth, which only the finishes read or repaint. The finish layer
+itself (`chart-family.styles.generated.css`, about 150 formulas) waits on the owner's ruling (asked 2026-12-03: are
+etch and tone computed by design?). Mermaid's colors wait on the A/B ruling and are untouched.
+
+### 9.11 Mermaid as built (2026-12-04, #3562)
+
+The owner ruled B (event `4d2ab7e2`): Mermaid derives its colors from core tokens, in its own commit with its own
+light and dark sign-off. A theme declares no Mermaid color. The plugin's document-level sheet
+(`lib/plugins/mermaid/mermaid.global.css`, `contributes.globalStyles`, first in `dist/lattice.css`) names each
+`--mermaid-*` color, on `:root` so the PDF path's offline reader sees it. A theme may still declare one; its `:root`
+loads later and wins. Names follow `names.md` line 85.
+
+| Was (in every theme) | Now | Reads |
+|---|---|---|
+| `--diagram-stroke` | `--mermaid-stroke` | `--muted-mark` |
+| `--diagram-line` | `--mermaid-line` | `--text-heading` |
+| `--diagram-active` / `-mark` | `--mermaid-active` / `-mark` | `--warn-mark` / `--warn` |
+| `--diagram-done` / `-mark` | `--mermaid-done` / `-mark` | `--mute-mark` / `--mute` |
+| `--diagram-critical` / `-mark` | `--mermaid-critical` / `-mark` | `--fail-mark` / `--fail` |
+| `--diagram-today` | `--mermaid-today` | `--warn` |
+| `--diagram-note` | `--mermaid-note` | `--bg-alt` |
+| `--c-container` | `--mermaid-container` | a 5% wash of `--text-heading`, over what is under it |
+| `--c-subcontainer` | `--mermaid-subcontainer` | the same wash, over a container |
+| `--c-container-edge` | `--mermaid-container-edge` | `--muted-mark` |
+| `--c-subcontainer-edge` | `--mermaid-subcontainer-edge` | `--text-secondary` |
+| `--c-on-container` / `--c-on-subcontainer` | `--mermaid-on-container` / `--mermaid-on-subcontainer` | `--text-heading` |
+| (the kanban ticket read the sub-container) | `--mermaid-ticket` / `--mermaid-on-ticket` | `--bg` / `--text-heading` |
+| `--diagram-accent-warm` | dropped | nothing read it |
+
+- **The containment ladder is one wash, twice.** Both rungs are `color-mix(in srgb, var(--text-heading) 5%,
+  transparent)`: a cluster over the page, a nested cluster, a state's body and a nested state's body over their
+  parent. Heading ink is dark on a light page and light on a dark one, so every rung steps away from the canvas by
+  construction, concrete's mid-gray light page included (an opaque `--bg-alt` rung stepped up there, and no single
+  wash could follow it). Two earlier cuts failed `containment-contrast.test.js`'s ladder: `--bg-alt` and `--bg`
+  (the second rung is the canvas), then a wash over `--bg-alt` (concrete light). The test's assertion is unchanged;
+  it now measures the composited color. 5% is the largest step at which every edge holds (measured on composited
+  colors, all 33 palettes, both modes; worst three each):
+  - first-rung step: onyx dark 1.08, burgundy dark 1.09, mustard dark 1.09; second: laguna light 1.09, brina light 1.10, cuoio light 1.10
+  - container edge `--muted-mark`, 3:1: carbone light 3.03, cuoio light 3.07, crepuscolo light 3.13 (6% fails, 2.94)
+  - sub-container edge `--text-secondary`, 3:1: brina light 4.44, laguna light 4.47, concrete light 4.57
+  - text `--text-heading`, 4.5:1: container 8.82 (concrete light); sub-container 8.05 (concrete light)
+- **The edge deviation.** The sub-container's edge is `--text-secondary`, not `--muted-mark`: two washes deep,
+  `--muted-mark` falls under 3:1 in 6 to 11 palette-modes (2.58:1 worst at 6%). `--text-secondary` is a core ink
+  gated 4.5:1 on `--bg` and `--bg-alt`. The container's edge stays `--muted-mark`, the graphical tier; `--border` was
+  refused by the preview's diagram scope key (`checkDiagramScopeSelectors`), since split-panel's coda re-declares it.
+- **Where each rung paints.** A flowchart or class cluster (`clusterBkg`) sits on the page or on its parent cluster. A
+  state composite's title band (`compositeTitleBackground`, `rect.outer`) sits on the page or a parent body, and its
+  body (`compositeBackground`, `rect.inner`) is drawn over the band. A NESTED state body and a concurrency divider are
+  Mermaid's `altBackground`, which read an opaque `--bg-alt` and stepped back toward the page; it now reads the
+  container wash. Kanban columns are category fills, not containers. Print keeps opaque grays (`--print-mermaid-*`).
+- **A kanban ticket is not a nested container.** It sits on a category column, over the a11y palettes' texture, so a
+  wash would composite over the category color. It is an opaque page-colored card, `--mermaid-ticket` (`--bg`), inked
+  `--mermaid-on-ticket` (`--text-heading`; worst 9.65:1, concrete light).
+- **Both paths read the wash.** The offline resolver already writes `color-mix(…, transparent)` as `rgba()`. The
+  preview's probe gets `color(srgb … / a)` from Chromium, which Mermaid's parser does not take; `srgbToRgba`
+  (`mermaid-theme-map.js`, unit-tested) hands Mermaid the same `rgba()` string. The PDF path bakes it as written.
+- **Gantt states are status solids.** Active, done and critical read `--warn-mark`, `--mute-mark` and `--fail-mark`,
+  the solids curated for the one ink, so in-bar text is `--on-mark` (`taskTextDarkColor`). A first cut on
+  `--accent-soft` and `--bg-alt` made done and active dim and alike in carbone-dark. Print takes the print band's
+  status solids.
+- **The critText fix.** Mermaid has no rule for a critical bar's label, so it fell through to `.taskText` and the
+  pale-bar ink. A rule in `mermaid.styles.css` paints it `--on-mark`, and one with an id's specificity
+  (`:is(svg, #lattice-no-id)`) puts any state label set outside its bar back on `--text-heading`.
+- **The contract rows.** `lib/theme/contract.js` gains `--on-mark` on `--warn-mark`, `--mute-mark` and `--fail-mark`
+  (worst 4.60:1, warn dark) and `--mermaid-on-ticket` on `--mermaid-ticket`. The two containment pairs move to
+  `TINT_PAIRS`, composited over `--bg`, with `under` stacking the container wash beneath the sub-container's.
+  `diagram-ink-contrast.test.js` judges `taskTextDarkColor` on all three state bars, and
+  `diagram-nontext-contrast.test.js` composites a wash over the canvas instead of skipping it.
+- **The CSS mixes.** The 12 mind-map branch lines read `--cat-N-mark`, the category's edge tier (one hue with its fill
+  since T4, §9.9). The flowchart node tint reads `--accent-soft` (was a 14% accent mix into `--bg`). Its
+  hand-drawn hatch (`drawing: sketch`, rough.js's hachure lines) does not: a pale opaque tint cut into thin lines
+  vanished (1.07-1.14:1 against the page, 1.00 in most palettes), so the hatch is a 30% see-through wash of
+  `--accent`, which puts each line 1.55-1.56:1 off a light page and 1.76-2.12:1 off a dark one in indaco, cuoio
+  and carbone (the 30% accent mix it replaced: 1.53-1.94:1), worst 1.48:1 over all palettes, with a label over a
+  line at 5.19:1 or better (test/unit/mermaid/sketch-hatch.test.js, floor 1.4:1). The parse-error box is a `--fail-bg` wash over `--bg-alt`, as longhands (#1528).
+- **Also moved off them:** the native flowchart and state chart read `--muted-mark` and `--text-heading` directly; the
+  Studio generator and `REQUIRED_TOKENS` no longer carry the 17, and neither does `spec/THEME-1.0.md` §4.1 or its
+  conformance fixtures (T7 rewrites the spec).
+- **Not gated:** a composite nested three or more deep stacks more washes than the two the gates measure.
+
+### 9.12 T6 as built (2026-12-04, #3562)
+
+The rename sweep, on the owner's "names: corrected" and the rulings of 2026-12-04 (the `--on-mark` split; the AUDIT
+rows; round 2: composing themes keep their own choices, the fix cannot break a theme or a deck, the spec states the end
+state, `--chart-catN-ink` stays as it is). Pixels do not move; the before/after renders are the evidence.
+
+| Was | Now |
+|---|---|
+| `--chart-catN` | `--cat-N` |
+| `--cat-N-fill` · `--cat-N-mark` · `--cat-N-ink` | `--cat-N-pale` · `--cat-N-edge` · `--cat-N-text` |
+| `--cat-on-fill` · `--cat-on-mark` | `--on-cat-pale` · `--on-cat-edge` |
+| `--chart-neutral-mark` | `--cat-neutral` |
+| `--surface-inverse` | `--bg-inverse` |
+| `--on-dark-primary` · `-secondary` · `-ghost` · `-watermark` | `--on-bg-inverse` · `--on-bg-inverse-secondary` · `-ghost` · `-watermark` |
+| `--on-inverse-muted` | `--on-bg-inverse-muted` |
+| `--pass-vivid-mark` … `--info-vivid-mark` | `--pass-mark-vivid` … `--info-mark-vivid` |
+| `--warn-signal-mark` · `--fail-signal-mark` | `--warn-signal` · `--fail-signal` |
+| `--code-inline-fg` | `--code-inline` |
+| print band: `--print-cat-N-fill` · `-mark` · `-ink`, `--print-cat-on-fill` · `-on-mark`, `--print-surface-inverse` | `--print-cat-N-pale` · `-edge` · `-text`, `--print-on-cat-pale` · `-edge`, `--print-bg-inverse` |
+| `--bg-warm-mid` | dropped: its one reader, the declaring theme's `--accent-soft` dark arm, holds the value |
+| `--on-mark` | kept for the status solids; `--on-cat` (new, required) inks the category solids and the neutral |
+
+- **The split.** Every theme declares `--on-cat` as a literal at its `--on-mark` value (never `var(--on-mark)`: a
+  composing theme's override of one must not move the other, owner, round 2); the base and the print band do too. The
+  chart family's `--chart-on-mark` reads `--on-cat`: category and neutral text, tower shares, hub-spoke and bubble
+  values, the unstated state tile and risk key, and a gantt caption on an unstated bar, which the stylesheet paints the
+  neutral solid (the kernel's mute paint server is only the fallback for a reader without the stylesheet, where no
+  caption ink applies either). Status inks stay on `--on-mark`: the base's status triplet defaults, the chart family's
+  `--status-on-ink` default, a gantt caption inside a status bar, the Mermaid gantt states and critText, the KPI pill and
+  policy marks. THEME 1.0's Rule 1 measures each: `--on-cat` on the twelve category solids, `--on-mark` on the five
+  status solids (`--pass-mark` … `--mute-mark`); a conformance case breaks each (`composing-on-cat`, `composing-on-mark`).
+- **Two readers moved with the split, at equal values.** The chart family's `--status-on-ink` default reads
+  `var(--on-mark)` (it read `var(--chart-on-mark)`), and a new gantt rule paints a caption inside a status bar
+  (`[data-s]`) in `--on-mark`. So a deck that overrides `--chart-on-mark` no longer moves the status inks, only the
+  category ones.
+- **A token dropped with no successor** (`--bg-warm-mid`, crosswalk `DROPPED_1_0`) is a lint warning, `dropped-token`,
+  with no fix: there is nothing to rename it to.
+- **The migration is one implementation.** `lib/tokens/migrate.js` reads CSS through the shared tokenizer
+  (`lib/core/css-tokens.js`): a rename touches an ident token only, a split reads a declaration from its `:` to the `;`
+  or `}` that ends it, so a multi-line value is copied whole, and comments, strings, prose, backticks and fences are
+  never read. `flipTheme` and lint (`retired-token`, error; `on-mark-split`, warning) both call it; the test asserts
+  they write the same bytes. Lint reads only THEME 1.0's pairs (`PAIRS_1_0`, the print band included), so an author's
+  `--dark-bg` is never renamed onto `--scheme-dark-bg`. The split never runs where the file (a theme, or every CSS
+  region of a deck) declares `--on-cat` anywhere. Linear: one tokenizer pass per region (test/unit/tokens/migrate.test.js).
+- **`--chart-catN-ink` stays as it is** (owner, round 2: "keep things as they are"; the chart and Mermaid palettes are
+  curated). §9.9 called it near-equal to `--cat-N-ink`; measured, 12 of 12 slots differ in all 14 brand palettes
+  (ardesia slot 1, `#3B5B6F`/`#799BB1` against `#00577D`/`#B6D1E2`; onyx's chart text is the solid's red, its
+  `--cat-1-ink` a gray), equal in the four a11y palettes. It is not in the crosswalk.
+- **Held for the owner: four registry rows that fold two tokens** (spec §4.1 says so; three settled since, in **The
+  ramps**, below). Measured on the tree, 18 palettes × 2 faces:
+  - `--mute` family → `--muted`: `--mute-mark` would become the existing `--muted-mark`, which differs in 36 of 36
+    readings (ardesia light `#5C6568` against `#757572`); `--muted` is also the docs site's own shadcn token.
+  - The status inks and edges (`--pass-on-mark` → `--on-pass-mark`, `--pass-edge-mark` → `--pass-edge` …) are pure
+    renames, but their fifth member is mute's (`--on-muted-mark` would name ink on `--muted-mark`, which it is not),
+    and 15 code sites loop the five statuses as one name pattern. Held with the mute row so the family moves once.
+  - `--scheme-dark-*` → the dark arm of each light name: the values agree (0 of 180 differ), but the readers change
+    mechanism (a forced-dark slide reads `--bg` under `color-scheme: dark` instead of a second token).
+  - `--seq-500` and `--heatmap-step*` → `--seq-N`: `--seq-500` equals no `--seq-N` in 36 of 36 readings (ardesia light
+    `#1F1F1F` against `--seq-3` `#8496A1`); the heatmap steps are percentages the finishes still read (§9.10).
+- **Out of scope:** the plugins' names, already settled.
+
+**The ramps (2026-12-04, the owner's rulings on #3562: "the one and only sequence is the source for map, heatmap and
+any others"; "recreate the seq … 10/10, exceptional contrast, a sustainable contract").** The ramp is `--seq-N`,
+`--on-seq-N` and `--seq-text-N` (with `--div-N` / `--on-div-N`), and one rule governs it: **components choose a step;
+colors come only from theme tokens; no render-time color math** (spec §4.1).
+
+- **Nine steps,** ColorBrewer's ceiling for a classed scale (Brewer and Harrower, 2003). `--seq-1..9`, `--div-1..9` (5
+  the neutral middle), a "no data" fill per ramp (`--seq-empty`, `--div-empty`), and four text tiers `--seq-text-1..4`.
+- **One algorithm, every palette** (`lib/theme/ramps.js`; `tools/curate-chart-solids.js --ramps` is the one place it runs
+  for a shipped palette and commits the hex; `lib/theme/derive.js` runs it for a generated theme). Held as properties by
+  `test/unit/palette/ramps.test.js`, each with a failing arm: L strictly monotone and evenly spaced, near the page to
+  deep (light) or near the dark page to bright (dark), in the ramp hue (`--ramp-hue`, else `--cat-1`), chroma on one
+  arc (`chromaArc`) capped at C 0.16 and reduced, never clipped, at the sRGB edge; neighbors 0.04 OKLab apart; step 1
+  off the page and the empty cell; the deep end 3:1 on the page; each step's ink at 4.5:1 and at 7:1 wherever black or
+  white could reach it, the theme's own heading ink first, solved along its hue (and tinted toward the ramp hue when
+  that costs no contrast) only where needed; the order intact under deuteranopia, protanopia and tritanopia; the
+  diverging halves symmetric in L (the lightness ramp: one monotone order); every step 1.25:1 off its empty fill;
+  mirrored steps 0.08 apart. The text tiers clear 4.5:1 on `--bg` and `--bg-alt`, the top one 7:1. The print
+  band is built the same way on the print page. The a11y palettes' ramp hue is a gray, so their sequential ramps are
+  luminance-only, which is their documented purpose; their diverging ramps take the status hues each one keeps.
+- **The diverging and "no data" rulings (2026-12-04, the owner's review of the ramp sheets).** (1) *The ends are hues.*
+  Onyx's farthest category was achromatic, so its gain side painted gray. `divergingEnds` now takes only a category
+  whose OKLCH chroma, seen through the palette's condition, is at least `HUE_FLOOR` (0.04): the low end is the first
+  such category, the high end the one farthest from it as the ramp paints the pair, measured as the least OKLab distance
+  across normal vision and the three dichromacies (a colorblind palette: its own condition). With fewer than two such
+  categories it takes the theme's fail and pass marks (the a11y CVD palettes: their categories are grays by design);
+  with neither, the lightness ramp (a11y-achromatopsia, the print band). Both halves paint one chroma, the lower end's,
+  held to 0.12..0.16, so a gain and a loss read equally strong. (2) *Two empty tokens.* `--seq-empty` is the land every
+  palette painted, kept exactly; `--div-empty` is that land lifted to 1.15:1 off the page where it sat closer (the dark
+  faces of onyx, the a11y set, ardesia, burgundy and mustard). `--div-5` is a value at the center, moved off the land by
+  the low-end floor, no longer the empty fill. A component never signals "no data" by color alone: the heatmap's empty
+  cell keeps its dotted edge and a magnitude map's unnamed region gains one. (3) *Mirrored steps* (k and 10 − k) stand
+  0.08 OKLab apart under the palette's own condition; where there is no hue, the lightness ramp runs light below the
+  middle and dark above it, so they differ in L (the a11y palettes' and the print band's halves had been identical
+  grays). (4) *The low-end floor:* every step clears its ramp's empty fill by 1.25:1 on both faces (onyx dark's step 1
+  had read 1.14:1). Rules 2 and 4 are gate rows (`contrast-empty`, spec §4.3 Rule 3); all four are properties in
+  `ramps.test.js`, each with a failing arm.
+- **Readers.** The map classes a value into nine equal intervals (`rampClass`) and stamps `data-ramp`; the heatmap
+  classes into five quantile stops and stamps the odd steps (1, 3, 5, 7, 9); the word cloud's gradient reads
+  `--seq-text-4..1`. Each paints `--seq-N` under `--on-seq-N`.
+- **The finishes map a step to a step** (`STEP_TABLE`, tools/build-chart-finish-css.js): pigment the identity; etch
+  1,2,2,3,3,4,4,5,5 (a heatmap's stops on 1-5); tone 2,3,3,4,5,5,6,6,7 (on 2,3,5,6,7). A map's classes merge pairwise
+  under etch and tone by design; a heatmap's stops never merge. `chart-finish: tone ink` and `tone accent` no longer
+  recolor a ramp: it paints the theme's one sequence.
+- **Retired:** `--heatmap-step1..5` and their `-ink` (and the print band's), `--mix`, the base's `--seq-50..900` and
+  their poles, the ten `--scheme-dark-*` (each theme's dark values now sit inside its `light-dark()` pairs; spec §4.2),
+  and `--seq-500` → `--seq-text-1`. Renamed: `--X-on-mark` → `--on-X-mark`, `--X-edge-mark` → `--X-edge`,
+  `--X-vivid-edge-mark` → `--X-vivid-edge` (pass, warn, fail, info, mute; crosswalk `PAIRS_1_0`). The `--mute` row is
+  still held.
+- **The release check.** `test/unit/spec/theme-conformance.test.js` ("spec/THEME-1.0.md §4.1 names exactly the tokens the
+  code requires") fails when `REQUIRED_TOKENS` and the §4.1 table disagree, marks included; it runs in `npm test`.

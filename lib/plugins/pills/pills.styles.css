@@ -296,21 +296,21 @@
 .lat-pill[data-size='lg'] { --lat-pill-scale:1.2; }
 
 /* Color axis — ORDINAL slots onto the role-based categorical tokens (HARD RULE #11).
- * `--cat-N-fill` is the tint, `--cat-N-mark` the saturated edge, and `--cat-on-fill`
+ * `--cat-N-pale` is the tint, `--cat-N-edge` the saturated edge, and `--on-cat-pale`
  * is the ink the existing categorical contrast policy already derives to clear AA on
  * that tint — so a slot needs no per-pill contrast math and no theme knows about it. */
-.lat-pill[data-c='c1']  { --lat-pill-bg:var(--cat-1-fill);  --lat-pill-edge:var(--cat-1-mark);  --lat-pill-ink:var(--cat-on-fill); }
-.lat-pill[data-c='c2']  { --lat-pill-bg:var(--cat-2-fill);  --lat-pill-edge:var(--cat-2-mark);  --lat-pill-ink:var(--cat-on-fill); }
-.lat-pill[data-c='c3']  { --lat-pill-bg:var(--cat-3-fill);  --lat-pill-edge:var(--cat-3-mark);  --lat-pill-ink:var(--cat-on-fill); }
-.lat-pill[data-c='c4']  { --lat-pill-bg:var(--cat-4-fill);  --lat-pill-edge:var(--cat-4-mark);  --lat-pill-ink:var(--cat-on-fill); }
-.lat-pill[data-c='c5']  { --lat-pill-bg:var(--cat-5-fill);  --lat-pill-edge:var(--cat-5-mark);  --lat-pill-ink:var(--cat-on-fill); }
-.lat-pill[data-c='c6']  { --lat-pill-bg:var(--cat-6-fill);  --lat-pill-edge:var(--cat-6-mark);  --lat-pill-ink:var(--cat-on-fill); }
-.lat-pill[data-c='c7']  { --lat-pill-bg:var(--cat-7-fill);  --lat-pill-edge:var(--cat-7-mark);  --lat-pill-ink:var(--cat-on-fill); }
-.lat-pill[data-c='c8']  { --lat-pill-bg:var(--cat-8-fill);  --lat-pill-edge:var(--cat-8-mark);  --lat-pill-ink:var(--cat-on-fill); }
-.lat-pill[data-c='c9']  { --lat-pill-bg:var(--cat-9-fill);  --lat-pill-edge:var(--cat-9-mark);  --lat-pill-ink:var(--cat-on-fill); }
-.lat-pill[data-c='c10'] { --lat-pill-bg:var(--cat-10-fill); --lat-pill-edge:var(--cat-10-mark); --lat-pill-ink:var(--cat-on-fill); }
-.lat-pill[data-c='c11'] { --lat-pill-bg:var(--cat-11-fill); --lat-pill-edge:var(--cat-11-mark); --lat-pill-ink:var(--cat-on-fill); }
-.lat-pill[data-c='c12'] { --lat-pill-bg:var(--cat-12-fill); --lat-pill-edge:var(--cat-12-mark); --lat-pill-ink:var(--cat-on-fill); }
+.lat-pill[data-c='c1']  { --lat-pill-bg:var(--cat-1-pale);  --lat-pill-edge:var(--cat-1-edge);  --lat-pill-ink:var(--on-cat-pale); }
+.lat-pill[data-c='c2']  { --lat-pill-bg:var(--cat-2-pale);  --lat-pill-edge:var(--cat-2-edge);  --lat-pill-ink:var(--on-cat-pale); }
+.lat-pill[data-c='c3']  { --lat-pill-bg:var(--cat-3-pale);  --lat-pill-edge:var(--cat-3-edge);  --lat-pill-ink:var(--on-cat-pale); }
+.lat-pill[data-c='c4']  { --lat-pill-bg:var(--cat-4-pale);  --lat-pill-edge:var(--cat-4-edge);  --lat-pill-ink:var(--on-cat-pale); }
+.lat-pill[data-c='c5']  { --lat-pill-bg:var(--cat-5-pale);  --lat-pill-edge:var(--cat-5-edge);  --lat-pill-ink:var(--on-cat-pale); }
+.lat-pill[data-c='c6']  { --lat-pill-bg:var(--cat-6-pale);  --lat-pill-edge:var(--cat-6-edge);  --lat-pill-ink:var(--on-cat-pale); }
+.lat-pill[data-c='c7']  { --lat-pill-bg:var(--cat-7-pale);  --lat-pill-edge:var(--cat-7-edge);  --lat-pill-ink:var(--on-cat-pale); }
+.lat-pill[data-c='c8']  { --lat-pill-bg:var(--cat-8-pale);  --lat-pill-edge:var(--cat-8-edge);  --lat-pill-ink:var(--on-cat-pale); }
+.lat-pill[data-c='c9']  { --lat-pill-bg:var(--cat-9-pale);  --lat-pill-edge:var(--cat-9-edge);  --lat-pill-ink:var(--on-cat-pale); }
+.lat-pill[data-c='c10'] { --lat-pill-bg:var(--cat-10-pale); --lat-pill-edge:var(--cat-10-edge); --lat-pill-ink:var(--on-cat-pale); }
+.lat-pill[data-c='c11'] { --lat-pill-bg:var(--cat-11-pale); --lat-pill-edge:var(--cat-11-edge); --lat-pill-ink:var(--on-cat-pale); }
+.lat-pill[data-c='c12'] { --lat-pill-bg:var(--cat-12-pale); --lat-pill-edge:var(--cat-12-edge); --lat-pill-ink:var(--on-cat-pale); }
 
 /* An icon-only pill (`{icon=database}`, which names itself with role="img") has no label tracking
  * to balance: the pill indents its line by `--pill-tracking` to cancel the space letter-spacing

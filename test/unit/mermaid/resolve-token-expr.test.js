@@ -3,7 +3,7 @@
  *
  * This is the offline twin of getComputedStyle that the emulator's Mermaid
  * bridge relies on. It is what lets the universal token system alias new→old
- * (var(--cat-1-fill) → var(--c1-light) → light-dark() → hex) without feeding
+ * (var(--cat-1-pale) → var(--c1-light) → light-dark() → hex) without feeding
  * Mermaid an unresolved expression and getting black diagrams. These tests
  * pin the three value forms all three render paths must agree on.
  */
@@ -36,11 +36,11 @@ describe('resolve-token-expr', () => {
   test('THE critical case: alias new→old through light-dark resolves to a hex', () => {
     // This is exactly the shape phase-1 introduces in base.tokens.css + themes.
     const vars = {
-      'cat-1-fill': 'var(--c1-light)',
+      'cat-1-pale': 'var(--c1-light)',
       'c1-light': 'light-dark(#BCD5EC, #006398)',
     };
-    assert.equal(resolveTokenExpr('var(--cat-1-fill)', vars, false), '#BCD5EC');
-    assert.equal(resolveTokenExpr('var(--cat-1-fill)', vars, true), '#006398');
+    assert.equal(resolveTokenExpr('var(--cat-1-pale)', vars, false), '#BCD5EC');
+    assert.equal(resolveTokenExpr('var(--cat-1-pale)', vars, true), '#006398');
   });
 
   test('color-mix(in srgb, …) is a gamma midpoint', () => {

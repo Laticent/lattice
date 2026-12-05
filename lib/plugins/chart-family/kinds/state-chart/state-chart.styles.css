@@ -32,8 +32,8 @@ section.state-chart {
    * ordinal on it take the ink curated for every solid, at 7:1 (chart-solids.test.js). A deferred tile is
    * hollow and takes the heading ink instead (below). */
   --state-node-ink: var(--chart-on-mark);
-  --state-node-stroke: var(--diagram-stroke);
-  --state-edge: var(--diagram-line);
+  --state-node-stroke: var(--muted-mark);
+  --state-edge: var(--text-heading);
   /* THE ORDINAL PRINTS ON THE TILE, NOT ON THE CANVAS, so it takes the solid ink too. Both inks are declared here
    * for a tile with no status (the solid ink on the neutral solid) and re-declared per status below: a custom property
    * resolves where it is declared, so the section's value cannot follow a status. */
@@ -41,11 +41,11 @@ section.state-chart {
   /* A chip steps AWAY from the ink: toward black under a white ink, toward white under the near-black ink an `a11y-*`
    * palette wears on its dark face (`--on-mark-shade`, declared by that palette). */
   --state-chip-ground: color-mix(in oklab, var(--on-mark-shade, black) 24%, transparent);
-  --state-marker: var(--diagram-line);
+  --state-marker: var(--text-heading);
   /* The paints the shared key (flowchart.styles.css, "The key") reads. */
   --fc-line-mark: var(--state-edge);
   --fc-stroke-mark: var(--state-node-stroke);
-  --fc-tile-fill: light-dark(color-mix(in oklab, var(--muted-mark) 14%, var(--bg)), color-mix(in oklab, var(--muted-mark) 24%, var(--bg)));
+  --fc-tile-fill: light-dark(color-mix(in srgb, var(--muted-mark) 14%, transparent), color-mix(in srgb, var(--muted-mark) 24%, transparent));
 }
 
 section.state-chart.chart-frame .chart-body {
@@ -119,7 +119,7 @@ section.state-chart .state-node {
    * the badge's own size (two digits of it) rather than a fixed length. */
   padding: 0.78125cqi calc(0.78125cqi + 2 * max(var(--chart-text-min), 0.703125cqi)) 0.78125cqi 1.5625cqi;
   --fill-hue: var(--chart-neutral-hue);
-  --fill-ink: var(--diagram-stroke);
+  --fill-ink: var(--muted-mark);
   background: var(--fill-hue);
   border: var(--chart-hairline) solid var(--fill-hue);
   color: var(--state-node-ink);
@@ -531,14 +531,14 @@ section.state-chart .state-node-row {
 /* The neutral tile, at zero added specificity so the status table re-points it. */
 section.state-chart :where(.state-node-row) {
   --fill-hue: var(--chart-neutral-hue);
-  --fill-ink: var(--diagram-stroke);
+  --fill-ink: var(--muted-mark);
 }
 /* The row's own `border` shorthand resets the accent the shared rule set. */
 section.state-chart .state-node-row[data-s] {
   border-left: var(--chart-fill-accent) solid var(--fill-hue);
 }
 section.state-chart .state-node-row[data-s="deferred"] {
-  background: color-mix(in oklab, var(--muted-mark) 18%, var(--bg));
+  background: color-mix(in srgb, var(--muted-mark) 18%, transparent);
   border-style: dashed;
   border-left-style: solid;
 }

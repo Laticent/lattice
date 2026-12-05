@@ -1,0 +1,57 @@
+/* ── MERMAID'S COLORS: ALIASES OF THE THEME'S CORE (token system 1.0, #3562) ──
+ * A theme declares no Mermaid color. It hands in its core roles (the Hollywood principle,
+ * engineering/decisions/2026-11-27-token-system-1-0.md §9.11), and the plugin names what it
+ * uses of them here: each `--mermaid-*` is a plain alias of one core role, never a formula.
+ * A theme MAY still declare a `--mermaid-*` token to tune its diagrams; its `:root` loads
+ * after this one and wins.
+ *
+ * The Mermaid plugin's document-level styles (contributes.globalStyles; lib/plugins/global-styles.js).
+ * On `:root`, on purpose: the PDF path reads Mermaid's colors offline from the `:root` blocks of
+ * the bundle and the palette (`parsePaletteVars` in lattice.js), so a block on any other selector
+ * is invisible to it, and the two paths would disagree. The build puts this sheet first in
+ * dist/lattice.css, ahead of every theme.
+ * A dark slide still flips, because the core roles are `light-dark()` pairs that resolve
+ * where they are used; print re-points the aliases themselves (base.modifiers.css, and
+ * `--print-mermaid-*` for the PDF path's print band).
+ *
+ * The jobs: stroke outlines a node, an actor, a box and the axes; line is an edge, an arrow or a
+ * connector; active, done and critical are gantt task states (fill, then its edge): the theme's
+ * strong status solids, so the text on them is `--on-mark`, the one ink every solid carries; today is the
+ * gantt's today line on the canvas; note is a sequence note; container is a cluster, a sankey area
+ * or a kanban column, and subcontainer a box nested in one.
+ *
+ * THE CONTAINMENT LADDER IS ONE WASH, TWICE. Both rungs are 5% of the heading ink over whatever is
+ * under them (the one computed form the T5 rule allows): a cluster over the page, a nested cluster or
+ * a state's body over its parent. Heading ink is dark on a light page and light on a dark one, so each
+ * rung steps away from the canvas by construction, in every theme, concrete's mid-gray light page
+ * included. 5% is the largest step at which `--muted-mark` still clears 3:1 on the first rung in every
+ * palette (worst carbone light 3.03:1; 6% fails at 2.94). The second rung's edge is `--text-secondary`,
+ * a text ink, because `--muted-mark` has no headroom left two washes deep.
+ *
+ * A kanban ticket is not a nested container: it sits on a CATEGORY column (and on the a11y palettes'
+ * texture), so it is an opaque page-colored card, `--mermaid-ticket`, inked `--text-heading`.
+ *
+ * The containment aliases come first on purpose. Several aliases share one core role, and the HTML
+ * player's bake names a baked paint by the FIRST scheme token that resolves to it
+ * (lib/plugins/chart-family/shared/standalone-svg.js), so a cluster's fill reads
+ * `var(--mermaid-container)` rather than a gantt state that happens to share its value. */
+:root {
+  --mermaid-container: color-mix(in srgb, var(--text-heading) 5%, transparent);
+  --mermaid-subcontainer: color-mix(in srgb, var(--text-heading) 5%, transparent);
+  --mermaid-container-edge: var(--muted-mark);
+  --mermaid-subcontainer-edge: var(--text-secondary);
+  --mermaid-ticket: var(--bg);
+  --mermaid-on-ticket: var(--text-heading);
+  --mermaid-on-container: var(--text-heading);
+  --mermaid-on-subcontainer: var(--text-heading);
+  --mermaid-stroke: var(--muted-mark);
+  --mermaid-line: var(--text-heading);
+  --mermaid-active: var(--warn-mark);
+  --mermaid-active-mark: var(--warn);
+  --mermaid-done: var(--mute-mark);
+  --mermaid-done-mark: var(--mute);
+  --mermaid-critical: var(--fail-mark);
+  --mermaid-critical-mark: var(--fail);
+  --mermaid-today: var(--warn);
+  --mermaid-note: var(--bg-alt);
+}

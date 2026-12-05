@@ -37,8 +37,8 @@ describe('seam gate: the ratchet over every stylesheet', () => {
 
   test('the latent legend is caught: label text inked in a 3:1 mark color, and the shipped legend is clean', () => {
     // The pre-fix shape (legend.styles.css before PR B of the golden-kernel line): a mark ink on words.
-    const before = classify(".legend-label > .legend-text[data-c='c1']:not(.lat-pill) { color: var(--cat-1-mark); }");
-    assert.deepEqual(classes(before), ['cat-1-mark: graphic-as-text']);
+    const before = classify(".legend-label > .legend-text[data-c='c1']:not(.lat-pill) { color: var(--cat-1-edge); }");
+    assert.deepEqual(classes(before), ['cat-1-edge: graphic-as-text']);
     const legend = rows.filter((r) => (r.file.endsWith('legend/legend.styles.css') || /legend-text--bare/.test(r.selector)) && seam.VIOLATIONS.has(r.cls));
     assert.deepEqual(classes(legend), []);
   });
@@ -83,11 +83,11 @@ describe('seam gate: the ratchet over every stylesheet', () => {
   });
 
   test('a declared ground is classed like a painted one: a promised pair is ok, an unpromised one is still a violation', () => {
-    const good = classify('.dot { background: var(--actor-color); color: var(--cat-on-mark); /* seam: ground cat-{n}-mark (inline) */ }');
+    const good = classify('.dot { background: var(--actor-color); color: var(--on-cat-edge); /* seam: ground cat-{n}-edge (inline) */ }');
     assert.equal(good.length, 12);
-    assert.ok(good.every((r) => r.cls === 'ok' && /^cat-\d+-mark$/.test(r.ground)), classes(good).join('\n'));
+    assert.ok(good.every((r) => r.cls === 'ok' && /^cat-\d+-edge$/.test(r.ground)), classes(good).join('\n'));
     // The journey dot's pre-fix ink: --on-accent is promised only on --accent, so declaring the ground exposes it.
-    const bad = classify('.dot { background: var(--actor-color); color: var(--on-accent); /* seam: ground cat-{n}-mark */ }');
+    const bad = classify('.dot { background: var(--actor-color); color: var(--on-accent); /* seam: ground cat-{n}-edge */ }');
     assert.ok(bad.length === 12 && bad.every((r) => r.cls === 'out-of-contract'), classes(bad).join('\n'));
     // An unpromised ink stays a violation under a ground declaration; only decorative or graphic set it aside.
     assert.deepEqual(classes(classify('.x { color: var(--border); /* seam: ground bg */ }')), ['border: unpromised-ink']);
@@ -101,7 +101,7 @@ describe('seam gate: the ratchet over every stylesheet', () => {
     const mark = (css, f = finish) => seam.census({ sheets: ['finish.css', 'mark.css'], read: (n) => (n === 'finish.css' ? f : css) })
       .filter((r) => r.file === 'mark.css');
     // #3672's journey dot: the finish paints its ink where the guard passes; the fallback ink is still scored.
-    const dot = mark('.journey-actor-dot { background: var(--actor-color); color: var(--cat-on-mark); /* seam: ground cat-{n}-mark */ }');
+    const dot = mark('.journey-actor-dot { background: var(--actor-color); color: var(--on-cat-edge); /* seam: ground cat-{n}-edge */ }');
     assert.ok(dot.length === 12 && dot.every((r) => r.cls === 'ok'), classes(dot).join('\n'));
     assert.deepEqual(dot[0].finish, [{ at: 'finish.css:1', when: '@supports (color: red)', finishes: ['pigment', 'tone'],
       needs: ['[data-encodes="hue"]', '[data-hue="1"]', '[data-paint="bg"]'], exact: false }]);
@@ -173,11 +173,11 @@ describe('seam gate: the recorded escapes fail on their pre-fix CSS', () => {
     // The fix's own comment names the inks it replaced: `--panel-mark` on the eyebrow, `--text-secondary` on the lede.
     // The ground sits on .panel-left and the inks on its children, so the lede's pair is a rendered cell; the mark is caught.
     const rows = classify(`
-      section.split-panel.cat-1 { --panel-fill: var(--cat-1-fill); --panel-mark: var(--cat-1-mark); }
+      section.split-panel.cat-1 { --panel-fill: var(--cat-1-pale); --panel-mark: var(--cat-1-edge); }
       section.split-panel:is(.cat-1, .cat-2) .panel-left { background: var(--panel-fill); }
       section.split-panel:is(.cat-1, .cat-2) .panel-eyebrow { color: var(--panel-mark, var(--accent)); }
       section.split-panel:is(.cat-1, .cat-2) .panel-left p { color: var(--text-secondary); }`);
-    assert.deepEqual(classes(rows), ['accent: ground-unknown', 'cat-1-mark: graphic-as-text', 'text-secondary: ground-unknown']);
+    assert.deepEqual(classes(rows), ['accent: ground-unknown', 'cat-1-edge: graphic-as-text', 'text-secondary: ground-unknown']);
   });
 
   test('#1640: redline status ink on a tint of itself (91913c5ff^, redline.styles.css:70-90, verbatim)', () => {

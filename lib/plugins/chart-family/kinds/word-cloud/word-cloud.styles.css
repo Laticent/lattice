@@ -198,24 +198,8 @@
   letter-spacing: -0.01em;
 }
 
-/* ── Dark-mode palette fix ────────────────────────────────────────────────
- * On a dark canvas the chart-family --catN-ink tokens resolve to
- * color-mix(catN-hue 78%, white), which reads as pastel against navy.
- * Override the catN-ink tokens within .dark scope to use the raw --catN-hue
- * (full saturation) so word colors read as vivid analytical palette, not
- * celebration confetti. The transform bakes --wc-color:var(--catN-ink) inline,
- * so we must re-define the upstream tokens here to affect those resolved values.
- * The raw hue is the 3:1 GRAPHICAL tier, and a word is text: it measured 3.1 to 3.9:1 on the dark canvas, under AA. A quarter of the
- * heading ink in the mix lifts the worst word to 5.46:1 across the 32 themes (85% hue gave 4.37:1) and keeps the hue.
- * Muted words (--text-muted) and accent words (--accent) need no override —
- * those tokens already have good dark-mode dark values. */
-section.dark.word-cloud {
-  --chart-cat-1-ink: color-mix(in oklab, var(--chart-cat-1-hue) 75%, var(--text-heading));
-  --chart-cat-2-ink: color-mix(in oklab, var(--chart-cat-2-hue) 75%, var(--text-heading));
-  --chart-cat-3-ink: color-mix(in oklab, var(--chart-cat-3-hue) 75%, var(--text-heading));
-  --chart-cat-4-ink: color-mix(in oklab, var(--chart-cat-4-hue) 75%, var(--text-heading));
-  --chart-cat-5-ink: color-mix(in oklab, var(--chart-cat-5-hue) 75%, var(--text-heading));
-  --chart-cat-6-ink: color-mix(in oklab, var(--chart-cat-6-hue) 75%, var(--text-heading));
-  --chart-cat-7-ink: color-mix(in oklab, var(--chart-cat-7-hue) 75%, var(--text-heading));
-}
+/* ── Word colors ───────────────────────────────────────────────────────────
+ * A word is text, so it paints the theme's curated text ink for its category, `--chart-cat-N-ink` (AA on both
+ * slide surfaces, in the category's hue; tools/derive-chart-cat-ink.js). It used to re-mix that ink on a dark slide
+ * (75% of the solid into the heading ink); the token system reads the theme's color instead (#3562, T5). */
 

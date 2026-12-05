@@ -56,7 +56,9 @@ function firstToken(theme: string): string {
 	const css = fs.readFileSync(path.join(REPO, 'themes', theme, `${theme}.css`), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 	const m = /(--[a-z0-9-]+)\s*:\s*(#[0-9A-Fa-f]{3,8})\s*;/.exec(css);
 	if (!m) throw new Error(`${theme} declares no hex token to look for`);
-	return `${m[1]}:${m[2].toLowerCase()}`;
+	// The minifier writes a doubled-pair hex in its short form (#777777 -> #777), so spell it that way too.
+	const hex = m[2].toLowerCase().replace(/^#([0-9a-f])\1([0-9a-f])\2([0-9a-f])\3$/, '#$1$2$3');
+	return `${m[1]}:${hex}`;
 }
 
 describe('a published palette imports cleanly in Vite', () => {

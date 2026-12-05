@@ -19,6 +19,12 @@
         "bears": false
       },
       {
+        "class": "bar-mark--div",
+        "paint": "fill",
+        "encodes": "ramp",
+        "bears": false
+      },
+      {
         "class": "chart-key-swatch",
         "paint": "fill",
         "encodes": "hue",
@@ -82,7 +88,7 @@
     },
     {
       "variant": "diverging",
-      "useWhen": "Values carry a sign and the direction is the point: variance to plan, sentiment, a tornado / sensitivity chart. Zero sits at the middle of the plot and the two sides share one scale."
+      "useWhen": "Values carry a sign and the direction is the point: variance to plan, sentiment, a tornado / sensitivity chart. Zero sits at the middle of the plot and the two sides share one scale; a bar below zero paints the theme's `--div-2` and one above it `--div-8`, the two sides of its diverging ramp."
     }
   ],
   "lists": "neutral",

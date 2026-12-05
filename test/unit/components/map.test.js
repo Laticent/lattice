@@ -9,8 +9,8 @@
  *      case- and punctuation-insensitively.
  *   2. Unmatched reporting: names the basemap can't place are surfaced in a
  *      data-unmatched attribute + a muted legend row, never dropped.
- *   3. Choropleth: the single-hue ramp emits a per-region --mix percentage,
- *      monotonic with value, with the flat-series edge case pinned to the ceil.
+ *   3. Choropleth: each region is classed into one of the nine --seq-N steps
+ *      (equal intervals) and stamped data-ramp; a flat series pins to step 9.
  *   4. Highlight: each named region carries its --catN slot var-reference.
  *   5. Basemap integrity: the baked asset has 51 regions and a valid viewBox.
  */
@@ -27,8 +27,8 @@ const {
   BASEMAP,
   WORLD_BASEMAP,
   WORLD_ROBINSON_BASEMAP,
-  MIX_FLOOR,
-  MIX_CEIL,
+  RAMP_STEPS,
+  rampClass,
 } = require('../../../lib/plugins/chart-family/kinds/map/map.transform');
 const {
   findUnknownMapRegions,
@@ -99,24 +99,66 @@ describe('map kernel', () => {
   });
 
   describe('buildMap — choropleth (default)', () => {
-    test('emits a --mix percentage per named region, monotonic with value', () => {
+    // The choropleth classes each value into one of the nine steps of the theme's sequential ramp (THEME 1.0 §4.1) and
+    // stamps it as `data-ramp`; the stylesheet paints `--seq-N`. The kernel computes no color.
+    const steps = (html, cls) => tagsOf(html).filter((t) => (t.attrs.class ?? '').endsWith(cls) && 'data-ramp' in t.attrs)
+      .map((t) => +t.attrs['data-ramp']);
+
+    test('classes each named region into a ramp step, equal intervals, the extremes on the ends', () => {
       const m = parseMap(ul([['California', '100'], ['Texas', '50'], ['Florida', '0']]));
       const html = buildMap(m, 'choropleth');
-      const mixes = tagsOf(html).filter((t) => (t.attrs.class ?? '').endsWith('map-region--on') && /^--mix:\d+%$/.test(t.attrs.style ?? ''))
-        .map((t) => +t.attrs.style.slice('--mix:'.length, -1));
-      // Three named regions, drawn in basemap order; values span the full ramp.
-      assert.equal(mixes.length, 3);
-      assert.ok(Math.max(...mixes) <= MIX_CEIL && Math.min(...mixes) >= MIX_FLOOR);
-      // Highest value → ceil, lowest → floor.
-      assert.equal(Math.max(...mixes), MIX_CEIL);
-      assert.equal(Math.min(...mixes), MIX_FLOOR);
+      const s = steps(html, 'map-region--on');
+      assert.equal(s.length, 3);
+      assert.equal(RAMP_STEPS, 9, 'nine steps, ColorBrewer\'s ceiling');
+      assert.deepEqual([...s].sort((a, b) => a - b), [1, 5, 9], 'min → 1, the middle → 5, max → 9');
+      // (The key's spine is a see-through wash of the accent, not a ramp color.)
+      assert.doesNotMatch(html, /--mix|chart-ramp-hue|map-base\)/, 'the kernel mixes no ramp color');
     });
 
-    test('a flat series (all equal) pins to the ramp ceiling', () => {
+    // Every ninth of the range is one class: class k covers [lo + (k-1)/9·span, lo + k/9·span), and the max closes class 9.
+    const assertEqualInterval = (cls) => {
+      for (const [lo, hi] of [[0, 90], [-10, -1], [3, 4]]) {
+        const span = hi - lo;
+        for (let k = 1; k <= 9; k += 1) {
+          for (const f of [0.001, 0.5, 0.999]) {
+            const v = lo + ((k - 1 + f) / 9) * span;
+            assert.equal(cls(v, lo, hi), k, `value ${v} in [${lo}, ${hi}] belongs to class ${k}`);
+          }
+        }
+        assert.equal(cls(hi, lo, hi), 9, 'the maximum closes the last class');
+      }
+    };
+
+    test('rampClass is equal-interval, monotone, closed at the top, and flat-safe', () => {
+      for (let v = 0; v <= 90; v += 1) assert.ok(rampClass(v + 1, 0, 90) >= rampClass(v, 0, 90), `monotone at ${v}`);
+      assert.equal(rampClass(0, 0, 90), 1);
+      assert.equal(rampClass(9.99, 0, 90), 1);
+      assert.equal(rampClass(10, 0, 90), 2, 'each class is a ninth of the range');
+      assert.equal(rampClass(90, 0, 90), 9, 'the maximum lands in the last class, not past it');
+      assert.equal(rampClass(5, 5, 5), 9, 'a flat series pins to the top, as the continuous ramp pinned to its ceiling');
+      assert.equal(rampClass(Number.NaN, 0, 1), 9);
+      assert.equal(rampClass(1e308, -1e308, 1e308), 9, 'a span that overflows to Infinity never yields NaN');
+      assert.doesNotThrow(() => assertEqualInterval(rampClass));
+    });
+
+    test('failing arm: the equal-interval check rejects a skewed or non-monotone classing', () => {
+      const quantile = (v, lo, hi) => (v - lo < (hi - lo) / 90 ? 1 : v - lo < (hi - lo) / 45 ? 5 : 9); // a skew-driven cut
+      assert.throws(() => assertEqualInterval(quantile));
+      assert.throws(() => assertEqualInterval((v, lo, hi) => 10 - rampClass(v, lo, hi)), 'a reversed classing fails');
+    });
+
+    test('the key swatch paints its region\'s step and carries the same data-ramp', () => {
+      const m = parseMap(ul([['California', '100'], ['Texas', '50'], ['Florida', '0']]));
+      const html = buildMap(m, 'choropleth');
+      const sw = tagsOf(html, 'rect').filter((t) => (t.attrs.class ?? '').includes('chart-key-swatch') && 'data-ramp' in t.attrs);
+      assert.equal(sw.length, 3);
+      for (const t of sw) assert.equal(t.attrs.fill, `var(--seq-${t.attrs['data-ramp']})`, t.raw);
+    });
+
+    test('a flat series (all equal) pins to the top step', () => {
       const m = parseMap(ul([['California', '5'], ['Texas', '5']]));
       const html = buildMap(m, 'choropleth');
-      const mixes = [...html.matchAll(/--mix:(\d+)%/g)].map((x) => +x[1]);
-      assert.ok(mixes.every((v) => v === MIX_CEIL));
+      assert.deepEqual(steps(html, 'map-region--on'), [9, 9], 'both regions carry data-ramp="9"');
     });
 
     test('draws every basemap region — named colored, the rest neutral', () => {

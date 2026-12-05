@@ -276,8 +276,8 @@
 /* The fill is the pre-blended `--row-fill` tint, never the raw `--row-hue` —
  * `--chart-cat-N-hue` is a GRAPHICAL tone with no text-contrast guarantee at
  * all (radar/piechart/quadrant only ever use it for strokes/dots/thin
- * lines), and `--cat-on-mark` is the UNIVERSAL categorical tier's ink, gated
- * only against `--cat-N-mark` — pairing it with a raw chart hue measured
+ * lines), and `--on-cat-edge` is the UNIVERSAL categorical tier's ink, gated
+ * only against `--cat-N-edge` — pairing it with a raw chart hue measured
  * below AA in 21 of 240 theme × mode × slot combinations (down to 3.30:1 on
  * `laguna` dark, `onyx` light at 3.57:1). The 65% mix mirrors quadrant's own
  * `.quadrant-label` fix for the identical problem ("first place it carries
@@ -297,8 +297,9 @@
    * it raw here puts 77 of 240 combinations below AA (worst 3.33:1, `concrete`
    * light slot 5), so the mix toward the heading ink stays until the cycle grows an
    * on-fill ink solved against the tint itself. #1536 removed the mix only where
-   * the ink lands on a slide surface. */
-  color: color-mix(in oklab, var(--row-ink, var(--accent)) 65%, var(--text-heading));
+   * the ink lands on a slide surface. The tint is now the theme's `--cat-N-pale` (T5, #3562), so the cell reads the
+   * ink the theme curates for every category fill, `--on-cat-pale`, gated at 4.5:1 (checkCatContrast, layer 3). */
+  color: var(--on-cat-pale, var(--text-heading));
 }
 :is(section.matrix-grid, figure.matrix-grid) .matrix-grid-figure td .cell.cell-outlined {
   background: none;
@@ -308,7 +309,7 @@
   background: none;
   /* Firmer than the bare --border hairline: beside a deep category cell the hairline vanished, and an empty cell is
    * still a place in the grid the reader counts. */
-  border: 1px solid color-mix(in oklab, var(--text-muted) 40%, var(--bg));
+  border: 1px solid color-mix(in srgb, var(--text-muted) 40%, transparent);
 }
 
 /* ── Legend + caption, one paragraph (chart-family lifts only the single

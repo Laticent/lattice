@@ -2,7 +2,7 @@
  * Unit: a baked Mermaid diagram's GRAPHICAL objects are visible — every shipped
  * palette, both color schemes.
  *
- * THE BUG THIS EXISTS TO CATCH. `--diagram-stroke` drew the outline of fourteen
+ * THE BUG THIS EXISTS TO CATCH. `--mermaid-stroke` drew the outline of fourteen
  * different things (node border, actor border, gantt bar border, pie outer stroke,
  * the quadrant frame, both xy axis rules, …) and every palette declared it as a
  * flat, mode-invariant literal — `#000000` on onyx, `#1F4A6E` on indaco. On a light
@@ -15,7 +15,7 @@
  * NOTHING CAUGHT IT, AND THE NEAR MISS IS THE POINT. `containment-contrast.test.js`
  * gates one of those fourteen sites — the subgraph cluster — and its own docblock
  * names this exact defect, because the cluster is where it was first found. The
- * fix moved that ONE key to `--c-container-edge` and left thirteen behind, so the
+ * fix moved that ONE key to `--mermaid-container-edge` and left thirteen behind, so the
  * cluster became the only clean row in a table of failures. A gate that covers one
  * member of a family reads, from the outside, exactly like a gate that covers the
  * family.
@@ -69,10 +69,15 @@ function paletteSource(name, seen = new Set()) {
   return out + css;
 }
 
+// The `:root` blocks only, as the PDF path's own reader takes them (`parsePaletteVars` in lattice.js): a
+// declaration on `section.print` or any other class scope is not the palette a diagram bakes from. Reading
+// every declaration let the print band's `--mermaid-*` re-points win once no theme declared those names.
 function declaredVars(css) {
   const stripped = css.replace(/\/\*[\s\S]*?\*\//g, '');
   const vars = {};
-  for (const m of stripped.matchAll(/--([a-zA-Z0-9-]+)\s*:\s*([^;}]+)[;}]/g)) vars[m[1]] = m[2].trim();
+  for (const block of stripped.match(/:root\s*\{[^}]*\}/g) || []) {
+    for (const m of block.matchAll(/--([a-zA-Z0-9-]+)\s*:\s*([^;}]+)[;}]/g)) vars[m[1]] = m[2].trim();
+  }
   return vars;
 }
 
@@ -87,7 +92,15 @@ function contrast(a, b) {
   return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
 }
 const isHex = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v.trim());
-const get = (obj, dotted) => dotted.split('.').reduce((o, k) => (o == null ? o : o[k]), obj);
+const getRaw = (obj, dotted) => dotted.split('.').reduce((o, k) => (o == null ? o : o[k]), obj);
+/** `rgba(r,g,b,a)` over an opaque hex (sRGB source-over); anything else passes through unchanged. */
+function composite(value, belowHex) {
+  const m = String(value).match(/^rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([\d.]+)\s*\)$/);
+  if (!m || !isHex(belowHex)) return value;
+  const a = Number(m[4]);
+  const under = [1, 3, 5].map((i) => Number.parseInt(belowHex.trim().slice(i, i + 2), 16));
+  return `#${[1, 2, 3].map((i, k) => Math.round(Number(m[i]) * a + under[k] * (1 - a)).toString(16).padStart(2, '0')).join('')}`;
+}
 
 /**
  * No Mermaid round-trip here, deliberately. Every key these tables name is one the
@@ -131,6 +144,9 @@ describe('baked diagram graphics clear the 3:1 non-text floor', () => {
       const scheme = dark ? 'dark' : 'light';
       test(`${theme} · ${scheme}`, () => {
         const vars = themeFor(theme, dark);
+        // A see-through wash (the containment rungs, #3562) is measured as painted: composited over the
+        // canvas it sits on. Before, an `rgba` value failed `isHex` and its pairs were skipped in silence.
+        const get = (obj, key) => composite(getRaw(obj, key), getRaw(obj, 'background'));
         const failures = [];
 
         for (const [name, ...edges] of SHAPES) {
@@ -165,7 +181,7 @@ describe('baked diagram graphics clear the 3:1 non-text floor', () => {
           `${failures.join('\n  ')}\n` +
           'A Mermaid SVG bakes its colors, so no CSS can rescue this after the fact. Either the key is ' +
           'fed from the wrong tier in lib/plugins/mermaid/shared/mermaid-theme-map.js — a stroke drawn on the CANVAS wants ' +
-          'a canvas-curated token, one drawn on a categorical FILL wants --cat-on-fill — or the palette ' +
+          'a canvas-curated token, one drawn on a categorical FILL wants --on-cat-pale — or the palette ' +
           'needs to curate the token so it clears both of its canvases.');
       });
     }

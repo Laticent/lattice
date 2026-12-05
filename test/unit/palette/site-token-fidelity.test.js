@@ -40,10 +40,10 @@ const sets = blocks(css);
 describe('site token fidelity', () => {
   test('every family the site paints with reaches every palette and mode', () => {
     const families = [
-      ...['pass', 'warn', 'fail', 'info', 'mute'].flatMap((s) => [s, `${s}-mark`, `${s}-on-mark`]),
+      ...['pass', 'warn', 'fail', 'info', 'mute'].flatMap((s) => [s, `${s}-mark`, `on-${s}-mark`]),
       'pass-bg', 'warn-bg', 'fail-bg',
-      ...Array.from({ length: 12 }, (_, i) => ['fill', 'mark', 'ink'].map((t) => `cat-${i + 1}-${t}`)).flat(),
-      'cat-on-fill', 'cat-on-mark',
+      ...Array.from({ length: 12 }, (_, i) => ['pale', 'edge', 'text'].map((t) => `cat-${i + 1}-${t}`)).flat(),
+      'on-cat-pale', 'on-cat-edge',
       'text-secondary', 'text-label', 'text-display',
       'spectrum-end',
     ];
@@ -76,11 +76,11 @@ describe('site token fidelity', () => {
     }
   });
 
-  test('the on-dark ramp and the font stacks are the engine base, read not copied', () => {
+  test('the inverse-page ink ramp and the font stacks are the engine base, read not copied', () => {
     const base = read('lib/base/base.tokens.css');
-    for (const rung of ['primary', 'secondary', 'ghost', 'watermark']) {
-      const want = new RegExp(`--on-dark-${rung}:\\s*([^;]+);`).exec(base)[1].trim();
-      assert.ok(css.includes(`--on-dark-${rung}:${want};`), `--on-dark-${rung} is not the engine's ${want}`);
+    for (const rung of ['on-bg-inverse', 'on-bg-inverse-secondary', 'on-bg-inverse-ghost', 'on-bg-inverse-watermark']) {
+      const want = new RegExp(`--${rung}:\\s*([^;]+);`).exec(base)[1].trim();
+      assert.ok(css.includes(`--${rung}:${want};`), `--${rung} is not the engine's ${want}`);
     }
     // Every engine face, in the engine's order, with the site's metric fallback after the lead face.
     for (const role of ['display', 'body', 'mono']) {
@@ -97,7 +97,7 @@ describe('site token fidelity', () => {
     // Every token the sheet generates, derived rather than listed, so a new family is covered.
     const owned = [
       ...PORTAL_TOKENS, ...PORTAL_OPTIONAL_TOKENS, 'spectrum',
-      'on-dark-primary', 'on-dark-secondary', 'on-dark-ghost', 'on-dark-watermark',
+      'on-bg-inverse', 'on-bg-inverse-secondary', 'on-bg-inverse-ghost', 'on-bg-inverse-watermark',
       'font-display', 'font-body', 'font-mono', 'font-label',
       // Retired site copies, held out: the old on-dark pair and the invented destructive ramp.
       'on-dark', 'on-dark-muted', 'lx-ui-destructive', 'lx-ui-destructive-foreground',

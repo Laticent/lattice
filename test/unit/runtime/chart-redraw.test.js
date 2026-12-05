@@ -22,7 +22,8 @@ function draw(list, cls = 'bar', view) {
   return dom.window.document.querySelector('.chart-body');
 }
 /** The marks a drawing shows: label, value and series hue, in order. */
-const marksOf = (body) => [...body.querySelectorAll('rect[data-mark]')].map((m) => [m.dataset.label, m.dataset.value, m.dataset.hue]);
+// A mark's paint: its category (`data-hue`), or on a diverging chart its sign's step of the diverging ramp (`data-div`).
+const marksOf = (body) => [...body.querySelectorAll('rect[data-mark]')].map((m) => [m.dataset.label, m.dataset.value, m.dataset.hue ?? `div-${m.dataset.div}`]);
 
 describe('chart-redraw: a bar chart is read back from its marks', () => {
   test('a one-series chart round-trips, notes included', () => {
@@ -43,7 +44,7 @@ describe('chart-redraw: a bar chart is read back from its marks', () => {
 
   test('a diverging chart is one series, though it paints by sign', () => {
     const first = draw('<ul><li>Renewal rate <code>+2.4</code></li><li>FX exposure <code>-2.9</code></li></ul>', 'bar diverging row');
-    assert.ok(new Set(marksOf(first).map((m) => m[2])).size > 1, 'the fixture really paints two hues');
+    assert.ok(new Set(marksOf(first).map((m) => m[2])).size > 1, 'the fixture really paints two signs');
     const list = readBar(first);
     assert.ok(list, 'read back, not refused for want of a key');
     assert.deepEqual(marksOf(draw(list, 'bar diverging row', { w: 200, h: 300 })), marksOf(first));

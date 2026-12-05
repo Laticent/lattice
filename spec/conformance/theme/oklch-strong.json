@@ -1,0 +1,13 @@
+{
+  "title": "A strong category color written in oklch() that stands too close to the page fails Rule 1",
+  "spec": "THEME-1.0",
+  "section": "4.3",
+  "expect": {
+    "ok": false,
+    "blocked": false,
+    "errors": [
+      "contrast-strong"
+    ],
+    "warnings": []
+  }
+}

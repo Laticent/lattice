@@ -2,7 +2,7 @@
  * A DARK BOOKEND'S EYEBROW STAYS LEGIBLE AT EITHER HEADING LEVEL — measured in real
  * Chromium against the real bundle.
  *
- * `title`, `closing`, and a non-`light` `divider` paint `--surface-inverse`. The inline-code
+ * `title`, `closing`, and a non-`light` `divider` paint `--bg-inverse`. The inline-code
  * eyebrow was named per-component AND per-heading-level — `title h1`, `divider h2`,
  * `closing h2` — which is each component's grammar-correct level and nothing else. Write
  * the OTHER level and the selector stopped matching, so the eyebrow fell through to
@@ -126,7 +126,7 @@ describe("a dark bookend's inline-code eyebrow is legible at either heading leve
   /* THE THREE SECTIONS, and deliberately NOT the split rails — the distinction is the
    * substance of this fix, not a scoping convenience.
    *
-   * `--surface-inverse` is painted in five places: these three sections, plus
+   * `--bg-inverse` is painted in five places: these three sections, plus
    * `split-panel .panel-left`, `split-panel.metric .panel-right` and
    * `split-compare .compare-left`. Only a SECTION can be fixed by declaring the scheme,
    * because `light-dark()` in a custom property resolves at computed-value time WHERE THE

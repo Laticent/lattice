@@ -11,7 +11,7 @@
  * `--bg-alt`. A theme value that regresses any pair below 4.5:1 fails here with
  * the exact fg/bg/ratio, before it can reach a slide. (The mermaid/chart categorical
  * label-on-fill contrast is NOT here — it's gated at its own source: `checkCatContrast`
- * in tools/check-ownership.js for the curated `--cat-*-fill`/`--cat-on-fill`, and
+ * in tools/check-ownership.js for the curated `--cat-*-pale`/`--on-cat-pale`, and
  * `chart-contrast.test.js` for the DERIVED `--chart-cat-*` fills. #1165 removed the old
  * unresolvable `chart-1..6` placeholder pairs from the matrix rather than mirror them.)
  */

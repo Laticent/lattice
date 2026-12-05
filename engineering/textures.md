@@ -169,7 +169,7 @@ layer; keep both:
   selector, which is #1323 again.
   **a11y is the exception:** those palettes are mode-invariant (fixed hex, chips
   deliberately light in every scheme), so they re-assert their one literal set under
-  the same selectors and pin `--cat-on-fill` instead of gaining a dark set.
+  the same selectors and pin `--on-cat-pale` instead of gaining a dark set.
 
 ## How a theme adopts texture
 
@@ -185,7 +185,7 @@ nothing else**:
 ```
 
 The canonical rules (`lib/plugins/mermaid/mermaid.styles.css`, the pie block, the chart
-family) already paint `var(--cat-N-texture, var(--cat-N-fill))`, so a declared token
+family) already paint `var(--cat-N-texture, var(--cat-N-pale))`, so a declared token
 textures every categorical diagram at once and an undeclared one falls back to flat
 color — byte-identical for non-texture themes. The print band declares the same tokens
 under `section.print`. No per-selector wiring; a theme that hand-rolls texture geometry
@@ -197,7 +197,7 @@ The four sets above are hand-authored, and that is why `--cat-N-texture` is not 
 `REQUIRED_TOKENS`: a generated theme could only point at colors baked for a
 *different* palette. **`lib/core/texture-ramp.js` closes the supply half** —
 `textureSetFrom({ lightFills, darkFills })` derives the fills and both overlay inks
-from a theme's own `--cat-N-fill` ramp, with the ink deltas measured off the four
+from a theme's own `--cat-N-pale` ramp, with the ink deltas measured off the four
 shipped sets rather than invented, and the ink carrying the theme's own hue at low
 chroma. All 32 shipped themes derive a set inside the band the hand-tuned sets
 occupy, and the derivation reproduces onyx's and concrete's hand-picked inks.

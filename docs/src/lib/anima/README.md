@@ -56,7 +56,7 @@ const parsed = parseScene({
         { id: 'rotor', shape: 'cone', color: 'var(--accent)',
           motion: [{ verb: 'spin', axis: 'y', period: 6000 }] },
       ] },
-    { id: 'label', shape: 'rounded-rect', color: 'var(--cat-2-mark)',
+    { id: 'label', shape: 'rounded-rect', color: 'var(--cat-2-edge)',
       motion: [{ verb: 'reveal', at: 0.3, span: 0.4 }] },
   ],
 });

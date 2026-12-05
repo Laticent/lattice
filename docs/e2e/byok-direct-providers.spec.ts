@@ -20,7 +20,7 @@ const DRAWING = `\`\`\`svg
   <title>A review loop</title>
   <rect id="draft-box" x="20" y="60" width="100" height="56" rx="10" stroke="var(--accent)"/>
   <path id="hand-off" d="M120 88 H200" stroke="var(--text-muted)"/>
-  <rect id="review-box" x="200" y="60" width="100" height="56" rx="10" stroke="var(--cat-4-mark)"/>
+  <rect id="review-box" x="200" y="60" width="100" height="56" rx="10" stroke="var(--cat-4-edge)"/>
 </svg>
 \`\`\``;
 const FINISH = JSON.stringify({ name: 'quiet-grid', wash: { type: 'corner-glow', intensity: 8 }, texture: { type: 'grid', intensity: 6, scale: 24 }, mark: { type: 'none', placement: 'top-left' }, edge: { type: 'none', intensity: 4 } });

@@ -6,7 +6,7 @@
  * small bold badge over a mood-tinted chip, but they sit on DIFFERENT surfaces:
  *
  *   heatmap   `.journey-task::after` sets `background: var(--bg)` — the badge is
- *             a disc on the slide canvas, so `--cat-N-ink` (solved against --bg
+ *             a disc on the slide canvas, so `--cat-N-text` (solved against --bg
  *             and --bg-alt) is exactly the right token and clears everywhere.
  *   weighted  `.journey-task::after` has NO background — the number sits
  *             directly on the chip, `color-mix(--mood-bg 28%, --bg-alt)`. That
@@ -162,7 +162,7 @@ describe('journey mood badges clear AA on the surface they sit on', () => {
       let pairs = 0;
       for (const name of PALETTES) {
         const vars = { ...tokenMap(paletteSource(name)), ...moods };
-        if (!vars['cat-2-mark']) continue;
+        if (!vars['cat-2-edge']) continue;
         for (const dark of [false, true]) {
           for (const n of [1, 2, 3, 4, 5]) {
             const mood = moodExpr(vars, n, dark);

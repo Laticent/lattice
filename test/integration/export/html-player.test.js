@@ -482,9 +482,11 @@ describe('html-player export — a baked diagram follows the toggle', () => {
 		// Frozen literals here are what produced connector strokes at 1.09:1 on a dark canvas
 		// (arrowheads re-themed through an !important rule, the lines did not) and container
 		// labels at 1.34:1 (ink followed, the slab under it did not).
-		assert.ok(html.includes('stroke:var(--diagram-line)'), 'connector strokes follow the scheme');
-		assert.ok(html.includes('fill:var(--c-container)'), 'container surfaces follow the scheme');
-		assert.ok(html.includes('fill:var(--c-on-container)'), 'and so does the ink sitting on them');
+		assert.ok(html.includes('stroke:var(--mermaid-line)'), 'connector strokes follow the scheme');
+		assert.ok(html.includes('fill:var(--mermaid-container)'), 'container surfaces follow the scheme');
+		// The ink on them is `--mermaid-on-container`, an alias of `--text-heading` since token system 1.0
+		// (#3562); the bake names a label ink by LABEL_INK_TOKENS order, so it rides as `--text-heading`.
+		assert.ok(html.includes('fill:var(--text-heading)'), 'and so does the ink sitting on them');
 	});
 
 	test('a label the author did NOT color is not marked as author-owned', () => {

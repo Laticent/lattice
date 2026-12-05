@@ -760,6 +760,31 @@ What is left over the prose floor (about 480 ms) is the preview's own start and 
 in another process would run in parallel (a frame served from a different site is isolated by the browser; measured 13 to 48 ms of
 parent-thread blocking against 330 to 590 ms for a same-site frame), which needs a second host; the owner ruled that out (2026-10-21).
 
+### Colors: the plugin's aliases of the theme's core
+
+A theme declares no Mermaid color (token system 1.0, #3562). The plugin's document-level sheet,
+`lib/plugins/mermaid/mermaid.global.css`, names each color it uses as a plain alias of one core role:
+
+| Alias | Reads | Job |
+|---|---|---|
+| `--mermaid-stroke` | `--muted-mark` | node, actor and box outlines; axes |
+| `--mermaid-line` | `--text-heading` | edges, arrows, connectors |
+| `--mermaid-active` / `-mark` | `--warn-mark` / `--warn` | a gantt task in progress |
+| `--mermaid-done` / `-mark` | `--mute-mark` / `--mute` | a finished gantt task |
+| `--mermaid-critical` / `-mark` | `--fail-mark` / `--fail` | a critical gantt task |
+| `--mermaid-today` | `--warn` | the gantt's today line |
+| `--mermaid-note` | `--bg-alt` | a sequence note |
+| `--mermaid-container` / `--mermaid-subcontainer` | a 5% wash of `--text-heading` over what is under it | a cluster, a state body / a box nested in one |
+| `--mermaid-container-edge` / `--mermaid-subcontainer-edge` | `--muted-mark` / `--text-secondary` | their edges |
+| `--mermaid-ticket` / `--mermaid-on-ticket` | `--bg` / `--text-heading` | a kanban ticket, an opaque card on its category column |
+| `--mermaid-on-container`, `--mermaid-on-subcontainer` | `--text-heading` | their labels |
+
+The three gantt state bars are status solids, so the words inside them are `--on-mark`; a label set outside its
+bar sits on the canvas and takes `--text-heading`. A theme may declare any `--mermaid-*` token to tune its diagrams; its `:root` loads after the plugin's and
+wins. The sheet sits on `:root` because the PDF path resolves these offline from the bundle's `:root`
+blocks. Print re-points each alias to its `--print-mermaid-*` gray. Decision:
+`engineering/decisions/2026-11-27-token-system-1-0.md` §9.11.
+
 ## 5.3 Theme matching, and your own `%%{init}%%`
 
 **Do not hand-copy theme variables into your diagram.** The engine already hands
@@ -811,7 +836,7 @@ and are written out rather than derived from `MERMAID_VAR_MAP` for the same reas
 the ink gate hard-codes its `SITES`: derive the pairing from our own map and a
 mis-assigned key is simply re-judged against the tier it was mis-assigned to.
 
-**`--diagram-stroke` is the token this tier turns on, and it feeds fourteen keys** —
+**`--mermaid-stroke` is the token this tier turns on, and it feeds fourteen keys** —
 `primaryBorderColor`, `secondaryBorderColor`, `tertiaryBorderColor`, `nodeBorder`,
 `actorBorder`, `labelBoxBorderColor`, `activationBorderColor`, `pieOuterStrokeColor`,
 `taskBorderColor`, `tagLabelBorder`, `quadrantExternalBorderStrokeFill`, `border2`,
@@ -833,7 +858,7 @@ the right rule all along (`withChroma(withLightness(e.accent, 0.5), 0.09)` — l
 `#B8B8B5` that no single value can bridge to a near-black dark canvas. **There are 14
 values to curate, not 32: every `-dark` twin inherits its base's through `@import`.**
 
-**`--diagram-stroke` REACHES ONE NON-MERMAID SURFACE**, and re-curating it moved that
+**`--mermaid-stroke` REACHES ONE NON-MERMAID SURFACE**, and re-curating it moved that
 surface too: `state-chart` reads it for the node's leading accent edge
 (`state-chart.styles.css`, `--state-node-stroke` / `--fill-ink` / `.state-node-accent`).
 Measured in real Chromium, accent against the tile it sits on, the change is a trade
@@ -853,15 +878,15 @@ canvases are too far apart for one value — which, on this evidence, is rare.
 
 | key | was | now | why |
 |---|---|---|---|
-| `gridColor` | `--diagram-done` | `--muted-mark` | a pale gantt BAR FILL used as a LINE; 1.30:1 on 49 of 64 |
-| `noteBorderColor` | `--diagram-today` | `--diagram-stroke` | the gantt TODAY MARKER's hue used as a note's border |
-| `quadrantInternalBorderStrokeFill`, `quadrantPointFill` | `--cat-8-mark` | `--cat-on-fill` | a SIBLING of the quadrant fills, used ON them |
+| `gridColor` | `--mermaid-done` | `--muted-mark` | a pale gantt BAR FILL used as a LINE; 1.30:1 on 49 of 64 |
+| `noteBorderColor` | `--mermaid-today` | `--mermaid-stroke` | the gantt TODAY MARKER's hue used as a note's border |
+| `quadrantInternalBorderStrokeFill`, `quadrantPointFill` | `--cat-8-edge` | `--on-cat-pale` | a SIBLING of the quadrant fills, used ON them |
 
 The first two undo a **documented value reuse** in `lib/base/base.tokens.css` group 3
 ("the grid borrows the `done` tone; the note border borrows the `today` highlight").
 That dedup equated a SURFACE with a LINE, and the two have different floors — a fill
 may sit a hair off the canvas, a line drawn on it may not. `doneTaskBkgColor` keeps
-`--diagram-done` and `todayLineColor` keeps `--diagram-today`: the jobs those tokens
+`--mermaid-done` and `todayLineColor` keeps `--mermaid-today`: the jobs those tokens
 are named for.
 
 **The numbers this tier reports are deliberately optimistic.** They are the baked
@@ -928,16 +953,16 @@ hunting for a theme key that does not exist:
   ARE now on-palette and clear 3:1, which is the part that was fixable here.
 
 **A `subgraph` box is drawn entirely from the containment tier** — fill
-`--c-container`, boundary `--c-container-edge`, label ink `--c-on-container` (and
+`--mermaid-container`, boundary `--mermaid-container-edge`, label ink `--mermaid-on-container` (and
 the `-subcontainer` trio one rung in). Not `--bg-alt`, which is the deck's *card*
-fill; not `--diagram-stroke`, which doesn't flip with color-scheme and so went
-dark-on-dark; not `--cat-on-fill`, which is the *categorical* tier's ink. The distinction matters because a
+fill; not `--mermaid-stroke`, which doesn't flip with color-scheme and so went
+dark-on-dark; not `--on-cat-pale`, which is the *categorical* tier's ink. The distinction matters because a
 cluster sits *behind* the categorical node fills and must not compete with them,
-which is a different job from a card sitting on the canvas. `--c-container` is
+which is a different job from a card sitting on the canvas. `--mermaid-container` is
 part of the 96-token per-theme contract, so every theme curates it (they differ
 sharply — indaco `#E8F0F7`, concrete `#A8A8A8`). This only reaches PLAIN
 clusters: a `.section-N` cluster (mindmap, timeline, kanban) is overridden to
-`--cat-N-fill` by `mermaid.css`'s band cycle.
+`--cat-N-pale` by `mermaid.css`'s band cycle.
 
 **A flowchart's nodes are one family, not a category cycle.** Sankey and treemap color
 each node from the categorical palette by its position, because there each node IS a
@@ -1187,25 +1212,25 @@ Diagram text comes from **three** tokens, chosen by what the text sits on:
 
 | site | token | examples |
 |---|---|---|
-| on a categorical **fill** (the pale band) | `--cat-on-fill` | node label, gantt bar, pie slice, sequence actor, band |
-| on a categorical **mark** (the saturated band) | `--cat-on-mark` | gitgraph branch label |
+| on a categorical **fill** (the pale band) | `--on-cat-pale` | node label, gantt bar, pie slice, sequence actor, band |
+| on a categorical **mark** (the saturated band) | `--on-cat-edge` | gitgraph branch label |
 | on the **canvas** (`--bg` / `--bg-alt`) | `--text-heading` | diagram title, pie legend, quadrant axis labels, gantt margin text |
 
 The mark tier joined last (#1348). `gitBranchLabel0-7` sits on `git0-7`, which is
-fed from `--cat-1..8-mark`, and was being inked with `--cat-on-fill` — ink curated
+fed from `--cat-1..8-edge`, and was being inked with `--on-cat-pale` — ink curated
 for the *pale* band, used on the saturated one, at 1.2:1 to 3.0:1 in every palette
-and both schemes. `--cat-on-mark` already existed and is already gated ≥4.5:1
-against every `--cat-N-mark`; nothing had ever pointed at it. Note the scope
+and both schemes. `--on-cat-edge` already existed and is already gated ≥4.5:1
+against every `--cat-N-edge`; nothing had ever pointed at it. Note the scope
 honestly: this fixes the **baked** SVG. On a Lattice slide `mermaid.css` repaints
-the branch chip with `--cat-N-fill` and its text with `--cat-on-fill` (both
+the branch chip with `--cat-N-pale` and its text with `--on-cat-pale` (both
 `!important`), so the slide already showed a matched pair and is unchanged — the
 baked values are what matters wherever our CSS does not ride along.
 
 It used to be one token for the first and third. That is invisible on 27 of the 32 palettes,
-where `--cat-on-fill` is declared as `var(--text-heading)` — and wrong on the
+where `--on-cat-pale` is declared as `var(--text-heading)` — and wrong on the
 `a11y-*` family, which **pins** its categorical tier mode-invariant (fixed pale
 chips carrying the CVD textures) while the canvas still flips. In a dark context
-that gives `--cat-on-fill: #000000` on a `#000000` canvas: 1.00:1.
+that gives `--on-cat-pale: #000000` on a `#000000` canvas: 1.00:1.
 
 **Flowchart edge labels are the exception, and they need CSS.** Mermaid paints
 node labels and edge labels from a single rule (`.label text, span`), so no
@@ -1235,8 +1260,8 @@ needs WebKit installed. Measurements and the reasoning:
 
 ## 5.3c The subgraph box — corner, and what "padding" can and cannot reach
 
-The cluster (`subgraph`) box is a **containment surface**: `--c-container` fill,
-`--c-container-edge` border, `--c-on-container` label ink. Its corner is
+The cluster (`subgraph`) box is a **containment surface**: `--mermaid-container` fill,
+`--mermaid-container-edge` border, `--mermaid-on-container` label ink. Its corner is
 `--diagram-cluster-radius`, applied by `mermaid.css` as a CSS `rx`/`ry`:
 
 ```css

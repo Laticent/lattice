@@ -47,13 +47,14 @@ describe('mermaid-deck-color-mode', () => {
 
   const TIMEOUT = 120000;
 
-  // indaco, resolved. A subgraph box is a CONTAINMENT surface, so it takes the
-  // per-theme `--c-container` rung rather than `--bg-alt`.
-  const DARK_CLUSTER_BKG     = '#292F35';
-  const DARK_CLUSTER_BORDER  = '#3580BE';
+  // indaco, resolved. A subgraph box is a CONTAINMENT surface: the Mermaid plugin's
+  // `--mermaid-container`, a 5% wash of the heading ink, edged in `--muted-mark` (token system 1.0, #3562).
+  // Regex SOURCE (each is fed to `new RegExp`), so the rgba() wash is escaped.
+  const DARK_CLUSTER_BKG     = 'rgba\\(255,255,255,0\\.050\\)';
+  const DARK_CLUSTER_BORDER  = '#6B7F9A';
   const DARK_LABEL_INK       = '#FFFFFF';
-  const LIGHT_CLUSTER_BKG    = '#E8F0F7';
-  const LIGHT_CLUSTER_BORDER = '#1F4A6E';
+  const LIGHT_CLUSTER_BKG    = 'rgba\\(10,22,40,0\\.050\\)';
+  const LIGHT_CLUSTER_BORDER = '#6B7F9A';
   const LIGHT_LABEL_INK      = '#0A1628';
 
   let html;

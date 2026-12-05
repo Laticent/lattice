@@ -87,7 +87,7 @@ describe('the chart gallery through the real engine', () => {
   ];
   // A KEY carries the contract of the marks it keys, so a finish repaints the two together:
   // a tone finish whose wedges went tonal while its key kept five categorical colors was the
-  // defect. A categorical swatch names its hue; the map's ramp swatch carries its own --mix.
+  // defect. A categorical swatch names its hue; the map's ramp swatch carries its own step.
   test('key swatches carry the contract of the marks they key', () => {
     const sw = tagsOf(html, 'rect', 'chart-key-swatch');
     // A key whose marks the a11y themes texture names its hue as `data-hue` (pie).
@@ -105,7 +105,7 @@ describe('the chart gallery through the real engine', () => {
     }
     const ramp = sw.filter((t) => /data-encodes="ramp"/.test(t));
     assert.ok(ramp.length, 'the map key');
-    for (const t of ramp) assert.match(t, /data-paint="fill" style="--mix:[\d.]+%"/, t);
+    for (const t of ramp) assert.match(t, /data-paint="fill" data-ramp="[1-9]"/, t);
   });
 
   for (const [name, tag, cls, encodes] of rows) {

@@ -78,7 +78,8 @@ describe('kernel.marks — the shipped declarations', () => {
 
 describe('checkChartMarks — what it fires on', () => {
   test('fires on a class nothing under lib/ writes', () => {
-    const errors = gate('bar', [MARK('not-a-real-class')]);
+    // Bar's diverging row rides along, so its own ramp stamp is declared and the one error left is the fake class.
+    const errors = gate('bar', [MARK('not-a-real-class'), MARK('bar-mark--div', { encodes: 'ramp' })]);
     assert.equal(errors.length, 1);
     assert.match(errors[0], /declares the class "not-a-real-class" but nothing under lib\/ writes it/);
   });
@@ -86,7 +87,7 @@ describe('checkChartMarks — what it fires on', () => {
   // The first cut matched `class="…"` and reported every real mark in the family
   // as missing, because bar.transform.js builds the list in a variable first.
   test('does NOT fire on a class the transform computes rather than writes inline', () => {
-    assert.deepEqual(gate('bar', [MARK('bar-mark')]), []);
+    assert.deepEqual(gate('bar', [MARK('bar-mark'), MARK('bar-mark--div', { encodes: 'ramp' })]), []);
   });
 
   // The second cut searched the member's own transform only. matrix-grid's

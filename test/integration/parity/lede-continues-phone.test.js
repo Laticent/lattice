@@ -37,7 +37,7 @@ size: square
 
 # The category's hue, as text
 
-The categorical cycle shipped two inks and both of them sit on a chip. Nothing covered the hue used as *text on the slide* — so eight sites across five files painted the raw stroke token instead, and 372 of 1536 theme × mode × slot × surface pairs missed AA, worst 1.28:1. The twelve \`--cat-N-ink\` slots are the one answer, and they are curated per palette rather than mixed at render time.
+The categorical cycle shipped two inks and both of them sit on a chip. Nothing covered the hue used as *text on the slide* — so eight sites across five files painted the raw stroke token instead, and 372 of 1536 theme × mode × slot × surface pairs missed AA, worst 1.28:1. The twelve \`--cat-N-text\` slots are the one answer, and they are curated per palette rather than mixed at render time.
 
 Rendered in atelier rather than indaco, deliberately: indaco is one of the palettes this change barely moves, and atelier is where \`math.theorem\` measured 3.49:1.
 

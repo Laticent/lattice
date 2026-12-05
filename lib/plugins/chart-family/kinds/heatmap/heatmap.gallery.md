@@ -47,6 +47,22 @@ A numeric matrix read as intensity — where the value concentrates across two d
 
 ---
 
+<!-- @meta{layout=heatmap, class=diverging scale, footer="diverging · heatmap diverging — Colors a SIGNED matrix by sign around zero on the theme's diverging ramp — below zero one hue, above it the other, near zero the neutral middle; reach for it when the cells are a change or a variance and the question is which way each one moved."} -->
+
+`Net revenue retention · change vs last year, points`
+
+## Retention fell in the mid-market and rose at the top.
+
+|  | Q1 | Q2 | Q3 | Q4 |
+| --- | --: | --: | --: | --: |
+| Enterprise | +4.1 | +5.2 | +6.0 | +6.8 |
+| Mid-market | -1.2 | -3.4 | -5.1 | -6.3 |
+| SMB | +0.4 | -0.6 | +1.8 | +2.2 |
+| Public sector | +2.5 | +0.3 | -0.2 | +3.1 |
+
+
+---
+
 <!-- @meta{layout=heatmap, footer="Stress test · heatmap — Ten rows by twelve columns at the ceiling, the longest realistic row name, a ragged tail where the newest cohorts have not reached the later months, and a flat row where every value is identical. The grid is bound by cell size on both axes at once, so the ceiling is the only place you can see whether a column name still sets above its column, whether a long row name ellipsizes rather than being culled, and whether an unmeasured crossing still reads as unmeasured rather than as the bottom of the ramp."} -->
 <!-- @meta{stress-slide} -->
 

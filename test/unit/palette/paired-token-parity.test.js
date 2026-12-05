@@ -45,7 +45,7 @@ const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 function rootVars(css) {
   const out = {};
   for (const block of stripComments(css).match(/:root[^{}]*\{[^}]*\}/g) || []) {
-    for (const decl of block.match(/--[a-z0-9-]+\s*:\s*[^;]+/gi) || []) {
+    for (const decl of block.match(/--[a-z0-9-]+\s*:\s*[^;}]+/gi) || []) {
       const m = decl.match(/--([a-z0-9-]+)\s*:\s*(.+)$/i);
       if (m) out[m[1]] = m[2].trim();
     }
@@ -149,7 +149,7 @@ const PALETTES = [...manifests.keys()].filter((n) => themeFiles.has(n) && n !== 
  */
 const SANCTIONED_FLAT_OVERRIDES = new Map([
   ['carbone|panel-edge-mark',
-    'The split-panel / split-compare top-edge mark is painted on --surface-inverse, ' +
+    'The split-panel / split-compare top-edge mark is painted on --bg-inverse, ' +
     'which carbone pins to graphite (#0E0E10) on BOTH faces — it is the code-block ' +
     'ground, and keeping it dark on the light face is what preserves the terminal ' +
     'register and the twelve --syntax-* values curated on it. Base derives the mark from ' +
@@ -157,7 +157,7 @@ const SANCTIONED_FLAT_OVERRIDES = new Map([
     'on graphite, which is the disappearing-edge defect this surface already has a ' +
     'decision note about (2026-08-18-split-frame-edge-ownership.md, where onyx measured ' +
     '1.00:1). Pinned to --brand-accent, the bright lime, because the panel it sits on is ' +
-    'dark in both schemes. If --surface-inverse ever flips, this entry must go.'],
+    'dark in both schemes. If --bg-inverse ever flips, this entry must go.'],
 ]);
 
 describe('paired-token parity: no flat override of a base light-dark() pair', () => {
@@ -194,7 +194,7 @@ describe('paired-token parity: no flat override of a base light-dark() pair', ()
       // `section.dark` reaches past the a11y HARD pin three lines up: an element's
       // own `color-scheme` governs its subtree whatever the root said. And carbone
       // does carry one flat override of a base pair — `--on-accent:
-      // var(--surface-inverse)`, which moves 4 tokens (itself plus the three
+      // var(--bg-inverse)`, which moves 4 tokens (itself plus the three
       // `--on-accent-*` tiers derived from it; `--on-accent-soft` reads --accent and
       // does not move). That one is deliberate and already adjudicated: #1640 item 3
       // measured it as an IMPROVEMENT under the #1527 flip — carbone's curated

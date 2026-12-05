@@ -58,7 +58,7 @@ describe('cluster corner — the CSS rx rule', () => {
 
   test('it is scoped OFF the categorical band — kanban / timeline / mindmap keep their own shape', () => {
     // `.section-N` clusters are painted from --cat-* by the band cycle, not from
-    // --c-container, and Mermaid already rounds them at rx=5. Whether they should
+    // --mermaid-container, and Mermaid already rounds them at rx=5. Whether they should
     // adopt this radius is a question for a human, not a selector's side effect.
     const rule = /g\.cluster([^{]*)>\s*rect\s*\{[^}]*--diagram-cluster-radius/.exec(MERMAID_CSS);
     assert.ok(rule, 'the radius rule must be findable');

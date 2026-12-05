@@ -7,7 +7,7 @@
 //
 //   1. every rule whose selector names `.lat-pill`, `.lat-spark`, `.lat-avatar` or `.lat-icon` (shape
 //      geometry, sizes, the icon slot, a spark's frame, marks and dots, an avatar's tile, an icon's frame), and
-//   2. the current value of every custom property those rules read (`--pill-*`, `--cat-N-fill`,
+//   2. the current value of every custom property those rules read (`--pill-*`, `--cat-N-pale`,
 //      `--text-body`, ...), taken from the first slide's computed style.
 //
 // Both go into ONE constructable stylesheet adopted by the document. The rules sit inside

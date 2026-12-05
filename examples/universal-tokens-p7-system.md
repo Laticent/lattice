@@ -39,9 +39,9 @@ footer: "Phase 7 — the whole system"
 ## Seven phases, each byte-identical.
 
 - Categorical · structural
-  - `--cat-N-fill/mark/on-fill/on-mark` and `--diagram-stroke/line`.
+  - `--cat-N-fill/mark/on-fill/on-mark` and `--mermaid-stroke/line`.
 - Status · lifecycle
-  - `--status-*` for the engine + charts; `--diagram-active/done/critical` for gantt.
+  - `--status-*` for the engine + charts; `--mermaid-active/done/critical` for gantt.
 - Surfaces · sequential
   - `--surface-inverse` + `--scheme-dark-*`; `--seq-*` frees "scale".
 - Chart · self-policing

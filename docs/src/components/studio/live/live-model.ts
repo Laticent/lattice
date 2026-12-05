@@ -5,7 +5,7 @@
 /** A person's role. `host` is the one who shared the link. */
 export type LiveRole = 'host' | 'edit' | 'view';
 
-/** One of the four session colors, by admission order — `var(--chart-cat<N>)`. */
+/** One of the four session colors, by admission order — `var(--cat-<N>)`. */
 export type LiveColor = 1 | 2 | 3 | 4;
 
 export type LivePerson = {
@@ -270,14 +270,14 @@ export const IDLE_VIEW: LiveView = {
 
 /** The CSS color for a session color. The chart categorical hues are the palette's own, so a
  *  person's color re-themes with the deck's palette and mode (HARD RULE #3). */
-const LIVE_COLOR_VAR: Record<LiveColor, string> = { 1: 'var(--chart-cat1)', 2: 'var(--chart-cat2)', 3: 'var(--chart-cat3)', 4: 'var(--chart-cat4)' };
+const LIVE_COLOR_VAR: Record<LiveColor, string> = { 1: 'var(--cat-1)', 2: 'var(--cat-2)', 3: 'var(--cat-3)', 4: 'var(--cat-4)' };
 export const liveColor = (c: LiveColor) => LIVE_COLOR_VAR[c];
 /** The same color washed for a selection highlight behind text. */
 const LIVE_COLOR_LIGHT: Record<LiveColor, string> = {
-	1: 'color-mix(in srgb, var(--chart-cat1) 28%, transparent)',
-	2: 'color-mix(in srgb, var(--chart-cat2) 28%, transparent)',
-	3: 'color-mix(in srgb, var(--chart-cat3) 28%, transparent)',
-	4: 'color-mix(in srgb, var(--chart-cat4) 28%, transparent)',
+	1: 'color-mix(in srgb, var(--cat-1) 28%, transparent)',
+	2: 'color-mix(in srgb, var(--cat-2) 28%, transparent)',
+	3: 'color-mix(in srgb, var(--cat-3) 28%, transparent)',
+	4: 'color-mix(in srgb, var(--cat-4) 28%, transparent)',
 };
 export const liveColorLight = (c: LiveColor) => LIVE_COLOR_LIGHT[c];
 
