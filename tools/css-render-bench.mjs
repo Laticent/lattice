@@ -17,6 +17,11 @@
 //   --cpu       CPU slowdown through the DevTools protocol; 4 is the phone profile the 12-01 note used
 //   --selectors also record Chrome's per-selector stats and print the N most expensive selectors
 //   --json      write every run's numbers to a file (outside dist/, e.g. under .scratch/)
+//   --clock     wall (default) or thread: thread sums each event's CPU time on the renderer thread, so other
+//               processes on a busy machine do not inflate it. Use thread for any A/B.
+//   --html      the arguments are prebuilt HTML files, not decks: an A/B. Loads go round-robin (A, B, C, A, B, C…)
+//               so drift hits every variant alike; the report adds the quartiles and each variant's change against
+//               the first file. Pass the first file twice (a copy) to measure the noise band.
 //
 // Needs `npm run build` first: the HTML export inlines dist/lattice-min.css.
 //
@@ -46,13 +51,16 @@ const DEFAULT_DECKS = [
 
 const argv = process.argv.slice(2);
 const opt = (name, dflt) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : dflt);
-const valued = new Set(['--runs', '--cpu', '--selectors', '--json']);
+const valued = new Set(['--runs', '--cpu', '--selectors', '--json', '--clock']);
 let decks = argv.filter((a, i) => !a.startsWith('--') && !valued.has(argv[i - 1]));
 if (decks.length === 0) decks = DEFAULT_DECKS.filter((d) => fs.existsSync(path.join(ROOT, d)));
 const RUNS = Number(opt('--runs', 7));
 const CPU = Number(opt('--cpu', 1));
 const TOP = Number(opt('--selectors', 0));
 const JSON_OUT = opt('--json', null);
+const CLOCK = opt('--clock', 'wall');
+const HTML_AB = argv.includes('--html');
+if (!['wall', 'thread'].includes(CLOCK)) throw new Error('--clock is wall or thread');
 
 // Event names moved between Chrome versions; each stage lists the old name and the new (Chrome 158).
 const STAGES = {
@@ -84,7 +92,10 @@ function stageTimes(events) {
   const out = {};
   for (const [stage, names] of Object.entries(STAGES)) {
     let us = 0;
-    for (const e of events) if (e.ph === 'X' && names.includes(e.name) && `${e.pid}:${e.tid}` === tid) us += e.dur || 0;
+    for (const e of events) {
+      if (e.ph !== 'X' || !names.includes(e.name) || `${e.pid}:${e.tid}` !== tid) continue;
+      us += (CLOCK === 'thread' ? e.tdur : e.dur) || 0;
+    }
     out[stage] = us / 1000;
   }
   out.css = out.parse + out.recalc;
@@ -128,6 +139,41 @@ async function timeOnce(browser, file, selectors) {
   const events = JSON.parse(buf.toString()).traceEvents;
   if (selectors) selectorStats(events, selectors);
   return { ...stageTimes(events), ready };
+}
+
+const quantile = (xs, q) => {
+  const s = [...xs].sort((a, b) => a - b);
+  return s.length ? s[Math.min(s.length - 1, Math.floor(q * s.length))] : Number.NaN;
+};
+
+// A/B over prebuilt HTML files: round-robin loads, then median, quartiles and change against the first file.
+async function abRun(files) {
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
+  const runs = files.map(() => []);
+  try {
+    for (const f of files) await timeOnce(browser, path.resolve(f), null); // warm-up
+    for (let i = 0; i < RUNS; i++) for (const [k, f] of files.entries()) runs[k].push(await timeOnce(browser, path.resolve(f), null));
+  } finally {
+    await browser.close();
+  }
+  const keys = ['parse', 'recalc', 'layout', 'paint', 'css', 'ready'];
+  const stat = (rs) => Object.fromEntries(keys.map((k) => [k, { p25: quantile(rs.map((r) => r[k]), 0.25), med: median(rs.map((r) => r[k])), p75: quantile(rs.map((r) => r[k]), 0.75) }]));
+  const stats = runs.map(stat);
+  console.log(`css-render-bench A/B · cpu ${CPU}x · ${CLOCK} time · ${RUNS} interleaved runs each · median [p25–p75] ms, change vs ${path.basename(files[0])}`);
+  for (const [k, f] of files.entries()) {
+    console.log(`\n${path.basename(f)}`);
+    for (const key of keys) {
+      const s = stats[k][key];
+      const base = stats[0][key].med;
+      const change = k === 0 ? '' : `  ${s.med - base >= 0 ? '+' : ''}${(s.med - base).toFixed(1)} (${(((s.med - base) / base) * 100).toFixed(1)}%)`;
+      console.log(`  ${key.padEnd(7)}${s.med.toFixed(1).padStart(9)} [${s.p25.toFixed(1)}–${s.p75.toFixed(1)}]${change}`);
+    }
+  }
+  if (JSON_OUT) fs.writeFileSync(JSON_OUT, `${JSON.stringify({ cpu: CPU, clock: CLOCK, runs: RUNS, files, stats, raw: runs }, null, 1)}\n`);
+}
+if (HTML_AB) {
+  await abRun(decks);
+  process.exit(0);
 }
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'css-render-bench-'));
