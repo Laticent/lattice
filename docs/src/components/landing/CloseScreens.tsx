@@ -9,7 +9,6 @@ export type CloseScreensData = {
 	runtimeUrl: string;
 	engineUrl: string;
 	dagreUrl: string;
-	katexUrl: string;
 };
 
 // The close's three screens, live: each a real slide from a finished deck, drawn by the engine in
@@ -44,8 +43,8 @@ export default function CloseScreens({ data, staged }: { data: CloseScreensData;
 		[],
 	);
 	const options = React.useMemo(
-		() => ({ themeBase: data.themeBase, runtimeUrl: data.runtimeUrl, engineUrl: data.engineUrl, dagreUrl: data.dagreUrl, katexUrl: data.katexUrl }),
-		[data.themeBase, data.runtimeUrl, data.engineUrl, data.dagreUrl, data.katexUrl],
+		() => ({ themeBase: data.themeBase, runtimeUrl: data.runtimeUrl, engineUrl: data.engineUrl, dagreUrl: data.dagreUrl }),
+		[data.themeBase, data.runtimeUrl, data.engineUrl, data.dagreUrl],
 	);
 	return (
 		<>

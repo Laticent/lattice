@@ -23,7 +23,8 @@ const KEEP = /^(header|footer):/;
 
 export function closeScreens(): CloseScreen[] {
 	return PICKS.map(([file, src, room, n]) => {
-		const text = readFileSync(new URL(`../../../../exemplars/${src}.md`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+		// The tree is LF by .gitattributes, so our own exemplars need no line-ending fold.
+		const text = readFileSync(new URL(`../../../../exemplars/${src}.md`, import.meta.url), 'utf8');
 		const m = text.match(/^---\n([\s\S]*?)\n---\n/);
 		if (!m) throw new Error(`close-slides: ${src}.md has no front matter`);
 		const slides = text.slice(m[0].length).split(/\n---\n/);
