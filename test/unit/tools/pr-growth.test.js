@@ -3,9 +3,8 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
+const { scratchRepo } = require('../../helpers/scratch-git.js');
 const { classify, commentLines, growth, growthLines } = require('../../../tools/pr-growth');
 const { renderCard, displayWidth, WIDTH } = require('../../../tools/agent-card');
 
@@ -91,17 +90,15 @@ test('markdown and unknown types have no comment lines', () => {
 });
 
 function repo() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pr-growth-'));
-  const env = {
-    ...process.env,
-    GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.com', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.com',
-    GIT_AUTHOR_DATE: '2026-01-01T00:00:00Z', GIT_COMMITTER_DATE: '2026-01-01T00:00:00Z',
-  };
-  const git = (...a) => execFileSync('git', a, { cwd: dir, env, stdio: ['ignore', 'pipe', 'pipe'] }).toString();
-  git('init', '-q', '-b', 'main');
+  const { dir, git, rm } = scratchRepo('pr-growth-', {
+    env: {
+      GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.com', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.com',
+      GIT_AUTHOR_DATE: '2026-01-01T00:00:00Z', GIT_COMMITTER_DATE: '2026-01-01T00:00:00Z',
+    },
+  });
   git('config', 'core.autocrlf', 'false');
   const write = (f, s) => { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.writeFileSync(path.join(dir, f), s); };
-  return { dir, git, write, cleanup: () => fs.rmSync(dir, { recursive: true, force: true }) };
+  return { dir, git, write, cleanup: rm };
 }
 
 test('growth() on a real repo: rows match the edit exactly, and comment lines leave the code row', (t) => {

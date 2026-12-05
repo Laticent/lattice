@@ -15,7 +15,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
+const { scratchRepo } = require('../../helpers/scratch-git.js');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const release = require('../../../tools/release.js');
@@ -32,8 +32,7 @@ const dirOf = (name) => (name === ENGINE ? 'packages/lattice' : `libs/${short(na
  * `.changeset/` with their READMEs, the archive, and the curated 1.0.0 notes.
  */
 function fixture(t, { engineVersion = '1.0.0', privateLibs = [] } = {}) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'changesets-release-'));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const { dir, git } = scratchRepo('changesets-release-', { t, identity: false });
   const all = [...PUBLISH_SET, ...IGNORED];
   const write = (rel, text) => {
     fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
@@ -57,8 +56,6 @@ function fixture(t, { engineVersion = '1.0.0', privateLibs = [] } = {}) {
   write('changelog/pre-release-archive.md', '# Pre-1.0.0 development log\n');
   write('release-notes/1.0.0.md', '# Lattice 1.0.0\n\n- Curated highlight.\n');
   write('packages/lattice/CHANGELOG.md', '# @laticent/lattice\n\nIntro paragraph.\n');
-  const git = (...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' }).trim();
-  git('init', '-q', '-b', 'main');
   git('config', 'user.email', 'fixture@example.invalid');
   git('config', 'user.name', 'fixture');
   git('add', '-A');

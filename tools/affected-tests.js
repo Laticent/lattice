@@ -220,8 +220,8 @@ console.log(`affected-tests: running ${toRun.join(', ')}`);
 // emptied the commit's own index (12 entries left of 5,933), so the commit staged the
 // deletion of every tracked file, and it wrote `user.email = t@t` into the shared
 // .git/config. In the main checkout both paths are relative (`.git`), resolve inside the
-// temp dir, and hurt nothing, which is why only a worktree ever broke. Those two tests now
-// scrub the variables themselves; this is the backstop for the next one.
+// temp dir, and hurt nothing, which is why only a worktree ever broke. Every scratch repo now
+// goes through test/helpers/scratch-git.js, which scrubs them; this is the backstop for the next one.
 const testEnv = { ...process.env };
 for (const k of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_PREFIX', 'GIT_COMMON_DIR', 'GIT_OBJECT_DIRECTORY', 'GIT_ALTERNATE_OBJECT_DIRECTORIES']) delete testEnv[k];
 for (const script of toRun) {

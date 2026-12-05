@@ -13,25 +13,11 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-// A scratch repo must not reach the REAL one. A git hook exports GIT_DIR and GIT_INDEX_FILE,
-// and in a linked worktree both are absolute, so the sandbox's `git init` and `git add -A`
-// acted on this checkout's own repo (they emptied the commit's index). Scrub them for every
-// child process.
-for (const k of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_PREFIX', 'GIT_COMMON_DIR', 'GIT_OBJECT_DIRECTORY', 'GIT_ALTERNATE_OBJECT_DIRECTORIES']) delete process.env[k];
-
-// A git hook exports GIT_DIR (and GIT_INDEX_FILE, GIT_WORK_TREE) to everything it runs, and this
-// file builds throwaway repos with `git init` + `git config`. With GIT_DIR inherited, those calls
-// land on the REAL repo instead: `git init` re-initializes it as bare (core.bare=true, because
-// GIT_DIR names no work tree) and `git config user.name t` rewrites its identity, which broke every
-// git command in a checkout whose pre-commit hook ran this suite. Cleared for the whole file, so
-// the code under test inherits the clean environment too; `node --test` runs each file in its own
-// process, so nothing outside this file sees the change.
-for (const k of Object.keys(process.env)) if (k.startsWith('GIT_')) delete process.env[k];
 
 const gate = require('../../../tools/check-lint-coverage.js');
+const { scratchRepo } = require('../../helpers/scratch-git.js');
 
 const REPO = path.join(__dirname, '..', '..', '..');
 const BIOME = gate.resolveBiome(REPO);
@@ -239,16 +225,14 @@ const SANDBOX_FILES = {
 
 /** A git repo with a blessed baseline, ready for one attack. */
 function makeSandbox(t) {
-	const root = fs.mkdtempSync(path.join(os.tmpdir(), 'lint-coverage-'));
-	t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+	const { dir: root, git } = scratchRepo('lint-coverage-', { t });
 	for (const [rel, body] of Object.entries(SANDBOX_FILES)) {
 		const file = path.join(root, rel);
 		fs.mkdirSync(path.dirname(file), { recursive: true });
 		fs.writeFileSync(file, body);
 	}
-	execFileSync('git', ['init', '-q'], { cwd: root });
-	// `git ls-files` reports the index, so staging is enough — no commit, no identity.
-	execFileSync('git', ['add', '-A'], { cwd: root });
+	// `git ls-files` reports the index, so staging is enough — no commit.
+	git('add', '-A');
 	gate.bless({ root, biome: BIOME });
 	classifyBaseline(root);
 	return root;

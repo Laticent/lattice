@@ -261,7 +261,7 @@ test('every sanctioned CDN import is still loaded by docs/src', () => {
 	);
 });
 
-test('the relative paths the hosts request are the ones sync-playground-assets stages', () => {
+test('the relative paths the hosts request are the ones sync-playground-assets stages', async () => {
 	// The other half of the contract: with the CDN fallback gone, a rename on either
 	// side is the difference between a rendered diagram and a blank one, and nothing
 	// else would catch it — the hosts build their URL by string concatenation.
@@ -275,12 +275,16 @@ test('the relative paths the hosts request are the ones sync-playground-assets s
 	// contract are committed source, so this arm holds anywhere.
 	const staging = fs.readFileSync(path.join(REPO, 'docs', 'scripts', 'sync-playground-assets.mjs'), 'utf8');
 
-	// KaTeX is staged by literal destination path.
+	// A plugin's document assets (KaTeX's stylesheet and fonts, the math plugin's `assets`) are staged from the plugin
+	// registry, each at its vendor path less `vendor/` — the path lib/plugins/plugin-assets.mjs requests beside the runtime,
+	// with no CDN behind it (#3666 S3). The registry must still declare KaTeX's sheet there.
 	assert.match(
 		staging,
-		/'katex\/katex\.min\.css'/,
-		"sync-playground-assets.mjs must stage 'katex/katex.min.css' — the hosts request exactly that path and no CDN backs it up",
+		/STUDIO_ASSETS[\s\S]{0,500}\.file\.replace\(\/\^vendor\\\/\/, ''\)/,
+		'sync-playground-assets.mjs must stage every plugin asset from STUDIO_ASSETS at its vendor path less `vendor/` — the hosts request exactly that path and no CDN backs it up',
 	);
+	const { STUDIO_ASSETS } = await import(path.join(REPO, 'lib', 'plugins', 'assets.generated.mjs'));
+	assert.ok(STUDIO_ASSETS.some((a) => a.styles.includes('katex/katex.min.css')), "the math plugin's `assets` must still stage katex/katex.min.css");
 
 	// Mermaid is the Mermaid plugin's PAYLOAD, staged beside the runtime by its file name from
 	// the plugin registry (lib/plugins/drawn.generated.mjs) — the runtime's plugin host fetches
@@ -344,9 +348,11 @@ test('the relative paths the hosts request are the ones sync-playground-assets s
 			!text.includes('mermaid-v11-min.js'),
 			`${rel} must not pass a Mermaid URL — the runtime's plugin host loads the Mermaid plugin's payload from beside the runtime`,
 		);
+		// And none threads a KaTeX URL: a plugin's stylesheet is read from beside the runtime
+		// (lib/plugins/plugin-assets.mjs), so a host cannot forget it, and none can point it at a CDN.
 		assert.ok(
-			text.includes('katex/katex.min.css'),
-			`${rel} must pass the vendored KaTeX URL — with no CDN fallback, omitting it silently ships math unstyled`,
+			!text.includes('katex/katex.min.css'),
+			`${rel} must not pass a KaTeX URL — every surface reads the math plugin's stylesheet from beside the runtime (lib/plugins/plugin-assets.mjs)`,
 		);
 		// The engine's failure is the quietest of the three, which is why it is worth an
 		// arm of its own: a missing Mermaid URL leaves a blank diagram and a missing

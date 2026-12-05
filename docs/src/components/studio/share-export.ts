@@ -27,6 +27,7 @@ import { slideSourceHidden } from '../../../../lib/diagnostics/slice-equivalence
 import { unwrapFlatSheet } from '../../../../lib/export/unwrap-flat-sheet.mjs';
 import iconFallbackCore from '../../../../lib/fonts/icon-fallback.js';
 import { math as MATH_DETECT } from '../../../../lib/plugins/detect.generated.mjs';
+import { pluginAssets, pluginAssetsUsed } from '../../../../lib/plugins/plugin-assets.mjs';
 import { getFrontMatter, mergeClassTokens, stripFrontMatter, withPrintCanvas, writeFrontMatterLine } from '../../lib/front-matter';
 import { samplesBaseFor } from '../../lib/samples-base';
 import type { StudioComponent } from './component-library';
@@ -883,21 +884,20 @@ export async function shareHtmlPlayer(
 	// KaTeX is styled by a stylesheet the offline file must carry inline. The core's
 	// `katexCss` cap is SYNCHRONOUS, so pre-fetch the vendored sheet here (only when
 	// the deck actually renders math) and hand the core a sync accessor.
-	const needsKatex = out.html.indexOf('class="katex') !== -1;
+	// The sheet and its font directory are the math plugin's `assets`, read from beside the runtime
+	// (lib/plugins/plugin-assets.mjs) only when the deck holds the plugin's output.
+	const [sheetAsset] = pluginAssets(options.runtimeUrl, out.html).filter((a) => a.styleUrls.length);
 	let katexText: string | null = null;
-	if (needsKatex) {
-		// ONLY the caller's locally-vendored sheet. There used to be a `|| deck.KATEX_URL`
+	if (sheetAsset) {
+		// ONLY the locally-vendored sheet beside the runtime. There used to be a `|| deck.KATEX_URL`
 		// fallback to jsdelivr here, which made an EXPORT reach a third party at export
-		// time to bake bytes into a file the author then hands someone. No URL now means
+		// time to bake bytes into a file the author then hands someone. No runtime URL now means
 		// no fetch: the core drops the link and reports it, and math ships unstyled —
 		// the same degradation the catch below already produced on a network failure.
-		const katexUrl = options.katexUrl;
-		if (katexUrl) {
-			try {
-				katexText = await (await fetch(katexUrl)).text();
-			} catch {
-				katexText = null; // core drops the link + reports it; math ships unstyled
-			}
+		try {
+			katexText = await (await fetch(sheetAsset.styleUrls[0])).text();
+		} catch {
+			katexText = null; // core drops the link + reports it; math ships unstyled
 		}
 	}
 	// SELF-CONTAINED, as the CLI makes it (lib/export/katex-inline.js): each woff2 the sheet names is
@@ -908,13 +908,14 @@ export async function shareHtmlPlayer(
 	// relative url, inert, exactly as the CLI keeps a font it cannot read.
 	let katexFaces = '';
 	let katexRules = '';
-	if (katexText != null && options.katexUrl) {
+	if (katexText != null && sheetAsset?.fontBase) {
+		const fontBase = sheetAsset.fontBase;
 		const files = coreMod.katexFontFiles(katexText);
 		const b64 = new Map<string, string | null>(
 			await Promise.all(
 				files.map(async (f): Promise<[string, string | null]> => {
 					try {
-						const res = await fetch(new URL(`fonts/${f}`, new URL(options.katexUrl as string, document.baseURI)).href);
+						const res = await fetch(new URL(f, new URL(fontBase, document.baseURI)).href);
 						if (!res.ok) return [f, null];
 						const bytes = new Uint8Array(await res.arrayBuffer());
 						let bin = '';
@@ -1037,7 +1038,9 @@ export async function shareHtmlPlayer(
 		a11yDefs: coreMod.texturePatternDefs(coreMod.texturePrefixesReferencedIn(`${deckStyle}\n${slides}`)),
 		slides,
 		// As the CLI writes them: the rules in `#lattice-katex`, the faces after the text faces in the one font block.
-		katexLink: katexRules.trim() ? `<style id="lattice-katex">${sanitizeStyleText(katexRules)}</style>` : needsKatex ? '<link rel="stylesheet" href="katex.min.css">' : '',
+		// Guarded AT EACH SINK (HARD RULE #22), after the split: splitting rejoins the text on either side of every
+		// `@font-face` block, so a sheet guarded before the split could come out of it holding a live `</style>`.
+		katexLink: katexRules.trim() ? `<style id="lattice-katex">${sanitizeStyleText(katexRules)}</style>` : pluginAssetsUsed(out.html).length ? '<link rel="stylesheet" href="katex.min.css">' : '',
 		katexFacesCss: katexFaces ? sanitizeStyleText(katexFaces) : '',
 	});
 

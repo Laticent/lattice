@@ -32,7 +32,6 @@ const DATA: RestyleData = {
 	runtimeUrl: '/runtime.js',
 	engineUrl: '/engine.js',
 	dagreUrl: '/dagre.js',
-	katexUrl: '/katex.css',
 };
 
 beforeEach(() => {

@@ -10,9 +10,8 @@
 const { test, describe, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
+const { scratchRepo } = require('../../helpers/scratch-git.js');
 
 const TOOL = path.join(__dirname, '..', '..', '..', 'tools', 'merge-order.mjs');
 const { spawnSync } = require('node:child_process');
@@ -109,13 +108,10 @@ describe('orderMerges', () => {
 
 describe('conflictFiles on a real repository', () => {
   let dir;
+  let git;
   after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  const git = (...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   before(() => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'merge-order-'));
-    git('init', '-q', '-b', 'main');
-    git('config', 'user.email', 't@example.com');
-    git('config', 'user.name', 't');
+    ({ dir, git } = scratchRepo('merge-order-'));
     fs.writeFileSync(path.join(dir, 'shared.txt'), 'one\ntwo\nthree\n');
     fs.writeFileSync(path.join(dir, 'other.txt'), 'x\n');
     git('add', '.');
@@ -161,11 +157,9 @@ describe('merge-order CLI input', () => {
 
   test('a dependency cycle exits 1 with --json too (grader probe)', () => {
     // Real refs, so the run gets past its git checks to the ordering.
-    const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'merge-order-'));
+    const { dir: repo, git } = scratchRepo('merge-order-');
     try {
-      const git = (...args) => execFileSync('git', args, { cwd: repo, stdio: 'ignore' });
-      git('init', '-q', '-b', 'main');
-      git('-c', 'user.email=t@example.com', '-c', 'user.name=t', 'commit', '-q', '--allow-empty', '-m', 'base');
+      git('commit', '-q', '--allow-empty', '-m', 'base');
       for (const r of ['main', 'x', 'y']) git('update-ref', `refs/remotes/origin/${r}`, 'HEAD');
       const input = '[{"number":1,"head":"x","base":"y","changes":1},{"number":2,"head":"y","base":"x","changes":1}]';
       const run = (...flags) => spawnSync(process.execPath, [TOOL, '--no-fetch', ...flags], { cwd: repo, input, encoding: 'utf8' });
@@ -183,11 +177,9 @@ describe('merge-order CLI input', () => {
   test('a PR git cannot measure is listed apart, and the rest are still ordered (merge desk, live run)', () => {
     // #3381's first live run aborted with exit 3 because one PR had no merge base in
     // a shallow clone. An unrelated-history branch reproduces that "no merge base".
-    const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'merge-order-'));
+    const { dir: repo, git } = scratchRepo('merge-order-');
     try {
-      const git = (...args) => execFileSync('git', args, { cwd: repo, stdio: 'ignore' });
-      const c = (msg) => git('-c', 'user.email=t@example.com', '-c', 'user.name=t', 'commit', '-q', '--allow-empty', '-m', msg);
-      git('init', '-q', '-b', 'main');
+      const c = (msg) => git('commit', '-q', '--allow-empty', '-m', msg);
       c('base');
       git('update-ref', 'refs/remotes/origin/main', 'HEAD');
       git('checkout', '-q', '-b', 'a');

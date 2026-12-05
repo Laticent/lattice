@@ -8249,7 +8249,7 @@ function checkPluginMigration(errors, budget = PLUGIN_MIGRATION_BUDGET, root = R
  * §3): a surface reads lib/plugins/studio.generated.mjs and the host's markup, and never names a plugin in its own code.
  *
  * WHAT IT COUNTS. Every occurrence of a plugin's name in CODE (comments are not code) under docs/src/{components,lib,
- * playground} and lib/core. The vocabulary is read from the manifests, never a hand list: for every plugin that brings a
+ * pages,playground} and lib/core (pages since #3666 S3). The vocabulary is read from the manifests, never a hand list: for every plugin that brings a
  * fence or a library (`fences`, `payload`, `vendor`), its name, its fence names and aliases, the npm packages it vendors
  * (`katex`), and its payload's global. Each name is counted in four spellings: as itself (`'mermaid'`, `data-lang=math`,
  * `/anima/`), as a camelCase prefix (`katexUrl`), inside a camelCase word (`ensureKatex`, `bindAnima`) and in
@@ -8263,18 +8263,20 @@ function checkPluginMigration(errors, budget = PLUGIN_MIGRATION_BUDGET, root = R
  * `'image'` the plugin. Tests, generated files and vendored `dist/` builds are exempt.
  *
  * KNOWN LIMITS: in JSX text a URL's `//` reads as a line comment, so a name after it on that line is not counted; and the
- * scan covers the three roots above in script files, not docs/src/pages or CSS (the note §8.1 says when that widens).
+ * scan reads script and `.astro` files under its roots, not CSS (docs/src/styles).
  *
  * THE BASELINE is per occurrence: tools/studio-plugin-names-baseline.json holds each file's count per name, and the gate
  * holds every count EXACTLY. A new name in any file fails; so does a count the baseline holds that the code no longer
  * reaches, so the baseline moves down in the PR that earned it. It reaches empty by the line's last PR (#3666, S7).
  */
 const STUDIO_NAMES_BASELINE_FILE = path.join(ROOT, 'tools', 'studio-plugin-names-baseline.json');
-const STUDIO_NAMES_DIRS = Object.freeze(['docs/src/components', 'docs/src/lib', 'docs/src/playground', 'lib/core']);
+const STUDIO_NAMES_DIRS = Object.freeze(['docs/src/components', 'docs/src/lib', 'docs/src/pages', 'docs/src/playground', 'lib/core']);
 /** Files whose job is to describe plugins to people or to the model: catalogs and copy (the note §2.2). */
 const STUDIO_NAMES_CATALOGS = Object.freeze({
   'docs/src/lib/nav.mjs': 'the site navigation: one link per plugin page',
   'docs/src/lib/mastro-knowledge.js': "the model's knowledge text, which teaches it each fence",
+  'docs/src/pages/features.astro': 'the features page: copy that tells people what each plugin draws',
+  'docs/src/pages/plugins/index.astro': 'the Plugins hub: one card per plugin, its name and what it does',
 });
 
 /** The names the ratchet counts, from the manifests (see the doc block). */

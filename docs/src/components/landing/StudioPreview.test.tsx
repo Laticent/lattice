@@ -26,7 +26,6 @@ const DATA: StudioPreviewData = {
 	runtimeUrl: '/runtime.js',
 	engineUrl: '/engine.js',
 	dagreUrl: '/dagre.js',
-	katexUrl: '/katex.css',
 };
 
 describe('StudioPreview island', () => {

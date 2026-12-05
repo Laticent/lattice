@@ -18,7 +18,7 @@ import type { ExpandSlide } from './slide-expand-bus';
 // slide), so the gesture reaches the zoom surface instead of the slide's own document.
 
 // The renderer's own option fields, so a docs lab can pass its options straight through.
-export type SlideExpandDialogData = Pick<SingleSlideOptions, 'themeBase' | 'runtimeUrl' | 'engineUrl' | 'dagreUrl' | 'katexUrl'>;
+export type SlideExpandDialogData = Pick<SingleSlideOptions, 'themeBase' | 'runtimeUrl' | 'engineUrl' | 'dagreUrl'>;
 
 export default function SlideExpandDialog({
 	data,
@@ -35,9 +35,8 @@ export default function SlideExpandDialog({
 			runtimeUrl: data.runtimeUrl,
 			engineUrl: data.engineUrl,
 			dagreUrl: data.dagreUrl,
-			katexUrl: data.katexUrl,
 		}),
-		[data.themeBase, data.runtimeUrl, data.engineUrl, data.dagreUrl, data.katexUrl],
+		[data.themeBase, data.runtimeUrl, data.engineUrl, data.dagreUrl],
 	);
 	// A callback ref, not useRef: the dialog's portal mounts its content one render after this
 	// component, so an effect reading a ref on mount found nothing and never attached the zoom.

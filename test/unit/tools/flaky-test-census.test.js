@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
+const { scratchRepo } = require('../../helpers/scratch-git.js');
 const own = require('../../../tools/check-ownership.js');
 
 const { flakyTestHits, flakyTestTree, flakyTestFindings, checkFlakyTests, playwrightRetriesFindings, checkPlaywrightRetries } = own;
@@ -26,15 +26,14 @@ const RANDOM = `const n = ${'Math'}.random() * 10;`;
 
 /** A scratch git repository holding `files` ({ path: text }), committed, with a baseline beside it. */
 function scratch(files, baseline) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'flaky-census-'));
+  const { dir: root, git } = scratchRepo('flaky-census-');
   for (const [rel, text] of Object.entries(files)) {
     fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
     fs.writeFileSync(path.join(root, rel), text);
   }
   const base = path.join(root, 'baseline.json');
   fs.writeFileSync(base, JSON.stringify({ files: baseline }));
-  execFileSync('git', ['init', '-q'], { cwd: root });
-  execFileSync('git', ['add', '-A'], { cwd: root });
+  git('add', '-A');
   return { root, base };
 }
 
@@ -157,7 +156,7 @@ describe('flaky-test census (HARD RULE #32)', () => {
   });
 
   test('without git the census refuses once, and does not call every baseline entry stale', () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'flaky-nogit-'));
+    const { dir: root } = scratchRepo('flaky-nogit-', { init: false });
     const base = path.join(root, 'baseline.json');
     fs.writeFileSync(base, JSON.stringify({ files: { 'test/a.test.js': { 'fixed-sleep': 2 } } }));
     const errors = [];
