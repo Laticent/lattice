@@ -3172,9 +3172,10 @@ describe('theme manifest gates', () => {
   // palette out of the Studio picker with every gate green.
   test('checkThemeManifestShape BITES: a missing required field, a bad enum, and an unknown key', () => {
     const { checkThemeManifestShape } = require('../../../tools/check-ownership');
-    const noTier = baseManifest(); delete noTier.tier;
+    // `tier` left the schema's requirements with THEME 1.0 (a reader ignores it); checkThemeRoles holds it now, below.
+    const noFamily = baseManifest(); delete noFamily.family;
     for (const [label, manifest, pattern] of [
-      ['missing tier', noTier, /missing required field `tier`/],
+      ['missing family', noFamily, /missing required field `family`/],
       ['bad enum', baseManifest({ tier: 'Curated' }), /is not one of "curated" \| "more"/],
       ['unknown field', baseManifest({ nonsense: 1 }), /unknown field `nonsense`/],
       ['bad swatch', baseManifest({ swatch: 'rebeccapurple' }), /does not match/],
@@ -3215,6 +3216,11 @@ describe('theme manifest gates', () => {
       ['a listed palette with no swatch',
         { 'probe.css': BASE_CSS, 'probe.manifest.json': baseManifest({ swatch: undefined }) },
         /listed in the palette picker but declares no `swatch`/],
+      // The hole an independent checker found, now held here: the schema stopped requiring `tier` (THEME 1.0 §5), and
+      // a base palette without one drops out of the picker with every other gate green.
+      ['a base palette with no tier',
+        { 'probe.css': BASE_CSS, 'probe.manifest.json': baseManifest({ tier: undefined }) },
+        /is a base palette but declares no `tier`/],
     ];
     for (const [label, files, pattern] of cases) {
       const dir = fixture(files);

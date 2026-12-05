@@ -891,6 +891,13 @@ function checkThemeRoles(errors, themesDir = THEMES_DIR) {
     if (listed && !Number.isInteger(m.order)) {
       errors.push(`theme "${name}" is listed in the palette picker but declares no \`order\` — menu position is curated (the brand group leads with indaco, not alphabetically), so it cannot be derived.`);
     }
+    // A base palette's picker group. THEME 1.0 moved `tier` out of the public contract (spec/THEME-1.0.md §5: a
+    // reader ignores it), so the schema no longer requires it; Lattice's own catalog still does. Without it, a base
+    // palette falls out of CURATED and MORE_THEMES (tools/build-theme-catalog.js), out of the picker, and StudioShell
+    // resets every visitor sitting on it, with every gate green.
+    if (m.role === 'base' && m.tier === undefined) {
+      errors.push(`theme "${name}" is a base palette but declares no \`tier\` — the picker groups base palettes as \`curated\` or \`more\`, and one with neither is listed nowhere.`);
+    }
   }
 
   // Order must be unique WITHIN a group, or the generated catalog's sort is arbitrary

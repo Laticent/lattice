@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { listCases, runCase } = require('../../../tools/theme-conformance.js');
 const { REQUIRED_TOKENS } = require('../../../lib/theme/derive.js');
-const { ENGINE_DEFAULTED_TOKENS, FALLBACK_ONLY_TOKENS, CORE_CONTRAST_RULES, OWNED_AT_1_0_TOKENS } = require('../../../lib/theme/gate.js');
+const { ENGINE_DEFAULTED_TOKENS, FALLBACK_ONLY_TOKENS, CORE_CONTRAST_RULES } = require('../../../lib/theme/gate.js');
 
 const cases = listCases();
 
@@ -43,10 +43,11 @@ describe('spec/THEME-1.0.md §4.1 names exactly the tokens the code requires', (
   test('the same names, none missing and none extra', () => {
     assert.deepEqual(listed.map((t) => t.name).sort(), [...required].sort());
   });
-  test('† marks exactly the engine-defaulted tokens, ‡ exactly the fallback-only ones, * exactly the 1.0 additions', () => {
+  test('† marks exactly the defaulted tokens, and the table carries no other mark', () => {
     assert.deepEqual(listed.filter((t) => t.mark === '†').map((t) => t.name).sort(), Object.keys(ENGINE_DEFAULTED_TOKENS).sort());
-    assert.deepEqual(listed.filter((t) => t.mark === '‡').map((t) => t.name).sort(), Object.keys(FALLBACK_ONLY_TOKENS).sort());
-    assert.deepEqual(listed.filter((t) => t.mark === '*').map((t) => t.name).sort(), [...OWNED_AT_1_0_TOKENS].sort());
+    // A 1.0 spec has no "added in 1.0" tier: every unmarked token is simply required, so no ‡ or * appears.
+    assert.deepEqual(listed.filter((t) => t.mark && t.mark !== '†').map((t) => `${t.mark} ${t.name}`), []);
+    assert.deepEqual(Object.keys(FALLBACK_ONLY_TOKENS), [], 'a fallback-only token needs a mark and a rule in the spec first');
   });
   test('the † defaults the spec states are the ones a reader paints', () => {
     // The spec gives each optional token's default as another token ("`--on-accent-soft` the value of `--accent`"), so
