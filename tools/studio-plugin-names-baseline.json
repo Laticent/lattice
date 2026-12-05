@@ -2,7 +2,7 @@
   "_comment": "The studioNamesPlugin ratchet (tools/check-ownership.js): each file's count of plugin names in code, held EXACTLY. It only moves down: reach the plugin through lib/plugins/studio.generated.mjs or the host's markup, then run npm run studio-names:bless. Never raise a count. Empty by the last PR of #3666 (engineering/decisions/2026-11-29-studio-reaches-plugins-through-the-contract.md).",
   "files": {
     "docs/src/components/DeckPreview.tsx": {
-      "anima": 38
+      "anima": 16
     },
     "docs/src/components/playground/PlaygroundApp.tsx": {
       "anima": 8

@@ -55,7 +55,9 @@ const themeBase = url(pg + 'themes/');
 const runtimeUrl = url(pg + 'lattice-runtime.js');
 const engineUrl = url(engineAsset());
 const dagreUrl = url(pg + 'lattice-dagre.js');
-const expandData = { themeBase, runtimeUrl, engineUrl, dagreUrl };
+// Every slide the page shows in a frame is drawn once at build time (scripts/bake-home-slides.mjs) and
+// read from here; the live engine URLs stay as the fallback when the bake does not load.
+const expandData = { themeBase, runtimeUrl, engineUrl, dagreUrl, bakeBase: url(pg + 'home-bake/') };
 
 // The venue scene: lint's verdict at a conference screen, in plain words, computed here at build
 // time (engine-facts.ts) and pinned by engine-facts.test.ts. The island composes the decks.

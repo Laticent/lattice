@@ -32,12 +32,20 @@ import { expect, test } from './studio-fixture';
  * in one of them.
  */
 
-// Only the landing page mounts live previews (`src/pages/index.astro` → `DeckPreview`); every other
-// marketing route is static prose, and probing them cost ~24s of a 60s budget to learn nothing.
-// Which pages carry a preview is a property of the copy, not of this check, so the route list is
-// still probed rather than assumed — the load-bearing assertion is the `inspected` count.
+// Only the landing page shows slide previews; every other marketing route is static prose, and
+// probing them cost ~24s of a 60s budget to learn nothing. Which pages carry a preview is a property
+// of the copy, not of this check, so the route list is still probed rather than assumed — the
+// load-bearing assertion is the `inspected` count.
+//
+// BAKED FRAMES. The landing page's slides are the build's own drawings (scripts/bake-home-slides.mjs;
+// engineering/decisions/2026-12-05-home-bake.md): the engine drew them, watcher and all, and the page
+// shows the kept document in a script-less frame. So the alarms a reader can see are the ones the
+// bake kept, and they are read here like a live frame's. A baked frame runs no watcher of its own, so
+// the positive control below cannot inject into it; the bake runs that control on the live frame
+// before it keeps the document, and stamps the document `data-lattice-watched` only if it passed.
 const READER_ROUTES = ['/'];
-const FRAME = 'iframe.live';
+const FRAME = 'iframe.live, iframe[data-baked]';
+const LIVE = 'iframe.live';
 
 /** Wait for previews on this route; false when the page simply has none. */
 async function previewsAppear(page: import('@playwright/test').Page): Promise<boolean> {
@@ -54,7 +62,7 @@ async function previewsAppear(page: import('@playwright/test').Page): Promise<bo
 	// the marker set holding still across a frame — instead of guessing an interval that
 	// covers both steps. See its header for why `fonts.ready` alone would be worse than the
 	// fixed wait it replaces.
-	await markersSettled(page, FRAME);
+	await markersSettled(page, LIVE);
 	return true;
 }
 
@@ -77,7 +85,10 @@ test('@smoke docs: no shipped preview paints an authoring alarm to a reader', as
 	const visited: string[] = [];
 
 	for (const route of READER_ROUTES) {
-		await page.goto(route, { waitUntil: 'networkidle' });
+		// `load`, then the frames' own signals (previewsAppear), never `networkidle`: the landing page's six baked frames
+		// fetch the same webfonts at once, Chrome answers the repeats from its memory cache, and Playwright's in-flight count
+		// can miss their end, so `networkidle` never came on 7 runs in 12 under load while Chrome reported every frame idle.
+		await page.goto(route, { waitUntil: 'load' });
 		if (!(await previewsAppear(page))) continue;
 		visited.push(route);
 
@@ -93,7 +104,8 @@ test('@smoke docs: no shipped preview paints an authoring alarm to a reader', as
 			// on purpose: a segment inside a hidden rail has no client rects, so it is
 			// excluded without this check needing to know the markup shape.
 			// See ./marker-chrome.
-			const m = await frame.locator('body').evaluate(paintedMarkers);
+			const host = page.locator(`${FRAME} >> nth=${i}`);
+			const m = (await host.evaluate((f) => f.hasAttribute('data-baked'))) ? await host.evaluate(paintedMarkers) : await frame.locator('body').evaluate(paintedMarkers);
 			// A DECLARED DEMONSTRATION. The home page's venue scene shows the author's view of a slide
 			// too full for a conference screen, ring and tags included (plan
 			// engineering/decisions/2026-12-04-home-story-plan.md §16.3; the owner kept it, #3807). Its
@@ -129,13 +141,24 @@ test('@smoke docs: EVERY inspected preview frame is really watched', async ({ pa
 	// POSITIVE CONTROL, per frame. Inject a figure whose labels render far below the type floor into
 	// each preview frame the test above reads, and require the watcher to react in ALL of them.
 	// Proving one frame is watched would leave the rest free to be silent for the wrong reason.
-	await page.goto('/', { waitUntil: 'networkidle' });
+	await page.goto('/', { waitUntil: 'load' }); // not `networkidle`: see the sibling test
 	expect(await previewsAppear(page), 'the landing page must carry a live preview to control against').toBe(true);
 
 	const frames = await slideFrames(page);
 	expect(frames.length, 'no preview frame rendered a slide, so there is nothing to control').toBeGreaterThan(0);
 
-	for (const i of frames) {
+	// A baked frame's control ran in the bake, on the live frame it was drawn from: its stamp says so.
+	const baked: number[] = [];
+	for (const i of frames) if (await page.locator(`${FRAME} >> nth=${i}`).evaluate((f) => f.hasAttribute('data-baked'))) baked.push(i);
+	const unstamped: number[] = [];
+	for (const i of baked) {
+		const stamped = await page.frameLocator(`${FRAME} >> nth=${i}`).locator('html').evaluate((h) => h.hasAttribute('data-lattice-watched'));
+		if (!stamped) unstamped.push(i);
+	}
+	expect(unstamped, 'these baked frames carry no data-lattice-watched stamp: the bake never proved a watcher ran where they were drawn').toEqual([]);
+
+	const live = frames.filter((i) => !baked.includes(i));
+	for (const i of live) {
 		const frame = page.frameLocator(`${FRAME} >> nth=${i}`);
 		await frame.locator('section[data-lattice-slide]').first().evaluate((s: Element) => {
 			s.insertAdjacentHTML(
@@ -148,7 +171,7 @@ test('@smoke docs: EVERY inspected preview frame is really watched', async ({ pa
 	// wait for that. Every frame must come to carry `section.illegible`; one that never does is reported by name.
 	const notYetMarked = async () => {
 		const left: number[] = [];
-		for (const i of frames) {
+		for (const i of live) {
 			const frame = page.frameLocator(`${FRAME} >> nth=${i}`);
 			if ((await frame.locator('section.illegible').count().catch(() => 0)) === 0) left.push(i);
 		}
@@ -165,7 +188,7 @@ test('@smoke docs: EVERY inspected preview frame is really watched', async ({ pa
 	// file's own header warns about, one level up. So the same injected 4px figure
 	// that proves the watcher runs also has to make the helper's own count non-zero.
 	const blind: number[] = [];
-	for (const i of frames) {
+	for (const i of live) {
 		const frame = page.frameLocator(`${FRAME} >> nth=${i}`);
 		const m = await frame.locator('body').evaluate(paintedMarkers).catch(() => null);
 		if (!m || m.total === 0) blind.push(i);

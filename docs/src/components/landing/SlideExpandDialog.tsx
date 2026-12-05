@@ -3,11 +3,14 @@ import * as React from 'react';
 import DeckPreview from '@/components/DeckPreview';
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { attachPreviewZoom, type PreviewZoomHandle } from '@/lib/preview-zoom';
+import { slideFrameStyle } from '@/lib/slide-frame';
 import type { SingleSlideOptions } from '@/playground/single-slide-render';
+import { BakedSlide, useHomeBake } from './baked-slides';
 import type { ExpandSlide } from './slide-expand-bus';
 
-// The expanded slide: the site's shared dialog (#15), the slide drawn live and large through the
-// same <DeckPreview> bridge every frame on the page uses, never a picture. Loaded by SlideExpand
+// The expanded slide: the site's shared dialog (#15), the slide drawn large by the engine, never a
+// picture: on the home page the build's own drawing of it (baked-slides.tsx, `bakeId`), elsewhere
+// live through the same <DeckPreview> bridge every frame uses. Loaded by SlideExpand
 // on the first click, so none of it is startup JavaScript. Escape, a tap outside and the close
 // button dismiss it; focus goes back to the frame's button (SlideExpand), not to the page top.
 //
@@ -18,7 +21,10 @@ import type { ExpandSlide } from './slide-expand-bus';
 // slide), so the gesture reaches the zoom surface instead of the slide's own document.
 
 // The renderer's own option fields, so a docs lab can pass its options straight through.
-export type SlideExpandDialogData = Pick<SingleSlideOptions, 'themeBase' | 'runtimeUrl' | 'engineUrl' | 'dagreUrl'>;
+export type SlideExpandDialogData = Pick<SingleSlideOptions, 'themeBase' | 'runtimeUrl' | 'engineUrl' | 'dagreUrl'> & {
+	/** The home page's baked slides (scripts/bake-home-slides.mjs), for a slide that names a `bakeId`. */
+	bakeBase?: string;
+};
 
 export default function SlideExpandDialog({
 	data,
@@ -38,6 +44,7 @@ export default function SlideExpandDialog({
 		}),
 		[data.themeBase, data.runtimeUrl, data.engineUrl, data.dagreUrl],
 	);
+	const bake = useHomeBake(slide.bakeId ? data.bakeBase : undefined);
 	// A callback ref, not useRef: the dialog's portal mounts its content one render after this
 	// component, so an effect reading a ref on mount found nothing and never attached the zoom.
 	const [view, setView] = React.useState<HTMLDivElement | null>(null);
@@ -81,22 +88,28 @@ export default function SlideExpandDialog({
 					{slide.title}
 				</DialogTitle>
 				<div ref={setView} className="slide-zoom relative overflow-hidden">
-					<DeckPreview
-						options={options}
-						sample={slide.sample}
-						drawn={slide.drawn}
-						active
-						frame="stage"
-						paletteOverride={slide.paletteOverride}
-						modeOverride={slide.modeOverride}
-						extraTheme={slide.extraTheme}
-						extraCss={slide.extraCss}
-						{...(slide.slideIndex !== undefined
-							? { slideIndex: slide.slideIndex, slideCount: slide.slideCount, slideMarkdown: slide.slideMarkdown }
-							: {})}
-						className="live-host relative m-0 aspect-video w-full overflow-hidden"
-						aria-label={`${slide.title}, rendered by Lattice`}
-					/>
+					{bake.kind === 'ready' && slide.bakeId ? (
+						<BakedSlide state={bake} id={slide.bakeId} deck={slide.sample} title={`${slide.title}, rendered by Lattice`} frame="stage" className="live-host is-live relative m-0 aspect-video w-full overflow-hidden" />
+					) : bake.kind === 'pending' ? (
+						<div data-slide-frame style={slideFrameStyle('stage')} className="live-host relative m-0 aspect-video w-full overflow-hidden" />
+					) : (
+						<DeckPreview
+								options={options}
+								sample={slide.sample}
+								drawn={slide.drawn}
+								active
+								frame="stage"
+								paletteOverride={slide.paletteOverride}
+								modeOverride={slide.modeOverride}
+								extraTheme={slide.extraTheme}
+								extraCss={slide.extraCss}
+								{...(slide.slideIndex !== undefined
+									? { slideIndex: slide.slideIndex, slideCount: slide.slideCount, slideMarkdown: slide.slideMarkdown }
+									: {})}
+								className="live-host relative m-0 aspect-video w-full overflow-hidden"
+								aria-label={`${slide.title}, rendered by Lattice`}
+							/>
+					)}
 				</div>
 				<div className={`flex min-h-8 items-center justify-between gap-3 text-[13px] text-muted-foreground ${zoomed ? '' : '[@media(max-height:30rem)]:hidden'}`}>
 					<span>

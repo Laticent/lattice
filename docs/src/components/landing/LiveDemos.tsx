@@ -5,7 +5,7 @@ import type { VenueDemoData } from './VenueDemo';
 import { whenIdle } from './when-idle';
 
 // The thin, EAGER half of the below-the-fold venue demo. The home page sits under an eager-JS
-// ceiling (check-route-budget.mjs), and the demo's body (three DeckPreviews and the verdicts) costs
+// ceiling (check-route-budget.mjs), and the demo's body (three slides and the verdicts) costs
 // more than it should load up front. So this module is all the page loads first: it waits until
 // the demo is within about a screen (1000px) of the viewport, then imports the body with a dynamic
 // import(), which the budget rightly does not count as eager.
@@ -72,7 +72,7 @@ export function VenueDemoLive({ data }: { data: VenueDemoData }) {
 }
 
 /**
- * True once the page has loaded and the browser is idle: the close preloads its live slides then,
+ * True once the page has loaded and the browser is idle: the close preloads its baked slides then,
  * long before a reader scrolls down. Never under a Save-Data, reduced-data or 2G signal
  * (prefetch-engine.ts `decide`, the funnel's own rule); the near-view backstop still applies there.
  */
@@ -94,17 +94,16 @@ function useIdleAfterLoad(): boolean {
 	return idle;
 }
 
-/** The close's three live screens (sections.tsx `Close`). Until the body loads, three blank screens
+/** The close's three screens (sections.tsx `Close`). Until the body loads, three blank screens
  *  hold the fan, so the stage never jumps and the power-on has something to light. */
 export function CloseScreensLive({ data }: { data: CloseScreensData }) {
 	// The wrapper is `display: contents` (the screens must be the stage's own grid items), and a box-less
 	// element never intersects; so the observer watches a sentinel that fills the stage instead.
 	const ref = React.useRef<HTMLSpanElement>(null);
-	// Preloaded live, never a poster: a phone needs seconds to boot the engine and draw three live
-	// slides, so they render once the page has loaded and the browser is idle, long before a reader
-	// scrolls down; one slide per idle moment (CloseScreens `staged`), so no single task stalls the
-	// hero sketch for long. Three viewports ahead is the backstop, and it draws the rest at once.
-	// The engine bundle itself is already in the HTTP cache (EngineWarm, allowEager).
+	// Preloaded, so the screens are lit before a reader gets there: they load once the page has loaded
+	// and the browser is idle, and three viewports ahead is the backstop. The slides are the build's
+	// own drawings (baked-slides.tsx), about 35 KB for the page; on the live fallback, CloseScreens
+	// `staged` draws one per idle moment so no single task stalls the hero sketch.
 	const idle = useIdleAfterLoad();
 	const close = useNear(ref, '300% 0px');
 	const near = close || idle;
