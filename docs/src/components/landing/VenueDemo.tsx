@@ -28,6 +28,9 @@ export type VenueDemoData = {
 	bakeBase: string;
 };
 
+/** The slides this scene shows, as the bake names them. */
+const VENUE_BAKE_IDS = ['venue-one', ...VENUE_SPLIT_SLIDES.map((_, i) => `venue-split-${i}`)];
+
 export default function VenueDemo({ data }: { data: VenueDemoData }) {
 	const v = data.scene;
 	const options = React.useMemo(
@@ -40,7 +43,7 @@ export default function VenueDemo({ data }: { data: VenueDemoData }) {
 		[data.themeBase, data.runtimeUrl, data.engineUrl, data.dagreUrl],
 	);
 	const meta = v.label.replace(/^A /, 'a ');
-	const bake = useHomeBake(data.bakeBase);
+	const bake = useHomeBake(data.bakeBase, VENUE_BAKE_IDS);
 	const oneDeck = venueDeck(v.venue, VENUE_ONE);
 	const splitSlides = VENUE_SPLIT_SLIDES.map((b) => venueDeck(v.venue, b));
 	const splitDeck = venueDeck(v.venue, VENUE_SPLIT);

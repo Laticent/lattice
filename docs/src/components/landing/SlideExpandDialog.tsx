@@ -8,6 +8,8 @@ import type { SingleSlideOptions } from '@/playground/single-slide-render';
 import { BakedSlide, useHomeBake } from './baked-slides';
 import type { ExpandSlide } from './slide-expand-bus';
 
+const NO_IDS: readonly string[] = [];
+
 // The expanded slide: the site's shared dialog (#15), the slide drawn large by the engine, never a
 // picture: on the home page the build's own drawing of it (baked-slides.tsx, `bakeId`), elsewhere
 // live through the same <DeckPreview> bridge every frame uses. Loaded by SlideExpand
@@ -44,7 +46,7 @@ export default function SlideExpandDialog({
 		}),
 		[data.themeBase, data.runtimeUrl, data.engineUrl, data.dagreUrl],
 	);
-	const bake = useHomeBake(slide.bakeId ? data.bakeBase : undefined);
+	const bake = useHomeBake(slide.bakeId ? data.bakeBase : undefined, slide.bakeId ? [slide.bakeId] : NO_IDS);
 	// A callback ref, not useRef: the dialog's portal mounts its content one render after this
 	// component, so an effect reading a ref on mount found nothing and never attached the zoom.
 	const [view, setView] = React.useState<HTMLDivElement | null>(null);

@@ -61,10 +61,13 @@ function useSiteTheme() {
 	return theme;
 }
 
+// How long the page waits for the bake or a palette before it draws the slides live instead.
+const FETCH_TIMEOUT_MS = 10_000;
+
 // One fetch per visit, however many frames ask.
 let bakeLoad: Promise<HomeBake> | null = null;
 function loadBake(base: string): Promise<HomeBake> {
-	bakeLoad ??= fetch(`${base}bake.json`)
+	bakeLoad ??= fetch(`${base}bake.json`, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) })
 		.then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
 		.then((b: HomeBake) => {
 			if (b?.v !== 2 || typeof b.slides !== 'object' || typeof b.css !== 'string') throw new Error('bake shape');
@@ -79,43 +82,48 @@ function loadPalette(base: string, bake: HomeBake, name: string): Promise<string
 	const file = bake.palettes.includes(name) ? name : 'cuoio';
 	let p = paletteLoads.get(file);
 	if (!p) {
-		p = fetch(`${base}palettes/${file}.css`).then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))));
+		p = fetch(`${base}palettes/${file}.css`, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) }).then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))));
 		paletteLoads.set(file, p);
 		p.catch(() => paletteLoads.delete(file));
 	}
 	return p;
 }
 
-/** The bake and the reader's palette block, or `live` when the page shows the live path (or has no bake). */
-export function useHomeBake(base: string | undefined): BakeState {
+/**
+ * The bake and the reader's palette block, or `live` when the page shows the live path, the bake does
+ * not load, or it holds no drawing for one of `ids` (the slides this caller shows).
+ */
+export function useHomeBake(base: string | undefined, ids: readonly string[]): BakeState {
 	const [mode] = React.useState(() => (base ? slidesMode() : 'live'));
 	const theme = useSiteTheme();
 	const [bake, setBake] = React.useState<HomeBake | 'failed' | null>(null);
-	const [palette, setPalette] = React.useState<string | null>(null);
+	const [palette, setPalette] = React.useState<string | 'failed' | null>(null);
+	const want = ids.join('\n');
 	React.useEffect(() => {
 		if (mode !== 'baked' || !base) return;
 		let on = true;
 		loadBake(base).then(
-			(b) => on && setBake(b),
+			(b) => on && setBake(want.split('\n').every((id) => typeof b.slides[id] === 'string') ? b : 'failed'),
 			() => on && setBake('failed'),
 		);
 		return () => {
 			on = false;
 		};
-	}, [base, mode]);
+	}, [base, mode, want]);
 	React.useEffect(() => {
 		if (!bake || bake === 'failed' || !base) return;
 		let on = true;
 		loadPalette(base, bake, theme.palette).then(
 			(css) => on && setPalette(css),
-			// A palette that will not load keeps the one on screen (or none: the base sheet still draws).
-			() => on && setPalette((p) => p ?? ''),
+			// A palette that will not load keeps the one on screen. With none yet, the slides draw live: the
+			// base sheet alone has no colors.
+			() => on && setPalette((p) => p ?? 'failed'),
 		);
 		return () => {
 			on = false;
 		};
 	}, [bake, base, theme.palette]);
-	if (mode !== 'baked' || bake === 'failed') return { kind: 'live' };
+	if (mode !== 'baked' || bake === 'failed' || palette === 'failed') return { kind: 'live' };
 	if (!bake || palette === null) return { kind: 'pending' };
 	return { kind: 'ready', bake, palette, mode: theme.mode };
 }
@@ -155,13 +163,19 @@ export function BakedSlide({
 	const [scale, setScale] = React.useState(0);
 	// The first palette and mode go into the srcdoc; later ones are written into the live document.
 	const [srcdoc] = React.useState(() => doc?.replace('</head>', () => `${themeStyles(state.bake.css, state.palette, state.mode)}</head>`));
-	React.useEffect(() => {
+	// Writes the current palette and mode into the frame's document. Run on a change and again on load:
+	// a change that lands before the frame loads finds only the blank document the frame starts with.
+	const theme = React.useRef({ palette: state.palette, mode: state.mode });
+	theme.current = { palette: state.palette, mode: state.mode };
+	const paint = React.useCallback((palette: string, mode: 'light' | 'dark') => {
 		const d = frameRef.current?.contentDocument;
 		const pal = d?.getElementById('bk-pal');
 		const md = d?.getElementById('bk-mode');
-		if (pal) pal.textContent = sanitizeStyleText(state.palette);
-		if (md) md.textContent = `:root{color-scheme:${state.mode}}`;
-	}, [state.palette, state.mode]);
+		const css = sanitizeStyleText(palette);
+		if (pal && pal.textContent !== css) pal.textContent = css;
+		if (md) md.textContent = `:root{color-scheme:${mode}}`;
+	}, []);
+	React.useEffect(() => paint(state.palette, state.mode), [paint, state.palette, state.mode]);
 	// The engine draws the slide's 1px edge from the on-screen scale, as single-slide-render tells it.
 	const edge = React.useCallback(() => {
 		const w = boxRef.current?.clientWidth;
@@ -186,6 +200,7 @@ export function BakedSlide({
 	const onLoad = React.useCallback(() => {
 		const d = frameRef.current?.contentDocument;
 		if (!d) return;
+		paint(theme.current.palette, theme.current.mode);
 		edge();
 		motionRef.current ??= createFrameMotion(
 			() => frameRef.current,
@@ -194,7 +209,7 @@ export function BakedSlide({
 		motionRef.current.sync();
 		const ready = () => readyRef.current?.();
 		void d.fonts.ready.then(ready, ready);
-	}, [deck, edge]);
+	}, [deck, edge, paint]);
 	if (!srcdoc) return null;
 	return (
 		<div ref={boxRef} className={className ?? 'relative aspect-video w-full overflow-hidden'} style={frame ? slideFrameStyle(frame) : undefined} data-slide-frame={frame ? '' : undefined}>

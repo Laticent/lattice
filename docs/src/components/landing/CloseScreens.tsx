@@ -33,11 +33,13 @@ function lightDelay(i: number): string {
 
 // The order the screens draw in when staged: the center first, then the sides.
 const ORDER = [1, 0, 2];
+/** The three screens, as the bake names them. */
+const CLOSE_BAKE_IDS = ['close-0', 'close-1', 'close-2'];
 
 /** `staged`: preloading ahead of the reader, so draw one screen per idle moment (the engine boots
  *  once, then each slide is its own short task) instead of all three in one long stall. */
 export default function CloseScreens({ data, staged }: { data: CloseScreensData; staged: boolean }) {
-	const bake = useHomeBake(data.bakeBase);
+	const bake = useHomeBake(data.bakeBase, CLOSE_BAKE_IDS);
 	const [lit, setLit] = React.useState<(string | null)[]>([null, null, null]);
 	const [shown, setShown] = React.useState(1);
 	// A baked screen is light work (no engine), so all three draw at once.
