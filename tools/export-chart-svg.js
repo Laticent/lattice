@@ -35,6 +35,7 @@
  */
 
 const fs = require('fs');
+const { DEFAULT_PALETTE } = require('../lib/core/default-palette');
 const path = require('path');
 const puppeteer = require('puppeteer');
 const { flattenSvgStyles, collectFontFamilies, finalizeStandaloneSvg } = require('../lib/plugins/chart-family/shared/standalone-svg.js');
@@ -80,12 +81,12 @@ async function main() {
   const deckPath = path.resolve(a.deck);
   // LINE ENDINGS: LF, no leading BOM — this is an INGEST of author markdown, the same shape
   // as #1349 and #1388, at the TENTH reader. `frontmatterTheme` above anchors on `^---`, so
-  // a BOM'd or Windows-saved deck declaring `theme: cuoio` fell through to the 'indaco'
+  // a BOM'd or Windows-saved deck declaring `theme: cuoio` fell through to the
   // default and exported every chart SVG in the wrong palette, silently. Found by arm 6 of
   // `checkLineEndingBoundaries` — the arm written because the other five can only inspect a
   // fold that already exists, and this reader had none. Listed in SANCTIONED_EOL_BOUNDARIES.
   const src = fs.readFileSync(deckPath, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
-  const theme = a.theme || frontmatterTheme(src) || 'indaco';
+  const theme = a.theme || frontmatterTheme(src) || DEFAULT_PALETTE;
   // The render seam: docs/public/playground/lattice-playground.js defines
   // window.LatticePlayground.render(md, theme) -> {html, css}. It is a BUILT
   // bundle synced from lib/ (docs/scripts/sync-playground-assets.mjs) — a stale

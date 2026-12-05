@@ -11,7 +11,7 @@ summary: >
 
 # The Studio reaches plugins through the contract: one hosting spine, one plugin contract (2026-11-29)
 
-**Status:** approved by the owner 2026-11-29 and amended 2026-12-04 (§0). S1 and S2 are built (§8). Line
+**Status:** approved by the owner 2026-11-29 and amended 2026-12-04 (§0). S1 and S2 shipped in #3804; S3 is built (§8.5). Line
 `studio-plugin-contract`, [#3666](https://github.com/Laticent/lattice/issues/3666). The audit (§2) was read at `main`
 `0acb9ab9`; its cites that later slices build on were re-checked on `683489f` (§8.4).
 
@@ -422,6 +422,41 @@ name), `LATTICE_FENCES` (`fence-catalog.ts`), the ComposeView CSS list of engine
 set from `isEngineFence`), `FIGURE_LANGS` (`chat-figures.ts`), `ENGINE_FENCE_CLASS` (`code-commands.ts`), and the plugin
 half of `RUNTIME_CLASS_STEMS` (`code-shape.mjs`). The ratchet's baseline moved down in the same commit: 474 → 441 names,
 77 → 73 files.
+
+### 8.5 S3: `assets`, and `katexUrl` goes
+
+As designed in §3.2, with these as-built details:
+
+1. **The field.** `assets: { styles, fonts, when, marks }` on the math plugin, naming its `vendor` keys `katex-css` and
+   `katex-fonts`. `marks` is new: the output classes (`katex`) that say a document holds the plugin, so a surface can
+   ask "does this markup need the sheet" without naming KaTeX. S6's `data-lattice-inline` marker replaces it.
+2. **The reader.** `lib/plugins/plugin-assets.mjs` derives each asset beside the runtime (`pluginAssets(runtimeUrl,
+   need)`, where `need` is the markup or the plugin names a deck uses), as `drawn-library.mjs` does for Mermaid's
+   library. The staged path is the vendor path less `vendor/` (`katex/katex.min.css`), the address the site has
+   always served, so no surface's URL changed. The plan's `pluginAssets(uses)` takes the runtime URL too, because
+   the address is beside the runtime. Its data is its own module, `assets.generated.mjs`, not part of
+   `studio.generated.mjs`: the preview builders import it eagerly, and sharing the Studio table carried every fence's
+   words into the Studio's, the Playground's and the home page's startup JavaScript (CI's route budget measured +802 B
+   gzip each), the same reason `drawn-library.generated.mjs` stands apart.
+3. **What went.** `katexUrl`, the stylesheet's URL, is gone from every page, island, bridge, frame builder and test.
+   The preview, the Stage, the single-slide frame, the Read pane and the Share export read the reader. The CSP's
+   `katexUrl` option became `assetUrls` (a list); the CLI never passed it, so its policy is unchanged. The name
+   `katexUrl` survives in the warm-up, `render-engine.ts` and `shareMarp`, where it is a DIFFERENT file: KaTeX's JS
+   bundle (`lattice-katex.js`), loaded by `ensure-katex.ts`, which the audit routes to the generic payload loader, not
+   to `assets`. Those names stay, and the ratchet keeps counting them.
+4. **Only the live previews link the sheet.** `buildSrcdoc` takes `pluginStyles`, an opt-in that the preview
+   (`deck-render.js`) and the Playground's measuring frame set: the callers that passed `katexUrl` before. The Studio's
+   export capture, Print and the player's measuring frame never linked it and take their math faces from the theme
+   (`ensureKatexFaces`), so they still do not, and their bytes cannot move through this change (the checker's finding).
+5. **#22: the guard stays at each sink.** The plan said the asset sheet would be sanitized at one call site. Built
+   that way (once, where the sheet entered the Share export), the checker showed it was weaker: `splitKatexSheet`
+   rejoins the text on either side of each `@font-face` block, so a `<` before a face and `/style>` after it come out
+   of the split as a live terminator. So the export guards the rules and the faces each at its own `<style>`, as it
+   did before, and the census stays at 5. One call site per sink is the real invariant; one per sheet is not safe here.
+6. **The ratchet** now scans `docs/src/pages` too, as §8.1 promised. The features page and the Plugins hub are
+   catalogs; the anima prototype (`proto/anima.astro`, 5) entered the baseline by hand in the same commit, as new
+   coverage. The count fell from 441 names in 73 files to 364 in 57, all by migration.
+7. **In-tree only:** the zip door refuses `assets` with `payload` and `vendor`.
 
 ### 8.4 Cites re-checked on `683489f`
 

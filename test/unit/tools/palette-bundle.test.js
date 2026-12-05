@@ -62,7 +62,7 @@ test('THE FAILING ARMS: a cycle and an import of no shipped theme are refused, b
   const src = fs.readFileSync(path.join(ROOT, 'tools/build-default-bundle.js'), 'utf8').replace("const ROOT = path.join(__dirname, '..');", `const ROOT = ${JSON.stringify(tmp)};`);
   fs.mkdirSync(path.join(tmp, 'tools'));
   const tool = path.join(tmp, 'tools/build-default-bundle.js');
-  fs.writeFileSync(tool, src.replace("require('./minify-css')", `require(${JSON.stringify(path.join(ROOT, 'tools/minify-css.js'))})`).replace("require('../lib/core/css-comments.js')", `require(${JSON.stringify(path.join(ROOT, 'lib/core/css-comments.js'))})`));
+  fs.writeFileSync(tool, src.replace("require('./minify-css')", `require(${JSON.stringify(path.join(ROOT, 'tools/minify-css.js'))})`).replace("require('../lib/core/css-comments.js')", `require(${JSON.stringify(path.join(ROOT, 'lib/core/css-comments.js'))})`).replace("require('../lib/core/default-palette')", `require(${JSON.stringify(path.join(ROOT, 'lib/core/default-palette.js'))})`));
   try {
     const { resolvedPalette: resolve } = require(tool);
     write('a', "@import 'b';\n:root { --x: 1; }");

@@ -48,7 +48,7 @@ A slide's look is a stack of independent choices, and each has one home:
 
 | Choice | What it controls | Where you set it |
 |---|---|---|
-| **Palette** | every color | `theme:` (`indaco` is the default; `<name>-dark` variants exist) |
+| **Palette** | every color | `theme:` (`cuoio` is the default; `<name>-dark` variants exist) |
 | **Canvas** | light or dark | `color-mode:` `light` · `dark` · `system` · `inherited` · `print` |
 | **Look preset** | several registers at once | `preset:` `classic` · `editorial` · `brand` · `minimal` |
 | **Backdrop** | atmosphere behind content | `finish:` `none` · `atrium` · `meridian` · `strata` · `halo` · `ledger` · `nimbus` · `loom` · `savile` · `gallery` |

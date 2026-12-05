@@ -23,7 +23,6 @@ export type VenueDemoData = {
 	runtimeUrl: string;
 	engineUrl: string;
 	dagreUrl: string;
-	katexUrl: string;
 };
 
 export default function VenueDemo({ data }: { data: VenueDemoData }) {
@@ -34,9 +33,8 @@ export default function VenueDemo({ data }: { data: VenueDemoData }) {
 			runtimeUrl: data.runtimeUrl,
 			engineUrl: data.engineUrl,
 			dagreUrl: data.dagreUrl,
-			katexUrl: data.katexUrl,
 		}),
-		[data.themeBase, data.runtimeUrl, data.engineUrl, data.dagreUrl, data.katexUrl],
+		[data.themeBase, data.runtimeUrl, data.engineUrl, data.dagreUrl],
 	);
 	const meta = v.label.replace(/^A /, 'a ');
 	const oneDeck = venueDeck(v.venue, VENUE_ONE);

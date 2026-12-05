@@ -54,8 +54,7 @@ const themeBase = url(pg + 'themes/');
 const runtimeUrl = url(pg + 'lattice-runtime.js');
 const engineUrl = url(engineAsset());
 const dagreUrl = url(pg + 'lattice-dagre.js');
-const katexUrl = url(pg + 'katex/katex.min.css');
-const expandData = { themeBase, runtimeUrl, engineUrl, dagreUrl, katexUrl };
+const expandData = { themeBase, runtimeUrl, engineUrl, dagreUrl };
 
 // The venue scene: lint's verdict at a conference screen, in plain words, computed here at build
 // time (engine-facts.ts) and pinned by engine-facts.test.ts. The island composes the decks.

@@ -36,6 +36,7 @@ import remoteRef from '../../../../../lib/core/remote-ref.js';
 import { sanitizeStyleText } from '../../../../../lib/core/sanitize-style-text.mjs';
 import { drawnLibraryPreload } from '../../../../../lib/plugins/drawn-library.mjs';
 import { markupHasDrawnFence } from '../../../../../lib/plugins/drawn-probe.mjs';
+import { pluginStyleLinks, pluginStyleUrls } from '../../../../../lib/plugins/plugin-assets.mjs';
 import { liveMediaAttr } from '../../../lib/live-media-attr';
 import { sanitizeSlideHtml } from '../../../lib/sanitize-slide-html.js';
 import { previewDiagramsAttr } from '../../../playground/deck-preview.js';
@@ -72,7 +73,7 @@ import { STAGE_CHROME_CSS } from './stage-chrome.js';
  * strings and could never have seen the difference — so the comment is the only place the
  * distinction can live, and it may as well be accurate.
  */
-export function buildStageDoc({ html, width, height, bg, css, runtimeUrl, katexUrl = '', dagreUrl = '', a11yDefs = '', pad = { factor: 0.012, floor: 0 }, standalone = false, chromeDecls = '', token = '', lang = 'en', webOrigins = /** @type {string[]} */ ([]) }) {
+export function buildStageDoc({ html, width, height, bg, css, runtimeUrl, dagreUrl = '', a11yDefs = '', pad = { factor: 0.012, floor: 0 }, standalone = false, chromeDecls = '', token = '', lang = 'en', webOrigins = /** @type {string[]} */ ([]) }) {
 	// Web images the reader has not allowed become the drawn placeholder (trio follow-up 11),
 	// BEFORE the sanitizer, so it sees the final markup; the policy below refuses the rest.
 	// The site's own origin is not a web image: it serves the `sample:` art (remote-ref.js withOwnOrigin).
@@ -144,10 +145,11 @@ export function buildStageDoc({ html, width, height, bg, css, runtimeUrl, katexU
 		'<!doctype html><html lang="' + (String(lang || 'en').replace(/[^A-Za-z0-9-]/g, '') || 'en') + '"' + previewDiagramsAttr(!!runtimeUrl && markupHasDrawnFence(html)) + liveMediaAttr() + ' data-lattice-chromeless data-lattice-preview><head><meta charset="utf-8">' +
 		// Remote-subresource containment, before any content (#1753). The Stage renders the
 		// same untrusted deck HTML the other preview frames do, so it takes the same policy.
-		previewCspMeta({ katexUrl, webOrigins, blocked: [...web.blocked, ...remoteRef.webRefsInCss(css)], scriptNonce: PAGE_SCRIPT_NONCE }) +
+		previewCspMeta({ assetUrls: pluginStyleUrls(runtimeUrl, html), webOrigins, blocked: [...web.blocked, ...remoteRef.webRefsInCss(css)], scriptNonce: PAGE_SCRIPT_NONCE }) +
 		(standalone ? '<title>Stage</title>' : '') +
 		'<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">' +
-		(katexUrl ? '<link rel="stylesheet" href="' + katexUrl + '">' : '') +
+		// A plugin's document stylesheet (KaTeX's), beside the runtime, only when the stage holds its output.
+		pluginStyleLinks(runtimeUrl, html) +
 		'<style>html,body{margin:0;padding:0;height:100%;background:' + bg + ';overflow:hidden;touch-action:manipulation;-webkit-text-size-adjust:100%;}' +
 		'#latt-stage{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden;visibility:hidden;}' +
 		'#latt-view{position:relative;flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;}' +

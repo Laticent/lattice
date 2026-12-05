@@ -10,15 +10,14 @@ const { describe, test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
-
-// A git hook exports GIT_DIR and friends; strip them so the scratch repos below never touch the real
-// one (the leak #2404 found). `node --test` runs each file in its own process.
-for (const k of Object.keys(process.env)) if (k.startsWith('GIT_')) delete process.env[k];
 
 const relay = require('../../../tools/relay-core');
 const { run } = require('../../../tools/baton');
+const { scratchRepo, isolateProcess } = require('../../helpers/scratch-git.js');
+
+// Only scratch repos here: no hook variable or global git config reaches the script under test.
+isolateProcess();
 
 const MIN = 60 * 1000;
 const T0 = Date.parse('2026-11-22T12:00:00Z');
@@ -225,7 +224,7 @@ describe('readHead (real git, throwaway origin)', () => {
 
   before(() => {
     cwd = process.cwd();
-    root = fs.mkdtempSync(path.join(os.tmpdir(), 'relay-head-'));
+    root = scratchRepo('relay-head-', { init: false }).dir;
     execFileSync('git', ['init', '-q', '--bare', '-b', 'main', path.join(root, 'origin.git')]);
     work = path.join(root, 'work');
     execFileSync('git', ['clone', '-q', path.join(root, 'origin.git'), work], { stdio: 'ignore' });

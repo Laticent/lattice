@@ -10,12 +10,13 @@ const { describe, test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 
-for (const k of Object.keys(process.env)) if (k.startsWith('GIT_')) delete process.env[k];
-
 const { check, run } = require('../../../tools/done-check');
+const { scratchRepo, isolateProcess } = require('../../helpers/scratch-git.js');
+
+// Only scratch repos here: no hook variable or global git config reaches the script under test.
+isolateProcess();
 
 describe('done-check (real git, throwaway origin)', () => {
   let root;
@@ -34,7 +35,7 @@ describe('done-check (real git, throwaway origin)', () => {
   const items = (opts = {}) => check({ git: gitIn(work), ...opts }).items.join('\n');
 
   before(() => {
-    root = fs.mkdtempSync(path.join(os.tmpdir(), 'done-check-'));
+    root = scratchRepo('done-check-', { init: false }).dir;
     work = path.join(root, 'work');
     spawnSync('git', ['init', '-q', '--bare', '-b', 'main', path.join(root, 'origin.git')]);
     spawnSync('git', ['init', '-q', '-b', 'main', work]);

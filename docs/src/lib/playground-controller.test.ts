@@ -4,6 +4,7 @@
 // discriminator. DOM-free by design; the React layer only wires these.
 
 import { beforeAll, describe, expect, test, vi } from 'vitest';
+import defaultPaletteCore from '../../../lib/core/default-palette.js';
 import {
 	adjacentComponent,
 	type Catalog,
@@ -21,6 +22,7 @@ import {
 	resolveComponent,
 	resolvePlanStep,
 	resolveStartupView,
+	sanitizePalette,
 	slideTranscript,
 	walkChipLabel,
 	withPlaygroundQuery,
@@ -393,5 +395,17 @@ describe('loadClassReader — a failed load is not cached', () => {
 		vi.doUnmock('./first-spot-class.mjs');
 		await m.loadClassReader();
 		expect(m.classTokenLine('<!-- @meta{layout=kpi} -->')).toBe('kpi');
+	});
+});
+
+// The default palette is declared once (lib/core/default-palette.js, #1895). A stale palette name
+// falls back to it, never to a palette literal of this module's own.
+describe('sanitizePalette', () => {
+	test('a retired palette falls back to the default palette', () => {
+		expect(sanitizePalette('retired', ['indaco', 'cuoio', 'onyx'])).toBe(defaultPaletteCore.DEFAULT_PALETTE);
+	});
+	test('a registered palette passes through, and an empty vocabulary judges nothing', () => {
+		expect(sanitizePalette('indaco', ['indaco', 'cuoio'])).toBe('indaco');
+		expect(sanitizePalette('retired', [])).toBe('retired');
 	});
 });

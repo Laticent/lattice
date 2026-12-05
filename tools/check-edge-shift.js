@@ -63,6 +63,7 @@ const {
   SIZE_ALIAS, FAMILIES, findManifest, renderProbe,
 } = require('./lib/calibrate-core.js');
 const { resolveChrome } = require('./lib/resolve-chrome.js');
+const { DEFAULT_PALETTE } = require('../lib/core/default-palette');
 
 const USAGE = 'usage: node tools/check-edge-shift.js [--placements top,left,right,bottom,off] [--weight regular|hairline|thick] [--style rainbow|solid|duo|mono] '
   + '[--components a,b] [--limit N] [--no-dark] [--variants] [--each-class a,b|all] [--classes "a b"] [--front-matter "k: v"] [--no-chrome] [--family wide] [--tolerance 0.5] '
@@ -94,7 +95,7 @@ const FAMILY = opts.get('family') || 'wide';
 if (!FAMILIES.includes(FAMILY)) die(`unknown family '${FAMILY}'. Known: ${FAMILIES.join(', ')}.`);
 const TOL = Number(opts.get('tolerance') ?? 0.5);
 if (!(TOL >= 0)) die('--tolerance must be a number of pixels, 0 or more.');
-const THEME = opts.get('theme') || 'indaco';
+const THEME = opts.get('theme') || DEFAULT_PALETTE;
 const LIMIT = opts.has('limit') ? Number(opts.get('limit')) : Infinity;
 if (!(LIMIT >= 1)) die('--limit must be at least 1.');
 const DARK = !opts.has('no-dark');

@@ -64,14 +64,31 @@ test('any other input ends the lesson at once', async ({ page }) => {
 	await expect(page.locator(STAGE)).toHaveCount(0);
 });
 
+/** What the decks hold: the deck index, the list titles and each deck's edited source (studio-store.ts `INDEX_LS`,
+ *  `LIST_TITLES_LS`, `SRC_PREFIX`). Not every key with "deck" in its name: the boot storage move writes its own
+ *  bookkeeping (`lattice-deck-move-back-left`, deck-vault-move.ts) at an idle moment, which under load lands after the
+ *  first read, and it is not a change to any deck (nightly 47274639830). */
+const deckContent = (page: import('@playwright/test').Page) =>
+	page.evaluate(() =>
+		JSON.stringify(
+			Object.entries(localStorage)
+				.filter(([k]) => k === 'lattice-studio-deck-index' || k === 'lattice-studio-list-titles' || k.startsWith('lattice-studio-src-'))
+				.sort(([a], [b]) => a.localeCompare(b)),
+		),
+	);
+
 test('"Write a slide" with the editor hidden explains how to get it back and changes nothing', async ({ page }) => {
 	await page.getByRole('button', { name: CHROME.postureStops[0] }).click();
-	const before = await page.evaluate(() => localStorage.length && JSON.stringify(Object.entries(localStorage).filter(([k]) => k.includes('deck'))));
+	// Two reads of "no slide added": the rail is the deck in memory, at once; the stored keys trail it by the 400 ms
+	// autosave (StudioShell.tsx), so a slide added just before the lesson ends can be missing from them.
+	const slides = await railButtons(page).count();
+	const before = await deckContent(page);
 	await search(page, 'write');
 	await page.getByRole('option', { name: 'How do I write a slide?', exact: true }).click();
 	await expect(page.locator(STAGE)).toContainText('Choose Write');
 	await expect(page.locator(STAGE)).toHaveCount(0, { timeout: 20_000 });
-	expect(await page.evaluate(() => localStorage.length && JSON.stringify(Object.entries(localStorage).filter(([k]) => k.includes('deck'))))).toBe(before);
+	expect(await railButtons(page).count()).toBe(slides);
+	expect(await deckContent(page)).toBe(before);
 });
 
 // BUILDING AND POLISH (P2 of the lessons work). Each oracle is the real effect the lesson promised,
