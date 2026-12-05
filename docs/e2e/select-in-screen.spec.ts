@@ -1,3 +1,4 @@
+import { motionSettled } from './barriers';
 import { CHROME, expect, gotoStudio, openDeckSettingsAt, openSection, persistedSource, setEditorContent, test, waitForStudioPaint } from './studio-fixture';
 
 // A Settings picker's open list stays on the screen at phone width, and a tap outside it closes it.
@@ -52,6 +53,8 @@ for (const [label, width, height] of [
 		await openSection(page, CHROME.deckTab.accent);
 		await page.getByRole('combobox', { name: 'Choose stamp shape' }).click();
 		await expect(page.getByRole('option', { name: 'Stroke', exact: true })).toBeAttached();
+		// The list zooms in as it opens, and the phone's settings sheet slides up: both done before a row is measured.
+		await motionSettled(page, '[data-slot=select-content], [role=dialog]');
 		// Scroll the last-but-one row to the list's middle inside a frame, as Playwright's own click does, then read its top
 		// on each of the next 30 frames. Radix turns that scroll into growth (the list opens to its full height), which ends
 		// the overflow: the down arrow goes on the next frame. A `nearest` scroll grows it less and keeps the arrow.
@@ -71,7 +74,8 @@ for (const [label, width, height] of [
 					});
 				}),
 		);
-		expect(new Set(tops).size, `the row's top on each frame after the scroll: ${tops.join(', ')}`).toBe(1);
+		// Within a pixel, as `watchStillness` counts a move.
+		expect(Math.max(...tops) - Math.min(...tops), `the row's top on each frame after the scroll: ${tops.join(', ')}`).toBeLessThanOrEqual(1);
 		// And a click there chooses it.
 		await page.getByRole('option', { name: 'Stroke', exact: true }).click();
 		await expect.poll(async () => JSON.parse((await persistedSource(page)) || '""') as string).toContain('stamp-shape: stroke');
