@@ -86,7 +86,8 @@ wait took in `waitedMs`.
 is the estimate until a producer records its `measuredMs`. A producer that does
 not decode its clips writes `basis: "estimate"` throughout, so a timeline of its
 file is exact for captions alone and an estimate for a voiced file. A player
-still follows the real clips (rule 3). A consumer that needs the voiced timeline
+learns each clip's real length when it loads the clip and re-times the cue to it
+(rule 7), so its timeline follows the real clips. A consumer that needs the voiced timeline
 exactly, such as a video export, decodes the clips and fills in `measuredMs`
 first.
 
@@ -143,9 +144,10 @@ neither is a segment. They sit in an optional top-level `bookends` object, and
   functions). Its `id` shares the file's id space.
 - **The greeting comes in four variants.** A player picks one from the viewer's
   local hour: `morning` from 04:00 to before 12:00, `afternoon` from 12:00 to
-  before 17:00, and `evening` from 17:00 to before 04:00. `neutral` is for a
-  surface with no viewer clock: a video render, a `.vtt`. A file ships a greeting
-  only with all four variants.
+  before 17:00, and `evening` from 17:00 to before 04:00, all on the viewer's local clock. `neutral`
+  ("Hello") is for a surface with no viewer clock: a video render, a `.vtt`. A
+  file ships a greeting only with all four variants. In LTT 1.0 every variant is
+  English; speaking the deck's language is a later addition.
 - **The greeting's `holdMs` is 0** (Play speaks it at once), and its `tailMs` is
   the gap before slide 1. **The closing's `holdMs` is the gap after the last
   slide**, and its `tailMs` is 0.
@@ -186,9 +188,8 @@ Everything outside the core is **open**. A reader skips a key it does not know,
 and a validator ignores one, so a file written with a later layer still plays
 in an older reader.
 
-**The audio layer holds one clip per cue** (owner ruling, 2026-09-24; revised
-inside 1.0, because no file had carried the layer). Every producer records a
-sentence at a time, and the transport advances on each clip's end (rule 3), so
+**The audio layer holds one clip per cue.** Every producer records a sentence at
+a time, and the transport schedules each cue from the timeline (rule 3), so
 the file describes the audio as it exists. A cue with no entry in `clips` has no
 audio. `clips` run in cue order. `cue` is the index of the cue a clip speaks,
 `src` says where its bytes are, `clip` is the hash of its bytes (`sha256:` and
@@ -332,9 +333,9 @@ Two questions have one answer in every reader: where a player is, a given time
 after a segment starts, and where each segment starts on a file's timeline. A
 reader answers both from the layout below, and a player arms its timers from the
 same layout (the arrival hold, a silent cue's length and every breath), so the
-transport (§The transport) restates no timing rule of its own. The one length a
-live player does not take from the layout is a clip's, which ends when the audio
-does (rule 3).
+transport (§The transport) restates no timing rule of its own. A clip's length is its
+`measuredMs`, or, before a producer records one, the length the platform reports
+once the clip loads (rule 7).
 
 **The layout.** A reader lays a segment out as the transport plays it:
 
@@ -401,12 +402,13 @@ guarantees).
    slide that arrived, then speaks it**. The hold is the section or slide hold
    of the arriving slide. A slide with no narration that the player advanced to is on
    screen for exactly its hold.
-3. **Advance on clip end.** With audio, the next cue starts when the clip ends
-   as the platform reports it, never at a computed time. The breath after a cue
-   is held after that. The delay between the audio's end and the platform's
-   report of it is not part of the timeline: a live player runs late of the
-   timeline by that delay per clip and still conforms. A capture, which has no
-   such delay, follows the timeline exactly (§What video export guarantees).
+3. **The timeline is the clock.** A player schedules every cue, breath, hold
+   and slide from its own clock against the timeline (§The timing functions),
+   never from the platform's report that a clip has ended. A platform reports a
+   clip's end late, by tens of milliseconds and differently on each platform, so
+   waiting on that report makes a live viewing drift further behind on every
+   clip. Scheduled from the timeline, a live viewing and a capture show the same
+   timing.
 4. **A cue with no clip** shows its caption and holds for its estimated length,
    but never less than 300 ms (and 900 ms when the estimate is missing). The
    caption crawl still runs on the estimate itself. So in a captions-only
@@ -419,8 +421,8 @@ guarantees).
 5. **Pause restarts the slide** rather than resuming mid-word. Pausing during a
    bookend ends it: Play then speaks the slide, and the bookend does not repeat.
 6. **Manual navigation re-anchors** on the chosen slide and speaks it with no
-   hold. **Onto a slide with no narration, the player stays** (owner ruling,
-   2026-09-25): narration remains armed, nothing is said, and the next manual move
+   hold. **Onto a slide with no narration, the player stays**:
+   narration remains armed, nothing is said, and the next manual move
    onto a narrated slide speaks it. A viewer who chose a silent slide wants to look
    at it; speaking it would reach the end of its narration at once and advance, so
    the slide left as soon as it arrived. A silent **last** slide ends narration
@@ -451,10 +453,10 @@ guarantees).
 
 ## What video export guarantees (G5)
 
-A video export of a deck is a capture of a player that follows §The transport,
-so **it guarantees what that player shows**: narration, slide and hold timing,
-and whatever else the player draws. A capture cannot wait on a clip's end (rule
-3), because media does not play on the capture's clock. So in a capture:
+A video export is a capture of a player that follows §The transport, so **it
+guarantees what that player shows**: narration, slide and hold timing, and
+whatever else the player draws. Media does not play on the capture's clock, so in
+a capture:
 
 - the producer decodes every clip first and records its `measuredMs`;
 - a voiced cue lasts its clip's `measuredMs − leadMs`, re-timed as rule 7
@@ -463,13 +465,13 @@ and whatever else the player draws. A capture cannot wait on a clip's end (rule
 
 The video therefore follows the file's timeline (§The timing functions) exactly,
 shifted by any lead-in the capture adds before Play, and lays out the `neutral`
-greeting. A live viewing runs later by the platform's clip-end delay (rule 3).
-Its captions, as a track in the video or a sidecar file, are laid out by the same
+greeting. Its captions, as a track in the video or a sidecar file, are laid out by the same
 timeline. A capture writes no file when a voiced cue starts more than half a
 frame from where the timeline puts it, when a slide is not on screen from the
 first frame at or after its timeline start, or when narration has not finished.
 
-Video export covers decks. A tour's actions are not part of it.
+A deck or a tour may export to video, as the user chooses, as either may export to a player. The same guarantees
+hold for each; a tour's video shows its actions as the tour's player plays them.
 
 *Informative:* Lattice's `lattice video` is the reference capture; how it works
 is in `engineering/pipeline.md` §6, and its encoder, muxer and frame rate are

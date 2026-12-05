@@ -300,6 +300,10 @@ this spec.
 each fence's library and component; the config schema stays
 with that library, so this prose spec stays stable as those options evolve.
 
+Anything after a fence's name on its opening line is reserved for a [Segno](https://github.com/Laticent/lattice/blob/main/spec/SEGNO-1.0.md) record (`{…}`), the
+notation every other Lattice value uses, which a later version may read: ```` ```gantt {title="Q3"} ````. A 1.0 reader
+ignores it.
+
 A fence whose language this spec and its registries do not name stays a code block: an unknown fence is never an
 error. The list of fences is published in `dist/docs/grammar.json`.
 
@@ -454,25 +458,22 @@ Four rules hold for every form:
    left alone.
 3. **Only inline code.** A fenced or indented code block is never read as notation, and
    neither is any span when the deck sets `inline-code: literal` (§4.2).
-4. **A data slot owns its spans.** A component MAY declare a **data slot**: a place in its
-   content (in LFM 1.0, its list rows) where a span is that component's data rather than inline
-   notation. A span in a declared data slot MUST NOT render as a pill, mark, spark or icon,
-   even when it would parse as one: on a flowchart, `` - Start `{diamond, c2}` `` styles the
-   node and draws no pill. The slot's grammar reads the span, and a span it cannot read is
-   that grammar's finding, not a `pill-literal` one. A span the component does not consume
-   stays the code it is. A span outside every declared slot is notation as above. Rule 2
-   still applies first: an escaped span is code in a data slot too.
+4. **A chart's list and table are its data.** On a chart (a component in the `chart` bucket of
+   `components.json`), the slide's list and table carry the chart's data, and every span of inline
+   code in them is part of that data: a further value the chart reads, never inline notation. Such a
+   span MUST NOT render as a pill, mark, spark or icon, even when it would parse as one: on a
+   flowchart, `` - Start `{diamond, c2}` `` styles the node and draws no pill. A chart's legend and
+   key are their own constructs (a label list, `@legend{…}`), not its data. The slot's grammar reads the span, and a span it cannot read is
+   that grammar's finding, not a `pill-literal` one. A span outside a chart's list and table is
+   notation as above. Rule 2 still applies first: an escaped span is code in a chart's data too.
    `grammar.json` publishes each component's slots as `dataSlots` (§4.1). `sits` names where
    the slot reads: `list-rows` is every list item on the slide, at any depth. An optional
    `rowDepth` narrows that: the slot owns only the slide's first list, and only to the depth
    it names, counting a top-level item as depth 1. `rowDepth` gives a `default` and may give
    a depth per modifier (`{ "default": 2, "tiered": 3 }`); a modifier present on the slide
    wins over the default. A row below that depth is not in the slot, so its spans are
-   notation. Which components declare a slot, and what each slot reads, belongs to the
-   component grammar that `grammar.json` publishes. A slot is never added where a deck
-   already has spans: on a component that already exists it would change what those spans
-   render (EXTENDING §7). A new data slot comes with a new component, or applies only under a
-   new variant.
+   notation. A new chart reads its list and table as data from its first version, so no
+   deck's spans ever change meaning under it (EXTENDING §7).
 
 - **Degrades to:** inline code showing the span as written. A reader of the raw Markdown
   sees `{BETA, tag, c4}` or `~{12 14 17}`. **L0-clean.**
@@ -493,8 +494,10 @@ The value is a space-separated list of lens ids. A bare id or `+id` puts the sli
 the lenses a deck defines; its shape is in the settings registry (§4.2).
 
 A tag changes a lens only where it differs from the lens's start: a lens that starts with every slide drops a slide
-tagged `-id`, and a lens that starts with none adds a slide tagged `+id`. So a value that names one id both ways keeps
-both tokens, and only the one that differs from that lens's start counts.
+tagged `-id`, and a lens that starts with none adds a slide tagged `+id`. A slide whose tags name one id both ways
+(`brief -brief`) contradicts itself: every reader leaves it out of that lens, whatever the lens starts with, and an L2
+tool reports it as a warning. Leaving it out is the safe failure: a slide its author also marked as not for an
+audience never reaches that audience.
 
 A lens tag says who a slide is for, which an exported deck should not reveal: a renderer MUST NOT copy it into rendered
 or exported output. Which lenses a deck has, and how a host shows one, belong to the host.
