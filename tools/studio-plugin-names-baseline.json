@@ -25,27 +25,12 @@
       "katex": 4,
       "mermaid": 1
     },
-    "docs/src/components/studio/mastro-agent.ts": {
-      "mermaid": 5
-    },
-    "docs/src/components/studio/mastro.ts": {
-      "mermaid": 3
-    },
     "docs/src/components/studio/asset-bundle.ts": {
       "anima": 3,
       "mermaid": 2
     },
-    "docs/src/components/studio/export/deck-export.js": {
-      "mermaid": 8
-    },
     "docs/src/components/studio/library/gallery-gate.ts": {
       "mermaid": 5
-    },
-    "docs/src/components/studio/mermaid-check.ts": {
-      "mermaid": 1
-    },
-    "docs/src/components/studio/mermaid-parse.ts": {
-      "mermaid": 7
     },
     "docs/src/components/studio/motion-sheet.ts": {
       "anima": 4

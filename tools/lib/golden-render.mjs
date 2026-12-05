@@ -73,9 +73,9 @@ export function goldenForGallery(galleryMd, theme) {
   return galleryMd.replace(/\.gallery\.md$/, `.gallery.${theme}.pdf`);
 }
 
-// Which CLI flags a tree understands. `--size deck` (render exactly the size the deck declares) arrived with the HD default for a
-// 4K deck (lib/core/export-canvas.js); a tree from before it has neither the default nor the flag, so asking it for the flag is an
-// error, and it has nothing to opt out of. The golden-diff job renders the BASE tree with these functions too.
+// Which CLI flags a tree understands. `--size deck` (render exactly the size the deck declares) arrived with lib/core/export-canvas.js,
+// when the CLI lowered a 4K deck to HD by default (it keeps the deck's size since 2026-12-05); a tree from before it has neither that
+// default nor the flag, so asking it for the flag is an error, and it has nothing to opt out of. The golden-diff job renders the BASE tree with these functions too.
 function deckSizeArgs(root) {
   return existsSync(join(root, 'lib', 'core', 'export-canvas.js')) ? ['--size', 'deck'] : [];
 }

@@ -35,7 +35,7 @@
   --on-accent: light-dark(#ffffff, #010025);
   --pass: light-dark(#1f7a4d, #6aa17f);
   --fail: light-dark(#c0392b, #d97a6b);
-  --warn: light-dark(#a66200, #cb9763);
+  --warn: light-dark(#9e5d00, #cb9763);
   --info: light-dark(#265a8e, #789cc3);
   --mute: light-dark(#515967, #b7bec9);
   --on-mark: #FFFFFF;

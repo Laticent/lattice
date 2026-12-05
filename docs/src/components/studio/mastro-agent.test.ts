@@ -10,7 +10,7 @@ import { agentLibrary, agentLibraryInventory } from './agent-library';
 import { checkerNote, finalizeAgent, init as initChatAgent } from './chat-agent';
 import { FRONT_MATTER_KEYS } from './editor-complete';
 import { applyProposedEditsChecked, chatAgentDeps, loadMastroAuthoring } from './mastro';
-import { type AgentComplete, type AgentLibrary, buildAgentSystem, CANON_CARD_LINE, createToolbox, deckBrief, deckForTurn, deckSlides, GUIDE_TOPICS, INLINE_DECK_CHARS, isBlockKey, isOnRequestKey, mdSections, proposalFromDraft, runAgentLoop, slideWords, type ToolCall } from './mastro-agent';
+import { type AgentComplete, type AgentLibrary, buildAgentSystem, CANON_CARD_LINE, createToolbox, type DeckCheck, deckBrief, deckForTurn, deckSlides, GUIDE_TOPICS, INLINE_DECK_CHARS, isBlockKey, isOnRequestKey, mdSections, proposalFromDraft, runAgentLoop, slideWords, type ToolCall } from './mastro-agent';
 
 beforeAll(async () => {
 	await loadMastroAuthoring();
@@ -536,7 +536,7 @@ describe('the toolbox', () => {
 	});
 
 	it('checks the DRAFT with the host checker, errors first, and flags slides over budget', async () => {
-		const check = vi.fn(async () => ({ findings: [{ slide: 1, severity: 'warning', rule: 'w', message: 'meh' }, { slide: 2, severity: 'error', rule: 'e', message: 'broken' }], diagrams: [{ slide: 3, message: 'Parse error' }] }));
+		const check = vi.fn(async () => ({ findings: [{ slide: 1, severity: 'warning', rule: 'w', message: 'meh' }, { slide: 2, severity: 'error', rule: 'e', message: 'broken' }], checks: [{ plugin: 'mermaid', title: 'Mermaid diagrams', diagnostics: [{ slide: 3, id: 'mermaid/parse', message: 'Parse error' }] }] }));
 		const tb = toolbox({ check, slideWordBudget: 3 });
 		await tb.run('edit_slides', JSON.stringify({ edits: [{ action: 'replace', slide: 3, body: '<!-- @meta{layout=content} -->\n## Next steps\n\n- Hire five more people' }], summary: 'Test edit' }));
 		const out = await tb.run('check_deck', '{}');
@@ -546,6 +546,19 @@ describe('the toolbox', () => {
 		expect(out).toContain('Parse error');
 		expect(out).toContain('Over the 3-word slide budget:');
 		expect(out).toContain('slide 3 (6w)');
+	});
+
+	it("says a plugin's fences were NOT checked when its check gave no answer, under the plugin's title", async () => {
+		const T = '`'.repeat(3);
+		const check = vi.fn(async (): Promise<DeckCheck> => ({ findings: [], checks: [], unchecked: ['Mermaid diagrams'] }));
+		const tb = toolbox({ check });
+		await tb.run('edit_slides', JSON.stringify({ edits: [{ action: 'replace', slide: 1, body: `## Flow\n\n${T}mermaid\nflowchart LR\n  A --> B\n${T}` }], summary: 'Add a flow' }));
+		const out = await tb.run('check_deck', '{}');
+		expect(out).toContain('Mermaid diagrams: not checked');
+		expect(out).toContain('Do not say they pass');
+		// Checked and clean: no such line.
+		check.mockImplementation(async () => ({ findings: [], checks: [{ plugin: 'mermaid', title: 'Mermaid diagrams', diagnostics: [] }], unchecked: [] }));
+		expect(await tb.run('check_deck', '{}')).not.toContain('not checked');
 	});
 
 	it('says plainly when no checker is available rather than calling the deck clean', async () => {

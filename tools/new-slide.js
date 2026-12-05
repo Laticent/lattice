@@ -23,7 +23,9 @@
 
 
 
-const { loadAll, groupByFunction, FUNCTIONS } = require('../lib/components');
+// The catalog logic is lib/components/catalog.js, shared with the published `lattice layouts`
+// command, so this script and the CLI print the same list and the same skeletons (HARD RULE #1).
+const catalog = require('../lib/components/catalog');
 
 function usage(stream) {
   const out = stream || process.stderr;
@@ -34,36 +36,19 @@ function usage(stream) {
     '  node tools/new-slide.js --help             show this message',
     '',
     'Try `node tools/new-slide.js --list` to see what is available.',
+    'Outside this repository: lattice layouts, lattice layouts skeleton <name>.',
     '',
   ].join('\n'));
 }
 
 function listAll() {
-  const manifests = loadAll();
-  const groups = groupByFunction(manifests);
-  const lines = [];
-  lines.push(`Lattice components — ${manifests.length} layouts across ${FUNCTIONS.length} function families.\n`);
-  for (const fn of FUNCTIONS) {
-    const items = groups[fn];
-    if (!items.length) continue;
-    lines.push(`${fn.toUpperCase()}`);
-    const widest = Math.max(...items.map((m) => m.name.length));
-    for (const m of items) {
-      lines.push(`  ${m.name.padEnd(widest)}  ${m.description}`);
-    }
-    lines.push('');
-  }
-  return lines.join('\n');
+  return catalog.formatList(catalog.listLayouts());
 }
 
 function emitSkeleton(name) {
-  const manifests = loadAll();
-  const match = manifests.find((m) => m.name === name);
-  if (!match) {
-    const similar = manifests
-      .map((m) => m.name)
-      .filter((n) => n.includes(name) || name.includes(n))
-      .slice(0, 5);
+  const text = catalog.skeletonFor(name);
+  if (text === undefined) {
+    const similar = catalog.similarNames(name, catalog.listLayouts().map((m) => m.name));
     let msg = `error: unknown component "${name}"\n`;
     if (similar.length) {
       msg += `did you mean: ${similar.join(', ')}?\n`;
@@ -73,8 +58,7 @@ function emitSkeleton(name) {
     process.stderr.write(msg);
     return 1;
   }
-  process.stdout.write(match.skeleton);
-  if (!match.skeleton.endsWith('\n')) process.stdout.write('\n');
+  process.stdout.write(text);
   return 0;
 }
 

@@ -63,6 +63,8 @@ const FMT = new Set([...literals(between(read('lib/authoring/code-format/fmt-cli
 // migrate: each form's parser names its known flags in one list after `!['--check'`; both take -h and --help.
 const migrateFlags = (rel) => new Set([...literals(between(read(rel), "a.startsWith('--') && ![", '.includes(a)')), '-h', '--help']);
 const MIGRATE = { meta: migrateFlags('lib/cli/migrate-meta.mjs'), notes: migrateFlags('lib/cli/migrate-notes.mjs') };
+// layouts: its list parser reads each option as `a === '--x'` (lib/cli/layouts.js); --help and -h are read before it.
+const LAYOUTS = new Set([...read('lib/cli/layouts.js').matchAll(/a === '(--?[A-Za-z][\w-]*)'/g)].map((m) => m[1]));
 // The verbs lattice.js dispatches on its first word. `__complete` is the hidden protocol command, never offered.
 const DISPATCHED = new Set([...read('lattice.js').matchAll(/process\.argv\[2\] === '([\w-]+)'/g)].map((m) => m[1]).filter((v) => v !== '__complete'));
 const LISTED = new Set(C.SUBCOMMANDS.map(([name]) => name));
@@ -112,6 +114,24 @@ describe('drift: Tab offers every option the CLI accepts', () => {
     // Failing arm: --back is a notes flag only.
     assert.ok(!offered(['migrate', 'meta'], '--').has('--back'), 'meta offers --back');
     assert.ok(!offered(['migrate', 'notes', '--back', 'a.md'], '--').has('--back'), 'migrate re-offers --back');
+  });
+
+  test('lattice layouts', () => {
+    assert.ok(LAYOUTS.size >= 6 && LAYOUTS.has('--charts'), 'the layouts parser moved');
+    assert.deepEqual(missing(LAYOUTS, [['layouts'], ['layouts', 'list']]), []);
+    assert.deepEqual(missing(new Set([...LAYOUTS, '--not-a-layouts-flag']), [['layouts']]), ['--not-a-layouts-flag']);
+    // The commands, then the names each takes: a layout for skeleton, any docs name for docs.
+    assert.deepEqual([...offered(['layouts'], '')], C.LAYOUTS_COMMANDS.map(([c]) => c));
+    assert.ok(offered(['layouts', 'skeleton'], 'cards-').has('cards-grid'));
+    assert.ok(!offered(['layouts', 'skeleton'], 'plugin/').size, 'skeleton offers plugins');
+    assert.ok(offered(['layouts', 'docs'], 'plugin/').has('plugin/mermaid'));
+    assert.ok(offered(['layouts', 'docs'], '').has('registers'));
+    assert.ok(offered(['layouts', '--function'], '').has('comparison'));
+    assert.ok(offered(['layouts'], '--function=comp').has('--function=comparison'));
+    // --charts and --no-charts exclude each other.
+    assert.ok(!offered(['layouts', 'list', '--charts'], '-').has('--no-charts'), 'offers --no-charts after --charts');
+    // One name only: nothing after it.
+    assert.equal(offered(['layouts', 'docs', 'quote'], '').size, 0);
   });
 
   test('Tab lists every verb lattice.js dispatches, and no verb it does not', () => {
@@ -331,7 +351,7 @@ for c in "\${COMPREPLY[@]}"; do printf '%s\\n' "$c"; done`;
       const p = t('lattice -p ', ['lattice', '-p', '']);
       assert.ok(p.includes('indaco') && p.includes('cuoio') && p.length >= 30, p.join(' '));
       assert.deepEqual(t('lattice pack', ['lattice', 'pack']), ['packages']);
-      assert.deepEqual(t('lattice ', ['lattice', '']), ['completion', 'deck.md', 'decks', 'fmt', 'lint', 'mcp', 'migrate', 'my deck.md', 'packages', 'sp dir', 'video']);
+      assert.deepEqual(t('lattice ', ['lattice', '']), ['completion', 'deck.md', 'decks', 'fmt', 'layouts', 'lint', 'mcp', 'migrate', 'my deck.md', 'packages', 'sp dir', 'video']);
       assert.deepEqual(t('lattice video ', ['lattice', 'video', '']), ['deck.md', 'decks', 'my deck.md', 'packages', 'sp dir', 'talk.html']);
     });
 
