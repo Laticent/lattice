@@ -972,6 +972,7 @@
   --print-div-8: #575757; --print-on-div-8: #FFFFFF;
   --print-div-9: #484848; --print-on-div-9: #FFFFFF;
   --print-seq-empty: #E6E6E6; --print-div-empty: #E6E6E6;
+  --print-div-low-texture: url(#latt-div-hatch-1);
   --print-seq-text-1: #6F6F6F; --print-seq-text-2: #595959; --print-seq-text-3: #434343; --print-seq-text-4: #2E2E2E;
   /* ── end ramps · print band ── */
 

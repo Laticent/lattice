@@ -196,7 +196,8 @@
     "--info-bg",
     "--mute-bg",
     "--pass-bg",
-    "--warn-bg"
+    "--warn-bg",
+    "--div-low-texture"
   ],
   "render": {
     "parity": "equivalent",

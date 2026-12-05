@@ -226,6 +226,7 @@
   --on-div-9: light-dark(#FFFFFF, #000000);
   --seq-empty: light-dark(#E6E6E6, #040404);
   --div-empty: light-dark(#E6E6E6, #161616);
+  --div-low-texture: url(#latt-div-hatch-1);
   --seq-text-1: light-dark(#6F6F6F, #848484);
   --seq-text-2: light-dark(#595959, #9C9C9C);
   --seq-text-3: light-dark(#434343, #B5B5B5);
