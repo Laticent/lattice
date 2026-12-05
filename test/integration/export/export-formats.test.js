@@ -219,6 +219,25 @@ describe('export-formats', () => {
     assert.ok(!forced[1].equals(light[1]), 'the content slide under --image-mode dark is the light render');
   });
 
+  // The light half of the same rule: a deck that declares `color-mode: dark`, forced light, matches the deck that
+  // declares `color-mode: light`. Before, it got the light palette but kept the `dark` slide class.
+  test('.png --image-mode light on a dark deck renders exactly as color-mode: light', () => {
+    const dir = tmpDir();
+    const body = '\n<!-- @meta{layout=title} -->\n\n# Light\n\n---\n\n<!-- @meta{layout=content} -->\n\n## A content slide\n\nIts canvas follows the mode.\n';
+    const dark = path.join(dir, 'dark.md');
+    const light = path.join(dir, 'light.md');
+    fs.writeFileSync(dark, `---\ntheme: cuoio\ncolor-mode: dark\n---\n${body}`);
+    fs.writeFileSync(light, `---\ntheme: cuoio\ncolor-mode: light\n---\n${body}`);
+    const render = (md, out, extra = []) => {
+      const r = runNodeSync(EMULATOR, [md, path.join(dir, out), '--quiet', ...extra], { cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...WATCH });
+      assert.equal(r.status, 0, `lattice failed: ${r.stderr}`);
+      return [1, 2].map((n) => fs.readFileSync(path.join(dir, `${out.replace(/\.png$/, '')}.00${n}.png`)));
+    };
+    const forced = render(dark, 'forced.png', ['--image-mode', 'light']);
+    const wanted = render(light, 'wanted.png');
+    for (const [i, png] of forced.entries()) assert.ok(png.equals(wanted[i]), `slide ${i + 1}: --image-mode light on a dark deck differs from color-mode: light`);
+  });
+
   test('--image-mode on an output it cannot apply to warns', () => {
     const r = run(path.join(tmpDir(), 'deck.pdf'), ['--image-mode', 'dark']);
     assert.equal(r.status, 0);
