@@ -52,7 +52,7 @@ import { useFocus } from '@/lib/fuoco/react';
 import { applyTag, catalogFromComponents, type LensDef, type LensRegistry, lensIndices, parseLensRegistry, taggedLensIds, upsertLensRegistry } from '@/lib/lente-host';
 import { fillFromConnections, SELECTION_FILLED_EVENT } from '@/lib/model-selection.js';
 import { normalizeSourceText } from '@/lib/normalize-source-text';
-import { actionLive, actionRaise, dismissActionNotice, dismissNotice, notify, notifyAction, notifySticky } from '@/lib/notify';
+import { actionLive, actionRaise, dismissActionNotice, dismissNotice, type NoticeHandle, notify, notifyAction, notifySticky } from '@/lib/notify';
 import { analysisText } from '@/lib/payload-elision';
 import { followDeckAdmission, PLUGIN_DEFAULTS_EVENT } from '@/lib/plugin-admission';
 import { termEntries } from '@/lib/resolve-narration';
@@ -4063,8 +4063,10 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// Only panels whose lesson copes with the panel already being open: Coach and Slide settings.
 	// An OPENING, not a state: a panel restored open on load was not just opened by anyone, so the
 	// first render only records where each panel stands.
+	// An offer is about its panel, so it closes with it: Coach's offer used to stay up after the person moved on to Chat.
 	const slideSettingsOpen = activeSettings === 'slide';
 	const wasOpen = React.useRef<Record<string, boolean> | null>(null);
+	const offerShown = React.useRef<Record<string, [NoticeHandle, number]>>({});
 	React.useEffect(() => {
 		const offers: [boolean, string, string, string][] = [
 			[coachOpen, 'coach', 'coach', 'New to Coach? A short lesson shows you around.'],
@@ -4074,9 +4076,15 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		wasOpen.current = Object.fromEntries(offers.map(([open, panel]) => [panel, open]));
 		if (!before) return;
 		for (const [open, panel, lesson, message] of offers) {
+			const shown = offerShown.current[panel];
+			if (!open && shown) {
+				dismissActionNotice(...shown);
+				delete offerShown.current[panel];
+			}
 			if (!open || before[panel] || lessonActive || demoActive || wasOffered(panel) || doneLessons().has(lesson)) continue;
 			markOffered(panel);
-			notifyAction(message, { label: 'Show me', onClick: () => startLesson(lesson) });
+			const handle = notifyAction(message, { label: 'Show me', onClick: () => startLesson(lesson) });
+			offerShown.current[panel] = [handle, actionRaise()];
 		}
 	}, [coachOpen, slideSettingsOpen, lessonActive, demoActive, startLesson]);
 	// Search is where lessons are found, so opening it fetches the lesson voice. Ready by the pick,
@@ -9752,7 +9760,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					<ChatDraftPreview draft={chatDraft} current={source} variant="sheet" onClose={closeChatDraft} frameStyle={{ aspectRatio: `${previewRatio[0]} / ${previewRatio[1]}` }} render={{ options, paletteOverride: preview.paletteOverride, extraTheme: preview.extraTheme, modeOverride: preview.modeOverride, extraCss: previewExtraCss, webOrigins: webAllowed }} />
 				</React.Suspense>
 			)}
-			<Toaster />
+			{/* Bottom-center, like every toaster (ui/sonner.tsx (5)), but lifted over the slide strip while it is on
+			    screen (--studio-toast-lift, toast-lift.ts): a toast there covered the first slide's pill (#3782 A5). */}
+			<Toaster offset={{ bottom: 'calc(24px + var(--studio-toast-lift, 0px))' }} mobileOffset={{ bottom: 'calc(16px + var(--studio-toast-lift, 0px))' }} />
 		</div>
 		</PanelNav>
 	);

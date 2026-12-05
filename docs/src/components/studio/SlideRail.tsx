@@ -25,6 +25,7 @@ import { wheelSideways } from '@/lib/wheel-sideways';
 import { slideSourceHidden } from '../../../../lib/diagnostics/slice-equivalence-core.mjs';
 import { slideClass, slideClasses, slideTitle } from '../../lib/deck-lint';
 import { type LiveColor, liveColor } from './live/live-model';
+import { liftToastsOver } from './toast-lift';
 
 // Labels by section text. Bounded by clearing, not by eviction order: the working set is the
 // deck's own slides, so a cap far above any real deck only ever trips on a deck switch.
@@ -130,6 +131,7 @@ export const SlideRail = React.memo(function SlideRail({ hub, index, view, readL
 	// has scrolled the rail by hand.
 	const observerRef = React.useRef<ResizeObserver | null>(null);
 	const wheelOffRef = React.useRef<(() => void) | null>(null);
+	const liftOffRef = React.useRef<(() => void) | null>(null);
 	const navCallback = React.useCallback(
 		(nav: HTMLElement | null) => {
 			observerRef.current?.disconnect();
@@ -137,6 +139,9 @@ export const SlideRail = React.memo(function SlideRail({ hub, index, view, readL
 			// A mouse wheel over the pills scrolls them sideways (lib/wheel-sideways.ts).
 			wheelOffRef.current?.();
 			wheelOffRef.current = nav ? wheelSideways(nav) : null;
+			// Toasts rise over the strip's row while it is on screen, so none covers a pill (toast-lift.ts).
+			liftOffRef.current?.();
+			liftOffRef.current = nav ? liftToastsOver(nav.parentElement ?? nav) : null;
 			navRef.current = nav;
 			center(nav, false);
 			if (nav && !nav.clientWidth && typeof ResizeObserver !== 'undefined') {
