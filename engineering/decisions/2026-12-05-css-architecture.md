@@ -256,6 +256,24 @@ The reviews' probes, checked against this: the prefix A/B (reported 53→44 ms p
 holds in direction and size; the layout probe (reported 1,273→592 ms layout) holds; the microbenchmark that made
 selector shape look like a 5× lever does not carry over to the real sheet.
 
+### 2.10 The Studio (measured)
+
+The Studio already mounts only the slides in view (the virtual filmstrip, `docs/src/playground/virtual-window.js`), so
+§2.9's layout lever is already there, and stronger. `npm run perf:startup` on a fresh `docs` build (`45dec83c1`),
+40-slide saved deck, 10 runs each, median seconds to the correct slide · to a usable workspace:
+
+| Profile | Cold | Reload |
+|---|---|---|
+| Desktop | 0.99 · 1.34 | 0.74 · 1.19 |
+| Phone (4x CPU, 80 ms, 6 Mbit/s) | 4.33 · 4.92 | 2.61 · 3.73 |
+
+A cold phone load moves 2,096 KiB in 298 requests, and the host page alone takes 2.46 s before the slide frame starts.
+One traced cold load at 4x CPU (`/studio/`, 390 px, 5 loads, median renderer main-thread CPU) spent about 543 ms in
+script, 112 ms in style recalc, 31 ms parsing CSS and 42 ms in layout (script events may nest, so that figure is an upper
+bound). **In the Studio, CSS is roughly a fifth of main-thread work and the network and script dominate a cold phone
+load.** The edit-to-screen bench (`docs/scripts/frame-bench.mjs`) fails on main, so typing speed is unmeasured
+(`followups.d/3817-p2-frame-bench-cannot-find-editor.md`).
+
 ## 3. The cause
 
 **Selectors carry precedence.** A selector should say *where*. In this sheet it also says *who wins*: `:where()` to lose,
