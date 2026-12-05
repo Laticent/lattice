@@ -59,9 +59,8 @@ import { everySlideHidden } from '../../../../../lib/diagnostics/slice-equivalen
 // A DEFAULT import, destructured below: a CommonJS leaf, served in dev by the shim that emits
 // only `export default` (docs/src/plugins/vite-cjs-lib-dev.mjs).
 import emojiFacesCore from '../../../../../lib/fonts/emoji-faces.js';
+import { STUDIO_FIGURES } from '../../../../../lib/plugins/figures.generated.mjs';
 import { PENDING_FIGURES, releaseFigure } from '../../../../../lib/plugins/host-browser.mjs';
-import { bakedFigureOpenTag } from '../../../../../lib/plugins/mermaid/shared/baked-figure-tag.mjs';
-import initDirectiveCore from '../../../../../lib/plugins/mermaid/shared/init-directive.js';
 import { themeChain } from '../../../../../lib/theme/chain.mjs';
 import { THEME_EDGES } from '../../../../../lib/theme/edges.generated.mjs';
 import { exportInFlight } from '../../../lib/device-lite.js';
@@ -77,7 +76,6 @@ import { settleSlideDraw } from './settled-canvas.js';
 
 const { resolveOverflowMarker, stripMarkerForLevel } = overflowMarkerCore;
 const { equalizeCardTags } = cardTagEqualizeCore;
-const { authorPinsTheme } = initDirectiveCore;
 
 /** The type lib/core/export-settings.js writes and the runtime reads (`EXPORT_SETTINGS_TYPE`). */
 const EXPORT_SETTINGS_BLOCK = dataBlockCore.dataBlock('application/lattice-export-settings');
@@ -918,40 +916,44 @@ async function slideChannelRecord(html) {
 	return notesCore.slideNoteRecord(sections);
 }
 
-/** Each top-level slide's `style` attribute as the engine wrote it (null when it has none), in
- *  order, read with the depth-aware section walker so a `<section>` nested in a slide is not a slide. */
-// EVERY DRAWN MERMAID FIGURE LEAVES IN THE `figure-baked` SHAPE, the CLI's (lib/plugins/mermaid/
-// shared/baked-figure-tag.mjs): one `div.mermaid-svg[data-lattice-figure][data-mmd-idx]` holding the baked
-// svg, in place of the live pair the browser pass draws into (the source `<pre>` and its sibling
-// `.mermaid`). The pair shipped here until 2026-10-17, and it was the only difference left between
-// the two hosts' files for a deck with diagrams (decisions/2026-10-16-player-as-library-audit.md
-// §11.9). mermaid.styles.css styles both shapes, so the figure keeps its look.
+// EVERY DRAWN FIGURE OF A PLUGIN THAT BAKES (`figure-baked`) LEAVES IN THE CLI'S SHAPE, built by the plugin's own
+// `figure` role (lib/plugins/figures.generated.mjs; spec/LPM.md §4.9): one wrapper holding the baked svg (the
+// diagram plugin's `div.mermaid-svg[data-lattice-figure][data-mmd-idx]`), in place of the live pair the browser pass
+// draws into (the source `<pre>`, tagged with the host's `data-lattice-hydrate`, and its sibling
+// `[data-lattice-figure]`). The pair shipped here until 2026-10-17, and it was the only difference left between the two
+// hosts' files for a deck with diagrams (decisions/2026-10-16-player-as-library-audit.md §11.9). The plugin's styles
+// style both shapes, so the figure keeps its look. This names no plugin: the table does.
 //
-// `data-mmd-idx` is the figure's place in the shared kernel's walk (lib/plugins/mermaid/shared/render-diagrams.js),
-// which runs in document order and counts EVERY fence, drawn or not: the CLI pushes each walked
-// fence before it renders (mermaid.bake.js `MERMAID_REBAKE_DEFS`). So it is the fence's index among
-// all Mermaid fences in the document, not the svg's id number: the browser pass refuses an over-long
-// fence before it takes a counter value, so `lattice-mmd-<n>` and the index part ways after one. A
-// figure that did not draw keeps its source `<pre>`, as it ships from the CLI (`mermaidFallbackPre`),
-// and is already counted as failed; such a deck is not byte-identical across hosts in any case.
-function bakedMermaidFigures(doc) {
-	const fences = [...doc.querySelectorAll('pre[data-lattice-hydrate="mermaid"]')];
-	fences.forEach((pre, idx) => {
-		if (pre.getAttribute('data-lattice-settle') !== 'rendered') return;
-		const fig = pre.nextElementSibling;
-		if (fig?.getAttribute('data-lattice-figure') !== 'mermaid') return;
-		const svg = fig.querySelector(':scope > svg');
-		if (!svg) return;
-		const holder = doc.createElement('div');
-		holder.innerHTML = `${bakedFigureOpenTag({ name: 'mermaid', pinned: authorPinsTheme(pre.textContent || ''), idx })}</div>`;
-		const wrap = holder.firstElementChild;
-		if (!wrap) return;
-		wrap.append(svg);
-		pre.replaceWith(wrap);
-		fig.remove();
-	});
+// `idx` is the fence's place among ALL of its plugin's fences in the document, drawn or not, in document order: the
+// order the CLI's bake walks them (the diagram plugin's shared/render-diagrams.js, `MERMAID_REBAKE_DEFS`), not the
+// svg's id number, since the browser pass refuses an over-long fence before it takes a counter value. A figure that did
+// not draw keeps its source `<pre>`, as it ships from the CLI, and is already counted as failed; such a deck is not
+// byte-identical across hosts in any case.
+function bakedPluginFigures(doc) {
+	for (const plugin of STUDIO_FIGURES) {
+		const fences = [...doc.querySelectorAll('pre[data-lattice-hydrate]')].filter((pre) => pre.getAttribute('data-lattice-hydrate') === plugin.plugin);
+		fences.forEach((pre, idx) => {
+			if (pre.getAttribute('data-lattice-settle') !== 'rendered') return;
+			const fig = pre.nextElementSibling;
+			if (fig?.getAttribute('data-lattice-figure') !== plugin.plugin) return;
+			const svg = fig.querySelector(':scope > svg');
+			if (!svg) return;
+			const holder = doc.createElement('div');
+			holder.innerHTML = `${plugin.openTag({ source: pre.textContent || '', idx })}</div>`;
+			const wrap = holder.firstElementChild;
+			if (!wrap) return;
+			wrap.append(svg);
+			pre.replaceWith(wrap);
+			fig.remove();
+		});
+	}
 }
 
+/** Each baking plugin's `figure`, by plugin name: the figure marker's value. */
+const FIGURE_OF = new Map(STUDIO_FIGURES.map((f) => [f.plugin, f]));
+
+/** Each top-level slide's `style` attribute as the engine wrote it (null when it has none), in
+ *  order, read with the depth-aware section walker so a `<section>` nested in a slide is not a slide. */
 async function slideOpenAttrs(html) {
 	// No slide, nothing to restore, and no reason to load the authoring bundle for it.
 	if (!/<section\b/i.test(String(html || ''))) return [];
@@ -1086,7 +1088,7 @@ function finishBake(doc, { authoredAttrs, bakeSvg, win, freezeTokens, playerBake
 	unhideMeasuringLists(doc);
 	const sections = [...doc.querySelectorAll('.lattice > section')];
 	if (!sections.length) return null;
-	// Counted BEFORE `bakedMermaidFigures` swaps each drawn Mermaid pair for the baked figure,
+	// Counted BEFORE `bakedPluginFigures` swaps each drawn pair for the baked figure,
 	// while the source `<pre>` still carries the settle state. Every runtime-drawn figure, whichever
 	// plugin drew it, is `rendered` or it ships as source.
 	let diagrams = 0;
@@ -1097,7 +1099,7 @@ function finishBake(doc, { authoredAttrs, bakeSvg, win, freezeTokens, playerBake
 	}
 	// The baked shape BEFORE the bake measures, for the player: the bake turns each HTML label into
 	// SVG text at the position it measures on the live svg, which lays out under its wrapper's CSS.
-	if (playerBake) bakedMermaidFigures(doc);
+	if (playerBake) bakedPluginFigures(doc);
 	// EACH SLIDE'S `style` BACK TO THE ENGINE'S, before the bake measures. Every inline style the
 	// frame wrote onto a slide is frame chrome — the FIT agent's transform, the runtime's
 	// `--_sec-1cqi` size stamps — and none of it belongs in a file.
@@ -1151,16 +1153,11 @@ function finishBake(doc, { authoredAttrs, bakeSvg, win, freezeTokens, playerBake
 	// The host's figure marker (plugin-system phase D), written by every drawn plugin's runtime pass
 	// and bake alike — never a plugin's own output class.
 	const svgs = doc.querySelectorAll('[data-lattice-figure] > svg');
-	// A MERMAID ROOT IS FINISHED THE WAY THE CLI'S WORKER FINISHES IT, for the player: the worker
-	// sets the root's background (shared/render-worker.js, kept for the image set's standalone
-	// files), which also makes the browser re-write the root's whole `style` attribute, and its
-	// XMLSerializer declares the xlink namespace. Both ride into the CLI's file.
+	// A BAKING PLUGIN'S ROOT IS FINISHED THE WAY THE CLI'S BAKE FINISHES IT, for the player: its `figure.finishRoot`
+	// (the diagram plugin's worker sets the root's background, which re-writes the root's whole `style`, and declares
+	// the xlink namespace; both ride into the CLI's file).
 	if (playerBake) {
-		for (const svg of svgs) {
-			if (svg.parentElement?.getAttribute('data-lattice-figure') !== 'mermaid') continue;
-			svg.style.backgroundColor = 'transparent';
-			svg.setAttributeNS('http://www.w3.org/2000/xmlns/', 'xmlns:xlink', 'http://www.w3.org/1999/xlink');
-		}
+		for (const svg of svgs) FIGURE_OF.get(svg.parentElement?.getAttribute('data-lattice-figure') ?? '')?.finishRoot?.(svg);
 	}
 	// COUNTED, not swallowed. An un-flattenable diagram keeps its `<foreignObject>`, the player's
 	// sanitizer strips it, and the diagram ships as shapes with no words — exactly the defect this

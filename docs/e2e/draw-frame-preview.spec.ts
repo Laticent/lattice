@@ -200,7 +200,7 @@ test('a Studio export draws Mermaid itself, never through the preview draw frame
 	test.skip(browserName !== 'chromium', 'the export path is the same code on every engine; one engine is enough to pin that the frame is not used');
 	test.setTimeout(240_000);
 	// Every draw the host takes leaves a mark. Tag each one with WHO asked, from the call stack at the mark: the preview
-	// frame's runtime (lattice-runtime.js) or the Studio's deck-wide diagram check (the mermaid-parse chunk, 3 s after
+	// frame's runtime (lattice-runtime.js) or the Studio's deck-wide plugin check (the plugin-checks-run chunk, 3 s after
 	// the deck settles). Anything else is the export. This replaces a wait for the draws to go quiet (a 3.5 s sleep
 	// inside a poll, HARD RULE #32): a background draw that lands during the export is now named, not miscounted.
 	await page.addInitScript(() => {
@@ -213,7 +213,7 @@ test('a Studio export draws Mermaid itself, never through the preview draw frame
 				Error.stackTraceLimit = 100;
 				const stack = new Error().stack ?? '';
 				Error.stackTraceLimit = limit;
-				w.__draws.push(/lattice-runtime/.test(stack) ? 'preview' : /mermaid-parse/.test(stack) ? 'check' : `other: ${stack.split('\n').slice(1, 6).join(' | ')}`);
+				w.__draws.push(/lattice-runtime/.test(stack) ? 'preview' : /plugin-checks-run/.test(stack) ? 'check' : `other: ${stack.split('\n').slice(1, 6).join(' | ')}`);
 			}
 			return mark(name, options);
 		}) as typeof performance.mark;

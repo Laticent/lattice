@@ -32,6 +32,8 @@ import { type AgentAssets, type AssetInfo, cleanCaption, listAssetsView, MAX_VIE
 import { type ChatAction, type ChatMode, CREATE_DECK_MAX_CHARS, CREATE_DECK_TITLE_MAX, DEFAULT_CHAT_MODE, outlineTitle, RENDER_SLIDE_MAX_PER_TURN, toolAllowed, toolsForMode, visibleTitle } from './chat-actions';
 import { buildChartSlide, CHART_KINDS } from './chat-chart';
 import { type ChatToolVars, chatToolCatalog, DECK_EDIT_TOOLS, USE_CASES } from './chat-tools.generated';
+// Types only: a value import would make plugin-checks.ts a chunk shared with this lazy agent, out of the Studio island's.
+import type { PluginCheck } from './plugin-checks';
 import { getSlideNote } from './slide-notes';
 
 type Edits = typeof import('@/components/studio/ai/mastro-edits.js');
@@ -80,9 +82,10 @@ function carriesForward(text: string): boolean {
 }
 
 /** What `check_deck` gets back from the host: the lint + review findings for a source,
- *  Mermaid's own parse errors, and each slide's fit from a real render of the source
- *  (undefined = not checked, never a guess). */
-export type DeckCheck = { findings: AgentFinding[]; diagrams?: { slide: number; message: string }[]; fit?: { slide: number; overflows: boolean; clipped: boolean; illegible: boolean; undrawn?: boolean; skipped?: boolean }[] };
+ *  each plugin's own check over its fences (a plugin with no entry was not checked), the titles of the plugins whose
+ *  fences are in the source but went unchecked, and each slide's fit from a real render of the source (undefined = not
+ *  checked, never a guess). */
+export type DeckCheck = { findings: AgentFinding[]; checks?: PluginCheck[]; unchecked?: string[]; fit?: { slide: number; overflows: boolean; clipped: boolean; illegible: boolean; undrawn?: boolean; skipped?: boolean }[] };
 
 /** The doc loaders the read tools sit on. Each resolves to raw Markdown or null. */
 export type AgentLibrary = {
@@ -341,7 +344,7 @@ export function promptFrontMatter(keys: readonly { key: string; info: string; gr
 
 /** The per-turn brief: front matter, an outline with word counts against the budget, and
  *  the deterministic findings. Volatile, so it rides the dynamic tail, never the prefix. */
-export function deckBrief(source: string, opts: { slideWordBudget?: number; profileLabel?: string; findings?: AgentFinding[]; diagrams?: { slide: number; message: string }[]; focus?: { slide: number; line?: string } | null }): string {
+export function deckBrief(source: string, opts: { slideWordBudget?: number; profileLabel?: string; findings?: AgentFinding[]; checks?: PluginCheck[]; focus?: { slide: number; line?: string } | null }): string {
 	const slides = deckSlides(source);
 	const budget = opts.slideWordBudget ?? 70;
 	const fm = innerFrontMatter(source).trim();
@@ -372,7 +375,7 @@ export function deckBrief(source: string, opts: { slideWordBudget?: number; prof
 		const line = String(f.line ?? '').trim().slice(0, 160);
 		parts.push(`The author is on slide ${f.slide} (${JSON.stringify(slideTitle(slides[f.slide - 1]))})${line ? `, caret on the line ${JSON.stringify(line)}` : ''}. "This slide" and "here" mean slide ${f.slide}.`);
 	}
-	if (opts.diagrams?.length) parts.push(`Mermaid parse errors (from Mermaid's own parser):\n${opts.diagrams.slice(0, 8).map((d) => `- slide ${d.slide}: ${JSON.stringify(String(d.message ?? ''))}`).join('\n')}`);
+	for (const c of opts.checks ?? []) if (c.diagnostics.length) parts.push(`${c.title}: problems the plugin's own check reported:\n${c.diagnostics.slice(0, 8).map((d) => `- slide ${d.slide}: ${JSON.stringify(String(d.message ?? ''))}`).join('\n')}`);
 	return parts.join('\n\n');
 }
 
@@ -943,6 +946,7 @@ export function createToolbox(opts: {
 		const rank = (s?: string) => (s === 'error' ? 0 : s === 'warning' || s === 'warn' ? 1 : 2);
 		const findings = [...(res.findings ?? [])].sort((a, b) => rank(a.severity) - rank(b.severity));
 		const errors = findings.filter((f) => rank(f.severity) === 0).length;
+		const checkDiagnostics = (res.checks ?? []).flatMap((c) => c.diagnostics);
 		const budget = opts.slideWordBudget ?? 70;
 		const over = deckSlides(draft)
 			.map((s, i) => ({ n: i + 1, w: slideWords(s) }))
@@ -969,7 +973,7 @@ export function createToolbox(opts: {
 		// asks the model to fix (checker). A finding with no slide is deck-level: the turn's
 		// only when it changed front matter.
 		const turnErrors =
-			findings.filter((f) => rank(f.severity) === 0 && (f.slide ? mine(f.slide) : fmTouched.size > 0)).length + (res.diagrams ?? []).filter((d) => mine(d.slide)).length + fitErrors;
+			findings.filter((f) => rank(f.severity) === 0 && (f.slide ? mine(f.slide) : fmTouched.size > 0)).length + checkDiagnostics.filter((d) => mine(d.slide)).length + fitErrors;
 		if (verdict) {
 			// Warnings, like errors, are reported only on the slides this turn wrote, so an
 			// untouched slide's old warning is not pinned on the change.
@@ -983,16 +987,16 @@ export function createToolbox(opts: {
 		}
 		const errs = errors + fitErrors;
 		const out = [`${errs} error${errs === 1 ? '' : 's'}, ${findings.length - errors} other finding${findings.length - errors === 1 ? '' : 's'}.`];
-		if (errs + (res.diagrams?.length ?? 0) > turnErrors) out.push(`${turnErrors} of the errors are on slides this turn changed; the rest were already in the deck — leave them unless the author asks.`);
+		if (errs + checkDiagnostics.length > turnErrors) out.push(`${turnErrors} of the errors are on slides this turn changed; the rest were already in the deck — leave them unless the author asks.`);
 		// Rule ids stay out: the model echoed them to the author ("metric-no-referent").
 		const line = (f: AgentFinding) => `- ${f.severity || 'info'}${f.slide ? ` slide ${f.slide}` : ''}: ${JSON.stringify(String(f.message ?? ''))}`;
 		const listed = scoped ? findings.filter((f) => (f.slide ? mine(f.slide) : fmTouched.size > 0)) : findings;
 		if (listed.length) out.push(listed.slice(0, FINDINGS_CAP).map(line).join('\n'));
 		if (scoped && findings.length > listed.length) out.push(`${findings.length - listed.length} other finding${findings.length - listed.length === 1 ? ' is' : 's are'} on slides this turn did not change — leave them unless the author asks.`);
-		// `undefined` means Mermaid's parser did not run (it failed to load), not that every
-		// diagram parsed — say so, or the model reports diagrams it never had checked as fine.
-		if (res.diagrams === undefined && /^\s*(`{3,}|~{3,})\s*mermaid\b/m.test(draft)) out.push("Mermaid diagrams were not checked: the parser did not run. Do not say they parse.");
-		if (res.diagrams?.length) out.push(`Mermaid parse errors:\n${res.diagrams.map((d) => `- slide ${d.slide}: ${JSON.stringify(String(d.message ?? ''))}`).join('\n')}`);
+		// A plugin with fences in the draft and no answer did not check them (its check could not run), which is not
+		// "they pass": say so, or the model reports figures it never had checked as fine. The host names them.
+		for (const title of res.unchecked ?? []) out.push(`${title}: not checked; the plugin's check did not run. Do not say they pass.`);
+		for (const c of res.checks ?? []) if (c.diagnostics.length) out.push(`${c.title}: problems the plugin's own check reported:\n${c.diagnostics.map((d) => `- slide ${d.slide}: ${JSON.stringify(String(d.message ?? ''))}`).join('\n')}`);
 		const unit = fitMapped ? 'slide' : 'section';
 		if (res.fit === undefined) out.push('Fit was not measured: the draft could not be rendered. Do not say the slides fit.');
 		else if (!misfits.length && !undrawn.length && skipped.length) out.push(`Fit, measured from a real render of the draft: ${measured.length ? `the ${measured.length} slide${measured.length === 1 ? '' : 's'} this turn changed fit` : 'no slide this turn changed needed a measure'}. The other ${skipped.length} slide${skipped.length === 1 ? ' was' : 's were'} not re-measured, so do not say the whole deck fits.`);
