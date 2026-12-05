@@ -8055,7 +8055,7 @@ const PLUGIN_MIGRATION_BUDGET = Object.freeze({ fenceWrappers: 0, pluginTokenNam
  * the-contract.md §5, §8.6). A plugin that hands a third-party library its theme reads type and color through the
  * host's design voice (`ctx.voice`, lib/plugins/host-voice.js), never on its own. This counts, in a LIBRARY ADAPTER's
  * own JavaScript (a plugin whose manifest brings a `payload` or a `vendor` library: today mermaid, function-plot and
- * math), the six shapes of working one out alone:
+ * math), the seven shapes of working one out alone:
  *
  *   getComputedStyle      a live read of the page's cascade
  *   getPropertyValue(     a custom property read off a declaration
@@ -8066,7 +8066,11 @@ const PLUGIN_MIGRATION_BUDGET = Object.freeze({ fenceWrappers: 0, pluginTokenNam
  *                         `fontSize: { literal: '14px' }`, `…TextSize: { literal: '18px' }`
  *   a font attribute      `.attr('font-size', 12)`, `setProperty('font-family', …)`, `style('font-size', …)`
  *
- * ENVELOPE. Comments are blanked first. `vendor/`, generated files and tests are out. A read that is LAYOUT
+ *   ctx.token(            a read through the host's raw token reader, which hands back any token by name
+ *
+ * ENVELOPE. A regex count catches the shapes code is written in, not deliberate obfuscation: a name assembled from
+ * pieces (`'-'+'-fs'`, `String.fromCharCode`) or a method looked up by a string passes. It is a ratchet on habit, not a
+ * sandbox; review and the plugin's own tests hold the rest. Comments are blanked first. `vendor/`, generated files and tests are out. A read that is LAYOUT
  * MEASUREMENT rather than voice (a box's size, a stage's reset, a hidden tooltip a library measures in) is listed in
  * SANCTIONED_VOICE_READS with its reason and a count, held exactly like the budget. Mermaid's colors are not counted
  * as voice here: its 166-key map names tokens without `--` and reads them through the host's reader, which is the
@@ -8091,6 +8095,9 @@ function adapterVoiceReads(root = ROOT, sanctions = SANCTIONED_VOICE_READS) {
     ['token string', /(?<!(?:set|remove)Property\(\s*)(['"`])--[a-z][\w-]*\1|(['"`])--\2\s*\+|`--\$\{/g],
     ['font-family literal', /font-family\s*:\s*(?!\s*(?:var\(|inherit\b|initial\b|unset\b|\$\{))['"A-Za-z]|fontFamily\s*[:=]\s*(['"`])(?!\s*var\()[^'"`]/g],
     ['px font size', new RegExp(`font-size\\s*:\\s*${SIZE}|fontSize\\s*[:=]\\s*['"\`]?${SIZE}|fontSize\\s*:\\s*\\d|(?:[fF]ontSize|TextSize)\\s*:\\s*\\{\\s*literal\\s*:\\s*['"\`]${SIZE}`, 'g')],
+    // A token read through the host's raw reader (`ctx.token(el, name)`, lib/plugins/host-browser.mjs): the red team's
+    // bypass on #3829 — a template name got past the token-string shapes. An adapter reads `ctx.voice` instead.
+    ['host token read', /\bctx\s*\.\s*token\s*\(/g],
     // A face or size handed to an element or a d3 selection by NAME: `.attr('font-size', 12)`, `setProperty('font-family', …)`.
     ['font attribute', /\b(?:attr|style|setAttribute|setProperty)\(\s*(['"`])font-(?:size|family)\1/g],
   ];

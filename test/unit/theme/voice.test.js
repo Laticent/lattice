@@ -158,3 +158,15 @@ describe('the bake host\'s venue agrees with the section the engine stamps', () 
     assert.equal(venueOf(`---\nmarp: true\n---\n\n<!-- @meta{layout=diagram} -->\n# A\n${fence}`), 'laptop');
   });
 });
+
+describe('a list the reader cannot complete is dropped whole, never sent with a gap', () => {
+  // `xyChart.plotColorPalette` joins six series colors. With one missing, `#a,,#c` reached Mermaid, which split it and
+  // painted that series with an empty fill: black in SVG (the red team's finding on #3829).
+  const { buildDiagramTheme } = require('../../../lib/plugins/mermaid/shared/mermaid-theme-map.js');
+  test('one missing member drops the key; a complete list still joins', () => {
+    const gap = bakeVoice((n) => (n === 'cat-3-edge' ? null : '#123456'), { warn: () => {} });
+    assert.equal(buildDiagramTheme(gap.read, gap).xyChart.plotColorPalette, '');
+    const full = bakeVoice(() => '#123456', { warn: () => {} });
+    assert.equal(buildDiagramTheme(full.read, full).xyChart.plotColorPalette, Array(6).fill('#123456').join(','));
+  });
+});

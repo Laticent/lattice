@@ -169,6 +169,7 @@ describe('checkPluginMigration', () => {
       "el.style.fontFamily = 'Outfit';",
       "sel.attr('font-size', 12);",
       "el.style.setProperty('font-family', 'Outfit');",
+      "const fs = ctx.token(el, `--fs-${role}`);",
       "el.style.cssText = 'font-size:12px';",
       // Not counted: a CSS reference the page resolves, the plugin's own property, a template, a comment.
       "const ink = 'var(--warn)';",
@@ -184,11 +185,11 @@ describe('checkPluginMigration', () => {
     fs.writeFileSync(chart, "getComputedStyle(el).getPropertyValue('--x');\n");
     try {
       const { adapterReadsVoice, voiceHits } = pluginMigrationCounts(tmp);
-      assert.equal(adapterReadsVoice, 17, voiceHits.join('\n'));
+      assert.equal(adapterReadsVoice, 18, voiceHits.join('\n'));
       assert.ok(voiceHits.every((h) => h.startsWith('lib/plugins/mermaid/planted.js: ')), voiceHits.join('\n'));
       const errors = [];
       checkPluginMigration(errors, PLUGIN_MIGRATION_BUDGET, tmp);
-      assert.ok(errors.some((e) => /adapterReadsVoice is 17, over its budget of 0 — lib\/plugins\/mermaid\/planted\.js/.test(e)), errors.join('\n'));
+      assert.ok(errors.some((e) => /adapterReadsVoice is 18, over its budget of 0 — lib\/plugins\/mermaid\/planted\.js/.test(e)), errors.join('\n'));
     } finally {
       fs.rmSync(planted);
       fs.rmSync(vendored);

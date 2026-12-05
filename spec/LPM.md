@@ -386,7 +386,7 @@ font comes from the host through `ctx`. `ctx` is frozen and carries:
 - `name`, a fresh `state` object the bake may fill, and the export's GENERIC services
   (`BAKE_SERVICES` in `lib/plugins/host-bake.js`; `bakeDeck` refuses any other): `pkgRoot`,
   `quiet`, `print`, `paletteUsesTexture`, `orientation`, `paneOrientations`, `browser: { path, args }`,
-  `fileConfine` (the CLI's local-file confiner: `.roots` and `.allows(fileUrl)`, which a bake with its own browser page applies to every `file:` request), `readToken(scope, name)` (a palette token as a `{ band, hand }` scope resolves it, null on a miss),
+  `fileConfine` (the CLI's local-file confiner: `.roots` and `.allows(fileUrl)`, which a bake with its own browser page applies to every `file:` request), `readToken(scope, name)` (a palette token as a `{ band, hand }` scope resolves it; a gap is warned and reads `#000000`, unchanged in api 1),
   `scopeKey(scope)` and `paletteReader(palette, hand)` (a token reader over any palette, with the sketch face's
   re-points). None names a plugin: what a plugin builds from a palette is the plugin's. A plugin reads them through
   the design voice below, not directly.
@@ -673,8 +673,9 @@ highlight.js language or alias, and at most 64 characters.
   (§4.5); to a hydrate, the type half (§5.2). A voice holds color roles as `{ink, ground}` pairs the theme contract
   promises, faces read by token, and text roles named by their `--fs-*` role whose px is the role's coefficient at the
   orientation's reference width times the venue factor. It reports one of three states: `resolved`, `pending` (the
-  preview's empty string), `missing` (`voice/missing-token`, which replaced the PDF path's `#000000`). A bake's
-  `readToken` and `paletteReader` now return null on a miss. In-tree adapters only read the voice: the ownership gate's
+  preview's empty string), `missing` (`voice/missing-token`, which replaced the PDF path's `#000000` for what a plugin
+  reads through the voice). A bake's `readToken` and `paletteReader` keep their api 1 answer (a string; a gap warned and
+  `#000000`). In-tree adapters only read the voice: the ownership gate's
   `adapterReadsVoice` arm counts a library adapter that reads a token, a face or a px size itself. Additive: no api 1
   plugin changes (engineering/decisions/2026-11-29-studio-reaches-plugins-through-the-contract.md §5, §8.6).
 
