@@ -157,9 +157,7 @@ neither is a segment. They sit in an optional top-level `bookends` object, and
   surface with no viewer clock lays out `neutral`. The bookends sit beside the
   segments, so segment i is still slide i + 1.
 - **Where it sits under G4 (§Layers).** It is not a segment layer, since no
-  segment's layout changes. It changes the deck's timeline, so it has its own
-  record (`engineering/decisions/2026-09-27-narration-bookends.md`), approved by
-  the owner on 2026-09-27.
+  segment's layout changes. It changes the deck's timeline only.
 
 ## The core
 

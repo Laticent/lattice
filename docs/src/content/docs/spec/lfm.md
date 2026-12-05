@@ -129,8 +129,9 @@ item, a blockquote or another HTML block), whose body starts `@meta{`:
 ```
 
 - `layout` names one component (§4.1) and `class` the modifier tokens after it; the slide's class is the two joined.
-  The other fields are the slide's other settings, named as the front-matter keys are
-  (`footer`, `header`, `background-image`, `focus-steps`, `pane`, `lens`, …).
+  The other fields are the slide's other settings: a front-matter key written in kebab case (`footer`, `header`,
+  `background-image` for `backgroundImage`), or a record-only field the registry lists under `x-lattice-record-fields`
+  (`focus-steps`, `pane`, `lens`, …).
 - A record sets its own slide. `carry` makes it run on to every later slide.
 - `lens` is the slide's reader-lens tag, with the Lens profile's value (§6.1). Two records that set one field on a slide resolve as
   any repeated field does: the last one wins, and an L2 tool reports the repeat (`meta-record`).
