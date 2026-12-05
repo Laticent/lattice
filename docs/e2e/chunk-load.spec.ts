@@ -1,4 +1,4 @@
-import { CHROME, expect, gotoStudio, test, toastText } from './studio-fixture';
+import { CHROME, expect, gotoStudio, livePreview, persistedSource, test, toastText, typeDeck } from './studio-fixture';
 
 // #1242 — a tab open across a deploy, or a dropped connection. Superseded build assets are
 // deleted (lattice.style is GitHub Pages, which serves only the current deployment), so a
@@ -63,4 +63,83 @@ test('an export whose chunk never loads blames the load, not the deck (#1242)', 
 	await expect(toast).toContainText(/couldn't load part of the app/i, { timeout: 15_000 });
 	// The defect this replaces: the raw engine string, hashed URL and all.
 	await expect(toast).not.toContainText(/dynamically imported module|_astro/i);
+});
+
+// A tab that outlived a deploy, in the preview: the owner's iPhone report (2026-12-05, a deck of heatmaps, slide 43 of
+// 50). Each deploy replaces `/playground/v/<hash>/`, so a chart kernel this tab has not loaded yet answers 404. Reproduced
+// against lattice.style itself with a Studio booted from the 15:08 UTC deploy of 2026-12-04: "This preview couldn't render
+// — Lattice couldn't load part of the app. Reload to continue." in Chromium and WebKit. The Studio writes the deck on
+// `pagehide`, so its preview swaps onto the live page by itself (chunk-load.ts `recoverStaleDeploy`).
+//
+// The deploy is staged in two parts, both on the real built app. Its deleted file: the heatmap kernel answers 404 until
+// the deploy lands. Its new page: the live page the probe fetches (`?__fresh=`) names another island bundle and another
+// engine directory, as every deploy that changes the Studio or the engine does. The swap then loads the real page,
+// which this build serves whole.
+const HEATMAP_DECK = [
+	'## One',
+	'',
+	'---',
+	'',
+	'## Two',
+	'',
+	'---',
+	'',
+	'<!-- @meta{layout=heatmap} -->',
+	'',
+	'## Where it concentrates.',
+	'',
+	'|  | Col A | Col B |',
+	'| --- | --: | --: |',
+	'| First row | 12 | 34 |',
+	'| Second row | 21 | 43 |',
+].join('\n');
+const KERNEL = /\/esm\/chart-heatmap\.js(\?|$)/;
+const PROBE = /[?&]__fresh=/;
+
+test('a preview in a tab that outlived a deploy swaps onto the live page, keeping the deck (#1242) @crosswidth @webkit-phone', async ({ page }) => {
+	await gotoStudio(page);
+	let deployed = false;
+	await page.route(KERNEL, (route) => (deployed ? route.continue() : route.fulfill({ status: 404, body: '' })));
+	await page.route(PROBE, async (route) => {
+		if (route.request().resourceType() === 'document') return route.continue();
+		const live = await route.fetch();
+		const html = (await live.text())
+			.replace(/\/playground\/v\/[0-9a-f]+\//g, '/playground/v/0ddba11deploy/')
+			.replace(/\/_astro\/StudioIsland\.[^"'\s]+\.js/g, '/_astro/StudioIsland.NEWDEPLOY.js');
+		deployed = true;
+		return route.fulfill({ response: live, body: html });
+	});
+
+	const swapped = page.waitForEvent('load');
+	await typeDeck(page, HEATMAP_DECK);
+	// No read of the page between the edit and the swap: the swap destroys the page any read would run in. That the
+	// deck was saved on the way out is what the next page shows.
+	await swapped;
+
+	// The new page: the deck, the slide the author was on, and the chart, with no card and no button to press.
+	expect(page.url()).not.toMatch(PROBE);
+	expect(await persistedSource(page)).toContain('| Second row | 21 | 43 |');
+	await expect(livePreview(page).getByText('Where it concentrates.')).toBeVisible({ timeout: 45_000 });
+	// The kernel that 404ed before the swap drew the chart: four cells, one per value.
+	await expect(livePreview(page).locator('.heatmap-cell')).toHaveCount(4);
+	await expect(page.locator('.nacre-failed')).toHaveCount(0);
+});
+
+test('a preview in a tab that is current keeps its card: the live page still names its files (#1242)', async ({ page }) => {
+	await gotoStudio(page);
+	const url = page.url();
+	let navigated = false;
+	page.on('framenavigated', (f) => {
+		if (f === page.mainFrame()) navigated = true;
+	});
+	await page.route(KERNEL, (route) => route.fulfill({ status: 404, body: '' }));
+
+	await typeDeck(page, HEATMAP_DECK);
+	// The probe answered with this very page, so the failure is the network's: no swap, and the card says to reload.
+	// The hook writes its verdict once decided, so the absence checks after it have a signal to wait on.
+	await expect(page.locator('html')).toHaveAttribute('data-stale-deploy', 'current', { timeout: 30_000 });
+	await expect(page.locator('.nacre-failed__text')).toContainText("couldn't load part of the app. Reload to continue.");
+	await expect(page.locator('.nacre-failed__text')).not.toContainText('..');
+	expect(navigated).toBe(false);
+	expect(page.url()).toBe(url);
 });
