@@ -656,3 +656,22 @@ the flake desk's 56-test repro on `main`, with `preview-fidelity.spec.ts` beside
 
 **Do instead.** Read the state the product set, not the paint easing toward it: the inline style React wrote
 (`el.style.transform`), a `data-` attribute, or the text. Keep computed styles for what a viewer sees at rest.
+
+## The integration tier beside the e2e suite is not the load #34 asks for
+
+**Trap.** Looping `npm run test:integration:pr` in the same sandbox as a Playwright run looks like a stronger load than
+`--workers=4`, but it is a load CI never runs: the integration tier runs in the merge queue, not beside the e2e workers.
+On a 4-core sandbox, with it running, a Studio tour's typing stopped for 30 s or more mid-word on WebKit while the page
+kept painting (the screencast ran on; Vetrina's typing loop waits only on `setTimeout`). The cause of that stall is
+not confirmed: starvation and a stall in the tour or save path both fit what was seen.
+
+**Example.** `demo-mobile.spec.ts:445` [webkit-phone], 2026-12-05 (PR #3846). With the integration loop beside it the
+test went 2/5 at 2 workers. A run taken as "4 workers, nothing else" went 4/5 with its WebKit tests at 2.5–3.0 min,
+because one integration pass was still finishing in the background. On a machine checked idle, 4 workers went 35/35
+(the whole file) and 52/52 (`:445` alone), with the WebKit tests at 1.1–1.6 min.
+
+**Do instead.** Load with workers (#34's `--workers=4`) and, where needed, CPU burners. Before a run you call clean,
+check that nothing else runs (`pgrep -fc 'node --test'` reads 0). A failure seen only with the integration tier beside
+the suite is reported with its numbers and its trace, so the flake desk can decide whether it needs work.
+A 30 s stall while the page keeps painting does not fit plain CPU starvation, so if CI or a real iPhone ever
+reports `the tour made no progress for 30 s`, treat it as a possible stall in the tour or its save path, in the product.
