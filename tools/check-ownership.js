@@ -7380,6 +7380,12 @@ const SANCTIONED_EOL_NON_BOUNDARIES = [
        + 'a BOM and folds CRLF at the read, so a file saved on Windows assembles the same.',
   },
   {
+    file: 'tools/build-kit-repos.mjs',
+    why: 'reads only the agent kit\'s built deck skills (`dist/agent-kit/skills/*.md`, copied from the LF '
+       + '`design/skills/*.md`) to rewrite their front matter for the Laticent/skills plugin. Like '
+       + 'build-design-kit.mjs it strips a BOM and folds CRLF before anchoring on `^---`.',
+  },
+  {
     file: 'tools/check-html-ref-spans.mjs',
     why: 'folds CR to LF inside the attribute values it COMPARES, to undo what a spec parser\'s input stream '
        + 'does before tokenizing (parse5 builds `a\\nb` from `a\\rb`), so the platform-parser differential '

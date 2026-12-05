@@ -1,6 +1,6 @@
 ---
 status: in-progress
-summary: Publish Lattice's design system as Claude Code skills - a medium-neutral core, review loops and a web adapter whose rem and clamp() type is generated from Lattice's own scales - assembled by tools/build-design-kit.mjs, published to dist-kits:design/, and read by the Studio chat from the same files.
+summary: Publish Lattice's design system as Claude Code skills - a medium-neutral core, review loops and a web adapter whose rem and clamp() type is generated from Lattice's own scales - assembled by tools/build-design-kit.mjs, published to dist-kits:design/ and as plugins in Laticent/skills (with the AI and Marp kits in Laticent/kits), and read by the Studio chat from the same files.
 ---
 
 # The Laticent design kit: Lattice's design system as Claude Code skills
@@ -80,3 +80,40 @@ kit's. The Architect's name stays (#3776 renames it).
 
 Apache-2.0 for the whole kit, as the owner decided (2026-12-02, "Apache for the kit"), with the `LICENSE`
 text and `NOTICE` lines the `@laticent` libraries use.
+
+## Where it publishes: Laticent/skills and Laticent/kits
+
+The owner created two public repositories (2026-12-03) and chose, 2026-12-05 in the design-kit session:
+publish them from CI after #3779 merged, not by hand, and push with an org-owned GitHub App.
+
+- **Laticent/skills** is a Claude Code plugin marketplace named `laticent`. `plugins/design` is this kit
+  (Apache-2.0). `plugins/lattice` is held back (owner, 2026-12-05): the deck skills cite `npm run`
+  scripts and `lib/components/`, and lattice-decks points at files the plugin lacks, so they work only
+  inside this repository. The portable-skills plan on #3832 makes them work with the npm CLI, then
+  turns `LATTICE_PUBLISHED` on in `tools/build-kit-repos.mjs`. When it ships, `plugins/lattice` is
+  `lattice-decks` plus every deck skill in `dist/agent-kit/skills/`,
+  renamed `lattice-<name>` as `.claude/skills/` already names them (AGPL-3.0 with the output exception).
+  Install: `/plugin marketplace add Laticent/skills`, then `/plugin install design@laticent`.
+- **Laticent/kits** is `ai/` (the agent kit; the owner's word is "ai", not "agent") and `marp/`, each
+  file for file what `dist-kits` carries under `agent/` and `marp/`.
+- **Assembled by** `tools/build-kit-repos.mjs` from `dist/` after `npm run build`: it copies, renames
+  folders and writes manifests and READMEs, and never edits a kit file. Plugin descriptions never say
+  they are generated (owner, 2026-12-03).
+- **Pushed by** `.github/workflows/publish-kits.yml`, after the `dist-kits` publish. `GITHUB_TOKEN`
+  cannot push outside this repository, so a step gets a one-hour token from the org's GitHub App
+  (`vars.KIT_REPOS_APP_ID`, `secrets.KIT_REPOS_APP_PRIVATE_KEY`), installed on those two repositories
+  only with Contents: read and write. Best practice over a personal token (expires, tied to a person,
+  broader) or deploy keys (long-lived). Until both are set the steps skip with a notice.
+- **One commit per publish, never a force-push.** `dist-kits` re-orphans every run because nobody
+  builds on it; these two are cloned and forked, so history only grows, and an unchanged tree makes no
+  commit.
+- **`dist-kits` keeps publishing** `agent/`, `marp/` and `design/`, so every existing link still works.
+- **Only `main` publishes there.** The App step runs only on `refs/heads/main`: a dispatch from a branch
+  would leave that branch's kits in their history for good, where `dist-kits` heals on its next run.
+- **No `version` in either plugin.json.** Claude Code keys its plugin cache on it; with `1.0.0` fixed,
+  `/plugin update` answered "already at the latest version" after a new publish and kept the old files
+  (checker, 2026-12-05, claude 2.1.337). Without it each publish commit is a version, and the update
+  landed (`f24ed7aa8d81` to `f88a3f59d65e`). `claude plugin validate` warns that no version is set.
+- **The tree is generated, root and all.** A publish replaces it, so a file added in either repository
+  by hand is removed. Neither has a root LICENSE: each folder carries its own (Apache-2.0 for `design`,
+  AGPL-3.0 with the output exception for `lattice`, `ai/` and `marp/`), so GitHub shows no license.
