@@ -673,3 +673,5 @@ because one integration pass was still finishing in the background. On a machine
 **Do instead.** Load with workers (#34's `--workers=4`) and, where needed, CPU burners. Before a run you call clean,
 check that nothing else runs (`pgrep -fc 'node --test'` reads 0). A failure seen only with the integration tier beside
 the suite is reported with its numbers and its trace, so the flake desk can decide whether it needs work.
+A 30 s stall while the page keeps painting does not fit plain CPU starvation, so if CI or a real iPhone ever
+reports `the tour made no progress for 30 s`, treat it as a possible stall in the tour or its save path, in the product.
