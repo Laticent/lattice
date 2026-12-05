@@ -34,7 +34,7 @@ const { SCOPE_KEY_NONE, figureScopeKey: diagramScopeKey } = require('../../../li
 const { renderDiagrams: rawRenderDiagrams } = require('../../../lib/plugins/mermaid/shared/render-diagrams');
 // The theme map the caller hands renderDiagrams (the bake and the pass take it from their ctx, ctx.vocabulary.diagram).
 const { buildDiagramTheme: BUILD_THEME } = require('../../../lib/plugins/mermaid/shared/mermaid-theme-map.js');
-const renderDiagrams = (deck, ports) => rawRenderDiagrams(deck, { buildTheme: BUILD_THEME, ...ports });
+const renderDiagrams = (deck, ports) => rawRenderDiagrams(deck, { buildTheme: (read) => BUILD_THEME(read), ...ports }); // colors only: these tests hand no voice (#3666 S5)
 
 const REPO = path.join(__dirname, '..', '..', '..');
 const RUNTIME_PATH = path.join(REPO, 'lib', 'plugins', 'mermaid', 'mermaid.hydrate.js');
@@ -55,8 +55,8 @@ function liftPreviewBuild(tokensBySection, fallbackSection, captured = {}) {
   assert.notEqual(start, -1, 'lib/plugins/mermaid/mermaid.hydrate.js must bracket its palette port with BEGIN PALETTE PORT');
   assert.notEqual(end, -1, 'lib/plugins/mermaid/mermaid.hydrate.js must bracket its palette port with END PALETTE PORT');
   const blockSrc = RUNTIME_SRC.slice(start, end);
-  assert.match(blockSrc, /function openSectionReader\(scopeEl\)/,
-    'the reader must take the SECTION as a parameter (#1332 step 3) — resolving one inside '
+  assert.match(blockSrc, /reader = ctx\.voice\(scopeEl\)/,
+    'the reader must take the SECTION as a parameter (#1332 step 3), through the host\'s voice — resolving one inside '
     + 'is the slide-1 bake bug');
 
   const probeEl = {
@@ -97,13 +97,15 @@ function liftPreviewBuild(tokensBySection, fallbackSection, captured = {}) {
   // same branch a browser does.
   // biome-ignore lint/security/noGlobalEval: evaluating the SHIPPED source is the point — a paraphrase would test the paraphrase.
   const factoryOut = eval(
-    `(function (document, getComputedStyle, diagramScopeKey, TEXT_VALUE_TOKENS, buildDiagramTheme, srgbToRgba) {\n${blockSrc}\n  return { diagramThemePorts, closeSectionReaders };\n})`,
-  )(fakeDocument, fakeGetComputedStyle, diagramScopeKey,
+    `(function (document, ctx, diagramScopeKey, TEXT_VALUE_TOKENS, buildDiagramTheme) {\n${blockSrc}\n  return { diagramThemePorts, closeSectionReaders };\n})`,
+  )(fakeDocument,
+    // The runtime's `ctx.voice` (#3666 S5): the REAL host voice over the fake window, so the reader that runs is the
+    // one the browser runs (lib/theme/voice-reader.js), moved out of the plugin.
+    { voice: (el) => require('../../../lib/plugins/host-voice.js').browserVoice({ document: fakeDocument, getComputedStyle: fakeGetComputedStyle }, el) },
+    diagramScopeKey,
     require('../../../lib/plugins/mermaid/shared/mermaid-theme-map').textValueTokens(),
     // The pass reads the map from its ctx (ctx.vocabulary.diagram); the block closes over it under this name.
-    require('../../../lib/plugins/mermaid/shared/mermaid-theme-map').buildDiagramTheme,
-    // A computed wash goes to Mermaid as the offline path's rgba() (token system 1.0, #3562).
-    require('../../../lib/plugins/mermaid/shared/mermaid-theme-map').srgbToRgba);
+    require('../../../lib/plugins/mermaid/shared/mermaid-theme-map').buildDiagramTheme);
   captured.probeEl = probeEl;
   captured.close = factoryOut.closeSectionReaders;
   const ports = factoryOut.diagramThemePorts();

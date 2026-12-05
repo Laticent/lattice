@@ -31,7 +31,7 @@ const path = require('node:path');
 const { renderDiagrams: rawRenderDiagrams } = require('../../../lib/plugins/mermaid/shared/render-diagrams');
 // The theme map the caller hands renderDiagrams (the bake and the pass take it from their ctx, ctx.vocabulary.diagram).
 const { buildDiagramTheme: BUILD_THEME } = require('../../../lib/plugins/mermaid/shared/mermaid-theme-map.js');
-const renderDiagrams = (deck, ports) => rawRenderDiagrams(deck, { buildTheme: BUILD_THEME, ...ports });
+const renderDiagrams = (deck, ports) => rawRenderDiagrams(deck, { buildTheme: (read) => BUILD_THEME(read), ...ports }); // colors only: these tests hand no voice (#3666 S5)
 const { figureScopeKey: diagramScopeKey } = require('../../../lib/plugins/figure-scope.mjs');
 
 const REPO = path.join(__dirname, '..', '..', '..');
@@ -94,7 +94,7 @@ function liftQueue({ mermaid, log, capMs, attachErrorThrows = false, overrides =
     // The label-length guard is the shipped kernel itself: a fence it refuses never reaches
     // `mermaid.render` (lib/plugins/mermaid/shared/label-length.js).
     ...require('../../../lib/plugins/mermaid/shared/label-length'),
-    // The name floor and the sankey collapse are the shipped kernel too (shared/baked-figure.js).
+    // The name floor, the sankey collapse and the pie-key spacing are the shipped kernel too (shared/baked-figure.js).
     ...require('../../../lib/plugins/mermaid/shared/baked-figure'),
     // A preview render: Mermaid's own temporary box, never the export stage.
     exportStage: () => undefined,
@@ -104,13 +104,13 @@ function liftQueue({ mermaid, log, capMs, attachErrorThrows = false, overrides =
   };
   // biome-ignore lint/security/noGlobalEval: evaluating the SHIPPED queue is the point — a paraphrase would test the paraphrase.
   const factory = eval(
-    `(function (configureForScope, attachError, pinMermaidTooltip, resetFenceAfterFailure, markFenceDrawn, rememberDrawnScope, diagramFontReady, tagDiagramMotion, bindDiagramFunctions, rememberDiagram, overlongLabelText, overlongMessage, labelDiagramSvg, collapseSankeyText, exportStage, scheduleRun) {
+    `(function (configureForScope, attachError, pinMermaidTooltip, resetFenceAfterFailure, markFenceDrawn, rememberDrawnScope, diagramFontReady, tagDiagramMotion, bindDiagramFunctions, rememberDiagram, overlongLabelText, overlongMessage, labelDiagramSvg, collapseSankeyText, spacePieLegend, exportStage, scheduleRun) {
        let renderCounter = 0;
 ${block}
        return { beginDiagramRun, enqueueDiagramJob, endDiagramRuns, get queue() { return diagramQueue; } };
      })`,
   );
-  const q = factory(deps.configureForScope, deps.attachError, deps.pinMermaidTooltip, deps.resetFenceAfterFailure, deps.markFenceDrawn, deps.rememberDrawnScope, deps.diagramFontReady, deps.tagDiagramMotion, deps.bindDiagramFunctions, deps.rememberDiagram, deps.overlongLabelText, deps.overlongMessage, deps.labelDiagramSvg, deps.collapseSankeyText, deps.exportStage, deps.scheduleRun);
+  const q = factory(deps.configureForScope, deps.attachError, deps.pinMermaidTooltip, deps.resetFenceAfterFailure, deps.markFenceDrawn, deps.rememberDrawnScope, deps.diagramFontReady, deps.tagDiagramMotion, deps.bindDiagramFunctions, deps.rememberDiagram, deps.overlongLabelText, deps.overlongMessage, deps.labelDiagramSvg, deps.collapseSankeyText, deps.spacePieLegend, deps.exportStage, deps.scheduleRun);
 
   /** Drive the real kernel over a deck, exactly as the runtime does. */
   const tagOf = new WeakMap();

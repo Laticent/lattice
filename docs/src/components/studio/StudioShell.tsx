@@ -146,7 +146,6 @@ import { LOGO_PLACEMENT_HIDES, type LogoAxis, logoLineValue, logoWordLabel, logo
 import { MotionTargets } from './MotionTargets';
 import type { Finding, MastroStatus, RefineActionId } from './mastro';
 import { seedStatus } from './mastro-seed';
-import { type DiagramError, extractDiagrams } from './mermaid-check';
 import { readTargets, setSlideMotionOff } from './motion-sheet';
 import { NewSlideButton, type NewSlideSide } from './NewSlideButton';
 import { takeNewcomerBake } from './newcomer-bake';
@@ -155,6 +154,7 @@ import { PresetPicker } from './PresetPicker';
 import { mayHavePaneSlides } from './pane-probe';
 import { ChatShell, LensesShell, LibraryShell, ShareShell, type SlideBaseline, SlidePickerShell, SlideSettingsShell, WorkspaceShell } from './panel-shells';
 import type { Fix } from './photo-verdict';
+import { checkedBlocks, type PluginCheck, uncheckedTitles } from './plugin-checks';
 import { deleteStudioPlugin, listStudioPlugins, type StudioPluginRecord } from './plugin-library';
 import { PreviewPool } from './preview-pool';
 import { PREVIEW_CHROME, PREVIEW_RECT_KEY, STUDIO_SPLIT_KEY, STUDIO_SPLIT_PANEL_IDS } from './preview-rect';
@@ -3385,17 +3385,24 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	}
 	// New / rename / delete — all persisted via the store, then reflected in the
 	// live deck list and switcher.
+	// A new deck opens EMPTY, with the caret ready in Compose's one line (#3782 A1; the owner's D1 answer "A"): Compose
+	// shows the start grid's four starting slides under it, and the first keystroke writes slide 1. A phone switches to
+	// its edit pane, which the grid needs; the effect beside `startGridShown` places the caret once Compose reports
+	// the empty doc, since Compose may still be loading here.
+	const focusNewDeckRef = React.useRef(false);
 	function newDeck() {
 		// A live session is bound to this deck: leaving it ends (host) or leaves (guest) — ask first.
 		if (!live.mayLeaveDeck()) return;
 		flushActiveDeck();
-		const d = createDeck();
+		const d = createDeck(undefined, undefined, { blank: true });
 		setDecks(loadDeckList());
 		sourceOwnerRef.current = d.id;
 		setDeck(d);
-		setSource(deckSource(d), LOAD);
-		goToChunk(0, { after: deckSource(d) });
+		setSource('', LOAD);
+		goToChunk(0, { after: '' });
 		setView('compose');
+		setMobilePane('edit');
+		focusNewDeckRef.current = true;
 		notify('New deck created.');
 	}
 	// The demo's "New deck": a REAL, persisted "My First Deck", deduped like a test
@@ -4280,11 +4287,11 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const declaredProfileKey = (getFrontMatterName(source, 'profile') || '').toLowerCase();
 	const declaredProfile = DECK_PROFILE_CHOICES.find(([key]) => key === declaredProfileKey);
 	const autoProfile = declaredProfile ? { label: declaredProfile[1], origin: 'declared' } : { label: DECK_PROFILE_CHOICES[0][1], origin: 'default' };
-	// Diagrams Mermaid's own parser rejects. `null` until the check has run for this deck
-	// (or when it can't run) — DISTINCT from `[]`, which is the positive statement "every
-	// diagram parses". The chat grounds on that difference: an empty list lets it say the
-	// diagrams are fine, `null` leaves it silent rather than guessing. See mermaid-check.ts.
-	const [diagramErrors, setDiagramErrors] = React.useState<DiagramError[] | null>(null);
+	// Each plugin's own check over its fences in this deck (a diagram's parse). `null` until the checks have run for this
+	// deck; a plugin with no entry gave no answer, DISTINCT from an entry with no diagnostics, which is the positive
+	// statement "every fence passes". The chat grounds on that difference: an empty list lets it say the diagrams are
+	// fine, no entry leaves it silent rather than guessing. See plugin-checks.ts.
+	const [pluginCheckResults, setPluginCheckResults] = React.useState<PluginCheck[] | null>(null);
 	const [deckHasContent, setDeckHasContent] = React.useState(false);
 	const [assessing, setAssessing] = React.useState(true);
 	// The active deterministic Coach chip result card (one open at a time). No model.
@@ -4461,12 +4468,12 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			clearTimeout(id);
 		};
 	}, [source, lintVocab, components, lintLocalNames, savedFinishLintNames, profileOverride, editorPalettes, lintPluginsVersion]);
-	// Mermaid's own verdict on this deck's diagrams, for the chat's grounding — the answer
-	// to the question Mastro used to fabricate. Keyed on the DIAGRAM TEXT rather
-	// than the source, so editing prose around a diagram doesn't re-parse it; a deck with
-	// no diagrams never draws anything. Each diagram is drawn in the sandboxed preview frame; the page loads no Mermaid.
-	// Debounced past the assessment so a burst of typing settles first. A check that cannot answer reports `null`, never a guess.
-	const diagramSignature = React.useMemo(() => extractDiagrams(source).map((d) => d.code).join('\u0000'), [source]);
+	// Each plugin's own verdict on its fences in this deck (`contributes.check`: a diagram's parse), for the chat's
+	// grounding: the answer to the question Mastro used to fabricate. Keyed on the CHECKED FENCES' TEXT rather than the
+	// source, so editing prose around a diagram doesn't re-check it; a deck with no checked fence draws nothing. A check
+	// that needs its library draws in the sandboxed preview frame; the page loads none. Debounced past the assessment so
+	// a burst of typing settles first. A plugin whose check cannot answer has no entry, never a guess.
+	const checkSignature = React.useMemo(() => checkedBlocks(source).map((d) => `${d.plugin}\u0001${d.code}`).join('\u0000'), [source]);
 	React.useEffect(() => {
 		let live = true;
 		// UNKNOWN until this round answers. Without the reset, the previous deck's verdict —
@@ -4474,8 +4481,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		// current fact. A deck with no diagrams is also `null`: there is nothing to report,
 		// and "every diagram parses cleanly" over a deck with none is a vacuous claim that
 		// invites the model to discuss diagrams that don't exist.
-		setDiagramErrors(null);
-		if (!diagramSignature) return;
+		setPluginCheckResults(null);
+		if (!checkSignature) return;
 		// This browser draws diagrams, so the idle warm-up keeps the Mermaid bundle cached for it.
 		try {
 			localStorage.setItem(DIAGRAMS_USED_KEY, '1');
@@ -4484,20 +4491,20 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		// on `source` would re-parse on every prose keystroke for no change in the answer.
 		const id = setTimeout(() => {
 			// On demand: the parse half (and its library loader) is not startup JavaScript.
-			import('./mermaid-parse')
-				.then((m) => m.checkDiagrams(extractDiagrams(sourceRef.current), options?.runtimeUrl ?? '', () => !live))
-				.then((errs) => {
-					if (live) setDiagramErrors(errs);
+			import('./plugin-checks-run')
+				.then((m) => m.pluginChecks(checkedBlocks(sourceRef.current), () => !live))
+				.then((results) => {
+					if (live) setPluginCheckResults(results);
 				})
 				.catch(() => {
-					if (live) setDiagramErrors(null);
+					if (live) setPluginCheckResults(null);
 				});
 		}, 3000);
 		return () => {
 			live = false;
 			clearTimeout(id);
 		};
-	}, [diagramSignature, options?.runtimeUrl]);
+	}, [checkSignature]);
 	// Disambiguated, STABLE per-finding keys (finding object → key). Content-based so a
 	// fix survives a re-lint; an occurrence ordinal keeps two IDENTICAL findings (e.g. a
 	// repeated `_class` token → two same unknown-class findings) from colliding onto one
@@ -6101,6 +6108,14 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	React.useEffect(() => {
 		if (!startGridShown) cancelStartGridFallback.current();
 	}, [startGridShown]);
+	// A deck `newDeck` just made: the caret goes into Compose's empty line once Compose has the empty doc on screen
+	// (`composeEmpty.blank` is Compose's own report, so its view exists). Once per new deck.
+	const composeReportsBlank = composeEmpty?.blank === true;
+	React.useEffect(() => {
+		if (!focusNewDeckRef.current || !startGridShown || !composeReportsBlank) return;
+		focusNewDeckRef.current = false;
+		composeRef.current?.focusEmptyLine();
+	}, [startGridShown, composeReportsBlank]);
 	// Where the grid starts: under Compose's empty line, as Compose reports its bottom edge (client pixels), relative to the
 	// editor pane that hosts the grid.
 	const editPaneRef = React.useRef<HTMLElement>(null);
@@ -6907,21 +6922,21 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const coachBody = <div className="flex min-h-0 flex-1 flex-col overflow-y-auto min-w-0 overscroll-contain [touch-action:pan-y]">{coachCards}</div>;
 	// The chat grounds on the SAME deterministic facts the Coach panel shows — the engine
 	// scorecard and findings — so the two can never argue from different truths, plus the
-	// component catalog the Lattice primer is built from, plus Mermaid's own verdict on
-	// this deck's diagrams (diagramErrors, below).
-	// `check` is the chat agent's verifier: the same assessment and the same Mermaid parse,
+	// component catalog the Lattice primer is built from, plus each plugin's own verdict on
+	// its fences in this deck (pluginCheckResults, below).
+	// `check` is the chat agent's verifier: the same assessment and the same plugin checks,
 	// run over the agent's DRAFT so an edit is checked before the author is shown it.
 	const checkDraft = React.useCallback(
 		async (draft: string) => {
-			const diagrams = extractDiagrams(draft);
-			const [a, errs] = await Promise.all([
+			const blocks = checkedBlocks(draft);
+			const [a, checks] = await Promise.all([
 				// A one-off lane: every draft the agent writes gets its own answer, and none replaces the Coach's pass.
 				coachCore().then((c) => c.assessDeck(draft, lintVocab, components, lintLocalNames, savedFinishLintNames, profileOverride ?? undefined, editorPalettes, null)),
-				diagrams.length ? import('./mermaid-parse').then((m) => m.checkDiagrams(diagrams, options?.runtimeUrl ?? '')).catch(() => undefined) : Promise.resolve(undefined),
+				blocks.length ? import('./plugin-checks-run').then((m) => m.pluginChecks(blocks)).catch(() => []) : Promise.resolve([]),
 			]);
-			return { findings: a?.findings ?? [], ...(errs ? { diagrams: errs } : {}) };
+			return { findings: a?.findings ?? [], checks, unchecked: uncheckedTitles(blocks, checks) };
 		},
-		[lintVocab, components, lintLocalNames, savedFinishLintNames, profileOverride, editorPalettes, options?.runtimeUrl],
+		[lintVocab, components, lintLocalNames, savedFinishLintNames, profileOverride, editorPalettes],
 	);
 	// And the agent's fit check renders the draft the way export does (draft-fit.ts). The shell
 	// hands over only what that render needs; the lazy agent imports the render path itself.
@@ -6936,8 +6951,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		return f.unitIndex < 0 ? null : { slide: f.unitIndex + 1, line: f.line };
 	}, [hub]);
 	const chatGrounding = React.useMemo(
-		() => ({ scorecard, findings, catalog: components, check: checkDraft, fitRender, focus: readChatFocus, ...(diagramErrors ? { diagrams: diagramErrors } : {}) }),
-		[scorecard, findings, components, diagramErrors, checkDraft, fitRender, readChatFocus],
+		() => ({ scorecard, findings, catalog: components, check: checkDraft, fitRender, focus: readChatFocus, ...(pluginCheckResults ? { checks: pluginCheckResults } : {}) }),
+		[scorecard, findings, components, pluginCheckResults, checkDraft, fitRender, readChatFocus],
 	);
 	// The mobile sheet header's actions node, held as STATE (not a ref): a portal needs the
 	// element to exist on a render pass, and a ref mutation alone wouldn't trigger one.

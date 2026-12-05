@@ -75,13 +75,13 @@ describe('new-slide CLI', () => {
       const out = listAll();
       // Header
       // Count is dynamic — grows as new components are authored. Just assert the shape.
-      assert.match(out, /\d+ layouts across 8 function families/);
+      assert.match(out, /^Lattice layouts: \d+/);
       // Every function family that has components shows up
       for (const fn of ['ANCHOR', 'STATEMENT', 'INVENTORY', 'COMPARISON', 'PROGRESSION', 'EVIDENCE', 'IMAGERY']) {
         assert.match(out, new RegExp(`^${fn}$`, 'm'), `family ${fn} missing from listing`);
       }
-      // A spot-check that descriptions are present
-      assert.match(out, /cards-grid\s+2.4 parallel items/);
+      // A spot-check that the capacity and the purpose are present (the listing `lattice layouts` prints)
+      assert.match(out, /cards-grid\s+item:3\/4\/4\*\s+Use when the audience/);
     });
 
     test('orders components within each family by name', () => {

@@ -53,6 +53,7 @@ test('the switcher labels the active deck and a saved deck with their slide coun
 
 	await page.locator('header').getByRole('button', { name: /Untitled deck/ }).first().click();
 	const rows = page.getByRole('menuitem');
-	await expect(rows.filter({ hasText: 'Untitled deck' }).first()).toContainText('1 slide');
+	// A new deck opens empty (#3782 A1, the owner's D1 answer), so its row reads "No slides" until the first keystroke.
+	await expect(rows.filter({ hasText: 'Untitled deck' }).first()).toContainText('No slides');
 	await expect(rows.filter({ hasText: firstTitle }).first()).toContainText(firstCount as string);
 });

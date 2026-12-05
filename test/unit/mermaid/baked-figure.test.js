@@ -43,21 +43,37 @@ test('the figure-baked wrapper is the CLI shape, index right after the class', (
   assert.equal(stampFigureIndex('<div class="mermaid-svg" data-lattice-figure="mermaid"><svg/></div>', 0), '<div class="mermaid-svg" data-mmd-idx="0" data-lattice-figure="mermaid"><svg/></div>');
 });
 
+// The Studio's export bakes a live figure through the plugin's `figure` role (spec/LPM.md §4.9): the CLI's wrapper, pinned when the
+// author's own directive pins Mermaid's theme, and the root finished as the CLI's worker finishes it.
+test('figure: the wrapper the CLI writes, and the root finished as the worker finishes it', () => {
+  const { figure } = require('../../../lib/plugins/mermaid/mermaid.figure.mjs');
+  assert.equal(figure.openTag({ source: 'flowchart LR\n A --> B', idx: 3 }), '<div class="mermaid-svg" data-mmd-idx="3" data-lattice-figure="mermaid">');
+  assert.equal(figure.openTag({ source: "%%{init: {'theme':'forest'}}%%\nflowchart LR\n A", idx: 0 }), '<div class="mermaid-svg" data-mmd-idx="0" data-lattice-figure="mermaid" data-author-theme="1">');
+  const calls = [];
+  const svg = { style: {}, setAttributeNS: (...a) => calls.push(a) };
+  figure.finishRoot(svg);
+  assert.equal(svg.style.backgroundColor, 'transparent');
+  assert.deepEqual(calls, [['http://www.w3.org/2000/xmlns/', 'xmlns:xlink', 'http://www.w3.org/1999/xlink']]);
+});
+
 // The arm that fails if one path stops sharing. Each consumer must take the piece from this module,
 // not keep a copy: the browser pass for the floor, the collapse and the stage width; the CLI bake for
 // all three string pieces; the worker for the width; the Studio's export for the wrapper.
 test('every path takes these pieces from the one module', () => {
   const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
   const hydrate = read('lib/plugins/mermaid/mermaid.hydrate.js');
-  assert.match(hydrate, /labelDiagramSvg\(collapseSankeyText\(result\.svg\), source\)/);
+  assert.match(hydrate, /labelDiagramSvg\(spacePieLegend\(collapseSankeyText\(result\.svg\)\), source\)/);
   assert.match(hydrate, /width:\$\{DIAGRAM_STAGE_WIDTH\}px/);
   const bake = read('lib/plugins/mermaid/mermaid.bake.js');
-  assert.match(bake, /svg = collapseSankeyText\(svg\);/);
+  assert.match(bake, /svg = spacePieLegend\(collapseSankeyText\(svg\)\);/);
   assert.match(bake, /svg = labelDiagramSvg\(svg, definition\);/);
   assert.match(bake, /bakedFigureOpenTag\(\{ name: ctx\.name/);
   assert.doesNotMatch(bake, /const MERMAID_KINDS/, 'the kind table lives in baked-figure.js only');
   assert.match(read('lib/plugins/mermaid/shared/render-worker.js'), /#container\{width:\$\{DIAGRAM_STAGE_WIDTH\}px\}/);
-  assert.match(read('docs/src/components/studio/export/deck-export.js'), /bakedFigureOpenTag\(\{ name: 'mermaid'/);
+  // The Studio's export takes the wrapper through the plugin's `figure` (lib/plugins/figures.generated.mjs), never by name.
+  assert.match(read('lib/plugins/mermaid/mermaid.figure.mjs'), /openTag: \(\{ source, idx \}\) => bakedFigureOpenTag\(\{ name: 'mermaid'/);
+  assert.match(read('lib/plugins/figures.generated.mjs'), /import \{ figure as figure\d+ \} from '\.\/mermaid\/mermaid\.figure\.mjs';/);
+  assert.match(read('docs/src/components/studio/export/deck-export.js'), /plugin\.openTag\(\{ source: pre\.textContent \|\| '', idx \}\)/);
   assert.equal(DIAGRAM_STAGE_WIDTH, 784, 'the box the CLI has always drawn in: 800 px viewport less 8 px margins');
 });
 
@@ -66,4 +82,50 @@ test('the export stage starts from a bare page\'s text styles, and keeps its own
   assert.equal(STAGE_TEXT_RESET, 'all:initial;direction:ltr;display:block;');
   const hydrate = fs.readFileSync(path.join(ROOT, 'lib/plugins/mermaid/mermaid.hydrate.js'), 'utf8');
   assert.match(hydrate, /cssText = `\$\{STAGE_TEXT_RESET\}position:absolute;left:0;top:0;width:\$\{DIAGRAM_STAGE_WIDTH\}px;visibility:hidden;pointer-events:none;`/, 'the reset comes first, so the stage\'s own box and hiding win');
+});
+
+test.describe('spacePieLegend: a pie\'s key rows fit the text the design voice hands it (#3829)', () => {
+  const { spacePieLegend } = require('../../../lib/plugins/mermaid/shared/baked-figure');
+  // Mermaid 11.14's right-hand key, as it writes it: 22-unit rows, an 18-unit swatch, text at (22, 14).
+  const pie = (px, n = 4, layout = (i) => `216,${i * 22 - (22 * n) / 2}`) => `<svg aria-roledescription="pie" viewBox="0 0 700 450" style="max-width: 700px;"><style>.legend text{fill:#000;font-size:${px}px;}</style>${
+    Array.from({ length: n }, (_, i) => `<g class="legend" transform="translate(${layout(i)})"><rect width="18" height="18" style="fill: red;"/><text x="22" y="14">K${i}</text></g>`).join('')}</svg>`;
+  const rowsOf = (svg) => [...svg.matchAll(/translate\(([-\d.]+),([-\d.]+)\)"><rect width="([\d.]+)"/g)].map((m) => ({ y: Number(m[2]), swatch: Number(m[3]) }));
+
+  test('a key that fits Mermaid\'s row is left byte for byte', () => {
+    for (const px of [14, 16, 18]) assert.equal(spacePieLegend(pie(px)), pie(px), `${px}px`);
+  });
+  test('a large key gets rows a line and a fifth apart, centered as Mermaid centers them, and no overlap', () => {
+    const out = spacePieLegend(pie(42.3));
+    const rows = rowsOf(out);
+    const pitch = Math.ceil(42.3 * 1.2);
+    assert.deepEqual(rows.map((r) => r.y), [0, 1, 2, 3].map((i) => i * pitch - (pitch * 4) / 2));
+    for (let i = 1; i < rows.length; i++) assert.ok(rows[i].y - rows[i - 1].y >= 42.3, 'a row is at least the text tall');
+    assert.equal(rows[0].swatch, Math.round(42.3 * 0.75));
+  });
+  test('the viewBox and max-width widen by what the swatch and gap grew', () => {
+    const out = spacePieLegend(pie(42.3));
+    const grow = Math.round(42.3 * 0.75) - 18 + Math.floor(42.3 * 0.25) - 4;
+    assert.match(out, new RegExp(`viewBox="0 0 ${700 + grow} 450"`));
+    assert.match(out, new RegExp(`max-width: ${700 + grow}px`));
+  });
+  test('a long key stays inside the viewBox: the box grows evenly above and below (the checker\'s finding)', () => {
+    for (const [px, n] of [[42.3, 9], [47, 8], [21.4, 18]]) {
+      const out = spacePieLegend(pie(px, n));
+      const [, y, , h] = /viewBox="([^"]*)"/.exec(out)[1].split(' ').map(Number);
+      const rows = rowsOf(out);
+      // Rows are relative to the pie's center at half of Mermaid's 450.
+      assert.ok(225 + rows[0].y >= y, `${px}px × ${n}: the first row starts inside the box`);
+      assert.ok(225 + rows.at(-1).y + px * 1.2 <= y + h, `${px}px × ${n}: the last row ends inside the box`);
+      assert.equal(225 - y, y + h - 225, 'grown evenly, so the pie stays centered');
+    }
+  });
+  test('another layout or another diagram is left alone', () => {
+    const top = pie(42.3, 4, (i) => `0,${i * 22 + 300}`);
+    assert.equal(spacePieLegend(top), top);
+    // Mermaid's left and center layouts: one column on the same 22-unit rows, but left of the pie's center.
+    const left = pie(42.3, 4, (i) => `-260,${i * 22 - 44}`);
+    assert.equal(spacePieLegend(left), left);
+    const flow = pie(42.3).replace('aria-roledescription="pie"', 'aria-roledescription="flowchart-v2"');
+    assert.equal(spacePieLegend(flow), flow);
+  });
 });

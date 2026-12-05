@@ -49,19 +49,22 @@ export function deckSizeOf(source) {
 	return frontMatterKeyCore.topLevelFrontMatterValue(fm, 'size') || '';
 }
 
-// The export canvas (lib/core/export-canvas.js): 'hd' (default) or '4k'. A 4K deck exports its PDF, PowerPoint and
-// LibreOffice at HD unless the author picks 4K here; a deck that is not 4K has nothing to choose.
-let canvasChoice = '';
+// The export canvas (lib/core/export-canvas.js): 'hd' (the Studio's default) or '4k'. The kernel keeps the deck's own
+// `size:` when nothing is asked, so the Studio asks for HD out loud: a 4K deck exports its PDF, PowerPoint and
+// LibreOffice at HD unless the author picks 4K here. A deck that is not 4K has nothing to choose.
+let canvasChoice = 'hd';
 
 export function setCanvasChoice(next) {
-	canvasChoice = next === '4k' ? '4k' : '';
+	canvasChoice = next === '4k' ? '4k' : 'hd';
 }
 
 /** The deck source an export of `format` renders: the deck's own, or its `size:` lowered to HD. Never edits the author's deck. */
 export function exportSourceFor(source, format) {
 	const deckSize = deckSizeOf(source);
-	// A remembered 4K only matters to a deck that is 4K: another deck (edited since, or a different one) keeps its own canvas.
-	const { size } = exportCanvasCore.exportCanvas({ deckSize, requested: exportCanvasCore.is4k(deckSize) ? canvasChoice : '', format });
+	// The choice only matters to a 4K deck's PDF, PowerPoint or LibreOffice: another deck (edited since, or a different
+	// one) and every other format keep the deck's own canvas.
+	const choose = exportCanvasCore.is4k(deckSize) && exportCanvasCore.RASTER_FORMATS.includes(format);
+	const { size } = exportCanvasCore.exportCanvas({ deckSize, requested: choose ? canvasChoice : '', format });
 	return size ? sizesCore.withSize(source, size) : source;
 }
 

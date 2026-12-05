@@ -1,0 +1,12 @@
+{
+  "title": "A status ink that reads on the page but not on the alternate page is refused: it is text on both (Rule 2)",
+  "spec": "THEME-1.0",
+  "section": "4.3",
+  "expect": {
+    "ok": false,
+    "blocked": false,
+    "errors": [
+      "contrast-ink"
+    ]
+  }
+}
