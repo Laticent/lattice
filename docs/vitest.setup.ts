@@ -110,9 +110,14 @@ afterEach(() => {
 });
 
 // Toasts are module-global too: Sonner's store and the notify slots outlive a test's unmount, and the next test's
-// Toaster replays what is left (src/test/toasts.ts has the failure this caused). End them after every test. Imported
-// here, not at the top, so a file's own `vi.mock('sonner')` is already in place when this first loads the kernel.
+// Toaster replays what is left (src/test/toasts.ts has the failure this caused). End them after every test, in a file
+// that loaded the real Sonner: its import injects a <style> naming `[data-sonner-toaster]`, which outlives cleanup. Any
+// other file has no toast to end, and importing the kernel there would load it into a file that never asked for it
+// (a stubbed `window` has no addEventListener). A file that mocks Sonner (notify.test.ts) resets its own.
 afterEach(async () => {
+	// Some files stub `window` or `document` with a bare object; read only what a real DOM has.
+	if (typeof window?.addEventListener !== 'function' || typeof document?.head?.querySelectorAll !== 'function') return;
+	if (![...document.head.querySelectorAll('style')].some((s) => s.textContent?.includes('[data-sonner-toaster]'))) return;
 	(await import('./src/test/toasts')).resetToasts();
 });
 

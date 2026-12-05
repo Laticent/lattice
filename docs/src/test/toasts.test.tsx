@@ -1,7 +1,7 @@
 import { cleanup, render } from '@testing-library/react';
 import { act } from 'react';
 import { toast } from 'sonner';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest';
 import { Toaster } from '@/components/ui/sonner';
 import { notify, notifyAction, notifySticky } from '@/lib/notify';
 import { resetToasts } from './toasts';
@@ -53,4 +53,18 @@ it('the next test’s Undo is on top and clickable, whatever the last test left 
 	// Sonner hides a toast past its third (`data-visible=false`) with `pointer-events: none`: an Undo nobody can click.
 	expect(pill?.dataset.visible).toBe('true');
 	expect(document.querySelectorAll('[data-sonner-toast]')).toHaveLength(1);
+});
+
+it('vitest.setup.ts ends what a test left raised, before the next test starts', async () => {
+	render(<Toaster />);
+	act(() => {
+		notifyAction('Pagination on', { label: 'Undo', onClick: () => {} });
+		notify('Version restored.');
+	});
+	await tick(50);
+	expect(toast.getToasts()).toHaveLength(2);
+	// Runs after every afterEach, the setup's included: by then nothing may be left for the next Toaster to replay.
+	onTestFinished(() => {
+		expect(toast.getToasts()).toHaveLength(0);
+	});
 });
