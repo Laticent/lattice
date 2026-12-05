@@ -1,8 +1,8 @@
 // @vitest-environment node
 // This file touches no DOM. Under the suite default it paid for a jsdom window it
 // never used; see engineering/decisions/2026-09-20-dom-library-bakeoff.md.
-import { describe, expect, it } from 'vitest';
-import { chunkLoadMessage, isChunkLoadError, messageForFailure } from './chunk-load';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { BEFORE_SWAP_MS, chunkLoadMessage, isChunkLoadError, messageForFailure, recoverStaleDeploy } from './chunk-load';
 
 // #1242. The matcher is the whole mechanism: everything downstream (the ErrorBoundary card,
 // the Share/PDF/.lattice toasts) branches on it, so a miss shows the user the wrong
@@ -91,5 +91,38 @@ describe('messageForFailure', () => {
 
 	it('leaves a genuine failure message alone', () => {
 		expect(messageForFailure(new Error('zip is corrupt'), 'Could not read that .lattice file.')).toBe('Could not read that .lattice file.');
+	});
+});
+
+describe('recoverStaleDeploy', () => {
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	it('hands the markers to the inline script’s hook and returns its answer', async () => {
+		const hook = vi.fn(() => Promise.resolve(true));
+		vi.stubGlobal('window', { __latticeStaleDeploy: hook });
+		await expect(recoverStaleDeploy(['/playground/v/abc/'])).resolves.toBe(true);
+		expect(hook).toHaveBeenCalledWith(['/playground/v/abc/'], undefined);
+	});
+
+	it('answers false with no window, on a page without the hook, or when the hook rejects', async () => {
+		await expect(recoverStaleDeploy()).resolves.toBe(false);
+		vi.stubGlobal('window', {});
+		await expect(recoverStaleDeploy()).resolves.toBe(false);
+		vi.stubGlobal('window', { __latticeStaleDeploy: () => Promise.reject(new Error('boom')) });
+		await expect(recoverStaleDeploy()).resolves.toBe(false);
+	});
+
+	it('gives the host’s save BEFORE_SWAP_MS, then refuses the swap', async () => {
+		vi.useFakeTimers();
+		try {
+			vi.stubGlobal('window', { __latticeStaleDeploy: (_m: string[], before: () => Promise<void>) => before().then(() => true, () => false) });
+			const answer = recoverStaleDeploy(['/playground/v/abc/'], () => new Promise<void>(() => {}));
+			await vi.advanceTimersByTimeAsync(BEFORE_SWAP_MS);
+			await expect(answer).resolves.toBe(false);
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 });

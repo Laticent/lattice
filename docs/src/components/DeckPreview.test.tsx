@@ -1,6 +1,6 @@
 import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { StrictMode } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import DeckPreview from './DeckPreview';
 
 // A shared renderInto spy so we can assert what the component asked the renderer
@@ -894,5 +894,61 @@ describe('DeckPreview — onPaint waits for the frame to show the render', () =>
 		rerender(<DeckPreview options={opts} sample="# B" drawn={false} onRender={onRender} onPaint={onPaint} aria-label="p" />);
 		await waitFor(() => expect(onRender).toHaveBeenCalledTimes(2));
 		expect(onPaint, 'an abandoned render reported a paint of a slide it never drew').toHaveBeenCalledTimes(1);
+	});
+});
+
+describe('DeckPreview — a tab that outlived a deploy', () => {
+	// The inline StaleDeployRecovery script leaves this hook; chunk-load.ts `recoverStaleDeploy` calls it.
+	const hook = vi.fn((_markers: string[], _before?: () => Promise<void>) => Promise.resolve(false));
+	const w = window as { __latticeStaleDeploy?: typeof hook };
+	const engineOpts = { themeBase: '', runtimeUrl: '', engineUrl: '/playground/v/abc123def456/esm/engine.js' };
+	const CHUNK_FAILED = { ok: false, slides: 0, error: "Lattice couldn't load part of the app. Reload to continue.", chunkLoad: true };
+	let warn: ReturnType<typeof vi.spyOn>;
+	beforeEach(() => {
+		hook.mockClear();
+		w.__latticeStaleDeploy = hook;
+		warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+	});
+	afterEach(() => {
+		delete w.__latticeStaleDeploy;
+		warn.mockRestore();
+	});
+
+	it('a chart kernel that never arrived asks whether the deploy moved, naming the engine directory it loaded from', async () => {
+		renderInto.mockImplementationOnce(() => Promise.resolve(CHUNK_FAILED));
+		const { container } = render(<DeckPreview options={engineOpts} sample="# A" drawn={false} reloadSafe aria-label="p" />);
+		await waitFor(() => expect(hook).toHaveBeenCalledOnce());
+		expect(hook.mock.calls[0][0]).toEqual(['/playground/v/abc123def456/']);
+		// While it asks (and when the tab turns out current) the card shows, ending in one period, not two.
+		await waitFor(() => expect(container.querySelector('.nacre-failed__text')?.textContent).toBe("This preview couldn’t render — Lattice couldn't load part of the app. Reload to continue."));
+	});
+
+	it('an engine that never arrived asks too', async () => {
+		whenReady.mockImplementation(() => Promise.reject(new TypeError('Importing a module script failed.')));
+		render(<DeckPreview options={engineOpts} sample="# A" drawn={false} loader reloadSafe aria-label="p" />);
+		await waitFor(() => expect(hook.mock.calls[0]?.[0]).toEqual(['/playground/v/abc123def456/']));
+	});
+
+	it('a host a reload would cost work never asks, nor does a failure that is not a missing module', async () => {
+		renderInto.mockImplementationOnce(() => Promise.resolve(CHUNK_FAILED));
+		const { container } = render(<DeckPreview options={engineOpts} sample="# A" drawn={false} aria-label="p" />);
+		await waitFor(() => expect(container.querySelector('.nacre-failed__text')).toBeTruthy());
+
+		renderInto.mockImplementationOnce(() => Promise.resolve({ ok: false, slides: 0, error: 'this slide’s source renders as 2 slides', chunkLoad: false }));
+		const other = render(<DeckPreview options={engineOpts} sample="# B" drawn={false} reloadSafe aria-label="q" />);
+		await waitFor(() => expect(other.container.querySelector('.nacre-failed__text')).toBeTruthy());
+		expect(hook).not.toHaveBeenCalled();
+	});
+
+	it('hands the host’s save to the swap, so the deck is durable before the page goes', async () => {
+		const beforeReload = vi.fn(() => Promise.resolve());
+		renderInto.mockImplementationOnce(() => Promise.resolve(CHUNK_FAILED));
+		render(<DeckPreview options={engineOpts} sample="# A" drawn={false} reloadSafe beforeReload={beforeReload} aria-label="p" />);
+		await waitFor(() => expect(hook).toHaveBeenCalledOnce());
+		const before = hook.mock.calls[0][1];
+		expect(before).toBeTypeOf('function');
+		expect(beforeReload).not.toHaveBeenCalled();
+		await before?.();
+		expect(beforeReload).toHaveBeenCalledOnce();
 	});
 });
