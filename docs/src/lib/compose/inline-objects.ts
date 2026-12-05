@@ -727,6 +727,11 @@ export function editObjectAsText(view: EditorView, pos: number): boolean {
 	return view.state.doc.nodeAt(pos)?.type !== objectType();
 }
 
+/** A noun with its indefinite article, by its first letter: "a pill", "an avatar", "an icon". */
+export function aOrAn(noun: string): string {
+	return `${/^[aeiou]/i.test(noun) ? 'an' : 'a'} ${noun}`;
+}
+
 /**
  * Why the "+ Pill" door cannot insert here, in words the author can use, or null when it can. Declines in
  * a fenced block, across blocks, inside the author's own code span (the new object would split it), in a
@@ -738,16 +743,16 @@ export function insertBlocker(state: EditorState, kernels: InlineKernels | null,
 	const { $from, $to, empty } = state.selection;
 	if ($from.node(1)?.attrs.locked) return `This slide is edited in Source, so ${noun}s cannot be added here.`;
 	if (deckLiteral || (($from.node(1)?.attrs.directives as string[]) || []).some((d) => d.includes(kernels.INLINE_CODE_LITERAL))) return `${noun[0].toUpperCase()}${noun.slice(1)}s are turned off here (inline-code: literal).`;
-	if (!$from.parent.inlineContent || $from.parent.type.spec.code || !$from.sameParent($to) || !$from.parent.canReplaceWith($from.index(), $to.index(), objectType())) return `Put the cursor in plain text on one line to insert a ${noun}.`;
+	if (!$from.parent.inlineContent || $from.parent.type.spec.code || !$from.sameParent($to) || !$from.parent.canReplaceWith($from.index(), $to.index(), objectType())) return `Put the cursor in plain text on one line to insert ${aOrAn(noun)}.`;
 	// Inside the author's own code span the new object would split it in two.
 	const before = $from.nodeBefore;
 	const after = $to.nodeAfter;
-	if (empty && before?.isText && after?.isText && isCodeish(before) && isCodeish(after)) return `The cursor is inside a code span. Move it outside to insert a ${noun}.`;
+	if (empty && before?.isText && after?.isText && isCodeish(before) && isCodeish(after)) return `The cursor is inside a code span. Move it outside to insert ${aOrAn(noun)}.`;
 	// A selection that reaches into the author's code span would split it too, at either end.
 	for (const $p of [$from, $to]) {
-		if (!empty && $p.nodeBefore?.isText && $p.nodeAfter?.isText && isCodeish($p.nodeBefore) && isCodeish($p.nodeAfter)) return `The selection ends inside a code span. Move it outside to insert a ${noun}.`;
+		if (!empty && $p.nodeBefore?.isText && $p.nodeAfter?.isText && isCodeish($p.nodeBefore) && isCodeish($p.nodeAfter)) return `The selection ends inside a code span. Move it outside to insert ${aOrAn(noun)}.`;
 	}
-	if (!empty && $from.nodeBefore?.isText && $from.nodeAfter?.isText && isCodeish($from.nodeAfter) && $from.nodeAfter === $to.nodeAfter) return `The selection is inside a code span. Move it outside to insert a ${noun}.`;
+	if (!empty && $from.nodeBefore?.isText && $from.nodeAfter?.isText && isCodeish($from.nodeAfter) && $from.nodeAfter === $to.nodeAfter) return `The selection is inside a code span. Move it outside to insert ${aOrAn(noun)}.`;
 	return null;
 }
 

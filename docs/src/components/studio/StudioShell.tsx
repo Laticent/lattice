@@ -52,7 +52,7 @@ import { useFocus } from '@/lib/fuoco/react';
 import { applyTag, catalogFromComponents, type LensDef, type LensRegistry, lensIndices, parseLensRegistry, taggedLensIds, upsertLensRegistry } from '@/lib/lente-host';
 import { fillFromConnections, SELECTION_FILLED_EVENT } from '@/lib/model-selection.js';
 import { normalizeSourceText } from '@/lib/normalize-source-text';
-import { actionLive, actionRaise, dismissActionNotice, dismissNotice, notify, notifyAction, notifySticky } from '@/lib/notify';
+import { actionLive, actionRaise, dismissActionNotice, dismissNotice, type NoticeHandle, notify, notifyAction, notifySticky } from '@/lib/notify';
 import { analysisText } from '@/lib/payload-elision';
 import { followDeckAdmission, PLUGIN_DEFAULTS_EVENT } from '@/lib/plugin-admission';
 import { termEntries } from '@/lib/resolve-narration';
@@ -182,6 +182,7 @@ import { SPECTRA } from './spectrum-catalog';
 import { SPECTRUM_EDGES } from './spectrum-edge-catalog';
 import { parseSpectrum, renderedSpectrum, type SpectrumAxis, type SpectrumKey, spectrumDefault } from './spectrum-keys';
 import { SPECTRUM_WEIGHTS } from './spectrum-weight-catalog';
+import { STORAGE_REFUSED_EVENT } from './storage-events';
 import { runFormatCode, type StudioCommand } from './studio-commands';
 import { commitSource, historyInput, isMacLike, LOAD, type SourceIntent, type StampedIntent, slideBoundary, timed, type UndoVerb, undoChord, undoOwner } from './studio-filo';
 import { deckOutputLang, languageLabel, resolveSupported } from './studio-language';
@@ -190,6 +191,7 @@ import { type Checkpoint, checkpointMeta, createDeck, DECKS_CLEARED_EVENT, deckL
 import { CONTENT_SWITCH_TOKENS, CONTENT_SWITCHES, type ContentSwitch, type SwitchState, switchState } from './switch-controls';
 import { BUILTIN_PALETTES, ThemeMenuItems, themeSelectGroups } from './ThemePicker';
 import { deleteStudioTheme, listStudioThemes, type StudioTheme } from './theme-library';
+import { DEGRADED_TOAST_MS } from './toast-duration';
 import { DEFAULT_TOUR, TOURS, tourMeta } from './tours';
 import { TRIM_SPECTRA } from './trim-spectrum-catalog';
 import { deckTypography, TYPOGRAPHY_OPTIONS, withTypography } from './typography';
@@ -4068,8 +4070,10 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// Only panels whose lesson copes with the panel already being open: Coach and Slide settings.
 	// An OPENING, not a state: a panel restored open on load was not just opened by anyone, so the
 	// first render only records where each panel stands.
+	// An offer is about its panel, so it closes with it: Coach's offer used to stay up after the person moved on to Chat.
 	const slideSettingsOpen = activeSettings === 'slide';
 	const wasOpen = React.useRef<Record<string, boolean> | null>(null);
+	const offerShown = React.useRef<Record<string, [NoticeHandle, number]>>({});
 	React.useEffect(() => {
 		const offers: [boolean, string, string, string][] = [
 			[coachOpen, 'coach', 'coach', 'New to Coach? A short lesson shows you around.'],
@@ -4079,9 +4083,15 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		wasOpen.current = Object.fromEntries(offers.map(([open, panel]) => [panel, open]));
 		if (!before) return;
 		for (const [open, panel, lesson, message] of offers) {
+			const shown = offerShown.current[panel];
+			if (!open && shown) {
+				dismissActionNotice(...shown);
+				delete offerShown.current[panel];
+			}
 			if (!open || before[panel] || lessonActive || demoActive || wasOffered(panel) || doneLessons().has(lesson)) continue;
 			markOffered(panel);
-			notifyAction(message, { label: 'Show me', onClick: () => startLesson(lesson) });
+			const handle = notifyAction(message, { label: 'Show me', onClick: () => startLesson(lesson) });
+			offerShown.current[panel] = [handle, actionRaise()];
 		}
 	}, [coachOpen, slideSettingsOpen, lessonActive, demoActive, startLesson]);
 	// Search is where lessons are found, so opening it fetches the lesson voice. Ready by the pick,
@@ -4329,17 +4339,16 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		});
 	}, []);
 	// Storage durability — three quiet moves on boot. (1) Ask the browser to mark
-	// this origin's storage persistent (best-effort; silently denied where
-	// unsupported). (2) The EARNED backup nudge: only when real unbacked-up work
-	// exists, at most once per 14 days (shouldNudgeBackup) — ownership framing,
-	// a plain toast, never a modal. Tiers + copy:
-	// engineering/decisions/2026-07-02-workspace-backup.md.
+	// this origin's storage persistent, and read its answer (storage-durability.ts):
+	// a refusal offers a backup once ever, but only to someone with decks of their
+	// own here; a first visit has nothing to lose yet. (2) The EARNED backup nudge:
+	// only when real unbacked-up work exists, at most once per 14 days
+	// (shouldNudgeBackup) — ownership framing, a plain toast, never a modal. Tiers +
+	// copy: engineering/decisions/2026-07-02-workspace-backup.md.
 	React.useEffect(() => {
-		try {
-			navigator.storage?.persist?.().catch(() => {});
-		} catch {
-			/* no Storage API here */
-		}
+		// Loaded here, not imported: it is off the startup bundle (docs/route-budget.json, studio eagerJsGz).
+		const warn = loadDeckList().some((d) => loadSource(d.id) != null);
+		void import('./storage-durability').then((m) => m.askToKeepStorage({ warn })).catch(() => {});
 		// (3) Library photos and videos move into the storage vault once, behind one automatic backup, or back out
 		// on the undo path (media-vault-move.ts `settleMediaStorage`). Off the boot path: it waits for an idle moment, and every photo still reads
 		// from where it is until its own move lands, so nothing on screen waits for it.
@@ -4355,6 +4364,23 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			const edited = loadDeckList().filter((d) => loadSource(d.id) != null).length;
 			notify(`${edited} decks live only in this browser — a backup takes 10 s: Workspace → General.${isEvictionProneBrowser() ? ' (Safari clears unused site data after a week.)' : ''}`);
 		}
+	}, []);
+	// The browser refused to keep this site's storage (storage-durability.ts): say what that means, in words a
+	// person can act on, with the backup one tap away in Workspace → General. Cancelling the event marks it told,
+	// once ever. Not over an open dialog, where a toast sits above the dialog and takes its button's clicks: left
+	// uncancelled, the next boot tries again.
+	React.useEffect(() => {
+		const onRefused = (e: Event) => {
+			if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
+			e.preventDefault();
+			notifyAction('This browser may clear your decks and photos when it runs low on space. Keep a backup to be safe.', {
+				duration: DEGRADED_TOAST_MS,
+				label: 'Back up',
+				onClick: () => setWorkspaceOpen(true),
+			});
+		};
+		window.addEventListener(STORAGE_REFUSED_EVENT, onRefused);
+		return () => window.removeEventListener(STORAGE_REFUSED_EVENT, onRefused);
 	}, []);
 	// NOTE: the standalone "Rewrite lead" AI action (runArchitectAction) was removed with
 	// the Coach reframe — the deterministic chips + per-finding AI fix + the chat now cover
@@ -9749,7 +9775,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					<ChatDraftPreview draft={chatDraft} current={source} variant="sheet" onClose={closeChatDraft} frameStyle={{ aspectRatio: `${previewRatio[0]} / ${previewRatio[1]}` }} render={{ options, paletteOverride: preview.paletteOverride, extraTheme: preview.extraTheme, modeOverride: preview.modeOverride, extraCss: previewExtraCss, webOrigins: webAllowed }} />
 				</React.Suspense>
 			)}
-			<Toaster />
+			{/* Bottom-center, like every toaster (ui/sonner.tsx (5)), but lifted over the slide strip while it is on
+			    screen (--studio-toast-lift, toast-lift.ts): a toast there covered the first slide's pill (#3782 A5). */}
+			<Toaster offset={{ bottom: 'calc(24px + var(--studio-toast-lift, 0px))' }} mobileOffset={{ bottom: 'calc(16px + var(--studio-toast-lift, 0px))' }} />
 		</div>
 		</PanelNav>
 	);
