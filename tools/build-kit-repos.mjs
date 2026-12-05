@@ -1,0 +1,256 @@
+#!/usr/bin/env node
+/**
+ * Assemble the two public kit repositories from the built kits in dist/:
+ *
+ *   dist/kit-repos/skills/   → Laticent/skills, a Claude Code plugin marketplace named `laticent`:
+ *     .claude-plugin/marketplace.json
+ *     plugins/design/        the design kit (Apache-2.0), from dist/design-kit/
+ *     plugins/lattice/       the deck skills (AGPL-3.0 + the output exception): lattice-decks from
+ *                            dist/agent-kit/plugin/, plus every deck skill in dist/agent-kit/skills/
+ *                            as skills/lattice-<name>/SKILL.md
+ *   dist/kit-repos/kits/     → Laticent/kits:
+ *     ai/                    dist/agent-kit/, as is (the dist-kits `agent/` folder, renamed)
+ *     marp/                  dist/marp-kit/, as is
+ *
+ * It is a lift and shift of what `npm run build` already produced: it copies, renames folders and
+ * writes manifests and READMEs. It never edits a kit's own files. Each repository's whole tree is
+ * generated: the publish replaces it, so a file added there by hand is removed by the next publish.
+ * Neither has a root LICENSE on purpose: the licenses differ per folder and each folder carries its own. `.github/workflows/publish-kits.yml`
+ * runs it after the build and pushes each folder to its repository (a normal commit on main, not a
+ * force-push). The owner's design: engineering/decisions/2026-12-02-design-kit.md.
+ *
+ * Usage:
+ *   node tools/build-kit-repos.mjs           write dist/kit-repos/ (run `npm run build` first)
+ */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const DIST = path.join(ROOT, 'dist');
+export const OUT = path.join(DIST, 'kit-repos');
+
+export const MARKETPLACE = 'laticent';
+const OWNER = { name: 'Laticent' };
+const HOMEPAGE = 'https://lattice.style';
+export const DESIGN_DESCRIPTION =
+  'A design system as Claude Code skills: medium-neutral taste, tokens, type, color, space and voice, review loops that hold a surface to 10/10, and a web adapter.';
+export const LATTICE_DESCRIPTION =
+  'Write, edit, restyle and review boardroom-quality slide decks in Markdown with the Lattice layout catalog.';
+
+/** Read repo text with a BOM stripped and CRLF folded. */
+const lf = (text) => text.replace(/^﻿/, '').replace(/\r\n?/g, '\n');
+const json = (o) => `${JSON.stringify(o, null, 2)}\n`;
+
+/** Every file under `dir`, as paths relative to it, sorted. */
+export function listFiles(dir) {
+  const out = [];
+  const walk = (d) => {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      const abs = path.join(d, e.name);
+      if (e.isDirectory()) walk(abs);
+      else out.push(path.relative(dir, abs).split(path.sep).join('/'));
+    }
+  };
+  walk(dir);
+  return out.sort();
+}
+
+function requireKit(name) {
+  const dir = path.join(DIST, name);
+  if (!fs.existsSync(dir) || !listFiles(dir).length) throw new Error(`dist/${name} is missing or empty: run \`npm run build\` first`);
+  return dir;
+}
+
+/**
+ * A deck skill from dist/agent-kit/skills/<name>.md as a Claude Code skill: its front matter's
+ * `name` becomes `lattice-<name>` (the name the skill already has in this repo's .claude/skills/),
+ * and the Lattice-only keys (`kind`, `studio`) are dropped. Everything after the front matter is
+ * kept byte for byte.
+ */
+export function deckSkill(text, file) {
+  const src = lf(text);
+  const m = src.match(/^---\n([\s\S]*?)\n---\n/);
+  if (!m) throw new Error(`${file}: no front matter`);
+  const fields = new Map();
+  for (const line of m[1].split('\n')) {
+    const kv = line.match(/^([a-z_]+):\s*(.*)$/);
+    if (kv) fields.set(kv[1], kv[2]);
+  }
+  const name = fields.get('name');
+  const description = fields.get('description');
+  if (!name || !description) throw new Error(`${file}: front matter needs name and description`);
+  if (/^[>|]/.test(description)) throw new Error(`${file}: description must be one line, not a YAML block (${description})`);
+  const skillName = `lattice-${name}`;
+  return { name: skillName, text: `---\nname: ${skillName}\ndescription: ${description}\nlicense: AGPL-3.0-only\n---\n${src.slice(m[0].length)}` };
+}
+
+/** The deck skills the agent kit ships, from its skills/ folder (README.md is its index, not a skill). */
+export function deckSkills(agentKit) {
+  const dir = path.join(agentKit, 'skills');
+  return fs
+    .readdirSync(dir)
+    .filter((f) => f.endsWith('.md') && f !== 'README.md')
+    .sort()
+    .map((f) => deckSkill(fs.readFileSync(path.join(dir, f), 'utf8'), `dist/agent-kit/skills/${f}`));
+}
+
+/** Description from a SKILL.md's front matter, unquoted. */
+function skillDescription(text) {
+  const m = lf(text).match(/^---\n[\s\S]*?^description:\s*(.*)$/m);
+  return m ? m[1].replace(/^"(.*)"$/, '$1') : '';
+}
+
+const cell = (s) => s.replace(/\|/g, '\\|');
+
+/**
+ * The skills repository as { path: contents } (text) plus { path: absolute source } (files copied
+ * as bytes). Pure apart from reading dist/.
+ */
+export function skillsRepo() {
+  const design = requireKit('design-kit');
+  const agent = requireKit('agent-kit');
+  const text = {};
+  const copy = {};
+
+  // plugins/design: the design kit, minus its own marketplace manifest (the repo root has one).
+  for (const f of listFiles(design)) {
+    if (f.startsWith('.claude-plugin/')) continue;
+    copy[`plugins/design/${f}`] = path.join(design, f);
+  }
+  text['plugins/design/.claude-plugin/plugin.json'] = json({
+    name: 'design',
+    description: DESIGN_DESCRIPTION,
+    // No `version`: Claude Code keys its plugin cache on it, so a fixed one would stop every later
+    // publish from reaching an installed copy. Without it each commit is a new version.
+    author: OWNER,
+    homepage: HOMEPAGE,
+    license: 'Apache-2.0',
+  });
+
+  // plugins/lattice: lattice-decks, then every deck skill.
+  for (const f of listFiles(path.join(agent, 'plugin', 'skills'))) copy[`plugins/lattice/skills/${f}`] = path.join(agent, 'plugin', 'skills', f);
+  const decks = deckSkills(agent);
+  for (const s of decks) text[`plugins/lattice/skills/${s.name}/SKILL.md`] = s.text;
+  for (const f of ['LICENSE', 'LICENSE-EXCEPTIONS', 'NOTICE.md', 'THIRD-PARTY-LICENSES.txt']) {
+    if (fs.existsSync(path.join(agent, f))) copy[`plugins/lattice/${f}`] = path.join(agent, f);
+  }
+  text['plugins/lattice/.claude-plugin/plugin.json'] = json({
+    name: 'lattice',
+    description: LATTICE_DESCRIPTION,
+    author: OWNER,
+    homepage: HOMEPAGE,
+    license: 'AGPL-3.0-only',
+  });
+  const deckRows = [
+    { name: 'lattice-decks', description: skillDescription(fs.readFileSync(path.join(agent, 'plugin/skills/lattice-decks/SKILL.md'), 'utf8')) },
+    ...decks.map((s) => ({ name: s.name, description: skillDescription(s.text) })),
+  ];
+  text['plugins/lattice/README.md'] = [
+    '# lattice',
+    '',
+    `${LATTICE_DESCRIPTION} ${deckRows.length} skills; Claude loads one only when its description matches the task.`,
+    '',
+    '| Skill | Use when |',
+    '|---|---|',
+    ...deckRows.map((r) => `| \`${r.name}\` | ${cell(r.description)} |`),
+    '',
+    '## License',
+    '',
+    'AGPL-3.0-only, with the Lattice output exception: see `LICENSE`, `LICENSE-EXCEPTIONS` and `NOTICE.md`.',
+    'Decks you write with these skills are yours.',
+    '',
+  ].join('\n');
+
+  text['.claude-plugin/marketplace.json'] = json({
+    name: MARKETPLACE,
+    owner: OWNER,
+    metadata: { description: 'Claude Code plugins from Laticent: a design system, and the Lattice deck skills.' },
+    plugins: [
+      { name: 'design', source: './plugins/design', description: DESIGN_DESCRIPTION },
+      { name: 'lattice', source: './plugins/lattice', description: LATTICE_DESCRIPTION },
+    ],
+  });
+  text['README.md'] = [
+    '# Laticent skills',
+    '',
+    'Claude Code plugins from Laticent. Add the marketplace once, then install a plugin:',
+    '',
+    '```text',
+    '/plugin marketplace add Laticent/skills',
+    `/plugin install design@${MARKETPLACE}`,
+    `/plugin install lattice@${MARKETPLACE}`,
+    '```',
+    '',
+    '| Plugin | What it is | License |',
+    '|---|---|---|',
+    `| [\`design\`](./plugins/design) | ${cell(DESIGN_DESCRIPTION)} Ships a starter \`tokens.css\`. | Apache-2.0 |`,
+    `| [\`lattice\`](./plugins/lattice) | ${cell(LATTICE_DESCRIPTION)} | AGPL-3.0-only + output exception |`,
+    '',
+    'Each plugin folder carries its own license files. Changes land in',
+    '[Laticent/lattice](https://github.com/Laticent/lattice); this repository is published from there.',
+    '',
+  ].join('\n');
+  return { text, copy };
+}
+
+/** The kits repository: ai/ and marp/, as is, plus a README and the VS Code fallback. */
+export function kitsRepo() {
+  const agent = requireKit('agent-kit');
+  const marp = requireKit('marp-kit');
+  const text = {};
+  const copy = {};
+  for (const f of listFiles(agent)) copy[`ai/${f}`] = path.join(agent, f);
+  for (const f of listFiles(marp)) copy[`marp/${f}`] = path.join(marp, f);
+  // Opening the repository root in VS Code works too, the same fallback dist-kits carries.
+  const vscode = path.join(ROOT, 'tools/kit-branch/root/.vscode');
+  for (const f of listFiles(vscode)) copy[`.vscode/${f}`] = path.join(vscode, f);
+  text['README.md'] = [
+    '# Laticent kits',
+    '',
+    'Copy-and-go kits for Lattice decks. No install, no build: take the folder you need.',
+    '',
+    '| Folder | What it is |',
+    '|---|---|',
+    '| [`ai/`](./ai) | **Lattice for AI**: teach any model to write Lattice decks. Start at [`ai/README.md`](./ai/README.md), which routes you by where you are putting it (a Claude Project, a Custom GPT, a Gemini Gem, a coding agent, a local model, or one paste into a chat). |',
+    '| [`marp/`](./marp) | **The Marp kit**: engine CSS, palettes, fonts, a `marp.config.cjs` and a sample deck, for VS Code or `marp-cli`. Open `marp/` as your workspace root. |',
+    '',
+    'Claude Code plugins live in [Laticent/skills](https://github.com/Laticent/skills).',
+    '',
+    'Each folder carries its own license files. Changes land in',
+    '[Laticent/lattice](https://github.com/Laticent/lattice); this repository is published from there.',
+    '',
+  ].join('\n');
+  return { text, copy };
+}
+
+function writeRepo(dir, { text, copy }) {
+  fs.rmSync(dir, { recursive: true, force: true });
+  for (const [rel, abs] of Object.entries(copy)) {
+    const to = path.join(dir, rel);
+    fs.mkdirSync(path.dirname(to), { recursive: true });
+    fs.copyFileSync(abs, to);
+  }
+  for (const [rel, body] of Object.entries(text)) {
+    const to = path.join(dir, rel);
+    fs.mkdirSync(path.dirname(to), { recursive: true });
+    fs.writeFileSync(to, body);
+  }
+  return Object.keys(text).length + Object.keys(copy).length;
+}
+
+function main() {
+  const skills = writeRepo(path.join(OUT, 'skills'), skillsRepo());
+  const kits = writeRepo(path.join(OUT, 'kits'), kitsRepo());
+  console.log(`[build-kit-repos] dist/kit-repos/skills (${skills} files), dist/kit-repos/kits (${kits} files)`);
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    main();
+  } catch (err) {
+    console.error(`[build-kit-repos] ${err.message}`);
+    process.exit(1);
+  }
+}
