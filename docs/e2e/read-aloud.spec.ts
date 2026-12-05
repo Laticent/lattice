@@ -116,15 +116,42 @@ const frames = (page: import('@playwright/test').Page, n: number) =>
 		requestAnimationFrame(step);
 	}), n);
 
+/** Every AudioContext the page makes, so a failure can say what the audio clock was doing. */
+function keepAudioContexts() {
+	const Native = window.AudioContext;
+	if (!Native) return;
+	const all: AudioContext[] = [];
+	(window as unknown as { __actx: AudioContext[] }).__actx = all;
+	window.AudioContext = class extends Native {
+		constructor(...args: ConstructorParameters<typeof AudioContext>) {
+			super(...args);
+			all.push(this);
+		}
+	};
+}
+const audioState = (page: import('@playwright/test').Page) =>
+	page
+		.evaluate(() => ((window as unknown as { __actx?: AudioContext[] }).__actx ?? []).map((c) => `${c.state}@${c.currentTime.toFixed(2)}s`).join(', ') || 'none made')
+		.catch((e) => `unreadable (${(e as Error).message})`);
+
 async function open(page: import('@playwright/test').Page, fail = false) {
+	await page.addInitScript(keepAudioContexts);
 	await page.addInitScript((f) => { (globalThis as unknown as { __FAIL: boolean }).__FAIL = f; }, fail);
 	await page.goto(baseURL);
 	await page.waitForFunction(() => typeof (window as unknown as { __RA?: unknown }).__RA === 'function');
 }
-/** Poll until `pred(state)` holds and return THAT state; fails with the last state seen if it never does. */
+/** Poll until `pred(state)` holds and return THAT state; fails with the last state seen if it never does.
+ *  The message is built AFTER the poll gives up: as an `expect.poll` message it was built before the first poll, so
+ *  nightly run 47452132610 printed the state just after Resume as "last" and hid what the clock did for 4 s. It also
+ *  names each AudioContext's state and time, to tell a stalled audio clock from a slow one. */
 async function until(page: import('@playwright/test').Page, pred: (s: RA) => boolean, timeoutMs = 9000): Promise<RA> {
 	let s = await ra(page);
-	await expect.poll(async () => pred((s = await ra(page))), { timeout: timeoutMs, message: `read-aloud state never matched; last: ${JSON.stringify(s)}` }).toBe(true);
+	const first = s;
+	try {
+		await expect.poll(async () => pred((s = await ra(page))), { timeout: timeoutMs }).toBe(true);
+	} catch {
+		throw new Error(`read-aloud state never matched in ${timeoutMs} ms; first: ${JSON.stringify(first)}; last: ${JSON.stringify(s)}; audio contexts: ${await audioState(page)}`);
+	}
 	return s;
 }
 
