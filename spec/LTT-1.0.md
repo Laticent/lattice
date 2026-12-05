@@ -26,6 +26,7 @@ named `*.ltt.json`.
 {
   "format": "ltt",
   "version": "1.0",
+  "unit": "ms",
   "source":   { "kind": "deck", "id": "board.md" },
   "inputs":   { "engine": "sha256:…", "pace": "moderate", "deckPace": "natural", "lang": "en" },
   "seekable": true,
@@ -40,13 +41,18 @@ named `*.ltt.json`.
 The decision note's §4.1 has a longer example: a tour stretch that carries
 every layer.
 
-**Times.** Every time is a whole, non-negative number of milliseconds, no
-larger than 2^53 − 1. The one exception is an audio clip's `leadMs` (§Layers),
-which is any finite, non-negative number. Times restart at zero in each segment.
-Because times are whole numbers, the packed encoding can store times relative to
-a cue and add them back exactly. Re-timing a track to a clip (§The timing
-functions) yields fractions, so a producer that writes a re-timed track rounds
-each time to a whole millisecond. A validator refuses a fraction.
+**Times.** A file names its time unit in `unit`: `"ms"` (milliseconds), `"us"`
+(microseconds) or `"ns"` (nanoseconds). A file with no `unit` is in
+milliseconds. A producer picks the unit its timing needs. Every time field
+(each field whose name ends in `Ms`) holds a whole, non-negative number in that
+unit, no larger than 2^53 − 1. Times restart at zero in each segment.
+
+Because every time is whole, the packed encoding stores times relative to a cue
+and adds them back exactly, and one timing always writes one file. Re-timing a
+track to a clip (§The timing functions) yields fractions, so a producer rounds
+each time to the nearest whole unit, a half rounding up. A validator refuses a
+fraction and a `unit` it does not know. A duration this spec gives in
+milliseconds (a 300 ms floor, a half frame) is the same length in any unit.
 
 **`source`.** `kind` is `deck` or `tour`; `id` is whatever its producer uses to
 find it again.
@@ -342,7 +348,7 @@ once the clip loads (rule 7).
 - a slide or bookend first holds for `holdMs`, and a stretch waits for its
   `waitedMs` (0 if none). A `hold` segment is its `holdMs` and nothing else;
 - a cue whose clip records `measuredMs` plays for its measured speech, the
-  larger of 1 and `measuredMs − leadMs`, and its words are re-timed to that
+  larger of one unit and `measuredMs − leadMs`, and its words are re-timed to that
   length (below). A cue whose clip records no `measuredMs` plays for its
   estimate, `endMs − startMs`;
 - a cue with no clip plays for its estimate, but never less than 300 ms, and

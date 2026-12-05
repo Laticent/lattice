@@ -300,9 +300,9 @@ this spec.
 each fence's library and component; the config schema stays
 with that library, so this prose spec stays stable as those options evolve.
 
-Anything after a fence's name on its opening line is reserved for a [Segno](https://github.com/Laticent/lattice/blob/main/spec/SEGNO-1.0.md) record (`{…}`), the
-notation every other Lattice value uses, which a later version may read: ```` ```gantt {title="Q3"} ````. A 1.0 reader
-ignores it.
+Anything after a fence's name on its opening line is reserved for a later version: a `{…}` value there
+(```` ```gantt {title="Q3"} ````) will carry the fence's options, with meanings Lattice defines. A 1.0 reader ignores
+it.
 
 A fence whose language this spec and its registries do not name stays a code block: an unknown fence is never an
 error. The list of fences is published in `dist/docs/grammar.json`.

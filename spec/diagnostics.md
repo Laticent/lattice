@@ -254,7 +254,7 @@ distinct, stable ID.
 |---|---|---|---|
 | `unknown-finish` | warning | ✓ | A front-matter `finish:` value that isn't a known register — the deck ignores it and draws no backdrop. |
 | `unknown-plugin` | warning | ✓ | A name in the front-matter `plugins:` import list that no plugin has — the list only adds, so the deck would silently load nothing for it. |
-| `plugin-fence-attributes` | warning | — | Words after a zip plugin's fence name (```` ```gantt title="Q3" ````). A renderer ignores them. What follows a fence's name is reserved for a Segno record (```` ```gantt {title="Q3"} ````, LFM 1.0 §3.3), which a later 1.x MAY read. |
+| `plugin-fence-attributes` | warning | — | Words after a zip plugin's fence name (```` ```gantt title="Q3" ````). A renderer ignores them. What follows a fence's name is reserved for a later 1.x, as a `{…}` value of fence options (```` ```gantt {title="Q3"} ````, LFM 1.0 §3.3). |
 | `unknown-drawing` | warning | ✓ | A `drawing:` value the key does not take; the deck uses `clean`. |
 | `unknown-preset` | warning | ✓ | A `preset:` name the key does not take; no preset applies. |
 | `unknown-fit` | warning | — | A `fit:` value the key does not take; the deck uses `pack`, the default. |
