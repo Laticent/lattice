@@ -1077,6 +1077,7 @@
     "/[\\u0080-\\u{10FFFF}]/gu": "safe",
     "/[\\u200B\\u2061-\\u2064]/g": "safe",
     "/[\\u2028-\\u2029]/g": "safe",
+    "/[\\u2028\\u2029\\u0085\\r]/g": "safe",
     "/[\\u202a-\\u202e\\u2066-\\u2069\\u200e\\u200f\\u061c]/g": "safe",
     "/[\\u3040-\\u30ff\\u3400-\\u9fff\\uac00-\\ud7af\\uff00-\\uffef]/": "safe",
     "/[\\uE000\\uE001]/g": "safe",
@@ -1760,6 +1761,7 @@
     "/^(?:say|caption)\\s*:/i": "safe",
     "/^(?:say|captions)[ \\t]*:/": "safe",
     "/^(?:target|plan|goal)$/i": "safe",
+    "/^(?:the drawing is |the frame returned |mermaid resolved without |mermaid did not load|a mermaid draw needs )/i": "safe",
     "/^(?:transparent|rgba\\(0, 0, 0, 0\\)|color\\(srgb 0 0 0 \\/ 0\\))$/": "safe",
     "/^(?:xlink:)?href$/i": "safe",
     "/^(?:yes|no|y|n|true|false|on|off|partial|included|optional|required)$/i": "safe",
@@ -1769,6 +1771,7 @@
       "why": "recheck cannot model it: look-ahead assertion"
     },
     "/^(BiRel|Rel(?:_Back)?(?:_(?:[UDLR]|Up|Down|Left|Right|Neighbor))?)\\s*\\((.*)\\)\\s*$/i": "safe",
+    "/^(Expecting|Unrecognized|Syntax error)/i": "safe",
     "/^(Person|System(?:Db|Queue)?|Container(?:Db|Queue)?|Component(?:Db|Queue)?|Node(?:_[LR])?|Deployment_Node)(_Ext)?\\s*\\((.*)\\)\\s*$/i": "safe",
     "/^(UpdateRelStyle|UpdateElementStyle|UpdateLayoutConfig)\\b/i": "safe",
     "/^([ \\t]*(?:<!--[ \\t]*)?)_class[ \\t]*:(.*)$/": "safe",

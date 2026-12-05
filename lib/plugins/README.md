@@ -393,10 +393,16 @@ committed files — never edit them:
 - `assets.generated.mjs` — every plugin's document `assets` (0.15-draft), its own module because the
   preview builders import it eagerly; `plugin-assets.mjs` is its reader: a page hands its runtime URL
   and the markup it will show, and gets the stylesheets and font directory beside the runtime
+- `checks.generated.mjs` — every plugin that checks its own fences (`contributes.check`, 0.16-draft): its title,
+  the fence names it answers to, whether it draws in a frame, and its `check.mjs`, imported lazily; the Studio's
+  `pluginChecks` (`docs/src/components/studio/plugin-checks-run.ts`) is its reader
+- `figures.generated.mjs` — every plugin's browser-safe `figure` role (`contributes.figure`, 0.16-draft), imported
+  statically; the Studio's Webpage export (`docs/src/components/studio/export/deck-export.js`) bakes each drawn live
+  figure into the CLI's shape with it
 
 The resolver also holds the manifest to the files for the phase-B contributions: a declared fence
 has a renderer and no renderer is undeclared, `hydrate` ⇔ a self-contained `<name>.hydrate.js`
-(or, for a pass, one exporting `createPass`), `highlight` ⇔ `<name>.highlight.js` and a code
+(or, for a pass, one exporting `createPass`), `check` ⇔ `<name>.check.mjs` and a fence to check, `figure` ⇔ `<name>.figure.mjs` and a `figure-baked` surface, `highlight` ⇔ `<name>.highlight.js` and a code
 fence to register it under, `styles` ⇔ `<name>.styles.css`, and `tokens` is exactly the set of
 `var(--…)` reads in it.
 

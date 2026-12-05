@@ -36,11 +36,6 @@
       }
     ]
   },
-  "hostApi": [
-    "shared/baked-figure-tag.mjs",
-    "shared/init-directive.js",
-    "shared/label-length.js"
-  ],
   "contributes": {
     "fences": {
       "mermaid": {
@@ -54,6 +49,8 @@
     "hydrate": {},
     "bake": true,
     "highlight": true,
+    "check": true,
+    "figure": true,
     "styles": true,
     "globalStyles": true
   },
