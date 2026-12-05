@@ -5,15 +5,14 @@ summary: >
   lattice-min.css is selector text, much of it precedence logic, and 413 of its 920 `!important` are our chart finishes
   overriding our own chart paint. Proposed model - one rule places each property and reads its value through a `var()`
   fallback chain whose order IS the precedence (accessibility, then modifier, then finish, then theme, then the component
-  default), so no layer needs selector weight or `!important`; a chart finish is a set of token values, not paint rules;
-  `!important` is for external markup only. Speed comes from selector shape (a class as each rule's rightmost part), from the
-  host's scope prefix, from fewer rules per deck and, for whole decks, from layout - not from scoping packages under a root,
-  which the selector trace shows Chrome does not reward. Prime directive (owner, 2026-12-05) - every slide looks the same,
-  proven by a cross-commit computed-style gate built before any CSS byte changes, and renders faster, proven by an
-  interleaved A/B in thread time.
+  default), so no layer needs selector weight or `!important`; a chart finish is a set of token values, not paint rules.
+  Measured (interleaved A/B, thread time, §2.9) - CSS work is about a fifth of a deck's time to ready, and the CSS levers
+  buy little of it (the export's scope prefix 2-7% of CSS time, identical rendering; others smaller or unproven); layout
+  is about half, and deferring off-screen slides' layout (`content-visibility`) cut time to ready by 8-41% with identical
+  computed styles on screen. So the refactor is for upkeep and the `!important` jank, and the speed comes from layout.
 ---
 
-# CSS architecture: one placing rule, values by fallback chain, selectors shaped for speed
+# CSS architecture: one placing rule, values by fallback chain; speed from layout
 
 css-architecture line, session A, 2026-12-05. Draft PR #3817. The 🗺️ plan was approved by the owner (event `a01f4b70`);
 revision 2 of this note, after the adversarial trio, changes the slice order and adds a slice (§9), so it goes back to the
@@ -218,6 +217,45 @@ reproduced here). And `focus.md` has no chart, yet every slide
 carries a `chart-finish-pigment` class (11 of 11 sections, none with a chart frame), so the finish rules can never be
 rejected early (159 fast rejects out of 3,196, reported by the red-team review).
 
+### 2.9 What each speed lever buys (A/B, measured)
+
+The owner asked whether the plan's speed claims have numbers. The reviews had reported probes but kept no artifacts, so
+this section measures each lever on our real sheet. Method: each deck's CLI export, turned into one variant per lever by
+`tools/css-ab/make-variants.cjs`; all variants timed by `node tools/css-render-bench.mjs --html … --clock thread`, 21
+interleaved runs each (A, B, C, A, B, C…), CPU thread time on the renderer thread, median; `tools/css-ab/same-style.mjs`
+checks every element's computed style against the baseline. An identical copy of the baseline (**control**) measures
+the noise. Commit `44e8abd10`, 4-core sandbox, nothing else running.
+
+Baselines, ms: `focus` (11 slides) css 58, layout 69, ready 251 · `data-viz-gallery` (29) css 127, layout 209, ready 653
+· `gallery` (120) css 308, layout 708, ready 1,442. **CSS (parse + recalc) is 21–23% of time to ready; layout is 28–49%.**
+
+| Lever (variant) | Renders the same? | focus | data-viz-gallery | gallery |
+|---|---|---|---|---|
+| control (identical copy) | 0 elements differ | css +2.0%, ready −0.5% | css −2.8%, ready −4.3% | css −2.5%, ready −4.2% |
+| **prefix**: the export's `section:where(:not(section *))` → a `data-lat-top` marker, same specificity | **0 differ** | parse −4.8%, css −1.4 ms (−2.4%) | parse −7.7%, css −3.7 ms (−2.9%) | parse −5.3%, recalc −7.2%, css −20.9 ms (−6.8%) |
+| **stamp**: `chart-finish-*` off slides with no svg | no: finish custom properties change on 348–4,030 elements | recalc −3.3% | recalc −0.6% | recalc −11.8% (−32 ms) |
+| **shape**: the 50 costliest selectors on the deck deleted outright (an upper bound for reshaping them) | no: live rules, rendering changes | recalc −6.2% | recalc −12.0% | not readable: rendering changed (recalc +46%, layout −59%) |
+| **layout**: `section { content-visibility: auto }` | **0 differ** on screen (the property itself aside) | layout −23%, **ready −8.3% (−21 ms)** | layout −36%, **ready −18.2% (−119 ms)** | layout −50%, **ready −41.0% (−591 ms)** |
+
+What it says:
+
+1. **The CSS levers are small.** Inside the noise band (control: up to ±4% on ready, ±3% on css), only `prefix` is both
+   exact and clearly past noise, and mostly on parse and on the big deck: about 21 ms of the gallery's 1,442. Deleting
+   the 50 costliest selectors outright, more than any reshape could do, cut recalc by at most 12% on the decks where it
+   could be read. The chart-finish stamp is worth up to 12% of recalc on the gallery, if the properties it drops are
+   proven unused.
+2. **Parse is about 30 ms of thread time on every deck** (12% of `focus`'s time to ready). Only a smaller sheet removes
+   it: that is §10's export question.
+3. **Layout is the speed lever.** One rule cut time to ready by 8–41%, growing with deck size, with identical computed
+   styles on screen. It is not shippable yet: print and PDF, the fit and overflow checks that measure slides, the
+   player, scrolling cost and screenshots are unchecked (§9, slice L).
+4. **So the refactor's case is upkeep, not speed.** §3–§4 stand on the `!important` jank and the cost of changing a rule;
+   they no longer promise a faster deck.
+
+The reviews' probes, checked against this: the prefix A/B (reported 53→44 ms parse, 419→390 ms recalc on the gallery)
+holds in direction and size; the layout probe (reported 1,273→592 ms layout) holds; the microbenchmark that made
+selector shape look like a 5× lever does not carry over to the real sheet.
+
 ## 3. The cause
 
 **Selectors carry precedence.** A selector should say *where*. In this sheet it also says *who wins*: `:where()` to lose,
@@ -225,8 +263,8 @@ rejected early (159 fast rejects out of 3,196, reported by the red-team review).
 
 1. **Upkeep.** To change one rule an author must know every competing rule. Values land on the same element (§2.3), so
    there is no position to win by, only weight.
-2. **Speed.** Precedence lists push `:is()`/`:where()` and broad guards into the rightmost part of a selector, which makes
-   Chrome try the rule on every element (§2.8).
+2. **Some speed, less than it looks.** Precedence lists push `:is()`/`:where()` and broad guards into the rightmost part
+   of a selector, which makes Chrome try the rule on every element (§2.8); §2.9 measures what that costs: little.
 
 Not every selector device is a precedence weapon. Some guards encode real boundaries and stay (§4.2).
 
@@ -266,7 +304,7 @@ Not every selector device is a precedence weapon. Some guards encode real bounda
 Custom properties should cost nothing measurable: in a red-team probe, 36k marks with 80 inherited and 7 per-mark
 properties recalculated no slower than literal values (not reproduced here). S4 measures it on real kinds (§9).
 
-### 4.2 Selectors are shaped for the matcher; guards are kept or removed by kind
+### 4.2 Selectors are shaped for the matcher where it pays; guards are kept or removed by kind
 
 - **Each rule's rightmost part is a single class, tag or id.** No rightmost `*`, multi-argument `:is()`/`:where()`, or
   attribute-suffix test. A list rule whose arms have the same specificity splits into one rule per arm, with its
@@ -341,7 +379,7 @@ loader; they cannot judge a refactor.
 ## 6. Gates to add (S5; the design goes to the owner first, because it touches lint and CI)
 
 - **Rightmost shape:** no new rule with a rightmost `*`, multi-argument `:is()`/`:where()` or attribute-suffix test; the
-  existing count may only fall, and S7 takes it to zero outside external-markup sheets.
+  existing count may only fall. It is a hygiene rule; §2.9 shows it is not a speed lever.
 - **Internal `!important`:** zero outside the external-markup sheets once S6 lands; a ratchet until then.
 - **One placing rule:** per component, a property is set by at most one rule per element kind.
 - **Slot check:** a finish, theme or modifier sets only slots a component declares.
@@ -364,7 +402,7 @@ loader; they cannot judge a refactor.
 - That scoping packages under a root makes rendering faster (§2.8 shows it does not).
 - That deleting never-matched rules makes rendering faster: they are a fifth of our rules by count, their share of the
   parse is unmeasured, and Chrome rejects most of them early. They are deleted for upkeep, under G4, or not at all.
-- That layout belongs to this line. It is the largest whole-deck cost; it gets its own measured spike (§10).
+- That selector shape makes decks meaningfully faster (§2.9: at most 12% of recalc, about 2–5% of time to ready).
 
 ## 9. Slices
 
@@ -376,7 +414,8 @@ Each slice is one branch and one PR (HARD RULE #17), and each passes §5.
 | S1 | census and selector ranking (§2.7, §2.8) | done | none | none |
 | **S1.5** | the cross-commit gate and the interleaved A/B bench (§5) | both run on a no-op change: 0 differences, gain within noise | none | none: it makes every later claim checkable |
 | S2 | this note through the adversarial trio and the owner | owner confirms §4 and §9 | none | none |
-| S2b | **selector shape on the top 50 rules of §2.8:** rightmost parts to classes, `::highlight(lat-said)` out of the slide pack, the `:not(section *)` prefix to a marker | gate 0 diffs; A/B gain on all five decks | every host (export bytes) | recalc on big decks; parse on export |
+| L | **layout:** `content-visibility: auto` on slides in the hosts that show many slides at once (CLI HTML, Studio's deck view, the player's scroll view), with print, PDF, fit checks, screenshots and scrolling verified | gate 0 diffs; A/B gain | every host that scrolls slides | time to ready −8% to −41% (§2.9) |
+| S2b | **the export's scope prefix** to a `data-lat-top` marker (exact, §2.9), and `::highlight(lat-said)` out of the slide pack | gate 0 diffs; A/B gain | CLI HTML and PDF (export bytes) | parse −5–8%; gallery css −7% |
 | S3 | the CSS desk and a `css-architect` roster agent on Opus | desk listed in `engineering/fleet/desks.json` | none | none |
 | S4 | spike: a pie and a bar on §4.1 (kernel classes, fallback chain, finish slots, textures, `@supports`), measured for looks and speed; fixes the standalone-export defect on its path | gate 0 diffs under every finish and an accessibility theme; A/B within noise or better | every host | none required |
 | S5 | the §6 gates | gates green on main | lint and CI (owner's OK) | none |
@@ -387,17 +426,15 @@ Each slice is one branch and one PR (HARD RULE #17), and each passes §5.
 
 ## 10. Owner decisions this revision needs
 
-1. **Confirm the model as revised:** the fallback-chain precedence (§4.1) and selector shape as the speed lever (§4.2),
-   with package roots demoted to tidiness.
-2. **Confirm the slice order** (§9): the cross-commit gate first, then selector shape (S2b) as the first speed slice,
-   ahead of the chart migration.
+1. **Confirm the model as revised:** the fallback-chain precedence (§4.1), justified by upkeep and the `!important`
+   jank, not by speed (§2.9).
+2. **Confirm the slice order** (§9): the cross-commit gate (S1.5) first, then layout (L) as the speed slice, then the
+   exact prefix fix (S2b), then the chart migration.
 3. **Export sheets:** may the CLI's HTML and PDF exports subset their sheet per deck (§4.4)? Without it, the parse tax on
    those surfaces stays.
-4. **Layout:** a separate measured spike on whole-deck layout (`content-visibility` and the `:has()` and container-query
-   relayouts), or out of scope for now?
-5. **The "finish" name:** keep both meanings, or rename the chart finish or the slide finish?
-6. **Export sign-off cadence:** keep dark and light renders per slice (today's rule, about seven sign-offs on this line),
-   or batch them at three points (after S2b, after S4 and S6, after S7) with one shared demo deck?
+4. **The "finish" name:** keep both meanings, or rename the chart finish or the slide finish?
+5. **Export sign-off cadence:** keep dark and light renders per slice (today's rule, about seven sign-offs on this line),
+   or batch them at three points (after L and S2b, after S4 and S6, after S7) with one shared demo deck?
 
 ## 11. Related
 
