@@ -204,7 +204,7 @@ describe('checkPluginMigration', () => {
       let errors = [];
       checkPluginMigration(errors, PLUGIN_MIGRATION_BUDGET, tmp);
       assert.ok(errors.some((e) => /adapterReadsVoice: lib\/plugins\/mermaid\/mermaid\.draw-shim\.mjs has 6 layout read\(s\), and SANCTIONED_VOICE_READS holds 5/.test(e)), errors.join('\n'));
-      fs.writeFileSync(shim, original.replace("tip.style.cssText = 'position:fixed;", "tip.style.cssText = 'position:fixed;").replace('font-size:12px;', ''));
+      fs.writeFileSync(shim, original.replace('font-size:12px;', ''));
       errors = [];
       checkPluginMigration(errors, PLUGIN_MIGRATION_BUDGET, tmp);
       assert.ok(errors.some((e) => /has 4 layout read\(s\), and SANCTIONED_VOICE_READS holds 5\. Lower the sanction/.test(e)), errors.join('\n'));
