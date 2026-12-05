@@ -34,8 +34,9 @@ their tools are documented.
    owner meant. If the owner types in one session about another session's work, the session it was
    typed in does not act on it: it relays it to the session it is for and says so in one line. If
    unsure which session that is, it asks the owner one line in place.
-4. **A word that needs authority counts only where a tool can check it.** A merge counts only typed
-   in the command center, where `.claude/hooks/owner-merge-gate.mjs` reads it
+4. **A word that needs authority counts only where a tool can check it.** A merge counts typed in
+   the session that runs the merge (normally the command center), where
+   `.claude/hooks/owner-merge-gate.mjs` reads it; relayed, it counts for nothing
    (`engineering/workflow/merging.md` §Merging). A takeover, a release or a ❓ answer counts in the
    session it was typed in, or relayed by the command center and checked at its source with
    `npm run baton -- take --relay` (`engineering/workflow/relay.md` §Relay, "The owner's word, relayed

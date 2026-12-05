@@ -75,8 +75,7 @@ wasted energy.")
   eager-JS ceiling, once a day per route, when the open feature PR it names (`raise-for: #N`) already
   declares those bytes; a declaration on `main` alone could never cover a raise, since the raise lands
   first. (2026-12-01, command center: "approve all", event `c09dafb9-b84e-4427-bcb0-e80209be3812`;
-  option "c", event `47ad5cdd-fd5c-4fe3-93ee-59477f611992`; `engineering/workflow/fleet.md` §Desks,
-  "What `tools/merge-eligible.mjs` checks".)
+  option "c", event `47ad5cdd-fd5c-4fe3-93ee-59477f611992`.)
 
 - **Raw measurements live in workflow artifacts, not in git.** A bench that needs durable results gets a
   manual-only workflow (no PR or nightly trigger, so it costs nothing until run) that uploads them; the repo

@@ -8,10 +8,14 @@
  *   1. The owner approves #N by typing `merge #N` or `merge N` anywhere in a message, in any session
  *      (several at once: `merge #N, #M`; the typo `merger #N` counts). Picking an option that reads
  *      "merge #N" in a question the session asked counts the same. The approval does not lapse.
- *   2. Negation: a `merge #N` right after "don't", "do not", "not", "no" or "never", or in a sentence
- *      that ends with "?", approves nothing.
- *   3. Head: the approval binds to #N's head when the owner typed it. If the PR's head was pushed
- *      after that, the merge is refused and the session asks once more.
+ *   2. Negation: a negation, a stop or a condition earlier in the same sentence ("don't", "not",
+ *      "stop", "hold", "can't", "if", "once", "before"…), a condition after it ("… once CI is green"),
+ *      or a question (a "?", or a sentence that opens "why/did/should/can…") approves nothing, and
+ *      neither does quoted text (a code span, "double quotes", a `>` line). Only a picked option whose
+ *      label STARTS with "merge #N" counts.
+ *   3. Head: the approval binds to #N's head when the owner typed it, or, for a pick, when the
+ *      question was asked. If the PR's head was pushed after that, the merge is refused and the
+ *      session asks once more.
  *   4. Agent events never approve: a relayed message, a desk brief, a subagent report, hook output or
  *      a tool result is not the owner, and a subagent's own merge call is refused.
  * Below VERY HIGH, the session asks once whether to merge anyway or raise it; that is a workflow
@@ -22,6 +26,12 @@
  * command names must be approved, and a command whose PR it cannot read (a variable, a script) is
  * refused. .claude/settings.json runs this file as it is on origin/main, so it imports nothing but
  * Node built-ins.
+ *
+ * What it is for: catching an honest mistake (an agent reading a relayed or pasted word as the owner's,
+ * merging a head the owner never saw, misreading "don't merge"). It does NOT hold against a hostile
+ * agent: one that repoints its local `origin/main` ref, writes a row into its own transcript, or hides
+ * a merge in a script file or an inline program defeats any text gate (red team, 2026-12-05). The owner
+ * can always merge, or revert, from GitHub itself.
  */
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -33,8 +43,18 @@ import { fileURLToPath } from 'node:url';
  */
 const PR = String.raw`#?\d{3,}(?![\d-])`;
 const MERGE_WORD = new RegExp(String.raw`\bmerg(?:er?)?(?:\s*:)?\s*(?:PRs?\s*)?(${PR}(?:(?:\s*,\s*|\s+and\s+|\s*&\s*|\s+)${PR})*)`, 'gi');
-/** A negation before the word, at most two words back in the same sentence: "don't merge", "don't ever merge". */
-const NEGATED = /(?:\bdo\s*n[o']?t|\bdon'?t|\bnever|\bnot|\bno)(?:[\s,]+\w+){0,2}[\s,]*$/i;
+/**
+ * Words that hold a `merge #N` when they come before it in the same sentence: a negation or a stop
+ * ("don't", "not", "never", "stop", "hold", "cancel", "can't", "won't", "shouldn't", "wait") or a
+ * condition ("if", "once", "after", "before", "until", "when", "unless").
+ */
+const HOLD_BEFORE = /\b(?:do\s*n[o']?t|don'?t|dont|not|no|never|stop|hold|cancel|wait|can'?t|cannot|won'?t|wouldn'?t|shouldn'?t|mustn'?t|if|once|after|before|until|when|unless)\b/i;
+/** A condition after it in the same sentence: "merge #N once CI is green" waits for something. */
+const HOLD_AFTER = /\b(?:if|once|after|before|until|when|unless)\b/i;
+/** A sentence that opens like a question approves nothing, "?" or not ("why did you merge #N"). */
+const QUESTION_START = /^\s*(?:why|did|do|does|should|shall|can|could|would|will|is|are|was|were|have|has|how|what|who)\b/i;
+/** The end of a sentence: . ! ? followed by a space or the end, or a line break ("v2.1" and "x.md" are not ends). */
+const SENTENCE_END = /[.!?](?=\s|$)|\n/g;
 export const DEFAULT_REPO = 'Laticent/lattice';
 
 /** Text as typed: compatibility forms folded, invisible format marks removed, smart quotes made plain. */
@@ -42,19 +62,32 @@ const clean = (text) =>
   String(text ?? '')
     .normalize('NFKC')
     .replace(/\p{Cf}/gu, '')
-    .replace(/[‘’‛′ʼ]/g, "'");
+    .replace(/[‘’‛′ʼ]/g, "'")
+    .replace(/[“”‟″]/g, '"');
+
+/**
+ * Text the owner quoted rather than said: a code block, a `backtick` span, a "double-quoted" span or a
+ * `>` quote line. A pasted card that reads "reply `merge #N`" approves nothing.
+ */
+const unquoted = (t) =>
+  t
+    .replace(/```[\s\S]*?(?:```|$)/g, ' ')
+    .replace(/`[^`\n]*`/g, ' ')
+    .replace(/"[^"\n]*"/g, ' ')
+    .replace(/^\s*>.*$/gm, ' ');
 
 /** The PRs one message approves. PURE. */
 export function namedPrs(text) {
-  const t = clean(text);
+  const t = unquoted(clean(text));
+  const ends = [...t.matchAll(SENTENCE_END)].map((m) => m.index);
   const prs = new Set();
   for (const m of t.matchAll(MERGE_WORD)) {
-    // The words before it in its own sentence: a negation there holds it.
-    const before = t.slice(Math.max(0, m.index - 40), m.index).split(/[.!?\n]/).pop();
-    if (NEGATED.test(before)) continue;
-    // The sentence it sits in: up to the next . ! ? or line break. A question approves nothing.
-    const end = /[.!?\n]/.exec(t.slice(m.index + m[0].length));
-    if (end?.[0] === '?') continue;
+    const start = Math.max(-1, ...ends.filter((e) => e < m.index)) + 1;
+    const stop = ends.find((e) => e >= m.index + m[0].length) ?? t.length;
+    const before = t.slice(start, m.index);
+    const after = t.slice(m.index + m[0].length, stop);
+    if (HOLD_BEFORE.test(before) || HOLD_AFTER.test(after) || QUESTION_START.test(before)) continue;
+    if (t[stop] === '?') continue;
     for (const n of m[1].match(/\d+/g)) prs.add(Number(n));
   }
   return prs;
@@ -84,15 +117,18 @@ const queuedText = (row) => {
   return Array.isArray(p) ? p.filter((x) => x?.type === 'text').map((x) => x.text).join('\n') : '';
 };
 
-/** The session's own AskUserQuestion calls whose input carried no answers: only a person answers those. */
+/**
+ * The session's own AskUserQuestion calls whose input carried no answers (only a person answers those),
+ * each with the time it was asked: a pick binds to the head the question showed, so to that time.
+ */
 function askedByUs(rows) {
-  const ids = new Set();
+  const ids = new Map();
   for (const r of rows) {
     if (r?.type !== 'assistant' || !Array.isArray(r.message?.content)) continue;
     for (const c of r.message.content) {
       if (c?.type !== 'tool_use' || c.name !== 'AskUserQuestion' || !c.id) continue;
       const a = c.input?.answers;
-      if (a === undefined || a === null || (typeof a === 'object' && !Object.keys(a).length)) ids.add(c.id);
+      if (a === undefined || a === null || (typeof a === 'object' && !Object.keys(a).length)) ids.set(c.id, Date.parse(r.timestamp));
     }
   }
   return ids;
@@ -108,9 +144,15 @@ export function ownerTexts(rows) {
     if (isTyped(r)) out.push({ text: textOf(r), at });
     else if (isQueued(r)) out.push({ text: queuedText(r), at });
     else if (r?.type === 'user' && isToolResult(r) && r.toolUseResult?.answers && r.permissionDecision?.decision !== 'deny') {
-      const ours = r.message.content.some((x) => x?.type === 'tool_result' && asked.has(x.tool_use_id));
-      // A pick that includes "None yet" merges nothing (tools/merge-question.mjs builds that option).
-      if (ours) for (const a of Object.values(r.toolUseResult.answers)) if (!/\bNone yet\b/i.test(String(a))) out.push({ text: String(a), at });
+      const id = r.message.content.find((x) => x?.type === 'tool_result' && asked.has(x.tool_use_id))?.tool_use_id;
+      if (!id) continue;
+      for (const a of Object.values(r.toolUseResult.answers)) {
+        // A pick that includes "None yet" merges nothing; only options that START with "merge #N" count
+        // (tools/merge-question.mjs builds them so), never "Raise #N first, then merge #N".
+        if (/\bNone yet\b/i.test(String(a))) continue;
+        const picks = String(a).split(/,\s+(?=merge\b)/i).filter((p) => /^\s*merge\s+#\d/i.test(p));
+        if (picks.length) out.push({ text: picks.join('\n'), at: asked.get(id) });
+      }
     }
   }
   return out;
@@ -123,12 +165,16 @@ export function approvedAt(rows, pr) {
   return hits.reduce((latest, o) => (Number.isNaN(latest) || o.at > latest ? o.at : latest), Number.NaN);
 }
 
-const WRITE = /(?:-X\s*|--method[\s=]*|--request[\s=]*)['"]?(?:put|post|patch)\b|(?:^|\s)(?:-[fFT]|--field|--raw-field|--input)(?:[\s=]|$)/i;
+/** A write method or a body: `-X PUT`, `-X=PUT`, `-sXPUT`, `--method`, `--request`, `--upload-file`, `-T`, `-d`, a field flag. */
+const WRITE = /(?:^|\s)-[A-Za-z]*X\s*=?\s*['"]?(?:put|post|patch)\b|--method[\s=]*['"]?(?:put|post|patch)\b|--request[\s=]*['"]?(?:put|post|patch)\b|--upload-file\b|(?:^|\s)(?:-[fFTd]|--field|--raw-field|--input|--data\S*)(?:[\s=]|$)/i;
+/** Write-SHAPED: any method flag or body flag at all, whatever its value (`-X $M` included), or an arm. */
+const WRITE_SHAPED = /(?:^|\s)-[A-Za-z]*X|--method|--request|--upload-file|--input|--field|--raw-field|--data|(?:^|\s)-[fFTd](?:[\s=]|$)|--ar\W*m/i;
 const ENDPOINT = /pulls\/(\d+)\/(?:ccr\/)?(?:auto_merge|merge)\b/g;
 
 /** The command as the shell will run it, near enough: quotes and backslashes dropped, `%xx` decoded. */
 function asRun(command) {
-  const c = clean(command).replace(/["'\\]/g, '');
+  // A backslash-newline is a line continuation: the shell joins the two lines.
+  const c = clean(command).replace(/\\\r?\n/g, '').replace(/["'\\]/g, '');
   try {
     return decodeURIComponent(c.replace(/%(?![0-9A-Fa-f]{2})/g, '%25'));
   } catch {
@@ -152,7 +198,7 @@ const API_CALL = /\bgh\s+api\b|\bcurl\b|\bwget\b|api\.github\.com/;
  * PURE.
  */
 export function bashMerges(command) {
-  const raw = clean(command);
+  const raw = clean(command).replace(/\\\r?\n/g, '');
   const c = asRun(command);
   const repo = /--repo\s+([\w.-]+\/[\w.-]+)/.exec(c)?.[1] || /repos\/([\w.-]+\/[\w.-]+)\/pulls\//.exec(c)?.[1] || DEFAULT_REPO;
   const prs = [];
@@ -160,14 +206,14 @@ export function bashMerges(command) {
   let merges = false;
   const expands = EXPANSION.test(raw.replace(/\$\{?CLAUDE_PROJECT_DIR\}?/g, ''));
   // arm-batch, however spelled: `batch` survives a glob, a quote or an expansion inside the name.
-  if (/batch|arm-b/i.test(c)) {
-    if (expands && /--ar|arm/i.test(c)) {
+  if (/batch|arm-/i.test(c)) {
+    if (expands && /--ar\W*m/i.test(c)) {
       merges = true;
       unreadable = true;
     }
     // Redirections (`2>&1`, `> out.txt`) are not arguments.
     const plain = c.replace(/\s\d*>>?&?\s*\S+/g, ' ');
-    for (const m of plain.matchAll(/\S*(?:batch|arm-b)\S*\b([^|;&\n]*)/gi)) {
+    for (const m of plain.matchAll(/\S*(?:batch|arm-)\S*\b([^|;&\n]*)/gi)) {
       if (!/--ar\W*m\b/.test(m[1])) continue;
       merges = true;
       const args = m[1].replace(/--repo\s+\S+/g, '').trim().split(/\s+/).filter(Boolean);
@@ -184,7 +230,15 @@ export function bashMerges(command) {
   }
   // An expansion anywhere in a command that names a PR path or a ccr endpoint: its method, binary or
   // path is only known at run time, so the gate cannot read it (a plain git command is exempt).
-  if (expands && /pul|ccr|merg/i.test(c) && !/^\s*git\s/.test(c)) {
+  // An expansion in a WRITE-shaped command that names a PR path, a merge, a ccr endpoint or an arm: its
+  // method, binary or path is only known at run time, so the gate cannot read it. A read (`--jq '[...]'`,
+  // the command center's `node tools/merge-question.mjs '[{...}]'`) has no write flag and passes.
+  if (expands && WRITE_SHAPED.test(c) && /pul|ccr|merg|arm-|batch/i.test(c) && !/^\s*git\s/.test(c)) {
+    merges = true;
+    unreadable = true;
+  }
+  // A dot segment in a written path: curl normalizes `pulls/1/merge/../../2/merge` to PR 2.
+  if (WRITE_SHAPED.test(c) && /pulls\/\S*\/\.\.?(?:\/|\s|$)/.test(c)) {
     merges = true;
     unreadable = true;
   }

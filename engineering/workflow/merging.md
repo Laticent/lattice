@@ -17,8 +17,11 @@
      message, in any session (`merge #N, #M and N` names several; the typo `merger` counts), or by
      picking an option that reads "merge #N" in a question the session asked. Nothing else they
      say later voids it, and it does not lapse.
-  2. **Negation.** "don't", "do not", "not", "no" or "never" right before the word, or a sentence
-     that ends with "?" ("did you merge #N?"), approves nothing.
+  2. **Negation.** A negation, a stop or a condition earlier in the same sentence ("don't merge",
+     "stop the merge", "if CI is green, merge"), a condition after it ("merge #N once CI is green"),
+     a question ("did you merge #N?", "why did you merge #N"), or quoted text (a code span, "double
+     quotes", a `>` line) approves nothing. A picked option counts only when its label starts with
+     "merge #N", and binds to the time the question was asked.
   3. **The head.** The approval binds to #N's head when the owner said it. If the head was pushed
      after that (the gate reads the push time as the head's first check suite), the merge is
      refused and the session asks once more about the new head.
@@ -32,7 +35,9 @@
   shell expansion (`$V`, `$(…)`, a backtick, `$'…'`, a brace list, a glob, `xargs`) is refused,
   since its real target is known only at run time. What the gate cannot see is a merge hidden in a
   script file or an inline program (`bash x.sh`, `python3 -c …`): that stays a breach of the rule
-  no text check catches. **The gate that runs is the one
+  no text check catches. **The gate catches honest mistakes, not a hostile agent**: one that
+  repoints its local `origin/main` ref or writes a row into its own transcript defeats it too (red
+  team, 2026-12-05). The owner can always merge, or revert a bad merge, from GitHub itself. **The gate that runs is the one
   on `origin/main`**: the settings entries copy it from there into a temporary file, so an edited
   working-tree gate never runs. It fails closed: an unreadable input, transcript or GitHub read, or
   a crash, refuses.

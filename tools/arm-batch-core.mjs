@@ -1,7 +1,6 @@
 /**
  * The pure half of tools/arm-batch.mjs: which PRs of an approved batch to arm now, in what order,
- * and which to hold back. No gh, no fs, so a test drives it directly and the merge gate runs the
- * same rule (`.claude/hooks/owner-merge-gate.mjs`, `armCheck`).
+ * and which to hold back. No gh, no fs, so a test drives it directly.
  *
  * The rule (owner, 2026-12-01, event 112a5d59-2c12-4678-81a8-947babd98c14: arming the 10:15 batch in
  * answer order "is a failure in our workflow"): two PRs that share a file never sit in the merge

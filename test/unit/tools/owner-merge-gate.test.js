@@ -191,8 +191,8 @@ test('Bash: any expansion in a GitHub API write near a PR, merge or ccr path ref
   // Not a merge: a comment write with a variable, a push with -f, a read.
   assert.equal(g.bashMerges('gh api repos/o/r/issues/3810/comments -F body=@$S/answer.md'), null);
   assert.equal(g.bashMerges('git push -f origin $BRANCH'), null);
-  // A PR read with an expansion is refused too: the gate cannot tell its method or path (fails closed).
-  assert.deepEqual(g.bashMerges('gh api repos/o/r/pulls/$N').prs, []);
+  // A read with an expansion is not write-shaped, so it passes (inversion, 2026-12-05).
+  assert.equal(g.bashMerges('gh api repos/o/r/pulls/$N'), null);
 });
 
 test('Bash: an arm-batch call the shell would expand is unreadable, however it is spelled', () => {
@@ -230,4 +230,64 @@ test('Bash: a redirect after an arm is not an argument', () => {
   assert.deepEqual(g.bashMerges('node tools/arm-batch.mjs 3810 --arm 2>&1 | tail -5').prs, [3810]);
   assert.deepEqual(g.bashMerges('node tools/arm-batch.mjs 3810 --arm > out.txt').prs, [3810]);
   assert.equal(g.bashMerges('git merge $BRANCH'), null);
+});
+
+// ── The trio, raise round 1 (red-team and inversion, 2026-12-05, #3810) ───────
+test('the command center\'s own merge question and ordinary reads are not refused', () => {
+  const reads = [
+    'node tools/merge-question.mjs \'[{"number":3810,"head":"c7c86fa","level":"HIGH"}]\'',
+    "gh api repos/o/r/pulls/3810 --jq '{sha: .head.sha}'",
+    'gh api "repos/o/r/pulls?state=open" --jq \'[.[]|select(.auto_merge)]\'',
+    "node tools/arm-batch.mjs 3810 3811 --json | jq '.arm[]'",
+    'node --test test/unit/tools/merge-*.test.js',
+    'grep -n x tools/arm-batch*.mjs',
+  ];
+  for (const c of reads) assert.equal(g.bashMerges(c), null, c);
+});
+
+test('owner stops, conditions, questions and quoted text approve nothing', () => {
+  for (const t of [
+    "I don't want you to merge #3810.",
+    'Do not, under any circumstances, merge #3810.',
+    'Please never, ever, under any circumstance merge #3810.',
+    'Not yet: merge #3810 after the review.',
+    'No - merge #3810 only once CI is green.',
+    "don't (yet) merge #3810.",
+    'stop the merge #3810',
+    'cancel merge #3810',
+    "we can't merge #3810 yet",
+    'Wait before you merge #3810.',
+    'If the bot review comes back clean, merge #3810.',
+    'merge #3810 once CI is green',
+    'merge #3810 now that v2.1 is out?',
+    'Can you merge #3810 after node 22.1 lands?',
+    'Should we merge #3810 (see docs/x.md)?',
+    'Why did you merge #3810 without asking',
+    'Here is the card: "reply `merge #3810` to ship it." What do you think',
+    '> merge #3810',
+  ]) {
+    assert.equal(g.namedPrs(t).size, 0, t);
+  }
+  // Still approves:
+  assert.deepEqual([...g.namedPrs('merge #3810 and #3811 but not #3812')].sort(), [3810, 3811]);
+  assert.deepEqual([...g.namedPrs('ok, merge #3810 please')], [3810]);
+  assert.deepEqual([...g.namedPrs('Looks good. Merge #3810.')], [3810]);
+});
+
+test('a pick counts only when its label starts with "merge #N", and binds to when the question was asked', () => {
+  const asked = { type: 'assistant', timestamp: '2026-12-05T00:20:00.000Z', message: { content: [{ type: 'tool_use', name: 'AskUserQuestion', id: 'q', input: { questions: [] } }] } };
+  assert.equal(approved([asked, answer('q', { q: 'Raise #3810 first, then merge #3810' })], 3810), false);
+  assert.equal(g.approvedAt([asked, answer('q', { q: 'merge #3810 lint fix, HIGH' })], 3810), Date.parse('2026-12-05T00:20:00.000Z'));
+  assert.deepEqual([3810, 3811].filter((n) => approved([asked, answer('q', { q: 'merge #3810 a, merge #3811 b' })], n)), [3810, 3811]);
+});
+
+test('Bash: other write spellings, dot segments and line continuations', () => {
+  const nl = '\\\n';
+  assert.deepEqual(g.bashMerges('gh api -X=PUT repos/o/r/pulls/3810/merge').prs, [3810]);
+  assert.deepEqual(g.bashMerges('curl -sXPUT -H x https://api.github.com/repos/o/r/pulls/3810/merge').prs, [3810]);
+  assert.deepEqual(g.bashMerges('curl --upload-file /dev/null https://api.github.com/repos/o/r/pulls/3810/merge').prs, [3810]);
+  assert.deepEqual(g.bashMerges('curl -X PUT https://api.github.com/repos/o/r/pulls/3811/merge/../../3810/merge').prs, []);
+  assert.deepEqual(g.bashMerges(`gh api -X PUT repos/o/r/pulls/3810/me${nl}rge`).prs, [3810]);
+  assert.deepEqual(g.bashMerges(`node tools/arm-batch.mjs 3811 --arm ${nl}3810`).prs.sort(), [3810, 3811]);
+  assert.deepEqual(g.bashMerges('node tools/arm-?atch.mjs 3810 --arm').prs, []);
 });

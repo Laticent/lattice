@@ -1,7 +1,7 @@
 /**
  * Unit: tools/merge-eligible.mjs, the rules a merge without the owner must pass.
  *
- * The merge gate runs this check itself (from origin/main) before each merge in the safe-to-undo flow.
+ * RETIRED as a merge path (#3810): the merge gate no longer runs this check; followups.d/3810-p3-trim-merge-eligible.md.
  * Each rule the owner chose on 2026-11-21, and each hole the red team, the inversion and
  * the checker found in the first draft, is pinned here: a stranger's or a fork's PR, a
  * forged or edited card, a card that names an older head, the merging session's own PR,
