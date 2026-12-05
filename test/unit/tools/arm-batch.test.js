@@ -1,6 +1,6 @@
 /**
  * Unit: tools/arm-batch-core.mjs (the order a batch of approved PRs arms in), tools/arm-batch.mjs's
- * pure helpers, and the merge gate's refusal of an arm the plan holds back (`armBlock`).
+ * pure helpers.
  *
  * The fixture is the 10:15Z batch of 2026-12-01, which the command center armed in answer order
  * (owner: "this is a failure in our workflow", event 112a5d59-2c12-4678-81a8-947babd98c14). No gh and
@@ -16,11 +16,9 @@ const FIXTURE = JSON.parse(fs.readFileSync(path.join(ROOT, 'test', 'fixtures', '
 
 let core;
 let cli;
-let gate;
 before(async () => {
   core = await import(path.join(ROOT, 'tools', 'arm-batch-core.mjs'));
   cli = await import(path.join(ROOT, 'tools', 'arm-batch.mjs'));
-  gate = await import(path.join(ROOT, '.claude', 'hooks', 'owner-merge-gate.mjs'));
 });
 
 const batch = () => FIXTURE.map((p) => p.number);
@@ -154,218 +152,21 @@ describe('the report and the CLI helpers', () => {
     assert.deepEqual([...cli.queuedFrom(refs)], [3716]);
   });
 
-  test('parseArgs takes a batch or one --check, never both', () => {
+  test('parseArgs takes a batch, --arm, --json and --repo', () => {
     assert.deepEqual(cli.parseArgs(['#3716', '3719']).prs, [3716, 3719]);
-    assert.equal(cli.parseArgs(['--check', '#3719']).check, 3719);
-    assert.throws(() => cli.parseArgs(['--check', '3719', '3716']), /no batch/);
+    assert.equal(cli.parseArgs(['3716', '--arm']).arm, true);
+    assert.equal(cli.parseArgs(['3716', '--repo', 'a/b']).repo, 'a/b');
+    assert.throws(() => cli.parseArgs(['--check', '3719']), /unknown argument --check/);
     assert.throws(() => cli.parseArgs([]), /name the PRs/);
   });
 });
 
-describe('the merge gate refuses an arm the plan holds back', () => {
-  const tool = 'mcp__github__enable_pr_auto_merge';
-
-  test('a held PR is refused, with the reason and the command to run', () => {
-    const why = gate.armBlock(tool, 3719, (pr) => ({ pr, armable: false, why: 'after #3716 (armed): they share 1 file' }));
-    assert.match(why, /#3719 is not next to arm: after #3716/);
-    assert.match(why, /node tools\/arm-batch\.mjs/);
-  });
-
-  test('a PR the plan arms goes through', () => {
-    assert.equal(gate.armBlock(tool, 3716, (pr) => ({ pr, armable: true, why: '' })), '');
-  });
-
-  test('fails closed: no answer, a malformed answer, or an answer about another PR', () => {
-    assert.match(gate.armBlock(tool, 3716, () => null), /gave no answer/);
-    assert.match(gate.armBlock(tool, 3716, () => ({ armable: 'yes' })), /not next to arm/);
-    assert.match(gate.armBlock(tool, 3716, () => ({ pr: 3704, armable: true })), /not next to arm/);
-  });
-
-  test('a merge call is not an arm, so the plan is not asked', () => {
-    let asked = false;
-    assert.equal(gate.armBlock('mcp__github__merge_pull_request', 3716, () => { asked = true; }), '');
-    assert.equal(asked, false);
-  });
-
-  test('the gate copies every file arm-batch imports from origin/main', () => {
-    const seen = new Set();
-    const walk = (f) => {
-      if (seen.has(f)) return;
-      seen.add(f);
-      const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
-      for (const m of src.matchAll(/^import [^'"]*['"](\.\/[^'"]+)['"]/gm)) walk(path.posix.join(path.posix.dirname(f), m[1]));
-    };
-    walk('tools/arm-batch.mjs');
-    assert.deepEqual([...seen].sort(), [...gate.ARM_BATCH_FILES].sort());
-  });
-
-  test('the safe-to-undo flow never merges the arming tool, the files it imports, the lock tool or the usage reader', async () => {
-    const night = await import(path.join(ROOT, 'tools', 'merge-eligible.mjs'));
-    const files = [
-      ...gate.ARM_BATCH_FILES,
-      'tools/baton.js',
-      'tools/relay-core.js',
-      'tools/relay-word.js',
-      'tools/cc-query.mjs',
-      'tools/cc-query-core.mjs',
-      'tools/merge-order.mjs',
-      'tools/merge-question.mjs',
-      'tools/ask-once.mjs',
-      'test/unit/tools/arm-batch.test.js',
-      'test/fixtures/arm-batch-1015.json',
-      'test/unit/tools/owner-merge-gate.test.js',
-      'test/unit/tools/owner-merge-gate.fuzz.test.js',
-      'test/fixtures/owner-merge-gate-fuzz.json',
-    ];
-    for (const f of files) assert.match(night.pathReason(f) || '', /control-plane/, f);
-    // Outside the allowed roots altogether: package.json and lefthook.yml never merge at night either.
-    for (const f of ['package.json', 'lefthook.yml']) assert.notEqual(night.pathReason(f), '', f);
-    assert.equal(night.pathReason('tools/pr-overlap.mjs'), '');
-  });
-
-  test('the gate and arm-batch name the same variable for a gate-run --arm', () => {
-    assert.equal(gate.ARM_GATE_ENV, cli.ARM_GATE_ENV);
-  });
-});
-
-describe('the merge gate on Bash: a bare arm is refused, the gate itself runs arm-batch --arm', () => {
-  // The harness stamps every row; the gate refuses an approval it cannot date.
-const human = (text) => ({ type: 'user', origin: { kind: 'human' }, message: { content: text }, timestamp: new Date().toISOString() });
-  const peer = (text) => ({ type: 'user', origin: { kind: 'peer' }, message: { content: text } });
-  const EP = 'repos/Laticent/lattice/pulls/3725/ccr/auto_merge';
-  const PUT = `gh api -X PUT ${EP} -f merge_method=squash`;
-  const RUN = 'node tools/arm-batch.mjs 3716 --arm';
-  const kind = (c) => gate.bashArm(c).kind;
-
-  test('only the exact command is a batch', () => {
-    assert.deepEqual(gate.bashArm('node tools/arm-batch.mjs 3716 3719 --arm'), { kind: 'batch', prs: [3716, 3719] });
-    assert.deepEqual(gate.bashArm('  node ./tools/arm-batch.mjs --arm 3716  '), { kind: 'batch', prs: [3716] });
-    // Every other shape is not a batch; arm-batch run that way refuses --arm itself (no gate variable).
-    for (const c of [
-      'node --no-warnings tools/arm-batch.mjs 3716 --arm',
-      'timeout 120 node tools/arm-batch.mjs 3716 --arm',
-      "bash -c 'node tools/arm-batch.mjs 3716 --arm'",
-      'node tools/arm-batch.mjs 3716 #3719 --arm',
-      `cd /x && ${RUN}`,
-      `${RUN} | tee log`,
-      'node tools/arm-batch.mjs --arm',
-      'node tools/arm-batch.mjs 0 --arm',
-      'node tools/arm-batch.mjs 3716 3719',
-    ]) {
-      assert.notEqual(kind(c), 'batch', c);
-    }
-  });
-
-  test('any text that names the endpoint with a write is a bare arm, in every shape', () => {
-    for (const c of [
-      PUT,
-      `gh api ${EP} -f merge_method=squash`,
-      `gh api --method=PUT ${EP}`,
-      `gh api -XPUT ${EP}`,
-      `gh api -X put ${EP}`,
-      `curl -X PUT https://api.github.com/${EP}`,
-      `curl -T body.json https://api.github.com/${EP}`,
-      `curl --upload-file body.json https://api.github.com/${EP}`,
-      `gh api -X DELETE ${EP}; ${PUT}`,
-      `cd /x && ${PUT}`,
-      `for n in 1 2; do ${PUT}; done`,
-      `GH_HOST=github.com ${PUT}`,
-      `echo 1 | xargs -I {} ${PUT}`,
-      `timeout 30 ${PUT}`,
-      `if ${PUT}; then echo ok; fi`,
-      `! ${PUT}`,
-      `bash -c '${PUT}'`,
-      `node -e "require('child_process').execSync('${PUT}')"`,
-      `echo \`${PUT}\``,
-      `/usr/bin/gh api -X PUT ${EP}`,
-      `gh api -X PUT \\\n  ${EP}`,
-      // Disguised spellings (review session, design v4 phase 1)
-      'E=auto_merge; gh api -X PUT repos/o/r/pulls/1/ccr/$E',
-      'gh api -X PUT repos/o/r/pulls/1/ccr/auto_""merge',
-      'gh api -X PUT repos/o/r/pulls/1/ccr/auto\\_merge',
-      // biome-ignore lint/suspicious/noTemplateCurlyInString: a shell variable, written on purpose
-      'A=auto; gh api -X PUT "repos/o/r/pulls/1/ccr/${A}_merge"',
-    ]) {
-      assert.equal(kind(c), 'bare', c);
-    }
-  });
-
-  test("naming the gate's variable is refused: only the gate sets it", () => {
-    assert.equal(kind(`${cli.ARM_GATE_ENV}=1 node tools/arm-batch.mjs 3716 --arm`), 'bare');
-    assert.equal(kind(`export ${cli.ARM_GATE_ENV}=1`), 'bare');
-  });
-
-  test('a disarm, a read and text without a write run', () => {
-    assert.equal(kind(`gh api -X DELETE ${EP}`), 'none');
-    assert.equal(kind("gh api repos/o/r/pulls/1 --jq '.auto_merge'"), 'none');
-    assert.equal(kind(`gh api ${EP}`), 'none');
-    assert.equal(kind('grep -rn auto_merge tools/'), 'none');
-    assert.equal(kind("grep -n -- '--arm' tools/arm-batch.mjs"), 'none');
-    assert.equal(kind(`cat > notes.md <<'X'\nRun \`${RUN}\` to arm a batch.\nX`), 'none');
-  });
-
-  const ok = { decideOne: (pr) => ({ allow: true, reason: '', head: `${pr}abc` }) };
-
-  test('a bare write is refused and names arm-batch and the Write tool', () => {
-    assert.match(gate.decideBash(PUT, ok).deny, /bare auto-merge write.*Write or Edit tool.*arm-batch\.mjs/);
-  });
-
-  test('a command that touches no auto-merge runs, and the owner is not asked', () => {
-    let asked = false;
-    const decideOne = () => {
-      asked = true;
-    };
-    assert.deepEqual(gate.decideBash('ls -la', { decideOne }), {});
-    assert.equal(asked, false);
-  });
-
-  test('the gate arms only when the owner approved every PR named, each bound to the head they saw', () => {
-    const shown = { type: 'assistant', message: { content: [{ type: 'text', text: '🚦 Merge digest\n#3716 — head 4b97c43 — green — HIGH' }] } };
-    const decideOne = (pr) => gate.decide([shown, human('merge #3716')], pr);
-    assert.deepEqual(gate.decideBash(RUN, { decideOne }), { arm: [{ pr: 3716, head: '4b97c43' }] });
-    assert.match(gate.decideBash('node tools/arm-batch.mjs 3716 3719 --arm', { decideOne }).deny, /nothing is armed.*#3719/);
-    assert.deepEqual(gate.decideBash(RUN, ok), { arm: [{ pr: 3716, head: '3716abc' }] });
-  });
-
-  test("another session's relayed word never approves an arm", () => {
-    const decideOne = (pr) => gate.decide([peer('merge #3716')], pr);
-    assert.match(gate.decideBash(RUN, { decideOne }).deny, /nothing is armed/);
-  });
-
-  test("a subagent's arm never counts", () => {
-    assert.match(gate.decideBash(RUN, { ...ok, subagent: true }).deny, /subagent/);
-  });
-
-  test('at most 8 PRs per run, so the checks fit the hook budget', () => {
-    assert.ok(gate.decideBash('node tools/arm-batch.mjs 1 2 3 4 5 6 7 8 --arm', ok).arm);
-    assert.match(gate.decideBash('node tools/arm-batch.mjs 1 2 3 4 5 6 7 8 9 --arm', ok).deny, /at most 8/);
-  });
-
-  test('arm-batch skips a head that moved since the plan, or that is not the one the owner saw', () => {
+describe('arm-batch re-reads each head before it arms', () => {
+  test('it skips a head that moved since the plan read it', () => {
     const a = 'a'.repeat(40);
     const b = 'b'.repeat(40);
-    assert.equal(cli.armSkip(1, a, a, {}), '');
-    assert.equal(cli.armSkip(1, a, a, { 1: 'aaaaaaa' }), '');
-    assert.match(cli.armSkip(1, a, b, {}), /moved .* after the plan read it/);
-    // A push between the gate's check and arm-batch's read: the plan sees the new head, the owner did not.
-    assert.match(cli.armSkip(1, b, b, { 1: 'aaaaaaa' }), /not aaaaaaa, the head the owner approved/);
-  });
-
-  test('run outside the gate (any shape the gate lets run), --arm refuses before it reads anything', () => {
-    const { spawnSync } = require('node:child_process');
-    const env = { ...process.env, GH_TOKEN: 'none', [cli.ARM_GATE_ENV]: '' };
-    // A repo that does not exist: a refusal must come before any GitHub call.
-    const r = spawnSync(process.execPath, [path.join(ROOT, 'tools', 'arm-batch.mjs'), '1', '--arm', '--repo', 'no-such/repo'], { encoding: 'utf8', env, timeout: 10_000 });
-    assert.equal(r.status, 2);
-    assert.match(r.stderr, /--arm runs only inside the merge gate/);
-  });
-
-  test('parseArgs: --arm with a batch and --expect N@sha, never with --check', () => {
-    const o = cli.parseArgs(['3716', '--arm', '--expect', '3716@abc1234']);
-    assert.equal(o.arm, true);
-    assert.deepEqual(o.expect, { 3716: 'abc1234' });
-    assert.throws(() => cli.parseArgs(['3716', '--expect', '3716']), /N>@<sha/);
-    assert.throws(() => cli.parseArgs(['--check', '3716', '--arm']), /no --arm/);
+    assert.equal(cli.armSkip(1, a, a), '');
+    assert.match(cli.armSkip(1, a, b), /moved .* after the plan read it/);
   });
 });
 
@@ -487,82 +288,5 @@ describe('a dead armed entry is reported, not waited on', () => {
     const plan = core.planArming({ batch: [3791], open: [pr(3767, ['a.js'], { armed: true, blocked: 'it is a draft' }), pr(3791, lock)] });
     assert.deepEqual(numbers(plan), [3791]);
     assert.deepEqual(plan.blocked, []);
-  });
-});
-
-describe("the gate's report after it arms leads with the outcome", () => {
-  const out = 'arm-batch: 1 PR; 1 to arm now, 0 already armed or queued, 0 held\narmed:\n  #3737  armed at 97650f5';
-  test('a clean arm says ARMED, not an error', () => {
-    assert.match(gate.armReport(0, out), /^ARMED, not an error\. /);
-    assert.ok(gate.armReport(0, out).endsWith(out), 'the full report follows');
-  });
-  test('nothing free to arm, a partial arm, a failure and a gate error each say so first', () => {
-    assert.match(gate.armReport(0, 'armed: nothing (no PR is free to arm now)'), /^NOTHING ARMED, not an error: no PR was free to arm \(.*already armed or queued, or closed\)/);
-    assert.match(gate.armReport(4, 'armed:\n  #1  armed at abc1234\n  #2  NOT ARMED: its head moved'), /^PARTLY ARMED: see the NOT ARMED lines/);
-    // Every arm skipped: exit 4, but nothing armed (checker).
-    assert.match(gate.armReport(4, 'armed:\n  #1  NOT ARMED: its head moved\n  #2  NOT ARMED: gh failed'), /^NOTHING ARMED: every arm was skipped or failed/);
-    assert.match(gate.armReport(3, 'arm-batch: gh failed'), /^ARM FAILED \(exit 3\)/);
-    assert.match(gate.armReport('unread', 'tools/arm-batch.mjs is not on origin/main'), /^ARM FAILED, nothing armed: tools\/arm-batch\.mjs/);
-    // A timeout may come after some arms (checker): never "nothing armed".
-    assert.match(gate.armReport(null, ''), /^ARM FAILED \(timed out or killed\): some PRs may already be armed/);
-  });
-});
-
-describe('the digest reads as the command center writes it, and never falls back to an older head', () => {
-  const human = (text) => ({ type: 'user', origin: { kind: 'human' }, message: { content: text }, timestamp: new Date().toISOString() });
-  const said = (text) => ({ type: 'assistant', message: { content: [{ type: 'text', text }] } });
-  const OLD = said('🚦 Merge digest\n#3725 — head 51cbc62 — green — VERY HIGH');
-
-  test('the Markdown row form from 2026-12-01 binds to its own head', () => {
-    const md = said('🚦 Merge digest\n- [#3725](https://github.com/Laticent/lattice/pull/3725) card checks, **VERY HIGH**, head `0ef4a3d`\n- [#3734](https://github.com/Laticent/lattice/pull/3734) startup, **HIGH**, head `abc1234`');
-    const r = gate.decide([OLD, md, human('merge #3725, #3734, #3722')], 3725);
-    assert.equal(r.allow, true);
-    assert.equal(r.head, '0ef4a3d', 'the newest digest, not the older 51cbc62');
-    assert.equal(gate.decide([OLD, md, human('merge #3725, #3734')], 3734).head, 'abc1234');
-    assert.equal(gate.digestHead(md.message.content[0].text, 3725), '0ef4a3d');
-  });
-
-  test('a newest digest that names #N without a readable head refuses; it never reaches back', () => {
-    const unreadable = said('🚦 Merge digest\n- [#3725](url) card checks, VERY HIGH, now at the new head');
-    assert.match(gate.decide([OLD, unreadable, human('merge #3725')], 3725).reason, /names #3725 but does not offer it/);
-  });
-
-  test('the plain form still reads, and a row ends the digest where the rows end', () => {
-    assert.equal(gate.digestHead('🚦 Merge digest\n#3359 — head 43591f0 — green — HIGH', 3359), '43591f0');
-    assert.equal(gate.digestLists('🚦 Merge digest\n#3360 — head abc1234 — HIGH\n\nHeld:\n#3359 — head 43591f0', 3359), false);
-    assert.equal(gate.digestLists('🚦 Merge digest\n#33590 — head 43591f0', 3359), false, 'a longer number is another PR');
-  });
-});
-
-describe('digest follow-ups (checker and command center, 2026-12-01)', () => {
-  const human = (text) => ({ type: 'user', origin: { kind: 'human' }, message: { content: text }, timestamp: new Date().toISOString() });
-  const said = (text) => ({ type: 'assistant', message: { content: [{ type: 'text', text }] } });
-
-  test('"merge #3725, #3729," with a trailing comma, after a plain-form bullet digest, approves both', () => {
-    const digest = said('🚦 Merge digest\n- #3725 — head 0ef4a3d — card checks — VERY HIGH\n- #3729 — head c9f55b4 — tools — HIGH');
-    const rows = [digest, human('merge #3725, #3729,')];
-    assert.deepEqual([gate.decide(rows, 3725).head, gate.decide(rows, 3729).head], ['0ef4a3d', 'c9f55b4']);
-  });
-
-  test('a held row is listed but never offered: "all" and "merge #N" both refuse it', () => {
-    const digest = said('🚦 Merge digest\n- [#6](u) docs, **VERY HIGH**, head `aaaaaaa`\n- [#7](u) held: waits on #6, head `bbbbbbb`');
-    assert.equal(gate.decide([digest, human('all')], 6).allow, true);
-    assert.equal(gate.decide([digest, human('all')], 7).allow, false);
-    assert.match(gate.decide([digest, human('merge #7')], 7).reason, /names #7 but does not offer it/);
-    const text = digest.message.content[0].text;
-    assert.deepEqual([gate.digestLists(text, 6), gate.digestLists(text, 7), gate.digestHead(text, 7)], [true, false, null]);
-    // Titles that only look held are offered.
-    for (const title of ['holding pattern fix', 'fix blocked-thread hang', 'hold-to-zoom gesture', 'held-out test set', 'Not ready banner copy']) {
-      assert.equal(gate.digestHead(`🚦 Merge digest\n- [#9](u) ${title}, **HIGH**, head \`ccccccc\``, 9), 'ccccccc', title);
-    }
-  });
-
-  test('a title that says head does not bind, in either row form', () => {
-    // Markdown form: the title comes first, so the row's last head binds.
-    const digest = said('🚦 Merge digest\n- [#5](u) fix head deadbee parsing, **HIGH**, head `abc1234`');
-    assert.equal(gate.decide([digest, human('merge #5')], 5).head, 'abc1234');
-    // Plain form: the head comes right after the PR, so that one binds (checker, card grade).
-    const plain = said('🚦 Merge digest\n#5 — head abc1234 — fix head deadbee parsing — HIGH');
-    assert.equal(gate.decide([plain, human('merge #5')], 5).head, 'abc1234');
   });
 });

@@ -74,39 +74,26 @@ their tools are documented.
 
 ### Merges
 
-1. **A merge is asked only in the command center**: once per PR and head, built by
-   `tools/merge-question.mjs` and sent **exactly as built**. Never edit a label or a description, add
-   nothing, and send it in a dialog that holds only merge questions. A hand-edited option or a mixed dialog voids the answer
-   (seen twice on 2026-11-30). `.claude/hooks/merge-question-gate.mjs` checks each merge question's
-   shape and heads before the owner sees it (`engineering/workflow/merging.md` §Merging). It does not yet
-   refuse a merge question that shares a call with other questions; that rule stands on this text
-   until the owner decides whether the hook should enforce it.
+1. **A merge is asked only in the command center**, once per PR and head, built by
+   `tools/merge-question.mjs`: one option per PR reading `merge #N …`. The owner's pick, or their typed
+   `merge #N` / `merge N` in any session, approves #N at its head (`engineering/workflow/merging.md`
+   §Merging). Their answer is final, and their steering is followed.
 2. **Every merge ask carries context, in the command center's chat text before the dialog** (owner,
    2026-11-30, event `6784d10a-3d0a-4d94-9a72-9df49948d8e1`). For each PR, in plain words: what it
    does, why its card is at its level (what limits it, what is untested), and what happens if it is
-   wrong. Never a bare `#N (MEDIUM, flake)`. Never inside the question: its labels and descriptions stay
-   exactly as `tools/merge-question.mjs` builds them, because the merge gate voids an answer on a
-   holding word and the question hook checks the shape (rule 1).
-   **A card below HIGH reaches the owner only when HIGH cannot be reached** (owner, 2026-11-30, event
-   `231974c0-e552-4d2d-a642-dadbad3e33c8`: "I only accept medium if high or very high can't be
-   achieved"). Both must hold:
-   (a) no further raise round by the session can lift it: what would raise it is out of the session's
-       reach, or the loop has reached its cap (`engineering/workflow/pre-merge-card.md` §The raise
-       loop);
-   (b) the ask says why HIGH can't be reached, what it would take, and who could do it (for example:
-       a push to `main`, the owner arming a PR, a real device).
-   Otherwise the command center sends the PR back to its session to raise, and asks nothing.
+   wrong. Never a bare `#N (MEDIUM, flake)`.
+   **Below VERY HIGH, ask once: merge it anyway, or raise it?** (owner, 2026-12-05, #3810). If it
+   cannot be raised (the agent budget, a constraint), say so in a separate question, with what it
+   would take and who could do it.
    **A look or export sign-off carries a clickable link to the renders** (owner, 2026-11-30, relayed by
    the command center with no event id: "i need to see them first. i would appreciate a link to
-   the session to decide"): a claude.ai artifact page, or at least the session link, never "the renders are in the X session". So a worker
-   publishes its renders as an artifact page, not only as files in its own chat. In a sign-off
-   question of its own, the link goes in the question text. The merge question's text is built by
-   `tools/merge-question.mjs` and read by both gates, so there the link goes in the chat line before
-   the dialog, until the builder can carry one.
-3. **A raise is reported in one line and never asked again**; the PR then waits
-   (`engineering/workflow/merging.md` §Merging, "One merge question per PR per head").
-4. **The safe-to-undo flow covers what `tools/merge-eligible.mjs` allows.** Everything else is one question
-   (`engineering/workflow/merging.md` §Merging, "The command center merges what the safe-to-undo flow covers").
+   the session to decide"): a claude.ai artifact page, or at least the session link, never "the
+   renders are in the X session". So a worker publishes its renders as an artifact page, not only as
+   files in its own chat. The link goes in the chat line before the dialog.
+3. **A raise is reported in one line and never asked again**; the PR then waits for the owner's
+   word on its new card.
+4. **A moved head asks once more.** The merge gate refuses a PR whose head was pushed after the
+   owner's word; the command center asks again about the new head.
 5. **After the merge lands on `main`, not while it is queued,** the command center sends the PR's
    session `#N merged at <sha>`. The worker checks that commit on `main`, then does the post-merge
    steps. It never reads that line as a request to merge, and an unexpected or missing commit is still
@@ -177,10 +164,10 @@ work out the burn.)
 | `/oracle [ledger] [all]` | oracle | the pass: overlaps, duplicate goals, stale plans, superseded work, expired facts, gates opened, each tagged decide or route; `ledger` prints each line of work (`workflow/fleet.md` §🔮 Oracle) | sessions + GitHub + `npm run conflicts` + main's log |
 
 - **Unknown word:** the answer is `not a shortcut: "<word>"`, then this list. Never an improvised answer.
-- **The owner's other words stay as they are:** approve / change, release all, and `stop` / `go`, each
-  only as the whole message (the merge brake, `engineering/workflow/merging.md` §Merging). **A typed `merge #N` stays the owner's merge approval**, in any natural form
-  (`merge 3755`, `merge 3755 3754`) and in any session (`engineering/workflow/merging.md` §Merging);
-  only `/merge` is the shortcut, and it never merges.
+- **The owner's other words stay as they are:** approve / change and release all. **A typed
+  `merge #N` is the owner's merge approval**, anywhere in a message and in any session
+  (`merge 3755`, `merge 3755 3754`; `engineering/workflow/merging.md` §Merging); only `/merge` is the
+  shortcut, and it never merges.
 - **A merge ends as the merge question.** `/merge` and `/queue` print a `RUN node tools/merge-question.mjs
   '…'` line; the command center runs it and sends its questions exactly as built (§Merges). Nothing merges
   on the word alone.

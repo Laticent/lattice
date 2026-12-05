@@ -1,0 +1,20 @@
+---
+---
+
+The merge gate is now four rules (owner, 2026-12-05):
+1. The owner's typed `merge #N` or `merge N`, anywhere in a message and in any session, merges #N. So does picking an option that reads "merge #N".
+2. A negation right before the word, or a sentence ending in "?", approves nothing.
+3. The approval binds to the PR's head when the owner said it. A push after that asks once more.
+4. Agent events never approve.
+
+Gone:
+- the whole-message rule;
+- the words that voided an approval;
+- the 24-hour lapse;
+- the merge digest and its `all` answer;
+- the safe-to-undo flow;
+- the merge brake (`tools/merge-brake.mjs`);
+- the merge-question hook;
+- the fleet simulator.
+
+Below VERY HIGH, the command center asks once: merge it anyway, or raise it? `node tools/arm-batch.mjs <N…> --arm` runs directly once the owner approved every PR named. `tools/merge-question.mjs` offers `merge #A and #B` in place of `merge all 2`. Contract: `engineering/workflow/merging.md` §Merging.

@@ -81,16 +81,11 @@ wasted energy.")
 - **Raw measurements live in workflow artifacts, not in git.** A bench that needs durable results gets a
   manual-only workflow (no PR or nightly trigger, so it costs nothing until run) that uploads them; the repo
   keeps the summary table and the command. (2026-11-29, command center, #3644: "A run-on-demand workflow.")
-- **No mode words: what is safe to undo merges on its own, and stop is one whole message.** The merge
-  modes are retired: a word inside an ordinary sentence switched them off ("absolute jank"). In the command
-  center, an eligible PR merges with no word at all; `stop`, `halt` or `pause` as the whole message holds
-  every merge, and only `go` as the whole message lifts it. The brake is a GitHub label, so a rotation
-  carries nothing. (2026-12-01, command center: phase 1 "A", event `88a9ec6d-11e0-45d3-9304-1edd1708eab5`;
-  "D1 A, D2 B, D3 A", event `7f7ac51f-1f8a-45fa-80bd-02152b400e43`)
-- **A narrow HIGH merges without the owner.** A non-visual HIGH whose card says only the owner or a real device
-  could raise it merges in the safe-to-undo flow like a VERY HIGH; any HIGH a session could raise is raised
-  instead. (2026-11-30, command center: "narrow", event `8d25891d-614f-4be1-bc77-a3991481dd88`)
-
+- **I merge by saying `merge #N`; nothing else merges.** Typed anywhere in a message, in any session,
+  or picked in the merge question; a negation or a question approves nothing, a push after the word
+  asks again, and agent events never approve. Below VERY HIGH, ask once: merge or raise. No other
+  guardrails. (2026-12-05, command center, #3810: "once I say merge it it ... merges"; "keep head and
+  negation".)
 - **Cards speak plain words.** `npm run card` refuses a 🚦 or ❓ card with shorthand from the shared
   list, a short code it never explains, or capitals that are not a known acronym. (2026-12-01, command
   center: "approve all", event `c09dafb9-b84e-4427-bcb0-e80209be3812`;

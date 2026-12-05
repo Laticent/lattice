@@ -2,11 +2,9 @@ name: Disarm auto-merge on push
 
 # An approval covers the head it was given on (CLAUDE.md rule 7), and GitHub's
 # auto-merge does not: it stays on when someone with write access pushes. So a
-# PR the owner approved, or the safe-to-undo flow armed after the merge gate checked
-# its head (engineering/workflow/merging.md §Merging, "The safe-to-undo flow"), would merge a later
+# PR the owner approved (engineering/workflow/merging.md §Merging) would merge a later
 # push that nobody checked. This turns auto-merge off on every new push to a
-# PR that has it on; the PR merges again only after a fresh ask or a fresh gate
-# check. The owner approved this job on 2026-11-21.
+# PR that has it on; the PR merges again only after the owner's word on the new head. The owner approved this job on 2026-11-21.
 #
 # Dependabot PRs are disarmed like any other since 2026-12-04 (#3810): the owner arms
 # them through arm-batch, so a rebase is a head nobody saw. The one exception is the
@@ -45,4 +43,4 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           gh pr merge --disable-auto "$PR_URL"
-          echo "Auto-merge turned off: a new head ($HEAD) arrived after it was armed. Ask again, or let the safe-to-undo flow re-check it." >> "$GITHUB_STEP_SUMMARY"
+          echo "Auto-merge turned off: a new head ($HEAD) arrived after it was armed. Ask the owner again about the new head." >> "$GITHUB_STEP_SUMMARY"

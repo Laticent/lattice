@@ -17,8 +17,7 @@ starts, so each label buys one build. So:
 - **Mark the PR ready when the first batch is done** (`npm run pr:ready`, below): that is a signal too.
 - **A push to a ready PR turns its `ci` check red** with "head not built: add the ci:run label". That
   is deliberate: GitHub counts a skipped required check as passing, so an unbuilt head must carry a
-  failed `ci`, never a skipped one. The merge queue, branch protection and the safe-to-undo flow
-  (`tools/merge-eligible.mjs` needs a `ci` success on the current head) all refuse it.
+  failed `ci`, never a skipped one. The merge queue and branch protection both refuse it.
 - **Any other label carries the head's newest `ci` verdict**, so labeling a green PR keeps it green.
 - **The bots still build on push**: a push to `dependabot/`, `release/`, `chore/backlog-sync` or
   `chore/golden-bless` is a signal, so the four auto-merging bot classes run as before.

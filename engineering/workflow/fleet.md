@@ -284,14 +284,6 @@ the cards do not.
 *(discipline. The test is whether the owner can act on every 🔴 card from the
 board alone, without opening the session first.)*
 
-**Fleet simulator.** `node tools/fleet-sim.mjs` replays the fleet offline
-(10 to 100 PRs, desks, the safe-to-undo flow and the merge brake, an ejection, a moved head, a relay, a warm spare) against
-the real merge gate, merge-question builder, eligibility check, card renderer and tag check, and counts
-messages, wakes, idle wakes, owner questions and owner keystrokes per scenario.
-`test/unit/tools/fleet-sim.test.js` fails when the gate refuses or allows a merge the owner did not
-mean, or a number moves from `test/fixtures/fleet-sim-baseline.json`; `--bless` rewrites it, and the
-PR says why. `--sweep` shows which numbers depend on its assumed timings.
-
 ### Desks — sessions that own one kind of problem
 
 A **desk** is a long-lived session that owns one kind of problem and works it
@@ -355,52 +347,10 @@ follow-up into an issue or retires one that is done or stale; the other desks cl
 Before this rule, only the backlog desk read `followups.d/` (about 580 files), and only the
 deps and optimize desks read a gotcha file (`engineering/gotchas/ci.md`).
 
-**What `tools/merge-eligible.mjs` checks** (owner's decisions, 2026-11-21 onward, after a red team,
-an inversion and a checker reviewed the first draft). The merge gate
-(`.claude/hooks/owner-merge-gate.mjs`) runs it, taken from `origin/main`, before every merge the
-safe-to-undo flow makes (`engineering/workflow/merging.md` §Merging, "The safe-to-undo flow"). A PR
-passes only when it finds on GitHub that:
-- **it is the owner's own work:** an owner login opened it from this repository (no forks), and
-  no commit carries the merging session's `Claude-Session:` trailer (no self-approval);
-- **the card is real and current:** the newest 🚦 card was posted by an owner login and never
-  edited, reads VERY HIGH on its confidence line, picks MERGE on its pick line (a VERY HIGH
-  HOLD stays put), names a checker on its graded-by line, and names the PR's current head sha.
-  `npm run card` has no head field, so put the short sha in the card's `ran` line;
-- **it is green on a green base:** `ci` from GitHub Actions succeeded on the head; GitHub reports
-  the PR clean or only behind `main`; and the latest golden-bless and integration-nightly runs
-  on `main` are not red (a guard with no run to read counts as red). CI is not a guard (owner's
-  decision, 2026-11-27): it never runs on `main`, and a merge-queue run fails when one PR is
-  ejected, not when `main` breaks;
-- **it is non-visual and outside the control plane:** every changed path, old name and new, is
-  under `lib/`, `tools/`, `test/`, `engineering/`, `design/`, `followups.d/` or `changelog.d/`,
-  or is a changeset file directly in `.changeset/` (owner's decision, 2026-11-27).
-  None may be visual (components, base, plugins, finishes, tokens, any CSS, images), export,
-  fonts, a sanitizer, a `package.json`, or a gate the next merge depends on (the card builder,
-  the ownership check, the lint core, the flaky baseline, this file, `orchestration.md`,
-  `house-style.md`, the gate and its tests, `.changeset/README.md`). It also carries no breaking
-  record (a `**Breaking:**` line, or a changeset that bumps a package `major`), no release, and
-  no `security`, `release`, `dependencies` or `breaking` label.
-  The owner chose to leave the slide-drawing kernel (`lib/engine`, `lib/core`,
-  `lib/transformers`) and the build tools (`tools/build-*`) mergeable without them (2026-11-27,
-  kept on 2026-12-01, D2 B), knowing the 01:07 golden bless then re-records the reference PDFs to match.
-- **or it is a small size-limit raise** (owner, 2026-12-01, "approve all", event
-  `c09dafb9-b84e-4427-bcb0-e80209be3812`, then option "c", event
-  `47ad5cdd-fd5c-4fe3-93ee-59477f611992`). A raise PR lands before the feature PR it is for, since that
-  PR cannot pass the size check until the ceiling is up, so it may merge like any other PR here when:
-  it touches only `docs/route-budget.json`, `docs/route-budget.history.md` and at most one changeset;
-  it raises exactly one route's eagerJsGz ceiling, by 1 to 512 bytes, and changes nothing else in the
-  ledger; its commit messages name exactly one open feature PR from this repository, on a line of its
-  own, `raise-for: #N` (a commit is bound to the head the card names; a PR body can change after it);
-  the declaration file that PR adds in `docs/route-budget.d/`, read at its current head, covers the
-  raise after what raises already merged for that PR took; no commit on `main` changed that route's
-  budget in the last 24 hours; and `main` has not changed it since the raise branched. A declaration the raise PR writes itself never
-  counts: a `docs/route-budget.d/` file in a raise PR refuses it. Every other rule above still holds.
-  What it cannot see: the feature PR closing unmerged after the raise lands. The oracle pass flags that
-  (`tools/merge-eligible.mjs`, `raiseReasons`).
-
-Anything unreadable, missing, or over 300 files is a no. **Visual PRs wait for the owner's eyes**:
-they come to the owner in the merge question with their artifacts. **A new push turns auto-merge off**
-(`.github/workflows/disarm-on-push.yml`, owner-approved): an approval or an eligibility check covers
+**Nothing merges without the owner's word** (owner, 2026-12-05, #3810): the safe-to-undo flow, which
+merged eligible PRs with no word, is retired with the old merge gate
+(`engineering/workflow/merging.md` §Merging). **A new push turns auto-merge off**
+(`.github/workflows/disarm-on-push.yml`, owner-approved): an approval covers
 the head it saw, and GitHub's auto-merge does not, so the PR is asked about or checked again.
 It skips the two generated branches that re-arm themselves after a force-push
 (`chore/golden-bless`, `chore/backlog-sync`), and the Dependabot PRs the retired
@@ -410,8 +360,8 @@ than the approval rule above: re-arm after one.
 What no machine checks, stated plainly:
 - whether the card's grader really ran (the gate reads the card's words, as #28 says of `npm
   run card`);
-- a session transcript edited from its own shell, which could already forge a typed `merge #N`
-  before the safe-to-undo flow existed. The same holds for a session that repoints its local `origin/main`
+- a session transcript edited from its own shell, which could forge a typed `merge #N`. The same
+  holds for a session that repoints its local `origin/main`
   ref or edits the hook: reading the tool from `origin/main` stops an accidental edit, not a
   hostile one;
 - who wrote a card or a PR: every session posts through the owner's GitHub account, so "an owner
@@ -734,11 +684,9 @@ usage is low: it writes its brief (`engineering/workflow/relay.md` §Relay, "Ses
 new session tagged `command-center` and `ui:pinned` (and untags itself in the same step, §"Finding
 each other"), moves both scheduled tasks ("Usage watch" and "Command center check-in", `/fleet`) to
 the new session with `create_trigger` (`persistent_session_id`) and `delete_trigger` on the old
-ones, and tells the owner one line: `new cc live — type /fleet` with the new session's link (the merge
-gate knows the command center by a typed `/fleet`, `engineering/workflow/merging.md` §Merging "The
-safe-to-undo flow"). Nothing carries over: the flow needs no word, and the merge brake is a label on
-GitHub that every command center reads (`node tools/merge-brake.mjs status`). Its first line states
-the brake: `merge brake: OFF`, or `ON (#N)` and that every merge waits for the owner's `go`.
+ones, and tells the owner one line: `new cc live — type /fleet` with the new session's link. The
+owner's `merge #N` words count in the session they were typed in, so the new command center asks
+again about any PR still waiting.
 
 **What a desk's worker is told, and a merge the owner authorized somewhere else**: every brief's
 lines, the `[from desk:` opener and the `#N merged at <sha>` rule are in
