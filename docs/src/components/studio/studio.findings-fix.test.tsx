@@ -112,12 +112,13 @@ function setup() {
 // The findings card, once the Coach has published its findings: everything these tests act on (the Fix pills, Draft
 // all, Apply all, a proposal's Apply / Discard) is inside it. Find it by its title, then query INSIDE it.
 //
-// A role query on the whole Studio is what made this file slow, and slow enough to fail. `findByRole` re-runs its
-// query on every DOM mutation while the Studio renders, and each run works out the accessible name and computed style
-// of every element on the page. Profiled, that polling cost more CPU (5.9 s for the file) than rendering the Studio
-// (2.1 s), and a test whose first wait was a page-wide role query took twice as long to see its first finding as one
-// that waited on text. Under load it ran past Testing Library's 3 s budget ("Unable to find role=button Draft all",
-// merge-queue run 47538269089). A text query reads no styles, and a role query inside the card reads a few dozen nodes.
+// Why not a role query on the whole Studio: `findByRole` re-runs its query on every DOM mutation while the Studio
+// renders, and each run works out the accessible name and computed style of every element on the page. Profiled, that
+// polling cost more CPU (5.9 s for the file) than rendering the Studio (2.1 s). A text query reads no styles, and a
+// role query inside the card reads a few dozen nodes. Measured on the wait from render to "Draft all": idle, 2.1-2.3 s
+// before and 1.0-1.4 s after; on one core starved about 3x, about 3 s either way, because the render dominates there.
+// So this is a MITIGATION of "Unable to find role=button Draft all" (merge-queue run 47538269089), not a proven fix:
+// that failure never reproduced locally, and it stays open under followups.d/3367 (G1).
 async function findingsCard(): Promise<HTMLElement> {
 	const title = await screen.findByText(/^\d+ to address$/);
 	return title.parentElement as HTMLElement;
