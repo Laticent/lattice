@@ -30,22 +30,25 @@ there: the token names below change only with a version of this spec.
 
 ## 2. How a deck names a theme
 
-A deck names its theme in front matter, `theme: indaco`. A renderer resolves the name to one CSS
-file; the reference implementation reads `themes/<name>/<name>.css`. A name is lower-case letters,
-digits and hyphens, starting with a letter (`^[a-z][a-z0-9-]*$`). What a renderer does with a
-name it does not know is not fixed by 1.0.
+A deck names its theme in front matter, `theme: indaco`. A name is lower-case letters, digits and
+hyphens, starting with a letter (`^[a-z][a-z0-9-]*$`). A renderer resolves the name to one theme file
+whose name it is (§3); how it stores its themes is its own.
+
+A renderer MUST report a name it does not know (the reference implementation's finding is
+`unknown-theme`). An export MUST stop rather than render the deck in a theme its author did not
+choose. A live editor MAY show the deck in a default theme while it shows that finding, so the author
+can keep working.
 
 ## 3. The theme file
 
-A theme file is a CSS stylesheet with three kinds of content.
+A theme file is a CSS stylesheet, `<name>.css`: a theme's name is its file name without `.css`, and
+nothing inside the file names it. It has two kinds of content.
 
-1. **A name directive** in its first comment, `/* @theme <name> */`. A writer SHOULD write one
-   matching the file name; a reader uses it to refuse a theme that imports itself (§6).
-2. **An import naming the theme it builds on, if it builds on one.** A **standalone** theme builds on no
+1. **An import naming the theme it builds on, if it builds on one.** A **standalone** theme builds on no
    other theme and declares the full token set itself (§4.1). A **composing** theme builds on one other
    theme (a dark variant, or a derived palette) and imports it by its bare name, `@import 'indaco';`.
    Every import is a quoted bare name and nothing else (§6). A writer SHOULD import at most one theme.
-3. **Token declarations at the root**, in a rule whose selector is `:root`, `:where(:root)` or a
+2. **Token declarations at the root**, in a rule whose selector is `:root`, `:where(:root)` or a
    repetition of `:root` (`:root:root`). A value may use `light-dark(<light>, <dark>)` to give the
    token two faces (§4.2).
 
