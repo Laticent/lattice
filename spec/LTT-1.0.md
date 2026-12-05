@@ -32,8 +32,8 @@ named `*.ltt.json`.
   "seekable": true,
   "segments": [
     { "id": "d1", "kind": "slide", "at": { "slide": 1 }, "hash": "sha256:…", "basis": "estimate",
-      "holdMs": 0, "track": { "cues": [ /* … */ ], "durationMs": 3120 }, "tailMs": 700 },
-    { "id": "d2", "kind": "hold",  "at": { "slide": 2 }, "holdMs": 1400 }
+      "hold": 0, "track": { "cues": [ /* … */ ], "duration": 3120 }, "tail": 700 },
+    { "id": "d2", "kind": "hold",  "at": { "slide": 2 }, "hold": 1400 }
   ]
 }
 ```
@@ -44,7 +44,7 @@ every layer.
 **Times.** A file names its time unit in `unit`: `"ms"` (milliseconds), `"us"`
 (microseconds) or `"ns"` (nanoseconds). A file with no `unit` is in
 milliseconds. A producer picks the unit its timing needs. Every time field
-(each field whose name ends in `Ms`) holds a whole, non-negative number in that
+(`start`, `end`, `duration`, `hold`, `tail`, `waited`, `lead` and `measured`) holds a whole, non-negative number in that
 unit, no larger than 2^53 − 1. Times restart at zero in each segment.
 
 Because every time is whole, the packed encoding stores times relative to a cue
@@ -86,15 +86,15 @@ input instead (§Staleness).
 **`seekable`.** True when every segment's length is known, so the segments lay
 end to end on one timeline. A deck is always seekable. A tour is seekable only
 once a run has been recorded, and every waited stretch then records how long its
-wait took in `waitedMs`.
+wait took in `waited`.
 
 "Known" means known to the precision of the segment's `basis`. A clip's length
-is the estimate until a producer records its `measuredMs`. A producer that does
+is the estimate until a producer records its `measured`. A producer that does
 not decode its clips writes `basis: "estimate"` throughout, so a timeline of its
 file is exact for captions alone and an estimate for a voiced file. A player
 learns each clip's real length when it loads the clip and re-times the cue to it
 (rule 7), so its timeline follows the real clips. A consumer that needs the voiced timeline
-exactly, such as a video export, decodes the clips and fills in `measuredMs`
+exactly, such as a video export, decodes the clips and fills in `measured`
 first.
 
 ## Segments
@@ -103,17 +103,17 @@ Each segment has a unique `id`, a `kind` and an `at`.
 
 | `kind` | Where | Carries | Its length |
 |---|---|---|---|
-| `slide` | deck; `at: { slide: n }` (1-based) | `hash`, `basis`, `holdMs`, `track`, `tailMs`, optional layers | `holdMs` + the track as played (§The timing functions) + `tailMs` |
-| `hold` | deck; a slide with no narration | `holdMs` only | `holdMs` |
-| `stretch` | tour; `at: { beats: [first, last] }` | `hash`, `basis`, `track`, optional `after` / `waitedMs`, optional layers | the wait + the track as played |
+| `slide` | deck; `at: { slide: n }` (1-based) | `hash`, `basis`, `hold`, `track`, `tail`, optional layers | `hold` + the track as played (§The timing functions) + `tail` |
+| `hold` | deck; a slide with no narration | `hold` only | `hold` |
+| `stretch` | tour; `at: { beats: [first, last] }` | `hash`, `basis`, `track`, optional `after` / `waited`, optional layers | the wait + the track as played |
 
 - **A deck has one segment per slide, in order, with no gaps**: slide 1, 2, 3
   and so on. A silent slide still waits its hold, so a missing slide would be a
-  missing hold. The first segment's `holdMs` is 0,
+  missing hold. The first segment's `hold` is 0,
   because Play speaks the first slide at once. Every later slide waits one hold
   when it **arrives**, whether or not it is narrated. The hold is a section hold
   or a slide hold according to the arriving slide.
-- **`tailMs`** is the breath the player holds after a slide's last cue, before
+- **`tail`** is the breath the player holds after a slide's last cue, before
   it advances. The track ends at the end of its last cue, so this is the one part
   of a slide's length the track cannot carry. *Informative:* how long a tail is
   is the producer's choice. Lattice's deck producer writes the larger of the last
@@ -122,7 +122,7 @@ Each segment has a unique `id`, a `kind` and an `at`.
   slide appears; a weighted closing line keeps its emphasis hold on top of that.
 - **A stretch has no tail.** Whatever passes between a stretch's last cue and
   the next stretch's first belongs to that next stretch's wait.
-- **`waitedMs`** is how long a recorded run spent between the end of the
+- **`waited`** is how long a recorded run spent between the end of the
   previous segment's track and the start of this stretch's first cue.
 - **`after`** names what a stretch waits on before it starts: `awaitUser`,
   `until` or `act`. It is never a time. Absent means the stretch follows the
@@ -145,7 +145,7 @@ neither is a segment. They sit in an optional top-level `bookends` object, and
 ```
 
 - **Each bookend is laid out exactly as a narrated slide:** `id`, `kind:
-  "bookend"`, `hash`, `basis`, `holdMs`, `track`, `tailMs` and an optional
+  "bookend"`, `hash`, `basis`, `hold`, `track`, `tail` and an optional
   `audio` layer. A reader lays it out as it lays out a slide (§The timing
   functions). Its `id` shares the file's id space.
 - **The greeting comes in four variants.** A player picks one from the viewer's
@@ -154,9 +154,9 @@ neither is a segment. They sit in an optional top-level `bookends` object, and
   ("Hello") is for a surface with no viewer clock: a video render, a `.vtt`. A
   file ships a greeting only with all four variants. In LTT 1.0 every variant is
   English; speaking the deck's language is a later addition.
-- **The greeting's `holdMs` is 0** (Play speaks it at once), and its `tailMs` is
-  the gap before slide 1. **The closing's `holdMs` is the gap after the last
-  slide**, and its `tailMs` is 0.
+- **The greeting's `hold` is 0** (Play speaks it at once), and its `tail` is
+  the gap before slide 1. **The closing's `hold` is the gap after the last
+  slide**, and its `tail` is 0.
 - **In an HTML export (§Encodings)**, a bookend's audio block is keyed by its
   `id` (`greeting-morning`, …, `closing`) rather than a slide index, and a clip's
   `src` is `#lp-audio/<id>/<n>`.
@@ -170,12 +170,12 @@ neither is a segment. They sit in an optional top-level `bookends` object, and
 ## The core
 
 A `slide` or `stretch` segment's `track` is a caption track: `cues[]` and
-`durationMs`. Each cue has `display`, `words[]`, `startMs`,
-`endMs`, `charOffset`, and optionally `endsParagraph` and `weight`. Each word
-has `display`, `spoken`, `startMs`, `endMs`, `charOffset`, and optionally
+`duration`. Each cue has `display`, `words[]`, `start`,
+`end`, `charOffset`, and optionally `endsParagraph` and `weight`. Each word
+has `display`, `spoken`, `start`, `end`, `charOffset`, and optionally
 `weight`. A `charOffset` counts UTF-16 code units into the source text, as a
 JavaScript string index does, so a character outside the Basic Multilingual
-Plane counts two. `durationMs` is the end of the last cue. A narrated segment has at
+Plane counts two. `duration` is the end of the last cue. A narrated segment has at
 least one cue, and every cue has at least one word.
 
 The core is **closed**: a key it does not define is an error. Every reader must
@@ -187,7 +187,7 @@ A layer is an optional block on a segment, owned by one library.
 
 | Layer | Owner | A reader that does not know it… |
 |---|---|---|
-| `audio` — `voice`, and `clips[]`: one per cue at most, each `{ cue, src, clip, measuredMs?, leadMs? }` | Suono | plays silently on the estimate |
+| `audio` — `voice`, and `clips[]`: one per cue at most, each `{ cue, src, clip, measured?, lead? }` | Suono | plays silently on the estimate |
 | `actions` — `{ cue, word, match, verb, target?, arrive? }` | Vetrina | skips it; captions and audio still play |
 
 Everything outside the core is **open**. A reader skips a key it does not know,
@@ -199,9 +199,9 @@ a time, and the transport schedules each cue from the timeline (rule 3), so
 the file describes the audio as it exists. A cue with no entry in `clips` has no
 audio. `clips` run in cue order. `cue` is the index of the cue a clip speaks,
 `src` says where its bytes are, `clip` is the hash of its bytes (`sha256:` and
-64 lowercase hex digits), `measuredMs` is its decoded length once a producer has
-decoded it, and `leadMs` is the silence at its head before speech starts (rule
-7). A clip with no `leadMs` has a lead of 0. The rejected alternative, one clip per segment, meant joining the clips
+64 lowercase hex digits), `measured` is its decoded length once a producer has
+decoded it, and `lead` is the silence at its head before speech starts (rule
+7). A clip with no `lead` has a lead of 0. The rejected alternative, one clip per segment, meant joining the clips
 with the breaths recorded as silence: on a 13-slide, 87-sentence deck, 14.2 s
 of encoded silence (~113 KB at 64 kbps), 4 s of encoder lead at the
 joins, and a transport that could no longer advance or re-time per sentence.
@@ -225,18 +225,18 @@ relate, so a file can pass the schema and still be invalid. A validator checks
 these rules as well, and a tool validates with one when correctness matters. The
 rules the schema cannot state:
 
-- which fields belong to which segment kind (`tailMs` on a slide only, `after`
-  and `waitedMs` on a stretch only, no narration on a hold), and which inputs
+- which fields belong to which segment kind (`tail` on a slide only, `after`
+  and `waited` on a stretch only, no narration on a hold), and which inputs
   belong to a deck or a tour;
 - deck segments run one per slide from slide 1 with no gaps, and the first
   one's hold is 0;
 - tour stretches run forward through the storyboard's beats: each stretch's
   first beat is no earlier than the previous stretch's last;
-- a seekable tour records `waitedMs` on every waited stretch;
+- a seekable tour records `waited` on every waited stretch;
 - each audio clip names a cue the track has, clips run in cue order, and no cue
   has two;
 - the timeline: cue starts in order, each word inside its cue, words running
-  forward, cues not overlapping, and `durationMs` equal to the last cue's end;
+  forward, cues not overlapping, and `duration` equal to the last cue's end;
 - each action's `match` still names the word at `{cue, word}`;
 - segment ids are unique.
 
@@ -270,9 +270,9 @@ One data model, two encodings. Conversion is lossless both ways.
   Every other key rides through unchanged.
 
 ```
-PackedTrack = [durationMs, PackedCue[]]
-PackedCue   = [display, startMs, endMs − startMs, charOffset, PackedWord[], {e?, w?}?]
-PackedWord  = [display, startMs − cue.startMs, endMs − cue.startMs,
+PackedTrack = [duration, PackedCue[]]
+PackedCue   = [display, start, end − start, charOffset, PackedWord[], {e?, w?}?]
+PackedWord  = [display, start − cue.start, end − cue.start,
                charOffset − cue.charOffset, {s?, w?}?]
 ```
 
@@ -330,7 +330,7 @@ the player needs one slide's at a time.
   **stale** when its `hash` differs from the hash of its source now, or when its
   source no longer exists. A stale `estimate` segment may be rebuilt freely. A
   stale segment that holds measured data (a `measured` basis, a clip with
-  `measuredMs`, or a recorded `waitedMs`) is flagged and kept, because it cannot
+  `measured`, or a recorded `waited`) is flagged and kept, because it cannot
   be rebuilt from text. Marking a segment stale never edits the file.
 
 ## The timing functions
@@ -340,31 +340,31 @@ after a segment starts, and where each segment starts on a file's timeline. A
 reader answers both from the layout below, and a player arms its timers from the
 same layout (the arrival hold, a silent cue's length and every breath), so the
 transport (§The transport) restates no timing rule of its own. A clip's length is its
-`measuredMs`, or, before a producer records one, the length the platform reports
+`measured`, or, before a producer records one, the length the platform reports
 once the clip loads (rule 7).
 
 **The layout.** A reader lays a segment out as the transport plays it:
 
-- a slide or bookend first holds for `holdMs`, and a stretch waits for its
-  `waitedMs` (0 if none). A `hold` segment is its `holdMs` and nothing else;
-- a cue whose clip records `measuredMs` plays for its measured speech, the
-  larger of one unit and `measuredMs − leadMs`, and its words are re-timed to that
-  length (below). A cue whose clip records no `measuredMs` plays for its
-  estimate, `endMs − startMs`;
+- a slide or bookend first holds for `hold`, and a stretch waits for its
+  `waited` (0 if none). A `hold` segment is its `hold` and nothing else;
+- a cue whose clip records `measured` plays for its measured speech, the
+  larger of one unit and `measured − lead`, and its words are re-timed to that
+  length (below). A cue whose clip records no `measured` plays for its
+  estimate, `end − start`;
 - a cue with no clip plays for its estimate, but never less than 300 ms, and
   900 ms when the estimate is 0 (rule 4). Its words still run on the estimate,
   and the last one is held through the rest of the floor;
 - after each cue comes its breath: the track's gap to the next cue's start, and
-  after the last cue of a slide or bookend, `tailMs`. A stretch has no tail.
+  after the last cue of a slide or bookend, `tail`. A stretch has no tail.
 
 A segment's length is the sum of its hold or wait, every cue's played length and
 every breath.
 
-**Re-timing a cue** to a new length `L`: every word's `startMs` and `endMs` in
-the cue scale linearly from the cue's `startMs` by `L` over the cue's estimated
-length (taken as at least 1 ms). The cue keeps its `startMs`, and its `endMs`
-becomes `startMs + L`. Every later cue and word moves by the change in the cue's
-`endMs`, so the breaths between cues keep their lengths.
+**Re-timing a cue** to a new length `L`: every word's `start` and `end` in
+the cue scale linearly from the cue's `start` by `L` over the cue's estimated
+length (taken as at least 1 ms). The cue keeps its `start`, and its `end`
+becomes `start + L`. Every later cue and word moves by the change in the cue's
+`end`, so the breaths between cues keep their lengths.
 
 **Where a player is**, `t` ms after a segment starts:
 
@@ -372,12 +372,12 @@ becomes `startMs + L`. Every later cue and word moves by the change in the cue's
   first cue starts; `cue` while a cue plays; `gap` in the breath after it; and
   `end` once the segment's length has passed. A segment with no cue is `end`;
 - the **cue** is the last one that has started;
-- the **track time** is the cue's `startMs` plus the time since it started, held
-  at the cue's `endMs` through its floor and its breath. A caption crawl reads
+- the **track time** is the cue's `start` plus the time since it started, held
+  at the cue's `end` through its floor and its breath. A caption crawl reads
   the track at this time;
-- the **word** to show as spoken is the last word of that cue whose `startMs` is
+- the **word** to show as spoken is the last word of that cue whose `start` is
   at or before the track time, read no later than 1 ms before the cue's
-  `endMs`. There is no word while the cue's first word has not started. The word
+  `end`. There is no word while the cue's first word has not started. The word
   is held through every pause inside the segment;
 - the **actions due** are those whose cue is before the current one, or whose
   cue is the current one and whose word is at or before the current word.
@@ -402,7 +402,7 @@ guarantees).
 
 1. **Play** speaks the current slide at once, with no hold. **The first Play of a
    page load on slide 1** speaks the greeting first, when the file has one, then
-   holds its `tailMs` and speaks slide 1. The first Play uses the greeting up
+   holds its `tail` and speaks slide 1. The first Play uses the greeting up
    wherever it starts, so it never plays later in that page load.
 2. When a slide's narration ends, the player **advances first, then holds on the
    slide that arrived, then speaks it**. The hold is the section or slide hold
@@ -436,24 +436,24 @@ guarantees).
    it advances at once and holds on the slide that arrives.
 7. Within a segment, the player may re-time a cue to the decoded clip's
    length (§The timing functions). That is the only way a measured length enters
-   playback. **Lead trim:** a clip with leading silence (`leadMs`) starts playing
-   `leadMs` in, and the cue is re-timed to the clip's length **minus** `leadMs`,
+   playback. **Lead trim:** a clip with leading silence (`lead`) starts playing
+   `lead` in, and the cue is re-timed to the clip's length **minus** `lead`,
    the speech alone. The crawl's clock inside the cue is the clip's play position
-   minus `leadMs`, so it starts at the first word. `leadMs` covers all the
+   minus `lead`, so it starts at the first word. `lead` covers all the
    silence before the first word: an encoder's delay **plus the voice's own
    silence** before it speaks. A producer that counts only the encoder's delay
    lights each caption early by the voice's silence, and a player that skips the
    trim plays that silence while its crawl clock already runs, so its caption
-   leads the voice by the whole `leadMs`. A player whose clip records no `leadMs`
+   leads the voice by the whole `lead`. A player whose clip records no `lead`
    MAY measure the clip's speech onset itself as it starts and use that as the
    lead; it then also moves the next cue's estimated start on by that lead, so
    the next caption does not light before its own clip speaks. A player seeks into
    a clip and re-times its cue only once it knows the clip's duration and that
-   duration is longer than `leadMs`; before then a seek can end the clip at once
+   duration is longer than `lead`; before then a seek can end the clip at once
    and skip the sentence.
 8. **The closing** plays when narration reaches the end of the deck by itself:
    the last slide ran out of cues, or the player advanced onto a silent last slide
-   (rule 2). It waits its `holdMs`, speaks, holds its `tailMs`, and narration
+   (rule 2). It waits its `hold`, speaks, holds its `tail`, and narration
    ends. It plays at most once per page load. A silent last slide reached by
    manual navigation ends narration under rule 6 and never gets a closing.
 
@@ -464,10 +464,10 @@ guarantees what that player shows**: narration, slide and hold timing, and
 whatever else the player draws. Media does not play on the capture's clock, so in
 a capture:
 
-- the producer decodes every clip first and records its `measuredMs`;
-- a voiced cue lasts its clip's `measuredMs − leadMs`, re-timed as rule 7
+- the producer decodes every clip first and records its `measured`;
+- a voiced cue lasts its clip's `measured − lead`, re-timed as rule 7
   re-times it, and its timer is armed as a cue with no clip arms one (rule 4);
-- a clip with no `measuredMs` is treated as a clip that cannot play (rule 4).
+- a clip with no `measured` is treated as a clip that cannot play (rule 4).
 
 The video therefore follows the file's timeline (§The timing functions) exactly,
 shifted by any lead-in the capture adds before Play, and lays out the `neutral`

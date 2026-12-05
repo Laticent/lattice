@@ -73,9 +73,13 @@ bytes. A reader MUST ignore any other entry. An upgrade (EXTENDING §8) rewrites
 | `generatedAt` | number | When the file was written, in milliseconds since the Unix epoch; `0` when not stamped. |
 | `comments` | array | The review comments, each anchored to a slide. |
 
-A **comment** is `{ id, slide, author, body, createdAt, resolved }`: a string id unique within the
-file, the 1-based number of the slide it is anchored to, a free-text author label (not an identity),
-the comment text, when it was made (milliseconds since the epoch), and whether it is resolved.
+A **comment** is `{ id, slide, author, body, createdAt, resolved }`, plus two optional fields: a string id unique
+within the file, the 1-based number of the slide it is anchored to, a free-text author label (not an identity), the
+comment text, when it was made (milliseconds since the epoch), and whether it is resolved.
+
+- `owner` (string, optional): the id of the person who owns the comment in the live session it came from. Only that
+  owner may change or remove the comment, so nobody can take a comment over by reusing its id.
+- `sharedBy` (string, optional): who shared the comment into a live session, when that was not its author.
 
 A reader treats a field it does not know as absent, and keeps going. A tool that adds a manifest field of its own
 prefixes it with its name (`acme.reviewRound`), so it cannot collide with a field a later version of this spec adds
@@ -104,19 +108,12 @@ refuses one.
 
 A `.lattice` file is a file from anyone. Before it trusts any part of one, a reader MUST:
 
-1. **Refuse an archive that is too large** (`too-large`), before it inflates anything past its
-   limits. A reader MUST open a file within all of these limits, so a writer that stays inside them
-   writes a file every reader opens:
-
-   | Limit | Value |
-   |---|---|
-   | The archive, on disk | 25 MiB (26,214,400 bytes) |
-   | Entries in the archive | 2,000 |
-   | `deck.md`, `manifest.json` and the `packages/` entries, inflated together | 64 MiB (67,108,864 bytes) |
-
-   A reader MAY refuse a file past any of them. A reader checks the sizes the archive declares
-   before inflating, and also counts the bytes as they inflate, stopping at its limit, so an entry
-   that understates its size cannot inflate past it.
+1. **Refuse an archive that lies about its size** (`size-mismatch`). This spec sets no limit on a
+   file's size or its number of entries: a deck can be as large as its author needs. A reader
+   counts the bytes of each entry as it inflates, and stops and refuses the file when an entry
+   inflates past the size the archive declares for it, so a file cannot inflate into more than it
+   says it holds. *Informative:* how large a file opens quickly depends on the reader's hardware;
+   Lattice publishes a recommended baseline, measured on reference hardware, beside its releases.
 2. **Refuse a file missing `deck.md` or `manifest.json`** (`missing-entry`).
 3. **Refuse a manifest that does not parse as JSON, or has no `"format": "lattice"`**
    (`not-lattice`).
@@ -128,7 +125,7 @@ A `.lattice` file is a file from anyone. Before it trusts any part of one, a rea
    not a string, or empty after the clamp reads as `Untitled deck`.
 6. **Treat each comment as untrusted** data. A reader drops a comment that does not have §3's shape
    (a string `id`, a whole-number `slide` of at least 1, a string `author` and `body`, a finite
-   number `createdAt` and a true-or-false `resolved`), keeps reading the rest, and never renders a
+   number `createdAt`, a true-or-false `resolved`, and `owner` and `sharedBy` either absent or strings), keeps reading the rest, and never renders a
    comment's text as markup.
 
 ## 6. Conformance
