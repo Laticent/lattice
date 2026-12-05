@@ -95,7 +95,7 @@ the root's `$puppeteer` override needs a root dependency of the same range
   the bulk of it.
 - **`dependencies`** — everything shipped code loads at run time, and
   nothing else. That includes the workspace libraries the engine imports
-  (`@laticent/segno`, `trama`, `cadenza`, `calco`, `ltt`, `mosaico`, `fluido`, `squadra`, `markup`, `lastra`, `segno-languages`).
+  (`@laticent/segno`, `trama`, `cadenza`, `calco`, `battuta`, `mosaico`, `fluido`, `squadra`, `ordito`, `lastra`, `segno-languages`).
   The bundled CLI inlines nine of them (`INLINE_PACKAGES` in `tools/build-cli.js`); it
   still `require`s `@laticent/ordito` and `@laticent/segno-languages`, so the CLI needs those
   two installed like any other dependency. A library a plugin keeps a committed copy of
