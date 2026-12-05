@@ -480,6 +480,24 @@ Each slice is one branch and one PR (HARD RULE #17), and each passes §5.
    (−0.3 s on a phone); per-deck trim for exports. The Studio does not load modules today, so this line cannot slow it;
    each slice still runs `docs/scripts/startup-bench.mjs` before and after.
 
+7. **A compact sheet for browsers: yes, everywhere (owner, 2026-12-05, option A).** About 370 KB of what browsers read
+   exists only because Marp needs flat CSS: the per-rule slide prefix (~9,200 copies in an export), the
+   section/figure twin rules (49 KB) and flattened nesting (47 KB). The Studio, the Playground and HTML exports get a
+   compact sheet; Marp and the VS Code preview keep the flat one. Accepted cost: the browser floor rises to Chrome 120,
+   Safari 17.2 and Firefox 117 (late 2023); older browsers see unstyled slides. Also recorded: PDF, PNG and PPTX
+   never carry the sheet and the HTML player already prunes per deck (`2026-11-19-bundle-legibility-and-slimming.md`
+   §1 row 5), so the export trim (item 5) covers the plain CLI HTML file only.
+
+   **Measured after the ruling (2026-12-05): nesting is smaller but slower, so it is re-asked.** A prototype folded
+   the export's per-rule prefix into nesting blocks (3,956 rules folded, 163 KB less per export, 0 of 6,053 elements
+   differ on the gallery). Interleaved A/B on the 120-slide gallery at 4× CPU, 21 runs each, thread time, median:
+   parse −6.6%, recalc +5.6%, css +4.5%, ready +2.2% (+127 ms); with an attribute wrapper instead of `:not(section *)`,
+   parse −8.8%, recalc +5.2%, ready +2.0%. At 1× CPU the change sits inside the noise (one 15-run round read recalc
+   +12%, the next +1.7%). Chrome matches nested rules through `:is()`, which costs more than it saves in parsing. The
+   recommendation is now to drop option A, keep the flat sheet and the browser floor, and take the levers that
+   measured faster: the attribute prefix (S2b, recalc −4.3% on the gallery), the CLI HTML trim, and reshaping the
+   costliest selectors. Shorter CSS is taken only where a 4× CPU A/B shows no slowdown.
+
 Slice order (§9) for this direction: S1.5 (the cross-commit gate and A/B bench) → S2b (the exact prefix fix) → S4 (the
 chart spike) → S5 (gates) → S6 (charts) → S7 (base by rule, bundles, and the export subset) → S8 (Mermaid) → S9
 (never-matched rules) → L (optional).
