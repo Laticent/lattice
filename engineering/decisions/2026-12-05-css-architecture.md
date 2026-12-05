@@ -387,7 +387,7 @@ one is a question for the owner now (§10), not mid-line.
 | Author CSS | before and after on the corpus decks that carry `<style>`, plus a synthetic deck that overrides component styles |
 | Standalone chart export | `tools/export-chart-svg.js` output before and after, for slices that touch chart paint |
 | Faster | **interleaved A/B:** old and new builds alternating in one browser session, at least 15 runs per arm, thread time (`tdur`), raw runs kept. Every slice: no regression beyond the measured noise band. A slice that claims a gain shows it, and the line shows its total gain at its end. Surfaces: the CLI export (`bench:css`), PDF export (`tools/bench-pdf-export.mjs`), and Studio (`docs/scripts/startup-bench.mjs`, `frame-bench.mjs`) for slices that touch them |
-| Export bytes | per slice, as the Quality Bar requires: dark and light renders of a demo deck to the owner before merge. Batching them is an owner decision (§10) |
+| Export bytes | once for the line (owner, §10 item 3): every slice passes the gate with 0 differences; dark and light renders of a demo deck go to the owner before the final merge, and the export trim gets its own |
 | Sustainable | each slice leaves the gate in §6 that stops its pattern from coming back |
 
 **What the gate covers today (`tools/css-gate.mjs`, 2026-12-05).** It builds the base commit in a worktree, exports
@@ -459,8 +459,10 @@ Each slice is one branch and one PR (HARD RULE #17), and each passes §5.
    (slice L) drops to a small optional slice for the CLI HTML export only: the Studio already virtualizes (§2.10).
 2. **Export sheets: yes.** The CLI's HTML and PDF exports carry only the CSS their deck uses ("they are static content
    and not editable"). Export-to-Marp keeps the whole sheet.
-3. **Export sign-off: one approval per slice** (today's Quality Bar rule), read from the owner's "one time"; batching
-   is not adopted.
+3. **Export sign-off: once for the whole line** (owner, 2026-12-05, answering the re-ask). Each slice that changes
+   exported bytes must pass `tools/css-gate.mjs` with 0 differences, pixels included, before it is committed; the
+   owner sees dark and light renders of a demo deck once, before the line's final merge. The per-deck export trim,
+   the one slice that can drop content, gets its own renders before it merges.
 4. **The "finish" name: keep both.** Finish is the Lattice axis (theme, drawing, `finish:` layers); `chart-finish:` is
    its chart setting. No rename.
 
@@ -468,7 +470,7 @@ Each slice is one branch and one PR (HARD RULE #17), and each passes §5.
    scanner (`2026-10-18-on-demand-styles.md`), used by the Playground, with the Studio rollout owned by the
    optimization desk's plan (`2026-12-01-studio-styles-per-deck.md`, slices 2-4). This line builds only that note's
    step E5, the per-deck trim of the CLI HTML and PDF export, with the existing scanner and `tools/css-gate.mjs`. No
-   second bundling system (#15). Decision 3 is being re-asked: the owner does not recall what "one time" meant.
+   second bundling system (#15).
 
 6. **Studio: no regression, one sheet first (2026-12-05).** The owner asked whether 200+ module requests would slow the
    Studio. The October bench says one request per module is slower on medium and large decks (gallery 1.71 s whole,
