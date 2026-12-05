@@ -464,6 +464,12 @@ Each slice is one branch and one PR (HARD RULE #17), and each passes §5.
 4. **The "finish" name: keep both.** Finish is the Lattice axis (theme, drawing, `finish:` layers); `chart-finish:` is
    its chart setting. No rename.
 
+5. **Bundles: trim the export only (2026-12-05, after S1.5).** Per-deck loading already exists: 205 modules and a
+   scanner (`2026-10-18-on-demand-styles.md`), used by the Playground, with the Studio rollout owned by the
+   optimization desk's plan (`2026-12-01-studio-styles-per-deck.md`, slices 2-4). This line builds only that note's
+   step E5, the per-deck trim of the CLI HTML and PDF export, with the existing scanner and `tools/css-gate.mjs`. No
+   second bundling system (#15). Decision 3 is being re-asked: the owner does not recall what "one time" meant.
+
 Slice order (§9) for this direction: S1.5 (the cross-commit gate and A/B bench) → S2b (the exact prefix fix) → S4 (the
 chart spike) → S5 (gates) → S6 (charts) → S7 (base by rule, bundles, and the export subset) → S8 (Mermaid) → S9
 (never-matched rules) → L (optional).
