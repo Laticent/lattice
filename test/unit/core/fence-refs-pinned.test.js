@@ -27,7 +27,8 @@ const PINNED_FLOOR = {
   'an HTML media tag in a label': ['A["<img src=p.png>"]', 'A["< svg >"]'],
 };
 
-/** Addresses a plugin's library decodes in its own ampersand-less spelling, which must still read as remote. */
+/** Addresses a plugin's library decodes in its own ampersand-less spelling, which must still read as remote: each spelling of `ADDRESS`. */
+const ADDRESS = 'http://example.com/p.png';
 const PINNED_SPELLED_ADDRESSES = {
   mermaid: ['A["http#58;#47;#47;example.com/p.png"]', 'A["http#colon;#sol;#sol;example.com/p.png"]'],
 };
@@ -76,8 +77,8 @@ test('a library\'s own spelling of an address still reads as remote', () => {
   for (const [plugin, texts] of Object.entries(PINNED_SPELLED_ADDRESSES)) {
     for (const d of rr.DRAWN.filter((x) => x.plugin === plugin)) {
       for (const text of texts) {
-        const refs = rr.drawnFenceRemoteRefs(`language-${d.fence}`, `flowchart LR\n${text}`).filter((r) => !r.startsWith('policy:'));
-        assert.ok(refs.some((r) => r.includes('example.com')), `${JSON.stringify(text)}: ${JSON.stringify(refs)}`);
+        const refs = rr.drawnFenceRemoteRefs(`language-${d.fence}`, `flowchart LR\n${text}`);
+        assert.ok(refs.includes(ADDRESS), `${JSON.stringify(text)}: ${JSON.stringify(refs)}`);
       }
     }
   }

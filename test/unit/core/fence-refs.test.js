@@ -108,7 +108,7 @@ describe('guarantee 2: a manifest only narrows', () => {
     // `#constructor;` is not a name the floor reads, whatever an object's prototype holds.
     assert.ok(!rr.fenceRemoteRefs('A["#toString;"]', mergeFenceRefs([])).some((r) => /native code/.test(r)));
     // `http#colon;#sol;#sol;host` still reads as a remote address.
-    assert.ok(rr.fenceRemoteRefs('A["http#colon;#sol;#sol;example.com/x"]', merged).some((r) => r.includes('example.com')));
+    assert.ok(rr.fenceRemoteRefs('A["http#colon;#sol;#sol;example.com/x"]', merged).includes('http://example.com/x'));
   });
 
   test('the schema refuses an allow-shaped field, at the top and on a row', () => {
@@ -186,8 +186,8 @@ describe('several plugins at once', () => {
   test('a decode name a plugin adds is read, and the floor reads both spellings with no plugin at all', () => {
     assert.equal(merged.named.semi, ';');
     const floor = mergeFenceRefs([]);
-    assert.ok(rr.fenceRemoteRefs('see http&colon;//example.com/x', floor).some((r) => r.includes('example.com')), 'HTML spelling');
-    assert.ok(rr.fenceRemoteRefs('see http#colon;#sol;#sol;example.com/x', floor).some((r) => r.includes('example.com')), 'a library spelling');
+    assert.ok(rr.fenceRemoteRefs('see http&colon;//example.com/x', floor).includes('http://example.com/x'), 'HTML spelling');
+    assert.ok(rr.fenceRemoteRefs('see http#colon;#sol;#sol;example.com/x', floor).includes('http://example.com/x'), 'a library spelling');
     assert.ok(policyNames(rr.fenceRemoteRefs('A["x#58;y"]', floor)).includes('an entity code'), 'the floor refuses a library entity code');
   });
 
