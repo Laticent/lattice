@@ -21,7 +21,7 @@ const MSG_CLIP = 1500;
 /** The summary's own ceiling. */
 export const SUMMARY_MAX_TOKENS = 500;
 
-/** ~4 characters a token, the same rule as architect.ts `estTokens`. */
+/** ~4 characters a token, the same rule as mastro.ts `estTokens`. */
 export const approxTokens = (s: string) => Math.ceil((s || '').length / 4);
 
 /** What the model reads for a message: its text, led by the briefing when it is the first message after a compaction. */
@@ -43,7 +43,7 @@ export function splitForCompaction(messages: ChatMessage[]): Split | null {
 export function transcript(older: ChatMessage[]): string {
 	return older
 		.map((m) => {
-			const who = m.role === 'user' ? 'Author' : 'Architect';
+			const who = m.role === 'user' ? 'Author' : 'Mastro';
 			const body = modelText(m).trim();
 			const clipped = body.length > MSG_CLIP ? `${body.slice(0, MSG_CLIP)}…` : body;
 			// Per-row states (the change card) say how much of a proposal landed; a thread from before them has only `applied`.
@@ -56,7 +56,7 @@ export function transcript(older: ChatMessage[]): string {
 }
 
 export const SUMMARY_SYSTEM =
-	'You compress a conversation between a person building a slide deck (the Author) and the Architect, their deck assistant, so the Architect can carry on without the full text.\n' +
+	'You compress a conversation between a person building a slide deck (the Author) and Mastro, their deck assistant, so Mastro can carry on without the full text.\n' +
 	'Write a briefing of at most 250 words, in plain text, covering:\n' +
 	'- what the Author wants: goals, audience, tone, constraints\n' +
 	'- decisions made, and edits already applied or declined\n' +

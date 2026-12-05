@@ -6,7 +6,7 @@ pagination: true
 profile: teaching
 glossary: auto
 header: "System design"
-acronyms:
+terms:
   ACID: { expansion: atomicity consistency isolation durability, definition: "All of it happens or none does, the rules hold, and a commit survives a crash." }
   API: { expansion: application programming interface, definition: "The contract one system offers another: the operations and what they promise." }
   CAP: { expansion: consistency availability partition tolerance, definition: "Split by a network fault, answer with stale data or refuse to answer." }

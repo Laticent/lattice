@@ -5,19 +5,19 @@ import 'fake-indexeddb/auto';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { __clearPendingNotices, ArchitectChat } from './ArchitectChat';
 import { __resetChatStoreForTests, chatsSettled, hydrateChat, readChat, writeChat } from './chat-store';
+import { __clearPendingNotices, MastroChat } from './MastroChat';
 
-vi.mock('./architect', () => ({
+vi.mock('./mastro', () => ({
 	chatComplete: vi.fn(async () => ({ status: 'ok', reply: 'ok', proposed: null })),
-	useArchitectStatus: () => ({ ready: true, generation: 'openrouter', modelName: 'test', remaining: null, price: { promptPerM: 1, completionPerM: 2 } }),
+	useMastroStatus: () => ({ ready: true, generation: 'openrouter', modelName: 'test', remaining: null, price: { promptPerM: 1, completionPerM: 2 } }),
 	applyProposedEditsChecked: (src: string) => ({ source: src, applied: 1, refusals: [] }),
 	estimateUsd: () => 0.004,
 	CHAT_OUTPUT_EST: 4096,
 	chatSystemTokens: () => 0,
 	agentTurnUsd: () => null,
 	CHAT_MAX_TOKENS: 16384,
-	architectSpend: () => ({ total: 0, session: 0, totalTokens: 0, sessionTokens: 0, cap: 0, mode: 'alert', status: { level: 'ok', blocked: false, message: null } }),
+	mastroSpend: () => ({ total: 0, session: 0, totalTokens: 0, sessionTokens: 0, cap: 0, mode: 'alert', status: { level: 'ok', blocked: false, message: null } }),
 }));
 
 const props = { deckId: 'deck-1', source: '# One\n', aiReady: true, onApply: () => {}, onConnect: () => {} };
@@ -41,11 +41,11 @@ afterEach(() => {
 	__resetChatStoreForTests();
 });
 
-describe('ArchitectChat over the IndexedDB chat store', () => {
+describe('MastroChat over the IndexedDB chat store', () => {
 	it('shows the stored thread once it loads, and does not save over it on mount', async () => {
 		await writeChat('deck-1', [[{ role: 'user', content: 'an earlier question' }, { role: 'assistant', content: 'an earlier answer' }]]);
 		reload(); // a fresh page: nothing loaded
-		render(<ArchitectChat {...props} />);
+		render(<MastroChat {...props} />);
 		expect(await screen.findByText('an earlier answer')).toBeTruthy();
 		expect(await stored('deck-1')).toEqual(['an earlier question', 'an earlier answer']);
 	});
@@ -53,14 +53,14 @@ describe('ArchitectChat over the IndexedDB chat store', () => {
 	it('switching away and straight back before the other deck loads never saves its stand-in over this deck', async () => {
 		await writeChat('deck-1', [[{ role: 'user', content: 'deck one q' }, { role: 'assistant', content: 'deck one a' }]]);
 		reload();
-		const { rerender } = render(<ArchitectChat {...props} />);
+		const { rerender } = render(<MastroChat {...props} />);
 		expect(await screen.findByText('deck one a')).toBeTruthy();
 		// Two commits, back to back: deck 2's read (IndexedDB, a macrotask) has not landed in between.
 		act(() => {
-			rerender(<ArchitectChat {...props} deckId="deck-2" />);
+			rerender(<MastroChat {...props} deckId="deck-2" />);
 		});
 		act(() => {
-			rerender(<ArchitectChat {...props} deckId="deck-1" />);
+			rerender(<MastroChat {...props} deckId="deck-1" />);
 		});
 		expect(await screen.findByText('deck one a')).toBeTruthy();
 		await chatsSettled();
@@ -71,11 +71,11 @@ describe('ArchitectChat over the IndexedDB chat store', () => {
 		await writeChat('deck-1', [[{ role: 'user', content: 'deck one only' }]]);
 		await writeChat('deck-2', [[{ role: 'user', content: 'deck two only' }]]);
 		reload();
-		const { rerender } = render(<ArchitectChat {...props} />);
+		const { rerender } = render(<MastroChat {...props} />);
 		expect(await screen.findByText('deck one only')).toBeTruthy();
 		reload(); // deck 2 is not loaded when the switch renders
 		await act(async () => {
-			rerender(<ArchitectChat {...props} deckId="deck-2" />);
+			rerender(<MastroChat {...props} deckId="deck-2" />);
 		});
 		expect(screen.queryByText('deck one only')).toBeNull(); // not shown under deck 2, even before its read lands
 		expect(await screen.findByText('deck two only')).toBeTruthy();

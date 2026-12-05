@@ -37,9 +37,9 @@ vi.mock('./coach/coach-core', () => ({
 
 const chatSpy = vi.hoisted(() => vi.fn(async () => ({ status: 'ok', reply: 'Sure.', proposed: null })));
 const statusSpy = vi.hoisted(() => vi.fn((): Record<string, unknown> => ({ ready: true, generation: 'openrouter', modelName: 'test', remaining: null, price: { promptPerM: 1, completionPerM: 2 } })));
-vi.mock('./architect', () => ({
+vi.mock('./mastro', () => ({
 	chatComplete: chatSpy,
-	useArchitectStatus: statusSpy,
+	useMastroStatus: statusSpy,
 	requestFindingFix: vi.fn(async () => ({ status: 'offline' })),
 	applyDeckEdit: vi.fn((src: string) => src),
 	applyProposedEditsChecked: vi.fn((src: string) => ({ source: src, applied: 1, refusals: [] })),
@@ -50,9 +50,9 @@ vi.mock('./architect', () => ({
 	CHAT_MAX_TOKENS: 16384,
 	refineSelection: vi.fn(async () => ({ status: 'offline' })),
 	REFINE_ACTIONS: [],
-	runArchitect: vi.fn(async () => ({ status: 'offline' })),
+	runMastro: vi.fn(async () => ({ status: 'offline' })),
 	resumePendingAuth: vi.fn(async () => false),
-	architectSpend: () => ({ total: 0, session: 0, totalTokens: 0, sessionTokens: 0, cap: 0, mode: 'alert', status: { level: 'ok', blocked: false, message: null } }),
+	mastroSpend: () => ({ total: 0, session: 0, totalTokens: 0, sessionTokens: 0, cap: 0, mode: 'alert', status: { level: 'ok', blocked: false, message: null } }),
 	setBudget: vi.fn(),
 	connectOpenRouter: vi.fn(),
 	disconnectOpenRouter: vi.fn(),
@@ -62,7 +62,7 @@ vi.mock('./architect', () => ({
 	setStudioTier: vi.fn(async () => {}),
 	summonWebLLM: vi.fn(async () => false),
 	loadUniversalModel: vi.fn(async () => false),
-	architectAccount: vi.fn(async () => null),
+	mastroAccount: vi.fn(async () => null),
 }));
 
 const options = { themeBase: '', runtimeUrl: '', engineUrl: '' };
@@ -103,7 +103,7 @@ describe('Studio — the chat is grounded in what the Coach knows', () => {
 
 		await user.click(screen.getByRole('button', { name: 'Toggle Chat' }));
 
-		const box = await screen.findByLabelText('Message the Architect');
+		const box = await screen.findByLabelText('Message Mastro');
 		await user.type(box, 'tighten slide 2');
 		await user.click(screen.getByRole('button', { name: 'Send' }));
 

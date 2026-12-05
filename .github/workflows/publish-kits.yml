@@ -103,7 +103,7 @@ on:
       - 'tools/build-concepts.js'
       - 'tools/build-bucket-galleries.js'
       - 'docs/src/lib/studio-catalog.mjs'
-      - 'docs/src/lib/architect-knowledge.js'
+      - 'docs/src/lib/mastro-knowledge.js'
       - 'tools/build-agent-kit.mjs'
       # The kit's skills/README.md glossary resolves the HARD RULE numbers the
       # seven skills cite, and it reads their titles straight out of CLAUDE.md.
@@ -113,7 +113,7 @@ on:
       # The kit ships design/skills/ VERBATIM. DECK_CANON (lib/authoring),
       # THEME_CANON (lib/theme) and COMPONENT_CANON (lib/layout) ride on lib/**
       # above; design/skills/ does not, and without it editing a skill would not
-      # republish the kit. architect.ts is deliberately NOT listed — the kit stopped
+      # republish the kit. mastro.ts is deliberately NOT listed — the kit stopped
       # reading it when FINISH_SYSTEM was dropped, so listing it would republish for
       # a file the kit no longer contains.
       - 'design/skills/**'
@@ -124,7 +124,7 @@ on:
       - 'design/kit/**'
       - 'tools/build-design-kit.mjs'
       # The kit's Apache-2.0 LICENSE is the text the @laticent libraries ship.
-      - 'docs/src/lib/ltt/LICENSE'
+      - 'docs/src/lib/battuta/LICENSE'
       # The kit ships four exemplar decks VERBATIM as worked examples — it had no
       # complete deck at all before that, so a reader never saw what one looks
       # like end to end. Without this entry, editing an exemplar would leave the

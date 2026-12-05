@@ -16,7 +16,7 @@ can also write it by hand; the name only has to be unique.
 ```markdown
 ---
 "@laticent/lattice": minor
-"@laticent/ltt": patch
+"@laticent/battuta": patch
 ---
 
 Charts now keep their colors when a deck switches to dark mode.

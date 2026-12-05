@@ -8,7 +8,7 @@
 // renderer options + current palette, so Share hands off real artifacts rather
 // than a toast.
 
-import { splitSections } from '@laticent/markup';
+import { splitSections } from '@laticent/ordito';
 import { deriveKatexProviderUrl, ensureKatexProvider } from '@/lib/ensure-katex';
 import { mayWantMeasuredSplit } from '@/lib/fit-pack-wanted';
 import { ensureEngine } from '@/lib/load-engine';
@@ -229,7 +229,7 @@ export function hiddenAuthoredSlides(source: string): number[] {
  *     capture frame (`assetOpts`).
  *   · `'live'` — as the Studio's own `blob:` URLs, through the render hook every preview already uses
  *     (asset-render-hook.ts). For a surface that stays in this tab, on this origin, and never writes a
- *     file: the Stage window, the Reading view, the narration script, the Architect's fit check. 18 phone
+ *     file: the Stage window, the Reading view, the narration script, Mastro's fit check. 18 phone
  *     photos are a 32.8 MB `data:` document and a 0.2 MB `blob:` one; inline, the narration script alone
  *     sanitized all of it each time Present opened (engineering/decisions/2026-11-11-deferred-asset-bytes.md §3).
  */
@@ -366,7 +366,7 @@ type SlideNoteRecord = {
 	handout: string | null;
 };
 
-/** The depth-aware `<section>` walker (docs/src/lib/markup/sections.ts), via the authoring bundle. */
+/** The depth-aware `<section>` walker (docs/src/lib/ordito/sections.ts), via the authoring bundle. */
 type SplitSectionsCore = (html: string) => { type: 'gap' | 'section'; openTag?: string; inner?: string; cls?: string }[];
 
 /**
@@ -736,7 +736,7 @@ export async function shareHtmlPlayer(
 	// FAIL-CLOSED ON FIDELITY, and the measurement lives in `strip-notes-guard.ts` — loaded on
 	// demand, because it runs when someone exports and never on the way to first paint. Keeping
 	// it inline put the studio route over its eager-payload budget, and the ledger's own
-	// `architect-model.js` note makes the same argument for the same reason.
+	// `mastro-model.js` note makes the same argument for the same reason.
 	if (stripNotes) {
 		const { stripNotesCut } = await import('./strip-notes-guard.js');
 		const cut = await stripNotesCut(
@@ -1587,7 +1587,7 @@ export async function shareCaptions(
 	// The docs render (`renderMarkdown`) never runs the emulator's Fit-Spine autosplit, so
 	// `sections` is 1:1 with the shown authored slides. A deck whose slides SPLIT exports a `.vtt`
 	// that differs from the CLI's by design (the CLI paginates; splitting is intrinsic since 2026-07-29).
-	const terms = resolveNarrationMod.termsSpokenMap(source); // `terms:` + the `acronyms:` / `lexicon:` it absorbs
+	const terms = resolveNarrationMod.termsSpokenMap(source); // the deck's `terms:` registry
 	const lang = resolveNarrationMod.frontMatterLang(source); // non-English → bypass English say-as (#919)
 	// Project the ALREADY-rendered sections (no second full render — projected[i] ≡ sections[i]
 	// by construction). Failure leaves the projection empty, exactly as the CLI's does

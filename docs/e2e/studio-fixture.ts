@@ -18,7 +18,7 @@ import { layoutSettled } from './barriers';
 //
 // The prevention: this map is the DOCUMENTED LIST a chrome change is required to
 // reconcile, and the highest-traffic opens are additionally wrapped in helpers
-// below (`openInspector`/`openArchitect`) so a rename is a ONE-FILE fix here, not
+// below (`openInspector`/`openCoach`) so a rename is a ONE-FILE fix here, not
 // an N-spec sweep. Entries without a dedicated helper (e.g. `versionHistory`) are
 // still targeted by name in individual specs — they live here so the contract is
 // complete and greppable; when you change a control's accessible name/role/
@@ -126,7 +126,7 @@ export const CHROME = {
 	chat: 'Toggle Chat',
 	/** Activity-bar toggle for the Live panel — invite, people, session chat (2026-10-06-studio-live-collaboration.md). */
 	live: 'Toggle Live',
-	/** Activity-bar toggle for the Reader views panel — a first-class peer of the Architect.
+	/** Activity-bar toggle for the Reader views panel — a first-class peer of Mastro.
 	 *  Renamed from "Toggle Reader views" in #1211: the panel it opens is titled "Reader views",
 	 *  as is the drawer row, so the launcher agreed with neither. "Lenses" survives only as
 	 *  the internal name (lensesBody, lens-picker, /lib/lente). */
@@ -607,7 +607,7 @@ export const appToast = toastText;
 /** `query`: a search string for the Studio URL (`?tier=lite`), for a spec that pins the device tier. */
 export async function gotoStudio(page: Page, { query = '' }: { query?: string } = {}): Promise<void> {
 	// Seed the Craft posture BEFORE the island hydrates, so the full surface (the
-	// left activity bar + docked Architect/Inspector) is present — most specs drive
+	// left activity bar + docked Mastro/Inspector) is present — most specs drive
 	// it. The shipped default is the calm Write stop, which has no activity bar, so
 	// without this the 'Toggle Coach' / 'Toggle Chat' / 'Deck scope' launchers wouldn't exist.
 	// (2026-07-17-studio-persona-dial.md; the newcomer Read/Write surfaces get their
@@ -1324,7 +1324,7 @@ export async function typeDeck(page: Page, deck: string): Promise<void> {
 
 /** Open the Coach panel (collapsed by default) and wait for it. Coach and Chat are
  *  separate panels now (own toolbar icon, own drawer) — no tabs. */
-export async function openArchitect(page: Page): Promise<void> {
+export async function openCoach(page: Page): Promise<void> {
 	await page.getByRole('button', { name: CHROME.coach }).click();
 	await expect(page.getByText('Deck read')).toBeVisible();
 }
@@ -1338,13 +1338,13 @@ export async function openChatAtWidth(page: Page, width: number): Promise<void> 
 	} else {
 		await page.getByRole('button', { name: CHROME.chat, exact: true }).first().click();
 	}
-	await expect(page.getByRole('textbox', { name: 'Message the Architect' })).toBeVisible();
+	await expect(page.getByRole('textbox', { name: 'Message Mastro' })).toBeVisible();
 }
 
 /** Open the Chat panel — a separate launcher peer of the Coach. */
 export async function openChat(page: Page): Promise<void> {
 	await page.getByRole('button', { name: CHROME.chat }).click();
-	await expect(page.getByRole('textbox', { name: 'Message the Architect' })).toBeVisible();
+	await expect(page.getByRole('textbox', { name: 'Message Mastro' })).toBeVisible();
 }
 
 /** The gallery is up and interactive. Its placeholder differs per breakpoint
@@ -1403,7 +1403,7 @@ export async function openAddSlideFromStrip(page: Page, side: 'before' | 'after'
 	await addSlideReady(page);
 }
 
-/** Open the Lenses (reader-views) panel — a first-class launcher peer of the Architect. */
+/** Open the Lenses (reader-views) panel — a first-class launcher peer of Mastro. */
 export async function openLenses(page: Page): Promise<void> {
 	await page.getByRole('button', { name: CHROME.lenses }).click();
 	await expect(page.getByRole('button', { name: /Add a reader view/ })).toBeVisible();

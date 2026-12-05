@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { type TermRecord, TermsEditor } from './TermsEditor';
 
-// The deck-scope Terms editor over `terms:` (and the `acronyms:` / `lexicon:` it absorbed). It commits
+// The deck-scope Terms editor over `terms:`. It commits
 // the WHOLE registry on blur / add / remove / silence; the serialization is covered in
 // front-matter.test.ts (`setFrontMatterTerms`).
 
@@ -12,12 +12,12 @@ vi.mock('./read-aloud', () => ({ speakLinePreview: speak }));
 const map = (o: Record<string, TermRecord>) => new Map(Object.entries(o));
 
 describe('TermsEditor', () => {
-	it('seeds one list from all three keys and shows an empty-state hint when none', () => {
+	it('seeds one list from the registry and shows an empty-state hint when none', () => {
 		const { rerender } = render(<TermsEditor terms={new Map()} onChange={() => {}} />);
 		expect(screen.getByText(/No terms yet/i)).toBeTruthy();
 		rerender(
 			<TermsEditor
-				terms={map({ CRO: { expansion: 'chief revenue officer', from: 'acronyms' }, Derby: { pronounce: 'Darby', from: 'lexicon' } })}
+				terms={map({ CRO: { expansion: 'chief revenue officer' }, Derby: { pronounce: 'Darby' } })}
 				onChange={() => {}}
 			/>,
 		);
@@ -47,9 +47,9 @@ describe('TermsEditor', () => {
 		expect(onChange).toHaveBeenCalledWith([['ARR', { expansion: 'annual recurring revenue', definition: 'Revenue that recurs yearly.' }]]);
 	});
 
-	it('silences a term, and an untouched deck on the older keys is never rewritten by a focus change', () => {
+	it('silences a term, and an untouched deck is never rewritten by a focus change', () => {
 		const onChange = vi.fn();
-		render(<TermsEditor terms={map({ '🎯': { pronounce: 'target', from: 'lexicon' } })} onChange={onChange} />);
+		render(<TermsEditor terms={map({ '🎯': { pronounce: 'target' } })} onChange={onChange} />);
 		fireEvent.blur(screen.getByLabelText('Say it as')); // no edit: nothing to write
 		expect(onChange).not.toHaveBeenCalled();
 		fireEvent.click(screen.getByRole('button', { name: /silence 🎯/i }));

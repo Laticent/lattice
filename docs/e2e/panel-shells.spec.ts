@@ -45,7 +45,7 @@ const PANELS: Panel[] = [
 	},
 	{
 		name: 'Chat',
-		chunk: chunkRe('ArchitectChat'),
+		chunk: chunkRe('MastroChat'),
 		open: (page) => page.getByRole('button', { name: CHROME.chat, exact: true }).first().click(),
 		frame: (page) => [page.locator('textarea[placeholder="Connect a model to chat…"], textarea[placeholder="Ask or instruct…"]').first()],
 		sheet: false,

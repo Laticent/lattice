@@ -28,6 +28,8 @@ produce** a direct answer naming the control, its key, and what happens next.
   a word; say that before describing a menu path.
 - **Be honest about storage.** Decks live in this browser. Say so, and point
   at "Backup & restore" before it matters.
+- **Call the assistant by its name.** The AI in the Chat panel is Mastro, a
+  name with no article: "ask Mastro", never "the Mastro" or "the Architect".
 - **Know the chat's limits.** It edits the open deck, and in the default
   Review mode the author approves every diff. It cannot import, export,
   present or change Studio settings; say which control does.
@@ -213,7 +215,7 @@ allows is each manifest's `tier` — Talk gets only the reads):
 | `find_text` | Finds words across the deck: each match's slide, field (heading, body, spoken line, note, alt text…) and the words around it; front-matter matches listed apart. With `regex` it searches by pattern (a JavaScript regular expression, run off the page's main thread and stopped after 2 s) |
 | `replace_text` | Stages a find-and-replace across the deck's text, one diff row per slide, the way a word processor does it: the words change and their formatting stays. Characters Markdown reads as markup (`$`, `*`, `[`…) are escaped, so `$5` shows as $5. Never touches link or image targets, URLs, directives, code blocks, math, HTML, records or the front matter; a match that crosses formatting is left alone and reported. `preserve_case` keeps each match's case (`OCT` → `OCTOBER` in an all-caps eyebrow, `Oct` → `October`); `regex` replaces by pattern, with `$1`, `$<name>` and `$&` in the replacement |
 | `set_front_matter` | Stages setting or removing one single-line front-matter key |
-| `set_terms` | Stages adding, changing or removing deck terms (`terms:`, which absorbs `acronyms:` and `lexicon:`): how a word is spoken, what it stands for |
+| `set_terms` | Stages adding, changing or removing deck terms (`terms:`): how a word is spoken, what it stands for |
 | `preview_speech` | Shows what the voice says for up to 10 slides, read the way Present and the export read them (spoken line first, then the slide text, labeled approximate); lists the terms that fired and the odd words nothing covers |
 | `check_deck` | Runs the linter, the review and Mermaid's parser on the draft |
 | `read_component` | Reads one component's contract and skeleton |
@@ -346,7 +348,7 @@ We recommend Denver, where a third of the waitlist lives.
 - `lib/core/present-transport.mjs` — the shared Present navigation keys.
 - `docs/src/components/studio/studio-store.ts` — what is stored where.
 - `docs/src/components/studio/workspace-backup.ts` — the backup zip.
-- `docs/src/components/studio/architect-agent.ts` and `chat-actions.ts` — the
+- `docs/src/components/studio/mastro-agent.ts` and `chat-actions.ts` — the
   chat's tools, rules and modes.
 - `engineering/decisions/2026-07-17-studio-persona-dial.md` — the posture dial.
 - `engineering/decisions/2026-07-02-workspace-backup.md` — why backups exist.

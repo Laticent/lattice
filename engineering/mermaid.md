@@ -512,7 +512,7 @@ A fence in a PANE turns for the pane's box, not the slide's. The engine stamps e
 `<lat-pane>` with its own orientation, and both render paths read that stamp-shape:
 
 - the CLI bakes fences before the engine renders, so the Mermaid bake (`mermaid.bake.js`) asks the engine
-  (`engine.paneOrientations`, the same carve and box `renderPane` uses). The answer carries
+  (`paneOrientations` in `lib/engine/doors.js`, the same carve and box `renderPane` uses). The answer carries
   each pane's SOURCE LINES, and a fence takes the orientation of the pane whose lines hold it.
   A slide index would not do: `_focusSteps` rendered one slide as several sections (until
   2026-11-09, and `split: headings` still does), and a first cut that joined on slide index turned

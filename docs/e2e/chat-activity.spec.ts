@@ -1,6 +1,6 @@
 import { expect, gotoStudio, openChatAtWidth, test } from './studio-fixture';
 
-// THE LINE UNDER AN ARCHITECT REPLY, ON THE REAL SURFACE (2026-10-13-studio-chat-polish.md §4e).
+// THE LINE UNDER A MASTRO REPLY, ON THE REAL SURFACE (2026-10-13-studio-chat-polish.md §4e).
 //
 // It read "Read big-number · Checked the deck" in 10.5px labels; it is one sentence now. The model is MOCKED, not
 // spent (HARD RULE #24): the first round calls read_component for a layout, the second answers. A question that read a
@@ -49,7 +49,7 @@ for (const [w, h] of [
 		});
 		await gotoStudio(page);
 		await openChatAtWidth(page, w);
-		await page.getByRole('textbox', { name: 'Message the Architect' }).fill('does slide 2 work as a single number?');
+		await page.getByRole('textbox', { name: 'Message Mastro' }).fill('does slide 2 work as a single number?');
 		await page.getByRole('button', { name: 'Send', exact: true }).click();
 		await expect(page.getByText('Slide 2 makes one claim with one number')).toBeVisible({ timeout: 30_000 });
 		const line = page.getByText('Read about the big number layout.', { exact: true });

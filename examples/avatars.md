@@ -4,8 +4,8 @@ size: 4K
 theme: indaco
 pagination: true
 header: "Lattice · avatars"
-acronyms:
-  QBR: quarterly business review
+terms:
+  QBR: { expansion: quarterly business review }
 ---
 
 <!-- @meta{layout=title, class=silent} -->

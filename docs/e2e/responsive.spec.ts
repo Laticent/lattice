@@ -1,7 +1,7 @@
 import { currentSlide, expect, gotoStudio, test } from './studio-fixture';
 
 // Responsive behavior at mobile width (390): the studio collapses to a single
-// swappable Edit/Preview pane, with the Architect and Inspector moving into
+// swappable Edit/Preview pane, with Mastro and Inspector moving into
 // sheets. The two-pane layout applies at ≥ tablet, so these are @mobile-tagged
 // and run on the mobile project only.
 
@@ -24,7 +24,7 @@ test('@mobile the studio collapses to a swappable Edit/Preview pane', async ({ p
 	await expect(currentSlide(page)).not.toBeEmpty();
 });
 
-test('@mobile the Architect opens as a sheet, not a column', async ({ page }) => {
+test('@mobile Mastro opens as a sheet, not a column', async ({ page }) => {
 	await gotoStudio(page);
 	await page.getByRole('button', { name: 'Toggle Coach' }).click();
 	// The Coach panel is reachable as its own sheet.

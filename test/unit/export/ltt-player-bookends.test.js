@@ -78,7 +78,7 @@ function open(html, { hour = 15, render = false } = {}) {
 }
 
 test('the greeting, every slide and the closing land on timeline(), and the viewer hears their own hour', async () => {
-	const { timeline, unpack } = await import('@laticent/ltt');
+	const { timeline, unpack } = await import('@laticent/battuta');
 	const html = await exportDeck(['The first slide speaks.', '', 'The last slide speaks.']);
 	const p = open(html, { hour: 15 });
 	const ltt = unpack(JSON.parse(p.document.querySelector('script[data-lp-ltt]').textContent));
@@ -157,7 +157,7 @@ test('starting mid-deck never greets, even after returning to slide 1', async ()
 });
 
 test('a silent last slide reached by autoplay still gets the closing; reached by hand, it does not', async () => {
-	const { timeline, unpack } = await import('@laticent/ltt');
+	const { timeline, unpack } = await import('@laticent/battuta');
 	const html = await exportDeck(['One speaks.', ''], { greeting: null });
 	const p = open(html);
 	const plan = timeline(unpack(JSON.parse(p.document.querySelector('script[data-lp-ltt]').textContent)));

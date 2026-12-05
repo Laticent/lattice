@@ -3,7 +3,7 @@
  *
  * lint-core is the SINGLE SOURCE shared by the Node CLI (via lib/authoring/
  * lint.js), lib/components/index.js's validate(), and the Drawing Board's
- * in-browser Architect panel. lint-deck.test.js covers it indirectly through
+ * in-browser Coach panel. lint-deck.test.js covers it indirectly through
  * the Node binding; this exercises the pure API directly (lintTextWith with a
  * hand-built vocab, the detector helpers, isKnownModifier) so the contract the
  * browser depends on is locked independently of the manifests.
@@ -981,7 +981,7 @@ describe('lint-core: lexicon-single-letter-key is deprecated (2026-11-16-terms-r
   // hazard this warned about cannot happen and the deck linter no longer emits it.
   test('a single-letter, digit or non-ASCII letter key no longer warns', () => {
     for (const fm of ['e: EEK', '"2": two', 'é: ay']) {
-      const findings = core.lintTextWith(`---\nlexicon:\n  ${fm}\n---\n\n# Deck\n`, vocab);
+      const findings = core.lintTextWith(`---\nterms:\n  ${fm}\n---\n\n# Deck\n`, vocab);
       assert.equal(findings.some((f) => f.rule === 'lexicon-single-letter-key'), false, fm);
     }
   });

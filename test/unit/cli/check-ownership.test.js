@@ -97,15 +97,15 @@ const {
   checkVedutaBoundary,
   checkCennoBoundary,
   checkFiloBoundary,
-  checkMarkupBoundary,
-  checkSegnoMarkdownBoundary,
+  checkOrditoBoundary,
+  checkSegnoLanguagesBoundary,
   checkFiloCommitPath,
   checkMosaicoBoundary,
   checkLastraBoundary,
   checkFluidoBoundary,
   checkSquadraBoundary,
   checkTavolaBoundary,
-  checkLttBoundary,
+  checkBattutaBoundary,
   ANIMA_DIR,
   ANIMA_ADAPTER_DEPS,
   SUONO_SPEC_PATTERNS,
@@ -1914,7 +1914,7 @@ describe('check-ownership', () => {
         if (/\.test\.[tj]s$/.test(file)) continue;
         if (path.basename(file) === 'react.ts') continue; // the sanctioned peer-dep adapter
         for (const spec of scan(fs.readFileSync(file, 'utf8'))) {
-          assert.ok(spec.startsWith('./') || spec.startsWith('node:') || spec === '@laticent/ltt', `${path.relative(VETRINA_DIR, file)} imports '${spec}' — must be in-folder, or the LTT format by exact name`);
+          assert.ok(spec.startsWith('./') || spec.startsWith('node:') || spec === '@laticent/battuta', `${path.relative(VETRINA_DIR, file)} imports '${spec}' — must be in-folder, or the LTT format by exact name`);
         }
       }
     });
@@ -1935,9 +1935,9 @@ describe('check-ownership', () => {
           checkVetrinaBoundary(errors, dir);
           return errors;
         };
-        assert.deepEqual(gate("import { isStale } from '@laticent/ltt';"), []);
-        assert.equal(gate("import { isStale } from '@laticent/ltt/stale';").length, 1, 'a subpath is not the package');
-        assert.equal(gate("import { isStale } from '../ltt/stale';").length, 1, 'a relative escape into the package still fails');
+        assert.deepEqual(gate("import { isStale } from '@laticent/battuta';"), []);
+        assert.equal(gate("import { isStale } from '@laticent/battuta/stale';").length, 1, 'a subpath is not the package');
+        assert.equal(gate("import { isStale } from '../battuta/stale';").length, 1, 'a relative escape into the package still fails');
         assert.equal(gate("import { buildTrack } from '@laticent/cadenza';").length, 1, 'Cadenza is not sanctioned');
       } finally {
         fs.rmSync(dir, { recursive: true, force: true });
@@ -2015,13 +2015,13 @@ describe('check-ownership', () => {
 
     test('the live tree is clean for both gates', () => {
       const errors = [];
-      checkLttBoundary(errors);
+      checkBattutaBoundary(errors);
       checkCadenzaBoundary(errors);
       assert.deepEqual(errors, [], errors.join('\n'));
     });
 
     test('LTT admits an in-folder import and nothing else — not even node:', () => {
-      assert.deepEqual(run(checkLttBoundary, "import { validateTrack } from './track';"), []);
+      assert.deepEqual(run(checkBattutaBoundary, "import { validateTrack } from './track';"), []);
       for (const src of [
         "import { createHash } from 'node:crypto';",
         "import 'side-effect';",
@@ -2029,7 +2029,7 @@ describe('check-ownership', () => {
         "const y = require('@laticent/cadenza');",
         "import {\n  a,\n} from '../suono';",
       ]) {
-        assert.equal(run(checkLttBoundary, src).length, 1, `not caught: ${src}`);
+        assert.equal(run(checkBattutaBoundary, src).length, 1, `not caught: ${src}`);
       }
     });
 
@@ -2052,7 +2052,7 @@ describe('check-ownership', () => {
         'require passed along in object shorthand': { 'x.ts': 'const o = { require };' },
       };
       for (const [name, files] of Object.entries(evasions)) {
-        assert.ok(run(checkLttBoundary, files).length >= 1, `not caught: ${name}`);
+        assert.ok(run(checkBattutaBoundary, files).length >= 1, `not caught: ${name}`);
       }
     });
 
@@ -2068,7 +2068,7 @@ describe('check-ownership', () => {
         'const a = { require: 1 }; const { require: r2 } = mod;',
         'interface X { require(): void }',
       ]) {
-        assert.deepEqual(run(checkLttBoundary, src), [], src);
+        assert.deepEqual(run(checkBattutaBoundary, src), [], src);
       }
     });
 
@@ -2089,7 +2089,7 @@ describe('check-ownership', () => {
         "const m = module['require'](spec);",
         'const m = process?.mainModule.require(spec);',
       ]) {
-        assert.equal(run(checkLttBoundary, src).length, 1, `not caught: ${src}`);
+        assert.equal(run(checkBattutaBoundary, src).length, 1, `not caught: ${src}`);
       }
     });
 
@@ -2101,11 +2101,11 @@ describe('check-ownership', () => {
         'const isMain = require.main === module;',
         'const c = require.cache;',
       ]) {
-        assert.deepEqual(run(checkLttBoundary, src), [], src);
+        assert.deepEqual(run(checkBattutaBoundary, src), [], src);
       }
       // …but handing the function on is still a value use.
       for (const src of ['const m = require.call(null, spec);', 'const r = require.bind(null);']) {
-        assert.equal(run(checkLttBoundary, src).length, 1, `not caught: ${src}`);
+        assert.equal(run(checkBattutaBoundary, src).length, 1, `not caught: ${src}`);
       }
     });
 
@@ -2114,7 +2114,7 @@ describe('check-ownership', () => {
       // the import between them.
       const src = "const s = '/* not a comment';\nimport x from 'lodash-es';\n// closes nothing */\n";
       assert.match(stripJsComments(src), /import x from 'lodash-es'/);
-      assert.equal(run(checkLttBoundary, src).length, 1, 'the import between them is caught');
+      assert.equal(run(checkBattutaBoundary, src).length, 1, 'the import between them is caught');
       // Real comments are still blanked, line breaks kept, and a regex or template is left alone.
       const stripped = stripJsComments("/* a\nb */ const r = /x\\/*y/; // import z from 'q'\nconst t = `$" + "{1 /* c */}`;");
       // (A comment inside a template's `${}` is left in place: over-reading it is the safe side.)
@@ -2142,13 +2142,13 @@ describe('check-ownership', () => {
       }
     });
 
-    test('Cadenza admits @laticent/ltt by exact name, and no subpath or sibling reach', () => {
-      assert.deepEqual(run(checkCadenzaBoundary, "import type { Word } from '@laticent/ltt';"), []);
-      assert.deepEqual(run(checkCadenzaBoundary, "export { validateTrack } from '@laticent/ltt';"), []);
+    test('Cadenza admits @laticent/battuta by exact name, and no subpath or sibling reach', () => {
+      assert.deepEqual(run(checkCadenzaBoundary, "import type { Word } from '@laticent/battuta';"), []);
+      assert.deepEqual(run(checkCadenzaBoundary, "export { validateTrack } from '@laticent/battuta';"), []);
       for (const src of [
-        "import { x } from '@laticent/ltt/validate';",
-        "import { x } from '../ltt/validate';",
-        "import { validateLtt } from './../ltt/validate';",
+        "import { x } from '@laticent/battuta/validate';",
+        "import { x } from '../battuta/validate';",
+        "import { validateLtt } from './../battuta/validate';",
         "import { x } from '@laticent/suono';",
       ]) {
         assert.equal(run(checkCadenzaBoundary, src).length, 1, `not caught: ${src}`);
@@ -2395,15 +2395,15 @@ describe('check-ownership', () => {
     });
   });
 
-  // Markup: a shared package the engine and plugins both take, so it depends on nothing
+  // Ordito: a shared package the engine and plugins both take, so it depends on nothing
   // (2026-11-01-plugin-contract-hollywood.md §5).
-  describe('Markup import-boundary gate', () => {
+  describe('Ordito import-boundary gate', () => {
     const run = (files) => {
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'markup-gate-'));
       try {
         for (const [name, body] of Object.entries(files)) fs.writeFileSync(path.join(dir, name), body);
         const errors = [];
-        checkMarkupBoundary(errors, dir);
+        checkOrditoBoundary(errors, dir);
         return errors;
       } finally {
         fs.rmSync(dir, { recursive: true, force: true });
@@ -2411,7 +2411,7 @@ describe('check-ownership', () => {
     };
     test('the live tree is clean', () => {
       const errors = [];
-      checkMarkupBoundary(errors);
+      checkOrditoBoundary(errors);
       assert.deepEqual(errors, [], errors.join('\n'));
     });
     test('only relative imports inside the folder; nothing from Lattice, a plugin or node', () => {
@@ -2423,15 +2423,15 @@ describe('check-ownership', () => {
     });
   });
 
-  // Segno-markdown: the deck model takes the host's block rules as options, so it depends on nothing, not even
+  // Segno Languages: the deck model takes the host's block rules as options, so it depends on nothing, not even
   // markdown-it, whose rules it ports (2026-10-22-segno-deck-pipeline.md §D4).
-  describe('Segno-markdown import-boundary gate', () => {
+  describe('Segno Languages import-boundary gate', () => {
     const run = (files) => {
-      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'segno-markdown-gate-'));
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'segno-languages-gate-'));
       try {
         for (const [name, body] of Object.entries(files)) fs.writeFileSync(path.join(dir, name), body);
         const errors = [];
-        checkSegnoMarkdownBoundary(errors, dir);
+        checkSegnoLanguagesBoundary(errors, dir);
         return errors;
       } finally {
         fs.rmSync(dir, { recursive: true, force: true });
@@ -2439,7 +2439,7 @@ describe('check-ownership', () => {
     };
     test('the live tree is clean', () => {
       const errors = [];
-      checkSegnoMarkdownBoundary(errors);
+      checkSegnoLanguagesBoundary(errors);
       assert.deepEqual(errors, [], errors.join('\n'));
     });
     test('only relative imports inside the folder; not markdown-it, Lattice, a plugin or node', () => {

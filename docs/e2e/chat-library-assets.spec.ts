@@ -97,7 +97,7 @@ async function addPhotos(page: Page, files: { name: string; width: number; heigh
 }
 
 async function ask(page: Page, text: string, settled: string) {
-	await page.getByRole('textbox', { name: 'Message the Architect' }).fill(text);
+	await page.getByRole('textbox', { name: 'Message Mastro' }).fill(text);
 	await page.getByRole('button', { name: 'Send', exact: true }).click();
 	await expect(page.getByText(settled).first()).toBeVisible({ timeout: 60_000 });
 }
@@ -264,7 +264,7 @@ test('the cost readout rises by a few tenths of a cent when the Library gains ph
 	await expect.poll(() => readout(page), { timeout: 30_000 }).not.toBeNull();
 	const before = await readout(page);
 	await addPhotos(page, PHOTOS);
-	if (!(await page.getByRole('textbox', { name: 'Message the Architect' }).isVisible())) await openChat(page);
+	if (!(await page.getByRole('textbox', { name: 'Message Mastro' }).isVisible())) await openChat(page);
 	await expect.poll(async () => (await readout(page))?.edit ?? 0, { timeout: 30_000 }).toBeGreaterThan(before?.edit ?? 0);
 	const after = await readout(page);
 	await page.screenshot({ path: test.info().outputPath('chat-readout-with-library.png') });

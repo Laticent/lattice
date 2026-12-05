@@ -166,7 +166,7 @@ A relationship a single still can only imply: on screen the rotor spins and a be
 
 ## A broken diagram says why, on the slide.
 
-Fix the typo in the first line and it draws; break it again to see the error and the Architect's check.
+Fix the typo in the first line and it draws; break it again to see the error and Mastro's check.
 
 ```mermaid
 flowcharrt LR

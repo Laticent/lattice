@@ -12,7 +12,7 @@ source: https://github.com/Laticent/lattice/issues/3208
 # The 19 legacy chat handlers become kernels (use-case-layer.md §10, steps 2 and after)
 
 why now   — All 19 chat tools still run as closures in `createToolbox`
-            (`docs/src/components/studio/architect-agent.ts`), on the toolbox's draft string. Until
+            (`docs/src/components/studio/mastro-agent.ts`), on the toolbox's draft string. Until
             they are pure `(model, args) → Outcome` kernels, the MCP host and the palette (§10
             steps 6 and 7) cannot reuse them.
 where     — `lib/use-cases/<id>/<id>.kernel.mjs`; `lib/use-cases/dispatch.mjs` (it has no kernel

@@ -4,7 +4,7 @@ import { appendToEditor, CHROME, expect, gotoStudio, openInspector, openSection,
 // Fix-all actionable and surfaces an inline-issue count in the Coach; turning
 // inline validation off stands the linter down. The Fix-all enabled/disabled
 // state is the reliable outer-DOM oracle (the Coach banner lives in the
-// collapsed-by-default Architect panel).
+// collapsed-by-default Coach panel).
 
 // A NEAR-MISS TYPO, not `zzznotacomponent`. "Fix all" is gated on the count of FIXABLE
 // findings as of #2064 — the batch the author can already see underlined — and a name too far
@@ -228,7 +228,7 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko Fix all names a fix it ref
 
 test('the Coach surfaces the inline-issue count', async ({ page }) => {
 	await appendToEditor(page, UNKNOWN_SLIDE);
-	// The count lives in the Architect Coach, which is collapsed by default.
+	// The count lives in the Coach, which is collapsed by default.
 	await page.getByRole('button', { name: 'Toggle Coach' }).click();
 	await expect(page.getByText(/\d+ inline issue/)).toBeVisible();
 });

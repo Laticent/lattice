@@ -85,7 +85,7 @@ export type NarrationBake = {
 	 *  with no narration. `slides[i]` is index-aligned to `narrated[i].track.cues`. */
 	narrated: ({ text: string; track: CaptionTrack; emphasis?: EmphasisSpans; refs?: unknown[] } | null)[];
 	/** The deck-wide inputs that change timing, for the LTT's `inputs` (the maps are hashed there). */
-	inputs: { lang?: string; lexicon?: Record<string, string>; acronyms?: Record<string, string> };
+	inputs: { lang?: string; terms?: Record<string, string> };
 	/** What the deck was narrated with — recorded so the artifact can say so. */
 	voice: BakeVoice | null;
 	/** Sentences shipped, and sentences in total. Equal on any bake that returns with audio. */
@@ -319,7 +319,7 @@ function resolveDeck(source: string, rawProjected?: readonly string[], rawEmphas
 	// HIDDEN slides are not presented and not exported (engineering/decisions/2026-11-06-hidden-slides.md), so the bake
 	// resolves the SHOWN slides, the list Present narrates and the projection holds.
 	const slides = splitSlides(stripFrontMatter(source)).filter((md) => !slideSourceHidden(md));
-	// The deck's term registry (`terms:`, with the `acronyms:` and `lexicon:` it absorbs) — the same map
+	// The deck's term registry (`terms:`) — the same map
 	// Present hands its reader, so a baked clip and a live one say every term the same way.
 	const terms = termsSpokenMap(source);
 	const lang = frontMatterLang(source) ?? undefined;
@@ -354,7 +354,7 @@ function resolveDeck(source: string, rawProjected?: readonly string[], rawEmphas
 		}),
 	);
 	// One cue per sentence, and the cue's SPOKEN join is the cache key's text — the identity
-	// `warmNarration` and `play()` both use. Acronyms / lexicon / lang must match theirs or
+	// `warmNarration` and `play()` both use. Terms / lang must match theirs or
 	// the spoken form differs and every key misses.
 	// Emphasis applies ONLY where the resolved text is still the text the spans were measured
 	// against. `aligned` above may already have swapped in narrateChart's full-slide narration, and a
@@ -402,9 +402,8 @@ function resolveDeck(source: string, rawProjected?: readonly string[], rawEmphas
 		projectionUsed: Array.isArray(projected),
 		inputs: {
 			...(lang ? { lang } : {}),
-			// LTT 1.0's `acronyms` input carries the whole term registry it grew into (a "did it change"
-			// hash, never read back as data); `lexicon` is folded into it and no longer written.
-			...(terms.size ? { acronyms: Object.fromEntries(terms) } : {}),
+			// LTT 1.0's `terms` input: the deck's term registry, as a "did it change" hash, never read back as data.
+			...(terms.size ? { terms: Object.fromEntries(terms) } : {}),
 		},
 	};
 }

@@ -2,7 +2,7 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { __clearPendingNotices, ArchitectChat } from './ArchitectChat';
+import { __clearPendingNotices, MastroChat } from './MastroChat';
 import { hasAnswerAfterConnect, loadChat, markAnswerAfterConnect, saveChat } from './studio-store';
 
 // #1787 — the streaming bubble has to be GONE once the reply commits.
@@ -12,7 +12,7 @@ import { hasAnswerAfterConnect, loadChat, markAnswerAfterConnect, saveChat } fro
 // `chatComplete` resolves, the ordering is: commit appends the message → `finally`
 // nulls `streaming` → the queued frame fires and sets `streaming` back to the full
 // buffer. Nothing clears it again, so the reply renders TWICE, identically, until the
-// next send. Observed on a live Playwright run (two identical Architect bubbles).
+// next send. Observed on a live Playwright run (two identical Mastro bubbles).
 //
 // The race is DETERMINISTIC once the frame is held, which is what these tests do:
 // `requestAnimationFrame` is stubbed to a queue that only this file drains, so
@@ -40,16 +40,16 @@ const chatSpy = vi.hoisted(() =>
 );
 const applySpy = vi.hoisted(() => vi.fn((src: string) => ({ source: src, applied: 1, refusals: [] }) as { source: string; applied: number; refusals: string[] }));
 const statusSpy = vi.hoisted(() => vi.fn((): Record<string, unknown> => ({ ready: true, generation: 'openrouter', modelName: 'test', remaining: null, price: { promptPerM: 1, completionPerM: 2 } })));
-vi.mock('./architect', () => ({
+vi.mock('./mastro', () => ({
 	chatComplete: chatSpy,
-	useArchitectStatus: statusSpy,
+	useMastroStatus: statusSpy,
 	applyProposedEditsChecked: applySpy,
 	estimateUsd: () => 0.004,
 	CHAT_OUTPUT_EST: 4096,
 	chatSystemTokens: () => 0,
 	agentTurnUsd: () => null,
 	CHAT_MAX_TOKENS: 16384,
-	architectSpend: () => ({ total: 0, session: 0, totalTokens: 0, sessionTokens: 0, cap: 0, mode: 'alert', status: { level: 'ok', blocked: false, message: null } }),
+	mastroSpend: () => ({ total: 0, session: 0, totalTokens: 0, sessionTokens: 0, cap: 0, mode: 'alert', status: { level: 'ok', blocked: false, message: null } }),
 }));
 
 const props = { deckId: 'deck-1', source: '# One\n', aiReady: true, onApply: () => {}, onConnect: () => {}, notify: () => {} };
@@ -77,7 +77,7 @@ afterEach(() => {
 });
 
 const sendOnce = async (user: ReturnType<typeof userEvent.setup>, text: string) => {
-	await user.type(screen.getByLabelText('Message the Architect'), text);
+	await user.type(screen.getByLabelText('Message Mastro'), text);
 	await user.click(screen.getByRole('button', { name: 'Send' }));
 };
 
@@ -99,10 +99,10 @@ const deferredTurn = (reply: string) => {
 	};
 };
 
-describe('Architect chat — a committed reply is not re-shown by a late frame (#1787)', () => {
+describe('Mastro chat — a committed reply is not re-shown by a late frame (#1787)', () => {
 	it('renders the reply ONCE when a paint frame is still queued as the turn completes', async () => {
 		const user = userEvent.setup();
-		render(<ArchitectChat {...props} />);
+		render(<MastroChat {...props} />);
 
 		// Hold the completion open so we can OBSERVE the pending frame first — asserting
 		// it after the turn ends would be checking the fix with the fix's own effect.
@@ -118,22 +118,22 @@ describe('Architect chat — a committed reply is not re-shown by a late frame (
 		expect(screen.getAllByText(REPLY), 'the late frame re-mounted the streaming bubble over the committed message').toHaveLength(1);
 	});
 
-	it('leaves no live Architect bubble behind after the late frame fires', async () => {
+	it('leaves no live Mastro bubble behind after the late frame fires', async () => {
 		const user = userEvent.setup();
-		render(<ArchitectChat {...props} />);
+		render(<MastroChat {...props} />);
 		const turn = deferredTurn(REPLY);
 		await sendOnce(user, 'tighten slide two');
 		await turn.release();
 		await flushFrames();
 
-		// Two "Architect" captions means two bubbles: the committed message and a
+		// Two "Mastro" captions means two bubbles: the committed message and a
 		// streaming block the panel can no longer clear.
-		expect(screen.getAllByText('Architect')).toHaveLength(1);
+		expect(screen.getAllByText('Mastro')).toHaveLength(1);
 	});
 
 	it('still paints tokens on the NEXT turn — the frame guard is reset, not just canceled', async () => {
 		const user = userEvent.setup();
-		render(<ArchitectChat {...props} />);
+		render(<MastroChat {...props} />);
 		await sendOnce(user, 'tighten slide two');
 		await flushFrames();
 
@@ -157,15 +157,15 @@ describe('Architect chat — a committed reply is not re-shown by a late frame (
 // on screen. Switch decks mid-reply and neither ever cleared: the composer kept Stop in
 // place of Send permanently, and the other deck's partial answer sat in this deck's
 // transcript.
-describe('Architect chat — a turn that ends on another deck still tears down', () => {
+describe('Mastro chat — a turn that ends on another deck still tears down', () => {
 	it('clears busy when the turn completes after a deck switch', async () => {
 		const user = userEvent.setup();
-		const { rerender } = render(<ArchitectChat {...props} deckId="deck-1" />);
+		const { rerender } = render(<MastroChat {...props} deckId="deck-1" />);
 		const turn = deferredTurn(REPLY);
 		await sendOnce(user, 'tighten slide two');
 		expect(screen.getByRole('button', { name: 'Stop' }), 'the turn should be in flight').toBeTruthy();
 
-		rerender(<ArchitectChat {...props} deckId="deck-2" />);
+		rerender(<MastroChat {...props} deckId="deck-2" />);
 		await turn.release();
 		await flushFrames();
 
@@ -175,19 +175,19 @@ describe('Architect chat — a turn that ends on another deck still tears down',
 
 	it('brings the in-flight reply BACK when the author returns mid-turn, with no new token', async () => {
 		const user = userEvent.setup();
-		const { rerender } = render(<ArchitectChat {...props} deckId="deck-1" />);
+		const { rerender } = render(<MastroChat {...props} deckId="deck-1" />);
 		const turn = deferredTurn(REPLY);
 		await sendOnce(user, 'tighten slide two');
 		await flushFrames();
 		expect(screen.getByText(REPLY)).toBeTruthy();
 
-		rerender(<ArchitectChat {...props} deckId="deck-2" />);
+		rerender(<MastroChat {...props} deckId="deck-2" />);
 		expect(screen.queryByText(REPLY)).toBeNull();
 
 		// Back to deck-1 while the model is still streaming. No token arrives — a slow model,
 		// or the tail after the last content chunk — so anything that CLEARED the buffer on the
 		// way out leaves this deck showing a Stop button over an empty transcript.
-		rerender(<ArchitectChat {...props} deckId="deck-1" />);
+		rerender(<MastroChat {...props} deckId="deck-1" />);
 		expect(screen.getByText(REPLY), 'the partial reply vanished on the round trip').toBeTruthy();
 
 		await turn.release();
@@ -196,15 +196,15 @@ describe('Architect chat — a turn that ends on another deck still tears down',
 
 	it('shows no empty-state placeholder on a fresh deck while a turn runs elsewhere', async () => {
 		const user = userEvent.setup();
-		const { rerender } = render(<ArchitectChat {...props} deckId="deck-1" />);
+		const { rerender } = render(<MastroChat {...props} deckId="deck-1" />);
 		const turn = deferredTurn(REPLY);
 		await sendOnce(user, 'tighten slide two');
 		await flushFrames();
 
-		rerender(<ArchitectChat {...props} deckId="deck-2" />);
+		rerender(<MastroChat {...props} deckId="deck-2" />);
 		// deck-2 has no history, so the "nothing has happened here" placeholder is eligible —
 		// beside a composer showing Stop, which says the opposite.
-		expect(screen.queryByText(/Ask the Architect to tighten a slide/), 'the empty-state invitation is showing next to a Stop button').toBeNull();
+		expect(screen.queryByText(/Ask Mastro to tighten a slide/), 'the empty-state invitation is showing next to a Stop button').toBeNull();
 		expect(screen.getByRole('button', { name: 'Stop' })).toBeTruthy();
 
 		await turn.release();
@@ -213,13 +213,13 @@ describe('Architect chat — a turn that ends on another deck still tears down',
 
 	it('does not paint the other deck\'s reply into this deck\'s transcript', async () => {
 		const user = userEvent.setup();
-		const { rerender } = render(<ArchitectChat {...props} deckId="deck-1" />);
+		const { rerender } = render(<MastroChat {...props} deckId="deck-1" />);
 		const turn = deferredTurn(REPLY);
 		await sendOnce(user, 'tighten slide two');
 		await flushFrames();
 		expect(screen.getByText(REPLY), 'deck-1 should be streaming its own reply').toBeTruthy();
 
-		rerender(<ArchitectChat {...props} deckId="deck-2" />);
+		rerender(<MastroChat {...props} deckId="deck-2" />);
 		expect(screen.queryByText(REPLY), "deck-1's in-flight reply is showing in deck-2's transcript").toBeNull();
 
 		// It commits to its ORIGINATING deck regardless — the survival contract holds.
@@ -256,31 +256,31 @@ const deferredOutcome = (out: { status: string; reply: string } | { throws: true
 	};
 };
 
-describe('Architect chat — a turn ending offline/blocked/errored stays on the deck that asked (#1813)', () => {
+describe('Mastro chat — a turn ending offline/blocked/errored stays on the deck that asked (#1813)', () => {
 	it('keeps an offline notice out of another deck, and still has it when the author returns', async () => {
 		const user = userEvent.setup();
-		const { rerender } = render(<ArchitectChat {...props} deckId="deck-1" />);
+		const { rerender } = render(<MastroChat {...props} deckId="deck-1" />);
 		const turn = deferredOutcome({ status: 'offline', reply: '' });
 		await sendOnce(user, 'tighten slide two');
 
-		rerender(<ArchitectChat {...props} deckId="deck-2" />);
+		rerender(<MastroChat {...props} deckId="deck-2" />);
 		await turn.release();
 		await flushFrames();
 		expect(screen.queryByText(OFFLINE), "deck-1's offline notice is showing in deck-2's transcript").toBeNull();
 
 		// Not cleared — WAITING. A notice the author never sees is a turn that failed silently.
-		rerender(<ArchitectChat {...props} deckId="deck-1" />);
+		rerender(<MastroChat {...props} deckId="deck-1" />);
 		expect(screen.getByText(OFFLINE), 'the deck that asked was never told why nothing came back').toBeTruthy();
 	});
 
 	it('does not pop the Workspace sheet over a deck that never asked', async () => {
 		const user = userEvent.setup();
 		const onConnect = vi.fn();
-		const { rerender } = render(<ArchitectChat {...props} onConnect={onConnect} deckId="deck-1" />);
+		const { rerender } = render(<MastroChat {...props} onConnect={onConnect} deckId="deck-1" />);
 		const turn = deferredOutcome({ status: 'offline', reply: '' });
 		await sendOnce(user, 'tighten slide two');
 
-		rerender(<ArchitectChat {...props} onConnect={onConnect} deckId="deck-2" />);
+		rerender(<MastroChat {...props} onConnect={onConnect} deckId="deck-2" />);
 		await turn.release();
 		await flushFrames();
 		expect(onConnect, 'a sheet opened over a deck whose author asked for nothing').not.toHaveBeenCalled();
@@ -289,7 +289,7 @@ describe('Architect chat — a turn ending offline/blocked/errored stays on the 
 	it('DOES pop the Workspace sheet when the turn ends on the deck that asked', async () => {
 		const user = userEvent.setup();
 		const onConnect = vi.fn();
-		render(<ArchitectChat {...props} onConnect={onConnect} deckId="deck-1" />);
+		render(<MastroChat {...props} onConnect={onConnect} deckId="deck-1" />);
 		const turn = deferredOutcome({ status: 'offline', reply: '' });
 		await sendOnce(user, 'tighten slide two');
 
@@ -302,31 +302,31 @@ describe('Architect chat — a turn ending offline/blocked/errored stays on the 
 
 	it('keeps a blocked notice out of another deck', async () => {
 		const user = userEvent.setup();
-		const { rerender } = render(<ArchitectChat {...props} deckId="deck-1" />);
+		const { rerender } = render(<MastroChat {...props} deckId="deck-1" />);
 		const turn = deferredOutcome({ status: 'blocked', reply: 'Spend cap reached for this session.' });
 		await sendOnce(user, 'tighten slide two');
 
-		rerender(<ArchitectChat {...props} deckId="deck-2" />);
+		rerender(<MastroChat {...props} deckId="deck-2" />);
 		await turn.release();
 		await flushFrames();
 		expect(screen.queryByText('Spend cap reached for this session.'), "deck-1's blocked notice is showing in deck-2's transcript").toBeNull();
 
-		rerender(<ArchitectChat {...props} deckId="deck-1" />);
+		rerender(<MastroChat {...props} deckId="deck-1" />);
 		expect(screen.getByText('Spend cap reached for this session.')).toBeTruthy();
 	});
 
 	it('keeps an error notice out of another deck', async () => {
 		const user = userEvent.setup();
-		const { rerender } = render(<ArchitectChat {...props} deckId="deck-1" />);
+		const { rerender } = render(<MastroChat {...props} deckId="deck-1" />);
 		const turn = deferredOutcome({ throws: true });
 		await sendOnce(user, 'tighten slide two');
 
-		rerender(<ArchitectChat {...props} deckId="deck-2" />);
+		rerender(<MastroChat {...props} deckId="deck-2" />);
 		await turn.release();
 		await flushFrames();
 		expect(screen.queryByText(/Something went wrong reaching the model/), "deck-1's error is showing in deck-2's transcript").toBeNull();
 
-		rerender(<ArchitectChat {...props} deckId="deck-1" />);
+		rerender(<MastroChat {...props} deckId="deck-1" />);
 		expect(screen.getByText(/Something went wrong reaching the model/)).toBeTruthy();
 	});
 });
@@ -346,11 +346,11 @@ describe('Architect chat — a turn ending offline/blocked/errored stays on the 
 // render, so it FREEZES at unmount — that "fix" would let a turn sent from deck-1 with Chat
 // since closed pop the Workspace sheet over whatever deck the author moved to. The notice
 // is parked per deck instead, which is what makes withholding the sheet honest.
-describe('Architect chat — a failed turn is still there when the panel reopens (#1813 follow-on)', () => {
+describe('Mastro chat — a failed turn is still there when the panel reopens (#1813 follow-on)', () => {
 	it('shows the notice on reopen when the turn failed while the panel was closed', async () => {
 		const user = userEvent.setup();
 		const onConnect = vi.fn();
-		const { unmount } = render(<ArchitectChat {...props} onConnect={onConnect} deckId="deck-1" />);
+		const { unmount } = render(<MastroChat {...props} onConnect={onConnect} deckId="deck-1" />);
 		const turn = deferredOutcome({ status: 'offline', reply: '' });
 		await sendOnce(user, 'tighten slide two');
 
@@ -362,13 +362,13 @@ describe('Architect chat — a failed turn is still there when the panel reopens
 
 		// Reopen Chat on the deck that asked. Before the fix this was the question with
 		// nothing after it — no notice, no sheet, no explanation anywhere.
-		render(<ArchitectChat {...props} onConnect={onConnect} deckId="deck-1" />);
+		render(<MastroChat {...props} onConnect={onConnect} deckId="deck-1" />);
 		expect(screen.getByText(OFFLINE), 'the turn failed while the panel was shut and said nothing, anywhere').toBeTruthy();
 	});
 
 	it("does not let a send on one deck wipe another deck's waiting notice", async () => {
 		const user = userEvent.setup();
-		const { rerender } = render(<ArchitectChat {...props} deckId="deck-1" />);
+		const { rerender } = render(<MastroChat {...props} deckId="deck-1" />);
 		const failed = deferredOutcome({ status: 'offline', reply: '' });
 		await sendOnce(user, 'tighten slide two');
 		await failed.release();
@@ -376,19 +376,19 @@ describe('Architect chat — a failed turn is still there when the panel reopens
 		expect(screen.getByText(OFFLINE)).toBeTruthy();
 
 		// A second turn, on a DIFFERENT deck. It supersedes nothing on deck-1.
-		rerender(<ArchitectChat {...props} deckId="deck-2" />);
+		rerender(<MastroChat {...props} deckId="deck-2" />);
 		const other = deferredOutcome({ status: 'ok', reply: REPLY });
 		await sendOnce(user, 'and something else');
 		await other.release();
 		await flushFrames();
 
-		rerender(<ArchitectChat {...props} deckId="deck-1" />);
+		rerender(<MastroChat {...props} deckId="deck-1" />);
 		expect(screen.getByText(OFFLINE), "deck-2's turn cleared the notice deck-1 was still waiting to show").toBeTruthy();
 	});
 
 	it('a new turn on the SAME deck does supersede its own last failure', async () => {
 		const user = userEvent.setup();
-		render(<ArchitectChat {...props} deckId="deck-1" />);
+		render(<MastroChat {...props} deckId="deck-1" />);
 		const failed = deferredOutcome({ status: 'offline', reply: '' });
 		await sendOnce(user, 'tighten slide two');
 		await failed.release();
@@ -414,18 +414,18 @@ describe('Architect chat — a failed turn is still there when the panel reopens
 // first is still running — and the first would then park its failure UNDER the second's
 // answer. Each turn captures the deck's sequence at send and drops its notice if the deck
 // has moved on.
-describe('Architect chat — a parked notice reaches a reader already on screen (#1813 follow-on)', () => {
+describe('Mastro chat — a parked notice reaches a reader already on screen (#1813 follow-on)', () => {
 	it('shows the notice when the panel was closed AND reopened before the turn landed', async () => {
 		const user = userEvent.setup();
 		const onConnect = vi.fn();
-		const { unmount } = render(<ArchitectChat {...props} onConnect={onConnect} deckId="deck-1" />);
+		const { unmount } = render(<MastroChat {...props} onConnect={onConnect} deckId="deck-1" />);
 		const turn = deferredOutcome({ status: 'offline', reply: '' });
 		await sendOnce(user, 'tighten slide two');
 
 		// Coach, then straight back to Chat — still mid-turn, same deck. A fresh instance
 		// mounts while the map is still empty, so nothing it samples at mount can help it.
 		unmount();
-		render(<ArchitectChat {...props} onConnect={onConnect} deckId="deck-1" />);
+		render(<MastroChat {...props} onConnect={onConnect} deckId="deck-1" />);
 
 		await turn.release();
 		await flushFrames();
@@ -435,14 +435,14 @@ describe('Architect chat — a parked notice reaches a reader already on screen 
 
 	it("drops a superseded turn's failure instead of parking it under a later reply", async () => {
 		const user = userEvent.setup();
-		const { unmount } = render(<ArchitectChat {...props} deckId="deck-1" />);
+		const { unmount } = render(<MastroChat {...props} deckId="deck-1" />);
 		const slow = deferredOutcome({ throws: true });
 		await sendOnce(user, 'first ask');
 
 		// The remount is what makes this reachable: `busy` is panel state, so the fresh
 		// instance shows Send again and a second turn can go out under the first.
 		unmount();
-		render(<ArchitectChat {...props} deckId="deck-1" />);
+		render(<MastroChat {...props} deckId="deck-1" />);
 		const quick = deferredOutcome({ status: 'ok', reply: REPLY });
 		await sendOnce(user, 'second ask');
 		await quick.release();
@@ -466,7 +466,7 @@ describe('Architect chat — a parked notice reaches a reader already on screen 
 //
 // The gate now lives in a separate `raiseTurnNotice` whose signature cannot be reached
 // without a real sequence, and Apply goes through the ungated `raiseNotice`.
-describe('Architect chat — a refused Apply speaks on a deck that has had no turn (#1813, B1)', () => {
+describe('Mastro chat — a refused Apply speaks on a deck that has had no turn (#1813, B1)', () => {
 	const REFUSAL = "Slide 9 doesn't exist — the deck has 1 slide.";
 	const PROPOSAL = [{ label: 'Slide 1', slide: 1, action: 'replace', raw: { action: 'replace', slide: 1, body: '# nine' }, before: '# One', after: '# nine', diff: [{ type: 'add', text: '# nine' }] }];
 
@@ -478,7 +478,7 @@ describe('Architect chat — a refused Apply speaks on a deck that has had no tu
 			{ role: 'user', content: 'tighten slide nine' },
 			{ role: 'assistant', content: 'Here is a diff.', proposed: PROPOSAL },
 		]);
-		render(<ArchitectChat {...props} deckId="deck-1" />);
+		render(<MastroChat {...props} deckId="deck-1" />);
 
 		await user.click(screen.getByRole('button', { name: 'Apply' }));
 		expect(screen.getAllByText(REFUSAL).length, 'the refusal was discarded — the author clicked Apply and nothing happened, silently').toBeGreaterThan(0);
@@ -486,7 +486,7 @@ describe('Architect chat — a refused Apply speaks on a deck that has had no tu
 
 	it('still shows it after a send, so the fix is not just the sequence happening to match', async () => {
 		const user = userEvent.setup();
-		render(<ArchitectChat {...props} deckId="deck-1" />);
+		render(<MastroChat {...props} deckId="deck-1" />);
 		const turn = deferredOutcome({ status: 'ok', reply: REPLY });
 		await sendOnce(user, 'a turn, to move the deck sequence on');
 		await turn.release();
@@ -498,7 +498,7 @@ describe('Architect chat — a refused Apply speaks on a deck that has had no tu
 			{ role: 'assistant', content: 'Here is a diff.', proposed: PROPOSAL },
 		]);
 		cleanup();
-		render(<ArchitectChat {...props} deckId="deck-1" />);
+		render(<MastroChat {...props} deckId="deck-1" />);
 		await user.click(screen.getByRole('button', { name: 'Apply' }));
 		expect(screen.getAllByText(REFUSAL).length).toBeGreaterThan(0);
 	});
@@ -508,7 +508,7 @@ describe('Architect chat — a refused Apply speaks on a deck that has had no tu
 			{ role: 'user', content: 'tighten slide one' },
 			{ role: 'assistant', content: 'Here is a diff.', proposed: [{ ...PROPOSAL[0], before: '# An older slide one' }] },
 		]);
-		render(<ArchitectChat {...props} deckId="deck-1" />);
+		render(<MastroChat {...props} deckId="deck-1" />);
 		expect(screen.getByText('Changed since proposed')).toBeTruthy();
 		expect(screen.queryByRole('button', { name: 'Apply' }), 'an Apply that can only refuse was offered').toBeNull();
 	});
@@ -518,7 +518,7 @@ describe('Architect chat — a refused Apply speaks on a deck that has had no tu
 // stay clickable while a reply streams in; the reply used to commit `[...history, reply]`, the thread from the
 // moment of Send, which put an applied edit back to unapplied (a second Apply then edits the deck twice) and
 // brought a discarded one back.
-describe('Architect chat — what the author did while a reply streamed in survives it', () => {
+describe('Mastro chat — what the author did while a reply streamed in survives it', () => {
 	const PROPOSAL = [{ label: 'Slide 1', slide: 1, action: 'replace', raw: { action: 'replace', slide: 1, body: '# One, tighter' }, before: '# One', after: '# One, tighter', diff: [{ type: 'add', text: '# One, tighter' }] }];
 	const seed = () =>
 		saveChat('deck-1', [
@@ -533,7 +533,7 @@ describe('Architect chat — what the author did while a reply streamed in survi
 		applySpy.mockReturnValueOnce({ source: '# One, tighter\n', applied: 1, refusals: [] });
 		function Host() {
 			const [src, setSrc] = React.useState(props.source);
-			return <ArchitectChat {...props} deckId="deck-1" source={src} onApply={(next: string) => setSrc(next)} />;
+			return <MastroChat {...props} deckId="deck-1" source={src} onApply={(next: string) => setSrc(next)} />;
 		}
 		render(<Host />);
 		const turn = deferredTurn(REPLY);
@@ -554,7 +554,7 @@ describe('Architect chat — what the author did while a reply streamed in survi
 	it('an edit discarded mid-reply stays discarded after the reply lands', async () => {
 		const user = userEvent.setup();
 		seed();
-		render(<ArchitectChat {...props} deckId="deck-1" />);
+		render(<MastroChat {...props} deckId="deck-1" />);
 		const turn = deferredTurn(REPLY);
 		await sendOnce(user, 'and slide two?');
 		await user.click(screen.getByRole('button', { name: 'Discard: Slide 1' }));
@@ -569,20 +569,20 @@ describe('Architect chat — what the author did while a reply streamed in survi
 // ANSWER THE WAITING MESSAGE AFTER CONNECTING (the answer-after-connect mark in studio-store.ts). Seen by the owner on an iPhone: "hi" with no model
 // connected sent them to connect one; after signing in nothing answered the message, so they asked again and the
 // thread read "hi", "hi". Now the waiting message is answered once a model is ready, and only once.
-describe('Architect chat — a message sent before a model is connected is answered once one is', () => {
+describe('Mastro chat — a message sent before a model is connected is answered once one is', () => {
 	beforeEach(() => sessionStorage.clear());
 
 	it('answers the waiting message when the model becomes ready, once, without a second bubble', async () => {
 		const user = userEvent.setup();
 		const onConnect = vi.fn();
 		chatSpy.mockResolvedValueOnce({ status: 'offline' } as never);
-		const { rerender } = render(<ArchitectChat {...props} deckId="deck-1" aiReady={false} onConnect={onConnect} />);
+		const { rerender } = render(<MastroChat {...props} deckId="deck-1" aiReady={false} onConnect={onConnect} />);
 		await sendOnce(user, 'hi');
 		await flushFrames();
 		expect(onConnect, 'the author was not sent to connect a model').toHaveBeenCalled();
 		expect(chatSpy).toHaveBeenCalledTimes(1);
 		// The author connects (a key in Workspace, or the sign-in's return): the model is ready.
-		rerender(<ArchitectChat {...props} deckId="deck-1" aiReady onConnect={onConnect} />);
+		rerender(<MastroChat {...props} deckId="deck-1" aiReady onConnect={onConnect} />);
 		await flushFrames();
 		await act(async () => {});
 		expect(chatSpy, 'the waiting message was not answered').toHaveBeenCalledTimes(2);
@@ -590,7 +590,7 @@ describe('Architect chat — a message sent before a model is connected is answe
 		expect(turns.filter((t) => t.role === 'user').map((t) => t.content)).toEqual(['hi']);
 		expect(loadChat('deck-1').filter((m) => m.role === 'user')).toHaveLength(1);
 		// Answered once: another render does not ask again.
-		rerender(<ArchitectChat {...props} deckId="deck-1" aiReady onConnect={onConnect} />);
+		rerender(<MastroChat {...props} deckId="deck-1" aiReady onConnect={onConnect} />);
 		await flushFrames();
 		expect(chatSpy).toHaveBeenCalledTimes(2);
 	});
@@ -598,13 +598,13 @@ describe('Architect chat — a message sent before a model is connected is answe
 	it('marks the message by the model’s reason, even while the Studio still reads ready (the key check had not settled)', async () => {
 		const user = userEvent.setup();
 		chatSpy.mockResolvedValueOnce({ status: 'offline', readiness: { state: 'needs-key', source: 'cloud', provider: 'openrouter', model: 'x' } } as never);
-		const { rerender } = render(<ArchitectChat {...props} deckId="deck-1" aiReady />);
+		const { rerender } = render(<MastroChat {...props} deckId="deck-1" aiReady />);
 		await sendOnce(user, 'hi');
 		await flushFrames();
 		expect(hasAnswerAfterConnect('deck-1'), 'a needs-key turn was not marked').toBe(true);
 		// The author connects; the Studio's readiness flips off, then on.
-		rerender(<ArchitectChat {...props} deckId="deck-1" aiReady={false} />);
-		rerender(<ArchitectChat {...props} deckId="deck-1" aiReady />);
+		rerender(<MastroChat {...props} deckId="deck-1" aiReady={false} />);
+		rerender(<MastroChat {...props} deckId="deck-1" aiReady />);
 		await flushFrames();
 		await act(async () => {});
 		expect(chatSpy).toHaveBeenCalledTimes(2);
@@ -613,7 +613,7 @@ describe('Architect chat — a message sent before a model is connected is answe
 	it('does not mark a model that is only warming up', async () => {
 		const user = userEvent.setup();
 		chatSpy.mockResolvedValueOnce({ status: 'offline', readiness: { state: 'warming', source: 'cloud', provider: 'openrouter', model: 'x' } } as never);
-		render(<ArchitectChat {...props} deckId="deck-1" aiReady />);
+		render(<MastroChat {...props} deckId="deck-1" aiReady />);
 		await sendOnce(user, 'hi');
 		await flushFrames();
 		expect(hasAnswerAfterConnect('deck-1')).toBe(false);
@@ -622,7 +622,7 @@ describe('Architect chat — a message sent before a model is connected is answe
 	it('says the message is waiting, and the same words again answer it instead of adding a second bubble', async () => {
 		const user = userEvent.setup();
 		chatSpy.mockResolvedValueOnce({ status: 'offline', readiness: { state: 'needs-key', source: 'cloud', provider: 'openrouter', model: 'x' } } as never);
-		render(<ArchitectChat {...props} deckId="deck-1" aiReady={false} />);
+		render(<MastroChat {...props} deckId="deck-1" aiReady={false} />);
 		await sendOnce(user, 'hi');
 		await flushFrames();
 		expect(screen.getByText(/Waiting for a model/), 'the waiting message looked stuck').toBeTruthy();
@@ -637,7 +637,7 @@ describe('Architect chat — a message sent before a model is connected is answe
 	it('still adds a different message after a waiting one', async () => {
 		const user = userEvent.setup();
 		chatSpy.mockResolvedValueOnce({ status: 'offline', readiness: { state: 'needs-key', source: 'cloud', provider: 'openrouter', model: 'x' } } as never);
-		render(<ArchitectChat {...props} deckId="deck-1" aiReady={false} />);
+		render(<MastroChat {...props} deckId="deck-1" aiReady={false} />);
 		await sendOnce(user, 'hi');
 		await flushFrames();
 		await sendOnce(user, 'tighten slide two');
@@ -651,7 +651,7 @@ describe('Architect chat — a message sent before a model is connected is answe
 			{ role: 'user', content: 'hi' },
 			{ role: 'assistant', content: 'Hello.' },
 		]);
-		render(<ArchitectChat {...props} deckId="deck-1" aiReady />);
+		render(<MastroChat {...props} deckId="deck-1" aiReady />);
 		await flushFrames();
 		expect(chatSpy).not.toHaveBeenCalled();
 		expect(hasAnswerAfterConnect('deck-1'), 'a stale mark stayed armed').toBe(false);
@@ -661,18 +661,18 @@ describe('Architect chat — a message sent before a model is connected is answe
 	it('answers a waiting message on another deck when the author connects there and comes back', async () => {
 		const user = userEvent.setup();
 		chatSpy.mockResolvedValueOnce({ status: 'offline', readiness: { state: 'needs-key', source: 'cloud', provider: 'openrouter', model: 'x' } } as never);
-		const { rerender } = render(<ArchitectChat {...props} deckId="deck-1" aiReady={false} />);
+		const { rerender } = render(<MastroChat {...props} deckId="deck-1" aiReady={false} />);
 		await sendOnce(user, 'hi');
 		await flushFrames();
 		// The author opens another deck and connects a model there: nothing waits on that deck.
-		rerender(<ArchitectChat {...props} deckId="deck-2" aiReady={false} />);
+		rerender(<MastroChat {...props} deckId="deck-2" aiReady={false} />);
 		await flushFrames();
-		rerender(<ArchitectChat {...props} deckId="deck-2" aiReady />);
+		rerender(<MastroChat {...props} deckId="deck-2" aiReady />);
 		await flushFrames();
 		await act(async () => {});
 		expect(chatSpy).toHaveBeenCalledTimes(1);
 		// Back on the first deck, its message is answered (the connection did not spend the answer on the other deck).
-		rerender(<ArchitectChat {...props} deckId="deck-1" aiReady />);
+		rerender(<MastroChat {...props} deckId="deck-1" aiReady />);
 		await flushFrames();
 		await act(async () => {});
 		expect(chatSpy, 'the waiting message on the first deck was never answered').toHaveBeenCalledTimes(2);
@@ -681,11 +681,11 @@ describe('Architect chat — a message sent before a model is connected is answe
 	it('does not retry on the model that just failed, and does not claim it is answering', async () => {
 		const user = userEvent.setup();
 		chatSpy.mockResolvedValueOnce({ status: 'offline', readiness: { state: 'unavailable', source: 'cloud', provider: 'openrouter', model: 'x' } } as never);
-		const { rerender } = render(<ArchitectChat {...props} deckId="deck-1" aiReady />);
+		const { rerender } = render(<MastroChat {...props} deckId="deck-1" aiReady />);
 		await sendOnce(user, 'hi');
 		await flushFrames();
 		await act(async () => {});
-		rerender(<ArchitectChat {...props} deckId="deck-1" aiReady />);
+		rerender(<MastroChat {...props} deckId="deck-1" aiReady />);
 		await flushFrames();
 		await act(async () => {});
 		expect(chatSpy, 'the failed turn was retried on the same model').toHaveBeenCalledTimes(1);
@@ -702,12 +702,12 @@ describe('Architect chat — a message sent before a model is connected is answe
 		]);
 		markAnswerAfterConnect('deck-1');
 		chatSpy.mockResolvedValueOnce({ status: 'error', error: 'boom' } as never);
-		const { rerender } = render(<ArchitectChat {...props} deckId="deck-1" aiReady={false} />);
+		const { rerender } = render(<MastroChat {...props} deckId="deck-1" aiReady={false} />);
 		await flushFrames();
 		await user.click(screen.getByRole('button', { name: 'Regenerate last reply' }));
 		await flushFrames();
 		expect(hasAnswerAfterConnect('deck-1'), 'Regenerate left the automatic answer armed').toBe(false);
-		rerender(<ArchitectChat {...props} deckId="deck-1" aiReady />);
+		rerender(<MastroChat {...props} deckId="deck-1" aiReady />);
 		await flushFrames();
 		await act(async () => {});
 		expect(chatSpy).toHaveBeenCalledTimes(1);
@@ -718,24 +718,24 @@ describe('Architect chat — a message sent before a model is connected is answe
 		const user = userEvent.setup();
 		const offline = { status: 'offline', readiness: { state: 'needs-key', source: 'cloud', provider: 'openrouter', model: 'x' } } as never;
 		chatSpy.mockResolvedValueOnce(offline).mockResolvedValueOnce(offline);
-		const { rerender } = render(<ArchitectChat {...props} deckId="deck-1" aiReady={false} />);
+		const { rerender } = render(<MastroChat {...props} deckId="deck-1" aiReady={false} />);
 		await sendOnce(user, 'hi');
 		await flushFrames();
-		rerender(<ArchitectChat {...props} deckId="deck-2" aiReady={false} />);
+		rerender(<MastroChat {...props} deckId="deck-2" aiReady={false} />);
 		await flushFrames();
 		await sendOnce(user, 'hello');
 		await flushFrames();
 		// The author connects while on the second deck: it is answered.
-		rerender(<ArchitectChat {...props} deckId="deck-2" aiReady />);
+		rerender(<MastroChat {...props} deckId="deck-2" aiReady />);
 		await flushFrames();
 		await act(async () => {});
 		expect(chatSpy).toHaveBeenCalledTimes(3);
 		// Back on the first deck, its message is answered too, and neither is answered twice.
-		rerender(<ArchitectChat {...props} deckId="deck-1" aiReady />);
+		rerender(<MastroChat {...props} deckId="deck-1" aiReady />);
 		await flushFrames();
 		await act(async () => {});
 		expect(chatSpy, 'the second waiting deck was stranded').toHaveBeenCalledTimes(4);
-		rerender(<ArchitectChat {...props} deckId="deck-2" aiReady />);
+		rerender(<MastroChat {...props} deckId="deck-2" aiReady />);
 		await flushFrames();
 		await act(async () => {});
 		expect(chatSpy).toHaveBeenCalledTimes(4);
@@ -745,10 +745,10 @@ describe('Architect chat — a message sent before a model is connected is answe
 		const user = userEvent.setup();
 		let fail: (v: unknown) => void = () => {};
 		chatSpy.mockImplementationOnce(() => new Promise((resolve) => (fail = resolve)) as never);
-		const { rerender } = render(<ArchitectChat {...props} deckId="deck-1" aiReady={false} />);
+		const { rerender } = render(<MastroChat {...props} deckId="deck-1" aiReady={false} />);
 		await sendOnce(user, 'hi');
 		// The author connects before the no-model turn has come back.
-		rerender(<ArchitectChat {...props} deckId="deck-1" aiReady />);
+		rerender(<MastroChat {...props} deckId="deck-1" aiReady />);
 		await act(async () => {
 			fail({ status: 'offline', readiness: { state: 'needs-key', source: 'cloud', provider: 'openrouter', model: 'x' } });
 		});

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { type Ltt, timeline, validateLtt } from '@/lib/ltt';
+import { type Ltt, timeline, validateLtt } from '@/lib/battuta';
 import { recordedLine, staleStretches } from '@/lib/vetrina';
 import recording from './deictic.ltt.json';
 import { DEICTIC_RECORDING_ID, deicticScene, RECORDING_PACE } from './page-scenes';

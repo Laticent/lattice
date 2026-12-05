@@ -8,6 +8,7 @@ const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const { createEngine } = require('../../../lib/engine');
 const { engineTokens } = require('../../../lib/engine/test-seams.js');
+const doors = require('../../../lib/engine/doors.js');
 
 // The same deck twice: directive comments, then records. CRLF on purpose: the hooks run after the line-ending fold.
 const COMMENTS = ['---', 'size: 4:3', '---', '', '<!-- @meta{layout=columns} -->', '', '## Two panes.', '', '<!-- @meta{pane=list} -->', '### Left', '', '- One', '', '<!-- @meta{pane=list} -->', '### Right', '', '- Two', ''].join('\r\n');
@@ -25,9 +26,9 @@ describe('every engine door reads records as it reads directive comments', () =>
   });
 
   test('paneOrientations()', () => {
-    const comments = engine.paneOrientations(COMMENTS);
+    const comments = doors.paneOrientations(engine, COMMENTS);
     assert.ok(comments.length > 0, 'the comment deck has panes, so the comparison is not vacuous');
-    assert.deepEqual(engine.paneOrientations(RECORDS), comments);
+    assert.deepEqual(doors.paneOrientations(engine, RECORDS), comments);
   });
 
   test('the token seam is off the engine object: only lib/engine/test-seams.js reaches it', () => {

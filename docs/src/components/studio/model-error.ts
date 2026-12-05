@@ -1,11 +1,11 @@
 // One author-facing sentence for a failed model request, shared by every Studio AI
 // surface: the chat (`chat-agent.ts`), the theme faculty and the component faculty
-// (`architect.ts`). It reads the transport's "OpenRouter error <status>: <detail>"
-// message (`ai/architect-model.js`) and names the cause and the way out — a 402 says
+// (`mastro.ts`). It reads the transport's "OpenRouter error <status>: <detail>"
+// message (`ai/mastro-model.js`) and names the cause and the way out — a 402 says
 // the account is out of credits, never "no model connected".
 //
 // Its one import is the pure, dependency-free classifier `lib/provider-errors.js`, shared with the
-// voice rungs; `architect.ts` loads this module lazily.
+// voice rungs; `mastro.ts` loads this module lazily.
 
 import { classifyProviderError } from '@/lib/provider-errors.js';
 
@@ -27,7 +27,7 @@ export function describeModelError(message: string, provider?: string): string {
 	const who = /\b(OpenRouter|OpenAI|Anthropic|Gemini) error \d{3}/.exec(message)?.[1] ?? LABEL[provider ?? ''] ?? 'OpenRouter';
 	const direct = who !== 'OpenRouter';
 	const status = Number(MODEL_ERROR.exec(message)?.[2] ?? 0);
-	// The transport tags a refusal about the KEY's own spending limit (architect-model `isKeyLimitRefusal`), read from the
+	// The transport tags a refusal about the KEY's own spending limit (mastro-model `isKeyLimitRefusal`), read from the
 	// whole body, because the message keeps only 160 characters and the URL that tells key from account falls past them.
 	const keyLimit = message.includes('[key-limit]');
 	const raw = (/\b(?:OpenRouter|OpenAI|Anthropic|Gemini) error \d{3}: ([\s\S]*)/.exec(message)?.[1] ?? '').replace('[key-limit] ', '');
@@ -45,7 +45,7 @@ export function describeModelError(message: string, provider?: string): string {
 	if (status === 403 && /moderation|flagged/i.test(detail)) return `The selected model's moderation flagged this request — rephrase it, or pick another model in Workspace → AI.${tail}`;
 	// A key with its own spending limit (a gift link's key, or a key capped at OpenRouter) that
 	// cannot afford even a short reply: the transport already retried with what it could afford
-	// (architect-model `complete`), so this key's limit is used up. It is not the author's account,
+	// (mastro-model `complete`), so this key's limit is used up. It is not the author's account,
 	// which a gift's recipient does not have (gift-link-cli.md §6).
 	// OpenRouter says it two ways, both measured live on 2026-11-10 with a $0.05 key: a 402 "can only
 	// afford N … settings/keys" when the reply ceiling does not fit what is left, and a 403 "Key limit

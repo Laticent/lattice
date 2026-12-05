@@ -4,8 +4,8 @@ theme: atelier
 pagination: true
 header: "Lattice · Categorical ink"
 meta: "Categorical ink · --cat-N-ink"
-acronyms:
-  AA: "double A"
+terms:
+  AA: { expansion: "double A" }
 ---
 
 <!-- @meta{layout=title, class=silent} -->

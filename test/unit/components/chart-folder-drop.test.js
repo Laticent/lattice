@@ -45,7 +45,7 @@ const DROP_FIGURE = 'tempo-bars-strip';
 // shipped kind does: the drop lands inside the plugin, so `../../shared/` is known (the host's `ctx.utils` bag of
 // HTML walkers was deleted in #2997, engineering/decisions/2026-11-02-slide-facts-for-kinds.md §3).
 const DROP_KERNEL = `const { escAttr, spliceFirstList } = require('../../shared/transform-utils');
-const { parseTopLevelLis } = require('@laticent/markup');
+const { parseTopLevelLis } = require('@laticent/ordito');
 
 function buildTempoBars(ulInner) {
   const rows = parseTopLevelLis(ulInner).map((item) => {

@@ -6,7 +6,7 @@
   "compilerOptions": {
     "paths": {
       "@/*": ["./src/*"],
-      "@laticent/ltt": ["./src/lib/ltt/index.ts"]
+      "@laticent/battuta": ["./src/lib/battuta/index.ts"]
     },
     "customConditions": ["@laticent/source"],
     "jsx": "react-jsx",

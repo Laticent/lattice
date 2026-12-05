@@ -146,8 +146,8 @@ terms:
 
 One entry covers the forms a deck writes: `CROs`, `CRO's`, `CRO-led`, `CRO/CFO`, and
 `DERBY` in a title (a lower-case or Capitalized key matches its other cases; `CRO` stays
-case-exact). `acronyms:` and `lexicon:` are older names for `terms:` and still work;
-`lint:deck` offers to move them.
+case-exact). The old names `acronyms:` and `lexicon:` do nothing now: `lint:deck` reports
+each as an error, and `lint:deck --fix` moves it to `terms:`.
 
 **The timing model** (the Cadenza engine — pure, deterministic, offline, no AI):
 a prosody-grounded estimate (≈150 wpm, ~200 ms/syllable, pauses graded by boundary
@@ -235,7 +235,7 @@ lint:deck`** (`reviewText` in `lib/authoring/review-core.js`) — on by default,
 `--no-review` to skip. They are the sibling of the lint footgun checks: **lint
 catches what renders *wrong*; review catches what renders fine but *communicates
 poorly*.** Review findings are `suggestion` severity — they **never fail the
-build**; they are guidance. The Studio Architect panel and the **scorecard** (five
+build**; they are guidance. The Studio Coach panel and the **scorecard** (five
 categories — Structure · Clarity · Data · Pacing · Contract — plus a letter grade)
 aggregate them. Crucial framing: the scorecard measures **the absence of detected
 problems, not the presence of brilliance** — a clean scorecard is *necessary, not

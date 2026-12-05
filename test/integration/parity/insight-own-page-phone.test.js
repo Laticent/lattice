@@ -23,7 +23,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { splitSections, removeTags } = require('@laticent/markup');
+const { splitSections, removeTags } = require('@laticent/ordito');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const LONG = 'The drop starts the month the onboarding call moved from week three to week one, and it holds across every cohort we tracked since, including the enterprise accounts that historically churned at twice the base rate; the pattern survives controlling for seat count, contract length and region, which is why we now treat the first-week call as a retention lever rather than a courtesy, and staff it accordingly every quarter.';

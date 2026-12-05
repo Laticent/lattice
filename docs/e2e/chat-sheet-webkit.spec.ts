@@ -62,7 +62,7 @@ test('@webkit-phone a finished reply is one tappable line, and its sheet scrolls
 	const { width } = page.viewportSize() ?? { width: 390 };
 	await gotoStudio(page);
 	await openChatAtWidth(page, width);
-	await page.getByRole('textbox', { name: 'Message the Architect' }).fill('does slide 2 work as a single number?');
+	await page.getByRole('textbox', { name: 'Message Mastro' }).fill('does slide 2 work as a single number?');
 	await page.getByRole('button', { name: 'Send', exact: true }).tap();
 	await expect(page.getByText('Slide 2 makes one claim')).toBeVisible({ timeout: 30_000 });
 
@@ -117,7 +117,7 @@ test('@webkit-phone the streaming thought is two lines at most and shows its lat
 	const { width } = page.viewportSize() ?? { width: 390 };
 	await gotoStudio(page);
 	await openChatAtWidth(page, width);
-	await page.getByRole('textbox', { name: 'Message the Architect' }).fill('does slide 2 work as a single number?');
+	await page.getByRole('textbox', { name: 'Message Mastro' }).fill('does slide 2 work as a single number?');
 	await page.getByRole('button', { name: 'Send', exact: true }).tap();
 
 	// The second call is held open, so the first call's thought is what the author is looking at.

@@ -9,8 +9,8 @@ import { buildVocabSets } from '@/lib/editor-diagnostics.js';
 import { classEntries } from '../../../../../lib/core/class-entries.mjs';
 import { splitSlides as studioSplitSlides } from '../../../lib/deck-lint';
 import { stripFrontMatter } from '../../../lib/front-matter';
-import type { Finding } from '../architect';
 import { assessWith } from '../lint/assess-kernel.js';
+import type { Finding } from '../mastro';
 import { rankFindings } from './rank';
 
 export type ScoreCategory = { key: string; half: 'craft' | 'style'; label: string; score: number | null; na?: boolean; notes: string[] };

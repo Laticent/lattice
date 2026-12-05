@@ -27,8 +27,8 @@
 // inside an app, and the two should look like their hosts. Both target the same `lp-*`
 // class contract the shared projection emits, so the markup stays one thing.
 
-import { readClassAttr, scanTags } from '@laticent/markup';
-import { escapeHtml } from '@/lib/markup/escape';
+import { readClassAttr, scanTags } from '@laticent/ordito';
+import { escapeHtml } from '@/lib/ordito/escape';
 import { currentPaletteMode, type SingleSlideOptions } from '@/playground/single-slide-render';
 import { RUNTIME_DRAWN_FENCES } from '../../../../lib/plugins/drawn.generated.mjs';
 import { drawnFenceCount } from '../../../../lib/plugins/drawn-probe.mjs';

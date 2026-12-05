@@ -1,6 +1,6 @@
 // rank.ts — the Coach's finding order, split from coach-core.ts: the shell sorts findings while it renders,
 // and importing this from coach-core loaded the whole Coach (and its lint kernel) at startup (#3644).
-import type { Finding } from '../architect';
+import type { Finding } from '../mastro';
 
 const SEV_ORDER: Record<string, number> = { error: 0, warning: 1, suggestion: 2 };
 

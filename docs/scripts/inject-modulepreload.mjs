@@ -62,7 +62,7 @@ const ENTRIES = [
 		lazyOnlySuffixes: [
 			'src/components/studio/ShareSheet.tsx',
 			'src/components/studio/WorkspaceSheet.tsx',
-			'src/components/studio/ArchitectChat.tsx',
+			'src/components/studio/MastroChat.tsx',
 			'src/components/studio/Library.tsx',
 			'src/components/studio/SlideContext.tsx',
 			'src/components/studio/LensesPanel.tsx',

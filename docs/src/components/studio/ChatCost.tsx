@@ -7,11 +7,11 @@ import { modelDisplayName, nameFromId } from '@/lib/model-name';
 import { openRouterKeyHint, providerKeyHint } from '@/lib/openrouter-key.js';
 import { providerLabel } from '@/lib/provider-registry.js';
 import { cn } from '@/lib/utils';
-import { agentTurnUsd, architectModel, architectSpend, type ChatGrounding, type CloudProvider, setStudioTier, useArchitectStatus } from './architect';
 import { approxTokens, modelText, SUMMARY_MAX_TOKENS, shouldSuggestCompaction, splitForCompaction } from './chat-compact';
 import { num } from './chat-trace';
 import { type BarTone, CollapsibleCard } from './collapsible-card';
 import { ModelList, useModelCatalog } from './ModelPicker';
+import { agentTurnUsd, type ChatGrounding, type CloudProvider, mastroModel, mastroSpend, setStudioTier, useMastroStatus } from './mastro';
 import { assetChoices, onAssetUrlsChanged } from './media-urls';
 import { type ReferenceDoc, refDocsTokens } from './reference-doc';
 import type { ChatMessage, ChatUsage } from './studio-store';
@@ -43,12 +43,12 @@ import type { ChatMessage, ChatUsage } from './studio-store';
 // edit — the dropdown is also where you are when the price should change your choice.
 
 export function ChatCost({ source, grounding, docs, primed, explicitCache = true, deckId, messages, compact, className, onManageModels }: { source: string; grounding?: ChatGrounding; docs?: ReferenceDoc[] | null; primed?: boolean; explicitCache?: boolean; deckId?: string; messages?: ChatMessage[]; compact?: CompactControls; className?: string; /** Open Workspace › AI (the chip's "Models & keys…"). */ onManageModels?: () => void }) {
-	const [spend, setSpend] = React.useState(() => architectSpend());
+	const [spend, setSpend] = React.useState(() => mastroSpend());
 	const [pulse, setPulse] = React.useState(0);
-	const status = useArchitectStatus(pulse);
+	const status = useMastroStatus(pulse);
 	React.useEffect(() => {
 		const onSpend = () => {
-			setSpend(architectSpend());
+			setSpend(mastroSpend());
 			setPulse((p) => p + 1);
 		};
 		globalThis.addEventListener?.('lattice-spend-changed', onSpend);
@@ -56,7 +56,7 @@ export function ChatCost({ source, grounding, docs, primed, explicitCache = true
 	}, []);
 
 	const cloud = status.generation === 'openrouter';
-	// The cloud chat's prompt builders load on demand (architect.ts `loadChatAgent`); until
+	// The cloud chat's prompt builders load on demand (mastro.ts `loadChatAgent`); until
 	// they land the readout prices an approximation, so re-price once they arrive.
 	const [agentReady, setAgentReady] = React.useState(0);
 	React.useEffect(() => {
@@ -313,7 +313,7 @@ export function readableModelId(id: string | null | undefined): string {
 }
 
 /** What the chip says: the SELECTED model by its friendly name, or what it is waiting for. */
-export function chipLabel(status: ReturnType<typeof useArchitectStatus>, current?: { id: string; name?: string } | null): string {
+export function chipLabel(status: ReturnType<typeof useMastroStatus>, current?: { id: string; name?: string } | null): string {
 	const r = status.readiness;
 	if (r?.state === 'unset') return 'Choose a chat model';
 	if (r?.state === 'retired') return 'Model retired · choose another';
@@ -323,7 +323,7 @@ export function chipLabel(status: ReturnType<typeof useArchitectStatus>, current
 	return modelDisplayName({ id: current?.id ?? (r?.model || status.modelId), name: current?.name ?? status.modelName, provider });
 }
 
-type Spend = ReturnType<typeof architectSpend>;
+type Spend = ReturnType<typeof mastroSpend>;
 type TurnEst = { question: number; edit: number } | null;
 
 const KEYED_SOURCES: CloudProvider[] = ['openrouter', 'gemini', 'anthropic', 'openai'];
@@ -341,7 +341,7 @@ const pill = 'inline-flex items-center gap-1 rounded-full border border-border p
  * engines, and picking one selects it, loaded or not (a model that is not loaded reads so in the
  * chip, and loads under Models & keys). Nothing here falls back to another source.
  */
-function SourceSwitch({ status, showDevice, setShowDevice }: { status: ReturnType<typeof useArchitectStatus>; showDevice: boolean; setShowDevice: (on: boolean) => void }) {
+function SourceSwitch({ status, showDevice, setShowDevice }: { status: ReturnType<typeof useMastroStatus>; showDevice: boolean; setShowDevice: (on: boolean) => void }) {
 	const r = status.readiness;
 	const device = r?.source === 'device';
 	const provider = (device ? null : (r?.provider ?? status.provider ?? 'openrouter')) as CloudProvider | null;
@@ -351,7 +351,7 @@ function SourceSwitch({ status, showDevice, setShowDevice }: { status: ReturnTyp
 	const ready = (t: string) => (t === 'prompt-api' ? status.promptApi === 'available' : t === 'webllm' ? status.webllmReady : status.universalReady);
 	const pickCloud = async (p: CloudProvider) => {
 		setShowDevice(false);
-		const m = await architectModel();
+		const m = await mastroModel();
 		m?.switchProvider?.(p);
 	};
 	return (
@@ -393,7 +393,7 @@ function SourceSwitch({ status, showDevice, setShowDevice }: { status: ReturnTyp
 
 /** The model's name with a dropdown: the cost of a turn on THIS model, the session against its
  *  cap, and the same picker the Workspace sheet has. The catalog loads when it first opens. */
-function ModelChip({ status, priced, turnEst, usd, spend, onRefresh, onManageModels }: { status: ReturnType<typeof useArchitectStatus>; priced: boolean; turnEst: TurnEst; usd: (n: number) => string; spend: Spend; onRefresh: () => void; onManageModels?: () => void }) {
+function ModelChip({ status, priced, turnEst, usd, spend, onRefresh, onManageModels }: { status: ReturnType<typeof useMastroStatus>; priced: boolean; turnEst: TurnEst; usd: (n: number) => string; spend: Spend; onRefresh: () => void; onManageModels?: () => void }) {
 	const [open, setOpen] = React.useState(false);
 	const searchRef = React.useRef<HTMLInputElement>(null);
 	const catalog = useModelCatalog(status, { enabled: open, onPicked: () => {

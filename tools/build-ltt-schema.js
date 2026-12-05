@@ -3,7 +3,7 @@
  * Generate the LTT JSON Schema from the LTT TypeScript types — guardrail G1 of
  * engineering/decisions/2026-09-24-lattice-timing-track.md §8: ONE source for the schema.
  *
- *   docs/src/lib/ltt/types.ts  →  docs/src/lib/ltt/ltt.schema.json  (committed)
+ *   docs/src/lib/battuta/types.ts  →  docs/src/lib/battuta/ltt.schema.json  (committed)
  *
  * WHY GENERATE. The repo's known failure with a spec is drift: `readAlong` 1.0 was specified
  * and 1.1 shipped differently. A hand-written schema beside hand-written types is the same
@@ -33,8 +33,8 @@ const path = require('node:path');
 const ts = require('typescript');
 
 const ROOT = path.resolve(__dirname, '..');
-const SOURCE = path.join(ROOT, 'docs', 'src', 'lib', 'ltt', 'types.ts');
-const OUT = path.join(ROOT, 'docs', 'src', 'lib', 'ltt', 'ltt.schema.json');
+const SOURCE = path.join(ROOT, 'docs', 'src', 'lib', 'battuta', 'types.ts');
+const OUT = path.join(ROOT, 'docs', 'src', 'lib', 'battuta', 'ltt.schema.json');
 const ROOT_TYPE = 'Ltt';
 
 /**
@@ -243,7 +243,7 @@ function generate(sourceText = fs.readFileSync(SOURCE, 'utf8')) {
     $id: 'https://lattice.style/schemas/ltt-1.0.schema.json',
     title: 'Lattice Timing Track (LTT) 1.0, canonical encoding',
     description:
-      'GENERATED from docs/src/lib/ltt/types.ts by tools/build-ltt-schema.js — do not edit. Rebuild: npm run ltt-schema:build. Spec: spec/LTT-1.0.md.',
+      'GENERATED from docs/src/lib/battuta/types.ts by tools/build-ltt-schema.js — do not edit. Rebuild: npm run ltt-schema:build. Spec: spec/LTT-1.0.md.',
     $ref: `#/$defs/${ROOT_TYPE}`,
     $defs,
   };
@@ -298,7 +298,7 @@ function main() {
     const have = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8') : '';
     if (have !== want) {
       console.error(
-        '[build-ltt-schema] STALE — docs/src/lib/ltt/ltt.schema.json no longer matches types.ts. ' +
+        '[build-ltt-schema] STALE — docs/src/lib/battuta/ltt.schema.json no longer matches types.ts. ' +
           'Run `npm run ltt-schema:build` and commit it (guardrail G1: the types are the one source).',
       );
       process.exit(1);

@@ -19,9 +19,9 @@
 // whose content the card cannot vouch for. A thread from before anchors were recorded falls back to the
 // number for where a new slide goes. Pure: no React, no storage, no clock.
 
-import { sliceSlide, slideCount, splitTopLevel } from '@/components/studio/ai/architect-edits.js';
+import { sliceSlide, slideCount, splitTopLevel } from '@/components/studio/ai/mastro-edits.js';
 import { frontMatterBlockText, getFrontMatter } from '../../lib/front-matter';
-import { applyProposedEditsChecked } from './architect';
+import { applyProposedEditsChecked } from './mastro';
 import type { ChatProposal } from './studio-store';
 
 export type RowState = 'waiting' | 'applied' | 'discarded' | 'undone';

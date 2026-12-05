@@ -1,6 +1,6 @@
 // Real diagram diagnostics, from Mermaid itself.
 //
-// WHY THIS EXISTS. The Architect was asked "are these diagrams correct?" and had no way
+// WHY THIS EXISTS. Mastro was asked "are these diagrams correct?" and had no way
 // to find out: no shell, no renderer, no parser. So it guessed, then described the guess
 // as a test result ("I've tested all 14 diagrams with mmdc and confirmed they render
 // cleanly"). The prompt now forbids that claim — but forbidding a fabrication only
@@ -22,7 +22,7 @@
 // it deliberately does NOT become a lint finding — it rides its own grounding channel.
 // See engineering/decisions/2026-08-04-chat-edit-protocol.md.
 
-import { splitTopLevel } from '@/components/studio/ai/architect-edits.js';
+import { splitTopLevel } from '@/components/studio/ai/mastro-edits.js';
 
 // THE CHECK HALF LIVES IN `mermaid-parse.ts`, loaded on demand. This file — the diagram
 // extraction the Studio's signature memo reads on every render — is in the Studio's startup

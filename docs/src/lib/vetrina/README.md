@@ -650,7 +650,7 @@ where an overlay goes to get clipped.
 
 Vetrina does not know how to time text and must not learn: Cadenza already does, and the two are
 separately spin-off-able (an import gate enforces it). Vetrina's one dependency is
-`@laticent/ltt`, the timing-track format both speak: a plan is the format's `CaptionTrack`. So narration arrives the way audio arrives
+`@laticent/battuta`, the timing-track format both speak: a plan is the format's `CaptionTrack`. So narration arrives the way audio arrives
 in Suono — as something you wire in.
 
 ```ts

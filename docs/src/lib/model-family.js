@@ -1,5 +1,5 @@
 // MODEL FAMILIES — what "the same model, a newer version" means, for version healing.
-// Its own module, not provider-registry.js, because only the lazy model code (architect-model,
+// Its own module, not provider-registry.js, because only the lazy model code (mastro-model,
 // voice-model) heals: the registry is on the Studio's boot path, and this table is not needed
 // there (docs/route-budget.json).
 //

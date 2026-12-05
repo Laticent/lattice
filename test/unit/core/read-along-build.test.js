@@ -29,7 +29,7 @@ test('buildReadAlong: estimate tracks, skipping blank slides (sparse by index)',
 	assert.equal(money?.spoken, 'four point two million dollars');
 });
 
-test('buildReadAlong: the Speech Symbol Commons + author `lexicon:` override reach the track', () => {
+test('buildReadAlong: the Speech Symbol Commons + an author `terms:` override reach the track', () => {
 	// Built-in commons: "→" spoken "to" (display keeps the glyph). Author override wins over it.
 	const builtin = buildReadAlong(['Q1 → Q2 growth.'], { voice: VOICE });
 	const arrow = builtin.slides[0].track.cues.flatMap((c) => c.words).find((w) => w.display === '→');
@@ -37,7 +37,7 @@ test('buildReadAlong: the Speech Symbol Commons + author `lexicon:` override rea
 
 	const overridden = buildReadAlong(['Q1 → Q2 growth.'], {
 		voice: VOICE,
-		lexicon: new Map([['→', 'leads to']]),
+		terms: new Map([['→', 'leads to']]),
 	});
 	const arrow2 = overridden.slides[0].track.cues.flatMap((c) => c.words).find((w) => w.display === '→');
 	assert.equal(arrow2?.spoken, 'leads to'); // author override beat the built-in "to"
@@ -125,11 +125,11 @@ test('mergeNarration: a non-numeric slide count answers for nothing rather than 
 	assert.deepEqual(mergeNarration(-3, ['P0']), []);
 });
 
-// ── Author acronym registry threads into the exported spoken track (§15) ──────
+// ── The author term registry threads into the exported spoken track (§15) ──────
 
-test('buildReadAlong: the deck acronym registry expands the SPOKEN form (author wins)', () => {
+test('buildReadAlong: the deck term registry expands the SPOKEN form (author wins)', () => {
 	const reg = new Map([['CRO', 'chief revenue officer']]);
-	const [{ track }] = buildReadAlong(['Our CRO owns it.'], { pace: 'moderate', acronyms: reg }).slides;
+	const [{ track }] = buildReadAlong(['Our CRO owns it.'], { pace: 'moderate', terms: reg }).slides;
 	const spoken = track.cues.flatMap((c) => c.words.map((w) => w.spoken)).join(' ');
 	assert.match(spoken, /chief revenue officer/, 'the registry expansion reached the spoken track');
 	const displays = track.cues.flatMap((c) => c.words.map((w) => w.display));
@@ -137,11 +137,15 @@ test('buildReadAlong: the deck acronym registry expands the SPOKEN form (author 
 });
 
 test('buildReadAlong: end-to-end from front-matter — resolve-narration → registry → spoken', async () => {
-	const { acronymSpokenMap } = await import('../../../lib/core/resolve-narration.mjs');
-	const md = '---\nacronyms:\n  CRO: chief revenue officer\n---\n\n# Deck\n';
-	const [{ track }] = buildReadAlong(['CRO update.'], { acronyms: acronymSpokenMap(md) }).slides;
+	const { termsSpokenMap } = await import('../../../lib/core/resolve-narration.mjs');
+	const md = '---\nterms:\n  CRO: { expansion: chief revenue officer }\n---\n\n# Deck\n';
+	const [{ track }] = buildReadAlong(['CRO update.'], { terms: termsSpokenMap(md) }).slides;
 	const spoken = track.cues.flatMap((c) => c.words.map((w) => w.spoken)).join(' ');
 	assert.match(spoken, /chief revenue officer/);
+	// The retired keys reach nothing: the old option names are ignored, and the old block is not read.
+	const old = '---\nacronyms:\n  CRO: chief revenue officer\n---\n\n# Deck\n';
+	const [{ track: oldTrack }] = buildReadAlong(['CRO update.'], { acronyms: new Map([['CRO', 'chief revenue officer']]), terms: termsSpokenMap(old) }).slides;
+	assert.doesNotMatch(oldTrack.cues.flatMap((c) => c.words.map((w) => w.spoken)).join(' '), /chief revenue officer/);
 });
 
 // ── EMPHASIS: the identity rule, and the snapshot it must be fed ─────────────────────────────

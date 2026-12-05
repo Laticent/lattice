@@ -56,8 +56,6 @@ export const SETTING_LABELS: Readonly<Record<string, { label: string; axes?: Rea
 	"pace": {"label":"Pace"},
 	"delivery": {"label":"Delivery"},
 	"terms": {"label":"Terms"},
-	"lexicon": {"label":"Lexicon"},
-	"acronyms": {"label":"Acronyms"},
 	"style": {"label":"Style"},
 	"color": {"label":"Color"},
 	"backgroundColor": {"label":"Background Color"},

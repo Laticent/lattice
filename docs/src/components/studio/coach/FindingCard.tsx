@@ -2,8 +2,8 @@ import { AlertTriangle, Check, Info, OctagonAlert, Sparkles, X } from 'lucide-re
 import type * as React from 'react';
 import { Tip } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
-import type { Finding } from '../architect';
 import { DiffCard } from '../diff-card';
+import type { Finding } from '../mastro';
 import type { Fix } from '../photo-verdict';
 
 // The per-finding fix lifecycle, owned by StudioShell and rendered here. A finding is

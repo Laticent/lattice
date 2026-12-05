@@ -3,14 +3,14 @@
 // which only QUEUES a deck for the author to confirm.
 
 import { beforeAll, describe, expect, it } from 'vitest';
-import { chatAgentDeps, loadArchitectAuthoring } from './architect';
-import { type AgentLibrary, chatOfferedTools, createToolbox, imageTurn } from './architect-agent';
 import { autoHold, CREATE_DECK_MAX_CHARS, outlineTitle, RENDER_SLIDE_MAX_PER_TURN, TOOL_TIERS, toolAllowed, toolsForMode, visibleTitle } from './chat-actions';
 import { finalizeAgent, init as initChatAgent } from './chat-agent';
 import { buildChartSlide } from './chat-chart';
+import { chatAgentDeps, loadMastroAuthoring } from './mastro';
+import { type AgentLibrary, chatOfferedTools, createToolbox, imageTurn } from './mastro-agent';
 
 beforeAll(async () => {
-	await loadArchitectAuthoring();
+	await loadMastroAuthoring();
 	initChatAgent(chatAgentDeps());
 });
 

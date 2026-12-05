@@ -3,8 +3,8 @@ marp: true
 size: 4k
 theme: ardesia
 pagination: true
-acronyms:
-  PDSA: plan, do, study, act
+terms:
+  PDSA: { expansion: "plan, do, study, act" }
 header: "The Invisible Half · Craft, quality, kaizen"
 ---
 

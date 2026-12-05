@@ -63,12 +63,12 @@ const BIG = `---\npagination: true\n---\n\n${slides(97)}`;
 
 /**
  * A deck that trips a deck-derived fact. `glossary: auto` appends a derived appendix slide BUILT
- * FROM an `acronyms:` registry — the registry is what makes the transform actually fire, and the
+ * FROM a `terms:` registry — the registry is what makes the transform actually fire, and the
  * first cut of this fixture omitted it. Without entries `appendAutoGlossary` returns the source
  * unchanged (`lib/core/glossary-auto.mjs`), so the deck's slide count did NOT change and the
  * comment claiming it did was false of its own fixture. Verified: 1680 bytes in, 1680 out.
  */
-const GLOSSARY = `---\nglossary: auto\nacronyms:\n  ARR:\n    definition: Annual Recurring Revenue\n---\n\n${slides(40)}`;
+const GLOSSARY = `---\nglossary: auto\nterms:\n  ARR:\n    definition: Annual Recurring Revenue\n---\n\n${slides(40)}`;
 
 /**
  * KNOWN-SLOW, AND TRACKED — not a requirement. This shape takes the whole-deck route today because

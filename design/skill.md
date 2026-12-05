@@ -55,21 +55,20 @@ the `lattice` CLI emits 3840×2160 PNGs (3× the 1280×720 slide) by default.
 engine — no marp needed. `lattice.css` is auto-resolved; the deck's `theme:` front
 matter selects the palette; the OUTPUT EXTENSION picks the format.
 ```bash
-npx lattice examples/gallery-jargon.md output.pdf
+npx @laticent/lattice examples/gallery-jargon.md output.pdf
 # vector PDF (+ HTML sidecar); bundled lattice.css; palette from front matter
-npx lattice examples/gallery-jargon.md output.pptx
+npx @laticent/lattice examples/gallery-jargon.md output.pptx
 # PowerPoint (one full-bleed image per slide)
-npx lattice examples/gallery-jargon.md output.png
+npx @laticent/lattice examples/gallery-jargon.md output.png
 # one PNG per slide → output.001.png, output.002.png, … (2× = 2560×1440)
-npx lattice examples/gallery-jargon.md output.pdf cuoio
+npx @laticent/lattice examples/gallery-jargon.md output.pdf cuoio
 # explicit palette override (CLI arg has highest precedence)
-npx lattice -o output.pdf -p cuoio examples/gallery-jargon.md
+npx @laticent/lattice -o output.pdf -p cuoio examples/gallery-jargon.md
 # named flags: -o/--output, -p/--palette, -c/--css, -q/--quiet (positional still works)
 ```
-`npx lattice` runs the copy installed in this clone or project. With no install, write
-`npx @laticent/lattice`: the unscoped `lattice` package on npm is unrelated.
+Always name the scope: the unscoped `lattice` package on npm is an unrelated project.
 
-Palette resolution precedence: CLI flag > positional palette > `LATTICE_PALETTE` env > deck front matter `theme:` > default `cuoio`. Run `npx lattice --help` for the full reference. Exit codes: `0` success, `1` usage/file/render error.
+Palette resolution precedence: CLI flag > positional palette > `LATTICE_PALETTE` env > deck front matter `theme:` > default `cuoio`. Run `npx @laticent/lattice --help` for the full reference. Exit codes: `0` success, `1` usage/file/render error.
 
 The 2nd positional accepts either an output path or a `.css` path; if it ends in `.css` the CLI treats it as a custom layout CSS and shifts the remaining args right (backward-compat with the old 3-arg form).
 
@@ -134,9 +133,9 @@ the export is.
 Choose it per export, or once for everything:
 
 ```sh
-npx lattice <deck.md> <out.pdf> --overflow-marker=off   # this PDF
+npx @laticent/lattice <deck.md> <out.pdf> --overflow-marker=off   # this PDF
 node tools/export-marp.js <deck.md> <out> --overflow-marker=author   # this bundle
-LATTICE_OVERFLOW_MARKER=author npx lattice …            # every export here
+LATTICE_OVERFLOW_MARKER=author npx @laticent/lattice …            # every export here
 ```
 
 `off` is per-export only. A standing default cannot be `off` — a silence applying to
@@ -334,7 +333,7 @@ pdftoppm -png -r 300 -f 47 -l 47 examples/gallery.pdf .scratch/peek/slide
 
 # 2. Single slide on current CSS, by H2 substring (no slide-counting)
 mkdir -p .scratch/peek
-npx lattice deck.md .scratch/peek/deck.pdf
+npx @laticent/lattice deck.md .scratch/peek/deck.pdf
 #  lattice.css auto-resolved · palette from front matter (no CLI args needed) ↑
 node tools/screenshot-slides.js .scratch/peek/deck.html .scratch/peek h2:banner-tag 3
 #                                                                    │             │
@@ -342,7 +341,7 @@ node tools/screenshot-slides.js .scratch/peek/deck.html .scratch/peek h2:banner-
 
 # 3. Multi-slide, single-step (owned engine → one PNG per slide)
 mkdir -p .scratch/peek
-npx lattice deck.md .scratch/peek/deck.pdf
+npx @laticent/lattice deck.md .scratch/peek/deck.pdf
 tools/rasterize-for-review.sh .scratch/peek/deck.pdf --overview
 # Front matter `theme:` selects the palette. Outputs are .scratch/peek/p-NN.png.
 ```

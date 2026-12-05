@@ -35,7 +35,7 @@
  * byte-for-byte by `test/unit/tools/agent-kit-structure.test.js`.
  *
  * WHAT IT DOES NOT SHIP. The finish generator prompt (FINISH_SYSTEM) is computed
- * inside architect.ts, which imports `fuse.js` and `react` from the DOCS workspace.
+ * inside mastro.ts, which imports `fuse.js` and `react` from the DOCS workspace.
  * Extracting it made a root-only `npm ci` fail — `prepare` runs this build, so the
  * whole install died. `skills/finish.md` teaches the same system more fully and a
  * repo test already reconciles the two, so the kit points there instead. Every
@@ -988,7 +988,7 @@ function rulesDoc(authoringRules) {
     '',
     '---',
     '',
-    'Source: `docs/src/lib/architect-knowledge.js` (`AUTHORING_RULES`).',
+    'Source: `docs/src/lib/mastro-knowledge.js` (`AUTHORING_RULES`).',
     '',
   ].join('\n');
 }
@@ -1121,7 +1121,7 @@ function studioPromptsDoc() {
     '',
     '## FINISH_SYSTEM — not shipped, and why',
     '',
-    'The finish generator prompt lives in `docs/src/components/studio/architect.ts` and is',
+    'The finish generator prompt lives in `docs/src/components/studio/mastro.ts` and is',
     'computed from the live finish catalog, so it cannot be read without loading that module —',
     'which imports `fuse.js` and `react` from the docs workspace. Extracting it made a root-only',
     '`npm ci` fail, so it is deliberately absent rather than shipped through a build step that',
@@ -1147,7 +1147,7 @@ async function buildPrimer() {
     pathToFileURL(path.join(ROOT, 'docs', 'src', 'lib', 'studio-catalog.mjs')).href
   );
   const { buildLatticePrimer, AUTHORING_RULES } = await import(
-    pathToFileURL(path.join(ROOT, 'docs', 'src', 'lib', 'architect-knowledge.js')).href
+    pathToFileURL(path.join(ROOT, 'docs', 'src', 'lib', 'mastro-knowledge.js')).href
   );
   const catalog = buildStudioCatalog(ROOT);
   if (!catalog.length) {

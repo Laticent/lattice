@@ -44,7 +44,7 @@ async function clickSection(user: ReturnType<typeof userEvent.setup>, name: stri
 
 // These flows test the full-density Studio against the original deck set. Seed a
 // returning-user state (saved deck index sans the newcomer welcome deck +
-// onboarded:true) so the Architect/Inspector are docked and "Q3 Board Review" is
+// onboarded:true) so Mastro/Inspector are docked and "Q3 Board Review" is
 // active — the real shape for anyone who has used the Studio before.
 beforeEach(() => {
 	localStorage.clear();
@@ -659,16 +659,16 @@ describe('Studio — every top-bar control responds', () => {
 	});
 });
 
-describe('Studio — Architect + editor controls respond', () => {
+describe('Studio — Mastro + editor controls respond', () => {
 	it('"Fix all" clears an unknown component flagged inline', async () => {
 		const user = await setup();
-		fireEvent.click(screen.getByRole('button', { name: 'Toggle Coach' })); // panels start closed now — the Architect "Fix all" banner needs the coach open
+		fireEvent.click(screen.getByRole('button', { name: 'Toggle Coach' })); // panels start closed now — the "Fix all" banner needs the coach open
 		const editor = screen.getByLabelText('Deck source');
 		await user.click(editor);
 		await user.paste('<!-- @meta{layout=bogus-zzz} -->\n# Oops\n\n---\n\n');
 		// The unknown component surfaces as an inline issue.
 		expect(await screen.findByText(/\d+ issue/)).toBeInTheDocument();
-		// Fix all (Architect banner or Edit header — both fix) clears it.
+		// Fix all (Mastro banner or Edit header — both fix) clears it.
 		// WAIT FOR THE BUTTON, not for the count. The count renders off the deck's issue list, but
 		// the button renders off the editor linter's FIXABLE count (StudioShell `fixableIssues`),
 		// which CodeMirror reports on its own debounced lint pass — a later render. A synchronous
@@ -697,11 +697,11 @@ describe('Studio — Architect + editor controls respond', () => {
 		expect(screen.queryByRole('button', { name: /Approve for readers/ })).not.toBeInTheDocument();
 	});
 
-	it('the Architect Chat thread sends a message and degrades honestly offline', async () => {
+	it('Mastro Chat thread sends a message and degrades honestly offline', async () => {
 		const user = await setup();
 		// Chat is its own panel now (own toolbar icon) — no tab-switching.
 		fireEvent.click(screen.getByRole('button', { name: 'Toggle Chat' }));
-		const box = await screen.findByRole('textbox', { name: 'Message the Architect' });
+		const box = await screen.findByRole('textbox', { name: 'Message Mastro' });
 		await user.type(box, 'Tighten slide 1');
 		await user.click(screen.getByRole('button', { name: 'Send' }));
 		// The user turn is in the thread…

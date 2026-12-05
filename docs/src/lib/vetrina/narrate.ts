@@ -7,7 +7,7 @@
 // audio arrives in Suono: as something the HOST wires in.
 //
 // This file is the whole seam. It is types plus one no-op and touches no DOM. Its one import is
-// `@laticent/ltt`, the timing-track format: a plan IS the format's CaptionTrack, and a word cue is
+// `@laticent/battuta`, the timing-track format: a plan IS the format's CaptionTrack, and a word cue is
 // the same `{cue, word, match}` an LTT action records (LTT step 4). The Cadenza-backed implementation lives outside the library, in
 // docs/src/lib/vetrina-narration/.
 //
@@ -19,7 +19,7 @@
 //      (`Step.at`) — also silent. A caption that says "click Save" while the cursor
 //      clicks Save on the word "Save" is the difference between a tour and a recital.
 
-import { type CaptionTrack, normalizeMatch } from '@laticent/ltt';
+import { type CaptionTrack, normalizeMatch } from '@laticent/battuta';
 
 /** One word of a narrated line, as the narrator reports it while speaking (`onWord`). */
 export interface NarratedWord {
@@ -130,7 +130,7 @@ export function findCueWord(plan: CaptionTrack | null | undefined, word: string)
 	return null;
 }
 
-/** Strip the punctuation a segmenter leaves attached, and case-fold. It IS `@laticent/ltt`'s
+/** Strip the punctuation a segmenter leaves attached, and case-fold. It IS `@laticent/battuta`'s
  *  `normalizeMatch`, the rule an action's `match` is written with and `validateLtt` checks, so
  *  "the same word" means one thing on both sides of the format. It was a copy until LTT step 4
  *  opened Vetrina's gate to the package; the name stays because it is exported API. */

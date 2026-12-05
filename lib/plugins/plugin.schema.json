@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://lattice.laticent.io/plugin.schema.json",
+  "$id": "https://lattice.style/schemas/plugin.schema.json",
   "title": "Lattice plugin manifest",
   "description": "A plugin teaches Lattice something new — a syntax, a fence — that works on any slide. Components that are designed around a plugin declare it in their own manifest's `plugins` block; a plugin never names a component. The manifest declares WHAT it contributes and whom it depends on; the plugin's role modules supply HOW, and the build checks the two agree one-to-one. Closed at every level: a field a later plugin needs is a reviewed schema change, and adding one is additive. Contract: engineering/decisions/2026-09-27-plugin-system.md.",
   "type": "object",

@@ -33,7 +33,7 @@ test('matrixScope: how deep the after-merge matrix runs (check-the-seam §6 C3)'
 	);
 	for (const p of ['lib/core/resolve-align.js', 'lattice.js', 'tools/build-css.js', 'themes/indaco/indaco.css', 'themes/a11y-base/a11y-base.css',
 		'tools/conformance-render.js', 'tools/lib/matrix-settings.js', 'tools/lib/modifier-probe.js', 'test/conformance/matrix-pages.json',
-		'tools/check-venue-conformance.js', 'docs/src/lib/markup/src/close.ts']) {
+		'tools/check-venue-conformance.js', 'docs/src/lib/ordito/src/close.ts']) {
 		assert.deepEqual(matrixScope([p], refs), { scope: 'shared', components: [] }, p);
 	}
 	assert.deepEqual(matrixScope(['lib/components/inventory/actors/actors.styles.css', 'lib/core/resolve-align.js'], refs), { scope: 'shared', components: [] }, 'shared wins over local');
@@ -52,8 +52,8 @@ test('matrix-scope: a local diff keeps only catalog components; none left means 
 });
 
 test('docs/src/lib is render: the engine imports its workspace libraries, so every gallery is reselected', () => {
-	assert.deepEqual(classifyPath('docs/src/lib/markup/src/close.ts'), { kind: 'other' });
+	assert.deepEqual(classifyPath('docs/src/lib/ordito/src/close.ts'), { kind: 'other' });
 	assert.deepEqual(classifyPath('docs/src/pages/index.astro'), { kind: 'non-render' }, 'the rest of the site still renders nothing');
 	const galleries = [{ file: 'lib/components/inventory/actors/actors.gallery.md', dir: 'lib/components/inventory/actors/', theme: 'indaco' }];
-	assert.equal(selectGalleries(['docs/src/lib/markup/src/close.ts'], galleries).files.length, 1, 'the player-contrast selector reopens every gallery');
+	assert.equal(selectGalleries(['docs/src/lib/ordito/src/close.ts'], galleries).files.length, 1, 'the player-contrast selector reopens every gallery');
 });

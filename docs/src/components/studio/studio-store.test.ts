@@ -536,7 +536,7 @@ describe('studio-store — the `title:` front-matter override (shelf name ≠ co
 				'---\r\ntitle: A\r\nsize: wide\r\n---\r\n\r\n# H\r\n',
 				'---\n# note\ntitle: A\ntheme: indaco\n---\n\n# H\n',
 				'---\nfinish-override:\n  backdrop:\n    strength: 0.4\ntitle: A\n---\n\n# H\n',
-				'---\ntitle: A\nlexicon:\n  "α": alpha\n---\n\n# H\n',
+				'---\ntitle: A\nterms:\n  "α": alpha\n---\n\n# H\n',
 			];
 			for (const shape of shapes) {
 				for (const name of ['Board pack — Q4', 'The "final" \\ pack', 'plain', '#1 Priority']) {
@@ -1054,7 +1054,7 @@ describe('studio-store — last-active deck (boot where you left off)', () => {
 	});
 });
 
-describe('studio-store — chat draft (Architect no-lost-work)', () => {
+describe('studio-store — chat draft (Mastro no-lost-work)', () => {
 	it('round-trips a per-deck draft so a closed panel keeps the unsent text', () => {
 		expect(loadChatDraft('deck-a')).toBe('');
 		saveChatDraft('deck-a', 'tighten slide 3');

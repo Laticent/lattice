@@ -41,7 +41,7 @@ describe('unknown-key reads only what is a key', () => {
     assert.deepEqual(rules(deck(fm)).filter((r) => r.startsWith('unknown-key')), []);
   });
   test('a nested map entry and a block-scalar body are not keys', () => {
-    const fm = 'lexicon:\n  finsh: finish\nstyle: |\n  themee: red;\n  color: blue;';
+    const fm = 'terms:\n  finsh: finish\nstyle: |\n  themee: red;\n  color: blue;';
     assert.deepEqual(rules(deck(fm)).filter((r) => r.startsWith('unknown-key')), []);
   });
   test('a Marp deck\'s own keys are accepted', () => {

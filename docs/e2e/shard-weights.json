@@ -26,7 +26,7 @@
 	"desktop|e2e/add-slide-close.spec.ts": 5.4,
 	"desktop|e2e/add-slide-gallery.spec.ts": 5.8,
 	"desktop|e2e/anima-motion-frames.spec.ts": 17.1,
-	"desktop|e2e/architect.spec.ts": 29.3,
+	"desktop|e2e/mastro.spec.ts": 29.3,
 	"desktop|e2e/axe-site.spec.ts": 59.6,
 	"desktop|e2e/backdrop-register.spec.ts": 27.3,
 	"desktop|e2e/badge-transform-escape.spec.ts": 1.8,

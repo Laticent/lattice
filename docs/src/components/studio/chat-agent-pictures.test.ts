@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { type ArchitectModel, loadChatAgent, setBudget } from './architect';
+import { loadChatAgent, type MastroModel, setBudget } from './mastro';
 import { pictureTokensFor } from './picture-tokens';
 
 // The budget gate, driven through the real chat agent: the same attached photo, the same prices, two
@@ -15,7 +15,7 @@ function fakeModel(id: string, price: { promptPerM: number; completionPerM: numb
 		openRouterModelPrice: () => price,
 		listOpenRouterModels: async () => [{ id, vision: true, aliasSlug }],
 		complete,
-	} as unknown as ArchitectModel;
+	} as unknown as MastroModel;
 	return { model, complete };
 }
 
@@ -25,7 +25,7 @@ describe('the chat agent’s budget gate prices an attached photo by model', () 
 		({ chatAgent } = await loadChatAgent());
 	});
 	afterEach(() => setBudget(null, 'alert'));
-	const turn = (model: ArchitectModel) => chatAgent(model, [{ role: 'user', content: 'Use my photo.' }], '# A deck', undefined, { photos: PHOTOS, grounding: { catalog: [], findings: [] } });
+	const turn = (model: MastroModel) => chatAgent(model, [{ role: 'user', content: 'Use my photo.' }], '# A deck', undefined, { photos: PHOTOS, grounding: { catalog: [], findings: [] } });
 
 	// Through this harness at $10/M (prompt only), with the table as shipped: the turn with the default photo (3,600
 	// tokens, $0.036) costs under $0.15 in all; the same photo priced at 10x the prompt rate ($0.36) costs over it, and so
@@ -81,7 +81,7 @@ describe('the chat agent’s budget gate prices an attached photo by model', () 
 				return [{ id: 'anthropic/claude-sonnet-5.5', vision: true }];
 			},
 			complete,
-		} as unknown as ArchitectModel;
+		} as unknown as MastroModel;
 		setBudget(0.01, 'stop');
 		expect(await chatAgent(model, [{ role: 'user', content: 'Hello' }], '# A deck', undefined, { grounding: { catalog: [], findings: [] } })).toMatchObject({ status: 'blocked', reply: expect.stringMatching(/exceed your \$0\.01 cap/) });
 		expect(complete).not.toHaveBeenCalled();
@@ -91,7 +91,7 @@ describe('the chat agent’s budget gate prices an attached photo by model', () 
 		vi.useFakeTimers();
 		try {
 			const complete = vi.fn(async () => 'Done.');
-			const model = { openRouterModel: () => 'anthropic/claude-sonnet-5.5', openRouterModelPrice: () => null, listOpenRouterModels: () => new Promise(() => {}), complete } as unknown as ArchitectModel;
+			const model = { openRouterModel: () => 'anthropic/claude-sonnet-5.5', openRouterModelPrice: () => null, listOpenRouterModels: () => new Promise(() => {}), complete } as unknown as MastroModel;
 			setBudget(0.01, 'stop');
 			const turnP = chatAgent(model, [{ role: 'user', content: 'Hello' }], '# A deck', undefined, { grounding: { catalog: [], findings: [] } });
 			await vi.advanceTimersByTimeAsync(4100);

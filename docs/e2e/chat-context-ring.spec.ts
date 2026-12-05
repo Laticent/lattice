@@ -46,7 +46,7 @@ for (const [w, h] of [
 
 		await gotoStudio(page);
 		await openChatAtWidth(page, w);
-		await page.getByRole('textbox', { name: 'Message the Architect' }).fill('does slide 2 work as a single number?');
+		await page.getByRole('textbox', { name: 'Message Mastro' }).fill('does slide 2 work as a single number?');
 		await page.getByRole('button', { name: 'Send', exact: true }).click();
 		await expect(page.getByText('Slide 2 makes one claim')).toBeVisible({ timeout: 30_000 });
 

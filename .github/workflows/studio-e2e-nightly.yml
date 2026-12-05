@@ -389,7 +389,7 @@ jobs:
       # 2. `failed == 'false'`, the run step's own verdict.
       # 3. THE REPORT MUST SHOW TESTS THAT ACTUALLY PASSED. This is the condition the first
       #    two cannot supply, and it is the whole reason a keyless night must not close
-      #    anything: `ai-architect.spec.ts` opens with `test.skip(!LIVE_KEY, …)`, so with the
+      #    anything: `ai-mastro.spec.ts` opens with `test.skip(!LIVE_KEY, …)`, so with the
       #    secret unset Playwright skips every test, prints "N skipped", and EXITS 0 — steps
       #    1 and 2 both hold while nothing whatsoever was tested. The deterministic `e2e` job
       #    carries the identical guard: it is one bad `--grep`, one renamed project or one
@@ -980,8 +980,8 @@ jobs:
           echo "::error::the host-parity spec failed (a byte difference, or an export step died); the report is in this run's artifact."
           exit 1
 
-  # The AI-assisted scenario tier (docs/e2e/scenarios/ai-architect.spec.ts):
-  # drives the Architect against a LIVE OpenRouter model and asserts a real
+  # The AI-assisted scenario tier (docs/e2e/scenarios/ai-mastro.spec.ts):
+  # drives Mastro against a LIVE OpenRouter model and asserts a real
   # productivity outcome (source changed + checkpoint saved). A separate job so
   # a paid-API flake can never redden the deterministic suite above. Gated on
   # the OPEN_ROUTER_KEY secret — when it is unset the job FAILS at its first step
@@ -1045,7 +1045,7 @@ jobs:
         timeout-minutes: 25
         run: |
           set -uo pipefail
-          if npm run test:e2e -- e2e/scenarios/ai-architect.spec.ts --project=desktop 2>&1 \
+          if npm run test:e2e -- e2e/scenarios/ai-mastro.spec.ts --project=desktop 2>&1 \
             | tee "$GITHUB_WORKSPACE/studio-e2e-ai-report.txt"; then
             echo "failed=false" >> "$GITHUB_OUTPUT"
           else
@@ -1177,7 +1177,7 @@ jobs:
       # 2. `failed == 'false'`, the run step's own verdict.
       # 3. THE REPORT MUST SHOW TESTS THAT ACTUALLY PASSED. This is the condition the first
       #    two cannot supply, and it is the whole reason a keyless night must not close
-      #    anything: `ai-architect.spec.ts` opens with `test.skip(!LIVE_KEY, …)`, so with the
+      #    anything: `ai-mastro.spec.ts` opens with `test.skip(!LIVE_KEY, …)`, so with the
       #    secret unset Playwright skips every test, prints "N skipped", and EXITS 0 — steps
       #    1 and 2 both hold while nothing whatsoever was tested. The deterministic `e2e` job
       #    carries the identical guard: it is one bad `--grep`, one renamed project or one

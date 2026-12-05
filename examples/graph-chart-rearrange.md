@@ -4,8 +4,8 @@ theme: indaco
 size: 16:9
 pagination: true
 header: "Lattice · Graph charts: rearrange"
-acronyms:
-  QA: Q A
+terms:
+  QA: { expansion: Q A }
 ---
 
 <!-- @meta{layout=title} -->

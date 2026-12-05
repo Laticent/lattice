@@ -15,15 +15,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { coerceRecipe } from './finish-generate';
 
-// A controllable fake of the architect model module. The mock backend lets each test
+// A controllable fake of the Mastro model module. The mock backend lets each test
 // drive the `complete()` reply; availability decides offline vs connected.
 const state: { generation: string; reply: string } = { generation: 'floor', reply: '' };
 
-vi.mock('@/components/studio/ai/architect-model.js', () => ({
-	// The module's own export, which architectModel() awaits before building the model: opening
+vi.mock('@/components/studio/ai/mastro-model.js', () => ({
+	// The module's own export, which mastroModel() awaits before building the model: opening
 	// the at-rest-sealed key. Nothing is stored in this fake, so it opens to none.
 	loadOpenRouterKey: async () => null,
-	createArchitectModel: () => ({
+	createMastroModel: () => ({
 		availability: () => ({ generation: state.generation, promptApi: 'unknown', webgpu: false, webllmReady: false, universalReady: false, openRouterReady: false, modelOn: true }),
 		refreshAvailability: async () => {},
 		complete: async () => state.reply,
@@ -36,9 +36,9 @@ vi.mock('@/components/studio/ai/architect-model.js', () => ({
 	}),
 }));
 
-// Import AFTER the mock so the architect module binds the fake. parseFinishReply is the
+// Import AFTER the mock so the Mastro module binds the fake. parseFinishReply is the
 // pure extractor; generateFinish is the bridge.
-const { generateFinish, parseFinishReply } = await import('./architect');
+const { generateFinish, parseFinishReply } = await import('./mastro');
 
 afterEach(() => {
 	state.generation = 'floor';

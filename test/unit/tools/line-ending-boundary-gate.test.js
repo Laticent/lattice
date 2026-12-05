@@ -291,7 +291,7 @@ describe('the shipped tree', () => {
 			'lib/cli/lint-deck.js',
 			'lib/core/resolve-palette.js',
 			'docs/src/lib/normalize-source-text.ts',
-			'docs/src/components/studio/ai/architect-edits.js',
+			'docs/src/components/studio/ai/mastro-edits.js',
 			'lib/layout/ai.js',
 			'tools/export-marp.js', // #1388 — the recurrence this gate was meant to prevent
 			'lib/core/boundary-parser.mjs', // found by arm 4 while writing the gate

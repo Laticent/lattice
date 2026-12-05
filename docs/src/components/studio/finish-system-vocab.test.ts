@@ -4,9 +4,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { FINISH_SYSTEM } from './architect';
 import { FINISHES } from './finish-catalog';
 import { EDGE_TYPES, MARK_TYPES, PLACEMENTS, TEXTURE_TYPES, WASH_TYPES } from './finish-generate';
+import { FINISH_SYSTEM } from './mastro';
 
 // The finish generator's prompt (FINISH_SYSTEM) must offer the model EXACTLY the closed
 // vocabularies the engine (finish-generate.ts / coerceRecipe) accepts — including the

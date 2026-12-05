@@ -1,8 +1,8 @@
 // The Studio chat agent's wiring — the cloud-tier half of `chatComplete`.
 //
 // Its own module so the agent (the loop, the tools, the doc shelf, the prompt builders) is
-// not startup JavaScript: `architect.ts` imports it on the first chat turn (route budget,
-// studio eagerJsGz). The pure kernel is `architect-agent.ts`; this file binds it to the
+// not startup JavaScript: `mastro.ts` imports it on the first chat turn (route budget,
+// studio eagerJsGz). The pure kernel is `mastro-agent.ts`; this file binds it to the
 // model, the spend gate and the Studio's prompt voice.
 // See engineering/decisions/2026-10-05-studio-chat-agent.md.
 
@@ -10,32 +10,32 @@ import { getSpendDeck } from '@/components/studio/ai/spend.js';
 import { FRONT_MATTER_KEYS } from '../../lib/front-matter-keys';
 // ONLY LAZY-ONLY MODULES ARE IMPORTED HERE. Vite writes every chunk a lazily imported
 // module statically needs into the IMPORTER's preload map — and the importer is the eager
-// `architect` chunk. Importing `architect.ts`, `front-matter` or the palettes from here put
+// `mastro` chunk. Importing `mastro.ts`, `front-matter` or the palettes from here put
 // ~95 chunk names (the whole Studio) into startup JavaScript, ~2KB gz on a route already
 // over its soft budget; importing them DYNAMICALLY instead made the bundler re-split shared
 // chunks and cost more. So everything the startup code already holds is passed in through
-// `init(deps)` by `architect.ts`, and only this feature's own modules are imported.
+// `init(deps)` by `mastro.ts`, and only this feature's own modules are imported.
 import { assetManifest, libraryPromptTokens } from './agent-assets';
 import { createAgentAssets } from './agent-assets-browser';
 import { agentLibrary } from './agent-library';
-import type { ArchitectModel, ChatGrounding, ChatOptions, ChatResult, ChatTurn, ORPrice, ProposedEdit } from './architect';
-import { type AgentComplete, type AgentComponent, type AgentRawEdit, bindKernel, buildAgentSystem, chatOfferedTools, createToolbox, type DeckCheck, deckBrief, deckForTurn, describeEdit, type KernelDeps, runAgentLoop, type ToolCall } from './architect-agent';
 import { type ChatAction, DEFAULT_CHAT_MODE, modeBrief } from './chat-actions';
 import { VIDEO_TOKENS, withPhotos } from './chat-photo-parts';
 import { THINKING } from './chat-status';
 import { boundTrace } from './chat-trace';
 import type { FitScope } from './draft-fit';
+import type { ChatGrounding, ChatOptions, ChatResult, ChatTurn, MastroModel, ORPrice, ProposedEdit } from './mastro';
+import { type AgentComplete, type AgentComponent, type AgentRawEdit, bindKernel, buildAgentSystem, chatOfferedTools, createToolbox, type DeckCheck, deckBrief, deckForTurn, describeEdit, type KernelDeps, runAgentLoop, type ToolCall } from './mastro-agent';
 import { describeModelError, MODEL_ERROR } from './model-error';
 import { boundedCatalog, priceRound, resolvePictureTokens } from './picture-tokens';
 import type { ContentPart, MsgContent, ReferenceDoc } from './reference-doc';
 import type { ChatTrace } from './studio-store';
 
-type Arch = typeof import('./architect');
+type Arch = typeof import('./mastro');
 type Spend = typeof import('@/components/studio/ai/spend.js');
 type Core = Awaited<ReturnType<typeof import('@/playground/authoring-door.js')['loadAuthoring']>>;
 type Ref = typeof import('./reference-doc');
 
-/** What `architect.ts` hands over: everything the agent needs that startup code already loaded. */
+/** What `mastro.ts` hands over: everything the agent needs that startup code already loaded. */
 export type ChatAgentDeps = KernelDeps &
 	Pick<Spend, 'adjustSpend' | 'recordSpend'> &
 	Pick<Core, 'deckCanon' | 'deckProfiles'> &
@@ -65,7 +65,7 @@ let refDocsTokens: Ref['refDocsTokens'];
 let deckOutputLang: ChatAgentDeps['deckOutputLang'];
 
 let ready: Promise<void> | null = null;
-/** Bind the dependencies. `architect.ts` awaits this before any other use. */
+/** Bind the dependencies. `mastro.ts` awaits this before any other use. */
 export function init(d: ChatAgentDeps): Promise<void> {
 	if (!ready) {
 		bindKernel(d);
@@ -120,7 +120,7 @@ export function agentSystemParts(source: string, grounding?: ChatGrounding, fact
 
 /** Can the selected OpenRouter model read images? From the model catalog, which the picker has
  *  already fetched; unknown reads as no, so the agent never promises a look it cannot take. */
-function modelSeesImages(model: ArchitectModel, catalog: { id: string; vision?: boolean }[]): boolean {
+function modelSeesImages(model: MastroModel, catalog: { id: string; vision?: boolean }[]): boolean {
 	try {
 		const id = model.openRouterModel();
 		return !!catalog.find((m) => m.id === id)?.vision;
@@ -150,11 +150,11 @@ function budgetText(m: { content?: unknown; tool_calls?: unknown }): { text: str
 	return { text: text + (m.tool_calls ? JSON.stringify(m.tool_calls) : ''), images };
 }
 
-export async function chatAgent(model: ArchitectModel, history: ChatTurn[], source: string, docs: ReferenceDoc[] | undefined, opts: ChatOptions | undefined): Promise<ChatResult | null> {
+export async function chatAgent(model: MastroModel, history: ChatTurn[], source: string, docs: ReferenceDoc[] | undefined, opts: ChatOptions | undefined): Promise<ChatResult | null> {
 	const grounding = opts?.grounding;
 	const last = history[history.length - 1];
 	// The model catalog, read at most once a turn and only when something needs it (the vision check, an alias lookup). It is fetched when a model
-	// connects (architect-model.js), so this normally finds it loaded; the wait is bounded (4 s) so a stalled fetch cannot hold the turn. The budget
+	// connects (mastro-model.js), so this normally finds it loaded; the wait is bounded (4 s) so a stalled fetch cannot hold the turn. The budget
 	// gate waits for the price itself (cloudBudgetBlock), in stop mode with a cap.
 	let catalogOnce: ReturnType<typeof boundedCatalog> | null = null;
 	const catalog = () => (catalogOnce ??= boundedCatalog(model));
@@ -253,7 +253,7 @@ export async function chatAgent(model: ArchitectModel, history: ChatTurn[], sour
 	// `cached` is null until a round reports it: a provider that sends no cache figure has told us nothing, and a 0 would read as
 	// "no cache hit" in the usage line and the trace (#3533 S02).
 	const used: { cost: number; prompt: number; completion: number; cached: number | null; reasoning: number; rounds: number; estimated?: boolean; costEstimated?: boolean } = { cost: 0, prompt: 0, completion: 0, cached: null, reasoning: 0, rounds: 0 };
-	const tally = (u: Parameters<NonNullable<Parameters<ArchitectModel['complete']>[0]['onUsage']>>[0]) => {
+	const tally = (u: Parameters<NonNullable<Parameters<MastroModel['complete']>[0]['onUsage']>>[0]) => {
 		used.rounds++;
 		used.cost += Number(u?.cost) || 0;
 		used.prompt = Number(u?.prompt_tokens) || 0;
@@ -577,7 +577,7 @@ const AGENT_TOKEN_SCALE = 1.45;
 /** A 5-minute cache write, as a fraction of base input; the chat's prefix is a 1-hour one. */
 const CACHE_WRITE_RATE = 1.25;
 const CACHE_WRITE_1H_RATE = 2;
-/** What a cached prompt-prefix read costs, as a fraction of base input (architect.ts). */
+/** What a cached prompt-prefix read costs, as a fraction of base input (mastro.ts). */
 const CACHE_READ_RATE = 0.1;
 
 // The status labels come from each tool's use-case manifest (chat.activity / chat.drafting).
@@ -621,5 +621,5 @@ export function isToolRefusal(message: string): boolean {
 }
 
 // `describeModelError` moved to `./model-error` so the theme and component faculties in
-// `architect.ts` (eager) can share it without pulling this lazy-only module in.
+// `mastro.ts` (eager) can share it without pulling this lazy-only module in.
 export { describeModelError };

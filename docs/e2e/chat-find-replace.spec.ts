@@ -61,7 +61,7 @@ test(`the chat finds a title and replaces it on one card the author applies at $
 	});
 	await gotoStudio(page);
 	await openChatAtWidth(page, w);
-	await page.getByRole('textbox', { name: 'Message the Architect' }).fill('add "today" to the first title');
+	await page.getByRole('textbox', { name: 'Message Mastro' }).fill('add "today" to the first title');
 	await page.getByRole('button', { name: 'Send', exact: true }).click();
 	const apply = page.getByRole('button', { name: /^Apply( all)?$/ });
 	await expect(apply).toBeVisible({ timeout: 30_000 });
@@ -120,7 +120,7 @@ test('the chat replaces by pattern, through the page’s Worker @crosswidth @gec
 	});
 	await gotoStudio(page);
 	await openChatAtWidth(page, w);
-	await page.getByRole('textbox', { name: 'Message the Architect' }).fill('add "today" to the first title');
+	await page.getByRole('textbox', { name: 'Message Mastro' }).fill('add "today" to the first title');
 	await page.getByRole('button', { name: 'Send', exact: true }).click();
 	const apply = page.getByRole('button', { name: /^Apply( all)?$/ });
 	await expect(apply).toBeVisible({ timeout: 30_000 });
@@ -175,7 +175,7 @@ for (const preserve of [true, false])
 		});
 		await gotoStudio(page);
 		await openChatAtWidth(page, w);
-		await page.getByRole('textbox', { name: 'Message the Architect' }).fill('rename the first word of the title');
+		await page.getByRole('textbox', { name: 'Message Mastro' }).fill('rename the first word of the title');
 		await page.getByRole('button', { name: 'Send', exact: true }).click();
 		const apply = page.getByRole('button', { name: /^Apply( all)?$/ });
 		await expect(apply).toBeVisible({ timeout: 30_000 });

@@ -67,8 +67,8 @@ describe('finding a fence in the engine’s HTML', () => {
     // four times (charCodeAt, copies, searches). A scan that looked for each opener's close from that opener reads
     // thousands per character on the unclosed run.
     const allow = {
-      [normalKey('<(\\/?)([a-zA-Z][a-zA-Z0-9-]*)', 'y')]: "@laticent/markup's tag reader: sticky at one `<`, a name of one class",
-      [normalKey('[>"\']', 'g')]: "@laticent/markup's tag-end search: one character class",
+      [normalKey('<(\\/?)([a-zA-Z][a-zA-Z0-9-]*)', 'y')]: "@laticent/ordito's tag reader: sticky at one `<`, a name of one class",
+      [normalKey('[>"\']', 'g')]: "@laticent/ordito's tag-end search: one character class",
     };
     const linear = (html, what) => {
       const { result, reads, scanned } = charReads(() => assertLinearRegexes(() => fenceBlocks(html, names('gantt')), { allow }).result);

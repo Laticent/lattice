@@ -24,7 +24,7 @@ import { chromium } from '../docs/node_modules/@playwright/test/index.mjs'; // t
 const require = createRequire(import.meta.url);
 const { buildPlayerHtml } = require('../lib/export/html-player.js');
 const { buildTrack } = require('@laticent/cadenza');
-const { timeline, unpack } = require('@laticent/ltt');
+const { timeline, unpack } = require('@laticent/battuta');
 
 /** A real, decodable WAV of `ms` milliseconds — a quiet 440 Hz tone, 8 kHz mono 16-bit. */
 function wavDataUri(ms) {

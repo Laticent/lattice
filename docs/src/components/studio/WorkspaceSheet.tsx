@@ -24,7 +24,6 @@ import { onViewportDebugEnabledChange, setViewportDebugEnabled, VIEWPORT_DEBUG_A
 import { onVizOverlayEnabledChange, setVizOverlayEnabled, VIZ_OVERLAY_AVAILABLE, vizOverlayEnabled } from '@/playground/viz-overlay-prefs';
 import { ChatModelSection, ImageReaderSection, ProvidersSection, VoiceModelSection } from './AiModelSections';
 import { disconnectAllProviders, } from './api-key';
-import { architectSpend, connectOpenRouter, setBudget, useArchitectStatus } from './architect';
 import { packBundle } from './asset-bundle';
 import { type BackupBusy, BackupRestore } from './BackupRestore';
 import { DeleteBtn } from './delete-btn';
@@ -36,6 +35,7 @@ import { KEY_PROVIDER_INFO } from './key-providers';
 import { LanguageSelect } from './LanguageSelect';
 import { useViewKey } from './live/follow-bus';
 import { describeLocalUse } from './local-quota';
+import { connectOpenRouter, mastroSpend, setBudget, useMastroStatus } from './mastro';
 import { AI_CONNECTIONS_LEAD, AI_MODELS_LEAD, AI_USED_BY, WORKSPACE_DEFAULT_TAB, WORKSPACE_HEADER, WORKSPACE_TABS, WorkspaceAiSection, WorkspaceGroupLabel, WorkspaceLead, WorkspaceSelectionLabel, type WorkspaceTab } from './panel-shells';
 import { listStoredScenes } from './scene-library';
 import { languageFor } from './studio-language';
@@ -322,7 +322,7 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 	}, []);
 	// Bump on open so the live status (incl. the authoritative account spend) re-fetches.
 	const [pulse, setPulse] = React.useState(0);
-	const ai = useArchitectStatus(pulse);
+	const ai = useMastroStatus(pulse);
 	// Only a connected model whose vendor takes an EXPLICIT cache breakpoint (Anthropic) can honor the
 	// switch — `withCachedSystem` no-ops for everyone else, and the auto-caching vendors (OpenAI,
 	// Google, DeepSeek, x-ai) cache server-side whatever this says. Gate the control rather than lie about it.
@@ -350,7 +350,7 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 	const [intentSearch, setIntentSearch] = React.useState(() => loadSettings().intentSearch);
 	const [storeInCloud, setStoreInCloud] = React.useState(false);
 	const [connecting, setConnecting] = React.useState(false);
-	const [spend, setSpend] = React.useState(() => architectSpend());
+	const [spend, setSpend] = React.useState(() => mastroSpend());
 	// Re-read with `spend`, which every recorded call refreshes.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: spend is the refresh trigger
 	const spendByUse = React.useMemo(() => readSpendByUse(), [spend]);
@@ -374,7 +374,7 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 	};
 	React.useEffect(() => {
 		if (open) {
-			setSpend(architectSpend());
+			setSpend(mastroSpend());
 			setPulse((p) => p + 1);
 		}
 	}, [open]);
@@ -1115,8 +1115,8 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 									<div className="flex items-center gap-2">
 										<label htmlFor="ws-cap" className="text-[12.5px] font-semibold text-[var(--text-heading)]">Your cap</label>
 										<span className="text-[12.5px] text-muted-foreground">$</span>
-										<input id="ws-cap" type="number" min={0} step={0.5} defaultValue={spend.cap || ''} placeholder="none" onBlur={(e) => { setBudget(Number(e.target.value) || null, spend.mode as 'alert' | 'stop'); setSpend(architectSpend()); }} className="w-[64px] rounded-md border border-border bg-background px-2 py-1 text-[12.5px] text-foreground outline-none focus:border-[var(--accent)]" />
-										<Select value={spend.mode} onValueChange={(v) => { setBudget(spend.cap || null, v as 'alert' | 'stop'); setSpend(architectSpend()); }}>
+										<input id="ws-cap" type="number" min={0} step={0.5} defaultValue={spend.cap || ''} placeholder="none" onBlur={(e) => { setBudget(Number(e.target.value) || null, spend.mode as 'alert' | 'stop'); setSpend(mastroSpend()); }} className="w-[64px] rounded-md border border-border bg-background px-2 py-1 text-[12.5px] text-foreground outline-none focus:border-[var(--accent)]" />
+										<Select value={spend.mode} onValueChange={(v) => { setBudget(spend.cap || null, v as 'alert' | 'stop'); setSpend(mastroSpend()); }}>
 											<SelectTrigger aria-label="Budget enforcement mode" className="ml-auto h-auto gap-2 border-border bg-background px-2 py-1 text-[12.5px] font-semibold text-[var(--text-heading)]">
 												<SelectValue />
 											</SelectTrigger>

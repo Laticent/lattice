@@ -251,7 +251,7 @@ test('the flanking rules’ punctuation is markdown-it’s at every code point',
 		const want = u.isMdAsciiPunct(c) || u.isPunctChar(String.fromCodePoint(c));
 		if (isPunct(c) !== want && bad.length < 10) bad.push(c.toString(16));
 	}
-	assert.deepEqual(bad, [], 'uc.micro moved: regenerate RANGES in docs/src/lib/segno-markdown/punct.ts from md.utils.isPunctChar');
+	assert.deepEqual(bad, [], 'uc.micro moved: regenerate RANGES in docs/src/lib/segno-languages/punct.ts from md.utils.isPunctChar');
 });
 
 test('`parseFromModel` is `md.parse` with the parse swapped, inline mode included', () => {

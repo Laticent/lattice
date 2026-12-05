@@ -1,7 +1,7 @@
 /**
  * Unit: lib/authoring/review-core.js (presentation review heuristics) and
  * lib/authoring/scorecard.js (deterministic deck scorecard). Both are pure,
- * browser-safe modules the Drawing Board's Architect panel runs client-side.
+ * browser-safe modules the Drawing Board's Coach panel runs client-side.
  */
 
 const { describe, test } = require('node:test');
@@ -804,7 +804,7 @@ describe('review-core: editorial + structural heuristics', () => {
 });
 
 describe('review-core: prose-density budgets (2026-06-30)', () => {
-  // densityOf injected the same way the Architect does, from a tiny catalog.
+  // densityOf injected the same way the Coach does, from a tiny catalog.
   const densityOf = (n) => ({
     'cards-grid': { axis: 'item', soft: 15, hard: 24, note: 'a card body is one short clause' },
   }[n] || null);

@@ -5,7 +5,7 @@
  *   lib/core/color.js + lib/theme/{derive,contrast,serialize,parse,gate,starters}.js
  *     →  docs/src/playground/theme-core.generated.js   (ESM, named exports)
  *
- * WHY a bundle (not a direct import like the Architect does with lint-core):
+ * WHY a bundle (not a direct import like Mastro does with lint-core):
  * lib/theme's modules `require()` each other, and Vite's DEV server does not
  * transform CJS `require` in arbitrary source files (it works only for
  * dependency-free leaf modules). esbuild bundling resolves the whole CJS graph

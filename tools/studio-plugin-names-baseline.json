@@ -25,10 +25,10 @@
       "katex": 4,
       "mermaid": 1
     },
-    "docs/src/components/studio/architect-agent.ts": {
+    "docs/src/components/studio/mastro-agent.ts": {
       "mermaid": 5
     },
-    "docs/src/components/studio/architect.ts": {
+    "docs/src/components/studio/mastro.ts": {
       "mermaid": 3
     },
     "docs/src/components/studio/asset-bundle.ts": {

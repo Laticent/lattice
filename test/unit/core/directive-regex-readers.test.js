@@ -109,7 +109,7 @@ function readersIn(file, rawText) {
 // [file, count, kind, reason]. Keep it sorted by file.
 const ALLOWED = [
   ['docs/src/components/studio/StudioMap.tsx', 1, 'guard', "a poster cache key: every carried (running-global) comment text before a slide; over-matching only retires a poster early, and `CARRIED_RECORD` beside it adds a record's `carry`"],
-  ['docs/src/components/studio/architect-agent.ts', 1, 'guard', "normalizes a component name the model passes to a tool, which may arrive as a pasted directive; it strips a `_class:` or an `@meta{layout=` prefix, and reads no slide"],
+  ['docs/src/components/studio/mastro-agent.ts', 1, 'guard', "normalizes a component name the model passes to a tool, which may arrive as a pasted directive; it strips a `_class:` or an `@meta{layout=` prefix, and reads no slide"],
   ['docs/src/components/studio/pane-probe.ts', 1, 'guard', "a cheap over-matching pane probe with its record arm, held to meta-door `parsePaneMarker` by pane-probe.test.ts (design \u00a75.4.1)"],
   ['docs/src/components/studio/split-slide.ts', 1, 'guard', "picks the directive comment lines to repeat on a split's second half; records are carried beside it through meta-door `isRecordOpener` (deck-ops.test.ts)"],
   ['docs/src/lib/compose/comment-block.ts', 2, 'guard', "Compose's security guard: refuses any pasted `_name`, `{` or `@meta{` comment, a strict pane marker excepted; slice C owns Compose and its pane marker form"],

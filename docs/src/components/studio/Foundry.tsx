@@ -22,7 +22,6 @@ import type { SingleSlideOptions } from '@/playground/single-slide-render';
 // `requiredTokenList().length`, deliberately not restated here), auditBoth →
 // live WCAG report, serializeTheme → a real themes/*.css.
 import { auditBoth, contrastRatio, deriveTheme, gateThemeCss, parseTheme, renameThemeDirective, resolveVars, STARTERS, serializeTheme, themeTokenMap, validateEssentials } from '@/playground/theme-core.generated.js';
-import { COMPONENT_EFFORTS, type ComponentEffort, type ComponentSimilar, connectOpenRouter, generateComponent, generateTheme, refineComponent, useArchitectStatus } from './architect';
 import { auditMeterRows, isUnchecked } from './audit-meter';
 import { CodeField } from './CodeField';
 import { type ComponentMeta, type StudioComponent, saveStudioComponent } from './component-library';
@@ -35,6 +34,7 @@ import { unreservedComponentName } from './library/reserved-classes';
 import { RESERVED_THEME_NAMES, unreservedName } from './library/reserved-names';
 import { findNameClash } from './library/save-guard.js';
 import { manifestJsonCompletion } from './manifest-complete';
+import { COMPONENT_EFFORTS, type ComponentEffort, type ComponentSimilar, connectOpenRouter, generateComponent, generateTheme, refineComponent, useMastroStatus } from './mastro';
 import { MotionStudio } from './motion/MotionStudio';
 import { useReferenceDoc } from './reference-doc-ui';
 import type { StudioScene } from './scene-library';
@@ -322,7 +322,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 	const [gen, setGen] = React.useState<'idle' | 'working'>('idle');
 	// Is a model connected (cloud or on-device)? When not, the AI bar grays out and
 	// offers a Connect affordance instead of a dead send button (floor = none).
-	const modelReady = useArchitectStatus().ready;
+	const modelReady = useMastroStatus().ready;
 	// Desktop shows the inspector as the right column; below desktop it renders
 	// inline under the selected row (so editing isn't a far-below scroll). Gated in
 	// JS (not CSS) so only ONE inspector is ever in the DOM.

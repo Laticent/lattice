@@ -1,4 +1,4 @@
-// Cadenza — the public surface. Framework-free, one dependency (@laticent/ltt, the format its
+// Cadenza — the public surface. Framework-free, one dependency (@laticent/battuta, the format its
 // tracks are written in): give it text, get
 // a timed caption track + a pure clock→word cursor + WebVTT/SRT out. It owns no
 // audio and no DOM. See the design ADR: engineering/decisions/2026-07-07-cadenza-caption-timeline.md
@@ -7,7 +7,7 @@
 // (playback, highlighting, deciding WHAT to say) is the consumer's job.
 
 export type { Narration } from './builder.js';
-// Fluent CONFIG front door — configure once (pace/acronyms/lang/rate/lexicon), emit many
+// Fluent CONFIG front door — configure once (pace/terms/lang/rate), emit many
 // (toTrack/toReader/toVtt/toSrt). Pure sugar over buildTrack/makeReader/toVtt/toSrt.
 export { narration } from './builder.js';
 export type { Pace, PaceName } from './cadence.js';
@@ -53,7 +53,7 @@ export type { Reader, ReaderOptions } from './reader.js';
 export { makeReader } from './reader.js';
 
 export { splitParagraphs, splitSentences, splitWords } from './segment.js';
-export type { LexiconMap, ResolveSymbolsOptions } from './symbols.js';
+export type { ResolveSymbolsOptions } from './symbols.js';
 export { resolveSymbols, SEPARATOR_GLYPHS, SYMBOL_SPEAK } from './symbols.js';
 export type { TermMap } from './terms.js';
 export type { BuildOptions, CaptionTrack, Cue, EmphasisSpan, Word } from './track.js';

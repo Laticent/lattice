@@ -81,9 +81,9 @@ const EXPECTED_UNCOMMITTED = new Set([
   'build-a11y-textures.js',
   'build-player-core.js',
   'build-player-prune.js',
-  // Measured 2026-09-24: its whole write set is docs/src/lib/ltt/dist/, which docs/.gitignore's
+  // Measured 2026-09-24: its whole write set is docs/src/lib/battuta/dist/, which docs/.gitignore's
   // `dist/` covers, exactly as it does for the four sibling library dists below.
-  'build-ltt-lib.js',
+  'build-battuta-lib.js',
   'build-cadenza-lib.js',
   'build-trama-lib.js',
   // Calco's write set is docs/src/lib/calco/dist/, covered by docs/.gitignore's `dist/`.
@@ -109,10 +109,10 @@ const EXPECTED_UNCOMMITTED = new Set([
   // Measured 2026-09-28: its whole write set is docs/src/lib/segno/dist/ (docs/.gitignore's
   // `dist/`); the committed notation.generated.ts is written by build-segno-grammar.js.
   'build-segno-lib.js',
-  // Its whole write set is docs/src/lib/markup/dist/, covered by docs/.gitignore's `dist/`.
-  'build-markup-lib.js',
-  // Its whole write set is docs/src/lib/segno-markdown/dist/, covered by docs/.gitignore's `dist/`.
-  'build-segno-markdown-lib.js',
+  // Its whole write set is docs/src/lib/ordito/dist/, covered by docs/.gitignore's `dist/`.
+  'build-ordito-lib.js',
+  // Its whole write set is docs/src/lib/segno-languages/dist/, covered by docs/.gitignore's `dist/`.
+  'build-segno-languages-lib.js',
   'build-suono-lib.js',
   // Its whole write set is docs/src/lib/tavola/dist/, covered by docs/.gitignore's `dist/`.
   'build-tavola-lib.js',
@@ -204,9 +204,9 @@ const EXPECTED_PR_OWNED = new Set([
   'build-spec-docs.js', // docs/src/content/docs/spec
   'build-anima-player.js', // lib/export
   'build-guide-player.js', // lib/export — the Guide for narrated exports (committed, like Anima's)
-  // Measured 2026-09-24: its whole write set is docs/src/lib/ltt/ltt.schema.json, which git
+  // Measured 2026-09-24: its whole write set is docs/src/lib/battuta/ltt.schema.json, which git
   // tracks — it is the generated half of guardrail G1, and build:check must compare it.
-  'build-ltt-schema.js', // docs/src/lib/ltt
+  'build-ltt-schema.js', // docs/src/lib/battuta
   // Measured 2026-09-20 against a timestamped tree: its whole write set is
   // lib/export/speech-projection-bundle.generated.mjs, which git tracks.
   'build-speech-projection-bundle.js', // lib/export

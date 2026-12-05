@@ -1,4 +1,4 @@
-import { splitSections } from '@laticent/markup';
+import { splitSections } from '@laticent/ordito';
 import { describe, expect, it } from 'vitest';
 import { emptySlidesOf } from './deck-export.js';
 

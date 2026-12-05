@@ -12,7 +12,7 @@ source: https://github.com/Laticent/lattice/pull/2691
 
 why now   — the author wants the chat to "do things" in Lattice, and asked what separates a skill from a tool.
             Today the line is: a SKILL is written know-how the model reads (`design/skills/*.md`, served by the
-            `read_guide` tool); a TOOL is a function our code runs when the model asks (`architect-agent.ts`
+            `read_guide` tool); a TOOL is a function our code runs when the model asks (`mastro-agent.ts`
             AGENT_TOOLS + ASSET_TOOLS: read_component, read_front_matter, read_guide, read_slides, edit_slides,
             set_front_matter, check_deck, list_assets, view_asset, caption_asset). Every tool today either READS or
             writes to a DRAFT the author must apply from the diff card; nothing the chat does escapes that card,
@@ -43,7 +43,7 @@ why now   — the author wants the chat to "do things" in Lattice, and asked wha
             and regenerate (check with tools/screenshot.js at 1440/820/390), and keeping the facts lock a separate
             control. Talk alone would have prevented the #2691 bug structurally, not through the prompt.
 where     — engineering/decisions/2026-10-05-studio-chat-agent.md (§3.2 tools, §5.1 threat model, §10 what it does not do);
-            docs/src/components/studio/architect-agent.ts (AGENT_TOOLS, createToolbox, EDIT_TOOLS);
+            docs/src/components/studio/mastro-agent.ts (AGENT_TOOLS, createToolbox, EDIT_TOOLS);
             design/skills/README.md.
 done when — a decision note that sorts candidate tools into three tiers (read freely; stage on the draft for the
             diff card; act only after an explicit confirm in the chat UI that the model cannot press), settles the mode

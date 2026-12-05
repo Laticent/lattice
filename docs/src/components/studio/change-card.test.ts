@@ -2,15 +2,15 @@
 // engineering/decisions/2026-11-19-chat-card-apply-undo.md §5).
 
 import { describe, expect, it } from 'vitest';
-import { sliceSlide, slideCount } from '@/components/studio/ai/architect-edits.js';
+import { sliceSlide, slideCount } from '@/components/studio/ai/mastro-edits.js';
 import { getFrontMatter } from '../../lib/front-matter';
-import { applyProposedEditsChecked } from './architect';
 import { applyRows, cardHistoryLabel, type RowState, reconcile, rowName, rowStates, toldLine, toldNote, undoRows } from './change-card';
+import { applyProposedEditsChecked } from './mastro';
 import type { ChatProposal } from './studio-store';
 
 const DECK = '---\ntheme: cuoio\n---\n\n# Title\n\n---\n\n## Revenue\n\nUp a bit.\n\n---\n\n## Costs\n\nUp too.\n\n---\n\n## Hiring\n\nSome.\n';
 type RawIn = { action: string; slide: number; body: string; key?: string; value?: string | null; block?: boolean };
-// The card row for a raw edit, by the same before/after rule as architect-agent's describeEdit.
+// The card row for a raw edit, by the same before/after rule as mastro-agent's describeEdit.
 const prop = (raw: RawIn): ChatProposal => {
 	const fm = raw.action === 'frontmatter';
 	const prev = fm ? getFrontMatter(DECK, raw.key ?? '') : undefined;
