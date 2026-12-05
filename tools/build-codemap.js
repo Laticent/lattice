@@ -122,6 +122,7 @@ const FOLDERS = {
   'docs/src/lib/vetrina-exemplars/': 'Exemplar walkthroughs and a stress battery that prove the Vetrina library on a host other than the Studio.',
   'docs/src/lib/vetrina-narration/': 'The seam that lets a Vetrina walkthrough narrate with Cadenza timing, with no audio needed.',
   // tools/
+  'tools/css-census/': 'Finds the rules in `dist/lattice.css` that no deck matches and what could produce their classes (`tools/css-census/run.sh`; 2026-12-05 CSS architecture note).',
   'tools/dom-bakeoff/': 'A measured bake-off of HTML parsers against the DOM contract the engine uses.',
   'tools/frame-lab/': 'Renders every component gallery in a frame you can narrow, to see whether it reflows well.',
   'tools/icon-font/': 'The Python step that turns the curated icon drawings into the Lattice Icons font (`npm run icons:font`).',
