@@ -21,8 +21,11 @@
      heads it showed (owner, 2026-12-05): `merge all`, `ship them`, `merge everything`, `land them`,
      and `ship it` when that question held one PR. A card level narrows it: `merge all very high`
      (VERY HIGH only), `ship the high ones` (HIGH and VERY HIGH), `merge only high` (HIGH only), and
-     `except #N` carves one out. As the whole message, a bare reply counts too: `all`, `very high`,
-     `high`, `only high`.
+     `except #N` / `but #N` / `skip #N` / `except low` carves out. The verb opens the sentence (after
+     "ok", "yes" or "go ahead") and only those objects follow it, so ordinary speech ("the merge risk is
+     very high", "we ship them weekly") approves nothing. As the whole message, a bare reply counts
+     too, when the merge question was the last thing the session asked: `all`, `very high`, `high`,
+     `only high`. Only a question the owner was really shown and answered counts.
   2. **Negation.** A negation, a stop or a condition earlier in the same sentence ("don't merge",
      "stop the merge", "if CI is green, merge"), a condition after it ("merge #N once CI is green"),
      a question ("did you merge #N?", "why did you merge #N"), or quoted text (a code span, "double

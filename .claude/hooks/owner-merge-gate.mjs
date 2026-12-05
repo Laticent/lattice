@@ -110,34 +110,44 @@ export function namedPrs(text) {
  * whole message, since "all" and "high" are everyday words.
  */
 const BARE = /^\s*(?:(?:yes|ok|okay|sure|go)[\s,!]+)?(?:(all|everything)(?:\s+of\s+them)?(?:\s+(very\s+high|high)(?:\s+(?:ones|prs|cards))?)?|(?:the\s+)?(very\s+high|high)(?:\s+(?:ones|prs|cards))?|(only\s+high|high\s+only))\s*[.!]*\s*$/i;
+const LEVEL_WORD = String.raw`(very\s+high|high)`;
+const GROUP_LEAD = String.raw`(?:(?:ok(?:ay)?|yes|yep|sure|great|good|please|go\s+ahead(?:\s+and)?|then|so|now|alright)[\s,!]*)*`;
+/**
+ * One sentence of a group approval: [lead] VERB OBJECT [only] [, except …] [please|now|thanks]. OBJECT is
+ * `it`, or all/them/everything/these/those/'em/the lot [of them] [very high|high [ones]], or [the|all
+ * [the]] very high|high [ones|prs|cards], or only [the] high [ones]. Groups: 1 it · 2 a level after
+ * "all" · 3 a level alone · 4 only-high · 5 a trailing "only" · 6 the carve-out.
+ */
+const GROUP_SENTENCE = new RegExp(
+  String.raw`^\s*${GROUP_LEAD}\b(?:merg(?:er?)?|ship|land)\s+(?:(it)|(?:them|all|everything|these|those|'?em|the\s+lot)(?:\s+of\s+them)?(?:\s+all)?(?:\s+(?:the\s+)?${LEVEL_WORD}(?:\s+(?:ones|prs|cards))?)?|(?:the\s+|all\s+(?:the\s+)?)?${LEVEL_WORD}(?:\s+(?:ones|prs|cards))?|only\s+(?:the\s+)?(high)(?:\s+(?:ones|prs|cards))?)(\s+only)?(?:\s*,?\s*(?:except|but(?:\s+not)?|excluding|apart\s+from|skip(?:ping)?|without|other\s+than|besides|not)\s+([^.!?]+?))?(?:\s*,?\s*(?:please|now|then|thanks|too))*\s*[.!]*\s*$`,
+  'i',
+);
 
 export function groupApprovals(text) {
   const t = unquoted(clean(text));
-  const ends = [...t.matchAll(SENTENCE_END)].map((m) => m.index);
   const out = [];
   const bare = BARE.exec(t);
   if (bare) {
     const lvl = (bare[2] || bare[3] || '').toLowerCase().replace(/\s+/, ' ');
     const levels = bare[4] ? ['HIGH'] : lvl === 'very high' ? ['VERY HIGH'] : lvl === 'high' ? ['HIGH', 'VERY HIGH'] : null;
-    out.push({ one: false, levels, except: [] });
+    out.push({ one: false, levels, except: [], exceptLevels: [], bare: true });
+    return out;
   }
-  for (const m of t.matchAll(new RegExp(VERB, 'gi'))) {
-    const start = Math.max(-1, ...ends.filter((e) => e < m.index)) + 1;
-    const stop = ends.find((e) => e >= m.index + m[0].length) ?? t.length;
-    const before = t.slice(start, m.index);
-    const rest = t.slice(m.index + m[0].length, stop);
-    if (/^\s*(?::\s*)?(?:PRs?\s*)?#?\d/.test(rest)) continue; // a numbered approval: namedPrs reads it
-    if (HOLD_BEFORE.test(before) || HOLD_AFTER.test(rest) || QUESTION_START.test(before) || t[stop] === '?') continue;
-    const head = rest.split(/\b(?:except|but\s+not|other\s+than|besides)\b/i)[0];
-    const veryHigh = /\bvery\s+high\b/i.test(head);
-    const onlyHigh = !veryHigh && /\bonly\s+(?:the\s+)?high\b|\bhigh\s+only\b/i.test(head);
-    const high = !veryHigh && /\bhigh\b/i.test(head);
-    const levels = veryHigh ? ['VERY HIGH'] : onlyHigh ? ['HIGH'] : high ? ['HIGH', 'VERY HIGH'] : null;
-    const all = /^\s*(?:them|all|everything|these|those|'?em)\b|^\s*the\s+lot\b|\bones\b/i.test(head);
-    const one = /^\s*it\b/i.test(head);
-    if (!all && !one && !levels) continue;
-    const except = [...rest.slice(head.length).matchAll(/#?(\d{3,})/g)].map((x) => Number(x[1]));
-    out.push({ one: one && !all && !levels, levels, except });
+  // Strict grammar, one sentence at a time (checker, 2026-12-05: "the merge risk is very high" and "we
+  // ship them weekly" approved PRs). The verb opens the sentence (after "ok", "yes", "go ahead"…) and
+  // only a fixed object may follow; anything else is ordinary speech and approves nothing.
+  const ends = [-1, ...[...t.matchAll(SENTENCE_END)].map((m) => m.index), t.length];
+  for (let i = 0; i + 1 < ends.length; i++) {
+    const g = GROUP_SENTENCE.exec(t.slice(ends[i] + 1, ends[i + 1]));
+    if (!g || t[ends[i + 1]] === '?') continue;
+    const [, it, lvlAfter, lvlAlone, onlyHigh, onlyTail, carve] = g;
+    const lvl = String(lvlAfter || lvlAlone || '').toLowerCase().replace(/\s+/, ' ');
+    const levels = onlyHigh || (lvl === 'high' && onlyTail) ? ['HIGH'] : lvl === 'very high' ? ['VERY HIGH'] : lvl === 'high' ? ['HIGH', 'VERY HIGH'] : null;
+    const except = carve ? PR_NUMBERS(carve) : [];
+    const exceptLevels = carve ? [...carve.matchAll(/\b(very\s+high|high|medium|low)\b/gi)].map((m) => m[1].toUpperCase().replace(/\s+/, ' ')) : [];
+    // A carve-out that names neither a PR nor a level is not understood: approve nothing.
+    if (carve && !except.length && !exceptLevels.length) continue;
+    out.push({ one: Boolean(it), levels, except, exceptLevels, bare: false });
   }
   return out;
 }
@@ -222,17 +232,37 @@ export function revocations(text) {
 /** A clear stop anywhere in a sentence (not a bare "not" or "no", which ordinary speech is full of). */
 const CLEAR_STOP = /\b(?:stop|hold|wait|pause|halt|cancel|abort|freeze|not\s+(?:yet|ready|now)|hang\s+on|scratch\s+that|nvm|never\s*mind|don'?t|do\s+not)\b/i;
 
+/** True when the session asked anything between two times: another question, or text ending in "?". PURE. */
+function askedBetween(rows, from, to) {
+  return rows.some((r) => {
+    if (r?.type !== 'assistant' || r.isSidechain || !Array.isArray(r.message?.content)) return false;
+    const at = Date.parse(r.timestamp);
+    if (!(at > from && at < to)) return false;
+    if (r.message.content.some((c) => c?.type === 'tool_use' && c.name === 'AskUserQuestion')) return true;
+    return /\?\s*$/.test(textOf(r));
+  });
+}
+
 /**
  * Every merge question the session asked (tools/merge-question.mjs builds them: "Which PRs should merge?",
  * one option per PR reading "merge #N …", its card level in the description), oldest first, as
  * { at, prs: [{ pr, level }] }. PURE.
  */
 export function mergeQuestions(rows) {
+  // Only a question the owner was really asked: the session's own call with no pre-filled answers
+  // (askedByUs), whose result came back without an error or a refusal (checker, 2026-12-05: a hidden or
+  // refused question listing another PR must not set what "merge all" covers).
+  const asked = askedByUs(rows);
+  const answered = new Set();
+  for (const r of rows) {
+    if (r?.type !== 'user' || r.isSidechain || !isToolResult(r) || r.permissionDecision?.decision === 'deny') continue;
+    for (const x of r.message.content) if (x?.type === 'tool_result' && !x.is_error) answered.add(x.tool_use_id);
+  }
   const out = [];
   for (const r of rows) {
     if (r?.type !== 'assistant' || r.isSidechain || !Array.isArray(r.message?.content)) continue;
     for (const c of r.message.content) {
-      if (c?.type !== 'tool_use' || c.name !== 'AskUserQuestion') continue;
+      if (c?.type !== 'tool_use' || c.name !== 'AskUserQuestion' || !asked.has(c.id) || !answered.has(c.id)) continue;
       const prs = [];
       for (const q of c.input?.questions || []) {
         if (!/^\s*Which PRs should merge\?/i.test(String(q?.question || ''))) continue;
@@ -347,7 +377,9 @@ export function approvedAt(rows, pr) {
     for (const g of groupApprovals(o.text)) {
       const q = latestQuestion(o.at);
       if (!q) continue;
-      const covered = q.prs.filter((x) => (!g.levels || g.levels.includes(x.level)) && !g.except.includes(x.pr));
+      // A bare "all" / "high" answers the merge question only when nothing was asked since it.
+      if (g.bare && askedBetween(rows, q.at, o.at)) continue;
+      const covered = q.prs.filter((x) => (!g.levels || g.levels.includes(x.level)) && !g.except.includes(x.pr) && !g.exceptLevels.includes(x.level));
       if (g.one && covered.length !== 1) continue;
       if (covered.some((x) => x.pr === pr)) times.push(q.at);
     }

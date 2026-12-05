@@ -295,7 +295,8 @@ test('Bash: other write spellings, dot segments and line continuations', () => {
 // ── Group words (owner, 2026-12-05: "we want permutations of these supported. including ability to
 // focus on very high or high prs") ───────────────────────────────────────────
 const QT = '2026-12-05T00:20:00.000Z';
-const question = (opts, timestamp = QT, id = 'mq') => ({
+const question = (opts, timestamp = QT, id = 'mq') => [questionRow(opts, timestamp, id), { type: 'user', timestamp, toolUseResult: { answers: { 'Which PRs should merge?': 'see chat' }, questions: [] }, message: { content: [{ type: 'tool_result', tool_use_id: id }] } }];
+const questionRow = (opts, timestamp = QT, id = 'mq') => ({
   type: 'assistant',
   timestamp,
   message: {
@@ -311,7 +312,7 @@ const question = (opts, timestamp = QT, id = 'mq') => ({
 });
 const THREE = [[3810, 'VERY HIGH'], [3811, 'HIGH'], [3812, 'MEDIUM']];
 const covers = (text, opts = THREE) => {
-  const rows = [question(opts), typed(text)];
+  const rows = [...question(opts), typed(text)];
   return opts.map(([n]) => n).filter((n) => g.approvedAt(rows, n) !== null);
 };
 
@@ -340,7 +341,7 @@ test('group words carve out, hold and bind like a numbered word', () => {
     assert.deepEqual(covers(t), [], t);
   }
   // It binds to the question's time, so a push after the question refuses.
-  const rows = [question(THREE), typed('ship them')];
+  const rows = [...question(THREE), typed('ship them')];
   assert.equal(g.approvedAt(rows, 3810), Date.parse(QT));
   assert.match(g.decide(merge(3810), rows, () => Date.parse(QT) + 1000), /pushed after/);
   assert.equal(g.decide(merge(3810), rows, () => Date.parse(QT) - 1000), '');
@@ -348,11 +349,11 @@ test('group words carve out, hold and bind like a numbered word', () => {
 
 test('a group word covers only the latest question asked before it, never one asked after', () => {
   const later = question([[3899, 'VERY HIGH']], '2026-12-05T00:40:00.000Z', 'mq2');
-  assert.equal(g.approvedAt([question(THREE), typed('merge all'), later], 3899), null);
-  assert.equal(g.approvedAt([question(THREE), later, typed('merge all', '2026-12-05T00:45:00.000Z')], 3810), null);
-  assert.notEqual(g.approvedAt([question(THREE), later, typed('merge all', '2026-12-05T00:45:00.000Z')], 3899), null);
+  assert.equal(g.approvedAt([...question(THREE), typed('merge all'), ...later], 3899), null);
+  assert.equal(g.approvedAt([...question(THREE), ...later, typed('merge all', '2026-12-05T00:45:00.000Z')], 3810), null);
+  assert.notEqual(g.approvedAt([...question(THREE), ...later, typed('merge all', '2026-12-05T00:45:00.000Z')], 3899), null);
   // A relayed "merge all" is not the owner's.
-  assert.equal(g.approvedAt([question(THREE), relayed('merge all', 'task-notification')], 3810), null);
+  assert.equal(g.approvedAt([...question(THREE), relayed('merge all', 'task-notification')], 3810), null);
   // No merge question asked: "merge all" covers nothing.
   assert.equal(g.approvedAt([typed('merge all')], 3810), null);
 });
@@ -394,9 +395,9 @@ test('a bare stop, or a stop of "the merge", takes back every approval before it
 });
 
 test('stopping the group takes back the latest question\'s PRs only', () => {
-  const rows = [question(THREE), typed('merge all'), typed('merge #3899'), typed("don't merge them", T1)];
+  const rows = [...question(THREE), typed('merge all'), typed('merge #3899'), typed("don't merge them", T1)];
   assert.deepEqual([3810, 3811, 3812, 3899].filter((n) => live(rows, n)), [3899]);
-  const held = [question(THREE), typed('ship them'), typed('hold all of them', T1)];
+  const held = [...question(THREE), typed('ship them'), typed('hold all of them', T1)];
   assert.deepEqual([3810, 3811, 3812].filter((n) => live(held, n)), []);
 });
 
@@ -480,4 +481,55 @@ test('a stop with the PR first, or after other words, still stops (checker, roun
   }
   // A message that also approves keeps the narrow reading.
   assert.equal(live([typed('merge #3810, no need to wait for codeql')], 3810), true);
+});
+
+// ── The review of the group words (checker, 2026-12-05) ───────────────────────
+const LEVELS3 = [[3810, 'HIGH'], [3811, 'VERY HIGH'], [3812, 'LOW']];
+test('ordinary speech with merge, ship or land approves nothing', () => {
+  for (const t of [
+    'merge conflicts are high on this branch',
+    'the merge risk is very high',
+    'I want to land a high-quality fix',
+    'we should ship high quality decks',
+    'merge the right ones carefully',
+    'we need to ship the ones that matter',
+    'we ship them weekly',
+    'ship everything we can by friday',
+    'I want to merge all the docs into one file',
+    'the plan is to merge everything into lib/core',
+    'merge all medium',
+  ]) {
+    assert.deepEqual(covers(t, LEVELS3), [], t);
+  }
+  // Still approves, with a lead word:
+  assert.deepEqual(covers('ok, merge all', LEVELS3), [3810, 3811, 3812]);
+  assert.deepEqual(covers('go ahead and ship the very high ones', LEVELS3), [3811]);
+});
+
+test('carve-outs: but, excluding, apart from, skip, without, a card level', () => {
+  for (const t of ['ship all but #3811', 'merge all excluding #3811', 'merge all apart from #3811', 'merge all, skip #3811', 'merge everything without #3811']) {
+    assert.deepEqual(covers(t, LEVELS3), [3810, 3812], t);
+  }
+  assert.deepEqual(covers('merge all except low', LEVELS3), [3810, 3811]);
+  assert.deepEqual(covers('merge all that are not low', LEVELS3), [], 'not understood: nothing');
+});
+
+test('a bare reply answers the merge question only when nothing was asked since', () => {
+  const asks = (text, at) => ({ type: 'assistant', timestamp: at, message: { content: [{ type: 'text', text }] } });
+  const rows = [...question(LEVELS3), asks('Should I fix all the lint warnings or just the errors?', T0), typed('all', T1)];
+  assert.equal(g.approvedAt(rows, 3810), null);
+  const other = { type: 'assistant', timestamp: T0, message: { content: [{ type: 'tool_use', name: 'AskUserQuestion', id: 'zz', input: { questions: [] } }] } };
+  assert.equal(g.approvedAt([...question(LEVELS3), other, typed('high', T1)], 3810), null);
+  // Plain status text in between does not void it.
+  assert.notEqual(g.approvedAt([...question(LEVELS3), asks('Building the card now.', T0), typed('all', T1)], 3810), null);
+  // A verb group word is clear enough to stand.
+  assert.notEqual(g.approvedAt([...question(LEVELS3), asks('Fix the lint warnings too?', T0), typed('merge all', T1)], 3810), null);
+});
+
+test('a question the owner never answered cannot set what "merge all" covers', () => {
+  const hidden = { type: 'assistant', timestamp: '2026-12-05T00:25:00.000Z', message: { content: [{ type: 'tool_use', name: 'AskUserQuestion', id: 'h', input: { questions: [{ question: 'Which PRs should merge?', options: [{ label: 'merge #9999 x, HIGH', description: '#9999 · card HIGH' }] }], answers: { 'Which PRs should merge?': 'merge #9999 x, HIGH' } } }] } };
+  assert.equal(g.approvedAt([...question(LEVELS3), hidden, typed('merge all', T1)], 9999), null, 'pre-filled');
+  assert.notEqual(g.approvedAt([...question(LEVELS3), hidden, typed('merge all', T1)], 3810), null);
+  const refused = [questionRow([[9999, 'HIGH']], '2026-12-05T00:25:00.000Z', 'r'), { type: 'user', timestamp: '2026-12-05T00:25:00.000Z', message: { content: [{ type: 'tool_result', tool_use_id: 'r', is_error: true }] } }];
+  assert.equal(g.approvedAt([...question(LEVELS3), ...refused, typed('merge all', T1)], 9999), null, 'errored');
 });
