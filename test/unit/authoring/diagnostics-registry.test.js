@@ -1,12 +1,9 @@
 /**
- * The Diagnostic Protocol's rule registry (spec/diagnostics.md §3) against the code that emits
- * the rules.
+ * The linter's rule list (lib/authoring/rules.md) against the code that emits the rules.
  *
- * Why this file exists: the spec called its registry "frozen" and listed 13 rule IDs, while the
- * reference implementation emitted 178. Nothing compared the two, so every new rule landed in
- * code with tests of its own and the spec quietly fell behind
- * (engineering/decisions/2026-10-08-spec-audit.md §4.1). This test is the comparison. It fails
- * when the code emits a rule ID the registry does not list, when the registry lists one the code
+ * Why this file exists: a written list of rules falls behind the code unless something compares
+ * the two (engineering/decisions/2026-10-08-spec-audit.md §4.1). This test is the comparison. It
+ * fails when the code emits a rule ID the list does not name, when the list names one the code
  * no longer emits, when a run-time family (`unknown-${key}`) has no `<…>` row, or when a finding
  * uses a severity §2 does not define.
  *
@@ -28,12 +25,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const SPEC = path.join(ROOT, 'spec', 'diagnostics.md');
 /**
- * The reference linter's pre-1.0 migration rules: the owner's backstop for decks written before 1.0, kept out of
- * every spec (owner, 2026-12-05: "legacy baggage has no place" in the spec) and removed after the 1.0 release.
+ * The linter's rules, beside its code (owner, 2026-12-05: only the protocol belongs in the spec). Its last section
+ * holds the pre-1.0 migration rules, kept for the owner's own decks and removed after the 1.0 release.
  */
-const MIGRATION = path.join(ROOT, 'lib', 'authoring', 'pre-1.0-migration.md');
+const RULES = path.join(ROOT, 'lib', 'authoring', 'rules.md');
+const MIGRATION_HEADING = '\n## Pre-1.0 migration rules';
 
 /** Every file that emits findings in the protocol's shape. */
 const EMITTERS = [
@@ -51,12 +48,11 @@ const EMITTERS = [
 
 const SEVERITIES = ['error', 'warning', 'info', 'suggestion'];
 
-/** §3's rows: each ID with its severities and its autofix mark; families (`<…>`) as regexes. PURE. */
-function parseRegistry(md) {
-  const start = md.indexOf('## 3. ');
-  const end = md.indexOf('\n## 4. ', start);
-  assert.ok(start >= 0 && end > start, 'spec/diagnostics.md has no §3 … §4 span');
-  return parseRows(md.slice(start, end));
+/** rules.md split in two: the rules, and the pre-1.0 migration section after them. PURE. */
+function parseRuleFile(md) {
+  const cut = md.indexOf(MIGRATION_HEADING);
+  assert.ok(cut > 0, `lib/authoring/rules.md has no "${MIGRATION_HEADING.trim()}" section`);
+  return { rules: parseRows(md.slice(0, cut)), migration: parseRows(md.slice(cut)) };
 }
 
 /** Every registry row in a Markdown text, the shape §3 and the migration file share. PURE. */
@@ -230,35 +226,41 @@ function readCode() {
   return code;
 }
 
-/** The spec's §3 and the migration file as one registry; an ID in both is a defect. PURE. */
+/** The rules and the migration section as one list; an ID in both is a defect. PURE. */
 function joinRegistries(spec, migration) {
   const twice = [...migration.rows.keys()].filter((id) => spec.rows.has(id));
-  assert.deepEqual(twice, [], 'a rule ID listed in both spec/diagnostics.md §3 and lib/authoring/pre-1.0-migration.md');
+  assert.deepEqual(twice, [], 'a rule ID listed both as a rule and as a pre-1.0 migration rule in lib/authoring/rules.md');
   return { rows: new Map([...spec.rows, ...migration.rows]), families: [...spec.families, ...migration.families] };
 }
 
-describe('the Diagnostic Protocol registry (spec/diagnostics.md §3)', () => {
-  const specRegistry = parseRegistry(fs.readFileSync(SPEC, 'utf8'));
-  const migration = parseRows(fs.readFileSync(MIGRATION, 'utf8'));
+describe('the linter\'s rule list (lib/authoring/rules.md)', () => {
+  const { rules: specRegistry, migration } = parseRuleFile(fs.readFileSync(RULES, 'utf8'));
   const registry = joinRegistries(specRegistry, migration);
   const code = readCode();
 
-  test('no spec names a pre-1.0 migration rule', () => {
-    // The specs describe 1.0 only. A migration rule ID in one of them is a pre-1.0 form back in the spec.
+  // A rule ID that is also an LFM word the specs must name: `focus-steps` is a record field (LFM 1.0 §2.3) and the
+  // rule that checks it.
+  const ALSO_LFM_WORDS = new Set(['focus-steps']);
+  test('no spec names a linter rule', () => {
+    // The specs hold the protocol only; the rules belong to the linter (owner, 2026-12-05). A rule ID in a spec
+    // ties the spec to one linter's list, and a migration rule ID there is a pre-1.0 form back in the spec.
     // LPM.md is a 0.x draft the site does not publish.
     const specs = fs.readdirSync(path.join(ROOT, 'spec')).filter((f) => f.endsWith('.md') && f !== 'LPM.md');
-    assert.ok(migration.rows.size >= 20, `the migration file lists ${migration.rows.size} rules`);
+    assert.ok(migration.rows.size >= 20 && specRegistry.rows.size >= 150, 'rules.md lost its rows');
     const named = [];
     for (const f of specs) {
       const text = fs.readFileSync(path.join(ROOT, 'spec', f), 'utf8');
-      for (const id of migration.rows.keys()) if (new RegExp(`\`${id}\``).test(text)) named.push(`${f}: ${id}`);
+      for (const id of registry.rows.keys()) {
+        if (ALSO_LFM_WORDS.has(id)) continue;
+        if (new RegExp(`\`${id}\``).test(text)) named.push(`${f}: ${id}`);
+      }
     }
     assert.deepEqual(named, []);
   });
 
-  test('a rule listed in both the spec and the migration file fails (failing arm)', () => {
+  test('a rule listed both as a rule and as a migration rule fails (failing arm)', () => {
     const both = { rows: new Map([['unknown-finish', { severities: new Set(['warning']), autofix: true }]]), families: [] };
-    assert.throws(() => joinRegistries(specRegistry, both), /in both/);
+    assert.throws(() => joinRegistries(specRegistry, both), /both as a rule/);
   });
 
   test('lists every rule ID the code emits, and only those, with the right severity and autofix', () => {

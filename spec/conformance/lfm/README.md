@@ -21,8 +21,7 @@ Each case is two files with the same name:
   "spec": "LFM-1.0",
   "section": "3.2",
   "L0": { "visible": ["…"], "hidden": ["…"], "rules": 2, "codeBlocks": ["mermaid"] },
-  "L1": { "slideCount": 3, "deck": { "drawing": "sketch" }, "slides": [{ "component": "checklist" }] },
-  "L2": { "findings": [{ "rule": "unknown-finish", "severity": "warning", "slide": 0 }] }
+  "L1": { "slideCount": 3, "deck": { "drawing": "sketch" }, "slides": [{ "component": "checklist" }] }
 }
 ```
 
@@ -36,11 +35,11 @@ the first version, so no case carries `until` yet, and the reference implementat
 
 When many small decks check one rule, a case is a table instead: `<name>.json` alone, with
 `rows` in place of the deck. Each row carries its own `name`, its deck as `source`, and its
-own `L0`, `L1` and `L2`.
+own `L0` and `L1`.
 
 ```json
 { "title": "…", "spec": "LFM-1.0", "section": "4.2",
-  "rows": [{ "name": "card-lift: off", "source": "---\ncard-lift: off\n---\n\n## A\n", "L2": { "findings": [] } }] }
+  "rows": [{ "name": "card-lift: off", "source": "---\ncard-lift: off\n---\n\n## A\n", "L1": { "slideCount": 1 } }] }
 ```
 
 ### L0: what a CommonMark host shows
@@ -76,10 +75,11 @@ host does.
 `slides` is matched by position: entry `i` checks slide `i + 1`, and a deck may have more slides
 than the case lists.
 
-### L2: the findings a tool emits
+### What these cases do not check: lint findings
 
-`findings` is the exact set of findings, each as `rule`, `severity` and `slide` (Diagnostic
-Protocol §1). Order does not matter. An empty list means the deck must lint clean.
+Which findings a linter emits, and under which rule IDs, belong to that linter (Diagnostic
+Protocol §3), so no case here pins one. Lattice's linter keeps its own cases, in the same format
+with an `L2` level, in `test/fixtures/lint-cases/`.
 
 ## Running them
 

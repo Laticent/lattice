@@ -47,7 +47,7 @@ nothing to do with charts, themes or timing.
 
 ## 3. Vocabulary lives in registries
 
-A **registry** is a JSON file, published with the spec, that lists names a spec's grammar accepts: components, modifiers, record fields, registers and their words, fences, rule IDs,
+A **registry** is a JSON file, published with the spec, that lists names a spec's grammar accepts: components, modifiers, record fields, registers and their words, fences,
 theme tokens. A spec cites its registries and never copies their lists into its prose. One exception in 1.0: the
 Diagnostic Protocol's rule table (diagnostics §3) is its rule registry, kept in the spec until a later minor
 publishes it as a JSON file.
@@ -78,7 +78,7 @@ files only grow; neither is regenerated from the live registries.
 
 ## 4. Names outside the spec carry a prefix
 
-A name with no prefix (`finish`, `@note`, `unknown-key`) is reserved for the spec and its registries. Anyone else
+A name with no prefix (`finish`, `@note`) is reserved for the spec and its registries. Anyone else
 who adds a front-matter key, a note or a rule ID gives it a prefix that names its owner:
 
 | Kind | Example | In 1.0 |
@@ -135,7 +135,7 @@ A tool that writes a document back (an editor, an export, a migration) MUST keep
 fence as it found it. A spec MAY name a part of its file as regenerated metadata (the `.lattice` manifest,
 [LATTICE-FILE §3](./LATTICE-FILE-1.0.md)); a writer rebuilds that part and MAY drop a field it does not know there.
 
-A linter SHOULD report an unknown name with no prefix (`unknown-key`, a warning), because that is how a misspelled key
+A linter SHOULD report an unknown name with no prefix as a warning, because that is how a misspelled key
 (`finsh: halo`) is caught. It SHOULD NOT report a name with a prefix that a loaded plugin owns.
 
 ## 6. A document MAY state its version

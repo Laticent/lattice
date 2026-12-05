@@ -19,19 +19,21 @@ dependencies. The vocabulary is *injected* (Node builds it from manifests;
 the browser passes a precomputed one) — never `require` the component
 catalog from `lint-core`.
 
-**A new rule ID needs a row in the spec.** Every rule ID that `lint-core`,
+**A new rule ID needs a row in `rules.md`.** The rules belong to the linter, not
+the spec (the spec holds only the protocol). Every rule ID that `lint-core`,
 `review-core`, the flowchart or hub-spoke kernels, or `tools/lint-deck.js` can emit
-is listed in `spec/diagnostics.md` §3, and
+is listed in `rules.md`, and
 `test/unit/authoring/diagnostics-registry.test.js` fails until the new ID has a
 row there (with its severity, whether it can autofix, and what it catches). An ID
 generated at run time (`` `unknown-${key}` ``) gets one `<…>` family row instead.
-The test also fails when the registry lists an ID the code no longer emits, or when
+The test also fails when the list names an ID the code no longer emits, or when
 a row's Severity or Autofix cell disagrees with what the code can produce. It reads
 the code statically: a rule ID set through a variable passes only where its
 `SANCTIONED_RULE_PASSTHROUGHS` list says where the ID really comes from.
 A rule that only catches a pre-1.0 form (a renamed key, an old directive comment) goes in
-`pre-1.0-migration.md` instead, never in a spec; that file is removed after 1.0.
-Then run `npm run docs:spec` to refresh the site's copy.
+the file's last section, "Pre-1.0 migration rules", removed after 1.0. No spec names a
+rule ID; the same test checks that. The linter's own conformance cases (the exact
+findings for a deck) are in `test/fixtures/lint-cases/`.
 
 **The fix API** (spec/diagnostics.md §4 states the contract these meet):
 

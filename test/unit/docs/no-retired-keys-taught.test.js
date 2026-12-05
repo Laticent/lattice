@@ -78,10 +78,6 @@ const SANCTIONED = {
     why: "the `lattice migrate notes` table lists the old forms it rewrites; the row's left column is the input",
     keys: { say: 1 },
   },
-  'docs/src/content/docs/spec/diagnostics.md': {
-    why: 'the diagnostics table names `say:` as an unknown `terms:` field, not the retired deck key.',
-    keys: { say: 1 },
-  },
   'docs/src/content/catalog/libraries/suono.md': {
     why: "`tone:${hz}` is a JavaScript template string, the audio example's cache key, not the retired deck key (now `status-shape:`)",
     keys: { tone: 1 },

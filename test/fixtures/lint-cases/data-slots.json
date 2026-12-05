@@ -1,0 +1,46 @@
+{
+ "title": "A span in a declared data slot belongs to that slot: it is never notation, the slot's own grammar reports it, and outside every slot it is notation again",
+ "spec": "LFM-1.0",
+ "section": "5.1",
+ "rows": [
+  {
+   "name": "a record the slot cannot read is the slot's finding, not a pill's",
+   "source": "<!-- @meta{layout=flowchart} -->\n\n## A\n\n- Start `{A|B}`\n  - End\n- End\n",
+   "L2": {
+    "findings": [
+     {
+      "rule": "flowchart-unknown-modifier",
+      "severity": "warning",
+      "slide": 1
+     }
+    ]
+   }
+  },
+  {
+   "name": "the same row on a state chart",
+   "source": "<!-- @meta{layout=state-chart} -->\n\n## A\n\n- Idle `{A|B}`\n  - Busy\n- Busy\n",
+   "L2": {
+    "findings": [
+     {
+      "rule": "flowchart-unknown-modifier",
+      "severity": "warning",
+      "slide": 1
+     }
+    ]
+   }
+  },
+  {
+   "name": "with no data slot the same rows are pills, and the bad one is a pill finding",
+   "source": "## A\n\n- Start `{diamond, c2}`\n- End `{done}`\n- Other `{A|B}`\n",
+   "L2": {
+    "findings": [
+     {
+      "rule": "pill-literal",
+      "severity": "warning",
+      "slide": 1
+     }
+    ]
+   }
+  }
+ ]
+}

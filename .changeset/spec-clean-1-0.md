@@ -2,10 +2,15 @@
 "@laticent/lattice": patch
 ---
 
-The published specs now describe Lattice 1.0 alone, with no retired keys, old spellings or pre-1.0 draft history.
+The published specs now describe Lattice 1.0 alone, as contracts: no pre-1.0 forms, no implementation detail, no Marp rules.
 
-LFM 1.0, the Diagnostic Protocol, LTT 1.0 and EXTENDING 1.0 drop every pre-1.0 form: directive comments,
-renamed keys, the `latticeplot` alias, Marp's `![bg]` keywords, old note keys, and the change-log rows for the drafts
-before 1.0. Each spec's history is one row, the first published version. The 1.x rules for retiring a key after 1.0
-stay. The reference linter's 31 pre-1.0 migration rules still run, but the spec no longer lists them: they move to
-`lib/authoring/pre-1.0-migration.md`, to be removed after 1.0, and a test keeps their IDs out of every spec.
+- Every spec drops its pre-1.0 forms (directive comments, renamed keys, the `latticeplot` alias, Marp's `![bg]`,
+  old note keys) and its pre-1.0 draft history; each history is one row, the first published version.
+- LFM, the Diagnostic Protocol, LTT, EXTENDING, SEGNO and LATTICE-FILE say "a reader", not "the engine", and write
+  their defaults and value lists into the spec.
+- The Diagnostic Protocol holds the protocol only: the finding shape, severities, fix rules and how rule IDs stay
+  stable. The list of rules moves to the linter's own `lib/authoring/rules.md`, and the linter's expected-finding
+  cases move to `test/fixtures/lint-cases/`.
+- Rules the specs had left open now have one answer: a slide tagged both ways in a lens is hidden; a chart's list
+  and table are its data; an unknown theme renders as `cuoio` with a warning; a narrated player schedules from the
+  timeline; an LTT file names its time unit and its time fields carry no unit; a `.lattice` file has no size limit.

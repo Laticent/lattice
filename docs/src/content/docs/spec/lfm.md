@@ -82,7 +82,7 @@ authoring tool can validate against it; a renderer still ignores one (below). Th
   ([EXTENDING §6](https://github.com/Laticent/lattice/blob/main/spec/EXTENDING-1.0.md)). A version line that is not a version is refused, never read as 1.0.
 - **An unknown key** (one neither this spec nor its registries name) MUST NOT change the render. A tool that writes
   the deck back (an editor, an export, a migration) MUST keep it as it found it. An L2 tool SHOULD report it as
-  `unknown-key`, a warning, because that is how a misspelled key (`finsh: halo`) is caught.
+  a warning, because that is how a misspelled key (`finsh: halo`) is caught.
 - **A prefixed key** (`acme.tally: 3`) belongs to the plugin of that name and is reserved for it
   ([EXTENDING §4](https://github.com/Laticent/lattice/blob/main/spec/EXTENDING-1.0.md)); an L2 tool does not report it. In LFM 1.0 a reader MAY ignore every prefixed
   key: reading one is a 1.x addition.
@@ -134,14 +134,14 @@ item, a blockquote or another HTML block), whose body starts `@meta{`:
   (`focus-steps`, `pane`, `lens`, …).
 - A record sets its own slide. `carry` makes it run on to every later slide.
 - `lens` is the slide's reader-lens tag, with the Lens profile's value (§6.1). Two records that set one field on a slide resolve as
-  any repeated field does: the last one wins, and an L2 tool reports the repeat (`meta-record`).
+  any repeated field does: the last one wins, and an L2 tool reports the repeat.
 - **Only a record sets a slide.** A comment whose body does not start `@meta{` sets nothing, and a conformant renderer
   MUST NOT apply it as a setting.
 - **Degrades to:** nothing visible (HTML comment). **L0-clean.**
 
 **The record's syntax** is a profile of [Segno 1.0](https://github.com/Laticent/lattice/blob/main/spec/SEGNO-1.0.md): the body from `{` to the brace that balances it
 is a Segno record whose items are `name=value` pairs and bare words, each value a bare word or quoted text. A record
-field holds one value: a list or a nested record in a field is refused (`meta-field-type`). The host does three things
+field holds one value: a list or a nested record in a field is refused. The host does three things
 outside the notation, before or around it:
 
 1. It decodes the comment escape first: `--\>` reads as `-->` and `--!\>` as `--!>` (§2.4 states the same rule for
@@ -152,7 +152,7 @@ outside the notation, before or around it:
 
 After the closing brace, a record may carry **block lines** until the comment ends: `key: value`, or `key: |` followed
 by indented lines (dedented by the first line's indentation, blank lines kept, trailing ones trimmed). A value that
-starts with `"` is a JSON string. Any other line is a finding (`meta-block-line`). Block-line keys are lowercase:
+starts with `"` is a JSON string. An L2 tool reports any other line. Block-line keys are lowercase:
 a letter, then letters, digits and hyphens.
 
 **Unknown fields.** A field this spec and its registries do not name is ignored by a renderer and kept by a writer
@@ -211,8 +211,8 @@ never a note.
 **Degradation.** Every note is an HTML comment, so a CommonMark viewer that has no knowledge of
 Lattice shows nothing (§7's governing rule holds unchanged).
 
-An L2 tool reports a comment that almost is a note (a capitalized name, braces that never
-balance, text after the closing brace) as `note-malformed`.
+An L2 tool reports a comment that almost is a note: a capitalized name, braces that never
+balance, or text after the closing brace.
 
 The shared test case is `spec/conformance/lfm/four-notes`.
 
@@ -231,15 +231,14 @@ canonical shape is:
 ```
 
 The inline form `- **Title.** body` is **not** valid LFM on a titled layout: the whole line
-reads as one title. This is enforced as a diagnostic (`card-style-inline-title` on a card-style
-layout, `bold-lead` elsewhere, each with an autofix). Whether an author writes `-` or `1.` is
+reads as one title. An L2 tool reports it, with a fix that nests the body. Whether an author writes `-` or `1.` is
 the layout's **list contract** (`lists` in `grammar.json`): on a `neutral` layout both
 render the same, on a `numbered-tags` layout `1.` turns on the number tags, and on a
 `prose` layout they are an ordinary bulleted or numbered list.
 
 The title is the item's own text, and a renderer MUST NOT need `**` to recognize it. Bold never
 marks structure: `**bold**` inside a title is emphasis, and an L2 tool reports a bold lead on a titled
-layout as `bold-lead`, with a fix that nests the body. `grammar.json` publishes each layout's
+layout, with a fix that nests the body. `grammar.json` publishes each layout's
 `titledItems`. Where `liftsTitle` is true, a renderer draws each top-level item's whole lead as its
 own label (with `needsBody`, only an item with a list nested directly under it, so on
 `inventory` and `citation-card` a one-line item stays plain), so an author's `**` around the whole title changes nothing. Elsewhere the layout's stylesheet
@@ -380,7 +379,7 @@ is generated, not enumerated here, so it cannot drift:
   `vocabularies.universalVariants` and `vocabularies.semiUniversalVariants`, and every modifier family in
   `vocabularies.modifierGroups`.
 
-An unrecognised token is a diagnostic (`unknown-class`) with a did-you-mean
+An L2 tool reports an unrecognized token with a did-you-mean
 suggestion, never a hard parse error — an LFM document with a typo is still a
 valid Markdown document.
 
@@ -396,7 +395,7 @@ without regard to case (`drawing: Sketch` is `sketch`). A renderer applies the r
 slide. A single-word register whose value is not in the list MUST NOT change the render. A
 register that takes one word per axis (`backdrop:`, `card-tag:`, `spark:`, `icon:`) applies each word
 it knows and ignores the rest, so `card-tag: corner foot` places tags in the corner. Either way, an L2
-tool reports an unknown word, or a second word for one axis, as `unknown-<key>` (the registry names the rule ID for each register).
+tool reports an unknown word, or a second word for one axis.
 
 Many registers also have a per-slide token a slide's `class` field can carry (`card-lift-on`, `slide-corners-rounded`,
 `inline-code-literal`). The component registry lists them in `vocabularies.modifierGroups` (§4.1); `split:` and `preset:` have none.
@@ -450,9 +449,9 @@ Four rules hold for every form:
 
 1. **All or nothing.** A span that does not parse, or that names a word the form does not
    know or names one twice, renders as the code it is. A renderer MUST NOT draw a partial
-   element. An L2 tool reports a pill that quoting would fix (`pill-literal`), a spark that
-   does not parse (`spark-literal`) and a plugin kind's equivalent (`<kind>-literal`); 1.0 does
-   not require a finding for a pill with an unknown or repeated word.
+   element. An L2 tool reports a pill that quoting would fix, a spark that does not
+   parse, and a plugin kind's equivalent; 1.0 does not require a finding for a pill with an
+   unknown or repeated word.
 2. **An escape keeps it literal.** A backslash before the sigil (`` `\{LIVE}` ``,
    `` `\[x]` ``) renders the span as code without the backslash. A backslash anywhere else is
    left alone.
@@ -464,7 +463,7 @@ Four rules hold for every form:
    span MUST NOT render as a pill, mark, spark or icon, even when it would parse as one: on a
    flowchart, `` - Start `{diamond, c2}` `` styles the node and draws no pill. A chart's legend and
    key are their own constructs (a label list, `@legend{…}`), not its data. The slot's grammar reads the span, and a span it cannot read is
-   that grammar's finding, not a `pill-literal` one. A span outside a chart's list and table is
+   that grammar's finding, not a pill finding. A span outside a chart's list and table is
    notation as above. Rule 2 still applies first: an escaped span is code in a chart's data too.
    `grammar.json` publishes each component's slots as `dataSlots` (§4.1). `sits` names where
    the slot reads: `list-rows` is every list item on the slide, at any depth. An optional
@@ -566,7 +565,7 @@ The shared test cases live in [`spec/conformance/lfm/`](https://github.com/Latic
 it must produce, in JSON a second implementation can read. Each case names the part it tests (Core, Presentation,
 Notation, Lens) so a reader runs the cases for the parts it claims. A degradation case pairs a fragment with the
 readable Markdown a Lattice-unaware renderer shows; a structure case pairs a deck with the components, slots, records
-and notes a reader MUST resolve; a diagnostics case pairs a deck with the exact findings an L2 tool MUST emit. Where
+and notes a reader MUST resolve. Which findings a linter emits belong to that linter, so no case pins one. Where
 a case and this prose disagree, the disagreement is a defect in one of them, and the owner decides which.
 
 ## 11. Security considerations

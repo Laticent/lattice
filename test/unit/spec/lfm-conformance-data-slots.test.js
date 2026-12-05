@@ -9,7 +9,7 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const HOOK = path.join(ROOT, 'test/fixtures/lfm/strip-data-slots.cjs');
-const run = (strip) => spawnSync(process.execPath, ['-r', HOOK, 'tools/lfm-conformance.js', 'data-slots'], {
+const run = (strip) => spawnSync(process.execPath, ['-r', HOOK, 'tools/lfm-conformance.js', 'data-slots', 'lint/data-slots'], {
   cwd: ROOT, encoding: 'utf8', env: { ...process.env, STRIP: strip },
 });
 

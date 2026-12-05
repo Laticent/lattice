@@ -3,17 +3,6 @@
  "spec": "LFM-1.0",
  "section": "2.1",
  "rows": [
-  { "name": "spectrum: one word per axis, in any order", "source": "---\nspectrum: thick left solid\n---\n\n## A\n\nText.\n", "L2": { "findings": [] } },
-  { "name": "spectrum: an unknown word", "source": "---\nspectrum: plaid\n---\n\n## A\n\nText.\n", "L2": { "findings": [{ "rule": "unknown-spectrum", "severity": "warning", "slide": 0 }] } },
-  { "name": "card-spectrum: one word per axis", "source": "---\ncard-spectrum: solid top hairline\n---\n\n## A\n\nText.\n", "L2": { "findings": [] } },
-  { "name": "card-spectrum: an unknown word", "source": "---\ncard-spectrum: middle\n---\n\n## A\n\nText.\n", "L2": { "findings": [{ "rule": "unknown-card-spectrum", "severity": "warning", "slide": 0 }] } },
-  { "name": "trim-spectrum: a listed value", "source": "---\ntrim-spectrum: mono\n---\n\n## A\n\nText.\n", "L2": { "findings": [] } },
-  { "name": "trim-spectrum: an unknown value", "source": "---\ntrim-spectrum: heavy\n---\n\n## A\n\nText.\n", "L2": { "findings": [{ "rule": "unknown-trim-spectrum", "severity": "warning", "slide": 0 }] } },
-  { "name": "avatar: one word per axis", "source": "---\navatar: rounded bare\n---\n\n## A\n\nText.\n", "L2": { "findings": [] } },
-  { "name": "avatar: an unknown word", "source": "---\navatar: hexagon\n---\n\n## A\n\nText.\n", "L2": { "findings": [{ "rule": "unknown-avatar", "severity": "warning", "slide": 0 }] } },
-  { "name": "video: one word per axis, a strength written the record's way", "source": "---\nvideo: mat nimbus=40 lg\n---\n\n## A\n\nText.\n", "L2": { "findings": [] } },
-  { "name": "video: an unknown word", "source": "---\nvideo: hexagon\n---\n\n## A\n\nText.\n", "L2": { "findings": [{ "rule": "unknown-video", "severity": "warning", "slide": 0 }] } },
-  { "name": "a misspelled key is reported", "source": "---\nfinsh: halo\n---\n\n## A\n\nText.\n", "L1": { "deck": { "finish": "none" } }, "L2": { "findings": [{ "rule": "unknown-key", "severity": "warning", "slide": 0 }] } },
-  { "name": "a Marp key is not", "source": "---\nmarp: true\n---\n\n## A\n\nText.\n", "L2": { "findings": [] } }
+  { "name": "a misspelled key is reported", "source": "---\nfinsh: halo\n---\n\n## A\n\nText.\n", "L1": { "deck": { "finish": "none" } } }
  ]
 }
