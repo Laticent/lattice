@@ -354,9 +354,17 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// Studio's own landscape "cinema" signal, `useLandscapePhone`), where docked chrome left the slide a thumbnail; and
 	// Fullscreen on a browser that cannot hand over the screen (iPhone Safari), where hiding our own chrome is the
 	// nearest thing to it there is (`focusMode`).
+	//
+	// And a THIRD: real Fullscreen, on any device (owner, 2026-12-05). A desktop or a tablet that hands over the whole
+	// display gets the same bargain the sideways phone does: the slide fills the screen, edge to edge, and the chrome
+	// floats over it and fades. Docked chrome in fullscreen spent a third of the display on buttons nobody was pressing.
+	// `full` is the document's own fullscreen state (see `watchFullscreen` below), so leaving by Escape, F11 or the
+	// browser's own exit drops immersive with it.
 	const landscapePhone = useLandscapePhone();
 	const [focusMode, setFocusMode] = React.useState(false);
-	const immersive = landscapePhone || focusMode;
+	const [canFull, setCanFull] = React.useState(false);
+	const [full, setFull] = React.useState(false);
+	const immersive = landscapePhone || focusMode || full;
 	// TURNING THE PHONE re-lays the deck out in steps: the page resizes a frame before React swaps in the immersive
 	// layout (the slide shows docked and small), and iOS settles the viewport height over its rotation animation (the
 	// slide shows oversized and cut off). Measured in the owner's screen recording, 2026-11-20: three sizes in ~0.5 s.
@@ -2366,7 +2374,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// dock (or focus within it) PINS it open so it can't fold while you're aiming a click.
 	const pinnedRef = React.useRef(false);
 	const hideTimer = React.useRef<number | null>(null);
-	const gestureRef = React.useRef<{ t: number; shown: boolean } | null>(null);
+	const gestureRef = React.useRef<{ t: number; shown: boolean; mouse: boolean } | null>(null);
 	const revealedRef = React.useRef(revealed);
 	revealedRef.current = revealed;
 	const wake = React.useCallback(() => {
@@ -2385,6 +2393,19 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			if (hideTimer.current) window.clearTimeout(hideTimer.current);
 		};
 	}, [open, wake]);
+	// IMMERSIVE ON A MOUSE: any movement, anywhere on the screen, brings the chrome back. The backdrop's own
+	// `onPointerMove` cannot see it there, because the slide row and the floating chrome sit over the backdrop and fill
+	// the display. Touch keeps its tap rule (`tapClick`), so only a mouse or a pen move counts. Entering immersive also
+	// shows the chrome once, so the reader sees where the controls went before they fade.
+	React.useEffect(() => {
+		if (!open || !immersive) return;
+		wake();
+		const onMove = (e: PointerEvent) => {
+			if (e.pointerType !== 'touch') wake();
+		};
+		window.addEventListener('pointermove', onMove, { passive: true });
+		return () => window.removeEventListener('pointermove', onMove);
+	}, [open, immersive, wake]);
 
 
 	// Swipe (touch) + wheel (mouse or trackpad) navigation, alongside the keyboard. Both
@@ -2468,8 +2489,6 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// fullscreen with Escape, F11, the traffic lights, or iPad Safari's own exit
 	// chip, none of which pass through our button, so a boolean we set ourselves
 	// would go stale on the first one of those.
-	const [canFull, setCanFull] = React.useState(false);
-	const [full, setFull] = React.useState(false);
 	React.useEffect(() => {
 		setCanFull(fullscreenSupported());
 		return watchFullscreen(setFull);
@@ -2720,15 +2739,20 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// The FIRST start of ONE touch is kept (a tap sends pointerdown AND touchstart, a few ms apart), and the state is read
 	// from a ref. Only that pair is merged: a swipe or a pinch sends no click, so its start would otherwise stand for a
 	// whole TAP_WINDOW_MS and a real tap right after it would read the swipe's state (#3333's maker-checker, F4).
-	const gestureStart = () => {
+	// A MOUSE CLICK IS NOT A TAP. With a mouse the chrome is summoned by moving it (`onPointerMove={wake}`), the way a
+	// video player works in fullscreen, so a click that also toggled it would hide the controls the move had just shown.
+	// Only a pointer-down that says `mouse` opts out; a touch, a pen, or a tap that sends no pointer events at all (WebKit)
+	// keeps the tap rule.
+	const gestureStart = (e: React.PointerEvent | React.TouchEvent) => {
 		const now = performance.now();
 		if (gestureRef.current && now - gestureRef.current.t < SAME_TOUCH_MS) return;
-		gestureRef.current = { t: now, shown: revealedRef.current };
+		gestureRef.current = { t: now, shown: revealedRef.current, mouse: 'pointerType' in e && e.pointerType === 'mouse' };
 	};
 	const tapClick = (e: React.MouseEvent) => {
 		const g = gestureRef.current;
 		gestureRef.current = null;
 		if (!immersive) return;
+		if (g?.mouse && performance.now() - g.t < TAP_WINDOW_MS) return;
 		if ((e.target as Element).closest?.('button, a, input, [role="menu"], [role="dialog"] [role="dialog"]')) return;
 		const shown = g && performance.now() - g.t < TAP_WINDOW_MS ? g.shown : revealedRef.current;
 		if (shown) {
@@ -2839,7 +2863,8 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 				// The real pointer hides ONLY here and on the slide card — never on the dock, so
 				// Pause is always findable. It returns on the first `pointermove` (the listener
 				// above), before anything else happens.
-				style={consolePointerHidden ? { cursor: 'none' } : undefined}
+				// …and in immersive it hides WITH the chrome, so an idle fullscreen slide carries no arrow over it.
+				style={consolePointerHidden || chromeHidden ? { cursor: 'none' } : undefined}
 				onPointerMove={wake}
 				// IMMERSIVE: a TAP on the slide shows the chrome, and a tap while it shows hides it again (`tapClick`).
 				onPointerDown={gestureStart}
@@ -3016,7 +3041,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			    and would flatten the card. Centering the card removes the stretch. */}
 			{/* biome-ignore lint/a11y/useKeyWithClickEvents: the tap only shows or hides the immersive chrome, which every key press already shows (Present's key handler calls `wake`); there is no action here a keyboard lacks. */}
 			{/* biome-ignore lint/a11y/noStaticElementInteractions: same reason; the row is the slide's frame, not a control, and the tap is a pointer shortcut for what any key already does. */}
-			<div className={cn('relative flex min-h-0 w-full flex-1 items-center justify-center', immersive ? 'pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-3' : cn('gap-3 px-4 pt-4 sm:gap-5 sm:px-6 sm:pt-5', bandCls))} data-present-immersive={immersive ? '' : undefined} onPointerDown={immersive ? gestureStart : undefined} onTouchStart={immersive ? gestureStart : undefined} onClick={immersive ? tapClick : undefined}>
+			<div className={cn('relative flex min-h-0 w-full flex-1 items-center justify-center', immersive ? cn('pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]', full ? 'pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]' : 'pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3') : cn('gap-3 px-4 pt-4 sm:gap-5 sm:px-6 sm:pt-5', bandCls))} data-present-immersive={immersive ? '' : undefined} style={chromeHidden ? { cursor: 'none' } : undefined} onPointerDown={immersive ? gestureStart : undefined} onTouchStart={immersive ? gestureStart : undefined} onClick={immersive ? tapClick : undefined}>
 				{!immersive && <button type="button" onClick={goPrev} disabled={atStart} className={arrowCls(atStart)} aria-label="Previous slide"><ChevronLeft className="size-5" /></button>}
 				<div className="flex min-h-0 w-full min-w-0 items-center justify-center self-stretch [container-type:size]">
 					{unavailable ? (
@@ -3041,7 +3066,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 						// adds only the lift shadow. A fixed
 						// `rounded-2xl` here was 16px against a rounded slide's 1.5% of its width, and
 						// on a desktop Present the two disagreed at every corner (#1649).
-						<div ref={cardRef} data-slide-frame style={{ ...(consolePointerHidden ? { cursor: 'none' } : {}), ...slideFrameStyle('stage'), ...deckFrame }} className="pointer-events-none relative overflow-hidden">
+						<div ref={cardRef} data-slide-frame style={{ ...(consolePointerHidden || chromeHidden ? { cursor: 'none' } : {}), ...slideFrameStyle('stage'), ...deckFrame }} className="pointer-events-none relative overflow-hidden">
 							<DeckPreview focused options={options} webOrigins={webOrigins} sample={presentSample ?? ''} slideIndex={clamped} slideCount={set.length} paneCounts={paneCounts} pageIndex={paneCounts ? page : undefined} slideMarkdown={presentSlideAlone} step={shownStep} onSteps={onSteps} drawn={presentDrawn} paletteOverride={paletteOverride} extraTheme={extraTheme} modeOverride={modeOverride} extraCss={extraCss} active={open} coalesce chromeless className="size-full" aria-label="Presented slide" loader onRender={() => chartDetailRef.current?.onSlide(0)} />
 							{/* Pinned chart-detail reveal for the delivery slide (the frame here is one section, so
 							    onSlide(0)). Enabled only while presenting; the popover portals to <body>. */}
@@ -3109,7 +3134,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 					// the floating chrome is away, saying how to call it back.
 					<div className={cn('pointer-events-none absolute inset-x-0 flex justify-center px-4', immersive ? 'top-3' : 'bottom-3', immersive && cn('transition-opacity duration-300 motion-reduce:transition-none', chromeHidden ? 'opacity-100' : 'invisible opacity-0'))}>
 						<span className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-border bg-card/90 py-1.5 pl-3.5 pr-1.5 text-[12px] font-medium text-muted-foreground shadow-[0_6px_20px_rgba(10,22,40,.12)] backdrop-blur">
-							{immersive ? 'Swipe to move · tap for controls' : 'Swipe or use ← → to move · controls reveal as you go'}
+							{full ? 'Arrow keys or swipe to move · move the pointer or tap for controls' : immersive ? 'Swipe to move · tap for controls' : 'Swipe or use ← → to move · controls reveal as you go'}
 							<button type="button" onClick={dismissHint} aria-label="Dismiss this tip" className="grid size-6 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]"><X className="size-3.5" /></button>
 						</span>
 					</div>
