@@ -1200,11 +1200,8 @@ const WANT_PRINT = flags.print || (OUT_FORMAT === 'imageset' && IMAGE_SET_OPTS.m
 // front-matter rewrite as the print path, so the engine, the split gate and every reader below see
 // one `size:` (lib/core/sizes.js `withSize`). An unknown name fails at the size check below.
 //
-// A 4K deck exports at HD unless `--size 4k` says otherwise (lib/core/export-canvas.js): the pixels are what make a
-// PDF or PowerPoint big, and the author owns that choice.
-// The player keeps the deck's canvas. One render serves the output and the player beside it (an extensionless run's
-// `.html` sidecar, or `a.pdf --player`'s `a.html`), so when the player is on its rule wins and the PDF or PowerPoint
-// renders at the deck's size too; `--size hd` lowers both.
+// The export renders on the deck's own `size:` unless `--size` names another canvas (lib/core/export-canvas.js);
+// `--size deck` says "the deck's own" explicitly. A 4K deck's PDF or PowerPoint says what 4K costs and how to go down.
 const FM_BLOCK = (mdRaw.match(/^\uFEFF?---\r?\n([\s\S]*?)\r?\n---/) || [])[1] || '';
 // LFM 1.0 §2.1: a reader refuses a deck of a major version it does not read, or a version line that is not a version,
 // rather than render it wrong (EXTENDING §6).
@@ -1221,12 +1218,10 @@ const EXPORT_CANVAS = require('./lib/core/export-canvas').exportCanvas({
   deckSize: frontMatterValue(FM_BLOCK, 'size'),
   requested: flags.size,
   format: OUT_FORMAT,
-  player: !!flags.player || require('./lib/core/render-target-keys').readRenderTargetKey(FM_BLOCK, 'player'),
 });
 const mdSized = EXPORT_CANVAS.size ? require('./lib/core/sizes').withSize(mdRaw, EXPORT_CANVAS.size) : mdRaw;
-if (EXPORT_CANVAS.loweredFrom4k && !flags.quiet) {
-  const f = require('./lib/core/export-canvas').FOUR_K_FACTOR[OUT_FORMAT];
-  console.log(`  Deck size is 4K; exporting at HD (1280x720) to keep the file small. --size 4k keeps 4K, typically ${f}x larger.`);
+if (EXPORT_CANVAS.cost4k && !flags.quiet) {
+  console.log(`  Deck size is 4K; exporting at 4K (3840x2160). --size hd makes the file typically ${EXPORT_CANVAS.cost4k}x smaller.`);
 }
 const md = WANT_PRINT ? withPrintColorMode(mdSized) : mdSized;
 
