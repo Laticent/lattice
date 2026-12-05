@@ -2759,6 +2759,8 @@
       "verdict": "unknown",
       "why": "recheck cannot model it: back-reference"
     },
+    "/^split across slides \\(automatic\\)$/": "safe",
+    "/^split across slides$/": "safe",
     "/^split across slides\\b/i": "safe",
     "/^split[ \\t]*:[^\\n]*\\r?\\n/gm": "polynomial",
     "/^state-chart-v1-/": "safe",

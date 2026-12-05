@@ -284,7 +284,7 @@ npx lattice layouts docs <name>
 
 | Command | What it prints |
 |---|---|
-| `list` (the default) | Every layout, grouped by function, one line each: its name, its capacity and the first sentence of what it is for. Chart kinds are marked `chart`. Capacity is `axis:sweet/soft/hard`, the count that fits best, starts to crowd and overflows; `*` means it varies by deck size, `—` that it has no count. The same numbers as the component pick list |
+| `list` (the default) | Every layout, grouped by function, one line each: its name, its capacity and the first sentence of what it is for. Chart kinds are marked `chart`. A `→` at the end of a line names where to go past the hard capacity: another layout, or `split` across slides (`split (auto)`: the engine splits it). Capacity is `axis:sweet/soft/hard`, the count that fits best, starts to crowd and overflows; `*` means it varies by deck size, `—` that it has no count. The same numbers as the component pick list |
 | `skeleton <name>` | The slide to paste into a deck: its `@meta` record and its body, and nothing else on stdout |
 | `docs <name>` | The layout's or chart kind's docs, the shipped `<name>.docs.md` unchanged (some are long: `registers` is about 135 KB). `plugin/<name>` prints a plugin's docs (`plugin/mermaid`, `plugin/math`, `plugin/chart-family`); a bare plugin name works when no layout has that name. `base` prints the modifiers every layout takes, and `registers` the front-matter keys |
 
@@ -293,7 +293,7 @@ npx lattice layouts docs <name>
 | `--function <f>` | List one function only: `anchor`, `statement`, `inventory`, `comparison`, `progression`, `evidence`, `imagery` or `layout` |
 | `--charts` | List only the chart kinds |
 | `--no-charts` | Leave the chart kinds out (give one of the two) |
-| `--json` | One record per layout: `name`, `function`, `bucket`, `chart`, `capacity`, `purpose` and `docs`, the path of its docs file in the package |
+| `--json` | One record per layout: `name`, `function`, `bucket`, `chart`, `capacity`, `escalateTo`, `purpose` and `docs`, the path of its docs file in the package |
 
 Exit codes: 0 on success, 1 for a name no layout, plugin or base doc has (it
 suggests near names), 2 for a usage error.

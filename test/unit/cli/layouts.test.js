@@ -79,11 +79,24 @@ describe('lattice layouts list', () => {
     assert.match(listed.get('title').line, / — /);
   });
 
+  test('a layout past its hard capacity names where to go: the pick list\'s "escalates to"', () => {
+    const listed = rows(run([]).stdout);
+    assert.match(listed.get('cards-grid').line, / → list-tabular, split$/);
+    assert.match(listed.get('q-and-a').line, / → split \(auto\)$/);
+    assert.doesNotMatch(listed.get('title').line, /→/);
+    for (const m of MANIFESTS) {
+      const targets = catalog.capacityEntry(m).capacity?.escalateTo ?? [];
+      const layouts = targets.filter((t) => MANIFESTS.some((x) => x.name === t));
+      for (const t of layouts) assert.ok(listed.get(m.name).line.includes(t), `${m.name} does not name ${t}`);
+      assert.equal(/→/.test(listed.get(m.name).line), targets.length > 0, m.name);
+    }
+  });
+
   test('stays small enough for a small model: under 4k tokens', () => {
     const { stdout } = run([]);
-    // ~4 characters a token; the whole catalog measured 10.7k characters when this landed.
+    // ~4 characters a token; the whole catalog measured 11.3k characters when this landed.
     assert.ok(stdout.length < 16000, `the listing grew to ${stdout.length} characters`);
-    for (const line of stdout.split('\n')) assert.ok(line.length <= 160, `a line runs ${line.length} characters: ${line}`);
+    for (const line of stdout.split('\n')) assert.ok(line.length <= 200, `a line runs ${line.length} characters: ${line}`);
   });
 
   test('--charts lists only the chart kinds, --no-charts leaves them out, and every chart row is marked', () => {
@@ -112,7 +125,8 @@ describe('lattice layouts list', () => {
     const records = JSON.parse(stdout);
     assert.equal(records.length, MANIFESTS.length);
     for (const r of records) {
-      assert.deepEqual(Object.keys(r), ['name', 'function', 'bucket', 'chart', 'capacity', 'purpose', 'docs']);
+      assert.deepEqual(Object.keys(r), ['name', 'function', 'bucket', 'chart', 'capacity', 'escalateTo', 'purpose', 'docs']);
+      assert.ok(Array.isArray(r.escalateTo));
       assert.ok(FUNCTIONS.includes(r.function));
       assert.equal(r.chart, CHARTS.includes(r.name));
       assert.match(r.docs, /^lib\/.+\.docs\.md$/);
