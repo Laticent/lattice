@@ -31,7 +31,9 @@ npx lattice packages <command> [options]
 npx lattice video <deck.md | narrated-export.html> [out.mp4] [options]
 npx lattice lint <deck.md> [more.md …] [options]
 npx lattice fmt <deck.md> [more.md …] [options]
+npx lattice migrate meta <deck.md> [more.md …] [options]
 npx lattice migrate notes <deck.md> [more.md …] [options]
+npx lattice layouts [list | skeleton <name> | docs <name>] [options]
 npx lattice completion <bash | zsh | fish | powershell>
 npx lattice mcp
 ```
@@ -270,6 +272,32 @@ endings and a byte-order mark stay as the file had them.
 
 Run `--back` before you move a deck to a Lattice from before the four notes, with a build that has it. `--back` lists, for review, what that engine reads differently: a plain comment and an `@word{…}` that is no note (it shows both as speaker notes), and a note it would read as a directive or a record, which `--back` writes with a `Note:` label.
 
+## `lattice layouts`
+
+The layout catalog, for writing a deck without a clone of the repository.
+
+```sh wrap hangingIndent=4
+npx lattice layouts [list] [--function <f>] [--charts | --no-charts] [--json]
+npx lattice layouts skeleton <name>
+npx lattice layouts docs <name>
+```
+
+| Command | What it prints |
+|---|---|
+| `list` (the default) | Every layout, grouped by function, one line each: its name, its capacity and the first sentence of what it is for. Chart kinds are marked `chart`. Capacity is `axis:sweet/soft/hard`, the count that fits best, starts to crowd and overflows; `*` means it varies by deck size, `—` that it has no count. The same numbers as the component pick list |
+| `skeleton <name>` | The slide to paste into a deck: its `@meta` record and its body, and nothing else on stdout |
+| `docs <name>` | The layout's or chart kind's docs, the shipped `<name>.docs.md` unchanged (some are long: `registers` is about 135 KB). `plugin/<name>` prints a plugin's docs (`plugin/mermaid`, `plugin/math`, `plugin/chart-family`); a bare plugin name works when no layout has that name. `base` prints the modifiers every layout takes, and `registers` the front-matter keys |
+
+| Option | What it does |
+|---|---|
+| `--function <f>` | List one function only: `anchor`, `statement`, `inventory`, `comparison`, `progression`, `evidence`, `imagery` or `layout` |
+| `--charts` | List only the chart kinds |
+| `--no-charts` | Leave the chart kinds out (give one of the two) |
+| `--json` | One record per layout: `name`, `function`, `bucket`, `chart`, `capacity`, `purpose` and `docs`, the path of its docs file in the package |
+
+Exit codes: 0 on success, 1 for a name no layout, plugin or base doc has (it
+suggests near names), 2 for a usage error.
+
 ## `lattice video`
 
 Renders a narrated deck to an MP4 (H.264 video, AAC audio, a caption track) and
@@ -370,6 +398,6 @@ These run from a clone of the repository, not from the installed package.
 | Command | What it does |
 |---|---|
 | `npm run lint:deck -- <deck.md …>` | Check decks for authoring mistakes, with no browser. `--strict`, `--fix`, `--json`. Exits `1` on an error, `2` on a usage error |
-| `node tools/new-slide.js <layout>` | Print a working skeleton of a layout. `--list` shows them all |
+| `node tools/new-slide.js <layout>` | Print a working skeleton of a layout. `--list` shows them all. The same skeletons and list as `lattice layouts skeleton` and `lattice layouts` |
 | `npm run export:marp -- <deck.md> <out.zip> [palette]` | Write a self-contained bundle that renders with `marp-cli` |
 | `npm run new:theme -- <name>` | Start a new palette: `themes/<name>/<name>.css`, its `<name>-dark.css` twin and their manifests |

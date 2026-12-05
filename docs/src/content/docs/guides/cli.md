@@ -422,7 +422,8 @@ does not touch `@say` lines.
 
 ## Check a deck before you render it
 
-These commands run from a clone of the repository.
+The lint and overflow commands below run from a clone of the repository;
+`lattice layouts` runs anywhere Lattice is installed.
 
 ### Lint the deck
 
@@ -448,20 +449,26 @@ The linter exits with `1` when it finds an error (or any finding, with
 
 ### Start a slide from a skeleton
 
-`new:slide` prints a working example of any layout, ready to paste into a
-deck:
+`lattice layouts` lists every layout, grouped by what it is for, with how many
+items each holds. `skeleton` prints a working slide of any of them, ready to
+paste into a deck, and `docs` prints its full guide:
 
 ```sh
-node tools/new-slide.js --list   # every layout, grouped by what it is for
-node tools/new-slide.js kpi      # a kpi slide, printed to the terminal
+npx lattice layouts                    # every layout, with its capacity
+npx lattice layouts --charts           # only the chart kinds
+npx lattice layouts skeleton kpi       # a kpi slide, printed to the terminal
+npx lattice layouts docs kpi           # when to use kpi, its slots and variants
+npx lattice layouts docs plugin/mermaid  # a plugin's guide
 ```
 
 The skeleton starts at the layout comment, so add a `---` line before it when
 you append it to a deck:
 
 ```sh
-{ printf '\n---\n\n'; node tools/new-slide.js kpi; } >> deck.md
+{ printf '\n---\n\n'; npx lattice layouts skeleton kpi; } >> deck.md
 ```
+
+In a clone of the repository, `node tools/new-slide.js kpi` prints the same.
 
 ### Find overflow while you write
 

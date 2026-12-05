@@ -441,6 +441,7 @@ PACKAGES
     lattice packages trust  component/<name> [--yes]
     lattice packages fetch  [dir] [--trust]   (the npm plugins lattice-plugins.json lists)
     lattice packages untrust component/<name>
+    lattice packages new    plugin <name> [--dir <dir>]   (scaffold a plugin; see spec/LPM.md)
   The store is $LATTICE_HOME/packages (default ~/.lattice/packages); --packages <dir>
   overrides it for one run, for renders too. A deck whose theme is neither shipped nor
   installed fails with the theme's name and the command that installs it.
@@ -464,6 +465,29 @@ LINT
                      applies every machine fix in place: a deck written against an
                      old key or class moves to the new spelling in one command.
                      Exit 1 when an error is left (a warning too, under --strict).
+
+LAYOUTS
+  lattice layouts [list] [--function <f>] [--charts | --no-charts] [--json]
+                     Every layout, grouped by function: its capacity (how many items
+                     fit) and what it is for. --charts lists only the chart kinds.
+  lattice layouts skeleton <name>
+                     The slide to paste into a deck for one layout, and nothing else.
+  lattice layouts docs <name>
+                     A layout's or chart kind's docs. Also plugin/<name> (plugin/mermaid,
+                     plugin/math, plugin/chart-family …), base (the modifiers) and
+                     registers (the front-matter keys). See lattice layouts --help
+
+FMT
+  lattice fmt <deck.md> [more.md …] [--check] [--stdout] [--quiet]
+                     Pretty-print a deck's code blocks in place. --check writes
+                     nothing and exits 1 when a block would change. See lattice fmt --help
+
+MIGRATE
+  lattice migrate meta <deck.md> [more.md …] [--check] [--stdout]
+                     Rewrite old directive comments (<!-- _class: … -->) as
+                     <!-- @meta{…} --> records, in place.
+  lattice migrate notes <deck.md> [more.md …] [--check] [--stdout] [--back]
+                     Rewrite old-form notes as @note, @say, @alt and @handout, in place.
 
 VIDEO
   lattice video <deck.md | narrated-export.html> [out.mp4]
@@ -523,6 +547,7 @@ MORE
   lattice packages …   Install and manage themes, components, finishes and motion
   lattice video …      Render a deck to an MP4 with a voice-over
   lattice lint …       Check a deck without rendering; --fix applies the fixes
+  lattice layouts …    List the layouts; print one's slide skeleton or docs
   lattice completion   Tab completion for bash, zsh, fish or PowerShell
   lattice mcp          Reserved for the MCP server; not available in this version
 
@@ -592,6 +617,15 @@ if (process.argv[2] === 'migrate') {
 // as a child for the same reason as `packages`.
 if (process.argv[2] === 'lint') {
   const r = require('node:child_process').spawnSync(process.execPath, [path.join(PKG_ROOT, 'lib/cli/lint-deck.js'), ...process.argv.slice(3)], { stdio: 'inherit' });
+  if (r.error) console.error(`error: ${r.error.message}`);
+  process.exit(r.status ?? 1);
+}
+
+// `lattice layouts [list] | skeleton <name> | docs <name>` — the layout catalog for an author with no clone of this
+// repository (lib/cli/layouts.js, which shares lib/components/catalog.js with `npm run new:slide`;
+// the portable-skills plan, #3832, slice S3). Dispatched as a child for the same reason as `packages`.
+if (process.argv[2] === 'layouts') {
+  const r = require('node:child_process').spawnSync(process.execPath, [path.join(PKG_ROOT, 'lib/cli/layouts.js'), ...process.argv.slice(3)], { stdio: 'inherit' });
   if (r.error) console.error(`error: ${r.error.message}`);
   process.exit(r.status ?? 1);
 }
