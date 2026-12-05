@@ -63,6 +63,20 @@ updates:
       # React stays on 19.2: 19.3 puts two docs routes past their eager-JS ceilings (#3787).
       - dependency-name: "@types/react"
         update-types: ["version-update:semver-minor"]
+      # The three below each get their own PR after 1.0 (owner, 2026-12-05).
+      # mediabunny 1.66 changes how the AAC encoder's start-up delay comes back through its decoder:
+      # narration in an exported MP4 lands 20 ms late (test/integration/export/video-export.test.js).
+      - dependency-name: mediabunny
+        update-types: ["version-update:semver-minor"]
+      - dependency-name: "@mediabunny/aac-encoder"
+        update-types: ["version-update:semver-minor"]
+      # @tabler/icons 3.53+ redraws icons the Lattice Icons font is built from: a font rebuild, visible
+      # on slides (npm run icons:font).
+      - dependency-name: "@tabler/icons"
+        update-types: ["version-update:semver-minor"]
+      # Biome 2.5+ adds recommended rules that report about fifty existing sites.
+      - dependency-name: "@biomejs/biome"
+        update-types: ["version-update:semver-minor"]
     commit-message:
       prefix: build(deps)
       prefix-development: build(deps-dev)

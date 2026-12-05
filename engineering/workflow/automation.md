@@ -177,8 +177,8 @@ unit, so a package whose next minor breaks something (a 0.x API rewrite, a size 
 back every routine bump beside it. Such a package gets an `ignore` entry with
 `update-types: ["version-update:semver-minor"]` and a comment saying why: patches still arrive,
 a major still opens its own PR, and the minor waits for the change that adopts it. The entries
-are the owner's call (#3787: trystero, QuickJS, React and react-resizable-panels). The PR that
-adopts the new version deletes its entry.
+are the owner's call (#3787: trystero, QuickJS, React, react-resizable-panels, mediabunny,
+@tabler/icons and Biome). The PR that adopts the new version deletes its entry.
 
 ### Mechanics worth knowing before you automate against this
 
