@@ -10,4 +10,8 @@
 // motivates it (a long export, the author working in another tab), it is gone before
 // they look, which would make the whole "tell them" half of the degradation design
 // decorative. Long enough to come back to, short enough to still be a toast.
+//
+// The storage warning (storage-durability.ts) shares it for the same reason: it shows once
+// ever, on boot while the Studio is still settling, and it is the only notice the person
+// gets that the browser may clear their work.
 export const DEGRADED_TOAST_MS = 15_000;

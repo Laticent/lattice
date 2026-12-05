@@ -191,6 +191,7 @@ import { type Checkpoint, checkpointMeta, createDeck, DECKS_CLEARED_EVENT, deckL
 import { CONTENT_SWITCH_TOKENS, CONTENT_SWITCHES, type ContentSwitch, type SwitchState, switchState } from './switch-controls';
 import { BUILTIN_PALETTES, ThemeMenuItems, themeSelectGroups } from './ThemePicker';
 import { deleteStudioTheme, listStudioThemes, type StudioTheme } from './theme-library';
+import { DEGRADED_TOAST_MS } from './toast-duration';
 import { DEFAULT_TOUR, TOURS, tourMeta } from './tours';
 import { TRIM_SPECTRA } from './trim-spectrum-catalog';
 import { deckTypography, TYPOGRAPHY_OPTIONS, withTypography } from './typography';
@@ -4361,6 +4362,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	React.useEffect(() => {
 		const onRefused = () =>
 			notifyAction('This browser may clear your decks and photos when it runs low on space. Keep a backup to be safe.', {
+				duration: DEGRADED_TOAST_MS,
 				label: 'Back up',
 				onClick: () => setWorkspaceOpen(true),
 			});
