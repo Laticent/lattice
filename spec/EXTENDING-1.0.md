@@ -192,5 +192,4 @@ save keeps the document's version.
 
 | Version | Date | Change |
 |---|---|---|
-| 1.0 (draft) | 2026-11-27 | First version, from the specs-1-0 decision. LTT's version rule, generalized to every spec. |
-| 1.0 (draft) | 2026-12-02 | No version changes what text means; a major needs the owner's consent; §8 Upgrades; reserved names and tombstones (§3); a malformed version line is refused (§6). Decision record: `engineering/decisions/2026-12-02-lfm-versions-migrate-dont-emulate.md`. |
+| 1.0 | 2026-12-02 | First published version. Decision records: `engineering/decisions/2026-11-27-specs-1-0.md`, `engineering/decisions/2026-12-02-lfm-versions-migrate-dont-emulate.md`. |

@@ -63,8 +63,7 @@ const SPECS = [
       'The normative specification for Lattice-Flavored Markdown: the extension set over CommonMark + GFM, how each construct degrades, and what makes a document conformant.',
     intro:
       'New to LFM? Start with [Understanding LFM](/spec/understanding-lfm/). A slide\'s settings are one ' +
-      '`@meta{…}` record written inside an HTML comment (`<!-- @meta{…} -->`, §2.3); an old `<!-- _class: … -->` comment sets nothing, and ' +
-      '`lattice migrate meta` rewrites a deck written that way.',
+      '`@meta{…}` record written inside an HTML comment (`<!-- @meta{…} -->`, §2.3).',
   },
   {
     source: 'spec/diagnostics.md',

@@ -43,10 +43,6 @@ const MANIFEST_SLIDE_FIELDS = new Set(['skeleton', 'sample', 'venueProbe']);
 
 /** Files that keep the old form on purpose, each with the reason. */
 const KEEP = Object.freeze({
-  'docs/src/content/docs/spec/lfm.md':
-    'The LFM 1.0 spec, generated from spec/LFM-1.0.md: 1.x defines the directive comment. Its intro (tools/build-spec-docs.js) says the 2.0 record replaces it.',
-  'docs/src/content/docs/spec/diagnostics.md':
-    'Generated from spec/diagnostics.md, the frozen rule registry; a rule text quotes the directive it was written for.',
   'docs/src/content/catalog/libraries/lente.md':
     'Documents the standalone @laticent/lente package, whose default lens carrier is the `_lens` comment; the page says Lattice installs the record carrier.',
 });

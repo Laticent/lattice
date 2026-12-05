@@ -25,6 +25,8 @@ is listed in `spec/diagnostics.md` §3, and
 `test/unit/authoring/diagnostics-registry.test.js` fails until the new ID has a
 row there (with its severity, whether it can autofix, and what it catches). An ID
 generated at run time (`` `unknown-${key}` ``) gets one `<…>` family row instead.
+A rule that only catches a pre-1.0 form (a renamed key, an old directive comment) goes in
+`pre-1.0-migration.md` instead, never in a spec; that file is removed after 1.0.
 Then run `npm run docs:spec` to refresh the site's copy.
 
 *(File lists here are a snapshot — `ls` is the truth if they ever disagree.)*

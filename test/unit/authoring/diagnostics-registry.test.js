@@ -29,6 +29,11 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const SPEC = path.join(ROOT, 'spec', 'diagnostics.md');
+/**
+ * The reference linter's pre-1.0 migration rules: the owner's backstop for decks written before 1.0, kept out of
+ * every spec (owner, 2026-12-05: "legacy baggage has no place" in the spec) and removed after the 1.0 release.
+ */
+const MIGRATION = path.join(ROOT, 'lib', 'authoring', 'pre-1.0-migration.md');
 
 /** Every file that emits findings in the protocol's shape. */
 const EMITTERS = [
@@ -51,9 +56,14 @@ function parseRegistry(md) {
   const start = md.indexOf('## 3. ');
   const end = md.indexOf('\n## 4. ', start);
   assert.ok(start >= 0 && end > start, 'spec/diagnostics.md has no §3 … §4 span');
+  return parseRows(md.slice(start, end));
+}
+
+/** Every registry row in a Markdown text, the shape §3 and the migration file share. PURE. */
+function parseRows(text) {
   const rows = new Map();
   const families = [];
-  for (const m of md.slice(start, end).matchAll(/^\| `([^`]+)` \| ([a-z /]+) \| (✓|—) \|/gm)) {
+  for (const m of text.matchAll(/^\| `([^`]+)` \| ([a-z /]+) \| (✓|—) \|/gm)) {
     const [, id, sev, fix] = m;
     const severities = new Set(sev.split('/').map((x) => x.trim()));
     for (const s of severities) assert.ok(SEVERITIES.includes(s), `§3 row \`${id}\` names severity '${s}', which §2 does not define`);
@@ -220,9 +230,36 @@ function readCode() {
   return code;
 }
 
+/** The spec's §3 and the migration file as one registry; an ID in both is a defect. PURE. */
+function joinRegistries(spec, migration) {
+  const twice = [...migration.rows.keys()].filter((id) => spec.rows.has(id));
+  assert.deepEqual(twice, [], 'a rule ID listed in both spec/diagnostics.md §3 and lib/authoring/pre-1.0-migration.md');
+  return { rows: new Map([...spec.rows, ...migration.rows]), families: [...spec.families, ...migration.families] };
+}
+
 describe('the Diagnostic Protocol registry (spec/diagnostics.md §3)', () => {
-  const registry = parseRegistry(fs.readFileSync(SPEC, 'utf8'));
+  const specRegistry = parseRegistry(fs.readFileSync(SPEC, 'utf8'));
+  const migration = parseRows(fs.readFileSync(MIGRATION, 'utf8'));
+  const registry = joinRegistries(specRegistry, migration);
   const code = readCode();
+
+  test('no spec names a pre-1.0 migration rule', () => {
+    // The specs describe 1.0 only. A migration rule ID in one of them is a pre-1.0 form back in the spec.
+    // LPM.md is a 0.x draft the site does not publish.
+    const specs = fs.readdirSync(path.join(ROOT, 'spec')).filter((f) => f.endsWith('.md') && f !== 'LPM.md');
+    assert.ok(migration.rows.size >= 20, `the migration file lists ${migration.rows.size} rules`);
+    const named = [];
+    for (const f of specs) {
+      const text = fs.readFileSync(path.join(ROOT, 'spec', f), 'utf8');
+      for (const id of migration.rows.keys()) if (new RegExp(`\`${id}\``).test(text)) named.push(`${f}: ${id}`);
+    }
+    assert.deepEqual(named, []);
+  });
+
+  test('a rule listed in both the spec and the migration file fails (failing arm)', () => {
+    const both = { rows: new Map([['unknown-finish', { severities: new Set(['warning']), autofix: true }]]), families: [] };
+    assert.throws(() => joinRegistries(specRegistry, both), /in both/);
+  });
 
   test('lists every rule ID the code emits, and only those, with the right severity and autofix', () => {
     assert.deepEqual(drift(registry, code), []);

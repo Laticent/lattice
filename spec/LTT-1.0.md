@@ -194,8 +194,7 @@ neither is a segment. They sit in an optional top-level `bookends` object, and
 - **Where it sits under G4 (§Layers).** It is not a segment layer, since
   `positionAt` of every segment is unchanged. It changes the deck's timeline, so
   it has its own record: the decision note above, approved by the owner on
-  2026-09-27. `version` stays `"1.0"`. Lattice is pre-GA, so no older reader had
-  to be kept working.
+  2026-09-27.
 
 ## The core
 
@@ -507,16 +506,8 @@ disagree with it by more than half a frame.
 The encoder, muxer and frame rate are recorded in
 [`2026-09-25-video-export.md`](../engineering/decisions/2026-09-25-video-export.md).
 
-## Files written before the LTT
-
-Out of scope: Lattice is not generally available, so no deck exported before the
-LTT needs converting. The design note's legacy converter was dropped for that
-reason (owner ruling, 2026-09-24).
-
 ## Change log
 
 | Version | Date | Change |
 |---|---|---|
-| 1.0 | 2026-11-27 | Editorial, no change in meaning: cites the shared rules ([EXTENDING](./EXTENDING-1.0.md)), names the prefix for a producer's own field outside the core, and adds three shared cases for the version and closed-core rules (`conformance/validate/`). Record: `engineering/decisions/2026-11-27-specs-1-0.md`. |
-| 1.0 | 2026-10-08 | Moved from `engineering/ltt.md` to `spec/LTT-1.0.md` and published at `/spec/ltt/` (spec audit §6 step 2). Three clarifications from the library trio, each matching what the reference implementation already did or what §Versions already implied: a 1.x reader reads every 1.y file and refuses a new major; the staleness hash input is `[text, inputs]` or `[text, inputs, emphasis]`; `charOffset` counts UTF-16 code units. Record: `engineering/decisions/2026-10-08-library-trio-before-publish.md`. |
-| 1.0 | 2026-09-24 | First version, with bookends added before any reader shipped. Record: `engineering/decisions/2026-09-24-lattice-timing-track.md`. |
+| 1.0 | 2026-11-27 | First published version. Records: `engineering/decisions/2026-09-24-lattice-timing-track.md`, `engineering/decisions/2026-10-08-library-trio-before-publish.md`, `engineering/decisions/2026-11-27-specs-1-0.md`. |
