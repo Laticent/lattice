@@ -12,11 +12,11 @@
   #3810). See `engineering/workflow/automation.md` § Automation vs. the main ruleset.
 - **The merge gate checks exactly four things.** `.claude/hooks/owner-merge-gate.mjs` runs before
   every `merge_pull_request` and `enable_pr_auto_merge` call, and before every Bash call whose text
-  names `auto_merge`, `/merge` or `arm-batch`:
+  names a merge, an arm or a GitHub API call (`gh pr merge` included):
   1. **The owner's word.** The owner approves #N by typing `merge #N` or `merge N` anywhere in a
      message, in any session (`merge #N, #M and N` names several; the typo `merger` counts), or by
      picking an option that reads "merge #N" in a question the session asked. `ship #N` and
-     `land #N` count the same. Nothing else they say later voids it, and it does not lapse.
+     `land #N` count the same. It does not lapse; only a later stop (below) takes it back.
      **Group words** cover the PRs of the latest merge question asked before them, bound to the
      heads it showed (owner, 2026-12-05): `merge all`, `ship them`, `merge everything`, `land them`,
      and `ship it` when that question held one PR. A card level narrows it: `merge all very high`
@@ -34,6 +34,21 @@
   4. **Agent events never approve.** Only a turn the harness stamps `human`, a message the owner
      queued mid-turn, or the owner's own pick in a question counts. A relayed session message, a
      desk brief, a subagent report, hook output and a subagent's own merge call never do.
+  5. **Stops.** A later stop takes an approval back (owner, 2026-12-05: "i want to be able to say
+     don't merge or stop the merge"):
+     - naming PRs: `don't merge #N`, `stop #N`, `hold #N`, `cancel #N`, `not #N yet`;
+     - everything before it: a message that opens with a stop and approves nothing (`stop`, `hold`,
+       `wait`, `no`, `not yet`, `hang on`, `cancel that`, `scratch that`, `nvm`), or one that says
+       all (`stop the merge`, `hold everything`, `stop all merges`, `don't merge anything`), with
+       `except #N` keeping that PR;
+     - the latest merge question's PRs: `don't merge them`, `hold all of them` (with no question,
+       everything).
+     A free-text answer to a question can stop too. A new `merge #N` after a stop approves again.
+     The gate refuses a merge the owner stopped, but a PR already armed merges without asking it, so
+     the command center disarms what a stop covers in the same turn:
+     `gh api -X DELETE repos/<owner>/<repo>/pulls/<N>/ccr/auto_merge`, which the gate lets through.
+     A stop reaches only the session it is typed in; a merge that already landed is undone only by a
+     revert.
 
   On Bash the gate reads the PRs from `repos/<owner>/<repo>/pulls/<N>/merge`,
   `…/auto_merge` or `node tools/arm-batch.mjs <N…> --arm`, and every PR named must be approved.
@@ -76,6 +91,10 @@
   (about 1 s warm) and list the PRs in its `Merge order` (the order arm-batch arms them in): independent PRs first, then each
   cluster of PRs that share files, smaller first, so each conflict is met once. Shared files are a
   lead, not a conflict: within a cluster, `npm run merge:order` checks the real one.
+- **Stale "head not built" failures clear themselves.** `.github/workflows/ci-stale-sweep.yml` runs
+  hourly: on every open PR whose head already has a green `ci`, it re-runs the failed ci.yml runs that
+  built nothing, and they pass (owner, 2026-12-05, #3810: "automated and doesn't involve me"). A real
+  failure is never touched (`tools/ci-stale-sweep.mjs`).
 - **A push disarms.** A new push to an armed PR turns GitHub's auto-merge off
   (`.github/workflows/disarm-on-push.yml`), so the PR merges again only after the owner's word on
   the new head.

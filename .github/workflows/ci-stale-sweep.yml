@@ -1,0 +1,43 @@
+name: CI stale sweep
+
+# CLEARS STALE "HEAD NOT BUILT" FAILURES ON OPEN PRS, HOURLY (owner, 2026-12-05, #3810: "we should have a
+# solution for this type of jank that is automated and doesn't involve me").
+#
+# A run that built nothing fails "head not built"; once a real build of the same head is green the failure
+# is stale, but GitHub keeps counting it and the PR reads blocked. ci.yml's `ci-clear-stale` job re-runs such
+# runs when a build finishes; this catches what it misses (failures older than that job, a failure that
+# landed after the build). tools/ci-stale-sweep.mjs re-runs only ci.yml runs whose `changes` job skipped, and
+# only on a head that already has a green `ci`. A real failure is never touched. Housekeeping: never fails on
+# what it finds.
+
+on:
+  schedule:
+    # Hourly at :23, a non-round minute like every other cron here.
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read # list open PRs
+  actions: write # re-run a stale failed run, and nothing else
+
+concurrency:
+  group: ci-stale-sweep
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/ci-stale-sweep.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Re-run stale head-not-built runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/ci-stale-sweep.mjs --repo "${{ github.repository }}" | tee -a "$GITHUB_STEP_SUMMARY"

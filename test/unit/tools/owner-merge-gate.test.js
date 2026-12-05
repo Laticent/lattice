@@ -370,3 +370,114 @@ test('a bare reply as the whole message: all, very high, high', () => {
   // Inside a sentence a verbless word is ordinary speech.
   for (const t of ['all of them are green', 'that is very high quality', 'is it high?', 'all?']) assert.deepEqual(covers(t), [], t);
 });
+
+// ── Stops take an approval back (owner, 2026-12-05: "i want to be able to say don't merge or stop the
+// merge. there should be permutations too") ──────────────────────────────────
+const T1 = '2026-12-05T00:31:00.000Z';
+const T2 = '2026-12-05T00:32:00.000Z';
+const live = (rows, pr) => g.approvedAt(rows, pr) !== null;
+
+test('a later stop that names the PR takes the approval back; a later word gives it again', () => {
+  for (const stop of ["don't merge #3810", 'stop #3810', 'hold #3810', 'cancel #3810', 'wait on #3810', 'not #3810 yet', 'Do NOT merge 3810.', 'stop the merge of #3810']) {
+    assert.equal(live([typed('merge #3810'), typed(stop, T1)], 3810), false, stop);
+  }
+  assert.equal(live([typed('merge #3810'), typed('hold #3811', T1)], 3810), true, 'a stop for another PR');
+  assert.equal(live([typed('merge #3810'), typed("don't merge #3810", T1), typed('merge #3810', T2)], 3810), true);
+  assert.equal(live([typed("don't merge #3810"), typed('merge #3810', T1)], 3810), true, 'a stop before the word');
+});
+
+test('a bare stop, or a stop of "the merge", takes back every approval before it', () => {
+  for (const stop of ['stop', 'Stop!', 'hold', 'wait', 'pause', 'no', 'stop merging', 'hold everything', 'stop the merge', 'stop all merges please', 'hold off']) {
+    const rows = [typed('merge #3810, #3811'), typed(stop, T1)];
+    assert.deepEqual([3810, 3811].filter((n) => live(rows, n)), [], stop);
+  }
+});
+
+test('stopping the group takes back the latest question\'s PRs only', () => {
+  const rows = [question(THREE), typed('merge all'), typed('merge #3899'), typed("don't merge them", T1)];
+  assert.deepEqual([3810, 3811, 3812, 3899].filter((n) => live(rows, n)), [3899]);
+  const held = [question(THREE), typed('ship them'), typed('hold all of them', T1)];
+  assert.deepEqual([3810, 3811, 3812].filter((n) => live(held, n)), []);
+});
+
+test('a stop in the same message as an approval takes back only what it names', () => {
+  assert.deepEqual([3810, 3811, 3812].filter((n) => live([typed('merge #3810 and #3811 but not #3812')], n)), [3810, 3811]);
+  assert.deepEqual([3810, 3811].filter((n) => live([typed('merge #3811'), typed('stop #3810', T1)], n)), [3811]);
+});
+
+test('ordinary speech does not stop anything', () => {
+  for (const t of ['the queue is green', 'nice work', 'CI is not flaky today', 'merge #3811']) {
+    assert.equal(live([typed('merge #3810'), typed(t, T1)], 3810), true, t);
+  }
+});
+
+// ── The checker's findings on stops (2026-12-05, #3810) ────────────────────────
+const pair = (stop, rows = []) => [3810, 3811].filter((n) => live([...rows, typed('merge #3810, #3811'), typed(stop, T1)], n));
+
+test('a stop that says everything stops everything, even when it names a PR; except #N keeps it', () => {
+  assert.deepEqual(pair('stop all merges except #3810'), [3810]);
+  assert.deepEqual(pair('hold everything, I am reviewing #3811'), []);
+  assert.deepEqual(pair('stop merging, #3811 broke main'), []);
+  assert.deepEqual(pair("don't merge anything before #3810 lands"), []);
+  assert.deepEqual(pair("don't merge #3810 but merge #3811"), [3811]);
+});
+
+test('casual stops stop every approval before them', () => {
+  for (const t of ['not yet', 'no, not yet', 'actually no', 'no wait', 'wait, hold on', 'wait a sec', 'hold up', 'hang on', 'Stop! Wait.', "stop. don't do that.", 'stop stop', 'stop please', 'please stop', 'stop, I need to look first', 'cancel that', 'cancel it', "don't do it", 'hold off for now', 'scratch that', 'nvm', 'never mind']) {
+    assert.deepEqual(pair(t), [], t);
+  }
+});
+
+test('"don\'t merge them" with no merge question stops every approval', () => {
+  assert.deepEqual(pair("don't merge them"), []);
+});
+
+test('a stop typed as a free-text answer stops; "None yet" does not; an untimed stop fails safe', () => {
+  const q = { type: 'assistant', timestamp: T1, message: { content: [{ type: 'tool_use', name: 'AskUserQuestion', id: 'q9', input: { questions: [] } }] } };
+  const a = (text) => ({ type: 'user', timestamp: T2, toolUseResult: { answers: { q: text }, questions: [] }, message: { content: [{ type: 'tool_result', tool_use_id: 'q9' }] } });
+  assert.equal(live([typed('merge #3810'), q, a('hold everything')], 3810), false);
+  assert.equal(live([typed('merge #3810'), q, a('None yet')], 3810), true);
+  const untimed = { type: 'user', origin: { kind: 'human' }, message: { content: 'stop' } };
+  assert.equal(live([typed('merge #3810'), untimed], 3810), false);
+});
+
+test('ordinary speech after a merge word does not cancel it', () => {
+  assert.deepEqual([...[3810].filter((n) => live([typed('merge #3810, it does not touch the engine')], n))], [3810]);
+  assert.equal(live([typed('merge #3810'), typed('the landing page does not render on mobile', T1)], 3810), true);
+});
+
+test('Bash: gh pr merge is gated; --disable-auto is a disarm, not a merge', () => {
+  assert.deepEqual(g.bashMerges('gh pr merge 3810 --squash').prs, [3810]);
+  assert.deepEqual(g.bashMerges('gh pr merge --auto --squash 3810').prs, [3810]);
+  assert.deepEqual(g.bashMerges('gh pr merge --squash').prs, [], 'no PR named: unreadable');
+  assert.equal(g.bashMerges('gh pr merge 3810 --disable-auto'), null);
+  assert.equal(g.bashMerges('gh api -X DELETE repos/o/r/pulls/3810/ccr/auto_merge'), null, 'a disarm runs');
+});
+
+test('a stop with the PR first, or after other words, still stops (checker, round 2)', () => {
+  for (const [t, want] of [
+    ['#3811 is not ready', [3810]],
+    ['#3811 not yet', [3810]],
+    ['#3811: hold', [3810]],
+    ['3811 - stop', [3810]],
+    ["#3811 isn't ready, hold off", [3810]],
+    ['skip #3811', [3810]],
+    ['drop #3811 from the batch', [3810]],
+    ['leave #3811 for now', [3810]],
+    ['looks good. wait.', []],
+    ['great, thanks. actually hold on.', []],
+    ['thanks! not yet though', []],
+    ['nice. not yet', []],
+    ['Hmm, stop', []],
+    ['sorry, stop', []],
+    ['hey stop', []],
+    ['pls stop', []],
+    ['I said stop', []],
+    ['i want you to stop', []],
+    ["let's hold off", []],
+  ]) {
+    assert.deepEqual(pair(t), want, t);
+  }
+  // A message that also approves keeps the narrow reading.
+  assert.equal(live([typed('merge #3810, no need to wait for codeql')], 3810), true);
+});

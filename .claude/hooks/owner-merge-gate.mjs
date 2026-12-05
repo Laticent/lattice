@@ -18,6 +18,8 @@
  *      session asks once more.
  *   4. Agent events never approve: a relayed message, a desk brief, a subagent report, hook output or
  *      a tool result is not the owner, and a subagent's own merge call is refused.
+ *   5. Stops: a later "don't merge #N", "hold #N", "stop", "not yet", "stop all merges (except #N)",
+ *      "don't merge them" takes back the approvals before it (`revocations`). A new word approves again.
  * Below VERY HIGH, the session asks once whether to merge anyway or raise it; that is a workflow
  * step (engineering/workflow/merging.md §Merging), not this file's.
  *
@@ -43,7 +45,7 @@ import { fileURLToPath } from 'node:url';
  */
 const PR = String.raw`#?\d{3,}(?![\d-])`;
 /** The verbs that approve: merge (and the typo `merger`), ship, land. */
-const VERB = String.raw`\b(?:merg(?:er?)?|ship|land)`;
+const VERB = String.raw`\b(?:merg(?:er?)?|ship|land)\b`;
 const MERGE_WORD = new RegExp(String.raw`${VERB}(?:\s*:)?\s*(?:PRs?\s*)?(${PR}(?:(?:\s*,\s*|\s+and\s+|\s*&\s*|\s+)${PR})*)`, 'gi');
 /**
  * Words that hold a `merge #N` when they come before it in the same sentence: a negation or a stop
@@ -140,6 +142,86 @@ export function groupApprovals(text) {
   return out;
 }
 
+/** A word that stops a merge: "stop", "hold", "don't", "cancel", "wait", "pause", "halt", "abort", "freeze", "not", "never". */
+const STOP_WORD = /\b(?:do\s*n[o']?t|don'?t|dont|stop|hold|cancel|wait|pause|halt|abort|freeze|never|not)\b/i;
+/**
+ * A message that opens with a stop: "stop", "not yet", "no wait", "hang on", "hold up", "cancel that",
+ * "scratch that", "nvm", "stop, I need to look first". When the message approves nothing, it stops
+ * every approval before it.
+ */
+const OPENS_WITH_STOP = /^\s*(?:(?:actually|ok|okay|please|wait|no)[\s,!.]+)?(?:stop|hold|wait|pause|halt|abort|freeze|cancel|no|nope|nah|not\s+yet|don'?t|do\s+not|hang\s+on|hold\s+(?:up|on|off|it|everything|all)|scratch\s+that|never\s*mind|nvm)\b/i;
+/** "stop all merges", "hold everything", "don't merge anything": every approval, whatever PR it also names. */
+const STOP_ALL = /\b(?:all|everything|anything|every\s+merge)\b/i;
+/** "… except #N" / "… but #N": PRs a stop leaves approved. */
+const KEEP = /\b(?:except|but|other\s+than|besides|apart\s+from)\b([^.!?\n]*)/i;
+const PR_NUMBERS = (s) => [...s.matchAll(/#?(\d{3,})(?![\d-])/g)].map((m) => Number(m[1]));
+
+/**
+ * What one message takes back (owner, 2026-12-05: "i want to be able to say don't merge or stop the
+ * merge. there should be permutations too"): { all, group, prs, keep }. `all`: every approval given
+ * before it ("stop", "not yet", "hold everything", "stop all merges except #N", "stop the merge");
+ * `group`: the latest merge question's PRs ("don't merge them"; with no question it falls back to
+ * all); `prs`: the PRs it names after the stop word ("don't merge #N", "hold #N", "cancel #N", "not #N");
+ * `keep`: PRs an `all` leaves approved ("except #N"). Questions count: a stop errs toward holding. PURE.
+ */
+export function revocations(text) {
+  const t = unquoted(clean(text));
+  const out = { all: false, group: false, prs: new Set(), keep: new Set() };
+  // An opening stop whose first clause names no PR ("stop merging, #3811 broke main") stops everything;
+  // "stop #3810" names what it stops.
+  const firstClause = t.split(/[,;:.!?\n]/)[0];
+  const GROUP = /\b(?:them|these|those|'?em)\b/i;
+  if (OPENS_WITH_STOP.test(t) && !GROUP.test(firstClause) && !PR_NUMBERS(firstClause).length && !namedPrs(t).size && !groupApprovals(t).length) {
+    out.all = true;
+    const keep = KEEP.exec(t);
+    if (keep) for (const n of PR_NUMBERS(keep[1])) out.keep.add(n);
+  }
+  const ends = [-1, ...[...t.matchAll(SENTENCE_END)].map((m) => m.index), t.length];
+  for (let i = 0; i + 1 < ends.length; i++) {
+    const sentence = t.slice(ends[i] + 1, ends[i + 1]);
+    const at = sentence.search(STOP_WORD);
+    if (at < 0) continue;
+    // Only what follows the stop word: "merge #3810, it does not touch the engine" stops nothing.
+    const rest = sentence.slice(at);
+    const keep = KEEP.exec(rest);
+    const scope = keep ? rest.slice(0, keep.index) : rest;
+    const nums = PR_NUMBERS(scope);
+    const verb = new RegExp(VERB, 'i').test(scope) || /\b(?:merging|shipping|landing)\b/i.test(scope);
+    if (GROUP.test(scope) && !nums.length) out.group = true;
+    else if (STOP_ALL.test(scope) && (verb || nums.length || /\b(?:all|everything)\b/i.test(scope))) {
+      out.all = true;
+      if (keep) for (const n of PR_NUMBERS(keep[1])) out.keep.add(n);
+    } else if (nums.length) for (const n of nums) out.prs.add(n);
+    else if (verb) out.all = true;
+  }
+  // A message that approves nothing is read more widely (checker, 2026-12-05): any sentence with a clear
+  // stop stops the PRs it names wherever they sit ("#3811 is not ready", "3811 - stop"), or everything
+  // when it names none ("looks good. wait.", "thanks! not yet though", "I said stop", "let's hold off");
+  // "skip / drop / leave / exclude #N" stops #N.
+  if (!namedPrs(t).size && !groupApprovals(t).length) {
+    for (let i = 0; i + 1 < ends.length; i++) {
+      const sentence = t.slice(ends[i] + 1, ends[i + 1]);
+      const strong = CLEAR_STOP.test(sentence);
+      const nums = PR_NUMBERS(sentence);
+      if (nums.length && (strong || /\b(?:skip|drop|leave|exclude|pull)\b/i.test(sentence))) {
+        const keep = KEEP.exec(sentence);
+        const kept = new Set(keep ? PR_NUMBERS(keep[1]) : []);
+        if (STOP_ALL.test(keep ? sentence.slice(0, keep.index) : sentence)) {
+          out.all = true;
+          for (const n of kept) out.keep.add(n);
+        } else for (const n of nums) if (!kept.has(n)) out.prs.add(n);
+      } else if (strong) {
+        if (GROUP.test(sentence)) out.group = true;
+        else out.all = true;
+      }
+    }
+  }
+  return out;
+}
+
+/** A clear stop anywhere in a sentence (not a bare "not" or "no", which ordinary speech is full of). */
+const CLEAR_STOP = /\b(?:stop|hold|wait|pause|halt|cancel|abort|freeze|not\s+(?:yet|ready|now)|hang\s+on|scratch\s+that|nvm|never\s*mind|don'?t|do\s+not)\b/i;
+
 /**
  * Every merge question the session asked (tools/merge-question.mjs builds them: "Which PRs should merge?",
  * one option per PR reading "merge #N …", its card level in the description), oldest first, as
@@ -215,8 +297,8 @@ export function ownerTexts(rows) {
   for (const r of rows) {
     if (r?.isSidechain) continue;
     const at = Date.parse(r?.timestamp);
-    if (isTyped(r)) out.push({ text: textOf(r), at, typed: true });
-    else if (isQueued(r)) out.push({ text: queuedText(r), at, typed: true });
+    if (isTyped(r)) out.push({ text: textOf(r), at, msgAt: at, typed: true });
+    else if (isQueued(r)) out.push({ text: queuedText(r), at, msgAt: at, typed: true });
     else if (r?.type === 'user' && isToolResult(r) && r.toolUseResult?.answers && r.permissionDecision?.decision !== 'deny') {
       const id = r.message.content.find((x) => x?.type === 'tool_result' && asked.has(x.tool_use_id))?.tool_use_id;
       if (!id) continue;
@@ -224,8 +306,10 @@ export function ownerTexts(rows) {
         // A pick that includes "None yet" merges nothing; only options that START with "merge #N" count
         // (tools/merge-question.mjs builds them so), never "Raise #N first, then merge #N".
         if (/\bNone yet\b/i.test(String(a))) continue;
+        // A free-text answer is the owner's own words: it can stop a merge, never approve one.
+        out.push({ text: String(a), at: Number.NaN, msgAt: at, stopOnly: true });
         const picks = String(a).split(/,\s+(?=merge\b)/i).filter((p) => /^\s*merge\s+#\d/i.test(p));
-        if (picks.length) out.push({ text: picks.join('\n'), at: asked.get(id) });
+        if (picks.length) out.push({ text: picks.join('\n'), at: asked.get(id), msgAt: at });
       }
     }
   }
@@ -240,12 +324,28 @@ export function ownerTexts(rows) {
  */
 export function approvedAt(rows, pr) {
   const questions = mergeQuestions(rows);
+  const texts = ownerTexts(rows);
+  const latestQuestion = (at) => questions.filter((x) => !(x.at > at)).at(-1);
+  // The owner's latest stop that reaches this PR (ms), or -Infinity. A stop with no time stops everything.
+  let stopped = Number.NEGATIVE_INFINITY;
+  for (const o of texts) {
+    if (!o.typed && !o.stopOnly) continue;
+    const r = revocations(o.text);
+    const question = latestQuestion(o.msgAt);
+    const inGroup = r.group && (question ? question.prs.some((x) => x.pr === pr) : true);
+    const hit = (r.all && !r.keep.has(pr)) || inGroup || r.prs.has(pr);
+    if (!hit) continue;
+    if (Number.isNaN(o.msgAt)) stopped = Number.POSITIVE_INFINITY;
+    else if (o.msgAt > stopped) stopped = o.msgAt;
+  }
   const times = [];
-  for (const o of ownerTexts(rows)) {
+  for (const o of texts) {
+    if (o.stopOnly) continue;
+    if (stopped > Number.NEGATIVE_INFINITY && !(o.msgAt > stopped)) continue;
     if (namedPrs(o.text).has(pr)) times.push(o.at);
     if (!o.typed) continue;
     for (const g of groupApprovals(o.text)) {
-      const q = questions.filter((x) => !(x.at > o.at)).at(-1);
+      const q = latestQuestion(o.at);
       if (!q) continue;
       const covered = q.prs.filter((x) => (!g.levels || g.levels.includes(x.level)) && !g.except.includes(x.pr));
       if (g.one && covered.length !== 1) continue;
@@ -313,6 +413,14 @@ export function bashMerges(command) {
       prs.push(...nums);
     }
   }
+  // `gh pr merge N` (and `--auto`); `--disable-auto` turns auto-merge off and merges nothing.
+  for (const m of c.matchAll(/\bgh\s+pr\s+merge\b([^|;&\n]*)/g)) {
+    if (/--disable-auto\b/.test(m[1])) continue;
+    merges = true;
+    const nums = PR_NUMBERS(m[1]);
+    if (!nums.length) unreadable = true;
+    prs.push(...nums);
+  }
   if (API_CALL.test(c) && WRITE.test(c)) {
     for (const m of c.matchAll(ENDPOINT)) {
       merges = true;
@@ -358,7 +466,7 @@ export function decide(input, rows, pushedAt) {
   if (!rows) return 'the session transcript could not be read';
   for (const pr of prs) {
     const at = approvedAt(rows, pr);
-    if (at === null) return `the owner has not said "merge #${pr}" in this session`;
+    if (at === null) return `the owner has not said "merge #${pr}" in this session, or stopped it since`;
     if (Number.isNaN(at)) return `the owner's "merge #${pr}" has no time in the transcript, so its head cannot be checked; ask again`;
     let pushed;
     try {
