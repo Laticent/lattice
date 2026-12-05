@@ -539,6 +539,15 @@ calls only `glob`, `glob.sync` and `minimatch`, which both majors export, and it
 files under both trees; a full unit coverage run gave identical totals (2026-11-23). Drop the entry
 once a c8 release takes a fixed test-exclude, and bump the exact pins by hand until then.
 
+**dompurify is pinned for the whole tree by `overrides.dompurify`.** The engine (`lib/`) sits at the
+repository root, so `require('dompurify')` there loads the ROOT `node_modules/dompurify`, never the
+copy under `packages/lattice/node_modules`. When `packages/lattice/package.json` raises its range
+past what Mermaid (a dev dependency) already holds at the root, npm and Dependabot both NEST the new
+copy under the workspace and leave the root, which the engine and every bundle load, on the old one
+(#3791, 3.4.17 → 3.5.1). The override keeps a single copy at the root. Raise it together with the
+workspace range, then check `require.resolve('dompurify', {paths: ['lib/export']})` and rebuild
+(`npm run build`, `npm run speech-projection:build`).
+
 ## CI
 
 `.github/workflows/ci.yml` is path-gated and browser-lean. **A pull request builds on a signal, not on
