@@ -38,14 +38,18 @@ import { expect, test } from './studio-fixture';
 // still probed rather than assumed — the load-bearing assertion is the `inspected` count.
 const READER_ROUTES = ['/'];
 const FRAME = 'iframe.live';
+// What a page that WILL show live previews carries in its HTML before they mount: the island of the shell that
+// loads them (`VenueDemoLive`, src/components/landing/LiveDemos.tsx). Its body, the previews, is a dynamic import
+// started once the demo is near the viewport, so under load the frames attach many seconds after the page loads.
+// This used to wait a fixed 8 s for a frame and read "no frame yet" as "no previews here": under 4 workers and CPU
+// load the import outran it 2 runs in 12 and the check inspected nothing. The island is in the HTML from the
+// start, so its absence is a real "none", and its presence means the frames are coming: wait for them.
+const PREVIEW_HOSTS = 'astro-island[component-export="VenueDemoLive"]';
 
 /** Wait for previews on this route; false when the page simply has none. */
 async function previewsAppear(page: import('@playwright/test').Page): Promise<boolean> {
-	try {
-		await page.waitForSelector(FRAME, { state: 'attached', timeout: 8000 });
-	} catch {
-		return false;
-	}
+	if ((await page.locator(PREVIEW_HOSTS).count()) === 0) return false;
+	await expect(page.locator(FRAME).first(), 'the page carries a live-preview island, and its frames never attached').toBeAttached({ timeout: 30_000 });
 	// A frame being attached is not a frame having rendered: the engine renders it a beat later, and under four
 	// workers the control below once found NO frame with a slide yet (measured). Wait for the first one to render.
 	await expect.poll(async () => (await slideFrames(page)).length, { timeout: 30_000, message: 'no preview frame on this page ever rendered a slide' }).toBeGreaterThan(0);
