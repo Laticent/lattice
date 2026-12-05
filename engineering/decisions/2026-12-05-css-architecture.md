@@ -470,6 +470,14 @@ Each slice is one branch and one PR (HARD RULE #17), and each passes §5.
    step E5, the per-deck trim of the CLI HTML and PDF export, with the existing scanner and `tools/css-gate.mjs`. No
    second bundling system (#15). Decision 3 is being re-asked: the owner does not recall what "one time" meant.
 
+6. **Studio: no regression, one sheet first (2026-12-05).** The owner asked whether 200+ module requests would slow the
+   Studio. The October bench says one request per module is slower on medium and large decks (gallery 1.71 s whole,
+   1.98 s modules), a 3-request hybrid gains only on small decks, and on a phone the cost is the loader's second
+   render, not the bytes. Agreed order: shrink the one sheet first (every surface gains, no requests added); coarse
+   chunks (5-8, chosen from the source before the first render) only where the optimization desk's bar measures a win
+   (−0.3 s on a phone); per-deck trim for exports. The Studio does not load modules today, so this line cannot slow it;
+   each slice still runs `docs/scripts/startup-bench.mjs` before and after.
+
 Slice order (§9) for this direction: S1.5 (the cross-commit gate and A/B bench) → S2b (the exact prefix fix) → S4 (the
 chart spike) → S5 (gates) → S6 (charts) → S7 (base by rule, bundles, and the export subset) → S8 (Mermaid) → S9
 (never-matched rules) → L (optional).
