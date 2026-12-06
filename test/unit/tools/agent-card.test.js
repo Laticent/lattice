@@ -862,6 +862,8 @@ test('the look pattern catches the asks the checker found, and leaves ordinary a
     'Can you look over the deck?',
     'Does it look right on your phone?',
     'Hold #3881 for the deck in #3870?',
+    'Hold #3881 for another deck?',
+    'Hold it for a new deck?',
     'Sign off the light and dark renders?',
   ]) {
     assert.equal(agentCard.lookErrors(asks(q)).length, 1, q);

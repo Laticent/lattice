@@ -148,7 +148,7 @@ const LOOK = new RegExp(
     String.raw`\blight and dark\b`,
     String.raw`\b(?:approve|ok|okay|review|check)\s+the\s+(?:new\s+)?(?:export(?:ed)?|renders?|pdf|deck|screenshots?)\b`,
     String.raw`\bexport(?:ed)?\s+bytes\b`,
-    String.raw`\bhold\b[^.?!]*\bfor\s+the\s+deck\b`,
+    String.raw`\bhold\b[^.?!]*\bfor\s+(?:the|a|another)\s+(?:\w+\s+)?deck\b`,
   ].join('|'),
   'i',
 );
