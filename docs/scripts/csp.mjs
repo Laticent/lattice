@@ -130,7 +130,7 @@ export function policyFor(html, allow = {}, own = selfOrigins()) {
 		// (single-slide-render.ts `sharedSheetHref`), and WebKit checks a srcdoc frame's <link> against
 		// the inherited policy. A blob is a same-document payload; it reaches no network.
 		`style-src ${self} 'unsafe-inline' blob:`,
-		`img-src ${self} data: blob:`,
+		`img-src ${self} data: blob:${plus('img-src')}`,
 		`font-src ${self} data:`,
 		`media-src ${self} data: blob:`,
 		`connect-src ${self}${plus('connect-src')}`,
@@ -193,8 +193,21 @@ export const ORIGIN_DIRECTIVES = Object.freeze({
 export const OPEN_ORIGINS = Object.freeze([
 	'esm.run', // voice-model.js imports kokoro-js; the Studio's on-device models import web-llm and transformers.js
 ]);
+// TAG_ORIGINS: an origin whose script, once loaded, calls hosts of its own, like OPEN_ORIGINS, except those hosts
+// are measured and named here, so a page that reaches one KEEPS its policy, widened by exactly these sources.
+// Google's analytics tag (src/plugins/analytics.mjs, on every page) loads from googletagmanager.com and sends its
+// cookieless pings to a regional google-analytics.com host, which is why those two are wildcards. The list is
+// Google's own for GA4 (developers.google.com/tag-platform/security/guides/csp), and
+// engineering/decisions/2026-12-06-site-analytics.md records the hosts the tag reached when measured.
+export const TAG_ORIGINS = Object.freeze({
+	'www.googletagmanager.com': Object.freeze({
+		'script-src': ['https://*.googletagmanager.com'],
+		'connect-src': ['https://*.google-analytics.com', 'https://*.analytics.google.com', 'https://*.googletagmanager.com'],
+		'img-src': ['https://*.google-analytics.com', 'https://*.googletagmanager.com'],
+	}),
+});
 /** Every origin a page's code may call at run time (stage 1's name for the union). */
-export const RUNTIME_ORIGINS = Object.freeze([...Object.keys(ORIGIN_DIRECTIVES), ...OPEN_ORIGINS]);
+export const RUNTIME_ORIGINS = Object.freeze([...Object.keys(ORIGIN_DIRECTIVES), ...Object.keys(TAG_ORIGINS), ...OPEN_ORIGINS]);
 export const LINK_ONLY_ORIGINS = Object.freeze([
 	'github.com', // repository and issue links
 	'react.dev', // React's own error-message links
@@ -376,7 +389,7 @@ export function classify(html, reach) {
 	// the change that gives it one.
 	if (frame || evals) return { exempt: frame ? 'frame' : 'eval', allow: {} };
 	const unknown = [...origins].filter((o) => !RUNTIME_ORIGINS.includes(o) && !LINK_ONLY_ORIGINS.includes(o));
-	if (unknown.length) throw new Error(`code on this page names ${unknown.join(', ')}: add each to ORIGIN_DIRECTIVES, OPEN_ORIGINS or LINK_ONLY_ORIGINS in scripts/csp.mjs`);
+	if (unknown.length) throw new Error(`code on this page names ${unknown.join(', ')}: add each to ORIGIN_DIRECTIVES, TAG_ORIGINS, OPEN_ORIGINS or LINK_ONLY_ORIGINS in scripts/csp.mjs`);
 	/** @type {Record<string, string[]>} */
 	const allow = {};
 	// The sandbox shell is a same-origin FILE the code-package runner and the draw host load into a
@@ -384,6 +397,7 @@ export function classify(html, reach) {
 	// 'self'`; a srcdoc preview is not fetched and needs nothing. Every other page keeps `'none'`.
 	if (sandbox) allow['frame-src'] = ["'self'"];
 	for (const o of [...origins].sort()) for (const d of ORIGIN_DIRECTIVES[o] ?? []) (allow[d] ??= []).push(`https://${o}`);
+	for (const o of [...origins].sort()) for (const [d, sources] of Object.entries(TAG_ORIGINS[o] ?? {})) (allow[d] ??= []).push(...sources);
 	const exempt = [...origins].some((o) => OPEN_ORIGINS.includes(o)) ? 'network' : null;
 	return { exempt, allow };
 }

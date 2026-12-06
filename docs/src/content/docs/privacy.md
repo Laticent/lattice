@@ -1,11 +1,27 @@
 ---
 title: Privacy
-description: Who can see what when you use Lattice. Today this page covers Live sessions in the Studio, and who sees your IP address there.
+description: Who can see what when you use Lattice. This page covers the site's analytics, and Live sessions in the Studio, where other people can see your IP address.
 ---
 
-This page says who can see what when you use Lattice. It covers **Live sessions** in the Studio
-today, because that is where your device talks to other people's devices. The last section lists
-where each answer comes from.
+This page says who can see what when you use Lattice. It covers the site's **analytics**, and
+**Live sessions** in the Studio, where your device talks to other people's devices. The last
+section lists where each answer comes from.
+
+## Analytics: what Google sees
+
+This site uses **Google Analytics** to count visits, in a mode that sets **no cookies** and stores
+nothing on your device. Every page loads it, the Studio and the Playground included.
+
+**Google sees:** the address of the page you opened, without anything after a `#`; the page you
+came from; and what any website sees on a visit: your IP address, your browser and your screen
+size. When you return to the Studio from signing in to OpenRouter, the address carries a one-time
+sign-in code, so that page load sends Google nothing at all.
+
+**Google never sees your decks.** Analytics counts page views. It does not read the page, and your
+decks stay in your browser.
+
+**Nothing is shared for advertising.** Ad storage and ad personalization are switched off, and no
+cookie links one visit to the next.
 
 ## Live sessions: who sees your IP address
 
@@ -44,6 +60,10 @@ someone else's server instead.
 - If your IP address must stay private, use a VPN, or stay out of Live sessions.
 
 ## Where this comes from
+
+- The analytics tag and its settings: `docs/src/lib/analytics.es5.js` and
+  `docs/src/plugins/analytics.mjs`; the Google hosts the site may contact: `docs/scripts/csp.mjs`
+  (`TAG_ORIGINS`).
 
 - The wording on the Live start card and the lobby, which link here:
   `docs/src/components/studio/live/LivePanel.tsx` and `LiveLobby.tsx`.

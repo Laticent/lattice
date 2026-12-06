@@ -1,0 +1,35 @@
+// Google Analytics 4 for the public site, in cookieless mode. ES5, because it runs in the <head> of every page,
+// old browsers included. src/plugins/analytics.mjs fills in the ID and the host, minifies it and injects it.
+//
+// THREE RULES, and why (engineering/decisions/2026-12-06-site-analytics.md):
+//   1. It runs only on the production host. Local dev, the e2e build on localhost and the PR previews never load
+//      Google's tag, so no test reaches the network and no preview pollutes the numbers.
+//   2. Consent is DENIED before the tag loads and is never asked for. Google sets no cookie and stores nothing on the
+//      device; it gets cookieless pings and models the rest. A later banner grants it with one
+//      `gtag('consent', 'update', { analytics_storage: 'granted' })`.
+//   3. It never loads on a sign-in return. The Studio's OpenRouter sign-in comes back with `?code=…` (or `?error=…`)
+//      in the URL, and Google records the full address, query included: measured, its tag ignores a `page_location`
+//      override on the page views it sends by itself. So that one page load sends Google nothing. Google drops the
+//      part after `#` on its own.
+// biome-ignore lint/correctness/noUnusedVariables: called by the inlined script src/plugins/analytics.mjs builds.
+function analytics(id, host) {
+	if (location.hostname !== host || /[?&](?:code|error)=/.test(location.search)) return;
+	window.dataLayer = window.dataLayer || [];
+	window.gtag = function () {
+		// biome-ignore lint/complexity/noArguments: Google's tag reads each entry as an Arguments object; an array is ignored.
+		window.dataLayer.push(arguments);
+	};
+	window.gtag('consent', 'default', {
+		ad_storage: 'denied',
+		ad_user_data: 'denied',
+		ad_personalization: 'denied',
+		analytics_storage: 'denied',
+	});
+	window.gtag('set', 'ads_data_redaction', true);
+	window.gtag('js', new Date());
+	window.gtag('config', id);
+	var tag = document.createElement('script');
+	tag.async = true;
+	tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
+	document.head.appendChild(tag);
+}

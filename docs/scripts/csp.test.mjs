@@ -1,7 +1,7 @@
 // Unit tests for the pure halves of scripts/csp.mjs. No build, no dist.
 
 import { describe, expect, it } from 'vitest';
-import { classify, evaluatesCode, exemption, LINK_ONLY_ORIGINS, OPEN_ORIGINS, ORIGIN_DIRECTIVES, ownOriginsIn, PREVIEW_ORIGIN, policyFor, RUNTIME_ORIGINS, selfOrigins, sha256, withPolicy, writesInlineFrameScript } from './csp.mjs';
+import { classify, evaluatesCode, exemption, LINK_ONLY_ORIGINS, OPEN_ORIGINS, ORIGIN_DIRECTIVES, ownOriginsIn, PREVIEW_ORIGIN, policyFor, RUNTIME_ORIGINS, selfOrigins, sha256, TAG_ORIGINS, withPolicy, writesInlineFrameScript } from './csp.mjs';
 
 // The site's own origins, which every 'self' directive names beside it, as this run's environment builds them.
 const OWN = selfOrigins([]).join(' '); // as this run's environment builds it (a PR run in CI adds the preview project)
@@ -187,6 +187,23 @@ describe('exemption', () => {
 		expect(classify(withApp, reach({ 'app.js': { sandbox: true } })).allow).toEqual({ 'frame-src': ["'self'"] });
 		expect(policyFor(page(''), classify(withApp, reach({ 'app.js': {} })).allow)).toContain("frame-src 'none'");
 	});
+	it("keeps the policy on a page that loads a tag origin, widened by exactly the tag's measured hosts", () => {
+		// The analytics tag (src/plugins/analytics.mjs) is an inline script on every page that loads gtag.js.
+		const tagged = page('<script>var s=document.createElement("script");s.src="https://www.googletagmanager.com/gtag/js?id=G-X";</script><script type="module" src="/_astro/app.js"></script>');
+		const { exempt, allow } = classify(tagged, reach({ 'app.js': {} }));
+		expect(exempt).toBeNull();
+		expect(allow).toEqual(TAG_ORIGINS['www.googletagmanager.com']);
+		const p = policyFor(tagged, allow);
+		expect(p).toContain('script-src ');
+		expect(p).toMatch(/script-src [^;]*https:\/\/\*\.googletagmanager\.com/);
+		expect(p).toMatch(/connect-src [^;]*https:\/\/\*\.google-analytics\.com/);
+		expect(p).toMatch(/img-src 'self' [^;]*data: blob: https:\/\/\*\.google-analytics\.com/);
+		expect(p).toContain("frame-src 'none'");
+		// The img-src addition comes after `data:`, so the site origins still read back unchanged.
+		expect(ownOriginsIn(`<meta content="${p}">`)).toEqual(selfOrigins([]));
+		// A page that does not load the tag gets none of it.
+		expect(policyFor(page(''), classify(withApp, reach({ 'app.js': {} })).allow)).not.toContain('google');
+	});
 	it('exempts a page that imports code from an open origin', () => {
 		expect(exemption(withApp, reach({ 'app.js': { origins: ['esm.run', 'openrouter.ai'] } }))).toBe('network');
 	});
@@ -217,12 +234,13 @@ describe('the policy', () => {
 		expect(p).not.toMatch(/'unsafe-eval'/);
 	});
 	it('lists every runtime and link-only origin once, in exactly one list', () => {
-		const all = [...Object.keys(ORIGIN_DIRECTIVES), ...OPEN_ORIGINS, ...LINK_ONLY_ORIGINS];
+		const all = [...Object.keys(ORIGIN_DIRECTIVES), ...Object.keys(TAG_ORIGINS), ...OPEN_ORIGINS, ...LINK_ONLY_ORIGINS];
 		expect(new Set(all).size).toBe(all.length);
-		expect(new Set(RUNTIME_ORIGINS)).toEqual(new Set([...Object.keys(ORIGIN_DIRECTIVES), ...OPEN_ORIGINS]));
+		expect(new Set(RUNTIME_ORIGINS)).toEqual(new Set([...Object.keys(ORIGIN_DIRECTIVES), ...Object.keys(TAG_ORIGINS), ...OPEN_ORIGINS]));
 	});
 	it('names only directives the policy writes, so an allowance cannot silently miss', () => {
 		const written = policyFor(page('')).split('; ').map((d) => d.split(' ')[0]);
 		for (const ds of Object.values(ORIGIN_DIRECTIVES)) for (const d of ds) expect(written).toContain(d);
+		for (const tag of Object.values(TAG_ORIGINS)) for (const d of Object.keys(tag)) expect(written).toContain(d);
 	});
 });

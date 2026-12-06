@@ -1,0 +1,58 @@
+---
+status: in-progress
+summary: >
+  The public site counts visits with Google Analytics 4 in cookieless mode: consent is denied before the tag loads and
+  never asked for, so there is no banner and no cookie. An Astro integration injects the tag in the head of every page;
+  it runs only on lattice.style and never on a sign-in return, because the Studio's OpenRouter sign-in comes back with
+  ?code= in the URL and Google records the full address (measured: it ignores a page_location override). The
+  tag's Google hosts are a new csp.mjs list, TAG_ORIGINS, so every page keeps its strict policy. AdSense is verification only: a meta tag on the home page and public/ads.txt, no ad script.
+---
+
+# Site analytics: Google Analytics, cookieless, on every page
+
+*2026-12-06 · approved by the owner in this session's AskUserQuestion rounds: "GA cookieless (Recommended)", "Track them
+too (Recommended)" (the Studio and the Playground), "Verify only (Recommended)" (AdSense), "One PR (Recommended)"*
+
+## 1. What ships
+
+- **The tag** (`docs/src/lib/analytics.es5.js`, injected by `docs/src/plugins/analytics.mjs` through
+  `injectScript('head-inline', …)`, the same hook as the old-browser check). Every page gets it, and a new route gets
+  it with nothing to wire.
+- **The policy** (`docs/scripts/csp.mjs` `TAG_ORIGINS`). The tag loads code from `www.googletagmanager.com`, and that
+  code sends to hosts no scan of ours can list (a regional `*.google-analytics.com`). `OPEN_ORIGINS` would drop the
+  policy from every page, so instead the hosts are named, from Google's own GA4 list, and each page's policy is widened
+  by exactly those sources (`script-src`, `connect-src`, `img-src`).
+- **AdSense verification**: `<meta name="google-adsense-account">` on the home page only (the page Google checks) and
+  `docs/public/ads.txt`. No ad script: showing ads would widen the policy far more and passes the home page's HTML
+  ceiling, so it is its own decision.
+- **The privacy page** says what Google sees (`docs/src/content/docs/privacy.md` §Analytics).
+
+## 2. The three rules, and why
+
+1. **Production host only.** `location.hostname === 'lattice.style'`, checked in the page. Dev, the e2e build
+   (localhost) and the PR previews (`*.pages.dev`) load nothing, so no test reaches Google (HARD RULE #32) and no
+   preview pollutes the numbers. Checking in the page needs no build flag and no CI change.
+2. **Consent denied, never asked.** The owner wants no banner at this stage. With every consent type denied before the
+   tag loads, Google sets no cookie and receives cookieless pings it models from. Some EU regulators hold that even
+   cookieless pings need consent; that risk was put to the owner and accepted. Adding a banner later is one call:
+   `gtag('consent', 'update', { analytics_storage: 'granted' })`.
+3. **Never on a sign-in return.** The Studio's OpenRouter sign-in comes back as `/studio/?code=…` (or `?error=…`),
+   and the page view fires before `mastro.ts` scrubs the code. The tag does not load on that page load at all.
+
+The first version set `page_location` and `page_referrer` without the query instead. Measured in Chromium against the
+real tag, Google ignored both: every page view, the automatic one and the ones enhanced measurement sends on a history
+change, carried `dl` with the full query. Five variants (`config` with the field, `set` before `config`, both `set`
+forms, and `send_page_view: false` with a manual page view) all sent the query on an automatic hit. No code-side
+setting strips it, so the rule is to not load the tag where the address holds a secret.
+
+## 3. What Google does see: the query
+
+Every other query reaches Google: `?c=actors&view=read` on the Playground, `?lesson=…` in the Studio, and campaign
+tags on an inbound link. None of the site's own query parameters but `code` and `error` holds anything private
+(inventory of every `searchParams.get` in `docs/src`, 2026-12-06). The hash never reaches Google. If a later parameter
+carries a secret, it joins the tag's pattern, or Google Analytics' own "Redact data → URL query parameters" setting
+lists it (Admin → Data streams → the web stream), which redacts in the browser before sending.
+
+## 4. Measured
+
+See the PR body: built site served as `https://lattice.style` in Chromium, real Google network.
