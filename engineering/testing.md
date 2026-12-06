@@ -407,6 +407,24 @@ and that check is tracked in `followups.d/3241-p1-compose-long-press-selects-sr-
 **Do instead.** Load the module in `beforeAll` (`loadFoundry()` in `docs/src/test/panels.ts`),
 the way the Studio warms it for a returning user. No wait budget changed (#3233).
 
+## A page-wide role wait polls the whole Studio
+
+**Trap.** `screen.findByRole` re-runs its query on every DOM mutation until it matches. Each run works out the role of
+every element on the page, and the name and visibility of every match. While the Studio renders, that polling costs
+more CPU than the render, and under load it pushes a wait past the 3 s budget above.
+
+**Example.** Profiled on `studio.findings-fix`, the polling took 5.9 s of the file's CPU against 2.1 s for rendering
+the Studio, and "Draft all" missed its 3 s budget in merge-queue run 47538269089 (#3843). Scoping every role wait in
+`studio.controls` and `StudioShell` shows where it pays. A wait that polls while the Studio renders gets faster: the rail's
+Open Library button went from 127–400 ms to 10–57 ms (one run 210 ms), idle and under load. A wait on a DOM that has
+already settled (a menu that is already open) gains nothing, and neither file's total time moved beyond noise.
+
+**Do instead.** Wait for the container first, then query inside it, with the helpers in `docs/src/test/regions.ts`:
+`within(await findRegion(REGION.topBar)).findByRole(…)`, `findSection('Chrome')` for a settings section, and
+`findPopup('menu' | 'listbox' | 'dialog', { name })` for a popup wherever it mounts. A container is found by a selector
+the product already renders, so the control query keeps its role, name and visibility checks. A wait with a cold-load
+budget passes the same budget to the container finder. Uniqueness is now checked inside the container, not page-wide.
+
 ## A test that writes into the tree races the deck walkers
 
 **Trap.** Many tests walk `lib/components/` and `examples/` for every deck. A file another test
