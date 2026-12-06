@@ -46,7 +46,7 @@ describe('recordOptions: what it offers', () => {
 		fields.delete('layout');
 		expect(all).toEqual([...CATALOG.map((c) => c.name), ...fields]);
 		expect(recordOptions(recordCompletion('<!-- @meta{'), CATALOG, [])[0]).toMatchObject({ label: 'cards-grid', apply: 'cards-grid' });
-		expect(recordOptions(recordCompletion('<!-- @meta{'), CATALOG, []).find((o) => o.label === 'my-band')).toMatchObject({ apply: 'layout=my-band' });
+		expect(recordOptions(recordCompletion('<!-- @meta{'), CATALOG, []).find((o: { label: string }) => o.label === 'my-band')).toMatchObject({ apply: 'layout=my-band' });
 		// Without a catalog there are no bare words to offer, so `layout=` stays.
 		expect(labels(recordOptions(recordCompletion('<!-- @meta{'), [], []))).toContain('layout');
 	});
