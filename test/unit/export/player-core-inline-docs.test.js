@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const { JSDOM } = require('jsdom');
 
 const doc = '<!DOCTYPE html><html><head><link rel="stylesheet" href="file:///x/katex.min.css"></head><body><section data-lattice-slide="1"><span class="katex">x</span></section></body></html>';
-const base = { sanitize: (h) => h, sha256: async () => 'h', katexCss: () => null, parseHtml: (h) => new JSDOM(h).window.document };
+const base = { sanitize: (h) => h, sha256: async () => 'h', pluginSheetCss: () => null, parseHtml: (h) => new JSDOM(h).window.document };
 
 test('the DOM cap keeps what the KaTeX step reported, and adds its own', async () => {
   const { assemblePlayer } = await import('../../../lib/export/player-core.mjs');

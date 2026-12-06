@@ -1536,6 +1536,7 @@
         "global.css",
         "manifest.json",
         "render.js",
+        "services.js",
         "styles.css",
         "syntax.mjs"
       ],

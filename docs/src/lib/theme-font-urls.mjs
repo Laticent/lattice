@@ -1,4 +1,5 @@
 import cssTokensLib from '../../../lib/core/css-tokens.js';
+import { STUDIO_ASSETS } from '../../../lib/plugins/assets.generated.mjs';
 
 // theme-font-urls.mjs — where a theme's packaged `url(fonts/…)` points once the CSS text is
 // embedded in a preview document (theme-fetch.ts), and the build-time half of that work.
@@ -16,24 +17,39 @@ const BUILD_THEME_BASE = BUILD_PREFIX + 'themes/';
 
 /** The build-prepared copy of lattice.css, staged beside it under `<themeBase>`. */
 export const PREPARED_THEME_FILE = 'lattice.font-paths.css';
-/** The default deck's whole preview sheet (Cuoio, light, HD, no math faces), composed at build time by the
+/** The default deck's whole preview sheet (Cuoio, light, HD, no plugin faces), composed at build time by the
  *  engine's own ThemeStore (sync-playground-assets.mjs) with its font URLs prepared the same way. */
 export const PREPARED_PREVIEW_FILE = 'cuoio.preview-default.css';
 
-// lattice.css bakes in KaTeX's 20 contiguous, self-delimited `@font-face{…}` rules
-// (theme-fetch.ts `latticeCssFor` says why the preview drops them until math appears).
-const KATEX_FACE_RE = /@font-face\{[^}]*KaTeX_[^}]*\}/g;
-/** @param {string} css */
-export const stripKatexFaces = (css) => css.replace(KATEX_FACE_RE, '');
+// A PLUGIN'S FACES (the manifest's `assets.fonts`; lib/plugins/assets.generated.mjs): lattice.css bakes in the math plugin's
+// typesetter faces, 20 contiguous, self-delimited `@font-face{…}` rules, and theme-fetch.ts `latticeCssFor` says why the
+// preview drops them until a deck uses the plugin. Each plugin's faces are the rules that name its font files' shared
+// prefix (`faces`), so this file names no plugin. The `}` bounds each match to its own rule.
+const FACED = STUDIO_ASSETS.filter((a) => a.fonts && a.faces);
+const escapeRe = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const FACE_RES = new Map(FACED.map((a) => [a.plugin, new RegExp(`@font-face\\{[^}]*${escapeRe(a.faces)}[^}]*\\}`, 'g')]));
+/** The plugins whose fonts a theme sheet may carry. */
+export const FACED_PLUGINS = Object.freeze(FACED.map((a) => a.plugin));
+/**
+ * `css` without the faces of every plugin not in `keep`.
+ * @param {string} css @param {readonly string[]} [keep]
+ */
+export const stripPluginFaces = (css, keep = []) => FACED.reduce((out, a) => (keep.includes(a.plugin) ? out : out.replace(FACE_RES.get(a.plugin), '')), css);
 
 /**
  * Resolve a theme's packaged font URLs against `themeBase`. Text faces are staged under
- * `<themeBase>fonts/`; KaTeX's under the sibling `katex/fonts/` (#876).
+ * `<themeBase>fonts/`; a plugin's under its own staged directory beside `themes/` (the math plugin's `katex/fonts/`, #876).
  * @param {string} css @param {string} themeBase
  */
 export function rewriteThemeFontUrls(css, themeBase) {
-	const katexBase = themeBase.replace(/themes\/$/, 'katex/fonts/');
-	return rewriteCssUrls(css, (raw) => (raw.startsWith('fonts/KaTeX_') ? katexBase + raw.slice('fonts/'.length) : raw.startsWith('fonts/') ? themeBase + raw : undefined));
+	// A base that does not end in `themes/` has no sibling to point at: its plugin faces resolve under it, wrong but
+	// absolute (theme-fetch.test.ts pins that degradation).
+	const pluginDir = (a) => (/themes\/$/.test(themeBase) ? themeBase.replace(/themes\/$/, a.fonts) : themeBase);
+	return rewriteCssUrls(css, (raw) => {
+		if (!raw.startsWith('fonts/')) return undefined;
+		const owner = FACED.find((a) => raw.startsWith(`fonts/${a.faces}`));
+		return owner ? pluginDir(owner) + raw.slice('fonts/'.length) : themeBase + raw;
+	});
 }
 
 /** Build time: the same rewrite against a reserved prefix the page later replaces. @param {string} css */
@@ -47,7 +63,7 @@ export function prepareThemeFontUrls(css) {
 /** Page time: put `themeBase` where the build left its prefix. Equal to `rewriteThemeFontUrls(original, themeBase)`. @param {string} css @param {string} themeBase */
 export function materializeThemeFontUrls(css, themeBase) {
 	if (!css.includes(BUILD_PREFIX) || !themeBase.endsWith('themes/')) throw Error('unprepared');
-	// The prefix stands for themeBase's parent: `themes/` and `katex/fonts/` follow it as written.
+	// The prefix stands for themeBase's parent: `themes/` and each plugin's font directory follow it as written.
 	return css.replaceAll(BUILD_PREFIX, () => themeBase.replace(/themes\/$/, ''));
 }
 
@@ -64,14 +80,14 @@ export function checkPreparedPreviewUrls(css) {
 
 /**
  * Build time: the default deck's preview sheet, composed by the engine's own ThemeStore from exactly what the
- * Studio registers at runtime (the prepared base with KaTeX's faces stripped, theme-fetch.ts `latticeCssFor`,
+ * Studio registers at runtime (the prepared base with every plugin's faces stripped, theme-fetch.ts `latticeCssFor`,
  * and the staged palette), checked to hold only prepared URLs.
  * @param {new () => { add(name: string, css: string): unknown; cssFor(name: string, size?: string): string }} ThemeStore
  * @param {string} preparedBase `prepareThemeFontUrls(lattice-min.css)` @param {string} paletteCss the staged cuoio.css
  */
 export function composePreviewSheet(ThemeStore, preparedBase, paletteCss) {
 	const store = new ThemeStore();
-	store.add('lattice', stripKatexFaces(preparedBase));
+	store.add('lattice', stripPluginFaces(preparedBase));
 	store.add('cuoio', paletteCss);
 	const sheet = store.cssFor('cuoio', undefined);
 	checkPreparedPreviewUrls(sheet);

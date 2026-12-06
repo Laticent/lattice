@@ -118,3 +118,32 @@ See `@image{photo.jpg}` here.
 
 - renders `<img src="photo.jpg" alt="Q3 offsite" title="The field team"`
 - detect false
+
+## hostile: a javascript address is refused
+
+```markdown
+A `@image{"javascript:alert(1)", title="x"}` b.
+```
+
+- renders `<code>@image{&quot;javascript:alert(1)&quot;`
+- omits `src="javascript:`
+- detect true
+
+## hostile: a script breakout in the title stays text
+
+```markdown
+A `@image{photo.jpg, title="</figcaption><script>alert(1)</script>"}` b.
+```
+
+- renders `&lt;script&gt;`
+- omits `<script`
+- detect true
+
+## hostile: an attribute breakout in the title stays text
+
+```markdown
+A `@image{photo.jpg, title="x\" onerror=\"alert(1)"}` b.
+```
+
+- omits ` onerror="`
+- detect true

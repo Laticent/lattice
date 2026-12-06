@@ -76,3 +76,23 @@ Plain text and `getUserId()`.
 
 - omits `lat-pill`
 - detect false
+
+## hostile: an attribute breakout in the label stays code
+
+```markdown
+A `{x" onmouseover="alert(1)}` b.
+```
+
+- renders `<code>{x&quot; onmouseover=&quot;alert(1)}</code>`
+- omits ` onmouseover="`
+- detect true
+
+## hostile: a script breakout in the label stays text
+
+```markdown
+A `{</span><script>alert(1)</script>}` b.
+```
+
+- renders `<span class="lat-pill" data-shape="pill">&lt;/span&gt;&lt;script&gt;alert(1)&lt;/script&gt;</span>`
+- omits `<script`
+- detect true

@@ -79,3 +79,23 @@ Plain `code` and a `{LIVE}` pill.
 
 - omits `class="lat-spark"`
 - detect false
+
+## hostile: an attribute breakout in a color word stays code
+
+```markdown
+A `~{1 2 3, c3" onmouseover="alert(1)}` b.
+```
+
+- renders `<code>~{1 2 3, c3&quot; onmouseover=&quot;alert(1)}</code>`
+- omits ` onmouseover="`
+- detect true
+
+## hostile: a script breakout in the series stays code
+
+```markdown
+A `~{</span><script>alert(1)</script>}` b.
+```
+
+- renders `&lt;script&gt;`
+- omits `<script`
+- detect true

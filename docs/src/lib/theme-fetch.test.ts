@@ -3,7 +3,7 @@
 // never used; see engineering/decisions/2026-09-20-dom-library-bakeoff.md.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { __resetThemeFetcherCache, createThemeFetcher } from './theme-fetch';
-import { composePreviewSheet, materializeThemeFontUrls, PREPARED_THEME_FILE, prepareThemeFontUrls, rewriteThemeFontUrls, stripKatexFaces } from './theme-font-urls.mjs';
+import { composePreviewSheet, FACED_PLUGINS, materializeThemeFontUrls, PREPARED_THEME_FILE, prepareThemeFontUrls, rewriteThemeFontUrls, stripPluginFaces } from './theme-font-urls.mjs';
 
 // Regression guard for the multi-level theme @import closure. The engine's
 // resolveThemeImports only inlines an import whose target is already REGISTERED,
@@ -163,11 +163,11 @@ describe('createThemeFetcher — relative font url() rewriting', () => {
 		expect(registeredCss[0]).toBe('');
 	});
 
-	it('routes KaTeX font refs to the sibling katex/fonts/ dir once ensureKatexFaces() asks for them', async () => {
+	it('routes KaTeX font refs to the sibling katex/fonts/ dir once ensurePluginFaces() asks for them', async () => {
 		stubFetch('@font-face{src:url(fonts/KaTeX_Main-Regular.woff2)}');
 		const themes = createThemeFetcher('/playground/v/abc123/themes/');
 		await themes.ensureBase();
-		await themes.ensureKatexFaces();
+		await themes.ensurePluginFaces(FACED_PLUGINS);
 		const withFaces = registeredCss[registeredCss.length - 1];
 		expect(withFaces).toContain('url(/playground/v/abc123/katex/fonts/KaTeX_Main-Regular.woff2)');
 		expect(withFaces).not.toContain('themes/fonts/KaTeX');
@@ -179,12 +179,12 @@ describe('createThemeFetcher — relative font url() rewriting', () => {
 		await themes.ensureBase();
 		expect(registeredCss[0]).toContain('url(/playground/v/abc123/themes/fonts/outfit-300.woff2)');
 		expect(registeredCss[0]).not.toContain('KaTeX_Main-Regular');
-		expect(themes.katexFacesActive()).toBe(false);
-		await themes.ensureKatexFaces();
+		expect(themes.pluginFacesActive()).toBe('');
+		await themes.ensurePluginFaces(FACED_PLUGINS);
 		const withFaces = registeredCss[registeredCss.length - 1];
 		expect(withFaces).toContain('url(/playground/v/abc123/themes/fonts/outfit-300.woff2)');
 		expect(withFaces).toContain('url(/playground/v/abc123/katex/fonts/KaTeX_Main-Regular.woff2)');
-		expect(themes.katexFacesActive()).toBe(true);
+		expect(themes.pluginFacesActive()).toBe(FACED_PLUGINS.join(','));
 	});
 
 	it('leaves a CSS text with no font url() reference untouched', async () => {
@@ -216,7 +216,7 @@ describe('createThemeFetcher — relative font url() rewriting', () => {
 		await themes.ensureBase();
 		// Stripped by default like anywhere else; the degraded routing is what matters here,
 		// so ask for the faces before asserting on the URL.
-		await themes.ensureKatexFaces();
+		await themes.ensurePluginFaces(FACED_PLUGINS);
 		expect(registeredCss[registeredCss.length - 1]).toBe('@font-face{src:url(/playground/v/abc123/other/KaTeX_Main-Regular.woff2)}');
 	});
 });
@@ -428,7 +428,7 @@ describe('the build-composed default preview sheet', () => {
 		const base = '/playground/v/0123456789ab/themes/';
 		const staged = materializeThemeFontUrls(composePreviewSheet(ThemeStore, prepareThemeFontUrls(latticeMin), cuoioMin), base);
 		const runtime = new ThemeStore();
-		runtime.add('lattice', stripKatexFaces(rewriteThemeFontUrls(latticeMin, base)));
+		runtime.add('lattice', stripPluginFaces(rewriteThemeFontUrls(latticeMin, base)));
 		runtime.add('cuoio', rewriteThemeFontUrls(cuoioMin, base));
 		expect(staged).toBe(runtime.cssFor('cuoio', undefined));
 	});

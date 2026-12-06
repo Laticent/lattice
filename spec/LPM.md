@@ -6,7 +6,7 @@ reference: lib/plugins/
 tests: test/unit/plugins/conformance.test.js
 -->
 
-**Version:** 0.17-draft · **Status:** Draft · **Date:** 2026-12-05 · **Host API:** `api: 1`
+**Version:** 0.18-draft · **Status:** Draft · **Date:** 2026-12-06 · **Host API:** `api: 1`
 
 A **plugin** teaches Lattice something that works on any slide — a syntax (`$…$`), a fenced block
 (` ```functionplot `), the browser code that draws it and the CSS that paints it — as one folder
@@ -207,7 +207,7 @@ lib/plugins/mark-off.mjs), so a `language-<fence>-source` block is marked too.
 
 | Key | Declares | Needs |
 |---|---|---|
-| `syntax` | markdown-it rules, keyed by the TOKEN TYPE each emits: `{ kind: "inline" \| "block", anchor: { before \| after: <host rule> }, triggers: [<char>…], opaque?, scansAhead? }`. A block rule MUST declare `scansAhead`: `false`, or a pattern (a regex string) for the lines it reads ahead for, so an incremental re-parse knows what an edit can reach; an inline rule MUST NOT | a rule export per key in `syntax.mjs`, `detect`, and a renderer per key in `render.js` `renderers` |
+| `syntax` | markdown-it rules, keyed by the TOKEN TYPE each emits: `{ kind: "inline" \| "block", anchor: { before \| after: <host rule> }, triggers: [<char>…], opaque?, scansAhead?, atomic?, editor?, marker? }` (the last three are the inline contract, §3.5). A block rule MUST declare `scansAhead`: `false`, or a pattern (a regex string) for the lines it reads ahead for, so an incremental re-parse knows what an edit can reach; an inline rule MUST NOT | a rule export per key in `syntax.mjs`, `detect`, and a renderer per key in `render.js` `renderers` |
 | `fences` | fenced blocks, keyed by NAME: `{ body: "json" \| "tex" \| "text" \| "mermaid", aliases?: [{ name, deprecated? }], as?: "code", placeholder? }`; `placeholder` says, as data, how a block takes space where the plugin may not run (`placement`: `stage`, `figure`, …). IN-TREE ONLY, what the Studio shows (§12, 0.14-draft): `label` (what it draws, in a word: `Diagram`), `editor: { layout?, note? }` (the layout a source editor's hint names, and one line under the picker row) and `insert: { order, hint, icon, starter, layout? }` (an Insert-menu entry: its place, one line, a drawn icon's name, the body a new fence starts with, and the layout of a slide made for the figure alone, `content` by default); a layout names a component | a renderer per name in `render.js` `fences` — except a fence `as: "code"`, which the engine renders as the highlighted code block every other fence becomes, and which has no renderer and no aliases (the plugin draws it later: by `bake`, or by its hydrate pass in a browser) |
 | `inline` | inline-code KINDS, keyed by NAME (the zip half is PROVISIONAL, outside the 1.0 freeze; §12): an author calls one as `` `@name{…}` `` (2026-10-14-plugin-inline-door.md). In-tree: `{ sigil }`, a one-character alias (`^{…}` is `@icon{…}`), or `{ named: true }` for a kind with no alias, reached only as `@kind{…}` and handed the bare record; an EMBEDDED plugin may instead declare `untagged: true` (the bare `` `{…}` ``, at most one kind in the registry) or `shortcut: "<char>"` (a short fixed spelling such as `[x]`, not a record); either may add `address: true` (the record becomes an address a viewer's browser loads, so the kind resolves on the markdown-it path only, never on the runtime's DOM mirror, 2026-10-16-media-plugins.md §4.5) and its `inline.js` row `block: true` with a `blockHtml` (a figure: a lone span leaves its paragraph; in running text it stays code). In-tree, a kind may add `label` and `insert: { order, hint, icon }`, an Insert-menu entry (§12, 0.14-draft). Zip: `{ slot?, placeholder?: { size }, title? }`, never a `sigil` — `slot` is a Segno slot spec the host reads each span's record with, bounded, compiled at import, and pinned in the approval. A kind Lattice draws itself, or one two listed plugins claim, is not drawn; the rest of the plugin is | in-tree: `inline.js` exporting `inline`, a factory `(ctx) => ({ <kind>: { resolve, html, element, diagnose } })` the host builds once per set of plugins switched off. Zip: the one `render.js`, handed `{ type: "inline", kind, text, record, fields, id }` in the sandbox; its output MUST be phrasing content (no block, no `<a>`, no `<code>`), and the host strips bidi controls and any style that moves it out of its line |
 | `bake` | `true` — the plugin draws its figures into the deck's Markdown on the CLI, before the engine renders | `bake.js` exporting `bake`, and `render.exec.bake` |
@@ -274,14 +274,72 @@ spelling matters to a plugin.
 |---|---|
 | `payload` | `{ <key>: { from: "npm:<package>/<path>.js", vendored?, global, when: "used" } }` — at most one file in api 1: the library the plugin's browser half waits for, loaded only for a deck that uses the plugin. REQUIRES `hydrate` (a pass asks the host for it — `ensureLibrary`, §6). `vendored: { file: "vendor/<name>.js", version, sha256 }` means the plugin OWNS a committed copy in its `vendor/` folder (in-tree only): every surface — browser pages, the CLI bake, exported bundles — reads that copy, so no user fetches the library and no install changes what ships; `from` is then only the source it is refreshed from, and the host fails a copy that does not match its `sha256`, and any file in `vendor/` that no copy names (the source gates skip that folder, so it holds only declared copies) |
 | `vendor` | `{ <key>: { from, file, version, sha256 } }` — IN-TREE ONLY: every OTHER third-party library the plugin owns a copy of, the ones no browser surface loads as the payload: a renderer's library (the math plugin's KaTeX, with its stylesheet and fonts) or the bake's (Mermaid's ZenUML and mermaid-cli's render page). Held to the same rules as `payload.vendored`: every surface reads the copy (`vendorPath`, lib/core/payload-path.js), `package.json` pins `from`'s package at exactly `version`, and the build fails a copy that does not match `sha256`. A copy is one file, a whole directory (`from` and `file` end in `/`), or one directory's files of one extension (`from` ends in `/*.<ext>`, `file` in `/`); a directory's `sha256` hashes one `<path> <sha256>` line per file, sorted. Each source package's `LICENSE` is a `vendor` copy too (`from` ends in `/LICENSE`), so the notice an MIT library requires travels with every copy we ship |
-| `assets` | `{ styles?: [<vendor key>…], fonts?: <vendor key>, when: "used", marks: [<class>…] }` — IN-TREE ONLY (§12, 0.15-draft): the `vendor` files a DOCUMENT needs beside the plugin's markup, NAMED by their `vendor` keys (a `.css` each; a font directory the sheets name by relative url). A document that holds one of `marks` (an output class) links the stylesheets; a self-contained export inlines the fonts. Staged beside the runtime at the vendor path less `vendor/`, and read by every browser surface through `lib/plugins/plugin-assets.mjs` |
+| `assets` | `{ styles?: [<vendor key>…], fonts?: <vendor key>, when: "used", marks: [<class>…], library? }` — IN-TREE ONLY (§12, 0.15-draft): the `vendor` files a DOCUMENT needs beside the plugin's markup, NAMED by their `vendor` keys (a `.css` each; a font directory the sheets name by relative url). A document that holds one of `marks` (an output class) links the stylesheets; a self-contained export inlines the fonts. Staged beside the runtime at the vendor path less `vendor/`, and read by every browser surface through `lib/plugins/plugin-assets.mjs`. The fonts' shared file-name prefix (four characters or more, or the build fails) is how a surface tells the plugin's faces in a theme sheet from the theme's own. `library` (0.18-draft) names the plugin's BROWSER LIBRARY: a script staged beside the runtime as `lattice-<library>.js`, which a surface loads before it renders a deck that uses the plugin and which sets `window.__latticeLibraryReady[<library>]`; one loader serves every plugin, so no page names a library |
 | `remoteRefs` | `{ noun, decode?: { named? }, forbidden: [{ what, pattern, flags, before?, refuses }…] }` — IN-TREE ONLY (§12, 0.17-draft), and only for a plugin whose runtime pass draws its fences from their TEXT. What its library adds to the HOST'S FLOOR for that text in a sample slide (a gallery, a Library sample, a pasted deck, a code package's output). Three guarantees hold whatever a manifest says: (1) **the host owns enforcement**: its floor (`lib/core/web-ref-readers.js` `BASE_FENCE_FORBIDDEN`: HTML media tags, fetch attributes, Markdown images, `url()`, `image-set()`, `@import`, `//` paths, entity codes) runs for every block a runtime pass draws from its text, whether its plugin declares anything, nothing, or is switched off, and reads it as such a library would (numeric and named codes in HTML's spelling and the ampersand-less `#58;`, `#colon;`); (2) **a manifest only narrows**: a row with a floor row's `what` widens that row, a new row is added (named `before` a floor row, or after them all), a decode name the floor reads keeps the floor's reading, and nothing removes or relaxes a floor row; (3) **the host validates every pattern**: the resolver refuses one that does not compile, reads back differently, carries a flag other than `i`, repeats a group, or uses a back-reference (where catastrophic backtracking lives: `(a+)+$`, `(a|a)*`); the regex census, which must decide every literal the build writes, is the wall for every other slow pattern (HARD RULE #32). The build writes the rows as regex literals into `lib/core/fence-refs.generated.js`, which the code door's sanitizer page, the Studio and the CLI load. Each row's `refuses` examples are read through every reader by a unit test. Front matter, which Insert turns into a slide, is read against the floor and every plugin's rows at once. The zip door refuses it. A plugin whose library draws in the browser instead (`render.exec.hydrate: "browser"`, and every plugin that arrives as a zip or npm package) gets no such scan: the host never reads its fence text, and only the page's content security policy (`lib/core/subresource-csp.mjs`) stands between that text and the network, so such a plugin must not hand its library text that can name an address. |
 | `tokens` | every design token `styles.css` reads — exactly the set of its `var(--…)` reads |
 | `render.parity` | `equivalent` (every surface emits the same result) or `progressive` (a static surface emits a placeholder a browser completes) |
 | `render.degradesTo` | what the host shows when a renderer throws or returns a non-string: `source`, `code-block` or `hidden` |
+| `render.output` | what the renderers emit, so the HOST picks the profile their output is held to (§3.6): `html` (the default) or `mathml` |
+| `limits` | IN-TREE ONLY: tighter bounds than the host's for the library the renderers run (§3.6) |
 | `render.exec` | where code runs: `hydrate: "browser"` (a `hydrate.js` exporting `hydrate`, run by the plugin host on every browser surface, serialized onto the CLI export page) or `"pass"` (a `hydrate.js` exporting `createPass`, a document pass the runtime bundles and drives — §4.3; the plugin MUST `bake`, because the CLI export page carries no runtime). **`"pass"` is IN-TREE ONLY**: a pass is bundled into the runtime, which a zip or npm plugin cannot reach (§10); `bake: "subprocess"` (the bake blocks on another process, such as a headless browser) |
 | `render.figureClasses` | the CSS classes of the container the plugin draws a figure into (its pass, its bake). They are the plugin's OWN: the plugin MUST also write the host's figure marker, `data-lattice-figure="<name>"`, on that container, and every consumer outside the plugin selects `[data-lattice-figure]` — never these classes (`checkPluginMigration` `drawnFigureClasses`, budget 0) |
 | `render.surfaces` | what each surface emits — `engine`, `preview`, `pdf`, `player`, `marp` → `placeholder \| figure \| figure-baked \| source \| none` |
+
+### 3.5 The inline contract — a syntax an author types in prose
+
+Math's `$…$` and `$$…$$` are the model: a syntax with no fence, typed into prose anyone can paste. A rule declares what
+an editing surface owes it, and the host gives every surface the same answer, so no surface names the plugin.
+
+| Field (on a `syntax` rule) | Means |
+|---|---|
+| `atomic: true` | The span is ONE unit to every surface that edits text. The host gives its source ranges from the plugin's own rule on its own parser (`lib/plugins/inline-contract.mjs`: `opaqueInlineRanges(line)`, `opaqueBlockLines(source)`), so find and replace finds a match inside it and never writes into it, and Compose draws it as one node. Not `opaque`, which tells lint-core a BLOCK renders no inline Markdown |
+| `editor: { node: "atom", preview?: "render" \| "source" }` | An inline rule only, and it MUST be `atomic`. How a source editor draws the span: one node showing the plugin's own render (`render`, the default) or its source. The render comes from the host (`renderTyped(token, content)`, with `ctx.surface` `editor`, §5.1); the editor sanitizes it |
+| `marker: true` | The host marks the rule's output with `data-lattice-inline="<plugin>"`: an inline rule's output is wrapped in a `<span>` carrying it, a block's root element carries it (so `p:has(> …)` and every selector on the block's box still hold). A fence MAY declare it too, for a display form written as a fence. The plugin MUST then offer the `plainText` service: `plainText(html)` answers the words the marked element's inner HTML says, or null for a failed render. Fit, trim, read-aloud, relationships and the slide facts select the marker and call the service, and never a library's class names. An author's raw HTML cannot forge the marker: it is a host marker, renamed `data-author-…` |
+
+**The host installs.** Every surface that parses a typed rule installs it through `installGrammar`
+(`lib/plugins/host-grammar.mjs`), at the rule's declared anchor and in the host's order. A surface with its own purpose
+(Compose) passes `only` and `wrap` to install a subset under its own rule names; it never looks a plugin up by name.
+
+**The host asks, by query.** A surface asks a plugin whether a source uses it through the plugin's `detect`, or through
+a named query every plugin may answer (`QUERIES.<name>.<plugin>` in `lib/plugins/detect.generated.mjs`):
+`usedOutsideCode` (the download decision) and `blockOpener` (Compose's lossy-construct check). A query name is a plain
+identifier; a surface never imports a plugin's detector by the plugin's name.
+
+**Hostile cases are conformance.** Every plugin with an inline rule or an inline kind MUST ship cases headed `hostile:`
+in its fixtures (§9), at least a script breakout and an attribute breakout in its own syntax. The resolver refuses an
+inline plugin with none.
+
+### 3.6 Output kinds and limits — security is the host's
+
+**A plugin does not define its security model** (the owner, 2026-12-05). A plugin DECLARES what its renderers emit,
+`render.output`, and the HOST owns one profile per kind (`lib/core/content-policy.js` `OUTPUT_PROFILES`): the elements,
+the attributes each may carry, the style properties and functions, and the ceilings of every bound, each entry with the
+reason it is there. A manifest never names a tag, an attribute or a style: a new or looser kind is a change to the host's
+table, reviewed with its justification (HARD RULE #22). `html` is the slide floor itself (the slide sanitizer at every
+preview sink); `mathml` is typeset math, which the host's KaTeX wall checks on the CLI, the Export-to-Marp bake re-writes
+from the profile's grammar, and the slide sanitizer keeps the accessible tags of.
+
+`limits` (in-tree only) asks for TIGHTER bounds, keyed by the bounds the kind has: `maxSize`, `maxExpand`, `trust` (the
+library's options, `to: "library"`) and `timeMs`, `memoryBytes`, `stackBytes` (the wall's, `to: "wall"`). A value may
+only LOWER a `max` ceiling and MUST repeat a fixed (`only`) one, such as `trust: false`.
+
+Three guarantees hold whatever a manifest says, each pinned with a failing arm by `test/unit/core/output-profiles.test.js`:
+
+1. **The host enforces.** The wall checks every typeset against the profile of the kind the plugin declared, per
+   element, and fails closed; a plugin that declares `html` still gets the full sanitizer, never its raw output; and the
+   host passes the bounds to the library LAST on every call (`ctx.wall(lib)`, §5.1), in Node and in a browser bundle,
+   so no option a renderer passes can widen one. The browser's library bundle applies them again
+   (`lib/plugins/limits.generated.mjs`).
+2. **A plugin only narrows.** A bound asked above its ceiling stays at the ceiling at run time
+   (`effectiveLimits`), a fixed bound ignores the request, and no manifest field can add vocabulary: the schema has none.
+3. **The host validates.** The resolver refuses an output kind with no profile, a bound above its ceiling, of the wrong
+   type or that the kind does not have; and the build censuses the table itself (`outputProfileErrors`): no entry
+   without a reason, no attribute that fetches, scripts or handles an event, no raw-text or integration-point element,
+   no covering position and no fetching style function.
+
+The CLI's plain `.html`, and the PDF, PPTX and PNG captured from it, keep the deck's own HTML live by design
+(2026-08-17-theme-css-is-a-preview-sink.md §10, §14): there the contract leans on the trust channel (§10) and the
+wall, not on a sanitizer.
 
 ## 4. The role modules
 
@@ -520,7 +578,8 @@ once per memoized parser, so each per-render member reads the render in progress
 | `ctx.deck.frontMatter(key)` | the deck's top-level front-matter value, or null |
 | `ctx.deck.plainFences()` | the fence names a zip plugin owns for this render (the code-package door), or null |
 | `ctx.scratch()` | this plugin's per-render object, for a memo that must not outlive the render |
-| `ctx.wall(lib)` | the host's walled copy of a library this plugin vendors (`katex` for math), or null |
+| `ctx.wall(lib)` | the host's walled copy of a library this plugin vendors (`katex` for math), or null. Its `renderToString` passes the host's bounds for the plugin's output kind LAST (§3.6), and the wall checks the result against that kind's profile |
+| `ctx.surface` | where the output is shown: `slide` (every render), or `editor` (one typed span drawn for a source editor's preview by the host's `renderTyped`, §3.5), where the plugin MAY draw a lighter form (math draws MathML alone) |
 
 ### 5.2 For `hydrate`
 
@@ -650,6 +709,11 @@ every case, that `detect` finds whatever the plugin's rules or fences took; acro
 every declared token, fence and alias is exercised; and that a disabled plugin installs nothing and
 leaves its fences as code blocks.
 
+A case headed `hostile:` is the plugin's HOSTILE group (§3.5), required of every plugin with an inline rule or an inline
+kind. On top of its own bullets, the harness holds its render to the host's inert-output checks: no `<script>` element,
+no event-handler attribute on any element, no `javascript:` or `vbscript:` address as an attribute value, and the render
+inside the host's time budget for one paragraph.
+
 ## 10. Trust channels
 
 | Channel | May carry |
@@ -710,6 +774,20 @@ manifest (`lib/export/marp-fidelity.js`). The name must be free: not a plugin, a
 highlight.js language or alias, and at most 64 characters.
 
 ## 12. Changes
+
+- **0.18-draft, the inline contract and security as the host's (2026-12-06).** §3.5: a typed rule may declare `atomic`,
+  `editor` and `marker`, and a fence `marker`; the host marks a marked rule's output `data-lattice-inline="<plugin>"`, and
+  the plugin offers `plainText`, which fit, trim, read-aloud, relationships and the slide facts call instead of naming a
+  library's classes; the host installs every typed rule (`installGrammar`'s `only` and `wrap` serve a surface's subset),
+  gives the atomic ranges (`lib/plugins/inline-contract.mjs`) and asks plugins by NAMED query (`QUERIES`); every inline
+  plugin ships a `hostile:` fixture group. §3.6: `render.output` and `limits`, the host's profile per output kind with a
+  reason on every entry, replacing three hand copies of KaTeX's vocabulary (the slide sanitizer's tags, the wall's list
+  and the Export-to-Marp grammar) and the plugin's own `katex-limits.mjs`. It replaces the plan's `sanitize` field, a
+  plugin-declared allowlist, which would have let a manifest RELAX the sanitizer; the owner's 2026-12-05 answer, and the
+  Hollywood note, put security with the host. §3.4: `assets.library` (a plugin's browser library, loaded by one generic
+  loader) and the font prefix. §5.1: `ctx.surface`, and the bounds `ctx.wall` applies. The Studio names KaTeX nowhere
+  (the ratchet's 132 `katex` names reach 0). In-tree only; additive: no api 1 plugin changes
+  (engineering/decisions/2026-11-29-studio-reaches-plugins-through-the-contract.md §4, §8.9).
 
 - **0.17-draft, what a fence's text may not hold (2026-12-05).** §3.4 gains `remoteRefs`: what a runtime-drawn plugin's
   library ADDS to the host's floor for its fence text in a sample slide, as DATA (Mermaid's `img:` shape, `click`

@@ -1023,7 +1023,7 @@ export function readSlide(section: HTMLElement, options?: ReadOptions): ReadResu
 		// are the paragraph's own; and math, whose gaps are its layout (splitting it cut an equation into pieces).
 		const mixed = lines.some((l) => l.some((wd, i) => i > 0 && wd.x < l[i - 1].x));
 		const spaced = /justify/.test(bcs.textAlign) || (Number.parseFloat(bcs.wordSpacing) || 0) > 0;
-		const math = words.some((wd) => !!wd.node.parentElement?.closest('math, .katex, mjx-container'));
+		const math = words.some((wd) => !!wd.node.parentElement?.closest('math, [data-lattice-inline], mjx-container'));
 		// A heading is never split: it is the slide's title (or an outline entry) as ONE object, which PowerPoint's outline,
 		// navigation and a screen reader read whole. Its icon keeps the spacer.
 		const heading = !!block.closest('h1, h2, h3, h4, h5, h6');

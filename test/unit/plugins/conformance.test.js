@@ -36,6 +36,8 @@ const { engineTokens } = require('../../../lib/engine/test-seams.js');
 const { PLUGINS, failSoft, installPlugins } = require('../../../lib/plugins/host');
 
 const PLUGINS_DIR = path.join(__dirname, '../../../lib/plugins');
+// The plugins with an inline-code kind (`contributes.inline`), which an author types into prose like a syntax rule.
+const INLINE_PLUGINS = new Set(require('../../../lib/plugins/inline.generated.js').INLINE.map((r) => r.plugin));
 
 /**
  * Parse a fixtures file into cases: `{ title, input, assertions: [{ op, value }] }`.
@@ -141,6 +143,26 @@ function requireGrammarHost() {
 }
 const usesPlugin = (plugin, src) => requireGrammarHost().usesPlugin(plugin, src);
 
+/**
+ * THE HOSTILE GROUP (spec/LPM.md §3.5): every case whose heading starts `hostile:` is held to the host's inert-output
+ * checks, with no bullet needed, on top of its own. The resolver refuses an inline plugin with no such case, so every
+ * plugin an author types into prose proves these on its own hostile inputs:
+ *   - no `<script` element, in any case;
+ *   - no event-handler attribute on any element (` on…=` inside a tag);
+ *   - no `javascript:` or `vbscript:` address as an attribute's value;
+ *   - the render finishes inside the host's time budget for one paragraph.
+ * A render that keeps the hostile text as text, or refuses it back to inline code, passes; markup that acts does not.
+ */
+const HOSTILE_BUDGET_MS = 3000;
+function hostileInert(html, ms) {
+  assert.doesNotMatch(html, /<script/i, 'a hostile case rendered a <script> element');
+  for (const tag of html.matchAll(/<[a-zA-Z][^>]*>/g)) {
+    assert.doesNotMatch(tag[0], /\son[a-z]+\s*=/i, `a hostile case rendered an event handler: ${tag[0].slice(0, 120)}`);
+    assert.doesNotMatch(tag[0], /=\s*["']?\s*(?:javascript|vbscript):/i, `a hostile case rendered a script address: ${tag[0].slice(0, 120)}`);
+  }
+  assert.ok(ms < HOSTILE_BUDGET_MS, `a hostile case took ${Math.round(ms)} ms, past the ${HOSTILE_BUDGET_MS} ms budget`);
+}
+
 describe('plugin conformance — every in-tree plugin, from its own fixtures', () => {
   assert.ok(PLUGINS.length > 0, 'the registry lists no plugins');
   const engine = createEngine();
@@ -149,6 +171,11 @@ describe('plugin conformance — every in-tree plugin, from its own fixtures', (
     const file = path.join(PLUGINS_DIR, plugin.name, `${plugin.name}.fixtures.md`);
 
     describe(`${plugin.name}`, () => {
+      test('an inline plugin ships a hostile: group', () => {
+        const typed = Object.values(plugin.syntax).some((r) => r.kind === 'inline') || INLINE_PLUGINS.has(plugin.name);
+        if (!typed || !fs.existsSync(file)) return;
+        assert.ok(parseFixtures(fs.readFileSync(file, 'utf8')).some((c) => c.title.startsWith('hostile:')), `${plugin.name} brings inline syntax and has no "hostile:" case`);
+      });
       test('ships a fixtures file with cases', () => {
         assert.ok(fs.existsSync(file), `${path.relative(process.cwd(), file)} is missing — every plugin ships fixtures`);
         assert.ok(parseFixtures(fs.readFileSync(file, 'utf8')).length > 0);
@@ -187,7 +214,9 @@ describe('plugin conformance — every in-tree plugin, from its own fixtures', (
 
       for (const c of cases) {
         test(c.title, () => {
+          const started = performance.now();
           const { html } = engine.render(c.input);
+          if (c.title.startsWith('hostile:')) hostileInert(html, performance.now() - started);
           const tokens = pluginTokens(plugin, c.input);
           for (const { op, value } of c.assertions) {
             if (op === 'renders') assert.ok(html.includes(value), `expected the render to contain ${JSON.stringify(value)}`);

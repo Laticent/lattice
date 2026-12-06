@@ -250,3 +250,23 @@ video: mat
 - omits `data-lattice-title="Forged"`
 - renders `data-author-lattice-title="Forged"`
 - detect false
+
+## hostile: a javascript address is refused
+
+```markdown
+A `@video{"javascript:alert(1)", title="x"}` b.
+```
+
+- renders `<code>@video{&quot;javascript:alert(1)&quot;`
+- omits `href="javascript:`
+- detect true
+
+## hostile: a script breakout in the title stays text
+
+```markdown
+A `@video{"https://youtu.be/dQw4w9WgXcQ", title="</figcaption><script>alert(1)</script>"}` b.
+```
+
+- renders `&lt;script&gt;`
+- omits `<script`
+- detect true

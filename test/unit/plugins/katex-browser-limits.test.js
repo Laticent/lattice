@@ -1,6 +1,6 @@
 /**
  * The browser's KaTeX bound: the provider bundle (lib/plugins/math/shared/katex-provider.js) applies the math
- * plugin's KATEX_LIMITS to every `renderToString` call, last, so neither the engine's stub nor the Studio's compose
+ * host's bounds for its output kind (lib/plugins/limits.generated.mjs) to every `renderToString` call, last, so neither the engine's stub nor the Studio's compose
  * preview can widen them. A browser has no wall (lib/plugins/host-katex-wall.js is Node only), so this wrapper is the
  * only thing between a hostile formula and an unbounded KaTeX there.
  *

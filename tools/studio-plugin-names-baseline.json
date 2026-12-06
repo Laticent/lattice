@@ -8,7 +8,6 @@
       "anima": 8
     },
     "docs/src/components/proto/ChatFiguresBakeoff.tsx": {
-      "katex": 2,
       "mermaid": 5
     },
     "docs/src/components/studio/ComposeView.tsx": {
@@ -22,7 +21,6 @@
     },
     "docs/src/components/studio/StudioShell.tsx": {
       "anima": 1,
-      "katex": 4,
       "mermaid": 1
     },
     "docs/src/components/studio/asset-bundle.ts": {
@@ -53,23 +51,11 @@
     "docs/src/components/studio/package-zip.ts": {
       "anima": 1
     },
-    "docs/src/components/studio/player-caps-browser.ts": {
-      "katex": 4
-    },
     "docs/src/components/studio/scene-library.ts": {
       "anima": 1
     },
-    "docs/src/components/studio/share-export.ts": {
-      "katex": 37
-    },
     "docs/src/components/studio/shipped-scenes.ts": {
       "anima": 1
-    },
-    "docs/src/components/studio/studio-warm.ts": {
-      "katex": 9
-    },
-    "docs/src/lib/calco/reader.ts": {
-      "katex": 1
     },
     "docs/src/lib/chart-anima-hydrate.ts": {
       "anima": 5
@@ -77,26 +63,8 @@
     "docs/src/lib/chart-anima.ts": {
       "anima": 10
     },
-    "docs/src/lib/compose/math-draw.ts": {
-      "katex": 9
-    },
-    "docs/src/lib/ensure-katex.ts": {
-      "katex": 8
-    },
     "docs/src/lib/intent-search.ts": {
       "anima": 2
-    },
-    "docs/src/lib/preview-draw-host-impl.ts": {
-      "katex": 1
-    },
-    "docs/src/lib/render-engine.ts": {
-      "katex": 7
-    },
-    "docs/src/lib/theme-fetch.ts": {
-      "katex": 23
-    },
-    "docs/src/lib/theme-font-urls.mjs": {
-      "katex": 7
     },
     "docs/src/pages/proto/anima.astro": {
       "anima": 5
@@ -116,35 +84,16 @@
     "docs/src/playground/grammar-vocab.js": {
       "mermaid": 1
     },
-    "docs/src/playground/single-slide-render.ts": {
-      "katex": 4
-    },
     "lib/core/chart-narration.js": {
       "mermaid": 26
-    },
-    "lib/core/code-shape.mjs": {
-      "katex": 1
     },
     "lib/core/content-policy.js": {
       "mermaid": 4
     },
-    "lib/core/fit-measure.js": {
-      "katex": 1
-    },
     "lib/core/flowchart-grammar.js": {
       "mermaid": 5
     },
-    "lib/core/guards-trim.js": {
-      "katex": 2
-    },
-    "lib/core/relationship.js": {
-      "katex": 10
-    },
-    "lib/core/slide-facts.mjs": {
-      "katex": 1
-    },
     "lib/core/style-markdown-scan.mjs": {
-      "katex": 1,
       "mermaid": 2
     }
   }

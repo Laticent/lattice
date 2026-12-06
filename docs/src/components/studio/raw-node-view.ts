@@ -13,8 +13,8 @@
 import type { Node as PMNode } from 'prosemirror-model';
 import type { EditorView, NodeView } from 'prosemirror-view';
 import { openObjectEditor } from '@/lib/compose/inline-objects';
-import { drawMath, mathReady, onMathReady } from '@/lib/compose/math-draw';
 import { displayTexOf } from '@/lib/compose/raw-objects';
+import { drawTyped, onTypedReady, typedReady } from '@/lib/compose/typed-draw';
 
 const live = new Set<{ paint(): void }>();
 const repaintAll = () => {
@@ -23,7 +23,7 @@ const repaintAll = () => {
 
 /** Ask for KaTeX (a no-op once loaded), and redraw every live math node when it arrives. The same callback each time, so asking again never stacks. */
 function ensureMath(): void {
-	if (!mathReady()) onMathReady(repaintAll);
+	if (!typedReady('inline')) onTypedReady('inline', repaintAll);
 }
 
 /** A button that selects its node and opens the editor on it. A press never moves the caret. */
@@ -61,7 +61,7 @@ class MathInlineView implements NodeView {
 		const tex = String(this.node.attrs.tex ?? '');
 		this.btn.title = 'Edit this math';
 		this.btn.setAttribute('aria-label', `Edit math: ${tex}`);
-		const drawn = drawMath(tex, false);
+		const drawn = drawTyped('inline', tex);
 		if (!drawn) ensureMath(); // a load that failed or came early is asked for again
 		if (drawn) {
 			this.btn.classList.remove('cs-math-source');
@@ -125,7 +125,7 @@ class RawBlockView implements NodeView {
 		body.className = 'cs-raw-body';
 		if (math) {
 			const tex = displayTexOf(text);
-			const drawn = drawMath(tex, true);
+			const drawn = drawTyped('block', tex);
 			if (drawn) body.append(drawn);
 			else {
 				body.classList.add('cs-raw-source');

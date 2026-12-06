@@ -38,14 +38,14 @@ describe('engine: the display-equation reflow seam', () => {
 
   test('ON, a long equation is regrouped for wrapping and marked, never rewritten onto aligned lines', () => {
     const html = render(FEATURE, { reflow: true });
-    assert.match(html, /<p data-math-wrap>/);
+    assert.match(html, /<p data-lattice-inline="math" data-math-wrap>/);
     assert.doesNotMatch(html, /aligned/);
     assert.doesNotMatch(html, /katex-error/);
   });
 
   test('ON, a short equation is regrouped too: it fits, so nothing visible changes', () => {
     const html = render('\\hat\\beta = (X^\\top X)^{-1} X^\\top y', { reflow: true });
-    assert.match(html, /<p data-math-wrap>/);
+    assert.match(html, /<p data-lattice-inline="math" data-math-wrap>/);
     assert.doesNotMatch(html, /aligned/);
   });
 

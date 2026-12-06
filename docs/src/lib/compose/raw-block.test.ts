@@ -71,7 +71,7 @@ describe('inline math', () => {
 	});
 	it('reads the same boundary the engine does', () => {
 		const tokens = createTokenizer().parse('a $x$ b $ y $ c $z$', {});
-		const math = tokens.flatMap((t) => t.children ?? []).filter((c) => c.type === 'lattice_math_inline');
+		const math = tokens.flatMap((t) => t.children ?? []).filter((c) => c.type === 'lattice_typed_inline');
 		expect(math.map((m) => m.content)).toEqual(['x', 'z']);
 	});
 });
@@ -136,8 +136,8 @@ describe('across the shipped decks', () => {
 		return slides.flatMap((s) => {
 			if (hasLossyConstruct(s.prose)) return [];
 			const tokens = createTokenizer().parse(s.prose, {});
-			const mine = tokens.filter((t) => t.type === 'lattice_html' || t.type === 'lattice_math_block');
-			const inline = tokens.flatMap((t) => t.children ?? []).filter((c) => c.type === 'lattice_math_inline');
+			const mine = tokens.filter((t) => t.type === 'lattice_html' || t.type === 'lattice_typed_block');
+			const inline = tokens.flatMap((t) => t.children ?? []).filter((c) => c.type === 'lattice_typed_inline');
 			return mine.length || inline.length ? [{ prose: s.prose, mine, inline }] : [];
 		});
 	}

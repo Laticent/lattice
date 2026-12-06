@@ -371,6 +371,10 @@
           "enum": ["source", "code-block", "hidden"],
           "description": "What the host shows when a renderer throws or returns a non-string."
         },
+        "output": {
+          "enum": ["html", "mathml"],
+          "description": "What this plugin's renderers emit, so the HOST picks the profile its output is held to (spec/LPM.md §3.6; lib/core/content-policy.js `OUTPUT_PROFILES`, every entry with its justification). `html` (the default) is the slide floor: the slide sanitizer at every preview sink. `mathml` is typeset math: the host's wall checks each typeset against the profile on the CLI, the Export-to-Marp bake re-writes it from the profile's grammar, and the slide sanitizer keeps the profile's accessible tags. A manifest never names a tag, an attribute or a style: a new or looser kind is a host change, reviewed with its justification (2026-11-01-plugin-contract-hollywood.md: walls and sanitizers belong to the host, and they only narrow). The build checks this list against the host's table."
+        },
         "exec": {
           "type": "object",
           "additionalProperties": false,
@@ -482,8 +486,16 @@
         "styles": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"}, "description": "`vendor` keys of stylesheets (one file each) a document links when it holds this plugin's output."},
         "fonts": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "The `vendor` key of a font DIRECTORY the stylesheets name by relative url (`url(fonts/…)`); a self-contained export inlines from there."},
         "when": {"enum": ["used"], "description": "When a document needs them: `used`, only when it holds the plugin's output (`marks`). The `payload` vocabulary."},
-        "marks": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"}, "description": "Class names the plugin's rendered output carries; a document that holds one needs the assets. Until the host's inline marker lands (#3666 S6)."}
+        "marks": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"}, "description": "Class names the plugin's rendered output carries; a document that holds one needs the assets. Classes, not the host's inline marker (`data-lattice-inline`), because the library's output can reach a document outside the plugin's own spans: Mermaid typesets diagram-label math with its own KaTeX."},
+        "library": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "In-tree only (spec/LPM.md §3.5). The plugin's BROWSER LIBRARY: a script the build stages beside the runtime as `lattice-<library>.js` (from the plugin's `shared/<library>-provider.js`), which a browser surface loads before it renders a deck that uses the plugin (`detect`), and warms for one that uses it outside code (the `usedOutsideCode` query). The script sets `window.__latticeLibraryReady[<library>]` when it has registered with the host's stub. Projected into lib/plugins/assets.generated.mjs; docs/src/lib/ensure-plugin-libraries.ts is the one loader, so no page names a library."}
       }
+    },
+    "limits": {
+      "type": "object",
+      "minProperties": 1,
+      "description": "IN-TREE ONLY (spec/LPM.md §3.6). TIGHTER bounds than the host's for the library this plugin's renderers run, keyed by the bounds its output kind has (`render.output`; lib/core/content-policy.js `OUTPUT_PROFILES.<kind>.limits`, each with the host's ceiling and why). A value may only LOWER a ceiling (`max`) or repeat a fixed one (`only`, such as `trust: false`); a key the kind does not bound, or a value above its ceiling, fails the build by name. The host applies the result last on every call, where no caller's options can widen it, and clamps again at run time, so a bound can never be raised.",
+      "propertyNames": {"pattern": "^[a-z][a-zA-Z0-9]*$"},
+      "additionalProperties": {"oneOf": [{"type": "number", "minimum": 0}, {"type": "boolean"}]}
     },
     "remoteRefs": {
       "type": "object",
@@ -585,6 +597,24 @@
           "uniqueItems": true,
           "items": {"type": "string", "minLength": 1, "maxLength": 1}
         },
+        "atomic": {
+          "type": "boolean",
+          "description": "In-tree only (spec/LPM.md §3.5). The span is ONE unit to every surface that edits text: the Studio's editor (an atom node), find and replace (`opaqueRanges`, lib/plugins/inline-contract.mjs), spellcheck and the model's edits never reach inside it. Unlike `opaque`, which tells lint-core a BLOCK renders no inline Markdown."
+        },
+        "editor": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["node"],
+          "description": "In-tree only, and needs `atomic`. How a source editor draws the span: `atom`, one node showing its `preview`; the Studio installs the rule through the host's grammar (lib/plugins/host-grammar.mjs) and names no plugin. Projected into lib/plugins/studio.generated.mjs.",
+          "properties": {
+            "node": {"enum": ["atom"]},
+            "preview": {"enum": ["render", "source"], "description": "`render` (the default): the node shows the span drawn by the plugin's renderer, through the host and the slide sanitizer; `source`: its source text."}
+          }
+        },
+        "marker": {
+          "type": "boolean",
+          "description": "In-tree only (spec/LPM.md §3.5). The host marks this rule's output with `data-lattice-inline=\"<plugin>\"`: an inline rule's output is wrapped in a `<span>` carrying it, a block rule's root element carries it. Fit, trim, read-aloud and relationships find the span by the marker and read its words through the plugin's `plainText` service, never by the library's class names. Needs `services: [\"plainText\"]`. An author's raw HTML cannot forge it (lib/plugins/author-markup.js)."
+        },
         "opaque": {
           "type": "boolean",
           "description": "block only: the rule's body renders no inline Markdown, so lint-core skips it as it skips a code fence. (Every block rule, opaque or not, is also installed in the boundary parser, so the source-side slide splitter agrees with the render about where a slide starts.)"
@@ -628,6 +658,10 @@
       "additionalProperties": false,
       "required": ["body"],
       "properties": {
+        "marker": {
+          "type": "boolean",
+          "description": "In-tree only. As a syntax rule's `marker`: the fence's drawn output carries `data-lattice-inline=\"<plugin>\"` on its root element, so a display formula written as a fence reads like one written as `$$`. Needs `services: [\"plainText\"]`."
+        },
         "aliases": {
           "type": "array",
           "uniqueItems": true,

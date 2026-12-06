@@ -4,16 +4,17 @@ import { readSettingEntries } from '../../../../lib/core/comment-directive.mjs';
 import { isRecordOpener, parsePaneMarker, readRecord } from '../../../../lib/core/meta-door.mjs';
 import { commentReadings } from '../../../../lib/core/meta-edit.mjs';
 import { CLASS_VOCAB } from '../../../../lib/core/meta-keys.mjs';
-import { math as MATH } from '../../../../lib/plugins/detect.generated.mjs';
+import { QUERIES } from '../../../../lib/plugins/detect.generated.mjs';
 import { splitSlides } from '../deck-lint';
 import { frontMatterBlock, stripFrontMatter } from '../front-matter';
 import { normalizeSourceText } from '../normalize-source-text';
 import { fenceRanges } from '../slide-directives';
 import { withoutModeledBlocks } from './raw-block';
 
-// The math plugin's own detectors (math.syntax.mjs), through the generated detector table, never by
-// importing the plugin's folder (tools/structure.js holds that line).
-const hasDisplayMath = MATH.queries?.hasDisplayMath as (src: string) => boolean;
+// Every plugin's `blockOpener` query (math's `$$`), asked BY NAME through the generated detector table: a typed block's
+// opener left in the prose after the modeled blocks are blanked is one Compose cannot round-trip. Names no plugin.
+const BLOCK_OPENERS = Object.values((QUERIES as unknown as Record<string, Record<string, (src: string) => boolean> | undefined>).blockOpener ?? {});
+const hasTypedBlockOpener = (src: string): boolean => BLOCK_OPENERS.some((q) => q(src));
 
 
 // Pure deck-source helpers — the fence-aware split/join between a Lattice deck's
@@ -243,7 +244,7 @@ export function hasLossyConstruct(prose: string): boolean {
 	// is still prose to the parser, and what is left of it below still trips the matching rule. Inline math is modeled
 	// everywhere inline text is parsed, so only a display `$$` line can be left.
 	const bare = withoutCode(withoutModeledBlocks(prose));
-	return hasDisplayMath(bare) || LOSSY_CONSTRUCTS.some((re) => re.test(bare));
+	return hasTypedBlockOpener(bare) || LOSSY_CONSTRUCTS.some((re) => re.test(bare));
 }
 
 /** A comment the engine applies that the lift left in the prose where Compose's parser does not read it as a comment:
