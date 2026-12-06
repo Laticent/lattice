@@ -302,7 +302,9 @@ describe('the owner\'s word: --arm queues a PR only on the owner\'s recorded "me
   before(async () => {
     gate = await import(path.join(ROOT, '.claude', 'hooks', 'owner-merge-gate.mjs'));
   });
-  const check = (o) => cli.wordCheck({ repo: 'o/r', approvals: gate.approvals, pushedAt: pushed(EARLIER), ...o });
+  // The gate's armDecision decides; the GitHub readers are stubbed (no network, HARD RULE #32).
+  const check = ({ pushedAt = pushed(EARLIER), ...o }) =>
+    cli.wordCheck({ repo: 'o/r', gate: { armDecision: gate.armDecision, githubPushedAt: pushedAt, githubNewestCard: () => null }, ...o });
 
   test('parseArgs: --arm needs --word <event id>; a plan needs none', () => {
     assert.deepEqual(cli.parseArgs(['3810', '--arm', '--word', 'u1', '--word', 'u2']).words, ['u1', 'u2']);
@@ -336,7 +338,7 @@ describe('the owner\'s word: --arm queues a PR only on the owner\'s recorded "me
 
   test('a refusal names the events that do approve the PR, and a word with no time says so', () => {
     const rows = [typed('merge #3810', 'u1'), typed('merge #3811', 'u2')];
-    assert.match(check({ prs: [3810], words: ['u2'], rows }).get(3810), /events that approve #3810 now: u1/);
+    assert.match(check({ prs: [3810], words: ['u2'], rows }).get(3810), /events that merge #3810 now: u1/);
     const timeless = [{ ...typed('merge #3810', 'u1'), timestamp: undefined }];
     assert.match(check({ prs: [3810], words: ['u1'], rows: timeless }).get(3810), /has no time in this session's record/);
   });

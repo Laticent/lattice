@@ -190,6 +190,9 @@ are listed in `engineering/workflow/communication.md` §Shortcut words.
    it now conflicts (HARD RULE #16). Arm-batch refuses a PR whose head was pushed after the
    owner's word: ask once more about the new head. `main` refuses `merge_pull_request` with 405
    "Changes must be made through the merge queue".
+   **While the owner's `afk` holds** (merging.md §Merging, item 5), the check-in also runs
+   `node tools/arm-batch.mjs <every PR /merge very high lists> --arm --word <the afk event id>`, asks
+   nothing, and re-runs without any PR arm-batch names as not covered.
    After each merge **lands on `main`** (not when it is queued), `send_message` that
    PR's own session one line: "#N merged at <sha>". Send nothing about the merge
    before that: a "queued, watch it" message reads like a relayed merge request,

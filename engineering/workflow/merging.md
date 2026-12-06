@@ -22,7 +22,8 @@
   tools (`merge_pull_request`, `enable_pr_auto_merge`), matched by name. Nothing reads a Bash command's
   text: a comment, a commit message or a file that mentions a merge is not one. On `main`, GitHub
   refuses a direct push for everyone and merges only through the queue, as a squash, on a green `ci`.
-  The rules, five of them:
+  `node tools/revert.mjs N --arm --word <event id>` is the one revert path, checked the same way. The
+  rules:
   1. **The owner's word.** The owner approves #N by typing `merge #N` or `merge N` anywhere in a
      message in the session that runs arm-batch, normally the command center (`merge #N, #M and N`
      names several; the typo `merger` counts), or by
@@ -37,7 +38,12 @@
      very high", "we ship them weekly") approves nothing. As the whole message, a bare reply counts
      too, when the merge question was the last thing the session asked: `all`, `very high`, `high`,
      `only high`. Only a question the owner was really shown and answered counts.
-  2. **Negation.** A negation, a stop or a condition earlier in the same sentence ("don't merge",
+  2. **Negation and hedges.** A delay or a maybe in the same clause approves nothing (owner, 2026-12-06,
+     Workflow 1.0): "maybe merge #N", "I'd merge #N", "merge #N later", "merge #N next week", "merge #N
+     jk", "the bot said merge #N", and "the merge #N …" (a report, not a request). An explanation after a
+     comma or dash still approves ("merge #N, it fixes the broken export"), a carve-out still approves the
+     rest ("merge #3811 but not #3823"), and a stop later in the message takes back only what it names.
+     A negation, a stop or a condition earlier in the same sentence ("don't merge",
      "stop the merge", "if CI is green, merge"), a condition after it ("merge #N once CI is green"),
      a question ("did you merge #N?", "why did you merge #N"), or quoted text (a code span, "double
      quotes", a `>` line) approves nothing. A picked option counts only when its label starts with
@@ -45,14 +51,45 @@
   3. **The head.** The approval binds to #N's head when the owner said it. If the head was pushed
      after that (the gate reads the push time as the head's first check suite), the merge is
      refused and the session asks once more about the new head.
-  4. **Agent events never approve.** Only a turn the harness stamps `human`, a message the owner
+  4. **Agent events never approve.** Under `afk` (item 5) the approval is still the owner's own typed
+     word; a session's 🚦 card only decides which PRs that word covers. Only a turn the harness stamps `human`, a message the owner
      queued mid-turn, or the owner's own pick in a question counts. A relayed session message, a
      desk brief, a subagent report and hook output never do. **A subagent never runs arm-batch
      `--arm`**: it reads the same session record as the session that started it, so nothing on the
      machine tells the two apart, and the hook refuses only a subagent's call to GitHub's merge tools.
      Words typed in another session, or in a command center before a rotation, do not arm here: ask
      again in the session that arms.
-  5. **Stops.** A later stop takes an approval back (owner, 2026-12-05: "i want to be able to say
+  5. **`afk`: a standing "merge all very high"** (owner, 2026-12-06: "afk just means very high merge ...
+     if anything requires my attention it wouldn't be very high").
+     - **On:** the owner types `afk` (or "going afk", "I'm afk") as its own sentence, in the command
+       center. "not afk", "afk?", a quoted or relayed `afk`, and a dialog answer start nothing.
+     - **Off:** `back` ("I'm back, what merged?" counts), any stop that covers everything (in the same
+       message too), or 12 hours after it was said. A new command-center session starts with it off.
+     - **What it covers:** a PR whose newest comment headed `🚦 Pre-merge — #N` passes the same card
+       rules as `tools/merge-eligible.mjs`: posted by the owner's account and never edited, VERY HIGH,
+       picking MERGE, graded by a checker, and naming the PR's current head SHA. A card that does not
+       name its head is not covered (`/confidence` shows it as stale). Never a bot's PR (Dependabot
+       waits for the owner's word), and never a PR the owner stopped by name, or with "hold them"
+       while it was in the merge question, until a new `merge #N`. Never a PR that changes what CLAUDE.md
+       keeps for the owner: export and fonts, CI and hooks, the gate and the merge tools, the rule docs,
+       security code, or a visual surface (layout and plugin code, any CSS, themes included, images, fonts
+       and the package files; owner, 2026-12-06: "Hold them for me") (`AFK_NEVER` in the gate; each is also on `tools/merge-eligible.mjs`'s
+       never-merge list). Those come to the owner in the merge question as before.
+     - **How it merges:** only through `node tools/arm-batch.mjs <N…> --arm --word <the afk event id>`
+       (or GitHub's auto-merge tool, which the hook checks the same way), so the queue still builds every
+       PR. Only a PR opened by the owner's account is covered, as in `tools/merge-eligible.mjs`.
+       Arm-batch's refusal names every PR afk does not cover, so the command center re-runs it without
+       them.
+  6. **`revert #N`** (owner, 2026-12-06): a plain command ("revert #N", "please revert #N", "revert
+     #N, the export broke") lets `node tools/revert.mjs N --arm --word <event id>` run, the event being those words; a hedged or reported one ("revert
+     #N was a mistake", "the revert #N …") does not. The tool reverts #N's squash commit on
+     `origin/main` in a temporary worktree, pushes `revert/pr-N` from the repository root, opens "Revert
+     #N: …", and arms it only when its head is one commit whose tree is exactly that revert. A branch or
+     PR left by an earlier run is reused on the same check. A revert that conflicts, or a PR that was not
+     squash-merged, stops with one line for the command center to pass to whoever fixes #N; that fix
+     merges on the owner's word. `merge #N` never approves a revert, and `revert #N` never approves a
+     merge. GitHub's own revert button still works.
+  7. **Stops.** A later stop takes an approval back (owner, 2026-12-05: "i want to be able to say
      don't merge or stop the merge"):
      - naming PRs: `don't merge #N`, `stop #N`, `hold #N`, `cancel #N`, `not #N yet`;
      - everything before it: a message that opens with a stop and approves nothing (`stop`, `hold`,

@@ -440,6 +440,7 @@ test('rollout guard: an old checkout cannot arm without --word, and only a comma
   for (const c of [
     'node tools/arm-batch.mjs 3810 --arm',
     'cd /home/user/lattice && node tools/arm-batch.mjs 3810 3811 --arm',
+    'node tools/revert.mjs 3810 --arm',
     'git fetch -q && node ./tools/arm-batch.mjs 3810 --json --arm 2>&1 | tail -5',
   ]) {
     assert.equal(g.staleArm(c), true, c);
@@ -447,6 +448,8 @@ test('rollout guard: an old checkout cannot arm without --word, and only a comma
   }
   for (const c of [
     'node tools/arm-batch.mjs 3810 --arm --word u1',
+    'node tools/revert.mjs 3810 --arm --word u1',
+    'node tools/revert.mjs 3810',
     'node tools/arm-batch.mjs 3810 3811',
     "git commit -m 'run node tools/arm-batch.mjs 3810 --arm'",
     'gh api repos/o/r/issues/1/comments -F body=@c.md',

@@ -42,46 +42,15 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const GATE = '.claude/hooks/owner-merge-gate.mjs';
 
 /**
- * Whether the owner's words allow arming each PR, as a Map of PR → '' (it may arm) or why not. The words
- * are the events the command center names (`--word <event id>`, from `list_events` on its own session):
- * for each PR, one of them must be an approval the owner gave and has not taken back (`approvals`, from
- * the merge gate's word rules), and the PR's head must have been pushed no later than that approval.
- * `rows` is this session's record (null when it could not be read). PURE given `approvals` and `pushedAt`.
+ * Whether the owner's words allow arming each PR, as a Map of PR → '' (it may arm) or why not. The one
+ * decision is the merge gate's `armDecision`, loaded from origin/main (`gateFromMain`), so the rules that
+ * decide never come from this working tree: the named event must be the owner's `merge #N` for that PR
+ * with an older head, or the owner's `afk` with a card that passes. PURE given `gate`.
  */
-export function wordCheck({ prs, words, rows, approvals, pushedAt, repo }) {
+export function wordCheck({ prs, words, rows, gate, repo, now = Date.now() }) {
   const out = new Map();
-  const known = new Set((rows || []).map((r) => r?.uuid).filter(Boolean));
   for (const pr of prs) {
-    if (!rows) {
-      out.set(pr, "this session's record could not be read, so the owner's word cannot be checked");
-      continue;
-    }
-    const missing = words.filter((w) => !known.has(w));
-    if (missing.length) {
-      out.set(pr, `${missing.join(', ')} is not in this session's record; pass the event id of the owner's "merge #${pr}" from this session`);
-      continue;
-    }
-    const live = approvals(rows, pr);
-    const hits = live.filter((a) => words.includes(a.uuid));
-    if (!hits.length) {
-      // Name the events that do approve it, so a pick or a queued message is easy to find.
-      const found = [...new Set(live.map((a) => a.uuid).filter(Boolean))];
-      out.set(pr, `the owner's word ${words.join(', ')} does not approve #${pr}, or a later stop took it back${found.length ? `; the owner's events that approve #${pr} now: ${found.join(', ')}` : ''}`);
-      continue;
-    }
-    if (hits.every((a) => Number.isNaN(a.at))) {
-      out.set(pr, `the owner's word for #${pr} has no time in this session's record, so its head cannot be checked; ask again`);
-      continue;
-    }
-    let pushed;
-    try {
-      pushed = pushedAt(repo, pr);
-    } catch (err) {
-      out.set(pr, `GitHub could not say when #${pr}'s head was pushed (${err.message}), so it is not armed; try again`);
-      continue;
-    }
-    // NaN (a push time that does not parse, or a word with no time) refuses too.
-    out.set(pr, hits.some((a) => pushed <= a.at) ? '' : `#${pr}'s head was pushed after the owner's word; ask once more about the new head`);
+    out.set(pr, gate.armDecision({ rows, repo, pr, words, kind: 'merge', pushedAt: gate.githubPushedAt, newestCard: gate.githubNewestCard, now }));
   }
   return out;
 }
@@ -104,7 +73,7 @@ export function sessionRows(sessionId = process.env.CLAUDE_CODE_SESSION_ID, home
  * The merge gate's word rules as they are on origin/main, not in this working tree, so an edit on a
  * branch cannot loosen what arming checks (the hook itself runs the same way).
  */
-async function gateFromMain() {
+export async function gateFromMain() {
   const { stdout } = await execFileP('git', ['-C', ROOT, 'show', `refs/remotes/origin/main:${GATE}`], { maxBuffer: 8 * 1024 * 1024 });
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arm-gate-'));
   let gate;
@@ -115,7 +84,7 @@ async function gateFromMain() {
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
-  if (typeof gate.approvals !== 'function' || typeof gate.githubPushedAt !== 'function') {
+  if (['armDecision', 'githubPushedAt', 'githubNewestCard'].some((k) => typeof gate[k] !== 'function')) {
     throw new Error(`${GATE} on origin/main has no word check yet; git fetch origin main`);
   }
   return gate;
@@ -212,7 +181,7 @@ async function main() {
   const plan = planArming({ batch, open, merged });
   if (opts.arm) {
     const gate = await gateFromMain();
-    const why = wordCheck({ prs: plan.arm.map((a) => a.number), words: opts.words, rows: sessionRows(), approvals: gate.approvals, pushedAt: gate.githubPushedAt, repo: opts.repo });
+    const why = wordCheck({ prs: plan.arm.map((a) => a.number), words: opts.words, rows: sessionRows(), gate, repo: opts.repo });
     const refused = plan.arm.filter((a) => why.get(a.number)).map((a) => ({ number: a.number, ok: false, why: why.get(a.number) }));
     plan.armed = [...refused, ...(await armAll(plan.arm.filter((a) => !why.get(a.number)), opts.repo))];
   }
