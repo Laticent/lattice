@@ -51,7 +51,7 @@ test('kernel: unknown words stamp nothing; a second word on a filled axis is dro
   assert.deepEqual(backdropClasses(undefined), []);
 });
 
-test('kernel: `no-backdrop` stays the no-finish alias, not a register token', () => {
+test('kernel: `no-backdrop` is no register token', () => {
   assert.ok(!BACKDROP_TOKENS.includes('no-backdrop'));
   assert.ok(!BACKDROP_NAMES.includes('none'));
 });
@@ -156,15 +156,16 @@ test('runtime: stamps the tokens from a baked block, and evicts per axis', async
 
 /* ── Fixes from the maker-checker pass ─────────────────────────────────────────────────── */
 
-test('css: `no-finish` / `no-backdrop` clear the register layers a deck line still stamps', () => {
+test('css: `no-finish` clears the register layers a deck line still stamps', () => {
   const css = fs.readFileSync(path.join(ROOT, 'lib/base/base.finish.css'), 'utf8');
-  const optOut = css.match(/section\.no-finish,\s*section\.no-backdrop\s*\{[^}]*\}/);
+  const optOut = css.match(/section\.no-finish\s*\{[^}]*--fin-wash: none[^}]*\}/);
   assert.ok(optOut, 'opt-out rule missing');
   for (const decl of ['--backdrop-scrim: none', '--backdrop-scrim-opaque: none', '--backdrop-dim-scrim: none', '--backdrop-opacity: 1']) {
     assert.ok(optOut[0].includes(decl), `opt-out must reset ${decl}`);
   }
   // It must FOLLOW the register's print flip, or the flip re-arms the mask in the PDF.
-  assert.ok(css.indexOf('section.no-finish,') > css.indexOf('section.finish { --backdrop-scrim: var(--backdrop-scrim-opaque); }'));
+  assert.ok(css.indexOf(optOut[0]) > css.indexOf('section.finish { --backdrop-scrim: var(--backdrop-scrim-opaque); }'));
+  assert.doesNotMatch(css, /no-backdrop/, 'the pre-1.0 spelling draws nothing');
 });
 
 test('css: the veil steps clear of the overflow QA ring', () => {
@@ -172,12 +173,16 @@ test('css: the veil steps clear of the overflow QA ring', () => {
   assert.match(css, /section\.finish\.overflow:not\(\[data-lattice-overflow-marker="reader"\]\):not\(\[data-lattice-overflow-marker="off"\]\) > \.backdrop > \.backdrop-mask \{\s*inset: 4px;/);
 });
 
-test('lint: `backdrop-*` classes are a closed vocabulary; `no-backdrop` stays valid', () => {
+test('lint: `backdrop-*` classes are a closed vocabulary; `no-backdrop` is renamed to `no-finish`', () => {
   const unknown = (cls) => lintText(`---\ntheme: indaco\nfinish: atrium\n---\n\n<!-- @meta{class=${cls}} -->\n\n## A\n\nBody.\n`)
     .filter((f) => f.rule === 'unknown-class').map((f) => f.classToken);
   assert.deepEqual(unknown('backdrop-50 backdrop-spot-x'), ['backdrop-50', 'backdrop-spot-x']);
   assert.deepEqual(unknown('backdrop-40 backdrop-clear'), []);
-  assert.deepEqual(unknown('no-backdrop'), []);
+  // Failing arm: drop the `no-backdrop` row from lint-core's renamed-class table and the fix is gone.
+  const old = lintText(`---\ntheme: indaco\nfinish: atrium\n---\n\n<!-- @meta{class=no-backdrop} -->\n\n## A\n\nBody.\n`).find((f) => f.classToken === 'no-backdrop');
+  assert.equal(old?.rule, 'unknown-class');
+  assert.equal(old?.autofixable, true);
+  assert.match(old?.message ?? '', /no-finish/);
 });
 
 test('lint: a quoted value is read the way the engine reads it', () => {
@@ -226,7 +231,7 @@ test('css: open, spotlight and no-finish switch the clear layer off; tone slides
   const css = fs.readFileSync(path.join(ROOT, 'lib/base/base.finish.css'), 'utf8');
   assert.match(css.match(/section\.backdrop-open \{[^}]*\}/)[0], /--backdrop-clear-scrim: none/);
   assert.match(css.match(/section:is\(\.backdrop-spot-tl,[^{]*\{[^}]*\}/)[0], /--backdrop-clear-scrim: none/);
-  const optOut = css.match(/section\.no-finish,\s*section\.no-backdrop\s*\{[^}]*\}/)[0];
+  const optOut = css.match(/section\.no-finish\s*\{[^}]*--fin-wash: none[^}]*\}/)[0];
   assert.match(optOut, /--backdrop-clear-scrim: none/);
   assert.match(optOut, /--fin-backdrop-clear-scrim: none/);
   assert.match(optOut, /--backdrop-clear-filter: none/);

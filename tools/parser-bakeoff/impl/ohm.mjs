@@ -226,14 +226,14 @@ function arrowOf(left, body) {
     const node = body.children[0];
     const shafts = node.children.slice(0, 3).map((c) => c.sourceString).join('').replace(/[^-=]/g, '').length;
     switch (kind) {
-      case 'dbl_gt': return { a: { heavy, label: '', dir: left ? 'both' : 'out', mermaid: true } };
-      case 'dbl': return { a: { heavy, label: '', dir: left ? 'in' : 'none', mermaid: left || shafts === 3 } };
-      case 'gt': return { a: { heavy, label: '', dir: left ? 'both' : 'out', mermaid: false } };
-      case 'bare': return { a: { heavy, label: '', dir: 'in', mermaid: false } };
+      case 'dbl_gt': return { a: { heavy, label: '', dir: left ? 'both' : 'out', foreignArrow: true } };
+      case 'dbl': return { a: { heavy, label: '', dir: left ? 'in' : 'none', foreignArrow: left || shafts === 3 } };
+      case 'gt': return { a: { heavy, label: '', dir: left ? 'both' : 'out', foreignArrow: false } };
+      case 'bare': return { a: { heavy, label: '', dir: 'in', foreignArrow: false } };
       default: {
         const label = node.children[1].sourceString;
         const gt = node.children[2].children[0].ctorName === 'closer_gt';
-        return { a: { heavy, label, dir: gt ? (left ? 'both' : 'out') : (left ? 'in' : 'none'), mermaid: false } };
+        return { a: { heavy, label, dir: gt ? (left ? 'both' : 'out') : (left ? 'in' : 'none'), foreignArrow: false } };
       }
     }
   }

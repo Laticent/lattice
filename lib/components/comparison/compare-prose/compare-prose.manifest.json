@@ -271,7 +271,7 @@
     },
     {
       "variant": "card-tag-band",
-      "useWhen": "The corner labels are short, loud verdicts (camps, teams) that deserve a full-width banner instead of a quiet corner tag. `card-tag-band` is the shared card-tag placement (formerly `banner-tag`, which still works); it, or `card-tag: band` deck-wide, works on every tagged layout."
+      "useWhen": "The corner labels are short, loud verdicts (camps, teams) that deserve a full-width banner instead of a quiet corner tag. `card-tag-band` is the shared card-tag placement; it, or `card-tag: band` deck-wide, works on every tagged layout."
     },
     {
       "variant": "rejected",

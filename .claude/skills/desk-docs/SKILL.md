@@ -40,7 +40,7 @@ costs more than a missing one, because an agent reads it and acts on it.
    lead, not a fact. Rank by who reads the doc first: CLAUDE.md, AGENTS.md, the docs site
    and the component docs (`.docs.md`, which HARD RULE #6 makes every author read) before a
    decision note. Keep the top three.
-4. **Act inside the lane:** start one fix session per item from `main` (tags `desk:docs`,
+4. **Act inside the lane:** start one fix session per item from `main` (`create_session` with `source_url`, brief by `send_message`: `workflow/communication.md` §Briefs, rules 3 and 4; tags `desk:docs`,
    `origin:desk-docs`, a `claim:`), or batch small fixes into one session. A doc fix that
    changes the MEANING of a canonical doc (CLAUDE.md, a HARD RULE, a `workflow.md` contract)
    goes to the owner as a ❓ item instead (CLAUDE.md's SECOND FILTER). The `prose-checker`

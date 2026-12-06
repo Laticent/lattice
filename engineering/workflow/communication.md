@@ -87,11 +87,27 @@ their tools are documented.
    **Below VERY HIGH, ask once: merge it anyway, or raise it?** (owner, 2026-12-05, #3810). If it
    cannot be raised (the agent budget, a constraint), say so in a separate question, with what it
    would take and who could do it.
-   **A look or export sign-off carries a clickable link to the renders** (owner, 2026-11-30, relayed by
-   the command center with no event id: "i need to see them first. i would appreciate a link to
-   the session to decide"): a claude.ai artifact page, or at least the session link, never "the
-   renders are in the X session". So a worker publishes its renders as an artifact page, not only as
-   files in its own chat. The link goes in the chat line before the dialog.
+   **A look or export sign-off carries two clickable links** (owner, 2026-11-30, relayed by the
+   command center with no event id: "i need to see them first. i would appreciate a link to the
+   session to decide"; again 2026-12-06: "where do i see these. this ask is not useful without
+   session information"; renders on "A. A claude.ai page"):
+   - **the session** where the work lives, as its `https://claude.ai/code/session_…` link;
+   - **the renders on the PR**: the worker publishes them (light and dark) as a claude.ai page with
+     the `Artifact` tool, then posts a PR comment that links that page, so the owner reaches them from
+     GitHub on a phone. The ask links that comment. **Not a per-PR evidence branch**: images pushed to
+     a branch to show inline on GitHub are shared state the owner did not pick (2026-12-06, "A. A
+     claude.ai page"), so a renders branch is never pushed for an ask.
+
+   Never "the renders are in the X session's chat". On a 🚦 or ❓ card the two links are its `see:`
+   block (`session`, `renders`), and `npm run card` refuses a card whose ask is a look without it.
+   **What counts as a look** (the one list; `LOOK` in `tools/agent-card.js`): a sign-off; renders or
+   screenshots; "look at", "look over" or "look right"; light and dark; approving, OK-ing, reviewing or
+   checking an export, a render, a PDF or a deck; export bytes; a hold for another deck. The card reads
+   only what the owner is asked or picks (a 🚦 card's `ask` and ceiling, a ❓ card's questions and option
+   labels), never the evidence or the agent's own `raise_it`. The links print under the card's
+   fence, where they can be clicked. In the command center they go in the chat line before the
+   dialog. **The command center sends back, never relays, a look ask that lacks either link**: one line
+   to the worker, "add the session link and the renders comment, then send it again".
 3. **A raise is reported in one line and never asked again**; the PR then waits for the owner's
    word on its new card.
 4. **A moved head asks once more.** The merge gate refuses a PR whose head was pushed after the
@@ -211,12 +227,23 @@ the 📦 deps desk). A content item goes straight to the worker who builds it.
    merge, arming auto-merge, a takeover and dropping work still need the owner's own word in this
    session, or a takeover relayed from the command center and checked at its source; the desk's word is
    a request. Security briefs add the embargo in `/desk-security`.
-3. **A new session's first message is confirmed within about 2 minutes, or sent again.**
-   `create_session`'s `prompt` is dropped when the new session starts as a warm spare (seen three times
-   on 2026-11-29; `engineering/gotchas/ci.md`). About 2 minutes after `create_session`, read
-   `list_events(kinds: ["user"])` on the new session. With no user turn, send the brief with
-   `send_message`, and report the session started only once one is there. This holds for the command
-   center and for a desk.
+3. **The brief goes by `send_message`, never as `create_session`'s `prompt`, and is confirmed within
+   about 2 minutes.** The `prompt` is dropped when the new session starts as a warm spare (three times
+   on 2026-11-29, three of four on 2026-12-06; `engineering/gotchas/ci.md`), while every brief resent
+   by message landed. So call `create_session` with no `prompt`, wait until `get_session` on the id it
+   returns reads `connection_status: "connected"`, then `send_message` the brief: one path, so a worker
+   never gets its brief twice. A brief sent while the new session still reads `PENDING` and
+   `disconnected` is lost the same way (the Workflow Desk's start probe, 2026-12-06: sent seconds
+   after the create, it never became a turn; resent once connected, it landed, and a dry-run push
+   from its checkout succeeded). About 2 minutes later, read
+   `list_events(kinds: ["user"])` on the new session; with no brief there, send it again, and report
+   the session started only once it has one. This holds for the command center and for a desk. The
+   owner's decision, 2026-12-06: "only by send_message" (event `2bb740c8-eef3-4a65-8f96-1f18472a3a9b`).
+4. **Every `create_session` names the repository**: `source_url: https://github.com/Laticent/lattice`,
+   plus `source_revision: <branch>` for a session that continues a pushed branch (a rotation, a
+   takeover). Without it the new session has no checkout and no push access, and the permission check refuses the
+   `add_repo` push attach it then tries (the first 🔁 Takeover · Near-Merge PRs, 2026-12-06). A session
+   started without one is archived and started again with it; nobody approves its `add_repo`.
 
 ### Cost rules
 

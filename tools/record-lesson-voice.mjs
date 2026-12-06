@@ -98,12 +98,12 @@ function trimSilence(f32, rate, speechOnsetMs) {
 
 /** Scale a Cadenza track onto a measured span, every cue and word by the same factor. */
 function scaleTrack(track, spanMs) {
-	const k = track.durationMs > 0 ? spanMs / track.durationMs : 1;
+	const k = track.duration > 0 ? spanMs / track.duration : 1;
 	const r = (n) => Math.round(n * k);
 	return {
 		...track,
-		durationMs: r(track.durationMs),
-		cues: track.cues.map((c) => ({ ...c, startMs: r(c.startMs), endMs: r(c.endMs), words: c.words.map((w) => ({ ...w, startMs: r(w.startMs), endMs: r(w.endMs) })) })),
+		duration: r(track.duration),
+		cues: track.cues.map((c) => ({ ...c, start: r(c.start), end: r(c.end), words: c.words.map((w) => ({ ...w, start: r(w.start), end: r(w.end) })) })),
 	};
 }
 

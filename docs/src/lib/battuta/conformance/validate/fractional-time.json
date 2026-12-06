@@ -1,0 +1,154 @@
+{
+  "name": "a fractional time is refused",
+  "why": "spec/LTT-1.0.md §The file: every time is a whole number in the file's unit. A producer that needs finer timing names a finer unit; it never writes a fraction.",
+  "ltt": {
+    "format": "ltt",
+    "version": "1.0",
+    "source": {
+      "kind": "deck",
+      "id": "conformance-captions.md"
+    },
+    "inputs": {
+      "engine": "sha256:5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e",
+      "pace": "moderate",
+      "deckPace": "natural",
+      "lang": "en"
+    },
+    "seekable": true,
+    "segments": [
+      {
+        "id": "d1",
+        "kind": "slide",
+        "at": {
+          "slide": 1
+        },
+        "hash": "sha256:5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e",
+        "basis": "estimate",
+        "hold": 0,
+        "track": {
+          "cues": [
+            {
+              "display": "Revenue grew.",
+              "words": [
+                {
+                  "display": "Revenue",
+                  "spoken": "revenue",
+                  "start": 0,
+                  "end": 400.5,
+                  "charOffset": 0
+                },
+                {
+                  "display": "grew.",
+                  "spoken": "grew",
+                  "start": 500,
+                  "end": 1000,
+                  "charOffset": 8
+                }
+              ],
+              "start": 0,
+              "end": 1000,
+              "charOffset": 0
+            },
+            {
+              "display": "Costs held.",
+              "words": [
+                {
+                  "display": "Costs held.",
+                  "spoken": "costs held",
+                  "start": 1300,
+                  "end": 1800,
+                  "charOffset": 14
+                }
+              ],
+              "start": 1300,
+              "end": 1800,
+              "charOffset": 14
+            }
+          ],
+          "duration": 1800
+        },
+        "tail": 500
+      },
+      {
+        "id": "d2",
+        "kind": "hold",
+        "at": {
+          "slide": 2
+        },
+        "hold": 2000
+      },
+      {
+        "id": "d3",
+        "kind": "slide",
+        "at": {
+          "slide": 3
+        },
+        "hash": "sha256:5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e",
+        "basis": "estimate",
+        "hold": 1400,
+        "track": {
+          "cues": [
+            {
+              "display": "Yes.",
+              "words": [
+                {
+                  "display": "Yes.",
+                  "spoken": "yes",
+                  "start": 0,
+                  "end": 120,
+                  "charOffset": 0
+                }
+              ],
+              "start": 0,
+              "end": 120,
+              "charOffset": 0
+            },
+            {
+              "display": "Hm",
+              "words": [
+                {
+                  "display": "Hm",
+                  "spoken": "hm",
+                  "start": 320,
+                  "end": 320,
+                  "charOffset": 5
+                }
+              ],
+              "start": 320,
+              "end": 320,
+              "charOffset": 5
+            },
+            {
+              "display": "Margin doubled.",
+              "words": [
+                {
+                  "display": "Margin",
+                  "spoken": "margin",
+                  "start": 520,
+                  "end": 700,
+                  "charOffset": 8
+                },
+                {
+                  "display": "doubled.",
+                  "spoken": "doubled",
+                  "start": 800,
+                  "end": 1020,
+                  "charOffset": 15
+                }
+              ],
+              "start": 520,
+              "end": 1020,
+              "charOffset": 8
+            }
+          ],
+          "duration": 1020
+        },
+        "tail": 400
+      }
+    ]
+  },
+  "valid": false,
+  "problems": [
+    "is not a whole, non-negative number"
+  ]
+}

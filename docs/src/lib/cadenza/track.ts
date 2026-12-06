@@ -157,7 +157,7 @@ export function buildTrack(text: string, opts: BuildOptions = {}): CaptionTrack 
       const startMs = clock;
       const endMs = startMs + dur;
       const weight = spans.length ? weightOver(spans, charOffset, charOffset + display.length) : 1;
-      words.push({ display, spoken, startMs, endMs, charOffset, ...(weight > 1 ? { weight } : {}) });
+      words.push({ display, spoken, start: startMs, end: endMs, charOffset, ...(weight > 1 ? { weight } : {}) });
 
       // Advance the clock past this word, plus the pause its punctuation implies
       // (the silence BEFORE the next word / cue). For the LAST word, this pause splits:
@@ -174,7 +174,7 @@ export function buildTrack(text: string, opts: BuildOptions = {}): CaptionTrack 
     // Without this the whole pause fell into the gap and the calibration residual — measured
     // clip ÷ (cue.endMs − cue.startMs) — tracked punctuation depth, not the voice's difficulty.
     const lastWord = words[words.length - 1];
-    const cueEnd = lastWord.endMs + clipTrailingMs(lastWord.display);
+    const cueEnd = lastWord.end + clipTrailingMs(lastWord.display);
     // The cue's own char range, used to ask which emphasized passages FINISH here.
     const cueWeight = spans.length
       ? weightEndingIn(spans, cueCharOffset < 0 ? 0 : cueCharOffset, lastWord.charOffset + lastWord.display.length)
@@ -190,15 +190,15 @@ export function buildTrack(text: string, opts: BuildOptions = {}): CaptionTrack 
     cues.push({
       display: displays.join(' '),
       words,
-      startMs: cueStart,
-      endMs: cueEnd,
+      start: cueStart,
+      end: cueEnd,
       charOffset: cueCharOffset < 0 ? 0 : cueCharOffset,
       ...(endsParagraph ? { endsParagraph: true } : {}),
       ...(cueWeight > 1 ? { weight: cueWeight } : {}),
     });
   }
 
-  return { cues, durationMs: cues.length ? cues[cues.length - 1].endMs : 0 };
+  return { cues, duration: cues.length ? cues[cues.length - 1].end : 0 };
 }
 
 // The core check moved to `@laticent/battuta` with the types it checks; `validateLtt` runs it on

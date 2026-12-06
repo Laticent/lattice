@@ -299,7 +299,7 @@ holds the desk's lane, emoji, title, kind and skill; its session tag is
 A **standing** desk owns one kind of problem and runs `/desk-<lane>` (the table
 below). A **line** desk owns one line of work and has no skill: today 🧩 Meta,
 🗄️ Storage, 📐 Fit, 🔤 Segno, 🎨 Presets, 🔁 Workflow, 🖼️ Goldens, 🔎 Discovery and
-🔌 Plugin Contract. `npm run card` names a
+🔌 Plugin Contract and ⬆️ Raise. `npm run card` names a
 fleet item from it (`desk: <lane>` prints `🚢 Release Desk`), and
 `test/unit/tools/fleet-meta.test.js` fails when a skill's emoji, heading or tag,
 this table or `/fleet desk <lane>` drifts from it, or when two desks share an
@@ -373,8 +373,9 @@ its lane, and only these verbs.** This list is exhaustive; every other action
 goes to the owner as an action on the next board.
 - read anything: sessions, transcripts, PRs, runs, issues;
 - `send_message` a session about its lane's kind of problem;
-- `create_session` from `main` to fix one, within budget, and call it started only once
-  `list_events` shows its brief (`engineering/workflow/communication.md` §Briefs, rule 3);
+- `create_session` from `main` to fix one, within budget, with `source_url` set, and call it
+  started only once `list_events` shows its brief (`engineering/workflow/communication.md` §Briefs,
+  rules 3 and 4);
 - set tags on its own session and on the sessions it started;
 - spawn subagents (Opus, HARD RULE #27), within budget;
 - post its ❓ card (below).
@@ -683,11 +684,22 @@ its merge question are in `engineering/workflow/communication.md` (§Cost rules,
 break-even in `engineering/workflow/relay.md` §Relay, "Session rotation" (the prices live there), it rotates even when the weekly
 usage is low: it writes its brief (`engineering/workflow/relay.md` §Relay, "Session rotation"), starts a
 new session tagged `command-center` and `ui:pinned` (and untags itself in the same step, §"Finding
-each other"), moves both scheduled tasks ("Usage watch" and "Command center check-in", `/fleet`) to
-the new session with `create_trigger` (`persistent_session_id`) and `delete_trigger` on the old
-ones, and tells the owner one line: `new cc live — type /fleet` with the new session's link. The
-owner's `merge #N` words count in the session they were typed in, so the new command center asks
-again about any PR still waiting.
+each other"), and tells the owner one line: `new cc live — type /fleet` with the new session's link.
+The new command center moves the scheduled tasks (below). The owner's `merge #N` words count in the
+session they were typed in, so the new command center asks again about any PR still waiting.
+
+**The command center's scheduled tasks move with the role, as one step.** On its first `/fleet`, a new
+command center runs `list_triggers` and takes every scheduled task whose `persistent_session_id` is a
+session other than itself that is archived or no longer tagged `command-center`. Today that is the
+usage watch, the check-in and the merge manager; it matches by binding, never by name, so a task added
+later moves too. They go on that board as ONE action, `move N scheduled tasks here (<names>)`, which the
+owner picks like any other (`/fleet` step 5): for each, `create_trigger` bound to this session with the
+same name, schedule and prompt, then `delete_trigger` on the old one (a task bound to a session started
+no sessions, so deleting it loses only its run history). Never create a new one without deleting the
+old: both would fire. This holds whether the command center rotated or the owner started a new one.
+On 2026-12-06 three tasks kept firing into the archived 12-01 command center, were re-created without
+removing the old ones, and the permission check refused to pause them until the owner said so: the owner's pick
+on the board is that word.
 
 **What a desk's worker is told, and a merge the owner authorized somewhere else**: every brief's
 lines, the `[from desk:` opener and the `#N merged at <sha>` rule are in

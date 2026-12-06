@@ -102,14 +102,14 @@ test('the exported player arrives on every slide when timeline() says, and stops
 
 	document.getElementById('lp-play').click();
 	assert.equal(pressed(), 'true');
-	clock.runUntil(plan.durationMs + 5000, watch);
+	clock.runUntil(plan.duration + 5000, watch);
 
-	assert.deepEqual(arrivals, plan.segments.slice(1).map((s) => s.startMs), 'each slide arrives where its segment starts');
-	assert.equal(stoppedAt, plan.durationMs, 'narration stops the moment the last segment ends');
+	assert.deepEqual(arrivals, plan.segments.slice(1).map((s) => s.start), 'each slide arrives where its segment starts');
+	assert.equal(stoppedAt, plan.duration, 'narration stops the moment the last segment ends');
 	// The fixture's short cues are what make this bite: a 120 ms cue held to the 300 ms floor and a
 	// zero-length one held 900 ms. Restating either rule differently in the transport moves slide 3's
 	// end, and so `stoppedAt`.
-	assert.ok(ltt.segments[2].track.cues.some((c) => c.endMs - c.startMs < 300), 'the fixture exercises the floor');
+	assert.ok(ltt.segments[2].track.cues.some((c) => c.end - c.start < 300), 'the fixture exercises the floor');
 	dom.window.close();
 });
 
@@ -128,8 +128,8 @@ test('a zero breath does not cost a timer: slides stay on timeline() through con
 </body></html>`;
 	// Eight contiguous sentences: seven zero gaps, most of them deeper than five timers.
 	const contiguous = {
-		durationMs: 4000,
-		cues: Array.from({ length: 8 }, (_, i) => ({ display: `Sentence ${i}.`, startMs: i * 500, endMs: i * 500 + 500, charOffset: i * 12, words: [{ display: `Sentence ${i}.`, spoken: `sentence ${i}`, startMs: i * 500, endMs: i * 500 + 500, charOffset: i * 12 }] })),
+		duration: 4000,
+		cues: Array.from({ length: 8 }, (_, i) => ({ display: `Sentence ${i}.`, start: i * 500, end: i * 500 + 500, charOffset: i * 12, words: [{ display: `Sentence ${i}.`, spoken: `sentence ${i}`, start: i * 500, end: i * 500 + 500, charOffset: i * 12 }] })),
 	};
 	const slides = [contiguous, FIXTURE.ltt.segments[0].track, FIXTURE.ltt.segments[2].track].map((track) => ({ text: track.cues.map((c) => c.display).join(' '), track, clips: [] }));
 	const { html } = await buildPlayerHtml({ docHtml, source: '---\npace: natural\n---\n\n# One\n', title: 'T', now: 0, narration: { slides } });
@@ -143,13 +143,13 @@ test('a zero breath does not cost a timer: slides stay on timeline() through con
 	const arrivals = [];
 	let last = count();
 	document.getElementById('lp-play').click();
-	clock.runUntil(plan.durationMs + 5000, () => {
+	clock.runUntil(plan.duration + 5000, () => {
 		if (count() !== last) {
 			last = count();
 			arrivals.push(clock.now);
 		}
 	});
-	assert.deepEqual(arrivals, plan.segments.slice(1).map((g) => g.startMs), 'each slide arrives where its segment starts');
+	assert.deepEqual(arrivals, plan.segments.slice(1).map((g) => g.start), 'each slide arrives where its segment starts');
 	dom.window.close();
 });
 
@@ -259,7 +259,7 @@ test('a silent LAST slide the viewer moves to ends narration, as reaching the en
 // RENDER MODE (video export, engineering/decisions/2026-09-25-video-export.md §3). The capture plays
 // the export on a virtual clock where media does not play, so a voiced cue must last its clip's
 // measured length minus its lead, and the player must never touch the audio element. The proof is
-// the same as the first test's: every slide arrives when timeline() — over the LTT with measuredMs
+// the same as the first test's: every slide arrives when timeline() — over the LTT with measured
 // filled, which is what the capture writes — says it does, and each cue logs its start at its onset.
 test('render mode times every voiced cue by its measured clip, on timeline(), without playing audio', async () => {
 	const { timeline, unpack, pack, positionAt } = await import('@laticent/battuta');
@@ -294,28 +294,28 @@ test('render mode times every voiced cue by its measured clip, on timeline(), wi
 	const { document } = dom.window;
 	const block = document.querySelector('script[data-lp-ltt]');
 	const ltt = unpack(JSON.parse(block.textContent));
-	ltt.segments.forEach((s, i) => { for (const c of s.audio?.clips || []) c.measuredMs = measured[i][c.cue]; });
+	ltt.segments.forEach((s, i) => { for (const c of s.audio?.clips || []) c.measured = measured[i][c.cue]; });
 	block.textContent = JSON.stringify(pack(ltt));
 	const plan = timeline(ltt);
-	assert.notEqual(plan.durationMs, timeline(unpack(JSON.parse(JSON.stringify(pack({ ...ltt, segments: ltt.segments.map((s) => (s.audio ? { ...s, audio: { ...s.audio, clips: s.audio.clips.map(({ measuredMs, ...c }) => c) } } : s)) }))))).durationMs, 'the measured lengths move the timeline');
+	assert.notEqual(plan.duration, timeline(unpack(JSON.parse(JSON.stringify(pack({ ...ltt, segments: ltt.segments.map((s) => (s.audio ? { ...s, audio: { ...s.audio, clips: s.audio.clips.map(({ measured, ...c }) => c) } } : s)) }))))).duration, 'the measured lengths move the timeline');
 
 	const count = () => document.querySelector('body > #lp-bar > #lp-count').textContent.trim();
 	const arrivals = [];
 	let last = count();
 	let stoppedAt = null;
 	document.getElementById('lp-play').click();
-	clock.runUntil(plan.durationMs + 5000, () => {
+	clock.runUntil(plan.duration + 5000, () => {
 		if (count() !== last) { last = count(); arrivals.push(clock.now); }
 		if (stoppedAt === null && document.getElementById('lp-play').getAttribute('aria-pressed') === 'false') stoppedAt = clock.now;
 	});
-	assert.deepEqual(arrivals, plan.segments.slice(1).map((s) => s.startMs), 'each slide arrives where its segment starts');
-	assert.equal(stoppedAt, plan.durationMs, 'narration stops the moment the last segment ends');
+	assert.deepEqual(arrivals, plan.segments.slice(1).map((s) => s.start), 'each slide arrives where its segment starts');
+	assert.equal(stoppedAt, plan.duration, 'narration stops the moment the last segment ends');
 	assert.deepEqual(plays, [], 'no clip is played: media does not run on a virtual clock');
 	const expected = [];
 	ltt.segments.forEach((s, i) => {
 		if (!s.track) return;
 		positionAt(s, 0).onsets.forEach((o, k) => {
-			expected.push({ slide: i, cue: k, at: plan.segments[i].startMs + o });
+			expected.push({ slide: i, cue: k, at: plan.segments[i].start + o });
 		});
 	});
 	assert.deepEqual(render.log.map((e) => ({ ...e })), expected, 'each cue logs its start at its onset on the timeline');

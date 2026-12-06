@@ -49,10 +49,10 @@ describe('narration() builder — a config pass-through over buildTrack/makeRead
 		const reader = narration(TEXT)
 			.pace('moderate')
 			.toReader({ onWord: (a) => a && seen.push(track.cues[a.cueIndex].words[a.wordIndex].display) });
-		expect(reader.durationMs()).toBe(track.durationMs);
+		expect(reader.durationMs()).toBe(track.duration);
 		// tick across the whole timeline; the builder-made reader emits the same first word a
 		// directly-made reader would (both scan the identical track).
-		for (let t = 0; t <= track.durationMs; t += 40) reader.sync(t);
+		for (let t = 0; t <= track.duration; t += 40) reader.sync(t);
 		expect(seen.length).toBeGreaterThan(0);
 		expect(seen[0]).toBe(track.cues[0]?.words[0]?.display);
 	});

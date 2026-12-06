@@ -30,9 +30,9 @@ function deck(): Ltt {
 		inputs: { engine: H, pace: 'moderate', deckPace: 'natural', lang: 'en' },
 		seekable: true,
 		segments: [
-			{ id: 'd1', kind: 'slide', at: { slide: 1 }, hash: H, basis: 'estimate', holdMs: 0, track: buildTrack('Revenue grew 18% to $4.2M.'), tailMs: 700 },
-			{ id: 'd2', kind: 'hold', at: { slide: 2 }, holdMs: 1400 },
-			{ id: 'd3', kind: 'slide', at: { slide: 3 }, hash: H, basis: 'estimate', holdMs: 1400, track: buildTrack('We ask the board to approve the plan.'), tailMs: 700 },
+			{ id: 'd1', kind: 'slide', at: { slide: 1 }, hash: H, basis: 'estimate', hold: 0, track: buildTrack('Revenue grew 18% to $4.2M.'), tail: 700 },
+			{ id: 'd2', kind: 'hold', at: { slide: 2 }, hold: 1400 },
+			{ id: 'd3', kind: 'slide', at: { slide: 3 }, hash: H, basis: 'estimate', hold: 1400, track: buildTrack('We ask the board to approve the plan.'), tail: 700 },
 		],
 	};
 }
@@ -104,26 +104,26 @@ describe('validateLtt', () => {
 		['an unknown pace', deck, (l) => { l.inputs.pace = 'quick' as Mut; }, /inputs\.pace is "quick"/],
 		['a tour input on a deck', deck, (l) => { l.inputs.motion = 'full'; }, /tour input; a deck does not carry it/],
 		['a deck that says it is not seekable', deck, (l) => { l.seekable = false; }, /a deck is always seekable/],
-		['a hold on the first slide', deck, (l) => { slide(l, 0).holdMs = 1400; }, /Play speaks the first slide at once/],
+		['a hold on the first slide', deck, (l) => { slide(l, 0).hold = 1400; }, /Play speaks the first slide at once/],
 		['slides out of order', deck, (l) => { slide(l, 2).at = { slide: 2 }; }, /one per slide, with no gaps/],
 		['a skipped slide', deck, (l) => { slide(l, 2).at = { slide: 4 }; }, /slide 3 comes next/],
-		['a slide without its tail breath', deck, (l) => { delete (slide(l, 0) as Mut).tailMs; }, /tailMs is not a whole/],
+		['a slide without its tail breath', deck, (l) => { delete (slide(l, 0) as Mut).tail; }, /tail is not a whole/],
 		['a negative voice speed', deck, (l) => { slide(l, 0).audio = { voice: { model: 'm', voice: 'v', speed: -1 }, clips: [{ cue: 0, src: 'a.mp3', clip: H }] }; }, /non-negative speed/],
 		['a clip for a cue the track does not have', deck, (l) => { slide(l, 0).audio = { voice: { model: 'm', voice: 'v', speed: 1 }, clips: [{ cue: 99, src: 'a.mp3', clip: H }] }; }, /which this track does not have/],
 		['two clips for one cue', deck, (l) => { slide(l, 0).audio = { voice: { model: 'm', voice: 'v', speed: 1 }, clips: [{ cue: 0, src: 'a.mp3', clip: H }, { cue: 0, src: 'b.mp3', clip: H }] }; }, /one per cue at most/],
 		['a repeated id', deck, (l) => { l.segments[1].id = 'd1'; }, /repeats/],
 		['narration on a hold', deck, (l) => { (l.segments[1] as Mut).track = buildTrack('x'); }, /does not belong on a hold/],
 		['a stretch in a deck', deck, (l) => { (l.segments[1] as Mut).kind = 'stretch'; }, /only a tour has/],
-		['a narrated slide with no cues', deck, (l) => { slide(l, 0).track = { cues: [], durationMs: 0 }; }, /has no cues/],
+		['a narrated slide with no cues', deck, (l) => { slide(l, 0).track = { cues: [], duration: 0 }; }, /has no cues/],
 		['a missing spoken form', deck, (l) => { delete (slide(l, 0).track.cues[0].words[0] as Mut).spoken; }, /core requires the spoken form/],
-		['a fractional time', deck, (l) => { slide(l, 0).track.cues[0].words[0].endMs = 10.5; }, /endMs is not a whole/],
-		['a durationMs that is not the last cue end', deck, (l) => { slide(l, 0).track.durationMs += 1; }, /durationMs is the end of the last cue/],
-		['cues out of order (the core check, via validateTrack)', deck, (l) => { const t = buildTrack('One two. Three four.'); t.cues.reverse(); t.durationMs = t.cues[1].endMs; slide(l, 2).track = t; }, /out of order/],
+		['a fractional time', deck, (l) => { slide(l, 0).track.cues[0].words[0].end = 10.5; }, /end is not a whole/],
+		['a duration that is not the last cue end', deck, (l) => { slide(l, 0).track.duration += 1; }, /duration is the end of the last cue/],
+		['cues out of order (the core check, via validateTrack)', deck, (l) => { const t = buildTrack('One two. Three four.'); t.cues.reverse(); t.duration = t.cues[1].end; slide(l, 2).track = t; }, /out of order/],
 		['an undeclared core key', deck, (l) => { (slide(l, 0).track.cues[0] as Mut).pitch = 3; }, /the core is closed/],
-		['a hold field on a stretch', tour, (l) => { (l.segments[0] as Mut).holdMs = 0; }, /a stretch waits on `after`/],
+		['a hold field on a stretch', tour, (l) => { (l.segments[0] as Mut).hold = 0; }, /a stretch waits on `after`/],
 		['beats running backward', tour, (l) => { stretch(l, 1).at = { beats: [1, 1] }; }, /before the previous stretch ended/],
-		['a seekable tour with an unrecorded wait', tour, (l) => { l.seekable = true; }, /no recorded waitedMs/],
-		['a recorded wait with nothing to wait on', tour, (l) => { stretch(l, 0).waitedMs = 500; }, /names none in `after`/],
+		['a seekable tour with an unrecorded wait', tour, (l) => { l.seekable = true; }, /no recorded waited/],
+		['a recorded wait with nothing to wait on', tour, (l) => { stretch(l, 0).waited = 500; }, /names none in `after`/],
 		['an action whose word moved', tour, (l) => { stretch(l, 1).track = buildTrack('Now please click Publish.'); }, /names "publish", but cue 0 word 2 is now "click"/],
 		['an action pointing past the track', tour, (l) => { stretch(l, 1).actions![0].word = 99; }, /which this track does not have/],
 	];
@@ -134,7 +134,7 @@ describe('validateLtt', () => {
 	}
 
 	it('a seekable tour is valid once every wait is recorded', () => {
-		expect(after(tour, (l) => { l.seekable = true; stretch(l, 1).waitedMs = 2300; })).toBe('');
+		expect(after(tour, (l) => { l.seekable = true; stretch(l, 1).waited = 2300; })).toBe('');
 	});
 });
 
@@ -198,13 +198,13 @@ describe('validateLtt survives hostile input (red team, PR #2347)', () => {
 	});
 
 	it('refuses a time past the largest safe integer, where packed times stop adding back exactly', () => {
-		expect(after(deck, (l) => { slide(l, 0).track.cues[0].words[0].endMs = 2 ** 53 + 2; })).toMatch(/endMs is not a whole/);
+		expect(after(deck, (l) => { slide(l, 0).track.cues[0].words[0].end = 2 ** 53 + 2; })).toMatch(/end is not a whole/);
 	});
 
 	const timeline: [string, (l: Ltt) => void, RegExp][] = [
-		['a word outside its cue', (l) => { slide(l, 0).track.cues[0].words[0].endMs = slide(l, 0).track.cues[0].endMs + 50; }, /outside its cue/],
-		['words running backward', (l) => { const w = slide(l, 0).track.cues[0].words; w[2].startMs = w[1].startMs - 1; }, /before the word ahead of it/],
-		['overlapping cues', (l) => { const t = buildTrack('One two. Three four.'); t.cues[0].endMs = t.cues[1].startMs + 1; slide(l, 2).track = t; }, /cues do not overlap/],
+		['a word outside its cue', (l) => { slide(l, 0).track.cues[0].words[0].end = slide(l, 0).track.cues[0].end + 50; }, /outside its cue/],
+		['words running backward', (l) => { const w = slide(l, 0).track.cues[0].words; w[2].start = w[1].start - 1; }, /before the word ahead of it/],
+		['overlapping cues', (l) => { const t = buildTrack('One two. Three four.'); t.cues[0].end = t.cues[1].start + 1; slide(l, 2).track = t; }, /cues do not overlap/],
 	];
 	for (const [name, edit, want] of timeline) {
 		it(`reports ${name}, which the slide length formula cannot describe`, () => {
@@ -226,11 +226,12 @@ describe('validateLtt agrees with the schema on every enum value and every requi
 	const resolve = (n: Node): Node => (n.$ref ? resolve($defs[n.$ref.replace('#/$defs/', '')]) : n);
 	const full = (): Ltt[] => {
 		const d = deck();
-		slide(d, 0).audio = { voice: { model: 'm', voice: 'v', speed: 1 }, clips: [{ cue: 0, src: 'a.mp3', clip: H, measuredMs: 900, leadMs: 4 }] };
+		d.unit = 'ms';
+		slide(d, 0).audio = { voice: { model: 'm', voice: 'v', speed: 1 }, clips: [{ cue: 0, src: 'a.mp3', clip: H, measured: 900, lead: 4 }] };
 		const t = tour();
 		t.seekable = true;
-		stretch(t, 1).waitedMs = 2300;
-		stretch(t, 1).audio = { voice: { model: 'm', voice: 'v', speed: 1 }, clips: [{ cue: 0, src: 'b.mp3', clip: H, measuredMs: 900 }] };
+		stretch(t, 1).waited = 2300;
+		stretch(t, 1).audio = { voice: { model: 'm', voice: 'v', speed: 1 }, clips: [{ cue: 0, src: 'b.mp3', clip: H, measured: 900 }] };
 		return [d, t];
 	};
 	/** Every (path, schema node) pair the fixture actually reaches, with paths in validateLtt's form. */
@@ -307,7 +308,7 @@ describe('the second checker pass (PR #2347)', () => {
 		const m = deck();
 		const w = slide(m, 0).track.cues[0].words[0] as Mut;
 		w.display = Object.create(null);
-		w.endMs = Number.NaN;
+		w.end = Number.NaN;
 		expect(() => validateLtt(m)).not.toThrow();
 		expect(validateLtt(m).length).toBeGreaterThan(0);
 	});
@@ -356,14 +357,14 @@ describe('the third checker pass (PR #2347)', () => {
 	it('validateTrack survives a cue list whose length no array can have (d)', () => {
 		// No iterator, so Array.from takes the array-like path and allocates `length` up front.
 		const huge = new Proxy([], { get: (t, k) => (k === 'length' ? 2 ** 32 : k === Symbol.iterator ? undefined : Reflect.get(t, k)) });
-		const track = { cues: huge, durationMs: 0 } as unknown as Parameters<typeof validateTrack>[0];
+		const track = { cues: huge, duration: 0 } as unknown as Parameters<typeof validateTrack>[0];
 		expect(() => validateTrack(track)).not.toThrow();
 		expect(validateTrack(track).join('\n')).toMatch(/could not be read: Invalid array length/);
 	});
 });
 
 describe('bookends (spec/LTT-1.0.md §Bookends)', () => {
-	const line = (id: string, text: string, holdMs: number, tailMs: number) => ({ id, kind: 'bookend' as const, hash: H, basis: 'estimate' as const, holdMs, track: buildTrack(text), tailMs });
+	const line = (id: string, text: string, hold: number, tail: number) => ({ id, kind: 'bookend' as const, hash: H, basis: 'estimate' as const, hold, track: buildTrack(text), tail });
 	function withBookends(): Ltt {
 		const ltt = deck();
 		ltt.bookends = {
@@ -383,12 +384,12 @@ describe('bookends (spec/LTT-1.0.md §Bookends)', () => {
 	it('names what is wrong with a bookend', () => {
 		const ltt: Mut = withBookends();
 		delete ltt.bookends.greeting.evening;
-		ltt.bookends.closing.holdMs = -1;
+		ltt.bookends.closing.hold = -1;
 		ltt.bookends.closing.at = { slide: 4 };
 		ltt.bookends.greeting.neutral.id = 'd1'; // collides with slide 1's segment
 		const problems = validateLtt(ltt);
 		expect(problems).toContain('bookends.greeting.evening is not an object');
-		expect(problems.some((p) => p.startsWith('bookends.closing.holdMs'))).toBe(true);
+		expect(problems.some((p) => p.startsWith('bookends.closing.hold'))).toBe(true);
 		expect(problems.some((p) => p.startsWith('bookends.closing.at does not belong'))).toBe(true);
 		expect(problems.some((p) => p.includes('"d1" repeats'))).toBe(true);
 	});

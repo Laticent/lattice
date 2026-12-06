@@ -40,8 +40,8 @@ function finished(p: Promise<unknown>): { done: boolean } {
 function asTrack(words: NarratedWord[]): CaptionTrack {
 	const end = words.length ? words[words.length - 1].endMs : 0;
 	return {
-		durationMs: end,
-		cues: [{ display: words.map((w) => w.text).join(' '), startMs: 0, endMs: end, charOffset: 0, words: words.map((w) => ({ display: w.text, spoken: w.text, startMs: w.startMs, endMs: w.endMs, charOffset: 0 })) }],
+		duration: end,
+		cues: [{ display: words.map((w) => w.text).join(' '), start: 0, end: end, charOffset: 0, words: words.map((w) => ({ display: w.text, spoken: w.text, start: w.startMs, end: w.endMs, charOffset: 0 })) }],
 	};
 }
 

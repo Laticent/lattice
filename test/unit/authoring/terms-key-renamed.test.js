@@ -130,13 +130,14 @@ describe('terms-key-renamed', () => {
     }
   });
 
-  test('the retired rows point at this rule, and the registry reserves both names', () => {
+  test('the linter\'s pre-1.0 rows point at this rule, and the 1.0 settings table has neither name', () => {
     const { DECK_SETTINGS } = require('../../../lib/core/deck-settings');
+    const { RETIRED_DECK_KEYS } = require('../../../lib/authoring/retired-deck-keys');
     for (const key of ['lexicon', 'acronyms']) {
-      const row = DECK_SETTINGS.find((r) => r.key === key);
-      assert.equal(row.kind, 'retired', key);
+      const row = RETIRED_DECK_KEYS.find((r) => r.key === key);
       assert.equal(row.replacement, 'terms', key);
       assert.equal(row.rule, 'terms-key-renamed', key);
+      assert.equal(DECK_SETTINGS.find((r) => r.key === key), undefined, key);
     }
   });
 });

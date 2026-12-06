@@ -41,7 +41,7 @@ EXIT CODES
 EXAMPLES
   node tools/screenshot-slides.js .scratch/peek/deck.html
   node tools/screenshot-slides.js .scratch/peek/deck.html .scratch/peek 47
-  node tools/screenshot-slides.js .scratch/peek/deck.html .scratch/peek h2:banner-tag 3
+  node tools/screenshot-slides.js .scratch/peek/deck.html .scratch/peek h2:card-tag-band 3
   node tools/screenshot-slides.js --html=.scratch/peek/deck.html --selector=class:compare-prose
 `);
 }
