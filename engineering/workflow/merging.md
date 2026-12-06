@@ -77,7 +77,7 @@
   still under today's). A `card ready` line does not open a dialog by itself: the command center asks
   at a check-in when 3 hours have passed since its last merge dialog, or sooner when 5 PRs are ready
   or one has waited 4 hours. After the owner answers, it runs `node tools/merge-question.mjs
-  --answered <N…>`; a dialog lost to a restart is asked again at the next check-in.
+  --answered <every PR the dialog asked about, "None yet" ones included>`; a dialog lost to a restart is asked again at the next check-in.
 - **A worker never asks to merge in its own chat** (owner's decision, 2026-11-29). Once the PR is
   green, `queue:precheck` passes and the card is graded, the session posts its 🚦 card on the PR and
   sends the command center one line, `card ready #N <sha>` (`engineering/workflow/communication.md`

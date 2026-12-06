@@ -62,10 +62,11 @@ their tools are documented.
    the owner asks for open items, the ❓ decision card answers (`decision-card.md`). A question is asked again only
    when its facts changed (a new head, a new card level, new options), and the re-ask opens with one
    line, `changed: <what>`. A follow-up ("can it be raised?", "what's the confidence?") is answered,
-   never met by asking again. A ❓ decision card left only on a PR is not a question: send it to the
-   command center as well (`engineering/workflow/decision-card.md` §❓ Decision card).
+   never met by asking again. A ❓ decision card left only on a PR is not a question: send the command
+   center the one line `ask #N` as well; a desk with no PR sends `ask desk:<lane>` and keeps the card in
+   its plan issue (`engineering/workflow/decision-card.md` §❓ Decision card).
    *Gate:* `.claude/hooks/ask-once.mjs` (rule in `tools/ask-once.mjs`) denies an `AskUserQuestion`
-   dialog that repeats an earlier one the owner saw, options and descriptions included, and blocks a
+   dialog that repeats an earlier one the owner answered (a dialog lost to a restart never was), options and descriptions included, and blocks a
    reply once when a line ending in `?` repeats an earlier reply's, unless a `changed:` line says what
    is new. A `>` quote, a fenced block, and a list right after the owner asks for open items or to be
    asked again are not repeats. It reads only this session's transcript, so it cannot see a question
@@ -113,9 +114,9 @@ sends the command center only these:
 
 | Gate | What it sends |
 |---|---|
-| **Card ready** | one line, `card ready #N <sha> <LEVEL>`: the 🚦 card itself is on the PR, where the command center and the merge desk read it (`engineering/workflow/pre-merge-card.md` §Pre-merge card) |
+| **Card ready** | one line, `card ready #N <sha>`: the 🚦 card itself is on the PR, where the command center and the merge desk read it (`engineering/workflow/pre-merge-card.md` §Pre-merge card) |
 | **Blocker** | the one `🧱 blocker` line, ten words at most (`engineering/workflow/fleet.md` §Desks, "Blockers go to the command center") |
-| **Owner question** | one line, `ask #N`: the ❓ decision card is on the PR, where the command center reads it for its next dialog (§Questions to the owner; owner, 2026-12-06, Workflow 1.0: "i love the cards, i hate the verbosity") |
+| **Owner question** | one line, `ask #N` (a desk with no PR: `ask desk:<lane>`): the ❓ decision card is on the PR or the desk's plan issue, where the command center reads it for its next dialog (§Questions to the owner; owner, 2026-12-06, Workflow 1.0: "i love the cards, i hate the verbosity") |
 | **Rotate ready** | `rotate ready #N <sha>` (a desk with no PR: `rotate ready desk:<lane>`), once the brief is written and the baton released (`engineering/workflow/relay.md` §Relay, "Session rotation", step 1), so the command center starts the fresh session |
 | **Done** | `done` plus the output of `npm run done-check`, as the last post-merge step or once fully rotated (baton released first), in one message while the cache is warm; then it archives itself only as "Pinned desks, self-archiving workers" (`engineering/workflow/fleet.md` §Desks) allows |
 

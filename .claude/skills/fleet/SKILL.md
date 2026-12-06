@@ -167,7 +167,7 @@ are listed in `engineering/workflow/communication.md` §Shortcut words.
 6. **Merges: the owner's word, one question.** On the check-in wake, when 3 hours have passed since the
    last merge dialog, or 5 PRs are ready, or one has waited 4 hours, read each ready PR's card and head
    (`workflow/merging.md` §Merging, "One merge dialog per check-in"). A `card ready` line alone opens no
-   dialog. After the owner answers, run `node tools/merge-question.mjs --answered <N…>`. Before asking,
+   dialog. After the owner answers, run `node tools/merge-question.mjs --answered <every PR the dialog asked about, "None yet" ones included>`. Before asking,
    write one chat line per PR saying what it does, why its card is at its level and what happens if
    it is wrong (`workflow/communication.md` §Merges, rule 2). Ask with ONE `AskUserQuestion`, built by
    `node tools/merge-question.mjs '<json>'` (pass each PR's `head` and `level`): one option per PR
