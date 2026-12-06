@@ -32,7 +32,8 @@ describe('deckFilename (fuzz)', () => {
 describe('deckSource', () => {
 	it('joins every shipped demo deck with fence separators and stays parseable', () => {
 		for (const d of DECKS) {
-			const src = deckSource(d);
+			// A deck may open with a front-matter block; its two fences are not slide separators.
+			const src = deckSource(d).replace(/^---\n[\s\S]*?\n---\n/, '');
 			expect(src.split(/\n-{3,}\n/).length).toBe(d.slides.length);
 		}
 	});

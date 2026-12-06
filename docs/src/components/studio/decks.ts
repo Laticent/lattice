@@ -24,7 +24,9 @@ export const DECKS: StudioDeck[] = [
 		// index, and a drift test (studio-store.test.ts) fails if the two ever disagree.
 		title: 'Markdown for the boardroom',
 		slides: [
-			`<!-- @meta{title} -->\n\n# Markdown for the boardroom\n\n\`Lattice · A guided tour\`\n\nWrite plain text. Ship a deck with the taste built in.`,
+			// The front matter is part of the pitch: a finish behind every slide and a framed cover,
+			// set once for the whole deck. It opens the first slide, so deckSource starts with it.
+			`---\nfinish: nimbus\ncover-layout: frame\n---\n\n<!-- @meta{title} -->\n\n# Markdown for the boardroom\n\n\`Lattice · A guided tour\`\n\nWrite plain text. Ship a deck with the taste built in.`,
 			// The demo: the fenced source on the left is the chart on the right, line for line, and
 			// the numbers are the live catalog's components per family (Lists is `inventory`,
 			// Compare is `comparison`, Text is `statement`). welcome-deck-counts.test.js holds them
@@ -35,9 +37,9 @@ export const DECKS: StudioDeck[] = [
 			// shipped 61, and the landing page points visitors straight at this deck, so a stale
 			// number here is a stale number on the conversion path. If that test fails, update
 			// the number here; don't relax the test.
-			`<!-- @meta{split-panel, class=metric} -->\n\n\`What's in the box\`\n\n## 80<em>components</em>\n\nEvery one already designed, and every one follows your theme.\n\n- 28 chart kinds\n  - Bar to waterfall, drawn from the numbers you type.\n- 14 themes\n  - Light and dark, each checked for contrast.\n- 4 export formats\n  - PDF, PowerPoint, HTML and PNG, from one file.`,
-			`<!-- @meta{list-steps} -->\n\n## Four moves from a blank page to the boardroom.\n\n1. Write\n   - Plain Markdown: headings, lists, tables, even math.\n2. Choose a layout\n   - One line names it; the engine composes the slide.\n3. Restyle\n   - Pick a theme; every slide follows, light or dark.\n4. Ship\n   - Present here, or export PDF, PowerPoint, HTML or PNG.\n\n> Every slide in this deck was written exactly this way. Open one and look.`,
-			`<!-- @meta{table} -->\n\n\`Why Lattice\`\n\n## A slide editor makes you the designer. Lattice already is one.\n\n| | Slide editor | Lattice |\n| --- | --- | --- |\n| Layout | You place every box | You write; the engine composes |\n| Charts | Pasted as pictures | Drawn from your numbers |\n| Restyle | Touch every slide | Change one theme |\n| Consistency | Whoever edited last | The design system holds |\n| Sharing | Email a file around | Send a link that presents anywhere |`,
+			`<!-- @meta{split-panel, class=metric} -->\n\n\`What's in the box\`\n\n## 80<em>components</em>\n\n- 28 chart kinds\n  - Bar to waterfall, drawn from the numbers you type.\n- 14 themes\n  - Light and dark, each checked for contrast.\n- 4 export formats\n  - PDF, PowerPoint, HTML and PNG, from one file.`,
+			`<!-- @meta{list-steps} -->\n\n## Four moves from a blank page to the boardroom.\n\n1. Write\n   - Plain Markdown: headings, lists, tables, even math.\n2. Choose a layout\n   - One line names it; the engine composes the slide.\n3. Restyle\n   - Pick a theme; every slide follows, light or dark.\n4. Ship\n   - Present from here, or export to PDF or PowerPoint.\n\n> Every slide in this deck was written exactly this way. Open one and look.`,
+			`<!-- @meta{table, class=table-fill} -->\n\n\`Why Lattice\`\n\n## A slide editor makes you the designer. Lattice already is one.\n\n| | Slide editor | Lattice |\n| --- | --- | --- |\n| Layout | You place every box | You write; the engine composes |\n| Charts | Pasted as pictures | Drawn from your numbers |\n| Restyle | Touch every slide | Change one theme |\n| Consistency | Whoever edited last | The design system holds |\n| Sharing | Email a file around | Send a link that presents anywhere |`,
 			`<!-- @meta{closing} -->\n\n## Now make it yours.\n\n\`Your move\`\n\nEdit any slide here, or open the Q3 board deck to see a real one.`,
 		],
 	},
