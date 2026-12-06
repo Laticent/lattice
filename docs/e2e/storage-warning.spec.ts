@@ -48,3 +48,19 @@ test('@smoke a refused browser warns a person with an edited deck once, and Back
 	await waitForStudioPaint(page);
 	await saidNothing(page);
 });
+
+test('@smoke a new empty deck is nothing to lose: a reload does not warn', async ({ page }) => {
+	await page.addInitScript(refuse);
+	await gotoStudio(page, { storageWarning: true });
+	await saidNothing(page);
+	// An empty deck stores '' as its text; that is not the person's work yet.
+	await page.evaluate(() => {
+		const index = JSON.parse(localStorage.getItem('lattice-studio-deck-index') || '[]');
+		index.push({ id: 'deck-empty-e2e', title: 'Untitled deck', builtin: false });
+		localStorage.setItem('lattice-studio-deck-index', JSON.stringify(index));
+		localStorage.setItem('lattice-studio-src-deck-empty-e2e', JSON.stringify(''));
+		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: 'deck-empty-e2e', slideIndex: 0 }));
+	});
+	await page.reload();
+	await saidNothing(page);
+});

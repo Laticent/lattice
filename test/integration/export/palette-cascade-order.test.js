@@ -92,11 +92,15 @@ describe('the palette wins the cascade on the export path', () => {
   fs.writeFileSync(deckFile, '---\nmarp: true\ntheme: indaco\n---\n\n# Cascade probe\n\nOne slide is enough — this reads tokens, not layout.\n');
   after(() => fs.rmSync(dir, { recursive: true, force: true }));
 
+  // The HTML sidecar a PDF export keeps (`--keep-html`): the document the palette tools read
+  // (`palette-sweep.suite.js`, `tools/palette-native.js`). It carries the whole composed sheet
+  // between the sentinels. The plain `.html` export no longer does: it keeps only the rules its
+  // deck uses, and css-tree drops the sentinel comments (lib/core/export-shell-marks.js).
   const out = path.join(dir, 'deck.html');
   let html = null;
   const render = () => {
     if (html !== null) return html;
-    const r = spawnSync(process.execPath, [EMULATOR, deckFile, out, '--quiet'], {
+    const r = spawnSync(process.execPath, [EMULATOR, deckFile, out.replace(/\.html$/, '.pdf'), '--quiet', '--keep-html'], {
       cwd: ROOT, encoding: 'utf8', env: { ...process.env }, timeout: TIMEOUT,
     });
     assert.equal(r.status, 0, `emulator failed: ${r.stderr}`);

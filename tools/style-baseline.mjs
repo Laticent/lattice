@@ -56,7 +56,7 @@ let tmpDir = null;
 if (input.endsWith('.md')) {
   tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'style-baseline-'));
   htmlPath = path.join(tmpDir, 'deck.html');
-  execFileSync('node', [path.join(ROOT, 'lattice.js'), path.resolve(input), htmlPath, '-q'], { stdio: ['ignore', 'ignore', 'inherit'] });
+  execFileSync('node', [path.join(ROOT, 'lattice.js'), path.resolve(input), htmlPath, '-q'], { env: { ...process.env, LATTICE_CSS_TRIM: 'off' }, stdio: ['ignore', 'ignore', 'inherit'] });
 }
 
 let modules = null;

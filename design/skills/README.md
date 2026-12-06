@@ -51,14 +51,18 @@ skill. The others are authorable end-to-end from the file.
 | Skill | Use when… | ≈ tokens |
 |---|---|---|
 | [`accessibility-review`](./accessibility-review.md) | Use when reviewing a deck for accessibility: contrast, alt text and @alt notes, reading order, color as the only signal, type size, captions and motion. | 3.6k |
+| [`before-after`](./before-after.md) | Use when proving what a change did to a deck: render the old and new versions, diff them page by page, and look at only the slides that moved, old above new. | 1.3k |
 | [`chart-from-data`](./chart-from-data.md) | Use when the author has numbers (pasted rows, a CSV, a table) and needs the right chart on a slide: pick the kind from the question, author the data, write the claim. | 3.3k |
 | [`cli`](./cli.md) | Use when rendering, exporting, sharing or checking a finished deck from a terminal: PDF, PowerPoint, images, player, handouts. | 3.6k |
 | [`diagram`](./diagram.md) | Use when a slide needs a diagram: a Mermaid flowchart, sequence or state diagram, or a native flowchart; when it helps, size limits, theming and what breaks. | 3.0k |
 | [`edit-deck`](./edit-deck.md) | Use when editing or restructuring a deck that already exists: find its argument, reorder, split or merge slides, keep the author's voice and change only what was asked. | 3.4k |
+| [`fact-check`](./fact-check.md) | Use when a deck's numbers, names, dates and claims must hold up in the room: list every checkable claim, check each against its source, and mark it confirmed, wrong or unverifiable. | 1.4k |
 | [`fix-findings`](./fix-findings.md) | Use when turning lint, Coach or overflow findings into fixes: reading `lattice lint` output, the common rule ids and their fixes, and fitting a slide without shrinking type. | 3.8k |
 | [`import`](./import.md) | Use when bringing outside content into Lattice: pasted Markdown, a Marp deck, a PowerPoint or PDF, then cleaning the result into the house deck shape. | 3.7k |
 | [`math`](./math.md) | Use when a slide carries math: inline $x$ or a display equation, the math layout and its variants, legends for symbols, and when prose beats an equation. | 2.8k |
+| [`red-team-deck`](./red-team-deck.md) | Use when a deck is about to meet its audience: attack its argument as the toughest person in the room would, then invert it (how does this deck fail?), and strengthen the slides that do not hold. | 1.5k |
 | [`restyle-deck`](./restyle-deck.md) | Use when changing how a deck looks without changing what it says: theme, color mode, preset, finish, mode, registers, per-slide modifiers, or a better-fitting layout. | 3.3k |
+| [`review-slides`](./review-slides.md) | Use when checking how a deck actually looks: render every slide to an image, open each one, score it against the boardroom bar in light and dark, fix what falls short and look again. | 1.4k |
 | [`studio`](./studio.md) | Use when working in Lattice Studio or answering how to: its panels, keyboard verbs, where decks are stored, and what the Studio chat can and cannot do. | 4.8k |
 | [`typography`](./typography.md) | Use when choosing or checking type on a deck or a component: the 12 size roles, a typography: set, venue, measure, and the concepts (hierarchy, tension, contrast) with their numbers. | 1.8k |
 
