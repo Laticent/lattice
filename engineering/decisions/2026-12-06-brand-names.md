@@ -22,7 +22,7 @@ companion:
 | **Lattice Style** | The brand and the product. Its site is [lattice.style](https://lattice.style). |
 | **Laticent** | The company. It publishes Lattice Style. |
 | **Lattice Studio** | The app in the browser, and the installed web app (`2026-07-03-pwa-studio-identity.md`). |
-| **Lattice Studio Desktop** | The desktop app: Lattice Studio in a Tauri window, built in this repo under `desktop/`. |
+| **Lattice Studio Desktop** | The desktop app: Lattice Studio in a Tauri window, to be built in this repo under `desktop/` (on #2354). |
 
 "Lattice" on its own stays the short name for the engine in code and engineering docs
 (`lattice.css`, `lib/engine`, the `lattice` command). Whether public text names the engine,
@@ -33,7 +33,7 @@ and how, is open (§4).
 Three records disagreed:
 
 - **The README** said Lattice Style is the product and called Laticent "the brand behind it".
-- **About 10 live files called the desktop app "Laticent"**: the home page footer ("Get an
+- **About a dozen live records called the desktop app "Laticent"**: the home page footer ("Get an
   email when Laticent, the desktop app, ships"), the comparison page's roadmap, the
   introduction, the story page, CLAUDE.md, the README's repository list, a follow-up, a code
   comment in `lib/export/player-core.mjs`, and issues #3525 and #3527 (mirrored in `backlog.d/`).
