@@ -7,7 +7,7 @@
 
 # Lattice Style
 
-**Lattice Style** ([lattice.style](https://lattice.style/)) is the product, and **Laticent** is the brand behind it.
+**Lattice Style** ([lattice.style](https://lattice.style/)) is the product, and **Laticent** is the company behind it.
 On npm it is `@laticent/lattice`; the command is `lattice`.
 
 A Markdown slide-deck engine for boardroom-quality decks — PDF, HTML, PPTX, ODP, or PNG sets.
@@ -460,13 +460,13 @@ runtime (`dist/lattice-runtime.js`).
 
 ## The Laticent project
 
-Lattice Style is the product at the core of **Laticent**, the brand that
+Lattice Style is the product at the core of **Laticent**, the company that
 publishes tools for crafting deck-quality documents. The repositories
 (current and planned) live at
 [github.com/Laticent](https://github.com/Laticent):
 
 - **lattice** — this repo. The deck rendering engine + default palette,
-  and the home of the **Laticent desktop app** (Tauri), which will wrap
+  and the home of **Lattice Studio Desktop** (Tauri), which will wrap
   the engine with a markdown editor, live preview, theme picker, and PDF
   export, for people who don't run `node` from a terminal. The app is not
   built yet, and it does not get a repository of its own.

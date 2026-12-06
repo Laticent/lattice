@@ -14,13 +14,18 @@ A `.lattice` file is a deck as a project: its Markdown source, byte for byte, pl
 alone cannot carry. In 1.0 that is the review comments people left on its slides and the saved
 packages the deck uses. Opening one restores exactly what was written, on a
 machine that has never seen the author's library. This spec says what the file holds and what a
-reader must check before it trusts any of it, so another tool can write a `.lattice` that Lattice
+reader checks before it trusts any of it, so another tool can write a `.lattice` that Lattice
 opens, or open one Lattice wrote.
 
 The `.lattice` file is a public format: its shape changes only with a version of this spec.
 
 The words in parentheses in §5 name each refusal, so the shared test cases can say which one a
-file must get; how a reader words its message is its own business.
+file gets; how a reader words its message is its own business.
+
+The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED",
+"NOT RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in BCP 14
+[RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174) when, and
+only when, they appear in all capitals, as shown here.
 
 ## 1. The four parts
 
@@ -42,10 +47,10 @@ A `.lattice` file is a ZIP archive. Its media type is `application/vnd.lattice+z
 | `packages/<type>/<name>/<file>` | no | The saved packages the deck uses (§4). |
 
 A writer MUST store `deck.md` byte for byte: no normalized line endings, no added or removed
-trailing newline. A reader returns those bytes as the deck. A writer SHOULD write the entries in the
+trailing newline. A reader MUST return those bytes as the deck. A writer SHOULD write the entries in the
 order above and sort each package's files by name, so one deck written twice produces the same
-bytes. A reader MUST ignore any other entry. An upgrade (EXTENDING §8) rewrites the embedded
-`deck.md` and its `lfm:` line, and changes nothing else in the file.
+bytes. A reader MUST ignore any other entry. An upgrade (EXTENDING §8) MUST rewrite only the embedded
+`deck.md` and its `lfm:` line, and MUST NOT change anything else in the file.
 
 ## 3. The manifest
 
@@ -64,7 +69,7 @@ bytes. A reader MUST ignore any other entry. An upgrade (EXTENDING §8) rewrites
 
 | Field | Type | Meaning |
 |---|---|---|
-| `format` | `"lattice"` | Required. A reader refuses a file whose manifest lacks it. |
+| `format` | `"lattice"` | Required. A reader MUST refuse a file whose manifest lacks it. |
 | `version` | integer ≥ 1 | Required. The manifest's version; this spec is `1`. |
 | `title` | string | The deck's title, for a library listing and export file names. |
 | `engine` | `"lattice"` | The renderer the deck was written for. |
@@ -73,25 +78,25 @@ bytes. A reader MUST ignore any other entry. An upgrade (EXTENDING §8) rewrites
 
 A **comment** is `{ id, slide, author, body, createdAt, resolved }`: a string id unique within the file, the
 1-based number of the slide it is anchored to, a free-text author label (not an identity), the comment text, when it
-was made (milliseconds since the epoch), and whether it is resolved. It may also carry:
+was made (milliseconds since the epoch), and whether it is resolved. It MAY also carry:
 
-- `owner` (string, optional): the id the live session it came from gave its owner. A live session MAY let only that
+- `owner` (string, OPTIONAL): the id the live session it came from gave its owner. A live session MAY let only that
   owner change or remove the comment.
-- `sharedBy` (string, optional): who shared the comment into a live session, when that was not its author.
+- `sharedBy` (string, OPTIONAL): who shared the comment into a live session, when that was not its author.
 
-A reader treats a field it does not know as absent, and keeps going. A tool that adds a manifest field of its own
-prefixes it with its name (`acme.reviewRound`), so it cannot collide with a field a later version of this spec adds
+A reader MUST treat a field it does not know as absent, and MUST keep reading. A tool that adds a manifest field of its own
+MUST prefix it with its name (`acme.reviewRound`), so it cannot collide with a field a later version of this spec adds
 ([EXTENDING §4](./EXTENDING-1.0.md)).
 
-**The manifest is regenerated metadata.** A writer builds the manifest each time it writes the file, from the deck and
-its comments. So a writer that saves a
+**The manifest is regenerated metadata.** A writer MUST build the manifest from the deck and its comments each time it
+writes the file. So a writer that saves a
 file it opened MAY drop a manifest field it does not know, and this is the one place the shared rule "a writer keeps
-what it does not know" ([EXTENDING §5](./EXTENDING-1.0.md)) does not apply. It never applies to `deck.md`, which a
-writer keeps byte for byte (§2).
+what it does not know" ([EXTENDING §5](./EXTENDING-1.0.md)) does not apply. That permission never extends to `deck.md`, which a
+writer MUST keep byte for byte (§2).
 
 ## 4. Packages
 
-A deck can use saved packages: a theme, a component, a finish, a motion scene. A writer copies each
+A deck can use saved packages: a theme, a component, a finish, a motion scene. A writer MUST copy each
 one the deck uses into `packages/<type>/<name>/`, with the package's own files beneath it, so the
 deck renders on a machine that does not have them. A theme package's CSS is a theme file under
 `spec/THEME-1.0.md`.
@@ -108,7 +113,7 @@ A `.lattice` file is a file from anyone. Before it trusts any part of one, a rea
 
 1. **Refuse an archive that lies about its size** (`size-mismatch`). This spec sets no limit on a
    file's size or its number of entries: a deck can be as large as its author needs. A reader
-   counts the bytes of each entry as it inflates, and stops and refuses the file when an entry
+   MUST count the bytes of each entry as it inflates, and MUST stop and refuse the file when an entry
    inflates past the size the archive declares for it, so a file cannot inflate into more than it
    says it holds. *Informative:* how large a file opens quickly depends on the reader's hardware;
    Lattice publishes a recommended baseline, measured on reference hardware, beside its releases.
@@ -120,29 +125,29 @@ A `.lattice` file is a file from anyone. Before it trusts any part of one, a rea
    than half-reading it.
 5. **Clamp the title**: replace each run of white space (the characters ECMAScript's `\s` matches)
    with one space, trim both ends, and keep the first 120 UTF-16 code units. A title that is absent,
-   not a string, or empty after the clamp reads as `Untitled deck`.
-6. **Treat each comment as untrusted** data. A reader drops a comment that does not have §3's shape
+   not a string, or empty after the clamp MUST read as `Untitled deck`.
+6. **Treat each comment as untrusted** data. A reader MUST drop a comment that does not have §3's shape
    (a string `id`, a whole-number `slide` of at least 1, a string `author` and `body`, a finite
-   number `createdAt`, a true-or-false `resolved`, and `owner` and `sharedBy` either absent or strings), keeps reading the rest, and never renders a
+   number `createdAt`, a true-or-false `resolved`, and `owner` and `sharedBy` either absent or strings), MUST keep reading the rest, and MUST NOT render a
    comment's text as markup.
 
 ## 6. Conformance
 
 A **writer** is conformant when every file it writes has the two required entries, a manifest that
-§3 describes, and the deck's source byte for byte. A **reader** is conformant when it opens every
+§3 describes, the deck's source byte for byte, and the saved packages the deck uses (§4). A **reader** is conformant when it opens every
 conformant file, returns the source byte for byte with the manifest's fields, and refuses every file
-§5 says to refuse. The shared test cases describe archives entry by entry and say what a reader must
-return or refuse.
+§5 says to refuse. The shared test cases describe archives entry by entry and say what a reader
+returns or refuses.
 
 ## 7. Versioning
 
 The manifest's `version` is the file's major version, a whole number, as
 [EXTENDING §6](./EXTENDING-1.0.md) allows; what a minor would add needs no new number. EXTENDING §7 sets what each
-version may change, and for this file that means:
+version MAY change, and for this file that means:
 
 - **A new version (2):** removing or renaming an entry or a field, changing what one means, or making
-  an optional one required. A version-1 reader refuses the file (`newer-version`, §5.4).
-- **The same version:** adding an optional field or entry. A version-1 reader ignores it.
+  an optional one required. A version-1 reader MUST refuse the file (`newer-version`, §5.4).
+- **The same version:** adding an optional field or entry. A version-1 reader MUST ignore it.
 
 ## 8. Non-goals
 

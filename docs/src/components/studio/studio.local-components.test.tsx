@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { loadStudioPanels, waitForPanels } from '@/test/panels';
+import { findPopup, findRegion, REGION } from '@/test/regions';
 import StudioShell from './StudioShell';
 
 // The Studio's panels load on first open; load them up front so no test races a shell.
@@ -67,17 +68,17 @@ function setup() {
  * pinned once, in `studio.controls.test.tsx`.
  */
 async function openAddSlide(user: ReturnType<typeof userEvent.setup>): Promise<void> {
-	const launchers = await screen.findAllByRole('button', { name: 'New slide' });
+	const launchers = await within(await findRegion(REGION.preview)).findAllByRole('button', { name: 'New slide' });
 	await user.click(launchers[0]);
 	// The door splits into Before | After (2026-10-27-slide-structure-strip.md §5).
-	await user.click(await screen.findByRole('button', { name: 'New slide after' }));
+	await user.click(await within(await findRegion(REGION.preview)).findByRole('button', { name: 'New slide after' }));
 }
 
 describe('Studio — insert + render a saved local component', () => {
 	it('lists the saved local component in the add-slide gallery under Your components', async () => {
 		const user = setup();
 		await openAddSlide(user);
-		const dialog = await screen.findByRole('dialog');
+		const dialog = await findPopup('dialog');
 		const d = within(dialog);
 		// Local components sit under a dedicated "Your components" band, previewed as a tile.
 		expect(await d.findByText('Your components')).toBeInTheDocument();
@@ -110,7 +111,7 @@ describe('Studio — insert + render a saved local component', () => {
 
 		await user.click(screen.getByRole('button', { name: 'Share' }));
 		await waitForPanels();
-		const sheet = within(await screen.findByRole('dialog', { name: /Share/ }));
+		const sheet = within(await findPopup('dialog', { name: /Share/ }));
 		// PDF opens the Options step; Download runs the exporter.
 		await user.click(sheet.getByText('PDF'));
 		await user.click(sheet.getByRole('button', { name: /download pdf/i }));
@@ -132,7 +133,7 @@ describe('Studio — insert + render a saved local component', () => {
 
 		await user.click(screen.getByRole('button', { name: 'Share' }));
 		await waitForPanels();
-		const sheet = within(await screen.findByRole('dialog', { name: /Share/ }));
+		const sheet = within(await findPopup('dialog', { name: /Share/ }));
 		await user.click(sheet.getByText('Markdown'));
 		const md = shareSpies.shareMarkdown.mock.calls.at(-1) as unknown[];
 		expect((md?.[3] as { components?: string[] })?.components).toEqual(['mybox']);
@@ -147,7 +148,7 @@ describe('Studio — insert + render a saved local component', () => {
 		const user = setup();
 		await user.click(screen.getByRole('button', { name: 'Share' }));
 		await waitForPanels();
-		const sheet = within(await screen.findByRole('dialog', { name: /Share/ }));
+		const sheet = within(await findPopup('dialog', { name: /Share/ }));
 		await user.click(sheet.getByText('Markdown'));
 		const md = shareSpies.shareMarkdown.mock.calls.at(-1) as unknown[];
 		expect((md?.[3] as { components?: string[] })?.components).toEqual([]);

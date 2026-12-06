@@ -277,7 +277,7 @@ describe('what the fifth checker found: HTML Compose does not model is written a
 });
 
 // One test per deck, so a failure names its deck and no test does the whole corpus: as two corpus-wide tests these took
-// 2-3 s each alone and 28 s under load, past the 20 s hang guard (followups.d/3367-p1-unit-tests-time-out-under-load.md).
+// 2-3 s each alone and 28 s under load, past the 20 s hang guard (engineering/decisions/2026-12-06-studio-unit-tests-under-load.md).
 describe('soft breaks across the shipped decks', () => {
 	const files = shippedDecks();
 	const slidesOf = (file: string): ReturnType<typeof parseDeck>['slides'] => {

@@ -143,20 +143,28 @@ declaration stays inert.
 ## The `!important` inventory (why layers don't help)
 
 `grep -o '!important' dist/lattice.css | wc -l` was **426** as of
-2026-07 (recompute rather than trust this number). The shape, not the
-exact count, is the durable fact:
+2026-07 and **920** on 2026-12-05 (recompute rather than trust this
+number; the per-source table is in
+`engineering/decisions/2026-12-05-css-architecture.md` §2.2). The shape,
+not the exact count, is the durable fact:
 
-- **The dominant block is library-override**, led by `mermaid.css`
-  (~258 of the 426), then print-textures, math, and the KaTeX / SVG /
-  emoji overrides. Every one defeats an **inline** style emitted by an
-  external tool → correct per spec, **must** stay `!important`, and
-  **cannot** be replaced by `@layer` (see the fourth surprise above).
-- **The intra-author cascade-workaround block is essentially gone** —
-  Stage 1 moved the scaffold-vs-variants competition onto selector
-  specificity.
+- **Internal `!important` now outnumbers the library overrides:** 493
+  internal (413 chart finishes, 50 print textures, 30 others) against
+  428 external (Mermaid 412, function-plot 15, KaTeX 1).
+- **The chart finishes are an intra-author cascade workaround:** 413
+  `!important` in `chart-family.styles.generated.css` repaint our own
+  chart marks over the kernels' inline paint. Stage 1 moved the
+  scaffold-vs-variants competition onto selector specificity; the
+  css-architecture line removes the chart block by moving finishes to
+  `var()` fallback chains, not by layering (2026-12-05 note §4.1).
+- **The library-override block** (Mermaid, function-plot, KaTeX)
+  defeats **inline** styles an external tool emits → correct per spec,
+  **must** stay `!important`, and **cannot** be replaced by `@layer`
+  (see the fourth surprise above).
 
-Net: full activation would retire ~zero `!important` today (Stage 1
-already banked the win) while breaking export-to-Marp. The cost/benefit
+Net: full activation would retire none of the library-override block,
+and the chart block goes by values without layers, while layering would
+break export-to-Marp. The cost/benefit
 is not close.
 
 ## The Lattice Layer Contract

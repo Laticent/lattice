@@ -373,6 +373,18 @@ function inTableCell(state: EditorState): boolean {
  * renderer; the red team bypassed one six ways (nested comments, record directives, fences markdown-it does not
  * read as fences, unquoted attributes, raw HTML), and `remote-ref.js`'s header lists eleven more.
  */
+/** The paste each view is landing, so a caller can wait for the paste to finish rather than for a deadline. */
+const landing = new WeakMap<EditorView, Promise<void>>();
+
+/**
+ * Resolves when the view's last Markdown paste has landed, been refused or given up: every `await` in it (the engine
+ * check, the merge's first load) is behind it. A paste returns before it lands, because it is checked first; a test
+ * that waited a tick count or a deadline instead failed under load whenever the merge's first load ran past it.
+ */
+export function pasteLanded(view: EditorView): Promise<void> {
+	return landing.get(view) ?? Promise.resolve();
+}
+
 export function markdownClipboardPlugin(notice: ClipboardNotice, check: RemoteCheck): Plugin {
 	const land = async (view: EditorView, md: string): Promise<void> => {
 		const p = markdownToSlice(md);
@@ -447,7 +459,7 @@ export function markdownClipboardPlugin(notice: ClipboardNotice, check: RemoteCh
 					const p = markdownToSlice(text);
 					if (p.slides || p.slice.openStart === 0) return false;
 				}
-				void land(view, text);
+				landing.set(view, land(view, text));
 				return true;
 			},
 			handleDOMEvents: {

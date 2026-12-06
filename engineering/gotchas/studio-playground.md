@@ -2298,3 +2298,18 @@ never turn "passed in headless" into "works on iOS."
   screenshots closed #3484), and keep the in-browser half (`:has(input:focus)`, `--kb`, `--vvh`) under Playwright with
   the keyboard height set by hand, as `docs/e2e/slide-picker-fit.spec.ts` does. Do not spend another harness round
   trying: the probe is in #3484's history (`ef8c977` to `a3df11e`) if a future runner can raise the keyboard.
+
+## A click on a row near the end of a long Studio select chooses nothing, on Gecko
+
+- **Symptom** — `stroke-options.spec.ts:14` [gecko] timed out on `stamp-shape: stroke`. At the failure the stamp-shape
+  list was still open with "Stroke" in it, and nothing was chosen (2 of 15 on #3562's branch, 2026-12-05).
+- **Cause** — flaky shape F10: a list that moves after the input that caused it. Radix lays an item-aligned Select out
+  from its bottom edge and turns a scroll into growth. Its scroll arrows were in the flow, so the frame after a scroll
+  that ended the overflow, the down arrow unmounted and every row dropped 24px. Playwright scrolls the row to the
+  middle, aims, then presses; when the drop lands between the press and the release, they hit different rows and Radix
+  selects neither. It moved on Chromium and WebKit too; only Gecko's timing put the click in the gap.
+- **Fix** — the arrows sit over the list (`absolute`, `docs/src/components/ui/select.tsx`), so their mounting moves no
+  row. `select-in-screen.spec.ts` "a list's rows hold still" reads a row's top on each of 30 frames after a centered
+  scroll; it was 797 then 821 at 1440 wide before the fix.
+- **Triggered by** — anything in a positioned popup that mounts or unmounts in the flow after a scroll.
+- **Removable when** — never.

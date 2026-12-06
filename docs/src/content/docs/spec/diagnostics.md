@@ -32,6 +32,11 @@ GitHub. This protocol is the foundation of a future LFM Language Server (§6).
 The reference implementation is Lattice's linter (`lattice lint`, and the same checks in the Studio and the
 Playground). It is informative: this document, not the implementation, is the standard.
 
+The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED",
+"NOT RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in BCP 14
+[RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174) when, and
+only when, they appear in all capitals, as shown here.
+
 ---
 
 ## 1. The finding shape
@@ -81,7 +86,7 @@ name.
 
 ### 1.1 The report
 
-A tool that reports on a whole deck (a CLI, a CI check, an agent tool) returns one JSON object:
+A tool that reports on a whole deck (a CLI, a CI check, an agent tool) MUST return one JSON object:
 
 ```jsonc
 {
@@ -93,7 +98,7 @@ A tool that reports on a whole deck (a CLI, a CI check, an agent tool) returns o
 ```
 
 `coverage.profiles` names the LFM parts whose rules the tool ran. **An empty `findings` list means clean only for what
-`scope` and `coverage` name**: a part the tool did not run is unknown, never a pass. A tool that skipped a rule it
+`scope` and `coverage` name**: a reader MUST treat a part the tool did not run as unknown, never as a pass. A tool that skipped a rule it
 would otherwise run (a rule that needs a browser, say) MUST list it in `coverage.skipped`, an array of
 `{ "rule": string, "why": string }`, or `{ "tier": string, "why": string }` for a whole group of rules it left out. A reader MUST refuse a report whose major version it does not know.
 
@@ -113,35 +118,35 @@ A reader that meets a severity this list does not name MUST treat it as `info`, 
   resolve every error before publishing.
 - **`warning`** — the slide will render, but likely not as intended; for
   example, a typo silently selected a fallback (unknown class, unknown finish,
-  unresolved map region). Warnings are surfaced but do not block rendering.
+  unresolved map region). A tool SHOULD show warnings, and a warning MUST NOT block rendering.
 
-- **`info`** — nothing the author must fix, but something they may not
-  expect: a code line whose end is cut off, or text that may clip under a bare
+- **`info`** — nothing the author has to fix, but something they might not
+  expect: a code line whose end is cut off, or text that can clip under a bare
   `scale-*` class.
 - **`suggestion`** — advice. The slide renders whole and as intended;
   the finding says it could read better (a crowded layout, a long heading). A
   tool SHOULD show suggestions apart from errors and warnings, and MUST NOT
   count them as failures.
 
-A rule may emit more than one severity depending on context; the severity on a
+A rule MAY emit more than one severity depending on context; the severity on a
 finding is the one that applies to that finding.
 
 ## 3. Rule IDs
 
 A finding's `rule` is a **rule ID**: lowercase words joined by hyphens (`heading-too-long`). Which rules a
-linter runs, and what each one catches, belong to that linter, not to this protocol. A linter publishes the list of
+linter runs, and what each one catches, belong to that linter, not to this protocol. A linter MUST publish the list of
 rule IDs it emits, with the severities each can carry (§2) and whether each can autofix (§4). What follows holds for
 every list.
 
-- **An ID is stable.** Once a linter publishes an ID, it never changes meaning within a major version. A linter adds
-  rules freely; it never silently removes one.
-- **A renamed rule keeps its old ID** as an alias of the new one, so a tool that suppresses the old ID keeps
+- **An ID is stable.** Once a linter publishes an ID, the ID MUST NOT change meaning within a major version. A linter MAY add
+  rules freely; it MUST NOT silently remove one.
+- **A renamed rule MUST keep its old ID** as an alias of the new one, so a tool that suppresses the old ID keeps
   working.
-- **An ID from outside the linter's own list** carries a prefix naming its owner: `acme/slide-too-long`. A host MAY
+- **An ID from outside the linter's own list** MUST carry a prefix naming its owner: `acme/slide-too-long`. A host MAY
   show any ID in a qualified form, `<linter>/<rule>`.
 - **A family** is one ID per member, made at run time from a pattern (an example: `missing-<part>` gives `missing-title`
   and `missing-body`). A tool MUST treat every member as a distinct, stable ID.
-- **A tool that meets an ID it does not know** treats the finding like any other: it shows it with its severity and
+- **A tool that meets an ID it does not know** MUST treat the finding like any other: it shows it with its severity and
   message.
 
 ## 4. Machine-applicable fixes
@@ -153,13 +158,13 @@ MUST NOT mark a finding `autofixable` unless its rewrite has all of them:
 - **Deterministic and unique.** The rewrite follows from the finding and the
   source alone, and no other rewrite is equally correct. A shape with more than
   one plausible rewrite (a bare `- Title`, a non-bold line with no clear split)
-  is not autofixable; its finding carries `fix` guidance instead.
+  is not autofixable; its finding SHOULD carry `fix` guidance instead.
 - **Scoped to the finding's slide.** The rewrite changes the located `line`
   inside `slide` (or, for `slide: 0`, the front matter) and nothing else. An
   identical line on another slide is untouched. The rewrite keeps the line's
   indentation.
 - **Idempotent.** Linting the output MUST produce no further finding of that
-  rule at that place, so a tool may apply fixes until none remain and stop.
+  rule at that place, so a tool can apply fixes until none remain and stop.
 - **Safe.** A tool MUST refuse, and report, a fix that would change the number
   of slides, edit text inside a code fence, or leave its own finding in place.
 
@@ -171,16 +176,16 @@ A conformant L2 tool MAY implement its own fixer, under the same rules.
 
 ## 5. Producing diagnostics
 
-A producer of findings (a linter) meets these requirements:
+A producer of findings (a linter) MUST meet these requirements:
 
-- **Pure.** It reads the deck's text and the registries below, nothing else:
-  no network and no model call. Every finding, did-you-mean included, is computed deterministically, so
+- **Pure.** It MUST read the deck's text and the registries below, and nothing else:
+  no network and no model call. Every finding, did-you-mean included, MUST be computed deterministically, so
   the same deck gives the same findings in a browser, a CI check and an editor.
   A rule that needs more than the text (a rendered slide, the deck's folder, a
-  narration normalizer) says so where the linter lists it, and a producer that cannot meet that
-  need lists the rule or its tier in `coverage.skipped` (§1.1).
+  narration normalizer) MUST say so where the linter lists it, and a producer that cannot meet that
+  need MUST list the rule or its tier in `coverage.skipped` (§1.1).
 - **Vocabulary from the registries.** Where a published registry holds the
-  names a rule checks against, the producer takes them from it:
+  names a rule checks against, the producer MUST take them from it:
   `grammar.json` for layouts, modifiers and slots, and
   the settings registry (`front-matter.schema.json`) for front-matter keys and their
   values. So its findings and the published grammar cannot disagree.
@@ -197,7 +202,18 @@ A producer of findings (a linter) meets these requirements:
 - **Outcome per check.** 1.0 reports failures as findings and what was not checked as `coverage`; a per-rule
   pass record is a 1.x addition.
 
-## 7. Change log
+## 7. Conformance
+
+Each row names a party this protocol binds and where its rules are. The rules themselves are in the sections named;
+this section adds none.
+
+| Who | Conforms when it |
+|---|---|
+| A producer (a linter) | writes findings and reports in the shape §1 and §1.1 give, lists what it skipped in `coverage.skipped` (§1.1), publishes its rule IDs and keeps them stable (§3), marks a finding `autofixable` only as §4 allows, and meets §5 |
+| A reader (an editor, a CI check, a host) | ignores a field it does not know and keeps it when it passes the finding on (§1), refuses a report of an unknown major (§1.1), reads an unknown severity as `info` (§2), never counts a suggestion as a failure (§2), and treats each member of a rule family as its own ID (§3) |
+| A fixer | applies a fix only under the rules of §4 |
+
+## 8. Change log
 
 - **1.0 (2026-11-27).** First published version, beside LFM 1.0. Shared schema: `spec/diagnostics.schema.json`.
   Design record: `engineering/decisions/2026-11-27-specs-1-0.md` §7.2.

@@ -16,7 +16,7 @@ Read first, by section: `engineering/workflow/fleet.md` §Desks (your powers and
 #33 and #34. Tag this session `desk:flaky` and `ui:pinned` (`set_session_tags`).
 
 **Ask the owner only through the command center** (`engineering/workflow/decision-card.md` §❓ Decision
-card, "Every ask carries its own context"): send it your ❓ card or `card ready #N <sha>`, and
+card, "Every ask carries its own context"): send it `ask #N` (your ❓ card stays on the PR) or `card ready #N <sha>`, and
 the command center asks. Send each question once: the command center keeps it on `/queue`, and a re-send
 opens with `changed: <what>` (`engineering/workflow/communication.md` §Questions to the owner).
 Never call `AskUserQuestion` in this chat: the owner reads the command

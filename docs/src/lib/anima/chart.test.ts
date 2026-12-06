@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { parseScene } from './anima/schema';
-import { chartToScene } from './chart-anima';
+import { chartToScene } from './chart';
+import { parseScene } from './schema';
 
 // A funnel-shaped fixture mirroring the real renderer's output (polygon bands + flanking text).
 const FUNNEL =
@@ -76,7 +76,7 @@ describe('chartToScene', () => {
     expect(bar1?.motion?.some((m) => m.verb === 'highlight')).toBe(false);
   });
 
-  // The DEFAULT is what production uses: chart-anima-hydrate.ts calls chartToScene with
+  // The DEFAULT is what production uses: chart-hydrate.ts calls chartToScene with
   // `highlightMarks: worstMarks(svg)` and NO highlightColor. It defaulted to `var(--ink)` — a
   // token no palette declares and nothing writes at render time — and nothing tested it, because
   // the test above passed the phantom in explicitly and asserted it came back out (#1715).
@@ -362,7 +362,7 @@ describe('every emitted geometry mark declares its motion role', () => {
   it('no rendered chart carries a geometry mark without a data-anima-role', async () => {
     const { readFileSync, readdirSync, existsSync } = await import('node:fs');
     const { resolve, join } = await import('node:path');
-    const root = resolve(__dirname, '../../..');
+    const root = resolve(__dirname, '../../../..');
     const chartDir = join(root, 'lib/plugins/chart-family/kinds');
     const { createRequire } = await import('node:module');
     const req = createRequire(join(root, 'package.json'));
@@ -395,7 +395,7 @@ describe('every emitted geometry mark declares its motion role', () => {
     // re-add a dead entry to it.
     const { readFileSync } = await import('node:fs');
     const { resolve } = await import('node:path');
-    const src = readFileSync(resolve(__dirname, '../../..', 'docs/src/lib/chart-anima.ts'), 'utf8');
+    const src = readFileSync(resolve(__dirname, '../../../..', 'docs/src/lib/anima/chart.ts'), 'utf8');
     expect(src).not.toMatch(/const ROLE_BY_CLASS/);
   });
 

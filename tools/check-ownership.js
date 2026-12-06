@@ -13622,10 +13622,10 @@ function checkAgentModelPinning(errors, dirs = {}) {
   }
 }
 
-function checkSkillFreshness(errors) {
-  if (!fs.existsSync(SKILLS_DIR)) return; // skills not present — nothing to guard
+function checkSkillFreshness(errors, dir = SKILLS_DIR) {
+  if (!fs.existsSync(dir)) return; // skills not present — nothing to guard
   for (const a of skillFreshnessAssertions()) {
-    const file = path.join(SKILLS_DIR, a.file);
+    const file = path.join(dir, a.file);
     if (!fs.existsSync(file)) {
       errors.push(`design/skills/${a.file} is missing — the skill-freshness gate expects it.`);
       continue;
@@ -13666,7 +13666,7 @@ function checkSkillFreshness(errors) {
   }
   // Every required core token must be NAMED in theme.md, so a token rename can't
   // silently rot the theme skill's teaching (its skeleton + required-list teach them).
-  const themeFile = path.join(SKILLS_DIR, 'theme.md');
+  const themeFile = path.join(dir, 'theme.md');
   if (fs.existsSync(themeFile)) {
     const themeSrc = fs.readFileSync(themeFile, 'utf8');
     const missing = REQUIRED_THEME_TOKENS.filter((t) => !themeSrc.includes(t));
@@ -13712,7 +13712,7 @@ function checkSkillFreshness(errors) {
   // wrapper in its CSS, and each must TEACH the unlayered convention (the word "unlayered").
   const CSS_AUTHORING_SKILLS = ['component.md', 'chart-component.md'];
   for (const skill of CSS_AUTHORING_SKILLS) {
-    const f = path.join(SKILLS_DIR, skill);
+    const f = path.join(dir, skill);
     if (!fs.existsSync(f)) continue;
     const src = fs.readFileSync(f, 'utf8');
     // Match any @layer BLOCK wrapper — `@layer {`, `@layer components {`, `@layer x {` —
@@ -15219,7 +15219,7 @@ function checkSyntaxSeparation(errors, themesDir = THEMES_DIR) {
 //   ANYWHERE it looked, `docs/src` included. Seven page-local `.astro` prototypes
 //   (cadenza, vetrina, lente, suono, the two proto pages) carry their own private
 //   `--paper/--stage/--ink/--muted` palette, and those declarations rescued
-//   `--ink` for the whole repo — including `chart-anima.ts`, a module whose output
+//   `--ink` for the whole repo — including `anima/chart.ts`, a module whose output
 //   renders inside a SLIDE, where a docs page's `:root` block does not exist.
 //
 // So the rule here is "declared in the ENGINE, or provably WRITTEN at runtime",
@@ -15345,8 +15345,8 @@ const AUTHOR_SET_ENGINE_TOKENS = Object.freeze([
  *
  * ARM B — the docs modules that emit CSS/SVG destined for a SLIDE, where
  * `bareVarReads` is run over the WHOLE file so a BARE read is caught too. Arm A
- * would have missed `chart-anima.ts:216` entirely: `'var(--ink)'` has no fallback
- * at all, and it is the DEFAULT emphasis stroke that `chart-anima-hydrate.ts`
+ * would have missed `anima/chart.ts:216` entirely: `'var(--ink)'` has no fallback
+ * at all, and it is the DEFAULT emphasis stroke that `chart-hydrate.ts`
  * uses in production (`highlightMarks: worstMarks(svg)`, no `highlightColor`).
  * `resolveColor` (anima/backends/paint.ts) sets that value on a probe span
  * parented to the host and reads `getComputedStyle`; `color` is INHERITED, so an
@@ -15358,7 +15358,7 @@ const AUTHOR_SET_ENGINE_TOKENS = Object.freeze([
  * red build rather than an arm that quietly stops scanning.
  */
 const SLIDE_BOUND_DOCS_EMITTERS = Object.freeze([
-  { file: 'docs/src/lib/chart-anima.ts',
+  { file: 'docs/src/lib/anima/chart.ts',
     why: 'emits the inline `stroke:` baked into the chart asset an Anima scene mounts INSIDE a slide.' },
   // In lib/, not docs/: the one finish generator the Studio re-exports and the build runs
   // over every shipped recipe (portable-packages §3.6). Listed here because its output is

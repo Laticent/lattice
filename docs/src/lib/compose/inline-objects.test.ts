@@ -185,7 +185,7 @@ describe('the inline object node', () => {
 // one byte of the deck. Run over every deck, gallery and baseline the repo ships.
 describe('opening a deck changes no bytes (the shipped corpus)', () => {
 	// One test per deck, so a failure names its deck and no test does the whole corpus: as one test this took 2.2 s alone
-	// and 27 s under load, past the 20 s hang guard (followups.d/3367-p1-unit-tests-time-out-under-load.md).
+	// and 27 s under load, past the 20 s hang guard (engineering/decisions/2026-12-06-studio-unit-tests-under-load.md).
 	const files = shippedDecks();
 	const seen = { decks: 0, withObjects: 0, converted: 0, avatarsAndIcons: 0 };
 	// Anti-vacuity over the whole corpus, from what the per-deck tests converted; asserted only when every deck's test ran.

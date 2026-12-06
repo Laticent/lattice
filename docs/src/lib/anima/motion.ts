@@ -1,7 +1,7 @@
 // The selectors + motion resolution that decide whether (and how) a preview surface animates a
-// chart in place. Kept in a ZERO-DEPENDENCY leaf so both the host (anima-scenes.ts) and the
-// DeckPreview host-load gate share ONE definition without pulling the heavy Anima backends into
-// their bundle — a scene-less, no-motion preview never fires `import('@/playground/anima-scenes')`.
+// chart in place. Kept in a ZERO-DEPENDENCY leaf so both the host (scene-host.ts) and the live
+// entry's load gate (live.ts) share ONE definition without pulling the heavy backends into the
+// page's bundle — a scene-less, no-motion preview never fires live.ts's `import('./scene-host')`.
 //
 // Motion is THREE orthogonal axes, at full parity between the Studio controls, the deck front
 // matter, and the per-slide classes (no magic — each axis is its own literal key/token):
@@ -18,24 +18,24 @@
 // on by itself. (The one exception is the legacy `chart-anima`, honored as `with-motion motion-build`.)
 // Motion plays ONCE when the slide is entered — there is no replay control. Preview-only; export untouched.
 
-import type { ChartAnimaStyle } from '@/lib/chart-anima'; // type-only: erased at build, no runtime dep
+import type { ChartMotionStyle } from './chart'; // type-only: erased at build, no runtime dep
 
 export type MotionSpeed = 'auto' | 'slow' | 'normal' | 'fast';
 
 /** The closed style vocabulary (excludes `off`, which lives on the Play axis). */
-export const MOTION_STYLES: readonly ChartAnimaStyle[] = ['build', 'together', 'rise'];
+export const MOTION_STYLES: readonly ChartMotionStyle[] = ['build', 'together', 'rise'];
 export const MOTION_SPEEDS: readonly MotionSpeed[] = ['auto', 'slow', 'normal', 'fast'];
 
 /** The resolved motion for a section: the style + speed to animate with. `null` = no motion. */
 export interface MotionConfig {
-  style: ChartAnimaStyle;
+  style: ChartMotionStyle;
   speed: MotionSpeed;
 }
 
 /** The deck-level defaults, read from front matter by the caller (the leaf never parses YAML). */
 export interface DeckMotion {
   play: 'on' | 'off' | null;
-  style: ChartAnimaStyle | null;
+  style: ChartMotionStyle | null;
   speed: MotionSpeed | null;
 }
 
@@ -51,11 +51,11 @@ export const MOTION_OPT_IN_SEL = 'section.with-motion, section.chart-anima';
 
 /** The union a surface tests to LOAD the Anima host WITHOUT knowing the deck default — a baked scene
  *  or an explicit per-slide opt-in. When a deck sets `motion: on`, the gate also scans chart sections. */
-export const ANIMA_HOST_SEL = `${SCENE_SEL}, ${MOTION_OPT_IN_SEL}`;
+export const MOTION_HOST_SEL = `${SCENE_SEL}, ${MOTION_OPT_IN_SEL}`;
 
-const asStyle = (v: string | null | undefined): ChartAnimaStyle | null => {
+const asStyle = (v: string | null | undefined): ChartMotionStyle | null => {
   const s = (v ?? '').trim().toLowerCase();
-  return (MOTION_STYLES as readonly string[]).includes(s) ? (s as ChartAnimaStyle) : null;
+  return (MOTION_STYLES as readonly string[]).includes(s) ? (s as ChartMotionStyle) : null;
 };
 const asSpeed = (v: string | null | undefined): MotionSpeed | null => {
   const s = (v ?? '').trim().toLowerCase();
@@ -72,7 +72,7 @@ export function parseDeckMotion(motion: string | null | undefined, style?: strin
 }
 
 // ── per-slide token readers (each axis independent) ──────────────────────────────────────────────
-function slideStyle(section: Element): ChartAnimaStyle | null {
+function slideStyle(section: Element): ChartMotionStyle | null {
   const c = section.classList;
   if (c.contains('motion-build')) return 'build';
   if (c.contains('motion-together')) return 'together';
@@ -162,7 +162,7 @@ export const PREHIDE_CLASS = 'anima-prehide';
 
 /** The chart FIGURE (`svg.parentElement`, e.g. `.funnel-figure`) for a section — the node that later
  *  gets `.anima-live`, so the pre-hide target and the reveal target are the same element. Uses the SAME
- *  `querySelector('svg')` handle `chart-anima-hydrate` resolves the figure from (the FIRST svg), so
+ *  `querySelector('svg')` handle `chart-hydrate` resolves the figure from (the FIRST svg), so
  *  pre-hide and reveal can never target different nodes (a preceding non-chart svg would otherwise
  *  strand the wrong figure). `hasAnimatableChart` already gated that the section holds a roled chart. */
 function chartFigureOf(section: Element): Element | null {
@@ -170,7 +170,7 @@ function chartFigureOf(section: Element): Element | null {
 }
 
 /** Synchronously hide every motion-eligible chart figure under `root` (a live iframe document), BEFORE
- *  `import('@/playground/anima-scenes')` resolves — closing the static-poster flash window. The set
+ *  live.ts's `import('./scene-host')` resolves — closing the static-poster flash window. The set
  *  matches EXACTLY what `rebind` will mount (charts whose Play cascade resolves on); a Play-off / no-motion
  *  chart is left visible, and a still-tier / no-backend chart is revealed by the host's decline-fallback.
  *  Returns the figures it hid. Idempotent (adding a present class is a no-op). */

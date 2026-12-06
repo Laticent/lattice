@@ -12,7 +12,7 @@
 //    under `prefers-reduced-motion` unless every verb is vestibular — and VESTIBULAR is
 //    {spin, orbit}, neither of which this faculty emits. So the default would AUTOPLAY the full plan
 //    at an author who asked for less motion, on a surface whose entire subject is motion.
-//  • A remount key that changes with the plan. `createAnimaScenes` is not in play here, but the same
+//  • A remount key that changes with the plan. `createSceneHost` is not in play here, but the same
 //    hazard is: a scene must re-run its intro when the choreography changes, or the most ordinary
 //    edit gesture there is — toggle a role, undo it — leaves a settled, motionless preview.
 //
@@ -110,7 +110,7 @@ export function MotionStage({ art, spec, replayKey, className, reducedMotion }: 
 			});
 		} catch {
 			// A spec that validates but throws in compile or mount must leave the poster standing
-			// rather than blanking the panel — the same posture `anima-scenes.ts` takes (#1186).
+			// rather than blanking the panel — the same posture `scene-host.ts` takes (#1186).
 			controller = null;
 		}
 		if (!controller) setFailed(true);

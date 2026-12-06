@@ -60,6 +60,8 @@ const ROOT = path.join(__dirname, '..', '..', '..');
  *    and `marvellously` to `marvel`, and neither lands in a British family.
  *  · **559 of 3,178 tracked files in the extensions it does read are never opened**, 530 of
  *    them `engineering/decisions/**`, which `listRepoTextFiles` skips as a dated archive.
+ *  · **Lockfiles are skipped** (`LOCKFILES` below): their words are package names and hashes,
+ *    generated and external, and a hash read as words failed a Dependabot PR at random.
  *  · **Extensions on neither list** — `.mdx`, `.cjs`, `.txt`, `.sh`, `.vtt`, 23 tracked files —
  *    are unread. All 23 were checked by hand once, in August 2026: none carried a British
  *    spelling. Nothing keeps that true.
@@ -155,10 +157,27 @@ const DIALECT_MACHINERY = [
 // fragment — which is what the removed-pair proof below used to run on.
 const isDialectMachinery = (rel) => DIALECT_MACHINERY.includes(rel) || rel.startsWith('changelog.d/');
 
+// Lockfiles are generated, external text: package names and versions the registry chose, and
+// base64 integrity hashes. A hash is not words, but the tokenizer reads it as words, and every
+// dependency bump writes new ones. `…KyD5WIlGAxkFRAF…` in docs/package-lock.json split into
+// `WIl` -> `wil`, which stems into the wilful/willful family, and failed Dependabot PR #3839.
+// No PR can edit a hash, and #21 says never to rewrite an external string, so both walks skip
+// them. These are the lockfile names the walk's extensions can reach (`.json`, `.yaml`);
+// `yarn.lock` and a future Tauri `Cargo.lock` end in `.lock`, which the walk never opens.
+const LOCKFILES = new Set(['package-lock.json', 'npm-shrinkwrap.json', 'pnpm-lock.yaml']);
+const isLockfile = (rel) => LOCKFILES.has(path.basename(rel));
+
 /** Tracked `.py` files, which `listRepoTextFiles` does not carry. Absolute, to match it. */
 function trackedPythonFiles() {
   const out = execFileSync('git', ['ls-files', '-z', '*.py'], { cwd: ROOT, encoding: 'utf8' });
   return out.split('\0').filter(Boolean).map((rel) => path.join(ROOT, rel));
+}
+
+/** The corpus both walks read, as repo-relative paths: the text walk plus `.py`, minus the exclusions above. */
+function corpusFiles() {
+  return [...listRepoTextFiles(), ...trackedPythonFiles()]
+    .map((file) => ({ file, rel: path.relative(ROOT, file) }))
+    .filter(({ rel }) => !isDialectMachinery(rel) && !isLockfile(rel));
 }
 
 /**
@@ -183,15 +202,13 @@ function wordsIn(text) {
 /** Every distinct lowercased word in the tree, with the files it came from. */
 function repoWords() {
   const words = new Map();
-  for (const file of [...listRepoTextFiles(), ...trackedPythonFiles()]) {
-    if (isDialectMachinery(path.relative(ROOT, file))) continue;
+  for (const { file, rel } of corpusFiles()) {
     let text;
     try {
       text = fs.readFileSync(file, 'utf8');
     } catch {
       continue; // a sidecar the build deleted mid-walk is not this audit's business
     }
-    const rel = path.relative(ROOT, file);
     for (const w of wordsIn(text)) {
       if (!words.has(w)) words.set(w, new Set());
       words.get(w).add(rel);
@@ -321,9 +338,7 @@ describe('the dialect map, audited by stemming the tree (HARD RULE #21)', () => 
     const listedForms = new Set(Object.keys(UK_TO_US));
     const absorbed = new Set();
     const found = [];
-    for (const file of [...listRepoTextFiles(), ...trackedPythonFiles()]) {
-      const rel = path.relative(ROOT, file);
-      if (isDialectMachinery(rel)) continue;
+    for (const { file, rel } of corpusFiles()) {
       if (!IDENTIFIER_FILE_EXTS.has(path.extname(rel))) continue;
       let text;
       try {
