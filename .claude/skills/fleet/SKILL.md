@@ -216,8 +216,8 @@ are listed in `engineering/workflow/communication.md` §Shortcut words.
 **Conduct, every turn** (`workflow/communication.md` §Cost rules and §Merges). Say nothing to the
 owner about a notification that needs nothing from them. Ask the owner each question once: no recap
 list, no "still open" line; `/queue` holds what waits, and a re-ask opens with `changed: <what>`
-(§Questions to the owner, "Asked once"). Start a worker with `create_session` and no `prompt`, then
-`send_message` its brief; about 2 minutes later confirm with `list_events(kinds: ["user"])` that it
+(§Questions to the owner, "Asked once"). Start a worker with `create_session` and no `prompt`, wait until
+`get_session` reads it `connected`, then `send_message` its brief; about 2 minutes later confirm with `list_events(kinds: ["user"])` that it
 arrived, send it again if not, and only then call the worker started (`workflow/communication.md`
 §Briefs, rule 3). At a checkpoint where this session's
 `context_usage.used_tokens` and calls left pass the break-even in `workflow/relay.md` §Relay, "Session

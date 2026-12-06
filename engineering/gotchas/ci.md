@@ -1051,7 +1051,8 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   `create_session`. No user turn means the brief never arrived.
 - **Fix:** send the brief with `send_message`, then check for the user turn again. Report the
   worker started only once it has one. To prevent it, never pass the brief as `prompt`: call
-  `create_session` without one and send the brief by `send_message` straight away
+  `create_session` without one, wait until `get_session` reads it `connected`, and only then send the
+  brief by `send_message` (one sent while it still reads `PENDING` and `disconnected` is lost too)
   (`engineering/workflow/communication.md` §Briefs, rule 3).
 
 ## A session started with `create_session` has no repository and cannot push

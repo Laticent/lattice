@@ -213,8 +213,11 @@ the 📦 deps desk). A content item goes straight to the worker who builds it.
 3. **The brief goes by `send_message`, never as `create_session`'s `prompt`, and is confirmed within
    about 2 minutes.** The `prompt` is dropped when the new session starts as a warm spare (three times
    on 2026-11-29, three of four on 2026-12-06; `engineering/gotchas/ci.md`), while every brief resent
-   by message landed. So call `create_session` with no `prompt`, then `send_message` the brief to the
-   id it returns: one path, so a worker never gets its brief twice. About 2 minutes later, read
+   by message landed. So call `create_session` with no `prompt`, wait until `get_session` on the id it
+   returns reads `connection_status: "connected"`, then `send_message` the brief: one path, so a worker
+   never gets its brief twice. A brief sent while the new session still reads `PENDING` and
+   `disconnected` is lost the same way (the Workflow Desk's start probe, 2026-12-06: sent seconds
+   after the create, it never became a turn; resent once connected, it landed and the probe pushed). About 2 minutes later, read
    `list_events(kinds: ["user"])` on the new session; with no brief there, send it again, and report
    the session started only once it has one. This holds for the command center and for a desk. The
    owner's decision, 2026-12-06: "only by send_message" (event `2bb740c8-eef3-4a65-8f96-1f18472a3a9b`).
