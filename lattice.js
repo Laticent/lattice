@@ -6202,19 +6202,19 @@ async function prunePlayerCssInPage(playerHtml, connector) {
 }
 
 // The plain `.html` page: one view, no runtime, so the player's kernel runs with a connector that
-// names the page itself and no view states. It keeps only the rules the deck's own elements match
+// names the page itself and no view states, and keeps its overflow watcher's late classes
+// (lib/export/player-prune.js PLAIN_PAGE_CONNECTOR). It keeps only the rules the deck's own elements match
 // and ships the full sheet when its computed-style gate sees any difference
 // (engineering/decisions/2026-12-05-css-architecture.md §10 item 5). Measured at 4x CPU: focus
 // keeps 232 of 5,813 rules and reaches ready 39% sooner, the 120-slide gallery 21%; screen and
 // print identical on every element.
-const PLAIN_PAGE_CONNECTOR = { root: 'body', states: [[]], reset: [] };
 // `LATTICE_CSS_TRIM=off` ships the whole sheet, with its sentinels (lib/core/export-shell-marks.js): for
 // tools that swap or measure the full sheet in a plain `.html`, such as tools/conformance-render.js.
 const CSS_TRIM = process.env.LATTICE_CSS_TRIM !== 'off';
 async function prunePlainHtml(file) {
   try {
     const done = fs.readFileSync(file, 'utf8');
-    const pr = await prunePlayerCssInPage(done, PLAIN_PAGE_CONNECTOR);
+    const pr = await prunePlayerCssInPage(done, require('./lib/export/player-prune.js').PLAIN_PAGE_CONNECTOR);
     if (pr.applied && pr.html) fs.writeFileSync(file, pr.html);
     if (!QUIET) {
       if (pr.saved > 0) console.log(`  pruned unused CSS: ${pr.keptRules}/${pr.totalRules} rules kept, ${(pr.saved / 1024).toFixed(0)} KB saved`);
