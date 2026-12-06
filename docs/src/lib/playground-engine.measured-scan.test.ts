@@ -59,6 +59,24 @@ describe('the bridge scans what the measured split mounts', () => {
 		expect(renderDeck).toHaveBeenCalledWith(expect.objectContaining({ html: MEASURED, css: 'sheet-2' }));
 	});
 
+	it("recomposes with the engine's restyle() at both scans, and never renders the deck again", async () => {
+		const { renderDeck } = setup();
+		// The engine's hook is non-enumerable, as lib/engine/index.js defines it: a spread drops it.
+		let sheets = 0;
+		const restyle = vi.fn(() => `restyled-${++sheets}`);
+		render.mockImplementation(async () => Object.defineProperty({ html: '<article class="lattice"><section></section></article>', css: 'sheet-1', width: 720, height: 1280 }, 'restyle', { value: restyle, enumerable: false }));
+		// Both scans grow the base: the structural split's, then the measured split's.
+		growBase.mockImplementation(async () => {
+			version++;
+			return true;
+		});
+		const bridge = createEngineBridge('/themes/', '/rt.js', undefined, []);
+		await bridge.renderInto(document.createElement('iframe'), '---\nfit: pack\n---\n# A\n', 'cuoio', 'light', { frameSig: '', lastSections: null }, true);
+		expect(render, 'a growth re-rendered the whole deck instead of recomposing the sheet').toHaveBeenCalledTimes(1);
+		expect(restyle).toHaveBeenCalledTimes(2);
+		expect(renderDeck).toHaveBeenCalledWith(expect.objectContaining({ html: MEASURED, css: 'restyled-2' }));
+	});
+
 	it('renders once when the measured slides need nothing new', async () => {
 		const { renderDeck } = setup();
 		growBase.mockResolvedValue(false);
