@@ -1,5 +1,5 @@
 ---
-status: done
+status: in-progress
 summary: >
   Whole-Studio jsdom tests ran past their waits when the machine was loaded, and a few ejected merge-queue PRs. Four
   causes were found (followups.d/3367, now retired here). Three were test bugs and are fixed: leftover work from a
