@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: shipped
 summary: >
   Whole-Studio jsdom tests ran past their waits when the machine was loaded, and a few ejected merge-queue PRs. Four
   causes were found (followups.d/3367, now retired here). Three were test bugs and are fixed: leftover work from a
@@ -50,7 +50,28 @@ in the whole-Studio files to wait for its container first.
 
 Measured, paired runs (the old and the scoped file side by side, idle and at 4 workers beside 4 CPU burners):
 
-P2_TIMING
+| file | first wait | idle, median before → after | load, median before → after |
+|---|---|---|---|
+| `StudioShell` (#3857) | the rail's Open Library, mid-render | 291 → 16 ms | 159 → 49 ms |
+| `studio.coach-card` | the Coach card's "The ask", mid-render | 72 → 17 ms | 206 → 132 ms |
+| `studio.refine` | the editor's stub button (cold editor) | 94 → 61 ms | 307 → 200 ms |
+| `studio.local-components` | the preview's New slide door | 96 → 50 ms | (file did not run, below) |
+| `studio.controls` (#3857) | a Theme menu item, menu already open | 44 → 54 ms | 116 → 152 ms |
+| `studio.theme-depth` | the settings theme combobox, settled | 15 → 34 ms | 77 → 76 ms |
+| `studio.coach-card-race` | the Coach card's Structure, settled | 169 → 196 ms | 364 → 350 ms |
+| `studio.fuzz` | the deck menu's items, menu open | 14 → 18 ms | 39 → 44 ms |
+
+No file's wall time moved beyond run-to-run noise, idle or loaded. Two loaded runs failed in both arms alike, on
+code this rollout did not touch:
+
+- `studio.local-components`: its `beforeAll` (the panel preload) passed vitest's 10 s hook budget in every loaded run,
+  old and new, so the file never ran. This is the hook-budget shape already seen in `studio.coach-profile` and
+  `studio.editor-hold`.
+- `studio.theme-depth`, "refuses to save one theme onto ANOTHER saved theme's name": 18.2–19.4 s under load on the old
+  file and 18.2–20.3 s on the new one, against a 20 s limit (about 6 s idle). Neither the test nor its helpers have a
+  converted wait; it is the render cost (G1) at twice CI's load.
+
+Both went to the 🧪 flake desk (HARD RULE #33).
 
 **What it buys.** A wait that polls while the Studio renders gets several times faster, and that is the failure's
 shape: a wait running past the 3 s budget mid-render. A wait on a settled page gains nothing, and no file's total time
