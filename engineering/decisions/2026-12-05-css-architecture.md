@@ -545,6 +545,18 @@ The S2b slide stamp is dropped: after the trim an export carries a few hundred r
 Reshaping the export's prune for speed (it launches its own browser, 0.8 s, and loads the page again, 1.9 s on the
 gallery) is left: the separate browser is there because sharing the render browser crashed small containers.
 
+9. **Clean and correct is its own reward; source shortening stays open (owner, 2026-12-06).** Asked whether the
+   line had judged everything by what it could measure, the owner agreed and added: "a clean and correct is its own
+   reward". Rule from here: a source change that makes the CSS shorter and clearer, and renders the same
+   (`tools/css-gate.mjs` at 0 differences, no 4× CPU slowdown), ships on that alone. It does not need a speed gain.
+   Speed numbers can veto a change only by showing a slowdown. The "not wide" revert above stands on correctness
+   (four guards got weaker), not on speed. Item 8's source-side shortening is therefore **open, not done**: this PR
+   ships the export trim. The shortening is its own line (`followups.d/3817-p2-css-source-clean.md`), judged by
+   reading cost: the lines a person or an agent reads to change one component, and the repeated guards per file.
+   The trade-offs this PR asks the owner to weigh: export time grows (focus 1.9 → 3.8 s, gallery 7.0 → 11.1 s), and
+   the prune's gate probes one view (no hover, focus or print states). It falls back to the full sheet on any
+   difference it sees, but it cannot see a state it does not probe.
+
 Slice order (§9) for this direction: S1.5 (the cross-commit gate and A/B bench) → S2b (the exact prefix fix) → S4 (the
 chart spike) → S5 (gates) → S6 (charts) → S7 (base by rule, bundles, and the export subset) → S8 (Mermaid) → S9
 (never-matched rules) → L (optional).
