@@ -598,3 +598,21 @@ owe nothing here. See
   changes. Then confirm the change reached the bundle you serve (grep `docs/dist` for a string only the new
   code writes) before you read any measurement from it.
 - **Triggered by:** #2753, where a stale root `dist/` made the first "after" Studio run invalid.
+
+## A Starlight bump breaks the docs top bar on phones (scoped-style weight, renamed toggle)
+
+- **Symptom:** after a Starlight update, the docs bar's row sits low inside the bar, and the
+  mobile menu button turns back into a floating white circle, cut off by the bar's top edge.
+  Desktop looks almost right, so an 820px or 1440px screenshot misses it.
+- **Cause:** our docs CSS hosts `<SiteHeader>` inside Starlight's bar with unlayered overrides
+  in `docs/src/styles/lattice.css`, and those overrides depend on Starlight internals. The
+  0.41 → 0.43 bump (#3787) changed two of them. Starlight stopped setting
+  `scopedStyleStrategy: 'where'`, so every scoped `<style>` rule gained a class of weight and
+  beat our overrides. The menu toggle moved from `<starlight-menu-button>` to
+  `button.sl-menu-button`, so our restyle matched nothing.
+- **Fix:** `docs/astro.config.mjs` now sets `scopedStyleStrategy: 'where'` itself, and the
+  restyle targets `.sl-menu-button` (#3863). On a Starlight bump, diff its integration
+  config (`dist/index` `updateConfig`) and the markup of `PageFrame`, `MobileMenuToggle` and
+  `Header` against the selectors in `lattice.css`. Then run `docs/e2e/site-navbar-fit.spec.ts`
+  and look at the bar at 390px.
+- **Triggered by:** #3787, found on lattice.style on an iPhone, 2026-12-06.
