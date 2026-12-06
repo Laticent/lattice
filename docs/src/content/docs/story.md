@@ -63,8 +63,8 @@ lives.
 
 - **Lattice Style** — the product. Its home is
   [lattice.style](https://lattice.style).
-- **Laticent** — the company that makes it.
 - **Lattice Studio** — the app you write, design and present in, right in
   the browser.
 - **Lattice Studio Desktop** — the same Studio as a desktop app (under
   development), for people who'd rather work outside the browser.
+- **Laticent** — the company that makes them.

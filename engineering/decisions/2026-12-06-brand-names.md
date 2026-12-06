@@ -2,8 +2,8 @@
 status: in-progress
 summary: >
   The owner settled the names on 2026-12-06. Lattice Style is the brand and the product, and
-  lattice.style is its site. Laticent is the company. Lattice Studio is the app in the browser,
-  and Lattice Studio Desktop is the desktop app. Many live docs and the home page called the
+  lattice.style is its site. Lattice Studio is the app in the browser, Lattice Studio Desktop
+  is the desktop app, and Laticent is the company that makes them. Many live docs and the home page called the
   desktop app "Laticent"; this note corrects them, and a unit test keeps the old name out.
   Still open: whether "Lattice by Laticent" is used, and how lattice.style stands apart from
   Lattice the HR platform in search.
@@ -13,16 +13,16 @@ companion:
   - ./2026-11-17-site-discovery.md
 ---
 
-# The names: Lattice Style, Laticent, Lattice Studio, Lattice Studio Desktop
+# The names: Lattice Style, Lattice Studio, Lattice Studio Desktop, Laticent
 
 ## 1 · The names
 
 | Name | What it is |
 |---|---|
 | **Lattice Style** | The brand and the product. Its site is [lattice.style](https://lattice.style). |
-| **Laticent** | The company. It publishes Lattice Style. |
 | **Lattice Studio** | The app in the browser, and the installed web app (`2026-07-03-pwa-studio-identity.md`). |
 | **Lattice Studio Desktop** | The desktop app: Lattice Studio in a Tauri window, to be built in this repo under `desktop/` (on #2354). |
+| **Laticent** | The company. It publishes Lattice Style. |
 
 "Lattice" on its own stays the short name for the engine in code and engineering docs
 (`lattice.css`, `lib/engine`, the `lattice` command). Whether public text names the engine,
