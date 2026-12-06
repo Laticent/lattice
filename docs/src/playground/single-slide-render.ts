@@ -1264,6 +1264,24 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 	// The default deck's build-composed sheet (preview-sheet.ts) is reached by dynamic import, which keeps it
 	// off every page that never shows a focused default deck; in the Studio, studio-boot.ts already loaded it.
 	const sheetModule = () => import('../lib/preview-sheet');
+	// THE PRECOMPOSED RENDERER, built once per renderer instance and reused by every render after. While the engine
+	// keeps accepting the sheet, neither theme is ever registered, so EVERY render of a default deck takes this path,
+	// not only the first. Re-issuing the dynamic import and building a new renderer per render made each one wait
+	// before the engine started: 20 to 60 ms per rail click at 4x CPU, against a 6 ms engine render, measured with
+	// timing probes (studio-preview-perf.spec.ts, prose deck navigation; the regression bisected to PR #3645).
+	// Its inputs are fixed by the `primary` gate (Cuoio, light, no saved theme), so one renderer serves every call.
+	let preparedRenderer: ReturnType<typeof makePreparedRenderer> | undefined;
+	// The engine is read per render, as renderInto reads it, so a re-initialized runtime is never rendered through a stale one.
+	const makePreparedRenderer = () =>
+		sheetModule()
+			.then((m) =>
+				m.previewRenderer(
+					themeBase,
+					(src: string, o: Parameters<typeof renderMarkdown>[3]) => renderMarkdown(window.LatticePlayground as NonNullable<Window['LatticePlayground']>, src, 'cuoio', o),
+					() => themes.ensure('cuoio', 'light'),
+				),
+			)
+			.catch(() => undefined);
 
 	// Teardown bookkeeping — everything THIS renderer instance creates that would
 	// otherwise outlive it: the per-host ResizeObservers, the hosts it registered
@@ -2018,9 +2036,9 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 					PG.addThemes([{ name: extra.name, css: extra.css }]);
 				})
 			: themes.ensure(palette, mode);
-		const preparedReady = primary
-			? sheetModule().then((m) => m.previewRenderer(themeBase, (src: string, o: Parameters<typeof renderMarkdown>[3]) => renderMarkdown(PG, src, palette, o), ensureTheme)).catch(() => undefined)
-			: undefined;
+		// `primary` holds palette 'cuoio', mode 'light' and no `extra`, so the shared renderer's theme and ensureTheme are
+		// the ones this render would have built.
+		const preparedReady = primary ? (preparedRenderer ??= makePreparedRenderer()) : undefined;
 		return Promise.all([primary ? undefined : ensureTheme(), katexReady, preparedReady])
 			.then(async ([, , prepared]) => {
 				if (primary && !prepared) await ensureTheme();
