@@ -110,27 +110,54 @@ export function parsePublishedRoutes(text) {
 }
 
 /**
+ * The route a page source file builds, from its path under a source root (`src/pages`,
+ * `src/content/docs`, or `public` for a static `index.html`); `null` for a file that builds no
+ * page: a dynamic route (`[slug]`), a private file (`_name`), an endpoint (`robots.txt.ts`) or the
+ * 404 page, which the build writes as `/404.html`.
+ */
+export function sourceRoute(rel) {
+	if (/\[|(^|\/)_/.test(rel)) return null;
+	const m = rel.match(/^(?:(.*)\/)?([^/]+)\.(astro|md|mdx|html)$/);
+	if (!m) return null;
+	const [, dir, name, ext] = m;
+	if (ext === 'html' && name !== 'index') return null;
+	if (name === '404' && !dir) return null;
+	const parts = [dir, name === 'index' ? '' : name].filter(Boolean);
+	return parts.length ? `/${parts.join('/')}/` : '/';
+}
+
+/**
  * What is wrong between the ledger, the build and `MOVED_ROUTES`, as messages; empty when
  * they agree.
  *
- * @param {{ ledger: string[], pages: Set<string>, indexable: Set<string>, moved?: Record<string, string> }} opts
+ * @param {{ ledger: string[], pages: Set<string>, indexable: Set<string>, sources: Set<string>, moved?: Record<string, string> }} opts
  *   `pages` is every real page the build wrote (redirect stubs excluded); `indexable` the
- *   subset the sitemap lists.
+ *   subset the sitemap lists; `sources` every route the site's sources would build (page
+ *   files, docs content, component manifests, catalog entries), read before Astro applies the
+ *   redirects.
+ *
+ * Why `sources` and not `pages` for a page at a redirect source: Astro gives the redirect the
+ * path and drops the page, silently for a page file and with a warning for a dynamic route,
+ * so the built output never shows the clash. Every built page must have a source, which keeps
+ * the source list complete: a new kind of page generator fails here until it is taught.
  */
-export function movedRouteProblems({ ledger, pages, indexable, moved = MOVED_ROUTES }) {
+export function movedRouteProblems({ ledger, pages, indexable, sources, moved = MOVED_ROUTES }) {
 	const out = [];
-	const sources = new Set(Object.keys(moved).map(slash));
+	const redirected = new Set(Object.keys(moved).map(slash));
 	for (const [from, to] of Object.entries(moved)) {
-		if (pages.has(slash(from))) out.push(`${from} is in MOVED_ROUTES, but a page is still built there; drop the redirect or the page`);
+		if (sources.has(slash(from)))
+			out.push(`${from} is in MOVED_ROUTES, but a source still builds a page there, which the redirect replaces without a word; drop the redirect or the page`);
 		if (!pages.has(to)) out.push(`${from} redirects to ${to}, which was not built; point it at the page that covers it now`);
 	}
+	for (const page of pages)
+		if (!sources.has(page)) out.push(`${page} was built, but no page source explains it; teach check-discovery.mjs's pageSources, or a redirect could hide that page`);
 	const listed = new Set(ledger);
 	for (const route of ledger) {
-		if (!pages.has(route) && !sources.has(route))
+		if (!pages.has(route) && !redirected.has(route))
 			out.push(`${route} was published and is gone; add it to MOVED_ROUTES in src/lib/discovery.mjs, pointing at the page that covers it now`);
 	}
 	for (const route of indexable) if (!listed.has(route)) out.push(`${route} is a new indexable page missing from ${PUBLISHED_ROUTES_FILE}; run \`npm run routes:record\``);
-	for (const source of sources) if (!listed.has(source)) out.push(`${source} is in MOVED_ROUTES but not in ${PUBLISHED_ROUTES_FILE}; run \`npm run routes:record\``);
+	for (const source of redirected) if (!listed.has(source)) out.push(`${source} is in MOVED_ROUTES but not in ${PUBLISHED_ROUTES_FILE}; run \`npm run routes:record\``);
 	return out;
 }
 

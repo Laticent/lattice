@@ -1436,7 +1436,8 @@ published, and `check-discovery.mjs` fails the build when one is neither built n
 - **You rename, retire or fold a page or a component:** add its old path to `MOVED_ROUTES` in
   `docs/src/lib/discovery.mjs`, pointing at the page that covers it now. Astro writes a redirect
   stub there. The build also fails when a redirect points at a page that was not built, or when a
-  page is still built at an old path. Never delete a ledger line to make the check pass.
+  page source still builds a page at an old path: Astro would quietly serve the stub instead of
+  the page. Never delete a ledger line to make the check pass.
 
 **A component page carries its agent contract in plain HTML.** `robots.txt` keeps the `.md`
 copies out of search, and a search-backed agent runs no script, so the page's static HTML is all

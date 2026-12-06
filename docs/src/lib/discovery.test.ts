@@ -15,6 +15,7 @@ import {
 	parsePublishedRoutes,
 	recordPublishedRoutes,
 	robotsTxt,
+	sourceRoute,
 	twinPath,
 	withDescribedBy,
 } from './discovery.mjs';
@@ -139,27 +140,37 @@ describe('movedRouteProblems', () => {
 	const moved = { '/old': '/new/' };
 	const pages = new Set(['/', '/new/']);
 	const indexable = new Set(['/', '/new/']);
+	const sources = new Set(['/', '/new/']);
 	const ledger = ['/', '/new/', '/old/'];
 
 	it('passes when every published route is built or forwarded', () => {
-		expect(movedRouteProblems({ ledger, pages, indexable, moved })).toEqual([]);
+		expect(movedRouteProblems({ ledger, pages, indexable, sources, moved })).toEqual([]);
 	});
 	it('fails when a published page is gone and nothing forwards it', () => {
-		const out = movedRouteProblems({ ledger: [...ledger, '/gone/'], pages, indexable, moved });
+		const out = movedRouteProblems({ ledger: [...ledger, '/gone/'], pages, indexable, sources, moved });
 		expect(out).toHaveLength(1);
 		expect(out[0]).toMatch(/^\/gone\/ was published and is gone; add it to MOVED_ROUTES/);
 	});
 	it('fails when a redirect points at a page that was not built', () => {
-		expect(movedRouteProblems({ ledger, pages, indexable, moved: { '/old': '/missing/' } })).toEqual([
+		expect(movedRouteProblems({ ledger, pages, indexable, sources, moved: { '/old': '/missing/' } })).toEqual([
 			'/old redirects to /missing/, which was not built; point it at the page that covers it now',
 		]);
 	});
-	it('fails when a page is still built at a redirect source', () => {
-		const out = movedRouteProblems({ ledger, pages: new Set([...pages, '/old/']), indexable, moved });
-		expect(out).toEqual(['/old is in MOVED_ROUTES, but a page is still built there; drop the redirect or the page']);
+	it('fails when a source still builds a page at a redirect source, which the built output never shows', () => {
+		// The build wrote only the stub at /old/, so `pages` cannot show the clash; `sources` can.
+		const out = movedRouteProblems({ ledger, pages, indexable, sources: new Set([...sources, '/old/']), moved });
+		expect(out).toEqual([
+			'/old is in MOVED_ROUTES, but a source still builds a page there, which the redirect replaces without a word; drop the redirect or the page',
+		]);
+	});
+	it('fails when a built page has no known source, so a new page generator cannot hide from the check', () => {
+		const out = movedRouteProblems({ ledger: [...ledger, '/made/'], pages: new Set([...pages, '/made/']), indexable, sources, moved });
+		expect(out).toEqual([
+			"/made/ was built, but no page source explains it; teach check-discovery.mjs's pageSources, or a redirect could hide that page",
+		]);
 	});
 	it('fails when a new indexable page or a redirect source is missing from the ledger', () => {
-		const out = movedRouteProblems({ ledger: ['/', '/new/'], pages: new Set([...pages, '/fresh/']), indexable: new Set([...indexable, '/fresh/']), moved });
+		const out = movedRouteProblems({ ledger: ['/', '/new/'], pages: new Set([...pages, '/fresh/']), indexable: new Set([...indexable, '/fresh/']), sources: new Set([...sources, '/fresh/']), moved });
 		expect(out).toEqual([
 			`/fresh/ is a new indexable page missing from ${PUBLISHED_ROUTES_FILE}; run \`npm run routes:record\``,
 			`/old/ is in MOVED_ROUTES but not in ${PUBLISHED_ROUTES_FILE}; run \`npm run routes:record\``,
@@ -180,5 +191,20 @@ describe('movedRouteProblems', () => {
 	it('keeps every redirect source in the committed ledger, so dropping a redirect fails the build', () => {
 		const ledgerRoutes = new Set(parsePublishedRoutes(fs.readFileSync(path.join(__dirname, 'published-routes.txt'), 'utf8')));
 		for (const from of Object.keys(MOVED_ROUTES)) expect(ledgerRoutes.has(`${from}/`), from).toBe(true);
+	});
+});
+
+describe('sourceRoute', () => {
+	it('maps page files, docs content and a static index.html to the route they build', () => {
+		expect(sourceRoute('index.astro')).toBe('/');
+		expect(sourceRoute('comparison.astro')).toBe('/comparison/');
+		expect(sourceRoute('libraries/suono/index.astro')).toBe('/libraries/suono/');
+		expect(sourceRoute('guides/status.mdx')).toBe('/guides/status/');
+		expect(sourceRoute('guides/inline/index.md')).toBe('/guides/inline/');
+		expect(sourceRoute('offline/index.html')).toBe('/offline/');
+	});
+	it('maps nothing for a dynamic route, a private file, an endpoint, a stray file or the 404 page', () => {
+		for (const rel of ['components/[bucket]/[name].astro', '_ui-proof.astro', 'lib/_part.astro', 'robots.txt.ts', 'offline/page.html', 'README', '404.md', '404.astro'])
+			expect(sourceRoute(rel), rel).toBeNull();
 	});
 });
