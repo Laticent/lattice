@@ -1,25 +1,8 @@
 {
   "_comment": "The studioNamesPlugin ratchet (tools/check-ownership.js): each file's count of plugin names in code, held EXACTLY. It only moves down: reach the plugin through lib/plugins/studio.generated.mjs or the host's markup, then run npm run studio-names:bless. Never raise a count. Empty by the last PR of #3666 (engineering/decisions/2026-11-29-studio-reaches-plugins-through-the-contract.md).",
   "files": {
-    "docs/src/components/proto/ChatFiguresBakeoff.tsx": {
-      "mermaid": 5
-    },
-    "docs/src/components/studio/ComposeView.tsx": {
-      "mermaid": 1
-    },
-    "docs/src/components/studio/ImageSetOptionsPanel.tsx": {
-      "mermaid": 1
-    },
-    "docs/src/components/studio/ReadArticle.tsx": {
-      "mermaid": 9
-    },
-    "docs/src/components/studio/StudioShell.tsx": {
-      "anima": 1,
-      "mermaid": 1
-    },
     "docs/src/components/studio/asset-bundle.ts": {
-      "anima": 3,
-      "mermaid": 2
+      "anima": 3
     },
     "docs/src/components/studio/motion-sheet.ts": {
       "anima": 2
@@ -56,27 +39,6 @@
     },
     "docs/src/pages/proto/anima.astro": {
       "anima": 5
-    },
-    "docs/src/playground/context-sources.js": {
-      "mermaid": 10
-    },
-    "docs/src/playground/editor.js": {
-      "mermaid": 7
-    },
-    "docs/src/playground/grammar-vocab.js": {
-      "mermaid": 1
-    },
-    "lib/core/chart-narration.js": {
-      "mermaid": 26
-    },
-    "lib/core/content-policy.js": {
-      "mermaid": 4
-    },
-    "lib/core/flowchart-grammar.js": {
-      "mermaid": 5
-    },
-    "lib/core/style-markdown-scan.mjs": {
-      "mermaid": 2
     }
   }
 }

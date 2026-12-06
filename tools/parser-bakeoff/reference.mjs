@@ -35,7 +35,7 @@ export const reference = {
     const { parts, arrows } = splitRow([{ kind: 'text', value: s }]);
     return {
       parts: parts.map((p) => p.text),
-      arrows: arrows.map(({ heavy, label, dir, mermaid }) => ({ heavy, label, dir, mermaid })),
+      arrows: arrows.map(({ heavy, label, dir, foreignArrow }) => ({ heavy, label, dir, foreignArrow })),
     };
   },
   gantt: (s) => {

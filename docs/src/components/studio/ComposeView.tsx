@@ -4065,7 +4065,7 @@ function ComposeStyles() {
 			   Compose had no pre rule at all, so the INLINE-code chip (the rule above:
 			   background, 1px border, padding, radius) applied to the <code> inside a
 			   <pre>. An inline box that spans several lines FRAGMENTS, one box per line —
-			   which is precisely what a mermaid fence looked like on the reported phone:
+			   which is precisely what a diagram fence looked like on the reported phone:
 			   graph LR in its own bordered chip, then each arrow line in another. The
 			   :where reset costs no specificity and cannot be what a later rule fights. */
 			.cs-host pre.cs-code :where(code){background:none;border:none;padding:0;border-radius:0;font-size:inherit;color:inherit;white-space:pre}

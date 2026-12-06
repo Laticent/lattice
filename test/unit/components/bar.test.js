@@ -616,3 +616,18 @@ describe('bar — defects the adversarial trio confirmed', () => {
     assert.equal((svg.match(/class="cart-cat"/g) || []).length, 20);
   });
 });
+
+describe('a value label beside a row bar', () => {
+  const html = buildBar(parseBar(ul([['North', '+4.6'], ['South', '-0.9']])), ctx(['row', 'diverging']));
+  const labels = [...html.matchAll(/<text class="cart-value"[^>]*>[\s\S]*?<\/text>/g)].map((m) => m[0]);
+
+  test('centers on its bar (the bar\'s middle is the glyphs\' middle, not their baseline)', () => {
+    assert.ok(labels.length >= 2);
+    for (const l of labels) assert.match(l, /dominant-baseline="central"/, l);
+  });
+
+  test('prints a typed hyphen as a true minus', () => {
+    assert.ok(labels.some((l) => l.includes('−0.9')), 'the label prints −0.9');
+    assert.ok(!labels.some((l) => l.includes('>-0.9<')));
+  });
+});
