@@ -20,7 +20,7 @@ let win;
 before(async () => {
   // The bounds as the host's build hands them in (tools/build-katex-provider.js).
   const manifest = require('../../../lib/plugins/math/math.manifest.json');
-  const bounds = require('../../../lib/core/content-policy.js').libraryLimits(manifest.render.output, manifest.limits);
+  const bounds = require('../../../lib/core/output-profiles.js').libraryLimits(manifest.render.output, manifest.limits);
   const out = await esbuild.build({ entryPoints: [ENTRY], bundle: true, format: 'iife', platform: 'browser', target: ['chrome109'], write: false, define: { __LATTICE_LIBRARY_BOUNDS__: JSON.stringify(bounds) } });
   let registered = null;
   win = { __latticeRegisterKatex: (k) => (registered = k) };

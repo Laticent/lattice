@@ -49,3 +49,13 @@ test('every inline range is a span the engine typesets, over every line of the s
   }
   assert.ok(lines > 50, `only ${lines} lines with a $ were read: the corpus moved`);
 });
+
+test('a formula that does not typeset is not marked: the host marks only what the plugin drew', () => {
+  // The red team on #3864: a failed typeset came back as the escaped source, which the host then marked, and the
+  // relationship chips read the author's TeX as the formula's words. Nested deep enough to fail inside the wall.
+  const { createEngine } = require('../../../lib/engine');
+  const deep = `$${'\\frac{'.repeat(150)}${'a}{b}'.repeat(150)}$`;
+  const { html } = createEngine().render(`A ${deep} b.\n\nAnd $x$ here.\n`);
+  assert.equal((html.match(/data-lattice-inline="math"/g) || []).length, 1, 'only the formula that typeset is marked');
+  assert.ok(html.includes('\\frac{\\frac{'), 'the failed formula shows its source');
+});

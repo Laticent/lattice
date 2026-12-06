@@ -312,7 +312,7 @@ inline plugin with none.
 ### 3.6 Output kinds and limits — security is the host's
 
 **A plugin does not define its security model** (the owner, 2026-12-05). A plugin DECLARES what its renderers emit,
-`render.output`, and the HOST owns one profile per kind (`lib/core/content-policy.js` `OUTPUT_PROFILES`): the elements,
+`render.output`, and the HOST owns one profile per kind (`lib/core/output-profiles.js` `OUTPUT_PROFILES`): the elements,
 the attributes each may carry, the style properties and functions, and the ceilings of every bound, each entry with the
 reason it is there. A manifest never names a tag, an attribute or a style: a new or looser kind is a change to the host's
 table, reviewed with its justification (HARD RULE #22). `html` is the slide floor itself (the slide sanitizer at every

@@ -737,6 +737,8 @@ function renderGrammar(ordered, exportsByName, components, fills) {
         // The inline contract (spec/LPM.md §3.5): one unit to every editing surface, and whether the host marks the output.
         `atomic: ${rule.atomic === true}`,
         `marker: ${rule.marker === true}`,
+        // What a source editor's node shows (\`editor.preview\`): the host's render, or the source; null without an editor.
+        `preview: ${rule.editor ? JSON.stringify(rule.editor.preview ?? 'render') : 'null'}`,
         // Through the state facade, here where the table is built, so no reader of the table can run a rule raw
         // (lib/plugins/state-facade.mjs; 2026-11-01-plugin-contract-hollywood.md §4).
         `run: guardedRule(${mod}__${token}, ${JSON.stringify(m.name)}, new Set(${JSON.stringify(Object.keys(m.contributes.syntax))}))`,
@@ -756,7 +758,7 @@ function renderGrammar(ordered, exportsByName, components, fills) {
       `    embedded: ${m.embedded === true},`,
       `    optional: Object.freeze(${JSON.stringify(m.optional || [])}),`,
       `    degradesTo: ${JSON.stringify(m.render?.degradesTo || 'source')},`,
-      // What the renderers emit, so the host picks the profile (lib/core/content-policy.js OUTPUT_PROFILES), and the
+      // What the renderers emit, so the host picks the profile (lib/core/output-profiles.js OUTPUT_PROFILES), and the
       // bounds the manifest asked for, which the host lowers its ceilings to and never raises (effectiveLimits).
       `    output: ${JSON.stringify(m.render?.output || 'html')},`,
       `    limits: Object.freeze(${JSON.stringify(m.limits || {})}),`,
@@ -1410,6 +1412,20 @@ export const STUDIO_TYPED = ${freeze(typed)};
 `;
 }
 
+/**
+ * THE HOST'S OUTPUT PROFILES, censused at build time (spec/LPM.md §3.6, guarantee 3): every entry carries its reason, and
+ * none admits an attribute that fetches, scripts or handles an event, an element the parser reads as raw text, a covering
+ * position or a fetching style function (lib/core/output-profiles.js `outputProfileErrors`). And the kinds a manifest may
+ * name in the schema are exactly the host's kinds, so a kind added to one and not the other fails here.
+ */
+function checkOutputProfiles() {
+  const { outputProfileErrors, OUTPUT_KINDS } = require('../lib/core/output-profiles.js');
+  const problems = outputProfileErrors().map((e) => `output profiles: ${e}`);
+  const schemaKinds = JSON.parse(fs.readFileSync(path.join(__dirname, '../lib/plugins/plugin.schema.json'), 'utf8')).properties.render.properties.output.enum;
+  if (JSON.stringify(schemaKinds) !== JSON.stringify(OUTPUT_KINDS)) problems.push(`output profiles: plugin.schema.json's render.output enum ${JSON.stringify(schemaKinds)} is not the host's kinds ${JSON.stringify(OUTPUT_KINDS)}`);
+  return problems;
+}
+
 /** @param {{ reservedFences?: Set<string> }} [opts] — `reservedFences` overrides the installed highlight.js set (tests). */
 async function build(opts = {}) {
   const listed = listPlugins();
@@ -1427,7 +1443,7 @@ async function build(opts = {}) {
   if (errors.length) return { errors, warnings };
   const byName = new Map(listed.map((p) => [p.manifest.name, p]));
   const ordered = order.map((n) => byName.get(n));
-  const providerProblems = [...checkProviderTemplates(ordered), ...checkStudioFields(ordered)];
+  const providerProblems = [...checkProviderTemplates(ordered), ...checkStudioFields(ordered), ...checkOutputProfiles()];
   if (providerProblems.length) return { errors: providerProblems, warnings };
   return {
     errors: [],

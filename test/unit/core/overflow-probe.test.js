@@ -1418,7 +1418,8 @@ describe('overflow-probe: BLOCK-START shear, and the boxes an allowlist missed',
     // 23 such boxes across the corpus, every one a phantom. Harmless only while the old
     // gate kept this probe off math slides; loosening that gate without this fix would
     // have pilled every math slide in the repo.
-    const html = '<section><span class="katex-mathml"><math><mi id="m">y</mi></math></span>'
+    // As the engine renders it: the host's marker around the formula (lib/plugins/host.js `markOutput`, #3666 S6).
+    const html = '<section><span data-lattice-inline="math"><span class="katex-mathml"><math><mi id="m">y</mi></math></span></span>'
       + '<span id="vis">y</span></section>';
     const rects = {
       section: rect(0, 700, 0, 1280),
@@ -1611,7 +1612,7 @@ describe('overflow-probe: BLOCK-START shear, and the boxes an allowlist missed',
 
   test('one set, two matchers — the entries were never what should have been split', () => {
     for (const sel of ['div.split-feat-bleed', 'div.watermark', 'div.image-scrim',
-      'span.katex-mathml', '.overflow-tab']) {
+      '[data-lattice-inline] span:has(> math)', '.overflow-tab']) {
       assert.ok(IGNORED_CLIP_SELECTOR.includes(sel), `${sel} must stay excluded as a clip box`);
       assert.ok(IGNORED_BEARER_SELECTOR.includes(sel), `${sel} must stay excluded as a bearer`);
     }

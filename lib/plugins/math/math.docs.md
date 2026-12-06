@@ -71,7 +71,7 @@ author's original TeX.
 Every math typeset carries the same limits: on the command line, in the browser, and in the
 Studio's compose preview. They are the host's. The plugin declares that it draws typeset math
 (`render.output: "mathml"`), and the host's profile for that kind holds a ceiling for each bound
-(`lib/core/content-policy.js`, `OUTPUT_PROFILES.mathml.limits`). The manifest's `limits` may only
+(`lib/core/output-profiles.js`, `OUTPUT_PROFILES.mathml.limits`). The manifest's `limits` may only
 lower a ceiling. The host passes the result to KaTeX last on every `renderToString` call, so no
 caller can widen them, and the browser's KaTeX bundle applies them again. Math inside a Mermaid diagram label is drawn by
 Mermaid's own KaTeX, which these limits do not reach yet.

@@ -74,7 +74,7 @@
     "lib/core/slide-camera.mjs": 1,
     "lib/core/slide-speech.js": 1,
     "lib/core/slot-label-lift.js": 2,
-    "lib/core/split-envelope.js": 17,
+    "lib/core/split-envelope.js": 16,
     "lib/core/split-panels.js": 5,
     "lib/core/style-markdown-scan.mjs": 3,
     "lib/core/table-row-label.js": 1,
@@ -835,10 +835,6 @@
     "/<span class=\"lat-pagination\">[^<]*<\\/span>/": "safe",
     "/<span class=\"lat-pagination\">[^<]*<\\/span>/g": "safe",
     "/<span class=\"panel-eyebrow\">([\\s\\S]*?)<\\/span>/": "polynomial",
-    "/<span[^>]*\\sclass=\"[^\"]*(?<![\\w-])katex-display(?![\\w-])/": {
-      "verdict": "unknown",
-      "why": "recheck cannot model it: look-behind assertion"
-    },
     "/<span\\b[^>]*\\sclass=\"[^\"]*\\blogo-mark\\b[^\"]*\"[^>]*>(?:<svg\\b[\\s\\S]*?<\\/svg>)?<\\/span>/g": "polynomial",
     "/<style id=\"lattice-katex\">/": "safe",
     "/<style([^>]*)>([\\s\\S]*?)<\\/style>/gi": "polynomial",
@@ -1485,6 +1481,7 @@
     "/\\sdata-lat-escaped\\b/": "safe",
     "/\\sdata-lat-escaped\\b|\\sdata-lattice-off\\b/i": "safe",
     "/\\sdata-lattice-berth\\b/": "safe",
+    "/\\sdata-lattice-inline=\"/": "safe",
     "/\\sdata-lattice-media=\"image\"/": "safe",
     "/\\sdata-lattice-off=\"avatars\"/": "safe",
     "/\\sdata-lattice-off=/": "safe",

@@ -3,7 +3,7 @@
  * engineering/decisions/2026-11-29-studio-reaches-plugins-through-the-contract.md §4.1 and §8.9).
  *
  * A plugin DECLARES what its renderers emit (`render.output`) and may ask for TIGHTER bounds (`limits`). The HOST owns
- * one profile per output kind (lib/core/content-policy.js OUTPUT_PROFILES, every entry with its justification), and
+ * one profile per output kind (lib/core/output-profiles.js OUTPUT_PROFILES, every entry with its justification), and
  * three readers enforce it: the KaTeX wall, the Export-to-Marp bake and the slide sanitizer. Three guarantees, each
  * with a failing arm, the same shape as #3845's `remoteRefs` (test/unit/core/fence-refs.test.js):
  *
@@ -20,8 +20,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const policy = require('../../../lib/core/content-policy.js');
-const { OUTPUT_PROFILES, OUTPUT_KINDS, PROFILE_SLIDE_TAGS, effectiveLimits, libraryLimits, limitsErrors, outputProfileErrors } = policy;
+const policy = require('../../../lib/core/output-profiles.js');
+const { PROFILE_SLIDE_TAGS } = require('../../../lib/core/content-policy.js');
+const { OUTPUT_PROFILES, OUTPUT_KINDS, effectiveLimits, libraryLimits, limitsErrors, outputProfileErrors } = policy;
 const wall = require('../../../lib/plugins/host-katex-wall.js');
 const { resolvePlugins } = require('../../../lib/plugins/resolve.js');
 
@@ -80,6 +81,38 @@ describe('guarantee 1: the host enforces, whatever a manifest says', () => {
     assert.ok(em <= OUTPUT_PROFILES.mathml.limits.maxSize.max, `a rule drew ${em}em, past the ceiling`);
     const bomb = katex.renderToString(`\\def\\a{x}${'\\a'.repeat(2000)}`, wide);
     assert.match(bomb, /Too many expansions/);
+  });
+
+  test('the wall checks style FUNCTIONS and an element\'s own namespace, not only words', () => {
+    // Both values pass the style-value grammar (letters and parentheses), so only the function allowlist refuses `attr()`.
+    assert.equal(wall.checkTypeset('<span style="color:attr(data-x)">x</span>', 'mathml'), false);
+    assert.equal(wall.checkTypeset('<span style="color:rgb(1,2,3)">x</span>', 'mathml'), true);
+    // `xmlns` may only name the element's own namespace.
+    assert.equal(wall.checkTypeset('<math xmlns="http://www.w3.org/2000/svg"><mi>x</mi></math>', 'mathml'), false);
+    assert.equal(wall.checkTypeset('<math xmlns="http://www.w3.org/1998/Math/MathML"><mi>x</mi></math>', 'mathml'), true);
+  });
+
+  test('the host binds the wall to the plugin\'s declared kind, its lowered time and the library bounds, last', () => {
+    // A fake library records what the host hands it (lib/plugins/host.js `bindWall`). The manifest asks for MORE than
+    // the ceilings, and the renderer passes wide options: the host still hands the ceilings, last, and the kind.
+    const seen = [];
+    const fake = { renderToString: (...args) => {
+      seen.push(args);
+      return 'ok';
+    } };
+    const { _bindWall } = require('../../../lib/plugins/host.js');
+    _bindWall({ name: 'p', output: 'mathml', limits: { maxExpand: 1e9, timeMs: 100, trust: true } }, fake)
+      .renderToString('x', { maxExpand: 1e9, maxSize: 1e9, trust: true, displayMode: true });
+    const [src, options, bound] = seen[0];
+    assert.equal(src, 'x');
+    assert.equal(options.displayMode, true, 'the renderer\'s own options still reach the library');
+    assert.equal(options.maxExpand, OUTPUT_PROFILES.mathml.limits.maxExpand.max);
+    assert.equal(options.maxSize, OUTPUT_PROFILES.mathml.limits.maxSize.max);
+    assert.equal(options.trust, false);
+    assert.deepEqual(bound, { kind: 'mathml', timeMs: 100 }, 'the wall is told the kind the plugin declared and its lowered time');
+    // A plugin that declares the floor is bound to it: the wall then runs the full sanitizer.
+    _bindWall({ name: 'q' }, fake).renderToString('y', {});
+    assert.equal(seen[1][2].kind, 'html');
   });
 
   test('the slide sanitizer adds only the profiles\' accessible tags, and the pane', async () => {
@@ -146,6 +179,7 @@ describe('guarantee 3: the host validates every declaration and its own table', 
     assert.ok(errorsOf(plugin({ render: r, limits: { maxExpand: 1e6 } })).some((e) => /above the host's ceiling/.test(e)));
     assert.ok(errorsOf(plugin({ render: r, limits: { trust: true } })).some((e) => /limits\.trust must be false/.test(e)));
     assert.ok(errorsOf(plugin({ render: r, limits: { allowHtml: 1 } })).some((e) => /has no such bound/.test(e)));
+    assert.ok(errorsOf(plugin({ render: r, limits: { maxSize: -1 } })).some((e) => /a number of zero or more/.test(e)));
     assert.ok(errorsOf(plugin({ limits: { maxExpand: 1 } })).some((e) => /no bounds the host applies/.test(e)));
     assert.deepEqual(errorsOf(plugin({ render: r, limits: { maxExpand: 5, trust: false } })), []);
   });
@@ -154,6 +188,9 @@ describe('guarantee 3: the host validates every declaration and its own table', 
     assert.ok(errorsOf(plugin({ rule: { marker: true } })).some((e) => /offers no plainText service/.test(e)));
     assert.deepEqual(errorsOf(plugin({ rule: { marker: true }, services: ['plainText'] })), []);
     assert.ok(errorsOf(plugin({ rule: { editor: { node: 'atom' } } })).some((e) => /does not mark it atomic/.test(e)));
+    const block = plugin({});
+    block.manifest.contributes.syntax.t_inline = { kind: 'block', anchor: { before: 'fence' }, triggers: ['@'], scansAhead: false, atomic: true, editor: { node: 'atom' } };
+    assert.ok(errorsOf(block).some((e) => /only an inline rule has one/.test(e)));
     assert.ok(errorsOf(plugin({}, { hostileCases: 0 })).some((e) => /no "hostile:" cases/.test(e)));
   });
 
@@ -173,6 +210,9 @@ describe('guarantee 3: the host validates every declaration and its own table', 
       [(p) => { p.mathml.groups[0].tags.push('mathml:annotation-xml'); }, /no profile admits/],
       [(p) => { p.mathml.groups[0].tags.push('html:textarea'); }, /no profile admits/],
       [(p) => { p.mathml.groups[0].tags.push('span'); }, /is not <html\|svg\|mathml>:<tag>/],
+      [(p) => { p.mathml.groups[0].tags.push('xhtml:span'); }, /is not <html\|svg\|mathml>:<tag>/],
+      [(p) => { p.mathml.groups[0].attrs.push('my:attr'); }, /can name an address/],
+      [(p) => { p.mathml.limits.maxSize.max = Number.POSITIVE_INFINITY; }, /`max` must be a finite number/],
       [(p) => { p.mathml.slideTags['annotation-xml'] = 'a long enough reason'; }, /never admits/],
       [(p) => { p.mathml.styles.positions.push('fixed'); }, /cover the slide/],
       [(p) => { p.mathml.styles.functions.push('url'); }, /can fetch or script/],

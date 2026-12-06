@@ -373,7 +373,7 @@
         },
         "output": {
           "enum": ["html", "mathml"],
-          "description": "What this plugin's renderers emit, so the HOST picks the profile its output is held to (spec/LPM.md §3.6; lib/core/content-policy.js `OUTPUT_PROFILES`, every entry with its justification). `html` (the default) is the slide floor: the slide sanitizer at every preview sink. `mathml` is typeset math: the host's wall checks each typeset against the profile on the CLI, the Export-to-Marp bake re-writes it from the profile's grammar, and the slide sanitizer keeps the profile's accessible tags. A manifest never names a tag, an attribute or a style: a new or looser kind is a host change, reviewed with its justification (2026-11-01-plugin-contract-hollywood.md: walls and sanitizers belong to the host, and they only narrow). The build checks this list against the host's table."
+          "description": "What this plugin's renderers emit, so the HOST picks the profile its output is held to (spec/LPM.md §3.6; lib/core/output-profiles.js `OUTPUT_PROFILES`, every entry with its justification). `html` (the default) is the slide floor: the slide sanitizer at every preview sink. `mathml` is typeset math: the host's wall checks each typeset against the profile on the CLI, the Export-to-Marp bake re-writes it from the profile's grammar, and the slide sanitizer keeps the profile's accessible tags. A manifest never names a tag, an attribute or a style: a new or looser kind is a host change, reviewed with its justification (2026-11-01-plugin-contract-hollywood.md: walls and sanitizers belong to the host, and they only narrow). The build checks this list against the host's table."
         },
         "exec": {
           "type": "object",
@@ -493,7 +493,7 @@
     "limits": {
       "type": "object",
       "minProperties": 1,
-      "description": "IN-TREE ONLY (spec/LPM.md §3.6). TIGHTER bounds than the host's for the library this plugin's renderers run, keyed by the bounds its output kind has (`render.output`; lib/core/content-policy.js `OUTPUT_PROFILES.<kind>.limits`, each with the host's ceiling and why). A value may only LOWER a ceiling (`max`) or repeat a fixed one (`only`, such as `trust: false`); a key the kind does not bound, or a value above its ceiling, fails the build by name. The host applies the result last on every call, where no caller's options can widen it, and clamps again at run time, so a bound can never be raised.",
+      "description": "IN-TREE ONLY (spec/LPM.md §3.6). TIGHTER bounds than the host's for the library this plugin's renderers run, keyed by the bounds its output kind has (`render.output`; lib/core/output-profiles.js `OUTPUT_PROFILES.<kind>.limits`, each with the host's ceiling and why). A value may only LOWER a ceiling (`max`) or repeat a fixed one (`only`, such as `trust: false`); a key the kind does not bound, or a value above its ceiling, fails the build by name. The host applies the result last on every call, where no caller's options can widen it, and clamps again at run time, so a bound can never be raised.",
       "propertyNames": {"pattern": "^[a-z][a-zA-Z0-9]*$"},
       "additionalProperties": {"oneOf": [{"type": "number", "minimum": 0}, {"type": "boolean"}]}
     },

@@ -18,15 +18,21 @@ const { assertLinearRegexes } = require('../helpers/regex-trace');
 const { mulberry32 } = require('../helpers/regex-differential');
 const { firstClause, dropTrailingPunct, closePunctGaps } = require('../../lib/core/relationship');
 
-describe('perf: relationship — the katex scan scales linearly', () => {
+describe('perf: relationship — the marker scan scales linearly', () => {
   // `<[a-zA-Z][\w-]*[^>]*>` has two overlapping quantifiers, so a tag with no `>` made the engine re-split the name at
   // every position: 6.0 s for a 40,000-character unclosed tag through `labelOf`. The katex search was
   // `<span[^>]*\sclass="…katex`, which re-read every candidate tag up to one far-away `>`: 7.0 s for 100,000
-  // characters. The inputs MUST reach the katex scan: `stripMathMirror` returns early without `katex`, so
-  // `'katex' + '<span x='.repeat(n) + '>'` (many candidate tags sharing one far `>`) is the shape that bites.
+  // characters. The inputs MUST reach the scan: `stripMathMirror` returns early without the host's marker, so
+  // `marker + '<span x='.repeat(n) + '>'` (many candidate tags sharing one far `>`) is the shape that bites. The search is
+  // now for the marker (`data-lattice-inline=`, #3666 S6), and its first cut looked back from each textual match: one
+  // image alt of repeated marker text, or the text in prose after one early tag, cost 7.5 s at 168 KB (the red team on
+  // #3864). Both are below.
   const N = 40000;
+  const MARK = 'data-lattice-inline=';
   const unclosed = `<${'a'.repeat(N)}`;
-  const candidates = `katex${'<span x='.repeat(N)}>`;
+  const candidates = `${MARK}${'<span x='.repeat(N)}>`;
+  const markerInAlt = `<li><img src="x.png" alt="${`${MARK} `.repeat(N / 4)}" /> S</li>`;
+  const markerInProse = `<li><b>x</b> ${`${MARK} `.repeat(N / 4)} S</li>`;
 
   test('a tag that never closes, and many candidate tags, cost linear work', () => {
     // Measured 11 and 8 characters searched per input character, the same at 10,000 and 40,000. A search that restarts
@@ -34,6 +40,8 @@ describe('perf: relationship — the katex scan scales linearly', () => {
     const perChar = (fn, input) => scanWork(() => fn(input)).scanned / input.length;
     assert.ok(perChar(labelOf, unclosed) <= 16, 'labelOf searched past linear on an unclosed tag');
     assert.ok(perChar(textOf, candidates) <= 16, 'textOf searched past linear on many candidate tags');
+    assert.ok(perChar(labelOf, markerInAlt) <= 16, 'labelOf searched past linear on marker text inside one tag');
+    assert.ok(perChar(labelOf, markerInProse) <= 16, 'labelOf searched past linear on marker text in prose');
   });
 
   test('the two old regex shapes would hang here; every regex the scanner runs now is linear', () => {
@@ -41,9 +49,12 @@ describe('perf: relationship — the katex scan scales linearly', () => {
     // the census instead: every pattern `labelOf` and `textOf` run on these inputs must be one recheck calls linear
     // (test/helpers/regex-trace.js). The label's three slow patterns are rewritten as linear readers, held to the old
     // patterns by the fuzz below.
-    assertLinearRegexes(() => labelOf(`<${'a'.repeat(400)}`));
-    assertLinearRegexes(() => textOf(`katex${'<span x='.repeat(150)}>`));
-    assertLinearRegexes(() => labelOf(`<li>Alpha${' '.repeat(400)}— beta: gamma. delta, ${' '.repeat(400)}x</li>`));
+    // Built at run time by @laticent/ordito `readAttr` (an attribute's value), so the census cannot hold it: one quantifier
+    // over `[^"]`, which the closing quote bounds, with nothing it can overlap, so linear. It was red on `main` too.
+    const allow = { '/(?:^|\\s)role="([^"]*)"/': 'ordito readAttr: one bounded [^"]* run, no overlap' };
+    assertLinearRegexes(() => labelOf(`<${'a'.repeat(400)}`), { allow });
+    assertLinearRegexes(() => textOf(`${MARK}${'<span x='.repeat(150)}>`), { allow });
+    assertLinearRegexes(() => labelOf(`<li>Alpha${' '.repeat(400)}— beta: gamma. delta, ${' '.repeat(400)}x</li>`), { allow });
   });
 });
 
