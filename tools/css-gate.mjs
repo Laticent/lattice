@@ -101,12 +101,14 @@ async function shotHash(page) {
   return hash.digest('hex');
 }
 
-async function read(file, media, tree) {
+async function read(file, media) {
   const page = await openSettled(browser, file);
   await page.emulateMedia({ media });
   await page.addStyleTag({ content: '*,*::before,*::after{animation:none!important;transition:none!important}' });
-  // Images resolve against each tree's own lib/samples: normalize the tree root out with the file name.
-  const name = [path.basename(file), tree];
+  // Images resolve against a tree root: lib/samples against each tree's own, a deck's media against the
+  // deck's folder in this tree, from either export. So strip both roots on both sides, the base first
+  // because it sits inside this tree (.scratch/css-gate/<sha>).
+  const name = [path.basename(file), BASE_DIR, ROOT];
   const prints = await evaluateSettled(page, pageFingerprintFull, name);
   const shot = argv.includes('--pixels') && media === 'screen' ? await shotHash(page) : null;
   return { page, name, prints, shot };
@@ -119,8 +121,8 @@ async function check(job, n) {
   try {
     exportWith(BASE_DIR, job, a);
     exportWith(ROOT, job, b);
-    const A = await read(a, job.media, BASE_DIR);
-    const B = await read(b, job.media, ROOT);
+    const A = await read(a, job.media);
+    const B = await read(b, job.media);
     const bad = [];
     if (A.prints.length !== B.prints.length) bad.push(`element count ${A.prints.length} → ${B.prints.length}`);
     else {
