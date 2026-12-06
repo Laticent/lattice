@@ -197,16 +197,19 @@ export const OPEN_ORIGINS = Object.freeze([
 // TAG_ORIGINS: an origin whose script, once loaded, calls hosts of its own, like OPEN_ORIGINS, except those hosts
 // are measured and named here, so a page that reaches one KEEPS its policy, widened by exactly these sources.
 // Google's analytics tag (src/plugins/analytics.mjs, on every page) loads from googletagmanager.com and sends its
-// cookieless pings to a regional google-analytics.com host, which is why that one is a wildcard.
-// THE PRICE: an image or a fetch may now reach Google Analytics, so a style or markup injected into a policy page
-// could send what it reads there, to a property of the injector's own. Allowing the tag at all opens that channel;
-// the decision note records it (engineering/decisions/2026-12-06-site-analytics.md §5). The list is
+// cookieless pings to a regional host, which is why the Google hosts below are wildcards.
+// THE PRICE, two parts. (1) An image or a fetch may now reach Google Analytics, so a style or markup injected into a
+// policy page could send what it reads there, to a property of the injector's own. (2) An injected `<script>` may load
+// ANY Google tag through `/gtag/js?id=…`, a Tag Manager container (`GTM-…`) of the injector's own included: Google
+// serves whole containers on that path (measured: `gtag/js?id=GTM-…` loads on a policy page in Chromium), and a
+// policy never reads the query, so no source tells our ID from theirs. Both need an injection first, which the
+// sanitizers stand in front of (HARD RULE #22); allowing the tag at all opens both. The decision note records it (engineering/decisions/2026-12-06-site-analytics.md §5). The list is
 // Google's own for GA4 (developers.google.com/tag-platform/security/guides/csp), and
 // engineering/decisions/2026-12-06-site-analytics.md records the hosts the tag reached when measured.
 export const TAG_ORIGINS = Object.freeze({
 	'www.googletagmanager.com': Object.freeze({
-		// A path, not the host: `/gtag/` is the analytics loader alone. The host also serves Tag Manager's `gtm.js`,
-		// which runs any container ID it is given, so an injected tag naming someone else's container stays refused.
+		// A path, not the host: the host's other paths (`gtm.js`, `ns.html`) stay refused. This does NOT keep out
+		// another tag or container: `/gtag/js?id=GTM-…` serves one too (THE PRICE, part 2).
 		'script-src': ['https://www.googletagmanager.com/gtag/'],
 		'connect-src': ['https://*.google-analytics.com', 'https://*.analytics.google.com', 'https://www.googletagmanager.com'],
 		'img-src': ['https://*.google-analytics.com', 'https://*.googletagmanager.com'],

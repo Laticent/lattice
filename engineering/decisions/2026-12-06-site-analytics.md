@@ -64,17 +64,23 @@ lists it (Admin → Data streams → the web stream), which redacts in the brows
 
 ## 5. The price: what the policy now allows
 
-The tag cannot run without the policy letting a page talk to Google Analytics. Two parts of that are narrowed, and one
-is not:
+The tag cannot run without the policy letting a page load Google's script and talk to Google Analytics. Both
+openings need an injection first (markup or a style that gets past the sanitizers, HARD RULE #22); neither can be
+closed while the tag runs on the page:
 
-- **Scripts: the loader's path only** (`https://www.googletagmanager.com/gtag/`). The same host serves Tag Manager's
-  `gtm.js`, which runs whatever container ID it is given; an injected `<script>` naming someone else's container is
-  refused (measured in Chromium: `gtm.js` refused on every policy page).
-- **Images and fetches: any `*.google-analytics.com` host.** Google picks a regional host for the pings, so this one
-  stays a wildcard. It is the channel the strict policy used to close: a style or markup injected into a policy page
-  could send what it reads to a Google Analytics property of the injector's own. No exact host closes that, because
-  the injector can use the same host as us; only dropping the tag does. Accepted with the tag; the policy still
-  refuses every other outside host.
+- **Scripts: any Google tag, through `https://www.googletagmanager.com/gtag/`.** The path keeps out the host's other
+  URLs (`gtm.js`), but not other tags: Google serves a whole Tag Manager container on `/gtag/js?id=GTM-…` (measured
+  2026-12-06: an injected `gtag/js?id=GTM-N5LT88` loaded on `/` and `/getting-started/` in Chromium), and a policy
+  never reads the query. So an injected `<script>` can load a container of the injector's own, whose tags run with
+  the page's access, the OpenRouter key in `localStorage` included. A first version of this note and of `csp.mjs`
+  claimed the path kept containers out; the second review disproved it.
+- **Images and fetches: any `*.google-analytics.com` host.** Google picks a regional host for the pings. An injected
+  style or markup could send what it reads to a Google Analytics property of the injector's own. No exact host closes
+  that, because the injector can use the same host as us.
+
+The policy still refuses every other outside host. The way to close both is to run the tag outside the page: a
+sandboxed frame on an opaque origin with its own policy (the pattern `lib/packages/sandbox-shell.mjs` already uses),
+which keeps the page's `script-src` and `connect-src` to our own origin. That is put to the owner, not built here.
 
 ## 6. Measured
 
