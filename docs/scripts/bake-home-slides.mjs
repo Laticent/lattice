@@ -107,6 +107,11 @@ async function captureLive(browser, base, palette, mode) {
 	// The runtime draws a diagram in Mermaid's own colors when the slide's tokens are not there in time,
 	// and says so. That drawing is not the slide, so the bake stops on it.
 	let fallback = '';
+	// What went wrong on the page, quoted when a wait runs out: a script that threw, a chunk that did not load.
+	const trouble = [];
+	page.on('pageerror', (e) => trouble.push(`error: ${String(e?.message ?? e).split('\n')[0]}`));
+	page.on('requestfailed', (r) => trouble.push(`failed: ${r.url().replace(base, '')} (${r.failure()?.errorText ?? 'no reason'})`));
+	const why = () => (trouble.length ? `\n  on the page:\n    ${[...new Set(trouble)].slice(-8).join('\n    ')}` : '');
 	page.on('console', (msg) => {
 		if (/theme CSS vars not resolved/.test(msg.text())) fallback = msg.text();
 	});
@@ -145,7 +150,15 @@ async function captureLive(browser, base, palette, mode) {
 			return ids.filter((id) => !document.querySelector(`[data-bake-id="${id}"]`));
 		}, BAKE_IDS);
 		if (!missing.length) break;
-		if (Date.now() > hostsBy) fail(`${palette} ${mode}: these slides never mounted on the page: ${missing.join(', ')}`);
+		if (Date.now() > hostsBy) {
+			// Where the page stood: what still says it is loading, and how far it scrolled.
+			const at = await page.evaluate(() => ({
+				busy: [...document.querySelectorAll('[aria-busy="true"]')].map((el) => el.textContent.trim() || el.tagName.toLowerCase()),
+				y: Math.round(scrollY),
+				h: document.documentElement.scrollHeight,
+			}));
+			fail(`${palette} ${mode}: these slides never mounted on the page: ${missing.join(', ')}\n  still loading: ${at.busy.join('; ') || 'nothing'}; scrolled to ${at.y} of ${at.h}px${why()}`);
+		}
 		await new Promise((r) => setTimeout(r, 250));
 	}
 	// Drawn: the runtime is in, every hydrated figure has settled, and the overflow watcher has booted
@@ -156,7 +169,11 @@ async function captureLive(browser, base, palette, mode) {
 			const host = document.querySelector(`[data-bake-id="${id}"]`);
 			const d = host?.querySelector('iframe.live')?.contentDocument;
 			if (!host) return [`${id}: not on the page`];
-			if (!d?.documentElement) return [`${id}: no live frame yet`];
+			// The preview's failure card says why it gave up. The card clears itself if the frame draws later, so it
+			// does not end the wait; it names the reason if the wait runs out. A close screen still blank is waiting
+			// its turn (CloseScreens draws one at a time on the live path), not drawing.
+			const card = host.querySelector('.nacre-failed__text')?.textContent?.trim();
+			if (!d?.documentElement) return [`${id}: no live frame yet${card ? ` (the preview shows "${card}")` : host.querySelector('[data-slide-frame]') ? '' : ' (its preview has not started)'}`];
 			if (d.documentElement.getAttribute('data-lattice-runtime') !== 'loaded') return [`${id}: runtime ${d.documentElement.getAttribute('data-lattice-runtime') ?? 'not started'}`];
 			if (!d.querySelector('section[data-lattice-overflow-marker]')) return [`${id}: the overflow watcher has not marked the slide`];
 			const open = [...d.querySelectorAll('[data-lattice-hydrate]')].filter((h) => h.getAttribute('data-lattice-settle') !== 'rendered');
@@ -164,7 +181,7 @@ async function captureLive(browser, base, palette, mode) {
 		});
 	const deadline = Date.now() + 120000;
 	for (let left = await page.evaluate(pending, BAKE_IDS); left.length; left = await page.evaluate(pending, BAKE_IDS)) {
-		if (Date.now() > deadline) fail(`${palette} ${mode}: these slides never finished drawing:\n  ${left.join('\n  ')}`);
+		if (Date.now() > deadline) fail(`${palette} ${mode}: these slides never finished drawing:\n  ${left.join('\n  ')}${why()}`);
 		await new Promise((r) => setTimeout(r, 250));
 	}
 	// The page marks exactly the slides the bake keeps: one it marks and the bake skips would fall back to
@@ -203,7 +220,10 @@ async function captureLive(browser, base, palette, mode) {
 			const sheet = link?.href ? await window.__bakeCss.get(link.href) : '';
 			if (!sheet) throw new Error(`${id} has no recorded sheet`);
 			const root = d.documentElement.cloneNode(true);
-			for (const s of root.querySelectorAll('script')) s.remove();
+			// The kept document runs nothing, so it keeps no script and no fetch hint for one. The frame
+			// builder preloads a diagram library unless the page's draw host already offers its kind, and that
+			// host boots on its own clock: one capture carried the hint and another did not (#3817).
+			for (const s of root.querySelectorAll('script, link[rel="preload"], link[rel="modulepreload"]')) s.remove();
 			root.querySelector('#lattice-sheet')?.remove();
 			out.push({ id, root, sheet });
 		}
