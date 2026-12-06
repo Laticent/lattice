@@ -72,6 +72,12 @@ test('read_guide serves a skill from the index, without its front matter, in the
 	expect(result).toContain('Skill — Create a deck');
 	expect(result).not.toMatch(/^---/);
 	expect(result).not.toContain('studio: true');
+	// The Studio view of the skill (lib/authoring/skill-surface.js forSurface 'studio'): the contributor blocks are
+	// gone, and the skill ends with the table that maps each `lattice` command it names to a Studio tool.
+	expect(result).not.toContain('repo-only');
+	expect(result).not.toContain('lib/authoring/deck-profiles.js');
+	expect(result).toContain('## How to act here');
+	expect(result).toMatch(/\| check the deck \| `lattice lint deck\.md` \| the `check_deck` tool \|/);
 	await page.screenshot({ path: test.info().outputPath('chat-skill-index-1440.png') });
 });
 
