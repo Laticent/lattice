@@ -846,7 +846,10 @@ html[data-device-tier='lite'] *::after {
 .cl { --cl-out: cubic-bezier(0.23, 1, 0.32, 1); --cl-in-out: cubic-bezier(0.77, 0, 0.175, 1); grid-template-columns: minmax(0, 1fr); }
 .cl-stage { position: relative; display: grid; justify-self: unsafe center; width: min(calc(100vw - 32px), 1040px); padding: clamp(18px, 3vw, 36px) 0 clamp(10px, 2vw, 20px); perspective: 1400px; }
 .cl-glow { position: absolute; inset: -12% -8%; z-index: 0; background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 38%, transparent), transparent 78%); pointer-events: none; }
-.cl-screen { grid-area: 1 / 1; z-index: 1; display: block; justify-self: center; width: 50%; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 0 color-mix(in srgb, var(--text-heading) 8%, transparent), 0 18px 40px -12px color-mix(in srgb, var(--text-heading) 38%, transparent); }
+/* No corner of its own: the host never shapes a slide (lib/core/slide-frame.mjs, "WHO OWNS WHAT"). An 8px radius here cut
+   the deck's top accent bar at the corners and, on WebKit under the fan's 3D transform, left the scaled slide's square
+   corners and keyline unevenly clipped (the owner's iPhone, 2026-12-06). The slide's own shape, edge and accent show whole. */
+.cl-screen { grid-area: 1 / 1; z-index: 1; display: block; justify-self: center; width: 50%; overflow: hidden; box-shadow: 0 1px 0 color-mix(in srgb, var(--text-heading) 8%, transparent), 0 18px 40px -12px color-mix(in srgb, var(--text-heading) 38%, transparent); }
 /* The glass: a scrim over the slide (dark until lit, a light dim on the side screens) and a flash. */
 .cl-glass { position: relative; display: block; }
 .cl-glass::before, .cl-glass::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; }
