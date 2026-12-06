@@ -676,8 +676,8 @@ html[data-device-tier='lite'] *::after {
 .wt-sw { display: inline-grid; }
 .wt-sw > * { grid-area: 1 / 1; }
 .wt-a1 { opacity: 0; }
-.wt-h { margin: 0; padding: 10px 0 6px; font-family: var(--font-display); font-size: 15px; font-weight: 600; line-height: 1.2; color: var(--text-heading); }
-.wt-type, .wt-type2 { display: inline-block; }
+.wt-h { position: relative; margin: 0; padding: 10px 0 6px; font-family: var(--font-display); font-size: 15px; font-weight: 600; line-height: 1.2; color: var(--text-heading); }
+.wt-type2 { display: inline-block; }
 .wt-lines { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; }
 .wt-l code { font-family: var(--font-mono); font-size: 11px; color: var(--accent); }
 /* As Compose draws a list (checked against the real Studio, #3765): a short accent dash, drawn, not typed
@@ -696,6 +696,7 @@ html[data-device-tier='lite'] *::after {
 .wt-st { position: relative; margin: 0; font-family: var(--font-display); font-size: 12px; font-weight: 600; line-height: 1.2; color: var(--text-heading); }
 /* Shrinks to its text (no right edge), so its typing reveal keeps pace with the editor's headline. */
 .wt-t1 { position: absolute; top: 0; left: 0; opacity: 0; }
+.wt-h .wt-t1 { top: 10px; } /* the editor's headline: clear .wt-h's top padding */
 .wt-chart { position: relative; flex: 1; border-bottom: 1px solid var(--border); }
 .wt-b { position: absolute; width: 11%; transform-origin: bottom; }
 /* The axis labels share the bars' left offsets (.wt-b1..6) and appear with them. */
@@ -744,7 +745,6 @@ html[data-device-tier='lite'] *::after {
 	.wt-present { position: relative; }
 	.wt-apply::after { animation-name: wt-tap-apply; }
 	.wt-present::after { animation-name: wt-tap-present; }
-	.wt-type { animation-name: wt-type; animation-timing-function: steps(27, end); }
 	/* One keyframe per row, not animation-delay: a delay shifts every iteration, so on the second
 	 * pass the rows would land late. */
 	.wt-l1 { animation-name: wt-line-1; } .wt-l2 { animation-name: wt-line-2; } .wt-l3 { animation-name: wt-line-3; } .wt-l4 { animation-name: wt-line-4; } .wt-l5 { animation-name: wt-line-5; } .wt-l6 { animation-name: wt-line-6; }
@@ -780,7 +780,6 @@ html[data-device-tier='lite'] *::after {
 /* The story, as fractions of 12 s: 1 Write 0–40% (the slide keeps up as each line lands: row N's line,
  * bar and label start at 13% + 4% per row), 2 Assistant 42–68%, 3 the room 70–94%, then back to the
  * written slide, which is the resting frame. */
-@keyframes wt-type { 0%, 2% { clip-path: inset(0 100% 0 0); } 12%, 100% { clip-path: inset(0); } }
 @keyframes wt-t1 { 0%, 2% { opacity: 1; clip-path: inset(0 100% 0 0); } 12%, 59% { opacity: 1; clip-path: inset(0); } 61%, 100% { opacity: 0; clip-path: inset(0); } }
 @keyframes wt-line-1 { 0%, 13% { opacity: 0; transform: translateY(4px); } 15%, 100% { opacity: 1; transform: none; } }
 @keyframes wt-rise-1 { 0%, 13% { opacity: 0; transform: scaleY(0); } 16%, 100% { opacity: 1; transform: none; } }

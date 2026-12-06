@@ -7387,6 +7387,12 @@ const SANCTIONED_EOL_NON_BOUNDARIES = [
        + 'a BOM and folds CRLF at the read, so a file saved on Windows assembles the same.',
   },
   {
+    file: 'tools/make-og-card.js',
+    why: 'reads two repo-committed exemplar decks (`exemplars/**/*.md`, LF by .gitattributes) to pull one slide '
+       + 'each into the site\'s share card. Like skill-index.js it strips a BOM and folds CRLF before anchoring on '
+       + '`^---`, so a deck saved on Windows still yields its slide.',
+  },
+  {
     file: 'tools/build-kit-repos.mjs',
     why: 'reads only the agent kit\'s built deck skills (`dist/agent-kit/skills/*.md`, copied from the LF '
        + '`design/skills/*.md`) to rewrite their front matter for the Laticent/skills plugin. Like '

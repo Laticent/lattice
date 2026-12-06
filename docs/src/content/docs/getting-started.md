@@ -1,10 +1,11 @@
 ---
 title: Getting started
-description: Install the Lattice toolchain, render the gallery deck, and build your first deck.
+description: Start in the Studio, or install the command line to render decks on your own machine.
 ---
 
-The quickest first look is the [playground](/playground/) — the full
-engine, in your browser, nothing to install. To render locally you need
+The quickest way in is the [Studio](/studio/): write a deck in your
+browser, with no account and nothing to install. This page is for
+rendering decks on your own machine or in a build. To render locally you need
 **Node 22.17 or newer**; `npm install` pulls in everything else, including a
 headless Chromium for rendering. You won't need an account or any
 configuration.
