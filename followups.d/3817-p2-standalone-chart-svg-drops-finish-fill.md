@@ -6,7 +6,7 @@ area: engine
 severity: medium
 swimlane: engineering/decisions/2026-12-05-css-architecture.md
 source: https://github.com/Laticent/lattice/pull/3817
-deferred: off-path — this PR changes no CSS or export bytes; the fix changes exported SVG, which needs the owner's render sign-off, and slice S4 rewrites the same paint path
+deferred: off-path — this PR trims the plain .html's stylesheet and never touches chart paint; the fix changes exported chart SVG, which needs its own render sign-off, and slice S4 rewrites the same paint path
 ---
 
 # The standalone chart SVG export drops the chart finish's fill
