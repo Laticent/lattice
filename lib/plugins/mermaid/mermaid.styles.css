@@ -407,10 +407,13 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
   stroke-width: 1.5 !important;
   stroke-opacity: 0.5 !important;
 }
+/* The axis names print at the diagram's own label size: the design voice's `label` role, which the
+ * map hands Mermaid as `fontSize` and Mermaid writes on the svg root (#3666 S5). It was a 14px
+ * literal, the one size on a Mermaid slide that did not follow the voice. */
 :is(section, figure) .radarAxisLabel {
   fill: var(--text-heading) !important;
   font-weight: 600 !important;
-  font-size: 14px !important;
+  font-size: inherit !important;
 }
 :is(section, figure) .radarLegendText { fill: var(--text-heading) !important; }
 :is(section, figure) .radarCurve-0, :is(section, figure) .radarCurve-1, :is(section, figure) .radarCurve-2, :is(section, figure) .radarCurve-3,

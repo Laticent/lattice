@@ -441,6 +441,7 @@ PACKAGES
     lattice packages trust  component/<name> [--yes]
     lattice packages fetch  [dir] [--trust]   (the npm plugins lattice-plugins.json lists)
     lattice packages untrust component/<name>
+    lattice packages new    plugin <name> [--dir <dir>]   (scaffold a plugin; see spec/LPM.md)
   The store is $LATTICE_HOME/packages (default ~/.lattice/packages); --packages <dir>
   overrides it for one run, for renders too. A deck whose theme is neither shipped nor
   installed fails with the theme's name and the command that installs it.
@@ -464,6 +465,29 @@ LINT
                      applies every machine fix in place: a deck written against an
                      old key or class moves to the new spelling in one command.
                      Exit 1 when an error is left (a warning too, under --strict).
+
+LAYOUTS
+  lattice layouts [list] [--function <f>] [--charts | --no-charts] [--json]
+                     Every layout, grouped by function: its capacity (how many items
+                     fit) and what it is for. --charts lists only the chart kinds.
+  lattice layouts skeleton <name>
+                     The slide to paste into a deck for one layout, and nothing else.
+  lattice layouts docs <name>
+                     A layout's or chart kind's docs. Also plugin/<name> (plugin/mermaid,
+                     plugin/math, plugin/chart-family …), base (the modifiers) and
+                     registers (the front-matter keys). See lattice layouts --help
+
+FMT
+  lattice fmt <deck.md> [more.md …] [--check] [--stdout] [--quiet]
+                     Pretty-print a deck's code blocks in place. --check writes
+                     nothing and exits 1 when a block would change. See lattice fmt --help
+
+MIGRATE
+  lattice migrate meta <deck.md> [more.md …] [--check] [--stdout]
+                     Rewrite old directive comments (<!-- _class: … -->) as
+                     <!-- @meta{…} --> records, in place.
+  lattice migrate notes <deck.md> [more.md …] [--check] [--stdout] [--back]
+                     Rewrite old-form notes as @note, @say, @alt and @handout, in place.
 
 VIDEO
   lattice video <deck.md | narrated-export.html> [out.mp4]
@@ -523,6 +547,7 @@ MORE
   lattice packages …   Install and manage themes, components, finishes and motion
   lattice video …      Render a deck to an MP4 with a voice-over
   lattice lint …       Check a deck without rendering; --fix applies the fixes
+  lattice layouts …    List the layouts; print one's slide skeleton or docs
   lattice completion   Tab completion for bash, zsh, fish or PowerShell
   lattice mcp          Reserved for the MCP server; not available in this version
 
@@ -592,6 +617,15 @@ if (process.argv[2] === 'migrate') {
 // as a child for the same reason as `packages`.
 if (process.argv[2] === 'lint') {
   const r = require('node:child_process').spawnSync(process.execPath, [path.join(PKG_ROOT, 'lib/cli/lint-deck.js'), ...process.argv.slice(3)], { stdio: 'inherit' });
+  if (r.error) console.error(`error: ${r.error.message}`);
+  process.exit(r.status ?? 1);
+}
+
+// `lattice layouts [list] | skeleton <name> | docs <name>` — the layout catalog for an author with no clone of this
+// repository (lib/cli/layouts.js, which shares lib/components/catalog.js with `npm run new:slide`;
+// the portable-skills plan, #3832, slice S3). Dispatched as a child for the same reason as `packages`.
+if (process.argv[2] === 'layouts') {
+  const r = require('node:child_process').spawnSync(process.execPath, [path.join(PKG_ROOT, 'lib/cli/layouts.js'), ...process.argv.slice(3)], { stdio: 'inherit' });
   if (r.error) console.error(`error: ${r.error.message}`);
   process.exit(r.status ?? 1);
 }
@@ -1208,11 +1242,8 @@ const WANT_PRINT = flags.print || (IMAGE_MODE_APPLIES && IMAGE_SET_OPTS.mode ===
 // front-matter rewrite as the print path, so the engine, the split gate and every reader below see
 // one `size:` (lib/core/sizes.js `withSize`). An unknown name fails at the size check below.
 //
-// A 4K deck exports at HD unless `--size 4k` says otherwise (lib/core/export-canvas.js): the pixels are what make a
-// PDF or PowerPoint big, and the author owns that choice.
-// The player keeps the deck's canvas. One render serves the output and the player beside it (an extensionless run's
-// `.html` sidecar, or `a.pdf --player`'s `a.html`), so when the player is on its rule wins and the PDF or PowerPoint
-// renders at the deck's size too; `--size hd` lowers both.
+// The export renders on the deck's own `size:` unless `--size` names another canvas (lib/core/export-canvas.js);
+// `--size deck` says "the deck's own" explicitly. A 4K deck's PDF or PowerPoint says what 4K costs and how to go down.
 const FM_BLOCK = (mdRaw.match(/^\uFEFF?---\r?\n([\s\S]*?)\r?\n---/) || [])[1] || '';
 // LFM 1.0 §2.1: a reader refuses a deck of a major version it does not read, or a version line that is not a version,
 // rather than render it wrong (EXTENDING §6).
@@ -1229,12 +1260,10 @@ const EXPORT_CANVAS = require('./lib/core/export-canvas').exportCanvas({
   deckSize: frontMatterValue(FM_BLOCK, 'size'),
   requested: flags.size,
   format: OUT_FORMAT,
-  player: !!flags.player || require('./lib/core/render-target-keys').readRenderTargetKey(FM_BLOCK, 'player'),
 });
 const mdSized = EXPORT_CANVAS.size ? require('./lib/core/sizes').withSize(mdRaw, EXPORT_CANVAS.size) : mdRaw;
-if (EXPORT_CANVAS.loweredFrom4k && !flags.quiet) {
-  const f = require('./lib/core/export-canvas').FOUR_K_FACTOR[OUT_FORMAT];
-  console.log(`  Deck size is 4K; exporting at HD (1280x720) to keep the file small. --size 4k keeps 4K, typically ${f}x larger.`);
+if (EXPORT_CANVAS.cost4k && !flags.quiet) {
+  console.log(`  Deck size is 4K; exporting at 4K (3840x2160). --size hd makes the file typically ${EXPORT_CANVAS.cost4k}x smaller.`);
 }
 // The flag's color mode, written into the deck as `color-mode:` (print for `--print` too), so a
 // forced light or dark image renders exactly as a deck that declares that mode. Dark only when the
@@ -1824,23 +1853,14 @@ function parsePaletteVars(paletteCSSContent, forceDark) {
 // there is no live DOM to ask — `parsePaletteVars` has already collapsed light-dark() and
 // chased every var() chain to a literal for the scheme being baked.
 //
-// The MISS POLICY is this path's too, and it is not cosmetic: a build-log
-// warning is how a palette gap becomes visible at all here.
-//
-// The sentinel DOES ship. `prune()` in the directive kernel drops only EMPTY
-// strings, and '#000000' is not one — so a palette missing a `--cat-*` token
-// paints that element literally black in the export rather than falling back to
-// a Mermaid default. The warning above is the only signal. That is unchanged
-// behavior, and `mermaid-var-map.test.js` gates every token the map reads
-// against every self-declaring palette, so a gap should never reach a render;
-// the sentinel is the backstop, not a safety net.
+// A MISS IS `null`, and the design voice owns what happens next (lib/plugins/host-voice.js `bakeVoice`, #3666 S5):
+// it warns `voice/missing-token` once per token in the build log and hands the library '' rather than a color, so
+// Mermaid falls back to its own derivation for that key. Until 2026-12-05 this returned a `#000000` sentinel, and the
+// sentinel SHIPPED: the element painted literally black. `mermaid-var-map.test.js` gates every token the map reads
+// against every self-declaring palette, so a gap should never reach a render; this is the backstop.
 function readPaletteToken(paletteVars, name) {
   const val = paletteVars[name];
-  if (!val) {
-    console.warn(`  ⚠ Palette missing CSS variable: --${name}`);
-    return '#000000';
-  }
-  return val;
+  return val ? val : null;
 }
 
 /**
@@ -1852,7 +1872,7 @@ function readPaletteToken(paletteVars, name) {
 function paletteTokenReader(paletteVars, hand = false) {
   return (name) => {
     // Fall through to the base token when a theme somehow carries no sketch value, so a
-    // missing re-point degrades to the clean face rather than to the black sentinel.
+    // missing re-point degrades to the clean face rather than to a miss.
     const repoint = hand ? SKETCH_TOKEN_REPOINTS[name] : undefined;
     if (repoint && paletteVars[repoint]) return readPaletteToken(paletteVars, repoint);
     return readPaletteToken(paletteVars, name);
@@ -1944,13 +1964,16 @@ function readScopeToken(scope, name) {
 
 /** Accept a bare band string as well as a scope object — the look re-bake passes one. */
 function normalizeScope(scope) {
-  return typeof scope === 'string' ? { band: scope, hand: false } : (scope || { band: 'light', hand: false });
+  const s = typeof scope === 'string' ? { band: scope, hand: false } : (scope || { band: 'light', hand: false });
+  return { ...s, family: s.family || 'wide', venue: s.venue || 'laptop', scale: s.scale || '' };
 }
 
 /** Names the palette a scope resolves, for the kernel's per-palette memoization. */
 function diagramScopeKey(scope) {
-  const { band, hand } = normalizeScope(scope);
-  return `${band}|${hand ? 'hand' : 'clean'}`;
+  const { band, hand, family, venue, scale } = normalizeScope(scope);
+  // Where the type sits joined the key with the design voice (#3666 S5): two slides in one band at different shapes,
+  // venues or `scale-*` size their diagram labels differently, so they are two themes.
+  return `${band}|${hand ? 'hand' : 'clean'}|${family}.${venue}.${scale || '1'}`;
 }
 // The browser every Chromium launch in the CLI uses — the render, the diagram worker, and the code
 // sandbox, which must be the SAME browser `lattice packages trust` measured the OS sandbox on

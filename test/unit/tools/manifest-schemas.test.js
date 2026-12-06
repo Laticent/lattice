@@ -422,15 +422,17 @@ test('one typo in a schema reports ONE cause, not one error per shipped manifest
   }
 });
 
-test('a failing `if`/`then` arm reports the missing field ONCE', () => {
+test('a failing `if`/`else` arm reports the missing field ONCE', () => {
   // ajv reports the conditional alongside the real failure; the hand-written walker
   // this replaced emitted one line, and talking more while saying the same thing is
-  // a regression.
-  const noTier = read('themes/indaco/indaco.manifest.json');
-  delete noTier.tier;
-  const errors = biteWith('theme', 'probe.manifest.json', noTier);
+  // a regression. The schema's one conditional requires `extends` of every theme that is not a `base` (its `base`
+  // arm requires nothing since THEME 1.0 moved the picker fields out of the contract), so the probe is a dark variant
+  // without one.
+  const noExtends = read('themes/indaco-dark/indaco-dark.manifest.json');
+  delete noExtends.extends;
+  const errors = biteWith('theme', 'probe.manifest.json', noExtends);
   assert.equal(errors.length, 1, `expected one line, got ${JSON.stringify(errors)}`);
-  assert.match(errors[0], /missing required field `tier`/);
+  assert.match(errors[0], /missing required field `extends`/);
 });
 
 test('a root-level type error names the root instead of an empty field', () => {

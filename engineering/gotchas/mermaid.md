@@ -107,7 +107,8 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   surface tokens are stored as `light-dark(<light>, <dark>)`. Mermaid's
   color parser only accepts hex / rgb / hsl / named colors and throws
   on the function form.
-- **Mitigation:** `openSectionReader` in `lattice-runtime.js` (was
+- **Mitigation:** `openVoiceReader` in `lib/theme/voice-reader.js` (was
+  `openSectionReader` in the Mermaid pass until #3666 S5 moved it to the host, and
   `buildMermaidThemeVars` before #1332 step 4 made the reader the port)
   attaches a hidden probe element to the SECTION being rendered, sets its
   `color` to `var(--token)`, and reads back `getComputedStyle(probe).color`.
@@ -281,7 +282,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   `div#:$p > svg > foreignobject > section { --bg: …; }`, never
   `:root { --bg: …; }`. Reading from `documentElement` returns the
   unset value (empty string).
-- **Mitigation:** `openSectionReader(scopeEl)` in `lattice-runtime.js`
+- **Mitigation:** `openVoiceReader(win, scopeEl)` in `lib/theme/voice-reader.js` (the host's `ctx.voice`)
   reads from **the section being rendered**, which the shared kernel
   hands it per slide (`renderDiagrams`, `lib/plugins/mermaid/shared/render-diagrams.js`).
   `document.documentElement` survives only as a last-resort fallback for

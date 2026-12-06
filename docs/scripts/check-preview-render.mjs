@@ -24,13 +24,12 @@
 // Requires a built `dist/` (`npm run build`) and CHROME_PATH.
 // Run: `npm run check:preview`.
 
-import { execSync } from 'node:child_process';
 import fs from 'node:fs';
-import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
-import { confinedPath } from './lib/confined-path.mjs';
+import { chromePath } from './lib/chrome-path.mjs';
+import { serveDist } from './lib/serve-dist.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.join(HERE, '..', 'dist');
@@ -42,46 +41,6 @@ const VIEWPORTS = [
 	['desktop', 1440, 900],
 ];
 
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.mjs': 'text/javascript', '.map': 'application/json', '.ico': 'image/x-icon', '.txt': 'text/plain' };
-
-function serve() {
-	return http
-		.createServer((req, res) => {
-			let u = decodeURIComponent(req.url.split('?')[0]).replace(/^\/lattice/, '');
-			if (u.endsWith('/')) u += 'index.html';
-			if (!path.extname(u)) u += '/index.html';
-			// Confine the resolved path to DIST so a `..` in the request cannot read outside it
-			// (js/path-injection, #1958 §3, §7). This is a local CI render server, but the fix is free.
-			// The path.relative guard is written inline, at the sink, because CodeQL reads the barrier
-			// there rather than through confined-path.mjs (which carries the same check, under test).
-			const full = path.join(DIST, u);
-			const rel = path.relative(DIST, full);
-			if (confinedPath(DIST, u) === null || rel.startsWith('..') || path.isAbsolute(rel)) {
-				res.writeHead(403);
-				res.end();
-				return;
-			}
-			fs.readFile(full, (e, d) => {
-				if (e) {
-					res.writeHead(404);
-					res.end();
-				} else {
-					res.writeHead(200, { 'content-type': MIME[path.extname(u)] || 'application/octet-stream' });
-					res.end(d);
-				}
-			});
-		})
-		.listen(PORT, '127.0.0.1');
-}
-
-function chromePath() {
-	if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
-	try {
-		return execSync('ls /root/.cache/puppeteer/chrome/linux-*/chrome-linux64/chrome 2>/dev/null | sort -V | tail -1').toString().trim() || undefined;
-	} catch {
-		return undefined;
-	}
-}
 
 // Stub the blocking external resources the deck srcdoc pulls in, so the inline
 // FIT agent isn't gated on the network. Mermaid exposes a no-op global; KaTeX /
@@ -243,7 +202,7 @@ async function main() {
 		process.exit(1);
 	}
 	fs.mkdirSync(OUT, { recursive: true });
-	const server = serve();
+	const server = serveDist(DIST, PORT);
 	const browser = await puppeteer.launch({ executablePath: exe, args: ['--no-sandbox', '--disable-dev-shm-usage', '--hide-scrollbars'] });
 	const results = [];
 

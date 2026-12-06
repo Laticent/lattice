@@ -11,7 +11,7 @@
  *     indent. Over-blanking under-narrates, which is the safe direction there.
  *   · `scanFences` (lib/core/fence-languages.js) — which highlight.js grammars to fetch.
  *     Deliberately generous: a false positive costs one unused 2KB file.
- *   · `extractDiagrams` (docs/src/components/studio/mermaid-check.ts) and `hasMermaid`
+ *   · `checkedBlocks` (docs/src/components/studio/plugin-checks.ts) and `hasMermaid`
  *     (slide-thumb.tsx) — Studio diagnostics, generous for the same reason.
  *
  * Five answers to one question is not a design, it is an accident — and the accident has been

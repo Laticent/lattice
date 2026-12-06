@@ -657,6 +657,25 @@ the flake desk's 56-test repro on `main`, with `preview-fidelity.spec.ts` beside
 **Do instead.** Read the state the product set, not the paint easing toward it: the inline style React wrote
 (`el.style.transform`), a `data-` attribute, or the text. Keep computed styles for what a viewer sees at rest.
 
+## A toast from the last test buries this test's Undo
+
+**Trap.** Sonner's store and the notify kernel's slots (`docs/src/lib/notify.ts`) are module-global, so they outlive a
+test's unmount. Sonner drops a toast from its store only when the toast's dwell and its 200 ms exit both finish inside a
+mounted `Toaster`. A test that ends sooner leaves the toast active, and the next test's `Toaster` replays every active
+toast. A notify slot left live hands the next raise its old id, and Sonner merges that raise into the replayed toast at
+the replayed toast's old place in the stack.
+
+**Example.** `studio.controls`, "a settings change raises a one-click Undo toast", went red in merge-queue run
+47541814002 and pushed #3834 out of the queue: the Undo click was refused with `pointer-events: none`. Sonner sets that
+only on a toast at stack index 3 or more (`data-visible=false`). The log holds no stack, so the index is inferred. The
+three kernel slots alone reach index 2 at most. The fourth entry would be a pill that auto-closed in the 200 ms before
+its Toaster unmounted, still active in Sonner's store after its slot had moved on. In a clean local run, 68 of 75 tests
+in that file ended with two toasts still active.
+
+**Do instead.** Nothing per test. `docs/vitest.setup.ts` runs `resetToasts()` (`docs/src/test/toasts.ts`) after every
+test. It dismisses every active toast and frees the slots. Ids are never rewound, so no leftover answers to a new id.
+`docs/src/test/toasts.test.tsx` drives one test boundary by hand and fails without the reset.
+
 ## The integration tier beside the e2e suite is not the load #34 asks for
 
 **Trap.** Looping `npm run test:integration:pr` in the same sandbox as a Playwright run looks like a stronger load than

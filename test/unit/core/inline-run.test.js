@@ -230,7 +230,9 @@ describe('inline-run — attribute values are one piece (followups.d 2853-p1)', 
     const out = run.wrapHtml(html, [1]);
     // The attribute is untouched; the item's own run (`<em>e</em> w`) is wrapped, as the DOM path wraps it.
     assert.equal(out, '<ul><li title="a><img src=x onerror=alert(1)>"><span class="lat-run"><em>e</em> w</span></li></ul>');
-    assert.equal(out, viaDom(html, [1]));
+    // Compared as trees: since parse5 8.1 the DOM serializer escapes `<` and `>` in attribute values (the 2025 HTML
+    // serialization change), so the two paths build the same tree but no longer spell it byte for byte alike.
+    assert.equal(tree(out), tree(viaDom(html, [1])));
     const tight = '<ul><li title="a><img src=x onerror=alert(1)>">plain words</li></ul>';
     assert.equal(run.wrapHtml(tight, [1]), tight, 'an item with no element in its run is returned unchanged');
     assert.equal(imgs(out), 0, 'no live <img> element after the wrap');

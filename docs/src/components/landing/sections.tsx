@@ -359,16 +359,30 @@ export const CLOSE_DECKS: [string, string][] = [
 	['impact-annual-report', 'an impact report'],
 ];
 
-export function Close({ url, newDeckHref }: { url: (p: string) => string; newDeckHref: string }) {
+// The close: "the room, after". It plays once when it scrolls into view (index.astro adds `cl-on`):
+// the clock types, the two lines land, three screens power on, the room line and the button follow.
+// The screens are a live island passed in as children (CloseScreensLive, close-slides.ts).
+// Reduced motion, or no script, shows the finished frame; only opacity and transform move, so
+// nothing shifts.
+export function Close({ url, newDeckHref, children }: { url: (p: string) => string; newDeckHref: string; children?: React.ReactNode }) {
 	return (
-		<div className="st-closebox lx-ui">
-			<p className="st-line">Thursday, 9:40 AM</p>
+		<div id="cl" className="cl st-closebox lx-ui">
+			<p className="st-line cl-clock">
+				<span>Thursday, 9:40 AM</span>
+			</p>
 			<h2 className={H2}>
-				<span className="block">You know what to say.</span> <span className="block">Now show them.</span>
+				<span className="cl-l1 block">You know what to say.</span>{' '}
+				<span className="cl-l2 block">
+					Now <span className="cl-mark">show them.</span>
+				</span>
 			</h2>
-			<p className="text-[17px] leading-[1.6] text-foreground">You look up. They’re already with you.</p>
-			<p className="st-every">Every room is the boardroom.</p>
-			<p className="st-rooms">
+			<p className="cl-sub text-[17px] leading-[1.6] text-foreground">You look up. They’re already with you.</p>
+			<div className="cl-stage">
+				<span className="cl-glow" aria-hidden="true" />
+				{children}
+			</div>
+			<p className="st-every cl-every">Every room is the boardroom.</p>
+			<p className="st-rooms cl-rooms">
 				Pitching clients, teaching, raising money? See a finished deck for your room:{' '}
 				{CLOSE_DECKS.map(([file, label], i) => (
 					<span key={file}>
@@ -379,12 +393,12 @@ export function Close({ url, newDeckHref }: { url: (p: string) => string; newDec
 					</span>
 				))}
 			</p>
-			<Button asChild size="lg">
+			<Button asChild size="lg" className="cl-cta">
 				<a href={newDeckHref}>
-					Start a deck, free <ArrowRight aria-hidden="true" />
+					Start a deck, free <ArrowRight aria-hidden="true" className="cl-arrow" />
 				</a>
 			</Button>
-			<p className="text-[13px] text-muted-foreground">Free and open source. Nothing to install.</p>
+			<p className="cl-fine text-[13px] text-muted-foreground">Free and open source. Nothing to install.</p>
 		</div>
 	);
 }

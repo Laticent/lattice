@@ -2,7 +2,7 @@
   "_comment": "The studioNamesPlugin ratchet (tools/check-ownership.js): each file's count of plugin names in code, held EXACTLY. It only moves down: reach the plugin through lib/plugins/studio.generated.mjs or the host's markup, then run npm run studio-names:bless. Never raise a count. Empty by the last PR of #3666 (engineering/decisions/2026-11-29-studio-reaches-plugins-through-the-contract.md).",
   "files": {
     "docs/src/components/DeckPreview.tsx": {
-      "anima": 38
+      "anima": 16
     },
     "docs/src/components/playground/PlaygroundApp.tsx": {
       "anima": 8
@@ -25,27 +25,12 @@
       "katex": 4,
       "mermaid": 1
     },
-    "docs/src/components/studio/mastro-agent.ts": {
-      "mermaid": 5
-    },
-    "docs/src/components/studio/mastro.ts": {
-      "mermaid": 3
-    },
     "docs/src/components/studio/asset-bundle.ts": {
       "anima": 3,
       "mermaid": 2
     },
-    "docs/src/components/studio/export/deck-export.js": {
-      "mermaid": 8
-    },
     "docs/src/components/studio/library/gallery-gate.ts": {
       "mermaid": 5
-    },
-    "docs/src/components/studio/mermaid-check.ts": {
-      "mermaid": 1
-    },
-    "docs/src/components/studio/mermaid-parse.ts": {
-      "mermaid": 7
     },
     "docs/src/components/studio/motion-sheet.ts": {
       "anima": 4
