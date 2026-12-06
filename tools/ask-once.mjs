@@ -74,14 +74,16 @@ const blocksOf = (r) => (r?.type === 'assistant' && Array.isArray(r.message?.con
 function asked(rows, skip, all = rows) {
   const lines = new Set();
   const dialogs = new Set();
-  // A dialog the owner never saw is not asked: another hook denied it, or the owner dismissed it.
-  const unseen = new Set(
-    all.flatMap((r) => (isToolResult(r) ? r.message.content.filter((c) => c?.type === 'tool_result' && c.is_error).map((c) => c.tool_use_id) : [])),
+  // Only a dialog the owner answered counts as asked. One denied by a hook or dismissed comes back as an
+  // error; one cut off by a restart never comes back at all (owner, 2026-12-06, Workflow 1.0: a restart
+  // lost the dialog and this rule then refused to show it again).
+  const answered = new Set(
+    all.flatMap((r) => (isToolResult(r) ? r.message.content.filter((c) => c?.type === 'tool_result' && !c.is_error).map((c) => c.tool_use_id) : [])),
   );
   for (const r of rows) {
     for (const b of blocksOf(r)) {
       if (b?.type === 'text') for (const l of questionLines(b.text)) lines.add(l);
-      if (b?.type === 'tool_use' && b.name === 'AskUserQuestion' && !(skip && b.id === skip) && !unseen.has(b.id)) for (const d of dialogKeys(b.input)) dialogs.add(d.key);
+      if (b?.type === 'tool_use' && b.name === 'AskUserQuestion' && !(skip && b.id === skip) && answered.has(b.id)) for (const d of dialogKeys(b.input)) dialogs.add(d.key);
     }
   }
   return { lines, dialogs };

@@ -12,7 +12,10 @@
  * One question per PR per head (owner, 2026-11-29: "why are you asking me again? this is a workflow
  * jank!"). The CLI keeps a ledger of every PR, head and card level it built a question for, and
  * leaves out a PR it already asked about at the same head and level; it asks again only when the
- * head or the level changed. With nothing new to ask it exits 1. A raise outcome is reported in one
+ * head or the level changed, or when a question was built but never answered (owner, 2026-12-06,
+ * Workflow 1.0: a dialog lost to a restart then blocked the PR for good). A built question is pending
+ * until `--answered <N…>` marks it; a pending entry stops blocking after PENDING_MS. With nothing new
+ * to ask it exits 1. A raise outcome is reported in one
  * line, never asked again: the PR waits for the owner's typed `merge #N`.
  *
  * It also refuses a PR whose CURRENT head the merge queue already ejected (owner, 2026-11-29, #3656): a
@@ -22,6 +25,7 @@
  * with GITHUB_TOKEN before it builds anything, and a read that fails refuses (exit 3).
  *
  * Usage: node tools/merge-question.mjs [--ledger <file>] [--dry-run] '<json>'   (or the JSON on stdin)
+ *        node tools/merge-question.mjs [--ledger <file>] --answered <N…>   (after the owner answers)
  *   input:  [{ "number": 3628, "head": "04e58ca", "title": "vault fix", "level": "VERY HIGH" }, …]
  *   output: the `questions` array for one AskUserQuestion call, as JSON; a line on stderr for each
  *           PR left out because it was already asked.
@@ -142,26 +146,41 @@ export function mergeQuestion(prs) {
 const HEAD = /^[0-9a-f]{7,40}$/i;
 const keyOf = (pr) => `#${pr.number}@${String(pr.head).slice(0, 7).toLowerCase()}`;
 
+/** How long a built but unanswered question blocks asking again: long enough to cover the dialog itself. */
+export const PENDING_MS = 30 * 60_000;
+
 /**
- * Split PRs into the ones to ask about and the ones already asked at this head and card level.
- * PURE: `ledger` is the parsed ledger object ({ "#N@sha7": { level, at } }).
+ * Split PRs into the ones to ask about and the ones already asked at this head and card level. An entry
+ * blocks when the owner answered it, or it is still pending and newer than PENDING_MS. An entry from before
+ * this rule (no `answered` field) counts as answered. PURE: `ledger` is the parsed ledger object
+ * ({ "#N@sha7": { level, at, answered } }); `now` is ms.
  * @returns {{ask: object[], skipped: {pr: object, at: string}[]}}
  */
-export function filterAsked(prs, ledger = {}) {
+export function filterAsked(prs, ledger = {}, now = Date.now()) {
   const ask = [];
   const skipped = [];
   for (const pr of prs) {
     const seen = ledger[keyOf(pr)];
-    if (seen && seen.level === levelOf(pr.level)) skipped.push({ pr, at: seen.at });
+    const blocks = seen && seen.level === levelOf(pr.level) && (seen.answered !== false || now - Date.parse(seen.at) < PENDING_MS);
+    if (blocks) skipped.push({ pr, at: seen.at });
     else ask.push(pr);
   }
   return { ask, skipped };
 }
 
-/** The ledger with these PRs recorded as asked at `at`. PURE. */
+/** The ledger with these PRs recorded as asked at `at`, pending until answered. PURE. */
 export function recordAsked(prs, ledger = {}, at = new Date().toISOString()) {
   const next = { ...ledger };
-  for (const pr of prs) next[keyOf(pr)] = { level: levelOf(pr.level), at };
+  for (const pr of prs) next[keyOf(pr)] = { level: levelOf(pr.level), at, answered: false };
+  return next;
+}
+
+/** The ledger with every pending entry for these PR numbers marked answered. PURE. */
+export function markAnswered(numbers, ledger = {}) {
+  const next = { ...ledger };
+  for (const [key, v] of Object.entries(next)) {
+    if (v.answered === false && numbers.includes(Number(key.slice(1, key.indexOf('@'))))) next[key] = { ...v, answered: true };
+  }
   return next;
 }
 
@@ -173,11 +192,31 @@ export function cli(argv, { stdin = () => fs.readFileSync(0, 'utf8'), readFile =
   const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
   let ledgerFile = path.join(root, '.scratch', 'merge-asked.json');
   let dry = false;
+  let answered = null;
   const rest = [];
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--ledger') ledgerFile = argv[++i];
     else if (argv[i] === '--dry-run') dry = true;
+    else if (argv[i] === '--answered') answered = [];
+    else if (answered && /^#?\d+$/.test(argv[i])) answered.push(Number(argv[i].replace('#', '')));
     else rest.push(argv[i]);
+  }
+  if (answered) {
+    if (!answered.length) {
+      err('merge-question: --answered needs the PR numbers the owner answered');
+      return 2;
+    }
+    let had = {};
+    try {
+      had = JSON.parse(readFile(ledgerFile));
+    } catch (e) {
+      if (e.code !== 'ENOENT') {
+        err(`merge-question: cannot read the ledger ${ledgerFile} (${e.message}); fix or delete it`);
+        return 2;
+      }
+    }
+    writeFile(ledgerFile, `${JSON.stringify(markAnswered(answered, had), null, 2)}\n`);
+    return 0;
   }
   let prs;
   try {
@@ -204,7 +243,7 @@ export function cli(argv, { stdin = () => fs.readFileSync(0, 'utf8'), readFile =
       return 2;
     }
   }
-  const { ask, skipped } = Array.isArray(prs) ? filterAsked(prs, ledger) : { ask: prs, skipped: [] };
+  const { ask, skipped } = Array.isArray(prs) ? filterAsked(prs, ledger, Date.parse(now())) : { ask: prs, skipped: [] };
   for (const { pr, at } of skipped) err(`merge-question: #${pr.number} was already asked at ${String(pr.head).slice(0, 7)} (${at}); it waits for the owner's typed merge #${pr.number}`);
   if (Array.isArray(prs) && prs.length && !ask.length) {
     err('merge-question: nothing new to ask: every PR was asked at this head and card level');

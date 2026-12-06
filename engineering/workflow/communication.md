@@ -113,9 +113,9 @@ sends the command center only these:
 
 | Gate | What it sends |
 |---|---|
-| **Card ready** | one line, `card ready #N <sha>`: the 🚦 card itself is on the PR, where the command center and the merge desk read it (`engineering/workflow/pre-merge-card.md` §Pre-merge card) |
-| **Blocker** | the one `🧱 blocker` line (`engineering/workflow/fleet.md` §Desks, "Blockers go to the command center") |
-| **Owner question** | the ❓ decision card, worded as on the PR (§Questions to the owner) |
+| **Card ready** | one line, `card ready #N <sha> <LEVEL>`: the 🚦 card itself is on the PR, where the command center and the merge desk read it (`engineering/workflow/pre-merge-card.md` §Pre-merge card) |
+| **Blocker** | the one `🧱 blocker` line, ten words at most (`engineering/workflow/fleet.md` §Desks, "Blockers go to the command center") |
+| **Owner question** | one line, `ask #N`: the ❓ decision card is on the PR, where the command center reads it for its next dialog (§Questions to the owner; owner, 2026-12-06, Workflow 1.0: "i love the cards, i hate the verbosity") |
 | **Rotate ready** | `rotate ready #N <sha>` (a desk with no PR: `rotate ready desk:<lane>`), once the brief is written and the baton released (`engineering/workflow/relay.md` §Relay, "Session rotation", step 1), so the command center starts the fresh session |
 | **Done** | `done` plus the output of `npm run done-check`, as the last post-merge step or once fully rotated (baton released first), in one message while the cache is warm; then it archives itself only as "Pinned desks, self-archiving workers" (`engineering/workflow/fleet.md` §Desks) allows |
 
