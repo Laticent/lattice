@@ -71,7 +71,7 @@ around the tokens.
 | Status | pass, warn, fail, info, muted: each an ink on the page and a solid; pass, warn and fail also a pale background (a reader MUST take info's and muted's as their ink at 10% over the surface) | `--pass` … `--mute`, `--pass-mark` … `--mute-mark`, `--pass-bg` `--fail-bg` `--warn-bg` |
 | Categories 1 to 12 | a **strong** color (a mark: a bar, a line, a box), a **pale** color (behind text only), and the ink on each | strong `--cat-N` under `--on-cat`; pale `--cat-N-pale` under `--on-cat-pale` |
 | Sequential ramp | nine steps from near the page to deep, each a color and the ink on it; the "no data" fill; four text tiers, the ramp's hue as words on the page | `--seq-1` … `--seq-9`, `--on-seq-1` … `--on-seq-9`; `--seq-empty`; `--seq-text-1` … `--seq-text-4` |
-| Diverging ramp | nine steps, two hues through a neutral middle (step 5), each a color and the ink on it; the "no data" fill | `--div-1` … `--div-9`, `--on-div-1` … `--on-div-9`; `--div-empty` |
+| Diverging ramp | nine steps, two hues through a neutral middle (step 5), each a color and the ink on it; the "no data" fill; on a ramp with no two hues, the ink of the marks that show the side of zero | `--div-1` … `--div-9`, `--on-div-1` … `--on-div-9`; `--div-empty`; `--div-1-mark` … `--div-9-mark` (not step 5) |
 | Code | the inline code ink, and the highlighting roles | `--code-inline`, `--syntax-*` |
 
 A category also carries two more tiers: `--cat-N-edge`, a mark that stands off the page under `--on-cat-edge` (deep
@@ -93,7 +93,11 @@ a ramp MUST map a step to a step. A ramp's steps SHOULD be evenly spaced in OKLa
 the light face and mirrored on the dark face, in one hue. The diverging ramp's two ends SHOULD be two real hues of the
 theme's own, never a gray, at one chroma so a gain and a loss read equally strong, and mirrored steps (1 and 9, 2 and 8,
 3 and 7, 4 and 6) SHOULD stand apart. A theme with no two hues (a grayscale palette) SHOULD build the diverging ramp in
-lightness alone, light below the middle and dark above it.
+lightness alone, by distance from zero: the middle nearest the page and both ends deepest, so mirrored steps are the
+same gray. Its side of zero is then drawn as marks, a minus on a shape below zero and a plus on one above it, wherever
+nothing else says the sign (a shape that prints no number, a map region); a reader MUST draw them whole, inside the
+shape, in `--div-N-mark`. Such a theme MUST declare `--div-N-mark` for every step but the middle, at 2:1 or more on its
+step (§4.3, Rule 2); a theme with two hues SHOULD NOT, and a reader MUST NOT show marks where the token is unset.
 
 **No data.** Each ramp names its "no data" fill: `--seq-empty` is what a map's land and a heatmap's empty cell paint
 on a sequential chart, and `--div-empty` on a diverging one. It is not a data step: every step of a ramp stands off its
@@ -126,6 +130,10 @@ A **composing** theme inherits the tokens of the theme it imports and MAY overri
 
 † OPTIONAL: a reader that finds it missing MUST paint a default, `--on-accent-soft` the value of `--accent` and
 `--accent-soft-body` the value of `--text-body`.
+
+**The diverging marks are owed by a gray ramp alone.** `--div-1-mark` … `--div-4-mark` and `--div-6-mark` …
+`--div-9-mark` are not in the table: a theme with no two hues MUST declare them (the ramp, above), and a theme with two
+hues SHOULD NOT (above).
 
 **Two inks on the inverse surface are OPTIONAL.** `--on-bg-inverse` is the text on `--bg-inverse` (a title or
 divider panel), and `--on-bg-inverse-muted` the chrome on it (header, footer, page number). A reader that finds the
@@ -185,7 +193,8 @@ object (WCAG 1.4.11).
    `--cat-N-pale`, and each `--on-seq-N` and `--on-div-N` on its step, `--seq-N` and `--div-N`, all nine. A pale color
    has no floor against the page, so it is a background for text, and a renderer MUST NOT paint it as a mark on the page. A text tier is text: each
    `--seq-text-N` MUST read at 4.5:1 or more on `--bg`. So is a status ink: each of `--pass` `--warn` `--fail`
-   `--info` `--mute` MUST read at 4.5:1 or more on `--bg` and on `--bg-alt`.
+   `--info` `--mute` MUST read at 4.5:1 or more on `--bg` and on `--bg-alt`. A diverging mark is a texture, not
+   text: each `--div-N-mark` a theme declares MUST stand 2:1 or more on its `--div-N`.
 3. **A ramp step is not "no data".** Each `--seq-N` MUST stand 1.25:1 or more off `--seq-empty`, and each `--div-N`
    1.25:1 or more off `--div-empty`, all nine, so the faintest class never sits on the land. `--div-empty` MUST stand
    1.15:1 or more off `--bg`, so a reader finds the land the dotted edge marks. `--seq-empty` has no floor against

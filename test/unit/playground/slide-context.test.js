@@ -60,48 +60,6 @@ describe('slideClassAt', () => {
 	});
 });
 
-describe('classDirectiveCompletion', () => {
-	test('completes the component name on the first token', async () => {
-		const { classDirectiveCompletion } = await load();
-		const spot = classDirectiveCompletion('<!-- _class: ti');
-		assert.equal(spot.kind, 'class');
-		assert.equal(spot.typed, 'ti');
-		assert.equal(spot.from, '<!-- _class: '.length);
-	});
-
-	test('offers the empty first token (for explicit Ctrl-Space)', async () => {
-		const { classDirectiveCompletion } = await load();
-		const spot = classDirectiveCompletion('<!-- _class: ');
-		assert.equal(spot.kind, 'class');
-		assert.equal(spot.typed, '');
-	});
-
-	test('switches to modifier completion after the component name', async () => {
-		const { classDirectiveCompletion } = await load();
-		const spot = classDirectiveCompletion('<!-- _class: map u');
-		assert.equal(spot.kind, 'modifier');
-		assert.equal(spot.name, 'map');
-		assert.equal(spot.typed, 'u');
-		assert.deepEqual(spot.present, []);
-	});
-
-	test('reports already-present modifiers so they can be excluded', async () => {
-		const { classDirectiveCompletion } = await load();
-		const spot = classDirectiveCompletion('<!-- _class: kpi dark ');
-		assert.equal(spot.kind, 'modifier');
-		assert.equal(spot.name, 'kpi');
-		assert.deepEqual(spot.present, ['dark']);
-		assert.equal(spot.typed, '');
-	});
-
-	test('stays quiet once the directive is closed (cursor past `-->`)', async () => {
-		const { classDirectiveCompletion } = await load();
-		assert.equal(classDirectiveCompletion('<!-- @meta{layout=map} --> '), null);
-		assert.equal(classDirectiveCompletion('## A heading'), null);
-		assert.equal(classDirectiveCompletion('- a bullet'), null);
-	});
-});
-
 describe('classOptions / modifierOptions', () => {
 	const catalog = [
 		{ name: 'map', bucket: 'chart', variants: ['us', 'world', 'highlight'], summary: 'A choropleth.' },
@@ -434,10 +392,10 @@ describe('inFencedLang / identifierBefore (Tier 3 — mermaid keywords)', () => 
 	});
 });
 
-describe('MERMAID_KEYWORDS — shared with the highlighter (Tier 3)', () => {
+describe('the Mermaid editor grammar\'s keywords — shared with the highlighter (Tier 3)', () => {
 	test('KW_DECLARE rebuilt from the shared list is byte-identical to the prior literal', async () => {
-		const { MERMAID_KEYWORDS } = await import('../../../docs/src/playground/grammar-vocab.js');
-		const built = `^(?:${MERMAID_KEYWORDS.declare.join('|')})(?![\\w$-])`;
+		const { editor } = await import('../../../lib/plugins/mermaid/mermaid.editor.mjs');
+		const built = `^(?:${editor.grammars.mermaid.keywords.declare.join('|')})(?![\\w$-])`;
 		const prior =
 			'^(?:action|callback|class|classDef|classDiagram|click|direction|erDiagram|flowchart|gantt|gitGraph|graph|journey|link|linkStyle|pie|requirementDiagram|sequenceDiagram|stateDiagram-v2|stateDiagram|style|subgraph)(?![\\w$-])';
 		assert.equal(built, prior);
@@ -469,22 +427,28 @@ describe('mapBasemapFor — world is the default basemap (regression)', () => {
 });
 
 describe('typeaheadContext — proactive popup entry classification', () => {
-	test('a bare `_class:` value position is the class context', async () => {
+	test('a bare record opening is the class context', async () => {
 		const { typeaheadContext } = await load();
-		const lines = ['<!-- _class: '];
-		assert.equal(typeaheadContext(getter(lines), 1, '<!-- _class: '), 'class');
+		const lines = ['<!-- @meta{'];
+		assert.equal(typeaheadContext(getter(lines), 1, '<!-- @meta{'), 'class');
 	});
 
-	test('a partial component name is still the class context', async () => {
+	test('a partial layout word is still the class context', async () => {
 		const { typeaheadContext } = await load();
-		const lines = ['<!-- _class: big'];
-		assert.equal(typeaheadContext(getter(lines), 1, '<!-- _class: big'), 'class');
+		const lines = ['<!-- @meta{big'];
+		assert.equal(typeaheadContext(getter(lines), 1, '<!-- @meta{big'), 'class');
 	});
 
-	test('a second token (after the component name + space) is the modifier context', async () => {
+	test('a field value is the modifier context', async () => {
 		const { typeaheadContext } = await load();
-		const before = '<!-- _class: bigfact ';
+		const before = '<!-- @meta{bigfact, class=';
 		assert.equal(typeaheadContext(getter([before]), 1, before), 'modifier');
+	});
+
+	test('a `_class:` comment is no completion context: the engine does not read it', async () => {
+		const { typeaheadContext } = await load();
+		const before = '<!-- _class: ';
+		assert.equal(typeaheadContext(getter([before]), 1, before), null);
 	});
 
 	test('past a closed directive (-->), there is no context', async () => {

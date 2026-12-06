@@ -5,8 +5,9 @@ import { figureLabel, figureSample, isFigureLang, MAX_FIGURE_CHARS } from './cha
 const FM = '---\ntheme: indaco\n---\n\n';
 
 describe('which fences are figures', () => {
-	it('knows the plugin fences, the deprecated plot alias and a slide', () => {
-		for (const l of ['mermaid', 'math', 'functionplot', 'latticeplot', 'lattice', 'Mermaid']) expect(isFigureLang(l), l).toBe(true);
+	it('knows the plugin fences and a slide, and not the pre-1.0 plot name', () => {
+		for (const l of ['mermaid', 'math', 'functionplot', 'lattice', 'Mermaid']) expect(isFigureLang(l), l).toBe(true);
+		expect(isFigureLang('latticeplot')).toBe(false);
 	});
 	it('leaves ordinary code, the edit protocol and prototype keys alone', () => {
 		for (const l of ['js', 'json', 'markdown', 'lattice-edit', 'toString', 'constructor', '__proto__', '']) expect(isFigureLang(l), l).toBe(false);
@@ -25,9 +26,6 @@ describe('figureSample', () => {
 	});
 	it('draws a plot on the content layout, the layout its plugin names for a figure alone', () => {
 		expect(figureSample('functionplot', '{ "data": [{ "fn": "x" }] }', '')).toMatch(/^<!-- @meta\{content\} -->\n\n```functionplot\n/);
-	});
-	it('maps the latticeplot alias onto functionplot', () => {
-		expect(figureSample('latticeplot', '{ "data": [{ "fn": "x^2" }] }', '')).toContain('```functionplot\n');
 	});
 	it('uses a fence longer than any run of backticks inside the body', () => {
 		const out = figureSample('mermaid', 'A["a ```b``` c"]', '') as string;

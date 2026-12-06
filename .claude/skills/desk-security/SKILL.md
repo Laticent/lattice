@@ -36,7 +36,7 @@ center, not this session.
    owner as "unconfirmed, here is what I traced"; it is never dismissed.
 3. **Fix.** A confirmed finding in a PR whose session is alive: message that session
    (it owns the fix). On `main`, or with no live owner: start a fix session from `main`
-   (tags `desk:security`, `origin:desk-security`) with the alert, the scenario and a
+   (`create_session` with `source_url`, brief by `send_message`: `workflow/communication.md` §Briefs, rules 3 and 4; tags `desk:security`, `origin:desk-security`) with the alert, the scenario and a
    test that fails before the fix. **The repo is public**: the fix session describes
    its PR, commits and test names neutrally ("escape X in Y", never how to exploit
    it), keeps the exploit scenario out of the PR body, the 🚦 and ❓ cards, the

@@ -44,7 +44,7 @@ describe('the part-4 readers search each character a bounded number of times', (
   test('narration and relationship: unclosed links and directives, blank runs', () => {
     linear('stripMdLinks', narration.__stripMdLinksForTest, (n) => '[a]('.repeat(n / 4));
     linear('stripMdLinks brackets', narration.__stripMdLinksForTest, (n) => `${'['.repeat(n - 1)}]`);
-    linear('stripMermaidDirectives', narration.__stripMermaidDirectivesForTest, (n) => '%%{'.repeat(n / 3));
+    linear('stripMermaidDirectives', narration.__narratorsForTest().find((n) => n.plugin === 'mermaid').stripDirectives, (n) => '%%{'.repeat(n / 3));
     linear('firstClause', relationship.firstClause, (n) => `${' '.repeat(n)}x`);
     linear('closePunctGaps', relationship.closePunctGaps, (n) => `${' '.repeat(n)}x`);
   });

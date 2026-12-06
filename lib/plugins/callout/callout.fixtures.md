@@ -137,7 +137,7 @@ callout: off
 - omits `legend--anchored`
 - omits `<code>@callout`
 
-## the pre-split spelling, a `@legend` span that pins a cell, still draws a callout
+## the pre-1.0 spelling, a `@legend` span that pins a cell, draws no callout
 
 ```markdown
 <!-- @meta{heatmap} -->
@@ -151,6 +151,4 @@ callout: off
 `@legend{{Dip, row=Jan, col=M1}}`
 ```
 
-- renders `class="legend legend--anchored"`
-- renders `>Dip</tspan>`
-- omits `<code>@legend`
+- omits `legend--anchored`

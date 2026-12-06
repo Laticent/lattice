@@ -66,13 +66,12 @@ test('resolveComposition: no bucket → Clean floor (safe for any rectangle)', (
   assert.equal(resolveComposition(null, 'portrait'), 'clean');
 });
 
-test('compositionFromClass: explicit author class wins; legacy aliases map', () => {
+test('compositionFromClass: an explicit author class wins; the pre-1.0 modes are no composition', () => {
   assert.equal(compositionFromClass('image statement'), 'statement');
   assert.equal(compositionFromClass('image gallery'), 'gallery');
   assert.equal(compositionFromClass('image full-bleed mirror'), 'full-bleed');
-  assert.equal(compositionFromClass('image full'), 'full-bleed');   // legacy alias
-  assert.equal(compositionFromClass('image contain'), 'gallery');  // legacy alias
-  assert.equal(compositionFromClass('image museum'), 'gallery');   // legacy alias
+  assert.equal(compositionFromClass('image full'), null);          // pre-1.0; lint rewrites it
+  assert.equal(compositionFromClass('image museum'), null);
   assert.equal(compositionFromClass('image'), null);               // no override → auto-resolve
   assert.equal(compositionFromClass('image mirror'), null);        // side hint, not a composition
 });

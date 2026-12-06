@@ -14,7 +14,7 @@ that any component can opt into.
 | `base.variants.css` | Universal opt-in variants — `dark`, `mirror`, `numbered`, `silent`, state markers, tone tokens. Composed via a slide's `@meta{class=…}`. |
 | `base.treatments.css` | 27 treatment utility classes — 12 tints (`tint-corner at-tl`, `tint-vignette`, etc.) and 11 marks (`mark-orbit`, `mark-seeds`, etc.) plus `no-treatment` — for peripheral atmospheric accents. |
 | `base.sketch.css` | The `sketch` **mode** (rendering hand) — a deck-wide hand-drawn skin (handwriting type, drawn boxes, and rough.js-drawn lines). Palette-blind; set via `drawing:` or `class:` / a slide's `@meta{class=sketch}`. |
-| `base.finish.css` | The `field` zone of the Finish family — 9 premium **stacked-layer** finish presets (`finish-atrium/meridian/strata/halo/ledger/nimbus/loom/savile/gallery`) on a per-role custom-property compositor (`--fin-wash`/`--fin-texture`/`--fin-mark`/`--fin-edge`), so layers combine by z-index instead of being either/or. `no-finish` (or back-compat `no-backdrop`) opts a slide out. **Rich-on-screen / safe-on-export:** each preset's slot DEFAULT is the richer "dissolving" screen look (directional fades to `transparent` — alpha the browser composites cleanly), with an `--fin-*-opaque` mirror holding the PDF-clean opaque value (every full-bleed fade ends on `var(--fin-canvas)`). One guarded block flips the slots to the opaque mirror for BOTH export paths — `@media print` (CLI vector PDF) and `.lattice-exporting` (the Studio html-to-image raster tags each section before capture) — so the screen is rich while every PDF/PPTX stays opaque-clean (an alpha area-fade bakes to a gray cloud in print-to-PDF). Both faces are palette-blind (`color-mix(var(--accent)/var(--fin-canvas))`), no masks, no `url()`; only the screen face uses alpha. **`--fin-canvas` is the surface THIS SLIDE paints** — `var(--bg)` by default, `--bg-inverse` on the frames that paint an inverse panel (`title`/`closing`/`divider`/`topic`), `var(--accent)` on the six accent covers (the five the splitter emits plus the shared `lat-split-cover`) in **every** mode, `var(--panel-fill)` on a `split-panel` cover carrying a category, and `var(--img-matte)`/`var(--scene-matte)` on the `image` and `scene` compositions that paint the matte — which is what keeps a finish from washing out a frame that paints its own canvas (#1656). It follows the frame **only where the frame actually keeps that canvas**, and after #2291 that is a question about `print` alone: `print` remaps the consumed tokens and `section.print` resets the surface, so a frame that loses the surface to it excludes it. `accent` / `no-spectrum` / `spectrum-<edge>` used to out-specify a frame's own rule and every arm here carried a mode-scoped group excluding them; none of the three was painting a canvas (each draws or removes a *bar* and restated the color while doing it), so they say `background-image` now and the exclusions are gone with them. The accent covers are **not** scoped to `dark` (they were until #2294): a cover paints `var(--accent)` in every mode, and the two arms differ only on print — `section.print` is bundled after the five component sheets and takes their field, while `section.lat-split-cover` is bundled after `section.print` and keeps it. Print has a **fourth** answer: `section.print[data-split-role="cover"]` de-floods any role-stamped cover to `var(--bg-inverse)`, so `--fin-canvas` mirrors it on the same stamp rather than on a frame class. `topic` differs by DOM shape AND by variant, so it takes three arms: `section.topic:not(:has(> ul.tile-track))` restates its canvas at (0,2,2), so a trackless topic holds it under everything, print included, and carries no condition at all; a topic carrying its track is back at (0,1,1) and loses it as `title` does; but `section.topic.fact` (0,2,1) restates it again and out-specifies `section.print` (0,1,1), so a **fact** slide keeps its inverse panel under print even when tracked — measured, `topic fact print` with the track is rgb(236,236,236) while the plain tracked arm was sending `--fin-canvas` to white. Selected deck-wide via the `finish:` register or per-slide via `@meta{class=finish finish-<name>}`. See `engineering/decisions/2026-06-30-finish-the-surface-layer.md`. |
+| `base.finish.css` | The `field` zone of the Finish family — 9 premium **stacked-layer** finish presets (`finish-atrium/meridian/strata/halo/ledger/nimbus/loom/savile/gallery`) on a per-role custom-property compositor (`--fin-wash`/`--fin-texture`/`--fin-mark`/`--fin-edge`), so layers combine by z-index instead of being either/or. `no-finish` opts a slide out. **Rich-on-screen / safe-on-export:** each preset's slot DEFAULT is the richer "dissolving" screen look (directional fades to `transparent` — alpha the browser composites cleanly), with an `--fin-*-opaque` mirror holding the PDF-clean opaque value (every full-bleed fade ends on `var(--fin-canvas)`). One guarded block flips the slots to the opaque mirror for BOTH export paths — `@media print` (CLI vector PDF) and `.lattice-exporting` (the Studio html-to-image raster tags each section before capture) — so the screen is rich while every PDF/PPTX stays opaque-clean (an alpha area-fade bakes to a gray cloud in print-to-PDF). Both faces are palette-blind (`color-mix(var(--accent)/var(--fin-canvas))`), no masks, no `url()`; only the screen face uses alpha. **`--fin-canvas` is the surface THIS SLIDE paints** — `var(--bg)` by default, `--bg-inverse` on the frames that paint an inverse panel (`title`/`closing`/`divider`/`topic`), `var(--accent)` on the six accent covers (the five the splitter emits plus the shared `lat-split-cover`) in **every** mode, `var(--panel-fill)` on a `split-panel` cover carrying a category, and `var(--img-matte)`/`var(--scene-matte)` on the `image` and `scene` compositions that paint the matte — which is what keeps a finish from washing out a frame that paints its own canvas (#1656). It follows the frame **only where the frame actually keeps that canvas**, and after #2291 that is a question about `print` alone: `print` remaps the consumed tokens and `section.print` resets the surface, so a frame that loses the surface to it excludes it. `accent` / `no-spectrum` / `spectrum-<edge>` used to out-specify a frame's own rule and every arm here carried a mode-scoped group excluding them; none of the three was painting a canvas (each draws or removes a *bar* and restated the color while doing it), so they say `background-image` now and the exclusions are gone with them. The accent covers are **not** scoped to `dark` (they were until #2294): a cover paints `var(--accent)` in every mode, and the two arms differ only on print — `section.print` is bundled after the five component sheets and takes their field, while `section.lat-split-cover` is bundled after `section.print` and keeps it. Print has a **fourth** answer: `section.print[data-split-role="cover"]` de-floods any role-stamped cover to `var(--bg-inverse)`, so `--fin-canvas` mirrors it on the same stamp rather than on a frame class. `topic` differs by DOM shape AND by variant, so it takes three arms: `section.topic:not(:has(> ul.tile-track))` restates its canvas at (0,2,2), so a trackless topic holds it under everything, print included, and carries no condition at all; a topic carrying its track is back at (0,1,1) and loses it as `title` does; but `section.topic.fact` (0,2,1) restates it again and out-specifies `section.print` (0,1,1), so a **fact** slide keeps its inverse panel under print even when tracked — measured, `topic fact print` with the track is rgb(236,236,236) while the plain tracked arm was sending `--fin-canvas` to white. Selected deck-wide via the `finish:` register or per-slide via `@meta{class=finish finish-<name>}`. See `engineering/decisions/2026-06-30-finish-the-surface-layer.md`. |
 
 ---
 
@@ -728,7 +728,7 @@ heading, never from bold. `lattice lint` flags a bold lead there
   as siblings (kpi.trajectory = top accent, decision = bottom accent).
 - Composes with `compare-prose` modifiers `chosen` / `decision` — the
   corner tag inherits the modifier's editorial signal.
-- **`card-tag-band` modifier** (formerly `banner-tag`) flips each card from a flush-corner tag
+- **`card-tag-band` modifier** flips each card from a flush-corner tag
   into a full-width header strip:
 
   ```markdown
@@ -1057,9 +1057,8 @@ The mirror of `dark`: forces this slide to a **light** canvas
 surface tokens resolve to the light side no matter what — inside a dark deck
 (`color-mode: dark`, a `-dark` theme, or a dark website mode) or not. Use it for a
 bright slide amid dark ones. Deck-wide color mode is the first-class `color-mode:`
-key (`light` · `dark` · `system` · `inherited` · `print` — the legacy
-`class: dark`/`light`/`print` is a deprecated alias, and **the key wins over it**:
-where a deck carries both, the alias is dropped, not merged). A per-slide
+key (`light` · `dark` · `system` · `inherited` · `print`; a color word in the deck-wide
+`class:` sets nothing). A per-slide
 `@meta{class=light}` wins over the deck-wide color mode, so light and dark slides can
 coexist. Light is already the default canvas, so `light` is only meaningful as an
 *override* of a darker context.
@@ -1385,8 +1384,7 @@ closing do), so an anchor needs no token. The title also drops the running heade
 (`"chrome": { "header": false }`, stamped as `no-header`; `with-header` brings it
 back). Why each anchor keeps or drops each band:
 `engineering/decisions/2026-11-08-anchor-chrome.md`. The class wins over the manifest, and the
-manifest wins over the deck. A `paginate` key in a slide's record does nothing, and `lattice lint` says what to write instead. The
-old `<!-- paginate: -->` and `<!-- _paginate: -->` comments are not read at all: each is a lint error.
+manifest wins over the deck. Nothing else sets a slide's page number.
 
 ```markdown
 <!-- @meta{content, class=no-pagination} -->
@@ -1787,7 +1785,7 @@ independently.
 ⚠️ **Not in the marp-vscode preview.** An Export-to-Marp bundle opened
 there shows no logo: the extension doesn't run the engine's plugins, and the
 runtime path, which covers exported HTML viewed in a browser, no-ops in the
-vscode-webview sandbox (fetch can't reach workspace files). Same constraint `class: dark` has — see
+vscode-webview sandbox (fetch can't reach workspace files). Same constraint `color-mode:` has — see
 `engineering/gotchas.md`.
 
 **Brand colors.** The `brand` color word (`logo: <file> brand`) puts `logo-brand` on the section.
@@ -1896,10 +1894,8 @@ run of them:
 <!-- @meta{closing} -->        ← …until one says otherwise
 ```
 
-**Color is the deck's `color-mode:` key, and it wins.** `class: dark` /
-`light` / `print` in front matter is the legacy alias for the same axis; when
-`color-mode:` is present, the alias is dropped rather than merged, so a
-half-migrated deck cannot render one canvas and bake its diagrams for another.
+**Color is the deck's `color-mode:` key.** A color word in the deck-wide `class:` sets
+nothing, so a deck cannot render one canvas and bake its diagrams for another.
 A per-slide `@meta{class=dark}` still wins for that slide, and a mid-deck
 `<!-- @meta{class=dark, carry} -->` still switches the canvas from there on.
 

@@ -52,18 +52,22 @@ test('every record field the engine reads is in the registry', async () => {
   assert.deepEqual([...Object.keys(META_FIELDS), ...CLASS_FIELDS, 'carry', 'pane', 'panes'].filter((k) => !listed(k)), []);
 });
 
-// EXTENDING §3: a retired name is reserved, and a name a major removes is a tombstone. Both lists only grow, and no
-// live key may take a reserved or tombstoned name. Failing arm: retire a key in lib/core/deck-settings.js without
-// adding it to reserved.json, or give a live row a reserved name, and this test names it.
-test('every retired front-matter key is reserved, and no live key takes a reserved or tombstoned name', () => {
+// EXTENDING §3: a name a 1.x registry retires is reserved, and a name a major removes is a tombstone. Both lists
+// only grow, and no live key may take a reserved or tombstoned name. Lattice 1.0 has retired nothing yet, so both
+// start empty; pre-1.0 names are the linter's (lib/authoring/retired-deck-keys.js), never a registry's.
+// Failing arm: mark a schema entry deprecated without reserving it, or give a live row a held name.
+test('every key the registry retires is reserved, and no live key takes a reserved, tombstoned or pre-1.0 name', () => {
   const { DECK_SETTINGS } = require('../../../lib/core/deck-settings');
+  const { RETIRED_DECK_KEYS } = require('../../../lib/authoring/retired-deck-keys.js');
   const reserved = JSON.parse(fs.readFileSync(path.join(ROOT, 'spec/conformance/registry/reserved.json'), 'utf8'));
   const tombstones = JSON.parse(fs.readFileSync(path.join(ROOT, 'spec/conformance/registry/tombstones.json'), 'utf8'));
   const held = new Set([...reserved.frontMatterKeys, ...tombstones.tombstones]);
-  const retired = DECK_SETTINGS.filter((s) => s.kind === 'retired').map((s) => s.key);
+  const retired = Object.entries(schema.properties).filter(([, p]) => p.deprecated).map(([k]) => k);
   assert.deepEqual(retired.filter((k) => !held.has(k)), [], 'A retired key goes into spec/conformance/registry/reserved.json, which only grows.');
-  const live = DECK_SETTINGS.filter((s) => s.kind !== 'retired').map((s) => s.key);
+  const live = DECK_SETTINGS.map((s) => s.key);
   assert.deepEqual(live.filter((k) => held.has(k)), [], 'A reserved or tombstoned name is never reused (EXTENDING §3).');
+  // While the linter's migration rules run, a live key named like a pre-1.0 one would be reported as old.
+  assert.deepEqual(live.filter((k) => RETIRED_DECK_KEYS.some((r) => r.key === k)), [], 'A live key reuses a pre-1.0 name the linter still migrates.');
 });
 
 // EXTENDING §3: a plugin Lattice ships keeps its name (LPM-1.0 §3.3 reserves it). Failing arm: rename or remove

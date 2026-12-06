@@ -2080,7 +2080,7 @@ function exportToMarpDoc() {
     '| `---` alone on a line between slides | This is the slide separator; front matter ends with one too |',
     '| `<!-- _class: NAME -->` at the top of each slide | Picks the layout. One per slide |',
     `| the ${numberWord(RUNTIME_SCRIPT_NAMES.length)} runtime \`<script>\` tags, at the **bottom** | Marp emits raw HTML in document order — at the top they land inside slide 1 and print as text |`,
-    '| `class: dark` for dark mode, **not** `color-mode:` | `class:` is Marp\'s own key. Lattice\'s richer registers are read by the full export pipeline, not by Marp |',
+    '| `color-mode: dark` in the settings block, for dark mode | Marp drops it from the front matter; the Lattice runtime reads the block |',
     '',
     'And one thing on the renderer\'s side: **`html: true`**. marp-core escapes raw HTML by',
     'default, which turns the deck\'s `<script>` tags into visible text and leaves every',
@@ -3337,7 +3337,7 @@ function layoutsDoc(files, cat) {
  * the registers, the notation) is now layouts.md, one link away.
  *
  * NOTHING HERE IS WRITTEN BY HAND THAT THE ENGINE ALREADY KNOWS. The front-matter keys come
- * from DECK_SETTINGS (a renamed key flows through; a retired one fails the build), each
+ * from DECK_SETTINGS (a renamed key flows through; a missing one fails the build), each
  * slide record is written by lib/core/meta-comment.mjs `metaClass`, the note names are
  * lib/core/meta-keys.mjs `NOTE_NAMES`, the skeletons and the layout lines come from
  * components.json, the canon is DECK_CANON_SHORT, the rules are `essentials()`, and the
@@ -3365,11 +3365,11 @@ const START_MODIFIER_GROUPS = ['mood', 'tone', 'insight'];
 /** The engine version the kit describes: packages/lattice/package.json, the published package. */
 const ENGINE_VERSION = require(path.join(ROOT, 'packages', 'lattice', 'package.json')).version;
 
-/** A deck front-matter key from DECK_SETTINGS, refusing one that is missing or retired. */
+/** A deck front-matter key from DECK_SETTINGS, refusing one that is missing. */
 function liveSetting(key) {
   const { DECK_SETTINGS } = require(path.join(ROOT, 'lib', 'core', 'deck-settings.js'));
   const row = DECK_SETTINGS.find((r) => r.key === key);
-  if (!row || row.kind === 'retired') throw new Error(`build-agent-kit: start.md teaches \`${key}:\`, which DECK_SETTINGS ${row ? 'marks retired' : 'does not list'}.`);
+  if (!row) throw new Error(`build-agent-kit: start.md teaches \`${key}:\`, which DECK_SETTINGS does not list.`);
   return row;
 }
 

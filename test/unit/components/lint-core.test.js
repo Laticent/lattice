@@ -1062,7 +1062,7 @@ describe('pagination: skip / hold in front matter are flagged rather than silent
   });
 
   test('a slide comment is not this rule: it is the retired-comment rule', () => {
-    const src = '---\npagination: true\n---\n\n# A\n\n---\n\n<!-- @meta{paginate=skip} -->\n\n## B.\n';
+    const src = '---\npagination: true\n---\n\n# A\n\n---\n\n<!-- _paginate: skip -->\n\n## B.\n';
     assert.equal(find(src), undefined);
     assert.equal(ruleFor(src, 'pagination-comment-retired')?.slide, 2);
   });
@@ -1075,7 +1075,7 @@ describe('pagination-comment-retired', () => {
   const deck = (body) => `---\nmarp: true\n---\n\n# A\n\n---\n\n${body}\n\n## B.\n`;
 
   test('`_paginate: true` is autofixable: on is the default', () => {
-    // The rule's machine fix deletes an old comment's line; the record form is the next test file's (`meta-record`).
+    // The rule's machine fix deletes the old comment's line. A record has no `paginate` field (`meta-record` reports one).
     const f = find(deck('<!-- _paginate: true -->'));
     assert.equal(f.severity, 'warning');
     assert.equal(f.slide, 2);
@@ -1089,25 +1089,25 @@ describe('pagination-comment-retired', () => {
   });
 
   test('`_paginate: false` on a content slide is NOT autofixable: the class must be added', () => {
-    const f = find(deck('<!-- @meta{layout=content} -->\n<!-- @meta{paginate=false} -->'));
+    const f = find(deck('<!-- @meta{layout=content} -->\n<!-- _paginate: false -->'));
     assert.equal(f.autofixable, undefined);
     assert.match(f.fix, /no-pagination/);
   });
 
   test('a copy quoted in a code sample on the same slide blocks the autofix, which would delete the copy', () => {
-    const f = find(deck('<!-- @meta{paginate=true} -->\n\n```md\n<!-- @meta{paginate=true} -->\n```'));
+    const f = find(deck('<!-- _paginate: true -->\n\n```md\n<!-- _paginate: true -->\n```'));
     assert.ok(f);
     assert.equal(f.autofixable, undefined);
   });
 
   test('on a deck numbered off, `_paginate: true` is the author asking for a number: add the class, no autofix', () => {
-    const f = find('---\nmarp: true\npagination: false\n---\n\n# A\n\n---\n\n<!-- @meta{paginate=true} -->\n\n## B.\n');
+    const f = find('---\nmarp: true\npagination: false\n---\n\n# A\n\n---\n\n<!-- _paginate: true -->\n\n## B.\n');
     assert.equal(f.autofixable, undefined);
     assert.match(f.fix, /with-pagination/);
   });
 
   test('`_paginate: true` on a bookend asks for the number its manifest drops: add with-pagination, no autofix', () => {
-    const f = find(deck('<!-- @meta{layout=closing} -->\n<!-- @meta{paginate=true} -->'));
+    const f = find(deck('<!-- @meta{layout=closing} -->\n<!-- _paginate: true -->'));
     assert.equal(f.autofixable, undefined);
     assert.match(f.fix, /with-pagination/);
     assert.match(f.message, /drops its number/);
@@ -1122,8 +1122,8 @@ describe('pagination-comment-retired', () => {
   });
 
   test('a plain `paginate:` comment is caught too, and a fenced one is not', () => {
-    assert.ok(find(deck('<!-- @meta{paginate=false, carry} -->')));
-    assert.equal(find(deck('```\n<!-- @meta{paginate=false} -->\n```')), undefined);
+    assert.ok(find(deck('<!-- paginate: false -->')));
+    assert.equal(find(deck('```\n<!-- paginate: false -->\n```')), undefined);
   });
 });
 

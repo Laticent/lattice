@@ -1,0 +1,11 @@
+{
+  "title": "A gray diverging ramp that names a mark ink for every step but the middle, each 2:1 or more on its step, conforms",
+  "spec": "THEME-1.0",
+  "section": "4.1",
+  "expect": {
+    "ok": true,
+    "blocked": false,
+    "errors": [],
+    "warnings": []
+  }
+}

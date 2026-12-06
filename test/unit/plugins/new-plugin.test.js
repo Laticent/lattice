@@ -54,6 +54,8 @@ describe('the plugin scaffold', () => {
         hasDispatch: fs.existsSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.dispatch.js`)),
         hasCheck: fs.existsSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.check.mjs`)),
         hasFigure: fs.existsSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.figure.mjs`)),
+        hasNarrate: fs.existsSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.narrate.js`)),
+        editorGrammars: Object.entries(JSON.parse(fs.readFileSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.manifest.json`), 'utf8')).contributes?.fences || {}).filter(([, d]) => d?.editor?.grammar === true).map(([f]) => f),
         stylesSource: fs.existsSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.styles.css`)) ? fs.readFileSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.styles.css`), 'utf8') : '',
         hasGlobalStyles: fs.existsSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.global.css`)),
         globalSource: fs.existsSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.global.css`)) ? fs.readFileSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.global.css`), 'utf8') : '',
@@ -116,11 +118,11 @@ describe('the plugin scaffold', () => {
 });
 
 describe('packages new plugin — the command', () => {
-  const taken = { plugins: ['math'], fences: ['functionplot', 'latticeplot'], languages: new Set(['json', 'tex']) };
+  const taken = { plugins: ['math'], fences: ['functionplot', 'fnplot'], languages: new Set(['json', 'tex']) };
   test('refuses a name that collides, and names the collision', () => {
     assert.match(nameRefusal('Bad_Name', taken), /not a plugin name/);
     assert.match(nameRefusal('math', taken), /already exists/);
-    assert.match(nameRefusal('latticeplot', taken), /already a fence/);
+    assert.match(nameRefusal('fnplot', taken), /already a fence/);
     assert.match(nameRefusal('json', taken), /code language/);
     // `mermaid` is the mermaid plugin's own fence since phase D, so the real command refuses it as one.
     assert.match(nameRefusal('mermaid', { ...taken, plugins: [...taken.plugins, 'mermaid'], fences: [...taken.fences, 'mermaid'] }), /already exists/);
