@@ -6,7 +6,7 @@
 // (engineering/decisions/2026-11-13-studio-autocomplete-audit.md, slice 1.)
 //
 //   • directive names    — `<!-- _hea…` → `_header`, `_focus`, …, the pane keys (`panes:`) and the four notes (`@say{`)
-//   • directive values   — `<!-- _paginate: ` → its register's words (the deck's register lists, passed in)
+//   • directive values   — `<!-- _logo: ` → its register's words (the deck's register lists, passed in)
 //   • fence language     — after ``` : the plugin fences (from the registry, loaded on first use), then code languages
 //   • `_focusStyle:`     — its enum values
 //   • `_focus:` axis     — narrowed by the slide's layout (`focusAxes`)
@@ -203,7 +203,7 @@ function focusAxisSource(catalog) {
 	};
 }
 
-// The value of a slide directive that is also a front-matter register (`<!-- _paginate: fa|`), from the same value
+// The value of a slide directive that is also a front-matter register (`<!-- _logo: br|`), from the same value
 // lists the front-matter completion reads (lib/front-matter-values.ts `registerValueLists`), so a slide's directive
 // and the deck's key offer the same words. Only a key the engine reads as a slide directive (meta-keys.mjs KNOWN_KEYS):
 // any other `<!-- key: … -->` is a speaker note, so offering words there would mislead. `class` has its own positional

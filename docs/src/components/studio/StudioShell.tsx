@@ -2884,11 +2884,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const setFinish = (value: string) => settingsWrite(`Finish → ${value}`, (s) => writeRegister(s, 'finish', value));
 	// The `drawing:` axis (how the slides are drawn — clean / sketch / sketch-headings), a sibling of finish.
 	const drawing = getFrontMatter(source, 'drawing') || 'clean';
-	// Writing it also drops a `mode:` line, the retired spelling the engine no longer reads (lint `key-renamed`).
-	const setDrawing = (value: string) => settingsWrite(`Mode → ${value}`, (s) => {
-		const withoutOld = writeFrontMatterLine(s, 'mode', null);
-		return writeFrontMatterLine(withoutOld, 'drawing', value === 'clean' ? null : value);
-	});
+	const setDrawing = (value: string) => settingsWrite(`Drawing → ${value}`, (s) => writeFrontMatterLine(s, 'drawing', value === 'clean' ? null : value));
 	// Chart motion — the deck-wide `motion:` default (off is the baseline; clears the key). A slide
 	// overrides it with a `motion-*` class in the slide drawer. Preview-only; export is untouched.
 	// Chart motion — three deck-wide axes (Play / Style / Speed), full parity with the front matter.
@@ -2966,13 +2962,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// Fit (`fit:`) — what the engine may do to make a slide fit: pack / heal / trim / report.
 	// lib/core/resolve-fit.js `fitPacks`; `pack` (measure and split) is the DEFAULT and writes no
 	// key, and every other level, `heal` included, is written by name (an absent key measures, so
-	// heal must be explicit). Writing it also drops a `guards:` line, the retired spelling the
-	// engine no longer reads (lint `key-renamed`).
+	// heal must be explicit).
 	const fit = activeFit(getFrontMatterName(source, 'fit')).name;
-	const setFit = (value: string) => settingsWrite(`Fit → ${value}`, (s) => {
-		const withoutOld = writeFrontMatterLine(s, 'guards', null);
-		return writeFrontMatterLine(withoutOld, 'fit', value === 'pack' ? null : value);
-	});
+	const setFit = (value: string) => settingsWrite(`Fit → ${value}`, (s) => writeFrontMatterLine(s, 'fit', value === 'pack' ? null : value));
 	// Deck-wide stamp SHAPE (`stamp-shape:`) and status SHAPE (`status-shape:`). These are the DECK
 	// halves of two axes whose per-slide overrides the slide Inspector has offered all
 	// along — the asymmetry the audit found. An absent key means the engine's own default
@@ -2980,11 +2972,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const stampShapeFM = getFrontMatter(source, 'stamp-shape') || '';
 	const setStampShapeFM = (value: string) => settingsWrite(`Stamp shape → ${value}`, (s) => writeFrontMatterLine(s, 'stamp-shape', value === DEFAULT_STAMP_SHAPE ? null : value));
 	const statusShapeFM = getFrontMatter(source, 'status-shape') || '';
-	// Writing it also drops a `tone:` line, the retired spelling the engine no longer reads (lint `key-renamed`).
-	const setStatusShapeFM = (value: string) => settingsWrite(`Tone shape → ${value}`, (s) => {
-		const withoutOld = writeFrontMatterLine(s, 'tone', null);
-		return writeFrontMatterLine(withoutOld, 'status-shape', value === DEFAULT_STATUS_SHAPE ? null : value);
-	});
+	const setStatusShapeFM = (value: string) => settingsWrite(`Status shape → ${value}`, (s) => writeFrontMatterLine(s, 'status-shape', value === DEFAULT_STATUS_SHAPE ? null : value));
 	// Pace (`pace:`) — how long a self-presenting deck holds on a new slide before it
 	// speaks. lib/core/resolve-pace.mjs; `natural` is the default, so it clears the key.
 	const pace = getFrontMatter(source, 'pace') || DEFAULT_PACE;
@@ -3307,11 +3295,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// through the preset-aware helpers (typography.ts).
 	const deckType = deckTypography(source);
 	const setDeckType = (value: string) => settingsWrite(`Typography → ${TYPOGRAPHY_OPTIONS.find((o) => o.value === value)?.label ?? value}`, (s) => withTypography(s, value));
-	// The retired `paginate:` line goes too: the engine ignores it, and lint calls it an error (`key-renamed`).
-	const togglePageNumbers = () => settingsWrite(pageNumbers ? 'Pagination off' : 'Pagination on', (s) => {
-		const withoutOld = writeFrontMatterLine(s, 'paginate', null);
-		return writeFrontMatterLine(withoutOld, 'pagination', pageNumbers ? 'false' : null);
-	});
+	const togglePageNumbers = () => settingsWrite(pageNumbers ? 'Pagination off' : 'Pagination on', (s) => writeFrontMatterLine(s, 'pagination', pageNumbers ? 'false' : null));
 	// Backdrop — the deck `backdrop:` register (lib/core/resolve-backdrop.js): restraint over
 	// whatever finish is applied, written as ONE line holding up to two words (strength, mask).
 	const deckBd = deckBackdrop(source);

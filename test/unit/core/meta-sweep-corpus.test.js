@@ -76,7 +76,7 @@ test('no shipped deck holds an old directive comment or a bare record, outside t
 test('the oracle sees every old spelling the sweep converted: a comment, a running global, a pane marker, a bare record', async () => {
   // THE FAILING ARM, kept as a test: each shape the sweep rewrote is found again when it is put back.
   const deck = (body) => [{ rel: 'probe.md', text: `---\ntheme: indaco\n---\n\n${body}\n\n# A\n` }];
-  for (const body of ['<!-- _class: kpi -->', '<!-- class: dark -->', '<!-- _footer: "Q3" -->', '<!-- _pane: list -->', '<!-- {layout=kpi} -->', '<!-- _paginate: false -->']) {
+  for (const body of ['<!-- _class: kpi -->', '<!-- class: dark -->', '<!-- _footer: "Q3" -->', '<!-- _pane: list -->', '<!-- {layout=kpi} -->']) {
     assert.ok((await oldSpellings(deck(body))).has('probe.md'), `${body} is an old spelling`);
   }
   for (const body of ['<!-- @meta{layout=kpi} -->', '<!-- @note{a note} -->', '<!-- a plain comment -->', '```md\n<!-- _class: kpi -->\n```']) {

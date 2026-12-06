@@ -1385,8 +1385,7 @@ closing do), so an anchor needs no token. The title also drops the running heade
 (`"chrome": { "header": false }`, stamped as `no-header`; `with-header` brings it
 back). Why each anchor keeps or drops each band:
 `engineering/decisions/2026-11-08-anchor-chrome.md`. The class wins over the manifest, and the
-manifest wins over the deck. A `paginate` key in a slide's record does nothing, and `lattice lint` says what to write instead. The
-old `<!-- paginate: -->` and `<!-- _paginate: -->` comments are not read at all: each is a lint error.
+manifest wins over the deck. Nothing else sets a slide's page number.
 
 ```markdown
 <!-- @meta{content, class=no-pagination} -->
