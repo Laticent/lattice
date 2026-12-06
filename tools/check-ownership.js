@@ -13589,10 +13589,10 @@ function checkAgentModelPinning(errors, dirs = {}) {
   }
 }
 
-function checkSkillFreshness(errors) {
-  if (!fs.existsSync(SKILLS_DIR)) return; // skills not present — nothing to guard
+function checkSkillFreshness(errors, dir = SKILLS_DIR) {
+  if (!fs.existsSync(dir)) return; // skills not present — nothing to guard
   for (const a of skillFreshnessAssertions()) {
-    const file = path.join(SKILLS_DIR, a.file);
+    const file = path.join(dir, a.file);
     if (!fs.existsSync(file)) {
       errors.push(`design/skills/${a.file} is missing — the skill-freshness gate expects it.`);
       continue;
@@ -13633,7 +13633,7 @@ function checkSkillFreshness(errors) {
   }
   // Every required core token must be NAMED in theme.md, so a token rename can't
   // silently rot the theme skill's teaching (its skeleton + required-list teach them).
-  const themeFile = path.join(SKILLS_DIR, 'theme.md');
+  const themeFile = path.join(dir, 'theme.md');
   if (fs.existsSync(themeFile)) {
     const themeSrc = fs.readFileSync(themeFile, 'utf8');
     const missing = REQUIRED_THEME_TOKENS.filter((t) => !themeSrc.includes(t));
@@ -13679,7 +13679,7 @@ function checkSkillFreshness(errors) {
   // wrapper in its CSS, and each must TEACH the unlayered convention (the word "unlayered").
   const CSS_AUTHORING_SKILLS = ['component.md', 'chart-component.md'];
   for (const skill of CSS_AUTHORING_SKILLS) {
-    const f = path.join(SKILLS_DIR, skill);
+    const f = path.join(dir, skill);
     if (!fs.existsSync(f)) continue;
     const src = fs.readFileSync(f, 'utf8');
     // Match any @layer BLOCK wrapper — `@layer {`, `@layer components {`, `@layer x {` —
