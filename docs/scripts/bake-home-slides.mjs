@@ -114,6 +114,11 @@ async function captureLive(browser, base, palette, mode) {
 	const trouble = [];
 	page.on('pageerror', (e) => trouble.push(`error: ${String(e?.message ?? e).split('\n')[0]}`));
 	page.on('requestfailed', (r) => trouble.push(`failed: ${r.url().replace(base, '')} (${r.failure()?.errorText ?? 'no reason'})`));
+	// An HTTP error is a finished response, so `requestfailed` does not always name it, and Chrome reports a module that got
+	// one as `net::ERR_ABORTED`. Name its status, which serveDist sets apart: 404 for a missing file, 500 for a failed read.
+	page.on('response', (r) => {
+		if (r.status() >= 400) trouble.push(`HTTP ${r.status()}${r.headers()['x-serve-dist-error'] ? ` ${r.headers()['x-serve-dist-error']}` : ''}: ${r.url().replace(base, '')}`);
+	});
 	const why = () => (trouble.length ? `\n  on the page:\n    ${[...new Set(trouble)].slice(-8).join('\n    ')}` : '');
 	page.on('console', (msg) => {
 		if (/theme CSS vars not resolved/.test(msg.text())) fallback = msg.text();
