@@ -56,7 +56,8 @@
        waits for the owner's word), and never a PR the owner stopped by name, or with "hold them"
        while it was in the merge question, until a new `merge #N`. Never a PR that changes what CLAUDE.md
        keeps for the owner: export and fonts, CI and hooks, the gate and the merge tools, the rule docs,
-       or security code (`AFK_NEVER` in the gate; each is also on `tools/merge-eligible.mjs`'s
+       security code, or a visual surface (layout and plugin code, any CSS, themes included, images, fonts
+       and the package files; owner, 2026-12-06: "Hold them for me") (`AFK_NEVER` in the gate; each is also on `tools/merge-eligible.mjs`'s
        never-merge list). Those come to the owner in the merge question as before.
      - **How it merges:** only through `node tools/arm-batch.mjs <N…> --arm` or GitHub's auto-merge, so
        the queue still builds every PR; a command holding any direct merge (`pulls/N/merge`,

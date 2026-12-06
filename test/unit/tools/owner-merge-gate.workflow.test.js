@@ -193,9 +193,13 @@ test('afk never merges what CLAUDE.md keeps for the owner, and merge-eligible re
   // A rename out of a kept path counts too.
   assert.match(g.decide(arm(3811), rows, pushedBefore, withFiles([{ filename: 'tools/x.mjs', previous_filename: 'tools/revert.mjs' }]), NOW), /waits for the owner/);
   assert.match(g.decide(arm(3811), rows, pushedBefore, withFiles([{ filename: 'lib/a.js' }], { filesIncomplete: true }), NOW), /cannot check/);
-  assert.equal(g.decide(arm(3811), rows, pushedBefore, withFiles([{ filename: 'lib/components/inventory/actors/actors.css' }, { filename: 'test/unit/x.test.js' }]), NOW), '', 'ordinary work merges');
+  assert.equal(g.decide(arm(3811), rows, pushedBefore, withFiles([{ filename: 'lib/core/deck-model.js' }, { filename: 'test/unit/x.test.js' }]), NOW), '', 'ordinary work merges');
+  // Visual surfaces and dependencies wait for the owner (owner, 2026-12-06, ❓ on #3867: "Hold them for me").
+  for (const f of ['lib/components/inventory/actors/actors.css', 'themes/cuoio/cuoio.css', 'lib/plugins/chart-family/kinds/bar/bar.transform.js', 'package.json', 'docs/package-lock.json', 'docs/public/hero.PNG']) {
+    assert.match(g.decide(arm(3811), rows, pushedBefore, withFiles([{ filename: f }]), NOW), new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), f);
+  }
   // Never looser than the retired safe-to-undo flow on these paths, except the files that list did not name.
-  for (const f of ['lib/export/pdf.js', 'lib/cli/x.js', 'lib/fonts/a.woff2', 'tools/arm-batch.mjs', 'tools/merge-question.mjs', 'engineering/workflow/merging.md', 'engineering/hard-rules.md', 'engineering/owner-profile.md', 'engineering/roles/command-center.md', 'lib/core/sanitize-html.js']) {
+  for (const f of ['themes/cuoio/cuoio.css', 'package.json', 'lib/components/a/a.css', 'lib/export/pdf.js', 'lib/cli/x.js', 'lib/fonts/a.woff2', 'tools/arm-batch.mjs', 'tools/merge-question.mjs', 'engineering/workflow/merging.md', 'engineering/hard-rules.md', 'engineering/owner-profile.md', 'engineering/roles/command-center.md', 'lib/core/sanitize-html.js']) {
     assert.ok(me.NEVER_PATHS.some((re) => re.test(f)), `merge-eligible keeps ${f} too`);
   }
 });

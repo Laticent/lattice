@@ -605,7 +605,9 @@ export const AFK_HOURS = 12;
 /**
  * Paths afk never merges, whatever the card says: what CLAUDE.md already keeps for the owner (owner,
  * 2026-12-06, card grader F1). Export and fonts (the QUALITY BAR's export sign-off); CI, hooks, the gate
- * and the merge tools, and the canonical rule docs (the SECOND FILTER); security code (#22). Each is also
+ * and the merge tools, and the canonical rule docs (the SECOND FILTER); security code (#22); and every
+ * visual surface: layout and plugin code, CSS (themes included), images, fonts and the package files, which
+ * change exported bytes (owner, 2026-12-06, ❓ on #3867: "Hold them for me"). Each is also
  * refused by tools/merge-eligible.mjs's NEVER_PATHS (a test holds that), so afk is never looser there than
  * the retired safe-to-undo flow.
  */
@@ -620,6 +622,11 @@ export const AFK_NEVER = [
   /^engineering\/roles\//,
   /^CLAUDE\.md$/,
   /sanitize/i,
+  // Visual surfaces and dependencies, as merge-eligible's NEVER_PATHS lists them (owner, 2026-12-06).
+  /^lib\/(components|base|plugins|finishes|tokens|theme|typography|layout|forms|motion|shared|exemplars|samples)\//,
+  /\.css$/i,
+  /\.(png|jpe?g|webp|gif|svg|pdf|pptx|woff2?|ttf|otf)$/i,
+  /(^|\/)package(-lock)?\.json$/i,
 ];
 /** The first changed path afk never merges, or ''. `files` is [{ filename, previous_filename }]. PURE. */
 export function afkPathReason(files) {
