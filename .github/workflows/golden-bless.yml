@@ -108,6 +108,7 @@ jobs:
 
       - name: Open (or update) the bless PR, post the digest, and turn on auto-merge
         env:
+          MERGE_STOP: ${{ vars.MERGE_STOP }}
           GH_TOKEN: ${{ secrets.AUTOMATION_PAT }}
           REPO: ${{ github.repository }}
           # No repo hooks while the token is in the environment: `npm ci` installed
@@ -197,7 +198,13 @@ jobs:
           # With a merge queue, gh prints "! The merge strategy for main is set by the merge queue" and exits 0
           # either way, so the step reads the PR back: a bless that should merge itself and is not armed,
           # queued or merged turns the run red instead of sitting open unseen.
-          if [ "$(jq -r .autoMerge .scratch/golden-bless/verdict.json)" = "true" ]; then
+          # The owner's full stop holds the bless too (owner, 2026-12-06, Workflow 1.0, option A): while the
+          # repository variable MERGE_STOP is set (tools/stop-merges.mjs sets it on a full stop and clears it
+          # on the owner's next merge word), the bless PR is not armed and an old arm is turned off.
+          if [ -n "${MERGE_STOP:-}" ]; then
+            echo "::notice::golden-bless: the owner's stop holds (MERGE_STOP is set); the bless PR waits for their merge word."
+            gh pr merge "$BLESS_BRANCH" --disable-auto || true
+          elif [ "$(jq -r .autoMerge .scratch/golden-bless/verdict.json)" = "true" ]; then
             gh pr merge "$BLESS_BRANCH" --auto --squash
             # Armed, queued or merged all count. GitHub CLEARS `auto_merge` once it queues the PR (measured on
             # #3259 2026-11-17: in the queue, `auto_merge: null`), so "queued" is read off the timeline: the

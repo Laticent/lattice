@@ -14,7 +14,12 @@
  *      land (UNVERIFIED that a draft stops a run in flight), so the answer there is `revert #N`.
  * A PR it drafted goes back with `npm run pr:ready -- <N>` and the owner's new word.
  *
+ * A full stop (no PR named) also sets the repository variable MERGE_STOP, which the nightly golden bless
+ * reads so it does not arm itself (owner, 2026-12-06, option A). `--clear` removes it: the command center
+ * runs that on the owner's next merge word.
+ *
  * Usage:  node tools/stop-merges.mjs [N…] [--repo owner/name] [--dry-run]
+ *         node tools/stop-merges.mjs --clear [--repo owner/name]
  * Exit codes: 0 done · 3 GitHub could not be read or written · 64 bad arguments.
  */
 import { execFile } from 'node:child_process';
@@ -29,14 +34,17 @@ export function parseArgs(argv) {
   const prs = [];
   let repo = DEFAULT_REPO;
   let dryRun = false;
+  let clear = false;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--dry-run') dryRun = true;
+    else if (a === '--clear') clear = true;
     else if (a === '--repo' && /^[\w.-]+\/[\w.-]+$/.test(argv[i + 1] || '')) repo = argv[++i];
     else if (/^#?\d+$/.test(a)) prs.push(Number(a.replace('#', '')));
     else throw new Error(`unexpected argument "${a}"; usage: node tools/stop-merges.mjs [N…] [--dry-run]`);
   }
-  return { prs: [...new Set(prs)], repo, dryRun };
+  if (clear && prs.length) throw new Error('--clear takes no PR numbers');
+  return { prs: [...new Set(prs)], repo, dryRun, clear };
 }
 
 /** True when a PR's timeline (oldest first) says it is in the merge queue now. PURE. */
@@ -51,8 +59,12 @@ export function plan(pr, events) {
   return { disarm: Boolean(pr.auto_merge), draft: inQueue(events) && !pr.draft };
 }
 
-/** Act on every PR. `io` = { get, pages, del, draft }, so a test drives it with stubs. Returns one line per PR touched. */
-export async function stopAll({ prs, repo, dryRun }, io) {
+/** Act on every PR. `io` = { get, pages, del, draft, setStop, clearStop }, so a test drives it with stubs. Returns one line per PR touched. */
+export async function stopAll({ prs, repo, dryRun, clear }, io) {
+  if (clear) {
+    if (!dryRun) await io.clearStop(repo);
+    return [`MERGE_STOP ${dryRun ? 'would be ' : ''}cleared: the nightly golden bless arms itself again`];
+  }
   const numbers = prs.length ? prs : (await io.pages(`repos/${repo}/pulls?state=open`)).map((p) => p.number);
   const lines = [];
   for (const n of numbers) {
@@ -66,6 +78,11 @@ export async function stopAll({ prs, repo, dryRun }, io) {
     lines.push(`#${n}: ${dryRun ? 'would be ' : ''}${did}`);
   }
   if (!lines.length) lines.push('nothing was armed or queued');
+  // A full stop holds the nightly golden bless too.
+  if (!prs.length) {
+    if (!dryRun) await io.setStop(repo);
+    lines.push(`MERGE_STOP ${dryRun ? 'would be ' : ''}set: the nightly golden bless will not arm itself until \`node tools/stop-merges.mjs --clear\``);
+  }
   lines.push('A PR the queue is already building may still land; if one does, `revert #N`.');
   return lines;
 }
@@ -82,7 +99,22 @@ async function main() {
   const write = (method) => async (endpoint) => {
     await execFileP('gh', ['api', '-X', method, endpoint]);
   };
-  const io = { get: reader.get, pages: reader.pages, del: write('DELETE'), draft: write('POST') };
+  const setStop = async (repo) => {
+    // Update the variable, or create it when it does not exist yet.
+    try {
+      await execFileP('gh', ['api', '-X', 'PATCH', `repos/${repo}/actions/variables/MERGE_STOP`, '-f', 'name=MERGE_STOP', '-f', 'value=1']);
+    } catch {
+      await execFileP('gh', ['api', '-X', 'POST', `repos/${repo}/actions/variables`, '-f', 'name=MERGE_STOP', '-f', 'value=1']);
+    }
+  };
+  const clearStop = async (repo) => {
+    try {
+      await execFileP('gh', ['api', '-X', 'DELETE', `repos/${repo}/actions/variables/MERGE_STOP`]);
+    } catch (err) {
+      if (!/404|Not Found/i.test(String(err.stderr || err.message))) throw err;
+    }
+  };
+  const io = { get: reader.get, pages: reader.pages, del: write('DELETE'), draft: write('POST'), setStop, clearStop };
   try {
     console.log((await stopAll(opts, io)).join('\n'));
   } catch (err) {

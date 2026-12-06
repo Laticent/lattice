@@ -52,7 +52,10 @@
      Workflow 1.0). It turns auto-merge off, and takes a PR waiting in the queue out of it by converting
      it to a draft: GitHub clears `auto_merge` once it queues a PR, so a bare disarm missed every PR
      waiting behind the build slots (red team, 2026-12-06). A PR the queue is already building may still
-     land (UNVERIFIED that a draft stops a run in flight); the answer there is `revert #N`.
+     land (UNVERIFIED that a draft stops a run in flight); the answer there is `revert #N`. A full stop
+     (no PR named) also sets the repository variable `MERGE_STOP`, so the nightly golden bless does not
+     arm itself; the command center runs `node tools/stop-merges.mjs --clear` on the owner's next merge
+     word (owner, 2026-12-06, option A).
      A stop reaches only the session it is typed in; a merge that already landed is undone only by a
      revert.
 
