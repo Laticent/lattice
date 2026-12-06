@@ -133,25 +133,47 @@ const SEE = {
   },
 };
 
-/** An ask that needs the owner to look at something: a sign-off, renders, screenshots, a look. */
-const LOOK = /\bsign[- ]?off\b|\b(?:look at|take a look|have a look)\b|\brenders\b|\bscreenshots?\b|\blight and dark\b/i;
+/**
+ * An ask that needs the owner to look at something: a sign-off; renders or screenshots; "look at",
+ * "look over", "look right"; light and dark; approving or reviewing an export, a render, a PDF or a
+ * deck; export bytes; a hold for another deck. The checker's sample asks (2026-12-06) are the tests.
+ */
+const LOOK = new RegExp(
+  [
+    String.raw`\bsign[- ]?off\b`,
+    String.raw`\b(?:look|looks|looking)\s+(?:at|over|right)\b`,
+    String.raw`\b(?:take|have)\s+a\s+look\b`,
+    String.raw`\brenders\b`,
+    String.raw`\bscreenshots?\b`,
+    String.raw`\blight and dark\b`,
+    String.raw`\b(?:approve|ok|okay|review|check)\s+the\s+(?:new\s+)?(?:export(?:ed)?|renders?|pdf|deck|screenshots?)\b`,
+    String.raw`\bexport(?:ed)?\s+bytes\b`,
+    String.raw`\bhold\b[^.?!]*\bfor\s+the\s+deck\b`,
+  ].join('|'),
+  'i',
+);
 
-/** The owner-facing ask texts of a 🚦 or ❓ card: what the owner is asked, never the evidence. PURE. */
+/**
+ * The owner-facing ask texts of a 🚦 or ❓ card: what the owner is asked or picks, never the evidence
+ * and never the agent's own next step (`raise_it`). PURE.
+ */
 function askTexts(card) {
-  if (card.card === 'pre-merge') return [card.ask, card.raise_it, card.ceiling?.takes].filter(Boolean);
+  if (card.card === 'pre-merge') return [card.ask, card.ceiling?.takes].filter((t) => typeof t === 'string');
   if (card.card === 'decision') {
+    // Runs before the schema check, so any shape may arrive: read only arrays and strings.
+    const list = (v) => (Array.isArray(v) ? v : []);
     return [
-      ...(card.decisions || []).flatMap((x) => [x.question, x.why]),
-      ...(card.defaults || []).map((x) => x.question),
-      ...(card.questions || []).map((x) => x.question),
-    ].filter(Boolean);
+      ...list(card.decisions).flatMap((x) => [x?.question, x?.why, ...list(x?.options).map((o) => o?.label)]),
+      ...list(card.defaults).map((x) => x?.question),
+      ...list(card.questions).map((x) => x?.question),
+    ].filter((t) => typeof t === 'string');
   }
   return [];
 }
 
 /** A card that asks the owner to look must say where: `see.session` and `see.renders`. PURE. */
 function lookErrors(card) {
-  if (card.see) return [];
+  if (card.see || !['pre-merge', 'decision'].includes(card.card)) return [];
   const asks = askTexts(card).filter((t) => LOOK.test(t));
   if (!asks.length) return [];
   return [
@@ -1521,7 +1543,7 @@ function renderCard(card, opts = {}) {
   }
   // A total and its parts must agree (tools/count-check.js; the #3572 card wrote 143 + 45 as 162).
   errors.push(...countErrors(collectStrings(card)));
-  if (!errors.length) errors.push(...lookErrors(card));
+  errors.push(...lookErrors(card));
   if (!errors.length && card.card === 'fleet') {
     card = withSessionTags(withTagMeters(withDeskTitles(card, opts.desks, errors), errors), errors);
     const linked = card.items.some((x) => x.pr || (x.children || []).some((k) => k.pr));

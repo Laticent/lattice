@@ -93,11 +93,17 @@ their tools are documented.
    - **the session** where the work lives, as its `https://claude.ai/code/session_…` link;
    - **the renders on the PR**: the worker publishes them (light and dark) as a claude.ai page with
      the `Artifact` tool, then posts a PR comment that links that page, so the owner reaches them from
-     GitHub on a phone. The ask links that comment.
+     GitHub on a phone. The ask links that comment. **Not a per-PR evidence branch**: images pushed to
+     a branch to show inline on GitHub are shared state the owner did not pick (2026-12-06, "A. A
+     claude.ai page"), so a renders branch is never pushed for an ask.
 
    Never "the renders are in the X session's chat". On a 🚦 or ❓ card the two links are its `see:`
-   block (`session`, `renders`), and `npm run card` refuses a card whose ask is a look (a sign-off,
-   renders, screenshots, "look at", light and dark) without it; the links print under the card's
+   block (`session`, `renders`), and `npm run card` refuses a card whose ask is a look without it.
+   **What counts as a look** (the one list; `LOOK` in `tools/agent-card.js`): a sign-off; renders or
+   screenshots; "look at", "look over" or "look right"; light and dark; approving, OK-ing, reviewing or
+   checking an export, a render, a PDF or a deck; export bytes; a hold for another deck. The card reads
+   only what the owner is asked or picks (a 🚦 card's `ask` and ceiling, a ❓ card's questions and option
+   labels), never the evidence or the agent's own `raise_it`. The links print under the card's
    fence, where they can be clicked. In the command center they go in the chat line before the
    dialog. **The command center sends back, never relays, a look ask that lacks either link**: one line
    to the worker, "add the session link and the renders comment, then send it again".

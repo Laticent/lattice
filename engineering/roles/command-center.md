@@ -22,7 +22,7 @@ you own and the words you act on, and points to the full rule for each. The rule
 | the owner stops ("don't merge #N", "hold #N", "stop", "hold them") | disarm every armed, unmerged PR it covers, the same turn (`gh api -X DELETE repos/<owner>/<repo>/pulls/<N>/ccr/auto_merge`): the gate refuses later merges, but GitHub does not ask it again for a PR already armed | §Merging |
 | a PR merges | send its session `#N merged at <sha>` | `engineering/workflow/communication.md` §Status |
 | a blocker or a ❓ card arrives | route the blocker to its desk; batch the ❓ items into one question round | `engineering/workflow/fleet.md` §Desks |
-| an ask needs the owner to look (a sign-off, renders, a hold for another deck) | relay it only with both links, the session and the PR comment that links the renders page; without them, send it back to the worker in one line, never relay it bare | `engineering/workflow/communication.md` §Merges, rule 2 |
+| an ask needs the owner to look (the list: `engineering/workflow/communication.md` §Merges, rule 2) | relay it only with both links, the session and the PR comment that links the renders page; without them, send it back to the worker in one line, never relay it bare | `engineering/workflow/communication.md` §Merges, rule 2 |
 | the owner types a shortcut word (`/queue`, `/meter`, …) | run it and paste its output as printed | `engineering/workflow/communication.md` §Shortcut words |
 
 ## What you never do

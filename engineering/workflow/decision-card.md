@@ -35,10 +35,10 @@ owner (the command center relaying a desk's card included):
 - never asks with a bare code. "D1 A or B", "W1 keep or rename" or "night D1" with no
   context break this rule, even in a summary list of what is still open. A list of
   open items names each in plain words ("which theme colors the 1.0 spec promises");
-- **says where to look when the answer needs a look** (an export sign-off, a render review, a
-  hold for another deck): the card's `see:` block names the session's link and the PR comment that
-  links the renders page, and `npm run card` refuses a look ask without it
-  (`engineering/workflow/communication.md` §Merges, rule 2);
+- **says where to look when the answer needs a look**: the card's `see:` block names the session's
+  link and the PR comment that links the renders page. What counts as a look, and which asks
+  `npm run card` refuses without it, is the one list in `engineering/workflow/communication.md`
+  §Merges, rule 2;
 - **writes the question so the dialog alone is enough.** The owner may see only the
   question dialog, often on a phone, with the chat behind it hidden. So the question and
   each option's description name the PR or session in words (what it is, not only `#N`),

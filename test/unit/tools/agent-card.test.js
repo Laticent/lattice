@@ -847,3 +847,30 @@ test('see takes only a claude.ai session link and a PR comment link; a card with
   const pm = load('pre-merge');
   assert.equal(renderCard({ ...pm, change: { ...pm.change, what: 'the renders now carry the deck name' } }).ok, true);
 });
+
+test('the look pattern catches the asks the checker found, and leaves ordinary asks alone', () => {
+  const asks = (question, label = 'merge it') => ({
+    card: 'decision',
+    subject: 'x',
+    decisions: [{ question, why: 'x', options: [{ label, gains: 'g', costs: 'c' }, { label: 'hold', gains: 'g', costs: 'c' }], recommend: label, because: 'b', default: 'd' }],
+  });
+  for (const q of [
+    'Approve the export?',
+    'Approve the exported PDF?',
+    'OK the new export bytes?',
+    'Review the render before it ships?',
+    'Can you look over the deck?',
+    'Does it look right on your phone?',
+    'Hold #3881 for the deck in #3870?',
+    'Sign off the light and dark renders?',
+  ]) {
+    assert.equal(agentCard.lookErrors(asks(q)).length, 1, q);
+  }
+  // An option the owner picks counts too.
+  assert.equal(agentCard.lookErrors(asks('Ship #3881?', 'sign off the export')).length, 1);
+  for (const q of ['Merge #3881?', 'Raise it first, or merge below VERY HIGH?', 'Merge the render path fix?', 'The card looks good; merge?']) {
+    assert.deepEqual(agentCard.lookErrors(asks(q)), [], q);
+  }
+  // raise_it is the agent's own next step, never an ask.
+  assert.deepEqual(agentCard.lookErrors({ ...load('pre-merge'), raise_it: 'light and dark renders of the demo deck' }), []);
+});
