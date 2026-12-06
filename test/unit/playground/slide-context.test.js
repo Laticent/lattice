@@ -392,10 +392,10 @@ describe('inFencedLang / identifierBefore (Tier 3 — mermaid keywords)', () => 
 	});
 });
 
-describe('MERMAID_KEYWORDS — shared with the highlighter (Tier 3)', () => {
+describe('the Mermaid editor grammar\'s keywords — shared with the highlighter (Tier 3)', () => {
 	test('KW_DECLARE rebuilt from the shared list is byte-identical to the prior literal', async () => {
-		const { MERMAID_KEYWORDS } = await import('../../../docs/src/playground/grammar-vocab.js');
-		const built = `^(?:${MERMAID_KEYWORDS.declare.join('|')})(?![\\w$-])`;
+		const { editor } = await import('../../../lib/plugins/mermaid/mermaid.editor.mjs');
+		const built = `^(?:${editor.grammars.mermaid.keywords.declare.join('|')})(?![\\w$-])`;
 		const prior =
 			'^(?:action|callback|class|classDef|classDiagram|click|direction|erDiagram|flowchart|gantt|gitGraph|graph|journey|link|linkStyle|pie|requirementDiagram|sequenceDiagram|stateDiagram-v2|stateDiagram|style|subgraph)(?![\\w$-])';
 		assert.equal(built, prior);
