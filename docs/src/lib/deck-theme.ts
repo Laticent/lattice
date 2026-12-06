@@ -14,8 +14,8 @@
 //     fallback for an un-themed deck. Changing the website palette never touches a
 //     self-themed deck; a deck's theme never touches the website chrome.
 //   • MODE (light/dark) — a SHARED axis: the site's light/dark drives a deck that
-//     doesn't pin its own. But an explicit deck-dark pin (`class: dark` deck-wide,
-//     a `<name>-dark` theme, or per-slide `<!-- _class: dark -->`, which is
+//     doesn't pin its own. But an explicit deck pin (`color-mode: dark|light`, a
+//     `<name>-dark` theme, or a slide's own `@meta{class=dark}`, which is
 //     section-scoped and already survives on its own) is authoritative and ignores
 //     the site mode.
 //
@@ -38,10 +38,6 @@ import frontMatterKey from '../../../lib/core/front-matter-key.js';
 /** The engine's preset lookup, through a DEFAULT import: front-matter-key.js is CommonJS outside the
  *  docs root, and Rollup resolves a default import off it, not named ones (deck-preset.ts does the same). */
 const PRESETS = frontMatterKey as unknown as { presetValue: (name: string, key: string) => string | null; frontMatterScalar: (raw: string) => string };
-
-/** The engine's color-axis class tokens (lib/core/color-mode.js `COLOR_MODE_TOKENS`): any one in a deck-wide
- *  `class:` pins the scheme, so a preset's recommended color mode yields to it. Case-sensitive, as the engine reads it. */
-const COLOR_AXIS = new Set(['dark', 'light', 'color-light', 'color-system', 'color-inherited', 'print']);
 
 function frontMatterBody(source: string): string {
 	const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(String(source ?? ''));
@@ -85,24 +81,11 @@ function presetRecommends(source: string, key: string): string | null {
 	return name ? PRESETS.presetValue(name, key) : null;
 }
 
-/** The deck-wide `class:` tokens (front matter), lowercased + split. Deck-wide
- *  `class: dark` propagates a `.dark` (section-scoped `color-scheme:dark`) onto
- *  every slide — an explicit deck-dark pin. */
-export function deckClassTokens(source: string): string[] {
-	const m = lastLine(CLASS_LINE, frontMatterBody(source));
-	if (!m) return [];
-	return stripQuotes(m[1]).trim().split(/\s+/).filter(Boolean);
-}
-
-/** `class:` and `color-mode:` at COLUMN 0 — the two registers the engine also WRITES
- *  (`--print`, the Studio's front-matter writer, the Export-to-Marp boundary), and
- *  every writer anchors there because an indented `class:` may be a key nested under
- *  another one or a line inside a `style: |` block scalar. `^\s*` matched those too,
- *  so this preview could pin a mode off a nested key the engine correctly ignores.
- *  Mirrors `topLevelFrontMatterValue` in lib/core/front-matter-key.js — which this
- *  module cannot import (Rollup will not read named exports off a CJS file outside
- *  the docs root), hence the mirrored spelling and this note. */
-const CLASS_LINE = /^class[ \t]*:[ \t]*(.*)$/gm;
+/** `color-mode:` at COLUMN 0, the way the engine and every writer (`--print`, the Studio's
+ *  front-matter writer, the Export-to-Marp boundary) read it: an indented key may be nested under
+ *  another one or sit inside a `style: |` block scalar. Mirrors `topLevelFrontMatterValue` in
+ *  lib/core/front-matter-key.js, which this module cannot import (Rollup will not read named
+ *  exports off a CJS file outside the docs root). */
 const COLOR_MODE_LINE = /^color-mode[ \t]*:[ \t]*(.*)$/gm;
 
 /** The LAST matching line: a repeated key reads as its last value, as the engine and
@@ -117,16 +100,15 @@ function lastLine(re: RegExp, body: string): RegExpMatchArray | null {
  *  (the band overrides the canvas). Mirrors lib/core/resolve-color-mode.js COLOR_MODE_NAMES. */
 export type ColorMode = 'light' | 'dark' | 'system' | 'inherited' | 'print';
 
-/** The deck's first-class `color-mode:` value (front matter), or null when it declares
- *  none. This SUPERSEDES the legacy `class: dark`/`class: light` color axis. */
+/** The deck's `color-mode:` value (front matter), or null when it declares none. A color word in the
+ *  deck-wide `class:` is pre-1.0 and sets nothing (lib/core/deck-class-register.js). */
 export function deckColorMode(source: string): ColorMode | null {
 	const m = lastLine(COLOR_MODE_LINE, frontMatterBody(source));
 	const own = m ? scalar(m[1]).trim() : '';
-	// The deck's preset answers only for an absent or empty key, and never over a scheme the deck pins
-	// in `class:` (any color-axis token) or names a `-dark` theme — lib/core/resolve-color-mode.js
-	// `deckColorModeValue`, which this mirrors.
-	const legacyPin = deckClassTokens(source).some((t) => COLOR_AXIS.has(t)) || /-dark$/.test(ownThemeName(source) ?? '');
-	const v = (own || (legacyPin ? '' : (presetRecommends(source, 'color-mode') ?? ''))).toLowerCase();
+	// The deck's preset answers only for an absent or empty key, and never over a `-dark` theme the deck
+	// names — lib/core/resolve-color-mode.js `deckColorModeValue`, which this mirrors.
+	const themePin = /-dark$/.test(ownThemeName(source) ?? '');
+	const v = (own || (themePin ? '' : (presetRecommends(source, 'color-mode') ?? ''))).toLowerCase();
 	return v === 'light' || v === 'dark' || v === 'system' || v === 'inherited' || v === 'print' ? v : null;
 }
 
@@ -135,9 +117,9 @@ export type ResolvedDeckTheme = {
 	palette: string;
 	/** Effective light/dark: the deck's pin when it has one, else the site mode. */
 	mode: 'light' | 'dark';
-	/** The deck pins dark (`color-mode: dark`, a `-dark` theme, or the legacy `class: dark`) — ignore site mode. */
+	/** The deck pins dark (`color-mode: dark` or a `-dark` theme) — ignore site mode. */
 	pinnedDark: boolean;
-	/** The deck pins light (`color-mode: light` or the legacy `class: light`) — ignore a dark site mode. */
+	/** The deck pins light (`color-mode: light`) — ignore a dark site mode. */
 	pinnedLight: boolean;
 	/** The deck's authored `color-mode:` value, or null. `system`/`inherited` don't PIN
 	 *  a light/dark side (the section tokens follow the OS / host); the drawer reflects it. */
@@ -203,18 +185,7 @@ export function resolveDeckTheme(
 		return { palette, mode, pinnedDark, pinnedLight, colorMode, fromDeck };
 	}
 
-	// Legacy fallback (no `color-mode:` key): the deck-wide `class: dark` / `class: light`
-	// alias + a `-dark` theme's implicit dark. One vocabulary shared with the per-slide
-	// `_class: dark` / `_class: light`. An explicit `class: light` wins over a `-dark`
-	// theme's implicit dark; a deck wouldn't sanely carry both, but if it does `dark` wins.
-	const tokens = new Set(deckClassTokens(source).map((t) => t.toLowerCase()));
-	const classDark = tokens.has('dark');
-	const classLight = tokens.has('light');
-	const pinnedDark = classDark || (darkTheme && !classLight);
-	const pinnedLight = classLight && !classDark;
-
-	const mode = pinnedDark ? 'dark' : pinnedLight ? 'light' : opts.siteMode;
-	// Surface the legacy alias as its color-mode equivalent so the drawer shows a value.
-	const legacyColorMode: ColorMode | null = classDark ? 'dark' : classLight ? 'light' : null;
-	return { palette, mode, pinnedDark, pinnedLight, colorMode: legacyColorMode, fromDeck };
+	// No `color-mode:` key: only a `-dark` theme pins a side (its implicit dark).
+	const pinnedDark = darkTheme;
+	return { palette, mode: pinnedDark ? 'dark' : opts.siteMode, pinnedDark, pinnedLight: false, colorMode: null, fromDeck };
 }

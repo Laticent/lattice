@@ -77,18 +77,15 @@ test('kernel: a preset theme keeps its case; each chart-finish key the deck writ
   });
 });
 
-test('kernel: the color mode yields to a scheme the deck pins the legacy way', () => {
+test('kernel: the color mode yields to the deck\'s own key and a -dark theme, never to a class word', () => {
   withProbe(() => {
     assert.equal(deckColorModeToken('preset: probe'), 'dark');
     assert.equal(readFrontMatterColorMode('---\npreset: probe\n---\n'), 'dark');
     assert.equal(deckColorModeToken('preset: probe\ncolor-mode: light'), 'color-light', 'the deck key wins');
-    assert.equal(deckColorModeToken('preset: probe\nclass: light'), '', '`class: light` pins the scheme; no recommendation overrides it');
-    assert.equal(deckColorModeToken('preset: probe\nclass: print'), '');
-    assert.equal(deckColorModeToken('preset: probe\ntheme: cuoio-dark'), '', 'a -dark theme pins the scheme too');
-    // Every color-axis class token pins it, not only the three legacy words: the engine refuses the
-    // whole axis once a mode resolves, and the Export-to-Marp rewrite reads only what the deck wrote.
+    assert.equal(deckColorModeToken('preset: probe\ntheme: cuoio-dark'), '', 'a -dark theme pins the scheme');
+    // A color word in the deck-wide `class:` is pre-1.0 and never stamped, so it pins nothing: the preset applies.
     for (const t of ['dark', 'light', 'print', 'color-light', 'color-system', 'color-inherited']) {
-      assert.equal(deckColorModeToken(`preset: probe\nclass: ${t} kpi`), '', `class: ${t}`);
+      assert.equal(deckColorModeToken(`preset: probe\nclass: ${t} kpi`), 'dark', `class: ${t}`);
     }
   });
   assert.equal(deckColorModeToken('class: light'), '', 'control');
@@ -178,9 +175,9 @@ test('engine: the preset stamps its color mode, hand, marks, backdrop and token 
       assert.ok(!cls.includes('sketch') && !cls.includes('chart-finish-etch') && !cls.includes('backdrop-40'), cls.join(' '));
       assert.ok(cls.includes('backdrop-80'), cls.join(' '));
     }
-    // A legacy `class: light` deck keeps its light canvas, and the class is not refused.
+    // A pre-1.0 `class: light` is refused: the preset's color mode applies (lint moves the word to `color-mode:`).
     for (const cls of classesOf(engine.render(deck(['preset: probe', 'class: light'])).html)) {
-      assert.ok(cls.includes('light') && !cls.includes('dark'), cls.join(' '));
+      assert.ok(cls.includes('dark') && !cls.includes('light'), cls.join(' '));
     }
   });
   // Control: the shipped presets stamp none of it.

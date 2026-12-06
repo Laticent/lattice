@@ -69,32 +69,31 @@ describe('lattice-engine: contract', () => {
   });
 
   test('applies `_class:` to the section and `class:` deck-wide (deckClassPropagate)', () => {
-    const md = '---\nclass: dark\n---\n\n# A\n\n---\n\n<!-- @meta{layout=title} -->\n\n# B\n';
+    const md = '---\nclass: compact\n---\n\n# A\n\n---\n\n<!-- @meta{layout=title} -->\n\n# B\n';
     const secs = profile(makeEngine().render(md, 'lattice').html);
     // `form` is the CHROME-HOSTING Frame's CSS hook, so the `title` bookend — a
     // SOVEREIGN Frame, one Cell and no chrome Cells — does not carry it. That both
     // slides compose as Form is stated on `data-form` / `data-frame`, asserted in
     // the arm below. Slide A names no component, so it takes the catch-all `content`
-    // layout (#1292) — `dark` is a modifier, not a layout, and a slide is never
+    // layout (#1292) — `compact` is a modifier, not a layout, and a slide is never
     // layout-less. Slide B named `title`, a real component.
-    assert.equal(secs[0].cls, 'chart-finish-pigment color-intensity-muted content dark form');
+    assert.equal(secs[0].cls, 'chart-finish-pigment color-intensity-muted compact content form');
     // The title's manifest drops the running header (`chrome.header: false`), stamped as the band's own
     // switch (lib/core/component-chrome.js).
-    assert.equal(secs[1].cls, 'chart-finish-pigment color-intensity-muted dark no-header title');
+    assert.equal(secs[1].cls, 'chart-finish-pigment color-intensity-muted compact no-header title');
   });
 
   test('per-slide color mode wins over the deck-wide one (light slide in a dark deck)', () => {
-    // A deck-wide `class: dark` with a per-slide `_class: light` override: the light
-    // slide must NOT also inherit the deck-wide `dark` (a `dark light` conflict) —
-    // deckClassPropagate drops the deck-wide color-mode token when the slide pins its
-    // own. Mirror case: `class: light` deck with a `_class: dark` slide.
+    // A `color-mode: dark` deck with a slide's own `light`: the light slide must NOT also inherit the deck's
+    // `dark` (a `dark light` conflict) — deckClassPropagate drops the deck token when the slide pins its own.
+    // Mirror case: a `color-mode: light` deck with a `dark` slide.
     const toks = (s) => new Set(s.cls.split(/\s+/).filter(Boolean));
-    const darkDeck = profile(makeEngine().render('---\nclass: dark\n---\n\n# A\n\n---\n\n<!-- @meta{class=light} -->\n\n# B\n', 'lattice').html);
+    const darkDeck = profile(makeEngine().render('---\ncolor-mode: dark\n---\n\n# A\n\n---\n\n<!-- @meta{class=light} -->\n\n# B\n', 'lattice').html);
     assert.ok(toks(darkDeck[0]).has('dark'));
     assert.ok(toks(darkDeck[1]).has('light') && !toks(darkDeck[1]).has('dark')); // per-slide wins, no "dark light"
-    const lightDeck = profile(makeEngine().render('---\nclass: light\n---\n\n# A\n\n---\n\n<!-- @meta{class=dark} -->\n\n# B\n', 'lattice').html);
-    assert.ok(toks(lightDeck[0]).has('light'));
-    assert.ok(toks(lightDeck[1]).has('dark') && !toks(lightDeck[1]).has('light')); // per-slide wins, no "light dark"
+    const lightDeck = profile(makeEngine().render('---\ncolor-mode: light\n---\n\n# A\n\n---\n\n<!-- @meta{class=dark} -->\n\n# B\n', 'lattice').html);
+    assert.ok(toks(lightDeck[0]).has('color-light'));
+    assert.ok(toks(lightDeck[1]).has('dark') && !toks(lightDeck[1]).has('color-light')); // per-slide wins, no "light dark"
   });
 
   test('pagination is on by default, a class opts a slide out, and a paginate comment is ignored', () => {

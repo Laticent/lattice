@@ -91,9 +91,8 @@ in the settings block, because Marp drops the front-matter key.
 | Whole deck dark, simplest theme swap | `theme: cuoio-dark` (or `indaco-dark`) |
 | One slide dark on a light deck | `<!-- @meta{class=dark} -->` on that slide |
 
-The first-class `color-mode:` key is the way. The legacy `class: dark`/`class: light`
-still works on a deck that sets nothing else — but where a deck carries both, **the key
-wins and the alias is dropped**, not merged. Default is light. Layout classes that always want a dark canvas
+`color-mode:` is the one deck-wide color setting; a color word in the deck-wide `class:`
+does nothing. Default is light. Layout classes that always want a dark canvas
 (`section.title`, `section.divider`, `section.closing`) keep their dark
 chrome regardless of the deck's color-scheme.
 

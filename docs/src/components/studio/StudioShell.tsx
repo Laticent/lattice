@@ -2802,13 +2802,11 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	};
 	const setRailWord = (axis: ProgressTrackAxis, v: string) =>
 		settingsWrite('Progress Track', (s) => writeRail(s, { [axis]: v === AUTO_VALUE ? undefined : v }));
-	// The DECK's own color mode — a deck-wide `class: dark` / `class: light` pin (the
-	// same `dark`/`light` canvas tokens the per-slide `_class:` uses). 'auto' = no pin,
-	// so the deck follows the website light/dark (the topbar Sun/Moon). Light/Dark are
-	// authoritative: the deck stays that way regardless of the site mode. This is the
-	// deck-scoped sibling of the website mode toggle — it writes front matter, saved
-	// with the deck. Resolution precedence lives in @/lib/deck-theme.
-	const deckClassList = deckScalar(source, 'class').split(/\s+/).filter(Boolean);
+	// The DECK's own color mode (`color-mode:`). 'auto' = no pin, so the deck follows the
+	// website light/dark (the topbar Sun/Moon). Light/Dark are authoritative: the deck stays
+	// that way regardless of the site mode. This is the deck-scoped sibling of the website mode
+	// toggle — it writes front matter, saved with the deck. Resolution precedence lives in
+	// @/lib/deck-theme.
 	// The deck's raw `theme:` (may be a `-dark` variant on an imported deck) and its
 	// base palette (darkness lives on the `class:` axis, not the theme name, in the UI).
 	const deckThemeRaw = deckScalar(source, 'theme');
@@ -2820,29 +2818,21 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// The deck's first-class `color-mode:` value — light/dark PIN a side, `system` follows
 	// the viewer's OS, `inherited` adopts the host (site/player) mode. It is the authored
 	// default the whole engine + every surface honors (2026-07-11-color-mode-frontmatter.md).
-	// A legacy `class: dark/light` or a `-dark` theme name is read as its equivalent so an
-	// imported deck still shows a value; a deck with none reads 'default' (the theme's own mode).
+	// A `-dark` theme name reads as dark; a deck with neither reads 'default' (the theme's own mode).
 	const rawColorMode = deckScalar(source, 'color-mode').toLowerCase();
 	const deckColorMode: 'default' | 'light' | 'dark' | 'system' | 'inherited' | 'print' =
 		rawColorMode === 'light' || rawColorMode === 'dark' || rawColorMode === 'system' || rawColorMode === 'inherited' || rawColorMode === 'print'
 			? rawColorMode
-			: deckClassList.includes('print')
-				? 'print'
-				: deckClassList.includes('dark') || /-dark$/.test(deckThemeRaw)
-					? 'dark'
-					: deckClassList.includes('light')
-						? 'light'
-						: 'default';
+			: /-dark$/.test(deckThemeRaw)
+				? 'dark'
+				: 'default';
 	const setDeckColorMode = (value: 'default' | 'light' | 'dark' | 'system' | 'inherited' | 'print') =>
 		settingsWrite(`Color mode → ${value === 'default' ? 'Theme default' : value}`, (s) => {
-			// `color-mode:` is the single home for deck color mode now. Normalize a `-dark`
-			// theme name to its base and clear the legacy `class: dark/light` alias, so the
-			// theme name and the deprecated axis can never disagree with the key.
+			// `color-mode:` is the single home for deck color mode. Normalize a `-dark` theme name
+			// to its base, so the theme name can never disagree with the key.
 			const t = (getFrontMatter(s, 'theme') || '').trim();
 			const normalized = /-dark$/.test(t) ? writeFrontMatterLine(s, 'theme', t.replace(/-dark$/, '')) : s;
-			// Also clear a legacy `class: print` so the key is the single source of truth.
-			const cleared = removeClassTokens(normalized, 'dark light print');
-			return writeFrontMatterLine(cleared, 'color-mode', value === 'default' ? null : value);
+			return writeFrontMatterLine(normalized, 'color-mode', value === 'default' ? null : value);
 		});
 	// Icon + label for the current color-mode value (shared by the trigger + the menu).
 	const COLOR_MODE_META: Record<'default' | 'light' | 'dark' | 'system' | 'inherited' | 'print', { label: string; icon: React.ReactNode }> = {
@@ -2864,13 +2854,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			// a canvas — so swapping the palette never silently drops the deck's darkness.
 			// The menu only offers base names, so `name` itself is never `-dark`.
 			//
-			// It writes the KEY, not the legacy `class: dark`: that alias is refused whenever
-			// `color-mode:` is set (lib/core/deck-class-register.js), so stamping it would be a
-			// no-op on exactly the decks most likely to be re-themed — and `color-mode:` is
-			// already "the single home for deck color mode" per setDeckColorMode above.
+			// It writes the KEY, `color-mode:`, the single home for deck color mode.
 			const cur = (getFrontMatter(s, 'theme') || '').trim();
-			const hasCanvasPin = !!(getFrontMatter(s, 'color-mode') || '').trim()
-				|| deckClassList.includes('dark') || deckClassList.includes('light');
+			const hasCanvasPin = !!(getFrontMatter(s, 'color-mode') || '').trim();
 			if (/-dark$/.test(cur) && !hasCanvasPin) out = writeFrontMatterLine(out, 'color-mode', 'dark');
 			return writeFrontMatterLine(out, 'theme', name);
 		});
@@ -4811,7 +4797,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// DOES carry `theme:` front matter owns its palette: it renders in that theme
 	// regardless of the website picker, and flipping the picker never restyles it.
 	// Mode (light/dark) stays a shared axis, except an explicit deck-dark pin
-	// (`class: dark`, a `-dark` theme) wins over the site mode. resolveDeckTheme
+	// (`color-mode:`, a `-dark` theme) wins over the site mode. resolveDeckTheme
 	// (deck-theme.ts) is the one place that precedence lives; here we map its result
 	// onto DeckPreview/Present's paletteOverride / extraTheme / modeOverride props.
 	// In a live session the SESSION's look stands in for this browser's site palette and mode, so every
@@ -4837,7 +4823,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			return { paletteOverride: r.palette, extraTheme: saved ? { name: saved.name, css: saved.css } : undefined, modeOverride };
 		}
 		// Un-themed deck → adopt the website palette (the saved-theme CSS path is the
-		// existing activeTheme/extraTheme behavior). A `class: dark` on an un-themed
+		// existing activeTheme/extraTheme behavior). A `color-mode: dark` on an un-themed
 		// deck still pins dark via modeOverride. Live: the session's built-in palette, by name.
 		if (look) {
 			// The session's palette is a built-in, or a saved theme the host shared with its record.

@@ -195,17 +195,17 @@ describe('deck linter', () => {
     }
   });
 
-  test('a deck-wide `class: dark` is not nudged; once `color-mode:` is set it is refused', () => {
-    // `deprecated-class-color-mode` was deleted (2026-10-06): the alias still works, so the
-    // nudge flagged a deck that rendered as asked.
-    const alone = lintText('---\ntheme: indaco\nclass: dark\n---\n\n## H.\n', { vocab });
-    assert.equal(alone.filter((x) => /color-mode/.test(x.rule)).length, 0);
-    // Once the key is present the alias is REFUSED — a behavior change, so a warning.
-    const half = lintText('---\ntheme: indaco\nclass: dark\ncolor-mode: light\n---\n\n## H.\n', { vocab });
-    const refused = half.find((x) => x.rule === 'deck-wide-component');
-    assert.ok(refused, 'a superseded alias is flagged');
-    assert.equal(refused.severity, 'warning');
-    assert.match(refused.message, /ignored because `color-mode: light` is set/);
+  // Pre-1.0 migration rule. Failing arm: drop the color branch from findRefusedDeckClass and both decks lint clean.
+  test('a color word in the deck-wide `class:` is an error whose fix moves it to `color-mode:`', () => {
+    const alone = lintText('---\ntheme: indaco\nclass: dark\n---\n\n## H.\n', { vocab }).find((x) => x.rule === 'deck-class-color-mode');
+    assert.ok(alone);
+    assert.equal(alone.severity, 'error');
+    assert.equal(alone.autofixable, true);
+    assert.match(alone.fix, /color-mode: dark/);
+    const half = lintText('---\ntheme: indaco\nclass: dark\ncolor-mode: light\n---\n\n## H.\n', { vocab }).find((x) => x.rule === 'deck-class-color-mode');
+    assert.ok(half, 'beside the key it is flagged too');
+    assert.match(half.message, /`color-mode: light` sets the deck's color/);
+    assert.equal(half.autofixable, true);
   });
 
   test('warns when the deck-wide `class:` names a COMPONENT — every slide would be that layout', () => {
@@ -228,15 +228,10 @@ describe('deck linter', () => {
       .filter((x) => x.rule === 'deck-wide-component').length, 0);
   });
 
-  test('warns on `class: print` under a `color-mode:` key — the paper canvas is dropped, not merged', () => {
-    const found = lintText('---\ntheme: indaco\ncolor-mode: dark\nclass: print\n---\n\n## H.\n', { vocab })
-      .find((x) => x.rule === 'deck-wide-component');
-    assert.ok(found, 'the superseded print token is flagged');
-    assert.equal(found.classToken, 'print');
-    assert.match(found.message, /`print` is ignored because `color-mode: dark` is set/);
-    // Without the key, `class: print` is the supported legacy spelling — silent.
-    assert.equal(lintText('---\ntheme: indaco\nclass: print\n---\n\n## H.\n', { vocab })
-      .filter((x) => x.rule === 'deck-wide-component').length, 0);
+  test('`class: print` is the same pre-1.0 color word, and never a deck-wide component', () => {
+    const found = lintText('---\ntheme: indaco\ncolor-mode: dark\nclass: print\n---\n\n## H.\n', { vocab });
+    assert.equal(found.find((x) => x.rule === 'deck-class-color-mode')?.classToken, 'print');
+    assert.equal(found.filter((x) => x.rule === 'deck-wide-component').length, 0);
   });
 
   test('warns on an unrecognized `stamp-shape:` (state-marker shape) value; accepts the shapes', () => {

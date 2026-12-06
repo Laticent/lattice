@@ -116,8 +116,7 @@ and the Studio agree by construction.
 hand), `chart-finish:`, `color-intensity:` and `backdrop:`. None of the four shipped presets does yet; the presets that
 use them arrive with the deck-preset work
 (`engineering/decisions/2026-11-20-deck-preset-study.md`). A recommendation is weaker than
-anything the author writes: the deck's own key wins, a deck-wide `class: dark`, `light` or
-`print` or a `-dark` theme keeps its color mode, and the Studio never removes your `theme:` or
+anything the author writes: the deck's own key wins, a `-dark` theme keeps its color mode, and the Studio never removes your `theme:` or
 `color-mode:` when you pick a preset or press Reset. In the Studio and the Playground, **Auto**
 follows the preset's recommendation and says so (`Auto — Cuoio (preset)`); pick another value to
 override it. Export to Marp writes a recommended

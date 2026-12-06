@@ -1057,9 +1057,8 @@ The mirror of `dark`: forces this slide to a **light** canvas
 surface tokens resolve to the light side no matter what — inside a dark deck
 (`color-mode: dark`, a `-dark` theme, or a dark website mode) or not. Use it for a
 bright slide amid dark ones. Deck-wide color mode is the first-class `color-mode:`
-key (`light` · `dark` · `system` · `inherited` · `print` — the legacy
-`class: dark`/`light`/`print` is a deprecated alias, and **the key wins over it**:
-where a deck carries both, the alias is dropped, not merged). A per-slide
+key (`light` · `dark` · `system` · `inherited` · `print`; a color word in the deck-wide
+`class:` sets nothing). A per-slide
 `@meta{class=light}` wins over the deck-wide color mode, so light and dark slides can
 coexist. Light is already the default canvas, so `light` is only meaningful as an
 *override* of a darker context.
@@ -1786,7 +1785,7 @@ independently.
 ⚠️ **Not in the marp-vscode preview.** An Export-to-Marp bundle opened
 there shows no logo: the extension doesn't run the engine's plugins, and the
 runtime path, which covers exported HTML viewed in a browser, no-ops in the
-vscode-webview sandbox (fetch can't reach workspace files). Same constraint `class: dark` has — see
+vscode-webview sandbox (fetch can't reach workspace files). Same constraint `color-mode:` has — see
 `engineering/gotchas.md`.
 
 **Brand colors.** The `brand` color word (`logo: <file> brand`) puts `logo-brand` on the section.
@@ -1895,10 +1894,8 @@ run of them:
 <!-- @meta{closing} -->        ← …until one says otherwise
 ```
 
-**Color is the deck's `color-mode:` key, and it wins.** `class: dark` /
-`light` / `print` in front matter is the legacy alias for the same axis; when
-`color-mode:` is present, the alias is dropped rather than merged, so a
-half-migrated deck cannot render one canvas and bake its diagrams for another.
+**Color is the deck's `color-mode:` key.** A color word in the deck-wide `class:` sets
+nothing, so a deck cannot render one canvas and bake its diagrams for another.
 A per-slide `@meta{class=dark}` still wins for that slide, and a mid-deck
 `<!-- @meta{class=dark, carry} -->` still switches the canvas from there on.
 

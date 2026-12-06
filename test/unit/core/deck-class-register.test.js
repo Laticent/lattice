@@ -30,11 +30,12 @@ describe('deck-class register — refusals', () => {
     assert.equal(deckClassRefusal('content', ''), 'component');
   });
 
-  test('a color-axis token is refused only when `color-mode:` is set', () => {
-    assert.equal(deckClassRefusal('dark', ''), null);
+  // Failing arm: restore the old `colorModeToken &&` guard and the two `''` rows fail.
+  test('a color-axis token is always refused: `color-mode:` is the deck\'s only color setting', () => {
+    assert.equal(deckClassRefusal('dark', ''), 'color-mode');
     assert.equal(deckClassRefusal('dark', 'color-light'), 'color-mode');
     assert.equal(deckClassRefusal('print', 'dark'), 'color-mode');
-    assert.equal(deckClassRefusal('print', ''), null);
+    assert.equal(deckClassRefusal('print', ''), 'color-mode');
   });
 
   test('everything else is admitted — a modifier, a variant, an unknown token', () => {
@@ -62,9 +63,8 @@ describe('deck-class register — refusals', () => {
     const fm = 'marp: true\ncolor-mode: light\nclass: dark kpi no-note';
     assert.deepEqual(deckClassTokensFromFrontMatter(fm), ['no-note']);
     assert.deepEqual(deckClassRefusalsFromFrontMatter(fm).map((r) => r.token), ['dark', 'kpi']);
-    // …and with no `color-mode:` the alias survives, so a deck that never migrated
-    // renders exactly as it always did.
-    assert.deepEqual(deckClassTokensFromFrontMatter('marp: true\nclass: dark no-note'), ['dark', 'no-note']);
+    // …and with no `color-mode:` the color word is refused all the same (lint moves it to the key).
+    assert.deepEqual(deckClassTokensFromFrontMatter('marp: true\nclass: dark no-note'), ['no-note']);
   });
 });
 
@@ -143,8 +143,8 @@ describe('deck-class register — the export boundary', () => {
     assert.match(withSanitizedDeckClass(src), /style: \|\n {2}class: kpi\nclass: safe\n/);
   });
 
-  test('an INDENTED `color-mode:` does not supersede the alias', () => {
-    const src = '---\nfoo:\n  color-mode: light\nclass: dark\n---\n\n## S\n';
+  test('an INDENTED `color-mode:` is not the register, and changes nothing', () => {
+    const src = '---\nfoo:\n  color-mode: light\nclass: no-note\n---\n\n## S\n';
     assert.equal(withSanitizedDeckClass(src), src, 'a nested key is not the deck register');
   });
 
@@ -161,9 +161,9 @@ describe('deck-class register — the export boundary', () => {
     // the author's real `class: dark` superseded, and dropped it — while the export
     // writer, anchored at column 0, saw no `color-mode:` at all and kept `dark` in
     // the bytes. One source, two decks, which is the whole failure this change ends.
-    const fm = 'foo:\n  color-mode: light\nclass: dark';
+    const fm = 'foo:\n  color-mode: light\nclass: no-note';
     assert.equal(deckColorModeToken(fm), '', 'a nested `color-mode:` is not the deck register');
-    assert.deepEqual(deckClassTokensFromFrontMatter(fm), ['dark'], 'so it supersedes nothing');
+    assert.deepEqual(deckClassTokensFromFrontMatter(fm), ['no-note'], 'so it supersedes nothing');
     // …and the export boundary agrees, byte for byte.
     const src = `---\n${fm}\n---\n\n## S\n`;
     assert.equal(withSanitizedDeckClass(src), src);
@@ -185,9 +185,9 @@ describe('deck-class register — the export boundary', () => {
     }
     const top = '---\nmarp: true\nclass: print\n---\n\n## A\n';
     assert.equal(parseFrontMatter(top).directives.class, 'print');
-    assert.equal(deckPrintBand(top), true);
-    // …and `color-mode:` still supersedes it.
-    assert.equal(deckPrintBand('---\ncolor-mode: light\nclass: print\n---\n\n## A\n'), false);
+    // A color word in the deck-wide `class:` is the pre-1.0 way, and never a print band; `color-mode:` is.
+    assert.equal(deckPrintBand(top), false);
+    assert.equal(deckPrintBand('---\ncolor-mode: print\n---\n\n## A\n'), true);
     // A deck naming no color axis at all is not a print deck.
     assert.equal(deckPrintBand('---\nclass: dark\n---\n\n## A\n'), false);
   });
@@ -198,24 +198,24 @@ describe('deck-class register — the export boundary', () => {
     // refused `kpi`. The owner ruled last-wins (the least astonishing reading, and js-yaml's), and
     // `lint:deck` warns on the repeat (`duplicate-key`). All three now read the same line.
     const { parseFrontMatter } = require('../../../lib/engine/directives');
-    const fm = 'class: kpi\nclass: dark';
-    assert.equal(parseFrontMatter(`---\n${fm}\n---\n`).directives.class, 'dark', 'the engine takes the LAST');
-    assert.deepEqual(deckClassTokensFromFrontMatter(fm), ['dark'], 'so does this reader');
+    const fm = 'class: kpi\nclass: no-note';
+    assert.equal(parseFrontMatter(`---\n${fm}\n---\n`).directives.class, 'no-note', 'the engine takes the LAST');
+    assert.deepEqual(deckClassTokensFromFrontMatter(fm), ['no-note'], 'so does this reader');
     // The export writer collapses the repeat into ONE line carrying the last value.
-    assert.equal(withSanitizedDeckClass(`---\n${fm}\n---\n\n## S\n`), '---\nclass: dark\n---\n\n## S\n');
+    assert.equal(withSanitizedDeckClass(`---\n${fm}\n---\n\n## S\n`), '---\nclass: no-note\n---\n\n## S\n');
     // `class :` is the same key, to the engine and to every reader.
-    const spaced = 'class : dark';
-    assert.equal(parseFrontMatter(`---\n${spaced}\n---\n`).directives.class, 'dark');
-    assert.deepEqual(deckClassTokensFromFrontMatter(spaced), ['dark']);
+    const spaced = 'class : no-note';
+    assert.equal(parseFrontMatter(`---\n${spaced}\n---\n`).directives.class, 'no-note');
+    assert.deepEqual(deckClassTokensFromFrontMatter(spaced), ['no-note']);
   });
 
   test('a `class:` line inside a `style: |` body is CSS, so both readers see only the real one', () => {
     // This arm used to pin the residual above with this shape. Both readers now skip a block
     // scalar's body (the front-matter island's key reader, lib/core/front-matter-keys.mjs), so it agrees.
     const { parseFrontMatter } = require('../../../lib/engine/directives');
-    const fm = 'style: |\n  class: kpi\nclass: dark';
-    assert.equal(parseFrontMatter(`---\n${fm}\n---\n`).directives.class, 'dark');
-    assert.deepEqual(deckClassTokensFromFrontMatter(fm), ['dark']);
+    const fm = 'style: |\n  class: kpi\nclass: no-note';
+    assert.equal(parseFrontMatter(`---\n${fm}\n---\n`).directives.class, 'no-note');
+    assert.deepEqual(deckClassTokensFromFrontMatter(fm), ['no-note']);
   });
 
   test('a body line that merely reads `class:` is not front matter and is untouched', () => {

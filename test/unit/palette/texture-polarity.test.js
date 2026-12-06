@@ -337,11 +337,12 @@ describe('texture-polarity', () => {
     const fm = (body) => `---\n${body}\n---\n\n# slide\n`;
 
     for (const [src, want, label] of [
-      [fm('marp: true\nclass: print'), true, 'front-matter `class: print`'],
       [fm('marp: true\ncolor-mode: print'), true, 'front-matter `color-mode: print`'],
       [fm('marp: true\ncolor-mode: Print'), true, 'color-mode is case-insensitive'],
-      [fm('marp: true\nclass: "print"'), true, 'a quoted class value'],
-      [fm('marp: true\nclass: print dark'), true, 'print inside a class LIST'],
+      [fm('marp: true\ncolor-mode: "print"'), true, 'a quoted value'],
+      // A color word in the deck-wide `class:` is pre-1.0 and never a print band.
+      [fm('marp: true\nclass: print'), false, 'front-matter `class: print`'],
+      [fm('marp: true\nclass: print dark'), false, 'print inside a class LIST'],
       [fm('marp: true\nclass: printable'), false, '`printable` must not match `print`'],
       [fm('marp: true\nclass: dark'), false, 'a dark deck is not a print deck'],
       [fm('marp: true\ntheme: onyx'), false, 'a plain deck'],
@@ -407,7 +408,7 @@ describe('texture-polarity', () => {
       engine.addThemes([fs.readFileSync(path.join(ROOT, rel), 'utf8')]);
     }
     const { html } = engine.render(
-      '---\nmarp: true\ntheme: onyx\nclass: print\n---\n\n'
+      '---\nmarp: true\ntheme: onyx\ncolor-mode: print\n---\n\n'
       + '<!-- @meta{layout=diagram} -->\n\n## plain\n\ntext\n\n---\n\n'
       + '<!-- @meta{layout=diagram, class=dark} -->\n\n## pins its own scheme\n\ntext\n',
       'lattice',
