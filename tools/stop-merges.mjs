@@ -33,7 +33,7 @@ export const DEFAULT_REPO = 'Laticent/lattice';
 /** The label whose presence holds the nightly golden bless (.github/workflows/golden-bless.yml reads it). */
 export const STOP_LABEL = 'merges-stopped';
 
-/** { prs, repo, dryRun } from argv, or throws. PURE. */
+/** { prs, repo, dryRun, clear } from argv, or throws. PURE. */
 export function parseArgs(argv) {
   const prs = [];
   let repo = DEFAULT_REPO;
@@ -45,7 +45,7 @@ export function parseArgs(argv) {
     else if (a === '--clear') clear = true;
     else if (a === '--repo' && /^[\w.-]+\/[\w.-]+$/.test(argv[i + 1] || '')) repo = argv[++i];
     else if (/^#?\d+$/.test(a)) prs.push(Number(a.replace('#', '')));
-    else throw new Error(`unexpected argument "${a}"; usage: node tools/stop-merges.mjs [N…] [--dry-run]`);
+    else throw new Error(`unexpected argument "${a}"; usage: node tools/stop-merges.mjs [N…] [--dry-run] [--repo <owner/name>] | --clear`);
   }
   if (clear && prs.length) throw new Error('--clear takes no PR numbers');
   return { prs: [...new Set(prs)], repo, dryRun, clear };
@@ -63,7 +63,11 @@ export function plan(pr, events) {
   return { disarm: Boolean(pr.auto_merge), draft: inQueue(events) && !pr.draft };
 }
 
-/** Act on every PR. `io` = { get, pages, del, draft, setStop, clearStop }, so a test drives it with stubs. Returns one line per PR touched. */
+/**
+ * Act on every PR. `io` = { get, pages, del, draft, setStop, clearStop }, so a test drives it with stubs.
+ * Returns one line per PR touched. A PR whose GitHub call fails gets a FAILED line and the stop goes on to
+ * the rest and still holds the bless (card grader on 1266762); the returned array's `failed` is how many.
+ */
 export async function stopAll({ prs, repo, dryRun, clear }, io) {
   if (clear) {
     if (dryRun) return [`label ${STOP_LABEL} would be deleted: the nightly golden bless would arm itself again`];
@@ -72,15 +76,21 @@ export async function stopAll({ prs, repo, dryRun, clear }, io) {
   }
   const numbers = prs.length ? prs : (await io.pages(`repos/${repo}/pulls?state=open`)).map((p) => p.number);
   const lines = [];
+  let failed = 0;
   for (const n of numbers) {
-    const pr = await io.get(`repos/${repo}/pulls/${n}`);
-    const events = await io.pages(`repos/${repo}/issues/${n}/timeline`);
-    const p = plan(pr, events);
-    if (!p.disarm && !p.draft) continue;
-    if (!dryRun && p.disarm) await io.del(`repos/${repo}/pulls/${n}/ccr/auto_merge`);
-    if (!dryRun && p.draft) await io.draft(`repos/${repo}/pulls/${n}/ccr/convert_to_draft`);
-    const did = [p.disarm && 'auto-merge off', p.draft && 'taken out of the queue (now a draft)'].filter(Boolean).join(', ');
-    lines.push(`#${n}: ${dryRun ? 'would be ' : ''}${did}`);
+    try {
+      const pr = await io.get(`repos/${repo}/pulls/${n}`);
+      const events = await io.pages(`repos/${repo}/issues/${n}/timeline`);
+      const p = plan(pr, events);
+      if (!p.disarm && !p.draft) continue;
+      if (!dryRun && p.disarm) await io.del(`repos/${repo}/pulls/${n}/ccr/auto_merge`);
+      if (!dryRun && p.draft) await io.draft(`repos/${repo}/pulls/${n}/ccr/convert_to_draft`);
+      const did = [p.disarm && 'auto-merge off', p.draft && 'taken out of the queue (now a draft)'].filter(Boolean).join(', ');
+      lines.push(`#${n}: ${dryRun ? 'would be ' : ''}${did}`);
+    } catch (err) {
+      failed++;
+      lines.push(`#${n}: FAILED (${firstLine(err)}); it may still be armed or queued: run the stop again for #${n}`);
+    }
   }
   if (!lines.length) lines.push('nothing was armed or queued');
   // A full stop holds the nightly golden bless too.
@@ -93,8 +103,11 @@ export async function stopAll({ prs, repo, dryRun, clear }, io) {
     );
   }
   lines.push('A PR the queue is already building may still land; if one does, `revert #N`.');
+  Object.defineProperty(lines, 'failed', { value: failed });
   return lines;
 }
+
+const firstLine = (err) => (err?.stderr || err?.message || 'failed').toString().trim().split('\n')[0];
 
 /** Run one hold write; '' when it worked, else the first line of the error, so the PR lines still print. */
 async function tryHold(fn) {
@@ -102,7 +115,7 @@ async function tryHold(fn) {
     await fn();
     return '';
   } catch (err) {
-    return (err.stderr || err.message || 'failed').toString().trim().split('\n')[0];
+    return firstLine(err);
   }
 }
 
@@ -135,7 +148,9 @@ async function main() {
   };
   const io = { get: reader.get, pages: reader.pages, del: write('DELETE'), draft: write('POST'), setStop, clearStop };
   try {
-    console.log((await stopAll(opts, io)).join('\n'));
+    const lines = await stopAll(opts, io);
+    console.log(lines.join('\n'));
+    if (lines.failed) process.exit(3);
   } catch (err) {
     console.error(`stop-merges: GitHub failed: ${(err.stderr || err.message || '').trim().split('\n')[0]}`);
     process.exit(3);

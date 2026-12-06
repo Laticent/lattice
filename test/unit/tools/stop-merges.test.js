@@ -73,6 +73,30 @@ test('a hold that cannot be written still prints every PR line and says the bles
   assert.match((await s.stopAll({ prs: [], repo: 'o/r', clear: true }, io))[0], /could NOT be deleted/);
 });
 
+test('one PR whose GitHub call fails does not end the stop: the rest are stopped and the bless is held (card grader on 1266762)', async () => {
+  const touched = [];
+  let held = false;
+  const io = {
+    get: async (e) => {
+      if (e.endsWith('/7')) throw Object.assign(new Error('x'), { stderr: 'gh: Bad Gateway (HTTP 502)' });
+      return { state: 'open', auto_merge: { merge_method: 'squash' }, draft: false };
+    },
+    pages: async (e) => (e.includes('timeline') ? [] : [{ number: 7 }, { number: 8 }]),
+    del: async (e) => touched.push(e),
+    draft: async () => {},
+    setStop: async () => {
+      held = true;
+    },
+    clearStop: async () => {},
+  };
+  const lines = await s.stopAll({ prs: [], repo: 'o/r', dryRun: false }, io);
+  assert.match(lines[0], /#7: FAILED \(gh: Bad Gateway \(HTTP 502\)\).*run the stop again for #7/);
+  assert.match(lines[1], /#8: auto-merge off/);
+  assert.deepEqual(touched, ['repos/o/r/pulls/8/ccr/auto_merge']);
+  assert.ok(held, 'the bless hold was still written');
+  assert.equal(lines.failed, 1);
+});
+
 test('arguments: PR numbers, --repo, --dry-run; anything else is refused', () => {
   assert.deepEqual(s.parseArgs(['3811', '#3812', '3811']), { prs: [3811, 3812], repo: 'Laticent/lattice', dryRun: false, clear: false });
   assert.deepEqual(s.parseArgs(['--dry-run', '--repo', 'a/b']), { prs: [], repo: 'a/b', dryRun: true, clear: false });
