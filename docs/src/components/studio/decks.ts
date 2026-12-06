@@ -14,32 +14,38 @@ export type StudioDeck = {
 
 export const DECKS: StudioDeck[] = [
 	{
-		// The newcomer's first deck (DECKS[0] → the first-run default). It is itself a
-		// board-grade deck ABOUT Lattice: brief, one distinct component per slide, so a
-		// first-time author learns the system by reading a beautiful deck, then edits it
-		// or starts their own. Design: engineering/decisions/2026-06-30-studio-newcomer-onboarding.md.
+		// The newcomer's first deck (DECKS[0] → the first-run default). It is about Lattice,
+		// told the home page's way: the presenter's story with Lattice beside them, outcome and
+		// craft first, the plain-text source a supporting detail
+		// (engineering/decisions/2026-12-04-home-story-plan.md §3, §4 and §7). One distinct
+		// layout per slide, so a first-time author learns the system by reading it.
+		// Onboarding design: engineering/decisions/2026-06-30-studio-newcomer-onboarding.md.
 		id: 'welcome',
 		// A deck is named by its first heading (studio-store.titleFromSource), so this
 		// declared title must BE that heading — it is only the seed/fallback for the
 		// index, and a drift test (studio-store.test.ts) fails if the two ever disagree.
-		title: 'Markdown for the boardroom',
+		// The cover line is the owner's to give (home-story plan, decision 3); this is the
+		// home page's own headline until they do.
+		title: 'You tell the story. The room gets it.',
 		slides: [
-			// The front matter is part of the pitch: a finish behind every slide and a framed cover,
-			// set once for the whole deck. It opens the first slide, so deckSource starts with it.
-			`---\nfinish: nimbus\ncover-layout: frame\n---\n\n<!-- @meta{title} -->\n\n# Markdown for the boardroom\n\n\`Lattice · A guided tour\`\n\nWrite plain text. Ship a deck with the taste built in.`,
+			// The front matter is part of the pitch, set once for the whole deck: a finish behind
+			// every slide, framed covers, and `venue: huddle`, which steps every type role up one
+			// rung of the venue ladder (engineering/typography.md § Venue) so labels and captions
+			// read at showcase size. It opens the first slide, so deckSource starts with it.
+			`---\nfinish: nimbus\ncover-layout: frame\nvenue: huddle\n---\n\n<!-- @meta{title} -->\n\n# You tell the story. The room gets it.\n\n\`Lattice · Welcome\`\n\nLattice is beside you for the part that used to take the night.`,
+			`<!-- @meta{list-steps} -->\n\n## Spend the evening on the argument, not the slides.\n\n1. Write what you mean\n   - Plain text, the way you would write a memo. Each slide is drawn as you go.\n2. Pick the slide's job\n   - Compare, prove or decide. The layout follows, and your words stay put.\n3. Walk in\n   - Present from here, or send PDF, PowerPoint or a link. One deck, every format.\n\n> Nothing on these slides was placed by hand.`,
 			// The demo: the fenced source on the left is the chart on the right, line for line, and
 			// the numbers are the live catalog's components per family (Lists is `inventory`,
 			// Compare is `comparison`, Text is `statement`). welcome-deck-counts.test.js holds them
 			// to the manifests, so a new component fails that test until both copies here move.
-			`<!-- @meta{columns, class=ratio-40-60} -->\n\n\`The whole idea\`\n\n## This chart is seven lines of Markdown.\n\n### You write\n\n\`\`\`markdown\n<!-- @meta{bar} -->\n\n- Charts \`28\`\n- Lists \`12\`\n- Compare \`8\`\n- Legal \`6\`\n- Text \`5\`\n- Nine others \`21\`\n\`\`\`\n\n<!-- @meta{pane=bar} -->\n\n### Lattice draws\n\n- Charts \`28\`\n- Lists \`12\`\n- Compare \`8\`\n- Legal \`6\`\n- Text \`5\`\n- Nine others \`21\``,
-			// The component count is checked against the live manifest catalog by
-			// `test/unit/playground/welcome-deck-counts.test.js`: it once read 53 while the engine
-			// shipped 61, and the landing page points visitors straight at this deck, so a stale
-			// number here is a stale number on the conversion path. If that test fails, update
-			// the number here; don't relax the test.
-			`<!-- @meta{split-panel, class=metric} -->\n\n\`What's in the box\`\n\n## 80 <em>components</em>\n\n- 28 chart kinds\n  - Bar to waterfall, from the numbers you type.\n- 14 themes\n  - Light and dark, each checked for contrast.\n- Every export\n  - PDF, PowerPoint, LibreOffice, HTML and images, from one file.`,
-			`<!-- @meta{list-steps} -->\n\n## Four moves from a blank page to the boardroom.\n\n1. Write\n   - Plain Markdown: headings, lists, tables and math, in any editor.\n2. Choose a layout\n   - One line names it. Change it and the same words take a new shape.\n3. Restyle\n   - Pick a theme; every slide follows, light or dark.\n4. Ship\n   - Present from here, export to PDF or PowerPoint, or share a link.\n\n> Nothing on these slides was placed by hand.`,
-			`<!-- @meta{table, class=table-fill} -->\n\n\`Why Lattice\`\n\n## A slide editor leaves the design to you. Lattice builds it in.\n\n| | Slide editor | Lattice |\n| --- | --- | --- |\n| Layout | You place every box | You write; the engine composes |\n| Charts | Pasted as pictures | Drawn from your numbers |\n| Restyle | Touch every slide | Change one theme |\n| Consistency | Whoever edited last | The design system holds |\n| Sharing | Email a file around | Send a link that presents anywhere |`,
+			`<!-- @meta{columns, class=ratio-40-60} -->\n\n\`Your numbers, drawn\`\n\n## Type the numbers. The room sees the chart.\n\n### You write\n\n\`\`\`markdown\n<!-- @meta{bar} -->\n\n- Charts \`28\`\n- Lists \`12\`\n- Compare \`8\`\n- Legal \`6\`\n- Text \`5\`\n- Nine others \`21\`\n\`\`\`\n\n<!-- @meta{pane=bar} -->\n\n### The room sees\n\n- Charts \`28\`\n- Lists \`12\`\n- Compare \`8\`\n- Legal \`6\`\n- Text \`5\`\n- Nine others \`21\``,
+			`<!-- @meta{split-panel} -->\n\n\`Checked for the room\`\n\n## Too full? You know first.\n\nLattice checks every slide for the room before the room sees it.\n\n- Too full for the screen\n  - Flagged as you write, never on the projector.\n- Hard to read\n  - Every theme passes contrast checks, light and dark.\n- The back row\n  - Name the room and the type scales to reach it.`,
+			// The layout and chart-kind counts are checked against the live manifest catalog by
+			// `test/unit/playground/welcome-deck-counts.test.js`: the component count once read 53
+			// while the engine shipped 61, and the landing page points visitors straight at this
+			// deck, so a stale number here is a stale number on the conversion path. If that test
+			// fails, update the number here; don't relax the test.
+			`<!-- @meta{table, class=table-fill} -->\n\n\`Why Lattice\`\n\n## The design is built in, not left to you.\n\n| | Slide editor | Lattice |\n| --- | --- | --- |\n| Layout | You place every box | 80 layouts, already designed |\n| Charts | Pasted as pictures | 28 kinds, drawn from your numbers |\n| Restyle | Touch every slide | Change one theme |\n| Next quarter | Rebuild the deck | Change the numbers |\n| Sharing | Email a file around | Send a link that presents anywhere |`,
 			`<!-- @meta{closing} -->\n\n## Now make it yours.\n\n\`Your move\`\n\nEdit any slide, or open **Q3 Board Review** for a real one.`,
 		],
 	},

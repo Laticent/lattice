@@ -189,7 +189,7 @@ describe('StudioShell — the posture dial (persona experiences)', () => {
 		seedPosture('read');
 		render(<StudioShell options={options} />);
 		// The crafted intro deck is the active deck, shown full-bleed.
-		expect(within(screen.getByRole('banner')).getByText('Markdown for the boardroom')).toBeInTheDocument(); // the header names the deck by its own cover heading
+		expect(within(screen.getByRole('banner')).getByText('You tell the story. The room gets it.')).toBeInTheDocument(); // the header names the deck by its own cover heading
 		// Read is calm: no docked coach, no activity-bar launcher.
 		expect(screen.queryByText('Deck read')).not.toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: 'Open Library' })).not.toBeInTheDocument();

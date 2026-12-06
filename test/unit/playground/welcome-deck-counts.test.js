@@ -45,10 +45,10 @@ function familyOf(name) {
 }
 
 describe('studio welcome deck — stated counts', () => {
-	test('the "components" stat matches the live manifest catalog', () => {
-		// The "What's in the box" slide is a split-panel metric whose heading is `## <n> <em>components</em>`.
-		const hit = source.match(/(\d+)\s*<em>components<\/em>/);
-		assert.ok(hit, 'could not find the "<n> components" stat in decks.ts — did the slide change shape?');
+	test('the layout count matches the live manifest catalog', () => {
+		// The "Why Lattice" table's Layout row reads `| Layout | … | <n> layouts, already designed |`.
+		const hit = source.match(/\| (\d+) layouts, already designed \|/);
+		assert.ok(hit, 'could not find the "<n> layouts, already designed" cell in decks.ts — did the slide change shape?');
 
 		const { loadAll } = require('../../../lib/components/index.js');
 		const live = loadAll().length;
@@ -56,15 +56,16 @@ describe('studio welcome deck — stated counts', () => {
 		assert.equal(
 			Number(hit[1]),
 			live,
-			`the welcome deck says ${hit[1]} components but the engine ships ${live}. ` +
+			`the welcome deck says ${hit[1]} layouts but the engine ships ${live}. ` +
 				'The landing page points visitors at this deck, so update the number in ' +
 				'docs/src/components/studio/decks.ts.',
 		);
 	});
 
 	test('the "chart kinds" stat matches the live chart family', () => {
-		const hit = source.match(/- (\d+) chart kinds/);
-		assert.ok(hit, 'could not find the "<n> chart kinds" line in decks.ts — did the slide change shape?');
+		// The "Why Lattice" table's Charts row reads `| Charts | … | <n> kinds, drawn from your numbers |`.
+		const hit = source.match(/\| (\d+) kinds, drawn from your numbers \|/);
+		assert.ok(hit, 'could not find the "<n> kinds, drawn from your numbers" cell in decks.ts — did the slide change shape?');
 
 		const { loadAll } = require('../../../lib/components/index.js');
 		const live = loadAll().filter((c) => familyOf(c.name) === 'chart').length;

@@ -87,7 +87,7 @@ export function savedDeck() {
 }
 const savedHeading = (n) => /## (.+)/.exec(SAVED_TEMPLATES[(n - 1) % SAVED_TEMPLATES.length](n))[1];
 const DECKS = {
-	welcome: { seed: null, slideIndex: 0, title: 'Markdown for the boardroom', next: 'The whole idea' },
+	welcome: { seed: null, slideIndex: 0, title: 'You tell the story. The room gets it.', next: 'Spend the evening on the argument, not the slides.' },
 	saved40: { seed: savedDeck(), slideIndex: 9, title: savedHeading(10), next: savedHeading(11) },
 };
 
