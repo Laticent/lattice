@@ -4,7 +4,7 @@
 // than invented, because Insert has to produce this byte shape and nothing else. From here the
 // existing chain runs untouched: `animaSceneFences` base64s the fence into a `.anima-spec` div,
 // `scene.transform.js` lifts it onto the `<section>` and wraps the poster in `.scene-figure`, and
-// `anima-scenes.ts` selects `section.scene[data-scene-spec]` and mounts it live. No new render path.
+// `scene-host.ts` selects `section.scene[data-scene-spec]` and mounts it live. No new render path.
 //
 // TWO SHAPES ARE NOT COSMETIC:
 //

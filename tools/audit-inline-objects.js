@@ -244,7 +244,8 @@ async function main() {
   if (input.endsWith('.md')) {
     tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-audit-'));
     html = path.join(tmp, 'deck.html');
-    const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), path.resolve(input), html, '-q'], { encoding: 'utf8', timeout: 300000 });
+    // LATTICE_CSS_TRIM=off: this measures the export, so it renders the full sheet as it did before #3817 (tools/audit-reading-size.js render() has the why).
+    const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), path.resolve(input), html, '-q'], { encoding: 'utf8', timeout: 300000, env: { ...process.env, LATTICE_CSS_TRIM: 'off' } });
     if (r.status !== 0) {
       console.error(`render failed: ${r.stderr || r.stdout}`);
       process.exit(2);

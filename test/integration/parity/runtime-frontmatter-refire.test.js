@@ -43,7 +43,7 @@ const RUNTIME_SRC = fs.readFileSync(
 const FRONT_MATTER = [
   '---',
   'theme: indaco',
-  'class: dark',
+  'color-mode: dark',
   'logo: "./acme-logo.svg"',
   'meta: "Q3 2026 | Confidential"',
   '---',

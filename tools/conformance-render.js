@@ -291,10 +291,12 @@ async function probeAxe(page, chunk = 40) {
  * it. An `.html` output stops after the page the PDF would have been printed from.
  */
 function renderHtmlOnly(mdFile, { timeout = 600000 } = {}) {
+  // `LATTICE_CSS_TRIM=off`: the palette sweep swaps the whole sheet between its sentinels, which the
+  // plain `.html`'s trim would drop (lib/core/export-shell-marks.js). The same applies in renderCellDeck.
   const { execFileSync } = require('node:child_process');
   const out = mdFile.replace(/\.md$/, '.html');
   fs.rmSync(out, { force: true }); // never let a stale page pass the size check below
-  execFileSync(process.execPath, [path.join(ROOT, 'lattice.js'), mdFile, path.join(ROOT, 'dist', 'lattice.css'), out, 'indaco', '-q'], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], timeout, maxBuffer: 1 << 28 });
+  execFileSync(process.execPath, [path.join(ROOT, 'lattice.js'), mdFile, path.join(ROOT, 'dist', 'lattice.css'), out, 'indaco', '-q'], { cwd: ROOT, env: { ...process.env, LATTICE_CSS_TRIM: 'off' }, stdio: ['ignore', 'pipe', 'pipe'], timeout, maxBuffer: 1 << 28 });
   if (!fs.existsSync(out) || fs.statSync(out).size < 10000) throw new Error(`conformance-render: no HTML at ${out}`);
   return out;
 }
@@ -891,7 +893,7 @@ function renderCellDeck(md, tag, { noSplit = false, timeout = 600000 } = {}) {
     // The engine's machine-readable fit verdict (LATTICE_FIT_REPORT, the one reader the export keeps
     // in step with its warnings), and no fit-grace re-render: the advice costs ~1.75× and nobody reads it here.
     const report = path.join(dir, 'fit.json');
-    const env = { ...process.env, LATTICE_FIT_REPORT: report, LATTICE_FIT_GRACE: 'off' };
+    const env = { ...process.env, LATTICE_FIT_REPORT: report, LATTICE_FIT_GRACE: 'off', LATTICE_CSS_TRIM: 'off' };
     const p = spawn(process.execPath, args, { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] });
     let log = '';
     p.stdout.on('data', (d) => { log += d; });

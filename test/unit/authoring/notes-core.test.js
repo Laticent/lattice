@@ -373,9 +373,9 @@ describe('notes-core: malformed input is linear (no ReDoS)', () => {
 });
 
 describe('notes-core: known comment-collection deltas vs marp-core', () => {
-  // These are documented in spec/LFM-1.0.md §3.5 as explicitly NOT guaranteed
-  // identical across parsers — they depend on comment *segmentation*, not the
-  // note boundary. These tests lock notes-core's current behavior so a future
+  // These are not guaranteed identical across parsers: they depend on comment
+  // *segmentation*, not the note boundary (LFM 1.0 §2.4 specifies only the note
+  // itself). These tests lock notes-core's current behavior so a future
   // change to it is a conscious decision, not a silent drift.
   test('adjacent comments with no blank line are both collected', () => {
     // marp-core collects only the first here; the HTML scan sees both.
@@ -1818,7 +1818,7 @@ describe('notes-core: a directive is never a note', () => {
 
   test('multi-line and bare-flag SPOT directive forms are recognized', () => {
     assert.ok(core.isDirectiveComment('_class: title'));
-    assert.ok(core.isDirectiveComment('_class: title\n_paginate: true'), 'every line a directive');
+    assert.ok(core.isDirectiveComment('_class: title\n_footer: Q3'), 'every line a directive');
     assert.ok(core.isDirectiveComment('_build'), 'a bare FLAG directive');
     assert.ok(core.isDirectiveComment('_backgroundColor: #fff'));
   });
@@ -1827,7 +1827,7 @@ describe('notes-core: a directive is never a note', () => {
     // The bare form is real directive syntax, but it is indistinguishable from prose that happens to open with the
     // word: `<!-- color: we should discuss the palette -->`. `isDirectiveComment` takes only the unambiguous `_`-prefixed
     // spot form. The scrub keeps the deck-scope form all the same, because the engine consumes it as a directive and
-    // deleting `<!-- paginate: true -->` would change the recipient's deck; a value that reads as prose is the audit's
+    // deleting `<!-- theme: cuoio -->` would change the recipient's deck; a value that reads as prose is the audit's
     // to report (`directiveShapedProse`), and lint's.
     assert.ok(!core.isDirectiveComment('color: we should discuss the palette'));
     assert.ok(!core.isDirectiveComment('class: title'));
@@ -1909,7 +1909,7 @@ describe('notes-core: auditStrippedSource', () => {
     // is to stop trusting the strip. Anything whose value fits the directive stays silent.
     assert.deepEqual(core.auditStrippedSource('<!-- color: crimson -->'), []);
     assert.deepEqual(core.auditStrippedSource('<!-- color: color-mix(in srgb, red 40%, blue) -->'), []);
-    assert.deepEqual(core.auditStrippedSource('<!-- paginate: true -->\n<!-- theme: cuoio -->'), []);
+    assert.deepEqual(core.auditStrippedSource('<!-- size: 4K -->\n<!-- theme: cuoio -->'), []);
     // Free-text directives can never be told from prose, so they are never reported.
     assert.deepEqual(core.auditStrippedSource('<!-- header: the quarter everyone is waiting for -->'), []);
   });
@@ -1919,7 +1919,7 @@ describe('notes-core: auditStrippedSource', () => {
     // directive test accepts ANY value, so this is consumed as a directive: it never reaches
     // rendered HTML, never enters the note set, and the scrub has nothing to match — the text
     // ships. Reporting is the whole fix available here: removing it from the source would
-    // corrupt every deck using the ordinary `<!-- paginate: true -->` idiom, and would not
+    // corrupt every deck using the ordinary `<!-- theme: cuoio -->` idiom, and would not
     // close the leak anyway, since the engine also bakes the value onto the section as
     // `data-color` / `--color`. Only the author can fix it, by rewriting the note.
     const found = core.auditStrippedSource('<!-- color: we should discuss the palette -->');
@@ -1932,7 +1932,7 @@ describe('notes-core: auditStrippedSource', () => {
 
   test('directiveShapedProse fires only on a TIGHT value domain that the value misses', () => {
     assert.equal(core.directiveShapedProse('color: we should discuss the palette'), 'color');
-    assert.equal(core.directiveShapedProse('paginate: only after the break'), 'paginate');
+    assert.equal(core.directiveShapedProse('pagination: only after the break'), 'pagination');
     assert.equal(core.directiveShapedProse('color: crimson'), null);
     assert.equal(core.directiveShapedProse('color: #FF0044'), null);
     assert.equal(core.directiveShapedProse('pagination: skip'), null);
@@ -2091,7 +2091,7 @@ describe('notes-core: isPrivateComment', () => {
   test('what the engine reads or what is meant to ship is never private', () => {
     const kept = {
       'a spot directive': ' _class: lead ',
-      'a deck-scope directive': ' paginate: true ',
+      'a deck-scope directive': ' theme: cuoio ',
       'a pane marker': ' _pane: bar ',
       'a pane layout marker': ' panes: 60/40 ',
       'a record': ' {layout=cards} ',

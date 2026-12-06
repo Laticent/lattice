@@ -172,7 +172,7 @@ describe('scoped resync over every deck', () => {
 // path the whole deck. The same input gives the same counts on every run, so one run is the whole check. The speed is
 // `npm run bench`'s Compose undo rows (test/benchmark/engine-bench.mjs `composeUndoRows`, which drive the same
 // scoped apply through `historyTransaction`). This test used to repeat the apply 15 times to log a median: 26 s under
-// load, past the 20 s hang guard (followups.d/3367-p1-unit-tests-time-out-under-load.md).
+// load, past the 20 s hang guard (engineering/decisions/2026-12-06-studio-unit-tests-under-load.md).
 describe('scoped resync work on the 134 KB deck (Node)', () => {
 	it('reads a small part of the deck on the patch path and the whole deck on the whole-source path', () => {
 		const src = readFileSync(join(ROOT, 'examples/system-design-foundations.md'), 'utf8');

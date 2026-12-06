@@ -112,9 +112,9 @@ anything that gets emailed and stands on its own.
   ([where are my decks kept?](/faq/#where-are-my-decks-kept)).
 - **From a terminal.** Install Node.js, write Markdown, run one
   command, get a PDF. See [Getting started](/getting-started/).
-- **From a desktop app.** **Laticent** is the editor application
-  (under active development) that wraps the same Lattice engine for
-  people who do not want to touch a terminal.
+- **From a desktop app.** **Lattice Studio Desktop** is the editor
+  application (under active development) that wraps the same Lattice
+  engine for people who do not want to touch a terminal.
 
 ## Where to go next
 

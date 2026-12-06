@@ -19,14 +19,3 @@ $$y = x^2$$
 {"data":[{"fn":"x^2"}]}
 ```
 
----
-
-<!-- @meta{layout=math, class=canvas} -->
-
-## The old fence name
-
-$$y = x$$
-
-```latticeplot
-{"data":[{"fn":"x"}]}
-```

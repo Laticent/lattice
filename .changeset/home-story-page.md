@@ -13,4 +13,4 @@ Three short scenes follow, one picture each:
 
 The close turns from the boardroom to every room, with three finished decks and one button.
 
-Six sections leave the page: who's in the room, the theme carousel, the slide-jobs picker, the Studio panel, the quality layers and the next-step cards. Their FAQ links, the developer links (including the agent entry) and the Laticent waitlist move to the footer. The page's HTML drops from about 114 KB to about 71 KB. Plan: `engineering/decisions/2026-12-04-home-story-plan.md`.
+Six sections leave the page: who's in the room, the theme carousel, the slide-jobs picker, the Studio panel, the quality layers and the next-step cards. Their FAQ links, the developer links (including the agent entry) and the Lattice Studio Desktop waitlist move to the footer. The page's HTML drops from about 114 KB to about 71 KB. Plan: `engineering/decisions/2026-12-04-home-story-plan.md`.

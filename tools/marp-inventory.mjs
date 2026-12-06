@@ -131,7 +131,7 @@ const OVERRIDES = {
   ],
   'spec/LFM-1.0.md': [
     'interop',
-    'NEEDS RECONCILING (flagged 2026-08-03). The spec is the NORMATIVE artifact and it still states LFM\'s slide model "is Marpit-compatible" (:262-263), with graceful degradation as its governing rule (:12-15). Register §2 argues LFM is proprietary and not Marp-RENDERABLE at fidelity. Those are reconcilable — parseable is not renderable — but the spec has not been updated to say so, and this entry previously certified it "Accurate", i.e. the tool blessed the exact framing the register retired. Left `interop` because the spec is not WRONG on its own terms; it is UNDER-QUALIFIED. Fixing it is a spec revision, not a comment edit — logged in register §10.',
+    'Reconciled 2026-12-05 (#3830): §8 says only that LFM\'s slide model comes from Marpit, that LFM is not a Marp dialect, and that an LFM reader needs no Marp. No Marp mechanism is normative text any more; the Marp export rules live beside the bridge code.',
   ],
   'docs/src/content/docs/spec/lfm.md': ['interop', 'Docs-site copy of the LFM spec.'],
   '.claude/settings.json': [

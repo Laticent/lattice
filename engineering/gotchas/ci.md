@@ -1045,12 +1045,27 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   session never starts the work. `list_events` on it shows no user turn.
 - **Cause:** the new session started as a warm spare: its log reads "Claude Code process started
   (warm spare)", and the `prompt` passed to `create_session` is dropped. Seen three times on
-  2026-11-29, for both workers of one line of work and once more after.
+  2026-11-29, for both workers of one line of work and once more after, and three of four starts
+  on 2026-12-06.
 - **How to tell:** `list_events(kinds: ["user"])` on the new session about 2 minutes after
   `create_session`. No user turn means the brief never arrived.
 - **Fix:** send the brief with `send_message`, then check for the user turn again. Report the
-  worker started only once it has one (`engineering/workflow/communication.md` §Briefs,
-  rule 3).
+  worker started only once it has one. To prevent it, never pass the brief as `prompt`: call
+  `create_session` without one, wait until `get_session` reads it `connected`, and only then send the
+  brief by `send_message` (one sent while it still reads `PENDING` and `disconnected` is lost too)
+  (`engineering/workflow/communication.md` §Briefs, rule 3).
+
+## A session started with `create_session` has no repository and cannot push
+
+- **Symptom:** a new worker starts and reads its brief, then stops at its first push or clone. It
+  asks for `add_repo` with push access, and Claude Code's permission check refuses that attach; its summary asks someone
+  to allow `add_repo` or reassign the work.
+- **Cause:** `create_session` was called without `source_url`, so the session has no checkout and
+  no push credentials for `Laticent/lattice`. Seen 2026-12-06 on the first 🔁 Takeover · Near-Merge
+  PRs (`session_01DPMMjJDF3zuUEVfKQGYQKr`).
+- **Fix:** archive it and start it again with `source_url: https://github.com/Laticent/lattice`
+  (plus `source_revision: <branch>` to continue a pushed branch). Don't approve the worker's own
+  `add_repo` (`engineering/workflow/communication.md` §Briefs, rule 4).
 
 ## A required check that SKIPPED reads as passing, so an unbuilt head looks mergeable
 

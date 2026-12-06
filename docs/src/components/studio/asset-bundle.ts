@@ -31,6 +31,7 @@ import type { PackageFiles } from './package-zip';
 // already async, and the Studio's eager bundle has a byte budget (docs/route-budget.json).
 const packageZip = () => import('./package-zip');
 
+import { DIAGRAM_LIBRARY } from './plugin-copy';
 import type { StudioScene } from './scene-library';
 import type { StudioTheme } from './theme-library';
 import { assertZipWithinLimits, jsonGuard, MAX_ZIP_BYTES, readBudget } from './zip-limits';
@@ -134,7 +135,7 @@ Every surface this palette touches — type, charts, diagrams, structure.
 
 <!-- @meta{diagram} -->
 
-\`Diagrams · Mermaid\`
+\`Diagrams · ${DIAGRAM_LIBRARY}\`
 
 ## How the work flows.
 
@@ -179,7 +180,7 @@ token; the derivation is WCAG-AA in light **and** dark.
 
 ## What's inside
 - \`${t.name}/\` — the theme as a Lattice package: \`${t.name}.manifest.json\` (its name and label), \`${t.name}.css\` (the serialized \`@theme ${t.name}\`)${t.essentials ? `, and \`${t.name}.essentials.json\` (the picked colors, so it reopens for editing)` : ''}.
-${hasShowcase ? `- \`${t.name}-showcase.pdf\` — a representative deck rendered in this theme (title · KPIs · chart · Mermaid · split-panel · closer).\n` : ''}
+${hasShowcase ? `- \`${t.name}-showcase.pdf\` — a representative deck rendered in this theme (title · KPIs · chart · ${DIAGRAM_LIBRARY} · split-panel · closer).\n` : ''}
 ## Use it
 Open the Studio → **Library** → **Import**. The folder is the same shape a Lattice repo keeps its packages in.
 `;

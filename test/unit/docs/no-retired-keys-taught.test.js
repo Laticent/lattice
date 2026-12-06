@@ -1,6 +1,6 @@
-// Agent-facing guidance never teaches a front-matter key the engine has retired.
+// Agent-facing guidance never teaches a pre-1.0 front-matter key.
 //
-// `lib/core/deck-settings.js` marks a retired key with `kind: 'retired'`, and `lint:deck` reports it in a deck. Nothing
+// `lib/authoring/retired-deck-keys.js` lists the pre-1.0 keys, and `lint:deck` reports each one in a deck. Nothing
 // reported it in the text that teaches authors and agents how to write one: `paginate: true` stayed the "canonical
 // boardroom block" in `design/skills/deck.md` and `import.md` and in the docs site's deck-settings guide after the key
 // became `pagination:`, and the skills ship in the npm package (`dist/agent-kit/skills/`). An agent that copied the
@@ -13,8 +13,8 @@
 //     ```markdown fence. A block is something to copy, so no wording excuses one.
 //   - INLINE, in Markdown: `` `key:` `` in backticks.
 //   - BARE, in plain text (a Studio tool's `chat` description, the llms.txt source): `key:` as a word.
-// The retired set is read from `DECK_SETTINGS`, so the next rename that retires a key turns its own leftover guidance
-// red here with no edit to this file. Slide comments the @meta cut (#3563) retired are asked of
+// The retired set is read from the linter's pre-1.0 list (`RETIRED_DECK_KEYS`), so a key added there turns its own
+// leftover guidance red here with no edit to this file. Slide comments the @meta cut (#3563) retired are asked of
 // lint-core itself (`legacy-directive-comment`), so every spelling it reports is guarded: on its own line a comment
 // counts as a settings line wherever it sits, and in a code span (`` `<!-- _class: x -->` ``, `` `_footer:` ``) it
 // needs a cue like any key.
@@ -30,7 +30,6 @@ const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
-const { DECK_SETTINGS } = require('../../../lib/core/deck-settings.js');
 
 const ROOT = path.resolve(__dirname, '../../..');
 
@@ -78,10 +77,6 @@ const SANCTIONED = {
     why: "the `lattice migrate notes` table lists the old forms it rewrites; the row's left column is the input",
     keys: { say: 1 },
   },
-  'docs/src/content/docs/spec/diagnostics.md': {
-    why: "the diagnostics table names what each rule reports: `stray-overflow-marker`'s retired key, and `say:` as an unknown `terms:` field.",
-    keys: { 'overflow-marker': 1, say: 1 },
-  },
   'docs/src/content/catalog/libraries/suono.md': {
     why: "`tone:${hz}` is a JavaScript template string, the audio example's cache key, not the retired deck key (now `status-shape:`)",
     keys: { tone: 1 },
@@ -102,9 +97,10 @@ const RETIREMENT_CUE =
 const SPEC_CUE = /\*\*Not read:?\*\*|\bMUST NOT apply\b/;
 const isCue = (text) => RETIREMENT_CUE.test(text) || SPEC_CUE.test(text);
 
-const RETIRED = DECK_SETTINGS.filter((r) => r.kind === 'retired').map((r) => r.key);
+const RETIRED = require('../../../lib/authoring/retired-deck-keys.js').RETIRED_DECK_KEYS.map((r) => r.key);
 // A slide comment the engine no longer reads. The @meta cut (#3563) made `<!-- @meta{…} -->` the one way a slide sets
-// anything, and lint-core reports every old comment as `legacy-directive-comment`. Rather than list the spellings
+// anything, and lint-core reports every old comment as `legacy-directive-comment` (a page-number comment as
+// `pagination-comment-retired`). Rather than list the spellings
 // (`_class`, `class`, `_paginate`, `footer`, a pane marker, …), the test asks the linter, so a spelling it starts or
 // stops reporting moves this guard with it. The answer is cached per comment text.
 const lintCore = require('../../../lib/authoring/lint-core.js');
@@ -114,7 +110,7 @@ const retiredCache = new Map();
 function retiredComment(comment) {
   if (!retiredCache.has(comment)) {
     const deck = `---\ntheme: indaco\n---\n\n${comment}\n\n## A title that makes a claim.\n`;
-    const f = lintCore.lintTextWith(deck, LINT_VOCAB).find((x) => x.rule === 'legacy-directive-comment');
+    const f = lintCore.lintTextWith(deck, LINT_VOCAB).find((x) => x.rule === 'legacy-directive-comment' || x.rule === 'pagination-comment-retired');
     const body = commentBody(comment);
     retiredCache.set(comment, f ? f.classToken || body.split(/[\s:]/)[0] : null);
   }
@@ -284,8 +280,8 @@ function sourceFiles() {
   );
 }
 
-test('the retired set is read from DECK_SETTINGS and includes paginate', () => {
-  assert.ok(RETIRED.includes('paginate'), 'paginate is a retired row in lib/core/deck-settings.js');
+test('the retired set is read from the linter\'s pre-1.0 list and includes paginate', () => {
+  assert.ok(RETIRED.includes('paginate'), 'paginate is a row in lib/authoring/retired-deck-keys.js');
 });
 
 test('the scanner finds a retired key in front matter, a fenced block, a template string and inline', () => {

@@ -18,7 +18,7 @@ Read first, by section: `engineering/workflow/fleet.md` §Desks and `engineering
 ("~5s") is not a measurement.
 
 **Ask the owner only through the command center** (`engineering/workflow/decision-card.md` §❓ Decision
-card, "Every ask carries its own context"): send it your ❓ card or `card ready #N <sha>`, and
+card, "Every ask carries its own context"): send it `ask #N` (your ❓ card stays on the PR) or `card ready #N <sha>`, and
 the command center asks. Send each question once: the command center keeps it on `/queue`, and a re-send
 opens with `changed: <what>` (`engineering/workflow/communication.md` §Questions to the owner).
 Never call `AskUserQuestion` in this chat: the owner reads the command
@@ -39,7 +39,7 @@ center, not this session.
 
 1. **Measure** each track and keep the top three items by size of the win.
 2. **Act inside the lane:** start a session from `main` for a measured engine or
-   code-quality win (tags `desk:optimize`, `origin:desk-optimize`), with the baseline
+   code-quality win (`create_session` with `source_url`, brief by `send_message`: `workflow/communication.md` §Briefs, rules 3 and 4; tags `desk:optimize`, `origin:desk-optimize`), with the baseline
    number in its brief.
 3. **Propose, never do:** any CI job, step, hook or workflow change, and any change that
    RAISES or loosens a budget (the docs route budget, the engine byte ceiling #3028

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import StudioShell from './StudioShell';
@@ -46,6 +46,7 @@ vi.mock('./theme-library', async (orig) => {
 });
 
 import { loadFoundry, loadStudioPanels } from '@/test/panels';
+import { findPopup, findRegion, REGION } from '@/test/regions';
 import { saveStudioTheme } from './theme-library';
 
 // The Studio's panels load on first open; load them up front so no test races a shell. Foundry too
@@ -190,9 +191,9 @@ describe('Studio — Foundry Theme Studio depth', () => {
 		// grouped theme dropdown under "Your themes"…
 		await user.click(screen.getByRole('button', { name: 'Back to Compose' }));
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
-		await user.click(await screen.findByRole('combobox', { name: 'Choose deck theme' }));
+		await user.click(await within(await findRegion(REGION.settings)).findByRole('combobox', { name: 'Choose deck theme' }));
 		// …and selecting it threads the saved theme into the live deck preview.
-		await user.click(await screen.findByRole('option', { name: 'Ocean' }));
+		await user.click(await within(await findPopup('listbox')).findByRole('option', { name: 'Ocean' }));
 		const preview = document.querySelector('[data-label="Live deck preview"]') as HTMLElement;
 		await waitFor(() => expect(preview.getAttribute('data-extra-theme')).toBe('ocean'));
 		expect(preview.getAttribute('data-palette-override')).toBe('ocean');
@@ -306,7 +307,7 @@ describe('Studio — Foundry Theme Studio depth', () => {
 			const box2 = await openCss(user);
 			fireEvent.change(box2, { target: { value: `${box2.value}\n:root { --brand-bright: #4b2fd6; }\n` } });
 			await user.click(screen.getByRole('button', { name: 'Fields' }));
-			expect(await screen.findByRole('button', { name: 'Discard edits?' })).toBeInTheDocument();
+			expect(await within(await findRegion(REGION.main)).findByRole('button', { name: 'Discard edits?' })).toBeInTheDocument();
 			expect(screen.getByLabelText('Theme CSS')).toBeInTheDocument();
 			await user.click(screen.getByRole('button', { name: 'Discard edits?' }));
 			await waitFor(() => expect(screen.queryByLabelText('Theme CSS')).toBeNull());
@@ -324,7 +325,7 @@ describe('Studio — Foundry Theme Studio depth', () => {
 			fireEvent.change(box, { target: { value: `${base}\n:root { --brand-bright: #4b2fd6; }\n` } });
 
 			await user.click(screen.getByRole('button', { name: 'Back to Compose' }));
-			expect(await screen.findByRole('button', { name: 'Leave and discard your CSS edits' })).toBeInTheDocument();
+			expect(await within(await findRegion(REGION.main)).findByRole('button', { name: 'Leave and discard your CSS edits' })).toBeInTheDocument();
 			expect(screen.getByLabelText('Theme CSS')).toBeInTheDocument();
 
 			// Typing again is "I did not mean that".
@@ -333,7 +334,7 @@ describe('Studio — Foundry Theme Studio depth', () => {
 
 			// A second click on the armed control does leave.
 			await user.click(screen.getByRole('button', { name: 'Back to Compose' }));
-			await user.click(await screen.findByRole('button', { name: 'Leave and discard your CSS edits' }));
+			await user.click(await within(await findRegion(REGION.main)).findByRole('button', { name: 'Leave and discard your CSS edits' }));
 			await waitFor(() => expect(screen.queryByLabelText('Theme CSS')).toBeNull());
 		});
 
@@ -368,14 +369,14 @@ describe('Studio — Foundry Theme Studio depth', () => {
 			// Leave, reopen through the Library — the only path back into a saved theme.
 			await user.click(screen.getByRole('button', { name: 'Back to Compose' }));
 			await user.click(screen.getByRole('button', { name: 'Open Library' }));
-			await user.click(await screen.findByRole('button', { name: 'Edit Harbor' }));
+			await user.click(await within(await findRegion(REGION.library)).findByRole('button', { name: 'Edit Harbor' }));
 			const reopened = (await screen.findByLabelText('Theme CSS')) as HTMLTextAreaElement;
 			expect(reopened.value).toContain('SIGNATURE-KEEP-ME');
 
 			// ONE click on Fields must NOT discard it — nothing has been typed, so
 			// `handDirty` is false, and that is exactly the state the bug lived in.
 			await user.click(screen.getByRole('button', { name: 'Fields' }));
-			expect(await screen.findByRole('button', { name: 'Replace saved CSS?' })).toBeInTheDocument();
+			expect(await within(await findRegion(REGION.main)).findByRole('button', { name: 'Replace saved CSS?' })).toBeInTheDocument();
 			expect(screen.getByLabelText('Theme CSS')).toBeInTheDocument();
 			// The stored record is still intact at this point.
 			expect(themeStore[0].css).toContain('SIGNATURE-KEEP-ME');
@@ -391,7 +392,7 @@ describe('Studio — Foundry Theme Studio depth', () => {
 
 			await user.click(screen.getByRole('button', { name: 'Back to Compose' }));
 			await user.click(screen.getByRole('button', { name: 'Open Library' }));
-			await user.click(await screen.findByRole('button', { name: 'Edit Harbor' }));
+			await user.click(await within(await findRegion(REGION.library)).findByRole('button', { name: 'Edit Harbor' }));
 			const box = (await screen.findByLabelText('Theme CSS')) as HTMLTextAreaElement;
 			fireEvent.change(box, { target: { value: box.value.replace('/* ONE */', '/* TWO */') } });
 			await user.click(screen.getByRole('button', { name: 'Save' }));
@@ -436,9 +437,9 @@ describe('Studio — Foundry Theme Studio depth', () => {
 
 			await user.click(screen.getByRole('button', { name: 'Back to Compose' }));
 			await user.click(screen.getByRole('button', { name: 'Open Library' }));
-			await user.click(await screen.findByRole('button', { name: 'Edit Harbor' }));
-			await user.click(await screen.findByRole('button', { name: 'Fields' }));
-			await user.click(await screen.findByRole('button', { name: 'Replace saved CSS?' }));
+			await user.click(await within(await findRegion(REGION.library)).findByRole('button', { name: 'Edit Harbor' }));
+			await user.click(await within(await findRegion(REGION.main)).findByRole('button', { name: 'Fields' }));
+			await user.click(await within(await findRegion(REGION.main)).findByRole('button', { name: 'Replace saved CSS?' }));
 
 			// The faculty is alive: the token tree renders and Save is available.
 			expect(await screen.findByText(/Contract . \d+ roles/)).toBeInTheDocument();
@@ -490,9 +491,9 @@ describe('Studio — Foundry Theme Studio depth', () => {
 		await user.click(screen.getByRole('button', { name: 'Back to Compose' }));
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
 		// Select it via the grouped dropdown, then delete it from the "Manage saved" list.
-		await user.click(await screen.findByRole('combobox', { name: 'Choose deck theme' }));
-		await user.click(await screen.findByRole('option', { name: 'Ocean' }));
-		await user.click(await screen.findByRole('button', { name: 'Delete Ocean' }));
+		await user.click(await within(await findRegion(REGION.settings)).findByRole('combobox', { name: 'Choose deck theme' }));
+		await user.click(await within(await findPopup('listbox')).findByRole('option', { name: 'Ocean' }));
+		await user.click(await within(await findRegion(REGION.settings)).findByRole('button', { name: 'Delete Ocean' }));
 		// The entry is dropped and the deck falls back to a built-in palette.
 		await waitFor(() => expect(screen.queryByRole('button', { name: 'Delete Ocean' })).toBeNull());
 		const preview = document.querySelector('[data-label="Live deck preview"]') as HTMLElement;

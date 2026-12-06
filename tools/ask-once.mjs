@@ -10,8 +10,8 @@
  *     markdown and punctuation.
  * A re-ask is allowed when its facts changed, and it opens with one line saying so:
  * `changed: <what>` in the reply, or `changed:` in the dialog's question or an option's description.
- * Not a repeat: a `>` quote, a fenced block, a dialog the owner never saw (denied or dismissed),
- * or a list the owner just asked for ("open items", "ask me again").
+ * Not a repeat: a `>` quote, a fenced block, a dialog the owner never saw (denied, dismissed or lost to
+ * a restart), or a list the owner just asked for ("open items", "ask me again").
  * The hook (.claude/hooks/ask-once.mjs) reads the transcript and fails open.
  * Contract: engineering/workflow/communication.md §Questions to the owner, "Asked once".
  */
@@ -74,14 +74,19 @@ const blocksOf = (r) => (r?.type === 'assistant' && Array.isArray(r.message?.con
 function asked(rows, skip, all = rows) {
   const lines = new Set();
   const dialogs = new Set();
-  // A dialog the owner never saw is not asked: another hook denied it, or the owner dismissed it.
-  const unseen = new Set(
-    all.flatMap((r) => (isToolResult(r) ? r.message.content.filter((c) => c?.type === 'tool_result' && c.is_error).map((c) => c.tool_use_id) : [])),
+  // Only a dialog the owner answered counts as asked. One denied by a hook or dismissed comes back as an
+  // error; one cut off by a restart never comes back at all (owner, 2026-12-06, Workflow 1.0: a restart
+  // lost the dialog and this rule then refused to show it again).
+  const answered = new Set(
+    all.flatMap((r) => (isToolResult(r) ? r.message.content.filter((c) => c?.type === 'tool_result' && !c.is_error).map((c) => c.tool_use_id) : [])),
   );
   for (const r of rows) {
+    // A dialog sent in the same message as the one being checked counts before it is answered: one
+    // message never asks the same question twice (checker on ec889c97, finding 1).
+    const sameMessage = Boolean(skip) && blocksOf(r).some((b) => b?.type === 'tool_use' && b.id === skip);
     for (const b of blocksOf(r)) {
       if (b?.type === 'text') for (const l of questionLines(b.text)) lines.add(l);
-      if (b?.type === 'tool_use' && b.name === 'AskUserQuestion' && !(skip && b.id === skip) && !unseen.has(b.id)) for (const d of dialogKeys(b.input)) dialogs.add(d.key);
+      if (b?.type === 'tool_use' && b.name === 'AskUserQuestion' && !(skip && b.id === skip) && (answered.has(b.id) || sameMessage)) for (const d of dialogKeys(b.input)) dialogs.add(d.key);
     }
   }
   return { lines, dialogs };
@@ -120,7 +125,8 @@ export function repeatedInReply(rows) {
 /**
  * The questions in a dialog about to open that an earlier dialog asked with the same options and
  * descriptions, unless the question or an option says what changed. For the PreToolUse hook.
- * Earlier dialogs in this same turn count too: a dialog never repeats one the owner just answered.
+ * An earlier dialog counts once the owner answered it, and a dialog sent in the same message counts
+ * at once: a dialog never repeats one the owner just answered, nor one beside it.
  * `toolUseId` is this dialog's own id: the harness writes the call to the transcript before the hook runs.
  * @returns {string[]}
  */

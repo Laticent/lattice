@@ -1,6 +1,6 @@
 // Anima backends — MARKS: the svg backend with no drawing channel at all.
 //
-// What a CHART needs, and nothing more. `chart-anima.ts` builds an `SvgScene` whose verbs are
+// What a CHART needs, and nothing more. `anima/chart.ts` builds an `SvgScene` whose verbs are
 // `reveal` and `slide` — it emits no `draw`/`trace` anywhere — so the stroke-draw channel is
 // dead weight on that path. Under Vivus that was not merely unused but actively harmful: the
 // library was constructed, its Pathformer destructively rewrote `rect`/`circle`/`line` nodes
@@ -23,7 +23,7 @@ import { createSvgPainter } from './svg-paint';
  *  ONE GAP, stated rather than implied away: `sequence` is in the painter's `DRAW_VERBS` (so it
  *  is excluded from the opacity channel) but `vocabulary.ts` maps it to NO capability, so
  *  `negotiate` does NOT refuse it — a `sequence`-only scene would mount here and sit still. It
- *  is unreachable today (`chart-anima.ts` emits only `reveal`/`slide`/`highlight`, and this
+ *  is unreachable today (`anima/chart.ts` emits only `reveal`/`slide`/`highlight`, and this
  *  backend is only ever reached through the chart path), so this is a latent contradiction
  *  between two files rather than a live defect. Closing it means deciding what `sequence`
  *  means as a capability, which is the frame model's business, not this file's. */

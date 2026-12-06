@@ -43,6 +43,10 @@ type Props = {
  * one thing across the player and this view; the VALUES are the Studio's, because this is
  * a pane inside an app and the player is a standalone reading window.
  */
+// The sheet below names no plugin: its rules select on generic markup (`svg[aria-roledescription]`, `.lp-diagram`, a
+// settled `[data-lattice-hydrate]` source). The long forms its comments cite are, today, Mermaid's: the re-hosted
+// figure in lib/plugins/mermaid/mermaid.styles.css, the sizing note in engineering/mermaid.md, and the diagram
+// component's hidden-source rule under lib/components/diagram/.
 export const READ_ARTICLE_CSS = `
 /* BREAKOUT GRID, the same shape the player's Read view uses and for the same reason:
    prose holds one readable measure in a centered track while a figure (chart, diagram,
@@ -113,17 +117,17 @@ export const READ_ARTICLE_CSS = `
 /* THE PLAYER'S ARTICLE RULE (#lp-article .lp-figure svg), which this pane never got.
    A CHART is viewBox-only and token-driven, so it fills the figure band: width:100%,
    height:auto for the aspect, max-height so a tall or square one cannot eat the page,
-   margin-inline:auto to center it. A mermaid diagram opts out of the fill on the next
+   margin-inline:auto to center it. A drawn diagram opts out of the fill on the next
    line — see there for why maximizing a diagram in prose is the wrong answer. */
 .st-read-article figure svg{width:100%;height:auto;max-height:78vh;display:block;margin-inline:auto}
-/* MERMAID SIZES ITSELF: width:auto takes the diagram's own viewBox size and
+/* A DRAWN DIAGRAM SIZES ITSELF: width:auto takes the diagram's own viewBox size and
    max-width:100% scales it DOWN to the column, never up — forcing the band on a 238x67
    flowchart drew it at 1100x310, with labels 4x the body text beside it. NOT width:100%:
    a browser-rendered flowchart states its size as px ATTRIBUTES while every other family
    states it as an inline max-width, and auto reads both. Scoped by aria-roledescription
    so it cannot reach a chart, which is token-driven and must keep filling its band.
-   The long form, with the measurements and why the rule is not in the kernel:
-   lib/plugins/mermaid/mermaid.styles.css § THE RE-HOSTED FIGURE. */
+   The long form, with the measurements and why the rule is not in the kernel: the diagram
+   plugin's styles.css, § THE RE-HOSTED FIGURE (its path is in the note above this sheet). */
 .st-read-article figure svg[aria-roledescription]{width:auto;max-width:100%}
 /* A WIDE DIAGRAM STOPS SHRINKING AND SCROLLS. The kernel writes each diagram figure's
    natural width, floor width (a fixed share of natural) and aspect ratio inline, and makes
@@ -132,8 +136,8 @@ export const READ_ARTICLE_CSS = `
    so past the floor the svg overflows and the figure pans instead. Computed outright, not
    width:auto + min-width: WebKit resolves that pair to the floor even when the diagram fits. The cue is the diagram itself, cut mid-node at the column edge; a
    scroll-shadow was tried and dropped, since a background paints UNDER the svg and showed
-   only as a smudge below the nodes. Long form: engineering/mermaid.md § "How big the
-   re-hosted diagram is". */
+   only as a smudge below the nodes. Long form: the diagram engineering note, § "How big the
+   re-hosted diagram is" (its path is in the note above this sheet). */
 .st-read-article figure.lp-diagram{--lp-fig-w:100%;--lp-fig-min-w:0px;--lp-fig-ratio:auto;overflow-x:auto}
 .st-read-article figure.lp-diagram[style] svg[aria-roledescription]{width:clamp(var(--lp-fig-min-w),min(100%,78vh * var(--lp-fig-ratio)),var(--lp-fig-w));height:auto;aspect-ratio:var(--lp-fig-ratio);max-width:none;max-height:none}
 /* PAPER CANNOT SCROLL: in print the floor gives way and the diagram fits the page again,
@@ -157,16 +161,16 @@ export const READ_ARTICLE_CSS = `
 .st-read-article :is(th,td):where(:not(.lp-figure *)){border:1px solid var(--border);padding:.4em .7em;text-align:left}
 .st-read-article th:where(:not(.lp-figure *)){background:var(--bg-alt);font-weight:600}
 .st-read-article pre:where(:not(.lp-figure *)){background:var(--bg-alt);padding:1em;border-radius:8px;overflow:auto;font-size:.85em}
-/* HIDE THE SPENT MERMAID SOURCE. The bake leaves the source <pre> in the section on purpose
-   — mermaid.css and highlight-js.css style the drawing with ADJACENT-SIBLING selectors on it,
+/* HIDE THE SPENT DIAGRAM SOURCE. The bake leaves the source <pre> in the section on purpose
+   — the diagram plugin's sheet and highlight-js.css style the drawing with ADJACENT-SIBLING selectors on it,
    so removing it would unstyle the very diagram the bake exists to ship — and the engine
    hides it with this same rule. That rule travels with the deck stylesheet, which the player
    ships and this pane does not, so before the bake existed there was nothing to hide and
    after it there was: a fence on a slide whose component is not one of the MEDIA_COMPONENTS
    (a plain content slide, say) projects through the generic walk, which emits the <pre> AND
-   the figure. The reader got a wall of mermaid source immediately followed by the drawing —
-   the bug this view set out to remove, now shipped beside its own fix. Kept in step with
-   lib/components/diagram/mermaid/... by intent, not by a gate. */
+   the figure. The reader got a wall of diagram source immediately followed by the drawing —
+   the bug this view set out to remove, now shipped beside its own fix. Kept in step with the
+   diagram component's own rule by intent, not by a gate. */
 .st-read-article pre:where([data-lattice-hydrate])[data-lattice-settle]:not([data-lattice-settle="error"]):not([data-lattice-settle="unavailable"]){display:none}
 /* Un-trim, exactly as the player's Read view does: a slide's fit: trim clamp rides
    in on the cloned DOM, and this column scrolls, so the clamp is pure content loss for a

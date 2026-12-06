@@ -40,6 +40,22 @@ pattern of plugins we want to make sure has a contract and is secure."
 
    Since the draft, #3663 and #3664 merged: S5's gate on #3663 is met, and #3664's d3 axis-font fix is done, so it
    leaves S5.
+3. **2026-12-06, re-planned: Plugin 1.0 before GA.** The owner picked it in the command center (event
+   `ce3be0a5-c0ff-4b29-bc64-1a1f2a03c5d7`); the plan is #3666 comment 7450321187, and the owner approved it (event
+   `7df8b98a-1a8e-48d8-95b2-eb9b15005e24`, recorded on comment 7450343781). S8 is added for Mermaid's remaining names,
+   and S9 ratifies LPM 1.0. Shipped so far:
+
+   | Step | PR |
+   |---|---|
+   | S0: browser KaTeX limits | #3803 |
+   | S1: the names table and the ratchet; S2: `insert`, `label`, `editor` | #3804 |
+   | S3: `assets`; `katexUrl` goes | #3808 |
+   | S4: `check` and the export's `figure` | #3835 |
+   | S4: `remoteRefs` as data | #3845 |
+   | S5: the design voice | #3829 |
+
+4. **2026-12-06, S7's shape: anima is a workspace library** (the owner, answering the worker's question in its
+   session: "the best outcome: safe, secure, sustainable and scalable"). §3.5 as amended below.
 
 ## 1. The answer
 
@@ -222,6 +238,24 @@ for a plugin switched off (§8.7).
 - a `draw` entry.
 
 DeckPreview and PlaygroundApp stop mounting it by name. This is the largest slice and the one most likely to move pixels, so it goes last and carries a pixel check of the motion gallery.
+
+**Amended 2026-12-06 (§0 item 4): the source stays a workspace library; the plugin imports it.** Anima is about
+2,300 lines of TypeScript, and two rules decide where TypeScript can live:
+
+- **LPM §2:** a plugin's `shared/` holds `.js`, `.cjs` and `.mjs` modules only, enforced by the package-identity gate.
+  The same section lets a plugin import the workspace libraries (`@laticent/*`).
+- **npm:** `lib/` ships to npm as is, and Node will not strip types from a file under `node_modules`. A `.ts` file
+  under `lib/` that Node ever loads breaks every installed copy.
+
+So `docs/src/lib/anima` becomes the private workspace library `@laticent/anima`, with no build of its own: its entry
+is `index.ts`, and each consumer compiles it from source. A built `dist/` was tried and dropped: the site resolved the
+folder through it beside the source and carried two copies of the core (+646 B gzipped on the Studio's eager JS).
+LPM §2 lets `lib/plugins/anima` import it, but a private library is never on npm, so nothing under `lib/` may
+`require` it at run time: an installed engine could not resolve it. The plugin's `hydrate` pass, `styles` and `draw`
+entry are generated JavaScript that a build step bundles from the library, the way `lib/export/anima-player-bundle.generated.mjs`
+and Cenno's chart-reveal bundle already reach `lib/`. Publishing anima as its own package would be the owner's call. Moving the TypeScript into the plugin folder was weighed and dropped: it needed a spec change, a
+gate change and a publish exclusion to hold. S7 lands in two PRs: the library first, with no change to any shipped
+byte, then the plugin's pass and the surfaces that stop naming anima.
 
 ## 4. Inline-typed plugins: a first-class part of the contract
 
@@ -617,6 +651,45 @@ As §3.3 now says, with these as-built details.
 7. **The ratchet** loses every Mermaid name in `remote-ref.js`, `web-ref-readers.js`, `door-attr.mjs` (and its
    `functionplot`), `fence-shaped-bodies.js` and the Studio's gallery gate. `door-attr.mjs` keeps the retired
    `data-mermaid-` prefix in `ENGINE_DATA` on purpose (an old marker stays refused); the ratchet does not count it.
+
+### 8.9 S7 (PR 2): the live host
+
+§3.5 said anima would become a `hydrate` pass the runtime drives inside the frame. As built, it is a **live host** that
+the page around the frame runs, because the code it replaces already ran there. The Studio, Present, the Playground
+and the home page's baked slides drive Anima from the parent page. That keeps Zdog and anime.js out of the in-frame
+runtime and lets one scene host serve every frame (2026-06-19-css-3d-charts-feasibility.md). Moving it into the frame
+would grow every preview's runtime and move pixels. Moving it into the contract moves neither.
+
+1. **The field.** A manifest's `live: { module }` names a subpath of a private workspace library
+   (`@laticent/anima/live`). The module exports `createLiveHost(options)` and returns `{ sync, pause, dispose, watch }`.
+   The registry build checks that the module is a private library's listed export. It writes
+   `docs/src/lib/plugin-live.generated.ts`, in the site, because no file under `lib/` may import a private library
+   (§3.5). LPM §3.4 and §12 record the field (0.18-draft).
+2. **One reader.** `docs/src/lib/frame-hosts.ts` runs every plugin's live host over one frame and names no plugin.
+   DeckPreview, PlaygroundApp and `landing/baked-slides.tsx` call `createFrameHosts`, and none of them names anima.
+   The page reads a deck's front matter for the hosts (`getSetting`) and lends them its services: the slide sanitizer
+   (HARD RULE #22, the page's choice, never the plugin's), the SVG bake loader and the undrawn-fence selector.
+3. **What moved into the library.** The scene host (`playground/anima-scenes.ts` became `lib/anima/scene-host.ts`),
+   the motion gate (`playground/anima-host-sel.ts` became `lib/anima/motion.ts`), and chart motion
+   (`lib/chart-anima.ts` became `lib/anima/chart.ts`, `lib/chart-anima-hydrate.ts` became `lib/anima/chart-hydrate.ts`).
+   They import nothing outside the library folder now, so `checkAnimaBoundary` holds them too. The site's sanitizer,
+   bake and fence selector arrive as `services`. Identifiers inside the library drop the library's own name
+   (`ChartAnimaStyle` became `ChartMotionStyle`, `createAnimaScenes` became `createSceneHost`).
+4. **The live entry is the gate.** `live.ts` imports only `motion.ts` (no dependencies), so the static import every
+   preview page makes costs what `anima-host-sel.ts` already cost. The scene host, its backends and the sanitizer load
+   lazily, only when a slide has something to move, as before. The Playground passes `eager`, because its old host
+   was a static import and its first paint can already move.
+5. **Exported bytes.** The scene player (`ANIMA_PLAYER_JS`) is byte-identical. The chart player (`ANIMA_CHART_JS`)
+   keeps its length (23,261) but not its bytes. Built without minification and split by module, all 13 of its modules
+   hold the same code as on `main` once the renamed identifiers are mapped back. Only their order changed: `schema.ts`
+   and `chart.ts` now come before `compile.ts` and `hydrate.ts`, because the moved imports sort differently. `chart.ts`
+   imports only `schema.ts` and types, so nothing reads a name before it is defined. The minifier's short names follow
+   that order. So a chart-motion deck's exported `.html` changes bytes but not behavior, and the owner signs the renders.
+6. **The ratchet** falls from 285 to 231 names. Anima falls from 79 to 25, and DeckPreview, PlaygroundApp and the four
+   moved files reach 0. What is left names the library, not a host: the Motion Studio and its scene library (15), the
+   motion settings panel's import of the motion register (2), two search-keyword strings (3) and the anima prototype
+   page (5). Those need a decision on how a plugin's editor reaches the Studio, which the plan did not cover. It is
+   with the owner.
 
 ### 8.4 Cites re-checked on `683489f`
 

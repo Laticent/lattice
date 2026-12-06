@@ -130,7 +130,7 @@ section.compare-prose:not(:has(.compare-prose-inner)) > .cell-stage > ol > li > 
 
 /* These verdict modifiers target the LIVE DOM — bare `> :is(ul,ol) > li` cards
  * with the `❯` chevron as the list's `::before`, the same structure the
- * `transition` / `banner-tag` variants target. (`.compare-prose-inner / .card`
+ * `transition` / `card-tag-band` variants target. (`.compare-prose-inner / .card`
  * is a retired structure no render path emits — see the base layout's
  * `:not(:has(.compare-prose-inner))` guard above.) The two cards are
  * `li:first-child` (considered) and `li:last-child` (the choice). */
@@ -219,7 +219,7 @@ section.compare-prose :is(ul,ol) > li > .lat-label ~ * { font-weight: 400; }
 /* ── corner tag + banner tag — relocated from the retired before-after
  * component on 2026-06-07. Shared by compare-prose (incl. its `transition`
  * variant) and decision: lifts each top-level card label into a flush
- * corner tag; `.banner-tag` converts it to a full-width header strip. */
+ * corner tag; `card-tag-band` converts it to a full-width header strip. */
 /* ── corner tag, labeled variant ──────────────────────────────────────────
  * decision and compare-prose lift the leading text of
  * each top-level <li> into a flush top-left corner tag — same recipe
@@ -238,12 +238,12 @@ section.compare-prose :is(ul,ol) > li > .lat-label ~ * { font-weight: 400; }
  * the kernel's padding is in em of the tag's own font, so it follows the frame.) */
 
 
-/* ── corner tag, banner variant (.banner-tag modifier) ────────────────────
+/* ── corner tag, band placement (`card-tag-band`) ──────────────────────────
  * Turns the flush-corner label into a full-width header strip. Use it when the slot label
  * is the card's architectural signal (`BUILD` / `WHY NOT BUY` / `WHY NOT DELAY`) rather
- * than a quiet marker. `banner-tag` is now an alias of the `card-tag-band` placement, drawn in
- * lib/base/base.card-tag.css on every tagged layout: the band stretches across the card top,
- * and the card keeps its own padding and reserves the band's height above the body. */
+ * than a quiet marker. Drawn in lib/base/base.card-tag.css on every tagged layout: the band
+ * stretches across the card top, and the card keeps its own padding and reserves the band's
+ * height above the body. */
 
 
 /* ── transition variant — former `before-after` component (comparison.compare-prose.transition) ──

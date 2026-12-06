@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadStudioPanels } from '@/test/panels';
+import { findRegion, REGION } from '@/test/regions';
 import StudioShell from './StudioShell';
 
 // The Studio's panels load on first open; load them up front so no test races a shell.
@@ -127,7 +128,7 @@ async function setup(assessable = true) {
 describe('Coach quick-read card — what happens during an in-flight chip', () => {
 	it('a card the user CLOSED does not come back when a slow chip finally answers', async () => {
 		const user = await setup();
-		await user.click(await screen.findByRole('button', { name: 'The ask' }));
+		await user.click(await within(await findRegion(REGION.assistant)).findByRole('button', { name: 'The ask' }));
 		await user.click(screen.getByRole('button', { name: 'Top fixes' }));
 		await waitFor(() => expect(openCardTitle()).toBe('Top fixes'), { timeout: 15000 });
 		await user.click(openCard() as HTMLElement);
@@ -138,7 +139,7 @@ describe('Coach quick-read card — what happens during an in-flight chip', () =
 
 	it('a slow chip does not overwrite the chip the user clicked after it', async () => {
 		const user = await setup();
-		await user.click(await screen.findByRole('button', { name: 'The ask' }));
+		await user.click(await within(await findRegion(REGION.assistant)).findByRole('button', { name: 'The ask' }));
 		await user.click(screen.getByRole('button', { name: 'Weakest slide' }));
 		await waitFor(() => expect(openCardTitle()).toBe('Weakest slide'), { timeout: 15000 });
 		await releaseAndSettle();
@@ -149,7 +150,7 @@ describe('Coach quick-read card — what happens during an in-flight chip', () =
 		const user = await setup();
 		// The chip in flight is the MOST RECENT one, so "a later click superseded it" cannot save
 		// us — only Close itself can, which is why Close bumps the token rather than just nulling.
-		await user.click(await screen.findByRole('button', { name: 'Top fixes' }));
+		await user.click(await within(await findRegion(REGION.assistant)).findByRole('button', { name: 'Top fixes' }));
 		await waitFor(() => expect(openCardTitle()).toBe('Top fixes'), { timeout: 15000 });
 		await user.click(screen.getByRole('button', { name: 'The ask' }));
 		await user.click(openCard() as HTMLElement);
@@ -162,7 +163,7 @@ describe('Coach quick-read card — what happens during an in-flight chip', () =
 	// real pacing verdict. A guard covering the other four leaves both defects above fully
 	// reproducible through it.
 	async function submitMinutes(user: ReturnType<typeof userEvent.setup>) {
-		await user.click(await screen.findByRole('button', { name: 'Pacing' }));
+		await user.click(await within(await findRegion(REGION.assistant)).findByRole('button', { name: 'Pacing' }));
 		const input = await screen.findByLabelText('Talk length in minutes', {}, { timeout: 15000 });
 		await user.click(input);
 		await user.keyboard('20{Enter}');
@@ -204,7 +205,7 @@ describe('Coach quick-read card — a deck with no _class directives', () => {
 
 	it('the Top fixes card does not congratulate a deck nobody assessed', async () => {
 		const user = await setup(false);
-		await user.click(await screen.findByRole('button', { name: 'Top fixes' }));
+		await user.click(await within(await findRegion(REGION.assistant)).findByRole('button', { name: 'Top fixes' }));
 		await waitFor(() => expect(openCardTitle()).toBe('Top fixes'), { timeout: 15000 });
 		expect(openCardBody()).not.toMatch(/every slide follows/i);
 		// It says the true thing, and agrees with the Deck read card beside it, which also
@@ -216,7 +217,7 @@ describe('Coach quick-read card — a deck with no _class directives', () => {
 		const user = await setup(false);
 		// `structureCheck` reads the source directly and treats a bare `# Heading` as an opening
 		// slide, so it is honest here and must NOT be suppressed along with the other two.
-		await user.click(await screen.findByRole('button', { name: 'Structure' }));
+		await user.click(await within(await findRegion(REGION.assistant)).findByRole('button', { name: 'Structure' }));
 		await waitFor(() => expect(openCardTitle()).toBe('Structure check'), { timeout: 15000 });
 		expect(openCardBody()).toMatch(/Opening/i);
 	}, 40000);

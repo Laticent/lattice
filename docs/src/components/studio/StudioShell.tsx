@@ -174,6 +174,7 @@ import { hasDrawnFence } from './slide-thumb';
 // change needs it (the Studio's eager bundle is budgeted, docs/route-budget.json).
 const ChatDraftPreview = React.lazy(() => import('./ChatDraftPreview').then((m) => ({ default: m.ChatDraftPreview })));
 
+import { STUDIO_FENCES } from '../../../../lib/plugins/studio.generated.mjs';
 import { CARD_SPECTRA } from './card-spectrum-catalog';
 import { CARD_SPECTRUM_EDGES } from './card-spectrum-edge-catalog';
 import { deckSignature, dropStaleSavedSlide, paintedSavedSlide, SAVED_SLIDE_HOLD_MS, SAVED_SLIDE_QUIET_MS } from './saved-slide-core';
@@ -206,6 +207,9 @@ import type { WebImageSummary } from './web-images';
 import { markWelcomed, shouldAutoWelcome } from './welcome-state';
 import { isEvictionProneBrowser, takeRestoreReport } from './workspace-backup-meta';
 import { workspaceLensConfig } from './workspace-lenses';
+
+// The Plugins tab is found by what it covers: every fence plugin's name and its fence's label, from the manifests.
+const PLUGIN_TAB_KEYWORDS = ['plugins extensions diagrams import list', ...new Set(STUDIO_FENCES.flatMap((f) => [f.plugin.replace(/-/g, ' '), f.label.toLowerCase()]))].join(' ');
 
 // A listed plugin's block waits as its afterimage, not its fence source, until the door holds the plugins (D1).
 setWaits({ withWaits, waitMarkup, waitKey });
@@ -2737,10 +2741,19 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// Privacy&Data clear→reload window must not re-persist a just-cleared pointer.
 	// Not before the focus exists: the boot navigation below has not run yet on the first commit,
 	// and saving then would overwrite the slide it is about to restore with 0 (the checker's catch).
+	// AN EMPTY DECK NEVER HAS A FOCUS (no slide to stand on), so it is saved when its text has loaded and
+	// holds no slide: slide 0 is then the truth, with nothing for a boot restore to lose. Without it, New
+	// deck (which opens empty since #3833) left the pointer on the deck you came from, and a reload took
+	// the person back there (#3782 follow-up, followups 3853-p2).
+	// Empty by the STORE's text, not only by `slides`: a vault deck's text can reach the store (`deckLoaded`) a render
+	// before it reaches `source`, and in that render `slides` is still empty (the checker on #3865). Saving slide 0 then
+	// would overwrite the slide a reload must restore.
+	const deckEmpty = slides.length === 0 && deckLoaded(deck.id) && !loadSource(deck.id)?.trim();
 	React.useEffect(() => {
-		if (decksClearedRef.current || focusChunk < 0) return;
-		saveActiveDeck(deck.id, activeSlide, hub.get().line);
-	}, [deck.id, activeSlide, focusChunk, hub]);
+		if (decksClearedRef.current) return;
+		if (focusChunk >= 0) saveActiveDeck(deck.id, activeSlide, hub.get().line);
+		else if (deckEmpty) saveActiveDeck(deck.id, 0);
+	}, [deck.id, activeSlide, focusChunk, deckEmpty, hub]);
 	// BOOT AT THE SLIDE YOU LEFT ON — a navigation like any other, so the editor reveals it too.
 	// Read on the FIRST render, before any effect could write the key; applied once at mount,
 	// when the index exists (the render above fed the hub).
@@ -2802,13 +2815,11 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	};
 	const setRailWord = (axis: ProgressTrackAxis, v: string) =>
 		settingsWrite('Progress Track', (s) => writeRail(s, { [axis]: v === AUTO_VALUE ? undefined : v }));
-	// The DECK's own color mode — a deck-wide `class: dark` / `class: light` pin (the
-	// same `dark`/`light` canvas tokens the per-slide `_class:` uses). 'auto' = no pin,
-	// so the deck follows the website light/dark (the topbar Sun/Moon). Light/Dark are
-	// authoritative: the deck stays that way regardless of the site mode. This is the
-	// deck-scoped sibling of the website mode toggle — it writes front matter, saved
-	// with the deck. Resolution precedence lives in @/lib/deck-theme.
-	const deckClassList = deckScalar(source, 'class').split(/\s+/).filter(Boolean);
+	// The DECK's own color mode (`color-mode:`). 'auto' = no pin, so the deck follows the
+	// website light/dark (the topbar Sun/Moon). Light/Dark are authoritative: the deck stays
+	// that way regardless of the site mode. This is the deck-scoped sibling of the website mode
+	// toggle — it writes front matter, saved with the deck. Resolution precedence lives in
+	// @/lib/deck-theme.
 	// The deck's raw `theme:` (may be a `-dark` variant on an imported deck) and its
 	// base palette (darkness lives on the `class:` axis, not the theme name, in the UI).
 	const deckThemeRaw = deckScalar(source, 'theme');
@@ -2820,29 +2831,21 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// The deck's first-class `color-mode:` value — light/dark PIN a side, `system` follows
 	// the viewer's OS, `inherited` adopts the host (site/player) mode. It is the authored
 	// default the whole engine + every surface honors (2026-07-11-color-mode-frontmatter.md).
-	// A legacy `class: dark/light` or a `-dark` theme name is read as its equivalent so an
-	// imported deck still shows a value; a deck with none reads 'default' (the theme's own mode).
+	// A `-dark` theme name reads as dark; a deck with neither reads 'default' (the theme's own mode).
 	const rawColorMode = deckScalar(source, 'color-mode').toLowerCase();
 	const deckColorMode: 'default' | 'light' | 'dark' | 'system' | 'inherited' | 'print' =
 		rawColorMode === 'light' || rawColorMode === 'dark' || rawColorMode === 'system' || rawColorMode === 'inherited' || rawColorMode === 'print'
 			? rawColorMode
-			: deckClassList.includes('print')
-				? 'print'
-				: deckClassList.includes('dark') || /-dark$/.test(deckThemeRaw)
-					? 'dark'
-					: deckClassList.includes('light')
-						? 'light'
-						: 'default';
+			: /-dark$/.test(deckThemeRaw)
+				? 'dark'
+				: 'default';
 	const setDeckColorMode = (value: 'default' | 'light' | 'dark' | 'system' | 'inherited' | 'print') =>
 		settingsWrite(`Color mode → ${value === 'default' ? 'Theme default' : value}`, (s) => {
-			// `color-mode:` is the single home for deck color mode now. Normalize a `-dark`
-			// theme name to its base and clear the legacy `class: dark/light` alias, so the
-			// theme name and the deprecated axis can never disagree with the key.
+			// `color-mode:` is the single home for deck color mode. Normalize a `-dark` theme name
+			// to its base, so the theme name can never disagree with the key.
 			const t = (getFrontMatter(s, 'theme') || '').trim();
 			const normalized = /-dark$/.test(t) ? writeFrontMatterLine(s, 'theme', t.replace(/-dark$/, '')) : s;
-			// Also clear a legacy `class: print` so the key is the single source of truth.
-			const cleared = removeClassTokens(normalized, 'dark light print');
-			return writeFrontMatterLine(cleared, 'color-mode', value === 'default' ? null : value);
+			return writeFrontMatterLine(normalized, 'color-mode', value === 'default' ? null : value);
 		});
 	// Icon + label for the current color-mode value (shared by the trigger + the menu).
 	const COLOR_MODE_META: Record<'default' | 'light' | 'dark' | 'system' | 'inherited' | 'print', { label: string; icon: React.ReactNode }> = {
@@ -2864,13 +2867,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			// a canvas — so swapping the palette never silently drops the deck's darkness.
 			// The menu only offers base names, so `name` itself is never `-dark`.
 			//
-			// It writes the KEY, not the legacy `class: dark`: that alias is refused whenever
-			// `color-mode:` is set (lib/core/deck-class-register.js), so stamping it would be a
-			// no-op on exactly the decks most likely to be re-themed — and `color-mode:` is
-			// already "the single home for deck color mode" per setDeckColorMode above.
+			// It writes the KEY, `color-mode:`, the single home for deck color mode.
 			const cur = (getFrontMatter(s, 'theme') || '').trim();
-			const hasCanvasPin = !!(getFrontMatter(s, 'color-mode') || '').trim()
-				|| deckClassList.includes('dark') || deckClassList.includes('light');
+			const hasCanvasPin = !!(getFrontMatter(s, 'color-mode') || '').trim();
 			if (/-dark$/.test(cur) && !hasCanvasPin) out = writeFrontMatterLine(out, 'color-mode', 'dark');
 			return writeFrontMatterLine(out, 'theme', name);
 		});
@@ -2884,11 +2883,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const setFinish = (value: string) => settingsWrite(`Finish → ${value}`, (s) => writeRegister(s, 'finish', value));
 	// The `drawing:` axis (how the slides are drawn — clean / sketch / sketch-headings), a sibling of finish.
 	const drawing = getFrontMatter(source, 'drawing') || 'clean';
-	// Writing it also drops a `mode:` line, the retired spelling the engine no longer reads (lint `key-renamed`).
-	const setDrawing = (value: string) => settingsWrite(`Mode → ${value}`, (s) => {
-		const withoutOld = writeFrontMatterLine(s, 'mode', null);
-		return writeFrontMatterLine(withoutOld, 'drawing', value === 'clean' ? null : value);
-	});
+	const setDrawing = (value: string) => settingsWrite(`Drawing → ${value}`, (s) => writeFrontMatterLine(s, 'drawing', value === 'clean' ? null : value));
 	// Chart motion — the deck-wide `motion:` default (off is the baseline; clears the key). A slide
 	// overrides it with a `motion-*` class in the slide drawer. Preview-only; export is untouched.
 	// Chart motion — three deck-wide axes (Play / Style / Speed), full parity with the front matter.
@@ -2966,13 +2961,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// Fit (`fit:`) — what the engine may do to make a slide fit: pack / heal / trim / report.
 	// lib/core/resolve-fit.js `fitPacks`; `pack` (measure and split) is the DEFAULT and writes no
 	// key, and every other level, `heal` included, is written by name (an absent key measures, so
-	// heal must be explicit). Writing it also drops a `guards:` line, the retired spelling the
-	// engine no longer reads (lint `key-renamed`).
+	// heal must be explicit).
 	const fit = activeFit(getFrontMatterName(source, 'fit')).name;
-	const setFit = (value: string) => settingsWrite(`Fit → ${value}`, (s) => {
-		const withoutOld = writeFrontMatterLine(s, 'guards', null);
-		return writeFrontMatterLine(withoutOld, 'fit', value === 'pack' ? null : value);
-	});
+	const setFit = (value: string) => settingsWrite(`Fit → ${value}`, (s) => writeFrontMatterLine(s, 'fit', value === 'pack' ? null : value));
 	// Deck-wide stamp SHAPE (`stamp-shape:`) and status SHAPE (`status-shape:`). These are the DECK
 	// halves of two axes whose per-slide overrides the slide Inspector has offered all
 	// along — the asymmetry the audit found. An absent key means the engine's own default
@@ -2980,11 +2971,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const stampShapeFM = getFrontMatter(source, 'stamp-shape') || '';
 	const setStampShapeFM = (value: string) => settingsWrite(`Stamp shape → ${value}`, (s) => writeFrontMatterLine(s, 'stamp-shape', value === DEFAULT_STAMP_SHAPE ? null : value));
 	const statusShapeFM = getFrontMatter(source, 'status-shape') || '';
-	// Writing it also drops a `tone:` line, the retired spelling the engine no longer reads (lint `key-renamed`).
-	const setStatusShapeFM = (value: string) => settingsWrite(`Tone shape → ${value}`, (s) => {
-		const withoutOld = writeFrontMatterLine(s, 'tone', null);
-		return writeFrontMatterLine(withoutOld, 'status-shape', value === DEFAULT_STATUS_SHAPE ? null : value);
-	});
+	const setStatusShapeFM = (value: string) => settingsWrite(`Status shape → ${value}`, (s) => writeFrontMatterLine(s, 'status-shape', value === DEFAULT_STATUS_SHAPE ? null : value));
 	// Pace (`pace:`) — how long a self-presenting deck holds on a new slide before it
 	// speaks. lib/core/resolve-pace.mjs; `natural` is the default, so it clears the key.
 	const pace = getFrontMatter(source, 'pace') || DEFAULT_PACE;
@@ -3307,11 +3294,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// through the preset-aware helpers (typography.ts).
 	const deckType = deckTypography(source);
 	const setDeckType = (value: string) => settingsWrite(`Typography → ${TYPOGRAPHY_OPTIONS.find((o) => o.value === value)?.label ?? value}`, (s) => withTypography(s, value));
-	// The retired `paginate:` line goes too: the engine ignores it, and lint calls it an error (`key-renamed`).
-	const togglePageNumbers = () => settingsWrite(pageNumbers ? 'Pagination off' : 'Pagination on', (s) => {
-		const withoutOld = writeFrontMatterLine(s, 'paginate', null);
-		return writeFrontMatterLine(withoutOld, 'pagination', pageNumbers ? 'false' : null);
-	});
+	const togglePageNumbers = () => settingsWrite(pageNumbers ? 'Pagination off' : 'Pagination on', (s) => writeFrontMatterLine(s, 'pagination', pageNumbers ? 'false' : null));
 	// Backdrop — the deck `backdrop:` register (lib/core/resolve-backdrop.js): restraint over
 	// whatever finish is applied, written as ONE line holding up to two words (strength, mask).
 	const deckBd = deckBackdrop(source);
@@ -4353,7 +4336,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// copy: engineering/decisions/2026-07-02-workspace-backup.md.
 	React.useEffect(() => {
 		// Loaded here, not imported: it is off the startup bundle (docs/route-budget.json, studio eagerJsGz).
-		const warn = loadDeckList().some((d) => loadSource(d.id) != null);
+		// Words of their own: a new deck stores '' (not null), and an empty deck is nothing to lose yet.
+		const warn = loadDeckList().some((d) => !!loadSource(d.id)?.trim());
 		void import('./storage-durability').then((m) => m.askToKeepStorage({ warn })).catch(() => {});
 		// (3) Library photos and videos move into the storage vault once, behind one automatic backup, or back out
 		// on the undo path (media-vault-move.ts `settleMediaStorage`). Off the boot path: it waits for an idle moment, and every photo still reads
@@ -4827,7 +4811,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// DOES carry `theme:` front matter owns its palette: it renders in that theme
 	// regardless of the website picker, and flipping the picker never restyles it.
 	// Mode (light/dark) stays a shared axis, except an explicit deck-dark pin
-	// (`class: dark`, a `-dark` theme) wins over the site mode. resolveDeckTheme
+	// (`color-mode:`, a `-dark` theme) wins over the site mode. resolveDeckTheme
 	// (deck-theme.ts) is the one place that precedence lives; here we map its result
 	// onto DeckPreview/Present's paletteOverride / extraTheme / modeOverride props.
 	// In a live session the SESSION's look stands in for this browser's site palette and mode, so every
@@ -4853,7 +4837,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			return { paletteOverride: r.palette, extraTheme: saved ? { name: saved.name, css: saved.css } : undefined, modeOverride };
 		}
 		// Un-themed deck → adopt the website palette (the saved-theme CSS path is the
-		// existing activeTheme/extraTheme behavior). A `class: dark` on an un-themed
+		// existing activeTheme/extraTheme behavior). A `color-mode: dark` on an un-themed
 		// deck still pins dark via modeOverride. Live: the session's built-in palette, by name.
 		if (look) {
 			// The session's palette is a built-in, or a saved theme the host shared with its record.
@@ -6108,6 +6092,17 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	React.useEffect(() => {
 		if (!startGridShown) cancelStartGridFallback.current();
 	}, [startGridShown]);
+	// A reload onto an empty deck opens it as `newDeck` does: the edit pane on a phone (the start grid lives there), and
+	// the caret in Compose's empty line. Decided once, for the deck the Studio boots on, when its text has loaded: a
+	// deck with slides boots on the slide you left instead (followups 3853-p2).
+	const bootDeckSettledRef = React.useRef(false);
+	React.useEffect(() => {
+		if (bootDeckSettledRef.current || !deckLoaded(deck.id)) return;
+		bootDeckSettledRef.current = true;
+		if (!deckEmpty) return;
+		setMobilePane('edit');
+		focusNewDeckRef.current = true;
+	}, [deck.id, deckEmpty]);
 	// A deck `newDeck` just made: the caret goes into Compose's empty line once Compose has the empty doc on screen
 	// (`composeEmpty.blank` is Compose's own report, so its view exists). Once per new deck.
 	const composeReportsBlank = composeEmpty?.blank === true;
@@ -7606,7 +7601,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			// (PluginsSettings.tsx; plugin-system §9 decision 6).
 			value: 'plugins',
 			label: 'Plugins',
-			keywords: 'plugins extensions math mermaid diagrams function plot anima import list',
+			keywords: PLUGIN_TAB_KEYWORDS,
 			body: () => (
 			<div>
 				<TabNote>What this deck can render beyond Markdown, and why each is on. Every shipped plugin is on by default; listing one writes it into the deck's <code>plugins:</code> line, so the deck names what it needs wherever it is opened. A list only adds — it never turns a plugin off.</TabNote>

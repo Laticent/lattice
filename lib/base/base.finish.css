@@ -1360,12 +1360,11 @@ section.print.finish[class] {
 }
 
 /* ── Per-slide opt-out ────────────────────────────────────────────────
- * `<!-- _class: no-finish -->` (or the back-compat `no-backdrop`) clears a
+ * `<!-- @meta{class=no-finish} -->` clears a
  * deck-wide finish on one slide (a title/cover/image or a busy chart). Zeroes
  * every layer slot (rich AND opaque mirror); wins by source order over the
  * finish-* setters above and over the opaque flip (it follows them). */
-section.no-finish,
-section.no-backdrop {
+section.no-finish {
   --fin-wash: none;
   --fin-texture: none;
   --fin-mark: none;

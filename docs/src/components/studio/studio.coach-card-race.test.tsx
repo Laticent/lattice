@@ -1,8 +1,9 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import * as React from 'react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadStudioPanels } from '@/test/panels';
+import { findRegion, REGION } from '@/test/regions';
 import StudioShell from './StudioShell';
 
 // The Studio's panels load on first open; load them up front so no test races a shell.
@@ -99,7 +100,7 @@ describe('Studio Coach — a quick read survives the assessment round behind it'
 		const user = await openCoach();
 		// Click the chip while the round is still parked — the author's real position inside
 		// the 400ms debounce.
-		await user.click(await screen.findByRole('button', { name: 'Structure' }));
+		await user.click(await within(await findRegion(REGION.assistant)).findByRole('button', { name: 'Structure' }));
 		expect(await screen.findByText('Structure check')).toBeInTheDocument();
 
 		await landTheRound();
@@ -113,7 +114,7 @@ describe('Studio Coach — a quick read survives the assessment round behind it'
 
 	it('a findings-derived card IS still cleared when a round lands', async () => {
 		const user = await openCoach();
-		await user.click(await screen.findByRole('button', { name: 'Top fixes' }));
+		await user.click(await within(await findRegion(REGION.assistant)).findByRole('button', { name: 'Top fixes' }));
 		// Assert the CARD BODY, not the title — the chip that opens it carries the same words.
 		expect(await screen.findByText('Too many words on this slide. (slide 2)')).toBeInTheDocument();
 
@@ -126,7 +127,7 @@ describe('Studio Coach — a quick read survives the assessment round behind it'
 
 	it('editing the deck clears the card at the keystroke, not a debounce later', async () => {
 		const user = await openCoach();
-		await user.click(await screen.findByRole('button', { name: 'Structure' }));
+		await user.click(await within(await findRegion(REGION.assistant)).findByRole('button', { name: 'Structure' }));
 		expect(await screen.findByText('Structure check')).toBeInTheDocument();
 
 		// A quick read is a read of the DECK; moving the deck is what makes it stale. That is

@@ -12,6 +12,5 @@
         "handout": "The claim is sourced in the appendix."
       }
     }]
-  },
-  "L2": { "findings": [{ "rule": "note-malformed", "severity": "error", "slide": 1 }] }
+  }
 }
