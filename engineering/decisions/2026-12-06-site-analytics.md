@@ -5,7 +5,8 @@ summary: >
   never asked for, so there is no banner and no cookie. An Astro integration injects the tag in the head of every page;
   it runs only on lattice.style and never on a sign-in return, because the Studio's OpenRouter sign-in comes back with
   ?code= in the URL and Google records the full address (measured: it ignores a page_location override). The
-  tag's Google hosts are a new csp.mjs list, TAG_ORIGINS, so every page keeps its strict policy. AdSense is verification only: a meta tag on the home page and public/ads.txt, no ad script.
+  tag's Google hosts are a new csp.mjs list, TAG_ORIGINS: every page keeps a policy, but it now admits any Google tag
+  through /gtag/, so injected markup could run a Tag Manager container of its own (accepted by the owner, §5). AdSense is verification only: a meta tag on the home page and public/ads.txt, no ad script.
 ---
 
 # Site analytics: Google Analytics, cookieless, on every page

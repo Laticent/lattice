@@ -35,7 +35,8 @@
 // reaches its frame through the shell; it is not counted.
 //
 // THE POLICY. Scripts: our origin plus the exact hash of each inline script, and nothing else
-// (no inline event handlers, no eval), except the measured loader a TAG_ORIGINS entry names. Styles: our origin and inline. Inline styles have to stay
+// (no inline event handlers, no eval), except what a TAG_ORIGINS entry admits: for Google Analytics, any
+// script Google serves under /gtag/, a Tag Manager container included (see its PRICE). Styles: our origin and inline. Inline styles have to stay
 // allowed: Radix's dialog scroll lock (react-remove-scroll) injects a <style> carrying the
 // visitor's measured scrollbar width, which no build-time hash can match, and blocking it lets
 // the page scroll behind every open dialog (Gecko and Chromium both reported it; measured
