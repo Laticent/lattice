@@ -5,7 +5,7 @@ recorded: 2026-12-06
 area: website
 severity: medium
 swimlane: spec/LFM-1.0.md
-deferred: off-path — #3877 only restates spec levels; this changes how Lente projects a lens
+deferred: off-path — ga:1.0 (owner, 2026-12-06); #3877 only restates spec levels; this changes how Lente projects a lens
 source: https://github.com/Laticent/lattice/pull/3877
 ---
 

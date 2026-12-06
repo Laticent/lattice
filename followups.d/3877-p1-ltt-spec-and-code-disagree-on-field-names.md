@@ -5,7 +5,7 @@ recorded: 2026-12-06
 area: engine
 severity: high
 swimlane: spec/LTT-1.0.md
-deferred: off-path — #3877 only restates spec levels; reconciling the LTT field set touches battuta, its fixtures and every reader
+deferred: off-path — ga:1.0 (owner, 2026-12-06); #3877 only restates spec levels; reconciling the LTT field set touches battuta, its fixtures and every reader
 source: https://github.com/Laticent/lattice/pull/3877
 ---
 
