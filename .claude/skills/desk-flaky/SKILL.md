@@ -39,11 +39,11 @@ center, not this session.
      switching (a PR in the merge queue re-runs full CI if pulled); and send the owner
      a ❓ decision card. Never tell a session to drop, revert or pull its work: only
      the owner decides that.
-   - Not started: start a fix session from `main` (`create_session`, tags `flaky-test`,
+   - Not started: start a fix session from `main` (`create_session` with `source_url`, tags `flaky-test`,
      `desk:flaky`, `origin:desk-flaky`) with a brief that names the test, the run URL, the
      flaky shape if known (F1 to F10), and #33/#34's evidence: failing arm, repeat green
      alone, green under load. Confirm with `list_events` that the brief arrived; if not,
-     `send_message` it (`workflow/communication.md` §Briefs, rule 3).
+     `send_message` it (`workflow/communication.md` §Briefs, rules 3 and 4).
 3. **Hold the line.** No retries, skips, longer timeouts or `followups.d/` notes for a
    test. Switching one off needs the three-part `// disabled:` reason. Say so to any
    session that tries.

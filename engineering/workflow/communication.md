@@ -216,6 +216,11 @@ the 📦 deps desk). A content item goes straight to the worker who builds it.
    `list_events(kinds: ["user"])` on the new session. With no user turn, send the brief with
    `send_message`, and report the session started only once one is there. This holds for the command
    center and for a desk.
+4. **Every `create_session` names the repository**: `source_url: https://github.com/Laticent/lattice`,
+   plus `source_revision: <branch>` for a session that continues a pushed branch (a rotation, a
+   takeover). Without it the new session has no checkout and no push access, and auto mode refuses the
+   `add_repo` push attach it then tries (the first 🔁 Takeover · Near-Merge PRs, 2026-12-06). A session
+   started without one is archived and started again with it; nobody approves its `add_repo`.
 
 ### Cost rules
 

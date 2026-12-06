@@ -160,7 +160,8 @@ are listed in `engineering/workflow/communication.md` §Shortcut words.
    (merged, closed, moved, answered), skip the action and say why. Then carry out
    exactly the actions picked: `send_message`,
    `create_session` (tag a flaky fix `flaky-test` and `origin:pr-<N>`) or
-   `interrupt_session`. A brief you write for `create_session` carries the four lines in
+   `interrupt_session`. Every `create_session` passes `source_url`
+   (`workflow/communication.md` §Briefs, rule 4). A brief you write for it carries the four lines in
    `workflow/communication.md` §Briefs, among them the merged-elsewhere line: the owner may
    merge the PR from the command center, and the worker then gets "#N merged at
    <sha>". Then report what you did in one line per action.

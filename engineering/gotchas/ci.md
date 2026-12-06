@@ -1052,6 +1052,18 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   worker started only once it has one (`engineering/workflow/communication.md` §Briefs,
   rule 3).
 
+## A session started with `create_session` has no repository and cannot push
+
+- **Symptom:** a new worker starts and reads its brief, then stops at its first push or clone. It
+  asks for `add_repo` with push access, and auto mode refuses that attach; its summary asks someone
+  to allow `add_repo` or reassign the work.
+- **Cause:** `create_session` was called without `source_url`, so the session has no checkout and
+  no push credentials for `Laticent/lattice`. Seen 2026-12-06 on the first 🔁 Takeover · Near-Merge
+  PRs (`session_01DPMMjJDF3zuUEVfKQGYQKr`).
+- **Fix:** archive it and start it again with `source_url: https://github.com/Laticent/lattice`
+  (plus `source_revision: <branch>` to continue a pushed branch). Don't approve the worker's own
+  `add_repo` (`engineering/workflow/communication.md` §Briefs, rule 4).
+
 ## A required check that SKIPPED reads as passing, so an unbuilt head looks mergeable
 
 - **Symptom:** a PR shows the required `ci` check as passing (grey "skipped"), branch protection
