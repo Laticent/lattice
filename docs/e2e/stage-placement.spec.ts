@@ -190,16 +190,15 @@ test('@gecko on one screen the Stage never takes the display from the console', 
 // `@gecko` runs this on Chromium AND Firefox at the same viewport. The config says why in
 // as many words: a fullscreen request "is granted or refused by the BROWSER, against its own
 // permissions model and its own rule for what counts as a user gesture, none of which
-// Blink's answer predicts." Both of the Stage's own fullscreen affordances are driven here,
+// Blink's answer predicts." Both of the Stage's own fullscreen verbs are driven here,
 // because both are what a presenter reaches for when auto-placement did not fire.
-test('@gecko the Stage fills the screen from the key and from the button', async ({ page, context }) => {
+test('@gecko the Stage fills the screen from the key and from a double-click', async ({ page, context }) => {
 	const { stage } = await openStage(page, context);
 	const isFull = () => stage.evaluate(() => !!document.fullscreenElement);
-	// THE STAGE'S OWN SCRIPT HAS RUN: its last act sets the counter from the placeholder `1 / 1` to the deck's real
-	// count (stage-window.js, `count()`), and its key handler is installed before that. The film can fill first, and an
-	// `f` pressed in that gap reached no handler: red on every Firefox run (followups.d/3087-p5), green whenever
-	// anything delayed the key. The welcome deck has seven slides.
-	await expect(stage.locator('#latt-count')).toHaveText(/^1 \/ [2-9]\d*$/);
+	// THE STAGE'S OWN SCRIPT HAS RUN: its last act marks the root `data-stage-ready` (lib/core/frame-agents.mjs, the
+	// stage-fit agent), and its key handler is installed before that. The film can fill first, and an `f` pressed in
+	// that gap reached no handler: red on every Firefox run (followups.d/3087-p5), green whenever anything delayed it.
+	await expect(stage.locator('html')).toHaveAttribute('data-stage-ready', '');
 
 	// Focus the Stage window first, as the presenter's own click into it would. Chromium 159 (Playwright 1.65.1) refuses
 	// requestFullscreen with "not granted" from a window that does not have focus, and in headless a click into a popup
@@ -213,9 +212,10 @@ test('@gecko the Stage fills the screen from the key and from the button', async
 	await stage.keyboard.press('f');
 	await expect.poll(isFull).toBe(false);
 
-	await stage.locator('#latt-full').click();
-	await expect.poll(isFull, { message: 'the full-screen button did not fill the screen' }).toBe(true);
-	await expect(stage.locator('#latt-full')).toHaveAttribute('aria-pressed', 'true');
+	await stage.mouse.dblclick(400, 300);
+	await expect.poll(isFull, { message: 'a double-click did not fill the screen' }).toBe(true);
+	await stage.mouse.dblclick(400, 300);
+	await expect.poll(isFull).toBe(false);
 });
 
 // ── HARNESSED TOPOLOGY: which screen, and what coordinates ───────────────────

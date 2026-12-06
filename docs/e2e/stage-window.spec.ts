@@ -74,10 +74,10 @@ async function openStage(page: import('@playwright/test').Page, context: import(
 	// The deck really lands — the holding page is replaced and the engine paints.
 	await expect(stage.locator('#latt-film .lattice')).not.toBeEmpty();
 	// …AND THE STAGE'S OWN SCRIPT HAS RUN. Its key handler and its link guard are installed before its last act, which
-	// sets the counter from the placeholder `1 / 1` to the deck's real count (stage-window.js `count()`). The film can
-	// fill first, and a key pressed in that gap reached no handler: under three workers the keyboard cell lost its first
-	// ArrowRight and read 2 / 7 for 3 / 7 (followups.d/3101-p4), the gap stage-placement.spec.ts closed for `f`.
-	await expect(stage.locator('#latt-count')).toHaveText(new RegExp(`^1 / ${total}$`));
+	// marks the root `data-stage-ready` (lib/core/frame-agents.mjs, the stage-fit agent). The film can fill first, and a
+	// key pressed in that gap reached no handler: under three workers the keyboard cell lost its first ArrowRight and
+	// read 2 / 7 for 3 / 7 (followups.d/3101-p4), the gap stage-placement.spec.ts closed for `f`.
+	await expect(stage.locator('html')).toHaveAttribute('data-stage-ready', '');
 	return { stage, dialog, total, launcher };
 }
 
@@ -104,10 +104,9 @@ test('the Stage carries the deck and NONE of the presenter\'s instruments', asyn
 	await expect(stage.getByRole('button', { name: 'Stage' })).toHaveCount(0);
 	// And the talk track, which is the one thing that must never reach an audience screen.
 	await expect(stage.getByText('Speaker notes')).toHaveCount(0);
-	// The controls that ARE here start hidden, so at rest the room still sees only the deck.
-	// (Their behavior is driven in the controls cell below; this pins the resting state,
-	// which is what "carries none of the presenter's instruments" now means.)
-	await expect.poll(() => stage.locator('#latt-ctl').evaluate((el) => getComputedStyle(el).opacity), { timeout: 15_000 }).toBe('0');
+	// NO CONTROLS AT ALL (owner, 2026-12-05). The only buttons in this document are the rail's
+	// seek segments, which the console portals in; nothing else is drawn for anyone to press.
+	await expect(stage.locator('button:not(#latt-rail button)')).toHaveCount(0);
 	expect(total).toBeGreaterThan(1);
 });
 
@@ -160,52 +159,34 @@ test('EITHER surface drives the deck, and the other follows', async ({ page, con
 	await expect(dialog.getByText(`2 / ${total}`, { exact: true })).toBeVisible();
 });
 
-test('the Stage carries auto-hiding controls, and its full-screen button is real', async ({ page, context }) => {
+test('the Stage is the slide alone at rest: the rail comes for a beat, and so does the pointer', async ({ page, context }) => {
 	const { stage, dialog, total } = await openStage(page, context);
-	const bar = stage.locator('#latt-ctl');
-	await expect(bar).toHaveCount(1);
+	const rail = stage.locator('#latt-rail');
+	const railOpacity = () => rail.evaluate((el) => getComputedStyle(el).opacity);
+	const idle = () => stage.evaluate(() => document.documentElement.classList.contains('latt-idle'));
+	// AT REST the rail has faded and the pointer is hidden. POLLED, not slept: the fade is a
+	// signal with a name, so waiting for it beats betting on a 2.4s timer on a loaded box.
+	await expect.poll(railOpacity, { timeout: 15_000 }).toBe('0');
+	await expect.poll(idle).toBe(true);
 
-	// HIDDEN AT REST — by opacity, so it keeps its place in the tab order for a keyboard
-	// user who has no pointer to summon it with. The room sees the deck, not the controls.
-	// POLLED, not slept: the fade is a signal with a name, so waiting for it to arrive beats
-	// betting 2.8s is longer than a 2.4s timer on a loaded box.
-	await expect.poll(() => bar.evaluate((el) => getComputedStyle(el).opacity), { timeout: 15_000 }).toBe('0');
-
-	// SUMMONED by the pointer, the video-player idiom.
+	// A pointer move at this machine brings both back…
 	await stage.mouse.move(400, 300);
-	await expect.poll(() => bar.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
+	await expect.poll(railOpacity).toBe('1');
+	await expect.poll(idle).toBe(false);
+	await expect.poll(railOpacity, { timeout: 15_000 }).toBe('0');
 
-	// The transport works, and goes through the console like every other gesture.
-	await stage.locator('#latt-next').click();
+	// …and so does a slide change made at the CONSOLE, so the room sees the talk move.
+	await dialog.getByRole('button', { name: 'Next slide' }).first().click();
 	await expect(dialog.getByText(`2 / ${total}`, { exact: true })).toBeVisible();
-	await stage.locator('#latt-prev').click();
-	await expect(dialog.getByText(`1 / ${total}`, { exact: true })).toBeVisible();
-
-	// The counter tracks the deck rather than guessing.
-	await expect(stage.locator('#latt-count')).toHaveText(`1 / ${total}`);
-
-	// FULL SCREEN, through the real API — from a button, because the Fullscreen API wants a
-	// user gesture in THIS document and a click here is one. Headless Chromium honors
-	// requestFullscreen, so this is measurable; what stays unverified is auto-fullscreen
-	// onto a second physical display at open time (§7).
-	// Focus the Stage window first, as the presenter's own click into it would. Chromium 159 (Playwright 1.65.1) refuses
-	// requestFullscreen with "not granted" from a window that does not have focus, and in headless a click into a popup
-	// does not move the window focus there; Chromium 141 did not ask. Measured: `not granted` without this, filled with it.
-	await stage.bringToFront();
-	await stage.locator('#latt-full').click();
-	await expect.poll(() => stage.evaluate(() => !!document.fullscreenElement)).toBe(true);
-	await stage.locator('#latt-full').click();
-	await expect.poll(() => stage.evaluate(() => !!document.fullscreenElement)).toBe(false);
+	await expect.poll(railOpacity).toBe('1');
 });
 
-// THE BAR AT THREE WIDTHS, AND THE KEY THAT DOES WHAT THE BUTTON DOES.
+// EDGE TO EDGE AT THREE WIDTHS, AND THE KEY THAT FILLS THE SCREEN.
 //
-// The record claimed both and carried an artifact for neither: "four pills, no clipping, no
-// page overflow" was asserted with nothing committed, and the changelog said "`f` still works"
-// while only the BUTTON path had been driven. A projected window is the one surface where a
-// control clipped off the edge is unrecoverable — there is no scrollbar to reach for and no
-// second copy of the transport.
-test('the Stage control bar fits, and `f` fills the screen like the button does', async ({ page, context }) => {
+// The Stage fits the slide with no pad (studio-stage.ts `pad`), so on a display of the deck's
+// own aspect the slide IS the window: no band of letterbox on any side. The owner's ask
+// (2026-12-05) was a slide that fills the screen; this measures it.
+test('the Stage slide meets the window edges, and `f` fills the screen', async ({ page, context }) => {
 	const { stage } = await openStage(page, context);
 
 	// Focus the Stage window first, as the presenter's own click into it would. Chromium 159 (Playwright 1.65.1) refuses
@@ -220,29 +201,21 @@ test('the Stage control bar fits, and `f` fills the screen like the button does'
 	await stage.keyboard.press('f');
 	await expect.poll(() => stage.evaluate(() => !!document.fullscreenElement)).toBe(false);
 
+	// 16:9 windows at three widths: the slide's box is the window's, within a pixel of rounding.
 	for (const w of [1440, 820, 390]) {
-		await stage.setViewportSize({ width: w, height: 720 });
-		await stage.mouse.move(w / 2, 360); // summon it
-		const m = await stage.evaluate(() => {
-			const bar = document.getElementById('latt-ctl');
-			if (!bar) return null;
-			const b = bar.getBoundingClientRect();
-			return {
-				left: b.left,
-				right: b.right,
-				bottom: b.bottom,
-				kids: bar.children.length,
-				winW: window.innerWidth,
-				winH: window.innerHeight,
-				overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth,
-			};
-		});
-		if (!m) throw new Error(`no control bar at ${w}`);
-		expect(m.kids, `the bar lost a control at ${w}`).toBe(4);
-		expect(m.left, `the bar is clipped off the left at ${w}`).toBeGreaterThanOrEqual(0);
-		expect(m.right, `the bar is clipped off the right at ${w}`).toBeLessThanOrEqual(m.winW);
-		expect(m.bottom, `the bar is clipped off the bottom at ${w}`).toBeLessThanOrEqual(m.winH);
-		expect(m.overflowX, `the bar made the page scroll sideways at ${w}`).toBe(false);
+		const h = Math.round((w * 9) / 16);
+		await stage.setViewportSize({ width: w, height: h });
+		await expect
+			.poll(
+				() =>
+					stage.evaluate(() => {
+						const b = (document.getElementById('latt-fit') as HTMLElement).getBoundingClientRect();
+						return Math.max(Math.abs(b.width - window.innerWidth), Math.abs(b.height - window.innerHeight));
+					}),
+				{ message: `the slide does not meet the window edges at ${w}` },
+			)
+			.toBeLessThanOrEqual(1);
+		expect(await stage.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), `the page scrolls sideways at ${w}`).toBe(false);
 	}
 });
 
@@ -370,33 +343,6 @@ test('@parity a pinch on the Stage zooms nothing and turns nothing', async ({ pa
 		{ x: cx, y: cy },
 	);
 	await expect(at(3), 'a genuine one-finger swipe stopped turning the deck').toBeVisible();
-});
-
-// THE BAR'S BUTTONS KEEP THEIR OWN KEYS. `PRESENT_KEYMAP` maps Space to `next` and the Stage
-// binds keydown on `window`, so a keyboard user who tabbed to "Previous slide" and pressed
-// Space got the deck moved FORWARD — and Space on the full-screen button advanced the deck
-// instead of filling the screen. The bar's whole justification is that it stays keyboard
-// reachable; reachable and wrong is worse than absent.
-test('the Stage control bar answers to the keyboard it is reachable by', async ({ page, context }) => {
-	const { stage, dialog, total } = await openStage(page, context);
-	const at = (n: number) => dialog.getByText(`${n} / ${total}`, { exact: true });
-	await stage.keyboard.press('ArrowRight');
-	await stage.keyboard.press('ArrowRight');
-	await expect(at(3)).toBeVisible();
-
-	await stage.locator('#latt-prev').focus();
-	await stage.keyboard.press(' ');
-	await expect(at(2), 'Space on the PREVIOUS button moved the deck forward').toBeVisible();
-
-	await stage.locator('#latt-next').focus();
-	await stage.keyboard.press('Enter');
-	await expect(at(3)).toBeVisible();
-
-	// An arrow key still drives the deck while a button holds focus — the fix is scoped to
-	// the two keys a button natively owns, not a blanket stand-down.
-	await stage.locator('#latt-full').focus();
-	await stage.keyboard.press('ArrowLeft');
-	await expect(at(2), 'the arrows stopped working while the bar had focus').toBeVisible();
 });
 
 // THE PRESENTER VIEW SURVIVES A SITE PALETTE CHANGE.

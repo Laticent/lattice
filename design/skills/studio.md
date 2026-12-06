@@ -145,7 +145,11 @@ In the **slide strip** (Tab to a slide, then):
 
 In **Present**: → Space PageDown next; ← PageUp previous; Home End first and
 last; `f` full screen; `g` slide overview; `n` notes on a narrow screen; `s`
-opens the presenter's second window; Esc leaves.
+opens the Stage, the window the room watches; Esc leaves. In full screen the
+slide fills the display and the controls fade after a few seconds; a mouse
+move, a key or a tap brings them back. The Stage shows the slide alone, with no
+controls: drive it from Present, or at its own machine with the same keys, the
+wheel or a swipe, and `f` or a double-click for full screen.
 
 **Common jobs**
 
