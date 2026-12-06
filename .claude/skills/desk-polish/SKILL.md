@@ -45,7 +45,7 @@ is the floor. A claim here names its surface and carries an artifact from it (HA
    lane's budget.
 3. **Rank** by what a viewer meets first: the gallery and the default theme before an
    edge modifier; a defect on every slide of a layout before a one-off. Keep the top three.
-4. **Act inside the lane:** start one fix session per item from `main` (tags
+4. **Act inside the lane:** start one fix session per item from `main` (`create_session` with `source_url`, brief by `send_message`: `workflow/communication.md` §Briefs, rules 3 and 4; tags
    `desk:polish`, `origin:desk-polish`, a `claim:`). Its brief carries the before artifact
    and says: the fix ships with the after artifact from the same surface, a demo deck if a
    slide changes (HARD RULE #9), `tools/pixel-check.js` before and after, and the PR deletes
