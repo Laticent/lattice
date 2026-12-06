@@ -1,0 +1,13 @@
+{
+  "title": "A gray diverging ramp (both ends gray) that names no mark ink fails: a loss and a gain the same distance from zero would read alike",
+  "spec": "THEME-1.0",
+  "section": "4.1",
+  "expect": {
+    "ok": false,
+    "blocked": false,
+    "errors": [
+      "missing-mark"
+    ],
+    "warnings": []
+  }
+}
