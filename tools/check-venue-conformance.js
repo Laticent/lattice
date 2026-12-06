@@ -34,7 +34,7 @@
  *
  * A report by default (exit 0). `--strict` is the ratchet: it holds all four canvas families and exits 1
  * on an unnamed failure, a stale KNOWN entry, a component that could not be measured, or no Chromium.
- * CI runs it (`.github/workflows/ci.yml`, integration shard 4), so a PR that adds a failing row, or fixes
+ * CI runs it (`.github/workflows/ci.yml`, the `integration-venue` leg), so a PR that adds a failing row, or fixes
  * one without deleting its KNOWN entry, goes red. A bare report skips loudly with no Chromium (exit 0).
  */
 const fs = require('node:fs');

@@ -63,7 +63,8 @@ function renderDeck(deck = CHART_GALLERY, { theme = null, label = 'chart-probe' 
   const html = path.join(dir, 'deck.html');
   const args = [emulator, deck, html];
   if (theme) args.push(theme);
-  execFileSync(process.execPath, args, { stdio: ['ignore', 'ignore', 'inherit'] });
+  // LATTICE_CSS_TRIM=off: this measures the export, so it renders the full sheet as it did before #3817 (tools/audit-reading-size.js render() has the why).
+  execFileSync(process.execPath, args, { stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, LATTICE_CSS_TRIM: 'off' } });
   return html;
 }
 

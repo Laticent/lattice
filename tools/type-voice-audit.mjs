@@ -227,7 +227,8 @@ async function main() {
   const md = path.join(dir, 'probe.md');
   const html = path.join(dir, 'probe.html');
   fs.writeFileSync(md, PROBE.replace('__STYLE__', style));
-  const r = spawnSync(process.execPath, [path.join(ROOT, 'dist', 'lattice.js'), md, html, '-q'], { stdio: 'inherit' });
+  // LATTICE_CSS_TRIM=off: this measures the export, so it renders the full sheet as it did before #3817 (tools/audit-reading-size.js render() has the why).
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'dist', 'lattice.js'), md, html, '-q'], { stdio: 'inherit', env: { ...process.env, LATTICE_CSS_TRIM: 'off' } });
   if (r.status !== 0) { console.error('render failed'); process.exit(r.status || 1); }
 
   // The docs workspace owns Playwright; the root package does not depend on it, so a bare
