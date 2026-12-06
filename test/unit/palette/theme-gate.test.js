@@ -517,6 +517,18 @@ describe('theme gate — the diverging marks (spec/THEME-1.0.md §4.1, §4.3 Rul
     assert.deepEqual(gateThemeCss(themed('#3A3A3A')).findings.filter((f) => f.rule === 'missing-mark'), []);
   });
 
+  test('failing arm: a gray ramp missing ONE step\'s ink is an error naming it', () => {
+    const one = gray([1, 2, 4, 6, 7, 8, 9].map((n) => `  --div-${n}-mark: #3A3A3A;`).join('\n'));
+    const f = gateThemeCss(one).findings.filter((x) => x.rule === 'missing-mark');
+    assert.equal(f.length, 1);
+    assert.match(f[0].message, /missing: --div-3-mark\)/);
+  });
+
+  test('failing arm: a one-hue ramp (a sepia monochrome) owes its marks like a gray one', () => {
+    const sepia = fullTheme('', { 'div-1': '#9A7B4F', 'div-9': '#9A7B4F' });
+    assert.ok(gateThemeCss(sepia).findings.some((x) => x.rule === 'missing-mark'));
+  });
+
   test('a mark at 2:1 or more on its step passes', () => {
     assert.deepEqual(markFindings(gateThemeCss(themed('#3A3A3A'))), []);
   });
