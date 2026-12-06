@@ -50,6 +50,7 @@
     "bake": true,
     "highlight": true,
     "check": true,
+    "narrate": true,
     "figure": true,
     "styles": true,
     "globalStyles": true

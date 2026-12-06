@@ -6,7 +6,7 @@ reference: lib/plugins/
 tests: test/unit/plugins/conformance.test.js
 -->
 
-**Version:** 0.17-draft · **Status:** Draft · **Date:** 2026-12-05 · **Host API:** `api: 1`
+**Version:** 0.18-draft · **Status:** Draft · **Date:** 2026-12-06 · **Host API:** `api: 1`
 
 A **plugin** teaches Lattice something that works on any slide — a syntax (`$…$`), a fenced block
 (` ```functionplot `), the browser code that draws it and the CSS that paints it — as one folder
@@ -215,6 +215,7 @@ lib/plugins/mark-off.mjs), so a `language-<fence>-source` block is marked too.
 | `highlight` | `true` — a highlight.js grammar for the plugin's code fences | `highlight.js` exporting `highlight`, and at least one fence `as: "code"` |
 | `check` | IN-TREE ONLY (§12, 0.16-draft). `true` — the plugin's own verdict on one of its fences before it draws, from the library that draws it (a diagram's parse). The Studio runs it over each of the plugin's fences in a deck and hands the answer to the model under the plugin's `title` (§4.8). Not a lint rule: it is asynchronous and needs the library (HARD RULE #7) | `check.mjs` exporting `check`, and at least one fence |
 | `figure` | IN-TREE ONLY (§12, 0.16-draft). `true` — how the Studio's Webpage export turns the plugin's LIVE figure into the shape its CLI bake writes (§4.9) | `figure.mjs` exporting `figure` (`openTag`, `finishRoot`), and `render.surfaces.pdf` or `.player` set to `figure-baked` |
+| `narrate` | IN-TREE ONLY (§12, 0.18-draft). `true` — how the host's narrator reads one of the plugin's fences aloud on a `diagram` slide: read-aloud, the narrated player and the spoken track (§4.10) | `narrate.js` exporting `createNarrator`, and at least one fence |
 | `styles` | `true` | `styles.css` |
 | `extensionPoints` | slots the plugin OFFERS and components FILL, keyed by the plugin's own slot name: `{ block?, bucket, role, entry, description }`. At most one slot per plugin in api 1. A component fills a slot by declaring its BLOCK (`block`, default the slot name: the chart family's `kernel`), which MUST be an object block the component manifest schema defines, and which only one plugin reads. Every component in `bucket` that declares the block fills the slot: it ships `<name>.<role>.js` exporting `entry`, called with the signature the offering plugin's `api` fixes, and by filling it REQUIRES the plugin (§3.2.1), with no `plugins` block. Not running, the plugin passes every filler's section through as authored and marks it (and a pane of it) `data-lattice-off="<plugin>"`, which a browser pass MUST skip as it skips a marked fence. In api 1 a slot is filled only by in-tree components; a slot filled by PLUGINS (data, such as an icon pack) is reserved for a later version as an additive field | `<name>.dispatch.js`, the plugin's own module that calls the fillers (§2, §4.7; in-tree only); the registry records the slot in `extension-points.generated.json`, keyed by block. The chart-family plugin's fillers are its own `kinds/` (§2) |
 | `meta` | a DATA PROVIDER for the slide-metadata vocabulary (design note 2026-10-17-meta-record.md §5.0): `{ fields: { <key>: { type, values?, scope?, bare?, local?, applied?, customProp?, complete?, describe? } }, markers?: [<name>…], comments?: { <key>: { kind: "structure" \| "channel" } } }`. It renders nothing; the build freezes it into `lib/plugins/meta.generated.mjs`, and every reader of a slide comment derives its key lists from there. A plugin that contributes it must be **embedded** (§3.1a: the host drops it from any `disabled` list and admits it whatever the default set says), at most one plugin may, and no `registers` key may repeat a field. **In-tree only** (§10). Additive: it changes no api 1 plugin | — (no role module) |
@@ -486,6 +487,22 @@ holds the CLI's shape and names no plugin. A figure that did not draw keeps its 
 CLI's `div.mermaid-svg[data-lattice-figure][data-mmd-idx]` (`shared/baked-figure-tag.mjs`), pinned when the author's
 own directive pins Mermaid's theme.
 
+### 4.10 `narrate.js` — a fence, read aloud (in-tree)
+
+CommonJS, present exactly when the manifest declares `contributes.narrate` (§12, 0.18-draft). It exports
+`createNarrator(say)`, which returns `{ narrate(body) }`:
+
+- `say` is the host's speech helpers, handed once: `terminate`, `heading`, `joinWithAnd`, `numberToWords`, `sayValue`,
+  `niceCeil` and `stripMdLinks`. The host owns how a sentence is shaped; the plugin owns what its notation means.
+- `narrate(body)` returns the spoken reading of ONE fence body, or null. Null means no reading: the host falls back to
+  the slide's heading and caption, so a type the plugin cannot read never speaks its source.
+
+The host's narrator (`lib/core/chart-narration.js` `narrateDiagram`) reads a `diagram` slide's first fence of the first
+plugin that narrates, in dependency order, through `lib/plugins/narrate.generated.js`, as the engine parses the deck
+(the fences the bake draws). It speaks the slide's eyebrow and heading, then the reading, then any prose outside the
+fence. Mermaid's reads flowchart topology, sequence messages, pie shares, class, state, ER and C4 relationships, radar
+and xychart series.
+
 ## 5. The host API (`api: 1`)
 
 ### 5.1 For renderers, inline kinds and services
@@ -711,6 +728,10 @@ highlight.js language or alias, and at most 64 characters.
 
 ## 12. Changes
 
+- **0.18-draft, a fence read aloud (2026-12-06).** §3.3 gains `narrate` and §4 gains `narrate.js` (§4.10): how the
+  host's narrator reads one of a plugin's fences aloud. The host hands the plugin its speech helpers once, and the
+  plugin returns a reading or null. Mermaid's narrators, which lived in `lib/core/chart-narration.js`, move into
+  `mermaid.narrate.js` with their readings unchanged (#3666 S8).
 - **0.17-draft, what a fence's text may not hold (2026-12-05).** §3.4 gains `remoteRefs`: what a runtime-drawn plugin's
   library ADDS to the host's floor for its fence text in a sample slide, as DATA (Mermaid's `img:` shape, `click`
   directive and `themeCSS`). **Plugins do not define their security model** (the owner,

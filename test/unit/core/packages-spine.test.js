@@ -43,8 +43,8 @@ describe('kinds', () => {
   test('a transform.js is a component\'s one code role', () => {
     assert.deepEqual(KINDS.component.code, ['transform.js']);
   });
-  test('a plugin\'s code roles are its grammar, its renderers, its browser half, its bake, its highlight grammar, its dispatch, its inline-code kinds, its services, its three draw-frame halves, its page in the host\'s locked page, its lint rules, its source hook, its check and its figure (plugin-system §4.1, inline-icons § 6a, first-party-plugins-in-the-sandbox §3.x, plugin-contract-hollywood §2, charts-one-plugin §7, meta-record §5.0, LPM §4.8-4.9)', () => {
-    assert.deepEqual(KINDS.plugin.code, ['syntax.mjs', 'render.js', 'hydrate.js', 'bake.js', 'highlight.js', 'dispatch.js', 'inline.js', 'services.js', 'draw-frame.js', 'draw-host.mjs', 'draw-shim.mjs', 'page.js', 'lint.js', 'source.mjs', 'check.mjs', 'figure.mjs']);
+  test('a plugin\'s code roles are its grammar, its renderers, its browser half, its bake, its highlight grammar, its dispatch, its inline-code kinds, its services, its three draw-frame halves, its page in the host\'s locked page, its lint rules, its source hook, its check, its figure and its narrator (plugin-system §4.1, inline-icons § 6a, first-party-plugins-in-the-sandbox §3.x, plugin-contract-hollywood §2, charts-one-plugin §7, meta-record §5.0, LPM §4.8-4.10)', () => {
+    assert.deepEqual(KINDS.plugin.code, ['syntax.mjs', 'render.js', 'hydrate.js', 'bake.js', 'highlight.js', 'dispatch.js', 'inline.js', 'services.js', 'draw-frame.js', 'draw-host.mjs', 'draw-shim.mjs', 'page.js', 'lint.js', 'source.mjs', 'check.mjs', 'figure.mjs', 'narrate.js']);
     assert.ok(KINDS.plugin.optional.includes('styles.css'), 'a plugin may ship token-only CSS');
     assert.deepEqual(KINDS.plugin.required, ['manifest.json', 'docs.md', 'fixtures.md']);
   });

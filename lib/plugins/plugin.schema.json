@@ -145,6 +145,10 @@
           "const": true,
           "description": "IN-TREE ONLY (spec/LPM.md §4.8, 0.16-draft). `<name>.check.mjs` exports `check(body, ctx) → Promise<Diagnostic[] | null>`: the plugin's own verdict on one of its fences before it draws, from the library that draws it. The Studio hands it each of the plugin's fences in a deck (`pluginChecks`) and feeds the answer to the model under the plugin's `title`. `ctx.draw(job)` sends a job to the preview's sandboxed draw frame under the plugin's kind, null where no frame can answer. `[]` means checked and clean, `null` means no answer, and each diagnostic is `{ id: \"<name>/<id>\", message }`. Not a lint rule: it is asynchronous and needs the library (HARD RULE #7). Requires at least one fence."
         },
+        "narrate": {
+          "const": true,
+          "description": "IN-TREE ONLY (spec/LPM.md §4.10, 0.18-draft). `<name>.narrate.js` (CommonJS) exports `createNarrator(say) → { narrate(body) → string | null }`: how the host's narrator reads one of the plugin's fences aloud. The host hands `say`, its speech helpers, once; `narrate` returns the spoken reading of one fence body, or null to fall back to the slide's heading and caption. Requires at least one fence."
+        },
         "figure": {
           "const": true,
           "description": "IN-TREE ONLY (spec/LPM.md §4.9, 0.16-draft). `<name>.figure.mjs` exports `figure`: `{ openTag({ source, idx }), finishRoot(svg) }`, browser-safe. The Studio's Webpage export rebuilds each drawn LIVE figure (the source `<pre>` tagged `data-lattice-hydrate` and its sibling `[data-lattice-figure]`) into the shape the CLI's bake writes: the wrapper `openTag` returns, holding the drawn root, which `finishRoot` finishes as the CLI does. `source` is the fence's text and `idx` its place among every fence of the plugin in the document. Read through `lib/plugins/figures.generated.mjs`, so the export names no plugin. Requires `render.surfaces.pdf` or `.player` to be `figure-baked`."

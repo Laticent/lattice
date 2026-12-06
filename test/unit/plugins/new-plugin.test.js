@@ -54,6 +54,7 @@ describe('the plugin scaffold', () => {
         hasDispatch: fs.existsSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.dispatch.js`)),
         hasCheck: fs.existsSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.check.mjs`)),
         hasFigure: fs.existsSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.figure.mjs`)),
+        hasNarrate: fs.existsSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.narrate.js`)),
         stylesSource: fs.existsSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.styles.css`)) ? fs.readFileSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.styles.css`), 'utf8') : '',
         hasGlobalStyles: fs.existsSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.global.css`)),
         globalSource: fs.existsSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.global.css`)) ? fs.readFileSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.global.css`), 'utf8') : '',

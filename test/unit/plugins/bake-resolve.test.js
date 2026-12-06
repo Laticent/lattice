@@ -64,6 +64,15 @@ describe('resolvePlugins — code fences, bake, a hydrate pass', () => {
     expectError([bakingPlugin('a', { exports: { hasCheck: 'invalid' } })], /ships a\.check\.mjs but its manifest declares no check/);
     expectError([bakingPlugin('a', { patch: (m) => { declares(m); m.contributes.fences = {}; return m; }, exports: { hasCheck: true } })], /declares check but no fence for it to check/);
   });
+  test('narrate ⇔ a narrate module exporting createNarrator, and a fence to read (spec/LPM.md §4.10)', () => {
+    const declares = (m) => { m.contributes.narrate = true; return m; };
+    assert.deepEqual(errorsOf([bakingPlugin('a', { patch: declares, exports: { hasNarrate: true } })]), []);
+    expectError([bakingPlugin('a', { patch: declares })], /declares narrate but has no a\.narrate\.js/);
+    expectError([bakingPlugin('a', { patch: declares, exports: { hasNarrate: 'invalid' } })], /declares narrate but has no a\.narrate\.js exporting createNarrator/);
+    expectError([bakingPlugin('a', { exports: { hasNarrate: true } })], /ships a\.narrate\.js but its manifest declares no narrate/);
+    expectError([bakingPlugin('a', { exports: { hasNarrate: 'invalid' } })], /ships a\.narrate\.js but its manifest declares no narrate/);
+    expectError([bakingPlugin('a', { patch: (m) => { declares(m); m.contributes.fences = {}; return m; }, exports: { hasNarrate: true } })], /declares narrate but no fence for it to read/);
+  });
   test('figure ⇔ a figure module, and a surface where the figure leaves baked (spec/LPM.md §4.9)', () => {
     const declares = (m) => { m.contributes.figure = true; m.render.surfaces = { pdf: 'figure-baked' }; return m; };
     assert.deepEqual(errorsOf([bakingPlugin('a', { patch: declares, exports: { hasFigure: true } })]), []);

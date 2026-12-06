@@ -159,7 +159,7 @@ describe('guarantee 3: the host validates every pattern', () => {
   test('the resolver runs it: a manifest with a catastrophic row does not resolve', () => {
     const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'lib/plugins/mermaid/mermaid.manifest.json'), 'utf8'));
     manifest.remoteRefs.forbidden.push({ what: 'w', pattern: HOSTILE[0], flags: '', refuses: ['aaaa!'] });
-    const { errors } = resolvePlugins([{ folder: 'mermaid', manifest, exports: { fences: [], hasBake: true, hasPass: true, hasHighlight: true, hasCheck: true, hasFigure: true } }]);
+    const { errors } = resolvePlugins([{ folder: 'mermaid', manifest, exports: { fences: [], hasBake: true, hasPass: true, hasHighlight: true, hasCheck: true, hasFigure: true, hasNarrate: true } }]);
     assert.ok(errors.some((e) => /backtrack catastrophically/.test(e)), errors.join('\n'));
   });
 

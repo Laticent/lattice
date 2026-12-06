@@ -119,9 +119,6 @@
     "docs/src/playground/single-slide-render.ts": {
       "katex": 4
     },
-    "lib/core/chart-narration.js": {
-      "mermaid": 26
-    },
     "lib/core/code-shape.mjs": {
       "katex": 1
     },

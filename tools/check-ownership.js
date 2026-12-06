@@ -8104,6 +8104,12 @@ const SANCTIONED_VOICE_READS = Object.freeze({
       + 'diagram\'s faces need to the draw frame; and the base style of Mermaid\'s own hover tooltip (`font-size:12px`), '
       + 'invisible (opacity 0) and never in an export, whose look the diagram\'s sheet then overrides',
   },
+  'lib/plugins/mermaid/mermaid.narrate.js': {
+    count: 3,
+    why: 'not voice: Mermaid\'s own link syntax, which the narrator parses out of a fence body: the sequence arrow `--x` and '
+      + 'the class connector `--o` (aggregation), twice. They are arrowheads in diagram source, never a token name, and '
+      + 'nothing reads the page\'s style (moved from lib/core/chart-narration.js with the narrate role, #3666 S8)',
+  },
 });
 
 function adapterVoiceReads(root = ROOT, sanctions = SANCTIONED_VOICE_READS) {
@@ -8367,9 +8373,12 @@ function checkPluginMigration(errors, budget = PLUGIN_MIGRATION_BUDGET, root = R
  * WHAT IT COUNTS. Every occurrence of a plugin's name in CODE (comments are not code) under docs/src/{components,lib,
  * pages,playground} and lib/core (pages since #3666 S3). The vocabulary is read from the manifests, never a hand list: for every plugin that brings a
  * fence or a library (`fences`, `payload`, `vendor`), its name, its fence names and aliases, the npm packages it vendors
- * (`katex`), and its payload's global. Each name is counted in four spellings: as itself (`'mermaid'`, `data-lang=math`,
- * `/anima/`), as a camelCase prefix (`katexUrl`), inside a camelCase word (`ensureKatex`, `bindAnima`) and in
- * CONSTANT_CASE (`KATEX_VOCABULARY`).
+ * (`katex`), and its payload's global. Each name is counted in five spellings: as itself (`'mermaid'`, `data-lang=mermaid`,
+ * `/anima/`), as a camelCase prefix (`katexUrl`), inside a camelCase word (`ensureKatex`, `bindAnima`), in
+ * CONSTANT_CASE (`KATEX_VOCABULARY`) and in snake_case (`render_mermaid`, `function_plot`, #3666 S8). A name that is
+ * also a component's (`math`, lib/components/math) is left out of the vocabulary: its compound spellings were measured
+ * on 2026-12-06 and about one hit in nine named the component or MathML (`mathMemberSplit`, `htmlAndMathml`), so the
+ * plugin is counted through the library it vendors (`katex`) instead.
  *
  * ENVELOPE. Not counted: a name right after a Markdown fence opener (```mermaid in a sample deck is authored content, not a
  * surface choosing a plugin), a name after `layout=` (that names a COMPONENT, lib/components/math, not the plugin), a
