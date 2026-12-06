@@ -197,18 +197,7 @@ jobs:
           # With a merge queue, gh prints "! The merge strategy for main is set by the merge queue" and exits 0
           # either way, so the step reads the PR back: a bless that should merge itself and is not armed,
           # queued or merged turns the run red instead of sitting open unseen.
-          # The owner's full stop holds the bless too (owner, 2026-12-06, Workflow 1.0, option A): while the
-          # repository label merges-stopped exists (tools/stop-merges.mjs creates it on a full stop and deletes
-          # it on the owner's next merge word), the bless PR is not armed and an old arm is turned off. Only a
-          # 404 means no stop: a label that cannot be read holds the bless (fail closed).
-          held=1
-          if ! hold_out=$(gh api "repos/${REPO}/labels/merges-stopped" 2>&1); then
-            if printf '%s' "$hold_out" | grep -q 'HTTP 404'; then held=''; else echo "::warning::golden-bless: could not read the merges-stopped label; holding."; fi
-          fi
-          if [ -n "$held" ]; then
-            echo "::notice::golden-bless: the owner's stop holds (label merges-stopped); the bless PR waits for their merge word."
-            gh pr merge "$BLESS_BRANCH" --disable-auto || true
-          elif [ "$(jq -r .autoMerge .scratch/golden-bless/verdict.json)" = "true" ]; then
+          if [ "$(jq -r .autoMerge .scratch/golden-bless/verdict.json)" = "true" ]; then
             gh pr merge "$BLESS_BRANCH" --auto --squash
             # Armed, queued or merged all count. GitHub CLEARS `auto_merge` once it queues the PR (measured on
             # #3259 2026-11-17: in the queue, `auto_merge: null`), so "queued" is read off the timeline: the
