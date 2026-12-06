@@ -852,6 +852,9 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// Fullscreen turns on immersive only while no Stage is open. With a Stage the console is the PRESENTER's view
 	// (notes, next slide, clock), laid out docked beside the slide; the room's full-screen picture is the Stage.
 	const immersive = landscapePhone || focusMode || (full && !stageOn);
+	// The tip's wording follows the hand: a mouse moves to summon the controls, a finger taps. One line either way; the
+	// long two-verb sentence wrapped to two lines on a phone (owner's iPhone, 2026-12-06).
+	const coarsePointer = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
 	const immersiveRef = React.useRef(immersive);
 	immersiveRef.current = immersive;
 	// A STALLED STAGE GIVES THE CAPTIONS AND THE RAIL BACK. The dock lets go of them on the press and the Stage takes them
@@ -2928,7 +2931,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 				className={cn('pointer-events-auto flex w-full items-center gap-2', immersive ? 'absolute inset-x-0 top-0 z-10 bg-[linear-gradient(to_bottom,color-mix(in_srgb,var(--bg)_88%,transparent),transparent)] pb-6 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.5rem,env(safe-area-inset-top))]' : 'px-3 py-3 sm:px-5 sm:py-3.5', fadeCls)}
 				data-present-chrome="top"
 			>
-				<button type="button" onClick={onClose} className="shrink-0 rounded-md p-1.5 text-muted-foreground hover:text-foreground" aria-label="Exit present"><X className="size-5" /></button>
+				<button type="button" onClick={onClose} className="grid shrink-0 place-items-center rounded-md p-1.5 text-muted-foreground hover:text-foreground" aria-label="Exit present"><X className="size-5" /></button>
 				{/* Live (§7.2): who leads this showing, and the way back to them. */}
 				{live?.presentingToAll && (
 					<span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--accent)] bg-[var(--accent-soft)] px-2.5 py-1 text-[12px] font-semibold" data-live-presenting>
@@ -3156,7 +3159,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 					// the floating chrome is away, saying how to call it back.
 					<div className={cn('pointer-events-none absolute inset-x-0 flex justify-center px-4', immersive ? 'top-3' : 'bottom-3', immersive && cn('transition-opacity duration-300 motion-reduce:transition-none', chromeHidden ? 'opacity-100' : 'invisible opacity-0'))}>
 						<span data-smoke="tip" className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-border bg-card/90 py-1.5 pl-3.5 pr-1.5 text-[12px] font-medium text-muted-foreground shadow-[0_6px_20px_rgba(10,22,40,.12)] backdrop-blur">
-							{full ? 'Arrow keys or swipe to move · move the pointer or tap for controls' : immersive ? 'Swipe to move · tap for controls' : 'Swipe or use ← → to move · controls reveal as you go'}
+							{full && !coarsePointer ? 'Arrow keys to move · move the pointer for controls' : immersive ? 'Swipe to move · tap for controls' : 'Swipe or use ← → to move · controls reveal as you go'}
 							<button type="button" onClick={dismissHint} aria-label="Dismiss this tip" className="grid size-6 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]"><X className="size-3.5" /></button>
 						</span>
 					</div>

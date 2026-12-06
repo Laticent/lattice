@@ -71,7 +71,13 @@ ${TOP} > [data-smoke="lens"]{flex: none;}
 ${TOP} > [data-smoke="sep"]{flex: none; width: 1px; height: 16px; margin-inline: 4px; background: var(--smk-catch);}
 /* The dock: the controls row is the pill, its two groups go flat on it (no glass on glass). */
 [data-immersive] [data-present-chrome="dock"]{padding-bottom: calc(var(--smk-inset) + env(safe-area-inset-bottom)); padding-top: 0; gap: 0;}
-${PILL}{width: max-content; max-width: 100%; padding: 4px; gap: 2px; letter-spacing: .01em;}
+${PILL}{width: max-content; max-width: 100%; padding: 4px; gap: 2px; letter-spacing: .01em; flex-wrap: nowrap;}
+[data-immersive] [data-smoke="flat"]{flex-wrap: nowrap;}
+/* A PHONE (owner's iPhone, 2026-12-06): nine controls do not fit one pill at 390px, and a pill cannot hold two rows. So
+   on a narrow screen the top pill drops what is set once before a talk (Rehearse, Venue, Lens; the docked Present still
+   has them) and the dock drops the arrows a swipe and a tap already do. Each pill then stays one row, one height. */
+@media (max-width: 640px){${TOP} > [data-smoke="sep"], ${TOP} > [data-smoke="sep"] ~ *{display: none;}}
+@media (max-width: 480px){[data-immersive] [data-smoke="pill"] :is(button[aria-label="Previous slide"], button[aria-label="Next slide"]){display: none;}}
 [data-immersive] [data-smoke="flat"]{background: transparent; border-color: transparent; box-shadow: none; gap: 2px; padding-block: 0; padding-inline: 2px; opacity: 1;}
 [data-immersive] [data-smoke="pill"] .bg-border{background: var(--smk-catch); margin-inline: 4px;}
 [data-immersive] [data-smoke="pill"] .font-mono{color: var(--smk-ink); padding-inline: 4px 10px;}
@@ -88,7 +94,7 @@ ${TOP}, ${PILL}{min-height: calc(var(--smk-ctl) + 8px); align-items: center;}
 :is([data-immersive] [data-present-chrome="dock"], #latt-chrome) .latt-rail-track, :is([data-immersive] [data-present-chrome="dock"], #latt-chrome) .latt-rail-segs{gap: 2px;}
 /* Every control on smoke: a ghost at rest, the accent on a solid chip when on. */
 /* ONE CONTROL SIZE: every control 32px tall, 16px icons, 13px labels; an icon-only control is a 32px square. */
-${CHROME} button:not(.latt-rail-seg){min-height: var(--smk-ctl); min-width: var(--smk-ctl); padding-block: 0; padding-inline: 10px; font-size: 13px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px;}
+${CHROME} button:not(.latt-rail-seg){min-height: var(--smk-ctl); min-width: var(--smk-ctl); padding-block: 0; padding-inline: 10px; font-size: 13px; line-height: 1; align-items: center; justify-content: center; text-align: center; gap: 6px;}
 ${CHROME} button:not(.latt-rail-seg):has(> svg:only-child){padding-inline: 0; width: var(--smk-ctl); height: var(--smk-ctl);}
 ${CHROME} button:not(.latt-rail-seg) > svg{width: 16px; height: 16px;}
 ${CHROME} button{border-color: transparent; background-color: transparent; color: var(--smk-ink-2); box-shadow: none; transition: transform 120ms ${EASE}, background-color 150ms ${EASE}, color 150ms ${EASE};}
@@ -122,10 +128,10 @@ ${TOP}.opacity-0, [data-immersive] [data-present-chrome="dock"] > div.opacity-0{
 /* Reduced transparency: near-solid, no blur. More contrast: solid, full ink, a strong edge. */
 @media (prefers-reduced-transparency: reduce){${SURFACES}{--smk-bg: color-mix(in srgb, var(--smk-tint) 96%, transparent); --smk-blur: none;}}
 @media (prefers-contrast: more){${SURFACES}{--smk-bg: var(--smk-tint); --smk-ink-2: var(--smk-ink); --smk-edge: color-mix(in srgb, var(--smk-ink) 70%, transparent); --smk-blur: none;}}
-/* ON AND OFF WITHOUT COLOR (WCAG 1.4.1; owner, 2026-12-06). Every Present toggle draws a small dot before its label:
-   a ring when off, filled when on. The shape carries the state, so it reads for a viewer who cannot tell the two
-   colors apart and in a grayscale capture; aria-pressed carries it for a screen reader. Drawn, never a typed glyph
-   (HARD RULE #29). Docked and immersive alike. */
-[data-present-chrome] button[aria-pressed]::before{content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px currentColor; order: -1;}
-[data-present-chrome] button[aria-pressed="true"]::before{background: currentColor;}
+/* ON AND OFF WITHOUT COLOR (WCAG 1.4.1; owner, 2026-12-06). A toggle that is on draws a short bar under its content,
+   the way a video player marks captions: present or absent, so it reads with no color at all and in a grayscale
+   capture; aria-pressed carries it for a screen reader. Drawn, never a typed glyph (HARD RULE #29). Docked and immersive
+   alike. (A dot before every label was tried first and read as clutter beside icon-only controls.) */
+[data-present-chrome] button[aria-pressed]{position: relative;}
+[data-present-chrome] button[aria-pressed="true"]::after{content: ""; position: absolute; left: 50%; bottom: 3px; width: 14px; height: 2px; margin-left: -7px; border-radius: 2px; background: currentColor; pointer-events: none;}
 `;
