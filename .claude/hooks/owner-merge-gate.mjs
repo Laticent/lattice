@@ -22,7 +22,7 @@
  *      "don't merge them" takes back the approvals before it (`revocations`). A new word approves again.
  * Workflow 1.0 (owner, 2026-12-06):
  *   6. A hedge, a delay or a report approves nothing ("maybe merge #N", "merge #N later", "merge #N jk",
- *      "the merge #N failed"); text in single quotes is never read as a shell expansion (`shellExpandable`).
+ *      "the merge #N failed").
  *   7. `afk` is a standing "merge all very high" until `back`, a full stop or 12 hours: a PR arms through
  *      arm-batch when its newest 🚦 card passes tools/merge-eligible.mjs's card rules: the owner's account,
  *      unedited, VERY HIGH, MERGE, graded by a checker, naming the current head (`afkSince`, `afkCardReason`).
@@ -433,37 +433,6 @@ function asRun(command) {
   }
 }
 
-/**
- * The parts of a command the shell can expand: single-quoted text is dropped (the shell expands nothing
- * there), and double-quoted text keeps only `$` and backticks (a glob or brace list is literal there). So
- * a read like `gh api -X GET search/issues -f q="… is:merged" --jq '.items[]'` is not an expansion (owner,
- * 2026-12-06: the gate refused read-only searches for holding "merged" beside a `[`). An unclosed quote
- * keeps the rest as it is, so the gate errs toward refusing.
- */
-function shellExpandable(raw) {
-  let out = '';
-  let q = '';
-  for (const ch of raw) {
-    if (q === "'") {
-      if (ch === "'") q = '';
-      continue;
-    }
-    if (q === '"') {
-      if (ch === '"') q = '';
-      else if (ch === '$' || ch === '`') out += ch;
-      else out += ' ';
-      continue;
-    }
-    if (ch === "'" || ch === '"') {
-      q = ch;
-      continue;
-    }
-    out += ch;
-  }
-  // An unclosed quote: the shell would not run it; read the raw text instead.
-  return q ? raw : out;
-}
-
 /** Anything the shell expands at run time: a variable, a substitution, `$'…'`, a brace list, a glob, xargs. */
 const EXPANSION = /[$`*?[]|\{(?!owner\}|repo\})[^}]*\}|\bxargs\b/;
 /** A call that writes to GitHub's API. */
@@ -486,7 +455,7 @@ export function bashMerges(command) {
   const prs = [];
   let unreadable = false;
   let merges = false;
-  const expands = EXPANSION.test(shellExpandable(raw).replace(/\$\{?CLAUDE_PROJECT_DIR\}?/g, ''));
+  const expands = EXPANSION.test(raw.replace(/\$\{?CLAUDE_PROJECT_DIR\}?/g, ''));
   // arm-batch, however spelled: `batch` survives a glob, a quote or an expansion inside the name.
   if (/batch|arm-/i.test(c)) {
     if (expands && /--ar\W*m/i.test(c)) {

@@ -85,12 +85,6 @@
      A stop reaches only the session it is typed in; a merge that already landed is undone only by a
      revert.
 
-  The gate counts a shell expansion only where the shell makes one: nothing inside single quotes, and only
-  `$` and backticks inside double quotes. So a read like `gh api -X GET search/issues -f q="is:merged"
-  --jq '.items[]'` passes (owner, 2026-12-06: the gate refused read-only searches for holding "merged"
-  beside a `[`). The gate never guesses a method from text: a GET with a method the shell supplies (`$A
-  $B`, `$(…)`) is unreadable and refused, as before.
-
   On Bash the gate reads the PRs from `repos/<owner>/<repo>/pulls/<N>/merge`,
   `…/auto_merge` or `node tools/arm-batch.mjs <N…> --arm`, and every PR named must be approved.
   Type the PR numbers literally: a command that names a PR path, a merge or arm-batch together with a

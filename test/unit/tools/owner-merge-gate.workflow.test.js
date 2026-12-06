@@ -1,6 +1,6 @@
 /**
  * Unit: .claude/hooks/owner-merge-gate.mjs, Workflow 1.0 (owner, 2026-12-06):
- *   - a read-only GitHub call never counts as a merge, and nothing can dress a write as one;
+ *   - nothing dresses a write as a read (the read exemption was tried and dropped: card grader, 2026-12-06);
  *   - a delayed or maybe merge word ("later", "maybe", "jk", "the merge #N") approves nothing, while an
  *     explanation in the same message ("it fixes the broken export") still approves;
  *   - `revert #N` approves `node tools/revert.mjs N --arm`, and only as a plain command;
@@ -30,14 +30,6 @@ const revert = (n) => bash(`node tools/revert.mjs ${n} --arm`);
 const pushedBefore = () => at(T0) - 3_600_000;
 const NOW = at(T0) + 600_000;
 const HEAD = 'abcdef1234567890abcdef1234567890abcdef12';
-
-test('a read-only GitHub call never counts as a merge, whatever its text names', () => {
-  for (const c of [
-    `gh api -X GET search/issues -f q="repo:o/r is:pr is:${M}d ${M}d:>=2026-11-28" --jq '.total_count, (.items[]|.number)'`,
-    `gh api -XGET repos/o/r/pulls/5/${M}`,
-    `curl -X GET https://api.github.com/repos/o/r/pulls/5/${M}`,
-  ]) assert.equal(g.bashMerges(c), null, c);
-});
 
 test('nothing dresses a write as a read (red team and checker, 2026-12-06)', () => {
   for (const c of [
@@ -172,8 +164,6 @@ test('a method the shell supplies is never read as GET (card grader, 2026-12-06)
     `gh api -X GET repos/o/r/pulls/1234/${M} $(echo -X; echo PUT)`,
     `gh api -X GET repos/o/r/pulls/1234/${M} -f "q=$X"`,
   ]) assert.deepEqual(g.bashMerges(c)?.prs, [], c);
-  // Quoted text the shell never expands is not an expansion: a jq filter or a search phrase.
-  assert.equal(g.bashMerges(`gh api -X GET search/issues -f q='is:${M}d [x]' --jq '[.items[] | .number]'`), null);
 });
 
 test('afk refuses a direct merge however the command is dressed, and a PR the owner did not open', () => {
@@ -184,4 +174,12 @@ test('afk refuses a direct merge however the command is dressed, and a PR the ow
   }
   const other = (_repo, pr) => ({ bot: false, author: 'someone', head: HEAD, comments: [comment(cardBody(pr))] });
   assert.match(g.decide(arm(3811), rows, pushedBefore, other, NOW), /not the owner's account/);
+});
+
+test('an escaped quote never hides an expansion (card grader, round 2, 2026-12-06)', () => {
+  for (const c of [
+    `N=1234; echo \\' ; gh api -X PUT repos/o/r/pulls/$N/${M} ; echo \\'`,
+    `V=PUT; echo \\' ; gh api -X $V repos/o/r/pulls/1234/${M} ; echo \\'`,
+    `N=1234; echo \\' ; gh api -X PUT repos/o/r/pulls/$N/ccr/auto_merge ; echo \\'`,
+  ]) assert.deepEqual(g.bashMerges(c)?.prs, [], c);
 });
