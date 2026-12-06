@@ -32,7 +32,7 @@ describe('studio welcome deck — stated counts', () => {
 	test('the "components" stat matches the live manifest catalog', () => {
 		// The stats slide is authored as `1. <n>\n   - components`, escaped inside a
 		// template literal, so the separator on disk is the two-character `\n`.
-		const hit = source.match(/(\d+)\\n\s*-\s*components/);
+		const hit = source.match(/(\d+)<em>components<\/em>/);
 		assert.ok(hit, 'could not find the "<n> components" stat in decks.ts — did the slide change shape?');
 
 		const { loadAll } = require('../../../lib/components/index.js');
