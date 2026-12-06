@@ -809,3 +809,41 @@ test('a brief must carry goal and waits_on, "none" allowed: the oracle reads the
     assert.match(r.errors.join('\n'), new RegExp(key), key);
   }
 });
+
+// ── A look ask says where to look (owner, 2026-12-06: "where do i see these. this ask is not
+// useful without session information"; renders on "A. A claude.ai page") ──────────────────
+const SEE = {
+  session: 'https://claude.ai/code/session_01DPMMjJi3QnCiyyRp77ZheX',
+  renders: 'https://github.com/Laticent/lattice/pull/3881#issuecomment-7460025608',
+};
+const lookDecision = (extra = {}) => ({
+  ...load('decision'),
+  decisions: [{ ...load('decision').decisions[0], question: 'Sign off the export renders?' }],
+  ...extra,
+});
+
+test('a card that asks the owner to look needs see.session and see.renders, and prints them as links', () => {
+  const bare = renderCard(lookDecision());
+  assert.equal(bare.ok, false);
+  assert.match(bare.errors.join('\n'), /see: this card asks the owner to look/);
+  const pm = { ...load('pre-merge'), ask: 'look at the light and dark renders, then merge?' };
+  assert.match(renderCard(pm).errors.join('\n'), /see\.session/);
+  const ok = renderCard(lookDecision({ see: SEE }));
+  assert.equal(ok.ok, true, ok.errors.join('; '));
+  assert.ok(ok.text.endsWith(`\`\`\`\nsee: [the session](${SEE.session}) · [the renders](${SEE.renders})`), 'the links sit outside the fence, so they can be clicked');
+});
+
+test('see takes only a claude.ai session link and a PR comment link; a card with no look needs none', () => {
+  for (const see of [
+    { ...SEE, session: 'the GA Blockers session' },
+    { ...SEE, renders: 'in that session\'s chat' },
+    { ...SEE, renders: 'https://github.com/Laticent/lattice/pull/3881' },
+    { session: SEE.session },
+  ]) {
+    assert.equal(renderCard(lookDecision({ see })).ok, false, JSON.stringify(see));
+  }
+  assert.equal(renderCard(load('decision')).ok, true, 'an ordinary decision card needs no see');
+  // Evidence that only mentions rendering is not an ask.
+  const pm = load('pre-merge');
+  assert.equal(renderCard({ ...pm, change: { ...pm.change, what: 'the renders now carry the deck name' } }).ok, true);
+});

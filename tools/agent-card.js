@@ -118,6 +118,47 @@ const METER_SCHEMA = {
   },
 };
 
+/**
+ * Where the owner looks (owner, 2026-12-06: "where do i see these. this ask is not useful without
+ * session information"; then "A. A claude.ai page", for the renders): the session the work lives in,
+ * and the PR comment that links the renders page. Printed as clickable links under the card's fence.
+ */
+const SEE = {
+  type: 'object',
+  required: ['session', 'renders'],
+  additionalProperties: false,
+  properties: {
+    session: { type: 'string', pattern: '^https://claude\\.ai/code/session_\\w+$' },
+    renders: { type: 'string', pattern: '^https://github\\.com/[\\w.-]+/[\\w.-]+/pull/\\d+#issuecomment-\\d+$' },
+  },
+};
+
+/** An ask that needs the owner to look at something: a sign-off, renders, screenshots, a look. */
+const LOOK = /\bsign[- ]?off\b|\b(?:look at|take a look|have a look)\b|\brenders\b|\bscreenshots?\b|\blight and dark\b/i;
+
+/** The owner-facing ask texts of a 🚦 or ❓ card: what the owner is asked, never the evidence. PURE. */
+function askTexts(card) {
+  if (card.card === 'pre-merge') return [card.ask, card.raise_it, card.ceiling?.takes].filter(Boolean);
+  if (card.card === 'decision') {
+    return [
+      ...(card.decisions || []).flatMap((x) => [x.question, x.why]),
+      ...(card.defaults || []).map((x) => x.question),
+      ...(card.questions || []).map((x) => x.question),
+    ].filter(Boolean);
+  }
+  return [];
+}
+
+/** A card that asks the owner to look must say where: `see.session` and `see.renders`. PURE. */
+function lookErrors(card) {
+  if (card.see) return [];
+  const asks = askTexts(card).filter((t) => LOOK.test(t));
+  if (!asks.length) return [];
+  return [
+    `see: this card asks the owner to look ("${asks[0].slice(0, 40)}"), so it needs see.session (the session's claude.ai/code link) and see.renders (the PR comment that links the renders page): workflow/communication.md §Merges, rule 2`,
+  ];
+}
+
 const SCHEMAS = {
   'pre-merge': {
     type: 'object',
@@ -128,6 +169,7 @@ const SCHEMAS = {
       pr: { type: 'integer', minimum: 1 },
       title: str,
       ask: str,
+      see: SEE,
       pick: {
         type: 'object',
         required: ['verdict', 'why'],
@@ -279,6 +321,7 @@ const SCHEMAS = {
       card: { const: 'decision' },
       subject: str,
       merge: str,
+      see: SEE,
       decisions: {
         type: 'array',
         items: {
@@ -1478,6 +1521,7 @@ function renderCard(card, opts = {}) {
   }
   // A total and its parts must agree (tools/count-check.js; the #3572 card wrote 143 + 45 as 162).
   errors.push(...countErrors(collectStrings(card)));
+  if (!errors.length) errors.push(...lookErrors(card));
   if (!errors.length && card.card === 'fleet') {
     card = withSessionTags(withTagMeters(withDeskTitles(card, opts.desks, errors), errors), errors);
     const linked = card.items.some((x) => x.pr || (x.children || []).some((k) => k.pr));
@@ -1497,8 +1541,8 @@ function renderCard(card, opts = {}) {
   // fence, because a link inside a fence cannot be clicked.
   const text = page.blocks
     ? page.blocks.map((b) => fence(b.lines) + (b.links ? `\n${b.links}` : '')).join('\n\n')
-    : fence(page.lines);
+    : fence(page.lines) + (card.see ? `\nsee: [the session](${card.see.session}) · [the renders](${card.see.renders})` : '');
   return { ok: true, errors: [], lines: page.lines, text };
 }
 
-module.exports = { renderCard, renderFleetTable, computeMeter, meterBar, schemaErrors, displayWidth, WIDTH, SCHEMAS, METER_STAGES };
+module.exports = { renderCard, renderFleetTable, computeMeter, meterBar, schemaErrors, displayWidth, WIDTH, SCHEMAS, METER_STAGES, lookErrors };

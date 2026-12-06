@@ -1,5 +1,10 @@
 # 🚦 Pre-merge card. Render: npm run card -- engineering/card-examples/pre-merge.yml
 # Quote any value that has "#" or ": " in it, or YAML will cut or reject it.
+# When the ask needs the owner to LOOK (a sign-off, renders, a hold for another deck), add
+# where to look; npm run card refuses a look ask without it (workflow/communication.md §Merges, rule 2):
+# see:
+#   session: https://claude.ai/code/session_<id>
+#   renders: https://github.com/Laticent/lattice/pull/<N>#issuecomment-<id>   # links the renders page
 card: pre-merge
 pr: 2778
 title: decision card
