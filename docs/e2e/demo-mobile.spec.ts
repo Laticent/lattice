@@ -38,6 +38,33 @@ async function firstDeckSource(page: import('@playwright/test').Page): Promise<s
 	return (await readStorage(page, `lattice-studio-src-${id}`)) ?? '';
 }
 
+/** What the running tour has done so far: the text in whichever editor it types into, and the saved deck's length. */
+function tourProgress(page: import('@playwright/test').Page): Promise<string> {
+	return page.evaluate(() => {
+		const ed = document.querySelector('#studio-pane-editor .cm-content, #studio-pane-editor .ProseMirror');
+		return `${(ed?.textContent ?? '').length}`;
+	}).then(async (typed) => `${typed}|${(await firstDeckSource(page)).length}`);
+}
+
+/**
+ * Wait until the tour has typed the whole deck AND the Studio has saved it, for as long as the tour keeps going (flaky
+ * shape F4, engineering/decisions/2026-11-06-flaky-tests.md). The tour types for about 70 s on an idle machine and the
+ * Studio saves only when it pauses between slides (the 400 ms autosave restarts on every keystroke), so the last save
+ * lands about 0.4 s after the last keystroke. A fixed 90 s total left a loaded runner a 20 s margin: on webkit-phone,
+ * with the integration tier running beside two workers, the tour finished typing and the deadline ran out before its
+ * last save (the editor held all three slides, the saved deck two). Each step instead waits for PROGRESS, a keystroke
+ * or a save, and fails only when 30 s pass with neither: a tour that stopped, or a save that never lands, still fails.
+ */
+async function untilTourSaved(page: import('@playwright/test').Page): Promise<void> {
+	let seen = '';
+	while (!(await firstDeckSource(page)).includes(DECK_END)) {
+		const before = seen;
+		await expect
+			.poll(async () => (seen = await tourProgress(page)), { timeout: 30_000, message: `the tour made no progress for 30 s (typed|saved: ${before}): no keystroke reached the editor and no save landed` })
+			.not.toBe(before);
+	}
+}
+
 /** The slide count in a source string, one class line per slide, in either spelling: the tours write a record
  *  (`<!-- @meta{title} -->`, record note §15), an older deck a `<!-- _class: … -->` comment. */
 // A slide record, whichever way it names the layout: `@meta{title}` (LFM §2.3), `layout=` or `class=`.
@@ -72,7 +99,7 @@ test('@mobile the phone demo types the 3-slide deck across pane-swaps and comple
 	// It alternates Edit⇄Preview, typing each slide; the built "My First Deck" grows to
 	// the FULL three-slide phone deck — title → big-number → radar, in order —
 	// proving typeTail survived every editor unmount/remount.
-	await expect.poll(() => firstDeckSource(page), { timeout: 90_000 }).toContain(DECK_END);
+	await untilTourSaved(page);
 	const src = await firstDeckSource(page);
 	expect(slideClasses(src)).toBe(3); // no slide dropped, none duplicated by a remount race
 	expect(src.indexOf('@meta{title}')).toBeLessThan(src.indexOf('@meta{big-number}'));
@@ -105,7 +132,7 @@ test('@mobile under prefers-reduced-motion the demo still TYPES the full deck (l
 	await startMobileDemo(page);
 
 	await expect(page.locator(STAGE)).toBeVisible();
-	await expect.poll(() => firstDeckSource(page), { timeout: 90_000 }).toContain(DECK_END);
+	await untilTourSaved(page);
 	const src = await firstDeckSource(page);
 	expect(slideClasses(src)).toBe(3);
 	expect(src.indexOf('@meta{title}')).toBeLessThan(src.indexOf('@meta{big-number}'));
@@ -363,7 +390,7 @@ async function expectTailFollows(page: import('@playwright/test').Page, slack: n
 		const cdp = await page.context().newCDPSession(page);
 		await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: pageScale });
 	}
-	await expect.poll(() => firstDeckSource(page), { timeout: 90_000 }).toContain(DECK_END);
+	await untilTourSaved(page);
 
 	const tail = await page.evaluate(() => (window as unknown as { __tail: TailReport }).__tail);
 	// Guard the oracle itself: a sampler that threw, or that never saw an overflowing editor being
@@ -537,7 +564,7 @@ async function expectComposeTailFollows(page: import('@playwright/test').Page, s
 	await expect(page.locator('#studio-pane-editor .cs-host .ProseMirror')).toBeVisible();
 	await startMobileDemo(page);
 	await expect(page.locator(STAGE)).toBeVisible();
-	await expect.poll(() => firstDeckSource(page), { timeout: 120_000 }).toContain(DECK_END);
+	await untilTourSaved(page);
 
 	const tail = await page.evaluate(() => (window as unknown as { __tail: TailReport }).__tail);
 	expect(pageErrors, `the page threw: ${pageErrors.join(' | ')}`).toEqual([]);
