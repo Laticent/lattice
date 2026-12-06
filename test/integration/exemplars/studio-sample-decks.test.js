@@ -48,6 +48,10 @@ test('every sample deck the Studio ships renders with no clipped slide', async (
 	const dir = path.join(ROOT, '.scratch', `studio-sample-decks-${process.pid}`);
 	fs.mkdirSync(dir, { recursive: true });
 	try {
+		// A positive control first: a deck that clips on purpose must come back with its pages, so a change
+		// to the emulator's OVERFLOW wording cannot turn this test into one that passes on nothing.
+		const control = await probe('examples/overflow-fix-me.md');
+		assert.ok(control.pages?.length > 0, `the overflow oracle read no clipped page from examples/overflow-fix-me.md: ${JSON.stringify(control)}`);
 		for (const deck of DECKS) {
 			const rel = path.relative(ROOT, path.join(dir, `${deck.id}.md`));
 			fs.writeFileSync(path.join(ROOT, rel), deckSource(deck));

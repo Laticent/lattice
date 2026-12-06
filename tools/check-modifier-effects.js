@@ -19,7 +19,8 @@
  * and the host cannot disagree) or a `data-scene-spec`.
  *
  * PROBED: the surfaces whose answer is DERIVED here — heading, eyebrow, table,
- * card-row, card-surface, card-rail, chart-marks. The key-insight / below-note /
+ * card-surface, card-rail, chart-marks. (`card-row` retired: the align words act on every slide
+ * since the unified align register, so no token probes a card row; #3876.) The key-insight / below-note /
  * insight-label surfaces come from the render's own coda kernel already
  * (lib/core/authoring-blocks.js), and a `slide` modifier is valid everywhere by
  * definition, so neither is re-proved here.
@@ -53,12 +54,12 @@ const { splitSample, exercised } = require('./lib/modifier-probe');
 
 const ROOT = path.join(__dirname, '..');
 const ORACLE = path.join(ROOT, 'lib/core/modifier-effects.generated.json');
-const PROBED = ['heading', 'eyebrow', 'table', 'card-row', 'card-surface', 'card-rail', 'chart-marks'];
+const PROBED = ['heading', 'eyebrow', 'table', 'card-surface', 'card-rail', 'chart-marks'];
 const STYLE_PROBED = PROBED.filter((s) => s !== 'chart-marks');
 // The surfaces a component's own rendering owns — re-probed under each declared
 // variant, because a variant can switch one on (`kpi ops` reads the card lift;
 // plain `kpi` does not).
-const VARIANT_PROBED = ['card-row', 'card-surface', 'card-rail'];
+const VARIANT_PROBED = ['card-surface', 'card-rail'];
 
 const args = process.argv.slice(2);
 const bless = args.includes('--bless');

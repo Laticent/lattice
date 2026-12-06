@@ -40,7 +40,7 @@ Prepared for the Northwind Analytics board of directors.
    - target 14 mo · +4 mo QoQ `{Behind}`
 2. $48.6M
    - ARR
-   - audited · +31% YoY `{Ahead}`
+   - plan $47.4M · +31% YoY `{Ahead}`
 3. 118%
    - Net dollar retention
    - flat QoQ `{On plan}`
