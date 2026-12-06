@@ -697,7 +697,7 @@ same name, schedule and prompt, then `delete_trigger` on the old one (a task bou
 no sessions, so deleting it loses only its run history). Never create a new one without deleting the
 old: both would fire. This holds whether the command center rotated or the owner started a new one.
 On 2026-12-06 three tasks kept firing into the archived 12-01 command center, were re-created without
-removing the old ones, and auto mode refused to pause them until the owner said so: the owner's pick
+removing the old ones, and the permission check refused to pause them until the owner said so: the owner's pick
 on the board is that word.
 
 **What a desk's worker is told, and a merge the owner authorized somewhere else**: every brief's

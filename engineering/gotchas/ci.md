@@ -1057,7 +1057,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 ## A session started with `create_session` has no repository and cannot push
 
 - **Symptom:** a new worker starts and reads its brief, then stops at its first push or clone. It
-  asks for `add_repo` with push access, and auto mode refuses that attach; its summary asks someone
+  asks for `add_repo` with push access, and Claude Code's permission check refuses that attach; its summary asks someone
   to allow `add_repo` or reassign the work.
 - **Cause:** `create_session` was called without `source_url`, so the session has no checkout and
   no push credentials for `Laticent/lattice`. Seen 2026-12-06 on the first 🔁 Takeover · Near-Merge
