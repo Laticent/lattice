@@ -73,8 +73,8 @@
   2026-12-06, Workflow 1.0: "raise or merge" was asked again and again about PRs no agent could
   raise). The owner's answer is final, and their steering is followed.
 - **One merge dialog per check-in, at most every 3 hours** (owner, 2026-12-06, Workflow 1.0; a Monte
-  Carlo on 30 days of real PRs measured 24 taps a day falling to 15, with the 90th-percentile wait
-  still under today's). A `card ready` line does not open a dialog by itself: the command center asks
+  Carlo on 30 days of real PRs, on the Workflow 1.0 plan page and not in this repository, estimated
+  24 taps a day falling to 15, with the 90th-percentile wait still under today's). A `card ready` line does not open a dialog by itself: the command center asks
   at a check-in when 3 hours have passed since its last merge dialog, or sooner when 5 PRs are ready
   or one has waited 4 hours. After the owner answers, it runs `node tools/merge-question.mjs
   --answered <every PR the dialog asked about, "None yet" ones included>`; a dialog lost to a restart is asked again at the next check-in.
