@@ -87,7 +87,7 @@
     "dompurify": "^3.5.1",
     "harfbuzzjs": "^0.10.3",
     "highlight.js": "^11.12.0",
-    "jsdom": "^29.1.1",
+    "jsdom": "^31.0.1",
     "jszip": "^3.10.2",
     "markdown-it": "^14.3.3",
     "mediabunny": "1.60.0",
