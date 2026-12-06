@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · divider"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # divider
 
@@ -15,7 +15,7 @@ Section boundary slide. Dark canvas with a single heading.
 
 ---
 
-<!-- @meta{layout=divider, class=silent, footer=Default · divider} -->
+<!-- @meta{divider, class=silent, footer=Default · divider} -->
 
 `divider · Section 03`
 
@@ -24,7 +24,7 @@ Section boundary slide. Dark canvas with a single heading.
 
 ---
 
-<!-- @meta{layout=divider, class=silent numbered, footer="numbered · divider numbered — Masthead — the running section number over a hairline, top-left."} -->
+<!-- @meta{divider, class=silent numbered, footer="numbered · divider numbered — Masthead — the running section number over a hairline, top-left."} -->
 
 `divider numbered`
 
@@ -33,7 +33,7 @@ Section boundary slide. Dark canvas with a single heading.
 
 ---
 
-<!-- @meta{layout=divider, class=light, footer="light · divider light — Bright canvas, sentence-length waypoint."} -->
+<!-- @meta{divider, class=light, footer="light · divider light — Bright canvas, sentence-length waypoint."} -->
 
 `divider light`
 
@@ -42,7 +42,7 @@ Section boundary slide. Dark canvas with a single heading.
 
 ---
 
-<!-- @meta{layout=divider, class=qr, footer="qr · divider qr — The payload bullet becomes a code."} -->
+<!-- @meta{divider, class=qr, footer="qr · divider qr — The payload bullet becomes a code."} -->
 
 `divider qr`
 
@@ -54,7 +54,7 @@ Section boundary slide. Dark canvas with a single heading.
 
 ---
 
-<!-- @meta{layout=cards-grid, class=three claim-hero, footer=Anti-patterns · divider} -->
+<!-- @meta{cards-grid, class=three claim-hero, footer=Anti-patterns · divider} -->
 
 ## When NOT to reach for divider.
 
@@ -67,7 +67,7 @@ Section boundary slide. Dark canvas with a single heading.
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

@@ -1427,6 +1427,18 @@ plain-Markdown copy of every article page at its path plus `.md` (a component pa
 `.docs.md`), points each copy's site links at the other pages' copies, and fails the build on a
 copy that leaks markup or still links an HTML page that has a copy.
 
+**A published page never just disappears.** Search engines and bookmarks keep asking for a page
+after it is gone, and get a 404: Search Console counted 14 on 2026-11-29, all retired layouts and
+renamed libraries. `docs/src/lib/published-routes.txt` lists every indexable page the site has
+published, and `check-discovery.mjs` fails the build when one is neither built nor forwarded.
+- **You add a page:** the build fails until you run `npm run routes:record` in `docs/` after
+  `npm run build`, then commit the ledger. It inserts each new route in sorted order.
+- **You rename, retire or fold a page or a component:** add its old path to `MOVED_ROUTES` in
+  `docs/src/lib/discovery.mjs`, pointing at the page that covers it now. Astro writes a redirect
+  stub there. The build also fails when a redirect points at a page that was not built, or when a
+  page source still builds a page at an old path: Astro would quietly serve the stub instead of
+  the page. Never delete a ledger line to make the check pass.
+
 **A component page carries its agent contract in plain HTML.** `robots.txt` keeps the `.md`
 copies out of search, and a search-backed agent runs no script, so the page's static HTML is all
 it reads. The capacity, density and venue budgets, each slot's written form and each variant's
@@ -1435,8 +1447,8 @@ writes them into `<name>.docs.md`. `check-discovery.mjs` fails the build when a 
 visible text is missing any of them (`docs/scripts/component-contract.mjs`).
 
 **A sentence that defines a directive names it without comment syntax too.** Indexers and AI tools
-that strip HTML comments delete `<!-- @meta{layout=NAME} -->` even from inline code, so a defining
-sentence also writes the record as `@meta{layout=NAME}`. The authoring guide, getting started and
+that strip HTML comments delete `<!-- @meta{NAME} -->` even from inline code, so a defining
+sentence also writes the record as `@meta{NAME}`. The authoring guide, getting started and
 the LFM spec intro do; `docs/scripts/directive-plain-words.test.mjs` strips their comments and fails
 when a defining sentence loses the name. The agent kits have the same exposure (#3736).
 
@@ -1451,7 +1463,7 @@ outside `render/lattice-export-to-marp.md`, and on a `start.md` over 990 o200k t
 (`START_TOKEN_MAX`: the owner's 1,500 on Claude's count, at the measured 1.51× ratio); `tools/agent-pack-eval.mjs`
 (nightly) has a model write decks from `start.md` alone. Why: `engineering/decisions/2026-11-17-agent-pack.md`.
 Every kit file that teaches the slide record also names it in plain words, so a reader that strips
-HTML comments (a Markdown preview, a chat upload, a RAG loader) still sees `@meta{layout=NAME}`:
+HTML comments (a Markdown preview, a chat upload, a RAG loader) still sees `@meta{NAME}`:
 `withPlainRecord` in the generator adds one line where a file names it only inside comments, as a
 YAML comment in an example deck's front matter (a preview drops that, so each example deck also ships a
 byte-identical `.txt` twin that a preview shows as written), and `test/unit/tools/agent-kit-plain-record.test.js`

@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · math"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # math
 
@@ -15,7 +15,7 @@ Boardroom-quality math layouts for mathematicians, quants, ML researchers, physi
 
 ---
 
-<!-- @meta{layout=math, footer=Default · math} -->
+<!-- @meta{math, footer=Default · math} -->
 
 `Linear regression · OLS`
 
@@ -31,7 +31,7 @@ $$ \hat\beta = (X^\top X)^{-1} X^\top y $$
 
 ---
 
-<!-- @meta{layout=math, class=feature, footer="feature · math feature — Alias for the base layout: a hero equation with a named legend."} -->
+<!-- @meta{math, class=feature, footer="feature · math feature — Alias for the base layout: a hero equation with a named legend."} -->
 
 `Logistic regression · MLE`
 
@@ -47,7 +47,7 @@ $$ \ell(\beta) = \sum_{i=1}^{n} \left[ y_i \log \sigma(x_i^\top \beta) + (1 - y_
 
 ---
 
-<!-- @meta{layout=math, class=derivation, footer="derivation · math derivation — A proof chain in two columns — the step left, its warrant right."} -->
+<!-- @meta{math, class=derivation, footer="derivation · math derivation — A proof chain in two columns — the step left, its warrant right."} -->
 
 ## derivation walks the steps line by line.
 
@@ -61,7 +61,7 @@ $$ \ell(\beta) = \sum_{i=1}^{n} \left[ y_i \log \sigma(x_i^\top \beta) + (1 - y_
 
 ---
 
-<!-- @meta{layout=math, class=theorem, footer="theorem · math theorem — Definition, Theorem and Proof as stacked color-coded cards."} -->
+<!-- @meta{math, class=theorem, footer="theorem · math theorem — Definition, Theorem and Proof as stacked color-coded cards."} -->
 
 ## theorem boxes the statement and its proof.
 
@@ -80,7 +80,7 @@ $$ \ell(\beta) = \sum_{i=1}^{n} \left[ y_i \log \sigma(x_i^\top \beta) + (1 - y_
 
 ---
 
-<!-- @meta{layout=math, class=compare, footer="compare · math compare — Two or three equations side by side, each under its own label."} -->
+<!-- @meta{math, class=compare, footer="compare · math compare — Two or three equations side by side, each under its own label."} -->
 
 ## compare sets two formulations side by side.
 
@@ -99,7 +99,7 @@ Maximizes the posterior — conditions on the prior $p(\theta)$. Uncertainty is 
 
 ---
 
-<!-- @meta{layout=math, class=canvas, footer="canvas · math canvas — A hero equation beside a `functionplot` graph of its shape."} -->
+<!-- @meta{math, class=canvas, footer="canvas · math canvas — A hero equation beside a `functionplot` graph of its shape."} -->
 
 ## canvas gives a long derivation the room.
 
@@ -122,7 +122,7 @@ Maps $\mathbb{R} \to (0,1)$. $S$-shaped, $\sigma(0) = 0.5$, steepest slope at th
 
 ---
 
-<!-- @meta{layout=math, class=matrix, footer="matrix · math matrix — A matrix beside a legend of its shape, rank and what rows mean."} -->
+<!-- @meta{math, class=matrix, footer="matrix · math matrix — A matrix beside a legend of its shape, rank and what rows mean."} -->
 
 ## matrix typesets the block structures.
 
@@ -149,7 +149,7 @@ $$
 
 ---
 
-<!-- @meta{layout=math, class=stats, footer="stats · math stats — An estimate with its uncertainty, then a plain-language reading."} -->
+<!-- @meta{math, class=stats, footer="stats · math stats — An estimate with its uncertainty, then a plain-language reading."} -->
 
 ## stats pairs the estimator with its variance.
 
@@ -163,7 +163,7 @@ For every additional unit of exposure, the outcome rises by 0.42 SD — roughly 
 
 ---
 
-<!-- @meta{layout=math, class=matrix decompose, footer="decompose · math decompose — A factorization as a sequence of matrices, each term named."} -->
+<!-- @meta{math, class=matrix decompose, footer="decompose · math decompose — A factorization as a sequence of matrices, each term named."} -->
 
 ## decompose colors the terms it names.
 
@@ -186,7 +186,7 @@ $$
 
 ---
 
-<!-- @meta{layout=math, class=derivation, footer="Stress test · math — Three steps — the longest chain."} -->
+<!-- @meta{math, class=derivation, footer="Stress test · math — Three steps — the longest chain."} -->
 <!-- @meta{stress-slide} -->
 
 `math · stress`
@@ -206,7 +206,7 @@ $$ \hat\beta = (X^\top X)^{-1} X^\top y $$
 
 ---
 
-<!-- @meta{layout=math, class=dark, footer=Composition: dark · math dark} -->
+<!-- @meta{math, class=dark, footer=Composition: dark · math dark} -->
 
 `Linear regression · OLS`
 
@@ -222,7 +222,7 @@ $$ \hat\beta = (X^\top X)^{-1} X^\top y $$
 
 ---
 
-<!-- @meta{layout=math, class=compact, footer=Composition: compact · math compact} -->
+<!-- @meta{math, class=compact, footer=Composition: compact · math compact} -->
 
 `Linear regression · OLS`
 
@@ -238,7 +238,7 @@ $$ \hat\beta = (X^\top X)^{-1} X^\top y $$
 
 ---
 
-<!-- @meta{layout=math, class=accent, footer=Composition: accent · math accent} -->
+<!-- @meta{math, class=accent, footer=Composition: accent · math accent} -->
 
 `Linear regression · OLS`
 
@@ -254,7 +254,7 @@ $$ \hat\beta = (X^\top X)^{-1} X^\top y $$
 
 ---
 
-<!-- @meta{layout=cards-grid, class=three claim-hero, footer=Anti-patterns · math} -->
+<!-- @meta{cards-grid, class=three claim-hero, footer=Anti-patterns · math} -->
 
 ## When NOT to reach for math.
 
@@ -267,7 +267,7 @@ $$ \hat\beta = (X^\top X)^{-1} X^\top y $$
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

@@ -7,7 +7,7 @@ studio: false
 
 # Skill — Create a chart component
 
-Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+Each slide opens with its record, `@meta{NAME}`, written inside an HTML comment.
 
 > Add a data visualization to the chart family: a manifest, a pure SVG kernel that
 > turns a bullet list into a chart sized to the shared frame, and palette-blind CSS
@@ -296,7 +296,7 @@ mud and value-collapse hide there.
 Authoring (what the deck author writes):
 
 ```markdown
-<!-- @meta{layout=funnel} -->
+<!-- @meta{funnel} -->
 
 `Pipeline · Q2 2026`
 

@@ -2,7 +2,7 @@
   "_comment": "The studioNamesPlugin ratchet (tools/check-ownership.js): each file's count of plugin names in code, held EXACTLY. It only moves down: reach the plugin through lib/plugins/studio.generated.mjs or the host's markup, then run npm run studio-names:bless. Never raise a count. Empty by the last PR of #3666 (engineering/decisions/2026-11-29-studio-reaches-plugins-through-the-contract.md).",
   "files": {
     "docs/src/components/DeckPreview.tsx": {
-      "anima": 38
+      "anima": 16
     },
     "docs/src/components/playground/PlaygroundApp.tsx": {
       "anima": 8
@@ -28,9 +28,6 @@
     "docs/src/components/studio/asset-bundle.ts": {
       "anima": 3,
       "mermaid": 2
-    },
-    "docs/src/components/studio/library/gallery-gate.ts": {
-      "mermaid": 5
     },
     "docs/src/components/studio/motion-sheet.ts": {
       "anima": 4
@@ -131,13 +128,6 @@
     "lib/core/content-policy.js": {
       "mermaid": 4
     },
-    "lib/core/door-attr.mjs": {
-      "function-plot": 1,
-      "mermaid": 4
-    },
-    "lib/core/fence-shaped-bodies.js": {
-      "mermaid": 3
-    },
     "lib/core/fit-measure.js": {
       "katex": 1
     },
@@ -150,18 +140,12 @@
     "lib/core/relationship.js": {
       "katex": 10
     },
-    "lib/core/remote-ref.js": {
-      "mermaid": 11
-    },
     "lib/core/slide-facts.mjs": {
       "katex": 1
     },
     "lib/core/style-markdown-scan.mjs": {
       "katex": 1,
       "mermaid": 2
-    },
-    "lib/core/web-ref-readers.js": {
-      "mermaid": 9
     }
   }
 }

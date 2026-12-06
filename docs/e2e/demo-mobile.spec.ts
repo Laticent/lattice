@@ -39,8 +39,9 @@ async function firstDeckSource(page: import('@playwright/test').Page): Promise<s
 }
 
 /** The slide count in a source string, one class line per slide, in either spelling: the tours write a record
- *  (`<!-- @meta{layout=title} -->`, record note §15), an older deck a `<!-- _class: … -->` comment. */
-const slideClasses = (src: string) => (src.match(/<!--\s*(?:_class:|@meta\{(?:[^}]*?[,\s])?(?:layout|class)=)/g) ?? []).length;
+ *  (`<!-- @meta{title} -->`, record note §15), an older deck a `<!-- _class: … -->` comment. */
+// A slide record, whichever way it names the layout: `@meta{title}` (LFM §2.3), `layout=` or `class=`.
+const slideClasses = (src: string) => (src.match(/<!--\s*(?:_class:|@meta\{)/g) ?? []).length;
 
 /** The last line `first-look` types — the radar's final value. Its arrival means the whole deck,
  *  every slide in full, is in the editor (tour-kit.ts SLIDE.radar). */
@@ -74,8 +75,8 @@ test('@mobile the phone demo types the 3-slide deck across pane-swaps and comple
 	await expect.poll(() => firstDeckSource(page), { timeout: 90_000 }).toContain(DECK_END);
 	const src = await firstDeckSource(page);
 	expect(slideClasses(src)).toBe(3); // no slide dropped, none duplicated by a remount race
-	expect(src.indexOf('@meta{layout=title}')).toBeLessThan(src.indexOf('@meta{layout=big-number}'));
-	expect(src.indexOf('@meta{layout=big-number}')).toBeLessThan(src.indexOf('@meta{layout=radar}'));
+	expect(src.indexOf('@meta{title}')).toBeLessThan(src.indexOf('@meta{big-number}'));
+	expect(src.indexOf('@meta{big-number}')).toBeLessThan(src.indexOf('@meta{radar}'));
 
 	// It completes on its own: the stage detaches and the deck is LEFT BEHIND.
 	await expect(page.locator(STAGE)).toHaveCount(0, { timeout: 120_000 });
@@ -107,7 +108,7 @@ test('@mobile under prefers-reduced-motion the demo still TYPES the full deck (l
 	await expect.poll(() => firstDeckSource(page), { timeout: 90_000 }).toContain(DECK_END);
 	const src = await firstDeckSource(page);
 	expect(slideClasses(src)).toBe(3);
-	expect(src.indexOf('@meta{layout=title}')).toBeLessThan(src.indexOf('@meta{layout=big-number}'));
+	expect(src.indexOf('@meta{title}')).toBeLessThan(src.indexOf('@meta{big-number}'));
 	await expect(page.locator(STAGE)).toHaveCount(0, { timeout: 120_000 });
 });
 

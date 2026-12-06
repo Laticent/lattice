@@ -50,7 +50,7 @@ Use when many regimes need comparing across the same obligations. Cells carry th
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=obligation-matrix} -->
+<!-- @meta{obligation-matrix} -->
 
 ## Headline framing what the matrix compares.
 
@@ -87,7 +87,7 @@ Use when many regimes need comparing across the same obligations. Cells carry th
 Cells shaded by burden.
 
 ```markdown
-<!-- @meta{layout=obligation-matrix, class=heat} -->
+<!-- @meta{obligation-matrix, class=heat} -->
 
 ## heat shades the cells by burden.
 
@@ -108,7 +108,7 @@ Heat marks burden, not relief — exempt cells stay neutral.
 Regimes differ in kind.
 
 ```markdown
-<!-- @meta{layout=obligation-matrix, class=asymmetric} -->
+<!-- @meta{obligation-matrix, class=asymmetric} -->
 
 ## asymmetric admits the regimes differ in kind.
 
@@ -126,7 +126,7 @@ Each row promotes to a card with body-level breathing room.
 Cells as status words.
 
 ```markdown
-<!-- @meta{layout=obligation-matrix, class=pills} -->
+<!-- @meta{obligation-matrix, class=pills} -->
 
 ## pills spell each cell as a status word.
 
@@ -147,7 +147,7 @@ Same data, neutral chrome — the state pills carry the meaning without the heat
 One regime per band.
 
 ```markdown
-<!-- @meta{layout=obligation-matrix, class=lanes} -->
+<!-- @meta{obligation-matrix, class=lanes} -->
 
 ## lanes walks one regime per band.
 

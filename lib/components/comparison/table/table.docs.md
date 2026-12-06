@@ -47,7 +47,7 @@ Use when the table IS the slide. A plain markdown table on any slide already get
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=table} -->
+<!-- @meta{table} -->
 
 ## Heading framing the comparison.
 

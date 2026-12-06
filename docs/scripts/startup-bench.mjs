@@ -75,10 +75,10 @@ const WORKSPACE = {
 
 // THE SAVED DECK: 40 slides in five real layouts, every heading numbered so the probe can tell slide 10 from slide 1.
 const SAVED_TEMPLATES = [
-	(n) => `<!-- @meta{layout=stats} -->\n\n\`Quarter ${n}\`\n\n## Section ${n}: Results at a glance\n\n1. 42%\n   - gross margin\n2. 3.1x\n   - pipeline cover\n3. 18\n   - new logos`,
-	(n) => `<!-- @meta{layout=cards-grid} -->\n\n## Section ${n}: Four priorities for the year\n\n- Retain\n  - Keep the top accounts renewing on time.\n- Expand\n  - Grow seats inside the installed base.\n- Enter\n  - Open two adjacent markets.\n- Simplify\n  - Cut the plan count in half.`,
-	(n) => `<!-- @meta{layout=split-compare} -->\n\n\`Decision\`\n\n## Section ${n}: Build the platform or buy it.\n\nBoth ship in a year. Only one keeps the roadmap ours.\n\n- Buy\n  - Live in one quarter\n  - Their roadmap, not ours\n- Build\n  - Live in three quarters\n  - We own every change\n\n> Build: the platform is the product.`,
-	(n) => `<!-- @meta{layout=list-steps} -->\n\n## Section ${n}: The rollout, in three steps.\n\n1. Pilot\n   - Two teams adopt the new flow for one month.\n2. Measure\n   - Compare cycle time and defects with the baseline.\n3. Scale\n   - Roll out to every team next quarter.`,
+	(n) => `<!-- @meta{stats} -->\n\n\`Quarter ${n}\`\n\n## Section ${n}: Results at a glance\n\n1. 42%\n   - gross margin\n2. 3.1x\n   - pipeline cover\n3. 18\n   - new logos`,
+	(n) => `<!-- @meta{cards-grid} -->\n\n## Section ${n}: Four priorities for the year\n\n- Retain\n  - Keep the top accounts renewing on time.\n- Expand\n  - Grow seats inside the installed base.\n- Enter\n  - Open two adjacent markets.\n- Simplify\n  - Cut the plan count in half.`,
+	(n) => `<!-- @meta{split-compare} -->\n\n\`Decision\`\n\n## Section ${n}: Build the platform or buy it.\n\nBoth ship in a year. Only one keeps the roadmap ours.\n\n- Buy\n  - Live in one quarter\n  - Their roadmap, not ours\n- Build\n  - Live in three quarters\n  - We own every change\n\n> Build: the platform is the product.`,
+	(n) => `<!-- @meta{list-steps} -->\n\n## Section ${n}: The rollout, in three steps.\n\n1. Pilot\n   - Two teams adopt the new flow for one month.\n2. Measure\n   - Compare cycle time and defects with the baseline.\n3. Scale\n   - Roll out to every team next quarter.`,
 	(n) => `## Section ${n}: What we learned\n\n- Customers buy outcomes, not features.\n- A pricing change needs a full quarter to read.\n- Support load tracks onboarding quality.`,
 ];
 export function savedDeck() {

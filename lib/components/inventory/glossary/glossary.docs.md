@@ -42,7 +42,7 @@ Use for jargon-heavy decks where the audience needs a reference page. The runtim
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=glossary} -->
+<!-- @meta{glossary} -->
 
 ## Glossary
 

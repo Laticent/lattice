@@ -53,7 +53,7 @@ skill. The others are authorable end-to-end from the file.
 | [`accessibility-review`](./accessibility-review.md) | Use when reviewing a deck for accessibility: contrast, alt text and @alt notes, reading order, color as the only signal, type size, captions and motion. | 3.6k |
 | [`chart-from-data`](./chart-from-data.md) | Use when the author has numbers (pasted rows, a CSV, a table) and needs the right chart on a slide: pick the kind from the question, author the data, write the claim. | 3.3k |
 | [`cli`](./cli.md) | Use when rendering, exporting, sharing or checking a finished deck from a terminal: PDF, PowerPoint, images, player, handouts. | 3.6k |
-| [`diagram`](./diagram.md) | Use when a slide needs a diagram: a Mermaid flowchart, sequence or state diagram, or a native flowchart; when it helps, size limits, theming and what breaks. | 3.1k |
+| [`diagram`](./diagram.md) | Use when a slide needs a diagram: a Mermaid flowchart, sequence or state diagram, or a native flowchart; when it helps, size limits, theming and what breaks. | 3.0k |
 | [`edit-deck`](./edit-deck.md) | Use when editing or restructuring a deck that already exists: find its argument, reorder, split or merge slides, keep the author's voice and change only what was asked. | 3.4k |
 | [`fix-findings`](./fix-findings.md) | Use when turning lint, Coach or overflow findings into fixes: reading `lattice lint` output, the common rule ids and their fixes, and fitting a slide without shrinking type. | 3.8k |
 | [`import`](./import.md) | Use when bringing outside content into Lattice: pasted Markdown, a Marp deck, a PowerPoint or PDF, then cleaning the result into the house deck shape. | 3.7k |
@@ -93,29 +93,6 @@ all of them:
 7. **Ship checklist** — the gates that must be green.
 8. **Common mistakes** — the anti-patterns, each with the fix.
 9. **Canonical sources** — links back to the owning canon.
-
-## One text, every surface
-
-A deck skill works outside this repository: in the npm package, the AI kit, the Claude Code
-plugin and the Studio chat (`engineering/decisions/2026-12-05-portable-skills.md`).
-
-- **Name an action by its `lattice` command**: `lattice lint deck.md`, `lattice layouts docs <name>`,
-  `lattice deck.md deck.png`. Never an npm script, a repo tool or a source path.
-- **Put contributor material in a block**, each marker alone on its line at column 0:
-
-  ```text
-  <!-- repo-only -->
-  In a clone, `npm run new:slide -- cards-grid` writes the same skeleton.
-  <!-- /repo-only -->
-  ```
-
-  The npm package, the kits and the Studio drop the block; `.claude/skills` keeps it.
-- **A new `lattice` command goes in `verbs.json`** with the Studio tool and the repo script
-  that do the same. Its `match` regex finds the command in a skill. The Studio chat appends a
-  "How to act here" table built from the rows a skill uses.
-- **`npm test` enforces it** (`test/unit/tools/skill-portability.test.js`). The five skills
-  that build things (theme, finish, component, chart kind, gallery) are exempt until they get a
-  package path.
 
 ## Non-negotiables that cut across all eight
 

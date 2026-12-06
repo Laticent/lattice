@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · scatter"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # scatter
 
@@ -15,7 +15,7 @@ An XY plot with real units on both axes — one dot per entity, showing how two 
 
 ---
 
-<!-- @meta{layout=scatter, footer=Default · scatter} -->
+<!-- @meta{scatter, footer=Default · scatter} -->
 
 `[Annual cost, Teams adopting]`
 
@@ -35,7 +35,7 @@ Cost is the renewal we signed; adoption is the share of teams with a weekly acti
 
 ---
 
-<!-- @meta{layout=scatter, class=bubble, footer="bubble · scatter bubble — A third measure sizes each dot by area."} -->
+<!-- @meta{scatter, class=bubble, footer="bubble · scatter bubble — A third measure sizes each dot by area."} -->
 
 `[Annual cost, Teams adopting, Seats]`
 
@@ -51,7 +51,7 @@ Cost is the renewal we signed; adoption is the share of teams with a weekly acti
 
 ---
 
-<!-- @meta{layout=scatter, class=trend, footer="trend · scatter trend — A least-squares line through the cloud."} -->
+<!-- @meta{scatter, class=trend, footer="trend · scatter trend — A least-squares line through the cloud."} -->
 
 `[Annual cost, Teams adopting]`
 
@@ -69,7 +69,7 @@ Cost is the renewal we signed; adoption is the share of teams with a weekly acti
 
 ---
 
-<!-- @meta{layout=scatter, footer="Stress test · scatter — Twelve entities, four of them inside four points of each other."} -->
+<!-- @meta{scatter, footer="Stress test · scatter — Twelve entities, four of them inside four points of each other."} -->
 <!-- @meta{stress-slide} -->
 
 `[Annual cost, Teams adopting]`
@@ -92,7 +92,7 @@ Cost is the renewal we signed; adoption is the share of teams with a weekly acti
 
 ---
 
-<!-- @meta{layout=scatter, class=dark, footer=Composition: dark · scatter dark} -->
+<!-- @meta{scatter, class=dark, footer=Composition: dark · scatter dark} -->
 
 `[Annual cost, Teams adopting]`
 
@@ -112,7 +112,7 @@ Cost is the renewal we signed; adoption is the share of teams with a weekly acti
 
 ---
 
-<!-- @meta{layout=scatter, class=compact, footer=Composition: compact · scatter compact} -->
+<!-- @meta{scatter, class=compact, footer=Composition: compact · scatter compact} -->
 
 `[Annual cost, Teams adopting]`
 
@@ -132,7 +132,7 @@ Cost is the renewal we signed; adoption is the share of teams with a weekly acti
 
 ---
 
-<!-- @meta{layout=scatter, class=accent, footer=Composition: accent · scatter accent} -->
+<!-- @meta{scatter, class=accent, footer=Composition: accent · scatter accent} -->
 
 `[Annual cost, Teams adopting]`
 
@@ -152,7 +152,7 @@ Cost is the renewal we signed; adoption is the share of teams with a weekly acti
 
 ---
 
-<!-- @meta{layout=cards-grid, class=claim-hero, footer=Anti-patterns · scatter · 1 of 2} -->
+<!-- @meta{cards-grid, class=claim-hero, footer=Anti-patterns · scatter · 1 of 2} -->
 
 ## When NOT to reach for scatter.
 
@@ -163,7 +163,7 @@ Cost is the renewal we signed; adoption is the share of teams with a weekly acti
 
 ---
 
-<!-- @meta{layout=cards-grid, class=claim-hero, footer=Anti-patterns · scatter · 2 of 2} -->
+<!-- @meta{cards-grid, class=claim-hero, footer=Anti-patterns · scatter · 2 of 2} -->
 
 ## When NOT to reach for scatter.
 
@@ -174,7 +174,7 @@ Cost is the renewal we signed; adoption is the share of teams with a weekly acti
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · histogram"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # histogram
 
@@ -15,7 +15,7 @@ One quantity cut into bands that join end to end: each bar is as wide as its ban
 
 ---
 
-<!-- @meta{layout=histogram, footer=Default · histogram} -->
+<!-- @meta{histogram, footer=Default · histogram} -->
 
 `[{Annual loss, $1M..$250M, log}, {Share of years}]`
 
@@ -29,7 +29,7 @@ One quantity cut into bands that join end to end: each bar is as wide as its ban
 
 ---
 
-<!-- @meta{layout=histogram, footer="Stress test · histogram — Twelve equal bands on a linear axis, the tail bands under one percent."} -->
+<!-- @meta{histogram, footer="Stress test · histogram — Twelve equal bands on a linear axis, the tail bands under one percent."} -->
 <!-- @meta{stress-slide} -->
 
 `[{Claim size}, {Share of claims}]`
@@ -52,7 +52,7 @@ One quantity cut into bands that join end to end: each bar is as wide as its ban
 
 ---
 
-<!-- @meta{layout=histogram, class=dark, footer=Composition: dark · histogram dark} -->
+<!-- @meta{histogram, class=dark, footer=Composition: dark · histogram dark} -->
 
 `[{Annual loss, $1M..$250M, log}, {Share of years}]`
 
@@ -66,7 +66,7 @@ One quantity cut into bands that join end to end: each bar is as wide as its ban
 
 ---
 
-<!-- @meta{layout=histogram, class=compact, footer=Composition: compact · histogram compact} -->
+<!-- @meta{histogram, class=compact, footer=Composition: compact · histogram compact} -->
 
 `[{Annual loss, $1M..$250M, log}, {Share of years}]`
 
@@ -80,7 +80,7 @@ One quantity cut into bands that join end to end: each bar is as wide as its ban
 
 ---
 
-<!-- @meta{layout=histogram, class=accent, footer=Composition: accent · histogram accent} -->
+<!-- @meta{histogram, class=accent, footer=Composition: accent · histogram accent} -->
 
 `[{Annual loss, $1M..$250M, log}, {Share of years}]`
 
@@ -94,7 +94,7 @@ One quantity cut into bands that join end to end: each bar is as wide as its ban
 
 ---
 
-<!-- @meta{layout=cards-grid, class=claim-hero, footer=Anti-patterns · histogram} -->
+<!-- @meta{cards-grid, class=claim-hero, footer=Anti-patterns · histogram} -->
 
 ## When NOT to reach for histogram.
 
@@ -105,7 +105,7 @@ One quantity cut into bands that join end to end: each bar is as wide as its ban
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

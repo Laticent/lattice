@@ -54,7 +54,7 @@ Use for a rubric where BOTH axes are ordered categories (a depth ladder × a rea
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=matrix-grid} -->
+<!-- @meta{matrix-grid} -->
 
 ## Where each level sits on two axes.
 

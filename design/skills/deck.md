@@ -7,7 +7,7 @@ studio: true
 
 # Skill — Create a deck
 
-Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+Each slide opens with its record, `@meta{NAME}`, written inside an HTML comment.
 
 > Build a complete, boardroom-grade presentation from a blank `.md` file, in
 > Lattice-Flavored Markdown (LFM), that renders 10/10 the first time.
@@ -111,7 +111,7 @@ about Form directly — the component already selected it.
    check the neighbors each is confused with.
    Then **count your content** and check the component's `capacity` — if the count
    exceeds `hard`, use the `escalateTo` target or split across slides. Before you
-   author a `<!-- @meta{layout=X} -->`, read its docs with `lattice layouts docs X`
+   author a `<!-- @meta{X} -->`, read its docs with `lattice layouts docs X`
    (HARD RULE #6).
 
 4. **Fill the slots with plain markdown**, using the auto-detected patterns (see
@@ -136,7 +136,7 @@ Bookends are stereotyped. **Title** puts `# h1` first (MD041 wants h1 first),
 then the eyebrow, then a one-sentence subtitle:
 
 ```markdown
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # Meridian Freight
 
@@ -149,7 +149,7 @@ The quarter beat plan, but a carrier-capacity squeeze needs a board decision tod
 a full sentence, then tight body:
 
 ```markdown
-<!-- @meta{layout=kpi} -->
+<!-- @meta{kpi} -->
 
 `Performance · Q2 2026`
 
@@ -163,7 +163,7 @@ a full sentence, then tight body:
 **Closing** is one sentence and a signature — never a bullet list of next steps:
 
 ```markdown
-<!-- @meta{layout=closing, class=silent} -->
+<!-- @meta{closing, class=silent} -->
 
 ## Strong quarter — let's protect the peak.
 

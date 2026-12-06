@@ -7,7 +7,7 @@ studio: true
 
 # Skill — Use Lattice Studio
 
-Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+Each slide opens with its record, `@meta{NAME}`, written inside an HTML comment.
 
 > Know where everything is in the Studio, which key does what, where your
 > decks actually live, and what to ask the chat for — so an author never hunts
@@ -256,7 +256,7 @@ pagination: true
 header: "Trailhead · Launch plan"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # Trailhead Launch
 
@@ -266,7 +266,7 @@ We open the beta to three cities in April, and the board decides the fourth.
 
 ---
 
-<!-- @meta{layout=big-number} -->
+<!-- @meta{big-number} -->
 
 `Beta waitlist`
 
@@ -277,7 +277,7 @@ We open the beta to three cities in April, and the board decides the fourth.
 
 ---
 
-<!-- @meta{layout=closing, class=silent} -->
+<!-- @meta{closing, class=silent} -->
 
 ## Pick the fourth city by March.
 

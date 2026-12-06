@@ -260,7 +260,7 @@ describe('export: an installed @laticent/lattice renders with only what it decla
     for (const r of records) assert.ok(fs.existsSync(path.join(root, r.docs)), `${r.docs} did not ship`);
     const skel = run('skeleton', 'kpi');
     assert.equal(skel.status, 0, skel.stderr);
-    assert.match(skel.stdout, /^<!-- @meta\{layout=kpi/);
+    assert.match(skel.stdout, /^<!-- @meta\{kpi/);
     for (const name of ['bar', 'plugin/mermaid', 'base', 'registers']) {
       const r = run('docs', name);
       assert.equal(r.status, 0, `${name}: ${r.stderr}`);

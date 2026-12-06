@@ -7,6 +7,7 @@
 // The figure fences are read from the plugins (lib/plugins/studio.generated.mjs): every fence a plugin
 // offers in the Insert menu (`insert`), under its name and its aliases, drawn on the layout its `insert.layout`
 // names. No plugin is named here (engineering/decisions/2026-11-29-studio-reaches-plugins-through-the-contract.md).
+import { metaClass } from '../../../../lib/core/meta-comment.mjs';
 import { STUDIO_FENCES } from '../../../../lib/plugins/studio.generated.mjs';
 
 /** A figure the chat draws: a plugin's fence, or a whole slide (`lattice`). */
@@ -54,7 +55,8 @@ export function figureSample(lang: string, code: string, frontMatter: string): s
 	// The plugin's own fence (an alias is written as its canonical name), on the layout the plugin names
 	// for a figure alone: an equation gets the `math` layout's room, where `content` set it small in a corner.
 	const f = fenceFor(body);
-	return `${frontMatter}<!-- @meta{layout=${figure.layout}} -->\n\n${f}${figure.tag}\n${body}\n${f}\n`;
+	// The record comes from the one writer (`metaClass`), so it is the short form, `<!-- @meta{math} -->` (LFM §2.3).
+	return `${frontMatter}${metaClass(figure.layout)}\n\n${f}${figure.tag}\n${body}\n${f}\n`;
 }
 
 /** What the caption says the figure is. */

@@ -7,7 +7,7 @@ studio: true
 
 # Skill — Put math on a slide
 
-Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+Each slide opens with its record, `@meta{NAME}`, written inside an HTML comment.
 
 > Typeset an equation so the room reads what it establishes, with every symbol
 > defined on the slide and nothing set in ASCII.
@@ -135,7 +135,7 @@ can use is KaTeX's (<https://katex.org/docs/supported.html>).
 **Hero equation with a legend** (the default `math` layout):
 
 ```markdown
-<!-- @meta{layout=math} -->
+<!-- @meta{math} -->
 
 `Renewal pricing · OLS`
 
@@ -152,7 +152,7 @@ $$ \hat{p} = \beta_0 + \beta_1 \, \text{claims} + \beta_2 \, \text{tenure} $$
 **An estimate with its uncertainty:**
 
 ```markdown
-<!-- @meta{layout=math, class=stats} -->
+<!-- @meta{math, class=stats} -->
 
 `Claims effect · 2,418 accounts`
 
@@ -169,7 +169,7 @@ The effect is large and stable across regions, so the committee can price on it 
 **Inline math in prose** (no `math` layout needed):
 
 ```markdown
-<!-- @meta{layout=content} -->
+<!-- @meta{content} -->
 
 `Why the model stays linear`
 

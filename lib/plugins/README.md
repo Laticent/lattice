@@ -396,6 +396,10 @@ committed files — never edit them:
 - `checks.generated.mjs` — every plugin that checks its own fences (`contributes.check`, 0.16-draft): its title,
   the fence names it answers to, whether it draws in a frame, and its `check.mjs`, imported lazily; the Studio's
   `pluginChecks` (`docs/src/components/studio/plugin-checks-run.ts`) is its reader
+- `lib/core/fence-refs.generated.js` — what each runtime-drawn plugin's `remoteRefs` (0.17-draft) adds to the host's
+  floor for its fence text, as regex literals, and the drawn fences' class, info and opener tests: require-free
+  CommonJS beside its reader (`lib/core/web-ref-readers.js`, whose floor always runs), because the code door's
+  sanitizer page loads nothing else
 - `figures.generated.mjs` — every plugin's browser-safe `figure` role (`contributes.figure`, 0.16-draft), imported
   statically; the Studio's Webpage export (`docs/src/components/studio/export/deck-export.js`) bakes each drawn live
   figure into the CLI's shape with it

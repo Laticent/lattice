@@ -142,7 +142,7 @@ extension (Marpit has no native key) that names the whole-deck hand in one
 readable token, orthogonal to `theme:` (palette) and `finish:` (backdrop). It
 resolves to the same CSS classes you'd otherwise hand-spell on `class:`, and
 **composes** with any per-slide `class=` (the same append-not-replace semantic
-as the deck-wide `class:` key), so `drawing: sketch` + `<!-- @meta{layout=cards-grid} -->`
+as the deck-wide `class:` key), so `drawing: sketch` + `<!-- @meta{cards-grid} -->`
 renders `class="cards-grid sketch"`. A per-slide `<!-- @meta{class=no-sketch} -->`
 opts one slide back to clean. Use `drawing:` rather than `class:
 sketch` when the intent is "this whole deck is sketch" — it reads as a register,
@@ -737,7 +737,7 @@ the guess was enlarged.
 **Per slide, on a Lattice deck**, use the token as an ordinary slide modifier —
 `<!-- @meta{class=inline-code-literal} -->` turns the grammar off for that slide and leaves the
 rest of the deck alone. It composes with a component class the usual way
-(`<!-- @meta{layout=list-tabular, class=inline-code-literal} -->`). For a single SPAN rather than a
+(`<!-- @meta{list-tabular, class=inline-code-literal} -->`). For a single SPAN rather than a
 slide, escape it: `` `\{LABEL}` ``.
 
 Both render paths gate on the resolved section class rather than on the front matter, which
@@ -885,7 +885,7 @@ to every section, overridable per slide.
 
 Per slide, `<!-- @meta{class=lifted} -->` lifts one slide in a flat deck, and
 `<!-- @meta{class=flat} -->` drops one slide out of a lifted deck (include the layout too,
-e.g. `@meta{layout=cards-grid, class=flat}`). The `card-lift-on` class swaps the `--elevation-card` /
+e.g. `@meta{cards-grid, class=flat}`). The `card-lift-on` class swaps the `--elevation-card` /
 `--elevation-berth` tokens from their `none` / `0` default to the shadow **and** its berth
 padding, so the two turn on together — a flat card gets neither the shadow nor the extra
 padding. Ruled tables (`glossary`, `list-tabular`) and full-height rails (`split-panel`'s
@@ -1112,11 +1112,11 @@ is the slide's paper; on a dark slide text on every fill clears 4.6:1. For a rea
 pick one of the `a11y-*` palettes: they keep the one set that clears every colorblind floor,
 in both intensities.
 
-**Per slide.** `<!-- @meta{layout=bar, class=chart-finish-etch} -->` gives one chart its own finish, and
-`<!-- @meta{layout=bar, class=chart-finish-pigment} -->` asks for the default inside a `tone` deck. The slide
+**Per slide.** `<!-- @meta{bar, class=chart-finish-etch} -->` gives one chart its own finish, and
+`<!-- @meta{bar, class=chart-finish-pigment} -->` asks for the default inside a `tone` deck. The slide
 token replaces the deck's; it never stacks with it. The two axes are separate:
-`<!-- @meta{layout=bar, class=color-intensity-vivid} -->` changes only the intensity and keeps the deck's finish, and
-`<!-- @meta{layout=bar, class=chart-finish-accent} -->` changes only tone's source.
+`<!-- @meta{bar, class=color-intensity-vivid} -->` changes only the intensity and keeps the deck's finish, and
+`<!-- @meta{bar, class=chart-finish-accent} -->` changes only tone's source.
 Every slide is stamped, including a chart
 in a pane of a `columns` slide, so a finish never depends on where the chart sits.
 
@@ -1306,7 +1306,7 @@ does.
 card-tag: neutral large band
 ---
 
-<!-- @meta{layout=decision, class=card-tag-color card-tag-foot} -->
+<!-- @meta{decision, class=card-tag-color card-tag-foot} -->
 ```
 
 The deck line stamps `card-tag-neutral card-tag-large card-tag-band` on every slide. The decision slide above
@@ -1397,7 +1397,7 @@ that names no composition, since lint cannot see whether the photo gets a card);
 
 **A slide overrides one axis at a time.** A slide's own class on an axis replaces the deck's word
 on that axis and keeps the rest: in a deck with `image-card: top-right soft`, a slide with
-`@meta{layout=image, class=full-bleed image-card-bottom-left}` gets a soft card in the bottom-left corner.
+`@meta{image, class=full-bleed image-card-bottom-left}` gets a soft card in the bottom-left corner.
 `image-card-regular` is the slide-side way out of a deck-wide `compact`, and `image-card-float` the
 way out of a deck-wide `band`; the deck value `regular` stamps nothing, because
 leaving the axis out already means it.
@@ -1437,8 +1437,8 @@ a separate layout variant.
 `divider light` is, because the scheme travels with the surface. A dark deck that wants dark
 covers leaves the key out.
 
-**A slide opts out with `cover-inverse`:** in a `cover-layout: light` deck, `@meta{layout=closing, class=cover-inverse}`
-keeps the dark panel on the back cover. A per-slide `@meta{layout=title, class=cover-light}` makes one light
+**A slide opts out with `cover-inverse`:** in a `cover-layout: light` deck, `@meta{closing, class=cover-inverse}`
+keeps the dark panel on the back cover. A per-slide `@meta{title, class=cover-light}` makes one light
 cover in a deck without the key.
 
 **Not the same as `title light`.** The `light` mood token sets a color *scheme* and paints
@@ -1448,7 +1448,7 @@ the word that repaints. Under `color-mode: print` a cover is paper either way.
 ### Composition
 
 How the heading block sits on the surface. Each one is a variant of the `title` and `closing`
-components, so a slide can also name it in its record (`@meta{layout=title, class=cover-poster}`).
+components, so a slide can also name it in its record (`@meta{title, class=cover-poster}`).
 
 | Deck value | Per-slide class | Effect |
 |---|---|---|
@@ -1503,7 +1503,7 @@ It takes up to three words, one per axis, in any order:
 spark: etch rounded
 ---
 
-<!-- @meta{layout=table, class=spark-bare} -->
+<!-- @meta{table, class=spark-bare} -->
 ```
 
 **Most specific wins, one axis at a time:** the spark's own modifier (`` `~{…, framed}` ``), then
@@ -1531,7 +1531,7 @@ off for the whole deck; the callout plugin declares it in `callout.manifest.json
 callout: off
 ---
 
-<!-- @meta{layout=heatmap, class=with-callout} -->
+<!-- @meta{heatmap, class=with-callout} -->
 ```
 
 **The slide wins over the deck**, so the heatmap above shows its callouts in a deck that hides
@@ -1562,7 +1562,7 @@ token (unset: `--radius-md`), which a preset sets; see "Preset hooks" in
 
 Per slide, `<!-- @meta{class=slide-corners-rounded} -->` rounds one slide in a square deck and
 `<!-- @meta{class=slide-corners-square} -->` squares one slide off in a rounded deck (include the
-layout too, e.g. `@meta{layout=cards-grid, class=slide-corners-square}`).
+layout too, e.g. `@meta{cards-grid, class=slide-corners-square}`).
 
 **One token, and it is the engine's.** `--slide-radius` is `0` unless the register turns
 it on; `section.slide-corners-rounded` (`base.modifiers.css`) is the single place that gives it
@@ -1783,10 +1783,10 @@ renamed after the fill): a page number shows only beside the section it belongs 
 
 **An agenda you write is yours.** Its list and its page references are never changed. The style axis still
 reaches it, as a theme would; give the slide its own word to opt out. The setting is written onto each agenda's own
-`@meta` record, so an agenda named by a running `<!-- @meta{layout=agenda, carry} -->` is filled but takes neither
+`@meta` record, so an agenda named by a running `<!-- @meta{agenda, carry} -->` is filled but takes neither
 the deck's style nor page numbers: a word written there would carry to every later slide.
 
-Per slide: `@meta{layout=agenda, class=circles}` or `agenda checks` sets one agenda's style, `agenda agenda-contents`
+Per slide: `@meta{agenda, class=circles}` or `agenda checks` sets one agenda's style, `agenda agenda-contents`
 keeps the contents style in a deck that chose another, and `agenda-no-pages` drops one filled agenda's page
 numbers. Unlike the other axis registers, this one is applied to the agenda slides alone, at the source,
 rather than stamped on every slide: a deck-wide page-number word would reach the agendas an author wrote.

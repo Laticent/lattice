@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · slope"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # slope
 
@@ -15,7 +15,7 @@ Two labeled columns joined by one line per entity, so a change in ranking reads 
 
 ---
 
-<!-- @meta{layout=slope, footer=Default · slope} -->
+<!-- @meta{slope, footer=Default · slope} -->
 
 ## Kestrel took the lead; Northwind gave it up.
 
@@ -38,7 +38,7 @@ Two labeled columns joined by one line per entity, so a change in ranking reads 
 
 ---
 
-<!-- @meta{layout=slope, class=dumbbell, footer="Dumbbell · slope dumbbell — The same before/after model as one row per entity: two dots joined by a bar on a shared value axis, with the first point hollow and the last solid."} -->
+<!-- @meta{slope, class=dumbbell, footer="Dumbbell · slope dumbbell — The same before/after model as one row per entity: two dots joined by a bar on a shared value axis, with the first point hollow and the last solid."} -->
 
 ## Every team came in over plan except two.
 
@@ -61,7 +61,7 @@ Two labeled columns joined by one line per entity, so a change in ranking reads 
 
 ---
 
-<!-- @meta{layout=slope, class=signal, footer="Signal · slope signal — Colors each line by direction — rising reads pass, falling reads fail. Opt-in, because the chart cannot know whether up is good news."} -->
+<!-- @meta{slope, class=signal, footer="Signal · slope signal — Colors each line by direction — rising reads pass, falling reads fail. Opt-in, because the chart cannot know whether up is good news."} -->
 
 ## Adoption rose everywhere but the two legacy regions.
 
@@ -84,7 +84,7 @@ Two labeled columns joined by one line per entity, so a change in ranking reads 
 
 ---
 
-<!-- @meta{layout=slope, footer="Stress test · slope — Eight entities with four of them inside 1.2 points of each other at the same date — the label collision a slopegraph lives or dies on."} -->
+<!-- @meta{slope, footer="Stress test · slope — Eight entities with four of them inside 1.2 points of each other at the same date — the label collision a slopegraph lives or dies on."} -->
 <!-- @meta{stress-slide} -->
 
 ## Eight suppliers, four in a dead heat.
@@ -117,7 +117,7 @@ Two labeled columns joined by one line per entity, so a change in ranking reads 
 
 ---
 
-<!-- @meta{layout=slope, class=dark, footer=Composition: dark · slope dark} -->
+<!-- @meta{slope, class=dark, footer=Composition: dark · slope dark} -->
 
 ## Kestrel took the lead; Northwind gave it up.
 
@@ -140,7 +140,7 @@ Two labeled columns joined by one line per entity, so a change in ranking reads 
 
 ---
 
-<!-- @meta{layout=slope, class=compact, footer=Composition: compact · slope compact} -->
+<!-- @meta{slope, class=compact, footer=Composition: compact · slope compact} -->
 
 ## Kestrel took the lead; Northwind gave it up.
 
@@ -163,7 +163,7 @@ Two labeled columns joined by one line per entity, so a change in ranking reads 
 
 ---
 
-<!-- @meta{layout=slope, class=accent, footer=Composition: accent · slope accent} -->
+<!-- @meta{slope, class=accent, footer=Composition: accent · slope accent} -->
 
 ## Kestrel took the lead; Northwind gave it up.
 
@@ -186,7 +186,7 @@ Two labeled columns joined by one line per entity, so a change in ranking reads 
 
 ---
 
-<!-- @meta{layout=cards-grid, class=claim-hero, footer=Anti-patterns · slope · 1 of 2} -->
+<!-- @meta{cards-grid, class=claim-hero, footer=Anti-patterns · slope · 1 of 2} -->
 
 ## When NOT to reach for slope.
 
@@ -197,7 +197,7 @@ Two labeled columns joined by one line per entity, so a change in ranking reads 
 
 ---
 
-<!-- @meta{layout=cards-grid, class=claim-hero, footer=Anti-patterns · slope · 2 of 2} -->
+<!-- @meta{cards-grid, class=claim-hero, footer=Anti-patterns · slope · 2 of 2} -->
 
 ## When NOT to reach for slope.
 
@@ -208,7 +208,7 @@ Two labeled columns joined by one line per entity, so a change in ranking reads 
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

@@ -60,7 +60,7 @@ Use when the argument is that two measures move together (or against each other)
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=scatter} -->
+<!-- @meta{scatter} -->
 
 `[Annual cost, Teams adopting]`
 
@@ -98,7 +98,7 @@ Use when the argument is that two measures move together (or against each other)
 A third measure sizes each dot by area.
 
 ```markdown
-<!-- @meta{layout=scatter, class=bubble} -->
+<!-- @meta{scatter, class=bubble} -->
 
 `[Annual cost, Teams adopting, Seats]`
 
@@ -117,7 +117,7 @@ A third measure sizes each dot by area.
 A least-squares line through the cloud.
 
 ```markdown
-<!-- @meta{layout=scatter, class=trend} -->
+<!-- @meta{scatter, class=trend} -->
 
 `[Annual cost, Teams adopting]`
 

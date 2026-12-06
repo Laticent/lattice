@@ -50,7 +50,7 @@ Use to put a YouTube / Vimeo / TikTok / Instagram video on a slide. Because the 
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=video, class=companion} -->
+<!-- @meta{video, class=companion} -->
 
 ## Watch the 90-second product tour.
 
@@ -66,7 +66,7 @@ One screen, one story — the fastest way to see the product work.
 The player beside the claim it proves.
 
 ```markdown
-<!-- @meta{layout=video, class=companion} -->
+<!-- @meta{video, class=companion} -->
 
 ## companion seats the player beside its pitch.
 
@@ -80,7 +80,7 @@ Ninety seconds, unscripted: signup to a published deck without touching support.
 A contained, matted exhibit.
 
 ```markdown
-<!-- @meta{layout=video, class=gallery} -->
+<!-- @meta{video, class=gallery} -->
 
 ## gallery mats the player like an exhibit.
 
@@ -92,7 +92,7 @@ A contained, matted exhibit.
 Adds a scannable code; combines with any look.
 
 ```markdown
-<!-- @meta{layout=video, class=companion qr} -->
+<!-- @meta{video, class=companion qr} -->
 
 ## qr hands the video to the room’s phones.
 

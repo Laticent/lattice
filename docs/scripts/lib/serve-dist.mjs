@@ -1,0 +1,42 @@
+// A local static server for a built docs `dist/`, for the scripts that drive a headless browser over
+// the built site (check-overflow, check-preview-render, bake-home-slides). One copy, so the
+// path-confinement barrier below is written once.
+//
+// Confine the resolved path to `dist` so a `..` in the request cannot read outside it
+// (js/path-injection, #1958 §3, §7). The path.relative guard is written inline, at the sink, because
+// CodeQL reads the barrier there rather than through confined-path.mjs (which carries the same
+// check, under test).
+
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { confinedPath } from './confined-path.mjs';
+
+export const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.mjs': 'text/javascript', '.map': 'application/json', '.ico': 'image/x-icon', '.txt': 'text/plain' };
+
+/** Serve `dist` on 127.0.0.1:`port`. A leading `/lattice` (the site's base path) is dropped. */
+export function serveDist(dist, port) {
+	return http
+		.createServer((req, res) => {
+			let u = decodeURIComponent(req.url.split('?')[0]).replace(/^\/lattice/, '');
+			if (u.endsWith('/')) u += 'index.html';
+			if (!path.extname(u)) u += '/index.html';
+			const full = path.join(dist, u);
+			const rel = path.relative(dist, full);
+			if (confinedPath(dist, u) === null || rel.startsWith('..') || path.isAbsolute(rel)) {
+				res.writeHead(403);
+				res.end();
+				return;
+			}
+			fs.readFile(full, (e, d) => {
+				if (e) {
+					res.writeHead(404);
+					res.end();
+				} else {
+					res.writeHead(200, { 'content-type': MIME[path.extname(u)] || 'application/octet-stream' });
+					res.end(d);
+				}
+			});
+		})
+		.listen(port, '127.0.0.1');
+}

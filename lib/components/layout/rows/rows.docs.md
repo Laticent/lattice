@@ -22,7 +22,7 @@ Use when two wide components make one point together: progress over the table be
 ### Common mistakes
 
 - **A `##` inside a pane.** A `##` starts a new slide. Use `###` for a pane's title and `####` for a heading inside a pane.
-- **Naming a component in the layout's class (`@meta{layout=columns, class=bar}`).** Each pane names its own component: `<!-- @meta{pane=bar} -->` above the pane's `###`.
+- **Naming a component in the layout's class (`@meta{columns, class=bar}`).** Each pane names its own component: `<!-- @meta{pane=bar} -->` above the pane's `###`.
 
 ## When to use
 
@@ -38,7 +38,7 @@ Use when two wide components make one point together: progress over the table be
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=rows} -->
+<!-- @meta{rows} -->
 
 ## The slide's point, in one line.
 
@@ -60,7 +60,7 @@ Use when two wide components make one point together: progress over the table be
 Drops the rule between the panes.
 
 ```markdown
-<!-- @meta{layout=rows, class=ratio-35-65 no-spine} -->
+<!-- @meta{rows, class=ratio-35-65 no-spine} -->
 
 ## Three regions carried the quarter.
 

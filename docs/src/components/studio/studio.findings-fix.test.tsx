@@ -109,6 +109,21 @@ function setup() {
 	return user;
 }
 
+// The findings card, once the Coach has published its findings: everything these tests act on (the Fix pills, Draft
+// all, Apply all, a proposal's Apply / Discard) is inside it. Find it by its title, then query INSIDE it.
+//
+// Why not a role query on the whole Studio: `findByRole` re-runs its query on every DOM mutation while the Studio
+// renders, and each run works out the accessible name and computed style of every element on the page. Profiled, that
+// polling cost more CPU (5.9 s for the file) than rendering the Studio (2.1 s). A text query reads no styles, and a
+// role query inside the card reads a few dozen nodes. Measured on the wait from render to "Draft all": idle, 2.1-2.3 s
+// before and 1.0-1.4 s after; on one core starved about 3x, about 3 s either way, because the render dominates there.
+// So this is a MITIGATION of "Unable to find role=button Draft all" (merge-queue run 47538269089), not a proven fix:
+// that failure never reproduced locally, and it stays open under followups.d/3367 (G1).
+async function findingsCard(): Promise<HTMLElement> {
+	const title = await screen.findByText(/^\d+ to address$/);
+	return title.parentElement as HTMLElement;
+}
+
 describe('Studio — per-finding AI fix', () => {
 	it('surfaces the lint findings in the Coach panel', async () => {
 		setup();
@@ -119,9 +134,10 @@ describe('Studio — per-finding AI fix', () => {
 
 	it('proposes a reviewable diff, and Apply splices the edited deck', async () => {
 		const user = setup();
-		await user.click(await screen.findByRole('button', { name: /Fix ≈/ }));
+		const card = await findingsCard();
+		await user.click(await within(card).findByRole('button', { name: /Fix ≈/ }));
 		expect(fixSpy).toHaveBeenCalledWith(expect.any(String), FINDING, expect.anything());
-		const apply = await screen.findByRole('button', { name: 'Apply' });
+		const apply = await within(card).findByRole('button', { name: 'Apply' });
 		expect(screen.getByText(/new tightened line/)).toBeInTheDocument();
 		await user.click(apply);
 		expect(applySpy).toHaveBeenCalled();
@@ -132,19 +148,21 @@ describe('Studio — per-finding AI fix', () => {
 		const user = setup();
 		let resolveFix: (v: unknown) => void = () => {};
 		fixSpy.mockImplementationOnce(() => new Promise((r) => { resolveFix = r as (v: unknown) => void; }));
-		await user.click(await screen.findByRole('button', { name: /Fix ≈/ }));
+		const card = await findingsCard();
+		await user.click(await within(card).findByRole('button', { name: /Fix ≈/ }));
 		// In-pill progress (no toast) — an honest pipeline step is announced.
 		expect(await screen.findByText(/Reading slide 2|Drafting|Preparing the diff/)).toBeInTheDocument();
 		resolveFix({ status: 'ok', before: 'old', after: 'new tightened line 2', edit: { action: 'replace', slide: 2, body: 'new' } });
 		// …then the pill splits.
-		expect(await screen.findByRole('button', { name: 'Apply' })).toBeInTheDocument();
-		expect(screen.getByRole('button', { name: 'Discard' })).toBeInTheDocument();
+		expect(await within(card).findByRole('button', { name: 'Apply' })).toBeInTheDocument();
+		expect(within(card).getByRole('button', { name: 'Discard' })).toBeInTheDocument();
 	});
 
 	it('Discard drops the proposed diff without applying', async () => {
 		const user = setup();
-		await user.click(await screen.findByRole('button', { name: /Fix ≈/ }));
-		await user.click(await screen.findByRole('button', { name: 'Discard' }));
+		const card = await findingsCard();
+		await user.click(await within(card).findByRole('button', { name: /Fix ≈/ }));
+		await user.click(await within(card).findByRole('button', { name: 'Discard' }));
 		expect(screen.queryByText(/new tightened line/)).not.toBeInTheDocument();
 		expect(applySpy).not.toHaveBeenCalled();
 	});
@@ -166,10 +184,11 @@ describe('Studio — batch fix (Draft all / Apply all)', () => {
 		];
 		const user = setup();
 		// The batch DRAFT affordance is named for what it does (draft, not apply).
-		const draftAll = await screen.findByRole('button', { name: /Draft all/ });
+		const card = await findingsCard();
+		const draftAll = await within(card).findByRole('button', { name: /Draft all/ });
 		await user.click(draftAll);
 		// Both drafted → the Apply-all batch appears with the count.
-		const applyAll = await screen.findByRole('button', { name: /Apply all \(2\)/ });
+		const applyAll = await within(card).findByRole('button', { name: /Apply all \(2\)/ });
 		expect(fixSpy).toHaveBeenCalledTimes(2);
 		await user.click(applyAll);
 		expect(applySpy).toHaveBeenCalledTimes(2);
@@ -183,8 +202,9 @@ describe('Studio — batch fix (Draft all / Apply all)', () => {
 			{ slide: 2, rule: 'label-title', severity: 'warning', message: 'Slide two has a label, not a takeaway.' },
 		];
 		const user = setup();
-		await user.click(await screen.findByRole('button', { name: /Draft all/ }));
-		const applyAll = await screen.findByRole('button', { name: /Apply all \(2\)/ });
+		const card = await findingsCard();
+		await user.click(await within(card).findByRole('button', { name: /Draft all/ }));
+		const applyAll = await within(card).findByRole('button', { name: /Apply all \(2\)/ });
 		await user.click(applyAll);
 		// One applied, one kept as a visible "re-draft" card (not silently dropped).
 		expect(applySpy).toHaveBeenCalledTimes(1);
@@ -199,10 +219,11 @@ describe('Studio — batch fix (Draft all / Apply all)', () => {
 			{ slide: 3, rule: 'label-title', severity: 'warning', message: 'Slide three has a label, not a takeaway.' },
 		];
 		const user = setup();
-		// Draft only the slide-3 finding. Wait for the finding itself: a toast is a listitem too (the
-		// Coach's first-open lesson offer raises one), so "any listitem" can resolve before the cards.
-		await screen.findByText(/Slide three has a label/);
-		const cards = await screen.findAllByRole('listitem');
+		// Draft only the slide-3 finding. Wait for the finding itself, and look for its card inside the findings card: a
+		// toast is a listitem too (the Coach's first-open lesson offer raises one).
+		const card = await findingsCard();
+		await within(card).findByText(/Slide three has a label/);
+		const cards = within(card).getAllByRole('listitem');
 		const slide3Card = cards.find((c) => within(c).queryByText(/slide three/i));
 		expect(slide3Card).toBeTruthy();
 		await user.click(within(slide3Card as HTMLElement).getByRole('button', { name: /Fix ≈/ }));
@@ -213,7 +234,7 @@ describe('Studio — batch fix (Draft all / Apply all)', () => {
 		await user.click(within(slide2Card as HTMLElement).getByRole('button', { name: /Fix ≈/ }));
 		await user.click(await within(slide2Card as HTMLElement).findByRole('button', { name: 'Apply' }));
 		// After the re-lint settles, slide 3's Apply/Discard is still there.
-		const after = await screen.findAllByRole('listitem');
+		const after = await within(card).findAllByRole('listitem');
 		const slide3After = after.find((c) => within(c).queryByText(/slide three/i));
 		expect(within(slide3After as HTMLElement).getByRole('button', { name: 'Apply' })).toBeInTheDocument();
 	});

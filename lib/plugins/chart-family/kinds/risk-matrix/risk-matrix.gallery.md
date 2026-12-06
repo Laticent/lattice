@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · risk-matrix"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # risk-matrix
 
@@ -15,7 +15,7 @@ A 5 × 5 likelihood × impact grid shaded by severity, with each risk as a numbe
 
 ---
 
-<!-- @meta{layout=risk-matrix, footer=Default · risk-matrix} -->
+<!-- @meta{risk-matrix, footer=Default · risk-matrix} -->
 
 `Enterprise risk register · Q4 2026`
 
@@ -31,7 +31,7 @@ A 5 × 5 likelihood × impact grid shaded by severity, with each risk as a numbe
 
 ---
 
-<!-- @meta{layout=risk-matrix, footer="Stress test · risk-matrix — Ten risks, three sharing one cell, two with a planned move."} -->
+<!-- @meta{risk-matrix, footer="Stress test · risk-matrix — Ten risks, three sharing one cell, two with a planned move."} -->
 <!-- @meta{stress-slide} -->
 
 ## Ten risks, three in the same cell.
@@ -50,7 +50,7 @@ A 5 × 5 likelihood × impact grid shaded by severity, with each risk as a numbe
 
 ---
 
-<!-- @meta{layout=risk-matrix, class=dark, footer=Composition: dark · risk-matrix dark} -->
+<!-- @meta{risk-matrix, class=dark, footer=Composition: dark · risk-matrix dark} -->
 
 `Enterprise risk register · Q4 2026`
 
@@ -66,7 +66,7 @@ A 5 × 5 likelihood × impact grid shaded by severity, with each risk as a numbe
 
 ---
 
-<!-- @meta{layout=risk-matrix, class=compact, footer=Composition: compact · risk-matrix compact} -->
+<!-- @meta{risk-matrix, class=compact, footer=Composition: compact · risk-matrix compact} -->
 
 `Enterprise risk register · Q4 2026`
 
@@ -82,7 +82,7 @@ A 5 × 5 likelihood × impact grid shaded by severity, with each risk as a numbe
 
 ---
 
-<!-- @meta{layout=risk-matrix, class=accent, footer=Composition: accent · risk-matrix accent} -->
+<!-- @meta{risk-matrix, class=accent, footer=Composition: accent · risk-matrix accent} -->
 
 `Enterprise risk register · Q4 2026`
 
@@ -98,7 +98,7 @@ A 5 × 5 likelihood × impact grid shaded by severity, with each risk as a numbe
 
 ---
 
-<!-- @meta{layout=cards-grid, class=claim-hero, footer=Anti-patterns · risk-matrix} -->
+<!-- @meta{cards-grid, class=claim-hero, footer=Anti-patterns · risk-matrix} -->
 
 ## When NOT to reach for risk-matrix.
 
@@ -109,7 +109,7 @@ A 5 × 5 likelihood × impact grid shaded by severity, with each risk as a numbe
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

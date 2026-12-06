@@ -87,7 +87,7 @@ test('migrateMetaDeck: both passes, a BOM and CRLF kept, and a deck with nothing
   const { migrateMetaDeck } = await load();
   const src = `﻿${FM}<!-- _class: kpi -->\n<!-- _footer: Q3 -->\n\n# A\n`.replace(/\n/g, '\r\n');
   const r = migrateMetaDeck(src, { components: COMPONENTS });
-  assert.equal(r.text, `﻿${FM}<!-- @meta{layout=kpi, footer=Q3} -->\n\n\n# A\n`.replace(/\n/g, '\r\n'));
+  assert.equal(r.text, `﻿${FM}<!-- @meta{kpi, footer=Q3} -->\n\n\n# A\n`.replace(/\n/g, '\r\n'));
   assert.deepEqual([r.converted, r.merged], [2, 1]);
   const clean = `${FM}<!-- @meta{layout=kpi} -->\r\n# A\n`;
   assert.equal(migrateMetaDeck(clean).text, clean);

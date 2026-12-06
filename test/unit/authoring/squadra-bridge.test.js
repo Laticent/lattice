@@ -71,7 +71,7 @@ describe('Fix all through the Squadra driver', () => {
     // The migration cannot type an unknown word, so it writes `class=kpu`; the typo fix keeps that key.
     assert.match(res.text, /<!-- @meta\{class=kpi\} -->/);
     assert.doesNotMatch(res.text, /paginate/);
-    assert.match(res.text, /<!-- @meta\{layout=cards-grid\} -->\n\n## H\n\n- A\n {2}- one/);
+    assert.match(res.text, /<!-- @meta\{cards-grid\} -->\n\n## H\n\n- A\n {2}- one/);
   });
 
   // The checker on the meta slice: one span from the first changed comment to the last crossed the fence between them,
@@ -86,7 +86,7 @@ describe('Fix all through the Squadra driver', () => {
     // A deck whose notes migration the driver refuses (its rewrite spans the fence): the meta migration still runs.
     const held = `${FM}<!-- _class: title -->\n<!-- a note -->\n\n# A\n\n---\n\n## B\n\n\`\`\`js\nx\n\`\`\`\n\n<!-- another -->\n`;
     const out = core.fixAllDetailed(held, vocab);
-    assert.match(out.text, /<!-- @meta\{layout=title\} -->/);
+    assert.match(out.text, /<!-- @meta\{title\} -->/);
     assert.ok(out.applied.some((a) => a.rule === 'legacy-directive-comment'));
     assert.equal((await core.fixAllDetailed(held, vocab, true)).text, out.text, 'the paused run reaches the same text');
   });
@@ -102,7 +102,7 @@ describe('Fix all through the Squadra driver', () => {
     };
     for (const pause of [undefined, true]) {
       const res = await fixDeck(src, d, pause);
-      assert.match(res.text, /<!-- @meta\{layout=title\} -->/, `the migration ran (pause: ${pause})`);
+      assert.match(res.text, /<!-- @meta\{title\} -->/, `the migration ran (pause: ${pause})`);
       assert.equal(res.skipped.filter((x) => x.rule === 'fake-stuck').length, 1, 'the stuck fix is named once, not once per run');
     }
   });

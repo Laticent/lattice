@@ -43,7 +43,7 @@ First slide of every deck. Sets the topic and the visual tone. Drops the running
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=title} -->
+<!-- @meta{title} -->
 
 # Deck title goes here
 
@@ -73,7 +73,7 @@ One-line subtitle that frames the deck.
 A generated gradient bar below the subtitle, in the theme's own six-step palette.
 
 ```markdown
-<!-- @meta{layout=title, class=silent spectrum} -->
+<!-- @meta{title, class=silent spectrum} -->
 
 # A deck built on a color-coded spectrum.
 
@@ -87,7 +87,7 @@ The title echoes the same six-step story the deck's own components carry.
 A heavy rule over the title, set left.
 
 ```markdown
-<!-- @meta{layout=title, class=silent cover-masthead} -->
+<!-- @meta{title, class=silent cover-masthead} -->
 
 # The cover composes as a masthead.
 
@@ -101,7 +101,7 @@ The heading sits under a heavy rule as wide as its measure.
 A small-caps title over a double rule.
 
 ```markdown
-<!-- @meta{layout=title, class=silent cover-ledger} -->
+<!-- @meta{title, class=silent cover-ledger} -->
 
 # The cover composes as a ledger.
 
@@ -115,7 +115,7 @@ Small capitals over a double rule, centered.
 An accent column at the right edge, the title set left.
 
 ```markdown
-<!-- @meta{layout=title, class=silent cover-column} -->
+<!-- @meta{title, class=silent cover-column} -->
 
 # The cover composes as a column.
 
@@ -129,7 +129,7 @@ The accent column runs between the header and footer bands.
 A gallery wall label: a smaller title low on the left under a hairline.
 
 ```markdown
-<!-- @meta{layout=title, class=silent cover-label} -->
+<!-- @meta{title, class=silent cover-label} -->
 
 # The cover composes as a label.
 
@@ -143,7 +143,7 @@ A quiet caption sits under the hairline, the way a museum labels a work.
 A stage-size centered title.
 
 ```markdown
-<!-- @meta{layout=title, class=silent cover-stage} -->
+<!-- @meta{title, class=silent cover-stage} -->
 
 # Built for the back row.
 
@@ -157,7 +157,7 @@ One short line, sized for the back of the hall.
 The title boxed in a keyline.
 
 ```markdown
-<!-- @meta{layout=title, class=silent cover-frame} -->
+<!-- @meta{title, class=silent cover-frame} -->
 
 # The cover composes as a frame.
 
@@ -171,7 +171,7 @@ The keyline follows the deck's rule weight.
 A giant title set left.
 
 ```markdown
-<!-- @meta{layout=title, class=silent cover-poster} -->
+<!-- @meta{title, class=silent cover-poster} -->
 
 # Say it loud.
 

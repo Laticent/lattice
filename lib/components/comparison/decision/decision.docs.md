@@ -47,7 +47,7 @@ Use after a comparison slide to land the decision. The justifications render as 
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=decision} -->
+<!-- @meta{decision} -->
 
 ## What we are doing.
 
@@ -80,7 +80,7 @@ Use after a comparison slide to land the decision. The justifications render as 
 Headlines each card with its camp.
 
 ```markdown
-<!-- @meta{layout=decision, class=card-tag-band} -->
+<!-- @meta{decision, class=card-tag-band} -->
 
 ## card-tag-band headlines each card with its camp.
 

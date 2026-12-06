@@ -32,7 +32,7 @@ The full form's answer is `pass` `warn` `fail` `unknown` `todo` `skip`, or
 
 | Write | Does |
 |---|---|
-| `<!-- @meta{layout=table, class=state-cells} -->` | A table's leading cell markers draw discs |
+| `<!-- @meta{table, class=state-cells} -->` | A table's leading cell markers draw discs |
 | `` `[{[x], In force}, {[/], Exempt}]` `` | Renames key entries (`obligation-matrix`, `roadmap`); own paragraph, above the grid |
 | `checks-ringed` · `checks-knockout` · `checks-bold` · `checks-outline` · `checks-tonal` | Disc style, per slide or per deck |
 | `heat` | Yes turns red, no turns green, for a risk reading |

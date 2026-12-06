@@ -34,7 +34,7 @@ const DIRECTIVE_LINE_RE = /^[ \t]*<!--\s*(?:_[A-Za-z][\w-]*:|\{|@meta\{)(?:[^\n]
 
 /** The `class` slice of the directive vocabulary (lib/core/comment-directive.mjs binds one key). */
 
-/** The class PAYLOAD one settings comment carries (`<!-- @meta{layout=kpi, class=dark} -->` → `kpi dark`), or null
+/** The class PAYLOAD one settings comment carries (`<!-- @meta{kpi, class=dark} -->` → `kpi dark`), or null
  *  when the comment sets no class. Read through the engine's own grammar (lib/core/comment-directive.mjs
  *  `readSettingEntries`), so Compose cannot read a class the render does not apply: since the cut an old
  *  `<!-- _class: kpi -->` comment sets nothing (record note §15), so it carries no class here either. */

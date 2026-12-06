@@ -129,12 +129,25 @@ A slide's settings are one **record**: an HTML comment, on its own line at the t
 item, a blockquote or another HTML block), whose body starts `@meta{`:
 
 ```markdown
-<!-- @meta{layout=split-compare, class=dark, lens="brief -evidence"} -->
+<!-- @meta{split-compare, class=dark, lens="brief -evidence"} -->
 ```
 
 - `layout` names one component (§4.1) and `class` the modifier tokens after it; the slide's class is the two joined,
   as a 1.0-rc `_class` directive was. The other fields are the slide's other settings, named as the front-matter keys are
   (`footer`, `header`, `background-image`, `focus-steps`, `pane`, `lens`, …).
+- **The layout's short form.** A bare word that names a registered layout (a component, chart kind or frame in the
+  component registry, §4.1) is the record's `layout`: `@meta{title}` reads as `@meta{layout=title}`, and
+  `@meta{title, class=dark}` as `@meta{layout=title, class=dark}`. A reader MUST accept both forms and MUST resolve
+  them to the same slide. A writer SHOULD emit the short form. Every other bare word keeps its meaning (a flag such as
+  `build` or `hide`, `carry`, a marker), and a `name=value` item is always a field, never the layout: `title="Q3"` names the
+  `title` field (a deck-wide key, so a slide record reports it), not the `title` layout.
+- **One layout.** A record that names its layout twice (two layout words, or a layout word and `layout=`) is an error:
+  a conformant L2 tool MUST report it (`meta-layout-twice`), and a renderer applies the last one, as for any repeated
+  field.
+- **A bare word that names both a layout and a field means the layout.** `agenda`, `closing`, `code`, `glossary`,
+  `image`, `math`, `title` and `video` are such words: each is a layout and a front-matter key. No other name may be
+  both: a registry MUST NOT add a layout that shares its name with a record field or flag, or a field or flag that
+  shares its name with a layout.
 - A record sets its own slide. `carry` makes it run on to every later slide, as a Marpit directive without `_` does.
 - `lens` is the slide's reader-lens tag, with the Lens profile's value (§6.1). Two records that set one field on a slide resolve as
   any repeated field does: the last one wins, and the L2 linter reports the repeat.
@@ -165,7 +178,7 @@ a letter, then letters, digits and hyphens.
 
 The field registry is `dist/schemas/front-matter.schema.json`: a record field and a front-matter key are one name
 for one setting, so a deck-wide setting and a one-slide override use the same word. The shared cases are
-`spec/conformance/lfm/class-directive` and `lens-tag`.
+`spec/conformance/lfm/class-directive`, `layout-shorthand` and `lens-tag`.
 
 **Migrating an older deck.** `lattice migrate meta` rewrites a deck's directive comments as records, and the migrated
 deck renders what the old one rendered; `lattice migrate notes` does the same for plain-comment speaker notes (§2.4).
@@ -514,7 +527,7 @@ The full behavior of each form is documented in `lib/base/base.docs.md` (§ Inli
 A slide's `lens` record field (§2.3) names the reader lenses it belongs to:
 
 ```markdown
-<!-- @meta{layout=cards-grid, lens="brief ask"} -->
+<!-- @meta{cards-grid, lens="brief ask"} -->
 <!-- @meta{lens="-evidence"} -->
 ```
 
@@ -690,7 +703,7 @@ drawing: clean
 lfm: 1.0
 ---
 
-<!-- @meta{layout=title} -->
+<!-- @meta{title} -->
 
 # Q3 Strategy
 
@@ -702,7 +715,7 @@ How we get to plan by year-end.
 
 ---
 
-<!-- @meta{layout=checklist} -->
+<!-- @meta{checklist} -->
 
 ## Readiness
 
@@ -712,7 +725,7 @@ How we get to plan by year-end.
 
 ---
 
-<!-- @meta{layout=cards-grid} -->
+<!-- @meta{cards-grid} -->
 
 ## Bets
 

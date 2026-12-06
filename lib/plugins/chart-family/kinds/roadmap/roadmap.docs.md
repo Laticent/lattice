@@ -58,7 +58,7 @@ Use to show what ships in each phase across multiple parallel workstreams. Cells
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=roadmap} -->
+<!-- @meta{roadmap} -->
 
 ## What ships in each phase, by workstream.
 
@@ -94,7 +94,7 @@ The key under the grid names each marker the cells carry.
 Bets spread across three horizons.
 
 ```markdown
-<!-- @meta{layout=roadmap, class=horizons} -->
+<!-- @meta{roadmap, class=horizons} -->
 
 `Three-horizon planning`
 
@@ -111,7 +111,7 @@ Bets spread across three horizons.
 Delivery state at a glance.
 
 ```markdown
-<!-- @meta{layout=roadmap, class=status} -->
+<!-- @meta{roadmap, class=status} -->
 
 `Layout · roadmap status`
 
@@ -129,7 +129,7 @@ Delivery state at a glance.
 One track per team.
 
 ```markdown
-<!-- @meta{layout=roadmap, class=swimlane} -->
+<!-- @meta{roadmap, class=swimlane} -->
 
 `Layout · roadmap swimlane`
 
@@ -147,7 +147,7 @@ One track per team.
 The dated path, pinned.
 
 ```markdown
-<!-- @meta{layout=roadmap, class=milestones} -->
+<!-- @meta{roadmap, class=milestones} -->
 
 `Layout · roadmap milestones`
 

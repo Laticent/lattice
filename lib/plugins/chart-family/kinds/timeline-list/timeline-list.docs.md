@@ -43,7 +43,7 @@ Use for milestone history or annotated timelines. Each event sits on a left-to-r
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=timeline-list} -->
+<!-- @meta{timeline-list} -->
 
 `Eyebrow · context`
 

@@ -43,7 +43,7 @@ Use for status-tracking across multiple parallel items (project readiness, OKR p
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=progress} -->
+<!-- @meta{progress} -->
 
 `Eyebrow · context`
 

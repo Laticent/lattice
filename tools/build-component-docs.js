@@ -789,7 +789,7 @@ const LEAD_SETTINGS = /^<!--[ \t]*(?:@meta\{[^\n]*\}|_class:[^\n>]*?)[ \t]*-->/;
 
 /**
  * Set the slide's footer as a record field. A slide that opens with a record gets it in that record
- * (`<!-- @meta{layout=cards-grid, footer="…"} -->`); one that still opens with an old class comment gets a record of its
+ * (`<!-- @meta{cards-grid, footer="…"} -->`); one that still opens with an old class comment gets a record of its
  * own on the next line, so the sample's own text is left as its manifest writes it and the engine meets the class, then the
  * footer, as before. Idempotent — if the slide already declares its own footer, leave it alone; a slide that opens with
  * neither is left as written. Every footer the generator writes is a record (the one spelling Lattice writes, §15).

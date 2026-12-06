@@ -54,7 +54,7 @@ Marks a topic WITHIN a section, where `divider` marks the boundary BETWEEN secti
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=topic} -->
+<!-- @meta{topic} -->
 
 `Section 02 · Unit economics`
 
@@ -86,7 +86,7 @@ Fourteen months blended, against a nine-month plan.
 One flat canvas. The claim becomes the display line, the name a label on a rule, and a mono basis line states what the claim rests on.
 
 ```markdown
-<!-- @meta{layout=topic, class=fact} -->
+<!-- @meta{topic, class=fact} -->
 
 `Section 02 · Unit economics`
 

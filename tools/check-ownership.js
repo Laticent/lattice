@@ -8504,7 +8504,7 @@ function studioPluginNameCounts(root = ROOT) {
       pattern.re.lastIndex = m.index;
       if (!pattern.re.test(code)) continue;
       const before = code.slice(Math.max(0, m.index - 12), m.index);
-      if (/(?:`{3,}|~{3,}|(?:\\`){3,})[^\S\n]*$/.test(before) || /\blayout=$/.test(before)) continue;
+      if (/(?:`{3,}|~{3,}|(?:\\`){3,})[^\S\n]*$/.test(before) || /(?:\blayout=|@meta\{)$/.test(before)) continue;
       const row = (counts[rel] ??= {});
       row[pattern.name] = (row[pattern.name] || 0) + 1;
     }

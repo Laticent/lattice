@@ -7,7 +7,7 @@ studio: true
 
 # Skill — Set and check type
 
-Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+Each slide opens with its record, `@meta{NAME}`, written inside an HTML comment.
 
 > Give every run of text the size of its role, the face of a curated set and a line length a
 > reader can hold, then prove the page reads in the right order.
@@ -82,7 +82,7 @@ typography: editorial
 venue: conference
 ---
 
-<!-- @meta{layout=content} -->
+<!-- @meta{content} -->
 `Finance`
 ## Revenue doubled in two quarters
 

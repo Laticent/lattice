@@ -467,7 +467,7 @@ Emitted by `tools/lint-deck.js` itself (`--discover`), not by `lint-core`, becau
 
 ### 3.11 Slide metadata comments
 
-A **record comment** opens with `@meta{` (`<!-- @meta{layout=content} -->`), or `{` in the retired bare spelling. These rules report a
+A **record comment** opens with `@meta{` (`<!-- @meta{content} -->`), or `{` in the retired bare spelling. These rules report a
 record in a position no reader will take it from, and the old directive form the record replaces
 (`engineering/decisions/2026-10-17-meta-record.md` §5.3, §5.5). A record inside a code fence is
 literal text and is never reported.

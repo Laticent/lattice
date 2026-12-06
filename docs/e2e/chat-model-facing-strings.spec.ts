@@ -72,7 +72,7 @@ test('the chat request carries the corrected tool descriptions and system prompt
 	const system = bodies[0].messages.filter((m) => m.role === 'system').map((m) => text(m.content)).join('\n');
 	expect(system).toContain('`class=full-bleed` behind the whole slide');
 	expect(system).not.toContain('`bleed` behind the whole slide');
-	expect(system).toContain('`<!-- @meta{layout=list-steps, class=timeline} -->`');
+	expect(system).toContain('`<!-- @meta{list-steps, class=timeline} -->`');
 	expect(system).not.toContain('escalateTo');
 	expect(system).not.toContain('skeleton below');
 	expect(system).toContain('`@meta{…}` records exactly as given');
@@ -125,7 +125,7 @@ test('the Coach finding fix carries the corrected edit-block protocol @crosswidt
 	expect(system).toContain('```mermaid / ```math fences');
 	expect(system).not.toContain('```chart fences');
 	// The primer rides this request too: its variant line is the record form.
-	expect(system).toMatch(/Variants: [^\n]*\(add to `class=`, e\.g\. `@meta\{layout=/);
+	expect(system).toMatch(/Variants: [^\n]*\(add to `class=`, e\.g\. `@meta\{[a-z]/);
 	await test.info().attach('fix-request.json', { body: JSON.stringify(bodies[0], null, 2), contentType: 'application/json' });
 });
 

@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · radar"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # radar
 
@@ -15,7 +15,7 @@ Native radar / spider chart — items rated across multiple axes.
 
 ---
 
-<!-- @meta{layout=radar, footer=Default · radar} -->
+<!-- @meta{radar, footer=Default · radar} -->
 
 `[{Scale, 0..10}]`
 
@@ -45,7 +45,7 @@ Native radar / spider chart — items rated across multiple axes.
 
 ---
 
-<!-- @meta{layout=radar, class=target, footer="target · radar target — The bar the shape must clear."} -->
+<!-- @meta{radar, class=target, footer="target · radar target — The bar the shape must clear."} -->
 
 `[{Scale, 0..100}]`
 
@@ -69,7 +69,7 @@ Native radar / spider chart — items rated across multiple axes.
 
 ---
 
-<!-- @meta{layout=radar, class=delta, footer="delta · radar delta — The gap between two shapes, shaded."} -->
+<!-- @meta{radar, class=delta, footer="delta · radar delta — The gap between two shapes, shaded."} -->
 
 `[{Scale, 0..10}]`
 
@@ -91,7 +91,7 @@ Native radar / spider chart — items rated across multiple axes.
 
 ---
 
-<!-- @meta{layout=radar, class=benchmark, footer="benchmark · radar benchmark — A reference shape overlaid."} -->
+<!-- @meta{radar, class=benchmark, footer="benchmark · radar benchmark — A reference shape overlaid."} -->
 
 `[{Scale, 0..10}]`
 
@@ -129,7 +129,7 @@ Native radar / spider chart — items rated across multiple axes.
 
 ---
 
-<!-- @meta{layout=radar, class=quadrant, footer="quadrant · radar quadrant — The compass quarters, shaded."} -->
+<!-- @meta{radar, class=quadrant, footer="quadrant · radar quadrant — The compass quarters, shaded."} -->
 
 `[{Scale, 0..5}]`
 
@@ -154,7 +154,7 @@ Native radar / spider chart — items rated across multiple axes.
 
 ---
 
-<!-- @meta{layout=radar, class=small-multiples, footer="small-multiples · radar small-multiples — One radar per option."} -->
+<!-- @meta{radar, class=small-multiples, footer="small-multiples · radar small-multiples — One radar per option."} -->
 
 `[{Scale, 0..10}]`
 
@@ -188,7 +188,7 @@ Native radar / spider chart — items rated across multiple axes.
 
 ---
 
-<!-- @meta{layout=radar, class=minimal, footer="minimal · radar minimal — Rings stripped to the shape."} -->
+<!-- @meta{radar, class=minimal, footer="minimal · radar minimal — Rings stripped to the shape."} -->
 
 `[{Scale, 0..10}]`
 
@@ -210,7 +210,7 @@ Native radar / spider chart — items rated across multiple axes.
 
 ---
 
-<!-- @meta{layout=radar, footer="Stress test · radar — Many axes, many shapes — the ceiling."} -->
+<!-- @meta{radar, footer="Stress test · radar — Many axes, many shapes — the ceiling."} -->
 <!-- @meta{stress-slide} -->
 
 `[{Scale, 0..10}]`
@@ -248,7 +248,7 @@ Native radar / spider chart — items rated across multiple axes.
 
 ---
 
-<!-- @meta{layout=radar, class=dark, footer=Composition: dark · radar dark} -->
+<!-- @meta{radar, class=dark, footer=Composition: dark · radar dark} -->
 
 `[{Scale, 0..10}]`
 
@@ -278,7 +278,7 @@ Native radar / spider chart — items rated across multiple axes.
 
 ---
 
-<!-- @meta{layout=radar, class=compact, footer=Composition: compact · radar compact} -->
+<!-- @meta{radar, class=compact, footer=Composition: compact · radar compact} -->
 
 `[{Scale, 0..10}]`
 
@@ -308,7 +308,7 @@ Native radar / spider chart — items rated across multiple axes.
 
 ---
 
-<!-- @meta{layout=radar, class=accent, footer=Composition: accent · radar accent} -->
+<!-- @meta{radar, class=accent, footer=Composition: accent · radar accent} -->
 
 `[{Scale, 0..10}]`
 
@@ -338,7 +338,7 @@ Native radar / spider chart — items rated across multiple axes.
 
 ---
 
-<!-- @meta{layout=cards-grid, class=three claim-hero, footer=Anti-patterns · radar} -->
+<!-- @meta{cards-grid, class=three claim-hero, footer=Anti-patterns · radar} -->
 
 ## When NOT to reach for radar.
 
@@ -351,7 +351,7 @@ Native radar / spider chart — items rated across multiple axes.
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

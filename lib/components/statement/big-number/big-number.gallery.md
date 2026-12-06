@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · big-number"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # big-number
 
@@ -15,7 +15,7 @@ Single oversized number as the focal claim.
 
 ---
 
-<!-- @meta{layout=big-number, footer=Default · big-number} -->
+<!-- @meta{big-number, footer=Default · big-number} -->
 
 `big-number · one number, the whole canvas`
 
@@ -25,7 +25,7 @@ Single oversized number as the focal claim.
 
 ---
 
-<!-- @meta{layout=big-number, class=venue-laptop, footer="Stress test · big-number — Ten digits is the practical ceiling."} -->
+<!-- @meta{big-number, class=venue-laptop, footer="Stress test · big-number — Ten digits is the practical ceiling."} -->
 <!-- @meta{stress-slide} -->
 
 `big-number · stress — the longest number that still lands`
@@ -36,7 +36,7 @@ Single oversized number as the focal claim.
 
 ---
 
-<!-- @meta{layout=big-number, class=dark, footer=Composition: dark · big-number dark} -->
+<!-- @meta{big-number, class=dark, footer=Composition: dark · big-number dark} -->
 
 `big-number · one number, the whole canvas`
 
@@ -46,7 +46,7 @@ Single oversized number as the focal claim.
 
 ---
 
-<!-- @meta{layout=big-number, class=compact, footer=Composition: compact · big-number compact} -->
+<!-- @meta{big-number, class=compact, footer=Composition: compact · big-number compact} -->
 
 `big-number · one number, the whole canvas`
 
@@ -56,7 +56,7 @@ Single oversized number as the focal claim.
 
 ---
 
-<!-- @meta{layout=big-number, class=accent, footer=Composition: accent · big-number accent} -->
+<!-- @meta{big-number, class=accent, footer=Composition: accent · big-number accent} -->
 
 `big-number · one number, the whole canvas`
 
@@ -66,7 +66,7 @@ Single oversized number as the focal claim.
 
 ---
 
-<!-- @meta{layout=cards-grid, class=three claim-hero, footer=Anti-patterns · big-number} -->
+<!-- @meta{cards-grid, class=three claim-hero, footer=Anti-patterns · big-number} -->
 
 ## When NOT to reach for big-number.
 
@@ -79,7 +79,7 @@ Single oversized number as the focal claim.
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

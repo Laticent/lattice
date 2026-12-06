@@ -42,7 +42,7 @@ Use to make one metric land. The number should be the headline — supporting te
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=big-number} -->
+<!-- @meta{big-number} -->
 
 `Optional eyebrow`
 

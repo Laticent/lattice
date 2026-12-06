@@ -58,20 +58,28 @@ export type PaintedMarkers = {
 	name: string;
 };
 
-/** Runs IN THE PAGE. Pass it to `.evaluate()` — do not call it in the test process. */
-export async function paintedMarkers(): Promise<PaintedMarkers> {
+/**
+ * Runs IN THE PAGE. Pass it to `.evaluate()` — do not call it in the test process.
+ *
+ * Evaluated on an element inside a frame, it reads that frame's document. Evaluated on an `<iframe>` from the page that
+ * holds it, it reads the frame's document from outside: the way to read a baked frame (the home page's slides,
+ * scripts/bake-home-slides.mjs), which is sandboxed without scripts and so never runs an animation frame of its own.
+ */
+export async function paintedMarkers(node?: Element): Promise<PaintedMarkers> {
+	const doc = node instanceof HTMLIFrameElement && node.contentDocument ? node.contentDocument : document;
+	const view = doc.defaultView ?? window;
 	// Two frames, so a sweep scheduled by the render that just landed has had its
 	// chance to speak before this reads the DOM.
 	await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-	const slides = document.querySelectorAll('section[data-lattice-slide]');
-	const rings = document.querySelectorAll(
+	const slides = doc.querySelectorAll('section[data-lattice-slide]');
+	const rings = doc.querySelectorAll(
 		'section.overflow, section.illegible, section.clip-marked, section.fit-marked',
 	).length;
-	const culprits = document.querySelectorAll('.fit-culprit').length;
-	const tabs = [...document.querySelectorAll('.overflow-tab, .illegible-tab, .fixme-tab')].filter(
+	const culprits = doc.querySelectorAll('.fit-culprit').length;
+	const tabs = [...doc.querySelectorAll('.overflow-tab, .illegible-tab, .fixme-tab')].filter(
 		(el) =>
 			(el.textContent || '').trim() !== '' &&
-			getComputedStyle(el).display !== 'none' &&
+			view.getComputedStyle(el).display !== 'none' &&
 			el.getClientRects().length > 0,
 	).length;
 	return {

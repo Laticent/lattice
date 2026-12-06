@@ -127,7 +127,7 @@ Write the avatar where the photo goes. It becomes the portrait, takes the roster
 shape, and mixes freely with real photos and monograms:
 
 ```markdown
-<!-- @meta{layout=team-profile} -->
+<!-- @meta{team-profile} -->
 
 ## The account team
 

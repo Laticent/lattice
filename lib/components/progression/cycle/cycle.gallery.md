@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · cycle"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # cycle
 
@@ -15,7 +15,7 @@ A closed loop of 3-6 stages that returns to its start — for a process with no 
 
 ---
 
-<!-- @meta{layout=cycle, footer=Default · cycle} -->
+<!-- @meta{cycle, footer=Default · cycle} -->
 
 `The water cycle`
 
@@ -33,7 +33,7 @@ A closed loop of 3-6 stages that returns to its start — for a process with no 
 
 ---
 
-<!-- @meta{layout=cycle, footer="Stress test · cycle — Six stages — the last legible ring."} -->
+<!-- @meta{cycle, footer="Stress test · cycle — Six stages — the last legible ring."} -->
 <!-- @meta{stress-slide} -->
 
 `The carbon cycle`
@@ -56,7 +56,7 @@ A closed loop of 3-6 stages that returns to its start — for a process with no 
 
 ---
 
-<!-- @meta{layout=cycle, class=dark, footer=Composition: dark · cycle dark} -->
+<!-- @meta{cycle, class=dark, footer=Composition: dark · cycle dark} -->
 
 `The water cycle`
 
@@ -74,7 +74,7 @@ A closed loop of 3-6 stages that returns to its start — for a process with no 
 
 ---
 
-<!-- @meta{layout=cycle, class=compact, footer=Composition: compact · cycle compact} -->
+<!-- @meta{cycle, class=compact, footer=Composition: compact · cycle compact} -->
 
 `The water cycle`
 
@@ -92,7 +92,7 @@ A closed loop of 3-6 stages that returns to its start — for a process with no 
 
 ---
 
-<!-- @meta{layout=cycle, class=accent, footer=Composition: accent · cycle accent} -->
+<!-- @meta{cycle, class=accent, footer=Composition: accent · cycle accent} -->
 
 `The water cycle`
 
@@ -110,7 +110,7 @@ A closed loop of 3-6 stages that returns to its start — for a process with no 
 
 ---
 
-<!-- @meta{layout=cards-grid, class=three claim-hero, footer=Anti-patterns · cycle} -->
+<!-- @meta{cards-grid, class=three claim-hero, footer=Anti-patterns · cycle} -->
 
 ## When NOT to reach for cycle.
 
@@ -123,7 +123,7 @@ A closed loop of 3-6 stages that returns to its start — for a process with no 
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

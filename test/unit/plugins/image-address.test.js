@@ -143,7 +143,7 @@ describe('every `![bg]` the engine no longer reads is named, and `--fix` only re
     const md = legacyDeck('content dark', '![bg](photo.jpg "The lake")');
     const out = fixed(md);
     // The fix adds `bleed` to the `_class:` line; the meta migration then writes that line as a record (it runs last).
-    assert.match(out, /<!-- @meta\{layout=content, class=dark bleed\} -->/);
+    assert.match(out, /<!-- @meta\{content, class=dark bleed\} -->/);
     assert.match(out, /^!\[The lake\]\(photo\.jpg\)$/m);
     assert.match(html(out), /class="lattice-bg /);
     assert.equal(keyword(out).length, 0);

@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · compare-prose"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # compare-prose
 
@@ -15,7 +15,7 @@ Two prose options side-by-side with a labeled corner tag on each.
 
 ---
 
-<!-- @meta{layout=compare-prose, footer=Default · compare-prose} -->
+<!-- @meta{compare-prose, footer=Default · compare-prose} -->
 
 ## Two options, equal footing, corner tags.
 
@@ -27,7 +27,7 @@ Two prose options side-by-side with a labeled corner tag on each.
 
 ---
 
-<!-- @meta{layout=compare-prose, class=transition, footer="transition · compare-prose transition — Left reads as before, right as after."} -->
+<!-- @meta{compare-prose, class=transition, footer="transition · compare-prose transition — Left reads as before, right as after."} -->
 
 ## transition reads left as before, right as after.
 
@@ -39,7 +39,7 @@ Two prose options side-by-side with a labeled corner tag on each.
 
 ---
 
-<!-- @meta{layout=compare-prose, class=mirror, footer="mirror · compare-prose mirror — Swaps the reading order."} -->
+<!-- @meta{compare-prose, class=mirror, footer="mirror · compare-prose mirror — Swaps the reading order."} -->
 
 ## mirror swaps the reading order.
 
@@ -51,7 +51,7 @@ Two prose options side-by-side with a labeled corner tag on each.
 
 ---
 
-<!-- @meta{layout=compare-prose, class=chosen, footer="chosen · compare-prose chosen — Crowns the right pane the winner."} -->
+<!-- @meta{compare-prose, class=chosen, footer="chosen · compare-prose chosen — Crowns the right pane the winner."} -->
 
 ## chosen crowns the right pane the winner.
 
@@ -63,7 +63,7 @@ Two prose options side-by-side with a labeled corner tag on each.
 
 ---
 
-<!-- @meta{layout=compare-prose, class=decision, footer="decision · compare-prose decision — Stamps the verdict banner across the pair."} -->
+<!-- @meta{compare-prose, class=decision, footer="decision · compare-prose decision — Stamps the verdict banner across the pair."} -->
 
 ## decision stamps the verdict banner across the pair.
 
@@ -75,7 +75,7 @@ Two prose options side-by-side with a labeled corner tag on each.
 
 ---
 
-<!-- @meta{layout=compare-prose, class=vertical, footer="vertical · compare-prose vertical — Stacks the panes for longer cases."} -->
+<!-- @meta{compare-prose, class=vertical, footer="vertical · compare-prose vertical — Stacks the panes for longer cases."} -->
 
 ## vertical stacks the panes for longer cases.
 
@@ -87,7 +87,7 @@ Two prose options side-by-side with a labeled corner tag on each.
 
 ---
 
-<!-- @meta{layout=compare-prose, class=card-tag-band, footer="card-tag-band · compare-prose card-tag-band — Corner tags become banners."} -->
+<!-- @meta{compare-prose, class=card-tag-band, footer="card-tag-band · compare-prose card-tag-band — Corner tags become banners."} -->
 
 ## card-tag-band fills the corner tags at banner weight.
 
@@ -99,7 +99,7 @@ Two prose options side-by-side with a labeled corner tag on each.
 
 ---
 
-<!-- @meta{layout=compare-prose, class=rejected, footer="Rejected · compare-prose rejected — Strikes the losing pane."} -->
+<!-- @meta{compare-prose, class=rejected, footer="Rejected · compare-prose rejected — Strikes the losing pane."} -->
 
 ## rejected strikes the losing pane.
 
@@ -111,7 +111,7 @@ Two prose options side-by-side with a labeled corner tag on each.
 
 ---
 
-<!-- @meta{layout=compare-prose, class=axis, footer="axis · compare-prose axis — A lede above, numeral-led facet cards, a closing note below."} -->
+<!-- @meta{compare-prose, class=axis, footer="axis · compare-prose axis — A lede above, numeral-led facet cards, a closing note below."} -->
 
 ## The second axis: how far it reaches.
 
@@ -127,7 +127,7 @@ The verb is one axis — how you think. **Reach** is the other — how far what 
 
 ---
 
-<!-- @meta{layout=compare-prose, class=vertical, footer="Stress test · compare-prose — Both panes at the ceiling."} -->
+<!-- @meta{compare-prose, class=vertical, footer="Stress test · compare-prose — Both panes at the ceiling."} -->
 <!-- @meta{stress-slide} -->
 
 ## Two full cases is the most this pair holds.
@@ -140,7 +140,7 @@ The verb is one axis — how you think. **Reach** is the other — how far what 
 
 ---
 
-<!-- @meta{layout=compare-prose, class=dark, footer=Composition: dark · compare-prose dark} -->
+<!-- @meta{compare-prose, class=dark, footer=Composition: dark · compare-prose dark} -->
 
 ## Two options, equal footing, corner tags.
 
@@ -152,7 +152,7 @@ The verb is one axis — how you think. **Reach** is the other — how far what 
 
 ---
 
-<!-- @meta{layout=compare-prose, class=compact, footer=Composition: compact · compare-prose compact} -->
+<!-- @meta{compare-prose, class=compact, footer=Composition: compact · compare-prose compact} -->
 
 ## Two options, equal footing, corner tags.
 
@@ -164,7 +164,7 @@ The verb is one axis — how you think. **Reach** is the other — how far what 
 
 ---
 
-<!-- @meta{layout=compare-prose, class=accent, footer=Composition: accent · compare-prose accent} -->
+<!-- @meta{compare-prose, class=accent, footer=Composition: accent · compare-prose accent} -->
 
 ## Two options, equal footing, corner tags.
 
@@ -176,7 +176,7 @@ The verb is one axis — how you think. **Reach** is the other — how far what 
 
 ---
 
-<!-- @meta{layout=cards-grid, class=three claim-hero, footer=Anti-patterns · compare-prose} -->
+<!-- @meta{cards-grid, class=three claim-hero, footer=Anti-patterns · compare-prose} -->
 
 ## When NOT to reach for compare-prose.
 
@@ -189,7 +189,7 @@ The verb is one axis — how you think. **Reach** is the other — how far what 
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

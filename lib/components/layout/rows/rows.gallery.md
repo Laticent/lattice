@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · rows"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # rows
 
@@ -15,7 +15,7 @@ Two components stacked on one slide, one above the other.
 
 ---
 
-<!-- @meta{layout=rows, footer=Default · rows} -->
+<!-- @meta{rows, footer=Default · rows} -->
 
 ## Hiring kept pace with the plan through Q3.
 
@@ -36,7 +36,7 @@ Two components stacked on one slide, one above the other.
 
 ---
 
-<!-- @meta{layout=rows, class=ratio-35-65 no-spine, footer="no rule · rows no-spine — Drops the rule between the panes."} -->
+<!-- @meta{rows, class=ratio-35-65 no-spine, footer="no rule · rows no-spine — Drops the rule between the panes."} -->
 
 ## Three regions carried the quarter.
 
@@ -55,7 +55,7 @@ Two renewals and a price rise lifted EMEA and APAC; North America held.
 
 ---
 
-<!-- @meta{layout=rows, class=ratio-45-55, footer="Stress test · rows — Progress over a four-column table, with the slide's Key Insight below both."} -->
+<!-- @meta{rows, class=ratio-45-55, footer="Stress test · rows — Progress over a four-column table, with the slide's Key Insight below both."} -->
 <!-- @meta{stress-slide} -->
 
 ## Hiring kept pace with the plan through Q3.
@@ -79,7 +79,7 @@ Two renewals and a price rise lifted EMEA and APAC; North America held.
 
 ---
 
-<!-- @meta{layout=rows, class=dark, footer=Composition: dark · rows dark} -->
+<!-- @meta{rows, class=dark, footer=Composition: dark · rows dark} -->
 
 ## Hiring kept pace with the plan through Q3.
 
@@ -100,7 +100,7 @@ Two renewals and a price rise lifted EMEA and APAC; North America held.
 
 ---
 
-<!-- @meta{layout=rows, class=compact, footer=Composition: compact · rows compact} -->
+<!-- @meta{rows, class=compact, footer=Composition: compact · rows compact} -->
 
 ## Hiring kept pace with the plan through Q3.
 
@@ -121,7 +121,7 @@ Two renewals and a price rise lifted EMEA and APAC; North America held.
 
 ---
 
-<!-- @meta{layout=rows, class=accent, footer=Composition: accent · rows accent} -->
+<!-- @meta{rows, class=accent, footer=Composition: accent · rows accent} -->
 
 ## Hiring kept pace with the plan through Q3.
 
@@ -142,7 +142,7 @@ Two renewals and a price rise lifted EMEA and APAC; North America held.
 
 ---
 
-<!-- @meta{layout=cards-grid, class=three claim-hero, footer=Anti-patterns · rows} -->
+<!-- @meta{cards-grid, class=three claim-hero, footer=Anti-patterns · rows} -->
 
 ## When NOT to reach for rows.
 
@@ -155,7 +155,7 @@ Two renewals and a price rise lifted EMEA and APAC; North America held.
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

@@ -50,7 +50,7 @@ Use for the credibility slide — the 'trusted by' / 'our funders' / 'participat
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=logo-wall} -->
+<!-- @meta{logo-wall} -->
 
 `Trusted by`
 
@@ -90,7 +90,7 @@ Use for the credibility slide — the 'trusted by' / 'our funders' / 'participat
 Marks keep their brand hues.
 
 ```markdown
-<!-- @meta{layout=logo-wall, class=color} -->
+<!-- @meta{logo-wall, class=color} -->
 
 `logo-wall color`
 
@@ -111,7 +111,7 @@ Marks keep their brand hues.
 Six columns for the long roster.
 
 ```markdown
-<!-- @meta{layout=logo-wall, class=dense} -->
+<!-- @meta{logo-wall, class=dense} -->
 
 `logo-wall dense`
 

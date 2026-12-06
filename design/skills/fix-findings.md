@@ -7,7 +7,7 @@ studio: true
 
 # Skill — Fix lint, Coach and overflow findings
 
-Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+Each slide opens with its record, `@meta{NAME}`, written inside an HTML comment.
 
 > Read what the checker said, fix the cause on the slide, and leave the deck
 > clean — without shrinking text, cutting meaning, or "fixing" things nobody
@@ -109,7 +109,7 @@ The budgets live in `lib/authoring/deck-profiles.js`.
    ```text
    ⚠ deck.md · slide 2 · capacity-overflow [cards-grid]
        'cards-grid' fits about 4 items; this slide has 6. Landscape slides don't split, so the extra ones may be cut off.
-       at: <!-- @meta{layout=cards-grid} -->
+       at: <!-- @meta{cards-grid} -->
        fix: Switch to list-tabular, or split across slides.
    ```
 3. **Apply the machine fixes.** `lattice lint --fix deck.md` (or "Fix
@@ -174,7 +174,7 @@ pagination: true
 header: "Field service · Q3 update"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # Field Service Update
 
@@ -184,7 +184,7 @@ Eight fixes are live, and routing alone gives each technician forty minutes a da
 
 ---
 
-<!-- @meta{layout=cards-grid} -->
+<!-- @meta{cards-grid} -->
 
 ## Overview
 
@@ -221,7 +221,7 @@ pagination: true
 header: "Field service · Q3 update"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # Field Service Update
 
@@ -231,7 +231,7 @@ Eight fixes are live, and routing alone gives each technician forty minutes a da
 
 ---
 
-<!-- @meta{layout=cards-grid, class=three} -->
+<!-- @meta{cards-grid, class=three} -->
 
 ## Three fixes put technicians in front of customers sooner.
 
@@ -246,7 +246,7 @@ Eight fixes are live, and routing alone gives each technician forty minutes a da
 
 ---
 
-<!-- @meta{layout=list-tabular} -->
+<!-- @meta{list-tabular} -->
 
 ## Five smaller fixes close the gaps around each visit.
 
@@ -263,7 +263,7 @@ Eight fixes are live, and routing alone gives each technician forty minutes a da
 
 ---
 
-<!-- @meta{layout=closing, class=silent} -->
+<!-- @meta{closing, class=silent} -->
 
 ## Fund winter routing and keep the forty minutes.
 

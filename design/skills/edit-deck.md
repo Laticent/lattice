@@ -7,7 +7,7 @@ studio: true
 
 # Skill — Edit a deck that already exists
 
-Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+Each slide opens with its record, `@meta{NAME}`, written inside an HTML comment.
 
 > Change a deck someone else wrote so it argues better, without making it
 > sound like someone else wrote it, and without touching what nobody asked about.
@@ -151,7 +151,7 @@ The slide unit you move, split or merge is everything from one
 ```markdown
 ---
 
-<!-- @meta{layout=content} -->
+<!-- @meta{content} -->
 
 ## Monday mornings still undo most of the gain.
 
@@ -167,7 +167,7 @@ A heading-less slide keeps a `---` on both sides:
 ```markdown
 ---
 
-<!-- @meta{layout=big-number} -->
+<!-- @meta{big-number} -->
 
 `Median wait, Q3`
 
@@ -188,7 +188,7 @@ pagination: true
 header: "Northwind Clinics · Ops review"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # Northwind Clinics
 
@@ -198,7 +198,7 @@ Wait times fell by a third, and one staffing call decides whether that holds.
 
 ---
 
-<!-- @meta{layout=big-number} -->
+<!-- @meta{big-number} -->
 
 `Median wait, Q3`
 
@@ -207,7 +207,7 @@ Wait times fell by a third, and one staffing call decides whether that holds.
 
 ---
 
-<!-- @meta{layout=cards-grid, class=three} -->
+<!-- @meta{cards-grid, class=three} -->
 
 ## Three changes cut the wait, and none of them cost headcount.
 
@@ -220,7 +220,7 @@ Wait times fell by a third, and one staffing call decides whether that holds.
 
 ---
 
-<!-- @meta{layout=content} -->
+<!-- @meta{content} -->
 
 ## Monday mornings still undo most of the gain.
 
@@ -230,7 +230,7 @@ Walk-ins double on Mondays, and the shared rota cannot cover all six clinics at 
 
 ---
 
-<!-- @meta{layout=split-compare} -->
+<!-- @meta{split-compare} -->
 
 `Decision required`
 
@@ -249,7 +249,7 @@ The rota holds every day but Monday, and winter adds a fifth more walk-ins.
 
 ---
 
-<!-- @meta{layout=closing, class=silent} -->
+<!-- @meta{closing, class=silent} -->
 
 ## Approve two nurses and keep the wait under twenty minutes.
 

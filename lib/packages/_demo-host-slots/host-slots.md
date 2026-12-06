@@ -6,7 +6,7 @@ header: "Host slots"
 plugins: [status-card]
 ---
 
-<!-- @meta{layout=title} -->
+<!-- @meta{title} -->
 
 # Host slots
 

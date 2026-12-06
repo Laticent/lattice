@@ -7,7 +7,7 @@ studio: true
 
 # Skill — Put data on a slide as the right chart
 
-Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+Each slide opens with its record, `@meta{NAME}`, written inside an HTML comment.
 
 > Turn a pile of numbers into one slide whose heading states what the numbers
 > prove and whose chart shows exactly that, and nothing else.
@@ -129,7 +129,7 @@ Other kinds exist for narrower jobs (`radar`, `quadrant`, `risk-matrix`, `tower`
 **Comparison (long names, so `row`):**
 
 ```markdown
-<!-- @meta{layout=bar, class=row} -->
+<!-- @meta{bar, class=row} -->
 
 `Revenue by region · Q2 2026`
 
@@ -144,7 +144,7 @@ Other kinds exist for narrower jobs (`radar`, `quadrant`, `risk-matrix`, `tower`
 **Trend, with one detail note that paints nothing:**
 
 ```markdown
-<!-- @meta{layout=line} -->
+<!-- @meta{line} -->
 
 `On-time delivery · monthly`
 
@@ -162,7 +162,7 @@ Other kinds exist for narrower jobs (`radar`, `quadrant`, `risk-matrix`, `tower`
 **Part-to-whole across categories:**
 
 ```markdown
-<!-- @meta{layout=stacked-bar} -->
+<!-- @meta{stacked-bar} -->
 
 `Cost per shipment · by component`
 
@@ -204,7 +204,7 @@ magnitude suffix and unit (`$4.2M`, `12,400`, `68%`, `-3.1`). The suffix is scal
 | Several measures per option | `table` | Mixed units cannot share an axis. |
 
 ```markdown
-<!-- @meta{layout=big-number} -->
+<!-- @meta{big-number} -->
 
 `Peak-week capacity gap`
 

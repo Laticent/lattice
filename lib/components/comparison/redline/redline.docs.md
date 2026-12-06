@@ -54,7 +54,7 @@ Use when an amendment's diff is the slide. The blockquote carries the redlined t
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=redline} -->
+<!-- @meta{redline} -->
 
 ## Headline naming the amendment.
 
@@ -89,7 +89,7 @@ Use when an amendment's diff is the slide. The blockquote carries the redlined t
 Adds the why beside each edit.
 
 ```markdown
-<!-- @meta{layout=redline, class=annotated} -->
+<!-- @meta{redline, class=annotated} -->
 
 ## annotated adds the why beside each edit.
 
@@ -110,7 +110,7 @@ Adds the why beside each edit.
 Old, new, and why side by side.
 
 ```markdown
-<!-- @meta{layout=redline, class=three-col} -->
+<!-- @meta{redline, class=three-col} -->
 
 ## three-col sets old, new, and why side by side.
 
@@ -133,7 +133,7 @@ Old, new, and why side by side.
 Before and after in parallel.
 
 ```markdown
-<!-- @meta{layout=redline, class=split} -->
+<!-- @meta{redline, class=split} -->
 
 ## split shows before and after in parallel.
 
@@ -152,7 +152,7 @@ Before and after in parallel.
 Prior text struck above the current.
 
 ```markdown
-<!-- @meta{layout=redline, class=stacked} -->
+<!-- @meta{redline, class=stacked} -->
 
 ## stacked strikes the prior text above the current.
 
