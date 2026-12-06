@@ -12,14 +12,14 @@ Use for a rubric where BOTH axes are ordered categories (a depth ladder × a rea
 
 ## Agent contract
 
-**By venue** (`venue:`, ~6 words each) it holds laptop ~7 · huddle ~4 · conference ~3 · hall ~2 rows. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lint:deck` warns first (`capacity-scale`), and the export's `OVERFLOW` line and the Studio's ring name it. Measured at a wide @size by `tools/calibrate-capacity.js`; see engineering/decisions/2026-09-25-font-scale-fit.md.
+**By venue** (`venue:`, ~6 words each) it holds laptop ~7 · huddle ~4 · conference ~3 · hall ~2 rows. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lattice lint` warns first (`capacity-scale`), and the export's `OVERFLOW` line and the Studio's ring name it. Measured at a wide @size by `tools/calibrate-capacity.js`; see engineering/decisions/2026-09-25-font-scale-fit.md.
 
 ### Slots
 
 | Slot | Write | Required | Description |
 |---|---|---|---|
 | `heading` | a `## ` heading | yes | Slide heading naming the rubric. |
-| `eyebrow` | a line of `inline code` | no | OPTIONAL axis labels: ONE bracketed list in its own paragraph ABOVE the table — `` `[Wider reach, Deeper cognition]` ``. The first member names the column (reach) axis and renders centered above the grid; the second names the row (depth) axis and renders rotated along its left edge — except on a portrait, 9:16 or phone box, where it lies flat above the column title (and wraps if it is long), so the columns get the edge's width. Double quotes are optional and protect a comma inside a name — `["Reach, net", Depth]` is two axes, and a stray `]` right after a quoted name closes the list early (`lint:deck` warns, `bracket-list-closed-early`). Direction arrows are GENERATED — write only the names. Omit the paragraph entirely and the grid renders with no axis labels. A paragraph that is not a bracketed list is an ordinary eyebrow/subtitle and is left alone. |
+| `eyebrow` | a line of `inline code` | no | OPTIONAL axis labels: ONE bracketed list in its own paragraph ABOVE the table — `` `[Wider reach, Deeper cognition]` ``. The first member names the column (reach) axis and renders centered above the grid; the second names the row (depth) axis and renders rotated along its left edge — except on a portrait, 9:16 or phone box, where it lies flat above the column title (and wraps if it is long), so the columns get the edge's width. Double quotes are optional and protect a comma inside a name — `["Reach, net", Depth]` is two axes, and a stray `]` right after a quoted name closes the list early (`lattice lint` warns, `bracket-list-closed-early`). Direction arrows are GENERATED — write only the names. Omit the paragraph entirely and the grid renders with no axis labels. A paragraph that is not a bracketed list is an ordinary eyebrow/subtitle and is left alone. |
 | `subtitle` | a paragraph | no | One supporting sentence under the heading, framing how to read the grid. |
 | `matrix` | a table | yes | Markdown table — the header row is the reach/scope axis, the first column of each body row is the category axis. Cells use the positional grammar ([x] / [-] / [ ]); a filled cell's trailing text is its label. |
 | `key` | a line of `inline code` | no | OPTIONAL label set renaming the cell key: `[{[-], within reach}, {[ ], out of band}]`, one bracketed list in its own paragraph BELOW the table. POSITION is what distinguishes it from the axis — the two are the same shape, so a list above the table names the axes and a list below it renames the key. TWO shapes are keyable — `[-]` and `[ ]`. `[x]` is deliberately NOT: a filled cell's own trailing text IS its label (`[x] Senior`), so the shape has no general name and a row reading 'filled' would repeat on every slide what the cell already says better. Naming a subset is the normal case; the rest keep the defaults declared in this manifest's `labelSet`. |
@@ -28,7 +28,7 @@ Use for a rubric where BOTH axes are ordered categories (a depth ladder × a rea
 ### Common mistakes
 
 - **Authoring `[x]` with no trailing label, e.g. `| [x] |` alone.** A filled cell's text IS the row's title at that reach — `[x] Senior`, not a bare marker. An unlabeled filled cell renders as an empty colored box.
-- **Keying `[x]` in a label set.** `[x]` is deliberately not keyable: a filled cell's own trailing text IS its label (`[x] Senior`), so the shape has no general name and a key row reading 'filled' would repeat on every slide what the cell already says better. Key `[-]` and `[ ]`, the two shapes a reader genuinely cannot infer. `lint:deck` says this back to you, quoting the manifest's own reason.
+- **Keying `[x]` in a label set.** `[x]` is deliberately not keyable: a filled cell's own trailing text IS its label (`[x] Senior`), so the shape has no general name and a key row reading 'filled' would repeat on every slide what the cell already says better. Key `[-]` and `[ ]`, the two shapes a reader genuinely cannot infer. `lattice lint` says this back to you, quoting the manifest's own reason.
 - **Writing the label set ABOVE the table, where the axis lives.** The axis and the key are the SAME shape — a bracketed list — so position is the only thing that tells them apart. A list ABOVE the table names the axes; a list BELOW it renames the key. Put it above and your key becomes an axis label reading 'within reach ▶'.
 
 ### Data shape
@@ -54,7 +54,7 @@ Use for a rubric where BOTH axes are ordered categories (a depth ladder × a rea
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=matrix-grid} -->
+<!-- @meta{matrix-grid} -->
 
 ## Where each level sits on two axes.
 

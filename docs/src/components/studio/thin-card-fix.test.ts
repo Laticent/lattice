@@ -81,7 +81,7 @@ describe('a `---` slide split on its headings: the fix and the underline are the
 	it('keeps a class the part only inherits: the running class is written with the ink, never replaced by it', () => {
 		const deck = '---\ntitle: T\n---\n\n<!-- @meta{layout=image, class=full-bleed image-card-clear, carry} -->\n## One\n\n![A lake](sample:photo-wide.svg)\n\n## Two\n\n![A field](sample:photo-tall.svg)\n';
 		const out = applyFixAt(deck, 0, 'image-card-light', 1) as string;
-		expect(out.slice(out.indexOf('![A lake]'))).toMatch(/<!-- @meta\{layout=image, class=full-bleed image-card-clear image-card-light\} -->\s*## Two/);
+		expect(out.slice(out.indexOf('![A lake]'))).toMatch(/<!-- @meta\{image, class=full-bleed image-card-clear image-card-light\} -->\s*## Two/);
 	});
 	it('underlines the photo of the part that was measured', () => {
 		const doc = Text.of(SPLIT.split('\n'));
@@ -95,7 +95,7 @@ describe('a `---` slide split on its headings: the fix and the underline are the
 		const twin = '## Two\n\n![B](sample:photo-tall.svg)';
 		const deck = `---\ntitle: T\n---\n\n${twin}\n\n---\n\n<!-- @meta{layout=image, class=full-bleed image-card-clear, carry} -->\n## One\n\n![A](sample:photo-wide.svg)\n\n${twin}\n`;
 		const out = applyFixAt(deck, 1, 'image-card-light', 1) as string;
-		expect(out.slice(out.indexOf('## One'))).toMatch(/<!-- @meta\{layout=image, class=full-bleed image-card-clear image-card-light\} -->\s*## Two/);
+		expect(out.slice(out.indexOf('## One'))).toMatch(/<!-- @meta\{image, class=full-bleed image-card-clear image-card-light\} -->\s*## Two/);
 		// The first copy is untouched.
 		expect(out.indexOf('image-card-light')).toBeGreaterThan(out.indexOf('## One'));
 	});

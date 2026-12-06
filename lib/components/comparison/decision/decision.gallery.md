@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · decision"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # decision
 
@@ -15,7 +15,7 @@ The verdict slide — one chosen path, named explicitly.
 
 ---
 
-<!-- @meta{layout=decision, footer=Default · decision} -->
+<!-- @meta{decision, footer=Default · decision} -->
 
 ## The decision slide names the chosen path.
 
@@ -27,7 +27,7 @@ The verdict slide — one chosen path, named explicitly.
 
 ---
 
-<!-- @meta{layout=decision, class=card-tag-band, footer="card-tag-band · decision card-tag-band — Headlines each card with its camp."} -->
+<!-- @meta{decision, class=card-tag-band, footer="card-tag-band · decision card-tag-band — Headlines each card with its camp."} -->
 
 ## card-tag-band headlines each card with its camp.
 
@@ -39,7 +39,7 @@ The verdict slide — one chosen path, named explicitly.
 
 ---
 
-<!-- @meta{layout=decision, footer="Stress test · decision — Two full arguments, no more."} -->
+<!-- @meta{decision, footer="Stress test · decision — Two full arguments, no more."} -->
 <!-- @meta{stress-slide} -->
 
 ## A verdict can carry two full arguments, no more.
@@ -52,7 +52,7 @@ The verdict slide — one chosen path, named explicitly.
 
 ---
 
-<!-- @meta{layout=decision, class=dark, footer=Composition: dark · decision dark} -->
+<!-- @meta{decision, class=dark, footer=Composition: dark · decision dark} -->
 
 ## The decision slide names the chosen path.
 
@@ -64,7 +64,7 @@ The verdict slide — one chosen path, named explicitly.
 
 ---
 
-<!-- @meta{layout=decision, class=compact, footer=Composition: compact · decision compact} -->
+<!-- @meta{decision, class=compact, footer=Composition: compact · decision compact} -->
 
 ## The decision slide names the chosen path.
 
@@ -76,7 +76,7 @@ The verdict slide — one chosen path, named explicitly.
 
 ---
 
-<!-- @meta{layout=decision, class=accent, footer=Composition: accent · decision accent} -->
+<!-- @meta{decision, class=accent, footer=Composition: accent · decision accent} -->
 
 ## The decision slide names the chosen path.
 
@@ -88,7 +88,7 @@ The verdict slide — one chosen path, named explicitly.
 
 ---
 
-<!-- @meta{layout=cards-grid, class=three claim-hero, footer=Anti-patterns · decision} -->
+<!-- @meta{cards-grid, class=three claim-hero, footer=Anti-patterns · decision} -->
 
 ## When NOT to reach for decision.
 
@@ -101,7 +101,7 @@ The verdict slide — one chosen path, named explicitly.
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

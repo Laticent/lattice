@@ -13,7 +13,7 @@ node shapes, theme matching, `%%{init}%%`, bands, motion — is `engineering/mer
 ## Authoring
 
 ````markdown
-<!-- @meta{layout=diagram} -->
+<!-- @meta{diagram} -->
 
 ## How signals move from input to decision.
 

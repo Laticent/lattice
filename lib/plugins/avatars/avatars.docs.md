@@ -127,7 +127,7 @@ Write the avatar where the photo goes. It becomes the portrait, takes the roster
 shape, and mixes freely with real photos and monograms:
 
 ```markdown
-<!-- @meta{layout=team-profile} -->
+<!-- @meta{team-profile} -->
 
 ## The account team
 
@@ -148,7 +148,7 @@ portrait is hidden from screen readers there, as a photo's is.
   An avatar anywhere else (in a note, or two on one line) stays where you wrote it, as part of a note.
 - **With the plugin off**, or before its drawings arrive, the portrait is a monogram, never the
   person's role.
-- **A broken avatar** (`hair=nope`) stays as the code you typed, as a note, and `lint:deck` says why.
+- **A broken avatar** (`hair=nope`) stays as the code you typed, as a note, and `lattice lint` says why.
 
 ## Accessibility
 
@@ -159,7 +159,7 @@ hidden, because the name is right beside it.
 ## What stays literal
 
 A span that opens with `!{` and does not read stays code, and nothing is guessed: a value a trait
-does not have (`skin=9`, `hair=mohawk`), a word that is not a tile word, or no name. `lint:deck`
+does not have (`skin=9`, `hair=mohawk`), a word that is not a tile word, or no name. `lattice lint`
 warns with the reason and the values the trait does take. `\!{Ada}` shows the notation itself.
 
 ## Where it renders

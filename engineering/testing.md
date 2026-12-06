@@ -407,6 +407,24 @@ and that check is tracked in `followups.d/3241-p1-compose-long-press-selects-sr-
 **Do instead.** Load the module in `beforeAll` (`loadFoundry()` in `docs/src/test/panels.ts`),
 the way the Studio warms it for a returning user. No wait budget changed (#3233).
 
+## A page-wide role wait polls the whole Studio
+
+**Trap.** `screen.findByRole` re-runs its query on every DOM mutation until it matches. Each run works out the role of
+every element on the page, and the name and visibility of every match. While the Studio renders, that polling costs
+more CPU than the render, and under load it pushes a wait past the 3 s budget above.
+
+**Example.** Profiled on `studio.findings-fix`, the polling took 5.9 s of the file's CPU against 2.1 s for rendering
+the Studio, and "Draft all" missed its 3 s budget in merge-queue run 47538269089 (#3843). Scoping every role wait in
+`studio.controls` and `StudioShell` shows where it pays. A wait that polls while the Studio renders gets faster: the rail's
+Open Library button went from 127–400 ms to 10–57 ms (one run 210 ms), idle and under load. A wait on a DOM that has
+already settled (a menu that is already open) gains nothing, and neither file's total time moved beyond noise.
+
+**Do instead.** Wait for the container first, then query inside it, with the helpers in `docs/src/test/regions.ts`:
+`within(await findRegion(REGION.topBar)).findByRole(…)`, `findSection('Chrome')` for a settings section, and
+`findPopup('menu' | 'listbox' | 'dialog', { name })` for a popup wherever it mounts. A container is found by a selector
+the product already renders, so the control query keeps its role, name and visibility checks. A wait with a cold-load
+budget passes the same budget to the container finder. Uniqueness is now checked inside the container, not page-wide.
+
 ## A test that writes into the tree races the deck walkers
 
 **Trap.** Many tests walk `lib/components/` and `examples/` for every deck. A file another test
@@ -675,3 +693,22 @@ in that file ended with two toasts still active.
 **Do instead.** Nothing per test. `docs/vitest.setup.ts` runs `resetToasts()` (`docs/src/test/toasts.ts`) after every
 test. It dismisses every active toast and frees the slots. Ids are never rewound, so no leftover answers to a new id.
 `docs/src/test/toasts.test.tsx` drives one test boundary by hand and fails without the reset.
+
+## The integration tier beside the e2e suite is not the load #34 asks for
+
+**Trap.** Looping `npm run test:integration:pr` in the same sandbox as a Playwright run looks like a stronger load than
+`--workers=4`, but it is a load CI never runs: the integration tier runs in the merge queue, not beside the e2e workers.
+On a 4-core sandbox, with it running, a Studio tour's typing stopped for 30 s or more mid-word on WebKit while the page
+kept painting (the screencast ran on; Vetrina's typing loop waits only on `setTimeout`). The cause of that stall is
+not confirmed: starvation and a stall in the tour or save path both fit what was seen.
+
+**Example.** `demo-mobile.spec.ts:445` [webkit-phone], 2026-12-05 (PR #3846). With the integration loop beside it the
+test went 2/5 at 2 workers. A run taken as "4 workers, nothing else" went 4/5 with its WebKit tests at 2.5–3.0 min,
+because one integration pass was still finishing in the background. On a machine checked idle, 4 workers went 35/35
+(the whole file) and 52/52 (`:445` alone), with the WebKit tests at 1.1–1.6 min.
+
+**Do instead.** Load with workers (#34's `--workers=4`) and, where needed, CPU burners. Before a run you call clean,
+check that nothing else runs (`pgrep -fc 'node --test'` reads 0). A failure seen only with the integration tier beside
+the suite is reported with its numbers and its trace, so the flake desk can decide whether it needs work.
+A 30 s stall while the page keeps painting does not fit plain CPU starvation, so if CI or a real iPhone ever
+reports `the tour made no progress for 30 s`, treat it as a possible stall in the tour or its save path, in the product.

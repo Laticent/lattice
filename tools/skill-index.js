@@ -102,10 +102,8 @@ function readSkills(errors) {
   return rows;
 }
 
-/** Escape a table cell: backslashes first, so an escape we add cannot be undone by one already there. */
-function mdCell(s) {
-  return String(s).replace(/\\/g, '\\\\').replace(/\|/g, '\\|');
-}
+// Escape a table cell: backslashes first. One escaper for every skill index (#15).
+const { mdCell } = require('../lib/authoring/skill-surface.js');
 
 function renderJson(rows) {
   return `${JSON.stringify({ $generated: 'tools/skill-index.js — edit the skills\' front matter, not this file', skills: rows }, null, 2)}\n`;
@@ -152,6 +150,8 @@ function renderClaudeSkill(r) {
     `Read \`${r.file}\` (≈${(r.tokens / 1000).toFixed(1)}k tokens) and follow it.`,
     'Read it section by section: `grep -n \'^## \' ' + r.file + '`, then open the sections the task needs.',
     'The index of every Lattice skill is `design/skills/index.json`.',
+    'In this repository, run its `lattice` commands as `node lattice.js …`, or the npm script that',
+    '`design/skills/verbs.json` lists beside each one. Blocks marked `repo-only` are for you here.',
     '',
   ].join('\n');
 }

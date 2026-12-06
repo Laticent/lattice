@@ -142,10 +142,11 @@ test('@webkit-tablet @gecko Fix all converts an old directive-comment deck to @m
 	// The evidence shot: the deck before, with its warnings underlined.
 	await page.screenshot({ path: info.outputPath('meta-fix-before.png') });
 	await fixAll(page).click();
-	await expect.poll(() => persistedSource(page)).toContain('<!-- @meta{layout=cards-grid, footer=\\"Board, Q3\\"} -->');
+	await expect.poll(() => persistedSource(page)).toContain('<!-- @meta{cards-grid, footer=\\"Board, Q3\\"} -->');
 	const raw = await persistedSource(page);
 	const src: string = raw.startsWith('"') ? JSON.parse(raw) : raw;
-	expect(src).toContain('<!-- @meta{layout=title} -->');
+	expect(src).toContain('<!-- @meta{title} -->');
+	// A retired bare record (`<!-- {layout=kpi} -->`) only gains `@meta`; its fields stay as written.
 	expect(src).toContain('<!-- @meta{layout=kpi} -->');
 	expect(src).not.toMatch(/<!-- _(class|footer):/);
 	expect(src).not.toContain('<!-- {');

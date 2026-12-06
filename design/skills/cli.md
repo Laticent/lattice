@@ -64,10 +64,13 @@ is not done.
 | Its short alias | `lat`, once installed (`lat deck.md deck.pdf`). npm's unscoped `lat` package is someone else's, so in a folder without Lattice never run it through npx. |
 | Its full option list | `npx @laticent/lattice --help all` (`--help` alone is one screen) |
 | Package store | `$LATTICE_HOME/packages`, else `~/.lattice/packages` |
-| The linter (clone only) | `npm run lint:deck -- <deck.md>` |
-| Layouts, skeletons, layout docs (no clone) | `npx @laticent/lattice layouts` · `layouts skeleton <layout>` · `layouts docs <layout>` |
-| Marp hand-off (clone only) | `npm run export:marp -- <deck.md> <out.zip>` |
+| The linter | `npx @laticent/lattice lint <deck.md>` |
+| Layouts, skeletons, layout docs | `npx @laticent/lattice layouts` · `layouts skeleton <layout>` · `layouts docs <layout>` |
 | The agent kit's checker (no clone) | `node review/check.mjs deck.md` |
+
+<!-- repo-only -->
+The Marp hand-off is clone only: `npm run export:marp -- <deck.md> <out.zip>`.
+<!-- /repo-only -->
 
 Node 22.17 or newer. `npm install` downloads the Chromium the render uses. If a
 render says it cannot find a browser, set `CHROME_PATH`.
@@ -79,7 +82,7 @@ downloads and runs someone else's code. In a clone of this repository, run `node
 
 ## Recipe
 
-1. **Lint first, when you can.** From a clone: `npm run lint:deck -- deck.md`.
+1. **Lint first, when you can.** `npx @laticent/lattice lint deck.md`.
    From the agent kit: `node review/check.mjs deck.md`. Fix every error. The
    linter runs in about a second, while a render takes tens of seconds, so this
    is the cheap place to catch a mistake.
@@ -139,9 +142,9 @@ npx @laticent/lattice deck.md deck.pdf --captions             # + deck.vtt and d
 
 # Checking
 npx @laticent/lattice deck.md proof.pdf --overflow-marker author
-npm run lint:deck -- deck.md
-npm run lint:deck -- --json deck.md                 # for a script or an agent
-npm run lint:deck -- --fix deck.md                  # apply automatic fixes in place
+npx @laticent/lattice lint deck.md
+npx @laticent/lattice lint --json deck.md          # for a script or an agent
+npx @laticent/lattice lint --fix deck.md           # apply automatic fixes in place
 
 # Find a layout, start a slide, read its docs
 npx @laticent/lattice layouts                                    # every layout: capacity and what it is for
@@ -163,7 +166,6 @@ npx @laticent/lattice packages remove theme/brand
 npx @laticent/lattice packages trust component/org-chart
 npx @laticent/lattice packages fetch --trust                     # the npm plugins lattice-plugins.json lists, pinned by SHA-256
 npx @laticent/lattice deck.md deck.pdf --packages ./team-packages
-npx @laticent/lattice packages new plugin demo-plot              # scaffold lib/plugins/demo-plot/ (a checkout)
 
 # Pretty-print the code blocks (Prettier, ruff, sql-formatter; optional deps)
 npx @laticent/lattice lint deck.md                               # authoring mistakes, no render
@@ -189,6 +191,10 @@ npx @laticent/lattice deck.md deck.pdf --keep-vector-images
 LATTICE_RENDER_WATCHDOG_MS=300000 npx @laticent/lattice big.md big.pdf
 ```
 
+<!-- repo-only -->
+In a checkout, `npx @laticent/lattice packages new plugin demo-plot` scaffolds `lib/plugins/demo-plot/`.
+<!-- /repo-only -->
+
 Palette precedence, highest first: the command line (`-p` or the positional
 palette), then `LATTICE_PALETTE`, then the deck's `theme:`, then `indaco`.
 
@@ -197,7 +203,7 @@ palette), then `LATTICE_PALETTE`, then the deck's `theme:`, then `indaco`.
 **Good** — a client deck, sent by email:
 
 ```sh
-npm run lint:deck -- q3-review.md
+npx @laticent/lattice lint q3-review.md
 npx @laticent/lattice q3-review.md q3-review.pdf --strip-notes
 ```
 
@@ -224,7 +230,7 @@ npx @laticent/lattice deck.md slides.zip --image-format webp --image-size 1x --n
 
 ## Ship checklist
 
-- [ ] The lint is clean (`npm run lint:deck`, or `review/check.mjs` from the kit).
+- [ ] The lint is clean (`npx @laticent/lattice lint`, or `review/check.mjs` from the kit).
 - [ ] The render printed no `OVERFLOW`, placeholder or palette warning.
 - [ ] The output format matches what the recipient will do with it.
 - [ ] Anything that leaves the author's hands carries `--strip-notes`.
@@ -254,6 +260,8 @@ npx @laticent/lattice deck.md slides.zip --image-format webp --image-size 1x --n
   parses it. When this skill and the help disagree, the help wins.
 - The docs site: **Using the command line** (`/guides/cli/`) and **CLI
   reference** (`/reference/cli/`).
+<!-- repo-only -->
 - `engineering/pipeline.md` — how the render pipeline works inside.
-- `lib/base/base.registers.docs.md` — the front-matter keys that match the flags.
-- `design/skills/deck.md` — writing the deck this skill renders.
+<!-- /repo-only -->
+- `npx @laticent/lattice layouts docs registers` — the front-matter keys that match the flags.
+- The `deck` skill — writing the deck this skill renders.

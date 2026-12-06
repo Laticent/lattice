@@ -111,7 +111,7 @@ test('legacy-directive-comment fires on every deck, as an error since the cut, w
   assert.equal(f.autofixable, true);
   assert.equal(f.rewrite, 'migrate-meta');
   const fixed = core.applyFix(src, f);
-  assert.equal(fixed, deck('<!-- @meta{layout=kpi} -->\n\n# One', '<!-- @meta{footer=Q3} -->\n\n# Two'));
+  assert.equal(fixed, deck('<!-- @meta{kpi} -->\n\n# One', '<!-- @meta{footer=Q3} -->\n\n# Two'));
   assert.deepEqual(linted(fixed), [], 'the fixed deck is clean');
 });
 
@@ -135,7 +135,7 @@ test('legacy-directive-comment offers no machine fix where the migration keeps t
   assert.match(f[0].fix, /Move it to its own line/);
   assert.match(f[2].fix, /one comment per directive/);
   const fixed = core.fixAllDetailed(src, VOCAB).text;
-  assert.match(fixed, /<!-- @meta\{layout=kpi\} -->/, 'the rest of the deck still migrates');
+  assert.match(fixed, /<!-- @meta\{kpi\} -->/, 'the rest of the deck still migrates');
   assert.match(fixed, /- item\n {2}<!-- _class: invert -->/, 'the kept comment is as written');
 });
 
@@ -151,7 +151,7 @@ test('the quick fix writes the typed layout from the vocab it is given, whatever
   const src = deck('<!-- _class: kpi dark -->\n\n# One');
   const f = core.lintTextWith(src, VOCAB).find((x) => x.rule === 'legacy-directive-comment');
   core.lintTextWith(deck('# Other'), { names: new Set(['dark']), modifiers: new Set() });
-  assert.match(core.applyFix(src, f, VOCAB), /<!-- @meta\{layout=kpi, class=dark\} -->/);
+  assert.match(core.applyFix(src, f, VOCAB), /<!-- @meta\{kpi, class=dark\} -->/);
 });
 
 test('legacy-directive-comment near misses: a speaker note, a marker in a record, a fenced example, a record', () => {
@@ -239,4 +239,20 @@ test('meta-record names what the door drops; meta-class-overridden names the cla
 test('a record holding a marker is still read, and a field set in two records of one slide is named (#3136, the red team)', () => {
   const f = findMetaCommentIssues(deck('<!-- @meta{stress-slide, footr=Q3} -->\n\n# One', '<!-- @meta{footer=Q3} -->\n<!-- @meta{footer=Q4} -->\n\n# Two'));
   assert.deepEqual(f.map((x) => `${x.slide}:${x.rule}:${x.classToken}`), ['1:meta-record:meta-unknown-key', '2:meta-record:meta-repeated-key']);
+});
+
+// LFM §2.3: only a catalog layout is named by its bare word. A typo of one gets a "did you mean", a saved local component
+// gets `layout=`, and two layout setters are named; each fix rewrites the one record line it can.
+test('a bare word that is not a layout: a typo names the layout, a local component names `layout=`', () => {
+  const meta = (src, vocab = VOCAB) => findMetaCommentIssues(src, vocab).filter((f) => f.rule === 'meta-record');
+  const [typo] = meta(deck('<!-- @meta{build, kpis} -->\n\n## One'));
+  assert.equal(typo.didYouMean, 'kpi');
+  assert.equal(typo.replaceLine, '<!-- @meta{build, kpi} -->');
+  const [local] = meta(deck('<!-- @meta{my-band, class=dark} -->\n\n## One'), { names: new Set(['kpi', 'my-band']), modifiers: new Set() });
+  assert.match(local.message, /`my-band` is a local component/);
+  assert.equal(local.replaceLine, '<!-- @meta{layout=my-band, class=dark} -->');
+  assert.deepEqual(meta(deck('<!-- @meta{kpi, class=dark} -->\n\n## One')), []);
+  const [twice] = meta(deck('<!-- @meta{title, layout=closing} -->\n\n# One'));
+  assert.equal(twice.classToken, 'meta-layout-twice');
+  assert.match(twice.message, /The last one wins\.$/);
 });

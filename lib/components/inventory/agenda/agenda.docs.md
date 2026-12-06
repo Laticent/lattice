@@ -14,7 +14,7 @@ Use as the second slide of any multi-section deck. Numbers are generated; author
 
 **Density** aim ~10 words per item; past ~16 it reads as a wall of text — a short agenda line, not a description.
 
-**By venue** (`venue:`, ~10 words each) it holds laptop ~6 · huddle ~6 · conference ~6 · hall ~5 items. At ~6 words each: 6 · 6 · 6 · 5. No venue goes past the Capacity max of 6, which holds in every room. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lint:deck` warns first (`capacity-scale`), and the export's `OVERFLOW` line and the Studio's ring name it. Measured at a wide @size by `tools/calibrate-capacity.js`; see engineering/decisions/2026-09-25-font-scale-fit.md.
+**By venue** (`venue:`, ~10 words each) it holds laptop ~6 · huddle ~6 · conference ~6 · hall ~5 items. At ~6 words each: 6 · 6 · 6 · 5. No venue goes past the Capacity max of 6, which holds in every room. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lattice lint` warns first (`capacity-scale`), and the export's `OVERFLOW` line and the Studio's ring name it. Measured at a wide @size by `tools/calibrate-capacity.js`; see engineering/decisions/2026-09-25-font-scale-fit.md.
 
 ### Slots
 
@@ -39,7 +39,7 @@ Use as the second slide of any multi-section deck. Numbers are generated; author
 
 - **Second slide of the deck.** Right after the title, before the first section. Orients the audience and sets the cadence of what's coming.
 - **Three to six sections.** Sweet spot is four. Past six sections the list crowds and the audience stops counting. Roll up or split the deck.
-- **Let the dividers write it.** Write the agenda as a heading with no list and it fills itself: one numbered item per `divider` slide, named by the divider's heading (its closing period dropped), each with the page its section starts on. Placed inside a section, the same empty agenda also gets that section's `progress-N`. Front-matter `agenda:` sets the deck's style and turns the page numbers off (`agenda: circles no-pages`). Any list you write wins, so a hand-written agenda is never touched. With fewer than two dividers there is nothing to fill from, and `lint:deck` warns (`agenda-empty`).
+- **Let the dividers write it.** Write the agenda as a heading with no list and it fills itself: one numbered item per `divider` slide, named by the divider's heading (its closing period dropped), each with the page its section starts on. Placed inside a section, the same empty agenda also gets that section's `progress-N`. Front-matter `agenda:` sets the deck's style and turns the page numbers off (`agenda: circles no-pages`). Any list you write wins, so a hand-written agenda is never touched. With fewer than two dividers there is nothing to fill from, and `lattice lint` warns (`agenda-empty`).
 - **Reuse with progress variants.** Drop the same agenda between sections with `progress-N` to show how far through the deck the room is. Lightweight wayfinding.
 - **Pick a style, optionally with page refs.** The default `contents` reads as a contents page; add `circles` or `checks` to change the marker. On `contents`, end an item with an inline-code page ref — e.g. `` `p.15` `` — to print a right-aligned page number with a leader; omit it for just number + title.
 
@@ -53,7 +53,7 @@ Use as the second slide of any multi-section deck. Numbers are generated; author
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=agenda} -->
+<!-- @meta{agenda} -->
 
 ## What this deck covers.
 
@@ -86,7 +86,7 @@ Use as the second slide of any multi-section deck. Numbers are generated; author
 Stop 1 is current; the rest dim or wait.
 
 ```markdown
-<!-- @meta{layout=agenda, class=progress-1} -->
+<!-- @meta{agenda, class=progress-1} -->
 
 ## progress-1 marks stop 1 as the current one.
 
@@ -103,7 +103,7 @@ Stop 1 is current; the rest dim or wait.
 Stop 2 is current; the rest dim or wait.
 
 ```markdown
-<!-- @meta{layout=agenda, class=progress-2} -->
+<!-- @meta{agenda, class=progress-2} -->
 
 ## progress-2 marks stop 2 as the current one.
 
@@ -120,7 +120,7 @@ Stop 2 is current; the rest dim or wait.
 Stop 3 is current; the rest dim or wait.
 
 ```markdown
-<!-- @meta{layout=agenda, class=progress-3} -->
+<!-- @meta{agenda, class=progress-3} -->
 
 ## progress-3 marks stop 3 as the current one.
 
@@ -137,7 +137,7 @@ Stop 3 is current; the rest dim or wait.
 Stop 4 is current; the rest dim or wait.
 
 ```markdown
-<!-- @meta{layout=agenda, class=progress-4} -->
+<!-- @meta{agenda, class=progress-4} -->
 
 ## progress-4 marks stop 4 as the current one.
 
@@ -154,7 +154,7 @@ Stop 4 is current; the rest dim or wait.
 Stop 5 is current; the rest dim or wait.
 
 ```markdown
-<!-- @meta{layout=agenda, class=progress-5} -->
+<!-- @meta{agenda, class=progress-5} -->
 
 ## progress-5 marks stop 5 as the current one.
 
@@ -171,7 +171,7 @@ Stop 5 is current; the rest dim or wait.
 Stop 6 is current; the rest dim or wait.
 
 ```markdown
-<!-- @meta{layout=agenda, class=progress-6} -->
+<!-- @meta{agenda, class=progress-6} -->
 
 ## progress-6 marks stop 6 as the current one.
 
@@ -188,7 +188,7 @@ Stop 6 is current; the rest dim or wait.
 Numbers become rings; current fills.
 
 ```markdown
-<!-- @meta{layout=agenda, class=circles progress-3} -->
+<!-- @meta{agenda, class=circles progress-3} -->
 
 ## circles sets each number in a drawn ring.
 
@@ -204,7 +204,7 @@ Numbers become rings; current fills.
 Done gets a tick, current an arrow.
 
 ```markdown
-<!-- @meta{layout=agenda, class=checks progress-3} -->
+<!-- @meta{agenda, class=checks progress-3} -->
 
 ## checks ticks the stops already behind you.
 

@@ -7,7 +7,7 @@ studio: true
 
 # Skill — Put a diagram on a slide
 
-Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+Each slide opens with its record, `@meta{NAME}`, written inside an HTML comment.
 
 > Draw the relationships on a slide so the audience sees what connects to what,
 > in the deck's palette, without a single hand-set color.
@@ -52,33 +52,37 @@ of the job:
 | Best for | sequence diagrams, ER and class diagrams, anything only Mermaid draws | process and org charts that must look native and carry a key |
 
 Both are the **Evidence/Progression** functions with **graph** substance. Mermaid is
-a **plugin** (`lib/plugins/mermaid/`): a fence works on any slide, and the `diagram`
+a **plugin** (`lattice layouts docs plugin/mermaid`): a fence works on any slide, and the `diagram`
 class is the layout built around it. The CLI export bakes each fence to a static SVG
 before the deck renders; the Studio and Playground draw it live with the same vendored
 Mermaid (11.14.0).
 
 **Use something else when** the structure is a sequence in time (`list-steps`,
 `timeline-list`), work across dates (`gantt`, `roadmap`), data on axes (a chart kind;
-see `chart-from-data.md`) or positions on two scores (`quadrant`).
+see the `chart-from-data` skill) or positions on two scores (`quadrant`).
 
 ---
 
 ## Where it lives
 
-- **Layout:** `lib/components/diagram/diagram/diagram.docs.md` (the only component in
+- **Layout:** `lattice layouts docs diagram` (the only component in
   the `diagram` bucket).
-- **The Mermaid plugin:** `lib/plugins/mermaid/mermaid.docs.md` (where it draws, failure
-  behavior), and `engineering/mermaid.md` (the full guide: theme matching, your own
+- **The Mermaid plugin:** `lattice layouts docs plugin/mermaid` (where it draws, failure
+  behavior).
+<!-- repo-only -->
+- **The Mermaid guide:** `engineering/mermaid.md` (the full guide: theme matching, your own
   `%%{init}%%`, titles, motion).
-- **Native graph charts:** `lib/plugins/chart-family/kinds/flowchart/flowchart.docs.md`
-  and `lib/plugins/chart-family/kinds/state-chart/state-chart.docs.md`.
+<!-- /repo-only -->
+- **Native graph charts:** `lattice layouts docs flowchart`
+  and `lattice layouts docs state-chart`.
+<!-- repo-only -->
 - **The palette map:** `lib/plugins/mermaid/shared/mermaid-theme-map.js` decides which
   Mermaid variable each palette token feeds. Read it; never copy from it.
-- **Live examples:** `test/integration/baseline-decks/gallery.md` (search
-  `layout=diagram`), `lib/components/diagram/diagram/diagram.gallery.md`,
+- **Live examples:** `lib/components/diagram/diagram/diagram.gallery.md`,
   `examples/mermaid-motion.md`, `examples/flowchart.md`.
-- **Commands:** `npm run new:slide -- diagram` prints the skeleton;
-  `npm run lint:deck -- deck.md`; `npx @laticent/lattice deck.md deck.pdf` renders and bakes.
+<!-- /repo-only -->
+- **Commands:** `lattice layouts skeleton diagram` prints the skeleton;
+  `lattice lint deck.md`; `npx @laticent/lattice deck.md deck.pdf` renders and bakes.
 
 ---
 
@@ -95,7 +99,10 @@ see `chart-from-data.md`) or positions on two scores (`quadrant`).
    split overview and detail across slides.
 5. **Write labels short and quoted.** `A["Fraud check"]` survives punctuation. Keep each
    label to a few words; detail goes in the speaker note. Mermaid refuses any label
-   longer than 500 characters (`lib/plugins/mermaid/shared/label-length.js`).
+   longer than 500 characters.
+<!-- repo-only -->
+   The limit lives in `lib/plugins/mermaid/shared/label-length.js`.
+<!-- /repo-only -->
 6. **Pick a direction for the box.** `flowchart LR` on a 16:9 slide for a pipeline,
    `TB` for a hierarchy. A portrait deck or a tall pane turns an LR flowchart top to
    bottom for you.
@@ -111,7 +118,7 @@ see `chart-from-data.md`) or positions on two scores (`quadrant`).
 **A Mermaid flowchart:**
 
 ````markdown
-<!-- @meta{layout=diagram} -->
+<!-- @meta{diagram} -->
 
 `Claims · intake to payout`
 
@@ -130,7 +137,7 @@ flowchart LR
 **A sequence diagram** (only Mermaid draws these):
 
 ````markdown
-<!-- @meta{layout=diagram} -->
+<!-- @meta{diagram} -->
 
 `Claims · adjuster handoff`
 
@@ -152,7 +159,7 @@ sequenceDiagram
 `=>` is the heavy main path):
 
 ```markdown
-<!-- @meta{layout=flowchart} -->
+<!-- @meta{flowchart} -->
 
 `Claims · who decides`
 
@@ -234,7 +241,7 @@ still, and a viewer who asks the OS to reduce motion sees it settled.
 - [ ] No `style`, `classDef` fill, `linkStyle` color or hex anywhere in the fence.
 - [ ] No Mermaid `title` on sequence, journey, C4, quadrant, timeline or xy-chart.
 - [ ] The fence is not inside a blockquote or an HTML comment.
-- [ ] `npm run lint:deck -- deck.md` reports no errors or warnings.
+- [ ] `lattice lint deck.md` reports no errors or warnings.
 - [ ] Rendered with `npx @laticent/lattice`, with no Mermaid warning, and every diagram slide
       looked at in each color mode the deck uses.
 
@@ -259,14 +266,16 @@ still, and a viewer who asks the OS to reduce motion sees it settled.
 
 ## Canonical sources
 
-- `lib/components/diagram/diagram/diagram.docs.md` — the `diagram` layout's slots and
+- `lattice layouts docs diagram` — the `diagram` layout's slots and
   anti-patterns.
-- `lib/plugins/mermaid/mermaid.docs.md` — where Mermaid draws and how it fails.
+- `lattice layouts docs plugin/mermaid` — where Mermaid draws and how it fails.
+- `lattice layouts docs flowchart` and
+  `lattice layouts docs state-chart` — the native graph
+  charts.
+<!-- repo-only -->
 - `engineering/mermaid.md` — §5.1 authoring, §5.3 theme matching and your own
   `%%{init}%%`, §5.4 diagram titles, §5.5 motion.
-- `lib/plugins/chart-family/kinds/flowchart/flowchart.docs.md` and
-  `lib/plugins/chart-family/kinds/state-chart/state-chart.docs.md` — the native graph
-  charts.
 - `engineering/typography.md` §7 — why Mermaid text ignores the global font scale.
 - `design/theming.md` — the palette tokens and the Mermaid contract.
 - `design/editorial.md` — headings are complete sentences.
+<!-- /repo-only -->

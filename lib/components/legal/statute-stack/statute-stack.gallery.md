@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · statute-stack"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # statute-stack
 
@@ -15,7 +15,7 @@ Citation hierarchy — federal / state / local rows with citation, headline obli
 
 ---
 
-<!-- @meta{layout=statute-stack, footer=Default · statute-stack} -->
+<!-- @meta{statute-stack, footer=Default · statute-stack} -->
 
 ## Three jurisdictions, one obligation each.
 
@@ -32,7 +32,7 @@ Citation hierarchy — federal / state / local rows with citation, headline obli
 
 ---
 
-<!-- @meta{layout=statute-stack, class=hierarchy, footer="hierarchy · statute-stack hierarchy — Ordered by supremacy."} -->
+<!-- @meta{statute-stack, class=hierarchy, footer="hierarchy · statute-stack hierarchy — Ordered by supremacy."} -->
 
 ## hierarchy orders the stack by supremacy.
 
@@ -46,7 +46,7 @@ Citation hierarchy — federal / state / local rows with citation, headline obli
 
 ---
 
-<!-- @meta{layout=statute-stack, class=bands, footer="Horizontal bands · statute-stack bands — Full-width strips."} -->
+<!-- @meta{statute-stack, class=bands, footer="Horizontal bands · statute-stack bands — Full-width strips."} -->
 
 ## bands strips each jurisdiction full-width.
 
@@ -60,7 +60,7 @@ Citation hierarchy — federal / state / local rows with citation, headline obli
 
 ---
 
-<!-- @meta{layout=statute-stack, class=preemption, footer="preemption · statute-stack preemption — Which law yields."} -->
+<!-- @meta{statute-stack, class=preemption, footer="preemption · statute-stack preemption — Which law yields."} -->
 
 ## preemption marks which law yields.
 
@@ -74,7 +74,7 @@ Citation hierarchy — federal / state / local rows with citation, headline obli
 
 ---
 
-<!-- @meta{layout=statute-stack, class=lane, footer="Markdown table · statute-stack lane — One column stack."} -->
+<!-- @meta{statute-stack, class=lane, footer="Markdown table · statute-stack lane — One column stack."} -->
 
 ## lane runs the stack in one column.
 
@@ -87,7 +87,7 @@ Citation hierarchy — federal / state / local rows with citation, headline obli
 
 ---
 
-<!-- @meta{layout=statute-stack, footer="Stress test · statute-stack — Five jurisdictions — the ceiling."} -->
+<!-- @meta{statute-stack, footer="Stress test · statute-stack — Five jurisdictions — the ceiling."} -->
 <!-- @meta{stress-slide} -->
 
 ## Five jurisdictions is the rail's hard ceiling.
@@ -111,7 +111,7 @@ Citation hierarchy — federal / state / local rows with citation, headline obli
 
 ---
 
-<!-- @meta{layout=statute-stack, class=dark, footer=Composition: dark · statute-stack dark} -->
+<!-- @meta{statute-stack, class=dark, footer=Composition: dark · statute-stack dark} -->
 
 ## Three jurisdictions, one obligation each.
 
@@ -128,7 +128,7 @@ Citation hierarchy — federal / state / local rows with citation, headline obli
 
 ---
 
-<!-- @meta{layout=statute-stack, class=compact, footer=Composition: compact · statute-stack compact} -->
+<!-- @meta{statute-stack, class=compact, footer=Composition: compact · statute-stack compact} -->
 
 ## Three jurisdictions, one obligation each.
 
@@ -145,7 +145,7 @@ Citation hierarchy — federal / state / local rows with citation, headline obli
 
 ---
 
-<!-- @meta{layout=statute-stack, class=accent, footer=Composition: accent · statute-stack accent} -->
+<!-- @meta{statute-stack, class=accent, footer=Composition: accent · statute-stack accent} -->
 
 ## Three jurisdictions, one obligation each.
 
@@ -162,7 +162,7 @@ Citation hierarchy — federal / state / local rows with citation, headline obli
 
 ---
 
-<!-- @meta{layout=cards-grid, class=three claim-hero, footer=Anti-patterns · statute-stack} -->
+<!-- @meta{cards-grid, class=three claim-hero, footer=Anti-patterns · statute-stack} -->
 
 ## When NOT to reach for statute-stack.
 
@@ -175,7 +175,7 @@ Citation hierarchy — federal / state / local rows with citation, headline obli
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

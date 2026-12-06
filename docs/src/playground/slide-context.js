@@ -11,9 +11,10 @@
 // replacing the per-feature backward-walkers that used to drift from the
 // grammar (see the map default-basemap bug, fixed in map-complete.js).
 
+import { classDirectiveAt } from '../../../lib/core/class-directive-scan.mjs';
 // THE class-directive reader, shared with the deck linter so completion and lint
 // agree by construction rather than by comment. See lib/core/class-directive-scan.mjs.
-import { classDirectiveAt } from '../../../lib/core/class-directive-scan.mjs';
+import { isLayoutWord } from '../../../lib/core/layout-names.mjs';
 import { RECORD_FIELDS, RECORD_VALUES } from './grammar-vocab.js';
 
 const SLIDE_BREAK = /^---\s*$/;
@@ -67,7 +68,7 @@ export function classDirectiveCompletion(before) {
 	return { kind: 'modifier', from, typed: partial, name: prior[0], present: prior.slice(1) };
 }
 
-// What to complete inside a slide RECORD (`<!-- @meta{layout=cards, footer=Q3} -->`, record note step 3), given the line's
+// What to complete inside a slide RECORD (`<!-- @meta{cards-grid, footer=Q3} -->`, record note step 3), given the line's
 // text before the cursor. Returns one of:
 //   { kind: 'field', from, typed, fields }                — a field name, after `{` or `, ` (`fields`: those already set)
 //   { kind: 'value', from, typed, name, prior, record }   — a value word after `name=` (`prior`: the value's earlier
@@ -638,17 +639,25 @@ export function typeaheadContext(getLine, lineNo, before) {
 	return null;
 }
 
-// Completes inside a slide RECORD (`<!-- @meta{layout=cards, footer=Q3} -->`): a field name after `{` or `, `, and a value
+// Completes inside a slide RECORD (`<!-- @meta{cards-grid, footer=Q3} -->`): a field name after `{` or `, `, and a value
 // after `name=`: a component for `layout`, that component's variants for `variant`, the class grammar for `class`,
 // and a register's or enum field's own words for the rest. The record-side twin of the `_class:` source above, so a
 // record slide completes as a directive slide does (record note step 3).
+// The layout is written as its bare word (`@meta{cards-grid}`, LFM §2.3's short form): where no layout is set yet, the
+// field list opens with the components. A catalog layout applies as its bare word; a saved local component, which the
+// door does not read bare, applies as `layout=<name>`. `layout=` itself is offered only while no catalog has loaded.
+// A bare catalog word already in the record is its layout, for `variant=` and `class=` completion.
 export function recordOptions(spot, catalog, vocab, extra = {}) {
 	if (!spot) return [];
+	const names = new Set((catalog || []).map((c) => c.name));
 	if (spot.kind === 'field') {
 		const set = new Set(spot.fields);
-		return RECORD_FIELDS.filter((f) => !set.has(f.name)).map((f) => ({ label: f.name, type: 'property', detail: f.detail, apply: f.name === 'carry' || f.name === 'hide' ? f.name : `${f.name}=` }));
+		const hasLayout = set.has('layout') || spot.fields.some((f) => names.has(f) && isLayoutWord(f));
+		const components = hasLayout ? [] : classOptions(catalog).map((o) => ({ ...o, apply: isLayoutWord(o.label) ? o.label : `layout=${o.label}` }));
+		const fields = RECORD_FIELDS.filter((f) => !set.has(f.name) && !(f.name === 'layout' && (hasLayout || names.size)));
+		return [...components, ...fields.map((f) => ({ label: f.name, type: 'property', detail: f.detail, apply: f.name === 'carry' || f.name === 'hide' ? f.name : `${f.name}=` }))];
 	}
-	const layout = spot.record.layout || '';
+	const layout = spot.record.layout || Object.keys(spot.record).find((k) => spot.record[k] === '' && isLayoutWord(k)) || '';
 	if (spot.name === 'layout') return spot.prior.length ? [] : classOptions(catalog);
 	if (spot.name === 'variant') {
 		const comp = (catalog || []).find((c) => c.name === layout);

@@ -41,7 +41,7 @@ export function WaterfallSlide({ tag }: { tag?: boolean }) {
 			{tag && <span className="wt-tag">Their screen</span>}
 			<p className="wt-st">
 				<span className="wt-t1">Revenue grew 22% this year.</span>
-				<span className="wt-t2">New customers drove most of the growth.</span>
+				<span className="wt-t2">Revenue grew 22%, led by new customers.</span>
 			</p>
 			<div className="wt-chart">
 				{BARS.map(([b, h, k], i) => (
@@ -76,7 +76,7 @@ export function HeroWalkthrough() {
 			<div className="wt-win" aria-hidden="true">
 				<div className="wt-bar">
 					<i className="wt-logo" />
-					<b>Q3 board update</b>
+					<b>Board update</b>
 					<span className="wt-tab">Write</span>
 					<span className="wt-present">Present</span>
 				</div>
@@ -87,7 +87,9 @@ export function HeroWalkthrough() {
 							waterfall <span className="ico ico-chevron-down" />
 						</span>
 						<p className="wt-h">
-							<span className="wt-type">Revenue grew 22% this year.</span>
+							{/* The same swap as the slide's: Apply changes the words you wrote, not only the preview. */}
+							<span className="wt-t1">Revenue grew 22% this year.</span>
+							<span className="wt-t2">Revenue grew 22%, led by new customers.</span>
 						</p>
 						<ul className="wt-lines">
 							{LINES.map(([k, v], i) => (

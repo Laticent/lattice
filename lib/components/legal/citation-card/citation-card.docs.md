@@ -10,7 +10,7 @@ Use when one citation IS the slide. The blockquote carries the verbatim language
 
 ## Agent contract
 
-**By venue** (`venue:`) its text holds laptop ~117+ · huddle ~79 · conference ~55 · hall ~31 words on a wide canvas. On a square canvas: laptop ~100 · huddle ~66 · conference ~40 · hall ~19. On a tall canvas: laptop ~46 · huddle ~29 · conference ~19 · hall ~15. On a strip canvas: laptop ~120 · huddle ~84 · conference ~60 · hall ~42. A 0 means that register has no room for its prose at that venue. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lint:deck` warns first (`capacity-scale`), and the export's `OVERFLOW` line and the Studio's ring name it. Measured on the real slide by growing that slot until the page clips (`tools/calibrate-venue-prose.js`); `lint:deck` reads the same numbers.
+**By venue** (`venue:`) its text holds laptop ~117+ · huddle ~79 · conference ~55 · hall ~31 words on a wide canvas. On a square canvas: laptop ~100 · huddle ~66 · conference ~40 · hall ~19. On a tall canvas: laptop ~46 · huddle ~29 · conference ~19 · hall ~15. On a strip canvas: laptop ~120 · huddle ~84 · conference ~60 · hall ~42. A 0 means that register has no room for its prose at that venue. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lattice lint` warns first (`capacity-scale`), and the export's `OVERFLOW` line and the Studio's ring name it. Measured on the real slide by growing that slot until the page clips (`tools/calibrate-venue-prose.js`); `lattice lint` reads the same numbers.
 
 ### Slots
 
@@ -50,7 +50,7 @@ Use when one citation IS the slide. The blockquote carries the verbatim language
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=citation-card} -->
+<!-- @meta{citation-card} -->
 
 ## Headline framing what this citation establishes.
 
@@ -86,7 +86,7 @@ Use when one citation IS the slide. The blockquote carries the verbatim language
 The operative phrase, lifted.
 
 ```markdown
-<!-- @meta{layout=citation-card, class=pull-quote} -->
+<!-- @meta{citation-card, class=pull-quote} -->
 
 ## pull-quote lifts the operative phrase.
 
@@ -103,7 +103,7 @@ The operative phrase, lifted.
 Quote beside plain reading.
 
 ```markdown
-<!-- @meta{layout=citation-card, class=split} -->
+<!-- @meta{citation-card, class=split} -->
 
 ## split pairs the quote with its plain reading.
 
@@ -120,7 +120,7 @@ Quote beside plain reading.
 The cite in the gutter.
 
 ```markdown
-<!-- @meta{layout=citation-card, class=margin} -->
+<!-- @meta{citation-card, class=margin} -->
 
 ## margin hangs the cite in the gutter.
 
@@ -137,7 +137,7 @@ The cite in the gutter.
 Three authorities abreast.
 
 ```markdown
-<!-- @meta{layout=citation-card, class=triptych} -->
+<!-- @meta{citation-card, class=triptych} -->
 
 ## triptych sets three authorities abreast.
 

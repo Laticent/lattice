@@ -14,7 +14,7 @@ Use for a small register of related items where each carries similar weight. Aut
 
 **Density** aim ~14 words per item; past ~22 it reads as a wall of text — one clause of body per part.
 
-**By venue** (`venue:`, ~14 words each) it holds laptop ~5 · huddle ~4 · conference ~4 · hall ~2 items. At ~6 words each: 5 · 4 · 4 · 3. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lint:deck` warns first (`capacity-scale`), and the export's `OVERFLOW` line and the Studio's ring name it. Measured at a wide @size by `tools/calibrate-capacity.js`; see engineering/decisions/2026-09-25-font-scale-fit.md.
+**By venue** (`venue:`, ~14 words each) it holds laptop ~5 · huddle ~4 · conference ~4 · hall ~2 items. At ~6 words each: 5 · 4 · 4 · 3. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lattice lint` warns first (`capacity-scale`), and the export's `OVERFLOW` line and the Studio's ring name it. Measured at a wide @size by `tools/calibrate-capacity.js`; see engineering/decisions/2026-09-25-font-scale-fit.md.
 
 ### Slots
 
@@ -49,13 +49,13 @@ Use for a small register of related items where each carries similar weight. Aut
 
 - **More than five items.** Past five rows at 16:9 the looks lose scannability (cards and timeline past four). Escalate to list-tabular or split across slides.
 - **Ordered steps.** If sequence carries meaning, use list-steps or `list takeaway` over a `1.` list. inventory entries are parallel, of similar weight.
-- **An inline bold lead.** inventory reads the nested `- Lead` / `  - detail` shape that card-style components use. `- **Lead.** detail` on one line renders as one title run: bold is emphasis, never the entry name (`lint:deck --fix` rewrites it).
+- **An inline bold lead.** inventory reads the nested `- Lead` / `  - detail` shape that card-style components use. `- **Lead.** detail` on one line renders as one title run: bold is emphasis, never the entry name (`lattice lint --fix` rewrites it).
 - **Lopsided density.** Equalize the prose when one entry has three sentences and the rest have one — uneven density unbalances every look.
 
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=inventory} -->
+<!-- @meta{inventory} -->
 
 `Eyebrow`
 
@@ -100,7 +100,7 @@ Use for a small register of related items where each carries similar weight. Aut
 The register as tiles with a pull-quote.
 
 ```markdown
-<!-- @meta{layout=inventory, class=cards} -->
+<!-- @meta{inventory, class=cards} -->
 
 `inventory cards`
 
@@ -121,7 +121,7 @@ The register as tiles with a pull-quote.
 A numbered run along a line.
 
 ```markdown
-<!-- @meta{layout=inventory, class=timeline} -->
+<!-- @meta{inventory, class=timeline} -->
 
 `inventory timeline`
 
@@ -142,7 +142,7 @@ A numbered run along a line.
 A magazine split with a sidebar takeaway.
 
 ```markdown
-<!-- @meta{layout=inventory, class=magazine} -->
+<!-- @meta{inventory, class=magazine} -->
 
 `inventory magazine`
 

@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · funnel"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # funnel
 
@@ -15,7 +15,7 @@ Tapering stages that show where a flow drops off, with the conversion rate betwe
 
 ---
 
-<!-- @meta{layout=funnel, footer=Default · funnel} -->
+<!-- @meta{funnel, footer=Default · funnel} -->
 
 ## The funnel narrows; the width is the story.
 
@@ -30,7 +30,7 @@ Tapering stages that show where a flow drops off, with the conversion rate betwe
 
 ---
 
-<!-- @meta{layout=funnel, footer="Stress test · funnel — Seven stages, one steep early drop."} -->
+<!-- @meta{funnel, footer="Stress test · funnel — Seven stages, one steep early drop."} -->
 <!-- @meta{stress-slide} -->
 
 ## Seven stages, a steep early drop.
@@ -46,7 +46,7 @@ Tapering stages that show where a flow drops off, with the conversion rate betwe
 
 ---
 
-<!-- @meta{layout=funnel, class=dark, footer=Composition: dark · funnel dark} -->
+<!-- @meta{funnel, class=dark, footer=Composition: dark · funnel dark} -->
 
 ## The funnel narrows; the width is the story.
 
@@ -61,7 +61,7 @@ Tapering stages that show where a flow drops off, with the conversion rate betwe
 
 ---
 
-<!-- @meta{layout=funnel, class=compact, footer=Composition: compact · funnel compact} -->
+<!-- @meta{funnel, class=compact, footer=Composition: compact · funnel compact} -->
 
 ## The funnel narrows; the width is the story.
 
@@ -76,7 +76,7 @@ Tapering stages that show where a flow drops off, with the conversion rate betwe
 
 ---
 
-<!-- @meta{layout=funnel, class=accent, footer=Composition: accent · funnel accent} -->
+<!-- @meta{funnel, class=accent, footer=Composition: accent · funnel accent} -->
 
 ## The funnel narrows; the width is the story.
 
@@ -91,7 +91,7 @@ Tapering stages that show where a flow drops off, with the conversion rate betwe
 
 ---
 
-<!-- @meta{layout=cards-grid, class=three claim-hero, footer=Anti-patterns · funnel} -->
+<!-- @meta{cards-grid, class=three claim-hero, footer=Anti-patterns · funnel} -->
 
 ## When NOT to reach for funnel.
 
@@ -104,7 +104,7 @@ Tapering stages that show where a flow drops off, with the conversion rate betwe
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

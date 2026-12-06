@@ -31,7 +31,7 @@ Use when the question is how big a loss to plan for: a reinsurance program's 1-i
 
 - Each point is `{return period, loss}`: the return period a number of years of at least 1, the loss any number Segno reads (`$410M`, `410`).
 - A curve's points are drawn in return-period order whatever the order written; a return period given twice in one curve keeps the first.
-- `lint:deck` names a point it cannot read (a thousands separator, `{1,000, $900M}`, is the commonest), a return period given twice in one curve, and a fifth curve.
+- `lattice lint` names a point it cannot read (a thousands separator, `{1,000, $900M}`, is the commonest), a return period given twice in one curve, and a fifth curve.
 
 ## When to use
 
@@ -46,7 +46,7 @@ Use when the question is how big a loss to plan for: a reinsurance program's 1-i
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=ep-curve} -->
+<!-- @meta{ep-curve} -->
 
 ## A 1-in-100 year costs $410M.
 

@@ -9,6 +9,8 @@
 // (`dist/agent-kit/`) is generated from the same files; reading them directly means the
 // Studio needs no build step to stay current.
 
+import verbTable from '../../../../design/skills/verbs.json';
+import skillSurface from '../../../../lib/authoring/skill-surface.js';
 import type { AgentLibrary } from './mastro-agent';
 
 type Loader = () => Promise<string>;
@@ -52,11 +54,20 @@ const BASE = byBasename(baseDocs, '.docs.md');
 // design/skills/index.json, decides which ones the chat is offered); `principles` and
 // `editorial` live in design/.
 const GUIDE_SOURCE: Record<string, Loader | undefined> = {
-	...Object.fromEntries([...SKILLS].filter(([name]) => name !== 'README').map(([name, fn]) => [name, withoutFrontMatter(fn)])),
+	...Object.fromEntries([...SKILLS].filter(([name]) => name !== 'README').map(([name, fn]) => [name, forStudio(withoutFrontMatter(fn), name)])),
 	...Object.fromEntries([...KIT].map(([name, fn]) => [name, withoutFrontMatter(fn)])),
 	editorial: DESIGN.get('editorial'),
 	principles: DESIGN.get('design-principles'),
 };
+
+/**
+ * A deck skill as the chat reads it: repo-only blocks stripped, plus the "How to act here" table that
+ * maps each `lattice` command the skill names to the chat tool that does the same
+ * (lib/authoring/skill-surface.js; engineering/decisions/2026-12-05-portable-skills.md).
+ */
+function forStudio(fn: Loader, name: string): Loader {
+	return () => fn().then((t) => skillSurface.forSurface(t, verbTable.verbs, 'studio', `design/skills/${name}.md`));
+}
 
 /** A skill's front matter is for indexes, not for the model reading the skill. */
 function withoutFrontMatter(fn: Loader): Loader {

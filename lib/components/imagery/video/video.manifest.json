@@ -65,8 +65,8 @@
       "description": "Optional: the record's `title=\"…\"`, shown under the poster."
     }
   },
-  "skeleton": "<!-- @meta{layout=video, class=companion} -->\n\n## Watch the 90-second product tour.\n\nOne screen, one story — the fastest way to see the product work.\n\n`@video{\"https://www.youtube.com/watch?v=aqz-KE-bpKQ\", title=\"A guided walkthrough\"}`\n",
-  "sample": "<!-- @meta{layout=video, class=companion} -->\n\n## The video card plays beside its context.\n\nNinety seconds, unscripted: signup to a published deck without touching support.\n\n`@video{\"https://www.youtube.com/watch?v=aqz-KE-bpKQ\", title=\"Ree A., Head of Ops at Northwind\"}`\n",
+  "skeleton": "<!-- @meta{video, class=companion} -->\n\n## Watch the 90-second product tour.\n\nOne screen, one story — the fastest way to see the product work.\n\n`@video{\"https://www.youtube.com/watch?v=aqz-KE-bpKQ\", title=\"A guided walkthrough\"}`\n",
+  "sample": "<!-- @meta{video, class=companion} -->\n\n## The video card plays beside its context.\n\nNinety seconds, unscripted: signup to a published deck without touching support.\n\n`@video{\"https://www.youtube.com/watch?v=aqz-KE-bpKQ\", title=\"Ree A., Head of Ops at Northwind\"}`\n",
   "whenToUse": [
     {
       "title": "A clip makes the point better than a screenshot",
@@ -117,27 +117,27 @@
     "companion": {
       "label": "companion",
       "summary": "The player beside the claim it proves.",
-      "sample": "<!-- @meta{layout=video, class=companion} -->\n\n## companion seats the player beside its pitch.\n\nNinety seconds, unscripted: signup to a published deck without touching support.\n\n`@video{\"https://www.youtube.com/watch?v=aqz-KE-bpKQ\", title=\"Ree A., Head of Ops at Northwind\", poster=\"sample:video-poster.svg\"}`\n"
+      "sample": "<!-- @meta{video, class=companion} -->\n\n## companion seats the player beside its pitch.\n\nNinety seconds, unscripted: signup to a published deck without touching support.\n\n`@video{\"https://www.youtube.com/watch?v=aqz-KE-bpKQ\", title=\"Ree A., Head of Ops at Northwind\", poster=\"sample:video-poster.svg\"}`\n"
     },
     "gallery": {
       "label": "gallery",
       "summary": "A contained, matted exhibit.",
-      "sample": "<!-- @meta{layout=video, class=gallery} -->\n\n## gallery mats the player like an exhibit.\n\n`@video{\"https://vimeo.com/1084537\", title=\"The reference onboarding walkthrough, contained on its matte.\", poster=\"sample:video-poster.svg\"}`\n"
+      "sample": "<!-- @meta{video, class=gallery} -->\n\n## gallery mats the player like an exhibit.\n\n`@video{\"https://vimeo.com/1084537\", title=\"The reference onboarding walkthrough, contained on its matte.\", poster=\"sample:video-poster.svg\"}`\n"
     },
     "qr": {
       "label": "qr",
       "summary": "Adds a scannable code; combines with any look.",
-      "sample": "<!-- @meta{layout=video, class=companion qr} -->\n\n## qr hands the video to the room’s phones.\n\nThe full 90-second tour — scan to open it on your phone.\n\n`@video{\"https://www.youtube.com/watch?v=aqz-KE-bpKQ\", title=\"Scan to watch\", poster=\"sample:video-poster.svg\"}`\n"
+      "sample": "<!-- @meta{video, class=companion qr} -->\n\n## qr hands the video to the room’s phones.\n\nThe full 90-second tour — scan to open it on your phone.\n\n`@video{\"https://www.youtube.com/watch?v=aqz-KE-bpKQ\", title=\"Scan to watch\", poster=\"sample:video-poster.svg\"}`\n"
     }
   },
   "commonMistakes": [
     {
       "mistake": "The clip is still a bare bullet, with `caption` and `poster` bullets beside it.",
-      "fix": "The bullet form is gone: the address comes only from your own `@video{…}` record, never from slide text. `lint:deck --fix` rewrites the bullets into the record (`video-bullet`)."
+      "fix": "The bullet form is gone: the address comes only from your own `@video{…}` record, never from slide text. `lattice lint --fix` rewrites the bullets into the record (`video-bullet`)."
     },
     {
       "mistake": "Writing a second `@video{…}` expecting a second clip or a contact-sheet grid.",
-      "fix": "The layout seats one clip; the first record on the slide is the one it lays out, and the second is drawn below it and runs off the slide. `lint:deck` says so (`video-extra-record`); give each clip its own slide."
+      "fix": "The layout seats one clip; the first record on the slide is the one it lays out, and the second is drawn below it and runs off the slide. `lattice lint` says so (`video-extra-record`); give each clip its own slide."
     },
     {
       "mistake": "Reaching for the `video` slide just to show a clip inside other content.",

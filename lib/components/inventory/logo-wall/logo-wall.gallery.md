@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · logo-wall"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # logo-wall
 
@@ -15,7 +15,7 @@ A grid of customer, partner, or funder logos as social proof.
 
 ---
 
-<!-- @meta{layout=logo-wall, footer=Default · logo-wall} -->
+<!-- @meta{logo-wall, footer=Default · logo-wall} -->
 
 `inventory · logo-wall`
 
@@ -49,7 +49,7 @@ A grid of customer, partner, or funder logos as social proof.
 
 ---
 
-<!-- @meta{layout=logo-wall, class=color, footer="color · logo-wall color — Marks keep their brand hues."} -->
+<!-- @meta{logo-wall, class=color, footer="color · logo-wall color — Marks keep their brand hues."} -->
 
 `logo-wall color`
 
@@ -67,7 +67,7 @@ A grid of customer, partner, or funder logos as social proof.
 
 ---
 
-<!-- @meta{layout=logo-wall, class=dense, footer="dense · logo-wall dense — Six columns for the long roster."} -->
+<!-- @meta{logo-wall, class=dense, footer="dense · logo-wall dense — Six columns for the long roster."} -->
 
 `logo-wall dense`
 
@@ -89,7 +89,7 @@ A grid of customer, partner, or funder logos as social proof.
 
 ---
 
-<!-- @meta{layout=logo-wall, class=dark, footer=Composition: dark · logo-wall dark} -->
+<!-- @meta{logo-wall, class=dark, footer=Composition: dark · logo-wall dark} -->
 
 `inventory · logo-wall`
 
@@ -123,7 +123,7 @@ A grid of customer, partner, or funder logos as social proof.
 
 ---
 
-<!-- @meta{layout=logo-wall, class=compact, footer=Composition: compact · logo-wall compact} -->
+<!-- @meta{logo-wall, class=compact, footer=Composition: compact · logo-wall compact} -->
 
 `inventory · logo-wall`
 
@@ -157,7 +157,7 @@ A grid of customer, partner, or funder logos as social proof.
 
 ---
 
-<!-- @meta{layout=cards-grid, class=three claim-hero, footer=Anti-patterns · logo-wall} -->
+<!-- @meta{cards-grid, class=three claim-hero, footer=Anti-patterns · logo-wall} -->
 
 ## When NOT to reach for logo-wall.
 
@@ -170,7 +170,7 @@ A grid of customer, partner, or funder logos as social proof.
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

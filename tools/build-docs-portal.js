@@ -1310,7 +1310,7 @@ function renderGrammarJson(manifests) {
     // The registry's version (EXTENDING §3); test/unit/tools/registry-names.test.js holds 1.0's names.
     version: '1.0',
     specHref: 'https://github.com/Laticent/lattice/blob/main/spec/LFM-1.0.md',
-    classDirective: '<!-- @meta{layout=<name>, class="<modifier …>"} -->',
+    classDirective: '<!-- @meta{<name>, class="<modifier …>"} -->',
     stateMarkers: STATE_MARKERS,
     stateMarkersNote: STATE_MARKERS_NOTE,
     stateMarkerComponents: [...STATE_MARKER_COMPONENTS].sort(),
@@ -1418,8 +1418,8 @@ anti-patterns — HARD RULE #6 requires that before you write the slide. Tools t
 the full machine record read \`components.json\`; this file is not a substitute for it.
 
 **Two components on one slide: \`columns\` or \`rows\`.** They are HOST components (bucket
-\`layout\`): their body is two other components. Write \`<!-- @meta{layout=columns, class=ratio-60-40} -->\` (side
-by side) or \`<!-- @meta{layout=rows} -->\` (stacked) and start each pane with \`<!-- @meta{pane=<component>} -->\` and a \`### title\` (a short label), as a slide one
+\`layout\`): their body is two other components. Write \`<!-- @meta{columns, class=ratio-60-40} -->\` (side
+by side) or \`<!-- @meta{rows} -->\` (stacked) and start each pane with \`<!-- @meta{pane=<component>} -->\` and a \`### title\` (a short label), as a slide one
 heading level down; a pane with no marker is \`content\`. Pick each pane's component from
 this table; \`lib/base/base.docs.md\` § "Two components on one slide — pane layouts" is the
 contract, and \`components.json\` says which components go in a pane and at what share.
@@ -1443,7 +1443,7 @@ the render reports it — and \`optional x\` is one it uses when present. Empty 
 **\`capacity\`** is \`axis:sweet/soft/hard\` — the ideal count, the count past which it
 crowds, and the count past which it overflows. **Count your content before committing
 to a component**: if your count exceeds \`hard\`, pick something from *escalates to* or
-split across slides. \`npm run lint:deck\` flags it after the fact (\`capacity-crowd\`
+split across slides. \`lattice lint\` flags it after the fact (\`capacity-crowd\`
 suggests, \`capacity-overflow\` warns); this column is how you avoid the rework.
 
 **A \`*\` means the budget VARIES BY DECK SIZE**, and the number shown is the wide
@@ -1459,7 +1459,7 @@ a big number), the component's \`.docs.md\` is the record.
 \`laptop/huddle/conference/hall\`, at the words per element its \`density\` asks for, at a
 wide @size, never above the \`capacity\` max. **Pick for the room before you write**: a
 slide past its venue's number still renders at the venue's size and clips (a venue is a
-fixed size, never shrunk to fit), and \`lint:deck\`, the Studio and the export name it. A \`+\` means the rig tried that many and it
+fixed size, never shrunk to fit), and \`lattice lint\`, the Studio and the export name it. A \`+\` means the rig tried that many and it
 still fit. A \`—\` means no count
 budget exists — the component's \`.docs.md\` says why (a chart scales to its box; a
 title has nothing to count).

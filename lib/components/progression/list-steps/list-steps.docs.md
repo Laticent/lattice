@@ -14,7 +14,7 @@ Use for richer sequential processes where each step needs a paragraph rather tha
 
 **Density** aim ~14 words per item; past ~22 it reads as a wall of text — one sentence per step, not a paragraph. The strip gives every card the tallest card's height, so one long step tightens the whole row, and a body that outgrows the card spills past its bottom edge and is clipped at the stage.
 
-**By venue** (`venue:`, ~14 words each) it holds laptop ~5 · huddle ~4 · conference ~4 · hall ~3 items. At ~6 words each: 5 · 5 · 5 · 5. Ending in a `> …` callout (~14 words): 5 · 3 · 2 · 1. No venue goes past the Capacity max of 5, which holds in every room. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lint:deck` warns first (`capacity-scale`), and the export's `OVERFLOW` line and the Studio's ring name it. Measured at a wide @size by `tools/calibrate-capacity.js`; see engineering/decisions/2026-09-25-font-scale-fit.md.
+**By venue** (`venue:`, ~14 words each) it holds laptop ~5 · huddle ~4 · conference ~4 · hall ~3 items. At ~6 words each: 5 · 5 · 5 · 5. Ending in a `> …` callout (~14 words): 5 · 3 · 2 · 1. No venue goes past the Capacity max of 5, which holds in every room. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lattice lint` warns first (`capacity-scale`), and the export's `OVERFLOW` line and the Studio's ring name it. Measured at a wide @size by `tools/calibrate-capacity.js`; see engineering/decisions/2026-09-25-font-scale-fit.md.
 
 ### Slots
 
@@ -43,7 +43,7 @@ Use for richer sequential processes where each step needs a paragraph rather tha
 ### Common mistakes
 
 - **Writing `-` and expecting STEP numbers.** `1.` numbers the cards (STEP 01, the badge and its counter); `-` renders the same cards and connectors with no number tag. Use `-` only when the steps genuinely have no order.
-- **Writing a step's title and body on one line, e.g. `1. Freeze new integrations — two weeks before cutover, changes stop.`** The whole `1.` line is the step's title, so the sentence renders as one bold block with no body under it. Put the title on the `1.` line and the sentence on a nested line: `1. Freeze new integrations` then `   - Two weeks before cutover, changes stop.` `lint:deck` flags this (`list-steps-inline-body`) and `--fix` splits it. A whole sentence on the `1.` line with no nested body is flagged too, with no fix, because there is no point to split it at: write a short title and move the sentence under it.
+- **Writing a step's title and body on one line, e.g. `1. Freeze new integrations — two weeks before cutover, changes stop.`** The whole `1.` line is the step's title, so the sentence renders as one bold block with no body under it. Put the title on the `1.` line and the sentence on a nested line: `1. Freeze new integrations` then `   - Two weeks before cutover, changes stop.` `lattice lint` flags this (`list-steps-inline-body`) and `--fix` splits it. A whole sentence on the `1.` line with no nested body is flagged too, with no fix, because there is no point to split it at: write a short title and move the sentence under it.
 - **Deleting or reordering a step and not re-reading the other steps' prose for a stale reference to its old position (e.g. "as covered in step 3").** The STEP/PHASE/… badge is generated purely from a CSS `counter()` on the `ol` position — it renumbers automatically, but any prose that names a step by number does not.
 
 ## When to use
@@ -61,7 +61,7 @@ Use for richer sequential processes where each step needs a paragraph rather tha
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=list-steps} -->
+<!-- @meta{list-steps} -->
 
 ## How to roll this out.
 
@@ -98,7 +98,7 @@ Use for richer sequential processes where each step needs a paragraph rather tha
 Steps stack down the page.
 
 ```markdown
-<!-- @meta{layout=list-steps, class=vertical compact} -->
+<!-- @meta{list-steps, class=vertical compact} -->
 
 ## vertical stacks the steps down the page.
 
@@ -115,7 +115,7 @@ Steps stack down the page.
 Down-chevron tabs cascade into keyed description cards.
 
 ```markdown
-<!-- @meta{layout=list-steps, class=chevron} -->
+<!-- @meta{list-steps, class=chevron} -->
 
 ## Make the case, one stage at a time.
 
@@ -134,7 +134,7 @@ Down-chevron tabs cascade into keyed description cards.
 Tapering bands narrow onto the final stage (a qualitative funnel).
 
 ```markdown
-<!-- @meta{layout=list-steps, class=converge} -->
+<!-- @meta{list-steps, class=converge} -->
 
 ## Many concerns narrow onto one plan.
 
@@ -151,7 +151,7 @@ Tapering bands narrow onto the final stage (a qualitative funnel).
 Faint chevron watermark, eyebrow label, hero description — editorial.
 
 ```markdown
-<!-- @meta{layout=list-steps, class=ghost} -->
+<!-- @meta{list-steps, class=ghost} -->
 
 ## The argument, stated plainly.
 
@@ -168,7 +168,7 @@ Faint chevron watermark, eyebrow label, hero description — editorial.
 Steps string along a line.
 
 ```markdown
-<!-- @meta{layout=list-steps, class=timeline} -->
+<!-- @meta{list-steps, class=timeline} -->
 
 ## timeline strings the steps along a line.
 
@@ -185,7 +185,7 @@ Steps string along a line.
 Each step blocks as an era.
 
 ```markdown
-<!-- @meta{layout=list-steps, class=phase} -->
+<!-- @meta{list-steps, class=phase} -->
 
 ## phase blocks each step as an era.
 
@@ -202,7 +202,7 @@ Each step blocks as an era.
 Steps mark as checkpoints.
 
 ```markdown
-<!-- @meta{layout=list-steps, class=milestone lettered} -->
+<!-- @meta{list-steps, class=milestone lettered} -->
 
 ## milestone marks the steps as checkpoints.
 
@@ -219,7 +219,7 @@ Steps mark as checkpoints.
 Letters count the steps.
 
 ```markdown
-<!-- @meta{layout=list-steps, class=lettered} -->
+<!-- @meta{list-steps, class=lettered} -->
 
 ## lettered counts the steps with letters.
 
@@ -236,7 +236,7 @@ Letters count the steps.
 Stage tags prefix each step.
 
 ```markdown
-<!-- @meta{layout=list-steps, class=stage} -->
+<!-- @meta{list-steps, class=stage} -->
 
 ## stage prefixes each step with its stage tag.
 
@@ -253,7 +253,7 @@ Stage tags prefix each step.
 Numbers read as standings.
 
 ```markdown
-<!-- @meta{layout=list-steps, class=rank} -->
+<!-- @meta{list-steps, class=rank} -->
 
 ## rank reads the numbers as standings.
 
@@ -270,7 +270,7 @@ Numbers read as standings.
 Steps render as service tiers.
 
 ```markdown
-<!-- @meta{layout=list-steps, class=tier roman} -->
+<!-- @meta{list-steps, class=tier roman} -->
 
 ## tier renders the steps as service tiers.
 
@@ -287,7 +287,7 @@ Steps render as service tiers.
 Numerals count the phases.
 
 ```markdown
-<!-- @meta{layout=list-steps, class=phase roman} -->
+<!-- @meta{list-steps, class=phase roman} -->
 
 ## roman counts the phases in numerals.
 
@@ -304,7 +304,7 @@ Numerals count the phases.
 Centered, editorial: pill badges, serif titles, no connectors.
 
 ```markdown
-<!-- @meta{layout=list-steps, class=capsule} -->
+<!-- @meta{list-steps, class=capsule} -->
 
 ## Turn the framework into a habit.
 

@@ -12,7 +12,7 @@ Use to weigh two approaches against each other in body text. Add the `chosen` or
 
 **Density** aim ~20 words per item; past ~32 it reads as a wall of text — each side's case in a sentence or two.
 
-**By venue** (`venue:`, ~20 words each) it holds laptop ~5 · huddle ~4 · conference ~3 · hall ~2 items. At ~6 words each: 9 · 8 · 6 · 5. With `vertical` (~20 words): 2 · 2 · 1 · 1. Ending in a `> …` callout (~20 words): 4 · 3 · 2 · 1. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lint:deck` warns first (`capacity-scale`), and the export's `OVERFLOW` line and the Studio's ring name it. Measured at a wide @size by `tools/calibrate-capacity.js`; see engineering/decisions/2026-09-25-font-scale-fit.md.
+**By venue** (`venue:`, ~20 words each) it holds laptop ~5 · huddle ~4 · conference ~3 · hall ~2 items. At ~6 words each: 9 · 8 · 6 · 5. With `vertical` (~20 words): 2 · 2 · 1 · 1. Ending in a `> …` callout (~20 words): 4 · 3 · 2 · 1. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lattice lint` warns first (`capacity-scale`), and the export's `OVERFLOW` line and the Studio's ring name it. Measured at a wide @size by `tools/calibrate-capacity.js`; see engineering/decisions/2026-09-25-font-scale-fit.md.
 
 ### Slots
 
@@ -60,7 +60,7 @@ Under a variant, a slot changes shape:
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=compare-prose} -->
+<!-- @meta{compare-prose} -->
 
 ## Heading framing the comparison.
 
@@ -95,7 +95,7 @@ Under a variant, a slot changes shape:
 Left reads as before, right as after.
 
 ```markdown
-<!-- @meta{layout=compare-prose, class=transition} -->
+<!-- @meta{compare-prose, class=transition} -->
 
 ## transition reads left as before, right as after.
 
@@ -110,7 +110,7 @@ Left reads as before, right as after.
 Swaps the reading order.
 
 ```markdown
-<!-- @meta{layout=compare-prose, class=mirror} -->
+<!-- @meta{compare-prose, class=mirror} -->
 
 ## mirror swaps the reading order.
 
@@ -125,7 +125,7 @@ Swaps the reading order.
 Crowns the right pane the winner.
 
 ```markdown
-<!-- @meta{layout=compare-prose, class=chosen} -->
+<!-- @meta{compare-prose, class=chosen} -->
 
 ## chosen crowns the right pane the winner.
 
@@ -140,7 +140,7 @@ Crowns the right pane the winner.
 Stamps the verdict banner across the pair.
 
 ```markdown
-<!-- @meta{layout=compare-prose, class=decision} -->
+<!-- @meta{compare-prose, class=decision} -->
 
 ## decision stamps the verdict banner across the pair.
 
@@ -155,7 +155,7 @@ Stamps the verdict banner across the pair.
 Stacks the panes for longer cases.
 
 ```markdown
-<!-- @meta{layout=compare-prose, class=vertical} -->
+<!-- @meta{compare-prose, class=vertical} -->
 
 ## vertical stacks the panes for longer cases.
 
@@ -170,7 +170,7 @@ Stacks the panes for longer cases.
 Corner tags become banners.
 
 ```markdown
-<!-- @meta{layout=compare-prose, class=card-tag-band} -->
+<!-- @meta{compare-prose, class=card-tag-band} -->
 
 ## card-tag-band fills the corner tags at banner weight.
 
@@ -185,7 +185,7 @@ Corner tags become banners.
 Strikes the losing pane.
 
 ```markdown
-<!-- @meta{layout=compare-prose, class=rejected} -->
+<!-- @meta{compare-prose, class=rejected} -->
 
 ## rejected strikes the losing pane.
 
@@ -200,7 +200,7 @@ Strikes the losing pane.
 A lede above, numeral-led facet cards, a closing note below.
 
 ```markdown
-<!-- @meta{layout=compare-prose, class=axis} -->
+<!-- @meta{compare-prose, class=axis} -->
 
 ## The second axis: how far it reaches.
 

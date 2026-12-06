@@ -31,7 +31,8 @@ test('completion: `<!-- @m` offers the record, inside it its fields, then a regi
 	await expect(menu.getByRole('option', { name: /^@meta\{/ })).toBeVisible();
 	await acceptCompletion(page);
 	await expect(editorText(page)).toContainText('<!-- @meta{}');
-	await expect(menu.getByRole('option', { name: /^layout/ })).toBeVisible();
+	// Inside the record the components come first, each written as its bare word (LFM §2.3), then the fields.
+	await expect(menu.getByRole('option', { name: /^cards-grid/ })).toBeVisible();
 	await page.keyboard.type('headl');
 	await expect(menu.getByRole('option', { name: /^headline-align/ })).toBeVisible();
 	await acceptCompletion(page);

@@ -14,7 +14,7 @@ Use for the people slide — 'meet the leaders', 'your account team', the QBR ro
 
 **Density** aim ~12 words per item; past ~14 it reads as a wall of text — one clause on what this person owns, not a paragraph — and the count includes the name and the image reference beside it, so about four of the allowance is fixed cost before a word of prose.
 
-**By venue** (`venue:`, ~12 words each) it holds laptop ~6 · huddle ~3 · conference ~3 · hall ~3 items. At ~6 words each: 8 · 6 · 6 · 3. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lint:deck` warns first (`capacity-scale`), and the export's `OVERFLOW` line and the Studio's ring name it. Measured at a wide @size by `tools/calibrate-capacity.js`; see engineering/decisions/2026-09-25-font-scale-fit.md.
+**By venue** (`venue:`, ~12 words each) it holds laptop ~6 · huddle ~3 · conference ~3 · hall ~3 items. At ~6 words each: 8 · 6 · 6 · 3. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lattice lint` warns first (`capacity-scale`), and the export's `OVERFLOW` line and the Studio's ring name it. Measured at a wide @size by `tools/calibrate-capacity.js`; see engineering/decisions/2026-09-25-font-scale-fit.md.
 
 ### Slots
 
@@ -48,7 +48,7 @@ Use for the people slide — 'meet the leaders', 'your account team', the QBR ro
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=team-profile} -->
+<!-- @meta{team-profile} -->
 
 `Your account team`
 
@@ -92,7 +92,7 @@ Use for the people slide — 'meet the leaders', 'your account team', the QBR ro
 The first person takes a hero cell; the rest rank beneath.
 
 ```markdown
-<!-- @meta{layout=team-profile, class=lead} -->
+<!-- @meta{team-profile, class=lead} -->
 
 `team-profile lead`
 
@@ -121,7 +121,7 @@ The first person takes a hero cell; the rest rank beneath.
 The long roster, packed to a face, a name and a role.
 
 ```markdown
-<!-- @meta{layout=team-profile, class=bench} -->
+<!-- @meta{team-profile, class=bench} -->
 
 `team-profile bench`
 
@@ -166,7 +166,7 @@ The long roster, packed to a face, a name and a role.
 Two labeled rosters facing each other across the slide.
 
 ```markdown
-<!-- @meta{layout=team-profile, class=sides} -->
+<!-- @meta{team-profile, class=sides} -->
 
 `team-profile sides`
 
@@ -196,7 +196,7 @@ Two labeled rosters facing each other across the slide.
 One person per row, with room for a real sentence.
 
 ```markdown
-<!-- @meta{layout=team-profile, class=bio} -->
+<!-- @meta{team-profile, class=bio} -->
 
 `team-profile bio`
 

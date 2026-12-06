@@ -80,7 +80,7 @@ A slide belongs to your component when its class list names it, as in
 `<!-- @meta{layout=dateline} -->`. One component draws each slide, and the order is
 fixed, not the order of the classes: first the shipped components that draw
 with code, such as `bar`, then installed packages in name order. So
-`<!-- @meta{layout=bar, class=dateline} -->` is a bar chart. On the command line, Lattice
+`<!-- @meta{bar, class=dateline} -->` is a bar chart. On the command line, Lattice
 prints a warning that names the component that drew the slide instead.
 
 The function must return a string that holds **exactly one `<section>`**. It

@@ -228,7 +228,7 @@ export function placeImage(view: EditorView, pos: number, p: Placement): boolean
  */
 function carriedClassBefore(state: EditorState, slideIndex: number): string[] | null {
 	let carried: string[] | null = null;
-	// Since the cut only a record carries (`<!-- @meta{layout=image, carry} -->`, record note §15), and Compose keeps a
+	// Since the cut only a record carries (`<!-- @meta{image, carry} -->`, record note §15), and Compose keeps a
 	// slide's records on the node (`directives`, at its head) or, where they could not be lifted, as comments in its body.
 	eachSettingComment(state, slideIndex, (text) => {
 		for (const e of readSettingEntries(text, CLASS_VOCAB)) if (!e.spot) carried = e.value.trim().split(/\s+/).filter(Boolean);

@@ -71,8 +71,8 @@ const GALLERY = readFileSync(join(REPO, 'lib/components/math/math/math.gallery.m
  */
 function deckEndingAtCompare(source: string): string {
 	const slides = source.split(/^---$/m);
-	// The slide's record (`@meta{layout=math, class=compare}`), or the old comment.
-	const cut = slides.findIndex((s) => /<!--\s*(?:_class:\s*math compare\b|@meta\{layout=math, class=compare\b)/.test(s));
+	// The slide's record (`@meta{math, class=compare}`, or its long form `layout=math`), or the old comment.
+	const cut = slides.findIndex((s) => /<!--\s*(?:_class:\s*math compare\b|@meta\{(?:layout=)?math, class=compare\b)/.test(s));
 	if (cut < 0) throw new Error('math.gallery.md no longer has a `math compare` slide — re-point this spec');
 	return slides.slice(0, cut + 1).join('---');
 }

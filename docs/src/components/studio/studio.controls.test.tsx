@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { loadFoundry, loadStudioPanels, waitForPanels } from '@/test/panels';
+import { findPopup, findRegion, findSection, REGION } from '@/test/regions';
 import { SEL } from './lessons/lesson-kit';
 import StudioShell from './StudioShell';
 
@@ -38,8 +39,8 @@ async function clickSection(user: ReturnType<typeof userEvent.setup>, name: stri
 		await user.click(pill);
 		return;
 	}
-	await user.click(await screen.findByRole('button', { name: /all sections/ }));
-	await user.click(await screen.findByRole('menuitem', { name }));
+	await user.click(await within(await findRegion(REGION.settings)).findByRole('button', { name: /all sections/ }));
+	await user.click(await within(await findPopup('menu')).findByRole('menuitem', { name }));
 }
 
 // These flows test the full-density Studio against the original deck set. Seed a
@@ -122,7 +123,7 @@ async function setup() {
 async function openFoundry(user: ReturnType<typeof userEvent.setup>) {
 	await user.click(screen.getByRole('button', { name: 'Lattice — workspace launcher' }));
 	await user.click(await screen.findByText('Foundry'));
-	await screen.findByRole('button', { name: /Component/ }, { timeout: 15000 });
+	await within(await findRegion(REGION.main, { timeout: 15000 })).findByRole('button', { name: /Component/ }, { timeout: 15000 });
 }
 
 const CATALOG = [
@@ -143,7 +144,7 @@ describe('Studio — every top-bar control responds', () => {
 	it('the palette dropdown applies a Studio theme to the document', async () => {
 		const user = await setup();
 		await user.click(screen.getByRole('button', { name: 'Theme' }));
-		await user.click(await screen.findByRole('menuitem', { name: /burgundy/i }));
+		await user.click(await within(await findPopup('menu')).findByRole('menuitem', { name: /burgundy/i }));
 		expect(document.documentElement.getAttribute('data-palette')).toBe('burgundy');
 	});
 
@@ -165,11 +166,11 @@ describe('Studio — every top-bar control responds', () => {
 		await user.click(editor);
 		await user.paste('<!-- @meta{layout=title} -->\n\n# Acme Board Pack\n\n');
 		// The switcher (and everything else that shows a deck title) tracks it live.
-		expect(await screen.findByRole('button', { name: /Acme Board Pack/ })).toBeInTheDocument();
+		expect(await within(await findRegion(REGION.topBar)).findByRole('button', { name: /Acme Board Pack/ })).toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: /Untitled deck/ })).not.toBeInTheDocument();
 		// …and the switcher's own list agrees, not just the trigger.
 		await user.click(screen.getByRole('button', { name: /Acme Board Pack/ }));
-		expect(await within(await screen.findByRole('menu')).findByText('Acme Board Pack')).toBeInTheDocument();
+		expect(await within(await findPopup('menu')).findByText('Acme Board Pack')).toBeInTheDocument();
 		// The debounced save mirrors the heading into the index for studio.astro's
 		// pre-paint shell — and leaves the deck's creation label untouched.
 		await waitFor(() => {
@@ -192,7 +193,7 @@ describe('Studio — every top-bar control responds', () => {
 		// The prompt is prefilled with the whole heading, not the 60-char display title.
 		const prompt = vi.spyOn(window, 'prompt').mockImplementation(() => `${long} II`);
 		await user.click(screen.getByRole('button', { name: new RegExp(long.slice(0, 40)) }));
-		await user.click(await screen.findByRole('menuitem', { name: /^Rename/ }));
+		await user.click(await within(await findPopup('menu')).findByRole('menuitem', { name: /^Rename/ }));
 		expect(prompt).toHaveBeenCalledWith(expect.any(String), long);
 
 		// …and the deck's own heading carries the full new title — nothing lost off the end.
@@ -229,23 +230,23 @@ describe('Studio — every top-bar control responds', () => {
 		const editor = screen.getByLabelText('Deck source');
 		await user.click(editor);
 		await user.paste('<!-- @meta{layout=title} -->\n\n# Q4\n\nbody');
-		expect(await screen.findByRole('button', { name: /Q4/ })).toBeInTheDocument();
+		expect(await within(await findRegion(REGION.topBar)).findByRole('button', { name: /Q4/ })).toBeInTheDocument();
 
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
 		await clickSection(user, 'General');
-		const field = await screen.findByRole('textbox', { name: 'Title' });
+		const field = await within(await findSection('General')).findByRole('textbox', { name: 'Title' });
 		await user.click(field);
 		await user.type(field, 'Board pack — Q4 FY26 (final)');
 		await user.tab(); // blur commits
 
 		await waitFor(() => expect(screen.getByLabelText('Deck source').textContent).toContain('title: "Board pack — Q4 FY26 (final)"'));
-		expect(await screen.findByRole('button', { name: /Board pack — Q4 FY26 \(final\)/ })).toBeInTheDocument();
+		expect(await within(await findRegion(REGION.topBar)).findByRole('button', { name: /Board pack — Q4 FY26 \(final\)/ })).toBeInTheDocument();
 
 		// Blank CLEARS it — the key is removed and heading derivation resumes.
 		await user.clear(screen.getByRole('textbox', { name: 'Title' }));
 		await user.tab();
 		await waitFor(() => expect(screen.getByLabelText('Deck source').textContent).not.toContain('title:'));
-		expect(await screen.findByRole('button', { name: /Q4/ })).toBeInTheDocument();
+		expect(await within(await findRegion(REGION.topBar)).findByRole('button', { name: /Q4/ })).toBeInTheDocument();
 	});
 
 	it('the Deck name control preserves front matter it did not come to change', async () => {
@@ -261,7 +262,7 @@ describe('Studio — every top-bar control responds', () => {
 
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
 		await clickSection(user, 'General');
-		const field = await screen.findByRole('textbox', { name: 'Title' });
+		const field = await within(await findSection('General')).findByRole('textbox', { name: 'Title' });
 		await user.click(field);
 		await user.type(field, 'Board pack');
 		await user.tab();
@@ -273,7 +274,7 @@ describe('Studio — every top-bar control responds', () => {
 		expect(src).toContain('section { color: red; }'); // the block scalar's BODY survives
 		expect(src).toContain('tags: [alpha, beta]'); // the flow sequence is not stringified
 		expect(src).not.toContain('style: "|"'); // …and the scalar was not reduced to a literal
-		expect(await screen.findByRole('button', { name: /Board pack/ })).toBeInTheDocument();
+		expect(await within(await findRegion(REGION.topBar)).findByRole('button', { name: /Board pack/ })).toBeInTheDocument();
 	});
 
 	it('the Deck name control does not eat slide 1 when the leading `---` is a separator', async () => {
@@ -286,7 +287,7 @@ describe('Studio — every top-bar control responds', () => {
 
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
 		await clickSection(user, 'General');
-		const field = await screen.findByRole('textbox', { name: 'Title' });
+		const field = await within(await findSection('General')).findByRole('textbox', { name: 'Title' });
 		await user.click(field);
 		await user.type(field, 'Board pack');
 		await user.tab();
@@ -308,10 +309,10 @@ describe('Studio — every top-bar control responds', () => {
 		await user.paste('---\ntitle: Board pack — Q4 FY26 (final)\n---\n\n<!-- @meta{layout=title} -->\n\n# Q4\n\nbody');
 
 		// The switcher trigger carries the override, not the cover heading.
-		const trigger = await screen.findByRole('button', { name: /Board pack — Q4 FY26 \(final\)/ });
+		const trigger = await within(await findRegion(REGION.topBar)).findByRole('button', { name: /Board pack — Q4 FY26 \(final\)/ });
 		const prompt = vi.spyOn(window, 'prompt').mockImplementation(() => 'Board pack — Q4 FY26 (v3)');
 		await user.click(trigger);
-		await user.click(await screen.findByRole('menuitem', { name: /^Rename/ }));
+		await user.click(await within(await findPopup('menu')).findByRole('menuitem', { name: /^Rename/ }));
 		// Prefilled with the RAW override, and the prompt says what it is about to rewrite.
 		expect(prompt).toHaveBeenCalledWith(expect.stringMatching(/front matter/), 'Board pack — Q4 FY26 (final)');
 
@@ -351,7 +352,7 @@ describe('Studio — every top-bar control responds', () => {
 		}
 		await user.upload(input, file);
 		// The new deck is created, titled from the first heading, and made active.
-		expect(await screen.findByRole('button', { name: /Acme Annual Review/ })).toBeInTheDocument();
+		expect(await within(await findRegion(REGION.topBar)).findByRole('button', { name: /Acme Annual Review/ })).toBeInTheDocument();
 		expect(screen.getByLabelText('Deck source').textContent).toMatch(/Acme Annual Review/);
 	});
 
@@ -385,7 +386,7 @@ describe('Studio — every top-bar control responds', () => {
 		await user.click(within(document.querySelector('nav[aria-label="Slide navigator"]') as HTMLElement).getByRole('button', { name: 'Slide actions' }));
 		// An explicit budget: on a loaded runner the menu took longer than Testing Library's 1000 ms default and ejected
 		// #2978 from the merge queue (engineering/gotchas/ci.md, the cold-boundary waits).
-		await user.click(await screen.findByRole('menuitem', { name }, { timeout: 5000 }));
+		await user.click(await within(await findPopup('menu', undefined, { timeout: 5000 })).findByRole('menuitem', { name }, { timeout: 5000 }));
 	};
 
 	it('the strip adds (via the gallery), duplicates, and deletes slides', async () => {
@@ -402,7 +403,7 @@ describe('Studio — every top-bar control responds', () => {
 		await user.click(screen.getByRole('button', { name: 'New slide after' }));
 		// "New slide" — the door and the gallery it opens say the same thing (#1654). Five
 		// names for one door was the defect; this assertion is what stops it drifting apart again.
-		const addDialog = await screen.findByRole('dialog', { name: 'New slide' });
+		const addDialog = await findPopup('dialog', { name: 'New slide' });
 		await user.click(within(addDialog).getByRole('button', { name: /Insert Blank/i }));
 		expect(railCount()).toBe(start + 1);
 		// Duplicate → grows again.
@@ -573,7 +574,7 @@ describe('Studio — every top-bar control responds', () => {
 		expect(screen.queryByRole('button', { name: 'New slide after' })).toBeNull();
 		await user.click(screen.getByRole('button', { name: 'New slide' }));
 		await user.click(screen.getByRole('button', { name: 'New slide before' }));
-		const dialog = await screen.findByRole('dialog', { name: 'New slide' });
+		const dialog = await findPopup('dialog', { name: 'New slide' });
 		expect(dialog.textContent).toMatch(/add it before “/);
 		await user.click(within(dialog).getByRole('button', { name: /Insert Blank/i }));
 		await waitFor(() => expect(firstHeading()).not.toBe(before));
@@ -594,7 +595,7 @@ describe('Studio — every top-bar control responds', () => {
 		expect(launchers[0].getAttribute('data-new-slide')).toBe('fab');
 		await user.click(launchers[0]);
 		await user.click(screen.getByRole('button', { name: 'New slide after' }));
-		const dialog = await screen.findByRole('dialog', { name: 'New slide' });
+		const dialog = await findPopup('dialog', { name: 'New slide' });
 		// Search narrows to the quote component; clicking its tile adds a slide.
 		await user.type(within(dialog).getByPlaceholderText(/Search/i), 'quote');
 		await user.click(await within(dialog).findByText('quote'));
@@ -613,7 +614,7 @@ describe('Studio — every top-bar control responds', () => {
 		await user.click(document.querySelector<HTMLElement>(SEL.addSlide) as HTMLElement);
 		expect(found(SEL.addAfter), 'SEL.addAfter').toBe(true);
 		await user.click(document.querySelector<HTMLElement>(SEL.addAfter) as HTMLElement);
-		await screen.findByRole('dialog', { name: 'New slide' });
+		await findPopup('dialog', { name: 'New slide' });
 		for (const key of ['pickerBlank', 'pickerSearch'] as const) expect(found(SEL[key]), `SEL.${key}`).toBe(true);
 	});
 
@@ -649,12 +650,12 @@ describe('Studio — every top-bar control responds', () => {
 		// dialog back at desktop, that is a decision, and it should fail here first.
 		expect(await screen.findByPlaceholderText(/Search or run a command/i)).toBeInTheDocument();
 		expect(screen.queryByRole('dialog', { name: /Studio commands/i })).toBeNull();
-		await user.click(within(await screen.findByRole('listbox')).getByText(/Foundry/));
+		await user.click(within(await findPopup('listbox')).getByText(/Foundry/));
 		// The same cold Foundry import `openFoundry` waits out, so its budget: the 1000 ms default ran out once under load.
 		expect(await screen.findByPlaceholderText(/Describe a look/i, undefined, { timeout: 15000 })).toBeInTheDocument();
 		// Re-open and pick a theme command.
 		await user.keyboard('{Meta>}k{/Meta}');
-		await user.click(within(await screen.findByRole('listbox')).getByText('cuoio'));
+		await user.click(within(await findPopup('listbox')).getByText('cuoio'));
 		expect(document.documentElement.getAttribute('data-palette')).toBe('cuoio');
 	});
 });
@@ -675,7 +676,7 @@ describe('Studio — Mastro + editor controls respond', () => {
 		// `getAllByRole` right after the count passed on an idle machine and failed in a loaded
 		// full `npx vitest run` (#2475's followup). Same explicit budget as `editorReady`, and for
 		// the same reason: under load the wait is CPU, not a state update.
-		const [fixAll] = await screen.findAllByRole('button', { name: 'Fix all' }, { timeout: 15000 });
+		const [fixAll] = await within(await findRegion(REGION.assistant, { timeout: 15000 })).findAllByRole('button', { name: 'Fix all' }, { timeout: 15000 });
 		await user.click(fixAll);
 		await waitFor(() => expect(screen.queryByText(/\d+ issue/)).not.toBeInTheDocument(), { timeout: 15000 });
 	});
@@ -690,7 +691,7 @@ describe('Studio — Mastro + editor controls respond', () => {
 		// …it lands as a real `lenses:` block and the row shows it starts EMPTY — hidden from readers
 		// until the author tags slides in and approves (the human-in-the-loop gate). The new row
 		// auto-expands, so its guidance + gated Approve are visible immediately.
-		const row = await screen.findByRole('button', { name: /Bottom line/ });
+		const row = await within(await findRegion(REGION.assistant)).findByRole('button', { name: /Bottom line/ });
 		expect(row).toHaveTextContent(/Empty/);
 		expect(await screen.findByText(/No slides yet/i)).toBeInTheDocument();
 		// An empty view can't be approved — the Approve action is withheld.
@@ -701,7 +702,7 @@ describe('Studio — Mastro + editor controls respond', () => {
 		const user = await setup();
 		// Chat is its own panel now (own toolbar icon) — no tab-switching.
 		fireEvent.click(screen.getByRole('button', { name: 'Toggle Chat' }));
-		const box = await screen.findByRole('textbox', { name: 'Message Mastro' });
+		const box = await within(await findRegion(REGION.assistant)).findByRole('textbox', { name: 'Message Mastro' });
 		await user.type(box, 'Tighten slide 1');
 		await user.click(screen.getByRole('button', { name: 'Send' }));
 		// The user turn is in the thread…
@@ -716,7 +717,7 @@ describe('Studio — Mastro + editor controls respond', () => {
 		// The Coach's value is deterministic (Coach-vs-Converse): the "quick reads" chips
 		// compute a result card from the deck with NO model — they must work offline, not
 		// point at Workspace. (The model-gated AI fix is what degrades; covered elsewhere.)
-		await user.click(await screen.findByRole('button', { name: 'Structure' }));
+		await user.click(await within(await findRegion(REGION.assistant)).findByRole('button', { name: 'Structure' }));
 		// A BARE wait, on the suite's considered 3000ms default. It used to carry a private
 		// 5000ms budget, and that budget was the tell rather than the fix: no budget can rescue
 		// a card that has been REMOVED, and this one was — the debounced deck assessment landed
@@ -773,7 +774,7 @@ describe('Studio — Foundry + Present dock respond', () => {
 		await user.click(screen.getByRole('button', { name: 'Fields' }));
 		// Bucket is a shadcn (Radix) Select now — open it and assert the checked option.
 		await user.click(screen.getByRole('combobox', { name: 'Bucket' }));
-		expect(await screen.findByRole('option', { name: 'comparison', selected: true })).toBeInTheDocument();
+		expect(await within(await findPopup('listbox')).findByRole('option', { name: 'comparison', selected: true })).toBeInTheDocument();
 	});
 
 	it('Foundry derives a REAL token contract + palette audit from the engine', async () => {
@@ -801,7 +802,7 @@ describe('Studio — Foundry + Present dock respond', () => {
 	it('Present Play/Pause toggles and shows the live teleprompter', async () => {
 		const user = await setup();
 		await user.click(screen.getByRole('button', { name: 'Present' }));
-		const dialog = await screen.findByRole('dialog', { name: 'Present' });
+		const dialog = await findPopup('dialog', { name: 'Present' });
 		// One Play (2026-07-12 redesign): narrates + advances. Captions run even muted.
 		const dock = within(dialog).getByRole('button', { name: 'Play the presentation' });
 		await user.click(dock);
@@ -818,7 +819,7 @@ describe('Studio — Foundry + Present dock respond', () => {
 	it('Present → Rehearse mode (Practice) surfaces pacing + coaching', async () => {
 		const user = await setup();
 		await user.click(screen.getByRole('button', { name: 'Present' }));
-		const dialog = await screen.findByRole('dialog', { name: 'Present' });
+		const dialog = await findPopup('dialog', { name: 'Present' });
 		const d = within(dialog);
 		await user.click(d.getByRole('button', { name: 'Rehearse' }));
 		// The transport becomes a rehearsal clock, with an on-pace indicator.
@@ -839,8 +840,8 @@ describe('Studio — Inspector controls respond', () => {
 		// The Look group's grouped theme dropdown (Automatic / Curated / AA / More)
 		// now writes the DECK's own `theme:` front matter — the website palette (the
 		// chrome's `data-palette`) is untouched.
-		await user.click(await screen.findByRole('combobox', { name: 'Choose deck theme' }));
-		await user.click(await screen.findByRole('option', { name: /^Cuoio/ }));
+		await user.click(await within(await findSection('Look')).findByRole('combobox', { name: 'Choose deck theme' }));
+		await user.click(await within(await findPopup('listbox')).findByRole('option', { name: /^Cuoio/ }));
 		expect(screen.getByLabelText('Deck source').textContent).toMatch(/theme:\s*cuoio/);
 		expect(document.documentElement.getAttribute('data-palette')).toBe(sitePaletteBefore);
 	});
@@ -848,21 +849,21 @@ describe('Studio — Inspector controls respond', () => {
 	it('the Inspector deck-theme dropdown surfaces the AA color-blind-safe palettes', async () => {
 		const user = await setup();
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
-		await user.click(await screen.findByRole('combobox', { name: 'Choose deck theme' }));
+		await user.click(await within(await findSection('Look')).findByRole('combobox', { name: 'Choose deck theme' }));
 		// An a11y/CVD palette is selectable and pins to the deck.
-		await user.click(await screen.findByRole('option', { name: /Deuteranopia/ }));
+		await user.click(await within(await findPopup('listbox')).findByRole('option', { name: /Deuteranopia/ }));
 		expect(screen.getByLabelText('Deck source').textContent).toMatch(/theme:\s*a11y-deuteranopia/);
 	});
 
 	it('the Inspector deck-theme "Auto" clears the deck theme (follows the site)', async () => {
 		const user = await setup();
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
-		await user.click(await screen.findByRole('combobox', { name: 'Choose deck theme' }));
-		await user.click(await screen.findByRole('option', { name: /^Cuoio/ }));
+		await user.click(await within(await findSection('Look')).findByRole('combobox', { name: 'Choose deck theme' }));
+		await user.click(await within(await findPopup('listbox')).findByRole('option', { name: /^Cuoio/ }));
 		expect(screen.getByLabelText('Deck source').textContent).toMatch(/theme:\s*cuoio/);
-		await user.click(await screen.findByRole('combobox', { name: 'Choose deck theme' }));
+		await user.click(await within(await findSection('Look')).findByRole('combobox', { name: 'Choose deck theme' }));
 		// The compact auto row reads "Auto" now (was "Automatic — match site").
-		await user.click(await screen.findByRole('option', { name: /Auto/ }));
+		await user.click(await within(await findPopup('listbox')).findByRole('option', { name: /Auto/ }));
 		expect(screen.getByLabelText('Deck source').textContent).not.toMatch(/theme:\s*cuoio/);
 	});
 
@@ -870,7 +871,7 @@ describe('Studio — Inspector controls respond', () => {
 		const user = await setup();
 		document.documentElement.setAttribute('data-mode', 'light');
 		// The top-bar mode toggle flips the document's data-mode (light-dark() resolves off it).
-		await user.click((await screen.findAllByRole('button', { name: 'Switch to dark mode' }))[0]);
+		await user.click((await within(await findRegion(REGION.topBar)).findAllByRole('button', { name: 'Switch to dark mode' }))[0]);
 		expect(document.documentElement.getAttribute('data-mode')).toBe('dark');
 	});
 
@@ -880,7 +881,7 @@ describe('Studio — Inspector controls respond', () => {
 		// Inspector), opened from the editor row, under the Notes tab.
 		await user.click(screen.getByRole('button', { name: 'Slide settings' }));
 		await clickSection(user, 'Notes');
-		const notes = await screen.findByRole('textbox', { name: 'Speaker notes for this slide' });
+		const notes = await within(await findSection('Notes')).findByRole('textbox', { name: 'Speaker notes for this slide' });
 		await user.click(notes);
 		await user.type(notes, 'Open on the room, then the number.');
 		await user.tab(); // blur commits the note
@@ -893,7 +894,7 @@ describe('Studio — Inspector controls respond', () => {
 		// deck setting), opened from the top-bar "Version history" button.
 		await user.click(screen.getByRole('button', { name: 'Version history' }));
 		// Save the current deck as a version.
-		await user.click(await screen.findByRole('button', { name: /Save a version/ }));
+		await user.click(await within(await findPopup('dialog')).findByRole('button', { name: /Save a version/ }));
 		expect(await screen.findByText('Saved version')).toBeInTheDocument();
 		// The sheet is modal — close it to edit the deck behind it.
 		await user.keyboard('{Escape}');
@@ -904,7 +905,7 @@ describe('Studio — Inspector controls respond', () => {
 		expect(screen.getByLabelText('Deck source').textContent).toMatch(/TOTALLY DIFFERENT/);
 		// Reopen history and restore — the saved content comes back.
 		await user.click(screen.getByRole('button', { name: 'Version history' }));
-		await user.click(await screen.findByRole('button', { name: 'Restore' }));
+		await user.click(await within(await findPopup('dialog')).findByRole('button', { name: 'Restore' }));
 		expect(screen.getByLabelText('Deck source').textContent).not.toMatch(/TOTALLY DIFFERENT/);
 		expect(screen.getByLabelText('Deck source').textContent).toMatch(/Q3 Board Review/);
 	});
@@ -917,7 +918,7 @@ describe('Studio — Inspector controls respond', () => {
 		// them, and it bumps by default so a replacement path added later fails safe.
 		const user = await setup();
 		await user.click(screen.getByRole('button', { name: 'Version history' }));
-		await user.click(await screen.findByRole('button', { name: /Save a version/ }));
+		await user.click(await within(await findPopup('dialog')).findByRole('button', { name: /Save a version/ }));
 		await screen.findByText('Saved version');
 		await user.keyboard('{Escape}');
 
@@ -929,7 +930,7 @@ describe('Studio — Inspector controls respond', () => {
 		expect(afterTyping, 'the stub must actually receive a deckId').not.toBeNull();
 
 		await user.click(screen.getByRole('button', { name: 'Version history' }));
-		await user.click(await screen.findByRole('button', { name: 'Restore' }));
+		await user.click(await within(await findPopup('dialog')).findByRole('button', { name: 'Restore' }));
 		await waitFor(() => expect(liveDeckId()).not.toBe(afterTyping));
 	});
 
@@ -945,7 +946,7 @@ describe('Studio — Inspector controls respond', () => {
 		const user = await setup();
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
 		await clickSection(user, 'Chrome');
-		const sw = await screen.findByRole('switch', { name: 'Pagination' });
+		const sw = await within(await findSection('Chrome')).findByRole('switch', { name: 'Pagination' });
 		// On by default (no front-matter); turning it off writes `pagination: false`.
 		expect(sw).toBeChecked();
 		await user.click(sw);
@@ -972,7 +973,7 @@ describe('Studio — Inspector controls respond', () => {
 		const user = await setup();
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
 		await clickSection(user, 'Chrome');
-		const sw = await screen.findByRole('switch', { name: 'Pagination' });
+		const sw = await within(await findSection('Chrome')).findByRole('switch', { name: 'Pagination' });
 		await user.click(sw);
 		expect(screen.getByLabelText('Deck source').textContent).toMatch(/pagination:\s*false/);
 		// The change surfaces a one-click Undo, labeled by what changed.
@@ -990,7 +991,7 @@ describe('Studio — Inspector controls respond', () => {
 		const user = await setup();
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
 		await clickSection(user, 'Chrome');
-		await user.click(await screen.findByRole('switch', { name: 'Pagination' }));
+		await user.click(await within(await findSection('Chrome')).findByRole('switch', { name: 'Pagination' }));
 		expect(await findToastUndo()).toBeInTheDocument();
 		// Edit the source AFTER the settings change — the pending Undo must bow out so it
 		// can never revert (clobber) this edit. A whole-document restore would lose it.
@@ -1007,7 +1008,7 @@ describe('Studio — Inspector controls respond', () => {
 		await clickSection(user, 'Chrome');
 		// Header & footer are text DECLARATIONS, not toggles: typing text (committed
 		// on blur) writes the directive; clearing the field removes it again.
-		const header = await screen.findByRole('textbox', { name: 'Header' });
+		const header = await within(await findSection('Chrome')).findByRole('textbox', { name: 'Header' });
 		await user.click(header);
 		await user.type(header, 'Acme — Q3');
 		await user.tab(); // blur commits
@@ -1029,7 +1030,7 @@ describe('Studio — Inspector controls respond', () => {
 		const user = await setup();
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
 		await clickSection(user, 'Chrome');
-		const sw = await screen.findByRole('switch', { name: 'Progress Track' });
+		const sw = await within(await findSection('Chrome')).findByRole('switch', { name: 'Progress Track' });
 		// Rail is ON by default (no `progress-track:` line) — so the switch reads checked.
 		expect(sw).toBeChecked();
 		// Turning it OFF writes the `off` word on the rail's one line (lib/core/resolve-progress-track.js).
@@ -1046,8 +1047,8 @@ describe('Studio — Inspector controls respond', () => {
 		const user = await setup();
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
 		// The Size control lists the real @size tokens; picking one writes it.
-		await user.click(await screen.findByRole('combobox', { name: 'Choose deck size' }));
-		await user.click(await screen.findByRole('option', { name: /Square/ }));
+		await user.click(await within(await findSection('Look')).findByRole('combobox', { name: 'Choose deck size' }));
+		await user.click(await within(await findPopup('listbox')).findByRole('option', { name: /Square/ }));
 		expect(screen.getByLabelText('Deck source').textContent).toMatch(/size:\s*square/);
 	});
 
@@ -1077,8 +1078,8 @@ describe('Studio — Inspector controls respond', () => {
 	it('the Size control preserves front matter it did not come to change', async () => {
 		const user = await setup();
 		await pasteRichDeck(user);
-		await user.click(await screen.findByRole('combobox', { name: 'Choose deck size' }));
-		await user.click(await screen.findByRole('option', { name: /Square/ }));
+		await user.click(await within(await findSection('Look')).findByRole('combobox', { name: 'Choose deck size' }));
+		await user.click(await within(await findPopup('listbox')).findByRole('option', { name: /Square/ }));
 		expect(screen.getByLabelText('Deck source').textContent).toMatch(/size:\s*square/);
 		expectFrontMatterIntact('Size');
 	});
@@ -1089,8 +1090,8 @@ describe('Studio — Inspector controls respond', () => {
 		// the edited key to the end — so the position is part of the claim, not decoration.
 		const user = await setup();
 		await pasteRichDeck(user);
-		await user.click(await screen.findByRole('combobox', { name: 'Choose deck theme' }));
-		await user.click(await screen.findByRole('option', { name: /^Cuoio/ }));
+		await user.click(await within(await findSection('Look')).findByRole('combobox', { name: 'Choose deck theme' }));
+		await user.click(await within(await findPopup('listbox')).findByRole('option', { name: /^Cuoio/ }));
 		const src = screen.getByLabelText('Deck source').textContent ?? '';
 		expect(src).toMatch(/theme:\s*cuoio/);
 		expectFrontMatterIntact('Deck theme');
@@ -1105,7 +1106,7 @@ describe('Studio — Inspector controls respond', () => {
 		const user = await setup();
 		await pasteRichDeck(user);
 		await clickSection(user, 'Chrome');
-		const header = await screen.findByRole('textbox', { name: 'Header' });
+		const header = await within(await findSection('Chrome')).findByRole('textbox', { name: 'Header' });
 		await user.click(header);
 		await user.type(header, 'Acme — Q3');
 		await user.tab(); // blur commits
@@ -1118,7 +1119,7 @@ describe('Studio — Inspector controls respond', () => {
 		const user = await setup();
 		await pasteRichDeck(user);
 		await clickSection(user, 'Chrome');
-		await user.click(await screen.findByRole('switch', { name: 'Progress Track' }));
+		await user.click(await within(await findSection('Chrome')).findByRole('switch', { name: 'Progress Track' }));
 		expect(screen.getByLabelText('Deck source').textContent).toContain('progress-track: off');
 		expectFrontMatterIntact('Section rail');
 	});
@@ -1133,7 +1134,7 @@ describe('Studio — Inspector controls respond', () => {
 		const user = await setup();
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
 		await clickSection(user, 'General');
-		const field = await screen.findByRole('textbox', { name: /^Title$/ });
+		const field = await within(await findSection('General')).findByRole('textbox', { name: /^Title$/ });
 		const label = document.querySelector(`label[for="${field.id}"]`);
 		expect(label).not.toBeNull();
 
@@ -1173,12 +1174,12 @@ describe('Studio — Inspector controls respond', () => {
 		await clickSection(user, 'General');
 		// The Debug overlay control lists every value; picking the verbose variant writes
 		// `debug: on-always verbose`, and its Auto head (Off) removes the key again.
-		await user.click(await screen.findByRole('combobox', { name: 'Debug overlay' }));
-		await user.click(await screen.findByRole('option', { name: 'Always on · verbose' }));
+		await user.click(await within(await findSection('General')).findByRole('combobox', { name: 'Debug overlay' }));
+		await user.click(await within(await findPopup('listbox')).findByRole('option', { name: 'Always on · verbose' }));
 		// A multi-word value is YAML-quoted; the parser + lint both strip the quotes.
 		expect(screen.getByLabelText('Deck source').textContent).toMatch(/debug:\s*"?on-always verbose"?/);
-		await user.click(await screen.findByRole('combobox', { name: 'Debug overlay' }));
-		await user.click(await screen.findByRole('option', { name: 'Auto — Off' }));
+		await user.click(await within(await findSection('General')).findByRole('combobox', { name: 'Debug overlay' }));
+		await user.click(await within(await findPopup('listbox')).findByRole('option', { name: 'Auto — Off' }));
 		expect(screen.getByLabelText('Deck source').textContent).not.toMatch(/debug:/);
 	});
 
@@ -1188,8 +1189,8 @@ describe('Studio — Inspector controls respond', () => {
 		const user = await setup();
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
 		await clickSection(user, 'General');
-		await user.click(await screen.findByRole('combobox', { name: 'Debug overlay' }));
-		await user.click(await screen.findByRole('option', { name: 'Always on · verbose' }));
+		await user.click(await within(await findSection('General')).findByRole('combobox', { name: 'Debug overlay' }));
+		await user.click(await within(await findPopup('listbox')).findByRole('option', { name: 'Always on · verbose' }));
 		expect(screen.getByLabelText('Deck source').textContent).toMatch(/debug:/);
 		const reset = screen.getByRole('button', { name: 'Reset deck settings' });
 		await waitFor(() => expect(reset).not.toHaveAttribute('aria-disabled'));
@@ -1221,8 +1222,8 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 	}
 	/** Pick `option` from the CatalogSelect named `name`. */
 	async function pick(user: Awaited<ReturnType<typeof setup>>, name: string, option: RegExp | string) {
-		await user.click(await screen.findByRole('combobox', { name }));
-		await user.click(await screen.findByRole('option', { name: option }));
+		await user.click(await within(await findRegion(REGION.settings)).findByRole('combobox', { name }));
+		await user.click(await within(await findPopup('listbox')).findByRole('option', { name: option }));
 	}
 
 	it('Marks writes and clears the `chart-finish:` key', async () => {
@@ -1258,7 +1259,7 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 				if (seen.includes(name)) continue;
 				seen.push(name);
 				await user.click(box);
-				const labels = (await screen.findAllByRole('option')).map((o) => (o.textContent ?? '').trim());
+				const labels = (await within(await findPopup('listbox')).findAllByRole('option')).map((o) => (o.textContent ?? '').trim());
 				expect(labels[0], `${name}: the first row`).toMatch(/^Auto — \S/);
 				expect(labels.filter((l) => /^Auto\b/.test(l)), `${name}: one Auto row`).toHaveLength(1);
 				// Theme and language Auto FOLLOW a live source (the website theme, the workspace
@@ -1286,7 +1287,7 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 		// The four modifiers are meaningless without a logo, so an empty deck must not
 		// open this tab on four dead rows.
 		expect(screen.queryByRole('combobox', { name: 'Choose logo show on' })).not.toBeInTheDocument();
-		const field = await screen.findByRole('textbox', { name: 'Logo' });
+		const field = await within(await findSection('Chrome')).findByRole('textbox', { name: 'Logo' });
 		// `paste`, not `type`: every keystroke re-renders the whole Inspector, so typing a
 		// 16-character path is ~16 full renders and made this the slowest case in the file —
 		// enough to time out under a loaded suite. The commit path is the same (blur).
@@ -1314,7 +1315,7 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 	it('the Meta line writes `meta:`, and clearing the field removes the key', async () => {
 		const user = await setup();
 		await openDeckTab(user, 'Chrome');
-		const field = await screen.findByRole('textbox', { name: 'Meta' });
+		const field = await within(await findSection('Chrome')).findByRole('textbox', { name: 'Meta' });
 		await user.click(field);
 		await user.paste('Q3 FY26 · Board review');
 		await user.tab();
@@ -1331,7 +1332,7 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 		await waitFor(() => expect(source()).toMatch(/split: rule/));
 
 		// `glossary:` writes the canonical `auto`, not `on`/`true`.
-		await user.click(await screen.findByRole('switch', { name: 'Auto-glossary' }));
+		await user.click(await within(await findSection('General')).findByRole('switch', { name: 'Auto-glossary' }));
 		await waitFor(() => expect(source()).toMatch(/glossary: auto/));
 	});
 
@@ -1350,7 +1351,7 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 		// taken it with it.
 		const user = await setup();
 		await openDeckTab(user, 'Chrome');
-		expect(await screen.findByRole('switch', { name: 'Progress Track' })).toBeTruthy();
+		expect(await within(await findSection('Chrome')).findByRole('switch', { name: 'Progress Track' })).toBeTruthy();
 	});
 
 	it('the Default slide class field never shows or eats the Section rail token', async () => {
@@ -1361,10 +1362,10 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 		await user.paste('---\nclass: no-progress\n---\n\n# Deck\n');
 		await openDeckTab(user, 'Chrome');
 		// The old spelling still reads as OFF.
-		expect(await screen.findByRole('switch', { name: 'Progress Track' })).not.toBeChecked();
+		expect(await within(await findSection('Chrome')).findByRole('switch', { name: 'Progress Track' })).not.toBeChecked();
 
 		await clickSection(user, 'General');
-		const field = await screen.findByRole('textbox', { name: 'Class' });
+		const field = await within(await findSection('General')).findByRole('textbox', { name: 'Class' });
 		expect((field as HTMLInputElement).value).toBe(''); // the rail's token is not shown
 		await user.click(field);
 		await user.type(field, 'no-note');
@@ -1375,7 +1376,7 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 
 		// Flipping the rail back on clears the old spelling, and writes nothing: on is the default.
 		await clickSection(user, 'Chrome');
-		await user.click(await screen.findByRole('switch', { name: 'Progress Track' }));
+		await user.click(await within(await findSection('Chrome')).findByRole('switch', { name: 'Progress Track' }));
 		await waitFor(() => expect(source()).not.toMatch(/no-progress/));
 		expect(source()).toMatch(/class: no-note/);
 		expect(source()).not.toMatch(/progress-track/);
@@ -1412,7 +1413,7 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
 		// Look is the open tab, so the Speech tab's Pace row is not rendered at all.
 		expect(screen.queryByLabelText('Choose pace')).toBeNull();
-		await user.click(await screen.findByRole('button', { name: 'Search deck settings' }));
+		await user.click(await within(await findRegion(REGION.settings)).findByRole('button', { name: 'Search deck settings' }));
 		await user.type(screen.getByRole('textbox', { name: 'Search deck settings' }), 'pace');
 		expect(await screen.findByLabelText('Choose pace')).toBeInTheDocument();
 		// …and Look's own rows are gone, because "pace" is not any of their words.
@@ -1422,7 +1423,7 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 	it('a term the label does not spell still finds its row (the `find` synonyms)', async () => {
 		const user = await setup();
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
-		await user.click(await screen.findByRole('button', { name: 'Search deck settings' }));
+		await user.click(await within(await findRegion(REGION.settings)).findByRole('button', { name: 'Search deck settings' }));
 		// Nothing in the Chrome tab is CALLED "page numbers" any more — the row is Pagination, and its old name is a search word.
 		await user.type(screen.getByRole('textbox', { name: 'Search deck settings' }), 'page numbers');
 		expect(await screen.findByLabelText('Pagination')).toBeInTheDocument();
@@ -1431,7 +1432,7 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 	it('matching a SECTION shows it entire, not the rows that repeat the word', async () => {
 		const user = await setup();
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
-		await user.click(await screen.findByRole('button', { name: 'Search deck settings' }));
+		await user.click(await within(await findRegion(REGION.settings)).findByRole('button', { name: 'Search deck settings' }));
 		await user.type(screen.getByRole('textbox', { name: 'Search deck settings' }), 'motion');
 		// "Speed" says nothing about motion; its section does, so it stays with its siblings.
 		expect(await screen.findByLabelText('Choose motion speed')).toBeInTheDocument();
@@ -1441,7 +1442,7 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 	it('closing the search restores the panel and the tabs', async () => {
 		const user = await setup();
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
-		await user.click(await screen.findByRole('button', { name: 'Search deck settings' }));
+		await user.click(await within(await findRegion(REGION.settings)).findByRole('button', { name: 'Search deck settings' }));
 		await user.type(screen.getByRole('textbox', { name: 'Search deck settings' }), 'pace');
 		expect(screen.queryByRole('tab', { name: 'Look' })).toBeNull();
 		// One trailing ✕, and with text in the field its job is CLEAR — so leaving takes two
@@ -1452,7 +1453,7 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 		expect(screen.getByRole('textbox', { name: 'Search deck settings' })).toBeInTheDocument();
 		await user.click(screen.getByRole('button', { name: 'Close search' }));
 		expect(screen.queryByRole('textbox', { name: 'Search deck settings' })).toBeNull();
-		expect(await screen.findByRole('tab', { name: 'Look' })).toBeInTheDocument();
+		expect(await within(await findRegion(REGION.settings)).findByRole('tab', { name: 'Look' })).toBeInTheDocument();
 		expect(screen.getByLabelText('Choose deck theme')).toBeInTheDocument();
 		expect(screen.queryByLabelText('Choose pace')).toBeNull();
 	});
@@ -1460,7 +1461,7 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 	it('the list view drops the tabs and renders every section at once', async () => {
 		const user = await setup();
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
-		await user.click(await screen.findByRole('button', { name: 'List — every section in one scroll' }));
+		await user.click(await within(await findRegion(REGION.settings)).findByRole('button', { name: 'List — every section in one scroll' }));
 		expect(screen.queryByRole('tab', { name: 'Look' })).toBeNull();
 		// One control from each end of the strip — Look's first row and Speech's.
 		expect(await screen.findByLabelText('Choose deck theme')).toBeInTheDocument();
@@ -1491,28 +1492,28 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 		// whose rows it was never about, for a reason the author has already forgotten.
 		const user = await setup();
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
-		await user.click(await screen.findByRole('button', { name: 'Search deck settings' }));
+		await user.click(await within(await findRegion(REGION.settings)).findByRole('button', { name: 'Search deck settings' }));
 		await user.type(screen.getByRole('textbox', { name: 'Search deck settings' }), 'pace');
 		expect(await screen.findByLabelText('Choose pace')).toBeInTheDocument();
 
 		// Switch scope: the field is now the SLIDE's, and it is empty.
 		await user.click(screen.getByRole('button', { name: 'Slide settings' }));
 		expect(screen.queryByRole('textbox', { name: 'Search deck settings' })).toBeNull();
-		await user.click(await screen.findByRole('button', { name: 'Search slide settings' }));
+		await user.click(await within(await findRegion(REGION.settings)).findByRole('button', { name: 'Search slide settings' }));
 		expect((screen.getByRole('textbox', { name: 'Search slide settings' }) as HTMLInputElement).value).toBe('');
 
 		// …and the deck's query is still its own when we go back.
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
-		expect((await screen.findByRole('textbox', { name: 'Search deck settings' }) as HTMLInputElement).value).toBe('pace');
+		expect((await within(await findRegion(REGION.settings)).findByRole('textbox', { name: 'Search deck settings' }) as HTMLInputElement).value).toBe('pace');
 	});
 
 	it('the view choice persists, and is ONE choice for both scopes', async () => {
 		const user = await setup();
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
-		await user.click(await screen.findByRole('button', { name: 'List — every section in one scroll' }));
+		await user.click(await within(await findRegion(REGION.settings)).findByRole('button', { name: 'List — every section in one scroll' }));
 		expect(localStorage.getItem('lattice-studio-settings-view')).toContain('list');
 		// The slide scope opens in the same view — it is the shell's state, not the panel's.
 		await user.click(screen.getByRole('button', { name: 'Slide settings' }));
-		expect(await screen.findByRole('button', { name: 'List — every section in one scroll' })).toHaveAttribute('aria-pressed', 'true');
+		expect(await within(await findRegion(REGION.settings)).findByRole('button', { name: 'List — every section in one scroll' })).toHaveAttribute('aria-pressed', 'true');
 	});
 });

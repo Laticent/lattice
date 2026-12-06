@@ -11,7 +11,7 @@ bullet is an assertion about that render:
 ## a record on its own line draws a poster figure
 
 ```markdown
-<!-- @meta{layout=video} -->
+<!-- @meta{video} -->
 
 ## Watch the tour
 
@@ -28,7 +28,7 @@ bullet is an assertion about that render:
 ## a Vimeo address draws a Vimeo poster
 
 ```markdown
-<!-- @meta{layout=video} -->
+<!-- @meta{video} -->
 
 ## Watch the film
 
@@ -43,7 +43,7 @@ bullet is an assertion about that render:
 ## a TikTok address keeps the author's own link
 
 ```markdown
-<!-- @meta{layout=video} -->
+<!-- @meta{video} -->
 
 ## Watch the clip
 
@@ -58,7 +58,7 @@ bullet is an assertion about that render:
 ## an Instagram reel draws an Instagram poster
 
 ```markdown
-<!-- @meta{layout=video} -->
+<!-- @meta{video} -->
 
 ## Watch the reel
 
@@ -73,7 +73,7 @@ bullet is an assertion about that render:
 ## every YouTube spelling resolves to one watch address
 
 ```markdown
-<!-- @meta{layout=video} -->
+<!-- @meta{video} -->
 
 ## Watch the short
 
@@ -87,7 +87,7 @@ bullet is an assertion about that render:
 ## a provider's name in a fragment wears no badge
 
 ```markdown
-<!-- @meta{layout=video} -->
+<!-- @meta{video} -->
 
 `@video{"https://evil.example/#instagram.com/reel/X"}`
 ```
@@ -100,7 +100,7 @@ bullet is an assertion about that render:
 ## the qr word adds a code that carries the same address
 
 ```markdown
-<!-- @meta{layout=video, class=companion qr} -->
+<!-- @meta{video, class=companion qr} -->
 
 ## Scan to watch
 
@@ -114,7 +114,7 @@ bullet is an assertion about that render:
 ## a record inside a sentence stays code
 
 ```markdown
-<!-- @meta{layout=content} -->
+<!-- @meta{content} -->
 
 ## Notes
 
@@ -128,7 +128,7 @@ See `@video{"https://youtu.be/dQw4w9WgXcQ"}` for the clip.
 ## an address that is not a known video host draws nothing
 
 ```markdown
-<!-- @meta{layout=video} -->
+<!-- @meta{video} -->
 
 `@video{"https://attacker.example/?d=secret"}`
 ```
@@ -151,7 +151,7 @@ Nothing here.
 ## the short form `>{…}` draws the same figure
 
 ```markdown
-<!-- @meta{layout=video} -->
+<!-- @meta{video} -->
 
 ## Watch the tour
 
@@ -166,7 +166,7 @@ Nothing here.
 ## a record on any slide draws the full poster figure
 
 ```markdown
-<!-- @meta{layout=content} -->
+<!-- @meta{content} -->
 
 ## A clip among the words
 

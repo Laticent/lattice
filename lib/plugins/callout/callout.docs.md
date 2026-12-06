@@ -5,7 +5,7 @@ marker on the mark and the note under the figure (the heatmap and the pie may al
 what each color means, is the legend plugin's (`legend.docs.md`).
 
 ```markdown
-<!-- @meta{layout=heatmap} -->
+<!-- @meta{heatmap} -->
 
 ## Retention decays fastest in month two.
 
@@ -31,11 +31,11 @@ The plugin is **on by default** and an author can turn it off:
 | A host | `--disable-plugin callout` | The same as `callout: off`, for every deck it renders |
 
 The switches from before the split, `legend: off`, `legend-off`, `legend-on` and
-`--disable-plugin legend`, no longer switch callouts: write the `callout` ones. `lint:deck` flags
+`--disable-plugin legend`, no longer switch callouts: write the `callout` ones. `lattice lint` flags
 `legend:` as an unknown setting.
 
 A hidden callout is not drawn, not described and not read aloud, so the slide reads as if the line
-were not there. Its `detail` still joins the cell's hover card and the speaker note, and `lint:deck`
+were not there. Its `detail` still joins the cell's hover card and the speaker note, and `lattice lint`
 notes it (rule `legend-off`, info). The register is in
 [`base.registers.docs.md`](../../base/base.registers.docs.md) § `callout:`.
 
@@ -43,7 +43,7 @@ notes it (rule `legend-off`, info). The register is in
 
 Write callouts as a paragraph holding one code span, `@callout{…}`. Inside, each callout is a record
 in braces; several go in a list. Before the split callouts were written `@legend{…}`; a `@legend`
-span whose labels pin a mark still draws them, and `lint:deck` suggests `@callout`.
+span whose labels pin a mark still draws them, and `lattice lint` suggests `@callout`.
 
 | You write | You get |
 |---|---|
@@ -77,7 +77,7 @@ reported and ignored. `beside` on a narrow slide (9:16) leaves the notes a narro
 it larger.
 
 One shape reads the wrong way without an error: a number followed by a style word, `{1, lg}`, is the
-callout "1" in size lg. `lint:deck` warns on it; quote the word to keep it as text, `{1, "lg"}`.
+callout "1" in size lg. `lattice lint` warns on it; quote the word to keep it as text, `{1, "lg"}`.
 
 ## Where it draws today
 
@@ -112,7 +112,7 @@ chart owns the layout and has no stable mark to point at.
 
 On every chart a `for=` is matched by name without regard to case or extra spaces, or by index counted from 0 in
 the order the chart draws its marks. A `for=` that names no mark is not drawn, and the chart's description lists
-it under "Not drawn" and says why; `lint:deck` names the marks it could have used.
+it under "Not drawn" and says why; `lattice lint` names the marks it could have used.
 
 **The placement rule is one rule.** On each of these charts the notes go where the slide says (`side=`, else the
 chart's manifest default, else under the figure; see **Where the notes sit is yours to say**). With a key, the
@@ -171,7 +171,7 @@ marker. Only where even the smallest shape finds no clear spot does a cell keep 
 **Six callouts at most on one chart.** Six shapes are about as many as a reader tells apart at a
 glance, and a chart with more callouts than that is making more points than one slide should. The
 chart draws the first six as written; the rest are not drawn, its description lists them as not
-drawn, their details still reach the cell's hover card and the speaker note, and `lint:deck` warns on
+drawn, their details still reach the cell's hover card and the speaker note, and `lattice lint` warns on
 each one. Numbers run row by row, then left to right, and the lane lists the labels in that order.
 Under the grid the column grows to hold every note, so the engine prefers it to dropping one. A `@legend{…}` key on a
 heatmap is not drawn, and is reported the same way.
@@ -180,7 +180,7 @@ A row or column whose name holds `/` cannot be named by the `for=Row/Column` sho
 slash separates the two; `row=` and `col=` name it whatever it holds. Two rows with the same name
 resolve to the first.
 
-On every other slide a `@callout{…}` span still renders as code, and `lint:deck` says that no
+On every other slide a `@callout{…}` span still renders as code, and `lattice lint` says that no
 component on the slide reads it. Callouts reach the remaining charts one family at a time
 (`2026-10-20-callout-placement.md` § 7).
 
@@ -197,7 +197,7 @@ component on the slide reads it. Callouts reach the remaining charts one family 
 
 ## Diagnostics
 
-`lint:deck` rule `legend-span` reports, as warnings:
+`lattice lint` rule `legend-span` reports, as warnings:
 
 - a span that opens `@callout{` or `@legend{` and does not read (it stays code on the slide);
 - a callout with no target, a callout with only one of `row=` and `col=`, and a callout that names

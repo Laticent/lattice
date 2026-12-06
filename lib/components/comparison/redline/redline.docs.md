@@ -10,7 +10,7 @@ Use when an amendment's diff is the slide. The blockquote carries the redlined t
 
 ## Agent contract
 
-**By venue** (`venue:`) its redline holds laptop ~84+ · huddle ~84+ · conference ~72 · hall ~20 words on a wide canvas. With `annotated`: laptop ~84 · huddle ~84 · conference ~52 · hall ~12. With `three-col`: laptop ~60 · huddle ~44 · conference ~0 · hall ~0. With `split`: laptop ~60 · huddle ~52 · conference ~30 · hall ~10. With `stacked`: laptop ~84 · huddle ~72 · conference ~52 · hall ~0. On a square canvas: laptop ~92 · huddle ~68 · conference ~40 · hall ~23 (each register has its own row in the manifest). On a tall canvas: laptop ~34 · huddle ~29 · conference ~23 · hall ~18 (each register has its own row in the manifest). On a strip canvas: laptop ~92 · huddle ~80 · conference ~64 · hall ~56 (each register has its own row in the manifest). A 0 means that register has no room for its prose at that venue. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lint:deck` warns first (`capacity-scale`), and the export's `OVERFLOW` line and the Studio's ring name it. Measured on the real slide by growing that slot until the page clips (`tools/calibrate-venue-prose.js`); `lint:deck` reads the same numbers.
+**By venue** (`venue:`) its redline holds laptop ~84+ · huddle ~84+ · conference ~72 · hall ~20 words on a wide canvas. With `annotated`: laptop ~84 · huddle ~84 · conference ~52 · hall ~12. With `three-col`: laptop ~60 · huddle ~44 · conference ~0 · hall ~0. With `split`: laptop ~60 · huddle ~52 · conference ~30 · hall ~10. With `stacked`: laptop ~84 · huddle ~72 · conference ~52 · hall ~0. On a square canvas: laptop ~92 · huddle ~68 · conference ~40 · hall ~23 (each register has its own row in the manifest). On a tall canvas: laptop ~34 · huddle ~29 · conference ~23 · hall ~18 (each register has its own row in the manifest). On a strip canvas: laptop ~92 · huddle ~80 · conference ~64 · hall ~56 (each register has its own row in the manifest). A 0 means that register has no room for its prose at that venue. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lattice lint` warns first (`capacity-scale`), and the export's `OVERFLOW` line and the Studio's ring name it. Measured on the real slide by growing that slot until the page clips (`tools/calibrate-venue-prose.js`); `lattice lint` reads the same numbers.
 
 ### Slots
 
@@ -54,7 +54,7 @@ Use when an amendment's diff is the slide. The blockquote carries the redlined t
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=redline} -->
+<!-- @meta{redline} -->
 
 ## Headline naming the amendment.
 
@@ -89,7 +89,7 @@ Use when an amendment's diff is the slide. The blockquote carries the redlined t
 Adds the why beside each edit.
 
 ```markdown
-<!-- @meta{layout=redline, class=annotated} -->
+<!-- @meta{redline, class=annotated} -->
 
 ## annotated adds the why beside each edit.
 
@@ -110,7 +110,7 @@ Adds the why beside each edit.
 Old, new, and why side by side.
 
 ```markdown
-<!-- @meta{layout=redline, class=three-col} -->
+<!-- @meta{redline, class=three-col} -->
 
 ## three-col sets old, new, and why side by side.
 
@@ -133,7 +133,7 @@ Old, new, and why side by side.
 Before and after in parallel.
 
 ```markdown
-<!-- @meta{layout=redline, class=split} -->
+<!-- @meta{redline, class=split} -->
 
 ## split shows before and after in parallel.
 
@@ -152,7 +152,7 @@ Before and after in parallel.
 Prior text struck above the current.
 
 ```markdown
-<!-- @meta{layout=redline, class=stacked} -->
+<!-- @meta{redline, class=stacked} -->
 
 ## stacked strikes the prior text above the current.
 

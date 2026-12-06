@@ -86,7 +86,7 @@ test('agent kit structure', { skip }, async (t) => {
 		);
 	});
 
-	await t.test('skills are byte-identical to design/skills/', () => {
+	await t.test('skills are byte-identical to the cli view of design/skills/', () => {
 		// They are HAND-WRITTEN, not generated, so copying them creates a second
 		// copy that can drift. Everything else in the kit is derived from a
 		// generator and cannot. This is the pin that keeps the copy honest.
@@ -101,10 +101,14 @@ test('agent kit structure', { skip }, async (t) => {
 			src.filter((f) => f !== 'README.md'),
 			'the kit ships a different set of skills than design/skills/',
 		);
+		// The kit ships each skill's `cli` view: repo-only blocks stripped (lib/authoring/skill-surface.js).
+		const { forSurface } = require('../../../lib/authoring/skill-surface.js');
+		const { verbs } = JSON.parse(fs.readFileSync(path.join(srcDir, 'verbs.json'), 'utf8'));
 		for (const f of src.filter((f) => f !== 'README.md')) {
-			assert.ok(
-				fs.readFileSync(path.join(srcDir, f)).equals(fs.readFileSync(path.join(KIT, 'skills', f))),
-				`skills/${f} has drifted from design/skills/${f}. The kit copies them verbatim; ` +
+			assert.equal(
+				fs.readFileSync(path.join(KIT, 'skills', f), 'utf8'),
+				forSurface(fs.readFileSync(path.join(srcDir, f), 'utf8'), verbs, 'cli', `design/skills/${f}`),
+				`skills/${f} has drifted from design/skills/${f}. The kit ships its cli view; ` +
 					'edit the source and rebuild rather than the copy.',
 			);
 		}
@@ -740,7 +744,7 @@ test('agent kit structure', { skip }, async (t) => {
 	await t.test('the solo paste text carries a multi-slide worked deck', () => {
 		const text = readKit('paste/lattice-instructions-solo.md');
 		const blocks = [...text.matchAll(/```markdown\n([\s\S]*?)\n```/g)].map((m) => m[1]);
-		const best = Math.max(0, ...blocks.map((b) => (b.match(/^<!--\s*@meta\{layout=/gm) || []).length));
+		const best = Math.max(0, ...blocks.map((b) => (b.match(/^<!--\s*@meta\{(?:layout=)?[a-z]/gm) || []).length));
 		assert.ok(
 			best >= 3,
 			`the largest fenced block in solo holds ${best} slide(s). A model that has never seen ` +
@@ -897,7 +901,7 @@ test('agent kit structure', { skip }, async (t) => {
 		assert.match(start, new RegExp(`^theme: ${require('../../../lib/core/default-palette').DEFAULT_PALETTE}$`, 'm'), 'start.md teaches the default palette');
 		assert.doesNotMatch(start, /^marp:/m);
 		assert.doesNotMatch(start, /_class/, 'start.md teaches the slide record, not the retired directive');
-		assert.match(start, /`<!-- @meta\{layout=NAME\} -->`/);
+		assert.match(start, /`<!-- @meta\{NAME\} -->`/);
 		assert.match(start, /npx @laticent\/lattice/);
 		assert.ok(start.includes('](./layouts.md)'), 'start.md links layouts.md');
 		for (const name of ['note', 'say', 'alt', 'handout']) assert.ok(start.includes(`\`<!-- @${name}{…} -->\``), `start.md teaches @${name}`);
@@ -941,7 +945,7 @@ test('agent kit structure', { skip }, async (t) => {
 			if (rel === 'start.md') assert.equal(decks.length, 1, 'start.md carries one whole deck');
 			for (const deck of decks) {
 				// Either spelling: the paste texts still write directives until the @meta cut reaches them.
-				const bare = [...deck.matchAll(/^<!-- (?:@meta\{layout=(title|closing)\}|_class: (title|closing)) -->$/gm)].map((m) => m[1] || m[2]);
+				const bare = [...deck.matchAll(/^<!-- (?:@meta\{(?:layout=)?(title|closing)\}|_class: (title|closing)) -->$/gm)].map((m) => m[1] || m[2]);
 				assert.deepEqual(bare, [], `${rel} writes a bookend without \`silent\``);
 			}
 		}
@@ -1053,8 +1057,8 @@ test('agent kit structure', { skip }, async (t) => {
 		// The bookend skeletons carry no `silent`: each manifest's `chrome` field sets the frame it
 		// wants (`title` drops the header and page number, `closing` the page number), and an author
 		// who wants the whole frame gone adds `silent`, as the worked decks do.
-		assert.match(skel, /^<!-- @meta\{layout=title\} -->$/m, 'title skeleton defers to its manifest chrome');
-		assert.match(skel, /^<!-- @meta\{layout=closing\} -->$/m, 'closing skeleton defers to its manifest chrome');
+		assert.match(skel, /^<!-- @meta\{title\} -->$/m, 'title skeleton defers to its manifest chrome');
+		assert.match(skel, /^<!-- @meta\{closing\} -->$/m, 'closing skeleton defers to its manifest chrome');
 		// The four notes, named (engineering/decisions/2026-11-20-four-notes.md); a plain comment reaches nothing.
 		assert.match(start, /`<!-- @note\{Pause here for questions\.\} -->` is the speaker note/);
 		for (const name of ['say', 'alt', 'handout']) assert.ok(start.includes(`\`<!-- @${name}{…} -->\``), `layouts.md teaches @${name}`);

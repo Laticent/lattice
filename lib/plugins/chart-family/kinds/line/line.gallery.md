@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · line"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # line
 
@@ -15,7 +15,7 @@ A measure plotted across an ordered axis, so the movement is the read — one li
 
 ---
 
-<!-- @meta{layout=line, footer=Default · line} -->
+<!-- @meta{line, footer=Default · line} -->
 
 ## Services grew into the gap enterprise left.
 
@@ -47,7 +47,7 @@ A measure plotted across an ordered axis, so the movement is the read — one li
 
 ---
 
-<!-- @meta{layout=line, class=area, footer="area · line area — One series with the region under it filled — the fill reads as quantity, so it is honest for a single series only and the axis always reaches zero."} -->
+<!-- @meta{line, class=area, footer="area · line area — One series with the region under it filled — the fill reads as quantity, so it is honest for a single series only and the axis always reaches zero."} -->
 
 ## Cash on hand never dipped below one quarter of runway.
 
@@ -61,7 +61,7 @@ A measure plotted across an ordered axis, so the movement is the read — one li
 
 ---
 
-<!-- @meta{layout=line, class=stacked-area, footer="stacked-area · line stacked-area — Composition over time: the series stack to a total, in the order they were authored, largest and steadiest at the bottom."} -->
+<!-- @meta{line, class=stacked-area, footer="stacked-area · line stacked-area — Composition over time: the series stack to a total, in the order they were authored, largest and steadiest at the bottom."} -->
 
 ## The mix shifted; the total barely moved.
 
@@ -85,7 +85,7 @@ A measure plotted across an ordered axis, so the movement is the read — one li
 
 ---
 
-<!-- @meta{layout=line, class=step, footer="step · line step — A value that HOLDS and then JUMPS — a headcount, a price tier, a rate — drawn as a plateau per period rather than a slope between periods."} -->
+<!-- @meta{line, class=step, footer="step · line step — A value that HOLDS and then JUMPS — a headcount, a price tier, a rate — drawn as a plateau per period rather than a slope between periods."} -->
 
 ## The list price held for three quarters, then moved twice.
 
@@ -99,7 +99,7 @@ A measure plotted across an ordered axis, so the movement is the read — one li
 
 ---
 
-<!-- @meta{layout=line, footer="Stress test · line — Six series across six quarters with long names, a hole in the data, a negative value and a zero — every axis and label rule at once."} -->
+<!-- @meta{line, footer="Stress test · line — Six series across six quarters with long names, a hole in the data, a negative value and a zero — every axis and label rule at once."} -->
 <!-- @meta{stress-slide} -->
 
 ## Six lines, six quarters, one hole and one loss.
@@ -149,7 +149,7 @@ A measure plotted across an ordered axis, so the movement is the read — one li
 
 ---
 
-<!-- @meta{layout=line, class=dark, footer=Composition: dark · line dark} -->
+<!-- @meta{line, class=dark, footer=Composition: dark · line dark} -->
 
 ## Services grew into the gap enterprise left.
 
@@ -181,7 +181,7 @@ A measure plotted across an ordered axis, so the movement is the read — one li
 
 ---
 
-<!-- @meta{layout=line, class=compact, footer=Composition: compact · line compact} -->
+<!-- @meta{line, class=compact, footer=Composition: compact · line compact} -->
 
 ## Services grew into the gap enterprise left.
 
@@ -213,7 +213,7 @@ A measure plotted across an ordered axis, so the movement is the read — one li
 
 ---
 
-<!-- @meta{layout=line, class=accent, footer=Composition: accent · line accent} -->
+<!-- @meta{line, class=accent, footer=Composition: accent · line accent} -->
 
 ## Services grew into the gap enterprise left.
 
@@ -245,7 +245,7 @@ A measure plotted across an ordered axis, so the movement is the read — one li
 
 ---
 
-<!-- @meta{layout=cards-grid, class=claim-hero, footer=Anti-patterns · line · 1 of 2} -->
+<!-- @meta{cards-grid, class=claim-hero, footer=Anti-patterns · line · 1 of 2} -->
 
 ## When NOT to reach for line.
 
@@ -256,7 +256,7 @@ A measure plotted across an ordered axis, so the movement is the read — one li
 
 ---
 
-<!-- @meta{layout=cards-grid, class=claim-hero, footer=Anti-patterns · line · 2 of 2} -->
+<!-- @meta{cards-grid, class=claim-hero, footer=Anti-patterns · line · 2 of 2} -->
 
 ## When NOT to reach for line.
 
@@ -267,7 +267,7 @@ A measure plotted across an ordered axis, so the movement is the read — one li
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

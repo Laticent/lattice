@@ -10,7 +10,7 @@ Use when several photographs make the argument together: a product line, a site,
 
 ## Agent contract
 
-**By venue** (`venue:`) its description holds laptop ~52 · huddle ~36 · conference ~30 · hall ~20 words on a wide canvas. On a square canvas: laptop ~144 · huddle ~108 · conference ~80 · hall ~46. On a tall canvas: laptop ~54 · huddle ~38 · conference ~28 · hall ~15. On a strip canvas: laptop ~120 · huddle ~88 · conference ~68 · hall ~46. A 0 means that register has no room for its prose at that venue. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lint:deck` warns first (`capacity-scale`), and the export's `OVERFLOW` line and the Studio's ring name it. Measured on the real slide by growing that slot until the page clips (`tools/calibrate-venue-prose.js`); `lint:deck` reads the same numbers.
+**By venue** (`venue:`) its description holds laptop ~52 · huddle ~36 · conference ~30 · hall ~20 words on a wide canvas. On a square canvas: laptop ~144 · huddle ~108 · conference ~80 · hall ~46. On a tall canvas: laptop ~54 · huddle ~38 · conference ~28 · hall ~15. On a strip canvas: laptop ~120 · huddle ~88 · conference ~68 · hall ~46. A 0 means that register has no room for its prose at that venue. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lattice lint` warns first (`capacity-scale`), and the export's `OVERFLOW` line and the Studio's ring name it. Measured on the real slide by growing that slot until the page clips (`tools/calibrate-venue-prose.js`); `lattice lint` reads the same numbers.
 
 ### Slots
 
@@ -43,7 +43,7 @@ Use when several photographs make the argument together: a product line, a site,
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=collage} -->
+<!-- @meta{collage} -->
 
 `The atelier`
 
@@ -67,7 +67,7 @@ Each pair starts as a last carved to one foot. Leather is cut by hand and finish
 Keep the photos in the order written.
 
 ```markdown
-<!-- @meta{layout=collage, class=ordered} -->
+<!-- @meta{collage, class=ordered} -->
 
 `The atelier`
 
@@ -89,7 +89,7 @@ Each pair starts as a last carved to one foot. Leather is cut by hand and finish
 Allow a small crop to close empty space.
 
 ```markdown
-<!-- @meta{layout=collage, class=fill} -->
+<!-- @meta{collage, class=fill} -->
 
 `The atelier`
 
@@ -111,7 +111,7 @@ Each pair starts as a last carved to one foot. Leather is cut by hand and finish
 Text above the photos instead of beside them.
 
 ```markdown
-<!-- @meta{layout=collage, class=above} -->
+<!-- @meta{collage, class=above} -->
 
 `The atelier`
 
@@ -133,7 +133,7 @@ Each pair starts as a last carved to one foot. Leather is cut by hand and finish
 The collage runs edge to edge. Each photo loses a share of its edges to fill the slide: about 4% on average, up to a sixth for an awkward mix.
 
 ```markdown
-<!-- @meta{layout=collage, class=bleed} -->
+<!-- @meta{collage, class=bleed} -->
 
 `The atelier`
 
@@ -155,7 +155,7 @@ Each pair starts as a last carved to one foot. Leather is cut by hand and finish
 Text on the other side.
 
 ```markdown
-<!-- @meta{layout=collage, class=mirror} -->
+<!-- @meta{collage, class=mirror} -->
 
 `The atelier`
 

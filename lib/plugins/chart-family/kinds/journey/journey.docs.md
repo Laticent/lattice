@@ -12,7 +12,7 @@ Use when a process or experience needs charting as a horizontal sequence of mome
 
 ## Agent contract
 
-**By venue** (`venue:`, ~6 words each) it holds laptop ~6+ · huddle ~6+ · conference ~3 · hall ~2 items. A `+` means the rig tried that many and the slide still fit. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lint:deck` warns first (`capacity-scale`), and the export's `OVERFLOW` line and the Studio's ring name it. Measured at a wide @size by `tools/calibrate-capacity.js`; see engineering/decisions/2026-09-25-font-scale-fit.md.
+**By venue** (`venue:`, ~6 words each) it holds laptop ~6+ · huddle ~6+ · conference ~3 · hall ~2 items. A `+` means the rig tried that many and the slide still fit. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lattice lint` warns first (`capacity-scale`), and the export's `OVERFLOW` line and the Studio's ring name it. Measured at a wide @size by `tools/calibrate-capacity.js`; see engineering/decisions/2026-09-25-font-scale-fit.md.
 
 ### Slots
 
@@ -33,7 +33,7 @@ Use when a process or experience needs charting as a horizontal sequence of mome
 
 ### Common mistakes
 
-- **Keying a middle step in a label set, e.g. `[{3, Neutral}]`.** Only the two POLES are keyable — `1` and `5`. The steps between show their number, which IS the scale; a word on step 3 would compete with the number beside it. `lint:deck` says so, quoting the manifest's own reason.
+- **Keying a middle step in a label set, e.g. `[{3, Neutral}]`.** Only the two POLES are keyable — `1` and `5`. The steps between show their number, which IS the scale; a word on step 3 would compete with the number beside it. `lattice lint` says so, quoting the manifest's own reason.
 - **Treating the mood scale as if 1 were best instead of worst.** The mood scale runs 1 (worst) to 5 (best) — authoring it inverted flips heatmap tinting and the curve variant's trend direction.
 - **Assuming an omitted `mood=` leaves the task unplotted.** Omitting `mood=` silently defaults the task to a neutral mood of 3 — it still plots normally under every variant, just without a deliberate score. Always give an explicit `mood=` so the chart reflects real affect instead of a silent default.
 
@@ -53,7 +53,7 @@ Use when a process or experience needs charting as a horizontal sequence of mome
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=journey} -->
+<!-- @meta{journey} -->
 
 ## Walking through my Tuesday morning.
 
@@ -90,7 +90,7 @@ Use when a process or experience needs charting as a horizontal sequence of mome
 Stages shade by score.
 
 ```markdown
-<!-- @meta{layout=journey, class=heatmap} -->
+<!-- @meta{journey, class=heatmap} -->
 
 ## heatmap shades the stages by score.
 
@@ -110,7 +110,7 @@ Stages shade by score.
 A sentiment line rides the stages.
 
 ```markdown
-<!-- @meta{layout=journey, class=curve} -->
+<!-- @meta{journey, class=curve} -->
 
 ## curve draws the sentiment line.
 
@@ -130,7 +130,7 @@ A sentiment line rides the stages.
 One lane per actor.
 
 ```markdown
-<!-- @meta{layout=journey, class=swimlane} -->
+<!-- @meta{journey, class=swimlane} -->
 
 ## swimlane splits the journey by actor.
 
@@ -150,7 +150,7 @@ One lane per actor.
 Stage size carries weight.
 
 ```markdown
-<!-- @meta{layout=journey, class=weighted} -->
+<!-- @meta{journey, class=weighted} -->
 
 ## weighted sizes the stages by importance.
 

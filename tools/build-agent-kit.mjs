@@ -73,7 +73,7 @@ import { metaClass } from '../lib/core/meta-comment.mjs';
 import { NOTE_NAMES } from '../lib/core/meta-keys.mjs';
 
 /**
- * The slide record with a placeholder layout, `<!-- @meta{layout=NAME} -->`, written by the
+ * The slide record with a placeholder layout, `<!-- @meta{NAME} -->`, written by the
  * engine's own record writer so a renamed field flows through. `metaClass` types a word as a
  * layout only when it is a real one, so it writes a real layout and the name is swapped after.
  */
@@ -902,7 +902,7 @@ function reviewReadme(files) {
     '## Why run it rather than self-review',
     '',
     'It is **code, not a model.** It cannot be talked into approving a deck, it costs',
-    '**no tokens**, and it runs in about a tenth of a second offline. It is the same',
+    '**no tokens**, and it runs offline in under a second. It is the same',
     'reviewer AND the same linter the Lattice Studio runs on decks its own model writes,',
     'so it cannot drift into a second opinion.',
     '',
@@ -1037,7 +1037,7 @@ function modifiersDoc() {
     'the record\'s `class` field, space-separated:',
     '',
     '```',
-    '<!-- @meta{layout=cards-grid, class=dark tone-warn insight-the-ask} -->',
+    '<!-- @meta{cards-grid, class=dark tone-warn insight-the-ask} -->',
     '```',
     '',
     `This page lists the ${total} core tokens, in ${Object.keys(UNIVERSAL_GROUPS).length} groups; a layout never has to declare them.`,
@@ -1619,7 +1619,7 @@ function listShapes(only) {
   return { ledger: fmt(ledger), nested: fmt(nested), plain: fmt(plain), statement: fmt(ls.STATEMENT_OL_LAYOUTS.filter((n) => solo.has(n))) };
 }
 const essentials = (only) => [
-  'Every slide starts with `<!-- @meta{layout=NAME} -->` and NAME is a real layout.',
+  'Every slide starts with `<!-- @meta{NAME} -->` and NAME is a real layout.',
   'Slides are separated by a line containing only `---`, with a blank line each side.',
   `Rows on ${listShapes(only).nested} nest the body under the title, never \`- **Title.** body\`${listShapes(only).plain ? `; ${listShapes(only).plain} rows are one plain line` : ''}.`,
   'Under a numbered `1.` row, indent the nested line **three** spaces, not two.',
@@ -1676,7 +1676,7 @@ function instructionsSolo(cat) {
     ...fenced(FRONT_MATTER.join('\n')),
     '',
     'Separate every slide with a line containing only `---`.',
-    'Start every slide with one `<!-- @meta{layout=NAME} -->` line.',
+    'Start every slide with one `<!-- @meta{NAME} -->` line.',
     `Pick every NAME from the ${SOLO_LAYOUTS.length} below. Use only those names.`,
     '',
     '## Shape of a deck',
@@ -1709,7 +1709,7 @@ function instructionsSolo(cat) {
       [
         ...FRONT_MATTER,
         '',
-        '<!-- @meta{layout=title, class=silent} -->',
+        '<!-- @meta{title, class=silent} -->',
         '',
         '# Move billing to the new platform in March',
         '',
@@ -1719,7 +1719,7 @@ function instructionsSolo(cat) {
         '',
         '---',
         '',
-        '<!-- @meta{layout=big-number} -->',
+        '<!-- @meta{big-number} -->',
         '',
         '`Cost of the status quo`',
         '',
@@ -1728,7 +1728,7 @@ function instructionsSolo(cat) {
         '',
         '---',
         '',
-        '<!-- @meta{layout=cards-grid} -->',
+        '<!-- @meta{cards-grid} -->',
         '',
         '## Three failures repeat every quarter.',
         '',
@@ -1741,7 +1741,7 @@ function instructionsSolo(cat) {
         '',
         '---',
         '',
-        '<!-- @meta{layout=closing, class=silent} -->',
+        '<!-- @meta{closing, class=silent} -->',
         '',
         '## Approve the March window and the $1.4M migration budget.',
         '',
@@ -1775,7 +1775,7 @@ function instructionsSolo(cat) {
     '## Check before you finish',
     '',
     '- Slide 1 uses `title`; the last slide uses `closing`.',
-    '- Every slide starts with `<!-- @meta{layout=NAME} -->` and NAME is one of the list.',
+    '- Every slide starts with `<!-- @meta{NAME} -->` and NAME is one of the list.',
     '- Every card title has its body on the next line, indented.',
     '- Every `##` heading is a sentence that states a point.',
     '',
@@ -1797,13 +1797,13 @@ function instructionsStandard() {
     'FILE SHAPE — every deck opens with exactly this, then the slides:',
     ...fenced(FRONT_MATTER.join('\n')),
     'Slides are separated by a line containing only `---`.',
-    'Every slide opens with `<!-- @meta{layout=NAME} -->` where NAME is one layout.',
+    'Every slide opens with `<!-- @meta{NAME} -->` where NAME is one layout.',
     'A three-slide deck, whole, so the shape is unambiguous:',
     ...fenced(
       [
         ...FRONT_MATTER,
         '',
-        '<!-- @meta{layout=title, class=silent} -->',
+        '<!-- @meta{title, class=silent} -->',
         '',
         '# Move billing to the new platform in March',
         '',
@@ -1813,7 +1813,7 @@ function instructionsStandard() {
         '',
         '---',
         '',
-        '<!-- @meta{layout=content} -->',
+        '<!-- @meta{content} -->',
         '',
         '## Manual reconciliation costs us $4.1M a year.',
         '',
@@ -1822,7 +1822,7 @@ function instructionsStandard() {
         '',
         '---',
         '',
-        '<!-- @meta{layout=closing, class=silent} -->',
+        '<!-- @meta{closing, class=silent} -->',
         '',
         '## Approve the March window and the $1.4M migration budget.',
         '',
@@ -1963,7 +1963,7 @@ function renderDoc() {
     '',
     ...fenced(CHECKER_FETCH, 'sh'),
     '',
-    'It is code, not a model: no tokens, offline, about a tenth of a second, and it cannot',
+    'It is code, not a model: no tokens, offline, under a second, and it cannot',
     'be talked into approving a deck the way a model reviewing its own draft can. It catches',
     'the wrong Markdown shape for a layout, a layout name that does not exist, and the',
     'structural traps the reviewer flags.',
@@ -2320,7 +2320,7 @@ function starterDeck() {
   return [
     ...FRONT_MATTER,
     '',
-    '<!-- @meta{layout=title, class=silent} -->',
+    '<!-- @meta{title, class=silent} -->',
     '',
     '# Move billing to the new platform in March',
     '',
@@ -2330,7 +2330,7 @@ function starterDeck() {
     '',
     '---',
     '',
-    '<!-- @meta{layout=agenda} -->',
+    '<!-- @meta{agenda} -->',
     '',
     '## What this deck covers.',
     '',
@@ -2341,7 +2341,7 @@ function starterDeck() {
     '',
     '---',
     '',
-    '<!-- @meta{layout=big-number} -->',
+    '<!-- @meta{big-number} -->',
     '',
     '`Cost of the status quo`',
     '',
@@ -2350,7 +2350,7 @@ function starterDeck() {
     '',
     '---',
     '',
-    '<!-- @meta{layout=cards-grid} -->',
+    '<!-- @meta{cards-grid} -->',
     '',
     '## Three failures repeat every quarter.',
     '',
@@ -2363,7 +2363,7 @@ function starterDeck() {
     '',
     '---',
     '',
-    '<!-- @meta{layout=kpi} -->',
+    '<!-- @meta{kpi} -->',
     '',
     '## The pilot beat every target it was set.',
     '',
@@ -2379,7 +2379,7 @@ function starterDeck() {
     '',
     '---',
     '',
-    '<!-- @meta{layout=quote} -->',
+    '<!-- @meta{quote} -->',
     '',
     '> We stopped arguing about whose number was right and started closing on time.',
     '',
@@ -2387,7 +2387,7 @@ function starterDeck() {
     '',
     '---',
     '',
-    '<!-- @meta{layout=table} -->',
+    '<!-- @meta{table} -->',
     '',
     '## March costs less and carries less risk than June.',
     '',
@@ -2399,7 +2399,7 @@ function starterDeck() {
     '',
     '---',
     '',
-    '<!-- @meta{layout=decision} -->',
+    '<!-- @meta{decision} -->',
     '',
     '## We recommend the March window.',
     '',
@@ -2410,7 +2410,7 @@ function starterDeck() {
     '',
     '---',
     '',
-    '<!-- @meta{layout=list-steps} -->',
+    '<!-- @meta{list-steps} -->',
     '',
     '## Four steps take us from freeze to retirement.',
     '',
@@ -2425,7 +2425,7 @@ function starterDeck() {
     '',
     '---',
     '',
-    '<!-- @meta{layout=closing, class=silent} -->',
+    '<!-- @meta{closing, class=silent} -->',
     '',
     '## Approve the March window and the $1.4M migration budget.',
     '',
@@ -2708,7 +2708,7 @@ function uploadBundles(components, files, examples, layoutCount) {
       '## The file',
       '',
       'A deck is one Markdown file. It opens with front matter, then slides separated by a',
-      'line containing only `---`, and every slide opens with `<!-- @meta{layout=NAME} -->`.',
+      'line containing only `---`, and every slide opens with `<!-- @meta{NAME} -->`.',
       '',
       ...fenced(FRONT_MATTER.join('\n')),
       '',
@@ -2821,7 +2821,7 @@ function repoFiles(paste, layoutCount) {
     '# Authoring Lattice decks',
     '',
     'A Lattice deck is one Markdown file that renders to boardroom-quality slides.',
-    'Each slide opens with `<!-- @meta{layout=NAME} -->` picking one layout, and slides are',
+    'Each slide opens with `<!-- @meta{NAME} -->` picking one layout, and slides are',
     'separated by a line containing only `---`.',
     '',
     paste.trimEnd(),
@@ -2855,8 +2855,8 @@ function repoFiles(paste, layoutCount) {
     '2. Read `references/pick-a-layout.md` and choose a layout per slide by intent,',
     '   then check your content against its capacity.',
     '3. Write the deck.',
-    '4. If the Lattice kit is on disk, run `node <kit>/review/check.mjs your-deck.md` and fix',
-    '   what it names. It is code, so it costs nothing and cannot be argued with.',
+    '4. Check it: `npx @laticent/lattice lint your-deck.md`, and fix what it names. It is',
+    '   code, so it costs nothing and cannot be argued with.',
     '5. Render it and look at it — `references/render.md` has the commands.',
     '',
     '## Rules that break a deck if you get them wrong',
@@ -2886,10 +2886,54 @@ function repoFiles(paste, layoutCount) {
 function skillReferences(files) {
   const txt = (k) => (files.get(k) || Buffer.alloc(0)).toString('utf8');
   return [
-    ['writing-a-deck.md', txt(`${UPLOAD}/lattice-1-how-to-write-a-deck.md`)],
-    ['pick-a-layout.md', txt(`${UPLOAD}/lattice-2-pick-a-layout.md`)],
-    ['render.md', renderDoc()],
+    ['writing-a-deck.md', forSkill('writing-a-deck.md', txt(`${UPLOAD}/lattice-1-how-to-write-a-deck.md`))],
+    ['pick-a-layout.md', forSkill('pick-a-layout.md', txt(`${UPLOAD}/lattice-2-pick-a-layout.md`))],
+    ['render.md', forSkill('render.md', renderDoc())],
   ];
+}
+
+/**
+ * The skill's references stand alone (engineering/decisions/2026-12-05-portable-skills.md): the
+ * upload bundles they re-project point at kit files beside them (`components/<name>.md`,
+ * `review/check.mjs`, `render/…`), which a plugin or a repo drop-in does not carry. Each pointer
+ * becomes the npm CLI command that prints the same thing. Every rewrite must match: a bundle that
+ * changes its wording fails the build here instead of shipping a dead pointer.
+ */
+const CLI = 'npx @laticent/lattice';
+const SKILL_REWRITES = {
+  common: [
+    [/```sh\nnode review\/check\.mjs your-deck\.md {3}# from the kit root\n```\n\nNo kit on disk\?[\s\S]*?node lattice\/review\/check\.mjs deck\.md\n```\n/, `\`\`\`sh\n${CLI} lint your-deck.md\n\`\`\`\n`],
+    ["Copy the skeleton from its file in `components/` again; `check.mjs` names the slide", `Print its skeleton again with \`${CLI} layouts skeleton <name>\`; \`lattice lint\` names the slide`],
+    ["the layout's file gives its capacity", `\`${CLI} layouts\` gives its capacity`],
+    ["The kit's\n`render/lattice-export-to-marp.md` explains what the bundle carries and how to do it\nby hand.", 'The bundle carries the deck, its theme and its assets.'],
+  ],
+  'writing-a-deck.md': [
+    [/\nSource: `lib\/authoring\/deck-canon\.js`\. Generated by `tools\/build-agent-kit\.mjs`\.\n/, '\n'],
+    [/\nSource: `docs\/src\/lib\/mastro-knowledge\.js` \(`AUTHORING_RULES`\)\.\n/, '\n'],
+    ["> you open next** (`components/<name>.md`) — or `authoring/primer.md`, which carries\n> every layout skeleton in one document.", `> you print next** with \`${CLI} layouts docs <name>\`, or its starting slide with\n> \`${CLI} layouts skeleton <name>\`.`],
+  ],
+  'pick-a-layout.md': [
+    ['One file per component. Open the one you picked and it tells you everything: slots,\nvariants, budgets, common mistakes, the data shape.', `Each layout has its own docs: \`${CLI} layouts docs <name>\` prints its slots,\nvariants, budgets, common mistakes and data shape.`],
+    [/2\. Open `<name>\.md` — median [^\n]* tokens\./, `2. Read its docs with \`${CLI} layouts docs <name>\`, and start from\n   \`${CLI} layouts skeleton <name>\`.`],
+    ['plus the rules in `../authoring/rules.md`.', 'plus the rules in `writing-a-deck.md` § The mechanics.'],
+    [/`_index\.md` \([^)]*\) is the same catalog as a flat, greppable table —\nreach for it when you want to search by tag or capacity rather than browse by intent\./, `\`${CLI} layouts\` is the same catalog as a flat list with capacity —\nreach for it when you want to search rather than browse by intent.`],
+    ['Author the slide against that file, plus', 'Author the slide against those docs, plus'],
+    [/Generated by `tools\/build-docs-portal\.js` from the component manifests — do not edit\nby hand\. /, ''],
+    [/\*\*How to use this file\.\*\*[\s\S]*?this file is not a substitute for it\./, `**How to use this table.** Skim or search it, pick a component, then print its docs with\n\`${CLI} layouts docs <name>\` for slots, skeleton, variants and anti-patterns — always\nread them before you write the slide. \`${CLI} layouts --json\` is the machine record.`],
+    [/`lib\/base\/base\.docs\.md` § "Two components on one slide — pane layouts" is the\ncontract, and `components\.json` says which components go in a pane and at what share\./, `\`${CLI} layouts docs base\` § "Two components on one slide — pane layouts"\nis the contract.`],
+    [' (`lib/plugins/`):', ':'],
+    [/is in the component’s `\.docs\.md`, which you should always open before\nwriting the slide anyway\./, `is in its docs (\`${CLI} layouts docs <name>\`), which you should always read\nbefore writing the slide anyway.`],
+  ],
+  'render.md': [],
+};
+function forSkill(name, text) {
+  let out = text;
+  for (const [from, to] of [...(name === 'pick-a-layout.md' ? [] : SKILL_REWRITES.common), ...SKILL_REWRITES[name]]) {
+    const hit = typeof from === 'string' ? out.includes(from) : from.test(out);
+    if (!hit) throw new Error(`build-agent-kit: the lattice-decks skill's ${name} no longer contains ${String(from).slice(0, 80)}; update SKILL_REWRITES so the skill keeps no dead pointer.`);
+    out = typeof from === 'string' ? out.split(from).join(to) : out.replace(from, to);
+  }
+  return out;
 }
 
 /** start/ — one page per destination, generated from DESTINATIONS. */
@@ -3012,7 +3056,7 @@ function rootReadme(files, layoutCount, components) {
     '# Lattice for AI',
     '',
     '**Lattice turns plain Markdown into boardroom-quality slides.** One layout per slide,',
-    'chosen with `<!-- @meta{layout=NAME} -->`; slides separated by a line containing only `---`.',
+    'chosen with `<!-- @meta{NAME} -->`; slides separated by a line containing only `---`.',
     '',
     'This kit teaches any model to write them, and `npx @laticent/lattice deck.md deck.pdf`',
     'renders the result. Nothing vendor-specific.',
@@ -3050,7 +3094,7 @@ function rootReadme(files, layoutCount, components) {
     `| [\`${UPLOAD}/\`](./${UPLOAD}/) | Ten knowledge files, ready to drag into a knowledge uploader |`,
     `| [\`${REPO}/\`](./${REPO}/) | Drop-ins for a coding agent — \`AGENTS.md\`, \`CLAUDE.md\`, a Cursor rule, a skill |`,
     `| [\`plugin/\`](./plugin/) | The same skill as an installable Claude Code plugin |`,
-    `| [\`${EXAMPLES}/\`](./${EXAMPLES}/) | Five complete, renderable decks, each also as a \`.txt\` copy that a Markdown preview shows with its \`@meta{layout=…}\` records |`,
+    `| [\`${EXAMPLES}/\`](./${EXAMPLES}/) | Five complete, renderable decks, each also as a \`.txt\` copy that a Markdown preview shows with its \`@meta{…}\` records |`,
     `| [\`${RENDER}/\`](./${RENDER}/) | How to turn a finished \`.md\` into a PDF |`,
     `| [\`${REVIEW}/\`](./${REVIEW}/) | A runnable checker — code, not a model |`,
     `| [\`${COMPONENTS}/\`](./${COMPONENTS}/) | The deep reference — all ${layoutCount} layouts, one file each |`,
@@ -3084,7 +3128,7 @@ function rootReadme(files, layoutCount, components) {
     'subtitle. A deck in the wrong shape still renders, just not as the layout you picked.',
     '',
     '**Run the checker before you hand a deck over.** `node review/check.mjs your-deck.md`,',
-    'from this folder, is code rather than a model: no tokens, offline, a tenth of a second,',
+    'from this folder, is code rather than a model: no tokens, offline, under a second,',
     'and it cannot be talked into approving a deck. A model reviewing its own draft will tell',
     'you the draft is fine.',
     '',
@@ -3458,7 +3502,7 @@ function startDoc(cat) {
     '',
     ...fenced(deck, 'markdown'),
     '',
-    `\`${theme.key}:\` picks the palette; \`${mode.key}: ${dark}\` goes dark. Slides open with a @meta{layout=} record: \`${LAYOUT_RECORD}\`.`,
+    `\`${theme.key}:\` picks the palette; \`${mode.key}: ${dark}\` goes dark. Slides open with a @meta{NAME} record: \`${LAYOUT_RECORD}\`.`,
     '',
     '## 2. What a good deck is',
     '',
@@ -3619,7 +3663,7 @@ async function buildKit() {
   for (const p of plugins) files.set(`plugins/${p.name}.md`, p.body);
   for (const u of universalDocs()) files.set(u.rel, Buffer.from(u.body, 'utf8'));
 
-  // The skills ship VERBATIM and are byte-pinned. Their index does not:
+  // The skills ship as their `cli` view and are byte-pinned to it. Their index does not:
   // the repo's own README is written for someone inside the repo, so the kit
   // generates its own, carrying the glossary that makes the skills' HARD RULE
   // citations legible to an outside reader.
@@ -3629,9 +3673,14 @@ async function buildKit() {
       `build-agent-kit: no skills found in ${SKILLS_DIR}. The kit ships them verbatim; an empty skills/ is a silently short kit.`,
     );
   }
+  // Each skill ships as its `cli` view: the repo-only blocks a contributor needs are stripped, so a
+  // reader outside the repository meets only steps the npm CLI can do
+  // (lib/authoring/skill-surface.js; engineering/decisions/2026-12-05-portable-skills.md).
+  const { forSurface } = require('../lib/authoring/skill-surface.js');
+  const { verbs } = JSON.parse(readFileSync(path.join(SKILLS_DIR, 'verbs.json'), 'utf8'));
   for (const s of skills) {
     if (s.name === 'README.md') continue;
-    files.set(`${SKILLS}/${s.name}`, s.body);
+    files.set(`${SKILLS}/${s.name}`, Buffer.from(forSurface(s.body.toString('utf8'), verbs, 'cli', `design/skills/${s.name}`), 'utf8'));
   }
   files.set(`${SKILLS}/README.md`, Buffer.from(skillsReadme(skills), 'utf8'));
 
@@ -3734,7 +3783,7 @@ class PlainRecordMap extends Map {
   }
 }
 
-const PLAIN_RECORD = 'Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.';
+const PLAIN_RECORD = 'Each slide opens with its record, `@meta{NAME}`, written inside an HTML comment.';
 
 /**
  * A file's text without its plain-words record line, for a generator that derives from another
@@ -3752,7 +3801,7 @@ const dropPlainRecord = (text) => text.replace(`\n${PLAIN_RECORD}\n`, '\n');
  * or, in an example deck, as a YAML comment in the front matter, which no slide shows.
  */
 function withPlainRecord(text) {
-  if (!text.includes('@meta{') || stripComments(text).includes('@meta{layout=')) return text;
+  if (!text.includes('@meta{') || stripComments(text).includes('@meta{')) return text;
   // Line-ending tolerant (#1349): a fence followed by CRLF is still a fence.
   const fm = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n/);
   if (fm) {

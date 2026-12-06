@@ -14,7 +14,7 @@ Use to put ONE policy recommendation before lawmakers. The stance variant (`adop
 
 **Density** aim ~20 words per item; past ~28 it reads as a wall of text — one reason + its cited evidence per row, ~18-20 words; the citation rides a nested inline-code chip.
 
-**By venue** (`venue:`, ~20 words each) it holds laptop ~3 · huddle ~3 · conference ~2 · hall ~2 items. At ~6 words each: 3 · 3 · 3 · 3. No venue goes past the Capacity max of 3, which holds in every room. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lint:deck` warns first (`capacity-scale`), and the export's `OVERFLOW` line and the Studio's ring name it. Measured at a wide @size by `tools/calibrate-capacity.js`; see engineering/decisions/2026-09-25-font-scale-fit.md.
+**By venue** (`venue:`, ~20 words each) it holds laptop ~3 · huddle ~3 · conference ~2 · hall ~2 items. At ~6 words each: 3 · 3 · 3 · 3. No venue goes past the Capacity max of 3, which holds in every room. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lattice lint` warns first (`capacity-scale`), and the export's `OVERFLOW` line and the Studio's ring name it. Measured at a wide @size by `tools/calibrate-capacity.js`; see engineering/decisions/2026-09-25-font-scale-fit.md.
 
 ### Slots
 
@@ -55,7 +55,7 @@ Use to put ONE policy recommendation before lawmakers. The stance variant (`adop
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=policy-recommendation, class=adopt} -->
+<!-- @meta{policy-recommendation, class=adopt} -->
 
 ## The recommendation as a complete sentence.
 
@@ -78,7 +78,7 @@ One line naming the problem or the stakes.
 Support — green verdict badge and rail.
 
 ```markdown
-<!-- @meta{layout=policy-recommendation, class=adopt} -->
+<!-- @meta{policy-recommendation, class=adopt} -->
 
 `HB 214 · Consumer Data Protection`
 
@@ -99,7 +99,7 @@ Consumers now learn of a breach 78 days late on average.
 Conditional support — amber badge and rail.
 
 ```markdown
-<!-- @meta{layout=policy-recommendation, class=amend} -->
+<!-- @meta{policy-recommendation, class=amend} -->
 
 `SB 88 · Algorithmic Hiring`
 
@@ -120,7 +120,7 @@ Post-hoc audits catch bias only after applicants are screened out.
 Against — red verdict badge and rail.
 
 ```markdown
-<!-- @meta{layout=policy-recommendation, class=oppose} -->
+<!-- @meta{policy-recommendation, class=oppose} -->
 
 `AB 402 · Encryption Backdoors`
 
@@ -141,7 +141,7 @@ A state-held decryption key is a single point of failure for every resident's da
 Study first — neutral badge and rail.
 
 ```markdown
-<!-- @meta{layout=policy-recommendation, class=defer} -->
+<!-- @meta{policy-recommendation, class=defer} -->
 
 `HR 19 · Municipal Facial Recognition`
 

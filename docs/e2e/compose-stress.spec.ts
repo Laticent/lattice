@@ -59,7 +59,8 @@ async function toCompose(page: Page): Promise<void> {
 	await page.locator('.cs-slide').first().waitFor();
 }
 
-/** One component name per slide, read from the persisted deck source (a record's `layout`, or an old `_class`). `∅` = the
+/** One component name per slide, read from the persisted deck source (a record's layout, as its bare first word or
+ * `layout=`, or an old `_class`). `∅` = the
  *  slide names none at all, which is the shape of a component assignment that got lost. */
 async function slideClasses(page: Page): Promise<string[]> {
 	const src = await persistedSource(page);
@@ -78,7 +79,7 @@ async function slideClasses(page: Page): Promise<string[]> {
 		.split('\n\n---\n\n')
 		// The slide's component in either spelling: a record (`<!-- @meta{layout=kpi} -->`, what the Studio writes since the
 		// clean break) or an old `<!-- _class: kpi -->` comment.
-		.map((chunk) => chunk.match(/<!--\s*(?:_class:\s*|@meta\{(?:[^}]*?[,\s])?(?:layout|class)="?)([\w-]+)/)?.[1] ?? '∅');
+		.map((chunk) => chunk.match(/<!--\s*(?:_class:\s*|@meta\{(?=[\w-]+\s*[,}])|@meta\{(?:[^}]*?[,\s])?(?:layout|class)="?)([\w-]+)/)?.[1] ?? '∅');
 }
 
 /** Force the first persist so `slideClasses` has something to read (nothing is written on load). */

@@ -1,10 +1,10 @@
 # AGENTS.md — authoring Lattice decks with an AI agent
 
-Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+Each slide opens with its record, `@meta{NAME}`, written inside an HTML comment.
 
 Lattice renders boardroom-quality PDFs from Markdown. A deck is a Lattice
 Flavored Markdown (LFM) file, rendered by Lattice's own engine, and each
-slide opts into a **component** with a `<!-- @meta{layout=<name>} -->` record
+slide opts into a **component** with a `<!-- @meta{<name>} -->` record
 and fills its slots with ordinary Markdown. The engine reads only `@meta`
 records: an old `<!-- _class: <name> -->` comment is a lint error, and
 `lattice migrate meta` rewrites a whole deck. This file orients any AI agent (Claude Code, Copilot, Cursor, an

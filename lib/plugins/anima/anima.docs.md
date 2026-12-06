@@ -12,7 +12,7 @@ around it and declares `"plugins": { "requires": ["anima"] }`; author scenes thr
 ## Authoring
 
 ````markdown
-<!-- @meta{layout=scene} -->
+<!-- @meta{scene} -->
 
 ## The request path.
 

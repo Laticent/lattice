@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · columns"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # columns
 
@@ -15,7 +15,7 @@ Two components side by side on one slide, at a ratio you choose.
 
 ---
 
-<!-- @meta{layout=columns, class=ratio-60-40, footer=Default · columns} -->
+<!-- @meta{columns, class=ratio-60-40, footer=Default · columns} -->
 
 `Q3 review`
 
@@ -40,7 +40,7 @@ Two components side by side on one slide, at a ratio you choose.
 
 ---
 
-<!-- @meta{layout=columns, class=ratio-45-55 no-spine, footer="no rule · columns no-spine — Drops the spine between the panes."} -->
+<!-- @meta{columns, class=ratio-45-55 no-spine, footer="no rule · columns no-spine — Drops the spine between the panes."} -->
 
 `Support · after the migration`
 
@@ -59,7 +59,7 @@ Two components side by side on one slide, at a ratio you choose.
 
 ---
 
-<!-- @meta{layout=columns, class=ratio-40-60, footer="Stress test · columns — A list beside a four-column table at 40/60, with the slide's Key Insight."} -->
+<!-- @meta{columns, class=ratio-40-60, footer="Stress test · columns — A list beside a four-column table at 40/60, with the slide's Key Insight."} -->
 <!-- @meta{stress-slide} -->
 
 `columns · stress`
@@ -86,7 +86,7 @@ Two components side by side on one slide, at a ratio you choose.
 
 ---
 
-<!-- @meta{layout=columns, class=ratio-60-40 dark, footer=Composition: dark · columns dark} -->
+<!-- @meta{columns, class=ratio-60-40 dark, footer=Composition: dark · columns dark} -->
 
 `Q3 review`
 
@@ -111,7 +111,7 @@ Two components side by side on one slide, at a ratio you choose.
 
 ---
 
-<!-- @meta{layout=columns, class=ratio-60-40 compact, footer=Composition: compact · columns compact} -->
+<!-- @meta{columns, class=ratio-60-40 compact, footer=Composition: compact · columns compact} -->
 
 `Q3 review`
 
@@ -136,7 +136,7 @@ Two components side by side on one slide, at a ratio you choose.
 
 ---
 
-<!-- @meta{layout=columns, class=ratio-60-40 accent, footer=Composition: accent · columns accent} -->
+<!-- @meta{columns, class=ratio-60-40 accent, footer=Composition: accent · columns accent} -->
 
 `Q3 review`
 
@@ -161,7 +161,7 @@ Two components side by side on one slide, at a ratio you choose.
 
 ---
 
-<!-- @meta{layout=cards-grid, class=three claim-hero, footer=Anti-patterns · columns} -->
+<!-- @meta{cards-grid, class=three claim-hero, footer=Anti-patterns · columns} -->
 
 ## When NOT to reach for columns.
 
@@ -174,7 +174,7 @@ Two components side by side on one slide, at a ratio you choose.
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

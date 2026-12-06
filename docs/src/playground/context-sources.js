@@ -225,10 +225,10 @@ function directiveValueSource(registers) {
 // with the caret where the author types next (`at`, an offset into `text`; the end when absent), and the ones whose
 // next word completes (`opensMenu`) open that menu at once: a layout's names, a record's fields, a fence's languages.
 const INSERTS = [
-	// A slide's settings are a `@meta` record (the one spelling, owner 2026-11-22): `layout=` opens the component names,
-	// and the empty record opens its fields. The old `<!-- _class: -->` and the bare `<!-- {} -->` are not offered.
-	{ label: '<!-- @meta{layout=} -->', detail: 'layout for this slide', text: '<!-- @meta{layout=} -->', at: 18, opensMenu: true },
-	{ label: '<!-- @meta{} -->', detail: 'slide settings', text: '<!-- @meta{} -->', at: 11, opensMenu: true },
+	// A slide's settings are a `@meta` record (the one spelling, owner 2026-11-22). The empty record opens the component
+	// names first (a layout is its bare word, LFM §2.3), then the fields. The old `<!-- _class: -->` and the bare
+	// `<!-- {} -->` are not offered.
+	{ label: '<!-- @meta{} -->', detail: 'layout and settings for this slide', text: '<!-- @meta{} -->', at: 11, opensMenu: true },
 	{ label: '<!-- @note{} -->', detail: 'speaker notes', text: '<!-- @note{} -->', at: 11 },
 	{ label: '<!-- @say{} -->', detail: 'voice and captions', text: '<!-- @say{} -->', at: 10 },
 	{ label: '#', detail: 'heading', text: '# ' },

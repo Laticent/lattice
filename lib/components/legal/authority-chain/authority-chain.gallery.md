@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · authority-chain"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # authority-chain
 
@@ -15,7 +15,7 @@ Provenance chain — statute to regulation to guidance to case, walked in order.
 
 ---
 
-<!-- @meta{layout=authority-chain, footer=Default · authority-chain} -->
+<!-- @meta{authority-chain, footer=Default · authority-chain} -->
 
 ## The chain descends from statute to practice.
 
@@ -35,7 +35,7 @@ Provenance chain — statute to regulation to guidance to case, walked in order.
 
 ---
 
-<!-- @meta{layout=authority-chain, class=branching, footer="branching · authority-chain branching — The chain forks."} -->
+<!-- @meta{authority-chain, class=branching, footer="branching · authority-chain branching — The chain forks."} -->
 
 ## branching forks the chain where authority splits.
 
@@ -49,7 +49,7 @@ Provenance chain — statute to regulation to guidance to case, walked in order.
 
 ---
 
-<!-- @meta{layout=authority-chain, class=trail, footer="trail · authority-chain trail — A breadcrumb walk."} -->
+<!-- @meta{authority-chain, class=trail, footer="trail · authority-chain trail — A breadcrumb walk."} -->
 
 ## trail walks the chain as a breadcrumb.
 
@@ -69,7 +69,7 @@ Provenance chain — statute to regulation to guidance to case, walked in order.
 
 ---
 
-<!-- @meta{layout=authority-chain, class=pyramid, footer="pyramid · authority-chain pyramid — Tiers weighted by force."} -->
+<!-- @meta{authority-chain, class=pyramid, footer="pyramid · authority-chain pyramid — Tiers weighted by force."} -->
 
 ## pyramid weights the tiers by force.
 
@@ -89,7 +89,7 @@ Provenance chain — statute to regulation to guidance to case, walked in order.
 
 ---
 
-<!-- @meta{layout=authority-chain, class=bracket, footer="bracket · authority-chain bracket — Tiers grouped by actor."} -->
+<!-- @meta{authority-chain, class=bracket, footer="bracket · authority-chain bracket — Tiers grouped by actor."} -->
 
 ## bracket groups the tiers by actor.
 
@@ -109,7 +109,7 @@ Provenance chain — statute to regulation to guidance to case, walked in order.
 
 ---
 
-<!-- @meta{layout=authority-chain, footer="Stress test · authority-chain — Six tiers — the ceiling."} -->
+<!-- @meta{authority-chain, footer="Stress test · authority-chain — Six tiers — the ceiling."} -->
 <!-- @meta{stress-slide} -->
 
 ## Six tiers is the chain's ceiling.
@@ -130,7 +130,7 @@ Provenance chain — statute to regulation to guidance to case, walked in order.
 
 ---
 
-<!-- @meta{layout=authority-chain, class=dark, footer=Composition: dark · authority-chain dark} -->
+<!-- @meta{authority-chain, class=dark, footer=Composition: dark · authority-chain dark} -->
 
 ## The chain descends from statute to practice.
 
@@ -150,7 +150,7 @@ Provenance chain — statute to regulation to guidance to case, walked in order.
 
 ---
 
-<!-- @meta{layout=authority-chain, class=compact, footer=Composition: compact · authority-chain compact} -->
+<!-- @meta{authority-chain, class=compact, footer=Composition: compact · authority-chain compact} -->
 
 ## The chain descends from statute to practice.
 
@@ -170,7 +170,7 @@ Provenance chain — statute to regulation to guidance to case, walked in order.
 
 ---
 
-<!-- @meta{layout=authority-chain, class=accent, footer=Composition: accent · authority-chain accent} -->
+<!-- @meta{authority-chain, class=accent, footer=Composition: accent · authority-chain accent} -->
 
 ## The chain descends from statute to practice.
 
@@ -190,7 +190,7 @@ Provenance chain — statute to regulation to guidance to case, walked in order.
 
 ---
 
-<!-- @meta{layout=cards-grid, class=three claim-hero, footer=Anti-patterns · authority-chain} -->
+<!-- @meta{cards-grid, class=three claim-hero, footer=Anti-patterns · authority-chain} -->
 
 ## When NOT to reach for authority-chain.
 
@@ -203,7 +203,7 @@ Provenance chain — statute to regulation to guidance to case, walked in order.
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

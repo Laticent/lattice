@@ -10,7 +10,7 @@ The plugin harness (`test/unit/plugins/conformance.test.js`) runs every case bel
 ## a record on an ordinary slide is a figure in its flow
 
 ```markdown
-<!-- @meta{layout=content} -->
+<!-- @meta{content} -->
 
 ## The team
 
@@ -27,7 +27,7 @@ The plugin harness (`test/unit/plugins/conformance.test.js`) runs every case bel
 ## a record on an image slide is the layout's photo panel
 
 ```markdown
-<!-- @meta{layout=image} -->
+<!-- @meta{image} -->
 
 ## The team
 
@@ -42,7 +42,7 @@ The plugin harness (`test/unit/plugins/conformance.test.js`) runs every case bel
 ## mirror puts the panel on the left
 
 ```markdown
-<!-- @meta{layout=image, class=mirror} -->
+<!-- @meta{image, class=mirror} -->
 
 `@image{photo.jpg}`
 ```
@@ -53,7 +53,7 @@ The plugin harness (`test/unit/plugins/conformance.test.js`) runs every case bel
 ## bleed makes the picture the slide's background
 
 ```markdown
-<!-- @meta{layout=content, class=dark bleed} -->
+<!-- @meta{content, class=dark bleed} -->
 
 ## Over the photo
 

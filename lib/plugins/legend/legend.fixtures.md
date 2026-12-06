@@ -14,7 +14,7 @@ heatmap does not draw it and says so.
 ## a heatmap reports a key legend it does not draw
 
 ```markdown
-<!-- @meta{layout=heatmap} -->
+<!-- @meta{heatmap} -->
 
 ## Retention
 

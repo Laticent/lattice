@@ -84,7 +84,7 @@ describe('setClassTokens — span-surgical', () => {
 	});
 	it('inserts a directive when absent', () => {
 		// Always a record, the one spelling the Studio writes (record note §15).
-		expect(setClassTokens('# Bare slide\n\nbody', ['content', 'dark'])).toBe('<!-- @meta{layout=content, class=dark} -->\n\n# Bare slide\n\nbody');
+		expect(setClassTokens('# Bare slide\n\nbody', ['content', 'dark'])).toBe('<!-- @meta{content, class=dark} -->\n\n# Bare slide\n\nbody');
 	});
 	it('removes a sole-directive comment when cleared to empty', () => {
 		expect(setClassTokens('<!-- @meta{layout=kpi} -->\n\n# Hi', [])).toBe('# Hi');
@@ -206,11 +206,11 @@ describe('the class drawer on a record slide', () => {
 	});
 	it('removing a register word drops its field; swapping the layout keeps it typed', () => {
 		expect(setClassTokens(slide, ['cards'])).toBe('<!-- @meta{layout=cards, footer="Q3, final"} -->\n\n# Hi');
-		expect(setGroupToken(slide, ['cards', 'kpi'], 'kpi')).toBe('<!-- @meta{layout=kpi, footer="Q3, final", finish=ledger} -->\n\n# Hi');
+		expect(setGroupToken(slide, ['cards', 'kpi'], 'kpi')).toBe('<!-- @meta{kpi, footer="Q3, final", finish=ledger} -->\n\n# Hi');
 	});
 	it('a record that does not read is left as written; the class lands in a record of its own', () => {
 		// It applies nothing, so the slide has no class to show; the linter names it (`meta-record`).
 		expect(canEditClass('<!-- @meta{layout=cards, footer="open} -->\n\n# Hi')).toBe(true);
-		expect(setClassTokens('<!-- @meta{layout=cards, footer="open} -->\n\n# Hi', ['kpi'])).toContain('<!-- @meta{layout=kpi} -->');
+		expect(setClassTokens('<!-- @meta{layout=cards, footer="open} -->\n\n# Hi', ['kpi'])).toContain('<!-- @meta{kpi} -->');
 	});
 });

@@ -29,7 +29,7 @@ export function closeScreens(): CloseScreen[] {
 		if (!m) throw new Error(`close-slides: ${src}.md has no front matter`);
 		const slides = text.slice(m[0].length).split(/\n---\n/);
 		const slide = slides[n - 1];
-		if (!slide?.includes('@meta{layout=')) throw new Error(`close-slides: ${src}.md has no slide ${n}; pick again on purpose`);
+		if (!slide?.includes('@meta{')) throw new Error(`close-slides: ${src}.md has no slide ${n}; pick again on purpose`);
 		const front = m[1].split('\n').filter((l) => KEEP.test(l));
 		const deck = `---\n${[...front, 'motion: on'].join('\n')}\n---\n${slide.trimEnd()}\n`;
 		return { file, room, deck, drawn: sourceHasDrawnFence(deck) };

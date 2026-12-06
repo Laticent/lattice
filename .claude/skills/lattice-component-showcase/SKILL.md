@@ -8,3 +8,5 @@ description: "Use when writing the gallery slides that teach one component: word
 Read `design/skills/component-showcase.md` (≈2.1k tokens) and follow it.
 Read it section by section: `grep -n '^## ' design/skills/component-showcase.md`, then open the sections the task needs.
 The index of every Lattice skill is `design/skills/index.json`.
+In this repository, run its `lattice` commands as `node lattice.js …`, or the npm script that
+`design/skills/verbs.json` lists beside each one. Blocks marked `repo-only` are for you here.

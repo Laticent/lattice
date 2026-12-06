@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · content"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # content
 
@@ -15,7 +15,7 @@ Generic prose slide — heading plus paragraphs or a short list.
 
 ---
 
-<!-- @meta{layout=content, footer=Default · content} -->
+<!-- @meta{content, footer=Default · content} -->
 
 `statement · content`
 
@@ -26,7 +26,7 @@ A heading that makes one claim, then a paragraph or short list that delivers it.
 
 ---
 
-<!-- @meta{layout=content, class=venue-laptop, footer="Stress test · content — Two paragraphs and a list — the ceiling."} -->
+<!-- @meta{content, class=venue-laptop, footer="Stress test · content — Two paragraphs and a list — the ceiling."} -->
 <!-- @meta{stress-slide} -->
 
 ## This is as much text as one slide should ever carry.
@@ -44,7 +44,7 @@ The second paragraph stays shorter — because by now the audience is reading, n
 
 ---
 
-<!-- @meta{layout=content, class=dark, footer=Composition: dark · content dark} -->
+<!-- @meta{content, class=dark, footer=Composition: dark · content dark} -->
 
 `statement · content`
 
@@ -55,7 +55,7 @@ A heading that makes one claim, then a paragraph or short list that delivers it.
 
 ---
 
-<!-- @meta{layout=content, class=compact, footer=Composition: compact · content compact} -->
+<!-- @meta{content, class=compact, footer=Composition: compact · content compact} -->
 
 `statement · content`
 
@@ -66,7 +66,7 @@ A heading that makes one claim, then a paragraph or short list that delivers it.
 
 ---
 
-<!-- @meta{layout=content, class=accent, footer=Composition: accent · content accent} -->
+<!-- @meta{content, class=accent, footer=Composition: accent · content accent} -->
 
 `statement · content`
 
@@ -77,7 +77,7 @@ A heading that makes one claim, then a paragraph or short list that delivers it.
 
 ---
 
-<!-- @meta{layout=cards-grid, class=three claim-hero, footer=Anti-patterns · content} -->
+<!-- @meta{cards-grid, class=three claim-hero, footer=Anti-patterns · content} -->
 
 ## When NOT to reach for content.
 
@@ -90,7 +90,7 @@ A heading that makes one claim, then a paragraph or short list that delivers it.
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

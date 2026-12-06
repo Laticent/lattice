@@ -12,7 +12,7 @@ hold a figure, and works with an image instead.
 ## Authoring
 
 ````markdown
-<!-- @meta{layout=math, class=canvas} -->
+<!-- @meta{math, class=canvas} -->
 
 ## The logistic curve.
 
