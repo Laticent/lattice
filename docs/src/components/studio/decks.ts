@@ -25,15 +25,17 @@ export const DECKS: StudioDeck[] = [
 		title: 'Markdown for the boardroom',
 		slides: [
 			`<!-- @meta{title} -->\n\n# Markdown for the boardroom\n\n\`Lattice · A guided tour\`\n\nWrite plain text. Ship a deck with the taste built in.`,
-			// The demo: the fenced source on the left is the chart on the right, line for line.
-			// Edit one and the other no longer matches, so change both together.
-			`<!-- @meta{columns, class=ratio-40-60} -->\n\n\`The whole idea\`\n\n## This chart is six lines of Markdown.\n\n### You write\n\n\`\`\`markdown\n<!-- @meta{bar} -->\n\n## Revenue tripled in three years.\n\n- 2023 \`$1.4M\`\n- 2024 \`$2.1M\`\n- 2025 \`$3.0M\`\n- 2026 \`$4.2M\`\n\`\`\`\n\n<!-- @meta{pane=bar} -->\n\n### Lattice draws\n\n- 2023 \`$1.4M\`\n- 2024 \`$2.1M\`\n- 2025 \`$3.0M\`\n- 2026 \`$4.2M\``,
+			// The demo: the fenced source on the left is the chart on the right, line for line, and
+			// the numbers are the live catalog's components per family (Lists is `inventory`,
+			// Compare is `comparison`, Text is `statement`). welcome-deck-counts.test.js holds them
+			// to the manifests, so a new component fails that test until both copies here move.
+			`<!-- @meta{columns, class=ratio-40-60} -->\n\n\`The whole idea\`\n\n## This chart is eight lines of Markdown.\n\n### You write\n\n\`\`\`markdown\n<!-- @meta{bar} -->\n\n## A third of the catalog is charts.\n\n- Charts \`28\`\n- Lists \`12\`\n- Compare \`8\`\n- Legal \`6\`\n- Text \`5\`\n- Nine others \`21\`\n\`\`\`\n\n<!-- @meta{pane=bar} -->\n\n### Lattice draws\n\n- Charts \`28\`\n- Lists \`12\`\n- Compare \`8\`\n- Legal \`6\`\n- Text \`5\`\n- Nine others \`21\``,
 			// The component count is checked against the live manifest catalog by
 			// `test/unit/playground/welcome-deck-counts.test.js`: it once read 53 while the engine
 			// shipped 61, and the landing page points visitors straight at this deck, so a stale
 			// number here is a stale number on the conversion path. If that test fails, update
 			// the number here; don't relax the test.
-			`<!-- @meta{split-panel, class=metric} -->\n\n\`What's in the box\`\n\n## 80<em>components</em>\n\nEvery one already designed, and every one follows your theme.\n\n- 30 chart kinds\n  - Bar to waterfall, drawn from the numbers you type.\n- 14 themes\n  - Light and dark, each checked for contrast.\n- 4 export formats\n  - PDF, PowerPoint, HTML and PNG, from one file.`,
+			`<!-- @meta{split-panel, class=metric} -->\n\n\`What's in the box\`\n\n## 80<em>components</em>\n\nEvery one already designed, and every one follows your theme.\n\n- 28 chart kinds\n  - Bar to waterfall, drawn from the numbers you type.\n- 14 themes\n  - Light and dark, each checked for contrast.\n- 4 export formats\n  - PDF, PowerPoint, HTML and PNG, from one file.`,
 			`<!-- @meta{list-steps} -->\n\n## Four moves from a blank page to the boardroom.\n\n1. Write\n   - Plain Markdown: headings, lists, tables, even math.\n2. Choose a layout\n   - One line names it; the engine composes the slide.\n3. Restyle\n   - Pick a theme; every slide follows, light or dark.\n4. Ship\n   - Present here, or export PDF, PowerPoint, HTML or PNG.\n\n> Every slide in this deck was written exactly this way. Open one and look.`,
 			`<!-- @meta{table} -->\n\n\`Why Lattice\`\n\n## A slide editor makes you the designer. Lattice already is one.\n\n| | Slide editor | Lattice |\n| --- | --- | --- |\n| Layout | You place every box | You write; the engine composes |\n| Charts | Pasted as pictures | Drawn from your numbers |\n| Restyle | Touch every slide | Change one theme |\n| Consistency | Whoever edited last | The design system holds |\n| Sharing | Email a file around | Send a link that presents anywhere |`,
 			`<!-- @meta{closing} -->\n\n## Now make it yours.\n\n\`Your move\`\n\nEdit any slide here, or open the Q3 board deck to see a real one.`,
