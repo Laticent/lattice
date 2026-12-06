@@ -180,7 +180,7 @@ test('@mobile a real tap mid-run takes over — stage detaches, the deck is kept
 // by CodeMirror after the frame that caused it, so the tail is legitimately a frame or two behind.
 // What a missing follow looks like is an offset that never closes.
 type TailSample = { off: number; scrollTop: number; overflow: number; rendered: boolean };
-type TailReport = { samples: number; edits: number; worst: TailSample | null; maxOff: number; maxRun: number; chrome: number; vv: number; error?: string };
+type TailReport = { samples: number; edits: number; typed: number; worst: TailSample | null; maxOff: number; maxRun: number; chrome: number; vv: number; error?: string };
 // SUSTAIN IS THE DISCRIMINATOR, NOT SLACK. What separates an engine's measure lag from a follow
 // that is broken is DURATION: the lag is a couple of frames and then the view catches up, while a
 // broken follow never closes. Measured on the shipped build, the longest run of frames over budget
@@ -194,6 +194,9 @@ type TailReport = { samples: number; edits: number; worst: TailSample | null; ma
 // Widening the window instead is what lets the budgets below sit close to the transient and still
 // leave the real defect 1.9x / 1.5x clear of them.
 const TAIL_SUSTAIN = 20;
+// Characters the tour must type into an overflowing editor for the follow to have been measured at all: a fifth of
+// what Compose receives (257), so it fails only when the editor was never both tall and being typed into.
+const TAIL_TYPED_MIN = 50;
 const TAIL_TYPING_MS = 500; // a doc that changed this recently is being typed into
 // The slack absorbs the frame or two between an insert and the engine's measure of it, and it is
 // PER ENGINE because that lag is.
@@ -237,7 +240,7 @@ async function expectTailFollows(page: import('@playwright/test').Page, slack: n
 	await page.addInitScript(
 		([sustain, slackPx, typingMs]: [number, number, number]) => {
 			const w = window as unknown as { __tail: TailReport };
-			w.__tail = { samples: 0, edits: 0, worst: null, maxOff: 0, maxRun: 0, chrome: 0, vv: 0 };
+			w.__tail = { samples: 0, edits: 0, typed: 0, worst: null, maxOff: 0, maxRun: 0, chrome: 0, vv: 0 };
 			let run = 0;
 			let lastView: unknown = null;
 			let lastLen = -1;
@@ -263,10 +266,14 @@ async function expectTailFollows(page: import('@playwright/test').Page, slack: n
 					} else if (view) {
 						const len = view.state.doc.length;
 						if (len !== lastLen) {
+							// The characters that landed since the last frame, into a document taller than its pane: the work the
+							// guard below counts. Counted in characters, not frames: a frame that saw five keystrokes adds five.
+							if (overflow > 60) {
+								w.__tail.edits++;
+								w.__tail.typed += Math.max(0, len - lastLen);
+							}
 							lastLen = len;
 							lastChange = performance.now();
-							// An EDIT to a document taller than its pane: the work the guard below counts.
-							if (overflow > 60) w.__tail.edits++;
 						}
 					}
 					const typing = lastChange > 0 && performance.now() - lastChange < typingMs;
@@ -370,11 +377,13 @@ async function expectTailFollows(page: import('@playwright/test').Page, slack: n
 	// typed into, reports a clean `null` and is otherwise indistinguishable from a pass.
 	expect(pageErrors, `the page threw: ${pageErrors.join(' | ')}`).toEqual([]);
 	expect(tail.error, 'the sampler threw inside the page, so it measured nothing').toBeUndefined();
-	// Counted in EDITS, the work the tour did into an overflowing editor, and in enough frames to hold one sustained
-	// run. It used to require more than 200 FRAMES of typing, a count set by the frame rate: three loaded WebKit
-	// workers paint about a third as often, and a correct run that saw 77 to 86 edits in 104 to 114 frames failed here
-	// 4 times in 5 (followups.d/3087-p4, HARD RULE #32 shape F1). Unloaded it reads 326 to 339 frames.
-	expect(tail.edits, 'the editor was never both overflowing and being typed into — this proves nothing').toBeGreaterThan(TAIL_SUSTAIN * 2);
+	// Counted in CHARACTERS, the work the tour did into an overflowing editor, and in enough frames to hold one
+	// sustained run. Both earlier counts were frames in disguise (HARD RULE #32 shape F1): first 200 frames of typing,
+	// then 40 "edits", where an edit was a frame in which the text grew, so keystrokes that landed between two frames
+	// counted once. A loaded CI runner painting fewer frames read 32 to 39 edits and failed 9 runs in 20 (studio-e2e
+	// dispatch 47608754958) while the tour typed the same text. The tour types about 497 characters into an
+	// overflowing source editor and 257 into Compose, on every engine and at any frame rate.
+	expect(tail.typed, 'the editor was never both overflowing and being typed into — this proves nothing').toBeGreaterThan(TAIL_TYPED_MIN);
 	expect(tail.samples, 'too few frames sampled while typing to hold one sustained run').toBeGreaterThan(TAIL_SUSTAIN);
 	// GUARD THE RULER ITSELF. `--vt-chrome-bottom` is what turns this from "is the tail inside the
 	// editor" into "is the tail inside the VISIBLE part of it", and it is read with `|| 0` — so a
@@ -408,7 +417,7 @@ async function expectTailFollows(page: import('@playwright/test').Page, slack: n
 	// Printed on a PASS too: the headroom this case actually has, so "it still passes" can be read
 	// as a number rather than taken on faith. `vv` is the visual-viewport divergence the run saw —
 	// 0 on every ordinary arm, and the whole subject of the `@vv` one.
-	console.log(`[tail] ${tail.edits} edits and ${tail.samples} samples while typing, worst instantaneous offset ${tail.maxOff}px (slack ${slack}px), longest run over budget ${tail.maxRun} frames (of ${TAIL_SUSTAIN}), caption band ${tail.chrome}px, visual-viewport divergence ${tail.vv}px`);
+	console.log(`[tail] ${tail.typed} characters in ${tail.edits} edits and ${tail.samples} samples while typing, worst instantaneous offset ${tail.maxOff}px (slack ${slack}px), longest run over budget ${tail.maxRun} frames (of ${TAIL_SUSTAIN}), caption band ${tail.chrome}px, visual-viewport divergence ${tail.vv}px`);
 }
 
 test('@mobile the editor follows the typing — the tail of the deck stays on screen', async ({ page }) => {
@@ -467,7 +476,7 @@ async function expectComposeTailFollows(page: import('@playwright/test').Page, s
 	await page.addInitScript(
 		([sustain, slackPx, typingMs]: [number, number, number]) => {
 			const w = window as unknown as { __tail: TailReport };
-			w.__tail = { samples: 0, edits: 0, worst: null, maxOff: 0, maxRun: 0, chrome: 0, vv: 0 };
+			w.__tail = { samples: 0, edits: 0, typed: 0, worst: null, maxOff: 0, maxRun: 0, chrome: 0, vv: 0 };
 			let run = 0;
 			let lastLen = -1;
 			let lastChange = 0;
@@ -494,10 +503,13 @@ async function expectComposeTailFollows(page: import('@playwright/test').Page, s
 						lastChange = 0;
 						run = 0;
 					} else if (len !== lastLen) {
+						// Characters, not frames, as in the CodeMirror sampler above.
+						if (host && host.scrollHeight - host.clientHeight > 60) {
+							w.__tail.edits++;
+							w.__tail.typed += Math.max(0, len - lastLen);
+						}
 						lastLen = len;
 						lastChange = performance.now();
-						// An EDIT to a document taller than its pane: the work the guard below counts.
-						if (host && host.scrollHeight - host.clientHeight > 60) w.__tail.edits++;
 					}
 					const typing = lastChange > 0 && performance.now() - lastChange < typingMs;
 					const overflow = host ? host.scrollHeight - host.clientHeight : 0;
@@ -543,14 +555,14 @@ async function expectComposeTailFollows(page: import('@playwright/test').Page, s
 	expect(pageErrors, `the page threw: ${pageErrors.join(' | ')}`).toEqual([]);
 	expect(tail.error, 'the sampler threw inside the page, so it measured nothing').toBeUndefined();
 	// Edits, not frames: see the editor sampler's guard above.
-	expect(tail.edits, 'Compose was never both overflowing and being typed into — this proves nothing').toBeGreaterThan(TAIL_SUSTAIN * 2);
+	expect(tail.typed, 'Compose was never both overflowing and being typed into — this proves nothing').toBeGreaterThan(TAIL_TYPED_MIN);
 	expect(tail.samples, 'too few frames sampled while typing to hold one sustained run').toBeGreaterThan(TAIL_SUSTAIN);
 	expect(tail.chrome, 'the stage never published a chrome inset, so this measured a blind ruler').toBeGreaterThan(0);
 	expect(
 		tail.worst,
 		tail.worst ? `the tail was ${tail.worst.off}px off screen for ${TAIL_SUSTAIN}+ consecutive frames while typing (scrollTop ${tail.worst.scrollTop} of ${tail.worst.overflow})` : '',
 	).toBeNull();
-	console.log(`[compose-tail] ${tail.edits} edits and ${tail.samples} samples while typing, worst instantaneous offset ${tail.maxOff}px (slack ${slack}px), longest run over budget ${tail.maxRun} frames (of ${TAIL_SUSTAIN}), caption band ${tail.chrome}px`);
+	console.log(`[compose-tail] ${tail.typed} characters in ${tail.edits} edits and ${tail.samples} samples while typing, worst instantaneous offset ${tail.maxOff}px (slack ${slack}px), longest run over budget ${tail.maxRun} frames (of ${TAIL_SUSTAIN}), caption band ${tail.chrome}px`);
 }
 
 test('@mobile a tour started in COMPOSE mode follows its typing too', async ({ page }) => {
