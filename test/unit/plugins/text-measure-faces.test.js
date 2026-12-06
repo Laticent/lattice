@@ -6,23 +6,37 @@
  * (shared/text-measure.js) and held only Outfit and the sketch hand, so an Inter deck was billed about 10% narrow on
  * a label and up to 4x narrow on a glyph (`·`): the kernel wrapped too late and set names over each other. The sketch
  * finish paints it in the hand, about 17% wider, and a pie's key set a name under its value. The phone dispatch now
- * sets the slide's body face (shared/chart-phone.js `bodyFaceOf`) and the table carries Inter.
+ * sets the slide's body face and the table carries Inter. Since #3666 S5 the face is the design voice's
+ * (lib/theme/voice.js `bodyFamilyOf`, the family `--font-body` resolves to), and the table's row is keyed by that
+ * family (shared/chart-form-state.js `rowOfFamily`), not by a hand list of class names.
  */
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const { TYPOGRAPHY_SETS } = require('../../../lib/core/resolve-typography.js');
 const { textWidth, wrapWords } = require('../../../lib/plugins/chart-family/shared/text-measure.js');
-const { withBodyFace, bodyFace } = require('../../../lib/plugins/chart-family/shared/chart-form-state.js');
-const { bodyFaceOf, INTER_SETS } = require('../../../lib/plugins/chart-family/shared/chart-phone.js');
+const { withBodyFace, bodyFace, rowOfFamily, ROW_OF_FAMILY } = require('../../../lib/plugins/chart-family/shared/chart-form-state.js');
+const { bodyFamilyOf } = require('../../../lib/theme/voice.js');
+
+const bodyFaceOf = (tokens) => rowOfFamily(bodyFamilyOf(tokens));
+const INTER_SETS = Object.values(TYPOGRAPHY_SETS).filter((s) => s.body === 'Inter').map((s) => s.cls);
 const { FACES } = require('../../../lib/plugins/chart-family/shared/text-advance.generated.js');
 
 const LABEL = 'Revenue growth by region';
 
 describe('the text measurer reads the slide\'s body face', () => {
-  test('the Inter type sets are exactly the sets whose body face is Inter', () => {
-    const inter = Object.values(TYPOGRAPHY_SETS).filter((s) => s.body === 'Inter').map((s) => s.cls).sort();
-    assert.deepEqual([...INTER_SETS].sort(), inter);
-    assert.ok(inter.length > 0, 'at least one set paints in Inter, or this test pins nothing');
+  test('every type set\'s body face, and the hand, has a row the table was measured from', () => {
+    // A set that adds a face nobody measured must fail here, not bill silently as Outfit.
+    for (const set of Object.values(TYPOGRAPHY_SETS)) assert.ok(Object.hasOwn(ROW_OF_FAMILY, set.body), `${set.body} has no width row`);
+    assert.equal(rowOfFamily(bodyFamilyOf(['sketch'])), 'hand');
+    assert.ok(INTER_SETS.length > 0, 'at least one set paints in Inter, or this test pins nothing');
+  });
+
+  test('the width table\'s row follows the voice\'s face, not a list of classes', () => {
+    assert.equal(rowOfFamily('Inter'), 'inter');
+    assert.equal(rowOfFamily('Outfit'), 'clean');
+    // A family the table was not measured from bills as the default face, as it did before the voice.
+    assert.equal(rowOfFamily('Some Unmeasured Face'), 'clean');
+    assert.equal(rowOfFamily(undefined), 'clean');
   });
 
   test('the table carries a row for every face and weight the measurer reads', () => {

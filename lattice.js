@@ -390,10 +390,11 @@ OPTIONS
                           overall set — the "size selection" lever.
       --image-quality N   Encoder quality 1–100 for jpeg/webp (default 92);
                           ignored for png.
-      --image-mode <m>    Color mode for the whole set — inherit (default, the deck's
-                          own / palette-resolved) | light | dark | print. light/dark
-                          render the palette's light / dark variant; print is the
-                          B&W-safe ink-on-white handout mode.
+      --image-mode <m>    Color mode for the whole set, and for .png output too —
+                          inherit (default, the deck's own / palette-resolved) |
+                          light | dark | print. light/dark render as the deck would
+                          with that color-mode:; print is the B&W-safe ink-on-white
+                          handout mode.
       --svg-background <b>
                           Look for each standalone chart/diagram SVG —
                           inherit (default) | light | dark | print. Controls BOTH
@@ -440,6 +441,7 @@ PACKAGES
     lattice packages trust  component/<name> [--yes]
     lattice packages fetch  [dir] [--trust]   (the npm plugins lattice-plugins.json lists)
     lattice packages untrust component/<name>
+    lattice packages new    plugin <name> [--dir <dir>]   (scaffold a plugin; see spec/LPM.md)
   The store is $LATTICE_HOME/packages (default ~/.lattice/packages); --packages <dir>
   overrides it for one run, for renders too. A deck whose theme is neither shipped nor
   installed fails with the theme's name and the command that installs it.
@@ -463,6 +465,29 @@ LINT
                      applies every machine fix in place: a deck written against an
                      old key or class moves to the new spelling in one command.
                      Exit 1 when an error is left (a warning too, under --strict).
+
+LAYOUTS
+  lattice layouts [list] [--function <f>] [--charts | --no-charts] [--json]
+                     Every layout, grouped by function: its capacity (how many items
+                     fit) and what it is for. --charts lists only the chart kinds.
+  lattice layouts skeleton <name>
+                     The slide to paste into a deck for one layout, and nothing else.
+  lattice layouts docs <name>
+                     A layout's or chart kind's docs. Also plugin/<name> (plugin/mermaid,
+                     plugin/math, plugin/chart-family …), base (the modifiers) and
+                     registers (the front-matter keys). See lattice layouts --help
+
+FMT
+  lattice fmt <deck.md> [more.md …] [--check] [--stdout] [--quiet]
+                     Pretty-print a deck's code blocks in place. --check writes
+                     nothing and exits 1 when a block would change. See lattice fmt --help
+
+MIGRATE
+  lattice migrate meta <deck.md> [more.md …] [--check] [--stdout]
+                     Rewrite old directive comments (<!-- _class: … -->) as
+                     <!-- @meta{…} --> records, in place.
+  lattice migrate notes <deck.md> [more.md …] [--check] [--stdout] [--back]
+                     Rewrite old-form notes as @note, @say, @alt and @handout, in place.
 
 VIDEO
   lattice video <deck.md | narrated-export.html> [out.mp4]
@@ -522,6 +547,7 @@ MORE
   lattice packages …   Install and manage themes, components, finishes and motion
   lattice video …      Render a deck to an MP4 with a voice-over
   lattice lint …       Check a deck without rendering; --fix applies the fixes
+  lattice layouts …    List the layouts; print one's slide skeleton or docs
   lattice completion   Tab completion for bash, zsh, fish or PowerShell
   lattice mcp          Reserved for the MCP server; not available in this version
 
@@ -591,6 +617,15 @@ if (process.argv[2] === 'migrate') {
 // as a child for the same reason as `packages`.
 if (process.argv[2] === 'lint') {
   const r = require('node:child_process').spawnSync(process.execPath, [path.join(PKG_ROOT, 'lib/cli/lint-deck.js'), ...process.argv.slice(3)], { stdio: 'inherit' });
+  if (r.error) console.error(`error: ${r.error.message}`);
+  process.exit(r.status ?? 1);
+}
+
+// `lattice layouts [list] | skeleton <name> | docs <name>` — the layout catalog for an author with no clone of this
+// repository (lib/cli/layouts.js, which shares lib/components/catalog.js with `npm run new:slide`;
+// the portable-skills plan, #3832, slice S3). Dispatched as a child for the same reason as `packages`.
+if (process.argv[2] === 'layouts') {
+  const r = require('node:child_process').spawnSync(process.execPath, [path.join(PKG_ROOT, 'lib/cli/layouts.js'), ...process.argv.slice(3)], { stdio: 'inherit' });
   if (r.error) console.error(`error: ${r.error.message}`);
   process.exit(r.status ?? 1);
 }
@@ -937,7 +972,7 @@ const { exportSettingsBlock } = require('./lib/core/export-settings');
 const { exportDeckStyleText } = require('./lib/export/export-scaffold');
 const { exportGlobalCss } = require('./lib/export/author-css');
 const { splitKatexSheet } = require('./lib/export/katex-inline');
-const { readClassAttr, splitSections } = require('@laticent/markup');
+const { readClassAttr, splitSections } = require('@laticent/ordito');
 // The label-drop channel's READER half — same grammar as the writer, one module
 // (lib/plugins/chart-family/shared/label-drops.js), so the two cannot drift.
 const { decodeLabelDrops } = require('./lib/plugins/chart-family/shared/label-drops');
@@ -1190,21 +1225,25 @@ const mdRaw = readFileOrDie(mdFile, 'source markdown');
 // is testable as behavior and so the permutation gate can drive this axis exactly
 // as the CLI does.
 const {
-  withPrintColorMode, deckColorModeToken, classTokens, readFrontMatterColorMode,
+  withColorMode, deckColorModeToken, classTokens, readFrontMatterColorMode,
 } = require('./lib/core/resolve-color-mode');
 const { frontMatterValue } = require('./lib/core/front-matter-key');
 const { sheetStartMark, SHEET_END_MARK } = require('./lib/core/export-shell-marks');
 const { cliThemeStore, cliDeckSheet, shippedSheetText, katexFamilies, katexInlineSheet, packInlineStyles } = require('./lib/export/cli-deck-sheet');
-const WANT_PRINT = flags.print || (OUT_FORMAT === 'imageset' && IMAGE_SET_OPTS.mode === 'print');
+// `--image-mode` sets the color mode of every raster image output: an image set (.zip) and loose
+// PNGs (.png). It used to apply to .zip only, so `deck.md out.png --image-mode dark` rendered light
+// without a word (#1895 follow-up). Any other output ignores it, and says so.
+const IMAGE_MODE_APPLIES = OUT_FORMAT === 'imageset' || OUT_FORMAT === 'png';
+if (flags['image-mode'] !== undefined && !IMAGE_MODE_APPLIES) {
+  console.warn(`  ⚠ --image-mode applies to .png and .zip output; ignored for .${OUT_FORMAT}. Set \`color-mode:\` in the front matter instead.`);
+}
+const WANT_PRINT = flags.print || (IMAGE_MODE_APPLIES && IMAGE_SET_OPTS.mode === 'print');
 // `--size NAME` renders the deck on another registered canvas without editing it: the same
 // front-matter rewrite as the print path, so the engine, the split gate and every reader below see
 // one `size:` (lib/core/sizes.js `withSize`). An unknown name fails at the size check below.
 //
-// A 4K deck exports at HD unless `--size 4k` says otherwise (lib/core/export-canvas.js): the pixels are what make a
-// PDF or PowerPoint big, and the author owns that choice.
-// The player keeps the deck's canvas. One render serves the output and the player beside it (an extensionless run's
-// `.html` sidecar, or `a.pdf --player`'s `a.html`), so when the player is on its rule wins and the PDF or PowerPoint
-// renders at the deck's size too; `--size hd` lowers both.
+// The export renders on the deck's own `size:` unless `--size` names another canvas (lib/core/export-canvas.js);
+// `--size deck` says "the deck's own" explicitly. A 4K deck's PDF or PowerPoint says what 4K costs and how to go down.
 const FM_BLOCK = (mdRaw.match(/^\uFEFF?---\r?\n([\s\S]*?)\r?\n---/) || [])[1] || '';
 // LFM 1.0 §2.1: a reader refuses a deck of a major version it does not read, or a version line that is not a version,
 // rather than render it wrong (EXTENDING §6).
@@ -1221,14 +1260,32 @@ const EXPORT_CANVAS = require('./lib/core/export-canvas').exportCanvas({
   deckSize: frontMatterValue(FM_BLOCK, 'size'),
   requested: flags.size,
   format: OUT_FORMAT,
-  player: !!flags.player || require('./lib/core/render-target-keys').readRenderTargetKey(FM_BLOCK, 'player'),
 });
 const mdSized = EXPORT_CANVAS.size ? require('./lib/core/sizes').withSize(mdRaw, EXPORT_CANVAS.size) : mdRaw;
-if (EXPORT_CANVAS.loweredFrom4k && !flags.quiet) {
-  const f = require('./lib/core/export-canvas').FOUR_K_FACTOR[OUT_FORMAT];
-  console.log(`  Deck size is 4K; exporting at HD (1280x720) to keep the file small. --size 4k keeps 4K, typically ${f}x larger.`);
+if (EXPORT_CANVAS.cost4k && !flags.quiet) {
+  console.log(`  Deck size is 4K; exporting at 4K (3840x2160). --size hd makes the file typically ${EXPORT_CANVAS.cost4k}x smaller.`);
 }
-const md = WANT_PRINT ? withPrintColorMode(mdSized) : mdSized;
+// The flag's color mode, written into the deck as `color-mode:` (print for `--print` too), so a
+// forced light or dark image renders exactly as a deck that declares that mode. Dark only when the
+// palette ships a `-dark` companion: a light-only palette (the a11y-* set) stays light rather than
+// being forced onto a canvas it was never tuned for, and applyImageModePalette warns.
+function hasDarkCompanion(name) {
+  const base = String(name).replace(/-dark$/, '');
+  return fs.existsSync(path.join(PKG_ROOT, 'themes', `${base}-dark`, `${base}-dark.css`));
+}
+function forcedColorMode() {
+  if (WANT_PRINT) return 'print';
+  if (!IMAGE_MODE_APPLIES) return null;
+  if (IMAGE_SET_OPTS.mode === 'light') return 'light';
+  if (IMAGE_SET_OPTS.mode !== 'dark') return null;
+  try {
+    return hasDarkCompanion(require('./lib/core/resolve-palette').resolvePalette({ md: mdSized, cliArg: paletteArg }).name) ? 'dark' : null;
+  } catch {
+    return null; // a bad palette value is reported, as a usage error, where the palette resolves below
+  }
+}
+const FORCED_COLOR_MODE = forcedColorMode();
+const md = FORCED_COLOR_MODE ? withColorMode(mdSized, FORCED_COLOR_MODE) : mdSized;
 
 // THE PLUGINS THIS DECK LOADS UNDER THIS RUN'S HOST, decided once (`admitPlugins`, the kernel the
 // engine and `bakeDeck` call with the same PLUGIN_HOST knobs). Its `off` set configures the boundary
@@ -1388,18 +1445,18 @@ const {
 const { readRenderTargetKey } = require('./lib/core/render-target-keys');
 const fitBerth = require('./lib/core/fit-berth');
 const { BERTH_SRC } = fitBerth;
-// An image set's `--image-mode light|dark` forces the palette's light / dark variant
+// `--image-mode light|dark` on a .png or .zip forces the palette's light / dark variant
 // (the same `<name>-dark` companion the Studio's dark export picks — HARD RULE #1),
-// on top of the normal precedence chain. `inherit`/`print` leave the resolved name alone
-// (print rides the color-mode:print stamp above, palette-independent). A missing dark
-// companion falls back to the base name with a warning rather than a hard error.
+// on top of the normal precedence chain, and FORCED_COLOR_MODE above writes the same mode
+// into the deck as `color-mode:`. `inherit`/`print` leave the resolved name alone. A missing
+// dark companion falls back to the base name, light, with a warning.
 function applyImageModePalette(name) {
-  if (OUT_FORMAT !== 'imageset') return name;
+  if (!IMAGE_MODE_APPLIES) return name;
   const base = name.replace(/-dark$/, '');
   if (IMAGE_SET_OPTS.mode === 'light') return base;
   if (IMAGE_SET_OPTS.mode === 'dark') {
     const dark = `${base}-dark`;
-    if (fs.existsSync(path.join(PKG_ROOT, 'themes', dark, `${dark}.css`))) return dark;
+    if (hasDarkCompanion(base)) return dark;
     console.warn(`  ⚠ --image-mode dark: no dark companion 'themes/${dark}/${dark}.css' — rendering '${base}' as-is.`);
     return base;
   }
@@ -1796,23 +1853,14 @@ function parsePaletteVars(paletteCSSContent, forceDark) {
 // there is no live DOM to ask — `parsePaletteVars` has already collapsed light-dark() and
 // chased every var() chain to a literal for the scheme being baked.
 //
-// The MISS POLICY is this path's too, and it is not cosmetic: a build-log
-// warning is how a palette gap becomes visible at all here.
-//
-// The sentinel DOES ship. `prune()` in the directive kernel drops only EMPTY
-// strings, and '#000000' is not one — so a palette missing a `--cat-*` token
-// paints that element literally black in the export rather than falling back to
-// a Mermaid default. The warning above is the only signal. That is unchanged
-// behavior, and `mermaid-var-map.test.js` gates every token the map reads
-// against every self-declaring palette, so a gap should never reach a render;
-// the sentinel is the backstop, not a safety net.
+// A MISS IS `null`, and the design voice owns what happens next (lib/plugins/host-voice.js `bakeVoice`, #3666 S5):
+// it warns `voice/missing-token` once per token in the build log and hands the library '' rather than a color, so
+// Mermaid falls back to its own derivation for that key. Until 2026-12-05 this returned a `#000000` sentinel, and the
+// sentinel SHIPPED: the element painted literally black. `mermaid-var-map.test.js` gates every token the map reads
+// against every self-declaring palette, so a gap should never reach a render; this is the backstop.
 function readPaletteToken(paletteVars, name) {
   const val = paletteVars[name];
-  if (!val) {
-    console.warn(`  ⚠ Palette missing CSS variable: --${name}`);
-    return '#000000';
-  }
-  return val;
+  return val ? val : null;
 }
 
 /**
@@ -1824,7 +1872,7 @@ function readPaletteToken(paletteVars, name) {
 function paletteTokenReader(paletteVars, hand = false) {
   return (name) => {
     // Fall through to the base token when a theme somehow carries no sketch value, so a
-    // missing re-point degrades to the clean face rather than to the black sentinel.
+    // missing re-point degrades to the clean face rather than to a miss.
     const repoint = hand ? SKETCH_TOKEN_REPOINTS[name] : undefined;
     if (repoint && paletteVars[repoint]) return readPaletteToken(paletteVars, repoint);
     return readPaletteToken(paletteVars, name);
@@ -1916,13 +1964,16 @@ function readScopeToken(scope, name) {
 
 /** Accept a bare band string as well as a scope object — the look re-bake passes one. */
 function normalizeScope(scope) {
-  return typeof scope === 'string' ? { band: scope, hand: false } : (scope || { band: 'light', hand: false });
+  const s = typeof scope === 'string' ? { band: scope, hand: false } : (scope || { band: 'light', hand: false });
+  return { ...s, family: s.family || 'wide', venue: s.venue || 'laptop', scale: s.scale || '' };
 }
 
 /** Names the palette a scope resolves, for the kernel's per-palette memoization. */
 function diagramScopeKey(scope) {
-  const { band, hand } = normalizeScope(scope);
-  return `${band}|${hand ? 'hand' : 'clean'}`;
+  const { band, hand, family, venue, scale } = normalizeScope(scope);
+  // Where the type sits joined the key with the design voice (#3666 S5): two slides in one band at different shapes,
+  // venues or `scale-*` size their diagram labels differently, so they are two themes.
+  return `${band}|${hand ? 'hand' : 'clean'}|${family}.${venue}.${scale || '1'}`;
 }
 // The browser every Chromium launch in the CLI uses — the render, the diagram worker, and the code
 // sandbox, which must be the SAME browser `lattice packages trust` measured the OS sandbox on
@@ -2277,7 +2328,7 @@ const bakeServices = {
   print: WANT_PRINT,
   paletteUsesTexture: PALETTE_USES_TEXTURE,
   orientation: orientationFor(resolveSize((sizeDirective((mdForBake.match(FRONT_MATTER_RE) || [''])[0]) || [])[1] || 'hd')).name,
-  paneOrientations: (src) => require('./lib/engine').paneOrientations(src),
+  paneOrientations: (src) => require('./lib/engine/doors.js').paneOrientations(require('./lib/engine'), src),
   browser: { path: CHROME_EXEC, args: OFFLINE_ARGS },
   readToken: readScopeToken,
   scopeKey: diagramScopeKey,
@@ -2558,7 +2609,7 @@ const logoWallPack       = require('./lib/core/logo-wall-pack');
 // One `<section>` string per top-level slide, from the engine's assembled
 // <article class="lattice"> document — the shape the emulator's downstream
 // (highlight, deck-logo, page template) expects. The walk is the shared kernel
-// (docs/src/lib/markup/sections.ts, HARD RULE #1), which reads a comment, a
+// (docs/src/lib/ordito/sections.ts, HARD RULE #1), which reads a comment, a
 // <style>/<script> body and a quoted attribute as TEXT. The private regex copy
 // this replaced did not: a `<section` quoted inside a comment or a <style> moved
 // its depth counter, the walk found zero slides, and the export shipped a
@@ -2735,7 +2786,7 @@ function engineSlides(deckSource = rawMd) {
     // its own contrast (solid card / matte / panel). statement is opt-in, so it's
     // always the author's `statement` class — needsScrim keys off that.
     // Resolved `class`, never the `data-class` directive payload that precedes it —
-    // see docs/src/lib/markup/section-walk.ts readClassAttr (#1358).
+    // see docs/src/lib/ordito/section-walk.ts readClassAttr (#1358).
     const cls = readClassAttr((s.match(/^<section\b[^>]*>/i) || [''])[0]);
     if (imageScrim.needsScrim(cls) && s.indexOf('class="image-scrim') === -1) {
       s = s.replace(/(<div class="lattice-bg[\s\S]*?<\/div>)/, `$1${imageScrim.SCRIM_HTML}`);
@@ -5313,14 +5364,12 @@ async function renderBody(browser, g, closeBrowser) {
       process.exit(1);
     }
     // The scheme the slides are ACTUALLY in (so the manifest self-describes, and a matching SVG
-    // look needs no re-style). Derived from the resolved palette, not the raw flag: `--image-mode
-    // dark` with no `-dark` companion falls back to the base palette, so this correctly reads
-    // 'light'. print is palette-independent (the color-mode:print stamp) — and is authoritative via
-    // WANT_PRINT, which is ALSO set by the standalone `--print` flag (not just `--image-mode
-    // print`), so a `deck.md out.zip --print` records 'print' to match its ink-on-white pixels.
-    const resolvedScheme = WANT_PRINT
-      ? 'print'
-      : (/-dark$/.test(paletteName) ? 'dark' : 'light');
+    // look needs no re-style). A forced mode wins: `--print`, `--image-mode print` and
+    // `--image-mode light|dark` write `color-mode:` into the deck (FORCED_COLOR_MODE). Dark is
+    // forced only with a `-dark` companion, so a light-only palette under `--image-mode dark`
+    // falls through to its palette name and correctly reads 'light'.
+    const resolvedScheme = FORCED_COLOR_MODE
+      || (/-dark$/.test(paletteName) ? 'dark' : 'light');
     let effectiveSvgBackground = IMAGE_SET_OPTS.svgBackground;
     const images = [];
     const setCam = await slideCameraFor(page);
@@ -5419,8 +5468,9 @@ async function renderBody(browser, g, closeBrowser) {
 
           // DIAGRAMS: re-render each whose BAKE scheme differs from the look. Keying on the diagram's
           // real bake mode (from the deck's `color-mode:`), NOT the palette-derived resolvedScheme,
-          // catches a `color-mode: dark` deck exported to a light look under a light `--image-mode` —
-          // resolvedScheme reads 'light' but the diagram was baked dark and DOES need a re-render.
+          // catches a `color-mode: dark` deck exported to a light look with no `--image-mode` —
+          // resolvedScheme reads 'light' (from the palette name) but the diagram was baked dark and
+          // DOES need a re-render.
           // A diagram already in the look scheme keeps its live markup (its live context matches the
           // look — natively, or via the chart restyle above — so it flattens correctly).
           // De-duped: a diagram can be stamped on >1 section (autosplit clones a shared block).

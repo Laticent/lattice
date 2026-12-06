@@ -537,7 +537,7 @@ export function useReadAloud(
 	// One word-timed track per slide. The voice speaks Cadenza's SPOKEN expansion (so
 	// "$4.2M" is said "four point two million dollars"), while the cursor highlights the
 	// DISPLAY words — the measured onset re-anchors the right cue, so they stay aligned.
-	// The deck's term registry (author pronunciations — `terms:`, `acronyms:`, `lexicon:`) rides into
+	// The deck's term registry (author pronunciations — `terms:`) rides into
 	// every track; the deck's `lang` gates the English say-as so a non-English deck isn't anglicized (#919).
 	const terms = opts?.terms;
 	const lang = opts?.lang;
@@ -1446,7 +1446,7 @@ export function useReadAloud(
 // ── TTS settings bridge (the Workspace AI-tab TTS section) ──────────────────
 // Thin wrappers over the SAME shared voice-model instance useReadAloud plays
 // through (getVoice()'s singleton) — a pick here takes effect on the next
-// speak() with no separate instance/download. Mirrors architect.ts's bridge-
+// speak() with no separate instance/download. Mirrors mastro.ts's bridge-
 // function style (listStudioModels/setStudioModel/summonWebLLM/…) so the
 // Workspace components never touch a raw model object directly.
 

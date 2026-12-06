@@ -66,7 +66,7 @@ describe('transcript and nudge', () => {
 			{ role: 'user', content: 'tighten slide 2' },
 			{ role: 'assistant', content: 'done', proposed: [{} as never], applied: true },
 		];
-		expect(transcript(m)).toBe('Author: tighten slide 2\n\nArchitect [edits applied]: done');
+		expect(transcript(m)).toBe('Author: tighten slide 2\n\nMastro [edits applied]: done');
 	});
 
 	it('clips a long message so one pasted reply cannot dominate the call', () => {

@@ -40,6 +40,143 @@ export function isIndexable(pathname) {
 }
 
 /**
+ * Every URL the site once served at another path, old → new. `astro.config.mjs` passes this
+ * map to Astro as `redirects`, which writes a stub at each old path that forwards to the new
+ * one. GitHub Pages cannot send a real 301, so a stub is the redirect Google gets.
+ *
+ * A published page never just disappears: a search engine keeps asking for it, and so does
+ * every bookmark, and they get a 404 (Search Console counted 14 on 2026-11-29). When a page
+ * or a component is renamed, retired or folded into another, add its old path here, pointing
+ * at the page that now covers it. `scripts/check-discovery.mjs` holds the ledger of every
+ * page the site has published (`PUBLISHED_ROUTES_FILE`) and fails the build when one is
+ * neither built nor listed here.
+ *
+ * Keys have no trailing slash (Astro's form); `movedRouteProblems` compares with one.
+ */
+export const MOVED_ROUTES = Object.freeze({
+	// The Form model moved out of /spec/ into "The model" group: it is the engine's design
+	// model, not part of the LFM standard.
+	'/spec/form-model': '/model/form-model/',
+	// The Studio succeeds both apps (2026-07-03-studio-succession.md P5); this also catches the
+	// installed PWA's old app shortcuts.
+	'/drawing-board': '/studio/',
+	'/workbench': '/studio/',
+	// The one "Pills and marks" page became the "Status and labels" track.
+	'/guides/pills': '/guides/status/',
+	// Sparks moved under the Inline elements group, beside marks and pills.
+	'/guides/sparks': '/guides/inline/sparks/',
+	// The one-page component reference became the /components/ catalog.
+	'/reference/components': '/components/',
+	// Each library's demo moved under the Libraries hub, beside its Learn page
+	// (src/content/catalog/).
+	...Object.fromEntries(
+		['suono', 'cadenza', 'vetrina', 'lente', 'trama', 'segno', 'calco', 'tavola', 'fuoco', 'veduta', 'filo', 'squadra', 'battuta', 'ordito', 'lastra', 'segno-languages'].map(
+			(name) => [`/${name}`, `/libraries/${name}/`],
+		),
+	),
+	// Two libraries renamed before 1.0.0-rc.1 (#3806): ltt is battuta, markup is ordito.
+	'/libraries/ltt': '/libraries/battuta/',
+	'/libraries/ltt/learn': '/libraries/battuta/learn/',
+	'/libraries/markup': '/libraries/ordito/',
+	'/libraries/markup/learn': '/libraries/ordito/learn/',
+	// Layouts retired into the layout that now renders them, each named by the change that
+	// retired it: the 2026-06-07 consolidation (#80) and split-family decision (#82), featured
+	// (#420), cards-wide (#61), compare-table (#2249) and list-criteria (#2367).
+	'/components/anchor/subtopic': '/components/anchor/divider/',
+	'/components/comparison/before-after': '/components/comparison/compare-prose/',
+	'/components/comparison/compare-table': '/components/comparison/table/',
+	'/components/imagery/featured': '/components/imagery/image/',
+	'/components/inventory/cards-side': '/components/comparison/compare-prose/',
+	'/components/inventory/cards-wide': '/components/inventory/cards-stack/',
+	'/components/inventory/principles': '/components/inventory/list/',
+	'/components/inventory/tldr': '/components/inventory/list/',
+	'/components/progression/list-criteria': '/components/inventory/list/',
+	'/components/progression/timeline': '/components/progression/list-steps/',
+	...Object.fromEntries(['split-brief', 'split-list', 'split-metric', 'split-statement'].map((n) => [`/components/statement/${n}`, '/components/statement/split-panel/'])),
+	'/components/progression/split-steps': '/components/statement/split-panel/',
+});
+
+/** The ledger of every indexable page the site has published, one route per line (`#` comments). */
+export const PUBLISHED_ROUTES_FILE = 'src/lib/published-routes.txt';
+
+const slash = (route) => (route.endsWith('/') ? route : `${route}/`);
+
+/** The routes in the ledger's text, in order; blank lines and `#` comments dropped. */
+export function parsePublishedRoutes(text) {
+	return text
+		.split('\n')
+		.map((line) => line.replace(/#.*/, '').trim())
+		.filter(Boolean);
+}
+
+/**
+ * The route a page source file builds, from its path under a source root (`src/pages`,
+ * `src/content/docs`, or `public` for a static `index.html`); `null` for a file that builds no
+ * page: a dynamic route (`[slug]`), a private file (`_name`), an endpoint (`robots.txt.ts`) or the
+ * 404 page, which the build writes as `/404.html`.
+ */
+export function sourceRoute(rel) {
+	if (/\[|(^|\/)_/.test(rel)) return null;
+	const m = rel.match(/^(?:(.*)\/)?([^/]+)\.(astro|md|mdx|html)$/);
+	if (!m) return null;
+	const [, dir, name, ext] = m;
+	if (ext === 'html' && name !== 'index') return null;
+	if (name === '404' && !dir) return null;
+	const parts = [dir, name === 'index' ? '' : name].filter(Boolean);
+	return parts.length ? `/${parts.join('/')}/` : '/';
+}
+
+/**
+ * What is wrong between the ledger, the build and `MOVED_ROUTES`, as messages; empty when
+ * they agree.
+ *
+ * @param {{ ledger: string[], pages: Set<string>, indexable: Set<string>, sources: Set<string>, moved?: Record<string, string> }} opts
+ *   `pages` is every real page the build wrote (redirect stubs excluded); `indexable` the
+ *   subset the sitemap lists; `sources` every route the site's sources would build (page
+ *   files, docs content, component manifests, catalog entries), read before Astro applies the
+ *   redirects.
+ *
+ * Why `sources` and not `pages` for a page at a redirect source: Astro gives the redirect the
+ * path and drops the page, silently for a page file and with a warning for a dynamic route,
+ * so the built output never shows the clash. Every built page must have a source, which keeps
+ * the source list complete: a new kind of page generator fails here until it is taught.
+ */
+export function movedRouteProblems({ ledger, pages, indexable, sources, moved = MOVED_ROUTES }) {
+	const out = [];
+	const redirected = new Set(Object.keys(moved).map(slash));
+	for (const [from, to] of Object.entries(moved)) {
+		if (sources.has(slash(from)))
+			out.push(`${from} is in MOVED_ROUTES, but a source still builds a page there, which the redirect replaces without a word; drop the redirect or the page`);
+		if (!pages.has(to)) out.push(`${from} redirects to ${to}, which was not built; point it at the page that covers it now`);
+	}
+	for (const page of pages)
+		if (!sources.has(page)) out.push(`${page} was built, but no page source explains it; teach check-discovery.mjs's pageSources, or a redirect could hide that page`);
+	const listed = new Set(ledger);
+	for (const route of ledger) {
+		if (!pages.has(route) && !redirected.has(route))
+			out.push(`${route} was published and is gone; add it to MOVED_ROUTES in src/lib/discovery.mjs, pointing at the page that covers it now`);
+	}
+	for (const route of indexable) if (!listed.has(route)) out.push(`${route} is a new indexable page missing from ${PUBLISHED_ROUTES_FILE}; run \`npm run routes:record\``);
+	for (const source of redirected) if (!listed.has(source)) out.push(`${source} is in MOVED_ROUTES but not in ${PUBLISHED_ROUTES_FILE}; run \`npm run routes:record\``);
+	return out;
+}
+
+/**
+ * The ledger with every missing route added: the leading `#` header as it was, then every route,
+ * old and new, one per line in sorted order. Sorted, so two branches that each add a page touch
+ * different lines and merge cleanly, where appending would have them both edit the last line.
+ * `null` when nothing is missing.
+ */
+export function recordPublishedRoutes(text, routes) {
+	const have = parsePublishedRoutes(text);
+	const known = new Set(have);
+	if (![...new Set(routes)].some((r) => !known.has(r))) return null;
+	const header = text.split('\n').filter((line, i, all) => line.startsWith('#') && all.slice(0, i).every((l) => l.startsWith('#')));
+	const all = [...new Set([...have, ...routes])].sort();
+	return `${[...header, ...all].join('\n')}\n`;
+}
+
+/**
  * The canonical URL for a page, or `undefined` when the build has no `site` (a bare
  * `astro dev` with SITE_URL unset). Absent is better than guessed: a wrong canonical
  * tells a search engine to drop the page in favor of a URL that may not exist.

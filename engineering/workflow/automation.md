@@ -17,8 +17,8 @@ it. This broke every `sync-backlog` run for weeks (#1439). Full reasoning:
 
 **The rule has no exceptions, and that is the point.** A workflow that needs to
 change the repo does exactly what you do: pushes a branch, opens a PR, and lets
-the queue land it. Four workflows do this today — `sync-backlog.yml`,
-`release.yml`, `dependabot-auto-merge.yml` and `golden-bless.yml` — and what
+the queue land it. Three workflows do this today — `sync-backlog.yml`,
+`release.yml` and `golden-bless.yml` — and what
 makes them feel automatic is not a shortcut past the queue, it is that they also
 switch **auto-merge** on, so the queue merges the PR the moment `ci` is green.
 Same gate, no human. `golden-bless.yml` blesses per golden: a golden that adds,
@@ -148,28 +148,21 @@ If even that ever bites, the remaining lever is to retire the mirror from `main`
 entirely — an orphan artifact branch, the `ci-drift-images` idiom — which costs
 nothing at all and needs no ruleset change either.
 
-### Dependency updates — where the line is drawn
+### Dependency updates — no auto-merge
 
-`dependabot-auto-merge.yml` flips auto-merge on for a Dependabot PR when the
-update is **patch or minor**. **Majors always wait for a human.** A dependency
-update is the classic supply-chain vector and unattended merge means nobody
-reads the diff, so the line sits where the risk actually changes: majors carry
-the breaking changes and the nastiest surprises, and they are rare enough that
-reading them is cheap.
+**A Dependabot PR merges on the owner's word, like any other PR** (owner, 2026-12-04,
+#3810). A green one joins the command center's merge question and arms through
+`tools/arm-batch.mjs`; majors still get a read before they are offered.
 
-The gate is an **allow-list of the two accepted types, not a deny-list for
-majors** — so a grouped PR whose update type comes back empty or unrecognized
-does *not* auto-merge. Being wrong in that direction leaves a PR open; being
-wrong in the other direction merges something nobody classified.
-
-Two things about this workflow are deliberately unlike the other two:
-
-- **It uses `GITHUB_TOKEN`, not `AUTOMATION_PAT` — and it must.** A run
-  triggered by Dependabot reads from a separate secret store (Dependabot
-  secrets), so repository and environment secrets come back **empty**. That
-  costs nothing here: enabling auto-merge raises no event another workflow needs
-  to see, because Dependabot's own PR already started `ci`.
-- **It needs no environment**, for the same reason.
+`dependabot-auto-merge.yml` used to turn auto-merge on for patch and minor bumps,
+with the built-in `GITHUB_TOKEN`. It never landed a PR. A Dependabot-triggered run
+reads only Dependabot secrets, so it could not use `AUTOMATION_PAT`, and the queue
+never took a PR whose auto-merge `github-actions[bot]` had turned on: #3767 sat armed,
+`clean` and green through a fresh build on 2026-12-04, while a PR armed by a person
+(#3762) queued itself. All 13 Dependabot PRs merged up to then were queued by hand. The
+three workflows above arm with `AUTOMATION_PAT`, which is why they land. The PRs the old
+workflow armed stay armed until the owner says otherwise; `disarm-on-push.yml` leaves
+them alone and disarms every other Dependabot PR on a rebase.
 
 `.github/dependabot.yml` shapes the input side. Patch and minor arrive
 **grouped into one PR per ecosystem per week**; majors arrive individually and

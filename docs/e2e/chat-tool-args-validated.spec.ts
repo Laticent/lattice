@@ -53,7 +53,7 @@ async function ask(page: Page, message: string) {
 	await setEditorContent(page, DECK);
 	await expect.poll(() => persistedSource(page)).toContain('Old heading');
 	await openChatAtWidth(page, 1440);
-	await page.getByRole('textbox', { name: 'Message the Architect' }).fill(message);
+	await page.getByRole('textbox', { name: 'Message Mastro' }).fill(message);
 	await page.getByRole('button', { name: 'Send', exact: true }).click();
 	await expect(page.getByText(REPLY)).toBeVisible({ timeout: 30_000 });
 }

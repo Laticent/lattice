@@ -3,10 +3,9 @@ marp: true
 theme: indaco
 pagination: true
 header: "Lattice · checks"
-acronyms:
-  PIPEDA: Pipeda
-lexicon:
+terms:
   CCPA/CPRA: C C P A and C P R A
+  PIPEDA: { expansion: Pipeda }
 ---
 
 <!-- @meta{layout=title, class=silent} -->

@@ -171,7 +171,8 @@ The middle term is the column or the 78vh height cap, whichever binds first; the
 the result between the floor and natural size. Past the floor the svg overflows and the
 figure pans, never the page.
 
-- **The floor is 12/14 of natural size.** Lattice's Mermaid labels set at 14px, and 12px is
+- **The floor is 12/14 of natural size.** Lattice's Mermaid labels set at 14px when the floor
+  was chosen (15px since the design voice, §5.3), and 12px is
   the smallest label the owner accepted as legible (2026-09-24). It is a ratio, so a family
   with larger labels keeps its proportions.
 - **Only a long diagram gets one: 2:1 or more, either way.** Panning a flat flowchart reads
@@ -512,7 +513,7 @@ A fence in a PANE turns for the pane's box, not the slide's. The engine stamps e
 `<lat-pane>` with its own orientation, and both render paths read that stamp-shape:
 
 - the CLI bakes fences before the engine renders, so the Mermaid bake (`mermaid.bake.js`) asks the engine
-  (`engine.paneOrientations`, the same carve and box `renderPane` uses). The answer carries
+  (`paneOrientations` in `lib/engine/doors.js`, the same carve and box `renderPane` uses). The answer carries
   each pane's SOURCE LINES, and a fence takes the orientation of the pane whose lines hold it.
   A slide index would not do: `_focusSteps` rendered one slide as several sections (until
   2026-11-09, and `split: headings` still does), and a first cut that joined on slide index turned
@@ -747,7 +748,7 @@ process; the owner ruled a second origin out (2026-10-21), so this stays as it i
 editor change to first diagram): first visit 1414 ms (1268 to 1654) drawing in the page, 1342 ms (1082 to 1493) in the frame; returning visit
 1112 ms on both; an edit redraw 652 ms (609 to 719) in the page, 670 to 825 ms (633 to 1139) in the frame. The spread in the frame's redraw is the
 Studio's own deck-wide diagram check loading `mermaid.min.js` (857 KB, `mermaid-parse`) into the Studio page on the first edit in about
-40% of runs; that load is there before and after this measurement. Since owner decision D1 A (2026-10-21) the check draws each diagram through the frame as an ordinary draw job and the page loads no Mermaid (`docs/src/components/studio/mermaid-parse.ts`); the numbers above predate that change. An earlier CPU trace of one condition (1779 to 1366 ms, prose deck 885 ms) overstated the first-visit
+40% of runs; that load is there before and after this measurement. Since owner decision D1 A (2026-10-21) the check draws each diagram through the frame as an ordinary draw job and the page loads no Mermaid (the plugin's `check` role, `lib/plugins/mermaid/mermaid.check.mjs`, run by `docs/src/components/studio/plugin-checks-run.ts`); the numbers above predate that change. An earlier CPU trace of one condition (1779 to 1366 ms, prose deck 885 ms) overstated the first-visit
 gain. The page warms the frame when a deck holds a fence, so it overlaps the preview's own start.
 Typed edits, which are what a person feels (median keystroke in a diagram label, real Studio, headless Chromium, flat at 1, 5 and 20 diagrams): about 300 ms
 drawing in the page and 390 to 410 ms in the frame, so the frame adds a constant of about +50 ms (about 17 to 30%). A V8 CPU profile over 8 keystrokes puts it on
@@ -794,9 +795,30 @@ theme switch, a dark slide, and the print look.
 
 **One map, two readers.** Which Mermaid variable is fed by which palette token is
 decided once, in `lib/plugins/mermaid/shared/mermaid-theme-map.js`. Each path supplies only a
-`readToken` — `getComputedStyle(section)` in the preview, offline token
+`readToken` — the section's own cascade in the preview, offline token
 resolution against the palette text in the PDF path — and `buildDiagramTheme`
-does the rest. Before that, the two paths held separate copies of the same map
+does the rest. Since #3666 S5 both readers are the HOST's, handed to the plugin as
+`ctx.voice` (lib/plugins/host-voice.js): the plugin reads no token itself (`adapterReadsVoice`,
+tools/check-ownership.js), and `test/integration/voice/voice-reader-parity.test.js` runs both real
+readers on every theme, light and dark.
+
+**The type comes from the design voice** (lib/theme/voice.js, since 2026-12-05). The map's
+`fontFamily` is the voice's body face, and its four sizes are text roles, not px literals:
+
+| Mermaid key | Voice role | `--fs-*` role | Laptop (1280 px) | Hall | Square (phone) | Story (phone) | Was |
+|---|---|---|---|---|---|---|---|
+| `fontSize` (every label) | `label` | `--fs-meta` | 15 px | 29.2 px | 36 px | 36 px | 14 px |
+| `pieTitleTextSize` | `title` | `--fs-body-compact` | 17.9 px | 30.6 px | 41.4 px | 41.2 px | 18 px |
+| `pieSectionTextSize` | `value` | `--fs-body` | 21.4 px | 32.1 px | 42.3 px | 47 px | 22 px |
+| `pieLegendTextSize` | `key` | `--fs-body` | 21.4 px | 32.1 px | 42.3 px | 47 px | 20 px |
+
+Each px is what the slide's own `--fs-*` token computes to: the role's coefficient at the
+shape's reference width (lib/typography/scale.js) × `--fs-scale` × the role's venue lift, with
+the step read from lib/typography/venue-type.js, the table the CSS rules are generated from. So a
+diagram's labels match the slide's labels on every deck shape, venue and `scale-*`
+(`test/integration/voice/voice-type-parity.test.js` measures both). Square and story decks read
+large because `phone` is their default venue. A token the palette lacks no longer paints black on the PDF path: the voice warns
+`voice/missing-token` once and Mermaid derives that color itself. Before that, the two paths held separate copies of the same map
 and 38 values had drifted apart. There is now **no sanctioned divergence at all**:
 `fontFamily` was the last one and retired with #1674, and
 `test/unit/core/diagram-theme-parity.test.js` compares every key with no exception set.
@@ -1349,7 +1371,8 @@ scheme was baked into every diagram in the deck: a light first slide gave slide 
 `_class: dark` diagram light ink on a dark chip. That was the last surviving
 instance of the #1326 bug class — chip is per-section CSS, ink is baked, and the two
 were describing different slides. The reader now takes the section as a parameter
-(`openSectionReader(scopeEl)`), which is all it takes: passing the right element in *is*
+(`openVoiceReader(win, scopeEl)`, lib/theme/voice-reader.js, which the runtime hands the pass as
+`ctx.voice(section)` since #3666 S5), which is all it takes: passing the right element in *is*
 the fix, because inheritance already does the resolving.
 
 Three things follow, and all three are load-bearing:

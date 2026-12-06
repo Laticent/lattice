@@ -146,7 +146,7 @@ describe('StudioShell — smoke', () => {
 		fireEvent.click(screen.getByRole('button', { name: 'Toggle Coach' }));
 		expect(screen.getByText('Lattice')).toBeInTheDocument();
 		expect(screen.getByText('Q3 Board Review')).toBeInTheDocument();
-		// The Coach is its own panel now (its header names it), not a tab in "Architect".
+		// The Coach is its own panel now (its header names it), not a tab in "Mastro".
 		expect(screen.getByText('Deck read')).toBeInTheDocument();
 		// The editor pane names its mode ('Source' here, the seeded one) in the header toggle AND its collapse
 		// rail (rails are ALWAYS rendered, visibility-gated by the split's 0px track) — assert the panes are
@@ -818,7 +818,7 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 		await waitFor(() => expect(firstSlideSpies.noteActivity.mock.calls.length).toBeGreaterThan(before));
 	});
 
-	it('shows a live, deck-reactive Architect scorecard', async () => {
+	it('shows a live, deck-reactive Coach scorecard', async () => {
 		setup();
 		fireEvent.click(screen.getByRole('button', { name: 'Toggle Coach' }));
 		expect(screen.getByText('Deck read')).toBeInTheDocument();
@@ -920,7 +920,7 @@ describe('StudioShell — responsive layout', () => {
 		expect(await screen.findByText(/Slide \d+ \//)).toBeInTheDocument(); // preview slide nav present
 		expect(inertWrap('studio-pane-preview')).toBeNull(); // preview active
 		expect(inertWrap('studio-pane-editor')).not.toBeNull(); // editor mounted but inert
-		// Architect is NOT a persistent column on mobile.
+		// Mastro is NOT a persistent column on mobile.
 		expect(screen.queryByText('Deck read')).not.toBeInTheDocument();
 		// Swap to the editor pane — the inert flips, nothing remounts. "Markdown source"
 		// is the Eight-Cell Bar's Source cell (2026-07-26-studio-mobile-eight-cell-bar.md);
@@ -957,7 +957,7 @@ describe('StudioShell — responsive layout', () => {
 		expect(saved.readHintSeen).toBe(true);
 	});
 
-	it('mobile: the Architect opens as a slide-in sheet', async () => {
+	it('mobile: Mastro opens as a slide-in sheet', async () => {
 		setViewport('mobile');
 		const user = setup();
 		expect(screen.queryByText('Deck read')).not.toBeInTheDocument();

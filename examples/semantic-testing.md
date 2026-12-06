@@ -5,7 +5,7 @@ theme: indaco
 pagination: true
 profile: teaching
 header: "Semantic Testing"
-acronyms:
+terms:
   API: { expansion: application programming interface }
   E2E: { expansion: end to end }
   CI: { expansion: continuous integration }

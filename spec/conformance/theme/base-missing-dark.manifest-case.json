@@ -1,5 +1,5 @@
 {
-  "title": "A base theme must say whether it has a dark variant",
+  "title": "A base theme need not name a dark variant or a picker group: those fields are optional, and a reader ignores them",
   "spec": "THEME-1.0",
   "section": "5",
   "manifest": {
@@ -15,6 +15,6 @@
     "swatch": "#006FA8"
   },
   "expect": {
-    "valid": false
+    "valid": true
   }
 }

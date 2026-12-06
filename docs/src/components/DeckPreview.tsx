@@ -69,10 +69,6 @@ function deckMotionOf(src: string): DeckMotion {
 // the engine; it owns a stable renderer instance (like the old createLandingEngine
 // ref). The font-embed fix rides in single-slide-render.ts, so every consumer
 // (landing included) now registers the vendored Caveat/Shantell faces.
-//
-// RestyleShowcase (carousel) and FieldCardsLive (multi-host, renders null) keep
-// their bespoke orchestration and drive createSingleSlideRenderer directly — the
-// SAME shared renderer, just not through this declarative figure.
 
 export type DeckPreviewProps = {
 	/** Renderer config (themeBase / runtimeUrl / engineUrl) — built from page data. */
@@ -752,69 +748,15 @@ export function DeckPreview({
 	// the controller disposes the departed scene and hydrates the arriving one: play on
 	// enter, stop on exit, restart from the top on re-entry — the present-mode contract
 	// (2026-07-17-anima-animation-library.md §15).
-	const animaRef = React.useRef<{ rebind(): void; destroy(): void } | null>(null);
+	// The host itself lives in `createFrameMotion` below this component, shared with the home page's baked close.
+	const motionRef = React.useRef<FrameMotion | null>(null);
+	if (motionRef.current === null) motionRef.current = createFrameMotion(() => stageRef.current?.querySelector<HTMLIFrameElement>('iframe.live') ?? null, () => sampleRef.current);
 	const animaBoundRef = React.useRef(false);
-	const animaLoadingRef = React.useRef(false);
-	// The single pending reveal-backstop timer (a hung Anima import) — tracked so a re-attempt during
-	// rapid re-renders replaces rather than stacks it, and unmount clears it.
-	const animaBackstopRef = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 	// The parent-hosted chart mark-detail reveal (opt-in via `chartDetail`). Driven by rebind() after
 	// each paint, like the Anima host — the shared ChartDetailLayer (rendered below) lazily binds once
 	// `iframe.live` exists.
 	const chartDetailRef = React.useRef<ChartDetailHandle | null>(null);
-	const syncAnima = React.useCallback(() => {
-		if (animaRef.current) {
-			animaRef.current.rebind();
-			return;
-		}
-		const fr = stageRef.current?.querySelector<HTMLIFrameElement>('iframe.live');
-		const doc = fr?.contentDocument ?? null;
-		// The deck-level motion defaults (the three `motion*` front-matter keys), resolved from the live
-		// source so a class-less chart animates when the deck sets Play on.
-		const deck = deckMotionOf(sampleRef.current);
-		// Load the host for EITHER a baked scene (`data-scene-spec`) OR an opted-in chart. Two opt-in
-		// paths: an explicit per-slide Play token (`ANIMA_HOST_SEL` = scene ∪ `with-motion`/legacy `chart-anima`),
-		// OR a deck-wide Play=on with a chart that RESOLVES (a front-matter default leaves no class to
-		// select). Running the same `resolveMotion` cascade rebind() uses makes this gate match the mount
-		// set EXACTLY — it never loads the host for a deck whose only chart is `no-motion` — and one
-		// shared source keeps it from drifting (a chart-only gate is why animation ran in the Playground
-		// but not the Studio).
-		const deckWideChart = deck.play === 'on' && Array.from(doc?.querySelectorAll('section') ?? []).some((s) => hasAnimatableChart(s) && resolveMotion(s, deck) !== null);
-		const hasScene = !!doc?.querySelector(ANIMA_HOST_SEL) || deckWideChart;
-		if (!hasScene || animaLoadingRef.current) return;
-		// Pre-hide the eligible chart figures SYNCHRONOUSLY — the dynamic import below (the heavy Anima
-		// backends) is the long pole of the static-poster flash, so hide before it resolves; the host
-		// reveals each on mount. Safety net for the flash going the wrong way: if the import fails or hangs,
-		// reveal (a static chart is right; a permanently blank one is not).
-		if (doc) prehideEligibleCharts(doc, deck);
-		animaLoadingRef.current = true;
-		import('@/playground/anima-scenes')
-			.then(({ createAnimaScenes }) => {
-				if (!stageRef.current) return; // unmounted during the async load
-				animaRef.current = createAnimaScenes({
-					getFrame: () => stageRef.current?.querySelector<HTMLIFrameElement>('iframe.live') ?? null,
-					getDeckMotion: () => deckMotionOf(sampleRef.current),
-				});
-				animaRef.current.rebind();
-			})
-			.catch(() => {
-				const d = stageRef.current?.querySelector<HTMLIFrameElement>('iframe.live')?.contentDocument;
-				if (d) revealPrehiddenCharts(d); // import failed → never leave a chart hidden
-			})
-			.finally(() => {
-				animaLoadingRef.current = false;
-			});
-		// Backstop for a HUNG import (never resolves/rejects): if the host never constructed after a
-		// generous beat, reveal so a pre-hidden chart can't stay blank forever. Tracked in a ref +
-		// replaced each attempt so rapid re-renders can't stack multiple pending backstops.
-		if (animaBackstopRef.current) clearTimeout(animaBackstopRef.current);
-		animaBackstopRef.current = setTimeout(() => {
-			animaBackstopRef.current = undefined;
-			if (animaRef.current) return; // host constructed → it owns reveal-on-mount
-			const d = stageRef.current?.querySelector<HTMLIFrameElement>('iframe.live')?.contentDocument;
-			if (d) revealPrehiddenCharts(d);
-		}, 1800);
-	}, []);
+	const syncAnima = React.useCallback(() => motionRef.current?.sync(), []);
 	// Bind ONE persistent `load` listener to the live iframe: a srcdoc rewrite re-fires
 	// `load` after the new slide has parsed — the reliable "its DOM is ready" signal, since
 	// rebinding at render-resolve (srcdoc merely SET) can race the parse. Guarded to bind
@@ -1119,7 +1061,6 @@ export function DeckPreview({
 	React.useEffect(
 		() => () => {
 			schedulerRef.current?.cancel();
-			if (animaBackstopRef.current) clearTimeout(animaBackstopRef.current);
 			// #1186: an uncaught throw here (a React effect CLEANUP, part of the commit phase) is
 			// what let a bad anima teardown reach all the way to React's root and blank the whole
 			// island — the docs-site had no error boundary anywhere to catch it. An ancestor
@@ -1128,7 +1069,7 @@ export function DeckPreview({
 			// (engineRef's dispose below never runs). Guard both independently so one fault can't
 			// take out the other's teardown or rely on an ancestor that may not be present.
 			try {
-				animaRef.current?.destroy();
+				motionRef.current?.dispose();
 			} catch (err) {
 				console.error('[DeckPreview] anima teardown failed', err);
 			}
@@ -1144,9 +1085,9 @@ export function DeckPreview({
 			// and StrictMode is exactly where the bug showed. `engineRef` is created once in the
 			// render body (`if (engineRef.current === null)`), so without this the second mount
 			// reuses the DISPOSED renderer: it never renders, the Nacre loader spins forever, and
-			// Present is stuck on its skeleton on the whole dev server. `animaRef` is the same
-			// shape one level down — `syncAnima` short-circuits to `rebind()` on a destroyed
-			// scene host. `paintedRef` / `firstRenderFiredRef` are first-paint guards: a fresh
+			// Present is stuck on its skeleton on the whole dev server. The motion host is the same
+			// shape one level down: `dispose()` drops it, so `syncAnima` never rebinds a destroyed scene host.
+			// `paintedRef` / `firstRenderFiredRef` are first-paint guards: a fresh
 			// mount's first paint must flush immediately and must be allowed to dismiss the SSG
 			// shell again.
 			//
@@ -1163,9 +1104,6 @@ export function DeckPreview({
 			window.clearTimeout(hungTimerRef.current);
 			hungTimerRef.current = 0;
 			pendingRendersRef.current.clear();
-			animaRef.current = null;
-			animaLoadingRef.current = false;
-			animaBackstopRef.current = undefined;
 			paintedRef.current = false;
 			firstRenderFiredRef.current = false;
 		},
@@ -1228,7 +1166,7 @@ export function DeckPreview({
 		const falling = !active && wasActiveRef.current;
 		wasActiveRef.current = active;
 		if (rising) schedulerRef.current?.schedule();
-		else if (falling) animaRef.current?.destroy();
+		else if (falling) motionRef.current?.pause();
 	}, [active]);
 
 	// #1164 — Retry after a failure: clear the failed flag and schedule a fresh render of the
@@ -1356,6 +1294,90 @@ export function DeckPreview({
 		)}
 		</>
 	);
+}
+
+export type FrameMotion = { sync(): void; pause(): void; dispose(): void };
+
+/**
+ * The live motion host for one preview frame (Stage 6b): brings a `scene` slide's poster, or an opted-in
+ * chart or diagram, to life by reusing the parent-hosted controller the Playground uses (createAnimaScenes).
+ * Lazily imported, and ONLY when the frame's slide actually has something to move: a motion-free preview
+ * never pulls the Anima backends into its bundle. On a slide swap the srcdoc is rewritten, so the
+ * controller disposes the departed scene and hydrates the arriving one: play on enter, stop on exit,
+ * restart from the top on re-entry (the present-mode contract, 2026-07-17-anima-animation-library.md §15).
+ *
+ * One host for every surface that shows a slide in a frame: DeckPreview, and the home page's baked close
+ * (landing/CloseScreens.tsx), whose frames hold a build-time document and no engine.
+ *
+ * `sync()` after each paint; `pause()` tears a live scene down while the host is hidden (the next `sync()`
+ * rebinds it); `dispose()` on unmount.
+ */
+export function createFrameMotion(getFrame: () => HTMLIFrameElement | null, getSource: () => string): FrameMotion {
+	let host: { rebind(): void; destroy(): void } | null = null;
+	let loading = false;
+	// The single pending reveal backstop (a hung import): replaced on each attempt, so rapid re-renders
+	// cannot stack them, and cleared on dispose.
+	let backstop: ReturnType<typeof setTimeout> | undefined;
+	const sync = () => {
+		if (host) {
+			host.rebind();
+			return;
+		}
+		const doc = getFrame()?.contentDocument ?? null;
+		// The deck-level motion defaults (the three `motion*` front-matter keys), resolved from the live
+		// source so a class-less chart animates when the deck sets Play on.
+		const deck = deckMotionOf(getSource());
+		// Load the host for EITHER a baked scene (`data-scene-spec`) OR an opted-in chart. Two opt-in
+		// paths: an explicit per-slide Play token (`ANIMA_HOST_SEL` = scene ∪ `with-motion`/legacy `chart-anima`),
+		// OR a deck-wide Play=on with a chart that RESOLVES (a front-matter default leaves no class to
+		// select). Running the same `resolveMotion` cascade rebind() uses makes this gate match the mount
+		// set EXACTLY: it never loads the host for a deck whose only chart is `no-motion`, and one
+		// shared source keeps it from drifting (a chart-only gate is why animation ran in the Playground
+		// but not the Studio).
+		const deckWideChart = deck.play === 'on' && Array.from(doc?.querySelectorAll('section') ?? []).some((s) => hasAnimatableChart(s) && resolveMotion(s, deck) !== null);
+		const hasScene = !!doc?.querySelector(ANIMA_HOST_SEL) || deckWideChart;
+		if (!hasScene || loading) return;
+		// Pre-hide the eligible chart figures SYNCHRONOUSLY: the dynamic import below (the heavy Anima
+		// backends) is the long pole of the static-poster flash, so hide before it resolves; the host
+		// reveals each on mount. Safety net for the flash going the wrong way: if the import fails or hangs,
+		// reveal (a static chart is right; a permanently blank one is not).
+		if (doc) prehideEligibleCharts(doc, deck);
+		loading = true;
+		import('@/playground/anima-scenes')
+			.then(({ createAnimaScenes }) => {
+				if (!getFrame()) return; // unmounted during the async load
+				host = createAnimaScenes({ getFrame, getDeckMotion: () => deckMotionOf(getSource()) });
+				host.rebind();
+			})
+			.catch(() => {
+				const d = getFrame()?.contentDocument;
+				if (d) revealPrehiddenCharts(d); // import failed → never leave a chart hidden
+			})
+			.finally(() => {
+				loading = false;
+			});
+		// Backstop for a HUNG import (never resolves or rejects): if the host never constructed after a
+		// generous beat, reveal so a pre-hidden chart can't stay blank forever.
+		if (backstop) clearTimeout(backstop);
+		backstop = setTimeout(() => {
+			backstop = undefined;
+			if (host) return; // host constructed → it owns reveal-on-mount
+			const d = getFrame()?.contentDocument;
+			if (d) revealPrehiddenCharts(d);
+		}, 1800);
+	};
+	return {
+		sync,
+		pause: () => host?.destroy(),
+		dispose: () => {
+			if (backstop) clearTimeout(backstop);
+			backstop = undefined;
+			loading = false;
+			const h = host;
+			host = null;
+			h?.destroy();
+		},
+	};
 }
 
 export default DeckPreview;

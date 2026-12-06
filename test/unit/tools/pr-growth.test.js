@@ -18,7 +18,7 @@ test('classify: each path lands in one row', () => {
     'examples/deck-class-register.md': 'decks',
     'lib/components/statement/quote/quote.gallery.md': 'decks',
     'lib/core/leading-is.js': 'code',
-    'docs/src/components/studio/architect-agent.ts': 'code',
+    'docs/src/components/studio/mastro-agent.ts': 'code',
     'docs/src/pages/comparison.astro': 'code',
     '.claude/hooks/session-start.sh': 'code',
     'lib/base/base.table-reflow.css': 'style',

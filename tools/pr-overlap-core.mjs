@@ -29,7 +29,7 @@ export const EXCLUDE = [
   {
     why: 'generated',
     test: (f) =>
-      ['tools/regex-census.json', '.vscode/lattice.code-snippets', 'docs/src/lib/ltt/ltt.schema.json', 'design/skills/index.json'].includes(f),
+      ['tools/regex-census.json', '.vscode/lattice.code-snippets', 'docs/src/lib/battuta/ltt.schema.json', 'design/skills/index.json'].includes(f),
   },
   { why: 'generated', test: (f) => /^\.claude\/skills\/lattice-[^/]+\/SKILL\.md$/.test(f) },
   { why: 'generated', test: (f) => f.startsWith('docs/route-budget.d/') },

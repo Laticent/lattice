@@ -301,6 +301,22 @@ Measured on `docs/dist` from `main` (`5c4be2f`), 220 HTML files:
   flagged the first, regex version (bad HTML filtering), and the parser also ignores a tag in a
   comment, `<template>`, `<noscript>` or script string. It parses only each page's `<head>` for
   the site-wide tag (the whole page cost the build 2.4 s; the head costs about 0.27 s).
+- **Added 2026-12-06 (#3848): no published page goes missing.** Search Console's 2026-11-29 export
+  counted 14 URLs returning 404. They were pages the site once served: retired layouts' component
+  pages (15 redirects), the old one-page component reference, and since #3806 the `ltt` and `markup` library pages.
+  Google keeps asking for them, partly through the old `laticent.github.io/lattice/` URLs that GitHub
+  forwards here. `MOVED_ROUTES` in `discovery.mjs` is now the one old → new map, and
+  `astro.config.mjs` passes it to Astro as `redirects`. `src/lib/published-routes.txt` lists every
+  indexable page and redirect source. Check 8 fails the build when a listed route is neither built
+  nor forwarded, when a redirect targets an unbuilt page, when a new page is missing from the list,
+  and when a page source still builds a page at an old path. That last one reads the sources, not
+  `dist/`: Astro gives a redirect its path and drops the page there, silently for a page file, so
+  the built output never shows the clash. Every built page must map to a source, which keeps that
+  list of sources complete. `npm run routes:record` adds it.
+  The list sits in the repo and is not read from git history or the live site, so the check runs
+  the same on a shallow CI clone and offline (#32). The cost is one command per new page.
+  Each successor comes from the change that retired the page: #80 and #82 (the 2026-06-07
+  consolidations), #61, #420, #2249, #2367 and #3806.
 
 ## 3. What was left out, and why
 

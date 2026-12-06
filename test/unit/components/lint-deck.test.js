@@ -575,7 +575,7 @@ describe('deck linter', () => {
     // a registered term (ROI here) and a lexicon term (GTM) are NOT flagged.
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lint-disc-'));
     const file = path.join(dir, 'deck.md');
-    fs.writeFileSync(file, '---\ntheme: indaco\nacronyms:\n  ROI: return on investment\n---\n\n# Plan\n\nWe track ROI, GTM, and XYZ.\n');
+    fs.writeFileSync(file, '---\ntheme: indaco\nterms:\n  ROI: return on investment\n---\n\n# Plan\n\nWe track ROI, GTM, and XYZ.\n');
     const chunks = [];
     const orig = process.stdout.write.bind(process.stdout);
     process.stdout.write = (s) => { chunks.push(String(s)); return true; };
@@ -592,7 +592,7 @@ describe('deck linter', () => {
     assert.ok(hint, `expected a narration-acronyms suggestion, got ${JSON.stringify(out.reviewFindings)}`);
     assert.match(hint.message, /XYZ/);
     assert.doesNotMatch(hint.message, /\bROI\b|\bGTM\b/); // registered + lexicon-known are not flagged
-    assert.match(hint.fix, /terms:/); // the older acronyms: still works; the coach teaches the one map
+    assert.match(hint.fix, /terms:/); // the coach teaches the one map
   });
 
   test('an acronym with two meanings is named with its meanings, and a plural reports its singular', async () => {

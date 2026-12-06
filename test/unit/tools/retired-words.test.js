@@ -34,7 +34,7 @@ test('ordinary words stay: nightly runs, auto-merge, automation, libjpeg-turbo, 
 });
 
 test('the scope: skills, docs, tools and workflow tests; never dated decision records or third-party text', () => {
-  for (const f of ['.claude/skills/fleet/SKILL.md', 'CLAUDE.md', 'engineering/workflow/merging.md', 'tools/fleet-sim.mjs', 'test/unit/tools/x.test.js', '.github/workflows/ci.yml']) {
+  for (const f of ['.claude/skills/fleet/SKILL.md', 'CLAUDE.md', 'engineering/workflow/merging.md', 'test/unit/tools/x.test.js', '.github/workflows/ci.yml']) {
     assert.equal(rw.inScope(f), true, f);
   }
   for (const f of ['engineering/decisions/2026-11-21-night.md', 'docs/src/lib/lastra/decode/jpeg.ts', 'followups.d/3661-p2.md', '.changeset/x.md', 'lib/engine/a.js']) {

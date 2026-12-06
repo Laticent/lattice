@@ -136,7 +136,7 @@ const STATIC_IMPORT = /(?<![\w$.])(?:import|export)\s*(?:[^'"()]*?\bfrom\s*)?["'
 //   • Rollup's chunk file names, `name.<8 chars>.js`. Those two chunks are content-hashed, so a new
 //     version renames them, and the rename cascades: every chunk that imports or preloads them
 //     names a different file, and so do the chunks that import THOSE. A bundle-free PR then moved
-//     StudioIsland +3, architect -2 and so on, and an over-soft route owed a declaration for it
+//     StudioIsland +3, Mastro -2 and so on, and an over-soft route owed a declaration for it
 //     (#2708, #2718). Found by building one tree twice with only the version changed: the version
 //     string is in no EAGER chunk, so replacing it alone changed zero bytes.
 //   • esbuild's engine chunk names, `chunk-<8 A-Z0-9>.js`, which `esm/engine.js` and `esm/chart-*.js`

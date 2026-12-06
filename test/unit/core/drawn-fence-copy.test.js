@@ -1,10 +1,11 @@
 
 /**
- * lib/core/remote-ref.js carries a COPY of the plugin registry's runtime-drawn fence names
- * (`DRAWN_ALT`, behind `isDrawnFenceClass`), because it is a dependency-free CommonJS leaf and the registry's data is an ES
- * module. Its HARD RULE #22 scans (a diagram's remote refs, a code package's diagram classes in
- * lib/core/door-attr.mjs) find a runtime-drawn block by those names, so a copy that fell behind
- * would let a new runtime-drawn plugin's fences through unscanned. This fails the day they differ.
+ * lib/core/remote-ref.js reads the runtime-drawn fences from lib/core/fence-refs.generated.js (`DRAWN`, behind
+ * `isDrawnFenceClass`), a require-free leaf the registry build writes beside it, because the code door's sanitizer page
+ * can load nothing else (spec/LPM.md §3.4). Its HARD RULE #22 scans (a diagram's remote refs, a code package's diagram
+ * classes in lib/core/door-attr.mjs) find a runtime-drawn block by those names, so a fence missing from that table
+ * would let a runtime-drawn plugin's fences through unscanned. This holds the table to the registry's
+ * `RUNTIME_DRAWN_FENCES`. What each block is read against is test/unit/core/fence-refs.test.js.
  */
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -14,7 +15,7 @@ const { RUNTIME_DRAWN_FENCES } = require('../../../lib/plugins/drawn.generated.m
 test('remote-ref.js recognizes every fence in the registry\'s RUNTIME_DRAWN_FENCES', () => {
   assert.ok(RUNTIME_DRAWN_FENCES.length > 0, 'the registry names no runtime-drawn fence — this test would check nothing');
   for (const f of RUNTIME_DRAWN_FENCES) {
-    assert.equal(isDrawnFenceClass(`language-${f}`), true, `remote-ref.js DRAWN_ALT is missing the "${f}" fence`);
+    assert.equal(isDrawnFenceClass(`language-${f}`), true, `fence-refs.generated.js DRAWN is missing the "${f}" fence`);
   }
 });
 

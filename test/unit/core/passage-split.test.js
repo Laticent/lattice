@@ -8,7 +8,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { splitSections } = require('@laticent/markup');
+const { splitSections } = require('@laticent/ordito');
 const { carouselize, MEMBER_CLAIM_STRATEGIES } = require('../../../lib/core/carousel');
 
 const fixture = fs.readFileSync(path.join(__dirname, 'fixtures/citation-card.rendered.html'), 'utf8');

@@ -334,7 +334,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   because it reads in the PR as the strongest evidence in the diff.
 - **This bans the ORDERING claim, not the whole surface — read it that way.** The Coach chips DO
   have real-browser coverage now: `@smoke the Top fixes quick read does not congratulate a deck
-  nobody assessed` in `docs/e2e/architect.spec.ts` drives a chip in Chromium and **fails when the
+  nobody assessed` in `docs/e2e/mastro.spec.ts` drives a chip in Chromium and **fails when the
   honesty guard is reverted** (mutation-checked both ways, not read). The line between the two is
   not "unit vs e2e", it is **what the claim is about**: an ordering claim needs a round held open
   and no real page lets you hold one, while a STEADY-STATE claim — what words are on the card once

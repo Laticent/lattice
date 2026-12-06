@@ -18,6 +18,7 @@
 // this module answers only HOW to fetch, because the asset base, the content hash
 // and the service worker are the host's business and not the engine's.
 import { engineBase, engineBaseFor } from './engine-base';
+import { timeoutSignal } from './timeout-signal';
 
 /**
  * How long any single fetch here may hold up a render, in ms.
@@ -65,26 +66,13 @@ export function deriveHljsBase(): string | null {
 	return base === null ? null : `${base}hljs/`;
 }
 
-/** An abort signal that fires after LOAD_TIMEOUT_MS, on browsers old enough to
- *  lack `AbortSignal.timeout` too (it is Chrome 124+; the bundle targets 109). */
-function timeoutSignal(): AbortSignal | undefined {
-	try {
-		if (typeof AbortSignal?.timeout === 'function') return AbortSignal.timeout(LOAD_TIMEOUT_MS);
-		const c = new AbortController();
-		setTimeout(() => c.abort(), LOAD_TIMEOUT_MS);
-		return c.signal;
-	} catch {
-		return undefined; // no AbortController at all — the fetch is unbounded, as before
-	}
-}
-
 async function loadManifest(base: string): Promise<Manifest | null> {
 	const existing = manifests.get(base);
 	if (existing) return existing;
 	// AbortSignal, not a bare fetch: same stall reasoning as LOAD_TIMEOUT_MS — the
 	// manifest is awaited in front of the render too, and a hung request here would
 	// block every grammar behind it.
-	const p = fetch(`${base}index.json`, { credentials: 'same-origin', signal: timeoutSignal() })
+	const p = fetch(`${base}index.json`, { credentials: 'same-origin', signal: timeoutSignal(LOAD_TIMEOUT_MS) })
 		.then((r) => (r.ok ? (r.json() as Promise<Manifest>) : null))
 		.catch(() => null)
 		// A failed manifest is re-fetchable: drop the memo so a later render can

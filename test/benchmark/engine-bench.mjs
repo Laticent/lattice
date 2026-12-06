@@ -40,6 +40,7 @@ import { META_KIT } from '../../lib/cli/migrate-meta.mjs';
 import { slideClassValue } from '../../lib/core/class-entries.mjs';
 import remoteRef from '../../lib/core/remote-ref.js';
 import latticeEngine from '../../lib/engine/index.js';
+import { engineThemes } from '../../lib/engine/test-seams.js';
 import api from '../../lib/playground/index.js';
 
 // THE MATH MODULE IS FOUND AT RUN TIME, THEN DESTRUCTURED WITH FALLBACKS — deliberately.
@@ -166,8 +167,8 @@ const datasets = [
   // more times so it carries real weight in the row.
   { name: 'hub-spoke (gallery + tiered x3)', src: hubSpokeDeck(3), theme: 'indaco' },
   // A pasted slide of UNCLOSED raw HTML, the shape a hostile or broken deck brings: 8,000
-  // `<div>` lines that never close make an 8,000-deep open-element stack in @laticent/markup's
-  // walk (docs/src/lib/markup/tags.ts `walkStack`). The walk scanned that stack for each tag and
+  // `<div>` lines that never close make an 8,000-deep open-element stack in @laticent/ordito's
+  // walk (docs/src/lib/ordito/tags.ts `walkStack`). The walk scanned that stack for each tag and
   // took 0.8 s here, 3.4 s at 16k (followups.d/3051-p9); it skips a scan whose target is not
   // open now. The row holds that path, which no gallery reaches.
   { name: 'unclosed html (div x8000)', src: `---\ntheme: indaco\n---\n\n# Pasted\n\n${'<div>\n'.repeat(8000)}`, theme: 'indaco' },
@@ -373,7 +374,7 @@ async function renderTier() {
     // is measured browser-side by `npm run perf:frame`, not here, where a warm loop
     // would otherwise report cache-hit speed and hide any cold-compose regression.
     main.add(d.name, () => {
-      rawEngine.themes._cssCache.clear();
+      engineThemes(rawEngine)._cssCache.clear();
       // The math typeset memo (lib/plugins/math/math.render.js) is cleared for the SAME reason
       // and it matters most on the `math` row: leaving it warm would report
       // cache-hit speed on ~90% of that deck's cost and hide any cold regression

@@ -15,7 +15,7 @@
  * on, so every other export stays byte-identical. Decision record:
  * engineering/decisions/2026-09-27-guide-in-the-exported-player.md.
  *
- * SOURCES, NOT DISTS. `@/lib/vetrina`, `@/lib/cadenza` and `@laticent/ltt` resolve to their
+ * SOURCES, NOT DISTS. `@/lib/vetrina`, `@/lib/cadenza` and `@laticent/battuta` resolve to their
  * TypeScript sources here, not to the `dist/` builds the docs site uses. Those dists are built
  * in the BACKGROUND by tools/build.js, and this step runs ahead of the emulator, which inlines
  * its output; reading a dist would race a child process that may be rewriting it (the
@@ -45,13 +45,13 @@ const silent = argv.includes('--silent') || check;
 const SOURCES = {
   '@/lib/vetrina': path.join(DOCS_SRC, 'lib', 'vetrina', 'index.ts'),
   '@/lib/cadenza': path.join(DOCS_SRC, 'lib', 'cadenza', 'index.ts'),
-  '@laticent/ltt': path.join(DOCS_SRC, 'lib', 'ltt', 'index.ts'),
+  '@laticent/battuta': path.join(DOCS_SRC, 'lib', 'battuta', 'index.ts'),
 };
 
 const sourcesNotDists = {
   name: 'guide-player-sources',
   setup(build) {
-    build.onResolve({ filter: /^(@\/lib\/(vetrina|cadenza)|@laticent\/ltt)$/ }, (args) => ({ path: SOURCES[args.path] }));
+    build.onResolve({ filter: /^(@\/lib\/(vetrina|cadenza)|@laticent\/battuta)$/ }, (args) => ({ path: SOURCES[args.path] }));
     build.onResolve({ filter: /read-along-core\.generated\.js$/ }, () => ({ path: path.join(ROOT, 'lib', 'core', 'chart-values-speech.js') }));
   },
 };

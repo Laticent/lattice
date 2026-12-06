@@ -39,7 +39,7 @@ export interface LatticePlaygroundEngine {
 	 *  engineering/decisions/2026-08-16-theme-identity-ownership.md. */
 	addThemes: (themes: Array<{ name: string; css: string } | string>) => void;
 	hasTheme: (name: string) => boolean;
-	/** Every link reference definition's target, used or not (lib/engine `referenceTargets`). */
+	/** Every link reference definition's target, used or not (lib/core/reference-targets.js). */
 	referenceTargets?: (markdown: string) => string[];
 	/** A plugin's service as the host hands it, or null when the plugin is off or offers none (lib/core/plugin-services.js). */
 	pluginService?: (plugin: string, name: string) => ((...args: never[]) => unknown) | null;

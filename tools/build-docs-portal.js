@@ -129,30 +129,9 @@ const { THEME_EDGES } = require('../lib/theme/edges.generated.mjs');
 const { hexToOklch, oklabDistance, withLightness } = require('../lib/core/color.js');
 const { solveInk, bestEffortInk, feasibleRange, MIN_DIST } = require('../lib/theme/cat-ink.js');
 
-// The capacity to publish, matching what `tools/build-component-docs.js` prints in
-// `<name>.docs.md` — the SAME derivation, so the prose surface and this machine
-// catalog can never state different budgets for one component. Some components
-// declare their budget only per-family under `adapt.capacity.<family>`; `wide` is
-// the family to publish (16:9 is the box a deck is authored in, and the one family
-// where nothing paginates past the budget). A per-family block with no `axis` is
-// deliberately skipped: `matrix-2x2` and `split-compare` retired theirs, and with
-// no countable axis lint-core enforces nothing, so publishing a number would state
-// a promise nothing keeps. See the capacityBlock() note in build-component-docs.js.
-// Returns the spread-ready entry (`{ capacity }` or `{}`) rather than the value, so
-// the catalog's object literal derives it in ONE call — the `...(f(m) ? {k: f(m)} : {})`
-// shape reads fine but evaluates twice, and drifts the moment the helper grows.
-function capacityEntry(m) {
-  const flat = m.capacity;
-  if (flat) return { capacity: flat };
-  const fam = m.adapt?.capacity;
-  if (!fam?.wide || !fam.axis) return {};
-  // `family: 'wide'` is not decoration. The prose surface says "at a wide @size";
-  // without the marker this object is a flat budget that reads as family-blind, and
-  // a consumer sizing a PORTRAIT deck against it would be reading the wrong box's
-  // number. The per-family numbers stay in `adapt.capacity` for anyone who needs
-  // them; this says which one was lifted.
-  return { capacity: { axis: fam.axis, ...fam.wide, family: 'wide' } };
-}
+// The capacity entry and cell, and the one-sentence purpose, are the layout catalog's
+// (lib/components/catalog.js), so this pick list and `lattice layouts` state the same budget.
+const { capacityEntry, capacityCell, firstSentence } = require('../lib/components/catalog');
 
 // A component's user-facing variant looks: its declared `variants` narrowed to the
 // ones carrying `variantDocs` — the identical derivation the playground and the
@@ -1344,47 +1323,6 @@ function renderGrammarJson(manifests) {
 
 const PURPOSE_CAP = 160;
 
-// Endings that look like a sentence stop but are not. Carried over from
-// build-decisions-index.js, where the same summarizer shipped first: without it
-// "Use for tabular data, e.g. specs or key/value pairs." cuts at `e.g.` and renders a
-// nonsense row that ends in a period, so nothing downstream can tell it was cut.
-const ABBREVIATION = /\b(vs|e\.g|i\.e|etc|cf|approx|fig|no|vol|ch|st|dr|mr|ms|jr|sr|inc|ltd|al)\.$/i;
-
-/**
- * The capacity cell.
- *
- * A budget is only meaningful WITH the deck size it was measured at. `capacityEntry`
- * attaches `family: 'wide'` for exactly this reason, and its comment warns that a
- * consumer sizing a portrait deck against a family-blind number "would be reading the
- * wrong box's number" — which is what the first cut of this projection did by dropping
- * the marker. Measured against the real linter, `list item:5/6/6` is the wide budget
- * while a `size: mobile` deck warns at 5 and a `tall` deck tolerates 7: the one column
- * both understated and overstated the truth depending on the deck.
- *
- * So a budget that varies across families is marked `*`, and the legend says the number
- * shown is the wide/default one. Components whose families all agree (`matrix-2x2`'s
- * four quadrants, `split-compare`'s two sides) need no marker — and they DO have a
- * count budget even though their `axis` was deliberately retired, so they render their
- * numbers rather than the `—` that used to claim they had none.
- */
-function capacityCell(m) {
-  const flat = capacityEntry(m).capacity;
-  const fam = m.adapt?.capacity;
-  const families = fam ? ['wide', 'square', 'tall', 'strip'].map((k) => fam[k]).filter(Boolean) : [];
-  const varies =
-    families.length > 1 &&
-    families.some((f) => f.sweet !== families[0].sweet || f.soft !== families[0].soft || f.hard !== families[0].hard);
-  const mark = varies ? '*' : '';
-  if (flat) return `${flat.axis}:${flat.sweet}/${flat.soft}/${flat.hard}${mark}`;
-  if (families.length) {
-    const f = fam.wide ?? families[0];
-    // No axis: the count is real, the SPLIT axis was retired (a 2x2 read is destroyed
-    // by splitting between quadrants). Render the count without an axis label.
-    return `${fam.axis ? `${fam.axis}:` : ''}${f.sweet}/${f.soft}/${f.hard}${mark}`;
-  }
-  return '—';
-}
-
 /**
  * A component's `plugins` block, as published: `{ plugins: { requires, optional } }` with only
  * the non-empty lists, or nothing at all when the manifest declares none
@@ -1432,31 +1370,8 @@ function renderPickMd(manifests) {
       .replace(/\|/g, '\\|')
       .trim();
 
-  // First sentence, capped. A cut is ALWAYS marked — including when the first sentence
-  // fits, because manifest purposes are written head-first ("Use for X…") and tail-last
-  // ("…for Y, use `Z` instead"), so stopping at the sentence boundary silently drops the
-  // discriminating half and renders as a confident complete claim. The marker is the
-  // difference between "this is the whole story" and "open the docs.md".
-  const summarize = (full) => {
-    let sentence = full.match(/^(.{20,}?[.!?])(\s|$)/)?.[1] ?? full;
-    while (sentence.length < full.length && ABBREVIATION.test(sentence)) {
-      const rest = full.slice(sentence.length).replace(/^\s+/, '');
-      if (!rest) break;
-      sentence = `${sentence} ${rest.match(/^(.{20,}?[.!?])(\s|$)/)?.[1] ?? rest}`;
-    }
-    let cutByCap = false;
-    if (sentence.length > PURPOSE_CAP) {
-      let cut = sentence.slice(0, PURPOSE_CAP);
-      const space = cut.lastIndexOf(' ');
-      if (space > PURPOSE_CAP * 0.6) cut = cut.slice(0, space);
-      sentence = cut.replace(/[\s,;:.—-]+$/, '');
-      cutByCap = true;
-    }
-    // Marked only when the CAP cut it. Every purpose has more prose than its first
-    // sentence, so marking that case would put an ellipsis on all 61 rows and mean
-    // nothing; the first-sentence contract is stated once in the header instead.
-    return cutByCap ? `${sentence} …` : sentence;
-  };
+  // The first sentence, capped; `firstSentence` (lib/components/catalog.js) says when a cut is marked.
+  const summarize = (full) => firstSentence(full, PURPOSE_CAP);
 
   const known = new Set(manifests.map((m) => m.name));
   const rows = manifests.map((m) => {

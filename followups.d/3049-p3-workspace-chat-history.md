@@ -13,8 +13,8 @@ source: https://github.com/Laticent/lattice/pull/3049
 
 why now   — create_deck shipped with per-deck history: the new deck's chat starts with a line pointing back. The owner
             chose a workspace chat (2026-11-06), and the trio showed copying a thread between decks carries pending edits.
-where     — studio-store.ts (CHAT_PREFIX, saveChat, loadChat), ArchitectChat.tsx (deckId-keyed history, answerAction),
-            architect.ts getSpendDeck, StudioShell.applyChatEdit (needs a target deck id).
+where     — studio-store.ts (CHAT_PREFIX, saveChat, loadChat), MastroChat.tsx (deckId-keyed history, answerAction),
+            mastro.ts getSpendDeck, StudioShell.applyChatEdit (needs a target deck id).
 done when — one conversation list with each message stamped by deck; the per-deck histories migrated once; Apply takes a
             target deck id and refuses a deck that is not open; spend per conversation, attributed per deck; PURPOSE speaks
             of the author's decks. Also move studio-commands.ts onto chat-actions.ts so the palette shares the registry.

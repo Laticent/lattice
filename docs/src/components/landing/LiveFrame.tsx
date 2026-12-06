@@ -12,7 +12,7 @@ import type * as React from 'react';
 // the button is the one accessible way in.
 //
 // The icon is the shared CSS mask set (`.ico`, Lucide's maximize-2), drawn once in landing.css
-// rather than an inline SVG in every frame. No hooks, so it renders in a server component (the journeys) and in an island alike. Plain
+// rather than an inline SVG in every frame. No hooks, so it renders in a server component and in an island alike. Plain
 // classes in landing.css, since the frame repeats and the home page's HTML has a ceiling.
 
 export function LiveFrame({

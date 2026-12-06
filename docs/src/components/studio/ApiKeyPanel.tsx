@@ -6,8 +6,8 @@ import { notify } from '@/lib/notify';
 import { openRouterKeyActivating, openRouterKeyHint, providerKeyHint, readOpenRouterVia } from '@/lib/openrouter-key.js';
 import { cn } from '@/lib/utils';
 import { removeProviderKey, saveProviderKey } from './api-key';
-import type { ArchitectStatus, CloudProvider } from './architect';
 import { KEY_PROVIDER_INFO } from './key-providers';
+import type { CloudProvider, MastroStatus } from './mastro';
 
 // OpenRouter first: it is the default and the only one with a one-click sign-in. Then the
 // direct providers, in the provider registry's order.
@@ -45,7 +45,7 @@ const clock = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: '2-dig
  * through lib/openrouter-key.js. Removing a key leaves the selections in place, reading "needs
  * its connection".
  */
-export function ApiKeyPanel({ status, onConnect, connecting = false }: { status: ArchitectStatus; onConnect?: () => void; connecting?: boolean }) {
+export function ApiKeyPanel({ status, onConnect, connecting = false }: { status: MastroStatus; onConnect?: () => void; connecting?: boolean }) {
 	// Re-read on every status change (a save, a remove, a rejection fires db-model-changed).
 	// biome-ignore lint/correctness/useExhaustiveDependencies: status is the refresh trigger
 	const hints = React.useMemo(() => Object.fromEntries(ORDER.map((p) => [p, hintFor(p)])) as Record<CloudProvider, string | null>, [status]);

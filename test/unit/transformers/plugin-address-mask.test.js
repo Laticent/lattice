@@ -12,7 +12,7 @@
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const { JSDOM } = require('jsdom');
-const { maskPluginSubtrees } = require('@laticent/markup');
+const { maskPluginSubtrees } = require('@laticent/ordito');
 
 const EVIL = 'https://attacker.test/leak?d=SECRET';
 const pluginLi = (text, key = '') => `<div data-lattice-plugin="gp"><ul><li>${text}${key ? ` <code>${key}</code>` : ''}</li></ul></div>`;

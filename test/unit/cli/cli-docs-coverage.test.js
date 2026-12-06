@@ -42,7 +42,7 @@ function flagsBetween(src, start, end, file) {
   return new Set([...src.slice(from, to).matchAll(FLAG_LITERAL)].map((m) => m[1]));
 }
 
-/** The options the `lattice` render command, `lattice packages`, `lattice video`, `lattice fmt`, `lattice migrate notes` and `lattice lint` accept. */
+/** The options the `lattice` render command, `lattice packages`, `lattice video`, `lattice fmt`, `lattice migrate notes`, `lattice lint` and `lattice layouts` accept. */
 function latticeCliFlags() {
   // parseArgs reads its options from one table (lib/cli/options.js); the literals left in its
   // body are the special cases, such as the retired --strip-captions.
@@ -67,7 +67,10 @@ function latticeCliFlags() {
   // Lattice checkout's own decks, and the published command refuses it (the repo's `npm run lint:deck` owns it).
   const lint = new Set([...read('lib/cli/lint-deck.js').matchAll(/flags\.has\('(--[a-z-]+)'\)/g)].map((m) => m[1]).filter((f) => f !== '--all'));
   assert.ok(lint.has('--fix') && lint.has('--strict'), 'lib/cli/lint-deck.js reads --fix and --strict as flags.has(...)');
-  return { render, packages, video: new Set([...video, ...fmt, ...migrate, ...lint]) };
+  // `lattice layouts` reads each option as `a === '--x'` (lib/cli/layouts.js).
+  const layouts = new Set([...read('lib/cli/layouts.js').matchAll(/a === '(--[a-z-]+)'/g)].map((m) => m[1]));
+  assert.ok(layouts.has('--charts') && layouts.has('--function'), 'lib/cli/layouts.js reads --charts and --function as a === ...');
+  return { render, packages, video: new Set([...video, ...fmt, ...migrate, ...lint, ...layouts]) };
 }
 
 /** The options of the repo helper scripts the docs also teach. */

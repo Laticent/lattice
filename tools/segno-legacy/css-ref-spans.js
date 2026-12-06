@@ -1,6 +1,6 @@
 /**
  * css-ref-spans.js — `cssRefSpans` as it was before Segno R2 replaced its tokenizer with a generated
- * grammar (docs/src/lib/segno-markdown/css/grammar.ts).
+ * grammar (docs/src/lib/segno-languages/css/grammar.ts).
  *
  * Frozen verbatim from lib/core/remote-ref.js at 242de4a (the helpers it reads are copied beside it).
  * It is the ORACLE for test/unit/core/css-ref-spans-differential.test.js and for the corpus check

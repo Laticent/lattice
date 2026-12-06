@@ -226,7 +226,8 @@ export async function clearRetiredDrawingBoardData(): Promise<void> {
 		// The Drawing Board's standing-instructions key. ORPHANED, not live: the Studio keeps
 		// its own in `lattice-studio-instructions` (studio-store) and never adopted this one,
 		// and its last reader was removed from the spend kernel. Clearing it therefore erases
-		// Drawing-Board residue, not a current preference.
+		// Drawing-Board residue, not a current preference. The key keeps the assistant's old
+		// name (now Mastro, #3776) because it must match what is on users' disks to delete it.
 		localStorage.removeItem('lattice-db-architect-instructions');
 	} catch {
 		/* storage unavailable */

@@ -342,8 +342,12 @@ describe('wait-for — the lock is the kernel\'s, not ours', () => {
     const holder = spawnHolder(job, 60);
     assert.ok(until(() => holds(job, holder.pid)), 'holder never claimed the lock');
     process.kill(holder.pid, 'SIGKILL');
-    until(() => !isLive(holder.pid));
+    assert.ok(until(() => !isLive(holder.pid)), 'the SIGKILLed holder never died');
     reap(holder);
+    // The kernel frees the lock when the LAST descriptor on it closes, and the waiter's `$(…)` subshells share it for
+    // the few milliseconds each one runs. Killed with the group, they still exit a moment after the signal, so a job
+    // started at once can land before the release (4 of 32 under load). Wait for the lock itself, then use it.
+    assert.ok(until(() => !lockHeld(job)), 'the lock stayed held 10 s after its holder and its group were SIGKILLed');
     assert.equal(run(['--job', job, '--', 'true']).code, 0, 'the job stayed wedged after a kill');
   });
 
@@ -356,9 +360,13 @@ describe('wait-for — the lock is the kernel\'s, not ours', () => {
     assert.ok(until(() => holds(job, holder.pid)), 'holder never claimed the lock');
     // Kill only the waiter; its `timeout`/`sleep` child outlives it briefly.
     process.kill(holder.pid, 'SIGKILL');
-    until(() => !isLive(holder.pid));
+    assert.ok(until(() => !isLive(holder.pid)), 'the SIGKILLed waiter never died');
+    // Only the waiter is killed: a `$(…)` subshell it had running holds the lock for its last few milliseconds, but a
+    // child that inherited it would hold it for the job's whole 60 s, past this 10 s wait.
+    const freed = until(() => !lockHeld(job));
     const { code } = run(['--job', job, '--', 'true']);
     reap(holder);
+    assert.ok(freed, 'a surviving child still held the lock 10 s after the waiter died');
     assert.equal(code, 0, 'a surviving child still held the lock');
   });
 
@@ -467,8 +475,10 @@ for (const impl of ['flock', 'perl']) {
       const holder = spawnHolder(job, 60, impl);
       assert.ok(until(() => holds(job, holder.pid)), 'holder never claimed the lock');
       process.kill(holder.pid, 'SIGKILL');
-      until(() => !isLive(holder.pid));
+      assert.ok(until(() => !isLive(holder.pid)), 'the SIGKILLed holder never died');
       reap(holder);
+      // As in the flock case above: the release lands when the group's last descriptor closes, so wait for it.
+      assert.ok(until(() => !lockHeld(job)), 'the lock stayed held 10 s after its holder and its group were SIGKILLed');
       assert.equal(runWith(impl, ['--job', job, '--', 'true']).code, 0,
         'the job stayed wedged after a kill — the child may have inherited the lock');
     });

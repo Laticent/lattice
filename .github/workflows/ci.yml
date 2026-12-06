@@ -13,9 +13,9 @@ on:
     # THE TRAP this shape avoids: GitHub counts a SKIPPED required check as PASSING. A push still
     # starts a run (`synchronize` stays in `types`), every tier skips, and the `ci` gate FAILS with
     # "head not built". Dropping `synchronize` instead would leave no check on the new head, which also
-    # blocks a merge, but it stalls the three auto-merging bots that update a PR by pushing: Dependabot
-    # rebases, and the backlog mirror (`chore/backlog-sync`) and the nightly bless (`chore/golden-bless`)
-    # force-push their one branch. A push to those branches, and to `release/*`, counts as a signal.
+    # blocks a merge, but it stalls the bots that update a PR by pushing: Dependabot rebases (its PRs merge
+    # on the owner's word since #3810, and a rebased bump must build before it is offered), and the backlog
+    # mirror (`chore/backlog-sync`) and the nightly bless (`chore/golden-bless`) force-push their one branch. A push to those branches, and to `release/*`, counts as a signal.
     #
     # WHY A LABEL: it keeps the event `pull_request`, so paths-filter, the gate and the supersession
     # check keep working. `workflow_dispatch` loses the PR base and reports under another event;
@@ -1154,6 +1154,9 @@ jobs:
         working-directory: docs
         env:
           ROUTE_BUDGET_BASE_JSON: ${{ runner.temp }}/route-base.json
+          # The home bake draws the home page's slides in headless Chrome
+          # (docs/scripts/bake-home-slides.mjs; engineering/decisions/2026-12-05-home-bake.md).
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
       # TEMPORARY DIAGNOSTIC (followups.d/2718-p5-docs-build-still-differs-by-bytes-on-ci.md).
       # Prints which synced playground asset differs between the base and this PR on THIS runner,
       # so the cause of the asset-version noise can be fixed at its source. Hashes each file and

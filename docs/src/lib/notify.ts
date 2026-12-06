@@ -35,7 +35,7 @@
 //     Save is disabled cannot expire or be dismissed without lying — so it renders
 //     where the control is, and takes only `announce.tsx` for its a11y half.
 //   · An ADDRESSED notice is keyed to an entity and replayed when the reader comes
-//     back to it. ArchitectChat's per-deck failure notice is consumed by the next
+//     back to it. MastroChat's per-deck failure notice is consumed by the next
 //     turn on that deck, never by time; a broadcast pill cannot express it.
 //
 // And a surface with no `<Toaster>` mounted on its route — the landing page, the

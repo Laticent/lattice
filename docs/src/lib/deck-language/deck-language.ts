@@ -36,8 +36,8 @@ import { deckModel as deckModelJs, updateDeckModel as updateDeckModelJs } from '
 // import from it put the whole inline pass on the Studio's and the home page's eager path (+10,189 B gzipped, #3599).
 // From here it rides only in this module's own chunk. The model's block pass is the entry's; these modules read a model
 // by its fields, so they read the entry's models as they read their own.
-import type { DeckModel } from '../segno-markdown/deck';
-import type { Detail, RefRecord } from '../segno-markdown/detail';
+import type { DeckModel } from '../segno-languages/deck';
+import type { Detail, RefRecord } from '../segno-languages/detail';
 import {
 	F_EMPTY,
 	I_AUX,
@@ -63,8 +63,8 @@ import {
 	LINK_REF,
 	LSTRIDE,
 	SPECIAL_ENTITY,
-} from '../segno-markdown/inline';
-import { type InlineLeaf, inlineSlide, leafToBody, referencesOf, slideDetail } from '../segno-markdown/model-inline';
+} from '../segno-languages/inline';
+import { type InlineLeaf, inlineSlide, leafToBody, referencesOf, slideDetail } from '../segno-languages/model-inline';
 import { deckInlineOptions as deckInlineOptionsJs } from './deck-inline.mjs';
 
 const buildModel = deckModelJs as (source: string) => DeckModel;

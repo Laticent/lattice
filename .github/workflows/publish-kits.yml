@@ -9,9 +9,21 @@ name: Publish kits
 #                                        skills, review, reference)
 #   dist/design-kit/ → dist-kits:design/  the Laticent design kit (design-system skills)
 #
-# plus a root README and a root .vscode/settings.json fallback, both staged from
-# tools/kit-branch/root/ so they are reviewable on `main` rather than buried in a
-# heredoc here.
+# and, through tools/build-kit-repos.mjs, two public repositories:
+#
+#   Laticent/skills   a Claude Code plugin marketplace: plugins/design (the design kit); the deck
+#                     skills join as plugins/lattice once they work outside this repo
+#   Laticent/kits     ai/ (the agent kit, renamed) and marp/ (the Marp kit)
+#
+# Those two are NOT orphan branches: people clone and fork them, so each publish is one normal
+# commit on main, and an unchanged tree makes none. They push with a token from the org's GitHub
+# App (vars.KIT_REPOS_APP_ID + secrets.KIT_REPOS_APP_PRIVATE_KEY), installed on those two
+# repositories only: GITHUB_TOKEN cannot push outside this repository. Until both are set, the
+# steps skip with a notice and dist-kits still publishes.
+#
+# dist-kits also gets a root README and a root .vscode/settings.json fallback, both
+# staged from tools/kit-branch/root/ so they are reviewable on `main` rather than
+# buried in a heredoc here.
 #
 # WHY THIS EXISTS. dist/ is built, not committed
 # (engineering/decisions/2026-08-17-generated-bundles-uncommitted.md) — the merge
@@ -103,7 +115,7 @@ on:
       - 'tools/build-concepts.js'
       - 'tools/build-bucket-galleries.js'
       - 'docs/src/lib/studio-catalog.mjs'
-      - 'docs/src/lib/architect-knowledge.js'
+      - 'docs/src/lib/mastro-knowledge.js'
       - 'tools/build-agent-kit.mjs'
       # The kit's skills/README.md glossary resolves the HARD RULE numbers the
       # seven skills cite, and it reads their titles straight out of CLAUDE.md.
@@ -113,7 +125,7 @@ on:
       # The kit ships design/skills/ VERBATIM. DECK_CANON (lib/authoring),
       # THEME_CANON (lib/theme) and COMPONENT_CANON (lib/layout) ride on lib/**
       # above; design/skills/ does not, and without it editing a skill would not
-      # republish the kit. architect.ts is deliberately NOT listed — the kit stopped
+      # republish the kit. mastro.ts is deliberately NOT listed — the kit stopped
       # reading it when FINISH_SYSTEM was dropped, so listing it would republish for
       # a file the kit no longer contains.
       - 'design/skills/**'
@@ -123,8 +135,10 @@ on:
       # in the same PR. The starter tokens.css reads themes/** and lib/** (above).
       - 'design/kit/**'
       - 'tools/build-design-kit.mjs'
+      # The assembler for Laticent/skills and Laticent/kits (it reads only dist/, built above).
+      - 'tools/build-kit-repos.mjs'
       # The kit's Apache-2.0 LICENSE is the text the @laticent libraries ship.
-      - 'docs/src/lib/ltt/LICENSE'
+      - 'docs/src/lib/battuta/LICENSE'
       # The kit ships four exemplar decks VERBATIM as worked examples — it had no
       # complete deck at all before that, so a reader never saw what one looks
       # like end to end. Without this entry, editing an exemplar would leave the
@@ -146,9 +160,9 @@ permissions:
   contents: write
 
 # Belt-and-suspenders against overlapping runs — a busy morning can land several
-# pushes to `main` in a row. Safe to cancel because nothing is pushed until the
-# very last step; a killed run simply leaves the branch at its previous snapshot,
-# and the next push (or the nightly) republishes.
+# pushes to `main` in a row. Safe to cancel: each push is all or nothing, and the
+# next push (or the nightly) republishes. A cancel between pushes can leave
+# dist-kits, Laticent/skills and Laticent/kits one publish apart until that run.
 concurrency:
   group: publish-kits
   cancel-in-progress: true
@@ -230,3 +244,63 @@ jobs:
           git commit -q -m "chore(kits): publish from main @ ${SHA}"
           git push -q --force origin "HEAD:${BRANCH}"
           echo "published $(git ls-files | wc -l) files to ${BRANCH}"
+      - name: Assemble Laticent/skills and Laticent/kits
+        run: node tools/build-kit-repos.mjs
+      - name: Check for the kit-repos App
+        id: kit-repos-app
+        # Only main: these repositories never force-push, so a dispatch from a branch would leave
+        # that branch's kits in their history for good (dist-kits heals on its next run; these do not).
+        if: github.ref == 'refs/heads/main'
+        env:
+          APP_ID: ${{ vars.KIT_REPOS_APP_ID }}
+          HAS_KEY: ${{ secrets.KIT_REPOS_APP_PRIVATE_KEY != '' }}
+        run: |
+          if [ -n "$APP_ID" ] && [ "$HAS_KEY" = "true" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Laticent/skills and Laticent/kits not published: set vars.KIT_REPOS_APP_ID and secrets.KIT_REPOS_APP_PRIVATE_KEY (engineering/decisions/2026-12-02-design-kit.md)."
+          fi
+      - name: Token for Laticent/skills and Laticent/kits
+        id: kit-repos-token
+        if: steps.kit-repos-app.outputs.ready == 'true'
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.KIT_REPOS_APP_ID }}
+          private-key: ${{ secrets.KIT_REPOS_APP_PRIVATE_KEY }}
+          owner: Laticent
+          repositories: skills,kits
+      - name: Publish to Laticent/skills and Laticent/kits
+        if: steps.kit-repos-app.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ steps.kit-repos-token.outputs.token }}
+        run: |
+          set -euo pipefail
+          SHA="${GITHUB_SHA:0:7}"
+          for repo in skills kits; do
+            work="$(mktemp -d)"
+            # A shallow clone is enough: each publish adds one commit on top of main, whatever the
+            # default branch is. An empty repository (the first publish) has no main yet. The whole
+            # tree is generated (tools/build-kit-repos.mjs), so a file added there by hand is removed.
+            git clone -q --depth 1 --no-checkout "https://x-access-token:${GH_TOKEN}@github.com/Laticent/${repo}.git" "$work"
+            cd "$work"
+            if git ls-remote --exit-code --heads origin main >/dev/null; then
+              git fetch -q --depth 1 origin main
+              git checkout -q -B main FETCH_HEAD
+            else
+              git checkout -q --orphan main
+            fi
+            # Replace the whole tree, so a file the kit dropped is dropped here too.
+            find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+            cp -r "$GITHUB_WORKSPACE/dist/kit-repos/${repo}/." .
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add -A
+            if git rev-parse -q --verify HEAD >/dev/null && git diff --cached --quiet; then
+              echo "Laticent/${repo} unchanged — nothing to publish."
+            else
+              git commit -q -m "chore: publish from Laticent/lattice@${SHA}"
+              git push -q origin HEAD:main
+              echo "published $(git ls-files | wc -l) files to Laticent/${repo}"
+            fi
+            cd "$GITHUB_WORKSPACE"
+          done

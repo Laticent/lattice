@@ -539,6 +539,15 @@ calls only `glob`, `glob.sync` and `minimatch`, which both majors export, and it
 files under both trees; a full unit coverage run gave identical totals (2026-11-23). Drop the entry
 once a c8 release takes a fixed test-exclude, and bump the exact pins by hand until then.
 
+**dompurify is held to one copy, `^3.5.1`, by `overrides.dompurify`.** The engine (`lib/`) sits at the
+repository root, so `require('dompurify')` there loads the ROOT `node_modules/dompurify`, never the
+copy under `packages/lattice/node_modules`. When `packages/lattice/package.json` raises its range
+past what Mermaid (a dev dependency) already holds at the root, npm and Dependabot both NEST the new
+copy under the workspace and leave the root, which the engine and every bundle load, on the old one
+(#3791, 3.4.17 → 3.5.1). The override keeps a single copy at the root. Raise it together with the
+workspace range, then check `require.resolve('dompurify', {paths: ['lib/export']})` and rebuild
+(`npm run build`, which also regenerates the speech-projection bundle).
+
 ## CI
 
 `.github/workflows/ci.yml` is path-gated and browser-lean. **A pull request builds on a signal, not on
@@ -1417,6 +1426,18 @@ its canonical link. The sitemap's `lastmod` is each page's last content commit
 plain-Markdown copy of every article page at its path plus `.md` (a component page's copy is its
 `.docs.md`), points each copy's site links at the other pages' copies, and fails the build on a
 copy that leaks markup or still links an HTML page that has a copy.
+
+**A published page never just disappears.** Search engines and bookmarks keep asking for a page
+after it is gone, and get a 404: Search Console counted 14 on 2026-11-29, all retired layouts and
+renamed libraries. `docs/src/lib/published-routes.txt` lists every indexable page the site has
+published, and `check-discovery.mjs` fails the build when one is neither built nor forwarded.
+- **You add a page:** the build fails until you run `npm run routes:record` in `docs/` after
+  `npm run build`, then commit the ledger. It inserts each new route in sorted order.
+- **You rename, retire or fold a page or a component:** add its old path to `MOVED_ROUTES` in
+  `docs/src/lib/discovery.mjs`, pointing at the page that covers it now. Astro writes a redirect
+  stub there. The build also fails when a redirect points at a page that was not built, or when a
+  page source still builds a page at an old path: Astro would quietly serve the stub instead of
+  the page. Never delete a ledger line to make the check pass.
 
 **A component page carries its agent contract in plain HTML.** `robots.txt` keeps the `.md`
 copies out of search, and a search-backed agent runs no script, so the page's static HTML is all

@@ -662,12 +662,14 @@ lossless PNG (the same deck: 13.7 MB optimized, 26.3 MB original). The image-set
 **One quality, one canvas rule.** Every picture an export writes takes `policy.quality` (90): source photos,
 PPTX/ODP slide pictures (`slide-picture.js`, `canvasToPictureBlob`) and the PDF's slide-photo layer
 (`PDF_PHOTO_QUALITY`, `canvasCamera`). 90 is measured: against 88 it costs 10% more bytes for about 1 dB, and
-the worst of 21 photos stays above 38 dB PSNR. The canvas rule is `lib/core/export-canvas.js`: a deck whose `size:` is
-4K exports PDF, PPTX and ODP at HD unless `--size 4k` (CLI) or the panel's Resolution (Studio) says otherwise; the deck is
-never rewritten. The design is resolution-independent, so HD vs 4K is only pixels: on the 52-slide photo deck the PDF is
-5.5 MB vs 8.4 MB and the PPTX 11.9 MB vs 27.5 MB (quality 90). The player, the HTML and the image set do not follow the canvas.
-A run that also writes the player (`--player`, or the deck's `player:` key) renders once for both files, so the player's
-rule wins: the PDF or PowerPoint beside it keeps the deck's 4K too, and `--size hd` lowers both.
+the worst of 21 photos stays above 38 dB PSNR. The canvas rule is `lib/core/export-canvas.js`: an export renders on
+the deck's own `size:` unless the author asks for another canvas, with `--size NAME` (CLI; `--size deck` names the deck's
+own) or the panel's Resolution (Studio). The deck is never rewritten. The CLI keeps a 4K deck at 4K and says what that
+costs: on the 52-slide photo deck the PDF is 5.5 MB vs 8.4 MB at HD and the PPTX 11.9 MB vs 27.5 MB (quality 90), and
+`--size hd` takes the smaller file. The Studio's Resolution defaults to HD and asks for it explicitly. HD is not free:
+line weights are not slide-relative yet, so a 4K deck laid out on HD draws its lines 3x heavier than its goldens
+(followups.d/3304-p1-slide-relative-lines.md); until 2026-12-05 the CLI lowered a 4K deck to HD by default. The player,
+the HTML and the image set do not follow the canvas, and a run that also writes the player renders both on one canvas.
 
 **Where the author chooses.** One front-matter line, `images:` (`original`, `90`, `optimized 90`); the CLI flag `--images` takes the same words
 (the flag wins); and in the Studio, a **Pictures** control in each export panel (PDF, PowerPoint, LibreOffice,
@@ -956,7 +958,7 @@ size for fidelity:
 | `--image-format` | `png` · `jpeg` · `webp` | Lossless PNG, or a lossy format for a smaller set (WebP smallest at equal quality). |
 | `--image-size` | `max` · `2x` · `1x` · `half` | Raster scale — the "size selection" lever; lower shrinks each image and the whole zip. |
 | `--image-quality` | `92` (1–100) | JPEG/WebP encoder quality; ignored for PNG. |
-| `--image-mode` | `inherit` · `light` · `dark` · `print` | Color mode for the whole set. light/dark render the palette's light / dark variant; print is the B&W-safe handout. `inherit` (the default) = the deck's own / palette-resolved. |
+| `--image-mode` | `inherit` · `light` · `dark` · `print` | Color mode for the whole set, and for `.png` output too. light/dark render the palette's light / dark variant with that `color-mode:` written into the deck, so the images match a deck that declares it; a palette with no dark variant stays light. print is the B&W-safe handout. `inherit` (the default) = the deck's own / palette-resolved. Any other output warns and ignores it. |
 | `--svg-background` | `inherit` · `light` · `dark` · `print` | The **look** of each standalone chart/diagram SVG — controls both its render and its canvas, *independent* of `--image-mode`. `light`/`dark` render the chart in that scheme; `print` renders it B&W-safe (grayscale + textures) on white — so you can export color slides but print-ready chart/diagram vectors. `inherit` (the default) follows the slides' color mode with no canvas. |
 | `--thumb-width` | `480` (px) | Thumbnail width; height follows the slide aspect. |
 | `--no-thumbnails` | — | Omit the `thumbnails/` folder. |

@@ -6,7 +6,7 @@
  *
  *   ---
  *   "@laticent/lattice": minor
- *   "@laticent/ltt": patch
+ *   "@laticent/battuta": patch
  *   ---
  *
  *   Charts now render in dark mode without a second pass.
@@ -114,7 +114,7 @@ function changesetProblems(dir = CHANGESET_DIR, publishSet = PUBLISH_SET, versio
     try {
       changesetsParse(c.text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n'));
     } catch (e) {
-      problems.push(`${at}: Changesets cannot read it (${String(e.message).split('\n')[0]}). Quote each package name, once each: "@laticent/ltt": patch.`);
+      problems.push(`${at}: Changesets cannot read it (${String(e.message).split('\n')[0]}). Quote each package name, once each: "@laticent/battuta": patch.`);
       continue;
     }
     // An empty changeset (`changeset add --empty`) records "nothing to release"; it is valid.

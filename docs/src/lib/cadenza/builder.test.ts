@@ -25,13 +25,10 @@ describe('narration() builder — a config pass-through over buildTrack/makeRead
 		expect(narration(TEXT).toTrack()).toEqual(buildTrack(TEXT));
 	});
 
-	it('.acronyms() and .lexicon() are threaded through to buildTrack', () => {
-		const acronyms = new Map([['ARR', 'annual recurring revenue']]);
-		const lexicon = new Map([['$', 'dollars']]);
+	it('.terms() is threaded through to buildTrack', () => {
+		const terms = new Map([['ARR', 'annual recurring revenue'], ['$', 'dollars']]);
 		const text = 'ARR hit $5.';
-		expect(narration(text).acronyms(acronyms).lexicon(lexicon).pace('slow').toTrack()).toEqual(
-			buildTrack(text, { acronyms, lexicon, pace: 'slow' }),
-		);
+		expect(narration(text).terms(terms).pace('slow').toTrack()).toEqual(buildTrack(text, { terms, pace: 'slow' }));
 	});
 
 	it('.calibration(state) sets rateScale === rateScale(state)', () => {

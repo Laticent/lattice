@@ -435,154 +435,109 @@ html[data-device-tier='lite'] *::after {
 	100% { box-shadow: 0 0 0 9px transparent; }
 }
 
- /* Home page: the "Who's in the room?" journeys (index.astro,
- * components/landing/HeroCopy.tsx and sections.tsx; engineering/decisions/2026-12-02-home-redesign.md).
- * Plain classes rather than Tailwind utilities where elements repeat (seven journey panels),
- * because every utility string repeats with them and the home page's raw HTML has a hard
- * ceiling in docs/route-budget.json. Spacing is padding and gap, never margin. */
-/* Journeys: seven radios and seven panels; the checked radio's panel shows. Where :has() is
- * missing, every panel shows, in order, and the page still reads. */
-.journey-picker {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 8px;
-	min-width: 0;
-	border: 0;
-	padding: 0 0 clamp(20px, 3vw, 32px);
-}
-.journey-option[data-code] { padding-left: 12px; border-left: 1px solid var(--border); }
-.journey-choice {
-	display: inline-flex;
-	align-items: center;
-	min-height: 44px;
-	padding: 0 16px;
-	border: 1px solid var(--border);
-	border-radius: 999px;
-	background: var(--bg);
-	color: var(--text-heading);
-	font-size: 15px;
-	font-weight: 600;
-	cursor: pointer;
-	touch-action: manipulation;
-	-webkit-tap-highlight-color: transparent;
-	transition: transform 0.12s ease-out;
-}
-.journey-input:checked + .journey-choice { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
-.journey-input:focus-visible + .journey-choice { outline: 2px solid var(--accent); outline-offset: 2px; }
-.journey-choice:active { transform: scale(0.97); }
-@media (hover: hover) and (pointer: fine) {
-	.journey-input:not(:checked) + .journey-choice:hover { border-color: var(--accent); }
-}
-@media (prefers-reduced-motion: reduce) {
-	.journey-choice { transition: none; }
-	.journey-choice:active { transform: none; }
-}
-
-.journey-panel {
-	display: grid;
-	grid-template-areas: "head" "slide" "rest";
-	gap: 18px clamp(24px, 3vw, 44px);
-	align-items: start;
-	padding-bottom: clamp(24px, 3vw, 40px);
-}
-@supports selector(:has(*)) {
-	.journey-panel { display: none; padding-bottom: 0; }
-	.journeys:has(#journey-boardroom:checked) [data-journey='boardroom'],
-	.journeys:has(#journey-pitch:checked) [data-journey='pitch'],
-	.journeys:has(#journey-briefing:checked) [data-journey='briefing'],
-	.journeys:has(#journey-lecture:checked) [data-journey='lecture'],
-	.journeys:has(#journey-mission:checked) [data-journey='mission'],
-	.journeys:has(#journey-review:checked) [data-journey='review'],
-	.journeys:has(#journey-code:checked) [data-journey='code'] { display: grid; }
-}
+/* Home page: the story's scenes (index.astro, components/landing/sections.tsx; plan
+ * engineering/decisions/2026-12-04-home-story-plan.md). Each scene is a clock line, a headline,
+ * one paragraph and one picture, and an optional link to the rest. Plain classes, not utilities,
+ * because the home page's raw HTML has a hard ceiling in docs/route-budget.json. Parts are
+ * spaced by gap and padding; a margin here only zeroes a default or centers the close. */
+.st-line { margin: 0; font-family: var(--font-mono); font-size: 12px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
+.st-scene { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "line" "head" "pic" "body" "more"; gap: 20px 48px; }
+.st-scene > .st-line { grid-area: line; }
+.st-scene > h2 { grid-area: head; text-wrap: balance; }
+.st-scene > .st-pic { grid-area: pic; min-width: 0; }
+.st-body { grid-area: body; margin: 0; max-width: 62ch; font-size: 17px; line-height: 1.6; color: var(--text-body); }
+.st-more { grid-area: more; display: inline-flex; align-items: center; gap: 6px; justify-self: start; font-size: 15px; font-weight: 600; color: var(--accent); text-decoration: none; }
+.st-more:hover, .st-more:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+.st-more .ico-arrow { width: 14px; height: 14px; }
 @media (min-width: 1024px) {
-	/* auto then 1fr: the tall slide spans both rows, and without this the head row took half its
-	 * height, leaving a gap between the outcome line and the body. */
-	.journey-panel { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; grid-template-areas: "slide head" "slide rest"; }
+	.st-scene { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); grid-template-areas: "line line" "head head" "body pic" "more pic"; grid-template-rows: auto auto auto 1fr; }
+	.st-scene.st-wide { grid-template-columns: minmax(0, 1fr); grid-template-areas: "line" "head" "body" "pic" "more"; grid-template-rows: none; }
 }
-.journey-head { grid-area: head; min-width: 0; }
-.journey-slide { grid-area: slide; min-width: 0; }
-.journey-rest { grid-area: rest; min-width: 0; }
-.room-title {
-	margin: 0;
-	padding-bottom: 4px;
-	font-family: var(--font-display);
-	font-size: clamp(24px, 2.6vw, 32px);
-	font-weight: 600;
-	line-height: 1.15;
-	letter-spacing: -0.01em;
-	color: var(--text-heading);
-}
-.room-who { margin: 0; padding-bottom: 10px; font-size: 14px; font-weight: 500; color: var(--text-muted); }
-.journey-outcome { margin: 0; font-size: clamp(18px, 1.6vw, 21px); font-weight: 600; line-height: 1.4; color: var(--text-heading); }
-.journey-body { margin: 0; padding-bottom: 16px; max-width: 62ch; font-size: 15.5px; line-height: 1.6; color: var(--text-body); }
-.journey-body a { font-weight: 600; color: var(--accent); }
-.journey-ask { margin: 0; padding-top: 14px; max-width: 52ch; font-size: 14px; line-height: 1.5; color: var(--text-muted); }
-.journey-ask q { font-weight: 600; color: var(--text-heading); }
-.journey-ask-label { margin: 0; padding-bottom: 4px; font-size: 12.5px; font-weight: 600; color: var(--text-muted); }
-/* The source sits in a LiveFrame like the slides: the text on the page's own ground, inset with the
- * slide frame's border, so it reads as a document in a window in either mode. */
-.journey-code pre { margin: 0; padding: 14px 16px; border: 1px solid var(--border); background: var(--bg); white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-mono); font-variant-ligatures: none; font-size: 12.5px; line-height: 1.65; color: var(--text-body); }
-.room-links { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding-top: 16px; }
-.room-link {
-	display: inline-flex;
-	align-items: center;
-	gap: 6px;
-	min-height: 32px;
-	font-size: 15px;
-	font-weight: 600;
-	color: var(--accent);
-	text-decoration: none;
-}
-.room-link:hover,
-.room-link:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
-.room-link .ico-arrow { width: 14px; height: 14px; }
-/* The developer journey's six lines: index.astro tags each line (.ln-class for the layout
- * comment, .ln-h for the heading, .ln-dim for the rest). */
-.journey-code .ln-class { color: var(--text-muted); font-style: italic; }
-.journey-code .ln-h { color: var(--text-heading); }
-.journey-code .ln-dash { color: var(--accent); font-weight: 700; }
-/* No expand button ends this bar, so its right padding matches the left. */
-.journey-code .live-frame-bar { padding-right: 14px; }
-.journey-code .ln-h { font-weight: 600; }
+/* Thursday: the memo beside the slide it becomes. */
+.st-pair { display: grid; gap: 20px 32px; align-items: start; }
+@media (min-width: 1024px) { .st-pair { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); } }
+/* The close: centered, one button. */
+.st-closebox { display: grid; justify-items: center; gap: 18px; max-width: 62ch; margin-inline: auto; text-align: center; }
+.st-closebox > * { margin: 0; }
+.st-closebox > h2 { text-wrap: balance; }
+.st-every { font-family: var(--font-display); font-size: clamp(20px, 2vw, 26px); font-weight: 600; color: var(--text-heading); }
+.st-rooms { font-size: 15px; line-height: 1.6; color: var(--text-body); text-wrap: balance; }
+.st-rooms a { font-weight: 600; color: var(--accent); }
+/* The footer's doors: three FAQ answers, the developer door, the Laticent waitlist. */
+.st-footdoors { display: grid; gap: 12px; padding-bottom: 28px; border-bottom: 1px solid var(--border); }
+.st-footdoors + .foot-inner { padding-top: 28px; }
+.st-quiet { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; font-size: 14px; color: var(--text-muted); }
+.st-quiet a { font-weight: 600; color: var(--accent); }
+.st-form { max-width: 46ch; padding-top: 8px; }
 
-/* The restyle carousel's palette swatches (RestyleShowcase.tsx). The button is the tap area,
- * 34px with a mouse and 44px on touch (mobile-native), around a 26px dot. The dot takes the
- * palette's colors for the page's mode: on a dark page the light accents of ten palettes are
- * near-black and read as switched off. Hover is gated to a real mouse, so a tap never leaves a
- * stuck hover on iOS. */
-.restyle-swatch-btn {
-	display: grid;
-	place-items: center;
-	width: 34px;
-	height: 34px;
-	padding: 0;
-	border: 0;
-	border-radius: 999px;
-	background: none;
-	cursor: pointer;
-	touch-action: manipulation;
-	-webkit-tap-highlight-color: transparent;
+/* The drift picture (sections.tsx DriftDemo, back from 210be186): four slides made on blank
+ * canvases, then the same four in Lattice. */
+.drift-mini {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	aspect-ratio: 16 / 9;
+	overflow: hidden;
+	border: 1px solid var(--border);
+	border-radius: 3px;
+	padding: 12px 14px 14px;
+	box-shadow: 0 1px 2px color-mix(in srgb, var(--text-heading) 10%, transparent);
 }
-@media (pointer: coarse) {
-	.restyle-swatch-btn { width: 44px; height: 44px; }
+/* A left rule pushes the content in, the way a sidebar accent does on a real slide. */
+.drift-mini[data-rule='left'] { padding-left: 20px; }
+.drift-rule { --drift-rule: 3px; position: absolute; }
+.drift-rule[data-edge='top'] { top: 0; right: 0; left: 0; height: var(--drift-rule); }
+.drift-rule[data-edge='bottom'] { right: 0; bottom: 0; left: 0; height: var(--drift-rule); }
+.drift-rule[data-edge='left'] { top: 0; bottom: 0; left: 0; width: var(--drift-rule); }
+/* The logo: a drawn diamond (HARD RULE #29 — never a typed glyph). */
+.drift-logo {
+	--drift-logo: 9px;
+	position: absolute;
+	width: var(--drift-logo);
+	height: var(--drift-logo);
+	border: 1.5px solid var(--text-heading);
+	transform: rotate(45deg);
 }
-.restyle-swatch {
-	width: 26px;
-	height: 26px;
-	border: 2px solid var(--border);
-	border-radius: 999px;
-	background: var(--sw-l);
-	transition: transform 0.12s ease-out;
+.drift-logo[data-at='tr'] { top: 9px; right: 10px; }
+.drift-logo[data-at='tl'] { top: 9px; left: 12px; }
+.drift-logo[data-at='bl'] { bottom: 9px; left: 10px; }
+/* The title clears the logo's corner so the two never touch. */
+.drift-mini:has(.drift-logo[data-at='tr']) .drift-title { padding-right: 18px; }
+.drift-mini:has(.drift-logo[data-at='tl']) .drift-title { padding-left: 16px; }
+.drift-mini:has(.drift-page[data-at='tr']) .drift-title { padding-right: 16px; }
+.drift-title { color: var(--text-heading); line-height: 1.15; }
+.drift-chart {
+	display: flex;
+	flex: 1;
+	align-items: flex-end;
+	gap: 5px;
+	min-height: 0;
+	width: 62%;
+	padding-bottom: 6px;
 }
-[data-mode='dark'] .restyle-swatch { background: var(--sw-d, var(--sw-l)); }
-.restyle-swatch-btn[aria-selected='true'] .restyle-swatch { border-color: var(--text-heading); transform: scale(1.2); }
-.restyle-swatch-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-@media (hover: hover) and (pointer: fine) {
-	.restyle-swatch-btn[aria-selected='false']:hover .restyle-swatch { transform: scale(1.1); }
+.drift-chart[data-align='center'] { align-self: center; }
+.drift-col { flex: 1; border-radius: 1px; }
+.drift-list { display: flex; flex-direction: column; gap: 6px; padding-top: 4px; }
+.drift-list[data-align='center'] { align-items: center; }
+.drift-item { display: flex; align-items: center; gap: 6px; width: 78%; }
+.drift-list[data-align='center'] .drift-item { justify-content: center; }
+.drift-dot { flex: none; width: 5px; height: 5px; border-radius: 999px; }
+.drift-line { height: 5px; border-radius: 999px; background: var(--border); }
+.drift-page {
+	position: absolute;
+	font-family: var(--font-mono);
+	font-size: 9px;
+	line-height: 1;
+	color: var(--text-muted);
 }
-@media (prefers-reduced-motion: reduce) {
-	.restyle-swatch { transition: none; }
+.drift-page[data-at='br'] { right: 10px; bottom: 8px; }
+.drift-page[data-at='bl'] { bottom: 8px; left: 12px; }
+.drift-page[data-at='tr'] { top: 8px; right: 10px; }
+/* At two columns on a phone a slide is about 170px wide, and a two-line title
+ * ("Risks and next steps") leaves room for two list lines, not three. */
+@media (max-width: 639px) {
+	.drift-item:nth-child(3) { display: none; }
 }
 
 /* LiveFrame (components/landing/LiveFrame.tsx): one frame for every live slide on the home page,
@@ -667,18 +622,19 @@ html[data-device-tier='lite'] *::after {
 }
 
 /* Hero walkthrough (components/landing/HeroWalkthrough.tsx): a line drawing of the Studio that plays
- * one 12 s story, twice, then rests on its last frame. The rules below without an animation ARE that
- * last frame, so reduced motion and a finished run look the same. Motion: transform, opacity and
+ * one 12 s story in three beats (write, the assistant, the room), twice, then rests on the written
+ * slide. The rules below without an animation ARE that resting frame, so reduced motion and a finished
+ * run look the same. Motion: transform, opacity and
  * clip-path only, on a fast-out curve (Emil Kowalski's skills, MIT; values, not text). Steps share
  * one timeline; staggered parts reuse one keyframe with a delay. The window sizes in container
  * units so the pointer's path scales with it. */
 .wt { --wt-ease: cubic-bezier(0.23, 1, 0.32, 1); }
-.wt-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 14px; padding: 0 0 12px; margin: 0; list-style: none; }
-.wt-step { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13.5px; font-weight: 600; color: var(--text-muted); }
-.wt-n { display: grid; flex: none; place-items: center; width: 22px; height: 22px; border: 1.5px solid currentColor; border-radius: 999px; font-size: 12px; }
-@media (max-width: 640px) { .wt-steps { grid-template-columns: minmax(0, 1fr); } }
-.wt-s3 { color: var(--text-heading); }
-.wt-s3 .wt-n { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.wt-line { display: grid; margin: 0; padding-bottom: 10px; font-family: var(--font-mono); font-size: 12px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+.wt-line > span { grid-area: 1 / 1; }
+.wt-ln2 { opacity: 0; }
+.wt-marks { display: grid; flex: 1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.wt-m { padding-top: 6px; border-top: 2px solid var(--border); font-size: 12.5px; line-height: 1.35; color: var(--text-muted); }
+.wt-m1 { border-top-color: var(--accent); color: var(--text-heading); }
 .wt-win {
 	position: relative;
 	container-type: inline-size;
@@ -695,12 +651,31 @@ html[data-device-tier='lite'] *::after {
 .wt-bar b { flex: 1; min-width: 0; overflow: hidden; color: var(--text-heading); text-overflow: ellipsis; white-space: nowrap; }
 .wt-tab { padding: 2px 8px; border-radius: 6px; background: var(--text-heading); color: var(--bg); font-weight: 600; }
 .wt-present { padding: 2px 8px; border-radius: 6px; background: var(--accent); color: var(--on-accent); font-weight: 600; }
-.wt-body { display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); min-height: 0; }
+.wt-body { position: relative; display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); min-height: 0; }
+/* The room beat: a stage that stays dark in both modes, their screen (the slide) and yours (notes, the
+ * next slide). Hidden at rest; the timeline brings them in for beat 3. */
+.wt { --wt-stage: var(--text-heading); --wt-on-stage: var(--bg); }
+[data-mode='dark'] .wt { --wt-stage: color-mix(in srgb, black 45%, var(--bg)); --wt-on-stage: var(--text-heading); }
+.wt-stage { position: absolute; inset: 0; z-index: 0; background: var(--wt-stage); opacity: 0; }
+.wt-ed, .wt-you { grid-column: 1; grid-row: 1; }
+.wt-pv { grid-column: 2; grid-row: 1; z-index: 1; }
+.wt-you { z-index: 2; display: grid; align-content: center; gap: 6px; margin: 14px 10px 38px 12px; padding: 10px; border: 1px solid color-mix(in srgb, var(--wt-on-stage) 35%, transparent); border-radius: 10px; color: var(--wt-on-stage); font-size: 11px; line-height: 1.35; opacity: 0; }
+.wt-you b { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.75; }
+.wt-you > span:not(.wt-nx) { opacity: 0.75; }
+.wt-you > i { display: block; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--wt-on-stage) 55%, transparent); }
+.wt-you > i:nth-of-type(2) { width: 75%; } .wt-you > i:nth-of-type(3) { width: 88%; }
+.wt-nx { display: flex; align-items: flex-end; gap: 4px; width: 70%; aspect-ratio: 16 / 9; padding: 14% 8% 8%; border-radius: 3px; background: var(--bg); }
+.wt-nx i { flex: 1; height: 55%; background: var(--accent); } .wt-nx i:nth-child(2) { height: 85%; opacity: 0.6; } .wt-nx i:nth-child(3) { height: 100%; }
+.wt-tag { position: absolute; top: -9px; left: 10px; z-index: 1; padding: 2px 8px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0; }
+.wt-them { position: absolute; right: 12px; bottom: 12px; left: 12px; display: flex; align-items: center; gap: 4px; color: var(--wt-on-stage); font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; opacity: 0; }
+.wt-them i { flex: 1; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--wt-on-stage) 22%, transparent); }
+.wt-them i:first-of-type { margin-left: 6px; }
+.wt-them .wt-on { background: var(--accent); }
 .wt-ed { position: relative; min-width: 0; padding: 12px; border-right: 1px solid var(--border); background: var(--bg); }
 .wt-pill { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border: 1px solid var(--border); border-radius: 999px; font-family: var(--font-mono); font-size: 11px; }
 .wt-sw { display: inline-grid; }
 .wt-sw > * { grid-area: 1 / 1; }
-.wt-p1, .wt-a1 { opacity: 0; }
+.wt-a1 { opacity: 0; }
 .wt-h { margin: 0; padding: 10px 0 6px; font-family: var(--font-display); font-size: 15px; font-weight: 600; line-height: 1.2; color: var(--text-heading); }
 .wt-type, .wt-type2 { display: inline-block; }
 .wt-lines { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; }
@@ -710,26 +685,22 @@ html[data-device-tier='lite'] *::after {
 .wt-l { display: flex; align-items: center; gap: 6px; }
 .wt-l::before { content: ""; flex: none; width: 10px; height: 1.5px; background: var(--accent); }
 .wt-l code { padding: 0 4px; border: 1px solid var(--border); border-radius: 4px; color: var(--text-body); }
-.wt-gal, .wt-chat { position: absolute; inset: 0; z-index: 2; display: grid; align-content: start; gap: 8px; padding: 12px; background: var(--bg); }
-.wt-gal { grid-template-columns: repeat(2, minmax(0, 1fr)); opacity: 0; }
-.wt-search { grid-column: 1 / -1; padding: 5px 8px; border: 1px solid var(--border); border-radius: 8px; color: var(--text-muted); }
-.wt-q { color: var(--text-heading); }
-.wt-tile { position: relative; padding: 14px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-alt); text-align: center; }
-.wt-pick { border-color: var(--accent); color: var(--text-heading); font-weight: 600; }
+.wt-chat { position: absolute; inset: 0; z-index: 2; display: grid; align-content: start; gap: 8px; padding: 12px; background: var(--bg); opacity: 0; }
 .wt-chat { border-left: 3px solid var(--accent); }
 .wt-chat b { color: var(--text-heading); }
 .wt-ask { justify-self: end; margin: 0; padding: 6px 10px; border: 1px solid var(--border); border-radius: 10px 10px 2px 10px; background: var(--bg-alt); }
 .wt-card { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; border: 1px solid var(--accent); border-radius: 8px; }
 .wt-apply { position: relative; padding: 2px 8px; border-radius: 6px; background: var(--accent); color: var(--on-accent); font-weight: 600; }
 .wt-pv { position: relative; display: grid; align-content: center; gap: 10px; min-width: 0; padding: 14px 12px 38px; }
-.wt-slide { aspect-ratio: 16 / 9; display: flex; flex-direction: column; gap: 6%; padding: 7% 8% 6%; border: 1px solid var(--border); background: var(--bg); }
+.wt-slide { position: relative; aspect-ratio: 16 / 9; display: flex; flex-direction: column; gap: 6%; padding: 7% 8% 6%; border: 1px solid var(--border); background: var(--bg); }
 .wt-st { position: relative; margin: 0; font-family: var(--font-display); font-size: 12px; font-weight: 600; line-height: 1.2; color: var(--text-heading); }
 /* Shrinks to its text (no right edge), so its typing reveal keeps pace with the editor's headline. */
 .wt-t1 { position: absolute; top: 0; left: 0; opacity: 0; }
 .wt-chart { position: relative; flex: 1; border-bottom: 1px solid var(--border); }
 .wt-b { position: absolute; width: 11%; transform-origin: bottom; }
 /* The axis labels share the bars' left offsets (.wt-b1..6) and appear with them. */
-.wt-ax { position: relative; height: 2.5em; font-size: 8px; line-height: 1.2; color: var(--text-muted); }
+/* Body color, not muted: at 8px on the slide ground, muted measured 3.72:1 (axe, cuoio light). */
+.wt-ax { position: relative; height: 2.5em; font-size: 8px; line-height: 1.2; color: var(--text-body); }
 /* 15% wide and nudged left so a two-word label centers under its 11% bar and wraps as the real chart's does. */
 .wt-ax span { position: absolute; top: 0; width: 15%; transform: translateX(-13%); text-align: center; }
 .wt-b1 { left: 3%; } .wt-b2 { left: 19%; } .wt-b3 { left: 35%; } .wt-b4 { left: 51%; } .wt-b5 { left: 67%; } .wt-b6 { left: 83%; }
@@ -742,38 +713,40 @@ html[data-device-tier='lite'] *::after {
 .wt-cap { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 10px; font-size: 13px; line-height: 1.5; color: var(--text-muted); }
 .wt-ctl { flex: none; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; color: var(--text-heading); font-weight: 600; cursor: pointer; }
 .wt-ctl-off { display: none; }
-.wt-pause:focus-visible + .wt-steps, .wt:has(.wt-pause:focus-visible) .wt-ctl { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wt:has(.wt-pause:focus-visible) .wt-ctl { outline: 2px solid var(--accent); outline-offset: 2px; }
 .wt:has(.wt-pause:checked) .wt-ctl-on { display: none; }
 .wt:has(.wt-pause:checked) .wt-ctl-off { display: inline; }
 /* A phone: the preview sits above the editor, and the drawing reads at its own size. */
 @container (max-width: 460px) {
 	.wt-body { grid-template-columns: minmax(0, 1fr); }
-	.wt-pv { order: -1; border-bottom: 1px solid var(--border); }
+	.wt-pv { grid-column: 1; grid-row: 1; border-bottom: 1px solid var(--border); }
+	.wt-ed, .wt-you { grid-row: 2; }
 	.wt-ed { min-height: 170px; border-right: 0; }
+	.wt-you { margin: 0 12px 12px; grid-template-columns: auto 1fr 64px; align-items: center; gap: 4px 10px; }
+	.wt-you b { grid-column: 1 / -1; }
+	.wt-you { align-self: center; }
+	.wt-you > span:not(.wt-nx) { display: none; }
+	.wt-you > i { grid-column: 2; }
+	.wt-nx { grid-column: 3; grid-row: 2 / span 3; width: 100%; }
+	.wt-marks { gap: 8px; }
+	.wt-m { font-size: 12px; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-	.wt-win *, .wt-win *::after, .wt-step, .wt-step .wt-n { animation-duration: 12s; animation-iteration-count: 2; animation-timing-function: var(--wt-ease); animation-fill-mode: both; }
+	.wt-win *, .wt-win *::after, .wt-line > span, .wt-m { animation-duration: 12s; animation-iteration-count: 2; animation-timing-function: var(--wt-ease); animation-fill-mode: both; }
 	/* Two rules, not one: :is() cannot match a pseudo-element, so the tap rings (::after) need their own. */
-	.wt:has(.wt-pause:checked) :is(.wt-win *, .wt-step, .wt-step .wt-n),
+	.wt:has(.wt-pause:checked) :is(.wt-win *, .wt-line > span, .wt-m),
 	.wt:has(.wt-pause:checked) .wt-win *::after { animation-play-state: paused; }
 	/* Held on the first frame until the sketch is on screen and the fonts are in (index.astro script). */
-	.wt-hold :is(.wt-win *, .wt-step, .wt-step .wt-n),
+	.wt-hold :is(.wt-win *, .wt-line > span, .wt-m),
 	.wt-hold .wt-win *::after { animation-play-state: paused; }
-	.wt-p1 { animation-name: wt-p1; }
-	.wt-p2 { animation-name: wt-p2; }
-	.wt-gal { animation-name: wt-gal; }
-	.wt-q { animation-name: wt-q; animation-timing-function: steps(5, end); }
-	.wt-pick { animation-name: wt-pick; }
-	.wt-pick::after, .wt-new::after, .wt-apply::after { content: ""; position: absolute; inset: -4px; border: 2px solid var(--accent); border-radius: 10px; opacity: 0; }
-	.wt-new::after { animation-name: wt-tap-new; }
-	.wt-pick::after { animation-name: wt-tap-pick; }
+	.wt-apply::after, .wt-present::after { content: ""; position: absolute; inset: -4px; border: 2px solid var(--accent); border-radius: 10px; opacity: 0; }
+	.wt-present { position: relative; }
 	.wt-apply::after { animation-name: wt-tap-apply; }
+	.wt-present::after { animation-name: wt-tap-present; }
 	.wt-type { animation-name: wt-type; animation-timing-function: steps(27, end); }
-	/* Live, as in the Studio: each line and its bar share one delay, so a bar rises the moment its
-	 * line is written, and the slide's title types with the editor's headline (owner, #3765). */
 	/* One keyframe per row, not animation-delay: a delay shifts every iteration, so on the second
-	 * run rows 2-6 stayed drawn for up to 3 s while the story restarted (checker, #3765). */
+	 * pass the rows would land late. */
 	.wt-l1 { animation-name: wt-line-1; } .wt-l2 { animation-name: wt-line-2; } .wt-l3 { animation-name: wt-line-3; } .wt-l4 { animation-name: wt-line-4; } .wt-l5 { animation-name: wt-line-5; } .wt-l6 { animation-name: wt-line-6; }
 	.wt-b.wt-b1 { animation-name: wt-rise-1; } .wt-b.wt-b2 { animation-name: wt-rise-2; } .wt-b.wt-b3 { animation-name: wt-rise-3; } .wt-b.wt-b4 { animation-name: wt-rise-4; } .wt-b.wt-b5 { animation-name: wt-rise-5; } .wt-b.wt-b6 { animation-name: wt-rise-6; }
 	.wt-ax .wt-b1 { animation-name: wt-ax-1; } .wt-ax .wt-b2 { animation-name: wt-ax-2; } .wt-ax .wt-b3 { animation-name: wt-ax-3; } .wt-ax .wt-b4 { animation-name: wt-ax-4; } .wt-ax .wt-b5 { animation-name: wt-ax-5; } .wt-ax .wt-b6 { animation-name: wt-ax-6; }
@@ -785,68 +758,146 @@ html[data-device-tier='lite'] *::after {
 	.wt-apply { animation-name: wt-press; }
 	.wt-a1 { animation-name: wt-a1; }
 	.wt-a2 { animation-name: wt-a2; }
-	.wt-s1 { animation-name: wt-s1; } .wt-s2 { animation-name: wt-s2; } .wt-s3 { animation-name: wt-s3; }
-	.wt-s1 .wt-n { animation-name: wt-n1; } .wt-s2 .wt-n { animation-name: wt-n2; } .wt-s3 .wt-n { animation-name: wt-n3; }
+	.wt-ed { animation-name: wt-desk; } .wt-new { animation-name: wt-desk; }
+	.wt-stage { animation-name: wt-stage; }
+	.wt-you { animation-name: wt-you; }
+	.wt-tag { animation-name: wt-room; } .wt-them { animation-name: wt-them; }
+	.wt-ln1 { animation-name: wt-ln1; } .wt-ln2 { animation-name: wt-ln2; }
+	.wt-m1 { animation-name: wt-m1; } .wt-m2 { animation-name: wt-m2; } .wt-m3 { animation-name: wt-m3; }
 	@container (min-width: 461px) {
 		.wt-ptr { display: block; animation-name: wt-ptr; }
 	}
 }
-/* The story, as fractions of 12 s: 1 Choose 0–20%, 2 Write 20–70% (the slide keeps up as each line
- * lands: row N's line, bar and label start at 36% + 5% per row, one keyframe set per row), 3 Assistant 70–100%. */
-@keyframes wt-gal { 0%, 4% { opacity: 0; transform: translateY(6px); } 7%, 18% { opacity: 1; transform: none; } 21%, 100% { opacity: 0; transform: translateY(6px); } }
-@keyframes wt-q { 0%, 8% { clip-path: inset(0 100% 0 0); } 12%, 100% { clip-path: inset(0); } }
-@keyframes wt-pick { 0%, 13% { border-color: var(--border); } 14%, 100% { border-color: var(--accent); } }
-@keyframes wt-tap-new { 0%, 3% { opacity: 0; transform: scale(0.9); } 4% { opacity: 1; transform: scale(1); } 7%, 100% { opacity: 0; transform: scale(1.15); } }
-@keyframes wt-tap-pick { 0%, 15% { opacity: 0; transform: scale(0.9); } 16% { opacity: 1; transform: scale(1); } 19%, 100% { opacity: 0; transform: scale(1.12); } }
-@keyframes wt-tap-apply { 0%, 87% { opacity: 0; transform: scale(0.9); } 88% { opacity: 1; transform: scale(1); } 92%, 100% { opacity: 0; transform: scale(1.2); } }
-@keyframes wt-p1 { 0%, 3% { opacity: 1; } 5%, 100% { opacity: 0; } }
-@keyframes wt-p2 { 0%, 20% { opacity: 0; } 22%, 100% { opacity: 1; } }
-@keyframes wt-type { 0%, 22% { clip-path: inset(0 100% 0 0); } 34%, 100% { clip-path: inset(0); } }
-@keyframes wt-line-1 { 0%, 36% { opacity: 0; transform: translateY(4px); } 38%, 100% { opacity: 1; transform: none; } }
-@keyframes wt-rise-1 { 0%, 36% { opacity: 0; transform: scaleY(0); } 39%, 100% { opacity: 1; transform: none; } }
-@keyframes wt-ax-1 { 0%, 36% { opacity: 0; } 38%, 100% { opacity: 1; } }
-@keyframes wt-line-2 { 0%, 41% { opacity: 0; transform: translateY(4px); } 43%, 100% { opacity: 1; transform: none; } }
-@keyframes wt-rise-2 { 0%, 41% { opacity: 0; transform: scaleY(0); } 44%, 100% { opacity: 1; transform: none; } }
-@keyframes wt-ax-2 { 0%, 41% { opacity: 0; } 43%, 100% { opacity: 1; } }
-@keyframes wt-line-3 { 0%, 46% { opacity: 0; transform: translateY(4px); } 48%, 100% { opacity: 1; transform: none; } }
-@keyframes wt-rise-3 { 0%, 46% { opacity: 0; transform: scaleY(0); } 49%, 100% { opacity: 1; transform: none; } }
-@keyframes wt-ax-3 { 0%, 46% { opacity: 0; } 48%, 100% { opacity: 1; } }
-@keyframes wt-line-4 { 0%, 51% { opacity: 0; transform: translateY(4px); } 53%, 100% { opacity: 1; transform: none; } }
-@keyframes wt-rise-4 { 0%, 51% { opacity: 0; transform: scaleY(0); } 54%, 100% { opacity: 1; transform: none; } }
-@keyframes wt-ax-4 { 0%, 51% { opacity: 0; } 53%, 100% { opacity: 1; } }
-@keyframes wt-line-5 { 0%, 56% { opacity: 0; transform: translateY(4px); } 58%, 100% { opacity: 1; transform: none; } }
-@keyframes wt-rise-5 { 0%, 56% { opacity: 0; transform: scaleY(0); } 59%, 100% { opacity: 1; transform: none; } }
-@keyframes wt-ax-5 { 0%, 56% { opacity: 0; } 58%, 100% { opacity: 1; } }
-@keyframes wt-line-6 { 0%, 61% { opacity: 0; transform: translateY(4px); } 63%, 100% { opacity: 1; transform: none; } }
-@keyframes wt-rise-6 { 0%, 61% { opacity: 0; transform: scaleY(0); } 64%, 100% { opacity: 1; transform: none; } }
-@keyframes wt-ax-6 { 0%, 61% { opacity: 0; } 63%, 100% { opacity: 1; } }
-@keyframes wt-t1 { 0%, 22% { opacity: 1; clip-path: inset(0 100% 0 0); } 34%, 89% { opacity: 1; clip-path: inset(0); } 92%, 100% { opacity: 0; clip-path: inset(0); } }
-@keyframes wt-t2 { 0%, 89% { opacity: 0; transform: translateY(3px); } 93%, 100% { opacity: 1; transform: none; } }
-@keyframes wt-chat { 0%, 70% { opacity: 0; transform: translateX(-12px); } 74%, 100% { opacity: 1; transform: none; } }
-@keyframes wt-type2 { 0%, 74% { clip-path: inset(0 100% 0 0); } 81%, 100% { clip-path: inset(0); } }
-@keyframes wt-card { 0%, 82% { opacity: 0; transform: translateY(6px); } 85%, 100% { opacity: 1; transform: none; } }
-@keyframes wt-press { 0%, 87.5% { transform: none; } 88.5% { transform: scale(0.94); } 89.5%, 100% { transform: none; } }
-@keyframes wt-a1 { 0%, 89% { opacity: 1; } 90%, 100% { opacity: 0; } }
-@keyframes wt-a2 { 0%, 89% { opacity: 0; } 90%, 100% { opacity: 1; } }
-@keyframes wt-s1 { 0%, 19% { color: var(--text-heading); } 21%, 100% { color: var(--text-muted); } }
-@keyframes wt-s2 { 0%, 19% { color: var(--text-muted); } 21%, 69% { color: var(--text-heading); } 71%, 100% { color: var(--text-muted); } }
-@keyframes wt-s3 { 0%, 69% { color: var(--text-muted); } 71%, 100% { color: var(--text-heading); } }
-@keyframes wt-n1 { 0%, 19% { background: var(--accent); border-color: var(--accent); color: var(--on-accent); } 21%, 100% { background: transparent; border-color: currentColor; color: inherit; } }
-@keyframes wt-n2 { 0%, 19% { background: transparent; } 21%, 69% { background: var(--accent); border-color: var(--accent); color: var(--on-accent); } 71%, 100% { background: transparent; } }
-@keyframes wt-n3 { 0%, 69% { background: transparent; border-color: currentColor; color: inherit; } 71%, 100% { background: var(--accent); border-color: var(--accent); color: var(--on-accent); } }
+/* The memo scene's "after" (sections.tsx MemoToSlide): the hero's slide at rest, alone in its window.
+ * After the animation rules, which it switches off. */
+.wt-still .wt-win *, .wt-still .wt-win *::after { animation: none; }
+.wt-still .wt-body { grid-template-columns: minmax(0, 1fr); }
+.wt-still .wt-pv { grid-column: 1; border: 0; padding-bottom: 14px; }
+@media (min-width: 1024px) {
+	.wt-still .wt-st { font-size: 22px; }
+	.wt-still .wt-ax { font-size: 12px; }
+}
+/* The story, as fractions of 12 s: 1 Write 0–40% (the slide keeps up as each line lands: row N's line,
+ * bar and label start at 13% + 4% per row), 2 Assistant 42–68%, 3 the room 70–94%, then back to the
+ * written slide, which is the resting frame. */
+@keyframes wt-type { 0%, 2% { clip-path: inset(0 100% 0 0); } 12%, 100% { clip-path: inset(0); } }
+@keyframes wt-t1 { 0%, 2% { opacity: 1; clip-path: inset(0 100% 0 0); } 12%, 59% { opacity: 1; clip-path: inset(0); } 61%, 100% { opacity: 0; clip-path: inset(0); } }
+@keyframes wt-line-1 { 0%, 13% { opacity: 0; transform: translateY(4px); } 15%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-rise-1 { 0%, 13% { opacity: 0; transform: scaleY(0); } 16%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-ax-1 { 0%, 13% { opacity: 0; } 15%, 100% { opacity: 1; } }
+@keyframes wt-line-2 { 0%, 17% { opacity: 0; transform: translateY(4px); } 19%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-rise-2 { 0%, 17% { opacity: 0; transform: scaleY(0); } 20%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-ax-2 { 0%, 17% { opacity: 0; } 19%, 100% { opacity: 1; } }
+@keyframes wt-line-3 { 0%, 21% { opacity: 0; transform: translateY(4px); } 23%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-rise-3 { 0%, 21% { opacity: 0; transform: scaleY(0); } 24%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-ax-3 { 0%, 21% { opacity: 0; } 23%, 100% { opacity: 1; } }
+@keyframes wt-line-4 { 0%, 25% { opacity: 0; transform: translateY(4px); } 27%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-rise-4 { 0%, 25% { opacity: 0; transform: scaleY(0); } 28%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-ax-4 { 0%, 25% { opacity: 0; } 27%, 100% { opacity: 1; } }
+@keyframes wt-line-5 { 0%, 29% { opacity: 0; transform: translateY(4px); } 31%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-rise-5 { 0%, 29% { opacity: 0; transform: scaleY(0); } 32%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-ax-5 { 0%, 29% { opacity: 0; } 31%, 100% { opacity: 1; } }
+@keyframes wt-line-6 { 0%, 33% { opacity: 0; transform: translateY(4px); } 35%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-rise-6 { 0%, 33% { opacity: 0; transform: scaleY(0); } 36%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-ax-6 { 0%, 33% { opacity: 0; } 35%, 100% { opacity: 1; } }
+@keyframes wt-chat { 0%, 42% { opacity: 0; transform: translateX(-12px); } 45%, 66% { opacity: 1; transform: none; } 68%, 100% { opacity: 0; transform: none; } }
+@keyframes wt-type2 { 0%, 45% { clip-path: inset(0 100% 0 0); } 51%, 100% { clip-path: inset(0); } }
+@keyframes wt-card { 0%, 52% { opacity: 0; transform: translateY(6px); } 55%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-tap-apply { 0%, 57% { opacity: 0; transform: scale(0.9); } 58% { opacity: 1; transform: scale(1); } 61%, 100% { opacity: 0; transform: scale(1.2); } }
+@keyframes wt-press { 0%, 57.5% { transform: none; } 58.5% { transform: scale(0.94); } 59.5%, 100% { transform: none; } }
+@keyframes wt-a1 { 0%, 59% { opacity: 1; } 60%, 100% { opacity: 0; } }
+@keyframes wt-a2 { 0%, 59% { opacity: 0; } 60%, 100% { opacity: 1; } }
+@keyframes wt-t2 { 0%, 59% { opacity: 0; transform: translateY(3px); } 63%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-tap-present { 0%, 68% { opacity: 0; transform: scale(0.9); } 69% { opacity: 1; transform: scale(1); } 72%, 100% { opacity: 0; transform: scale(1.2); } }
+/* The room: the desk (editor, New slide) fades as the stage comes up, the slide becomes their screen,
+ * yours slides in, the bar fills last; at 95% the room fades back to the desk. */
+@keyframes wt-desk { 0%, 69% { opacity: 1; } 72%, 95% { opacity: 0; } 98%, 100% { opacity: 1; } }
+@keyframes wt-stage { 0%, 69% { opacity: 0; } 73%, 94% { opacity: 1; } 97%, 100% { opacity: 0; } }
+@keyframes wt-you { 0%, 72% { opacity: 0; transform: translateX(-10px); } 76%, 94% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; transform: none; } }
+@keyframes wt-room { 0%, 71% { opacity: 0; } 74%, 94% { opacity: 1; } 97%, 100% { opacity: 0; } }
+@keyframes wt-them { 0%, 74% { opacity: 0; } 78%, 94% { opacity: 1; } 97%, 100% { opacity: 0; } }
+@keyframes wt-ln1 { 0%, 69% { opacity: 1; } 71%, 95% { opacity: 0; } 97%, 100% { opacity: 1; } }
+@keyframes wt-ln2 { 0%, 70% { opacity: 0; } 72%, 94% { opacity: 1; } 96%, 100% { opacity: 0; } }
+@keyframes wt-m1 { 0%, 40% { border-top-color: var(--accent); color: var(--text-heading); } 42%, 95% { border-top-color: var(--border); color: var(--text-muted); } 97%, 100% { border-top-color: var(--accent); color: var(--text-heading); } }
+@keyframes wt-m2 { 0%, 40% { border-top-color: var(--border); color: var(--text-muted); } 42%, 68% { border-top-color: var(--accent); color: var(--text-heading); } 70%, 100% { border-top-color: var(--border); color: var(--text-muted); } }
+@keyframes wt-m3 { 0%, 68% { border-top-color: var(--border); color: var(--text-muted); } 70%, 95% { border-top-color: var(--accent); color: var(--text-heading); } 97%, 100% { border-top-color: var(--border); color: var(--text-muted); } }
 /* The pointer: container units, so its path scales with the window (wide layouts only; a phone shows taps). */
 @keyframes wt-ptr {
 	0% { opacity: 0; transform: translate(60cqw, 30cqw); }
 	1% { opacity: 1; }
-	3.5% { transform: translate(89cqw, 44cqw); }
-	4% { transform: translate(89cqw, 44cqw) scale(0.9); }
-	5%, 13% { transform: translate(89cqw, 44cqw); }
-	15.5% { transform: translate(33cqw, 23cqw); }
-	16% { transform: translate(33cqw, 23cqw) scale(0.9); }
-	17%, 22% { transform: translate(33cqw, 23cqw); }
-	26%, 84% { transform: translate(40cqw, 15cqw); }
-	87.5% { transform: translate(36cqw, 27cqw); }
-	88.5% { transform: translate(36cqw, 27cqw) scale(0.9); }
-	92% { opacity: 1; transform: translate(36cqw, 27cqw); }
-	96%, 100% { opacity: 0; transform: translate(36cqw, 27cqw); }
+	4%, 52% { transform: translate(40cqw, 15cqw); }
+	57% { transform: translate(36cqw, 27cqw); }
+	58% { transform: translate(36cqw, 27cqw) scale(0.9); }
+	59%, 63% { transform: translate(36cqw, 27cqw); }
+	68% { transform: translate(90cqw, 3cqw); }
+	69% { transform: translate(90cqw, 3cqw) scale(0.9); }
+	70% { opacity: 1; transform: translate(90cqw, 3cqw); }
+	74%, 100% { opacity: 0; transform: translate(90cqw, 3cqw); }
 }
+
+/* Home page close: "the room, after" (components/landing/sections.tsx `Close`). Three screens stand
+ * in a keynote fan behind the room line. The resting frame is the finished scene. With the script on,
+ * `cl-wait` holds every part at its first frame until the close is in view and `cl-on` plays the
+ * sequence once: the button is ready by 1.5 s, the whole scene by about 2.5 s. Only opacity and
+ * transform move (the clock and the underline clip), so a phone composites it without repainting
+ * a live slide. Roles set the motion: the headline leads (blur rise), support rises less, decoration
+ * only fades. A screen arrives on its beat as dark glass and lights only once its slide has painted
+ * (`cl-ready`, set by CloseScreens.tsx with the time left to its beat in `--cl-light-at`); never on
+ * an empty frame. Reduced motion keeps the order as one gentle fade, with no movement. */
+.cl { --cl-out: cubic-bezier(0.23, 1, 0.32, 1); --cl-in-out: cubic-bezier(0.77, 0, 0.175, 1); grid-template-columns: minmax(0, 1fr); }
+.cl-stage { position: relative; display: grid; justify-self: unsafe center; width: min(calc(100vw - 32px), 1040px); padding: clamp(18px, 3vw, 36px) 0 clamp(10px, 2vw, 20px); perspective: 1400px; }
+.cl-glow { position: absolute; inset: -12% -8%; z-index: 0; background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 38%, transparent), transparent 78%); pointer-events: none; }
+.cl-screen { grid-area: 1 / 1; z-index: 1; display: block; justify-self: center; width: 50%; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 0 color-mix(in srgb, var(--text-heading) 8%, transparent), 0 18px 40px -12px color-mix(in srgb, var(--text-heading) 38%, transparent); }
+/* The glass: a scrim over the slide (dark until lit, a light dim on the side screens) and a flash. */
+.cl-glass { position: relative; display: block; }
+.cl-glass::before, .cl-glass::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.cl-glass::after { background: #000; opacity: var(--cl-dim, 0); }
+.cl-glass::before { z-index: 2; background: radial-gradient(120% 90% at 50% 40%, #fff, color-mix(in srgb, var(--accent) 50%, #fff)); opacity: 0; }
+.cl-s1 { --cl-at: translateX(-66%) rotateY(22deg) scale(0.74); --cl-dim: 0.18; transform: var(--cl-at); }
+.cl-s2 { --cl-at: translateZ(0); z-index: 2; transform: var(--cl-at); }
+.cl-s3 { --cl-at: translateX(66%) rotateY(-22deg) scale(0.74); --cl-dim: 0.18; transform: var(--cl-at); }
+.cl-mark { background: linear-gradient(var(--accent), var(--accent)) left bottom / 100% 3px no-repeat; padding-bottom: 2px; }
+.cl-cta { transition: transform 160ms var(--cl-out); }
+.cl-cta:active { transform: scale(0.97); }
+@media (max-width: 520px) {
+	.cl-screen { width: 64%; }
+	.cl-s1 { --cl-at: translateX(-42%) rotateY(24deg) scale(0.74); }
+	.cl-s3 { --cl-at: translateX(42%) rotateY(-24deg) scale(0.74); }
+}
+
+.cl.cl-wait :is(.cl-clock span, .cl-l1, .cl-l2, .cl-sub, .cl-screen, .cl-glow, .cl-every, .cl-rooms, .cl-cta, .cl-fine) { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+	.cl.cl-on :is(.cl-clock span, .cl-l1, .cl-l2, .cl-sub, .cl-screen, .cl-glow, .cl-every, .cl-rooms, .cl-cta, .cl-fine) { animation: cl-fade 0.4s var(--cl-out) backwards; }
+}
+@media (prefers-reduced-motion: no-preference) {
+	.cl.cl-wait .cl-clock span { clip-path: inset(0 100% 0 0); opacity: 1; }
+	.cl.cl-wait .cl-mark { background-size: 0% 3px; }
+	.cl:is(.cl-wait, .cl-on) .cl-screen:not(.cl-ready) .cl-glass::after { opacity: 0.72; }
+	.cl.cl-on .cl-clock span { animation: cl-type 0.5s steps(17, end) backwards; }
+	.cl.cl-on .cl-l1 { animation: cl-rise 0.6s var(--cl-out) 0.15s backwards; }
+	.cl.cl-on .cl-l2 { animation: cl-rise 0.6s var(--cl-out) 0.3s backwards; }
+	.cl.cl-on .cl-mark { animation: cl-sweep 0.5s var(--cl-in-out) 0.75s backwards; }
+	.cl.cl-on .cl-sub { animation: cl-up 0.5s var(--cl-out) 0.55s backwards; }
+	.cl.cl-on .cl-glow { animation: cl-glow 1.2s var(--cl-out) 0.7s backwards; }
+	.cl.cl-on .cl-s2 { animation: cl-arrive 0.6s var(--cl-out) 0.8s backwards; }
+	.cl.cl-on .cl-s1 { animation: cl-arrive 0.55s var(--cl-out) 0.95s backwards; }
+	.cl.cl-on .cl-s3 { animation: cl-arrive 0.55s var(--cl-out) 1.05s backwards; }
+	.cl.cl-on .cl-ready .cl-glass::after { animation: cl-unscrim 0.6s var(--cl-out) var(--cl-light-at, 0s) backwards; }
+	.cl.cl-on .cl-ready .cl-glass::before { animation: cl-flash 0.6s var(--cl-out) var(--cl-light-at, 0s) backwards; }
+	.cl.cl-on .cl-every { animation: cl-up 0.5s var(--cl-out) 1.25s backwards; }
+	.cl.cl-on .cl-rooms { animation: cl-fade 0.5s var(--cl-out) 1.35s backwards; }
+	.cl.cl-on .cl-cta { animation: cl-up 0.5s var(--cl-out) 1.45s backwards, cl-ring 0.9s var(--cl-out) 2.05s backwards; }
+	.cl.cl-on .cl-arrow { animation: cl-nudge 0.5s var(--cl-in-out) 2.05s backwards; }
+	.cl.cl-on .cl-fine { animation: cl-fade 0.5s var(--cl-out) 1.6s backwards; }
+}
+@keyframes cl-type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes cl-rise { from { opacity: 0; transform: translateY(14px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes cl-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes cl-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cl-sweep { from { background-size: 0% 3px; } to { background-size: 100% 3px; } }
+@keyframes cl-glow { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: none; } }
+@keyframes cl-arrive { from { opacity: 0; transform: var(--cl-at) translateY(20px) rotateX(8deg); } to { opacity: 1; transform: var(--cl-at); } }
+@keyframes cl-unscrim { from { opacity: 0.72; } }
+@keyframes cl-flash { 0% { opacity: 0; } 30% { opacity: 0.42; } 100% { opacity: 0; } }
+@keyframes cl-ring { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); } 100% { box-shadow: 0 0 0 14px color-mix(in srgb, var(--accent) 0%, transparent); } }
+@keyframes cl-nudge { 0%, 100% { transform: none; } 50% { transform: translateX(5px); } }

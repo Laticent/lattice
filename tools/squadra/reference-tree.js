@@ -2,7 +2,7 @@
 // as MAIN has it at the point this branch left it, run from a git worktree of that commit.
 //
 // WHY A WORKTREE. lint-core's answer depends on about 220 modules: its own file, lib/core, the generated tables, and
-// the Segno, Markup, Segno-markdown and Squadra libraries, some reached through `require`, some through ESM `import`,
+// the Segno, Ordito, Segno Languages and Squadra libraries, some reached through `require`, some through ESM `import`,
 // some only while it lints or fixes. This branch already edits two of them (the deck model's `containers`, the Squadra
 // driver lint-core's own Fix all runs). A copy of lint-core.js, or a list of the files to watch, misses some of them and
 // says nothing; both were tried and both had silent holes. A worktree of the merge-base is that commit's whole tree, so
@@ -21,8 +21,8 @@ const { spawnSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..', '..');
 const DIR = path.join(ROOT, '.scratch', 'squadra-reference');
-/** The workspace libraries lint-core loads (segno, markup, segno-markdown, squadra) and the ones its transforms need. */
-const LIBS = ['segno', 'markup', 'segno-markdown', 'mosaico', 'fluido', 'squadra'];
+/** The workspace libraries lint-core loads (segno, ordito, segno-languages, squadra) and the ones its transforms need. */
+const LIBS = ['segno', 'ordito', 'segno-languages', 'mosaico', 'fluido', 'squadra'];
 const READY = '.squadra-reference-ready';
 /** Every module `loadReference` requires, so the isolation check loads exactly what the diff will. */
 const REFERENCE_MODULES = ['lib/authoring/lint-core.js', 'lib/authoring/lint.js', 'lib/authoring/slide-split.js', 'lib/core/shape-glyphs.js'];

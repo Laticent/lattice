@@ -4,9 +4,9 @@ theme: indaco
 pagination: true
 color-mode: dark
 footer: "Laticent · read-along captions"
-acronyms:
-  ARR: annual recurring revenue
-  NDR: net dollar retention
+terms:
+  ARR: { expansion: annual recurring revenue }
+  NDR: { expansion: net dollar retention }
 ---
 
 <!-- @meta{layout=title, class=silent} -->
@@ -60,7 +60,7 @@ A slide that says `$4.2M`, or `18%`, is timed as four point two million dollars 
 
 ## Say it your way — the acronym registry.
 
-Add an `acronyms:` block to your front matter and the narration expands the ones you own — `ARR` becomes "annual recurring revenue," `NDR` becomes "net dollar retention" — while the caption still shows the crisp glyph. The author owns the vocabulary, even overriding the built-in dictionary.
+Add a `terms:` block to your front matter and the narration expands the ones you own — `ARR` becomes "annual recurring revenue," `NDR` becomes "net dollar retention" — while the caption still shows the crisp glyph. The author owns the vocabulary, even overriding the built-in dictionary.
 
 This slide's spoken line is its own `@say` note, which the acronym registry then expands.
 

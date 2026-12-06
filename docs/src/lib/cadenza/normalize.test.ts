@@ -8,7 +8,7 @@ import { termHits, unusualWords } from './term-report';
 
 // The locale guard (#919): Cadenza's say-as (lexicon, number-to-words, fiscal/period parser)
 // is US-English, so a non-English deck bypasses it — the display token passes through — while
-// the author's own `acronyms:` registry is honored in every language. English decks (absent or
+// the author's own `terms:` registry is honored in every language. English decks (absent or
 // `en`/`en-*`) are byte-identical to today.
 describe('isEnglishLang', () => {
 	it('treats absent / empty / en / en-* as English (the default)', () => {
@@ -120,10 +120,10 @@ describe('toSpoken — locale guard', () => {
 		expect(toSpoken('40%', { lang: 'en' })).toBe('forty percent');
 	});
 	it('honors the author acronym registry even in a non-English deck (author owns it)', () => {
-		const acronyms = new Map([['CRO', 'directeur des revenus']]);
-		expect(toSpoken('CRO', { lang: 'fr', acronyms })).toBe('directeur des revenus');
+		const terms = new Map([['CRO', 'directeur des revenus']]);
+		expect(toSpoken('CRO', { lang: 'fr', terms })).toBe('directeur des revenus');
 		// …including a punctuation-adjacent token (peel + core lookup still runs).
-		expect(toSpoken('CRO,', { lang: 'fr', acronyms })).toBe('directeur des revenus,');
+		expect(toSpoken('CRO,', { lang: 'fr', terms })).toBe('directeur des revenus,');
 	});
 	it('toSpokenText applies the guard across a whole non-English sentence', () => {
 		expect(toSpokenText('CA FY26 +40%', { lang: 'fr' })).toBe('CA FY26 +40%');
@@ -260,8 +260,8 @@ describe('unmatchedAcronyms (discovery signal, §16)', () => {
   });
 
   it('does NOT flag a token in the deck acronym registry (author already handled it)', () => {
-    const acronyms = new Map([['XYZ', 'ex wye zee corp']]);
-    expect(unmatchedAcronyms('We track XYZ and ZZZ.', { acronyms })).toEqual(['ZZZ']);
+    const terms = new Map([['XYZ', 'ex wye zee corp']]);
+    expect(unmatchedAcronyms('We track XYZ and ZZZ.', { terms })).toEqual(['ZZZ']);
   });
 
   it('is edge-trim + case + length aware: skips lower/Mixed case, single letters, punctuation edges', () => {
@@ -374,15 +374,15 @@ describe('say-as lexicon — expand / word / spell (§14)', () => {
       ['FY26', 'fiscal twenty-six the year of us'], // beats the fiscal parser
       ['ACME', 'ackme'], // a name (not an acronym) — pronunciation
     ]);
-    expect(toSpoken('CRO', { acronyms: reg })).toBe('conversion rate optimization');
-    expect(toSpoken('ARR', { acronyms: reg })).toBe('a r r');
-    expect(toSpoken('FY26', { acronyms: reg })).toBe('fiscal twenty-six the year of us');
-    expect(toSpoken('ACME', { acronyms: reg })).toBe('ackme');
-    expect(toSpoken('CRO.', { acronyms: reg })).toBe('conversion rate optimization.'); // terminator kept
+    expect(toSpoken('CRO', { terms: reg })).toBe('conversion rate optimization');
+    expect(toSpoken('ARR', { terms: reg })).toBe('a r r');
+    expect(toSpoken('FY26', { terms: reg })).toBe('fiscal twenty-six the year of us');
+    expect(toSpoken('ACME', { terms: reg })).toBe('ackme');
+    expect(toSpoken('CRO.', { terms: reg })).toBe('conversion rate optimization.'); // terminator kept
     // Case-sensitive, whole-token: lowercase and an unregistered token are untouched.
-    expect(toSpoken('cro', { acronyms: reg })).toBe('cro');
-    expect(toSpoken('KPI', { acronyms: reg })).toBe('key performance indicator'); // falls to built-in
-    expect(toSpokenText('Our CRO owns FY26.', { acronyms: reg })).toBe(
+    expect(toSpoken('cro', { terms: reg })).toBe('cro');
+    expect(toSpoken('KPI', { terms: reg })).toBe('key performance indicator'); // falls to built-in
+    expect(toSpokenText('Our CRO owns FY26.', { terms: reg })).toBe(
       'Our conversion rate optimization owns fiscal twenty-six the year of us.',
     );
   });
@@ -401,7 +401,7 @@ describe('say-as lexicon — expand / word / spell (§14)', () => {
   // KNOWN-BIMODAL DENYLIST (§15) — the real enforcement of "unambiguous in a
   // SaaS/tech-growth boardroom": each token below flips meaning by industry (the
   // CRO/CMO class), so it must NEVER auto-expand — the author declares the meaning
-  // via `acronyms:`. Re-adding any of these to always-on fails HERE, not in a
+  // via `terms:`. Re-adding any of these to always-on fails HERE, not in a
   // boardroom. (Also covers the word/name collisions IT/US/… as a superset.)
   it('collision guard: known cross-domain bimodal acronyms never auto-expand', () => {
     const KNOWN_BIMODAL = [
@@ -427,7 +427,7 @@ describe('say-as lexicon — expand / word / spell (§14)', () => {
     expect(toSpokenText('GA, a milestone at Q4.')).toBe('general availability, a milestone at fourth quarter.');
     expect(toSpoken('ga')).toBe('ga');
     // The author's registry beats the built-in: a US map authored by postal code declares it.
-    expect(toSpoken('GA', { acronyms: new Map([['GA', 'Georgia']]) })).toBe('Georgia');
+    expect(toSpoken('GA', { terms: new Map([['GA', 'Georgia']]) })).toBe('Georgia');
   });
 });
 
@@ -484,8 +484,8 @@ describe('bracketing punctuation is peeled, value-leading punctuation is not', (
   it('lets an author override the WRAPPED form verbatim', () => {
     // The peel runs after both author registries, so a deck that means the
     // accounting-negative sense of `(12)` can still say so.
-    const lexicon = new Map([['(12)', 'negative twelve']]);
-    expect(toSpoken('(12)', { lexicon })).toBe('negative twelve');
+    const terms = new Map([['(12)', 'negative twelve']]);
+    expect(toSpoken('(12)', { terms })).toBe('negative twelve');
     expect(toSpoken('(12)')).toBe('twelve'); // unguessed by default — see the peel's docblock
   });
 });
@@ -567,7 +567,7 @@ describe('the shapes a boardroom deck writes that used to pass through raw', () 
 
 // ── the coaching path for the shapes there is deliberately no rule for ─────────────
 // `unspokenTokens` is the sibling of `unmatchedAcronyms`: it finds the tokens that WILL
-// read as glyphs and that an author can fix with one `lexicon:` line. Its whole value is
+// read as glyphs and that an author can fix with one `terms:` line. Its whole value is
 // precision — a first cut that reported every unchanged value-shaped token found 467
 // across the 186 shipped decks, nearly all inline SVG attributes and markdown image
 // targets, which is a coach nobody would leave switched on. See
@@ -593,9 +593,9 @@ describe('unspokenTokens', () => {
   });
 
   it('goes quiet once the author has coached it — the whole point of the hint', () => {
-    const lexicon = new Map([['24/7', 'twenty-four seven']]);
+    const terms = new Map([['24/7', 'twenty-four seven']]);
     expect(unspokenTokens('We run 24/7.')).toEqual(['24/7']);
-    expect(unspokenTokens('We run 24/7.', { lexicon })).toEqual([]);
+    expect(unspokenTokens('We run 24/7.', { terms })).toEqual([]);
   });
 
   // PRECISION GUARDS. Each of these was a real false positive in the first cut, measured on
@@ -746,7 +746,7 @@ describe('the direction dedup stops at a sentence boundary', () => {
 
 // #2393's board-update deck spelled five terms out in `acronyms:` so the voice would read them.
 // Regions, short months and cohort columns are words every board deck uses, so they are built in.
-describe('regions, short months and cohort columns read without an acronyms: block', () => {
+describe('regions, short months and cohort columns read without a terms: block', () => {
 	it('says each sales region the way a sales team says it', () => {
 		expect(toSpokenText('EMEA, APAC, LATAM, LatAm, AMER and ANZ.')).toBe('E M E A, A P A C, la tam, la tam, the Americas and A N Z.');
 	});
@@ -776,10 +776,10 @@ describe('regions, short months and cohort columns read without an acronyms: blo
 		expect(toSpokenText('M37 m1 M1A')).toBe('M37 m1 M1A');
 	});
 	it('lets the author win over every new entry', () => {
-		const acronyms = new Map([['EMEA', 'Europe, the Middle East and Africa'], ['M2', 'M 2'], ['Jan', 'Jan']]);
+		const terms = new Map([['EMEA', 'Europe, the Middle East and Africa'], ['M2', 'M 2'], ['Jan', 'Jan']]);
 		// A registry value is normalized like the text around it (2026-11-16-terms-registry.md §4), so the
 		// author's `M 2` reads "M two" — still not the cohort column's "month two".
-		expect(toSpokenText('EMEA M2 Jan 2026', { acronyms })).toBe('Europe, the Middle East and Africa M two Jan two thousand twenty-six');
+		expect(toSpokenText('EMEA M2 Jan 2026', { terms })).toBe('Europe, the Middle East and Africa M two Jan two thousand twenty-six');
 	});
 	it('stays out of a non-English deck', () => {
 		expect(toSpokenText('Jan 2026 Feb M1', { lang: 'fr' })).toBe('Jan 2026 Feb M1');

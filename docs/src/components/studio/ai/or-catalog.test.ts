@@ -22,7 +22,7 @@ import {
 	vendorOf,
 } from './or-catalog.js';
 
-// A tiny stand-in catalog in the shape architect-model.js `listOpenRouterModels()`
+// A tiny stand-in catalog in the shape mastro-model.js `listOpenRouterModels()`
 // yields — exercises the pure helpers with no network.
 const CATALOG = [
 	{ id: 'anthropic/claude-sonnet-4', name: 'Anthropic: Claude Sonnet 4', promptPerM: 3, completionPerM: 15, contextLength: 1_000_000, vision: true },

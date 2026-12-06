@@ -241,7 +241,7 @@ const HOST_TOOL_LAYER = 6;
  * entry (followups.d/2630-p2-host-tools-read-plugins-as-data.md); raising it is a design change for the
  * owner, not a fix for a failing gate.
  */
-const HOST_API_CEILING = 14;
+const HOST_API_CEILING = 11;
 
 /**
  * How many lib/core files serve exactly one other part and no file in core: each is a candidate to

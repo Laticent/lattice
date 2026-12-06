@@ -49,6 +49,15 @@
  *                                        fence (its plugin, body grammar, aliases and whether a browser
  *                                        draws it), so no surface under docs/src or lib/core names a plugin
  *                                        (engineering/decisions/2026-11-29-studio-reaches-plugins-through-the-contract.md).
+ *   lib/plugins/checks.generated.mjs    ESM. Each plugin's `check` role (spec/LPM.md §4.8): its title, the fences it
+ *                                        checks, whether it draws in a frame, and the module, imported LAZILY.
+ *   lib/plugins/figures.generated.mjs   ESM. Each plugin's browser-safe `figure` role (spec/LPM.md §4.9), which the
+ *                                        Studio's Webpage export bakes a live figure with.
+ *   lib/core/fence-refs.generated.js    CommonJS, data only, require-free. Each plugin's `remoteRefs` (spec/LPM.md §3.4):
+ *                                        the constructs its fence text may not hold in a sample slide, as regex
+ *                                        literals, and its own entity spellings, for lib/core/web-ref-readers.js's one
+ *                                        scanner; plus the fences a browser draws. Under lib/core because the code
+ *                                        door's sanitizer page can load only remote-ref.js's require-free siblings.
  *   lib/plugins/meta.generated.mjs      ESM, data only. The slide-metadata vocabulary: the `meta` plugin's
  *                                        fields and markers plus every plugin's registers. The ONE source
  *                                        of the comment-directive key lists (lib/core/meta-keys.mjs reads it).
@@ -112,6 +121,11 @@ const PROVIDERS_FILE = path.join(PLUGINS_DIR, 'providers.generated.mjs');
 const LINT_FILE = path.join(PLUGINS_DIR, 'lint.generated.js');
 const STUDIO_FILE = path.join(PLUGINS_DIR, 'studio.generated.mjs');
 const ASSETS_FILE = path.join(PLUGINS_DIR, 'assets.generated.mjs');
+const CHECKS_FILE = path.join(PLUGINS_DIR, 'checks.generated.mjs');
+const FIGURES_FILE = path.join(PLUGINS_DIR, 'figures.generated.mjs');
+// In lib/core, beside its one reader: the code door's sanitizer page loads remote-ref.js with only its require-free
+// `./sibling.js` files (lib/packages/code-door-worker.js), so the table cannot live under lib/plugins.
+const FENCE_REFS_FILE = path.join(ROOT, 'lib', 'core', 'fence-refs.generated.js');
 
 /** Every `lib/plugins/<folder>/` holding a `*.manifest.json`, `_`-prefixed folders skipped. */
 function listPlugins() {
@@ -207,6 +221,16 @@ async function readExports(folder, name, manifest) {
   if (fs.existsSync(drawHostPath)) {
     const mod = await import(pathToFileURL(drawHostPath).href);
     out.hasDrawHost = typeof mod.prepare === 'function' || typeof mod.finish === 'function';
+  }
+  // The check role is ESM (the Studio imports it lazily, beside the draw host); read for its export.
+  const checkPath = path.join(dir, `${name}.check.mjs`);
+  // A file without the export reads 'invalid' (truthy), so an undeclared one is still refused and a declared one fails.
+  if (fs.existsSync(checkPath)) out.hasCheck = typeof (await import(pathToFileURL(checkPath).href)).check === 'function' || 'invalid';
+  // The figure role is ESM and browser-safe (the Studio's export imports it); read for its export's two functions.
+  const figurePath = path.join(dir, `${name}.figure.mjs`);
+  if (fs.existsSync(figurePath)) {
+    const fig = (await import(pathToFileURL(figurePath).href)).figure;
+    out.hasFigure = (!!fig && typeof fig.openTag === 'function' && typeof fig.finishRoot === 'function') || 'invalid';
   }
   const drawShimPath = path.join(dir, `${name}.draw-shim.mjs`);
   if (fs.existsSync(drawShimPath)) {
@@ -481,6 +505,101 @@ function renderAssets(ordered) {
       : JSON.stringify(v));
   return `${HEADER('Each plugin\'s document assets beside the runtime. Plain data; read through lib/plugins/plugin-assets.mjs.')}
 export const STUDIO_ASSETS = ${freeze(assets)};
+`;
+}
+
+/**
+ * The plugins that check their own fences before they draw (`contributes.check`, spec/LPM.md §4.8, 0.16-draft), for the
+ * Studio's `pluginChecks` (docs/src/components/studio/plugin-checks.ts): each plugin's `title` (the channel the model reads
+ * its diagnostics under), every fence name it answers to (aliases included), whether it draws in a sandboxed frame (the
+ * check is then handed `ctx.draw`), and its `check.mjs`, imported LAZILY so the Studio's startup JavaScript carries none.
+ */
+function renderChecks(ordered) {
+  const rows = ordered.filter((p) => p.manifest.contributes.check === true).map((p) => {
+    const m = p.manifest;
+    const fences = Object.entries(m.contributes.fences || {}).flatMap(([tag, d]) => [tag, ...(d.aliases || []).map((a) => a.name)]);
+    return `  /* @__PURE__ */ Object.freeze({ plugin: ${JSON.stringify(m.name)}, title: ${JSON.stringify(m.title)}, fences: /* @__PURE__ */ Object.freeze(${JSON.stringify(fences)}), draws: ${!!m.draw}, load: () => import('./${p.folder}/${m.name}.check.mjs') }),`;
+  });
+  return `${HEADER('The plugins that check their own fences before they draw, each check imported lazily.')}
+export const PLUGIN_CHECKS = /* @__PURE__ */ Object.freeze([${rows.length ? `\n${rows.join('\n')}\n` : ''}]);
+`;
+}
+
+/**
+ * Each plugin's `remoteRefs` (spec/LPM.md §3.4, 0.17-draft) as require-free CommonJS, for the host's one fence scanner
+ * (lib/core/web-ref-readers.js `fenceRemoteRefs`, which always reads its own floor and adds these to it;
+ * engineering/decisions/2026-11-29-studio-reaches-plugins-through-the-contract.md §3.3). Every regex is written as a
+ * LITERAL, so the regex census (HARD RULE #32) decides each one and no reader builds a pattern from a string.
+ *   FENCE_REFS   by plugin: the noun a refusal names, its library's extra entity names, and its added constructs as
+ *                `[what, /literal/, before]` (`before`: the floor row it is named before, or null)
+ *   DRAWN        each fence a browser runtime draws from its TEXT (`render.exec.hydrate: "pass"`), with its plugin and
+ *                the three ways a reader finds one: `marks` (a class attribute, the runtime's own `[class*="language-…"]`
+ *                and a Marp host's bare word), `info` (a fence's info string, the linter's) and `opener` (a fence-shaped
+ *                line, the gallery gates'). A drawn fence whose plugin declares no `remoteRefs` is read against the floor.
+ *   CLASS_PART   a class a package may not add by name: every fence a browser draws, and `language-` (lib/core/door-attr.mjs)
+ *   DRAWN_HINT   any drawn fence's name, for the linter's cheap pre-filter
+ * A fence name is checked plain (`[a-z][a-z0-9-]*`) before it is written into a pattern.
+ */
+function renderFenceRefs(ordered) {
+  const plain = (name) => {
+    if (!/^[a-z][a-z0-9-]*$/.test(name)) throw new Error(`fence-refs: fence name ${JSON.stringify(name)} is not lower-case letters, digits and hyphens; it cannot be written into a pattern`);
+    return name;
+  };
+  const rows = ordered.filter((p) => p.manifest.remoteRefs).map((p) => {
+    const r = p.manifest.remoteRefs;
+    const forbidden = r.forbidden.map((f) => `      [${JSON.stringify(f.what)}, /${f.pattern}/${f.flags}, ${JSON.stringify(f.before ?? null)}],`).join('\n');
+    return `  ${JSON.stringify(p.manifest.name)}: Object.freeze({
+    noun: ${JSON.stringify(r.noun)},
+    named: Object.freeze(${JSON.stringify(r.decode?.named || {})}),
+    forbidden: Object.freeze([
+${forbidden}
+    ]),
+  }),`;
+  });
+  const drawn = ordered
+    .filter((p) => p.manifest.render?.exec?.hydrate === 'pass')
+    .flatMap((p) => Object.keys(p.manifest.contributes.fences || {}).map((tag) => `  Object.freeze({ fence: ${JSON.stringify(plain(tag))}, plugin: ${JSON.stringify(p.manifest.name)}, marks: /language-(?:${tag})|(?:^|\\s)(?:${tag})(?:\\s|$)/i, info: /^${tag}\\b/i, opener: /^(\`{3,}|~{3,})\\s*(?:${tag})/ }),`));
+  const drawnNames = ordered.filter((p) => p.manifest.render?.exec?.hydrate === 'pass').flatMap((p) => Object.keys(p.manifest.contributes.fences || {}));
+  const stems = ordered.filter((p) => { const e = p.manifest.render?.exec?.hydrate; return e === 'pass' || e === 'browser' || p.manifest.contributes.hydrate; }).flatMap((p) => Object.keys(p.manifest.contributes.fences || {})).map(plain).sort();
+  return `${HEADER('Each plugin\'s remoteRefs (what it adds to the host\'s floor for its fence text) and the drawn fences. Plain data, require-free.')}
+'use strict';
+
+/** @typedef {{ noun: string, named: Readonly<Record<string, string>>, forbidden: ReadonlyArray<readonly [string, RegExp, string | null]> }} FenceRefs */
+/** @typedef {{ fence: string, plugin: string, marks: RegExp, info: RegExp, opener: RegExp }} DrawnFence */
+
+/** @type {Readonly<Record<string, FenceRefs>>} */
+const FENCE_REFS = Object.freeze({
+${rows.join('\n')}
+});
+
+/** @type {ReadonlyArray<DrawnFence>} */
+const DRAWN = Object.freeze([
+${drawn.join('\n')}
+]);
+
+/** A class a code package may not add by name: every fence a browser draws, and \`language-\`. */
+const CLASS_PART = /${[...stems, 'language-'].join('|')}/i;
+
+/** Any runtime-drawn fence's name, for the linter's pre-filter (never matches when there is none). */
+const DRAWN_HINT = /${drawnNames.map(plain).join('|') || '(?!)'}/i;
+
+module.exports = { FENCE_REFS, DRAWN, CLASS_PART, DRAWN_HINT };
+`;
+}
+
+/**
+ * The plugins whose LIVE figure the Studio's Webpage export rebuilds into the baked shape (`contributes.figure`,
+ * spec/LPM.md §4.9, 0.16-draft): each one's `<name>.figure.mjs`, browser-safe by contract, exporting `figure`
+ * (`openTag`, `finishRoot`). The export (docs/src/components/studio/export/deck-export.js) reads this table, never the
+ * plugin's folder (2026-11-29-studio-reaches-plugins-through-the-contract.md §3.4). A static import: the export took the
+ * same code statically before, from the plugin's `hostApi`, which this replaces.
+ */
+function renderFigures(ordered) {
+  const rows = ordered.filter((p) => p.manifest.contributes.figure === true).map((p) => ({ name: p.manifest.name, file: `./${p.folder}/${p.manifest.name}.figure.mjs` }));
+  const imports = rows.map((r, i) => `import { figure as figure${i} } from '${r.file}';`).join('\n');
+  const entries = rows.map((r, i) => `  /* @__PURE__ */ Object.freeze({ plugin: ${JSON.stringify(r.name)}, ...figure${i} }),`).join('\n');
+  return `${HEADER('Each figure-baked plugin\'s browser-safe `figure`, for the Studio\'s Webpage export.')}
+${imports ? `${imports}\n\n` : ''}export const STUDIO_FIGURES = /* @__PURE__ */ Object.freeze([${entries ? `\n${entries}\n` : ''}]);
 `;
 }
 
@@ -1284,6 +1403,9 @@ async function build(opts = {}) {
       [LINT_FILE, renderLint(ordered)],
       [STUDIO_FILE, renderStudio(ordered)],
       [ASSETS_FILE, renderAssets(ordered)],
+      [CHECKS_FILE, renderChecks(ordered)],
+      [FIGURES_FILE, renderFigures(ordered)],
+      [FENCE_REFS_FILE, renderFenceRefs(ordered)],
     ],
   };
 }
@@ -1304,7 +1426,7 @@ async function main() {
     return;
   }
   for (const [file, text] of result.files) fs.writeFileSync(file, text);
-  if (!silent) process.stdout.write(`plugin registry: ${result.count} plugin(s) → lib/plugins/{grammar,registry,blocks,hydrate,passes,styles,bake,source,drawn,drawn-library,draw-frame-libraries,draw-host-adapters,draw-shims,draw-kinds,draw-warm,extension-points,inline,services,dispatch,registers,data,data-probe,meta,detect,providers,lint,studio,assets}.generated.*\n`);
+  if (!silent) process.stdout.write(`plugin registry: ${result.count} plugin(s) → lib/plugins/{grammar,registry,blocks,hydrate,passes,styles,bake,source,drawn,drawn-library,draw-frame-libraries,draw-host-adapters,draw-shims,draw-kinds,draw-warm,extension-points,inline,services,dispatch,registers,data,data-probe,meta,detect,providers,lint,studio,assets,checks,figures}.generated.* + lib/core/fence-refs.generated.js\n`);
 }
 
 if (require.main === module) {

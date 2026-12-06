@@ -5,7 +5,7 @@ import { useIsomorphicLayoutEffect } from '@/components/ui/use-isomorphic-layout
 import { cn } from '@/lib/utils';
 
 // PillTabs — the shared rounded-pill tablist used across the Studio settings surfaces
-// (Workspace sheet, deck Inspector, "This slide" drawer, Architect, …). Extracted from the
+// (Workspace sheet, deck Inspector, "This slide" drawer, Mastro, …). Extracted from the
 // hand-rolled tablist WorkspaceSheet used, so the surfaces share ONE pill grammar (REUSE —
 // HARD RULE #15) instead of each re-styling `role="tab"` buttons. The caller owns the active
 // value and renders the matching panel (the panels are plain conditional content, not a

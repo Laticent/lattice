@@ -5,11 +5,11 @@ theme: indaco
 pagination: true
 header: "Lattice · math splits on structure"
 footer: "Engineering"
-acronyms:
-  OLS: "ordinary least squares"
-  MLE: "maximum likelihood estimation"
-  CI: "confidence interval"
-  IVT: "intermediate value theorem"
+terms:
+  OLS: { expansion: "ordinary least squares" }
+  MLE: { expansion: "maximum likelihood estimation" }
+  CI: { expansion: "confidence interval" }
+  IVT: { expansion: "intermediate value theorem" }
 ---
 
 <!-- @meta{layout=title, class=silent} -->

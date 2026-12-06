@@ -111,7 +111,7 @@ async function showDiagramSlide(viewer: import('@playwright/test').Page): Promis
 	await viewer.waitForFunction(() => {
 		// The source <pre> while a fence is undrawn, or the baked figure the Webpage export ships
 		// once it drew (`div.mermaid-svg`, the CLI's `figure-baked` shape — deck-export.js
-		// `bakedMermaidFigures`).
+		// `bakedPluginFigures`).
 		const fig = document.querySelector('pre[data-lattice-hydrate="mermaid"][data-lattice-settle], marp-pre[data-lattice-hydrate="mermaid"][data-lattice-settle], .mermaid-svg[data-lattice-figure="mermaid"]');
 		const frame = fig ? fig.closest('.lp-frame') : null;
 		// No frames at all (a flat document) is not a failure — nothing is paging anything.
@@ -124,7 +124,7 @@ async function showDiagramSlide(viewer: import('@playwright/test').Page): Promis
  *
  * The LIBRARY only — the Mermaid plugin's payload, `mermaid.min.js`, which the runtime's plugin
  * host loads from beside `lattice-runtime.js` (lib/plugins/host-browser.mjs). A bare
- * `*mermaid*` also aborted the Studio's own `mermaid-check.ts`, which the dev server serves
+ * `*mermaid*` also aborted the Studio's own `mermaid-check.ts` (now plugin-checks.ts), which the dev server served
  * as its own request, so on `npm run dev` the Studio never booted and the arm failed before
  * it tested anything.
  */

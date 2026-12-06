@@ -6,6 +6,15 @@ A PR may add up to 2KB of eager JS per route over `main` while the route stays a
 
 <!-- resets: newest first, below this line -->
 
+### 2026-12-04 — measured on the built tree at 683489f3
+
+The home story (#3783) takes six sections off the home page (the rooms, the restyle carousel, the slide-jobs picker, the Studio panel, the quality layers, the next steps): its HTML falls from about 113 KB to 71 KB and its eager JS from about 286 KB to 145 KB gzipped. Lowered in the same PR, as #2937 lowered the Playground's.
+
+| Route | Metric | Soft before | Soft after | Change | Ceiling after |
+|---|---|---|---|---|---|
+| home | eagerJsGz | 291531 | 148421 | -143110 | 163263 |
+| home | htmlRaw | 107411 | 72679 | -34732 | 79947 |
+
 ### 2026-12-02 — measured on the built tree at 4f83b6b1
 
 Home redesign (#3763, #3765): the room cards, proof strip, model section, drift picture and why cards left the page

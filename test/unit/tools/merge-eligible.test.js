@@ -1,7 +1,7 @@
 /**
  * Unit: tools/merge-eligible.mjs, the rules a merge without the owner must pass.
  *
- * The merge gate runs this check itself (from origin/main) before each merge in the safe-to-undo flow.
+ * RETIRED as a merge path (#3810): the merge gate no longer runs this check; followups.d/3810-p3-trim-merge-eligible.md.
  * Each rule the owner chose on 2026-11-21, and each hole the red team, the inversion and
  * the checker found in the first draft, is pinned here: a stranger's or a fork's PR, a
  * forged or edited card, a card that names an older head, the merging session's own PR,
@@ -227,7 +227,7 @@ test('the major-bump check agrees with @changesets/parse on the forms it accepts
     '\n---\n"@laticent/lattice": major\n---\n\nA blank line first.\n',
     '---\n"@laticent/lattice": major # yes\n---\n\nA YAML comment.\n',
     '---\r\n"@laticent/lattice": major\r\n---\r\n\r\nCRLF.\r\n',
-    '---\n"@laticent/lattice": minor\n"@laticent/ltt": major\n---\n\nTwo packages.\n',
+    '---\n"@laticent/lattice": minor\n"@laticent/battuta": major\n---\n\nTwo packages.\n',
     '---\n"@laticent/lattice": patch # not major\n---\n\nA comment that says major.\n',
     '---\n"@laticent/lattice": minor\n---\n\nA minor.\n',
     '---\n---\n\nNo bump.\n',

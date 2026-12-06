@@ -396,13 +396,15 @@ describe('voicedNarrator — the re-anchor onto the MEASURED clip', () => {
 });
 
 // THE DRIFT FIX (2026-09-24-lattice-timing-track.md §8 step 1). The deck producer passes
-// `acronyms`, `lexicon`, `lang` and `emphasis` to `buildTrack`; both narrators used to pass `pace`
+// `terms`, `lang` and `emphasis` to `buildTrack`; both narrators used to pass `pace`
 // alone, so one sentence timed differently in a tour than on the deck it came from. One sentence,
 // every input that changes timing, three producers, one answer.
 describe('one sentence times identically through the deck producer and both narrators', () => {
 	const text = 'Revenue grew 18% to $4.2M. ZQX crossed the Q3 target — a record.';
-	const acronyms = new Map([['ZQX', 'zone quality index']]);
-	const lexicon = new Map([['Q3', 'the third quarter']]);
+	const terms = new Map([
+		['ZQX', 'zone quality index'],
+		['Q3', 'the third quarter'],
+	]);
 	const lang = 'en';
 	// "grew 18%" is the emphasized passage, a char range into `text`. It sits in the FIRST sentence
 	// on purpose: emphasis buys a beat after the sentence the passage ends in, so only a passage
@@ -411,12 +413,9 @@ describe('one sentence times identically through the deck producer and both narr
 	const spans = [{ start, end: start + 'grew 18%'.length, weight: 1.6 }];
 	const pace = 'moderate' as const;
 
-	// The deck producer takes the ONE merged term map (`termsSpokenMap` merges lexicon < acronyms); the
-	// tour narrator still accepts the two maps a host may hold, and Cadenza merges them the same way.
-	const terms = new Map([...lexicon, ...acronyms]);
 	const deck = buildReadAlong([text], { voice: { model: 'm', voice: 'v', speed: 1 }, pace, terms, lang, emphasis: [spans] });
 	const deckWords = trackToWords(deck.slides[0].track);
-	const inputs = { pace, acronyms, lexicon, lang, emphasis: (t: string) => (t === text ? spans : undefined) };
+	const inputs = { pace, terms, lang, emphasis: (t: string) => (t === text ? spans : undefined) };
 
 	it('the silent narrator matches the deck word for word', () => {
 		expect(cadenzaNarrator(inputs).plan?.(text)).toEqual(deck.slides[0].track);
@@ -440,7 +439,7 @@ describe('one sentence times identically through the deck producer and both narr
 		const time = (o: Partial<typeof inputs>) => JSON.stringify(flat(cadenzaNarrator({ pace, ...o }).plan?.(text)));
 		const all = time(inputs);
 		expect(all).toBe(JSON.stringify(deckWords));
-		for (const drop of ['acronyms', 'lexicon', 'emphasis'] as const) {
+		for (const drop of ['terms', 'emphasis'] as const) {
 			const { [drop]: _gone, ...rest } = inputs;
 			expect(time(rest), `dropping ${drop} changed nothing — pick a sentence it times`).not.toBe(all);
 		}

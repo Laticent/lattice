@@ -143,7 +143,7 @@ const SCHEMAS = {
       raise_it: str,
       raised: str,
       // Below VERY HIGH: why the card cannot go higher, what it would take, and who could do it
-      // (workflow/pre-merge-card.md §Pre-merge card, "The ceiling"). The safe-to-undo flow reads `who`.
+      // (workflow/pre-merge-card.md §Pre-merge card, "The ceiling"). The merge question shows it.
       ceiling: {
         type: 'object',
         required: ['why', 'takes', 'who'],

@@ -391,7 +391,7 @@ export function mergeAiPlan(floor, ai) {
 //
 // `gate` (optional, injected by the browser caller so this module stays pure +
 // Node-testable) enforces the same cost/quality discipline as the rest of the
-// Architect WITHOUT importing the settings module:
+// Mastro WITHOUT importing the settings module:
 //   • capable(generation) → only let strong tiers override the proven floor (a
 //     tiny 0.5B/built-in model would replace good heuristics with bland text).
 //   • allow() → respect the session budget cap before a billed cloud call.

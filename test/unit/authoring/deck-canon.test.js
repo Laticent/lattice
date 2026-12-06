@@ -2,7 +2,7 @@
  * Unit: lib/authoring/deck-canon.js + the review-core RUBRIC it renders from.
  *
  * DECK_CANON is the authoring guidance injected into the DECK generator's system turn
- * (docs/src/components/studio/architect.ts). Its falsifiable content — the review-rubric
+ * (docs/src/components/studio/mastro.ts). Its falsifiable content — the review-rubric
  * traps and the word budgets — is pulled from source (review-core.RUBRIC, prose-budgets)
  * so it can't drift from what the reviewer actually flags. These tests are that gate:
  * a new review rule with no RUBRIC entry, or a canon that stops teaching a trap/budget,

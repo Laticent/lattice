@@ -324,12 +324,15 @@ describe('--read — the deck as prose, and nothing else moves', () => {
       const article = new JSDOM(fs.readFileSync(out, 'utf8')).window.document.querySelector('#lat-read');
       const spans = [...article.querySelectorAll('svg[aria-roledescription] g.node tspan')];
       assert.ok(spans.length >= 3, `expected the three node labels, got ${spans.length}`);
-      // 14px is MERMAID'S default label size, not ours — the article's sanitizer strips the
-      // svg's own `#id{font-size}` rule, so there is nothing in the output to compare against.
-      // A Mermaid upgrade that changes its default would turn this red without a regression;
-      // re-read the default then, and keep asserting ONE size that is not the slide's --fs-body.
+      // The size the boxes were measured at is the design voice's `label` role (lib/theme/voice.js,
+      // #3666 S5: `--fs-meta`, 15px on a laptop slide; it was Mermaid's 14px default before). The
+      // article's sanitizer strips the svg's own `#id{font-size}` rule, so the voice is the reference:
+      // ONE size, the label role's, and not the slide's --fs-body (21.4px).
+      const { textPx } = require('../../../lib/theme/voice.js');
+      const label = `${textPx('label')}px`;
+      assert.notEqual(label, `${textPx('value')}px`, 'the label role must differ from the body role, or this test proves nothing');
       const sizes = [...new Set(spans.map((t) => (t.getAttribute('style') || '').match(/font-size:([^;]+)/)?.[1]))];
-      assert.deepEqual(sizes, ['14px'], `every label must bake at Mermaid's 14px, not the slide's body size; got ${JSON.stringify(sizes)}`);
+      assert.deepEqual(sizes, [label], `every label must bake at the voice's label size (${label}), not the slide's body size; got ${JSON.stringify(sizes)}`);
     } finally {
       fs.rmSync(dir7, { recursive: true, force: true });
     }

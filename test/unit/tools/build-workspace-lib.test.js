@@ -17,8 +17,8 @@ const { spawn } = require('node:child_process');
 // inode changed on every build (measured on ltt: 885356, then 885409).
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const LIB = path.join(ROOT, 'docs', 'src', 'lib', 'ltt');
-const BUILDER = path.join(ROOT, 'tools', 'build-ltt-lib.js');
+const LIB = path.join(ROOT, 'docs', 'src', 'lib', 'battuta');
+const BUILDER = path.join(ROOT, 'tools', 'build-battuta-lib.js');
 
 function build() {
   return new Promise((resolve, reject) => {
@@ -26,7 +26,7 @@ function build() {
     let err = '';
     child.stderr.on('data', (d) => { err += d; });
     child.on('error', reject);
-    child.on('close', (code) => (code === 0 ? resolve() : reject(new Error(`build-ltt-lib exited ${code}: ${err}`))));
+    child.on('close', (code) => (code === 0 ? resolve() : reject(new Error(`build-battuta-lib exited ${code}: ${err}`))));
   });
 }
 

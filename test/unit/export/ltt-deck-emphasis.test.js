@@ -25,7 +25,7 @@ async function build(slides) {
 
 test('emphasis is hashed with the slide text; a deck without it keeps its hashes', async () => {
 	const { buildTrack } = await import('@laticent/cadenza');
-	const { segmentHashInput } = await import('@laticent/ltt');
+	const { segmentHashInput } = await import('@laticent/battuta');
 	const { ENGINE_HASH } = await import('@laticent/cadenza');
 	const a = 'Revenue grew nine percent. Margins held.';
 	const b = 'The outlook is steady.';
@@ -49,7 +49,7 @@ test('emphasis is hashed with the slide text; a deck without it keeps its hashes
 
 test('the exported player carries the spans through to its LTT hash', async () => {
 	const { buildTrack } = await import('@laticent/cadenza');
-	const { unpack } = await import('@laticent/ltt');
+	const { unpack } = await import('@laticent/battuta');
 	const { buildPlayerHtml } = require('../../../lib/export/html-player.js');
 	const docHtml = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>T</title></head><body><section data-lattice-slide="1" id="1" class="content"><h1>One</h1></section></body></html>';
 	const text = 'Revenue grew nine percent. Margins held.';

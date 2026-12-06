@@ -8,7 +8,7 @@
 // renderer options + current palette, so Share hands off real artifacts rather
 // than a toast.
 
-import { splitSections } from '@laticent/markup';
+import { splitSections } from '@laticent/ordito';
 import { deriveKatexProviderUrl, ensureKatexProvider } from '@/lib/ensure-katex';
 import { mayWantMeasuredSplit } from '@/lib/fit-pack-wanted';
 import { ensureEngine } from '@/lib/load-engine';
@@ -28,7 +28,7 @@ import { unwrapFlatSheet } from '../../../../lib/export/unwrap-flat-sheet.mjs';
 import iconFallbackCore from '../../../../lib/fonts/icon-fallback.js';
 import { math as MATH_DETECT } from '../../../../lib/plugins/detect.generated.mjs';
 import { pluginAssets, pluginAssetsUsed } from '../../../../lib/plugins/plugin-assets.mjs';
-import { getFrontMatter, mergeClassTokens, stripFrontMatter, withPrintCanvas, writeFrontMatterLine } from '../../lib/front-matter';
+import { getFrontMatter, mergeClassTokens, stripFrontMatter, withColorModeCanvas, writeFrontMatterLine } from '../../lib/front-matter';
 import { samplesBaseFor } from '../../lib/samples-base';
 import type { StudioComponent } from './component-library';
 import { exportSourceFor } from './export/images-override.js';
@@ -229,7 +229,7 @@ export function hiddenAuthoredSlides(source: string): number[] {
  *     capture frame (`assetOpts`).
  *   · `'live'` — as the Studio's own `blob:` URLs, through the render hook every preview already uses
  *     (asset-render-hook.ts). For a surface that stays in this tab, on this origin, and never writes a
- *     file: the Stage window, the Reading view, the narration script, the Architect's fit check. 18 phone
+ *     file: the Stage window, the Reading view, the narration script, Mastro's fit check. 18 phone
  *     photos are a 32.8 MB `data:` document and a 0.2 MB `blob:` one; inline, the narration script alone
  *     sanitized all of it each time Present opened (engineering/decisions/2026-11-11-deferred-asset-bytes.md §3).
  */
@@ -366,7 +366,7 @@ type SlideNoteRecord = {
 	handout: string | null;
 };
 
-/** The depth-aware `<section>` walker (docs/src/lib/markup/sections.ts), via the authoring bundle. */
+/** The depth-aware `<section>` walker (docs/src/lib/ordito/sections.ts), via the authoring bundle. */
 type SplitSectionsCore = (html: string) => { type: 'gap' | 'section'; openTag?: string; inner?: string; cls?: string }[];
 
 /**
@@ -736,7 +736,7 @@ export async function shareHtmlPlayer(
 	// FAIL-CLOSED ON FIDELITY, and the measurement lives in `strip-notes-guard.ts` — loaded on
 	// demand, because it runs when someone exports and never on the way to first paint. Keeping
 	// it inline put the studio route over its eager-payload budget, and the ledger's own
-	// `architect-model.js` note makes the same argument for the same reason.
+	// `mastro-model.js` note makes the same argument for the same reason.
 	if (stripNotes) {
 		const { stripNotesCut } = await import('./strip-notes-guard.js');
 		const cut = await stripNotesCut(
@@ -1415,7 +1415,7 @@ export type ImageSetOptions = {
  *  shared kernel (HARD RULE #1), so both surfaces emit the same set.
  *
  *  `previewMode` is the current light/dark preview; `imageOpts.mode` overrides it:
- *  light/dark render the matching palette variant, print stamps the B&W `color-mode: print`
+ *  light/dark render the matching palette variant with that `color-mode:` written in, print stamps the B&W `color-mode: print`
  *  canvas (rendered light), and inherit keeps the preview mode — mirroring the CLI's
  *  `--image-mode`. The chosen mode also rides in `imageOpts` so the manifest records it. */
 export async function shareImageSet(options: SingleSlideOptions, source: string, name: string, palette: string, previewMode: 'light' | 'dark', imageOpts: ImageSetOptions, extra?: ExtraTheme, onStatus?: (m: string) => void, extraCss?: string): Promise<string | undefined> {
@@ -1424,7 +1424,7 @@ export async function shareImageSet(options: SingleSlideOptions, source: string,
 	let src = source;
 	if (chosen === 'light') renderMode = 'light';
 	else if (chosen === 'dark') renderMode = 'dark';
-	else if (chosen === 'print') { renderMode = 'light'; src = withPrintCanvas(source); }
+	else if (chosen === 'print') { renderMode = 'light'; src = withColorModeCanvas(source, 'print'); }
 	// Honor `dark` only when a `-dark` companion is actually reachable: ensureTheme() silently falls
 	// back to the base (light) palette otherwise — many palettes (a11y-*) ship no dark — while leaving
 	// the requested mode 'dark'. Coerce here so BOTH the render AND the recorded slideScheme match the
@@ -1435,6 +1435,10 @@ export async function shareImageSet(options: SingleSlideOptions, source: string,
 		const darkExists = await createThemeFetcher(options.themeBase).fetch(`${base}-dark`).then(() => true).catch(() => false);
 		if (!darkExists) renderMode = 'light';
 	}
+	// A forced light or dark set writes that `color-mode:` into the deck, so it renders exactly as a deck that
+	// declares it, `dark` slide class included, as the CLI's `--image-mode` does. Dark only when the companion
+	// exists (above): a light-only palette stays light.
+	if (chosen === 'light' || (chosen === 'dark' && renderMode === 'dark' && !extra)) src = withColorModeCanvas(source, renderMode);
 	const render = withSteps(await withExportMarker(await buildDeckRender(options, src, palette, renderMode, extra, extraCss)), !!imageOpts.steps);
 
 	// The chart/diagram SVG "look" (transparent/light/dark/print) renders the extracted vectors
@@ -1453,7 +1457,7 @@ export async function shareImageSet(options: SingleSlideOptions, source: string,
 	// Only re-render for the look when SVGs are actually extracted (else the second render is wasted).
 	if (svgLook && svgLook !== slideScheme && imageOpts.extractSvg !== false) {
 		if (svgLook === 'print') {
-			svgRender = await buildDeckRender(options, withPrintCanvas(source), palette, 'light', extra, extraCss);
+			svgRender = await buildDeckRender(options, withColorModeCanvas(source, 'print'), palette, 'light', extra, extraCss);
 		} else if (svgLook === 'light' && !extra) {
 			svgRender = await buildDeckRender(options, source, palette, 'light', extra, extraCss);
 		} else if (svgLook === 'dark' && !extra) {
@@ -1587,7 +1591,7 @@ export async function shareCaptions(
 	// The docs render (`renderMarkdown`) never runs the emulator's Fit-Spine autosplit, so
 	// `sections` is 1:1 with the shown authored slides. A deck whose slides SPLIT exports a `.vtt`
 	// that differs from the CLI's by design (the CLI paginates; splitting is intrinsic since 2026-07-29).
-	const terms = resolveNarrationMod.termsSpokenMap(source); // `terms:` + the `acronyms:` / `lexicon:` it absorbs
+	const terms = resolveNarrationMod.termsSpokenMap(source); // the deck's `terms:` registry
 	const lang = resolveNarrationMod.frontMatterLang(source); // non-English → bypass English say-as (#919)
 	// Project the ALREADY-rendered sections (no second full render — projected[i] ≡ sections[i]
 	// by construction). Failure leaves the projection empty, exactly as the CLI's does

@@ -443,20 +443,20 @@ test("this is the deck the kernel calls the union's false-ON — the reader says
 });
 
 test('a FREE-FORM map entry warns, and the fix names an escape that keeps it', () => {
-	// `lexicon:` and `acronyms:` take arbitrary word keys, and `present` is the textbook
+	// `terms:` takes arbitrary word keys, and `present` is the textbook
 	// English heteronym — the first word an author teaches a deck to pronounce. This is not a
-	// false positive: the export really does read the line, so `lexicon:` + `present: on`
+	// false positive: the export really does read the line, so `terms:` + `present: on`
 	// flags the PDF full-screen. Silence would hide that. What the author needs is a repair
-	// that keeps the lexicon entry, and quoting the key is one — both arms want `present:`
+	// that keeps the term entry, and quoting the key is one — both arms want `present:`
 	// immediately after the whitespace run.
-	const [f] = nestedFindings(deck('lexicon:\n  present: pre ZENT'));
-	assert.ok(f, 'a lexicon entry the export reads must still be reported');
+	const [f] = nestedFindings(deck('terms:\n  present: pre ZENT'));
+	assert.ok(f, 'a term entry the export reads must still be reported');
 	assert.match(f.fix, /quote the key \(`"present":`\)/);
-	assert.equal(readRenderTargetKey('lexicon:\n  present: on', 'present'), true, 'the live false-ON this warns about');
+	assert.equal(readRenderTargetKey('terms:\n  present: on', 'present'), true, 'the live false-ON this warns about');
 	// The escape works, and it silences the sibling rule too — `pre ZENT` is no longer read
 	// as an unrecognized render-target value.
-	assert.deepEqual(nestedFindings(deck('lexicon:\n  "present": pre ZENT')), []);
-	assert.deepEqual(renderTargetFindings(deck('lexicon:\n  "present": pre ZENT')), []);
+	assert.deepEqual(nestedFindings(deck('terms:\n  "present": pre ZENT')), []);
+	assert.deepEqual(renderTargetFindings(deck('terms:\n  "present": pre ZENT')), []);
 });
 
 test('every indented line is reported — including two that are byte-identical', () => {

@@ -325,14 +325,28 @@ emulator paths):
   titles, the KPI/stats headline numbers and panel metrics that reuse `--fs-h1`/`--fs-h2`
   scale with the rest. Values set in raw `cqi` outside the roles (a decorative quote mark,
   a chart's big value) still hold.
-- **Independent of the scale** (rendered to SVG by its own engine):
-  **Mermaid diagrams.** Mermaid sizes its node/edge labels itself (px
-  baked into the emitted SVG via `themeVariables`), so a scaled slide
-  enlarges the title and surrounding prose but *not* the diagram's
-  internal text. If a diagram must read larger, size it at the Mermaid
-  level (fewer nodes, a width/height directive), not via `--fs-scale`.
+- **Follows the roles, through the design voice** (rendered to SVG by its own library, since 2026-12-05):
+  **Mermaid diagrams.** Mermaid bakes its text size into the SVG (`themeVariables`), so CSS
+  cannot scale it after the fact. The size it is handed is a ROLE, not a literal: the design
+  voice (`lib/theme/voice.js`) turns each text role into px as the role's coefficient at the
+  shape's reference width (`lib/typography/scale.js`) × `--fs-scale` × the role's venue lift,
+  the product the slide's own `--fs-*` token computes. The step comes from
+  `lib/typography/venue-type.js`, the one table of what a venue and a deck shape do to type: the
+  CSS rules in base.modifiers.css are generated from it (`tools/build-venue-type.js`, gated by
+  `build:check`), so the two cannot drift. Node and edge labels read `--fs-meta` (15 px on a
+  1280 px laptop slide, where they were 14), a pie's title `--fs-body-compact` (17.9, was 18),
+  its slice values and its key `--fs-body` (21.4, were 22 and 20). At hall the labels print
+  29.2 px, on a square or story deck 36 px, as the slide's own labels do, and a `scale-*` rung
+  moves them with the rest. Until 2026-12-05 Mermaid was independent of the scale on purpose; the
+  owner reversed that in the plan for #3666 (2026-11-29), and on #3829 asked for the label size to
+  match the slide's on every shape ("a scalable and sustainable solution that is correct when we
+  release"). Unlike a chart, a diagram takes its deck shape's handheld default: it has no
+  `chart-frame`.
+  **Function-plot** sizes its tick labels from the slide's live `--fs-meta`, and the chart
+  family's text measurer picks its face from the voice (the voice's body face).
   **Chart SVG text** (drawn in viewBox units) is sized by the chart family: it follows
-  `venue:` (§ Chart text follows the venue below), not a bare `scale-*` class.
+  `venue:` (§ Chart text follows the venue below), not a bare `scale-*` class. That is the
+  chart family's rule; a Mermaid diagram, above, follows `scale-*` like the slide's own text.
 
 Three modifier steps set it (`lib/base/base.modifiers.css`):
 

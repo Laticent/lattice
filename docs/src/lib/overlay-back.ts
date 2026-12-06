@@ -68,7 +68,7 @@
 // routes, not by being fixed (2026-07-03-studio-succession.md P5).
 //
 // Two were fixed while building a deck URL that was NOT merged (#1244): `StudioShell.tsx`'s
-// `?new=1` scrub and `architect.ts`'s OAuth scrub now both pass `history.state` through.
+// `?new=1` scrub and `mastro.ts`'s OAuth scrub now both pass `history.state` through.
 // Neither was losing a LIVE marker — both run once on mount, before any panel can have pushed
 // the sentinel — so that pair was a latent trap rather than an active bug, and it is worth
 // saying which, because the paragraph above records this file getting exactly that distinction

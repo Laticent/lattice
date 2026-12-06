@@ -8,7 +8,7 @@ swimlane: engineering/decisions/2026-08-17-theme-css-is-a-preview-sink.md §5
 deferred: large — a linear answer needs the nearest scope barrier per stack entry, which the AAA splice invalidates; a redesign of walkStack's scope lookups, not a guard
 ---
 
-# Five unclosed-HTML shapes under a scope barrier still walk in quadratic time in docs/src/lib/markup
+# Five unclosed-HTML shapes under a scope barrier still walk in quadratic time in docs/src/lib/ordito
 
 ```text
   P4 · [no ticket] the scope-barrier shapes the per-name counts do not cover (five)
@@ -25,7 +25,7 @@ deferred: large — a linear answer needs the nearest scope barrier per stack en
                      '<p><button>' + '<div>' x N               16k 1.0 s
                    The first is not exotic: the runtime itself writes `<foreignObject>`, so a pasted
                    SVG with HTML labels can reach it. Each costs seconds at 16k lines, not minutes.
-       where     — docs/src/lib/markup/tags.ts `walkStack`: the paragraph-close scan, the foreign
+       where     — docs/src/lib/ordito/tags.ts `walkStack`: the paragraph-close scan, the foreign
                    break-out scan (it stops at an integration point) and `outOfScope`.
        done when — all five shapes walk in linear time, held by `stackVisitsFor` in
                    tags-linear.test.ts (add them to SHAPES).

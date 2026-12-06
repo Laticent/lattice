@@ -1,5 +1,5 @@
 import * as React from 'react';
-import type { Finding } from '../architect';
+import type { Finding } from '../mastro';
 import type { Fix, PhotoVerdict } from '../photo-verdict';
 
 // Keeps the photo verdict (photo-verdict.ts) for the slide on screen. The preview frame renders one slide at a time, so

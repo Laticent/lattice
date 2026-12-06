@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { type Ltt, timeline, validateLtt } from '@/lib/battuta';
 import { buildTrack } from '@/lib/cadenza';
-import { type Ltt, timeline, validateLtt } from '@/lib/ltt';
 import { createTourRecorder, findCueWord, type Narrator, type RunContext, recordedLine, replayNarrator, type Stage, type Step, staleStretches, storyboard } from '@/lib/vetrina';
 
 // LTT step 4: a storyboard run, recorded as a seekable LTT, then checked against its source.

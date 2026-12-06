@@ -58,7 +58,9 @@ describe('the prosemirror-view focus timer this races', () => {
 		const source = readFileSync(path.join(path.dirname(entry), 'index.js'), 'utf8');
 		const handler = /handlers\.focus = view => \{[\s\S]*?\n\};/.exec(source)?.[0];
 		expect(handler, 'prosemirror-view no longer defines handlers.focus where pointer-focus-caret.ts expects it').toBeDefined();
-		const timer = /setTimeout\(\(\) => \{[\s\S]*?selectionToDOM\(view\);?[\s\S]*?\}, (\d+)\)/.exec(handler as string);
+		// 1.42.9 wrote back with `selectionToDOM(view)`; 1.44 moved the same write into `view.domSel.sync()`, under the same
+		// "the DOM caret has not moved since focus" guard that Gecko still defeats (followups.d/3291-p2-drop-pointer-focus-workaround.md).
+		const timer = /setTimeout\(\(\) => \{[\s\S]*?(?:selectionToDOM\(view\)|view\.domSel\.sync\(\));?[\s\S]*?\}, (\d+)\)/.exec(handler as string);
 		expect(timer, "prosemirror-view's focus handler no longer writes its selection back on a timer: re-check pointer-focus-caret.ts").not.toBeNull();
 		expect(Number(timer?.[1]), 'its delay must stay above our 0 ms timer for the click to win').toBeGreaterThan(0);
 	});

@@ -51,14 +51,12 @@ center, not this session.
 4. **You feed the command center; you never ask.** Each PR's session posts its 🚦 card on
    its PR and sends the command center `card ready #N <sha>`; it never asks in its own chat
    (`engineering/workflow/merging.md` §Merging). Send the command center one message: the PRs in
-   merge order, each `#N — head <sha> — one line — check state — card level`, with the line
-   `🚦 Merge digest` on its own above them (the gate's fallback keys on it), and nothing more: your
-   ledger stays in your `item:` tags (§Desks "Completion meter"). The
-   command center merges what the safe-to-undo flow covers and asks the owner about the rest in ONE
-   question built by `tools/merge-question.mjs`, in your order. It refuses a PR whose current head
+   merge order, each `#N — head <sha> — one line — check state — card level`, and nothing more: your
+   ledger stays in your `item:` tags (§Desks "Completion meter"). The command center asks the owner
+   in ONE question built by `tools/merge-question.mjs`, in your order. It refuses a PR whose current head
    the merge queue already ejected; send that PR back to its session for a push instead. Send nothing
    else to the owner.
-5. **Who merges.** The command center, on the owner's answer there or in the safe-to-undo flow: for
+5. **Who merges.** The command center, on the owner's word (`merge #N`, or their pick): for
    each PR it re-reads the head and arms the merge queue (squash) only if the head still
    matches; a moved head is skipped and re-asked. Once each merge lands on `main`, and not
    before, it tells that PR's session "#N merged at <sha>" (`workflow/communication.md`

@@ -56,8 +56,11 @@ const rules = r => errors(r).map(f => f.rule);
  */
 const probeValue = (n) => (n === 'bg' || n === 'on-mark' || n === 'on-cat' ? '#FFFFFF'
   : n === 'seq-empty' || n === 'div-empty' ? '#D0D0D0'
-  : /^cat-\d+$/.test(n) || /^(pass|warn|fail|info|mute)-mark$/.test(n) ? '#1F3A93'
-    : n === 'on-cat-pale' || /^on-(seq|div)-\d$/.test(n) || /^seq-text-\d$/.test(n) ? '#000000' : '#808080');
+  // Every solid is deep under the white ink, and stands off the white page (Rule 1): the categories, the neutral and the
+  // status fills in both intensities.
+  : /^cat-\d+$/.test(n) || n === 'cat-neutral' || /^(pass|warn|fail|info|mute)-mark(-vivid)?$/.test(n) ? '#1F3A93'
+    // Every ink that is text reads on its ground (Rule 2), the status inks included, on both pages.
+    : n === 'on-cat-pale' || /^on-(seq|div)-\d$/.test(n) || /^seq-text-\d$/.test(n) || /^(pass|warn|fail|info|mute)$/.test(n) ? '#000000' : '#808080');
 function fullTheme(extra = '', overrides = {}) {
   const decls = requiredTokenList().map(n => `  --${n}: ${overrides[n] ?? probeValue(n)};`).join('\n');
   return `/* @theme probe */\n@import 'lattice';\n\n:root {\n${decls}\n}\n${extra}`;
@@ -400,6 +403,12 @@ describe('theme gate — the contrast rules, pair by pair', () => {
   const pairs = [
     ...REQUIRED_TOKENS.chart.filter((n) => /^cat-\d+$/.test(n)).flatMap((n) => [[n, 'bg'], ['on-cat', n]]),
     ...REQUIRED_TOKENS.semantic.filter((n) => /^(pass|warn|fail|info|mute)-mark$/.test(n)).map((n) => ['on-mark', n]),
+    // Every status solid in both intensities, and the neutral, stands off the page under its ink (Rule 1).
+    ...REQUIRED_TOKENS.semantic.filter((n) => /^(pass|warn|fail|info|mute)-mark$/.test(n)).map((n) => [n, 'bg']),
+    ...REQUIRED_TOKENS.semantic.filter((n) => /^(pass|warn|fail|info)-mark-vivid$/.test(n)).flatMap((n) => [[n, 'bg'], ['on-mark', n]]),
+    ...REQUIRED_TOKENS.chart.filter((n) => n === 'cat-neutral').flatMap((n) => [[n, 'bg'], ['on-cat', n]]),
+    // A status ink is text on both pages (Rule 2).
+    ...REQUIRED_TOKENS.semantic.filter((n) => /^(pass|warn|fail|info|mute)$/.test(n)).flatMap((n) => [[n, 'bg'], [n, 'bg-alt']]),
     ...REQUIRED_TOKENS.categorical.filter((n) => /^cat-\d+-pale$/.test(n)).map((n) => ['on-cat-pale', n]),
     ...REQUIRED_TOKENS.ramps.filter((n) => /^(seq|div)-\d$/.test(n)).map((n) => [`on-${n}`, n]),
     ...REQUIRED_TOKENS.ramps.filter((n) => /^seq-text-\d$/.test(n)).map((n) => [n, 'bg']),
@@ -410,9 +419,16 @@ describe('theme gate — the contrast rules, pair by pair', () => {
   const key = ([ink, ground]) => `${ink} on ${ground}`;
   const contrast = (r) => r.findings.filter((f) => f.rule.startsWith('contrast'));
 
-  test('the rules check exactly the 12 solids, the 5 status solids, 12 pale colors, 18 ramp steps, 4 text tiers and the 19 "no data" pairs the contract requires', () => {
-    assert.equal(pairs.length, 24 + 5 + 12 + 18 + 4 + 18 + 1);
-    assert.deepEqual(CORE_CONTRAST_RULES.map((r) => key([r.ink, r.ground])).sort(), pairs.map(key).sort());
+  test('the rules check exactly the 12 solids, the 9 status solids, the neutral, 5 status inks, 12 pale colors, 18 ramp steps, 4 text tiers and the 19 "no data" pairs the contract requires', () => {
+    // 24 category pairs, 5 inks on the status solids, 5 status solids off the page, 8 for the 4 vivid solids, 2 for
+    // the neutral, 10 status inks on two pages, 12 pale colors, 18 ramp steps, 4 text tiers, 19 "no data" pairs.
+    assert.equal(pairs.length, 24 + 5 + 5 + 8 + 2 + 10 + 12 + 18 + 4 + 18 + 1);
+    assert.deepEqual(CORE_CONTRAST_RULES.filter((r) => !r.optional).map((r) => key([r.ink, r.ground])).sort(), pairs.map(key).sort());
+  });
+
+  test('the only optional pairs are the eight diverging marks on their steps, measured where a theme names one', () => {
+    const marks = [1, 2, 3, 4, 6, 7, 8, 9].map((n) => [`div-${n}-mark`, `div-${n}`]);
+    assert.deepEqual(CORE_CONTRAST_RULES.filter((r) => r.optional).map((r) => key([r.ink, r.ground])).sort(), marks.map(key).sort());
   });
 
   test('the probe theme meets every rule', () => {
@@ -477,5 +493,26 @@ describe('theme gate — a composing theme is measured against what it inherits'
   test('with the parent out of reach, the half-declared pairs are unmeasured, never passed', () => {
     const r = gateThemeCss(child, { knownThemes: [BASE_THEME, 'parent'] });
     assert.deepEqual([...new Set(r.findings.map((f) => f.rule))], ['contrast-unmeasured']);
+  });
+});
+
+describe('theme gate — the diverging marks (spec/THEME-1.0.md §4.1, §4.3 Rule 2)', () => {
+  // The probe's ramp steps are #808080; a mark ink is measured only where the theme names one.
+  const marks = (ink) => [1, 2, 3, 4, 6, 7, 8, 9].map((n) => `  --div-${n}-mark: ${ink};`).join('\n');
+  const themed = (ink) => fullTheme().replace(/\n}\n$/, `\n${marks(ink)}\n}\n`);
+  const markFindings = (r) => r.findings.filter((f) => /--div-\d-mark/.test(f.message));
+
+  test('a theme with no marks is not asked for them (a theme with two hues names none)', () => {
+    assert.deepEqual(markFindings(gateThemeCss(fullTheme())), []);
+  });
+
+  test('a mark at 2:1 or more on its step passes', () => {
+    assert.deepEqual(markFindings(gateThemeCss(themed('#3A3A3A'))), []);
+  });
+
+  test('failing arm: a mark under 2:1 on its step is an error, for each step that names it', () => {
+    const bad = markFindings(gateThemeCss(themed('#707070')));
+    assert.equal(bad.length, 8 * 2, 'eight steps, both faces');
+    assert.ok(bad.every((f) => f.level === 'error' && /a diverging mark must show on its step/.test(f.message)), JSON.stringify(bad[0]));
   });
 });

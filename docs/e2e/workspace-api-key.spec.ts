@@ -108,7 +108,7 @@ test('@crosswidth @webkit-phone a key saved while on-device is selected is clean
 	// Start on-device: the built-in model, selected from the Chat model chooser.
 	const card = page.getByTestId('chat-model-card');
 	await card.getByRole('button', { name: /Change/ }).click();
-	await page.getByRole('group', { name: 'Chat model source' }).getByRole('radio', { name: /On-device/ }).click();
+	await page.getByRole('radiogroup', { name: 'Chat model source' }).getByRole('radio', { name: /On-device/ }).click();
 	const builtIn = page.locator('div.rounded-xl', { hasText: 'Browser built-in' });
 	await builtIn.getByRole('button', { name: 'Use' }).click();
 	await expect(card.getByTestId('chat-model-card-name')).toHaveText('Browser built-in model');

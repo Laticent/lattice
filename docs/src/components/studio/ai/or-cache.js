@@ -1,13 +1,13 @@
 // OpenRouter prompt-cache policy — which vendors cache, and how a request marks it.
 //
 // Pure: no fetch, no DOM, no provider client, no import of its own. That is the
-// POINT of this file existing separately from architect-model.js, which owns it
+// POINT of this file existing separately from mastro-model.js, which owns it
 // otherwise: `WorkspaceSheet.tsx` needs `orSupportsCache` SYNCHRONOUSLY on the
 // render path (the Prompt-caching switch is drawn honest-or-disabled on first
 // paint), and a static import of that predicate used to drag the whole AI
 // provider layer — OAuth, the model ladder, the streaming client, the catalog
 // cache — into the Studio's EAGER bundle. Everything else reaches
-// architect-model.js through `architect.ts`'s dynamic `import()`, so that one
+// mastro-model.js through `mastro.ts`'s dynamic `import()`, so that one
 // static edge was the only thing holding it eager (#1773; the finding is
 // engineering/decisions/2026-08-23-studio-shell-decomposition.md §5.2).
 //

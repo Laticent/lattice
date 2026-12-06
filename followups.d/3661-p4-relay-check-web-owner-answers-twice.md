@@ -18,5 +18,5 @@ where     — engineering/workflow/relay.md §Relay, "The owner's word, relayed 
             check 2 ("Only the iOS form has been read so far").
 done when — a `get_event` read of a web and a desktop typed turn is recorded, check 2 names the
             fields they carry, and the scenario's `ownerQuestions` falls by one.
-evidence  — `node tools/fleet-sim.mjs`: `known owner-answers-twice`.
+evidence  — the fleet simulator (retired in #3810; measure on the live fleet instead): `known owner-answers-twice`.
 verify    — rerun the scenario with the web form accepted.

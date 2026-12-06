@@ -7,7 +7,7 @@ import StudioShell from './StudioShell';
 // The Studio's panels load on first open; load them up front so no test races a shell.
 beforeAll(loadStudioPanels);
 
-// Slice: Architect selection Refine. With a model connected, selecting text in the
+// Slice: Mastro selection Refine. With a model connected, selecting text in the
 // editor reveals a "Refine" control (Polish / Formalize / Elaborate / Shorten);
 // picking an action rewrites JUST the selection via the model and applies it as one
 // undoable edit, checkpointing first. Honest with no model. CodeMirror selection
@@ -60,7 +60,7 @@ vi.mock('./Editor', async () => {
 	return { Editor, suggestFor: () => 'kpi' };
 });
 
-// The architect layer — the model is the unit under integration here; mock it so we
+// The Mastro layer — the model is the unit under integration here; mock it so we
 // control the outcome (ready model, a real rewrite) without a backend.
 const refineSpy = vi.hoisted(() => vi.fn(async (_action: string, _text: string, _deckLang?: string) => ({ status: 'ok', text: 'REFINED COPY' })));
 const statusSpy = vi.hoisted(() => vi.fn((): { ready: boolean; generation: string; modelName: string | null; remaining: number | null } => ({ ready: true, generation: 'openrouter', modelName: 'test', remaining: null })));
@@ -72,10 +72,10 @@ vi.mock('./ai/refine.js', async (importOriginal) => ({
 		{ id: 'shorten', label: 'Shorten', hint: 'cut to the essential' },
 	],
 }));
-vi.mock('./architect', async () => {
+vi.mock('./mastro', async () => {
 	const React = await import('react');
 	return {
-	ArchitectStatusProbe: ({ onStatus }: { onStatus: (s: unknown) => void }) => {
+	MastroStatusProbe: ({ onStatus }: { onStatus: (s: unknown) => void }) => {
 		// The real hook returns a stable state object; the spy returns a fresh one per call, so key on its content.
 		const s = statusSpy();
 		const key = JSON.stringify(s);
@@ -87,10 +87,10 @@ vi.mock('./architect', async () => {
 		{ id: 'polish', label: 'Polish', hint: 'tighten and clarify' },
 		{ id: 'shorten', label: 'Shorten', hint: 'cut to the essential' },
 	],
-	useArchitectStatus: statusSpy,
-	runArchitect: vi.fn(async () => ({ status: 'offline' })),
+	useMastroStatus: statusSpy,
+	runMastro: vi.fn(async () => ({ status: 'offline' })),
 	resumePendingAuth: vi.fn(async () => false),
-	architectSpend: () => ({ total: 0, session: 0, totalTokens: 0, sessionTokens: 0, cap: 0, mode: 'alert', status: { level: 'ok', blocked: false, message: null } }),
+	mastroSpend: () => ({ total: 0, session: 0, totalTokens: 0, sessionTokens: 0, cap: 0, mode: 'alert', status: { level: 'ok', blocked: false, message: null } }),
 	setBudget: vi.fn(),
 	connectOpenRouter: vi.fn(),
 	disconnectOpenRouter: vi.fn(),
@@ -100,7 +100,7 @@ vi.mock('./architect', async () => {
 	setStudioTier: vi.fn(async () => {}),
 	summonWebLLM: vi.fn(async () => false),
 	loadUniversalModel: vi.fn(async () => false),
-	architectAccount: vi.fn(async () => null),
+	mastroAccount: vi.fn(async () => null),
 	};
 });
 
@@ -134,7 +134,7 @@ async function setup() {
 	return user;
 }
 
-describe('Studio — Architect selection Refine', () => {
+describe('Studio — Mastro selection Refine', () => {
 	it('hides the Refine control until there is a selection', async () => {
 		await setup();
 		expect(screen.queryByRole('button', { name: 'Refine selection' })).not.toBeInTheDocument();

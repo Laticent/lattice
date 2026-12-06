@@ -1,6 +1,6 @@
 // What the Studio chat knows about the Library — photos and videos a person added — and how it
 // looks at them without paying for it every turn. Decision note:
-// engineering/decisions/2026-10-12-library-media-assets.md; the chat side is architect-agent.ts.
+// engineering/decisions/2026-10-12-library-media-assets.md; the chat side is mastro-agent.ts.
 //
 // THREE LAYERS, cheapest first:
 //   1. A MANIFEST in the prompt — one short line per asset (name, shape, scope, caption). About

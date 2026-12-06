@@ -24,7 +24,7 @@ async function exportPdf(page: Parameters<typeof gotoStudio>[0], opts: { fourK?:
 	const dialog = page.getByRole('dialog');
 	await expect(dialog).toBeVisible();
 	await dialog.getByRole('button', { name: /^PDF/ }).click();
-	// A 4K deck exports at HD unless the author picks 4K (lib/core/export-canvas.js); this arm is about 4K, so it picks it.
+	// The Studio exports a 4K deck at HD unless the author picks 4K (images-override.js `canvasChoice`); this arm is about 4K, so it picks it.
 	if (opts.fourK) {
 		await dialog.getByRole('combobox', { name: 'Resolution' }).click();
 		await page.getByRole('option', { name: /^4K/ }).click();

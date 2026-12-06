@@ -1,7 +1,7 @@
 import { ChevronRight, ListChecks } from 'lucide-react';
 import { activitySentence } from './chat-activity';
 
-// What the Architect did on a finished reply, as ONE line under it.
+// What Mastro did on a finished reply, as ONE line under it.
 //
 // It used to be a sentence of up to five lines ("Read about the big number layout, read about the
 // cards grid layout, …") plus a separate "Show work" link, under every reply, for the life of the

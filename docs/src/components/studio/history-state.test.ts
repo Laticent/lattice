@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { scrubOAuthCode } from './architect';
+import { scrubOAuthCode } from './mastro';
 
 // `overlay-back.ts` records ownership of its synthetic history entry in `history.state`, and
 // that is the ONLY record which survives a reload. Any `replaceState(null, …)` wipes it —
@@ -40,7 +40,7 @@ describe('history.state is preserved by the URL scrubs', () => {
 	});
 
 	it('the OpenRouter OAuth scrub carries state through', () => {
-		const writes = historyWrites(read('components/studio/architect.ts'));
+		const writes = historyWrites(read('components/studio/mastro.ts'));
 		expect(writes.length).toBeGreaterThan(0);
 		for (const arg of writes) {
 			expect(arg, 'the OAuth scrub must not pass null/{} as history.state').toMatch(/history\.state/);
@@ -74,7 +74,7 @@ describe('history.state is preserved by the URL scrubs', () => {
 		const files = [
 			'components/playground/PlaygroundApp.tsx',
 			'components/studio/StudioShell.tsx',
-			'components/studio/architect.ts',
+			'components/studio/mastro.ts',
 		];
 		const writes = files.flatMap((rel) => historyWrites(read(rel)).map((arg) => ({ rel, arg })));
 		// PlaygroundApp's two, StudioShell's scrub and the OAuth scrub: a count that drops means a write

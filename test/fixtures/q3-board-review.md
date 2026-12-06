@@ -7,15 +7,14 @@ delivery: restrained
 lang: en
 header: "Northwind Analytics · Q3 FY26 board review"
 glossary: auto
-acronyms:
+terms:
+  Northwind: north wind
   ARR: { expansion: annual recurring revenue, definition: "Revenue the business can expect to recur every year." }
   NDR: { expansion: net dollar retention, definition: "Last year's revenue kept and expanded, before new logos." }
   CAC: { expansion: customer acquisition cost, definition: "Sales and marketing spend to win one new customer." }
-  EBITDA: { expansion: earnings before interest, taxes, depreciation and amortization, definition: "Operating profit before financing and accounting charges." }
-  SMB: small and midsize business
-  SOC: sock
-lexicon:
-  Northwind: north wind
+  EBITDA: { expansion: "earnings before interest, taxes, depreciation and amortization", definition: "Operating profit before financing and accounting charges." }
+  SMB: { expansion: small and midsize business }
+  SOC: { expansion: sock }
 ---
 
 <!-- @meta{layout=title, header="", footer=""} -->

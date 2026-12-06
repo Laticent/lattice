@@ -37,7 +37,7 @@ import {
 	type LttStretchSegment,
 	type LttViewport,
 	segmentHashInput,
-} from '@laticent/ltt';
+} from '@laticent/battuta';
 import type { CueWord, Narrator } from './narrate.js';
 import type { Stage } from './stage.js';
 

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://lattice.laticent.io/plugin.schema.json",
+  "$id": "https://lattice.style/schemas/plugin.schema.json",
   "title": "Lattice plugin manifest",
   "description": "A plugin teaches Lattice something new — a syntax, a fence — that works on any slide. Components that are designed around a plugin declare it in their own manifest's `plugins` block; a plugin never names a component. The manifest declares WHAT it contributes and whom it depends on; the plugin's role modules supply HOW, and the build checks the two agree one-to-one. Closed at every level: a field a later plugin needs is a reviewed schema change, and adding one is additive. Contract: engineering/decisions/2026-09-27-plugin-system.md.",
   "type": "object",
@@ -140,6 +140,14 @@
         "highlight": {
           "const": true,
           "description": "`<name>.highlight.js` exports `highlight(hljs)`, a highlight.js language definition. The host registers it on the engine's highlight.js under each of the plugin's code fences (`as: \"code\"`), so the source a fence shows before it is drawn — or when it cannot be — is syntax-colored. Requires at least one code fence."
+        },
+        "check": {
+          "const": true,
+          "description": "IN-TREE ONLY (spec/LPM.md §4.8, 0.16-draft). `<name>.check.mjs` exports `check(body, ctx) → Promise<Diagnostic[] | null>`: the plugin's own verdict on one of its fences before it draws, from the library that draws it. The Studio hands it each of the plugin's fences in a deck (`pluginChecks`) and feeds the answer to the model under the plugin's `title`. `ctx.draw(job)` sends a job to the preview's sandboxed draw frame under the plugin's kind, null where no frame can answer. `[]` means checked and clean, `null` means no answer, and each diagnostic is `{ id: \"<name>/<id>\", message }`. Not a lint rule: it is asynchronous and needs the library (HARD RULE #7). Requires at least one fence."
+        },
+        "figure": {
+          "const": true,
+          "description": "IN-TREE ONLY (spec/LPM.md §4.9, 0.16-draft). `<name>.figure.mjs` exports `figure`: `{ openTag({ source, idx }), finishRoot(svg) }`, browser-safe. The Studio's Webpage export rebuilds each drawn LIVE figure (the source `<pre>` tagged `data-lattice-hydrate` and its sibling `[data-lattice-figure]`) into the shape the CLI's bake writes: the wrapper `openTag` returns, holding the drawn root, which `finishRoot` finishes as the CLI does. `source` is the fence's text and `idx` its place among every fence of the plugin in the document. Read through `lib/plugins/figures.generated.mjs`, so the export names no plugin. Requires `render.surfaces.pdf` or `.player` to be `figure-baked`."
         },
         "extensionPoints": {
           "type": "object",
@@ -475,6 +483,40 @@
         "fonts": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "The `vendor` key of a font DIRECTORY the stylesheets name by relative url (`url(fonts/…)`); a self-contained export inlines from there."},
         "when": {"enum": ["used"], "description": "When a document needs them: `used`, only when it holds the plugin's output (`marks`). The `payload` vocabulary."},
         "marks": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"}, "description": "Class names the plugin's rendered output carries; a document that holds one needs the assets. Until the host's inline marker lands (#3666 S6)."}
+      }
+    },
+    "remoteRefs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["noun", "forbidden"],
+      "description": "IN-TREE ONLY (spec/LPM.md §3.4, §12 0.17-draft). What a plugin whose runtime pass draws its fences from their TEXT ADDS to the host's floor for that text in a sample slide (a gallery, a Library sample, a pasted deck, a code package's output). The floor is the host's (lib/core/web-ref-readers.js `BASE_FENCE_FORBIDDEN`): it always runs, for every drawn block, whatever a manifest says, and this field can only NARROW it. A row with a floor row's `what` widens that row; a row with a new `what` is added; nothing here removes a floor row or relaxes a pattern (2026-11-01-plugin-contract-hollywood.md: walls belong to the host, and they only narrow). The build writes it as regex literals into lib/core/fence-refs.generated.js, which the code door's sanitizer page, the Studio and the CLI load; the resolver refuses a pattern that does not compile, reads back differently, carries a flag other than `i`, repeats a group or uses a back-reference, and the regex census must decide each literal (HARD RULE #32). Only a plugin with `render.exec.hydrate: \"pass\"` may declare it.",
+      "properties": {
+        "noun": { "type": "string", "minLength": 1, "description": "What a marked element is called in a refusal (`a <span> marked as a Mermaid diagram`), with its article." },
+        "decode": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Entity names the plugin's library decodes in its text after the page has it, ADDED to the floor's. The floor always reads numeric codes and its own names in HTML's spelling and a library's ampersand-less one (`&#58;`, `#58;`, `#colon;`).",
+          "properties": {
+            "named": { "type": "object", "additionalProperties": { "type": "string", "maxLength": 1 }, "description": "Names the library decodes, by lower-case name, to the character (or nothing) it reads. A name the floor already decodes keeps the floor's reading." }
+          }
+        },
+        "forbidden": {
+          "type": "array",
+          "minItems": 1,
+          "description": "The constructs the plugin's library can load something with, refused in its fence text whatever they point at, beside the floor's. Each is read over the text as written, as decoded, both with tab and newline dropped, and with CSS escapes decoded.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["what", "pattern", "flags", "refuses"],
+            "properties": {
+              "what": { "type": "string", "minLength": 1, "description": "The construct, as a refusal names it (`a `click` directive`). A floor row's `what` widens that row." },
+              "pattern": { "type": "string", "minLength": 1, "description": "A JavaScript regex source, written into a literal as is." },
+              "flags": { "type": "string", "pattern": "^i?$", "description": "`i` or nothing: a global or sticky flag would make the scan stateful." },
+              "before": { "type": "string", "minLength": 1, "description": "The floor row (`what`) a new row is named before in a refusal; after them all when absent." },
+              "refuses": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 }, "description": "Fence bodies this row must refuse by its `what`. A unit test reads each through every reader of the floor (test/unit/core/fence-refs.test.js), so weakening the pattern goes red." }
+            }
+          }
+        }
       }
     },
     "vendor": {

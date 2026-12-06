@@ -45,7 +45,7 @@ async function mockModel(page: Page, rounds: unknown[][]): Promise<Body[]> {
 }
 
 async function send(page: Page, message: string) {
-	await page.getByRole('textbox', { name: 'Message the Architect' }).fill(message);
+	await page.getByRole('textbox', { name: 'Message Mastro' }).fill(message);
 	await page.getByRole('button', { name: 'Send', exact: true }).click();
 }
 

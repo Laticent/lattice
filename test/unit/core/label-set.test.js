@@ -59,7 +59,7 @@ describe('the inline form does not collide with the pill grammar', () => {
 });
 
 describe('the register form', () => {
-  test('takes the bare-scalar shorthand and the inline-flow object, like acronyms:', () => {
+  test('takes the bare-scalar shorthand and the inline-flow object, like terms:', () => {
     assert.deepEqual(parseRegisterBlock([
       '  1: Cold',
       '  3: { label: Warm, detail: "Holding; watch the next cohort." }',

@@ -40,7 +40,7 @@ const { execFileSync } = require('node:child_process');
 const latticeEngine = require('../../../lib/engine');
 const { resolveDiagramBand } = require('../../../lib/core/diagram-band');
 const { slideClassSpans } = require('../../../lib/core/slide-class-spans');
-const { splitSections } = require('@laticent/markup');
+const { splitSections } = require('@laticent/ordito');
 const { EXCLUDE_MIRRORS } = require('../../helpers/generated-mirrors.js');
 
 const REPO = path.join(__dirname, '..', '..', '..');

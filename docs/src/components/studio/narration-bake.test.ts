@@ -606,7 +606,7 @@ describe('the auto-glossary section is trimmed, so the projection narrates — a
 	//
 	// The earlier defect this block guarded still has to stay dead: the quote and the bake must
 	// resolve the SAME sentences, or the quote reads "fully prepared" while the bake bills.
-	const glossaryDeck = ['---', 'theme: indaco', 'glossary: auto', 'acronyms:', '  ARR: { expansion: annual recurring revenue, definition: "Revenue that recurs." }', '---', '', '# ARR grew', '', 'It grew.', ''].join('\n');
+	const glossaryDeck = ['---', 'theme: indaco', 'glossary: auto', 'terms:', '  ARR: { expansion: annual recurring revenue, definition: "Revenue that recurs." }', '---', '', '# ARR grew', '', 'It grew.', ''].join('\n');
 	const overlong = ['A projection of the authored slide.', 'A projection of the appended glossary.'];
 
 	it('resolves the PROJECTION of the authored slide, and nothing for the glossary', async () => {
