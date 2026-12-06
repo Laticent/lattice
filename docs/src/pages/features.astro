@@ -180,7 +180,9 @@ const featuresDescription = `A scannable, segmented catalog of everything Lattic
 				padding-top: 15px; padding-bottom: 15px;
 				border-bottom: 1px solid var(--border);
 			}
-			.cat-table th.feat { width: 34%; color: var(--text-heading); font-size: 14.5px; font-weight: 600; }
+			.cat-table th.feat { width: 34%; }
+			/* Body rows only: the header's own `.feat` cell keeps the eyebrow style `thead th` gives it. */
+			.cat-table tbody th.feat { color: var(--text-heading); font-size: 14.5px; font-weight: 600; }
 			.cat-table .feat-inner { display: flex; align-items: center; gap: 10px; }
 			.cat-table .ck {
 				flex: 0 0 auto; width: 17px; height: 17px;
