@@ -158,7 +158,7 @@
     "esbuild": "^0.28.2",
     "fake-indexeddb": "^6.2.8",
     "fast-check": "^4.11.0",
-    "jsdom": "^25.0.1",
+    "jsdom": "^31.0.1",
     "patch-package": "^8.0.1",
     "proxy-agent": "^8.0.3",
     "puppeteer-core": "^25.19.0",
