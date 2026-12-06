@@ -728,7 +728,7 @@ heading, never from bold. `lattice lint` flags a bold lead there
   as siblings (kpi.trajectory = top accent, decision = bottom accent).
 - Composes with `compare-prose` modifiers `chosen` / `decision` — the
   corner tag inherits the modifier's editorial signal.
-- **`card-tag-band` modifier** (formerly `banner-tag`) flips each card from a flush-corner tag
+- **`card-tag-band` modifier** flips each card from a flush-corner tag
   into a full-width header strip:
 
   ```markdown

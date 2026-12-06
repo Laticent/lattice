@@ -450,11 +450,11 @@ Acts on: chart-marks.
 
 ### Aliases — `aliases`
 
-Component-scoped words lint accepts on any slide: the components that own them list them as variants. `banner-tag` is the old name of `card-tag-band`.
+Component-scoped words lint accepts on any slide: the components that own them list them as variants.
 
 Acts on: the slide. Not offered.
 
-- `mirror` · `left` · `numbered` · `overflow` · `briefing` · `horizontal` · `banner-tag`
+- `mirror` · `left` · `numbered` · `overflow` · `briefing` · `horizontal`
 
 ## Registers
 

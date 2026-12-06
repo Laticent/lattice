@@ -335,7 +335,7 @@ pdftoppm -png -r 300 -f 47 -l 47 examples/gallery.pdf .scratch/peek/slide
 mkdir -p .scratch/peek
 npx @laticent/lattice deck.md .scratch/peek/deck.pdf
 #  lattice.css auto-resolved · palette from front matter (no CLI args needed) ↑
-node tools/screenshot-slides.js .scratch/peek/deck.html .scratch/peek h2:banner-tag 3
+node tools/screenshot-slides.js .scratch/peek/deck.html .scratch/peek h2:card-tag-band 3
 #                                                                    │             │
 #                                                content selector ───┘             └─ deviceScaleFactor (3 = retina)
 

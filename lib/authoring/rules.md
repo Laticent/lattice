@@ -325,7 +325,7 @@ literal text and is never reported.
 ## Retired rule IDs
 
 No rule emits these, and no new rule takes them (`spec/diagnostics.md` §3: an ID never changes meaning):
-`ledger-inline-title`, `lexicon-single-letter-key`.
+`ledger-inline-title`, `lexicon-single-letter-key`, `tag-alias` (`banner-tag` is now an `unknown-class` rename).
 
 ## Pre-1.0 migration rules — to be removed
 
@@ -342,7 +342,6 @@ checks that.
 |---|---|---|---|
 | `agenda-retired-style` | warning | ✓ | An `agenda` slide naming the retired `rail` or `cards` style; it renders as the default contents style. The fix rewrites `rail` to `circles` and removes `cards`. |
 | `collage-bg` | warning | — | A `collage` that writes a photo as Marp's retired `![bg](…)`, which draws an ordinary picture; a collage lists inline photos one per bullet. |
-| `tag-alias` | info | — | `banner-tag`, the old name for `card-tag-band`. |
 
 ### Inline notation
 

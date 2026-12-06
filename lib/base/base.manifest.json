@@ -60,7 +60,7 @@
     { "name": "switches", "label": "Switches", "tokens": ["no-spine", "with-spine", "no-finish", "with-finish", "no-backdrop", "with-backdrop", "with-treatment"], "summary": "The switches no other group holds: the pane spine, the finish, its backdrop, and the treatments back on." },
     { "name": "social", "label": "Social", "tokens": [{ "source": "universal:social" }], "summary": "The safe area for a vertical feed." },
     { "name": "motion", "label": "Motion", "tokens": ["chart-anima", "with-motion", "no-motion", "motion-build", "motion-together", "motion-rise", "motion-auto", "motion-slow", "motion-normal", "motion-fast"], "axes": [["with-motion", "no-motion"], ["motion-build", "motion-together", "motion-rise"], ["motion-auto", "motion-slow", "motion-normal", "motion-fast"]], "surface": "chart-marks", "summary": "Whether a chart plays, how it builds, and how fast. `chart-anima` is the old `with-motion motion-build`." },
-    { "name": "aliases", "label": "Aliases", "tokens": ["mirror", "left", "numbered", "overflow", "briefing", "horizontal", "banner-tag"], "offer": false, "summary": "Component-scoped words lint accepts on any slide: the components that own them list them as variants. `banner-tag` is the old name of `card-tag-band`." }
+    { "name": "aliases", "label": "Aliases", "tokens": ["mirror", "left", "numbered", "overflow", "briefing", "horizontal"], "offer": false, "summary": "Component-scoped words lint accepts on any slide: the components that own them list them as variants." }
   ],
   "registers": [
     { "key": "drawing", "groups": ["drawing"] },
