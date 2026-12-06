@@ -101,10 +101,9 @@ describe('stage-window — buildStageDoc', () => {
 		expect(doc).toContain('translateY(');
 		expect(doc).toContain('.style.visibility'); // only the current slide paints
 	});
-	it('fits the slide to #latt-view, so audience chrome cannot sit on top of it', () => {
-		// The chrome row is a SIBLING of the fit box, not an overlay. Measuring the outer
-		// #latt-stage would let the caption band and the rail cover the bottom of the slide
-		// on the one surface where that is unrecoverable — the projected window.
+	it('fits the slide to #latt-view, the box the audience chrome floats over', () => {
+		// The chrome floats over the slide's bottom edge (owner, 2026-12-05), so #latt-view is the
+		// whole window; the fit reads it, and where the chrome sits stays a stylesheet decision.
 		const doc = buildStageDoc({ html: '<i>x</i>', width: 1280, height: 720, bg: '#000', css: '', runtimeUrl: '/r.js', standalone: true });
 		expect(doc).toContain('id="latt-view"');
 		expect(doc).toContain('getElementById("latt-view")');
@@ -229,6 +228,9 @@ describe('stage-window — buildStageDoc({ standalone })', () => {
 		expect(doc).not.toContain('id="latt-cc"');
 		expect(doc).not.toContain('id="latt-rail"');
 		expect(doc).not.toContain('.latt-rail-seg');
+		// …nor the Stage-only rules: the floating rail's fade and the idle pointer.
+		expect(doc).not.toContain('html.latt-idle,');
+		expect(doc).not.toContain('#latt-rail{opacity:0');
 		expect(doc).toContain('if(window.opener)'); // the gate itself still ships
 	});
 });

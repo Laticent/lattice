@@ -173,10 +173,14 @@ export function buildStageDoc({ html, width, height, bg, css, runtimeUrl, dagreU
 		// The caption plate sits in the row's flow above the rail (`.latt-cc-over` is absolute in Present's slide frame),
 		// and the rail fades: at rest the room sees the slide alone. The agent adds `.on` for a beat on a slide change or
 		// on input at this machine, and `latt-idle` on the root hides the pointer while nobody is moving it.
-		'#latt-cc.latt-cc-over{position:relative;left:auto;right:auto;bottom:auto;}' +
-		'#latt-rail{opacity:0;transition:opacity .3s ease;}#latt-rail.on{opacity:1;pointer-events:auto;}' +
-		'@media (prefers-reduced-motion:reduce){#latt-rail{transition:none;}}' +
-		'html.latt-idle,html.latt-idle *{cursor:none!important;}' +
+		// Standalone only, so the srcdoc hosts are byte-for-byte what they were. The rail stays shown while it holds
+		// keyboard focus (`:focus-within`): a segment someone clicked or tabbed to must not fade out under the key.
+		(standalone
+			? '#latt-cc.latt-cc-over{position:relative;left:auto;right:auto;bottom:auto;}' +
+				'#latt-rail{opacity:0;transition:opacity .3s ease;}#latt-rail.on,#latt-rail:focus-within{opacity:1;pointer-events:auto;}' +
+				'@media (prefers-reduced-motion:reduce){#latt-rail{transition:none;}}' +
+				'html.latt-idle,html.latt-idle *{cursor:none!important;}'
+			: '') +
 		// The two hosts are the PORTAL TARGETS, and React renders its own root inside each —
 		// so a host that shrink-wraps hands its child a zero-width box to be `width:100%` of.
 		// Measured: `#latt-rail` came out 12px wide and `#latt-cc` 0x0, i.e. an invisible rail

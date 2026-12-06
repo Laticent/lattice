@@ -175,10 +175,13 @@ test('the Stage is the slide alone at rest: the rail comes for a beat, and so do
 	await expect.poll(idle).toBe(false);
 	await expect.poll(railOpacity, { timeout: 15_000 }).toBe('0');
 
-	// …and so does a slide change made at the CONSOLE, so the room sees the talk move.
+	await expect.poll(idle).toBe(true);
+	// …and a slide change made at the CONSOLE shows the RAIL, so the room sees the talk move, but not the pointer:
+	// nobody touched this machine, and a mouse left over the projection must stay hidden.
 	await dialog.getByRole('button', { name: 'Next slide' }).first().click();
 	await expect(dialog.getByText(`2 / ${total}`, { exact: true })).toBeVisible();
 	await expect.poll(railOpacity).toBe('1');
+	expect(await idle(), 'a console slide change showed the pointer on the projection').toBe(true);
 });
 
 // EDGE TO EDGE AT THREE WIDTHS, AND THE KEY THAT FILLS THE SCREEN.
@@ -488,11 +491,20 @@ test('the caption crawl plays on the Stage, and not in the console', async ({ pa
 		const line = document.querySelector('.latt-cc-line[data-state="now"]');
 		if (!line) return { ratio: 0, found: false };
 		const a = lum(parse(getComputedStyle(line).color));
-		const b = lum(parse(getComputedStyle(document.body).backgroundColor));
+		// AGAINST ITS OWN PLATE. The captions sit ON the slide (owner, 2026-12-05) as the closed-caption plate, so the
+		// letterbox is no longer what the line is read against. The plate is see-through, so it is composited over WHITE:
+		// the worst slide a light caption can sit on, which makes this a floor rather than a guess about the deck.
+		const bg = getComputedStyle(line).backgroundColor;
+		// `color(srgb r g b / a)` or `rgba(r, g, b, a)`; no alpha means opaque. A transparent plate reads as white here,
+		// so a caption that lost its plate fails.
+		const am = bg.match(/\/\s*([\d.]+)\s*\)$/) ?? bg.match(/^rgba\([^)]*,\s*([\d.]+)\s*\)$/);
+		const alpha = am ? Number(am[1]) : 1;
+		const plate = parse(bg).map((c) => c * alpha + 255 * (1 - alpha));
+		const b = lum(plate);
 		return { ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), found: true };
 	});
 	expect(ink.found, 'no line was marked as the one being spoken — the oracle had nothing to measure').toBe(true);
-	expect(ink.ratio, 'the caption crawl is not legible against the Stage letterbox').toBeGreaterThanOrEqual(4.5);
+	expect(ink.ratio, 'the Stage caption is not legible against its own plate').toBeGreaterThanOrEqual(4.5);
 });
 
 test('the Guide cursor is drawn in the Stage document, not on the console', async ({ page, context }) => {

@@ -1016,7 +1016,13 @@ controls."* Three changes follow from it, and §8's auto-hiding control bar is r
   is on is the defect the first cut shipped". That defect stays closed without a bar: the stage-fit
   agent (`lib/core/frame-agents.mjs`) still answers every input verb the parity rule names (keys,
   wheel, swipe), plus `f` and now a double-click for full screen. The console remains the transport.
-  A focused button (a rail segment) keeps Space and Enter, generalized from the bar's own guard.
+  The bar's Space/Enter guard now covers any focused button; the rail's segments already stop
+  those keys themselves (`PresentRail.tsx`), so it guards buttons a later chrome may add.
+- **Two beats.** A slide change from the console shows the rail only; input at the Stage machine
+  shows the rail and the pointer. A pointer left over the projection stays hidden through a talk.
+  The rail stays shown while it holds keyboard focus (`#latt-rail:focus-within`).
+- **Fullscreen on the console with a Stage open stays docked.** Present's full screen goes
+  immersive only while no Stage is open: with one, the console is the presenter's view.
 - **Edge to edge.** The Stage fits with no pad (`studio-stage.ts` `pad: {factor: 0}`), and the
   audience chrome row (`#latt-chrome`) floats on the slide's bottom edge instead of taking height
   beneath it. Captions use the closed-caption plate Present's sideways-phone layout already draws

@@ -364,7 +364,6 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	const [focusMode, setFocusMode] = React.useState(false);
 	const [canFull, setCanFull] = React.useState(false);
 	const [full, setFull] = React.useState(false);
-	const immersive = landscapePhone || focusMode || full;
 	// TURNING THE PHONE re-lays the deck out in steps: the page resizes a frame before React swaps in the immersive
 	// layout (the slide shows docked and small), and iOS settles the viewport height over its rotation animation (the
 	// slide shows oversized and cut off). Measured in the owner's screen recording, 2026-11-20: three sizes in ~0.5 s.
@@ -412,8 +411,6 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	}, [open]);
 	const focusModeRef = React.useRef(focusMode);
 	focusModeRef.current = focusMode;
-	const immersiveRef = React.useRef(immersive);
-	immersiveRef.current = immersive;
 	// How far the over-the-slide captions rise while the floating dock shows: the part of the dock that overlaps the
 	// slide, measured, so they sit just above it and come back down when it fades.
 	const dockRef = React.useRef<HTMLDivElement>(null);
@@ -851,6 +848,11 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// on: a click aimed at it could start on one layout and end on the other, and the browser fired none (the gecko flake
 	// in present-steps.spec.ts, #3439). A layout change answers the input that caused it, or it does not happen.
 	const stageOn = !!stageHost || stageRewriting || stageWanted;
+	// Fullscreen turns on immersive only while no Stage is open. With a Stage the console is the PRESENTER's view
+	// (notes, next slide, clock), laid out docked beside the slide; the room's full-screen picture is the Stage.
+	const immersive = landscapePhone || focusMode || (full && !stageOn);
+	const immersiveRef = React.useRef(immersive);
+	immersiveRef.current = immersive;
 	// A STALLED STAGE GIVES THE CAPTIONS AND THE RAIL BACK. The dock lets go of them on the press and the Stage takes them
 	// on `ready`; a Stage whose deck has not said `ready` in time (`onStuck`), or loaded without its player (`onLost`
 	// 'unloaded'), may still come up, so its window stays open (the room keeps whatever it shows), and the console shows
@@ -2394,9 +2396,10 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		};
 	}, [open, wake]);
 	// IMMERSIVE ON A MOUSE: any movement, anywhere on the screen, brings the chrome back. The backdrop's own
-	// `onPointerMove` cannot see it there, because the slide row and the floating chrome sit over the backdrop and fill
-	// the display. Touch keeps its tap rule (`tapClick`), so only a mouse or a pen move counts. Entering immersive also
-	// shows the chrome once, so the reader sees where the controls went before they fade.
+	// `onPointerMove` sees moves over the slide (the row and card are pointer-events-none), but not over the floating
+	// chrome, the chart-detail layer or the notes, so the window listens instead. Touch keeps its tap rule
+	// (`tapClick`), so only a mouse or a pen move counts. Entering immersive also shows the chrome once, so the reader
+	// sees where the controls went before they fade.
 	React.useEffect(() => {
 		if (!open || !immersive) return;
 		wake();
@@ -2455,7 +2458,12 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			target: () => cardRef.current?.querySelector<HTMLElement>('[aria-label="Presented slide"]') ?? null,
 			onNav: (action) => { if (action === 'next') navRef.current.goNext(); else if (action === 'prev') navRef.current.goPrev(); },
 			onZoom: paintZoomBadge,
-			onInput: () => navRef.current.wake(),
+			// A wheel flick in immersive turns the deck without bringing the chrome back, like a key (above); a touch
+			// still wakes it, because the tap rule reads the chrome's state at the gesture's start.
+			onInput: (kind) => {
+				if (kind === 'wheel' && immersiveRef.current) return;
+				navRef.current.wake();
+			},
 			// The overview owns navigation by tap while it is open, and zooming the
 			// slide behind it would be invisible anyway.
 			inert: () => navRef.current.overviewOpen,
@@ -2598,7 +2606,10 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 				e.preventDefault();
 				return;
 			}
-			wake();
+			// A key that only turns the deck leaves immersive chrome away, so a clicker or an arrow advances a
+			// full-screen slide without flashing the controls over it for the room. Any other key (Tab, Escape, a
+			// letter) still brings them back.
+			if (!(immersiveRef.current && keyAction(e.key, PRESENT_KEYMAP))) wake();
 			// In the overview, Escape just closes the sorter (not all of Present), and
 			// the deck keys are inert (the grid owns navigation by click).
 			if (overviewOpen) {

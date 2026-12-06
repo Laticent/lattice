@@ -280,6 +280,16 @@ test('@gecko full screen gives the slide the display, with chrome that fades and
 	// The chrome fades on its own, and the pointer with it.
 	await expect(top).toHaveCSS('opacity', '0', { timeout: 8000 });
 	await expect(dialog.locator('[data-present-immersive]')).toHaveCSS('cursor', 'none');
+	// A CLICKER ADVANCES WITHOUT A FLASH: a key that only turns the deck leaves the chrome away, so the room never sees
+	// the controls over the slide. Read in the same frame the slide moves, since a wake would show it at once.
+	const count = dialog.locator('[data-present-chrome="dock"]').getByText(/^\d+ \/ \d+$/).first();
+	const before = await count.textContent();
+	await page.keyboard.press('PageDown');
+	await expect(count).not.toHaveText(before ?? '');
+	// ONE read, not a retrying `toHaveCSS`: a wake would show the chrome for 2.8 s and then fade it again, and a retrying
+	// assertion waits that out and passes. The slide moved in the same render a wake would land in, so read it now.
+	expect(await top.evaluate((el) => el.className.includes('opacity-0')), 'a key advance brought the chrome back over the slide').toBe(true);
+	expect(await dialog.locator('[data-present-immersive]').evaluate((el) => getComputedStyle(el).cursor)).toBe('none');
 	// A mouse move over the SLIDE brings it back (the slide row covers the backdrop that used to listen).
 	await page.mouse.move(vp.width / 2, vp.height / 2);
 	await page.mouse.move(vp.width / 2 + 30, vp.height / 2 + 10);
