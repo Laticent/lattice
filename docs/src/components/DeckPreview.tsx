@@ -281,6 +281,17 @@ export type DeckPreviewProps = {
 };
 
 /**
+ * THE PREVIEW TRACE: what the live preview's scheduler decided, one line per step, written only while a test has
+ * set `window.__latticePreviewTrace` to an array (draw-frame-preview.spec.ts). Otherwise it is one property read.
+ * It exists for one lost edit nobody could reproduce: the deck committed, and no render reached the renderer
+ * (nightly 47657741151; `git log -S previewTrace` finds the PR that lists the forcing tried). Only the Studio's live preview (`liveLayout`) writes it.
+ */
+function previewTrace(e: string) {
+	const w = window as unknown as { __latticePreviewTrace?: string[] };
+	if (w.__latticePreviewTrace) w.__latticePreviewTrace.push(`${Math.round(performance.now())} ${e}`);
+}
+
+/**
  * A figure host that live-renders ONE deck through the shared renderer. Renders
  * on engine-ready (lazy bundle load) and re-renders on a global palette/mode
  * flip; defers while `active` is false and renders on the rising edge.
@@ -708,6 +719,7 @@ export function DeckPreview({
 	// biome-ignore lint/correctness/useExhaustiveDependencies: extraTheme is read whole; its identity is captured by (name, css) — depending on the wrapper object would thrash. paneCounts is captured by `paneKey`, its value, for the same reason.
 	const render = React.useCallback(() => {
 		const host = stageRef.current;
+		if (liveLayout) previewTrace(`render host=${!!host} active=${activeRef.current} owed=${parkedOwedRef.current} sample=${sample.length}`);
 		if (!host || (!activeRef.current && !parkedOwedRef.current)) return;
 		parkedOwedRef.current = false;
 		// The deck-context opts travel as one object, passed only when `slideIndex` is set, so an
@@ -842,6 +854,7 @@ export function DeckPreview({
 		void recoverStaleDeploy(dir ? [dir] : [], beforeReload);
 	};
 	const renderOnce = async (clock: number) => {
+		if (liveLayout) previewTrace(`renderOnce ${clock}`);
 		const host = stageRef.current as (HTMLElement & { __latticeCoalesce?: number }) | null;
 		if (host) host.__latticeCoalesce = coalesceRef.current || 1;
 		coalesceRef.current = 0;
@@ -898,6 +911,7 @@ export function DeckPreview({
 		}
 		const docBefore = stageRef.current?.querySelector<HTMLIFrameElement>('iframe.live')?.contentDocument ?? null;
 		const status = await renderRef.current();
+		if (liveLayout) previewTrace(`renderOnce ${clock} status=${status ? `${status.ok}/${status.writePath}/${status.error}` : 'undefined'}`);
 		// #1164 — surface a definitive render FAILURE on a non-loader host (a loader host owns its
 		// own spinning affordance, unchanged here). `ok:false` is the engine/theme error signal; the
 		// transient `'renderer disposed'` sentinel (a host detached mid-render — a mobile pane swap,
@@ -1016,7 +1030,7 @@ export function DeckPreview({
 	// convergence.
 	const schedulerRef = React.useRef<ReturnType<typeof createFrameScheduler> | null>(null);
 	if (!schedulerRef.current) {
-		schedulerRef.current = createFrameScheduler({ render: () => runRenderRef.current() });
+		schedulerRef.current = createFrameScheduler({ render: () => runRenderRef.current(), trace: liveLayout ? (e) => previewTrace(`sched ${e}`) : undefined });
 	}
 
 	// On every change the render closure's identity changes. The FIRST paint (and
@@ -1039,6 +1053,7 @@ export function DeckPreview({
 	}, [deckId, slideIndex, panePage, followWhenParked]);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: `render` is the intentional change-trigger; the body reads only refs + `coalesce`.
 	React.useEffect(() => {
+		if (liveLayout) previewTrace(`change painted=${paintedRef.current} coalesce=${coalesce} sample=${sample.length}`);
 		coalesceRef.current += 1;
 		if (!paintedRef.current || !coalesce) {
 			paintedRef.current = true;
@@ -1162,12 +1177,13 @@ export function DeckPreview({
 	// now spans every DeckPreview host, not just the always-on Playground.
 	const wasActiveRef = React.useRef(active);
 	React.useEffect(() => {
+		if (liveLayout) previewTrace(`active ${wasActiveRef.current}→${active}`);
 		const rising = active && !wasActiveRef.current;
 		const falling = !active && wasActiveRef.current;
 		wasActiveRef.current = active;
 		if (rising) schedulerRef.current?.schedule();
 		else if (falling) motionRef.current?.pause();
-	}, [active]);
+	}, [active, liveLayout]);
 
 	// #1164 — Retry after a failure: clear the failed flag and schedule a fresh render of the
 	// current sample (still backpressured through the scheduler). A persistent engine error will
