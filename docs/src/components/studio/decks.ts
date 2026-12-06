@@ -75,19 +75,18 @@ export const DECKS: StudioDeck[] = [
 	{
 		// The plan that follows the Q3 board ask, for the same fictional company: one metric
 		// (activation, 39% today, the Q3 funnel's 1,640 of 4,200), the bets on a quadrant, what
-		// stops to fund them, and a roadmap. Every agenda item has its slide. Its own theme
+		// stops to fund them alongside the Q3 ask's $2.4M, and a roadmap. Its own theme
 		// (laguna) and finish again show a deck that is not the Studio default.
 		id: 'product-strategy',
 		title: 'FY27 Product Strategy',
 		slides: [
 			`---\ntheme: laguna\nfinish: strata\nvenue: huddle\n---\n\n<!-- @meta{title} -->\n\n# FY27 Product Strategy\n\n\`Alder Systems · Product · Plan for FY27\`\n\nFix activation first. Then grow from the customers we have.`,
-			`<!-- @meta{agenda} -->\n\n## The plan in four parts.\n\n1. The one metric we will move\n2. Where the bets land\n3. What we stop doing\n4. What ships, quarter by quarter`,
-			`<!-- @meta{big-number} -->\n\n\`The one metric\`\n\n- 50%\n  - of trials activate within 14 days by the end of FY27, up from 39% today.`,
+			`<!-- @meta{big-number} -->\n\n\`The one metric\`\n\n- 50%\n  - of trials activate within 14 days by December 2027, up from 39%.`,
 			// Groups map to quadrants in order (top-left, top-right, bottom-left, bottom-right);
 			// each point's {effort, lift} must fall in its group's quadrant around the 5/5 split.
-			`<!-- @meta{quadrant} -->\n\n\`[{Effort, 0..10, 5}, {Activation lift, 0..10, 5}]\`\n\n## Two big builds and one quick win clear the bar.\n\n- Quick wins\n  - Starter templates \`{3, 7}\`\n  - In-app checklist \`{2, 6}\`\n- Build now\n  - Guided setup \`{6, 9}\`\n  - Data import wizard \`{7, 8}\`\n- Fill-ins\n  - Welcome email series \`{1, 3}\`\n- Not this year\n  - Mobile editor \`{8, 3}\`\n  - Custom branding \`{6, 2}\``,
-			`<!-- @meta{verdict-grid} -->\n\n## We stop two things to fund the one that matters.\n\n- On-prem edition\n  - [ ] Activation\n  - [-] Revenue\n  - [!] Team cost\n  - Stop: six customers, and a full team to maintain.\n- Custom report builder\n  - [ ] Activation\n  - [-] Revenue\n  - [!] Team cost\n  - Stop: 4% of accounts use it.\n- Guided setup\n  - [x] Activation\n  - [x] Revenue\n  - [x] Team cost\n  - Fund it with the two teams we free up.`,
-			`<!-- @meta{roadmap} -->\n\n## What ships, quarter by quarter.\n\n| Workstream | Q1 \`{Jan–Mar}\` | Q2 \`{Apr–Jun}\` | Q3 \`{Jul–Sep}\` | Q4 \`{Oct–Dec}\` |\n| --- | --- | --- | --- | --- |\n| Guided setup | [-] Pilot, 10% of trials | [ ] Every new trial | [ ] Team setup | [ ] Tune |\n| Starter templates | [-] Ten templates | [ ] Thirty, by industry | [ ] Team library | [ ] Tune |\n| Data import | [ ] Design | [ ] Spreadsheets | [ ] Live sources | [ ] Tune |`,
+			`<!-- @meta{quadrant} -->\n\n\`[{Effort, 0..10, 5}, {Activation lift, 0..10, 5}]\`\n\n## Two big builds and two quick wins clear the bar.\n\n- Quick wins\n  - Starter templates \`{3, 7}\`\n  - In-app checklist \`{2, 6}\`\n- Build now\n  - Guided setup \`{6, 9}\`\n  - Data import wizard \`{7, 8}\`\n- Fill-ins\n  - Welcome email series \`{1, 3}\`\n- Not this year\n  - Mobile editor \`{8, 3}\`\n  - Custom branding \`{6, 2}\``,
+			`<!-- @meta{verdict-grid} -->\n\n## We stop two things to fund activation.\n\n- On-prem edition\n  - [!] Activation\n  - [-] Revenue\n  - [!] Low cost\n  - Stop: six customers, and a full team to maintain.\n- Custom report builder\n  - [!] Activation\n  - [-] Revenue\n  - [!] Low cost\n  - Stop: 4% of accounts use it.\n- Guided setup\n  - [x] Activation\n  - [x] Revenue\n  - [-] Low cost\n  - Fund it: the $2.4M, plus the two teams we free up.`,
+			`<!-- @meta{roadmap} -->\n\n## Guided setup reaches every new trial by June.\n\n| Workstream | Q1 \`{Jan–Mar}\` | Q2 \`{Apr–Jun}\` | Q3 \`{Jul–Sep}\` | Q4 \`{Oct–Dec}\` |\n| --- | --- | --- | --- | --- |\n| Guided setup | [ ] Pilot with checklist | [ ] Every new trial | [ ] Team setup | [ ] 50% activation |\n| Starter templates | [ ] Ten templates | [ ] Thirty, by industry | [ ] Team library | [ ] In every trial |\n| Data import | [ ] Design | [ ] Spreadsheets | [ ] Live sources | [ ] In every trial |`,
 			`<!-- @meta{closing} -->\n\n## Activation first. Then growth.\n\n\`Next checkpoint · April 2027\``,
 		],
 	},
