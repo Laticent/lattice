@@ -237,13 +237,13 @@ import { BREAKS, DECK_PACES, SAMPLE_SLIDES } from '../../../lib/battuta-demo';
 					const seg = document.createElement('div');
 					seg.className = 'seg';
 					seg.dataset.i = String(i);
-					seg.style.flex = `${entry.lengthMs} 1 0`;
+					seg.style.flex = `${entry.length} 1 0`;
 					const lay = positionAt(ltt!.segments[i], 0);
-					const pct = (ms: number) => `${(ms / entry.lengthMs) * 100}%`;
-					if (lay.waitMs) {
+					const pct = (ms: number) => `${(ms / entry.length) * 100}%`;
+					if (lay.wait) {
 						const h = document.createElement('span');
 						h.className = 'hold';
-						h.style.width = pct(lay.waitMs);
+						h.style.width = pct(lay.wait);
 						seg.append(h);
 					}
 					lay.onsets.forEach((at, k) => {
@@ -314,7 +314,7 @@ import { BREAKS, DECK_PACES, SAMPLE_SLIDES } from '../../../lib/battuta-demo';
 				if (seg.kind === 'hold' || m.cueIndex < 0) {
 					const idle = document.createElement('span');
 					idle.className = 'idle';
-					idle.textContent = seg.kind === 'hold' ? 'This slide has no narration; it only holds.' : `Slide ${m.slide} arrives; the voice waits ${('holdMs' in seg ? seg.holdMs : 0).toLocaleString('en-US')} ms.`;
+					idle.textContent = seg.kind === 'hold' ? 'This slide has no narration; it only holds.' : `Slide ${m.slide} arrives; the voice waits ${('hold' in seg ? seg.hold : 0).toLocaleString('en-US')} ms.`;
 					cap.append(idle);
 					return;
 				}
@@ -334,7 +334,7 @@ import { BREAKS, DECK_PACES, SAMPLE_SLIDES } from '../../../lib/battuta-demo';
 				if (ticket !== built) return;
 				const fraction = duration ? now / duration : 0;
 				ltt = next;
-				duration = timeline(ltt).durationMs;
+				duration = timeline(ltt).duration;
 				now = Math.min(duration, fraction * duration);
 				cards.forEach((c, i) => {
 					const s = next.segments[i];

@@ -69,7 +69,7 @@ const runInPage = (ltt) =>
 		inner.speak = (text, o) => {
 			spokeAt.push({ text, at: performance.now() });
 			const h = speak(text, o);
-			const ms = inner.plan(text)?.durationMs ?? 0;
+			const ms = inner.plan(text)?.duration ?? 0;
 			return { cancel: h.cancel, done: h.done.then(() => new Promise((r) => setTimeout(r, ms * 0.3))) };
 		};
 		const narrate = ltt ? replayNarrator(ltt, inner) : inner;
@@ -150,7 +150,7 @@ check('validateLtt accepts the recording', validateLtt(rec.ltt).length === 0, va
 check('the recording is seekable and carries its screen', rec.ltt.seekable === true && rec.ltt.inputs.viewport?.w === 1440, JSON.stringify(rec.ltt.inputs.viewport));
 const acts = rec.ltt.segments.flatMap((s) => s.actions ?? []);
 check('the word cue became an action with its word', acts.length === 1 && acts[0].match === 'publish' && acts[0].target === '#publish', JSON.stringify(acts));
-check('the awaited act split the tour, and its wait was recorded', rec.ltt.segments.length === 2 && rec.ltt.segments[1].after === 'act' && rec.ltt.segments[1].waitedMs >= 390, `waitedMs ${rec.ltt.segments[1]?.waitedMs}`);
+check('the awaited act split the tour, and its wait was recorded', rec.ltt.segments.length === 2 && rec.ltt.segments[1].after === 'act' && rec.ltt.segments[1].waited >= 390, `waited ${rec.ltt.segments[1]?.waited}`);
 
 // The storyboard aligns the cursor's ARRIVAL with the word; the press follows, and the action runs
 // when the press is done. `stage.ts` `press` holds 480 ms at full motion, so the arrival is the

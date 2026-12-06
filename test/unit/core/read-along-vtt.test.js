@@ -13,22 +13,22 @@ const {
 // exercised below. (toVtt itself is covered by cadenza/vtt.test.ts.)
 
 // A two-word cue: "Revenue grew." spanning [start, end], the second word karaoke-timed.
-function cue(display, startMs, endMs, words) {
-	return { display, startMs, endMs, words };
+function cue(display, start, end, words) {
+	return { display, start, end, words };
 }
-function track(durationMs, cues) {
-	return { durationMs, cues };
+function track(duration, cues) {
+	return { duration, cues };
 }
 const slide0 = track(1800, [
 	cue('Revenue grew.', 0, 1800, [
-		{ display: 'Revenue', spoken: 'Revenue', startMs: 0, endMs: 900, charOffset: 0 },
-		{ display: 'grew.', spoken: 'grew.', startMs: 900, endMs: 1800, charOffset: 8 },
+		{ display: 'Revenue', spoken: 'Revenue', start: 0, end: 900, charOffset: 0 },
+		{ display: 'grew.', spoken: 'grew.', start: 900, end: 1800, charOffset: 8 },
 	]),
 ]);
 const slide1 = track(1000, [
 	cue('We shipped.', 0, 1000, [
-		{ display: 'We', spoken: 'We', startMs: 0, endMs: 400, charOffset: 0 },
-		{ display: 'shipped.', spoken: 'shipped.', startMs: 400, endMs: 1000, charOffset: 3 },
+		{ display: 'We', spoken: 'We', start: 0, end: 400, charOffset: 0 },
+		{ display: 'shipped.', spoken: 'shipped.', start: 400, end: 1000, charOffset: 3 },
 	]),
 ]);
 
@@ -54,8 +54,8 @@ test('readAlongToVtt: one deck-level file, later slides offset by prior duration
 test('readAlongToVtt: input tracks are not mutated (pure)', () => {
 	const readAlong = { slides: [{ index: 0, track: slide0 }, { index: 1, track: slide1 }] };
 	readAlongToVtt(readAlong);
-	assert.equal(slide1.cues[0].startMs, 0, 'slide1 cue start unchanged');
-	assert.equal(slide1.cues[0].words[1].startMs, 400, 'slide1 word start unchanged');
+	assert.equal(slide1.cues[0].start, 0, 'slide1 cue start unchanged');
+	assert.equal(slide1.cues[0].words[1].start, 400, 'slide1 word start unchanged');
 });
 
 test('readAlongToVttParts: per-slide, slide-relative (each starts at 0)', () => {
@@ -83,7 +83,7 @@ test('slides without a track are skipped; sorted by index; empty → header only
 // NOT the failure the 2026-09-20 audit described. It said a NaN time serializes as
 // `NaN:NaN:NaN.NaN`; `formatTimestamp` was hardened in the same PR and clamps to zero,
 // so that is stale. What actually happens is quieter and worse, and is measured below:
-// `readAlongToVtt` accumulates `offset += track.durationMs`, so ONE slide with a
+// `readAlongToVtt` accumulates `offset += track.duration`, so ONE slide with a
 // non-finite duration collapses every LATER slide to `00:00:00.000 --> 00:00:00.000` in
 // a perfectly valid file. Reachable: `suono/stage.ts:291` computes
 // `(buffer.duration || 0) * 1000`. `validateTrack` shipped as the answer and had no caller.
@@ -92,8 +92,8 @@ test('slides without a track are skipped; sorted by index; empty → header only
 function brokenTrack(bad) {
 	return track(1800, [
 		cue('Revenue grew.', 0, bad, [
-			{ display: 'Revenue', spoken: 'Revenue', startMs: 0, endMs: 900, charOffset: 0 },
-			{ display: 'grew.', spoken: 'grew.', startMs: 900, endMs: bad, charOffset: 8 },
+			{ display: 'Revenue', spoken: 'Revenue', start: 0, end: 900, charOffset: 0 },
+			{ display: 'grew.', spoken: 'grew.', start: 900, end: bad, charOffset: 8 },
 		]),
 	]);
 }
@@ -120,7 +120,7 @@ test('readAlongToVtt: ONE non-finite duration does not collapse every LATER slid
 	// THE MEASURED DEFECT. Unguarded, `offset += NaN` makes the running sum NaN, and
 	// `formatTimestamp` clamps each poisoned time to zero — so slides 2 and 3 both come
 	// out `00:00:00.000 --> 00:00:00.000` in a file that parses perfectly.
-	const nanDuration = { durationMs: Number.NaN, cues: slide1.cues };
+	const nanDuration = { duration: Number.NaN, cues: slide1.cues };
 	const vtt = readAlongToVtt({
 		slides: [{ index: 0, track: nanDuration }, { index: 1, track: slide1 }, { index: 2, track: slide0 }],
 	});
@@ -142,8 +142,8 @@ test('readAlongToVtt: an OUT-OF-ORDER track is dropped too — the cursor cannot
 	// Not a NaN, so it serializes into perfectly well-formed text — and then `makeCursor`'s
 	// binary search returns null at every probe and the highlight goes permanently dark.
 	const outOfOrder = track(2000, [
-		cue('Second.', 1000, 2000, [{ display: 'Second.', spoken: 'Second.', startMs: 1000, endMs: 2000, charOffset: 0 }]),
-		cue('First.', 0, 1000, [{ display: 'First.', spoken: 'First.', startMs: 0, endMs: 1000, charOffset: 0 }]),
+		cue('Second.', 1000, 2000, [{ display: 'Second.', spoken: 'Second.', start: 1000, end: 2000, charOffset: 0 }]),
+		cue('First.', 0, 1000, [{ display: 'First.', spoken: 'First.', start: 0, end: 1000, charOffset: 0 }]),
 	]);
 	const found = readAlongProblems({ slides: [{ index: 0, track: outOfOrder }] });
 	assert.match(found[0]?.problems.join(' ') ?? '', /out of order|before cue/);
@@ -160,8 +160,8 @@ test('a sound deck is byte-identical to what it was before validation was added'
 });
 
 test('readAlongToVtt: the greeting leads and the closing follows; the per-slide parts carry neither', () => {
-	const hello = track(700, [cue('Hello.', 0, 700, [{ display: 'Hello.', spoken: 'Hello.', startMs: 0, endMs: 700, charOffset: 0 }])]);
-	const thanks = track(500, [cue('Thanks.', 0, 500, [{ display: 'Thanks.', spoken: 'Thanks.', startMs: 0, endMs: 500, charOffset: 0 }])]);
+	const hello = track(700, [cue('Hello.', 0, 700, [{ display: 'Hello.', spoken: 'Hello.', start: 0, end: 700, charOffset: 0 }])]);
+	const thanks = track(500, [cue('Thanks.', 0, 500, [{ display: 'Thanks.', spoken: 'Thanks.', start: 0, end: 500, charOffset: 0 }])]);
 	const readAlong = { slides: [{ index: 0, track: slide0 }, { index: 1, track: slide1 }], bookends: { greeting: { track: hello }, closing: { track: thanks } } };
 	const vtt = readAlongToVtt(readAlong);
 	assert.match(vtt, /00:00:00\.000 --> 00:00:00\.700\nHello\./);

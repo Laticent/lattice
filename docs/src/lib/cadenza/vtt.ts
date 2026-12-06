@@ -52,10 +52,10 @@ export function toVtt(track: CaptionTrack): string {
   const out = ['WEBVTT', ''];
   for (const cue of track.cues) {
     if (!cue.words.length) continue;
-    out.push(`${formatTimestamp(cue.startMs)} --> ${formatTimestamp(cue.endMs)}`);
+    out.push(`${formatTimestamp(cue.start)} --> ${formatTimestamp(cue.end)}`);
     let line = escapeCueText(cue.words[0].display);
     for (let i = 1; i < cue.words.length; i++) {
-      line += ` <${formatTimestamp(cue.words[i].startMs)}>${escapeCueText(cue.words[i].display)}`;
+      line += ` <${formatTimestamp(cue.words[i].start)}>${escapeCueText(cue.words[i].display)}`;
     }
     out.push(line, '');
   }
@@ -68,7 +68,7 @@ export function toSrt(track: CaptionTrack): string {
   track.cues.forEach((cue, i) => {
     if (!cue.words.length) return;
     blocks.push(
-      `${i + 1}\n${formatTimestamp(cue.startMs, true)} --> ${formatTimestamp(cue.endMs, true)}\n${escapeCueText(cue.display)}\n`,
+      `${i + 1}\n${formatTimestamp(cue.start, true)} --> ${formatTimestamp(cue.end, true)}\n${escapeCueText(cue.display)}\n`,
     );
   });
   return blocks.join('\n');

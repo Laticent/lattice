@@ -69,7 +69,7 @@ import { buildTrack, makeReader, toVtt } from '@laticent/cadenza';
 
 // 1. Text in, timed words out. No audio needed.
 const track = buildTrack('Revenue grew to $4.2M. We beat plan by eight points.', { pace: 'moderate' });
-// track.durationMs is 4685. "$4.2M." is timed as "four point two million dollars."
+// track.duration is 4685. "$4.2M." is timed as "four point two million dollars."
 
 // 2. Highlight the word being said, driven by any clock you choose.
 const reader = makeReader({
@@ -109,7 +109,7 @@ Anywhere text needs timing, with or without audio:
 - **Read-along e-books and language apps** that highlight each word as a recording or a synthetic voice reads it.
 - **Caption files from a script**: a `.vtt` or `.srt` for a video, before you have the final recording.
 - **Text-to-speech front ends**: `toSpokenText` turns "$4.2M" or "18.5%" into words a speech engine reads correctly.
-- **Script timing**: how long will this passage take to say at a relaxed pace? `buildTrack(…).durationMs` answers.
+- **Script timing**: how long will this passage take to say at a relaxed pace? `buildTrack(…).duration` answers.
 - **Accessible silent read-along**: a highlight that moves at reading pace, with no audio at all.
 
 ## How Lattice uses it

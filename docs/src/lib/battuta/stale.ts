@@ -27,8 +27,8 @@ export interface LttStale {
 function holdsMeasured(seg: LttSegment): boolean {
 	if (seg.kind === 'hold') return false;
 	if (seg.basis === 'measured') return true;
-	if (seg.kind === 'stretch' && typeof seg.waitedMs === 'number') return true;
-	return !!seg.audio?.clips?.some((c) => typeof c.measuredMs === 'number');
+	if (seg.kind === 'stretch' && typeof seg.waited === 'number') return true;
+	return !!seg.audio?.clips?.some((c) => typeof c.measured === 'number');
 }
 
 /**
