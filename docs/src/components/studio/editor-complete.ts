@@ -3,7 +3,7 @@ import { altFromAssetName } from '@/lib/photo-alt';
 import { PACE_NAMES } from '@/lib/resolve-pace';
 import { contextSources } from '@/playground/context-sources.js';
 import { DATA_SOURCE_COMPONENTS } from '@/playground/data-source-components.js';
-import { classDirectiveCompletion, classTokenResult, deckSplit, recordCompletion, recordOptions, slideBodyAfter, slideClassAt } from '@/playground/slide-context.js';
+import { deckSplit, recordCompletion, recordResult, slideBodyAfter, slideClassAt } from '@/playground/slide-context.js';
 import { CHART_FINISH_AXES } from '../../lib/chart-finish-words';
 import { FRONT_MATTER_KEYS, OFFERED_SETTINGS } from '../../lib/front-matter-keys';
 import { AGENDA_AXIS_ORDER, agendaWords } from './agenda';
@@ -15,7 +15,7 @@ import { SPECTRUM_KEY_AXES } from './spectrum-keys';
 import { STUDIO_LANGUAGES } from './studio-language';
 
 // Studio editor autocomplete — context-aware completion for the three things an
-// author types most: the component on a `_class:` line, a front-matter directive
+// author types most: the component in a slide record, a front-matter directive
 // key, and a fenced-block language. Driven by the SAME catalog the insert palette
 // uses (passed in from the page), so the suggestions never drift from the engine.
 // Pure factory: returns a CodeMirror CompletionSource; no DOM, unit-testable.
@@ -36,7 +36,7 @@ export type CompletionComponent = {
 	modifierUsage?: Record<string, number>;
 };
 
-// The slice of the lint vocab the `_class:` completion reads (lib/authoring/lint.js).
+// The slice of the lint vocab the record's class completion reads (lib/authoring/lint.js).
 export type CompletionVocab = {
 	modifierGroups?: { name: string; label: string; tokens: string[]; exclusive?: boolean; axes?: string[][]; follows?: Record<string, string[]>; offer?: boolean; surface?: string | Record<string, string> }[];
 	exclusiveAxes?: Record<string, string[]>;
@@ -249,7 +249,7 @@ export type AssetChoice = { name: string; scope: string; width: number; height: 
 export { altFromAssetName };
 
 /** Is the slide the cursor line sits on a `collage`? Asks the shared reader for the class in force on the cursor's
- *  slide (`slideClassAt`, a `_class` comment or a record's `layout`), the one the class completion reads. A collage's
+ *  slide (`slideClassAt`, its record's `layout`), the one the class completion reads. A collage's
  *  body is a list of photos, so a bare list item there is a photo. */
 export function inCollageSlide(lineText: (n: number) => string, lineNumber: number): boolean {
 	return /\bcollage\b/.test(slideClassAt(lineText, lineNumber)?.tokens.join(' ') ?? '');
@@ -272,7 +272,7 @@ const WORD = /^[\w-]*$/;
 /**
  * Completion inside a spark (`` `~{12 14, `` ``) or a pill (`` `{LABEL, `` ``) — after a comma in
  * the record still being typed, so before its closing brace — by POSITION like the
- * `_class:` line (slide-context.js classTokenResult): the menu holds only the NEXT open axis —
+ * record's class value (slide-context.js classTokenResult): the menu holds only the NEXT open axis —
  * a type, then a size, then a color … — and only the words the kernel accepts there. When what
  * the author types matches none of those (`c3` while types are showing), it widens to every
  * valid word, grouped by axis; `validFor` switches on that keystroke, the same way.
@@ -384,12 +384,12 @@ export function makeStudioCompletion(
 	// Opt-in vocabularies (existing callers omit → unchanged behavior):
 	//   modifiers — the universal/base modifier tokens valid on any slide (`dark`,
 	//     `light`, `numbered`, `quiet`, `tone-*`, …), from the shared lint vocabulary
-	//     so they can't drift; offered on `_class:` and the deck-wide `class:` value.
+	//     so they can't drift; offered on a record's class value and the deck-wide `class:` value.
 	//   palettes  — theme names (built-in + saved), offered as `theme:` FM values.
 	//   registers — key → accepted values for every fixed-vocabulary FM key
 	//     (`registerValueLists(lintVocab)`), offered on a top-level `key:` line.
 	//   vocab     — the lint vocab's modifier registry; drives the positional
-	//     `_class:` completion (falls back to the flat `modifiers` list).
+	//     record class completion (falls back to the flat `modifiers` list).
 	//   inlineNext — what may come next in a spark or pill (lint-core's
 	//     `inlineCodeCompletions`, read from the kernels), offered after `` `~{…, `` or
 	//     `` `{LABEL, ``. Null until the lazy lint core arrives; the menu stays closed till then.
@@ -399,11 +399,11 @@ export function makeStudioCompletion(
 	// `atrium`; the engine adds the prefix) PLUS the user's saved finishes, which
 	// carry their `finish-<slug>` prefix so the deck names them consistently.
 	const finishOptions: Completion[] = finishValues.map((f) => ({ label: f, type: 'constant', detail: 'finish' }));
-	// The `_class:` slide-level CLASS vocabulary — every finish as its `finish-<x>`
-	// class (`_class: closing finish-brand`). Built-ins gain the prefix upstream;
+	// The slide-level CLASS vocabulary — every finish as its `finish-<x>`
+	// class (`@meta{closing, class=finish-brand}`). Built-ins gain the prefix upstream;
 	// saved finishes already carry it. Offered alongside the component names.
 	const classFinishOptions: Completion[] = finishClasses.map((f) => ({ label: f, type: 'constant', detail: 'finish' }));
-	// Universal/base modifiers offered on any `_class:` / `class:` line — `dark`,
+	// Universal/base modifiers offered on any record class value or `class:` line — `dark`,
 	// `light`, and the rest of the cross-component vocabulary. Deduped + sorted so
 	// the menu is stable regardless of the source order.
 	const modifierOptions: Completion[] = [...new Set(opts.modifiers || [])].sort().map((m) => ({ label: m, type: 'keyword', detail: 'modifier' }));
@@ -436,27 +436,6 @@ export function makeStudioCompletion(
 		const inline = inlineCodeCompletion(before, opts.inlineNext ?? null);
 		if (inline) return { from: context.pos - inline.typed.length, options: inline.options, validFor: inline.validFor, ...(inline.filter === false ? { filter: false } : {}) };
 
-		// 1. A `_class:` directive token, completed by POSITION like a shell command
-		// line: the first word is a component, and every later word is only what THAT
-		// component accepts — its variants, its family modifiers, the modifier groups
-		// whose surface it has, finishes last — minus anything an earlier word already
-		// settled (slide-context.js classTokenOptions; the manifest drives it).
-		const spot = classDirectiveCompletion(before);
-		if (spot) {
-			// The default look is the component with nothing after it, so a bare space
-			// opens NO menu: an Enter there must stay a newline, never a pick of the
-			// highlighted variant. The menu opens on the first letter, or on Ctrl-Space.
-			if (!spot.typed && !context.explicit) return null;
-			// The slide's own content (a table, a heading, a blockquote below this line)
-			// widens and reorders what is offered.
-			const doc = context.state.doc;
-			const split = deckSplit(doc.sliceString(0, Math.min(doc.length, 4000)));
-			const slideText = slideBodyAfter((n: number) => doc.line(n).text, doc.lines, line.number, { split });
-			const { options, validFor } = classTokenResult(spot, components, classVocab, { ...classExtra, slideText });
-			if (!options.length) return null;
-			return { from: line.from + spot.from, options: options as Completion[], validFor };
-		}
-
 		// 1a. Inside a slide RECORD (`<!-- @meta{layout=cards, footer=Q3} -->`, record note step 3): a field name after `{` or
 		// `, `, a value after `field=` (a component for `layout`, its variants for `variant`, the class grammar for
 		// `class`, a register's own words for the rest). The same kernel as the Playground's (slide-context.js).
@@ -466,9 +445,9 @@ export function makeStudioCompletion(
 			const doc = context.state.doc;
 			const split = deckSplit(doc.sliceString(0, Math.min(doc.length, 4000)));
 			const slideText = slideBodyAfter((n: number) => doc.line(n).text, doc.lines, line.number, { split });
-			const options = recordOptions(rec, components, classVocab, { ...classExtra, slideText });
+			const { options, validFor } = recordResult(rec, components, classVocab, { ...classExtra, slideText });
 			if (!options.length) return null;
-			return { from: line.from + rec.from, options: options as Completion[], validFor: /^[\w-]*$/ };
+			return { from: line.from + rec.from, options: options as Completion[], validFor };
 		}
 
 		// 1a2. A FIELD of a `terms:` entry — `pronounce`, `expansion`, `definition` — on a child line under
@@ -489,7 +468,7 @@ export function makeStudioCompletion(
 
 		// 1b. The deck-wide `class:` front-matter VALUE — the same modifier vocabulary
 		// (+ finish classes), so `class: dark` / `class: light` / `class: no-progress`
-		// complete deck-wide, mirroring the per-slide `_class:` line above.
+		// complete deck-wide, mirroring a slide record's class value above.
 		if ((modifierOptions.length || classFinishOptions.length) && /^[ \t]*class:[ \t]*[\w\s-]*$/.test(before) && inFrontMatter(context.state.doc.toString(), context.pos)) {
 			const word = context.matchBefore(/[\w-]*/);
 			return { from: word ? word.from : context.pos, options: [...modifierOptions, ...classFinishOptions], validFor: /^[\w-]*$/ };
