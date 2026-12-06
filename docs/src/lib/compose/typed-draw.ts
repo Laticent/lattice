@@ -39,7 +39,8 @@ export function typedReady(kind: TypedKind, plugin?: string): boolean {
 }
 
 const waiting = new Set<() => void>();
-let requested = false;
+// Keyed by plugin, so a request for one plugin's library never stands in for another's (the inversion review on #3864).
+const requested = new Set<string>();
 
 /** Start loading what a draw needs (once) and call `cb` when it is ready. Returns the unsubscribe. A load that fails leaves the source drawn. */
 export function onTypedReady(kind: TypedKind, cb: () => void, plugin?: string): () => void {
@@ -49,8 +50,8 @@ export function onTypedReady(kind: TypedKind, cb: () => void, plugin?: string): 
 	}
 	waiting.add(cb);
 	const rule = typedRule(kind, plugin);
-	if (!requested && rule) {
-		requested = true;
+	if (rule && !requested.has(rule.plugin)) {
+		requested.add(rule.plugin);
 		const libraries = libraryOf(rule.plugin);
 		Promise.all(libraries.map((l) => ensurePluginLibrary(l)))
 			.then(
@@ -70,7 +71,7 @@ export function onTypedReady(kind: TypedKind, cb: () => void, plugin?: string): 
 				waiting.clear();
 			})
 			.catch(() => {
-				requested = false; // a later node tries again
+				requested.delete(rule.plugin); // a later node tries again
 			});
 	}
 	return () => waiting.delete(cb);
@@ -94,5 +95,5 @@ export function drawTyped(kind: TypedKind, body: string, plugin?: string): Docum
 /** A test seam: forget the load state. */
 export function resetTypedDrawForTests(): void {
 	waiting.clear();
-	requested = false;
+	requested.clear();
 }

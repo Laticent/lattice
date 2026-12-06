@@ -512,6 +512,14 @@ function renderAssets(ordered) {
       const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /\.woff2?$/.test(f)).sort() : [];
       faces = files.length ? files.reduce((pre, f) => { let i = 0; while (i < pre.length && pre[i] === f[i]) i += 1; return pre.slice(0, i); }) : '';
       if (faces.length < 4) throw new Error(`plugin "${m.name}": the fonts in ${path.relative(ROOT, dir)} share no file-name prefix of four characters or more, so the Studio cannot tell its faces from a theme's`);
+      // A prefix one of the host's own face files also starts with would strip or re-point that face in every preview
+      // (the inversion review on #3864): refused by name.
+      const hostFaces = ['text-faces', 'symbol-faces', 'icon-faces', 'emoji-faces'].flatMap((f) => {
+        const mod = require(path.join(ROOT, 'lib', 'fonts', `${f}.js`));
+        return Object.values(mod).filter(Array.isArray).flat().map((r) => r?.file).filter((x) => typeof x === 'string');
+      });
+      const clash = hostFaces.find((f) => f.toLowerCase().startsWith(faces.toLowerCase()));
+      if (clash) throw new Error(`plugin "${m.name}": its font prefix "${faces}" also starts the host's own face file "${clash}", so the Studio would treat a theme face as the plugin's`);
     }
     assets.push({ plugin: m.name, styles: (m.assets.styles || []).map(staged), fonts: m.assets.fonts ? staged(m.assets.fonts) : null, faces, when: m.assets.when, marks: m.assets.marks || [], library: m.assets.library ?? null, script: m.assets.library ? `lattice-${m.assets.library}.js` : null });
   }

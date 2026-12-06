@@ -25,6 +25,10 @@ test('a display block is its lines, in a list item too, and an unclosed opener i
   assert.deepEqual(opaqueBlockLines('a\n\n$$\nx\n$$\n'), [[2, 5, 'math']]);
   assert.deepEqual(opaqueBlockLines('- $$\n  y\n  $$\n'), [[0, 3, 'math']]);
   assert.deepEqual(opaqueBlockLines('$$ no closer\n\ntext\n'), []);
+  // A `$$` that cannot open a block is inline math across lines, as the render draws it: its lines are opaque too.
+  assert.deepEqual(opaqueBlockLines('para\n$$\nx = 1\n$$\n'), [[1, 4, 'math']]);
+  assert.deepEqual(opaqueBlockLines('1. a\n   $$\n   x = 1\n   $$\n'), [[1, 4, 'math']]);
+  assert.deepEqual(opaqueBlockLines('$5 and\n$6 more\n'), []);
 });
 
 test('every inline range is a span the engine typesets, over every line of the shipped decks', async () => {
