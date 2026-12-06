@@ -4359,7 +4359,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// copy: engineering/decisions/2026-07-02-workspace-backup.md.
 	React.useEffect(() => {
 		// Loaded here, not imported: it is off the startup bundle (docs/route-budget.json, studio eagerJsGz).
-		const warn = loadDeckList().some((d) => loadSource(d.id) != null);
+		// Words of their own: a new deck stores '' (not null), and an empty deck is nothing to lose yet.
+		const warn = loadDeckList().some((d) => !!loadSource(d.id)?.trim());
 		void import('./storage-durability').then((m) => m.askToKeepStorage({ warn })).catch(() => {});
 		// (3) Library photos and videos move into the storage vault once, behind one automatic backup, or back out
 		// on the undo path (media-vault-move.ts `settleMediaStorage`). Off the boot path: it waits for an idle moment, and every photo still reads
