@@ -66,6 +66,20 @@ describe('studioNamesPlugin', () => {
     }
   });
 
+  test('a snake_case spelling counts: a name after an underscore, as well as before one', () => {
+    plant('docs/src/components/studio/snake.ts', [
+      'const a = render_mermaid;', // 1 mermaid: a name AFTER an underscore
+      'const b = mermaid_ready;', // 2 mermaid: before one (counted already)
+      'const c = has_katex_css;', // 1 katex: between two
+      'const d = MERMAID_READY;', // 3 mermaid: the upper-case spelling
+    ].join('\n'));
+    try {
+      assert.deepEqual(studioPluginNameCounts(tmp)['docs/src/components/studio/snake.ts'], { katex: 1, mermaid: 3 });
+    } finally {
+      fs.rmSync(path.join(tmp, 'docs'), { recursive: true, force: true });
+    }
+  });
+
   test('a catalog file is not counted', () => {
     const catalog = Object.keys(STUDIO_NAMES_CATALOGS)[0];
     plant(catalog, "export const link = 'mermaid';\n");

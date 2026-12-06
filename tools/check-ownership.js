@@ -8483,6 +8483,9 @@ function studioPluginNameCounts(root = ROOT) {
       `(?<![\\w$])(?:${alt(camels)})(?=[A-Z0-9_$])`,
       `(?<=[a-z0-9_$])(?:${alt(words)})(?![a-z])`,
       `(?<![A-Za-z0-9])(?:${alt(all.map(upper))})(?![A-Za-z])`,
+      // snake_case: an underscore is a separator, so `render_mermaid` and `has_katex_css` count, and a hyphenated
+      // name written with underscores (`function_plot`) too. The first shape treats `_` as a word character.
+      `(?<![A-Za-z0-9$-])(?:${alt([...all, ...all.map((n) => n.replace(/-/g, '_'))])})(?![A-Za-z0-9-])`,
       ...(loneWords.length ? [`(?<![\\w$-])(?:${alt(loneWords)})(?![\\w-])`] : []),
     ].join('|'), 'y');
     return { name, re };
