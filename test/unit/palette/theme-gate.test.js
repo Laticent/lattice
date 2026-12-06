@@ -52,10 +52,12 @@ const rules = r => errors(r).map(f => f.rule);
  * A minimal self-contained theme: every contract token at `:root`, plus a header. Gray, except where the two contrast
  * rules (spec/THEME-1.0.md §4.3) need a pair to read: a white page, deep category solids under white, black ink on a
  * gray pale color or ramp step, a black text tier on the page, and a light "no data" fill each ramp's gray steps and
- * the page stand off.
+ * the page stand off. The diverging ramp's two ends are hues, at the gray's lightness, so the probe is an ordinary
+ * two-hue theme and owes no diverging marks (§4.1); a gray ramp's cases build their own.
  */
 const probeValue = (n) => (n === 'bg' || n === 'on-mark' || n === 'on-cat' ? '#FFFFFF'
   : n === 'seq-empty' || n === 'div-empty' ? '#D0D0D0'
+  : n === 'div-1' ? '#5E87C7' : n === 'div-9' ? '#C26F5A'
   // Every solid is deep under the white ink, and stands off the white page (Rule 1): the categories, the neutral and the
   // status fills in both intensities.
   : /^cat-\d+$/.test(n) || n === 'cat-neutral' || /^(pass|warn|fail|info|mute)-mark(-vivid)?$/.test(n) ? '#1F3A93'
@@ -499,11 +501,20 @@ describe('theme gate — a composing theme is measured against what it inherits'
 describe('theme gate — the diverging marks (spec/THEME-1.0.md §4.1, §4.3 Rule 2)', () => {
   // The probe's ramp steps are #808080; a mark ink is measured only where the theme names one.
   const marks = (ink) => [1, 2, 3, 4, 6, 7, 8, 9].map((n) => `  --div-${n}-mark: ${ink};`).join('\n');
-  const themed = (ink) => fullTheme().replace(/\n}\n$/, `\n${marks(ink)}\n}\n`);
+  // A gray diverging ramp: both ends the probe's gray.
+  const gray = (extra = '') => fullTheme('', { 'div-1': '#808080', 'div-9': '#808080' }).replace(/\n}\n$/, `\n${extra}\n}\n`);
+  const themed = (ink) => gray(marks(ink));
   const markFindings = (r) => r.findings.filter((f) => /--div-\d-mark/.test(f.message));
 
-  test('a theme with no marks is not asked for them (a theme with two hues names none)', () => {
+  test('a theme with two hues and no marks is not asked for them', () => {
     assert.deepEqual(markFindings(gateThemeCss(fullTheme())), []);
+    assert.deepEqual(gateThemeCss(fullTheme()).findings.filter((f) => f.rule === 'missing-mark'), []);
+  });
+
+  test('failing arm: a gray ramp that names no mark ink is an error (§4.1 MUST)', () => {
+    const r = gateThemeCss(gray());
+    assert.ok(r.findings.some((f) => f.rule === 'missing-mark' && f.level === 'error'), JSON.stringify(r.findings.map((f) => f.rule)));
+    assert.deepEqual(gateThemeCss(themed('#3A3A3A')).findings.filter((f) => f.rule === 'missing-mark'), []);
   });
 
   test('a mark at 2:1 or more on its step passes', () => {

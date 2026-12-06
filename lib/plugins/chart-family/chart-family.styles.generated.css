@@ -1196,6 +1196,40 @@ figure.chart-finish-etch :where(:is(.map-region--on, .map-region--div, .map-figu
   vector-effect: non-scaling-stroke !important;
 }
 
+/* DIVERGING MARKS — the ink of the step the finish paints. */
+section.chart-finish-etch :where(.div-marks[data-div-marks="1"]),
+figure.chart-finish-etch :where(.div-marks[data-div-marks="1"]) {
+  stroke: var(--div-3-mark) !important;
+}
+section.chart-finish-etch :where(.div-marks[data-div-marks="2"]),
+figure.chart-finish-etch :where(.div-marks[data-div-marks="2"]) {
+  stroke: var(--div-3-mark) !important;
+}
+section.chart-finish-etch :where(.div-marks[data-div-marks="3"]),
+figure.chart-finish-etch :where(.div-marks[data-div-marks="3"]) {
+  stroke: var(--div-4-mark) !important;
+}
+section.chart-finish-etch :where(.div-marks[data-div-marks="7"]),
+figure.chart-finish-etch :where(.div-marks[data-div-marks="7"]) {
+  stroke: var(--div-6-mark) !important;
+}
+section.chart-finish-etch :where(.div-marks[data-div-marks="8"]),
+figure.chart-finish-etch :where(.div-marks[data-div-marks="8"]) {
+  stroke: var(--div-7-mark) !important;
+}
+section.chart-finish-etch :where(.div-marks[data-div-marks="9"]),
+figure.chart-finish-etch :where(.div-marks[data-div-marks="9"]) {
+  stroke: var(--div-7-mark) !important;
+}
+section.chart-finish-tone :where(.div-marks[data-div-marks="1"]),
+figure.chart-finish-tone :where(.div-marks[data-div-marks="1"]) {
+  stroke: var(--div-2-mark) !important;
+}
+section.chart-finish-tone :where(.div-marks[data-div-marks="9"]),
+figure.chart-finish-tone :where(.div-marks[data-div-marks="9"]) {
+  stroke: var(--div-8-mark) !important;
+}
+
 /* TOWER SHARE FIGURE — the ink curated for a text-bearing body. */
 @supports (color: color(from light-dark(red, red) xyz-d65 calc(0.95047 * clamp(0, (0.1791 - y) * 1000000, 1)) clamp(0, (0.1791 - y) * 1000000, 1) calc(1.08883 * clamp(0, (0.1791 - y) * 1000000, 1)))) {
 section:is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone) :where(.tower-share-value:is([data-hue="1"], [data-hue="2"], [data-hue="3"], [data-hue="4"], [data-hue="5"], [data-hue="6"], [data-hue="7"], [data-hue="8"])),

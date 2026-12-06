@@ -273,22 +273,21 @@ describe('the diverging marks on a chart (lib/plugins/chart-family/shared/diverg
     assert.ok(marked >= offMiddle, 'every cell off the middle carries its marks');
   });
 
-  test('the key shows each band\'s marks, as many as a cell holds', () => {
+  test('every cell holds the same marks; the key shows them, at most four slots each way', () => {
     const html = render(['heatmap', 'diverging', 'scale'], DENSE);
-    const count = (t) => (t.attrs.d.match(/M/g) || []).length;
-    const byStep = new Map();
-    for (const t of marks(html)) {
-      const n = count(t);
-      const s = t.attrs['data-div-marks'];
-      if (!byStep.has(s)) byStep.set(s, new Set());
-      byStep.get(s).add(t.attrs['data-div-marks'] === '5' ? 0 : (t.attrs.d.includes('V') ? n / 2 : n));
-    }
-    for (const [s, sizes] of byStep) assert.equal(sizes.size, 1, `step ${s}: the key swatch and its cells hold different counts (${[...sizes]})`);
+    const count = (t) => (t.attrs.d.match(/M/g) || []).length / (t.attrs.d.includes('V') ? 2 : 1);
+    const cellMarks = marks(html).filter((t) => 'data-mark-for' in t.attrs);
+    const swatchMarks = marks(html).filter((t) => !('data-mark-for' in t.attrs));
+    assert.equal(new Set(cellMarks.map(count)).size, 1, 'one count for every cell');
+    assert.ok(swatchMarks.length > 0, 'the key draws marks');
+    assert.ok(swatchMarks.every((t) => count(t) >= 2 && count(t) <= 8), `a swatch holds 2 to 8 marks (${swatchMarks.map(count)})`);
   });
 
-  test('failing arm: a grid printing some numbers and dropping others is caught', () => {
-    const mixed = render(['heatmap', 'diverging'], DENSE).replace('</svg>', '<text class="heatmap-value">+1</text></svg>');
-    assert.ok(values(mixed).length > 0 && marks(mixed).length > 0, 'a mixed grid shows numbers beside marks');
+  test('a cell\'s marks name the cell, so they dim with it on hover', () => {
+    const html = render(['heatmap', 'diverging'], DENSE);
+    const cellIds = new Set(tagsOf(html, 'rect').filter((t) => t.attrs.class === 'heatmap-cell').map((t) => t.attrs['data-mark']));
+    const named = marks(html).filter((t) => 'data-mark-for' in t.attrs);
+    assert.ok(named.length > 0 && named.every((t) => cellIds.has(t.attrs['data-mark-for'])));
   });
 
   test('a diverging map marks every region off the middle, never the middle, and its key swatches the same', () => {
@@ -297,6 +296,8 @@ describe('the diverging marks on a chart (lib/plugins/chart-family/shared/diverg
     const steps = marks(html).map((t) => t.attrs['data-div-marks']);
     for (const s of ['9', '1', '3']) assert.ok(steps.filter((x) => x === s).length >= 2, `step ${s}: a region and its swatch`);
     assert.ok(!steps.includes('5'), 'Ohio, at the middle, has no marks');
+    const regionIds = new Set(tagsOf(html, 'path').filter((t) => (t.attrs.class || '').includes('map-region--div')).map((t) => t.attrs['data-mark']));
+    assert.ok(marks(html).filter((t) => 'data-mark-for' in t.attrs).every((t) => regionIds.has(t.attrs['data-mark-for'])), 'a region\'s marks name it');
   });
 
   test('the venue grows a map\'s marks to keep their size at the back row', () => {
@@ -310,5 +311,39 @@ describe('the diverging marks on a chart (lib/plugins/chart-family/shared/diverg
     const html = map.buildMap(m, 'diverging', ['map', 'us', 'diverging']);
     assert.ok(html.includes('>\u22126<'), 'the key prints −6');
     assert.ok(!html.includes('>-6<'), 'no hyphen before the 6');
+  });
+});
+
+describe('the diverging marks beyond the grid', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const bar = require('../../../lib/plugins/chart-family/kinds/bar/bar.transform');
+  const { keySvg } = require('../../../lib/plugins/chart-family/shared/legend-svg-key');
+  const marks = (html) => tagsOf(html, 'path').filter((t) => t.attrs.class === 'div-marks');
+
+  test('a diverging bar chart\'s key marks its two sides, which a gray theme paints one gray', () => {
+    // A tornado: two series of signed values, keyed by side.
+    const nested = (g) => g.map(([l, k]) => `<li>${l}<ul>${k.map(([a, v]) => `<li>${a} <code>${v}</code></li>`).join('')}</ul></li>`).join('');
+    const html = bar.buildBar(bar.parseBar(nested([['Price', [['Downside', '-4'], ['Upside', '+3']]], ['Volume', [['Downside', '-2'], ['Upside', '+5']]]])), { cls: 'bar diverging', classTokens: ['bar', 'diverging'] });
+    const steps = new Set(marks(html).map((t) => t.attrs['data-div-marks']));
+    assert.ok(steps.has('2') && steps.has('8'), `the key marks both sides (${[...steps]})`);
+  });
+
+  test('under a chart finish, a mark draws in the ink of the step the finish paints', () => {
+    const css = fs.readFileSync(path.join(__dirname, '../../../lib/plugins/chart-family/chart-family.styles.generated.css'), 'utf8');
+    const fills = [...css.matchAll(/section\.chart-finish-(\w+) :where\(:is\(\.heatmap-cell[^)]*\)\[data-encodes="ramp"\]\[data-paint="fill"\]\[data-div="(\d)"\]\)[^{]*\{\s*fill: var\(--div-(\d)\)/g)]
+      .map((m) => [m[1], m[2], m[3]]);
+    assert.ok(fills.length > 0, 'the finishes remap diverging steps');
+    for (const [finish, from, to] of fills) {
+      const rule = new RegExp(`section\\.chart-finish-${finish} :where\\(\\.div-marks\\[data-div-marks="${from}"\\]\\)[^{]*\\{\\s*stroke: var\\(--div-${to}-mark\\)`);
+      assert.match(css, rule, `${finish}: step ${from} painted as ${to} draws in --div-${to}-mark`);
+    }
+  });
+
+  test('a key value that wraps still prints a true minus', () => {
+    const out = keySvg({ rows: [{ label: 'Texas', value: '-$1,234,567,890.5M of revenue', swatchFill: 'var(--div-1)' }], diagramRight: 200, diagramHeight: 120, hasValues: true });
+    const svg = (out && out.body) || '';
+    assert.ok(svg.length > 0, 'the key draws');
+    assert.ok(!/>-\$1/.test(svg) && svg.includes('\u2212'), 'the value starts with U+2212');
   });
 });
