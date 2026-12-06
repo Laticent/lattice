@@ -434,7 +434,7 @@ if (!(MAX > 1)) die('--max must be at least 2 — a sweep of one step measures n
 function headingSweep() {
   const skeleton = manifest.skeleton || manifest.sample;
   if (!skeleton) die(`'${COMP}' has no skeleton or sample in its manifest to sweep.`);
-  // The class comes off (the sweep sets its own); a record keeps its other fields (`@meta{layout=topic, track=…}`).
+  // The class comes off (the sweep sets its own); a record keeps its other fields (`@meta{topic, track=…}`).
   const lines = skeleton.split('\n').map(withoutClass).filter((l) => l !== null);
   const at = lines.findIndex((l) => /^#{1,6}\s+\S/.test(l));
   if (at < 0) {

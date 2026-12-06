@@ -49,7 +49,7 @@ Use for qualitative summaries — retrospective themes, survey verbatims. Word s
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=word-cloud} -->
+<!-- @meta{word-cloud} -->
 
 ## What the team called out this quarter.
 
@@ -81,7 +81,7 @@ Use for qualitative summaries — retrospective themes, survey verbatims. Word s
 Words scattered like stars.
 
 ```markdown
-<!-- @meta{layout=word-cloud, class=constellation} -->
+<!-- @meta{word-cloud, class=constellation} -->
 
 ## constellation scatters the words like stars.
 
@@ -98,7 +98,7 @@ Words scattered like stars.
 The cloud packed tight.
 
 ```markdown
-<!-- @meta{layout=word-cloud, class=dense} -->
+<!-- @meta{word-cloud, class=dense} -->
 
 ## dense packs the cloud tight.
 
@@ -124,7 +124,7 @@ The cloud packed tight.
 Words colored along a scale.
 
 ```markdown
-<!-- @meta{layout=word-cloud, class=gradient} -->
+<!-- @meta{word-cloud, class=gradient} -->
 
 ## gradient colors the words along a scale.
 
@@ -143,7 +143,7 @@ Words colored along a scale.
 One word crowned the center.
 
 ```markdown
-<!-- @meta{layout=word-cloud, class=focal} -->
+<!-- @meta{word-cloud, class=focal} -->
 
 ## focal crowns one word the center.
 

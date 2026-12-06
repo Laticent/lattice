@@ -144,7 +144,7 @@ function composeGalleryMarkdown({ title, blurb, manifests, surveyLabel }) {
   // composer byte-for-byte, so the freshness gate sees no drift).
   const count = manifests.length;
   const eyebrow = `\`${count} component${count === 1 ? '' : 's'}\``;
-  const titleSlide = ['<!-- @meta{layout=title, class=silent} -->', '', `# ${title}`, '', eyebrow, '', blurb, ''].join('\n');
+  const titleSlide = ['<!-- @meta{title, class=silent} -->', '', `# ${title}`, '', eyebrow, '', blurb, ''].join('\n');
 
   // Per-slide attribution (2026-07-05 Specimen Book decision §3.4): each member
   // slide names its component. Gated per member on specimenVoice so a survey's

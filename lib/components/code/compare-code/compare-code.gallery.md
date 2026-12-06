@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · compare-code"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # compare-code
 
@@ -15,7 +15,7 @@ Two fenced code blocks side-by-side, each with a label.
 
 ---
 
-<!-- @meta{layout=compare-code, footer=Default · compare-code} -->
+<!-- @meta{compare-code, footer=Default · compare-code} -->
 
 `Query path · report generation`
 
@@ -43,7 +43,7 @@ return signals;
 
 ---
 
-<!-- @meta{layout=compare-code, footer="Stress test · compare-code — Two ten-line panes — the side-by-side ceiling."} -->
+<!-- @meta{compare-code, footer="Stress test · compare-code — Two ten-line panes — the side-by-side ceiling."} -->
 <!-- @meta{stress-slide} -->
 
 `compare-code · stress`
@@ -83,7 +83,7 @@ function afterPane(rows) {
 
 ---
 
-<!-- @meta{layout=compare-code, class=dark, footer=Composition: dark · compare-code dark} -->
+<!-- @meta{compare-code, class=dark, footer=Composition: dark · compare-code dark} -->
 
 `Query path · report generation`
 
@@ -111,7 +111,7 @@ return signals;
 
 ---
 
-<!-- @meta{layout=compare-code, class=compact, footer=Composition: compact · compare-code compact} -->
+<!-- @meta{compare-code, class=compact, footer=Composition: compact · compare-code compact} -->
 
 `Query path · report generation`
 
@@ -139,7 +139,7 @@ return signals;
 
 ---
 
-<!-- @meta{layout=compare-code, class=accent, footer=Composition: accent · compare-code accent} -->
+<!-- @meta{compare-code, class=accent, footer=Composition: accent · compare-code accent} -->
 
 `Query path · report generation`
 
@@ -167,7 +167,7 @@ return signals;
 
 ---
 
-<!-- @meta{layout=cards-grid, class=claim-hero, footer=Anti-patterns · compare-code · 1 of 2} -->
+<!-- @meta{cards-grid, class=claim-hero, footer=Anti-patterns · compare-code · 1 of 2} -->
 
 ## When NOT to reach for compare-code.
 
@@ -178,7 +178,7 @@ return signals;
 
 ---
 
-<!-- @meta{layout=cards-grid, class=claim-hero, footer=Anti-patterns · compare-code · 2 of 2} -->
+<!-- @meta{cards-grid, class=claim-hero, footer=Anti-patterns · compare-code · 2 of 2} -->
 
 ## When NOT to reach for compare-code.
 
@@ -189,7 +189,7 @@ return signals;
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

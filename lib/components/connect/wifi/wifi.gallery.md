@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · wifi"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # wifi
 
@@ -15,7 +15,7 @@ A network join card: readable Wi-Fi credentials beside a QR a phone scans to con
 
 ---
 
-<!-- @meta{layout=wifi, footer=Default · wifi} -->
+<!-- @meta{wifi, footer=Default · wifi} -->
 
 `connect · wifi`
 
@@ -29,7 +29,7 @@ A network join card: readable Wi-Fi credentials beside a QR a phone scans to con
 
 ---
 
-<!-- @meta{layout=wifi, class=dark, footer=Composition: dark · wifi dark} -->
+<!-- @meta{wifi, class=dark, footer=Composition: dark · wifi dark} -->
 
 `connect · wifi`
 
@@ -43,7 +43,7 @@ A network join card: readable Wi-Fi credentials beside a QR a phone scans to con
 
 ---
 
-<!-- @meta{layout=wifi, class=accent, footer=Composition: accent · wifi accent} -->
+<!-- @meta{wifi, class=accent, footer=Composition: accent · wifi accent} -->
 
 `connect · wifi`
 
@@ -57,7 +57,7 @@ A network join card: readable Wi-Fi credentials beside a QR a phone scans to con
 
 ---
 
-<!-- @meta{layout=cards-grid, class=claim-hero, footer=Anti-patterns · wifi} -->
+<!-- @meta{cards-grid, class=claim-hero, footer=Anti-patterns · wifi} -->
 
 ## When NOT to reach for wifi.
 
@@ -68,7 +68,7 @@ A network join card: readable Wi-Fi credentials beside a QR a phone scans to con
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

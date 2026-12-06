@@ -44,7 +44,7 @@ Use for a risk register a board or risk committee reviews: enterprise risk, a pr
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=risk-matrix} -->
+<!-- @meta{risk-matrix} -->
 
 ## Where our top risks sit.
 

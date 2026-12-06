@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · roadmap"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # roadmap
 
@@ -15,7 +15,7 @@ Phased multi-workstream grid — phases across the top, workstreams down the sid
 
 ---
 
-<!-- @meta{layout=roadmap, footer=Default · roadmap} -->
+<!-- @meta{roadmap, footer=Default · roadmap} -->
 
 `H2 2026 · Rollout plan`
 
@@ -30,7 +30,7 @@ Phased multi-workstream grid — phases across the top, workstreams down the sid
 
 ---
 
-<!-- @meta{layout=roadmap, class=horizons, footer="horizons · roadmap horizons — Bets spread across three horizons."} -->
+<!-- @meta{roadmap, class=horizons, footer="horizons · roadmap horizons — Bets spread across three horizons."} -->
 
 `Three-horizon planning`
 
@@ -44,7 +44,7 @@ Phased multi-workstream grid — phases across the top, workstreams down the sid
 
 ---
 
-<!-- @meta{layout=roadmap, class=status, footer="status · roadmap status — Delivery state at a glance."} -->
+<!-- @meta{roadmap, class=status, footer="status · roadmap status — Delivery state at a glance."} -->
 
 `Layout · roadmap status`
 
@@ -59,7 +59,7 @@ Phased multi-workstream grid — phases across the top, workstreams down the sid
 
 ---
 
-<!-- @meta{layout=roadmap, class=swimlane, footer="swimlane · roadmap swimlane — One track per team."} -->
+<!-- @meta{roadmap, class=swimlane, footer="swimlane · roadmap swimlane — One track per team."} -->
 
 `Layout · roadmap swimlane`
 
@@ -74,7 +74,7 @@ Phased multi-workstream grid — phases across the top, workstreams down the sid
 
 ---
 
-<!-- @meta{layout=roadmap, class=milestones, footer="milestones · roadmap milestones — The dated path, pinned."} -->
+<!-- @meta{roadmap, class=milestones, footer="milestones · roadmap milestones — The dated path, pinned."} -->
 
 `Layout · roadmap milestones`
 
@@ -89,7 +89,7 @@ Phased multi-workstream grid — phases across the top, workstreams down the sid
 
 ---
 
-<!-- @meta{layout=roadmap, footer="Stress test · roadmap — Four phases — the ceiling, and what portrait paginates."} -->
+<!-- @meta{roadmap, footer="Stress test · roadmap — Four phases — the ceiling, and what portrait paginates."} -->
 <!-- @meta{stress-slide} -->
 
 `roadmap · stress`
@@ -105,7 +105,7 @@ Phased multi-workstream grid — phases across the top, workstreams down the sid
 
 ---
 
-<!-- @meta{layout=roadmap, class=dark, footer=Composition: dark · roadmap dark} -->
+<!-- @meta{roadmap, class=dark, footer=Composition: dark · roadmap dark} -->
 
 `H2 2026 · Rollout plan`
 
@@ -120,7 +120,7 @@ Phased multi-workstream grid — phases across the top, workstreams down the sid
 
 ---
 
-<!-- @meta{layout=roadmap, class=compact, footer=Composition: compact · roadmap compact} -->
+<!-- @meta{roadmap, class=compact, footer=Composition: compact · roadmap compact} -->
 
 `H2 2026 · Rollout plan`
 
@@ -135,7 +135,7 @@ Phased multi-workstream grid — phases across the top, workstreams down the sid
 
 ---
 
-<!-- @meta{layout=roadmap, class=accent, footer=Composition: accent · roadmap accent} -->
+<!-- @meta{roadmap, class=accent, footer=Composition: accent · roadmap accent} -->
 
 `H2 2026 · Rollout plan`
 
@@ -150,7 +150,7 @@ Phased multi-workstream grid — phases across the top, workstreams down the sid
 
 ---
 
-<!-- @meta{layout=cards-grid, class=three claim-hero, footer=Anti-patterns · roadmap} -->
+<!-- @meta{cards-grid, class=three claim-hero, footer=Anti-patterns · roadmap} -->
 
 ## When NOT to reach for roadmap.
 
@@ -163,7 +163,7 @@ Phased multi-workstream grid — phases across the top, workstreams down the sid
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · kanban"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # kanban
 
@@ -15,7 +15,7 @@ Kanban board — columns of cards by stage.
 
 ---
 
-<!-- @meta{layout=kanban, footer=Default · kanban} -->
+<!-- @meta{kanban, footer=Default · kanban} -->
 
 `chart · kanban`
 
@@ -33,7 +33,7 @@ Kanban board — columns of cards by stage.
 
 ---
 
-<!-- @meta{layout=kanban, class=keyline, footer="keyline · kanban keyline — Hairlines rule the lanes apart."} -->
+<!-- @meta{kanban, class=keyline, footer="keyline · kanban keyline — Hairlines rule the lanes apart."} -->
 
 `kanban keyline`
 
@@ -49,7 +49,7 @@ Kanban board — columns of cards by stage.
 
 ---
 
-<!-- @meta{layout=kanban, class=tinted, footer="tinted · kanban tinted — Each lane takes a colored wash."} -->
+<!-- @meta{kanban, class=tinted, footer="tinted · kanban tinted — Each lane takes a colored wash."} -->
 
 `kanban tinted`
 
@@ -65,7 +65,7 @@ Kanban board — columns of cards by stage.
 
 ---
 
-<!-- @meta{layout=kanban, class=compact, footer="Stress test · kanban — Six lanes — the board's hard ceiling."} -->
+<!-- @meta{kanban, class=compact, footer="Stress test · kanban — Six lanes — the board's hard ceiling."} -->
 <!-- @meta{stress-slide} -->
 
 `kanban · stress`
@@ -89,7 +89,7 @@ Kanban board — columns of cards by stage.
 
 ---
 
-<!-- @meta{layout=kanban, class=dark, footer=Composition: dark · kanban dark} -->
+<!-- @meta{kanban, class=dark, footer=Composition: dark · kanban dark} -->
 
 `chart · kanban`
 
@@ -107,7 +107,7 @@ Kanban board — columns of cards by stage.
 
 ---
 
-<!-- @meta{layout=kanban, class=compact, footer=Composition: compact · kanban compact} -->
+<!-- @meta{kanban, class=compact, footer=Composition: compact · kanban compact} -->
 
 `chart · kanban`
 
@@ -125,7 +125,7 @@ Kanban board — columns of cards by stage.
 
 ---
 
-<!-- @meta{layout=kanban, class=accent, footer=Composition: accent · kanban accent} -->
+<!-- @meta{kanban, class=accent, footer=Composition: accent · kanban accent} -->
 
 `chart · kanban`
 
@@ -143,7 +143,7 @@ Kanban board — columns of cards by stage.
 
 ---
 
-<!-- @meta{layout=cards-grid, class=three claim-hero, footer=Anti-patterns · kanban} -->
+<!-- @meta{cards-grid, class=three claim-hero, footer=Anti-patterns · kanban} -->
 
 ## When NOT to reach for kanban.
 
@@ -156,7 +156,7 @@ Kanban board — columns of cards by stage.
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

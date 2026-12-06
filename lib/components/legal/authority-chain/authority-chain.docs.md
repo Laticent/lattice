@@ -52,7 +52,7 @@ Use when the audience needs to see how a rule descends: what the statute says, h
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=authority-chain} -->
+<!-- @meta{authority-chain} -->
 
 ## Rule name — the chain, tier by tier.
 
@@ -93,7 +93,7 @@ Use when the audience needs to see how a rule descends: what the statute says, h
 The chain forks.
 
 ```markdown
-<!-- @meta{layout=authority-chain, class=branching} -->
+<!-- @meta{authority-chain, class=branching} -->
 
 ## branching forks the chain where authority splits.
 
@@ -110,7 +110,7 @@ The chain forks.
 A breadcrumb walk.
 
 ```markdown
-<!-- @meta{layout=authority-chain, class=trail} -->
+<!-- @meta{authority-chain, class=trail} -->
 
 ## trail walks the chain as a breadcrumb.
 
@@ -133,7 +133,7 @@ A breadcrumb walk.
 Tiers weighted by force.
 
 ```markdown
-<!-- @meta{layout=authority-chain, class=pyramid} -->
+<!-- @meta{authority-chain, class=pyramid} -->
 
 ## pyramid weights the tiers by force.
 
@@ -156,7 +156,7 @@ Tiers weighted by force.
 Tiers grouped by actor.
 
 ```markdown
-<!-- @meta{layout=authority-chain, class=bracket} -->
+<!-- @meta{authority-chain, class=bracket} -->
 
 ## bracket groups the tiers by actor.
 

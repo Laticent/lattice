@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · redline"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # redline
 
@@ -15,7 +15,7 @@ Clause-by-clause comparison — verbatim language with inline `<ins>`/`<del>` tr
 
 ---
 
-<!-- @meta{layout=redline, footer=Default · redline} -->
+<!-- @meta{redline, footer=Default · redline} -->
 
 ## The redline tracks an amendment verbatim.
 
@@ -29,7 +29,7 @@ Clause-by-clause comparison — verbatim language with inline `<ins>`/`<del>` tr
 
 ---
 
-<!-- @meta{layout=redline, class=annotated, footer="annotated · redline annotated — Adds the why beside each edit."} -->
+<!-- @meta{redline, class=annotated, footer="annotated · redline annotated — Adds the why beside each edit."} -->
 
 ## annotated adds the why beside each edit.
 
@@ -47,7 +47,7 @@ Clause-by-clause comparison — verbatim language with inline `<ins>`/`<del>` tr
 
 ---
 
-<!-- @meta{layout=redline, class=three-col, footer="three-col · redline three-col — Old, new, and why side by side."} -->
+<!-- @meta{redline, class=three-col, footer="three-col · redline three-col — Old, new, and why side by side."} -->
 
 ## three-col sets old, new, and why side by side.
 
@@ -67,7 +67,7 @@ Clause-by-clause comparison — verbatim language with inline `<ins>`/`<del>` tr
 
 ---
 
-<!-- @meta{layout=redline, class=split, footer="split · redline split — Before and after in parallel."} -->
+<!-- @meta{redline, class=split, footer="split · redline split — Before and after in parallel."} -->
 
 ## split shows before and after in parallel.
 
@@ -83,7 +83,7 @@ Clause-by-clause comparison — verbatim language with inline `<ins>`/`<del>` tr
 
 ---
 
-<!-- @meta{layout=redline, class=stacked, footer="stacked · redline stacked — Prior text struck above the current."} -->
+<!-- @meta{redline, class=stacked, footer="stacked · redline stacked — Prior text struck above the current."} -->
 
 ## stacked strikes the prior text above the current.
 
@@ -99,7 +99,7 @@ Clause-by-clause comparison — verbatim language with inline `<ins>`/`<del>` tr
 
 ---
 
-<!-- @meta{layout=redline, footer="Stress test · redline — The marking ceiling for one clause."} -->
+<!-- @meta{redline, footer="Stress test · redline — The marking ceiling for one clause."} -->
 <!-- @meta{stress-slide} -->
 
 ## Edit density has a ceiling too.
@@ -111,7 +111,7 @@ Clause-by-clause comparison — verbatim language with inline `<ins>`/`<del>` tr
 
 ---
 
-<!-- @meta{layout=redline, class=dark, footer=Composition: dark · redline dark} -->
+<!-- @meta{redline, class=dark, footer=Composition: dark · redline dark} -->
 
 ## The redline tracks an amendment verbatim.
 
@@ -125,7 +125,7 @@ Clause-by-clause comparison — verbatim language with inline `<ins>`/`<del>` tr
 
 ---
 
-<!-- @meta{layout=redline, class=compact, footer=Composition: compact · redline compact} -->
+<!-- @meta{redline, class=compact, footer=Composition: compact · redline compact} -->
 
 ## The redline tracks an amendment verbatim.
 
@@ -139,7 +139,7 @@ Clause-by-clause comparison — verbatim language with inline `<ins>`/`<del>` tr
 
 ---
 
-<!-- @meta{layout=redline, class=accent, footer=Composition: accent · redline accent} -->
+<!-- @meta{redline, class=accent, footer=Composition: accent · redline accent} -->
 
 ## The redline tracks an amendment verbatim.
 
@@ -153,7 +153,7 @@ Clause-by-clause comparison — verbatim language with inline `<ins>`/`<del>` tr
 
 ---
 
-<!-- @meta{layout=cards-grid, class=three claim-hero, footer=Anti-patterns · redline} -->
+<!-- @meta{cards-grid, class=three claim-hero, footer=Anti-patterns · redline} -->
 
 ## When NOT to reach for redline.
 
@@ -166,7 +166,7 @@ Clause-by-clause comparison — verbatim language with inline `<ins>`/`<del>` tr
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

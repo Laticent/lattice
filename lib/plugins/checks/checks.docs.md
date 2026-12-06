@@ -3,7 +3,7 @@
 The six answers a criterion can have, drawn as a disc:
 
 ```markdown
-<!-- @meta{layout=verdict-grid} -->
+<!-- @meta{verdict-grid} -->
 
 - Build in-house
   - [x] Certified

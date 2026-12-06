@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · scene"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # scene
 
@@ -15,7 +15,7 @@ An Anima motion scene as its poster still — an inline, palette-blind SVG that 
 
 ---
 
-<!-- @meta{layout=scene, class=gallery, footer=Default · scene} -->
+<!-- @meta{scene, class=gallery, footer=Default · scene} -->
 
 ## The rotor spins inside its fixed housing.
 
@@ -42,7 +42,7 @@ The poster freezes the hero frame; on screen the rotor turns and a bead traces i
 
 ---
 
-<!-- @meta{layout=scene, class=clean, footer="clean · scene clean — A card shaped to the still, beside its point."} -->
+<!-- @meta{scene, class=clean, footer="clean · scene clean — A card shaped to the still, beside its point."} -->
 
 ## clean seats the scene beside its claim.
 
@@ -53,7 +53,7 @@ The still floats in a card; the argument runs alongside.
 
 ---
 
-<!-- @meta{layout=scene, class=split, footer="split · scene split — A tall scene gets its own column."} -->
+<!-- @meta{scene, class=split, footer="split · scene split — A tall scene gets its own column."} -->
 
 ## split gives a tall scene its full column.
 
@@ -64,7 +64,7 @@ A portrait scene wants its height; the claim leads beside it.
 
 ---
 
-<!-- @meta{layout=scene, class=full-bleed, footer="full-bleed · scene full-bleed — A wide scene owns the frame."} -->
+<!-- @meta{scene, class=full-bleed, footer="full-bleed · scene full-bleed — A wide scene owns the frame."} -->
 
 ## full-bleed lets a wide scene carry the slide.
 
@@ -75,7 +75,7 @@ When the scene already matches the canvas, let it own the frame.
 
 ---
 
-<!-- @meta{layout=scene, class=gallery, footer="gallery · scene gallery — The whole still contained on a matte."} -->
+<!-- @meta{scene, class=gallery, footer="gallery · scene gallery — The whole still contained on a matte."} -->
 
 ## gallery mats the scene like an exhibit.
 
@@ -86,7 +86,7 @@ The whole scene on a matte — the default when the shape is the point.
 
 ---
 
-<!-- @meta{layout=scene, class=statement, footer="statement · scene statement — The title rides an editorial band below the scene."} -->
+<!-- @meta{scene, class=statement, footer="statement · scene statement — The title rides an editorial band below the scene."} -->
 
 ## statement rides the title below the scene.
 
@@ -97,7 +97,7 @@ The still sits on a matte stage; the title rides an editorial band beneath it.
 
 ---
 
-<!-- @meta{layout=scene, class=mirror, footer="mirror · scene mirror — The scene lands on the left."} -->
+<!-- @meta{scene, class=mirror, footer="mirror · scene mirror — The scene lands on the left."} -->
 
 ## mirror lands the scene on the left.
 
@@ -108,7 +108,7 @@ Scene anchors from the left; the text leads from the right.
 
 ---
 
-<!-- @meta{layout=scene, class=gallery dark, footer=Composition: dark · scene dark} -->
+<!-- @meta{scene, class=gallery dark, footer=Composition: dark · scene dark} -->
 
 ## The rotor spins inside its fixed housing.
 
@@ -135,7 +135,7 @@ The poster freezes the hero frame; on screen the rotor turns and a bead traces i
 
 ---
 
-<!-- @meta{layout=scene, class=gallery compact, footer=Composition: compact · scene compact} -->
+<!-- @meta{scene, class=gallery compact, footer=Composition: compact · scene compact} -->
 
 ## The rotor spins inside its fixed housing.
 
@@ -162,7 +162,7 @@ The poster freezes the hero frame; on screen the rotor turns and a bead traces i
 
 ---
 
-<!-- @meta{layout=scene, class=gallery accent, footer=Composition: accent · scene accent} -->
+<!-- @meta{scene, class=gallery accent, footer=Composition: accent · scene accent} -->
 
 ## The rotor spins inside its fixed housing.
 
@@ -189,7 +189,7 @@ The poster freezes the hero frame; on screen the rotor turns and a bead traces i
 
 ---
 
-<!-- @meta{layout=cards-grid, class=three claim-hero, footer=Anti-patterns · scene} -->
+<!-- @meta{cards-grid, class=three claim-hero, footer=Anti-patterns · scene} -->
 
 ## When NOT to reach for scene.
 
@@ -202,7 +202,7 @@ The poster freezes the hero frame; on screen the rotor turns and a bead traces i
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

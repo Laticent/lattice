@@ -19,7 +19,7 @@ const VENUE_TILES: [string, string][] = [
 	['4.2%', 'annual churn, down from 6%'],
 ];
 const statsSlide = (title: string, tiles: [string, string][]) =>
-	`<!-- @meta{layout=stats} -->
+	`<!-- @meta{stats} -->
 
 ## ${title}
 

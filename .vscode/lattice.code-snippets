@@ -7,7 +7,7 @@
     "scope": "markdown",
     "prefix": "lattice-actors",
     "body": [
-      "<!-- @meta{layout=actors} -->",
+      "<!-- @meta{actors} -->",
       "",
       "## Who owns each part of the process.",
       "",
@@ -24,7 +24,7 @@
     "scope": "markdown",
     "prefix": "lattice-agenda",
     "body": [
-      "<!-- @meta{layout=agenda} -->",
+      "<!-- @meta{agenda} -->",
       "",
       "## What this deck covers.",
       "",
@@ -39,7 +39,7 @@
     "scope": "markdown",
     "prefix": "lattice-authority-chain",
     "body": [
-      "<!-- @meta{layout=authority-chain} -->",
+      "<!-- @meta{authority-chain} -->",
       "",
       "## Rule name — the chain, tier by tier.",
       "",
@@ -62,7 +62,7 @@
     "scope": "markdown",
     "prefix": "lattice-bar",
     "body": [
-      "<!-- @meta{layout=bar} -->",
+      "<!-- @meta{bar} -->",
       "",
       "## Which category is biggest.",
       "",
@@ -77,7 +77,7 @@
     "scope": "markdown",
     "prefix": "lattice-big-number",
     "body": [
-      "<!-- @meta{layout=big-number} -->",
+      "<!-- @meta{big-number} -->",
       "",
       "`Optional eyebrow`",
       "",
@@ -90,7 +90,7 @@
     "scope": "markdown",
     "prefix": "lattice-bullet",
     "body": [
-      "<!-- @meta{layout=bullet} -->",
+      "<!-- @meta{bullet} -->",
       "",
       "## Are we on plan.",
       "",
@@ -104,7 +104,7 @@
     "scope": "markdown",
     "prefix": "lattice-cards-grid",
     "body": [
-      "<!-- @meta{layout=cards-grid} -->",
+      "<!-- @meta{cards-grid} -->",
       "",
       "## Slide heading.",
       "",
@@ -123,7 +123,7 @@
     "scope": "markdown",
     "prefix": "lattice-cards-stack",
     "body": [
-      "<!-- @meta{layout=cards-stack} -->",
+      "<!-- @meta{cards-stack} -->",
       "",
       "## Slide heading.",
       "",
@@ -140,7 +140,7 @@
     "scope": "markdown",
     "prefix": "lattice-checklist",
     "body": [
-      "<!-- @meta{layout=checklist} -->",
+      "<!-- @meta{checklist} -->",
       "",
       "## Pre-launch readiness.",
       "",
@@ -157,7 +157,7 @@
     "scope": "markdown",
     "prefix": "lattice-citation-card",
     "body": [
-      "<!-- @meta{layout=citation-card} -->",
+      "<!-- @meta{citation-card} -->",
       "",
       "## Headline framing what this citation establishes.",
       "",
@@ -175,7 +175,7 @@
     "scope": "markdown",
     "prefix": "lattice-closing",
     "body": [
-      "<!-- @meta{layout=closing} -->",
+      "<!-- @meta{closing} -->",
       "",
       "## Closing takeaway or call to action",
       "",
@@ -187,7 +187,7 @@
     "scope": "markdown",
     "prefix": "lattice-code",
     "body": [
-      "<!-- @meta{layout=code} -->",
+      "<!-- @meta{code} -->",
       "",
       "## What the new endpoint looks like.",
       "",
@@ -204,7 +204,7 @@
     "scope": "markdown",
     "prefix": "lattice-collage",
     "body": [
-      "<!-- @meta{layout=collage} -->",
+      "<!-- @meta{collage} -->",
       "",
       "`The atelier`",
       "",
@@ -226,7 +226,7 @@
     "scope": "markdown",
     "prefix": "lattice-columns",
     "body": [
-      "<!-- @meta{layout=columns} -->",
+      "<!-- @meta{columns} -->",
       "",
       "## The slide's point, in one line.",
       "",
@@ -246,7 +246,7 @@
     "scope": "markdown",
     "prefix": "lattice-compare-code",
     "body": [
-      "<!-- @meta{layout=compare-code} -->",
+      "<!-- @meta{compare-code} -->",
       "",
       "## Heading framing the comparison.",
       "",
@@ -272,7 +272,7 @@
     "scope": "markdown",
     "prefix": "lattice-compare-prose",
     "body": [
-      "<!-- @meta{layout=compare-prose} -->",
+      "<!-- @meta{compare-prose} -->",
       "",
       "## Heading framing the comparison.",
       "",
@@ -287,7 +287,7 @@
     "scope": "markdown",
     "prefix": "lattice-contact",
     "body": [
-      "<!-- @meta{layout=contact} -->",
+      "<!-- @meta{contact} -->",
       "",
       "## Add me.",
       "",
@@ -303,7 +303,7 @@
     "scope": "markdown",
     "prefix": "lattice-content",
     "body": [
-      "<!-- @meta{layout=content} -->",
+      "<!-- @meta{content} -->",
       "",
       "## Slide heading.",
       "",
@@ -318,7 +318,7 @@
     "scope": "markdown",
     "prefix": "lattice-cycle",
     "body": [
-      "<!-- @meta{layout=cycle} -->",
+      "<!-- @meta{cycle} -->",
       "",
       "## The heading names the loop.",
       "",
@@ -337,7 +337,7 @@
     "scope": "markdown",
     "prefix": "lattice-decision",
     "body": [
-      "<!-- @meta{layout=decision} -->",
+      "<!-- @meta{decision} -->",
       "",
       "## What we are doing.",
       "",
@@ -352,7 +352,7 @@
     "scope": "markdown",
     "prefix": "lattice-diagram",
     "body": [
-      "<!-- @meta{layout=diagram} -->",
+      "<!-- @meta{diagram} -->",
       "",
       "## How signals move from input to decision.",
       "",
@@ -370,7 +370,7 @@
     "scope": "markdown",
     "prefix": "lattice-divider",
     "body": [
-      "<!-- @meta{layout=divider} -->",
+      "<!-- @meta{divider} -->",
       "",
       "`Section 01`",
       "",
@@ -382,7 +382,7 @@
     "scope": "markdown",
     "prefix": "lattice-ep-curve",
     "body": [
-      "<!-- @meta{layout=ep-curve} -->",
+      "<!-- @meta{ep-curve} -->",
       "",
       "## A 1-in-100 year costs \\$410M.",
       "",
@@ -397,7 +397,7 @@
     "scope": "markdown",
     "prefix": "lattice-flowchart",
     "body": [
-      "<!-- @meta{layout=flowchart} -->",
+      "<!-- @meta{flowchart} -->",
       "",
       "## The flow in one line.",
       "",
@@ -412,7 +412,7 @@
     "scope": "markdown",
     "prefix": "lattice-funnel",
     "body": [
-      "<!-- @meta{layout=funnel} -->",
+      "<!-- @meta{funnel} -->",
       "",
       "## Where the flow drops off.",
       "",
@@ -427,7 +427,7 @@
     "scope": "markdown",
     "prefix": "lattice-gantt",
     "body": [
-      "<!-- @meta{layout=gantt} -->",
+      "<!-- @meta{gantt} -->",
       "",
       "`[{Timeline, 2026 Q1 .. 2026 Q4, today=Q3}]`",
       "",
@@ -447,7 +447,7 @@
     "scope": "markdown",
     "prefix": "lattice-gift-card",
     "body": [
-      "<!-- @meta{layout=gift-card} -->",
+      "<!-- @meta{gift-card} -->",
       "",
       "`A deck on us`",
       "",
@@ -462,7 +462,7 @@
     "scope": "markdown",
     "prefix": "lattice-glossary",
     "body": [
-      "<!-- @meta{layout=glossary} -->",
+      "<!-- @meta{glossary} -->",
       "",
       "## Glossary",
       "",
@@ -479,7 +479,7 @@
     "scope": "markdown",
     "prefix": "lattice-heatmap",
     "body": [
-      "<!-- @meta{layout=heatmap} -->",
+      "<!-- @meta{heatmap} -->",
       "",
       "## Where it concentrates.",
       "",
@@ -494,7 +494,7 @@
     "scope": "markdown",
     "prefix": "lattice-histogram",
     "body": [
-      "<!-- @meta{layout=histogram} -->",
+      "<!-- @meta{histogram} -->",
       "",
       "## Most values sit in the first band.",
       "",
@@ -509,7 +509,7 @@
     "scope": "markdown",
     "prefix": "lattice-hub-spoke",
     "body": [
-      "<!-- @meta{layout=hub-spoke} -->",
+      "<!-- @meta{hub-spoke} -->",
       "",
       "`Eyebrow · context`",
       "",
@@ -527,7 +527,7 @@
     "scope": "markdown",
     "prefix": "lattice-image",
     "body": [
-      "<!-- @meta{layout=image} -->",
+      "<!-- @meta{image} -->",
       "",
       "## Text leads; the image earns its place.",
       "",
@@ -541,7 +541,7 @@
     "scope": "markdown",
     "prefix": "lattice-inventory",
     "body": [
-      "<!-- @meta{layout=inventory} -->",
+      "<!-- @meta{inventory} -->",
       "",
       "`Eyebrow`",
       "",
@@ -564,7 +564,7 @@
     "scope": "markdown",
     "prefix": "lattice-journey",
     "body": [
-      "<!-- @meta{layout=journey} -->",
+      "<!-- @meta{journey} -->",
       "",
       "## Walking through my Tuesday morning.",
       "",
@@ -584,7 +584,7 @@
     "scope": "markdown",
     "prefix": "lattice-kanban",
     "body": [
-      "<!-- @meta{layout=kanban} -->",
+      "<!-- @meta{kanban} -->",
       "",
       "`Eyebrow · context`",
       "",
@@ -608,7 +608,7 @@
     "scope": "markdown",
     "prefix": "lattice-kpi",
     "body": [
-      "<!-- @meta{layout=kpi} -->",
+      "<!-- @meta{kpi} -->",
       "",
       "## Revenue ahead of plan; margin and cash both expanded.",
       "",
@@ -628,7 +628,7 @@
     "scope": "markdown",
     "prefix": "lattice-line",
     "body": [
-      "<!-- @meta{layout=line} -->",
+      "<!-- @meta{line} -->",
       "",
       "## The number moved, and here is the shape of it.",
       "",
@@ -643,7 +643,7 @@
     "scope": "markdown",
     "prefix": "lattice-list",
     "body": [
-      "<!-- @meta{layout=list} -->",
+      "<!-- @meta{list} -->",
       "",
       "## Slide heading.",
       "",
@@ -659,7 +659,7 @@
     "scope": "markdown",
     "prefix": "lattice-list-steps",
     "body": [
-      "<!-- @meta{layout=list-steps} -->",
+      "<!-- @meta{list-steps} -->",
       "",
       "## How to roll this out.",
       "",
@@ -678,7 +678,7 @@
     "scope": "markdown",
     "prefix": "lattice-list-tabular",
     "body": [
-      "<!-- @meta{layout=list-tabular} -->",
+      "<!-- @meta{list-tabular} -->",
       "",
       "## Slide heading.",
       "",
@@ -697,7 +697,7 @@
     "scope": "markdown",
     "prefix": "lattice-logo-wall",
     "body": [
-      "<!-- @meta{layout=logo-wall} -->",
+      "<!-- @meta{logo-wall} -->",
       "",
       "`Trusted by`",
       "",
@@ -719,7 +719,7 @@
     "scope": "markdown",
     "prefix": "lattice-map",
     "body": [
-      "<!-- @meta{layout=map} -->",
+      "<!-- @meta{map} -->",
       "",
       "## Where the program runs.",
       "",
@@ -734,7 +734,7 @@
     "scope": "markdown",
     "prefix": "lattice-math",
     "body": [
-      "<!-- @meta{layout=math} -->",
+      "<!-- @meta{math} -->",
       "",
       "`Eyebrow · context`",
       "",
@@ -752,7 +752,7 @@
     "scope": "markdown",
     "prefix": "lattice-matrix-2x2",
     "body": [
-      "<!-- @meta{layout=matrix-2x2} -->",
+      "<!-- @meta{matrix-2x2} -->",
       "",
       "## Where each option lives.",
       "",
@@ -772,7 +772,7 @@
     "scope": "markdown",
     "prefix": "lattice-matrix-grid",
     "body": [
-      "<!-- @meta{layout=matrix-grid} -->",
+      "<!-- @meta{matrix-grid} -->",
       "",
       "## Where each level sits on two axes.",
       "",
@@ -792,7 +792,7 @@
     "scope": "markdown",
     "prefix": "lattice-obligation-matrix",
     "body": [
-      "<!-- @meta{layout=obligation-matrix} -->",
+      "<!-- @meta{obligation-matrix} -->",
       "",
       "## Headline framing what the matrix compares.",
       "",
@@ -809,7 +809,7 @@
     "scope": "markdown",
     "prefix": "lattice-piechart",
     "body": [
-      "<!-- @meta{layout=piechart, class=donut} -->",
+      "<!-- @meta{piechart, class=donut} -->",
       "",
       "`Eyebrow · context`",
       "",
@@ -826,7 +826,7 @@
     "scope": "markdown",
     "prefix": "lattice-policy-recommendation",
     "body": [
-      "<!-- @meta{layout=policy-recommendation, class=adopt} -->",
+      "<!-- @meta{policy-recommendation, class=adopt} -->",
       "",
       "## The recommendation as a complete sentence.",
       "",
@@ -847,7 +847,7 @@
     "scope": "markdown",
     "prefix": "lattice-premise",
     "body": [
-      "<!-- @meta{layout=premise} -->",
+      "<!-- @meta{premise} -->",
       "",
       "## The claim the ledger exists to support.",
       "",
@@ -869,7 +869,7 @@
     "scope": "markdown",
     "prefix": "lattice-pricing",
     "body": [
-      "<!-- @meta{layout=pricing} -->",
+      "<!-- @meta{pricing} -->",
       "",
       "## Pick the plan that fits the team.",
       "",
@@ -892,7 +892,7 @@
     "scope": "markdown",
     "prefix": "lattice-progress",
     "body": [
-      "<!-- @meta{layout=progress} -->",
+      "<!-- @meta{progress} -->",
       "",
       "`Eyebrow · context`",
       "",
@@ -908,7 +908,7 @@
     "scope": "markdown",
     "prefix": "lattice-q-and-a",
     "body": [
-      "<!-- @meta{layout=q-and-a} -->",
+      "<!-- @meta{q-and-a} -->",
       "",
       "## What we expect to be asked.",
       "",
@@ -925,7 +925,7 @@
     "scope": "markdown",
     "prefix": "lattice-quadrant",
     "body": [
-      "<!-- @meta{layout=quadrant} -->",
+      "<!-- @meta{quadrant} -->",
       "",
       "`[{Effort, 0..10}, {Reach, 0..100}]`",
       "",
@@ -952,7 +952,7 @@
     "scope": "markdown",
     "prefix": "lattice-quote",
     "body": [
-      "<!-- @meta{layout=quote} -->",
+      "<!-- @meta{quote} -->",
       "",
       "> The quoted sentence sits here, kept short enough to read in one breath.",
       "",
@@ -964,7 +964,7 @@
     "scope": "markdown",
     "prefix": "lattice-radar",
     "body": [
-      "<!-- @meta{layout=radar} -->",
+      "<!-- @meta{radar} -->",
       "",
       "`[{Scale, 0..10}]`",
       "",
@@ -995,7 +995,7 @@
     "scope": "markdown",
     "prefix": "lattice-redline",
     "body": [
-      "<!-- @meta{layout=redline} -->",
+      "<!-- @meta{redline} -->",
       "",
       "## Headline naming the amendment.",
       "",
@@ -1012,7 +1012,7 @@
     "scope": "markdown",
     "prefix": "lattice-regulatory-update",
     "body": [
-      "<!-- @meta{layout=regulatory-update} -->",
+      "<!-- @meta{regulatory-update} -->",
       "",
       "## Headline naming the period or theme.",
       "",
@@ -1037,7 +1037,7 @@
     "scope": "markdown",
     "prefix": "lattice-risk-matrix",
     "body": [
-      "<!-- @meta{layout=risk-matrix} -->",
+      "<!-- @meta{risk-matrix} -->",
       "",
       "## Where our top risks sit.",
       "",
@@ -1051,7 +1051,7 @@
     "scope": "markdown",
     "prefix": "lattice-roadmap",
     "body": [
-      "<!-- @meta{layout=roadmap} -->",
+      "<!-- @meta{roadmap} -->",
       "",
       "## What ships in each phase, by workstream.",
       "",
@@ -1068,7 +1068,7 @@
     "scope": "markdown",
     "prefix": "lattice-rows",
     "body": [
-      "<!-- @meta{layout=rows} -->",
+      "<!-- @meta{rows} -->",
       "",
       "## The slide's point, in one line.",
       "",
@@ -1088,7 +1088,7 @@
     "scope": "markdown",
     "prefix": "lattice-scatter",
     "body": [
-      "<!-- @meta{layout=scatter} -->",
+      "<!-- @meta{scatter} -->",
       "",
       "`[Annual cost, Teams adopting]`",
       "",
@@ -1105,7 +1105,7 @@
     "scope": "markdown",
     "prefix": "lattice-scene",
     "body": [
-      "<!-- @meta{layout=scene, class=gallery} -->",
+      "<!-- @meta{scene, class=gallery} -->",
       "",
       "## What the mechanism does.",
       "",
@@ -1136,7 +1136,7 @@
     "scope": "markdown",
     "prefix": "lattice-slope",
     "body": [
-      "<!-- @meta{layout=slope} -->",
+      "<!-- @meta{slope} -->",
       "",
       "## Two of them swapped places.",
       "",
@@ -1153,7 +1153,7 @@
     "scope": "markdown",
     "prefix": "lattice-split-compare",
     "body": [
-      "<!-- @meta{layout=split-compare} -->",
+      "<!-- @meta{split-compare} -->",
       "",
       "`Decision Required`",
       "",
@@ -1176,7 +1176,7 @@
     "scope": "markdown",
     "prefix": "lattice-split-panel",
     "body": [
-      "<!-- @meta{layout=split-panel} -->",
+      "<!-- @meta{split-panel} -->",
       "",
       "`Eyebrow context`",
       "",
@@ -1197,7 +1197,7 @@
     "scope": "markdown",
     "prefix": "lattice-stacked-bar",
     "body": [
-      "<!-- @meta{layout=stacked-bar} -->",
+      "<!-- @meta{stacked-bar} -->",
       "",
       "## What the total is made of.",
       "",
@@ -1216,7 +1216,7 @@
     "scope": "markdown",
     "prefix": "lattice-state-chart",
     "body": [
-      "<!-- @meta{layout=state-chart} -->",
+      "<!-- @meta{state-chart} -->",
       "",
       "`Submission lifecycle`",
       "",
@@ -1247,7 +1247,7 @@
     "scope": "markdown",
     "prefix": "lattice-stats",
     "body": [
-      "<!-- @meta{layout=stats} -->",
+      "<!-- @meta{stats} -->",
       "",
       "`Impact · Pilot Results`",
       "",
@@ -1270,7 +1270,7 @@
     "scope": "markdown",
     "prefix": "lattice-statute-stack",
     "body": [
-      "<!-- @meta{layout=statute-stack} -->",
+      "<!-- @meta{statute-stack} -->",
       "",
       "## Jurisdiction comparison framing the three obligations.",
       "",
@@ -1290,7 +1290,7 @@
     "scope": "markdown",
     "prefix": "lattice-table",
     "body": [
-      "<!-- @meta{layout=table} -->",
+      "<!-- @meta{table} -->",
       "",
       "## Heading framing the comparison.",
       "",
@@ -1306,7 +1306,7 @@
     "scope": "markdown",
     "prefix": "lattice-team-profile",
     "body": [
-      "<!-- @meta{layout=team-profile} -->",
+      "<!-- @meta{team-profile} -->",
       "",
       "`Your account team`",
       "",
@@ -1330,7 +1330,7 @@
     "scope": "markdown",
     "prefix": "lattice-timeline-list",
     "body": [
-      "<!-- @meta{layout=timeline-list} -->",
+      "<!-- @meta{timeline-list} -->",
       "",
       "`Eyebrow · context`",
       "",
@@ -1349,7 +1349,7 @@
     "scope": "markdown",
     "prefix": "lattice-title",
     "body": [
-      "<!-- @meta{layout=title} -->",
+      "<!-- @meta{title} -->",
       "",
       "# Deck title goes here",
       "",
@@ -1363,7 +1363,7 @@
     "scope": "markdown",
     "prefix": "lattice-topic",
     "body": [
-      "<!-- @meta{layout=topic} -->",
+      "<!-- @meta{topic} -->",
       "",
       "`Section 02 · Unit economics`",
       "",
@@ -1377,7 +1377,7 @@
     "scope": "markdown",
     "prefix": "lattice-tower",
     "body": [
-      "<!-- @meta{layout=tower} -->",
+      "<!-- @meta{tower} -->",
       "",
       "## Who carries each layer of the program.",
       "",
@@ -1395,7 +1395,7 @@
     "scope": "markdown",
     "prefix": "lattice-verdict-grid",
     "body": [
-      "<!-- @meta{layout=verdict-grid} -->",
+      "<!-- @meta{verdict-grid} -->",
       "",
       "## Which option meets the criteria.",
       "",
@@ -1421,7 +1421,7 @@
     "scope": "markdown",
     "prefix": "lattice-video",
     "body": [
-      "<!-- @meta{layout=video, class=companion} -->",
+      "<!-- @meta{video, class=companion} -->",
       "",
       "## Watch the 90-second product tour.",
       "",
@@ -1435,7 +1435,7 @@
     "scope": "markdown",
     "prefix": "lattice-waterfall",
     "body": [
-      "<!-- @meta{layout=waterfall} -->",
+      "<!-- @meta{waterfall} -->",
       "",
       "## How the number moved.",
       "",
@@ -1451,7 +1451,7 @@
     "scope": "markdown",
     "prefix": "lattice-wifi",
     "body": [
-      "<!-- @meta{layout=wifi} -->",
+      "<!-- @meta{wifi} -->",
       "",
       "`Room Wi-Fi`",
       "",
@@ -1468,7 +1468,7 @@
     "scope": "markdown",
     "prefix": "lattice-word-cloud",
     "body": [
-      "<!-- @meta{layout=word-cloud} -->",
+      "<!-- @meta{word-cloud} -->",
       "",
       "## What the team called out this quarter.",
       "",

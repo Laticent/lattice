@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · policy-recommendation"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # policy-recommendation
 
@@ -15,7 +15,7 @@ A legislative recommendation — a stance verdict beside the recommendation, its
 
 ---
 
-<!-- @meta{layout=policy-recommendation, class=adopt, footer=Default · policy-recommendation} -->
+<!-- @meta{policy-recommendation, class=adopt, footer=Default · policy-recommendation} -->
 
 `HB 214 · Consumer Data Protection`
 
@@ -33,7 +33,7 @@ A legislative recommendation — a stance verdict beside the recommendation, its
 
 ---
 
-<!-- @meta{layout=policy-recommendation, class=adopt, footer="adopt · policy-recommendation adopt — Support — green verdict badge and rail."} -->
+<!-- @meta{policy-recommendation, class=adopt, footer="adopt · policy-recommendation adopt — Support — green verdict badge and rail."} -->
 
 `HB 214 · Consumer Data Protection`
 
@@ -51,7 +51,7 @@ Consumers now learn of a breach 78 days late on average.
 
 ---
 
-<!-- @meta{layout=policy-recommendation, class=amend, footer="amend · policy-recommendation amend — Conditional support — amber badge and rail."} -->
+<!-- @meta{policy-recommendation, class=amend, footer="amend · policy-recommendation amend — Conditional support — amber badge and rail."} -->
 
 `SB 88 · Algorithmic Hiring`
 
@@ -69,7 +69,7 @@ Post-hoc audits catch bias only after applicants are screened out.
 
 ---
 
-<!-- @meta{layout=policy-recommendation, class=oppose, footer="oppose · policy-recommendation oppose — Against — red verdict badge and rail."} -->
+<!-- @meta{policy-recommendation, class=oppose, footer="oppose · policy-recommendation oppose — Against — red verdict badge and rail."} -->
 
 `AB 402 · Encryption Backdoors`
 
@@ -87,7 +87,7 @@ A state-held decryption key is a single point of failure for every resident's da
 
 ---
 
-<!-- @meta{layout=policy-recommendation, class=defer, footer="defer · policy-recommendation defer — Study first — neutral badge and rail."} -->
+<!-- @meta{policy-recommendation, class=defer, footer="defer · policy-recommendation defer — Study first — neutral badge and rail."} -->
 
 `HR 19 · Municipal Facial Recognition`
 
@@ -105,7 +105,7 @@ Error rates for the proposed system are unpublished for the populations it would
 
 ---
 
-<!-- @meta{layout=policy-recommendation, class=amend, footer="Stress test · policy-recommendation — Three reasons — the ceiling."} -->
+<!-- @meta{policy-recommendation, class=amend, footer="Stress test · policy-recommendation — Three reasons — the ceiling."} -->
 <!-- @meta{stress-slide} -->
 
 `SB 88 · Algorithmic Hiring`
@@ -124,7 +124,7 @@ Error rates for the proposed system are unpublished for the populations it would
 
 ---
 
-<!-- @meta{layout=policy-recommendation, class=adopt dark, footer=Composition: dark · policy-recommendation dark} -->
+<!-- @meta{policy-recommendation, class=adopt dark, footer=Composition: dark · policy-recommendation dark} -->
 
 `HB 214 · Consumer Data Protection`
 
@@ -142,7 +142,7 @@ Error rates for the proposed system are unpublished for the populations it would
 
 ---
 
-<!-- @meta{layout=policy-recommendation, class=adopt compact, footer=Composition: compact · policy-recommendation compact} -->
+<!-- @meta{policy-recommendation, class=adopt compact, footer=Composition: compact · policy-recommendation compact} -->
 
 `HB 214 · Consumer Data Protection`
 
@@ -160,7 +160,7 @@ Error rates for the proposed system are unpublished for the populations it would
 
 ---
 
-<!-- @meta{layout=policy-recommendation, class=adopt accent, footer=Composition: accent · policy-recommendation accent} -->
+<!-- @meta{policy-recommendation, class=adopt accent, footer=Composition: accent · policy-recommendation accent} -->
 
 `HB 214 · Consumer Data Protection`
 
@@ -178,7 +178,7 @@ Error rates for the proposed system are unpublished for the populations it would
 
 ---
 
-<!-- @meta{layout=cards-grid, class=claim-hero, footer=Anti-patterns · policy-recommendation · 1 of 2} -->
+<!-- @meta{cards-grid, class=claim-hero, footer=Anti-patterns · policy-recommendation · 1 of 2} -->
 
 ## When NOT to reach for policy-recommendation.
 
@@ -189,7 +189,7 @@ Error rates for the proposed system are unpublished for the populations it would
 
 ---
 
-<!-- @meta{layout=cards-grid, class=claim-hero, footer=Anti-patterns · policy-recommendation · 2 of 2} -->
+<!-- @meta{cards-grid, class=claim-hero, footer=Anti-patterns · policy-recommendation · 2 of 2} -->
 
 ## When NOT to reach for policy-recommendation.
 
@@ -200,7 +200,7 @@ Error rates for the proposed system are unpublished for the populations it would
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

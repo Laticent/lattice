@@ -73,7 +73,7 @@ import { metaClass } from '../lib/core/meta-comment.mjs';
 import { NOTE_NAMES } from '../lib/core/meta-keys.mjs';
 
 /**
- * The slide record with a placeholder layout, `<!-- @meta{layout=NAME} -->`, written by the
+ * The slide record with a placeholder layout, `<!-- @meta{NAME} -->`, written by the
  * engine's own record writer so a renamed field flows through. `metaClass` types a word as a
  * layout only when it is a real one, so it writes a real layout and the name is swapped after.
  */
@@ -1037,7 +1037,7 @@ function modifiersDoc() {
     'the record\'s `class` field, space-separated:',
     '',
     '```',
-    '<!-- @meta{layout=cards-grid, class=dark tone-warn insight-the-ask} -->',
+    '<!-- @meta{cards-grid, class=dark tone-warn insight-the-ask} -->',
     '```',
     '',
     `This page lists the ${total} core tokens, in ${Object.keys(UNIVERSAL_GROUPS).length} groups; a layout never has to declare them.`,
@@ -1619,7 +1619,7 @@ function listShapes(only) {
   return { ledger: fmt(ledger), nested: fmt(nested), plain: fmt(plain), statement: fmt(ls.STATEMENT_OL_LAYOUTS.filter((n) => solo.has(n))) };
 }
 const essentials = (only) => [
-  'Every slide starts with `<!-- @meta{layout=NAME} -->` and NAME is a real layout.',
+  'Every slide starts with `<!-- @meta{NAME} -->` and NAME is a real layout.',
   'Slides are separated by a line containing only `---`, with a blank line each side.',
   `Rows on ${listShapes(only).nested} nest the body under the title, never \`- **Title.** body\`${listShapes(only).plain ? `; ${listShapes(only).plain} rows are one plain line` : ''}.`,
   'Under a numbered `1.` row, indent the nested line **three** spaces, not two.',
@@ -1676,7 +1676,7 @@ function instructionsSolo(cat) {
     ...fenced(FRONT_MATTER.join('\n')),
     '',
     'Separate every slide with a line containing only `---`.',
-    'Start every slide with one `<!-- @meta{layout=NAME} -->` line.',
+    'Start every slide with one `<!-- @meta{NAME} -->` line.',
     `Pick every NAME from the ${SOLO_LAYOUTS.length} below. Use only those names.`,
     '',
     '## Shape of a deck',
@@ -1709,7 +1709,7 @@ function instructionsSolo(cat) {
       [
         ...FRONT_MATTER,
         '',
-        '<!-- @meta{layout=title, class=silent} -->',
+        '<!-- @meta{title, class=silent} -->',
         '',
         '# Move billing to the new platform in March',
         '',
@@ -1719,7 +1719,7 @@ function instructionsSolo(cat) {
         '',
         '---',
         '',
-        '<!-- @meta{layout=big-number} -->',
+        '<!-- @meta{big-number} -->',
         '',
         '`Cost of the status quo`',
         '',
@@ -1728,7 +1728,7 @@ function instructionsSolo(cat) {
         '',
         '---',
         '',
-        '<!-- @meta{layout=cards-grid} -->',
+        '<!-- @meta{cards-grid} -->',
         '',
         '## Three failures repeat every quarter.',
         '',
@@ -1741,7 +1741,7 @@ function instructionsSolo(cat) {
         '',
         '---',
         '',
-        '<!-- @meta{layout=closing, class=silent} -->',
+        '<!-- @meta{closing, class=silent} -->',
         '',
         '## Approve the March window and the $1.4M migration budget.',
         '',
@@ -1775,7 +1775,7 @@ function instructionsSolo(cat) {
     '## Check before you finish',
     '',
     '- Slide 1 uses `title`; the last slide uses `closing`.',
-    '- Every slide starts with `<!-- @meta{layout=NAME} -->` and NAME is one of the list.',
+    '- Every slide starts with `<!-- @meta{NAME} -->` and NAME is one of the list.',
     '- Every card title has its body on the next line, indented.',
     '- Every `##` heading is a sentence that states a point.',
     '',
@@ -1797,13 +1797,13 @@ function instructionsStandard() {
     'FILE SHAPE — every deck opens with exactly this, then the slides:',
     ...fenced(FRONT_MATTER.join('\n')),
     'Slides are separated by a line containing only `---`.',
-    'Every slide opens with `<!-- @meta{layout=NAME} -->` where NAME is one layout.',
+    'Every slide opens with `<!-- @meta{NAME} -->` where NAME is one layout.',
     'A three-slide deck, whole, so the shape is unambiguous:',
     ...fenced(
       [
         ...FRONT_MATTER,
         '',
-        '<!-- @meta{layout=title, class=silent} -->',
+        '<!-- @meta{title, class=silent} -->',
         '',
         '# Move billing to the new platform in March',
         '',
@@ -1813,7 +1813,7 @@ function instructionsStandard() {
         '',
         '---',
         '',
-        '<!-- @meta{layout=content} -->',
+        '<!-- @meta{content} -->',
         '',
         '## Manual reconciliation costs us $4.1M a year.',
         '',
@@ -1822,7 +1822,7 @@ function instructionsStandard() {
         '',
         '---',
         '',
-        '<!-- @meta{layout=closing, class=silent} -->',
+        '<!-- @meta{closing, class=silent} -->',
         '',
         '## Approve the March window and the $1.4M migration budget.',
         '',
@@ -2320,7 +2320,7 @@ function starterDeck() {
   return [
     ...FRONT_MATTER,
     '',
-    '<!-- @meta{layout=title, class=silent} -->',
+    '<!-- @meta{title, class=silent} -->',
     '',
     '# Move billing to the new platform in March',
     '',
@@ -2330,7 +2330,7 @@ function starterDeck() {
     '',
     '---',
     '',
-    '<!-- @meta{layout=agenda} -->',
+    '<!-- @meta{agenda} -->',
     '',
     '## What this deck covers.',
     '',
@@ -2341,7 +2341,7 @@ function starterDeck() {
     '',
     '---',
     '',
-    '<!-- @meta{layout=big-number} -->',
+    '<!-- @meta{big-number} -->',
     '',
     '`Cost of the status quo`',
     '',
@@ -2350,7 +2350,7 @@ function starterDeck() {
     '',
     '---',
     '',
-    '<!-- @meta{layout=cards-grid} -->',
+    '<!-- @meta{cards-grid} -->',
     '',
     '## Three failures repeat every quarter.',
     '',
@@ -2363,7 +2363,7 @@ function starterDeck() {
     '',
     '---',
     '',
-    '<!-- @meta{layout=kpi} -->',
+    '<!-- @meta{kpi} -->',
     '',
     '## The pilot beat every target it was set.',
     '',
@@ -2379,7 +2379,7 @@ function starterDeck() {
     '',
     '---',
     '',
-    '<!-- @meta{layout=quote} -->',
+    '<!-- @meta{quote} -->',
     '',
     '> We stopped arguing about whose number was right and started closing on time.',
     '',
@@ -2387,7 +2387,7 @@ function starterDeck() {
     '',
     '---',
     '',
-    '<!-- @meta{layout=table} -->',
+    '<!-- @meta{table} -->',
     '',
     '## March costs less and carries less risk than June.',
     '',
@@ -2399,7 +2399,7 @@ function starterDeck() {
     '',
     '---',
     '',
-    '<!-- @meta{layout=decision} -->',
+    '<!-- @meta{decision} -->',
     '',
     '## We recommend the March window.',
     '',
@@ -2410,7 +2410,7 @@ function starterDeck() {
     '',
     '---',
     '',
-    '<!-- @meta{layout=list-steps} -->',
+    '<!-- @meta{list-steps} -->',
     '',
     '## Four steps take us from freeze to retirement.',
     '',
@@ -2425,7 +2425,7 @@ function starterDeck() {
     '',
     '---',
     '',
-    '<!-- @meta{layout=closing, class=silent} -->',
+    '<!-- @meta{closing, class=silent} -->',
     '',
     '## Approve the March window and the $1.4M migration budget.',
     '',
@@ -2708,7 +2708,7 @@ function uploadBundles(components, files, examples, layoutCount) {
       '## The file',
       '',
       'A deck is one Markdown file. It opens with front matter, then slides separated by a',
-      'line containing only `---`, and every slide opens with `<!-- @meta{layout=NAME} -->`.',
+      'line containing only `---`, and every slide opens with `<!-- @meta{NAME} -->`.',
       '',
       ...fenced(FRONT_MATTER.join('\n')),
       '',
@@ -2821,7 +2821,7 @@ function repoFiles(paste, layoutCount) {
     '# Authoring Lattice decks',
     '',
     'A Lattice deck is one Markdown file that renders to boardroom-quality slides.',
-    'Each slide opens with `<!-- @meta{layout=NAME} -->` picking one layout, and slides are',
+    'Each slide opens with `<!-- @meta{NAME} -->` picking one layout, and slides are',
     'separated by a line containing only `---`.',
     '',
     paste.trimEnd(),
@@ -3012,7 +3012,7 @@ function rootReadme(files, layoutCount, components) {
     '# Lattice for AI',
     '',
     '**Lattice turns plain Markdown into boardroom-quality slides.** One layout per slide,',
-    'chosen with `<!-- @meta{layout=NAME} -->`; slides separated by a line containing only `---`.',
+    'chosen with `<!-- @meta{NAME} -->`; slides separated by a line containing only `---`.',
     '',
     'This kit teaches any model to write them, and `npx @laticent/lattice deck.md deck.pdf`',
     'renders the result. Nothing vendor-specific.',
@@ -3050,7 +3050,7 @@ function rootReadme(files, layoutCount, components) {
     `| [\`${UPLOAD}/\`](./${UPLOAD}/) | Ten knowledge files, ready to drag into a knowledge uploader |`,
     `| [\`${REPO}/\`](./${REPO}/) | Drop-ins for a coding agent — \`AGENTS.md\`, \`CLAUDE.md\`, a Cursor rule, a skill |`,
     `| [\`plugin/\`](./plugin/) | The same skill as an installable Claude Code plugin |`,
-    `| [\`${EXAMPLES}/\`](./${EXAMPLES}/) | Five complete, renderable decks, each also as a \`.txt\` copy that a Markdown preview shows with its \`@meta{layout=…}\` records |`,
+    `| [\`${EXAMPLES}/\`](./${EXAMPLES}/) | Five complete, renderable decks, each also as a \`.txt\` copy that a Markdown preview shows with its \`@meta{…}\` records |`,
     `| [\`${RENDER}/\`](./${RENDER}/) | How to turn a finished \`.md\` into a PDF |`,
     `| [\`${REVIEW}/\`](./${REVIEW}/) | A runnable checker — code, not a model |`,
     `| [\`${COMPONENTS}/\`](./${COMPONENTS}/) | The deep reference — all ${layoutCount} layouts, one file each |`,
@@ -3458,7 +3458,7 @@ function startDoc(cat) {
     '',
     ...fenced(deck, 'markdown'),
     '',
-    `\`${theme.key}:\` picks the palette; \`${mode.key}: ${dark}\` goes dark. Slides open with a @meta{layout=} record: \`${LAYOUT_RECORD}\`.`,
+    `\`${theme.key}:\` picks the palette; \`${mode.key}: ${dark}\` goes dark. Slides open with a @meta{NAME} record: \`${LAYOUT_RECORD}\`.`,
     '',
     '## 2. What a good deck is',
     '',
@@ -3734,7 +3734,7 @@ class PlainRecordMap extends Map {
   }
 }
 
-const PLAIN_RECORD = 'Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.';
+const PLAIN_RECORD = 'Each slide opens with its record, `@meta{NAME}`, written inside an HTML comment.';
 
 /**
  * A file's text without its plain-words record line, for a generator that derives from another
@@ -3752,7 +3752,7 @@ const dropPlainRecord = (text) => text.replace(`\n${PLAIN_RECORD}\n`, '\n');
  * or, in an example deck, as a YAML comment in the front matter, which no slide shows.
  */
 function withPlainRecord(text) {
-  if (!text.includes('@meta{') || stripComments(text).includes('@meta{layout=')) return text;
+  if (!text.includes('@meta{') || stripComments(text).includes('@meta{')) return text;
   // Line-ending tolerant (#1349): a fence followed by CRLF is still a fence.
   const fm = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n/);
   if (fm) {

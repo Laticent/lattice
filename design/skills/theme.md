@@ -7,7 +7,7 @@ studio: true
 
 # Skill — Create a theme
 
-Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+Each slide opens with its record, `@meta{NAME}`, written inside an HTML comment.
 
 > Author a new palette (`themes/<name>/<name>.css`) that recolors every deck, holds WCAG
 > AA everywhere text bears, and reads like ink on paper — not a rainbow.

@@ -164,8 +164,8 @@ test('the lint plan and the kernel agree on every empty agenda and the section c
     const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : (e.name.endsWith('.md') && !e.name.endsWith('.tmp.md')) ? [path.join(d, e.name)] : []));
     for (const f of walk(path.join(ROOT, dir))) {
       const s = fs.readFileSync(f, 'utf8');
-      // A comment (`_class: agenda`) or a record (`@meta{layout=agenda}`) names the layout.
-      if (/(?:_?class\s*:|\b(?:layout|class)\s*=)[^\n]*\bagenda\b/.test(s)) decks.push(s);
+      // A comment (`_class: agenda`) or a record (`@meta{agenda}`, `@meta{layout=agenda}`) names the layout.
+      if (/(?:_?class\s*:|\b(?:layout|class)\s*=)[^\n]*\bagenda\b|@meta\{\s*agenda\b/.test(s)) decks.push(s);
     }
   }
   assert.ok(decks.length > 15, `read ${decks.length} decks`);

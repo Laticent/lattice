@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · kpi"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # kpi
 
@@ -15,7 +15,7 @@ Executive KPI system — one base, five layout modifiers.
 
 ---
 
-<!-- @meta{layout=kpi, footer=Default · kpi} -->
+<!-- @meta{kpi, footer=Default · kpi} -->
 
 ## Four tiles the eye sweeps in one pass.
 
@@ -35,7 +35,7 @@ Executive KPI system — one base, five layout modifiers.
 
 ---
 
-<!-- @meta{layout=kpi, class=attention, footer="attention · kpi attention — Flags the tile that misses."} -->
+<!-- @meta{kpi, class=attention, footer="attention · kpi attention — Flags the tile that misses."} -->
 
 ## attention flags the tile that misses.
 
@@ -55,7 +55,7 @@ Executive KPI system — one base, five layout modifiers.
 
 ---
 
-<!-- @meta{layout=kpi, class=ops, footer="ops · kpi ops — Reads the tiles against SLOs."} -->
+<!-- @meta{kpi, class=ops, footer="ops · kpi ops — Reads the tiles against SLOs."} -->
 
 `kpi ops`
 
@@ -77,7 +77,7 @@ Executive KPI system — one base, five layout modifiers.
 
 ---
 
-<!-- @meta{layout=kpi, class=compliance, footer="compliance · kpi compliance — Tallies findings per framework."} -->
+<!-- @meta{kpi, class=compliance, footer="compliance · kpi compliance — Tallies findings per framework."} -->
 
 `kpi compliance`
 
@@ -96,7 +96,7 @@ Executive KPI system — one base, five layout modifiers.
 
 ---
 
-<!-- @meta{layout=kpi, class=trajectory, footer="trajectory · kpi trajectory — Pairs each tile with its delta."} -->
+<!-- @meta{kpi, class=trajectory, footer="trajectory · kpi trajectory — Pairs each tile with its delta."} -->
 
 `kpi trajectory`
 
@@ -115,7 +115,7 @@ Executive KPI system — one base, five layout modifiers.
 
 ---
 
-<!-- @meta{layout=kpi, class=lead, footer="lead · kpi lead — One tile earns double width."} -->
+<!-- @meta{kpi, class=lead, footer="lead · kpi lead — One tile earns double width."} -->
 
 ## lead gives one tile double width.
 
@@ -132,7 +132,7 @@ Executive KPI system — one base, five layout modifiers.
 
 ---
 
-<!-- @meta{layout=kpi, footer="Stress test · kpi — Four tiles at full word weight."} -->
+<!-- @meta{kpi, footer="Stress test · kpi — Four tiles at full word weight."} -->
 <!-- @meta{stress-slide} -->
 
 ## Four tiles at full word weight.
@@ -153,7 +153,7 @@ Executive KPI system — one base, five layout modifiers.
 
 ---
 
-<!-- @meta{layout=kpi, class=dark, footer=Composition: dark · kpi dark} -->
+<!-- @meta{kpi, class=dark, footer=Composition: dark · kpi dark} -->
 
 ## Four tiles the eye sweeps in one pass.
 
@@ -173,7 +173,7 @@ Executive KPI system — one base, five layout modifiers.
 
 ---
 
-<!-- @meta{layout=kpi, class=compact, footer=Composition: compact · kpi compact} -->
+<!-- @meta{kpi, class=compact, footer=Composition: compact · kpi compact} -->
 
 ## Four tiles the eye sweeps in one pass.
 
@@ -193,7 +193,7 @@ Executive KPI system — one base, five layout modifiers.
 
 ---
 
-<!-- @meta{layout=kpi, class=accent, footer=Composition: accent · kpi accent} -->
+<!-- @meta{kpi, class=accent, footer=Composition: accent · kpi accent} -->
 
 ## Four tiles the eye sweeps in one pass.
 
@@ -213,7 +213,7 @@ Executive KPI system — one base, five layout modifiers.
 
 ---
 
-<!-- @meta{layout=cards-grid, class=claim-hero, footer=Anti-patterns · kpi · 1 of 2} -->
+<!-- @meta{cards-grid, class=claim-hero, footer=Anti-patterns · kpi · 1 of 2} -->
 
 ## When NOT to reach for kpi.
 
@@ -224,7 +224,7 @@ Executive KPI system — one base, five layout modifiers.
 
 ---
 
-<!-- @meta{layout=cards-grid, class=claim-hero, footer=Anti-patterns · kpi · 2 of 2} -->
+<!-- @meta{cards-grid, class=claim-hero, footer=Anti-patterns · kpi · 2 of 2} -->
 
 ## When NOT to reach for kpi.
 
@@ -235,7 +235,7 @@ Executive KPI system — one base, five layout modifiers.
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

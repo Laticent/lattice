@@ -215,7 +215,7 @@ describe('deck linter', () => {
     assert.equal(found[0].severity, 'warning');
     assert.equal(found[0].classToken, 'kpi');
     assert.match(found[0].message, /every slide would be a kpi slide/);
-    assert.match(found[0].fix, /<!-- @meta\{layout=kpi\} -->/);
+    assert.match(found[0].fix, /<!-- @meta\{kpi\} -->/);
     // The per-slide and the mid-deck-global spellings are both legitimate and silent.
     for (const src of [
       '---\ntheme: indaco\n---\n\n<!-- @meta{layout=kpi} -->\n\n## H.\n',

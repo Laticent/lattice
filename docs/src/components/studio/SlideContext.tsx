@@ -1272,7 +1272,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 				</SettingsFind>
 				</div>
 
-				{/* The emitted record, `<!-- @meta{layout=…} -->`, the one form the Studio writes (record note §15) — teach the grammar. Inherited deck tokens ghosted. */}
+				{/* The emitted record, `<!-- @meta{kpi, class=dark} -->` (the layout as its bare word, LFM §2.3), the one form the Studio writes (record note §15) — teach the grammar. Inherited deck tokens ghosted. */}
 				<div className="border-t border-border bg-[color-mix(in_srgb,var(--accent-soft)_50%,var(--bg))] px-4 py-2.5">
 					<div className="font-mono text-[11px] leading-relaxed text-[var(--text-heading)]">
 						{tokens.length || inheritedGhost.length ? (

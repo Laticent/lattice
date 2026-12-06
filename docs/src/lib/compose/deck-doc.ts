@@ -89,7 +89,7 @@ const nodes = proseSchema.spec.nodes
  *  boundary (or open a front-matter fence) when `composeSlideChunk` joins it into the source. */
 const DIRECTIVE_SHAPE = /^<!--\s*_[A-Za-z][\w-]*:[^\n\r>]*-->$/;
 
-/** A slide's settings RECORD, the form the Studio writes since the clean break (`<!-- @meta{layout=kpi} -->`, record note
+/** A slide's settings RECORD, the form the Studio writes since the clean break (`<!-- @meta{kpi} -->`, record note
  *  §15; the bare `<!-- {…} -->` too): one line, braces closing before the comment does, and the comment closing exactly
  *  once, at its end. Without this a copied slide lost its record on paste and fell back to the default layout (the
  *  compose-stress walk, #3433). A record sets no key a directive could not, so the trust is the directive's: provenance

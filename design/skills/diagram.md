@@ -7,7 +7,7 @@ studio: true
 
 # Skill — Put a diagram on a slide
 
-Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+Each slide opens with its record, `@meta{NAME}`, written inside an HTML comment.
 
 > Draw the relationships on a slide so the audience sees what connects to what,
 > in the deck's palette, without a single hand-set color.
@@ -111,7 +111,7 @@ see `chart-from-data.md`) or positions on two scores (`quadrant`).
 **A Mermaid flowchart:**
 
 ````markdown
-<!-- @meta{layout=diagram} -->
+<!-- @meta{diagram} -->
 
 `Claims · intake to payout`
 
@@ -130,7 +130,7 @@ flowchart LR
 **A sequence diagram** (only Mermaid draws these):
 
 ````markdown
-<!-- @meta{layout=diagram} -->
+<!-- @meta{diagram} -->
 
 `Claims · adjuster handoff`
 
@@ -152,7 +152,7 @@ sequenceDiagram
 `=>` is the heavy main path):
 
 ```markdown
-<!-- @meta{layout=flowchart} -->
+<!-- @meta{flowchart} -->
 
 `Claims · who decides`
 

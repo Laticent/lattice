@@ -7,7 +7,7 @@ studio: true
 
 # Skill — Restyle a deck
 
-Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+Each slide opens with its record, `@meta{NAME}`, written inside an HTML comment.
 
 > Change the look of a deck — palette, canvas, backdrop, hand, accents, one
 > slide's layout — while every word, number and slide stays where it was.
@@ -67,7 +67,7 @@ sets `finish: ledger`, `headline-align: left`, `heading-rule: short`, `eyebrow: 
 `trim-spectrum: mono` and `card-lift: on`. Write `heading-rule: none` beside it and you
 get everything from Editorial except the heading rule.
 
-**Per-slide tokens win over deck keys.** `<!-- @meta{layout=content, class=light} -->` puts
+**Per-slide tokens win over deck keys.** `<!-- @meta{content, class=light} -->` puts
 one bright slide in a `color-mode: dark` deck. `no-finish` takes one slide out
 of a deck-wide finish; `finish-<name>` on a slide replaces the deck's finish
 for that slide.
@@ -153,7 +153,7 @@ header: "Harbor Analytics · Pricing review"
 One bright slide inside that dark deck:
 
 ```markdown
-<!-- @meta{layout=content, class=light} -->
+<!-- @meta{content, class=light} -->
 
 ## Small teams leave when one busy month doubles their bill.
 
@@ -164,7 +164,7 @@ A layout swap: five reference rows were crammed into `cards-grid` (hard cap 4).
 Same words, poured into `list-tabular`, which takes numbered rows:
 
 ```markdown
-<!-- @meta{layout=list-tabular} -->
+<!-- @meta{list-tabular} -->
 
 ## Usage pricing moved revenue toward our largest accounts.
 
@@ -193,7 +193,7 @@ pagination: true
 header: "Harbor Analytics · Pricing review"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # Harbor Analytics
 
@@ -203,7 +203,7 @@ Usage pricing grew revenue, but small teams need a cap before renewal season.
 
 ---
 
-<!-- @meta{layout=divider} -->
+<!-- @meta{divider} -->
 
 `Section 01`
 
@@ -211,7 +211,7 @@ Usage pricing grew revenue, but small teams need a cap before renewal season.
 
 ---
 
-<!-- @meta{layout=list-tabular} -->
+<!-- @meta{list-tabular} -->
 
 ## Usage pricing moved revenue toward our largest accounts.
 
@@ -228,7 +228,7 @@ Usage pricing grew revenue, but small teams need a cap before renewal season.
 
 ---
 
-<!-- @meta{layout=content, class=light} -->
+<!-- @meta{content, class=light} -->
 
 ## Small teams leave when one busy month doubles their bill.
 
@@ -236,7 +236,7 @@ Exit interviews name surprise invoices first, ahead of price and features.
 
 ---
 
-<!-- @meta{layout=closing, class=silent} -->
+<!-- @meta{closing, class=silent} -->
 
 ## Cap small-team bills and protect renewals.
 
@@ -263,7 +263,7 @@ We recommend a monthly cap before renewals open in March.
 
 ## What bad looks like
 
-- `<!-- @meta{layout=content, class=dark} -->` on all 14 slides. Fix: `color-mode: dark`
+- `<!-- @meta{content, class=dark} -->` on all 14 slides. Fix: `color-mode: dark`
   once, and drop the per-slide tokens.
 - `finish: atriumm` — warned as `unknown-finish`, renders no backdrop. Fix the
   spelling; the warning lists the valid names.

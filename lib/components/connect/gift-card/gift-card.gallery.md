@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · gift-card"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # gift-card
 
@@ -15,7 +15,7 @@ A business card whose QR opens a Lattice gift link: a warm line, the code, and a
 
 ---
 
-<!-- @meta{layout=gift-card, footer=Default · gift-card} -->
+<!-- @meta{gift-card, footer=Default · gift-card} -->
 
 `connect · gift-card`
 
@@ -28,7 +28,7 @@ A business card whose QR opens a Lattice gift link: a warm line, the code, and a
 
 ---
 
-<!-- @meta{layout=gift-card, class=dark, footer=Composition: dark · gift-card dark} -->
+<!-- @meta{gift-card, class=dark, footer=Composition: dark · gift-card dark} -->
 
 `connect · gift-card`
 
@@ -41,7 +41,7 @@ A business card whose QR opens a Lattice gift link: a warm line, the code, and a
 
 ---
 
-<!-- @meta{layout=gift-card, class=accent, footer=Composition: accent · gift-card accent} -->
+<!-- @meta{gift-card, class=accent, footer=Composition: accent · gift-card accent} -->
 
 `connect · gift-card`
 
@@ -54,7 +54,7 @@ A business card whose QR opens a Lattice gift link: a warm line, the code, and a
 
 ---
 
-<!-- @meta{layout=cards-grid, class=claim-hero, footer=Anti-patterns · gift-card} -->
+<!-- @meta{cards-grid, class=claim-hero, footer=Anti-patterns · gift-card} -->
 
 ## When NOT to reach for gift-card.
 
@@ -65,7 +65,7 @@ A business card whose QR opens a Lattice gift link: a warm line, the code, and a
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

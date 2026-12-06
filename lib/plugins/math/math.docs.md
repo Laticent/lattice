@@ -18,7 +18,7 @@ figure; that component declares `"plugins": { "requires": ["math"] }`, not the o
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=math} -->
+<!-- @meta{math} -->
 
 ## The energy-mass equivalence.
 

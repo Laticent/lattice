@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · split-compare"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # split-compare
 
@@ -15,7 +15,7 @@ Two options + verdict — dark frame on the left, 2-column option grid + a recom
 
 ---
 
-<!-- @meta{layout=split-compare, footer=Default · split-compare} -->
+<!-- @meta{split-compare, footer=Default · split-compare} -->
 
 `comparison · split-compare`
 
@@ -35,7 +35,7 @@ One question on the left; two option cards and a verdict on the right.
 
 ---
 
-<!-- @meta{layout=split-compare, class=panel-narrow, footer="panel-narrow · split-compare panel-narrow — Narrows the dark frame to 0.8 of its width; the option grid takes the room."} -->
+<!-- @meta{split-compare, class=panel-narrow, footer="panel-narrow · split-compare panel-narrow — Narrows the dark frame to 0.8 of its width; the option grid takes the room."} -->
 
 `Decision Required`
 
@@ -55,7 +55,7 @@ Use it when each option carries three rows.
 
 ---
 
-<!-- @meta{layout=split-compare, class=panel-wide, footer="panel-wide · split-compare panel-wide — Widens the dark frame to 1.3 of its width; for a question that carries the argument."} -->
+<!-- @meta{split-compare, class=panel-wide, footer="panel-wide · split-compare panel-wide — Widens the dark frame to 1.3 of its width; for a question that carries the argument."} -->
 
 `Decision Required`
 
@@ -73,7 +73,7 @@ Use it when the framing is the argument and each option is short.
 
 ---
 
-<!-- @meta{layout=split-compare, footer="Stress test · split-compare — Four rows per card — the ceiling."} -->
+<!-- @meta{split-compare, footer="Stress test · split-compare — Four rows per card — the ceiling."} -->
 <!-- @meta{stress-slide} -->
 
 `split-compare · stress`
@@ -98,7 +98,7 @@ The panel question may run two lines when the cards run full.
 
 ---
 
-<!-- @meta{layout=split-compare, class=dark, footer=Composition: dark · split-compare dark} -->
+<!-- @meta{split-compare, class=dark, footer=Composition: dark · split-compare dark} -->
 
 `comparison · split-compare`
 
@@ -118,7 +118,7 @@ One question on the left; two option cards and a verdict on the right.
 
 ---
 
-<!-- @meta{layout=split-compare, class=compact, footer=Composition: compact · split-compare compact} -->
+<!-- @meta{split-compare, class=compact, footer=Composition: compact · split-compare compact} -->
 
 `comparison · split-compare`
 
@@ -138,7 +138,7 @@ One question on the left; two option cards and a verdict on the right.
 
 ---
 
-<!-- @meta{layout=split-compare, class=accent, footer=Composition: accent · split-compare accent} -->
+<!-- @meta{split-compare, class=accent, footer=Composition: accent · split-compare accent} -->
 
 `comparison · split-compare`
 
@@ -158,7 +158,7 @@ One question on the left; two option cards and a verdict on the right.
 
 ---
 
-<!-- @meta{layout=cards-grid, class=three claim-hero, footer=Anti-patterns · split-compare} -->
+<!-- @meta{cards-grid, class=three claim-hero, footer=Anti-patterns · split-compare} -->
 
 ## When NOT to reach for split-compare.
 
@@ -171,7 +171,7 @@ One question on the left; two option cards and a verdict on the right.
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

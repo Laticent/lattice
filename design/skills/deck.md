@@ -7,7 +7,7 @@ studio: true
 
 # Skill — Create a deck
 
-Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+Each slide opens with its record, `@meta{NAME}`, written inside an HTML comment.
 
 > Build a complete, boardroom-grade presentation from a blank `.md` file, in
 > Lattice-Flavored Markdown (LFM), that renders 10/10 the first time.
@@ -111,7 +111,7 @@ about Form directly — the component already selected it.
    and use the `see also` column to check the neighbors it is confused with.
    Then **count your content** and check the component's `capacity` — if the count
    exceeds `hard`, use the `escalateTo` target or split across slides. Before you
-   author a `<!-- @meta{layout=X} -->`, open `lib/components/<bucket>/X/X.docs.md` and
+   author a `<!-- @meta{X} -->`, open `lib/components/<bucket>/X/X.docs.md` and
    grep `test/integration/baseline-decks/gallery.md` for a live example (HARD
    RULE #6).
 
@@ -137,7 +137,7 @@ Bookends are stereotyped. **Title** puts `# h1` first (MD041 wants h1 first),
 then the eyebrow, then a one-sentence subtitle:
 
 ```markdown
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # Meridian Freight
 
@@ -150,7 +150,7 @@ The quarter beat plan, but a carrier-capacity squeeze needs a board decision tod
 a full sentence, then tight body:
 
 ```markdown
-<!-- @meta{layout=kpi} -->
+<!-- @meta{kpi} -->
 
 `Performance · Q2 2026`
 
@@ -164,7 +164,7 @@ a full sentence, then tight body:
 **Closing** is one sentence and a signature — never a bullet list of next steps:
 
 ```markdown
-<!-- @meta{layout=closing, class=silent} -->
+<!-- @meta{closing, class=silent} -->
 
 ## Strong quarter — let's protect the peak.
 

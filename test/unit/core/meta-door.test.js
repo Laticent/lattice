@@ -404,7 +404,12 @@ describe('the first adversarial pass on step 2 (inversion, 2026-11-10)', () => {
     const f = readMetaField(src, 'class');
     assert.deepEqual({ value: f.value, present: f.present, editable: f.editable, record: f.record }, { value: 'cards', present: true, editable: true, record: true });
     const out = writeMeta(src, { class: 'kpi', footer: 'y' });
-    assert.equal(out, '<!-- @meta{layout=kpi, footer=y} -->\n\n## A\n');
+    assert.equal(out, '<!-- @meta{kpi, footer=y} -->\n\n## A\n');
+    // A bare layout word is the record's layout (LFM §2.3): a swap replaces it in place and keeps the rest.
+    const bare = '<!-- @meta{cards-grid, class=dark, footer=x} -->\n\n## A\n';
+    assert.equal(readMetaField(bare, 'class').value, 'cards-grid dark');
+    assert.equal(writeMeta(bare, { class: 'kpi dark' }), '<!-- @meta{kpi, footer=x, class=dark} -->\n\n## A\n');
+    assert.equal(writeMeta(bare, { class: 'cards-grid' }), '<!-- @meta{cards-grid, footer=x} -->\n\n## A\n');
     // What the drawer wrote is what the engine renders.
     assert.match(createEngine().render(out).html, /<section[^>]*class="[^"]*\bkpi\b/);
     // A record that does not read stays read-only.
@@ -608,4 +613,49 @@ describe('the cut: what the door blanks, and what it leaves as text (the red tea
     ];
     for (const [src, want] of cases) assert.equal(withoutLegacySettings(src), want, JSON.stringify(src));
   });
+});
+
+// LFM §2.3, the layout shorthand (the owner, 2026-12-05): a bare record word that names a registered layout IS the
+// layout. Every other bare word keeps its meaning, a `name=value` item is always a field, and two layout setters in one
+// record are a finding.
+test('a bare layout word is the layout: `@meta{title}` reads as `@meta{layout=title}`', async () => {
+  const { readRecord } = await import('../../../lib/core/meta-door.mjs');
+  const d = (b) => readRecord(b).d;
+  assert.deepEqual(d('@meta{title}'), d('@meta{layout=title}'));
+  assert.deepEqual(d('@meta{title, class=dark}'), { class: 'title dark' });
+  // The class slot sits where the first class-shaped item sits, bare or not, so attribute order is the long form's.
+  assert.deepEqual(Object.keys(d('@meta{footer=Q3, title}')), Object.keys(d('@meta{footer=Q3, layout=title}')));
+  assert.deepEqual(Object.keys(d('@meta{title, footer=Q3}')), ['class', 'footer']);
+  // The layout leads the class words wherever it sits, as `layout=` does.
+  assert.deepEqual(d('@meta{class=dark, title}'), { class: 'title dark' });
+  // A flag, `carry` and a marker keep their meaning beside it.
+  const r = readRecord('@meta{build, kpi, carry, stress-slide}');
+  assert.deepEqual([r.d, r.carry, r.markers, r.diagnostics], [{ build: '', class: 'kpi' }, true, ['stress-slide'], []]);
+  // `name=value` is always a field: `title="Q3"` is the (deck-only, so unknown here) `title` field, never the layout.
+  assert.deepEqual(d('@meta{title="Q3"}'), {});
+  assert.deepEqual(readRecord('@meta{title="Q3"}').diagnostics.map((x) => x.code), ['meta-unknown-key']);
+  // A word the catalog does not name is not a layout, and a quoted word is text, not a bare word.
+  assert.deepEqual(readRecord('@meta{cards}').diagnostics.map((x) => x.code), ['meta-unknown-key']);
+  assert.deepEqual(readRecord('@meta{"title"}').diagnostics.map((x) => x.code), ['meta-unknown-key']);
+});
+
+test('two layout setters in one record are `meta-layout-twice`, and the last one wins', async () => {
+  const { readRecord } = await import('../../../lib/core/meta-door.mjs');
+  for (const [body, cls] of [['@meta{title, closing}', 'closing'], ['@meta{title, layout=closing}', 'closing'], ['@meta{layout=closing, title}', 'title'], ['@meta{layout=title, layout=closing}', 'closing']]) {
+    const r = readRecord(body);
+    assert.equal(r.d.class, cls, body);
+    assert.deepEqual(r.diagnostics.map((x) => x.code), ['meta-layout-twice'], body);
+  }
+  assert.match(readRecord('@meta{title, layout=closing}').diagnostics[0].message, /`title` and `layout=closing`/);
+});
+
+test('the short form renders byte for byte what the long form renders', () => {
+  const engine = createEngine();
+  const deck = (rec) => `---\ntheme: indaco\n---\n\n${rec}\n\n# Q3 review\n\nSubtitle\n\n---\n\n<!-- @meta{columns} -->\n\n## Two\n\n<!-- @meta{pane=list} -->\n\n- a\n\n<!-- @meta{pane=quote} -->\n\n> b\n`;
+  for (const [long, short] of [['layout=title', 'title'], ['layout=title, class=silent, footer=Q3', 'title, class=silent, footer=Q3'], ['footer=Q3, layout=title, headline-align=left', 'footer=Q3, title, headline-align=left']]) {
+    const a = engine.render(deck(`<!-- @meta{${long}} -->`).replace('@meta{columns}', '@meta{layout=columns}'));
+    const b = engine.render(deck(`<!-- @meta{${short}} -->`));
+    assert.equal(b.html, a.html, short);
+    assert.equal(b.css, a.css, short);
+  }
 });

@@ -1310,7 +1310,7 @@ function renderGrammarJson(manifests) {
     // The registry's version (EXTENDING §3); test/unit/tools/registry-names.test.js holds 1.0's names.
     version: '1.0',
     specHref: 'https://github.com/Laticent/lattice/blob/main/spec/LFM-1.0.md',
-    classDirective: '<!-- @meta{layout=<name>, class="<modifier …>"} -->',
+    classDirective: '<!-- @meta{<name>, class="<modifier …>"} -->',
     stateMarkers: STATE_MARKERS,
     stateMarkersNote: STATE_MARKERS_NOTE,
     stateMarkerComponents: [...STATE_MARKER_COMPONENTS].sort(),
@@ -1418,8 +1418,8 @@ anti-patterns — HARD RULE #6 requires that before you write the slide. Tools t
 the full machine record read \`components.json\`; this file is not a substitute for it.
 
 **Two components on one slide: \`columns\` or \`rows\`.** They are HOST components (bucket
-\`layout\`): their body is two other components. Write \`<!-- @meta{layout=columns, class=ratio-60-40} -->\` (side
-by side) or \`<!-- @meta{layout=rows} -->\` (stacked) and start each pane with \`<!-- @meta{pane=<component>} -->\` and a \`### title\` (a short label), as a slide one
+\`layout\`): their body is two other components. Write \`<!-- @meta{columns, class=ratio-60-40} -->\` (side
+by side) or \`<!-- @meta{rows} -->\` (stacked) and start each pane with \`<!-- @meta{pane=<component>} -->\` and a \`### title\` (a short label), as a slide one
 heading level down; a pane with no marker is \`content\`. Pick each pane's component from
 this table; \`lib/base/base.docs.md\` § "Two components on one slide — pane layouts" is the
 contract, and \`components.json\` says which components go in a pane and at what share.

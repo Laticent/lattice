@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · gantt"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # gantt
 
@@ -15,7 +15,7 @@ Gantt chart — task bars across a date axis.
 
 ---
 
-<!-- @meta{layout=gantt, footer=Default · gantt} -->
+<!-- @meta{gantt, footer=Default · gantt} -->
 
 `[{Timeline, 2026 Q1 .. 2026 Q4, today=Q3}]`
 
@@ -37,7 +37,7 @@ Bars are spans, diamonds are moments, color is status, and tasks that run at the
 
 ---
 
-<!-- @meta{layout=gantt, footer="Stress test · gantt — Twelve months, every lane overlapping."} -->
+<!-- @meta{gantt, footer="Stress test · gantt — Twelve months, every lane overlapping."} -->
 <!-- @meta{stress-slide} -->
 
 `[{Timeline, 2026 Jan .. 2026 Dec}]`
@@ -58,7 +58,7 @@ Bars are spans, diamonds are moments, color is status, and tasks that run at the
 
 ---
 
-<!-- @meta{layout=gantt, class=dark, footer=Composition: dark · gantt dark} -->
+<!-- @meta{gantt, class=dark, footer=Composition: dark · gantt dark} -->
 
 `[{Timeline, 2026 Q1 .. 2026 Q4, today=Q3}]`
 
@@ -80,7 +80,7 @@ Bars are spans, diamonds are moments, color is status, and tasks that run at the
 
 ---
 
-<!-- @meta{layout=gantt, class=compact, footer=Composition: compact · gantt compact} -->
+<!-- @meta{gantt, class=compact, footer=Composition: compact · gantt compact} -->
 
 `[{Timeline, 2026 Q1 .. 2026 Q4, today=Q3}]`
 
@@ -102,7 +102,7 @@ Bars are spans, diamonds are moments, color is status, and tasks that run at the
 
 ---
 
-<!-- @meta{layout=gantt, class=accent, footer=Composition: accent · gantt accent} -->
+<!-- @meta{gantt, class=accent, footer=Composition: accent · gantt accent} -->
 
 `[{Timeline, 2026 Q1 .. 2026 Q4, today=Q3}]`
 
@@ -124,7 +124,7 @@ Bars are spans, diamonds are moments, color is status, and tasks that run at the
 
 ---
 
-<!-- @meta{layout=cards-grid, class=three claim-hero, footer=Anti-patterns · gantt} -->
+<!-- @meta{cards-grid, class=three claim-hero, footer=Anti-patterns · gantt} -->
 
 ## When NOT to reach for gantt.
 
@@ -137,7 +137,7 @@ Bars are spans, diamonds are moments, color is status, and tasks that run at the
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

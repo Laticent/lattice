@@ -46,7 +46,7 @@ Use for at-a-glance metric rows — quarterly results, headline KPIs. Each tile 
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=stats} -->
+<!-- @meta{stats} -->
 
 `Impact · Pilot Results`
 

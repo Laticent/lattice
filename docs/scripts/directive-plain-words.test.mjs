@@ -1,6 +1,6 @@
 // The pages that define the slide record keep the record's name when HTML comments are stripped
 // (#3522 E2-S07, owner's option b). An indexer that unescapes a page and then deletes every
-// `<!-- … -->` turned "`<!-- @meta{layout=NAME} -->`, the slide's record, picks the component" into
+// `<!-- … -->` turned "`<!-- @meta{NAME} -->`, the slide's record, picks the component" into
 // ", the slide's record, picks the component": the one token an agent needs was gone. Each
 // defining sentence now also names the record as `@meta{…}`, with no comment syntax. This test
 // strips comments from the page source the way such an indexer does, then checks that each
@@ -30,10 +30,10 @@ const stripComments = (text) => {
 // [page, the defining sentence as it reads after the strip]. A regex, so line wrapping and
 // Markdown emphasis around the name do not matter.
 const DEFINITIONS = [
-	['guides/authoring.md', /The slide's record, `@meta\{layout=NAME\}`\*\*, picks the component for that slide/],
-	['guides/authoring.md', /A slide's `@meta\{layout=NAME\}` record \(``\) and its eyebrow are written \*above\*/],
+	['guides/authoring.md', /The slide's record, `@meta\{NAME\}`\*\*, picks the component for that slide/],
+	['guides/authoring.md', /A slide's `@meta\{NAME\}` record \(``\) and its eyebrow are written \*above\*/],
 	['guides/authoring.md', /`class=` in its `@meta\{…\}` record \(``\): the slide's classes are added to the deck's/],
-	['getting-started.md', /a `@meta\{layout=…\}` record picks the layout/],
+	['getting-started.md', /a `@meta\{NAME\}` record picks the layout by its name/],
 	['spec/lfm.md', /A slide's settings are one `@meta\{…\}` record written inside an HTML comment \(``, §2\.3\)/],
 ];
 
@@ -44,6 +44,6 @@ describe('the slide record survives a comment-stripping indexer', () => {
 		});
 	}
 	it('the strip removes a comment-only mention, which is why the plain name is needed', () => {
-		expect(stripComments("`<!-- @meta{layout=NAME} -->`, the slide's record")).toBe("``, the slide's record");
+		expect(stripComments("`<!-- @meta{NAME} -->`, the slide's record")).toBe("``, the slide's record");
 	});
 });
