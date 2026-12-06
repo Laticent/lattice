@@ -1,10 +1,10 @@
 /**
- * Unit: THE DIVERGING MARKS (lib/core/diverging-marks.js). A minus below zero, a plus above it, none at the neutral
+ * Unit: THE DIVERGING MARKS (lib/plugins/chart-family/shared/diverging-marks.js). A minus below zero, a plus above it, none at the neutral
  * middle; placed whole inside each shape, clear of its edge, never tiled across it.
  */
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
-const M = require('../../../lib/core/diverging-marks.js');
+const M = require('../../../lib/plugins/chart-family/shared/diverging-marks.js');
 
 /** The marks a `<path class="div-marks">` draws: each as its strokes' endpoints. */
 function marksOf(svg) {

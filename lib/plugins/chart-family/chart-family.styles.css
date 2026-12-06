@@ -2407,7 +2407,7 @@ section.timeline-list:where([data-family="tall"], [data-family="square"], [data-
 }
 
 /* ── THE DIVERGING MARKS (spec/THEME-1.0.md §4.1) ────────────────────────────
- * A minus on a shape below zero, a plus above it, drawn whole by the kernel (lib/core/diverging-marks.js) where nothing
+ * A minus on a shape below zero, a plus above it, drawn whole by the kernel (lib/plugins/chart-family/shared/diverging-marks.js) where nothing
  * else says the sign: a heatmap cell with no number, a map region. The ink is the theme's `--div-N-mark`, transparent
  * unless the theme names one: a theme with two hues draws nothing, a gray one (a11y-achromatopsia, the print band)
  * names an ink a few shades off each step. */

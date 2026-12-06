@@ -244,7 +244,7 @@ describe('no data, never by color alone (spec/THEME-1.0.md §4.1)', () => {
   });
 });
 
-describe('the diverging marks on a chart (lib/core/diverging-marks.js, spec/THEME-1.0.md §4.1)', () => {
+describe('the diverging marks on a chart (lib/plugins/chart-family/shared/diverging-marks.js, spec/THEME-1.0.md §4.1)', () => {
   const render = (tokens, body, ctx = {}) => heatmap.transformSection(table(body), { cls: tokens.join(' '), classTokens: tokens, ...ctx });
   const ul = (rows) => rows.map(([n, v]) => `<li>${n} <code>${v}</code></li>`).join('');
   const marks = (html) => tagsOf(html, 'path').filter((t) => t.attrs.class === 'div-marks');

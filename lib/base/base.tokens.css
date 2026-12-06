@@ -982,7 +982,7 @@
   --print-div-9-mark: #777777;
   --print-seq-text-1: #6F6F6F; --print-seq-text-2: #595959; --print-seq-text-3: #434343; --print-seq-text-4: #2E2E2E;
   /* ── end ramps · print band ── */
-  /* The diverging marks' ink (lib/core/diverging-marks.js): none unless a theme names one. A theme with two hues says
+  /* The diverging marks' ink (lib/plugins/chart-family/shared/diverging-marks.js): none unless a theme names one. A theme with two hues says
    * the side of zero with its hues; a gray theme (or the print band) names an ink a few shades off each step. */
   --div-1-mark: transparent;
   --div-2-mark: transparent;
