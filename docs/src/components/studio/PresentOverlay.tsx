@@ -3155,7 +3155,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 				{/* Real delivery coaching — the plan's role-specific guidance, with the
 				    active timed beat surfacing as you cross its mark in the slide. */}
 				{rehearse && playing && coach && (
-					<div className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center px-4">
+					<div data-smoke="coach" className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center px-4">
 						<span className="inline-flex max-w-[680px] items-center gap-2 rounded-full border border-[var(--accent)] bg-[color-mix(in_srgb,var(--accent)_14%,var(--bg))] px-3.5 py-2 text-center text-[13px] font-semibold leading-[1.35] text-[var(--text-heading)] shadow-[0_8px_24px_rgba(10,22,40,.14)]"><Sparkles className="size-3.5 shrink-0 text-[var(--accent)]" /><span className="line-clamp-2">{coach}</span></span>
 					</div>
 				)}
@@ -3275,7 +3275,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 						{rehearse && (
 							<>
 								<span className="hidden font-mono text-[11px] text-muted-foreground sm:inline">{fmt(elapsed)} / {fmt(target)}</span>
-								<span className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] font-semibold', behind ? 'border-[color-mix(in_srgb,var(--warn)_45%,transparent)] text-[var(--warn)]' : 'border-[color-mix(in_srgb,var(--pass)_45%,transparent)] text-[var(--pass)]')}><Timer className="size-3.5" />{behind ? 'Behind pace' : 'On pace'}</span>
+								<span data-smoke="chip" data-pace={behind ? 'behind' : 'on'} className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] font-semibold', behind ? 'border-[color-mix(in_srgb,var(--warn)_45%,transparent)] text-[var(--warn)]' : 'border-[color-mix(in_srgb,var(--pass)_45%,transparent)] text-[var(--pass)]')}><Timer className="size-3.5" />{behind ? 'Behind pace' : 'On pace'}</span>
 							</>
 						)}
 					</div>

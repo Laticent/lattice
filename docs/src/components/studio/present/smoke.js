@@ -121,6 +121,21 @@ ${CHROME} button:disabled{opacity: .38;}
    pill's own 4px, and its track is the pill's catch-light. */
 [data-immersive] [data-voice-ring]{inset: -3px; width: calc(100% + 6px); height: calc(100% + 6px);}
 [data-immersive] [data-voice-ring] rect:first-child{stroke: var(--smk-catch);}
+/* REHEARSE (owner's phone, 2026-12-06). The coaching line was pinned to the slide area's bottom, which in immersive is
+   the screen's: it ran under the dock and off the edge. It floats 8px above the dock instead, in the same smoke, so the
+   bottom edge still holds only the dock. The pace chip ("On pace") sits flat in the pill like every other item, its
+   color word kept. */
+[data-immersive] [data-smoke="coach"]{bottom: calc(var(--smk-inset) + env(safe-area-inset-bottom) + var(--smk-ctl) + 18px);}
+[data-immersive] [data-smoke="coach"] > span{background: var(--smk-bg); border-color: transparent; color: var(--smk-ink); box-shadow: inset 0 0 0 1px var(--smk-edge), var(--smk-shadow); -webkit-backdrop-filter: var(--smk-blur); backdrop-filter: var(--smk-blur);}
+[data-immersive] [data-smoke="coach"] svg{color: var(--smk-acc);}
+[data-immersive] [data-smoke="chip"]{border-color: transparent; background: transparent; min-height: var(--smk-ctl);}
+/* The pace word keeps its hue but is lifted to read on smoke, as the accent is (the page's dark green sank into it). */
+[data-immersive] [data-pace="on"]{color: color-mix(in srgb, var(--pass) 40%, var(--smk-ink));}
+[data-immersive] [data-pace="behind"]{color: color-mix(in srgb, var(--warn) 40%, var(--smk-ink));}
+@supports (color: oklch(from red l c h)){
+  [data-immersive] [data-pace="on"]{color: oklch(from var(--pass) max(l, 0.8) c h);}
+  [data-immersive] [data-pace="behind"]{color: oklch(from var(--warn) max(l, 0.8) c h);}
+}
 /* The first-run tip in immersive wears it too. */
 [data-immersive] [data-smoke="tip"], [data-immersive] [data-smoke="tip"] button{background: var(--smk-bg); border-color: transparent; color: var(--smk-ink-2); -webkit-backdrop-filter: var(--smk-blur); backdrop-filter: var(--smk-blur);}
 /* Motion: enter 250ms, exit 200ms, ease-out, opacity and scale only. */
