@@ -25,8 +25,8 @@
 // cascade layer, no vocabulary of its own. The Inspector is the pen; this is the page. If the two
 // could disagree, the sheet would be a second source of truth for a register that already has one.
 
-import type { ChartAnimaStyle } from '@/lib/chart-anima';
-import { type DeckMotion, MOTION_SPEEDS, MOTION_STYLES, type MotionSpeed, parseDeckMotion, speedToDurationMs } from '@/playground/anima-host-sel';
+import type { ChartMotionStyle } from '@/lib/anima/chart';
+import { type DeckMotion, MOTION_SPEEDS, MOTION_STYLES, type MotionSpeed, parseDeckMotion, speedToDurationMs } from '@/lib/anima/motion';
 import { splitSlides } from '../../lib/deck-lint';
 import { frontMatterBlock, getFrontMatter, stripFrontMatter } from '../../lib/front-matter';
 import { getClassTokens, setGroupToken } from '../../lib/slide-directives';
@@ -64,7 +64,7 @@ export interface MotionTarget {
 	title: string;
 	/** Resolved register — null when Play resolves off. */
 	play: boolean;
-	style: ChartAnimaStyle;
+	style: ChartMotionStyle;
 	speed: MotionSpeed;
 	provenance: { play: Provenance; style: Provenance; speed: Provenance };
 	verdict: Verdict;
@@ -104,7 +104,7 @@ export const NO_ROLE_COMPONENTS = new Set(['word-cloud', 'diagram', 'journey']);
 /**
  * Components whose marks the engine reveals SYNCHRONIZED under every style, not just `together`.
  *
- * `chart-anima.ts:286` sets `synchronized = style === 'together' || isSector`, and the comment
+ * `anima/chart.ts:286` sets `synchronized = style === 'together' || isSector`, and the comment
  * above it records why: a staggered disc reads as "missing a slice", not "assembling" — a finding
  * from an adversarial pass. So a pie is a single fade whatever the author picks, which means
  * flagging `together` on one would nag about a choice the engine overrides anyway.
@@ -169,7 +169,7 @@ export function markCount(chunk: string): number | null {
 	return n || null;
 }
 
-const styleOf = (tokens: string[]): ChartAnimaStyle | null => {
+const styleOf = (tokens: string[]): ChartMotionStyle | null => {
 	for (const s of MOTION_STYLES) if (tokens.includes(`motion-${s}`)) return s;
 	return tokens.includes('chart-anima') ? 'build' : null;
 };
@@ -285,7 +285,7 @@ export function readTargets(source: string): MotionTarget[] {
  * distinct. It also has exactly one production call site — the old Motion tab — wired to a scene
  * a chart can never reach. So the bar existed and nothing checked it.
  */
-export function judge(t: { component: string; play: boolean; style: ChartAnimaStyle; marks: number | null }): { verdict: Verdict; note?: string } {
+export function judge(t: { component: string; play: boolean; style: ChartMotionStyle; marks: number | null }): { verdict: Verdict; note?: string } {
 	if (NO_ROLE_COMPONENTS.has(t.component)) {
 		return { verdict: 'no-roles', note: `\`${t.component}\` emits no motion roles, so chart motion skips it however the register resolves. The fix is in the component, not the deck.` };
 	}
@@ -296,7 +296,7 @@ export function judge(t: { component: string; play: boolean; style: ChartAnimaSt
 	if (t.marks === 1) {
 		return { verdict: 'review', note: 'One mark, so the build is one beat — it reads as a fade, not a sequence. Motion here shows nothing the still does not.' };
 	}
-	// A SECTOR chart is synchronized under EVERY style (chart-anima.ts:286) — the engine overrides
+	// A SECTOR chart is synchronized under EVERY style (anima/chart.ts:286) — the engine overrides
 	// the author, deliberately, because a staggered disc reads as "missing a slice". Flagging
 	// `together` here would nag about a choice that changes nothing, and NOT flagging `build` on
 	// the same chart would give two rows with identical rendered motion opposite verdicts. So the

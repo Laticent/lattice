@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { hydrateChart, worstMarks } from './chart-anima-hydrate';
+import { hydrateChart, worstMarks } from './chart-hydrate';
 
 // A minimal funnel section mirroring the renderer's NATIVE output: roled marks (data-anima-role),
 // NO ids (the ingest mints them), wrapped in the `.funnel-figure` the host mounts the live stage into.

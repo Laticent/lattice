@@ -21,7 +21,7 @@ deferred: off-path — this PR trims the plain .html's stylesheet and never touc
                    solids with etch's edge width, a mix no slide shows.
        where     — standalone-svg.js (flatten order; collectTokens resolves at the svg's parent,
                    :246-255, :365); callers tools/export-chart-svg.js,
-                   docs/src/components/studio/export/deck-export.js, docs/src/lib/chart-anima-hydrate.ts.
+                   docs/src/components/studio/export/deck-export.js, docs/src/lib/anima/chart-hydrate.ts.
        done when — the exported SVG of every finish matches the slide's paint mark for mark. Slice S4
                    of the css-architecture line removes the inline paint from the kernels and fixes this
                    on its path; if S4 does not land, fix the flatten order alone.
