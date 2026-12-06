@@ -25,10 +25,9 @@ const { COLOR_MODE_TOKENS } = require('../../../lib/core/color-mode');
 /** Build a front-matter block from `key: value` lines. */
 const fmOf = (...lines) => `---\n${['marp: true', 'theme: indaco', ...lines].join('\n')}\n---`;
 
-/** The two spellings of a deck-wide color mode that must behave identically. */
+/** The deck-wide dark color mode. A `class: dark` word is pre-1.0 and bakes nothing (below). */
 const DECK_DARK_SPELLINGS = [
   ['color-mode: dark', fmOf('color-mode: dark')],
-  ['class: dark', fmOf('class: dark')],
 ];
 
 describe('resolveDiagramBand', () => {
@@ -100,9 +99,9 @@ describe('resolveDiagramBand', () => {
         ['class: dark-mode', 'light'],
         // A raw `color-scheme` sniff fires on CSS scoped to one component.
         ['style: "section.title { color-scheme: dark }"', 'light'],
-        // …while the supported spellings still resolve.
+        // …while the key resolves, and a pre-1.0 class word bakes nothing.
         ['color-mode: dark', 'dark'],
-        ['class: card-lift-on dark', 'dark'],
+        ['class: card-lift-on dark', 'light'],
       ];
       for (const [line, expected] of cases) {
         assert.equal(resolveDiagramBand({ frontMatter: fmOf(line), slideClass: 'diagram' }), expected, line);
@@ -120,7 +119,7 @@ describe('resolveDiagramBand', () => {
 
   describe('print', () => {
     test('deck-wide print reaches a slide that pins its own scheme — print WINS over dark', () => {
-      for (const frontMatter of [fmOf('color-mode: print'), fmOf('class: print')]) {
+      for (const frontMatter of [fmOf('color-mode: print')]) {
         assert.equal(resolveDiagramBand({ frontMatter }), 'print');
         assert.equal(resolveDiagramBand({ frontMatter, slideClass: 'diagram' }), 'print');
         assert.equal(resolveDiagramBand({ frontMatter, slideClass: 'dark' }), 'print');
@@ -151,19 +150,18 @@ describe('resolveDiagramBand', () => {
     test('quoted front-matter values resolve', () => {
       assert.equal(resolveDiagramBand({ frontMatter: fmOf('color-mode: "dark"') }), 'dark');
       assert.equal(resolveDiagramBand({ frontMatter: fmOf("color-mode: 'print'") }), 'print');
-      assert.equal(resolveDiagramBand({ frontMatter: fmOf('class: "card-lift-on dark"') }), 'dark');
     });
 
-    test('a deck `class:` LIST carries its color token', () => {
-      assert.equal(resolveDiagramBand({ frontMatter: fmOf('class: card-lift-on dark paginate') }), 'dark');
-      assert.equal(resolveDiagramBand({ frontMatter: fmOf('class: card-lift-on print') }), 'print');
+    test('a deck `class:` list carries no color: that is `color-mode:`', () => {
+      assert.equal(resolveDiagramBand({ frontMatter: fmOf('class: card-lift-on dark') }), 'light');
+      assert.equal(resolveDiagramBand({ frontMatter: fmOf('class: card-lift-on print') }), 'light');
     });
 
     test('CRLF front matter resolves the same as LF', () => {
       const crlf = fmOf('color-mode: dark').replace(/\n/g, '\r\n');
       assert.equal(resolveDiagramBand({ frontMatter: crlf }), 'dark');
       assert.equal(resolveDiagramBand({ frontMatter: crlf, slideClass: 'diagram' }), 'dark');
-      const crlfPrint = fmOf('class: print').replace(/\n/g, '\r\n');
+      const crlfPrint = fmOf('color-mode: print').replace(/\n/g, '\r\n');
       assert.equal(resolveDiagramBand({ frontMatter: crlfPrint }), 'print');
     });
 
@@ -202,7 +200,7 @@ describe('resolveDiagramBand', () => {
 
     test('only ever returns one of the three bands', () => {
       const bands = new Set();
-      for (const fm of ['', fmOf(), fmOf('color-mode: dark'), fmOf('class: print')]) {
+      for (const fm of ['', fmOf(), fmOf('color-mode: dark'), fmOf('color-mode: print')]) {
         for (const slideClass of ['', 'diagram', 'dark', 'light', 'print', 'diagram dark']) {
           bands.add(resolveDiagramBand({ frontMatter: fm, slideClass }));
         }
@@ -216,7 +214,9 @@ describe('resolveDiagramBand', () => {
 
     test('deckDarkBand answers the deck half on its own', () => {
       assert.equal(deckDarkBand(fmOf('color-mode: dark')), true);
-      assert.equal(deckDarkBand(fmOf('class: dark')), true);
+      // Failing arm: restore the `class:` read in deckDarkBand and this turns true.
+      assert.equal(deckDarkBand(fmOf('class: dark')), false, 'a pre-1.0 class word bakes nothing');
+      assert.equal(resolveDiagramBand({ frontMatter: fmOf('class: print') }), 'light');
       assert.equal(deckDarkBand(fmOf('color-mode: light')), false);
       assert.equal(deckDarkBand(fmOf()), false);
       assert.equal(deckDarkBand(''), false);

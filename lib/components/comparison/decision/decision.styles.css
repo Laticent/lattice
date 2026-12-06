@@ -100,7 +100,7 @@ section.decision:where(:not(.compare-prose)) > .cell-stage > :is(ul, ol) > li:nt
 section.decision:where(:not(.compare-prose)) > .cell-stage > :is(ul, ol) > li:nth-child(8n)   { --decision-accent:var(--cat-8-edge);  --decision-accent-deep:var(--cat-8-edge); }
 /* The card's tag wears the categorical pair: the per-card mark and its paired ink,
  * AA-gated per theme and mode (test/unit/palette/contrast.test.js). The tag is drawn
- * by lib/base/base.card-tag.css, flush corner or `banner-tag` band. */
+ * by lib/base/base.card-tag.css, flush corner or `card-tag-band` band. */
 section.decision:where(:not(.compare-prose)) > .cell-stage > :is(ul, ol) > li {
   --card-tag-fill: var(--decision-accent-deep, var(--accent));
   --card-tag-ink: var(--on-cat-edge);

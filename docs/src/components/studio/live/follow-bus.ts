@@ -26,11 +26,11 @@ export const FOCUS_ROWS = [
 	'headline-alignment', 'hide-footer', 'hide-header', 'hide-logo', 'hide-page-number', 'hide-rail',
 	'image-card', 'image-card-backing', 'image-card-density', 'image-card-ink', 'image-card-placement',
 	'image-card-shape', 'image-card-size', 'inline-code', 'inline-validation', 'lang', 'logo', 'logo-color',
-	'logo-placement', 'logo-scope', 'logo-size', 'logo-style', 'marks', 'meta', 'meta-line', 'mode', 'motion',
+	'logo-placement', 'logo-scope', 'logo-size', 'logo-style', 'marks', 'meta', 'meta-line', 'motion',
 	'motion-speed', 'motion-style', 'pace', 'pagination', 'play', 'player-motion', 'preset', 'progress-track',
 	'progress-track-placement', 'progress-track-style', 'remove-reader-view', 'rename', 'shape',
 	'size', 'slide-corners', 'slide-splitting', 'spectrum', 'spectrum-edge', 'spectrum-weight', 'speed',
-	'split', 'stamp-shape', 'status-shape', 'style', 'terms', 'theme', 'tone-shape', 'trim-spectrum',
+	'split', 'stamp-shape', 'status-shape', 'style', 'terms', 'theme', 'trim-spectrum',
 	'type-scale', 'typography', 'venue',
 	// The Content tab's switches (switch-controls.ts `CONTENT_SWITCHES`), drawn from the table, not typed labels.
 	'below-note', 'heading-period', 'table-row-label', 'pane-spine', 'callouts', 'hide-the-deck-s-tints',

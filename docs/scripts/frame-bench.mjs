@@ -117,6 +117,15 @@ async function oneRun(browser, base, opts) {
 	const client = await page.target().createCDPSession();
 	if (opts.cpu > 1) await client.send('Emulation.setCPUThrottlingRate', { rate: opts.cpu });
 	if (NET[opts.net]) await client.send('Network.emulateNetworkConditions', NET[opts.net]);
+	// Open the Source editor. A newcomer's Write stop now opens in Compose (`editMode` defaults to
+	// 'compose', studio-store.ts), which never mounts CodeMirror, so the `.cm-content` wait below timed
+	// out on every run. Seeding the stored edit mode is the e2e fixture's way (e2e/studio-fixture.ts);
+	// the rest of the settings stay a newcomer's. Top frame only: the preview frame has its own document.
+	await page.evaluateOnNewDocument(() => {
+		if (window.top !== window) return;
+		const k = 'lattice-studio-settings';
+		if (localStorage.getItem(k) == null) localStorage.setItem(k, JSON.stringify({ editMode: 'source' }));
+	});
 	// Record LCP from document start.
 	await page.evaluateOnNewDocument(() => {
 		window.__lcp = 0;

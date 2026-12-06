@@ -15186,7 +15186,7 @@ function checkSyntaxSeparation(errors, themesDir = THEMES_DIR) {
 //   ANYWHERE it looked, `docs/src` included. Seven page-local `.astro` prototypes
 //   (cadenza, vetrina, lente, suono, the two proto pages) carry their own private
 //   `--paper/--stage/--ink/--muted` palette, and those declarations rescued
-//   `--ink` for the whole repo — including `chart-anima.ts`, a module whose output
+//   `--ink` for the whole repo — including `anima/chart.ts`, a module whose output
 //   renders inside a SLIDE, where a docs page's `:root` block does not exist.
 //
 // So the rule here is "declared in the ENGINE, or provably WRITTEN at runtime",
@@ -15312,8 +15312,8 @@ const AUTHOR_SET_ENGINE_TOKENS = Object.freeze([
  *
  * ARM B — the docs modules that emit CSS/SVG destined for a SLIDE, where
  * `bareVarReads` is run over the WHOLE file so a BARE read is caught too. Arm A
- * would have missed `chart-anima.ts:216` entirely: `'var(--ink)'` has no fallback
- * at all, and it is the DEFAULT emphasis stroke that `chart-anima-hydrate.ts`
+ * would have missed `anima/chart.ts:216` entirely: `'var(--ink)'` has no fallback
+ * at all, and it is the DEFAULT emphasis stroke that `chart-hydrate.ts`
  * uses in production (`highlightMarks: worstMarks(svg)`, no `highlightColor`).
  * `resolveColor` (anima/backends/paint.ts) sets that value on a probe span
  * parented to the host and reads `getComputedStyle`; `color` is INHERITED, so an
@@ -15325,7 +15325,7 @@ const AUTHOR_SET_ENGINE_TOKENS = Object.freeze([
  * red build rather than an arm that quietly stops scanning.
  */
 const SLIDE_BOUND_DOCS_EMITTERS = Object.freeze([
-  { file: 'docs/src/lib/chart-anima.ts',
+  { file: 'docs/src/lib/anima/chart.ts',
     why: 'emits the inline `stroke:` baked into the chart asset an Anima scene mounts INSIDE a slide.' },
   // In lib/, not docs/: the one finish generator the Studio re-exports and the build runs
   // over every shipped recipe (portable-packages §3.6). Listed here because its output is

@@ -15,7 +15,7 @@
  *
  * The chart-marks surface is behavior, not style (the motion host reads the class
  * at play time), so it is measured by asking the render for the host's own target:
- * `MOTION_TARGET_SEL` (read from docs/src/playground/anima-host-sel.ts, so the probe
+ * `MOTION_TARGET_SEL` (read from docs/src/lib/anima/motion.ts, so the probe
  * and the host cannot disagree) or a `data-scene-spec`.
  *
  * PROBED: the surfaces whose answer is DERIVED here — heading, eyebrow, table,
@@ -143,9 +143,9 @@ function render(src, tag, assetDir) {
 // the docs site bundles, so this reads the literal rather than importing it, and fails
 // loudly if the declaration ever changes shape.
 function motionTargetSel() {
-  const src = fs.readFileSync(path.join(ROOT, 'docs/src/playground/anima-host-sel.ts'), 'utf8');
+  const src = fs.readFileSync(path.join(ROOT, 'docs/src/lib/anima/motion.ts'), 'utf8');
   const m = src.match(/export const MOTION_TARGET_SEL = '([^']+)';/);
-  if (!m) throw new Error('check-modifier-effects: MOTION_TARGET_SEL not found in docs/src/playground/anima-host-sel.ts');
+  if (!m) throw new Error('check-modifier-effects: MOTION_TARGET_SEL not found in docs/src/lib/anima/motion.ts');
   return m[1];
 }
 

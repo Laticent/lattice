@@ -1,0 +1,6 @@
+{
+  "title": "A pre-1.0 ```latticeplot fence is reported, since Lattice draws only ```functionplot",
+  "spec": "LFM-1.0",
+  "section": "3.3",
+  "L2": { "findings": [{ "rule": "latticeplot-fence", "severity": "error", "slide": 1 }] }
+}

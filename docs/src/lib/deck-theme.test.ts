@@ -3,7 +3,7 @@
 // never used; see engineering/decisions/2026-09-20-dom-library-bakeoff.md.
 import { describe, expect, it } from 'vitest';
 import { PRESETS, withPresetTable } from '../../../lib/core/front-matter-key.js';
-import { deckClassTokens, deckThemeName, pinnedMode, resolveDeckTheme } from './deck-theme';
+import { deckThemeName, pinnedMode, resolveDeckTheme } from './deck-theme';
 
 // A permissive registry for the tests — every built-in name we reference is "known".
 const known = new Set(['indaco', 'cuoio', 'burgundy', 'laguna', 'my-brand']);
@@ -24,15 +24,6 @@ describe('deckThemeName', () => {
 	});
 	it('only reads the leading block, not a `theme:` in the body', () => {
 		expect(deckThemeName('# Deck\n\ntheme: cuoio')).toBeNull();
-	});
-});
-
-describe('deckClassTokens', () => {
-	it('splits the deck-wide class directive', () => {
-		expect(deckClassTokens(fm('class: dark wide'))).toEqual(['dark', 'wide']);
-	});
-	it('is empty when absent', () => {
-		expect(deckClassTokens(fm('theme: cuoio'))).toEqual([]);
 	});
 });
 
@@ -91,28 +82,23 @@ describe('resolveDeckTheme — mode is a shared axis, deck-dark pins win', () =>
 		expect(r.fromDeck).toBe(true);
 	});
 
-	it('deck-wide `class: dark` pins dark even on an un-themed deck in a light site', () => {
-		const r = resolveDeckTheme(fm('class: dark'), { sitePalette: 'laguna', siteMode: 'light', isKnownTheme });
+	it('`color-mode: dark` pins dark even on an un-themed deck in a light site', () => {
+		const r = resolveDeckTheme(fm('color-mode: dark'), { sitePalette: 'laguna', siteMode: 'light', isKnownTheme });
 		expect(r.palette).toBe('laguna');
 		expect(r.mode).toBe('dark');
 		expect(r.pinnedDark).toBe(true);
 		expect(pinnedMode(r)).toBe('dark');
 	});
 
-	it('deck-wide `class: light` pins light even when the site is dark', () => {
-		const r = resolveDeckTheme(fm('class: light'), { sitePalette: 'laguna', siteMode: 'dark', isKnownTheme });
-		expect(r.mode).toBe('light');
-		expect(r.pinnedLight).toBe(true);
-		expect(r.pinnedDark).toBe(false);
-		expect(pinnedMode(r)).toBe('light');
-	});
-
-	it('`class: light` overrides a `-dark` theme (explicit light wins)', () => {
-		const r = resolveDeckTheme(fm('theme: cuoio-dark\nclass: light'), { sitePalette: 'indaco', siteMode: 'dark', isKnownTheme });
-		expect(r.palette).toBe('cuoio');
-		expect(r.mode).toBe('light');
-		expect(r.pinnedLight).toBe(true);
-		expect(r.pinnedDark).toBe(false);
+	// Failing arm: restore the `class:` fallback in resolveDeckTheme and these pin a side again.
+	it('a color word in the deck-wide `class:` is pre-1.0 and pins nothing', () => {
+		for (const cls of ['dark', 'light', 'print']) {
+			const r = resolveDeckTheme(fm(`class: ${cls}`), { sitePalette: 'laguna', siteMode: 'light', isKnownTheme });
+			expect(r.pinnedDark, cls).toBe(false);
+			expect(r.pinnedLight, cls).toBe(false);
+			expect(r.colorMode, cls).toBe(null);
+			expect(pinnedMode(r), cls).toBeUndefined();
+		}
 	});
 
 	it('an un-pinned deck yields no forced mode (follows the site)', () => {
@@ -120,8 +106,8 @@ describe('resolveDeckTheme — mode is a shared axis, deck-dark pins win', () =>
 		expect(pinnedMode(r)).toBeUndefined();
 	});
 
-	it('deck theme + `class: dark` → themed AND dark-pinned', () => {
-		const r = resolveDeckTheme(fm('theme: cuoio\nclass: dark'), { sitePalette: 'indaco', siteMode: 'light', isKnownTheme });
+	it('deck theme + `color-mode: dark` → themed AND dark-pinned', () => {
+		const r = resolveDeckTheme(fm('theme: cuoio\ncolor-mode: dark'), { sitePalette: 'indaco', siteMode: 'light', isKnownTheme });
 		expect(r.palette).toBe('cuoio');
 		expect(r.mode).toBe('dark');
 		expect(r.pinnedDark).toBe(true);
@@ -171,7 +157,7 @@ describe('resolveDeckTheme — the first-class color-mode: key', () => {
 		expect(pinnedMode(r)).toBeUndefined();
 	});
 
-	it('`color-mode:` WINS over the legacy `class: dark` alias', () => {
+	it('`color-mode:` decides even beside a pre-1.0 `class: dark`', () => {
 		const r = resolveDeckTheme(fm('class: dark\ncolor-mode: light'), { sitePalette: 'indaco', siteMode: 'dark', isKnownTheme });
 		expect(r.mode).toBe('light');
 		expect(r.pinnedLight).toBe(true);
@@ -185,19 +171,14 @@ describe('resolveDeckTheme — the first-class color-mode: key', () => {
 		expect(r.colorMode).toBe('system');
 	});
 
-	it('the legacy alias still surfaces as a colorMode value when no key is set', () => {
-		const r = resolveDeckTheme(fm('class: dark'), { sitePalette: 'indaco', siteMode: 'light', isKnownTheme });
-		expect(r.colorMode).toBe('dark');
-	});
-
 	it('an INDENTED `color-mode:` is not the deck register — the preview must not pin off a nested key', () => {
 		// `^\s*color-mode:` matched a key nested under another one (and a line inside a
 		// `style: |` block scalar). The engine reads this register at column 0, because
 		// `--print` and the export boundary WRITE it there; a preview that pinned dark
 		// off a nested key showed a mode the render would not produce.
-		const r = resolveDeckTheme(fm('foo:\n  color-mode: dark\nclass: light'), { sitePalette: 'indaco', siteMode: 'light', isKnownTheme });
-		expect(r.colorMode).toBe('light');
-		expect(r.pinnedLight).toBe(true);
+		const r = resolveDeckTheme(fm('foo:\n  color-mode: dark'), { sitePalette: 'indaco', siteMode: 'light', isKnownTheme });
+		expect(r.colorMode).toBe(null);
+		expect(r.pinnedDark).toBe(false);
 	});
 
 	it('an INDENTED `class:` is not the deck register either', () => {
@@ -225,12 +206,10 @@ describe('resolveDeckTheme — a preset recommendation (P0)', () => {
 		expect(resolveDeckTheme(fm('preset: probe'), site)).toMatchObject({ palette: 'indaco', fromDeck: false, mode: 'light' });
 	});
 
-	it('a key the deck writes, or a legacy scheme pin, wins over the recommendation', () => {
+	it('a key the deck writes, or a -dark theme, wins over the recommendation; a class word does not', () => {
 		withProbe(() => {
 			expect(resolveDeckTheme(fm('preset: probe\ntheme: laguna\ncolor-mode: light'), site)).toMatchObject({ palette: 'laguna', mode: 'light' });
-			expect(resolveDeckTheme(fm('preset: probe\nclass: light'), site)).toMatchObject({ mode: 'light', pinnedLight: true });
-			expect(resolveDeckTheme(fm('preset: probe\nclass: color-system'), site).colorMode).toBe(null);
-			expect(resolveDeckTheme(fm('preset: probe\nclass: Dark'), site).colorMode).toBe('dark');
+			expect(resolveDeckTheme(fm('preset: probe\nclass: light'), site)).toMatchObject({ mode: 'dark', colorMode: 'dark' });
 			expect(resolveDeckTheme(fm('preset: probe\ntheme: cuoio-dark'), site)).toMatchObject({ mode: 'dark', pinnedDark: true, colorMode: null });
 		});
 	});

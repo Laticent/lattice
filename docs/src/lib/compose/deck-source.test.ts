@@ -167,13 +167,23 @@ describe('the Compose round trip never changes what the engine applies', async (
 	const require = createRequire(import.meta.url);
 	const { createEngine } = require('../../../../lib/engine');
 	const engine = createEngine();
+	// The engine is the cost of these tests, so each counts its renders and holds the bound below: work counted, never
+	// timed (engineering/decisions/2026-11-06-flaky-tests.md, F4). Rendering twice per slide, or rendering a slide the
+	// round trip left alone, breaks the bound on any machine, loaded or not.
+	let renders = 0;
+	const render = (md: string) => {
+		renders++;
+		return engine.render(md);
+	};
 	const sectionOf = (md: string) => {
-		const tag = String(engine.render(md).html).match(/<section[^>]*>/)?.[0] ?? '';
+		// One render per slide: this rendered twice, once for the tag and once for the panes and lists, which doubled the
+		// cost of a test that timed out at 20 s under load (the 🧪 flake desk, 2026-12-06).
+		const html = String(render(md).html);
+		const tag = html.match(/<section[^>]*>/)?.[0] ?? '';
 		const attr = (name: string) => tag.match(new RegExp(`${name}="([^"]*)"`))?.[1] ?? '';
 		// Declaration ORDER in the style attribute is not what applies; the set of declarations is.
 		const style = attr('style').replaceAll('&quot;', '"').split(';').filter(Boolean).sort().join(';');
 		// Each pane the slide draws, with its classes: a setting moved into or out of a pane changes these.
-		const html = String(engine.render(md).html);
 		const panes = (html.match(/<lat-pane[^>]*>/g) ?? []).join('');
 		// How many lists and items: a setting lifted from between two lists merges them (the grader on #3136).
 		// And whether the items are loose (each a paragraph) or tight.
@@ -223,16 +233,32 @@ describe('the Compose round trip never changes what the engine applies', async (
 		'- c\n<!-- @meta{class=dark, carry} -->',
 	];
 	const SEED = Number(process.env.COMPOSE_ROUNDTRIP_SEED ?? 3136);
-	let s = SEED >>> 0;
-	const rand = () => {
-		s = (s + 0x6d2b79f5) >>> 0;
-		let t = s;
-		t = Math.imul(t ^ (t >>> 15), t | 1);
-		t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+	// Each test draws from its own stream: with one shared stream, the second test's slides depended on the first having
+	// run, and run first (HARD RULE #32, isolate).
+	const seeded = (seed: number) => {
+		let s = seed >>> 0;
+		return () => {
+			s = (s + 0x6d2b79f5) >>> 0;
+			let t = s;
+			t = Math.imul(t ^ (t >>> 15), t | 1);
+			t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+			return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+		};
+	};
+	// A round trip that gives back the same text gives the engine the same input, so it cannot change what the engine
+	// applies; only a slide the round trip rewrote is rendered and compared. Measured on seed 3136: 147 of 400 slides come
+	// back unchanged in the first test, 31 of 296 in the second.
+	const changes = (slide: string, back: string) => {
+		if (back === slide) return null;
+		const before = sectionOf(slide);
+		const after = sectionOf(back);
+		return before.class !== after.class || before.style !== after.style ? JSON.stringify({ slide, back, before, after }) : null;
 	};
 	it(`holds for 400 random slides (seed ${SEED})`, () => {
+		const rand = seeded(SEED);
 		const broken: string[] = [];
+		renders = 0;
+		let rewritten = 0;
 		for (let n = 0; n < 400; n++) {
 			const parts = Array.from({ length: 2 + Math.floor(rand() * 5) }, () => SHAPES[Math.floor(rand() * SHAPES.length)]);
 			// At most one heading, and only first: the engine starts a new slide at a top-level heading, and Compose
@@ -241,11 +267,12 @@ describe('the Compose round trip never changes what the engine applies', async (
 			const slide = (rand() < 0.5 ? ['## T', ...parts] : parts).reduce((a, b) => a + (rand() < 0.3 ? '\n' : '\n\n') + b);
 			const { directives, prose } = splitSlideDirectives(slide);
 			const back = composeSlideChunk(directives, prose);
-			const before = sectionOf(slide);
-			const after = sectionOf(back);
-			if (before.class !== after.class || before.style !== after.style) broken.push(JSON.stringify({ slide, back, before, after }));
+			if (back !== slide) rewritten++;
+			const changed = changes(slide, back);
+			if (changed) broken.push(changed);
 		}
 		expect(broken.slice(0, 3), `seed ${SEED}: ${broken.length} of 400 slides changed`).toEqual([]);
+		expect(renders, `two renders (before and after) per slide the round trip rewrote: ${rewritten}`).toBeLessThanOrEqual(2 * rewritten);
 	});
 	// The path an edit takes: the editor parses the slide (`deckToDoc`) and writes it back through its serializer
 	// (`docToDeck` re-serializes every slide, as an edit does). A slide Compose opens read-only (`locked`) is never
@@ -253,8 +280,11 @@ describe('the Compose round trip never changes what the engine applies', async (
 	// slide first, which turns such an example on in main too (followups.d/2772-p5-indented-example-at-slide-top.md).
 	it(`holds through the editor's parser and serializer for 400 random slides (seed ${SEED})`, async () => {
 		const { deckToDoc, docToDeck } = await import('./deck-doc');
+		const rand = seeded(SEED);
 		const broken: string[] = [];
 		let edited = 0;
+		renders = 0;
+		let rewritten = 0;
 		for (let n = 0; n < 400; n++) {
 			const parts = Array.from({ length: 2 + Math.floor(rand() * 5) }, () => SHAPES[Math.floor(rand() * SHAPES.length)]);
 			const slide = ['text', ...parts].join('\n\n');
@@ -262,12 +292,13 @@ describe('the Compose round trip never changes what the engine applies', async (
 			if (doc.firstChild?.attrs.locked) continue;
 			edited++;
 			const back = docToDeck(doc);
-			const before = sectionOf(slide);
-			const after = sectionOf(back);
-			if (before.class !== after.class || before.style !== after.style) broken.push(JSON.stringify({ slide, back, before, after }));
+			if (back !== slide) rewritten++;
+			const changed = changes(slide, back);
+			if (changed) broken.push(changed);
 		}
 		expect(edited, 'most random slides are editable in Compose').toBeGreaterThan(200);
 		expect(broken.slice(0, 3), `seed ${SEED}: ${broken.length} of ${edited} edited slides changed`).toEqual([]);
+		expect(renders, `two renders (before and after) per slide the round trip rewrote: ${rewritten}`).toBeLessThanOrEqual(2 * rewritten);
 	});
 });
 

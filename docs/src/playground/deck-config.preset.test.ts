@@ -17,8 +17,10 @@ describe('deck-config — a preset recommendation (P0)', () => {
 			// recommendation rides beside them for the label.
 			expect(readFrontMatter(deck('preset: probe'))).toMatchObject({ theme: '', 'color-mode': '', drawing: 'sketch', presetTheme: 'cuoio', presetColorMode: 'dark' });
 			expect(readFrontMatter(deck('preset: probe', 'theme: indaco', 'drawing: clean'))).toMatchObject({ theme: 'indaco', presetTheme: '', drawing: 'clean' });
-			expect(readFrontMatter(deck('preset: probe', 'class: light')).presetColorMode).toBe('');
-			expect(readFrontMatter(deck('preset: probe', 'class: color-system')).presetColorMode).toBe('');
+			// A pre-1.0 color word in `class:` pins nothing (the engine ignores it); a `-dark` theme does.
+			expect(readFrontMatter(deck('preset: probe', 'class: light')).presetColorMode).toBe('dark');
+			expect(readFrontMatter(deck('preset: probe', 'class: color-system')).presetColorMode).toBe('dark');
+			expect(readFrontMatter(deck('preset: probe', 'theme: indaco-dark')).presetColorMode).toBe('');
 			expect(readFrontMatter(deck('preset: probe', 'color-mode: light')).presetColorMode).toBe('');
 		});
 		// Control: no recommendation, the old empty baselines.

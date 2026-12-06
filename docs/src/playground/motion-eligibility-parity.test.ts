@@ -2,9 +2,9 @@
 // This file touches no DOM. Under the suite default it paid for a jsdom window it
 // never used; see engineering/decisions/2026-09-20-dom-library-bakeoff.md.
 import { describe, expect, it } from 'vitest';
+import { parseDeckMotion } from '@/lib/anima/motion';
 import { getFrontMatter } from '@/lib/front-matter';
 import { deckAnimatesCharts, deckPlaysMotion, sourceAnimatesCharts } from '../../../lib/core/resolve-motion.mjs';
-import { parseDeckMotion } from './anima-host-sel';
 
 // ── ONE QUESTION, ONE ANSWER ─────────────────────────────────────────────────────────
 //
@@ -16,7 +16,7 @@ import { parseDeckMotion } from './anima-host-sel';
 //   · `<!-- _class: … motion-build -->` — never moved, but shipped 22,845 bytes of player
 //
 // The export-time reader and the Studio panel now share `lib/core/resolve-motion.mjs`, and
-// this pins that shared reader against the RUNTIME cascade in `anima-host-sel.ts`, which
+// this pins that shared reader against the RUNTIME cascade in `motion.ts`, which
 // stays canonical. The two answer different questions — "ship the bundle?" vs "mount this
 // section?" — so they cannot be the same function, which is exactly why they need a gate.
 //

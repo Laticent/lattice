@@ -1,18 +1,20 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
-import { ANIMA_HOST_SEL, DIAGRAM_DRAWN_EVENT, PREHIDE_CLASS, SCENE_SEL } from './anima-host-sel';
-import { createAnimaScenes } from './anima-scenes';
+import { DRAWN_FENCE_CODE } from '../../../../lib/plugins/drawn-probe.mjs';
+import { sanitizeSlideHtml } from '../sanitize-slide-html.js';
+import { DIAGRAM_DRAWN_EVENT, MOTION_HOST_SEL, PREHIDE_CLASS, SCENE_SEL } from './motion';
+import { createSceneHost, type SceneHostServices } from './scene-host';
 
 // The Mermaid bake the live host lazy-loads. jsdom lays nothing out, so the real flattener cannot
 // place labels here; this stand-in does the part the host depends on — it returns a copy with no
 // `<style>` and no `<foreignObject>`, which is what lets the copy through the sanitizer.
-vi.mock('./standalone-svg.generated.js', () => ({
-  flattenSvgStyles: (svg: Element) => {
-    const copy = svg.cloneNode(true) as Element;
-    for (const el of Array.from(copy.querySelectorAll('style, foreignObject'))) el.remove();
-    return copy;
-  },
-}));
+const flattenSvgStyles = (svg: Element) => {
+  const copy = svg.cloneNode(true) as Element;
+  for (const el of Array.from(copy.querySelectorAll('style, foreignObject'))) el.remove();
+  return copy;
+};
+/** The page's services, as the Studio lends them (the real sanitizer and fence selector, a stand-in bake). */
+const services: SceneHostServices = { sanitize: sanitizeSlideHtml, loadSvgFlattener: async () => ({ flattenSvgStyles }), undrawnFenceSelector: DRAWN_FENCE_CODE };
 
 /** A fake frame whose contentDocument is a supplied jsdom document. */
 function frameOf(doc: Document): HTMLIFrameElement {
@@ -46,12 +48,12 @@ function funnelSection(doc: Document, bands = 2, label = 'Visitors'): HTMLElemen
   return s;
 }
 
-// The DeckPreview host-load gate (docs/src/components/DeckPreview.tsx) tests ANIMA_HOST_SEL to
+// The DeckPreview host-load gate (docs/src/components/DeckPreview.tsx) tests MOTION_HOST_SEL to
 // decide whether to lazily load the Anima host at all. It MUST match everything rebind() mounts,
 // or a whole surface silently goes static: the original bug was a scene-only gate, so chart-anima
 // charts animated in the Playground (host wired directly) but NOT the Studio / Present / thumbnails
 // (which all mount through DeckPreview). This locks the union to both mounted kinds.
-describe('ANIMA_HOST_SEL — the shared host-load gate', () => {
+describe('MOTION_HOST_SEL — the shared host-load gate', () => {
   const sectionWith = (setup: (s: HTMLElement) => void): HTMLElement => {
     const s = document.createElement('section');
     setup(s);
@@ -64,7 +66,7 @@ describe('ANIMA_HOST_SEL — the shared host-load gate', () => {
       el.setAttribute('data-scene-spec', '{}');
     });
     expect(s.matches(SCENE_SEL)).toBe(true);
-    expect(s.matches(ANIMA_HOST_SEL)).toBe(true);
+    expect(s.matches(MOTION_HOST_SEL)).toBe(true);
   });
 
   it('matches a chart opted in by a Play token (`with-motion`, or the legacy chart-anima) — the case the Studio regressed on', () => {
@@ -73,7 +75,7 @@ describe('ANIMA_HOST_SEL — the shared host-load gate', () => {
         el.className = cls;
       });
       // The regression guard: the union — what DeckPreview actually gates on — must accept a chart.
-      expect(s.matches(ANIMA_HOST_SEL), cls).toBe(true);
+      expect(s.matches(MOTION_HOST_SEL), cls).toBe(true);
     }
   });
 
@@ -95,18 +97,18 @@ describe('ANIMA_HOST_SEL — the shared host-load gate', () => {
     const speedOnly = sectionWith((el) => {
       el.className = 'funnel motion-fast';
     });
-    expect(plain.matches(ANIMA_HOST_SEL)).toBe(false);
-    expect(bareScene.matches(ANIMA_HOST_SEL)).toBe(false);
-    expect(bareChart.matches(ANIMA_HOST_SEL)).toBe(false);
-    expect(styleOnly.matches(ANIMA_HOST_SEL)).toBe(false);
-    expect(speedOnly.matches(ANIMA_HOST_SEL)).toBe(false);
+    expect(plain.matches(MOTION_HOST_SEL)).toBe(false);
+    expect(bareScene.matches(MOTION_HOST_SEL)).toBe(false);
+    expect(bareChart.matches(MOTION_HOST_SEL)).toBe(false);
+    expect(styleOnly.matches(MOTION_HOST_SEL)).toBe(false);
+    expect(speedOnly.matches(MOTION_HOST_SEL)).toBe(false);
   });
 });
 
-describe('createAnimaScenes — chart-anima wiring', () => {
+describe('createSceneHost — chart-anima wiring', () => {
   it('hydrates an opted-in chart section on rebind (mounts a live stage through the shared host)', () => {
     const doc = chartAnimaDoc();
-    const scenes = createAnimaScenes({ getFrame: () => frameOf(doc) });
+    const scenes = createSceneHost({ getFrame: () => frameOf(doc), services });
     scenes.rebind();
     expect(doc.querySelector('section.chart-anima .scene-live')).not.toBeNull();
     expect(doc.querySelector('section.chart-anima')?.getAttribute('data-scene-live')).toBe('1');
@@ -117,7 +119,7 @@ describe('createAnimaScenes — chart-anima wiring', () => {
 
   it('keeps a live chart RUNNING across a second rebind — the SAME stage node, not a dispose+remount', () => {
     const doc = chartAnimaDoc();
-    const scenes = createAnimaScenes({ getFrame: () => frameOf(doc) });
+    const scenes = createSceneHost({ getFrame: () => frameOf(doc), services });
     scenes.rebind();
     const stageA = doc.querySelector('.scene-live'); // capture the mounted node's identity
     expect(stageA).not.toBeNull();
@@ -130,7 +132,7 @@ describe('createAnimaScenes — chart-anima wiring', () => {
 
   it('disposes a chart whose section left the DOM', () => {
     const doc = chartAnimaDoc();
-    const scenes = createAnimaScenes({ getFrame: () => frameOf(doc) });
+    const scenes = createSceneHost({ getFrame: () => frameOf(doc), services });
     scenes.rebind();
     doc.querySelector('section.chart-anima')?.remove(); // a re-render dropped the section
     scenes.rebind();
@@ -140,7 +142,7 @@ describe('createAnimaScenes — chart-anima wiring', () => {
 
   it('disposes a chart that OPTED OUT on a reused node (lost the class) — no leak, poster restored', () => {
     const doc = chartAnimaDoc();
-    const scenes = createAnimaScenes({ getFrame: () => frameOf(doc) });
+    const scenes = createSceneHost({ getFrame: () => frameOf(doc), services });
     scenes.rebind();
     const section = doc.querySelector('section.funnel') as HTMLElement;
     section.classList.remove('chart-anima'); // the author removed the opt-in; same node survives
@@ -154,7 +156,7 @@ describe('createAnimaScenes — chart-anima wiring', () => {
   it('ignores a chart section WITHOUT the opt-in class', () => {
     const doc = chartAnimaDoc();
     doc.querySelector('section')?.classList.remove('chart-anima'); // opt out
-    const scenes = createAnimaScenes({ getFrame: () => frameOf(doc) });
+    const scenes = createSceneHost({ getFrame: () => frameOf(doc), services });
     scenes.rebind();
     expect(doc.querySelector('.scene-live')).toBeNull(); // not animated
     scenes.destroy();
@@ -169,19 +171,19 @@ describe('createAnimaScenes — chart-anima wiring', () => {
   // outcome as a decline (pre-hide cleared, static poster shown), not a dead/hidden figure.
   it('a THROWING hydrate degrades to the static poster — rebind never propagates', async () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    // `./anima-scenes` is already imported (and its dependency graph resolved) statically at the
-    // top of this file, so mocking @/lib/chart-anima-hydrate now only takes effect on a FRESH
+    // `./scene-host` is already imported (and its dependency graph resolved) statically at the
+    // top of this file, so mocking @/lib/anima/chart-hydrate now only takes effect on a FRESH
     // module graph — reset first, mock, THEN dynamically re-import both.
     vi.resetModules();
-    vi.doMock('@/lib/chart-anima-hydrate', () => ({
+    vi.doMock('./chart-hydrate', () => ({
       hydrateChart: () => {
         throw new Error('backend mount failed');
       },
     }));
     try {
-      const { createAnimaScenes: createAnimaScenesFresh } = await import('./anima-scenes');
+      const { createSceneHost: createSceneHostFresh } = await import('./scene-host');
       const doc = chartAnimaDoc();
-      const scenes = createAnimaScenesFresh({ getFrame: () => frameOf(doc) });
+      const scenes = createSceneHostFresh({ getFrame: () => frameOf(doc), services });
       expect(() => scenes.rebind()).not.toThrow();
       expect(doc.querySelector('.scene-live')).toBeNull(); // never mounted
       expect(doc.querySelector(`.${PREHIDE_CLASS}`)).toBeNull(); // pre-hide cleared — poster visible
@@ -189,14 +191,14 @@ describe('createAnimaScenes — chart-anima wiring', () => {
       expect(() => scenes.destroy()).not.toThrow();
       expect(spy).toHaveBeenCalled(); // the failure is logged, not swallowed silently
     } finally {
-      vi.doUnmock('@/lib/chart-anima-hydrate');
+      vi.doUnmock('./chart-hydrate');
       vi.resetModules();
       spy.mockRestore();
     }
   });
 });
 
-describe('createAnimaScenes — no replay on an in-place re-render (the "always plays" fix)', () => {
+describe('createSceneHost — no replay on an in-place re-render (the "always plays" fix)', () => {
   // The single-slide render path reassigns the frame's innerHTML on every keystroke, so every
   // <section> is a NEW node. A node-identity diff would dispose+remount → replay from t=0 on every
   // edit ("always plays"). The signature-keyed carry-over mounts an identical twin SETTLED instead.
@@ -206,7 +208,7 @@ describe('createAnimaScenes — no replay on an in-place re-render (the "always 
   it('a re-render that swaps the node for an IDENTICAL twin carries over SETTLED — does not replay', () => {
     const doc = document.implementation.createHTMLDocument('t');
     doc.body.appendChild(funnelSection(doc));
-    const scenes = createAnimaScenes({ getFrame: () => frameOf(doc) });
+    const scenes = createSceneHost({ getFrame: () => frameOf(doc), services });
     scenes.rebind();
     expect(doc.querySelector('.scene-live')).not.toBeNull();
     expect(state(doc)).toBe('playing'); // first mount PLAYS (⏸ shown)
@@ -227,7 +229,7 @@ describe('createAnimaScenes — no replay on an in-place re-render (the "always 
     try {
       const doc = document.implementation.createHTMLDocument('t');
       doc.body.appendChild(funnelSection(doc));
-      const scenes = createAnimaScenes({ getFrame: () => frameOf(doc) });
+      const scenes = createSceneHost({ getFrame: () => frameOf(doc), services });
       scenes.rebind();
       expect(doc.querySelector('.scene-live')).not.toBeNull(); // it still mounts…
       expect(state(doc)).toBe('settled'); // …but static at the final frame — no motion under reduce
@@ -240,7 +242,7 @@ describe('createAnimaScenes — no replay on an in-place re-render (the "always 
   it('a re-render whose chart CHANGED replays (a different signature)', () => {
     const doc = document.implementation.createHTMLDocument('t');
     doc.body.appendChild(funnelSection(doc, 2));
-    const scenes = createAnimaScenes({ getFrame: () => frameOf(doc) });
+    const scenes = createSceneHost({ getFrame: () => frameOf(doc), services });
     scenes.rebind();
     expect(state(doc)).toBe('playing');
     doc.body.replaceChild(funnelSection(doc, 3), doc.body.firstChild as Node); // 3 bands → new sig
@@ -255,7 +257,7 @@ describe('createAnimaScenes — no replay on an in-place re-render (the "always 
     a.classList.remove('chart-anima');
     a.classList.add('with-motion', 'motion-build'); // Play on + explicit style
     doc.body.appendChild(a);
-    const scenes = createAnimaScenes({ getFrame: () => frameOf(doc) });
+    const scenes = createSceneHost({ getFrame: () => frameOf(doc), services });
     scenes.rebind();
     expect(state(doc)).toBe('playing');
     const b = funnelSection(doc); // same data…
@@ -274,7 +276,7 @@ describe('createAnimaScenes — no replay on an in-place re-render (the "always 
     // chart re-entered in Present likewise mounts settled; the ↻ control replays on demand.
     const doc = document.implementation.createHTMLDocument('t');
     doc.body.appendChild(funnelSection(doc));
-    const scenes = createAnimaScenes({ getFrame: () => frameOf(doc) });
+    const scenes = createSceneHost({ getFrame: () => frameOf(doc), services });
     scenes.rebind();
     expect(state(doc)).toBe('playing'); // first play
     doc.body.removeChild(doc.body.firstChild as Node);
@@ -289,24 +291,24 @@ describe('createAnimaScenes — no replay on an in-place re-render (the "always 
   it('a fresh host session replays (played-set is per host, cleared on destroy/unmount)', () => {
     const doc = document.implementation.createHTMLDocument('t');
     doc.body.appendChild(funnelSection(doc));
-    const first = createAnimaScenes({ getFrame: () => frameOf(doc) });
+    const first = createSceneHost({ getFrame: () => frameOf(doc), services });
     first.rebind();
     first.destroy();
     // a brand-new host (e.g. the component remounted) knows nothing of prior plays → plays again
     doc.body.replaceChild(funnelSection(doc), doc.body.firstChild as Node);
-    const second = createAnimaScenes({ getFrame: () => frameOf(doc) });
+    const second = createSceneHost({ getFrame: () => frameOf(doc), services });
     second.rebind();
     expect(state(doc)).toBe('playing');
     second.destroy();
   });
 });
 
-describe('createAnimaScenes — deck-level Play (front-matter `motion: on`)', () => {
+describe('createSceneHost — deck-level Play (front-matter `motion: on`)', () => {
   const ON = { play: 'on' as const, style: null, speed: null };
   it('animates a CLASS-LESS chart section when the deck Play is on', () => {
     const doc = chartAnimaDoc();
     doc.querySelector('section')?.classList.remove('chart-anima'); // no per-slide opt-in at all
-    const scenes = createAnimaScenes({ getFrame: () => frameOf(doc), getDeckMotion: () => ON });
+    const scenes = createSceneHost({ getFrame: () => frameOf(doc), getDeckMotion: () => ON, services });
     scenes.rebind();
     expect(doc.querySelector('.scene-live')).not.toBeNull(); // the deck default reached the bare chart
     scenes.destroy();
@@ -317,7 +319,7 @@ describe('createAnimaScenes — deck-level Play (front-matter `motion: on`)', ()
     const section = doc.querySelector('section') as HTMLElement;
     section.classList.remove('chart-anima');
     section.classList.add('no-motion'); // explicit per-slide opt-out
-    const scenes = createAnimaScenes({ getFrame: () => frameOf(doc), getDeckMotion: () => ON });
+    const scenes = createSceneHost({ getFrame: () => frameOf(doc), getDeckMotion: () => ON, services });
     scenes.rebind();
     expect(doc.querySelector('.scene-live')).toBeNull(); // opt-out beats the deck default
     scenes.destroy();
@@ -327,7 +329,7 @@ describe('createAnimaScenes — deck-level Play (front-matter `motion: on`)', ()
     const doc = chartAnimaDoc();
     doc.querySelector('section')?.classList.remove('chart-anima');
     let deck = ON as { play: 'on' | 'off'; style: null; speed: null };
-    const scenes = createAnimaScenes({ getFrame: () => frameOf(doc), getDeckMotion: () => deck });
+    const scenes = createSceneHost({ getFrame: () => frameOf(doc), getDeckMotion: () => deck, services });
     scenes.rebind();
     expect(doc.querySelector('.scene-live')).not.toBeNull();
     deck = { play: 'off', style: null, speed: null }; // the author turned Play off
@@ -337,7 +339,7 @@ describe('createAnimaScenes — deck-level Play (front-matter `motion: on`)', ()
   });
 });
 
-describe('createAnimaScenes — Mermaid diagrams (deck `motion: on`)', () => {
+describe('createSceneHost — Mermaid diagrams (deck `motion: on`)', () => {
   const ON = { play: 'on' as const, style: null, speed: null };
   // A drawn diagram as the runtime leaves it: roles written by `tagMermaidMotion`, plus the
   // `<style>` and `<foreignObject>` labels a LIVE Mermaid svg carries (`live`), or neither (the
@@ -359,7 +361,7 @@ describe('createAnimaScenes — Mermaid diagrams (deck `motion: on`)', () => {
 
   it('mounts an already-baked diagram straight away — no bake to wait for', () => {
     const doc = diagramDoc(false);
-    const scenes = createAnimaScenes({ getFrame: () => frameOf(doc), getDeckMotion: () => ON });
+    const scenes = createSceneHost({ getFrame: () => frameOf(doc), getDeckMotion: () => ON, services });
     scenes.rebind();
     expect(doc.querySelector('.mermaid .scene-live')).not.toBeNull();
     scenes.destroy();
@@ -367,7 +369,7 @@ describe('createAnimaScenes — Mermaid diagrams (deck `motion: on`)', () => {
 
   it('holds a LIVE diagram hidden until the bake loads, then mounts it with no <style> or <foreignObject>', async () => {
     const doc = diagramDoc(true);
-    const scenes = createAnimaScenes({ getFrame: () => frameOf(doc), getDeckMotion: () => ON });
+    const scenes = createSceneHost({ getFrame: () => frameOf(doc), getDeckMotion: () => ON, services });
     scenes.rebind();
     // First sighting: the bake is loading, so the diagram is pre-hidden, not shown as a still.
     expect(doc.querySelector('.scene-live')).toBeNull();
@@ -385,7 +387,7 @@ describe('createAnimaScenes — Mermaid diagrams (deck `motion: on`)', () => {
     svgHost.innerHTML = ''; // still source: nothing to animate yet
     // A real <iframe> is an EventTarget that outlives its documents; the runtime fires on it.
     const frame = Object.assign(new EventTarget(), { contentDocument: doc }) as unknown as HTMLIFrameElement;
-    const scenes = createAnimaScenes({ getFrame: () => frame, getDeckMotion: () => ON });
+    const scenes = createSceneHost({ getFrame: () => frame, getDeckMotion: () => ON, services });
     scenes.rebind();
     expect(doc.querySelector('.scene-live')).toBeNull();
     // The runtime writes the svg, flips the fence, then announces — synchronously.
@@ -402,7 +404,7 @@ describe('createAnimaScenes — Mermaid diagrams (deck `motion: on`)', () => {
 
   it('a host destroyed and then rebound (DeckPreview inactive → active) still mounts a live diagram after the bake loads', async () => {
     const doc = diagramDoc(true);
-    const scenes = createAnimaScenes({ getFrame: () => frameOf(doc), getDeckMotion: () => ON });
+    const scenes = createSceneHost({ getFrame: () => frameOf(doc), getDeckMotion: () => ON, services });
     scenes.rebind(); // starts the bake's load
     scenes.destroy(); // falling edge, mid-load
     scenes.rebind(); // rising edge on the SAME instance
@@ -413,7 +415,7 @@ describe('createAnimaScenes — Mermaid diagrams (deck `motion: on`)', () => {
 
   it('leaves a diagram still when the deck does not play motion', () => {
     const doc = diagramDoc(false);
-    const scenes = createAnimaScenes({ getFrame: () => frameOf(doc), getDeckMotion: () => ({ play: null, style: null, speed: null }) });
+    const scenes = createSceneHost({ getFrame: () => frameOf(doc), getDeckMotion: () => ({ play: null, style: null, speed: null }), services });
     scenes.rebind();
     expect(doc.querySelector('.scene-live')).toBeNull();
     scenes.destroy();

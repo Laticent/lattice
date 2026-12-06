@@ -504,7 +504,7 @@ Two independent features ride on the same handles:
 - **Mark-detail popover** (`docs/src/playground/chart-interact.js`) binds a chart
   root and its `[data-mark]` marks, and shows the `<template class="chart-detail">`
   payload the kernel emitted for that mark.
-- **Chart motion** (`docs/src/lib/chart-anima.ts` `chartToScene`) reads the FIRST
+- **Chart motion** (`docs/src/lib/anima/chart.ts` `chartToScene`) reads the FIRST
   `<svg>` in the section and animates every mark in it — `[data-mark]` geometry,
   `[data-anima-role]` geometry, and every `<text>`.
 

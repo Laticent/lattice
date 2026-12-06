@@ -443,10 +443,10 @@ function deriveVariants(css) {
  * and buy nothing the selectors are written about.
  *
  * `class`-VALUED ATTRIBUTE SELECTORS ARE SKIPPED, and proved covered rather than assumed:
- * `section:where([class*="tint-"], [class*="mark-"], [class~="no-backdrop"])` is a
+ * `section:where([class*="tint-"], [class*="mark-"])` is a
  * painting rule, but writing `class="tint-"` onto the probe would clobber the frame class
- * the row is about. Those values are reached by the CLASS axis instead — `tint-corner`,
- * `mark-micro` and `no-backdrop` are all in `deriveModifiers`'s list — and
+ * the row is about. Those values are reached by the CLASS axis instead — `tint-corner`
+ * and `mark-micro` are both in `deriveModifiers`'s list — and
  * `assertClassGuardsCovered` fails if one ever is not.
  */
 function deriveSubjectAttributes(css) {

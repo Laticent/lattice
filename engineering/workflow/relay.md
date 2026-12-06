@@ -443,7 +443,7 @@ is the check.
      `.claude/hooks/owner-merge-gate.mjs` reads shows a typed turn differently
      (`origin.kind: "human"`); the two surfaces have two shapes, so do not align one to the other.
   3. **It is not a brief.** It is not the command center's first turn, and it does not start with
-     `[from `. A desk's `create_session` brief arrives as the first turn and can look typed, which is why
+     `[from `. A desk's brief arrives as the new session's first turn and can look typed, which is why
      `.claude/hooks/owner-merge-gate.mjs` refuses `[from desk:` too.
   4. **The whole turn is the command, and the relay quotes it in full.** Its text, trimmed, equals the
      relayed words and is exactly `take over <branch>` (or `take over #N`), `release #N` (more numbers
