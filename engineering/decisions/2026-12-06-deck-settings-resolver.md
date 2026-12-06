@@ -1,6 +1,10 @@
+---
+status: proposed
+summary: One resolve function per deck setting, inside the kernel the render path already calls, gathered by resolveDeckSettings; a spec L1 field deck.settings; a case file generated from the settings registry; the spec-case gate counts spec cases only again.
+---
+
 # One resolver for every deck setting (spec-clean-1-0, S3)
 
-Status: proposed, 2026-12-06. Owner's call on §3.
 
 ## 1. The problem
 
