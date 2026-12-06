@@ -20,6 +20,8 @@
  *   node tools/shard-tests.js --weights W.json --bless TIMES.tsv       rewrite W.json from "file<TAB>seconds" lines
  *   --reporter NAME   pass `--test-reporter=NAME` to node (the unit suite runs `dot`, as `npm test` does)
  *   --idle-timeout S  fail when node prints nothing for S seconds, naming the test files still running (below)
+ *   --file-timeout F,FLOOR,UNWEIGHTED   with --idle-timeout, also fail when one test file has run longer than
+ *                     max(FLOOR, F x its weight) seconds, or UNWEIGHTED seconds when it has no weight (below)
  *
  * `--shard` can also come from the SHARD env var, so a CI matrix sets one variable.
  */
@@ -97,7 +99,7 @@ function expand(patterns) {
 }
 
 function main(argv) {
-  const opt = { weights: null, shard: process.env.SHARD || null, list: false, bless: null, reporter: null, idle: 0, globs: [] };
+  const opt = { weights: null, shard: process.env.SHARD || null, list: false, bless: null, reporter: null, idle: 0, fileLimit: null, globs: [] };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === '--weights') opt.weights = argv[++i];
@@ -106,10 +108,12 @@ function main(argv) {
     else if (a === '--bless') opt.bless = argv[++i];
     else if (a === '--reporter') opt.reporter = argv[++i];
     else if (a === '--idle-timeout') opt.idle = /^\d+(\.\d+)?$/.test(argv[i + 1] || '') ? Number(argv[++i]) : Number.NaN;
+    else if (a === '--file-timeout') opt.fileLimit = parseFileLimit(argv[++i]);
     else opt.globs.push(a);
   }
   if (!opt.weights) throw new Error('--weights <file.json> is required');
   if (!(Number.isFinite(opt.idle) && opt.idle >= 0)) throw new Error('--idle-timeout takes a number of seconds');
+  if (opt.fileLimit && !opt.idle) throw new Error('--file-timeout needs --idle-timeout: the silence check is its backstop');
 
   if (opt.bless) {
     const next = {};
@@ -136,7 +140,7 @@ function main(argv) {
   if (!mine.files.length) { console.log('[shard-tests] nothing to run in this shard'); return 0; }
   if (opt.list) { for (const f of mine.files) console.log(f); return 0; }
   const args = ['--test', ...(opt.reporter ? [`--test-reporter=${opt.reporter}`] : []), ...mine.files];
-  if (opt.idle > 0) return runWatched(args, opt.idle);
+  if (opt.idle > 0) return runWatched(args, opt.idle, opt.fileLimit && fileLimitFor(opt.fileLimit, weights));
   const r = spawnSync(process.execPath, args, { stdio: 'inherit' });
   return r.status ?? 1;
 }
@@ -161,6 +165,24 @@ function descendants(root) {
   return out;
 }
 
+/** `F,FLOOR,UNWEIGHTED`, three positive numbers, as `{ factor, floor, unweighted }`. */
+function parseFileLimit(text) {
+  const n = String(text || '').split(',').map(Number);
+  if (n.length !== 3 || !n.every((x) => Number.isFinite(x) && x > 0)) throw new Error('--file-timeout takes F,FLOOR,UNWEIGHTED (three positive numbers, e.g. 6,120,600)');
+  return { factor: n[0], floor: n[1], unweighted: n[2] };
+}
+
+/**
+ * Seconds one test file may run: max(floor, factor x its recorded weight), or `unweighted` when it has none. Weights
+ * are each file timed alone; measured against them, the files' real lives in a full local shard run (2026-12-06, both
+ * unit shards) were at most 2.8x the weight above 30 s, 8.4x a 1.9 s weight, and 19 s for an unweighted file.
+ */
+function fileLimitFor({ factor, floor, unweighted }, weights) {
+  const limitOf = (file) => (Number.isFinite(weights[file]) ? Math.max(floor, factor * weights[file]) : unweighted);
+  limitOf.floor = floor; // the shortest limit any file gets, which sets how often the watchdog looks
+  return limitOf;
+}
+
 /**
  * Run `node --test` with a watchdog. A hung test file used to hold the unit leg silent until the job's 20-minute cap
  * cancelled it, naming nothing (run 47700526578: the dots stopped 47 s in, the cap fired 16 min later). `node --test`
@@ -168,11 +190,13 @@ function descendants(root) {
  * hung file's process, where a synchronous freeze stops it too.
  *
  * This parent fails the leg when, for `idleS` seconds, EITHER the test runner sends no output OR the output cannot be
- * delivered (a write is still waiting on `'drain'`: whoever reads this process stopped reading). It names the test
- * files still running and how long each has run, kills the runner's whole process group and exits 1. Output passes
+ * delivered (a write is still waiting on `'drain'`: whoever reads this process stopped reading); and, given `limitOf`,
+ * when one test file has run longer than its own limit. The silence check alone fires only after `idleS`, so a hang late
+ * in a long leg still met the job cap; a file's own limit fires wherever in the leg it hangs. On any of the three it
+ * names the test files still running and how long each has run, kills the runner's whole process group and exits 1. Output passes
  * through `process.stdout`/`process.stderr`, which queue a write a full pipe refuses and never drop it.
  */
-function runWatched(args, idleS) {
+function runWatched(args, idleS, limitOf = null) {
   return new Promise((resolve) => {
     // Its own process group, so the kill reaches every file and helper under it on Linux and macOS alike. Being
     // detached, it no longer gets the terminal's Ctrl-C or hangup, so those are passed on below. (No FORCE_COLOR to
@@ -210,15 +234,21 @@ function runWatched(args, idleS) {
       const limit = idleS * 1000;
       const blocked = waitingSince && Date.now() - waitingSince >= limit;
       const quiet = !closed && Date.now() - last >= limit;
-      if (!blocked && !quiet) return;
+      // A test file's process runs `node … <file>`, the file last, as `node --test` was given it.
+      const testFile = (p) => p.args.split(/\s+/).pop();
+      const scan = limitOf && !closed ? descendants(child.pid) : null;
+      const over = scan ? scan.filter((p) => /\.test\.[cm]?[jt]s$/.test(testFile(p)) && p.secs > limitOf(testFile(p))) : [];
+      if (!blocked && !quiet && !over.length) return;
       clearInterval(timer);
       verdict = 1;
-      const live = descendants(child.pid);
+      const live = scan || descendants(child.pid);
       const files = live.filter((p) => /\.test\.[cm]?[jt]s\b/.test(p.args));
       const lines = [
         blocked
           ? `[shard-tests] the test output could not be delivered for ${idleS} s: whoever reads this process stopped reading.`
-          : `[shard-tests] no test output for ${idleS} s, so a test file is hung.`,
+          : over.length
+            ? over.map((p) => `[shard-tests] ${testFile(p)} has run ${p.secs} s, past its limit of ${Math.round(limitOf(testFile(p)))} s, so it is hung (or its recorded weight is stale: if it now does more work, re-bless the weights).`).join('\n')
+            : `[shard-tests] no test output for ${idleS} s, so a test file is hung.`,
         live.length ? 'Still running:' : 'No process is left under the test runner.',
         ...(files.length ? files : live).map((p) => `  pid ${p.pid}, ${p.secs} s: ${p.args}`),
       ];
@@ -229,7 +259,7 @@ function runWatched(args, idleS) {
       // A reader that stopped reading never drains what is queued, and queued writes would hold this process open
       // forever: exit now (the report above may be lost with them, but no reader is left to see it).
       if (blocked) { finish(1); setImmediate(() => process.exit(1)); }
-    }, Math.min(5000, idleS * 250));
+    }, Math.min(5000, idleS * 250, limitOf ? limitOf.floor * 250 : 5000));
     child.on('close', (code) => {
       closed = true;
       if (relayed) killGroup('SIGKILL');

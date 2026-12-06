@@ -261,6 +261,38 @@ describe('shard-tests CLI guards', () => {
     }
   });
 
+  // The silence check fires only after --idle-timeout, so a file that hangs late in a long leg, while other files are
+  // still printing, used to run to the job cap. A file's own limit (max(FLOOR, F x its weight)) fires wherever it
+  // hangs. The talking file sorts first, so `node --test` reports its output live while the frozen one hangs beside it
+  // (on one CPU they run one after the other, and the limit still fires 2 s into the frozen file, far inside 30 s).
+  it('--file-timeout names a file past its own limit while other files keep printing', () => {
+    withDir((dir) => {
+      const frozen = `z-frozen-${process.pid}-${path.basename(dir)}.test.js`;
+      fs.writeFileSync(path.join(dir, 'talk.test.js'), "require('node:test')('talks for 8 s', () => new Promise((done) => { const t = setInterval(() => process.stdout.write('.'), 100); setTimeout(() => { clearInterval(t); done(); }, 8000); }));\n");
+      fs.writeFileSync(path.join(dir, frozen), "require('node:test')('freezes', () => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0); });\n");
+      fs.writeFileSync(path.join(dir, 'w.json'), JSON.stringify({ 'talk.test.js': 100, [frozen]: 0.1 }));
+      const r = spawnSync(process.execPath, [tool, '--weights', 'w.json', '--idle-timeout', '30', '--file-timeout', '6,2,10', 'talk.test.js', frozen],
+        { cwd: dir, encoding: 'utf8', env: cleanEnv(), timeout: 60_000 });
+      assert.equal(r.signal, null, 'neither check fired: the hang guard killed the leg');
+      assert.equal(r.status, 1);
+      assert.ok(r.stderr.includes(`${frozen} has run`) && r.stderr.includes('past its limit of 2 s'), `the report names the file past its limit:\n${r.stderr}`);
+      assert.doesNotMatch(r.stderr, /no test output for/, 'the silence check fired instead: the limit did not');
+      const left = spawnSync('ps', ['-A', '-o', 'args='], { encoding: 'utf8' }).stdout.split('\n').filter((l) => l.trim().endsWith(frozen));
+      assert.deepEqual(left, [], 'the frozen file was left running');
+    });
+  });
+
+  it('--file-timeout leaves a file inside its limit alone, and refuses to run without the silence check', () => {
+    withDir((dir) => {
+      fs.writeFileSync(path.join(dir, 'w.json'), JSON.stringify({ 'x.test.js': 0.1 }));
+      const ok = spawnSync(process.execPath, [tool, '--weights', 'w.json', '--idle-timeout', '30', '--file-timeout', '6,30,30', 'x.test.js'],
+        { cwd: dir, encoding: 'utf8', env: cleanEnv(), timeout: 60_000 });
+      assert.equal(ok.status, 0, ok.stderr);
+      assert.equal(run(dir, ['--file-timeout', '6,30,30', 'x.test.js']).status, 2, 'a per-file limit with no backstop is refused');
+      assert.equal(run(dir, ['--idle-timeout', '30', '--file-timeout', '6,30', 'x.test.js']).status, 2, 'two numbers are refused');
+    });
+  });
+
   it('--idle-timeout lets a leg that keeps printing run to its own result', () => {
     withDir((dir) => {
       const r = spawnSync(process.execPath, [tool, '--weights', 'w.json', '--idle-timeout', '30', 'x.test.js'],
