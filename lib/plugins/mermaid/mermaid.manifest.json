@@ -42,7 +42,7 @@
         "body": "mermaid",
         "as": "code",
         "label": "Diagram",
-        "editor": { "layout": "diagram", "note": "Mermaid — flowcharts, sequences, state charts. Pairs with `_class: diagram`." },
+        "editor": { "layout": "diagram", "note": "Mermaid — flowcharts, sequences, state charts. Pairs with `_class: diagram`.", "grammar": true },
         "insert": { "order": 1, "hint": "A flowchart, sequence or state chart", "icon": "git-fork", "layout": "diagram", "starter": "flowchart LR\n  A[Plan] --> B[Build] --> C[Ship]" }
       }
     },
@@ -132,6 +132,7 @@
         "sha256": "336df803d87a38b70a01e736e666c8f7601d2ce42f5e47c8fafe5d721074b9a3"
       },
       "global": "mermaid",
+      "exportName": "mermaid-v11-min.js",
       "when": "used"
     }
   },

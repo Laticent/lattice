@@ -7,27 +7,11 @@
     "docs/src/components/playground/PlaygroundApp.tsx": {
       "anima": 8
     },
-    "docs/src/components/proto/ChatFiguresBakeoff.tsx": {
-      "katex": 2,
-      "mermaid": 5
-    },
-    "docs/src/components/studio/ComposeView.tsx": {
-      "mermaid": 1
-    },
-    "docs/src/components/studio/ImageSetOptionsPanel.tsx": {
-      "mermaid": 1
-    },
-    "docs/src/components/studio/ReadArticle.tsx": {
-      "mermaid": 9
-    },
     "docs/src/components/studio/StudioShell.tsx": {
-      "anima": 1,
-      "katex": 4,
-      "mermaid": 1
+      "katex": 4
     },
     "docs/src/components/studio/asset-bundle.ts": {
-      "anima": 3,
-      "mermaid": 2
+      "anima": 3
     },
     "docs/src/components/studio/motion-sheet.ts": {
       "anima": 4
@@ -107,29 +91,14 @@
     "docs/src/playground/anima-scenes.ts": {
       "anima": 5
     },
-    "docs/src/playground/context-sources.js": {
-      "mermaid": 10
-    },
-    "docs/src/playground/editor.js": {
-      "mermaid": 7
-    },
-    "docs/src/playground/grammar-vocab.js": {
-      "mermaid": 1
-    },
     "docs/src/playground/single-slide-render.ts": {
       "katex": 4
     },
     "lib/core/code-shape.mjs": {
       "katex": 1
     },
-    "lib/core/content-policy.js": {
-      "mermaid": 4
-    },
     "lib/core/fit-measure.js": {
       "katex": 1
-    },
-    "lib/core/flowchart-grammar.js": {
-      "mermaid": 5
     },
     "lib/core/guards-trim.js": {
       "katex": 2
@@ -141,8 +110,7 @@
       "katex": 1
     },
     "lib/core/style-markdown-scan.mjs": {
-      "katex": 1,
-      "mermaid": 2
+      "katex": 1
     }
   }
 }

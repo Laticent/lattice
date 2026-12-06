@@ -174,6 +174,7 @@ import { hasDrawnFence } from './slide-thumb';
 // change needs it (the Studio's eager bundle is budgeted, docs/route-budget.json).
 const ChatDraftPreview = React.lazy(() => import('./ChatDraftPreview').then((m) => ({ default: m.ChatDraftPreview })));
 
+import { STUDIO_FENCES } from '../../../../lib/plugins/studio.generated.mjs';
 import { CARD_SPECTRA } from './card-spectrum-catalog';
 import { CARD_SPECTRUM_EDGES } from './card-spectrum-edge-catalog';
 import { deckSignature, dropStaleSavedSlide, paintedSavedSlide, SAVED_SLIDE_HOLD_MS, SAVED_SLIDE_QUIET_MS } from './saved-slide-core';
@@ -206,6 +207,9 @@ import type { WebImageSummary } from './web-images';
 import { markWelcomed, shouldAutoWelcome } from './welcome-state';
 import { isEvictionProneBrowser, takeRestoreReport } from './workspace-backup-meta';
 import { workspaceLensConfig } from './workspace-lenses';
+
+// The Plugins tab is found by what it covers: every fence plugin's name and its fence's label, from the manifests.
+const PLUGIN_TAB_KEYWORDS = ['plugins extensions diagrams import list', ...new Set(STUDIO_FENCES.flatMap((f) => [f.plugin.replace(/-/g, ' '), f.label.toLowerCase()]))].join(' ');
 
 // A listed plugin's block waits as its afterimage, not its fence source, until the door holds the plugins (D1).
 setWaits({ withWaits, waitMarkup, waitKey });
@@ -7606,7 +7610,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			// (PluginsSettings.tsx; plugin-system §9 decision 6).
 			value: 'plugins',
 			label: 'Plugins',
-			keywords: 'plugins extensions math mermaid diagrams function plot anima import list',
+			keywords: PLUGIN_TAB_KEYWORDS,
 			body: () => (
 			<div>
 				<TabNote>What this deck can render beyond Markdown, and why each is on. Every shipped plugin is on by default; listing one writes it into the deck's <code>plugins:</code> line, so the deck names what it needs wherever it is opened. A list only adds — it never turns a plugin off.</TabNote>

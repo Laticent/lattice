@@ -1552,6 +1552,7 @@
         "draw-frame.js",
         "draw-host.mjs",
         "draw-shim.mjs",
+        "editor.mjs",
         "figure.mjs",
         "fixtures.md",
         "global.css",

@@ -3,10 +3,8 @@
 // Pure. The slide-directive names and the enum values of `_focusStyle` come from the
 // shared vocabulary (lib/core/meta-keys.mjs, derived from the `meta` plugin's manifest), so a key
 // added there is completable the day it lands; the rest are closed token sets the editor owns. These are the closed token sets the editor itself
-// defines (Marp slide directives, the fence languages it highlights, the
-// Mermaid keyword grammar) — distinct from the build-time catalog/theme
-// handoff. complete.js consumes them; editor.js consumes MERMAID_KEYWORDS to
-// build its highlighter regexes, so the keyword list has ONE source of truth.
+// defines (Marp slide directives, the fence languages it highlights) — distinct from the build-time catalog/theme
+// handoff. complete.js consumes them. A plugin's fence keywords live in its own `editor.mjs` (spec/LPM.md §4.11).
 
 import { COMPLETE_KEYS, enumValues, HOST_REGISTERS, kebab, NOTE_NAMES, REGISTERS } from '../../../lib/core/meta-keys.mjs';
 
@@ -100,50 +98,3 @@ export function loadFenceLanguages() {
 	return fenceLanguages;
 }
 
-// Mermaid keyword grammar, the single source of truth shared by the highlighter
-// (editor.js builds its KW_DECLARE / KW_FLOW regexes from these) and the
-// in-fence keyword completion (complete.js). `declare` = diagram/declaration
-// openers (case-sensitive); `flow` = block/control keywords (case-insensitive).
-export const MERMAID_KEYWORDS = {
-	declare: [
-		'action',
-		'callback',
-		'class',
-		'classDef',
-		'classDiagram',
-		'click',
-		'direction',
-		'erDiagram',
-		'flowchart',
-		'gantt',
-		'gitGraph',
-		'graph',
-		'journey',
-		'link',
-		'linkStyle',
-		'pie',
-		'requirementDiagram',
-		'sequenceDiagram',
-		'stateDiagram-v2',
-		'stateDiagram',
-		'style',
-		'subgraph',
-	],
-	flow: [
-		'activate',
-		'alt',
-		'and',
-		'as',
-		'autonumber',
-		'deactivate',
-		'else',
-		'end',
-		'loop',
-		'opt',
-		'par',
-		'participant',
-		'rect',
-		'state',
-		'note',
-	],
-};

@@ -73,6 +73,16 @@ describe('resolvePlugins — code fences, bake, a hydrate pass', () => {
     expectError([bakingPlugin('a', { exports: { hasNarrate: 'invalid' } })], /ships a\.narrate\.js but its manifest declares no narrate/);
     expectError([bakingPlugin('a', { patch: (m) => { declares(m); m.contributes.fences = {}; return m; }, exports: { hasNarrate: true } })], /declares narrate but no fence for it to read/);
   });
+  test('editor.grammar ⇔ the editor module brings that fence\'s grammar (spec/LPM.md §4.11)', () => {
+    const declares = (m) => { for (const d of Object.values(m.contributes.fences)) d.editor = { ...(d.editor || {}), grammar: true }; return m; };
+    const fence = (m) => Object.keys(m.contributes.fences)[0];
+    const plugin = bakingPlugin('a', { patch: declares });
+    const f = fence(plugin.manifest);
+    assert.deepEqual(errorsOf([bakingPlugin('a', { patch: declares, exports: { editorGrammars: [f] } })]), []);
+    expectError([bakingPlugin('a', { patch: declares })], /declares an editor grammar for fence ".+" but a\.editor\.mjs brings none/);
+    expectError([bakingPlugin('a', { exports: { editorGrammars: [f] } })], /brings an editor grammar for ".+" in a\.editor\.mjs but no fence of that name declares editor\.grammar/);
+    expectError([bakingPlugin('a', { exports: { editorGrammars: 'invalid' } })], /ships a\.editor\.mjs but it exports no editor\.grammars/);
+  });
   test('figure ⇔ a figure module, and a surface where the figure leaves baked (spec/LPM.md §4.9)', () => {
     const declares = (m) => { m.contributes.figure = true; m.render.surfaces = { pdf: 'figure-baked' }; return m; };
     assert.deepEqual(errorsOf([bakingPlugin('a', { patch: declares, exports: { hasFigure: true } })]), []);

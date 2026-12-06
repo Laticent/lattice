@@ -55,6 +55,7 @@ describe('the plugin scaffold', () => {
         hasCheck: fs.existsSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.check.mjs`)),
         hasFigure: fs.existsSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.figure.mjs`)),
         hasNarrate: fs.existsSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.narrate.js`)),
+        editorGrammars: Object.entries(JSON.parse(fs.readFileSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.manifest.json`), 'utf8')).contributes?.fences || {}).filter(([, d]) => d?.editor?.grammar === true).map(([f]) => f),
         stylesSource: fs.existsSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.styles.css`)) ? fs.readFileSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.styles.css`), 'utf8') : '',
         hasGlobalStyles: fs.existsSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.global.css`)),
         globalSource: fs.existsSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.global.css`)) ? fs.readFileSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.global.css`), 'utf8') : '',

@@ -53,6 +53,9 @@ describe('the generated registries on a multi-plugin tree', () => {
     // host-grammar.mjs reads the deck's `plugins:` list and slide classes through this (admitPlugins).
     fs.mkdirSync(path.join(root, 'lib/core'), { recursive: true });
     fs.copyFileSync(path.join(ROOT, 'lib/core/deck-plugins.mjs'), path.join(root, 'lib/core/deck-plugins.mjs'));
+    // The build rewrites the vendored-script allowlist's two GENERATED regions in place (renderContentPolicy), so the
+    // policy is an input too; the last test proves what this tree writes into it.
+    fs.copyFileSync(path.join(ROOT, 'lib/core/content-policy.js'), path.join(root, 'lib/core/content-policy.js'));
     // …and deck-plugins.mjs reads a comment through the shared grammar (lib/core/comment-directive.mjs).
     fs.copyFileSync(path.join(ROOT, 'lib/core/comment-directive.mjs'), path.join(root, 'lib/core/comment-directive.mjs'));
     // …and finds its front matter through the front-matter fence (lib/core/front-matter-fence.mjs), import-free.
@@ -114,6 +117,15 @@ describe('the generated registries on a multi-plugin tree', () => {
     assert.ok(e, 'plugin e is in the grammar');
     assert.equal(e.detect, null);
     assert.deepEqual(PLUGIN_GRAMMAR.map((p) => p.name), ['a', 'b', 'c', 'e']);
+  });
+
+  test('a tree whose plugins ship no named library allows no plugin script', () => {
+    const policy = fs.readFileSync(path.join(root, 'lib/core/content-policy.js'), 'utf8');
+    const region = (label) => policy.slice(policy.indexOf(`// BEGIN GENERATED ${label}\n`) + `// BEGIN GENERATED ${label}\n`.length, policy.indexOf(`  // END GENERATED ${label}`));
+    // The copy came from the real tree, which allows Mermaid's build; the build must have emptied both regions.
+    assert.match(fs.readFileSync(path.join(ROOT, 'lib/core/content-policy.js'), 'utf8'), /mermaid-v11-min\.js/);
+    assert.equal(region('PLUGIN SCRIPT NAMES'), '');
+    assert.equal(region('PLUGIN SCRIPT PATHS'), '');
   });
 });
 

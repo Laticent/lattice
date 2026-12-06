@@ -27,7 +27,8 @@
 
 import { insertCompletionText, pickedCompletion, startCompletion } from '@codemirror/autocomplete';
 import { KNOWN_KEYS } from '../../../lib/core/meta-keys.mjs';
-import { FOCUS_AXIS_VALUES, FOCUS_STYLE_VALUES, loadFenceLanguages, MERMAID_KEYWORDS, NOTE_KEYS } from './grammar-vocab.js';
+import { EDITOR_GRAMMARS } from '../../../lib/plugins/editor-grammars.generated.mjs';
+import { FOCUS_AXIS_VALUES, FOCUS_STYLE_VALUES, loadFenceLanguages, NOTE_KEYS } from './grammar-vocab.js';
 import {
 	backdropAxisPosition,
 	blankBodyPartial,
@@ -75,26 +76,25 @@ export const DIRECTIVE_OPTIONS = [
 ];
 const FOCUS_STYLE_OPTIONS = FOCUS_STYLE_VALUES.map((v) => ({ label: v, type: 'constant', detail: 'focus style' }));
 
-// Mermaid keyword options (declaration openers + flow/block keywords), the
-// in-fence completion vocabulary. CodeMirror prefix-filters against the typed
-// word, so a node id that matches no keyword shows nothing — low noise.
-const MERMAID_OPTIONS = [...MERMAID_KEYWORDS.declare, ...MERMAID_KEYWORDS.flow].map((k) => ({
-	label: k,
-	type: 'keyword',
-	detail: 'mermaid',
-}));
+// Keyword options inside a plugin's fence: each plugin's editor grammar (its `editor.mjs`, spec/LPM.md §4.11) brings
+// its declaration openers and flow/block keywords. CodeMirror prefix-filters against the typed word, so a node id that
+// matches no keyword shows nothing — low noise.
+const FENCE_KEYWORDS = new Map(
+	EDITOR_GRAMMARS.map((g) => [g.fence, [...g.keywords.declare, ...g.keywords.flow].map((k) => ({ label: k, type: 'keyword', detail: g.fence }))]),
+);
 
-// Completes Mermaid keywords inside a ```mermaid fence — the diagram component's
-// authoring surface. Walks up to confirm the enclosing fence is mermaid.
-function mermaidSource(context) {
+// Completes a plugin's keywords inside its fence — the authoring surface of the component it draws. Walks up to the
+// enclosing fence and reads its language.
+function fenceKeywordSource(context) {
 	const doc = context.state.doc;
 	const line = doc.lineAt(context.pos);
-	if (inFencedLang((n) => doc.line(n).text, line.number, ['mermaid']) !== 'mermaid') return null;
+	const options = FENCE_KEYWORDS.get(inFencedLang((n) => doc.line(n).text, line.number, [...FENCE_KEYWORDS.keys()]));
+	if (!options) return null;
 	const before = context.state.sliceDoc(line.from, context.pos);
 	const spot = identifierBefore(before);
 	if (!spot) return null;
 	if (!spot.typed && !context.explicit) return null;
-	return { from: line.from + spot.from, options: MERMAID_OPTIONS, validFor: /^[\w-]*$/ };
+	return { from: line.from + spot.from, options, validFor: /^[\w-]*$/ };
 }
 
 // A line-local source: `detect(before)` returns `{ from, typed } | null`,
@@ -487,7 +487,7 @@ export function contextSources({ catalog, dataSources = [], registers, loadFlowc
 		lineLocalSource(focusStyleValuePosition, FOCUS_STYLE_OPTIONS),
 		focusAxisSource(catalog),
 		backdropAxisSource(),
-		mermaidSource,
+		fenceKeywordSource,
 		flowchartSource(loadFlowchart),
 		mathSource,
 		skeletonSource(catalog),

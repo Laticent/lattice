@@ -232,11 +232,11 @@ H.labelOk = (d, reject, gt) => {
 H.arrow = (left, c, r) => {
   const heavy = c === '=';
   switch (r.k) {
-    case 'dblgt': return { a: { heavy, label: '', dir: left ? 'both' : 'out', mermaid: true } };
-    case 'dbl': return { a: { heavy, label: '', dir: left ? 'in' : 'none', mermaid: left || r.n === 3 } };
-    case 'gt': return { a: { heavy, label: '', dir: left ? 'both' : 'out', mermaid: false } };
-    case 'bare': return { a: { heavy, label: '', dir: 'in', mermaid: false } };
-    default: return { a: { heavy, label: r.label, dir: r.gt ? (left ? 'both' : 'out') : (left ? 'in' : 'none'), mermaid: false } };
+    case 'dblgt': return { a: { heavy, label: '', dir: left ? 'both' : 'out', foreignArrow: true } };
+    case 'dbl': return { a: { heavy, label: '', dir: left ? 'in' : 'none', foreignArrow: left || r.n === 3 } };
+    case 'gt': return { a: { heavy, label: '', dir: left ? 'both' : 'out', foreignArrow: false } };
+    case 'bare': return { a: { heavy, label: '', dir: 'in', foreignArrow: false } };
+    default: return { a: { heavy, label: r.label, dir: r.gt ? (left ? 'both' : 'out') : (left ? 'in' : 'none'), foreignArrow: false } };
   }
 };
 

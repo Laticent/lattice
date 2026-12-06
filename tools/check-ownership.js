@@ -8402,6 +8402,8 @@ const STUDIO_NAMES_CATALOGS = Object.freeze({
   'docs/src/lib/mastro-knowledge.js': "the model's knowledge text, which teaches it each fence",
   'docs/src/pages/features.astro': 'the features page: copy that tells people what each plugin draws',
   'docs/src/pages/plugins/index.astro': 'the Plugins hub: one card per plugin, its name and what it does',
+  'docs/src/components/studio/plugin-copy.ts': 'the Studio\'s copy that names a plugin\'s library to people (the export panel, a theme bundle\'s README), imported so the surfaces spell no name',
+  'docs/src/components/proto/ChatFiguresBakeoff.tsx': 'a measurement page (docs/src/pages/proto/chat-figures.astro, driven by tools/chat-figures-bakeoff.mjs) whose sample decks name each fence kind as the data it measures',
 });
 
 /** The names the ratchet counts, from the manifests (see the doc block). */
@@ -8463,6 +8465,19 @@ function studioCodeOnly(text, rel) {
 }
 
 /** `{ <file>: { <name>: count } }`: every counted occurrence under the four roots. */
+/** `text` with every `// BEGIN GENERATED` … `// END GENERATED` region blanked to spaces, newlines kept (a linear scan). */
+function blankGeneratedRegions(text) {
+  let out = '';
+  let from = 0;
+  for (let a = text.indexOf('// BEGIN GENERATED', from); a !== -1; a = text.indexOf('// BEGIN GENERATED', from)) {
+    const b = text.indexOf('// END GENERATED', a);
+    if (b === -1) break;
+    out += text.slice(from, a) + text.slice(a, b).replace(/[^\n]/g, ' ');
+    from = b;
+  }
+  return out + text.slice(from);
+}
+
 function studioPluginNameCounts(root = ROOT) {
   const vocabulary = studioPluginVocabulary(root);
   if (!vocabulary.length) throw new Error('studioNamesPlugin: no plugin brings a fence or a library, so the ratchet would check nothing');
@@ -8515,7 +8530,10 @@ function studioPluginNameCounts(root = ROOT) {
     if (/\.generated\.[cm]?[jt]s$/.test(rel) || /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(rel) || /\.d\.ts$/.test(rel) || /(^|\/)(?:dist|__tests__|fixtures)\//.test(rel)) continue;
     const text = readCssSource(file); // a script comes back raw: the helper lowers only nested CSS
     if (!any.test(text)) continue;
-    const code = studioCodeOnly(text, rel);
+    // A GENERATED region (`// BEGIN GENERATED …` to `// END GENERATED …`) is written from the manifests by a build tool whose
+    // `--check` refuses a hand edit, like a `.generated` file: blanked, so data the registry writes into a require-free
+    // leaf (lib/core/content-policy.js's vendored-script allowlist) is not counted as a surface naming a plugin.
+    const code = studioCodeOnly(blankGeneratedRegions(text), rel);
     for (const m of code.matchAll(candidates)) {
       const pattern = byKey.get(m[0].replace(/[-_]/g, '').toLowerCase());
       if (!pattern) continue;

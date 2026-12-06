@@ -208,7 +208,7 @@ lib/plugins/mark-off.mjs), so a `language-<fence>-source` block is marked too.
 | Key | Declares | Needs |
 |---|---|---|
 | `syntax` | markdown-it rules, keyed by the TOKEN TYPE each emits: `{ kind: "inline" \| "block", anchor: { before \| after: <host rule> }, triggers: [<char>…], opaque?, scansAhead? }`. A block rule MUST declare `scansAhead`: `false`, or a pattern (a regex string) for the lines it reads ahead for, so an incremental re-parse knows what an edit can reach; an inline rule MUST NOT | a rule export per key in `syntax.mjs`, `detect`, and a renderer per key in `render.js` `renderers` |
-| `fences` | fenced blocks, keyed by NAME: `{ body: "json" \| "tex" \| "text" \| "mermaid", aliases?: [{ name, deprecated? }], as?: "code", placeholder? }`; `placeholder` says, as data, how a block takes space where the plugin may not run (`placement`: `stage`, `figure`, …). IN-TREE ONLY, what the Studio shows (§12, 0.14-draft): `label` (what it draws, in a word: `Diagram`), `editor: { layout?, note? }` (the layout a source editor's hint names, and one line under the picker row) and `insert: { order, hint, icon, starter, layout? }` (an Insert-menu entry: its place, one line, a drawn icon's name, the body a new fence starts with, and the layout of a slide made for the figure alone, `content` by default); a layout names a component | a renderer per name in `render.js` `fences` — except a fence `as: "code"`, which the engine renders as the highlighted code block every other fence becomes, and which has no renderer and no aliases (the plugin draws it later: by `bake`, or by its hydrate pass in a browser) |
+| `fences` | fenced blocks, keyed by NAME: `{ body: "json" \| "tex" \| "text" \| "mermaid", aliases?: [{ name, deprecated? }], as?: "code", placeholder? }`; `placeholder` says, as data, how a block takes space where the plugin may not run (`placement`: `stage`, `figure`, …). IN-TREE ONLY, what the Studio shows (§12, 0.14-draft): `label` (what it draws, in a word: `Diagram`), `editor: { layout?, note? }` (the layout a source editor's hint names, and one line under the picker row) and `insert: { order, hint, icon, starter, layout? }` (an Insert-menu entry: its place, one line, a drawn icon's name, the body a new fence starts with, and the layout of a slide made for the figure alone, `content` by default); a layout names a component; a fence's `editor` may set `grammar: true` (IN-TREE ONLY, §12, 0.18-draft): its plugin's `editor.mjs` brings how a source editor highlights the fence and completes its keywords (§4.11) | a renderer per name in `render.js` `fences` — except a fence `as: "code"`, which the engine renders as the highlighted code block every other fence becomes, and which has no renderer and no aliases (the plugin draws it later: by `bake`, or by its hydrate pass in a browser) |
 | `inline` | inline-code KINDS, keyed by NAME (the zip half is PROVISIONAL, outside the 1.0 freeze; §12): an author calls one as `` `@name{…}` `` (2026-10-14-plugin-inline-door.md). In-tree: `{ sigil }`, a one-character alias (`^{…}` is `@icon{…}`), or `{ named: true }` for a kind with no alias, reached only as `@kind{…}` and handed the bare record; an EMBEDDED plugin may instead declare `untagged: true` (the bare `` `{…}` ``, at most one kind in the registry) or `shortcut: "<char>"` (a short fixed spelling such as `[x]`, not a record); either may add `address: true` (the record becomes an address a viewer's browser loads, so the kind resolves on the markdown-it path only, never on the runtime's DOM mirror, 2026-10-16-media-plugins.md §4.5) and its `inline.js` row `block: true` with a `blockHtml` (a figure: a lone span leaves its paragraph; in running text it stays code). In-tree, a kind may add `label` and `insert: { order, hint, icon }`, an Insert-menu entry (§12, 0.14-draft). Zip: `{ slot?, placeholder?: { size }, title? }`, never a `sigil` — `slot` is a Segno slot spec the host reads each span's record with, bounded, compiled at import, and pinned in the approval. A kind Lattice draws itself, or one two listed plugins claim, is not drawn; the rest of the plugin is | in-tree: `inline.js` exporting `inline`, a factory `(ctx) => ({ <kind>: { resolve, html, element, diagnose } })` the host builds once per set of plugins switched off. Zip: the one `render.js`, handed `{ type: "inline", kind, text, record, fields, id }` in the sandbox; its output MUST be phrasing content (no block, no `<a>`, no `<code>`), and the host strips bidi controls and any style that moves it out of its line |
 | `bake` | `true` — the plugin draws its figures into the deck's Markdown on the CLI, before the engine renders | `bake.js` exporting `bake`, and `render.exec.bake` |
 | `hydrate` | a browser half: `{ budgetMs? }` — an integer 100–30000, default 4000 (ignored by a pass) | `hydrate.js` exporting `hydrate` — or, with `render.exec.hydrate: "pass"`, exporting `createPass` |
@@ -503,6 +503,23 @@ plugin that narrates, in dependency order, through `lib/plugins/narrate.generate
 fence. Mermaid's reads flowchart topology, sequence messages, pie shares, class, state, ER and C4 relationships, radar
 and xychart series.
 
+### 4.11 `editor.mjs` — a fence in a source editor (in-tree)
+
+ESM, browser-safe and dependency-free, present exactly when a fence declares `editor.grammar` (§3.3, §12, 0.18-draft).
+It exports `editor`, whose `grammars` hold one entry per such fence, keyed by the fence's name:
+
+- `alias`: the other names a fence opener may use for it (Mermaid's `mmd`).
+- `keywords`: `{ declare, flow }`. `declare` holds the declaration openers, matched case-sensitively; `flow` holds the
+  block and control words. The editor completes both inside the fence.
+- `parser`: a plain stream parser, `{ startState(), token(stream, state) }`, returning legacy-mode token names
+  (`keyword`, `operator`, `string`, `comment` and the rest). The host hands it to its editor's stream language, so the
+  plugin imports no editor library.
+
+The playground editor (`docs/src/playground/editor.js`, `context-sources.js`) reads every grammar through
+`lib/plugins/editor-grammars.generated.mjs`: each becomes a language its fences highlight with, ahead of the stock
+languages, and its keywords complete inside the fence. A module that brings a grammar for a fence that does not declare
+one, or none for one that does, is refused by the resolver.
+
 ## 5. The host API (`api: 1`)
 
 ### 5.1 For renderers, inline kinds and services
@@ -732,6 +749,13 @@ highlight.js language or alias, and at most 64 characters.
   host's narrator reads one of a plugin's fences aloud. The host hands the plugin its speech helpers once, and the
   plugin returns a reading or null. Mermaid's narrators, which lived in `lib/core/chart-narration.js`, move into
   `mermaid.narrate.js` with their readings unchanged (#3666 S8).
+  The same version: a fence's `editor` gains `grammar` and §4 gains `editor.mjs` (§4.11), how a source editor highlights
+  a plugin's fence and completes its keywords. Mermaid's highlighter and keyword list, which lived in the playground,
+  move into `mermaid.editor.mjs` with their tokens unchanged.
+  And a payload library gains `exportName` (§3.4): the file name an exported kit ships it by. The build writes it, its
+  old `.min.js` spelling, its `npm:` path and its vendored copy into the host's vendored-script allowlist
+  (`lib/core/content-policy.js`) as exact strings. Only a library with an `exportName` joins, so vendoring a library
+  never widens what a sample slide may load.
 - **0.17-draft, what a fence's text may not hold (2026-12-05).** §3.4 gains `remoteRefs`: what a runtime-drawn plugin's
   library ADDS to the host's floor for its fence text in a sample slide, as DATA (Mermaid's `img:` shape, `click`
   directive and `themeCSS`). **Plugins do not define their security model** (the owner,

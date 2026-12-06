@@ -19,15 +19,15 @@ Arrow
       &{ return input[offset()] === c; }
       x:$(s1:[\-=] &{ return s1 === c; } (s2:[\-=] &{ return s2 === c; })?)
       g:(">" B { return true; } / B { return false; })
-        { return { label: '', mermaid: g || l !== null || x.length === 2, dir: g ? (l ? 'both' : 'out') : (l ? 'in' : 'none') }; }
+        { return { label: '', foreignArrow: g || l !== null || x.length === 2, dir: g ? (l ? 'both' : 'out') : (l ? 'in' : 'none') }; }
     / ">" B
-        { return { label: '', mermaid: false, dir: l ? 'both' : 'out' }; }
+        { return { label: '', foreignArrow: false, dir: l ? 'both' : 'out' }; }
     / B &{ return l !== null; }
-        { return { label: '', mermaid: false, dir: 'in' }; }
+        { return { label: '', foreignArrow: false, dir: 'in' }; }
     / &{ return input[offset()] !== c; }
       lab:$([^ \t\n\r>] ([ \t\r]+ [^<>\n \t\r] / !(k:[\-=] &{ return k === c; } (">" B / B)) [^<>\n \t\r])*)
       &{ return lab.length <= 61; }
       k:(s:[\-=] &{ return s === c; } g:(">" B { return true; } / B { return false; }) { return g; })
-        { return { label: lab, mermaid: false, dir: k ? (l ? 'both' : 'out') : (l ? 'in' : 'none') }; }
+        { return { label: lab, foreignArrow: false, dir: k ? (l ? 'both' : 'out') : (l ? 'in' : 'none') }; }
   )
-  { return { a: { heavy: c === '=', label: r.label, dir: r.dir, mermaid: r.mermaid } }; }
+  { return { a: { heavy: c === '=', label: r.label, dir: r.dir, foreignArrow: r.foreignArrow } }; }
