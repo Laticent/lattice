@@ -1146,6 +1146,20 @@ export function PooledThumbFace({ className, onPicture, ...props }: PooledPrevie
 			pool.unregister(tileId);
 		};
 	}, [pool]);
+	// THE TILE LEAVES THE POOL IN THE COMMIT THAT REMOVES IT, from a LAYOUT cleanup. `unregister` frees the tile's frame, and
+	// the frame must be hidden in the same paint that removes the tile. A passive cleanup can run after the browser has
+	// painted the new grid, so for one frame the old picture stood over whatever tile moved into its place: `movie` then
+	// `science` left the video slide's poster visible after the video tile was gone, in 15 runs of 20 under load (the
+	// check for followup 3507-p2). A layout cleanup runs inside the commit, and the pool's state update it makes is flushed
+	// before the paint. Registering stays in the passive effect above: a layout effect runs before the pool's own layer ref
+	// is attached, and `register` reads it to find the scrollers between a tile and the layer. That effect unregisters
+	// again on its way out, which frees nothing twice: by then the tile's panel has left the document, and only then can
+	// `unregister` release the scroll listener it held on it.
+	React.useLayoutEffect(() => {
+		if (!pool) return;
+		const tileId = id.current;
+		return () => pool.unregister(tileId);
+	}, [pool]);
 
 	const propsRef = React.useRef(props);
 	propsRef.current = props;
