@@ -276,6 +276,12 @@ export type DeckPreviewProps = {
 	 * watcher. Set for every tile the Studio's preview pool renders and for Present's two frames.
 	 */
 	chromeless?: boolean;
+	/**
+	 * The slide fills this preview's box instead of holding the deck's aspect: Present's delivered slide only
+	 * (single-slide-render `canvas`). Read once, when the renderer is made: a host that switches it remounts
+	 * the preview (PresentOverlay keys it on the mode).
+	 */
+	canvas?: 'fluid' | 'reflow';
 	/** The preview an author types into: its flowcharts redraw in a worker (single-slide-render `liveLayout`). */
 	liveLayout?: boolean;
 };
@@ -325,6 +331,7 @@ export function DeckPreview({
 	chartDetail = false,
 	specimen = false,
 	chromeless = false,
+	canvas,
 	liveLayout = false,
 	...aria
 }: DeckPreviewProps) {
@@ -440,7 +447,7 @@ export function DeckPreview({
 	// inside an effect (see `runRenderRef`) without reading a later render's `options`.
 	// `scaleImages`: this host re-renders on `lattice:preview-images-ready` (the effect below), so it
 	// may show preview-sized photo copies (./lib/preview-image-scale.ts).
-	const makeEngineRef = React.useRef(() => createSingleSlideRenderer({ ...options, scaleImages: true, ...(specimen ? { specimen: true } : {}), ...(chromeless ? { chromeless: true } : {}), ...(liveLayout ? { liveLayout: true } : {}) }));
+	const makeEngineRef = React.useRef(() => createSingleSlideRenderer({ ...options, scaleImages: true, ...(specimen ? { specimen: true } : {}), ...(chromeless ? { chromeless: true } : {}), ...(canvas ? { canvas } : {}), ...(liveLayout ? { liveLayout: true } : {}) }));
 	if (engineRef.current === null) engineRef.current = makeEngineRef.current();
 	const stageRef = React.useRef<HTMLElement>(null);
 	const activeRef = React.useRef(active);

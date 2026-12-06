@@ -94,10 +94,12 @@ section {
      `--_bar-room-t` is the top inset the default bar always reserved, held on a slide whose bar is
      elsewhere so it does not jump 4px. `--_inline-inset` lets a frame widen the side inset without
      restating the padding (premise). Padding, not margin (HARD RULE #20). */
+  /* `--_tall-gutter` is the block twin of `--_wide-gutter`: the room above and below the authored canvas
+     on a viewer's fluid canvas (lib/runtime/index.js designBox), 0 everywhere else. */
   padding:
-    calc(var(--_sec-1cqi,1cqi)*6.875 + var(--_bar-room-t, 0px) - var(--_bar-t, 0px))
+    calc(var(--_sec-1cqi,1cqi)*6.875 + var(--_tall-gutter, 0px) + var(--_bar-room-t, 0px) - var(--_bar-t, 0px))
     calc(var(--_inline-inset) - var(--_bar-r, 0px))
-    calc(var(--_sec-1cqi,1cqi)*6.875 - var(--_bar-b, 0px))
+    calc(var(--_sec-1cqi,1cqi)*6.875 + var(--_tall-gutter, 0px) - var(--_bar-b, 0px))
     calc(var(--_inline-inset) - var(--_bar-l, 0px));
   background: var(--bg); color:var(--text-body);
   /* A background image (an `![bg]` photo, a gradient line) measures from the BORDER box. The default,

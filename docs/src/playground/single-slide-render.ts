@@ -31,6 +31,7 @@ import cssTokensLib from '../../../lib/core/css-tokens.js';
 import { agentTag, frameAgentsUrl } from '../../../lib/core/frame-agents.mjs';
 import { withoutAutoGlossary } from '../../../lib/core/glossary-auto.mjs';
 import { readRecord } from '../../../lib/core/meta-door.mjs';
+import { fluidBox } from '../../../lib/core/present-transport.mjs';
 import { sanitizeStyleText } from '../../../lib/core/sanitize-style-text.mjs';
 import { deckSizeOf, screenCanvas } from '../../../lib/core/screen-canvas.mjs';
 import { slideEdgeK } from '../../../lib/core/slide-frame.mjs';
@@ -231,6 +232,16 @@ export type SingleSlideOptions = {
 	 * watcher; that is `specimen`.
 	 */
 	chromeless?: boolean;
+	/**
+	 * The slide FILLS its host instead of holding the deck's aspect (owner, 2026-12-06): Present's delivered slide
+	 * only. The box grows on one axis to the host's shape (lib/core/present-transport.mjs `fluidBox`), so a wider or
+	 * taller screen shows no bars. `fluid` (the default the Studio offers) also stamps
+	 * `data-lattice-canvas="<w>x<h>"` on the frame's root, and the runtime keeps designing at the authored canvas
+	 * inside the grown box: type holds its size and the extra room becomes the slide's margin (lib/runtime designBox).
+	 * `reflow` grows the box without the stamp, so the runtime re-lays the slide out at the screen's shape, type
+	 * included. Absent, the box is the authored one. Never set on a host an export captures.
+	 */
+	canvas?: 'fluid' | 'reflow';
 	/**
 	 * This host is the preview an author TYPES into (the Studio's editing preview). Stamps
 	 * `data-lattice-live-layout` on the frame's root element, and the flowchart pass then lays
@@ -1236,7 +1247,7 @@ export const __swapSharedSheetForTest = swapSharedSheet;
 const splitPageByHost = new WeakMap<HTMLElement, { deck: string; slide: number; page: number }>();
 
 export function createSingleSlideRenderer(opts: SingleSlideOptions) {
-	const { themeBase, runtimeUrl, engineUrl, specimen, chromeless, liveLayout } = opts;
+	const { themeBase, runtimeUrl, engineUrl, specimen, chromeless, liveLayout, canvas } = opts;
 	// Refcount membership for the shared whole-deck memo (see dispose()). Claimed on the first
 	// RENDER, never at construction — because construction is not paired 1:1 with a dispose.
 	// The old home page's room cards and restyle carousel (retired in #3783) both wrote `useRef(createSingleSlideRenderer(...))`,
@@ -1259,7 +1270,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 	const captureWrite = opts.captureWrite;
 	// The flags that change the document a write builds, outside its body. A bake carries the ones it was
 	// made with, and only a renderer with the same ones may adopt it (adoptBake).
-	const flagsKey = `${specimen ? 'S' : ''}${chromeless ? 'C' : ''}${liveLayout ? 'L' : ''}${scaleImages ? 'I' : ''}`;
+	const flagsKey = `${specimen ? 'S' : ''}${chromeless ? 'C' : ''}${liveLayout ? 'L' : ''}${scaleImages ? 'I' : ''}${canvas === 'fluid' ? 'F' : canvas === 'reflow' ? 'R' : ''}`;
 	const themes = createThemeFetcher(themeBase);
 	// The default deck's build-composed sheet (preview-sheet.ts) is reached by dynamic import, which keeps it
 	// off every page that never shows a focused default deck; in the Studio, studio-boot.ts already loaded it.
@@ -1335,6 +1346,13 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 	function frameStyleContent(mode: 'light' | 'dark', geom: Geom): string {
 		return (
 			singleSlideFrame(geom.width, geom.height) +
+			// THE GROWN BOX (opts.canvas): the frame, the deck wrapper and the slide take the size `scaleFrame` writes
+			// on the root on every fit, the authored one until it does. `!important` because the engine's own
+			// scaffold pins `article.lattice > section` to the authored size with equal reach.
+			(canvas
+				? ':root{--lattice-canvas-w:' + geom.width + 'px;--lattice-canvas-h:' + geom.height + 'px}' +
+					'html,body,.lattice,.lattice>section{width:var(--lattice-canvas-w)!important;height:var(--lattice-canvas-h)!important}'
+				: '') +
 			':root{color-scheme:' +
 			mode +
 			// TRANSPARENT, so nothing of this document's own sits BEHIND the slide. It used to
@@ -1438,7 +1456,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 			// so the flag survives every re-render short of a full write, which rebuilds it.
 			// `data-lattice-live-media`: this frame is ON SCREEN, so a picture still loading shows the
 			// Underpainting (lib/core/image-painting.js), held still on a LITE device (live-media-attr.ts). An export capture never sets it.
-			'<!doctype html><html' + (specimen ? ' data-lattice-specimen' : '') + (chromeless ? ' data-lattice-chromeless' : '') + (liveLayout ? ' data-lattice-live-layout' : '') + previewDiagramsAttr(drawn && !!runtimeUrl) +
+			'<!doctype html><html' + (specimen ? ' data-lattice-specimen' : '') + (chromeless ? ' data-lattice-chromeless' : '') + (canvas === 'fluid' ? ' data-lattice-canvas="' + geom.width + 'x' + geom.height + '"' : '') + (liveLayout ? ' data-lattice-live-layout' : '') + previewDiagramsAttr(drawn && !!runtimeUrl) +
 			// `data-lattice-preview`: a person reads this frame, so the runtime settles only the faces its
 			// laid-out text uses and re-measures when a later one lands (lib/runtime/index.js
 			// `isPreviewFonts`). Without it the runtime force-loads every declared face (28 files, the
@@ -1661,8 +1679,23 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 		// the reveal would otherwise announce themselves to no one (the handler ignores a frame
 		// that is not yet visible, so arming early costs nothing).
 		armLateFonts(fr);
-		fr.style.width = geom.width + 'px';
-		fr.style.height = geom.height + 'px';
+		// A canvas host grows the box to its own shape (opts.canvas) and tells the frame's root, which the
+		// srcdoc's frame CSS sizes the slide from; every other host keeps the authored box.
+		const hh = host.clientHeight;
+		const box = canvas && w > 0 && hh > 0 ? fluidBox({ stageW: w, stageH: hh, slideW: geom.width, slideH: geom.height }) : { w: geom.width, h: geom.height };
+		fr.style.width = box.w + 'px';
+		fr.style.height = box.h + 'px';
+		if (canvas) {
+			try {
+				const root = fr.contentDocument?.documentElement;
+				if (root && root.style.getPropertyValue('--lattice-canvas-w') !== box.w + 'px') {
+					root.style.setProperty('--lattice-canvas-w', box.w + 'px');
+					root.style.setProperty('--lattice-canvas-h', box.h + 'px');
+				}
+			} catch {
+				/* a torn-down frame has no box to size */
+			}
+		}
 		// The screen canvas (see renderInto): a resize that carries the slide across the line re-renders it on the
 		// other canvas, once, after the resize settles.
 		// Not while `withSize` is still loading: the render waiting on it reads the host's width when it resumes, so it
@@ -1677,7 +1710,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 			}, 150);
 		}
 		if (w > 0) {
-			fr.style.transform = 'scale(' + (w / geom.width).toFixed(5) + ')';
+			fr.style.transform = 'scale(' + (w / box.w).toFixed(5) + ')';
 			// The slide's EDGE is the engine's (base.modifiers.css, "The slide's EDGE"): it draws a
 			// 1px keyline in the deck's own --border, and needs only to know how many slide-percent
 			// one screen pixel is — 100 / the slide's on-screen width (lib/core/slide-frame.mjs).

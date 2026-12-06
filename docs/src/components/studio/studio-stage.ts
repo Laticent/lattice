@@ -27,7 +27,7 @@ function hexRgb(hex: string): [number, number, number] {
  * `modeOverride` pins the render mode (a deck-dark deck stays dark regardless of the
  * site light/dark), mirroring DeckPreview's own modeOverride.
  */
-export async function buildStageDocument(options: SingleSlideOptions, source: string, total: number, paletteOverride?: string, extraTheme?: ExtraTheme, extraCss?: string, modeOverride?: 'light' | 'dark', token = '', webOrigins: string[] = []): Promise<{ doc: string; total: number; bg: string }> {
+export async function buildStageDocument(options: SingleSlideOptions, source: string, total: number, paletteOverride?: string, extraTheme?: ExtraTheme, extraCss?: string, modeOverride?: 'light' | 'dark', token = '', webOrigins: string[] = [], canvas: 'fluid' | 'reflow' = 'fluid'): Promise<{ doc: string; total: number; bg: string }> {
 	const { palette, mode: docMode } = currentPaletteMode(paletteOverride);
 	const mode = modeOverride ?? docMode;
 	// The Library photos as this tab's own `blob:` URLs: the Stage is a same-origin window this tab wrote and
@@ -67,6 +67,10 @@ export async function buildStageDocument(options: SingleSlideOptions, source: st
 		// The projected window, not an iframe: this is what adds the audience-chrome
 		// hosts, the opener handshake and the `f` fallback (see buildStageDoc).
 		standalone: true,
+		// THE FLUID CANVAS (owner, 2026-12-06): the room's screen shows no bars. The slide grows to the window's shape;
+		// `fluid` (the default) keeps the deck's layout at its authored size, `reflow` lays it out again (PresentOverlay
+		// `canvasMode`).
+		canvas,
 		// …and the chrome's palette, resolved HERE because this is the one place that
 		// knows the letterbox. Baked into the document rather than painted after it
 		// opens, so the caption crawl is never rendered against unset tokens.

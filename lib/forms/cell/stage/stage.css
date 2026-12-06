@@ -64,7 +64,7 @@ section.form {
    * in-flow, content-height band instead of a fixed-height reserved one.) */
   --masthead-h: calc(var(--_sec-1cqi, 1cqi) * 11); /* nominal; the band is content-height (manifest geometry ref) */
   --frame-x: calc(var(--_sec-1cqi, 1cqi) * 5 + var(--_wide-gutter, 0px)); /* + the wide canvas's gutter (base.elements.css) */
-  --frame-y: calc(var(--_sec-1cqi, 1cqi) * 6.875);
+  --frame-y: calc(var(--_sec-1cqi, 1cqi) * 6.875 + var(--_tall-gutter, 0px)); /* + the fluid canvas's block gutter (base.elements.css) */
   /* Footer Cell geometry. The reserve is DERIVED from the real footer Cell
    * height (baseline inset + band height + gap), not a magic number, so the
    * stage's bottom edge ends exactly where the footer Cell begins. The center

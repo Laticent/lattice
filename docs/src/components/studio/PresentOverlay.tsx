@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, ChevronRight,  EyeOff, Grid2x2, Maximize, Minimize, Minimize2, Monitor, MousePointer2, Pause, Play, RotateCcw, Rows3, Sparkles, StickyNote, Timer, Users, Volume2, VolumeX, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight,  EyeOff, Grid2x2, Maximize, Minimize, Minimize2, Monitor, MousePointer2, Pause, Play, Proportions, RotateCcw, Rows3, Sparkles, StickyNote, Timer, Users, Volume2, VolumeX, X } from 'lucide-react';
 import * as React from 'react';
 import { createPortal } from 'react-dom';
 import { type ChartDetailHandle, ChartDetailLayer } from '@/components/chart-detail-layer';
@@ -93,6 +93,8 @@ const ROTATE_SETTLE_MAX_MS = 1200;
 // A toggle that is ON reads as a SOLID accent pill, an OFF one as an outline. The old on-state, a tinted
 // outline, sat too close to off: in the dark theme CC, Voice and Rail on looked like Guide off (owner, 2026-11-20).
 const ON_PILL = 'border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]';
+/** The viewer's canvas mode (A `fluid`, the default, or B `reflow`): see `canvasMode` in PresentOverlay. */
+const CANVAS_KEY = 'lattice-present-canvas';
 const EMPTY_SENTENCES_N: number[] = [];
 /** Cheap elementwise compare, so an unchanged readiness poll keeps its array identity. */
 function sameFractions(a: number[], b: number[]): boolean {
@@ -357,6 +359,28 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	const landscapePhone = useLandscapePhone();
 	const [focusMode, setFocusMode] = React.useState(false);
 	const immersive = landscapePhone || focusMode;
+	// THE CANVAS MODE, the viewer's own choice (owner, 2026-12-06: "A and B as a toggle a user can choose … A the
+	// default"). `fluid` (A): the slide's ground fills the screen and the layout holds its authored size. `reflow` (B):
+	// the slide is laid out again at the screen's shape, type included. Kept per viewer, like a reading preference.
+	const [reflow, setReflow] = React.useState(false);
+	React.useEffect(() => {
+		try {
+			setReflow(localStorage.getItem(CANVAS_KEY) === 'reflow');
+		} catch {
+			/* storage refused: the default, A */
+		}
+	}, []);
+	const toggleReflow = React.useCallback(() => {
+		setReflow((on) => {
+			try {
+				localStorage.setItem(CANVAS_KEY, on ? 'fluid' : 'reflow');
+			} catch {
+				/* storage refused: the choice lasts this session */
+			}
+			return !on;
+		});
+	}, []);
+	const canvasMode: 'fluid' | 'reflow' = reflow ? 'reflow' : 'fluid';
 	// TURNING THE PHONE re-lays the deck out in steps: the page resizes a frame before React swaps in the immersive
 	// layout (the slide shows docked and small), and iOS settles the viewport height over its rotation animation (the
 	// slide shows oversized and cut off). Measured in the owner's screen recording, 2026-11-20: three sizes in ~0.5 s.
@@ -1053,7 +1077,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		if (!stageBuild) return;
 		let canceled = false;
 		const source = fmAll + set.join(SLIDE_SEP);
-		const build = () => buildStageDocument(options, source, set.length, paletteOverride, extraTheme, extraCss, modeOverride, stageRef.current?.token, webOrigins)
+		const build = () => buildStageDocument(options, source, set.length, paletteOverride, extraTheme, extraCss, modeOverride, stageRef.current?.token, webOrigins, canvasMode)
 			.then(({ doc }) => {
 				if (canceled) return;
 				stageBuildFailedRef.current = false;
@@ -1088,7 +1112,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			// before the next one lands shows its holding page, never a deck that has since changed.
 			stageDocRef.current = '';
 		};
-	}, [stageBuild, set, fmAll, paletteOverride, extraTheme?.name, modeOverride, extraCss, options, chromeGen, (webOrigins ?? []).join(' '), stageBuildTry]);
+	}, [stageBuild, set, fmAll, paletteOverride, extraTheme?.name, modeOverride, extraCss, options, chromeGen, (webOrigins ?? []).join(' '), stageBuildTry, canvasMode]);
 	// The overview grid's thumbnails follow the deck's web-image choice like the stage does.
 	const webKey = (webOrigins ?? []).join(' ');
 	// biome-ignore lint/correctness/useExhaustiveDependencies: keyed on the list's value, not its identity.
@@ -2082,10 +2106,15 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// deck's slide overflowed it: a 9:16 section 2,020px tall in a 640px frame, with everything
 	// below the heading cut off. Contained the way the editor's preview is (StudioShell
 	// `previewRatio`): as wide as the stage allows, and no taller than it.
+	//
+	// IMMERSIVE: the frame takes the whole stage instead, and the slide grows to its shape (the FLUID CANVAS, owner
+	// 2026-12-06; single-slide-render `canvas`). Docked, the frame keeps the deck's shape and the grown box is the
+	// authored one, so only an immersive slide changes.
 	const deckFrame = React.useMemo(() => {
+		if (immersive) return { width: '100%', height: '100%' };
 		const [w, h] = sizeRatio(sizeFromSource(frontMatter));
 		return { aspectRatio: `${w} / ${h}`, width: `min(100cqw, calc(100cqh * ${w} / ${h}))` };
-	}, [frontMatter]);
+	}, [frontMatter, immersive]);
 	// The presenter's "next" tile, in the same shape. A landscape tile spans the column; a portrait
 	// one would too, and a 9:16 tile the column's width is 560px tall, leaving the speaker notes
 	// under it about 85px. Held to 40% of the column's height instead, its width following.
@@ -2966,6 +2995,17 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 							<span className="hidden md:inline">Fullscreen</span>
 						</button>
 					</Tip>
+				{/* THE CANVAS MODE, offered where it shows: an immersive slide (full screen, a sideways phone) or a Stage.
+				    Off is the default (A): the slide's ground fills the screen and the layout keeps its size. On (B), the
+				    slide is laid out again at the screen's shape. */}
+				{(immersive || stageOn) && (
+					<Tip label={reflow ? 'Reflow on — the slide is laid out again for this screen. Turn off to keep the deck as designed' : 'Reflow — lay the slide out again for this screen’s shape, type included'}>
+						<button type="button" onClick={toggleReflow} aria-pressed={reflow} aria-label="Reflow" className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[12px] font-semibold sm:text-[13px]', reflow ? ON_PILL : 'border-border text-muted-foreground hover:text-foreground')}>
+							<Proportions className="size-4" />
+							<span className="hidden md:inline">Reflow</span>
+						</button>
+					</Tip>
+				)}
 				{/* THE STAGE — the one control that puts the deck in front of the room.
 				    It replaces "Presenter screen", and the swap is not a rename: that button
 				    opened a SECOND presenter cockpit, which is why naming it was impossible
@@ -3042,7 +3082,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 						// `rounded-2xl` here was 16px against a rounded slide's 1.5% of its width, and
 						// on a desktop Present the two disagreed at every corner (#1649).
 						<div ref={cardRef} data-slide-frame style={{ ...(consolePointerHidden ? { cursor: 'none' } : {}), ...slideFrameStyle('stage'), ...deckFrame }} className="pointer-events-none relative overflow-hidden">
-							<DeckPreview focused options={options} webOrigins={webOrigins} sample={presentSample ?? ''} slideIndex={clamped} slideCount={set.length} paneCounts={paneCounts} pageIndex={paneCounts ? page : undefined} slideMarkdown={presentSlideAlone} step={shownStep} onSteps={onSteps} drawn={presentDrawn} paletteOverride={paletteOverride} extraTheme={extraTheme} modeOverride={modeOverride} extraCss={extraCss} active={open} coalesce chromeless className="size-full" aria-label="Presented slide" loader onRender={() => chartDetailRef.current?.onSlide(0)} />
+							<DeckPreview key={canvasMode} canvas={canvasMode} focused options={options} webOrigins={webOrigins} sample={presentSample ?? ''} slideIndex={clamped} slideCount={set.length} paneCounts={paneCounts} pageIndex={paneCounts ? page : undefined} slideMarkdown={presentSlideAlone} step={shownStep} onSteps={onSteps} drawn={presentDrawn} paletteOverride={paletteOverride} extraTheme={extraTheme} modeOverride={modeOverride} extraCss={extraCss} active={open} coalesce chromeless className="size-full" aria-label="Presented slide" loader onRender={() => chartDetailRef.current?.onSlide(0)} />
 							{/* Pinned chart-detail reveal for the delivery slide (the frame here is one section, so
 							    onSlide(0)). Enabled only while presenting; the popover portals to <body>. */}
 							{/* IMMERSIVE CAPTIONS ride ON the slide, as subtitles, sized by the slide (`.latt-cc-over`); docked

@@ -73,7 +73,7 @@ import { STAGE_CHROME_CSS } from './stage-chrome.js';
  * strings and could never have seen the difference — so the comment is the only place the
  * distinction can live, and it may as well be accurate.
  */
-export function buildStageDoc({ html, width, height, bg, css, runtimeUrl, dagreUrl = '', a11yDefs = '', pad = { factor: 0.012, floor: 0 }, standalone = false, chromeDecls = '', token = '', lang = 'en', webOrigins = /** @type {string[]} */ ([]) }) {
+export function buildStageDoc({ html, width, height, bg, css, runtimeUrl, dagreUrl = '', a11yDefs = '', pad = { factor: 0.012, floor: 0 }, standalone = false, chromeDecls = '', token = '', lang = 'en', webOrigins = /** @type {string[]} */ ([]), canvas = /** @type {'' | 'fluid' | 'reflow'} */ ('') }) {
 	// Web images the reader has not allowed become the drawn placeholder (trio follow-up 11),
 	// BEFORE the sanitizer, so it sees the final markup; the policy below refuses the rest.
 	// The site's own origin is not a web image: it serves the `sample:` art (remote-ref.js withOwnOrigin).
@@ -142,7 +142,7 @@ export function buildStageDoc({ html, width, height, bg, css, runtimeUrl, dagreU
 		// (28 files, the emoji subsets among them), which held the reveal below to its full font
 		// backstop. Every slide here is laid out (hidden by `visibility`, never `display:none`),
 		// so the faces of the slides ahead are still in flight before the audience reaches them.
-		'<!doctype html><html lang="' + (String(lang || 'en').replace(/[^A-Za-z0-9-]/g, '') || 'en') + '"' + previewDiagramsAttr(!!runtimeUrl && markupHasDrawnFence(html)) + liveMediaAttr() + ' data-lattice-chromeless data-lattice-preview><head><meta charset="utf-8">' +
+		'<!doctype html><html lang="' + (String(lang || 'en').replace(/[^A-Za-z0-9-]/g, '') || 'en') + '"' + previewDiagramsAttr(!!runtimeUrl && markupHasDrawnFence(html)) + liveMediaAttr() + (canvas === 'fluid' ? ' data-lattice-canvas="' + sw + 'x' + sh + '"' : '') + ' data-lattice-chromeless data-lattice-preview><head><meta charset="utf-8">' +
 		// Remote-subresource containment, before any content (#1753). The Stage renders the
 		// same untrusted deck HTML the other preview frames do, so it takes the same policy.
 		previewCspMeta({ assetUrls: pluginStyleUrls(runtimeUrl, html), webOrigins, blocked: [...web.blocked, ...remoteRef.webRefsInCss(css)], scriptNonce: PAGE_SCRIPT_NONCE }) +
@@ -221,6 +221,13 @@ export function buildStageDoc({ html, width, height, bg, css, runtimeUrl, dagreU
 		// and no captions at all, on the surface where that is least recoverable.
 		'#latt-cc,#latt-rail{width:100%;}' +
 		slideBox(sw, sh) +
+		// THE GROWN BOX (`canvas`): the slide takes the size the stage-fit agent writes on the root on every fit
+		// (lib/core/frame-agents.mjs, present-transport `fluidBox`), the authored one until it does. `!important`
+		// because the engine's scaffold pins `article.lattice > section` to the authored size with equal reach.
+		(canvas
+			? ':root{--lattice-canvas-w:' + sw + 'px;--lattice-canvas-h:' + sh + 'px}' +
+				'#latt-film .lattice>section{width:var(--lattice-canvas-w)!important;height:var(--lattice-canvas-h)!important}'
+			: '') +
 		// HARD RULE #22, stylesheet channel — the deck's composed sheet is caller
 		// influenced (a Studio theme's label/description sit in its comment header), and
 		// a `</style>` in it would end this element and turn the remainder into markup in
@@ -266,7 +273,7 @@ export function buildStageDoc({ html, width, height, bg, css, runtimeUrl, dagreU
 		// AUDIENCE is watching, so the shift lands on a projector. Never holds
 		// forever — see lib/core/preview-font-gate.mjs.
 		agentTag(agents, 'stage-reveal', {}, n) +
-		agentTag(agents, 'stage-fit', { sw, sh, padf: padF, padfl: padFl, tok: String(token || '') }, n) +
+		agentTag(agents, 'stage-fit', { sw, sh, padf: padF, padfl: padFl, canvas: canvas ? '1' : '', tok: String(token || '') }, n) +
 		'</body></html>'
 	);
 }
