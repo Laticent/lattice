@@ -9,8 +9,8 @@ tests: docs/src/lib/battuta/conformance/ spec/conformance/lattice-file/
 **Version:** 1.0 · **Status:** Draft, for the owner's sign-off · **Date:** 2026-11-27 · **Owner:** @saden1 ·
 **License:** CC-BY-4.0
 
-Every Lattice spec follows the eight rules on this page. Each spec cites this page and does not repeat it. A spec may
-add a rule of its own; it may not weaken one of these. Design record:
+Every Lattice spec follows the eight rules on this page. Each spec cites this page and does not repeat it. A spec MAY
+add a rule of its own; it MUST NOT weaken one of these. Design record:
 `engineering/decisions/2026-11-27-specs-1-0.md`.
 
 The specs this page governs: [LFM](./LFM-1.0.md) (what a deck means), [the Diagnostic Protocol](./diagnostics.md)
@@ -18,12 +18,15 @@ The specs this page governs: [LFM](./LFM-1.0.md) (what a deck means), [the Diagn
 [the `.lattice` project file](./LATTICE-FILE-1.0.md) (how a project is packed).
 <!-- PENDING the owner's token-system answer: THEME-1.0.md (what a theme supplies). -->
 
-The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
+The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED",
+"NOT RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in BCP 14
+[RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174) when, and
+only when, they appear in all capitals, as shown here.
 
 ## 1. Each spec has a closed core
 
 A spec's **core** is the part every reader of that spec implements. The core changes only in a new major version,
-and only by renaming or removing a construct (§7). Anything a reader may skip is not core: it is a profile (§2) or a registry entry (§3).
+and only by renaming or removing a construct (§7). Anything a reader can skip is not core: it is a profile (§2) or a registry entry (§3).
 
 ## 2. Profiles are parts a reader opts into
 
@@ -68,7 +71,7 @@ Adding an entry is a registry minor version. Retiring one (`deprecated`) is a re
 listed and a reader still knows it. Removing an entry from the list is a registry major, which ships with the spec's own major. A spec's own version
 moves only when its core or a profile's rules change, never because a registry grew.
 
-The name of an entry a registry marks `deprecated` is **reserved**: no later entry, plugin or host key may take it,
+The name of an entry a registry marks `deprecated` is **reserved**: a later entry, plugin or host key MUST NOT take it,
 and `spec/conformance/registry/reserved.json` lists it. In 1.0 that file holds front-matter keys; a registry that
 later marks other entries `deprecated` adds their names. A name a major removes, a core spelling or a registry entry, is a
 **tombstone**, listed in `spec/conformance/registry/tombstones.json`, and only a tombstone drives an upgrade (§8). Both
@@ -151,9 +154,9 @@ with a message that names the upgrade. A version line that is not a version (`lf
 message naming the line; it is never read as a default. A document that states no version is version 1.0, in every
 later reader.
 
-## 7. What each version may change
+## 7. What each version can change
 
-| Version | May change |
+| Version | Can change |
 |---|---|
 | Patch (1.0.1) | wording that does not change what a conforming reader does |
 | Minor (1.1) | add an optional construct, a profile or a rule to a profile |
@@ -165,7 +168,7 @@ minor already had, a new rule is SHOULD or MAY, so a reader that conformed to th
 Every construct a minor version adds to LFM still needs its row in the degradation table: what a reader that knows
 nothing of Lattice shows (LFM §7).
 
-**No version changes what existing text means.** No major, minor, patch or registry change may keep a spelling and
+**No version changes what existing text means.** A major, minor, patch or registry change MUST NOT keep a spelling and
 change what a conforming reader shows for it. A construct is renamed or removed instead, and its old spelling is
 reserved or tombstoned (§3). A conformance render check on a frozen corpus of documents MUST run at every minor and fail
 when a legal document's render changes without a tombstone.
@@ -183,7 +186,21 @@ published upgrade cases in `spec/conformance/`. A released step is fixed by a ne
 defect, never by a silent edit. A tool writes a version line only on a document it created or upgraded; an ordinary
 save keeps the document's version.
 
-## 9. Change log
+## 9. Conformance
+
+Each row names a party this page binds and where its rules are. The rules themselves are in the sections named; this
+section adds none.
+
+| Who | Conforms when it |
+|---|---|
+| A Lattice spec | has a closed core (§1), puts what a reader can skip in a profile (§2) or a registry (§3), cites its registries instead of copying them (§3), and adds rules of its own without weakening one of these |
+| A reader | treats a prefixed value as untrusted (§4.1), ignores what it does not know (§5), and reads, refuses or upgrades a document by its version (§6) |
+| A writer | keeps every unknown key, field, note and fence (§5), and writes a version line only as §8 allows |
+| An upgrade library | meets the five conditions of §8 |
+
+§5 also says how a linter SHOULD report an unknown name.
+
+## 10. Change log
 
 | Version | Date | Change |
 |---|---|---|

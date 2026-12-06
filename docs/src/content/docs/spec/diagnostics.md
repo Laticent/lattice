@@ -32,6 +32,11 @@ GitHub. This protocol is the foundation of a future LFM Language Server (§6).
 The reference implementation is Lattice's linter (`lattice lint`, and the same checks in the Studio and the
 Playground). It is informative: this document, not the implementation, is the standard.
 
+The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED",
+"NOT RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in BCP 14
+[RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174) when, and
+only when, they appear in all capitals, as shown here.
+
 ---
 
 ## 1. The finding shape
@@ -115,15 +120,15 @@ A reader that meets a severity this list does not name MUST treat it as `info`, 
   example, a typo silently selected a fallback (unknown class, unknown finish,
   unresolved map region). Warnings are surfaced but do not block rendering.
 
-- **`info`** — nothing the author must fix, but something they may not
-  expect: a code line whose end is cut off, or text that may clip under a bare
+- **`info`** — nothing the author has to fix, but something they might not
+  expect: a code line whose end is cut off, or text that can clip under a bare
   `scale-*` class.
 - **`suggestion`** — advice. The slide renders whole and as intended;
   the finding says it could read better (a crowded layout, a long heading). A
   tool SHOULD show suggestions apart from errors and warnings, and MUST NOT
   count them as failures.
 
-A rule may emit more than one severity depending on context; the severity on a
+A rule MAY emit more than one severity depending on context; the severity on a
 finding is the one that applies to that finding.
 
 ## 3. Rule IDs
@@ -159,7 +164,7 @@ MUST NOT mark a finding `autofixable` unless its rewrite has all of them:
   identical line on another slide is untouched. The rewrite keeps the line's
   indentation.
 - **Idempotent.** Linting the output MUST produce no further finding of that
-  rule at that place, so a tool may apply fixes until none remain and stop.
+  rule at that place, so a tool can apply fixes until none remain and stop.
 - **Safe.** A tool MUST refuse, and report, a fix that would change the number
   of slides, edit text inside a code fence, or leave its own finding in place.
 
@@ -197,7 +202,18 @@ A producer of findings (a linter) meets these requirements:
 - **Outcome per check.** 1.0 reports failures as findings and what was not checked as `coverage`; a per-rule
   pass record is a 1.x addition.
 
-## 7. Change log
+## 7. Conformance
+
+Each row names a party this protocol binds and where its rules are. The rules themselves are in the sections named;
+this section adds none.
+
+| Who | Conforms when it |
+|---|---|
+| A producer (a linter) | writes findings and reports in the shape §1 and §1.1 give, lists what it skipped in `coverage.skipped` (§1.1), publishes its rule IDs and keeps them stable (§3), marks a finding `autofixable` only as §4 allows, and meets §5 |
+| A reader (an editor, a CI check, a host) | ignores a field it does not know and keeps it when it passes the finding on (§1), refuses a report of an unknown major (§1.1), reads an unknown severity as `info` (§2), never counts a suggestion as a failure (§2), and treats each member of a rule family as its own ID (§3) |
+| A fixer | applies a fix only under the rules of §4 |
+
+## 8. Change log
 
 - **1.0 (2026-11-27).** First published version, beside LFM 1.0. Shared schema: `spec/diagnostics.schema.json`.
   Design record: `engineering/decisions/2026-11-27-specs-1-0.md` §7.2.

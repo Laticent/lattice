@@ -20,7 +20,12 @@ An LTT file says **when each word of a narration is spoken**, for a deck or a
 tour, in one JSON shape that every Lattice surface reads the same way. A file is
 named `*.ltt.json`.
 
-## The file
+The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED",
+"NOT RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in BCP 14
+[RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174) when, and
+only when, they appear in all capitals, as shown here.
+
+## 1. The file
 
 ```jsonc
 {
@@ -49,7 +54,7 @@ unit, no larger than 2^53 − 1. Times restart at zero in each segment.
 
 Because every time is whole, the packed encoding stores times relative to a cue
 and adds them back exactly, and one timing always writes one file. Re-timing a
-track to a clip (§The timing functions) yields fractions, so a producer rounds
+track to a clip (§10) yields fractions, so a producer rounds
 each time to the nearest whole unit, a half rounding up. A validator refuses a
 fraction and a `unit` it does not know. A duration this spec gives in
 milliseconds (a 300 ms floor, a half frame) is the same length in any unit.
@@ -61,27 +66,27 @@ find it again.
 
 | Input | Value | Who carries it |
 |---|---|---|
-| `engine` | `sha256:` and 64 lowercase hex digits: a content hash that names the timing engine the estimates came from, never its package version | required |
-| `pace` | `slow`, `moderate` or `fast` | required |
-| `lang` | the narration's language tag | optional |
-| `terms` | `sha256:` and 64 lowercase hex digits, the SHA-256 of the canonical JSON (§Staleness) of the deck's `terms:` map. Written only when the map has an entry | optional |
-| `deckPace` | `brisk`, `natural` or `deliberate` | a deck only, optional |
-| `viewport` | `{ w, h }`, whole pixels, each at least 1 | a tour only, optional |
-| `motion` | `full`, `legible` or `still` | a tour only, optional |
-| `stagePace` | a finite, non-negative number | a tour only, optional |
+| `engine` | `sha256:` and 64 lowercase hex digits: a content hash that names the timing engine the estimates came from, never its package version | REQUIRED |
+| `pace` | `slow`, `moderate` or `fast` | REQUIRED |
+| `lang` | the narration's language tag | OPTIONAL |
+| `terms` | `sha256:` and 64 lowercase hex digits, the SHA-256 of the canonical JSON (§9) of the deck's `terms:` map. Written only when the map has an entry | OPTIONAL |
+| `deckPace` | `brisk`, `natural` or `deliberate` | a deck only, OPTIONAL |
+| `viewport` | `{ w, h }`, whole pixels, each at least 1 | a tour only, OPTIONAL |
+| `motion` | `full`, `legible` or `still` | a tour only, OPTIONAL |
+| `stagePace` | a finite, non-negative number | a tour only, OPTIONAL |
 
 The tour inputs are the screen and motion a recorded run depended on. A deck
 never carries the tour inputs, and a tour never carries `deckPace`.
 
 A producer MUST change `engine` whenever its timing engine could time some text
-differently, so a file timed by an older engine reads as stale (§Staleness).
+differently, so a file timed by an older engine reads as stale (§9).
 *Informative:* Lattice's value is a hash of its timing engine's source code,
 published as `ENGINE_HASH` in `@laticent/cadenza`.
 
 **Emphasis goes with the text, not in `inputs`.** Emphasis spans change a
 track's timing, but a span is a character range into one line of narration, so
 it means nothing file-wide. A segment's spans are part of that segment's hash
-input instead (§Staleness).
+input instead (§9).
 
 **`seekable`.** True when every segment's length is known, so the segments lay
 end to end on one timeline. A deck is always seekable. A tour is seekable only
@@ -97,13 +102,13 @@ learns each clip's real length when it loads the clip and re-times the cue to it
 exactly, such as a video export, decodes the clips and fills in `measured`
 first.
 
-## Segments
+## 2. Segments
 
 Each segment has a unique `id`, a `kind` and an `at`.
 
 | `kind` | Where | Carries | Its length |
 |---|---|---|---|
-| `slide` | deck; `at: { slide: n }` (1-based) | `hash`, `basis`, `hold`, `track`, `tail`, optional layers | `hold` + the track as played (§The timing functions) + `tail` |
+| `slide` | deck; `at: { slide: n }` (1-based) | `hash`, `basis`, `hold`, `track`, `tail`, optional layers | `hold` + the track as played (§10) + `tail` |
 | `hold` | deck; a slide with no narration | `hold` only | `hold` |
 | `stretch` | tour; `at: { beats: [first, last] }` | `hash`, `basis`, `track`, optional `after` / `waited`, optional layers | the wait + the track as played |
 
@@ -130,7 +135,7 @@ Each segment has a unique `id`, a `kind` and an `at`.
 - **`basis`** says how far to trust a segment's numbers: `estimate` (a timing
   engine's calculation from text alone) or `measured` (re-timed to a real clip).
 
-## Bookends
+## 3. Bookends
 
 A deck can say one line before slide 1 and one after the last slide: its
 `greeting:` and `closing:` delivery keys ([LFM §6.2](./LFM-1.0.md)). Neither is a slide, so
@@ -146,8 +151,7 @@ neither is a segment. They sit in an optional top-level `bookends` object, and
 
 - **Each bookend is laid out exactly as a narrated slide:** `id`, `kind:
   "bookend"`, `hash`, `basis`, `hold`, `track`, `tail` and an optional
-  `audio` layer. A reader lays it out as it lays out a slide (§The timing
-  functions). Its `id` shares the file's id space.
+  `audio` layer. A reader lays it out as it lays out a slide (§10). Its `id` shares the file's id space.
 - **The greeting comes in four variants.** A player picks one from the viewer's
   local hour: `morning` from 04:00 to before 12:00, `afternoon` from 12:00 to
   before 17:00, and `evening` from 17:00 to before 04:00, all on the viewer's local clock. `neutral`
@@ -157,17 +161,17 @@ neither is a segment. They sit in an optional top-level `bookends` object, and
 - **The greeting's `hold` is 0** (Play speaks it at once), and its `tail` is
   the gap before slide 1. **The closing's `hold` is the gap after the last
   slide**, and its `tail` is 0.
-- **In an HTML export (§Encodings)**, a bookend's audio block is keyed by its
+- **In an HTML export (§8)**, a bookend's audio block is keyed by its
   `id` (`greeting-morning`, …, `closing`) rather than a slide index, and a clip's
   `src` is `#lp-audio/<id>/<n>`.
-- **On a timeline (§The timing functions)**, the chosen greeting starts at 0,
+- **On a timeline (§10)**, the chosen greeting starts at 0,
   every slide starts that much later, and the closing follows the last slide. A
   surface with no viewer clock lays out `neutral`. The bookends sit beside the
   segments, so segment i is still slide i + 1.
-- **Where it sits under G4 (§Layers).** It is not a segment layer, since no
+- **Where it sits under G4 (§5).** It is not a segment layer, since no
   segment's layout changes. It changes the deck's timeline only.
 
-## The core
+## 4. The core
 
 A `slide` or `stretch` segment's `track` is a caption track: `cues[]` and
 `duration`. Each cue has `display`, `words[]`, `start`,
@@ -178,10 +182,10 @@ JavaScript string index does, so a character outside the Basic Multilingual
 Plane counts two. `duration` is the end of the last cue. A narrated segment has at
 least one cue, and every cue has at least one word.
 
-The core is **closed**: a key it does not define is an error. Every reader must
+The core is **closed**: a key it does not define is an error. Every reader MUST
 honor it, and a reader that cannot read the core cannot play the file.
 
-## Layers
+## 5. Layers
 
 A layer is an optional block on a segment, owned by one library.
 
@@ -213,14 +217,14 @@ letter (`L`) or number (`N`). A file is invalid when the `display` of the word a
 `{cue, word}` no longer normalizes to `match`. That is how
 a narration edit that moved the words under an action is caught.
 
-**What may become a layer (G4).** A new layer must change what a reader
-finds at some time in some segment (§The timing functions). It needs its own decision record and the
+**What can become a layer (G4).** A new layer MUST change what a reader
+finds at some time in some segment (§10). It needs its own decision record and the
 owner's sign-off. Anything else is metadata and belongs to its producer, not to
 this format.
 
-## What only a validator checks
+## 6. What only a validator checks
 
-The JSON Schema says what a file may contain. It cannot say how the parts
+The JSON Schema says what a file can contain. It cannot say how the parts
 relate, so a file can pass the schema and still be invalid. A validator checks
 these rules as well, and a tool validates with one when correctness matters. The
 rules the schema cannot state:
@@ -243,7 +247,7 @@ rules the schema cannot state:
 Two schema-level facts also run the other way: an unknown key outside the core
 passes both checks, and a key inside the core fails both.
 
-## Versions
+## 7. Versions
 
 `version` is `"1.<minor>"`, and this spec is `"1.0"`. A new optional field
 outside the core is a minor revision. A new **required** field, or any change to
@@ -257,9 +261,9 @@ know. A writer writes the version it implements.
 These are the rules every Lattice spec follows ([EXTENDING §5–§7](./EXTENDING-1.0.md)). A field a producer adds
 outside the core carries its producer's prefix (`acme.note`), so it cannot collide with a later minor's field. The
 shared cases are in `docs/src/lib/battuta/conformance/validate/`: each holds a file,
-whether a 1.x reader accepts it, and the problem it must report.
+whether a 1.x reader accepts it, and the problem it reports.
 
-## Encodings
+## 8. Encodings
 
 One data model, two encodings. Conversion is lossless both ways.
 
@@ -296,7 +300,7 @@ names its place there as the fragment `#lp-audio/<n>/<k>`: entry `k` of block
 kilobytes and the transport needs all of it at Play; the clips are megabytes and
 the player needs one slide's at a time.
 
-## Staleness
+## 9. Staleness
 
 - A segment's `hash` is `sha256:` and the 64 lowercase hex digits of the
   SHA-256 of the UTF-8 bytes of its **hash input**: the canonical JSON of
@@ -328,18 +332,18 @@ the player needs one slide's at a time.
   `sha256:fc9a0b2221489e4b3e4ac7e061887e56b0eacfeea22f7f7f9474837ad47639a7`.
 - A `hold` segment has no hash and is never stale. Any other segment is
   **stale** when its `hash` differs from the hash of its source now, or when its
-  source no longer exists. A stale `estimate` segment may be rebuilt freely. A
+  source no longer exists. A stale `estimate` segment MAY be rebuilt freely. A
   stale segment that holds measured data (a `measured` basis, a clip with
   `measured`, or a recorded `waited`) is flagged and kept, because it cannot
   be rebuilt from text. Marking a segment stale never edits the file.
 
-## The timing functions
+## 10. The timing functions
 
 Two questions have one answer in every reader: where a player is, a given time
 after a segment starts, and where each segment starts on a file's timeline. A
 reader answers both from the layout below, and a player arms its timers from the
 same layout (the arrival hold, a silent cue's length and every breath), so the
-transport (§The transport) restates no timing rule of its own. A clip's length is its
+transport (§11) restates no timing rule of its own. A clip's length is its
 `measured`, or, before a producer records one, the length the platform reports
 once the clip loads (rule 7).
 
@@ -383,7 +387,7 @@ becomes `start + L`. Every later cue and word moves by the change in the cue's
   cue is the current one and whose word is at or before the current word.
 
 **The timeline** of a seekable file lays its segments end to end, each starting
-where the one before it ends, with the bookends placed as §Bookends says. A file
+where the one before it ends, with the bookends placed as §3 says. A file
 that is not seekable has no timeline, because a wait of unknown length has no
 place on one. A tool that is asked for one refuses rather than guess.
 
@@ -393,12 +397,11 @@ phase, cue, word and track time at chosen moments. They cover no hold on slide
 1, an arrival hold on every later slide, `hold` segments, the breath between
 cues and after the last one, the silent-cue floor, and lead trim.
 
-## The transport
+## 11. The transport
 
 The timing functions tell a player **where in a segment** it is. The transport
 decides **when to move between segments**. These rules bind every
-player, including a capture that renders a video (§What video export
-guarantees).
+player, including a capture that renders a video (§12).
 
 1. **Play** speaks the current slide at once, with no hold. **The first Play of a
    page load on slide 1** speaks the greeting first, when the file has one, then
@@ -409,7 +412,7 @@ guarantees).
    of the arriving slide. A slide with no narration that the player advanced to is on
    screen for exactly its hold.
 3. **The timeline is the clock.** A player schedules every cue, breath, hold
-   and slide from its own clock against the timeline (§The timing functions),
+   and slide from its own clock against the timeline (§10),
    never from the platform's report that a clip has ended. A platform reports a
    clip's end late, by tens of milliseconds and differently on each platform, so
    waiting on that report makes a live viewing drift further behind on every
@@ -419,7 +422,7 @@ guarantees).
    but never less than 300 ms (and 900 ms when the estimate is missing). The
    caption crawl still runs on the estimate itself. So in a captions-only
    export, a cue shorter than 300 ms plays longer than its track says, and a
-   timeline for such a file applies the same floor (§The timing functions). **A
+   timeline for such a file applies the same floor (§10). **A
    clip that cannot play** is treated the same way, once: a decode error, or a
    play request the platform rejects for any reason but one. That one is an
    autoplay refusal, the platform refusing to play audio until the viewer acts,
@@ -435,7 +438,7 @@ guarantees).
    instead, as reaching the end does. Play on a silent slide is rule 1, not rule 6:
    it advances at once and holds on the slide that arrives.
 7. Within a segment, a player re-times a cue to the decoded clip's length
-   (§The timing functions) once it knows that length, as the timing functions do,
+   (§10) once it knows that length, as the timing functions do,
    so playback and the timeline agree. That is the only way a measured length
    enters playback. **Lead trim:** a clip with leading silence (`lead`) starts playing
    `lead` in, and the cue is re-timed to the clip's length **minus** `lead`,
@@ -456,9 +459,9 @@ guarantees).
    ends. It plays at most once per page load. A silent last slide reached by
    manual navigation ends narration under rule 6 and never gets a closing.
 
-## What video export guarantees (G5)
+## 12. What video export guarantees (G5)
 
-A video export is a capture of a player that follows §The transport, so **it
+A video export is a capture of a player that follows §11, so **it
 guarantees what that player shows**: narration, slide and hold timing, and
 whatever else the player draws. Media does not play on the capture's clock, so in
 a capture:
@@ -468,14 +471,14 @@ a capture:
   re-times it, and its timer is armed as a cue with no clip arms one (rule 4);
 - a clip with no `measured` is treated as a clip that cannot play (rule 4).
 
-The video therefore follows the file's timeline (§The timing functions) exactly,
+The video therefore follows the file's timeline (§10) exactly,
 shifted by any lead-in the capture adds before Play, and lays out the `neutral`
 greeting. Its captions, as a track in the video or a sidecar file, are laid out by the same
 timeline. A capture writes no file when a voiced cue starts more than half a
 frame from where the timeline puts it, when a slide is not on screen from the
 first frame at or after its timeline start, or when narration has not finished.
 
-A deck or a tour may export to video, as the user chooses, as either may export to a player. The same guarantees
+A deck or a tour can export to video, as the user chooses, as either can export to a player. The same guarantees
 hold for each; a tour's video shows its actions as the tour's player plays them.
 
 *Informative:* Lattice's `lattice video` is the reference capture; how it works
@@ -483,7 +486,20 @@ is in `engineering/pipeline.md` §6, and its encoder, muxer and frame rate are
 recorded in
 [`2026-09-25-video-export.md`](../engineering/decisions/2026-09-25-video-export.md).
 
-## Change log
+## 13. Conformance
+
+Each row names a party this spec binds and where its rules are. The rules themselves are in the sections named; this
+section adds none.
+
+| Who | Conforms when it |
+|---|---|
+| A producer (a writer) | writes files that meet the core (§4) and every rule in §6, changes `engine` whenever its timing could change (§1), writes whole times in the file's unit (§1), writes the version it implements (§7), and hashes each segment as §9 says |
+| A reader | honors the closed core (§4), skips what it does not know outside it (§5), reads every 1.y file and refuses an unknown major (§7), and answers the timing questions from the layout in §10 |
+| A validator | checks the schema and every rule in §6 |
+| A player | is a reader that also follows the transport rules (§11) |
+| A video capture | is a player that also meets §12 |
+
+## 14. Change log
 
 | Version | Date | Change |
 |---|---|---|
