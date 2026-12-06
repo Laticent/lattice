@@ -13,7 +13,9 @@
 // OR one that simply TOOK too long (a big-deck O(N) `__latticeFit` reflow, a fat/math slide)
 // — coalesces on a short trailing timer so it can't strobe / storm. An in-flight guard
 // applies backpressure (never overlap two renders on the one iframe); a watchdog clears the
-// guard if a render never settles (a hung engine/theme load) so edits can't wedge.
+// guard if a render never settles (a hung engine/theme load) so edits can't wedge. A frame that
+// never comes (a hidden tab, a starved machine) cannot wedge it either: a queued render commits on
+// a timer after RAF_BACKSTOP_MS if its frame has not fired by then.
 //
 // API: schedule() (frame-aligned, coalesced — the edit path); flush() (render NOW, still
 // backpressured — a host's first paint / eager one-shot that must not wait for a frame);
@@ -90,8 +92,8 @@ export function createFrameScheduler({ render, heavyCoalesceMs = 120, heavyRende
 				timer = 0;
 				commit();
 			});
-			// THE FRAME MAY NEVER COME. WebKit pauses requestAnimationFrame for a page it treats as hidden or occluded, and
-			// a loaded machine can starve it, and nothing else would commit this render: the preview kept the last slide
+			// THE FRAME MAY NEVER COME. Every engine pauses requestAnimationFrame in a hidden tab, WebKit also for a page it
+			// treats as occluded, and a loaded machine can starve it, and nothing else would commit this render: the preview kept the last slide
 			// it drew while the author's edit sat queued (draw-frame-preview.spec.ts:119 lost an edit that way, or in a way
 			// that looks just like it, in nightly 47657741151). The backstop shares `timer`, so a schedule meanwhile still
 			// dedups, and whichever of the two fires first cancels the other.

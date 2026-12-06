@@ -8,6 +8,7 @@ beforeEach(() => {
 	vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
 });
 afterEach(() => {
+	vi.unstubAllGlobals();
 	vi.useRealTimers();
 });
 const tick = (ms: number) => vi.advanceTimersByTimeAsync(ms);
@@ -156,7 +157,29 @@ describe('createFrameScheduler', () => {
 		s.schedule();
 		await tick(RAF_BACKSTOP_MS + 1);
 		expect(render).toHaveBeenCalledTimes(2);
-		vi.unstubAllGlobals();
+	});
+
+	it('a frame that comes after the backstop fired does not render again', async () => {
+		// A hidden tab: the backstop commits, then the tab is shown and the paused frame fires. That frame must not commit a
+		// second time, nor clear a newer timer a later schedule armed. The independent checker on #3898 found nothing else
+		// covered the backstop's `cancelAnimationFrame`.
+		const frames = new Map<number, () => void>();
+		let id = 0;
+		vi.stubGlobal('requestAnimationFrame', (cb: () => void) => {
+			frames.set(++id, cb);
+			return id;
+		});
+		vi.stubGlobal('cancelAnimationFrame', (h: number) => {
+			frames.delete(h);
+		});
+		const render = vi.fn(async () => ({ heavy: false }));
+		const s = createFrameScheduler({ render });
+		s.schedule();
+		await tick(RAF_BACKSTOP_MS + 1);
+		expect(render).toHaveBeenCalledTimes(1);
+		for (const cb of [...frames.values()]) cb();
+		await tick(1);
+		expect(render).toHaveBeenCalledTimes(1);
 	});
 
 	it('a frame that comes renders once: the backstop that it beat does nothing', async () => {
@@ -178,7 +201,6 @@ describe('createFrameScheduler', () => {
 		s.cancel();
 		await tick(RAF_BACKSTOP_MS * 2);
 		expect(render).toHaveBeenCalledTimes(0);
-		vi.unstubAllGlobals();
 	});
 
 	it('cancel() drops a pending frame', async () => {
