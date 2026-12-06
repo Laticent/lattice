@@ -180,13 +180,15 @@ h1#_top {
 	color: inherit;
 }
 
-/* Mobile sidebar toggle (Starlight's <starlight-menu-button>). Restyle the
- * default floating white circle into the same bordered square <SiteHeader>'s
- * own controls use, palette-bound, so the docs hamburger matches the rest of
- * the site instead of reading as Starlight chrome. Keeps Starlight's fixed
- * positioning + its bars/close glyphs; only the chip appearance changes.
+/* Mobile sidebar toggle (Starlight's MobileMenuToggle: a popover button,
+ * `button.sl-menu-button`, since Starlight 0.43). Restyle the default floating
+ * white circle into the same bordered square <SiteHeader>'s own controls use,
+ * palette-bound, so the docs hamburger matches the rest of the site instead of
+ * reading as Starlight chrome. Keeps Starlight's fixed positioning + its
+ * bars/close glyphs; only the chip appearance changes. The open state is the
+ * sidebar popover being open (`:has(~ :popover-open)`).
  * Unlayered → beats Starlight's @layer starlight.core. */
-starlight-menu-button button {
+.sl-menu-button {
 	width: 2rem;
 	height: 2rem;
 	border-radius: 8px;
@@ -195,8 +197,8 @@ starlight-menu-button button {
 	color: var(--text-body);
 	box-shadow: none;
 }
-starlight-menu-button button:hover,
-starlight-menu-button[aria-expanded='true'] button {
+.sl-menu-button:hover,
+.sl-menu-button:has(~ :popover-open) {
 	border-color: var(--accent);
 	color: var(--accent);
 	background: var(--bg);
