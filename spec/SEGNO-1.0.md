@@ -191,8 +191,8 @@ The notation leaves these to the host that reads a span, and a host's own spec M
   comment escape `--\>` and then joins each line break outside quotes, with the next line's indent,
   into one space. The span this spec reads is the text after those steps. Without such a step, a line
   break inside a bare value stays in it (§2).
-- Forms it reads itself, outside the notation. A host MAY accept a form that this spec refuses only if
-  it reads that form itself, and it MUST NOT hand that form to a Segno reader. For example, an `@meta` record
+- Forms it reads itself, outside the notation. A host MAY accept a form that this spec refuses, but only
+  if it reads that form itself, and it MUST NOT hand that form to a Segno reader. For example, an `@meta` record
   accepts `{}` as an empty record, which §5 refuses. LFM states such forms as its own.
 - What each tag, word, name and value means, and which items a form accepts.
 - Which kinds a place accepts. An `@meta` record, for one, accepts only scalar fields and refuses

@@ -17,5 +17,4 @@ why now   — THEME §2 and LFM §4.2 say a renderer MUST render an unknown them
             back (`lib/engine/slides.js:348`).
 where     — `lattice.js` palette resolution; the `onUnknown` note in `lib/core/deck-settings.js`.
 done when — `lattice <deck>` with `theme: nosuch` renders in `cuoio` with a warning on stderr and exits 0, and a
-            test fails if it refuses (unless the owner instead keeps the CLI refusal and the spec gains an
-            exception: the ❓ card on #3877).
+            test fails if it refuses (the owner chose MUST for the fallback on #3877).
