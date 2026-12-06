@@ -20,7 +20,7 @@ describe('the /vetrina recording', () => {
 		expect(validateLtt(ltt)).toEqual([]);
 		expect(ltt.source?.id).toBe(DEICTIC_RECORDING_ID);
 		expect(ltt.seekable).toBe(true);
-		expect(timeline(ltt).durationMs).toBeGreaterThan(0);
+		expect(timeline(ltt).duration).toBeGreaterThan(0);
 		// Every spoken line of the beat is in the recording, in order.
 		const lines = deicticScene()
 			.toData()

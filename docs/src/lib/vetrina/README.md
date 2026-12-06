@@ -761,7 +761,7 @@ What it writes (`recorder.ts`):
 
 - one **stretch** per run of lines between two waits. Each line keeps the time it really started,
   and its words are re-timed to how long it really took, so the track IS the recording;
-- `after` and `waitedMs` on every stretch that follows a wait (an `until`, or an `act` that
+- `after` and `waited` on every stretch that follows a wait (an `until`, or an `act` that
   returned a promise);
 - an **action** for every word cue that resolved, `{cue, word, match, verb, target}`, so
   `validateLtt` fails when the narration later moves under it;

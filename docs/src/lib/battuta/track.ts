@@ -52,7 +52,7 @@ function checkTrack(track: CaptionTrack, problems: string[]): void {
 		problems.push('track has no cues array');
 		return;
 	}
-	if (!Number.isFinite(track.durationMs)) problems.push(`track durationMs is not finite (${num(track.durationMs)})`);
+	if (!Number.isFinite(track.duration)) problems.push(`track duration is not finite (${num(track.duration)})`);
 	let prevStart = Number.NEGATIVE_INFINITY;
 	Array.from(track.cues).forEach((cue, i) => {
 		// A diagnostic must survive the input it diagnoses: a null cue, or a cue with no word list,
@@ -61,14 +61,14 @@ function checkTrack(track: CaptionTrack, problems: string[]): void {
 			problems.push(`cue ${i} is not an object`);
 			return;
 		}
-		if (!Number.isFinite(cue.startMs) || !Number.isFinite(cue.endMs)) {
-			problems.push(`cue ${i} has a non-finite span (${num(cue.startMs)} to ${num(cue.endMs)})`);
+		if (!Number.isFinite(cue.start) || !Number.isFinite(cue.end)) {
+			problems.push(`cue ${i} has a non-finite span (${num(cue.start)} to ${num(cue.end)})`);
 			return; // the comparisons below are meaningless against NaN — report once, move on
 		}
-		if (cue.startMs < 0) problems.push(`cue ${i} starts before zero (${cue.startMs}ms)`);
-		if (cue.endMs < cue.startMs) problems.push(`cue ${i} ends before it starts (${cue.startMs} to ${cue.endMs})`);
-		if (cue.startMs < prevStart) problems.push(`cue ${i} starts at ${cue.startMs}ms, before cue ${i - 1} at ${prevStart}ms — the cursor cannot binary-search a track whose cues are out of order`);
-		prevStart = cue.startMs;
+		if (cue.start < 0) problems.push(`cue ${i} starts before zero (${cue.start})`);
+		if (cue.end < cue.start) problems.push(`cue ${i} ends before it starts (${cue.start} to ${cue.end})`);
+		if (cue.start < prevStart) problems.push(`cue ${i} starts at ${cue.start}, before cue ${i - 1} at ${prevStart} — the cursor cannot binary-search a track whose cues are out of order`);
+		prevStart = cue.start;
 		if (!Array.isArray(cue.words)) {
 			problems.push(`cue ${i} has no words array`);
 			return;
@@ -78,9 +78,9 @@ function checkTrack(track: CaptionTrack, problems: string[]): void {
 				problems.push(`cue ${i} word ${j} is not an object`);
 				return;
 			}
-			if (!Number.isFinite(w.startMs) || !Number.isFinite(w.endMs)) {
+			if (!Number.isFinite(w.start) || !Number.isFinite(w.end)) {
 				problems.push(`cue ${i} word ${j} (${label(w.display)}) has a non-finite span`);
-			} else if (w.endMs < w.startMs) {
+			} else if (w.end < w.start) {
 				problems.push(`cue ${i} word ${j} (${label(w.display)}) ends before it starts`);
 			}
 		});

@@ -32,7 +32,7 @@ const INPUTS = { engine: `sha256:${'e'.repeat(64)}`, pace: 'moderate' as const }
 function fast(text: string) {
 	const t = buildTrack(text, { pace: 'moderate' });
 	const r = (n: number) => Math.round(n / 20);
-	return { durationMs: r(t.durationMs), cues: t.cues.map((c) => ({ ...c, startMs: r(c.startMs), endMs: r(c.endMs), words: c.words.map((w) => ({ ...w, startMs: r(w.startMs), endMs: r(w.endMs) })) })) };
+	return { duration: r(t.duration), cues: t.cues.map((c) => ({ ...c, start: r(c.start), end: r(c.end), words: c.words.map((w) => ({ ...w, start: r(w.start), end: r(w.end) })) })) };
 }
 
 function narrator(): Narrator & { spoke: string[] } {
@@ -43,7 +43,7 @@ function narrator(): Narrator & { spoke: string[] } {
 		plan: (text: string) => fast(text),
 		speak(text: string) {
 			spoke.push(text);
-			return { done: takes(fast(text).durationMs), cancel() {} };
+			return { done: takes(fast(text).duration), cancel() {} };
 		},
 	};
 }
@@ -129,9 +129,9 @@ describe('the tour recorder — one run, written down as a seekable LTT', () => 
 		const [, act, until] = ltt.segments as Extract<Ltt['segments'][number], { kind: 'stretch' }>[];
 		// On the fake clock the waits are exact: the act takes 60 ms, and the until's app turns ready at
 		// 40 ms, which holdUntil's 80 ms poll sees on its first tick.
-		expect(act.waitedMs).toBe(60);
-		expect(until.waitedMs).toBe(80);
-		expect(timeline(ltt).durationMs).toBeGreaterThan(0);
+		expect(act.waited).toBe(60);
+		expect(until.waited).toBe(80);
+		expect(timeline(ltt).duration).toBeGreaterThan(0);
 	});
 
 	it('records the word cue as an action with the word the author named', async () => {
@@ -169,7 +169,7 @@ describe('staleStretches — the recorder is isStale’s first caller (G3)', () 
 		expect(stale).toEqual([{ id: 's1', reason: 'changed', keep: true }]);
 		// Flagged, never rebuilt: the measured wait and the recorded rhythm are all still there.
 		expect(JSON.stringify(ltt)).toBe(before);
-		expect((ltt.segments[1] as { waitedMs?: number }).waitedMs).toBe(60);
+		expect((ltt.segments[1] as { waited?: number }).waited).toBe(60);
 	});
 
 	it('emphasis is part of the hash: re-weighting a line flags its stretch', async () => {
@@ -224,15 +224,15 @@ describe('replay — the recording, played back as the plan', () => {
 		const rec = createTourRecorder({ id: 'x', inputs: INPUTS, digest, viewport: { w: 1440, h: 900 } });
 		await drive(storyboard('', steps)(context(slow as Narrator, rec).ctx));
 		const ltt = await rec.ltt(steps);
-		const first = recordedLine(ltt, 'Click Save.', 0)?.durationMs ?? 0;
-		const second = recordedLine(ltt, 'Click Save.', 1)?.durationMs ?? 0;
+		const first = recordedLine(ltt, 'Click Save.', 0)?.duration ?? 0;
+		const second = recordedLine(ltt, 'Click Save.', 1)?.duration ?? 0;
 		expect(first).toBe(80); // the slow first saying
-		expect(second).toBe(fast('Click Save.').durationMs); // the instant narrator's plan
+		expect(second).toBe(fast('Click Save.').duration); // the instant narrator's plan
 		// And the replay narrator walks them in order.
 		const replay = replayNarrator(ltt, narrator());
-		expect(replay.plan?.('Click Save.')?.durationMs).toBe(first);
+		expect(replay.plan?.('Click Save.')?.duration).toBe(first);
 		replay.speak('Click Save.', { signal: new AbortController().signal });
-		expect(replay.plan?.('Click Save.')?.durationMs).toBe(second);
+		expect(replay.plan?.('Click Save.')?.duration).toBe(second);
 	});
 
 	it('recordedLine hands back the line exactly as recorded, re-based to 0', async () => {
@@ -241,7 +241,7 @@ describe('replay — the recording, played back as the plan', () => {
 		const plan = fast('Now click Publish to send it.');
 		// The words keep their places; the whole line is re-timed to how long it really took.
 		expect(line?.cues[0].words.map((w) => w.display)).toEqual(plan.cues[0].words.map((w) => w.display));
-		expect(line?.durationMs).toBe(plan.durationMs);
+		expect(line?.duration).toBe(plan.duration);
 		expect(recordedLine(ltt, 'A line nobody said.')).toBeNull();
 	});
 

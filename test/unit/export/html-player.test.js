@@ -2189,14 +2189,14 @@ test('narration: the deck ships ONE packed LTT that validates, and one clip bloc
 	const { packed, ltt, audio } = carriers(html);
 	assert.equal(packed.encoding, 'packed', 'the HTML export embeds the packed encoding (spec/LTT-1.0.md §Encodings)');
 	assert.deepEqual(validateLtt(ltt), [], 'and it is a valid LTT once unpacked');
-	assert.deepEqual(ltt.segments.map((s) => [s.kind, s.at.slide, s.holdMs]), [
+	assert.deepEqual(ltt.segments.map((s) => [s.kind, s.at.slide, s.hold]), [
 		['slide', 1, 0],
 		['slide', 2, 2600],
 	], 'one segment per slide: no hold on slide 1, and the divider waits the section hold on arrival');
 	assert.equal(ltt.segments[0].track.cues.length, 2);
 	assert.deepEqual(ltt.segments[0].audio.clips, [{ cue: 0, src: '#lp-audio/0/0', clip: CLIP_HASH }], 'one clip per CUE; the silent sentence has none');
 	assert.deepEqual(audio, { 0: ['data:audio/mpeg;base64,AAAA'], 1: ['data:audio/mpeg;base64,BBBB'] }, 'each src names its place in the clip blocks');
-	assert.ok(ltt.segments[0].tailMs > 0, 'the breath after the last sentence rides as tailMs');
+	assert.ok(ltt.segments[0].tail > 0, 'the breath after the last sentence rides as `tail`');
 	assert.match(ltt.segments[0].hash, /^sha256:[0-9a-f]{64}$/);
 	assert.equal(ltt.inputs.engine, require('@laticent/cadenza').ENGINE_HASH, 'inputs.engine is the timing engine hash');
 });
@@ -2208,7 +2208,7 @@ test('narration: a slide holds at least the pace\'s leave beat after its last se
 	for (const pace of ['brisk', 'natural', 'deliberate']) {
 		const { html } = await buildPlayerHtml({ docHtml: NARRATION_DOC, source: `---\npace: ${pace}\n---\n\n# x`, now: 0, narration: { voice: VOICE, slides: [said('Growth held.', []), said('Spend stayed flat.', [])] } });
 		const { ltt } = carriers(html);
-		for (const seg of ltt.segments) assert.ok(seg.tailMs >= PACE_BEATS[pace].leave, `${pace}: tailMs ${seg.tailMs} < leave ${PACE_BEATS[pace].leave}`);
+		for (const seg of ltt.segments) assert.ok(seg.tail >= PACE_BEATS[pace].leave, `${pace}: tail ${seg.tail} < leave ${PACE_BEATS[pace].leave}`);
 	}
 });
 
@@ -2772,29 +2772,29 @@ test('narration: an encoded clip carries its lead, and the player seeks past it'
 	// and the player skips it (spec/LTT-1.0.md §The transport, rule 7).
 	const withLead = { ...NARRATION, slides: NARRATION.slides.map((s) => ({ ...s, clips: s.clips.map((c) => c && { ...c, leadMs: 46 }) })) };
 	const { html } = await narratedPlayer({ narration: withLead });
-	assert.equal(carriers(html).ltt.segments[0].audio.clips[0].leadMs, 46, 'the lead travels in the audio layer');
+	assert.equal(carriers(html).ltt.segments[0].audio.clips[0].lead, 46, 'the lead travels in the audio layer');
 	assert.match(html, /a\.currentTime=lead\/1000/, 'and the player seeks past it before playing');
 	assert.match(html, /a\.duration\*1000-lead/, 'and re-anchors the crawl to the real speech duration, not the padded one');
 	assert.match(html, /au\.currentTime\*1000-cueLead/, 'and its crawl clock subtracts the silent head it skipped');
 
 	// A clip that arrived already compressed carries none, and must not pay for a key.
-	assert.equal('leadMs' in carriers((await narratedPlayer()).html).ltt.segments[0].audio.clips[0], false, 'no lead key when there is no encoder silence');
+	assert.equal('lead' in carriers((await narratedPlayer()).html).ltt.segments[0].audio.clips[0], false, 'no lead key when there is no encoder silence');
 });
 
 test('narration: the deck’s own pace is baked into the holds, because the player cannot read front matter', async () => {
 	// The assembler strips every non-envelope <script>, so the baked
 	// `application/lattice-front-matter` block never reaches the player — and a shared file
 	// has no workspace preset to fall back on. The number has to be resolved here, and it rides
-	// in the LTT as the arriving slide's holdMs (slide 2 of the fixture is a divider).
+	// in the LTT as the arriving slide's `hold` (slide 2 of the fixture is a divider).
 	const holdOf = async (source) => carriers((await narratedPlayer({ source })).html).ltt;
 	const deliberate = await holdOf('---\npace: deliberate\n---\n\n# One\n');
-	assert.equal(deliberate.segments[1].holdMs, 4000, 'the author’s declared rhythm travels');
+	assert.equal(deliberate.segments[1].hold, 4000, 'the author’s declared rhythm travels');
 	assert.equal(deliberate.inputs.deckPace, 'deliberate');
 	const plain = await holdOf('---\ntheme: indaco\n---\n\n# One\n');
-	assert.equal(plain.segments[1].holdMs, 2600, 'and an undeclared deck gets `natural`');
+	assert.equal(plain.segments[1].hold, 2600, 'and an undeclared deck gets `natural`');
 	assert.equal('deckPace' in plain.inputs, false, 'with no deckPace claimed for it');
 	const typo = await holdOf('---\npace: delibrate\n---\n\n# One\n');
-	assert.equal(typo.segments[1].holdMs, 2600, 'a typo falls through to the default, as the register documents');
+	assert.equal(typo.segments[1].hold, 2600, 'a typo falls through to the default, as the register documents');
 });
 
 test('narration: the manifest carries the read-along track, and NOT the audio bytes', async () => {

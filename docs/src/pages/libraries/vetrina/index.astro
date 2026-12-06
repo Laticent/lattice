@@ -649,7 +649,7 @@ import DemoBar from '../../../components/catalog/DemoBar.astro';
 				armDownloadLink(recordingLink, `${DEICTIC_RECORDING_ID}.ltt.json`, new Blob([`${JSON.stringify(ltt, null, 2)}\n`], { type: 'application/json' }));
 				recordingLink.hidden = false;
 				const n = ltt.segments.length;
-				setDiag(`Recorded ${n} ${n === 1 ? 'stretch' : 'stretches'}, ${Math.round(ltt.segments.reduce((t, s) => t + (s.track?.durationMs ?? 0), 0) / 100) / 10} s of narration.`);
+				setDiag(`Recorded ${n} ${n === 1 ? 'stretch' : 'stretches'}, ${Math.round(ltt.segments.reduce((t, s) => t + (s.track?.duration ?? 0), 0) / 100) / 10} s of narration.`);
 			});
 			const replay = async () => {
 				const { replayNarrator } = await recorder();

@@ -24,12 +24,12 @@ async function sha256Hex(text: string): Promise<string> {
 function wholeMs(track: CaptionTrack): CaptionTrack {
 	const r = Math.round;
 	return {
-		durationMs: r(track.durationMs),
+		duration: r(track.duration),
 		cues: track.cues.map((c) => ({
 			...c,
-			startMs: r(c.startMs),
-			endMs: r(c.endMs),
-			words: c.words.map((w) => ({ ...w, startMs: r(w.startMs), endMs: r(w.endMs) })),
+			start: r(c.start),
+			end: r(c.end),
+			words: c.words.map((w) => ({ ...w, start: r(w.start), end: r(w.end) })),
 		})),
 	};
 }
@@ -43,10 +43,10 @@ export async function buildDeck(slides: readonly string[], deckPace: PaceName = 
 		const text = slides[i].trim();
 		const id = `d${i + 1}`;
 		const at = { slide: i + 1 };
-		const holdMs = i === 0 ? 0 : beats.slide;
+		const hold = i === 0 ? 0 : beats.slide;
 		const track = wholeMs(buildTrack(text, { pace: 'moderate' }));
 		if (!track.cues.length) {
-			segments.push({ id, kind: 'hold', at, holdMs });
+			segments.push({ id, kind: 'hold', at, hold });
 			continue;
 		}
 		const last = track.cues[track.cues.length - 1];
@@ -55,11 +55,11 @@ export async function buildDeck(slides: readonly string[], deckPace: PaceName = 
 		// emphasis hold a weighted closing line earns on top.
 		const plain = interCueGapMs(display, !!last.endsParagraph, 1);
 		const emphasis = interCueGapMs(display, !!last.endsParagraph, last.weight) - plain;
-		const tailMs = Math.max(0, Math.round(Math.max(beats.leave, plain) + emphasis));
+		const tail = Math.max(0, Math.round(Math.max(beats.leave, plain) + emphasis));
 		const hash = `sha256:${await sha256Hex(segmentHashInput(text, inputs))}`;
-		segments.push({ id, kind: 'slide', at, hash, basis: 'estimate', holdMs, track, tailMs });
+		segments.push({ id, kind: 'slide', at, hash, basis: 'estimate', hold, track, tail });
 	}
-	return { format: 'ltt', version: '1.0', source: { kind: 'deck', id: 'board.md' }, inputs, seekable: true, segments };
+	return { format: 'ltt', version: '1.0', unit: 'ms', source: { kind: 'deck', id: 'board.md' }, inputs, seekable: true, segments };
 }
 
 /** Ways to break a valid file, each the kind of mistake a hand-edit or a buggy producer makes. */
@@ -70,7 +70,7 @@ export const BREAKS: { id: string; label: string; apply: (ltt: Ltt) => void }[] 
 		label: 'A word that ends before it starts',
 		apply: (l) => {
 			const seg = l.segments.find((s) => s.kind === 'slide');
-			if (seg && seg.kind === 'slide') seg.track.cues[0].words[1].endMs = seg.track.cues[0].words[1].startMs - 40;
+			if (seg && seg.kind === 'slide') seg.track.cues[0].words[1].end = seg.track.cues[0].words[1].start - 40;
 		},
 	},
 	{ id: 'hash', label: 'A hash that is not SHA-256', apply: (l) => { const s = l.segments.find((x) => x.kind === 'slide'); if (s && s.kind === 'slide') s.hash = 'md5:9e107d9d372bb6826bd81d3542a419d6'; } },
@@ -101,12 +101,12 @@ export interface Moment {
 
 export function momentAt(ltt: Ltt, ms: number): Moment {
 	const line = timeline(ltt);
-	const t = Math.max(0, Math.min(ms, line.durationMs));
-	let i = line.segments.findIndex((e) => t < e.startMs + e.lengthMs);
+	const t = Math.max(0, Math.min(ms, line.duration));
+	let i = line.segments.findIndex((e) => t < e.start + e.length);
 	if (i < 0) i = line.segments.length - 1;
-	const local = t - line.segments[i].startMs;
+	const local = t - line.segments[i].start;
 	const p = positionAt(ltt.segments[i], local);
-	const atEnd = t >= line.durationMs;
+	const atEnd = t >= line.duration;
 	return { slide: i + 1, phase: atEnd ? 'end' : p.phase, cueIndex: p.cueIndex, wordIndex: p.wordIndex, localMs: local };
 }
 
