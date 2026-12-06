@@ -133,7 +133,7 @@ A **composing** theme inherits the tokens of the theme it imports and MAY overri
 
 **The diverging marks are owed by a gray ramp alone.** `--div-1-mark` … `--div-4-mark` and `--div-6-mark` …
 `--div-9-mark` are not in the table: a theme with no two hues MUST declare them (the ramp, above), and a theme with two
-hues MAY declare them.
+hues SHOULD NOT (above).
 
 **Two inks on the inverse surface are OPTIONAL.** `--on-bg-inverse` is the text on `--bg-inverse` (a title or
 divider panel), and `--on-bg-inverse-muted` the chrome on it (header, footer, page number). A reader that finds the
