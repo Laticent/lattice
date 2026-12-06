@@ -3078,6 +3078,11 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	focusAtMountRef.current = focusAtMount;
 	const liveRef = React.useRef(live);
 	liveRef.current = live;
+	// The deck (`resetKey`) the current view was built for, and the deck this render shows: they differ for one commit on
+	// a deck switch, while the old view waits for its passive teardown.
+	const viewKeyRef = React.useRef<string | null>(null);
+	const resetKeyNowRef = React.useRef(resetKey);
+	resetKeyNowRef.current = resetKey;
 	// A hold belongs to the session: once it ends, the held change is an ordinary parked change (flushed on blur).
 	if (!live) liveHoldRef.current = null;
 	const sourceNowRef = React.useRef(source);
@@ -3620,6 +3625,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			return;
 		}
 		viewRef.current = view;
+		viewKeyRef.current = resetKey;
 		onViewRef.current?.();
 		// Frame the focused slide the way `revealSlide` does: its node at the top of the scroller, 8px of room. A pane with no
 		// size yet (a desktop split collapsed to the preview hides it with `display: none`) is framed the first time it gets
@@ -3704,10 +3710,14 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	// reach the editor between the two. A passive effect runs later, and under load an IME's composition events landed
 	// in that gap: the editor emitted its text with no hold in place, which deleted a co-editor's change the session had
 	// already shown, or this effect then rebuilt the editor over a composition that had just ended and lost the composed
-	// text (filo-live.spec.ts, the IME test, 22 of 32 runs at 4 workers on a loaded machine).
+	// text (filo-live.spec.ts, the IME test: 15 of 32 runs at 4 workers with 4 CPU burners).
 	React.useLayoutEffect(() => {
 		const view = viewRef.current;
 		if (!view) return;
+		// A deck switch: this view is the OLD deck's, torn down by the passive effect above, and the new deck's view is built
+		// from `source`. Syncing the new deck into the old view first was wasted work before paint, and in a live session it
+		// reset the old view's note panel before the teardown could write a note still being typed (the checker's finding).
+		if (viewKeyRef.current !== resetKeyNowRef.current) return;
 		// `lastEmittedRef` is the exact string this editor last emitted, so this skips our
 		// OWN echo without the old `docToDeck(doc) === source` guard — which compared through
 		// the LOSSY serializer and so never matched a rich deck (dead code, per the trio).
