@@ -10,6 +10,7 @@
 # cache, against font-cache-server.mjs on two ports (font-cache-probe.js). PROBE=present-memory imports a deck of eighteen phone
 # photos into the Studio, opens Present and steps it, reading the WebKit footprint (present-memory.mjs). PROBE=codec-support decodes and round-trips the narration codec fixtures on a blank page (codec-probe.js).
 # PROBE=present-landscape presents a 4K photo deck on an iPad Pro 13-inch and an iPhone turned sideways: the canvas, captions, memory.
+# PROBE=preview-landscape turns an iPad sideways and measures the Studio's editing preview: 16:9, unclipped, after an edit and a trip to the background.
 # PROBE=present-narration plays a 4K deck in Present with Guide on, voice on and then off, reading the WebKit footprint as it plays (present-narration.mjs).
 # PROBE=present-keepalive opens Present on an iPhone: the wake lock, immersive, a touch tap, captions, Next while playing (present-keepalive-probe.js). PROBE=player-charts
 # exports two decks to HTML players and taps their chart detail cards open and shut (player-charts.mjs). PROBE=office opens each one-slide editable .pptx that
@@ -170,6 +171,8 @@ families='iPad iPhone'
 # The Present landscape probe turns the simulator sideways (#3304): the iPad Pro 13-inch, the widest iPad screen, and an
 # iPhone, where the captions ride over the slide. run.mjs turns it through Simulator.app.
 [ "$PROBE" = present-landscape ] && families='iPad iPhone'
+# The editing preview on an iPad turned sideways (preview-landscape-probe.js): the owner's iPad, where the slide was cut off.
+[ "$PROBE" = preview-landscape ] && families='iPad'
 # The gallery reopen probe (#3441) runs on the widest iPad (the 13-inch, as above), an iPhone, and Mac Safari at
 # 1440x900: the leak needs a dozen tiles on screen, which only the Mac shows. GALLERY_BASELINE_URL adds main's site.
 # DEVICES picks the devices one job runs, from iPad, iPhone and Mac (the undo probe's desktop half), so a suite can run

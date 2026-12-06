@@ -166,7 +166,7 @@ try {
 	console.log(`${LABEL}: session on ${caps.platformName} ${caps.platformVersion || ''}, Safari ${caps.browserVersion || '?'}`);
 	// The script limit must outlast a probe's own cold-start waits (150 s each since 2026-11-04, D3 on #3034) plus its steps.
 	await wd('POST', `/session/${id}/timeouts`, { script: 360000, pageLoad: 180000 });
-	const result = PROBE === 'jpeg' ? await runJpegProbe(id) : PROBE === 'focus-sync' ? await runFocusSyncProbe(id) : PROBE === 'playground-scroll' ? await runPlaygroundScrollProbe(id) : PROBE === 'photo' ? await runPhotoProbe(id) : PROBE === 'undo' ? await runUndoProbe(id) : PROBE === 'chat-storage' ? await runChatStorageProbe(id) : PROBE === 'photo-memory' ? await runPhotoMemoryProbe(id) : PROBE === 'present-keepalive' ? await runPresentKeepaliveProbe(id) : PROBE === 'present-memory' ? await runPresentMemoryProbe(id) : PROBE === 'present-landscape' ? await runPresentLandscapeProbe(id) : PROBE === 'present-narration' ? await runPresentNarrationProbe(id) : PROBE === 'codec-support' ? await runCodecProbe(id) : PROBE === 'font-cache' ? await runFontCacheProbe(id) : PROBE === 'player-charts' ? await runPlayerChartsProbe(id) : PROBE === 'vault' ? await runVaultProbe(id) : PROBE === 'media-vault' ? await runMediaVaultProbe(id) : PROBE === 'gallery-memory' ? await runGalleryMemoryProbe(id) : await runStudioProbe(id);
+	const result = PROBE === 'jpeg' ? await runJpegProbe(id) : PROBE === 'focus-sync' ? await runFocusSyncProbe(id) : PROBE === 'playground-scroll' ? await runPlaygroundScrollProbe(id) : PROBE === 'photo' ? await runPhotoProbe(id) : PROBE === 'undo' ? await runUndoProbe(id) : PROBE === 'chat-storage' ? await runChatStorageProbe(id) : PROBE === 'photo-memory' ? await runPhotoMemoryProbe(id) : PROBE === 'present-keepalive' ? await runPresentKeepaliveProbe(id) : PROBE === 'present-memory' ? await runPresentMemoryProbe(id) : PROBE === 'present-landscape' ? await runPresentLandscapeProbe(id) : PROBE === 'present-narration' ? await runPresentNarrationProbe(id) : PROBE === 'codec-support' ? await runCodecProbe(id) : PROBE === 'font-cache' ? await runFontCacheProbe(id) : PROBE === 'player-charts' ? await runPlayerChartsProbe(id) : PROBE === 'vault' ? await runVaultProbe(id) : PROBE === 'media-vault' ? await runMediaVaultProbe(id) : PROBE === 'gallery-memory' ? await runGalleryMemoryProbe(id) : PROBE === 'preview-landscape' ? await runPreviewLandscapeProbe(id) : await runStudioProbe(id);
 	result.session = { platformName: caps.platformName, platformVersion: caps.platformVersion, browserVersion: caps.browserVersion, label: LABEL };
 	console.log(`${LABEL}: ${result.ok ? 'PASS' : `FAIL (${result.error})`} at ${result.width}px — ${result.ua}`);
 	for (const s of result.steps) console.log(`  ${s.pass ? 'ok  ' : 'FAIL'} ${s.name}${s.detail ? ` (${s.detail})` : ''}`);
@@ -1194,6 +1194,83 @@ async function turnSimulatorSideways(id) {
 		notes.push(`${by}: ran, the page stayed upright`);
 	}
 	return { by: '', notes };
+}
+
+/**
+ * The editing preview on an iPad turned SIDEWAYS (PROBE=preview-landscape). The owner's iPad in landscape showed the
+ * Studio's live slide at about 1.43:1, cut off on the right, on main (2026-12-06). This probe opens the Studio upright,
+ * turns the simulator (turnSimulatorSideways), and reads the preview box (preview-landscape-probe.js) three times: after
+ * the turn, after an edit typed into the deck source, and after Safari has gone to the background (another app launched
+ * with simctl) and come back, the owner's steps. A screenshot at each. Judged on sizes, never time (HARD RULE #32): the
+ * frame holds the deck's 16:9 (within 3%), no ancestor clips it, and it sits inside the preview pane.
+ */
+async function runPreviewLandscapeProbe(id) {
+	const source = withEditorHelper(fs.readFileSync(path.join(here, 'preview-landscape-probe.js'), 'utf8'));
+	const call = async (expr, what) => {
+		const r = await wd('POST', `/session/${id}/execute/async`, { script: `${source}\nconst done = arguments[arguments.length - 1];\nPromise.resolve().then(() => ${expr}).then(done, (e) => done({ error: String(e) }));`, args: [] });
+		if (r?.error) throw new Error(`${what}: ${r.error}`);
+		return r;
+	};
+	const shot = (name) => {
+		try {
+			execFileSync('xcrun', ['simctl', 'io', UDID, 'screenshot', path.join(OUT, `${PROBE}-${LABEL}-${name}.png`)], { timeout: 30000, stdio: 'ignore' });
+		} catch (e) {
+			console.log(`${LABEL}: no ${name} screenshot (${e.message})`);
+		}
+	};
+	// The box settles on its own schedule after a turn or a return (a resize, a re-fit): poll until two reads agree.
+	const steady = async (what) => {
+		let last = null;
+		for (let i = 0; i < 40; i++) {
+			const b = await call('latticePreviewBox()', what);
+			if (b.frame && last && JSON.stringify(b.frame) === JSON.stringify(last.frame) && b.transform === last.transform) return b;
+			last = b;
+			await sleep(500);
+		}
+		return last;
+	};
+	const out = { reads: {} };
+	try {
+		await wd('POST', `/session/${id}/url`, { url: `${BASE}/` });
+		await wd('POST', `/session/${id}/execute/sync`, { script: fs.readFileSync(path.join(here, 'seed-settings.js'), 'utf8'), args: [] });
+		await wd('POST', `/session/${id}/url`, { url: `${BASE}/studio/` });
+		await call('new Promise((res, rej) => { const t0 = Date.now(); (function w() { const f = document.querySelector(\'[aria-label="Live deck preview"] iframe.live\'); if (f && f.contentDocument && f.contentDocument.querySelector("section")) return res(true); if (Date.now() - t0 > 150000) return rej(new Error("no preview slide in 150 s")); setTimeout(w, 500); })(); })', 'waiting for the preview');
+		out.reads.upright = await steady('reading upright');
+		shot('upright');
+		const turned = await turnSimulatorSideways(id);
+		out.rotatedBy = turned.by || `nothing (${turned.notes.join('; ')})`;
+		out.reads.sideways = await steady('reading sideways');
+		shot('sideways');
+		out.edit = await call('latticePreviewEdit("\\n\\nAn edit from the probe.")', 'typing an edit');
+		await sleep(2000);
+		out.reads.edited = await steady('reading after the edit');
+		shot('edited');
+		// The owner's step: Safari to the background, then back. Another app takes the screen; Safari is launched again.
+		simctl('launch', UDID, 'com.apple.Preferences');
+		await sleep(5000);
+		simctl('launch', UDID, 'com.apple.mobilesafari');
+		await sleep(3000);
+		out.reads.returned = await steady('reading after the return');
+		shot('returned');
+	} catch (e) {
+		out.error = String(e.message || e).slice(0, 300);
+	}
+	for (const [k, b] of Object.entries(out.reads)) if (b) console.log(`${LABEL} ${k}: inner ${b.inner.join('x')} pane ${b.pane?.w}x${b.pane?.h}@${b.pane?.x} frame ${b.frame?.w}x${b.frame?.h}@${b.frame?.x},${b.frame?.y} ratio ${b.ratio} shown ${b.shown?.w}x${b.shown?.h} section ${b.section?.w}x${b.section?.h} ${b.transform}`);
+	const steps = [{ name: 'the simulator is turned to landscape', pass: !!out.reads.sideways && out.reads.sideways.inner[0] > out.reads.sideways.inner[1], detail: out.rotatedBy }];
+	if (out.error) steps.push({ name: `the probe ran to the end (${out.error})`, pass: false });
+	steps.push({ name: 'the edit landed in the deck source', pass: !!out.edit?.has });
+	for (const k of ['sideways', 'edited', 'returned']) {
+		const b = out.reads[k];
+		if (!b?.frame) {
+			steps.push({ name: `${k}: the preview frame is there`, pass: false });
+			continue;
+		}
+		steps.push({ name: `${k}: the slide is 16:9 (ratio ${b.ratio})`, pass: Math.abs(b.ratio - 16 / 9) / (16 / 9) <= 0.03 });
+		steps.push({ name: `${k}: nothing clips the slide (shown ${b.shown?.w}x${b.shown?.h} of ${b.frame.w}x${b.frame.h})`, pass: !!b.shown && b.shown.w >= b.frame.w - 2 && b.shown.h >= b.frame.h - 2 });
+		steps.push({ name: `${k}: the slide sits inside the pane`, pass: !!b.pane && b.frame.x >= b.pane.x - 1 && b.frame.r <= b.pane.r + 1 });
+	}
+	const failed = steps.filter((x) => !x.pass);
+	return { ok: failed.length === 0, error: failed.map((x) => x.name).join('; ') || undefined, ua: undefined, width: out.reads.sideways?.inner?.[0], arm: out, steps };
 }
 
 /**
