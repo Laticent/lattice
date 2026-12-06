@@ -8,6 +8,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
+const { readStartMark } = require('../../../lib/core/export-shell-marks.js');
 
 const ROOT = path.resolve(__dirname, '..', '..', '..');
 const BUNDLE = path.join(ROOT, 'dist', 'lattice.js');
@@ -23,11 +24,11 @@ function deckSheetRules(html) {
   return (sheet.match(/\{/g) || []).length;
 }
 
-function render(entry, args, name) {
+function render(entry, args, name, env = {}) {
   const deck = path.join(tmp, `${name}.md`);
   fs.writeFileSync(deck, DECK);
   const out = path.join(tmp, `${name}.html`);
-  const r = spawnSync(process.execPath, [entry, deck, out, ...args], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });
+  const r = spawnSync(process.execPath, [entry, deck, out, ...args], { cwd: ROOT, encoding: 'utf8', timeout: 240000, env: { ...process.env, ...env } });
   assert.equal(r.status, 0, r.stderr);
   return { html: fs.readFileSync(out, 'utf8'), stdout: r.stdout };
 }
@@ -46,5 +47,14 @@ for (const [label, entry] of [['source', path.join(ROOT, 'lattice.js')], ['the p
     const { html } = render(entry, ['--fluid'], `${slug}-fluid`);
     const rules = deckSheetRules(html);
     assert.ok(rules > 4000, `${rules} rules: --fluid's runtime adds classes the prune cannot see, so it must not prune`);
+  });
+
+  // The tools that swap or measure the whole sheet (tools/conformance-render.js's palette sweep) opt out.
+  test(`${label}: LATTICE_CSS_TRIM=off keeps the full sheet and its sentinels`, () => {
+    const { html, stdout } = render(entry, [], `${slug}-untrimmed`, { LATTICE_CSS_TRIM: 'off' });
+    assert.doesNotMatch(stdout, /pruned unused CSS/, 'the opt-out still ran the trim');
+    const rules = deckSheetRules(html);
+    assert.ok(rules > 4000, `${rules} rules: the opt-out must ship the whole sheet`);
+    assert.ok(readStartMark(html), 'the sheet sentinel must survive, for palette-sweep');
   });
 }

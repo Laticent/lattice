@@ -81,7 +81,7 @@ const median = (xs) => {
 
 function exportHtml(deck, dir) {
   const out = path.join(dir, `${path.basename(deck, '.md')}.html`);
-  execFileSync(process.execPath, [path.join(ROOT, 'lattice.js'), path.join(ROOT, deck), out], { cwd: ROOT, stdio: 'ignore' });
+  execFileSync(process.execPath, [path.join(ROOT, 'lattice.js'), path.join(ROOT, deck), out], { cwd: ROOT, env: { ...process.env, LATTICE_CSS_TRIM: 'off' }, stdio: 'ignore' });
   return out;
 }
 

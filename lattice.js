@@ -6158,6 +6158,9 @@ async function prunePlayerCssInPage(playerHtml, connector) {
 // keeps 232 of 5,813 rules and reaches ready 39% sooner, the 120-slide gallery 21%; screen and
 // print identical on every element.
 const PLAIN_PAGE_CONNECTOR = { root: 'body', states: [[]], reset: [] };
+// `LATTICE_CSS_TRIM=off` ships the whole sheet, with its sentinels (lib/core/export-shell-marks.js): for
+// tools that swap or measure the full sheet in a plain `.html`, such as tools/conformance-render.js.
+const CSS_TRIM = process.env.LATTICE_CSS_TRIM !== 'off';
 async function prunePlainHtml(file) {
   try {
     const done = fs.readFileSync(file, 'utf8');
@@ -6518,7 +6521,7 @@ async function applyFontPolicyToHtml(file) {
   // faces. The player cuts inside its own assembly, where its policy hashes are written, so it is left alone here.
   // The plain page carries only its deck's rules. Not the player (it prunes inside its own assembly), and not
   // `--fluid` or `--read`, whose runtime or article markup the probe does not see.
-  if (OUT_FORMAT === 'html' && !PLAYER && !FLUID_VIEW && !READ_VIEW) await prunePlainHtml(outFile);
+  if (OUT_FORMAT === 'html' && !PLAYER && !FLUID_VIEW && !READ_VIEW && CSS_TRIM) await prunePlainHtml(outFile);
   if (OUT_FORMAT === 'html' && !PLAYER) await applyFontPolicyToHtml(outFile);
   // Only here, on a fully successful render: the raster has been captured from the sidecar
   // and any viewer rewrite is done, so a byproduct `.html` can go (see removeSidecarHtml).
