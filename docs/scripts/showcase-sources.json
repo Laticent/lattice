@@ -102,12 +102,12 @@
 	"kpi.light": {
 		"src": "lib/components/evidence/kpi/kpi.gallery.light.pdf",
 		"page": 2,
-		"srcSha256": "40182ed258b0b4154e41e35e58a9f123c996fe5dc869659aba475a3edf31e00a"
+		"srcSha256": "cba4b319782c25c4463df8aa0134519c2619626d235db2177bb4720c8021fe37"
 	},
 	"kpi.dark": {
 		"src": "lib/components/evidence/kpi/kpi.gallery.dark.pdf",
 		"page": 2,
-		"srcSha256": "974347acf88518776241df79260ff4ffb31654fa7a83f31f3d3823ae8d3ef217"
+		"srcSha256": "526a61045e09a95964a99624300a201490571b0d76a0b068d8c7dad993584080"
 	},
 	"pricing.light": {
 		"src": "lib/components/comparison/pricing/pricing.gallery.light.pdf",
