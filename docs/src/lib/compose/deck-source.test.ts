@@ -167,10 +167,18 @@ describe('the Compose round trip never changes what the engine applies', async (
 	const require = createRequire(import.meta.url);
 	const { createEngine } = require('../../../../lib/engine');
 	const engine = createEngine();
+	// The engine is the cost of these tests, so each counts its renders and holds the bound below: work counted, never
+	// timed (engineering/decisions/2026-11-06-flaky-tests.md, F4). Rendering twice per slide, or rendering a slide the
+	// round trip left alone, breaks the bound on any machine, loaded or not.
+	let renders = 0;
+	const render = (md: string) => {
+		renders++;
+		return engine.render(md);
+	};
 	const sectionOf = (md: string) => {
 		// One render per slide: this rendered twice, once for the tag and once for the panes and lists, which doubled the
 		// cost of a test that timed out at 20 s under load (the 🧪 flake desk, 2026-12-06).
-		const html = String(engine.render(md).html);
+		const html = String(render(md).html);
 		const tag = html.match(/<section[^>]*>/)?.[0] ?? '';
 		const attr = (name: string) => tag.match(new RegExp(`${name}="([^"]*)"`))?.[1] ?? '';
 		// Declaration ORDER in the style attribute is not what applies; the set of declarations is.
@@ -249,6 +257,8 @@ describe('the Compose round trip never changes what the engine applies', async (
 	it(`holds for 400 random slides (seed ${SEED})`, () => {
 		const rand = seeded(SEED);
 		const broken: string[] = [];
+		renders = 0;
+		let rewritten = 0;
 		for (let n = 0; n < 400; n++) {
 			const parts = Array.from({ length: 2 + Math.floor(rand() * 5) }, () => SHAPES[Math.floor(rand() * SHAPES.length)]);
 			// At most one heading, and only first: the engine starts a new slide at a top-level heading, and Compose
@@ -256,10 +266,13 @@ describe('the Compose round trip never changes what the engine applies', async (
 			// Joined by a blank line or a bare newline, so shapes also meet head to tail (a setting right under a lazy line).
 			const slide = (rand() < 0.5 ? ['## T', ...parts] : parts).reduce((a, b) => a + (rand() < 0.3 ? '\n' : '\n\n') + b);
 			const { directives, prose } = splitSlideDirectives(slide);
-			const changed = changes(slide, composeSlideChunk(directives, prose));
+			const back = composeSlideChunk(directives, prose);
+			if (back !== slide) rewritten++;
+			const changed = changes(slide, back);
 			if (changed) broken.push(changed);
 		}
 		expect(broken.slice(0, 3), `seed ${SEED}: ${broken.length} of 400 slides changed`).toEqual([]);
+		expect(renders, `two renders (before and after) per slide the round trip rewrote: ${rewritten}`).toBeLessThanOrEqual(2 * rewritten);
 	});
 	// The path an edit takes: the editor parses the slide (`deckToDoc`) and writes it back through its serializer
 	// (`docToDeck` re-serializes every slide, as an edit does). A slide Compose opens read-only (`locked`) is never
@@ -270,17 +283,22 @@ describe('the Compose round trip never changes what the engine applies', async (
 		const rand = seeded(SEED);
 		const broken: string[] = [];
 		let edited = 0;
+		renders = 0;
+		let rewritten = 0;
 		for (let n = 0; n < 400; n++) {
 			const parts = Array.from({ length: 2 + Math.floor(rand() * 5) }, () => SHAPES[Math.floor(rand() * SHAPES.length)]);
 			const slide = ['text', ...parts].join('\n\n');
 			const doc = deckToDoc(slide);
 			if (doc.firstChild?.attrs.locked) continue;
 			edited++;
-			const changed = changes(slide, docToDeck(doc));
+			const back = docToDeck(doc);
+			if (back !== slide) rewritten++;
+			const changed = changes(slide, back);
 			if (changed) broken.push(changed);
 		}
 		expect(edited, 'most random slides are editable in Compose').toBeGreaterThan(200);
 		expect(broken.slice(0, 3), `seed ${SEED}: ${broken.length} of ${edited} edited slides changed`).toEqual([]);
+		expect(renders, `two renders (before and after) per slide the round trip rewrote: ${rewritten}`).toBeLessThanOrEqual(2 * rewritten);
 	});
 });
 
