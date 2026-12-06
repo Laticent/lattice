@@ -138,10 +138,9 @@ Types: `Scene` (`BuiltScene` \| `SvgScene`), `Motion`, `SceneState`, `ElementSta
 
 ## Package
 
-Anima is the private workspace library `@laticent/anima` (#3666 S7). It is not published. `npm run anima-lib:build`
-builds `dist/` from the pure core that `index.ts` exports; the host (`hydrate.ts`) and the SVG backends stay source
-only. In S7's second PR the `anima` plugin (`lib/plugins/anima`) starts to reach it, as LPM §2 allows a plugin to reach a
-workspace library.
+Anima is the private workspace library `@laticent/anima` (#3666 S7). It is not published and has no build of its
+own: its entry is `index.ts`, and every consumer (the site, the exported player's bundle, and from S7's second PR the
+`anima` plugin's generated bundle) compiles it from source. `lib/` never `require`s it at run time.
 
 ## Files
 

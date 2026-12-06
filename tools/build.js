@@ -277,8 +277,6 @@ const STEPS = [
   // publishes ./dist like its siblings, so it builds like them.
   { label: 'Fuoco library dist (ESM + .d.ts)', script: 'build-fuoco-lib.js', uncommitted: true },
   { label: 'Veduta library dist (ESM + .d.ts)', script: 'build-veduta-lib.js', uncommitted: true },
-  // Anima is private (#3666 S7): its dist is the pure scene core; lib/ reaches it only through generated bundles.
-  { label: 'Anima library dist (ESM + .d.ts)', script: 'build-anima-lib.js', uncommitted: true },
   // Cenno is a browser library (popovers; the player's chart detail cards); it publishes ./dist like its siblings.
   { label: 'Cenno library dist (ESM + .d.ts)', script: 'build-cenno-lib.js', uncommitted: true },
   // Cenno has no byte budget; its README carries a per-module size table instead, kept current here.

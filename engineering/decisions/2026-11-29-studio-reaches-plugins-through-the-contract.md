@@ -247,7 +247,9 @@ DeckPreview and PlaygroundApp stop mounting it by name. This is the largest slic
 - **npm:** `lib/` ships to npm as is, and Node will not strip types from a file under `node_modules`. A `.ts` file
   under `lib/` that Node ever loads breaks every installed copy.
 
-So `docs/src/lib/anima` becomes the private workspace library `@laticent/anima`, packaged like `@laticent/cenno`.
+So `docs/src/lib/anima` becomes the private workspace library `@laticent/anima`, with no build of its own: its entry
+is `index.ts`, and each consumer compiles it from source. A built `dist/` was tried and dropped: the site resolved the
+folder through it beside the source and carried two copies of the core (+646 B gzipped on the Studio's eager JS).
 LPM §2 lets `lib/plugins/anima` import it, but a private library is never on npm, so nothing under `lib/` may
 `require` it at run time: an installed engine could not resolve it. The plugin's `hydrate` pass, `styles` and `draw`
 entry are generated JavaScript that a build step bundles from the library, the way `lib/export/anima-player-bundle.generated.mjs`
