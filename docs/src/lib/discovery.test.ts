@@ -50,6 +50,36 @@ describe('robotsTxt', () => {
 		expect(txt).toContain('Allow: /playground/v/');
 		expect(txt.split('User-agent: Googlebot')[0]).not.toContain('Disallow');
 	});
+	it('keeps search engines off the Playground build folders, never off the files inside them', () => {
+		// Google's documented precedence: the longest matching rule wins, and Allow wins a tie.
+		// `*` matches any run of characters and a trailing `$` anchors the end.
+		const group = robotsTxt({ site: SITE, index: true }).split('User-agent: Bingbot\n')[1].split('\n\n')[0];
+		const rules = group
+			.split('\n')
+			.flatMap((l) => {
+				const m = l.match(/^(Allow|Disallow): (.+)$/);
+				if (!m) return [];
+				const [, kind, pattern] = m;
+				return [{ kind, pattern, re: new RegExp(`^${pattern.replace(/[.+?^{}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}`) }];
+			});
+		const allowed = (path: string) => {
+			const hits = rules.filter((r) => r.re.test(path)).sort((a, b) => b.pattern.length - a.pattern.length || (a.kind === 'Allow' ? -1 : 1));
+			return !hits.length || hits[0].kind === 'Allow';
+		};
+		for (const path of ['/playground/v/0e339376edfc/themes/', '/playground/v/f2ea58ec9f09/newcomer/', '/guides/cli.md'])
+			expect(allowed(path), path).toBe(false);
+		for (const path of [
+			'/',
+			'/playground/',
+			'/playground/?c=table&view=read',
+			'/playground/v/0e339376edfc/themes/cuoio.css',
+			'/playground/v/0e339376edfc/themes/fonts/inter.woff2',
+			'/playground/v/f2ea58ec9f09/newcomer/light/index.html',
+			'/playground/v/f2ea58ec9f09/samples/quarterly.md',
+			'/guides/themes/',
+		])
+			expect(allowed(path), path).toBe(true);
+	});
 	it('disallows everything on a preview deploy', () => {
 		const txt = robotsTxt({ site: SITE, index: false });
 		expect(txt).toContain('Disallow: /');

@@ -216,6 +216,13 @@ export function robotsTxt({ site, index }) {
 		// The Playground fetches deck samples as .md at run time; a renderer obeys robots for
 		// those fetches too. The longer rule wins, so this keeps them reachable.
 		'Allow: /playground/v/',
+		// Every page names two Playground build folders in its embedded JSON (`themeBase`,
+		// `bakeBase`), and Google tries them as links. A folder has no page, so each one is a 404,
+		// and every deploy's new hash adds more (Search Console listed 13 on 2026-12-05). These
+		// rules match only the folder URL itself (`$`): the files inside, which rendering needs,
+		// stay allowed, because a longer matching rule wins and these are longer than the Allow.
+		'Disallow: /playground/v/*/themes/$',
+		'Disallow: /playground/v/*/newcomer/$',
 		'',
 	];
 	if (site) lines.push(`Sitemap: ${new URL('/sitemap-index.xml', site).href}`, '');
