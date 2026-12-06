@@ -7,7 +7,7 @@ import { OrphanedTestError, orphanedFrom } from './orphan-guard';
 // A test's leftover work must not reach the next test's page (orphan-guard.ts). A timed-out test leaves its body
 // running; here each "first" test leaves work behind on purpose, parked on a promise, and the next test releases it.
 // No timer and no timeout decides anything: the second test resumes the first test's leftover exactly when it chooses.
-// Remove the guard from vitest.setup.ts and each second test fails on its own page (2026-11-22 arm in #3367-p1).
+// Remove the guard from vitest.setup.ts and each second test fails on its own page (2026-11-22 arm, #3398).
 
 function Counter() {
 	const [n, setN] = useState(0);

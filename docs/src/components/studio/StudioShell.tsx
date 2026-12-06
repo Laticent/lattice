@@ -2731,10 +2731,19 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// Privacy&Data clear→reload window must not re-persist a just-cleared pointer.
 	// Not before the focus exists: the boot navigation below has not run yet on the first commit,
 	// and saving then would overwrite the slide it is about to restore with 0 (the checker's catch).
+	// AN EMPTY DECK NEVER HAS A FOCUS (no slide to stand on), so it is saved when its text has loaded and
+	// holds no slide: slide 0 is then the truth, with nothing for a boot restore to lose. Without it, New
+	// deck (which opens empty since #3833) left the pointer on the deck you came from, and a reload took
+	// the person back there (#3782 follow-up, followups 3853-p2).
+	// Empty by the STORE's text, not only by `slides`: a vault deck's text can reach the store (`deckLoaded`) a render
+	// before it reaches `source`, and in that render `slides` is still empty (the checker on #3865). Saving slide 0 then
+	// would overwrite the slide a reload must restore.
+	const deckEmpty = slides.length === 0 && deckLoaded(deck.id) && !loadSource(deck.id)?.trim();
 	React.useEffect(() => {
-		if (decksClearedRef.current || focusChunk < 0) return;
-		saveActiveDeck(deck.id, activeSlide, hub.get().line);
-	}, [deck.id, activeSlide, focusChunk, hub]);
+		if (decksClearedRef.current) return;
+		if (focusChunk >= 0) saveActiveDeck(deck.id, activeSlide, hub.get().line);
+		else if (deckEmpty) saveActiveDeck(deck.id, 0);
+	}, [deck.id, activeSlide, focusChunk, deckEmpty, hub]);
 	// BOOT AT THE SLIDE YOU LEFT ON — a navigation like any other, so the editor reveals it too.
 	// Read on the FIRST render, before any effect could write the key; applied once at mount,
 	// when the index exists (the render above fed the hub).
@@ -4347,7 +4356,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// copy: engineering/decisions/2026-07-02-workspace-backup.md.
 	React.useEffect(() => {
 		// Loaded here, not imported: it is off the startup bundle (docs/route-budget.json, studio eagerJsGz).
-		const warn = loadDeckList().some((d) => loadSource(d.id) != null);
+		// Words of their own: a new deck stores '' (not null), and an empty deck is nothing to lose yet.
+		const warn = loadDeckList().some((d) => !!loadSource(d.id)?.trim());
 		void import('./storage-durability').then((m) => m.askToKeepStorage({ warn })).catch(() => {});
 		// (3) Library photos and videos move into the storage vault once, behind one automatic backup, or back out
 		// on the undo path (media-vault-move.ts `settleMediaStorage`). Off the boot path: it waits for an idle moment, and every photo still reads
@@ -6102,6 +6112,17 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	React.useEffect(() => {
 		if (!startGridShown) cancelStartGridFallback.current();
 	}, [startGridShown]);
+	// A reload onto an empty deck opens it as `newDeck` does: the edit pane on a phone (the start grid lives there), and
+	// the caret in Compose's empty line. Decided once, for the deck the Studio boots on, when its text has loaded: a
+	// deck with slides boots on the slide you left instead (followups 3853-p2).
+	const bootDeckSettledRef = React.useRef(false);
+	React.useEffect(() => {
+		if (bootDeckSettledRef.current || !deckLoaded(deck.id)) return;
+		bootDeckSettledRef.current = true;
+		if (!deckEmpty) return;
+		setMobilePane('edit');
+		focusNewDeckRef.current = true;
+	}, [deck.id, deckEmpty]);
 	// A deck `newDeck` just made: the caret goes into Compose's empty line once Compose has the empty doc on screen
 	// (`composeEmpty.blank` is Compose's own report, so its view exists). Once per new deck.
 	const composeReportsBlank = composeEmpty?.blank === true;

@@ -1,8 +1,9 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import fc from 'fast-check';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadStudioPanels } from '@/test/panels';
+import { findPopup } from '@/test/regions';
 import StudioShell from './StudioShell';
 
 // The Studio's panels load on first open; load them up front so no test races a shell.
@@ -114,7 +115,7 @@ const commands = [
 	fc.constant(
 		cmd('switch deck', async (u) => {
 			await u.click(screen.getByRole('button', { name: /(Q3 Board Review|FY26 Product Strategy)/ }));
-			const items = await screen.findAllByRole('menuitem', { name: /(Q3 Board Review|FY26 Product Strategy)/ });
+			const items = await within(await findPopup('menu')).findAllByRole('menuitem', { name: /(Q3 Board Review|FY26 Product Strategy)/ });
 			await u.click(items[items.length - 1]); // the deck that isn't loaded first
 		}),
 	),

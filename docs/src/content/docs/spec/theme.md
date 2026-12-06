@@ -21,10 +21,15 @@ tests: spec/conformance/theme/ tools/theme-conformance.js
 A **theme** is the palette a deck renders in. Lattice's layouts never name a color: every color
 they paint is a CSS custom property, a **token**, such as `--accent` or `--cat-3-pale`. A theme
 supplies the tokens, so one deck can be restyled by changing one line. This spec says what a
-theme file holds, which tokens it must declare, and what a reader must refuse, so another tool
+theme file holds, which tokens it declares, and what a reader refuses, so another tool
 can write a theme Lattice renders, or render a deck in a Lattice theme.
 
 The token names below change only with a version of this spec.
+
+The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED",
+"NOT RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in BCP 14
+[RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174) when, and
+only when, they appear in all capitals, as shown here.
 
 ## 1. The four parts
 
@@ -54,10 +59,10 @@ nothing inside the file names it. It has two kinds of content.
    theme (a dark variant, or a derived palette) and imports it by its bare name, `@import 'indaco';`.
    Every import is a quoted bare name and nothing else (§6). A writer SHOULD import at most one theme.
 2. **Token declarations at the root**, in a rule whose selector is `:root`, `:where(:root)` or a
-   repetition of `:root` (`:root:root`), or `:is(:root)`. A value may use `light-dark(<light>, <dark>)` to give the
+   repetition of `:root` (`:root:root`), or `:is(:root)`. A value MAY use `light-dark(<light>, <dark>)` to give the
    token two faces (§4.2).
 
-A theme may also set `color-scheme` at the root. Anything else (a rule that paints an element
+A theme MAY also set `color-scheme` at the root. Anything else (a rule that paints an element
 directly) is allowed but reported: it reaches every slide of every deck the theme is applied to,
 around the tokens.
 
@@ -69,7 +74,7 @@ around the tokens.
 
 | Job | What the theme picks | Tokens |
 |---|---|---|
-| Surfaces | the page, the alternate page, the inverse surface, the border; optionally the inks on the inverse surface | `--bg` `--bg-alt` `--bg-inverse` `--border`; `--on-bg-inverse` `--on-bg-inverse-muted` (optional) |
+| Surfaces | the page, the alternate page, the inverse surface, the border; optionally the inks on the inverse surface | `--bg` `--bg-alt` `--bg-inverse` `--border`; `--on-bg-inverse` `--on-bg-inverse-muted` (OPTIONAL) |
 | Text | display, heading, body, secondary, label, muted | `--text-*` |
 | Accent | the accent, the soft accent, the ink on each | `--accent` `--accent-soft` `--on-accent` `--on-accent-soft` |
 | Status | pass, warn, fail, info, muted: each an ink on the page and a solid; pass, warn and fail also a pale background (a reader takes info's and muted's as their ink at 10% over the surface) | `--pass` … `--mute`, `--pass-mark` … `--mute-mark`, `--pass-bg` `--fail-bg` `--warn-bg` |
@@ -88,7 +93,7 @@ render-time color math.** A chart that shows a magnitude says which step a value
 `--seq-N`, with `--on-seq-N` for any text on it. It never mixes, lightens or computes a color, in its code or in its
 stylesheet, so every color a reader sees is one the theme chose and every ink on it is one the theme measured there.
 A ramp has nine steps because nine is ColorBrewer's ceiling for a classed scale (Brewer and Harrower, 2003): past
-nine, two neighboring classes stop reading as two. A chart may use fewer: a heatmap may class a matrix into five
+nine, two neighboring classes stop reading as two. A chart can use fewer: a heatmap can class a matrix into five
 and paint the odd steps (1, 3, 5, 7, 9), while a map classes a region's value into all nine. The diverging ramp's readers
 are a signed heatmap and a signed map (`diverging`), which class a value around zero into all nine `--div-N` steps,
 and a diverging bar chart, which paints `--div-2` below zero and `--div-8` above it; `--div-1` is the negative end and
@@ -113,7 +118,7 @@ A **standalone** theme MUST declare every token in the table below, except the o
 a reader defaults. A missing unmarked token is an error. A missing † token is a warning: a reader
 paints its default, but the contrast the token was meant to guarantee is not checked against its surface.
 
-A **composing** theme inherits the tokens of the theme it imports and may override any subset of them.
+A **composing** theme inherits the tokens of the theme it imports and MAY override any subset of them.
 
 | Group | Tokens |
 |---|---|
@@ -128,10 +133,10 @@ A **composing** theme inherits the tokens of the theme it imports and may overri
 | Code highlighting | `--syntax-comment` `--syntax-keyword` `--syntax-builtin` `--syntax-number` `--syntax-constant` `--syntax-string` `--syntax-entity` `--syntax-type` `--syntax-variable` `--syntax-punctuation` |
 | Charts | `--cat-1` `--cat-2` `--cat-3` `--cat-4` `--cat-5` `--cat-6` `--cat-7` `--cat-8` `--cat-9` `--cat-10` `--cat-11` `--cat-12` `--cat-neutral` `--on-cat` |
 
-† optional: a reader that finds it missing paints a default, `--on-accent-soft` the value of `--accent` and
+† OPTIONAL: a reader that finds it missing paints a default, `--on-accent-soft` the value of `--accent` and
 `--accent-soft-body` the value of `--text-body`.
 
-**Two inks on the inverse surface are optional.** `--on-bg-inverse` is the text on `--bg-inverse` (a title or
+**Two inks on the inverse surface are OPTIONAL.** `--on-bg-inverse` is the text on `--bg-inverse` (a title or
 divider panel), and `--on-bg-inverse-muted` the chrome on it (header, footer, page number). A reader that finds the
 first missing paints white at 92% opacity, and the chrome falls back to the dark face's `--text-muted`, so neither is
 in the table above; a theme that declares one owns it.
@@ -152,7 +157,7 @@ fills bright on a face, under a near-black `--on-cat` and `--on-mark` (still one
 deep. A theme built for a color-vision deficiency keeps its status fills apart for that condition.
 
 The code-highlighting tokens name ROLES, not a highlighter's classes: a reader maps its highlighter's
-classes onto them, so a theme never names a highlighter. Four more roles are optional:
+classes onto them, so a theme never names a highlighter. Four more roles are OPTIONAL:
 `--syntax-parameter` (function parameters), `--syntax-markup` (tags, names and attributes in markup
 languages), and the diff pair `--syntax-inserted` and `--syntax-deleted` (a diff's added and removed
 lines). A reader that finds one missing paints a value of its own. A theme MAY declare them.
@@ -201,7 +206,7 @@ strong color stands 3.14:1 or more off the page (onyx, dark face), while a brand
 A theme declares its measured colors in a root rule's own body. A token a rule of this section measures, declared
 anywhere else, is an error: inside
 an at-rule (such as `@media`, `@supports`, `@layer` or `@scope`), in a rule nested in `:root`, or under any other
-selector (`body`, `html`, `*`, `:root:not(…)`). A browser may apply it there, and a reader measuring the root cannot.
+selector (`body`, `html`, `*`, `:root:not(…)`). A browser can apply it there, and a reader measuring the root cannot.
 
 A reader checks every pair a theme declares a token of. A standalone theme declares them all. A composing theme that
 overrides one token of a pair is measured against the token it inherits from the theme it imports, since overriding
@@ -268,8 +273,8 @@ and skips those two.
 
 ## 8. Versioning
 
-- **Major:** renaming or removing a token, adding a token a standalone theme must declare, or
-  changing what a token means. An existing theme may stop conforming.
+- **Major:** renaming or removing a token, adding a token §4.1 requires of a standalone theme, or
+  changing what a token means. An existing theme can stop conforming.
 - **Minor:** adding an optional token (†), or a manifest field.
 - **Patch:** clarifications.
 

@@ -95,9 +95,25 @@ describe('a `</style>` in caller CSS cannot break out of the exported document',
 		assert.match(styles, /--sink-probe:\s*1/, `${label}: the caller's own rule after the payload is not inside a <style> — the element was terminated (or the CSS was censored)`);
 	}
 
-	test('the deck\'s front-matter `style:` block', { timeout: TIMEOUT }, () => {
+	// The plain `.html` keeps only the rules its deck uses: the sheet goes through css-tree
+	// (prunePlainHtml, the player's kernel) and back into a fresh `<style>` through
+	// sanitizeStyleText. css-tree drops the comment payload, so on this path the STRING payload
+	// is the one that reaches the re-wrap, and it must come out escaped in place.
+	test('the deck\'s front-matter `style:` block, in the trimmed plain `.html`', { timeout: TIMEOUT }, () => {
 		const { html } = render('fm.html');
 		assertNoBreakout(html, 'front-matter style:');
+		// Proof the trim's re-wrap ran: css-tree drops the comment, so its text is gone. If the trim
+		// fell back to the full sheet, this arm would be checking the untrimmed path twice.
+		assert.doesNotMatch(html, /deck note/, 'the comment survived: the trim did not run, so this arm is not testing its re-wrap');
+		assert.match(html, /<\\\/style><link rel='stylesheet' href='https:\/\/evil\.example\/beacon2\.css'>/,
+			'the string payload\'s terminator must be escaped in place after the trim\'s re-wrap');
+	});
+
+	// `--fluid` ships the whole sheet untrimmed, so the deck's `style:` text reaches the page as the
+	// author wrote it, comment and all: the first sink, before any re-wrap.
+	test('the deck\'s front-matter `style:` block, untrimmed (`--fluid`)', { timeout: TIMEOUT }, () => {
+		const { html } = render('fm-fluid.html', ['--fluid']);
+		assertNoBreakout(html, 'front-matter style:, --fluid');
 		// The guard NEUTRALIZES rather than censors: the payload's text is still there,
 		// readable, with a backslash between the two characters the tokenizer pairs.
 		assert.match(html, /<\\\/style><link rel="stylesheet" href="https:\/\/evil\.example/,

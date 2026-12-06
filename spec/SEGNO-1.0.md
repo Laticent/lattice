@@ -18,9 +18,12 @@ It covers the **syntax and its tree** only. What a value means is the host's bus
 a color, whether `5` is a number, what the `~` tag draws. LFM says that for the spans it hosts
 (LFM's inline-notation section, for code spans; LFM's record section, for `@meta`).
 
-The notation is a 1.0 spec, so it changes only under §8: a later version may add to it and never change or remove what 1.0 reads.
+The notation is a 1.0 spec, so it changes only under §8: a later version can add to it and never changes or removes what 1.0 reads.
 
-The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
+The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED",
+"NOT RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in BCP 14
+[RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174) when, and
+only when, they appear in all capitals, as shown here.
 
 ## 1. The four parts
 
@@ -72,14 +75,14 @@ the grammar ends: text after the span's value is a refusal (§5).
 
 Three consequences an author meets:
 
-- **A record starts with its first value.** `{` must be followed directly by something other than
+- **A record starts with its first value.** `{` MUST be followed directly by something other than
   space or `}`. `{ ok }` and `{}` are refused.
 - **A tag only opens the span.** A tag character directly before the span's own `{` names what kind
   of record it is (`~{…}`, `^{…}`, `!{…}`, `>{…}`). A span's top-level bare value therefore cannot
   start with one (`~/path` is refused). Inside a record or list a tag character is ordinary text
   (`{~5 min}`).
 - **`>` first means a description.** A record whose first character is `>` holds prose, not items
-  (`{> Slipped a week}`). A later item may start with `>` (`{3, >5}`).
+  (`{> Slipped a week}`). A later item MAY start with `>` (`{3, >5}`).
 
 ## 4. The tree
 
@@ -111,7 +114,7 @@ are all text, and the host decides what each one means.
 
 Quoted text runs from `"` to the next `"` that no backslash escapes. Inside it, `\"` reads as `"` and
 `\\` reads as `\`. Every other backslash is kept, with the character after it (`\n` stays two
-characters). Quoted text keeps all of its spaces, may hold any STOP character, and is marked as
+characters). Quoted text keeps all of its spaces, MAY hold any STOP character, and is marked as
 quoted in the tree, so a host can tell `"5"` from `5`.
 
 ### 4.5 Lists
@@ -133,7 +136,7 @@ never a scalar: `{>5}` is a description that says "5", not the number 5.
 
 ### 4.8 The span's top item
 
-The span's top item may be a record, a tagged record, a list, quoted text, a bare value or a named
+The span's top item MAY be a record, a tagged record, a list, quoted text, a bare value or a named
 item on its own (`after=Design`). Space before it is skipped.
 
 ## 5. Refusals
@@ -200,7 +203,7 @@ The notation leaves these to the host that reads a span, and a host's own spec s
 The notation has one version line, 1.x. A **minor** version MAY make a refused span readable: give
 `|` a meaning, allow a name to hold `.`, add a tag character. It MUST NOT change the tree of any
 span that 1.0 reads, and MUST NOT refuse any span that 1.0 reads. So a span that reads under 1.0
-reads the same way under every 1.x, and a host may rely on the 1.0 grammar for what it writes.
+reads the same way under every 1.x, and a host can rely on the 1.0 grammar for what it writes.
 No version alters a span 1.0 reads ([EXTENDING §7](./EXTENDING-1.0.md)). Refusing one is a 2.0, which needs a new
 major version of this spec and ships only with the owner's consent.
 
@@ -219,6 +222,16 @@ as markup. Because the grammar is LL(1) and the nesting is capped (§6), no span
 in proportion to its length. Hosts that put a value into a document still owe their own sanitizing;
 this spec does not make any value safe to render.
 
-## 10. Document history
+## 10. Conformance
+
+Each row names a party this spec binds and where its rules are. The rules themselves are in the sections named; this
+section adds none.
+
+| Who | Conforms when it |
+|---|---|
+| A reader | reads every span the grammar accepts into the tree §4 describes (§3, §4), refuses every span §5 refuses, as §5 says, keeps to the limits in §6, and never evaluates a value (§9) |
+| A host | states each decision §7 leaves to it, and, when it accepts only part of the notation, reads every span it hands a reader exactly as this spec does (§8) |
+
+## 11. Document history
 
 - **1.0, 2026-11-27.** First published version.

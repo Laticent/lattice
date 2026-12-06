@@ -14,13 +14,18 @@ A `.lattice` file is a deck as a project: its Markdown source, byte for byte, pl
 alone cannot carry. In 1.0 that is the review comments people left on its slides and the saved
 packages the deck uses. Opening one restores exactly what was written, on a
 machine that has never seen the author's library. This spec says what the file holds and what a
-reader must check before it trusts any of it, so another tool can write a `.lattice` that Lattice
+reader checks before it trusts any of it, so another tool can write a `.lattice` that Lattice
 opens, or open one Lattice wrote.
 
 The `.lattice` file is a public format: its shape changes only with a version of this spec.
 
 The words in parentheses in §5 name each refusal, so the shared test cases can say which one a
-file must get; how a reader words its message is its own business.
+file gets; how a reader words its message is its own business.
+
+The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED",
+"NOT RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in BCP 14
+[RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174) when, and
+only when, they appear in all capitals, as shown here.
 
 ## 1. The four parts
 
@@ -73,11 +78,11 @@ bytes. A reader MUST ignore any other entry. An upgrade (EXTENDING §8) rewrites
 
 A **comment** is `{ id, slide, author, body, createdAt, resolved }`: a string id unique within the file, the
 1-based number of the slide it is anchored to, a free-text author label (not an identity), the comment text, when it
-was made (milliseconds since the epoch), and whether it is resolved. It may also carry:
+was made (milliseconds since the epoch), and whether it is resolved. It MAY also carry:
 
-- `owner` (string, optional): the id the live session it came from gave its owner. A live session MAY let only that
+- `owner` (string, OPTIONAL): the id the live session it came from gave its owner. A live session MAY let only that
   owner change or remove the comment.
-- `sharedBy` (string, optional): who shared the comment into a live session, when that was not its author.
+- `sharedBy` (string, OPTIONAL): who shared the comment into a live session, when that was not its author.
 
 A reader treats a field it does not know as absent, and keeps going. A tool that adds a manifest field of its own
 prefixes it with its name (`acme.reviewRound`), so it cannot collide with a field a later version of this spec adds
@@ -131,14 +136,14 @@ A `.lattice` file is a file from anyone. Before it trusts any part of one, a rea
 A **writer** is conformant when every file it writes has the two required entries, a manifest that
 §3 describes, and the deck's source byte for byte. A **reader** is conformant when it opens every
 conformant file, returns the source byte for byte with the manifest's fields, and refuses every file
-§5 says to refuse. The shared test cases describe archives entry by entry and say what a reader must
-return or refuse.
+§5 says to refuse. The shared test cases describe archives entry by entry and say what a reader
+returns or refuses.
 
 ## 7. Versioning
 
 The manifest's `version` is the file's major version, a whole number, as
 [EXTENDING §6](./EXTENDING-1.0.md) allows; what a minor would add needs no new number. EXTENDING §7 sets what each
-version may change, and for this file that means:
+version MAY change, and for this file that means:
 
 - **A new version (2):** removing or renaming an entry or a field, changing what one means, or making
   an optional one required. A version-1 reader refuses the file (`newer-version`, §5.4).

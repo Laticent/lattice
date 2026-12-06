@@ -37,6 +37,11 @@ and what makes a document *conformant*. It does not specify a parser: LFM rides
 CommonMark, and any conformant CommonMark/GFM parser plus the extension handlers
 below is a conformant LFM implementation.
 
+The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED",
+"NOT RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in BCP 14
+[RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174) when, and
+only when, they appear in all capitals, as shown here.
+
 ---
 
 ## 1. Conformance: the core and the profiles
@@ -55,7 +60,9 @@ LFM has a **core** every reader implements, and **profiles** a reader opts into
 
 A **conformant LFM document** is valid CommonMark + GFM (it degrades, §7) and follows this document's grammar for every
 Lattice construct it uses. A **conformant LFM reader** implements the core and states the profiles it implements, each
-with its version: "LFM 1.0 Core + Presentation, Diagnostics 1.0". A search indexer that implements the core alone reads
+with its version: "LFM 1.0 Core + Presentation, Diagnostics 1.0". A **conformant LFM writer** (an editor, an
+export, an upgrade) keeps every key, field, note and fence it does not know, as
+[EXTENDING §5](https://github.com/Laticent/lattice/blob/main/spec/EXTENDING-1.0.md) requires. A search indexer that implements the core alone reads
 every slide, record and note correctly; it has nothing to do with charts, themes or timing.
 
 In this document, *a renderer* is a reader that draws slides, and *an L2 tool* is one that implements the Diagnostics
@@ -65,7 +72,7 @@ profile.
 
 ### 2.1 Front matter
 
-A leading YAML front-matter block carries deck-wide settings. The settings a reader may meet are listed in the
+A leading YAML front-matter block carries deck-wide settings. The settings a reader can meet are listed in the
 **settings registry**, published as `dist/schemas/front-matter.schema.json`
 (`https://lattice.style/schemas/front-matter.schema.json`); each entry names its key, its values, the part of LFM it belongs to
 (`x-lattice-profile`: `core`, `presentation`, `notation`, `lens`, `timing`, or `application` for a host's own key)
@@ -142,7 +149,7 @@ item, a blockquote or another HTML block), whose body starts `@meta{`:
   a conformant L2 tool MUST report it, and a renderer applies the last one, as for any repeated
   field.
 - **A bare word that names both a layout and a field means the layout.** `agenda`, `closing`, `code`, `glossary`,
-  `image`, `math`, `title` and `video` are such words: each is a layout and a front-matter key. No other name may be
+  `image`, `math`, `title` and `video` are such words: each is a layout and a front-matter key. No other name is
   both: a registry MUST NOT add a layout that shares its name with a record field or flag, or a field or flag that
   shares its name with a layout.
 - A record sets its own slide. `carry` makes it run on to every later slide.
@@ -163,7 +170,7 @@ outside the notation, before or around it:
    one space.
 3. It accepts `@meta{}`, the empty record, which sets nothing. Space directly after `@meta{` is refused.
 
-After the closing brace, a record may carry **block lines** until the comment ends: `key: value`, or `key: |` followed
+After the closing brace, a record MAY carry **block lines** until the comment ends: `key: value`, or `key: |` followed
 by indented lines (dedented by the first line's indentation, blank lines kept, trailing ones trimmed). A value that
 starts with `"` is a JSON string. An L2 tool reports any other line. Block-line keys are lowercase:
 a letter, then letters, digits and hyphens.
@@ -342,7 +349,7 @@ meaning. The declarations, all published per component in `grammar.json`:
 | The trailing beats | `beats` | see below |
 | Bold or italic read as structure | `inlineReads` | on `pricing`, `*Recommended*` in a tier is its ribbon |
 
-**The trailing beats.** A slide may end with editorial beats that belong to no component.
+**The trailing beats.** A slide MAY end with editorial beats that belong to no component.
 A layout renders a beat unless it claims that trailing element for its own anatomy, and
 `beats` lists the ones it renders:
 
@@ -421,7 +428,7 @@ with the `no-header` or `no-footer` class.
 
 **`pagination` is a front-matter key only, and on unless it says off.** A record field cannot set it. A slide drops its page number
 with the `no-pagination` class and keeps it with `with-pagination`; a
-component may opt out in its manifest.
+component MAY opt out in its manifest.
 
 **Settings** carry a value that is not one word from a list (`logo:`, `plugins:`); the registry gives each
 one's shape. `plugins:` names the plugins a deck needs loaded; it only adds, and a renderer that loads more by default
@@ -503,7 +510,7 @@ A slide's `lens` record field (§2.3) names the reader lenses it belongs to:
 ```
 
 The value is a space-separated list of lens ids. A bare id or `+id` puts the slide **in** that lens; `-id` takes it
-**out**. Ids are compared exactly as written, so authors write them in lowercase. A front-matter `lenses:` key may name
+**out**. Ids are compared exactly as written, so authors write them in lowercase. A front-matter `lenses:` key MAY name
 the lenses a deck defines; its shape is in the settings registry (§4.2).
 
 A tag changes a lens only where it differs from the lens's start: a lens that starts with every slide drops a slide
@@ -512,7 +519,7 @@ tagged `-id`, and a lens that starts with none adds a slide tagged `+id`. A slid
 tool reports it as a warning. Leaving it out is the safe failure: a slide its author also marked as not for an
 audience never reaches that audience.
 
-A lens tag says who a slide is for, which an exported deck should not reveal: a renderer MUST NOT copy it into rendered
+A lens tag says who a slide is for, and an exported deck keeps that private: a renderer MUST NOT copy it into rendered
 or exported output. Which lenses a deck has, and how a host shows one, belong to the host.
 
 - **Degrades to:** nothing visible (HTML comment). **L0-clean.**
@@ -531,7 +538,7 @@ does not implement Timing ignores them, but an export MUST keep them (§2.1).
 renderer.** This is the property that makes LFM safe for a host like GitHub to
 render, and safe for an author to write without lock-in.
 
-**Rule for future extensions:** no construct may be added to LFM without a row
+**Rule for future extensions:** a construct MUST NOT be added to LFM without a row
 in the degradation table (§2–§6) stating exactly what an unaware renderer
 shows. If a construct cannot degrade readably, it is rejected or redesigned.
 
@@ -575,8 +582,8 @@ listed.
 
 ## 10. Conformance testing
 
-The shared test cases live in [`spec/conformance/lfm/`](https://github.com/Laticent/lattice/blob/main/spec/conformance/lfm/README.md): small decks, each with the result
-it must produce, in JSON a second implementation can read. Each case names the part it tests (Core, Presentation,
+The shared test cases live in [`spec/conformance/lfm/`](https://github.com/Laticent/lattice/blob/main/spec/conformance/lfm/README.md): small decks, each with its expected
+result, in JSON a second implementation can read. Each case names the part it tests (Core, Presentation,
 Notation, Lens) so a reader runs the cases for the parts it claims. A degradation case pairs a fragment with the
 readable Markdown a Lattice-unaware renderer shows; a structure case pairs a deck with the components, slots, records
 and notes a reader MUST resolve. Which findings a linter emits belong to that linter, so no case pins one. Where
@@ -621,7 +628,7 @@ LFM 1.0 deliberately does **not**:
 ## 13. Governance and license
 
 - **License.** This specification — the prose under `spec/` — is published under
-  **[CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/)**. Anyone may
+  **[CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/)**. Anyone can
   implement LFM (a renderer, a linter, a `remark` plugin) and redistribute the
   spec, with attribution. The Lattice engine's *code* is AGPL-3.0; the spec carries
   its own license because a normative document is a different artifact from the
@@ -635,7 +642,7 @@ LFM 1.0 deliberately does **not**:
   and in a changeset (`.changeset/`). Any change to a normative MUST/MAY requires a version
   bump per §9.
 
-### Document history
+### 13.1 Document history
 
 | Version | Date | Change |
 |---|---|---|

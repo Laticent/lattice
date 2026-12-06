@@ -14,7 +14,7 @@ why now   — The first run of the `docs-scrollbars-windows` platform suite (#33
             `windows-2025` and failed before any test: `bake-newcomer-frame FAILED: ReferenceError: module is not
             defined` at `lib/core/content-policy.js:222`, evaluated by Vite's SSR module runner
             (`/src/lib/playground-engine.ts`). The suite now serves the site built on Linux instead
-            (`E2E_PREBUILT=1`), as the iOS Simulator suites always have. The Laticent desktop app is meant to wrap
+            (`E2E_PREBUILT=1`), as the iOS Simulator suites always have. Lattice Studio Desktop is meant to wrap
             this engine and will be built on Windows too.
 what is known — the same build passes on Linux. On Windows the CommonJS `module.exports` in
             `content-policy.js` is run as ESM by Vite's SSR runner; a path check that matches `/`-separated paths

@@ -122,7 +122,7 @@ describe('the paste gates', () => {
 
 // The corpus: every shipped slide the lock used to hold for one of these now round-trips each construct byte for byte.
 // One test per deck, so a failure names its deck and no test does the whole corpus's round trips: as one test this took
-// 3.6 s alone and 43 s under load, past the 20 s hang guard (followups.d/3367-p1-unit-tests-time-out-under-load.md).
+// 3.6 s alone and 43 s under load, past the 20 s hang guard (engineering/decisions/2026-12-06-studio-unit-tests-under-load.md).
 describe('across the shipped decks', () => {
 	const files = shippedDecks();
 	/** The slides of a deck that carry a modeled construct, with the constructs; tokenizing only, no round trip. */

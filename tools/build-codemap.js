@@ -113,7 +113,6 @@ const FOLDERS = {
   // docs/src/
   'docs/src/test/': 'Shared helpers and stubs for the site unit tests.',
   // docs/src/lib/ folders that are not workspace libraries (those are listed from their package.json)
-  'docs/src/lib/anima/': 'Anima, the motion library: compiles a scene spec into the moves an animated slide plays.',
   'docs/src/lib/code-packages/': 'The code-package door: how the Studio runs a code package a deck uses, sandboxed and only with consent.',
   'docs/src/lib/compose/': "Compose, the Studio's rich-text editor: the whole deck as one editable document, and the commands that edit it.",
   'docs/src/lib/deck-language/': "The source editor's syntax tree, built from the deck model the engine renders with (Segno P4b).",
@@ -122,6 +121,8 @@ const FOLDERS = {
   'docs/src/lib/vetrina-exemplars/': 'Exemplar walkthroughs and a stress battery that prove the Vetrina library on a host other than the Studio.',
   'docs/src/lib/vetrina-narration/': 'The seam that lets a Vetrina walkthrough narrate with Cadenza timing, with no audio needed.',
   // tools/
+  'tools/css-ab/': 'Builds A/B variants of a CLI export, one per CSS speed lever, and checks they render with identical computed styles (2026-12-05 CSS architecture note §2.9).',
+  'tools/css-census/': 'Finds the rules in `dist/lattice.css` that no deck matches and what could produce their classes (`tools/css-census/run.sh`; 2026-12-05 CSS architecture note).',
   'tools/dom-bakeoff/': 'A measured bake-off of HTML parsers against the DOM contract the engine uses.',
   'tools/frame-lab/': 'Renders every component gallery in a frame you can narrow, to see whether it reflows well.',
   'tools/icon-font/': 'The Python step that turns the curated icon drawings into the Lattice Icons font (`npm run icons:font`).',
