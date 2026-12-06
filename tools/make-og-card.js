@@ -73,7 +73,7 @@ p{font:400 23px/1.4 'Outfit',sans-serif;color:${MUTED};margin:0;max-width:30ch}
 .s1{left:104px;top:164px}
 .s2{left:58px;top:288px}
 </style></head><body><div class="card">
-<div class="copy">${lockup}<h1>You tell the story.<br>Lattice designs the deck.</h1><p>Every slide designed to a boardroom standard, so every deck your team sends matches.</p><div class="url">lattice.style</div></div>
+<div class="copy">${lockup}<h1>You tell the story.<br>The room gets it.</h1><p>Write what you mean, like a memo. Lattice designs each slide as you go.</p><div class="url">lattice.style</div></div>
 <div class="stack">${slides}</div>
 </div></body></html>`;
 }

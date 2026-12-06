@@ -110,11 +110,12 @@ format at the end, you don't rewrite the deck to get it.
 
 The formats aren't all equal, and that's deliberate. PDF and HTML carry
 the deck live. The image exports are flat snapshots, and so is the
-PPTX — just a deck of those images. Pixel-faithful, but a
-picture of the slide rather than an editable one. That suits handing a
-slide to someone to drop into their own deck or present from
-PowerPoint. Anything you want to change, you change in the source — the
-one place editing ever happens.
+plain PPTX: a deck of those images, pixel-faithful, a picture of each
+slide. That suits handing a slide to someone to present from
+PowerPoint. When a colleague needs to change the words, switch on
+**Editable text** in the Studio (or pass `--editable` on the command
+line), and the PowerPoint carries real text boxes. Your own changes
+still belong in the source, the one place a deck is kept whole.
 
 Paper is a format too. Nobody asks for it, and the boardroom still
 expects it — the laptop is open, and a printed handout sits on the table
