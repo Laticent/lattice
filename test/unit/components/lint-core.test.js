@@ -465,6 +465,29 @@ describe('lint-core: lintTextWith rules', () => {
     assert.equal(f.severity, 'warning');
   });
 
+  test('kpi-pill-status-row: a pill whose words contradict its row color is a warning', () => {
+    const kpi = (cls, rows) => `${FM}<!-- @meta{${cls}} -->\n\n## Head\n\n${rows.map((r, i) => `${i + 1}. ${i + 1}0%\n   - Metric ${i + 1}\n   - target \`{${r}}\``).join('\n')}\n`;
+    // Briefing colors every row green: "At risk" on row 1 contradicts it.
+    const f = ruleFor(kpi('kpi', ['At risk', 'On plan']), 'kpi-pill-status-row');
+    assert.ok(f, 'At risk on a green row is flagged');
+    assert.equal(f.severity, 'warning');
+    assert.match(f.message, /row 1/);
+    assert.match(f.fix, /attention/);
+    // attention colors row 1 amber: the same words now agree, and On plan there contradicts.
+    assert.equal(ruleFor(kpi('kpi, class=attention', ['At risk', 'On plan']), 'kpi-pill-status-row'), undefined);
+    assert.ok(ruleFor(kpi('kpi, class=attention', ['On plan', 'On plan']), 'kpi-pill-status-row'));
+    // ops alternates amber and green; lead colors row 1 only, so its later rows are never flagged.
+    assert.equal(ruleFor(kpi('kpi, class=ops', ['At risk', 'On plan', 'Breaching', 'On plan']), 'kpi-pill-status-row'), undefined);
+    assert.match(ruleFor(kpi('kpi, class=ops', ['x', 'y', 'On plan']), 'kpi-pill-status-row').message, /row 3/);
+    assert.equal(ruleFor(kpi('kpi, class=lead', ['On plan', 'At risk', 'Breaching']), 'kpi-pill-status-row'), undefined);
+    // Words that name no status, a second pill on a row and a pill in a code fence are left alone.
+    assert.equal(ruleFor(kpi('kpi', ['Board', 'Q3']), 'kpi-pill-status-row'), undefined);
+    const second = `${FM}<!-- @meta{kpi} -->\n\n## Head\n\n1. 10%\n   - Metric \`{On plan}\` \`{At risk}\`\n`;
+    assert.equal(ruleFor(second, 'kpi-pill-status-row'), undefined);
+    const fenced = `${FM}<!-- @meta{kpi} -->\n\n## Head\n\n1. 10%\n   - Metric \`{On plan}\`\n\n\`\`\`md\n1. 9%\n   - \`{At risk}\`\n\`\`\`\n`;
+    assert.equal(ruleFor(fenced, 'kpi-pill-status-row'), undefined);
+  });
+
   test('rule 8 — kpi number item with no nested label is a warning', () => {
     const f = ruleFor(`${FM}<!-- @meta{layout=kpi} -->\n\n1. 73%\n`, 'number-slot-bodyless-item');
     assert.ok(f);

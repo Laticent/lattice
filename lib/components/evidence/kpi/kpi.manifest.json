@@ -149,7 +149,7 @@
   "antiPatterns": [
     {
       "title": "Decorative pills without status semantics",
-      "body": "The pills read as status, not freeform tags. Status color is assigned by each KPI's row position within the modifier — the engine never reads the pill text — so reserve them for the status vocabulary the position implies (`On plan`, `At risk`, `Breaching`, `Compliant`, `Remediating`). Arbitrary labels land a color that has nothing to do with the words."
+      "body": "The pills read as status, not freeform tags. Status color is assigned by each KPI's row position within the modifier — the engine never reads the pill text — so reserve them for the status vocabulary the position implies (`On plan`, `At risk`, `Breaching`, `Compliant`, `Remediating`). Arbitrary labels land a color that has nothing to do with the words. `lattice lint` warns when a pill's words contradict its row's color (`kpi-pill-status-row`)."
     },
     {
       "title": "A fifth metric — or a fourth that is not terse",

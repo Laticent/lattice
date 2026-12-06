@@ -30,23 +30,23 @@ Prepared for the Northwind Analytics board of directors.
 
 ---
 
-<!-- @meta{layout=kpi} -->
+<!-- @meta{layout=kpi, class=attention} -->
 
 
-## Revenue ahead of plan; payback is slipping.
+## Payback is slipping; revenue is ahead of plan.
 
-1. $48.6M
-   - ARR
-   - plan $47.4M · +31% YoY `{Ahead}` `{Audited}`
-2. 118%
-   - Net dollar retention
-   - flat QoQ `{On plan}`
-3. 74%
-   - Gross margin
-   - +2pp QoQ `{Ahead}`
-4. 19 mo
+1. 19 mo
    - CAC payback
    - target 14 mo · +4 mo QoQ `{Behind}`
+2. $48.6M
+   - ARR
+   - audited · +31% YoY `{Ahead}`
+3. 118%
+   - Net dollar retention
+   - flat QoQ `{On plan}`
+4. 74%
+   - Gross margin
+   - +2pp QoQ `{Ahead}`
 
 <!-- @note{Speaker note, never narrated: if asked about the audit, the Q3 numbers were reviewed by
 Hartley & Stone on 9 October; the management letter had no findings.} -->
