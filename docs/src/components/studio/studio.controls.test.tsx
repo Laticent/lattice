@@ -67,7 +67,7 @@ afterEach(() => {
 // 6 s and the New slide door's "Added before/after" note (`addedNote`) after 1.8 s, both on real timers. A test that
 // reads a note, or its Undo, a few clicks after the op that wrote it then passed or failed on the machine's speed: a
 // loaded run spent the 1.8 s and found no note, and an "the Undo is gone" check could pass because the timer, not the
-// rule it tests, removed it (HARD RULE #32, followups.d/3367-p1 G4). With those two timers dropped, a note stays until
+// rule it tests, removed it (HARD RULE #32, engineering/decisions/2026-12-06-studio-unit-tests-under-load.md, G4). With those two timers dropped, a note stays until
 // the next action replaces it, which is the behavior these tests are about. The filter matches the delay AND the
 // caller, so every other timer runs. No test here checks the fade itself.
 const NOTE_FADE_MS = new Set([6000, 1800]);

@@ -1,6 +1,6 @@
 import { type ByRoleOptions, waitFor, type waitForOptions, within } from '@testing-library/react';
 
-// Scoped waits for whole-Studio tests (followups.d/3367 G1, #3843).
+// Scoped waits for whole-Studio tests (engineering/decisions/2026-12-06-studio-unit-tests-under-load.md, #3843).
 //
 // `screen.findByRole` re-runs its query on every DOM mutation until it matches, and each run works out the role, and
 // for every match the accessible name and visibility, of every element on the page. While the Studio renders, that
@@ -25,6 +25,8 @@ export const REGION = {
 	editor: '#studio-pane-editor',
 	/** The preview pane: the live preview, the slide navigator, New slide. */
 	preview: '#studio-pane-preview',
+	/** The Library pane: saved themes, components and decks. */
+	library: '#studio-library',
 	/** The assistant pane: the Coach card, Mastro's chat, the reader-view review. */
 	assistant: '#studio-assistant',
 	/** The settings dock: its header (search, reset, layout toggles), section tabs and sections. */
