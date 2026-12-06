@@ -134,7 +134,7 @@ describe('studio-store — deck index', () => {
 		// A saved index from before the welcome deck existed (no `welcome`, no flag).
 		localStorage.setItem('lattice-studio-deck-index', JSON.stringify([
 			{ id: 'q3-board', title: 'Q3 Board Review', builtin: true },
-			{ id: 'product-strategy', title: 'FY26 Product Strategy', builtin: true },
+			{ id: 'product-strategy', title: 'FY27 Product Strategy', builtin: true },
 		]));
 		const ids = loadDeckList().map((d) => d.id);
 		// Welcome is appended (last) — it does not hijack index[0] (the active deck).

@@ -53,35 +53,42 @@ export const DECKS: StudioDeck[] = [
 	},
 	{
 		// A board pack for a fictional company (Alder Systems), so the Studio shows Lattice on a
-		// real job: a KPI read, revenue against plan, an ARR bridge, a funnel, and one ask. The
+		// real job: a KPI read, revenue against plan, an ARR bridge, a funnel, and one ask (the FY27 strategy deck is its plan). The
 		// numbers reconcile: monthly revenue tracks ARR (Sep $4.0M ≈ $48.2M / 12), the bridge sums
 		// from $43.1M to $48.2M, Q3 revenue is $11.7M against an $11.1M plan, and 61% of the
-		// 4,200 trials never activate. Its own theme (ardesia) and finish show a deck that is not
+		// 4,200 trials do not activate in 14 days. Its own theme (ardesia) and finish show a deck that is not
 		// the Studio default.
 		id: 'q3-board',
 		title: 'Q3 Board Review',
 		slides: [
 			`---\ntheme: ardesia\nfinish: ledger\nvenue: huddle\n---\n\n<!-- @meta{title} -->\n\n# Q3 Board Review\n\n\`Alder Systems · Board · October 2026\`\n\nAhead of plan on revenue. Behind on churn. One ask.`,
-			`<!-- @meta{agenda} -->\n\n## What this review covers.\n\n1. The quarter in three numbers\n2. Revenue against plan\n3. Where the new ARR came from\n4. Where trials leak\n5. The ask: fund onboarding`,
 			// `attention` puts the off-plan metric in the hero tile in warn color: a kpi row's pill
 			// color comes from its position, never its words, so the miss leads.
-			`<!-- @meta{kpi, class=attention} -->\n\n\`Q3 2026 · against plan\`\n\n## Revenue ahead. Churn is the number to watch.\n\n1. 2.4%\n   - Logo churn\n   - target under 2.0% \`{At risk}\`\n2. $11.7M\n   - Revenue\n   - plan $11.1M · +5% \`{On plan}\`\n3. 118%\n   - Net revenue retention\n   - target 115% \`{On plan}\``,
-			`<!-- @meta{line} -->\n\n\`Monthly revenue · $M\`\n\n## Revenue has run ahead of plan since March.\n\n- Jan\n  - Plan \`$3.2M\`\n  - Actual \`$3.1M\`\n- Feb\n  - Plan \`$3.2M\`\n  - Actual \`$3.2M\`\n- Mar\n  - Plan \`$3.2M\`\n  - Actual \`$3.3M\`\n- Apr\n  - Plan \`$3.3M\`\n  - Actual \`$3.4M\`\n- May\n  - Plan \`$3.4M\`\n  - Actual \`$3.5M\`\n- Jun\n  - Plan \`$3.5M\`\n  - Actual \`$3.6M\`\n- Jul\n  - Plan \`$3.6M\`\n  - Actual \`$3.8M\`\n- Aug\n  - Plan \`$3.7M\`\n  - Actual \`$3.9M\`\n- Sep\n  - Plan \`$3.8M\`\n  - Actual \`$4.0M\``,
+			`<!-- @meta{kpi, class=attention} -->\n\n\`Q3 2026 · against plan\`\n\n## Revenue ahead. Churn is the number to watch.\n\n1. 2.4%\n   - Quarterly logo churn\n   - target under 2.0% \`{At risk}\`\n2. $11.7M\n   - Revenue\n   - plan $11.1M · +5% \`{On plan}\`\n3. 118%\n   - Net revenue retention\n   - target 115% \`{On plan}\``,
+			`<!-- @meta{line} -->\n\n\`Monthly revenue · $M\`\n\n## Revenue has beaten plan every month since March.\n\n- Jan\n  - Plan \`$3.2M\`\n  - Actual \`$3.1M\`\n- Feb\n  - Plan \`$3.2M\`\n  - Actual \`$3.2M\`\n- Mar\n  - Plan \`$3.2M\`\n  - Actual \`$3.3M\`\n- Apr\n  - Plan \`$3.3M\`\n  - Actual \`$3.4M\`\n- May\n  - Plan \`$3.4M\`\n  - Actual \`$3.5M\`\n- Jun\n  - Plan \`$3.5M\`\n  - Actual \`$3.6M\`\n- Jul\n  - Plan \`$3.6M\`\n  - Actual \`$3.8M\`\n- Aug\n  - Plan \`$3.7M\`\n  - Actual \`$3.9M\`\n- Sep\n  - Plan \`$3.8M\`\n  - Actual \`$4.0M\``,
 			`<!-- @meta{waterfall, class=zoom} -->\n\n\`ARR bridge · Q2 to Q3\`\n\n## Expansion added more ARR than new customers did.\n\n- Q2 close \`$43.1M\`\n- New customers \`+$3.2M\`\n- Expansion \`+$3.6M\`\n- Contraction \`-$0.6M\`\n- Churn \`-$1.1M\`\n- Q3 close \`$48.2M\``,
-			`<!-- @meta{funnel} -->\n\n\`Q3 trial cohort\`\n\n## Activation is where trials leak.\n\n- Trials started \`4,200\`\n- Activated in 14 days \`1,640\`\n- Converted to paid \`610\`\n- Chose an annual plan \`180\``,
-			`<!-- @meta{decision} -->\n\n\`The ask\`\n\n## Approve $2.4M to fix onboarding in Q4.\n\n- The leak\n  - 61% of trials never activate, and most churn starts there.\n- The plan\n  - Guided setup and two onboarding leads, live by November.\n- The payback\n  - Five more points of activation repay it in about six quarters.`,
+			`<!-- @meta{funnel} -->\n\n\`Q3 trial cohort\`\n\n## Activation is where trials leak.\n\n- Trials started \`4,200\`\n- Activated in 14 days \`1,640\`\n- Converted to paid \`610\``,
+			`<!-- @meta{decision} -->\n\n\`The ask\`\n\n## Approve $2.4M over FY27 to fix onboarding.\n\n- The leak\n  - 61% of trials don't activate in their first 14 days.\n- The plan\n  - Guided setup and two onboarding leads, piloting in Q1.\n- The payback\n  - Five more points of activation is about 78 more customers a quarter. Repaid in about six quarters.`,
 			`<!-- @meta{closing} -->\n\n## Invest behind activation. Churn follows.\n\n\`Next review · January 2027\``,
 		],
 	},
 	{
+		// The plan that follows the Q3 board ask, for the same fictional company: one metric
+		// (activation, 39% today, the Q3 funnel's 1,640 of 4,200), the bets on a quadrant, what
+		// stops to fund them, and a roadmap. Every agenda item has its slide. Its own theme
+		// (laguna) and finish again show a deck that is not the Studio default.
 		id: 'product-strategy',
-		title: 'FY26 Product Strategy',
+		title: 'FY27 Product Strategy',
 		slides: [
-			`<!-- @meta{title} -->\n\n# FY26 Product Strategy\n\n\`Product · FY26\`\n\nThree bets, one platform.`,
-			`<!-- @meta{agenda} -->\n\n## The plan in four moves.\n\n1. Where the leverage is\n2. The three bets\n3. What we stop doing\n4. The one metric that matters`,
-			`<!-- @meta{kpi} -->\n\n\`Leverage · FY26\`\n\n## Where the leverage is\n\n1. 3×\n   - Faster onboarding\n   - target 2× · +50% \`On plan\` \`Product\`\n2. 92%\n   - Gross margin\n   - +4pp YoY \`On plan\` \`Finance\`\n3. 11\n   - Net-new integrations\n   - target 8 · +38% \`On plan\` \`Platform\``,
-			`<!-- @meta{cards-grid} -->\n\n## Three bets, one platform.\n\n- Compose\n  - Author once, present anywhere — Markdown in, boardroom out.\n- Reader\n  - Meet the audience where they are: deck, summary, or one-pager.\n- Studio\n  - One workspace; no tool-switching between edit, present, and theme.`,
-			`<!-- @meta{closing} -->\n\n## One platform, three bets — shipped this year.\n\n\`Roadmap in the appendix\``,
+			`---\ntheme: laguna\nfinish: strata\nvenue: huddle\n---\n\n<!-- @meta{title} -->\n\n# FY27 Product Strategy\n\n\`Alder Systems · Product · Plan for FY27\`\n\nFix activation first. Then grow from the customers we have.`,
+			`<!-- @meta{agenda} -->\n\n## The plan in four parts.\n\n1. The one metric we will move\n2. Where the bets land\n3. What we stop doing\n4. What ships, quarter by quarter`,
+			`<!-- @meta{big-number} -->\n\n\`The one metric\`\n\n- 50%\n  - of trials activate within 14 days by the end of FY27, up from 39% today.`,
+			// Groups map to quadrants in order (top-left, top-right, bottom-left, bottom-right);
+			// each point's {effort, lift} must fall in its group's quadrant around the 5/5 split.
+			`<!-- @meta{quadrant} -->\n\n\`[{Effort, 0..10, 5}, {Activation lift, 0..10, 5}]\`\n\n## Two big builds and one quick win clear the bar.\n\n- Quick wins\n  - Starter templates \`{3, 7}\`\n  - In-app checklist \`{2, 6}\`\n- Build now\n  - Guided setup \`{6, 9}\`\n  - Data import wizard \`{7, 8}\`\n- Fill-ins\n  - Welcome email series \`{1, 3}\`\n- Not this year\n  - Mobile editor \`{8, 3}\`\n  - Custom branding \`{6, 2}\``,
+			`<!-- @meta{verdict-grid} -->\n\n## We stop two things to fund the one that matters.\n\n- On-prem edition\n  - [ ] Activation\n  - [-] Revenue\n  - [!] Team cost\n  - Stop: six customers, and a full team to maintain.\n- Custom report builder\n  - [ ] Activation\n  - [-] Revenue\n  - [!] Team cost\n  - Stop: 4% of accounts use it.\n- Guided setup\n  - [x] Activation\n  - [x] Revenue\n  - [x] Team cost\n  - Fund it with the two teams we free up.`,
+			`<!-- @meta{roadmap} -->\n\n## What ships, quarter by quarter.\n\n| Workstream | Q1 \`{Jan–Mar}\` | Q2 \`{Apr–Jun}\` | Q3 \`{Jul–Sep}\` | Q4 \`{Oct–Dec}\` |\n| --- | --- | --- | --- | --- |\n| Guided setup | [-] Pilot, 10% of trials | [ ] Every new trial | [ ] Team setup | [ ] Tune |\n| Starter templates | [-] Ten templates | [ ] Thirty, by industry | [ ] Team library | [ ] Tune |\n| Data import | [ ] Design | [ ] Spreadsheets | [ ] Live sources | [ ] Tune |`,
+			`<!-- @meta{closing} -->\n\n## Activation first. Then growth.\n\n\`Next checkpoint · April 2027\``,
 		],
 	},
 ];
