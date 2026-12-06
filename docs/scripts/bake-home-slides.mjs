@@ -156,7 +156,11 @@ async function captureLive(browser, base, palette, mode) {
 			const host = document.querySelector(`[data-bake-id="${id}"]`);
 			const d = host?.querySelector('iframe.live')?.contentDocument;
 			if (!host) return [`${id}: not on the page`];
-			if (!d?.documentElement) return [`${id}: no live frame yet`];
+			// The preview's failure card says why it gave up. The card clears itself if the frame draws later, so it
+			// does not end the wait; it names the reason if the wait runs out. A close screen still blank is waiting
+			// its turn (CloseScreens draws one at a time on the live path), not drawing.
+			const card = host.querySelector('.nacre-failed__text')?.textContent?.trim();
+			if (!d?.documentElement) return [`${id}: no live frame yet${card ? ` (the preview shows "${card}")` : host.querySelector('[data-slide-frame]') ? '' : ' (its preview has not started)'}`];
 			if (d.documentElement.getAttribute('data-lattice-runtime') !== 'loaded') return [`${id}: runtime ${d.documentElement.getAttribute('data-lattice-runtime') ?? 'not started'}`];
 			if (!d.querySelector('section[data-lattice-overflow-marker]')) return [`${id}: the overflow watcher has not marked the slide`];
 			const open = [...d.querySelectorAll('[data-lattice-hydrate]')].filter((h) => h.getAttribute('data-lattice-settle') !== 'rendered');

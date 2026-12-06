@@ -18,7 +18,7 @@ export const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 't
 export function serveDist(dist, port) {
 	return http
 		.createServer((req, res) => {
-			let u = decodeURIComponent(req.url.split('?')[0]).replace(/^\/lattice/, '');
+			let u = decodeURIComponent(req.url.split('?')[0]).replace(/^\/lattice(?=\/|$)/, '');
 			if (u.endsWith('/')) u += 'index.html';
 			if (!path.extname(u)) u += '/index.html';
 			const full = path.join(dist, u);
@@ -33,7 +33,12 @@ export function serveDist(dist, port) {
 					res.writeHead(404);
 					res.end();
 				} else {
-					res.writeHead(200, { 'content-type': MIME[path.extname(u)] || 'application/octet-stream' });
+					// Every file is public and static, and production (GitHub Pages) sends this header on each one. A draw
+					// frame has an opaque origin, so without it every module the frame imports is a blocked CORS fetch: the
+					// draw host marks its kind down and the page draws the figure itself, a path production never takes
+					// (and the race behind #3817's capture mismatch: a frame built before the failure skips the library
+					// preload, one built after carries it).
+					res.writeHead(200, { 'content-type': MIME[path.extname(u)] || 'application/octet-stream', 'access-control-allow-origin': '*' });
 					res.end(d);
 				}
 			});
