@@ -475,32 +475,32 @@ test('the caption crawl plays on the Stage, and not in the console', async ({ pa
 			const x = c / 255;
 			return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
 		};
-		// TWO SERIALIZATIONS, and reading only the first one is how this oracle lied to its
-		// author. Chromium reports a plain color as `rgb(232, 231, 231)` — 0–255 — but the
-		// result of a `color-mix()` as `color(srgb 0.68 0.67 0.67 / 0.45)`, where the channels
-		// are 0–1. A parser that takes "the first three numbers" reads the second form as
-		// near-black and reports 1.12:1 for a line that is plainly legible on screen. The
-		// crawl's read/upcoming lines ARE `color-mix()`, so this is the common case, not an edge.
-		const parse = (v: string) => {
-			const n = (v.match(/-?[\d.]+/g) ?? ['0', '0', '0']).slice(0, 3).map(Number);
-			return v.startsWith('color(') ? n.map((c) => c * 255) : n;
+		// THE BROWSER RESOLVES THE COLOR, not a parser here. Chromium serializes a plain color as `rgb(…)` (0–255), a
+		// `color-mix()` as `color(srgb …)` (0–1), and a relative `oklch(from …)` as `oklch(…)`; a parser that took "the first
+		// three numbers" read the second form as near-black (1.12:1 for a legible line) and the third as NaN. Painting the
+		// color onto a 1px canvas and reading the pixel back gives sRGB 0–255 and its alpha for every syntax.
+		const px = (css: string) => {
+			const c = document.createElement('canvas');
+			c.width = c.height = 1;
+			const g = c.getContext('2d') as CanvasRenderingContext2D;
+			g.clearRect(0, 0, 1, 1);
+			g.fillStyle = css;
+			g.fillRect(0, 0, 1, 1);
+			const d = g.getImageData(0, 0, 1, 1).data;
+			return { rgb: [d[0], d[1], d[2]], a: d[3] / 255 };
 		};
 		const lum = (c: number[]) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
 		// The SPOKEN line specifically. Falling back to "any caption line" would let this pass
 		// by measuring a deliberately faded one, which is the opposite of what it is asking.
 		const line = document.querySelector('.latt-cc-line[data-state="now"]');
 		if (!line) return { ratio: 0, found: false };
-		const a = lum(parse(getComputedStyle(line).color));
+		const a = lum(px(getComputedStyle(line).color).rgb);
 		// AGAINST ITS OWN PLATE. The captions sit ON the slide (owner, 2026-12-05) as the closed-caption plate, so the
 		// letterbox is no longer what the line is read against. The plate is see-through, so it is composited over WHITE:
-		// the worst slide a light caption can sit on, which makes this a floor rather than a guess about the deck.
-		const bg = getComputedStyle(line).backgroundColor;
-		// `color(srgb r g b / a)` or `rgba(r, g, b, a)`; no alpha means opaque. A transparent plate reads as white here,
-		// so a caption that lost its plate fails.
-		const am = bg.match(/\/\s*([\d.]+)\s*\)$/) ?? bg.match(/^rgba\([^)]*,\s*([\d.]+)\s*\)$/);
-		const alpha = am ? Number(am[1]) : 1;
-		const plate = parse(bg).map((c) => c * alpha + 255 * (1 - alpha));
-		const b = lum(plate);
+		// the worst slide a light caption can sit on, which makes this a floor rather than a guess about the deck. A
+		// transparent plate reads as white here, so a caption that lost its plate fails.
+		const bg = px(getComputedStyle(line).backgroundColor);
+		const b = lum(bg.rgb.map((c) => c * bg.a + 255 * (1 - bg.a)));
 		return { ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), found: true };
 	});
 	expect(ink.found, 'no line was marked as the one being spoken — the oracle had nothing to measure').toBe(true);

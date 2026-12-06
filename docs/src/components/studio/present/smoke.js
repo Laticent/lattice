@@ -37,6 +37,8 @@ const TOKENS = `
 --smk-catch: color-mix(in srgb, var(--smk-ink) 24%, transparent);
 --smk-hover: color-mix(in srgb, var(--smk-ink) 12%, transparent);
 --smk-blur: blur(16px) saturate(160%);
+--smk-inset: 16px;
+--smk-ctl: 32px;
 --smk-shadow: 0 10px 30px -10px color-mix(in srgb, var(--bg-inverse) 60%, transparent), 0 2px 8px -2px color-mix(in srgb, var(--bg-inverse) 35%, transparent);
 `;
 
@@ -63,18 +65,32 @@ ${TOP}, ${PILL}, [data-immersive] [data-present-chrome="dock"] .latt-rail, #latt
   color: var(--smk-ink); border-radius: 999px;
 }
 /* The top cluster: a centered thin pill, held clear of the slide's top edge. */
-${TOP}{inset-inline: 0; top: max(12px, env(safe-area-inset-top)); width: max-content; max-width: calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)); margin-inline: auto; padding: 4px; gap: 2px; letter-spacing: .01em;}
+${TOP}{inset-inline: 0; top: calc(var(--smk-inset) + env(safe-area-inset-top)); width: max-content; max-width: calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)); margin-inline: auto; padding: 4px; gap: 2px; letter-spacing: .01em;}
 ${TOP} > [data-smoke="lens"]{flex: none;}
+/* The divider between what a talk uses and what is set once before it (PresentOverlay's top bar order). */
+${TOP} > [data-smoke="sep"]{flex: none; width: 1px; height: 16px; margin-inline: 4px; background: var(--smk-catch);}
 /* The dock: the controls row is the pill, its two groups go flat on it (no glass on glass). */
-[data-immersive] [data-present-chrome="dock"]{padding-bottom: max(12px, env(safe-area-inset-bottom)); gap: 8px;}
+[data-immersive] [data-present-chrome="dock"]{padding-bottom: calc(var(--smk-inset) + env(safe-area-inset-bottom)); padding-top: 0; gap: 0;}
 ${PILL}{width: max-content; max-width: 100%; padding: 4px; gap: 2px; letter-spacing: .01em;}
 [data-immersive] [data-smoke="flat"]{background: transparent; border-color: transparent; box-shadow: none; gap: 2px; padding-block: 0; padding-inline: 2px; opacity: 1;}
 [data-immersive] [data-smoke="pill"] .bg-border{background: var(--smk-catch); margin-inline: 4px;}
 [data-immersive] [data-smoke="pill"] .font-mono{color: var(--smk-ink); padding-inline: 4px 10px;}
-/* The rail rides its own thin capsule under the controls, at the dock's measure. */
-[data-immersive] [data-present-chrome="dock"] .latt-rail{width: min(100%, 640px); margin-inline: auto;}
-[data-immersive] [data-present-chrome="dock"] .latt-rail, #latt-chrome .latt-rail{padding: 7px 14px 8px; gap: 5px;}
+/* THE EDGE LINES (owner, 2026-12-06: controls sit between the top and bottom edge lines). Both pills are built the
+   same way: 4px of pill around 32px controls, so each is exactly 40px tall, and each sits exactly --smk-inset (16px)
+   from its edge of the screen, plus the safe area. The progress rail is not a third pill stacked under the dock: it is
+   a hairline track ON the screen's bottom edge, the way a video player draws its progress, so the bottom inset holds
+   only the dock, exactly as the top inset holds only the top pill. The Stage draws its rail the same way. */
+${TOP}, ${PILL}{min-height: calc(var(--smk-ctl) + 8px); align-items: center;}
+[data-immersive] [data-present-chrome="dock"] .latt-rail{left: calc(50% - 50vw); right: calc(50% - 50vw);}
+#latt-chrome .latt-rail{left: 0; right: 0;}
+[data-immersive] [data-present-chrome="dock"] .latt-rail, #latt-chrome .latt-rail{position: absolute; bottom: 0; width: auto; margin: 0; padding: 0; gap: 0; border-radius: 0; background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;}
+:is([data-immersive] [data-present-chrome="dock"], #latt-chrome) .latt-rail-title{display: none;}
+:is([data-immersive] [data-present-chrome="dock"], #latt-chrome) .latt-rail-track, :is([data-immersive] [data-present-chrome="dock"], #latt-chrome) .latt-rail-segs{gap: 2px;}
 /* Every control on smoke: a ghost at rest, the accent on a solid chip when on. */
+/* ONE CONTROL SIZE: every control 32px tall, 16px icons, 13px labels; an icon-only control is a 32px square. */
+${CHROME} button:not(.latt-rail-seg){min-height: var(--smk-ctl); min-width: var(--smk-ctl); padding-block: 0; padding-inline: 10px; font-size: 13px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px;}
+${CHROME} button:not(.latt-rail-seg):has(> svg:only-child){padding-inline: 0; width: var(--smk-ctl); height: var(--smk-ctl);}
+${CHROME} button:not(.latt-rail-seg) > svg{width: 16px; height: 16px;}
 ${CHROME} button{border-color: transparent; background-color: transparent; color: var(--smk-ink-2); box-shadow: none; transition: transform 120ms ${EASE}, background-color 150ms ${EASE}, color 150ms ${EASE};}
 ${CHROME} button:active:not(:disabled):not(.latt-rail-seg){transform: scale(.97);}
 ${CHROME} :is(button[aria-pressed="true"], button.bg-primary){background-color: var(--smk-acc); color: var(--smk-on);}
@@ -85,14 +101,12 @@ ${CHROME} button:disabled{opacity: .38;}
 @media (hover: hover) and (pointer: fine){${CHROME} button:not(:disabled):not([aria-pressed="true"]):not(.bg-primary):not(.latt-rail-seg):hover{background-color: var(--smk-hover); color: var(--smk-ink);}}
 /* The rail's segments are buttons too, but they are a 4px track with their own hit area (.latt-rail-hit): the 44px
    rule must not reach them, or the rail swells into a tall empty capsule (measured on a phone). Same reach plus a class. */
-@media (pointer: coarse){${CHROME} button{min-height: 44px; min-width: 44px; justify-content: center;} ${CHROME} button.latt-rail-seg{min-height: 0; min-width: 0;}}
+@media (pointer: coarse){${SURFACES}{--smk-ctl: 44px;}}
 /* The rail on smoke, in Present and on the Stage. */
 :is([data-immersive] [data-present-chrome="dock"], #latt-chrome) .latt-rail-title{color: var(--smk-ink-2); letter-spacing: .18em;}
-:is([data-immersive] [data-present-chrome="dock"], #latt-chrome) .latt-rail-fill[data-tier="track"]{background: color-mix(in srgb, var(--smk-ink) 20%, transparent) !important;}
-:is([data-immersive] [data-present-chrome="dock"], #latt-chrome) .latt-rail-seg[aria-current="step"] .latt-rail-fill[data-tier="track"]{background: color-mix(in srgb, var(--smk-ink) 30%, transparent) !important;}
-:is([data-immersive] [data-present-chrome="dock"], #latt-chrome) :is(.latt-rail-fill, .latt-rail-run, .latt-rail-head, .latt-rail-seg){height: 4px;}
-/* On the Stage the rail keeps the caption's measure, so the two read as one family. */
-#latt-chrome .latt-rail{width: min(1180px, 72%); margin-inline: auto;}
+:is([data-immersive] [data-present-chrome="dock"], #latt-chrome) .latt-rail-fill[data-tier="track"]{background: var(--smk-bg) !important;}
+:is([data-immersive] [data-present-chrome="dock"], #latt-chrome) .latt-rail-seg[aria-current="step"] .latt-rail-fill[data-tier="track"]{background: color-mix(in srgb, var(--smk-tint) 92%, var(--smk-ink)) !important;}
+:is([data-immersive] [data-present-chrome="dock"], #latt-chrome) :is(.latt-rail-fill, .latt-rail-run, .latt-rail-head, .latt-rail-seg){height: 3px; border-radius: 0;}
 /* The caption plate: the same smoke, the same edge. The band lets the plate's shadow out. */
 .latt-cc-over .latt-cc-band, .latt-cc-over .latt-cc{overflow: visible;}
 .latt-cc-over .latt-cc-line[data-state="now"]{color: var(--smk-ink); background: var(--smk-bg); box-shadow: inset 0 0 0 1px var(--smk-edge), var(--smk-shadow); border-radius: 1.1em; padding: .18em .6em; font-weight: 600; letter-spacing: .005em;}
@@ -108,4 +122,10 @@ ${TOP}.opacity-0, [data-immersive] [data-present-chrome="dock"] > div.opacity-0{
 /* Reduced transparency: near-solid, no blur. More contrast: solid, full ink, a strong edge. */
 @media (prefers-reduced-transparency: reduce){${SURFACES}{--smk-bg: color-mix(in srgb, var(--smk-tint) 96%, transparent); --smk-blur: none;}}
 @media (prefers-contrast: more){${SURFACES}{--smk-bg: var(--smk-tint); --smk-ink-2: var(--smk-ink); --smk-edge: color-mix(in srgb, var(--smk-ink) 70%, transparent); --smk-blur: none;}}
+/* ON AND OFF WITHOUT COLOR (WCAG 1.4.1; owner, 2026-12-06). Every Present toggle draws a small dot before its label:
+   a ring when off, filled when on. The shape carries the state, so it reads for a viewer who cannot tell the two
+   colors apart and in a grayscale capture; aria-pressed carries it for a screen reader. Drawn, never a typed glyph
+   (HARD RULE #29). Docked and immersive alike. */
+[data-present-chrome] button[aria-pressed]::before{content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px currentColor; order: -1;}
+[data-present-chrome] button[aria-pressed="true"]::before{background: currentColor;}
 `;

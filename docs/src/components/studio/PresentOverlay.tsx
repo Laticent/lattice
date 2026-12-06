@@ -2859,7 +2859,8 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			    opener out, which is the literal string `DOC_ASSEMBLER_MARKER` matches — so
 			    a comment explaining why the gate stays quiet was itself enough to make it
 			    fire. These gates are text matchers over the source; prose is source. */}
-			<style>{STAGE_CHROME_CSS + SMOKE_CSS}</style>
+			<style>{STAGE_CHROME_CSS}</style>
+			<style>{SMOKE_CSS}</style>
 			{/* THE PORTALS. Same-origin, so the room's caption crawl and progress rail are the
 			    console's own React subtree rendered into two empty hosts in the Stage document.
 			    They are torn down with the window: `stageHost` goes null on `{stage:'closed'}`,
@@ -2945,11 +2946,6 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 						{followable ? `Following ${follow.by}` : `${follow.by} is on a view this deck can't show`}
 					</span>
 				))}
-				{/* Lens switch — the shared LensPicker (same widget as the editor's preview
-				    header), centered. Was a horizontally-scrolling chip row that clipped. */}
-				<div data-smoke="lens" className="flex min-w-0 flex-1 justify-center">
-					<LensPicker value={lens} onChange={pickLens} count={count} total={slides.length} align="center" lenses={lensEntries} menuClassName="bg-card shadow-xl" />
-				</div>
 				{/* Only surfaced while zoomed — the way back to fit for a presenter who
 				    pinched to make a point and now needs the whole slide again. A pinch-in
 				    also returns to fit; this is the one-tap version, and the only route on a
@@ -2957,25 +2953,11 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 				{zoomed && (
 					<Tip label="Reset zoom to fit"><button ref={zoomBadgeRef} type="button" onClick={() => zoomRef.current?.reset()} aria-label={`Reset zoom to fit — currently ${Math.round(zoomScaleRef.current * 100)}%`} className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--accent)] bg-[var(--accent-soft)] px-2.5 py-1.5 text-[12px] font-semibold text-[var(--accent)] sm:text-[13px]"><Minimize2 className="size-4" />{`${Math.round(zoomScaleRef.current * 100)}%`}</button></Tip>
 				)}
-				<DropdownMenu>
-					<Tip label="Venue — the room size, for this showing only">
-						<DropdownMenuTrigger asChild>
-							<button type="button" aria-label={`Venue: ${venueOption(shownVenue ?? defaultVenue(venueFamily), venueFamily)?.label ?? 'Default'}`} className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[12px] font-semibold sm:text-[13px]', venuePick !== undefined && venuePick !== authoredVenue ? ON_PILL : 'border-border text-muted-foreground hover:text-foreground')}><Users className="size-4" /><span className="hidden md:inline">{venueOption(shownVenue ?? defaultVenue(venueFamily), venueFamily)?.label ?? 'Venue'}</span></button>
-						</DropdownMenuTrigger>
-					</Tip>
-					<DropdownMenuContent align="end" className="w-60 bg-card shadow-xl">
-						<DropdownMenuLabel className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Venue · this showing</DropdownMenuLabel>
-						<DropdownMenuItem onSelect={() => setVenuePick(null)}>Default<span className="ml-2 text-muted-foreground">{venueFamily === 'wide' ? 'designed size' : 'phone'}</span>{shownVenue === null && <Check className="ml-auto size-3.5 text-[var(--accent)]" />}</DropdownMenuItem>
-						{venueOptionsFor(venueFamily).map((v) => (
-							<DropdownMenuItem key={v.value} onSelect={() => setVenuePick(v.value)} className="gap-2">
-								<span className="flex min-w-0 flex-col"><span>{v.label} · {v.scale}x{authoredVenue === v.value ? ' (deck)' : ''}</span><span className="text-[11px] text-muted-foreground">{v.who}</span></span>
-								{shownVenue === v.value && <Check className="ml-auto size-3.5 shrink-0 text-[var(--accent)]" />}
-							</DropdownMenuItem>
-						))}
-					</DropdownMenuContent>
-				</DropdownMenu>
+				{/* THE ORDER IS BY HOW OFTEN A PRESENTER REACHES FOR IT (owner, 2026-12-06). Close sits at the far left,
+				    where every window keeps it. Then what a talk uses: Slides (jump), Fullscreen, Stage. Then, past the
+				    divider, what is set once before a talk: Rehearse, the Venue and the Lens. The markup is in this order,
+				    not a CSS `order`, so the keyboard meets the controls in the order the eye does. */}
 				<Tip label="All slides (G) — jump anywhere"><button type="button" onClick={() => setOverviewOpen((v) => !v)} aria-pressed={overviewOpen} aria-label="Slides" className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[12px] font-semibold sm:text-[13px]', overviewOpen ? ON_PILL : 'border-border text-muted-foreground hover:text-foreground')}><Grid2x2 className="size-4" /><span className="hidden md:inline">Slides</span></button></Tip>
-				<button type="button" onClick={toggleRehearse} aria-pressed={rehearse} className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[12px] font-semibold sm:text-[13px]', rehearse ? ON_PILL : 'border-border text-muted-foreground hover:text-foreground')}><Timer className="size-4" /><span className="hidden md:inline">Rehearse</span></button>
 				{/* ONE LADDER FOR THE WHOLE CLUSTER. Slides · Rehearse · Fullscreen · Stage
 				    are all the same pill and all show their label at the SAME breakpoint,
 				    collapsing to bare icons together below it. They used to disagree three ways —
@@ -3018,6 +3000,30 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 						    different control, and it is jarring mid-delivery. One rule, applied to every
 						    toggle on this bar. */}
 						<span className="hidden md:inline">Stage</span></button></Tip>
+				<span aria-hidden="true" data-smoke="sep" className="mx-1 h-5 w-px shrink-0 flex-1 bg-transparent" />
+				<button type="button" onClick={toggleRehearse} aria-pressed={rehearse} className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[12px] font-semibold sm:text-[13px]', rehearse ? ON_PILL : 'border-border text-muted-foreground hover:text-foreground')}><Timer className="size-4" /><span className="hidden md:inline">Rehearse</span></button>
+				<DropdownMenu>
+					<Tip label="Venue — the room size, for this showing only">
+						<DropdownMenuTrigger asChild>
+							<button type="button" aria-label={`Venue: ${venueOption(shownVenue ?? defaultVenue(venueFamily), venueFamily)?.label ?? 'Default'}`} className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[12px] font-semibold sm:text-[13px]', venuePick !== undefined && venuePick !== authoredVenue ? ON_PILL : 'border-border text-muted-foreground hover:text-foreground')}><Users className="size-4" /><span className="hidden md:inline">{venueOption(shownVenue ?? defaultVenue(venueFamily), venueFamily)?.label ?? 'Venue'}</span></button>
+						</DropdownMenuTrigger>
+					</Tip>
+					<DropdownMenuContent align="end" className="w-60 bg-card shadow-xl">
+						<DropdownMenuLabel className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Venue · this showing</DropdownMenuLabel>
+						<DropdownMenuItem onSelect={() => setVenuePick(null)}>Default<span className="ml-2 text-muted-foreground">{venueFamily === 'wide' ? 'designed size' : 'phone'}</span>{shownVenue === null && <Check className="ml-auto size-3.5 text-[var(--accent)]" />}</DropdownMenuItem>
+						{venueOptionsFor(venueFamily).map((v) => (
+							<DropdownMenuItem key={v.value} onSelect={() => setVenuePick(v.value)} className="gap-2">
+								<span className="flex min-w-0 flex-col"><span>{v.label} · {v.scale}x{authoredVenue === v.value ? ' (deck)' : ''}</span><span className="text-[11px] text-muted-foreground">{v.who}</span></span>
+								{shownVenue === v.value && <Check className="ml-auto size-3.5 shrink-0 text-[var(--accent)]" />}
+							</DropdownMenuItem>
+						))}
+					</DropdownMenuContent>
+				</DropdownMenu>
+				{/* Lens switch — the shared LensPicker (same widget as the editor's preview
+				    header), centered. Was a horizontally-scrolling chip row that clipped. */}
+				<div data-smoke="lens" className="flex min-w-0 justify-center">
+					<LensPicker value={lens} onChange={pickLens} count={count} total={slides.length} align="center" lenses={lensEntries} menuClassName="bg-card shadow-xl" />
+				</div>
 			</div>
 
 			{/* Slide row. The slide centers in the space above the dock (flex-1 guarantees the
@@ -3282,8 +3288,8 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 							{notesPill && (
 								<Tip label="Speaker notes (N) — what you'll say on this slide"><button type="button" onClick={() => setNotesOpen((v) => !v)} aria-pressed={notesOpen} aria-label="Speaker notes" className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-2 text-[12px] font-semibold', notesOpen ? ON_PILL : 'border-border bg-card text-muted-foreground hover:text-foreground')}><StickyNote className="size-3.5" /><span className="hidden sm:inline">Notes</span></button></Tip>
 							)}
-							<Tip label="Rail — show the deck's progress to the room"><button type="button" onClick={() => setRailOn((v) => !v)} aria-pressed={railOn} aria-label={railOn ? 'Progress rail on — turn off to hide it from the room' : 'Progress rail off — turn on to show the room where the deck is'} className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-2 text-[12px] font-semibold', railOn ? ON_PILL : 'border-border bg-card text-muted-foreground hover:text-foreground')}><Rows3 className="size-3.5" /><span className="hidden sm:inline">Rail</span></button></Tip>
 							<Tip label="Guide — point at what is being narrated"><button type="button" onClick={() => setGuideOn((v) => !v)} aria-pressed={guideOn} aria-label={guideOn ? 'Guide on — turn off to stop pointing at the narrated text' : 'Guide off — turn on to point at the narrated text'} className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-2 text-[12px] font-semibold', guideOn ? ON_PILL : 'border-border bg-card text-muted-foreground hover:text-foreground')}><MousePointer2 className="size-3.5" /><span className="hidden sm:inline">Guide</span></button></Tip>
+							<Tip label="Rail — show the deck's progress to the room"><button type="button" onClick={() => setRailOn((v) => !v)} aria-pressed={railOn} aria-label={railOn ? 'Progress rail on — turn off to hide it from the room' : 'Progress rail off — turn on to show the room where the deck is'} className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-2 text-[12px] font-semibold', railOn ? ON_PILL : 'border-border bg-card text-muted-foreground hover:text-foreground')}><Rows3 className="size-3.5" /><span className="hidden sm:inline">Rail</span></button></Tip>
 						</div>
 					)}
 				</div>
