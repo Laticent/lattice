@@ -56,7 +56,9 @@
        waits for the owner's word), and never a PR the owner stopped by name, or with "hold them"
        while it was in the merge question, until a new `merge #N`.
      - **How it merges:** only through `node tools/arm-batch.mjs <N…> --arm` or GitHub's auto-merge, so
-       the queue still builds every PR; a direct or `--admin` merge is refused. The gate's refusal names
+       the queue still builds every PR; a command holding any direct merge (`pulls/N/merge`,
+       `pulls/N/ccr/merge`, `pr merge`) or `--admin` is refused, whatever else it says. Only a PR opened
+       by the owner's account is covered, as in `tools/merge-eligible.mjs`. The gate's refusal names
        every PR it does not cover, so the command center re-runs arm-batch without them.
   6. **`revert #N`** (owner, 2026-12-06): a plain command ("revert #N", "please revert #N", "revert
      #N, the export broke") lets `node tools/revert.mjs N --arm` run; a hedged or reported one ("revert
@@ -83,11 +85,11 @@
      A stop reaches only the session it is typed in; a merge that already landed is undone only by a
      revert.
 
-  A read never counts: a command whose only shell-expanded part sits in a segment whose every method
-  flag is GET (`gh api -X GET search/issues -f q=… --jq '…[]'`) passes, whatever it names (owner,
-  2026-12-06: the gate refused read-only searches for holding "merged"). A literal merge path is caught
-  in any segment, and a command with a shell comment, curl's `--next` or config file, or a method flag
-  inside quotes gets no exemption.
+  The gate counts a shell expansion only where the shell makes one: nothing inside single quotes, and only
+  `$` and backticks inside double quotes. So a read like `gh api -X GET search/issues -f q="is:merged"
+  --jq '.items[]'` passes (owner, 2026-12-06: the gate refused read-only searches for holding "merged"
+  beside a `[`). The gate never guesses a method from text: a GET with a method the shell supplies (`$A
+  $B`, `$(…)`) is unreadable and refused, as before.
 
   On Bash the gate reads the PRs from `repos/<owner>/<repo>/pulls/<N>/merge`,
   `…/auto_merge` or `node tools/arm-batch.mjs <N…> --arm`, and every PR named must be approved.

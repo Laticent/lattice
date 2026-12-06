@@ -22,7 +22,7 @@
  *      "don't merge them" takes back the approvals before it (`revocations`). A new word approves again.
  * Workflow 1.0 (owner, 2026-12-06):
  *   6. A hedge, a delay or a report approves nothing ("maybe merge #N", "merge #N later", "merge #N jk",
- *      "the merge #N failed"); a read-only GitHub call (every method GET) never counts as a merge.
+ *      "the merge #N failed"); text in single quotes is never read as a shell expansion (`shellExpandable`).
  *   7. `afk` is a standing "merge all very high" until `back`, a full stop or 12 hours: a PR arms through
  *      arm-batch when its newest 🚦 card passes tools/merge-eligible.mjs's card rules: the owner's account,
  *      unedited, VERY HIGH, MERGE, graded by a checker, naming the current head (`afkSince`, `afkCardReason`).
@@ -433,26 +433,41 @@ function asRun(command) {
   }
 }
 
+/**
+ * The parts of a command the shell can expand: single-quoted text is dropped (the shell expands nothing
+ * there), and double-quoted text keeps only `$` and backticks (a glob or brace list is literal there). So
+ * a read like `gh api -X GET search/issues -f q="… is:merged" --jq '.items[]'` is not an expansion (owner,
+ * 2026-12-06: the gate refused read-only searches for holding "merged" beside a `[`). An unclosed quote
+ * keeps the rest as it is, so the gate errs toward refusing.
+ */
+function shellExpandable(raw) {
+  let out = '';
+  let q = '';
+  for (const ch of raw) {
+    if (q === "'") {
+      if (ch === "'") q = '';
+      continue;
+    }
+    if (q === '"') {
+      if (ch === '"') q = '';
+      else if (ch === '$' || ch === '`') out += ch;
+      else out += ' ';
+      continue;
+    }
+    if (ch === "'" || ch === '"') {
+      q = ch;
+      continue;
+    }
+    out += ch;
+  }
+  // An unclosed quote: the shell would not run it; read the raw text instead.
+  return q ? raw : out;
+}
+
 /** Anything the shell expands at run time: a variable, a substitution, `$'…'`, a brace list, a glob, xargs. */
 const EXPANSION = /[$`*?[]|\{(?!owner\}|repo\})[^}]*\}|\bxargs\b/;
 /** A call that writes to GitHub's API. */
 const API_CALL = /\bgh\s+api\b|\bcurl\b|\bwget\b|api\.github\.com/;
-/**
- * The command without its read-only segments: a segment (split on ; & | and newlines) whose every method
- * flag is GET reads, whatever body flags it carries (`gh api -X GET search/issues -f q=...` turns -f into a
- * query). A merge needs PUT, so a GET never merges. A segment with any other method, or no method flag at
- * all, stays (owner, 2026-12-06, Workflow 1.0: the gate refused read-only searches for holding "merged").
- */
-function writable(c) {
-  const METHOD = /(?:^|\s)-[A-Za-z]*X\s*=?\s*(\S+)|--method[\s=]*(\S+)|--request[\s=]*(\S+)/gi;
-  return c
-    .split(/[;&|\n]+/)
-    .filter((seg) => {
-      const methods = [...seg.matchAll(METHOD)].map((m) => m[1] || m[2] || m[3]);
-      return !(methods.length && methods.every((x) => /^GET$/i.test(x)));
-    })
-    .join('\n');
-}
 
 /**
  * The PRs a Bash command merges or arms, as { prs, repo }, or null when it merges nothing. Every
@@ -471,7 +486,7 @@ export function bashMerges(command) {
   const prs = [];
   let unreadable = false;
   let merges = false;
-  const expands = EXPANSION.test(raw.replace(/\$\{?CLAUDE_PROJECT_DIR\}?/g, ''));
+  const expands = EXPANSION.test(shellExpandable(raw).replace(/\$\{?CLAUDE_PROJECT_DIR\}?/g, ''));
   // arm-batch, however spelled: `batch` survives a glob, a quote or an expansion inside the name.
   if (/batch|arm-/i.test(c)) {
     if (expands && /--ar\W*m/i.test(c)) {
@@ -497,10 +512,6 @@ export function bashMerges(command) {
     if (!nums.length) unreadable = true;
     prs.push(...nums);
   }
-  // A read-only segment is left out only of the expansion check below, and only when nothing in the raw
-  // command could fake a GET: a shell comment, curl's --next or config file, or a method flag in quotes.
-  const risky = /(?:^|\s)#|--next\b|(?:^|\s)-K\b|--config\b|["'][^"']*(?:-[A-Za-z]*X|--method|--request)[^"']*["']/.test(raw);
-  const w = risky ? c : writable(c);
   if (API_CALL.test(c) && WRITE.test(c)) {
     for (const m of c.matchAll(ENDPOINT)) {
       merges = true;
@@ -512,7 +523,7 @@ export function bashMerges(command) {
   // An expansion in a WRITE-shaped command that names a PR path, a merge, a ccr endpoint or an arm: its
   // method, binary or path is only known at run time, so the gate cannot read it. A read (`--jq '[...]'`,
   // the command center's `node tools/merge-question.mjs '[{...}]'`) has no write flag and passes.
-  if (expands && WRITE_SHAPED.test(w) && /pul|ccr|merg|arm-|batch|rev/i.test(c) && !/^\s*git\s/.test(c)) {
+  if (expands && WRITE_SHAPED.test(c) && /pul|ccr|merg|arm-|batch|rev/i.test(c) && !/^\s*git\s/.test(c)) {
     merges = true;
     unreadable = true;
   }
@@ -572,7 +583,7 @@ export function decide(input, rows, pushedAt, newestCard = () => null, now = Dat
   const cmd = ti.command || '';
   const armsOnly =
     input.tool_name === 'Bash'
-      ? /arm-batch|auto_merge/.test(cmd) && !/--admin\b|pulls\/\d+\/merge\b|\bpr\s+merge\b/.test(cmd)
+      ? /arm-batch|auto_merge/.test(cmd) && !/--admin\b|pulls\/\d+\/(?:ccr\/)?merge\b|\bpr\s+merge\b/.test(asRun(cmd))
       : /enable_pr_auto_merge/.test(input.tool_name || '');
   const uncovered = [];
   for (const pr of prs) {
@@ -661,6 +672,7 @@ export function cardField(body, name) {
  */
 export function afkCardReason(facts, pr) {
   if (facts.bot) return `#${pr} is a bot's PR, which waits for the owner's word`;
+  if (facts.author !== undefined && !OWNER_LOGINS.includes(facts.author)) return `#${pr} was opened by ${facts.author}, not the owner's account`;
   const cards = (facts.comments || []).filter((c) => new RegExp(`🚦 Pre-merge — #${pr}\\b`).test(c.body || ''));
   const card = cards[cards.length - 1];
   if (!card) return `#${pr} has no 🚦 card`;
@@ -701,7 +713,7 @@ function afkRefusal(repo, pr, rows, newestCard) {
 
 /** afkCardReason's facts from GitHub. Throws when GitHub cannot say, or a PR has too many comments to read. */
 function githubNewestCard(repo, pr) {
-  const [type, head] = gh(`repos/${repo}/pulls/${pr}`, '[.user.type, .head.sha] | @tsv').split('\t');
+  const [type, head, author] = gh(`repos/${repo}/pulls/${pr}`, '[.user.type, .head.sha, .user.login] | @tsv').split('\t');
   const comments = [];
   for (let page = 1; ; page++) {
     if (page > 20) throw new Error(`#${pr} has more than 2000 comments`);
@@ -709,7 +721,7 @@ function githubNewestCard(repo, pr) {
     comments.push(...got);
     if (got.length < 100) break;
   }
-  return { bot: type === 'Bot', head, comments };
+  return { bot: type === 'Bot', head, author, comments };
 }
 
 /** One `gh api` read, parsed. Throws on failure. */

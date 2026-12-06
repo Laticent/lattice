@@ -165,3 +165,23 @@ test('a named or group stop holds against afk until a new merge word, even when 
   const rows = [typed('afk', '2026-12-06T09:00:00.000Z'), q, answered, typed('hold them', '2026-12-06T09:20:00.000Z')];
   assert.match(g.decide(arm(3811), rows, pushedBefore, byPr, NOW), /stopped/);
 });
+
+test('a method the shell supplies is never read as GET (card grader, 2026-12-06)', () => {
+  for (const c of [
+    `A=-X; B=PUT; gh api -X GET repos/o/r/pulls/1234/${M} $A $B`,
+    `gh api -X GET repos/o/r/pulls/1234/${M} $(echo -X; echo PUT)`,
+    `gh api -X GET repos/o/r/pulls/1234/${M} -f "q=$X"`,
+  ]) assert.deepEqual(g.bashMerges(c)?.prs, [], c);
+  // Quoted text the shell never expands is not an expansion: a jq filter or a search phrase.
+  assert.equal(g.bashMerges(`gh api -X GET search/issues -f q='is:${M}d [x]' --jq '[.items[] | .number]'`), null);
+});
+
+test('afk refuses a direct merge however the command is dressed, and a PR the owner did not open', () => {
+  const rows = [typed('afk', '2026-12-06T09:00:00.000Z')];
+  const byPr = (_repo, pr) => ({ bot: false, author: 'saden1', head: HEAD, comments: [comment(cardBody(pr))] });
+  for (const c of [`gh api -X PUT repos/o/r/pulls/3811/ccr/${M} -f note=auto_merge`, `echo auto_merge; gh api -X PUT repos/o/r/pulls/3811/ccr/${M}`]) {
+    assert.match(g.decide(bash(c), rows, pushedBefore, byPr, NOW), /arm-batch/, c);
+  }
+  const other = (_repo, pr) => ({ bot: false, author: 'someone', head: HEAD, comments: [comment(cardBody(pr))] });
+  assert.match(g.decide(arm(3811), rows, pushedBefore, other, NOW), /not the owner's account/);
+});
