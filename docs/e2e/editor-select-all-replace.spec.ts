@@ -1,0 +1,82 @@
+// SELECT ALL, THEN TYPE, LEAVES EXACTLY WHAT WAS TYPED. Driven on the real Studio's Source editor.
+//
+// @codemirror/view 6.44 rewrote the reader that turns the browser's own edit back into a document change. When the
+// browser replaces a selection that runs to the end of the deck, it leaves one line holding the typed text and removes
+// the rest, and that line's tile still remembers the lines that used to follow it (`breakAfter`). 6.43 never put a
+// break after the last line it read; 6.44.2 does, so Chromium and WebKit turned "select all, type x" into "x\n"
+// (Firefox edits the DOM differently there, but gains the same stray line on a selection that starts mid-line: the
+// third test). docs/patches/@codemirror+view+6.44.2.patch restores the 6.43 rule for the end of the document only, and
+// docs/patches/README.md says when to drop it.
+//
+// The second test holds the other side of that rule: a selection that stops before the last line keeps the break
+// before the line that follows it.
+import type { Page } from '@playwright/test';
+import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';
+
+/** The Source editor's document and main selection, read from CodeMirror's own state. */
+function editorState(page: Page): Promise<{ doc: string; from: number; to: number } | null> {
+	return page.evaluate(() => {
+		const el = document.querySelector('.cm-content[aria-label="Deck source"]');
+		// biome-ignore lint/suspicious/noExplicitAny: reaching CodeMirror through its DOM handle (as studio-fixture.ts does).
+		const handle = el as any;
+		const view = handle?.cmTile?.root?.view ?? handle?.cmView?.rootView?.view ?? null;
+		if (!view) return null;
+		const { from, to } = view.state.selection.main;
+		return { doc: view.state.doc.toString(), from, to };
+	});
+}
+
+/** Open the Studio on its welcome deck, in Source, with the caret in the editor. Returns the deck as it loaded. */
+async function openSource(page: Page): Promise<string> {
+	await gotoStudio(page);
+	const sourceTab = page.getByRole('button', { name: 'Markdown source', exact: true }).first();
+	if (await sourceTab.isVisible().catch(() => false)) await sourceTab.click();
+	await page.getByLabel('Deck source').click();
+	const before = await editorState(page);
+	if (!before) throw new Error('no CodeMirror view behind `Deck source`');
+	// The case needs a deck of several lines: one line has no break to get wrong.
+	expect(before.doc.split('\n').length).toBeGreaterThan(3);
+	return before.doc;
+}
+
+test('@crosswidth @webkit-phone @gecko select all, then a letter, leaves just the letter', async ({ page }) => {
+	const deck = await openSource(page);
+	await page.keyboard.press('ControlOrMeta+a');
+	// On the iPhone path Ctrl+A is the browser's own select-all, and CodeMirror takes the selection from the DOM a moment
+	// later (studio-fixture.ts `selectAllInEditor`): wait for CodeMirror's state to hold the whole deck before typing.
+	await expect.poll(async () => editorState(page).then((s) => s && `${s.from}..${s.to}`)).toBe(`0..${deck.length}`);
+	await page.keyboard.type('x');
+	await expect.poll(async () => (await editorState(page))?.doc).toBe('x');
+});
+
+test('@crosswidth @webkit-phone @gecko a selection that stops short of the end keeps the line after it', async ({ page }) => {
+	const deck = await openSource(page);
+	await page.keyboard.press('ControlOrMeta+Home');
+	await expect.poll(async () => editorState(page).then((s) => s && `${s.from}..${s.to}`)).toBe('0..0');
+	// Three lines down from the start: the selection ends at the start of line 4, so the break before it is selected.
+	for (let i = 0; i < 3; i++) await page.keyboard.press('Shift+ArrowDown');
+	const lineFour = deck.split('\n').slice(0, 3).join('\n').length + 1;
+	await expect.poll(async () => editorState(page).then((s) => s && `${s.from}..${s.to}`)).toBe(`0..${lineFour}`);
+	await page.keyboard.type('x');
+	await expect.poll(async () => (await editorState(page))?.doc).toBe(`x${deck.slice(lineFour)}`);
+});
+
+// Not only select-all: any selection that runs to the END of the deck takes the same path. Firefox fails this one
+// unpatched (the kept text, the letter, then a stray "\n") although it gets select-all right, so this is the gecko
+// arm's failing case.
+test('@crosswidth @webkit-phone @gecko a selection from mid-line to the end, then a letter, ends at the letter', async ({ page }) => {
+	await openSource(page);
+	// A SHORT deck, every line drawn. On the iPhone path Shift+End is the browser's own selection extend, which stops at
+	// the last line CodeMirror has drawn; on a loaded machine it had drawn only part of the 1,745-character welcome deck
+	// and the selection ended at 613 (5 of 5 at 4 workers). Three short lines hit the same reader path (the review's
+	// harness reproduced it on "ab\ncd\nef").
+	const deck = '# One\n\nTwo three\n\nFour five';
+	await setEditorContent(page, deck);
+	await page.keyboard.press('ControlOrMeta+Home');
+	for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
+	await expect.poll(async () => editorState(page).then((s) => s && `${s.from}..${s.to}`)).toBe('3..3');
+	await page.keyboard.press('Shift+ControlOrMeta+End');
+	await expect.poll(async () => editorState(page).then((s) => s && `${s.from}..${s.to}`)).toBe(`3..${deck.length}`);
+	await page.keyboard.type('x');
+	await expect.poll(async () => (await editorState(page))?.doc).toBe(`${deck.slice(0, 3)}x`);
+});
