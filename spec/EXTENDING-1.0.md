@@ -31,7 +31,7 @@ version, and then only by renaming or removing a construct (§7). Anything a rea
 ## 2. Profiles are parts a reader opts into
 
 A **profile** is a named part of a spec that a reader MAY implement. A profile carries its spec's version: LFM 1.1
-is LFM 1.1 Core and every LFM 1.1 profile. A reader MUST state the spec version and the profiles it implements: "LFM 1.0
+is LFM 1.1 Core and every LFM 1.1 profile. A reader SHOULD state the spec version and the profiles it implements: "LFM 1.0
 Core and Presentation, Diagnostics 1.0". A profile MUST NOT change
 what the core means; it only adds.
 

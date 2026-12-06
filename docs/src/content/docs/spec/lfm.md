@@ -59,7 +59,7 @@ LFM has a **core** every reader implements, and **profiles** a reader opts into
 | **Diagnostics** | findings with stable rule IDs and fixes; specified by the [Diagnostic Protocol](/spec/diagnostics/) | — | a linter, an editor |
 
 A **conformant LFM document** is valid CommonMark + GFM (it degrades, §7) and follows this document's grammar for every
-Lattice construct it uses. A **conformant LFM reader** implements the core and states the profiles it implements, each
+Lattice construct it uses. A **conformant LFM reader** implements the core, and SHOULD state the profiles it implements, each
 with its version: "LFM 1.0 Core + Presentation, Diagnostics 1.0". A **conformant LFM writer** (an editor, an
 export, an upgrade) keeps every key, field, note and fence it does not know, as
 [EXTENDING §5](https://github.com/Laticent/lattice/blob/main/spec/EXTENDING-1.0.md) requires. A search indexer that implements the core alone reads

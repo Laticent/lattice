@@ -96,7 +96,7 @@ writer MUST keep byte for byte (§2).
 
 ## 4. Packages
 
-A deck can use saved packages: a theme, a component, a finish, a motion scene. A writer SHOULD copy each
+A deck can use saved packages: a theme, a component, a finish, a motion scene. A writer MUST copy each
 one the deck uses into `packages/<type>/<name>/`, with the package's own files beneath it, so the
 deck renders on a machine that does not have them. A theme package's CSS is a theme file under
 `spec/THEME-1.0.md`.
@@ -134,7 +134,7 @@ A `.lattice` file is a file from anyone. Before it trusts any part of one, a rea
 ## 6. Conformance
 
 A **writer** is conformant when every file it writes has the two required entries, a manifest that
-§3 describes, and the deck's source byte for byte. A **reader** is conformant when it opens every
+§3 describes, the deck's source byte for byte, and the saved packages the deck uses (§4). A **reader** is conformant when it opens every
 conformant file, returns the source byte for byte with the manifest's fields, and refuses every file
 §5 says to refuse. The shared test cases describe archives entry by entry and say what a reader
 returns or refuses.
