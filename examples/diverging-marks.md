@@ -71,3 +71,20 @@ terms:
 | Public sector | +11.2 | +16.9 | +13.7 | +2.0 | -13.7 | -27.0 | -32.7 | -29.1 | -18.9 | -8.0 | -2.4 | -5.9 |
 | Partners | +19.5 | +20.3 | +13.1 | +2.8 | -4.3 | -3.3 | +6.9 | +23.0 | +38.9 | +48.7 | +49.3 | +42.0 |
 | Self-serve | +17.6 | +15.5 | +4.3 | -12.5 | -28.7 | -38.6 | -39.2 | -32.0 | -22.2 | -16.2 | -18.6 | -30.0 |
+---
+
+<!-- @meta{layout=bar, class=diverging} -->
+
+`Plan sensitivity · operating income · $M`
+
+## Price moves income most, in both directions.
+
+- Price
+  - Downside `-4.2`
+  - Upside `+3.6`
+- Volume
+  - Downside `-2.1`
+  - Upside `+2.8`
+- Mix
+  - Downside `-1.3`
+  - Upside `+0.9`
