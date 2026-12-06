@@ -465,6 +465,26 @@ describe('lint-core: lintTextWith rules', () => {
     assert.equal(f.severity, 'warning');
   });
 
+  test('kpi-fourth-metric-pills: a four-metric briefing kpi warns on a rail row with two pills, and only there', () => {
+    const kpi = (cls, rows) => `${FM}<!-- @meta{${cls}} -->\n\n## Head\n\n${rows.map((r, i) => `${i + 1}. ${i + 1}0%\n   - Metric ${i + 1}\n   - target ${r}`).join('\n')}\n`;
+    const one = '`{On plan}`';
+    const two = '`{On plan}` `{Board}`';
+    const f = ruleFor(kpi('kpi', [one, two, one, one]), 'kpi-fourth-metric-pills');
+    assert.ok(f, 'two pills on rail row 2 of four metrics is flagged');
+    assert.equal(f.severity, 'warning');
+    assert.match(f.message, /Row 2 has 2 pills on one line/);
+    assert.ok(ruleFor(kpi('kpi, class=attention', [one, one, one, two]), 'kpi-fourth-metric-pills'), 'attention shares the rail');
+    // The hero has the width for two; three metrics leave room; other modifiers lay out a grid or a list.
+    assert.equal(ruleFor(kpi('kpi', [two, one, one, one]), 'kpi-fourth-metric-pills'), undefined);
+    assert.equal(ruleFor(kpi('kpi', [one, two, two]), 'kpi-fourth-metric-pills'), undefined);
+    assert.equal(ruleFor(kpi('kpi, class=ops', [one, two, two, two]), 'kpi-fourth-metric-pills'), undefined);
+    assert.equal(ruleFor(kpi('kpi', [one, one, one, one]), 'kpi-fourth-metric-pills'), undefined);
+    // One pill a line is fine however many lines a row has; a portrait deck has no rail beside the hero.
+    assert.equal(ruleFor(kpi('kpi', [one, '`{On plan}`\n   - `{Board}`', one, one]), 'kpi-fourth-metric-pills'), undefined);
+    const story = kpi('kpi', [one, two, one, one]).replace(/^---\n/, '---\nsize: story\n');
+    assert.equal(ruleFor(story, 'kpi-fourth-metric-pills'), undefined);
+  });
+
   test('kpi-pill-status-row: a pill whose words contradict its row color is a warning', () => {
     const kpi = (cls, rows) => `${FM}<!-- @meta{${cls}} -->\n\n## Head\n\n${rows.map((r, i) => `${i + 1}. ${i + 1}0%\n   - Metric ${i + 1}\n   - target \`{${r}}\``).join('\n')}\n`;
     // Briefing colors every row green: "At risk" on row 1 contradicts it.

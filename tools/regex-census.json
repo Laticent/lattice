@@ -2880,6 +2880,7 @@
     "/`\\{([^}`]+)\\}`/": "safe",
     "/`\\{>[^`]*$/": "safe",
     "/`\\{>\\s*\\}`/": "safe",
+    "/`\\{[^}`]+\\}`/g": "safe",
     "/`\\{\\s*(\"?)([^,}`\"]*)\\1[^`]*\\}`/g": {
       "verdict": "unknown",
       "why": "recheck cannot model it: back-reference"

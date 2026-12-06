@@ -12,7 +12,6 @@
   "components": {
     "actors": {
       "surfaces": [
-        "card-row",
         "card-surface",
         "heading"
       ]
@@ -50,7 +49,6 @@
     "cards-grid": {
       "surfaces": [
         "card-rail",
-        "card-row",
         "card-surface",
         "heading"
       ]
@@ -58,7 +56,6 @@
     "cards-stack": {
       "surfaces": [
         "card-rail",
-        "card-row",
         "card-surface",
         "heading"
       ]
@@ -70,7 +67,6 @@
     },
     "citation-card": {
       "surfaces": [
-        "card-row",
         "card-surface",
         "eyebrow",
         "heading"
@@ -84,7 +80,6 @@
     },
     "code": {
       "surfaces": [
-        "card-row",
         "eyebrow",
         "heading"
       ]
@@ -97,7 +92,6 @@
     },
     "columns": {
       "surfaces": [
-        "card-row",
         "card-surface",
         "chart-marks",
         "eyebrow",
@@ -107,7 +101,6 @@
     },
     "compare-code": {
       "surfaces": [
-        "card-row",
         "eyebrow"
       ],
       "inert": [
@@ -116,14 +109,12 @@
     },
     "compare-prose": {
       "surfaces": [
-        "card-row",
         "card-surface",
         "heading"
       ]
     },
     "contact": {
       "surfaces": [
-        "card-row",
         "card-surface"
       ],
       "inert": [
@@ -147,7 +138,6 @@
     },
     "decision": {
       "surfaces": [
-        "card-row",
         "card-surface",
         "heading"
       ]
@@ -195,9 +185,7 @@
       ]
     },
     "gift-card": {
-      "surfaces": [
-        "card-row"
-      ],
+      "surfaces": [],
       "inert": [
         "eyebrow",
         "heading",
@@ -244,7 +232,6 @@
       ],
       "variants": {
         "cards": [
-          "card-row",
           "card-surface"
         ]
       }
@@ -263,7 +250,6 @@
     },
     "kpi": {
       "surfaces": [
-        "card-row",
         "eyebrow",
         "heading"
       ],
@@ -284,14 +270,12 @@
     },
     "list": {
       "surfaces": [
-        "card-row",
         "card-surface",
         "heading"
       ]
     },
     "list-steps": {
       "surfaces": [
-        "card-row",
         "card-surface",
         "heading"
       ]
@@ -324,7 +308,6 @@
     },
     "matrix-2x2": {
       "surfaces": [
-        "card-row",
         "card-surface",
         "heading"
       ]
@@ -367,7 +350,6 @@
     "pricing": {
       "surfaces": [
         "card-rail",
-        "card-row",
         "card-surface",
         "heading"
       ]
@@ -382,12 +364,7 @@
       "surfaces": [
         "eyebrow",
         "heading"
-      ],
-      "variants": {
-        "grid": [
-          "card-row"
-        ]
-      }
+      ]
     },
     "quadrant": {
       "surfaces": [
@@ -417,7 +394,6 @@
     },
     "regulatory-update": {
       "surfaces": [
-        "card-row",
         "card-surface",
         "eyebrow",
         "heading"
@@ -439,7 +415,6 @@
     },
     "rows": {
       "surfaces": [
-        "card-row",
         "heading",
         "table"
       ]
@@ -466,7 +441,6 @@
     },
     "split-compare": {
       "surfaces": [
-        "card-row",
         "card-surface"
       ],
       "inert": [
@@ -475,9 +449,7 @@
       ]
     },
     "split-panel": {
-      "surfaces": [
-        "card-row"
-      ],
+      "surfaces": [],
       "inert": [
         "eyebrow",
         "heading"
@@ -508,7 +480,6 @@
     "stats": {
       "surfaces": [
         "card-rail",
-        "card-row",
         "card-surface",
         "eyebrow",
         "heading"
@@ -516,7 +487,6 @@
     },
     "statute-stack": {
       "surfaces": [
-        "card-row",
         "card-surface",
         "heading"
       ]
@@ -529,7 +499,6 @@
     },
     "team-profile": {
       "surfaces": [
-        "card-row",
         "eyebrow",
         "heading"
       ]
@@ -562,7 +531,6 @@
     "verdict-grid": {
       "surfaces": [
         "card-rail",
-        "card-row",
         "card-surface",
         "heading"
       ]
@@ -584,9 +552,7 @@
       ]
     },
     "wifi": {
-      "surfaces": [
-        "card-row"
-      ],
+      "surfaces": [],
       "inert": [
         "eyebrow",
         "heading",

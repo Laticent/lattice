@@ -43,7 +43,7 @@
           "stats",
           "split across slides"
         ],
-        "note": "a 4th metric needs one pill, no eyebrow, and a one-line title"
+        "note": "a 4th metric needs one pill on each row beside the hero and a one-line title"
       },
       "square": {
         "sweet": 4,
@@ -153,7 +153,7 @@
     },
     {
       "title": "A fifth metric — or a fourth that is not terse",
-      "body": "Three is the allowance at a wide @size; a fourth needs everything terse — one status pill, no eyebrow, a one-line title. A fifth fits at no label length: the export clips it and names the page. Split across slides, or use `stats`, which drops the targets and pills and holds more rows."
+      "body": "Three is the allowance at a wide @size; a fourth fits when each row beside the hero keeps one status pill and the title holds one line (an eyebrow fits; `lattice lint` warns on a second pill, `kpi-fourth-metric-pills`). A fifth fits at no label length: the export clips it and names the page. Split across slides, or use `stats`, which drops the targets and pills and holds more rows."
     },
     {
       "title": "Reaching for attention or lead to carry a fifth metric",

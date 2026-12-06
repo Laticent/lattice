@@ -10,7 +10,7 @@ Use for KPI dashboards with status framing — current value, target, trend, att
 
 ## Agent contract
 
-**Capacity** ~3 items at a wide @size (over 4 overflows) — past that, stats / split across slides. A 4th metric needs one pill, no eyebrow, and a one-line title.
+**Capacity** ~3 items at a wide @size (over 4 overflows) — past that, stats / split across slides. A 4th metric needs one pill on each row beside the hero and a one-line title.
 
 **Density** aim ~8 words per item; past ~14 it reads as a wall of text — a metric label, not a sentence.
 
@@ -48,7 +48,7 @@ Use for KPI dashboards with status framing — current value, target, trend, att
 ## When NOT to use
 
 - **Decorative pills without status semantics.** The pills read as status, not freeform tags. Status color is assigned by each KPI's row position within the modifier — the engine never reads the pill text — so reserve them for the status vocabulary the position implies (`On plan`, `At risk`, `Breaching`, `Compliant`, `Remediating`). Arbitrary labels land a color that has nothing to do with the words. `lattice lint` warns when a pill's words contradict its row's color (`kpi-pill-status-row`).
-- **A fifth metric — or a fourth that is not terse.** Three is the allowance at a wide @size; a fourth needs everything terse — one status pill, no eyebrow, a one-line title. A fifth fits at no label length: the export clips it and names the page. Split across slides, or use `stats`, which drops the targets and pills and holds more rows.
+- **A fifth metric — or a fourth that is not terse.** Three is the allowance at a wide @size; a fourth fits when each row beside the hero keeps one status pill and the title holds one line (an eyebrow fits; `lattice lint` warns on a second pill, `kpi-fourth-metric-pills`). A fifth fits at no label length: the export clips it and names the page. Split across slides, or use `stats`, which drops the targets and pills and holds more rows.
 - **Reaching for attention or lead to carry a fifth metric.** `attention` highlights the metric that needs the room; `lead` monumentalizes one number. Both spend most of the stage on a single tile, so past four the hierarchy they exist to create collapses — split into two slides rather than crowding the hero.
 - **No targets, no trends.** If the KPIs carry only current values, the slide is a stats row, not a kpi dashboard. Use stats and reclaim the room.
 

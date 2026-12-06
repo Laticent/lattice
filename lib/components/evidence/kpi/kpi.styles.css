@@ -264,6 +264,27 @@ section.kpi.briefing > .cell-stage > ol:has(> li:nth-child(4)),
 section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol:has(> li:nth-child(4)) {
   grid-template-rows: repeat(3, minmax(min-content, var(--align-track, 1fr)));
 }
+/* FOUR METRICS REBALANCE THE GRID (#3876, the owner's option B, 2026-12-06).
+ *
+ * At 2.2 : 1 a four-metric slide stacks three supports in a rail 31% of the stage wide, and
+ * each support's detail line wraps its pill onto a second line. Three wrapped supports at the
+ * 38pt tier are taller than the stage: the shipped Q3 Board sample clipped its fourth metric
+ * whole, and with the stack filling the stage the align words had no free space left to move,
+ * which is the `check:modifier-effects --only=kpi` drift on main. Measured on that slide (four
+ * metrics, an eyebrow, one status pill a row): 1.6 : 1 holds a detail line and its pill on one
+ * line, and the 28pt tier holds three supports with room to spare in light and dark. The hero
+ * keeps every one of its sizes; it gives up width it was not using (see THE HERO IS THE FOCUS).
+ * Two pills a row still wrap at any ratio that leaves the hero a hero, so lint carries that
+ * half of the budget (`capacity-kpi-fourth`, lib/authoring/lint-core.js). Three-metric slides
+ * are untouched. */
+section.kpi.briefing > .cell-stage > ol:has(> li:nth-child(4)),
+section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol:has(> li:nth-child(4)) {
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+}
+section.kpi.briefing > .cell-stage > ol:has(> li:nth-child(4)) > li:not(:first-child) > .lat-label,
+section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol:has(> li:nth-child(4)) > li:not(:first-child) > .lat-label {
+  font-size: var(--fs-h2);
+}
 /* THE HERO IS THE FOCUS, so it is composed like one: centered on BOTH axes.
  *
  * It used to center on the block axis only and sit left-aligned, so its content
