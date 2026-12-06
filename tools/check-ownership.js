@@ -8466,16 +8466,19 @@ function studioCodeOnly(text, rel) {
 
 /** `{ <file>: { <name>: count } }`: every counted occurrence under the four roots. */
 /** `text` with every `// BEGIN GENERATED` … `// END GENERATED` region blanked to spaces, newlines kept (a linear scan). */
-function blankGeneratedRegions(text) {
-  let out = '';
-  let from = 0;
-  for (let a = text.indexOf('// BEGIN GENERATED', from); a !== -1; a = text.indexOf('// BEGIN GENERATED', from)) {
-    const b = text.indexOf('// END GENERATED', a);
-    if (b === -1) break;
-    out += text.slice(from, a) + text.slice(a, b).replace(/[^\n]/g, ' ');
-    from = b;
+// The regions a build writes from the manifests, by file: only these are blanked before counting, so
+// wrapping hand-written code in GENERATED markers anywhere else cannot hide a name from the ratchet.
+const GENERATED_REGIONS = Object.freeze({ 'lib/core/content-policy.js': ['PLUGIN SCRIPT NAMES', 'PLUGIN SCRIPT PATHS'] });
+
+function blankGeneratedRegions(text, rel) {
+  let out = text;
+  for (const label of GENERATED_REGIONS[rel] || []) {
+    const a = out.indexOf(`// BEGIN GENERATED ${label}\n`);
+    const b = out.indexOf(`// END GENERATED ${label}\n`);
+    if (a === -1 || b < a) continue;
+    out = out.slice(0, a) + out.slice(a, b).replace(/[^\n]/g, ' ') + out.slice(b);
   }
-  return out + text.slice(from);
+  return out;
 }
 
 function studioPluginNameCounts(root = ROOT) {
@@ -8533,7 +8536,7 @@ function studioPluginNameCounts(root = ROOT) {
     // A GENERATED region (`// BEGIN GENERATED …` to `// END GENERATED …`) is written from the manifests by a build tool whose
     // `--check` refuses a hand edit, like a `.generated` file: blanked, so data the registry writes into a require-free
     // leaf (lib/core/content-policy.js's vendored-script allowlist) is not counted as a surface naming a plugin.
-    const code = studioCodeOnly(blankGeneratedRegions(text), rel);
+    const code = studioCodeOnly(blankGeneratedRegions(text, rel), rel);
     for (const m of code.matchAll(candidates)) {
       const pattern = byKey.get(m[0].replace(/[-_]/g, '').toLowerCase());
       if (!pattern) continue;

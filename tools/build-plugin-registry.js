@@ -1182,13 +1182,23 @@ function renderContentPolicy(ordered) {
     ...(typeof lib.from === 'string' && lib.from.startsWith('npm:') ? [`node_modules/${lib.from.slice(4)}`] : []),
     ...(lib.vendored?.file ? [`lib/plugins/${folder}/${lib.vendored.file}`] : []),
   ]);
+  // Each value lands in the policy's source as a quoted string, so it must be a plain relative script path: the schema
+  // says so too, but a bare `npm run build` does not run the schema gate, and this file is a security allowlist.
+  const SAFE = /^[A-Za-z0-9@][A-Za-z0-9._@/-]*\.js$/;
+  for (const v of [...names, ...paths]) {
+    if (!SAFE.test(v) || v.split('/').some((seg) => seg === '..' || seg === '.' || seg === '')) {
+      throw new Error(`plugin registry: ${JSON.stringify(v)} cannot join the vendored-script allowlist: a library's exportName, from and vendored file must each be a plain relative .js path`);
+    }
+  }
+  const quote = (v) => `'${v}'`;
   const region = (text, label, values, perLine) => {
     const open = `  // BEGIN GENERATED ${label}\n`;
     const close = `  // END GENERATED ${label}\n`;
     const a = text.indexOf(open);
     const b = text.indexOf(close);
     if (a < 0 || b < a) throw new Error(`lib/core/content-policy.js has no "${label}" region`);
-    const body = perLine ? values.map((v) => `  ${JSON.stringify(v).replace(/^"|"$/g, "'")},\n`).join('') : values.length ? `  ${values.map((v) => `'${v}'`).join(', ')},\n` : '';
+    if (text.lastIndexOf(open) !== a || text.lastIndexOf(close) !== b) throw new Error(`lib/core/content-policy.js has the "${label}" region more than once`);
+    const body = perLine ? values.map((v) => `  ${quote(v)},\n`).join('') : values.length ? `  ${values.map(quote).join(', ')},\n` : '';
     return text.slice(0, a + open.length) + body + text.slice(b);
   };
   const text = fs.readFileSync(CONTENT_POLICY_FILE, 'utf8');

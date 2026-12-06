@@ -158,3 +158,17 @@ describe('the build refuses a fence a code language owns', () => {
     }
   });
 });
+
+// The content policy is a security allowlist written into source as quoted strings (renderContentPolicy). A value
+// that is not a plain relative script path would either break out of its string or widen what a sample slide may
+// load (`..`), so the build refuses it rather than trust the schema gate, which a bare `npm run build` skips.
+describe('the content-policy writer refuses a value it cannot write as an exact script path', () => {
+  const { renderContentPolicy } = require('../../../tools/build-plugin-registry.js');
+  const ordered = (lib) => [{ folder: 'x', manifest: { name: 'x', payload: { x: lib } } }];
+  test('a plain library writes; a quote, a `..` segment or a non-.js name throws, naming the value', () => {
+    assert.match(renderContentPolicy(ordered({ exportName: 'x-v1-min.js', from: 'npm:x/dist/x.min.js' })), /'x-v1-min\.js', 'x-v1\.min\.js'/);
+    for (const lib of [{ exportName: "x'.js" }, { exportName: 'x.js', from: 'npm:a/../../x.js' }, { exportName: 'x.css' }, { exportName: 'x.js', vendored: { file: 'vendor/../../x.js' } }]) {
+      assert.throws(() => renderContentPolicy(ordered(lib)), /cannot join the vendored-script allowlist/, JSON.stringify(lib));
+    }
+  });
+});
