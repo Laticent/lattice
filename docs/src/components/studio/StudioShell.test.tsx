@@ -14,7 +14,7 @@ import { TOURS } from './tours';
 beforeAll(() => Promise.all([loadStudioPanels(), loadFoundry()]), 30_000);
 
 // Most flows here exercise the FULL-density Studio against the original deck set
-// (the 6-slide "Q3 Board Review" active). Seed a returning-user state — the saved
+// (the 8-slide "Q3 Board Review" active). Seed a returning-user state — the saved
 // deck index without the newcomer welcome deck, plus the Craft posture — which is
 // the real shape for anyone who works with every panel docked. The fresh first-run
 // state (welcome deck, calm Write surface, no banner) is covered separately below.
@@ -539,9 +539,9 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 		const dialog = await findPopup('dialog', { name: 'Present' });
 		const d = within(dialog);
 		// Full deck, started on slide 1 of 6.
-		expect(d.getByText('1 / 6')).toBeInTheDocument();
+		expect(d.getByText('1 / 8')).toBeInTheDocument();
 		await user.click(d.getAllByRole('button', { name: 'Next slide' })[0]);
-		expect(d.getByText('2 / 6')).toBeInTheDocument();
+		expect(d.getByText('2 / 8')).toBeInTheDocument();
 		// The old author-blind exec/onepager heuristics are retired. A deck with no `lenses:` registry has
 		// nothing to switch to, so Present shows a static "Full deck" label, not a reader-view dropdown.
 		expect(d.getByText('Full deck')).toBeInTheDocument();
@@ -553,15 +553,15 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 		await user.click(screen.getByRole('button', { name: 'Present' }));
 		const dialog = await findPopup('dialog', { name: 'Present' });
 		const d = within(dialog);
-		expect(d.getByText('1 / 6')).toBeInTheDocument();
+		expect(d.getByText('1 / 8')).toBeInTheDocument();
 		// Open the sorter — a thumbnail per slide of the full deck.
 		await user.click(d.getByRole('button', { name: /Slides/ }));
 		const sorter = within(await findPopup('dialog', { name: 'Slide overview' }));
-		expect(sorter.getByText('All slides — 6')).toBeInTheDocument();
+		expect(sorter.getByText('All slides — 8')).toBeInTheDocument();
 		// Jump to slide 4 → the sorter closes and Present is on that slide.
 		await user.click(sorter.getByRole('button', { name: 'Slide 4' }));
 		expect(screen.queryByRole('dialog', { name: 'Slide overview' })).not.toBeInTheDocument();
-		expect(d.getByText('4 / 6')).toBeInTheDocument();
+		expect(d.getByText('4 / 8')).toBeInTheDocument();
 	});
 
 	it('opens the deck-scoped Share with both hand-off intents', async () => {
@@ -849,19 +849,19 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 		const user = userEvent.setup();
 		render(<StudioShell options={options} components={q3Catalog} />);
 		fireEvent.click(screen.getByRole('button', { name: 'Toggle Reader views' })); // open the Lenses panel (first-class now)
-		expect(screen.getByText('Slide 1 / 6')).toBeInTheDocument();
+		expect(screen.getByText('Slide 1 / 8')).toBeInTheDocument();
 		// Build a Bottom-line view (suggester-proposed members) and preview it — the Compose preview
 		// reshapes to that view's slides (a strict subset). Author-side preview needs no approval.
 		await user.click(screen.getByRole('button', { name: /Add a reader view/ }));
 		await user.click(screen.getByRole('button', { name: /Bottom line/ }));
 		await user.click(await within(await findRegion(REGION.assistant)).findByRole('button', { name: 'Accept all' }));
 		await user.click(screen.getAllByRole('button', { name: /^Preview$/ }).at(-1) as HTMLElement);
-		// A Clear affordance appears and the deck is reshaped to fewer than the full 6 slides.
+		// A Clear affordance appears and the deck is reshaped to fewer than the full 8 slides.
 		const clear = await within(await findRegion(REGION.preview)).findByRole('button', { name: 'Clear reader lens' });
-		expect(screen.queryByText('Slide 1 / 6')).not.toBeInTheDocument();
+		expect(screen.queryByText('Slide 1 / 8')).not.toBeInTheDocument();
 		// Clearing returns to the full deck.
 		await user.click(clear);
-		expect(await screen.findByText('Slide 1 / 6')).toBeInTheDocument();
+		expect(await screen.findByText('Slide 1 / 8')).toBeInTheDocument();
 	});
 
 	// The whole point, end to end at the reader surface: a reader can open a view ONLY after the author
@@ -903,10 +903,10 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 	it('jumps to any slide from the navigator rail', async () => {
 		const user = setup();
 		// The Q3 deck opens on slide 1 (the title).
-		expect(screen.getByText('Slide 1 / 6')).toBeInTheDocument();
-		// Jump straight to slide 4 (the quote) via its navigator chip.
-		await user.click(screen.getByRole('button', { name: 'Slide 4 — quote' }));
-		expect(await screen.findByText('Slide 4 / 6')).toBeInTheDocument();
+		expect(screen.getByText('Slide 1 / 8')).toBeInTheDocument();
+		// Jump straight to slide 4 (the revenue chart) via its navigator chip.
+		await user.click(screen.getByRole('button', { name: 'Slide 4 — line' }));
+		expect(await screen.findByText('Slide 4 / 8')).toBeInTheDocument();
 	});
 });
 

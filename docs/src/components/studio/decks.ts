@@ -52,15 +52,25 @@ export const DECKS: StudioDeck[] = [
 		],
 	},
 	{
+		// A board pack for a fictional company (Alder Systems), so the Studio shows Lattice on a
+		// real job: a KPI read, revenue against plan, an ARR bridge, a funnel, and one ask. The
+		// numbers reconcile: monthly revenue tracks ARR (Sep $4.0M ≈ $48.2M / 12), the bridge sums
+		// from $43.1M to $48.2M, Q3 revenue is $11.7M against an $11.1M plan, and 61% of the
+		// 4,200 trials never activate. Its own theme (ardesia) and finish show a deck that is not
+		// the Studio default.
 		id: 'q3-board',
 		title: 'Q3 Board Review',
 		slides: [
-			`<!-- @meta{title} -->\n\n# Q3 Board Review\n\n\`Board · Q3 2026\`\n\nSteady growth, disciplined spend.`,
-			`<!-- @meta{agenda} -->\n\n## What this review covers.\n\n1. The quarter in four numbers\n2. What customers told us\n3. How the funnel converted\n4. Where we invest next`,
-			`<!-- @meta{kpi} -->\n\n\`Financial · Q3 2026\`\n\n## The quarter in four numbers\n\n1. $4.2M\n   - Net revenue\n   - target $4.0M · +18% YoY \`On plan\` \`Board\`\n2. +18%\n   - YoY growth\n   - vs +12% last quarter \`On plan\` \`Investor\`\n3. 142\n   - New logos\n   - target 120 · +18% \`On plan\` \`Sales\`\n4. 1.4%\n   - Net churn\n   - target < 2% \`On plan\` \`Success\``,
-			`<!-- @meta{quote} -->\n\n> Retention did the heavy lifting this quarter — the base expanded faster than we closed new logos.\n\n— Maya Chen, COO`,
-			`<!-- @meta{stats} -->\n\n\`Funnel · Q3 2026\`\n\n## How the funnel converted, stage to stage.\n\n1. 38%\n   - Trial → activation\n2. 61%\n   - Activation → paid\n3. 124%\n   - Net revenue retention\n4. 11 mo\n   - CAC payback`,
-			`<!-- @meta{closing} -->\n\n## Invest behind retention — it is the cheapest growth we have.\n\n\`Q4 plan follows\``,
+			`---\ntheme: ardesia\nfinish: ledger\nvenue: huddle\n---\n\n<!-- @meta{title} -->\n\n# Q3 Board Review\n\n\`Alder Systems · Board · October 2026\`\n\nAhead of plan on revenue. Behind on churn. One ask.`,
+			`<!-- @meta{agenda} -->\n\n## What this review covers.\n\n1. The quarter in three numbers\n2. Revenue against plan\n3. Where the new ARR came from\n4. Where trials leak\n5. The ask: fund onboarding`,
+			// `attention` puts the off-plan metric in the hero tile in warn color: a kpi row's pill
+			// color comes from its position, never its words, so the miss leads.
+			`<!-- @meta{kpi, class=attention} -->\n\n\`Q3 2026 · against plan\`\n\n## Revenue ahead. Churn is the number to watch.\n\n1. 2.4%\n   - Logo churn\n   - target under 2.0% \`{At risk}\`\n2. $11.7M\n   - Revenue\n   - plan $11.1M · +5% \`{On plan}\`\n3. 118%\n   - Net revenue retention\n   - target 115% \`{On plan}\``,
+			`<!-- @meta{line} -->\n\n\`Monthly revenue · $M\`\n\n## Revenue has run ahead of plan since March.\n\n- Jan\n  - Plan \`$3.2M\`\n  - Actual \`$3.1M\`\n- Feb\n  - Plan \`$3.2M\`\n  - Actual \`$3.2M\`\n- Mar\n  - Plan \`$3.2M\`\n  - Actual \`$3.3M\`\n- Apr\n  - Plan \`$3.3M\`\n  - Actual \`$3.4M\`\n- May\n  - Plan \`$3.4M\`\n  - Actual \`$3.5M\`\n- Jun\n  - Plan \`$3.5M\`\n  - Actual \`$3.6M\`\n- Jul\n  - Plan \`$3.6M\`\n  - Actual \`$3.8M\`\n- Aug\n  - Plan \`$3.7M\`\n  - Actual \`$3.9M\`\n- Sep\n  - Plan \`$3.8M\`\n  - Actual \`$4.0M\``,
+			`<!-- @meta{waterfall, class=zoom} -->\n\n\`ARR bridge · Q2 to Q3\`\n\n## Expansion added more ARR than new customers did.\n\n- Q2 close \`$43.1M\`\n- New customers \`+$3.2M\`\n- Expansion \`+$3.6M\`\n- Contraction \`-$0.6M\`\n- Churn \`-$1.1M\`\n- Q3 close \`$48.2M\``,
+			`<!-- @meta{funnel} -->\n\n\`Q3 trial cohort\`\n\n## Activation is where trials leak.\n\n- Trials started \`4,200\`\n- Activated in 14 days \`1,640\`\n- Converted to paid \`610\`\n- Chose an annual plan \`180\``,
+			`<!-- @meta{decision} -->\n\n\`The ask\`\n\n## Approve $2.4M to fix onboarding in Q4.\n\n- The leak\n  - 61% of trials never activate, and most churn starts there.\n- The plan\n  - Guided setup and two onboarding leads, live by November.\n- The payback\n  - Five more points of activation repay it in about six quarters.`,
+			`<!-- @meta{closing} -->\n\n## Invest behind activation. Churn follows.\n\n\`Next review · January 2027\``,
 		],
 	},
 	{
