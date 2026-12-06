@@ -51,8 +51,7 @@ const FIELD_DEFAULTS = {
   drawing: '',
   // `color-mode` is the deck-wide COLOR-MODE key (lib/core/resolve-color-mode.js):
   // '' (theme default) is the baseline (omitted); light/dark PIN a side, `system`
-  // follows the viewer's OS, `inherited` adopts the host (site) mode. The first-class
-  // successor to the legacy `class: dark/light` color axis.
+  // follows the viewer's OS, `inherited` adopts the host (site) mode.
   'color-mode': '',
   // (The `tokens:` directive + its Drawing-Board A/B toggle were retired once the
   // universal-token canonical flip completed — there is one vocabulary now.)
@@ -193,11 +192,11 @@ export function readFrontMatter(source) {
     'color-mode': scalarOf(entries, 'color-mode'),
     // What the preset RECOMMENDS for the two author keys the deck leaves unset, or ''. Auto FOLLOWS the preset,
     // so the sheet's Auto choice names this value rather than hiding what renders. The color mode yields to a
-    // scheme the deck pins in `class:` or with a `-dark` theme, as lib/core/resolve-color-mode.js does.
+    // scheme the deck pins with a `-dark` theme, as lib/core/resolve-color-mode.js does.
     // Read through the engine's scalar rule (`scalarOf`), not `map`: `map` keeps a trailing comment and reads a
     // comment-only value as written, and the label must agree with what the engine renders.
     presetTheme: scalarOf(entries, 'theme') ? '' : presetRecommends(scalarOf(entries, 'preset'), 'theme'),
-    presetColorMode: scalarOf(entries, 'color-mode') || legacySchemePin(entries) ? '' : presetRecommends(scalarOf(entries, 'preset'), 'color-mode'),
+    presetColorMode: scalarOf(entries, 'color-mode') || darkThemePin(entries) ? '' : presetRecommends(scalarOf(entries, 'preset'), 'color-mode'),
     // A preset's backdrop reads as the current value; `none` stays the empty baseline.
     finish: map.finish || (lookBaseline(map.preset, 'finish') === 'none' ? '' : lookBaseline(map.preset, 'finish')),
     split: (map.split || 'headings').trim().toLowerCase() === 'rule' ? 'rule' : 'headings',
@@ -229,12 +228,11 @@ export function readFrontMatter(source) {
   };
 }
 
-// The deck pins its scheme in `class:` (any color-axis token, lib/core/color-mode.js `COLOR_MODE_TOKENS`) or with a
-// `-dark` theme, which a preset's recommended color mode never overrides (lib/core/resolve-color-mode.js
-// `deckColorModeValue`).
-const COLOR_AXIS = new Set(['dark', 'light', 'color-light', 'color-system', 'color-inherited', 'print']);
-function legacySchemePin(entries) {
-  return scalarOf(entries, 'class').split(/\s+/).some((t) => COLOR_AXIS.has(t)) || /-dark$/.test(scalarOf(entries, 'theme'));
+// The deck pins its scheme with a `-dark` theme, which a preset's recommended color mode never overrides
+// (lib/core/resolve-color-mode.js `deckColorModeValue`). A color word in the deck-wide `class:` is the pre-1.0 form
+// and pins nothing: the engine ignores it.
+function darkThemePin(entries) {
+  return /-dark$/.test(scalarOf(entries, 'theme'));
 }
 
 // A flat key's value as the ENGINE reads it (lib/core/front-matter-key.js `frontMatterScalar`): quotes and a

@@ -62,7 +62,6 @@ number and rail off together. Any one comes back with its own `with-X`:
 | Card spectrum | `no-card-spectrum` | `with-card-spectrum` | `card-spectrum: rainbow` stamps `with-card-spectrum`. |
 | Heading rule | `no-heading-rule` | `with-heading-rule` | Also `heading-rule: none` for the deck. |
 | Finish | `no-finish` | `with-finish` | Also `finish: none` for the deck. |
-| Finish backdrop | `no-backdrop` | `with-backdrop` | Keeps the finish, drops its backdrop. |
 | Tints and marks | `no-treatment` | `with-treatment` | Clears every `tint-*` and `mark-*` on the slide. |
 
 ## In the Studio
@@ -97,6 +96,6 @@ The spectrum classes were renamed again on 2026-11-21, to follow the keys `spect
 | `no-rule` (pane spine) | `no-spine` |
 | `rule-none` (heading rule) | `no-heading-rule` |
 | `finish-none` | `no-finish` |
-| `backdrop-none` | `no-backdrop` |
+| `backdrop-none` | `no-finish` |
 | `treatment-none` | `no-treatment` |
 | `tag-none`, `card-tag: none` | `card-tag-bare`, `card-tag: bare` (the tag's bare-text style, not a switch) |

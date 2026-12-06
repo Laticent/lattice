@@ -171,7 +171,7 @@ its did-you-mean in the message only. A bare-title or otherwise ambiguous findin
 | `unknown-delivery` | warning | ✓ | A `delivery:` value the key does not take; the deck uses `restrained`. |
 | `unknown-pace` | warning | ✓ | A `pace:` value the key does not take; playback uses each viewer's own setting. |
 | `unknown-debug-facet` | warning | — | A word in a front-matter `debug:` value or a record's `debug` field that is not `off`, `on-hover`, `on-always` or `verbose`; the overlay falls back to on-hover. |
-| `deck-wide-component` | warning | — | A component named in the deck-wide `class:` register (every slide would become it), or a class `color-mode:` overrides. Ignored. |
+| `deck-wide-component` | warning | — | A component named in the deck-wide `class:` register (every slide would become it). Ignored. |
 | `bad-render-target-value` | warning | — | A render-target setting that is neither on nor off; the export treats it as off. |
 | `nested-render-target-key` | warning | — | An indented render-target key that the export still reads as the deck setting. |
 | `unknown-logo` | warning | ✓ | A `logo:` line reads its axis words at its two ends and the file between them. The rule flags a short last file part with no extension, which is usually a misspelled word a reader reads into the file name; a capitalized word at an end, which is usually part of a file name (`Brand Mark.svg`); or two words on one axis. A `data:` URI is never flagged. The fix offers the nearest word when one is close. |
@@ -325,7 +325,7 @@ literal text and is never reported.
 ## Retired rule IDs
 
 No rule emits these, and no new rule takes them (`spec/diagnostics.md` §3: an ID never changes meaning):
-`ledger-inline-title`, `lexicon-single-letter-key`.
+`ledger-inline-title`, `lexicon-single-letter-key`, `tag-alias` (`banner-tag` is now an `unknown-class` rename).
 
 ## Pre-1.0 migration rules — to be removed
 
@@ -342,13 +342,12 @@ checks that.
 |---|---|---|---|
 | `agenda-retired-style` | warning | ✓ | An `agenda` slide naming the retired `rail` or `cards` style; it renders as the default contents style. The fix rewrites `rail` to `circles` and removes `cards`. |
 | `collage-bg` | warning | — | A `collage` that writes a photo as Marp's retired `![bg](…)`, which draws an ordinary picture; a collage lists inline photos one per bullet. |
-| `tag-alias` | info | — | `banner-tag`, the old name for `card-tag-band`. |
 
 ### Inline notation
 
 | Rule ID | Severity | Autofix | What it catches |
 |---|---|---|---|
-| `callout-spelling` | info | — | A `@legend{…}` span that pins a mark: a callout written the way it was before callouts had a plugin of their own. It still draws; `@callout{…}` is the spelling now. |
+| `callout-spelling` | error | ✓ | A `@legend{…}` span that pins a mark (a `for=` target or the `anchored` word): a callout written the way it was before callouts had a plugin of their own. A legend is a key, so it draws as one. The fix writes `@callout{…}` when there is no `anchored` word to delete. |
 | `bare-row-pill` | warning | — | A bare code span where a component used to draw a pill from one (cards, kpi, actors, a register, a roadmap header and the others): it is plain inline code now, and the pills plugin's `{…}` draws the pill. |
 | `image-marp-keyword` | warning | ✓ | A Marp alt-text keyword line (`![bg left](x)`, `![bg](x)`): retired (media note §8 decision 2). The fix writes Markdown's picture, `![title](x)` (the record's shortcut, which the slide places), and moves the placement to the slide: `left` becomes `mirror` on an `image` slide, and on any other slide the slide gains `bleed`. Keywords that were never drawn (a share, the filters) are named and dropped. |
 
@@ -356,6 +355,7 @@ checks that.
 
 | Rule ID | Severity | Autofix | What it catches |
 |---|---|---|---|
+| `deck-class-color-mode` | error | ✓ | A color word (`dark`, `light`, `print`, …) in the deck-wide `class:`, the pre-1.0 way to set the deck's color; the engine ignores it. The fix writes `color-mode:` and removes the word, or only removes it when the deck already sets `color-mode:`. |
 | `key-renamed` | error | ✓ | A deck key renamed with no alias, one row per rename in `KEY_RENAMES` (lib/authoring/lint-core.js): `paginate:` → `pagination:`, `fonts:` → `font-embedding:`, `guards:` → `fit:` (`strict` becomes `trim`; any other value, the default, drops the line), `cover:` → `cover-layout:`, and `logo-finish:`, whose words fold into `logo:` after the file (when `logo:` is set, the fix first adds the words its axes lack, then deletes the old line). The engine reads only the new key. The fix renames the key and keeps the value; when the deck also sets the new key and it decides, it deletes the old line; when the new key is there but decides nothing (empty, a comment, or for `font-embedding:` no tier), there is no fix, because either edit would lose the words. |
 | `image-card-renamed` | error / warning / info | ✓ | An image card's old per-slide class. `card-*` (`card-soft`, `card-o65`, `card-sm`, `card-regular`, `card-float`) and `ink-light` / `ink-dark` are an error on any slide; `band` is an error on any `image` slide, and `at-*` is one on an `image` slide with no `tint-corner` or `tint-edge` (the slide's own or the deck's `class:`). Each names its `image-card-<word>` class, and the fix rewrites it. Beside a tint, `at-*` still places the tint but no longer moves the card: a warning on a `full-bleed` or `statement` slide, info on one that names no composition, whose fix adds the card's word next to it (`at-tr image-card-top-right`); with two `at-*` words the finding carries no fix, because the stylesheet, not the author, picked the card's corner. `compact` on an `image` slide without `image-card-compact` still tightens the slide's spacing but no longer the card: a warning on a slide that names `full-bleed` or `statement`, info on one that names no composition (the engine picks it from the photo, which lint cannot see), and nothing on `clean`, `split` or `gallery`, which have no card. The fix adds `image-card-compact` so the slide renders as before. |
 | `marks-split` | error | ✓ | The old `marks:` key, which split into `chart-finish:` (finish and tone's source) and `color-intensity:` (muted, vivid); the engine reads neither from it. The fix writes the new lines in its place, leaving out an intensity the deck already sets with `color-intensity:`. A deck that also sets the old `chart-finish:` rendered `marks:` before the split, so the fix first deletes that line and then splits `marks:`. A `marks:` written as a YAML block list has no fix. Also an intensity word under `chart-finish:` (the spelling before #2887), which sets nothing; the fix moves it to `color-intensity:`, or drops it when that key already decides. An old `marks-*` or `chart-finish-muted` / `-vivid` slide class is an `unknown-class` error whose fix writes the new class. |
@@ -394,6 +394,12 @@ checks that.
 |---|---|---|---|
 | `state-chart-v1-transition` | warning | — | The retired v1 state-chart transition or self-loop form. |
 | `state-chart-v1-tint` | warning | — | The retired v1 `:::token` tint, which is read as part of the name. |
+
+### Charts: function plot
+
+| Rule ID | Severity | Autofix | What it catches |
+|---|---|---|---|
+| `latticeplot-fence` | error | ✓ | A ```` ```latticeplot ```` fence, the function plot's pre-1.0 name, which renders as a plain code block. The fix renames it to ```` ```functionplot ````. |
 
 ### Slide metadata comments
 

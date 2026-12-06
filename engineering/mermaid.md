@@ -1343,10 +1343,8 @@ precedence:
 
 1. **Print wins.** Paper is ink-on-white — not a color scheme, so nothing about
    light/dark outranks it. `color-mode: print`, the engine `--print` /
-   `--image-mode print` flag (which writes that key), or a per-slide `_class: print`.
-   The legacy `class: print` also sets it — but only on a deck with no `color-mode:`
-   key at all, because the key supersedes the whole legacy color axis
-   (`lib/core/deck-class-register.js`).
+   `--image-mode print` flag (which writes that key), or a per-slide `@meta{class=print}`.
+   A color word in the deck-wide `class:` sets nothing (`lib/core/deck-class-register.js`).
 2. **A slide that names a color-mode token owns its scheme.** `_class: light` on
    a dark deck renders light. "Names a color-mode token" is whole-token
    membership in `COLOR_MODE_TOKENS` (`lib/core/color-mode.js`) — the same test
@@ -1608,7 +1606,7 @@ unchanged, and a viewer who asks the OS to reduce motion sees the diagram settle
 Playground, the Studio, Present and the exported HTML player. The PDF is a still, as it is for every
 chart. Demo: `examples/mermaid-motion.md`.
 
-**How.** The chart motion layer (`chartToScene`, `docs/src/lib/chart-anima.ts`) animates any SVG
+**How.** The chart motion layer (`chartToScene`, `docs/src/lib/anima/chart.ts`) animates any SVG
 whose parts declare `data-anima-role`. Chart kernels emit that attribute; Mermaid does not, and we
 do not control its output. So `tagMermaidMotion` (`lib/plugins/mermaid/shared/motion-roles.js`) reads
 the classes Mermaid already writes (`g.node`, `g.cluster`, `path.pieCircle`, …) and writes the roles,
@@ -1617,7 +1615,7 @@ plus a `data-anima-order` sort key. The key exists because Mermaid paints the ar
 participants also key on their x position, because Mermaid writes them right to left.
 
 **Which slides a deck-level `motion: on` reaches.** The host (`hasAnimatableChart`,
-`docs/src/playground/anima-host-sel.ts`) looks for `MOTION_TARGET_SEL`: an svg part with a
+`docs/src/lib/anima/motion.ts`) looks for `MOTION_TARGET_SEL`: an svg part with a
 `data-mark`, or one with a non-label `data-anima-role`. The role arm used to be scoped to the
 Mermaid hosts, which silently left out a plain line chart: the line puts `data-mark` only on the
 hit rect it draws for a detail bullet. Widening it added exactly one component across the chart

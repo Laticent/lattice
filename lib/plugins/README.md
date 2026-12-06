@@ -169,7 +169,7 @@ A plugin claims fence names in `contributes.fences` and exports a renderer per n
 `<name>.render.js` as `fences`:
 
 ```jsonc
-"fences": { "functionplot": { "aliases": [{ "name": "latticeplot", "deprecated": true }], "body": "json" } }
+"fences": { "functionplot": { "aliases": [{ "name": "fnplot", "deprecated": true }], "body": "json" } }
 ```
 
 The host owns `md.renderer.rules.fence` ONCE — a table from every fence name and alias to its
@@ -320,6 +320,16 @@ Every capture waits until no placeholder is `pending` or `hydrating` — the CLI
 carrying the attribute is never waited on, and a placeholder naming a plugin the page has no
 browser half for settles `unavailable` at once. A layout
 that sizes a figure selects the host's marker, `[data-lattice-hydrate]`, never a plugin's class.
+
+## A live host, around the frame
+
+A plugin whose output comes alive in a preview (Anima's scenes and chart motion) can bring a **live host**: code the
+page around a preview frame runs, never the frame or an export. The manifest's `live: { module }` names a subpath a
+private workspace library exports (`@laticent/anima/live`), and the module exports `createLiveHost(options)`. The build
+lists live hosts in `docs/src/lib/plugin-live.generated.ts`, and `docs/src/lib/frame-hosts.ts` runs them, so no page
+names the plugin. The page lends every host the same options: the frame, the deck's front-matter values and its
+services, the slide sanitizer among them. The table imports each entry eagerly, so the entry stays a small gate that
+loads its heavy half when a slide needs it. Note: engineering/decisions/2026-11-29-studio-reaches-plugins-through-the-contract.md §8.9.
 
 ## What the host guarantees, so a plugin does not have to
 

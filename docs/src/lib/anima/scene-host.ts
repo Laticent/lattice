@@ -15,18 +15,16 @@
 // preview-only enhancement here (standalone-HTML-export hydration is a separate follow-on).
 // `rebind()` re-hydrates after every srcdoc rewrite / live-edit re-render.
 
-import { rendererFor } from '@/lib/anima/backends/registry';
-import { hydrateScene } from '@/lib/anima/hydrate';
-import { hydrateChart } from '@/lib/chart-anima-hydrate';
-import { sanitizeSlideHtml } from '@/lib/sanitize-slide-html.js';
-import { DRAWN_FENCE_CODE } from '../../../lib/plugins/drawn-probe.mjs';
-import { type DeckMotion, hasAnimatableChart, isDrawnFigureSvg, MOTION_OPT_IN_SEL, motionMarkCount, PREHIDE_CLASS, prehideEligibleCharts, resolveMotion, SCENE_SEL, speedToDurationMs, watchDiagramDrawn } from './anima-host-sel';
+import { rendererFor } from './backends/registry';
+import { hydrateChart } from './chart-hydrate';
+import { hydrateScene } from './hydrate';
+import { type DeckMotion, hasAnimatableChart, isDrawnFigureSvg, MOTION_OPT_IN_SEL, motionMarkCount, PREHIDE_CLASS, prehideEligibleCharts, resolveMotion, SCENE_SEL, speedToDurationMs, watchDiagramDrawn } from './motion';
 
 // The eligibility selectors + the deck-default/slide-override cascade live in a zero-dependency leaf
-// (anima-host-sel.ts) so this host and the DeckPreview host-load gate share ONE definition and can't
+// (motion.ts) so this host and the live entry's load gate (live.ts) share ONE definition and can't
 // drift from what rebind() actually mounts.
 
-export interface AnimaScenes {
+export interface SceneHost {
   /** Re-sync the frame's scenes after a preview render. DIFF-based: an already-live scene
    *  whose section survived the render keeps running (no restart on a keystroke); a section
    *  that left the DOM (or lost its spec) is disposed; a newly-appeared scene is mounted. */
@@ -35,14 +33,27 @@ export interface AnimaScenes {
   destroy(): void;
 }
 
-export interface AnimaScenesOptions {
+export interface SceneHostOptions {
   getFrame: () => HTMLIFrameElement | null;
   /** The deck-level motion defaults (the three `motion*` front-matter keys), read fresh each rebind
    *  so a live edit re-resolves every class-less chart. Play off/absent → only per-slide opt-ins run. */
   getDeckMotion?: () => DeckMotion;
+  /** What the host page lends the library, so the library imports nothing outside its folder. */
+  services: SceneHostServices;
 }
 
-export function createAnimaScenes({ getFrame, getDeckMotion }: AnimaScenesOptions): AnimaScenes {
+/** The host page's services. The HOST owns the sanitizer (HARD RULE #22): the library never picks one. */
+export interface SceneHostServices {
+  /** The slide sanitizer an svg scene's source markup goes through before it is painted. */
+  sanitize: (html: string) => string;
+  /** Loads the SVG bake (`flattenSvgStyles`) that turns a drawn figure into native, inline-painted SVG. */
+  loadSvgFlattener: () => Promise<{ flattenSvgStyles: unknown }>;
+  /** Matches a drawn fence's code block the page's runtime has not reached yet. */
+  undrawnFenceSelector: string;
+}
+
+export function createSceneHost({ getFrame, getDeckMotion, services }: SceneHostOptions): SceneHost {
+  const { sanitize, loadSvgFlattener, undrawnFenceSelector: DRAWN_FENCE_CODE } = services;
   // Per-section controllers, tagged with a stable content+style SIGNATURE. The signature is what
   // makes an in-place live edit not restart the motion: the single-slide render path reassigns the
   // frame's innerHTML on every keystroke, so every `<section>` is a BRAND-NEW node — the old
@@ -59,7 +70,7 @@ export function createAnimaScenes({ getFrame, getDeckMotion }: AnimaScenesOption
   const played = new Set<string>();
 
   // The Mermaid bake (`flattenSvgStyles`), loaded on the FIRST diagram that needs it rather than with
-  // this module: the Playground imports this host statically, and a deck with no diagram should not
+  // this module: a deck whose charts move but holds no diagram should not
   // pay ~21 KB for it. Until it lands, a diagram stays pre-hidden and is skipped; the load re-runs
   // rebind(), which mounts it. If the load fails, diagrams show as stills from then on.
   type Flatten = (svg: Element, win: Window, opts: { foreignObjectLabels: 'text' }) => Element;
@@ -71,13 +82,13 @@ export function createAnimaScenes({ getFrame, getDeckMotion }: AnimaScenesOption
     if (flattenState !== 'idle') return;
     flattenState = 'loading';
     // A load that never settles must not leave a diagram pre-hidden forever: give up after a
-    // generous beat, the same backstop DeckPreview keeps for this host's own import.
+    // generous beat, the same backstop live.ts keeps for this host's own import.
     const backstop = setTimeout(() => {
       if (flattenState !== 'loading') return;
       flattenState = 'failed';
       if (!destroyed) rebind();
     }, 1800);
-    import('./standalone-svg.generated.js')
+    loadSvgFlattener()
       .then((m) => {
         clearTimeout(backstop);
         if (flattenState === 'failed') return; // the backstop already gave up; diagrams stay still
@@ -87,13 +98,13 @@ export function createAnimaScenes({ getFrame, getDeckMotion }: AnimaScenesOption
       })
       .catch((err) => {
         clearTimeout(backstop);
-        console.error('[anima] diagram bake failed to load — diagrams stay still', err);
+        console.error('[scene host] diagram bake failed to load — diagrams stay still', err);
         flattenState = 'failed';
         if (!destroyed) rebind();
       });
   }
   // Bake a live Mermaid svg into native `<text>` labels + inline paint, so it survives the sanitizer
-  // (see `prepare` in chart-anima-hydrate.ts). A chart — or an already-baked diagram — passes through.
+  // (see `prepare` in chart-hydrate.ts). A chart — or an already-baked diagram — passes through.
   const needsBake = (svg: Element): boolean => isDrawnFigureSvg(svg) && svg.querySelector('foreignObject, style') != null;
   function prepareSvg(svg: SVGSVGElement): Element | null {
     if (!needsBake(svg)) return svg;
@@ -188,7 +199,7 @@ export function createAnimaScenes({ getFrame, getDeckMotion }: AnimaScenesOption
     const deck: DeckMotion = getDeckMotion?.() ?? { play: null, style: null, speed: null };
 
     // Re-assert the preview pre-hide on every rebind (covers a fresh WRITE/patch whose new nodes lost the
-    // class, and a sync rebind that beat DeckPreview's pre-import stamp). The host reveals each figure on
+    // class, and a sync rebind that beat live.ts's pre-import stamp). The host reveals each figure on
     // mount (hydrate) or on decline (below) — so a chart is hidden only across the flash window.
     prehideEligibleCharts(doc, deck);
 
@@ -230,7 +241,7 @@ export function createAnimaScenes({ getFrame, getDeckMotion }: AnimaScenesOption
       try {
         ctrl = hydrate(played.has(sig));
       } catch (err) {
-        console.error('[anima] hydrate failed — falling back to the static poster', err);
+        console.error('[scene host] hydrate failed — falling back to the static poster', err);
       }
       if (ctrl) {
         live.set(section, { ctrl, sig });
@@ -245,7 +256,7 @@ export function createAnimaScenes({ getFrame, getDeckMotion }: AnimaScenesOption
     for (const section of Array.from(doc.querySelectorAll(SCENE_SEL))) {
       if (live.has(section)) continue;
       const sig = sigOf(section, deck);
-      mount(section, sig, (settled) => hydrateScene(section, { eager: true, sanitize: sanitizeSlideHtml, startSettled: settled, rendererFor }));
+      mount(section, sig, (settled) => hydrateScene(section, { eager: true, sanitize, startSettled: settled, rendererFor }));
     }
     // Start the diagram bake's load EARLY, so it has landed before Mermaid finishes drawing: not every
     // surface pre-hides (the Playground's frame has no pre-hide rule, since its charts mount
@@ -288,7 +299,7 @@ export function createAnimaScenes({ getFrame, getDeckMotion }: AnimaScenesOption
       }
       const durationMs = speedToDurationMs(cfg.speed, motionMarkCount(section));
       const sig = sigOf(section, deck);
-      mount(section, sig, (settled) => hydrateChart(section, { eager: true, sanitize: sanitizeSlideHtml, style: cfg.style, durationMs, startSettled: settled || reduce, prepare: prepareSvg }));
+      mount(section, sig, (settled) => hydrateChart(section, { eager: true, sanitize, style: cfg.style, durationMs, startSettled: settled || reduce, prepare: prepareSvg }));
     }
   }
 

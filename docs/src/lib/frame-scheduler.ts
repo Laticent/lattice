@@ -46,6 +46,8 @@ export type FrameSchedulerOptions = {
 	heavyRenderMs?: number;
 	/** Backstop (ms) to clear a stuck in-flight guard if a render never settles. Default 4000. */
 	watchdogMs?: number;
+	/** Told each decision (schedule, the frame or timer it picked, the frame backstop, commit, settle, watchdog) in a few words. The Studio's live preview passes its trace (DeckPreview.tsx `previewTrace`); every other host passes nothing. */
+	trace?: (e: string) => void;
 };
 
 export type FrameScheduler = {
@@ -65,7 +67,7 @@ export type FrameScheduler = {
  *  machine that is painting (16 ms; about 100 ms on a loaded CI runner), so it fires only when frames have stopped. */
 export const RAF_BACKSTOP_MS = 250;
 
-export function createFrameScheduler({ render, heavyCoalesceMs = 120, heavyRenderMs = 50, watchdogMs = 4000 }: FrameSchedulerOptions): FrameScheduler {
+export function createFrameScheduler({ render, heavyCoalesceMs = 120, heavyRenderMs = 50, watchdogMs = 4000, trace = () => {} }: FrameSchedulerOptions): FrameScheduler {
 	let raf = 0;
 	let timer = 0;
 	let dirty = false; // a change is waiting for a paint
@@ -74,12 +76,17 @@ export function createFrameScheduler({ render, heavyCoalesceMs = 120, heavyRende
 	let heavyEndAt = 0; // when that heavy render settled (performance.now())
 
 	const scheduleNext = () => {
-		if (raf || timer) return; // one pending schedule at a time (dedup a burst → 1 render)
+		// One pending schedule at a time (dedup a burst → 1 render).
+		if (raf || timer) {
+			trace(`next:pending raf=${raf} timer=${timer}`);
+			return;
+		}
 		// The coalesce window runs from the END of the heavy render, not from this schedule: a burst
 		// right after a full write still waits out the window, but a change after a pause longer than
 		// the window paints on the next frame. Timed from the schedule, the Studio's first Next press
 		// after startup waited the full window behind the startup's own full write (#3644).
 		const wait = lastHeavy ? heavyCoalesceMs - (performance.now() - heavyEndAt) : 0;
+		trace(`next:${wait > 0 ? 'timer ' + Math.round(wait) : 'raf'} heavy=${lastHeavy}`);
 		if (wait > 0) {
 			timer = window.setTimeout(() => {
 				timer = 0;
@@ -87,6 +94,7 @@ export function createFrameScheduler({ render, heavyCoalesceMs = 120, heavyRende
 			}, wait);
 		} else {
 			raf = requestAnimationFrame(() => {
+				trace('raf:fired');
 				raf = 0;
 				window.clearTimeout(timer);
 				timer = 0;
@@ -98,6 +106,7 @@ export function createFrameScheduler({ render, heavyCoalesceMs = 120, heavyRende
 			// that looks just like it, in nightly 47657741151). The backstop shares `timer`, so a schedule meanwhile still
 			// dedups, and whichever of the two fires first cancels the other.
 			timer = window.setTimeout(() => {
+				trace('backstop:fired');
 				timer = 0;
 				if (raf) cancelAnimationFrame(raf);
 				raf = 0;
@@ -110,15 +119,18 @@ export function createFrameScheduler({ render, heavyCoalesceMs = 120, heavyRende
 		// Backpressure: a render is still resolving → mark dirty and bail; its settle
 		// reschedules, so the newest state paints the moment it finishes.
 		if (inFlight) {
+			trace('commit:inflight→dirty');
 			dirty = true;
 			return;
 		}
+		trace('commit:render');
 		dirty = false;
 		inFlight = true;
 		let settled = false;
 		const done = (heavy: boolean) => {
 			if (settled) return;
 			settled = true;
+			trace(`done heavy=${heavy} dirty=${dirty}`);
 			window.clearTimeout(watchdog);
 			inFlight = false;
 			lastHeavy = heavy;
@@ -127,7 +139,10 @@ export function createFrameScheduler({ render, heavyCoalesceMs = 120, heavyRende
 		};
 		// If the render never settles (hung engine/theme load), unwedge on the backstop
 		// keeping the prior regime as the guess for the next schedule.
-		const watchdog = window.setTimeout(() => done(lastHeavy), watchdogMs);
+		const watchdog = window.setTimeout(() => {
+			trace('watchdog');
+			done(lastHeavy);
+		}, watchdogMs);
 		const t0 = performance.now();
 		Promise.resolve(render())
 			// Heavy if the host said so (a full write) OR the render simply TOOK too long —
@@ -139,6 +154,7 @@ export function createFrameScheduler({ render, heavyCoalesceMs = 120, heavyRende
 
 	return {
 		schedule() {
+			trace(`schedule inFlight=${inFlight}`);
 			dirty = true;
 			scheduleNext();
 		},
@@ -148,6 +164,7 @@ export function createFrameScheduler({ render, heavyCoalesceMs = 120, heavyRende
 			commit();
 		},
 		cancel() {
+			trace('cancel');
 			if (raf) {
 				cancelAnimationFrame(raf);
 				raf = 0;

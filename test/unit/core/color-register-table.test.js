@@ -22,7 +22,7 @@
  * THE FOUR AXES, and why each one is here rather than assumed:
  *
  *   1. `color-mode:`    the first-class deck register — 5 values plus unset.
- *   2. the legacy `class:` color alias — 3 values plus unset.
+ *   2. a color word in the front-matter `class:` — 3 values plus unset, none of them stamped.
  *   3. `_class:`        the slide's own — a scheme, print, a component, or a
  *                       component AND a scheme (the case where deck and slide name
  *                       the same token, which is what makes provenance unrecoverable).
@@ -92,8 +92,8 @@ function build({ cm, deck, slide, spelling }) {
  *
  *   · The engine's print flag writes `color-mode: print`, which outranks everything
  *     deck-wide (a CLI flag is the strongest statement of "this is going on paper").
- *   · `color-mode:` supersedes the legacy front-matter `class:` color alias, whatever
- *     the alias says — including `print`.
+ *   · `color-mode:` is the deck's only color setting: a color word in the front-matter
+ *     `class:` (the pre-1.0 way, `print` included) is never stamped; lint moves it to the key.
  *   · A mid-deck global `<!-- @meta{class="…", carry} -->` is NOT superseded; a slide's own
  *     `_class:` replaces it WHOLESALE (Marpit's spot-replaces-global: the whole
  *     `class` key, not the tokens it happens to name).
@@ -111,8 +111,7 @@ function expectedTokens({ cm, deck, slide, spelling, flagPrint }) {
   // bare name is what lets the commented row carry a real expectation instead of a
   // refusal. Not a tautology: the row still independently pins the section CLASS,
   // the COMPONENT and the baked BAND against each other.
-  const deckColor = flagPrint ? 'print' : (colorModeClass(frontMatterScalar(cm || ''))
-    || (spelling === 'frontmatter' ? axisIn(deck) : ''));
+  const deckColor = flagPrint ? 'print' : colorModeClass(frontMatterScalar(cm || ''));
   let slideOwn = '';
   if (spelling === 'global') slideOwn = axisIn(deck);
   if (slide) slideOwn = axisIn(slide);

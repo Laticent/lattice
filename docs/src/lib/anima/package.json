@@ -17,6 +17,7 @@
   "type": "module",
   "exports": {
     ".": "./index.ts",
+    "./live": "./live.ts",
     "./package.json": "./package.json"
   },
   "files": [

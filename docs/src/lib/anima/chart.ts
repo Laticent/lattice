@@ -10,8 +10,8 @@
 // sensible default choreography (bars build in, labels follow, flagged marks emphasize). Anima's
 // core + backend stay chart-agnostic; all chart knowledge lives here.
 
-import { validateColor } from './anima/schema';
-import type { Motion, SvgElement, SvgScene } from './anima/types';
+import { validateColor } from './schema';
+import type { Motion, SvgElement, SvgScene } from './types';
 
 /* ROLE_BY_CLASS — RETIRED 2026-07-26.
  *
@@ -43,11 +43,11 @@ export type ChartRole = 'bar' | 'sector' | 'point' | 'region' | 'label';
  *                 fade in together (a staggered wedge leaves a holey gap). The sensible default.
  *  - `together` — the WHOLE chart fades in at once (every mark synchronized), regardless of role.
  *  - `rise`     — the build, plus each mark slides UP into place as it reveals. */
-export type ChartAnimaStyle = 'build' | 'together' | 'rise';
+export type ChartMotionStyle = 'build' | 'together' | 'rise';
 
-export interface ChartAnimaOptions {
+export interface ChartMotionOptions {
   /** Which choreography to animate with (default 'build'). */
-  style?: ChartAnimaStyle;
+  style?: ChartMotionStyle;
   /** Total timeline length, ms (default 3600). */
   duration?: number;
   /** Poster time as a fraction of duration (default 1 — the finished chart). */
@@ -69,7 +69,7 @@ export interface ChartAnimaOptions {
   highlightColor?: string;
 }
 
-export interface ChartAnimaResult {
+export interface ChartMotionResult {
   scene: SvgScene;
   /** The chart SVG with stable ids injected — mount as `assets[assetKey]`. */
   asset: string;
@@ -185,7 +185,7 @@ function namespaceInternalRefs(svg: SVGSVGElement): void {
  * NOT re-sanitized here. The caller MUST pass it through the host's `sanitizeSlideHtml` at the
  * AssetMap boundary before it reaches a preview frame (HARD RULE #22), exactly as for any svg asset.
  */
-export function chartToScene(markup: string, opts: ChartAnimaOptions = {}): ChartAnimaResult | null {
+export function chartToScene(markup: string, opts: ChartMotionOptions = {}): ChartMotionResult | null {
   // Bound the RAW markup size BEFORE parse + the O(nodes × ids) namespacing rewrite. The per-attribute
   // work is attacker-controllable UNDER the node cap below (many defs + ONE multi-MB `style` attr that
   // references them all → ids × attr-length char-scans), so a giant svg must be rejected up front (#22 —
@@ -214,7 +214,7 @@ export function chartToScene(markup: string, opts: ChartAnimaOptions = {}): Char
   const duration = Number.isFinite(opts.duration) && (opts.duration as number) > 0 ? (opts.duration as number) : 3600;
   const hero = Number.isFinite(opts.hero) && (opts.hero as number) >= 0 && (opts.hero as number) <= 1 ? (opts.hero as number) : 1;
   const buildSpan = Math.min(0.9, Math.max(0.1, Number.isFinite(opts.buildSpan) ? (opts.buildSpan as number) : 0.6));
-  const style: ChartAnimaStyle = opts.style === 'together' || opts.style === 'rise' ? opts.style : 'build';
+  const style: ChartMotionStyle = opts.style === 'together' || opts.style === 'rise' ? opts.style : 'build';
   const assetKey = opts.assetKey ?? 'chart';
   const highlight = new Set(opts.highlightMarks ?? []);
   // The emphasis stroke must be a palette-blind token (HARD RULE #3) — an invalid/hard-coded value
@@ -259,7 +259,7 @@ export function chartToScene(markup: string, opts: ChartAnimaOptions = {}): Char
   if (markNodes.length + textNodes.length > 2000) return null;
 
   const elements: SvgElement[] = [];
-  const roles: ChartAnimaResult['roles'] = [];
+  const roles: ChartMotionResult['roles'] = [];
   // Seed `seen` with ids ALREADY in the SVG (e.g. a chart's `<defs>` gradients `pie-wedge-N`), so a
   // minted id never collides with — and mis-resolves to — a pre-existing node (maker-checker MED-1;
   // the backend's nodeById is first-wins in document order, and <defs> come first).

@@ -41,9 +41,9 @@ owner (the command center relaying a desk's card included):
   say what was found, and never point elsewhere: no "see above", "the card", "as
   discussed" or "the raise failed" without saying why;
 - **is the command center.** Only the command center calls `AskUserQuestion`. A desk or a
-  worker puts its question in a ❓ card (on its PR, and as its one gate message to the
-  command center, `engineering/workflow/communication.md` §Status), and the
-  command center asks it, batched with the rest. A question in a desk's or worker's own
+  worker puts its question in a ❓ card on its PR and sends the command center the one
+  line `ask #N` (`engineering/workflow/communication.md` §Status); the command center
+  reads the card there and asks it, batched with the rest. A question in a desk's or worker's own
   chat waits unseen: the owner reads the command center. The exceptions are a session the
   owner is talking to directly (they typed in it this turn) and the 🗺️ plan gate's one
   question in such a session.
@@ -158,7 +158,8 @@ A section with no items is left out, not printed empty.
   with ❓ **first**, because it is the only one that needs action from the owner.
   No PR: comment on the ticket; with neither, chat only, and say so on the card.
 - **And to the command center** (owner, 2026-11-24), so the owner can answer every open decision in one
-  place: `send_message` the same fenced card to the live command center. The owner may answer in either
+  place: `send_message` the live command center the one line `ask #N` (a desk with no PR: `ask desk:<lane>`),
+  and it reads the card on the PR or plan issue (`engineering/workflow/communication.md` §Status). The owner may answer in either
   session. An answer typed in the command center comes back as a relay (`engineering/workflow/relay.md` §Relay, "The owner's word, relayed
   from the command center"), and the session checks it before acting. The command center batches the cards
   it holds into one round.

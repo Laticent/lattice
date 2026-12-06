@@ -66,9 +66,18 @@
   working-tree gate never runs. It fails closed: an unreadable input, transcript or GitHub read, or
   a crash, refuses.
 - **Below VERY HIGH, ask once.** The command center merges a PR with a VERY HIGH card on the owner's
-  word. For a lower card it asks one question: merge it below VERY HIGH, or raise it first? If the
-  PR cannot be raised (the agent budget, a constraint), it says so in a separate question. The
-  owner's answer is final, and their steering is followed.
+  word. For a lower card it asks one question: merge it below VERY HIGH, or raise it first? It offers
+  "raise" only when the card's ceiling says an agent can raise it and the raise loop has rounds left;
+  when only the owner or a device can (`ceiling who: owner` or `device: …`), the choice is merge or
+  hold, asked once, and a device check stays on the devices desk's list as UNVERIFIED (owner,
+  2026-12-06, Workflow 1.0: "raise or merge" was asked again and again about PRs no agent could
+  raise). The owner's answer is final, and their steering is followed.
+- **One merge dialog per check-in, at most every 3 hours** (owner, 2026-12-06, Workflow 1.0; a Monte
+  Carlo on 30 days of real PRs, on the Workflow 1.0 plan page and not in this repository, estimated
+  24 taps a day falling to 15, with the 90th-percentile wait still under today's). A `card ready` line does not open a dialog by itself: the command center asks
+  at a check-in when 3 hours have passed since its last merge dialog, or sooner when 5 PRs are ready
+  or one has waited 4 hours. After the owner answers, it runs `node tools/merge-question.mjs
+  --answered <every PR the dialog asked about, "None yet" ones included>`; a dialog lost to a restart is asked again at the next check-in.
 - **A worker never asks to merge in its own chat** (owner's decision, 2026-11-29). Once the PR is
   green, `queue:precheck` passes and the card is graded, the session posts its 🚦 card on the PR and
   sends the command center one line, `card ready #N <sha>` (`engineering/workflow/communication.md`
