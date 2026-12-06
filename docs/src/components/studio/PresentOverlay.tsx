@@ -578,8 +578,14 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			if (moved) setStepAt({ idx: clamped, slide: cur, step: null });
 		} else if (dir && (moved || dir === 'jump')) setStepAt({ idx: clamped, slide: cur, step: { enter: dir } });
 	});
-	const stepNext = curWalk ? stepMove(curWalk.kind, curWalk.count, curWalk.at, 'next') : false;
-	const stepPrev = curWalk ? stepMove(curWalk.kind, curWalk.count, curWalk.at, 'prev') : false;
+	// A move steps from the step this slide was last ASKED for, when that is a number: the walk's `at` is what the frame
+	// REPORTED, and that report reaches this component a render after the frame paints (DeckPreview paints the step, then
+	// calls onSteps, whose state update renders later). A press that lands in between (the frame already shows step 1, the
+	// walk still says 0) asked for step 1 again and was lost: a presenter pressing → twice got one step (present-steps.spec
+	// :47, 1 run in 8 at 4 workers). The asked step is already this render's, so presses compose in order.
+	const stepFrom = curWalk ? (typeof shownStep === 'number' ? shownStep : curWalk.at) : null;
+	const stepNext = curWalk ? stepMove(curWalk.kind, curWalk.count, stepFrom, 'next') : false;
+	const stepPrev = curWalk ? stepMove(curWalk.kind, curWalk.count, stepFrom, 'prev') : false;
 	const onSteps = React.useCallback(
 		(r: { slide: number | null; kind: string; count: number; at: number | null } | null) => {
 			// A report about another slide (a render still landing) is not this slide's walk.

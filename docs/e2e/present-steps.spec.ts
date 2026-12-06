@@ -88,6 +88,32 @@ test('Present walks a focus walk and a build on one slide each, and the rail cou
 	await expect.poll(paint).toEqual({ at: '1', rows: '', items: 'vh' });
 });
 
+// TWO PRESSES, BACK TO BACK. Each press must reveal one more item, however soon the next one comes: a press read the
+// step the frame had last REPORTED, which reaches Present a render after the frame paints, so a second press in that gap
+// asked for the same step again and one press was lost (PresentOverlay.tsx `stepFrom`).
+test('two presses in a row on a build reveal two items', async ({ page }) => {
+	await gotoStudio(page);
+	await setEditorContent(page, DECK);
+	await expect.poll(() => railButtons(page).count(), { timeout: 30_000 }).toBe(4);
+	await railButtons(page).nth(1).click();
+	await page.getByRole('button', { name: 'Present', exact: true }).click();
+	const dialog = page.getByRole('dialog', { name: 'Present' });
+	await expect(dialog).toBeVisible();
+	const section = page.frameLocator('[aria-label="Presented slide"] iframe.live').locator('section').first();
+	await expect(section.locator('h2')).toHaveText('Two rows, walked');
+	const items = () => section.evaluate((s) => ({ at: s.getAttribute('data-step-at'), items: [...s.querySelectorAll('li')].map((li) => (getComputedStyle(li).visibility === 'visible' ? 'v' : 'h')).join('') }));
+	// From the focus slide (at rest after the jump) into the build: it lands with nothing revealed.
+	await page.keyboard.press('End');
+	await page.keyboard.press('ArrowLeft');
+	await expect.poll(items).toEqual({ at: '2', items: 'vv' });
+	await page.keyboard.press('ArrowLeft');
+	await page.keyboard.press('ArrowLeft');
+	await expect.poll(items).toEqual({ at: '0', items: 'hh' });
+	await page.keyboard.press('ArrowRight');
+	await page.keyboard.press('ArrowRight');
+	await expect.poll(items).toEqual({ at: '2', items: 'vv' });
+});
+
 test('a jump lands a stepping slide at rest: every row even, nothing lit (S1)', async ({ page }) => {
 	await gotoStudio(page);
 	await setEditorContent(page, DECK);
