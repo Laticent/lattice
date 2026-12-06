@@ -118,7 +118,7 @@ function setup() {
 // role query inside the card reads a few dozen nodes. Measured on the wait from render to "Draft all": idle, 2.1-2.3 s
 // before and 1.0-1.4 s after; on one core starved about 3x, about 3 s either way, because the render dominates there.
 // So this is a MITIGATION of "Unable to find role=button Draft all" (merge-queue run 47538269089), not a proven fix:
-// that failure never reproduced locally, and it stays open under followups.d/3367 (G1).
+// that failure never reproduced locally, and the rate is watched on #2035 (engineering/decisions/2026-12-06-studio-unit-tests-under-load.md).
 async function findingsCard(): Promise<HTMLElement> {
 	const title = await screen.findByText(/^\d+ to address$/);
 	return title.parentElement as HTMLElement;
