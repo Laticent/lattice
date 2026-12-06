@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · table types"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # table types
 
@@ -15,7 +15,7 @@ Nine kinds of table, each with its own narrow layout.
 
 ---
 
-<!-- @meta{layout=table, class=no-row-label, footer="1 · Record list — row becomes a card"} -->
+<!-- @meta{table, class=no-row-label, footer="1 · Record list — row becomes a card"} -->
 
 
 ## The launch team spans four cities.
@@ -29,7 +29,7 @@ Nine kinds of table, each with its own narrow layout.
 
 ---
 
-<!-- @meta{layout=table, footer="2 · Key–value — label above value"} -->
+<!-- @meta{table, footer="2 · Key–value — label above value"} -->
 
 
 ## The appliance ships with a short spec.
@@ -43,7 +43,7 @@ Nine kinds of table, each with its own narrow layout.
 
 ---
 
-<!-- @meta{layout=table, footer="3 · Measure over time — labels plus a run of columns"} -->
+<!-- @meta{table, footer="3 · Measure over time — labels plus a run of columns"} -->
 
 
 ## Revenue grew every quarter while margin held.
@@ -57,7 +57,7 @@ Nine kinds of table, each with its own narrow layout.
 
 ---
 
-<!-- @meta{layout=table, footer="4 · Option comparison — labels plus one option per block"} -->
+<!-- @meta{table, footer="4 · Option comparison — labels plus one option per block"} -->
 
 
 ## Plan B covers the team without enterprise cost.
@@ -72,7 +72,7 @@ Nine kinds of table, each with its own narrow layout.
 
 ---
 
-<!-- @meta{layout=table, footer="5 · Cross-tab — labels plus a run of columns"} -->
+<!-- @meta{table, footer="5 · Cross-tab — labels plus a run of columns"} -->
 
 
 ## EMEA leads on hardware; APAC on services.
@@ -85,7 +85,7 @@ Nine kinds of table, each with its own narrow layout.
 
 ---
 
-<!-- @meta{layout=table, class=no-row-label table-lists, footer="6 · Independent lists — each column becomes a block"} -->
+<!-- @meta{table, class=no-row-label table-lists, footer="6 · Independent lists — each column becomes a block"} -->
 
 
 ## The review found three kinds of finding.
@@ -98,7 +98,7 @@ Nine kinds of table, each with its own narrow layout.
 
 ---
 
-<!-- @meta{layout=table, class=no-row-label, footer="7 · Ranked list — two-line row"} -->
+<!-- @meta{table, class=no-row-label, footer="7 · Ranked list — two-line row"} -->
 
 
 ## Five accounts drive half of new revenue.
@@ -113,7 +113,7 @@ Nine kinds of table, each with its own narrow layout.
 
 ---
 
-<!-- @meta{layout=table, class=no-row-label, footer="8 · Prose register — row becomes a card with paragraphs"} -->
+<!-- @meta{table, class=no-row-label, footer="8 · Prose register — row becomes a card with paragraphs"} -->
 
 
 ## Three risks need an owner this quarter.
@@ -126,7 +126,7 @@ Nine kinds of table, each with its own narrow layout.
 
 ---
 
-<!-- @meta{layout=table, class=no-row-label, footer="9 · Schedule — two-line row with the date on top"} -->
+<!-- @meta{table, class=no-row-label, footer="9 · Schedule — two-line row with the date on top"} -->
 
 
 ## The migration lands in four steps.

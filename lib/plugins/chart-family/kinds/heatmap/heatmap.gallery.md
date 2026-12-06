@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · heatmap"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # heatmap
 
@@ -15,7 +15,7 @@ A numeric matrix read as intensity — where the value concentrates across two d
 
 ---
 
-<!-- @meta{layout=heatmap, footer=Default · heatmap} -->
+<!-- @meta{heatmap, footer=Default · heatmap} -->
 
 `Retention · 2026 cohorts`
 
@@ -31,7 +31,7 @@ A numeric matrix read as intensity — where the value concentrates across two d
 
 ---
 
-<!-- @meta{layout=heatmap, class=scale, footer="scale · heatmap scale — Renders the band key beside the grid, naming each ramp step by the range of values it covers — reach for it when a reader has to know why two cells share a tone."} -->
+<!-- @meta{heatmap, class=scale, footer="scale · heatmap scale — Renders the band key beside the grid, naming each ramp step by the range of values it covers — reach for it when a reader has to know why two cells share a tone."} -->
 
 `Retention · 2026 cohorts`
 
@@ -47,7 +47,7 @@ A numeric matrix read as intensity — where the value concentrates across two d
 
 ---
 
-<!-- @meta{layout=heatmap, class=diverging scale, footer="diverging · heatmap diverging — Colors a SIGNED matrix by sign around zero on the theme's diverging ramp — below zero one hue, above it the other, near zero the neutral middle; reach for it when the cells are a change or a variance and the question is which way each one moved."} -->
+<!-- @meta{heatmap, class=diverging scale, footer="diverging · heatmap diverging — Colors a SIGNED matrix by sign around zero on the theme's diverging ramp — below zero one hue, above it the other, near zero the neutral middle; reach for it when the cells are a change or a variance and the question is which way each one moved."} -->
 
 `Net revenue retention · change vs last year, points`
 
@@ -63,7 +63,7 @@ A numeric matrix read as intensity — where the value concentrates across two d
 
 ---
 
-<!-- @meta{layout=heatmap, footer="Stress test · heatmap — Ten rows by twelve columns at the ceiling, the longest realistic row name, a ragged tail where the newest cohorts have not reached the later months, and a flat row where every value is identical. The grid is bound by cell size on both axes at once, so the ceiling is the only place you can see whether a column name still sets above its column, whether a long row name ellipsizes rather than being culled, and whether an unmeasured crossing still reads as unmeasured rather than as the bottom of the ramp."} -->
+<!-- @meta{heatmap, footer="Stress test · heatmap — Ten rows by twelve columns at the ceiling, the longest realistic row name, a ragged tail where the newest cohorts have not reached the later months, and a flat row where every value is identical. The grid is bound by cell size on both axes at once, so the ceiling is the only place you can see whether a column name still sets above its column, whether a long row name ellipsizes rather than being culled, and whether an unmeasured crossing still reads as unmeasured rather than as the bottom of the ramp."} -->
 <!-- @meta{stress-slide} -->
 
 `Retention · the ceiling`
@@ -86,7 +86,7 @@ A numeric matrix read as intensity — where the value concentrates across two d
 
 ---
 
-<!-- @meta{layout=heatmap, class=dark, footer=Composition: dark · heatmap dark} -->
+<!-- @meta{heatmap, class=dark, footer=Composition: dark · heatmap dark} -->
 
 `Retention · 2026 cohorts`
 
@@ -102,7 +102,7 @@ A numeric matrix read as intensity — where the value concentrates across two d
 
 ---
 
-<!-- @meta{layout=heatmap, class=compact, footer=Composition: compact · heatmap compact} -->
+<!-- @meta{heatmap, class=compact, footer=Composition: compact · heatmap compact} -->
 
 `Retention · 2026 cohorts`
 
@@ -118,7 +118,7 @@ A numeric matrix read as intensity — where the value concentrates across two d
 
 ---
 
-<!-- @meta{layout=heatmap, class=accent, footer=Composition: accent · heatmap accent} -->
+<!-- @meta{heatmap, class=accent, footer=Composition: accent · heatmap accent} -->
 
 `Retention · 2026 cohorts`
 
@@ -134,7 +134,7 @@ A numeric matrix read as intensity — where the value concentrates across two d
 
 ---
 
-<!-- @meta{layout=cards-grid, class=claim-hero, footer=Anti-patterns · heatmap · 1 of 2} -->
+<!-- @meta{cards-grid, class=claim-hero, footer=Anti-patterns · heatmap · 1 of 2} -->
 
 ## When NOT to reach for heatmap.
 
@@ -145,7 +145,7 @@ A numeric matrix read as intensity — where the value concentrates across two d
 
 ---
 
-<!-- @meta{layout=cards-grid, class=claim-hero, footer=Anti-patterns · heatmap · 2 of 2} -->
+<!-- @meta{cards-grid, class=claim-hero, footer=Anti-patterns · heatmap · 2 of 2} -->
 
 ## When NOT to reach for heatmap.
 
@@ -156,7 +156,7 @@ A numeric matrix read as intensity — where the value concentrates across two d
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

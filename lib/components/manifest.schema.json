@@ -266,7 +266,7 @@
         },
         "readsInsightLabel": {
           "type": "boolean",
-          "description": "TRUE when this layout renders the `--insight-label` seam on a surface of its OWN, even though it claims the blockquote. Exactly one layout does: split-compare paints the verdict tag from that token (default 'RECOMMENDATION'), because a recommendation IS a Key Insight variant rather than a split-compare special. It matters to the deck LINT and nowhere else: the `insight-*` modifiers govern the label seam, not the block, so `<!-- @meta{layout=split-compare, class=insight-verdict} -->` renames a real surface and must not be reported inert. Omit for every layout that reads the seam only through the coda panel."
+          "description": "TRUE when this layout renders the `--insight-label` seam on a surface of its OWN, even though it claims the blockquote. Exactly one layout does: split-compare paints the verdict tag from that token (default 'RECOMMENDATION'), because a recommendation IS a Key Insight variant rather than a split-compare special. It matters to the deck LINT and nowhere else: the `insight-*` modifiers govern the label seam, not the block, so `<!-- @meta{split-compare, class=insight-verdict} -->` renames a real surface and must not be reported inert. Omit for every layout that reads the seam only through the coda panel."
         },
         "claims": {
           "type": "array",

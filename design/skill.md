@@ -27,7 +27,7 @@ Open the relevant file before starting work. Only load what the current task nee
 
 **Do not load all files at once.** Load only what the task requires.
 
-**Vocabulary.** A **component** is what authors invoke as `<!-- @meta{layout=cards-grid} -->`. The engine reads only `@meta` records: the old `<!-- _class: cards-grid -->` comment is a lint error (`legacy-directive-comment`), and `lattice migrate meta` rewrites a whole deck. The pre-design-system docs called these "layouts" or "templates" — the words are interchangeable in older prose, but design-system.md normalizes on *component*.
+**Vocabulary.** A **component** is what authors invoke as `<!-- @meta{cards-grid} -->`: a bare word in the record that names a component is the slide's layout, the short form of `layout=cards-grid`, and the rest of the record follows it (`<!-- @meta{cards-grid, class=dark, footer="Q3"} -->`). Name one layout per record. The engine reads only `@meta` records: the old `<!-- _class: cards-grid -->` comment is a lint error (`legacy-directive-comment`), and `lattice migrate meta` rewrites a whole deck. The pre-design-system docs called these "layouts" or "templates" — the words are interchangeable in older prose, but design-system.md normalizes on *component*.
 
 ---
 

@@ -116,12 +116,45 @@ const RECORD_ONLY_FIELDS = Object.freeze({
   'focus-steps': 'The focus walk the slide steps through.',
 });
 
+/**
+ * THE NAME GATE (LFM 1.0 §2.3): a bare record word that names a layout IS the layout (`@meta{title}` is
+ * `@meta{layout=title}`), so a layout name and a field name may not be one word: `@meta{x}` could not say which it
+ * means. Every name a record can hold as a field or a flag is checked against every layout in the stage catalog; the
+ * eight front-matter keys that predate the rule (lib/core/layout-names.mjs `GRANDFATHERED_FIELD_CLASHES`) stay, and
+ * the list must match the clashes exactly, so a fixed clash leaves it too. Throws on a difference.
+ * @param {string[]} frontMatterKeys
+ * @returns {string[]} the clashes, sorted
+ */
+function checkLayoutFieldNames(frontMatterKeys) {
+  const { LAYOUT_NAMES, GRANDFATHERED_FIELD_CLASHES } = require('../lib/core/layout-names.mjs');
+  const { SLIDE_KEYS } = require('../lib/core/meta-internal.mjs');
+  const { FLAG_KEYS, GLOBAL_ONLY_KEYS, HOST_REGISTERS, MARKER_NAMES, REGISTERS, STRUCTURE_KEYS, kebab } = require('../lib/core/meta-keys.mjs');
+  const { RETIRED_NOTE_FIELDS } = require('../lib/core/meta-door.mjs');
+  const fields = new Set([
+    ...frontMatterKeys, ...Object.keys(RECORD_ONLY_FIELDS), ...Object.keys(RETIRED_NOTE_FIELDS),
+    ...[...SLIDE_KEYS, ...FLAG_KEYS, ...GLOBAL_ONLY_KEYS].map(kebab), ...MARKER_NAMES, ...STRUCTURE_KEYS,
+    ...REGISTERS.map((r) => r.key), ...HOST_REGISTERS.map((r) => r.key),
+  ]);
+  const clashes = [...LAYOUT_NAMES].filter((n) => fields.has(n)).sort();
+  const grandfathered = new Set(GRANDFATHERED_FIELD_CLASHES);
+  const added = clashes.filter((n) => !grandfathered.has(n));
+  const gone = [...grandfathered].filter((n) => !clashes.includes(n));
+  if (added.length) {
+    throw new Error(`a layout and a record field share a name: ${added.map((n) => `\`${n}\``).join(', ')}. A bare record word names a layout (LFM §2.3), so rename the layout or the field.`);
+  }
+  if (gone.length) {
+    throw new Error(`${gone.map((n) => `\`${n}\``).join(', ')} no longer clashes: remove it from GRANDFATHERED_FIELD_CLASHES in lib/core/layout-names.mjs.`);
+  }
+  return clashes;
+}
+
 /** The whole schema, in memory. */
 function buildSchema() {
   const vocab = buildVocab();
   const lists = { ...vocab, sizeNames: Object.keys(SIZES) };
   const properties = {};
   for (const row of withProse(withPluginRegisters(vocab.pluginRegisters))) properties[row.key] = propertyFor(row, lists);
+  checkLayoutFieldNames(Object.keys(properties));
   return {
     $schema: 'https://json-schema.org/draft/2020-12/schema',
     $id: 'https://lattice.style/schemas/front-matter.schema.json',
@@ -157,4 +190,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { buildSchema, propertyFor, profileOf, PREFIXED_KEY, REGISTRY_VERSION, RECORD_ONLY_FIELDS };
+module.exports = { buildSchema, checkLayoutFieldNames, propertyFor, profileOf, PREFIXED_KEY, REGISTRY_VERSION, RECORD_ONLY_FIELDS };

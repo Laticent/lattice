@@ -368,10 +368,10 @@ Lattice follows the same pattern. The four-layer model organizes
 authoring grammar. Authors write:
 
 ```markdown
-<!-- @meta{layout=cards-grid, class=compact dark} -->
+<!-- @meta{cards-grid, class=compact dark} -->
 ```
 
-`layout=` names the **component** (the layout). The `class=` words are
+The record's first word names the **component** (the layout; `layout=cards-grid` is the long form). The `class=` words are
 **modifiers** (the variants). A deck in the old `<!-- _class: cards-grid compact dark -->`
 form, where the first word was the component, migrates with `lattice migrate meta`.
 
@@ -398,7 +398,7 @@ lib/components/cards-grid.json
     "cards":  { "selector": "ul > li",    "required": true,  "description": "Each list item becomes one card. A top-level bullet is the card title (renders bold); an indented bullet underneath carries the body text." },
     "insight":{ "selector": "blockquote", "required": false, "description": "Optional key-insight panel above the cards." }
   },
-  "skeleton": "<!-- @meta{layout=cards-grid} -->\n\n## Slide heading.\n\n- First card title\n  - Body text for the first card, one sentence.\n- Second card title\n  - Body text for the second card, one sentence.\n- Third card title\n  - Body text for the third card, one sentence.\n- Fourth card title\n  - Body text for the fourth card, one sentence.\n",
+  "skeleton": "<!-- @meta{cards-grid} -->\n\n## Slide heading.\n\n- First card title\n  - Body text for the first card, one sentence.\n- Second card title\n  - Body text for the second card, one sentence.\n- Third card title\n  - Body text for the third card, one sentence.\n- Fourth card title\n  - Body text for the fourth card, one sentence.\n",
   "example": "examples/snippets/cards-grid.md",
   "anatomyBlock": "T7-card-grid-2x2"
 }
@@ -490,7 +490,7 @@ one that names its own `class=` in its `@meta` record (the slide's classes ADD t
 replace them), and the slide's `with-X` wins over the deck's `no-X`. `silent`
 turns the header, footer, page number and rail off together for one slide; each
 `with-X` beats it too, so a clean slide can keep its page number with
-`<!-- @meta{layout=content, class=silent with-pagination} -->`. The full list of switches,
+`<!-- @meta{content, class=silent with-pagination} -->`. The full list of switches,
 chrome and beyond, is `lib/base/base.docs.md` § Switches; the Studio controls
 that emit them are in the authoring guide (`docs/src/content/docs/guides/authoring.md`).
 
@@ -584,8 +584,8 @@ deliberately ignores a modifier on (`claim-bleed` on a dense table). It takes a
 group name or a single token, and the validator rejects anything else.
 
 **How the editor completes a slide's record.** Inside `<!-- @meta{…} -->`, a field
-name completes after `{` or `, `, and a value after `field=`: `layout=` offers the
-components, and `class=` completes by position, the way a shell completes a command
+name completes after `{` or `, `, and a value after `field=`. Where no layout is set yet, the components come first (a
+catalog layout as its bare word, a local component as `layout=`), and `class=` completes by position, the way a shell completes a command
 line: every word is only what THE SLIDE'S component accepts. The menu lists, in order:
 
 1. the dependents of a token just typed (`tint-corner` → `at-tl` …)
@@ -795,7 +795,7 @@ npm run new:slide -- compare-prose    # generate the skeleton
 to use) lives in `design/skill.md` and the visual gallery; it is not
 encoded in the directive name.
 
-Authors write `<!-- @meta{layout=cards-grid} -->`. The engine no longer
+Authors write `<!-- @meta{cards-grid} -->`. The engine no longer
 reads the old `<!-- _class: cards-grid -->` comment: it is a lint error, and
 `lattice migrate meta` rewrites a whole deck.
 

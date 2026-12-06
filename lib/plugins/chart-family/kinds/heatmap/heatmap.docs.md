@@ -58,7 +58,7 @@ Use when the question is 'where does this concentrate', not 'how do these compar
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=heatmap} -->
+<!-- @meta{heatmap} -->
 
 ## Where it concentrates.
 
@@ -75,7 +75,7 @@ Use when the question is 'where does this concentrate', not 'how do these compar
 Renders the band key beside the grid, naming each ramp step by the range of values it covers — reach for it when a reader has to know why two cells share a tone.
 
 ```markdown
-<!-- @meta{layout=heatmap, class=scale} -->
+<!-- @meta{heatmap, class=scale} -->
 
 `Retention · 2026 cohorts`
 
@@ -94,7 +94,7 @@ Renders the band key beside the grid, naming each ramp step by the range of valu
 Colors a SIGNED matrix by sign around zero on the theme's diverging ramp — below zero one hue, above it the other, near zero the neutral middle; reach for it when the cells are a change or a variance and the question is which way each one moved.
 
 ```markdown
-<!-- @meta{layout=heatmap, class=diverging scale} -->
+<!-- @meta{heatmap, class=diverging scale} -->
 
 `Net revenue retention · change vs last year, points`
 

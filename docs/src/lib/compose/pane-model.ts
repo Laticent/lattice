@@ -268,7 +268,7 @@ export function bodyFit(slide: PMNode, nodes: PMNode[], current: string, needs: 
  *  the component does not read as its own (`keepQuote`), which would become the slide's. */
 export function paneStarter(skeleton: string, keepQuote: boolean): string {
 	const lines = normalizeSourceText(String(skeleton || '')).split('\n');
-	// A skeleton's settings line, in either spelling: the record every skeleton is written in (`<!-- @meta{layout=bar} -->`,
+	// A skeleton's settings line, in either spelling: the record every skeleton is written in (`<!-- @meta{bar} -->`,
 	// record note §15) or an old directive comment. The pick writes the slide's own settings; the starter is body only.
 	const isDirective = (l: string) => (/^\s*<!--\s*_?[A-Za-z][\w-]*\s*:/.test(l) || /^\s*<!--\s*(?:@meta)?\{/.test(l)) && l.trim().endsWith('-->');
 	const pill = (l: string | undefined) => paneSpec.isPillLine(l || '');

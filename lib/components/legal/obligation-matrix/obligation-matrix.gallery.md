@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · obligation-matrix"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # obligation-matrix
 
@@ -15,7 +15,7 @@ Regulation × obligation grid — state-marker cells encode applies / partial / 
 
 ---
 
-<!-- @meta{layout=obligation-matrix, footer=Default · obligation-matrix} -->
+<!-- @meta{obligation-matrix, footer=Default · obligation-matrix} -->
 
 ## The matrix grids obligations across regimes.
 
@@ -33,7 +33,7 @@ Neutral ink — data first.
 
 ---
 
-<!-- @meta{layout=obligation-matrix, class=heat, footer="heat · obligation-matrix heat — Cells shaded by burden."} -->
+<!-- @meta{obligation-matrix, class=heat, footer="heat · obligation-matrix heat — Cells shaded by burden."} -->
 
 ## heat shades the cells by burden.
 
@@ -51,7 +51,7 @@ Heat marks burden, not relief — exempt cells stay neutral.
 
 ---
 
-<!-- @meta{layout=obligation-matrix, class=asymmetric, footer="asymmetric · obligation-matrix asymmetric — Regimes differ in kind."} -->
+<!-- @meta{obligation-matrix, class=asymmetric, footer="asymmetric · obligation-matrix asymmetric — Regimes differ in kind."} -->
 
 ## asymmetric admits the regimes differ in kind.
 
@@ -66,7 +66,7 @@ Each row promotes to a card with body-level breathing room.
 
 ---
 
-<!-- @meta{layout=obligation-matrix, class=pills, footer="pills · obligation-matrix pills — Cells as status words."} -->
+<!-- @meta{obligation-matrix, class=pills, footer="pills · obligation-matrix pills — Cells as status words."} -->
 
 ## pills spell each cell as a status word.
 
@@ -84,7 +84,7 @@ Same data, neutral chrome — the state pills carry the meaning without the heat
 
 ---
 
-<!-- @meta{layout=obligation-matrix, class=lanes, footer="lanes · obligation-matrix lanes — One regime per band."} -->
+<!-- @meta{obligation-matrix, class=lanes, footer="lanes · obligation-matrix lanes — One regime per band."} -->
 
 ## lanes walks one regime per band.
 
@@ -102,7 +102,7 @@ Each lane stripe signals that the row is its own regime, not a rank.
 
 ---
 
-<!-- @meta{layout=obligation-matrix, footer="Stress test · obligation-matrix — Six regimes by five duties."} -->
+<!-- @meta{obligation-matrix, footer="Stress test · obligation-matrix — Six regimes by five duties."} -->
 <!-- @meta{stress-slide} -->
 
 ## Six regimes by five duties is the grid ceiling.
@@ -119,7 +119,7 @@ Each lane stripe signals that the row is its own regime, not a rank.
 
 ---
 
-<!-- @meta{layout=obligation-matrix, class=dark, footer=Composition: dark · obligation-matrix dark} -->
+<!-- @meta{obligation-matrix, class=dark, footer=Composition: dark · obligation-matrix dark} -->
 
 ## The matrix grids obligations across regimes.
 
@@ -137,7 +137,7 @@ Neutral ink — data first.
 
 ---
 
-<!-- @meta{layout=obligation-matrix, class=compact, footer=Composition: compact · obligation-matrix compact} -->
+<!-- @meta{obligation-matrix, class=compact, footer=Composition: compact · obligation-matrix compact} -->
 
 ## The matrix grids obligations across regimes.
 
@@ -155,7 +155,7 @@ Neutral ink — data first.
 
 ---
 
-<!-- @meta{layout=obligation-matrix, class=accent, footer=Composition: accent · obligation-matrix accent} -->
+<!-- @meta{obligation-matrix, class=accent, footer=Composition: accent · obligation-matrix accent} -->
 
 ## The matrix grids obligations across regimes.
 
@@ -173,7 +173,7 @@ Neutral ink — data first.
 
 ---
 
-<!-- @meta{layout=cards-grid, class=claim-hero, footer=Anti-patterns · obligation-matrix · 1 of 2} -->
+<!-- @meta{cards-grid, class=claim-hero, footer=Anti-patterns · obligation-matrix · 1 of 2} -->
 
 ## When NOT to reach for obligation-matrix.
 
@@ -184,7 +184,7 @@ Neutral ink — data first.
 
 ---
 
-<!-- @meta{layout=cards-grid, class=claim-hero, footer=Anti-patterns · obligation-matrix · 2 of 2} -->
+<!-- @meta{cards-grid, class=claim-hero, footer=Anti-patterns · obligation-matrix · 2 of 2} -->
 
 ## When NOT to reach for obligation-matrix.
 
@@ -193,7 +193,7 @@ Neutral ink — data first.
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

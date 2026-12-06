@@ -302,7 +302,7 @@ export function buildAgentSystem(opts: { canon: string; catalog: AgentComponent[
 		PURPOSE,
 		`AUTHORING CONTRACT\n${rules.trim()}\n- A slide has four notes, each a comment after the slide's content whose whole body is \`@name{…}\`: \`<!-- @note{…} -->\` (speaker notes, for the presenter; detail cut from a slide goes here), \`<!-- @say{…} -->\` (the exact words the voice and the captions read), \`<!-- @alt{…} -->\` (alt text, for someone who cannot see the slide) and \`<!-- @handout{…} -->\` (for someone reading the deck alone, later). Braces in a note must balance. A plain comment reaches nothing; never write one as a note. Read the speaker-notes guide only for \`@say\`, review comments or the notes rubric.`,
 		canon,
-		`COMPONENTS — the value of \`layout=\` in \`<!-- @meta{layout=NAME} -->\`. read_component gives the skeleton, variants and budget.\n${index}`,
+		`COMPONENTS — each is a NAME for \`<!-- @meta{NAME} -->\`. read_component gives the skeleton, variants and budget.\n${index}`,
 		`FRONT MATTER — deck-level keys in the leading \`---\` block. read_front_matter gives a key's values and behavior.\n${fm}`,
 		`THEMES (\`theme:\`): ${opts.themes.join(', ')}`,
 		`FINISHES (\`finish:\`): ${finishes}`,
@@ -477,8 +477,9 @@ export function createToolbox(opts: {
 	};
 
 	async function readComponent(nameRaw: unknown, section?: unknown): Promise<string> {
-		// The model may paste a whole record (`<!-- @meta{layout=cards} -->`) or the old directive (`<!-- _class: cards -->`): take its first word.
-		const name = String(nameRaw ?? '').trim().replace(/^<!--\s*(?:_?class:|@meta\{\s*layout\s*=\s*"?)\s*/, '').split(/[\s,"}]+/)[0].toLowerCase();
+		// The model may paste a whole record (`<!-- @meta{cards-grid} -->`, `<!-- @meta{layout=cards-grid} -->`) or
+		// the old directive (`<!-- _class: cards -->`): take its first word.
+		const name = String(nameRaw ?? '').trim().replace(/^<!--\s*(?:_?class:|@meta\{\s*(?:layout\s*=\s*"?)?)\s*/, '').split(/[\s,"}]+/)[0].toLowerCase();
 		const entry = byName.get(name);
 		if (!entry) {
 			const near = [...byName.keys()].filter((k) => k.includes(name) || name.includes(k)).slice(0, 6);

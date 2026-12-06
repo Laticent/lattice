@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · list-tabular"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # list-tabular
 
@@ -15,7 +15,7 @@ Hairline-ruled ledger of items — name on the left, body on the right.
 
 ---
 
-<!-- @meta{layout=list-tabular, footer=Default · list-tabular} -->
+<!-- @meta{list-tabular, footer=Default · list-tabular} -->
 
 ## The tabular list rules rows into a register.
 
@@ -32,7 +32,7 @@ Hairline-ruled ledger of items — name on the left, body on the right.
 
 ---
 
-<!-- @meta{layout=list-tabular, class=def, footer="Editorial (def) · list-tabular def — Counter spans rows; eyebrow above."} -->
+<!-- @meta{list-tabular, class=def, footer="Editorial (def) · list-tabular def — Counter spans rows; eyebrow above."} -->
 
 ## def pairs each term with its role.
 
@@ -46,7 +46,7 @@ Hairline-ruled ledger of items — name on the left, body on the right.
 
 ---
 
-<!-- @meta{layout=list-tabular, class=metric, footer="Tile (metric) · list-tabular metric — Values in bordered tiles."} -->
+<!-- @meta{list-tabular, class=metric, footer="Tile (metric) · list-tabular metric — Values in bordered tiles."} -->
 
 ## metric turns the chips into figures.
 
@@ -57,7 +57,7 @@ Hairline-ruled ledger of items — name on the left, body on the right.
 
 ---
 
-<!-- @meta{layout=list-tabular, class=spec, footer="spec · list-tabular spec — Mono keys for flags and params."} -->
+<!-- @meta{list-tabular, class=spec, footer="spec · list-tabular spec — Mono keys for flags and params."} -->
 
 ## spec documents flags and their types.
 
@@ -69,7 +69,7 @@ Hairline-ruled ledger of items — name on the left, body on the right.
 
 ---
 
-<!-- @meta{layout=list-tabular, class=register, footer="register · list-tabular register — Status pills on each row."} -->
+<!-- @meta{list-tabular, class=register, footer="register · list-tabular register — Status pills on each row."} -->
 
 ## register pairs names with status chips.
 
@@ -81,7 +81,7 @@ Hairline-ruled ledger of items — name on the left, body on the right.
 
 ---
 
-<!-- @meta{layout=list-tabular, class=def rule, footer="def + rule · list-tabular rule — Accent rail down the left edge."} -->
+<!-- @meta{list-tabular, class=def rule, footer="def + rule · list-tabular rule — Accent rail down the left edge."} -->
 
 ## rule draws a hairline under every row.
 
@@ -93,7 +93,7 @@ Hairline-ruled ledger of items — name on the left, body on the right.
 
 ---
 
-<!-- @meta{layout=list-tabular, class=metric solid, footer="metric + solid · list-tabular solid — Filled value tiles for headlines."} -->
+<!-- @meta{list-tabular, class=metric solid, footer="metric + solid · list-tabular solid — Filled value tiles for headlines."} -->
 
 ## solid fills the register with panel color.
 
@@ -104,7 +104,7 @@ Hairline-ruled ledger of items — name on the left, body on the right.
 
 ---
 
-<!-- @meta{layout=list-tabular, class=spec stacked, footer="spec + stacked · list-tabular stacked — Clause drops below the name."} -->
+<!-- @meta{list-tabular, class=spec stacked, footer="spec + stacked · list-tabular stacked — Clause drops below the name."} -->
 
 ## stacked drops the clause under its label.
 
@@ -116,7 +116,7 @@ Hairline-ruled ledger of items — name on the left, body on the right.
 
 ---
 
-<!-- @meta{layout=list-tabular, class=register outline, footer="register + outline · list-tabular outline — Outline pills — a lighter register."} -->
+<!-- @meta{list-tabular, class=register outline, footer="register + outline · list-tabular outline — Outline pills — a lighter register."} -->
 
 ## outline boxes each row in a keyline.
 
@@ -127,7 +127,7 @@ Hairline-ruled ledger of items — name on the left, body on the right.
 
 ---
 
-<!-- @meta{layout=list-tabular, class=fit-name, footer="fit-name · list-tabular fit-name — The label column hugs its content, uncapped."} -->
+<!-- @meta{list-tabular, class=fit-name, footer="fit-name · list-tabular fit-name — The label column hugs its content, uncapped."} -->
 
 ## fit-name lets short labels keep their own width.
 
@@ -141,7 +141,7 @@ Hairline-ruled ledger of items — name on the left, body on the right.
 
 ---
 
-<!-- @meta{layout=list-tabular, class=fit-body, footer="fit-body · list-tabular fit-body — The clause column hugs; the trailing column takes the slack."} -->
+<!-- @meta{list-tabular, class=fit-body, footer="fit-body · list-tabular fit-body — The clause column hugs; the trailing column takes the slack."} -->
 
 ## fit-body hugs the clause and holds the right edge.
 
@@ -155,7 +155,7 @@ Hairline-ruled ledger of items — name on the left, body on the right.
 
 ---
 
-<!-- @meta{layout=list-tabular, class=fit-meta, footer="fit-meta · list-tabular fit-meta — The trailing column hugs its content, uncapped."} -->
+<!-- @meta{list-tabular, class=fit-meta, footer="fit-meta · list-tabular fit-meta — The trailing column hugs its content, uncapped."} -->
 
 ## fit-meta keeps a long trailing value on one line.
 
@@ -166,7 +166,7 @@ Hairline-ruled ledger of items — name on the left, body on the right.
 
 ---
 
-<!-- @meta{layout=list-tabular, class=flex-name, footer="flex-name · list-tabular flex-name — The label column takes the leftover."} -->
+<!-- @meta{list-tabular, class=flex-name, footer="flex-name · list-tabular flex-name — The label column takes the leftover."} -->
 
 ## flex-name hands the slack to the label.
 
@@ -180,7 +180,7 @@ Hairline-ruled ledger of items — name on the left, body on the right.
 
 ---
 
-<!-- @meta{layout=list-tabular, class=flex-meta, footer="flex-meta · list-tabular flex-meta — The trailing column takes the leftover."} -->
+<!-- @meta{list-tabular, class=flex-meta, footer="flex-meta · list-tabular flex-meta — The trailing column takes the leftover."} -->
 
 ## flex-meta gives the trailing column the room.
 
@@ -194,7 +194,7 @@ Hairline-ruled ledger of items — name on the left, body on the right.
 
 ---
 
-<!-- @meta{layout=list-tabular, class=fixed, footer="fixed · list-tabular fixed — The pre-responsive fixed-width tracks."} -->
+<!-- @meta{list-tabular, class=fixed, footer="fixed · list-tabular fixed — The pre-responsive fixed-width tracks."} -->
 
 ## fixed pins the columns to their old widths.
 
@@ -208,7 +208,7 @@ Hairline-ruled ledger of items — name on the left, body on the right.
 
 ---
 
-<!-- @meta{layout=list-tabular, class=register, footer="Stress test · list-tabular — Six rows — the register's page."} -->
+<!-- @meta{list-tabular, class=register, footer="Stress test · list-tabular — Six rows — the register's page."} -->
 <!-- @meta{stress-slide} -->
 
 ## Six rows is the register's practical page.
@@ -223,7 +223,7 @@ Hairline-ruled ledger of items — name on the left, body on the right.
 
 ---
 
-<!-- @meta{layout=list-tabular, class=dark, footer=Composition: dark · list-tabular dark} -->
+<!-- @meta{list-tabular, class=dark, footer=Composition: dark · list-tabular dark} -->
 
 ## The tabular list rules rows into a register.
 
@@ -240,7 +240,7 @@ Hairline-ruled ledger of items — name on the left, body on the right.
 
 ---
 
-<!-- @meta{layout=list-tabular, class=compact, footer=Composition: compact · list-tabular compact} -->
+<!-- @meta{list-tabular, class=compact, footer=Composition: compact · list-tabular compact} -->
 
 ## The tabular list rules rows into a register.
 
@@ -257,7 +257,7 @@ Hairline-ruled ledger of items — name on the left, body on the right.
 
 ---
 
-<!-- @meta{layout=list-tabular, class=accent, footer=Composition: accent · list-tabular accent} -->
+<!-- @meta{list-tabular, class=accent, footer=Composition: accent · list-tabular accent} -->
 
 ## The tabular list rules rows into a register.
 
@@ -274,7 +274,7 @@ Hairline-ruled ledger of items — name on the left, body on the right.
 
 ---
 
-<!-- @meta{layout=cards-grid, class=three claim-hero, footer=Anti-patterns · list-tabular} -->
+<!-- @meta{cards-grid, class=three claim-hero, footer=Anti-patterns · list-tabular} -->
 
 ## When NOT to reach for list-tabular.
 
@@ -287,7 +287,7 @@ Hairline-ruled ledger of items — name on the left, body on the right.
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

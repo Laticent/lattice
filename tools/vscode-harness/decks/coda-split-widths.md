@@ -8,7 +8,7 @@ header: "Lattice · Split widths"
 <!-- One slot follows the beats: a note OR a source line (an annotation is a below-note, lib/base/base.docs.md).
      split-compare's own `>` is its verdict, and it takes no separate key insight (PR 3362). -->
 
-<!-- @meta{layout=split-panel} -->
+<!-- @meta{split-panel} -->
 
 `split-panel`
 
@@ -27,7 +27,7 @@ Note on split-panel default: figures are from the Q3 pilot.
 
 ---
 
-<!-- @meta{layout=split-panel, class=panel-narrow} -->
+<!-- @meta{split-panel, class=panel-narrow} -->
 
 `split-panel · panel-narrow`
 
@@ -46,7 +46,7 @@ Note on split-panel panel-narrow: figures are from the Q3 pilot.
 
 ---
 
-<!-- @meta{layout=split-panel, class=panel-wide} -->
+<!-- @meta{split-panel, class=panel-wide} -->
 
 `split-panel · panel-wide`
 
@@ -65,7 +65,7 @@ Note on split-panel panel-wide: figures are from the Q3 pilot.
 
 ---
 
-<!-- @meta{layout=split-panel, class=metric} -->
+<!-- @meta{split-panel, class=metric} -->
 
 `split-panel · metric`
 
@@ -84,7 +84,7 @@ Note on split-panel metric: figures are from the Q3 pilot.
 
 ---
 
-<!-- @meta{layout=split-panel, class=panel-wide} -->
+<!-- @meta{split-panel, class=panel-wide} -->
 
 `split-panel · panel-wide`
 
@@ -103,7 +103,7 @@ _Source: split-panel panel-wide calibration review._
 
 ---
 
-<!-- @meta{layout=split-compare} -->
+<!-- @meta{split-compare} -->
 
 `Decision required`
 
@@ -124,7 +124,7 @@ Note on split-compare default: figures are from the Q3 pilot.
 
 ---
 
-<!-- @meta{layout=split-compare, class=panel-narrow} -->
+<!-- @meta{split-compare, class=panel-narrow} -->
 
 `Decision required`
 
@@ -145,7 +145,7 @@ Note on split-compare panel-narrow: figures are from the Q3 pilot.
 
 ---
 
-<!-- @meta{layout=split-compare, class=panel-wide} -->
+<!-- @meta{split-compare, class=panel-wide} -->
 
 `Decision required`
 
@@ -166,7 +166,7 @@ Note on split-compare panel-wide: figures are from the Q3 pilot.
 
 ---
 
-<!-- @meta{layout=split-compare, class=panel-narrow} -->
+<!-- @meta{split-compare, class=panel-narrow} -->
 
 `Decision required`
 

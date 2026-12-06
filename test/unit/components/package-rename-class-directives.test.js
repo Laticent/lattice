@@ -32,3 +32,9 @@ test('a class-shaped word inside another field\'s quoted text is text', () => {
 test('a token that only shares a prefix is left alone', () => {
   assert.equal(renameClassDirectives('<!-- @meta{layout=kpi-row} -->', 'kpi', 'x'), '<!-- @meta{layout=kpi-row} -->');
 });
+
+test('a bare layout word (LFM §2.3) is the layout: it is renamed, and written as `layout=` for the package name', () => {
+  assert.equal(renameClassDirectives('<!-- @meta{kpi, class=dark, footer="kpi"} -->', 'kpi', 'acme-kpi'), '<!-- @meta{layout=acme-kpi, class=dark, footer="kpi"} -->');
+  assert.equal(renameClassDirectives('<!-- @meta{build, kpi} -->', 'kpi', 'acme-kpi'), '<!-- @meta{build, layout=acme-kpi} -->');
+  assert.equal(renameClassDirectives('<!-- @meta{kpi-row} -->', 'kpi', 'x'), '<!-- @meta{kpi-row} -->');
+});

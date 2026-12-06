@@ -3,7 +3,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const Ajv = require('ajv/dist/2020');
-const { buildSchema } = require('../../../tools/build-front-matter-schema.js');
+const { buildSchema, checkLayoutFieldNames } = require('../../../tools/build-front-matter-schema.js');
 
 const validate = new Ajv({ allErrors: true, strict: false }).compile(buildSchema());
 
@@ -51,4 +51,16 @@ test('lint: a well-formed prefixed key is quiet, a malformed one is unknown-key,
   assert.deepEqual(rules('acme.tally: 3'), []);
   for (const bad of ['Acme.Tally', 'a.b.c', 'acme_x.y']) assert.deepEqual(rules(`${bad}: 3`), [`unknown-key:${bad}`]);
   assert.equal(rules('acme.tally: 1\nacme.tally: 2').filter((r) => r.startsWith('duplicate-key')).length, 1);
+});
+
+// LFM §2.3's name gate: a bare record word names a layout, so no NEW layout may share a field's name. Both arms: the
+// shipped registry passes with exactly the eight grandfathered clashes, a new clash fails, and a fixed one must leave
+// the grandfather list.
+test('layout names and record field names stay disjoint, but for the eight grandfathered keys', () => {
+  const keys = Object.keys(buildSchema().properties);
+  assert.deepEqual(checkLayoutFieldNames(keys), ['agenda', 'closing', 'code', 'glossary', 'image', 'math', 'title', 'video']);
+  // A front-matter key named after a layout (`bar`, a chart kind) is a new clash.
+  assert.throws(() => checkLayoutFieldNames([...keys, 'bar']), /a layout and a record field share a name: `bar`/);
+  // A grandfathered key that stops clashing must leave the list.
+  assert.throws(() => checkLayoutFieldNames(keys.filter((k) => k !== 'glossary')), /`glossary` no longer clashes/);
 });

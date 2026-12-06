@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · stats"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # stats
 
@@ -15,7 +15,7 @@ Row of 3–5 stat tiles, each with a big number and a label.
 
 ---
 
-<!-- @meta{layout=stats, footer=Default · stats} -->
+<!-- @meta{stats, footer=Default · stats} -->
 
 `evidence · stats`
 
@@ -35,7 +35,7 @@ Row of 3–5 stat tiles, each with a big number and a label.
 
 ---
 
-<!-- @meta{layout=stats, footer="Stress test · stats — Six stats — the hard ceiling."} -->
+<!-- @meta{stats, footer="Stress test · stats — Six stats — the hard ceiling."} -->
 <!-- @meta{stress-slide} -->
 
 `stats · stress`
@@ -58,7 +58,7 @@ Row of 3–5 stat tiles, each with a big number and a label.
 
 ---
 
-<!-- @meta{layout=stats, class=dark, footer=Composition: dark · stats dark} -->
+<!-- @meta{stats, class=dark, footer=Composition: dark · stats dark} -->
 
 `evidence · stats`
 
@@ -78,7 +78,7 @@ Row of 3–5 stat tiles, each with a big number and a label.
 
 ---
 
-<!-- @meta{layout=stats, class=compact, footer=Composition: compact · stats compact} -->
+<!-- @meta{stats, class=compact, footer=Composition: compact · stats compact} -->
 
 `evidence · stats`
 
@@ -98,7 +98,7 @@ Row of 3–5 stat tiles, each with a big number and a label.
 
 ---
 
-<!-- @meta{layout=stats, class=accent, footer=Composition: accent · stats accent} -->
+<!-- @meta{stats, class=accent, footer=Composition: accent · stats accent} -->
 
 `evidence · stats`
 
@@ -118,7 +118,7 @@ Row of 3–5 stat tiles, each with a big number and a label.
 
 ---
 
-<!-- @meta{layout=cards-grid, class=three claim-hero, footer=Anti-patterns · stats} -->
+<!-- @meta{cards-grid, class=three claim-hero, footer=Anti-patterns · stats} -->
 
 ## When NOT to reach for stats.
 
@@ -131,7 +131,7 @@ Row of 3–5 stat tiles, each with a big number and a label.
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

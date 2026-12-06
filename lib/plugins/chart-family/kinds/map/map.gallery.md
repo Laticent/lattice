@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · map"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # map
 
@@ -15,7 +15,7 @@ A world-countries (or US-states) basemap that fills regions by value (choropleth
 
 ---
 
-<!-- @meta{layout=map, footer=Default · map} -->
+<!-- @meta{map, footer=Default · map} -->
 
 ## The map fills regions by value.
 
@@ -33,7 +33,7 @@ A world-countries (or US-states) basemap that fills regions by value (choropleth
 
 ---
 
-<!-- @meta{layout=map, class=us, footer="us · map us — The US-states basemap, with insets."} -->
+<!-- @meta{map, class=us, footer="us · map us — The US-states basemap, with insets."} -->
 
 ## us swaps in the US-states basemap.
 
@@ -49,7 +49,7 @@ A world-countries (or US-states) basemap that fills regions by value (choropleth
 
 ---
 
-<!-- @meta{layout=map, class=world, footer="world · map world — The Basemap axis default, spelled out."} -->
+<!-- @meta{map, class=world, footer="world · map world — The Basemap axis default, spelled out."} -->
 
 ## The same engine, pinned to the world basemap.
 
@@ -65,7 +65,7 @@ A world-countries (or US-states) basemap that fills regions by value (choropleth
 
 ---
 
-<!-- @meta{layout=map, class=highlight, footer="highlight · map highlight — Category fills instead of values."} -->
+<!-- @meta{map, class=highlight, footer="highlight · map highlight — Category fills instead of values."} -->
 
 ## highlight fills by category, not value.
 
@@ -77,7 +77,7 @@ A world-countries (or US-states) basemap that fills regions by value (choropleth
 
 ---
 
-<!-- @meta{layout=map, class=us diverging, footer="diverging · map diverging — Signed values around zero on the theme's diverging ramp: below zero one hue, above it the other, near zero the neutral middle."} -->
+<!-- @meta{map, class=us diverging, footer="diverging · map diverging — Signed values around zero on the theme's diverging ramp: below zero one hue, above it the other, near zero the neutral middle."} -->
 
 ## diverging colors each state by which way it moved.
 
@@ -92,7 +92,7 @@ A world-countries (or US-states) basemap that fills regions by value (choropleth
 
 ---
 
-<!-- @meta{layout=map, class=robinson, footer="robinson · map robinson — The Robinson projection swap."} -->
+<!-- @meta{map, class=robinson, footer="robinson · map robinson — The Robinson projection swap."} -->
 
 ## robinson swaps the projection.
 
@@ -108,7 +108,7 @@ A world-countries (or US-states) basemap that fills regions by value (choropleth
 
 ---
 
-<!-- @meta{layout=map, class=highlight grouped, footer="grouped · map grouped — Whole blocs fill as one."} -->
+<!-- @meta{map, class=highlight grouped, footer="grouped · map grouped — Whole blocs fill as one."} -->
 
 ## grouped fills whole blocs at once.
 
@@ -120,7 +120,7 @@ A world-countries (or US-states) basemap that fills regions by value (choropleth
 
 ---
 
-<!-- @meta{layout=map, class=us, footer="Stress test · map — A wide-range choropleth — the ceiling."} -->
+<!-- @meta{map, class=us, footer="Stress test · map — A wide-range choropleth — the ceiling."} -->
 <!-- @meta{stress-slide} -->
 
 ## A wide spread across fifteen states.
@@ -144,7 +144,7 @@ A world-countries (or US-states) basemap that fills regions by value (choropleth
 
 ---
 
-<!-- @meta{layout=map, class=dark, footer=Composition: dark · map dark} -->
+<!-- @meta{map, class=dark, footer=Composition: dark · map dark} -->
 
 ## The map fills regions by value.
 
@@ -162,7 +162,7 @@ A world-countries (or US-states) basemap that fills regions by value (choropleth
 
 ---
 
-<!-- @meta{layout=map, class=compact, footer=Composition: compact · map compact} -->
+<!-- @meta{map, class=compact, footer=Composition: compact · map compact} -->
 
 ## The map fills regions by value.
 
@@ -180,7 +180,7 @@ A world-countries (or US-states) basemap that fills regions by value (choropleth
 
 ---
 
-<!-- @meta{layout=map, class=accent, footer=Composition: accent · map accent} -->
+<!-- @meta{map, class=accent, footer=Composition: accent · map accent} -->
 
 ## The map fills regions by value.
 
@@ -198,7 +198,7 @@ A world-countries (or US-states) basemap that fills regions by value (choropleth
 
 ---
 
-<!-- @meta{layout=cards-grid, class=three claim-hero, footer=Anti-patterns · map} -->
+<!-- @meta{cards-grid, class=three claim-hero, footer=Anti-patterns · map} -->
 
 ## When NOT to reach for map.
 
@@ -211,7 +211,7 @@ A world-countries (or US-states) basemap that fills regions by value (choropleth
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

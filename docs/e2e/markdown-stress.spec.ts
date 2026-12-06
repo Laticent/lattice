@@ -785,10 +785,10 @@ test('the Quick fix on an old setting comment migrates it to a record', async ({
 	await action.click();
 	await expect
 		.poll(() => editorDoc(page), { message: 'the Quick fix did not migrate the old comment' })
-		.toContain('<!-- @meta{layout=kpi} -->');
+		.toContain('<!-- @meta{kpi} -->');
 	const doc = await editorDoc(page);
 	// The whole deck, not only the line clicked: the second slide's old comment is a record too.
-	expect(doc).toContain('<!-- @meta{layout=quote} -->');
+	expect(doc).toContain('<!-- @meta{quote} -->');
 	expect(doc).not.toMatch(/<!-- _class:/);
 });
 

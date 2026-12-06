@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · closing"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # closing
 
@@ -15,7 +15,7 @@ Final slide. Dark canvas mirror of title.
 
 ---
 
-<!-- @meta{layout=closing, class=silent, footer=Default · closing} -->
+<!-- @meta{closing, class=silent, footer=Default · closing} -->
 
 ## The closing mirrors the title — dark canvas, one last claim.
 
@@ -24,7 +24,7 @@ Final slide. Dark canvas mirror of title.
 
 ---
 
-<!-- @meta{layout=closing, class=qr, footer="qr · closing qr — Scan to take the deck with you."} -->
+<!-- @meta{closing, class=qr, footer="qr · closing qr — Scan to take the deck with you."} -->
 
 `closing qr`
 
@@ -38,7 +38,7 @@ The payload bullet renders as a QR code sized for the back row.
 
 ---
 
-<!-- @meta{layout=closing, class=silent index, footer="index · closing index — Ends on a reference list — see also, next steps."} -->
+<!-- @meta{closing, class=silent index, footer="index · closing index — Ends on a reference list — see also, next steps."} -->
 
 ## Where to go next.
 
@@ -51,7 +51,7 @@ The payload bullet renders as a QR code sized for the back row.
 
 ---
 
-<!-- @meta{layout=closing, class=silent spectrum, footer="spectrum · closing spectrum — Mirrors title's generated gradient bar — the deck's color story, one last time."} -->
+<!-- @meta{closing, class=silent spectrum, footer="spectrum · closing spectrum — Mirrors title's generated gradient bar — the deck's color story, one last time."} -->
 
 ## The closing echoes the same six-step spectrum.
 
@@ -60,7 +60,7 @@ The payload bullet renders as a QR code sized for the back row.
 
 ---
 
-<!-- @meta{layout=closing, class=silent cover-masthead, footer="cover-masthead · closing cover-masthead — A heavy rule over the title, set left."} -->
+<!-- @meta{closing, class=silent cover-masthead, footer="cover-masthead · closing cover-masthead — A heavy rule over the title, set left."} -->
 
 ## The back cover composes as a masthead.
 
@@ -69,7 +69,7 @@ The payload bullet renders as a QR code sized for the back row.
 
 ---
 
-<!-- @meta{layout=closing, class=silent cover-ledger, footer="cover-ledger · closing cover-ledger — A small-caps title over a double rule."} -->
+<!-- @meta{closing, class=silent cover-ledger, footer="cover-ledger · closing cover-ledger — A small-caps title over a double rule."} -->
 
 ## The back cover composes as a ledger.
 
@@ -78,7 +78,7 @@ The payload bullet renders as a QR code sized for the back row.
 
 ---
 
-<!-- @meta{layout=closing, class=silent cover-column, footer="cover-column · closing cover-column — An accent column at the right edge, the title set left."} -->
+<!-- @meta{closing, class=silent cover-column, footer="cover-column · closing cover-column — An accent column at the right edge, the title set left."} -->
 
 ## The back cover composes as a column.
 
@@ -87,7 +87,7 @@ The payload bullet renders as a QR code sized for the back row.
 
 ---
 
-<!-- @meta{layout=closing, class=silent cover-label, footer="cover-label · closing cover-label — A gallery wall label: a smaller title low on the left under a hairline."} -->
+<!-- @meta{closing, class=silent cover-label, footer="cover-label · closing cover-label — A gallery wall label: a smaller title low on the left under a hairline."} -->
 
 ## The back cover composes as a label.
 
@@ -96,7 +96,7 @@ The payload bullet renders as a QR code sized for the back row.
 
 ---
 
-<!-- @meta{layout=closing, class=silent cover-stage, footer="cover-stage · closing cover-stage — A stage-size centered title."} -->
+<!-- @meta{closing, class=silent cover-stage, footer="cover-stage · closing cover-stage — A stage-size centered title."} -->
 
 ## Thank you.
 
@@ -105,7 +105,7 @@ The payload bullet renders as a QR code sized for the back row.
 
 ---
 
-<!-- @meta{layout=closing, class=silent cover-frame, footer="cover-frame · closing cover-frame — The title boxed in a keyline."} -->
+<!-- @meta{closing, class=silent cover-frame, footer="cover-frame · closing cover-frame — The title boxed in a keyline."} -->
 
 ## The back cover composes as a frame.
 
@@ -114,7 +114,7 @@ The payload bullet renders as a QR code sized for the back row.
 
 ---
 
-<!-- @meta{layout=closing, class=silent cover-poster, footer="cover-poster · closing cover-poster — A giant title set left."} -->
+<!-- @meta{closing, class=silent cover-poster, footer="cover-poster · closing cover-poster — A giant title set left."} -->
 
 ## Make it yours.
 
@@ -123,7 +123,7 @@ The payload bullet renders as a QR code sized for the back row.
 
 ---
 
-<!-- @meta{layout=cards-grid, class=three claim-hero, footer=Anti-patterns · closing} -->
+<!-- @meta{cards-grid, class=three claim-hero, footer=Anti-patterns · closing} -->
 
 ## When NOT to reach for closing.
 
@@ -136,7 +136,7 @@ The payload bullet renders as a QR code sized for the back row.
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

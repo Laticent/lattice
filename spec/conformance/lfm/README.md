@@ -63,7 +63,7 @@ host does.
 | `deck.drawing` | How the deck is drawn (§4.2): `clean`, `sketch` or `sketch-headings`. |
 | `deck.finish` | The finish (§4.2), or `none`. |
 | `deck.logo` | The `logo:` path, or `null`. |
-| `slides[i].component` | The component the slide's record names in `layout` (§2.3). `null` with no record. |
+| `slides[i].component` | The component the slide's record names, in `layout` or as its bare word (§2.3). `null` with no record. |
 | `slides[i].modifiers` | The modifier tokens the record's `class` names, in order. |
 | `slides[i].cards` | The card grammar's reads (§3.1): `{ "title", "body": [] }` per top-level item. |
 | `slides[i].states` | The answer each top-level list item's state marker carries (§3.2), or `null` when it has none. The answers are the words in §3.2's table: `yes`, `partly`, `no`, `unknown`, `open`, `does not apply`. |

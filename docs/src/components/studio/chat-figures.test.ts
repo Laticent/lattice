@@ -15,16 +15,16 @@ describe('which fences are figures', () => {
 
 describe('figureSample', () => {
 	it('puts the deck front matter in front so the figure takes the deck theme', () => {
-		expect(figureSample('mermaid', 'flowchart LR\n A-->B', FM)).toMatch(/^---\ntheme: indaco\n---\n\n<!-- @meta\{layout=diagram\} -->/);
+		expect(figureSample('mermaid', 'flowchart LR\n A-->B', FM)).toMatch(/^---\ntheme: indaco\n---\n\n<!-- @meta\{diagram\} -->/);
 	});
 	it('wraps a mermaid body in a mermaid fence on a diagram slide', () => {
-		expect(figureSample('mermaid', 'flowchart LR\n A-->B\n', '')).toBe('<!-- @meta{layout=diagram} -->\n\n```mermaid\nflowchart LR\n A-->B\n```\n');
+		expect(figureSample('mermaid', 'flowchart LR\n A-->B\n', '')).toBe('<!-- @meta{diagram} -->\n\n```mermaid\nflowchart LR\n A-->B\n```\n');
 	});
 	it('wraps math in its own fence on the math layout (the same as a $$ block)', () => {
-		expect(figureSample('math', 'E = mc^2', '')).toBe('<!-- @meta{layout=math} -->\n\n```math\nE = mc^2\n```\n');
+		expect(figureSample('math', 'E = mc^2', '')).toBe('<!-- @meta{math} -->\n\n```math\nE = mc^2\n```\n');
 	});
 	it('draws a plot on the content layout, the layout its plugin names for a figure alone', () => {
-		expect(figureSample('functionplot', '{ "data": [{ "fn": "x" }] }', '')).toMatch(/^<!-- @meta\{layout=content\} -->\n\n```functionplot\n/);
+		expect(figureSample('functionplot', '{ "data": [{ "fn": "x" }] }', '')).toMatch(/^<!-- @meta\{content\} -->\n\n```functionplot\n/);
 	});
 	it('maps the latticeplot alias onto functionplot', () => {
 		expect(figureSample('latticeplot', '{ "data": [{ "fn": "x^2" }] }', '')).toContain('```functionplot\n');

@@ -55,7 +55,7 @@ Use for a small register of related items where each carries similar weight. Aut
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=inventory} -->
+<!-- @meta{inventory} -->
 
 `Eyebrow`
 
@@ -100,7 +100,7 @@ Use for a small register of related items where each carries similar weight. Aut
 The register as tiles with a pull-quote.
 
 ```markdown
-<!-- @meta{layout=inventory, class=cards} -->
+<!-- @meta{inventory, class=cards} -->
 
 `inventory cards`
 
@@ -121,7 +121,7 @@ The register as tiles with a pull-quote.
 A numbered run along a line.
 
 ```markdown
-<!-- @meta{layout=inventory, class=timeline} -->
+<!-- @meta{inventory, class=timeline} -->
 
 `inventory timeline`
 
@@ -142,7 +142,7 @@ A numbered run along a line.
 A magazine split with a sidebar takeaway.
 
 ```markdown
-<!-- @meta{layout=inventory, class=magazine} -->
+<!-- @meta{inventory, class=magazine} -->
 
 `inventory magazine`
 

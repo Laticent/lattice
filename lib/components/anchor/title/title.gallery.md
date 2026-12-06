@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · title"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # title
 
@@ -15,7 +15,7 @@ Opening slide. Dark canvas, centered, no chrome.
 
 ---
 
-<!-- @meta{layout=title, class=silent, footer=Default · title} -->
+<!-- @meta{title, class=silent, footer=Default · title} -->
 
 # The title slide opens on the dark canvas.
 
@@ -26,7 +26,7 @@ One heading, an eyebrow, one line of context — centered, chrome-free, quickly 
 
 ---
 
-<!-- @meta{layout=title, class=silent spectrum, footer="spectrum · title spectrum — A generated gradient bar below the subtitle, in the theme's own six-step palette."} -->
+<!-- @meta{title, class=silent spectrum, footer="spectrum · title spectrum — A generated gradient bar below the subtitle, in the theme's own six-step palette."} -->
 
 # A deck built on a color-coded spectrum.
 
@@ -37,7 +37,7 @@ The title echoes the same six-step story the deck's own components carry.
 
 ---
 
-<!-- @meta{layout=title, class=silent cover-masthead, footer="cover-masthead · title cover-masthead — A heavy rule over the title, set left."} -->
+<!-- @meta{title, class=silent cover-masthead, footer="cover-masthead · title cover-masthead — A heavy rule over the title, set left."} -->
 
 # The cover composes as a masthead.
 
@@ -48,7 +48,7 @@ The heading sits under a heavy rule as wide as its measure.
 
 ---
 
-<!-- @meta{layout=title, class=silent cover-ledger, footer="cover-ledger · title cover-ledger — A small-caps title over a double rule."} -->
+<!-- @meta{title, class=silent cover-ledger, footer="cover-ledger · title cover-ledger — A small-caps title over a double rule."} -->
 
 # The cover composes as a ledger.
 
@@ -59,7 +59,7 @@ Small capitals over a double rule, centered.
 
 ---
 
-<!-- @meta{layout=title, class=silent cover-column, footer="cover-column · title cover-column — An accent column at the right edge, the title set left."} -->
+<!-- @meta{title, class=silent cover-column, footer="cover-column · title cover-column — An accent column at the right edge, the title set left."} -->
 
 # The cover composes as a column.
 
@@ -70,7 +70,7 @@ The accent column runs between the header and footer bands.
 
 ---
 
-<!-- @meta{layout=title, class=silent cover-label, footer="cover-label · title cover-label — A gallery wall label: a smaller title low on the left under a hairline."} -->
+<!-- @meta{title, class=silent cover-label, footer="cover-label · title cover-label — A gallery wall label: a smaller title low on the left under a hairline."} -->
 
 # The cover composes as a label.
 
@@ -81,7 +81,7 @@ A quiet caption sits under the hairline, the way a museum labels a work.
 
 ---
 
-<!-- @meta{layout=title, class=silent cover-stage, footer="cover-stage · title cover-stage — A stage-size centered title."} -->
+<!-- @meta{title, class=silent cover-stage, footer="cover-stage · title cover-stage — A stage-size centered title."} -->
 
 # Built for the back row.
 
@@ -92,7 +92,7 @@ One short line, sized for the back of the hall.
 
 ---
 
-<!-- @meta{layout=title, class=silent cover-frame, footer="cover-frame · title cover-frame — The title boxed in a keyline."} -->
+<!-- @meta{title, class=silent cover-frame, footer="cover-frame · title cover-frame — The title boxed in a keyline."} -->
 
 # The cover composes as a frame.
 
@@ -103,7 +103,7 @@ The keyline follows the deck's rule weight.
 
 ---
 
-<!-- @meta{layout=title, class=silent cover-poster, footer="cover-poster · title cover-poster — A giant title set left."} -->
+<!-- @meta{title, class=silent cover-poster, footer="cover-poster · title cover-poster — A giant title set left."} -->
 
 # Say it loud.
 
@@ -114,7 +114,7 @@ A poster headline, heavy, tight and set left.
 
 ---
 
-<!-- @meta{layout=cards-grid, class=three claim-hero, footer=Anti-patterns · title} -->
+<!-- @meta{cards-grid, class=three claim-hero, footer=Anti-patterns · title} -->
 
 ## When NOT to reach for title.
 
@@ -127,7 +127,7 @@ A poster headline, heavy, tight and set left.
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

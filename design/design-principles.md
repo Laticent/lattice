@@ -161,7 +161,7 @@ A slide sets its own layout, classes and bands with one `<!-- @meta{…} -->` re
 
 | Record                                        | Scope           | Effect                  |
 | --------------------------------------------- | --------------- | ----------------------- |
-| `<!-- @meta{layout=X} -->`                    | This slide only | The slide's component   |
+| `<!-- @meta{X} -->`                           | This slide only | The slide's component   |
 | `<!-- @meta{class=X} -->`                     | This slide only | CSS class on section    |
 | `<!-- @meta{class=no-pagination} -->`         | This slide only | Hide page number        |
 | `<!-- @meta{class=with-pagination} -->`       | This slide only | Show page number        |
@@ -193,8 +193,8 @@ title, divider, topic and closing: the divider's section marker and the topic's 
 logo stays everywhere. An author writes nothing for the default, and overrides one slide with the band's switch:
 
 ```markdown
-<!-- @meta{layout=title, class=with-header} -->
-<!-- @meta{layout=divider, class=no-footer} -->
+<!-- @meta{title, class=with-header} -->
+<!-- @meta{divider, class=no-footer} -->
 ```
 
 ## 2.3 Header, Footer & Pagination CSS

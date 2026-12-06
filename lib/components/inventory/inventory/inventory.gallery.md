@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · inventory"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # inventory
 
@@ -15,7 +15,7 @@ A parallel set of related items of similar weight — one content shape, four in
 
 ---
 
-<!-- @meta{layout=inventory, footer=Default · inventory} -->
+<!-- @meta{inventory, footer=Default · inventory} -->
 
 `inventory · the parts ledger`
 
@@ -33,7 +33,7 @@ A parallel set of related items of similar weight — one content shape, four in
 
 ---
 
-<!-- @meta{layout=inventory, class=cards, footer="Cards · inventory cards — The register as tiles with a pull-quote."} -->
+<!-- @meta{inventory, class=cards, footer="Cards · inventory cards — The register as tiles with a pull-quote."} -->
 
 `inventory cards`
 
@@ -51,7 +51,7 @@ A parallel set of related items of similar weight — one content shape, four in
 
 ---
 
-<!-- @meta{layout=inventory, class=timeline, footer="Timeline · inventory timeline — A numbered run along a line."} -->
+<!-- @meta{inventory, class=timeline, footer="Timeline · inventory timeline — A numbered run along a line."} -->
 
 `inventory timeline`
 
@@ -69,7 +69,7 @@ A parallel set of related items of similar weight — one content shape, four in
 
 ---
 
-<!-- @meta{layout=inventory, class=magazine, footer="Magazine · inventory magazine — A magazine split with a sidebar takeaway."} -->
+<!-- @meta{inventory, class=magazine, footer="Magazine · inventory magazine — A magazine split with a sidebar takeaway."} -->
 
 `inventory magazine`
 
@@ -89,7 +89,7 @@ A parallel set of related items of similar weight — one content shape, four in
 
 ---
 
-<!-- @meta{layout=inventory, class=compact, footer="Stress test · inventory — Five full rows are the 16:9 ceiling; a sixth clips."} -->
+<!-- @meta{inventory, class=compact, footer="Stress test · inventory — Five full rows are the 16:9 ceiling; a sixth clips."} -->
 <!-- @meta{stress-slide} -->
 
 ## The ledger clips past five full rows.
@@ -108,7 +108,7 @@ A parallel set of related items of similar weight — one content shape, four in
 
 ---
 
-<!-- @meta{layout=inventory, class=dark, footer=Composition: dark · inventory dark} -->
+<!-- @meta{inventory, class=dark, footer=Composition: dark · inventory dark} -->
 
 `inventory · the parts ledger`
 
@@ -126,7 +126,7 @@ A parallel set of related items of similar weight — one content shape, four in
 
 ---
 
-<!-- @meta{layout=inventory, class=compact, footer=Composition: compact · inventory compact} -->
+<!-- @meta{inventory, class=compact, footer=Composition: compact · inventory compact} -->
 
 `inventory · the parts ledger`
 
@@ -144,7 +144,7 @@ A parallel set of related items of similar weight — one content shape, four in
 
 ---
 
-<!-- @meta{layout=inventory, class=accent, footer=Composition: accent · inventory accent} -->
+<!-- @meta{inventory, class=accent, footer=Composition: accent · inventory accent} -->
 
 `inventory · the parts ledger`
 
@@ -162,7 +162,7 @@ A parallel set of related items of similar weight — one content shape, four in
 
 ---
 
-<!-- @meta{layout=cards-grid, class=claim-hero, footer=Anti-patterns · inventory · 1 of 2} -->
+<!-- @meta{cards-grid, class=claim-hero, footer=Anti-patterns · inventory · 1 of 2} -->
 
 ## When NOT to reach for inventory.
 
@@ -173,7 +173,7 @@ A parallel set of related items of similar weight — one content shape, four in
 
 ---
 
-<!-- @meta{layout=cards-grid, class=claim-hero, footer=Anti-patterns · inventory · 2 of 2} -->
+<!-- @meta{cards-grid, class=claim-hero, footer=Anti-patterns · inventory · 2 of 2} -->
 
 ## When NOT to reach for inventory.
 
@@ -184,7 +184,7 @@ A parallel set of related items of similar weight — one content shape, four in
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

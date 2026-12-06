@@ -845,13 +845,14 @@ describe('studioCompletionSources ⇄ the Playground (one shared list)', () => {
 		['a slide directive value', `${FM}<!-- _pagination: `, 'false', null],
 		['a note after <!--', `${FM}<!-- @sa`, '@say{', null],
 		['the slide record after <!--', `${FM}<!-- @me`, '@meta{', null],
-		['a record field inside @meta, never inside the bare spelling', `${FM}<!-- @meta{lay`, 'layout', null],
+		['a layout word inside @meta, never inside the bare spelling', `${FM}<!-- @meta{`, 'cards-grid', 'layout'],
+		['a record field inside @meta', `${FM}<!-- @meta{va`, 'variant', null],
 		['a register value inside @meta', `${FM}<!-- @meta{headline-align=`, 'left', null],
 		['a pane key inside a record, and never a retired note key', `${FM}<!-- @meta{pa`, 'panes', 'say'],
 		['a TeX command in inline math', `${FM}Growth $g = \\fr`, '\\frac', null],
 		['a TeX command in a display block', `${FM}$$\n\\sum_{i=1}^{n} \\al`, '\\alpha', null],
 		['a TeX command in a math fence', `${FM}\`\`\`math\n\\sq`, '\\sqrt', null],
-		['the insert list on a blank body line', `${FM}# Title\n\n`, '<!-- @meta{layout=} -->', '<!-- @meta{class=""} -->'],
+		['the insert list on a blank body line', `${FM}# Title\n\n`, '<!-- @meta{} -->', '<!-- @meta{class=""} -->'],
 		['the record insert, never the bare one', `${FM}# Title\n\n`, '<!-- @meta{} -->', '<!-- @meta{ } -->'],
 		['the plugin fences after ```', `${FM}\`\`\``, 'functionplot', 'chart'],
 		['a flowchart name after an arrow', `${FLOW}- Storefront -> Le`, 'Ledger', 'Storefront -> Le'],
@@ -906,16 +907,16 @@ describe('studioCompletionSources ⇄ the Playground (one shared list)', () => {
 	});
 
 	it('the insert list stays out of the front matter, fences and lines with text', async () => {
-		expect(await ask(studio, '---\ntitle: T\n')).not.toContain('<!-- @meta{layout=} -->');
-		expect(await ask(studio, `${FM}\`\`\`js\n`)).not.toContain('<!-- @meta{layout=} -->');
-		expect(await ask(studio, `${FM}Prose`)).not.toContain('<!-- @meta{layout=} -->');
+		expect(await ask(studio, '---\ntitle: T\n')).not.toContain('<!-- @meta{} -->');
+		expect(await ask(studio, `${FM}\`\`\`js\n`)).not.toContain('<!-- @meta{} -->');
+		expect(await ask(studio, `${FM}Prose`)).not.toContain('<!-- @meta{} -->');
 	});
 
 	it('the insert list opens only on Ctrl-Space, never while typing', async () => {
 		const doc = `${FM}# Title\n\n`;
 		const typed = new CompletionContext(EditorState.create({ doc }), doc.length, false);
 		const got = await Promise.all(studio.map((s) => s(typed)));
-		expect(got.flatMap((r) => (r ? r.options.map((o) => o.label) : []))).not.toContain('<!-- @meta{layout=} -->');
+		expect(got.flatMap((r) => (r ? r.options.map((o) => o.label) : []))).not.toContain('<!-- @meta{} -->');
 	});
 
 	it('the map completer loads only on a map slide', async () => {

@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · progress"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # progress
 
@@ -15,7 +15,7 @@ Horizontal progress bars — one row per item, percentage filled.
 
 ---
 
-<!-- @meta{layout=progress, footer=Default · progress} -->
+<!-- @meta{progress, footer=Default · progress} -->
 
 `H1 2026 · Phase 1 readiness`
 
@@ -32,7 +32,7 @@ Snapshot at 14:00 UTC. Status pills reflect the most optimistic reading of the a
 
 ---
 
-<!-- @meta{layout=progress, footer="Stress test · progress — A full wall of tracks — the ceiling."} -->
+<!-- @meta{progress, footer="Stress test · progress — A full wall of tracks — the ceiling."} -->
 <!-- @meta{stress-slide} -->
 
 ## Stress test — eight workstreams, full status range, one honest pill.
@@ -49,7 +49,7 @@ Snapshot at 14:00 UTC. Status pills reflect the most optimistic reading of the a
 
 ---
 
-<!-- @meta{layout=progress, class=dark, footer=Composition: dark · progress dark} -->
+<!-- @meta{progress, class=dark, footer=Composition: dark · progress dark} -->
 
 `H1 2026 · Phase 1 readiness`
 
@@ -66,7 +66,7 @@ Snapshot at 14:00 UTC. Status pills reflect the most optimistic reading of the a
 
 ---
 
-<!-- @meta{layout=progress, class=compact, footer=Composition: compact · progress compact} -->
+<!-- @meta{progress, class=compact, footer=Composition: compact · progress compact} -->
 
 `H1 2026 · Phase 1 readiness`
 
@@ -83,7 +83,7 @@ Snapshot at 14:00 UTC. Status pills reflect the most optimistic reading of the a
 
 ---
 
-<!-- @meta{layout=progress, class=accent, footer=Composition: accent · progress accent} -->
+<!-- @meta{progress, class=accent, footer=Composition: accent · progress accent} -->
 
 `H1 2026 · Phase 1 readiness`
 
@@ -100,7 +100,7 @@ Snapshot at 14:00 UTC. Status pills reflect the most optimistic reading of the a
 
 ---
 
-<!-- @meta{layout=cards-grid, class=three claim-hero, footer=Anti-patterns · progress} -->
+<!-- @meta{cards-grid, class=three claim-hero, footer=Anti-patterns · progress} -->
 
 ## When NOT to reach for progress.
 
@@ -113,7 +113,7 @@ Snapshot at 14:00 UTC. Status pills reflect the most optimistic reading of the a
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

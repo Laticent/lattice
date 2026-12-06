@@ -7,7 +7,7 @@ studio: true
 
 # Skill — Create a lens
 
-Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+Each slide opens with its record, `@meta{NAME}`, written inside an HTML comment.
 
 > Define a reader lens (Lente): a saved, author-approved *subset* of one deck's
 > slides, projected at a chosen altitude (bottom-line / story / evidence / the-ask)
@@ -282,12 +282,12 @@ Per-slide tags are the `lens` field of the slide's record (lowercase, space-sepa
 that starts with `-`, and either form reads):
 
 ```markdown
-<!-- @meta{layout=kpi, lens="brief ask"} -->
+<!-- @meta{kpi, lens="brief ask"} -->
 ## Revenue up 38% YoY
 ```
 
 ```markdown
-<!-- @meta{layout=table, lens="-evidence"} -->     ← opt this slide OUT of the base:all evidence lens
+<!-- @meta{table, lens="-evidence"} -->     ← opt this slide OUT of the base:all evidence lens
 ```
 
 Programmatic read (host code): `parseLensRegistry(fm)` →

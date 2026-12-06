@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · checklist"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # checklist
 
@@ -15,7 +15,7 @@ Items with state markers — done, partial, failed, unknown, to do, skipped.
 
 ---
 
-<!-- @meta{layout=checklist, footer=Default · checklist} -->
+<!-- @meta{checklist, footer=Default · checklist} -->
 
 ## The checklist tracks readiness in six answers.
 
@@ -29,7 +29,7 @@ Items with state markers — done, partial, failed, unknown, to do, skipped.
 
 ---
 
-<!-- @meta{layout=checklist, footer="Stress test · checklist — Nine rows, all six answers — the ceiling."} -->
+<!-- @meta{checklist, footer="Stress test · checklist — Nine rows, all six answers — the ceiling."} -->
 <!-- @meta{stress-slide} -->
 
 ## Nine rows is where the checklist overflows.
@@ -47,7 +47,7 @@ Items with state markers — done, partial, failed, unknown, to do, skipped.
 
 ---
 
-<!-- @meta{layout=checklist, class=dark, footer=Composition: dark · checklist dark} -->
+<!-- @meta{checklist, class=dark, footer=Composition: dark · checklist dark} -->
 
 ## The checklist tracks readiness in six answers.
 
@@ -61,7 +61,7 @@ Items with state markers — done, partial, failed, unknown, to do, skipped.
 
 ---
 
-<!-- @meta{layout=checklist, class=compact, footer=Composition: compact · checklist compact} -->
+<!-- @meta{checklist, class=compact, footer=Composition: compact · checklist compact} -->
 
 ## The checklist tracks readiness in six answers.
 
@@ -75,7 +75,7 @@ Items with state markers — done, partial, failed, unknown, to do, skipped.
 
 ---
 
-<!-- @meta{layout=checklist, class=accent, footer=Composition: accent · checklist accent} -->
+<!-- @meta{checklist, class=accent, footer=Composition: accent · checklist accent} -->
 
 ## The checklist tracks readiness in six answers.
 
@@ -89,7 +89,7 @@ Items with state markers — done, partial, failed, unknown, to do, skipped.
 
 ---
 
-<!-- @meta{layout=cards-grid, class=three claim-hero, footer=Anti-patterns · checklist} -->
+<!-- @meta{cards-grid, class=three claim-hero, footer=Anti-patterns · checklist} -->
 
 ## When NOT to reach for checklist.
 
@@ -102,7 +102,7 @@ Items with state markers — done, partial, failed, unknown, to do, skipped.
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

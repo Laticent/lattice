@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · matrix-2x2"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # matrix-2x2
 
@@ -15,7 +15,7 @@ Static 2×2 quadrant grid with author-placed items per cell.
 
 ---
 
-<!-- @meta{layout=matrix-2x2, footer=Default · matrix-2x2} -->
+<!-- @meta{matrix-2x2, footer=Default · matrix-2x2} -->
 
 ## The matrix places items on two named axes.
 
@@ -35,7 +35,7 @@ Static 2×2 quadrant grid with author-placed items per cell.
 
 ---
 
-<!-- @meta{layout=matrix-2x2, footer="Stress test · matrix-2x2 — Three items per cell — the ceiling."} -->
+<!-- @meta{matrix-2x2, footer="Stress test · matrix-2x2 — Three items per cell — the ceiling."} -->
 <!-- @meta{stress-slide} -->
 
 ## Three items per cell is the matrix ceiling.
@@ -60,7 +60,7 @@ Static 2×2 quadrant grid with author-placed items per cell.
 
 ---
 
-<!-- @meta{layout=matrix-2x2, class=dark, footer=Composition: dark · matrix-2x2 dark} -->
+<!-- @meta{matrix-2x2, class=dark, footer=Composition: dark · matrix-2x2 dark} -->
 
 ## The matrix places items on two named axes.
 
@@ -80,7 +80,7 @@ Static 2×2 quadrant grid with author-placed items per cell.
 
 ---
 
-<!-- @meta{layout=matrix-2x2, class=compact, footer=Composition: compact · matrix-2x2 compact} -->
+<!-- @meta{matrix-2x2, class=compact, footer=Composition: compact · matrix-2x2 compact} -->
 
 ## The matrix places items on two named axes.
 
@@ -100,7 +100,7 @@ Static 2×2 quadrant grid with author-placed items per cell.
 
 ---
 
-<!-- @meta{layout=matrix-2x2, class=accent, footer=Composition: accent · matrix-2x2 accent} -->
+<!-- @meta{matrix-2x2, class=accent, footer=Composition: accent · matrix-2x2 accent} -->
 
 ## The matrix places items on two named axes.
 
@@ -120,7 +120,7 @@ Static 2×2 quadrant grid with author-placed items per cell.
 
 ---
 
-<!-- @meta{layout=cards-grid, class=three claim-hero, footer=Anti-patterns · matrix-2x2} -->
+<!-- @meta{cards-grid, class=three claim-hero, footer=Anti-patterns · matrix-2x2} -->
 
 ## When NOT to reach for matrix-2x2.
 
@@ -133,7 +133,7 @@ Static 2×2 quadrant grid with author-placed items per cell.
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 
