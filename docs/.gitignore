@@ -13,6 +13,7 @@ dist/
 # An AGPL library's LICENSE is copied from the repo root by tools/library-prepack.js at
 # pack time, so the AGPL text lives once. An Apache-2.0 library keeps its own LICENSE and
 # NOTICE in its folder, tracked (LICENSING.md).
+src/lib/anima/LICENSE
 src/lib/calco/LICENSE
 src/lib/cenno/LICENSE
 src/lib/fluido/LICENSE

@@ -1,0 +1,38 @@
+{
+  "name": "@laticent/anima",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Motion for slides: a scene spec (data) compiles into a deterministic timeline of known frames, painted by an injected renderer. The core has no DOM and no dependencies; the SVG backends drive anime.js and Zdog.",
+  "license": "AGPL-3.0-only",
+  "author": "Sharmarke Aden (Laticent) <sharmarke.aden@gmail.com>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Laticent/lattice.git",
+    "directory": "docs/src/lib/anima"
+  },
+  "homepage": "https://github.com/Laticent/lattice/tree/main/docs/src/lib/anima#readme",
+  "bugs": {
+    "url": "https://github.com/Laticent/lattice/issues"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "*.ts",
+    "!*.test.ts",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "prepack": "node ../../../../tools/library-prepack.js"
+  },
+  "devDependencies": {
+    "animejs": "^4.5.0",
+    "zdog": "^1.1.3"
+  }
+}

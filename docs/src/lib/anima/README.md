@@ -136,6 +136,12 @@ Types: `Scene` (`BuiltScene` \| `SvgScene`), `Motion`, `SceneState`, `ElementSta
   (`hydrate.ts`) ships in this same folder, so the separation is architectural, not a
   statement that no clock exists here.
 
+## Package
+
+Anima is the private workspace library `@laticent/anima` (#3666 S7). It is not published and has no build of its
+own: its entry is `index.ts`, and every consumer (the site, the exported player's bundle, and from S7's second PR the
+`anima` plugin's generated bundle) compiles it from source. `lib/` never `require`s it at run time.
+
 ## Files
 
 The pure core:
