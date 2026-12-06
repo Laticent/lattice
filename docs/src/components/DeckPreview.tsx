@@ -285,6 +285,12 @@ export type DeckPreviewProps = {
  * on engine-ready (lazy bundle load) and re-renders on a global palette/mode
  * flip; defers while `active` is false and renders on the rising edge.
  */
+/** DIAGNOSTIC ONLY (branch claude/diag-draw-frame-lost-edit, never merged). */
+function ptrace(e: string) {
+	const w = window as unknown as { __latticePreviewTrace?: string[] };
+	if (w.__latticePreviewTrace) w.__latticePreviewTrace.push(`${Math.round(performance.now())} ${e}`);
+}
+
 export function DeckPreview({
 	options,
 	sample,
@@ -708,6 +714,7 @@ export function DeckPreview({
 	// biome-ignore lint/correctness/useExhaustiveDependencies: extraTheme is read whole; its identity is captured by (name, css) — depending on the wrapper object would thrash. paneCounts is captured by `paneKey`, its value, for the same reason.
 	const render = React.useCallback(() => {
 		const host = stageRef.current;
+		if (liveLayout) ptrace(`render host=${!!host} active=${activeRef.current} owed=${parkedOwedRef.current} sample=${sample.length}:${/Drafted/.test(sample) ? 'Drafted' : /Draft/.test(sample) ? 'Draft' : '-'}`);
 		if (!host || (!activeRef.current && !parkedOwedRef.current)) return;
 		parkedOwedRef.current = false;
 		// The deck-context opts travel as one object, passed only when `slideIndex` is set, so an
@@ -842,6 +849,7 @@ export function DeckPreview({
 		void recoverStaleDeploy(dir ? [dir] : [], beforeReload);
 	};
 	const renderOnce = async (clock: number) => {
+		if (liveLayout) ptrace(`renderOnce ${clock}`);
 		const host = stageRef.current as (HTMLElement & { __latticeCoalesce?: number }) | null;
 		if (host) host.__latticeCoalesce = coalesceRef.current || 1;
 		coalesceRef.current = 0;
@@ -898,6 +906,7 @@ export function DeckPreview({
 		}
 		const docBefore = stageRef.current?.querySelector<HTMLIFrameElement>('iframe.live')?.contentDocument ?? null;
 		const status = await renderRef.current();
+		if (liveLayout) ptrace(`renderOnce ${clock} status=${status ? `${status.ok}/${status.writePath}/${status.error}` : 'undefined'}`);
 		// #1164 — surface a definitive render FAILURE on a non-loader host (a loader host owns its
 		// own spinning affordance, unchanged here). `ok:false` is the engine/theme error signal; the
 		// transient `'renderer disposed'` sentinel (a host detached mid-render — a mobile pane swap,
@@ -1016,7 +1025,7 @@ export function DeckPreview({
 	// convergence.
 	const schedulerRef = React.useRef<ReturnType<typeof createFrameScheduler> | null>(null);
 	if (!schedulerRef.current) {
-		schedulerRef.current = createFrameScheduler({ render: () => runRenderRef.current() });
+		schedulerRef.current = createFrameScheduler({ render: () => runRenderRef.current(), trace: liveLayout ? (e) => ptrace(`sched ${e}`) : undefined });
 	}
 
 	// On every change the render closure's identity changes. The FIRST paint (and
@@ -1039,6 +1048,7 @@ export function DeckPreview({
 	}, [deckId, slideIndex, panePage, followWhenParked]);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: `render` is the intentional change-trigger; the body reads only refs + `coalesce`.
 	React.useEffect(() => {
+		if (liveLayout) ptrace(`change painted=${paintedRef.current} coalesce=${coalesce} sample=${sample.length}`);
 		coalesceRef.current += 1;
 		if (!paintedRef.current || !coalesce) {
 			paintedRef.current = true;
@@ -1161,7 +1171,9 @@ export function DeckPreview({
 	// present-mode contract anyway). This bounds the eager-mount cost as scene hydration
 	// now spans every DeckPreview host, not just the always-on Playground.
 	const wasActiveRef = React.useRef(active);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: diagnostic only
 	React.useEffect(() => {
+		if (liveLayout) ptrace(`active ${wasActiveRef.current}→${active}`);
 		const rising = active && !wasActiveRef.current;
 		const falling = !active && wasActiveRef.current;
 		wasActiveRef.current = active;

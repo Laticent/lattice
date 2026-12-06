@@ -149,8 +149,18 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 
 		// A LATER EDIT redraws: the time from the edit to the new label, through the open frame (or the loaded library).
 		const again = Date.now();
+		await page.evaluate(() => {
+			(window as unknown as { __latticePreviewTrace: string[] }).__latticePreviewTrace = [];
+		});
 		await setEditorContent(page, FLOW_DECK.replace('Draft', 'Drafted'));
-		await expect(preview.locator('svg[id^="lattice-mmd-"]').first()).toContainText('Drafted', { timeout: 60_000 });
+		try {
+			await expect(preview.locator('svg[id^="lattice-mmd-"]').first()).toContainText('Drafted', { timeout: 30_000 });
+		} catch (e) {
+			const dump = await page.evaluate(() => ({ trace: (window as unknown as { __latticePreviewTrace: string[] }).__latticePreviewTrace, gate: document.querySelector('[data-lattice-gate]')?.getAttribute('data-lattice-gate'), now: Math.round(performance.now()) }));
+			console.log(`DIAG-LOST-EDIT ${JSON.stringify(dump)}`);
+			throw e;
+		}
+		if (process.env.DIAG_ALWAYS) console.log(`DIAG-OK ${JSON.stringify(await page.evaluate(() => (window as unknown as { __latticePreviewTrace: string[] }).__latticePreviewTrace))}`);
 		const redrawMs = Date.now() - again;
 		await setEditorContent(page, FLOW_DECK);
 		await expect(preview.locator('svg[id^="lattice-mmd-"]').first()).not.toContainText('Drafted', { timeout: 60_000 });
