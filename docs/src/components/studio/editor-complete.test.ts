@@ -321,15 +321,18 @@ describe('makeStudioCompletion', () => {
 	});
 
 	it('completes modifiers on the deck-wide `class:` front-matter value', () => {
-		const withMods = makeStudioCompletion(COMPS, [], [], { modifiers: ['dark', 'light'] });
+		const withMods = makeStudioCompletion(COMPS, [], [], { modifiers: ['dark', 'light', 'no-progress'] });
 		const done = (doc: string, pos = doc.length) => {
 			const r = withMods(new CompletionContext(EditorState.create({ doc }), pos, true));
 			return r ? r.options.map((o) => o.label) : [];
 		};
-		expect(done('---\nclass: da')).toContain('dark');
-		expect(done('---\nclass: dark li')).toContain('light');
+		expect(done('---\nclass: no')).toContain('no-progress');
+		expect(done('---\nclass: compact no')).toContain('no-progress');
+		// Not the color words: a deck's color is `color-mode:`; deck-wide `class: dark` is a pre-1.0 lint error.
+		expect(done('---\nclass: da')).not.toContain('dark');
+		expect(done('---\nclass: compact li')).not.toContain('light');
 		// Not out in prose (must be inside the front-matter block).
-		expect(done('Body class: da', 14)).toEqual([]);
+		expect(done('Body class: no', 14)).toEqual([]);
 	});
 
 	it('completes theme: VALUES from the palette vocabulary', () => {

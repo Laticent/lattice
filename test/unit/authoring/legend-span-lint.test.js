@@ -188,3 +188,16 @@ test('a callout\'s `side=` or bare side word is clean, and a side that is not on
   const [f] = findLegendSpans(listChart('bar', BAR_LIST, '@callout{{Peak, for=Q2}, side=left}'));
   assert.match(f.message, /`left` is not a callout side: use `under` or `beside`/);
 });
+
+// The checker on #3873: each finding rewrites every pinned span on its line, by offset. Failing arm: rewrite one span by
+// `String.replace` and the first case is refused (the second span brings the finding back) and the second edits the code copy.
+test('the callout-spelling fix lands with two spans on a line, and never edits a copy inside code', () => {
+  const core = require('../../../lib/authoring/lint-core.js');
+  const vocab = require('../../../lib/authoring/lint').buildVocab();
+  const grid = (line) => `---\nmarp: true\n---\n\n<!-- @meta{layout=heatmap} -->\n\n## R\n\n| | A | B |\n|---|--:|--:|\n| r | 1 | 2 |\n| s | 3 | 4 |\n\n${line}\n`;
+  const two = core.fixAllDetailed(grid('`@legend{{Peak, row=r, col=A}}` and `@legend{{Low, row=s, col=B}}`'), vocab);
+  assert.deepEqual(two.skipped, []);
+  assert.match(two.text, /`@callout\{\{Peak, row=r, col=A\}\}` and `@callout\{\{Low, row=s, col=B\}\}`/);
+  const quoted = core.fixAllDetailed(grid('``x `@legend{{Peak, row=r, col=A}}` y`` `@legend{{Peak, row=r, col=A}}`'), vocab);
+  assert.match(quoted.text, /``x `@legend\{\{Peak, row=r, col=A\}\}` y`` `@callout\{\{Peak, row=r, col=A\}\}`/);
+});

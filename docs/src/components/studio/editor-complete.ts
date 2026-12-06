@@ -52,6 +52,8 @@ export { FRONT_MATTER_KEYS };
 // The `lang:` front-matter VALUE vocabulary — the supported document languages
 // (studio-language, English-only for now). Static, so built once at module load;
 // the `info` shows the human label beside each BCP-47 code.
+// The pre-1.0 deck color words: on a slide they set its canvas, deck-wide they are a lint error (use `color-mode:`).
+const DECK_COLOR_WORDS = new Set(['dark', 'light', 'print']);
 const LANG_OPTIONS: Completion[] = STUDIO_LANGUAGES.map((l) => ({ label: l.code, type: 'constant', detail: 'language', info: l.label }));
 // The `pace:` register's values, from the engine's own list — the same names the linter
 // validates against, so the editor can never offer a value the linter would then flag.
@@ -467,11 +469,13 @@ export function makeStudioCompletion(
 		}
 
 		// 1b. The deck-wide `class:` front-matter VALUE — the same modifier vocabulary
-		// (+ finish classes), so `class: dark` / `class: light` / `class: no-progress`
-		// complete deck-wide, mirroring a slide record's class value above.
+		// (+ finish classes), so `class: no-progress` completes deck-wide, mirroring a slide
+		// record's class value above. Not the color words: a deck's color is `color-mode:`, and
+		// `class: dark` deck-wide is the pre-1.0 form lint reports (`deck-class-color-mode`).
 		if ((modifierOptions.length || classFinishOptions.length) && /^[ \t]*class:[ \t]*[\w\s-]*$/.test(before) && inFrontMatter(context.state.doc.toString(), context.pos)) {
 			const word = context.matchBefore(/[\w-]*/);
-			return { from: word ? word.from : context.pos, options: [...modifierOptions, ...classFinishOptions], validFor: /^[\w-]*$/ };
+			const deckWide = modifierOptions.filter((o) => !DECK_COLOR_WORDS.has(o.label));
+			return { from: word ? word.from : context.pos, options: [...deckWide, ...classFinishOptions], validFor: /^[\w-]*$/ };
 		}
 
 		// 1c. The `theme:` front-matter VALUE — the deck's own palette.

@@ -3,7 +3,7 @@
 // Deck-wide `class:` / `finish:` / `drawing:` front-matter tokens are APPENDED to every
 // section (lib/integrations/markdown-it/plugins.js `deckClassPropagate`), with a
 // per-slide finish/mode OVERRIDING rather than stacking. So a per-slide axis is never
-// a simple on/off: removing `dark` from a slide whose deck says `class: dark` does
+// a simple on/off: removing `dark` from a slide whose deck says `color-mode: dark` does
 // nothing (it re-appends), and "off" for finish/mode is an explicit OPT-OUT token
 // (`no-finish` / `no-sketch`), not an absence. This module computes the effective
 // state — Auto (from the deck) / On (this slide) / Off — and the writes that realize each,
@@ -12,6 +12,7 @@
 
 import { registerToken as switchToken, registerValue as switchValueOf } from '../../../../lib/core/switches.mjs';
 import { CHART_FINISH_NAMES, DEFAULT_CHART_FINISH } from '../../lib/chart-finish-words';
+import { deckColorMode } from '../../lib/deck-theme';
 import { getFrontMatter } from '../../lib/front-matter';
 import { getClassTokens, setClassTokens } from '../../lib/slide-directives';
 import { parseChartFinishValue } from './chart-finish-value';
@@ -55,9 +56,9 @@ const finishName = (t: string) => (t.match(/^finish-(.+)$/)?.[1] ?? '');
 
 // ── canvas (light / dark) ─────────────────────────────────────────────────────
 // The per-slide color canvas is one mutually-exclusive axis with THREE states:
-// Auto (no per-slide token — follows the deck's `class:` / the site), Light
+// Auto (no per-slide token — follows the deck's `color-mode:` / the site), Light
 // (`_class: light`), or Dark (`_class: dark`). Unlike the other axes, a per-slide
-// canvas token ALWAYS wins — even a `light` slide inside a `class: dark` deck, since
+// canvas token ALWAYS wins — even a `light` slide inside a `color-mode: dark` deck, since
 // `section.light` flips the canvas regardless (base.modifiers.css). That override is
 // the whole point: someone reading in dark can still pin one slide to the light
 // palette. So there is no "redundant/inherited-only" clamp here — Light and Dark are
@@ -67,12 +68,12 @@ export type Canvas = 'auto' | 'light' | 'dark';
 
 /** The slide's own canvas pin plus what Auto would inherit from the deck.
  *  `state` is the EXPLICIT per-slide pin (`light`/`dark`) or `auto` (no pin);
- *  `deckValue` is the deck-wide canvas (`class: dark`/`light`) an Auto slide follows,
- *  or undefined when the deck pins neither (then Auto follows the site light/dark). */
+ *  `deckValue` is the deck's `color-mode: dark|light` an Auto slide follows, or undefined
+ *  when the deck pins neither (then Auto follows the site light/dark). */
 export function canvasProvenance(chunk: string, source: string): { state: Canvas; deckValue?: Canvas } {
 	const tokens = getClassTokens(chunk);
-	const deck = deckDefaults(source).classTokens;
-	const deckValue: Canvas | undefined = deck.includes('dark') ? 'dark' : deck.includes('light') ? 'light' : undefined;
+	const mode = deckColorMode(source);
+	const deckValue: Canvas | undefined = mode === 'dark' || mode === 'light' ? mode : undefined;
 	if (tokens.includes('dark')) return { state: 'dark', deckValue };
 	if (tokens.includes('light')) return { state: 'light', deckValue };
 	return { state: 'auto', deckValue };

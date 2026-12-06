@@ -44,11 +44,6 @@ function frontMatterBody(source: string): string {
 	return m ? m[1] : '';
 }
 
-function stripQuotes(v: string): string {
-	const t = v.trim();
-	if ((t.startsWith('"') && t.endsWith('"')) || (t.startsWith("'") && t.endsWith("'"))) return t.slice(1, -1);
-	return t;
-}
 
 /** The deck's own `theme:` directive value, trimmed, or null when it declares none.
  *  Reads only the leading front-matter block (a deck-level global, like the engine),

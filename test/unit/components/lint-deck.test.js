@@ -228,6 +228,23 @@ describe('deck linter', () => {
       .filter((x) => x.rule === 'deck-wide-component').length, 0);
   });
 
+  // The checker on #3873: a settings block is read too; an empty or comment-only key is unset, so no fix writes a second
+  // one; and `print` beside a scheme word wins, as it did on the old canvas.
+  test('deck-class-color-mode reads a settings block, leaves an unset key to the author, and keeps print', () => {
+    const { applyAllFixes } = require('../../../lib/authoring/lint-core.js');
+    const block = '---\nmarp: true\ntheme: cuoio\n---\n<script type="application/lattice-settings">\nclass: dark\nclaim: quiet\n</script>\n\n## H.\n';
+    assert.match(applyAllFixes(block, vocab), /<script type="application\/lattice-settings">\ncolor-mode: dark\nclaim: quiet/);
+    for (const fm of ['class: dark\ncolor-mode:', 'color-mode: # later\nclass: dark']) {
+      const f = lintText(`---\ntheme: indaco\n${fm}\n---\n\n## H.\n`, { vocab }).find((x) => x.rule === 'deck-class-color-mode');
+      assert.ok(f, fm);
+      assert.equal(f.autofixable, undefined, fm);
+    }
+    assert.match(applyAllFixes('---\ntheme: indaco\nclass: dark print\n---\n\n## H.\n', vocab), /color-mode: print/);
+    // `print` is a class word only in the list: quoted, it still wins; in a YAML comment it is not there.
+    for (const cls of ['"dark print"', '"print dark"']) assert.match(applyAllFixes(`---\ntheme: indaco\nclass: ${cls}\n---\n\n## H.\n`, vocab), /color-mode: print/, cls);
+    assert.match(applyAllFixes('---\ntheme: indaco\nclass: dark # print later\n---\n\n## H.\n', vocab), /color-mode: dark/);
+  });
+
   test('`class: print` is the same pre-1.0 color word, and never a deck-wide component', () => {
     const found = lintText('---\ntheme: indaco\ncolor-mode: dark\nclass: print\n---\n\n## H.\n', { vocab });
     assert.equal(found.find((x) => x.rule === 'deck-class-color-mode')?.classToken, 'print');

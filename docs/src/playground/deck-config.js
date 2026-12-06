@@ -51,8 +51,7 @@ const FIELD_DEFAULTS = {
   drawing: '',
   // `color-mode` is the deck-wide COLOR-MODE key (lib/core/resolve-color-mode.js):
   // '' (theme default) is the baseline (omitted); light/dark PIN a side, `system`
-  // follows the viewer's OS, `inherited` adopts the host (site) mode. The first-class
-  // successor to the legacy `class: dark/light` color axis.
+  // follows the viewer's OS, `inherited` adopts the host (site) mode.
   'color-mode': '',
   // (The `tokens:` directive + its Drawing-Board A/B toggle were retired once the
   // universal-token canonical flip completed — there is one vocabulary now.)

@@ -657,7 +657,7 @@ describe('SlideContextBody controls', () => {
 	});
 
 	it('an un-pinned slide reads Auto and shows the deck canvas it inherits', () => {
-		const src = '---\nclass: dark\n---\n\n<!-- @meta{layout=kpi} -->\n\n# Hi';
+		const src = '---\ncolor-mode: dark\n---\n\n<!-- @meta{layout=kpi} -->\n\n# Hi';
 		setup('<!-- @meta{layout=kpi} -->\n\n# Hi', src);
 		// The canvas control is a real 3-way selector (Auto/Light/Dark), even under a
 		// dark deck — Light stays a live choice — with an "inherits dark" hint on Auto.

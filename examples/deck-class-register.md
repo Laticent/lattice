@@ -58,8 +58,7 @@ collide rather than compose._
 The deck-wide color mode is `dark`; this slide names `light` for itself and
 wins. That is the one thing the supremacy rule deliberately does not touch.
 What changed is only which DECK-WIDE register owns the axis when two claim it:
-`color-mode:` always does, and a leftover `class: dark` beside it is dropped
-rather than merged.
+`color-mode:` always does, and a color word in the deck-wide `class:` is dropped.
 
 ---
 

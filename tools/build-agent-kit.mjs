@@ -2080,7 +2080,7 @@ function exportToMarpDoc() {
     '| `---` alone on a line between slides | This is the slide separator; front matter ends with one too |',
     '| `<!-- _class: NAME -->` at the top of each slide | Picks the layout. One per slide |',
     `| the ${numberWord(RUNTIME_SCRIPT_NAMES.length)} runtime \`<script>\` tags, at the **bottom** | Marp emits raw HTML in document order — at the top they land inside slide 1 and print as text |`,
-    '| `class: dark` for dark mode, **not** `color-mode:` | `class:` is Marp\'s own key. Lattice\'s richer registers are read by the full export pipeline, not by Marp |',
+    '| `color-mode: dark` in the settings block, for dark mode | Marp drops it from the front matter; the Lattice runtime reads the block |',
     '',
     'And one thing on the renderer\'s side: **`html: true`**. marp-core escapes raw HTML by',
     'default, which turns the deck\'s `<script>` tags into visible text and leaves every',

@@ -1191,10 +1191,10 @@ section.print {
 /* ── LIGHT VARIANT ──
  * The mirror of `.dark`: a per-slide LIGHT canvas. Forces this section's
  * color-scheme to light, so the palette's light-dark() surface tokens resolve to
- * the light side for every descendant — regardless of a dark deck (`class: dark`,
+ * the light side for every descendant — regardless of a dark deck (`color-mode: dark`,
  * a `-dark` theme, or `:root{color-scheme:dark}`) or a dark website mode. This is
- * the escape hatch for a bright slide inside a dark deck (and, deck-wide, `class:
- * light` propagates it to every slide). The base `section` rule already paints
+ * the escape hatch for a bright slide inside a dark deck (and, deck-wide, `color-mode:
+ * light` puts it on every slide). The base `section` rule already paints
  * `var(--bg)` + the spectrum border-top, which now resolve light — so flipping the
  * scheme is all that's needed (no dark-canvas background override like `.dark`).
  * (`divider.light` is a PRE-EXISTING, unrelated bright-canvas divider variant; a

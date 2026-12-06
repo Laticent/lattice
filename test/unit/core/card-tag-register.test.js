@@ -327,3 +327,21 @@ test('lint: the retired `card-tag: none` is flagged with a fix to `bare`', () =>
   assert.equal(found.length, 1);
   assert.match(found[0].message, /bare/);
 });
+
+// The checker on #3873: a rename beside its own new word drops the old word instead of writing the new one twice.
+test('lint: banner-tag beside card-tag-band is removed, not doubled', () => {
+  const { applyAllFixes } = require(path.join(ROOT, 'lib/authoring/lint-core.js'));
+  const { buildVocab } = require(path.join(ROOT, 'lib/authoring/lint'));
+  for (const cls of ['banner-tag card-tag-band', 'card-tag-band banner-tag']) {
+    const out = applyAllFixes(`---\ntheme: indaco\n---\n\n<!-- @meta{layout=decision, class=${cls}} -->\n\n## A claim here.\n\n- A\n  - b\n- B\n  - c\n`, buildVocab());
+    assert.match(out, /class=card-tag-band\}/, cls);
+  }
+  // Only the class list counts: a comment or another attribute that names the new word leaves the rename a rename.
+  const deck = (meta) => `---\ntheme: indaco\n---\n\n<!-- @meta{layout=decision, ${meta}} -->\n\n## A claim here.\n\n- A\n  - b\n- B\n  - c\n`;
+  assert.match(applyAllFixes(deck('class=compact banner-tag, footer="see card-tag-band"'), buildVocab()), /class=compact card-tag-band, footer=/);
+  assert.match(applyAllFixes(deck('class=card-tag-band banner-tag, footer="x"'), buildVocab()), /class=card-tag-band, footer="x"/);
+  const fm = (cls) => applyAllFixes(`---\ntheme: indaco\nclass: ${cls}\n---\n\n## H.\n`, buildVocab());
+  assert.match(fm('banner-tag # was card-tag-band'), /class: card-tag-band # was card-tag-band/);
+  assert.match(fm('[card-tag-band, banner-tag]'), /class: \[card-tag-band\]/);
+  assert.match(fm('[banner-tag, card-tag-band]'), /class: \[card-tag-band\]/);
+});

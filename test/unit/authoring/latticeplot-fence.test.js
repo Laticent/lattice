@@ -32,3 +32,12 @@ test('the engine draws ```latticeplot as a plain code block', () => {
   const { render } = require('../../../lib/engine');
   assert.match(render(deck('```latticeplot\n{}\n```')).html, /<pre/);
 });
+
+// The checker on #3873: an opener right after another fence's closing line is still an opener. Failing arm: test the
+// previous line's fenced flag instead of fenceOpenerLines, and the fix is silently skipped.
+test('a ```latticeplot fence right after another fence is fixed too', () => {
+  const src = deck('```js\na\n```\n```latticeplot\n{}\n```');
+  const out = core.fixAllDetailed(src, vocab);
+  assert.match(out.text, /^```functionplot$/m);
+  assert.deepEqual(found(out.text), []);
+});
