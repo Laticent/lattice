@@ -50,7 +50,7 @@ describe('robotsTxt', () => {
 		expect(txt).toContain('Allow: /playground/v/');
 		expect(txt.split('User-agent: Googlebot')[0]).not.toContain('Disallow');
 	});
-	it('keeps search engines off the Playground build folders, never off the files inside them', () => {
+	it('keeps search engines off every Playground build folder, never off the files inside them', () => {
 		// Google's documented precedence: the longest matching rule wins, and Allow wins a tie.
 		// `*` matches any run of characters and a trailing `$` anchors the end.
 		const group = robotsTxt({ site: SITE, index: true }).split('User-agent: Bingbot\n')[1].split('\n\n')[0];
@@ -66,7 +66,14 @@ describe('robotsTxt', () => {
 			const hits = rules.filter((r) => r.re.test(path)).sort((a, b) => b.pattern.length - a.pattern.length || (a.kind === 'Allow' ? -1 : 1));
 			return !hits.length || hits[0].kind === 'Allow';
 		};
-		for (const path of ['/playground/v/0e339376edfc/themes/', '/playground/v/f2ea58ec9f09/newcomer/', '/guides/cli.md'])
+		for (const path of [
+			'/playground/v/0e339376edfc/themes/',
+			'/playground/v/f2ea58ec9f09/newcomer/',
+			'/playground/v/f2ea58ec9f09/studio-newcomer/',
+			'/playground/v/f2ea58ec9f09/home-bake/',
+			'/playground/v/f2ea58ec9f09/a-folder-added-later/',
+			'/guides/cli.md',
+		])
 			expect(allowed(path), path).toBe(false);
 		for (const path of [
 			'/',
@@ -76,6 +83,9 @@ describe('robotsTxt', () => {
 			'/playground/v/0e339376edfc/themes/fonts/inter.woff2',
 			'/playground/v/f2ea58ec9f09/newcomer/light/index.html',
 			'/playground/v/f2ea58ec9f09/samples/quarterly.md',
+			'/playground/v/f2ea58ec9f09/home-bake/bake.json',
+			'/playground/v/f2ea58ec9f09/home-bake/palettes/cuoio.css',
+			'/playground/v/f2ea58ec9f09/lattice-playground.js',
 			'/guides/themes/',
 		])
 			expect(allowed(path), path).toBe(true);
