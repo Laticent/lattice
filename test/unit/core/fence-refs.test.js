@@ -133,9 +133,12 @@ describe('guarantee 2: a manifest only narrows', () => {
 });
 
 describe('guarantee 3: the host validates every pattern', () => {
+  // The catastrophic sources are test data in a fixture: test/fixtures/fence-refs/hostile-patterns.json.
+  const HOSTILE = JSON.parse(fs.readFileSync(path.join(ROOT, 'test/fixtures/fence-refs/hostile-patterns.json'), 'utf8')).patterns;
+
   test('a catastrophic pattern fails by name', () => {
-    // The classic shape, and the exponential ones the red team ran past a narrower check (each took seconds on 26 characters).
-    for (const pattern of ['(a+)+$', '(?:x*y)*z', '(a|b+){2,}', '(a)\\1', '(?<n>a)\\k<n>', '(a|a)*$', '(\\w|\\d)*!', '(?:a?){25}$', '(a*){25}$', '(?:a?)*$', '(?:[a-z]|\\w)+$', '(a+){2}']) {
+    assert.equal(HOSTILE.length, 12);
+    for (const pattern of HOSTILE) {
       const errors = remoteRefPatternErrors('p', { what: 'w', pattern, flags: '', refuses: ['x'] });
       assert.ok(errors.some((e) => /backtrack catastrophically/.test(e)), `${pattern}: ${errors.join('; ')}`);
     }
@@ -155,7 +158,7 @@ describe('guarantee 3: the host validates every pattern', () => {
 
   test('the resolver runs it: a manifest with a catastrophic row does not resolve', () => {
     const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'lib/plugins/mermaid/mermaid.manifest.json'), 'utf8'));
-    manifest.remoteRefs.forbidden.push({ what: 'w', pattern: '(a+)+$', flags: '', refuses: ['aaaa!'] });
+    manifest.remoteRefs.forbidden.push({ what: 'w', pattern: HOSTILE[0], flags: '', refuses: ['aaaa!'] });
     const { errors } = resolvePlugins([{ folder: 'mermaid', manifest, exports: { fences: [], hasBake: true, hasPass: true, hasHighlight: true, hasCheck: true, hasFigure: true } }]);
     assert.ok(errors.some((e) => /backtrack catastrophically/.test(e)), errors.join('\n'));
   });
