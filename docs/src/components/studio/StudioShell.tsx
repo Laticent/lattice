@@ -2741,7 +2741,10 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// holds no slide: slide 0 is then the truth, with nothing for a boot restore to lose. Without it, New
 	// deck (which opens empty since #3833) left the pointer on the deck you came from, and a reload took
 	// the person back there (#3782 follow-up, followups 3853-p2).
-	const deckEmpty = slides.length === 0 && deckLoaded(deck.id);
+	// Empty by the STORE's text, not only by `slides`: a vault deck's text can reach the store (`deckLoaded`) a render
+	// before it reaches `source`, and in that render `slides` is still empty (the checker on #3865). Saving slide 0 then
+	// would overwrite the slide a reload must restore.
+	const deckEmpty = slides.length === 0 && deckLoaded(deck.id) && !loadSource(deck.id)?.trim();
 	React.useEffect(() => {
 		if (decksClearedRef.current) return;
 		if (focusChunk >= 0) saveActiveDeck(deck.id, activeSlide, hub.get().line);

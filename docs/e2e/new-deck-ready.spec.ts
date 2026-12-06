@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { gotoStudio, persistedSource } from './studio-fixture';
+import { gotoStudio, persistedSource, typeDeck } from './studio-fixture';
 
 // A NEW DECK OPENS READY TO TYPE (#3782 A1; the owner's D1 answer "A": empty, a line and four starters,
 // caret ready). The home page's main button opens `/studio/?new=1`. Before this, the new deck opened on a
@@ -88,3 +88,23 @@ test('@gecko a reload on a deck with slides still boots on the slide you left', 
 	await page.reload({ waitUntil: 'domcontentloaded' });
 	await expect(page.locator('[data-strip]').filter({ visible: true }).getByRole('button', { name: /^Slide 3 — / })).toHaveAttribute('aria-current', 'true', { timeout: 45_000 });
 });
+
+// A deck of the person's own lives in the storage vault and loads its text after the first render. It must still boot
+// on the slide they left, with no caret placed as if it were empty (the checker on #3865: `deckLoaded` can turn true a
+// render before the deck's text reaches the shell).
+for (const tag of ['@gecko', '@webkit-phone']) {
+	test(`${tag} a vault deck with slides reloads onto the slide you left, not as an empty deck`, async ({ page }) => {
+		await page.addInitScript(() => {
+			if (localStorage.getItem('lattice-deck-storage') === 'local' || localStorage.getItem('lattice-deck-storage') === null) localStorage.setItem('lattice-deck-storage', 'vault');
+		});
+		await gotoStudio(page);
+		await typeDeck(page, ['# One', '', 'First.', '', '---', '', '# Two', '', 'Second.', '', '---', '', '# Three', '', 'Third.', ''].join('\n'));
+		const pill3 = page.locator('[data-strip]').filter({ visible: true }).getByRole('button', { name: /^Slide 3 — / });
+		await pill3.click();
+		await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('lattice-studio-active') || '{}').slideIndex)).toBe(2);
+		await page.reload({ waitUntil: 'domcontentloaded' });
+		await expect(pill3).toHaveAttribute('aria-current', 'true', { timeout: 45_000 });
+		expect(await page.evaluate(() => JSON.parse(localStorage.getItem('lattice-studio-active') || '{}').slideIndex)).toBe(2);
+		await expect(page.getByRole('heading', { name: 'Start your deck' })).toHaveCount(0);
+	});
+}
