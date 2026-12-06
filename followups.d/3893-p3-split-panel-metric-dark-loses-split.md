@@ -9,15 +9,20 @@ swimlane: engineering/decisions/2026-06-06-layout-audit/README.md
 source: https://github.com/Laticent/lattice/pull/3893
 ---
 
-# split-panel metric loses its light/dark split in dark mode, and the closing body is italic
+# Four component finishes the Welcome deck cannot fix from its text
 
 ```text
-  P3 · [no ticket] two bookend and panel finishes the Welcome deck's checker flagged
+  P3 · [no ticket] four component finishes the Welcome deck's checker flagged
        what      — (1) `split-panel, class=metric` paints its hero panel light against a dark
                    support column in light mode. In dark mode both panels go dark, so only a
                    hairline divides them and the slide loses the contrast that makes it a split.
                    (2) The `closing` body paragraph renders italic while the `title` subtitle
                    renders roman, so the two bookends of one deck don't match.
+                   (3) The default `split-panel` shows the same dark-mode loss as `metric`.
+                   (4) `list-steps` cards take one fixed height, so normal-length bodies leave
+                   about a quarter of each card empty, and a trailing blockquote is always
+                   labeled KEY INSIGHT, even when it is a takeaway rather than an insight
+                   (Welcome deck slide 2).
        where     — lib/components/statement/split-panel/split-panel.styles.css (the `metric`
                    panel's dark-mode surface token); lib/components/anchor/closing/ (the body
                    paragraph's font-style).
