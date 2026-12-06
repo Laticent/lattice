@@ -23,6 +23,7 @@ import { deckPluginsOff } from '@/lib/plugin-admission';
 // budget, studio eagerJsGz). `mastro.ts` already holds all three and passes them in.
 import designKitIndex from '../../../../design/kit/index.json';
 import skillIndex from '../../../../design/skills/index.json';
+import skillSurface from '../../../../lib/authoring/skill-surface.js';
 import { slideClassValue } from '../../../../lib/core/class-entries.mjs';
 import { isRecordOpener, readRecord } from '../../../../lib/core/meta-door.mjs';
 import { frontMatterLang, termEntries, termsSpokenMap } from '../../../../lib/core/resolve-narration.mjs';
@@ -195,7 +196,11 @@ function docView(md: string, section: string | undefined, name: string): string 
 	}
 	if (md.length <= DOC_CAP) return md;
 	const intro = secs[0] && !secs[0].heading ? secs[0].body.slice(0, 1500) : '';
-	return `${name} is long — read one section at a time with \`section\`.\n\n${intro}\n\nSections:\n${secs.filter((s) => s.heading).map((s) => `- ${s.heading}`).join('\n')}`;
+	// A deck skill's "How to act here" table maps every `lattice` command the guide names to a Studio tool, so it
+	// changes how each section reads: it rides along whole, or a model reading section by section never meets it.
+	const act = secs.find((s) => s.heading === skillSurface.ACT_HEADING);
+	const outline = `${name} is long — read one section at a time with \`section\`.\n\n${intro}\n\nSections:\n${secs.filter((s) => s.heading).map((s) => `- ${s.heading}`).join('\n')}`;
+	return act ? `${outline}\n\n${act.body.trimEnd()}` : outline;
 }
 
 /** The sections of a component doc an author needs for the common edit. */

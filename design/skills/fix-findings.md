@@ -1,6 +1,6 @@
 ---
 name: fix-findings
-description: "Use when turning lint, Coach or overflow findings into fixes: reading lint:deck output, the common rule ids and their fixes, and fitting a slide without shrinking type."
+description: "Use when turning lint, Coach or overflow findings into fixes: reading `lattice lint` output, the common rule ids and their fixes, and fitting a slide without shrinking type."
 kind: operate
 studio: true
 ---
@@ -13,7 +13,7 @@ Each slide opens with its record, `@meta{NAME}`, written inside an HTML comment.
 > clean — without shrinking text, cutting meaning, or "fixing" things nobody
 > flagged.
 
-**Read this when** `npm run lint:deck` printed findings, the Studio Coach shows
+**Read this when** `lattice lint` printed findings, the Studio Coach shows
 cards, an export printed `⚠ OVERFLOW`, or the author asks "what's wrong with
 this deck?". **You'll produce** the same deck with every error and warning gone
 and the suggestions you chose to act on fixed, each fix at the root.
@@ -22,7 +22,7 @@ and the suggestions you chose to act on fixed, each fix at the root.
 
 ## The 10/10 bar
 
-- **Zero errors, zero warnings.** `npm run lint:deck -- <file>` ends with
+- **Zero errors, zero warnings.** `lattice lint <file>` ends with
   `1 file(s) clean.` or `no errors or warnings`.
 - **Fix the cause, not the message.** A `capacity-overflow` is solved by a
   different component or a split, not by deleting the fourth card's body.
@@ -39,15 +39,23 @@ and the suggestions you chose to act on fixed, each fix at the root.
 
 Findings come from two checkers that share one core with the Studio:
 
-| Checker | Source | Severity | Means |
-|---|---|---|---|
-| **Lint** | `lib/authoring/lint-core.js` | **error** (`✗`) | the slide renders wrong. Fix it. |
-| | | **warning** (`⚠`) | something is ignored, clipped or about to break. Fix it. |
-| **Review** | `lib/authoring/review-core.js` | **suggestion** (`ℹ`) | renders fine, communicates poorly. Advisory; never blocks. |
+| Checker | Severity | Means |
+|---|---|---|
+| **Lint** | **error** (`✗`) | the slide renders wrong. Fix it. |
+| | **warning** (`⚠`) | something is ignored, clipped or about to break. Fix it. |
+| **Review** | **suggestion** (`ℹ`) | renders fine, communicates poorly. Advisory; never blocks. |
 
-The Studio Coach grades the same findings (`lib/authoring/scorecard.js` via
-`docs/src/components/studio/coach/coach-core.ts`) and shows each one as a card
+<!-- repo-only -->
+Lint lives in `lib/authoring/lint-core.js`; review in `lib/authoring/review-core.js`.
+<!-- /repo-only -->
+
+The Studio Coach grades the same findings and shows each one as a card
 with its severity, slide and rule id.
+
+<!-- repo-only -->
+The Coach grades them with `lib/authoring/scorecard.js` via
+`docs/src/components/studio/coach/coach-core.ts`.
+<!-- /repo-only -->
 
 **Overflow is three different problems** that look alike:
 
@@ -59,17 +67,24 @@ with its severity, slide and rule id.
 3. **Too big for the room** — `capacity-scale` when `venue:` or `scale-*` makes
    the slide's content too large to fit. Fix: split, or a smaller venue.
 
-The deck's word budget comes from its `profile:` (`lib/authoring/deck-profiles.js`):
+The deck's word budget comes from its `profile:`:
 the default allows 70 words and 6 bullets per slide; `profile: teaching`
 allows 95. The `wall-of-text` message names whichever budget tripped.
+
+<!-- repo-only -->
+The budgets live in `lib/authoring/deck-profiles.js`.
+<!-- /repo-only -->
 
 ---
 
 ## Where it lives
 
-- **CLI**: `npm run lint:deck -- <file>` (`tools/lint-deck.js`). Flags:
+- **CLI**: `lattice lint <file>`. Flags:
   `--strict` fails on warnings too; `--json` is machine-readable; `--fix`
   rewrites the file with every machine fix and prints what it applied.
+<!-- repo-only -->
+  In this repository the CLI is `tools/lint-deck.js`.
+<!-- /repo-only -->
 - **Studio**: the Coach panel (activity rail, "Coach", or ⌘K → "Coach — check
   this deck"); ⌘K → "Fix all issues" appears when any finding has a machine
   fix. A Coach card's fix button drafts a change and shows a diff with Apply
@@ -86,7 +101,7 @@ allows 95. The `wall-of-text` message names whichever budget tripped.
 
 1. **Run the checker.**
    ```bash
-   npm run lint:deck -- deck.md
+   lattice lint deck.md
    ```
 2. **Read each finding as five parts:** severity, `slide N` (slide 0 is the
    front matter), the rule id with the component in brackets, the message,
@@ -97,14 +112,14 @@ allows 95. The `wall-of-text` message names whichever budget tripped.
        at: <!-- @meta{cards-grid} -->
        fix: Switch to list-tabular, or split across slides.
    ```
-3. **Apply the machine fixes.** `npm run lint:deck -- --fix deck.md` (or "Fix
+3. **Apply the machine fixes.** `lattice lint --fix deck.md` (or "Fix
    all issues" in the Studio). It rewrites what it can do safely — inline card
    titles into nested bullets, a near-miss register value into the real one —
    and refuses any fix that would change the slide count, drop the front
    matter, or edit inside a code fence. Re-run lint after.
 4. **Fix the remaining errors and warnings by hand**, using the table below.
-   Before you change a slide's component, open its
-   `lib/components/<bucket>/<name>/<name>.docs.md` (HARD RULE #6).
+   Before you change a slide's component, read its docs with
+   `lattice layouts docs <name>` (HARD RULE #6).
 5. **Decide on each suggestion.** Fix the ones that sharpen the slide. For the
    rest, say in one line why they stand ("the closing is the ask; `no-ask` is
    reading the wrong slide").
@@ -137,9 +152,12 @@ allows 95. The `wall-of-text` message names whichever budget tripped.
 | `no-ask` | suggestion | no recommendation anywhere | A `decision` slide or a "we recommend…" line near the close. |
 | `image-no-alt` | suggestion | image without alt text | `![what it shows](path)`. |
 
-For a rule not listed here, the `fix:` line is the instruction. Grep
-`lib/authoring/lint-core.js` or `lib/authoring/review-core.js` for
+For a rule not listed here, the `fix:` line is the instruction.
+
+<!-- repo-only -->
+Grep `lib/authoring/lint-core.js` or `lib/authoring/review-core.js` for
 the rule's id in quotes (`'<id>'`) to read the check itself.
+<!-- /repo-only -->
 
 ---
 
@@ -288,11 +306,11 @@ We recommend extending the routing contract through March.
 
 ## Ship checklist
 
-- [ ] `npm run lint:deck -- <file>`: no errors or warnings.
+- [ ] `lattice lint <file>`: no errors or warnings.
 - [ ] Machine fixes applied (`--fix` or "Fix all issues"), then re-linted.
 - [ ] Every overflow fixed by a split, a component change or a cut — no type
       shrink.
-- [ ] Each changed component's `.docs.md` read first.
+- [ ] Each changed component's docs (`lattice layouts docs <name>`) read first.
 - [ ] Each remaining suggestion either fixed or explained in one line.
 - [ ] Cut detail moved to speaker notes.
 - [ ] Rendered; no `⚠ OVERFLOW` line, every changed slide looked at.
@@ -322,13 +340,18 @@ We recommend extending the routing contract through March.
 
 ## Canonical sources
 
+<!-- repo-only -->
 - `AGENTS.md` § Author, then lint, then render — the lint loop.
 - `tools/lint-deck.js` — the CLI, its flags and exit codes.
 - `lib/authoring/lint-core.js` and `lib/authoring/review-core.js` — the rules.
 - `lib/authoring/deck-profiles.js` — the per-genre word budgets.
-- `lib/base/base.registers.docs.md` § The `fit:` front-matter register — what
+<!-- /repo-only -->
+- `lattice layouts docs registers` § The `fit:` front-matter register — what
   the engine may do to fit a slide, and what `trim` does not do.
-- `dist/docs/components.pick.md` — capacity and escalation targets.
+- `lattice layouts` — each component's capacity; the Capacity line in its docs
+  (`lattice layouts docs <name>`) says where to go past it.
+<!-- repo-only -->
 - `design/editorial.md` — how to rewrite a heading as a claim.
 - `engineering/decisions/2026-10-26-squadra-lint-library.md` — the fix driver
   behind `--fix` and "Fix all".
+<!-- /repo-only -->

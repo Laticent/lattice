@@ -40,7 +40,7 @@ This is a **plugin** (`engineering/decisions/2026-09-27-plugin-system.md`), on b
 | `duotone` `grayscale` | A tone: the picture in two of the deck's colors, or in grays. Full unless the record says `duotone=60`. |
 | `show=…` | Which words the slide shows under the picture: `none` (the default for a picture), `title`, or `all`. Hidden words still reach a screen reader, the tooltip, the print notes and narration. |
 
-One finish and one tone at a time; two finishes leave the record as code, and `lint:deck` says why. The record goes on a
+One finish and one tone at a time; two finishes leave the record as code, and `lattice lint` says why. The record goes on a
 line of its own, with a blank line above and below. For a picture inside a sentence, write Markdown's `![title](src)`.
 
 **Markdown's picture is the shortcut.** On a slide that places a picture (an `image` slide, `image mirror`, a `bleed` slide),
@@ -74,7 +74,7 @@ size, so those words have nothing to act on there; each layout's guide says what
 | A path | `photos/team.jpg` | Beside the deck. A path that leaves the deck's folder draws the stand-in. |
 | `sample:` | `sample:photo-wide.jpg` | Lattice's sample art (`lib/samples/README.md`): for trying a layout before you have the photo. |
 | `asset:` | `asset:offsite-14` | A photo in the Studio Library. In the CLI, a file named so in `assets/` beside the deck. |
-| A web address | `https://…/team.jpg` | Shown only after the reader allows web pictures; until then, a placeholder. `lint:deck` warns (`image-web-source`). |
+| A web address | `https://…/team.jpg` | Shown only after the reader allows web pictures; until then, a placeholder. `lattice lint` warns (`image-web-source`). |
 
 ## In an export
 

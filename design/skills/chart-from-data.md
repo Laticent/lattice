@@ -15,7 +15,7 @@ Each slide opens with its record, `@meta{NAME}`, written inside an HTML comment.
 **Read this when** an author hands you rows, a CSV, a spreadsheet paste or a table and
 asks for "a chart of this". **You'll produce** one slide (sometimes two, or none, when a
 `big-number` or `table` serves better) in Lattice Markdown, with the data typed into a
-chart kind's list. This skill does NOT build a new chart kind: that is `chart-component.md`.
+chart kind's list. This skill does NOT build a new chart kind: that is the `chart-component` skill.
 
 ---
 
@@ -32,7 +32,7 @@ chart kind's list. This skill does NOT build a new chart kind: that is `chart-co
   is expensive. Read each pill back against the source.
 - **A table or a single figure wins when it carries the point better.** Precise lookups
   are a table; one number that matters is a `big-number`.
-- **Zero lint findings** from `npm run lint:deck`, and the rendered slide looked at.
+- **Zero lint findings** from `lattice lint`, and the rendered slide looked at.
 
 Mediocre looks like: a pie with nine slices, a line through unordered categories, twelve
 monthly bars when the point is the trend, mixed units (`$4.2M` beside `3100000`) and a
@@ -74,22 +74,26 @@ item-count budget like a card layout does; the readable limits are in each kind'
 | How much do we lose at each stage? | `funnel` | flat, in stage order |
 
 Other kinds exist for narrower jobs (`radar`, `quadrant`, `risk-matrix`, `tower`,
-`ep-curve`, `gantt`, `word-cloud`). `ls lib/plugins/chart-family/kinds/` lists all 28.
+`ep-curve`, `gantt`, `word-cloud`). `lattice layouts` lists all 28 among the other layouts.
 
 ---
 
 ## Where it lives
 
-- **Chart kinds:** `lib/plugins/chart-family/kinds/<kind>/`. Each has
-  `<kind>.docs.md` (slots, data shape, variants, mistakes) and `<kind>.gallery.md`
-  (live examples). Read the docs before you author (HARD RULE #6).
-- **Choosing:** `dist/docs/components.pick.md`. `grep -i "chart" dist/docs/components.pick.md`
-  lists every kind with its purpose and its "see also" neighbors.
-- **Non-chart answers:** `big-number` (`lib/components/statement/big-number/`), `stats`
-  and `kpi` (`lib/components/evidence/`), `table` (`lib/components/comparison/table/`).
+- **Chart kinds:** `lattice layouts docs <kind>` prints a kind's docs (slots, data shape,
+  variants, mistakes). Read the docs before you author.
+<!-- repo-only -->
+- **Chart kind sources:** `lib/plugins/chart-family/kinds/<kind>/`. Each has
+  `<kind>.docs.md` and `<kind>.gallery.md` (live examples). Reading the docs first is
+  HARD RULE #6.
+<!-- /repo-only -->
+- **Choosing:** `lattice layouts --charts` lists every chart kind with what it is
+  for; `lattice layouts docs <kind>` names the neighbors each is confused with.
+- **Non-chart answers:** `big-number`, `stats`, `kpi` and `table`;
+  `lattice layouts docs <name>` prints each one's docs.
 - **Commands:**
-  - `npm run new:slide -- bar` prints a kind's skeleton.
-  - `npm run lint:deck -- deck.md` catches malformed values and series typos.
+  - `lattice layouts skeleton bar` prints a kind's skeleton.
+  - `lattice lint deck.md` catches malformed values and series typos.
   - `npx @laticent/lattice deck.md deck.pdf` renders; then look at the slide.
 
 ---
@@ -115,7 +119,7 @@ Other kinds exist for narrower jobs (`radar`, `quadrant`, `risk-matrix`, `tower`
    and the chart face stays identical.
 7. **Add an eyebrow** naming the dataset and period (`` `Revenue by region · Q2 2026` ``).
    That is where the chart's subject goes, so the heading can carry the claim.
-8. **Lint, render, look.** `npm run lint:deck -- deck.md`, then render and check that
+8. **Lint, render, look.** `lattice lint deck.md`, then render and check that
    the chart shows what the heading says. Read every value back against the source.
 
 ---
@@ -243,7 +247,7 @@ magnitude suffix and unit (`$4.2M`, `12,400`, `68%`, `-3.1`). The suffix is scal
 - [ ] One unit vocabulary across the list; no malformed pills.
 - [ ] Series names are spelled the same under every category.
 - [ ] Category count is inside the kind's readable range; the tail is folded.
-- [ ] `npm run lint:deck -- deck.md` reports no errors or warnings.
+- [ ] `lattice lint deck.md` reports no errors or warnings.
 - [ ] The slide was rendered and looked at, in the deck's theme.
 
 ---
@@ -270,18 +274,19 @@ magnitude suffix and unit (`$4.2M`, `12,400`, `68%`, `-3.1`). The suffix is scal
 
 ## Canonical sources
 
-- `lib/plugins/chart-family/kinds/<kind>/<kind>.docs.md` — each kind's slots, data
+- `lattice layouts docs <kind>` — each kind's slots, data
   shape, variants and "When NOT to use". Start with `bar`, `line`, `stacked-bar`,
   `piechart`, `slope`, `waterfall`, `scatter`, `histogram`, `heatmap`, `map`.
-- `lib/plugins/chart-family/chart-family.docs.md` — what the chart-family plugin
+- `lattice layouts docs plugin/chart-family` — what the chart-family plugin
   contributes.
-- `dist/docs/components.pick.md` — the pick list, with capacity and "see also".
-- `lib/components/statement/big-number/big-number.docs.md`,
-  `lib/components/evidence/stats/stats.docs.md`,
-  `lib/components/comparison/table/table.docs.md` — the non-chart answers.
+- `lattice layouts` — the pick list, with capacity and what each is for.
+- `lattice layouts docs big-number`, `lattice layouts docs stats`,
+  `lattice layouts docs table` — the non-chart answers.
+- The `chart-component` skill — building a NEW chart kind, not this job.
+<!-- repo-only -->
 - `engineering/chart-styling.md` — chart color and finishes, for when a chart
   looks wrong rather than says the wrong thing.
 - `design/editorial.md` — headings are complete sentences; claim and deliver.
-- `design/skills/chart-component.md` — building a NEW chart kind, not this job.
 - `engineering/decisions/2026-10-15-business-deck-gaps.md` §4 — why there is no
   data-file ingest yet.
+<!-- /repo-only -->

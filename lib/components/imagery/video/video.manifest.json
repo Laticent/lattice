@@ -133,11 +133,11 @@
   "commonMistakes": [
     {
       "mistake": "The clip is still a bare bullet, with `caption` and `poster` bullets beside it.",
-      "fix": "The bullet form is gone: the address comes only from your own `@video{…}` record, never from slide text. `lint:deck --fix` rewrites the bullets into the record (`video-bullet`)."
+      "fix": "The bullet form is gone: the address comes only from your own `@video{…}` record, never from slide text. `lattice lint --fix` rewrites the bullets into the record (`video-bullet`)."
     },
     {
       "mistake": "Writing a second `@video{…}` expecting a second clip or a contact-sheet grid.",
-      "fix": "The layout seats one clip; the first record on the slide is the one it lays out, and the second is drawn below it and runs off the slide. `lint:deck` says so (`video-extra-record`); give each clip its own slide."
+      "fix": "The layout seats one clip; the first record on the slide is the one it lays out, and the second is drawn below it and runs off the slide. `lattice lint` says so (`video-extra-record`); give each clip its own slide."
     },
     {
       "mistake": "Reaching for the `video` slide just to show a clip inside other content.",

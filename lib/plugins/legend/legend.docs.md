@@ -32,7 +32,7 @@ Quote any text holding a comma, `=`, `|`, a bracket or a brace: `{"Peak, then fl
 **A keyed pair**, `{1, Cold}`, a key followed by its name, is the label-set form the charts already
 read, and it still reads as one: when a record does not read as a label, it is read as a pair. One
 shape reads the wrong way without an error: a number followed by a style word, `{1, lg}`, is the
-label "1" in size lg. `lint:deck` warns on it; quote the word to keep the pair, `{1, "lg"}`.
+label "1" in size lg. `lattice lint` warns on it; quote the word to keep the pair, `{1, "lg"}`.
 
 **A label that pins a mark** (`row=`/`col=` or `for=`) is a callout. Before the split callouts were
 written as `@legend{…}` spans, and those still draw as callouts; write `@callout{…}` instead.
@@ -45,7 +45,7 @@ quadrant, radar, heatmap and line, and `keyHtml` (`lib/core/legend-key.js`) for 
 and obligation-matrix. Authoring a key through `@legend{…}`, to rename or reorder its entries, lands
 one component at a time (`2026-10-20-callout-placement.md` § 7). Until a component reads it, a
 `@legend{…}` key is not drawn: a heatmap lists it under "Not drawn" in its description, and on other
-slides it renders as code and `lint:deck` says no component on the slide reads it.
+slides it renders as code and `lattice lint` says no component on the slide reads it.
 
 The legend plugin has no front-matter setting. `legend: off` switched callouts off before the split;
 it no longer does, and `callout: off` is the switch now.

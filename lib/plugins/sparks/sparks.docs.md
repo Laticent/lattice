@@ -156,7 +156,7 @@ A span that opens with `~{` and has a digit in it, or a spark word (`~{abc, bar}
 parse, it stays code, and nothing is guessed:
 `` `~{1,200 1,450}` `` (a comma), `` `~{72%, bar}` `` (a bar needs a series),
 `` `~{3 5 4, bar, end}` `` (markers only go on the line types), `` `~{3 5 4, c13}` ``.
-`lint:deck` **warns** (`spark-literal`) and names the reason, and the editor underlines
+`lattice lint` **warns** (`spark-literal`) and names the reason, and the editor underlines
 the span. A **backslash** keeps the literal on purpose, and silences the warning:
 `` `\~{1,200}` `` renders as `~{1,200}`. A `~{` with no digit in it is not a spark attempt at
 all, so LaTeX's `` `\~{}` `` and `` `\~{n}` `` keep their backslash and get no warning.

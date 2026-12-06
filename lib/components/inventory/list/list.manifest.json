@@ -210,7 +210,7 @@
   "commonMistakes": [
     {
       "mistake": "Combining `lettered`/`roman`/`bullet` with `takeaway`, or adding `numbered` to number a `-` list, expecting the counter to change.",
-      "fix": "`lettered`/`roman`/`bullet` only compose with `principles` (they swap ITS counter format). `numbered` was retired from `list` in W2: the `1.` marker numbers the rows in every register, so write `1.` instead. `lint:deck` warns on each (`list-modifier-inert`)."
+      "fix": "`lettered`/`roman`/`bullet` only compose with `principles` (they swap ITS counter format). `numbered` was retired from `list` in W2: the `1.` marker numbers the rows in every register, so write `1.` instead. `lattice lint` warns on each (`list-modifier-inert`)."
     },
     {
       "mistake": "Picking `ol` or `ul` arbitrarily under the default/`takeaway` look, without regard to whether order matters.",

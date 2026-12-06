@@ -212,7 +212,7 @@
   "commonMistakes": [
     {
       "mistake": "Assuming an unresolved region name is silently dropped.",
-      "fix": "An unmatched region name isn't silently dropped or fatal — it surfaces as a muted '?' row in the legend and is stamped on the figure, AND `npm run lint:deck` flags it explicitly (an `unknown-map-region` warning naming the region). Fix the spelling; the lint output tells you which name didn't resolve."
+      "fix": "An unmatched region name isn't silently dropped or fatal — it surfaces as a muted '?' row in the legend and is stamped on the figure, AND `lattice lint` flags it explicitly (an `unknown-map-region` warning naming the region). Fix the spelling; the lint output tells you which name didn't resolve."
     },
     {
       "mistake": "Using `highlight` with numeric-looking trailing values, expecting a color ramp.",

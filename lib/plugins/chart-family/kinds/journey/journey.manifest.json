@@ -265,7 +265,7 @@
   "commonMistakes": [
     {
       "mistake": "Keying a middle step in a label set, e.g. `[{3, Neutral}]`.",
-      "fix": "Only the two POLES are keyable — `1` and `5`. The steps between show their number, which IS the scale; a word on step 3 would compete with the number beside it. `lint:deck` says so, quoting the manifest's own reason."
+      "fix": "Only the two POLES are keyable — `1` and `5`. The steps between show their number, which IS the scale; a word on step 3 would compete with the number beside it. `lattice lint` says so, quoting the manifest's own reason."
     },
     {
       "mistake": "Treating the mood scale as if 1 were best instead of worst.",

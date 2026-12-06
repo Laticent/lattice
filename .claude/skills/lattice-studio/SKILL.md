@@ -8,3 +8,5 @@ description: "Use when working in Lattice Studio or answering how to: its panels
 Read `design/skills/studio.md` (≈4.8k tokens) and follow it.
 Read it section by section: `grep -n '^## ' design/skills/studio.md`, then open the sections the task needs.
 The index of every Lattice skill is `design/skills/index.json`.
+In this repository, run its `lattice` commands as `node lattice.js …`, or the npm script that
+`design/skills/verbs.json` lists beside each one. Blocks marked `repo-only` are for you here.

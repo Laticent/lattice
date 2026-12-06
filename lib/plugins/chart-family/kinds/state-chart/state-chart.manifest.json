@@ -355,7 +355,7 @@
   "commonMistakes": [
     {
       "mistake": "Targeting a state by its number (`- -approve-> 4`) the way v1 did.",
-      "fix": "A transition names its target state by its text: `- -approve-> Approved`. A number is read as a new state named \"4\", and `lint:deck` warns when a new name looks like an existing one."
+      "fix": "A transition names its target state by its text: `- -approve-> Approved`. A number is read as a new state named \"4\", and `lattice lint` warns when a new name looks like an existing one."
     },
     {
       "mistake": "Writing a note as a sub-bullet under a state.",

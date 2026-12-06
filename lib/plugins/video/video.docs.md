@@ -37,9 +37,9 @@ until it writes a record.
 The frames, finishes, tones and sizes are the same ones a picture takes (`lib/plugins/image/image.docs.md`), so a clip matches
 the photos beside it. A deck sets them once with the `video:` register (`video: mat nimbus=40`), a slide with a class
 (`<!-- @meta{class=video-keyline} -->`), and a record's own word wins over both. One finish and one tone at a time: two finishes
-leave the record as code, and `lint:deck` says why.
+leave the record as code, and `lattice lint` says why.
 
-The record goes on a line of its own, with a blank line above and below it. In running text it stays code, and `lint:deck`
+The record goes on a line of its own, with a blank line above and below it. In running text it stays code, and `lattice lint`
 says why (`video-not-alone`).
 
 ## The four providers
@@ -55,7 +55,7 @@ the oEmbed tool. Adding a provider is one row there.
 | Instagram | Watch on Instagram | `reel/CODE`, `reels/CODE`, `p/CODE`, `tv/CODE` | The address you wrote | Yes |
 
 An address on a provider's host with no clip in it (a channel, a profile, a playlist) still draws, and the poster links to the
-address you wrote. An address on any other host draws nothing and stays code, and `lint:deck` says so (`video-literal`).
+address you wrote. An address on any other host draws nothing and stays code, and `lattice lint` says so (`video-literal`).
 
 **The host is matched as a host.** A provider's name in a path, a query or a fragment does not make an address that provider's:
 `https://evil.example/#instagram.com/reel/X` has no badge, no link and no scannable code. A deck that arrives from someone else

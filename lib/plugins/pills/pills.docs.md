@@ -33,7 +33,7 @@ The short form first; the full contract follows under **The full contract**.
 Shapes: `pill` (the default), `chip`, `tag`, `tag-bordered`, `circle`, `chevron-right`, `chevron-left`, `diamond`.
 Colors: `c1` to `c12`, ordinal slots and not color names. Sizes: `sm`, `md`, `lg`, though a pill sizes itself from
 the text around it. The spellings `{x}`, `{-}`, `{/}` and `{ }` are reserved for the state marks and render as
-literal text; `lint:deck` points at the bare `[x]` form.
+literal text; `lattice lint` points at the bare `[x]` form.
 
 ## For components
 
@@ -92,7 +92,7 @@ The label comes first, then any shape, color and size words, separated by commas
 order: `{BETA, tag, c4}`. Each word can also be written by name — `{BETA, shape=tag, color=c4}`
 is the same pill. A label that holds a comma is quoted: `{"Cost, excluding tax"}`, and so is
 one that holds `|` `=` `[` `]` `{` or `"` (`{"A|B", tag}`, `{"5\" screen"}`). Unquoted, such a
-label leaves the span as plain code, and `lint:deck` warns (`pill-literal`) with the quoted
+label leaves the span as plain code, and `lattice lint` warns (`pill-literal`) with the quoted
 spelling. This is
 the [Segno notation](../../../engineering/decisions/2026-09-28-segno-unified-inline-notation.md)
 every inline directive shares.
@@ -117,7 +117,7 @@ carry the same 1px edge as the rest. The label is centered on its capitals, not 
 line box, so it sits on the pill's visual center in Chrome, Firefox and Safari alike;
 lowercase descenders hang into the bottom padding. Anything longer stretches the box until
 it stops reading as the shape (`{OK, circle}` is an oval, `{WM, circle}` a capsule), so
-`lint:deck` **warns** (`pill-shape-crowded`), the editor underlines the pill, and the fix
+`lattice lint` **warns** (`pill-shape-crowded`), the editor underlines the pill, and the fix
 points at `tag` or `chip`. It never blocks a deck.
 
 ### Color — `c1` … `c12`
@@ -175,7 +175,7 @@ so nothing in them is ever read as a directive.
 name, because a pill's first word is its label. The icons come from the **icons** plugin
 (`lib/plugins/icons/icons.docs.md`), which also draws an icon on its own in prose (`^{database}`);
 with that plugin off, the pill shows its label alone. A name the set does not have — or a vendor
-service name like `icon=lambda` — keeps the span literal, and `lint:deck` names the role icon to
+service name like `icon=lambda` — keeps the span literal, and `lattice lint` names the role icon to
 use instead.
 
 ### Where a pill can go

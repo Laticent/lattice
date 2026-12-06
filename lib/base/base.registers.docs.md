@@ -23,7 +23,7 @@ one-line edit, because it pointed at *Eyebrow labels* "above" and that section
 stayed behind. Stated exactly rather than as "verbatim", so a future auditor who
 byte-compares all ten knows which mismatch is intended.
 
-Every key, register or not, is a row of `lib/core/deck-settings.js`: `lint:deck` warns on a key
+Every key, register or not, is a row of `lib/core/deck-settings.js`: `lattice lint` warns on a key
 that is not there (`unknown-key`) and on a register value outside the row's list (`unknown-<key>`).
 The full list of keys, with values and defaults, is the generated front-matter reference page.
 
@@ -73,7 +73,7 @@ plugins: [math, mermaid]
 `plugins: math, mermaid` and a YAML block sequence (`plugins:` then `- math` lines) read the same.
 The list **only adds**: there is no `-name` removal syntax, and no deck can switch off a plugin.
 A slide class that requires a plugin (`math`, `diagram`, `scene`) loads it without being listed.
-A name no plugin has is ignored and flagged by `lint:deck` as `unknown-plugin`. The Studio's deck
+A name no plugin has is ignored and flagged by `lattice lint` as `unknown-plugin`. The Studio's deck
 settings have a **Plugins** tab that shows what is on for this deck and why, and writes this key.
 Not a per-slide register — it has no `class=` form. Contract:
 `engineering/decisions/2026-09-27-plugin-system.md` §9 decision 9.
@@ -181,25 +181,25 @@ When three or more slides clip and one deck-wide `claim: quiet` fits them all, t
 first, with the slide-by-slide list beside it. A deck-wide `claim: hero` is never suggested:
 it drops the header and footer on every slide, and only the clipped slides were checked. A slide whose only cut
 is the running footer is left out, because dropping the footer is not a fix. Run it on its
-own with `npm run fit:grace -- deck.md` or `npm run lint:deck -- deck.md --fit`;
+own with `npm run fit:grace -- deck.md` or `lattice lint --fit deck.md`;
 `--no-grace` (or `LATTICE_FIT_GRACE=off`) skips it in the export, which saves its re-render, and the
 export skips it on its own when the `CI` environment variable is set to anything but `false` or `0`
 (`engineering/decisions/2026-11-20-coda-and-marp-parity.md` §9).
 
-`lint:deck` follows the claim too. A list or card layout measured to hold more under a
+`lattice lint` follows the claim too. A list or card layout measured to hold more under a
 claim is judged by that budget, so a ten-item `checklist claim-quiet` is in budget where a
 bare one is not, and an over-budget bare slide is told the smallest claim that holds it:
 "Or add `claim-quiet`, which fits 10." A slide marked `claim-framed` is never offered one.
 
 **The old spelling is gone.** Since 2026-11-22 the engine reads only `fit:`
 (`engineering/decisions/2026-11-21-plain-english-key-renames.md`, D2). A deck that still
-says `guards:` gets the default, `pack`, and `lint:deck` reports the line as an error
-(`key-renamed`); `lint:deck --fix` rewrites `guards: strict` to `fit: trim` and deletes
+says `guards:` gets the default, `pack`, and `lattice lint` reports the line as an error
+(`key-renamed`); `lattice lint --fix` rewrites `guards: strict` to `fit: trim` and deletes
 any other `guards:` line, since the engine already renders that deck at the default. A typo
 (`fit: reprot`) resolves to the default and is flagged as `unknown-fit`.
 
 **Per slide:** `<!-- @meta{class=fit-report} -->`, `fit-heal` or `fit-trim`. The old
-`guards-strict` / `guards-loose` classes do nothing now; `lint:deck --fix` rewrites them to
+`guards-strict` / `guards-loose` classes do nothing now; `lattice lint --fix` rewrites them to
 `fit-trim` / `fit-heal`. The per-slide token **evicts** the deck token rather
 than stacking on it, so a slide's own choice always wins. One exception: whether a deck MEASURES its split is deck-wide, so a slide's `fit-heal` inside a measuring deck does not switch that slide back to the count-based split.
 
@@ -208,7 +208,7 @@ what is REPORTED — `report` changes what the engine does, never what it tells 
 
 **A scaled deck renders at exactly the size it asks for.** `venue:` and `scale-l/xl/2xl`
 are fixed settings, like desktop zoom: every slide renders at that size whatever its
-content, and none is shrunk to fit. A slide too full for the size clips, and `lint:deck`,
+content, and none is shrunk to fit. A slide too full for the size clips, and `lattice lint`,
 the Studio's ring and the export's `⚠ OVERFLOW` line name it. The automatic step-down
 (STEP and LEVEL, #2378/#2390) was retired on 2026-09-27; see
 `engineering/decisions/2026-09-25-font-scale-fit.md`, Amendment 2026-09-27 (3).
@@ -246,7 +246,7 @@ cause overflow are largely the ones it refuses to touch. See
 clipped" tag or the type-floor warning, and a trim records itself
 (`data-lattice-trim`) because the existing content-clipped probe can see a clamp
 but not a removal. A typo (`fit: trimm`) resolves to the baseline and is
-caught by `npm run lint:deck` as `unknown-fit`, including one carrying a trailing `#`
+caught by `lattice lint` as `unknown-fit`, including one carrying a trailing `#`
 comment.
 
 **The Read view is not trimmed.** A `--player` export's Read/Article column scrolls
@@ -387,7 +387,7 @@ Both registers are **open** (`lib/core/resolve-finish.js` for backdrops,
 `lib/core/resolve-drawing.js` for the mode) and read by all three render paths.
 An unrecognized value (e.g. `finish: atriumm` or `drawing: sketchh`) resolves to no
 classes — so it would silently ship the baseline — which is why `npm run
-lint:deck` flags it (`unknown-finish` / `unknown-drawing`).
+lattice lint` flags it (`unknown-finish` / `unknown-drawing`).
 
 **Reserved finish classes — do not author by hand.** `lattice-exporting` is an
 **engine-reserved class**: the Studio raster export (`studio/export/deck-export.js`)
@@ -424,7 +424,7 @@ so the owned engine (emulator + playground) and the Export-to-Marp baker produce
 and it is **slide-count-identical to `rule` on every classic `---`-separated
 deck** (pinned by `test/unit/parsing/heading-split.test.js`), which is why the
 default flip leaves existing decks unchanged. An unrecognized value resolves to
-the default; `npm run lint:deck` flags it as an `unknown-split` warning.
+the default; `lattice lint` flags it as an `unknown-split` warning.
 
 **On vanilla Marp (incl. the marp-vscode live preview).** Lattice is the source
 of truth: the Studio preview and the PDF export both run our engine, so
@@ -507,8 +507,8 @@ accent-tinted hairline**, so a no-config deck stays elegant and low-noise. A `tr
 
 **The old names are gone.** `spectrum-edge:`, `spectrum-card:`, `spectrum-card-edge:`, `spectrum-trim:`,
 `spectrum: on` and the old classes (`spectrum-edge-left`, `with-spectrum-card`, `with-spectrum-trim`, …)
-no longer render. `lint:deck` reports each as an error (`retired-spectrum-key`, or `unknown-class` for a
-class) and `lint:deck --fix` rewrites it: `spectrum: duo` plus `spectrum-edge: left` becomes
+no longer render. `lattice lint` reports each as an error (`retired-spectrum-key`, or `unknown-class` for a
+class) and `lattice lint --fix` rewrites it: `spectrum: duo` plus `spectrum-edge: left` becomes
 `spectrum: duo left`. The old card `auto` and trim `on` copied the slide edge; the fix writes the style the
 deck was showing (`spectrum: duo` plus `spectrum-card: auto` becomes `card-spectrum: duo`).
 
@@ -555,7 +555,7 @@ something else: `with-spectrum`, `spectrum-top`, `spectrum-regular`, `card-spect
 A restore class draws nothing; the engine drops the deck's class on its axis for that slide. So in a
 `spectrum: left` deck, `@meta{class=spectrum-top}` puts one slide's stripe back on top. Write one class per
 axis: beside a rival from its own axis (`with-spectrum spectrum-solid`) a restore class always loses, so
-`lint:deck` warns `conflicting-variants`.
+`lattice lint` warns `conflicting-variants`.
 
 **The edge and the weight never move the slide's content or chrome.** The bar takes its room out of the slide's
 margin, not out of the content: the content box, the header, the footer, the page number, the `mark-*`
@@ -853,7 +853,7 @@ style: |
 
 **Deck-level is the only supported scope.** There is no per-slide `style` setting — `style` is a
 global-only front-matter key, so a per-slide override would need its own selector, and the only
-hook for one is a class token `lint:deck --strict` rejects as unknown. If a single bookend needs
+hook for one is a class token `lattice lint --strict` rejects as unknown. If a single bookend needs
 a different proportion, that is a signal the *deck's* measure is wrong; change it once in
 front-matter.
 
@@ -984,7 +984,7 @@ Bold is the default when `venue:` is omitted. Why each row is what it is:
 - **A slide read in a hand drops its running header and footer text** (`phone` and `tablet` on a
   square, portrait, story or mobile deck): the page number and a split run's dots stay, and
   `with-header` / `with-footer` bring a line back. A deck that writes `footer:` or `header:` and names no
-  venue gets `lint:deck`'s `handheld-chrome-hidden` note, so the line it meant to show is not lost unseen.
+  venue gets `lattice lint`'s `handheld-chrome-hidden` note, so the line it meant to show is not lost unseen.
 - **`tablet` steps down**, because a tablet held at reading distance shows a slide larger than a
   phone does.
 - **On a phone and a tablet the small text is lifted on its own**, so a footer, a label or a chip
@@ -1008,14 +1008,14 @@ Each component's `.docs.md` prints how many elements it holds at each venue (its
 
 **A venue is a fixed setting, like desktop zoom.** Every slide renders at the venue's
 size, whatever its content; the engine never shrinks a slide, or the deck, to fit. A
-slide too full for the room clips, and three surfaces name it: `lint:deck` warns
+slide too full for the room clips, and three surfaces name it: `lattice lint` warns
 (`capacity-scale`) on a slide past its budget while you write, the Studio rings it and
 offers a one-click fix (split the slide, or move the deck to the next venue down), and
 the export's `⚠ OVERFLOW` line lists it. In the Studio, pick the venue in deck settings
 (**Look → Venue**), or switch it live on the Present stage without editing the deck.
 `unknown-venue` catches a typo. A
 per-slide `@meta{class=venue-*}` overrides the deck's venue, but that slide then differs in size from its
-neighbors, so `lint:deck` warns (`spot-scale`) — set the room once, in the front matter. The derivation — the viewing
+neighbors, so `lattice lint` warns (`spot-scale`) — set the room once, in the front matter. The derivation — the viewing
 angle, the reading thresholds and the room bands — is `engineering/typography.md` §7
 "Venue". Resolver: `lib/core/resolve-venue.js`.
 
@@ -1027,8 +1027,8 @@ sets how loud every status mark on the slide is, not only a chart's: a checklist
 a policy badge.
 
 **They were one key, `marks:`.** Before 1.0 it split in two, and the engine no longer reads it, so a
-deck that still writes `marks:` renders the defaults. `lint:deck` reports it as an error
-(`marks-split`), and `lint:deck --fix` writes the two new lines: `marks: tone ink vivid` becomes
+deck that still writes `marks:` renders the defaults. `lattice lint` reports it as an error
+(`marks-split`), and `lattice lint --fix` writes the two new lines: `marks: tone ink vivid` becomes
 `chart-finish: tone ink` and `color-intensity: vivid`. The old slide classes are errors with a fix
 too: `marks-tone` is `chart-finish-tone`, and `marks-vivid` (or the older `chart-finish-vivid`) is
 `color-intensity-vivid`.
@@ -1053,7 +1053,7 @@ chart-finish: tone
 **Intensity: `color-intensity: muted` or `vivid`.** Its own key sets how loud the status colors
 (done, at risk, blocked) are, under any finish, and not only in charts: every status mark on the
 slide takes it, so a checklist disc, a verdict badge, a kpi status pill or a policy badge matches
-the chart beside it. An intensity word under `chart-finish:` does nothing, and `lint:deck` names
+the chart beside it. An intensity word under `chart-finish:` does nothing, and `lattice lint` names
 the key it belongs on (`marks-split`).
 
 | `color-intensity:` value | Token | Light slide | Dark slide |
@@ -1103,7 +1103,7 @@ chart-finish: tone ink
 ```
 
 A source means something only under `tone`: pigment and etch draw every category in its own
-hue, so `chart-finish: etch ink` draws nothing differently, and `lint:deck` says so
+hue, so `chart-finish: etch ink` draws nothing differently, and `lattice lint` says so
 (`chart-finish-source-needs-tone`). The two words go in either order, one per axis.
 
 Each theme curates both sets (`--pass-mark` … and `--pass-mark-vivid` …). On a light slide every
@@ -1294,7 +1294,7 @@ layout. A placement class on the same slide wins over it (`decision banner-tag c
 foot tags), and a slide's own `banner-tag` wins over the deck's placement word (`card-tag: corner`
 leaves a `banner-tag` slide as a band). The list-steps `capsule` pill is the `inline` tag,
 centered, with a pill radius, in the categorical `--cat-N-edge` tier, so the `card-tag:` words
-restyle it too. `lint:deck` suggests `card-tag-band` in place of `banner-tag` (`tag-alias`, advisory).
+restyle it too. `lattice lint` suggests `card-tag-band` in place of `banner-tag` (`tag-alias`, advisory).
 
 `large` costs room: every tagged card reserves the bigger tag's height above its body, and the
 capacity figures in each component's docs assume the regular size. On a dense slide at a large
@@ -1336,7 +1336,7 @@ every axis removes it. Slide settings show the same four rows on a tagged layout
 to the deck's word, and write `card-tag-*` classes on that slide.
 
 **A label fits one line of its tag.** One long label now widens every tag on the slide, and if it
-wraps, every card body moves down a line. So `lint:deck` warns (`tag-budget`) when a slot label
+wraps, every card body moves down a line. So `lattice lint` warns (`tag-budget`) when a slot label
 on `decision` or `compare-prose` is longer than one line of its tag, measured for the cards in
 the row:
 
@@ -1388,8 +1388,8 @@ the photo (`clean`, `split`, `gallery`) they paint nothing.
 **Renamed 2026-11-22.** Until then the card borrowed shared words (`at-tr`, `card-soft`,
 `card-o65`, `ink-light`, `card-sm`, `card-regular`, `compact`, `band`, `card-float`), so a deck
 line `image-card: compact` also tightened the whole slide's spacing. It no longer does. The old
-classes paint nothing on the card: `lint:deck` reports each as `image-card-renamed`, an error
-that names the new class, and `lint:deck --fix` rewrites it. A `compact` on a `full-bleed` or
+classes paint nothing on the card: `lattice lint` reports each as `image-card-renamed`, an error
+that names the new class, and `lattice lint --fix` rewrites it. A `compact` on a `full-bleed` or
 `statement` slide is a warning instead, because it still tightens the slide (info on an image slide
 that names no composition, since lint cannot see whether the photo gets a card); the fix adds
 `image-card-compact` beside it so the slide renders as before
@@ -1511,7 +1511,7 @@ the slide's class, then the deck's `spark:`, then the default. A spark that name
 corners keeps a frame in a bare deck unless it also says `bare`. A ring's frame is
 square rather than 3:2. The table slide above drops the
 frame and keeps the deck's etch and rounded words for any spark that asks for a frame back.
-`lint:deck` warns (`unknown-spark`) on a word it does not know and on a second word for one axis.
+`lattice lint` warns (`unknown-spark`) on a word it does not know and on a second word for one axis.
 
 ## The `callout:` front-matter register (chart callouts)
 
@@ -1536,12 +1536,12 @@ callout: off
 
 **The slide wins over the deck**, so the heatmap above shows its callouts in a deck that hides
 them everywhere else. A hidden callout's `detail` still joins its cell's hover card and the
-speaker note, so the words the author wrote reach the PDF. `lint:deck` notes each hidden callout
+speaker note, so the words the author wrote reach the PDF. `lattice lint` notes each hidden callout
 (`legend-off`, info) so a callout that vanished is never a mystery. A host turns the plugin off
 outright with `--disable-plugin callout`, with the same result.
 
 **The pre-split switch.** Before callouts had a plugin of their own they were the legend plugin's,
-and `legend:` switched them. It no longer exists: `lint:deck` flags it as unknown, and
+and `legend:` switched them. It no longer exists: `lattice lint` flags it as unknown, and
 `legend-off` and `legend-on` on a slide do nothing. Write `callout:`
 (`engineering/decisions/2026-10-20-callout-placement.md` § 2).
 
@@ -1745,7 +1745,7 @@ the same tone cue the topic track uses for its current topic, so the two scales 
 a11y-achromatopsia (`topic.styles.css` § the lit item).
 
 **One section number.** Every divider counts, `light` included, and a `divider numbered` prints the
-same number the rail lights. `npm run lint:deck` warns `empty-section` when a divider follows a
+same number the rail lights. `lattice lint` warns `empty-section` when a divider follows a
 divider directly, because the first section then holds no slide, its mark never lights, and the first
 rail a reader sees says `2/4`.
 

@@ -18,8 +18,8 @@ cards", or "it's going to a big room". **You'll produce** the same deck with a
 changed front-matter block and, where needed, changed `<!-- @meta{…} -->` records.
 The text of every slide is untouched.
 
-To change what the deck says, use `edit-deck.md`. To build a new palette or
-backdrop, use `theme.md` or `finish.md`.
+To change what the deck says, use the `edit-deck` skill. To build a new palette or
+backdrop, use the `theme` or `finish` skill.
 
 ---
 
@@ -32,7 +32,7 @@ backdrop, use `theme.md` or `finish.md`.
 - **Deck first, slide second.** A per-slide modifier is an exception you can
   name ("this one slide is a bright break in a dark deck"), not a habit.
 - **Every value is real.** A typo'd register value silently renders the
-  default; `lint:deck` catches it, so lint after every change.
+  default; `lattice lint` catches it, so lint after every change.
 - **It still fits.** A larger `venue:` or `scale-*` makes text bigger, never
   smaller, so a full slide can clip. Render and look.
 
@@ -76,15 +76,18 @@ for that slide.
 
 ## Where it lives
 
-- **Front matter**: the leading `---` block of the deck. Every key is a row of
-  `lib/core/deck-settings.js`; `lint:deck` warns on a key that is not there
+- **Front matter**: the leading `---` block of the deck.
+<!-- repo-only -->
+  Every key is a row of `lib/core/deck-settings.js`.
+<!-- /repo-only -->
+  `lattice lint` warns on a key that is not there
   (`unknown-key`) and on a value outside a register's list (`unknown-finish`,
   `unknown-drawing`, `unknown-preset`, `unknown-color-mode`, `unknown-theme`, …).
-- **Palettes**: `themes/<name>/`. The lint message for `unknown-theme` lists
+- **Palettes**: `lattice packages list --type theme`. The lint message for `unknown-theme` lists
   every valid name.
-- **Register reference**: `lib/base/base.registers.docs.md` — every register,
+- **Register reference**: `lattice layouts docs registers` — every register,
   its values and default.
-- **Per-slide modifiers**: `lib/base/base.docs.md` § Common modifiers (`dark`,
+- **Per-slide modifiers**: `lattice layouts docs base` § Common modifiers (`dark`,
   `light`, `mirror`, `silent`, `scale-l` / `scale-xl` / `scale-2xl`,
   `no-pagination`, tone tokens, `tint-*` / `mark-*`) and § Switches (`no-X` /
   `with-X`).
@@ -94,7 +97,7 @@ for that slide.
   slide in the deck's theme and color mode. "Slide settings" (rail,
   "Slide") holds one slide's look. The chat can set a key with
   `set_front_matter` after reading it with `read_front_matter`.
-- **Commands**: `npm run lint:deck -- <file>`; `npx @laticent/lattice deck.md deck.pdf`.
+- **Commands**: `lattice lint <file>`; `npx @laticent/lattice deck.md deck.pdf`.
 
 ---
 
@@ -111,9 +114,9 @@ for that slide.
      site" in the Deck panel — moves with it.)
    - Overall feel → `preset:`, then override single registers if one is wrong.
    - Atmosphere → `finish:`. Leave it at `none` unless the deck earns it; see
-     `finish.md` for what each one is for.
-   - Room size → `venue:`. Each component's `.docs.md` says how many items it
-     holds per venue.
+     the `finish` skill for what each one is for.
+   - Room size → `venue:`. Each component's docs (`lattice layouts docs <name>`)
+     say how many items it holds per venue.
 
 3. **Then the exceptions.** Only for a slide that must differ: `light` / `dark`,
    `no-finish`, `mirror` (flips an `image` or `split-panel`), `silent` on
@@ -121,13 +124,12 @@ for that slide.
 
 4. **Swap a layout only when the content's shape calls for it.** Count the
    items, match the shape (parallel set, sequence, two options, one number) to a
-   component in `dist/docs/components.pick.md`, read that component's
-   `.docs.md` and grep `test/integration/baseline-decks/gallery.md` for a live
-   example (HARD RULE #6). Then re-pour the same words into the new skeleton —
-   no word added, none dropped. If it does not fit, that is a split
-   (`edit-deck.md`), not a restyle.
+   component in `lattice layouts`, and read that component's docs with
+   `lattice layouts docs <name>` (HARD RULE #6). Then re-pour the same words
+   into the new skeleton — no word added, none dropped. If it does not fit, that is a split
+   (the `edit-deck` skill), not a restyle.
 
-5. **Lint**: `npm run lint:deck -- <file>`. Every register typo shows up here.
+5. **Lint**: `lattice lint <file>`. Every register typo shows up here.
 
 6. **Render in both color modes if you touched color**, and look at the dark
    bookends, a dense slide and any chart.
@@ -288,9 +290,9 @@ We recommend a monthly cap before renewals open in March.
       exceptions.
 - [ ] No register is set twice (once by a preset, once by hand) unless the
       override is the point.
-- [ ] Any layout swap: the new component's `.docs.md` read, item count within
-      its `capacity`, every word kept.
-- [ ] `npm run lint:deck -- <file>`: no errors or warnings.
+- [ ] Any layout swap: the new component's docs (`lattice layouts docs <name>`)
+      read, item count within its `capacity`, every word kept.
+- [ ] `lattice lint <file>`: no errors or warnings.
 - [ ] Rendered and looked at; in both color modes if color changed.
 
 ---
@@ -308,26 +310,28 @@ We recommend a monthly cap before renewals open in March.
    the key wins and the alias is dropped; lint flags the leftover
    (`deck-wide-component`). Delete the alias.
 5. **Treating a layout swap as free.** A different component has different
-   slots. Read its `.docs.md` and re-pour the words into its skeleton.
+   slots. Read its docs (`lattice layouts docs <name>`) and re-pour the words into its skeleton.
 6. **Adding a finish to fix a weak slide.** A backdrop never rescues a slide
-   that has no claim. Fix the content with `edit-deck.md` first.
+   that has no claim. Fix the content with the `edit-deck` skill first.
 7. **Raising the type size to fill space.** `scale-*` and `venue:` exist for
    the room, not for a sparse slide.
 8. **Editing a theme's CSS to restyle one deck.** Pick a different `theme:`, or
-   build a palette with `theme.md`. Never hand-edit `dist/`.
+   build a palette with the `theme` skill. Never hand-edit `dist/`.
 
 ---
 
 ## Canonical sources
 
-- `lib/base/base.registers.docs.md` — every front-matter register: `preset:`,
+- `lattice layouts docs registers` — every front-matter register: `preset:`,
   `drawing:`, `finish:`, `fit:`, `split:`, `heading-rule:`, `eyebrow:`, `headline-align:`,
   `card-lift:`, `venue:`, `slide-corners:` and the rest.
-- `lib/base/base.docs.md` § Common modifiers and § Switches — per-slide modifiers.
+- `lattice layouts docs base` § Common modifiers and § Switches — per-slide modifiers.
+<!-- repo-only -->
 - `design/theming.md` — palettes and the four ways to a dark canvas.
 - `lib/core/deck-settings.js` — the list of front-matter keys the linter knows.
 - `engineering/decisions/2026-09-26-deck-presets-and-settings-tiers.md` — why
   presets work the way they do.
-- `dist/docs/components.pick.md` — choosing a component for a layout swap.
-- `design/skills/finish.md`, `design/skills/theme.md` — creating a new backdrop
+<!-- /repo-only -->
+- `lattice layouts` — choosing a component for a layout swap.
+- The `finish` and `theme` skills — creating a new backdrop
   or palette.

@@ -2,7 +2,7 @@
 
 # Base modifiers and registers — the reference
 
-Every class word a slide accepts without a component declaring it, by group, and every front-matter register with the groups it stamps. `lint:deck` knows exactly these words: a word in none of them is an `unknown-class`. The explanations live in [base.docs.md](./base.docs.md) and [base.registers.docs.md](./base.registers.docs.md); this page is the list.
+Every class word a slide accepts without a component declaring it, by group, and every front-matter register with the groups it stamps. `lattice lint` knows exactly these words: a word in none of them is an `unknown-class`. The explanations live in [base.docs.md](./base.docs.md) and [base.registers.docs.md](./base.registers.docs.md); this page is the list.
 
 ## Which kind of word is it
 

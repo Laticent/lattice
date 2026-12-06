@@ -18,9 +18,9 @@ clearer" or "rewrite the closing". **You'll produce** the same `.md` file with
 the smallest diff that does the job, still lint-clean, with its front matter
 and slide separators intact.
 
-For a deck from a blank file, use `deck.md`. For a change to how it looks
-(theme, finish, layout swap for looks), use `restyle-deck.md`. For lint or Coach
-findings, use `fix-findings.md`.
+For a deck from a blank file, use the `deck` skill. For a change to how it looks
+(theme, finish, layout swap for looks), use the `restyle-deck` skill. For lint or Coach
+findings, use the `fix-findings` skill.
 
 ---
 
@@ -34,7 +34,7 @@ findings, use `fix-findings.md`.
   they should be the deck's case, one claim per slide, ending in one ask.
 - **Structure stays valid.** Front matter untouched unless asked, one `---`
   between every slide, every slide still has its `<!-- @meta{…} -->` line.
-- **Lint stays clean.** `npm run lint:deck -- <file>` reports no new error or
+- **Lint stays clean.** `lattice lint <file>` reports no new error or
   warning on any slide you touched.
 
 Mediocre looks like: a "light edit" that rewords every slide, a reorder that
@@ -71,7 +71,7 @@ opens the slide and every later `#` or `##` starts a new one. An eyebrow and
   `---`), not just a `---`.
 
 Writing a `---` between every slide makes all three cases explicit, and the
-`lint:deck` slide numbers then match what you see. Keep that style when the
+`lattice lint` slide numbers then match what you see. Keep that style when the
 deck already uses it, and don't strip `---` lines from a deck that has them.
 
 ---
@@ -81,10 +81,10 @@ deck already uses it, and don't strip `---` lines from a deck that has them.
 - **The deck**: one `.md` file. In Lattice Studio, the open deck in the editor
   (Markdown or Compose; both edit the same source).
 - **Commands**:
-  - `npm run lint:deck -- <file>` — errors (`✗`), warnings (`⚠`), then advisory
+  - `lattice lint <file>` — errors (`✗`), warnings (`⚠`), then advisory
     suggestions (`ℹ`). Exit code 1 on any error.
-  - `npm run lint:deck -- --fix <file>` — applies every machine fix in place.
-  - `npm run new:slide -- <name>` — prints a component's skeleton when a split
+  - `lattice lint --fix <file>` — applies every machine fix in place.
+  - `lattice layouts skeleton <name>` — prints a component's skeleton when a split
     needs a different component.
   - `npx @laticent/lattice <file>.md <file>.pdf` — render and look.
 - **In the Studio**: the slide strip moves, duplicates and deletes slides
@@ -119,8 +119,8 @@ deck already uses it, and don't strip `---` lines from a deck that has them.
      line, with their speaker notes. Re-read the headings in the new order.
    - **Split**: each half gets its own component, its own claim-heading and
      its own `---`. Count each half against its component's `capacity` in
-     `dist/docs/components.pick.md`. If a half changes component, open that
-     component's `lib/components/<bucket>/<name>/<name>.docs.md` first (HARD
+     `lattice layouts`. If a half changes component, read that
+     component's docs with `lattice layouts docs <name>` first (HARD
      RULE #6).
    - **Merge**: keep one heading — the one that states the combined claim —
      and fold the other slide's evidence in. Re-count: a merge that crosses
@@ -134,7 +134,7 @@ deck already uses it, and don't strip `---` lines from a deck that has them.
    `<!-- @note{Have the per-clinic numbers ready.} -->`. The author can still say it.
    (A plain comment is not a note: it reaches no export.)
 
-6. **Lint**: `npm run lint:deck -- <file>`. Fix every error and warning on the
+6. **Lint**: `lattice lint <file>`. Fix every error and warning on the
    slides you touched. Suggestions on untouched slides are not yours to fix
    unless asked; mention them instead.
 
@@ -304,7 +304,7 @@ The rota holds every day but Monday, and winter adds a fifth more walk-ins.
 - [ ] No two slides share a heading.
 - [ ] Each touched slide counted against its component's `capacity`.
 - [ ] Cut detail moved into speaker notes, not lost.
-- [ ] `npm run lint:deck -- <file>`: no errors or warnings on touched slides.
+- [ ] `lattice lint <file>`: no errors or warnings on touched slides.
 - [ ] Rendered and looked at.
 
 ---
@@ -331,12 +331,18 @@ The rota holds every day but Monday, and winter adds a fifth more walk-ins.
 
 ## Canonical sources
 
+<!-- repo-only -->
 - `design/editorial.md` — headings as claims, cadence, card titles, closing style.
 - `design/skill.md` — the deck-authoring contract.
-- `lib/base/base.registers.docs.md` § The `split:` front-matter divider — how
+<!-- /repo-only -->
+- `lattice layouts docs registers` § The `split:` front-matter divider — how
   slides divide (`headings` vs `rule`).
+<!-- repo-only -->
 - `spec/LFM-1.0.md` §2.2 (slide separators) and §3.5 (speaker notes).
+<!-- /repo-only -->
+<!-- repo-only -->
 - `AGENTS.md` — the count → capacity → lint → render loop.
-- `dist/docs/components.pick.md` — capacity per component, for splits.
-- `design/skills/deck.md` — the 10/10 bar for a whole deck.
-- `design/skills/speaker-notes.md` — what goes in a note.
+<!-- /repo-only -->
+- `lattice layouts` — capacity per component, for splits.
+- The `deck` skill — the 10/10 bar for a whole deck.
+- The `speaker-notes` skill — what goes in a note.
