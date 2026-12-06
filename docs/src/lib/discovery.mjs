@@ -134,12 +134,19 @@ export function movedRouteProblems({ ledger, pages, indexable, moved = MOVED_ROU
 	return out;
 }
 
-/** The ledger with every missing route appended, in sorted order; `null` when nothing is missing. */
+/**
+ * The ledger with every missing route added: the leading `#` header as it was, then every route,
+ * old and new, one per line in sorted order. Sorted, so two branches that each add a page touch
+ * different lines and merge cleanly, where appending would have them both edit the last line.
+ * `null` when nothing is missing.
+ */
 export function recordPublishedRoutes(text, routes) {
-	const have = new Set(parsePublishedRoutes(text));
-	const add = [...new Set(routes)].filter((r) => !have.has(r)).sort();
-	if (!add.length) return null;
-	return `${text.replace(/\s*$/, '')}\n${add.join('\n')}\n`;
+	const have = parsePublishedRoutes(text);
+	const known = new Set(have);
+	if (![...new Set(routes)].some((r) => !known.has(r))) return null;
+	const header = text.split('\n').filter((line, i, all) => line.startsWith('#') && all.slice(0, i).every((l) => l.startsWith('#')));
+	const all = [...new Set([...have, ...routes])].sort();
+	return `${[...header, ...all].join('\n')}\n`;
 }
 
 /**

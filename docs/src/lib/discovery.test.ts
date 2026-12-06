@@ -165,11 +165,17 @@ describe('movedRouteProblems', () => {
 			`/old/ is in MOVED_ROUTES but not in ${PUBLISHED_ROUTES_FILE}; run \`npm run routes:record\``,
 		]);
 	});
-	it('reads the ledger without comments or blank lines, and records only what is missing, sorted', () => {
-		const text = '# header\n/\n\n/a/ # note\n';
-		expect(parsePublishedRoutes(text)).toEqual(['/', '/a/']);
-		expect(recordPublishedRoutes(text, ['/a/', '/c/', '/b/', '/c/'])).toBe('# header\n/\n\n/a/ # note\n/b/\n/c/\n');
-		expect(recordPublishedRoutes(text, ['/', '/a/'])).toBeNull();
+	it('reads the ledger without comments or blank lines', () => {
+		expect(parsePublishedRoutes('# header\n/\n\n/a/ # note\n')).toEqual(['/', '/a/']);
+	});
+	it('records a missing route in sorted place under the header, and nothing when none is missing', () => {
+		const text = '# one\n# two\n/\n/b/\n/d/\n';
+		expect(recordPublishedRoutes(text, ['/c/', '/a/', '/c/', '/b/'])).toBe('# one\n# two\n/\n/a/\n/b/\n/c/\n/d/\n');
+		expect(recordPublishedRoutes(text, ['/', '/d/'])).toBeNull();
+	});
+	it('keeps the committed ledger sorted, so two branches adding pages touch different lines', () => {
+		const routes = parsePublishedRoutes(fs.readFileSync(path.join(__dirname, 'published-routes.txt'), 'utf8'));
+		expect(routes).toEqual([...new Set(routes)].sort());
 	});
 	it('keeps every redirect source in the committed ledger, so dropping a redirect fails the build', () => {
 		const ledgerRoutes = new Set(parsePublishedRoutes(fs.readFileSync(path.join(__dirname, 'published-routes.txt'), 'utf8')));
