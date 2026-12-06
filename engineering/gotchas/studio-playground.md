@@ -2325,7 +2325,8 @@ never turn "passed in headless" into "works on iOS."
   that effect then runs with the old deck id, and `update()` took it for the guest switching decks: it left the
   session ("You switched decks, so you left the live session") and kept the deck. When the late render's text
   differed, the same path pushed it into the shared document: on a rejoin that binds the deck already open, the
-  guest's older copy replaced everyone's deck.
+  guest's older copy replaced everyone's deck (shown by the unit replay below; no browser run has driven a rejoin
+  into this race).
 - **Fix** — `LiveController.landing`: until a render shows the shared deck (its id, and text the controller handed
   the Studio, `fromY`), `update()` skips the render. `live-controller.test.ts` "a render from before the shared deck
   landed…" and "a rejoin that binds the deck already open…" replay the late render.
