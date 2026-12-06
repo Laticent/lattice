@@ -35,14 +35,15 @@
 // reaches its frame through the shell; it is not counted.
 //
 // THE POLICY. Scripts: our origin plus the exact hash of each inline script, and nothing else
-// (no inline event handlers, no eval). Styles: our origin and inline. Inline styles have to stay
+// (no inline event handlers, no eval), except the measured loader a TAG_ORIGINS entry names. Styles: our origin and inline. Inline styles have to stay
 // allowed: Radix's dialog scroll lock (react-remove-scroll) injects a <style> carrying the
 // visitor's measured scrollbar width, which no build-time hash can match, and blocking it lets
 // the page scroll behind every open dialog (Gecko and Chromium both reported it; measured
 // 2026-11-17). A nonce cannot help a static site: it would be the same public string on every
 // load. What an injected style could do is read the page through attribute selectors and leak
 // it in a url() — and every channel for that is closed here: images, fonts, media and fetches
-// are our origin (plus data:/blob:) only. Everything else is our origin only. `frame-ancestors`
+// are our origin (plus data:/blob:) only, except the Google Analytics hosts TAG_ORIGINS names (see
+// its PRICE). Everything else is our origin only. `frame-ancestors`
 // is absent because a <meta> policy cannot carry it (browsers ignore it there).
 //
 // Also run with `--check` (by the build, after writing): re-reads every page and fails when a
@@ -196,13 +197,18 @@ export const OPEN_ORIGINS = Object.freeze([
 // TAG_ORIGINS: an origin whose script, once loaded, calls hosts of its own, like OPEN_ORIGINS, except those hosts
 // are measured and named here, so a page that reaches one KEEPS its policy, widened by exactly these sources.
 // Google's analytics tag (src/plugins/analytics.mjs, on every page) loads from googletagmanager.com and sends its
-// cookieless pings to a regional google-analytics.com host, which is why those two are wildcards. The list is
+// cookieless pings to a regional google-analytics.com host, which is why that one is a wildcard.
+// THE PRICE: an image or a fetch may now reach Google Analytics, so a style or markup injected into a policy page
+// could send what it reads there, to a property of the injector's own. Allowing the tag at all opens that channel;
+// the decision note records it (engineering/decisions/2026-12-06-site-analytics.md §4). The list is
 // Google's own for GA4 (developers.google.com/tag-platform/security/guides/csp), and
 // engineering/decisions/2026-12-06-site-analytics.md records the hosts the tag reached when measured.
 export const TAG_ORIGINS = Object.freeze({
 	'www.googletagmanager.com': Object.freeze({
-		'script-src': ['https://*.googletagmanager.com'],
-		'connect-src': ['https://*.google-analytics.com', 'https://*.analytics.google.com', 'https://*.googletagmanager.com'],
+		// A path, not the host: `/gtag/` is the analytics loader alone. The host also serves Tag Manager's `gtm.js`,
+		// which runs any container ID it is given, so an injected tag naming someone else's container stays refused.
+		'script-src': ['https://www.googletagmanager.com/gtag/'],
+		'connect-src': ['https://*.google-analytics.com', 'https://*.analytics.google.com', 'https://www.googletagmanager.com'],
 		'img-src': ['https://*.google-analytics.com', 'https://*.googletagmanager.com'],
 	}),
 });

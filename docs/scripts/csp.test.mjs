@@ -195,7 +195,9 @@ describe('exemption', () => {
 		expect(allow).toEqual(TAG_ORIGINS['www.googletagmanager.com']);
 		const p = policyFor(tagged, allow);
 		expect(p).toContain('script-src ');
-		expect(p).toMatch(/script-src [^;]*https:\/\/\*\.googletagmanager\.com/);
+		// The loader's path alone: Tag Manager's gtm.js on the same host stays refused.
+		expect(p).toMatch(/script-src [^;]* https:\/\/www\.googletagmanager\.com\/gtag\/(;|$)/);
+		expect(p).not.toMatch(/script-src [^;]*\*\.googletagmanager/);
 		expect(p).toMatch(/connect-src [^;]*https:\/\/\*\.google-analytics\.com/);
 		expect(p).toMatch(/img-src 'self' [^;]*data: blob: https:\/\/\*\.google-analytics\.com/);
 		expect(p).toContain("frame-src 'none'");

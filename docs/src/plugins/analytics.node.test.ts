@@ -8,11 +8,12 @@ import { ANALYTICS_HOST, GA_MEASUREMENT_ID, minifiedAnalytics } from './analytic
 const shipped = minifiedAnalytics();
 
 /** Run the shipped tag on a page at `href`, and report what it pushed and which script it added. */
-function runAt(href: string) {
+function runAt(href: string, referrer = '') {
 	const url = new URL(href);
 	const added: { src: string; async: boolean }[] = [];
 	const window: Record<string, unknown> = {};
 	const document = {
+		referrer,
 		createElement: () => ({ src: '', async: false }),
 		head: { appendChild: (el: { src: string; async: boolean }) => added.push(el) },
 	};
@@ -42,12 +43,16 @@ describe('the shipped analytics tag', () => {
 		for (const q of ['?code=SECRET', '?deck=a&code=SECRET', '?error=access_denied']) {
 			expect(runAt(`https://${ANALYTICS_HOST}/studio/${q}`)).toEqual({ layer: undefined, added: [] });
 		}
-		// Any other query (a sample name, a lesson) is counted as usual.
+		// Nor on the page after it: Google would record the code as the referrer.
+		expect(runAt(`https://${ANALYTICS_HOST}/getting-started/`, `https://${ANALYTICS_HOST}/studio/?code=SECRET`)).toEqual({ layer: undefined, added: [] });
+		expect(runAt(`https://${ANALYTICS_HOST}/`, `https://${ANALYTICS_HOST}/studio/?error=access_denied`)).toEqual({ layer: undefined, added: [] });
+		// Any other query or referrer (a sample name, a lesson, a hash) is counted as usual.
+		expect(runAt(`https://${ANALYTICS_HOST}/`, `https://${ANALYTICS_HOST}/playground/?c=actors#code=x`).added).toHaveLength(1);
 		expect(runAt(`https://${ANALYTICS_HOST}/playground/?c=actors&view=read`).added).toHaveLength(1);
 		expect(runAt(`https://${ANALYTICS_HOST}/studio/?decode=1`).added).toHaveLength(1);
 	});
 
 	it('stays small: every page carries it', () => {
-		expect(Buffer.byteLength(shipped)).toBeLessThan(600);
+		expect(Buffer.byteLength(shipped)).toBeLessThan(650);
 	});
 });

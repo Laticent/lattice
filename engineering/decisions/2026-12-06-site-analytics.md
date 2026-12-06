@@ -37,7 +37,9 @@ too (Recommended)" (the Studio and the Playground), "Verify only (Recommended)" 
    cookieless pings need consent; that risk was put to the owner and accepted. Adding a banner later is one call:
    `gtag('consent', 'update', { analytics_storage: 'granted' })`.
 3. **Never on a sign-in return.** The Studio's OpenRouter sign-in comes back as `/studio/?code=…` (or `?error=…`),
-   and the page view fires before `mastro.ts` scrubs the code. The tag does not load on that page load at all.
+   and the page view fires before `mastro.ts` scrubs the code. The tag does not load on that page load at all, nor on
+   the next page when the code is in its referrer: Google records the referrer too, and the Studio can leave the code
+   in its URL (an exchange in flight, OpenRouter unreachable, or an `?error=`, which is never scrubbed).
 
 The first version set `page_location` and `page_referrer` without the query instead. Measured in Chromium against the
 real tag, Google ignored both: every page view, the automatic one and the ones enhanced measurement sends on a history
@@ -53,6 +55,20 @@ tags on an inbound link. None of the site's own query parameters but `code` and 
 carries a secret, it joins the tag's pattern, or Google Analytics' own "Redact data → URL query parameters" setting
 lists it (Admin → Data streams → the web stream), which redacts in the browser before sending.
 
-## 4. Measured
+## 4. The price: what the policy now allows
+
+The tag cannot run without the policy letting a page talk to Google Analytics. Two parts of that are narrowed, and one
+is not:
+
+- **Scripts: the loader's path only** (`https://www.googletagmanager.com/gtag/`). The same host serves Tag Manager's
+  `gtm.js`, which runs whatever container ID it is given; an injected `<script>` naming someone else's container is
+  refused (measured in Chromium: `gtm.js` refused on every policy page).
+- **Images and fetches: any `*.google-analytics.com` host.** Google picks a regional host for the pings, so this one
+  stays a wildcard. It is the channel the strict policy used to close: a style or markup injected into a policy page
+  could send what it reads to a Google Analytics property of the injector's own. No exact host closes that, because
+  the injector can use the same host as us; only dropping the tag does. Accepted with the tag; the policy still
+  refuses every other outside host.
+
+## 5. Measured
 
 See the PR body: built site served as `https://lattice.style` in Chromium, real Google network.

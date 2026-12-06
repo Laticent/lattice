@@ -15,7 +15,7 @@ nothing on your device. Every page loads it, the Studio and the Playground inclu
 **Google sees:** the address of the page you opened, without anything after a `#`; the page you
 came from; and what any website sees on a visit: your IP address, your browser and your screen
 size. When you return to the Studio from signing in to OpenRouter, the address carries a one-time
-sign-in code, so that page load sends Google nothing at all.
+sign-in code, so that page, and the next page you open from it, send Google nothing at all.
 
 **Google never sees your decks.** Analytics counts page views. It does not read the page, and your
 decks stay in your browser.

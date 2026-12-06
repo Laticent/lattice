@@ -9,11 +9,13 @@
 //      `gtag('consent', 'update', { analytics_storage: 'granted' })`.
 //   3. It never loads on a sign-in return. The Studio's OpenRouter sign-in comes back with `?code=…` (or `?error=…`)
 //      in the URL, and Google records the full address, query included: measured, its tag ignores a `page_location`
-//      override on the page views it sends by itself. So that one page load sends Google nothing. Google drops the
-//      part after `#` on its own.
+//      override on the page views it sends by itself. So that page load sends Google nothing, and neither does the
+//      next one when it came from there: Google records the referrer too, and the Studio can leave the code in its
+//      URL (an exchange still in flight, or OpenRouter unreachable). Google drops the part after `#` on its own.
 // biome-ignore lint/correctness/noUnusedVariables: called by the inlined script src/plugins/analytics.mjs builds.
 function analytics(id, host) {
-	if (location.hostname !== host || /[?&](?:code|error)=/.test(location.search)) return;
+	var signIn = /[?&](?:code|error)=/;
+	if (location.hostname !== host || signIn.test(location.search) || signIn.test(document.referrer.split('#')[0])) return;
 	window.dataLayer = window.dataLayer || [];
 	window.gtag = function () {
 		// biome-ignore lint/complexity/noArguments: Google's tag reads each entry as an Arguments object; an array is ignored.
