@@ -351,7 +351,7 @@ test('@webkit-tablet @gecko Present reads in the selected voice and names it', a
 	await dialog.getByRole('button', { name: 'Play the presentation' }).click();
 	await expect.poll(() => seen.speech.length, { timeout: 30_000 }).toBeGreaterThan(0);
 	expect(seen.speech[0]).toEqual({ model: 'hexgrad/kokoro-82m', voice: 'af_bella' });
-	if ((page.viewportSize()?.width ?? 0) >= 640) await expect(voice).toContainText('Bella · OpenRouter');
+	if ((page.viewportSize()?.width ?? 0) >= 640) await expect(voice).toHaveAttribute('data-voice-status', /Bella · OpenRouter/);
 	await shot(page, `present-voice-${page.viewportSize()?.width}`);
 });
 

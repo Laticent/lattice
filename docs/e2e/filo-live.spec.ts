@@ -534,7 +534,8 @@ test.describe('Present in a live session', () => {
 			w.__pill = [];
 			const note = () => {
 				const pill = [...document.querySelectorAll('button')].find((b) => /^Narration (on|off)/.test(b.getAttribute('aria-label') ?? ''));
-				const label = pill?.textContent ?? '';
+				// The button's NAME is fixed ("Narration"); the voice it speaks in rides in `data-voice-status`.
+				const label = pill?.getAttribute('data-voice-status') ?? '';
 				if (w.__pill[w.__pill.length - 1] !== label) w.__pill.push(label);
 			};
 			note();
