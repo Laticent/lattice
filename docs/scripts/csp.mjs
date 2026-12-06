@@ -200,7 +200,7 @@ export const OPEN_ORIGINS = Object.freeze([
 // cookieless pings to a regional google-analytics.com host, which is why that one is a wildcard.
 // THE PRICE: an image or a fetch may now reach Google Analytics, so a style or markup injected into a policy page
 // could send what it reads there, to a property of the injector's own. Allowing the tag at all opens that channel;
-// the decision note records it (engineering/decisions/2026-12-06-site-analytics.md §4). The list is
+// the decision note records it (engineering/decisions/2026-12-06-site-analytics.md §5). The list is
 // Google's own for GA4 (developers.google.com/tag-platform/security/guides/csp), and
 // engineering/decisions/2026-12-06-site-analytics.md records the hosts the tag reached when measured.
 export const TAG_ORIGINS = Object.freeze({

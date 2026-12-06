@@ -13,7 +13,14 @@ summary: >
 *2026-12-06 · approved by the owner in this session's AskUserQuestion rounds: "GA cookieless (Recommended)", "Track them
 too (Recommended)" (the Studio and the Playground), "Verify only (Recommended)" (AdSense), "One PR (Recommended)"*
 
-## 1. What ships
+## 1. Why
+
+Lattice is early, and the owner wants to know how people use the site: which pages they read, which
+features they open (the Studio, the Playground, the docs), and where they leave. Those numbers decide
+what to fix and what to build next. The data is not used for advertising and is not sold. AdSense
+is only verified here; showing ads is a separate decision.
+
+## 2. What ships
 
 - **The tag** (`docs/src/lib/analytics.es5.js`, injected by `docs/src/plugins/analytics.mjs` through
   `injectScript('head-inline', …)`, the same hook as the old-browser check). Every page gets it, and a new route gets
@@ -27,7 +34,7 @@ too (Recommended)" (the Studio and the Playground), "Verify only (Recommended)" 
   ceiling, so it is its own decision.
 - **The privacy page** says what Google sees (`docs/src/content/docs/privacy.md` §Analytics).
 
-## 2. The three rules, and why
+## 3. The three rules, and why
 
 1. **Production host only.** `location.hostname === 'lattice.style'`, checked in the page. Dev, the e2e build
    (localhost) and the PR previews (`*.pages.dev`) load nothing, so no test reaches Google (HARD RULE #32) and no
@@ -47,7 +54,7 @@ change, carried `dl` with the full query. Five variants (`config` with the field
 forms, and `send_page_view: false` with a manual page view) all sent the query on an automatic hit. No code-side
 setting strips it, so the rule is to not load the tag where the address holds a secret.
 
-## 3. What Google does see: the query
+## 4. What Google does see: the query
 
 Every other query reaches Google: `?c=actors&view=read` on the Playground, `?lesson=…` in the Studio, and campaign
 tags on an inbound link. None of the site's own query parameters but `code` and `error` holds anything private
@@ -55,7 +62,7 @@ tags on an inbound link. None of the site's own query parameters but `code` and 
 carries a secret, it joins the tag's pattern, or Google Analytics' own "Redact data → URL query parameters" setting
 lists it (Admin → Data streams → the web stream), which redacts in the browser before sending.
 
-## 4. The price: what the policy now allows
+## 5. The price: what the policy now allows
 
 The tag cannot run without the policy letting a page talk to Google Analytics. Two parts of that are narrowed, and one
 is not:
@@ -69,6 +76,6 @@ is not:
   the injector can use the same host as us; only dropping the tag does. Accepted with the tag; the policy still
   refuses every other outside host.
 
-## 5. Measured
+## 6. Measured
 
 See the PR body: built site served as `https://lattice.style` in Chromium, real Google network.
