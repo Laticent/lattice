@@ -106,7 +106,7 @@ lightness alone, by distance from zero: the middle nearest the page and both end
 same gray. Its side of zero is then drawn as marks, a minus on a shape below zero and a plus on one above it, wherever
 nothing else says the sign (a shape that prints no number, a map region); a reader MUST draw them whole, inside the
 shape, in `--div-N-mark`. Such a theme MUST declare `--div-N-mark` for every step but the middle, at 2:1 or more on its
-step (§4.3, Rule 2); a theme with two hues SHOULD NOT, and a reader MUST NOT draw marks where the token is unset.
+step (§4.3, Rule 2); a theme with two hues SHOULD NOT, and a reader MUST NOT show marks where the token is unset.
 
 **No data.** Each ramp names its "no data" fill: `--seq-empty` is what a map's land and a heatmap's empty cell paint
 on a sequential chart, and `--div-empty` on a diverging one. It is not a data step: every step of a ramp stands off its
