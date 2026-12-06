@@ -6124,14 +6124,16 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// reordered subset, where a view index would hit the wrong slide), at the Read stop, in the landscape-phone view, or
 	// for a read-only Live member.
 	const stripEditable = composeLens === 'full' && effectiveStop !== 'read' && !landscapePhone && !live.collab?.readOnly;
-	// `newDeck` reads it at the tap (it is declared above this line), and a keyboard hold it took goes if the grid can no
-	// longer show (a phone turned to landscape while Compose loads): nothing would take the focus from the stand-in.
+	// `newDeck` reads it at the tap (it is declared above this line), and a keyboard hold it took goes if Compose's line
+	// can no longer take the focus while Compose loads (a phone turned to landscape, a switch to Source): nothing else
+	// would take it from the stand-in, and keys typed next would land there.
 	stripEditableRef.current = stripEditable;
+	const lineCanTakeFocus = stripEditable && editMode === 'compose';
 	React.useEffect(() => {
-		if (stripEditable || !releaseKeyboardRef.current) return;
+		if (lineCanTakeFocus || !releaseKeyboardRef.current) return;
 		releaseKeyboardRef.current();
 		releaseKeyboardRef.current = null;
-	}, [stripEditable]);
+	}, [lineCanTakeFocus]);
 	// THE START GRID (2026-11-17-compose-empty-deck.md): on screen only where Compose is, the deck is empty and its doors are
 	// open (`stripEditable`: never under a lens, at Read, on a landscape phone or for a read-only member). The New slide doors
 	// stand down only while the grid is actually on screen, so a collapsed editor or a phone's Preview tab keeps its door (the
