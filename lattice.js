@@ -451,7 +451,7 @@ PACKAGES
 
 EXIT CODES
   0  Success
-  1  Usage error, missing file, palette not found, an LFM major version this Lattice does not read, an lfm: line that is not a version, or render failure
+  1  Usage error, missing file, a --palette / LATTICE_PALETTE theme not found, an LFM major version this Lattice does not read, an lfm: line that is not a version, or render failure
 
 COMPLETION
   lattice completion <bash|zsh|fish|powershell>
@@ -1486,12 +1486,14 @@ try {
 // <body> assembly; see the injection site.
 const { texturePatternDefs, texturePrefixesReferencedIn } = require('./lib/core/accessibility-textures');
 const THEMES_DIR   = path.join(PKG_ROOT, 'themes');
-const palettePath = path.join(THEMES_DIR, paletteName, `${paletteName}.css`);
+let palettePath = path.join(THEMES_DIR, paletteName, `${paletteName}.css`);
 // An INSTALLED theme package (`lattice packages add`) is the second place a theme name
 // resolves — after the shipped themes, never instead of them, so an installed package can
 // never shadow a shipped name (the store renames a clash to <name>-custom on add anyway).
-// There is NO silent fallback to another palette: a name found nowhere fails with the
-// name and the command that installs it (portable-packages §6).
+// A name found nowhere is never silent. Named by the deck (`theme:`), it renders in the default theme with a
+// warning that names the install command (THEME-1.0 §2 and LFM-1.0 §4.2: a renderer MUST render an unknown theme
+// with cuoio and MUST NOT refuse the deck; owner's pick on #3877). Named by the person running the command
+// (`--palette`, the positional argument, LATTICE_PALETTE), it fails with the name and that command, as before.
 const packagesHome = require('./lib/packages/home.js');
 const PACKAGES_ROOT = packagesHome.packagesRoot({ flag: flags.packages });
 // Where packages are looked up, in order: a `.lattice` input's own packages first (used for this render only, never
@@ -1510,6 +1512,13 @@ const FROM_FILE = (p) => !!LATTICE_INPUT && p?.root === LATTICE_INPUT.store;
 function noteFileWins(type, name) {
   if (!LATTICE_INPUT || !fs.existsSync(path.join(PACKAGES_ROOT, type, name))) return;
   console.error(require('./lib/cli/package-gate.js').printableLine(`note: the .lattice carries the ${type} ${name}, so its copy is used instead of the installed one`));
+}
+if (!fs.existsSync(palettePath) && !installedTheme && paletteSource === 'front-matter') {
+  console.error(`warning: theme not found: ${paletteName}; rendering with the default theme, ${DEFAULT_PALETTE}`);
+  console.error(`         (looked in ${palettePath} and in the package store ${path.join(PACKAGES_ROOT, 'theme', paletteName)})`);
+  console.error(`         to install a theme made in the Studio: lattice packages add ${paletteName}.lattice-theme.zip`);
+  paletteName = applyImageModePalette(DEFAULT_PALETTE);
+  palettePath = path.join(THEMES_DIR, paletteName, `${paletteName}.css`);
 }
 if (!fs.existsSync(palettePath) && !installedTheme) {
   console.error(`error: palette not found: ${paletteName}`);

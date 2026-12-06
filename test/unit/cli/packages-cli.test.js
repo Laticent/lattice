@@ -463,10 +463,20 @@ describe('installed components in a deck (lib/cli/package-render.js)', () => {
 });
 
 describe('the render path', () => {
-  test('a deck naming a theme that is neither shipped nor installed fails with its name and the install command', () => {
+  test('a deck naming a theme that is neither shipped nor installed renders in cuoio, with a warning that names the install command (THEME-1.0 §2)', () => {
     const dir = tmp('deck');
     fs.writeFileSync(path.join(dir, 'deck.md'), '---\ntheme: probe-missing\n---\n\n# Hi\n');
-    const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), path.join(dir, 'deck.md'), path.join(dir, 'out.pdf'), '--packages', tmp('store')], { encoding: 'utf8' });
+    const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), path.join(dir, 'deck.md'), path.join(dir, 'out.html'), '--packages', tmp('store')], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stderr, /warning: theme not found: probe-missing; rendering with the default theme, cuoio/);
+    assert.match(r.stderr, /lattice packages add probe-missing\.lattice-theme\.zip/);
+    assert.match(fs.readFileSync(path.join(dir, 'out.html'), 'utf8'), /data-theme="cuoio"/);
+  });
+
+  test('a theme named on the command line that is found nowhere still fails with its name and the install command', () => {
+    const dir = tmp('deck');
+    fs.writeFileSync(path.join(dir, 'deck.md'), '# Hi\n');
+    const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), path.join(dir, 'deck.md'), path.join(dir, 'out.html'), '--palette', 'probe-missing', '--packages', tmp('store')], { encoding: 'utf8' });
     assert.equal(r.status, 1);
     assert.match(r.stderr, /palette not found: probe-missing/);
     assert.match(r.stderr, /lattice packages add probe-missing\.lattice-theme\.zip/);
