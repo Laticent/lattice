@@ -2,10 +2,13 @@
 // old browsers included. src/plugins/analytics.mjs fills in the ID and the host, minifies it and injects it.
 //
 // THREE RULES, and why (engineering/decisions/2026-12-06-site-analytics.md):
-//   1. It runs only on the production host. Local dev, the e2e build on localhost and the PR previews never load
-//      Google's tag, so no test reaches the network and no preview pollutes the numbers.
-//   2. Consent is DENIED before the tag loads and is never asked for. Google sets no cookie and stores nothing on the
-//      device; it gets cookieless pings and models the rest. A later banner grants it with one
+//   1. It runs only on the production host, and only for people. Local dev, the e2e build on localhost and the PR
+//      previews never load Google's tag, so no preview pollutes the numbers. A browser a robot drives
+//      (`navigator.webdriver`) loads nothing either: CI probes the live site (the iOS Safari suite's baseline arm),
+//      and those visits must not count or weigh on that arm's memory reading.
+//   2. Consent is DENIED before the tag loads and is never asked for. Google sets no cookie and gets
+//      cookieless pings. It models no missing users for a site this size (it needs 1,000 consenting users a day), so
+//      every page load counts as a new visitor; the owner accepted page counts only. A later banner grants it with one
 //      `gtag('consent', 'update', { analytics_storage: 'granted' })`.
 //   3. It never loads on a sign-in return. The Studio's OpenRouter sign-in comes back with `?code=…` (or `?error=…`)
 //      in the URL, and Google records the full address, query included: measured, its tag ignores a `page_location`
@@ -15,7 +18,7 @@
 // biome-ignore lint/correctness/noUnusedVariables: called by the inlined script src/plugins/analytics.mjs builds.
 function analytics(id, host) {
 	var signIn = /[?&](?:code|error)=/;
-	if (location.hostname !== host || signIn.test(location.search) || signIn.test(document.referrer.split('#')[0])) return;
+	if (location.hostname !== host || navigator.webdriver || signIn.test(location.search) || signIn.test(document.referrer.split('#')[0])) return;
 	window.dataLayer = window.dataLayer || [];
 	window.gtag = function () {
 		// biome-ignore lint/complexity/noArguments: Google's tag reads each entry as an Arguments object; an array is ignored.

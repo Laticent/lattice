@@ -3,7 +3,7 @@
 // (old-browser-check.mjs). No route can forget it, and a new route gets it with nothing to wire.
 //
 // What the tag does and why: src/lib/analytics.es5.js and engineering/decisions/2026-12-06-site-analytics.md.
-// The origins it reaches are named in scripts/csp.mjs (TAG_ORIGINS), so every page keeps its strict policy.
+// The origins it reaches are named in scripts/csp.mjs (TAG_ORIGINS), so every page that had a strict policy keeps it.
 
 import fs from 'node:fs';
 import { transformSync } from 'esbuild';

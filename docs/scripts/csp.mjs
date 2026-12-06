@@ -198,7 +198,8 @@ export const OPEN_ORIGINS = Object.freeze([
 // TAG_ORIGINS: an origin whose script, once loaded, calls hosts of its own, like OPEN_ORIGINS, except those hosts
 // are measured and named here, so a page that reaches one KEEPS its policy, widened by exactly these sources.
 // Google's analytics tag (src/plugins/analytics.mjs, on every page) loads from googletagmanager.com and sends its
-// cookieless pings to a regional host, which is why the Google hosts below are wildcards.
+// cookieless pings to a regional host, which is why the Google Analytics hosts and googletagmanager.com's image hosts
+// below are wildcards (the script source is one host and one path).
 // THE PRICE, two parts. (1) An image or a fetch may now reach Google Analytics, so a style or markup injected into a
 // policy page could send what it reads there, to a property of the injector's own. (2) An injected `<script>` may load
 // ANY Google tag through `/gtag/js?id=…`, a Tag Manager container (`GTM-…`) of the injector's own included: Google
@@ -206,7 +207,7 @@ export const OPEN_ORIGINS = Object.freeze([
 // policy never reads the query, so no source tells our ID from theirs. Both need an injection first, which the
 // sanitizers stand in front of (HARD RULE #22); allowing the tag at all opens both. The decision note records it (engineering/decisions/2026-12-06-site-analytics.md §5). The list is
 // Google's own for GA4 (developers.google.com/tag-platform/security/guides/csp), and
-// engineering/decisions/2026-12-06-site-analytics.md records the hosts the tag reached when measured.
+// engineering/decisions/2026-12-06-site-analytics.md §6 records the hosts the tag reached when measured.
 export const TAG_ORIGINS = Object.freeze({
 	'www.googletagmanager.com': Object.freeze({
 		// A path, not the host: the host's other paths (`gtm.js`, `ns.html`) stay refused. This does NOT keep out

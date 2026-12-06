@@ -9,20 +9,24 @@ section lists where each answer comes from.
 
 ## Analytics: what Google sees
 
-This site uses **Google Analytics** to count visits, in a mode that sets **no cookies** and stores
-nothing on your device. Every page loads it, the Studio and the Playground included.
+This site uses **Google Analytics** to count visits, in a mode that sets **no cookies**. In our
+tests it stored nothing on your device. Every page loads it, the Studio and the Playground included.
 
 **Why we use it:** to learn which pages people read, which features they open, and where they
 leave, so we know what to fix and what to build next. We don't use it to show you ads, and we
 don't sell what it collects.
 
-**Google sees:** the address of the page you opened, without anything after a `#`; the page you
-came from; and what any website sees on a visit: your IP address, your browser and your screen
-size. When you return to the Studio from signing in to OpenRouter, the address carries a one-time
-sign-in code, so that page, and the next page you open from it, send Google nothing at all.
+**Google sees:** the address and title of the page you opened, without anything after a `#`; the
+page you came from; how far you scroll; the address of a link you follow to another site; and what
+any website sees on a visit: your IP address, your browser and your screen size. When you return
+to the Studio from signing in to OpenRouter, the address carries a one-time sign-in code, so that
+page sends Google nothing, and neither does the next page while its link still shows the code.
+The links that send feedback or a crash report to GitHub carry what you typed, so a click on them
+is never reported to Google.
 
-**Google never sees your decks.** Analytics counts page views. It does not read the page, and your
-decks stay in your browser.
+**We don't send Google your decks.** Analytics counts page views and the events above, and your
+decks stay in your browser. Google's script does run on every page, the Studio included, so we
+trust Google's code the way any site that uses it does.
 
 **Nothing is shared for advertising.** Ad storage and ad personalization are switched off, and no
 cookie links one visit to the next.

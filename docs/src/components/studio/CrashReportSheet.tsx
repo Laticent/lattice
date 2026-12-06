@@ -9,7 +9,7 @@ import {
 	elapsedLabel,
 	formatCrashReport,
 } from '@/lib/crash-sentinel';
-import { buildFeedbackIssueUrl } from '@/lib/feedback-issue';
+import { buildFeedbackIssueUrl, keepFromAnalytics } from '@/lib/feedback-issue';
 
 /**
  * The crash report panel — what the Studio knows about a session that ended
@@ -283,7 +283,7 @@ export function CrashReportSheet({
 						    blocker intercepts, with a URL the user can inspect first. */}
 						<div className="flex flex-wrap items-center gap-2 pt-1">
 							<Button asChild>
-								<a href={issueUrl} target="_blank" rel="noreferrer noopener">
+								<a href={issueUrl} target="_blank" rel="noreferrer noopener" onClick={keepFromAnalytics} onAuxClick={keepFromAnalytics}>
 									Report on GitHub
 								</a>
 							</Button>

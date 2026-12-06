@@ -8,7 +8,7 @@ import { ANALYTICS_HOST, GA_MEASUREMENT_ID, minifiedAnalytics } from './analytic
 const shipped = minifiedAnalytics();
 
 /** Run the shipped tag on a page at `href`, and report what it pushed and which script it added. */
-function runAt(href: string, referrer = '') {
+function runAt(href: string, referrer = '', webdriver = false) {
 	const url = new URL(href);
 	const added: { src: string; async: boolean }[] = [];
 	const window: Record<string, unknown> = {};
@@ -17,7 +17,7 @@ function runAt(href: string, referrer = '') {
 		createElement: () => ({ src: '', async: false }),
 		head: { appendChild: (el: { src: string; async: boolean }) => added.push(el) },
 	};
-	runInNewContext(shipped, { window, document, location: { hostname: url.hostname, href: url.href, search: url.search } });
+	runInNewContext(shipped, { window, document, navigator: { webdriver }, location: { hostname: url.hostname, href: url.href, search: url.search } });
 	const layer = (window.dataLayer as IArguments[] | undefined)?.map((a) => [...a]);
 	return { layer, added };
 }
@@ -52,7 +52,12 @@ describe('the shipped analytics tag', () => {
 		expect(runAt(`https://${ANALYTICS_HOST}/studio/?decode=1`).added).toHaveLength(1);
 	});
 
+	it('loads nothing in a browser a robot drives: CI probes of the live site are not visits', () => {
+		expect(runAt(`https://${ANALYTICS_HOST}/studio/`, '', true)).toEqual({ layer: undefined, added: [] });
+		expect(runAt(`https://${ANALYTICS_HOST}/studio/`).added).toHaveLength(1);
+	});
+
 	it('stays small: every page carries it', () => {
-		expect(Buffer.byteLength(shipped)).toBeLessThan(650);
+		expect(Buffer.byteLength(shipped)).toBeLessThan(700);
 	});
 });
