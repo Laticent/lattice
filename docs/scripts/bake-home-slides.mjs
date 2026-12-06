@@ -203,7 +203,10 @@ async function captureLive(browser, base, palette, mode) {
 			const sheet = link?.href ? await window.__bakeCss.get(link.href) : '';
 			if (!sheet) throw new Error(`${id} has no recorded sheet`);
 			const root = d.documentElement.cloneNode(true);
-			for (const s of root.querySelectorAll('script')) s.remove();
+			// The kept document runs nothing, so it keeps no script and no fetch hint for one. The frame
+			// builder preloads a diagram library unless the page's draw host already offers its kind, and that
+			// host boots on its own clock: one capture carried the hint and another did not (#3817).
+			for (const s of root.querySelectorAll('script, link[rel="preload"], link[rel="modulepreload"]')) s.remove();
 			root.querySelector('#lattice-sheet')?.remove();
 			out.push({ id, root, sheet });
 		}
