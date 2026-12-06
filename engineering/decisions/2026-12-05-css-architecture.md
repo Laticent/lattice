@@ -522,6 +522,15 @@ the noise); 0 of 6,053 elements differ. Two consumers break: the player's chart 
 the stamp on purpose (`lib/runtime/chart-reveal/detail.mjs:104,170-178`), and `tools/check-viz-render.js` renders
 unstamped reference slides. Held behind the trim; it lands only with both fixed.
 
+**Reshaping the costliest selector, measured and dropped (2026-12-06).** Chrome's selector stats put
+`section:where(:not(section *)) ::highlight(lat-said)` first on the gallery (51 ms of the trace, 25,529 attempts,
+next 14 ms). Removing that arm outright, the upper bound of any reshape: recalc +3.4%, ready −3.4%, both inside the
+noise (4× CPU, 15 runs). The per-selector stats do not predict what a change saves: the trace's instrumentation
+inflates each selector, and the matching cost is spread across thousands of rules, not held by a few. Lever (3) has
+no proven target; the measured lever is fewer rules (the trim above). For the Studio, which loads the whole sheet,
+that is the optimization desk's per-deck loader (`2026-12-01-studio-styles-per-deck.md`), and the trim's numbers
+are evidence for it.
+
 Slice order (§9) for this direction: S1.5 (the cross-commit gate and A/B bench) → S2b (the exact prefix fix) → S4 (the
 chart spike) → S5 (gates) → S6 (charts) → S7 (base by rule, bundles, and the export subset) → S8 (Mermaid) → S9
 (never-matched rules) → L (optional).
