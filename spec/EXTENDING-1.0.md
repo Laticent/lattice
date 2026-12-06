@@ -154,9 +154,9 @@ with a message that names the upgrade. A version line that is not a version (`lf
 message naming the line; it is never read as a default. A document that states no version is version 1.0, in every
 later reader.
 
-## 7. What each version can change
+## 7. What each version MAY change
 
-| Version | Can change |
+| Version | MAY change |
 |---|---|
 | Patch (1.0.1) | wording that does not change what a conforming reader does |
 | Minor (1.1) | add an optional construct, a profile or a rule to a profile |
@@ -194,7 +194,8 @@ section adds none.
 | Who | Conforms when it |
 |---|---|
 | A Lattice spec | has a closed core (§1), puts what a reader can skip in a profile (§2) or a registry (§3), cites its registries instead of copying them (§3), and adds rules of its own without weakening one of these |
-| A reader | treats a prefixed value as untrusted (§4.1), ignores what it does not know (§5), and reads, refuses or upgrades a document by its version (§6) |
+| A reader | reads, refuses or upgrades a document by its version (§6) |
+| A renderer | renders what it does not know as if it were absent (§5), and treats a prefixed value as untrusted (§4.1) |
 | A writer | keeps every unknown key, field, note and fence (§5), and writes a version line only as §8 allows |
 | An upgrade library | meets the five conditions of §8 |
 
