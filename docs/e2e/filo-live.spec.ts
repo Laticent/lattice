@@ -592,6 +592,9 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a Live follow wal
 		await host.locator('[data-live-present-all]').click();
 		await expect(host.getByRole('dialog', { name: 'Present' })).toBeVisible();
 		await expect(guest.getByRole('dialog', { name: 'Present' }), "the host's Present reached the guest").toBeVisible({ timeout: 30_000 });
+		// Present opens where the host's editor is (the caret ends on the last slide); Home starts from the first.
+		await host.keyboard.press('Home');
+		await expect.poll(() => builtPaint(host).then((p) => p.h)).toBe('Steps');
 		await expect.poll(() => builtPaint(guest).then((p) => p.h), { timeout: 30_000 }).toBe('Steps');
 		// Opened by the room, the guest's Present ignores keys until a click (PresentOverlay.tsx `inertRef`): this is that
 		// click, without landing on a control.
