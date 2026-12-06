@@ -565,7 +565,8 @@ async function playFirstRead(page: Page, context: BrowserContext, { holdSpeechCa
 		let released = false;
 		const note = () => {
 			const pill = [...document.querySelectorAll('button')].find((b) => /^Voice (on|off)/.test(b.getAttribute('aria-label') ?? ''));
-			const label = pill?.textContent ?? '';
+			// The button's NAME is fixed ("Voice"); its status rides in `data-voice-status`, the text this record pins.
+			const label = pill?.getAttribute('data-voice-status') ?? '';
 			if (w.__pill[w.__pill.length - 1]?.label !== label) w.__pill.push({ label, ms: w.__playAt ? Math.round(performance.now() - w.__playAt) : -1 });
 			if (!released && label.includes('Loading voice… 42%')) {
 				released = true;

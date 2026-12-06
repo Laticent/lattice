@@ -30,7 +30,7 @@ test('Guide points the cursor INTO the slide, and stops when it is switched off'
 	// Off by default — a delivery flourish should not surprise a presenter.
 	await expect(page.locator(CURSOR)).toHaveCount(0);
 
-	const guide = dialog.getByRole('button', { name: /^Guide (on|off)/ });
+	const guide = dialog.getByRole('button', { name: /^Highlight (on|off)/ });
 	await guide.click();
 	await expect(page.locator(CURSOR)).toHaveCount(1);
 
@@ -159,7 +159,7 @@ test('the real pointer hides only over the slide, never over the dock', async ({
 	await setEditorContent(page, SLIDE_WITH_ONE_PARAGRAPH);
 	await page.getByRole('button', { name: 'Present', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'Present' });
-	await dialog.getByRole('button', { name: /^Guide (on|off)/ }).click();
+	await dialog.getByRole('button', { name: /^Highlight (on|off)/ }).click();
 	// Playback, because the pointer is only taken away while Guide is actually AIMING at
 	// something. Turning Guide on is not enough and must not be — see the next spec.
 	await dialog.getByRole('button', { name: 'Play the presentation' }).click();
@@ -207,7 +207,7 @@ test('with nothing on the slide to point at, the cursor hides and the real point
 	await page.getByRole('button', { name: 'Present', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'Present' });
 	await expect(dialog).toBeVisible();
-	await dialog.getByRole('button', { name: /^Guide (on|off)/ }).click();
+	await dialog.getByRole('button', { name: /^Highlight (on|off)/ }).click();
 	await expect(page.locator(CURSOR)).toHaveCount(1);
 	await dialog.getByRole('button', { name: 'Play the presentation' }).click();
 
@@ -301,7 +301,7 @@ test('one gesture per BLOCK, not one per sentence', async ({ page }) => {
 	await page.getByRole('button', { name: 'Present', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'Present' });
 	await expect(dialog).toBeVisible();
-	await dialog.getByRole('button', { name: /^Guide (on|off)/ }).click();
+	await dialog.getByRole('button', { name: /^Highlight (on|off)/ }).click();
 	await expect(page.locator(CURSOR)).toHaveCount(1);
 	await pauseFrames(page);
 	const cues = await watchCues(page);
@@ -373,7 +373,7 @@ test('the vocabulary varies with what is named: words are underlined, a chart\'s
 	);
 	await page.getByRole('button', { name: 'Present', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'Present' });
-	await dialog.getByRole('button', { name: /^Guide (on|off)/ }).click();
+	await dialog.getByRole('button', { name: /^Highlight (on|off)/ }).click();
 	// WAIT FOR THE STAGE. The observer attaches once the stage exists, and a first version of
 	// this spec ran `page.evaluate` in the same tick as the click — before React had mounted it.
 	// A silent sampler is worse than no sampler.

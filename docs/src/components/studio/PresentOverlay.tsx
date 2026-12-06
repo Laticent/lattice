@@ -94,6 +94,23 @@ const ROTATE_SETTLE_MAX_MS = 1200;
 // A toggle that is ON reads as a SOLID accent pill, an OFF one as an outline. The old on-state, a tinted
 // outline, sat too close to off: in the dark theme CC, Voice and Rail on looked like Guide off (owner, 2026-11-20).
 const ON_PILL = 'border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]';
+/**
+ * The voice's load, traced around the Voice button (owner, 2026-12-06: a ring, no tooltip, no counter). The track is
+ * the button's own outline; the arc grows clockwise from the top-left as the model downloads, and with no progress
+ * reported yet it is the faint track alone. Drawn as SVG (HARD RULE #29); `pathLength` makes the dash a percentage
+ * whatever the pill's width, and a `rx` larger than half the height clamps to the pill's round ends.
+ */
+function VoiceLoadRing({ progress }: { progress: number | null }) {
+	const pct = Math.max(0, Math.min(100, Math.round((progress ?? 0) * 100)));
+	return (
+		// OUTSIDE the button, 3px clear of its edge: drawn on the edge, an accent arc vanished into an accent-filled (on)
+		// button. The track is the hairline the arc fills.
+		<svg aria-hidden="true" data-voice-ring={pct} className="pointer-events-none absolute -inset-[5px] h-[calc(100%+10px)] w-[calc(100%+10px)] overflow-visible">
+			<rect x="1" y="1" rx="999" pathLength={100} className="fill-none stroke-[var(--border)]" style={{ width: 'calc(100% - 2px)', height: 'calc(100% - 2px)' }} strokeWidth={1.5} />
+			<rect x="1" y="1" rx="999" pathLength={100} strokeDasharray={`${pct} 100`} className="fill-none stroke-[var(--accent)] transition-[stroke-dasharray] duration-300 motion-reduce:transition-none" style={{ width: 'calc(100% - 2px)', height: 'calc(100% - 2px)' }} strokeWidth={2} strokeLinecap="round" />
+		</svg>
+	);
+}
 const EMPTY_SENTENCES_N: number[] = [];
 /** Cheap elementwise compare, so an unchanged readiness poll keeps its array identity. */
 function sameFractions(a: number[], b: number[]): boolean {
@@ -3280,18 +3297,23 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 									}
 								}
 								setMuted((v) => !v);
-							}} aria-pressed={!muted} aria-label={muted ? 'Voice off — turn on to speak the narration' : 'Voice on — turn off to mute'} className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-2 text-[12px] font-semibold', muted ? 'border-border bg-card text-muted-foreground hover:text-foreground' : ON_PILL)}>{muted ? <VolumeX className="size-3.5" /> : <Volume2 className="size-3.5" />}{/* The label NEVER changes with transport state. Swapping it to a
+							}} aria-pressed={!muted} aria-label={muted ? 'Voice off — turn on to speak the narration' : 'Voice on — turn off to mute'} data-voice-status={muted ? (roomVoiceOn ? 'Tap to listen' : 'Muted') : rungLabel} className={cn('relative inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-2 text-[12px] font-semibold', muted ? 'border-border bg-card text-muted-foreground hover:text-foreground' : ON_PILL)}>{muted ? <VolumeX className="size-3.5" /> : <Volume2 className="size-3.5" />}{/* The label NEVER changes with transport state. Swapping it to a
 							    status string mid-delivery is jarring, and for a screen reader it
 							    reads as the control itself becoming a different control. Buffering
 							    is reported on the rail, where it belongs. */}
-							<span className="hidden sm:inline">{muted ? (roomVoiceOn ? 'Tap to listen' : 'Muted') : rungLabel}</span></button></Tip>
+							{/* THE LABEL IS THE CONTROL'S NAME, never its status (owner, 2026-12-06): it read "Muted", "Loading voice… 42%",
+							    a voice's name, so the button changed its name under the cursor. The status lives where a person sees it without
+							    words: the slashed speaker and the underline say off or on, and a ring traces the voice's load around the
+							    button (VoiceLoadRing). `data-voice-status` keeps the old status text for the tests that pin its order
+							    (model-spine.spec.ts), and the aria-label carries on/off to a screen reader. */}
+							<span className="hidden sm:inline">Voice</span>{selectedVoice.loading && <VoiceLoadRing progress={selectedVoice.progress} />}</button></Tip>
+							<Tip label="Highlight — mark the part of the slide being narrated"><button type="button" onClick={() => setGuideOn((v) => !v)} aria-pressed={guideOn} aria-label={guideOn ? 'Highlight on — turn off to stop marking the narrated part' : 'Highlight off — turn on to mark the part being narrated'} className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-2 text-[12px] font-semibold', guideOn ? ON_PILL : 'border-border bg-card text-muted-foreground hover:text-foreground')}><MousePointer2 className="size-3.5" /><span className="hidden sm:inline">Highlight</span></button></Tip>
 							{/* NOTES — only where the side column is not carrying them. A note is the
 							    presenter's and the console owes it at every width; what it cannot afford
 							    on a narrow screen is keeping it permanently on top of the slide. */}
 							{notesPill && (
 								<Tip label="Speaker notes (N) — what you'll say on this slide"><button type="button" onClick={() => setNotesOpen((v) => !v)} aria-pressed={notesOpen} aria-label="Speaker notes" className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-2 text-[12px] font-semibold', notesOpen ? ON_PILL : 'border-border bg-card text-muted-foreground hover:text-foreground')}><StickyNote className="size-3.5" /><span className="hidden sm:inline">Notes</span></button></Tip>
 							)}
-							<Tip label="Guide — point at what is being narrated"><button type="button" onClick={() => setGuideOn((v) => !v)} aria-pressed={guideOn} aria-label={guideOn ? 'Guide on — turn off to stop pointing at the narrated text' : 'Guide off — turn on to point at the narrated text'} className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-2 text-[12px] font-semibold', guideOn ? ON_PILL : 'border-border bg-card text-muted-foreground hover:text-foreground')}><MousePointer2 className="size-3.5" /><span className="hidden sm:inline">Guide</span></button></Tip>
 							<Tip label="Rail — show the deck's progress to the room"><button type="button" onClick={() => setRailOn((v) => !v)} aria-pressed={railOn} aria-label={railOn ? 'Progress rail on — turn off to hide it from the room' : 'Progress rail off — turn on to show the room where the deck is'} className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-2 text-[12px] font-semibold', railOn ? ON_PILL : 'border-border bg-card text-muted-foreground hover:text-foreground')}><Rows3 className="size-3.5" /><span className="hidden sm:inline">Rail</span></button></Tip>
 						</div>
 					)}

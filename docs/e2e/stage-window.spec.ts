@@ -516,7 +516,7 @@ test('the Guide cursor is drawn in the Stage document, not on the console', asyn
 	const { stage, dialog } = await openStage(page, context);
 	await expect(page.locator(CURSOR)).toHaveCount(0);
 
-	await dialog.getByRole('button', { name: /^Guide (on|off)/ }).click();
+	await dialog.getByRole('button', { name: /^Highlight (on|off)/ }).click();
 	await expect(stage.locator(CURSOR)).toHaveCount(1);
 	await expect(page.locator(CURSOR)).toHaveCount(0);
 

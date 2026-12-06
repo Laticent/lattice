@@ -96,7 +96,7 @@ ${TOP}, ${PILL}{min-height: calc(var(--smk-ctl) + 8px); align-items: center;}
 /* ONE CONTROL SIZE: every control 32px tall, 16px icons, 13px labels; an icon-only control is a 32px square. */
 ${CHROME} button:not(.latt-rail-seg){min-height: var(--smk-ctl); min-width: var(--smk-ctl); padding-block: 0; padding-inline: 10px; font-size: 13px; line-height: 1; align-items: center; justify-content: center; text-align: center; gap: 6px;}
 ${CHROME} button:not(.latt-rail-seg):has(> svg:only-child){padding-inline: 0; width: var(--smk-ctl); height: var(--smk-ctl);}
-${CHROME} button:not(.latt-rail-seg) > svg{width: 16px; height: 16px;}
+${CHROME} button:not(.latt-rail-seg) > svg:not([data-voice-ring]){width: 16px; height: 16px;}
 ${CHROME} button{border-color: transparent; background-color: transparent; color: var(--smk-ink-2); box-shadow: none; transition: transform 120ms ${EASE}, background-color 150ms ${EASE}, color 150ms ${EASE};}
 ${CHROME} button:active:not(:disabled):not(.latt-rail-seg){transform: scale(.97);}
 ${CHROME} :is(button[aria-pressed="true"], button.bg-primary){background-color: var(--smk-acc); color: var(--smk-on);}
@@ -117,6 +117,10 @@ ${CHROME} button:disabled{opacity: .38;}
 .latt-cc-over .latt-cc-band, .latt-cc-over .latt-cc{overflow: visible;}
 .latt-cc-over .latt-cc-line[data-state="now"]{color: var(--smk-ink); background: var(--smk-bg); box-shadow: inset 0 0 0 1px var(--smk-edge), var(--smk-shadow); border-radius: 1.1em; padding: .18em .6em; font-weight: 600; letter-spacing: .005em;}
 .latt-cc-over .latt-cc-line[data-state="now"] .latt-cc-w[data-spoken]{color: var(--smk-ink);}
+/* The voice's load ring (PresentOverlay VoiceLoadRing) inside a pill: 3px clear of the button, so it stays inside the
+   pill's own 4px, and its track is the pill's catch-light. */
+[data-immersive] [data-voice-ring]{inset: -3px; width: calc(100% + 6px); height: calc(100% + 6px);}
+[data-immersive] [data-voice-ring] rect:first-child{stroke: var(--smk-catch);}
 /* The first-run tip in immersive wears it too. */
 [data-immersive] [data-smoke="tip"], [data-immersive] [data-smoke="tip"] button{background: var(--smk-bg); border-color: transparent; color: var(--smk-ink-2); -webkit-backdrop-filter: var(--smk-blur); backdrop-filter: var(--smk-blur);}
 /* Motion: enter 250ms, exit 200ms, ease-out, opacity and scale only. */
