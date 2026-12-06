@@ -4,6 +4,7 @@ size: 4k
 theme: indaco
 pagination: true
 header: "Harvest Table · 2025 impact report"
+footer: "Sample deck · names and figures are invented"
 ---
 
 <!-- @meta{layout=title, class=silent} -->
