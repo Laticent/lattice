@@ -118,7 +118,12 @@ function render(src, tag, assetDir, size) {
   const html = path.join(dir, `${tag}.html`);
   fs.writeFileSync(md, src);
   return new Promise((resolve, reject) => {
-    const p = spawn(process.execPath, [path.join(ROOT, 'lattice.js'), md, html, 'indaco', '-q', '--no-split', ...(size ? ['--size', size] : [])], { cwd: ROOT, stdio: ['ignore', 'ignore', 'pipe'] });
+    // `LATTICE_CSS_TRIM=off`: a plain `.html` export trims its sheet to the deck's rules since #3817, and checks the trim in a
+    // second browser pass. This file only measures layout in its own browser, so the trim buys nothing and its pass cost the
+    // venue ratchet (`check-venue-conformance.js`, which renders every probe deck here) about 1.75x its time in the merge
+    // queue: 340-520 s before #3817, 600-940 s after, until the job hit its 20-minute cap and ejected #3881. The other
+    // measuring tools #3817 touched opt out the same way (conformance-render, style-baseline, css-render-bench).
+    const p = spawn(process.execPath, [path.join(ROOT, 'lattice.js'), md, html, 'indaco', '-q', '--no-split', ...(size ? ['--size', size] : [])], { cwd: ROOT, env: { ...process.env, LATTICE_CSS_TRIM: 'off' }, stdio: ['ignore', 'ignore', 'pipe'] });
     let err = '';
     p.stderr.on('data', (d) => { err += d; });
     p.on('close', (code) => (code === 0 && fs.existsSync(html) ? resolve({ html, dir }) : reject(new Error(`emulator exited ${code} for ${tag}:\n${err.slice(0, 600)}`))));
