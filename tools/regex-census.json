@@ -1492,7 +1492,10 @@
     "/\\sdata-lat-escaped\\b/": "safe",
     "/\\sdata-lat-escaped\\b|\\sdata-lattice-off\\b/i": "safe",
     "/\\sdata-lattice-berth\\b/": "safe",
-    "/\\sdata-lattice-inline=\"/": "safe",
+    "/\\sdata-lattice-inline=\"math\"/": {
+      "verdict": "unknown",
+      "why": "recheck could not decide it within a 3072 MB heap, alone in a fresh process (the checker exits 2)"
+    },
     "/\\sdata-lattice-media=\"image\"/": "safe",
     "/\\sdata-lattice-off=\"avatars\"/": "safe",
     "/\\sdata-lattice-off=/": "safe",

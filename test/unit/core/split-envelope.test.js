@@ -416,6 +416,9 @@ describe('core: splitEnvelope — readers', () => {
     // INLINE math is prose — `$\sigma$ is the link` is a sentence, not a stage element.
     const inline = `<div class="cell-stage"><h2>T</h2><p><span data-lattice-inline="math"><span class="katex">s</span></span> is the link.</p>${items(3)}</div>`;
     assert.equal(splitRegions(inline, 'item').lede.length, 1);
+    // Another block plugin's marker is not display math: its `<p>` is still a lede (card grader on 468c4f7, D2).
+    const other = `<div class="cell-stage"><h2>T</h2><p data-lattice-inline="quote">Framing.</p>${items(3)}</div>`;
+    assert.equal(splitRegions(other, 'item').lede.length, 1, 'another plugin\'s block was dropped as display math');
   });
 
   test('ledeSpansIn: the lede lives in the TITLE\'S OWN container, at any of three depths', () => {
