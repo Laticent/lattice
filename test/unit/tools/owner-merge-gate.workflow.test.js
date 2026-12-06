@@ -208,3 +208,17 @@ test('a pick answer keeps main\'s split for merge words, and gh pr -R is a merge
   assert.notEqual(g.approvedAt([q, ans('revert #3812')], 3812, 'revert'), null);
   for (const c of [`gh pr -R o/r ${M} 3811`, `gh -R o/r pr ${M} 3811`, `gh pr --repo o/r ${M} 3811 --squash`]) assert.deepEqual(g.bashMerges(c)?.prs, [3811], c);
 });
+
+test('an attached or repeated -R is still a merge, and names the repository gh merges in (card grader on da707c5, D1)', () => {
+  // Each of these passed the gate on da707c5: bashMerges returned null, so no owner word was needed.
+  for (const c of [`gh pr -RLaticent/lattice ${M} 3811`, `gh -RLaticent/lattice pr ${M} 3811`, `gh pr -R o/r -R o/r ${M} 3811`, `gh -R o/r pr -R o/r ${M} 3811`]) {
+    assert.ok(g.bashMerges(c), c);
+  }
+  assert.deepEqual(g.bashMerges(`gh pr -RLaticent/lattice ${M} 3811`), { prs: [3811], repo: 'Laticent/lattice' });
+  // The merge lands in the repository the flag names, so the approval is read for that one.
+  assert.equal(g.bashMerges(`gh pr -R other/repo ${M} 3811`).repo, 'other/repo');
+  assert.equal(g.bashMerges(`gh pr --repo=other/repo ${M} 3811`).repo, 'other/repo');
+  // Two different repositories in one command: which one gh uses depends on flag order, so it is unreadable.
+  assert.deepEqual(g.bashMerges(`gh -R a/b pr -R c/d ${M} 3811`), { prs: [], repo: 'a/b' });  // A redirect after revert.mjs is not an argument (D3).
+  assert.deepEqual(g.bashMerges(`node tools/revert.mjs 3811 --${'arm'} 2>&1`)?.reverts, [3811]);
+});

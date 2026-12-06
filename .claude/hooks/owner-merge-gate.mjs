@@ -456,9 +456,12 @@ const API_CALL = /\bgh\s+api\b|\bcurl\b|\bwget\b|api\.github\.com/;
 export function bashMerges(command) {
   const raw = clean(command).replace(/\\\r?\n/g, '');
   const c = asRun(command);
-  const repo = /--repo\s+([\w.-]+\/[\w.-]+)/.exec(c)?.[1] || /repos\/([\w.-]+\/[\w.-]+)\/pulls\//.exec(c)?.[1] || DEFAULT_REPO;
+  // gh reads `-R o/r`, `-Ro/r`, `--repo o/r` and `--repo=o/r` (card grader on da707c5, D1). Two different
+  // repositories named in one command cannot be read: which one gh merges in depends on flag order.
+  const repoFlags = [...new Set([...c.matchAll(/(?:^|\s)(?:-R|--repo)[\s=]*([\w.-]+\/[\w.-]+)/g)].map((m) => m[1]))];
+  const repo = repoFlags[0] || /repos\/([\w.-]+\/[\w.-]+)\/pulls\//.exec(c)?.[1] || DEFAULT_REPO;
   const prs = [];
-  let unreadable = false;
+  let unreadable = repoFlags.length > 1;
   let merges = false;
   const expands = EXPANSION.test(raw.replace(/\$\{?CLAUDE_PROJECT_DIR\}?/g, ''));
   // arm-batch, however spelled: `batch` survives a glob, a quote or an expansion inside the name.
@@ -479,7 +482,7 @@ export function bashMerges(command) {
     }
   }
   // `gh pr merge N` (and `--auto`); `--disable-auto` turns auto-merge off and merges nothing.
-  for (const m of c.matchAll(/\bgh\s+(?:(?:-R|--repo)[\s=]+\S+\s+)?pr\s+(?:(?:-R|--repo)[\s=]+\S+\s+)?merge\b([^|;&\n]*)/g)) {
+  for (const m of c.matchAll(/\bgh\s+(?:(?:-R|--repo)[\s=]*\S+\s+)*pr\s+(?:(?:-R|--repo)[\s=]*\S+\s+)*merge\b([^|;&\n]*)/g)) {
     if (/--disable-auto\b/.test(m[1])) continue;
     merges = true;
     const nums = PR_NUMBERS(m[1]);
@@ -514,7 +517,8 @@ export function bashMerges(command) {
   }
   // `node tools/revert.mjs N --arm` opens #N's revert PR and arms it: the owner's `revert #N` approves it.
   const reverts = [];
-  for (const m of c.matchAll(/\S*revert\S*\.mjs\b([^|;&\n]*)/gi)) {
+  // Redirections (`2>&1`) are not arguments, as for arm-batch (card grader on da707c5, D3).
+  for (const m of c.replace(/\s\d*>>?&?\s*\S+/g, ' ').matchAll(/\S*revert\S*\.mjs\b([^|;&\n]*)/gi)) {
     if (!/--ar\W*m\b/.test(m[1])) continue;
     merges = true;
     // The owner's `revert #N` names a PR of this repository, so --repo is never read as covered.
