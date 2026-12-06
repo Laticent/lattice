@@ -1,0 +1,1 @@
+- Search engines no longer try the docs site's Playground build folders (`/playground/v/<hash>/themes/`, `/newcomer/`, `/home-bake/` and the rest) as pages. Pages name them in their embedded data, so Google kept requesting them, and each one showed in Search Console as a 404. The files inside the folders stay open to crawlers, so pages render as before.
