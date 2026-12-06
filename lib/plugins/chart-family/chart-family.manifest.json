@@ -197,7 +197,14 @@
     "--mute-bg",
     "--pass-bg",
     "--warn-bg",
-    "--div-low-texture"
+    "--div-1-mark",
+    "--div-2-mark",
+    "--div-3-mark",
+    "--div-4-mark",
+    "--div-6-mark",
+    "--div-7-mark",
+    "--div-8-mark",
+    "--div-9-mark"
   ],
   "render": {
     "parity": "equivalent",

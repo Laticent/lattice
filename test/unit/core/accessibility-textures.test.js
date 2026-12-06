@@ -102,9 +102,7 @@ const { THEME_EDGES } = require('../../../lib/theme/edges.generated.mjs');
 const THEMES_DIR = path.join(__dirname, '..', '..', '..', 'themes');
 const PRINT_TEXTURES = path.join(__dirname, '..', '..', '..', 'lib', 'base', 'base.print-textures.css');
 
-// Every paint server a set emits: a <pattern>, or a <mask> (the diverging low-half hatch, `latt-div-hatch`, masks
-// rather than fills, so it is an id a theme references like any pattern).
-const patternIds = (svg) => [...svg.matchAll(/<(?:pattern|mask) id="([^"]+)"/g)].map((m) => m[1]);
+const patternIds = (svg) => (svg.match(/<pattern id="([^"]+)"/g) || []).map((m) => m.slice(13, -1));
 const setsAttr = (svg) => svg.match(/data-latt-tex-sets="([^"]*)"/)[1];
 
 test('a narrowed emission carries only the requested sets, in the canonical order', () => {
@@ -122,8 +120,7 @@ test('a narrowed emission carries only the requested sets, in the canonical orde
 
 test('an omitted / non-array `only` still emits everything — the safe fallback', () => {
   for (const arg of [undefined, null, 'latt-a11y-tex']) {
-    // 92 patterns across the categorical sets, plus the low-half hatch's tile and mask.
-    assert.equal(patternIds(texturePatternDefs(arg)).length, 94,
+    assert.equal(patternIds(texturePatternDefs(arg)).length, 92,
       'a caller that cannot read the document must get every set, not none');
   }
 });

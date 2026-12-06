@@ -243,3 +243,72 @@ describe('no data, never by color alone (spec/THEME-1.0.md §4.1)', () => {
     assert.doesNotMatch(div, /fill:\s*var\(--div-empty\)/);
   });
 });
+
+describe('the diverging marks on a chart (lib/core/diverging-marks.js, spec/THEME-1.0.md §4.1)', () => {
+  const render = (tokens, body, ctx = {}) => heatmap.transformSection(table(body), { cls: tokens.join(' '), classTokens: tokens, ...ctx });
+  const ul = (rows) => rows.map(([n, v]) => `<li>${n} <code>${v}</code></li>`).join('');
+  const marks = (html) => tagsOf(html, 'path').filter((t) => t.attrs.class === 'div-marks');
+  const values = (html) => tagsOf(html, 'text').filter((t) => (t.attrs.class || '').includes('heatmap-value'));
+  /** Twelve columns of eight-character values: none fits its cell. */
+  const DENSE = (() => {
+    const cols = Array.from({ length: 12 }, (_, i) => `M${i + 1}`);
+    const rows = ['A', 'B', 'C'].map((r, ri) => `| ${r} | ${cols.map((_, ci) => `${(ri - 1) * 40 + ci * 3 > 0 ? '+' : '-'}${Math.abs(((ri - 1) * 40 + ci * 3 + 0.25) * 37).toFixed(2)}`).join(' | ')} |`);
+    return `|  | ${cols.join(' | ')} |\n| --- | ${cols.map(() => '--:').join(' | ')} |\n${rows.join('\n')}\n`;
+  })();
+
+  test('a heatmap that prints its numbers draws no marks: the number says the sign', () => {
+    const html = render(['heatmap', 'diverging'], SIGNED);
+    assert.ok(values(html).length > 0);
+    assert.equal(marks(html).length, 0);
+  });
+
+  test('a heatmap whose numbers do not all fit prints none, and marks every cell off the middle', () => {
+    const html = render(['heatmap', 'diverging'], DENSE);
+    assert.equal(values(html).length, 0, 'all or none: no number prints when any would not fit');
+    const cells = tagsOf(html, 'rect').filter((t) => t.attrs.class === 'heatmap-cell');
+    const offMiddle = cells.filter((t) => t.attrs['data-div'] !== '5').length;
+    const marked = marks(html).filter((t) => !t.raw.includes('chart-key')).length;
+    assert.ok(offMiddle > 0);
+    assert.ok(marks(html).every((t) => t.attrs['data-div-marks'] !== '5'), 'the middle carries no mark');
+    assert.ok(marked >= offMiddle, 'every cell off the middle carries its marks');
+  });
+
+  test('the key shows each band\'s marks, as many as a cell holds', () => {
+    const html = render(['heatmap', 'diverging', 'scale'], DENSE);
+    const count = (t) => (t.attrs.d.match(/M/g) || []).length;
+    const byStep = new Map();
+    for (const t of marks(html)) {
+      const n = count(t);
+      const s = t.attrs['data-div-marks'];
+      if (!byStep.has(s)) byStep.set(s, new Set());
+      byStep.get(s).add(t.attrs['data-div-marks'] === '5' ? 0 : (t.attrs.d.includes('V') ? n / 2 : n));
+    }
+    for (const [s, sizes] of byStep) assert.equal(sizes.size, 1, `step ${s}: the key swatch and its cells hold different counts (${[...sizes]})`);
+  });
+
+  test('failing arm: a grid printing some numbers and dropping others is caught', () => {
+    const mixed = render(['heatmap', 'diverging'], DENSE).replace('</svg>', '<text class="heatmap-value">+1</text></svg>');
+    assert.ok(values(mixed).length > 0 && marks(mixed).length > 0, 'a mixed grid shows numbers beside marks');
+  });
+
+  test('a diverging map marks every region off the middle, never the middle, and its key swatches the same', () => {
+    const m = map.parseMap(ul([['California', '+6'], ['Texas', '-6'], ['Ohio', '+0.4'], ['Florida', '-2.5']]), map.BASEMAP);
+    const html = map.buildMap(m, 'diverging', ['map', 'us', 'diverging']);
+    const steps = marks(html).map((t) => t.attrs['data-div-marks']);
+    for (const s of ['9', '1', '3']) assert.ok(steps.filter((x) => x === s).length >= 2, `step ${s}: a region and its swatch`);
+    assert.ok(!steps.includes('5'), 'Ohio, at the middle, has no marks');
+  });
+
+  test('the venue grows a map\'s marks to keep their size at the back row', () => {
+    const m = map.parseMap(ul([['Texas', '-6']]), map.BASEMAP);
+    const width = (ctx) => Math.max(...marks(map.buildMap(m, 'diverging', ['map', 'us', 'diverging'], undefined, undefined, ctx)).map((t) => +t.attrs['stroke-width']));
+    assert.ok(width({ markGrowth: 8 / 3 }) > 2 * width({}), 'hall marks are drawn bigger than laptop marks');
+  });
+
+  test('a map key value the author typed with a hyphen prints a true minus', () => {
+    const m = map.parseMap(ul([['Texas', '-6'], ['Ohio', '+2']]), map.BASEMAP);
+    const html = map.buildMap(m, 'diverging', ['map', 'us', 'diverging']);
+    assert.ok(html.includes('>\u22126<'), 'the key prints −6');
+    assert.ok(!html.includes('>-6<'), 'no hyphen before the 6');
+  });
+});

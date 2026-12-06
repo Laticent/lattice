@@ -1013,6 +1013,7 @@
       "verdict": "unknown",
       "why": "recheck cannot model it: look-ahead assertion"
     },
+    "/[MLZ]|-?\\d+(?:\\.\\d+)?/g": "safe",
     "/[[\\]{},]/": "safe",
     "/[\\\\\"]/g": "safe",
     "/[\\\\[\\]]/g": "safe",

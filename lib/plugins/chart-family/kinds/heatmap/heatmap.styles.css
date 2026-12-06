@@ -164,19 +164,6 @@
 :is(section.heatmap:where(:not(.journey)), figure.chart-frame) .heatmap-value[data-div="7"] { fill: var(--on-div-7); }
 :is(section.heatmap:where(:not(.journey)), figure.chart-frame) .heatmap-value[data-div="8"] { fill: var(--on-div-8); }
 :is(section.heatmap:where(:not(.journey)), figure.chart-frame) .heatmap-value[data-div="9"] { fill: var(--on-div-9); }
-/* The low half's VALUE on a hatched cell. A gray theme stripes steps 1 to 4 (`--div-low-texture`, the family sheet's
- * hatch rule), and stripes of page running behind a number make it busy to read. So the value wears a halo in its own
- * cell's step, painted under the glyphs (`paint-order`): the digits sit on solid ground and the stripes stop short of
- * them. On a theme with no hatch the halo is the cell's own color, so it draws nothing a reader can see. */
-:is(section.heatmap:where(:not(.journey)), figure.chart-frame) .heatmap-value:is([data-div="1"], [data-div="2"], [data-div="3"], [data-div="4"]) {
-  paint-order: stroke;
-  stroke-width: 0.7em;
-  stroke-linejoin: round;
-}
-:is(section.heatmap:where(:not(.journey)), figure.chart-frame) .heatmap-value[data-div="1"] { stroke: var(--div-1); }
-:is(section.heatmap:where(:not(.journey)), figure.chart-frame) .heatmap-value[data-div="2"] { stroke: var(--div-2); }
-:is(section.heatmap:where(:not(.journey)), figure.chart-frame) .heatmap-value[data-div="3"] { stroke: var(--div-3); }
-:is(section.heatmap:where(:not(.journey)), figure.chart-frame) .heatmap-value[data-div="4"] { stroke: var(--div-4); }
 
 /* ── Figure ─────────────────────────────────────────────────────────────────
  * The figure just centers the SVG in the chart body, like every other SVG
