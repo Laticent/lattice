@@ -15,6 +15,7 @@
     "astro": "astro",
     "typecheck": "astro sync && tsc --noEmit",
     "check:discovery": "node scripts/check-discovery.mjs",
+    "routes:record": "node scripts/check-discovery.mjs --record",
     "csp": "node scripts/csp.mjs --check",
     "md-twins": "node scripts/md-twins.mjs --check",
     "check:vetrina": "tsc -p tsconfig.vetrina.json",

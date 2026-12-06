@@ -24,6 +24,9 @@
 //   7. Search signals (search-signals.mjs): each indexable page's canonical names the page itself;
 //      no two indexable pages share a <title> or a description; the homepage carries a schema.org
 //      WebSite record; /components/ links every component page from its cards (<main>) with a plain <a href>.
+//   8. No published page goes missing: every route in src/lib/published-routes.txt is still
+//      built, or MOVED_ROUTES forwards it to a page that is. A new indexable page joins the
+//      ledger through `npm run routes:record` (this script with `--record`).
 //
 // Not checked: redirect stubs (Astro writes them with their own noindex + canonical), the
 // 404 page, and the baked playground frames under /playground/v/, which are not routes.
@@ -35,7 +38,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isIndexable, LLMS_FULL_MAX_BYTES, LLMS_FULL_PARTS, LLMS_LINKS, llmsFullPart, OG_IMAGE } from '../src/lib/discovery.mjs';
+import { isIndexable, LLMS_FULL_MAX_BYTES, LLMS_FULL_PARTS, LLMS_LINKS, llmsFullPart, MOVED_ROUTES, movedRouteProblems, OG_IMAGE, PUBLISHED_ROUTES_FILE, parsePublishedRoutes, recordPublishedRoutes } from '../src/lib/discovery.mjs';
 import { contentSources, hasHistory, makeLastmod } from '../src/lib/lastmod.mjs';
 import { componentContractProblems } from './component-contract.mjs';
 import { describedbyProblems, homeAgentEntryProblems } from './home-agent-entry.mjs';
@@ -91,6 +94,7 @@ function describedbyProblem(route, html) {
 // ── 1 + 3: every route's own signals ─────────────────────────────────────────
 const indexable = new Set();
 const indexableHtml = new Map();
+const pages = new Set();
 let checked = 0;
 for (const file of walk(DIST)) {
 	const route = routeOf(file);
@@ -100,6 +104,7 @@ for (const file of walk(DIST)) {
 	const head = html.split('</head>')[0];
 	if (/<meta http-equiv="refresh"/i.test(head)) continue; // a redirect stub
 	checked++;
+	pages.add(route);
 	describedbyProblem(route, html);
 	const noindex = /<meta name="robots" content="[^"]*noindex/i.test(head);
 	const want = isIndexable(route);
@@ -260,6 +265,23 @@ if (fs.existsSync(home)) {
 	const componentRoutes = [...indexable].filter((r) => /^\/components\/[^/]+\/[^/]+\/$/.test(r));
 	if (indexableHtml.has('/components/')) for (const p of catalogLinkProblems(indexableHtml.get('/components/'), componentRoutes)) fail(p);
 	else fail('/components/ was not built as an indexable page');
+}
+
+// ── 8: no published page goes missing (src/lib/discovery.mjs MOVED_ROUTES) ─────────────────
+// `--record` (npm run routes:record) first appends every new indexable page and redirect source
+// to the ledger; the check then runs on the ledger as written.
+{
+	const file = path.join(HERE, '..', PUBLISHED_ROUTES_FILE);
+	let text = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+	if (process.argv.includes('--record')) {
+		const next = recordPublishedRoutes(text, [...indexable, ...Object.keys(MOVED_ROUTES).map((r) => (r.endsWith('/') ? r : `${r}/`))]);
+		if (next) {
+			fs.writeFileSync(file, next);
+			console.log(`check-discovery: recorded ${parsePublishedRoutes(next).length - parsePublishedRoutes(text).length} new route(s) in ${PUBLISHED_ROUTES_FILE}`);
+			text = next;
+		}
+	}
+	for (const p of movedRouteProblems({ ledger: parsePublishedRoutes(text), pages, indexable })) fail(p);
 }
 
 for (const w of warnings) console.warn(`check-discovery: warning: ${w}`);

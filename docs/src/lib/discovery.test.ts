@@ -1,5 +1,23 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { absoluteLinks, canonicalUrl, DESCRIBEDBY_TAG, isIndexable, LLMS_FULL_PARTS, llmsFullTxt, llmsTxt, robotsTxt, twinPath, withDescribedBy } from './discovery.mjs';
+import {
+	absoluteLinks,
+	canonicalUrl,
+	DESCRIBEDBY_TAG,
+	isIndexable,
+	LLMS_FULL_PARTS,
+	llmsFullTxt,
+	llmsTxt,
+	MOVED_ROUTES,
+	movedRouteProblems,
+	PUBLISHED_ROUTES_FILE,
+	parsePublishedRoutes,
+	recordPublishedRoutes,
+	robotsTxt,
+	twinPath,
+	withDescribedBy,
+} from './discovery.mjs';
 
 const SITE = new URL('https://lattice.style');
 
@@ -114,5 +132,47 @@ describe('withDescribedBy', () => {
 	});
 	it('writes the tag homeAgentEntryProblems looks for', () => {
 		expect(DESCRIBEDBY_TAG).toBe('<link rel="describedby" type="text/plain" href="/llms.txt">');
+	});
+});
+
+describe('movedRouteProblems', () => {
+	const moved = { '/old': '/new/' };
+	const pages = new Set(['/', '/new/']);
+	const indexable = new Set(['/', '/new/']);
+	const ledger = ['/', '/new/', '/old/'];
+
+	it('passes when every published route is built or forwarded', () => {
+		expect(movedRouteProblems({ ledger, pages, indexable, moved })).toEqual([]);
+	});
+	it('fails when a published page is gone and nothing forwards it', () => {
+		const out = movedRouteProblems({ ledger: [...ledger, '/gone/'], pages, indexable, moved });
+		expect(out).toHaveLength(1);
+		expect(out[0]).toMatch(/^\/gone\/ was published and is gone; add it to MOVED_ROUTES/);
+	});
+	it('fails when a redirect points at a page that was not built', () => {
+		expect(movedRouteProblems({ ledger, pages, indexable, moved: { '/old': '/missing/' } })).toEqual([
+			'/old redirects to /missing/, which was not built; point it at the page that covers it now',
+		]);
+	});
+	it('fails when a page is still built at a redirect source', () => {
+		const out = movedRouteProblems({ ledger, pages: new Set([...pages, '/old/']), indexable, moved });
+		expect(out).toEqual(['/old is in MOVED_ROUTES, but a page is still built there; drop the redirect or the page']);
+	});
+	it('fails when a new indexable page or a redirect source is missing from the ledger', () => {
+		const out = movedRouteProblems({ ledger: ['/', '/new/'], pages: new Set([...pages, '/fresh/']), indexable: new Set([...indexable, '/fresh/']), moved });
+		expect(out).toEqual([
+			`/fresh/ is a new indexable page missing from ${PUBLISHED_ROUTES_FILE}; run \`npm run routes:record\``,
+			`/old/ is in MOVED_ROUTES but not in ${PUBLISHED_ROUTES_FILE}; run \`npm run routes:record\``,
+		]);
+	});
+	it('reads the ledger without comments or blank lines, and records only what is missing, sorted', () => {
+		const text = '# header\n/\n\n/a/ # note\n';
+		expect(parsePublishedRoutes(text)).toEqual(['/', '/a/']);
+		expect(recordPublishedRoutes(text, ['/a/', '/c/', '/b/', '/c/'])).toBe('# header\n/\n\n/a/ # note\n/b/\n/c/\n');
+		expect(recordPublishedRoutes(text, ['/', '/a/'])).toBeNull();
+	});
+	it('keeps every redirect source in the committed ledger, so dropping a redirect fails the build', () => {
+		const ledgerRoutes = new Set(parsePublishedRoutes(fs.readFileSync(path.join(__dirname, 'published-routes.txt'), 'utf8')));
+		for (const from of Object.keys(MOVED_ROUTES)) expect(ledgerRoutes.has(`${from}/`), from).toBe(true);
 	});
 });
