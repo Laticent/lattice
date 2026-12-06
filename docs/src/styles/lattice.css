@@ -166,6 +166,11 @@ h1#_top {
 :root {
 	--sl-nav-height: 3.75rem;
 }
+/* Both the wrapper and the row fill the bar's content box, so the row centers on the same line as
+ * Starlight's fixed menu button (half the nav height). A 32px wrapper left the row 2px high. */
+.header .site-header {
+	height: 100%;
+}
 .header .site-header-inner {
 	height: 100%;
 	max-width: none;

@@ -33,8 +33,8 @@ async function expectMenuInBar(page: Page, menu: string, square = false) {
 	expect(button.x + button.width).toBeLessThanOrEqual(bar.x + bar.width);
 	expect(button.y + button.height).toBeLessThanOrEqual(bar.y + bar.height);
 	// On the brand's row, and that row centered in the bar.
-	expect(Math.abs(centerY(button) - centerY(brand))).toBeLessThanOrEqual(2);
-	expect(Math.abs(centerY(brand) - centerY(bar))).toBeLessThanOrEqual(2);
+	expect(Math.abs(centerY(button) - centerY(brand))).toBeLessThanOrEqual(1);
+	expect(Math.abs(centerY(brand) - centerY(bar))).toBeLessThanOrEqual(1);
 	if (!square) return;
 	// The bordered square the rest of the bar uses, not Starlight's floating circle.
 	const look = await page.locator(menu).first().evaluate((el) => {
