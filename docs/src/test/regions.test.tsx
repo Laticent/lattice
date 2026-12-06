@@ -32,6 +32,12 @@ describe('findRegion', () => {
 		expect((await pending).textContent).toBe('here');
 	});
 
+	it('waits past the default budget when the caller passes a longer one (a cold-load wait)', async () => {
+		const pending = findRegion('#cold', { timeout: 1000 });
+		setTimeout(() => portal('<div id="cold">loaded</div>'), 300);
+		expect((await pending).textContent).toBe('loaded');
+	});
+
 	it('rejects when no element matches', async () => {
 		render(<div />);
 		await expect(findRegion('[data-settings-dock]')).rejects.toThrow(/found 0/);
@@ -88,6 +94,12 @@ describe('findPopup', () => {
 		portal('<div role="menu"></div>');
 		portal('<div role="menu"></div>');
 		await expect(findPopup('menu')).rejects.toThrow(/found 2/);
+	});
+
+	it('waits past the default budget when the caller passes a longer one (a cold-load wait)', async () => {
+		const pending = findPopup('dialog', { name: 'Present' }, { timeout: 1000 });
+		setTimeout(() => portal('<div role="dialog" aria-label="Present"></div>'), 300);
+		expect((await pending).getAttribute('aria-label')).toBe('Present');
 	});
 
 	it('waits for a popup that opens after the call', async () => {

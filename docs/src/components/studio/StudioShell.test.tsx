@@ -477,7 +477,7 @@ describe('StudioShell — the posture dial (persona experiences)', () => {
 		const bar = nav.parentElement as HTMLElement;
 		expect(within(bar).getByRole('button', { name: 'Edit this slide' })).toBeInTheDocument();
 		await user.click(within(bar).getByRole('button', { name: 'Read as an article' }));
-		const back = await within(await findRegion(REGION.main)).findByRole('button', { name: /Back to the deck/i }, { timeout: 15000 });
+		const back = await within(await findRegion(REGION.main, { timeout: 15000 })).findByRole('button', { name: /Back to the deck/i }, { timeout: 15000 });
 		await user.click(back);
 		unmount();
 
@@ -504,7 +504,7 @@ describe('StudioShell — the posture dial (persona experiences)', () => {
 		await user.click(screen.getByRole('option', { name: /Read as an article/ }));
 		// A generous budget on purpose: this crosses a React.lazy boundary, so it waits on Vite
 		// transforming a module rather than on a state update (#1471).
-		const back = await within(await findRegion(REGION.main)).findByRole('button', { name: /Back to the deck/i }, { timeout: 15000 });
+		const back = await within(await findRegion(REGION.main, { timeout: 15000 })).findByRole('button', { name: /Back to the deck/i }, { timeout: 15000 });
 		expect(back).toBeInTheDocument();
 		await user.click(back);
 		await waitFor(() => expect(screen.queryByRole('button', { name: /Back to the deck/i })).not.toBeInTheDocument());
