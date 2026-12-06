@@ -577,8 +577,7 @@ function applyRatchet(rows) {
   const now = ratchet.tally(rows.filter((r) => SIZES.includes(r.size) && VENUES.includes(r.venue)), expected);
   if (BLESS) {
     // Sorted, so a re-bless diffs only the counts that moved, never the order rows arrived in.
-    const sorted = Object.fromEntries(Object.keys(now).sort().map((src) => [src, Object.fromEntries(Object.keys(now[src]).sort().map((c) => [c, now[src][c]]))]));
-    fs.writeFileSync(BLESS, `${JSON.stringify(sorted, null, 2)}\n`);
+    fs.writeFileSync(BLESS, `${JSON.stringify(ratchet.sortBaseline(now), null, 2)}\n`);
     console.log(`fit ratchet: blessed ${Object.keys(now).length} sources into ${BLESS}`);
   }
   if (RATCHET) {
