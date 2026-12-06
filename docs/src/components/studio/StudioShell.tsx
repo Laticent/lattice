@@ -3406,6 +3406,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// The deck menu, closed by New deck, keeps its focus restore to itself: the restore runs after the menu's exit
 	// animation, by when the stand-in or Compose's line has the focus, and handing it to the trigger drops the keyboard.
 	const keepMenuFocusRef = React.useRef(false);
+	const stripEditableRef = React.useRef(false);
 	function newDeck() {
 		// A live session is bound to this deck: leaving it ends (host) or leaves (guest) — ask first.
 		if (!live.mayLeaveDeck()) return;
@@ -3413,9 +3414,10 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		releaseKeyboardRef.current = null;
 		// Picked from the deck menu, the menu still traps the focus here and would pull the stand-in's focus straight back
 		// (measured in WebKit: the stand-in never got it), so it closes first, in this tap.
-		// Only where the caret is then placed: Compose's empty line. In Source no line takes the focus from the stand-in, so
-		// keys typed next would land in it.
-		if (editModeRef.current === 'compose') {
+		// Only where the caret is then placed: Compose's empty line, under the start grid. In Source, or where the grid never
+		// shows (`stripEditable` false: a lens, Read, a landscape phone, a read-only member), no line takes the focus from
+		// the stand-in, so keys typed next would land in it.
+		if (editModeRef.current === 'compose' && stripEditableRef.current) {
 			if (deckMenuOpen) {
 				keepMenuFocusRef.current = true;
 				flushSync(() => setDeckMenuOpen(false));
@@ -6122,6 +6124,14 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// reordered subset, where a view index would hit the wrong slide), at the Read stop, in the landscape-phone view, or
 	// for a read-only Live member.
 	const stripEditable = composeLens === 'full' && effectiveStop !== 'read' && !landscapePhone && !live.collab?.readOnly;
+	// `newDeck` reads it at the tap (it is declared above this line), and a keyboard hold it took goes if the grid can no
+	// longer show (a phone turned to landscape while Compose loads): nothing would take the focus from the stand-in.
+	stripEditableRef.current = stripEditable;
+	React.useEffect(() => {
+		if (stripEditable || !releaseKeyboardRef.current) return;
+		releaseKeyboardRef.current();
+		releaseKeyboardRef.current = null;
+	}, [stripEditable]);
 	// THE START GRID (2026-11-17-compose-empty-deck.md): on screen only where Compose is, the deck is empty and its doors are
 	// open (`stripEditable`: never under a lens, at Read, on a landscape phone or for a read-only member). The New slide doors
 	// stand down only while the grid is actually on screen, so a collapsed editor or a phone's Preview tab keeps its door (the
