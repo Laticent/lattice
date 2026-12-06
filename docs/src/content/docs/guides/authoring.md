@@ -16,7 +16,7 @@ pagination: true
 header: "Quarterly Review"
 ---
 
-<!-- @meta{layout=title} -->
+<!-- @meta{title} -->
 
 # Deck title
 
@@ -26,7 +26,7 @@ One-line subtitle that frames the deck.
 
 ---
 
-<!-- @meta{layout=cards-grid} -->
+<!-- @meta{cards-grid} -->
 
 ## Three pillars
 
@@ -45,8 +45,8 @@ Three things to notice:
 2. **Headings** separate slides by default — each `##` starts a new one (and a
    `---` still works too). Set `split: rule` for separators-only (see The
    `split:` key below).
-3. **The slide's record, `@meta{layout=NAME}`**, picks the component for that slide. You write it
-   inside an HTML comment: `<!-- @meta{layout=NAME} -->`. The component decides the structure;
+3. **The slide's record, `@meta{NAME}`**, picks the component for that slide. You write it
+   inside an HTML comment: `<!-- @meta{NAME} -->`. The component decides the structure;
    your Markdown fills the slots.
 
 ## Picking a component
@@ -81,7 +81,7 @@ content:
 - `inventory timeline` — a horizontal numbered run with the insight above
 - `inventory magazine` — a magazine split: the insight beside a ruled item column
 
-Write the list once, then swap `<!-- @meta{layout=inventory} -->` for
+Write the list once, then swap `<!-- @meta{inventory} -->` for
 `inventory cards` (and so on) to try each. The variants are looks of the one
 `inventory` component, so they don't add to the component count.
 See [`examples/inventory.md`](https://github.com/Laticent/lattice/blob/main/examples/inventory.md)
@@ -157,7 +157,7 @@ beats are built by Lattice's runtime script, so they appear only where it runs.
 
 Nearly every component accepts universal modifiers appended to the class —
 `dark`, `light`, `scale-xl`, and treatments such as `tint-corner`.
-For example `<!-- @meta{layout=cards-grid, class=dark} -->` renders the grid on the
+For example `<!-- @meta{cards-grid, class=dark} -->` renders the grid on the
 dark canvas. The poster layouts (`contact`, `wifi`, `gift-card`, `video`)
 do not render several of them. The [catalog of modifiers](/agents/authoring/modifiers.md)
 lists the core ones, grouped by what they are for, and each component's page lists its own
@@ -185,7 +185,7 @@ theme: indaco
 ## Second topic        ← another slide
 ```
 
-A slide's `@meta{layout=NAME}` record (`<!-- @meta{layout=NAME} -->`) and its eyebrow are written *above*
+A slide's `@meta{NAME}` record (`<!-- @meta{NAME} -->`) and its eyebrow are written *above*
 the heading (so the eyebrow renders above the title) and **stay with that
 slide** — the break is pulled back over them, never orphaning onto the slide
 before. The default is also **hybrid**: an explicit `---` still forces a break,
@@ -229,7 +229,7 @@ injection.) `drawing:` takes one of three values:
 
 The mode is **palette-blind** — it wobbles type and geometry, never color, so
 it pairs with any theme. It **composes** with per-slide components (`drawing:
-sketch` plus `<!-- @meta{layout=cards-grid} -->` renders a hand-drawn grid) and with a
+sketch` plus `<!-- @meta{cards-grid} -->` renders a hand-drawn grid) and with a
 `finish:` **backdrop** (`drawing: sketch` + `finish: atrium` is a hand-drawn deck on
 an atrium backdrop — the two are orthogonal axes). Add `<!-- @meta{class=no-sketch} -->`
 to opt one slide back to clean. A misspelled value (`drawing: sketchh`) is caught by
@@ -256,8 +256,8 @@ and the linter use. Every suggestion is deterministic and offline;
 - **`split:` in front matter** — the two split modes (`rule`, `headings`), again
   linter-validated. The **Deck setup** drawer exposes it as the Slide-splitting
   picker.
-- **Inside a slide record, `<!-- @meta{…} -->`** — the field names, then after
-  `layout=` the component names (tagged by bucket), and after `class=` the
+- **Inside a slide record, `<!-- @meta{…} -->`** — the component names first
+  (tagged by bucket; a layout is written as its bare word), then the field names, and after `class=` the
   modifiers that component accepts, its own variants first and the universal ones
   after.
 - **On an empty slide** — a `skeleton` completion drops the component's slot
@@ -328,7 +328,7 @@ type yourself:
 title: Board pack — Q4 FY26 (final)
 ---
 
-<!-- @meta{layout=title} -->
+<!-- @meta{title} -->
 
 # Q4
 ```
@@ -426,11 +426,11 @@ A front-matter `class:` reaches **every** slide, including one that sets its own
 for them. (That is Lattice's rule. Marp's own is the opposite, a slide's classes
 replace the deck's, so in a deck Marp renders, put deck-wide classes in the
 settings block below.) So `class: no-progress` takes the rail off everywhere, and one slide
-brings it back with `<!-- @meta{layout=content, class=with-progress} -->`. A slide's `with-X`
+brings it back with `<!-- @meta{content, class=with-progress} -->`. A slide's `with-X`
 always wins over a `no-X` from the deck.
 
 `silent` turns the header, footer, page number and rail off together for one
-slide. A `with-X` wins over it too: `<!-- @meta{layout=content, class=silent with-pagination} -->`
+slide. A `with-X` wins over it too: `<!-- @meta{content, class=silent with-pagination} -->`
 is a clean slide that keeps its page number.
 
 The same spelling covers every other switch a slide can carry — callouts,
@@ -455,7 +455,7 @@ For a slide that wants **none** of the standard chrome — a bookend, a full-ble
 statement — `silent` clears the header, footer, and page number in one token:
 
 ```markdown
-<!-- @meta{layout=content, class=silent} -->
+<!-- @meta{content, class=silent} -->
 ## Nothing but the message
 ```
 

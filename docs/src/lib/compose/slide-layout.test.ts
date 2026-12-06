@@ -54,7 +54,7 @@ describe('applySlideLayout writes one class line and nothing else, unless it is 
 		expect(tr).not.toBeNull();
 		const out = emit(state.apply(tr!), state);
 		// The old comment becomes the record in its place (record note §15); every other byte stays.
-		expect(out).toBe(STATS.replace('<!-- @meta{layout=stats} -->', '<!-- @meta{layout=big-number} -->'));
+		expect(out).toBe(STATS.replace('<!-- @meta{layout=stats} -->', '<!-- @meta{big-number} -->'));
 	});
 
 	it('swaps the body for a starter and keeps the eyebrow, the heading and the Key Insight', () => {
@@ -62,7 +62,7 @@ describe('applySlideLayout writes one class line and nothing else, unless it is 
 		const starter = slideStarter(SKELETON['list-steps'], false);
 		const tr = applySlideLayout(state, 0, { tokens: ['list-steps'], starter });
 		const out = emit(state.apply(tr!), state);
-		expect(out).toContain('<!-- @meta{layout=list-steps} -->');
+		expect(out).toContain('<!-- @meta{list-steps} -->');
 		// Once: the starter brings its body, never the skeleton's own record.
 		expect(out.match(/@meta\{/g)).toHaveLength(1);
 		expect(out).toContain('`Pilot results`');

@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · bar"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # bar
 
@@ -15,7 +15,7 @@ Bars from a zero baseline that compare magnitude across categories — as column
 
 ---
 
-<!-- @meta{layout=bar, footer=Default · bar} -->
+<!-- @meta{bar, footer=Default · bar} -->
 
 `Revenue · FY26`
 
@@ -30,7 +30,7 @@ Bars from a zero baseline that compare magnitude across categories — as column
 
 ---
 
-<!-- @meta{layout=bar, class=row, footer="row · bar row — Horizontal bars with the category name in a wide left gutter — the correct form whenever the names are long or numerous."} -->
+<!-- @meta{bar, class=row, footer="row · bar row — Horizontal bars with the category name in a wide left gutter — the correct form whenever the names are long or numerous."} -->
 
 ## Support load sits with two teams.
 
@@ -43,7 +43,7 @@ Bars from a zero baseline that compare magnitude across categories — as column
 
 ---
 
-<!-- @meta{layout=bar, class=grouped, footer="grouped · bar grouped — Two to four series side by side in each category, selected by nesting numeric children under each category."} -->
+<!-- @meta{bar, class=grouped, footer="grouped · bar grouped — Two to four series side by side in each category, selected by nesting numeric children under each category."} -->
 
 ## We beat plan everywhere but APAC.
 
@@ -60,7 +60,7 @@ Bars from a zero baseline that compare magnitude across categories — as column
 
 ---
 
-<!-- @meta{layout=bar, class=diverging row, footer="diverging · bar diverging — Signed values off a centered zero rule, both sides on one scale — the variance and tornado form."} -->
+<!-- @meta{bar, class=diverging row, footer="diverging · bar diverging — Signed values off a centered zero rule, both sides on one scale — the variance and tornado form."} -->
 
 ## What moves the forecast, and which way.
 
@@ -74,7 +74,7 @@ Bars from a zero baseline that compare magnitude across categories — as column
 
 ---
 
-<!-- @meta{layout=bar, class=row, footer="Stress test · bar — Eight business units with full-length names — the case that forces the row form."} -->
+<!-- @meta{bar, class=row, footer="Stress test · bar — Eight business units with full-length names — the case that forces the row form."} -->
 <!-- @meta{stress-slide} -->
 
 ## Every unit named in full, nothing abbreviated.
@@ -91,7 +91,7 @@ Bars from a zero baseline that compare magnitude across categories — as column
 
 ---
 
-<!-- @meta{layout=bar, class=dark, footer=Composition: dark · bar dark} -->
+<!-- @meta{bar, class=dark, footer=Composition: dark · bar dark} -->
 
 `Revenue · FY26`
 
@@ -106,7 +106,7 @@ Bars from a zero baseline that compare magnitude across categories — as column
 
 ---
 
-<!-- @meta{layout=bar, class=compact, footer=Composition: compact · bar compact} -->
+<!-- @meta{bar, class=compact, footer=Composition: compact · bar compact} -->
 
 `Revenue · FY26`
 
@@ -121,7 +121,7 @@ Bars from a zero baseline that compare magnitude across categories — as column
 
 ---
 
-<!-- @meta{layout=bar, class=accent, footer=Composition: accent · bar accent} -->
+<!-- @meta{bar, class=accent, footer=Composition: accent · bar accent} -->
 
 `Revenue · FY26`
 
@@ -136,7 +136,7 @@ Bars from a zero baseline that compare magnitude across categories — as column
 
 ---
 
-<!-- @meta{layout=cards-grid, class=claim-hero, footer=Anti-patterns · bar · 1 of 2} -->
+<!-- @meta{cards-grid, class=claim-hero, footer=Anti-patterns · bar · 1 of 2} -->
 
 ## When NOT to reach for bar.
 
@@ -147,7 +147,7 @@ Bars from a zero baseline that compare magnitude across categories — as column
 
 ---
 
-<!-- @meta{layout=cards-grid, class=claim-hero, footer=Anti-patterns · bar · 2 of 2} -->
+<!-- @meta{cards-grid, class=claim-hero, footer=Anti-patterns · bar · 2 of 2} -->
 
 ## When NOT to reach for bar.
 
@@ -158,7 +158,7 @@ Bars from a zero baseline that compare magnitude across categories — as column
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

@@ -61,9 +61,12 @@ describe('the generated registries on a multi-plugin tree', () => {
     // shared record reader (lib/core/meta-door.mjs), which needs the vocabulary, the internal form, the fence scan and
     // Segno (resolved through the repo's node_modules). meta-keys.mjs reads a directive's scalar value through
     // directive-scalar.mjs.
-    for (const f of ['meta-door.mjs', 'meta-internal.mjs', 'meta-memo.mjs', 'meta-keys.mjs', 'directive-scalar.mjs', 'fence-ranges.mjs', 'fence-opener.js']) {
+    // The door reads a bare layout word as the layout (LFM §2.3), so it reads the layout names, from the stage catalog.
+    for (const f of ['meta-door.mjs', 'meta-internal.mjs', 'meta-memo.mjs', 'meta-keys.mjs', 'directive-scalar.mjs', 'fence-ranges.mjs', 'fence-opener.js', 'layout-names.mjs']) {
       fs.copyFileSync(path.join(ROOT, 'lib/core', f), path.join(root, 'lib/core', f));
     }
+    fs.mkdirSync(path.join(root, 'lib/forms/cell/masthead'), { recursive: true });
+    fs.copyFileSync(path.join(ROOT, 'lib/forms/cell/masthead/stage-catalog.generated.js'), path.join(root, 'lib/forms/cell/masthead/stage-catalog.generated.js'));
     fs.copyFileSync(path.join(ROOT, 'lib/plugins/meta.generated.mjs'), path.join(root, 'lib/plugins/meta.generated.mjs'));
     fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(root, 'node_modules'), 'dir');
 

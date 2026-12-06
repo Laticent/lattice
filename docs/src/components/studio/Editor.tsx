@@ -47,9 +47,11 @@ let keepInkTooltip: ((tr: Transaction, from: number, to: number) => boolean | nu
 // #562 inline validation (underline + Quick fix). Degrades to a <textarea> if
 // CodeMirror can't construct (e.g. jsdom), so it never breaks tests.
 
-// The slide's component is the first word of its record's layout (`<!-- @meta{layout=kpi, …} -->`): since the cut an old
-// `<!-- _class: kpi -->` comment sets nothing (record note §15), and the lint core names it with its own fix.
-const CLASS_RE = /<!--\s*@meta\{\s*(?:layout|class)\s*=\s*"?([A-Za-z0-9-]+)/g;
+// The slide's component is the record's first item when that names the layout: the bare word (`<!-- @meta{kpi, …} -->`,
+// LFM §2.3), `layout=kpi`, or the first word of `class=`. A field (`footer=…`) and a flag (`build`, `carry`, …) are not
+// a component. Since the cut an old `<!-- _class: kpi -->` comment sets nothing (record note §15), and the lint core
+// names it with its own fix.
+const CLASS_RE = /<!--\s*@meta\{\s*(?:(?:layout|class)\s*=\s*"?)?(?!(?:carry|hide|build|debug|lens|stress-slide)(?![A-Za-z0-9-]))([A-Za-z0-9-]+)(?![A-Za-z0-9-]*\s*=)/g;
 
 // The "did you mean" for an unknown component: the known name sharing the longest
 // prefix, else one that is a prefix of the typo, else `kpi`. Shared by the inline

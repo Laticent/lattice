@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · citation-card"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # citation-card
 
@@ -15,7 +15,7 @@ Single authoritative reference — heading + citation + verbatim quote + plain-E
 
 ---
 
-<!-- @meta{layout=citation-card, footer=Default · citation-card} -->
+<!-- @meta{citation-card, footer=Default · citation-card} -->
 
 ## The card quotes the law verbatim, cited.
 
@@ -30,7 +30,7 @@ Single authoritative reference — heading + citation + verbatim quote + plain-E
 
 ---
 
-<!-- @meta{layout=citation-card, class=pull-quote, footer="pull-quote · citation-card pull-quote — The operative phrase, lifted."} -->
+<!-- @meta{citation-card, class=pull-quote, footer="pull-quote · citation-card pull-quote — The operative phrase, lifted."} -->
 
 ## pull-quote lifts the operative phrase.
 
@@ -44,7 +44,7 @@ Single authoritative reference — heading + citation + verbatim quote + plain-E
 
 ---
 
-<!-- @meta{layout=citation-card, class=split, footer="split · citation-card split — Quote beside plain reading."} -->
+<!-- @meta{citation-card, class=split, footer="split · citation-card split — Quote beside plain reading."} -->
 
 ## split pairs the quote with its plain reading.
 
@@ -58,7 +58,7 @@ Single authoritative reference — heading + citation + verbatim quote + plain-E
 
 ---
 
-<!-- @meta{layout=citation-card, class=margin, footer="margin · citation-card margin — The cite in the gutter."} -->
+<!-- @meta{citation-card, class=margin, footer="margin · citation-card margin — The cite in the gutter."} -->
 
 ## margin hangs the cite in the gutter.
 
@@ -72,7 +72,7 @@ Single authoritative reference — heading + citation + verbatim quote + plain-E
 
 ---
 
-<!-- @meta{layout=citation-card, class=triptych, footer="triptych · citation-card triptych — Three authorities abreast."} -->
+<!-- @meta{citation-card, class=triptych, footer="triptych · citation-card triptych — Three authorities abreast."} -->
 
 ## triptych sets three authorities abreast.
 
@@ -88,7 +88,7 @@ Single authoritative reference — heading + citation + verbatim quote + plain-E
 
 ---
 
-<!-- @meta{layout=citation-card, footer="Stress test · citation-card — The longest quotable block."} -->
+<!-- @meta{citation-card, footer="Stress test · citation-card — The longest quotable block."} -->
 <!-- @meta{stress-slide} -->
 
 ## The longest quote one card should carry.
@@ -102,7 +102,7 @@ Single authoritative reference — heading + citation + verbatim quote + plain-E
 
 ---
 
-<!-- @meta{layout=citation-card, class=dark, footer=Composition: dark · citation-card dark} -->
+<!-- @meta{citation-card, class=dark, footer=Composition: dark · citation-card dark} -->
 
 ## The card quotes the law verbatim, cited.
 
@@ -117,7 +117,7 @@ Single authoritative reference — heading + citation + verbatim quote + plain-E
 
 ---
 
-<!-- @meta{layout=citation-card, class=compact, footer=Composition: compact · citation-card compact} -->
+<!-- @meta{citation-card, class=compact, footer=Composition: compact · citation-card compact} -->
 
 ## The card quotes the law verbatim, cited.
 
@@ -132,7 +132,7 @@ Single authoritative reference — heading + citation + verbatim quote + plain-E
 
 ---
 
-<!-- @meta{layout=citation-card, class=accent, footer=Composition: accent · citation-card accent} -->
+<!-- @meta{citation-card, class=accent, footer=Composition: accent · citation-card accent} -->
 
 ## The card quotes the law verbatim, cited.
 
@@ -147,7 +147,7 @@ Single authoritative reference — heading + citation + verbatim quote + plain-E
 
 ---
 
-<!-- @meta{layout=cards-grid, class=claim-hero, footer=Anti-patterns · citation-card · 1 of 2} -->
+<!-- @meta{cards-grid, class=claim-hero, footer=Anti-patterns · citation-card · 1 of 2} -->
 
 ## When NOT to reach for citation-card.
 
@@ -158,7 +158,7 @@ Single authoritative reference — heading + citation + verbatim quote + plain-E
 
 ---
 
-<!-- @meta{layout=cards-grid, class=claim-hero, footer=Anti-patterns · citation-card · 2 of 2} -->
+<!-- @meta{cards-grid, class=claim-hero, footer=Anti-patterns · citation-card · 2 of 2} -->
 
 ## When NOT to reach for citation-card.
 
@@ -169,7 +169,7 @@ Single authoritative reference — heading + citation + verbatim quote + plain-E
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

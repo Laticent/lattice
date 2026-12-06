@@ -25,7 +25,7 @@ const SOURCES = [
 
 const teaches = (text) => text.includes('@meta{');
 
-test('every kit file that teaches the record keeps @meta{layout= after a comment strip', async () => {
+test('every kit file that teaches the record keeps @meta{ after a comment strip', async () => {
 	const { buildKit, stripComments } = await kit();
 	const files = await buildKit();
 	const lost = [];
@@ -35,7 +35,7 @@ test('every kit file that teaches the record keeps @meta{layout= after a comment
 		const text = body.toString('utf8');
 		if (!teaches(text)) continue;
 		taught++;
-		if (!stripComments(text).includes('@meta{layout=')) lost.push(name);
+		if (!stripComments(text).includes('@meta{')) lost.push(name);
 	}
 	assert.ok(taught > 100, `expected the kit to teach the record in over 100 files, found ${taught}`);
 	assert.deepEqual(lost, [], `${lost.length} kit files lose the record when comments are stripped`);
@@ -45,7 +45,7 @@ test('the hand-written skills and AGENTS.md keep @meta{layout= after a comment s
 	const { stripComments } = await kit();
 	const lost = SOURCES.filter((f) => {
 		const text = fs.readFileSync(path.join(ROOT, f), 'utf8');
-		return teaches(text) && !stripComments(text).includes('@meta{layout=');
+		return teaches(text) && !stripComments(text).includes('@meta{');
 	});
 	assert.deepEqual(lost, []);
 });
@@ -53,14 +53,14 @@ test('the hand-written skills and AGENTS.md keep @meta{layout= after a comment s
 test('withPlainRecord places the line by shape and leaves a file that already names it', async () => {
 	const { withPlainRecord } = await kit();
 	const fenced = '```md\n<!-- @meta{layout=title} -->\n```\n';
-	assert.match(withPlainRecord(`# agenda\n\n${fenced}`), /^# agenda\n\nEach slide opens with its record, `@meta\{layout=NAME\}`/);
+	assert.match(withPlainRecord(`# agenda\n\n${fenced}`), /^# agenda\n\nEach slide opens with its record, `@meta\{NAME\}`/);
 	// A skill: after its H1, so a loader that drops the front matter still opens the body on it.
 	assert.match(withPlainRecord(`---\nname: deck\n---\n# Skill\n${fenced}`), /^---\nname: deck\n---\n# Skill\n\nEach slide opens/);
 	assert.match(withPlainRecord(`---\nname: deck\n---\n${fenced}`), /^---\nname: deck\n---\n\nEach slide opens/);
 	// A deck takes a YAML comment, which no slide renders, and a CRLF fence is still a fence (#1349).
-	assert.match(withPlainRecord('---\r\ntheme: indaco\r\n---\r\n<!-- @meta{layout=title} -->\r\n# Hi\r\n'), /^---\r\n# Each slide opens with its record, @meta\{layout=NAME\}, written inside an HTML comment\.\ntheme: indaco/);
+	assert.match(withPlainRecord('---\r\ntheme: indaco\r\n---\r\n<!-- @meta{layout=title} -->\r\n# Hi\r\n'), /^---\r\n# Each slide opens with its record, @meta\{NAME\}, written inside an HTML comment\.\ntheme: indaco/);
 	assert.match(withPlainRecord(`You author decks.\n\n${fenced}`), /^You author decks\.\n\nEach slide opens/);
-	const named = `# x\n\nWrite \`@meta{layout=NAME}\`.\n${fenced}`;
+	const named = `# x\n\nWrite \`@meta{NAME}\`.\n${fenced}`;
 	assert.equal(withPlainRecord(named), named);
 	assert.equal(withPlainRecord('# no record here\n'), '# no record here\n');
 });
@@ -101,8 +101,8 @@ test('every example deck has a byte-identical .txt twin that keeps its records t
 		const twin = files.get(deck.replace(/\.md$/, '.txt'));
 		assert.ok(twin, `${deck} has no .txt twin`);
 		assert.ok(twin.equals(files.get(deck)), `${deck}'s .txt twin is not byte-identical`);
-		assert.ok(twin.toString('utf8').includes('<!-- @meta{layout='), `${deck}'s twin shows the record as written`);
-		assert.ok(!preview(files.get(deck).toString('utf8')).includes('@meta{layout='), `${deck} previewed: the case the twin covers`);
+		assert.ok(twin.toString('utf8').includes('<!-- @meta{'), `${deck}'s twin shows the record as written`);
+		assert.ok(!preview(files.get(deck).toString('utf8')).includes('@meta{'), `${deck} previewed: the case the twin covers`);
 	}
 });
 

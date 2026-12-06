@@ -55,7 +55,7 @@ Under a variant, a slot changes shape:
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=statute-stack} -->
+<!-- @meta{statute-stack} -->
 
 ## Jurisdiction comparison framing the three obligations.
 
@@ -95,7 +95,7 @@ Under a variant, a slot changes shape:
 Ordered by supremacy.
 
 ```markdown
-<!-- @meta{layout=statute-stack, class=hierarchy} -->
+<!-- @meta{statute-stack, class=hierarchy} -->
 
 ## hierarchy orders the stack by supremacy.
 
@@ -112,7 +112,7 @@ Ordered by supremacy.
 Full-width strips.
 
 ```markdown
-<!-- @meta{layout=statute-stack, class=bands} -->
+<!-- @meta{statute-stack, class=bands} -->
 
 ## bands strips each jurisdiction full-width.
 
@@ -129,7 +129,7 @@ Full-width strips.
 Which law yields.
 
 ```markdown
-<!-- @meta{layout=statute-stack, class=preemption} -->
+<!-- @meta{statute-stack, class=preemption} -->
 
 ## preemption marks which law yields.
 
@@ -146,7 +146,7 @@ Which law yields.
 One column stack.
 
 ```markdown
-<!-- @meta{layout=statute-stack, class=lane} -->
+<!-- @meta{statute-stack, class=lane} -->
 
 ## lane runs the stack in one column.
 

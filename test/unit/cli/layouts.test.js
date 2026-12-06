@@ -142,7 +142,7 @@ describe('lattice layouts skeleton', () => {
       assert.equal(code, 0, m.name);
       assert.equal(stderr, '', m.name);
       assert.equal(stdout, m.skeleton.endsWith('\n') ? m.skeleton : `${m.skeleton}\n`, m.name);
-      assert.match(stdout, new RegExp(`<!-- @meta\\{layout=${m.name}[,}]`), `${m.name}: no @meta record`);
+      assert.match(stdout, new RegExp(`<!-- @meta\\{${m.name}[,}]`), `${m.name}: no @meta record`);
     }
   });
 

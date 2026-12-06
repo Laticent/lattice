@@ -43,7 +43,7 @@ Use for completion reports, readiness audits, or pre-flight checks. State marker
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=checklist} -->
+<!-- @meta{checklist} -->
 
 ## Pre-launch readiness.
 

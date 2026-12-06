@@ -121,7 +121,7 @@ export function slideSkeleton({ label, description, art, spec, caption }: Skelet
 	const copy = reinstance(art, spec);
 	const poster = oneLine(labelArt(copy.art, heading, description));
 	const fence = JSON.stringify(copy.spec, null, 2);
-	const lines = ['<!-- @meta{layout=scene} -->', '', `## ${heading}`, ''];
+	const lines = ['<!-- @meta{scene} -->', '', `## ${heading}`, ''];
 	if (caption) lines.push(oneLineText(caption), '');
 	lines.push(poster, '', '```anima', fence, '```', '');
 	return lines.join('\n');

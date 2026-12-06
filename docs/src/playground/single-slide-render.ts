@@ -572,7 +572,7 @@ function narrowToSlide(html: string, index: number, slideCount?: number, deck = 
 	return out + html.slice(pos);
 }
 
-/** Each slide RECORD in the text (`<!-- @meta{layout=divider} -->`, `<!-- {…} -->`), read through the shared door: its
+/** Each slide RECORD in the text (`<!-- @meta{divider} -->`, `<!-- {…} -->`), read through the shared door: its
  *  class words (`readRecord` folds `layout`, `variant`, `universal` and `modifiers` into `class`) and whether it carries.
  *  Raw on purpose, like the `_class` probes below: a record in code or prose still counts, which costs one whole-deck
  *  render, and a miss would preview a wrong slide. But only the CLASS is read: a footer, a note or an alt text that says
@@ -739,7 +739,7 @@ export const DECK_DERIVED_FACTS: ReadonlyArray<{
 		probes: [
 			/^\s*class\s*:[^\n]*\b(?:proof|capstone)\b/m, // front matter (an old `_class` comment sets nothing since the cut)
 		],
-		// A slide record (`<!-- @meta{layout=split-panel, class=proof} -->`), by its class words only.
+		// A slide record (`<!-- @meta{split-panel, class=proof} -->`), by its class words only.
 		test: (deck) => slideRecords(deck).some((r) => r.words.has('proof') || r.words.has('capstone')),
 	},
 ];

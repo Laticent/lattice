@@ -1435,8 +1435,8 @@ writes them into `<name>.docs.md`. `check-discovery.mjs` fails the build when a 
 visible text is missing any of them (`docs/scripts/component-contract.mjs`).
 
 **A sentence that defines a directive names it without comment syntax too.** Indexers and AI tools
-that strip HTML comments delete `<!-- @meta{layout=NAME} -->` even from inline code, so a defining
-sentence also writes the record as `@meta{layout=NAME}`. The authoring guide, getting started and
+that strip HTML comments delete `<!-- @meta{NAME} -->` even from inline code, so a defining
+sentence also writes the record as `@meta{NAME}`. The authoring guide, getting started and
 the LFM spec intro do; `docs/scripts/directive-plain-words.test.mjs` strips their comments and fails
 when a defining sentence loses the name. The agent kits have the same exposure (#3736).
 
@@ -1451,7 +1451,7 @@ outside `render/lattice-export-to-marp.md`, and on a `start.md` over 990 o200k t
 (`START_TOKEN_MAX`: the owner's 1,500 on Claude's count, at the measured 1.51× ratio); `tools/agent-pack-eval.mjs`
 (nightly) has a model write decks from `start.md` alone. Why: `engineering/decisions/2026-11-17-agent-pack.md`.
 Every kit file that teaches the slide record also names it in plain words, so a reader that strips
-HTML comments (a Markdown preview, a chat upload, a RAG loader) still sees `@meta{layout=NAME}`:
+HTML comments (a Markdown preview, a chat upload, a RAG loader) still sees `@meta{NAME}`:
 `withPlainRecord` in the generator adds one line where a file names it only inside comments, as a
 YAML comment in an example deck's front matter (a preview drops that, so each example deck also ships a
 byte-identical `.txt` twin that a preview shows as written), and `test/unit/tools/agent-kit-plain-record.test.js`

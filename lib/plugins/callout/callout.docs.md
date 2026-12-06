@@ -5,7 +5,7 @@ marker on the mark and the note under the figure (the heatmap and the pie may al
 what each color means, is the legend plugin's (`legend.docs.md`).
 
 ```markdown
-<!-- @meta{layout=heatmap} -->
+<!-- @meta{heatmap} -->
 
 ## Retention decays fastest in month two.
 

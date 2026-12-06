@@ -53,7 +53,7 @@ describe('llmsTxt', () => {
 		expect(txt).toContain('The agent pack below describes engine 9.8.7.');
 		expect(txt).toContain('(https://lattice.style/agents/start.md)');
 		expect(txt).toContain('(https://lattice.style/agents/layouts.md)');
-		expect(txt).toContain('`<!-- @meta{layout=NAME} -->`');
+		expect(txt).toContain('`<!-- @meta{NAME} -->`');
 		expect(llmsTxt({ site: SITE })).not.toContain('describes engine');
 	});
 });

@@ -259,7 +259,7 @@ export function llmsTxt({ site, version }) {
 	const out = [
 		'# Lattice',
 		'',
-		'> A slide-deck engine that renders boardroom-ready PDF, PPTX and HTML decks from plain Markdown. Each slide picks a layout with `<!-- @meta{layout=NAME} -->`; a theme supplies the palette. Open source (AGPL-3.0), runs offline.',
+		'> A slide-deck engine that renders boardroom-ready PDF, PPTX and HTML decks from plain Markdown. Each slide picks a layout with `<!-- @meta{NAME} -->`; a theme supplies the palette. Open source (AGPL-3.0), runs offline.',
 		'',
 		...(version ? [`The agent pack below describes engine ${version}.`, ''] : []),
 		'To write a deck, read /agents/start.md first, then /agents/layouts.md or the file for each layout you use. Everything an agent needs is on this domain, in plain Markdown.',

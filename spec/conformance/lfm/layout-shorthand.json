@@ -1,0 +1,32 @@
+{
+ "title": "A bare record word that names a layout is the layout; every other item keeps its meaning",
+ "spec": "LFM-1.0",
+ "section": "2.3",
+ "rows": [
+  { "name": "the short form names the layout", "source": "<!-- @meta{title} -->\n\n# Q3 review\n",
+    "L0": { "visible": ["Q3 review"], "hidden": ["@meta"] },
+    "L1": { "slides": [{ "component": "title", "modifiers": [] }] },
+    "L2": { "findings": [] } },
+  { "name": "the short form with more fields", "source": "<!-- @meta{title, class=dark} -->\n\n# Q3 review\n",
+    "L1": { "slides": [{ "component": "title", "modifiers": ["dark"] }] },
+    "L2": { "findings": [] } },
+  { "name": "the long form reads the same", "source": "<!-- @meta{layout=title, class=dark} -->\n\n# Q3 review\n",
+    "L1": { "slides": [{ "component": "title", "modifiers": ["dark"] }] },
+    "L2": { "findings": [] } },
+  { "name": "the layout word may sit anywhere in the record", "source": "<!-- @meta{footer=\"Q3\", class=dark, title} -->\n\n# Q3 review\n",
+    "L1": { "slides": [{ "component": "title", "modifiers": ["dark"] }] },
+    "L2": { "findings": [] } },
+  { "name": "a flag keeps its meaning beside the layout word", "source": "<!-- @meta{build, title} -->\n\n# Q3 review\n",
+    "L1": { "slides": [{ "component": "title", "modifiers": [] }] },
+    "L2": { "findings": [] } },
+  { "name": "a name=value item is always a field, never the layout", "source": "<!-- @meta{title=\"Q3\"} -->\n\n## Revenue\n",
+    "L1": { "slides": [{ "component": null }] },
+    "L2": { "findings": [{ "rule": "meta-record", "severity": "error", "slide": 1 }] } },
+  { "name": "two layout words: an error, and the last one wins", "source": "<!-- @meta{title, closing} -->\n\n# Thanks\n",
+    "L1": { "slides": [{ "component": "closing" }] },
+    "L2": { "findings": [{ "rule": "meta-record", "severity": "error", "slide": 1 }] } },
+  { "name": "a layout word and layout=: an error, and the last one wins", "source": "<!-- @meta{title, layout=closing} -->\n\n# Thanks\n",
+    "L1": { "slides": [{ "component": "closing" }] },
+    "L2": { "findings": [{ "rule": "meta-record", "severity": "error", "slide": 1 }] } }
+ ]
+}

@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · pricing"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # pricing
 
@@ -15,7 +15,7 @@ Side-by-side plan tiers with prices, feature checklists, and one recommended col
 
 ---
 
-<!-- @meta{layout=pricing, footer=Default · pricing} -->
+<!-- @meta{pricing, footer=Default · pricing} -->
 
 ## Three tiers, one recommended column.
 
@@ -38,7 +38,7 @@ Side-by-side plan tiers with prices, feature checklists, and one recommended col
 
 ---
 
-<!-- @meta{layout=pricing, class=two, footer="two · pricing two — A pair of plans, head to head."} -->
+<!-- @meta{pricing, class=two, footer="two · pricing two — A pair of plans, head to head."} -->
 
 ## two sets a pair of plans head to head.
 
@@ -54,7 +54,7 @@ Side-by-side plan tiers with prices, feature checklists, and one recommended col
 
 ---
 
-<!-- @meta{layout=pricing, class=four compact, footer="four · pricing four — The whole ladder, compact."} -->
+<!-- @meta{pricing, class=four compact, footer="four · pricing four — The whole ladder, compact."} -->
 
 ## four compact fits the whole ladder.
 
@@ -78,7 +78,7 @@ Side-by-side plan tiers with prices, feature checklists, and one recommended col
 
 ---
 
-<!-- @meta{layout=pricing, class=four, footer="Stress test · pricing — Four tiers, five feature rows each — the ceiling on both axes."} -->
+<!-- @meta{pricing, class=four, footer="Stress test · pricing — Four tiers, five feature rows each — the ceiling on both axes."} -->
 <!-- @meta{stress-slide} -->
 
 ## Four tiers at five feature rows each is the ceiling.
@@ -115,7 +115,7 @@ Side-by-side plan tiers with prices, feature checklists, and one recommended col
 
 ---
 
-<!-- @meta{layout=pricing, class=dark, footer=Composition: dark · pricing dark} -->
+<!-- @meta{pricing, class=dark, footer=Composition: dark · pricing dark} -->
 
 ## Three tiers, one recommended column.
 
@@ -138,7 +138,7 @@ Side-by-side plan tiers with prices, feature checklists, and one recommended col
 
 ---
 
-<!-- @meta{layout=pricing, class=compact, footer=Composition: compact · pricing compact} -->
+<!-- @meta{pricing, class=compact, footer=Composition: compact · pricing compact} -->
 
 ## Three tiers, one recommended column.
 
@@ -161,7 +161,7 @@ Side-by-side plan tiers with prices, feature checklists, and one recommended col
 
 ---
 
-<!-- @meta{layout=cards-grid, class=claim-hero, footer=Anti-patterns · pricing · 1 of 2} -->
+<!-- @meta{cards-grid, class=claim-hero, footer=Anti-patterns · pricing · 1 of 2} -->
 
 ## When NOT to reach for pricing.
 
@@ -172,7 +172,7 @@ Side-by-side plan tiers with prices, feature checklists, and one recommended col
 
 ---
 
-<!-- @meta{layout=cards-grid, class=claim-hero, footer=Anti-patterns · pricing · 2 of 2} -->
+<!-- @meta{cards-grid, class=claim-hero, footer=Anti-patterns · pricing · 2 of 2} -->
 
 ## When NOT to reach for pricing.
 
@@ -183,7 +183,7 @@ Side-by-side plan tiers with prices, feature checklists, and one recommended col
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

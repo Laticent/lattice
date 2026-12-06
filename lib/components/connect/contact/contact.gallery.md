@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · contact"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # contact
 
@@ -15,7 +15,7 @@ An identity card that encodes a vCard: name, title and contact lines beside a QR
 
 ---
 
-<!-- @meta{layout=contact, footer=Default · contact} -->
+<!-- @meta{contact, footer=Default · contact} -->
 
 - Ada Slide `name`
 - One scan saves the speaker `title`
@@ -27,7 +27,7 @@ An identity card that encodes a vCard: name, title and contact lines beside a QR
 
 ---
 
-<!-- @meta{layout=contact, class=dark, footer=Composition: dark · contact dark} -->
+<!-- @meta{contact, class=dark, footer=Composition: dark · contact dark} -->
 
 - Ada Slide `name`
 - One scan saves the speaker `title`
@@ -39,7 +39,7 @@ An identity card that encodes a vCard: name, title and contact lines beside a QR
 
 ---
 
-<!-- @meta{layout=contact, class=accent, footer=Composition: accent · contact accent} -->
+<!-- @meta{contact, class=accent, footer=Composition: accent · contact accent} -->
 
 - Ada Slide `name`
 - One scan saves the speaker `title`
@@ -51,7 +51,7 @@ An identity card that encodes a vCard: name, title and contact lines beside a QR
 
 ---
 
-<!-- @meta{layout=cards-grid, class=claim-hero, footer=Anti-patterns · contact} -->
+<!-- @meta{cards-grid, class=claim-hero, footer=Anti-patterns · contact} -->
 
 ## When NOT to reach for contact.
 
@@ -62,7 +62,7 @@ An identity card that encodes a vCard: name, title and contact lines beside a QR
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

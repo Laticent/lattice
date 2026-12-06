@@ -1,4 +1,4 @@
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # Data visualization
 
@@ -9,7 +9,7 @@ Every chart component in one deck — the full charting surface.
 
 ---
 
-<!-- @meta{layout=bar, footer=bar · data-viz gallery} -->
+<!-- @meta{bar, footer=bar · data-viz gallery} -->
 
 `Revenue · FY26`
 
@@ -23,7 +23,7 @@ Every chart component in one deck — the full charting surface.
 
 ---
 
-<!-- @meta{layout=bullet, footer=bullet · data-viz gallery} -->
+<!-- @meta{bullet, footer=bullet · data-viz gallery} -->
 
 `Q3 2026 · commercial plan`
 
@@ -37,7 +37,7 @@ Every chart component in one deck — the full charting surface.
 
 ---
 
-<!-- @meta{layout=ep-curve, footer=ep-curve · data-viz gallery} -->
+<!-- @meta{ep-curve, footer=ep-curve · data-viz gallery} -->
 
 `[{Return period}, {Loss}]`
 
@@ -58,7 +58,7 @@ Every chart component in one deck — the full charting surface.
 
 ---
 
-<!-- @meta{layout=flowchart, footer=flowchart · data-viz gallery} -->
+<!-- @meta{flowchart, footer=flowchart · data-viz gallery} -->
 
 `Incident response`
 
@@ -77,7 +77,7 @@ Every chart component in one deck — the full charting surface.
 
 ---
 
-<!-- @meta{layout=funnel, footer=funnel · data-viz gallery} -->
+<!-- @meta{funnel, footer=funnel · data-viz gallery} -->
 
 ## The funnel narrows; the width is the story.
 
@@ -91,7 +91,7 @@ Every chart component in one deck — the full charting surface.
 
 ---
 
-<!-- @meta{layout=gantt, footer=gantt · data-viz gallery} -->
+<!-- @meta{gantt, footer=gantt · data-viz gallery} -->
 
 `[{Timeline, 2026 Q1 .. 2026 Q4, today=Q3}]`
 
@@ -112,7 +112,7 @@ Bars are spans, diamonds are moments, color is status, and tasks that run at the
 
 ---
 
-<!-- @meta{layout=heatmap, footer=heatmap · data-viz gallery} -->
+<!-- @meta{heatmap, footer=heatmap · data-viz gallery} -->
 
 `Retention · 2026 cohorts`
 
@@ -127,7 +127,7 @@ Bars are spans, diamonds are moments, color is status, and tasks that run at the
 
 ---
 
-<!-- @meta{layout=histogram, footer=histogram · data-viz gallery} -->
+<!-- @meta{histogram, footer=histogram · data-viz gallery} -->
 
 `[{Annual loss, $1M..$250M, log}, {Share of years}]`
 
@@ -140,7 +140,7 @@ Bars are spans, diamonds are moments, color is status, and tasks that run at the
 
 ---
 
-<!-- @meta{layout=hub-spoke, footer=hub-spoke · data-viz gallery} -->
+<!-- @meta{hub-spoke, footer=hub-spoke · data-viz gallery} -->
 
 `Transformation program · Workstream status · Q3`
 
@@ -159,7 +159,7 @@ Bars are spans, diamonds are moments, color is status, and tasks that run at the
 
 ---
 
-<!-- @meta{layout=journey, footer=journey · data-viz gallery} -->
+<!-- @meta{journey, footer=journey · data-viz gallery} -->
 
 ## The journey scores each stage of the path.
 
@@ -176,7 +176,7 @@ Bars are spans, diamonds are moments, color is status, and tasks that run at the
 
 ---
 
-<!-- @meta{layout=kanban, footer=kanban · data-viz gallery} -->
+<!-- @meta{kanban, footer=kanban · data-viz gallery} -->
 
 `chart · kanban`
 
@@ -193,7 +193,7 @@ Bars are spans, diamonds are moments, color is status, and tasks that run at the
 
 ---
 
-<!-- @meta{layout=line, footer=line · data-viz gallery} -->
+<!-- @meta{line, footer=line · data-viz gallery} -->
 
 ## Services grew into the gap enterprise left.
 
@@ -224,7 +224,7 @@ Bars are spans, diamonds are moments, color is status, and tasks that run at the
 
 ---
 
-<!-- @meta{layout=map, footer=map · data-viz gallery} -->
+<!-- @meta{map, footer=map · data-viz gallery} -->
 
 ## The map fills regions by value.
 
@@ -241,7 +241,7 @@ Bars are spans, diamonds are moments, color is status, and tasks that run at the
 
 ---
 
-<!-- @meta{layout=matrix-grid, footer=matrix-grid · data-viz gallery} -->
+<!-- @meta{matrix-grid, footer=matrix-grid · data-viz gallery} -->
 
 ## Your level is a cell, not a rung.
 
@@ -262,7 +262,7 @@ Illustrative — placements vary by company.
 
 ---
 
-<!-- @meta{layout=piechart, footer=piechart · data-viz gallery} -->
+<!-- @meta{piechart, footer=piechart · data-viz gallery} -->
 
 `H1 2026 · 1,840 person-hours`
 
@@ -280,7 +280,7 @@ Nearly half went to producing decks; the deciding itself was the smallest slice.
 
 ---
 
-<!-- @meta{layout=progress, footer=progress · data-viz gallery} -->
+<!-- @meta{progress, footer=progress · data-viz gallery} -->
 
 `H1 2026 · Phase 1 readiness`
 
@@ -296,7 +296,7 @@ Snapshot at 14:00 UTC. Status pills reflect the most optimistic reading of the a
 
 ---
 
-<!-- @meta{layout=quadrant, footer=quadrant · data-viz gallery} -->
+<!-- @meta{quadrant, footer=quadrant · data-viz gallery} -->
 
 `[{Effort, 0..10}, {Reach, 0..100}]`
 
@@ -321,7 +321,7 @@ Effort in analyst-weeks; reach as the percent of teams that would adopt it, opti
 
 ---
 
-<!-- @meta{layout=radar, footer=radar · data-viz gallery} -->
+<!-- @meta{radar, footer=radar · data-viz gallery} -->
 
 `[{Scale, 0..10}]`
 
@@ -350,7 +350,7 @@ Effort in analyst-weeks; reach as the percent of teams that would adopt it, opti
 
 ---
 
-<!-- @meta{layout=risk-matrix, footer=risk-matrix · data-viz gallery} -->
+<!-- @meta{risk-matrix, footer=risk-matrix · data-viz gallery} -->
 
 `Enterprise risk register · Q4 2026`
 
@@ -365,7 +365,7 @@ Effort in analyst-weeks; reach as the percent of teams that would adopt it, opti
 
 ---
 
-<!-- @meta{layout=roadmap, footer=roadmap · data-viz gallery} -->
+<!-- @meta{roadmap, footer=roadmap · data-viz gallery} -->
 
 `H2 2026 · Rollout plan`
 
@@ -379,7 +379,7 @@ Effort in analyst-weeks; reach as the percent of teams that would adopt it, opti
 
 ---
 
-<!-- @meta{layout=scatter, footer=scatter · data-viz gallery} -->
+<!-- @meta{scatter, footer=scatter · data-viz gallery} -->
 
 `[Annual cost, Teams adopting]`
 
@@ -398,7 +398,7 @@ Cost is the renewal we signed; adoption is the share of teams with a weekly acti
 
 ---
 
-<!-- @meta{layout=slope, footer=slope · data-viz gallery} -->
+<!-- @meta{slope, footer=slope · data-viz gallery} -->
 
 ## Kestrel took the lead; Northwind gave it up.
 
@@ -420,7 +420,7 @@ Cost is the renewal we signed; adoption is the share of teams with a weekly acti
 
 ---
 
-<!-- @meta{layout=stacked-bar, footer=stacked-bar · data-viz gallery} -->
+<!-- @meta{stacked-bar, footer=stacked-bar · data-viz gallery} -->
 
 ## Each bar is a total; the bands inside it are the mix.
 
@@ -439,7 +439,7 @@ Cost is the renewal we signed; adoption is the share of teams with a weekly acti
 
 ---
 
-<!-- @meta{layout=state-chart, class=lr, footer=state-chart · data-viz gallery} -->
+<!-- @meta{state-chart, class=lr, footer=state-chart · data-viz gallery} -->
 
 `Submission lifecycle`
 
@@ -464,7 +464,7 @@ How a draft moves from author to publication.
 
 ---
 
-<!-- @meta{layout=timeline-list, footer=timeline-list · data-viz gallery} -->
+<!-- @meta{timeline-list, footer=timeline-list · data-viz gallery} -->
 
 `chart · timeline-list`
 
@@ -483,7 +483,7 @@ Four milestones show the shape; the date chips carry the when.
 
 ---
 
-<!-- @meta{layout=tower, footer=tower · data-viz gallery} -->
+<!-- @meta{tower, footer=tower · data-viz gallery} -->
 
 `Property catastrophe program · 2027`
 
@@ -504,7 +504,7 @@ Four milestones show the shape; the date chips carry the when.
 
 ---
 
-<!-- @meta{layout=waterfall, footer=waterfall · data-viz gallery} -->
+<!-- @meta{waterfall, footer=waterfall · data-viz gallery} -->
 
 `FY26 plan · actual`
 
@@ -521,7 +521,7 @@ Four milestones show the shape; the date chips carry the when.
 
 ---
 
-<!-- @meta{layout=word-cloud, footer=word-cloud · data-viz gallery} -->
+<!-- @meta{word-cloud, footer=word-cloud · data-viz gallery} -->
 
 ## Weight is meaning in a word cloud.
 

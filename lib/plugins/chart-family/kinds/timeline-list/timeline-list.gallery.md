@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · timeline-list"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # timeline-list
 
@@ -15,7 +15,7 @@ Date-stamped event list rendered as a horizontal spine — a dot per event with 
 
 ---
 
-<!-- @meta{layout=timeline-list, footer=Default · timeline-list} -->
+<!-- @meta{timeline-list, footer=Default · timeline-list} -->
 
 `chart · timeline-list`
 
@@ -35,7 +35,7 @@ Four milestones show the shape; the date chips carry the when.
 
 ---
 
-<!-- @meta{layout=timeline-list, footer="Stress test · timeline-list — Six milestones at the word ceiling."} -->
+<!-- @meta{timeline-list, footer="Stress test · timeline-list — Six milestones at the word ceiling."} -->
 <!-- @meta{stress-slide} -->
 
 `timeline-list · stress`
@@ -58,7 +58,7 @@ Four milestones show the shape; the date chips carry the when.
 
 ---
 
-<!-- @meta{layout=timeline-list, class=dark, footer=Composition: dark · timeline-list dark} -->
+<!-- @meta{timeline-list, class=dark, footer=Composition: dark · timeline-list dark} -->
 
 `chart · timeline-list`
 
@@ -78,7 +78,7 @@ Four milestones show the shape; the date chips carry the when.
 
 ---
 
-<!-- @meta{layout=timeline-list, class=compact, footer=Composition: compact · timeline-list compact} -->
+<!-- @meta{timeline-list, class=compact, footer=Composition: compact · timeline-list compact} -->
 
 `chart · timeline-list`
 
@@ -98,7 +98,7 @@ Four milestones show the shape; the date chips carry the when.
 
 ---
 
-<!-- @meta{layout=timeline-list, class=accent, footer=Composition: accent · timeline-list accent} -->
+<!-- @meta{timeline-list, class=accent, footer=Composition: accent · timeline-list accent} -->
 
 `chart · timeline-list`
 
@@ -118,7 +118,7 @@ Four milestones show the shape; the date chips carry the when.
 
 ---
 
-<!-- @meta{layout=cards-grid, class=three claim-hero, footer=Anti-patterns · timeline-list} -->
+<!-- @meta{cards-grid, class=three claim-hero, footer=Anti-patterns · timeline-list} -->
 
 ## When NOT to reach for timeline-list.
 
@@ -131,7 +131,7 @@ Four milestones show the shape; the date chips carry the when.
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

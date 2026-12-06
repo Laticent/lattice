@@ -60,7 +60,7 @@ describe('buildLatticePrimer — the authoring dossier', () => {
     const { buildLatticePrimer } = await load();
     const p = buildLatticePrimer(SAMPLE);
     // Variants go in the record's `class=` since writers emit `@meta` (#3433); "append to the class" taught the comment form.
-    assert.match(p, /Variants: banner-tag \(add to `class=`, e\.g\. `@meta\{layout=decision, class=banner-tag\}`\)\./);
+    assert.match(p, /Variants: banner-tag \(add to `class=`, e\.g\. `@meta\{decision, class=banner-tag\}`\)\./);
   });
 
   test('carries real slot contracts but skips generic "Slide heading." slots', async () => {
@@ -81,11 +81,11 @@ describe('buildLatticePrimer — the authoring dossier', () => {
     assert.match(p, /slide title ≤ 10/);
   });
 
-  test('intro instructs exact `@meta{layout=…}` names + skeleton-verbatim, never guess', async () => {
+  test('intro instructs the exact layout name as the record’s first word + skeleton-verbatim, never guess', async () => {
     const { buildLatticePrimer } = await load();
     const p = buildLatticePrimer(SAMPLE);
     assert.match(p, /You know Lattice/);
-    assert.match(p, /exact layout name in `@meta\{layout=…\}`/);
+    assert.match(p, /exact layout name as the record’s first word, `@meta\{NAME\}`/);
     assert.match(p, /never guess/);
   });
 

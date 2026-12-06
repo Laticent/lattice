@@ -177,12 +177,13 @@ test('Ctrl-Space on a blank body line offers what a line starts with, and a `@me
 	await setEditorContent(page, '---\ntitle: Insert\n---\n\n# A heading\n\n');
 	await watchMenuOpen(page);
 	await page.keyboard.press('Control+Space');
-	// The layout insert is the `@meta` record (the one spelling, owner 2026-11-22), first in the list.
-	await expect(menu(page).getByRole('option', { name: /^<!-- @meta\{layout=\} -->/ })).toBeVisible();
+	// The layout insert is the `@meta` record (the one spelling, owner 2026-11-22), first in the list; inside it the
+	// components come first, each written as its bare word (LFM §2.3).
+	await expect(menu(page).getByRole('option', { name: /^<!-- @meta\{\} -->/ })).toBeVisible();
 	await expect(menu(page).getByRole('option', { name: /^<!-- @meta{class=""} -->/ })).toHaveCount(0);
 	await expect(menu(page).getByRole('option', { name: /^<!-- @say\{\} -->/ })).toBeVisible();
 	await acceptCompletion(page);
-	await expect(editorText(page)).toContainText('<!-- @meta{layout=} -->');
+	await expect(editorText(page)).toContainText('<!-- @meta{} -->');
 	// The layout names follow at once, with the caret inside the directive.
 	await expect(menu(page).getByRole('option').first()).toBeVisible();
 	await page.keyboard.type('flowch');

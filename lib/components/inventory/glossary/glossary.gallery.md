@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · glossary"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # glossary
 
@@ -15,7 +15,7 @@ Two-column term/definition table with auto-derived alphabetic range pill.
 
 ---
 
-<!-- @meta{layout=glossary, footer=Default · glossary} -->
+<!-- @meta{glossary, footer=Default · glossary} -->
 
 ## Glossary
 
@@ -31,7 +31,7 @@ Two-column term/definition table with auto-derived alphabetic range pill.
 
 ---
 
-<!-- @meta{layout=glossary, footer="Stress test · glossary — Eight terms at the definition ceiling."} -->
+<!-- @meta{glossary, footer="Stress test · glossary — Eight terms at the definition ceiling."} -->
 <!-- @meta{stress-slide} -->
 
 ## Glossary, at capacity
@@ -56,7 +56,7 @@ Two-column term/definition table with auto-derived alphabetic range pill.
 
 ---
 
-<!-- @meta{layout=glossary, class=dark, footer=Composition: dark · glossary dark} -->
+<!-- @meta{glossary, class=dark, footer=Composition: dark · glossary dark} -->
 
 ## Glossary
 
@@ -72,7 +72,7 @@ Two-column term/definition table with auto-derived alphabetic range pill.
 
 ---
 
-<!-- @meta{layout=glossary, class=compact, footer=Composition: compact · glossary compact} -->
+<!-- @meta{glossary, class=compact, footer=Composition: compact · glossary compact} -->
 
 ## Glossary
 
@@ -88,7 +88,7 @@ Two-column term/definition table with auto-derived alphabetic range pill.
 
 ---
 
-<!-- @meta{layout=glossary, class=accent, footer=Composition: accent · glossary accent} -->
+<!-- @meta{glossary, class=accent, footer=Composition: accent · glossary accent} -->
 
 ## Glossary
 
@@ -104,7 +104,7 @@ Two-column term/definition table with auto-derived alphabetic range pill.
 
 ---
 
-<!-- @meta{layout=cards-grid, class=three claim-hero, footer=Anti-patterns · glossary} -->
+<!-- @meta{cards-grid, class=three claim-hero, footer=Anti-patterns · glossary} -->
 
 ## When NOT to reach for glossary.
 
@@ -117,7 +117,7 @@ Two-column term/definition table with auto-derived alphabetic range pill.
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

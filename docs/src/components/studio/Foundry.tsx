@@ -57,7 +57,7 @@ const ESSENTIALS: { key: EssKey; label: string; group: string }[] = [
 	{ key: 'warn', label: 'Warning', group: 'Signals' },
 	{ key: 'fail', label: 'Error', group: 'Signals' },
 ];
-const SPECIMEN = '<!-- @meta{layout=kpi} -->\n\n`Theme · live specimen`\n\n## Your theme, derived & audited\n\n1. 100\n   - Tokens derived\n2. AA\n   - Contrast floor\n3. 10\n   - Colors you picked';
+const SPECIMEN = '<!-- @meta{kpi} -->\n\n`Theme · live specimen`\n\n## Your theme, derived & audited\n\n1. 100\n   - Tokens derived\n2. AA\n   - Contrast floor\n3. 10\n   - Colors you picked';
 
 // Component refine chips — SEMANTIC nudges that re-prompt the model with the CURRENT
 // draft (the Motion faculty's refine, ported). Each applies ONE directed change and
@@ -160,8 +160,8 @@ function bandLabel(token: string): string {
 
 // Live specimens for the canvas — a slide (contract roles), a pie chart (the
 // chart series band) and a Mermaid flow (categorical + diagram band).
-const CHART_SPECIMEN = '<!-- @meta{layout=piechart} -->\n\n`Charts · live band`\n\n## Revenue by segment\n\n- Segment A `20%`\n- Segment B `16%`\n- Segment C `14%`\n- Segment D `12%`\n- Segment E `11%`\n- Segment F `10%`\n- Segment G `9%`\n- Segment H `8%`';
-const DIAGRAM_SPECIMEN = '<!-- @meta{layout=diagram} -->\n\n`Diagrams · live band`\n\n## Flow\n\n```mermaid\nflowchart LR\n  A[Plan] --> B[Build] --> C[Review] --> D[Ship]\n  D -.risk.-> B\n```';
+const CHART_SPECIMEN = '<!-- @meta{piechart} -->\n\n`Charts · live band`\n\n## Revenue by segment\n\n- Segment A `20%`\n- Segment B `16%`\n- Segment C `14%`\n- Segment D `12%`\n- Segment E `11%`\n- Segment F `10%`\n- Segment G `9%`\n- Segment H `8%`';
+const DIAGRAM_SPECIMEN = '<!-- @meta{diagram} -->\n\n`Diagrams · live band`\n\n## Flow\n\n```mermaid\nflowchart LR\n  A[Plan] --> B[Build] --> C[Review] --> D[Ship]\n  D -.risk.-> B\n```';
 // The native color input needs a #rrggbb seed; the swatch background shows the
 // real value (which is always 6-digit hex for a CONTRACT token).
 const normalizeHex = (v: string) => (/^#[0-9a-fA-F]{6}$/.test(v) ? v : '#000000');

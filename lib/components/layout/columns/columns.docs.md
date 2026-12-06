@@ -22,7 +22,7 @@ Use when two components make one point together: a chart and what it means, befo
 ### Common mistakes
 
 - **A `##` inside a pane.** A `##` starts a new slide. Use `###` for a pane's title and `####` for a heading inside a pane.
-- **Naming a component in the layout's class (`@meta{layout=columns, class=bar}`).** Each pane names its own component: `<!-- @meta{pane=bar} -->` above the pane's `###`.
+- **Naming a component in the layout's class (`@meta{columns, class=bar}`).** Each pane names its own component: `<!-- @meta{pane=bar} -->` above the pane's `###`.
 
 ## When to use
 
@@ -40,7 +40,7 @@ Use when two components make one point together: a chart and what it means, befo
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=columns} -->
+<!-- @meta{columns} -->
 
 ## The slide's point, in one line.
 
@@ -62,7 +62,7 @@ Use when two components make one point together: a chart and what it means, befo
 Drops the spine between the panes.
 
 ```markdown
-<!-- @meta{layout=columns, class=ratio-45-55 no-spine} -->
+<!-- @meta{columns, class=ratio-45-55 no-spine} -->
 
 `Support · after the migration`
 

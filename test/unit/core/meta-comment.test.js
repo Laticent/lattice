@@ -1,6 +1,6 @@
 /**
- * lib/core/meta-comment.mjs — the one spelling a writer emits, `<!-- @meta{…} -->` (record note §15), and the typed
- * `layout=` it writes for a class. The byte-identity half: a class written here renders the same `<section>` as the old
+ * lib/core/meta-comment.mjs — the one spelling a writer emits, `<!-- @meta{…} -->` (record note §15), and the layout
+ * it writes for a class: the bare word (`@meta{cards}`, LFM §2.3's short form of `layout=cards`). The byte-identity half: a class written here renders the same `<section>` as the old
  * `<!-- _class: … -->` comment did, for a layout-first class, a modifier-first class and a local component.
  */
 const { test } = require('node:test');
@@ -9,8 +9,12 @@ const { classFields, metaClass, metaComment, metaRecord } = require('../../../li
 const { createEngine } = require('../../../lib/engine');
 
 test('a class is typed the way `lattice migrate meta` types it', () => {
-  assert.equal(metaClass('cards-grid'), '<!-- @meta{layout=cards-grid} -->');
-  assert.equal(metaClass('cards-grid dark compact'), '<!-- @meta{layout=cards-grid, class=dark compact} -->');
+  assert.equal(metaClass('cards-grid'), '<!-- @meta{cards-grid} -->');
+  assert.equal(metaClass('cards-grid dark compact'), '<!-- @meta{cards-grid, class=dark compact} -->');
+  // The short form renders what the long form does (LFM §2.3).
+  const engine = createEngine();
+  const html = (rec) => engine.render(`${rec}\n\n## T\n`).html;
+  assert.equal(html(metaClass('cards-grid dark compact')), html('<!-- @meta{layout=cards-grid, class=dark compact} -->'));
   // A modifier first, a repeated word or a name the catalog does not hold stays `class=`, so the word order is kept.
   assert.equal(metaClass('dark cards-grid'), '<!-- @meta{class=dark cards-grid} -->');
   assert.equal(metaClass('kpi kpi'), '<!-- @meta{class=kpi kpi} -->');
@@ -19,7 +23,7 @@ test('a class is typed the way `lattice migrate meta` types it', () => {
 });
 
 test('fields, flags, carry, quoting and the comment end', () => {
-  assert.equal(metaComment({ class: 'stats', footer: 'Q3, review', build: true, backgroundColor: '#fff' }), '<!-- @meta{layout=stats, footer="Q3, review", build, background-color=#fff} -->');
+  assert.equal(metaComment({ class: 'stats', footer: 'Q3, review', build: true, backgroundColor: '#fff' }), '<!-- @meta{stats, footer="Q3, review", build, background-color=#fff} -->');
   assert.equal(metaComment({ footer: 'x' }, { carry: true }), '<!-- @meta{footer=x, carry} -->');
   assert.equal(metaComment({ footer: 'a\n  b' }), '<!-- @meta{footer=a b} -->');
   // A value never ends the comment: `-->` folds to `->`, as the structured edit folds it, and the record still reads.

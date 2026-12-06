@@ -42,8 +42,8 @@ npx lattice test/integration/baseline-decks/gallery.md gallery.png    # → gall
 ## Render your own deck
 
 A deck is a Markdown file with a small front-matter block selecting a
-palette. Each slide is separated by `---`, and a `@meta{layout=…}` record picks the layout. You
-write the record inside an HTML comment: `<!-- @meta{layout=…} -->`.
+palette. Each slide is separated by `---`, and a `@meta{NAME}` record picks the layout by its name. You
+write the record inside an HTML comment: `<!-- @meta{NAME} -->`.
 
 ```markdown
 ---
@@ -51,7 +51,7 @@ theme: indaco
 pagination: true
 ---
 
-<!-- @meta{layout=title} -->
+<!-- @meta{title} -->
 
 # From Signal to Strategy
 
@@ -61,7 +61,7 @@ A decision framework for product leaders.
 
 ---
 
-<!-- @meta{layout=big-number} -->
+<!-- @meta{big-number} -->
 
 - 38%
   - of pipeline stalls trace to a single approval step.

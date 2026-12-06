@@ -89,7 +89,7 @@ size: hd
 pagination: true
 ---
 
-<!-- @meta{layout=title} -->
+<!-- @meta{title} -->
 
 # ${L}
 
@@ -99,7 +99,7 @@ Every surface this palette touches — type, charts, diagrams, structure.
 
 ---
 
-<!-- @meta{layout=kpi} -->
+<!-- @meta{kpi} -->
 
 \`Highlights · at a glance\`
 
@@ -114,7 +114,7 @@ Every surface this palette touches — type, charts, diagrams, structure.
 
 ---
 
-<!-- @meta{layout=journey} -->
+<!-- @meta{journey} -->
 
 \`Charts · a journey map\`
 
@@ -132,7 +132,7 @@ Every surface this palette touches — type, charts, diagrams, structure.
 
 ---
 
-<!-- @meta{layout=diagram} -->
+<!-- @meta{diagram} -->
 
 \`Diagrams · Mermaid\`
 
@@ -146,7 +146,7 @@ flowchart LR
 
 ---
 
-<!-- @meta{layout=split-panel} -->
+<!-- @meta{split-panel} -->
 
 \`Structure · split panel\`
 
@@ -163,7 +163,7 @@ A framing sentence that sets up the supporting points beside it.
 
 ---
 
-<!-- @meta{layout=closing} -->
+<!-- @meta{closing} -->
 
 ## ${L}, on every surface.
 

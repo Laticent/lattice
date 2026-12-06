@@ -41,7 +41,7 @@ function splitSample(md, name) {
   const value = slideClassValue(first);
   const cls = value ? readMetaField(first, 'class') : null;
   const tokens = value ? value.split(/\s+/).filter(Boolean) : [name];
-  // A record keeps its other fields (`@meta{layout=topic, track="…"}` keeps `track`): only the class fields leave the
+  // A record keeps its other fields (`@meta{topic, track="…"}` keeps `track`): only the class fields leave the
   // body. Dropping the whole record took topic's track rail out of the venue probe after the meta sweep merged them.
   const body = cls?.commentSpan ? first.slice(0, cls.commentSpan[0]) + (cls.record ? withoutClassFields(first.slice(...cls.commentSpan)) : '') + first.slice(cls.commentSpan[1]) : first;
   return { tokens: tokens[0] === name ? tokens.slice(1) : tokens, body: body.trim() };
