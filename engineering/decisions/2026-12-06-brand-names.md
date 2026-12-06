@@ -9,7 +9,6 @@ summary: >
   Lattice the HR platform in search.
 last-updated: 2026-12-06
 companion:
-  - ./2026-09-24-lattice-studio-desktop.md
   - ./2026-07-03-pwa-studio-identity.md
   - ./2026-11-17-site-discovery.md
 ---
@@ -26,20 +25,21 @@ companion:
 | **Lattice Studio Desktop** | The desktop app: Lattice Studio in a Tauri window, built in this repo under `desktop/`. |
 
 "Lattice" on its own stays the short name for the engine in code and engineering docs
-(`lattice.css`, `lib/engine`, the `lattice` command). Text for the public says Lattice Style.
+(`lattice.css`, `lib/engine`, the `lattice` command). Whether public text names the engine,
+and how, is open (§4).
 
 ## 2 · Why this note exists
 
 Three records disagreed:
 
-- **The README** already said Lattice Style is the product and Laticent the brand behind it.
+- **The README** said Lattice Style is the product and called Laticent "the brand behind it".
 - **About 10 live files called the desktop app "Laticent"**: the home page footer ("Get an
   email when Laticent, the desktop app, ships"), the comparison page's roadmap, the
-  introduction, the story page, CLAUDE.md, the README's repository list, two backlog cards and a
-  follow-up.
-- **The desktop PR's note** (`2026-09-24-lattice-studio-desktop.md`, still open as #2354)
-  quotes the owner asking for "Lattice Studio Desktop (official name unless you have better
-  name)" and then records **Lattice Studio** on a recommendation. That PR never merged, so its
+  introduction, the story page, CLAUDE.md, the README's repository list, a follow-up, a code
+  comment in `lib/export/player-core.mjs`, and issues #3525 and #3527 (mirrored in `backlog.d/`).
+- **The desktop PR's note** (`2026-09-24-lattice-studio-desktop.md`, which exists only on
+  #2354, still open) quotes the owner asking for "Lattice Studio Desktop (official name
+  unless you have better name)" and then records **Lattice Studio** on a recommendation. That PR never merged, so its
   correction of the "Laticent" lines never reached `main`.
 
 The owner settled it on 2026-12-06: **"Laticent is the company. The desktop is called Lattice
@@ -51,14 +51,18 @@ unaffected.
 ## 3 · What changed
 
 - The live files above now say Lattice Studio Desktop for the app and Laticent for the
-  company.
+  company. The README says "company" where it said "brand".
 - `test/unit/tools/brand-names.test.js` fails when a tracked file outside the history
   (`engineering/decisions/`, `changelog/`) calls Laticent the desktop app.
+- Not changed here: issues #3525 and #3527 still say "the Laticent desktop app". `backlog.d/`
+  is generated from them, so the fix is an edit to the issues, which is the owner's call.
 - Dated decision notes and changelogs keep their wording. They record what was true when
   they were written.
 
 ## 4 · Still open
 
+- **TRADEMARKS.md** calls Laticent "the brand that publishes" Lattice Style. It is legal
+  text, so whether it says "company" is the owner's call.
 - **"Lattice by Laticent".** The owner is considering it as a way to name the company beside
   the product. Not decided.
 - **Search.** Lattice the HR platform (lattice.com) wins searches for "Lattice". Every name a

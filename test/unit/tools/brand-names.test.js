@@ -20,6 +20,8 @@ const CLAIMS = [
 	/Laticent desktop/i,
 	/\*\*Laticent\*\* is the editor/i,
 	/Laticent waitlist/i,
+	/Laticent (?:wrapper|app)\b/i,
+	/and the desktop app \(under development\)/i,
 ];
 const SKIP = ['engineering/decisions/', 'changelog/', 'CHANGELOG.md'];
 const SELF = 'test/unit/tools/brand-names.test.js';
@@ -40,6 +42,8 @@ test('the claim patterns catch each wording the docs used, and pass the company'
 		"head: 'Laticent desktop',",
 		'- **From a desktop app.** **Laticent** is the editor application',
 		'the developer door, the Laticent waitlist.',
+		'// Laticent wrapper, which calls this and is not in this tree',
+		'  it, and the desktop app (under development) that wraps the Lattice engine',
 	])
 		assert.equal(findClaims('f', bad).length, 1, bad);
 	for (const good of [
@@ -52,7 +56,7 @@ test('the claim patterns catch each wording the docs used, and pass the company'
 });
 
 test('no live file calls Laticent the desktop app', () => {
-	const files = execFileSync('git', ['ls-files', '*.md', '*.mdx', '*.astro', '*.tsx', '*.ts', '*.css', ...EXCLUDE_MIRRORS], {
+	const files = execFileSync('git', ['ls-files', '*.md', '*.mdx', '*.astro', '*.tsx', '*.ts', '*.css', '*.js', '*.mjs', '*.cjs', '*.json', ...EXCLUDE_MIRRORS], {
 		cwd: ROOT,
 		encoding: 'utf8',
 	})

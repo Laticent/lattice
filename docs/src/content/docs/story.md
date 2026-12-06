@@ -61,7 +61,7 @@ lives.
 
 ## The names
 
-- **Lattice Style** — the product, and the engine at its core. Its home is
+- **Lattice Style** — the product. Its home is
   [lattice.style](https://lattice.style).
 - **Laticent** — the company that makes it.
 - **Lattice Studio** — the app you write, design and present in, right in
