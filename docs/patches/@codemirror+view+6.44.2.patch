@@ -1,32 +1,74 @@
 diff --git a/node_modules/@codemirror/view/dist/index.cjs b/node_modules/@codemirror/view/dist/index.cjs
-index a16387f..48ac949 100644
+index a16387f..1e7b666 100644
 --- a/node_modules/@codemirror/view/dist/index.cjs
 +++ b/node_modules/@codemirror/view/dist/index.cjs
-@@ -4131,7 +4131,10 @@ class DOMReader {
+@@ -4104,6 +4104,12 @@ class InlineCoordsScan {
+     }
+ }
+ 
++// Lattice patch (docs/patches/README.md): true for a line element the browser left as the last child of the content
++// DOM, in a read that runs to the end of the document (no `end` node). 6.43 never put a break after it.
++function latticeLastLine(el, end) {
++    let parentTile = Tile.get(el.parentNode);
++    return !end && !el.nextSibling && !!parentTile && !parentTile.parent;
++}
+ const LineBreakPlaceholder = "\uffff";
+ class DOMReader {
+     constructor(points, view) {
+@@ -4131,7 +4137,9 @@ class DOMReader {
                      if (tile && !tile.parent)
                          break;
                      this.findPointAtEnd(cur);
 -                    if (tile ? tile.breakAfter : isBlockElement(cur) && !isEmptyToEnd(cur, end)) {
 +                    // Lattice patch (docs/patches/README.md): a line the browser left LAST in the document keeps the
 +                    // breakAfter of the lines it was followed by before the edit; no break follows the last line.
-+                    let parentTile = Tile.get(cur.parentNode), lastLine = !end && !cur.nextSibling && parentTile && !parentTile.parent;
-+                    if (tile ? tile.breakAfter && !lastLine : isBlockElement(cur) && !isEmptyToEnd(cur, end)) {
++                    if (tile ? tile.breakAfter && !latticeLastLine(cur, end) : isBlockElement(cur) && !isEmptyToEnd(cur, end)) {
+                         this.lineBreak();
+                     }
+                 }
+@@ -4172,7 +4180,7 @@ class DOMReader {
+                         cur = child;
+                         continue;
+                     }
+-                    else if (tile ? tile.breakAfter : isBlockElement(cur) && !isEmptyToEnd(cur, end)) {
++                    else if (tile ? tile.breakAfter && !latticeLastLine(cur, end) : isBlockElement(cur) && !isEmptyToEnd(cur, end)) {
                          this.lineBreak();
                      }
                  }
 diff --git a/node_modules/@codemirror/view/dist/index.js b/node_modules/@codemirror/view/dist/index.js
-index 66dd7d5..14b210d 100644
+index 66dd7d5..a1b9c92 100644
 --- a/node_modules/@codemirror/view/dist/index.js
 +++ b/node_modules/@codemirror/view/dist/index.js
-@@ -4127,7 +4127,10 @@ class DOMReader {
+@@ -4100,6 +4100,12 @@ class InlineCoordsScan {
+     }
+ }
+ 
++// Lattice patch (docs/patches/README.md): true for a line element the browser left as the last child of the content
++// DOM, in a read that runs to the end of the document (no `end` node). 6.43 never put a break after it.
++function latticeLastLine(el, end) {
++    let parentTile = Tile.get(el.parentNode);
++    return !end && !el.nextSibling && !!parentTile && !parentTile.parent;
++}
+ const LineBreakPlaceholder = "\uffff";
+ class DOMReader {
+     constructor(points, view) {
+@@ -4127,7 +4133,9 @@ class DOMReader {
                      if (tile && !tile.parent)
                          break;
                      this.findPointAtEnd(cur);
 -                    if (tile ? tile.breakAfter : isBlockElement(cur) && !isEmptyToEnd(cur, end)) {
 +                    // Lattice patch (docs/patches/README.md): a line the browser left LAST in the document keeps the
 +                    // breakAfter of the lines it was followed by before the edit; no break follows the last line.
-+                    let parentTile = Tile.get(cur.parentNode), lastLine = !end && !cur.nextSibling && parentTile && !parentTile.parent;
-+                    if (tile ? tile.breakAfter && !lastLine : isBlockElement(cur) && !isEmptyToEnd(cur, end)) {
++                    if (tile ? tile.breakAfter && !latticeLastLine(cur, end) : isBlockElement(cur) && !isEmptyToEnd(cur, end)) {
+                         this.lineBreak();
+                     }
+                 }
+@@ -4168,7 +4176,7 @@ class DOMReader {
+                         cur = child;
+                         continue;
+                     }
+-                    else if (tile ? tile.breakAfter : isBlockElement(cur) && !isEmptyToEnd(cur, end)) {
++                    else if (tile ? tile.breakAfter && !latticeLastLine(cur, end) : isBlockElement(cur) && !isEmptyToEnd(cur, end)) {
                          this.lineBreak();
                      }
                  }
