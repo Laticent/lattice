@@ -54,7 +54,10 @@
        picking MERGE, graded by a checker, and naming the PR's current head SHA. A card that does not
        name its head is not covered (`/confidence` shows it as stale). Never a bot's PR (Dependabot
        waits for the owner's word), and never a PR the owner stopped by name, or with "hold them"
-       while it was in the merge question, until a new `merge #N`.
+       while it was in the merge question, until a new `merge #N`. Never a PR that changes what CLAUDE.md
+       keeps for the owner: export and fonts, CI and hooks, the gate and the merge tools, the rule docs,
+       or security code (`AFK_NEVER` in the gate; each is also on `tools/merge-eligible.mjs`'s
+       never-merge list). Those come to the owner in the merge question as before.
      - **How it merges:** only through `node tools/arm-batch.mjs <N…> --arm` or GitHub's auto-merge, so
        the queue still builds every PR; a command holding any direct merge (`pulls/N/merge`,
        `pulls/N/ccr/merge`, `pr merge`) or `--admin` is refused, whatever else it says. Only a PR opened

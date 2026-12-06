@@ -366,8 +366,12 @@ export function ownerTexts(rows) {
         if (/\bNone yet\b/i.test(String(a))) continue;
         // A free-text answer is the owner's own words: it can stop a merge, never approve one.
         out.push({ text: String(a), at: Number.NaN, msgAt: at, stopOnly: true });
-        const picks = String(a).split(/,\s+(?=(?:merge|revert)\b)/i).filter((p) => /^\s*(?:merge|revert)\s+#\d/i.test(p));
-        if (picks.length) out.push({ text: picks.join('\n'), at: asked.get(id), msgAt: at });
+        // Merge picks split exactly as before; revert picks are their own entry, so a revert piece never
+        // carries a merge word (card grader F2, 2026-12-06).
+        const merges = String(a).split(/,\s+(?=merge\b)/i).filter((p) => /^\s*merge\s+#\d/i.test(p));
+        const reverts = String(a).split(/,\s+(?=revert\b)/i).filter((p) => /^\s*revert\s+#\d/i.test(p));
+        if (merges.length) out.push({ text: merges.join('\n'), at: asked.get(id), msgAt: at, kind: 'merge' });
+        if (reverts.length) out.push({ text: reverts.join('\n'), at: asked.get(id), msgAt: at, kind: 'revert' });
       }
     }
   }
@@ -399,6 +403,7 @@ export function approvedAt(rows, pr, kind = 'merge') {
   const times = [];
   for (const o of texts) {
     if (o.stopOnly) continue;
+    if (o.kind && o.kind !== kind) continue;
     if (stopped > Number.NEGATIVE_INFINITY && !(o.msgAt > stopped)) continue;
     if (namedPrs(o.text, kind === 'revert' ? REVERT_WORD : MERGE_WORD).has(pr)) times.push(o.at);
     if (!o.typed || kind === 'revert') continue;
@@ -474,7 +479,7 @@ export function bashMerges(command) {
     }
   }
   // `gh pr merge N` (and `--auto`); `--disable-auto` turns auto-merge off and merges nothing.
-  for (const m of c.matchAll(/\bgh\s+pr\s+merge\b([^|;&\n]*)/g)) {
+  for (const m of c.matchAll(/\bgh\s+(?:(?:-R|--repo)[\s=]+\S+\s+)?pr\s+(?:(?:-R|--repo)[\s=]+\S+\s+)?merge\b([^|;&\n]*)/g)) {
     if (/--disable-auto\b/.test(m[1])) continue;
     merges = true;
     const nums = PR_NUMBERS(m[1]);
@@ -552,7 +557,7 @@ export function decide(input, rows, pushedAt, newestCard = () => null, now = Dat
   const cmd = ti.command || '';
   const armsOnly =
     input.tool_name === 'Bash'
-      ? /arm-batch|auto_merge/.test(cmd) && !/--admin\b|pulls\/\d+\/(?:ccr\/)?merge\b|\bpr\s+merge\b/.test(asRun(cmd))
+      ? /arm-batch|auto_merge/.test(cmd) && !/--admin\b|pulls\/\d+\/(?:ccr\/)?merge\b|\bpr\s+(?:(?:-R|--repo)[\s=]+\S+\s+)?merge\b/.test(asRun(cmd))
       : /enable_pr_auto_merge/.test(input.tool_name || '');
   const uncovered = [];
   for (const pr of prs) {
@@ -587,12 +592,40 @@ function wordRefusal(rows, repo, pr, pushedAt) {
 /**
  * `afk` (owner, 2026-12-06, Workflow 1.0: "afk just means very high merge ... if anything requires my
  * attention it wouldn't be very high"): a standing "merge all very high". Typed as its own sentence
- * ("afk", "going afk", "i'm afk now"), or picked; it ends on `back`, on any stop that covers everything,
- * or 12 hours after it was said. While it holds, a PR merges when its NEWEST 🚦 card reads VERY HIGH and
- * was posted after its current head was pushed, so a grade given on an older head never counts. A bot's
- * PR (Dependabot) never merges this way.
+ * ("afk", "going afk", "i'm afk now"), never picked; it ends on `back`, on any stop that covers
+ * everything, or 12 hours after it was said. While it holds, a PR arms when its newest 🚦 card passes
+ * afkCardReason (it names the current head, so a grade given on an older head never counts) and it
+ * changes nothing CLAUDE.md keeps for the owner (AFK_NEVER). A bot's PR never merges this way.
  */
 export const AFK_HOURS = 12;
+/**
+ * Paths afk never merges, whatever the card says: what CLAUDE.md already keeps for the owner (owner,
+ * 2026-12-06, card grader F1). Export and fonts (the QUALITY BAR's export sign-off); CI, hooks, the gate
+ * and the merge tools, and the canonical rule docs (the SECOND FILTER); security code (#22). Each is also
+ * refused by tools/merge-eligible.mjs's NEVER_PATHS (a test holds that), so afk is never looser there than
+ * the retired safe-to-undo flow.
+ */
+export const AFK_NEVER = [
+  /^lib\/(export|cli|fonts)\//,
+  /^\.github\//,
+  /^\.claude\//,
+  /^lefthook\.yml$/,
+  /^tools\/(arm-batch[^/]*|merge-[^/]+|revert|stop-merges|ask-once|cc-query[^/]*|retired-words)\.mjs$/,
+  /^tools\/(card|baton|check-commit-msg)\.(js|sh)$/,
+  /^engineering\/(workflow|hard-rules|operating-mode|owner-profile)(\.md$|\/)/,
+  /^engineering\/roles\//,
+  /^CLAUDE\.md$/,
+  /sanitize/i,
+];
+/** The first changed path afk never merges, or ''. `files` is [{ filename, previous_filename }]. PURE. */
+export function afkPathReason(files) {
+  for (const f of files || []) {
+    for (const path of [f.filename, f.previous_filename].filter(Boolean)) {
+      if (AFK_NEVER.some((re) => re.test(path))) return path;
+    }
+  }
+  return '';
+}
 export const OWNER_LOGINS = ['saden1'];
 const AFK = /^\s*(?:(?:ok(?:ay)?|so|alright|i'?m|im|i\s+am|going|gonna)[\s,]+)*afk(?:\s+now)?\s*[.!…]*\s*$/i;
 const BACK = /^\s*(?:(?:ok(?:ay)?|hi|hey|so)[\s,]+)*(?:i'?m\s+|im\s+|i\s+am\s+)?back\b/i;
@@ -652,6 +685,11 @@ export function afkCardReason(facts, pr) {
   if (!/^checker\b/i.test(cardField(card.body, 'graded by'))) return `#${pr}'s newest card was not graded by a checker`;
   const short = String(facts.head || '').slice(0, 7);
   if (!/^[0-9a-f]{7}$/.test(short) || !card.body.includes(short)) return `#${pr}'s newest card does not name its head ${short}`;
+  if (facts.files !== undefined) {
+    if (facts.filesIncomplete) return `#${pr} changes more files than GitHub lists, so afk cannot check them`;
+    const kept = afkPathReason(facts.files);
+    if (kept) return `#${pr} changes ${kept}, which waits for the owner (export, CI and hooks, the merge tools, the rule docs or security)`;
+  }
   return '';
 }
 
@@ -690,7 +728,15 @@ function githubNewestCard(repo, pr) {
     comments.push(...got);
     if (got.length < 100) break;
   }
-  return { bot: type === 'Bot', head, author, comments };
+  const files = [];
+  let changed = 0;
+  for (let page = 1; page <= 30; page++) {
+    const got = JSON.parse(gh(`repos/${repo}/pulls/${pr}/files?per_page=100&page=${page}`, '[.[] | {filename, previous_filename}]') || '[]');
+    files.push(...got);
+    if (got.length < 100) break;
+  }
+  changed = Number(gh(`repos/${repo}/pulls/${pr}`, '.changed_files'));
+  return { bot: type === 'Bot', head, author, comments, files, filesIncomplete: !(files.length >= changed) };
 }
 
 /** One `gh api` read, parsed. Throws on failure. */

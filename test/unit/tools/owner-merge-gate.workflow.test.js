@@ -183,3 +183,28 @@ test('an escaped quote never hides an expansion (card grader, round 2, 2026-12-0
     `N=1234; echo \\' ; gh api -X PUT repos/o/r/pulls/$N/ccr/auto_merge ; echo \\'`,
   ]) assert.deepEqual(g.bashMerges(c)?.prs, [], c);
 });
+
+test('afk never merges what CLAUDE.md keeps for the owner, and merge-eligible refuses each of those too (card grader F1)', () => {
+  const rows = [typed('afk', '2026-12-06T09:00:00.000Z')];
+  const withFiles = (files, extra = {}) => (_repo, pr) => ({ bot: false, author: 'saden1', head: HEAD, comments: [comment(cardBody(pr))], files, ...extra });
+  for (const f of ['lib/export/pdf.js', 'lib/fonts/x.woff2', '.github/workflows/ci.yml', '.claude/hooks/owner-merge-gate.mjs', 'lefthook.yml', 'tools/arm-batch.mjs', 'tools/revert.mjs', 'engineering/workflow/merging.md', 'engineering/hard-rules.md', 'lib/core/sanitize-html.js', 'CLAUDE.md']) {
+    assert.match(g.decide(arm(3811), rows, pushedBefore, withFiles([{ filename: f }]), NOW), /waits for the owner/, f);
+  }
+  // A rename out of a kept path counts too.
+  assert.match(g.decide(arm(3811), rows, pushedBefore, withFiles([{ filename: 'tools/x.mjs', previous_filename: 'tools/revert.mjs' }]), NOW), /waits for the owner/);
+  assert.match(g.decide(arm(3811), rows, pushedBefore, withFiles([{ filename: 'lib/a.js' }], { filesIncomplete: true }), NOW), /cannot check/);
+  assert.equal(g.decide(arm(3811), rows, pushedBefore, withFiles([{ filename: 'lib/components/inventory/actors/actors.css' }, { filename: 'test/unit/x.test.js' }]), NOW), '', 'ordinary work merges');
+  // Never looser than the retired safe-to-undo flow on these paths, except the files that list did not name.
+  for (const f of ['lib/export/pdf.js', 'lib/cli/x.js', 'lib/fonts/a.woff2', 'tools/arm-batch.mjs', 'tools/merge-question.mjs', 'engineering/workflow/merging.md', 'engineering/hard-rules.md', 'engineering/owner-profile.md', 'engineering/roles/command-center.md', 'lib/core/sanitize-html.js']) {
+    assert.ok(me.NEVER_PATHS.some((re) => re.test(f)), `merge-eligible keeps ${f} too`);
+  }
+});
+
+test('a pick answer keeps main\'s split for merge words, and gh pr -R is a merge (card grader F2, F4)', () => {
+  const q = { type: 'assistant', timestamp: T0, message: { content: [{ type: 'tool_use', name: 'AskUserQuestion', id: 'p1', input: { questions: [] } }] } };
+  const ans = (a) => ({ type: 'user', timestamp: T0, toolUseResult: { answers: { x: a } }, message: { content: [{ type: 'tool_result', tool_use_id: 'p1' }] } });
+  assert.equal(g.approvedAt([q, ans(`merge #3811 if green, revert #3812 merge #3813`)], 3813), null);
+  assert.notEqual(g.approvedAt([q, ans('merge #3811')], 3811), null);
+  assert.notEqual(g.approvedAt([q, ans('revert #3812')], 3812, 'revert'), null);
+  for (const c of [`gh pr -R o/r ${M} 3811`, `gh -R o/r pr ${M} 3811`, `gh pr --repo o/r ${M} 3811 --squash`]) assert.deepEqual(g.bashMerges(c)?.prs, [3811], c);
+});
