@@ -20,3 +20,8 @@ why now   — LATTICE-FILE §4 says a writer MUST copy each saved package the de
             machine without it.
 where     — `share-export.ts` `latticeBlob`, `lattice.js` `.lattice` output.
 done when — both writers copy every saved package type the deck uses, and a test per writer fails without it.
+progress  — finishes done on #3919: the CLI's .lattice output and its --reopenable copy carry the installed finishes
+            a deck uses (the Studio already carried its saved finishes). Motion scenes wait on the owner: a deck
+            never names a scene (Insert inlines it; portable-packages §5, lib/packages/kinds.js:99), so "a scene
+            the deck uses" has no definition; the ❓ card on #3919 asks whether to drop scenes from §4 or to name
+            them at Insert.

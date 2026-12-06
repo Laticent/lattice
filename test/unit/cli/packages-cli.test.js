@@ -462,6 +462,17 @@ describe('installed components in a deck (lib/cli/package-render.js)', () => {
   });
 });
 
+describe('usedFinishNames: the saved finishes a deck uses (LATTICE-FILE-1.0 §4)', () => {
+  const { usedFinishNames } = require(path.join(ROOT, 'lib', 'cli', 'package-render.js'));
+  test('front matter, with or without the prefix, and every slide class; never a shipped finish', () => {
+    const shipped = require(path.join(ROOT, 'lib', 'core', 'resolve-finish.js')).FINISH_NAMES[0];
+    assert.deepEqual([...usedFinishNames('---\nfinish: finish-mine\n---\n\n<!-- @meta{class=finish-two} -->\n# A\n\n<!-- _class: content finish-three -->\n# B\n')].sort(), ['mine', 'three', 'two']);
+    assert.deepEqual([...usedFinishNames('---\nfinish: mine\n---\n# A\n')], ['mine']);
+    assert.deepEqual([...usedFinishNames(`---\nfinish: ${shipped}\n---\n# A\n`)], []);
+    assert.deepEqual([...usedFinishNames('# A\n')], []);
+  });
+});
+
 describe('the render path', () => {
   test('a deck naming a theme that is neither shipped nor installed renders in cuoio, with a warning that names the install command (THEME-1.0 §2)', () => {
     const dir = tmp('deck');

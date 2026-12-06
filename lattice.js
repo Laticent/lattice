@@ -2294,6 +2294,14 @@ if (OUT_FORMAT === 'lattice') {
     if (why) console.error(`warning: the component ${p.name} is refused and not carried: ${why}`);
     else add('component', p.name, p.dir);
   }
+  // The installed finishes the deck uses (LATTICE-FILE-1.0 §4), gated like a component.
+  const finishes = require('./lib/cli/package-render.js').usedFinishNames(mdRaw);
+  for (const p of packagesHome.listInstalledIn(PACKAGES_ROOTS).filter((x) => x.type === 'finish' && x.ok && finishes.has(x.name))) {
+    if (carried.has(`finish/${p.name}`)) continue;
+    const why = refusePackage(p.pkg, { forRender: true });
+    if (why) console.error(`warning: the finish ${p.name} is refused and not carried: ${why}`);
+    else add('finish', p.name, p.dir);
+  }
   const carry = photosToCarry({ fromLattice: LATTICE_INPUT, assetsDir: path.join(path.dirname(path.resolve(mdFile)), 'assets'), names: new Set(assetNamesIn(mdRaw)), maxBytes: limits.MAX_LATTICE_MEDIA_BYTES, now: resolveEpoch() * 1000, confine: DECK_CONFINE });
   const plural = (k) => `${k} photo${k === 1 ? '' : 's'}`;
   reportPhotosLeftOut(carry, limits.MAX_LATTICE_MEDIA_BYTES, 'the .lattice');
@@ -6811,6 +6819,14 @@ function reopenableLattice() {
   const packages = [];
   if (installedTheme) packages.push({ type: 'theme', name: paletteName, files: packagesHome.readFolder(installedTheme.dir) });
   for (const p of REOPENABLE_COMPONENTS) packages.push({ type: 'component', name: p.name, files: packagesHome.readFolder(p.dir) });
+  // The installed finishes the deck uses, as the `.lattice` output carries them (LATTICE-FILE-1.0 §4).
+  const { refusePackage } = require('./lib/cli/package-gate.js');
+  const finishes = require('./lib/cli/package-render.js').usedFinishNames(mdRaw);
+  for (const p of packagesHome.listInstalledIn(PACKAGES_ROOTS).filter((x) => x.type === 'finish' && x.ok && finishes.has(x.name))) {
+    const why = refusePackage(p.pkg, { forRender: true });
+    if (why) console.error(`warning: the finish ${p.name} is refused and not carried: ${why}`);
+    else packages.push({ type: 'finish', name: p.name, files: packagesHome.readFolder(p.dir) });
+  }
   const { photosToCarry, mediaOf } = require('./lib/export/lattice-input.js');
   const { assetNamesIn } = require('./lib/export/deck-assets.js');
   const maxBytes = require('./lib/packages/limits.js').MAX_EMBEDDED_MEDIA_BYTES;
