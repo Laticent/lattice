@@ -44,7 +44,7 @@ ships (decks, themes, charts) and what the author uses (the Studio, the docs sit
 3. **Rank** by who is blocked, then by reach: a deck that cannot be read at all before one
    that is harder to read; the default theme and the gallery before an edge modifier.
    Keep the top three.
-4. **Act inside the lane:** start one fix session per item from `main` (tags `desk:a11y`,
+4. **Act inside the lane:** start one fix session per item from `main` (`create_session` with `source_url`, brief by `send_message`: `workflow/communication.md` §Briefs, rules 3 and 4; tags `desk:a11y`,
    `origin:desk-a11y`, a `claim:`). Its brief carries the failing check as the baseline and
    says: the fix ships with that check passing and a failing arm (HARD RULE #34), a demo
    deck if a slide changes (#9), and the PR deletes the follow-up file it fixes.

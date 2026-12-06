@@ -39,7 +39,7 @@ center, not this session.
 
 1. **Measure** each track and keep the top three items by size of the win.
 2. **Act inside the lane:** start a session from `main` for a measured engine or
-   code-quality win (tags `desk:optimize`, `origin:desk-optimize`), with the baseline
+   code-quality win (`create_session` with `source_url`, brief by `send_message`: `workflow/communication.md` §Briefs, rules 3 and 4; tags `desk:optimize`, `origin:desk-optimize`), with the baseline
    number in its brief.
 3. **Propose, never do:** any CI job, step, hook or workflow change, and any change that
    RAISES or loosens a budget (the docs route budget, the engine byte ceiling #3028
