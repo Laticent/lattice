@@ -46,7 +46,7 @@ export const DECKS: StudioDeck[] = [
 			// deck, so a stale number here is a stale number on the conversion path. If that test
 			// fails, update the number here; don't relax the test.
 			`<!-- @meta{table, class=table-fill} -->\n\n\`Why Lattice\`\n\n## You start with the design done.\n\n| | Slide editor | Lattice |\n| --- | --- | --- |\n| Layout | You place every box | 80 layouts, charts included |\n| Charts | Pasted as pictures | 28 kinds, drawn from your numbers |\n| Restyle | Touch every slide | Change one theme |\n| Next quarter | Rebuild the deck | Change the numbers |\n| Sharing | Email a file around | Send a link that presents anywhere |`,
-			`<!-- @meta{closing} -->\n\n## Now make it yours.\n\n\`Your move\`\n\nEdit any slide, or open **Q3 Board Review** for a real one.`,
+			`<!-- @meta{closing} -->\n\n## Now show them.\n\n\`You know what to say.\`\n\nEdit any slide, or open **Q3 Board Review** for a real one.`,
 		],
 	},
 	{
