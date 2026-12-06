@@ -1,5 +1,5 @@
 import { pictureStill } from './barriers';
-import { expect, gotoStudio, livePreview, setEditorContent, test } from './studio-fixture';
+import { expect, gotoStudio, LIVE_PREVIEW, livePreview, setEditorContent, test } from './studio-fixture';
 
 // ── The previews draw function-plot (and, in the next steps, Mermaid and math) in a SANDBOXED DRAW FRAME, not in the
 //    page that holds the deck (owner decisions 14 and 15, D1 A, 2026-10-20; HARD RULE #23: the real Studio) ──
@@ -160,7 +160,29 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 		try {
 			await expect(preview.locator('svg[id^="lattice-mmd-"]').first()).toContainText('Drafted', { timeout: 60_000 });
 		} catch (e) {
-			const dump = await page.evaluate(() => ({ trace: (window as unknown as { __latticePreviewTrace: string[] }).__latticePreviewTrace, gate: document.querySelector('[data-lattice-gate]')?.getAttribute('data-lattice-gate'), now: Math.round(performance.now()) }));
+			// AFTER THE WRITE: two local failures (2026-12-06) wrote the slide and reached gate 6, then showed a blank slide.
+			// So the dump also reads the frame: was it revealed, does the new document hold the slide's text, and where is
+			// each Mermaid fence. The host's own fields are the renderer's (single-slide-render.ts `LiveHost`).
+			const dump = await page.evaluate((sel) => {
+				const host = document.querySelector('[data-lattice-gate]') as (HTMLElement & { __latticePendingLoad?: boolean; __latticeRevealPoll?: unknown }) | null;
+				const fr = document.querySelector(sel) as HTMLIFrameElement | null;
+				const doc = fr?.contentDocument;
+				const slide = doc?.querySelector('.lattice');
+				return {
+					trace: (window as unknown as { __latticePreviewTrace: string[] }).__latticePreviewTrace,
+					gate: host?.getAttribute('data-lattice-gate'),
+					now: Math.round(performance.now()),
+					pendingLoad: host?.__latticePendingLoad,
+					revealPoll: !!host?.__latticeRevealPoll,
+					frames: host?.querySelectorAll('iframe').length,
+					opacity: fr?.style.opacity,
+					readyState: doc?.readyState,
+					text: (slide?.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 120),
+					settle: [...(doc?.querySelectorAll('[data-lattice-settle]') || [])].map((e) => e.getAttribute('data-lattice-settle')),
+					svgs: doc?.querySelectorAll('svg[id^="lattice-mmd-"]').length,
+					drawFrames: document.querySelectorAll('iframe[data-lattice-draw-frame]').length,
+				};
+			}, LIVE_PREVIEW);
 			console.log(`[preview-trace] ${JSON.stringify(dump)}`);
 			throw e;
 		}
