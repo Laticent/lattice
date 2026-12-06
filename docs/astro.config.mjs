@@ -9,7 +9,7 @@ import sitemap from '@astrojs/sitemap';
 import starlight from '@astrojs/starlight';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'astro/config';
-import { isIndexable } from './src/lib/discovery.mjs';
+import { isIndexable, MOVED_ROUTES } from './src/lib/discovery.mjs';
 import { makeLastmod } from './src/lib/lastmod.mjs';
 import { assetVersion } from './src/playground/asset-version.mjs';
 import { oldBrowserCheck } from './src/plugins/old-browser-check.mjs';
@@ -124,41 +124,11 @@ function drawFrameCors() {
 export default defineConfig({
 	site: process.env.SITE_URL || (onCloudflare ? process.env.CF_PAGES_URL : 'https://lattice.style'),
 	base: '/',
-	// The Form model moved out of /spec/ into the new "The model" group (it is the
-	// engine's design model, not part of the LFM standard) — redirect the old URL
-	// so existing links (forms.md §11, the form-manifest ADR) don't 404. The site
-	// serves at the root base in every environment, so the destination is a plain
-	// root-relative path.
-	// The Drawing Board and the Workbench were retired in favor of the Studio, which
-	// succeeds both (2026-07-03-studio-succession.md P5). Old links, bookmarks and the
-	// installed PWA's app shortcuts land on the successor rather than a 404.
-	redirects: {
-		'/spec/form-model': '/model/form-model/',
-		'/drawing-board': '/studio/',
-		'/workbench': '/studio/',
-		// The one "Pills and marks" page became the "Status and labels" track.
-		'/guides/pills': '/guides/status/',
-		// Sparks moved under the Inline elements group, beside marks and pills.
-		'/guides/sparks': '/guides/inline/sparks/',
-		// Each library's demo moved under the Libraries hub, beside its Learn page
-		// (src/content/catalog/). The old top-level URLs keep working.
-		'/suono': '/libraries/suono/',
-		'/cadenza': '/libraries/cadenza/',
-		'/vetrina': '/libraries/vetrina/',
-		'/lente': '/libraries/lente/',
-		'/trama': '/libraries/trama/',
-		'/segno': '/libraries/segno/',
-		'/calco': '/libraries/calco/',
-		'/tavola': '/libraries/tavola/',
-		'/fuoco': '/libraries/fuoco/',
-		'/veduta': '/libraries/veduta/',
-		'/filo': '/libraries/filo/',
-		'/squadra': '/libraries/squadra/',
-		'/battuta': '/libraries/battuta/',
-		'/ordito': '/libraries/ordito/',
-		'/lastra': '/libraries/lastra/',
-		'/segno-languages': '/libraries/segno-languages/',
-	},
+	// Every URL that moved, old → new: a renamed, retired or merged page forwards to the one that
+	// covers it now instead of a 404. The map and the build check that keeps it complete live in
+	// src/lib/discovery.mjs (MOVED_ROUTES). The site serves at the root base everywhere, so each
+	// destination is a plain root-relative path.
+	redirects: { ...MOVED_ROUTES },
 	// HTML navigation is cheap, so warm it everywhere: every internal <a>
 	// prefetches its destination on hover/focus (the `hover` strategy). The one
 	// expensive asset — the ~554KB-gz engine bundle — is NOT covered here; it
