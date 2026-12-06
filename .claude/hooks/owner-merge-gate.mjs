@@ -406,19 +406,38 @@ export function approvals(rows, pr) {
   return out;
 }
 
+/** GitHub's own merge tools, matched by name (.claude/settings.json runs this hook only on them). */
+const MERGE_TOOLS = /^mcp__[\w-]*github__(?:merge_pull_request|enable_pr_auto_merge)$/;
+
+/**
+ * ROLLOUT GUARD, Bash only. Today's .claude/settings.json never sends this hook a Bash call. A checkout
+ * from before the word check still does, and its old tools/arm-batch.mjs arms with no check of its own
+ * (red team, inversion and checker, 2026-12-06). So a command that RUNS arm-batch (the program a command
+ * starts with, after an optional `cd … &&`) with `--arm` and no `--word` is refused. Text in a comment, a
+ * commit message or a file is never read: only a command that begins by running arm-batch. Delete this
+ * guard once no open branch predates the word check. PURE.
+ */
+export function staleArm(command) {
+  for (const part of String(command ?? '').split(/&&|\|\||[;\n|]/)) {
+    const words = part.trim().split(/\s+/);
+    if (words[0] === 'node' && /(?:^|\/)arm-batch\.mjs$/.test(words[1] || '') && words.includes('--arm') && !words.includes('--word')) return true;
+  }
+  return false;
+}
+
 /**
  * The gate's answer for one call: '' to let it run, or why not. `pushedAt(repo, pr)` returns when the
  * PR's current head was pushed (ms), or throws when GitHub cannot say. PURE given `pushedAt`.
  */
-/** GitHub's own merge tools, matched by name (.claude/settings.json runs this hook only on them). */
-const MERGE_TOOLS = /^mcp__[\w-]*github__(?:merge_pull_request|enable_pr_auto_merge)$/;
-
 export function decide(input, rows, pushedAt) {
   const ti = input.tool_input || {};
   let prs;
   let repo = DEFAULT_REPO;
-  // Only GitHub's own merge tools, by name. A Bash command is never read: its text is not the owner's
-  // word, and tools/arm-batch.mjs checks the owner's word itself before it arms anything.
+  if (input.tool_name === 'Bash') {
+    return staleArm(ti.command) ? 'this checkout predates the word check: sync main (git pull), then run node tools/arm-batch.mjs <N…> --arm --word <event id>' : '';
+  }
+  // Only GitHub's own merge tools, by name. Otherwise a command's text is never read: it is not the
+  // owner's word, and tools/arm-batch.mjs checks the owner's word itself before it arms anything.
   if (!MERGE_TOOLS.test(input.tool_name || '')) return '';
   prs = [Number(ti.pullNumber ?? ti.pull_number ?? ti.number)];
   if (ti.owner && ti.repo) repo = `${ti.owner}/${ti.repo}`;

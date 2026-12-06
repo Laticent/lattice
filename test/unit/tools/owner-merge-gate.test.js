@@ -436,6 +436,27 @@ test('the gate reads no command text: a Bash call is never its to judge', () => 
   assert.equal(g.bashMerges, undefined, 'the text scanner is gone');
 });
 
+test('rollout guard: an old checkout cannot arm without --word, and only a command that runs arm-batch counts', () => {
+  for (const c of [
+    'node tools/arm-batch.mjs 3810 --arm',
+    'cd /home/user/lattice && node tools/arm-batch.mjs 3810 3811 --arm',
+    'git fetch -q && node ./tools/arm-batch.mjs 3810 --json --arm 2>&1 | tail -5',
+  ]) {
+    assert.equal(g.staleArm(c), true, c);
+    assert.match(g.decide(bash(c), [typed('merge #3810')], before0), /predates the word check/, c);
+  }
+  for (const c of [
+    'node tools/arm-batch.mjs 3810 --arm --word u1',
+    'node tools/arm-batch.mjs 3810 3811',
+    "git commit -m 'run node tools/arm-batch.mjs 3810 --arm'",
+    'gh api repos/o/r/issues/1/comments -F body=@c.md',
+    'grep -n -- --arm tools/arm-batch.mjs',
+  ]) {
+    assert.equal(g.staleArm(c), false, c);
+    assert.equal(g.decide(bash(c), [], before0), '', c);
+  }
+});
+
 test('approvals: each approval of a PR carries the event id it came from, and a later stop clears them', () => {
   const at = (text, uuid, timestamp = T0) => ({ ...typed(text, timestamp), uuid });
   assert.deepEqual(g.approvals([at('merge #3810', 'u1')], 3810), [{ uuid: 'u1', at: Date.parse(T0) }]);

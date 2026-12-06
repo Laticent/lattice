@@ -7,7 +7,6 @@
  * no git: plain objects in, a plan out.
  */
 const { test, describe, before } = require('node:test');
-const before_ = before;
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -298,12 +297,12 @@ describe('the owner\'s word: --arm queues a PR only on the owner\'s recorded "me
   const LATER = '2026-12-06T16:10:00.000Z';
   const typed = (text, uuid, timestamp = T) => ({ type: 'user', uuid, origin: { kind: 'human' }, timestamp, message: { content: text } });
   const pushed = (ms) => () => ms;
-  const before = Date.parse(T) - 60_000;
+  const EARLIER = Date.parse(T) - 60_000;
   let gate;
-  before_(async () => {
+  before(async () => {
     gate = await import(path.join(ROOT, '.claude', 'hooks', 'owner-merge-gate.mjs'));
   });
-  const check = (o) => cli.wordCheck({ repo: 'o/r', approvals: gate.approvals, pushedAt: pushed(before), ...o });
+  const check = (o) => cli.wordCheck({ repo: 'o/r', approvals: gate.approvals, pushedAt: pushed(EARLIER), ...o });
 
   test('parseArgs: --arm needs --word <event id>; a plan needs none', () => {
     assert.deepEqual(cli.parseArgs(['3810', '--arm', '--word', 'u1', '--word', 'u2']).words, ['u1', 'u2']);
@@ -333,6 +332,13 @@ describe('the owner\'s word: --arm queues a PR only on the owner\'s recorded "me
       throw new Error('no network');
     };
     assert.match(check({ prs: [3810], words: ['u1'], rows, pushedAt: broken }).get(3810), /could not say when #3810's head was pushed \(no network\)/);
+  });
+
+  test('a refusal names the events that do approve the PR, and a word with no time says so', () => {
+    const rows = [typed('merge #3810', 'u1'), typed('merge #3811', 'u2')];
+    assert.match(check({ prs: [3810], words: ['u2'], rows }).get(3810), /events that approve #3810 now: u1/);
+    const timeless = [{ ...typed('merge #3810', 'u1'), timestamp: undefined }];
+    assert.match(check({ prs: [3810], words: ['u1'], rows: timeless }).get(3810), /has no time in this session's record/);
   });
 
   test('sessionRows reads this session\'s record by its id, and nothing else', () => {

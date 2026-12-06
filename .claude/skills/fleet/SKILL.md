@@ -172,7 +172,7 @@ are listed in `engineering/workflow/communication.md` §Shortcut words.
    reading `merge #N …`, `merge #A and #B` for a pair, and `None yet`. For a card below VERY HIGH ask
    instead: merge it below VERY HIGH, or raise it first? If it cannot be raised (the agent budget, a
    constraint), say so in a separate question. Attach the dark and light renders for a visual or
-   export PR. The owner's answer, or a typed `merge #N` / `merge N` in any session, is final; follow
+   export PR. The owner's answer, or a typed `merge #N` / `merge N` in this session, is final; follow
    any steering they give. **One question per PR per head**: the builder leaves out a PR already
    asked at the same head and card level. For the PRs approved, run **`node tools/arm-batch.mjs <N…>
    --arm --word <event id>`** as its own command (never one arm per PR in answer order). `--word` is

@@ -61,9 +61,16 @@ export function wordCheck({ prs, words, rows, approvals, pushedAt, repo }) {
       out.set(pr, `${missing.join(', ')} is not in this session's record; pass the event id of the owner's "merge #${pr}" from this session`);
       continue;
     }
-    const hits = approvals(rows, pr).filter((a) => words.includes(a.uuid));
+    const live = approvals(rows, pr);
+    const hits = live.filter((a) => words.includes(a.uuid));
     if (!hits.length) {
-      out.set(pr, `the owner's word ${words.join(', ')} does not approve #${pr}, or a later stop took it back`);
+      // Name the events that do approve it, so a pick or a queued message is easy to find.
+      const found = [...new Set(live.map((a) => a.uuid).filter(Boolean))];
+      out.set(pr, `the owner's word ${words.join(', ')} does not approve #${pr}, or a later stop took it back${found.length ? `; the owner's events that approve #${pr} now: ${found.join(', ')}` : ''}`);
+      continue;
+    }
+    if (hits.every((a) => Number.isNaN(a.at))) {
+      out.set(pr, `the owner's word for #${pr} has no time in this session's record, so its head cannot be checked; ask again`);
       continue;
     }
     let pushed;
@@ -100,10 +107,14 @@ export function sessionRows(sessionId = process.env.CLAUDE_CODE_SESSION_ID, home
 async function gateFromMain() {
   const { stdout } = await execFileP('git', ['-C', ROOT, 'show', `refs/remotes/origin/main:${GATE}`], { maxBuffer: 8 * 1024 * 1024 });
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arm-gate-'));
-  const file = path.join(dir, 'gate.mjs');
-  fs.writeFileSync(file, stdout);
-  const gate = await import(pathToFileURL(file).href);
-  fs.rmSync(dir, { recursive: true, force: true });
+  let gate;
+  try {
+    const file = path.join(dir, 'gate.mjs');
+    fs.writeFileSync(file, stdout);
+    gate = await import(pathToFileURL(file).href);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
   if (typeof gate.approvals !== 'function' || typeof gate.githubPushedAt !== 'function') {
     throw new Error(`${GATE} on origin/main has no word check yet; git fetch origin main`);
   }
