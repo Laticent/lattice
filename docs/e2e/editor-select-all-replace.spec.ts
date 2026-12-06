@@ -11,7 +11,7 @@
 // The second test holds the other side of that rule: a selection that stops before the last line keeps the break
 // before the line that follows it.
 import type { Page } from '@playwright/test';
-import { expect, gotoStudio, test } from './studio-fixture';
+import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';
 
 /** The Source editor's document and main selection, read from CodeMirror's own state. */
 function editorState(page: Page): Promise<{ doc: string; from: number; to: number } | null> {
@@ -65,7 +65,13 @@ test('@crosswidth @webkit-phone @gecko a selection that stops short of the end k
 // unpatched (the kept text, the letter, then a stray "\n") although it gets select-all right, so this is the gecko
 // arm's failing case.
 test('@crosswidth @webkit-phone @gecko a selection from mid-line to the end, then a letter, ends at the letter', async ({ page }) => {
-	const deck = await openSource(page);
+	await openSource(page);
+	// A SHORT deck, every line drawn. On the iPhone path Shift+End is the browser's own selection extend, which stops at
+	// the last line CodeMirror has drawn; on a loaded machine it had drawn only part of the 1,745-character welcome deck
+	// and the selection ended at 613 (5 of 5 at 4 workers). Three short lines hit the same reader path (the review's
+	// harness reproduced it on "ab\ncd\nef").
+	const deck = '# One\n\nTwo three\n\nFour five';
+	await setEditorContent(page, deck);
 	await page.keyboard.press('ControlOrMeta+Home');
 	for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
 	await expect.poll(async () => editorState(page).then((s) => s && `${s.from}..${s.to}`)).toBe('3..3');
