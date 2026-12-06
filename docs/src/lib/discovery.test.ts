@@ -82,6 +82,8 @@ describe('robotsTxt', () => {
 			'/playground/v/0e339376edfc/themes/cuoio.css',
 			'/playground/v/0e339376edfc/themes/fonts/inter.woff2',
 			'/playground/v/f2ea58ec9f09/newcomer/light/index.html',
+			'/playground/v/f2ea58ec9f09/newcomer/light/',
+			'/playground/v/f2ea58ec9f09/newcomer/dark/',
 			'/playground/v/f2ea58ec9f09/samples/quarterly.md',
 			'/playground/v/f2ea58ec9f09/home-bake/bake.json',
 			'/playground/v/f2ea58ec9f09/home-bake/palettes/cuoio.css',

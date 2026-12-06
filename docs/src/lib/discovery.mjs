@@ -221,9 +221,11 @@ export function robotsTxt({ site, index }) {
 		// A folder has no page, so each one is a 404, and every deploy's new hash adds more (Search
 		// Console listed 13 on 2026-12-05). This rule matches only a URL that ends in a slash (`$`),
 		// so every file inside stays allowed: it is longer than the Allow above, so it wins only
-		// there. The one folder URL a script fetches, a newcomer frame, is a cache warm-up that no
-		// page needs to render.
+		// there. One kind of folder URL is a real page: `/playground` renders a newcomer's first
+		// preview from `newcomer/light/` or `newcomer/dark/`, so the second Allow (longer still)
+		// keeps those two crawlable and leaves the bare `newcomer/` blocked.
 		'Disallow: /playground/v/*/$',
+		'Allow: /playground/v/*/newcomer/*/$',
 		'',
 	];
 	if (site) lines.push(`Sitemap: ${new URL('/sitemap-index.xml', site).href}`, '');
