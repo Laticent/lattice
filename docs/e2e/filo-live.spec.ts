@@ -522,18 +522,18 @@ test.describe('Present in a live session', () => {
 		// guest's Present opens on the room.
 		await host.getByRole('button', { name: 'Session options' }).click();
 		await host.locator('[data-live-present-all]').click();
-		const hostVoice = host.getByRole('dialog', { name: 'Present' }).getByRole('button', { name: /^Voice (on|off)/ });
+		const hostVoice = host.getByRole('dialog', { name: 'Present' }).getByRole('button', { name: /^Narration (on|off)/ });
 		if ((await hostVoice.getAttribute('aria-pressed')) !== 'true') await hostVoice.click();
 		await expect(hostVoice).toHaveAttribute('aria-pressed', 'true');
 
 		const dialog = guest.getByRole('dialog', { name: 'Present' });
-		const voice = dialog.getByRole('button', { name: /^Voice (on|off)/ });
+		const voice = dialog.getByRole('button', { name: /^Narration (on|off)/ });
 		// Every label the pill shows, in order, from before the guest turns the voice on.
 		await guest.evaluate(() => {
 			const w = window as unknown as { __pill: string[] };
 			w.__pill = [];
 			const note = () => {
-				const pill = [...document.querySelectorAll('button')].find((b) => /^Voice (on|off)/.test(b.getAttribute('aria-label') ?? ''));
+				const pill = [...document.querySelectorAll('button')].find((b) => /^Narration (on|off)/.test(b.getAttribute('aria-label') ?? ''));
 				const label = pill?.textContent ?? '';
 				if (w.__pill[w.__pill.length - 1] !== label) w.__pill.push(label);
 			};

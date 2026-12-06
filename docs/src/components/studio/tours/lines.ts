@@ -98,8 +98,8 @@ export const PRESENT_LINES = {
 	venue: 'Venue sets the size of the room, for this showing only.',
 	rehearse: 'Rehearse is a practice run with a talk clock, so you can time yourself before the real thing.',
 	screen: 'Fullscreen, or F, hides the browser. Stage sends a clean copy of the deck to your second screen.',
-	captions: 'Captions show the narration as text, and Voice speaks it aloud.',
-	guide: 'The rail shows the room how far along you are, and Guide points at whatever is being narrated.',
+	captions: 'Captions show the narration as text, and Narration speaks it aloud.',
+	guide: 'The rail shows the room how far along you are, and Highlight marks whatever is being narrated.',
 	exit: 'Click the X, or press Escape, and you are back in the Studio.',
 	close: 'That is Present. One more thing: how to get your deck out to other people.',
 } as const;

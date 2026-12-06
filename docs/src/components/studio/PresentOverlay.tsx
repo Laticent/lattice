@@ -3287,7 +3287,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 					{!rehearse && (
 						<div data-smoke="flat" className={cn('flex items-center gap-2 transition-opacity duration-300 motion-reduce:!opacity-100 motion-reduce:transition-none', revealed ? 'opacity-100' : 'opacity-50')}>
 							<Tip label="Captions — show the narration as text"><button type="button" onClick={() => setCaptionsOn((v) => !v)} aria-pressed={captionsOn} aria-label="Captions" className={cn('inline-flex shrink-0 items-center rounded-full border px-2.5 py-2 text-[12px] font-extrabold tracking-wide', captionsOn ? ON_PILL : 'border-border bg-card text-muted-foreground hover:text-foreground')}>CC</button></Tip>
-							<Tip label={roomVoiceOn ? `Tap to hear ${follow?.by ?? 'the presenter'}'s narration` : follow && !detached ? `${follow.by}'s voice comes through the call` : 'Voice — speak the narration aloud'}><button type="button" disabled={!!follow && !detached && !roomVoiceOn} onClick={() => {
+							<Tip label={roomVoiceOn ? `Tap to hear ${follow?.by ?? 'the presenter'}'s narration` : follow && !detached ? `${follow.by}'s voice comes through the call` : 'Narration — speak it aloud'}><button type="button" disabled={!!follow && !detached && !roomVoiceOn} onClick={() => {
 								// An iPhone starts sound only from inside a tap: this one is the member's "Tap to listen".
 								if (roomVoiceOn && muted) {
 									try {
@@ -3297,7 +3297,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 									}
 								}
 								setMuted((v) => !v);
-							}} aria-pressed={!muted} aria-label={muted ? 'Voice off — turn on to speak the narration' : 'Voice on — turn off to mute'} data-voice-status={muted ? (roomVoiceOn ? 'Tap to listen' : 'Muted') : rungLabel} className={cn('relative inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-2 text-[12px] font-semibold', muted ? 'border-border bg-card text-muted-foreground hover:text-foreground' : ON_PILL)}>{muted ? <VolumeX className="size-3.5" /> : <Volume2 className="size-3.5" />}{/* The label NEVER changes with transport state. Swapping it to a
+							}} aria-pressed={!muted} aria-label={muted ? 'Narration off — turn on to hear it spoken' : 'Narration on — turn off to mute it'} data-voice-status={muted ? (roomVoiceOn ? 'Tap to listen' : 'Muted') : rungLabel} className={cn('relative inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-2 text-[12px] font-semibold', muted ? 'border-border bg-card text-muted-foreground hover:text-foreground' : ON_PILL)}>{muted ? <VolumeX className="size-3.5" /> : <Volume2 className="size-3.5" />}{/* The label NEVER changes with transport state. Swapping it to a
 							    status string mid-delivery is jarring, and for a screen reader it
 							    reads as the control itself becoming a different control. Buffering
 							    is reported on the rail, where it belongs. */}
@@ -3306,7 +3306,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 							    words: the slashed speaker and the underline say off or on, and a ring traces the voice's load around the
 							    button (VoiceLoadRing). `data-voice-status` keeps the old status text for the tests that pin its order
 							    (model-spine.spec.ts), and the aria-label carries on/off to a screen reader. */}
-							<span className="hidden sm:inline">Voice</span>{selectedVoice.loading && <VoiceLoadRing progress={selectedVoice.progress} />}</button></Tip>
+							<span className="hidden sm:inline">Narration</span>{selectedVoice.loading && <VoiceLoadRing progress={selectedVoice.progress} />}</button></Tip>
 							<Tip label="Highlight — mark the part of the slide being narrated"><button type="button" onClick={() => setGuideOn((v) => !v)} aria-pressed={guideOn} aria-label={guideOn ? 'Highlight on — turn off to stop marking the narrated part' : 'Highlight off — turn on to mark the part being narrated'} className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-2 text-[12px] font-semibold', guideOn ? ON_PILL : 'border-border bg-card text-muted-foreground hover:text-foreground')}><MousePointer2 className="size-3.5" /><span className="hidden sm:inline">Highlight</span></button></Tip>
 							{/* NOTES — only where the side column is not carrying them. A note is the
 							    presenter's and the console owes it at every width; what it cannot afford

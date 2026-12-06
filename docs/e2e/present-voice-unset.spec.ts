@@ -39,7 +39,7 @@ for (const voiceOn of [false, true]) {
 		// Read each toggle's STATE before clicking: a blind click would flip one that already defaults the way we want.
 		const cc = dialog.getByRole('button', { name: 'Captions' });
 		if ((await cc.getAttribute('aria-pressed')) !== 'true') await cc.click();
-		const voice = dialog.getByRole('button', { name: /^Voice (on|off)/ });
+		const voice = dialog.getByRole('button', { name: /^Narration (on|off)/ });
 		if ((await voice.getAttribute('aria-pressed')) !== String(voiceOn)) await voice.click();
 		await expect(voice).toHaveAttribute('aria-pressed', String(voiceOn));
 
