@@ -6,7 +6,6 @@
 // One host for every surface that shows a slide in a frame: DeckPreview (the Studio, Present, the docs specimens),
 // the Playground, and the home page's baked slides, whose frames hold a build-time document and no engine.
 
-import { DRAWN_FENCE_CODE } from '../../../lib/plugins/drawn-probe.mjs';
 import { getFrontMatter } from './front-matter';
 import { PLUGIN_LIVE_HOSTS } from './plugin-live.generated';
 
@@ -42,8 +41,9 @@ export type FrameHosts = LiveHost;
 /** The page's services, loaded once, with the first live host that needs them. Lazy: the sanitizer is not small. */
 let services: Promise<LiveHostServices> | null = null;
 function loadServices(): Promise<LiveHostServices> {
-  services ??= import('./sanitize-slide-html.js')
-    .then(({ sanitizeSlideHtml }) => ({
+  // Both halves load with the first live host that needs them, never with the page.
+  services ??= Promise.all([import('./sanitize-slide-html.js'), import('../../../lib/plugins/drawn-probe.mjs')])
+    .then(([{ sanitizeSlideHtml }, { DRAWN_FENCE_CODE }]) => ({
       sanitize: sanitizeSlideHtml,
       loadSvgFlattener: () => import('@/playground/standalone-svg.generated.js'),
       undrawnFenceSelector: DRAWN_FENCE_CODE,
