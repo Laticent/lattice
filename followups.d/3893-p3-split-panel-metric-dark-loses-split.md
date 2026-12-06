@@ -9,10 +9,10 @@ swimlane: engineering/decisions/2026-06-06-layout-audit/README.md
 source: https://github.com/Laticent/lattice/pull/3893
 ---
 
-# Four component finishes the Welcome deck cannot fix from its text
+# Component finishes the sample decks cannot fix from their text
 
 ```text
-  P3 · [no ticket] four component finishes the Welcome deck's checker flagged
+  P3 · [no ticket] component finishes the sample decks' checker flagged
        what      — (1) `split-panel, class=metric` paints its hero panel light against a dark
                    support column in light mode. In dark mode both panels go dark, so only a
                    hairline divides them and the slide loses the contrast that makes it a split.
@@ -23,6 +23,15 @@ source: https://github.com/Laticent/lattice/pull/3893
                    about a quarter of each card empty, and a trailing blockquote is always
                    labeled KEY INSIGHT, even when it is a takeaway rather than an insight
                    (Welcome deck slide 2).
+                   (5) Seen in the board review and strategy decks (#3893, checker rounds):
+                   `line` x-axis labels spread edge to edge instead of under their points;
+                   `waterfall` value labels sit on gridlines, and the `zoom` floor makes the
+                   start and end bars very unequal; `decision` colors its tabs by position (a
+                   red tab on a neutral "The plan") and leaves dead space around the cards;
+                   `kpi attention` keeps a neutral hero fill though its docs promise warn color;
+                   the `quadrant` plot uses about a third of the slide's width; `roadmap` date
+                   pills sit at the far end of each column from its header; `verdict-grid`
+                   leaves dead space below its cards.
        where     — lib/components/statement/split-panel/split-panel.styles.css (the `metric`
                    panel's dark-mode surface token); lib/components/anchor/closing/ (the body
                    paragraph's font-style).
