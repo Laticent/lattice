@@ -48,8 +48,11 @@
        everything).
      A free-text answer to a question can stop too. A new `merge #N` after a stop approves again.
      The gate refuses a merge the owner stopped, but a PR already armed merges without asking it, so
-     the command center disarms what a stop covers in the same turn:
-     `gh api -X DELETE repos/<owner>/<repo>/pulls/<N>/ccr/auto_merge`, which the gate lets through.
+     the command center runs `node tools/stop-merges.mjs <N…>` in the same turn (owner, 2026-12-06,
+     Workflow 1.0). It turns auto-merge off, and takes a PR waiting in the queue out of it by converting
+     it to a draft: GitHub clears `auto_merge` once it queues a PR, so a bare disarm missed every PR
+     waiting behind the build slots (red team, 2026-12-06). A PR the queue is already building may still
+     land (UNVERIFIED that a draft stops a run in flight); the answer there is `revert #N`.
      A stop reaches only the session it is typed in; a merge that already landed is undone only by a
      revert.
 
@@ -98,6 +101,10 @@
   hourly: on every open PR whose head already has a green `ci`, it re-runs the failed ci.yml runs that
   built nothing, and they pass (owner, 2026-12-05, #3810: "automated and doesn't involve me"). A real
   failure is never touched (`tools/ci-stale-sweep.mjs`).
+- **arm-batch checks after it arms.** It re-reads each PR it armed: a head that moved, or one pushed
+  in the two minutes before the run (after the gate may have checked the owner's word on the head
+  before it), is disarmed at once and reported, so the command center asks about that head (red team,
+  2026-12-06: disarm-on-push acts only on a PR already armed when the push lands).
 - **A push disarms.** A new push to an armed PR turns GitHub's auto-merge off
   (`.github/workflows/disarm-on-push.yml`), so the PR merges again only after the owner's word on
   the new head.

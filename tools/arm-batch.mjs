@@ -113,16 +113,29 @@ async function main() {
     process.exit(2);
   }
   const batch = opts.prs;
+  const startedAt = Date.now();
   const { open, merged } = await snapshot(batch, { repo: opts.repo });
   const plan = planArming({ batch, open, merged });
-  if (opts.arm) plan.armed = await armAll(plan.arm, opts.repo);
+  if (opts.arm) plan.armed = await armAll(plan.arm, opts.repo, undefined, undefined, startedAt);
   if (opts.json) console.log(JSON.stringify(plan, null, 2));
   else console.log(formatPlan(plan) + (plan.armed ? `\n${formatArmed(plan.armed)}` : ''));
   if (plan.armed?.some((r) => !r.ok)) process.exit(4);
 }
 
-/** Arm each PR (squash), one at a time, re-reading its head first. Returns one row per PR. */
-async function armAll(arms, repo, reader = createReader()) {
+const ghWrite = (method) => async (endpoint, ...fields) => {
+  await execFileP('gh', ['api', '-X', method, endpoint, ...fields.flatMap((f) => ['-f', f])]);
+};
+/** How long before this run a head may have been pushed and still be trusted: the gate checked the owner's word just before. */
+export const PUSH_MARGIN_MS = 120_000;
+
+/**
+ * Arm each PR (squash), one at a time, re-reading its head first. After arming, it reads the head again and
+ * when it was pushed: a head that moved, or one pushed within PUSH_MARGIN_MS of this run (so after the gate
+ * may have checked the owner's word on the head before it), is disarmed at once (red team, 2026-12-06: a
+ * push between the gate and the arm was armed, and disarm-on-push only acts on a PR already armed).
+ * Returns one row per PR. `startedAt` defaults to now.
+ */
+export async function armAll(arms, repo, reader = createReader(), write = { put: ghWrite('PUT'), del: ghWrite('DELETE') }, startedAt = Date.now()) {
   const out = [];
   for (const { number, sha } of arms) {
     try {
@@ -132,13 +145,29 @@ async function armAll(arms, repo, reader = createReader()) {
         out.push({ number, ok: false, why });
         continue;
       }
-      await execFileP('gh', ['api', '-X', 'PUT', `repos/${repo}/pulls/${number}/ccr/auto_merge`, '-f', 'merge_method=squash']);
+      await write.put(`repos/${repo}/pulls/${number}/ccr/auto_merge`, 'merge_method=squash');
+      const after = (await reader.get(`repos/${repo}/pulls/${number}`)).head.sha;
+      const suites = await reader.get(`repos/${repo}/commits/${after}/check-suites?per_page=100`);
+      const pushedAt = Math.min(...(suites.check_suites || []).map((x) => Date.parse(x.created_at)).filter(Number.isFinite));
+      const late = afterArmReason(sha, after, pushedAt, startedAt);
+      if (late) {
+        await write.del(`repos/${repo}/pulls/${number}/ccr/auto_merge`);
+        out.push({ number, ok: false, why: late });
+        continue;
+      }
       out.push({ number, ok: true, why: `armed at ${sha.slice(0, 7)}` });
     } catch (err) {
       out.push({ number, ok: false, why: `gh failed: ${(err.stderr || err.message || '').trim().split('\n')[0]}` });
     }
   }
   return out;
+}
+
+/** Why an armed PR must be disarmed again, or ''. `pushedAt` is Infinity when the head has no check suite yet. PURE. */
+export function afterArmReason(planned, after, pushedAt, startedAt) {
+  if (after !== planned) return `its head moved to ${after.slice(0, 7)} while it was armed, so it was disarmed; ask about the new head`;
+  if (!(pushedAt < startedAt - PUSH_MARGIN_MS)) return `its head ${after.slice(0, 7)} was pushed just before arming, after the owner's word may have been checked, so it was disarmed; ask about this head`;
+  return '';
 }
 
 /** Why one PR must not arm at head `now`, or '' when it may. PURE. */

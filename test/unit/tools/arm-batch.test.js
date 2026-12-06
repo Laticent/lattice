@@ -290,3 +290,28 @@ describe('a dead armed entry is reported, not waited on', () => {
     assert.deepEqual(plan.blocked, []);
   });
 });
+
+describe('after arming, a head pushed late or moved is disarmed (red team, 2026-12-06)', () => {
+  const START = Date.parse('2026-12-06T10:00:00Z');
+  const SHA = 'a'.repeat(40);
+  test('afterArmReason: moved, pushed in the margin, no suite yet, or fine', () => {
+    assert.match(cli.afterArmReason(SHA, 'b'.repeat(40), START - 3_600_000, START), /moved/);
+    assert.match(cli.afterArmReason(SHA, SHA, START - 30_000, START), /pushed just before arming/);
+    assert.match(cli.afterArmReason(SHA, SHA, Number.POSITIVE_INFINITY, START), /pushed just before arming/);
+    assert.equal(cli.afterArmReason(SHA, SHA, START - 3_600_000, START), '');
+  });
+  test('armAll disarms what it just armed when the head was pushed late', async () => {
+    const calls = [];
+    const reader = {
+      get: async (e) => (e.includes('check-suites') ? { check_suites: [{ created_at: '2026-12-06T09:59:30Z' }] } : { head: { sha: SHA } }),
+    };
+    const write = { put: async (e) => calls.push(`PUT ${e}`), del: async (e) => calls.push(`DELETE ${e}`) };
+    const rows = await cli.armAll([{ number: 5, sha: SHA }], 'o/r', reader, write, START);
+    assert.deepEqual(calls, ['PUT repos/o/r/pulls/5/ccr/auto_merge', 'DELETE repos/o/r/pulls/5/ccr/auto_merge']);
+    assert.equal(rows[0].ok, false);
+    const old = { get: async (e) => (e.includes('check-suites') ? { check_suites: [{ created_at: '2026-12-06T08:00:00Z' }] } : { head: { sha: SHA } }) };
+    calls.length = 0;
+    assert.equal((await cli.armAll([{ number: 5, sha: SHA }], 'o/r', old, write, START))[0].ok, true);
+    assert.deepEqual(calls, ['PUT repos/o/r/pulls/5/ccr/auto_merge']);
+  });
+});
