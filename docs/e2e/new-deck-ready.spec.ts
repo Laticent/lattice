@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { persistedSource } from './studio-fixture';
+import { gotoStudio, persistedSource, typeDeck } from './studio-fixture';
 
 // A NEW DECK OPENS READY TO TYPE (#3782 A1; the owner's D1 answer "A": empty, a line and four starters,
 // caret ready). The home page's main button opens `/studio/?new=1`. Before this, the new deck opened on a
@@ -50,3 +50,61 @@ for (const [label, width, height] of [
 test('@webkit-phone a new deck on an iPhone opens Compose with the caret in slide 1', async ({ page }) => {
 	await typesIntoSlideOne(page);
 });
+
+// A NEW DECK IS WHERE A RELOAD LANDS, EMPTY OR NOT (followups 3853-p2). The reload pointer (`lattice-studio-active`) was
+// saved only once a slide had focus, and an empty deck has none, so a reload before the first keystroke took the
+// person back to the deck they had left and the new deck sat empty in the list.
+async function reloadsOntoTheNewDeck(page: Page): Promise<void> {
+	await openNewDeck(page);
+	const start = page.getByRole('heading', { name: 'Start your deck' });
+	await expect(start).toBeVisible({ timeout: 45_000 });
+	// The pointer names the new deck before the reload: wait on that write, not on a clock.
+	const newId = await page.evaluate(() => {
+		// The one deck the person made: every shipped deck is `builtin` (studio-store.ts IndexEntry).
+		const index = JSON.parse(localStorage.getItem('lattice-studio-deck-index') || '[]') as { id: string; builtin?: boolean }[];
+		const made = index.filter((d) => !d.builtin);
+		return made.length === 1 ? made[0].id : '';
+	});
+	expect(newId).not.toBe('');
+	await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('lattice-studio-active') || '{}').deckId)).toBe(newId);
+	await page.reload({ waitUntil: 'domcontentloaded' });
+	await expect(start).toBeVisible({ timeout: 45_000 });
+	await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('#studio-pane-editor .ProseMirror'))).toBe(true);
+}
+
+test('@gecko a reload before the first keystroke reopens the new empty deck', async ({ page }) => {
+	await reloadsOntoTheNewDeck(page);
+});
+test('@webkit-phone on an iPhone, a reload before the first keystroke reopens the new empty deck', async ({ page }) => {
+	await reloadsOntoTheNewDeck(page);
+});
+
+// The other arm: the empty-deck save must not reopen the window the focus guard closes. A deck with slides still
+// boots on the slide the person left, not on slide 1.
+test('@gecko a reload on a deck with slides still boots on the slide you left', async ({ page }) => {
+	await gotoStudio(page);
+	await page.locator('[data-strip]').filter({ visible: true }).getByRole('button', { name: /^Slide 3 — / }).click();
+	await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('lattice-studio-active') || '{}').slideIndex)).toBe(2);
+	await page.reload({ waitUntil: 'domcontentloaded' });
+	await expect(page.locator('[data-strip]').filter({ visible: true }).getByRole('button', { name: /^Slide 3 — / })).toHaveAttribute('aria-current', 'true', { timeout: 45_000 });
+});
+
+// A deck of the person's own lives in the storage vault and loads its text after the first render. It must still boot
+// on the slide they left, with no caret placed as if it were empty (the checker on #3865: `deckLoaded` can turn true a
+// render before the deck's text reaches the shell).
+for (const tag of ['@gecko', '@webkit-phone']) {
+	test(`${tag} a vault deck with slides reloads onto the slide you left, not as an empty deck`, async ({ page }) => {
+		await page.addInitScript(() => {
+			if (localStorage.getItem('lattice-deck-storage') === 'local' || localStorage.getItem('lattice-deck-storage') === null) localStorage.setItem('lattice-deck-storage', 'vault');
+		});
+		await gotoStudio(page);
+		await typeDeck(page, ['# One', '', 'First.', '', '---', '', '# Two', '', 'Second.', '', '---', '', '# Three', '', 'Third.', ''].join('\n'));
+		const pill3 = page.locator('[data-strip]').filter({ visible: true }).getByRole('button', { name: /^Slide 3 — / });
+		await pill3.click();
+		await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('lattice-studio-active') || '{}').slideIndex)).toBe(2);
+		await page.reload({ waitUntil: 'domcontentloaded' });
+		await expect(pill3).toHaveAttribute('aria-current', 'true', { timeout: 45_000 });
+		expect(await page.evaluate(() => JSON.parse(localStorage.getItem('lattice-studio-active') || '{}').slideIndex)).toBe(2);
+		await expect(page.getByRole('heading', { name: 'Start your deck' })).toHaveCount(0);
+	});
+}
