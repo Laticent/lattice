@@ -2,9 +2,10 @@
 origin: 3853
 priority: P2
 recorded: 2026-12-06
-area: studio
+area: website
 severity: medium
 swimlane: engineering/decisions/2026-11-17-compose-empty-deck.md
+deferred: off-path — a Studio boot-path defect from #3833, not the test premise this PR fixes; its guard protects the boot-slide restore and needs its own both-armed test
 source: https://github.com/Laticent/lattice/pull/3853
 ---
 
