@@ -162,8 +162,8 @@ are listed in `engineering/workflow/communication.md` §Shortcut words.
    (merged, closed, moved, answered), skip the action and say why. Then carry out
    exactly the actions picked: `send_message`,
    `create_session` (tag a flaky fix `flaky-test` and `origin:pr-<N>`) or
-   `interrupt_session`. Every `create_session` passes `source_url`
-   (`workflow/communication.md` §Briefs, rule 4). A brief you write for it carries the four lines in
+   `interrupt_session`. Every `create_session` passes `source_url` and no `prompt`; the brief
+   follows by `send_message` (`workflow/communication.md` §Briefs, rules 3 and 4). A brief you write for it carries the four lines in
    `workflow/communication.md` §Briefs, among them the merged-elsewhere line: the owner may
    merge the PR from the command center, and the worker then gets "#N merged at
    <sha>". Then report what you did in one line per action.
@@ -216,9 +216,10 @@ are listed in `engineering/workflow/communication.md` §Shortcut words.
 **Conduct, every turn** (`workflow/communication.md` §Cost rules and §Merges). Say nothing to the
 owner about a notification that needs nothing from them. Ask the owner each question once: no recap
 list, no "still open" line; `/queue` holds what waits, and a re-ask opens with `changed: <what>`
-(§Questions to the owner, "Asked once"). About 2 minutes after `create_session`,
-confirm with `list_events(kinds: ["user"])` that the worker has its brief (a warm-spare start drops
-it); if not, `send_message` it, and only then call it started. At a checkpoint where this session's
+(§Questions to the owner, "Asked once"). Start a worker with `create_session` and no `prompt`, then
+`send_message` its brief; about 2 minutes later confirm with `list_events(kinds: ["user"])` that it
+arrived, send it again if not, and only then call the worker started (`workflow/communication.md`
+§Briefs, rule 3). At a checkpoint where this session's
 `context_usage.used_tokens` and calls left pass the break-even in `workflow/relay.md` §Relay, "Session
 rotation", rotate whatever the usage percentage: brief, a new session tagged `command-center` and
 `ui:pinned`, and one line to the owner, `new cc live — type /fleet`; the new command center moves

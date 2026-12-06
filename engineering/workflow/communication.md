@@ -210,12 +210,14 @@ the 📦 deps desk). A content item goes straight to the worker who builds it.
    merge, arming auto-merge, a takeover and dropping work still need the owner's own word in this
    session, or a takeover relayed from the command center and checked at its source; the desk's word is
    a request. Security briefs add the embargo in `/desk-security`.
-3. **A new session's first message is confirmed within about 2 minutes, or sent again.**
-   `create_session`'s `prompt` is dropped when the new session starts as a warm spare (seen three times
-   on 2026-11-29; `engineering/gotchas/ci.md`). About 2 minutes after `create_session`, read
-   `list_events(kinds: ["user"])` on the new session. With no user turn, send the brief with
-   `send_message`, and report the session started only once one is there. This holds for the command
-   center and for a desk.
+3. **The brief goes by `send_message`, never as `create_session`'s `prompt`, and is confirmed within
+   about 2 minutes.** The `prompt` is dropped when the new session starts as a warm spare (three times
+   on 2026-11-29, three of four on 2026-12-06; `engineering/gotchas/ci.md`), while every brief resent
+   by message landed. So call `create_session` with no `prompt`, then `send_message` the brief to the
+   id it returns: one path, so a worker never gets its brief twice. About 2 minutes later, read
+   `list_events(kinds: ["user"])` on the new session; with no brief there, send it again, and report
+   the session started only once it has one. This holds for the command center and for a desk. The
+   owner's decision, 2026-12-06: "only by send_message" (event `2bb740c8-eef3-4a65-8f96-1f18472a3a9b`).
 4. **Every `create_session` names the repository**: `source_url: https://github.com/Laticent/lattice`,
    plus `source_revision: <branch>` for a session that continues a pushed branch (a rotation, a
    takeover). Without it the new session has no checkout and no push access, and auto mode refuses the

@@ -35,8 +35,8 @@ center, not this session.
    the owner as one batched round (CLAUDE.md's SECOND FILTER: labels are shared state).
 3. **Dispatch.** For an issue carrying `go:dispatch` (only the owner applies it;
    `status:ready` alone is not enough) and no session holds: start a session from `main` (`create_session` with `source_url`, tags `desk:backlog`,
-   `origin:desk-backlog`, `issue:<N>`) with the issue as its brief, and confirm with `list_events` that
-   the brief arrived (send it with `send_message` if not; `workflow/communication.md` §Briefs, rules 3 and 4). Check first that no
+   `origin:desk-backlog`, `issue:<N>`) and send the issue as its brief by `send_message` (never as the `prompt`); confirm with `list_events` that
+   it arrived (send it again if not; `workflow/communication.md` §Briefs, rules 3 and 4). Check first that no
    open PR or live session already covers it, to avoid duplicate work. The new session
    claims the issue itself the way §Card lifecycle says (assignee, `status:in-progress`,
    branch `claude/issue-<n>-<slug>`); that move is the documented claim, not a desk
