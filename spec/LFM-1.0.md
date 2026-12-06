@@ -6,7 +6,7 @@ reference: lib/engine/index.js lib/authoring/lint-core.js lib/core/meta-door.mjs
 tests: spec/conformance/lfm/ tools/lfm-conformance.js
 -->
 
-**Version:** 1.0 · **Status:** Release candidate; ratified by the owner to become Stable at Lattice 1.0.0 (2026-12-04, #3776) · **Date:** 2026-11-27 · **Owner:** @saden1
+**Version:** 1.0 · **Status:** Release candidate; Stable at Lattice 1.0.0 · **Date:** 2026-11-27 · **Owner:** @saden1
 **Follows:** [How the Lattice specs version and extend](./EXTENDING-1.0.md) (core, profiles, registries, prefixed
 names, unknown things, the version line).
 **License:** [CC-BY-4.0](#13-governance-and-license)
@@ -304,7 +304,7 @@ each fence's library and component; the config schema stays
 with that library, so this prose spec stays stable as those options evolve.
 
 Anything after a fence's name on its opening line is reserved for a later version: a `{…}` value there
-(```` ```gantt {title="Q3"} ````) will carry the fence's options, with meanings Lattice defines. A 1.0 reader ignores
+(```` ```mermaid {title="Q3 flow"} ````) will carry the fence's options, with meanings Lattice defines. A 1.0 reader ignores
 it.
 
 A fence whose language this spec and its registries do not name stays a code block: an unknown fence is never an
@@ -389,8 +389,7 @@ valid Markdown document.
 
 ### 4.2 Registers and settings
 
-The registers and settings a renderer applies are listed, with their values and their rule IDs, in the settings
-registry (§2.1). A register's own key and words change only through the registry ([EXTENDING §3](./EXTENDING-1.0.md)):
+The registers and settings a renderer applies are listed, with their values, in the settings registry (§2.1). A register's own key and words change only through the registry ([EXTENDING §3](./EXTENDING-1.0.md)):
 a new register or word is a registry minor version; a renamed one keeps its old spelling as a retired entry with its
 replacement.
 
@@ -400,6 +399,9 @@ slide. A single-word register whose value is not in the list MUST NOT change the
 register that takes one word per axis (`backdrop:`, `card-tag:`, `spark:`, `icon:`) applies each word
 it knows and ignores the rest, so `card-tag: corner foot` places tags in the corner. Either way, an L2
 tool reports an unknown word, or a second word for one axis.
+
+**An unknown theme** renders with the default theme, `cuoio`. A renderer never refuses a deck over its `theme:`
+value, and an L2 tool reports the unknown value as a warning.
 
 Many registers also have a per-slide token a slide's `class` field can carry (`card-lift-on`, `slide-corners-rounded`,
 `inline-code-literal`). The component registry lists them in `vocabularies.modifierGroups` (§4.1); `split:` and `preset:` have none.
@@ -462,21 +464,20 @@ Four rules hold for every form:
 3. **Only inline code.** A fenced or indented code block is never read as notation, and
    neither is any span when the deck sets `inline-code: literal` (§4.2).
 4. **A chart's list and table are its data.** On a chart (a component in the `chart` bucket of
-   `components.json`), the slide's list and table carry the chart's data, and every span of inline
-   code in them is part of that data: a further value the chart reads, never inline notation. Such a
-   span MUST NOT render as a pill, mark, spark or icon, even when it would parse as one: on a
-   flowchart, `` - Start `{diamond, c2}` `` styles the node and draws no pill. A chart's legend and
-   key are their own constructs (a label list, `@legend{…}`), not its data. The slot's grammar reads the span, and a span it cannot read is
-   that grammar's finding, not a pill finding. A span outside a chart's list and table is
-   notation as above. Rule 2 still applies first: an escaped span is code in a chart's data too.
-   `grammar.json` publishes each component's slots as `dataSlots` (§4.1). `sits` names where
-   the slot reads: `list-rows` is every list item on the slide, at any depth. An optional
-   `rowDepth` narrows that: the slot owns only the slide's first list, and only to the depth
-   it names, counting a top-level item as depth 1. `rowDepth` gives a `default` and may give
-   a depth per modifier (`{ "default": 2, "tiered": 3 }`); a modifier present on the slide
-   wins over the default. A row below that depth is not in the slot, so its spans are
-   notation. A new chart reads its list and table as data from its first version, so no
-   deck's spans ever change meaning under it (EXTENDING §7).
+   `components.json`), the slide's list and table carry the chart's data at every depth, and every
+   span of inline code in them is part of that data: a further value the chart reads, never inline
+   notation. Such a span MUST NOT render as a pill, mark, spark or icon, even when it would parse
+   as one: on a flowchart, `` - Start `{diamond, c2}` `` styles the node and draws no pill. A
+   chart's legend and key are separate constructs that sit outside its list and table. The chart's
+   grammar reads each span, and a span it cannot read is that grammar's finding, not a pill
+   finding. A span outside a chart's list and table is notation as above. Rule 2 still applies
+   first: an escaped span is code in a chart's data too. `grammar.json` publishes where each chart
+   reads its data as `dataSlots` (§4.1): `sits` names the place (`list-rows`, every list item on
+   the slide), and an optional `rowDepth` (a `default`, and a depth per modifier, such as
+   `{ "default": 2, "tiered": 3 }`) says how many levels of the list the chart draws as its
+   structure, counting a top-level item as depth 1. A deeper row is still data, never notation. A
+   new chart reads its list and table as data from its first version, so no deck's spans ever
+   change meaning under it (EXTENDING §7).
 
 - **Degrades to:** inline code showing the span as written. A reader of the raw Markdown
   sees `{BETA, tag, c4}` or `~{12 14 17}`. **L0-clean.**

@@ -19,7 +19,9 @@ source: https://github.com/Laticent/lattice/pull/3830
                    past its declared size (`size-mismatch`). The reader refuses at 25 MiB,
                    2,000 entries, 64 MiB inflated (lib/packages/limits.js) and 1,000,000 JSON
                    values (lib/packages/json-guard.js:22).
-       done when — the reader opens any honest file; the stress desk measures open time by size
+       done when — the reader opens any honest file and refuses a lying one (`size-mismatch`,
+                   with a shared case in spec/conformance/lattice-file/: a small archive whose
+                   header understates an entry); the stress desk measures open time by size
                    and entry count on reference hardware and publishes the baseline; a test
                    fails on today's code.
 ```

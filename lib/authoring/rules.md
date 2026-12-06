@@ -322,6 +322,11 @@ literal text and is never reported.
 | `meta-class-overridden` | warning | — | Two `@meta` records on one slide each set the slide's class (a record's `layout`, `class` or register field); the last wins, so the earlier one's words are dropped. |
 | `meta-record` | error | ✓ | A record a reader reads but cannot apply in full: an unknown field, a value outside its register, braces or a quote that never close, a deck-only key, a repeated field, a note field (`note=`, `say=`: a note is its own comment, LFM-1.0 §2.4). The finding's `classToken` names the specific problem (`meta-unknown-key`, `meta-field-value`, `meta-note-field`, `meta-layout-twice`, `unterminated-record`, …). |
 
+## Retired rule IDs
+
+No rule emits these, and no new rule takes them (`spec/diagnostics.md` §3: an ID never changes meaning):
+`ledger-inline-title`, `lexicon-single-letter-key`.
+
 ## Pre-1.0 migration rules — to be removed
 
 These rules catch forms Lattice read before 1.0: renamed and retired deck keys, old directive comments, old note

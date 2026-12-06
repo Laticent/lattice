@@ -18,6 +18,8 @@ source: https://github.com/Laticent/lattice/pull/3830
                    grammar.json publishes `dataSlots` for only 3 (flowchart, hub-spoke,
                    state-chart), so the other 25 don't say where their data is, and a `{…}` span
                    in their rows may still read as a pill on some surface.
+                   Also: hub-spoke's rowDepth {default:2, tiered:3} today treats a deeper row's
+                   span as notation; under §5.1 rule 4 a deeper row is still data.
        done when — all 28 publish their data places; a test walks the chart bucket and fails
                    when a chart's row span renders as a pill.
 ```

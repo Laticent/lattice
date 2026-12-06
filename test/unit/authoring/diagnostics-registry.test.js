@@ -252,7 +252,14 @@ describe('the linter\'s rule list (lib/authoring/rules.md)', () => {
       const text = fs.readFileSync(path.join(ROOT, 'spec', f), 'utf8');
       for (const id of registry.rows.keys()) {
         if (ALSO_LFM_WORDS.has(id)) continue;
-        if (new RegExp(`\`${id}\``).test(text)) named.push(`${f}: ${id}`);
+        // In backticks, or quoted as in a JSON example.
+        if (new RegExp(`[\`"]${id}[\`"]`).test(text)) named.push(`${f}: ${id}`);
+      }
+      // A family's members (`unknown-spark` from `unknown-<axis register>`) are rule IDs too.
+      for (const m of text.matchAll(/[`"]([a-z0-9]+(?:-[a-z0-9]+)+)[`"]/g)) {
+        if (ALSO_LFM_WORDS.has(m[1]) || registry.rows.has(m[1])) continue;
+        const fam = registry.families.find((x) => x.re.test(m[1]));
+        if (fam) named.push(`${f}: ${m[1]} (${fam.id})`);
       }
     }
     assert.deepEqual(named, []);

@@ -17,9 +17,7 @@ machine that has never seen the author's library. This spec says what the file h
 reader must check before it trusts any of it, so another tool can write a `.lattice` that Lattice
 opens, or open one Lattice wrote.
 
-The owner ruled on 2026-10-08 that the `.lattice` file is a public spec
-(`engineering/decisions/2026-10-08-spec-audit.md` §8.1). Its shape therefore changes only with a
-version of this spec.
+The `.lattice` file is a public format: its shape changes only with a version of this spec.
 
 The words in parentheses in §5 name each refusal, so the shared test cases can say which one a
 file must get; how a reader words its message is its own business.
@@ -73,12 +71,12 @@ bytes. A reader MUST ignore any other entry. An upgrade (EXTENDING §8) rewrites
 | `generatedAt` | number | When the file was written, in milliseconds since the Unix epoch; `0` when not stamped. |
 | `comments` | array | The review comments, each anchored to a slide. |
 
-A **comment** is `{ id, slide, author, body, createdAt, resolved }`, plus two optional fields: a string id unique
-within the file, the 1-based number of the slide it is anchored to, a free-text author label (not an identity), the
-comment text, when it was made (milliseconds since the epoch), and whether it is resolved.
+A **comment** is `{ id, slide, author, body, createdAt, resolved }`: a string id unique within the file, the
+1-based number of the slide it is anchored to, a free-text author label (not an identity), the comment text, when it
+was made (milliseconds since the epoch), and whether it is resolved. It may also carry:
 
-- `owner` (string, optional): the id of the person who owns the comment in the live session it came from. Only that
-  owner may change or remove the comment, so nobody can take a comment over by reusing its id.
+- `owner` (string, optional): the id the live session it came from gave its owner. A live session MAY let only that
+  owner change or remove the comment.
 - `sharedBy` (string, optional): who shared the comment into a live session, when that was not its author.
 
 A reader treats a field it does not know as absent, and keeps going. A tool that adds a manifest field of its own
@@ -159,4 +157,4 @@ version may change, and for this file that means:
 
 | Version | Date | Change |
 |---|---|---|
-| 1.0 | 2026-11-27 | First published version, for ratification at Lattice 1.0 (owner, 2026-11-27: ".lattice for sure"). Manifest version `1`. Records: `engineering/decisions/2026-10-08-spec-audit.md` §8.1, `engineering/decisions/2026-11-27-specs-1-0.md`. |
+| 1.0 | 2026-11-27 | First published version. Manifest version `1`. Records: `engineering/decisions/2026-10-08-spec-audit.md` §8.1, `engineering/decisions/2026-11-27-specs-1-0.md`. |

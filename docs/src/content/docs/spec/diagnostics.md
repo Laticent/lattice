@@ -41,7 +41,7 @@ A diagnostic is a JSON object:
 ```jsonc
 {
   "slide": 3,                       // 1-based slide number; 0 = deck-wide (front matter)
-  "rule": "card-style-inline-title",// a stable rule ID (§3)
+  "rule": "title-inline-body",      // a stable rule ID (§3); this one is an example
   "severity": "error",              // "error" | "warning" | "info" | "suggestion" (§2)
   "classToken": "cards-grid",       // the component/modifier token the finding is about
   "line": "- **Title.** body",      // the offending source line (trimmed), or the record
@@ -139,8 +139,8 @@ every list.
   working.
 - **An ID from outside the linter's own list** carries a prefix naming its owner: `acme/slide-too-long`. A host MAY
   show any ID in a qualified form, `<linter>/<rule>`.
-- **A family** is one ID per member, made at run time from a pattern (`unknown-<axis register>` gives `unknown-spark`
-  and `unknown-icon`). A tool MUST treat every member as a distinct, stable ID.
+- **A family** is one ID per member, made at run time from a pattern (an example: `missing-<part>` gives `missing-title`
+  and `missing-body`). A tool MUST treat every member as a distinct, stable ID.
 - **A tool that meets an ID it does not know** treats the finding like any other: it shows it with its severity and
   message.
 

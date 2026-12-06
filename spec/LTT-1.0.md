@@ -362,11 +362,11 @@ every breath.
 
 **Re-timing a cue** to a new length `L`: every word's `start` and `end` in
 the cue scale linearly from the cue's `start` by `L` over the cue's estimated
-length (taken as at least 1 ms). The cue keeps its `start`, and its `end`
+length (taken as at least one unit). The cue keeps its `start`, and its `end`
 becomes `start + L`. Every later cue and word moves by the change in the cue's
 `end`, so the breaths between cues keep their lengths.
 
-**Where a player is**, `t` ms after a segment starts:
+**Where a player is**, `t` (in the file's unit) after a segment starts:
 
 - the **phase** is `hold` (a slide or bookend) or `wait` (a stretch) before the
   first cue starts; `cue` while a cue plays; `gap` in the breath after it; and
@@ -376,7 +376,7 @@ becomes `start + L`. Every later cue and word moves by the change in the cue's
   at the cue's `end` through its floor and its breath. A caption crawl reads
   the track at this time;
 - the **word** to show as spoken is the last word of that cue whose `start` is
-  at or before the track time, read no later than 1 ms before the cue's
+  at or before the track time, read no later than one unit before the cue's
   `end`. There is no word while the cue's first word has not started. The word
   is held through every pause inside the segment;
 - the **actions due** are those whose cue is before the current one, or whose
@@ -434,9 +434,10 @@ guarantees).
    the slide left as soon as it arrived. A silent **last** slide ends narration
    instead, as reaching the end does. Play on a silent slide is rule 1, not rule 6:
    it advances at once and holds on the slide that arrives.
-7. Within a segment, the player may re-time a cue to the decoded clip's
-   length (§The timing functions). That is the only way a measured length enters
-   playback. **Lead trim:** a clip with leading silence (`lead`) starts playing
+7. Within a segment, a player re-times a cue to the decoded clip's length
+   (§The timing functions) once it knows that length, as the timing functions do,
+   so playback and the timeline agree. That is the only way a measured length
+   enters playback. **Lead trim:** a clip with leading silence (`lead`) starts playing
    `lead` in, and the cue is re-timed to the clip's length **minus** `lead`,
    the speech alone. The crawl's clock inside the cue is the clip's play position
    minus `lead`, so it starts at the first word. `lead` covers all the
@@ -444,10 +445,8 @@ guarantees).
    silence** before it speaks. A producer that counts only the encoder's delay
    lights each caption early by the voice's silence, and a player that skips the
    trim plays that silence while its crawl clock already runs, so its caption
-   leads the voice by the whole `lead`. A player whose clip records no `lead`
-   MAY measure the clip's speech onset itself as it starts and use that as the
-   lead; it then also moves the next cue's estimated start on by that lead, so
-   the next caption does not light before its own clip speaks. A player seeks into
+   leads the voice by the whole `lead`. A clip that records no `lead` has a lead of
+   0. A player seeks into
    a clip and re-times its cue only once it knows the clip's duration and that
    duration is longer than `lead`; before then a seek can end the clip at once
    and skip the sentence.

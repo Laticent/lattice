@@ -18,8 +18,7 @@ It covers the **syntax and its tree** only. What a value means is the host's bus
 a color, whether `5` is a number, what the `~` tag draws. LFM says that for the spans it hosts
 (LFM's inline-notation section, for code spans; LFM's record section, for `@meta`).
 
-The owner chose on 2026-11-27 to freeze the notation as a 1.0 spec (D2 on #3441). So the notation
-changes only under §8: a later version may add to it and never change or remove what 1.0 reads.
+The notation is a 1.0 spec, so it changes only under §8: a later version may add to it and never change or remove what 1.0 reads.
 
 The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 
@@ -207,7 +206,7 @@ major version of this spec and ships only with the owner's consent.
 
 **Dotted names stay refused in 1.0.** `acme.tally=3` is `bad-name` (§4.2), so a 1.0 reader refuses any
 name with `.` in it. A 1.x MAY admit them under the rule above, because doing so only makes a refused
-span readable. The owner chose this on 2026-11-27.
+span readable.
 
 A host MAY accept only part of the notation (a **profile**). LFM's `@meta` record is one. A profile
 MUST read every span it hands a Segno reader exactly as this spec does. The steps and forms §7 lets a
@@ -222,5 +221,4 @@ this spec does not make any value safe to render.
 
 ## 10. Document history
 
-- **1.0, 2026-11-27, Draft.** First published version, at the owner's choice (D2 on #3441). Dotted
-  names stay refused in 1.0 (§8), also by the owner's choice.
+- **1.0, 2026-11-27.** First published version.

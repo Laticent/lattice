@@ -48,9 +48,7 @@ nothing to do with charts, themes or timing.
 ## 3. Vocabulary lives in registries
 
 A **registry** is a JSON file, published with the spec, that lists names a spec's grammar accepts: components, modifiers, record fields, registers and their words, fences,
-theme tokens. A spec cites its registries and never copies their lists into its prose. One exception in 1.0: the
-Diagnostic Protocol's rule table (diagnostics §3) is its rule registry, kept in the spec until a later minor
-publishes it as a JSON file.
+theme tokens. A spec cites its registries and never copies their lists into its prose.
 
 Every registry carries a `version`, and every entry carries:
 
@@ -78,8 +76,9 @@ files only grow; neither is regenerated from the live registries.
 
 ## 4. Names outside the spec carry a prefix
 
-A name with no prefix (`finish`, `@note`) is reserved for the spec and its registries. Anyone else
-who adds a front-matter key, a note or a rule ID gives it a prefix that names its owner:
+A front-matter key or note with no prefix (`finish`, `@note`) is reserved for the spec and its registries. A rule ID
+with no prefix belongs to the linter that publishes it (Diagnostic Protocol §3). Anyone else who adds a front-matter
+key, a note or a rule ID gives it a prefix that names its owner:
 
 | Kind | Example | In 1.0 |
 |---|---|---|
@@ -94,8 +93,7 @@ and every other setting in every 1.0 reader. Per-slide data an owner adds goes i
 
 **Reserved** means the form is set aside for owners and a 1.0 reader does not open it yet: a 1.0 reader treats
 `@acme.tally{…}` as a comment, which keeps it private and harms nothing else on the slide (§5). A later 1.x MAY
-admit prefixed notes, because that only makes readable what 1.0 ignored (§7). The owner chose both on 2026-11-27 and
-2026-11-28.
+admit prefixed notes, because that only makes readable what 1.0 ignored (§7).
 
 The prefix is the name of the plugin that owns the name: `acme.tally` belongs to the plugin `acme`. A spec's own
 registries never use a prefix.
