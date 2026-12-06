@@ -180,4 +180,94 @@ describe('shard-tests CLI guards', () => {
       assert.notEqual(run(dir, ['bad.test.js']).status, 0);
     });
   });
+
+  // A test file that freezes held unit shard 2 silent for 16 minutes until the job cap cancelled it, naming nothing
+  // (run 47700526578). `Atomics.wait` blocks the file's thread the way that freeze did: no CPU, no timer of its own.
+  // The watchdog has to notice from outside, name the file and stop it. The spawn's own deadline is only the hang
+  // guard for this test: a watchdog that fails to fire turns into a red test, not a stuck suite.
+  it('--idle-timeout fails a silent leg, naming the test file still running, and leaves nothing running', () => {
+    withDir((dir) => {
+      // A name of its own, so a second run of this suite on the same machine is not mistaken for a leftover.
+      const frozen = `frozen-${process.pid}-${path.basename(dir)}.test.js`;
+      fs.writeFileSync(path.join(dir, frozen), "require('node:test')('freezes', () => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0); });\n");
+      const r = spawnSync(process.execPath, [tool, '--weights', 'w.json', '--idle-timeout', '2', 'x.test.js', frozen],
+        { cwd: dir, encoding: 'utf8', env: cleanEnv(), timeout: 60_000 });
+      assert.equal(r.signal, null, 'the watchdog never fired: the hang guard killed the leg');
+      assert.equal(r.status, 1);
+      assert.match(r.stderr, /no test output for 2 s/);
+      assert.match(r.stderr, /pid \d+, \d+ s: /);
+      assert.ok(r.stderr.includes(frozen), `the report names the file still running:\n${r.stderr}`);
+      // `node --test` starts each file by its relative name, so the frozen one shows in `ps` ending in that name.
+      const left = spawnSync('ps', ['-A', '-o', 'args='], { encoding: 'utf8' }).stdout.split('\n').filter((l) => l.trim().endsWith(frozen));
+      assert.deepEqual(left, [], 'the frozen file was left running');
+    });
+  });
+
+  // The other way a leg goes silent: whoever reads this process stopped reading (the log pipe), while the tests keep
+  // talking. The test floods more than a pipe holds and goes on printing, and nobody reads stdout: the watchdog must
+  // fire on the undelivered output (not on silence: the runner is never quiet here), name the file and exit 1.
+  it('--idle-timeout fires when the reader stops reading, naming the file still running', async () => {
+    const { spawn } = require('node:child_process');
+    // Its own directory: `withDir` is synchronous, and would delete the tree while this leg still runs.
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shard-cli-'));
+    const flood = `flood-${process.pid}-${path.basename(dir)}.test.js`;
+    fs.writeFileSync(path.join(dir, flood), "require('node:test')('floods, and keeps talking', () => new Promise(() => { process.stdout.write('x'.repeat(4 << 20)); setInterval(() => process.stdout.write('.'), 100); }));\n");
+    try {
+      // stdout is a pipe nobody reads; stderr is read, as a runner reads a step's log.
+      const leg = spawn(process.execPath, [tool, '--weights', 'w.json', '--idle-timeout', '2', flood],
+        { cwd: dir, env: cleanEnv(), stdio: ['ignore', 'pipe', 'pipe'] });
+      leg.stdout.pause();
+      let stderr = '';
+      leg.stderr.on('data', (d) => { stderr += d; });
+      const guard = setTimeout(() => leg.kill('SIGKILL'), 60_000);
+      const [code, signal] = await new Promise((resolve) => leg.on('close', (c, s) => resolve([c, s])));
+      clearTimeout(guard);
+      assert.equal(signal, null, 'the watchdog never fired: the hang guard killed the leg');
+      assert.equal(code, 1);
+      assert.match(stderr, /could not be delivered for 2 s: whoever reads this process stopped reading/);
+      assert.ok(stderr.includes(flood), `the report names the file still running:\n${stderr}`);
+      const left = spawnSync('ps', ['-A', '-o', 'args='], { encoding: 'utf8' }).stdout.split('\n').filter((l) => l.trim().endsWith(flood));
+      assert.deepEqual(left, [], 'the file was left running');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  // The watchdog passes the runner's output through this process, so a reader that is merely slow must still get every
+  // byte: a red test's failure, at the end of a long run, is the line a log must not lose. The reader here waits a
+  // second before reading anything, long after the pipe is full.
+  it('--idle-timeout passes every byte through to a slow reader, a red test\'s failure included', async () => {
+    const { spawn } = require('node:child_process');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shard-cli-'));
+    // 100 tests of 20,000 `~` each. Nothing else in the output carries a `~` (a letter would not do: the random temp
+    // directory name appears in the red test's stack trace), so the count is exact.
+    fs.writeFileSync(path.join(dir, 'noisy.test.js'), "const { test } = require('node:test');\nfor (let i = 0; i < 100; i++) test('noisy ' + i, () => { console.log('~'.repeat(20000)); });\ntest('red', () => { throw new Error('DIAGNOSTIC-MARKER'); });\n");
+    try {
+      const leg = spawn(process.execPath, [tool, '--weights', 'w.json', '--idle-timeout', '30', 'noisy.test.js'],
+        { cwd: dir, env: cleanEnv(), stdio: ['ignore', 'pipe', 'pipe'] });
+      leg.stdout.pause();
+      const chunks = [];
+      setTimeout(() => { leg.stdout.on('data', (d) => chunks.push(d)); leg.stdout.resume(); }, 1000);
+      const guard = setTimeout(() => leg.kill('SIGKILL'), 60_000);
+      const code = await new Promise((resolve) => leg.on('close', resolve));
+      clearTimeout(guard);
+      const out = Buffer.concat(chunks).toString();
+      assert.equal(code, 1, 'the red test fails the leg');
+      assert.equal(out.split('~').length - 1, 100 * 20000, 'every byte of the noisy tests arrived');
+      assert.match(out, /DIAGNOSTIC-MARKER/, 'the failure reached the reader');
+      assert.match(out, /# fail 1/);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('--idle-timeout lets a leg that keeps printing run to its own result', () => {
+    withDir((dir) => {
+      const r = spawnSync(process.execPath, [tool, '--weights', 'w.json', '--idle-timeout', '30', 'x.test.js'],
+        { cwd: dir, encoding: 'utf8', env: cleanEnv(), timeout: 60_000 });
+      assert.equal(r.status, 0, r.stderr);
+      assert.match(r.stdout, /# pass 1/, 'the test output passes through unchanged');
+      assert.doesNotMatch(r.stderr, /no test output/);
+    });
+  });
 });

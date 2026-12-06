@@ -581,7 +581,16 @@ nothing.
   `npm run test:unit:shard` with `SHARD=K/N`, which `tools/shard-tests.js` deals from
   `test/unit/shard-weights.json` exactly as the integration legs below; unset, it runs every file,
   the same set as `npm test` (a test in `test/unit/tools/shard-tests.test.js` holds the two globs to one
-  file list, so no test can sit where CI skips it). Re-bless the weights the same way. Each leg pays
+  file list, so no test can sit where CI skips it). It runs with `--idle-timeout 720`: when `node --test` prints
+  nothing for 12 minutes, or its output cannot be delivered for 12 minutes (the reader stopped reading), the leg
+  fails and names each test file still running, with how long it has run. A hung
+  file used to hold the leg silent until the 20-minute cap, naming nothing (run 47700526578, which ejected #3897):
+  `node --test` reports files in order, so one hung file holds back every result after it, and its own
+  `--test-timeout` cannot fire in a frozen process. 720 s is about twice the longest silence in 12 green legs
+  (357 s, shard 1/2, 2026-12-05/06), so a slow runner (1.75x, ~625 s) still clears it. The test step starts
+  about 3.2 min into the job (shard 1 about 77 s later, after `build:check:all`), so the watchdog beats the cap only
+  for a hang that starts in roughly the first 4.5 min of the step (3.5 on shard 1); #3897's started 47 s in. A later
+  hang still meets the cap and names nothing. The point is the name, not the minutes. Re-bless the weights the same way. Each leg pays
   the ~3.3 min of install, build and `build:check:all` again: about 3.3 more runner-minutes a run, for
   legs that finish in about 9 min.
 - **`integration`** — code changes only, `needs: changes` (it runs beside
