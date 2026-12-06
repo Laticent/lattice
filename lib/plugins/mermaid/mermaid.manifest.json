@@ -145,6 +145,14 @@
     "host": true,
     "shim": true
   },
+  "remoteRefs": {
+    "noun": "a Mermaid diagram",
+    "forbidden": [
+      { "what": "an image shape (`img:`)", "pattern": "\\bimg\\s*:", "flags": "i", "before": "an HTML media tag in a label", "refuses": ["flowchart LR\n  A@{ img: \"pic.png\" }"] },
+      { "what": "a `click` directive", "pattern": "(?:^|[\\n;])\\s*click\\s", "flags": "i", "before": "a url()", "refuses": ["flowchart LR\n  A-->B\n  click A \"page.html\""] },
+      { "what": "`themeCSS`", "pattern": "themeCSS", "flags": "i", "before": "an `@import`", "refuses": ["%%{init: {\"themeCSS\": \".x{fill:red}\"}}%%\nflowchart LR\n  A-->B"] }
+    ]
+  },
   "vendor": {
     "esm": {
       "from": "npm:mermaid/dist/mermaid.esm.min.mjs",

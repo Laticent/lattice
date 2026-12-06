@@ -4,7 +4,7 @@
  * plus the links it follows on a click (engineering/decisions/2026-10-26-web-ref-fuzz.md §Mermaid:
  * an `img:` shape, an `<img>` in an HTML label, `themeCSS` with a `url()`, and `click … href`).
  *
- * The scanner (`blockWebImages`, `mermaidRemoteRefs` in lib/core/remote-ref.js) reads a diagram's
+ * The scanner (`blockWebImages`, `fenceRemoteRefs` in lib/core/web-ref-readers.js, against the plugin's `remoteRefs`) reads a diagram's
  * TEXT, and Mermaid draws it later, so the two can disagree about what the text names. This
  * generator writes the spellings of that text nobody listed: entity codes in HTML and in Mermaid's
  * own `#58;` form, tabs the URL parser drops, a scheme in capitals, a protocol-relative address,
