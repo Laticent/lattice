@@ -222,7 +222,7 @@ type TailReport = { samples: number; edits: number; typed: number; worst: TailSa
 // leave the real defect 1.9x / 1.5x clear of them.
 const TAIL_SUSTAIN = 20;
 // Characters the tour must type into an overflowing editor for the follow to have been measured at all: a fifth of
-// what Compose receives (257), so it fails only when the editor was never both tall and being typed into.
+// what Compose receives (about 250), so it fails only when the editor was never both tall and being typed into.
 const TAIL_TYPED_MIN = 50;
 const TAIL_TYPING_MS = 500; // a doc that changed this recently is being typed into
 // The slack absorbs the frame or two between an insert and the engine's measure of it, and it is
@@ -408,8 +408,8 @@ async function expectTailFollows(page: import('@playwright/test').Page, slack: n
 	// sustained run. Both earlier counts were frames in disguise (HARD RULE #32 shape F1): first 200 frames of typing,
 	// then 40 "edits", where an edit was a frame in which the text grew, so keystrokes that landed between two frames
 	// counted once. A loaded CI runner painting fewer frames read 32 to 39 edits and failed 9 runs in 20 (studio-e2e
-	// dispatch 47608754958) while the tour typed the same text. The tour types about 497 characters into an
-	// overflowing source editor and 257 into Compose, on every engine and at any frame rate.
+	// dispatch 47608754958) while the tour typed the same text. The tour types about 485 characters into an
+	// overflowing source editor and 250 into Compose, on every engine and at any frame rate.
 	expect(tail.typed, 'the editor was never both overflowing and being typed into — this proves nothing').toBeGreaterThan(TAIL_TYPED_MIN);
 	expect(tail.samples, 'too few frames sampled while typing to hold one sustained run').toBeGreaterThan(TAIL_SUSTAIN);
 	// GUARD THE RULER ITSELF. `--vt-chrome-bottom` is what turns this from "is the tail inside the
