@@ -25,7 +25,7 @@
  * with GITHUB_TOKEN before it builds anything, and a read that fails refuses (exit 3).
  *
  * Usage: node tools/merge-question.mjs [--ledger <file>] [--dry-run] '<json>'   (or the JSON on stdin)
- *        node tools/merge-question.mjs [--ledger <file>] --answered <N…>   (after the owner answers)
+ *        node tools/merge-question.mjs [--ledger <file>] [--dry-run] --answered <N…>   (after the owner answers)
  *   input:  [{ "number": 3628, "head": "04e58ca", "title": "vault fix", "level": "VERY HIGH" }, …]
  *   output: the `questions` array for one AskUserQuestion call, as JSON; a line on stderr for each
  *           PR left out because it was already asked.
@@ -179,7 +179,7 @@ export function recordAsked(prs, ledger = {}, at = new Date().toISOString()) {
 export function markAnswered(numbers, ledger = {}) {
   const next = { ...ledger };
   for (const [key, v] of Object.entries(next)) {
-    if (v.answered === false && numbers.includes(Number(key.slice(1, key.indexOf('@'))))) next[key] = { ...v, answered: true };
+    if (v?.answered === false && numbers.includes(Number(key.slice(1, key.indexOf('@'))))) next[key] = { ...v, answered: true };
   }
   return next;
 }
@@ -215,7 +215,11 @@ export function cli(argv, { stdin = () => fs.readFileSync(0, 'utf8'), readFile =
         return 2;
       }
     }
-    writeFile(ledgerFile, `${JSON.stringify(markAnswered(answered, had), null, 2)}\n`);
+    if (had === null || typeof had !== 'object' || Array.isArray(had)) {
+      err(`merge-question: the ledger ${ledgerFile} is not an object; fix or delete it`);
+      return 2;
+    }
+    if (!dry) writeFile(ledgerFile, `${JSON.stringify(markAnswered(answered, had), null, 2)}\n`);
     return 0;
   }
   let prs;

@@ -39,3 +39,13 @@ test('the CLI marks answers with --answered', () => {
   assert.equal(JSON.parse(saved)['#3811@abcdef1'].answered, true);
   assert.equal(mq.cli(['--ledger', 'x.json', '--answered'], io), 2, 'no numbers: refused');
 });
+
+test('--answered refuses a ledger that is not an object, skips a null entry, and writes nothing on --dry-run (checker on ec889c97)', () => {
+  let writes = 0;
+  const io = (text) => ({ readFile: () => text, writeFile: () => { writes++; }, err: () => {}, out: () => {} });
+  assert.equal(mq.cli(['--ledger', 'x.json', '--answered', '1'], io('null')), 2);
+  assert.equal(mq.cli(['--ledger', 'x.json', '--answered', '1'], io('{"#1@abcdef1":null}')), 0);
+  assert.equal(writes, 1);
+  assert.equal(mq.cli(['--ledger', 'x.json', '--dry-run', '--answered', '1'], io('{}')), 0);
+  assert.equal(writes, 1, '--dry-run wrote the ledger');
+});

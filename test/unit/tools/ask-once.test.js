@@ -68,6 +68,13 @@ test('a dialog cut off by a restart, with no result at all, is not asked (owner,
   assert.deepEqual(repeatedInDialog(rows, { questions: [{ question: Q, options: OPTS }] }, 't2'), []);
 });
 
+test('two copies of one dialog in one message: the second is a repeat before either is answered (checker on ec889c97)', () => {
+  const twice = { type: 'assistant', message: { content: [dialog('t1', Q, OPTS).message.content[0], dialog('t2', Q, OPTS).message.content[0]] } };
+  assert.equal(repeatedInDialog([human('start'), twice], { questions: [{ question: Q, options: OPTS }] }, 't2').length, 1);
+  // A different message with no answer yet is still not a repeat: it may be a dialog lost to a restart.
+  assert.deepEqual(repeatedInDialog([human('start'), dialog('t1', Q, OPTS), dialog('t2', Q, OPTS)], { questions: [{ question: Q, options: OPTS }] }, 't2'), []);
+});
+
 test('a dialog is a repeat only with the same question, options and descriptions', () => {
   const rows = [dialog('t1', Q, OPTS), result('t1', 'Keep 3-4'), human('later')];
   assert.equal(repeatedInDialog(rows, { questions: [{ question: Q, options: OPTS }] }, 't2').length, 1);
