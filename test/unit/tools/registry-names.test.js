@@ -65,3 +65,10 @@ test('every retired front-matter key is reserved, and no live key takes a reserv
   const live = DECK_SETTINGS.filter((s) => s.kind !== 'retired').map((s) => s.key);
   assert.deepEqual(live.filter((k) => held.has(k)), [], 'A reserved or tombstoned name is never reused (EXTENDING §3).');
 });
+
+// LPM-1.0 §3.3: a plugin Lattice ships keeps its name, which no outside plugin may take. Failing arm: rename or remove
+// a folder under lib/plugins/ and its name is reported as gone.
+test('every plugin 1.0 listed still ships, with its manifest', () => {
+  const gone = v1.plugins.filter((n) => !fs.existsSync(path.join(ROOT, 'lib/plugins', n, `${n}.manifest.json`)));
+  assert.deepEqual(gone, [], 'Removing a shipped plugin is a major version (EXTENDING §3).');
+});

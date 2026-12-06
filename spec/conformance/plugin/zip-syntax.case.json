@@ -1,0 +1,41 @@
+{
+  "spec": "LPM-1.0",
+  "title": "Parser rules are Built-in only",
+  "section": "10",
+  "manifest": {
+    "type": "plugin",
+    "format": 1,
+    "name": "gantt",
+    "api": 1,
+    "title": "Gantt",
+    "description": "Draws a gantt chart from a fence.",
+    "contributes": {
+      "fences": {
+        "gantt": {
+          "body": "text"
+        }
+      },
+      "syntax": {
+        "gantt_inline": {
+          "kind": "inline",
+          "anchor": {
+            "after": "emphasis"
+          },
+          "triggers": [
+            "~"
+          ]
+        }
+      }
+    },
+    "render": {
+      "parity": "equivalent",
+      "degradesTo": "code-block"
+    }
+  },
+  "files": {
+    "render.js": "function render(input) {\n  return '<div class=\"lp-gantt\">' + input.body.length + '</div>';\n}\nexport { render as default };\n"
+  },
+  "expect": {
+    "door": "refuse"
+  }
+}

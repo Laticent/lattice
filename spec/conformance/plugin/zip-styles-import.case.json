@@ -1,0 +1,33 @@
+{
+  "spec": "LPM-1.0",
+  "title": "A sandboxed plugin's sheet holds no at-rule but @media and @supports",
+  "section": "5.1",
+  "manifest": {
+    "type": "plugin",
+    "format": 1,
+    "name": "gantt",
+    "api": 1,
+    "title": "Gantt",
+    "description": "Draws a gantt chart from a fence.",
+    "contributes": {
+      "fences": {
+        "gantt": {
+          "body": "text"
+        }
+      },
+      "styles": true
+    },
+    "render": {
+      "parity": "equivalent",
+      "degradesTo": "code-block"
+    },
+    "tokens": []
+  },
+  "files": {
+    "render.js": "function render(input) {\n  return '<div class=\"lp-gantt\">' + input.body.length + '</div>';\n}\nexport { render as default };\n",
+    "styles.css": "@import url(x.css);\n.lp-gantt { color: var(--text); }\n"
+  },
+  "expect": {
+    "door": "refuse"
+  }
+}

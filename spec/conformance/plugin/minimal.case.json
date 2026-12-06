@@ -1,0 +1,21 @@
+{
+  "spec": "LPM-1.0",
+  "title": "The smallest manifest: identity and one contribution",
+  "section": "3.1",
+  "manifest": {
+    "type": "plugin",
+    "format": 1,
+    "name": "note",
+    "api": 1,
+    "title": "Note",
+    "description": "Adds nothing.",
+    "contributes": {
+      "diagnostics": {
+        "note/empty": "The note is empty."
+      }
+    }
+  },
+  "expect": {
+    "valid": true
+  }
+}
