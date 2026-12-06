@@ -77,8 +77,9 @@ No file's wall time moved beyond run-to-run noise, idle or loaded. Two tests sit
 - `studio.theme-depth`, "refuses to save one theme onto ANOTHER saved theme's name": 18.2–19.4 s under load on the old
   file (0 of 4 failed) and 18.2–20.3 s on the new one (3 of 4 passed 20 s), against a 20 s limit; about 6 s idle.
   Neither the test nor its helpers have a converted wait, so both arms run the same code there. With 4 samples a side
-  the gap reads as noise at the limit, but it was observed. A lighter loaded run (3 files beside 4 burners) passed it
-  in 8.1 s.
+  the gap read as noise at the limit, but it was observed, so it was rerun: 10 paired loaded runs per arm on the same
+  rig, all 20 green, the test taking 12.5–13.5 s old and 11.9–13.6 s new. That container loaded more lightly than the
+  first pass (about 13 s against 19 s), so the rerun shows the two arms equal, not how close to the limit they sit.
 
 The 🧪 flake desk ruled both a watch item, not a fix (`engineering/testing.md` §When to stop): neither shows in CI or
 the merge queue. If either fails in CI or ejects a PR, it returns to the flake desk as G1 render cost.
