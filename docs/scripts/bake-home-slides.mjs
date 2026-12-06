@@ -217,14 +217,18 @@ async function captureLive(browser, base, palette, mode) {
 		for (const id of ids) {
 			const d = document.querySelector(`[data-bake-id="${id}"] iframe.live`).contentDocument;
 			const link = d.getElementById('lattice-sheet');
-			const sheet = link?.href ? await window.__bakeCss.get(link.href) : '';
-			if (!sheet) throw new Error(`${id} has no recorded sheet`);
+			const linked = link?.href ? await window.__bakeCss.get(link.href) : '';
+			if (!linked) throw new Error(`${id} has no recorded sheet`);
+			// A dark palette's mode rule rides beside the shared sheet, right after it (single-slide-render.ts
+			// `splitModeRule`). Appended here it keeps that place in the cascade, and the kept document drops the element.
+			const sheet = linked + (d.getElementById('lattice-sheet-mode')?.textContent ?? '');
 			const root = d.documentElement.cloneNode(true);
 			// The kept document runs nothing, so it keeps no script and no fetch hint for one. The frame
 			// builder preloads a diagram library unless the page's draw host already offers its kind, and that
 			// host boots on its own clock: one capture carried the hint and another did not (#3817).
 			for (const s of root.querySelectorAll('script, link[rel="preload"], link[rel="modulepreload"]')) s.remove();
 			root.querySelector('#lattice-sheet')?.remove();
+			root.querySelector('#lattice-sheet-mode')?.remove();
 			out.push({ id, root, sheet });
 		}
 		// The positive control, AFTER the documents are kept: a figure far below the type floor in every
