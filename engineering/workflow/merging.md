@@ -53,9 +53,12 @@
      it to a draft: GitHub clears `auto_merge` once it queues a PR, so a bare disarm missed every PR
      waiting behind the build slots (red team, 2026-12-06). A PR the queue is already building may still
      land (UNVERIFIED that a draft stops a run in flight); the answer there is `revert #N`. A full stop
-     (no PR named) also sets the repository variable `MERGE_STOP`, so the nightly golden bless does not
-     arm itself; the command center runs `node tools/stop-merges.mjs --clear` on the owner's next merge
-     word (owner, 2026-12-06, option A).
+     (no PR named) also creates the repository label `merges-stopped`, so the nightly golden bless does
+     not arm itself while it exists (an unreadable label holds it too); the command center runs
+     `node tools/stop-merges.mjs --clear` on the owner's next merge word (owner, 2026-12-06, option A),
+     then `npm run pr:ready -- <N>` for each PR the stop drafted that the word covers. A full stop does
+     not hold the bot PRs that arm themselves outside the bless (the backlog mirror, the release PR): stop
+     those by number. When the label cannot be written, the tool says the bless is NOT held.
      A stop reaches only the session it is typed in; a merge that already landed is undone only by a
      revert.
 
@@ -104,9 +107,11 @@
   hourly: on every open PR whose head already has a green `ci`, it re-runs the failed ci.yml runs that
   built nothing, and they pass (owner, 2026-12-05, #3810: "automated and doesn't involve me"). A real
   failure is never touched (`tools/ci-stale-sweep.mjs`).
-- **arm-batch checks after it arms.** It re-reads each PR it armed: a head that moved, or one pushed
+- **arm-batch checks before and after it arms.** Before, it re-reads each head and when it was pushed
+  (the later of its first check suite and the PR's last force-push): a head that moved, or one pushed
   in the two minutes before the run (after the gate may have checked the owner's word on the head
-  before it), is disarmed at once and reported, so the command center asks about that head (red team,
+  before it), is not armed. After, a head that moved is disarmed, and drafted when it is already
+  queued. Either way it is reported, so the command center asks about that head (red team,
   2026-12-06: disarm-on-push acts only on a PR already armed when the push lands).
 - **A push disarms.** A new push to an armed PR turns GitHub's auto-merge off
   (`.github/workflows/disarm-on-push.yml`), so the PR merges again only after the owner's word on

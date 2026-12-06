@@ -35,23 +35,42 @@ test('a queued PR with auto_merge cleared is still pulled out; an armed one is d
     pages: async (e) => (e.includes('timeline') ? timelines[Number(e.split('/').at(-2))] : Object.keys(prs).map((n) => ({ number: Number(n) }))),
     del: async (e) => calls.push(`DELETE ${e}`),
     draft: async (e) => calls.push(`POST ${e}`),
-    setStop: async (r) => calls.push(`SET MERGE_STOP ${r}`),
-    clearStop: async (r) => calls.push(`CLEAR MERGE_STOP ${r}`),
+    setStop: async (r) => calls.push(`SET HOLD ${r}`),
+    clearStop: async (r) => calls.push(`CLEAR HOLD ${r}`),
   };
   const lines = await s.stopAll({ prs: [], repo: 'o/r', dryRun: false }, io);
-  assert.deepEqual(calls, ['POST repos/o/r/pulls/1/ccr/convert_to_draft', 'DELETE repos/o/r/pulls/2/ccr/auto_merge', 'SET MERGE_STOP o/r'], 'a full stop also holds the golden bless');
+  assert.deepEqual(calls, ['POST repos/o/r/pulls/1/ccr/convert_to_draft', 'DELETE repos/o/r/pulls/2/ccr/auto_merge', 'SET HOLD o/r'], 'a full stop also holds the golden bless');
   assert.match(lines[0], /#1: taken out of the queue/);
   assert.match(lines[1], /#2: auto-merge off/);
-  assert.match(lines.at(-2), /MERGE_STOP set/);
+  assert.match(lines.at(-2), /label merges-stopped created/);
   assert.match(lines.at(-1), /revert #N/);
   calls.length = 0;
   await s.stopAll({ prs: [1, 2], repo: 'o/r', dryRun: true }, io);
   assert.deepEqual(calls, [], 'a dry run writes nothing');
   await s.stopAll({ prs: [2], repo: 'o/r', dryRun: false }, io);
-  assert.equal(calls.includes('SET MERGE_STOP o/r'), false, 'a stop that names PRs leaves the bless alone');
+  assert.equal(calls.includes('SET HOLD o/r'), false, 'a stop that names PRs leaves the bless alone');
   calls.length = 0;
-  assert.match((await s.stopAll({ prs: [], repo: 'o/r', clear: true }, io))[0], /cleared/);
-  assert.deepEqual(calls, ['CLEAR MERGE_STOP o/r']);
+  assert.match((await s.stopAll({ prs: [], repo: 'o/r', clear: true }, io))[0], /deleted/);
+  assert.deepEqual(calls, ['CLEAR HOLD o/r']);
+});
+
+test('a hold that cannot be written still prints every PR line and says the bless is NOT held', async () => {
+  const io = {
+    get: async () => ({ state: 'open', auto_merge: { merge_method: 'squash' }, draft: false }),
+    pages: async (e) => (e.includes('timeline') ? [] : [{ number: 7 }]),
+    del: async () => {},
+    draft: async () => {},
+    setStop: async () => {
+      throw Object.assign(new Error('x'), { stderr: 'gh: Forbidden (HTTP 403)' });
+    },
+    clearStop: async () => {
+      throw new Error('gh: Forbidden (HTTP 403)');
+    },
+  };
+  const lines = await s.stopAll({ prs: [], repo: 'o/r', dryRun: false }, io);
+  assert.match(lines[0], /#7: auto-merge off/);
+  assert.match(lines.at(-2), /could NOT be created \(gh: Forbidden \(HTTP 403\)\).*NOT held/);
+  assert.match((await s.stopAll({ prs: [], repo: 'o/r', clear: true }, io))[0], /could NOT be deleted/);
 });
 
 test('arguments: PR numbers, --repo, --dry-run; anything else is refused', () => {
@@ -62,12 +81,13 @@ test('arguments: PR numbers, --repo, --dry-run; anything else is refused', () =>
   assert.throws(() => s.parseArgs(['--clear', '3811']), /no PR numbers/);
 });
 
-test('the nightly golden bless does not arm itself while MERGE_STOP is set (owner, 2026-12-06, option A)', () => {
+test('the nightly golden bless does not arm itself while the merges-stopped label exists (owner, 2026-12-06, option A)', () => {
   const fs = require('node:fs');
   const yml = fs.readFileSync(path.join(__dirname, '..', '..', '..', '.github', 'workflows', 'golden-bless.yml'), 'utf8');
   const step = yml.slice(yml.indexOf('- name: Open (or update) the bless PR'));
-  assert.match(step, /MERGE_STOP: \$\{\{ vars\.MERGE_STOP \}\}/, 'the step reads the variable');
-  const stop = step.indexOf('if [ -n "${MERGE_STOP:-}" ]; then');
+  assert.match(step, new RegExp(`gh api "repos/\\$\\{REPO\\}/labels/${s.STOP_LABEL}"`), 'the step reads the label the tool writes');
+  assert.match(step, /grep -q 'HTTP 404'/, 'only a 404 means no stop; an unreadable label holds');
+  const stop = step.indexOf('if [ -n "$held" ]; then');
   const arm = step.indexOf('gh pr merge "$BLESS_BRANCH" --auto --squash');
   assert.ok(stop > 0 && arm > stop, 'the stop check comes before the arm');
   assert.match(step.slice(stop, arm), /--disable-auto/, 'and turns an old arm off');
