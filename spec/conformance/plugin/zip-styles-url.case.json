@@ -1,0 +1,34 @@
+{
+  "spec": "LPM-1.0",
+  "title": "A sandboxed plugin's sheet names no address",
+  "section": "5.1",
+  "manifest": {
+    "type": "plugin",
+    "format": 1,
+    "name": "gantt",
+    "api": 1,
+    "title": "Gantt",
+    "description": "Draws a gantt chart from a fence.",
+    "contributes": {
+      "fences": {
+        "gantt": {
+          "body": "text"
+        }
+      },
+      "styles": true
+    },
+    "render": {
+      "parity": "equivalent",
+      "degradesTo": "code-block"
+    },
+    "tokens": []
+  },
+  "files": {
+    "render.js": "function render(input) {\n  return '<div class=\"lp-gantt\">' + input.body.length + '</div>';\n}\nexport { render as default };\n",
+    "styles.css": ".lp-gantt { background: url(https://example.com/beacon.png); }\n"
+  },
+  "expect": {
+    "door": "refuse",
+    "reason": "url|address|remote"
+  }
+}

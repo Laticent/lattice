@@ -27,6 +27,7 @@
   },
   "expect": {
     "valid": true,
-    "door": "refuse"
+    "door": "refuse",
+    "reason": "declares `embedded`"
   }
 }

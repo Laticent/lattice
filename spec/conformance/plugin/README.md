@@ -27,9 +27,11 @@ outside its tree. They are written against [`spec/LPM-1.0.md`](../../LPM-1.0.md)
 | `files` | the plugin's role files, keyed by role (`render.js`, `styles.css`); each is named `<name>.<role>` in the package. Absent means none |
 | `expect.valid` | whether the manifest schema accepts the manifest (§3). Absent means not checked |
 | `expect.door` | `admit` or `refuse`: whether a door admits the plugin on the zip channel (§6, §10). Absent means not checked |
+| `expect.reason` | for a `refuse` case, a pattern (case-insensitive) the reference door's refusal matches, so the case is refused for the rule it is about. A door that words its refusals differently skips this field |
+| `expect.consent` | the approval digest of §6.5, in lowercase hex, for the case's renderer, fence, kinds and return fields. A host MUST reproduce it |
 
 A door's verdict covers the whole package: its manifest, its renderer and its sheet. A case that expects `refuse`
-breaks exactly one rule, so the verdict names the rule the case is about.
+breaks exactly one rule, and its `reason` ties the verdict to that rule.
 
 ## Running them
 

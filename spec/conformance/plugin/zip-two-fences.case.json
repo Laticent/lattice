@@ -29,6 +29,7 @@
   },
   "expect": {
     "valid": true,
-    "door": "refuse"
+    "door": "refuse",
+    "reason": "fences, and a plugin that arrives as data owns one at most"
   }
 }

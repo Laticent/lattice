@@ -1,0 +1,64 @@
+{
+  "spec": "LPM-1.0",
+  "title": "The consent digest: kinds sorted as whole strings, slot lengths in UTF-16 code units, return fields with their defaults",
+  "section": "6.5",
+  "manifest": {
+    "type": "plugin",
+    "format": 1,
+    "name": "gantt",
+    "api": 1,
+    "title": "Gantt",
+    "description": "Draws a gantt chart and two chips.",
+    "contributes": {
+      "fences": {
+        "gantt": {
+          "body": "text"
+        }
+      },
+      "inline": {
+        "ab": {},
+        "abcdefghij": {
+          "slot": {
+            "label": "une étiquette 😀",
+            "positional": [
+              {
+                "name": "label",
+                "type": "text"
+              }
+            ]
+          }
+        }
+      },
+      "returns": {
+        "fields": {
+          "tone": {
+            "type": "word",
+            "values": [
+              "warm",
+              "cool"
+            ]
+          },
+          "note": {
+            "type": "text"
+          },
+          "tasks": {
+            "type": "number",
+            "min": 0
+          }
+        }
+      }
+    },
+    "render": {
+      "parity": "equivalent",
+      "degradesTo": "code-block"
+    }
+  },
+  "files": {
+    "render.js": "function render(input) {\n  return '<span class=\"lp-gantt\">' + (input.text || input.body) + '</span>';\n}\nexport { render as default };\n"
+  },
+  "expect": {
+    "valid": true,
+    "door": "admit",
+    "consent": "c0b78dc910c16107d73242941b570c8c7db22198860f0a7486256419d3797d61"
+  }
+}

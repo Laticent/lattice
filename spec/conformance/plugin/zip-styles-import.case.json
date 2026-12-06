@@ -28,6 +28,7 @@
     "styles.css": "@import url(x.css);\n.lp-gantt { color: var(--text); }\n"
   },
   "expect": {
-    "door": "refuse"
+    "door": "refuse",
+    "reason": "@import|at-rule"
   }
 }

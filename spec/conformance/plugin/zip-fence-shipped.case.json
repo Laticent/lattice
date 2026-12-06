@@ -5,7 +5,7 @@
   "manifest": {
     "type": "plugin",
     "format": 1,
-    "name": "flow",
+    "name": "gantt",
     "api": 1,
     "title": "Gantt",
     "description": "Draws a gantt chart from a fence.",
@@ -26,6 +26,7 @@
   },
   "expect": {
     "valid": true,
-    "door": "refuse"
+    "door": "refuse",
+    "reason": "shipped plugin owns"
   }
 }

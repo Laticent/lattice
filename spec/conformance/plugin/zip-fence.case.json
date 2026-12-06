@@ -26,6 +26,7 @@
   },
   "expect": {
     "valid": true,
-    "door": "admit"
+    "door": "admit",
+    "consent": "12609bd688b52c3506190088064c6b7a3f3a1e69a550fdb63e69cf047a3947a7"
   }
 }

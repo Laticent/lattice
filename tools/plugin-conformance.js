@@ -53,9 +53,18 @@ function packageOf(c) {
 /** What the reference implementation concludes about one case, in the case's own terms. */
 function observe(c) {
   const out = { valid: schemaValidator()(c.manifest) };
-  if (c.expect && 'door' in c.expect) {
+  if (c.expect && ('door' in c.expect || 'reason' in c.expect)) {
     const { refusePackage } = require('../lib/cli/package-gate.js');
-    out.door = refusePackage(packageOf(c)) ? 'refuse' : 'admit';
+    const why = refusePackage(packageOf(c));
+    out.door = why ? 'refuse' : 'admit';
+    out.why = why ?? '';
+  }
+  if (c.expect && 'consent' in c.expect) {
+    // The approval digest (spec §6.5): the renderer, its fence, its kinds with their slots, its declared return fields.
+    const { pluginDigest } = require('../lib/packages/trust.js');
+    const { pluginKindPins, pluginReturnFields } = require('../lib/core/code-shape.mjs');
+    const fence = Object.keys(c.manifest?.contributes?.fences ?? {})[0] ?? '';
+    out.consent = pluginDigest(Buffer.from(c.files['render.js'], 'utf8'), fence, pluginKindPins(c.manifest), pluginReturnFields(c.manifest));
   }
   return out;
 }
@@ -63,7 +72,11 @@ function observe(c) {
 /** Every way a case's expectation differs from what the reference concludes: `[]` when it passes. */
 function runCase(c) {
   const got = observe(c);
-  return Object.keys(c.expect).filter((k) => got[k] !== c.expect[k]).map((k) => `${k}: expected ${JSON.stringify(c.expect[k])}, got ${JSON.stringify(got[k])}`);
+  return Object.keys(c.expect).flatMap((k) => {
+    // `reason`: a pattern the door's refusal must match, so a refuse case is refused for the rule it is about.
+    if (k === 'reason') return new RegExp(c.expect.reason, 'i').test(got.why) ? [] : [`reason: expected /${c.expect.reason}/i, got ${JSON.stringify(got.why)}`];
+    return got[k] === c.expect[k] ? [] : [`${k}: expected ${JSON.stringify(c.expect[k])}, got ${JSON.stringify(got[k])}`];
+  });
 }
 
 if (require.main === module) {

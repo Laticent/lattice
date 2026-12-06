@@ -3,7 +3,7 @@
 <!-- spec-parts
 schema: lib/plugins/plugin.schema.json
 reference: lib/plugins/ lib/packages/ lib/core/code-shape.mjs
-tests: spec/conformance/plugin/ tools/plugin-conformance.js test/unit/plugins/conformance.test.js
+tests: spec/conformance/plugin/ tools/plugin-conformance.js test/unit/spec/plugin-conformance.test.js test/unit/plugins/conformance.test.js
 -->
 
 **Version:** 1.0 · **Status:** Draft, for the owner's ratification at Lattice 1.0 · **Date:** 2026-12-06 · **Owner:** @saden1 ·
@@ -42,9 +42,14 @@ A plugin that arrives on the zip or npm channel uses the Core and Sandboxed prof
 when it declares anything from the Built-in profile (§10). A host that admits no outside plugin MAY implement Core and
 Built-in alone.
 
-**`api: 1` is frozen by this version.** Every member of every `ctx` this spec lists, and every shape a plugin returns,
-keeps its name and meaning for the life of `api: 1`. A later minor of this spec MAY add a member or an optional field
-(EXTENDING §7); it MUST NOT rename, remove or change one. A change that would is `api: 2`.
+**`api: 1` freezes Core and Sandboxed.** Every field, refusal, input and returned shape §2 to §6, §8 and §10 state keeps its
+name and meaning for the life of `api: 1`. A later minor of this spec MAY add a construct (EXTENDING §7); it MUST NOT
+rename, remove or change one. A change that would is `api: 2`.
+
+**The Built-in profile is the host's own.** Only plugins that ship inside a host use it, so it changes with the host and
+`api` does not version it. §7 states it as it stands in this version, so a host's own plugins and their reviewers have
+one place to read it; a host MAY add, rename or remove a Built-in member in any release, and MUST update §7 when it
+does.
 
 ## 2. The package
 
@@ -62,9 +67,10 @@ A plugin is a folder named for the plugin. Every file in it starts with the plug
 A built-in plugin MAY carry the further role files §7 names, each present exactly when its contribution is declared.
 
 - `<name>` MUST match `^[a-z][a-z0-9-]*$` and equal the folder name and the manifest's `name`.
-- A file whose role this spec does not name is an error. So is a subfolder, except the three a built-in plugin MAY
+- A host MUST reject a file whose role this spec does not name, except a file a build tool writes for a built-in
+  plugin, named `<name>.<role>.generated.<ext>`. So is a subfolder, except the three a built-in plugin MAY
   carry: `shared/` (modules its own role files import), `vendor/` (third-party copies it declares, §7.8) and `kinds/`
-  (whole component packages it owns, §7.11). A folder whose name starts with `_` or `.` is not read.
+  (whole component packages it owns, §7.11). A host MUST NOT read a folder whose name starts with `_` or `.`.
 - Every role file a plugin carries MUST be declared in its manifest, and every declared contribution MUST have its
   role file. A host MUST check both directions.
 - **What a plugin imports.** A role file MUST import only from its own folder, the host's published workspace libraries
@@ -75,7 +81,7 @@ A built-in plugin MAY carry the further role files §7 names, each present exact
 ## 3. The manifest
 
 The manifest is JSON, validated by the schema [`plugin.schema.json`](../lib/plugins/plugin.schema.json). The schema
-is closed at every level: a field it does not define is an error. (This is a stricter rule than EXTENDING §5, which
+is closed at every level: a host MUST reject a manifest with a field the schema does not define. (This is a stricter rule than EXTENDING §5, which
 governs documents; a manifest is a declaration of code, and an unknown field there is a misspelling or a contribution
 the host cannot honor.)
 
@@ -120,7 +126,8 @@ A plugin belongs to one of three classes, named for what an author can do with i
 | **essential** | Comes with Lattice | ships with the host and is in its default set (§4); a host or a deck MAY narrow it |
 | **external** | From *author* | every other plugin; admitted only by an explicit act (§4) |
 
-An embedded or essential plugin's name is reserved: a door MUST refuse a plugin from outside the tree that takes one.
+An embedded or essential plugin's name is reserved. A door MUST NOT admit a plugin from outside the tree under a reserved
+name: it MUST refuse the plugin, or admit it under a name that is not reserved (`<name>-custom`) and say so.
 
 ### 3.4 Rendering
 
@@ -130,7 +137,7 @@ An embedded or essential plugin's name is reserved: a door MUST refuse a plugin 
 | `render.degradesTo` | what the host shows when a renderer throws or returns no string: `source`, `code-block` or `hidden` (§8) |
 | `render.exec` | Built-in only: where a browser half and a bake run (§7.3, §7.4) |
 | `render.figureClasses` | Built-in only: the classes of the container the plugin draws a figure into (§7.3) |
-| `render.surfaces` | what each surface emits, keyed `engine`, `preview`, `pdf`, `player`, `marp`: `placeholder`, `figure`, `figure-baked`, `source` or `none` |
+| `render.surfaces` | Built-in only: what each of the host's surfaces emits (§7.3) |
 
 ## 4. Loading
 
@@ -147,7 +154,7 @@ A host MUST admit a plugin by one of four routes, and by nothing else:
 - The list only adds. Listing a default plugin changes nothing, and there is no removal syntax. A listed name no
   plugin has is reported (`plugin/unknown-plugin`) and ignored.
 - A host's own switch turns a plugin off whatever admitted it, with every plugin that requires it. A deck cannot
-  override it. A host MUST refuse a request to turn off an embedded plugin.
+  override it. A host MUST NOT turn off an embedded plugin; it ignores such a request.
 - **Using a plugin's syntax admits nothing.** A deck that writes a plugin's fence or kind without admitting the plugin
   gets the author's text as code, and the host reports `plugin/used-not-loaded`.
 - **Admission is deck-wide.** A host that renders one slide alone decides admission on the whole deck, so a slide
@@ -165,11 +172,12 @@ Every surface that shows the engine's render honors the marker with no setting o
 
 ### 4.2 An author cannot speak the host's channel
 
-The attributes `data-lattice-hydrate`, `data-lattice-config`, `data-lattice-settle`, `data-lattice-final` and
-`data-lattice-off` are the host's (§7.5). Before any rule adds markup, the engine renames each of them in every piece of
+The host's markers are `data-lattice-hydrate`, `data-lattice-config`, `data-lattice-settle`, `data-lattice-final`,
+`data-lattice-off` and `data-lattice-held` (§7.5), and the media markers `data-lattice-media`, `data-lattice-media-url`,
+`data-lattice-poster`, `data-lattice-title` and `data-lattice-description`. Before any rule adds markup, the engine renames each of them in every piece of
 raw HTML the author wrote, to `data-author-lattice-…`, so a deck cannot forge a pending figure or mark a fence off. When
 a plugin that draws a fence is not admitted, the engine also renames an author-written `language-<fence>` class to
-`language-off-<fence>`. Other `data-lattice-*` attributes are author vocabulary and are kept.
+`language-off-<fence>`. Every other `data-lattice-*` attribute is author vocabulary, and the engine MUST keep it.
 
 ## 5. Core contributions
 
@@ -184,10 +192,16 @@ sizes SHOULD use the host's `--fs-*` roles.
 
 A host MUST scope a sandboxed plugin's sheet to the plugin: it rewrites every selector behind the plugin's root,
 `[data-lattice-plugin="<name>"]`, in every preview and export. Such a sheet MAY hold style rules and `@media` and
-`@supports` blocks of style rules. A door MUST refuse a sheet with an unbalanced brace, a rule nested in a declaration
-block, `&`, a selector that starts with a combinator, or any other at-rule. A class in a sandboxed plugin's drawing
-starts with `lp-<name>`; the host MUST drop any other. A built-in plugin's sheet is joined into the host's stylesheet in
-plugin order.
+`@supports` blocks of style rules, not nested in one another. A door MUST refuse a sandboxed plugin's sheet when it:
+
+- is longer than 200,000 characters;
+- has an unbalanced brace, a rule nested in a declaration block, `&`, a selector that starts with a combinator, a nested
+  `@media` or `@supports`, or any other at-rule;
+- names an address: a `url()` or `image-set()` that is not a `data:` URL or a `#fragment`, including one spelled
+  through an escape or a custom property. The sheet is not pinned by consent (§6.5), so it MUST NOT be a way to load
+  anything.
+
+A built-in plugin's sheet is joined into the host's stylesheet in plugin order.
 
 ### 5.2 Diagnostics
 
@@ -219,7 +233,12 @@ the page.
 
 `<name>.render.js` is one ES module with one default export, written last as `export { render as default };`. It MUST
 be self-contained: no `import`, no `export … from`, no `import()`, no `import.meta`, no `require`, no `importScripts`. A
-door MUST refuse a renderer that is not in this shape, or one that does not parse.
+door MUST refuse a renderer that:
+
+- is not in this shape, or does not parse as a module;
+- holds `<!--`, or `-->` first on a line, outside a string or comment (a script and a module read these differently);
+- holds a lone UTF-16 surrogate (two different files could then share a consent digest);
+- is longer than 1,000,000 characters.
 
 The host MUST call `render(input)` and take back a string, or `{ html, data }` (§6.4). The input is plain data:
 
@@ -236,6 +255,16 @@ The sandbox a host runs the renderer in MUST hold, at least:
 - **an opaque origin**, so the renderer reaches no page, cookie or credential of the host's.
 
 A renderer MUST NOT keep state between calls; the host MAY reuse or discard its sandbox at any time.
+
+**What the host keeps of the output.** The host MUST sanitize every output with its slide sanitizer, and then keep:
+
+- a class only if the slide already carried it, or it is in the plugin's own namespace (`lp-<name>` or
+  `lp-<name>-…`), and does not contain a part the host's runtime matches by substring (`language-…`);
+- an `id` only if the slide already carried it, or it is in the plugin's own namespace: `url(#id)` and `href="#id"`
+  reach the first element with that id anywhere in the deck;
+- a host marker (§4.2) or other `data-lattice-*` attribute only if the slide already carried it, with that value;
+- no `srcdoc`;
+- an address only under §10.1.
 
 ### 6.2 Fences
 
@@ -264,7 +293,7 @@ not read is not drawn. Each declared field holds:
 | Field type | `fields` holds | Example |
 |---|---|---|
 | `text` | the text with its ends trimmed of spaces and no-break spaces; inner spacing kept | `{Big  deal , 3}` → `"Big  deal"` |
-| `number` | `{ value, signed, unit }`: the number with its magnitude (`K` `M` `B` `T`) applied; whether the author wrote a sign or parentheses (`(5)` is −5, signed); and the unit, which is `"%"`, `"‰"`, one to six ASCII letters (`"kg"`, `"x"`, `"bp"`), or `""`. A currency sign is dropped | `12K` → `{ "value": 12000, "signed": false, "unit": "" }` |
+| `number` | `{ value, signed, unit }`: the number with its magnitude (`K` `M` `B` `T`) applied; whether the author wrote a sign or parentheses (`(5)` is −5, signed); and the unit, which is `"%"`, `"‰"`, one to six ASCII letters (`"kg"`, `"x"`, `"bp"`), a currency sign written after the number (`5€` → `"€"`), or `""`. A currency sign written before the number is dropped (`€5` → `""`) | `12K` → `{ "value": 12000, "signed": false, "unit": "" }` |
 | `time` | `{ kind: "date", day }` (days since 1970-01-01), `{ kind: "q", year, idx }` (a quarter, `idx` 0 to 3) or `{ kind: "m", year, idx }` (a month, `idx` 0 to 11); `year` is `null` when the author wrote none (`Q3`, `Jan`) | `2026 Q1` → `{ "kind": "q", "year": 2026, "idx": 0 }` |
 | `id` | the id without its `#` | `#ana` → `"ana"` |
 | `oneOf` | the canonical value, whichever alias was typed | `warm` → `"hot"` |
@@ -278,8 +307,11 @@ not read is not drawn. Each declared field holds:
 absent, never `null`. A record that opens with `>` (`@kind{> a note}`) is a Segno description, which no slot takes, so
 the span does not read.
 
-**A reading is stable.** A span that reads keeps the `fields` it reads to for the life of `api: 1`. A later reader MAY
-make a span that did not read, read; it MUST NOT change what a span that reads is read to.
+**`fields` is outside the `api: 1` freeze.** The record reader behind it has two planned changes to what a span reads
+to: a dot-grouped number (`1.234.567`) stops reading, and a thin space joins the spaces a text's ends are trimmed of.
+Until both land, a host MAY change what a span reads to, and MUST list each change in its release notes. From the
+version of this spec that brings `fields` into the freeze, a span that reads MUST keep the `fields` it reads to; a later
+reader MAY only make a span that did not read, read.
 
 The renderer's output for a kind MUST be phrasing content: no block element, no `<a>`, no `<code>`. The host MUST strip
 bidi controls and any style that moves the output out of its line.
@@ -291,19 +323,19 @@ bidi controls and any style that moves the output out of its line.
 
 | `type` | A value is | Bounds |
 |---|---|---|
-| `word` | one of `values` | — |
+| `word` | one of `values` | `values`: 1 to 64 words, each `^[a-z0-9][a-z0-9-]{0,31}$` |
 | `number` | a number | inside `min` and `max` |
 | `flag` | `true` or `false` | — |
-| `text` | plain text, control and bidi characters removed, no markup | 256 characters |
-| `markdown` | emphasis, lists, tables, code and quotes; no HTML, link, image or fence | 2,000 characters |
+| `text` | plain text, control and bidi characters removed, no markup | `max`, a whole number from 1 to 256; default 256 |
+| `markdown` | paragraphs, emphasis, strikethrough, lists, tables, headings, quotes, rules and code; no HTML, link, image or fence | `max`, a whole number from 1 to 2,000; default 2,000 |
 
 There are at most 16 fields, each named `^[a-z][a-z0-9-]{0,31}$`, with no `--` and no trailing hyphen. There is no URL
 type and no CSS-valued type.
 
 A renderer that declares `returns` MAY return `{ html, data }`, where `data` is an object of declared fields. The host,
-never the plugin, writes each value on the slide's own `<section>` as `data-returned-<plugin>--<field>`, and fills
-`${field}` in the drawing's visible text (never inside a tag, a comment, `<style>` or `<script>`; a `markdown` value as
-the host's own sanitized markup). A value its field does not admit, or a name the manifest does not declare, turns the
+never the plugin, MUST write each value on the slide's own `<section>` as `data-returned-<plugin>--<field>`, and fill
+`${field}` in the drawing's visible text (it MUST NOT fill one inside a tag, a comment, `<style>` or `<script>`; a `markdown` value as
+the host's own sanitized markup). A value its field does not admit, or a name the manifest does not declare, MUST turn the
 plugin off for the whole render: its blocks keep their source with a note, and the host tells the user why.
 
 ### 6.5 Consent
@@ -311,19 +343,28 @@ plugin off for the whole render: its blocks keep their source with a note, and t
 A sandboxed plugin runs only after the user approves it. The approval is pinned to the **consent text**: what decides
 what the plugin's code can do. Under consent version 1 the text is, joined with no separator:
 
-1. `lattice-plugin-fence:<n>:<fence>`, where `<fence>` is the declared fence (empty when there is none) and `<n>` its
-   length in characters;
-2. when the plugin declares inline kinds, `\0lattice-plugin-inline:` followed by one item per kind, sorted, joined by
-   `,`. Each item is `<n>:<kind>:<m>:<slot>`, where `<slot>` is the kind's slot as canonical JSON (every object's keys
-   sorted, no spaces), or empty, and `<n>`, `<m>` are lengths;
-3. when the plugin declares returns, `\0lattice-plugin-returns:<n>:<fields>`, where `<fields>` is the declared return
-   fields as canonical JSON, in the order the host lists them, and `<n>` its length;
-4. `\0` followed by the renderer's text.
+1. `lattice-plugin-fence:<n>:<fence>`, where `<fence>` is the declared fence (empty when there is none);
+2. when the plugin declares inline kinds, `\0lattice-plugin-inline:` followed by one item per kind, joined by `,`. Each
+   item is `<n>:<kind>:<m>:<slot>`, where `<slot>` is the kind's slot as canonical JSON, or empty when it has none. The
+   items are sorted as whole strings, by UTF-16 code unit (so `10:…` sorts before `2:…`);
+3. when the plugin declares returns, `\0lattice-plugin-returns:<n>:<fields>`, where `<fields>` is canonical JSON of an
+   array with one object per declared field, sorted by field name: `{ name, type }`, plus `values` for a `word` field,
+   `min` and `max` when declared for a `number` field, and `max` for a `text` or `markdown` field, its default filled
+   in (§6.4);
+4. `\0` followed by the renderer's file.
 
-The approval is the SHA-256 of that text, in lowercase hex. A changed renderer, fence, kind, slot or return field
+`\0` is the character U+0000. Every `<n>` and `<m>` is the length of the text after it, in UTF-16 code units.
+**Canonical JSON** is JSON with every object's keys sorted by UTF-16 code unit, no white space, and strings and numbers
+written as ECMAScript's `JSON.stringify` writes them.
+
+The approval is the SHA-256, in lowercase hex, of parts 1 to 3 and the `\0` that opens part 4, encoded as UTF-8,
+followed by the renderer file's bytes exactly as stored (never decoded and re-encoded, which would drop a byte-order mark
+or change an invalid byte). The
+shared cases include digests a host MUST reproduce (§9). A changed renderer, fence, kind, slot or return field
 asks again. The stylesheet is not pinned: it is data, and the host scopes it (§5.1). A door that adds a later consent
 version MUST keep accepting every approval made under an earlier version it lists, so a format change does not revoke
-approvals users already hold.
+approvals users already hold. An approval made under version N covers a plugin only if the plugin declares nothing that
+version N does not pin: a plugin that declares a construct a later version added asks again.
 
 An approval names the sandbox the host could run the plugin in. A host MUST refuse an approval made under a stronger
 sandbox than the one it can run now.
@@ -334,10 +375,13 @@ The contributions below run code with more reach than a sandbox allows: in the h
 the command line's own process. Only a plugin that ships inside the host MAY declare one. A door MUST refuse each of
 them from a plugin on the zip or npm channel.
 
+This profile is the host's own (§1): `api` does not version it, and it records the host as it stands in this version
+of the spec.
+
 ### 7.1 The host API: `ctx`
 
-**A plugin is called; it does not call in.** Everything a role module needs arrives in a `ctx`. A `ctx` is frozen, and
-carries no live host object: no parser instance, no token array, no parser environment. Inline kinds, services and lint
+**A plugin is called; it does not call in.** Everything a role module needs arrives in a `ctx`. The in-process, renderer and bake
+`ctx` are frozen; a plugin MUST NOT change a browser half's `ctx`. No `ctx` carries a live host object: no parser instance, no token array, no parser environment. Inline kinds, services and lint
 rules are factories of the `ctx` (`(ctx) => …`), which the host calls once for each set of plugins that is turned off.
 
 Every in-process point gets these members:
@@ -350,6 +394,7 @@ Every in-process point gets these members:
 | `vocabulary` | the engine's vocabularies, as frozen data: `checks` (statuses, markers, labels) and `slots` (the core record shapes) |
 | `marks` | the host's status marks: `read('[x]')`, `html('[x]')`, `element(doc, '[x]')` |
 | `provider(url)` | the host's matcher over the media providers this plugin declared (§7.9): `{ key, label, id, url, oembedUrl }` or `null` |
+| `webOrigin(url)`, `fenceStep`, `media`, `pictures`, `meta` | the host's shared readers: a web address's origin, the fence scan, the media figure, the placed picture and the slide-metadata class line |
 
 A renderer's `ctx` adds the render's members. Each reads the render in progress:
 
@@ -434,8 +479,11 @@ The `hydrate` `ctx`:
 | `draw(job)`, `drawInto(target, job)` | only where the page offers a sandboxed draw frame (§7.10): send a figure out to be drawn, and get back markup the host has sanitized; `drawInto` is the one place that markup is written |
 
 A pass's `ctx` carries `name`, `fences`, `diagramLook(input)`, `voice(section)` (with `read`, `raw`, `face`, `type`,
-`state` and `close()`, which the pass MUST call), `isPlayerBake()`, `win`, `ownScript`, `host()` (with
+`state` and `close()`, which the pass MUST call), `isPlayerBake()`, `scopeKey`, `win`, `ownScript`, `host()` (with
 `ensureLibrary`), `schedule()` and `runAll({ force })`.
+
+**`render.surfaces`** says what each of the host's surfaces emits, keyed `engine`, `preview`, `pdf`, `player` and
+`marp`: `placeholder`, `figure`, `figure-baked`, `source` or `none`.
 
 **`render.figureClasses`** names the plugin's own classes for the container it draws a figure into. The plugin MUST also
 write `data-lattice-figure="<name>"` on that container; everything outside the plugin selects `[data-lattice-figure]`,
@@ -448,7 +496,7 @@ the same Markdown with this plugin's figures drawn into static markup out. `rend
 bake waits on another process. The command line runs every admitted plugin's bake, in plugin order, before the engine
 renders, and only for a deck that uses the plugin.
 
-The bake's `ctx` is frozen and carries: `name`; a fresh `state` object; `pkgRoot`, `quiet`, `print`,
+The bake's `ctx` is frozen and carries: `name`; a fresh `state` object; `fences()`, the deck's fences; `pkgRoot`, `quiet`, `print`,
 `paletteUsesTexture`, `orientation`, `paneOrientations`; `browser: { path, args }`; `fileConfine` (`.roots` and
 `.allows(fileUrl)`, which a bake with its own page applies to every `file:` request); `readToken(scope, name)`,
 `scopeKey(scope)` and `paletteReader(palette, hand)`; `fonts.faces`; `slideAt(offset)` (the slide's `index`, `class`,
@@ -526,7 +574,7 @@ the stylesheets; a self-contained export inlines the fonts.
 
 | Contribution | What it declares |
 |---|---|
-| `inline` | inline kinds the host draws in-process: `{ sigil }` (a one-character alias: `^{…}` is `@icon{…}`) or `{ named: true }`. An embedded plugin MAY instead declare `untagged: true` (the bare `` `{…}` ``; at most one kind) or `shortcut: "<text>"` (a short fixed spelling such as `[x]`). A kind MAY add `address: true`, `label` and `insert: { order, hint, icon }`. `<name>.inline.js` exports `inline`, a factory `(ctx) => ({ <kind>: { resolve, html, element, diagnose } })` |
+| `inline` | inline kinds the host draws in-process: `{ sigil }` (a one-character alias: `^{…}` is `@icon{…}`) or `{ named: true }`. An embedded plugin MAY instead declare `untagged: true` (the bare `` `{…}` ``; at most one kind) or `shortcut: "<char>"` (one punctuation character that opens a short fixed spelling, such as `[` for `[x]`). A kind MAY add `address: true`, `label` and `insert: { order, hint, icon }`. `<name>.inline.js` exports `inline`, a factory `(ctx) => ({ <kind>: { resolve, html, element, diagnose } })` |
 | `services` | functions other code asks the host for: `<name>.services.js` exports `services`, a factory `(ctx) => ({ <name>: fn })` with exactly the declared keys. Callers reach them as `ctx.service(plugin, name)`, never by importing the plugin |
 | `lint` | the lint rule IDs the plugin reports: `<name>.lint.js` exports `lint`, a factory `(ctx) => (deck) => findings`, pure and synchronous. The host MUST refuse a finding with an undeclared rule |
 | `providers` | media providers as data: hosts, how an id is read from a URL, link templates. The host owns the one matcher (`ctx.provider`) |
@@ -585,7 +633,10 @@ A single figure a plugin cannot draw is the plugin's to degrade, inside its rend
 | A door | refuses a plugin that breaks §6 or declares a Built-in contribution, runs the renderer in a sandbox §6.1 describes, and pins consent as §6.5 says |
 
 **Shared cases.** [`spec/conformance/plugin/`](./conformance/plugin/) holds manifests and what a host concludes about
-each: whether the schema accepts it, and whether a door admits it. They are written against this spec, not against any
+each: whether the schema accepts it, whether a door admits it, and the consent digest a door pins it to (§6.5).
+
+**The registry.** The names of the plugins that ship with Lattice 1.0 are listed under `plugins` in
+[`spec/conformance/registry/1.0.json`](./conformance/registry/1.0.json). Removing one is a major (EXTENDING §3). They are written against this spec, not against any
 host's code; their format is the folder's README.
 
 **A built-in plugin's own cases.** `<name>.fixtures.md` holds cases: a `##` heading, a ` ```markdown ` input (a
@@ -619,14 +670,21 @@ A door MUST refuse a plugin whose channel does not allow a contribution it decla
 ### 10.2 The zip door
 
 The command line adds a zip or a folder with `lattice packages add <file>`; the Studio adds one from its Library. Both
-doors refuse exactly the same things: a renderer not in the shape of §6.1, a sheet §5.1 refuses, a fence or kind §6.2
-or §6.3 refuses, a slot that does not compile, a name that starts a class or component the host ships, and any
-Built-in contribution. The plugin then waits for consent (§6.5).
+doors MUST refuse exactly the same things:
+
+- a renderer §6.1 refuses, a sheet §5.1 refuses, or a fence or kind §6.2 or §6.3 refuses;
+- a slot that does not compile;
+- a name that starts a class or a component the host ships;
+- a name that overlaps an admitted plugin's, where one is the other followed by `-` (`gantt` and `gantt-pro`), because
+  the plugin's class namespace `lp-<name>-…` would hold the other's classes;
+- any Built-in contribution.
+
+A reserved name is handled as §3.3 says. The plugin then waits for consent (§6.5).
 
 ### 10.3 The npm door
 
 A project lists the npm plugins it uses in `lattice-plugins.json`, found in the deck's folder or the nearest folder
-above it:
+above it, stopping at a folder that holds `.git` and at the user's home folder:
 
 ```json
 { "plugins": [ { "name": "gantt", "package": "@acme/lattice-gantt", "version": "1.4.2",
@@ -635,13 +693,13 @@ above it:
 
 | Field | Value |
 |---|---|
-| `name` | the plugin's name in Lattice: what a deck lists in `plugins:` |
-| `package`, `version` | which npm package holds it; the version is exact, never a range or a tag |
+| `name` | the plugin's name in Lattice, what a deck lists in `plugins:`: `^[a-z0-9][a-z0-9-]{0,63}$` |
+| `package`, `version` | which npm package holds it; the version MUST be exact, never a range or a tag |
 | `fence` | the fence its renderer draws |
 | `sha256` | the bundle's SHA-256: the pin |
 | `bundle` | the bundle's path inside the package; default `lattice-plugin.js` |
 | `returns` | optional: the values it can hand back, declared as in §6.4 |
-| `registry` (top level) | optional: replaces `https://registry.npmjs.org`; MUST be `https:`, or `http:` on a loopback address |
+| `registry` (top level) | optional: replaces `https://registry.npmjs.org`; MUST be `https:`, or `http:` on `127.0.0.1`, `localhost` or `[::1]` |
 
 A list holds at most 64 plugins and 1 MiB.
 
@@ -651,10 +709,9 @@ pin. Nothing is installed: no package manager runs, no script runs, no dependenc
 self-contained bundle. A render reads the cache alone, so an export never waits on or reaches a registry; a listed
 plugin that is not cached is named with the command that fetches it.
 
-The door refuses a bundle whose bytes do not hash to the pin, one that leaves anything to be supplied (§6.1's list,
-and an HTML-like comment, which a script and a module read differently), and one whose name a built-in or installed
-plugin already has. It refuses to run an npm plugin where the host cannot confirm that the operating system's sandbox
-is on.
+The door MUST refuse a bundle whose bytes do not hash to the pin, one §6.1 refuses, and one whose name a built-in or
+installed plugin already has. It MUST NOT run an npm plugin where the host cannot confirm that the operating system's
+sandbox is on: a sandbox it cannot measure counts as off.
 
 ## 11. Creating one
 
@@ -663,5 +720,5 @@ lattice packages new plugin <name>
 ```
 
 writes a folder with a manifest, a fence renderer, a stylesheet, docs and fixtures that passes the host's checks
-unedited. The name is to be free: not a plugin, a plugin's fence, a highlight.js language or alias, and at most 64
+unedited. The name MUST be free: not a plugin, a plugin's fence, a highlight.js language or alias, and at most 64
 characters.
