@@ -2459,9 +2459,11 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			onNav: (action) => { if (action === 'next') navRef.current.goNext(); else if (action === 'prev') navRef.current.goPrev(); },
 			onZoom: paintZoomBadge,
 			// A wheel flick in immersive turns the deck without bringing the chrome back, like a key (above); a touch
-			// still wakes it, because the tap rule reads the chrome's state at the gesture's start.
-			onInput: (kind) => {
-				if (kind === 'wheel' && immersiveRef.current) return;
+			// still wakes it, because the tap rule reads the chrome's state at the gesture's start. The kind is read off
+			// `window.event` here rather than passed by the controller: preview-zoom ships in the Studio's eager bundle,
+			// which is over its size budget, and this file is not.
+			onInput: () => {
+				if (immersiveRef.current && window.event?.type === 'wheel') return;
 				navRef.current.wake();
 			},
 			// The overview owns navigation by tap while it is open, and zooming the

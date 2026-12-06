@@ -71,8 +71,7 @@ export interface PreviewZoomOptions {
 	 * Separate from `onNav` because a pinch is input that must NOT navigate, and
 	 * folding the two would make waking the chrome cost a slide.
 	 */
-	/** Any input on the surface, named by its kind so a caller can treat a wheel flick apart from a touch. */
-	onInput?: (kind: 'touch' | 'wheel' | 'mouse') => void;
+	onInput?: () => void;
 	/** Refuse every gesture while true — an open overlay owns the input instead. */
 	inert?: () => boolean;
 	max?: number;
@@ -176,7 +175,7 @@ export function attachPreviewZoom(surface: HTMLElement, opts: PreviewZoomOptions
 	let swipeStart: { x: number; y: number } | null = null;
 
 	const onTouchStart = (e: TouchEvent) => {
-		onInput?.('touch');
+		onInput?.();
 		if (off()) return;
 		const f = frame();
 		const pts = points(e.targetTouches, f);
@@ -243,7 +242,7 @@ export function attachPreviewZoom(surface: HTMLElement, opts: PreviewZoomOptions
 	// for zoom would delete a navigation verb every surface is required to answer.
 	const wheelGate = createWheelGate();
 	const onWheel = (e: WheelEvent) => {
-		onInput?.('wheel');
+		onInput?.();
 		if (off()) return;
 		const f = frame();
 		if (e.ctrlKey || e.metaKey) {
@@ -265,7 +264,7 @@ export function attachPreviewZoom(surface: HTMLElement, opts: PreviewZoomOptions
 	let mid: { x: number; y: number; travel: number } | null = null;
 	const onMouseDown = (e: MouseEvent) => {
 		if (e.button !== 1) return;
-		onInput?.('mouse');
+		onInput?.();
 		if (off()) return;
 		e.preventDefault();
 		const f = frame();

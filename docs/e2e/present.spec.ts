@@ -290,6 +290,11 @@ test('@gecko full screen gives the slide the display, with chrome that fades and
 	// assertion waits that out and passes. The slide moved in the same render a wake would land in, so read it now.
 	expect(await top.evaluate((el) => el.className.includes('opacity-0')), 'a key advance brought the chrome back over the slide').toBe(true);
 	expect(await dialog.locator('[data-present-immersive]').evaluate((el) => getComputedStyle(el).cursor)).toBe('none');
+	// …and the same for a wheel flick (the parity contract's mouse verb), with the pointer held still.
+	const afterKey = await count.textContent();
+	await page.mouse.wheel(0, 120);
+	await expect(count).not.toHaveText(afterKey ?? '');
+	expect(await top.evaluate((el) => el.className.includes('opacity-0')), 'a wheel advance brought the chrome back over the slide').toBe(true);
 	// A mouse move over the SLIDE brings it back (the slide row covers the backdrop that used to listen).
 	await page.mouse.move(vp.width / 2, vp.height / 2);
 	await page.mouse.move(vp.width / 2 + 30, vp.height / 2 + 10);
