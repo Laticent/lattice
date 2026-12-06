@@ -48,7 +48,7 @@ export function validateRegistry(slides: string[], reg: LensRegistry): Diagnosti
 		const t = parseSlideTags(slide);
 		for (const id of t.include) {
 			if (t.exclude.has(id)) {
-				out.push({ level: 'warning', code: 'tag-contradiction', slide: index, lensId: id, message: `slide ${index + 1}: both +${id} and -${id} — the wrong-polarity token is dead` });
+				out.push({ level: 'warning', code: 'tag-contradiction', slide: index, lensId: id, message: `slide ${index + 1}: both +${id} and -${id} — the slide is left out of "${id}"` });
 			}
 		}
 		for (const id of [...t.include, ...t.exclude]) {
