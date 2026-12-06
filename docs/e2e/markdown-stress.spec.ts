@@ -370,6 +370,30 @@ async function persistedActiveDeck(page: Page): Promise<string> {
 	}
 }
 
+/** Whether the deck the Studio is showing has a saved row at all. `persistedActiveDeck` reads a missing row as `''`,
+ *  which since #3833 is also what a new deck stores, so "it saved something" has to ask for the row, not its text. */
+function activeDeckHasRow(page: Page): Promise<boolean> {
+	return page.evaluate(() => {
+		try {
+			const active = JSON.parse(window.localStorage.getItem('lattice-studio-active') ?? 'null');
+			const id = active && typeof active === 'object' ? String((active as { deckId?: unknown }).deckId ?? '') : '';
+			return Boolean(id) && window.localStorage.getItem(`lattice-studio-src-${id}`) !== null;
+		} catch {
+			return false;
+		}
+	});
+}
+
+/** Witness that deck A's REDO branch holds the typed edit, so a redo in deck B has something to leak. A new deck is
+ *  empty since #3833, and an oracle whose redo had nothing to replay would pass for the wrong reason: redo shows the
+ *  edit, undo takes it back to `template`, and the branch is where it was. */
+async function redoBranchHolds(page: Page, template: string): Promise<void> {
+	await page.keyboard.press('ControlOrMeta+Shift+z');
+	await expect.poll(() => editorDoc(page), { message: 'witness: deck A can redo its own edit' }).toContain('CARRYLEAK');
+	await page.keyboard.press('ControlOrMeta+z');
+	await expect.poll(() => editorDoc(page)).toBe(template);
+}
+
 /** Wait until the autosave has CAUGHT UP with the editor, then hand back what it stored.
  *
  *  Asserting "the leak never reached the store" needs the store to have been written at all:
@@ -427,10 +451,14 @@ async function caretIntoComposeSlide(page: Page, i: number): Promise<void> {
 		})
 		.toBe(true);
 }
-async function toMarkdown(page: Page): Promise<void> {
+/** Back to the markdown pane, waiting until its editor holds the deck. Without `expected` it waits for any text, which
+ *  is right for a deck with content. A new deck is EMPTY since #3833, and "not empty" never comes for it, so a caller on
+ *  a new deck passes the document it expects and the wait is for exactly that. */
+async function toMarkdown(page: Page, expected?: string): Promise<void> {
 	await page.getByRole('button', { name: 'Markdown source', exact: true }).first().click();
 	await page.locator(EDITOR).waitFor();
-	await expect.poll(() => editorDoc(page)).not.toBe('');
+	if (expected === undefined) await expect.poll(() => editorDoc(page)).not.toBe('');
+	else await expect.poll(() => editorDoc(page)).toBe(expected);
 }
 
 test.beforeEach(async ({ page }) => {
@@ -1222,6 +1250,7 @@ test('an undo history does not cross decks WITHOUT a Compose detour', async ({ p
 	// Witness: the edit sits in the REDO branch and the document is back to the template, which
 	// is what makes deck A's bytes match deck B's and any document-only guard fire.
 	await expect.poll(() => editorDoc(page)).toBe(template);
+	await redoBranchHolds(page, template);
 
 	await newDeck(page); // deck B — same bytes, different deck, and NO Compose in between
 	// TWO witnesses, because the bytes alone cannot tell deck B apart from deck A undone back to
@@ -1264,7 +1293,8 @@ test('an undo history does not cross decks WITHOUT a Compose detour', async ({ p
 	//     `persistedActiveDeck` resolves the id through `lattice-studio-active` instead.
 	const stored = await persistedAfterAutosave(page);
 	expect(stored, 'another deck’s edit reached this deck’s saved source').not.toContain('CARRYLEAK');
-	expect(stored, 'witness: this deck really has a saved source to read').not.toBe('');
+	// The new deck is empty since #3833, so its saved source is '' too: the witness is that the row exists.
+	expect(await activeDeckHasRow(page), 'witness: this deck really has a saved source to read').toBe(true);
 });
 
 // ── THE CARET→RAIL CHANNEL SURVIVES A DECK SWITCH ──────────────────────────
@@ -1315,10 +1345,11 @@ test('the undo history does not cross decks through a Compose detour either', as
 	// Witness: the edit is in the REDO branch, and the document is back to the template —
 	// which is what makes deck A's bytes match deck B's and the carry's guard fire.
 	await expect.poll(() => editorDoc(page)).toBe(template);
+	await redoBranchHolds(page, template);
 
 	await toCompose(page); // unmounts the editor; the carry is taken here
 	await newDeck(page); // deck B — same bytes, different deck
-	await toMarkdown(page);
+	await toMarkdown(page, template);
 	expect(await editorDoc(page), 'witness: deck B holds the same bytes deck A did').toBe(template);
 
 	await focusEditor(page);
