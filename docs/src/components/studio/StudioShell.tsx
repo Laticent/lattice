@@ -126,6 +126,7 @@ import { ChatIcon, FeedbackIcon, LensIcon, PreviewIcon } from './icons';
 import { CardBackingControl } from './image-card-backing';
 import { IMAGE_CARD_DEFAULT_LABEL, IMAGE_CARD_ROWS, imageCardOptionLabel } from './image-card-rows';
 import { isIOSLike } from './ios-like';
+import { holdKeyboard } from './keyboard-hold';
 import { LANG_AUTO, LanguageSelect } from './LanguageSelect';
 import { LatticeMark } from './LatticeMark';
 import type { TagChange } from './LensesPanel';
@@ -3399,9 +3400,28 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// its edit pane, which the grid needs; the effect beside `startGridShown` places the caret once Compose reports
 	// the empty doc, since Compose may still be loading here.
 	const focusNewDeckRef = React.useRef(false);
+	// A phone's keyboard, held up from the New deck tap until Compose's empty line takes the focus (keyboard-hold.ts:
+	// iOS raises it only for a focus inside the tap, and the line exists only a few renders later; #3833, issue #3879).
+	const releaseKeyboardRef = React.useRef<(() => void) | null>(null);
+	// The deck menu, closed by New deck, keeps its focus restore to itself: the restore runs after the menu's exit
+	// animation, by when the stand-in or Compose's line has the focus, and handing it to the trigger drops the keyboard.
+	const keepMenuFocusRef = React.useRef(false);
 	function newDeck() {
 		// A live session is bound to this deck: leaving it ends (host) or leaves (guest) — ask first.
 		if (!live.mayLeaveDeck()) return;
+		releaseKeyboardRef.current?.();
+		releaseKeyboardRef.current = null;
+		// Picked from the deck menu, the menu still traps the focus here and would pull the stand-in's focus straight back
+		// (measured in WebKit: the stand-in never got it), so it closes first, in this tap.
+		// Only where the caret is then placed: Compose's empty line. In Source no line takes the focus from the stand-in, so
+		// keys typed next would land in it.
+		if (editModeRef.current === 'compose') {
+			if (deckMenuOpen) {
+				keepMenuFocusRef.current = true;
+				flushSync(() => setDeckMenuOpen(false));
+			}
+			releaseKeyboardRef.current = holdKeyboard();
+		}
 		flushActiveDeck();
 		const d = createDeck(undefined, undefined, { blank: true });
 		setDecks(loadDeckList());
@@ -6136,6 +6156,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		if (!focusNewDeckRef.current || !startGridShown || !composeReportsBlank) return;
 		focusNewDeckRef.current = false;
 		composeRef.current?.focusEmptyLine();
+		// The line has the focus (and the keyboard, if a tap held it up): the stand-in goes.
+		releaseKeyboardRef.current?.();
+		releaseKeyboardRef.current = null;
 	}, [startGridShown, composeReportsBlank]);
 	// Where the grid starts: under Compose's empty line, as Compose reports its bottom edge (client pixels), relative to the
 	// editor pane that hosts the grid.
@@ -8755,7 +8778,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					<ChevronDown className="size-4 shrink-0 text-muted-foreground" />
 				</button>
 			</DropdownMenuTrigger>
-			<DropdownMenuContent align="start" className="w-72">
+			{/* New deck holds the keyboard up on a phone (keyboard-hold.ts): closing, the menu must not hand the focus back to
+			    this trigger, which would drop the keyboard (`keepMenuFocusRef`). */}
+			<DropdownMenuContent align="start" className="w-72" onCloseAutoFocus={(e) => { if (!keepMenuFocusRef.current) return; keepMenuFocusRef.current = false; e.preventDefault(); }}>
 				<DropdownMenuLabel className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Switch deck</DropdownMenuLabel>
 				{deckList.map((d) => (
 					<DropdownMenuItem key={d.id} onSelect={() => loadDeck(d)} className="group">
