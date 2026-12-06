@@ -321,6 +321,16 @@ carrying the attribute is never waited on, and a placeholder naming a plugin the
 browser half for settles `unavailable` at once. A layout
 that sizes a figure selects the host's marker, `[data-lattice-hydrate]`, never a plugin's class.
 
+## A live host, around the frame
+
+A plugin whose output comes alive in a preview (Anima's scenes and chart motion) can bring a **live host**: code the
+page around a preview frame runs, never the frame or an export. The manifest's `live: { module }` names a subpath a
+private workspace library exports (`@laticent/anima/live`), and the module exports `createLiveHost(options)`. The build
+lists live hosts in `docs/src/lib/plugin-live.generated.ts`, and `docs/src/lib/frame-hosts.ts` runs them, so no page
+names the plugin. The page lends every host the same options: the frame, the deck's front-matter values and its
+services, the slide sanitizer among them. The table imports each entry eagerly, so the entry stays a small gate that
+loads its heavy half when a slide needs it. Note: engineering/decisions/2026-11-29-studio-reaches-plugins-through-the-contract.md §8.9.
+
 ## What the host guarantees, so a plugin does not have to
 
 - **Install order.** The host installs every rule, in dependency order. An anchor names a

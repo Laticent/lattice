@@ -17,7 +17,7 @@
  * merely sits unused beside `svgRendererFor` in the same module, because the package is not
  * provably side-effect-free. "Nothing calls it" is therefore NOT enough to keep it out, which
  * is precisely the kind of invariant that regresses silently: re-merging the two registries,
- * or repointing `chart-anima-hydrate.ts` at `registry.ts`, restores all 31KB with every other
+ * or repointing `chart-hydrate.ts` at `registry.ts`, restores all 31KB with every other
  * test still green.
  *
  * It asserts ABSENCE BY MARKER rather than a byte budget on purpose. A size ceiling drifts
@@ -31,13 +31,13 @@ const path = require('node:path');
 const esbuild = require('esbuild');
 
 const ROOT = path.resolve(__dirname, '../../..');
-const LIB = path.join(ROOT, 'docs/src/lib');
+const LIB = path.join(__dirname, '..', '..', '..', 'docs', 'src', 'lib', 'anima');
 
 /** Bundle the chart hydration path exactly as a chart-only player entry would. */
 async function bundleChartPath() {
 	const built = await esbuild.build({
 		stdin: {
-			contents: "import { hydrateChart } from './chart-anima-hydrate';\nglobalThis.__x = hydrateChart;\n",
+			contents: "import { hydrateChart } from './chart-hydrate';\nglobalThis.__x = hydrateChart;\n",
 			resolveDir: LIB,
 			loader: 'ts',
 			sourcefile: 'chart-entry.ts',
@@ -56,7 +56,7 @@ async function bundleChartPath() {
 
 test('the chart path drops Zdog entirely', async () => {
 	const code = await bundleChartPath();
-	assert.equal(/[Zz]dog/.test(code), false, 'Zdog reached a chart-only bundle — check that chart-anima-hydrate.ts imports backends/registry-svg.js, not backends/registry.js');
+	assert.equal(/[Zz]dog/.test(code), false, 'Zdog reached a chart-only bundle — check that chart-hydrate.ts imports backends/registry-svg.js, not backends/registry.js');
 });
 
 test('the shared painter IS on the chart path, so the absence check can tell presence from emptiness', async () => {
@@ -70,7 +70,7 @@ test('the shared painter IS on the chart path, so the absence check can tell pre
 
 test('the DRAWING library is absent too — charts emit no draw verb', async () => {
 	const code = await bundleChartPath();
-	// `chart-anima.ts` builds only `reveal` + `slide`, so the chart path uses the marks
+	// `anima/chart.ts` builds only `reveal` + `slide`, so the chart path uses the marks
 	// backend and must not pull anime.js in. This is the other half of the byte win: the
 	// drawing library belongs only in a bundle that can reach a drawing scene.
 	assert.equal(/createDrawable/.test(code), false, 'the drawing library reached a chart-only bundle — check that registry-svg.js points at marks.js, not drawable.js');
