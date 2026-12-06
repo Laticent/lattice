@@ -124,6 +124,14 @@ describe('contributes.registers', () => {
     expectError([plugin('a', { registers: { 'card-tag': { axes } } })], /declares register "card-tag", which the host already owns/);
     expectError([plugin('a', { registers: { badge: { axes } } }), plugin('b', { registers: { badge: { axes } } })], /register "badge", which plugin "a" already owns/);
   });
+  // Failing arm: drop the `lintedKeys` check in resolve.js and these resolve, so lint would rewrite the plugin's key.
+  test('a pre-1.0 deck key the linter rewrites is refused', () => {
+    const lintedKeys = new Set(require('../../../lib/authoring/retired-deck-keys.js').RETIRED_DECK_KEYS.map((r) => r.key));
+    for (const key of ['tone', 'rule', 'mode', 'cover', 'marks']) {
+      const { errors } = resolvePlugins([plugin('a', { registers: { [key]: { axes } } })], { lintedKeys });
+      assert.ok(errors.some((e) => e.includes(`declares register "${key}", a pre-1.0 deck key the linter rewrites`)), errors.join('\n'));
+    }
+  });
   test('a word on two axes fails', () => {
     expectError([plugin('a', { registers: { badge: { axes: { frame: ['bare', 'x'], look: ['bare', 'y'] } } } })], /lists "bare" on both "frame" and "look"/);
   });

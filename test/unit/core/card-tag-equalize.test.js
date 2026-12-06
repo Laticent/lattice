@@ -67,7 +67,7 @@ test('corner: every tag takes the widest width and the tallest height', () => {
 test('band: measured by the content box, so its shims settle instead of flipping', () => {
   const lines = { BUILD: 1, 'WHY NOT BUY FROM EITHER SHORTLISTED VENDOR': 2, 'WHY NOT DELAY': 1 };
   // A border-box band reports its padding in its height — shims included, as a browser does.
-  const doc = page(decision('banner-tag', Object.keys(lines)), (el, _p, shim) => {
+  const doc = page(decision('card-tag-band', Object.keys(lines)), (el, _p, shim) => {
     const pad = 8.99 + shim.y;
     return content(366, 17.97 * lines[el.textContent] + 2 * pad, {
       position: 'static', boxSizing: 'border-box',
@@ -150,8 +150,8 @@ test('card-tag-band: an absolute strip spans its card, so it takes no width shim
   }
 });
 
-test('a placement word wins over banner-tag: the tag is widened like any chip', () => {
-  const doc = page(decision('banner-tag card-tag-foot', ['A', 'BBBB']), (el) => content(el.textContent.length * 10, 15));
+test('a foot tag is widened like any chip', () => {
+  const doc = page(decision('card-tag-foot', ['A', 'BBBB']), (el) => content(el.textContent.length * 10, 15));
   equalizeCardTags(doc);
   const xs = [...doc.querySelectorAll('section > .cell-stage > ul > li')].map((li) => li.style.getPropertyValue('--card-tag-shim-x'));
   assert.deepEqual(xs, ['30px', '0px']);

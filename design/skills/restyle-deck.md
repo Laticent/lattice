@@ -306,9 +306,8 @@ We recommend a monthly cap before renewals open in March.
 3. **Assuming the Studio's light/dark toggle changed the deck.** It changes the
    Studio's display preference and writes nothing to the file. Write
    `color-mode:` to change the deck everywhere it renders.
-4. **Mixing the legacy `class: dark` with `color-mode:`.** Where both exist,
-   the key wins and the alias is dropped; lint flags the leftover
-   (`deck-wide-component`). Delete the alias.
+4. **Setting color in the deck-wide `class:`.** `class: dark` does nothing; the
+   deck's color is `color-mode:`. A slide's own `@meta{class=dark}` still works.
 5. **Treating a layout swap as free.** A different component has different
    slots. Read its docs (`lattice layouts docs <name>`) and re-pour the words into its skeleton.
 6. **Adding a finish to fix a weak slide.** A backdrop never rescues a slide

@@ -169,7 +169,7 @@ A plugin claims fence names in `contributes.fences` and exports a renderer per n
 `<name>.render.js` as `fences`:
 
 ```jsonc
-"fences": { "functionplot": { "aliases": [{ "name": "latticeplot", "deprecated": true }], "body": "json" } }
+"fences": { "functionplot": { "aliases": [{ "name": "fnplot", "deprecated": true }], "body": "json" } }
 ```
 
 The host owns `md.renderer.rules.fence` ONCE — a table from every fence name and alias to its

@@ -116,11 +116,11 @@ describe('the plugin scaffold', () => {
 });
 
 describe('packages new plugin — the command', () => {
-  const taken = { plugins: ['math'], fences: ['functionplot', 'latticeplot'], languages: new Set(['json', 'tex']) };
+  const taken = { plugins: ['math'], fences: ['functionplot', 'fnplot'], languages: new Set(['json', 'tex']) };
   test('refuses a name that collides, and names the collision', () => {
     assert.match(nameRefusal('Bad_Name', taken), /not a plugin name/);
     assert.match(nameRefusal('math', taken), /already exists/);
-    assert.match(nameRefusal('latticeplot', taken), /already a fence/);
+    assert.match(nameRefusal('fnplot', taken), /already a fence/);
     assert.match(nameRefusal('json', taken), /code language/);
     // `mermaid` is the mermaid plugin's own fence since phase D, so the real command refuses it as one.
     assert.match(nameRefusal('mermaid', { ...taken, plugins: [...taken.plugins, 'mermaid'], fences: [...taken.fences, 'mermaid'] }), /already exists/);

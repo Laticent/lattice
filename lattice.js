@@ -5844,8 +5844,8 @@ async function renderBody(browser, g, closeBrowser) {
       // coercion the Studio's image-set export makes.
       //
       // Only when the key is ABSENT does the effective `color-scheme` decide (theme palette
-      // or a deck `style:` / `class: … dark` alias):
-      //   · `light dark` (both) → SYSTEM.  · `dark` only, or `class: dark` → DARK.
+      // or a deck `style:`). The pre-1.0 `class: dark` deck color no longer counts: lint moves it to `color-mode:`.
+      //   · `light dark` (both) → SYSTEM.  · `dark` only → DARK.
       //   · anything else → LIGHT.
       // Strip CSS comments from the palette first — a theme's DOC comment mentioning
       // `color-scheme:light dark` (indaco's does) must NOT read as an actual declaration.
@@ -5857,9 +5857,7 @@ async function renderBody(browser, g, closeBrowser) {
           : cmToken === 'color-light' || cmToken === 'print' ? 'light'
             : cmToken === 'color-system' || cmToken === 'color-inherited' ? 'system'
               : csDeclares(/color-scheme\s*:\s*(light\s+dark|dark\s+light)\b/) ? 'system'
-                // WHOLE-token membership, matching the propagation kernel: `\bdark\b` also
-                // matches inside `dark-mode`, which is not the `dark` class token.
-                : csDeclares(/color-scheme\s*:\s*dark\b/) || classTokens(frontMatterValue(fm, 'class')).includes('dark') ? 'dark'
+                : csDeclares(/color-scheme\s*:\s*dark\b/) ? 'dark'
                   : 'light';
       // Under --allow-remote the render loaded the deck's web pictures, but the player's policy loads
       // nothing remote, so a web `<img>` shipped as a broken image. The author asked for those

@@ -41,10 +41,9 @@ describe('LFM grammar.json projection', () => {
     // `anima` is engine-recognized (animaSceneFences) and read by `scene`; the
     // registry has to say so, or Compose's body-grammar pin has nothing to check.
     assert.deepEqual(doc.fences.anima, { sublanguage: 'anima', body: 'json', usedBy: ['scene'], degradesTo: 'code-block' });
-    // The fence is named after its renderer, not Lattice-branded; the old
-    // `latticeplot` name survives only as a recorded deprecated alias.
-    assert.ok(!doc.fences.latticeplot, 'latticeplot is not a first-class fence (renamed)');
-    assert.deepEqual(doc.fences.functionplot.deprecatedAliases, ['latticeplot']);
+    // The fence is named after its renderer; its pre-1.0 name is no fence and no alias (lint renames it).
+    assert.ok(!doc.fences.latticeplot, 'latticeplot is not a fence');
+    assert.equal(doc.fences.functionplot.deprecatedAliases, undefined);
     for (const f of Object.values(doc.fences)) {
       assert.equal(f.degradesTo, 'code-block', 'every fence degrades to a code block (LFM §3.3)');
     }

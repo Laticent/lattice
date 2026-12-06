@@ -26,16 +26,16 @@ function complete(doc: string, pos = doc.length) {
 const labels = (r: ReturnType<typeof complete>) => (r ? r.options.map((o) => o.label) : []);
 
 describe('makeStudioCompletion', () => {
-	it('completes component names on a _class line', () => {
-		const r = complete('<!-- _class: ');
+	it('completes component names in a record\'s class value', () => {
+		const r = complete('<!-- @meta{class=');
 		expect(labels(r)).toEqual(['kpi', 'quote']);
 	});
 
 	it('completes a partially-typed component name', () => {
-		const r = complete('<!-- _class: kp');
+		const r = complete('<!-- @meta{class=kp');
 		expect(labels(r)).toContain('kpi');
 		// `from` points at the start of the partial word so it replaces, not appends.
-		expect(r?.from).toBe('<!-- _class: '.length);
+		expect(r?.from).toBe('<!-- @meta{class='.length);
 	});
 
 	it('leaves fenced-block languages to the shared source (context-sources.js)', () => {
@@ -75,14 +75,14 @@ describe('makeStudioCompletion', () => {
 			return r ? r.options.map((o) => o.label) : [];
 		};
 		// The first word is a component — a finish is not one.
-		expect(done('<!-- _class: ')).toEqual(['kpi', 'quote']);
+		expect(done('<!-- @meta{class=')).toEqual(['kpi', 'quote']);
 		// A finish is offered once the component is named…
-		expect(done('<!-- _class: quote finish-')).toContain('finish-shu');
+		expect(done('<!-- @meta{class=quote finish-')).toContain('finish-shu');
 		// …and only one: picking a finish takes the rest off the menu.
-		expect(done('<!-- _class: quote finish-shu ')).not.toContain('finish-atrium');
+		expect(done('<!-- @meta{class=quote finish-shu ')).not.toContain('finish-atrium');
 		// `from` replaces just the current token, not the whole line.
-		const r = withFinishes(new CompletionContext(EditorState.create({ doc: '<!-- _class: quote finish-sh' }), 28, true));
-		expect(r?.from).toBe('<!-- _class: quote '.length);
+		const r = withFinishes(new CompletionContext(EditorState.create({ doc: '<!-- @meta{class=quote finish-sh' }), 28, true));
+		expect(r?.from).toBe('<!-- @meta{class=quote '.length);
 	});
 
 	it('completes universal modifiers after the component, and falls back when the first word matches no component', () => {
@@ -92,13 +92,13 @@ describe('makeStudioCompletion', () => {
 			return r ? r.options.map((o) => o.label) : [];
 		};
 		// First word: components only.
-		expect(done('<!-- _class: ')).toEqual(['kpi', 'quote']);
+		expect(done('<!-- @meta{class=')).toEqual(['kpi', 'quote']);
 		// A first word that names no component falls back to modifiers (`_class: dark`).
-		expect(done('<!-- _class: da')).toContain('dark');
-		expect(done('<!-- _class: da')).not.toContain('kpi');
+		expect(done('<!-- @meta{class=da')).toContain('dark');
+		expect(done('<!-- @meta{class=da')).not.toContain('kpi');
 		// A later word offers modifiers, never another component.
-		expect(done('<!-- _class: quote li')).toContain('light');
-		expect(done('<!-- _class: quote ')).not.toContain('kpi');
+		expect(done('<!-- @meta{class=quote li')).toContain('light');
+		expect(done('<!-- @meta{class=quote ')).not.toContain('kpi');
 	});
 
 	describe('the first word, as CodeMirror re-asks while you type', () => {
@@ -114,14 +114,14 @@ describe('makeStudioCompletion', () => {
 		};
 
 		it('keeps the component list only while the text still names a component', () => {
-			const r = at('<!-- _class: d');
+			const r = at('<!-- @meta{class=d');
 			expect(r?.options.map((o) => o.label)).toContain('radar');
 			expect(validFor(r, 'dar')).toBe(true); // `radar` — still a component
 			expect(validFor(r, 'dark')).toBe(false); // names none: CodeMirror must re-ask
 		});
 
 		it('then offers the modifiers, and keeps them while the text names no component', () => {
-			const r = at('<!-- _class: dark');
+			const r = at('<!-- @meta{class=dark');
 			expect(r?.options.map((o) => o.label)).toContain('dark');
 			expect(validFor(r, 'darkx')).toBe(true);
 			expect(validFor(r, 'k')).toBe(false); // back to naming a component
@@ -136,38 +136,38 @@ describe('makeStudioCompletion', () => {
 		const table = '| a | b |\n|---|---|\n| 1 | 2 |';
 
 		it('a second heading starts the next slide under the default heading split', () => {
-			expect(labels(`<!-- _class: content \n\n## A\n\ntext\n\n## B\n\n${table}\n`)).not.toContain('table-fill');
-			expect(labels(`<!-- _class: content \n\n## A\n\n${table}\n`)).toContain('table-fill');
+			expect(labels(`<!-- @meta{class=content \n\n## A\n\ntext\n\n## B\n\n${table}\n`)).not.toContain('table-fill');
+			expect(labels(`<!-- @meta{class=content \n\n## A\n\n${table}\n`)).toContain('table-fill');
 		});
 
 		it('under `split: rule` only a `---` ends it', () => {
-			const doc = `---\nsplit: rule\n---\n\n<!-- _class: content \n\n## A\n\n## B\n\n${table}\n`;
-			const line = '<!-- _class: content ';
+			const doc = `---\nsplit: rule\n---\n\n<!-- @meta{class=content \n\n## A\n\n## B\n\n${table}\n`;
+			const line = '<!-- @meta{class=content ';
 			const pos = doc.indexOf(line) + line.length;
 			const r = s(new CompletionContext(EditorState.create({ doc }), pos, true));
 			expect(r?.options.map((o) => o.label)).toContain('table-fill');
 		});
 
 		it('a heading ABOVE the directive is this slide\'s own, so the next one below ends it', () => {
-			const doc = `## A\n\n<!-- _class: content \n\ntext\n\n## B\n\n${table}\n`;
-			const line = '<!-- _class: content ';
+			const doc = `## A\n\n<!-- @meta{class=content \n\ntext\n\n## B\n\n${table}\n`;
+			const line = '<!-- @meta{class=content ';
 			const r = s(new CompletionContext(EditorState.create({ doc }), doc.indexOf(line) + line.length, true));
 			expect((r?.options ?? []).map((o) => o.label)).not.toContain('table-fill');
 		});
 
 		it('a setext `===` heading starts the next slide too', () => {
-			expect(labels(`<!-- _class: content \n\n## A\n\nB\n===\n\n${table}\n`)).not.toContain('table-fill');
+			expect(labels(`<!-- @meta{class=content \n\n## A\n\nB\n===\n\n${table}\n`)).not.toContain('table-fill');
 		});
 
 		it('reads `split:` case-insensitively, as the engine does', () => {
-			const doc = `---\nsplit: Rule\n---\n\n<!-- _class: content \n\n## A\n\n## B\n\n${table}\n`;
-			const line = '<!-- _class: content ';
+			const doc = `---\nsplit: Rule\n---\n\n<!-- @meta{class=content \n\n## A\n\n## B\n\n${table}\n`;
+			const line = '<!-- @meta{class=content ';
 			const r = s(new CompletionContext(EditorState.create({ doc }), doc.indexOf(line) + line.length, true));
 			expect((r?.options ?? []).map((o) => o.label)).toContain('table-fill');
 		});
 
 		it('a `---` inside a fenced block is code, not a slide break', () => {
-			expect(labels(`<!-- _class: content \n\n\`\`\`yaml\n---\n\`\`\`\n\n${table}\n`)).toContain('table-fill');
+			expect(labels(`<!-- @meta{class=content \n\n\`\`\`yaml\n---\n\`\`\`\n\n${table}\n`)).toContain('table-fill');
 		});
 	});
 
@@ -196,31 +196,31 @@ describe('makeStudioCompletion', () => {
 		const labels = (doc: string) => done(doc).map((o) => o.label);
 
 		it('offers a slide-level modifier everywhere and a component-level one only where its surface exists', () => {
-			expect(labels('<!-- _class: big-number ')).toContain('silent');
-			expect(labels('<!-- _class: big-number ')).not.toContain('no-heading-rule');
-			expect(labels('<!-- _class: content ')).toContain('no-heading-rule');
-			expect(labels('<!-- _class: content ')).not.toContain('align-spread');
-			expect(labels('<!-- _class: cards-grid ')).toContain('align-spread');
+			expect(labels('<!-- @meta{class=big-number ')).toContain('silent');
+			expect(labels('<!-- @meta{class=big-number ')).not.toContain('no-heading-rule');
+			expect(labels('<!-- @meta{class=content ')).toContain('no-heading-rule');
+			expect(labels('<!-- @meta{class=content ')).not.toContain('align-spread');
+			expect(labels('<!-- @meta{class=cards-grid ')).toContain('align-spread');
 		});
 
 		it('turns on a content surface when the slide actually contains it', () => {
-			expect(labels('<!-- _class: content ')).not.toContain('table-fill');
-			const withTable = '<!-- _class: content \n\n| a | b |\n|---|---|\n| 1 | 2 |\n';
+			expect(labels('<!-- @meta{class=content ')).not.toContain('table-fill');
+			const withTable = '<!-- @meta{class=content \n\n| a | b |\n|---|---|\n| 1 | 2 |\n';
 			expect(labels(withTable)).toContain('table-fill');
 			// …and ranks it ahead of the slide-level groups, because it acts on what is there.
 			const opts = done(withTable) as { label: string; section?: { rank: number } }[];
 			const rankOf = (l: string) => opts.find((o) => o.label === l)?.section?.rank ?? 99;
 			expect(rankOf('table-fill')).toBeLessThan(rankOf('dark'));
 			// A slide break ends the slide: a table on the NEXT slide does not count.
-			expect(labels('<!-- _class: content \n\n---\n\n| a | b |\n|---|---|\n')).not.toContain('table-fill');
+			expect(labels('<!-- @meta{class=content \n\n---\n\n| a | b |\n|---|---|\n')).not.toContain('table-fill');
 		});
 
 		it('floats the modifiers authors use most to the top of their section', () => {
-			const opts = done('<!-- _class: content ') as { label: string; boost?: number }[];
+			const opts = done('<!-- @meta{class=content ') as { label: string; boost?: number }[];
 			const boost = (l: string) => opts.find((o) => o.label === l)?.boost ?? 0;
 			expect(boost('silent')).toBeGreaterThan(boost('no-footer'));
 			// Use after THIS component weighs more than use overall.
-			const bn = done('<!-- _class: big-number ') as { label: string; boost?: number }[];
+			const bn = done('<!-- @meta{class=big-number ') as { label: string; boost?: number }[];
 			expect(bn.find((o) => o.label === 'dark')?.boost ?? 0).toBeGreaterThan(0);
 		});
 
@@ -231,20 +231,20 @@ describe('makeStudioCompletion', () => {
 			const vocab = { ...VOCAB, modifierGroups: [...VOCAB.modifierGroups, { name: 'card-lift', label: 'Card lift', tokens: ['card-lift-on'], surface: 'card-surface' }] };
 			const k = makeStudioCompletion(cat, [], [], { vocab });
 			const at = (doc: string, line = doc.split('\n')[0]) => (k(new CompletionContext(EditorState.create({ doc }), line.length, true))?.options ?? []).map((o) => o.label);
-			expect(at('<!-- _class: kpi ')).not.toContain('card-lift-on');
-			expect(at('<!-- _class: kpi ops ')).toContain('card-lift-on');
+			expect(at('<!-- @meta{class=kpi ')).not.toContain('card-lift-on');
+			expect(at('<!-- @meta{class=kpi ops ')).toContain('card-lift-on');
 			// A table on the slide does not bring back modifiers measured to do nothing here.
-			expect(at('<!-- _class: kpi \n\n| a | b |\n|---|---|\n')).not.toContain('table-fill');
+			expect(at('<!-- @meta{class=kpi \n\n| a | b |\n|---|---|\n')).not.toContain('table-fill');
 		});
 
 		it('offers every group on a component with no surface data (a local component)', () => {
 			const local = makeStudioCompletion([{ name: 'mine', bucket: 'local', description: '' }], [], [], { vocab: VOCAB });
-			const r = local(new CompletionContext(EditorState.create({ doc: '<!-- _class: mine ' }), 18, true));
+			const r = local(new CompletionContext(EditorState.create({ doc: '<!-- @meta{class=mine ' }), '<!-- @meta{class=mine '.length, true));
 			expect(r?.options.map((o) => o.label)).toContain('align-spread');
 		});
 	});
 
-	describe('positional `_class:` completion from the manifest', () => {
+	describe('positional record class completion from the manifest', () => {
 		const CAT = [
 			{ name: 'content', bucket: 'statement', description: 'Default', excludedModifiers: [] },
 			{
@@ -272,13 +272,13 @@ describe('makeStudioCompletion', () => {
 		};
 
 		it('offers the component\'s own variants first, then family, then universal groups', () => {
-			const got = done('<!-- _class: map ');
+			const got = done('<!-- @meta{class=map ');
 			expect(got.slice(0, 4)).toEqual(['world', 'us', 'highlight', 'canvas']);
 			expect(got).toContain('dark');
 		});
 
 		it('drops what the manifest excludes and the never-offered aliases', () => {
-			const got = done('<!-- _class: map ');
+			const got = done('<!-- @meta{class=map ');
 			expect(got).not.toContain('table-fill');
 			expect(got).not.toContain('insight-key');
 			expect(got).toContain('no-table-stripes');
@@ -286,50 +286,53 @@ describe('makeStudioCompletion', () => {
 		});
 
 		it('offers one member per exclusive axis — component axes and registry axes alike', () => {
-			expect(done('<!-- _class: map us ')).not.toContain('world');
-			expect(done('<!-- _class: map dark ')).not.toContain('light');
-			expect(done('<!-- _class: map us ')).toContain('highlight');
+			expect(done('<!-- @meta{class=map us ')).not.toContain('world');
+			expect(done('<!-- @meta{class=map dark ')).not.toContain('light');
+			expect(done('<!-- @meta{class=map us ')).toContain('highlight');
 		});
 
 		it('offers a dependent only after its lead, and leads with it', () => {
-			expect(done('<!-- _class: map ')).not.toContain('at-tl');
-			expect(done('<!-- _class: map tint-corner ').slice(0, 2)).toEqual(['at-tl', 'at-br']);
+			expect(done('<!-- @meta{class=map ')).not.toContain('at-tl');
+			expect(done('<!-- @meta{class=map tint-corner ').slice(0, 2)).toEqual(['at-tl', 'at-br']);
 		});
 
 		it('opens no menu on a bare space — the default look is writing nothing', () => {
 			const at = (doc: string, explicit: boolean) => s(new CompletionContext(EditorState.create({ doc }), doc.length, explicit));
-			expect(at('<!-- _class: map ', false)).toBeNull();
-			expect(at('<!-- _class: ', false)).toBeNull();
+			expect(at('<!-- @meta{class=map ', false)).toBeNull();
+			expect(at('<!-- @meta{class=', false)).toBeNull();
 			// The first letter opens it; Ctrl-Space (explicit) browses from nothing.
-			expect(at('<!-- _class: map h', false)?.options.map((o) => o.label)).toContain('highlight');
-			expect(at('<!-- _class: map ', true)?.options.length).toBeGreaterThan(0);
+			expect(at('<!-- @meta{class=map h', false)?.options.map((o) => o.label)).toContain('highlight');
+			expect(at('<!-- @meta{class=map ', true)?.options.length).toBeGreaterThan(0);
 		});
 
 		it('offers one placement per decoration lead', () => {
-			expect(done('<!-- _class: map tint-corner at-tl ')).not.toContain('at-br');
+			expect(done('<!-- @meta{class=map tint-corner at-tl ')).not.toContain('at-br');
 		});
 
 		it('never re-offers a token already on the line', () => {
-			expect(done('<!-- _class: map highlight ')).not.toContain('highlight');
+			expect(done('<!-- @meta{class=map highlight ')).not.toContain('highlight');
 		});
 
 		it('groups the menu into sections, variants ranked first', () => {
-			const r = s(new CompletionContext(EditorState.create({ doc: '<!-- _class: map ' }), 17, true));
+			const r = s(new CompletionContext(EditorState.create({ doc: '<!-- @meta{class=map ' }), '<!-- @meta{class=map '.length, true));
 			const first = r?.options[0] as { section?: { name: string; rank: number } };
 			expect(first.section?.name).toBe('map variants');
 		});
 	});
 
 	it('completes modifiers on the deck-wide `class:` front-matter value', () => {
-		const withMods = makeStudioCompletion(COMPS, [], [], { modifiers: ['dark', 'light'] });
+		const withMods = makeStudioCompletion(COMPS, [], [], { modifiers: ['dark', 'light', 'no-progress'] });
 		const done = (doc: string, pos = doc.length) => {
 			const r = withMods(new CompletionContext(EditorState.create({ doc }), pos, true));
 			return r ? r.options.map((o) => o.label) : [];
 		};
-		expect(done('---\nclass: da')).toContain('dark');
-		expect(done('---\nclass: dark li')).toContain('light');
+		expect(done('---\nclass: no')).toContain('no-progress');
+		expect(done('---\nclass: compact no')).toContain('no-progress');
+		// Not the color words: a deck's color is `color-mode:`; deck-wide `class: dark` is a pre-1.0 lint error.
+		expect(done('---\nclass: da')).not.toContain('dark');
+		expect(done('---\nclass: compact li')).not.toContain('light');
 		// Not out in prose (must be inside the front-matter block).
-		expect(done('Body class: da', 14)).toEqual([]);
+		expect(done('Body class: no', 14)).toEqual([]);
 	});
 
 	it('completes theme: VALUES from the palette vocabulary', () => {

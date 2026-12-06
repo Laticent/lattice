@@ -121,7 +121,7 @@ const ALLOWED = [
   ['docs/src/lib/compose/raw-block.ts', 1, 'guard', "a security guard: a foreign page's raw block may not set slide attributes with a `_` directive comment (comment-block.ts refuses records)"],
   ['docs/src/playground/context-sources.js', 1, 'cursor', "value completion for the directive key typed on the cursor's line, inside an unclosed comment; slice B owns completion (record values: `recordCompletion`)"],
   ['docs/src/playground/single-slide-render.ts', 2, 'guard', "raw, over-matching probes that decide whether a preview needs the whole deck; each has its record arm (`recordHasWord`, the `carry` probe), pinned by single-slide-render.deck-context.test.ts"],
-  ['docs/src/playground/slide-context.js', 4, 'cursor', "completion triggers on the line before the cursor, inside an unclosed `_class:`, `_focusStyle:` or `_focus:` comment; slice B owns completion (records: `recordCompletion`)"],
+  ['docs/src/playground/slide-context.js', 3, 'cursor', "completion triggers on the line before the cursor, inside an unclosed `_focusStyle:` or `_focus:` comment; slice B owns completion (records: `recordCompletion`)"],
   ['engineering/decisions/2026-10-17-meta-syntax-bakeoff/slides.mjs', 1, 'research', "the syntax bake-off's frozen sampler, the companion of a dated decision note; it reproduces a measurement on the corpus as it stood and ships nothing"],
   ['kit/vscode/extension.js', 1, 'cursor', "the VS Code extension's class-name completion on the line being typed, inside an unclosed comment; slice B owns completion"],
   ['lib/authoring/lint-core.js', 1, 'grammar', "reads the FRONT MATTER `class:` key for the `no-form` migration check, not a comment; slide classes come from `scanMetaSource`. Slice B owns lint-core"],

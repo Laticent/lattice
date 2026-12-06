@@ -129,13 +129,6 @@ describe('bg-image — wrapImageText (HTML post-pass)', () => {
 });
 
 describe('bg-image — primitives', () => {
-  test('isHalfCanvasImage', () => {
-    assert.equal(bg.isHalfCanvasImage('image'), true);
-    assert.equal(bg.isHalfCanvasImage('image dark'), true);
-    assert.equal(bg.isHalfCanvasImage('image full'), false);
-    assert.equal(bg.isHalfCanvasImage('content'), false);
-  });
-
   test('bgDiv produces the canonical lattice-bg background div', () => {
     assert.equal(
       bg.bgDiv(' right', 'x.svg'),

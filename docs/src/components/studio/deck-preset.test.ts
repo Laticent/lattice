@@ -144,7 +144,8 @@ describe('deck-preset — the recommendation keys (P0)', () => {
 			expect(presetRecommendation(bare('preset: probe'), 'theme')).toBe('cuoio');
 			expect(presetRecommendation(bare('preset: probe'), 'color-mode')).toBe('dark');
 			expect(presetRecommendation(bare('preset: probe', 'theme: indaco'), 'theme')).toBe(null);
-			expect(presetRecommendation(bare('preset: probe', 'class: color-system'), 'color-mode')).toBe(null);
+			// A pre-1.0 color word in `class:` pins nothing: the engine ignores it, so the recommendation applies.
+			expect(presetRecommendation(bare('preset: probe', 'class: color-system'), 'color-mode')).toBe('dark');
 			expect(presetRecommendation(bare('preset: probe', 'theme: cuoio-dark'), 'color-mode')).toBe(null);
 			expect(presetRecommendation(bare('foo:', '  preset: probe'), 'theme')).toBe(null);
 		});
@@ -162,7 +163,9 @@ describe('deck-preset — the recommendation keys (P0)', () => {
 		withProbe(() => {
 			expect(presetAutoLabel(bare('preset: probe'), 'theme', 'Indaco', cap)).toBe('Cuoio (preset)');
 			expect(presetAutoLabel(bare('preset: probe'), 'color-mode', "Theme's own", cap)).toBe('Dark (preset)');
-			expect(presetAutoLabel(bare('preset: probe', 'class: dark'), 'color-mode', "Theme's own", cap)).toBe("Theme's own");
+			// A pre-1.0 `class: dark` pins nothing (the engine ignores it), so the recommendation still applies.
+			expect(presetAutoLabel(bare('preset: probe', 'class: dark'), 'color-mode', "Theme's own", cap)).toBe('Dark (preset)');
+			expect(presetAutoLabel(bare('preset: probe', 'theme: indaco-dark'), 'color-mode', "Theme's own", cap)).toBe("Theme's own");
 		});
 		expect(presetAutoLabel(bare('theme: cuoio'), 'theme', 'Indaco', cap)).toBe('Indaco');
 		// A palette this host cannot render is not named: the preview falls back to the site's.

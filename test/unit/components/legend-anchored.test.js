@@ -246,7 +246,7 @@ describe('heatmap: authored callouts', () => {
   });
 
   test('a callout names its cell by row and column, and the paragraph is lifted', () => {
-    const out = render('`@legend{{Drop-off, tag, c4, for="Feb 2026 · M2"}}`');
+    const out = render('`@callout{{Drop-off, tag, c4, for="Feb 2026 · M2"}}`');
     const d = doc(out);
     const label = d.querySelector('text.legend-text--bare');
     assert.equal(label.textContent, 'Drop-off');
@@ -257,30 +257,30 @@ describe('heatmap: authored callouts', () => {
   });
 
   test('row= and col= name the cell by its labels, the documented form', () => {
-    const out = render('`@legend{{Drop-off, row="Feb 2026", col=M2}}`');
+    const out = render('`@callout{{Drop-off, row="Feb 2026", col=M2}}`');
     assert.match(out, /class="legend-text legend-text--bare"[^>]*data-mark-for="5"/);
     assert.doesNotMatch(out, /<code>@legend/);
   });
 
   test('for= by index works the same', () => {
-    assert.match(render('`@legend{{Peak, for=0}}`'), /data-mark-for="0" data-anima-role="label"/);
+    assert.match(render('`@callout{{Peak, for=0}}`'), /data-mark-for="0" data-anima-role="label"/);
   });
 
   test('the callout sits in the lane, right of every cell', () => {
-    const d = doc(render('`@legend{{Drop-off, for="Feb 2026 · M2"}}`'));
+    const d = doc(render('`@callout{{Drop-off, for="Feb 2026 · M2"}}`'));
     const cellRight = Math.max(...[...d.querySelectorAll('rect.heatmap-cell')].map((r) => Number(r.getAttribute('x')) + Number(r.getAttribute('width'))));
     const x = Number(d.querySelector('text.legend-text--bare tspan').getAttribute('x'));
     assert.ok(x > cellRight, `${x} > ${cellRight}`);
   });
 
   test('a detail joins the cell\'s card and the speaker note', () => {
-    const out = render('`@legend{{Dip, for="Jan 2026 · M1", detail="Pricing change"}}`');
+    const out = render('`@callout{{Dip, for="Jan 2026 · M1", detail="Pricing change"}}`');
     assert.match(out, /<template class="chart-detail" data-mark="1"><li>Dip: Pricing change<\/li><\/template>/);
     assert.match(out, /<!-- @note\{Jan 2026 · M1 \(62\): Dip: Pricing change\} -->/);
   });
 
   test('the description names each callout, and one that names no cell is reported, not drawn', () => {
-    const out = render('`@legend{[{Dip, for="Jan 2026 · M1"}, {Lost, for="Mar · M9"}]}`');
+    const out = render('`@callout{[{Dip, for="Jan 2026 · M1"}, {Lost, for="Mar · M9"}]}`');
     const desc = doc(out).querySelector('desc').textContent;
     assert.match(desc, /Callouts: Dip \(Jan 2026 · M1\)\./);
     assert.match(desc, /Not drawn: "Lost" \(for=Mar · M9, which names no cell\)\./);
@@ -294,7 +294,7 @@ describe('heatmap: authored callouts', () => {
 
   test('an earlier paragraph that starts with code, or a fence, does not hide the legend', () => {
     for (const before of ['`x` is a variable', '```js\nlet x;\n```']) {
-      const out = transformSection(md.render(`## T\n\n${before}\n\n${TABLE}\n\n\`@legend{{Drop, for=0}}\``), {});
+      const out = transformSection(md.render(`## T\n\n${before}\n\n${TABLE}\n\n\`@callout{{Drop, for=0}}\``), {});
       assert.match(out, /legend-target/, before);
       assert.doesNotMatch(out, /<code>@legend/, before);
     }
@@ -302,7 +302,7 @@ describe('heatmap: authored callouts', () => {
 
   test('notes that will not fit beside the grid move below it rather than be dropped', () => {
     const many = Array.from({ length: 6 }, (_, i) => `{Callout number ${i} that wraps over lines, for=${i % 6}}`).join(', ');
-    const out = render(`\`@legend{[${many}]}\``);
+    const out = render(`\`@callout{[${many}]}\``);
     const d = doc(out);
     assert.equal(d.querySelectorAll('text.legend-text--bare').length, 6);
     assert.doesNotMatch(d.querySelector('desc').textContent, /Not drawn/);
@@ -313,7 +313,7 @@ describe('heatmap: authored callouts', () => {
 
   test('every marker shape in the lane stays inside the figure and off the grid', () => {
     const six = Array.from({ length: 6 }, (_, i) => `{Onboarding change ${i}, for=${i}}`).join(', ');
-    const d = doc(render(`\`@legend{[${six}]}\``));
+    const d = doc(render(`\`@callout{[${six}]}\``));
     const cellRight = Math.max(...[...d.querySelectorAll('rect.heatmap-cell')].map((r) => Number(r.getAttribute('x')) + Number(r.getAttribute('width'))));
     const lane = [...d.querySelectorAll('.legend-knockout')].map(outline).filter((k) => k.l > cellRight);
     assert.equal(lane.length, 6);
@@ -326,7 +326,7 @@ describe('heatmap: authored callouts', () => {
 
   test('the marker on a cell grows with the cell, never past the lane\'s own marker', () => {
     const height = (table) => {
-      const d = doc(transformSection(md.render(`## R\n\n${table}\n\n\`@legend{{X, for=0}}\``), {}));
+      const d = doc(transformSection(md.render(`## R\n\n${table}\n\n\`@callout{{X, for=0}}\``), {}));
       const k = [...d.querySelectorAll('.legend-knockout')].map(outline);
       return Math.min(...k.map((b) => b.b - b.t)); // the cell's marker: the lane's is the larger or equal
     };
@@ -339,7 +339,7 @@ describe('heatmap: authored callouts', () => {
     const cols = Array.from({ length: 12 }, (_, i) => `January${i}`);
     const rowsMd = Array.from({ length: 6 }, (_, r) => `| Region ${r} | ${cols.map((_, c) => 1000 + r * 40 + c).join(' | ')} |`).join('\n');
     const table = `| | ${cols.join(' | ')} |\n|---|${'--:|'.repeat(12)}\n${rowsMd}`;
-    const out = transformSection(md.render(`## R\n\n${table}\n\n\`@legend{[{Corner, row=Region 0, col=January0}, {Next, row=Region 0, col=January1}, {Mid, row=Region 5, col=January5}]}\``), {});
+    const out = transformSection(md.render(`## R\n\n${table}\n\n\`@callout{[{Corner, row=Region 0, col=January0}, {Next, row=Region 0, col=January1}, {Mid, row=Region 5, col=January5}]}\``), {});
     const d = doc(out);
     const box = outline;
     const cells = [...d.querySelectorAll('rect.heatmap-cell')].map(box);
@@ -367,7 +367,7 @@ describe('heatmap: authored callouts', () => {
     const rowsMd = Array.from({ length: 10 }, (_, r) => `| R${r} | ${cols.map((_, c) => 1000 + ((r * 7919 + c * 104729) % 8999)).join(' | ')} |`).join('\n');
     const table = `| | ${cols.join(' | ')} |\n|---|${'--:|'.repeat(9)}\n${rowsMd}`;
     const six = '{A, row=R0, col=Jan}, {B, row=R1, col=Jun}, {C, row=R2, col=Mar}, {D, row=R4, col=Jul}, {E, row=R8, col=Aug}, {F, row=R9, col=Sep}';
-    const out = transformSection(md.render(`## R\n\n${table}\n\n\`@legend{[${six}]}\``), {});
+    const out = transformSection(md.render(`## R\n\n${table}\n\n\`@callout{[${six}]}\``), {});
     const d = doc(out);
     assert.ok(d.querySelectorAll('text.heatmap-value').length > 80, 'the grid prints its values');
     assert.equal(d.querySelectorAll('rect.legend-target').length, 6, 'every callout rings its cell');
@@ -379,7 +379,7 @@ describe('heatmap: authored callouts', () => {
 
   test('past six callouts the rest are not drawn; their words reach the description and the cell', () => {
     const seven = Array.from({ length: 7 }, (_, i) => `{C${i + 1}, for=${i % 6}${i === 6 ? ', detail="Late note"' : ''}}`).join(', ');
-    const out = render(`\`@legend{[${seven}]}\``);
+    const out = render(`\`@callout{[${seven}]}\``);
     const d = doc(out);
     assert.equal(d.querySelectorAll('text.legend-text--bare').length, 6);
     assert.match(d.querySelector('desc').textContent, /Not drawn: "C7" \(past the 6-callout limit\)\./);
@@ -387,7 +387,7 @@ describe('heatmap: authored callouts', () => {
   });
 
   test('callouts and the band key share the figure: the key starts past the lane', () => {
-    const out = transformSection(md.render(`## R\n\n${TABLE}\n\n\`@legend{{Drop-off, for=5}}\``), { classTokens: ['scale'] });
+    const out = transformSection(md.render(`## R\n\n${TABLE}\n\n\`@callout{{Drop-off, for=5}}\``), { classTokens: ['scale'] });
     const d = doc(out);
     const label = d.querySelector('text.legend-text--bare tspan');
     // The label's right edge, estimated as generously as the kernel does (0.6em a character).
@@ -398,27 +398,28 @@ describe('heatmap: authored callouts', () => {
 });
 
 test('narration does not speak a legend line markdown merged into a paragraph (the chart shows it as code)', () => {
-  const slide = `<!-- @meta{layout=heatmap} -->\n\n## Retention\n\n${TABLE}\n\nSee:\n\`@legend{{Dip, for=0}}\``;
+  const slide = `<!-- @meta{layout=heatmap} -->\n\n## Retention\n\n${TABLE}\n\nSee:\n\`@callout{{Dip, for=0}}\``;
   assert.doesNotMatch(String(narrateDataSeries(slide)), /Callout/);
 });
 
 test('narration reads a row= / col= callout, markdown in a row name included', () => {
-  const slide = `<!-- @meta{layout=heatmap} -->\n\n## R\n\n|  | M0 | M1 |\n| --- | --: | --: |\n| Jan_2026 | 1 | 2 |\n\n\`@legend{{Dip, row=Jan_2026, col=M1}}\``;
+  const slide = `<!-- @meta{layout=heatmap} -->\n\n## R\n\n|  | M0 | M1 |\n| --- | --: | --: |\n| Jan_2026 | 1 | 2 |\n\n\`@callout{{Dip, row=Jan_2026, col=M1}}\``;
   assert.match(String(narrateDataSeries(slide)), /Callout at Jan_2026, M1: Dip\./);
 });
 
 test('narration matches for= the way the chart does, markdown in a row name included', () => {
-  const slide = `<!-- @meta{layout=heatmap} -->\n\n## R\n\n|  | M0 | M1 |\n| --- | --: | --: |\n| Jan_2026 | 1 | 2 |\n\n\`@legend{{Dip, for="Jan_2026 · M1"}}\``;
+  const slide = `<!-- @meta{layout=heatmap} -->\n\n## R\n\n|  | M0 | M1 |\n| --- | --: | --: |\n| Jan_2026 | 1 | 2 |\n\n\`@callout{{Dip, for="Jan_2026 · M1"}}\``;
   assert.match(String(narrateDataSeries(slide)), /Callout at Jan_2026, M1: Dip\./);
 });
 
 describe('the split: @callout and callout: off (2026-10-20-callout-placement.md § 2)', () => {
   const callout = '`@callout{{Dip, for="Jan 2026 · M1", detail="Pricing change"}}`';
-  test('a @callout span draws exactly what the pre-split @legend span drew', () => {
-    const before = transformSection(md.render(`## R\n\n${TABLE}\n\n${callout.replace('@callout', '@legend')}`), {});
+  // Failing arm: restore the `for=` inference for a `@legend` span in lib/core/legend.js and `old` draws a callout.
+  test('a @callout span draws the callout; the pre-1.0 pinned @legend spelling does not', () => {
+    const old = transformSection(md.render(`## R\n\n${TABLE}\n\n${callout.replace('@callout', '@legend')}`), {});
     const after = transformSection(md.render(`## R\n\n${TABLE}\n\n${callout}`), {});
     assert.match(after, /legend--anchored/);
-    assert.equal(after, before);
+    assert.doesNotMatch(old, /legend--anchored/);
   });
   test('no-callout and a host that switched callout off hide it, and keep the detail', () => {
     // The host's switch beats a slide's `with-callout`; the runtime carries it as `lat-callouts-off`.
@@ -448,7 +449,7 @@ describe('the split keeps every pre-split switch, end to end (the checker on P1)
   const drawn = (src, plugins) => /legend--anchored/.test(createEngine(plugins ? { plugins } : {}).render(src).html);
 
   test('a host or deck that loads legend gets callouts; one that loads callout alone does too', () => {
-    const src = deck('', body('heatmap', '@legend{{Peak, for=1}}'));
+    const src = deck('', body('heatmap', '@callout{{Peak, for=1}}'));
     assert.equal(drawn(src, { defaults: ['legend', 'chart-family', 'pills'] }), true, 'narrowed default set that lists legend');
     assert.equal(drawn(deck('plugins: [legend]\n', body('heatmap')), { defaults: [] }), true, 'deck lists legend');
     assert.equal(drawn(deck('plugins: [callout]\n', body('heatmap')), { defaults: [] }), true, 'deck lists callout');
@@ -473,13 +474,13 @@ describe('the split keeps every pre-split switch, end to end (the checker on P1)
     }
   });
   test('the old spelling on a slide nothing reads gets the code warning only, never "it still draws"', () => {
-    const f = findLegendSpans(deck('', '<!-- @meta{class=lead} -->\n\n# Hi\n\n`@legend{{Peak, for=1}}`\n'));
+    const f = findLegendSpans(deck('', '<!-- @meta{class=lead} -->\n\n# Hi\n\n`@callout{{Peak, for=1}}`\n'));
     assert.deepEqual(f.map((x) => x.rule), ['legend-span']);
   });
 });
 
 describe('the author\'s switch: callout off', () => {
-  const callout = '`@legend{{Dip, for="Jan 2026 · M1", detail="Pricing change"}}`';
+  const callout = '`@callout{{Dip, for="Jan 2026 · M1", detail="Pricing change"}}`';
   test('no-callout on the slide hides the callout and its line, and keeps the detail in the speaker note', () => {
     const out = transformSection(md.render(`## R\n\n${TABLE}\n\n${callout}`), { classTokens: ['no-callout'] });
     assert.doesNotMatch(out, /legend--anchored|legend-target|<code>@legend/);
@@ -509,7 +510,7 @@ describe('the author\'s switch: callout off', () => {
 });
 
 test('narration reads a callout after the rows, then its detail', () => {
-  const slide = `<!-- @meta{layout=heatmap} -->\n\n## Retention\n\n${TABLE}\n\n\`@legend{{Dip, for="Feb 2026 · M2", detail="Pricing change"}}\``;
+  const slide = `<!-- @meta{layout=heatmap} -->\n\n## Retention\n\n${TABLE}\n\n\`@callout{{Dip, for="Feb 2026 · M2", detail="Pricing change"}}\``;
   const spoken = String(narrateDataSeries(slide));
   assert.match(spoken, /Callout at Feb 2026, M2: Dip\. Pricing change\.$/);
   assert.doesNotMatch(spoken, /legend/);
@@ -517,7 +518,7 @@ test('narration reads a callout after the rows, then its detail', () => {
 
 test('narration says the six callouts the chart draws, and not a seventh', () => {
   const seven = Array.from({ length: 7 }, (_, i) => `{C${i + 1}, for=${i % 6}}`).join(', ');
-  const said = String(narrateDataSeries(`<!-- @meta{layout=heatmap} -->\n\n## R\n\n${TABLE}\n\n\`@legend{[${seven}]}\``));
+  const said = String(narrateDataSeries(`<!-- @meta{layout=heatmap} -->\n\n## R\n\n${TABLE}\n\n\`@callout{[${seven}]}\``));
   assert.match(said, /Callout at [^:]*: C6\./);
   assert.doesNotMatch(said, /C7/);
 });

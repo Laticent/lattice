@@ -1406,7 +1406,9 @@ async function build(opts = {}) {
   const componentBlocks = new Set(Object.keys(schemaProps).filter((k) => schemaProps[k].type === 'object'));
   const { errors, warnings, order, fills } = resolvePlugins(
     listed.map((p) => ({ manifest: p.manifest, folder: p.folder, exports: exportsByName.get(p.manifest.name) })),
-    { components, componentBlocks, reservedFences: opts.reservedFences || reservedFenceNames(), shippedFences: await shippedFenceClaims(), hostClasses: hostClasses() },
+    { components, componentBlocks, reservedFences: opts.reservedFences || reservedFenceNames(), shippedFences: await shippedFenceClaims(), hostClasses: hostClasses(),
+      // The pre-1.0 keys lint still rewrites, until those rules leave after 1.0.
+      lintedKeys: new Set(require('../lib/authoring/retired-deck-keys.js').RETIRED_DECK_KEYS.map((r) => r.key)) },
   );
   if (errors.length) return { errors, warnings };
   const byName = new Map(listed.map((p) => [p.manifest.name, p]));

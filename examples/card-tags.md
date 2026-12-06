@@ -52,7 +52,7 @@ Numbers, slot labels, the verdict and the step label share one kernel, styled de
 
 ---
 
-<!-- @meta{layout=decision, class=banner-tag} -->
+<!-- @meta{layout=decision, class=card-tag-band} -->
 
 ## A band may run to two lines, and every band matches it.
 

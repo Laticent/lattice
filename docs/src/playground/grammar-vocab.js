@@ -70,8 +70,8 @@ export const SIZE_VALUES = ['hd', '4K', 'standard', 'mobile-landscape', 'square'
 // Fenced-block languages offered after ``` — ONE list, completed by context-sources.js `fenceLanguageSource` in both
 // editors. The fences a plugin renders come from the plugin registry (lib/plugins/grammar.generated.mjs, built from each
 // manifest's `contributes.fences`), so a plugin's fence completes the day it lands and a name no plugin renders is never
-// offered: the old hand list offered `chart`, which the engine shows as plain code. A fence's aliases (deprecated
-// `latticeplot`) are not keys of `fences`, so they are not offered. The registry carries every plugin's syntax rules,
+// offered: the old hand list offered `chart`, which the engine shows as plain code. A fence's aliases are not keys of
+// `fences`, so they are not offered. The registry carries every plugin's syntax rules,
 // so it loads the first time a fence is opened, not at start-up (the route budget, docs/route-budget.json). Then the
 // common code languages, which the code plugin highlights, with the short aliases (`js`, `ts`, `py`) so they resolve.
 export const CODE_FENCE_LANGUAGES = [
