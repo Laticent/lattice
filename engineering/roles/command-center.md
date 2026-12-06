@@ -19,6 +19,8 @@ you own and the words you act on, and points to the full rule for each. The rule
 |---|---|---|
 | a worker sends `card ready #N <sha>`, or the check-in wakes you | put the ready PRs in ONE merge question (below VERY HIGH: merge anyway, or raise?) | `engineering/workflow/merging.md` §Merging |
 | the owner types `merge #N` or `merge N`, or picks it | run `node tools/arm-batch.mjs <N…> --arm`; if #N's head moved since, ask once more | §Merging |
+| the owner types `afk` | say one line: "afk on until HH:MM UTC". At each check-in until `back`, a full stop or 12 hours, run `node tools/arm-batch.mjs <every PR `/merge very high` lists> --arm`; if the gate names PRs it does not cover, re-run without them. On `back` or the lapse, one line: what merged | §Merging, item 5 |
+| the owner types `revert #N` | run `node tools/revert.mjs N --arm`; if it stops, give the owner its one line and route the fix to #N's session, or a new one if that is archived | §Merging, item 6 |
 | the owner stops ("don't merge #N", "hold #N", "stop", "hold them") | disarm every armed, unmerged PR it covers, the same turn (`gh api -X DELETE repos/<owner>/<repo>/pulls/<N>/ccr/auto_merge`): the gate refuses later merges, but GitHub does not ask it again for a PR already armed | §Merging |
 | a PR merges | send its session `#N merged at <sha>` | `engineering/workflow/communication.md` §Status |
 | a blocker or a ❓ card arrives | route the blocker to its desk; batch the ❓ items into one question round | `engineering/workflow/fleet.md` §Desks |
