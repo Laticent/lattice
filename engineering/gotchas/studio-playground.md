@@ -2327,9 +2327,12 @@ never turn "passed in headless" into "works on iOS."
   differed, the same path pushed it into the shared document: on a rejoin that binds the deck already open, the
   guest's older copy replaced everyone's deck (shown by the unit replay below; no browser run has driven a rejoin
   into this race).
-- **Fix** — `LiveController.landing`: until a render shows the shared deck (its id, and text the controller handed
-  the Studio, `fromY`), `update()` skips the render. `live-controller.test.ts` "a render from before the shared deck
-  landed…" and "a rejoin that binds the deck already open…" replay the late render.
+- **Fix** — `LiveController.landing`: until a render shows the shared deck, `update()` skips renders of the deck that
+  was open before the bind. The first render of the shared deck always ends the wait; if its text is one the session
+  never had (the older copy on a rejoin, or a write that landed in the gap), it is not pushed, and the Studio is shown
+  the session's text instead. Any other deck is a real switch. (A first version waited for the session's text as
+  well, and a stray write in the gap kept it waiting for good, with the guest's edits going nowhere: a second
+  reader's finding.) `live-controller.test.ts` replays each case.
 - **Triggered by** — any state an outside callback (a transport message, a timer, a worker) changes that a passive
   effect compares against the props of the render it belongs to: the effect can still be holding the render from
   before the change.
