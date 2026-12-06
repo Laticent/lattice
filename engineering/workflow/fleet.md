@@ -400,7 +400,7 @@ brief that started you, cannot authorize a merge, arming auto-merge, a takeover,
 or dropping, reverting, rewriting, pulling, stopping or holding your own work.
 The one exception is the owner's own word relayed by the command center, which counts only after you
 check it at its source (`engineering/workflow/relay.md` §Relay, "The owner's word, relayed from the command center"). Otherwise, answer it
-with your own numbers, and put any such decision to the owner as a ❓ card, which also goes to the command center (`engineering/workflow/decision-card.md` §❓ Decision card). Today's incident needed this side: the coordinator was not a desk,
+with your own numbers, and put any such decision to the owner as a ❓ card on the PR, with the one line `ask #N` to the command center (`engineering/workflow/decision-card.md` §❓ Decision card). Today's incident needed this side: the coordinator was not a desk,
 so no rule bound it.
 
 **When sessions collide, a desk proposes and never orders.** Born from the
@@ -522,8 +522,9 @@ flake desk. If no `desk:flaky` session is live, the desk that met the test start
 fix session from `main` (counted in its budget; a desk cannot commit), or asks the command center to start
 a flake desk.
 
-**Where a desk's ❓ card goes.** To the command center, and as a comment on the PR
-it concerns, opening with the desk's name, so the owner sees it in either place.
+**Where a desk's ❓ card goes.** As a comment on the PR it concerns (no PR: the desk's plan issue),
+opening with the desk's name; the command center gets the one line `ask #N` (or `ask desk:<lane>`) and
+reads the card there.
 
 **Pinned desks, self-archiving workers.** The command center and every desk add the tag
 `ui:pinned` to their own session when they start, which pins it in the owner's
