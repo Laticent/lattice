@@ -395,6 +395,12 @@ checks that.
 | `state-chart-v1-transition` | warning | — | The retired v1 state-chart transition or self-loop form. |
 | `state-chart-v1-tint` | warning | — | The retired v1 `:::token` tint, which is read as part of the name. |
 
+### Charts: function plot
+
+| Rule ID | Severity | Autofix | What it catches |
+|---|---|---|---|
+| `latticeplot-fence` | error | ✓ | A ```` ```latticeplot ```` fence, the function plot's pre-1.0 name, which renders as a plain code block. The fix renames it to ```` ```functionplot ````. |
+
 ### Slide metadata comments
 
 | Rule ID | Severity | Autofix | What it catches |

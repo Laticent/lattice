@@ -193,7 +193,7 @@ describe('AUTHORING_RULES — the rules that ship to two surfaces', () => {
   });
 
   // There is no ```chart fence in the engine — plugins.js rewrites
-  // functionplot/latticeplot, anima and mermaid, and nothing else. Advertising
+  // functionplot, anima and mermaid, and nothing else. Advertising
   // one invites a model to fabricate a payload format.
   test('advertises only fences the engine actually rewrites', async () => {
     const { AUTHORING_RULES } = await load();
