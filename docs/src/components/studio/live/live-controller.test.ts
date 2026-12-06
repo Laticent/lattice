@@ -323,6 +323,30 @@ describe('LiveController (second-round trio)', () => {
 		expect(shared(h)).toBe(before);
 	});
 
+	it('a first render of the shared deck with text the session never had ends the wait: shown the session text, then edits and a switch work', async () => {
+		const { h } = await hostSession();
+		const { g, notes } = await guestOf(h, 'Amina');
+		await until(() => notes.some((n) => n.startsWith('You joined')), h, g);
+		// biome-ignore lint/suspicious/noExplicitAny: the shared text each side holds.
+		const shared = (c: Ctl) => (c as any).rt.ytext.toString() as string;
+		const shown: string[] = [];
+		// biome-ignore lint/suspicious/noExplicitAny: spy on what the guest's shell is told to show.
+		(g as any).host.setSource = (s: string) => shown.push(s);
+		const before = shared(h);
+		// A write landed in the gap (a keystroke, a tour, an AI apply): the shared deck's first render carries it.
+		g.update(deps('shared-deck', { source: `${before}stray\n` }));
+		await settle(h, g);
+		expect(shared(h), 'the stray text is not pushed').toBe(before);
+		expect(shown, 'the Studio is shown the session text').toEqual([before]);
+		// The wait is over: the guest's next edit reaches the host.
+		g.update(deps('shared-deck', { source: before }));
+		g.update(deps('shared-deck', { source: `${before}guest edit\n` }));
+		await until(() => shared(h).includes('guest edit'), h, g);
+		// And a real switch still leaves.
+		g.update(deps('another-deck', { source: '# Another\n' }));
+		expect(notes).toContain('You switched decks, so you left the live session.');
+	});
+
 	it('a rejoin that binds the deck already open: a late render with the older copy is not pushed', async () => {
 		const { h } = await hostSession();
 		// The linked deck is the one open (a reload rejoins it), holding the copy from before the guest left.
