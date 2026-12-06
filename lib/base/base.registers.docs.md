@@ -297,8 +297,7 @@ z-index STACK of palette-blind, export-safe gradient layers painted behind
 content (`lib/base/base.finish.css`). The base `finish` class carries the layer
 compositor (`--fin-wash`/`--fin-texture`/`--fin-mark`/`--fin-edge`); each preset
 sets those per-role props, so a future right-panel designer can drive any single
-layer. Take one slide out of a deck-wide finish with `<!-- @meta{class=no-finish} -->`
-(the back-compat `no-backdrop` is an alias); a per-slide `finish-<name>`
+layer. Take one slide out of a deck-wide finish with `<!-- @meta{class=no-finish} -->`; a per-slide `finish-<name>`
 **overrides** the deck finish rather than stacking on it.
 
 **A split run keeps the finish on every page.** When a slide splits (a cover, then
@@ -398,7 +397,7 @@ its *export* (flatter) finish on screen. The Studio's Finish faculty has an
 designer can see the baked look; that is the only legitimate authoring use, and
 it is transient (UI state, never written to the deck). The other reserved finish
 words are the five preset slugs (`atrium`/`meridian`/`strata`/`halo`/`ledger`),
-`no-finish`/`no-backdrop` (the per-slide opt-out), and `finish-preview` (the
+`no-finish` (the per-slide opt-out), and `finish-preview` (the
 faculty specimen) — a *saved* custom finish whose name collides with any of these
 is namespaced (`atrium` → `atrium-custom`) so it can never shadow a built-in.
 

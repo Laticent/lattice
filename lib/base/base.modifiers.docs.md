@@ -427,7 +427,7 @@ The switches no other group holds: the pane spine, the finish, its backdrop, and
 
 Acts on: the slide.
 
-- `no-spine` · `with-spine` · `no-finish` · `with-finish` · `no-backdrop` · `with-backdrop` · `with-treatment`
+- `no-spine` · `with-spine` · `no-finish` · `with-finish` · `with-treatment`
 
 ### Social — `social`
 

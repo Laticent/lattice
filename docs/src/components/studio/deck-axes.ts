@@ -10,8 +10,7 @@ import { getClassTokens, setClassTokens } from '../../lib/slide-directives';
 // ── backdrop (restraint over any finish) ─────────────────────────────────────────────────────
 // Mirrors lib/core/resolve-backdrop.js, which the docs build cannot import (CJS). Two axes on
 // ONE deck line (`backdrop: 40 clear`), each overridden per slide by its own `backdrop-*` token;
-// a slide token evicts the deck's on that axis only. `no-backdrop` is the no-finish alias,
-// never a register token, so it is not in either list.
+// a slide token evicts the deck's on that axis only.
 export const BACKDROP_STRENGTHS = ['20', '40', '60', '80', 'full'] as const;
 export const BACKDROP_SPOTS = ['tl', 't', 'tr', 'l', 'c', 'r', 'bl', 'b', 'br'] as const;
 // Order mirrors lib/core/resolve-backdrop.js BACKDROP_MASK_NAMES: the keep-outs come last.
