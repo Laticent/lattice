@@ -396,7 +396,7 @@ each deck with both trees' CLI, and compares every element's computed style (cus
 `--pixels`. Proof: on a no-op (`--base HEAD --pixels`, focus, data-viz-gallery and the gallery, screen and print) it
 reads 0 of 6 differ; with `section h1{letter-spacing:.01em}` appended to the sheet it flags both `h1` elements of focus
 and the screenshot. Not yet covered, added by the first slice that needs it: `::highlight`, `::selection`,
-`:hover`/`:focus-visible`, `@keyframes` text, slide shapes, and the packed, flat and Marp host modes. A full run over
+`:hover`/`:focus-visible`, `@keyframes` text, and the packed, flat and Marp host modes. Slide shapes: `--shapes`. A full run over
 the three decks above took 7½ minutes at 2 jobs, most of it the 120-slide gallery.
 
 `tools/style-loader-gate.mjs` and `tools/style-needs-audit.mjs` compare two sheets from one build on one HTML, cover the
@@ -530,6 +530,20 @@ inflates each selector, and the matching cost is spread across thousands of rule
 no proven target; the measured lever is fewer rules (the trim above). For the Studio, which loads the whole sheet,
 that is the optimization desk's per-deck loader (`2026-12-01-studio-styles-per-deck.md`), and the trim's numbers
 are evidence for it.
+
+**Source shortening, first pass: "not wide", tried and reverted (2026-12-06).** The most repeated guard in the
+source lists the three non-wide families, `:where([data-family="tall"], [data-family="square"],
+[data-family="strip"])`, 353 times in 22 hand-written sheets (272 in `chart-family.styles.css`). Rewritten as
+`:where([data-family]:not([data-family="wide"]))` it rendered the same (`tools/css-gate.mjs --shapes`, new: the gallery
+and data-viz-gallery as square, portrait and story, plus three phone-shaped examples, 12 checks, 0 differ) and saved
+9.9 KB of source. The unit suite refused it for good reasons: wide is the UNSTAMPED default, so `[data-family="wide"]`
+never matches and a test forbids it; the honest short form is then `:where([data-family])`, which says less to a
+reader than naming the three shapes; and three tests read the long list on purpose (the stats math reflow rule, the
+table's `table-layout: auto` arm that must name `square`, the stage's handheld chrome rule). 10 KB of source does not
+pay for four weakened guards, so it was reverted. `--shapes` stays in the gate.
+The S2b slide stamp is dropped: after the trim an export carries a few hundred rules, so its parse gain is near zero.
+Reshaping the export's prune for speed (it launches its own browser, 0.8 s, and loads the page again, 1.9 s on the
+gallery) is left: the separate browser is there because sharing the render browser crashed small containers.
 
 Slice order (§9) for this direction: S1.5 (the cross-commit gate and A/B bench) → S2b (the exact prefix fix) → S4 (the
 chart spike) → S5 (gates) → S6 (charts) → S7 (base by rule, bundles, and the export subset) → S8 (Mermaid) → S9

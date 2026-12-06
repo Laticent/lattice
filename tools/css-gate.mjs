@@ -9,9 +9,10 @@
 // print; the gallery also in every palette.
 //
 // Usage:
-//   node tools/css-gate.mjs [--base <ref>] [--decks <glob-list>] [--palettes] [--pixels] [--jobs 2] [deck.md ...]
+//   node tools/css-gate.mjs [--base <ref>] [--palettes] [--shapes] [--pixels] [--jobs 2] [deck.md ...]
 //   --base      the commit to compare against (default: the merge base with origin/main)
 //   --palettes  also export the gallery in every palette under themes/
+//   --shapes    also export the gallery and data-viz-gallery as square, portrait (tall) and story (strip)
 //   --pixels    also compare full-page screenshots
 //   deck.md     decks to check (default: examples/*.md and the gallery)
 // Needs `npm run build` in this tree. The base worktree hard-links this tree's node_modules and runs its own
@@ -62,6 +63,12 @@ const jobs = [
     { deck: d, args: [], media: 'screen' },
     { deck: d, args: [], media: 'print' },
   ]),
+  // Non-wide shapes: a rule narrowed to the tall, square or strip family never applies on a 16:9 deck.
+  ...(argv.includes('--shapes')
+    ? ['square', 'portrait', 'story'].flatMap((size) =>
+        [GALLERY, 'examples/data-viz-gallery.md'].map((deck) => ({ deck, args: ['--size', size], media: 'screen' })),
+      )
+    : []),
   ...(argv.includes('--palettes')
     ? fs
         .readdirSync(path.join(ROOT, 'themes'))
