@@ -3,6 +3,7 @@
   "private": true,
   "description": "The Lattice repository root: scripts, devDependencies and workspaces. The engine publishes from packages/lattice/ as @laticent/lattice.",
   "workspaces": [
+    "docs/src/lib/anima",
     "docs/src/lib/cadenza",
     "docs/src/lib/calco",
     "docs/src/lib/cenno",
@@ -130,6 +131,8 @@
     "engine-hash:build": "node tools/lib/timing-engine-hash.js",
     "vetrina-lib:build": "node tools/build-vetrina-lib.js",
     "vetrina-lib:check": "node tools/build-vetrina-lib.js --check",
+    "anima-lib:build": "node tools/build-anima-lib.js",
+    "anima-lib:check": "node tools/build-anima-lib.js --check",
     "cenno-lib:build": "node tools/build-cenno-lib.js",
     "cenno-lib:check": "node tools/build-cenno-lib.js --check",
     "fuoco-lib:build": "node tools/build-fuoco-lib.js",

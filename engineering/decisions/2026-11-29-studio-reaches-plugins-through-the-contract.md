@@ -40,6 +40,22 @@ pattern of plugins we want to make sure has a contract and is secure."
 
    Since the draft, #3663 and #3664 merged: S5's gate on #3663 is met, and #3664's d3 axis-font fix is done, so it
    leaves S5.
+3. **2026-12-06, re-planned: Plugin 1.0 before GA.** The owner picked it in the command center (event
+   `ce3be0a5-c0ff-4b29-bc64-1a1f2a03c5d7`); the plan is #3666 comment 7450321187, and the owner approved it (event
+   `7df8b98a-1a8e-48d8-95b2-eb9b15005e24`, recorded on comment 7450343781). S8 is added for Mermaid's remaining names,
+   and S9 ratifies LPM 1.0. Shipped so far:
+
+   | Step | PR |
+   |---|---|
+   | S0: browser KaTeX limits | #3803 |
+   | S1: the names table and the ratchet; S2: `insert`, `label`, `editor` | #3804 |
+   | S3: `assets`; `katexUrl` goes | #3808 |
+   | S4: `check` and the export's `figure` | #3835 |
+   | S4: `remoteRefs` as data | #3845 |
+   | S5: the design voice | #3829 |
+
+4. **2026-12-06, S7's shape: anima is a workspace library** (the owner, answering the worker's question in its
+   session: "the best outcome: safe, secure, sustainable and scalable"). §3.5 as amended below.
 
 ## 1. The answer
 
@@ -222,6 +238,22 @@ for a plugin switched off (§8.7).
 - a `draw` entry.
 
 DeckPreview and PlaygroundApp stop mounting it by name. This is the largest slice and the one most likely to move pixels, so it goes last and carries a pixel check of the motion gallery.
+
+**Amended 2026-12-06 (§0 item 4): the source stays a workspace library; the plugin imports it.** Anima is about
+2,300 lines of TypeScript, and two rules decide where TypeScript can live:
+
+- **LPM §2:** a plugin's `shared/` holds `.js`, `.cjs` and `.mjs` modules only, enforced by the package-identity gate.
+  The same section lets a plugin import the workspace libraries (`@laticent/*`).
+- **npm:** `lib/` ships to npm as is, and Node will not strip types from a file under `node_modules`. A `.ts` file
+  under `lib/` that Node ever loads breaks every installed copy.
+
+So `docs/src/lib/anima` becomes the private workspace library `@laticent/anima`, packaged like `@laticent/cenno`.
+LPM §2 lets `lib/plugins/anima` import it, but a private library is never on npm, so nothing under `lib/` may
+`require` it at run time: an installed engine could not resolve it. The plugin's `hydrate` pass, `styles` and `draw`
+entry are generated JavaScript that a build step bundles from the library, the way `lib/export/anima-player-bundle.generated.mjs`
+and Cenno's chart-reveal bundle already reach `lib/`. Publishing anima as its own package would be the owner's call. Moving the TypeScript into the plugin folder was weighed and dropped: it needed a spec change, a
+gate change and a publish exclusion to hold. S7 lands in two PRs: the library first, with no change to any shipped
+byte, then the plugin's pass and the surfaces that stop naming anima.
 
 ## 4. Inline-typed plugins: a first-class part of the contract
 
