@@ -3700,7 +3700,12 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	// focused we never clobber the caret mid-type: the change is PARKED and flushed on
 	// blur (D2), so a concurrent actor (Inspector stamping `_class`, an AI apply, undo)
 	// can't be silently lost. One document → one clean re-baseline.
-	React.useEffect(() => {
+	// A LAYOUT effect, not a passive one: it runs inside the commit that brings the new `source`, so no input event can
+	// reach the editor between the two. A passive effect runs later, and under load an IME's composition events landed
+	// in that gap: the editor emitted its text with no hold in place, which deleted a co-editor's change the session had
+	// already shown, or this effect then rebuilt the editor over a composition that had just ended and lost the composed
+	// text (filo-live.spec.ts, the IME test, 22 of 32 runs at 4 workers on a loaded machine).
+	React.useLayoutEffect(() => {
 		const view = viewRef.current;
 		if (!view) return;
 		// `lastEmittedRef` is the exact string this editor last emitted, so this skips our
