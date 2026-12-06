@@ -24,8 +24,8 @@ export const DECKS: StudioDeck[] = [
 		// A deck is named by its first heading (studio-store.titleFromSource), so this
 		// declared title must BE that heading — it is only the seed/fallback for the
 		// index, and a drift test (studio-store.test.ts) fails if the two ever disagree.
-		// The cover line is the owner's to give (home-story plan, decision 3); this is the
-		// home page's own headline until they do.
+		// The cover line is the owner's (home-story plan, decision 3): the home page's own
+		// headline, picked for this cover on 2026-12-06 so the Studio and the site open alike.
 		title: 'You tell the story. The room gets it.',
 		slides: [
 			// The front matter is part of the pitch, set once for the whole deck: a finish behind
