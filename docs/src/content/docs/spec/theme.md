@@ -155,7 +155,7 @@ wears, at the opposite lightness to its fill: bright on a deep fill, clearing 3:
 and against `--bg` on the dark face; deep on a bright fill, clearing 3:1 against the fill. A theme SHOULD meet these
 ring floors; §4.3 does not measure them. A theme MAY make its chart
 fills bright on a face, under a near-black `--on-cat` and `--on-mark` (still one ink per slide); its rings are then
-deep. A theme built for a color-vision deficiency SHOULD keep its status fills apart for that condition.
+deep. A theme built for a color-vision deficiency MUST keep its status fills apart for that condition.
 
 The code-highlighting tokens name ROLES, not a highlighter's classes: a reader MUST map its highlighter's
 classes onto them, so a theme MUST NOT name a highlighter. Four more roles are OPTIONAL:
