@@ -461,6 +461,10 @@ describe('the gate for a plugin’s one script', () => {
     assert.match(refusePluginCode(plugin({}, { draw: { frame: { library: 'inline' } } })), /declares `draw`, which only a plugin in this repository may hold/);
   });
 
+  test('refuses `live`: only a plugin in this repository names code the page runs around the preview', () => {
+    assert.match(refusePluginCode(plugin({}, { live: { module: '@laticent/anima/live' } })), /declares `live`, which only a plugin in this repository may hold/);
+  });
+
   test('refuses render.exec (hydrate "pass", a bake), payload and vendor by rule, not by prose', () => {
     assert.match(refusePluginCode(plugin({}, { render: { parity: 'equivalent', degradesTo: 'source', exec: { hydrate: 'pass' } } })), /render\.exec/);
     assert.match(refusePluginCode(plugin({}, { render: { parity: 'equivalent', degradesTo: 'source', exec: { bake: 'subprocess' } } })), /render\.exec/);
