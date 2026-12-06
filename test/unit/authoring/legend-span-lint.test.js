@@ -21,7 +21,7 @@ test('a legend on a slide no component reads it on is told it renders as code', 
 });
 
 test('the reader\'s own diagnostics come through: no target, and the `{1, lg}` shape', () => {
-  const messages = findLegendSpans(heatmap('@legend{{1, lg}, anchored}')).map((x) => x.message);
+  const messages = findLegendSpans(heatmap('@callout{{1, lg}, anchored}')).map((x) => x.message);
   assert.ok(messages.some((m) => /reads as the label "1" with the style word `lg`/.test(m)));
   assert.ok(messages.some((m) => /nothing to point at/.test(m)));
 });
@@ -102,10 +102,17 @@ test('a legend inside a sentence is not counted toward the six: the chart does n
   assert.equal(findLegendSpans(deck).filter((f) => /at most 6 callouts/.test(f.message)).length, 0);
 });
 
-test('a @legend span that pins a cell is the pre-split callout spelling: one info note, and it still draws', () => {
+// Pre-1.0 migration rule. Failing arm: drop the pinned-legend branch from findLegendSpans and the first case lints clean
+// but for the key-on-a-heatmap warning.
+test('a @legend span that pins a cell is the pre-1.0 callout spelling: one error, fixed to @callout', () => {
   const f = findLegendSpans(heatmap('@legend{{Peak, row=r, col=A}}'));
-  assert.deepEqual(f.map((x) => [x.rule, x.severity]), [['callout-spelling', 'info']]);
-  assert.match(f[0].fix, /@callout/);
+  assert.deepEqual(f.map((x) => [x.rule, x.severity]), [['callout-spelling', 'error']]);
+  assert.equal(f[0].autofixable, true);
+  assert.match(f[0].replaceLine, /`@callout\{\{Peak, row=r, col=A\}\}`/);
+  // With the `anchored` word there is a word to delete as well, so the fix is the author's.
+  const w = findLegendSpans(heatmap('@legend{{Peak, row=r, col=A}, anchored}'));
+  assert.deepEqual(w.map((x) => [x.rule, x.severity]), [['callout-spelling', 'error']]);
+  assert.equal(w[0].autofixable, undefined);
 });
 
 test('a layout word in a @callout span is reported and the callout still reads anchored', () => {

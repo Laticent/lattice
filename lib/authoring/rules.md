@@ -347,7 +347,7 @@ checks that.
 
 | Rule ID | Severity | Autofix | What it catches |
 |---|---|---|---|
-| `callout-spelling` | info | — | A `@legend{…}` span that pins a mark: a callout written the way it was before callouts had a plugin of their own. It still draws; `@callout{…}` is the spelling now. |
+| `callout-spelling` | error | ✓ | A `@legend{…}` span that pins a mark (a `for=` target or the `anchored` word): a callout written the way it was before callouts had a plugin of their own. A legend is a key, so it draws as one. The fix writes `@callout{…}` when there is no `anchored` word to delete. |
 | `bare-row-pill` | warning | — | A bare code span where a component used to draw a pill from one (cards, kpi, actors, a register, a roadmap header and the others): it is plain inline code now, and the pills plugin's `{…}` draws the pill. |
 | `image-marp-keyword` | warning | ✓ | A Marp alt-text keyword line (`![bg left](x)`, `![bg](x)`): retired (media note §8 decision 2). The fix writes Markdown's picture, `![title](x)` (the record's shortcut, which the slide places), and moves the placement to the slide: `left` becomes `mirror` on an `image` slide, and on any other slide the slide gains `bleed`. Keywords that were never drawn (a share, the filters) are named and dropped. |
 
