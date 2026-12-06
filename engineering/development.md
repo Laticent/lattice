@@ -1427,6 +1427,18 @@ plain-Markdown copy of every article page at its path plus `.md` (a component pa
 `.docs.md`), points each copy's site links at the other pages' copies, and fails the build on a
 copy that leaks markup or still links an HTML page that has a copy.
 
+**A published page never just disappears.** Search engines and bookmarks keep asking for a page
+after it is gone, and get a 404: Search Console counted 14 on 2026-11-29, all retired layouts and
+renamed libraries. `docs/src/lib/published-routes.txt` lists every indexable page the site has
+published, and `check-discovery.mjs` fails the build when one is neither built nor forwarded.
+- **You add a page:** the build fails until you run `npm run routes:record` in `docs/` after
+  `npm run build`, then commit the ledger. It inserts each new route in sorted order.
+- **You rename, retire or fold a page or a component:** add its old path to `MOVED_ROUTES` in
+  `docs/src/lib/discovery.mjs`, pointing at the page that covers it now. Astro writes a redirect
+  stub there. The build also fails when a redirect points at a page that was not built, or when a
+  page source still builds a page at an old path: Astro would quietly serve the stub instead of
+  the page. Never delete a ledger line to make the check pass.
+
 **A component page carries its agent contract in plain HTML.** `robots.txt` keeps the `.md`
 copies out of search, and a search-backed agent runs no script, so the page's static HTML is all
 it reads. The capacity, density and venue budgets, each slot's written form and each variant's

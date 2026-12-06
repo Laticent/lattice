@@ -12,7 +12,7 @@ summary: >
 # The Studio reaches plugins through the contract: one hosting spine, one plugin contract (2026-11-29)
 
 **Status:** approved by the owner 2026-11-29 and amended 2026-12-04 (§0). S1 and S2 shipped in #3804; S3 is built (§8.5). Line
-`studio-plugin-contract`, [#3666](https://github.com/Laticent/lattice/issues/3666). The audit (§2) was read at `main`
+`studio-plugin-contract`, [#3666](https://github.com/Laticent/lattice/issues/3666). S5 is built (§8.7). The audit (§2) was read at `main`
 `0acb9ab9`; its cites that later slices build on were re-checked on `683489f` (§8.4).
 
 **The owner's words (2026-11-29, command center):** "my expectation is they share a hosting spine. and that we have a
@@ -78,7 +78,7 @@ The totals: SPECIAL 64, LEGIT about 22, and about 924 lines that name a plugin o
 | mermaid | `studio/mermaid-check.ts:78`, `mermaid-parse.ts:6-7,28,101`, `StudioShell.tsx:142,4385,6713` | Pulls the mermaid fences out with a regex, imports Mermaid's own files to parse them, and feeds the errors to the Studio's model as grounding | **new `check` role** (§3.3) |
 | mermaid | `architect-agent.ts:367,986-987`, `architect.ts:1502,1513` | A model prompt channel named "Mermaid parse errors" | the same `check` role, with diagnostics labeled by the plugin's `title` |
 | mermaid | `export/deck-export.js:61-62,901-910,1124` | Selects `pre[data-lattice-hydrate="mermaid"]` and imports `bakedFigureOpenTag` | the Studio export walks `[data-lattice-figure]` and calls each plugin's existing `bake` contract (§3.4) |
-| mermaid | `library/gallery-gate.ts:59`; `lib/core/remote-ref.js:109,130,340,535-568`; `web-ref-readers.js:76-127`; `door-attr.mjs:72,96,175` | Mermaid's remote-reference and forbidden-directive scan; a hand copy of the drawn-fence name; a `data-mermaid-` attribute allowlist | a declared **`services.remoteRefs`**, run for every fence a plugin owns; attribute prefixes declared in the manifest |
+| mermaid | `library/gallery-gate.ts:59`; `lib/core/remote-ref.js:109,130,340,535-568`; `web-ref-readers.js:76-127`; `door-attr.mjs:72,96,175` | Mermaid's remote-reference and forbidden-directive scan; a hand copy of the drawn-fence name; a `data-mermaid-` attribute allowlist | a declared **`remoteRefs`**, as manifest data, run for every fence a plugin owns (first planned as `services.remoteRefs`; §3.3, §8.7); attribute prefixes declared in the manifest |
 | mermaid | `playground/editor.js:32-170`, `grammar-vocab.js:107`, `mermaid-arrows.js`, `context-sources.js:81-97` | A hand-built CodeMirror language and completions | the existing `highlight` role, plus `editor.grammar` (§3.1) |
 | mermaid | `lib/core/chart-narration.js` (34 lines), `style-markdown-scan.mjs:65`, `content-policy.js:98-110` | Read-aloud text, scan hints, and a hand list of vendor files | a `narrate` role (later); the existing `payload` field, through a generated list |
 | math | `lib/ensure-katex.ts`; `render-engine.ts:159`; `lib/engine/katex-browser-stub.js:28-36` | A loader written for KaTeX alone, polling `window.__latticeKatexReady` | the generic payload loader (`ensure-plugin-data.ts` already exists) |
@@ -181,7 +181,33 @@ Diagnostic IDs keep the `<plugin>/<id>` namespace.
 
 **Why `check` is not a `lint` rule (HARD RULE #7).** A `lint` rule is pure and synchronous and runs through `lint-core.js`. A Mermaid parse needs the library, which loads asynchronously in a browser frame. So `check` stays a separate role, and its results never enter `lint-core` or the lint panel. They go to the model's grounding and to the figure's own error surface. Anything that can be checked synchronously from the source stays a `lint` rule.
 
-`services.remoteRefs(body) → Ref[]` is a declared service. The door, the gallery gate and `remote-ref.js` run it for every fence a plugin owns, so Mermaid's forbidden-directive list moves into the plugin, beside the library it describes.
+**`remoteRefs` is manifest DATA, not a service** (the owner, 2026-12-05, replacing the `services.remoteRefs(body) → Ref[]`
+this paragraph first planned). **Plugins do not define their security model** (the owner, the same day): walls and
+sanitizers belong to the host, and they only narrow (2026-11-01-plugin-contract-hollywood.md). Three guarantees:
+
+1. **The host owns enforcement.** The floor for a drawn fence's text (`lib/core/web-ref-readers.js`
+   `BASE_FENCE_FORBIDDEN`: HTML media tags, fetch attributes, Markdown images, `url()`, `image-set()`, `@import`, `//`
+   paths, entity codes) and the #22 sanitizer always run, for every block a runtime pass draws from its text, whatever
+   a plugin declares, declares nothing, or is switched off. No reader of the floor consults plugin admission. A plugin
+   drawn in the browser (`hydrate: "browser"`, and every zip or npm plugin) is not scanned: the page's content security
+   policy (`lib/core/subresource-csp.mjs`) alone guards its fence text.
+2. **A manifest only narrows.** Its rows add to the floor (`mergeFenceRefs`): a row with a floor row's `what` widens
+   that row (either pattern refuses), a new row is added, and a decode name the floor reads keeps the floor's reading.
+   The floor itself reads every drawn text as a library would, its ampersand-less `#58;` and `#colon;` included, so no
+   plugin has to remember to turn a reading on. An allow-shaped field fails the schema.
+3. **The host validates the patterns.** The resolver refuses a pattern that does not compile, reads back differently
+   (it is written into a literal), carries a flag other than `i`, repeats a group, or uses a back-reference (where
+   catastrophic backtracking lives: `(a+)+$`, `(a|a)*`, `(a*){25}`), each by name. No shipped row needs a repeated
+   group, so the rule refuses them all rather than guess which are safe. The regex census,
+   which must decide every literal the build writes, is the wall for every other slow pattern (it tracks Mermaid's
+   `click` row as polynomial today).
+
+The plugin declares only what its library adds (Mermaid: the `img:` shape, the `click` directive, `themeCSS`) and the
+noun a refusal names. The build writes it as regex literals into
+`lib/core/fence-refs.generated.js`, and the one scanner reads the floor and those rows for every fence a plugin owns,
+in the door, both gallery gates, `remote-ref.js` and the linter. A service could not do it: the code door's sanitizer
+page and the Studio's eager `remote-ref.js` can load only require-free `lib/core` leaves, and a service returns nothing
+for a plugin switched off (§8.7).
 
 ### 3.4 The Studio export uses the bake contract
 
@@ -398,8 +424,8 @@ As designed in §3.1, with three changes found while building it:
    `code-shape.mjs` takes the browser-drawn fence names from `STUDIO_FENCES` (`drawn`), and `katex` stays a host
    typesetter stem beside `mjx` and `hljs` until S3's `assets` names it. **`door-attr.mjs` waits for S4:** the CLI's
    sanitizer page inlines it with exactly one import rewritten (`lib/packages/code-door-worker.js`,
-   `DOOR_ATTR_IMPORT`), so it cannot import the table; its stems move with `services.remoteRefs`, which already
-   reaches it through `remote-ref.js`.
+   `DOOR_ATTR_IMPORT`), so it cannot import the table; its stems move with `remoteRefs`, which reaches it through
+   `remote-ref.js` (§8.7).
 4. **Every row carries every key.** A field a manifest leaves out projects as `null`, so a TypeScript reader sees one
    row shape, not a union that hides the optional keys.
 5. **The picker's order follows the Insert menu.** The fences the Insert menu offers come first, by `insert.order`
@@ -457,6 +483,140 @@ As designed in §3.2, with these as-built details:
    catalogs; the anima prototype (`proto/anima.astro`, 5) entered the baseline by hand in the same commit, as new
    coverage. The count fell from 441 names in 73 files to 364 in 57, all by migration.
 7. **In-tree only:** the zip door refuses `assets` with `payload` and `vendor`.
+
+### 8.6 S4 (PR 3): `check`, and the export's `figure`
+
+As designed in §3.3 and §3.4, with these as-built details. `remoteRefs` (§8.7) is the next PR, from `main`, as the
+desk set it (2026-12-05).
+
+1. **The check role.** `contributes.check: true` and `<name>.check.mjs` exporting `check(body, ctx)`. The file is
+   `.mjs`, not the `.js` §3.3 named: the Studio imports it as source beside `draw-host.mjs`, and a CommonJS module with
+   its own `require` breaks the docs dev server's shim (`vite-cjs-lib-dev.test.ts`). It returns `Diagnostic[] | null`,
+   not only `Diagnostic[]`: `null` is the "no answer" that `mermaid-parse.ts` already kept apart from `[]`, and the
+   contract would lose it otherwise. "Runs in the draw frame" means what `mermaid-parse` did: the module runs in the
+   page, and `ctx.draw` sends each job to the sandboxed frame under the plugin's own kind, so the page loads no library.
+2. **The runner.** `checks.generated.mjs` lists each checking plugin's `title`, its fence names and its module, imported
+   lazily. The extraction reads it eagerly for the fence names and titles; the alternative, a `check` flag on
+   `STUDIO_FENCES`, measured worse (+816 B gzip against +341 B), because the Studio table then split into a chunk of
+   its own. `plugin-checks.ts` (eager, the fence extraction the signature memo reads) and `plugin-checks-run.ts` (lazy,
+   `pluginChecks`) replace `mermaid-check.ts` and `mermaid-parse.ts`; both name no plugin. Each plugin's answer is all or
+   nothing: a fence with no answer, a malformed answer, or a deck past the bounds (40 fences, 20,000 characters each)
+   leaves the plugin with no entry. Before, a deck past the bounds was reported clean for the fences it had not checked.
+3. **The prompt.** The model reads `${title}: problems the plugin's own check reported …` and, when clean,
+   `${title}: every one in this deck passes the plugin's own check.` The agent's `check_deck` says a plugin's fences
+   were "not checked" when they are in the draft and it gave no answer; the host names those (`uncheckedTitles`), so the
+   lazy agent imports no part of the extraction and the Studio island keeps it in its own chunk. The lint panel does not get these: §3.3's
+   own "why not lint" paragraph rules it out, and its first list was wrong to include it.
+4. **The export's `figure`.** §3.4 planned the table inside `studio.generated.mjs`, built from `hostApi`. Two things
+   moved it. `studio.generated.mjs` is plain data in the Studio's startup JavaScript, and the bake is code the export
+   alone runs. And once the Studio reached Mermaid only through the registry, the structure gate found all three of
+   Mermaid's `hostApi` entries stale. So the bake is a declared role like `check`: `contributes.figure: true` and
+   `<name>.figure.mjs` exporting `figure { openTag, finishRoot }`, listed in `figures.generated.mjs`. `deck-export.js`
+   builds each wrapper with `openTag` and finishes each root with `finishRoot` (the CLI worker's background and xlink
+   namespace, which was a second Mermaid branch in the export). Mermaid's `hostApi` list is gone and
+   `HOST_API_CEILING` fell from 14 to 11 (followups.d/2630-p2-host-tools-read-plugins-as-data.md).
+5. **Bytes.** The Studio's PDF and webpage exports of the diagram gallery, less its gitGraph slide, match `main`, and the
+   CLI PDF of the whole gallery is byte-identical (the PR's evidence). The PDF comparison masks `/ModDate` and the XRef
+   offsets it shifts; the webpage comparison maps Iconify's random element ids to their order of appearance. gitGraph is
+   left out because Mermaid gives each unnamed commit a random id and prints it, so its Studio exports differ from run to
+   run on any tree (followups.d/3666-p3-mermaid-random-ids.md).
+6. **The ratchet** fell from 364 names to 340: `mastro.ts` 3, `mastro-agent.ts` 5, `mermaid-check.ts` 1,
+   `mermaid-parse.ts` 7 and `export/deck-export.js` 8.
+
+### 8.7 S5: the design voice
+
+Read against `main` `14c8e492`, after #3562 (token system 1.0). What §5 still asked for, what #3562 made moot, and what
+was built:
+
+1. **Dropped, moot after #3562.** §5's `VOICE.color` as the source of Mermaid's palette, and `MERMAID_VAR_MAP` becoming
+   "voice role → Mermaid key". #3562 put Mermaid's colors on core tokens through its own 166-key map, so the map stays
+   Mermaid's and keeps naming tokens. What changed is WHO READS them: both readers are the host's now (point 3), so no
+   plugin reads a token itself. §5's `catLabel(n)` pair (`cat-on-fill` on `cat-{n}-fill`) named tokens #3562 renamed;
+   no adapter needs it, so it is not in the voice.
+2. **`lib/theme/voice.js`.** Color roles `text`, `heading`, `muted`, `label`, `error`, each an `{ink, ground}` pair, held
+   inside `contractPairs()` by `test/unit/theme/voice.test.js` (the error ink is `--warn` on `--bg`, as §5 drew it: the
+   ink every plugin error surface already uses). Faces `body` and `mono`, read by token. Not `label` yet: the sketch
+   finish re-points `--font-label` on `sketch-headings` slides too, and the CLI's offline reader re-points only for a
+   hand-body scope, so the two paths would disagree there; it joins with its first consumer and that re-point. Text
+   roles `label` (`--fs-meta`), `title` (`--fs-body-compact`), `key` and `value` (`--fs-body`), each within a pixel of
+   the literal it replaced; `textPx` derives the px from `lib/typography/scale.js` (the source of every `--fs-*`
+   value), not a second table. `resolveVoice(read)` reports `resolved`, `pending` or `missing` as §5 drew it.
+3. **The host builds it, and the reader moved.** A plugin may not import `lib/theme` (tools/structure.js keeps it in
+   its folder), so `lib/plugins/host-voice.js` builds the voice for each host and hands it over as `ctx.voice`: the
+   bake's (`bakeVoice`, over `readScopeToken`), the runtime pass's (`browserVoice`, over the live section), and a
+   hydrate's type half (`typeVoiceOf`, self-contained so the CLI export page can serialize it). Mermaid's browser
+   reader moved unchanged from the pass (`openSectionReader`) to `lib/theme/voice-reader.js`, with `srgbToRgba` and
+   `writtenSide`. §5 said the browser side would use `ctx.token`; that reader cannot resolve `light-dark()` to the
+   spelling Mermaid needs, so the probe reader moved instead.
+4. **Size: the slide's own `--fs-*`, from one table.** §5 named `ctx.textScale`, and the first build took the chart
+   family's factor, `chartTextGrowth(venue)`. The inversion review on #3829 measured where that left the slide: it
+   matched `--fs-meta` on a landscape laptop slide only (square 22.1 px against 36, story 30 against 36, portrait hall
+   61.5 against 47.6, `scale-2xl` 15 against 22.5), because it ignored each shape's handheld default, the venue lifts
+   and `scale-*`. The owner chose correctness over the narrower fix (2026-12-05: "a scalable and sustainable solution
+   that is correct when we release"). So the venue and shape rules moved into one table, `lib/typography/venue-type.js`
+   (`--fs-scale` and the meta, compact and chrome lifts per shape × venue, the `scale-*` rungs, the handheld
+   exemptions). `tools/build-venue-type.js` writes the CSS rules from it into a GENERATED region of base.modifiers.css
+   (`build:check` fails on a hand edit), `lib/core/resolve-venue.js` derives its step table from it, and `textPx` is
+   the product the token computes: coefficient × reference width × `--fs-scale` × the role's lift. Where the slide is
+   travels as `{ family, venue, scale }`: in the bake's scope (from `slideAt`, which applies the deck's `size:`,
+   `venue:` and front-matter `class:` and the `keeps-laptop` rule) and its key, and from the live section's
+   `data-family` and classes in the browser. `test/integration/voice/voice-type-parity.test.js` renders seven sizes ×
+   seven deck venues × six slide forms and holds the voice, the CLI's `slideAt` and the cascade's computed tokens equal.
+5. **`missing` replaced `#000000`.** The bake's `readPaletteToken` returns null on a miss; the voice warns
+   `voice/missing-token` once per token and hands the library '' (Mermaid then derives that key itself). The preview's
+   empty string stays `pending` and keeps its retry budget.
+6. **Adapters moved.** Mermaid: `fontSize` and the three pie sizes are text roles, `fontFamily` the voice's body face;
+   the pass's three other reads (the texture probe, the theme-landed wait, the font preload) go through `ctx.voice`.
+   function-plot: the `--fs-meta` probe is gone; its 45 is named (`PLOT_WIDTHS_PER_LABEL`) and multiplies the voice's
+   label px. The chart family's text-width table picks its row by the voice's body face (`bodyFamilyOf`, read from the
+   type-set table, and `rowOfFamily`), replacing a hand list of class names (`INTER_SETS`); a type set whose body face
+   has no measured row fails `text-measure-faces.test.js`.
+7. **The gate.** `adapterReadsVoice`, the plugin migration's eleventh arm, inside `checkPluginMigration` (no new CI
+   job). It counts five shapes in a library adapter's own JS (a plugin with `payload` or `vendor`: mermaid,
+   function-plot, math), excluding `vendor/`. One file is sanctioned at its exact count: `mermaid.draw-shim.mjs`, whose
+   reads are @font-face descriptors and a hidden tooltip's base style. Measured: 20 on `main`, 0 after.
+8. **The second parity test.** `test/integration/voice/voice-reader-parity.test.js` runs the CLI's reader (lifted from
+   lattice.js by source) and the browser's (in Chromium, on the preview's `composeCss` cascade) on every theme's chain,
+   on a light and a `_class: dark` slide, and compares the whole Mermaid theme and the voice's colors and faces: 33
+   themes, both modes, no difference. Breaking `writtenSide` turns it red.
+9. **Not done here.** KaTeX's surrounding text and error box, and the `assets.fonts` `role: "notation"` declaration
+   (§5 Fonts), belong to the inline slice (S6). anima `paint.ts` moves with anima (S7).
+
+### 8.8 S4 (PR 3b): `remoteRefs` as data, on the host's floor
+
+As §3.3 now says, with these as-built details.
+
+1. **The floor** is `BASE_FENCE_FORBIDDEN` and `BASE_FENCE_NAMED` in `lib/core/web-ref-readers.js`, the generic rows
+   of Mermaid's old list (eight of its eleven, the entity row whole) and its decode table, which reads every drawn
+   text's ampersand-less spellings too (on `main` only Mermaid's list did; a plugin that forgot to ask would have read
+   less, the red team's finding). `mergeFenceRefs(policies)` adds the plugins' rows
+   to it: a shared `what` ORs the patterns into the floor row, at the floor row's place in the refusal; a new row goes
+   before the floor row its `before` names (Mermaid's `img:` before the media tag, `click` before `url()`, `themeCSS`
+   before `@import`), so a refusal still names the same construct first. An empty list, or `[undefined]`, is the floor.
+2. **The table.** `lib/core/fence-refs.generated.js`, written by `tools/build-plugin-registry.js`, holds `FENCE_REFS`
+   (by plugin: `noun`, `named`, `forbidden` as `[what, /literal/, before]`), `DRAWN` (each runtime-drawn
+   fence with its plugin and three literals: `marks` for a class, `info` for an info string, `opener` for a fence-shaped
+   line), `CLASS_PART` (the code door's class rule) and `DRAWN_HINT` (the linter's pre-filter). Every regex is a
+   literal, so the census sees it; a fence name is checked plain before it is written into one. It is the first
+   registry output under `lib/core`, because its readers are: the code door's page inlines remote-ref.js's
+   `./sibling.js` files and nothing else (`lib/packages/code-door-worker.js:50-53`).
+3. **Every match counts.** A class naming two drawn fences is read against both plugins (`drawnFencesOf` filters);
+   the image blocker and the linter do the same. Front matter, which Insert turns into a slide, is read against the
+   floor and every plugin's rows (no row dropped for a repeated label).
+4. **The resolver** refuses `remoteRefs` on a plugin whose runtime pass does not draw its fences, and every pattern
+   error by name (`remoteRefPatternErrors`). A runtime-drawn plugin with no `remoteRefs` is read against the floor.
+5. **Pinned.** `test/unit/core/fence-refs.test.js` holds each guarantee with a failing arm, measured: the floor removed
+   fails 5 tests, a shared label that replaces instead of widening fails 2, a plugin that redefines a floor name fails 1,
+   no backtracking check fails 2, the floor's bare-hash entity spelling dropped fails 2, Mermaid's `click` row weakened fails 1. Every row's `refuses` examples are read
+   through the fence reader, a drawn block, the page, front matter and the CLI gallery gate.
+6. **Unchanged, proven by difference.** A harness runs `main`'s scan and this one over every Markdown file in the tree,
+   every fence in them, seven seeds of the Mermaid and web-reference fuzzers, the beacon payloads and 3,000 HTML soups,
+   through every reader and the linter's security rules, and compares each output exactly, order included (a refusal
+   names the first finding). The adversarial trio repeated it on the door, the image blocker's arguments and the real
+   sanitizer page. The PR body carries the counts.
+7. **The ratchet** loses every Mermaid name in `remote-ref.js`, `web-ref-readers.js`, `door-attr.mjs` (and its
+   `functionplot`), `fence-shaped-bodies.js` and the Studio's gallery gate. `door-attr.mjs` keeps the retired
+   `data-mermaid-` prefix in `ENGINE_DATA` on purpose (an old marker stays refused); the ratchet does not count it.
 
 ### 8.4 Cites re-checked on `683489f`
 

@@ -1154,6 +1154,9 @@ jobs:
         working-directory: docs
         env:
           ROUTE_BUDGET_BASE_JSON: ${{ runner.temp }}/route-base.json
+          # The home bake draws the home page's slides in headless Chrome
+          # (docs/scripts/bake-home-slides.mjs; engineering/decisions/2026-12-05-home-bake.md).
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
       # TEMPORARY DIAGNOSTIC (followups.d/2718-p5-docs-build-still-differs-by-bytes-on-ci.md).
       # Prints which synced playground asset differs between the base and this PR on THIS runner,
       # so the cause of the asset-version noise can be fixed at its source. Hashes each file and

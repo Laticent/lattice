@@ -1547,10 +1547,12 @@
       "path": "lib/plugins/mermaid",
       "roles": [
         "bake.js",
+        "check.mjs",
         "docs.md",
         "draw-frame.js",
         "draw-host.mjs",
         "draw-shim.mjs",
+        "figure.mjs",
         "fixtures.md",
         "global.css",
         "highlight.js",

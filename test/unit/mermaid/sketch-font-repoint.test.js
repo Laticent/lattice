@@ -59,7 +59,9 @@ describe('sketch font re-point — the CSS rule and the export reader agree', ()
     // The table only needs entries for tokens Mermaid actually receives. `font-body` is
     // the one — assert the LINK rather than the literal, so a map that moved to a
     // different token fails here instead of quietly losing the sketch voice.
-    assert.deepEqual(MERMAID_VAR_MAP.fontFamily, { var: 'font-body', text: true });
+    // Since #3666 S5 the map takes the design voice's body face, which the voice reads from `--font-body`.
+    assert.deepEqual(MERMAID_VAR_MAP.fontFamily, { face: 'body' });
+    assert.equal(require('../../../lib/theme/voice.js').VOICE_FACE.body, 'font-body');
     assert.equal(repointTable()['font-body'], 'sketch-font-body');
   });
 

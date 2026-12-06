@@ -65,7 +65,7 @@ is not done.
 | Its full option list | `npx @laticent/lattice --help all` (`--help` alone is one screen) |
 | Package store | `$LATTICE_HOME/packages`, else `~/.lattice/packages` |
 | The linter (clone only) | `npm run lint:deck -- <deck.md>` |
-| Layout skeletons (clone only) | `node tools/new-slide.js <layout>` · `--list` |
+| Layouts, skeletons, layout docs (no clone) | `npx @laticent/lattice layouts` · `layouts skeleton <layout>` · `layouts docs <layout>` |
 | Marp hand-off (clone only) | `npm run export:marp -- <deck.md> <out.zip>` |
 | The agent kit's checker (no clone) | `node review/check.mjs deck.md` |
 
@@ -142,6 +142,13 @@ npx @laticent/lattice deck.md proof.pdf --overflow-marker author
 npm run lint:deck -- deck.md
 npm run lint:deck -- --json deck.md                 # for a script or an agent
 npm run lint:deck -- --fix deck.md                  # apply automatic fixes in place
+
+# Find a layout, start a slide, read its docs
+npx @laticent/lattice layouts                                    # every layout: capacity and what it is for
+npx @laticent/lattice layouts --charts                           # only the chart kinds
+npx @laticent/lattice layouts skeleton cards-grid >> deck.md     # the slide, ready to paste (add a --- line first)
+npx @laticent/lattice layouts docs cards-grid                    # slots, variants, when not to use it
+npx @laticent/lattice layouts docs plugin/mermaid                # a plugin's docs; also base, registers
 
 # Many decks, or many palettes
 for f in decks/*.md; do npx @laticent/lattice "$f" "out/$(basename "${f%.md}").pdf" -q || echo "FAILED: $f"; done

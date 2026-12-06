@@ -316,7 +316,8 @@ describe('mermaid init-directive: render-path wiring', () => {
       'the global config carries the palette');
     assert.match(src, /const shared = engineInitConfig\(themeVars[^)]*\);/,
       'and it is composed from the shared non-palette config (#1347)');
-    assert.match(src, /function openSectionReader\(scopeEl\)/,
+    // The reader is the host's since #3666 S5 (lib/theme/voice-reader.js), handed the section per scope.
+    assert.match(src, /reader = ctx\.voice\(scopeEl\)/,
       'and the palette is read from the SECTION handed in, not from document.querySelector');
     assert.doesNotMatch(src, /withEngineInit/,
       'the runtime does not inject the palette into diagram sources');

@@ -129,6 +129,9 @@ const STEPS = [
   // reach the bundle one build late. The full package index runs later, after the catalogs
   // its reserved-class list reads.
   { label: 'finish presets (lib/base/base.finish.css)', script: 'build-packages-index.js', args: ['--finish-css-only'] },
+  // The venue type rules, written into base.modifiers.css from lib/typography/venue-type.js, the table the design voice
+  // also reads (#3829). BEFORE lattice.css bundles that file, for the same reason as the finish presets.
+  { label: 'venue type rules (lib/base/base.modifiers.css)', script: 'build-venue-type.js' },
   // The plugin registry, BEFORE lattice.css: build-css reads its `styles.generated.js` for the
   // plugin slot, so running it after bundled a new plugin's stylesheet one build late — a freshly
   // scaffolded plugin's first `npm run build` shipped without its CSS (HARD RULE #25 checker). It is

@@ -19,10 +19,11 @@ import { fencesOfPlugin } from '../../../../../lib/core/plugin-fences.mjs';
 import remoteRef from '../../../../../lib/core/remote-ref.js';
 
 // A DEFAULT import: it is a CommonJS leaf (docs/src/plugins/vite-cjs-lib-dev.mjs).
-const { remoteRefsInHtml, mermaidRemoteRefs, frontMatterRemoteRefs, frontMatterOf, isRemoteUrl, galleryRefusal } = remoteRef;
-const { fenceShapedMermaidBodies } = fenceShaped;
-// Every Mermaid fence, as the ENGINE parses the gallery (lib/core/plugin-fences.mjs): the fences the export draws. The
-// reader is the engine's own parse, so it never comes back unreadable.
+const { remoteRefsInHtml, fenceRemoteRefs, fenceRefsOf, DRAWN, frontMatterRemoteRefs, frontMatterOf, isRemoteUrl, galleryRefusal } = remoteRef;
+const { fenceShapedBodies } = fenceShaped;
+// Every fence of each plugin a runtime draws from its text, as the ENGINE parses the gallery
+// (lib/core/plugin-fences.mjs): the fences the export draws. The reader is the engine's own parse, so it never comes
+// back unreadable.
 /** The theme the check renders with. The markup, not the look, is what is read. */
 const CHECK_THEME = 'indaco';
 /** How long to wait for the engine, which the Studio loads on mount. */
@@ -52,11 +53,17 @@ export async function galleryRemoteRefs(source: string): Promise<string[]> {
 	// A reference definition renders nothing where it is written, yet resolves an image in the
 	// deck the slide is inserted into, so every one is read too.
 	const defined = pg.referenceTargets(md).filter((t) => isRemoteUrl(t));
-	// Every fence the CLI export would hand to Mermaid, read off the SOURCE: one inside an HTML
-	// block is plain text in the page yet is drawn once the deck is exported.
-	// The engine's fences, and every fence-SHAPED block besides (an HTML block's, an unclosed one): a security gate
-	// over-reports (lib/core/fence-shaped-bodies.js).
-	const fenced = [...fencesOfPlugin('mermaid', md).map((f: { body: string }) => f.body), ...(fenceShapedMermaidBodies(md) as string[])].flatMap((b: string) => mermaidRemoteRefs(b) as string[]);
+	// Every fence the CLI export would hand to a plugin's library, read off the SOURCE: one inside an HTML block is
+	// plain text in the page yet is drawn once the deck is exported. The engine's fences, and every fence-SHAPED block
+	// besides (an HTML block's, an unclosed one): a security gate over-reports (lib/core/fence-shaped-bodies.js). Each
+	// is read against the host's floor and its own plugin's additions (`remoteRefs`), as the CLI's gate reads it.
+	const plugins = [...new Set(DRAWN.map((d: { plugin: string }) => d.plugin))];
+	const fenced = plugins.flatMap((plugin) => {
+		const policy = fenceRefsOf(plugin);
+		const openers = DRAWN.filter((d: { plugin: string }) => d.plugin === plugin).map((d: { opener: RegExp }) => d.opener);
+		return [...fencesOfPlugin(plugin, md).map((f: { body: string }) => f.body), ...(fenceShapedBodies(md, openers) as string[])].flatMap((b: string) => fenceRemoteRefs(b, policy) as string[]);
+	});
+
 	// Read it twice: alone, and AS INSERTED. Insert splices the gallery after a slide and a
 	// `---`, so its front matter stops being front matter and renders.
 	const inserted = (await renderMarkdown(pg, `# x\n\n---\n\n${md.trim()}\n`, CHECK_THEME, { assetUrls: {}, warmDraw: false })).html;

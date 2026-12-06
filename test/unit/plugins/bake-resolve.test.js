@@ -55,6 +55,23 @@ describe('resolvePlugins — code fences, bake, a hydrate pass', () => {
     expectError([bakingPlugin('a', { patch: (m) => { delete m.contributes.hydrate; return m; } })], /says its hydrate is a pass \(render\.exec\.hydrate "pass"\) but declares no hydrate/);
     expectError([bakingPlugin('a', { patch: (m) => { m.render.exec = { hydrate: 'browser', bake: 'subprocess' }; return m; } })], /exports createPass\(ctx\), but its manifest does not say its hydrate is a pass/);
   });
+  test('check ⇔ a check module exporting check, and a fence to check (spec/LPM.md §4.8)', () => {
+    const declares = (m) => { m.contributes.check = true; return m; };
+    assert.deepEqual(errorsOf([bakingPlugin('a', { patch: declares, exports: { hasCheck: true } })]), []);
+    expectError([bakingPlugin('a', { patch: declares })], /declares check but has no a\.check\.mjs/);
+    expectError([bakingPlugin('a', { patch: declares, exports: { hasCheck: 'invalid' } })], /declares check but has no a\.check\.mjs exporting check/);
+    expectError([bakingPlugin('a', { exports: { hasCheck: true } })], /ships a\.check\.mjs but its manifest declares no check/);
+    expectError([bakingPlugin('a', { exports: { hasCheck: 'invalid' } })], /ships a\.check\.mjs but its manifest declares no check/);
+    expectError([bakingPlugin('a', { patch: (m) => { declares(m); m.contributes.fences = {}; return m; }, exports: { hasCheck: true } })], /declares check but no fence for it to check/);
+  });
+  test('figure ⇔ a figure module, and a surface where the figure leaves baked (spec/LPM.md §4.9)', () => {
+    const declares = (m) => { m.contributes.figure = true; m.render.surfaces = { pdf: 'figure-baked' }; return m; };
+    assert.deepEqual(errorsOf([bakingPlugin('a', { patch: declares, exports: { hasFigure: true } })]), []);
+    expectError([bakingPlugin('a', { patch: declares })], /declares figure but has no a\.figure\.mjs/);
+    expectError([bakingPlugin('a', { patch: declares, exports: { hasFigure: 'invalid' } })], /declares figure but has no a\.figure\.mjs exporting figure/);
+    expectError([bakingPlugin('a', { exports: { hasFigure: true } })], /ships a\.figure\.mjs but its manifest declares no figure/);
+    expectError([bakingPlugin('a', { patch: (m) => { declares(m); m.render.surfaces = { pdf: 'figure' }; return m; }, exports: { hasFigure: true } })], /declares figure but no surface where its figures leave a file baked/);
+  });
   test('highlight ⇔ a highlight module, and a code fence to register it under', () => {
     assert.deepEqual(errorsOf([bakingPlugin('a', { patch: (m) => { m.contributes.highlight = true; return m; }, exports: { hasHighlight: true } })]), []);
     expectError([bakingPlugin('a', { patch: (m) => { m.contributes.highlight = true; return m; } })], /declares highlight but has no a\.highlight\.js/);

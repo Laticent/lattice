@@ -43,7 +43,8 @@ section .functionplot .function-plot .tick text {
   font-family: var(--chart-text-face);
   font-variant-numeric: tabular-nums lining-nums;
   /* `--fp-scale`: the hydrate drew the plot 1/k size and the viewBox scales it by k, so the
-   * label is set at 1/k in drawing units and shows at `--fs-meta` (function-plot.hydrate.js). */
+   * label is set at 1/k in drawing units and shows at `--fs-meta` (function-plot.hydrate.js reads
+   * the same size, measured by the host, `ctx.voice.live.label`). */
   font-size: calc(var(--fs-meta) / var(--fp-scale, 1));
 }
 section .functionplot .function-plot .axis-label,
