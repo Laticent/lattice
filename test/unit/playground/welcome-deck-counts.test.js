@@ -46,8 +46,8 @@ function familyOf(name) {
 
 describe('studio welcome deck — stated counts', () => {
 	test('the "components" stat matches the live manifest catalog', () => {
-		// The "What's in the box" slide is a split-panel metric whose heading is `## <n><em>components</em>`.
-		const hit = source.match(/(\d+)<em>components<\/em>/);
+		// The "What's in the box" slide is a split-panel metric whose heading is `## <n> <em>components</em>`.
+		const hit = source.match(/(\d+)\s*<em>components<\/em>/);
 		assert.ok(hit, 'could not find the "<n> components" stat in decks.ts — did the slide change shape?');
 
 		const { loadAll } = require('../../../lib/components/index.js');
