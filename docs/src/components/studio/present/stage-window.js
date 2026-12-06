@@ -43,6 +43,7 @@ import { previewDiagramsAttr } from '../../../playground/deck-preview.js';
 import { slideBox } from '../../../playground/frame-css.js';
 import { PAGE_SCRIPT_NONCE } from '../../../playground/page-script-nonce.js';
 import { previewCspMeta } from '../../../playground/preview-csp.js';
+import { SMOKE_CSS } from './smoke.js';
 import { STAGE_CHROME_CSS } from './stage-chrome.js';
 
 /**
@@ -197,7 +198,7 @@ export function buildStageDoc({ html, width, height, bg, css, runtimeUrl, dagreU
 		// authored without knowing this row exists. Our selectors are all `.latt-*`, which
 		// no deck uses, so putting them last costs the deck nothing and removes the whole
 		// class of "a theme quietly restyled the room's captions".
-		(standalone ? STAGE_CHROME_CSS : '') + '</style>' +
+		(standalone ? STAGE_CHROME_CSS + SMOKE_CSS : '') + '</style>' +
 		// The diagram library's fetch starts with the document, not after the runtime boots.
 		(runtimeUrl && markupHasDrawnFence(html) ? drawnLibraryPreload(runtimeUrl).replaceAll('<link rel="preload" as="script"', '<link rel="preload" as="script"' + n) : '') +
 		'</head><body>' +

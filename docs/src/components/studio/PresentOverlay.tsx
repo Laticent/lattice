@@ -6,6 +6,7 @@ import DeckPreview from '@/components/DeckPreview';
 import { slidesStep } from '@/components/studio/export-options';
 import { bindPresentMedia, setPresentPlaybackState } from '@/components/studio/present/present-media';
 import { buildPlanFromMetas, metasFromSource } from '@/components/studio/present/rehearsal.js';
+import { SMOKE_CSS } from '@/components/studio/present/smoke.js';
 import { STAGE_CHROME_CSS } from '@/components/studio/present/stage-chrome.js';
 import { createStageController } from '@/components/studio/present/stage-window.js';
 import { voicePillLabel } from '@/components/studio/present/voice-pill-label';
@@ -2858,7 +2859,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			    opener out, which is the literal string `DOC_ASSEMBLER_MARKER` matches — so
 			    a comment explaining why the gate stays quiet was itself enough to make it
 			    fire. These gates are text matchers over the source; prose is source. */}
-			<style>{STAGE_CHROME_CSS}</style>
+			<style>{STAGE_CHROME_CSS + SMOKE_CSS}</style>
 			{/* THE PORTALS. Same-origin, so the room's caption crawl and progress rail are the
 			    console's own React subtree rendered into two empty hosts in the Stage document.
 			    They are torn down with the window: `stageHost` goes null on `{stage:'closed'}`,
@@ -2893,6 +2894,8 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 				ref={dialogRef}
 				role="dialog"
 				aria-modal="true"
+				// The smoked-glass material's hook (present/smoke.js): every floating control wears it while immersive.
+				data-immersive={immersive ? '' : undefined}
 				aria-label="Present"
 				// The between-slide BEAT, as observable state. Present's transport deliberately
 				// reads `Pause` throughout a hold (making Pause unreachable for the length of every
@@ -2944,7 +2947,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 				))}
 				{/* Lens switch — the shared LensPicker (same widget as the editor's preview
 				    header), centered. Was a horizontally-scrolling chip row that clipped. */}
-				<div className="flex min-w-0 flex-1 justify-center">
+				<div data-smoke="lens" className="flex min-w-0 flex-1 justify-center">
 					<LensPicker value={lens} onChange={pickLens} count={count} total={slides.length} align="center" lenses={lensEntries} menuClassName="bg-card shadow-xl" />
 				</div>
 				{/* Only surfaced while zoomed — the way back to fit for a presenter who
@@ -3146,7 +3149,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 					// In immersive the tip moves to the TOP (the slide's bottom edge carries the captions) and shows only while
 					// the floating chrome is away, saying how to call it back.
 					<div className={cn('pointer-events-none absolute inset-x-0 flex justify-center px-4', immersive ? 'top-3' : 'bottom-3', immersive && cn('transition-opacity duration-300 motion-reduce:transition-none', chromeHidden ? 'opacity-100' : 'invisible opacity-0'))}>
-						<span className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-border bg-card/90 py-1.5 pl-3.5 pr-1.5 text-[12px] font-medium text-muted-foreground shadow-[0_6px_20px_rgba(10,22,40,.12)] backdrop-blur">
+						<span data-smoke="tip" className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-border bg-card/90 py-1.5 pl-3.5 pr-1.5 text-[12px] font-medium text-muted-foreground shadow-[0_6px_20px_rgba(10,22,40,.12)] backdrop-blur">
 							{full ? 'Arrow keys or swipe to move · move the pointer or tap for controls' : immersive ? 'Swipe to move · tap for controls' : 'Swipe or use ← → to move · controls reveal as you go'}
 							<button type="button" onClick={dismissHint} aria-label="Dismiss this tip" className="grid size-6 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]"><X className="size-3.5" /></button>
 						</span>
@@ -3220,8 +3223,8 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 				    row overflowing 414 into 366. Nothing here may be unreachable at a width
 				    Present runs at, so the cluster drops to its own line instead of being
 				    clipped; `justify-center` keeps both rows centered under the slide. */}
-				<div className={cn('flex max-w-full flex-wrap items-center justify-center gap-2', fadeCls)}>
-					<div className="flex items-center gap-2.5 rounded-full border border-border bg-card px-3 py-2 shadow-[0_8px_24px_rgba(10,22,40,.10)] sm:gap-3">
+				<div data-smoke="pill" className={cn('flex max-w-full flex-wrap items-center justify-center gap-2', fadeCls)}>
+					<div data-smoke="flat" className="flex items-center gap-2.5 rounded-full border border-border bg-card px-3 py-2 shadow-[0_8px_24px_rgba(10,22,40,.10)] sm:gap-3">
 						<button type="button" onClick={goPrev} disabled={atStart} className={cn('grid size-11 shrink-0 place-items-center rounded-full text-foreground hover:text-[var(--accent)] disabled:opacity-30', !immersive && 'sm:hidden')} aria-label="Previous slide"><ChevronLeft className="size-5" /></button>
 						<button type="button" onClick={() => (rehearse ? setPlaying((v) => !v) : togglePresentation())} className="grid size-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground" aria-label={rehearse ? (playing ? 'Pause rehearsal' : 'Start rehearsal') : delivering ? 'Pause' : 'Play the presentation'}>{(rehearse ? playing : delivering) ? <Pause className="size-5" /> : <Play className="size-5" />}</button>
 						<button type="button" onClick={goNext} disabled={atEnd} className={cn('grid size-11 shrink-0 place-items-center rounded-full text-foreground hover:text-[var(--accent)] disabled:opacity-30', !immersive && 'sm:hidden')} aria-label="Next slide"><ChevronRight className="size-5" /></button>
@@ -3256,7 +3259,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 					    (like the flanking arrows), brighten on intent, and stay reachable at rest so a
 					    phone user can always find captions. Reduced-motion holds them fully lit. */}
 					{!rehearse && (
-						<div className={cn('flex items-center gap-2 transition-opacity duration-300 motion-reduce:!opacity-100 motion-reduce:transition-none', revealed ? 'opacity-100' : 'opacity-50')}>
+						<div data-smoke="flat" className={cn('flex items-center gap-2 transition-opacity duration-300 motion-reduce:!opacity-100 motion-reduce:transition-none', revealed ? 'opacity-100' : 'opacity-50')}>
 							<Tip label="Captions — show the narration as text"><button type="button" onClick={() => setCaptionsOn((v) => !v)} aria-pressed={captionsOn} aria-label="Captions" className={cn('inline-flex shrink-0 items-center rounded-full border px-2.5 py-2 text-[12px] font-extrabold tracking-wide', captionsOn ? ON_PILL : 'border-border bg-card text-muted-foreground hover:text-foreground')}>CC</button></Tip>
 							<Tip label={roomVoiceOn ? `Tap to hear ${follow?.by ?? 'the presenter'}'s narration` : follow && !detached ? `${follow.by}'s voice comes through the call` : 'Voice — speak the narration aloud'}><button type="button" disabled={!!follow && !detached && !roomVoiceOn} onClick={() => {
 								// An iPhone starts sound only from inside a tap: this one is the member's "Tap to listen".
