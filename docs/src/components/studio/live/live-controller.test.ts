@@ -302,6 +302,41 @@ describe('LiveController (second-round trio)', () => {
 		expect(gNotes).toContain('The host ended the session. Your copy of the deck stays.');
 	});
 
+	it("a render from before the shared deck landed neither leaves the session nor pushes the guest's old deck", async () => {
+		const { h } = await hostSession();
+		const { g, notes } = await guestOf(h, 'Amina');
+		await until(() => notes.some((n) => n.startsWith('You joined')), h, g);
+		// biome-ignore lint/suspicious/noExplicitAny: the shared text each side holds.
+		const shared = (c: Ctl) => (c as any).rt.ytext.toString() as string;
+		const before = shared(h);
+		// The guest bound while a render that still showed its own deck was committed and its effect not yet run (a
+		// loaded machine widens that gap). That effect now runs, with the deck the guest had open before it joined.
+		g.update(deps('Amina-deck', { source: '# My own deck\n' }));
+		await settle(h, g);
+		expect(notes.filter((n) => n.includes('switched decks')), 'a stale render is not a deck switch').toEqual([]);
+		expect(g.view().status, 'still in the session').toBe('live');
+		expect(shared(h), "the guest's old deck never reached the shared text").toBe(before);
+		// The render with the shared deck lands; a real switch after it still leaves.
+		g.update(deps('shared-deck', { source: before }));
+		g.update(deps('another-deck', { source: '# Another\n' }));
+		expect(notes).toContain('You switched decks, so you left the live session.');
+		expect(shared(h)).toBe(before);
+	});
+
+	it('a rejoin that binds the deck already open: a late render with the older copy is not pushed', async () => {
+		const { h } = await hostSession();
+		// The linked deck is the one open (a reload rejoins it), holding the copy from before the guest left.
+		const { g, notes } = await guestOf(h, 'Amina', { deckId: 'shared-deck', source: '# Copy from before\n' });
+		await until(() => notes.some((n) => n.startsWith('You joined')), h, g);
+		// biome-ignore lint/suspicious/noExplicitAny: the shared text each side holds.
+		const shared = (c: Ctl) => (c as any).rt.ytext.toString() as string;
+		const before = shared(h);
+		g.update(deps('shared-deck', { source: '# Copy from before\n' }));
+		await settle(h, g);
+		expect(shared(h), 'the older copy never reached the shared text').toBe(before);
+		expect(g.view().status).toBe('live');
+	});
+
 	it('resume() called twice at once (StrictMode) opens one session, not two', async () => {
 		const { h } = await hostSession();
 		location.hash = `#live=${(h.view().link ?? '').split('#live=')[1]}`;

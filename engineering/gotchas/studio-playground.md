@@ -2313,3 +2313,23 @@ never turn "passed in headless" into "works on iOS."
   scroll; it was 797 then 821 at 1440 wide before the fix.
 - **Triggered by** — anything in a positioned popup that mounts or unmounts in the flow after a scroll.
 - **Removable when** — never.
+
+## A guest joins a live session, then leaves it at once with "You switched decks", on a loaded machine
+
+- **Symptom** — the guest's `[data-live-pill]` never shows after "Admit Guest" (`filo-live.spec.ts`'s `liveSession`,
+  about 1 run in 8 at 4 workers with 4 CPU burners; about 1 in 70 without the burners). The host counts 2 members, and
+  the guest has the shared deck open with every slide. Only the pill, and the session behind it, are gone.
+- **Cause** — the guest binds the shared deck from a transport message, outside React (`maybeOpenShared`), and sets
+  `boundDeck` there. `useLiveSession` feeds the controller each render's Studio state in a passive effect. Under load
+  a render that still shows the guest's own deck can be committed with its effect not yet run when the message lands;
+  that effect then runs with the old deck id, and `update()` took it for the guest switching decks: it left the
+  session ("You switched decks, so you left the live session") and kept the deck. When the late render's text
+  differed, the same path pushed it into the shared document: on a rejoin that binds the deck already open, the
+  guest's older copy replaced everyone's deck.
+- **Fix** — `LiveController.landing`: until a render shows the shared deck (its id, and text the controller handed
+  the Studio, `fromY`), `update()` skips the render. `live-controller.test.ts` "a render from before the shared deck
+  landed…" and "a rejoin that binds the deck already open…" replay the late render.
+- **Triggered by** — any state an outside callback (a transport message, a timer, a worker) changes that a passive
+  effect compares against the props of the render it belongs to: the effect can still be holding the render from
+  before the change.
+- **Removable when** — never.
