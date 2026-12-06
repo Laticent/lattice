@@ -24,18 +24,14 @@ const {
 const { frontMatterScalar } = require('../../../lib/core/front-matter-key');
 
 describe('deck-class register — refusals', () => {
-  test('a component name is refused whether or not `color-mode:` is set', () => {
-    assert.equal(deckClassRefusal('kpi', ''), 'component');
-    assert.equal(deckClassRefusal('kpi', 'color-light'), 'component');
-    assert.equal(deckClassRefusal('content', ''), 'component');
+  test('a component name is refused', () => {
+    assert.equal(deckClassRefusal('kpi'), 'component');
+    assert.equal(deckClassRefusal('content'), 'component');
   });
 
-  // Failing arm: restore the old `colorModeToken &&` guard and the two `''` rows fail.
+  // Failing arm: admit the color axis in deckClassRefusal and every row fails.
   test('a color-axis token is always refused: `color-mode:` is the deck\'s only color setting', () => {
-    assert.equal(deckClassRefusal('dark', ''), 'color-mode');
-    assert.equal(deckClassRefusal('dark', 'color-light'), 'color-mode');
-    assert.equal(deckClassRefusal('print', 'dark'), 'color-mode');
-    assert.equal(deckClassRefusal('print', ''), 'color-mode');
+    for (const t of ['dark', 'light', 'print', 'color-light', 'color-system', 'color-inherited']) assert.equal(deckClassRefusal(t), 'color-mode', t);
   });
 
   test('everything else is admitted — a modifier, a variant, an unknown token', () => {
@@ -45,18 +41,18 @@ describe('deck-class register — refusals', () => {
   });
 
   test('authored order is preserved, and the refusals report both reasons', () => {
-    assert.deepEqual(deckClassTokens('no-note kpi dark safe', 'color-light'), ['no-note', 'safe']);
-    assert.equal(deckClassValue('no-note kpi dark safe', 'color-light'), 'no-note safe');
-    assert.deepEqual(deckClassRefusals('no-note kpi dark safe', 'color-light'), [
+    assert.deepEqual(deckClassTokens('no-note kpi dark safe'), ['no-note', 'safe']);
+    assert.equal(deckClassValue('no-note kpi dark safe'), 'no-note safe');
+    assert.deepEqual(deckClassRefusals('no-note kpi dark safe'), [
       { token: 'kpi', reason: 'component' },
       { token: 'dark', reason: 'color-mode' },
     ]);
   });
 
   test('an empty / absent register is not an error', () => {
-    assert.deepEqual(deckClassTokens('', ''), []);
-    assert.deepEqual(deckClassTokens(undefined, ''), []);
-    assert.deepEqual(deckClassRefusals(null, 'dark'), []);
+    assert.deepEqual(deckClassTokens(''), []);
+    assert.deepEqual(deckClassTokens(undefined), []);
+    assert.deepEqual(deckClassRefusals(null), []);
   });
 
   test('reading straight off a front-matter body pairs the two keys in one place', () => {

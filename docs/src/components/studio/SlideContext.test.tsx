@@ -138,7 +138,7 @@ describe('SlideContextBody controls', () => {
 	});
 
 	it('pins the slide canvas to LIGHT even inside a dark deck', () => {
-		const { applied } = setup('<!-- @meta{layout=kpi} -->\n\n# Hi', '---\nclass: dark\n---\n\n<!-- @meta{layout=kpi} -->\n\n# Hi');
+		const { applied } = setup('<!-- @meta{layout=kpi} -->\n\n# Hi', '---\ncolor-mode: dark\n---\n\n<!-- @meta{layout=kpi} -->\n\n# Hi');
 		fireEvent.click(screen.getByRole('radio', { name: 'Light' }));
 		expect(applied()).toContain('light');
 		expect(applied()).not.toContain('dark');
