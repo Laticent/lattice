@@ -41,10 +41,8 @@ A deck names its theme in front matter, `theme: indaco`. A name is lower-case le
 hyphens, starting with a letter (`^[a-z][a-z0-9-]*$`). A renderer resolves the name to one theme file
 whose name it is (§3); how it stores its themes is its own.
 
-A renderer MUST report a name it does not know (the reference implementation's finding is
-`unknown-theme`). An export MUST stop rather than render the deck in a theme its author did not
-choose. A live editor MAY show the deck in a default theme while it shows that finding, so the author
-can keep working.
+A name a renderer does not know renders with the default theme, `cuoio`, and a linter reports it as a
+warning. A renderer never refuses a deck over its theme name (LFM 1.0 §4.2).
 
 ## 3. The theme file
 

@@ -5,14 +5,28 @@
 // is not a test case.
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
-const { listCases, readCase, runCase } = require('../../../tools/lfm-conformance.js');
+const { LINT_DIR, listCases, readCase, runCase } = require('../../../tools/lfm-conformance.js');
 
-const cases = listCases().map((n) => readCase(n));
+// The spec's cases, then the linter's (test/fixtures/lint-cases/): rule IDs and exact findings are the linter's,
+// so they live beside its tests, not in the spec (owner, 2026-12-05). Both run through the same adapter.
+const specCases = listCases().map((n) => readCase(n));
+const lintCases = listCases(LINT_DIR).map((n) => ({ ...readCase(n, LINT_DIR), name: `lint/${n}` }));
+const cases = [...specCases, ...lintCases];
 
 describe('LFM conformance: every shared case passes on the reference implementation', () => {
   test('the folder holds cases for every section of LFM §2 to §6 that a deck can show', () => {
     const sections = new Set(cases.map((c) => c.expect.section));
     for (const s of ['2.1', '2.2', '2.3', '2.4', '3.1', '3.2', '3.3', '4.2', '5.1', '6.1']) assert.ok(sections.has(s), `§${s} has a case`);
+  });
+  const l2 = (e) => Boolean(e.L2) || (e.rows || []).some((r) => r.L2);
+  test('the spec\'s L2 check catches a case or a row that pins a finding (failing arm)', () => {
+    assert.ok(l2({ L2: { findings: [] } }));
+    assert.ok(l2({ rows: [{ name: 'a', source: '', L1: {} }, { name: 'b', source: '', L2: { findings: [] } }] }));
+    assert.ok(!l2({ L1: {}, rows: [{ name: 'a', source: '', L1: {} }] }));
+  });
+  test('the spec\'s cases pin no linter findings; the linter\'s cases do', () => {
+    assert.deepEqual(specCases.filter((c) => l2(c.expect)).map((c) => c.name), []);
+    assert.ok(lintCases.length >= 10 && lintCases.every((c) => l2(c.expect)), 'test/fixtures/lint-cases/ lost its cases');
   });
   test('every case is an LFM 1.0 case and cites a section LFM 1.0 has', () => {
     const fs = require('node:fs');

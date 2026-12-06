@@ -1,0 +1,33 @@
+{
+ "title": "Pills, marks, sparks and icons in single-backtick code; anything else stays code",
+ "spec": "LFM-1.0",
+ "section": "5.1",
+ "rows": [
+  {
+   "name": "an unquoted bar is code, and a diagnostic",
+   "source": "## A\n\n`{A|B}`\n",
+   "L2": {
+    "findings": [
+     {
+      "rule": "pill-literal",
+      "severity": "warning",
+      "slide": 1
+     }
+    ]
+   }
+  },
+  {
+   "name": "a spark that does not parse is code, and a diagnostic",
+   "source": "## A\n\n`~{12 apples}`\n",
+   "L2": {
+    "findings": [
+     {
+      "rule": "spark-literal",
+      "severity": "warning",
+      "slide": 1
+     }
+    ]
+   }
+  }
+ ]
+}

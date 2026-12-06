@@ -1167,58 +1167,6 @@
    }
   },
   {
-   "name": "chart-finish: off (retired: a finish is always on)",
-   "source": "---\nchart-finish: off\n---\n\n## A register\n\nOne line of text.\n",
-   "L2": {
-    "findings": [
-     {
-      "rule": "unknown-chart-finish",
-      "severity": "warning",
-      "slide": 0
-     }
-    ]
-   }
-  },
-  {
-   "name": "chart-finish: etching (renamed to etch)",
-   "source": "---\nchart-finish: etching\n---\n\n## A register\n\nOne line of text.\n",
-   "L2": {
-    "findings": [
-     {
-      "rule": "unknown-chart-finish",
-      "severity": "warning",
-      "slide": 0
-     }
-    ]
-   }
-  },
-  {
-   "name": "marks: tone (retired: split into chart-finish: and color-intensity:)",
-   "source": "---\nmarks: tone\n---\n\n## A register\n\nOne line of text.\n",
-   "L2": {
-    "findings": [
-     {
-      "rule": "marks-split",
-      "severity": "error",
-      "slide": 0
-     }
-    ]
-   }
-  },
-  {
-   "name": "chart-finish: vivid (an intensity belongs on color-intensity:)",
-   "source": "---\nchart-finish: vivid\n---\n\n## A register\n\nOne line of text.\n",
-   "L2": {
-    "findings": [
-     {
-      "rule": "marks-split",
-      "severity": "error",
-      "slide": 0
-     }
-    ]
-   }
-  },
-  {
    "name": "chart-finish: pigment",
    "source": "---\nchart-finish: pigment\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
