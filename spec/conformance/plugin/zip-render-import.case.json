@@ -1,7 +1,7 @@
 {
   "spec": "LPM-1.0",
   "title": "A sandboxed renderer imports nothing",
-  "section": "6.1",
+  "section": "7.1",
   "manifest": {
     "type": "plugin",
     "format": 1,

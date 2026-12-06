@@ -3,8 +3,9 @@
 A **plugin** teaches Lattice something new — a syntax, a fence — that works on any slide, as one
 folder with a manifest. A **component** (a slide class) may be designed around a plugin; the
 component declares that dependency, and a plugin never names a component. The design, the decisions behind it and the order the rest of the integrations move in
-are `engineering/decisions/2026-09-27-plugin-system.md`; the contract a plugin is written against is
-`spec/LPM.md` (draft); this file is the working guide. Start a new plugin with
+are `engineering/decisions/2026-09-27-plugin-system.md`; the contract a plugin from
+outside the tree is written against is `spec/LPM-1.0.md`; this file is the working guide, and its last section,
+"Reference: the built-in plugin API", is the API the plugins in this folder use. Start a new plugin with
 `lattice packages new plugin <name>`, which writes a folder that builds and passes the harness.
 
 **Three classes of plugin**, named for what an author can do with them (the same words in the Studio's
@@ -441,3 +442,278 @@ name, held exactly to `tools/studio-plugin-names-baseline.json`. A new name fail
 count the code no longer reaches; `npm run studio-names:bless` lowers it and never raises it. It
 reaches empty by the last PR of #3666
 (`engineering/decisions/2026-11-29-studio-reaches-plugins-through-the-contract.md` §8.1).
+
+## Reference: the built-in plugin API
+
+The contributions below run code with more reach than a sandbox allows: in the host's parser, on the viewer's page, or in
+the command line's own process. Only a plugin that ships inside the host MAY declare one. A door MUST refuse each of
+them from a plugin on the zip or npm channel.
+
+This is the host's own API: `api` does not version it, and it changes with the host. [`spec/LPM-1.0.md`](../../spec/LPM-1.0.md) is the contract a
+plugin from outside the tree is held to; a door refuses every contribution below from a zip or npm plugin.
+
+### The host API: `ctx`
+
+**A plugin is called; it does not call in.** Everything a role module needs arrives in a `ctx`. The in-process, renderer and bake
+`ctx` are frozen; a plugin MUST NOT change a browser half's `ctx`. No `ctx` carries a live host object: no parser instance, no token array, no parser environment. Inline kinds, services and lint
+rules are factories of the `ctx` (`(ctx) => …`), which the host calls once for each set of plugins that is turned off.
+
+Every in-process point gets these members:
+
+| Member | What it is |
+|---|---|
+| `name` | the plugin's name |
+| `service(plugin, name)` | another plugin's service ("Data the host reads" below), built with that plugin's own `ctx`; `null` when that plugin is off, or is not one this plugin `requires` or lists as `optional` |
+| `data()`, `dataPending()` | this plugin's data ("Data the host reads" below), or `null` while it has not arrived; whether it can still arrive on this surface |
+| `vocabulary` | the engine's vocabularies, as frozen data: `checks` (statuses, markers, labels) and `slots` (the core record shapes) |
+| `marks` | the host's status marks: `read('[x]')`, `html('[x]')`, `element(doc, '[x]')` |
+| `provider(url)` | the host's matcher over the media providers this plugin declared ("Data the host reads" below): `{ key, label, id, url, oembedUrl }` or `null` |
+| `webOrigin(url)`, `fenceStep`, `media`, `pictures`, `meta` | the host's shared readers: a web address's origin, the fence scan, the media figure, the placed picture and the slide-metadata class line |
+
+A renderer's `ctx` adds the render's members. Each reads the render in progress:
+
+| Member | What it is |
+|---|---|
+| `options` | this plugin's install options, frozen |
+| `family` | the deck's box family: `wide`, `square`, `tall` or `strip` |
+| `encodeConfig(text)` | a text packed for an attribute (base64 of UTF-8) |
+| `hydrateAttrs(text)` | the placeholder attributes ("The settle protocol" below) |
+| `report(id, detail)` | report a finding the manifest declares (LPM-1.0 §6.2); an undeclared ID throws |
+| `deck.frontMatter(key)` | the deck's top-level front-matter value, or `null` |
+| `deck.plainFences()` | the fence names sandboxed plugins own in this render, or `null` |
+| `scratch()` | this plugin's object for this render, for a memo that is not to outlive it |
+| `wall(lib)` | the host's walled copy of a library this plugin vendors, or `null` |
+
+### Parser rules and renderers
+
+**`syntax`** declares parser rules, keyed by the token type each emits:
+`{ kind: "inline" | "block", anchor: { before | after: <host rule> }, triggers: [<char>…], opaque?, scansAhead? }`.
+The plugin's `<name>.syntax.mjs` exports each rule under that token type, and `detect(source)`.
+
+- The host MUST install every rule; a plugin MUST NOT install its own. An anchor names a host rule, never another
+  plugin's.
+- An inline rule MUST return `false` without consuming input unless the character at the position is one of its
+  declared `triggers`, and every trigger MUST be a character the parser's text rule stops at. An inline rule MUST NOT
+  be `opaque` and MUST NOT declare `scansAhead`.
+- A block rule MUST declare `scansAhead`: `false`, or a regular expression (as a string) for the lines it reads ahead,
+  so an incremental parse knows what an edit can reach. A block rule is also installed where the host finds slide
+  breaks, so its body is never read as one.
+- `detect(source)` MUST be true for every source the rules would tokenize. It MAY be true more often.
+- The module is ESM, pure, and imports no library.
+
+**`fences`** declares fenced blocks, keyed by name:
+`{ body: "json" | "tex" | "text" | "mermaid", aliases?: [{ name, deprecated? }], as?: "code", placeholder? }`;
+`body` is REQUIRED.
+`placeholder` says, as data, how a block takes space where the plugin cannot run. A fence `as: "code"` renders as the
+host's highlighted code block and is drawn later, by a bake or a browser half; it has no renderer and no aliases. Each
+fence MAY also declare what the host's editors show: `label` (what it draws, in a word), `editor: { layout?, note?,
+grammar? }` (the layout a source editor suggests, one line under its picker, and with `grammar: true` a highlighting
+grammar in `<name>.editor.mjs`) and `insert: { order, hint, icon, starter,
+layout? }` (an Insert entry: its place, one line, a drawn icon's name, the body a new fence starts with, and the
+layout of a slide made for the figure alone). A layout names a component.
+
+**`<name>.editor.mjs`** is ESM, browser-safe and imports nothing. It exports `editor`, whose `grammars` hold one entry per
+fence that declares `editor.grammar`, keyed by the fence's name: `alias` (other names a fence opener MAY use), `keywords:
+{ declare, flow }` (declaration openers, matched case-sensitively, and block and control words, which the editor
+completes inside the fence), and `parser`, a stream parser `{ startState(), token(stream, state) }` that returns token
+names such as `keyword`, `operator`, `string` and `comment`. A host MUST refuse a grammar for a fence that does not
+declare one, and a fence that declares one with no grammar.
+
+**`codeRenderer`** (`true`) says the plugin renders every fenced block no plugin claims. At most one plugin MAY declare
+it.
+
+**`<name>.render.js`** is CommonJS. It exports `renderers` (one function per `syntax` token type), `fences` (one per
+fence that is not `as: "code"`) and, with `codeRenderer`, `codeRenderer: { highlighter, render(token, ctx, base, info) }`.
+A renderer is `(token, ctx) → string`. `token` is a frozen view: `type`, `content`, `markup`, `info`, `map`, `block`,
+`hidden`. `content` is the token's source or the fence's body. A renderer MUST NOT keep state between renders, and MUST
+escape author text it writes into markup.
+
+**`highlight`** (`true`) declares `<name>.highlight.js`, CommonJS, exporting `highlight(hljs)`: a highlight.js language
+definition. The host MUST register it under each of the plugin's `as: "code"` fences, for every installed plugin, admitted
+or not, because an unadmitted plugin's fence is exactly the one that stays code. A language highlight.js already knows
+by that name is left alone.
+
+### The browser half
+
+**`hydrate`** (`{ budgetMs? }`, an integer 100 to 30000, default 4000) declares `<name>.hydrate.js`. `render.exec.hydrate`
+says its shape:
+
+- **`browser`**: CommonJS exporting `hydrate(el, ctx)`. It runs on every browser surface from one source, so it MUST
+  be self-contained: no `require`, no `import`, and nothing in the module outside the function but its export.
+  Returning normally, or resolving a returned promise, settles the element `rendered` ("The settle protocol" below). On a failure it SHOULD
+  show the reason on the slide and settle `error`. It MUST emit markup the slide sanitizer allows. A `<canvas>` loses
+  its pixels when a page is cloned; a plugin that needs one also needs a bake ("The bake" below).
+- **`pass`**: exporting `createPass(ctx)`, for a browser half that cannot draw one figure alone. A pass MUST also
+  `bake`. The host MUST drive what it returns: `boot()` once, before any `run`; `run({ force })` on every content pass,
+  returning `false` to be asked again next frame; `onMutations(records)`, cheap work only; and `describe()`, fields for
+  the host's start-up log, which a second pass SHOULD prefix. A throw in one pass is caught, and the others go on.
+
+The `hydrate` `ctx`:
+
+| Member | What it is |
+|---|---|
+| `name` | the plugin's name |
+| `lib` | the global the `payload` defines; it MUST be a function |
+| `decodeConfig(el)` | the body the renderer packed |
+| `settle(el, state)` | report a state ("The settle protocol" below); a plugin reports `error` |
+| `token(el, name)` | a design token's computed value on that element |
+| `voice` | the type sizes of the placeholder's slide: `type.<role>.px` for `label`, `title`, `key` and `value`, and `slidePx`; `null` where the host has none |
+| `draw(job)`, `drawInto(target, job)` | only where the page offers a sandboxed draw frame ("Around the frame" below): send a figure out to be drawn, and get back markup the host has sanitized; `drawInto` is the one place that markup is written |
+
+A pass's `ctx` carries `name`, `fences`, `diagramLook(input)`, `voice(section)` (with `read`, `raw`, `face`, `type`,
+`state` and `close()`, which the pass MUST call), `isPlayerBake()`, `scopeKey`, `win`, `ownScript`, `host()` (with
+`ensureLibrary`), `schedule()` and `runAll({ force })`.
+
+**`render.surfaces`** says what each of the host's surfaces emits, keyed `engine`, `preview`, `pdf`, `player` and
+`marp`: `placeholder`, `figure`, `figure-baked`, `source` or `none`.
+
+**`render.figureClasses`** names the plugin's own classes for the container it draws a figure into. The plugin MUST also
+write `data-lattice-figure="<name>"` on that container; everything outside the plugin selects `[data-lattice-figure]`,
+never the plugin's classes.
+
+### The bake
+
+**`bake`** (`true`) declares `<name>.bake.js`, CommonJS, exporting `bake(source, ctx) → string`: the deck's Markdown in,
+the same Markdown with this plugin's figures drawn into static markup out. `render.exec.bake` is `"subprocess"` when the
+bake waits on another process. The command line runs every admitted plugin's bake, in plugin order, before the engine
+renders, and only for a deck that uses the plugin.
+
+The bake's `ctx` is frozen and carries: `name`; a fresh `state` object; `fences()`, the deck's fences; `pkgRoot`, `quiet`, `print`,
+`paletteUsesTexture`, `orientation`, `paneOrientations`; `browser: { path, args }`; `fileConfine` (`.roots` and
+`.allows(fileUrl)`, which a bake with its own page applies to every `file:` request); `readToken(scope, name)`,
+`scopeKey(scope)` and `paletteReader(palette, hand)`; `fonts.faces`; `slideAt(offset)` (the slide's `index`, `class`,
+`band`, `family`, `venue`, `scale`, and the diagram `look` and `hand` its finish asks for); the design voice
+`voice(scope)` and `voiceOver(palette, hand, at)`, each with `read(name)`, `type`, `face` and `color`; and
+`runPage(job, { timeout })`, which runs the plugin's `<name>.page.js` in a locked page the host launches, confines and
+serves, and returns `{ status, stderr, error, out }`. A plugin never launches or confines a browser itself.
+
+A bake MAY publish, on `state`, a `motionTagger` (a function that writes the motion roles on one drawn `<svg>`) and a
+`rebake` hook (how one figure is drawn again for another color scheme). A bake that throws or returns no string fails
+the export, naming the plugin ("Failure, for the built-in halves", below).
+
+### The settle protocol
+
+A placeholder carries its state in markup, so any capture can read it:
+
+```html
+<div class="gantt" data-lattice-hydrate="gantt" data-lattice-config="…" data-lattice-settle="pending"></div>
+```
+
+| `data-lattice-settle` | Written by | Meaning |
+|---|---|---|
+| `pending` | the engine | not settled; every capture waits |
+| `hydrating` | the host | being drawn; captures wait, and every other pass skips it |
+| `rendered` | the host | the browser half returned |
+| `error` | the plugin, or the host when the browser half throws | a failure, shown on the slide |
+| `unavailable` | the host | the library never arrived; the author's source is shown |
+
+`data-lattice-final` closes an element. A capture that stopped waiting sets it, and so does the host when a returned
+promise is still pending at `budgetMs`; the element is then `unavailable`, the source is shown, and a late draw is
+discarded. Every capture (PDF, image, slide file, player, a Studio export) waits, with a bound, until no element matches
+`[data-lattice-hydrate]:is([data-lattice-settle="pending"], [data-lattice-settle="hydrating"]):not([data-lattice-final])`.
+A placeholder naming a plugin the page has no browser half for is settled `unavailable` at once.
+
+A figure drawn from its own code block (a fence `as: "code"`, drawn by a pass) carries the same attributes on its
+`<pre>`, written by the pass when it reaches the fence, with no `data-lattice-config`. A release leaves the author's
+highlighted source in place.
+
+### Checks and baked figures
+
+**`check`** (`true`) declares `<name>.check.mjs`, exporting `check(body, ctx) → Promise<Diagnostic[] | null>`: the
+plugin's verdict on one of its fences, from the library that draws it. `ctx.draw(job)` sends the job to the sandboxed
+draw frame, or is `null`. `[]` means checked and clean; `null` means no answer, and MUST NOT be read as clean. Each
+diagnostic is `{ id, message }`, `id` in the plugin's namespace. The message is untrusted text. A host MAY give the
+answers to a writing assistant as grounding; it MUST NOT treat them as lint findings.
+
+**`figure`** (`true`) declares `<name>.figure.mjs`, for a plugin whose files hold a baked figure while a browser draws
+it live. It exports `figure`: `openTag({ source, idx })`, the opening tag of the wrapper a bake writes for one figure,
+and `finishRoot(svg)`, which finishes the drawn root as the bake does. A host that saves a live page as a file uses it
+to write the bake's shape.
+
+**`narrate`** (`true`) declares `<name>.narrate.js`, CommonJS, exporting `createNarrator(say)`, which returns
+`{ narrate(body) }`: how the host's narrator reads one of the plugin's fences aloud on a `diagram` slide. `say` is the
+host's speech helpers, handed once: `terminate`, `heading`, `joinWithAnd`, `numberToWords`, `sayValue`, `niceCeil` and
+`stripMdLinks`. `narrate(body)` returns the spoken reading of one fence, or `null`; on `null` the host falls back to the
+slide's heading and caption, so a fence the plugin cannot read never speaks its source. The plugin MUST declare at
+least one fence.
+
+### Document-level styles
+
+**`globalStyles`** (`true`) declares `<name>.global.css`: the plugin's rules on `html`, `body` and `:root` only, which no
+`styles.css` can hold. A document-level rule in a library the plugin vendors is restated here word for word.
+
+### Libraries the plugin owns
+
+**`payload`** declares the one library the browser half waits for:
+`{ "<key>": { from: "npm:<package>/<path>.js", vendored?, global, when: "used" } }`. It requires `hydrate`. It loads
+only for a deck that uses the plugin. With `vendored: { file: "vendor/<name>.js", version, sha256 }` the plugin owns a
+committed copy, and every surface reads that copy. `exportName` is the file name an exported kit ships the library
+by; only a library with one joins the host's list of scripts a sample slide can load.
+
+**`vendor`** declares every other third-party copy: `{ "<key>": { from, file, version, sha256 } }`. A copy is one file,
+a whole directory (`from` and `file` end in `/`), or one directory's files of one extension (`from` ends in
+`/*.<ext>`, `file` in `/`). A directory's `sha256` hashes one `<path> <sha256>` line per file, sorted. Each source
+package's licence is a copy too, so its notice travels with every copy. A host MUST refuse a copy that does not match
+its `sha256`, and a file in `vendor/` that no copy names.
+
+**`assets`** names the `vendor` files a document needs beside the plugin's markup:
+`{ styles?: [<key>…], fonts?: <key>, when: "used", marks: [<class>…] }`. A document that holds one of `marks` links
+the stylesheets; a self-contained export inlines the fonts.
+
+### Data the host reads
+
+| Contribution | What it declares |
+|---|---|
+| `inline` | inline kinds the host draws in-process: `{ sigil }` (a one-character alias: `^{…}` is `@icon{…}`) or `{ named: true }`. An embedded plugin MAY instead declare `untagged: true` (the bare `` `{…}` ``; at most one kind) or `shortcut: "<char>"` (one punctuation character that opens a short fixed spelling, such as `[` for `[x]`). A kind MAY add `address: true`, `label` and `insert: { order, hint, icon }`. `<name>.inline.js` exports `inline`, a factory `(ctx) => ({ <kind>: { resolve, html, element, diagnose } })` |
+| `services` | functions other code asks the host for: `<name>.services.js` exports `services`, a factory `(ctx) => ({ <name>: fn })` with exactly the declared keys. Callers reach them as `ctx.service(plugin, name)`, never by importing the plugin |
+| `lint` | the lint rule IDs the plugin reports: `<name>.lint.js` exports `lint`, a factory `(ctx) => (deck) => findings`, pure and synchronous. The host MUST refuse a finding with an undeclared rule |
+| `providers` | media providers as data: hosts, how an id is read from a URL, link templates. The host owns the one matcher (`ctx.provider`) |
+| `registers` | front-matter registers as data, keyed by register key and class prefix |
+| `data` | `true`: data the plugin reads only through `ctx.data()`, loaded lazily |
+| `meta` | the slide-metadata vocabulary as data: `{ fields, markers?, comments? }`. Only one plugin MAY declare it, and it MUST be embedded |
+| `source` | `true`: a source hook, `<name>.source.mjs` exporting `compileSource(source, ctx) → { source, diagnostics }`, a pure transform of the deck that keeps every line where it was, run before admission. The plugin MUST be embedded |
+
+### Around the frame
+
+**`draw`** (`{ frame, host?: true, shim?: true }`) says the plugin's figures MAY be drawn in a sandboxed draw frame
+where the page offers one. It requires `payload` and a browser half, and declares `<name>.draw-frame.js` (the drawing,
+self-contained), `<name>.draw-host.mjs` and `<name>.draw-shim.mjs`.
+
+**`live`** (`{ module: "@laticent/<library>/<entry>" }`) names the plugin's live host: code a page runs around a preview
+frame, never inside it and never in an export, to bring the plugin's output to life. The module exports
+`createLiveHost(options)`, which returns `{ sync, pause, dispose, watch }`. A page MUST give every live host the same options: the
+frame, the deck's front-matter values, and the page's services, its sanitizer among them.
+
+**`remoteRefs`** (`{ noun, decode?, forbidden: [{ what, pattern, flags, before?, refuses }…] }`), for a plugin whose
+browser half draws a fence from its text, adds to the host's floor of what that text MUST NOT hold (an address a
+library would load). The floor always runs. A manifest only narrows: it adds rows or widens one, and never removes or
+relaxes a floor row. Every pattern MUST compile, read back the same, carry no flag but `i`, repeat no group and use no
+back-reference.
+
+**`hostApi`** lists the plugin's files host tools still import directly. It only shrinks, and SHOULD be empty.
+
+### Extension points
+
+**`extensionPoints`** declares a slot a plugin offers and components fill: `{ "<slot>": { block?, bucket, role, entry,
+description } }`, at most one per plugin in `api: 1`. A component in `bucket` that declares the slot's block (`block`,
+default the slot's name, an object block of the component schema) fills the slot: it ships `<component>.<role>.js`
+exporting `entry`, and by filling it, requires the plugin (LPM-1.0 §5). The plugin's `<name>.dispatch.js` calls the fillers; the
+entry's signature is the offering plugin's to document. With the plugin off, every filler's section is passed through as
+written and marked `data-lattice-off="<plugin>"` (LPM-1.0 §5.1). In `api: 1` only built-in components fill a slot.
+
+### Failure, for the built-in halves
+
+| What fails | What happens |
+|---|---|
+| a browser half throws | the element settles `error` |
+| a browser half runs past its budget | the element is closed `unavailable` (the settle protocol above) |
+| a bake that throws or returns no string | the export fails, naming the plugin. An export that succeeds with source in place of its figures is the worst failure an export can have |
+| a parser rule throws | not caught: a throw mid-scan leaves the parser's position undefined, so the plugin's fixtures (below) feed each rule its malformed cases |
+
+### A built-in plugin's own cases
+
+`<name>.fixtures.md` (required for a plugin in this folder) holds cases: a `##` heading, a ` ```markdown ` input (a
+four-backtick outer fence when the input holds a fence) and bullets: `- renders \`text\``, `- omits \`text\``,
+`- detect true|false`. The harness runs every case through the engine and checks, on every case, that `detect` finds
+whatever the rules or fences took; across the file, that every declared token, fence and alias is exercised; and that a
+plugin turned off installs nothing and leaves its fences as code.

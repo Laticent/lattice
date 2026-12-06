@@ -1,7 +1,7 @@
 {
   "spec": "LPM-1.0",
   "title": "A name is lower-case letters, digits and hyphens, starting with a letter",
-  "section": "2",
+  "section": "3",
   "manifest": {
     "type": "plugin",
     "format": 1,

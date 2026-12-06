@@ -1,7 +1,7 @@
 {
   "spec": "LPM-1.0",
   "title": "A zip plugin may declare the values its renderer hands back",
-  "section": "6.4",
+  "section": "7.4",
   "manifest": {
     "type": "plugin",
     "format": 1,

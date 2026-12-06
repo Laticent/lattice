@@ -1,7 +1,7 @@
 {
   "spec": "LPM-1.0",
-  "title": "A browser half is Built-in only",
-  "section": "10",
+  "title": "Code on the viewer's page is reserved for a host's own plugins",
+  "section": "8",
   "manifest": {
     "type": "plugin",
     "format": 1,

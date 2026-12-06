@@ -1,7 +1,7 @@
 {
   "spec": "LPM-1.0",
-  "title": "A live host is Built-in only",
-  "section": "7.10",
+  "title": "`live` is reserved for a host's own plugins",
+  "section": "2",
   "manifest": {
     "type": "plugin",
     "format": 1,

@@ -1,7 +1,7 @@
 {
   "spec": "LPM-1.0",
   "title": "A sandboxed plugin's sheet holds no at-rule but @media and @supports",
-  "section": "5.1",
+  "section": "6.1",
   "manifest": {
     "type": "plugin",
     "format": 1,

@@ -1,7 +1,7 @@
 {
   "spec": "LPM-1.0",
   "title": "A zip plugin with one fence and its renderer is admitted",
-  "section": "6.2",
+  "section": "7.2",
   "manifest": {
     "type": "plugin",
     "format": 1,

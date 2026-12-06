@@ -1,7 +1,7 @@
 {
   "spec": "LPM-1.0",
-  "title": "Parser rules are Built-in only",
-  "section": "10",
+  "title": "Parser rules are reserved for a host's own plugins",
+  "section": "8",
   "manifest": {
     "type": "plugin",
     "format": 1,

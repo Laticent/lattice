@@ -1,7 +1,7 @@
 {
   "spec": "LPM-1.0",
   "title": "A zip plugin may draw an inline kind with the same renderer",
-  "section": "6.3",
+  "section": "7.3",
   "manifest": {
     "type": "plugin",
     "format": 1,

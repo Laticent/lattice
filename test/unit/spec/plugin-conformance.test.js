@@ -9,7 +9,7 @@ const cases = listCases();
 describe('plugin conformance: every shared case passes on the reference implementation', () => {
   test('cases cover the manifest, the sandboxed profile and the channels', () => {
     const sections = new Set(cases.map((c) => String(c.section)));
-    for (const s of ['3.1', '5.1', '6.1', '6.2', '6.3', '6.4', '6.5', '10']) assert.ok(sections.has(s), `§${s} has a case`);
+    for (const s of ['4.1', '6.1', '7.1', '7.2', '7.3', '7.4', '7.5', '8']) assert.ok(sections.has(s), `§${s} has a case`);
     assert.ok(cases.some((c) => c.expect.door === 'admit'), 'a case the door admits');
     assert.ok(cases.some((c) => c.expect.door === 'refuse'), 'a case the door refuses');
     assert.deepEqual(cases.filter((c) => c.expect.door === 'refuse' && !c.expect.reason).map((c) => c.name), [], 'every refuse case names its rule');

@@ -1,7 +1,7 @@
 {
   "spec": "LPM-1.0",
   "title": "`contributes` holds at least one contribution",
-  "section": "3.1",
+  "section": "4.1",
   "manifest": {
     "type": "plugin",
     "format": 1,

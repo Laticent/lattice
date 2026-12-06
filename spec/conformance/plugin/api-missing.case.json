@@ -1,7 +1,7 @@
 {
   "spec": "LPM-1.0",
   "title": "`api` is required",
-  "section": "3.1",
+  "section": "4.1",
   "manifest": {
     "type": "plugin",
     "format": 1,

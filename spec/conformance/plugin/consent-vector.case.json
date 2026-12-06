@@ -1,7 +1,7 @@
 {
   "spec": "LPM-1.0",
   "title": "The consent digest: kinds sorted as whole strings, slot lengths in UTF-16 code units, return fields with their defaults",
-  "section": "6.5",
+  "section": "7.5",
   "manifest": {
     "type": "plugin",
     "format": 1,
