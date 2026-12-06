@@ -59,6 +59,10 @@ export type FrameScheduler = {
 	cancel: () => void;
 };
 
+/** How long a queued render waits for its animation frame before a timer commits it instead. Far past a frame on any
+ *  machine that is painting (16 ms; about 100 ms on a loaded CI runner), so it fires only when frames have stopped. */
+export const RAF_BACKSTOP_MS = 250;
+
 export function createFrameScheduler({ render, heavyCoalesceMs = 120, heavyRenderMs = 50, watchdogMs = 4000 }: FrameSchedulerOptions): FrameScheduler {
 	let raf = 0;
 	let timer = 0;
@@ -82,8 +86,21 @@ export function createFrameScheduler({ render, heavyCoalesceMs = 120, heavyRende
 		} else {
 			raf = requestAnimationFrame(() => {
 				raf = 0;
+				window.clearTimeout(timer);
+				timer = 0;
 				commit();
 			});
+			// THE FRAME MAY NEVER COME. WebKit pauses requestAnimationFrame for a page it treats as hidden or occluded, and
+			// a loaded machine can starve it, and nothing else would commit this render: the preview kept the last slide
+			// it drew while the author's edit sat queued (draw-frame-preview.spec.ts:119 lost an edit that way, or in a way
+			// that looks just like it, in nightly 47657741151). The backstop shares `timer`, so a schedule meanwhile still
+			// dedups, and whichever of the two fires first cancels the other.
+			timer = window.setTimeout(() => {
+				timer = 0;
+				if (raf) cancelAnimationFrame(raf);
+				raf = 0;
+				commit();
+			}, RAF_BACKSTOP_MS);
 		}
 	};
 
