@@ -120,7 +120,6 @@ const DETECT_FILE = path.join(PLUGINS_DIR, 'detect.generated.mjs');
 const PROVIDERS_FILE = path.join(PLUGINS_DIR, 'providers.generated.mjs');
 const LINT_FILE = path.join(PLUGINS_DIR, 'lint.generated.js');
 const STUDIO_FILE = path.join(PLUGINS_DIR, 'studio.generated.mjs');
-const LIMITS_FILE = path.join(PLUGINS_DIR, 'limits.generated.mjs');
 const ASSETS_FILE = path.join(PLUGINS_DIR, 'assets.generated.mjs');
 const CHECKS_FILE = path.join(PLUGINS_DIR, 'checks.generated.mjs');
 const FIGURES_FILE = path.join(PLUGINS_DIR, 'figures.generated.mjs');
@@ -1403,24 +1402,6 @@ export const STUDIO_TYPED = ${freeze(typed)};
 `;
 }
 
-/**
- * lib/plugins/limits.generated.mjs: each plugin's LIBRARY bounds, the host's ceilings for its output kind lowered to what
- * its manifest asks (lib/core/content-policy.js \`libraryLimits\`). A browser bundle that typesets without the host's
- * wall reads them here (lib/plugins/math/shared/katex-provider.js), applied last on every call. ESM and data only, so a
- * bundle carries a few bytes and no manifest.
- */
-function renderLimits(ordered) {
-  const { OUTPUT_PROFILES, libraryLimits } = require('../lib/core/content-policy.js');
-  const rows = ordered
-    .filter((p) => Object.hasOwn(OUTPUT_PROFILES, p.manifest.render?.output || 'html'))
-    .map((p) => `  ${JSON.stringify(p.manifest.name)}: /* @__PURE__ */ Object.freeze(${JSON.stringify(libraryLimits(p.manifest.render.output, p.manifest.limits))}),`);
-  return `${HEADER('Each plugin\'s library bounds: the host\'s ceilings for its output kind, lowered to what its manifest asks. Never raised.')}
-export const LIBRARY_LIMITS = /* @__PURE__ */ Object.freeze({
-${rows.join('\n')}
-});
-`;
-}
-
 /** @param {{ reservedFences?: Set<string> }} [opts] — `reservedFences` overrides the installed highlight.js set (tests). */
 async function build(opts = {}) {
   const listed = listPlugins();
@@ -1472,7 +1453,6 @@ async function build(opts = {}) {
       [PROVIDERS_FILE, renderProviders(ordered)],
       [LINT_FILE, renderLint(ordered)],
       [STUDIO_FILE, renderStudio(ordered)],
-      [LIMITS_FILE, renderLimits(ordered)],
       [ASSETS_FILE, renderAssets(ordered)],
       [CHECKS_FILE, renderChecks(ordered)],
       [FIGURES_FILE, renderFigures(ordered)],

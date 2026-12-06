@@ -635,7 +635,8 @@ As §4 and §4.1 say, with one design point changed and these as-built details. 
    `to: "wall"` (`timeMs`, `memoryBytes`, `stackBytes`, the wall's three, moved out of the wall). A manifest may only
    lower a ceiling. The host binds `ctx.wall(lib)` to the plugin's kind and bounds and passes the library bounds LAST on
    every call, in Node and through the browser stub; the browser bundle reads the same numbers from
-   `lib/plugins/limits.generated.mjs`. S0's `katex-limits.mjs` is gone.
+   the host's build of that bundle (`tools/build-katex-provider.js`, an esbuild `define`): a plugin may not import a host file
+   (`npm run structure`'s plugin boundary). S0's `katex-limits.mjs` is gone.
 3. **The three guarantees** of #3845, pinned by `test/unit/core/output-profiles.test.js`: (1) the host enforces: the
    wall refuses output off the profile per element and fails closed, a plugin that declares `html` still gets the full
    sanitizer, and a renderer that passes `trust: true` and huge bounds gets none of them; (2) a plugin only narrows:

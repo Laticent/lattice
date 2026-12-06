@@ -329,7 +329,7 @@ Three guarantees hold whatever a manifest says, each pinned with a failing arm b
    element, and fails closed; a plugin that declares `html` still gets the full sanitizer, never its raw output; and the
    host passes the bounds to the library LAST on every call (`ctx.wall(lib)`, §5.1), in Node and in a browser bundle,
    so no option a renderer passes can widen one. The browser's library bundle applies them again
-   (`lib/plugins/limits.generated.mjs`).
+   (handed in by the host's build of that bundle, never imported by the plugin).
 2. **A plugin only narrows.** A bound asked above its ceiling stays at the ceiling at run time
    (`effectiveLimits`), a fixed bound ignores the request, and no manifest field can add vocabulary: the schema has none.
 3. **The host validates.** The resolver refuses an output kind with no profile, a bound above its ceiling, of the wrong

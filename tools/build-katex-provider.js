@@ -31,8 +31,15 @@ const watch = argv.includes('--watch');
 const check = argv.includes('--check');
 const silent = argv.includes('--silent') || check;
 
+// THE HOST HANDS THE BOUNDS IN (spec/LPM.md §3.6): the math plugin's library bounds, the host's ceilings for its output
+// kind lowered to what its manifest asks. The bundle applies them last on every call; it cannot import them itself.
+const MANIFEST = require(path.join(ROOT, 'lib', 'plugins', 'math', 'math.manifest.json'));
+const { libraryLimits } = require(path.join(ROOT, 'lib', 'core', 'content-policy.js'));
+const BOUNDS = libraryLimits(MANIFEST.render.output, MANIFEST.limits);
+
 const BUILD_OPTIONS = {
   entryPoints: [ENTRY],
+  define: { __LATTICE_LIBRARY_BOUNDS__: JSON.stringify(BOUNDS) },
   bundle: true,
   format: 'iife',
   platform: 'browser',
