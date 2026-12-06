@@ -16,7 +16,7 @@ your lane first"), `engineering/house-style.md` (HARD RULES #21 and #30), and
 `design/editorial.md` for words on a slide. Tag this session `desk:docs` and `ui:pinned`.
 
 **Ask the owner only through the command center** (`engineering/workflow/decision-card.md` §❓ Decision
-card, "Every ask carries its own context"): send it your ❓ card or `card ready #N <sha>`, and
+card, "Every ask carries its own context"): send it `ask #N` (your ❓ card stays on the PR) or `card ready #N <sha>`, and
 the command center asks. Send each question once: the command center keeps it on `/queue`, and a re-send
 opens with `changed: <what>` (`engineering/workflow/communication.md` §Questions to the owner).
 Never call `AskUserQuestion` in this chat: the owner reads the command
