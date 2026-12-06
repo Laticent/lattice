@@ -77,7 +77,7 @@ pagination: true
 header: "Lattice · Sample Deck"
 ---
 <script type="application/lattice-settings">
-class: dark
+color-mode: dark
 claim: quiet
 </script>
 ```

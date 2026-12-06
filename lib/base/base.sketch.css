@@ -384,8 +384,7 @@ section:is(.sketch, .sketch-headings).pricing > .cell-stage > ul > li:nth-child(
  * (lib/base/base.card-tag.css) reads --card-tag-radius and --card-tag-num-font, so
  * every card tag — numbered, labeled, the split-compare verdict — takes the wobble,
  * and no selector contest (the old `:has()` specificity fight that needed an
- * !important here) can put a crisp corner back. A band (`card-tag-band`, or its alias
- * `banner-tag`) sets its own radius — the card's top corners — so it stays a straight strip. */
+ * !important here) can put a crisp corner back. A band (`card-tag-band`) sets its own radius — the card's top corners — so it stays a straight strip. */
 section:is(.sketch, .sketch-headings) {
   --card-tag-num-font: var(--sketch-font-display);
   --card-tag-radius: 15px 2px 12px 3px / 3px 12px 2px 15px;
@@ -756,15 +755,6 @@ section:is(.sketch, .sketch-headings).quote blockquote p {
  * heading (the header hoisted into the standard masthead band), so the sketch override
  * that suppressed that straight rule next to the hand-drawn wavy underline is retired —
  * the element no longer exists. */
-
-/* The full-bleed / contain image caption is clamped to ~2 lines via a tuned
- * `max-height` calibrated for the clean body face. The hand sans sets a
- * slightly taller line, so the 2nd line was guillotined; give the clamp a
- * little more room under the finish. */
-section:is(.sketch, .sketch-headings).image.full p:last-of-type,
-section:is(.sketch, .sketch-headings).image.contain p:last-of-type {
-  max-height: 5.6cqi;
-}
 
 /* ── RESPONSIVE GUARDS ────────────────────────────────────────────────────
  * The hand sans sets a wider/taller footprint than the engine body face, so

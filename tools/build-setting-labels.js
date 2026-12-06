@@ -24,7 +24,7 @@ const OUT = path.join(ROOT, 'docs/src/lib/setting-labels.generated.ts');
 
 /** The generated module's source: one entry per live row that carries a label. */
 function generated() {
-  const entries = DECK_SETTINGS.filter((r) => r.kind !== 'retired' && r.label).map((r) => {
+  const entries = DECK_SETTINGS.filter((r) => r.label).map((r) => {
     const value = r.axisLabels ? { label: r.label, axes: r.axisLabels } : { label: r.label };
     return `\t${JSON.stringify(r.key)}: ${JSON.stringify(value)},`;
   });

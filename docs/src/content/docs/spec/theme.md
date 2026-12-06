@@ -43,11 +43,11 @@ only when, they appear in all capitals, as shown here.
 ## 2. How a deck names a theme
 
 A deck names its theme in front matter, `theme: indaco`. A name is lower-case letters, digits and
-hyphens, starting with a letter (`^[a-z][a-z0-9-]*$`). A renderer resolves the name to one theme file
+hyphens, starting with a letter (`^[a-z][a-z0-9-]*$`). A renderer MUST resolve the name to the one theme file
 whose name it is (§3); how it stores its themes is its own.
 
-A name a renderer does not know renders with the default theme, `cuoio`, and a linter reports it as a
-warning. A renderer never refuses a deck over its theme name (LFM 1.0 §4.2).
+A renderer MUST render a name it does not know with the default theme, `cuoio`, and a linter SHOULD report it as a
+warning. A renderer MUST NOT refuse a deck over its theme name (LFM 1.0 §4.2).
 
 ## 3. The theme file
 
@@ -57,13 +57,13 @@ nothing inside the file names it. It has two kinds of content.
 1. **An import naming the theme it builds on, if it builds on one.** A **standalone** theme builds on no
    other theme and declares the full token set itself (§4.1). A **composing** theme builds on one other
    theme (a dark variant, or a derived palette) and imports it by its bare name, `@import 'indaco';`.
-   Every import is a quoted bare name and nothing else (§6). A writer SHOULD import at most one theme.
+   Every import MUST be a quoted bare name and nothing else (§6). A writer SHOULD import at most one theme.
 2. **Token declarations at the root**, in a rule whose selector is `:root`, `:where(:root)` or a
    repetition of `:root` (`:root:root`), or `:is(:root)`. A value MAY use `light-dark(<light>, <dark>)` to give the
    token two faces (§4.2).
 
 A theme MAY also set `color-scheme` at the root. Anything else (a rule that paints an element
-directly) is allowed but reported: it reaches every slide of every deck the theme is applied to,
+directly) is allowed, and a reader SHOULD report it: it reaches every slide of every deck the theme is applied to,
 around the tokens.
 
 ## 4. The tokens
@@ -77,7 +77,7 @@ around the tokens.
 | Surfaces | the page, the alternate page, the inverse surface, the border; optionally the inks on the inverse surface | `--bg` `--bg-alt` `--bg-inverse` `--border`; `--on-bg-inverse` `--on-bg-inverse-muted` (OPTIONAL) |
 | Text | display, heading, body, secondary, label, muted | `--text-*` |
 | Accent | the accent, the soft accent, the ink on each | `--accent` `--accent-soft` `--on-accent` `--on-accent-soft` |
-| Status | pass, warn, fail, info, muted: each an ink on the page and a solid; pass, warn and fail also a pale background (a reader takes info's and muted's as their ink at 10% over the surface) | `--pass` … `--mute`, `--pass-mark` … `--mute-mark`, `--pass-bg` `--fail-bg` `--warn-bg` |
+| Status | pass, warn, fail, info, muted: each an ink on the page and a solid; pass, warn and fail also a pale background (a reader MUST take info's and muted's as their ink at 10% over the surface) | `--pass` … `--mute`, `--pass-mark` … `--mute-mark`, `--pass-bg` `--fail-bg` `--warn-bg` |
 | Categories 1 to 12 | a **strong** color (a mark: a bar, a line, a box), a **pale** color (behind text only), and the ink on each | strong `--cat-N` under `--on-cat`; pale `--cat-N-pale` under `--on-cat-pale` |
 | Sequential ramp | nine steps from near the page to deep, each a color and the ink on it; the "no data" fill; four text tiers, the ramp's hue as words on the page | `--seq-1` … `--seq-9`, `--on-seq-1` … `--on-seq-9`; `--seq-empty`; `--seq-text-1` … `--seq-text-4` |
 | Diverging ramp | nine steps, two hues through a neutral middle (step 5), each a color and the ink on it; the "no data" fill | `--div-1` … `--div-9`, `--on-div-1` … `--on-div-9`; `--div-empty` |
@@ -89,8 +89,8 @@ as text on the page. §4.3 holds the strong and pale colors, the ramps and their
 
 **The ramp.** The ramp is `--seq-N`, `--on-seq-N`, `--seq-empty` and `--seq-text-N` (with the diverging `--div-N`,
 `--on-div-N` and `--div-empty`), and one rule governs it: **components choose a step; colors come only from theme tokens; no
-render-time color math.** A chart that shows a magnitude says which step a value is in and paints that step's
-`--seq-N`, with `--on-seq-N` for any text on it. It never mixes, lightens or computes a color, in its code or in its
+render-time color math.** A chart that shows a magnitude MUST say which step a value is in and paint that step's
+`--seq-N`, with `--on-seq-N` for any text on it. It MUST NOT mix, lighten or compute a color, in its code or in its
 stylesheet, so every color a reader sees is one the theme chose and every ink on it is one the theme measured there.
 A ramp has nine steps because nine is ColorBrewer's ceiling for a classed scale (Brewer and Harrower, 2003): past
 nine, two neighboring classes stop reading as two. A chart can use fewer: a heatmap can class a matrix into five
@@ -98,16 +98,16 @@ and paint the odd steps (1, 3, 5, 7, 9), while a map classes a region's value in
 are a signed heatmap and a signed map (`diverging`), which class a value around zero into all nine `--div-N` steps,
 and a diverging bar chart, which paints `--div-2` below zero and `--div-8` above it; `--div-1` is the negative end and
 `--div-9` the positive one. A chart finish that restyles
-a ramp maps a step to a step. A ramp's steps SHOULD be evenly spaced in OKLab lightness, from near the page to deep on
+a ramp MUST map a step to a step. A ramp's steps SHOULD be evenly spaced in OKLab lightness, from near the page to deep on
 the light face and mirrored on the dark face, in one hue. The diverging ramp's two ends SHOULD be two real hues of the
 theme's own, never a gray, at one chroma so a gain and a loss read equally strong, and mirrored steps (1 and 9, 2 and 8,
-3 and 7, 4 and 6) SHOULD stand apart. A theme with no two hues (a grayscale palette) builds the diverging ramp in
+3 and 7, 4 and 6) SHOULD stand apart. A theme with no two hues (a grayscale palette) SHOULD build the diverging ramp in
 lightness alone, light below the middle and dark above it.
 
 **No data.** Each ramp names its "no data" fill: `--seq-empty` is what a map's land and a heatmap's empty cell paint
 on a sequential chart, and `--div-empty` on a diverging one. It is not a data step: every step of a ramp stands off its
 ramp's empty fill (§4.3, Rule 3), and the diverging middle `--div-5` is a value at the center, never the empty fill.
-**A component never signals "no data" by color alone**: wherever it paints an empty fill it also draws a mark that
+**A component MUST NOT signal "no data" by color alone**: wherever it paints an empty fill it MUST also draw a mark that
 is not a color, the same on every theme: for example, a dotted edge in `--muted-mark` around an empty heatmap cell or
 a map region with no data.
 
@@ -115,8 +115,8 @@ a map region with no data.
 at 1.0: a name changes only with a major version of this spec (§8).
 
 A **standalone** theme MUST declare every token in the table below, except the ones marked †, which
-a reader defaults. A missing unmarked token is an error. A missing † token is a warning: a reader
-paints its default, but the contrast the token was meant to guarantee is not checked against its surface.
+a reader defaults. A reader MUST report a missing unmarked token as an error and a missing † token as a warning,
+and MUST paint a missing † token's default, but the contrast the token was meant to guarantee is not checked against its surface.
 
 A **composing** theme inherits the tokens of the theme it imports and MAY override any subset of them.
 
@@ -133,34 +133,35 @@ A **composing** theme inherits the tokens of the theme it imports and MAY overri
 | Code highlighting | `--syntax-comment` `--syntax-keyword` `--syntax-builtin` `--syntax-number` `--syntax-constant` `--syntax-string` `--syntax-entity` `--syntax-type` `--syntax-variable` `--syntax-punctuation` |
 | Charts | `--cat-1` `--cat-2` `--cat-3` `--cat-4` `--cat-5` `--cat-6` `--cat-7` `--cat-8` `--cat-9` `--cat-10` `--cat-11` `--cat-12` `--cat-neutral` `--on-cat` |
 
-† OPTIONAL: a reader that finds it missing paints a default, `--on-accent-soft` the value of `--accent` and
+† OPTIONAL: a reader that finds it missing MUST paint a default, `--on-accent-soft` the value of `--accent` and
 `--accent-soft-body` the value of `--text-body`.
 
 **Two inks on the inverse surface are OPTIONAL.** `--on-bg-inverse` is the text on `--bg-inverse` (a title or
 divider panel), and `--on-bg-inverse-muted` the chrome on it (header, footer, page number). A reader that finds the
-first missing paints white at 92% opacity, and the chrome falls back to the dark face's `--text-muted`, so neither is
+first missing MUST paint white at 92% opacity, and for the second MUST fall back to the dark face's `--text-muted`, so neither is
 in the table above; a theme that declares one owns it.
 
 **Status has two jobs, chart colors are SOLIDS, and each kind of solid carries one ink.** `--pass` `--warn` `--fail`
 `--info` `--mute` are the status as INK on the slide: each clears 4.5:1 as text on `--bg` and `--bg-alt`.
 `--pass-mark` … `--mute-mark` are the status as a FILL a label sits on, in the default `muted` intensity, and the
 `-vivid` set is the `vivid` one (`color-intensity: vivid`; `--mute-mark` has none). Every chart fill, a status, one of
-the twelve `--cat-N` or `--cat-neutral`, is DEEP by default: text on it is white. A category solid and the neutral carry
-`--on-cat`; a status solid carries `--on-mark`. One value for both keeps two charts on one slide in one text color;
+the twelve `--cat-N` or `--cat-neutral`, is DEEP by default: text on it is white. A renderer MUST draw text on a category solid or the neutral in
+`--on-cat`, and text on a status solid in `--on-mark`. One value for both keeps two charts on one slide in one text color;
 a theme MAY part them. §4.3 sets the floors every theme MUST meet: 4.5:1 for the ink and 3:1 for the fill against
 `--bg`.
-A status drawn as a line or as text paints its ink, `--pass` … `--mute`, so it needs no token of its own.
+A status drawn as a line or as text MUST paint its ink, `--pass` … `--mute`, so it needs no token of its own.
 `--warn-signal` and `--fail-signal` are the rings an at-risk or blocked shape
 wears, at the opposite lightness to its fill: bright on a deep fill, clearing 3:1 against the fill on the light face
-and against `--bg` on the dark face; deep on a bright fill, clearing 3:1 against the fill. A theme MAY make its chart
+and against `--bg` on the dark face; deep on a bright fill, clearing 3:1 against the fill. A theme SHOULD meet these
+ring floors; §4.3 does not measure them. A theme MAY make its chart
 fills bright on a face, under a near-black `--on-cat` and `--on-mark` (still one ink per slide); its rings are then
-deep. A theme built for a color-vision deficiency keeps its status fills apart for that condition.
+deep. A theme built for a color-vision deficiency MUST keep its status fills apart for that condition.
 
-The code-highlighting tokens name ROLES, not a highlighter's classes: a reader maps its highlighter's
-classes onto them, so a theme never names a highlighter. Four more roles are OPTIONAL:
+The code-highlighting tokens name ROLES, not a highlighter's classes: a reader MUST map its highlighter's
+classes onto them, so a theme MUST NOT name a highlighter. Four more roles are OPTIONAL:
 `--syntax-parameter` (function parameters), `--syntax-markup` (tags, names and attributes in markup
 languages), and the diff pair `--syntax-inserted` and `--syntax-deleted` (a diff's added and removed
-lines). A reader that finds one missing paints a value of its own. A theme MAY declare them.
+lines). A reader that finds one missing MUST paint a value of its own. A theme MAY declare them.
 
 A theme MAY declare tokens outside this table, for its own use (`--brand-*` operands that build
 `--spectrum`, for instance). A reader MUST keep them: a token in the table can be built from one
@@ -169,7 +170,7 @@ that is not.
 ### 4.2 Light and dark
 
 A theme can have a light face, a dark face, or both. A token written `light-dark(L, D)` resolves to
-`L` or `D` by the slide's `color-scheme`, and a theme writes its dark values there, inside the pair. A **dark variant** theme imports its
+`L` or `D` by the slide's `color-scheme`, and a theme MUST write its dark values there, inside the pair. A **dark variant** theme imports its
 base theme and pins `color-scheme: dark` at the root; it declares no tokens of its own.
 
 ### 4.3 The contrast rules
@@ -178,8 +179,8 @@ Declaring every token is the floor. A category color has two jobs, strong and pa
 The ramps carry text the way a pale color does, so they take the second rule, and their "no data" fills take the
 third.
 
-Each rule holds on every face. A reader measures a token's value on that face (the `light-dark()` arm, with `var()`
-followed) and computes the WCAG 2 contrast ratio. The floors are WCAG's: 4.5:1 for text and 3:1 for a graphical
+Each rule MUST hold on every face. A reader MUST measure a token's value on that face (the `light-dark()` arm, with `var()`
+followed) and compute the WCAG 2 contrast ratio. The floors are WCAG's: 4.5:1 for text and 3:1 for a graphical
 object (WCAG 1.4.11).
 
 1. **A strong color is a mark.** Each `--cat-N`, N from 1 to 12, MUST stand 3:1 or more against `--bg`, and
@@ -191,7 +192,7 @@ object (WCAG 1.4.11).
    MUST read at 4.5:1 or more on each.
 2. **A pale color and a ramp step carry their ink.** `--on-cat-pale` MUST read at 4.5:1 or more on each
    `--cat-N-pale`, and each `--on-seq-N` and `--on-div-N` on its step, `--seq-N` and `--div-N`, all nine. A pale color
-   has no floor against the page, so it is a background for text, never a mark on the page. A text tier is text: each
+   has no floor against the page, so it is a background for text, and a renderer MUST NOT paint it as a mark on the page. A text tier is text: each
    `--seq-text-N` MUST read at 4.5:1 or more on `--bg`. So is a status ink: each of `--pass` `--warn` `--fail`
    `--info` `--mute` MUST read at 4.5:1 or more on `--bg` and on `--bg-alt`.
 3. **A ramp step is not "no data".** Each `--seq-N` MUST stand 1.25:1 or more off `--seq-empty`, and each `--div-N`
@@ -203,19 +204,19 @@ Rules 1 and 2 are two because the jobs measure apart. Measured on the 33 shipped
 strong color stands 3.14:1 or more off the page (onyx, dark face), while a brand palette's pale colors stand 1.10:1 to
 3.83:1 off it, and 656 of their 672 readings fall short of a mark's 3:1.
 
-A theme declares its measured colors in a root rule's own body. A token a rule of this section measures, declared
-anywhere else, is an error: inside
+A theme MUST declare its measured colors in a root rule's own body. A reader MUST report as an error a token a rule of
+this section measures that is declared anywhere else: inside
 an at-rule (such as `@media`, `@supports`, `@layer` or `@scope`), in a rule nested in `:root`, or under any other
 selector (`body`, `html`, `*`, `:root:not(…)`). A browser can apply it there, and a reader measuring the root cannot.
 
-A reader checks every pair a theme declares a token of. A standalone theme declares them all. A composing theme that
-overrides one token of a pair is measured against the token it inherits from the theme it imports, since overriding
+A reader MUST check every pair a theme declares a token of. A standalone theme declares them all. A reader MUST measure
+a composing theme that overrides one token of a pair against the token it inherits from the theme it imports, since overriding
 `--on-cat` alone can break 12 pairs on each face. A pair a composing theme declares none of belongs to the theme it imports, and is
 checked there. A value a reader cannot measure (a see-through color, an `oklch()` outside sRGB, a `color-mix()`, or a
 chain that leaves the theme or runs past 8 steps), and a pair whose imported theme is out of reach, leave that pair
-**unmeasured**: unchecked, not passed (§7).
+**unmeasured**: a reader MUST NOT report it as passed (§7).
 
-The reference implementation measures hex, `rgb()`, `hsl()`, the named colors and `oklch()`, and reports a miss as
+*Informative.* The reference implementation measures hex, `rgb()`, `hsl()`, the named colors and `oklch()`, and reports a miss as
 `contrast-strong`, `contrast-ink` or `contrast-empty`, a measured token inside an at-rule as `contrast-conditional`, one under
 another selector or in a nested rule as `contrast-scoped`, and an unmeasured pair as `contrast-unmeasured`.
 
@@ -225,7 +226,7 @@ at 4.5:1, and `--cat-N-text` reads at 4.5:1 on `--bg` and `--bg-alt`.
 ## 5. The manifest
 
 A theme MAY carry a manifest, `<name>.manifest.json`, beside its CSS. The manifest says what the CSS cannot: the theme's
-role, its family, which faces it has and where a picker lists it. It carries **no** token names or
+role, its family, which faces it has and where a picker lists it. It MUST NOT carry token names or
 values; those live in the CSS only. The schema is [`themes/theme.schema.json`](https://github.com/Laticent/lattice/blob/main/themes/theme.schema.json).
 
 | Field | Required | Meaning |
@@ -238,7 +239,7 @@ values; those live in the CSS only. The schema is [`themes/theme.schema.json`](h
 | `cvd` | no | The color-vision deficiency an `a11y` theme is built for. |
 
 A manifest MAY carry other fields the schema lists (a picker's group and order, a swatch, a note, a package writer's
-type and format); a reader ignores them.
+type and format); a reader MAY ignore them.
 
 ## 6. What a reader refuses
 
@@ -255,8 +256,9 @@ A theme is a file from anyone, and a stylesheet can fetch, so a reader MUST refu
   or one CSS reads that the text does not plainly spell, since readers would disagree on what it fetches;
 - nesting past 32 levels of `(` or `{`, which a reader cannot check.
 
-The reference implementation reports these as `theme-import`, `css-url-remote` and `css-var-address`,
-`css-expression`, `css-binding` and `css-scheme`, `css-count`, and `css-depth`, and marks them **blocking**: a reader shows no part of a theme that has one.
+A reader MUST NOT show any part of a theme that has one of these. *Informative.* The reference implementation reports
+them as `theme-import`, `css-url-remote` and `css-var-address`, `css-expression`, `css-binding` and `css-scheme`,
+`css-count`, and `css-depth`, and marks them **blocking**.
 
 ## 7. Conformance
 
@@ -268,8 +270,8 @@ not know, and refuses what §6 lists.
 
 The shared test cases pair a theme file with what the checks conclude: `ok`, `blocked` and the
 missing tokens are the contract. Each rule of §4.3 has a case that fails it. The cases also name the reference implementation's finding IDs
-(`errors`, `warnings`); a reader whose findings are named differently checks the contract fields
-and skips those two.
+(`errors`, `warnings`); a reader whose findings are named differently MAY skip those two
+and check only the contract fields.
 
 ## 8. Versioning
 

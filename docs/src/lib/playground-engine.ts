@@ -166,8 +166,8 @@ styles = createStyleLoader(options.stylesBase, { indexName: options.stylesIndex,
 		if (!PGref || !DPref) return { status: 'pending' };
 		try {
 			// The deck's own `theme:` wins over the site palette; the site palette is
-			// the fallback for an un-themed deck. A deck-dark pin (`-dark` theme /
-			// `class: dark`) overrides the site mode. See deck-theme.ts.
+			// the fallback for an un-themed deck. A deck pin (`-dark` theme /
+			// `color-mode:`) overrides the site mode. See deck-theme.ts.
 			const { palette: deckPalette, mode: deckMode } = resolveDeckTheme(source, {
 				sitePalette: palette,
 				siteMode: mode,

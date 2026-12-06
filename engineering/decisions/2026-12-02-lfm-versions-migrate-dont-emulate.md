@@ -40,8 +40,8 @@ each pinned by conformance cases, and it keeps that cost small by making majors 
    migration could publish a private comment.
 3. **A step rewrites only tombstoned spellings.** When a major removes or renames a construct, its old spelling becomes
    a **tombstone**: listed in `spec/conformance/registry/tombstones.json`, which only grows, and never reused by any
-   later major, minor, plugin or host key. A step matches tombstones only. (A registry name retired inside a major, such
-   as `paginate:`, is *reserved* instead: no later entry may take it, and its own lint rule and fix handle it. It is not
+   later major, minor, plugin or host key. A step matches tombstones only. (A registry name retired inside a major is
+   *reserved* instead: no later entry may take it, and its own lint rule and fix handle it. It is not
    a tombstone, so it never triggers an upgrade.) So a step leaves alone any text with no tombstoned
    spelling in it, running it twice equals running it once, and running every step on a deck of unknown version is
    safe. This is the property that makes rules 4 and 5 work; it binds every version, not just majors.
@@ -119,6 +119,12 @@ bold leads now render as emphasis. That is a meaning change rule 4 forbids from 
 availability. Lattice has no outside users yet, so no upgrade step and no runtime notice ship for it: the `bold-lead`
 lint finding flags each bold lead and its fix rewrites it (`lattice lint --fix --rule bold-lead`). That is enough before
 general availability (owner, 2026-12-02, §9).
+
+**Amended 2026-12-06 (owner).** Pre-1.0 names are not reserved either. The 1.0 registries and
+`spec/conformance/registry/reserved.json` carry 1.0 alone, so `reserved.json` starts empty. Each pre-1.0 key or
+comment (`paginate:`, `guards:`, `lexicon:`, `<!-- _paginate: … -->` and the rest) lives only in the linter
+(`lib/authoring/retired-deck-keys.js`), whose rule reports it and whose fix rewrites it. Those rules leave after 1.0.
+Rule 3's *reserved* clause applies from 1.0 on: a name a 1.x registry retires is reserved from then.
 
 ## 7. The spec wording (draft)
 

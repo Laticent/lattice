@@ -495,7 +495,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 	// What the card's box and photo depend on: where it sits, how big, and which photo.
 	// The composition is part of it: switching a slide between full-bleed and statement changes what the
 	// card needs, and the read belongs to the composition it was taken under.
-	const cardKey = `${tokens.filter((t) => /^(at-|card-(sm|md|lg)$|band$|compact$|mirror$|full-bleed$|statement$|clean$|split$|gallery$|full$|contain$|museum$)/.test(t)).join(' ')}|${/!\[bg[^\]]*\]\([^)]*\)/.exec(chunk)?.[0] ?? ''}`;
+	const cardKey = `${tokens.filter((t) => /^(at-|card-(sm|md|lg)$|band$|compact$|mirror$|full-bleed$|statement$|clean$|split$|gallery$)/.test(t)).join(' ')}|${/!\[bg[^\]]*\]\([^)]*\)/.exec(chunk)?.[0] ?? ''}`;
 	// biome-ignore lint/correctness/useExhaustiveDependencies: re-read when the slide or its card geometry changes, not on every keystroke.
 	React.useEffect(() => {
 		behindRef.current = null;

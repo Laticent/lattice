@@ -922,20 +922,20 @@ section.split-panel.steps:not(.mirror):not([data-orientation="portrait"]):has(> 
  * on a light panel, `--on-accent` on `watermark`'s accent field, `--on-cat-pale` on a category
  * tint. The corner mark is slide-level and is drawn once, by the slide.
  *
- * "A finish" means a backdrop that is actually PAINTED: `no-finish` / `no-backdrop` slides
+ * "A finish" means a backdrop that is actually PAINTED: `no-finish` slides
  * and a `print` canvas keep the bare `finish` class while base.finish.css zeroes every layer, so
  * they are excluded and keep both opaque panels. Without a finish nothing here matches. The
  * stacked orientations need no exception: the section is an ordinary slide, so whatever the
  * stacked layout leaves uncovered is the slide's own finish. */
-section.split-panel.finish:not(.no-finish, .no-backdrop, .print) { --_field-fill: var(--bg-inverse); --_field-accent: var(--accent); }
-section.split-panel.finish:not(.no-finish, .no-backdrop, .print).watermark { --_field-fill: var(--accent); --_field-accent: var(--on-accent); }
-section.split-panel.finish:not(.no-finish, .no-backdrop, .print):is(.cat-1, .cat-2, .cat-3, .cat-4, .cat-5, .cat-6, .cat-7, .cat-8) { --_field-fill: var(--panel-fill); --_field-accent: var(--on-cat-pale); }
-section.split-panel.finish:not(.no-finish, .no-backdrop, .print).steps { --_field-fill: var(--bg-alt); }
-section.split-panel.finish:not(.no-finish, .no-backdrop, .print):not(.metric) .panel-right,
-section.split-panel.finish:not(.no-finish, .no-backdrop, .print).metric .panel-left {
+section.split-panel.finish:not(.no-finish, .print) { --_field-fill: var(--bg-inverse); --_field-accent: var(--accent); }
+section.split-panel.finish:not(.no-finish, .print).watermark { --_field-fill: var(--accent); --_field-accent: var(--on-accent); }
+section.split-panel.finish:not(.no-finish, .print):is(.cat-1, .cat-2, .cat-3, .cat-4, .cat-5, .cat-6, .cat-7, .cat-8) { --_field-fill: var(--panel-fill); --_field-accent: var(--on-cat-pale); }
+section.split-panel.finish:not(.no-finish, .print).steps { --_field-fill: var(--bg-alt); }
+section.split-panel.finish:not(.no-finish, .print):not(.metric) .panel-right,
+section.split-panel.finish:not(.no-finish, .print).metric .panel-left {
   background-color: transparent;
 }
-section.split-panel.finish:not(.no-finish, .no-backdrop, .print):not(.metric) .panel-left {
+section.split-panel.finish:not(.no-finish, .print):not(.metric) .panel-left {
   --fin-canvas: var(--_field-fill);
   --field-accent: var(--_field-accent);
   background-image: var(--fin-surface-image);
@@ -947,7 +947,7 @@ section.split-panel.finish:not(.no-finish, .no-backdrop, .print):not(.metric) .p
  * `.panel-left`. So on `metric` the dark `.panel-right` is the feature panel, and the light number
  * panel is the side with no background. That panel also draws the spectrum ribbon, which stays on
  * top of its finish. `.mirror` only reorders, so the ribbon anchors to the other edge. */
-section.split-panel.finish:not(.no-finish, .no-backdrop, .print).metric .panel-right {
+section.split-panel.finish:not(.no-finish, .print).metric .panel-right {
   --fin-canvas: var(--_field-fill);
   --field-accent: var(--_field-accent);
   background-image: var(--_ribbon, none), var(--fin-surface-image);
@@ -955,7 +955,7 @@ section.split-panel.finish:not(.no-finish, .no-backdrop, .print).metric .panel-r
   background-position: right top, var(--fin-surface-position);
   background-repeat: no-repeat, var(--fin-surface-repeat);
 }
-section.split-panel.finish:not(.no-finish, .no-backdrop, .print).metric.mirror .panel-right {
+section.split-panel.finish:not(.no-finish, .print).metric.mirror .panel-right {
   background-position: left top, var(--fin-surface-position);
 }
 /* The finish's MARK (strata's corner tick, meridian's ghost numeral) is placed in the frame
@@ -991,17 +991,17 @@ section.split-panel.finish.metric:not([data-orientation="portrait"]):not([data-o
 section.split-panel.finish.metric.mirror:not([data-orientation="portrait"]):not([data-orientation="square"]) > .backdrop > .backdrop-mask::before {
   inset: var(--sp-xl) var(--sp-lg) var(--sp-xl) auto;
 }
-section.split-panel.finish:not(.no-finish, .no-backdrop, .print):not(.metric):not(.pullquote) .panel-left,
-section.split-panel.finish:not(.no-finish, .no-backdrop, .print).metric .panel-right {
+section.split-panel.finish:not(.no-finish, .print):not(.metric):not(.pullquote) .panel-left,
+section.split-panel.finish:not(.no-finish, .print).metric .panel-right {
   position: relative;
   isolation: isolate;
 }
-section.split-panel.finish:not(.no-finish, .no-backdrop, .print):not(.metric):not(.pullquote) .panel-left > *,
-section.split-panel.finish:not(.no-finish, .no-backdrop, .print).metric .panel-right > * {
+section.split-panel.finish:not(.no-finish, .print):not(.metric):not(.pullquote) .panel-left > *,
+section.split-panel.finish:not(.no-finish, .print).metric .panel-right > * {
   z-index: 1;
 }
-section.split-panel.finish:not(.no-finish, .no-backdrop, .print):not(.metric):not(.pullquote) .panel-left::before,
-section.split-panel.finish:not(.no-finish, .no-backdrop, .print).metric .panel-right::before {
+section.split-panel.finish:not(.no-finish, .print):not(.metric):not(.pullquote) .panel-left::before,
+section.split-panel.finish:not(.no-finish, .print).metric .panel-right::before {
   content: "";
   position: absolute;
   inset: 0;

@@ -50,7 +50,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 
 ## Marpit "spot replaces global" for the `class:` directive
 
-- **Symptom:** Adding `class: dark` to front matter does nothing on a
+- **Symptom:** Adding `class: no-progress` to front matter does nothing on a
   deck where every slide carries `<!-- _class: foo -->`.
 - **Cause:** Marpit's directive spec is documented as "spot replaces
   global." A per-slide `_class:` directive *replaces* the deck-wide
@@ -65,9 +65,9 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   This intentionally diverges from Marpit's spec.
 - **Triggered by:** Any `class: <value>` in deck front matter — except a value the
   register refuses: a COMPONENT name (it would claim every slide's layout, and collide
-  with the ones naming their own) or a color token superseded by `color-mode:`. Both are
-  filtered where the register is read and warned about by the deck linter
-  (`deck-wide-component`); see `lib/core/deck-class-register.js`.
+  with the ones naming their own) or a color word (`dark`, `light`, `print`; a deck's color is
+  `color-mode:`). Both are filtered where the register is read and reported by the deck linter
+  (`deck-wide-component`, `deck-class-color-mode`); see `lib/core/deck-class-register.js`.
 - **Removable when:** Never — Marpit's spec won't change. Could be
   retired if all decks moved to `theme: <name>-dark` or `style:` for
   whole-deck modifiers, but the directive is a real convenience.

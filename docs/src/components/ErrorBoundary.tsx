@@ -21,7 +21,7 @@ import { chunkLoadMessage, isChunkLoadError } from '@/lib/chunk-load';
 // SCOPE (what a boundary does NOT catch — the guards elsewhere cover these): errors in
 // event handlers and in async code (setTimeout / rAF / promises) never reach a boundary.
 // The anima runtime's rebind() runs from an async frame scheduler + an iframe `load`
-// listener, so its throws are guarded at the source (anima-scenes.ts try/catch). This
+// listener, so its throws are guarded at the source (scene-host.ts try/catch). This
 // boundary catches the SYNCHRONOUS commit-phase path — a throw in a React effect or its
 // cleanup (DeckPreview's anima `destroy()` teardown) — which is what actually unmounts the
 // tree.

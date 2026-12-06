@@ -20,18 +20,6 @@ browser half (`function-plot.hydrate.js`) is exercised by `test/unit/plugins/hyd
 - omits `<pre`
 - detect true
 
-## the deprecated latticeplot alias renders the same placeholder
-
-````markdown
-```latticeplot
-{ "data": [{ "fn": "x^2" }] }
-```
-````
-
-- renders `data-lattice-hydrate="function-plot"`
-- renders `data-lattice-config="eyAiZGF0YSI6IFt7ICJmbiI6ICJ4XjIiIH1dIH0K"`
-- detect true
-
 ## a JSON code block is not a plot
 
 ````markdown

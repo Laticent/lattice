@@ -271,8 +271,10 @@ A cold phone load moves 2,096 KiB in 298 requests, and the host page alone takes
 One traced cold load at 4x CPU (`/studio/`, 390 px, 5 loads, median renderer main-thread CPU) spent about 543 ms in
 script, 112 ms in style recalc, 31 ms parsing CSS and 42 ms in layout (script events may nest, so that figure is an upper
 bound). **In the Studio, CSS is roughly a fifth of main-thread work and the network and script dominate a cold phone
-load.** The edit-to-screen bench (`docs/scripts/frame-bench.mjs`) fails on main, so typing speed is unmeasured
-(`followups.d/3817-p2-frame-bench-cannot-find-editor.md`).
+load.** The edit-to-screen bench (`docs/scripts/frame-bench.mjs`) failed on main at the time, so typing speed went
+unmeasured. Fixed 2026-12-06 by the CSS desk: a newcomer now opens in Compose, which never mounts the Source editor
+the bench waited for, so the bench seeds `editMode: 'source'`. Its first run read restyle at 252 ms against a 38 ms
+baseline, logged as a finding.
 
 ## 3. The cause
 

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { type DeckMotion, hasAnimatableChart, isDrawnFigureSvg, motionMarkCount, PREHIDE_CLASS, parseDeckMotion, prehideEligibleCharts, resolveMotion, revealPrehiddenCharts, speedToDurationMs } from './anima-host-sel';
+import { type DeckMotion, hasAnimatableChart, isDrawnFigureSvg, motionMarkCount, PREHIDE_CLASS, parseDeckMotion, prehideEligibleCharts, resolveMotion, revealPrehiddenCharts, speedToDurationMs } from './motion';
 
 const section = (className: string, inner = ''): Element => {
   const s = document.createElement('section');
@@ -177,8 +177,8 @@ describe('a plain line chart is a motion target (the real engine, not a fixture)
     const { readFileSync } = await import('node:fs');
     const { join, resolve } = await import('node:path');
     const { createRequire } = await import('node:module');
-    const { chartToScene } = await import('@/lib/chart-anima');
-    const root = resolve(__dirname, '../../..');
+    const { chartToScene } = await import('./chart');
+    const root = resolve(__dirname, '../../../..');
     const req = createRequire(join(root, 'package.json'));
     const engine = req('./lib/engine');
     const { sample } = JSON.parse(readFileSync(join(root, 'lib/plugins/chart-family/kinds/line/line.manifest.json'), 'utf8'));

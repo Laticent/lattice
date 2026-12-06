@@ -76,18 +76,15 @@ export function presetOf(source: string): string {
 
 /**
  * What the deck's preset RECOMMENDS for an author key (`theme`, `color-mode`) that the deck leaves to it,
- * or null: the deck writes its own, the preset recommends nothing, or (color mode) the deck pins a scheme in
- * `class:` or with a `-dark` theme, which a recommendation never overrides (lib/core/resolve-color-mode.js
+ * or null: the deck writes its own, the preset recommends nothing, or (color mode) the deck pins a scheme
+ * with a `-dark` theme, which a recommendation never overrides (lib/core/resolve-color-mode.js
  * `deckColorModeValue`). A control's Auto choice FOLLOWS the preset (the coordinator's ruling on P0), so its
  * label names this value: `Auto — preset: Brina`, never a bare Auto that hides what renders.
  */
 export function presetRecommendation(source: string, key: string): string | null {
 	if (ownValue(source, key) !== undefined) return null;
 	if (key === 'color-mode') {
-		const span = frontMatterKeySpan(source, 'class');
-		const classLine = span && !span.indent ? source.slice(span.start, span.end) : '';
-		const tokens = ENGINE.frontMatterScalar(classLine.slice(classLine.indexOf(':') + 1)).split(/\s+/);
-		if (classLine && tokens.some((t) => COLOR_AXIS.has(t))) return null;
+		// A color word in the deck-wide `class:` is the pre-1.0 form: the engine ignores it, so it pins nothing.
 		if (/-dark$/.test(ownValue(source, 'theme') ?? '')) return null;
 	}
 	const span = frontMatterKeySpan(source, 'preset');
@@ -127,8 +124,6 @@ export function deckScalar(source: string, key: string): string {
 	return raw.startsWith('#') ? '' : ENGINE.frontMatterScalar(raw).trim();
 }
 
-/** The engine's color-axis class tokens (lib/core/color-mode.js `COLOR_MODE_TOKENS`). */
-const COLOR_AXIS = new Set(['dark', 'light', 'color-light', 'color-system', 'color-inherited', 'print']);
 
 /** What `key` resolves to under the preset alone, before any key the deck wrote. */
 export function presetBaseline(source: string, key: string): string {

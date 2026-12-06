@@ -1,12 +1,6 @@
 {
   "_comment": "The studioNamesPlugin ratchet (tools/check-ownership.js): each file's count of plugin names in code, held EXACTLY. It only moves down: reach the plugin through lib/plugins/studio.generated.mjs or the host's markup, then run npm run studio-names:bless. Never raise a count. Empty by the last PR of #3666 (engineering/decisions/2026-11-29-studio-reaches-plugins-through-the-contract.md).",
   "files": {
-    "docs/src/components/DeckPreview.tsx": {
-      "anima": 16
-    },
-    "docs/src/components/playground/PlaygroundApp.tsx": {
-      "anima": 8
-    },
     "docs/src/components/proto/ChatFiguresBakeoff.tsx": {
       "mermaid": 5
     },
@@ -28,7 +22,7 @@
       "mermaid": 2
     },
     "docs/src/components/studio/motion-sheet.ts": {
-      "anima": 4
+      "anima": 2
     },
     "docs/src/components/studio/motion/MotionFrames.tsx": {
       "anima": 2
@@ -57,22 +51,10 @@
     "docs/src/components/studio/shipped-scenes.ts": {
       "anima": 1
     },
-    "docs/src/lib/chart-anima-hydrate.ts": {
-      "anima": 5
-    },
-    "docs/src/lib/chart-anima.ts": {
-      "anima": 10
-    },
     "docs/src/lib/intent-search.ts": {
       "anima": 2
     },
     "docs/src/pages/proto/anima.astro": {
-      "anima": 5
-    },
-    "docs/src/playground/anima-host-sel.ts": {
-      "anima": 8
-    },
-    "docs/src/playground/anima-scenes.ts": {
       "anima": 5
     },
     "docs/src/playground/context-sources.js": {

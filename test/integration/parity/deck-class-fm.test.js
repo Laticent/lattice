@@ -9,9 +9,9 @@
  *   - The front-matter reader in lattice.js (emulator path)
  *
  * Both paths APPEND the deck-wide class tokens to every section's class
- * list, so `class: dark` + `_class: title` becomes `class="title dark"`.
- * Without this, deck-wide modifiers like `class: dark` are useless on
- * layout-heavy decks where every slide carries a `_class:` directive.
+ * list, so `class: compact` + a slide's `title` layout becomes `class="title compact"`.
+ * Without this, deck-wide modifiers like `class: compact` are useless on
+ * layout-heavy decks where every slide carries a record.
  *
  * This test pins the emulator side.
  *
@@ -40,10 +40,10 @@ describe('deck-class-fm', () => {
 
     assert.equal(sections.length, 3, 'expected 3 sections');
 
-    // Every slide must carry the deck-wide `dark` token (Lattice append semantic).
+    // Every slide must carry the deck-wide `compact` token (Lattice append semantic).
     for (const s of sections) {
-      assert.ok(s.cls.includes('dark'),
-        `slide ${s.id} missing deck-wide 'dark'; got class="${s.cls.join(' ')}"`);
+      assert.ok(s.cls.includes('compact'),
+        `slide ${s.id} missing deck-wide 'compact'; got class="${s.cls.join(' ')}"`);
     }
 
     // Slide 2's per-slide `_class: title` must compose with the deck-wide class,

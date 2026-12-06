@@ -13,10 +13,10 @@
 // before it enters either `chartToScene` (a detached parse) or the AssetMap that reaches the live
 // frame. `hydrateResolved` consumes the already-sanitized markup verbatim.
 
-import { svgRendererFor } from './anima/backends/registry-svg';
-import { type HydrateOptions, hydrateResolved, readDeclaredTier } from './anima/hydrate';
-import { parseScene } from './anima/schema';
-import { type ChartAnimaStyle, chartToScene } from './chart-anima';
+import { svgRendererFor } from './backends/registry-svg';
+import { type ChartMotionStyle, chartToScene } from './chart';
+import { type HydrateOptions, hydrateResolved, readDeclaredTier } from './hydrate';
+import { parseScene } from './schema';
 
 export interface ChartSceneController {
   dispose(): void;
@@ -28,8 +28,8 @@ export interface ChartSceneController {
  *  drop Zdog: nothing on this path can reference it. */
 export interface ChartHydrateOptions extends Omit<HydrateOptions, 'rendererFor'> {
   /** The resolved motion STYLE for this section (the caller runs the Play/Style/Speed cascade —
-   *  `resolveMotion` in anima-host-sel — and only calls when Play is on). Omitted → no motion. */
-  style?: ChartAnimaStyle;
+   *  `resolveMotion` in motion.ts — and only calls when Play is on). Omitted → no motion. */
+  style?: ChartMotionStyle;
   /** The resolved total duration in ms (from the Speed axis via `speedToDurationMs`). */
   durationMs?: number;
   /** Turn the section's svg into the markup the scene is built from. Omitted → the svg itself. The
@@ -64,7 +64,7 @@ export function worstMarks(svg: Element): number[] {
  * static chart), or null if the section has no animatable chart. Preview-only; export is untouched.
  */
 export function hydrateChart(section: Element, opts: ChartHydrateOptions = {}): ChartSceneController | null {
-  // The caller (anima-scenes.ts) runs the Play/Style/Speed cascade and passes the resolved style +
+  // The caller (scene-host.ts) runs the Play/Style/Speed cascade and passes the resolved style +
   // duration; no style means Play resolved off → stay static.
   const style = opts.style;
   if (!style) return null;

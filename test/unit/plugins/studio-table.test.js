@@ -16,7 +16,7 @@ describe('the Studio table', () => {
     assert.deepEqual(Object.keys(byTag).sort(), ['anima', 'functionplot', 'math', 'mermaid']);
     for (const f of STUDIO_FENCES) assert.ok(f.label, `${f.tag} has a label`);
     assert.deepEqual(STUDIO_FENCES.filter((f) => f.insert).map((f) => [f.tag, f.insert.order]).sort((a, b) => a[1] - b[1]), [['mermaid', 1], ['math', 2], ['functionplot', 3]]);
-    assert.deepEqual(byTag.functionplot.aliases, ['latticeplot']);
+    assert.deepEqual(byTag.functionplot.aliases ?? [], []);
     assert.deepEqual(STUDIO_FENCES.filter((f) => f.drawn).map((f) => f.tag).sort(), ['functionplot', 'mermaid']);
     assert.deepEqual([...STUDIO_INLINE_INSERTS].sort((a, b) => a.order - b.order).map((k) => k.kind), ['pill', 'spark', 'avatar', 'icon', 'check']);
     assert.ok(Object.isFrozen(STUDIO_FENCES) && Object.isFrozen(STUDIO_FENCES[0]) && Object.isFrozen(STUDIO_INLINE_INSERTS));

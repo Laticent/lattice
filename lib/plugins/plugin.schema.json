@@ -447,6 +447,15 @@
         }
       }
     },
+    "live": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["module"],
+      "description": "IN-TREE ONLY. The plugin's LIVE HOST for a preview frame: code the page around the frame runs (the Studio, the Playground, the home page's baked slides), never the frame or any export. `module` names a subpath of a private workspace library whose `exports` lists it; the module exports `createLiveHost(options)` returning `{ sync, pause, dispose, watch }`. The build writes docs/src/lib/plugin-live.generated.ts, which docs/src/lib/frame-hosts.ts reads, so no surface names the plugin. The entry is imported eagerly: keep it a cheap gate that lazy-loads its heavy half. Decision note: engineering/decisions/2026-11-29-studio-reaches-plugins-through-the-contract.md §8.9.",
+      "properties": {
+        "module": { "type": "string", "pattern": "^@laticent/[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$", "description": "`@laticent/<library>/<entry>`: a private workspace library and one of its `exports`." }
+      }
+    },
     "draw": {
       "type": "object",
       "additionalProperties": false,
