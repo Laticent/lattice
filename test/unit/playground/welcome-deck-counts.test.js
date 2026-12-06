@@ -46,9 +46,9 @@ function familyOf(name) {
 
 describe('studio welcome deck — stated counts', () => {
 	test('the layout count matches the live manifest catalog', () => {
-		// The "Why Lattice" table's Layout row reads `| Layout | … | <n> layouts, already designed |`.
-		const hit = source.match(/\| (\d+) layouts, already designed \|/);
-		assert.ok(hit, 'could not find the "<n> layouts, already designed" cell in decks.ts — did the slide change shape?');
+		// The "Why Lattice" table's Layout row reads `| Layout | … | <n> layouts, charts included |`.
+		const hit = source.match(/\| (\d+) layouts, charts included \|/);
+		assert.ok(hit, 'could not find the "<n> layouts, charts included" cell in decks.ts — did the slide change shape?');
 
 		const { loadAll } = require('../../../lib/components/index.js');
 		const live = loadAll().length;
