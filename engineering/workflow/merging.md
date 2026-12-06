@@ -10,9 +10,19 @@
   authorization) and the nightly golden bless (`golden-bless.yml`). Dependabot PRs do not: a green
   one joins the merge question and arms through arm-batch like any other PR (owner, 2026-12-04,
   #3810). See `engineering/workflow/automation.md` § Automation vs. the main ruleset.
-- **The merge gate checks exactly four things.** `.claude/hooks/owner-merge-gate.mjs` runs before
-  every `merge_pull_request` and `enable_pr_auto_merge` call, and before every Bash call whose text
-  names a merge, an arm or a GitHub API call (`gh pr merge` included):
+- **The owner's words are checked where they are recorded, and GitHub enforces the rest** (owner,
+  2026-12-06: "i type words not commands", then "Go ahead with option A: merges go through arm-batch,
+  which checks my \"merge #N\" words, and the text-scanning merge guard is retired", event
+  `50bf219e-598d-458e-af02-3405dc11921a`). **`node tools/arm-batch.mjs <N…> --arm --word <event id>`
+  is the one merge path.** `--word` names the event of the owner's words in this session (from
+  `list_events` on it, `kinds: ["user"]`: a typed turn, or the answer to the merge question), once per
+  event; one event can cover several PRs. Before it queues a PR, arm-batch reads this session's record
+  and checks the rules below against that event, using the rules as they are on `origin/main`. The
+  merge gate hook, `.claude/hooks/owner-merge-gate.mjs`, applies the same rules to GitHub's own merge
+  tools (`merge_pull_request`, `enable_pr_auto_merge`), matched by name. Nothing reads a Bash command's
+  text: a comment, a commit message or a file that mentions a merge is not one. On `main`, GitHub
+  refuses a direct push for everyone and merges only through the queue, as a squash, on a green `ci`.
+  The rules, five of them:
   1. **The owner's word.** The owner approves #N by typing `merge #N` or `merge N` anywhere in a
      message, in any session (`merge #N, #M and N` names several; the typo `merger` counts), or by
      picking an option that reads "merge #N" in a question the session asked. `ship #N` and
@@ -53,18 +63,15 @@
      A stop reaches only the session it is typed in; a merge that already landed is undone only by a
      revert.
 
-  On Bash the gate reads the PRs from `repos/<owner>/<repo>/pulls/<N>/merge`,
-  `…/auto_merge` or `node tools/arm-batch.mjs <N…> --arm`, and every PR named must be approved.
-  Type the PR numbers literally: a command that names a PR path, a merge or arm-batch together with a
-  shell expansion (`$V`, `$(…)`, a backtick, `$'…'`, a brace list, a glob, `xargs`) is refused,
-  since its real target is known only at run time. What the gate cannot see is a merge hidden in a
-  script file or an inline program (`bash x.sh`, `python3 -c …`): that stays a breach of the rule
-  no text check catches. **The gate catches honest mistakes, not a hostile agent**: one that
-  repoints its local `origin/main` ref or writes a row into its own transcript defeats it too (red
-  team, 2026-12-05). The owner can always merge, or revert a bad merge, from GitHub itself. **The gate that runs is the one
-  on `origin/main`**: the settings entries copy it from there into a temporary file, so an edited
-  working-tree gate never runs. It fails closed: an unreadable input, transcript or GitHub read, or
-  a crash, refuses.
+  **What this does not stop, said plainly.** Every session acts through the owner's GitHub account,
+  so GitHub cannot tell the owner from an agent. A session that writes its own call to the merge queue
+  instead of running arm-batch breaks this rule and nothing on its machine stops it, as with a merge
+  hidden in a script before. The queue still holds it to a green `ci`. The checks catch honest mistakes,
+  not a hostile agent: one that repoints its local `origin/main` ref or writes a row into its own
+  record defeats them too (red team, 2026-12-05). The owner can always merge, or revert a bad merge,
+  from GitHub itself. **The rules that run are the ones on `origin/main`**: the hook entry and
+  arm-batch both load the gate from there, so an edited working-tree copy never decides. Both fail
+  closed: an unreadable record, event or GitHub read, or a crash, refuses.
 - **Below VERY HIGH, ask once.** The command center merges a PR with a VERY HIGH card on the owner's
   word. For a lower card it asks one question: merge it below VERY HIGH, or raise it first? If the
   PR cannot be raised (the agent budget, a constraint), it says so in a separate question. The
@@ -76,7 +83,7 @@
   the question, one option per PR reading "merge #N …".
 - **A merge desk feeds the command center; it never asks.** While a `desk:merge` session is live, it
   orders the ready PRs (`npm run merge:order`) and sends the command center the order. For the PRs
-  the owner approved, the command center runs **`node tools/arm-batch.mjs <N…> --arm`**, never one
+  the owner approved, the command center runs **`node tools/arm-batch.mjs <N…> --arm --word <event id>`**, never one
   arm per PR in answer order. Arm-batch reads GitHub fresh and orders the batch: PRs that share no
   file arm together, and of two that share a file (or one that `waits on:` the other in its living
   comment) the second is held until the first lands, so the queue never ejects one for the other
@@ -306,7 +313,7 @@ it passes, that exact tree becomes `main`.
   the follow-up fix.
 - **Direct merges are refused.** `merge_pull_request` returns 405 "Changes must be
   made through the merge queue". After the owner's typed approval and the head
-  check, arm the queue with `node tools/arm-batch.mjs <N…> --arm` (squash) instead.
+  check, arm the queue with `node tools/arm-batch.mjs <N…> --arm --word <event id>` (squash) instead.
 - **The queue cannot fix a real conflict.** A textual conflict, most often a
   committed generated file (a gallery PDF, a showcase WebP, a bundle, a golden),
   keeps the PR out of the queue or ejects it. That is the one case that needs a

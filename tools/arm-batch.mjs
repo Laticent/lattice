@@ -8,12 +8,17 @@
  *
  *   node tools/arm-batch.mjs 3716 3719 3721     the plan, as text
  *   node tools/arm-batch.mjs … --json           the plan, as JSON
- *   node tools/arm-batch.mjs 3716 3719 --arm    the plan, then arm each "arm now" PR (squash)
- *   flags: --repo owner/name
+ *   node tools/arm-batch.mjs 3716 3719 --arm --word <event id>
+ *                                               the plan, then arm each "arm now" PR (squash)
+ *   flags: --repo owner/name · --word <event id>, once per event
  *
- * The merge gate (.claude/hooks/owner-merge-gate.mjs) lets `--arm` run only when the owner said
- * "merge #N" for every PR named, at the head the PR has now. Each arm re-reads the head first and
- * skips a PR that moved since the plan read it.
+ * The one merge path (owner, 2026-12-06, event 50bf219e-598d-458e-af02-3405dc11921a: "merges go
+ * through arm-batch, which checks my "merge #N" words"). `--arm` needs `--word`: the event of the
+ * owner's words in this session (a typed turn, or the answer to the merge question). Before it arms a
+ * PR, `wordCheck` reads this session's record and requires that event to approve that PR, with no later
+ * stop, and the PR's head to be older than the words. It uses the merge gate's word rules
+ * (.claude/hooks/owner-merge-gate.mjs `approvals`) as they are on origin/main. Each arm re-reads the
+ * head first and skips a PR that moved since the plan read it.
  *
  * Re-run it when a PR lands (`#N merged`, or the command center's check-in): a held PR arms once
  * the PR ahead of it has merged.
@@ -23,12 +28,87 @@
  * Contract: engineering/workflow/merging.md §Merging.
  */
 import { execFile } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { formatPlan, LIVING_MARKER, landBlock, planArming, waitsOn } from './arm-batch-core.mjs';
 import { createReader, pool } from './gh-pr-reader.mjs';
 
 const CONCURRENCY = 6;
 const execFileP = promisify(execFile);
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const GATE = '.claude/hooks/owner-merge-gate.mjs';
+
+/**
+ * Whether the owner's words allow arming each PR, as a Map of PR → '' (it may arm) or why not. The words
+ * are the events the command center names (`--word <event id>`, from `list_events` on its own session):
+ * for each PR, one of them must be an approval the owner gave and has not taken back (`approvals`, from
+ * the merge gate's word rules), and the PR's head must have been pushed no later than that approval.
+ * `rows` is this session's record (null when it could not be read). PURE given `approvals` and `pushedAt`.
+ */
+export function wordCheck({ prs, words, rows, approvals, pushedAt, repo }) {
+  const out = new Map();
+  const known = new Set((rows || []).map((r) => r?.uuid).filter(Boolean));
+  for (const pr of prs) {
+    if (!rows) {
+      out.set(pr, "this session's record could not be read, so the owner's word cannot be checked");
+      continue;
+    }
+    const missing = words.filter((w) => !known.has(w));
+    if (missing.length) {
+      out.set(pr, `${missing.join(', ')} is not in this session's record; pass the event id of the owner's "merge #${pr}" from this session`);
+      continue;
+    }
+    const hits = approvals(rows, pr).filter((a) => words.includes(a.uuid));
+    if (!hits.length) {
+      out.set(pr, `the owner's word ${words.join(', ')} does not approve #${pr}, or a later stop took it back`);
+      continue;
+    }
+    let pushed;
+    try {
+      pushed = pushedAt(repo, pr);
+    } catch (err) {
+      out.set(pr, `GitHub could not say when #${pr}'s head was pushed (${err.message}), so it is not armed; try again`);
+      continue;
+    }
+    // NaN (a push time that does not parse, or a word with no time) refuses too.
+    out.set(pr, hits.some((a) => pushed <= a.at) ? '' : `#${pr}'s head was pushed after the owner's word; ask once more about the new head`);
+  }
+  return out;
+}
+
+/** This session's record, one row per line, or null when it cannot be found or read. */
+export function sessionRows(sessionId = process.env.CLAUDE_CODE_SESSION_ID, home = os.homedir()) {
+  if (!sessionId || !/^[\w-]+$/.test(sessionId)) return null;
+  try {
+    const projects = path.join(home, '.claude', 'projects');
+    for (const dir of fs.readdirSync(projects)) {
+      const file = path.join(projects, dir, `${sessionId}.jsonl`);
+      if (!fs.existsSync(file)) continue;
+      return fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
+    }
+  } catch {}
+  return null;
+}
+
+/**
+ * The merge gate's word rules as they are on origin/main, not in this working tree, so an edit on a
+ * branch cannot loosen what arming checks (the hook itself runs the same way).
+ */
+async function gateFromMain() {
+  const { stdout } = await execFileP('git', ['-C', ROOT, 'show', `refs/remotes/origin/main:${GATE}`], { maxBuffer: 8 * 1024 * 1024 });
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arm-gate-'));
+  const file = path.join(dir, 'gate.mjs');
+  fs.writeFileSync(file, stdout);
+  const gate = await import(pathToFileURL(file).href);
+  fs.rmSync(dir, { recursive: true, force: true });
+  if (typeof gate.approvals !== 'function' || typeof gate.githubPushedAt !== 'function') {
+    throw new Error(`${GATE} on origin/main has no word check yet; git fetch origin main`);
+  }
+  return gate;
+}
 
 /**
  * Why an armed PR that is not queued cannot land, or '' (arm-batch-core.mjs `landBlock`): its
@@ -43,18 +123,22 @@ async function blockedWhy(reader, repo, number, sha) {
 }
 
 export function parseArgs(argv) {
-  const o = { prs: [], json: false, arm: false, repo: 'Laticent/lattice' };
+  const o = { prs: [], json: false, arm: false, repo: 'Laticent/lattice', words: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--json') o.json = true;
     else if (a === '--arm') o.arm = true;
-    else if (a === '--repo') {
+    else if (a === '--word') {
+      if (!argv[i + 1] || argv[i + 1].startsWith('--')) throw new Error('--word needs the event id of the owner\'s "merge #N"');
+      o.words.push(argv[++i]);
+    } else if (a === '--repo') {
       if (!argv[i + 1] || argv[i + 1].startsWith('--')) throw new Error('--repo needs owner/name');
       o.repo = argv[++i];
     } else if (/^#?\d+$/.test(a)) o.prs.push(Number(a.replace(/^#/, '')));
     else throw new Error(`unknown argument ${a}`);
   }
   if (!o.prs.length) throw new Error('name the PRs to arm: node tools/arm-batch.mjs <N…>');
+  if (o.arm && !o.words.length) throw new Error('--arm needs --word <event id>: the event of the owner\'s "merge #N" in this session');
   return o;
 }
 
@@ -115,7 +199,12 @@ async function main() {
   const batch = opts.prs;
   const { open, merged } = await snapshot(batch, { repo: opts.repo });
   const plan = planArming({ batch, open, merged });
-  if (opts.arm) plan.armed = await armAll(plan.arm, opts.repo);
+  if (opts.arm) {
+    const gate = await gateFromMain();
+    const why = wordCheck({ prs: plan.arm.map((a) => a.number), words: opts.words, rows: sessionRows(), approvals: gate.approvals, pushedAt: gate.githubPushedAt, repo: opts.repo });
+    const refused = plan.arm.filter((a) => why.get(a.number)).map((a) => ({ number: a.number, ok: false, why: why.get(a.number) }));
+    plan.armed = [...refused, ...(await armAll(plan.arm.filter((a) => !why.get(a.number)), opts.repo))];
+  }
   if (opts.json) console.log(JSON.stringify(plan, null, 2));
   else console.log(formatPlan(plan) + (plan.armed ? `\n${formatArmed(plan.armed)}` : ''));
   if (plan.armed?.some((r) => !r.ok)) process.exit(4);

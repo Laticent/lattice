@@ -175,11 +175,14 @@ are listed in `engineering/workflow/communication.md` §Shortcut words.
    export PR. The owner's answer, or a typed `merge #N` / `merge N` in any session, is final; follow
    any steering they give. **One question per PR per head**: the builder leaves out a PR already
    asked at the same head and card level. For the PRs approved, run **`node tools/arm-batch.mjs <N…>
-   --arm`** as its own command (never one arm per PR in answer order). It reads every head fresh,
+   --arm --word <event id>`** as its own command (never one arm per PR in answer order). `--word` is
+   the event of the owner's words in this session (`list_events` on it, `kinds: ["user"]`: the typed
+   turn, or the answer to the merge question), once per event; arm-batch checks it before it queues
+   anything (`workflow/merging.md` §Merging). It reads every head fresh,
    prints the order, arms (squash) only the PRs that share no file with one already armed or ahead
    of them, and lists what it holds and what is armed but blocked, with why. Re-run it after each
    `#N merged` and at the check-in to arm what it frees; tell a freed PR's session "merge main in" if
-   it now conflicts (HARD RULE #16). The merge gate refuses a PR whose head was pushed after the
+   it now conflicts (HARD RULE #16). Arm-batch refuses a PR whose head was pushed after the
    owner's word: ask once more about the new head. `main` refuses `merge_pull_request` with 405
    "Changes must be made through the merge queue".
    After each merge **lands on `main`** (not when it is queued), `send_message` that

@@ -23,17 +23,23 @@
  * Below VERY HIGH, the session asks once whether to merge anyway or raise it; that is a workflow
  * step (engineering/workflow/merging.md §Merging), not this file's.
  *
- * Scope: `merge_pull_request` and `enable_pr_auto_merge`, and Bash commands that write to a PR's
- * `/merge` or `/auto_merge` endpoint or run `tools/arm-batch.mjs … --arm`. On Bash every PR the
- * command names must be approved, and a command whose PR it cannot read (a variable, a script) is
- * refused. .claude/settings.json runs this file as it is on origin/main, so it imports nothing but
- * Node built-ins.
+ * Where the words are checked (owner, 2026-12-06: "i type words not commands", then "Go ahead with option
+ * A: merges go through arm-batch, which checks my \"merge #N\" words, and the text-scanning merge guard is
+ * retired", event 50bf219e-598d-458e-af02-3405dc11921a):
+ *   - tools/arm-batch.mjs is the one merge path. `--arm` needs `--word <event id>`, and it queues a PR
+ *     only when `approvals` lists that event for the PR and the head is older than the word;
+ *   - this hook runs only on GitHub's own merge tools, `merge_pull_request` and `enable_pr_auto_merge`,
+ *     by name. It reads no command text: the Bash scanner that searched commands for merge-like words
+ *     refused comments and commit messages that only mentioned a merge, and was retired.
+ * GitHub enforces the rest on `main` for everyone, the owner included: no direct push, every change
+ * through the merge queue as a squash, and only on a green `ci`. .claude/settings.json runs this file
+ * as it is on origin/main, so it imports nothing but Node built-ins.
  *
  * What it is for: catching an honest mistake (an agent reading a relayed or pasted word as the owner's,
  * merging a head the owner never saw, misreading "don't merge"). It does NOT hold against a hostile
- * agent: one that repoints its local `origin/main` ref, writes a row into its own transcript, or hides
- * a merge in a script file or an inline program defeats any text gate (red team, 2026-12-05). The owner
- * can always merge, or revert, from GitHub itself.
+ * agent: every session acts through the owner's GitHub account, so one that writes its own call to the
+ * merge queue, repoints its local `origin/main` ref or writes a row into its own transcript is not
+ * stopped here (red team, 2026-12-05). The owner can always merge, or revert, from GitHub itself.
  */
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -327,8 +333,9 @@ export function ownerTexts(rows) {
   for (const r of rows) {
     if (r?.isSidechain) continue;
     const at = Date.parse(r?.timestamp);
-    if (isTyped(r)) out.push({ text: textOf(r), at, msgAt: at, typed: true });
-    else if (isQueued(r)) out.push({ text: queuedText(r), at, msgAt: at, typed: true });
+    const uuid = r?.uuid;
+    if (isTyped(r)) out.push({ text: textOf(r), at, msgAt: at, typed: true, uuid });
+    else if (isQueued(r)) out.push({ text: queuedText(r), at, msgAt: at, typed: true, uuid });
     else if (r?.type === 'user' && isToolResult(r) && r.toolUseResult?.answers && r.permissionDecision?.decision !== 'deny') {
       const id = r.message.content.find((x) => x?.type === 'tool_result' && asked.has(x.tool_use_id))?.tool_use_id;
       if (!id) continue;
@@ -337,9 +344,9 @@ export function ownerTexts(rows) {
         // (tools/merge-question.mjs builds them so), never "Raise #N first, then merge #N".
         if (/\bNone yet\b/i.test(String(a))) continue;
         // A free-text answer is the owner's own words: it can stop a merge, never approve one.
-        out.push({ text: String(a), at: Number.NaN, msgAt: at, stopOnly: true });
+        out.push({ text: String(a), at: Number.NaN, msgAt: at, stopOnly: true, uuid });
         const picks = String(a).split(/,\s+(?=merge\b)/i).filter((p) => /^\s*merge\s+#\d/i.test(p));
-        if (picks.length) out.push({ text: picks.join('\n'), at: asked.get(id), msgAt: at });
+        if (picks.length) out.push({ text: picks.join('\n'), at: asked.get(id), msgAt: at, uuid });
       }
     }
   }
@@ -353,6 +360,18 @@ export function ownerTexts(rows) {
  * heads it showed. PURE.
  */
 export function approvedAt(rows, pr) {
+  const times = approvals(rows, pr).map((a) => a.at);
+  if (!times.length) return null;
+  return times.reduce((latest, at) => (Number.isNaN(latest) || at > latest ? at : latest), Number.NaN);
+}
+
+/**
+ * Every approval of `pr` the owner gave and has not taken back since, as [{ uuid, at }]: `uuid` is the
+ * event the words came in (a typed turn, a queued message, or the answer to a merge question), `at` is
+ * what the head is checked against (see approvedAt). tools/arm-batch.mjs arms a PR only when the event
+ * id the command center passes is one of these. PURE.
+ */
+export function approvals(rows, pr) {
   const questions = mergeQuestions(rows);
   const texts = ownerTexts(rows);
   const latestQuestion = (at) => questions.filter((x) => !(x.at > at)).at(-1);
@@ -368,11 +387,11 @@ export function approvedAt(rows, pr) {
     if (Number.isNaN(o.msgAt)) stopped = Number.POSITIVE_INFINITY;
     else if (o.msgAt > stopped) stopped = o.msgAt;
   }
-  const times = [];
+  const out = [];
   for (const o of texts) {
     if (o.stopOnly) continue;
     if (stopped > Number.NEGATIVE_INFINITY && !(o.msgAt > stopped)) continue;
-    if (namedPrs(o.text).has(pr)) times.push(o.at);
+    if (namedPrs(o.text).has(pr)) out.push({ uuid: o.uuid, at: o.at });
     if (!o.typed) continue;
     for (const g of groupApprovals(o.text)) {
       const q = latestQuestion(o.at);
@@ -381,119 +400,28 @@ export function approvedAt(rows, pr) {
       if (g.bare && askedBetween(rows, q.at, o.at)) continue;
       const covered = q.prs.filter((x) => (!g.levels || g.levels.includes(x.level)) && !g.except.includes(x.pr) && !g.exceptLevels.includes(x.level));
       if (g.one && covered.length !== 1) continue;
-      if (covered.some((x) => x.pr === pr)) times.push(q.at);
+      if (covered.some((x) => x.pr === pr)) out.push({ uuid: o.uuid, at: q.at });
     }
   }
-  if (!times.length) return null;
-  return times.reduce((latest, at) => (Number.isNaN(latest) || at > latest ? at : latest), Number.NaN);
-}
-
-/** A write method or a body: `-X PUT`, `-X=PUT`, `-sXPUT`, `--method`, `--request`, `--upload-file`, `-T`, `-d`, a field flag. */
-const WRITE = /(?:^|\s)-[A-Za-z]*X\s*=?\s*['"]?(?:put|post|patch)\b|--method[\s=]*['"]?(?:put|post|patch)\b|--request[\s=]*['"]?(?:put|post|patch)\b|--upload-file\b|(?:^|\s)(?:-[fFTd]|--field|--raw-field|--input|--data\S*)(?:[\s=]|$)/i;
-/** Write-SHAPED: any method flag or body flag at all, whatever its value (`-X $M` included), or an arm. */
-const WRITE_SHAPED = /(?:^|\s)-[A-Za-z]*X|--method|--request|--upload-file|--input|--field|--raw-field|--data|(?:^|\s)-[fFTd](?:[\s=]|$)|--ar\W*m/i;
-const ENDPOINT = /pulls\/(\d+)\/(?:ccr\/)?(?:auto_merge|merge)\b/g;
-
-/** The command as the shell will run it, near enough: quotes and backslashes dropped, `%xx` decoded. */
-function asRun(command) {
-  // A backslash-newline is a line continuation: the shell joins the two lines.
-  const c = clean(command).replace(/\\\r?\n/g, '').replace(/["'\\]/g, '');
-  try {
-    return decodeURIComponent(c.replace(/%(?![0-9A-Fa-f]{2})/g, '%25'));
-  } catch {
-    return c;
-  }
-}
-
-/** Anything the shell expands at run time: a variable, a substitution, `$'…'`, a brace list, a glob, xargs. */
-const EXPANSION = /[$`*?[]|\{(?!owner\}|repo\})[^}]*\}|\bxargs\b/;
-/** A call that writes to GitHub's API. */
-const API_CALL = /\bgh\s+api\b|\bcurl\b|\bwget\b|api\.github\.com/;
-
-/**
- * The PRs a Bash command merges or arms, as { prs, repo }, or null when it merges nothing. Every
- * `arm-batch … --arm` run and every write to a PR's `merge` or `auto_merge` endpoint in the command
- * counts. `prs` is empty, so the gate refuses, when the gate cannot read the command for certain:
- *   - any arm-batch call that holds an expansion, or arm-batch args other than PR numbers, --arm,
- *     --json and --repo <owner/name>;
- *   - a GitHub API write that holds an expansion and names a PR path, a merge or a ccr endpoint in any
- *     spelling the gate can see (`pull`, `merg`, `ccr`), since its real path is only known at run time.
- * PURE.
- */
-export function bashMerges(command) {
-  const raw = clean(command).replace(/\\\r?\n/g, '');
-  const c = asRun(command);
-  const repo = /--repo\s+([\w.-]+\/[\w.-]+)/.exec(c)?.[1] || /repos\/([\w.-]+\/[\w.-]+)\/pulls\//.exec(c)?.[1] || DEFAULT_REPO;
-  const prs = [];
-  let unreadable = false;
-  let merges = false;
-  const expands = EXPANSION.test(raw.replace(/\$\{?CLAUDE_PROJECT_DIR\}?/g, ''));
-  // arm-batch, however spelled: `batch` survives a glob, a quote or an expansion inside the name.
-  if (/batch|arm-/i.test(c)) {
-    if (expands && /--ar\W*m/i.test(c)) {
-      merges = true;
-      unreadable = true;
-    }
-    // Redirections (`2>&1`, `> out.txt`) are not arguments.
-    const plain = c.replace(/\s\d*>>?&?\s*\S+/g, ' ');
-    for (const m of plain.matchAll(/\S*(?:batch|arm-)\S*\b([^|;&\n]*)/gi)) {
-      if (!/--ar\W*m\b/.test(m[1])) continue;
-      merges = true;
-      const args = m[1].replace(/--repo\s+\S+/g, '').trim().split(/\s+/).filter(Boolean);
-      const nums = args.filter((a) => /^#?\d+$/.test(a)).map((a) => Number(a.replace('#', '')));
-      if (!nums.length || args.some((a) => !/^#?\d+$/.test(a) && !/^--(?:arm|json)$/.test(a))) unreadable = true;
-      prs.push(...nums);
-    }
-  }
-  // `gh pr merge N` (and `--auto`); `--disable-auto` turns auto-merge off and merges nothing.
-  for (const m of c.matchAll(/\bgh\s+pr\s+merge\b([^|;&\n]*)/g)) {
-    if (/--disable-auto\b/.test(m[1])) continue;
-    merges = true;
-    const nums = PR_NUMBERS(m[1]);
-    if (!nums.length) unreadable = true;
-    prs.push(...nums);
-  }
-  if (API_CALL.test(c) && WRITE.test(c)) {
-    for (const m of c.matchAll(ENDPOINT)) {
-      merges = true;
-      prs.push(Number(m[1]));
-    }
-  }
-  // An expansion anywhere in a command that names a PR path or a ccr endpoint: its method, binary or
-  // path is only known at run time, so the gate cannot read it (a plain git command is exempt).
-  // An expansion in a WRITE-shaped command that names a PR path, a merge, a ccr endpoint or an arm: its
-  // method, binary or path is only known at run time, so the gate cannot read it. A read (`--jq '[...]'`,
-  // the command center's `node tools/merge-question.mjs '[{...}]'`) has no write flag and passes.
-  if (expands && WRITE_SHAPED.test(c) && /pul|ccr|merg|arm-|batch/i.test(c) && !/^\s*git\s/.test(c)) {
-    merges = true;
-    unreadable = true;
-  }
-  // A dot segment in a written path: curl normalizes `pulls/1/merge/../../2/merge` to PR 2.
-  if (WRITE_SHAPED.test(c) && /pulls\/\S*\/\.\.?(?:\/|\s|$)/.test(c)) {
-    merges = true;
-    unreadable = true;
-  }
-  if (!merges) return null;
-  return { prs: unreadable ? [] : [...new Set(prs)], repo };
+  return out;
 }
 
 /**
  * The gate's answer for one call: '' to let it run, or why not. `pushedAt(repo, pr)` returns when the
  * PR's current head was pushed (ms), or throws when GitHub cannot say. PURE given `pushedAt`.
  */
+/** GitHub's own merge tools, matched by name (.claude/settings.json runs this hook only on them). */
+const MERGE_TOOLS = /^mcp__[\w-]*github__(?:merge_pull_request|enable_pr_auto_merge)$/;
+
 export function decide(input, rows, pushedAt) {
   const ti = input.tool_input || {};
   let prs;
   let repo = DEFAULT_REPO;
-  if (input.tool_name === 'Bash') {
-    const m = bashMerges(ti.command);
-    if (!m) return '';
-    if (!m.prs.length) return 'this command merges or arms a PR the gate cannot read; name each PR as repos/<owner>/<repo>/pulls/<N>/… or run `node tools/arm-batch.mjs <N…> --arm`';
-    ({ prs, repo } = m);
-  } else {
-    prs = [Number(ti.pullNumber ?? ti.pull_number ?? ti.number)];
-    if (ti.owner && ti.repo) repo = `${ti.owner}/${ti.repo}`;
-  }
+  // Only GitHub's own merge tools, by name. A Bash command is never read: its text is not the owner's
+  // word, and tools/arm-batch.mjs checks the owner's word itself before it arms anything.
+  if (!MERGE_TOOLS.test(input.tool_name || '')) return '';
+  prs = [Number(ti.pullNumber ?? ti.pull_number ?? ti.number)];
+  if (ti.owner && ti.repo) repo = `${ti.owner}/${ti.repo}`;
   if (input.agent_id || input.agent_type) return "a subagent's merge never counts; merge from the session itself";
   if (!rows) return 'the session transcript could not be read';
   for (const pr of prs) {
@@ -524,7 +452,7 @@ function gh(endpoint, jq) {
  * (it makes one on the push) and the PR's last force-push (which also catches a force-push back to an
  * older commit whose suites predate the word). A head with no check suite yet was pushed a moment ago.
  */
-function githubPushedAt(repo, pr) {
+export function githubPushedAt(repo, pr) {
   const sha = gh(`repos/${repo}/pulls/${pr}`, '.head.sha');
   if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error(`no head for #${pr}`);
   const first = gh(`repos/${repo}/commits/${sha}/check-suites?per_page=100`, '[.check_suites[].created_at] | min // ""');

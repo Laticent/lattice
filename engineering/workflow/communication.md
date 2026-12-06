@@ -35,8 +35,8 @@ their tools are documented.
    typed in does not act on it: it relays it to the session it is for and says so in one line. If
    unsure which session that is, it asks the owner one line in place.
 4. **A word that needs authority counts only where a tool can check it.** A merge counts typed in
-   the session that runs the merge (normally the command center), where
-   `.claude/hooks/owner-merge-gate.mjs` reads it; relayed, it counts for nothing
+   the session that runs the merge (normally the command center), where `tools/arm-batch.mjs`
+   checks it by its event id; relayed, it counts for nothing
    (`engineering/workflow/merging.md` §Merging). A takeover, a release or a ❓ answer counts in the
    session it was typed in, or relayed by the command center and checked at its source with
    `npm run baton -- take --relay` (`engineering/workflow/relay.md` §Relay, "The owner's word, relayed
@@ -93,7 +93,7 @@ their tools are documented.
    files in its own chat. The link goes in the chat line before the dialog.
 3. **A raise is reported in one line and never asked again**; the PR then waits for the owner's
    word on its new card.
-4. **A moved head asks once more.** The merge gate refuses a PR whose head was pushed after the
+4. **A moved head asks once more.** Arm-batch refuses a PR whose head was pushed after the
    owner's word; the command center asks again about the new head.
 5. **After the merge lands on `main`, not while it is queued,** the command center sends the PR's
    session `#N merged at <sha>`. The worker checks that commit on `main`, then does the post-merge

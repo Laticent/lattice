@@ -18,7 +18,7 @@ you own and the words you act on, and points to the full rule for each. The rule
 | When… | Do | Full rule |
 |---|---|---|
 | a worker sends `card ready #N <sha>`, or the check-in wakes you | put the ready PRs in ONE merge question (below VERY HIGH: merge anyway, or raise?) | `engineering/workflow/merging.md` §Merging |
-| the owner types `merge #N` or `merge N`, or picks it | run `node tools/arm-batch.mjs <N…> --arm`; if #N's head moved since, ask once more | §Merging |
+| the owner types `merge #N` or `merge N`, or picks it | run `node tools/arm-batch.mjs <N…> --arm --word <event id>` (the event of those words); if #N's head moved since, ask once more | §Merging |
 | the owner stops ("don't merge #N", "hold #N", "stop", "hold them") | disarm every armed, unmerged PR it covers, the same turn (`gh api -X DELETE repos/<owner>/<repo>/pulls/<N>/ccr/auto_merge`): the gate refuses later merges, but GitHub does not ask it again for a PR already armed | §Merging |
 | a PR merges | send its session `#N merged at <sha>` | `engineering/workflow/communication.md` §Status |
 | a blocker or a ❓ card arrives | route the blocker to its desk; batch the ❓ items into one question round | `engineering/workflow/fleet.md` §Desks |
