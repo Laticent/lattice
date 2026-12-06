@@ -8,7 +8,7 @@ const { EXCLUDE_MIRRORS } = require('../../helpers/generated-mirrors.js');
 const ROOT = path.join(__dirname, '..', '..', '..');
 
 /**
- * The Laticent desktop app lives in THIS repository (not built yet). A May 2026 plan
+ * The desktop app, Lattice Studio Desktop, lives in THIS repository (not built yet). A May 2026 plan
  * gave it a repo of its own, `laticent/laticent`; that repo was never created, but six
  * notes repeated the plan as fact, and a session reading them told the owner the app
  * was out of reach. The owner ruled on 2026-10-06 that the record says otherwise.

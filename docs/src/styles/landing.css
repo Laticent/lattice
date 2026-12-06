@@ -463,7 +463,7 @@ html[data-device-tier='lite'] *::after {
 .st-every { font-family: var(--font-display); font-size: clamp(20px, 2vw, 26px); font-weight: 600; color: var(--text-heading); }
 .st-rooms { font-size: 15px; line-height: 1.6; color: var(--text-body); text-wrap: balance; }
 .st-rooms a { font-weight: 600; color: var(--accent); }
-/* The footer's doors: three FAQ answers, the developer door, the Laticent waitlist. */
+/* The footer's doors: three FAQ answers, the developer door, the Lattice Studio Desktop waitlist. */
 .st-footdoors { display: grid; gap: 12px; padding-bottom: 28px; border-bottom: 1px solid var(--border); }
 .st-footdoors + .foot-inner { padding-top: 28px; }
 .st-quiet { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; font-size: 14px; color: var(--text-muted); }

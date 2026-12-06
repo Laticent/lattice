@@ -466,7 +466,7 @@ publishes tools for crafting deck-quality documents. The repositories
 [github.com/Laticent](https://github.com/Laticent):
 
 - **lattice** — this repo. The deck rendering engine + default palette,
-  and the home of the **Laticent desktop app** (Tauri), which will wrap
+  and the home of **Lattice Studio Desktop** (Tauri), which will wrap
   the engine with a markdown editor, live preview, theme picker, and PDF
   export, for people who don't run `node` from a terminal. The app is not
   built yet, and it does not get a repository of its own.

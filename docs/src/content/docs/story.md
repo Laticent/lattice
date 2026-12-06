@@ -59,12 +59,12 @@ Structure you can trust, with taste — the frame and the finish. That is what
 **Laticent** builds, and [lattice.style](https://lattice.style) is where it
 lives.
 
-## Lattice and Laticent
+## The names
 
-Two names:
-
-- **Lattice** — the engine. The thing that turns Markdown into a deck.
-- **Laticent** — everything around it: the project, the org that publishes
-  it, and the desktop app (under development) that wraps the Lattice engine
-  for people who'd rather not open a terminal. Its home is
+- **Lattice Style** — the product, and the engine at its core. Its home is
   [lattice.style](https://lattice.style).
+- **Laticent** — the company that makes it.
+- **Lattice Studio** — the app you write, design and present in, right in
+  the browser.
+- **Lattice Studio Desktop** — the same Studio as a desktop app (under
+  development), for people who'd rather work outside the browser.
