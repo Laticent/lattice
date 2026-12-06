@@ -33,7 +33,7 @@ export const DECKS: StudioDeck[] = [
 			// rung of the venue ladder (engineering/typography.md § Venue) so labels and captions
 			// read at showcase size. It opens the first slide, so deckSource starts with it.
 			`---\nfinish: nimbus\ncover-layout: frame\nvenue: huddle\n---\n\n<!-- @meta{title} -->\n\n# You tell the story. The room gets it.\n\n\`Lattice · Welcome\`\n\nLattice is beside you for the part that used to take the night.`,
-			`<!-- @meta{list-steps} -->\n\n## Spend the evening on the argument, not the slides.\n\n1. Write what you mean\n   - Plain text, written like a memo. Each slide draws as you go.\n2. Pick the slide's job\n   - Compare, prove or decide. The layout follows, and your words stay put.\n3. Walk in\n   - Present from here, or send PDF, PowerPoint or a link. One deck, any room.\n\n> Nothing on these slides was placed by hand.`,
+			`<!-- @meta{list-steps} -->\n\n## Spend the evening on the argument, not the slides.\n\n1. Write what you mean\n   - Plain text, like a memo. Every slide is drawn while you type.\n2. Pick the slide's job\n   - Compare, prove or decide. The layout follows, and your words stay put.\n3. Walk in\n   - Present from here, or send PDF, PowerPoint or a link. One deck, any room.\n\n> Nothing on these slides was placed by hand.`,
 			// The demo: the fenced source on the left is the chart on the right, line for line, and
 			// the numbers are the live catalog's components per family (Lists is `inventory`,
 			// Compare is `comparison`, Text is `statement`). welcome-deck-counts.test.js holds them
