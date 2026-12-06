@@ -756,15 +756,6 @@ section:is(.sketch, .sketch-headings).quote blockquote p {
  * that suppressed that straight rule next to the hand-drawn wavy underline is retired —
  * the element no longer exists. */
 
-/* The full-bleed / contain image caption is clamped to ~2 lines via a tuned
- * `max-height` calibrated for the clean body face. The hand sans sets a
- * slightly taller line, so the 2nd line was guillotined; give the clamp a
- * little more room under the finish. */
-section:is(.sketch, .sketch-headings).image.full p:last-of-type,
-section:is(.sketch, .sketch-headings).image.contain p:last-of-type {
-  max-height: 5.6cqi;
-}
-
 /* ── RESPONSIVE GUARDS ────────────────────────────────────────────────────
  * The hand sans sets a wider/taller footprint than the engine body face, so
  * layouts that pack content into a fixed- or equal-height box can tip
