@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · journey"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # journey
 
@@ -15,7 +15,7 @@ Native user-journey chart — sections of tasks, each tagged with actor(s) and a
 
 ---
 
-<!-- @meta{layout=journey, footer=Default · journey} -->
+<!-- @meta{journey, footer=Default · journey} -->
 
 ## The journey scores each stage of the path.
 
@@ -33,7 +33,7 @@ Native user-journey chart — sections of tasks, each tagged with actor(s) and a
 
 ---
 
-<!-- @meta{layout=journey, class=heatmap, footer="heatmap · journey heatmap — Stages shade by score."} -->
+<!-- @meta{journey, class=heatmap, footer="heatmap · journey heatmap — Stages shade by score."} -->
 
 ## heatmap shades the stages by score.
 
@@ -50,7 +50,7 @@ Native user-journey chart — sections of tasks, each tagged with actor(s) and a
 
 ---
 
-<!-- @meta{layout=journey, class=curve, footer="curve · journey curve — A sentiment line rides the stages."} -->
+<!-- @meta{journey, class=curve, footer="curve · journey curve — A sentiment line rides the stages."} -->
 
 ## curve draws the sentiment line.
 
@@ -67,7 +67,7 @@ Native user-journey chart — sections of tasks, each tagged with actor(s) and a
 
 ---
 
-<!-- @meta{layout=journey, class=swimlane, footer="swimlane · journey swimlane — One lane per actor."} -->
+<!-- @meta{journey, class=swimlane, footer="swimlane · journey swimlane — One lane per actor."} -->
 
 ## swimlane splits the journey by actor.
 
@@ -84,7 +84,7 @@ Native user-journey chart — sections of tasks, each tagged with actor(s) and a
 
 ---
 
-<!-- @meta{layout=journey, class=weighted, footer="weighted · journey weighted — Stage size carries weight."} -->
+<!-- @meta{journey, class=weighted, footer="weighted · journey weighted — Stage size carries weight."} -->
 
 ## weighted sizes the stages by importance.
 
@@ -101,7 +101,7 @@ Native user-journey chart — sections of tasks, each tagged with actor(s) and a
 
 ---
 
-<!-- @meta{layout=journey, footer="Stress test · journey — Five stages, twelve tasks — the ceiling."} -->
+<!-- @meta{journey, footer="Stress test · journey — Five stages, twelve tasks — the ceiling."} -->
 <!-- @meta{stress-slide} -->
 
 ## Five stages of twelve tasks is the ceiling.
@@ -127,7 +127,7 @@ Native user-journey chart — sections of tasks, each tagged with actor(s) and a
 
 ---
 
-<!-- @meta{layout=journey, class=dark, footer=Composition: dark · journey dark} -->
+<!-- @meta{journey, class=dark, footer=Composition: dark · journey dark} -->
 
 ## The journey scores each stage of the path.
 
@@ -145,7 +145,7 @@ Native user-journey chart — sections of tasks, each tagged with actor(s) and a
 
 ---
 
-<!-- @meta{layout=journey, class=compact, footer=Composition: compact · journey compact} -->
+<!-- @meta{journey, class=compact, footer=Composition: compact · journey compact} -->
 
 ## The journey scores each stage of the path.
 
@@ -163,7 +163,7 @@ Native user-journey chart — sections of tasks, each tagged with actor(s) and a
 
 ---
 
-<!-- @meta{layout=journey, class=accent, footer=Composition: accent · journey accent} -->
+<!-- @meta{journey, class=accent, footer=Composition: accent · journey accent} -->
 
 ## The journey scores each stage of the path.
 
@@ -181,7 +181,7 @@ Native user-journey chart — sections of tasks, each tagged with actor(s) and a
 
 ---
 
-<!-- @meta{layout=cards-grid, class=three claim-hero, footer=Anti-patterns · journey} -->
+<!-- @meta{cards-grid, class=three claim-hero, footer=Anti-patterns · journey} -->
 
 ## When NOT to reach for journey.
 
@@ -194,7 +194,7 @@ Native user-journey chart — sections of tasks, each tagged with actor(s) and a
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

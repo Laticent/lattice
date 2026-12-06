@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · collage"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # collage
 
@@ -15,7 +15,7 @@ Four to six photos of any shape packed edge to edge into a mood board, with the 
 
 ---
 
-<!-- @meta{layout=collage, footer=Default · collage} -->
+<!-- @meta{collage, footer=Default · collage} -->
 
 `The atelier`
 
@@ -34,7 +34,7 @@ Each pair starts as a last carved to one foot. Leather is cut by hand and finish
 
 ---
 
-<!-- @meta{layout=collage, class=ordered, footer="ordered · collage ordered — Keep the photos in the order written."} -->
+<!-- @meta{collage, class=ordered, footer="ordered · collage ordered — Keep the photos in the order written."} -->
 
 `The atelier`
 
@@ -53,7 +53,7 @@ Each pair starts as a last carved to one foot. Leather is cut by hand and finish
 
 ---
 
-<!-- @meta{layout=collage, class=fill, footer="fill · collage fill — Allow a small crop to close empty space."} -->
+<!-- @meta{collage, class=fill, footer="fill · collage fill — Allow a small crop to close empty space."} -->
 
 `The atelier`
 
@@ -72,7 +72,7 @@ Each pair starts as a last carved to one foot. Leather is cut by hand and finish
 
 ---
 
-<!-- @meta{layout=collage, class=above, footer="above · collage above — Text above the photos instead of beside them."} -->
+<!-- @meta{collage, class=above, footer="above · collage above — Text above the photos instead of beside them."} -->
 
 `The atelier`
 
@@ -91,7 +91,7 @@ Each pair starts as a last carved to one foot. Leather is cut by hand and finish
 
 ---
 
-<!-- @meta{layout=collage, class=bleed, footer="bleed · collage bleed — The collage runs edge to edge. Each photo loses a share of its edges to fill the slide: about 4% on average, up to a sixth for an awkward mix."} -->
+<!-- @meta{collage, class=bleed, footer="bleed · collage bleed — The collage runs edge to edge. Each photo loses a share of its edges to fill the slide: about 4% on average, up to a sixth for an awkward mix."} -->
 
 `The atelier`
 
@@ -110,7 +110,7 @@ Each pair starts as a last carved to one foot. Leather is cut by hand and finish
 
 ---
 
-<!-- @meta{layout=collage, class=mirror, footer="mirror · collage mirror — Text on the other side."} -->
+<!-- @meta{collage, class=mirror, footer="mirror · collage mirror — Text on the other side."} -->
 
 `The atelier`
 
@@ -129,7 +129,7 @@ Each pair starts as a last carved to one foot. Leather is cut by hand and finish
 
 ---
 
-<!-- @meta{layout=collage, footer="Stress test · collage — Six photos of five different shapes, the ceiling."} -->
+<!-- @meta{collage, footer="Stress test · collage — Six photos of five different shapes, the ceiling."} -->
 <!-- @meta{stress-slide} -->
 
 `Six shapes, one frame`
@@ -150,7 +150,7 @@ Six is the ceiling: past it the photos get too small to read, and the layout fal
 
 ---
 
-<!-- @meta{layout=collage, class=dark, footer=Composition: dark · collage dark} -->
+<!-- @meta{collage, class=dark, footer=Composition: dark · collage dark} -->
 
 `The atelier`
 
@@ -169,7 +169,7 @@ Each pair starts as a last carved to one foot. Leather is cut by hand and finish
 
 ---
 
-<!-- @meta{layout=collage, class=compact, footer=Composition: compact · collage compact} -->
+<!-- @meta{collage, class=compact, footer=Composition: compact · collage compact} -->
 
 `The atelier`
 
@@ -188,7 +188,7 @@ Each pair starts as a last carved to one foot. Leather is cut by hand and finish
 
 ---
 
-<!-- @meta{layout=collage, class=accent, footer=Composition: accent · collage accent} -->
+<!-- @meta{collage, class=accent, footer=Composition: accent · collage accent} -->
 
 `The atelier`
 
@@ -207,7 +207,7 @@ Each pair starts as a last carved to one foot. Leather is cut by hand and finish
 
 ---
 
-<!-- @meta{layout=cards-grid, class=three claim-hero, footer=Anti-patterns · collage} -->
+<!-- @meta{cards-grid, class=three claim-hero, footer=Anti-patterns · collage} -->
 
 ## When NOT to reach for collage.
 
@@ -220,7 +220,7 @@ Each pair starts as a last carved to one foot. Leather is cut by hand and finish
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

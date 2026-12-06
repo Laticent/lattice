@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · word-cloud"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # word-cloud
 
@@ -15,7 +15,7 @@ Spiral-packed word cloud — items sized by weight.
 
 ---
 
-<!-- @meta{layout=word-cloud, footer=Default · word-cloud} -->
+<!-- @meta{word-cloud, footer=Default · word-cloud} -->
 
 ## Weight is meaning in a word cloud.
 
@@ -32,7 +32,7 @@ Spiral-packed word cloud — items sized by weight.
 
 ---
 
-<!-- @meta{layout=word-cloud, class=constellation, footer="constellation · word-cloud constellation — Words scattered like stars."} -->
+<!-- @meta{word-cloud, class=constellation, footer="constellation · word-cloud constellation — Words scattered like stars."} -->
 
 ## constellation scatters the words like stars.
 
@@ -46,7 +46,7 @@ Spiral-packed word cloud — items sized by weight.
 
 ---
 
-<!-- @meta{layout=word-cloud, class=dense, footer="dense · word-cloud dense — The cloud packed tight."} -->
+<!-- @meta{word-cloud, class=dense, footer="dense · word-cloud dense — The cloud packed tight."} -->
 
 ## dense packs the cloud tight.
 
@@ -69,7 +69,7 @@ Spiral-packed word cloud — items sized by weight.
 
 ---
 
-<!-- @meta{layout=word-cloud, class=gradient, footer="gradient · word-cloud gradient — Words colored along a scale."} -->
+<!-- @meta{word-cloud, class=gradient, footer="gradient · word-cloud gradient — Words colored along a scale."} -->
 
 ## gradient colors the words along a scale.
 
@@ -85,7 +85,7 @@ Spiral-packed word cloud — items sized by weight.
 
 ---
 
-<!-- @meta{layout=word-cloud, class=focal, footer="focal · word-cloud focal — One word crowned the center."} -->
+<!-- @meta{word-cloud, class=focal, footer="focal · word-cloud focal — One word crowned the center."} -->
 
 ## focal crowns one word the center.
 
@@ -98,7 +98,7 @@ Spiral-packed word cloud — items sized by weight.
 
 ---
 
-<!-- @meta{layout=word-cloud, class=dense, footer="Stress test · word-cloud — The densest cloud that still reads."} -->
+<!-- @meta{word-cloud, class=dense, footer="Stress test · word-cloud — The densest cloud that still reads."} -->
 <!-- @meta{stress-slide} -->
 
 ## Stress test — 20 terms, raw frequency counts, 512 down to 5.
@@ -127,7 +127,7 @@ Spiral-packed word cloud — items sized by weight.
 
 ---
 
-<!-- @meta{layout=word-cloud, class=dark, footer=Composition: dark · word-cloud dark} -->
+<!-- @meta{word-cloud, class=dark, footer=Composition: dark · word-cloud dark} -->
 
 ## Weight is meaning in a word cloud.
 
@@ -144,7 +144,7 @@ Spiral-packed word cloud — items sized by weight.
 
 ---
 
-<!-- @meta{layout=word-cloud, class=compact, footer=Composition: compact · word-cloud compact} -->
+<!-- @meta{word-cloud, class=compact, footer=Composition: compact · word-cloud compact} -->
 
 ## Weight is meaning in a word cloud.
 
@@ -161,7 +161,7 @@ Spiral-packed word cloud — items sized by weight.
 
 ---
 
-<!-- @meta{layout=word-cloud, class=accent, footer=Composition: accent · word-cloud accent} -->
+<!-- @meta{word-cloud, class=accent, footer=Composition: accent · word-cloud accent} -->
 
 ## Weight is meaning in a word cloud.
 
@@ -178,7 +178,7 @@ Spiral-packed word cloud — items sized by weight.
 
 ---
 
-<!-- @meta{layout=cards-grid, class=three claim-hero, footer=Anti-patterns · word-cloud} -->
+<!-- @meta{cards-grid, class=three claim-hero, footer=Anti-patterns · word-cloud} -->
 
 ## When NOT to reach for word-cloud.
 
@@ -191,7 +191,7 @@ Spiral-packed word cloud — items sized by weight.
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

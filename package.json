@@ -3,6 +3,7 @@
   "private": true,
   "description": "The Lattice repository root: scripts, devDependencies and workspaces. The engine publishes from packages/lattice/ as @laticent/lattice.",
   "workspaces": [
+    "docs/src/lib/anima",
     "docs/src/lib/cadenza",
     "docs/src/lib/calco",
     "docs/src/lib/cenno",

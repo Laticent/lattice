@@ -14,7 +14,7 @@ Use when the audience needs to see how a rule descends: what the statute says, h
 
 **Density** aim ~14 words per item; past ~22 it reads as a wall of text — one clause per tier.
 
-**By venue** (`venue:`, ~14 words each) it holds laptop ~5 · huddle ~4 · conference ~3 · hall ~2 items. At ~6 words each: 5 · 4 · 4 · 3. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lint:deck` warns first (`capacity-scale`), and the export's `OVERFLOW` line and the Studio's ring name it. Measured at a wide @size by `tools/calibrate-capacity.js`; see engineering/decisions/2026-09-25-font-scale-fit.md.
+**By venue** (`venue:`, ~14 words each) it holds laptop ~5 · huddle ~4 · conference ~3 · hall ~2 items. At ~6 words each: 5 · 4 · 4 · 3. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lattice lint` warns first (`capacity-scale`), and the export's `OVERFLOW` line and the Studio's ring name it. Measured at a wide @size by `tools/calibrate-capacity.js`; see engineering/decisions/2026-09-25-font-scale-fit.md.
 
 ### Slots
 
@@ -35,7 +35,7 @@ Use when the audience needs to see how a rule descends: what the statute says, h
 ### Common mistakes
 
 - **Reversing the order of the nested citation and gloss lines, or writing the citation as plain text instead of inline code.** The citation chip is matched by `li:first-child:has(> code:only-child)` — it must be the FIRST nested item and contain ONLY inline code; a citation written second, or as plain text, doesn't get the citation-chip treatment.
-- **A `trail` citation or tier label with a word longer than its column.** A trail column is the stage split by the tier count, so its limit is the longest WORD. A citation wraps at its spaces, after a hyphen and around a dash (`16 C.F.R.` / `Part 312`); a word between those cannot break. Four tiers hold a 26-character citation word at laptop, 23 at huddle, 17 at conference and 13 at hall, and a tier label two to four characters fewer (it is bold and tracked). A longer word widens its column, squeezes the others, and past their slack pushes the last column off the slide. `lint:deck` names it as `trail-budget`. Break the citation at a space, or use the default chain, whose body runs the full width.
+- **A `trail` citation or tier label with a word longer than its column.** A trail column is the stage split by the tier count, so its limit is the longest WORD. A citation wraps at its spaces, after a hyphen and around a dash (`16 C.F.R.` / `Part 312`); a word between those cannot break. Four tiers hold a 26-character citation word at laptop, 23 at huddle, 17 at conference and 13 at hall, and a tier label two to four characters fewer (it is bold and tracked). A longer word widens its column, squeezes the others, and past their slack pushes the last column off the slide. `lattice lint` names it as `trail-budget`. Break the citation at a space, or use the default chain, whose body runs the full width.
 
 ## When to use
 
@@ -52,7 +52,7 @@ Use when the audience needs to see how a rule descends: what the statute says, h
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=authority-chain} -->
+<!-- @meta{authority-chain} -->
 
 ## Rule name — the chain, tier by tier.
 
@@ -93,7 +93,7 @@ Use when the audience needs to see how a rule descends: what the statute says, h
 The chain forks.
 
 ```markdown
-<!-- @meta{layout=authority-chain, class=branching} -->
+<!-- @meta{authority-chain, class=branching} -->
 
 ## branching forks the chain where authority splits.
 
@@ -110,7 +110,7 @@ The chain forks.
 A breadcrumb walk.
 
 ```markdown
-<!-- @meta{layout=authority-chain, class=trail} -->
+<!-- @meta{authority-chain, class=trail} -->
 
 ## trail walks the chain as a breadcrumb.
 
@@ -133,7 +133,7 @@ A breadcrumb walk.
 Tiers weighted by force.
 
 ```markdown
-<!-- @meta{layout=authority-chain, class=pyramid} -->
+<!-- @meta{authority-chain, class=pyramid} -->
 
 ## pyramid weights the tiers by force.
 
@@ -156,7 +156,7 @@ Tiers weighted by force.
 Tiers grouped by actor.
 
 ```markdown
-<!-- @meta{layout=authority-chain, class=bracket} -->
+<!-- @meta{authority-chain, class=bracket} -->
 
 ## bracket groups the tiers by actor.
 

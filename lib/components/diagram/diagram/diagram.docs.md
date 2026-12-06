@@ -42,7 +42,7 @@ Use for relational or topological visuals — flowcharts, sequence diagrams, sta
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=diagram} -->
+<!-- @meta{diagram} -->
 
 ## How signals move from input to decision.
 

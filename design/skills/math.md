@@ -7,7 +7,7 @@ studio: true
 
 # Skill — Put math on a slide
 
-Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+Each slide opens with its record, `@meta{NAME}`, written inside an HTML comment.
 
 > Typeset an equation so the room reads what it establishes, with every symbol
 > defined on the slide and nothing set in ASCII.
@@ -43,12 +43,15 @@ letters, `x^2` typed as text, and a heading that reads "The formula".
 
 Math is two separate things that share a dollar sign:
 
-1. **The `math` plugin** (`lib/plugins/math/`) adds `$…$` (inline) and `$$…$$` (display)
+1. **The `math` plugin** (`lattice layouts docs plugin/math`) adds `$…$` (inline) and `$$…$$` (display)
    to **every** slide. KaTeX draws both at parse time, the same call on every surface,
    so the CLI's PDF, the HTML player, the Studio and the Playground agree. In Node,
-   KaTeX runs inside a sandbox (QuickJS compiled to WebAssembly, in
-   `lib/plugins/host-katex-wall.js`) with no file system or network.
-2. **The `math` slide class** (`lib/components/math/math/`) is a layout built around
+   KaTeX runs inside a sandbox (QuickJS compiled to WebAssembly) with no file system
+   or network.
+<!-- repo-only -->
+   The sandbox is `lib/plugins/host-katex-wall.js`.
+<!-- /repo-only -->
+2. **The `math` slide class** (`lattice layouts docs math`) is a layout built around
    that plugin. Its variants arrange an equation with what each audience expects next
    to it: a legend, the steps, a theorem card, a plot, an estimate with its interval.
 
@@ -87,15 +90,16 @@ can use is KaTeX's (<https://katex.org/docs/supported.html>).
 
 ## Where it lives
 
-- **Layout:** `lib/components/math/math/math.docs.md` — slots, variant rule, mistakes.
-- **Plugin:** `lib/plugins/math/math.docs.md` — syntax, failure behavior, styling.
-  The grammar is `lib/plugins/math/math.syntax.mjs`; KaTeX is vendored in
+- **Layout:** `lattice layouts docs math` — slots, variant rule, mistakes.
+- **Plugin:** `lattice layouts docs plugin/math` — syntax, failure behavior, styling.
+<!-- repo-only -->
+- **Plugin source:** the grammar is `lib/plugins/math/math.syntax.mjs`; KaTeX is vendored in
   `lib/plugins/math/vendor/`.
-- **Live examples:** `test/integration/baseline-decks/gallery.md` (search
-  `layout=math`), `lib/components/math/math/math.gallery.md`, and the demo decks
+- **Live examples:** `lib/components/math/math/math.gallery.md`, and the demo decks
   `examples/math-bare-equation.md`, `examples/math-split-structure.md`,
   `examples/math-form-frame.md`.
-- **Commands:** `npm run new:slide -- math`; `npm run lint:deck -- deck.md`;
+<!-- /repo-only -->
+- **Commands:** `lattice layouts skeleton math`; `lattice lint deck.md`;
   `npx @laticent/lattice deck.md deck.pdf`.
 
 ---
@@ -107,16 +111,20 @@ can use is KaTeX's (<https://katex.org/docs/supported.html>).
    `big-number` or a `math stats` slide, not a derivation). Keep the full form for an
    audience that will check it.
 2. **Write the heading** as the claim the equation supports.
-3. **Pick the variant** from the table above. Open
-   `lib/components/math/math/math.docs.md` and grep a live example (HARD RULE #6).
+3. **Pick the variant** from the table above. Read `lattice layouts docs math`.
+<!-- repo-only -->
+   Grep a live example (HARD RULE #6).
+<!-- /repo-only -->
 4. **Write the equation in TeX**, one display block. Long expressions are fine: on a
-   non-16:9 deck the plugin reflows a display equation at safe break points
-   (`lib/plugins/math/shared/tex-linebreak.js`).
+   non-16:9 deck the plugin reflows a display equation at safe break points.
+<!-- repo-only -->
+   The reflow is `lib/plugins/math/shared/tex-linebreak.js`.
+<!-- /repo-only -->
 5. **Write the legend.** One bullet per symbol, leading with the symbol in `$…$`
    exactly as the equation shows it, then an em dash and a plain definition.
 6. **Count against the venue.** The `math` layout holds about 7 legend lines at
    `laptop`, 6 at `huddle`, 3 at `conference` and 2 at `hall`. Past that,
-   `lint:deck` warns `capacity-scale` and the slide clips.
+   `lattice lint` warns `capacity-scale` and the slide clips.
 7. **Lint, render, look.** A TeX error renders the source in the theme's warning color
    on a tinted box. Find it by looking at every math slide.
 
@@ -127,7 +135,7 @@ can use is KaTeX's (<https://katex.org/docs/supported.html>).
 **Hero equation with a legend** (the default `math` layout):
 
 ```markdown
-<!-- @meta{layout=math} -->
+<!-- @meta{math} -->
 
 `Renewal pricing · OLS`
 
@@ -144,7 +152,7 @@ $$ \hat{p} = \beta_0 + \beta_1 \, \text{claims} + \beta_2 \, \text{tenure} $$
 **An estimate with its uncertainty:**
 
 ```markdown
-<!-- @meta{layout=math, class=stats} -->
+<!-- @meta{math, class=stats} -->
 
 `Claims effect · 2,418 accounts`
 
@@ -161,7 +169,7 @@ The effect is large and stable across regions, so the committee can price on it 
 **Inline math in prose** (no `math` layout needed):
 
 ```markdown
-<!-- @meta{layout=content} -->
+<!-- @meta{content} -->
 
 `Why the model stays linear`
 
@@ -213,7 +221,7 @@ an equation by hand: `\color{red}` sets a fixed color that ignores the palette.
 - [ ] No ASCII math, no `\(…\)` or `\[…\]`, no `\color`.
 - [ ] Prose `$` amounts stay text (no space after an opening `$` in real math).
 - [ ] Legend length fits the deck's `venue:`; no `capacity-scale` warning.
-- [ ] `npm run lint:deck -- deck.md` reports no errors or warnings.
+- [ ] `lattice lint deck.md` reports no errors or warnings.
 - [ ] Rendered and every math slide looked at: no TeX error boxes (TeX source in
       the warning color on a tinted box).
 
@@ -238,10 +246,12 @@ an equation by hand: `\color{red}` sets a fixed color that ignores the palette.
 
 ## Canonical sources
 
-- `lib/components/math/math/math.docs.md` — the `math` layout: slots, every variant,
+- `lattice layouts docs math` — the `math` layout: slots, every variant,
   the split behavior on non-16:9 decks.
-- `lib/plugins/math/math.docs.md` — the `$` syntax, KaTeX, failure behavior, styling.
+- `lattice layouts docs plugin/math` — the `$` syntax, KaTeX, failure behavior, styling.
+- The `deck` skill — where a math slide sits in the deck's arc.
+<!-- repo-only -->
 - `engineering/typography.md` §7 — KaTeX math rides the global font scale.
 - `engineering/science.md` — the display-equation reflow (`tex-linebreak.js`).
 - `design/editorial.md` — headings are complete sentences.
-- `design/skills/deck.md` — where a math slide sits in the deck's arc.
+<!-- /repo-only -->

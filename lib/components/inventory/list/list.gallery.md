@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · list"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # list
 
@@ -15,7 +15,7 @@ A list under a heading — plain pills, hairline takeaways (a `1.` list numbers 
 
 ---
 
-<!-- @meta{layout=list, footer=Default · list} -->
+<!-- @meta{list, footer=Default · list} -->
 
 ## The list states one point per line.
 
@@ -28,7 +28,7 @@ A list under a heading — plain pills, hairline takeaways (a `1.` list numbers 
 
 ---
 
-<!-- @meta{layout=list, class=takeaway, footer="takeaway · list takeaway — Ruled single lines for conclusions."} -->
+<!-- @meta{list, class=takeaway, footer="takeaway · list takeaway — Ruled single lines for conclusions."} -->
 
 ## takeaway boxes the list as findings.
 
@@ -40,7 +40,7 @@ A list under a heading — plain pills, hairline takeaways (a `1.` list numbers 
 
 ---
 
-<!-- @meta{layout=list, class=principles, footer="principles · list principles — Numbered declarations at display weight."} -->
+<!-- @meta{list, class=principles, footer="principles · list principles — Numbered declarations at display weight."} -->
 
 ## principles numbers the house rules.
 
@@ -52,7 +52,7 @@ A list under a heading — plain pills, hairline takeaways (a `1.` list numbers 
 
 ---
 
-<!-- @meta{layout=list, class=principles lettered, footer="lettered · list lettered — Letters replace the counters."} -->
+<!-- @meta{list, class=principles lettered, footer="lettered · list lettered — Letters replace the counters."} -->
 
 ## lettered counts the rules with letters.
 
@@ -63,7 +63,7 @@ A list under a heading — plain pills, hairline takeaways (a `1.` list numbers 
 
 ---
 
-<!-- @meta{layout=list, class=principles roman, footer="roman · list roman — Roman numerals replace counters."} -->
+<!-- @meta{list, class=principles roman, footer="roman · list roman — Roman numerals replace counters."} -->
 
 ## roman sets the rules in numerals.
 
@@ -74,7 +74,7 @@ A list under a heading — plain pills, hairline takeaways (a `1.` list numbers 
 
 ---
 
-<!-- @meta{layout=list, class=principles bullet, footer="bullet · list bullet — Dots replace the counters."} -->
+<!-- @meta{list, class=principles bullet, footer="bullet · list bullet — Dots replace the counters."} -->
 
 ## bullet strips the markers back to dots.
 
@@ -85,7 +85,7 @@ A list under a heading — plain pills, hairline takeaways (a `1.` list numbers 
 
 ---
 
-<!-- @meta{layout=list, footer="Stress test · list — Six lines at the hard ceiling."} -->
+<!-- @meta{list, footer="Stress test · list — Six lines at the hard ceiling."} -->
 <!-- @meta{stress-slide} -->
 
 ## Six lines is the most a list should carry.
@@ -100,7 +100,7 @@ A list under a heading — plain pills, hairline takeaways (a `1.` list numbers 
 
 ---
 
-<!-- @meta{layout=list, class=dark, footer=Composition: dark · list dark} -->
+<!-- @meta{list, class=dark, footer=Composition: dark · list dark} -->
 
 ## The list states one point per line.
 
@@ -113,7 +113,7 @@ A list under a heading — plain pills, hairline takeaways (a `1.` list numbers 
 
 ---
 
-<!-- @meta{layout=list, class=compact, footer=Composition: compact · list compact} -->
+<!-- @meta{list, class=compact, footer=Composition: compact · list compact} -->
 
 ## The list states one point per line.
 
@@ -126,7 +126,7 @@ A list under a heading — plain pills, hairline takeaways (a `1.` list numbers 
 
 ---
 
-<!-- @meta{layout=list, class=accent, footer=Composition: accent · list accent} -->
+<!-- @meta{list, class=accent, footer=Composition: accent · list accent} -->
 
 ## The list states one point per line.
 
@@ -139,7 +139,7 @@ A list under a heading — plain pills, hairline takeaways (a `1.` list numbers 
 
 ---
 
-<!-- @meta{layout=cards-grid, class=three claim-hero, footer=Anti-patterns · list} -->
+<!-- @meta{cards-grid, class=three claim-hero, footer=Anti-patterns · list} -->
 
 ## When NOT to reach for list.
 
@@ -152,7 +152,7 @@ A list under a heading — plain pills, hairline takeaways (a `1.` list numbers 
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

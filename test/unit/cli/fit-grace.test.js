@@ -11,9 +11,9 @@ describe('fit-grace: adding a claim to a slide', () => {
   // same shared reader and writes the claim as a record.
   test('a record at the slide\'s end carries its whole class plus the claim, from a record or a comment', () => {
     assert.equal(g.withClaim('<!-- @meta{layout=gantt} -->\n\n## T', 'claim-hero'),
-      '<!-- @meta{layout=gantt} -->\n\n## T\n\n<!-- @meta{layout=gantt, class=claim-hero} -->\n');
+      '<!-- @meta{layout=gantt} -->\n\n## T\n\n<!-- @meta{gantt, class=claim-hero} -->\n');
     assert.equal(g.withClaim('<!-- @meta{class=split-panel cat-8} -->\n\n## T', 'claim-quiet'),
-      '<!-- @meta{class=split-panel cat-8} -->\n\n## T\n\n<!-- @meta{layout=split-panel, class=cat-8 claim-quiet} -->\n');
+      '<!-- @meta{class=split-panel cat-8} -->\n\n## T\n\n<!-- @meta{split-panel, class=cat-8 claim-quiet} -->\n');
   });
   test('the record it adds is the class the slide renders with (the last class directive wins)', () => {
     const out = g.withClaim('<!-- @meta{layout=kpi, footer=F} -->\n\n## T', 'claim-hero');
@@ -27,7 +27,7 @@ describe('fit-grace: adding a claim to a slide', () => {
     assert.equal(g.hasSpotClass('## T'), false);
   });
   test('a record value that needs quoting is quoted, and reads back whole (checker on #3362, merge review)', () => {
-    assert.equal(g.classRecord(['kpi', 'a,b']), '<!-- @meta{layout=kpi, class="a,b"} -->');
+    assert.equal(g.classRecord(['kpi', 'a,b']), '<!-- @meta{kpi, class="a,b"} -->');
     assert.equal(g.classInForce(g.classRecord(['kpi', 'a,b', 'claim-hero'])), 'kpi a,b claim-hero');
   });
   test('a quoted value with `carry` in it is a spot class; a `_` in a class name is not; the retired bare form sets nothing', () => {

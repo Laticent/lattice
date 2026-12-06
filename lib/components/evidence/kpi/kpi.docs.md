@@ -14,7 +14,7 @@ Use for KPI dashboards with status framing — current value, target, trend, att
 
 **Density** aim ~8 words per item; past ~14 it reads as a wall of text — a metric label, not a sentence.
 
-**By venue** (`venue:`, ~8 words each) it holds laptop ~3 · huddle ~3 · conference ~3 · hall ~2 items. At ~6 words each: 3 · 3 · 3 · 2. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lint:deck` warns first (`capacity-scale`), and the export's `OVERFLOW` line and the Studio's ring name it. Measured at a wide @size by `tools/calibrate-capacity.js`; see engineering/decisions/2026-09-25-font-scale-fit.md.
+**By venue** (`venue:`, ~8 words each) it holds laptop ~3 · huddle ~3 · conference ~3 · hall ~2 items. At ~6 words each: 3 · 3 · 3 · 2. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lattice lint` warns first (`capacity-scale`), and the export's `OVERFLOW` line and the Studio's ring name it. Measured at a wide @size by `tools/calibrate-capacity.js`; see engineering/decisions/2026-09-25-font-scale-fit.md.
 
 ### Slots
 
@@ -55,7 +55,7 @@ Use for KPI dashboards with status framing — current value, target, trend, att
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=kpi} -->
+<!-- @meta{kpi} -->
 
 ## Revenue ahead of plan; margin and cash both expanded.
 
@@ -91,7 +91,7 @@ Use for KPI dashboards with status framing — current value, target, trend, att
 Flags the tile that misses.
 
 ```markdown
-<!-- @meta{layout=kpi, class=attention} -->
+<!-- @meta{kpi, class=attention} -->
 
 ## attention flags the tile that misses.
 
@@ -114,7 +114,7 @@ Flags the tile that misses.
 Reads the tiles against SLOs.
 
 ```markdown
-<!-- @meta{layout=kpi, class=ops} -->
+<!-- @meta{kpi, class=ops} -->
 
 `kpi ops`
 
@@ -139,7 +139,7 @@ Reads the tiles against SLOs.
 Tallies findings per framework.
 
 ```markdown
-<!-- @meta{layout=kpi, class=compliance} -->
+<!-- @meta{kpi, class=compliance} -->
 
 `kpi compliance`
 
@@ -161,7 +161,7 @@ Tallies findings per framework.
 Pairs each tile with its delta.
 
 ```markdown
-<!-- @meta{layout=kpi, class=trajectory} -->
+<!-- @meta{kpi, class=trajectory} -->
 
 `kpi trajectory`
 
@@ -183,7 +183,7 @@ Pairs each tile with its delta.
 One tile earns double width.
 
 ```markdown
-<!-- @meta{layout=kpi, class=lead} -->
+<!-- @meta{kpi, class=lead} -->
 
 ## lead gives one tile double width.
 

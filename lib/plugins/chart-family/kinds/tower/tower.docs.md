@@ -45,7 +45,7 @@ Use for a reinsurance or insurance tower — a catastrophe program, a casualty e
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=tower} -->
+<!-- @meta{tower} -->
 
 ## Who carries each layer of the program.
 

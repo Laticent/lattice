@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · piechart"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # piechart
 
@@ -15,7 +15,7 @@ Pie or donut chart with legend — proportional wedges.
 
 ---
 
-<!-- @meta{layout=piechart, footer=Default · piechart} -->
+<!-- @meta{piechart, footer=Default · piechart} -->
 
 `H1 2026 · 1,840 person-hours`
 
@@ -34,7 +34,7 @@ Nearly half went to producing decks; the deciding itself was the smallest slice.
 
 ---
 
-<!-- @meta{layout=piechart, class=donut, footer="donut · piechart donut — The center carries the total."} -->
+<!-- @meta{piechart, class=donut, footer="donut · piechart donut — The center carries the total."} -->
 
 `H1 2026 · 1,840 person-hours`
 
@@ -53,7 +53,7 @@ Refreshed weekly · figures from the time-tracking export
 
 ---
 
-<!-- @meta{layout=piechart, footer="Stress test · piechart — Eleven slices — the legend's limit."} -->
+<!-- @meta{piechart, footer="Stress test · piechart — Eleven slices — the legend's limit."} -->
 <!-- @meta{stress-slide} -->
 
 `FY2026 · 1,840 person-hours`
@@ -75,7 +75,7 @@ Refreshed weekly · figures from the time-tracking export
 
 ---
 
-<!-- @meta{layout=piechart, class=dark, footer=Composition: dark · piechart dark} -->
+<!-- @meta{piechart, class=dark, footer=Composition: dark · piechart dark} -->
 
 `H1 2026 · 1,840 person-hours`
 
@@ -94,7 +94,7 @@ Nearly half went to producing decks; the deciding itself was the smallest slice.
 
 ---
 
-<!-- @meta{layout=piechart, class=compact, footer=Composition: compact · piechart compact} -->
+<!-- @meta{piechart, class=compact, footer=Composition: compact · piechart compact} -->
 
 `H1 2026 · 1,840 person-hours`
 
@@ -113,7 +113,7 @@ Nearly half went to producing decks; the deciding itself was the smallest slice.
 
 ---
 
-<!-- @meta{layout=piechart, class=accent, footer=Composition: accent · piechart accent} -->
+<!-- @meta{piechart, class=accent, footer=Composition: accent · piechart accent} -->
 
 `H1 2026 · 1,840 person-hours`
 
@@ -132,7 +132,7 @@ Nearly half went to producing decks; the deciding itself was the smallest slice.
 
 ---
 
-<!-- @meta{layout=cards-grid, class=three claim-hero, footer=Anti-patterns · piechart} -->
+<!-- @meta{cards-grid, class=three claim-hero, footer=Anti-patterns · piechart} -->
 
 ## When NOT to reach for piechart.
 
@@ -145,7 +145,7 @@ Nearly half went to producing decks; the deciding itself was the smallest slice.
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

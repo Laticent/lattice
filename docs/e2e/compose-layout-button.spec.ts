@@ -86,11 +86,12 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko a layout that reads the te
 	await openDeck(page);
 	await pillButton(page).click();
 	await layoutRow(page, /^big-number/).click();
-	await expect.poll(() => deckSource(page)).toContain('<!-- @meta{layout=big-number} -->\n\n## By the numbers.');
+	await expect.poll(() => deckSource(page)).toContain('<!-- @meta{big-number} -->\n\n## By the numbers.');
 	expect(await deckSource(page)).toContain('   - components');
 	// The family stays the one the slide started with, so `stats` is still on offer to go back to.
 	await layoutRow(page, /^stats/).click();
-	await expect.poll(() => deckSource(page)).toContain('<!-- @meta{layout=stats} -->\n\n## By the numbers.');
+	// A new layout is written as its bare word (LFM §2.3); the Undo below restores the deck's own `layout=stats`.
+	await expect.poll(() => deckSource(page)).toContain('<!-- @meta{stats} -->\n\n## By the numbers.');
 	// A stats slide's text does not fit every layout, so the second list is there: a row in it asks before it replaces.
 	const first = freshRows(page).getByRole('button').first();
 	await expect(first).toBeVisible();
@@ -102,7 +103,7 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko a layout that reads the te
 	await menu(page).getByRole('button', { name: 'Replace text' }).click();
 	// Starting from an example writes the example's settings as one record, and only one: the skeleton's own record never
 	// rides into the body.
-	await expect.poll(() => deckSource(page)).toContain(`<!-- @meta{layout=${name}`);
+	await expect.poll(() => deckSource(page)).toContain(`<!-- @meta{${name}`);
 	const third = (await deckSource(page)).split(/\n---\n/).at(-1) ?? '';
 	expect(third.match(/<!--\s*(?:@meta\{|_class:)/g)).toHaveLength(1);
 	expect(await deckSource(page)).toContain('## By the numbers.');

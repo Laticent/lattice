@@ -101,7 +101,7 @@
       "selector": "p > code",
       "match": { "kind": "code-line" },
       "required": false,
-      "description": "OPTIONAL axis labels: ONE bracketed list in its own paragraph ABOVE the table — `` `[Wider reach, Deeper cognition]` ``. The first member names the column (reach) axis and renders centered above the grid; the second names the row (depth) axis and renders rotated along its left edge — except on a portrait, 9:16 or phone box, where it lies flat above the column title (and wraps if it is long), so the columns get the edge's width. Double quotes are optional and protect a comma inside a name — `[\"Reach, net\", Depth]` is two axes, and a stray `]` right after a quoted name closes the list early (`lint:deck` warns, `bracket-list-closed-early`). Direction arrows are GENERATED — write only the names. Omit the paragraph entirely and the grid renders with no axis labels. A paragraph that is not a bracketed list is an ordinary eyebrow/subtitle and is left alone."
+      "description": "OPTIONAL axis labels: ONE bracketed list in its own paragraph ABOVE the table — `` `[Wider reach, Deeper cognition]` ``. The first member names the column (reach) axis and renders centered above the grid; the second names the row (depth) axis and renders rotated along its left edge — except on a portrait, 9:16 or phone box, where it lies flat above the column title (and wraps if it is long), so the columns get the edge's width. Double quotes are optional and protect a comma inside a name — `[\"Reach, net\", Depth]` is two axes, and a stray `]` right after a quoted name closes the list early (`lattice lint` warns, `bracket-list-closed-early`). Direction arrows are GENERATED — write only the names. Omit the paragraph entirely and the grid renders with no axis labels. A paragraph that is not a bracketed list is an ordinary eyebrow/subtitle and is left alone."
     },
     "subtitle": {
       "selector": "h2 + p",
@@ -128,12 +128,12 @@
       "description": "Optional single trailing paragraph, doubling as the chart caption. It no longer has to say what the cell shapes mean — the key under the grid names them — so use it for the caveat the key cannot carry (how the placements were derived, what they are illustrative of). A leading `**bold**` run still renders as a filled swatch + label and a leading `*italic*` run as an outlined swatch + label, for a caption that wants to point at a specific cell; keep both in this ONE paragraph (a second trailing paragraph is not lifted into the caption)."
     }
   },
-  "skeleton": "<!-- @meta{layout=matrix-grid} -->\n\n## Where each level sits on two axes.\n\nYour position is the diagonal — depth and reach meet at one cell.\n\n`[Wider reach, Deeper cognition]`\n\n| Depth | Self | Team | Org |\n| ---------- | :--: | :--: | :-: |\n| Advanced   | [ ]  | [-]  | [x] Lead |\n| Proficient | [-]  | [x] Senior | [-] |\n| Beginner   | [x] Junior | [-]  | [ ]  |\n",
+  "skeleton": "<!-- @meta{matrix-grid} -->\n\n## Where each level sits on two axes.\n\nYour position is the diagonal — depth and reach meet at one cell.\n\n`[Wider reach, Deeper cognition]`\n\n| Depth | Self | Team | Org |\n| ---------- | :--: | :--: | :-: |\n| Advanced   | [ ]  | [-]  | [x] Lead |\n| Proficient | [-]  | [x] Senior | [-] |\n| Beginner   | [x] Junior | [-]  | [ ]  |\n",
   "anatomyBlock": "matrix-grid",
-  "sample": "<!-- @meta{layout=matrix-grid} -->\n\n## Your level is a cell, not a rung.\n\nYour title is the diagonal — the same verb at a wider reach is a different level.\n\n`[Wider reach, Deeper cognition]`\n\n| Verb | Self | Team | Org | Field |\n| ---------- | :--: | :--: | :--: | :---: |\n| Create     | [ ]  | [-]  | [-]  | [x] Distinguished |\n| Evaluate   | [ ]  | [-]  | [x] Principal | [-] |\n| Analyze    | [ ]  | [-]  | [x] Staff | [-] |\n| Apply      | [-]  | [x] Senior | [-] | [ ] |\n| Understand | [x] Mid | [-] | [ ] | [ ] |\n| Remember   | [x] Junior | [-] | [ ] | [ ] |\n\nIllustrative — placements vary by company.\n",
+  "sample": "<!-- @meta{matrix-grid} -->\n\n## Your level is a cell, not a rung.\n\nYour title is the diagonal — the same verb at a wider reach is a different level.\n\n`[Wider reach, Deeper cognition]`\n\n| Verb | Self | Team | Org | Field |\n| ---------- | :--: | :--: | :--: | :---: |\n| Create     | [ ]  | [-]  | [-]  | [x] Distinguished |\n| Evaluate   | [ ]  | [-]  | [x] Principal | [-] |\n| Analyze    | [ ]  | [-]  | [x] Staff | [-] |\n| Apply      | [-]  | [x] Senior | [-] | [ ] |\n| Understand | [x] Mid | [-] | [ ] | [ ] |\n| Remember   | [x] Junior | [-] | [ ] | [ ] |\n\nIllustrative — placements vary by company.\n",
   "stressDoc": {
     "summary": "Six categories by five scope columns.",
-    "sample": "<!-- @meta{layout=matrix-grid} -->\n\n## Six categories by five columns is the grid's practical ceiling.\n\n`[Wider reach, Deeper cognition]`\n\n| Discipline | Self | Pair | Team | Org | Field |\n| --- | :--: | :--: | :--: | :--: | :--: |\n| Vision    | [ ] | [ ] | [-] | [-] | [x] Chief |\n| Strategy  | [ ] | [-] | [-] | [x] VP | [-] |\n| Execution | [ ] | [-] | [x] Director | [-] | [ ] |\n| Delivery  | [-] | [x] Manager | [-] | [ ] | [ ] |\n| Craft     | [x] Senior | [-] | [ ] | [ ] | [ ] |\n| Basics    | [x] Associate | [ ] | [ ] | [ ] | [ ] |\n"
+    "sample": "<!-- @meta{matrix-grid} -->\n\n## Six categories by five columns is the grid's practical ceiling.\n\n`[Wider reach, Deeper cognition]`\n\n| Discipline | Self | Pair | Team | Org | Field |\n| --- | :--: | :--: | :--: | :--: | :--: |\n| Vision    | [ ] | [ ] | [-] | [-] | [x] Chief |\n| Strategy  | [ ] | [-] | [-] | [x] VP | [-] |\n| Execution | [ ] | [-] | [x] Director | [-] | [ ] |\n| Delivery  | [-] | [x] Manager | [-] | [ ] | [ ] |\n| Craft     | [x] Senior | [-] | [ ] | [ ] | [ ] |\n| Basics    | [x] Associate | [ ] | [ ] | [ ] | [ ] |\n"
   },
   "whenToUse": [
     {
@@ -192,7 +192,7 @@
     },
     {
       "mistake": "Keying `[x]` in a label set.",
-      "fix": "`[x]` is deliberately not keyable: a filled cell's own trailing text IS its label (`[x] Senior`), so the shape has no general name and a key row reading 'filled' would repeat on every slide what the cell already says better. Key `[-]` and `[ ]`, the two shapes a reader genuinely cannot infer. `lint:deck` says this back to you, quoting the manifest's own reason."
+      "fix": "`[x]` is deliberately not keyable: a filled cell's own trailing text IS its label (`[x] Senior`), so the shape has no general name and a key row reading 'filled' would repeat on every slide what the cell already says better. Key `[-]` and `[ ]`, the two shapes a reader genuinely cannot infer. `lattice lint` says this back to you, quoting the manifest's own reason."
     },
     {
       "mistake": "Writing the label set ABOVE the table, where the axis lives.",
@@ -278,7 +278,7 @@
       }
     }
   },
-  "venueProbe": "<!-- @meta{layout=matrix-grid} -->\n\n## Your level is a cell, not a rung.\n\n`[Wider reach, Deeper cognition]`\n\n| Verb | Self | Team | Org | Field |\n| ---------- | :--: | :--: | :--: | :---: |\n| Apply      | [-]  | [x] Senior | [-] | [ ] |\n| Understand | [x] Mid | [-] | [ ] | [ ] |\n",
+  "venueProbe": "<!-- @meta{matrix-grid} -->\n\n## Your level is a cell, not a rung.\n\n`[Wider reach, Deeper cognition]`\n\n| Verb | Self | Team | Org | Field |\n| ---------- | :--: | :--: | :--: | :---: |\n| Apply      | [-]  | [x] Senior | [-] | [ ] |\n| Understand | [x] Mid | [-] | [ ] | [ ] |\n",
   "inlineReads": [
     {
       "selector": "p > strong",

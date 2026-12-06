@@ -8,7 +8,7 @@ import { TestRunner } from 'vitest';
  * running: its next `user.click`, `findBy…`, `render(…)` or `finally { cleanup() }` lands on the page the NEXT test just
  * rendered. jsdom gives every test in a file one shared `document`, so the next test fails on a page it never touched:
  * an empty body, or a button it never clicked. On a loaded machine one slow test turned into a run of these
- * (2026-11-22, followups.d/3367-p1-unit-tests-time-out-under-load.md: about ten of 109 failures under load were this).
+ * (2026-11-22, engineering/decisions/2026-12-06-studio-unit-tests-under-load.md: about ten of 109 failures under load were this).
  *
  * vitest.setup.ts claims each test attempt in `beforeEach`: a fresh token becomes the owner of everything the attempt
  * starts, and is marked live. `onTestFinished` marks it finished, after every `afterEach` and every `beforeEach`

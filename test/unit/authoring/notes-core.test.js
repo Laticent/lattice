@@ -373,9 +373,9 @@ describe('notes-core: malformed input is linear (no ReDoS)', () => {
 });
 
 describe('notes-core: known comment-collection deltas vs marp-core', () => {
-  // These are documented in spec/LFM-1.0.md §3.5 as explicitly NOT guaranteed
-  // identical across parsers — they depend on comment *segmentation*, not the
-  // note boundary. These tests lock notes-core's current behavior so a future
+  // These are not guaranteed identical across parsers: they depend on comment
+  // *segmentation*, not the note boundary (LFM 1.0 §2.4 specifies only the note
+  // itself). These tests lock notes-core's current behavior so a future
   // change to it is a conscious decision, not a silent drift.
   test('adjacent comments with no blank line are both collected', () => {
     // marp-core collects only the first here; the HTML scan sees both.

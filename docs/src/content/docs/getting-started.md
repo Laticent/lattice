@@ -1,10 +1,11 @@
 ---
 title: Getting started
-description: Install the Lattice toolchain, render the gallery deck, and build your first deck.
+description: Start in the Studio, or install the command line to render decks on your own machine.
 ---
 
-The quickest first look is the [playground](/playground/) — the full
-engine, in your browser, nothing to install. To render locally you need
+The quickest way in is the [Studio](/studio/): write a deck in your
+browser, with no account and nothing to install. This page is for
+rendering decks on your own machine or in a build. To render locally you need
 **Node 22.17 or newer**; `npm install` pulls in everything else, including a
 headless Chromium for rendering. You won't need an account or any
 configuration.
@@ -42,8 +43,8 @@ npx lattice test/integration/baseline-decks/gallery.md gallery.png    # → gall
 ## Render your own deck
 
 A deck is a Markdown file with a small front-matter block selecting a
-palette. Each slide is separated by `---`, and a `@meta{layout=…}` record picks the layout. You
-write the record inside an HTML comment: `<!-- @meta{layout=…} -->`.
+palette. Each slide is separated by `---`, and a `@meta{NAME}` record picks the layout by its name. You
+write the record inside an HTML comment: `<!-- @meta{NAME} -->`.
 
 ```markdown
 ---
@@ -51,7 +52,7 @@ theme: indaco
 pagination: true
 ---
 
-<!-- @meta{layout=title} -->
+<!-- @meta{title} -->
 
 # From Signal to Strategy
 
@@ -61,7 +62,7 @@ A decision framework for product leaders.
 
 ---
 
-<!-- @meta{layout=big-number} -->
+<!-- @meta{big-number} -->
 
 - 38%
   - of pipeline stalls trace to a single approval step.

@@ -69,8 +69,10 @@ test.describe('hero walkthrough @webkit-phone @crosswidth', () => {
 		// The end of the story: the assistant's headline shows, the first draft's does not.
 		// Opacity, not visibility: the two headlines stack in one box and swap by opacity.
 		const opacity = (sel: string) => page.locator(`#wt-hero ${sel}`).evaluate((el) => getComputedStyle(el).opacity);
-		expect(await opacity('.wt-t2')).toBe('1');
-		expect(await opacity('.wt-t1')).toBe('0');
+		// Both copies swap: the editor's headline and the slide's (Apply changes the words you wrote).
+		const all = (sel: string) => page.locator(`#wt-hero ${sel}`).evaluateAll((els) => els.map((el) => getComputedStyle(el).opacity));
+		expect(await all('.wt-t2')).toEqual(['1', '1']);
+		expect(await all('.wt-t1')).toEqual(['0', '0']);
 		// At rest the desk shows, not the room, and the scene line is Wednesday's.
 		for (const sel of ['.wt-stage', '.wt-you', '.wt-them', '.wt-tag', '.wt-chat', '.wt-ln2']) expect(await opacity(sel), sel).toBe('0');
 		expect(await opacity('.wt-ln1')).toBe('1');

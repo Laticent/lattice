@@ -45,12 +45,12 @@
       "description": "Attribution line below the quote."
     }
   },
-  "skeleton": "<!-- @meta{layout=quote} -->\n\n> The quoted sentence sits here, kept short enough to read in one breath.\n\n— Person, Role\n",
+  "skeleton": "<!-- @meta{quote} -->\n\n> The quoted sentence sits here, kept short enough to read in one breath.\n\n— Person, Role\n",
   "anatomyBlock": "quote-canvas",
-  "sample": "<!-- @meta{layout=quote} -->\n\n> A quotation earns the whole slide, or it does not belong on one.\n\n— the quote layout, stating its own rule\n",
+  "sample": "<!-- @meta{quote} -->\n\n> A quotation earns the whole slide, or it does not belong on one.\n\n— the quote layout, stating its own rule\n",
   "stressDoc": {
     "summary": "Forty words; the type steps down once.",
-    "sample": "<!-- @meta{layout=quote, class=venue-laptop} -->\n\n> This is the longest quotation the layout will treat kindly: about forty words, three lines at the reduced scale, enough for one complete thought with a turn in the middle — and not one clause more than a listener can hold.\n\n— quote · stress, at the forty-word ceiling\n"
+    "sample": "<!-- @meta{quote, class=venue-laptop} -->\n\n> This is the longest quotation the layout will treat kindly: about forty words, three lines at the reduced scale, enough for one complete thought with a turn in the middle — and not one clause more than a listener can hold.\n\n— quote · stress, at the forty-word ceiling\n"
   },
   "whenToUse": [
     {
@@ -103,7 +103,7 @@
       "mistake": "Splitting the quotation across two paragraphs inside the blockquote.",
       "fix": "The blockquote's opening/closing smart-quote glyphs decorate the blockquote as a whole, once — two paragraphs inside it both render at full quotation size with no visual distinction, instead of the single continuous quotation the layout expects."
     },
-    {"mistake": "The attribution written over two paragraphs: the name, then the role on its own line.", "fix": "Since 2026-11-20 the first paragraph after the quotation is the attribution and the second is the slide's below-note, so a role line on its own renders as a note (`lint:deck` warns: `quote-note`). Put the role on the attribution line, `— Jane Doe, Head of Product`; write a second paragraph only when it is a note."}
+    {"mistake": "The attribution written over two paragraphs: the name, then the role on its own line.", "fix": "Since 2026-11-20 the first paragraph after the quotation is the attribution and the second is the slide's below-note, so a role line on its own renders as a note (`lattice lint` warns: `quote-note`). Put the role on the attribution line, `— Jane Doe, Head of Product`; write a second paragraph only when it is a note."}
   ],
   "showcase": {
     "featured": true
@@ -112,7 +112,7 @@
     "bare": {
       "label": "bare",
       "summary": "No card, no quotation marks — a plain display-scale line.",
-      "sample": "<!-- @meta{layout=quote, class=bare} -->\n\n> The difference between a senior engineer and a staff engineer isn't what they ship — it's how they think about what to ship.\n\n*The question this framework answers*\n"
+      "sample": "<!-- @meta{quote, class=bare} -->\n\n> The difference between a senior engineer and a staff engineer isn't what they ship — it's how they think about what to ship.\n\n*The question this framework answers*\n"
     }
   },
   "specimenVoice": true,

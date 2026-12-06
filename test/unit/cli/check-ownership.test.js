@@ -1109,29 +1109,36 @@ describe('check-ownership', () => {
     });
 
     test('the gate bites: an `@layer … {` wrapper in a CSS-authoring skill is flagged', () => {
-      // Drive the REAL gate, not just its regex: temporarily poison chart-component.md
-      // on disk, confirm checkSkillFreshness populates `errors` for it, then restore in
-      // a finally. checkSkillFreshness reads SKILLS_DIR directly and exports no pure
-      // predicate, so a faithful "the gate bites" test must exercise the file loop.
-      const target = path.join(ROOT, 'design', 'skills', 'chart-component.md');
-      const original = fs.readFileSync(target, 'utf8');
-      for (const wrapper of ['@layer components { section.x { color: red } }', '@layer { section.x { color: red } }']) {
-        try {
+      // Drive the REAL gate, not just its regex, on a COPY of design/skills: poison the copy's
+      // chart-component.md and confirm checkSkillFreshness flags it. Poisoning the real file
+      // raced every test process that reads the skills (writeFileSync truncates first, so a
+      // concurrent reader saw an empty file: "chart-component.md: no front matter", #32).
+      const real = path.join(ROOT, 'design', 'skills');
+      const realFile = path.join(real, 'chart-component.md');
+      const before = { bytes: fs.readFileSync(realFile), mtime: fs.statSync(realFile).mtimeMs };
+      const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'skills-'));
+      try {
+        fs.cpSync(real, copy, { recursive: true });
+        const target = path.join(copy, 'chart-component.md');
+        const original = fs.readFileSync(target, 'utf8');
+        const clean = [];
+        checkSkillFreshness(clean, copy);
+        assert.deepEqual(clean, [], `the unpoisoned copy is clean:\n${clean.join('\n')}`);
+        for (const wrapper of ['@layer components { section.x { color: red } }', '@layer { section.x { color: red } }']) {
           fs.writeFileSync(target, `${original}\n\n\`\`\`css\n${wrapper}\n\`\`\`\n`);
           const errors = [];
-          checkSkillFreshness(errors);
+          checkSkillFreshness(errors, copy);
           assert.ok(
             errors.some((e) => e.includes('chart-component.md') && /@layer/.test(e)),
             `poisoning chart-component.md with "${wrapper}" must make checkSkillFreshness flag it; got:\n${errors.join('\n')}`,
           );
-        } finally {
-          fs.writeFileSync(target, original);
         }
+      } finally {
+        fs.rmSync(copy, { recursive: true, force: true });
       }
-      // The restored tree is clean again (guards against a botched restore).
-      const errors = [];
-      checkSkillFreshness(errors);
-      assert.deepEqual(errors, [], errors.join('\n'));
+      // The real skill was never written: same bytes, same modification time.
+      assert.ok(fs.readFileSync(realFile).equals(before.bytes), 'the real chart-component.md changed');
+      assert.equal(fs.statSync(realFile).mtimeMs, before.mtime, 'the real chart-component.md was rewritten');
     });
   });
 

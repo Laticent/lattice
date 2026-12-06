@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · waterfall"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # waterfall
 
@@ -15,7 +15,7 @@ A bridge from one total to another through signed contributions, each bar starti
 
 ---
 
-<!-- @meta{layout=waterfall, footer=Default · waterfall} -->
+<!-- @meta{waterfall, footer=Default · waterfall} -->
 
 `FY26 plan · actual`
 
@@ -33,7 +33,7 @@ A bridge from one total to another through signed contributions, each bar starti
 
 ---
 
-<!-- @meta{layout=waterfall, class=zoom, footer="zoom · waterfall zoom — Re-bases the axis on the walk; the tear marks the clipped anchors."} -->
+<!-- @meta{waterfall, class=zoom, footer="zoom · waterfall zoom — Re-bases the axis on the walk; the tear marks the clipped anchors."} -->
 
 `FY26 · cash`
 
@@ -49,7 +49,7 @@ A bridge from one total to another through signed contributions, each bar starti
 
 ---
 
-<!-- @meta{layout=waterfall, class=lower-is-better, footer="lower-is-better · waterfall lower-is-better — For walks where a rise is bad news: a rise wears the fail hue."} -->
+<!-- @meta{waterfall, class=lower-is-better, footer="lower-is-better · waterfall lower-is-better — For walks where a rise is bad news: a rise wears the fail hue."} -->
 
 `Combined ratio · %`
 
@@ -65,7 +65,7 @@ A bridge from one total to another through signed contributions, each bar starti
 
 ---
 
-<!-- @meta{layout=waterfall, footer="Stress test · waterfall — A subtotal mid-walk, a step below zero and back, and a level authored as a negative."} -->
+<!-- @meta{waterfall, footer="Stress test · waterfall — A subtotal mid-walk, a step below zero and back, and a level authored as a negative."} -->
 <!-- @meta{stress-slide} -->
 
 ## The quarter we went negative and came back.
@@ -82,7 +82,7 @@ A bridge from one total to another through signed contributions, each bar starti
 
 ---
 
-<!-- @meta{layout=waterfall, class=dark, footer=Composition: dark · waterfall dark} -->
+<!-- @meta{waterfall, class=dark, footer=Composition: dark · waterfall dark} -->
 
 `FY26 plan · actual`
 
@@ -100,7 +100,7 @@ A bridge from one total to another through signed contributions, each bar starti
 
 ---
 
-<!-- @meta{layout=waterfall, class=compact, footer=Composition: compact · waterfall compact} -->
+<!-- @meta{waterfall, class=compact, footer=Composition: compact · waterfall compact} -->
 
 `FY26 plan · actual`
 
@@ -118,7 +118,7 @@ A bridge from one total to another through signed contributions, each bar starti
 
 ---
 
-<!-- @meta{layout=waterfall, class=accent, footer=Composition: accent · waterfall accent} -->
+<!-- @meta{waterfall, class=accent, footer=Composition: accent · waterfall accent} -->
 
 `FY26 plan · actual`
 
@@ -136,7 +136,7 @@ A bridge from one total to another through signed contributions, each bar starti
 
 ---
 
-<!-- @meta{layout=cards-grid, class=claim-hero, footer=Anti-patterns · waterfall · 1 of 2} -->
+<!-- @meta{cards-grid, class=claim-hero, footer=Anti-patterns · waterfall · 1 of 2} -->
 
 ## When NOT to reach for waterfall.
 
@@ -147,7 +147,7 @@ A bridge from one total to another through signed contributions, each bar starti
 
 ---
 
-<!-- @meta{layout=cards-grid, class=claim-hero, footer=Anti-patterns · waterfall · 2 of 2} -->
+<!-- @meta{cards-grid, class=claim-hero, footer=Anti-patterns · waterfall · 2 of 2} -->
 
 ## When NOT to reach for waterfall.
 
@@ -158,7 +158,7 @@ A bridge from one total to another through signed contributions, each bar starti
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

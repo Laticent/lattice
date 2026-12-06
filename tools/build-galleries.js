@@ -52,7 +52,7 @@ const THEMES = ['light', 'dark'];
 // is left untouched. Other tokens (palette names, layout-specific
 // modifiers) are preserved verbatim.
 //
-// A slide whose class is a record (`<!-- @meta{layout=title, class=silent} -->`, what the generators write since the
+// A slide whose class is a record (`<!-- @meta{title, class=silent} -->`, what the generators write since the
 // clean break, record note §15) gets `dark` in that record's class. A record that sets no class (the generator's
 // `<!-- @meta{footer=…} -->` under a sample's old class comment) is left alone: a class there would override the
 // comment's.

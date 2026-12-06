@@ -127,18 +127,18 @@ cloud service is a role icon, the service's name, and a color:
 ```
 
 Write a vendor name as an icon (`^{s3}`, `icon=lambda`) and the span stays code, and
-`lint:deck` names the role icon to use: "`s3` is a service, not an icon — use the role icon
+`lattice lint` names the role icon to use: "`s3` is a service, not an icon — use the role icon
 `bucket` and put s3 in the text beside it". The table of about 100 service names is
 `lib/plugins/_icons-source/coaching.json`.
 
 ## What stays literal
 
 A span that opens with `^{` and does not read stays code, and nothing is guessed: an unknown
-name, a repeated or unknown word, `c13`. `lint:deck` warns (`icon-literal`) with the reason and,
+name, a repeated or unknown word, `c13`. `lattice lint` warns (`icon-literal`) with the reason and,
 for a typo, the nearest names. `\^{database}` shows the notation itself. A regex anchor
 (`` `^foo` ``) is not an icon: only `^{` followed by a word opens one.
 
-An alias and its icon are one icon written two ways, so `lint:deck` asks a deck to pick one
+An alias and its icon are one icon written two ways, so `lattice lint` asks a deck to pick one
 (`mixed-spelling`): `^{db}` among three `^{database}` gets a warning and a one-click fix.
 
 ## The set

@@ -54,7 +54,7 @@ const editorBuilt = () => document.querySelector('.cm-editor') !== null;
 
 // THE BACKSTOP NEVER FIRES IN THIS FILE. `first-slide` also releases its gate on a real 6 s timer from module load, so
 // on a loaded machine the clock, not the code, decided these cases: the backstop built the phone editor "before the
-// first slide", and the desktop editor raced a window shorter than it (HARD RULE #32, followups.d/3367-p1 G4). With the
+// first slide", and the desktop editor raced a window shorter than it (HARD RULE #32, engineering/decisions/2026-12-06-studio-unit-tests-under-load.md, G4). With the
 // backstop's timer dropped, only `markFirstSlideShown()` opens the gate, so a held editor stays held for good and every
 // check below reads the gate, not the time. The filter matches the backstop's delay AND its caller, because other
 // Studio timers also use 6 s.

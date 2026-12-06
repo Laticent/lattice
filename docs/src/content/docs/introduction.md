@@ -1,6 +1,6 @@
 ---
 title: What is Lattice?
-description: Lattice turns plain Markdown into polished, repeatable, version-controlled slide decks.
+description: Write what you mean, like a memo. Lattice designs each slide, and every deck your team sends matches.
 ---
 
 You have been on the receiving end of slide decks where every slide is
@@ -13,28 +13,29 @@ before the meeting.
 
 **Lattice is what you build when you want to stop that from happening.**
 
-The author writes the deck as a plain text file in Markdown — the same
-format GitHub READMEs use. For each slide, the author picks one of the
-named components ("split panel", "verdict grid", "big number"). The
-engine assembles the slide using those components and a shared color
-palette. Every deck comes out of the same frame, so every deck reads
-like one team made it.
+You write the deck the way you write a memo: a headline and the points
+under it, one slide at a time. For each slide you pick a layout ("split
+panel", "verdict grid", "big number"), and Lattice sets it in your team's
+colors and type. Every deck comes out of the same frame, so every deck
+reads like one team made it.
 
-**Lattice is to slide decks what Markdown was to writing on the web.** A simple text source that produces something
-polished, repeatable, and easy to change.
+Start in the [Studio](/studio/). It runs in your browser, with no account
+and nothing to install, and it exports PowerPoint and PDF. Underneath, a
+deck is a plain text file in Markdown, the format GitHub READMEs use, so
+the same deck also builds from a terminal and lives in version control.
 
 ## See it first
 
-The repository ships with a gallery deck that shows every component
-the engine knows, and this site serves the rendered PDF at
-[/gallery.pdf](/gallery.pdf). That is the answer to "what does this
-actually produce?" For an interactive tour of every component —
+For a finished deck, open the [board update](/examples/board-update.pdf):
+twelve pages a board would read. For every layout the engine knows,
+open the gallery at [/gallery.pdf](/gallery.pdf). Together they answer
+"what does this actually produce?" For an interactive tour of every component —
 themable in any palette — see the [component reference](/components/).
 
 ## What you get
 
-- **A text file in, a polished PDF out.** No dragging, no nudging, no
-  alignment guides.
+- **Words in, a finished deck out.** No dragging, no nudging, no
+  alignment guides. Export a PDF, a PowerPoint or a web page.
 - **One palette, every deck.** The brand colors live in one file.
   Change them once; every deck picks them up on the next build.
 - **Themed diagrams.** Flowcharts and other diagrams render with the
@@ -42,14 +43,14 @@ themable in any palette — see the [component reference](/components/).
 - **Version control.** A deck is text. A normal `git diff` shows what
   changed between revisions, the way it does for code.
 - **Accessibility built in.** Contrast is WCAG AA across every component.
-- **No service, no account, no telemetry.** Lattice runs on your
-  laptop or in your build system. Fully offline-capable.
+- **No account, no telemetry.** Lattice runs in your browser tab, on
+  your laptop or in your build system. Fully offline-capable.
 
 ## A native vocabulary for every field
 
-The components aren't generic boxes. You write plain Markdown — a list, a
-table, a fenced code block, an inline `$x$` — and Lattice renders it in
-the notation your discipline already uses:
+The components aren't generic boxes. You write a list, a table, a block
+of code or an inline equation, and Lattice renders it in the notation
+your discipline already uses:
 
 - **Mathematicians, quants, and ML researchers** — KaTeX equations with
   Definition / Theorem / Proof cards, derivation chains that justify
@@ -65,7 +66,7 @@ the notation your discipline already uses:
   word-cloud components that turn numbers into an argument.
 
 More than seventy components in all — and you reach every one of them with
-the same Markdown, never a new tool to learn.
+the same plain text, never a new tool to learn.
 
 ## What changes for…
 
@@ -88,9 +89,9 @@ credentials, reads no network, and holds no data. It's open source
 (AGPL-3.0), and everyday use is obligation-free: the license governs
 redistributing or serving the engine itself, not rendering decks with
 it — the files it produces are yours outright.
-The output is a standard PDF. No lock-in: if your organization ever
-moves away from Lattice, every deck it produced still opens in any
-PDF reader.
+The output is a standard PDF or PowerPoint. No lock-in: if your
+organization ever moves away from Lattice, every deck it produced still
+opens in any PDF reader.
 
 ## What it isn't
 
@@ -103,8 +104,12 @@ you need stagecraft. Use Lattice when the deck has to *read* as well as
 it *presents* — board memos, briefing books, regulatory submissions,
 anything that gets emailed and stands on its own.
 
-## Two ways to use it
+## Three ways to use it
 
+- **In your browser.** The [Studio](/studio/) is the first way in:
+  write, pick layouts, present and export, with no sign-up. Your decks
+  stay in that browser, on that device
+  ([where are my decks kept?](/faq/#where-are-my-decks-kept)).
 - **From a terminal.** Install Node.js, write Markdown, run one
   command, get a PDF. See [Getting started](/getting-started/).
 - **From a desktop app.** **Laticent** is the editor application
@@ -113,8 +118,9 @@ anything that gets emailed and stands on its own.
 
 ## Where to go next
 
-- [Get started](/getting-started/) — install the toolchain and render
-  your first deck.
+- [Open the Studio](/studio/) — write your first deck in the browser.
+- [Get started](/getting-started/) — install the command line and render
+  a deck on your machine.
 - [Author decks](/guides/authoring/) — the component catalog and authoring
   contract.
 - [Browse components](/components/) — every component,

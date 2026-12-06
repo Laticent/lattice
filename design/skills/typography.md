@@ -7,7 +7,7 @@ studio: true
 
 # Skill — Set and check type
 
-Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+Each slide opens with its record, `@meta{NAME}`, written inside an HTML comment.
 
 > Give every run of text the size of its role, the face of a curated set and a line length a
 > reader can hold, then prove the page reads in the right order.
@@ -18,9 +18,11 @@ before you write CSS that sets a `font-size`, a `font-family` or a `max-width` o
 **You'll produce** front-matter choices (`typography:`, `venue:`), slide edits, or component CSS
 bound to `--fs-*` tokens, plus a render you have looked at.
 
+<!-- repo-only -->
 The model in one screen is `design/typography.md`. The ideas and their numbers are
 `design/type-concepts.md`. The binding contract is `engineering/typography.md`. Open those by section
 when this file isn't enough.
+<!-- /repo-only -->
 
 ---
 
@@ -30,7 +32,10 @@ A 10/10 page of type:
 
 - **Has one reading size.** Rows, cells and card bodies all read at `--fs-body`.
 - **Reads in order.** Blur it, and the title, then the body, then the labels still rank. Each ranked
-  pair is at least 1.1× apart in prominence (`design/type-concepts.md` §Hierarchy).
+  pair is at least 1.1× apart in prominence.
+<!-- repo-only -->
+  The rule is `design/type-concepts.md` §Hierarchy.
+<!-- /repo-only -->
 - **Keeps its steps.** Levels a reader compares (chrome to body, body to heading) sit at least 1.25×
   apart in x-height, not in px.
 - **Keeps content out of the frame.** Content and chrome that share a slide differ on at least two
@@ -53,7 +58,7 @@ A 10/10 page of type:
    | `festival` | Fraunces over Inter | culture, nonprofit, donor decks |
 
    A `preset:` may already carry a set (`editorial` carries `editorial`, `brand` carries `condensed`).
-   Full reference: `lib/base/base.registers.docs.md` § `typography:`.
+   Full reference: `lattice layouts docs registers` § `typography:`.
 3. **Pick the venue from the room**, not the screen:
 
    | `venue:` | Who is watching | Type step |
@@ -64,9 +69,9 @@ A 10/10 page of type:
    | `hall` | 50 or more people, a stage screen | 1.5× |
    | `phone` · `tablet` | a handheld screen (the default on square and portrait) | set by shape |
 
-   Every role scales together. A bigger venue fits fewer rows, and `lint:deck` reports the overflow.
-4. **Render and look.** `npm run preview`, then `SendUserFile`. Lint with
-   `npm run lint:deck -- <file>`.
+   Every role scales together. A bigger venue fits fewer rows, and `lattice lint` reports the overflow.
+4. **Render and look.** `lattice deck.md deck.png` (one PNG per slide), then open the images and look.
+   Lint with `lattice lint <file>`.
 
 Example front matter and slide:
 
@@ -77,7 +82,7 @@ typography: editorial
 venue: conference
 ---
 
-<!-- @meta{layout=content} -->
+<!-- @meta{content} -->
 `Finance`
 ## Revenue doubled in two quarters
 
@@ -93,7 +98,7 @@ The eyebrow (`` `Finance` ``) speaks the heading face's italic. The `##` gets `-
 | Symptom | Concept | Fix |
 |---|---|---|
 | Text overflows | — | Cut or split the slide. Never use `--fs-meta` or `--fs-body-compact` to fit prose. |
-| Two sizes of reading text on one deck | Role | Every row and cell reads at `--fs-body`. `npm run audit:reading-size` lists each component's role. |
+| Two sizes of reading text on one deck | Role | Every row and cell reads at `--fs-body`. |
 | A label reads as part of the footer | Collision | Content near chrome must change face, case or ink. The eyebrow already does. |
 | The title doesn't pull | Tension | Check the heading-to-body step in x-height (target 1.8×). A larger set heading (`condensed`) opens it. |
 | A label floats between two things | Proximity | Keep the label-to-heading gap at most a quarter of the gap above it. |
@@ -101,18 +106,28 @@ The eyebrow (`` `Finance` ``) speaks the heading face's italic. The `##` gets `-
 | Numbers in a column don't line up | Voice | Data text needs tabular figures. Chart text already uses `tabular-nums lining-nums`. |
 | Symbols render in a system font | — | The symbols fallback covers arrows and math. CJK falls back to the system font, and the lint warns about it. |
 
+<!-- repo-only -->
+For two sizes of reading text, `npm run audit:reading-size` lists each component's role.
+<!-- /repo-only -->
+
 ## Recipe: writing component CSS
 
-1. **Bind every `font-size` to a role token.** Reading text uses `var(--fs-body)`. A raw `cqi` font
-   size fails `test/unit/tokens/fs-cqi-guard.test.js`. The exceptions are a floored `cqi`
+1. **Bind every `font-size` to a role token.** Reading text uses `var(--fs-body)`.
+<!-- repo-only -->
+   A raw `cqi` font size fails `test/unit/tokens/fs-cqi-guard.test.js`. The exceptions are a floored `cqi`
    (`max()` or `clamp()`) or an entry in that test's `SANCTIONED` list, each with its reason
    (`engineering/typography.md` §4).
+<!-- /repo-only -->
 2. **Take faces from tokens:** `var(--font-display)`, `var(--font-body)`, and for chart text
    `var(--chart-text-face)` and `var(--chart-figure-face)`. Never name a family. The set re-points them.
-3. **Write a measure in `em`.** Never cap a line in `cqi` (`engineering/typography.md` §8). Use
+3. **Write a measure in `em`.** Never cap a line in `cqi`. Use
    `text-wrap: balance` on any heading that can wrap.
+<!-- repo-only -->
+   The measure rule is `engineering/typography.md` §8.
+<!-- /repo-only -->
 4. **Don't style chrome.** The header, footer and page number belong to the frame. A component never
    restyles them.
+<!-- repo-only -->
 5. **Check it.** `node tools/type-voice-audit.mjs --theme <t> --mode <m> --typography <set>` prints
    every role's face, size and contrast, and every collision. Run it in both modes. Then run
    `npm test`.
@@ -129,6 +144,7 @@ The eyebrow (`` `Finance` ``) speaks the heading face's italic. The `##` gets `-
 
 `npm run audit:reading-size` lists every component's reading role at every venue. It is an audit and
 never fails.
+<!-- /repo-only -->
 
 ## Finish
 

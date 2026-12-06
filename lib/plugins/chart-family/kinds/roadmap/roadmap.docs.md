@@ -14,7 +14,7 @@ Use to show what ships in each phase across multiple parallel workstreams. Cells
 
 **Capacity** ~4 columns (over 5 overflows) — past that, split across slides. Columns INCLUDING the leading workstream label column, so 4 = three phases. Past four phases the landscape grid crushes; at portrait the horizons cards paginate instead (one card per page since #2016 — the four-page budget it used to name is gone).
 
-**By venue** (`venue:`, ~12 words each) it holds laptop ~5 · huddle ~5 · conference ~5 · hall ~5 columns. No venue goes past the Capacity max of 5, which holds in every room. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lint:deck` warns first (`capacity-scale`), and the export's `OVERFLOW` line and the Studio's ring name it. Measured at a wide @size by `tools/calibrate-capacity.js`; see engineering/decisions/2026-09-25-font-scale-fit.md.
+**By venue** (`venue:`, ~12 words each) it holds laptop ~5 · huddle ~5 · conference ~5 · hall ~5 columns. No venue goes past the Capacity max of 5, which holds in every room. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lattice lint` warns first (`capacity-scale`), and the export's `OVERFLOW` line and the Studio's ring name it. Measured at a wide @size by `tools/calibrate-capacity.js`; see engineering/decisions/2026-09-25-font-scale-fit.md.
 
 ### Slots
 
@@ -36,7 +36,7 @@ Use to show what ships in each phase across multiple parallel workstreams. Cells
 
 - **Writing the deliverable text before the state marker in a cell.** Each cell must LEAD with the state marker (`[x] Shipped item`), not follow it — a marker placed after the text isn't recognized as the cell's state.
 - **Keying a label set on the state NAME rather than the marker.** `[{shipped, Enacted}]` binds to nothing and the row is dropped. A key is the marker exactly as a cell spells it — `[x]`, `[-]`, `[!]`, `[?]`, `[ ]`, `[/]` — brackets included. The brackets are load-bearing: a bare space key collapses to empty under the parser's whitespace tidy and would take the `[ ]` row with it.
-- **Naming a state the grid does not carry.** A key row for a marker no cell uses would point at nothing, so it is dropped. `lint:deck` names the key when that happens — the rendered key is not the place to discover it.
+- **Naming a state the grid does not carry.** A key row for a marker no cell uses would point at nothing, so it is dropped. `lattice lint` names the key when that happens — the rendered key is not the place to discover it.
 
 ### Data shape
 
@@ -46,7 +46,7 @@ Use to show what ships in each phase across multiple parallel workstreams. Cells
 
 - **Phased delivery across workstreams.** When the question is what each team ships in each phase. Workstreams down the side, phases across the top, deliverables in the cells — the whole plan reads in one glance.
 - **State markers are the second channel.** Every cell can lead with `[x]` shipped, `[-]` in flight, `[!]` missed, `[?]` uncertain, `[ ]` planned, or `[/]` out of scope. The audience sees both 'what' and 'how it's going' without a separate status slide. A status key is emitted automatically below the grid for the markers present (suppressed only on the `status` variant, which already labels every cell).
-- **The key's words are a DEFAULT, not a fixed vocabulary.** 'Shipped' is right for a product plan and wrong for a legislative one. Write a label set above the grid — `` `[{[x], Enacted}, {[-], In committee}]` `` — and those states are renamed; the ones you do not name keep theirs. The key is the MARKER you already type in a cell, brackets included. The defaults are declared in this manifest's `labelSet`, which is also what `lint:deck` checks your keys against, so a key that would be dropped is reported before you render.
+- **The key's words are a DEFAULT, not a fixed vocabulary.** 'Shipped' is right for a product plan and wrong for a legislative one. Write a label set above the grid — `` `[{[x], Enacted}, {[-], In committee}]` `` — and those states are renamed; the ones you do not name keep theirs. The key is the MARKER you already type in a cell, brackets included. The defaults are declared in this manifest's `labelSet`, which is also what `lattice lint` checks your keys against, so a key that would be dropped is reported before you render.
 - **Phase headers carry meta pills.** Append `` `Q2 2026` `` to a phase header and the renderer anchors a meta pill on the right of the column. Use it for date, owner, or status tags that frame the phase.
 
 ## When NOT to use
@@ -58,7 +58,7 @@ Use to show what ships in each phase across multiple parallel workstreams. Cells
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=roadmap} -->
+<!-- @meta{roadmap} -->
 
 ## What ships in each phase, by workstream.
 
@@ -94,7 +94,7 @@ The key under the grid names each marker the cells carry.
 Bets spread across three horizons.
 
 ```markdown
-<!-- @meta{layout=roadmap, class=horizons} -->
+<!-- @meta{roadmap, class=horizons} -->
 
 `Three-horizon planning`
 
@@ -111,7 +111,7 @@ Bets spread across three horizons.
 Delivery state at a glance.
 
 ```markdown
-<!-- @meta{layout=roadmap, class=status} -->
+<!-- @meta{roadmap, class=status} -->
 
 `Layout · roadmap status`
 
@@ -129,7 +129,7 @@ Delivery state at a glance.
 One track per team.
 
 ```markdown
-<!-- @meta{layout=roadmap, class=swimlane} -->
+<!-- @meta{roadmap, class=swimlane} -->
 
 `Layout · roadmap swimlane`
 
@@ -147,7 +147,7 @@ One track per team.
 The dated path, pinned.
 
 ```markdown
-<!-- @meta{layout=roadmap, class=milestones} -->
+<!-- @meta{roadmap, class=milestones} -->
 
 `Layout · roadmap milestones`
 

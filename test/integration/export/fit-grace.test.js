@@ -87,7 +87,7 @@ describe('fit-grace answers the export, not a render the author never got', { sk
       const p = plan(`${FM}${GANTT.replace('<!-- @meta{layout=gantt} -->', running)}\n`);
       assert.deepEqual(p.clipped, [1]);
       assert.equal(p.perSlide[0].claim, 'claim-hero');
-      assert.equal(p.perSlide[0].write, '<!-- @meta{layout=gantt, class=claim-hero} -->');
+      assert.equal(p.perSlide[0].write, '<!-- @meta{gantt, class=claim-hero} -->');
     });
   }
   test('a slide written in the old `_class:` spelling is read, and its claim fits', () => {

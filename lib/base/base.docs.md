@@ -65,7 +65,7 @@ See `engineering/decisions/2026-10-28-fit-everywhere-model.md` §13.
 
 On the live surfaces (Studio, Playground, Present), **`chart-anima`** brings a rendered chart to life — a funnel's bands build in top-to-bottom (its labels follow, the worst drop-off emphasizes); a pie fades in as a whole disc. Model-free: the motion is derived from the chart's own marks, no LLM.
 
-- **Opt-in.** Add `chart-anima` to a slide (`<!-- @meta{layout=funnel, class=chart-anima} -->`, `<!-- @meta{layout=piechart, class=chart-anima} -->`) or deck-wide via `class: chart-anima` in the front matter. A section with the class but no animatable chart is a safe no-op.
+- **Opt-in.** Add `chart-anima` to a slide (`<!-- @meta{funnel, class=chart-anima} -->`, `<!-- @meta{piechart, class=chart-anima} -->`) or deck-wide via `class: chart-anima` in the front matter. A section with the class but no animatable chart is a safe no-op.
 - **Preview-only, export byte-identical.** The motion plays only on the live surfaces; the exported **PDF / PPTX / HTML show the finished chart still** (unchanged from a chart without the modifier).
 - **Accessibility for free — but NOT a playback control.** An animated chart runs through the same host as an Anima `scene`, and pauses off-screen. It does **not** get the corner pause / play / replay control: the chart path passes `chrome: false` deliberately (a one-shot play-on-enter), so there is no control to show. A viewer whose system asks for `prefers-reduced-motion` sees the **finished chart, still** — the live host mounts it settled rather than playing a reduced build. Bound the policy per slide/deck with `data-scene-motion` (`still` / `legible`).
 - **Funnel + pie today.** The remaining SVG charts (quadrant, radar, map) follow as each gets its choreography defaults and a real-surface check; the gradient-fill plumbing they share is now fixed (their `url(#…)` fills would namespace the same way), though not yet verified on those charts.
@@ -79,7 +79,7 @@ the way you write a slide, one heading level down. The slide keeps its one eyebr
 subtitle, Key Insight, below-note, header, footer and page number; only the body splits.
 
 ```markdown
-<!-- @meta{layout=columns, class=ratio-60-40} -->
+<!-- @meta{columns, class=ratio-60-40} -->
 
 `Q3 review`
 ## Services outgrew licenses for the first time.
@@ -102,16 +102,16 @@ subtitle, Key Insight, below-note, header, footer and page number; only the body
 
 | A slide | A pane |
 |---|---|
-| `<!-- @meta{layout=bar} -->` names its component | `<!-- @meta{pane=bar} -->` names its component |
+| `<!-- @meta{bar} -->` names its component | `<!-- @meta{pane=bar} -->` names its component |
 | `##` is its title | `###` is its title, set as a label (small tracked capitals) |
 | an eyebrow pill above the `##`, a subtitle pill below it | a subtitle pill below the `###`; no eyebrow (the title is already the label) |
 | names nothing → `content` | names nothing → `content` |
 
-- **The layout goes in `layout=`:** `columns` (side by side) or `rows` (stacked), with an optional
-  ratio in `class=`, 25–75 in 5% steps (default 50/50): `layout=columns, class=ratio-40-60`,
-  `layout=rows, class=ratio-35-65`. The ratio
+- **The layout is the record's bare word:** `columns` (side by side) or `rows` (stacked), with an optional
+  ratio in `class=`, 25–75 in 5% steps (default 50/50): `@meta{columns, class=ratio-40-60}`,
+  `@meta{rows, class=ratio-35-65}` (`layout=columns` is the long form). The ratio
   is a class word like any other, so it takes a dash, never a slash: `60/40` is not a valid CSS
-  class name, sets no ratio, and `lint:deck` gives the rewrite. They are components
+  class name, sets no ratio, and `lattice lint` gives the rewrite. They are components
   like any other (`lib/components/layout/`), of a special kind: a HOST, whose body is two other
   components (manifest `hosts: panes`). The ratio and `no-spine` are its modifiers; other words
   in the same `class=` (`dark`) apply to the slide as they always do. A second component named
@@ -122,7 +122,7 @@ subtitle, Key Insight, below-note, header, footer and page number; only the body
   `content` pane — the quick outline form:
 
   ```markdown
-  <!-- @meta{layout=columns} -->
+  <!-- @meta{columns} -->
 
   ## The migration halved support tickets.
 
@@ -146,19 +146,19 @@ subtitle, Key Insight, below-note, header, footer and page number; only the body
   ("Revenue by line", "Findings by vendor"). Keep it short: a label reads best at five words or
   fewer. A pane shows one label, so an eyebrow pill written above
   its `###` joins it: `` `Shortlist` `` over `### Cleared` renders "Shortlist · Cleared", and
-  `lint:deck` suggests writing it that way. Side by side, the two titles share a row, so both
+  `lattice lint` suggests writing it that way. Side by side, the two titles share a row, so both
   bodies start on one line even when one title wraps.
   `no-title` hides it from the eye and keeps it in the document, for screen readers, the Read
   view and the outline: `<!-- @meta{pane=image no-title} -->`.
 - **A pane brings only its component's content.** A `>` Key Insight or a `— ` note that closes
   a pane — the trailing run, where you write a conclusion — is the slide's, set below both panes.
   A `>` in the middle of a pane is a quotation, part of that pane's argument, and stays. Two Key
-  Insights on one slide crowd it, and `lint:deck` says so (`pane-insight`). A component that uses
+  Insights on one slide crowd it, and `lattice lint` says so (`pane-insight`). A component that uses
   the element itself (a `quote`'s attribution, a chart's caption) keeps it, and so does a pane
   that is nothing but a quote and its `— ` attribution.
 - A **spine** marks the seam between the panes: the same accent rule, fading at both ends,
   that separates a chart from its key. It turns horizontal when the panes stack. Add
-  `no-spine` to drop it (`<!-- @meta{layout=columns, class=no-spine} -->`) — a photo pane's own edge
+  `no-spine` to drop it (`<!-- @meta{columns, class=no-spine} -->`) — a photo pane's own edge
   usually separates it already.
 - **Which component can go in a pane, and at what share, is measured.** Each manifest's `pane`
   field records the least share it reads at side by side and stacked (`dist/docs/components.json`
@@ -167,13 +167,13 @@ subtitle, Key Insight, below-note, header, footer and page number; only the body
 - **A pairing that does not fit is never drawn.** If both panes fit the other direction at the same
   shares, the slide re-orients (side by side becomes stacked, or the reverse). If not, it splits
   into one slide per pane — each an ordinary slide of its component under the same title, the
-  Key Insight and note closing the last. `lint:deck` tells you which (`pane-arrange`).
+  Key Insight and note closing the last. `lattice lint` tells you which (`pane-arrange`).
 - **Each pane has a budget.** Write a pane's content tighter than a whole slide's — about half the
   words per item. At that density a `list` pane holds 6 items side by side and 4 in a stacked band,
   a `table` 7 rows at 65%, a `bar` chart 8 bars. A narrower pane holds proportionally fewer, and so
   does a pane with a visible title, by the share of the pane its title takes (about 9% side by
   side, a fifth of a stacked 50/50 band).
-- `lint:deck` names each problem before you render: `pane-arrange` (the slide will re-orient or
+- `lattice lint` names each problem before you render: `pane-arrange` (the slide will re-orient or
   split), `pane-overflow` (past the budget), `pane-crowd` (past the comfortable count),
   `pane-layout` (a ratio off the grid, a third pane, fewer than two, a modifier the component does
   not know, a deck-wide `class: columns`), `pane-title` (a pill above a pane title) and
@@ -185,7 +185,7 @@ subtitle, Key Insight, below-note, header, footer and page number; only the body
   an ordinary slide (auto-splitting as that slide would), the pane's own title and subtitle at
   the top of the page; the Key Insight and note close the last page. The slide's own
   record fields (`class=`, `footer=`, …) reach every page wherever you wrote them, and its
-  `layout=` does not: each page is its pane's. The same markdown reads side by side
+  layout does not: each page is its pane's. The same markdown reads side by side
   at 16:9 and one-per-slide on a phone.
 - **`align:` works in a pane** as on a slide: a card row or list in a pane sits at the top,
   middle or bottom, spreads or fills as the deck's `align:` or the slide's `@meta{class=align-*}`
@@ -198,7 +198,7 @@ subtitle, Key Insight, below-note, header, footer and page number; only the body
   pane has room; a radar scales into its pane as it would on a slide.
 - **The old pane comments are not read.** The engine no longer reads `<!-- _pane: … -->`,
   `<!-- pane: list -->` or `<!-- panes: 40/60 -->`: each is a lint error
-  (`legacy-directive-comment`), and `lattice migrate meta` or `lint:deck --fix` rewrites the deck
+  (`legacy-directive-comment`), and `lattice migrate meta` or `lattice lint --fix` rewrites the deck
   as `@meta` records.
 
 Known limits while it is experimental: a Mermaid diagram scales into its pane, so it draws small
@@ -343,7 +343,7 @@ and tints it:
 
 A bare trailing `` `code` `` is plain inline code in every layout. Until 2026-10 a trailing code span was promoted to
 a pill by its position (the "universal pill rule"); that rule, its `pill-tag` transformer and the per-component copies
-of its chrome are gone. `lint:deck` warns `bare-row-pill` where a component used to draw a pill from a bare span and
+of its chrome are gone. `lattice lint` warns `bare-row-pill` where a component used to draw a pill from a bare span and
 names the spelling to write. A label with a comma needs quotes, `` `{"Dana Whitfield, VP Sales"}` ``.
 
 **One exception: `collage` reads the trailing span as photo hints.** On a `collage` slide a
@@ -373,7 +373,7 @@ below the card content. Use it to surface the one takeaway the
 audience should remember from a card-grid slide.
 
 ```markdown
-<!-- @meta{layout=cards-grid} -->
+<!-- @meta{cards-grid} -->
 
 ## The framework has four components.
 
@@ -393,7 +393,7 @@ audience should remember from a card-grid slide.
 renders the callout unless it declares `coda: { claims: ["blockquote"] }` in its
 manifest. Thirteen do. **The four anchors — `title`, `closing`, `divider`, `topic` —
 take no coda at all**: they open and close the argument, and a takeaway belongs on the
-content slide it sums up (owner, 2026-11-20); `lint:deck` flags a `>` written on one.
+content slide it sums up (owner, 2026-11-20); `lattice lint` flags a `>` written on one.
 Six more because a blockquote IS part of the layout: `quote` (the quotation),
 `math` (a display equation), `redline` (the old and new passages), and the three QR
 posters, `contact`, `wifi` and `gift-card`, whose card fills the stage. Three more
@@ -412,7 +412,7 @@ into it. The figure itself never splits, and a chart's own caption stays with it
 footer line, if it has one, moves to that closing page too. A deck that does not measure
 (`fit: heal`, `trim` or `report`), a `fit-report` slide, and the Studio's Present and slide
 overview keep the insight under the figure, and the chart is drawn for the room beside it. A
-16:9 slide never splits, so it is unchanged. `lint:deck`'s `verbose-key-insight` still asks
+16:9 slide never splits, so it is unchanged. `lattice lint`'s `verbose-key-insight` still asks
 for about 18 words.
 
 Don't derive the answer from that paragraph — read `authoring.blocks` in
@@ -434,7 +434,7 @@ hairline rule. Use for caveats, footnotes, or qualifications that
 shouldn't get card weight.
 
 ```markdown
-<!-- @meta{layout=cards-grid} -->
+<!-- @meta{cards-grid} -->
 
 ## …
 
@@ -512,7 +512,7 @@ turns that conclusion into a footnote — muted, hairline-ruled, and pushed to t
 stage floor. `no-note` keeps the trailing paragraph as body copy.
 
 ```markdown
-<!-- @meta{layout=content, class=no-note} -->
+<!-- @meta{content, class=no-note} -->
 
 ## What we decided.
 
@@ -529,7 +529,7 @@ the drawn warning triangle (`--shape-warning`) beside the label, both painted in
 the theme's warn token.
 
 ```markdown
-<!-- @meta{layout=list, class=note-warn} -->
+<!-- @meta{list, class=note-warn} -->
 
 ## Adoption, as reported in June.
 
@@ -568,7 +568,7 @@ from a below-note: lighter visual weight, lower information density, signals
 "this is a footnote, not a continuation of the argument."
 
 ```markdown
-<!-- @meta{layout=cards-grid} -->
+<!-- @meta{cards-grid} -->
 
 ## Slide heading.
 
@@ -680,7 +680,7 @@ instead of a counter. The card body fills from the top; no first line
 is consumed by a label.
 
 ```markdown
-<!-- @meta{layout=compare-prose, class=transition} -->
+<!-- @meta{compare-prose, class=transition} -->
 
 ## Decisions used to require a quarterly re-litigation.
 
@@ -709,7 +709,7 @@ reads the whole sentence; `--fix` keeps the bold word as the tag and nests the
 rest as the first body line. The same holds on every layout whose item lead is its title, value or term
 (cards, ledgers, `kpi`, `inventory`, `glossary`, `citation-card`, `math
 matrix`): titles come from nesting (`- Title` / `  - body`) or from a
-heading, never from bold. `lint:deck` flags a bold lead there
+heading, never from bold. `lattice lint` flags a bold lead there
 (`bold-lead`) and `--fix` rewrites it (W3 of
 `engineering/decisions/2026-11-19-deterministic-authoring-audit.md`).
 
@@ -732,7 +732,7 @@ heading, never from bold. `lint:deck` flags a bold lead there
   into a full-width header strip:
 
   ```markdown
-  <!-- @meta{layout=decision, class=card-tag-band} -->
+  <!-- @meta{decision, class=card-tag-band} -->
   ```
 
   The card becomes a vertical column-flex: tag fits its content height
@@ -754,7 +754,7 @@ heading, never from bold. `lint:deck` flags a bold lead there
 
 Every layout answers one question the same way: **does the marker you type mean anything here?**
 The component's manifest declares the answer (`lists`), and the engine enforces it before the
-layout sees the slide (`lib/core/list-contract.js`), so the docs, the render and `lint:deck` agree.
+layout sees the slide (`lib/core/list-contract.js`), so the docs, the render and `lattice lint` agree.
 
 | Contract | Layouts | `1.` | `-` |
 |---|---|---|---|
@@ -771,7 +771,7 @@ Each layout reads as many list levels as it was designed for: the item, then its
 line (a card's text, a KPI's detail, a step's body), and on a few layouts one level more (a kanban
 card's tag line, a flowchart connection inside a group). The contract covers exactly those levels.
 
-**A list shape the layout was not designed for gets a warning, not a look.** `lint:deck` and the
+**A list shape the layout was not designed for gets a warning, not a look.** `lattice lint` and the
 Studio report `list-depth-unsupported` for:
 
 - **a list nested deeper than the layout reads**, such as a sublist under an `agenda` section;
@@ -786,7 +786,7 @@ A deck-wide `class:` in front matter counts like a slide's own: `class: steps` m
 `split-panel` slide a numbered-tags layout.
 
 ```markdown
-<!-- @meta{layout=cards-grid} -->
+<!-- @meta{cards-grid} -->
 
 ## Signal Intake produces three outputs.
 
@@ -875,7 +875,7 @@ DISTINCT shape, not just a distinct hue — still parses in grayscale and for a
 color-blind reader.
 
 ```markdown
-<!-- @meta{layout=table, class=state-cells} -->
+<!-- @meta{table, class=state-cells} -->
 
 ## Where each tool actually lands.
 
@@ -907,7 +907,7 @@ table, and it only reaches the slide body's own top level:
 | a table inside `split-panel`, `split-compare`, `compare-code` or `image` | it lands in a side frame, not the slide body's top level |
 | a table a chart transform generated | it is wrapped in a `<figure>`, and belongs to the chart |
 
-**Reach for `<!-- @meta{layout=table} -->` when the table IS the slide.** It is this
+**Reach for `<!-- @meta{table} -->` when the table IS the slide.** It is this
 same treatment — it adds no table CSS at all — plus the things a manifest can
 declare and a bare table cannot: a row capacity budget, autosplit, the portrait
 card reshape, the `row`/`col`/`cell` focus axes, and the first-column row-label
@@ -1028,7 +1028,7 @@ rail) > the layout's default. The list, one row per switch, is the docs page
 [Switches](/reference/switches/) (`docs/src/content/docs/reference/switches.md`);
 the table and the rule are `lib/core/switches.mjs`. The old spellings
 (`callout-off`, `spectrum-on`, `row-label`, `finish-none`, …) were retired outright,
-and `lint:deck` rewrites each one.
+and `lattice lint` rewrites each one.
 
 ## Common modifiers
 
@@ -1047,7 +1047,7 @@ same layout structure works on either canvas. The dark bookend layouts
 (`title`, `divider`, `closing`) include `dark` in their default chrome.
 
 ```markdown
-<!-- @meta{layout=content, class=dark} -->
+<!-- @meta{content, class=dark} -->
 ```
 
 ### `light`
@@ -1065,7 +1065,7 @@ coexist. Light is already the default canvas, so `light` is only meaningful as a
 *override* of a darker context.
 
 ```markdown
-<!-- @meta{layout=content, class=light} -->
+<!-- @meta{content, class=light} -->
 ```
 
 > **Universal:** `claim-quiet` / `claim-hero` let content claim the stage on
@@ -1088,8 +1088,8 @@ ignore it.
 | `compare-prose` | left and right cards swap; chosen/decision read from the left. |
 
 ```markdown
-<!-- @meta{layout=image, class=mirror} -->
-<!-- @meta{layout=compare-prose, class=mirror chosen} -->
+<!-- @meta{image, class=mirror} -->
+<!-- @meta{compare-prose, class=mirror chosen} -->
 ```
 
 `image left` is preserved as a deprecated alias for `image mirror`.
@@ -1146,8 +1146,8 @@ frame. `review-core.js` warns one line earlier on the dark divider
 proxy for line count, so wide-set text can clip without it firing).
 
 ```markdown
-<!-- @meta{layout=divider, class=numbered} -->       → stamps "01", then "02", …
-<!-- @meta{layout=divider, class=light numbered} --> → same series, no restart
+<!-- @meta{divider, class=numbered} -->       → stamps "01", then "02", …
+<!-- @meta{divider, class=light numbered} --> → same series, no restart
 ```
 
 The number is stamped as `data-lat-section` by `lib/core/section-index.js` and read
@@ -1171,7 +1171,7 @@ by their eyebrow instead. If a slide needs a visible footer, it cannot also be
 **A heading is required, and the count advances either way.** The numeral rides
 the heading's pseudo, so a numbered divider with no heading paints nothing — but
 it still increments the series, so the next divider reads one higher. A deck
-that does this silently skips a number; `lint:deck` does not catch it.
+that does this silently skips a number; `lattice lint` does not catch it.
 
 The numeral rides the slide HEADING's `::after`, so a `numbered` slide needs
 its heading — the required slot here anyway. It deliberately does NOT ride
@@ -1189,7 +1189,7 @@ should read uninterrupted, or to omit chrome from a single section
 break.
 
 ```markdown
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 ```
 
 Equivalent to `no-header no-footer no-pagination no-progress`, in one
@@ -1258,7 +1258,7 @@ drawing: sketch     # deck-wide rendering mode — propagates to every slide
 ---
 ```
 
-Or per slide: `<!-- @meta{layout=cards-grid, class=sketch} -->`.
+Or per slide: `<!-- @meta{cards-grid, class=sketch} -->`.
 
 ### Front-matter registers — moved
 
@@ -1355,7 +1355,7 @@ token for that).
 Scope works like every other class: a slide's `@meta{class=…}` scopes it to one slide, front-matter `class:` to the whole deck.
 
 ```markdown
-<!-- @meta{layout=cards-grid, class=scale-xl} -->
+<!-- @meta{cards-grid, class=scale-xl} -->
 ```
 
 ```yaml
@@ -1385,12 +1385,12 @@ closing do), so an anchor needs no token. The title also drops the running heade
 (`"chrome": { "header": false }`, stamped as `no-header`; `with-header` brings it
 back). Why each anchor keeps or drops each band:
 `engineering/decisions/2026-11-08-anchor-chrome.md`. The class wins over the manifest, and the
-manifest wins over the deck. A `paginate` key in a slide's record does nothing, and `lint:deck` says what to write instead. The
+manifest wins over the deck. A `paginate` key in a slide's record does nothing, and `lattice lint` says what to write instead. The
 old `<!-- paginate: -->` and `<!-- _paginate: -->` comments are not read at all: each is a lint error.
 
 ```markdown
-<!-- @meta{layout=content, class=no-pagination} -->
-<!-- @meta{layout=divider, class=with-pagination} -->
+<!-- @meta{content, class=no-pagination} -->
+<!-- @meta{divider, class=with-pagination} -->
 ```
 
 ### `with-period` / `no-period`
@@ -1410,7 +1410,7 @@ register or a per-slide `tone-<style>` token — see *The `stamp-shape:` / `stat
 front-matter registers* in [`base.registers.docs.md`](base.registers.docs.md).
 
 ```markdown
-<!-- @meta{layout=kpi, class=tone-warn} -->
+<!-- @meta{kpi, class=tone-warn} -->
 ```
 
 ### State markers — `[x]` `[-]` `[!]` `[?]` `[ ]` `[/]`
@@ -1460,7 +1460,7 @@ Only these six forms are markers. `[X]` is not one: GitHub-flavored markdown
 reads it as a *checked* box, the opposite of what a cross suggests.
 
 **Style variants (`checks-*`).** The disc treatment is one of five
-boardroom-ready styles, switchable per slide (`@meta{layout=checklist,
+boardroom-ready styles, switchable per slide (`@meta{checklist,
 class=checks-outline}`) or per deck (`class: checks-bold`). The marks and
 status colors never change — only the disc presentation. A finding's disc is the
 deck's status fill (`--pass-mark` … or their `-vivid` twins, by `color-intensity:`),
@@ -1532,9 +1532,9 @@ axis (`at-tl`, `at-top`, etc.). All palette-blind via `var(--accent)`
 so palette swap = treatment color swap.
 
 ```markdown
-<!-- @meta{layout=content, class=tint-corner at-tl} -->
-<!-- @meta{layout=divider, class=mark-orbit} -->
-<!-- @meta{layout=closing, class=tint-vignette} -->
+<!-- @meta{content, class=tint-corner at-tl} -->
+<!-- @meta{divider, class=mark-orbit} -->
+<!-- @meta{closing, class=tint-vignette} -->
 ```
 
 Available classes: `no-treatment`, `tint-corner at-tl`, `mark-orbit`,
@@ -1549,7 +1549,7 @@ and identical in PDF, PPTX, and HTML (the dim/ring survives because PPTX
 rasterises the rendered slide).
 
 ```markdown
-<!-- @meta{layout=table} -->
+<!-- @meta{table} -->
 <!-- @meta{focus=row 4} -->          <!-- a table body row -->
 
 <!-- @meta{focus=col 5} -->          <!-- a column -->
@@ -1609,7 +1609,7 @@ radius per deck via `--focus-blur` (default `0.15cqi`).
 per click, while you present:
 
 ```markdown
-<!-- @meta{layout=cards-grid} -->
+<!-- @meta{cards-grid} -->
 <!-- @meta{focus-steps="item 1 | item 2 | item 3 | item 4"} -->
 ```
 
@@ -1848,9 +1848,9 @@ opens a CSS attribute selector, an array index and a citation.
 ### `{x}` is not a checkbox
 
 Braces make a pill, so `` `{x}` `` would be a pill containing the letter `x`. The six
-markers are **reserved** inside `{}` and render literal, with a `lint:deck` suggestion
+markers are **reserved** inside `{}` and render literal, with a `lattice lint` suggestion
 pointing at `` `[x]` `` — the bracket form above. With options after it (`` `{x, c2}` ``,
-`` `{x, icon=code}` ``) the span was meant as a pill, so `lint:deck` warns `pill-literal` instead:
+`` `{x, icon=code}` ``) the span was meant as a pill, so `lattice lint` warns `pill-literal` instead:
 pick another label, or drop it for an icon-only pill (`` `{icon=code}` ``).
 
 ## Composition syntax
@@ -1858,9 +1858,9 @@ pick another label, or drop it for an icon-only pill (`` `{icon=code}` ``).
 Modifiers compose space-separated after the layout name.
 
 ```markdown
-<!-- @meta{layout=cards-grid, class=compact dark} -->
-<!-- @meta{layout=closing, class=accent} -->
-<!-- @meta{layout=list-steps, class=phase} -->
+<!-- @meta{cards-grid, class=compact dark} -->
+<!-- @meta{closing, class=accent} -->
+<!-- @meta{list-steps, class=phase} -->
 ```
 
 **Cascade rule:** when two modifiers tune the same variable (e.g.
@@ -1877,8 +1877,8 @@ slide can override it, and whether it may name a component at all.
 | Spelling | Scope | A slide's own `class=` | May name a component |
 |---|---|---|---|
 | `class:` in **front matter** | the whole deck | **composes** — the deck's tokens are appended to the slide's | **no** |
-| `<!-- @meta{class=…, carry} -->` **mid-deck** | from that slide to the end, or the next one | **replaces** it for that slide | yes (`layout=…, carry`) |
-| `<!-- @meta{class=…} -->` | that slide | — | yes (`layout=…`) |
+| `<!-- @meta{class=…, carry} -->` **mid-deck** | from that slide to the end, or the next one | **replaces** it for that slide | yes (`@meta{kpi, carry}`) |
+| `<!-- @meta{class=…} -->` | that slide | — | yes (`@meta{kpi}`) |
 
 The old comment spellings, `<!-- class: … -->` and `<!-- _class: … -->`, are not read: each is a
 lint error, and `lattice migrate meta` rewrites them as the records above.
@@ -1886,14 +1886,14 @@ lint error, and `lattice migrate meta` rewrites them as the records above.
 The front-matter register is appended to **every** slide, including one that
 names its own layout — that is what makes `class: no-note` or `class: safe`
 useful. It is also why it may not name a component: `class: kpi` plus a slide's
-own `layout=cards-grid` would leave two layouts on one section, with CSS source
+own `cards-grid` layout would leave two layouts on one section, with CSS source
 order picking the winner. A component name there is **ignored**, and the deck
 linter says so (`deck-wide-component`). Name the layout per slide, or once for a
 run of them:
 
 ```markdown
-<!-- @meta{layout=diagram, carry} --> ← every slide from here is a diagram slide…
-<!-- @meta{layout=closing} -->        ← …until one says otherwise
+<!-- @meta{diagram, carry} --> ← every slide from here is a diagram slide…
+<!-- @meta{closing} -->        ← …until one says otherwise
 ```
 
 **Color is the deck's `color-mode:` key, and it wins.** `class: dark` /
@@ -1991,7 +1991,7 @@ the reference, not the photo (a workspace backup carries the photo).
 file's name without its extension, lowercased (letters, digits, `-` and `_`); pictures and clips only (`.jpg` `.png`
 `.gif` `.webp` `.avif` `.svg` `.mp4` `.webm` `.mov`). Two files with one name (`logo.png`, `logo.svg`): the first in
 alphabetical order is used and the run names the other. A file whose real path is outside the deck folder (a symlink)
-is not listed. A name the folder lacks draws the missing-image stand-in, and `npm run lint:deck` warns
+is not listed. A name the folder lacks draws the missing-image stand-in, and `lattice lint` warns
 (`asset-missing`), naming the slide.
 
 **You write the picture; the photo's own details fill in the rest.**

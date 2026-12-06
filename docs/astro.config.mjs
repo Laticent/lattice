@@ -129,6 +129,11 @@ export default defineConfig({
 	// src/lib/discovery.mjs (MOVED_ROUTES). The site serves at the root base everywhere, so each
 	// destination is a plain root-relative path.
 	redirects: { ...MOVED_ROUTES },
+	// Scoped <style> selectors wrap their scope in :where(), so they add no specificity and every
+	// unlayered site override (lattice.css hosting SiteHeader inside Starlight's bar, among others)
+	// wins as written. Starlight set this for us until 0.43 dropped it; under Astro's default
+	// ('attribute') each scoped rule gained a class of weight and the docs top bar broke on phones.
+	scopedStyleStrategy: 'where',
 	// HTML navigation is cheap, so warm it everywhere: every internal <a>
 	// prefetches its destination on hover/focus (the `hover` strategy). The one
 	// expensive asset — the ~554KB-gz engine bundle — is NOT covered here; it

@@ -21,8 +21,7 @@ Each case is two files with the same name:
   "spec": "LFM-1.0",
   "section": "3.2",
   "L0": { "visible": ["…"], "hidden": ["…"], "rules": 2, "codeBlocks": ["mermaid"] },
-  "L1": { "slideCount": 3, "deck": { "drawing": "sketch" }, "slides": [{ "component": "checklist" }] },
-  "L2": { "findings": [{ "rule": "unknown-finish", "severity": "warning", "slide": 0 }] }
+  "L1": { "slideCount": 3, "deck": { "drawing": "sketch" }, "slides": [{ "component": "checklist" }] }
 }
 ```
 
@@ -36,11 +35,11 @@ the first version, so no case carries `until` yet, and the reference implementat
 
 When many small decks check one rule, a case is a table instead: `<name>.json` alone, with
 `rows` in place of the deck. Each row carries its own `name`, its deck as `source`, and its
-own `L0`, `L1` and `L2`.
+own `L0` and `L1`.
 
 ```json
 { "title": "…", "spec": "LFM-1.0", "section": "4.2",
-  "rows": [{ "name": "card-lift: off", "source": "---\ncard-lift: off\n---\n\n## A\n", "L2": { "findings": [] } }] }
+  "rows": [{ "name": "card-lift: off", "source": "---\ncard-lift: off\n---\n\n## A\n", "L1": { "slideCount": 1 } }] }
 ```
 
 ### L0: what a CommonMark host shows
@@ -64,11 +63,11 @@ host does.
 | `deck.drawing` | How the deck is drawn (§4.2): `clean`, `sketch` or `sketch-headings`. |
 | `deck.finish` | The finish (§4.2), or `none`. |
 | `deck.logo` | The `logo:` path, or `null`. |
-| `slides[i].component` | The component the slide's record names in `layout` (§2.3). `null` with no record. |
+| `slides[i].component` | The component the slide's record names, in `layout` or as its bare word (§2.3). `null` with no record. |
 | `slides[i].modifiers` | The modifier tokens the record's `class` names, in order. |
 | `slides[i].cards` | The card grammar's reads (§3.1): `{ "title", "body": [] }` per top-level item. |
 | `slides[i].states` | The answer each top-level list item's state marker carries (§3.2), or `null` when it has none. The answers are the words in §3.2's table: `yes`, `partly`, `no`, `unknown`, `open`, `does not apply`. |
-| `slides[i].fences` | The fences the slide draws as a figure at render time rather than leaving as code for the browser (§3.3), named without hyphens. Today that is `functionplot` and its `latticeplot` alias; a `mermaid`, `math` or `anima` fence is not listed. |
+| `slides[i].fences` | The fences the slide draws as a figure at render time rather than leaving as code for the browser (§3.3), named without hyphens. Today that is `functionplot`; a `mermaid`, `math` or `anima` fence is not listed. |
 | `slides[i].notes` | The slide's four notes (§2.4): `{ note, say, alt, handout }`, each a string or `null`. `note` and `handout` join several comments with a blank line, `say` and `alt` with a space. |
 | `slides[i].lens` | The slide's lens membership, from its record's `lens` field (§6.1): `{ "include": [], "exclude": [] }`, each sorted. |
 | `slides[i].inline` | The slide's inline notation (§5.1) and plain inline code, in document order. Each item is one of `{ "kind": "pill", "label", "shape", "color" }` (with `"icon": true` when the pill leads with an icon; `color` is `null` with no slot), `{ "kind": "mark", "answer" }`, `{ "kind": "spark", "type" }`, `{ "kind": "icon", "name" }`, or `{ "kind": "code", "text" }` for a span that stayed code. Code inside a fenced block is not listed. |
@@ -76,10 +75,11 @@ host does.
 `slides` is matched by position: entry `i` checks slide `i + 1`, and a deck may have more slides
 than the case lists.
 
-### L2: the findings a tool emits
+### What these cases do not check: lint findings
 
-`findings` is the exact set of findings, each as `rule`, `severity` and `slide` (Diagnostic
-Protocol §1). Order does not matter. An empty list means the deck must lint clean.
+Which findings a linter emits, and under which rule IDs, belong to that linter (Diagnostic
+Protocol §3), so no case here pins one. Lattice's linter keeps its own cases, in the same format
+with an `L2` level, in `test/fixtures/lint-cases/`.
 
 ## Running them
 

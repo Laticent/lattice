@@ -61,6 +61,8 @@ under the [GNU Affero General Public License, version 3 only](LICENSE). That inc
 - `@laticent/lente` (`docs/src/lib/lente/`). Its suggestion rules (`suggest.ts`) encode which
   Lattice components belong in which reader lens, which is Lattice's own design policy;
 - `@laticent/cenno` (`docs/src/lib/cenno/`), which is private and not published.
+- `@laticent/anima` (`docs/src/lib/anima/`), which is private and not published. It was packaged as a
+  library in #3666 S7 with its license unchanged.
 
 The [Lattice Output Exception](LICENSE-EXCEPTIONS) is an additional permission on top of the AGPL
 for the engine assets Lattice embeds in a deck it renders. Read its §Limits for what it covers.

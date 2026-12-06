@@ -7,7 +7,7 @@ studio: true
 
 # Skill — Create a lens
 
-Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+Each slide opens with its record, `@meta{NAME}`, written inside an HTML comment.
 
 > Define a reader lens (Lente): a saved, author-approved *subset* of one deck's
 > slides, projected at a chosen altitude (bottom-line / story / evidence / the-ask)
@@ -18,10 +18,12 @@ Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML c
 > field of the slide's `@meta` record, and every name in `@laticent/lente`. The HUMAN register is **view**: every
 > string a person reads says "reader view" (the panel is titled *Reader views*, not
 > *Lenses*). Write prose in the human register; write keys and identifiers in the
-> machine one. Neither migrates into the other — see
-> `engineering/decisions/2026-08-25-lens-view-defaults-and-depth.md` §2. (Unrelated
+> machine one. Neither migrates into the other. (Unrelated
 > homonym, so a grep does not mislead you: the components-reference browser's
 > `lens` is a catalog *facet*, nothing to do with readers.)
+<!-- repo-only -->
+> The register split is `engineering/decisions/2026-08-25-lens-view-defaults-and-depth.md` §2.
+<!-- /repo-only -->
 
 **Read this when** you are asked to create a reader view, an exec summary view, a
 "show me just the ask" projection, or any saved subset of a deck. **You'll produce**
@@ -58,9 +60,11 @@ instead of emitting nothing.
 
 ### What it is not
 
-**Two claims about this feature were withdrawn on 2026-07-18 and must not come back**
-(`engineering/decisions/2026-07-13-lente-reader-lenses.md` § Correction;
-`docs/src/lib/lente/README.md`):
+<!-- repo-only -->
+The withdrawal is recorded in `engineering/decisions/2026-07-13-lente-reader-lenses.md`
+§ Correction and `docs/src/lib/lente/README.md`.
+<!-- /repo-only -->
+**Two claims about this feature were withdrawn on 2026-07-18 and must not come back**:
 
 - **The content hash detects DRIFT, not FORGERY.** `approvalHash` is an *unkeyed*
   SHA-256, so anything that can write the deck source can recompute a matching
@@ -197,9 +201,11 @@ affordance itself is not built yet** — `deeperLens` is the read-path primitive
 will be built on; nothing in Present offers a deeper step today.
 
 Still specified but unbuilt: **`includes:`**, the delta-authoring form where a rung
-declares its parent and tags only what it *adds*
-(`engineering/decisions/2026-08-25-lens-view-defaults-and-depth.md` §4.2). Until it
+declares its parent and tags only what it *adds*. Until it
 ships, a rung is tagged in full like any other view.
+<!-- repo-only -->
+The spec is `engineering/decisions/2026-08-25-lens-view-defaults-and-depth.md` §4.2.
+<!-- /repo-only -->
 
 **The cost of a ladder, stated plainly.** Each rung is its own approval unit with
 its own hash, and because a rung contains its parent, editing a slide in `brief`
@@ -211,6 +217,7 @@ never five.
 
 ## Where it lives
 
+<!-- repo-only -->
 - **The library** (pure, framework-free, zero-dependency, no DOM):
   `docs/src/lib/lente/` — `types.ts` (the `LensDef`), `tags.ts` (tag tokens + `applyTag`, over an
   injected carrier; Lattice installs the `@meta` record one in `docs/src/lib/lente-host.ts`, which every Studio
@@ -222,6 +229,7 @@ never five.
 - **Studio integration**: `lens-archetypes.ts` (the archetype catalog),
   `workspace-lenses.ts`, `LensesPanel.tsx` (the human-in-the-loop UI),
   `lens-picker.tsx` / `PresentOverlay.tsx` (the reader switchers).
+<!-- /repo-only -->
 - **Engine touch**: `lens` is a record field — tags are **stripped** from
   exported HTML/PDF, so membership never leaks into output bytes.
 
@@ -282,12 +290,12 @@ Per-slide tags are the `lens` field of the slide's record (lowercase, space-sepa
 that starts with `-`, and either form reads):
 
 ```markdown
-<!-- @meta{layout=kpi, lens="brief ask"} -->
+<!-- @meta{kpi, lens="brief ask"} -->
 ## Revenue up 38% YoY
 ```
 
 ```markdown
-<!-- @meta{layout=table, lens="-evidence"} -->     ← opt this slide OUT of the base:all evidence lens
+<!-- @meta{table, lens="-evidence"} -->     ← opt this slide OUT of the base:all evidence lens
 ```
 
 Programmatic read (host code): `parseLensRegistry(fm)` →
@@ -353,6 +361,7 @@ Programmatic read (host code): `parseLensRegistry(fm)` →
    never their look. (`tier:` short/standard/full is a separate, adjacent
    progressive-disclosure feature, not Lente.)
 
+<!-- repo-only -->
 ---
 
 ## Canonical sources
@@ -374,3 +383,4 @@ Programmatic read (host code): `parseLensRegistry(fm)` →
   rationale (note: its "not started" status line is stale — the feature ships).
 - `engineering/decisions/2026-08-25-lens-view-defaults-and-depth.md` — the register
   split, the landing view vs. a pin, and §4 the depth model.
+<!-- /repo-only -->

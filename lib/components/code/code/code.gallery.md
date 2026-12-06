@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · code"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # code
 
@@ -15,7 +15,7 @@ Single fenced code block as the slide's centerpiece.
 
 ---
 
-<!-- @meta{layout=code, footer=Default · code} -->
+<!-- @meta{code, footer=Default · code} -->
 
 ## One block, syntax lit, sized to be read from the back.
 
@@ -31,7 +31,7 @@ function fitsOnASlide(block) {
 
 ---
 
-<!-- @meta{layout=code, footer="Stress test · code — Fourteen lines — the wall for one block."} -->
+<!-- @meta{code, footer="Stress test · code — Fourteen lines — the wall for one block."} -->
 <!-- @meta{stress-slide} -->
 
 ## Fourteen lines is the wall.
@@ -56,7 +56,7 @@ function stressTheFrame(lines) {
 
 ---
 
-<!-- @meta{layout=code, class=dark, footer=Composition: dark · code dark} -->
+<!-- @meta{code, class=dark, footer=Composition: dark · code dark} -->
 
 ## One block, syntax lit, sized to be read from the back.
 
@@ -72,7 +72,7 @@ function fitsOnASlide(block) {
 
 ---
 
-<!-- @meta{layout=code, class=compact, footer=Composition: compact · code compact} -->
+<!-- @meta{code, class=compact, footer=Composition: compact · code compact} -->
 
 ## One block, syntax lit, sized to be read from the back.
 
@@ -88,7 +88,7 @@ function fitsOnASlide(block) {
 
 ---
 
-<!-- @meta{layout=code, class=accent, footer=Composition: accent · code accent} -->
+<!-- @meta{code, class=accent, footer=Composition: accent · code accent} -->
 
 ## One block, syntax lit, sized to be read from the back.
 
@@ -104,7 +104,7 @@ function fitsOnASlide(block) {
 
 ---
 
-<!-- @meta{layout=cards-grid, class=three claim-hero, footer=Anti-patterns · code} -->
+<!-- @meta{cards-grid, class=three claim-hero, footer=Anti-patterns · code} -->
 
 ## When NOT to reach for code.
 
@@ -117,7 +117,7 @@ function fitsOnASlide(block) {
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

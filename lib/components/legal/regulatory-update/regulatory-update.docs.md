@@ -14,7 +14,7 @@ Use when a quarter's regulatory motion needs a single-slide digest. Each row car
 
 **Density** aim ~14 words per item; past ~22 it reads as a wall of text — one clause per item.
 
-**By venue** (`venue:`, ~14 words each) it holds laptop ~4 · huddle ~4 · conference ~3 · hall ~2 items. At ~6 words each: 4 · 4 · 3 · 3. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lint:deck` warns first (`capacity-scale`), and the export's `OVERFLOW` line and the Studio's ring name it. Measured at a wide @size by `tools/calibrate-capacity.js`; see engineering/decisions/2026-09-25-font-scale-fit.md.
+**By venue** (`venue:`, ~14 words each) it holds laptop ~4 · huddle ~4 · conference ~3 · hall ~2 items. At ~6 words each: 4 · 4 · 3 · 3. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lattice lint` warns first (`capacity-scale`), and the export's `OVERFLOW` line and the Studio's ring name it. Measured at a wide @size by `tools/calibrate-capacity.js`; see engineering/decisions/2026-09-25-font-scale-fit.md.
 
 ### Slots
 
@@ -53,7 +53,7 @@ Use when a quarter's regulatory motion needs a single-slide digest. Each row car
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=regulatory-update} -->
+<!-- @meta{regulatory-update} -->
 
 ## Headline naming the period or theme.
 
@@ -95,7 +95,7 @@ Use when a quarter's regulatory motion needs a single-slide digest. Each row car
 Ordered by effective date.
 
 ```markdown
-<!-- @meta{layout=regulatory-update, class=timeline} -->
+<!-- @meta{regulatory-update, class=timeline} -->
 
 ## timeline orders the changes by effective date.
 
@@ -124,7 +124,7 @@ Ordered by effective date.
 Ranked by exposure.
 
 ```markdown
-<!-- @meta{layout=regulatory-update, class=priority} -->
+<!-- @meta{regulatory-update, class=priority} -->
 
 ## priority ranks the changes by exposure.
 
@@ -149,7 +149,7 @@ Ranked by exposure.
 One tile per change.
 
 ```markdown
-<!-- @meta{layout=regulatory-update, class=cards} -->
+<!-- @meta{regulatory-update, class=cards} -->
 
 ## cards deals each change its own tile.
 
@@ -178,7 +178,7 @@ One tile per change.
 Changed versus stayed.
 
 ```markdown
-<!-- @meta{layout=regulatory-update, class=diff-bands} -->
+<!-- @meta{regulatory-update, class=diff-bands} -->
 
 ## diff-bands shades what changed versus stayed.
 

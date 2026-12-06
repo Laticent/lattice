@@ -7387,6 +7387,12 @@ const SANCTIONED_EOL_NON_BOUNDARIES = [
        + 'a BOM and folds CRLF at the read, so a file saved on Windows assembles the same.',
   },
   {
+    file: 'tools/make-og-card.js',
+    why: 'reads two repo-committed exemplar decks (`exemplars/**/*.md`, LF by .gitattributes) to pull one slide '
+       + 'each into the site\'s share card. Like skill-index.js it strips a BOM and folds CRLF before anchoring on '
+       + '`^---`, so a deck saved on Windows still yields its slide.',
+  },
+  {
     file: 'tools/build-kit-repos.mjs',
     why: 'reads only the agent kit\'s built deck skills (`dist/agent-kit/skills/*.md`, copied from the LF '
        + '`design/skills/*.md`) to rewrite their front matter for the Laticent/skills plugin. Like '
@@ -8504,7 +8510,7 @@ function studioPluginNameCounts(root = ROOT) {
       pattern.re.lastIndex = m.index;
       if (!pattern.re.test(code)) continue;
       const before = code.slice(Math.max(0, m.index - 12), m.index);
-      if (/(?:`{3,}|~{3,}|(?:\\`){3,})[^\S\n]*$/.test(before) || /\blayout=$/.test(before)) continue;
+      if (/(?:`{3,}|~{3,}|(?:\\`){3,})[^\S\n]*$/.test(before) || /(?:\blayout=|@meta\{)$/.test(before)) continue;
       const row = (counts[rel] ??= {});
       row[pattern.name] = (row[pattern.name] || 0) + 1;
     }
@@ -13583,10 +13589,10 @@ function checkAgentModelPinning(errors, dirs = {}) {
   }
 }
 
-function checkSkillFreshness(errors) {
-  if (!fs.existsSync(SKILLS_DIR)) return; // skills not present — nothing to guard
+function checkSkillFreshness(errors, dir = SKILLS_DIR) {
+  if (!fs.existsSync(dir)) return; // skills not present — nothing to guard
   for (const a of skillFreshnessAssertions()) {
-    const file = path.join(SKILLS_DIR, a.file);
+    const file = path.join(dir, a.file);
     if (!fs.existsSync(file)) {
       errors.push(`design/skills/${a.file} is missing — the skill-freshness gate expects it.`);
       continue;
@@ -13627,7 +13633,7 @@ function checkSkillFreshness(errors) {
   }
   // Every required core token must be NAMED in theme.md, so a token rename can't
   // silently rot the theme skill's teaching (its skeleton + required-list teach them).
-  const themeFile = path.join(SKILLS_DIR, 'theme.md');
+  const themeFile = path.join(dir, 'theme.md');
   if (fs.existsSync(themeFile)) {
     const themeSrc = fs.readFileSync(themeFile, 'utf8');
     const missing = REQUIRED_THEME_TOKENS.filter((t) => !themeSrc.includes(t));
@@ -13673,7 +13679,7 @@ function checkSkillFreshness(errors) {
   // wrapper in its CSS, and each must TEACH the unlayered convention (the word "unlayered").
   const CSS_AUTHORING_SKILLS = ['component.md', 'chart-component.md'];
   for (const skill of CSS_AUTHORING_SKILLS) {
-    const f = path.join(SKILLS_DIR, skill);
+    const f = path.join(dir, skill);
     if (!fs.existsSync(f)) continue;
     const src = fs.readFileSync(f, 'utf8');
     // Match any @layer BLOCK wrapper — `@layer {`, `@layer components {`, `@layer x {` —
@@ -15606,7 +15612,11 @@ const DIST_VERBATIM_COPIES = Object.freeze([
     // the repo; design/skills/README.md addresses someone inside it), so it is the
     // one file in this folder that is not a copy.
     exclude: ['README.md'], exhaustive: true, builder: 'tools/build-agent-kit.mjs',
-    why: 'the skills are HAND-WRITTEN and copied verbatim — the only files in the kit a generator does not derive',
+    // The kit ships each skill's cli VIEW: the source with its `<!-- repo-only -->` blocks
+    // removed (lib/authoring/skill-surface.js, engineering/decisions/2026-12-05-portable-skills.md).
+    // Pinned to that view byte for byte; outside the blocks the bytes are the source's.
+    view: 'cli',
+    why: 'the skills are HAND-WRITTEN and copied as their cli view — the only files in the kit a generator does not derive',
   },
   {
     copy: 'dist/fonts', source: 'assets/fonts', include: /\.woff2$/,
@@ -15684,9 +15694,16 @@ function verbatimCopyProblems(entry, root = ROOT) {
     if (missing.length) out.push(`${entry.copy} is missing ${missing.join(', ')} from ${entry.source}. ${rebuild}`);
     if (extra.length) out.push(`${entry.copy} ships ${extra.join(', ')}, which ${entry.source} does not have. ${rebuild}`);
   }
+  const expected = (f) => {
+    const raw = fs.readFileSync(path.join(srcAbs, f));
+    if (!entry.view) return raw;
+    const surface = require('../lib/authoring/skill-surface.js');
+    const { verbs } = JSON.parse(fs.readFileSync(path.join(srcAbs, 'verbs.json'), 'utf8'));
+    return Buffer.from(surface.forSurface(raw.toString('utf8'), verbs, entry.view, `${entry.source}/${f}`));
+  };
   for (const f of src) {
     if (!copied.includes(f)) continue; // already reported above when exhaustive; not a copy otherwise
-    if (!fs.readFileSync(path.join(srcAbs, f)).equals(fs.readFileSync(path.join(copyAbs, f)))) {
+    if (!expected(f).equals(fs.readFileSync(path.join(copyAbs, f)))) {
       out.push(`${entry.copy}/${f} has drifted from ${entry.source}/${f}. ${rebuild}`);
     }
   }

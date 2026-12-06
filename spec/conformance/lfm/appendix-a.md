@@ -4,7 +4,7 @@ drawing: clean
 pagination: true
 ---
 
-<!-- @meta{layout=title} -->
+<!-- @meta{title} -->
 
 # Q3 Strategy
 
@@ -14,7 +14,7 @@ How we get to plan by year-end.
 
 ---
 
-<!-- @meta{layout=checklist} -->
+<!-- @meta{checklist} -->
 
 ## Readiness
 
@@ -24,7 +24,7 @@ How we get to plan by year-end.
 
 ---
 
-<!-- @meta{layout=cards-grid} -->
+<!-- @meta{cards-grid} -->
 
 ## Bets
 

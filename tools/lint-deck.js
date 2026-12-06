@@ -88,7 +88,7 @@ function narrationText(source) {
     // speaker notes are narration.
     .replace(/<!--\s*_?panes?:[^<>]*-->/g, ' ')
     .replace(/<!--\s*_class\s*:[^<>]*\b(?:columns|rows)\b[^<>]*-->/g, ' ')
-    // The same in a slide record (`<!-- @meta{pane=list} -->`, `<!-- @meta{layout=columns} -->`), so a deck reads the same
+    // The same in a slide record (`<!-- @meta{pane=list} -->`, `<!-- @meta{columns} -->`), so a deck reads the same
     // in either spelling; a record's other text stays, as a comment's does.
     .replace(/<!--\s*(?:@meta)?\{(?:(?!-->)[\s\S])*?\b(?:panes?\s*=|columns|rows)\b(?:(?!-->)[\s\S])*?-->/g, ' ')
     // A record's field names go, so its values split into words the way a comment's did: `footer="PMO …"` would

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { usedComponents } from '../src/lib/deck-lint';
-import { buildDeckIndex, deckEditableOffset } from '../src/lib/deck-outline/deck-outline';
+import { buildDeckIndex } from '../src/lib/deck-outline/deck-outline';
 import { partOfFlat, partStart, partText } from '../src/lib/fuoco/outline';
 import { expect, gotoStudio, persistedSource, railButtons, test, waitForStudioPaint } from './studio-fixture';
 
@@ -317,7 +317,7 @@ async function pasteDeck(page: Page, text: string): Promise<void> {
  *  DECK TITLE and carries no stable hook. Witnessed through the deck INDEX rather than the
  *  document, because this is called from both panes — and in Compose the editor is unmounted,
  *  so a document-based wait can never be satisfied. */
-async function newDeck(page: Page): Promise<void> {
+async function newDeck(page: Page): Promise<string> {
 	const before = new Set(await deckIds(page));
 	await page.keyboard.press('ControlOrMeta+k');
 	await page.getByRole('option', { name: 'New deck', exact: true }).click();
@@ -326,6 +326,38 @@ async function newDeck(page: Page): Promise<void> {
 	// wait would be satisfied by that alone.
 	await expect
 		.poll(async () => (await deckIds(page)).some((id) => !before.has(id)), { message: 'the deck index never gained a new deck' })
+		.toBe(true);
+	return (await deckIds(page)).find((id) => !before.has(id)) ?? '';
+}
+
+/** Tag the markdown editor's CURRENT CodeMirror view, so `editorIsFreshView` can tell a later view from it. */
+async function markView(page: Page): Promise<void> {
+	await page.evaluate(() => {
+		// biome-ignore lint/suspicious/noExplicitAny: reaching CodeMirror through its DOM handle.
+		const v = (document.querySelector('.cm-content') as any)?.cmTile?.root?.view;
+		if (!v) throw new Error('markView: no editor view to mark');
+		v.__latticeLeftBehind = true;
+	});
+}
+
+/** Wait until the markdown editor on screen is a NEW view, not the one `markView` tagged on deck A, and deck `id` has
+ *  its saved row. Two new decks hold the same bytes (both empty since #3833), and an empty deck puts the caret at 0 in
+ *  either, so neither the text nor the caret can say the editor is deck B's. A deck switch rebuilds the view, so a view
+ *  that is not deck A's is the switch landing; and `lattice-studio-active` cannot be the witness, because an empty deck
+ *  never moves it (see `deckRow`). */
+async function editorIsFreshView(page: Page, id: string): Promise<void> {
+	expect(id, 'witness: newDeck named the deck it made').not.toBe('');
+	expect(await deckRow(page, id), 'witness: the new deck has a saved row').not.toBeNull();
+	await expect
+		.poll(
+			() =>
+				page.evaluate(() => {
+					// biome-ignore lint/suspicious/noExplicitAny: reaching CodeMirror through its DOM handle.
+					const v = (document.querySelector('.cm-content') as any)?.cmTile?.root?.view;
+					return Boolean(v) && !v.__latticeLeftBehind;
+				}),
+			{ message: 'the editor on screen is still deck A’s view' },
+		)
 		.toBe(true);
 }
 
@@ -370,6 +402,31 @@ async function persistedActiveDeck(page: Page): Promise<string> {
 	}
 }
 
+/** Deck `id`'s saved source, decoded, or `null` when it has no saved row. A test that knows the deck it means asks
+ *  for it by id: `persistedActiveDeck` follows `lattice-studio-active`, which a new EMPTY deck does not move (it is saved
+ *  only once the deck has a slide, `StudioShell` `saveActiveDeck`; followups.d/3853-p2-empty-new-deck-lost-on-reload.md),
+ *  and it reads a missing row as `''`, which is also what an empty deck stores. */
+async function deckRow(page: Page, id: string): Promise<string | null> {
+	const raw = await page.evaluate((deckId) => window.localStorage.getItem(`lattice-studio-src-${deckId}`), id);
+	if (raw === null) return null;
+	try {
+		const v = JSON.parse(raw);
+		return typeof v === 'string' ? v : raw;
+	} catch {
+		return raw;
+	}
+}
+
+/** Witness that deck A's REDO branch holds the typed edit, so a redo in deck B has something to leak. A new deck is
+ *  empty since #3833, and an oracle whose redo had nothing to replay would pass for the wrong reason: redo shows the
+ *  edit, undo takes it back to `template`, and the branch is where it was. */
+async function redoBranchHolds(page: Page, template: string): Promise<void> {
+	await page.keyboard.press('ControlOrMeta+Shift+z');
+	await expect.poll(() => editorDoc(page), { message: 'witness: deck A can redo its own edit' }).toContain('CARRYLEAK');
+	await page.keyboard.press('ControlOrMeta+z');
+	await expect.poll(() => editorDoc(page)).toBe(template);
+}
+
 /** Wait until the autosave has CAUGHT UP with the editor, then hand back what it stored.
  *
  *  Asserting "the leak never reached the store" needs the store to have been written at all:
@@ -380,11 +437,10 @@ async function persistedActiveDeck(page: Page): Promise<string> {
  *  the real signal instead: persisted === document means the debounce fired and this is its
  *  output. Under a build that leaks, the leaked text is in the document, so this waits for the
  *  store to receive it and the caller's assertion then fails on what was really written. */
-async function persistedAfterAutosave(page: Page): Promise<string> {
-	await expect
-		.poll(async () => (await persistedActiveDeck(page)) === (await editorDoc(page)), { message: 'the autosave never caught up with the editor' })
-		.toBe(true);
-	return persistedActiveDeck(page);
+async function persistedAfterAutosave(page: Page, id?: string): Promise<string> {
+	const read = async () => (id === undefined ? persistedActiveDeck(page) : ((await deckRow(page, id)) ?? ''));
+	await expect.poll(async () => (await read()) === (await editorDoc(page)), { message: 'the autosave never caught up with the editor' }).toBe(true);
+	return read();
 }
 
 /** Open an EXISTING deck by title through ⌘K. `newDeck` makes a fresh one; this one switches to
@@ -427,10 +483,23 @@ async function caretIntoComposeSlide(page: Page, i: number): Promise<void> {
 		})
 		.toBe(true);
 }
-async function toMarkdown(page: Page): Promise<void> {
+/** Back to the markdown pane, waiting until its editor holds the deck. Without `expected` it waits for any text, which
+ *  is right for a deck with content. A new deck is EMPTY since #3833, and "not empty" never comes for it, so a caller on
+ *  a new deck passes the document it expects and the wait is for a mounted view holding exactly that. Which deck that
+ *  view shows is `editorIsFreshView`'s question, not this one's. */
+async function toMarkdown(page: Page, expected?: string): Promise<void> {
 	await page.getByRole('button', { name: 'Markdown source', exact: true }).first().click();
 	await page.locator(EDITOR).waitFor();
-	await expect.poll(() => editorDoc(page)).not.toBe('');
+	if (expected === undefined) {
+		await expect.poll(() => editorDoc(page)).not.toBe('');
+		return;
+	}
+	// A view must exist: `editorDoc` reads a missing view as '', which is what an empty deck holds too.
+	await expect
+		// biome-ignore lint/suspicious/noExplicitAny: reaching CodeMirror through its DOM handle.
+		.poll(() => page.evaluate(() => Boolean((document.querySelector('.cm-content') as any)?.cmTile?.root?.view)), { message: 'no markdown editor view mounted' })
+		.toBe(true);
+	await expect.poll(() => editorDoc(page)).toBe(expected);
 }
 
 test.beforeEach(async ({ page }) => {
@@ -785,10 +854,10 @@ test('the Quick fix on an old setting comment migrates it to a record', async ({
 	await action.click();
 	await expect
 		.poll(() => editorDoc(page), { message: 'the Quick fix did not migrate the old comment' })
-		.toContain('<!-- @meta{layout=kpi} -->');
+		.toContain('<!-- @meta{kpi} -->');
 	const doc = await editorDoc(page);
 	// The whole deck, not only the line clicked: the second slide's old comment is a record too.
-	expect(doc).toContain('<!-- @meta{layout=quote} -->');
+	expect(doc).toContain('<!-- @meta{quote} -->');
 	expect(doc).not.toMatch(/<!-- _class:/);
 });
 
@@ -1222,24 +1291,17 @@ test('an undo history does not cross decks WITHOUT a Compose detour', async ({ p
 	// Witness: the edit sits in the REDO branch and the document is back to the template, which
 	// is what makes deck A's bytes match deck B's and any document-only guard fire.
 	await expect.poll(() => editorDoc(page)).toBe(template);
+	await redoBranchHolds(page, template);
+	await markView(page);
 
-	await newDeck(page); // deck B — same bytes, different deck, and NO Compose in between
-	// TWO witnesses, because the bytes alone cannot tell deck B apart from deck A undone back to
-	// the template — which is the whole premise of this case. The deck INDEX says a new deck
-	// exists (`newDeck` polls for that); the caret says the editor has caught up. Since Fuoco a
-	// new view follows the focus, which the deck switch put on slide 1, so the caret sits on that
-	// slide's first editable line. That does not prove "rebuilt" over "value-synced", but it does
-	// exclude the state this case would otherwise pass in for the wrong reason, deck A's own view
-	// still sitting at the document end after the ⌘End / type / undo above.
+	const deckB = await newDeck(page); // deck B — same bytes, different deck, and NO Compose in between
+	// The bytes alone cannot tell deck B apart from deck A undone back to the template — which is the whole premise of
+	// this case — and since #3833 both decks are empty, so the caret sits at 0 in either and cannot tell them apart
+	// either (it used to: deck A's caret was at the document end of a seeded template). The witness is the view itself:
+	// the editor on screen is a NEW one, not deck A's tagged view, so the switch has landed. A redo pressed into deck A's
+	// lingering view would pass this test for the wrong reason.
+	await editorIsFreshView(page, deckB);
 	expect(await editorDoc(page), 'witness: deck B holds the same bytes deck A did').toBe(template);
-	expect(
-		await page.evaluate(() => {
-			// biome-ignore lint/suspicious/noExplicitAny: reaching CodeMirror through its DOM handle.
-			const v = (document.querySelector('.cm-content') as any)?.cmTile?.root?.view;
-			return v ? v.state.selection.main.head : -1;
-		}),
-		'witness: a rebuilt editor, its caret on the first line of the new deck\'s first slide',
-	).toBe(deckEditableOffset(buildDeckIndex(template), 0, 0));
 
 	await focusEditor(page);
 	// ONE press, not two, and this cost a vacuous oracle to learn. `Ctrl+Shift+Z` redoes while
@@ -1261,10 +1323,12 @@ test('an undo history does not cross decks WITHOUT a Compose detour', async ({ p
 	//     waits for the store to agree with the document, which is the write actually landing.
 	//   · `persistedDeck` reads whichever `lattice-studio-src-*` key `Object.keys` yields first,
 	//     and this test has two decks. Measured, it read the OTHER deck's row on 3 of 6 runs.
-	//     `persistedActiveDeck` resolves the id through `lattice-studio-active` instead.
-	const stored = await persistedAfterAutosave(page);
+	//     `persistedActiveDeck` resolved the id through `lattice-studio-active` instead, but an EMPTY new deck never moves
+	//     that pointer (#3833), so it read deck A's row. Deck B's row is now read by the id `newDeck` returned.
+	const stored = await persistedAfterAutosave(page, deckB);
 	expect(stored, 'another deck’s edit reached this deck’s saved source').not.toContain('CARRYLEAK');
-	expect(stored, 'witness: this deck really has a saved source to read').not.toBe('');
+	// The new deck is empty since #3833, so its saved source is '' too: the witness is that the row exists.
+	expect(await deckRow(page, deckB), 'witness: this deck really has a saved source to read').not.toBeNull();
 });
 
 // ── THE CARET→RAIL CHANNEL SURVIVES A DECK SWITCH ──────────────────────────
@@ -1315,10 +1379,13 @@ test('the undo history does not cross decks through a Compose detour either', as
 	// Witness: the edit is in the REDO branch, and the document is back to the template —
 	// which is what makes deck A's bytes match deck B's and the carry's guard fire.
 	await expect.poll(() => editorDoc(page)).toBe(template);
+	await redoBranchHolds(page, template);
+	await markView(page);
 
 	await toCompose(page); // unmounts the editor; the carry is taken here
-	await newDeck(page); // deck B — same bytes, different deck
-	await toMarkdown(page);
+	const deckB = await newDeck(page); // deck B — same bytes, different deck
+	await toMarkdown(page, template);
+	await editorIsFreshView(page, deckB);
 	expect(await editorDoc(page), 'witness: deck B holds the same bytes deck A did').toBe(template);
 
 	await focusEditor(page);

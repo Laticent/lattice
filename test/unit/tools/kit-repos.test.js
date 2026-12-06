@@ -60,9 +60,28 @@ test('the skills repo is a `laticent` marketplace whose plugins exist and carry 
   for (const f of ['tokens.css', 'LICENSE', 'NOTICE', 'README.md']) assert.ok(files.has(`plugins/design/${f}`), `plugins/design lacks ${f}`);
   assert.ok(![...files].some((f) => f.startsWith('plugins/design/.claude-plugin/marketplace')), 'a marketplace manifest inside a plugin');
   // lattice: lattice-decks plus every deck skill the agent kit ships, and the AGPL files.
+  // The skills that build things author inside this repository until plan S7, so they stay out.
+  const { EXTENDING } = require(path.join(ROOT, 'lib/authoring/skill-surface.js'));
+  const kitSkills = fs.readdirSync(path.join(ROOT, 'dist/agent-kit/skills')).filter((f) => f.endsWith('.md') && f !== 'README.md');
   const decks = deckSkills(path.join(ROOT, 'dist/agent-kit'));
-  assert.ok(decks.length >= 19, `only ${decks.length} deck skills`);
+  assert.deepEqual(decks.map((d) => d.name).sort(), kitSkills.filter((f) => !EXTENDING.includes(f)).map((f) => `lattice-${f.replace(/\.md$/, '')}`).sort());
+  assert.ok(decks.length >= 14, `only ${decks.length} deck skills`);
   for (const name of ['lattice-decks', ...decks.map((d) => d.name)]) assert.ok(files.has(`plugins/lattice/skills/${name}/SKILL.md`), `plugins/lattice lacks ${name}`);
+  for (const f of EXTENDING) assert.ok(!files.has(`plugins/lattice/skills/lattice-${f.replace(/\.md$/, '')}/SKILL.md`), `plugins/lattice ships ${f}, which still needs this repository`);
+  // Every shipped skill stands alone: the portability gate's checks, plus the kit files the plugin
+  // does not carry (the checker, per-layout files, the flat index, the machine record).
+  const { portabilityFindings } = require(path.join(ROOT, 'lib/authoring/skill-surface.js'));
+  // cli.md names the kit's checker as the kit's ("From the agent kit: …"); lattice-decks must not send a
+  // plugin reader to it, so check.mjs is banned there alone.
+  const KIT_ONLY = /components\/<name>|\.\/<name>\.md|authoring\/rules\.md|_index\.md|components\.json|render\/lattice-export/;
+  const shipped = [...files].filter((x) => x.startsWith('plugins/lattice/skills/') && x.endsWith('.md'));
+  assert.ok(shipped.some((x) => x.includes('/lattice-decks/references/')), 'no lattice-decks references to check');
+  for (const f of shipped) {
+    const body = f in text ? text[f] : fs.readFileSync(copy[f], 'utf8');
+    assert.doesNotMatch(body, KIT_ONLY, `${f} points at a kit-only file`);
+    if (f.includes('/lattice-decks/')) assert.doesNotMatch(body, /check\.mjs/, `${f} sends a plugin reader to the kit's checker`);
+    assert.deepEqual(portabilityFindings(body, f).map((x) => `${f}:${x.line} ${x.kind}: ${x.text}`), [], `${f} names a step that only works in a clone`);
+  }
   for (const f of ['LICENSE', 'LICENSE-EXCEPTIONS']) assert.ok(files.has(`plugins/lattice/${f}`), `plugins/lattice lacks ${f}`);
 });
 

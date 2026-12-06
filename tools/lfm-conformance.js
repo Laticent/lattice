@@ -1,10 +1,15 @@
 #!/usr/bin/env node
 /**
  * Run the LFM shared test cases (spec/conformance/lfm/) against the reference
- * implementation — the Lattice engine for L1, the linter for L2, and a plain
- * CommonMark parser for L0. The cases are the shared part: JSON, written against
- * the spec, so a second implementation can run the same folder with its own
- * adapter. This file is OUR adapter; spec/conformance/lfm/README.md is the format.
+ * implementation — the Lattice engine for L1 and a plain CommonMark parser for L0.
+ * The cases are the shared part: JSON, written against the spec, so a second
+ * implementation can run the same folder with its own adapter. This file is OUR
+ * adapter; spec/conformance/lfm/README.md is the format.
+ *
+ * The linter's own cases (L2, the exact findings Lattice's linter emits) live in
+ * test/fixtures/lint-cases/, in the same format: rule IDs belong to the linter,
+ * not to the spec (owner, 2026-12-05). A case there with no `.md` of its own reads
+ * the spec case's deck of the same name.
  *
  *   node tools/lfm-conformance.js            # run every case, print a table
  *   node tools/lfm-conformance.js <name>…    # run the named cases only
@@ -21,6 +26,7 @@ const MarkdownIt = require('markdown-it');
 
 const ROOT = path.join(__dirname, '..');
 const CASES_DIR = path.join(ROOT, 'spec', 'conformance', 'lfm');
+const LINT_DIR = path.join(ROOT, 'test', 'fixtures', 'lint-cases');
 const DRAWINGS = ['sketch-headings', 'sketch'];
 
 let engine;
@@ -57,7 +63,7 @@ function listCases(dir = CASES_DIR) {
   return fs.readdirSync(dir)
     .filter((f) => f.endsWith('.json'))
     .map((f) => f.slice(0, -5))
-    .filter((name) => fs.existsSync(path.join(dir, `${name}.md`)) || Array.isArray(readJson(dir, name).rows))
+    .filter((name) => deckPath(dir, name) || Array.isArray(readJson(dir, name).rows))
     .filter((name) => {
       const until = readJson(dir, name).until;
       return !until || !atOrBelow(until, REFERENCE_SPEC);
@@ -67,9 +73,18 @@ function listCases(dir = CASES_DIR) {
 
 const readJson = (dir, name) => JSON.parse(fs.readFileSync(path.join(dir, `${name}.json`), 'utf8'));
 
+/** A case's deck: its own `.md`, or, for a lint case, the spec case's deck of the same name. */
+function deckPath(dir, name) {
+  for (const d of dir === CASES_DIR ? [dir] : [dir, CASES_DIR]) {
+    const md = path.join(d, `${name}.md`);
+    if (fs.existsSync(md)) return md;
+  }
+  return null;
+}
+
 function readCase(name, dir = CASES_DIR) {
-  const md = path.join(dir, `${name}.md`);
-  return { name, source: fs.existsSync(md) ? fs.readFileSync(md, 'utf8') : null, expect: readJson(dir, name) };
+  const md = deckPath(dir, name);
+  return { name, source: md ? fs.readFileSync(md, 'utf8') : null, expect: readJson(dir, name) };
 }
 
 const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -220,11 +235,13 @@ function runCase(c) {
   return fails;
 }
 
-module.exports = { CASES_DIR, REFERENCE_SPEC, listCases, readCase, runCase };
+module.exports = { CASES_DIR, LINT_DIR, REFERENCE_SPEC, listCases, readCase, runCase };
 
 if (require.main === module) {
   const names = process.argv.slice(2);
-  const cases = (names.length ? names : listCases()).map((n) => readCase(n));
+  const cases = names.length
+    ? names.map((n) => (n.startsWith('lint/') ? { ...readCase(n.slice(5), LINT_DIR), name: n } : readCase(n)))
+    : [...listCases().map((n) => readCase(n)), ...listCases(LINT_DIR).map((n) => ({ ...readCase(n, LINT_DIR), name: `lint/${n}` }))];
   let failed = 0;
   for (const c of cases) {
     const fails = runCase(c);

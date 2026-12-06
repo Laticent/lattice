@@ -19,7 +19,7 @@ Use to position items by two numeric attributes (cost × value, effort × impact
 | Slot | Write | Required | Description |
 |---|---|---|---|
 | `title` | a `## ` heading | yes | Slide heading framing the analysis. |
-| `axes` | a line of `inline code` | no | Optional axes, as ONE bracketed list in its own paragraph ABOVE the chart list — x first, then y: `[{Effort, 0..10}, {Reach, 0..100}]`. Each member is `{name, min..max, threshold}`; the domain and threshold are optional and derive from the data when absent. The paragraph is consumed and painted on the axes, so it never prints twice. Double quotes are optional and protect a comma inside a name; a stray `]` right after a quoted name closes the list early, and `lint:deck` warns (`bracket-list-closed-early`). A paragraph that is not a bracketed list is the ordinary chart eyebrow and is left alone. Same idiom as `scatter` and `matrix-grid`. |
+| `axes` | a line of `inline code` | no | Optional axes, as ONE bracketed list in its own paragraph ABOVE the chart list — x first, then y: `[{Effort, 0..10}, {Reach, 0..100}]`. Each member is `{name, min..max, threshold}`; the domain and threshold are optional and derive from the data when absent. The paragraph is consumed and painted on the axes, so it never prints twice. Double quotes are optional and protect a comma inside a name; a stray `]` right after a quoted name closes the list early, and `lattice lint` warns (`bracket-list-closed-early`). A paragraph that is not a bracketed list is the ordinary chart eyebrow and is left alone. Same idiom as `scatter` and `matrix-grid`. |
 | `items` | a list nested 1 level under an item | yes | One li per item, nested under the group it belongs to (`- Quick Wins` / `  - Weekly digest `{2, 82}``): its label, then one point record, `{x, y}` or `{x, y, size=n}`. The group is a top-level li that holds items and draws no mark of its own, so a `>` under it describes nothing (lint `chart-row-quote-unread`); a `>` under an item is that point's description. |
 | `detail` | a list nested 2 levels under an item | no | Optional 3rd-level nested sublist under an item (the point is an inline record, so this level is free). Drives two surfaces from one source (shared with pie/funnel/map via the chart-family mark-detail substrate): (1) Present/Practice — the kernel tags the item's `<circle>`/bubble with `data-mark` (a stable global index across all variants) and emits the sublist as an inert `<template class="chart-detail">` the reveal layer reads; (2) the static PDF — the same detail is folded into the slide's speaker note (`Label: item · item`) as a Marp-faithful comment that notes-core lifts into the per-slide note channel. The note rides the existing channel, so the chart pixels stay byte-identical. A quadrant with no sublists emits no note and is unchanged. |
 
@@ -41,7 +41,7 @@ Use to position items by two numeric attributes (cost × value, effort × impact
 ### Data shape
 
 - An item is ONE inline-code point — `Label — {x, y}` as `` `{3, 70}` ``, or `` `{3, 70, size=2.4}` `` under `bubble` — EXCEPT `trail`, which needs TWO points (`` `{5, 60}` `` `` `{3, 78}` ``, from-position then to-position); splitting a non-`trail` item's coordinates into two chips silently zeroes the second axis instead of erroring.
-- The axis list is not just a label — a member's domain SETS the scale (`{Effort, 0..10}` fixes it instead of deriving it from the data), and its optional third part is that axis's threshold, which `threshold` draws as a cutoff line (`[{Effort, 0..10, 5}, {Reach, 0..100, 50}]`); omit either and the chart falls back to a data-derived scale / a midpoint threshold. The retired arrow eyebrow (`Effort 0–10 → Reach 0–100`) now renders as a plain eyebrow — `lint:deck` flags it and rewrites it.
+- The axis list is not just a label — a member's domain SETS the scale (`{Effort, 0..10}` fixes it instead of deriving it from the data), and its optional third part is that axis's threshold, which `threshold` draws as a cutoff line (`[{Effort, 0..10, 5}, {Reach, 0..100, 50}]`); omit either and the chart falls back to a data-derived scale / a midpoint threshold. The retired arrow eyebrow (`Effort 0–10 → Reach 0–100`) now renders as a plain eyebrow — `lattice lint` flags it and rewrites it.
 
 ## When to use
 
@@ -58,7 +58,7 @@ Use to position items by two numeric attributes (cost × value, effort × impact
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=quadrant} -->
+<!-- @meta{quadrant} -->
 
 `[{Effort, 0..10}, {Reach, 0..100}]`
 
@@ -104,7 +104,7 @@ Effort estimated in story-points; reach as percent of addressable teams.
 A third value sizes each point.
 
 ```markdown
-<!-- @meta{layout=quadrant, class=bubble} -->
+<!-- @meta{quadrant, class=bubble} -->
 
 `[{Effort, 0..10}, {Reach, 0..100}]`
 
@@ -127,7 +127,7 @@ A third value sizes each point.
 Arrows show where points moved from.
 
 ```markdown
-<!-- @meta{layout=quadrant, class=trail} -->
+<!-- @meta{quadrant, class=trail} -->
 
 `[{Effort, 0..10}, {Reach, 0..100}]`
 
@@ -147,7 +147,7 @@ Arrows show where points moved from.
 Points color by group.
 
 ```markdown
-<!-- @meta{layout=quadrant, class=cohort} -->
+<!-- @meta{quadrant, class=cohort} -->
 
 `[{Effort, 0..10}, {Reach, 0..100}]`
 
@@ -172,7 +172,7 @@ Points color by group.
 The lines that matter, drawn.
 
 ```markdown
-<!-- @meta{layout=quadrant, class=threshold} -->
+<!-- @meta{quadrant, class=threshold} -->
 
 `[{Effort, 0..10, 5}, {Reach, 0..100, 50}]`
 
@@ -194,7 +194,7 @@ The lines that matter, drawn.
 All four quadrants named.
 
 ```markdown
-<!-- @meta{layout=quadrant, class=magic} -->
+<!-- @meta{quadrant, class=magic} -->
 
 `[{Completeness of vision, 0..100}, {Ability to execute, 0..100}]`
 
@@ -216,7 +216,7 @@ All four quadrants named.
 Just the points.
 
 ```markdown
-<!-- @meta{layout=quadrant, class=minimal} -->
+<!-- @meta{quadrant, class=minimal} -->
 
 `[{Effort, 0..10}, {Reach, 0..100}]`
 

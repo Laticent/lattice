@@ -20,7 +20,7 @@ deck's `class:` reaches every slide, including one that sets its own
 class: no-progress
 ---
 
-<!-- @meta{layout=content, class=with-progress} -->
+<!-- @meta{content, class=with-progress} -->
 
 # This slide keeps its section rail
 ```
@@ -41,7 +41,7 @@ Studio, the Playground, the command line and an exported Marp bundle.
 
 `silent` is the one word for a clean slide: it turns the header, footer, page
 number and rail off together. Any one comes back with its own `with-X`:
-`<!-- @meta{layout=content, class=silent with-pagination} -->`.
+`<!-- @meta{content, class=silent with-pagination} -->`.
 
 ## Content
 

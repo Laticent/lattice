@@ -9,8 +9,8 @@ tests: docs/src/lib/battuta/conformance/ spec/conformance/lattice-file/
 **Version:** 1.0 · **Status:** Draft, for the owner's sign-off · **Date:** 2026-11-27 · **Owner:** @saden1 ·
 **License:** CC-BY-4.0
 
-Every Lattice spec follows the eight rules on this page. Each spec cites this page and does not repeat it. A spec may
-add a rule of its own; it may not weaken one of these. Design record:
+Every Lattice spec follows the eight rules on this page. Each spec cites this page and does not repeat it. A spec MAY
+add a rule of its own; it MUST NOT weaken one of these. Design record:
 `engineering/decisions/2026-11-27-specs-1-0.md`.
 
 The specs this page governs: [LFM](./LFM-1.0.md) (what a deck means), [the Diagnostic Protocol](./diagnostics.md)
@@ -18,12 +18,15 @@ The specs this page governs: [LFM](./LFM-1.0.md) (what a deck means), [the Diagn
 [the `.lattice` project file](./LATTICE-FILE-1.0.md) (how a project is packed).
 <!-- PENDING the owner's token-system answer: THEME-1.0.md (what a theme supplies). -->
 
-The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
+The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED",
+"NOT RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in BCP 14
+[RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174) when, and
+only when, they appear in all capitals, as shown here.
 
 ## 1. Each spec has a closed core
 
 A spec's **core** is the part every reader of that spec implements. The core changes only in a new major version,
-and only by renaming or removing a construct (§7). Anything a reader may skip is not core: it is a profile (§2) or a registry entry (§3).
+and only by renaming or removing a construct (§7). Anything a reader can skip is not core: it is a profile (§2) or a registry entry (§3).
 
 ## 2. Profiles are parts a reader opts into
 
@@ -47,11 +50,8 @@ nothing to do with charts, themes or timing.
 
 ## 3. Vocabulary lives in registries
 
-A **registry** is a JSON file, generated from the reference implementation and published with the spec, that lists
-names a spec's grammar accepts: components, modifiers, record fields, registers and their words, fences, rule IDs,
-theme tokens. A spec cites its registries and never copies their lists into its prose. One exception in 1.0: the
-Diagnostic Protocol's rule table (diagnostics §3) is its rule registry, kept in the spec and held to the reference
-implementation by test, until a later minor publishes it as a JSON file.
+A **registry** is a JSON file, published with the spec, that lists names a spec's grammar accepts: components, modifiers, record fields, registers and their words, fences,
+theme tokens. A spec cites its registries and never copies their lists into its prose.
 
 Every registry carries a `version`, and every entry carries:
 
@@ -64,23 +64,24 @@ Every registry carries a `version`, and every entry carries:
 A registry that is itself a JSON Schema spells these `x-lattice-version`, `x-lattice-since`, `x-lattice-deprecated` and
 `x-lattice-replacement`, because JSON Schema's own `deprecated` is a true-or-false flag. A JSON Schema registry MAY
 refuse an unknown name, for an authoring tool that validates a document against it; a reader never refuses to render
-over one (§5). The names each spec's 1.0 registries list are held in `spec/conformance/registry/1.0.json`, and a test
-fails when a built registry drops one.
+over one (§5). The names each spec's 1.0 registries list are held in `spec/conformance/registry/1.0.json`, and every 1.x registry
+lists each of them.
 
 Adding an entry is a registry minor version. Retiring one (`deprecated`) is a registry minor too: the entry stays
 listed and a reader still knows it. Removing an entry from the list is a registry major, which ships with the spec's own major. A spec's own version
 moves only when its core or a profile's rules change, never because a registry grew.
 
-The name of an entry a registry marks `deprecated` is **reserved**: no later entry, plugin or host key may take it,
-and `spec/conformance/registry/reserved.json` lists it (front-matter keys today; a registry that adds `deprecated`
-to its other entries adds their names). A name a major removes, a core spelling or a registry entry, is a
+The name of an entry a registry marks `deprecated` is **reserved**: a later entry, plugin or host key MUST NOT take it,
+and `spec/conformance/registry/reserved.json` lists it. In 1.0 that file holds front-matter keys; a registry that
+later marks other entries `deprecated` adds their names. A name a major removes, a core spelling or a registry entry, is a
 **tombstone**, listed in `spec/conformance/registry/tombstones.json`, and only a tombstone drives an upgrade (§8). Both
 files only grow; neither is regenerated from the live registries.
 
 ## 4. Names outside the spec carry a prefix
 
-A name with no prefix (`finish`, `@note`, `unknown-key`) is reserved for the spec and its registries. Anyone else
-who adds a front-matter key, a note or a rule ID gives it a prefix that names its owner:
+A front-matter key or note with no prefix (`finish`, `@note`) is reserved for the spec and its registries. A rule ID
+with no prefix belongs to the linter that publishes it (Diagnostic Protocol §3). Anyone else who adds a front-matter
+key, a note or a rule ID gives it a prefix that names its owner:
 
 | Kind | Example | In 1.0 |
 |---|---|---|
@@ -95,8 +96,7 @@ and every other setting in every 1.0 reader. Per-slide data an owner adds goes i
 
 **Reserved** means the form is set aside for owners and a 1.0 reader does not open it yet: a 1.0 reader treats
 `@acme.tally{…}` as a comment, which keeps it private and harms nothing else on the slide (§5). A later 1.x MAY
-admit prefixed notes, because that only makes readable what 1.0 ignored (§7). The owner chose both on 2026-11-27 and
-2026-11-28.
+admit prefixed notes, because that only makes readable what 1.0 ignored (§7).
 
 The prefix is the name of the plugin that owns the name: `acme.tally` belongs to the plugin `acme`. A spec's own
 registries never use a prefix.
@@ -123,10 +123,8 @@ A prefixed value is text an author or a third party wrote, and a renderer MUST t
 4. **Keeping it is not rendering it.** A writer keeps a prefixed value byte for byte in the source (§5). The
    sanitizer guards the rendered document, never the source.
 
-*Informative.* In the reference implementation the two sanitizers are `sanitizeSlideHtml`
-(`docs/src/lib/sanitize-slide-html.js`) and `sanitizeStyleText` (`lib/core/sanitize-style-text.mjs`). The rule that
-every path into a rendered document goes through them is the project's HARD RULE #22, with its threat model in
-`engineering/decisions/2026-08-17-theme-css-is-a-preview-sink.md` §5 and §9.
+*Informative.* In the reference implementation the two sanitizers are `sanitizeSlideHtml` and `sanitizeStyleText`.
+The threat model is in `engineering/decisions/2026-08-17-theme-css-is-a-preview-sink.md` §5 and §9.
 
 ## 5. A reader ignores what it does not know
 
@@ -138,7 +136,7 @@ A tool that writes a document back (an editor, an export, a migration) MUST keep
 fence as it found it. A spec MAY name a part of its file as regenerated metadata (the `.lattice` manifest,
 [LATTICE-FILE §3](./LATTICE-FILE-1.0.md)); a writer rebuilds that part and MAY drop a field it does not know there.
 
-A linter SHOULD report an unknown name with no prefix (`unknown-key`, a warning), because that is how a misspelled key
+A linter SHOULD report an unknown name with no prefix as a warning, because that is how a misspelled key
 (`finsh: halo`) is caught. It SHOULD NOT report a name with a prefix that a loaded plugin owns.
 
 ## 6. A document MAY state its version
@@ -156,9 +154,9 @@ with a message that names the upgrade. A version line that is not a version (`lf
 message naming the line; it is never read as a default. A document that states no version is version 1.0, in every
 later reader.
 
-## 7. What each version may change
+## 7. What each version MAY change
 
-| Version | May change |
+| Version | MAY change |
 |---|---|
 | Patch (1.0.1) | wording that does not change what a conforming reader does |
 | Minor (1.1) | add an optional construct, a profile or a rule to a profile |
@@ -170,7 +168,7 @@ minor already had, a new rule is SHOULD or MAY, so a reader that conformed to th
 Every construct a minor version adds to LFM still needs its row in the degradation table: what a reader that knows
 nothing of Lattice shows (LFM §7).
 
-**No version changes what existing text means.** No major, minor, patch or registry change may keep a spelling and
+**No version changes what existing text means.** A major, minor, patch or registry change MUST NOT keep a spelling and
 change what a conforming reader shows for it. A construct is renamed or removed instead, and its old spelling is
 reserved or tombstoned (§3). A conformance render check on a frozen corpus of documents MUST run at every minor and fail
 when a legal document's render changes without a tombstone.
@@ -188,9 +186,23 @@ published upgrade cases in `spec/conformance/`. A released step is fixed by a ne
 defect, never by a silent edit. A tool writes a version line only on a document it created or upgraded; an ordinary
 save keeps the document's version.
 
-## 9. Change log
+## 9. Conformance
+
+Each row names a party this page binds and where its rules are. The rules themselves are in the sections named; this
+section adds none.
+
+| Who | Conforms when it |
+|---|---|
+| A Lattice spec | has a closed core (§1), puts what a reader can skip in a profile (§2) or a registry (§3), cites its registries instead of copying them (§3), and adds rules of its own without weakening one of these |
+| A reader | reads, refuses or upgrades a document by its version (§6) |
+| A renderer | renders what it does not know as if it were absent (§5), and treats a prefixed value as untrusted (§4.1) |
+| A writer | keeps every unknown key, field, note and fence (§5), and writes a version line only as §8 allows |
+| An upgrade library | meets the five conditions of §8 |
+
+§5 also says how a linter SHOULD report an unknown name.
+
+## 10. Change log
 
 | Version | Date | Change |
 |---|---|---|
-| 1.0 (draft) | 2026-11-27 | First version, from the specs-1-0 decision. LTT's version rule, generalized to every spec. |
-| 1.0 (draft) | 2026-12-02 | No version changes what text means; a major needs the owner's consent; §8 Upgrades; reserved names and tombstones (§3); a malformed version line is refused (§6). Decision record: `engineering/decisions/2026-12-02-lfm-versions-migrate-dont-emulate.md`. |
+| 1.0 | 2026-12-02 | First published version. Decision records: `engineering/decisions/2026-11-27-specs-1-0.md`, `engineering/decisions/2026-12-02-lfm-versions-migrate-dont-emulate.md`. |

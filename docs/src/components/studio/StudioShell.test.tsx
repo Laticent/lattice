@@ -4,6 +4,7 @@ import * as React from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CODE_APPROVALS_KEY } from '@/lib/code-packages/entry';
 import { loadFoundry, loadStudioPanels, waitForPanels } from '@/test/panels';
+import { findPopup, findRegion, findSection, REGION } from '@/test/regions';
 import StudioShell, { approvalsMayHaveChanged } from './StudioShell';
 import { TOURS } from './tours';
 
@@ -403,7 +404,7 @@ describe('StudioShell — the posture dial (persona experiences)', () => {
 		// The surface transiently REVEALS Craft — the launcher appears and the Lenses
 		// panel (its own first-class panel now) opens, since "Reshape for a reader"
 		// targets reader views directly.
-		expect(await screen.findByRole('button', { name: 'Open Library' })).toBeInTheDocument();
+		expect(await within(await findRegion(REGION.panels)).findByRole('button', { name: 'Open Library' })).toBeInTheDocument();
 		expect(screen.getByRole('button', { name: 'Toggle Reader views' })).toHaveAttribute('aria-pressed', 'true');
 		// …but the SAVED posture is untouched: reaching a Craft tool never persists Craft.
 		expect(JSON.parse(localStorage.getItem('lattice-studio-settings') ?? '{}').posture).toBe('write');
@@ -434,14 +435,14 @@ describe('StudioShell — the posture dial (persona experiences)', () => {
 		// field and then target the command itself wherever it rendered.
 		await screen.findByPlaceholderText(/Search or run a command/i);
 		await user.click(screen.getByText(/Reshape for a reader/));
-		expect(await screen.findByRole('button', { name: 'Toggle Reader views' })).toHaveAttribute('aria-pressed', 'true');
+		expect(await within(await findRegion(REGION.panels)).findByRole('button', { name: 'Toggle Reader views' })).toHaveAttribute('aria-pressed', 'true');
 		// Esc recedes the transient reveal — back to Write (launcher gone), posture untouched.
 		await user.keyboard('{Escape}');
 		await waitFor(() => expect(screen.queryByRole('button', { name: 'Toggle Reader views' })).not.toBeInTheDocument());
 		expect(JSON.parse(localStorage.getItem('lattice-studio-settings') ?? '{}').posture).toBe('write');
 		// Dial UP to a persistent Craft: the summoned-then-dismissed panel stays CLOSED (no orphan).
 		await user.click(screen.getByRole('button', { name: 'Craft — every panel' }));
-		expect(await screen.findByRole('button', { name: 'Toggle Reader views' })).toHaveAttribute('aria-pressed', 'false');
+		expect(await within(await findRegion(REGION.panels)).findByRole('button', { name: 'Toggle Reader views' })).toHaveAttribute('aria-pressed', 'false');
 	});
 
 	it('the ⌘K "Library" command reveals Craft and opens the Library from Write — never a dead click', async () => {
@@ -461,7 +462,7 @@ describe('StudioShell — the posture dial (persona experiences)', () => {
 		await screen.findByPlaceholderText(/Search or run a command/i);
 		await user.click(screen.getByText(/Library — saved themes/));
 		// Craft is revealed (launcher present) and the Library slot is open (its launcher lit).
-		expect(await screen.findByRole('button', { name: 'Open Library' })).toHaveAttribute('aria-pressed', 'true');
+		expect(await within(await findRegion(REGION.panels)).findByRole('button', { name: 'Open Library' })).toHaveAttribute('aria-pressed', 'true');
 		// …with the saved posture still Write (revealing Craft never persists it).
 		expect(JSON.parse(localStorage.getItem('lattice-studio-settings') ?? '{}').posture).toBe('write');
 	});
@@ -476,7 +477,7 @@ describe('StudioShell — the posture dial (persona experiences)', () => {
 		const bar = nav.parentElement as HTMLElement;
 		expect(within(bar).getByRole('button', { name: 'Edit this slide' })).toBeInTheDocument();
 		await user.click(within(bar).getByRole('button', { name: 'Read as an article' }));
-		const back = await screen.findByRole('button', { name: /Back to the deck/i }, { timeout: 15000 });
+		const back = await within(await findRegion(REGION.main, { timeout: 15000 })).findByRole('button', { name: /Back to the deck/i }, { timeout: 15000 });
 		await user.click(back);
 		unmount();
 
@@ -503,7 +504,7 @@ describe('StudioShell — the posture dial (persona experiences)', () => {
 		await user.click(screen.getByRole('option', { name: /Read as an article/ }));
 		// A generous budget on purpose: this crosses a React.lazy boundary, so it waits on Vite
 		// transforming a module rather than on a state update (#1471).
-		const back = await screen.findByRole('button', { name: /Back to the deck/i }, { timeout: 15000 });
+		const back = await within(await findRegion(REGION.main, { timeout: 15000 })).findByRole('button', { name: /Back to the deck/i }, { timeout: 15000 });
 		expect(back).toBeInTheDocument();
 		await user.click(back);
 		await waitFor(() => expect(screen.queryByRole('button', { name: /Back to the deck/i })).not.toBeInTheDocument());
@@ -527,7 +528,7 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 		// ComposeView, so — unlike those two — nothing in this test file has already paid the
 		// dynamic import()'s cost before this assertion. The default findBy timeout (1000ms) is
 		// tight for a cold module transform under test-suite load; give it real headroom.
-		expect(await screen.findByRole('button', { name: 'Stage' }, { timeout: 5000 })).toBeInTheDocument();
+		expect(await within(await findPopup('dialog', { name: 'Present' }, { timeout: 5000 })).findByRole('button', { name: 'Stage' }, { timeout: 5000 })).toBeInTheDocument();
 		await user.click(screen.getByRole('button', { name: 'Exit present' }));
 		expect(screen.queryByRole('button', { name: 'Stage' })).not.toBeInTheDocument();
 	});
@@ -535,7 +536,7 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 	it('Present navigates the deck; an untagged deck shows a static "Full deck" (no reader-view switcher)', async () => {
 		const user = setup();
 		await user.click(screen.getByRole('button', { name: 'Present' }));
-		const dialog = await screen.findByRole('dialog', { name: 'Present' });
+		const dialog = await findPopup('dialog', { name: 'Present' });
 		const d = within(dialog);
 		// Full deck, started on slide 1 of 6.
 		expect(d.getByText('1 / 6')).toBeInTheDocument();
@@ -550,12 +551,12 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 	it('Present opens the slide sorter and jumps from a thumbnail', async () => {
 		const user = setup();
 		await user.click(screen.getByRole('button', { name: 'Present' }));
-		const dialog = await screen.findByRole('dialog', { name: 'Present' });
+		const dialog = await findPopup('dialog', { name: 'Present' });
 		const d = within(dialog);
 		expect(d.getByText('1 / 6')).toBeInTheDocument();
 		// Open the sorter — a thumbnail per slide of the full deck.
 		await user.click(d.getByRole('button', { name: /Slides/ }));
-		const sorter = within(await screen.findByRole('dialog', { name: 'Slide overview' }));
+		const sorter = within(await findPopup('dialog', { name: 'Slide overview' }));
 		expect(sorter.getByText('All slides — 6')).toBeInTheDocument();
 		// Jump to slide 4 → the sorter closes and Present is on that slide.
 		await user.click(sorter.getByRole('button', { name: 'Slide 4' }));
@@ -575,7 +576,7 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 	it('Share runs the REAL export pipeline for every format', async () => {
 		const user = setup();
 		await user.click(screen.getByRole('button', { name: 'Share' }));
-		const sheet = within(await screen.findByRole('dialog', { name: /Share/ }));
+		const sheet = within(await findPopup('dialog', { name: /Share/ }));
 		// Markdown → the real source handoff, confirmed with a success toast.
 		await user.click(sheet.getByText('Markdown'));
 		expect(shareSpies.shareMarkdown).toHaveBeenCalled();
@@ -612,14 +613,14 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 		const user = setup();
 		await user.click(screen.getByRole('button', { name: 'Share' }));
 		await user.click(await screen.findByText('Present link'));
-		expect(await screen.findByRole('button', { name: 'Stage' })).toBeInTheDocument();
+		expect(await within(await findPopup('dialog', { name: 'Present' })).findByRole('button', { name: 'Stage' })).toBeInTheDocument();
 	});
 
 	it('opens Workspace settings ("your setup") with the REAL model status + tabs', async () => {
 		const user = setup();
 		await user.click(screen.getByRole('button', { name: 'Workspace settings' }));
 		await waitForPanels();
-		const sheet = within(await screen.findByRole('dialog', { name: /Workspace/ }));
+		const sheet = within(await findPopup('dialog', { name: /Workspace/ }));
 		// Default tab = AI: Chat model, Voice model, Providers & keys (model spine). With no key in
 		// the test env, the chat selection (OpenRouter, the default) reads "needs a key", actionable
 		// in place, and Providers & keys offers the one-click sign-in.
@@ -671,13 +672,13 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 		// Deck-wide Authoring controls live in Deck scope — open it from the rail.
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
 		// A developer aid is an ADVANCED setting — the Basic list does not carry it.
-		await user.click(await screen.findByRole('button', { name: /^Advanced deck settings/ }));
+		await user.click(await within(await findRegion(REGION.settings)).findByRole('button', { name: /^Advanced deck settings/ }));
 		// General is past the two shortcut pills, so it is reached through the chevron —
 		// the same two routes a person has (2026-09-13 note §8). Its Developer rows sit under
 		// a heading, not inside a disclosure, so there is nothing more to open.
-		await user.click(await screen.findByRole('button', { name: /all sections/ }));
-		await user.click(await screen.findByRole('menuitem', { name: 'General' }));
-		const sw = await screen.findByRole('switch', { name: 'Inline validation' });
+		await user.click(await within(await findRegion(REGION.settings)).findByRole('button', { name: /all sections/ }));
+		await user.click(await within(await findPopup('menu')).findByRole('menuitem', { name: 'General' }));
+		const sw = await within(await findSection('General')).findByRole('switch', { name: 'Inline validation' });
 		expect(sw).toBeChecked();
 		await user.click(sw);
 		expect(sw).not.toBeChecked();
@@ -689,7 +690,7 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
 		// The six Basic rows, and nothing from a section they do not name.
 		// The preset is a grid of four live previews — a real radiogroup — and tapping one picks it.
-		const presets = await screen.findByRole('radiogroup', { name: 'Choose preset' });
+		const presets = await within(await findRegion(REGION.settings)).findByRole('radiogroup', { name: 'Choose preset' });
 		expect(within(presets).getAllByRole('radio')).toHaveLength(4);
 		expect(within(presets).getByRole('radio', { name: 'Classic' })).toBeChecked();
 		await user.click(within(presets).getByRole('radio', { name: 'Editorial' }));
@@ -703,10 +704,10 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 		// A SEARCH ignores the tier: an Advanced-only row is found from Basic.
 		await user.click(screen.getByLabelText('Search deck settings'));
 		await user.type(screen.getByLabelText('Search deck settings'), 'eyebrow');
-		expect(await screen.findByRole('combobox', { name: 'Choose eyebrow' })).toBeInTheDocument();
+		expect(await within(await findSection('Accent')).findByRole('combobox', { name: 'Choose eyebrow' })).toBeInTheDocument();
 		// The foot says where the rest is and takes you there.
 		await user.keyboard('{Escape}');
-		await user.click(await screen.findByRole('button', { name: /Advanced has every setting/ }));
+		await user.click(await within(await findRegion(REGION.settings)).findByRole('button', { name: /Advanced has every setting/ }));
 		const advanced = screen.getByRole('button', { name: /^Advanced deck settings/, pressed: true });
 		// The foot unmounts with the Basic list, so it hands keyboard focus to the switch.
 		await waitFor(() => expect(advanced).toHaveFocus());
@@ -717,7 +718,7 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 	it("Deck settings' header reset undoes the visit's changes, and is off until there are some", async () => {
 		const user = setup();
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
-		const reset = await screen.findByRole('button', { name: 'Reset deck settings' });
+		const reset = await within(await findRegion(REGION.settings)).findByRole('button', { name: 'Reset deck settings' });
 		expect(reset).toHaveAttribute('aria-disabled', 'true');
 		const pages = screen.getByRole('switch', { name: 'Pagination' });
 		const was = pages.getAttribute('aria-checked');
@@ -764,7 +765,7 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 	it("switching decks with Slide settings open leaves the slide reset off: it never writes the old deck's slide", async () => {
 		const user = setup();
 		await user.click(screen.getAllByRole('button', { name: 'Slide settings' })[0]);
-		await screen.findByRole('button', { name: 'Reset slide settings' });
+		await within(await findRegion(REGION.settings)).findByRole('button', { name: 'Reset slide settings' });
 		await user.click(screen.getByRole('button', { name: /Q3 Board Review/ }));
 		await user.click(await screen.findByText('FY26 Product Strategy'));
 		await waitFor(() => expect(screen.getByRole('button', { name: /FY26 Product Strategy/ })).toBeInTheDocument());
@@ -774,7 +775,7 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 	it('the slide reset never flashes on while moving between slides', async () => {
 		const user = setup();
 		await user.click(screen.getAllByRole('button', { name: 'Slide settings' })[0]);
-		await screen.findByRole('button', { name: 'Reset slide settings' });
+		await within(await findRegion(REGION.settings)).findByRole('button', { name: 'Reset slide settings' });
 		// Every change to the reset's `aria-disabled`, by its value just BEFORE the change: a null there means it
 		// was on (enabled) for a moment, which is the flash an effect-moved baseline produced.
 		const before: (string | null)[] = [];
@@ -853,10 +854,10 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 		// reshapes to that view's slides (a strict subset). Author-side preview needs no approval.
 		await user.click(screen.getByRole('button', { name: /Add a reader view/ }));
 		await user.click(screen.getByRole('button', { name: /Bottom line/ }));
-		await user.click(await screen.findByRole('button', { name: 'Accept all' }));
+		await user.click(await within(await findRegion(REGION.assistant)).findByRole('button', { name: 'Accept all' }));
 		await user.click(screen.getAllByRole('button', { name: /^Preview$/ }).at(-1) as HTMLElement);
 		// A Clear affordance appears and the deck is reshaped to fewer than the full 6 slides.
-		const clear = await screen.findByRole('button', { name: 'Clear reader lens' });
+		const clear = await within(await findRegion(REGION.preview)).findByRole('button', { name: 'Clear reader lens' });
 		expect(screen.queryByText('Slide 1 / 6')).not.toBeInTheDocument();
 		// Clearing returns to the full deck.
 		await user.click(clear);
@@ -874,13 +875,13 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 		// Add a Bottom-line reader view and accept the suggester's proposal (it becomes a DRAFT).
 		await user.click(screen.getByRole('button', { name: /Add a reader view/ }));
 		await user.click(screen.getByRole('button', { name: /Bottom line/ }));
-		await user.click(await screen.findByRole('button', { name: 'Accept all' }));
+		await user.click(await within(await findRegion(REGION.assistant)).findByRole('button', { name: 'Accept all' }));
 
 		// A DRAFT view is NOT reader-eligible → Present has NO reader-view switcher (just a static
 		// "Full deck"), so a reader is never even offered it. (The legacy exec/onepager heuristics that
 		// used to fill this picker are retired.)
 		await user.click(screen.getByRole('button', { name: 'Present' }));
-		let dialog = within(await screen.findByRole('dialog', { name: 'Present' }));
+		let dialog = within(await findPopup('dialog', { name: 'Present' }));
 		expect(dialog.getByText('Full deck')).toBeInTheDocument();
 		expect(dialog.queryByRole('button', { name: /^Reader view: / })).not.toBeInTheDocument();
 		expect(screen.queryByRole('menuitem', { name: /Bottom line/ })).not.toBeInTheDocument();
@@ -889,14 +890,14 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 
 		// Back in the panel: preview (the approval gate) then approve.
 		await user.click(screen.getAllByRole('button', { name: /^Preview$/ }).at(-1) as HTMLElement);
-		await user.click(await screen.findByRole('button', { name: /Approve for readers/ }));
+		await user.click(await within(await findRegion(REGION.assistant)).findByRole('button', { name: /Approve for readers/ }));
 
 		// NOW the view is reader-eligible → Present shows a real switcher offering it. The gate opened
 		// only on the human's approval.
 		await user.click(screen.getByRole('button', { name: 'Present' }));
-		dialog = within(await screen.findByRole('dialog', { name: 'Present' }));
+		dialog = within(await findPopup('dialog', { name: 'Present' }));
 		await user.click(dialog.getByRole('button', { name: /^Reader view: / }));
-		expect(await screen.findByRole('menuitem', { name: /Bottom line/ })).toBeInTheDocument();
+		expect(await within(await findPopup('menu')).findByRole('menuitem', { name: /Bottom line/ })).toBeInTheDocument();
 	});
 
 	it('jumps to any slide from the navigator rail', async () => {
@@ -977,7 +978,7 @@ describe('StudioShell — responsive layout', () => {
 		// demoted so the search pill could stay in the row. What is asserted here is
 		// unchanged — a DOCKED column, not a dimming sheet — only the door it comes through.
 		await user.click(screen.getByRole('button', { name: 'More controls' }));
-		await user.click(await screen.findByRole('menuitem', { name: /Settings — deck/ }));
+		await user.click(await within(await findPopup('menu')).findByRole('menuitem', { name: /Settings — deck/ }));
 		await waitFor(() => expect(scopeEcho()).toMatch(/Set it once — all \d+ slides follow/));
 	});
 
@@ -985,7 +986,7 @@ describe('StudioShell — responsive layout', () => {
 		setViewport('tablet');
 		const user = setup();
 		await user.click(screen.getByRole('button', { name: 'More controls' }));
-		await user.click(await screen.findByRole('menuitem', { name: /Settings — deck/ }));
+		await user.click(await within(await findPopup('menu')).findByRole('menuitem', { name: /Settings — deck/ }));
 		await waitFor(() => expect(scopeEcho()).toMatch(/Set it once — all \d+ slides follow/));
 		const seg = screen.getByRole('button', { name: 'Slide scope' });
 		seg.focus();
@@ -1177,7 +1178,7 @@ describe('StudioShell — topbar information architecture', () => {
 		expect(screen.queryByRole('menuitem', { name: /Search \/ commands/ })).not.toBeInTheDocument();
 		// The theme swatches are inline in the SAME menu — a single scroll region, not a
 		// side-opening submenu (which overflows a phone viewport). Picking one is one tap.
-		expect(await screen.findByRole('menuitem', { name: 'Indaco' })).toBeInTheDocument();
+		expect(await within(await findPopup('menu')).findByRole('menuitem', { name: 'Indaco' })).toBeInTheDocument();
 		expect(screen.getByRole('menuitem', { name: 'Onyx' })).toBeInTheDocument();
 		// THE MODE TOGGLE IS A MENU ROW HERE, not a bar button. It used to be inline at this
 		// width — "tablet keeps the mode toggle ON the bar" — and that was one of the controls
@@ -1227,14 +1228,14 @@ describe('StudioShell — topbar information architecture', () => {
 	it('deck CRUD lives in the switcher: New deck AND Import deck… sit together, and the launcher offers neither', async () => {
 		const user = setup();
 		await user.click(screen.getByRole('button', { name: 'Lattice — workspace launcher' }));
-		expect(await screen.findByRole('menuitem', { name: 'Foundry' }).catch(() => screen.findByRole('menuitem', { name: /Foundry/ }))).toBeInTheDocument();
+		expect(await within(await findPopup('menu')).findByRole('menuitem', { name: 'Foundry' }).catch(async () => within(await findPopup('menu')).findByRole('menuitem', { name: /Foundry/ }))).toBeInTheDocument();
 		expect(screen.queryByRole('menuitem', { name: 'New deck' })).not.toBeInTheDocument();
 		// Import sat in the launcher until 2026-10, where people looking beside "New deck"
 		// concluded the Studio could not import a deck at all.
 		expect(screen.queryByRole('menuitem', { name: /Import deck/ })).not.toBeInTheDocument();
 		await user.keyboard('{Escape}');
 		await user.click(screen.getByRole('button', { name: /Q3 Board Review/ }));
-		expect(await screen.findByRole('menuitem', { name: 'New deck' })).toBeInTheDocument();
+		expect(await within(await findPopup('menu')).findByRole('menuitem', { name: 'New deck' })).toBeInTheDocument();
 		expect(screen.getByRole('menuitem', { name: /Import deck/ })).toBeInTheDocument();
 	});
 
@@ -1272,7 +1273,7 @@ describe('StudioShell — topbar information architecture', () => {
 		// The Edit block (which hosts Fix all issues) renders only on the edit pane.
 		await user.click(screen.getByRole('button', { name: 'Markdown source' }));
 		await user.click(screen.getByRole('button', { name: 'Menu' }));
-		const fixAll = await screen.findByRole('button', { name: 'Fix all issues' });
+		const fixAll = await within(await findPopup('dialog')).findByRole('button', { name: 'Fix all issues' });
 		expect(fixAll).toBeEnabled(); // the seed did its job; otherwise this proves nothing
 		await user.click(fixAll);
 		await waitFor(() => expect(screen.queryAllByRole('dialog')).toHaveLength(0), { timeout: 3000 });
@@ -1293,7 +1294,7 @@ describe('StudioShell — topbar information architecture', () => {
 		setViewport('mobile');
 		const user = setup();
 		await user.click(screen.getByRole('button', { name: 'Menu' }));
-		const sheet = await screen.findByRole('dialog');
+		const sheet = await findPopup('dialog');
 
 		// Push: the door's own row is replaced by the door's contents, IN PLACE — still one
 		// dialog, not a second stacked sheet.
@@ -1316,7 +1317,7 @@ describe('StudioShell — topbar information architecture', () => {
 		await user.keyboard('{Escape}');
 		await waitFor(() => expect(screen.queryAllByRole('dialog')).toHaveLength(0), { timeout: 3000 });
 		await user.click(screen.getByRole('button', { name: 'Menu' }));
-		await within(await screen.findByRole('dialog')).findByRole('button', { name: 'Show me' });
+		await within(await findPopup('dialog')).findByRole('button', { name: 'Show me' });
 	});
 
 	it.each([
@@ -1337,7 +1338,7 @@ describe('StudioShell — topbar information architecture', () => {
 		setViewport('mobile');
 		const user = setup();
 		await user.click(screen.getByRole('button', { name: 'Menu' }));
-		await user.click(await screen.findByRole('button', { name: row }));
+		await user.click(await within(await findPopup('dialog')).findByRole('button', { name: row }));
 		await waitFor(async () => {
 			const dialogs = screen.queryAllByRole('dialog');
 			expect(dialogs.length).toBeGreaterThan(0);
@@ -1356,12 +1357,12 @@ describe('StudioShell — topbar information architecture', () => {
 		setViewport('mobile');
 		const user = setup();
 		await user.click(screen.getByRole('button', { name: 'Menu' }));
-		await user.click(await screen.findByRole('button', { name: 'Search / commands' }));
+		await user.click(await within(await findPopup('dialog')).findByRole('button', { name: 'Search / commands' }));
 		// The palette's OWN placeholder, not /Search/ — the Library it launches has a search
 		// field too, so a loose match would still be satisfied by the wrong surface.
 		const PALETTE = 'Search or run a command…';
 		await user.type(await screen.findByPlaceholderText(PALETTE), 'Library');
-		await screen.findByRole('option', { name: /Library/i });
+		await within(await findPopup('listbox')).findByRole('option', { name: /Library/i });
 		await user.keyboard('{Enter}'); // cmdk's canonical selection path
 
 		// Exactly one surface is up, and it is the LIBRARY. Assert which one, not how many:
@@ -1388,11 +1389,11 @@ describe('StudioShell — topbar information architecture', () => {
 		setViewport('mobile');
 		const user = setup();
 		await user.click(screen.getByRole('button', { name: 'Menu' }));
-		await user.click(await screen.findByRole('button', { name: 'Search / commands' }));
+		await user.click(await within(await findPopup('dialog')).findByRole('button', { name: 'Search / commands' }));
 		const PALETTE = 'Search or run a command…';
 		await user.type(await screen.findByPlaceholderText(PALETTE), 'Present');
 		// Exact: "How do I present?" (the Learn group) also matches the query.
-	await screen.findByRole('option', { name: 'Present' });
+	await within(await findPopup('listbox')).findByRole('option', { name: 'Present' });
 		await user.keyboard('{Enter}');
 
 		await waitFor(() => expect(screen.queryByPlaceholderText(PALETTE)).not.toBeInTheDocument(), { timeout: 3000 });
@@ -1432,14 +1433,14 @@ describe('StudioShell — topbar information architecture', () => {
 		}) as unknown as typeof window.matchMedia;
 		const user = setup();
 		await user.click(screen.getByRole('button', { name: 'Menu' }));
-		expect(await screen.findByRole('button', { name: 'Library' })).toBeInTheDocument();
+		expect(await within(await findPopup('dialog')).findByRole('button', { name: 'Library' })).toBeInTheDocument();
 		// Resize to desktop → ⋯ unmounts; resize back to compact → ⋯ returns CLOSED
 		// (the breakpoint effect reset its open state, so it doesn't reopen stale).
 		const flip = (compact: boolean) => act(() => { isCompact = compact; for (const cb of listeners) cb({ type: 'change', matches: compact }); });
 		await flip(false);
 		await waitFor(() => expect(screen.queryByRole('button', { name: 'Menu' })).not.toBeInTheDocument());
 		await flip(true);
-		expect(await screen.findByRole('button', { name: 'Menu' })).toBeInTheDocument();
+		expect(await within(await findRegion(REGION.topBar)).findByRole('button', { name: 'Menu' })).toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: 'Library' })).not.toBeInTheDocument();
 	});
 
@@ -1465,7 +1466,7 @@ describe('StudioShell — topbar information architecture', () => {
 		}) as unknown as typeof window.matchMedia;
 		const user = setup();
 		await user.click(screen.getByRole('button', { name: 'More controls' }));
-		expect(await screen.findByRole('menuitem', { name: 'Library' })).toBeInTheDocument();
+		expect(await within(await findPopup('menu')).findByRole('menuitem', { name: 'Library' })).toBeInTheDocument();
 		// Flip straight to mobile (both `compact` AND `bp` change: tablet→mobile is exactly
 		// the transition `compact` alone can't see, since it's true on both sides of it) —
 		// the tablet DropdownMenu must not survive as a stale open mobile StudioDrawer.
@@ -1475,7 +1476,7 @@ describe('StudioShell — topbar information architecture', () => {
 		flip('tablet');
 		// Back at tablet the trigger is the permanent overflow menu, not the phone's 'Menu'
 		// (that one belongs to the StudioDrawer and stays below 700).
-		expect(await screen.findByRole('button', { name: 'More controls' })).toBeInTheDocument();
+		expect(await within(await findRegion(REGION.topBar)).findByRole('button', { name: 'More controls' })).toBeInTheDocument();
 		expect(screen.queryByRole('menuitem', { name: 'Library' })).not.toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: 'Library' })).not.toBeInTheDocument();
 	});
@@ -1527,7 +1528,7 @@ describe('StudioShell — workspace-inherited reader views (B)', () => {
 		// The inherited "The evidence" (base:all) already has every slide as a member, but it is UNAPPROVED,
 		// so Present must not offer it to a reader.
 		await user.click(screen.getByRole('button', { name: 'Present' }));
-		let dialog = within(await screen.findByRole('dialog', { name: 'Present' }));
+		let dialog = within(await findPopup('dialog', { name: 'Present' }));
 		expect(dialog.getByText('Full deck')).toBeInTheDocument();
 		expect(dialog.queryByRole('button', { name: /^Reader view: / })).not.toBeInTheDocument();
 		await user.keyboard('{Escape}');
@@ -1536,13 +1537,13 @@ describe('StudioShell — workspace-inherited reader views (B)', () => {
 		// Expand the inherited "The evidence" row, preview (the approval gate), then approve.
 		await user.click(screen.getByText('The evidence'));
 		await user.click(screen.getAllByRole('button', { name: /^Preview$/ }).at(-1) as HTMLElement);
-		await user.click(await screen.findByRole('button', { name: /Approve for readers/ }));
+		await user.click(await within(await findRegion(REGION.assistant)).findByRole('button', { name: /Approve for readers/ }));
 
 		// NOW Present offers it — the gate opened only on the human's approval.
 		await user.click(screen.getByRole('button', { name: 'Present' }));
-		dialog = within(await screen.findByRole('dialog', { name: 'Present' }));
+		dialog = within(await findPopup('dialog', { name: 'Present' }));
 		await user.click(dialog.getByRole('button', { name: /^Reader view: / }));
-		expect(await screen.findByRole('menuitem', { name: /The evidence/ })).toBeInTheDocument();
+		expect(await within(await findPopup('menu')).findByRole('menuitem', { name: /The evidence/ })).toBeInTheDocument();
 	});
 
 	it('a view the deck has TAGGED sheds its Starter badge — it is being worked on (#993)', () => {
@@ -1608,7 +1609,7 @@ describe('StudioShell — Send feedback has ONE fixed address', () => {
 		// really does have two homes at once, which no test in a real browser would catch
 		// either — both would simply be visible.
 		await user.click(screen.getByRole('button', { name: 'More controls' }));
-		const row = await screen.findByRole('menuitem', { name: 'Send feedback' });
+		const row = await within(await findPopup('menu')).findByRole('menuitem', { name: 'Send feedback' });
 		expect(row.className, 'the menu row must hide itself exactly where the header button appears').toContain('lg:hidden');
 	});
 
@@ -1619,7 +1620,7 @@ describe('StudioShell — Send feedback has ONE fixed address', () => {
 		const user = setup();
 		expect(screen.queryByRole('button', { name: 'Send feedback' })).toBeNull();
 		await user.click(screen.getByRole('button', { name: 'Menu' }));
-		const drawer = within(await screen.findByRole('dialog'));
+		const drawer = within(await findPopup('dialog'));
 		expect(await drawer.findByRole('button', { name: 'Send feedback' })).toBeInTheDocument();
 	});
 });
@@ -1641,7 +1642,7 @@ describe('StudioShell — Show me has ONE launcher per tier', () => {
 		const user = setup();
 		expect(screen.queryByRole('button', { name: 'Show me — guided tours' })).toBeNull();
 		await user.click(screen.getByRole('button', { name: 'More controls' }));
-		await screen.findByRole('menuitem', { name: 'Workspace settings' });
+		await within(await findPopup('menu')).findByRole('menuitem', { name: 'Workspace settings' });
 		// Every tour the desktop picker lists is reachable here, except the ones that need the desktop's
 		// own chrome (Read and Craft: the posture control and the activity bar). Asserted against the live
 		// TOURS table, so adding a tour can't silently skip the tablet.
@@ -1653,7 +1654,7 @@ describe('StudioShell — Show me has ONE launcher per tier', () => {
 		setViewport('tablet');
 		const user = setup();
 		await user.click(screen.getByRole('button', { name: 'More controls' }));
-		const first = (await screen.findAllByRole('menuitem')).find((el) => el.getAttribute('data-tour') === TOURS[0].id);
+		const first = (await within(await findPopup('menu')).findAllByRole('menuitem')).find((el) => el.getAttribute('data-tour') === TOURS[0].id);
 		expect(first).toBeDefined();
 		await user.click(first as HTMLElement);
 		// The tour takes the screen over — its stage is the observable effect (the menu

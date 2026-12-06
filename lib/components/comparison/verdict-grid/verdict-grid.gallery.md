@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · verdict-grid"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # verdict-grid
 
@@ -15,7 +15,7 @@ Options scored against criteria as a verdict matrix.
 
 ---
 
-<!-- @meta{layout=verdict-grid, footer=Default · verdict-grid} -->
+<!-- @meta{verdict-grid, footer=Default · verdict-grid} -->
 
 ## The grid scores options against shared criteria.
 
@@ -35,7 +35,7 @@ Options scored against criteria as a verdict matrix.
 
 ---
 
-<!-- @meta{layout=verdict-grid, footer="Stress test · verdict-grid — Five options — the hard ceiling."} -->
+<!-- @meta{verdict-grid, footer="Stress test · verdict-grid — Five options — the hard ceiling."} -->
 <!-- @meta{stress-slide} -->
 
 ## Five options is the verdict grid's ceiling.
@@ -64,7 +64,7 @@ Options scored against criteria as a verdict matrix.
 
 ---
 
-<!-- @meta{layout=verdict-grid, class=dark, footer=Composition: dark · verdict-grid dark} -->
+<!-- @meta{verdict-grid, class=dark, footer=Composition: dark · verdict-grid dark} -->
 
 ## The grid scores options against shared criteria.
 
@@ -84,7 +84,7 @@ Options scored against criteria as a verdict matrix.
 
 ---
 
-<!-- @meta{layout=verdict-grid, class=compact, footer=Composition: compact · verdict-grid compact} -->
+<!-- @meta{verdict-grid, class=compact, footer=Composition: compact · verdict-grid compact} -->
 
 ## The grid scores options against shared criteria.
 
@@ -104,7 +104,7 @@ Options scored against criteria as a verdict matrix.
 
 ---
 
-<!-- @meta{layout=verdict-grid, class=accent, footer=Composition: accent · verdict-grid accent} -->
+<!-- @meta{verdict-grid, class=accent, footer=Composition: accent · verdict-grid accent} -->
 
 ## The grid scores options against shared criteria.
 
@@ -124,7 +124,7 @@ Options scored against criteria as a verdict matrix.
 
 ---
 
-<!-- @meta{layout=cards-grid, class=claim-hero, footer=Anti-patterns · verdict-grid · 1 of 2} -->
+<!-- @meta{cards-grid, class=claim-hero, footer=Anti-patterns · verdict-grid · 1 of 2} -->
 
 ## When NOT to reach for verdict-grid.
 
@@ -135,7 +135,7 @@ Options scored against criteria as a verdict matrix.
 
 ---
 
-<!-- @meta{layout=cards-grid, class=claim-hero, footer=Anti-patterns · verdict-grid · 2 of 2} -->
+<!-- @meta{cards-grid, class=claim-hero, footer=Anti-patterns · verdict-grid · 2 of 2} -->
 
 ## When NOT to reach for verdict-grid.
 
@@ -146,7 +146,7 @@ Options scored against criteria as a verdict matrix.
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

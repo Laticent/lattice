@@ -1,20 +1,21 @@
 ---
 title: Overview
-description: A text file in, a polished PDF out. Lattice is to slide decks what Markdown was to writing on the web.
+description: The map of the Lattice docs. Write a deck like a memo, in the Studio or as Markdown, and export PowerPoint or PDF.
 ---
 
 import { Card, CardGrid } from '@astrojs/starlight/components';
 
-Lattice turns a plain Markdown file into a boardroom-ready slide deck:
-you write the words, pick a named component per slide, and the engine
-sets every page in one shared palette. For the full story — what it is,
+Lattice turns what you write into a boardroom-ready slide deck: you
+write the words, pick a layout for each slide, and Lattice sets every
+page in one shared palette. Write in the [Studio](/studio/), in your
+browser, or as a Markdown file from a terminal. For the full story — what it is,
 who it's for, and what it deliberately isn't — start at
 [What is Lattice?](/introduction/) This page is the map.
 
 <CardGrid>
-	<Card title="Text in, PDF out" icon="document">
+	<Card title="Words in, a deck out" icon="document">
 		No dragging, no nudging, no alignment guides. Write the words, pick a
-		component, build.
+		layout, export a PDF or a PowerPoint.
 	</Card>
 	<Card title="One palette, every deck" icon="setting">
 		Brand colors live in one file. Change them once; every deck picks
@@ -31,8 +32,8 @@ who it's for, and what it deliberately isn't — start at
 	<Card title="Accessible by default" icon="approve-check">
 		Contrast is WCAG AA across every component.
 	</Card>
-	<Card title="No service, no account" icon="laptop">
-		Runs on your laptop or in CI. Fully offline-capable. No telemetry.
+	<Card title="No account, nothing to install" icon="laptop">
+		Runs in your browser tab, on your laptop or in CI. Fully offline-capable. No telemetry.
 		Open source <span style={{ whiteSpace: 'nowrap' }}>(AGPL-3.0)</span>.
 	</Card>
 </CardGrid>
@@ -40,6 +41,11 @@ who it's for, and what it deliberately isn't — start at
 ## Where to go next
 
 <CardGrid>
+	<Card title="Open the Studio" icon="pencil">
+		Write your first deck in the browser. No account, nothing to install.
+
+		[Open the Studio →](/studio/)
+	</Card>
 	<Card title="What is Lattice?" icon="information">
 		The one-paragraph version, and who it's for.
 
@@ -52,7 +58,7 @@ who it's for, and what it deliberately isn't — start at
 		[Read the principles →](/principles/)
 	</Card>
 	<Card title="Get started" icon="rocket">
-		Install the toolchain and render your first deck in a few minutes.
+		Install the command line and render a deck on your machine.
 
 		[Getting started →](/getting-started/)
 	</Card>

@@ -14,7 +14,7 @@ Use when three or four parallel jurisdictions need to read at a glance: each row
 
 **Density** aim ~16 words per item; past ~24 it reads as a wall of text — one obligation line per statute.
 
-**By venue** (`venue:`, ~16 words each) it holds laptop ~5 · huddle ~4 · conference ~3 · hall ~2 items. At ~6 words each: 5 · 4 · 3 · 2. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lint:deck` warns first (`capacity-scale`), and the export's `OVERFLOW` line and the Studio's ring name it. Measured at a wide @size by `tools/calibrate-capacity.js`; see engineering/decisions/2026-09-25-font-scale-fit.md.
+**By venue** (`venue:`, ~16 words each) it holds laptop ~5 · huddle ~4 · conference ~3 · hall ~2 items. At ~6 words each: 5 · 4 · 3 · 2. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lattice lint` warns first (`capacity-scale`), and the export's `OVERFLOW` line and the Studio's ring name it. Measured at a wide @size by `tools/calibrate-capacity.js`; see engineering/decisions/2026-09-25-font-scale-fit.md.
 
 ### Slots
 
@@ -55,7 +55,7 @@ Under a variant, a slot changes shape:
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=statute-stack} -->
+<!-- @meta{statute-stack} -->
 
 ## Jurisdiction comparison framing the three obligations.
 
@@ -95,7 +95,7 @@ Under a variant, a slot changes shape:
 Ordered by supremacy.
 
 ```markdown
-<!-- @meta{layout=statute-stack, class=hierarchy} -->
+<!-- @meta{statute-stack, class=hierarchy} -->
 
 ## hierarchy orders the stack by supremacy.
 
@@ -112,7 +112,7 @@ Ordered by supremacy.
 Full-width strips.
 
 ```markdown
-<!-- @meta{layout=statute-stack, class=bands} -->
+<!-- @meta{statute-stack, class=bands} -->
 
 ## bands strips each jurisdiction full-width.
 
@@ -129,7 +129,7 @@ Full-width strips.
 Which law yields.
 
 ```markdown
-<!-- @meta{layout=statute-stack, class=preemption} -->
+<!-- @meta{statute-stack, class=preemption} -->
 
 ## preemption marks which law yields.
 
@@ -146,7 +146,7 @@ Which law yields.
 One column stack.
 
 ```markdown
-<!-- @meta{layout=statute-stack, class=lane} -->
+<!-- @meta{statute-stack, class=lane} -->
 
 ## lane runs the stack in one column.
 

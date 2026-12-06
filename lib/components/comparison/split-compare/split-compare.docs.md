@@ -14,7 +14,7 @@ Use when a decision frames a binary choice and the recommendation must be unambi
 
 **Density** aim ~14 words per item; past ~22 it reads as a wall of text — a terse point per line.
 
-**By venue** (`venue:`, ~14 words each) it holds laptop ~2 · huddle ~2 · conference ~2 · hall ~2 items. At ~6 words each: 2 · 2 · 2 · 2. No venue goes past the Capacity max of 2, which holds in every room. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lint:deck` warns first (`capacity-scale`), and the export's `OVERFLOW` line and the Studio's ring name it. Measured at a wide @size by `tools/calibrate-capacity.js`; see engineering/decisions/2026-09-25-font-scale-fit.md.
+**By venue** (`venue:`, ~14 words each) it holds laptop ~2 · huddle ~2 · conference ~2 · hall ~2 items. At ~6 words each: 2 · 2 · 2 · 2. No venue goes past the Capacity max of 2, which holds in every room. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lattice lint` warns first (`capacity-scale`), and the export's `OVERFLOW` line and the Studio's ring name it. Measured at a wide @size by `tools/calibrate-capacity.js`; see engineering/decisions/2026-09-25-font-scale-fit.md.
 
 ### Slots
 
@@ -50,7 +50,7 @@ Use when a decision frames a binary choice and the recommendation must be unambi
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=split-compare} -->
+<!-- @meta{split-compare} -->
 
 `Decision Required`
 
@@ -90,7 +90,7 @@ One-sentence context paragraph explaining the stakes.
 Narrows the dark frame to 0.8 of its width; the option grid takes the room.
 
 ```markdown
-<!-- @meta{layout=split-compare, class=panel-narrow} -->
+<!-- @meta{split-compare, class=panel-narrow} -->
 
 `Decision Required`
 
@@ -113,7 +113,7 @@ Use it when each option carries three rows.
 Widens the dark frame to 1.3 of its width; for a question that carries the argument.
 
 ```markdown
-<!-- @meta{layout=split-compare, class=panel-wide} -->
+<!-- @meta{split-compare, class=panel-wide} -->
 
 `Decision Required`
 

@@ -92,7 +92,7 @@ export function deckSkills(agentKit) {
   const dir = path.join(agentKit, 'skills');
   return fs
     .readdirSync(dir)
-    .filter((f) => f.endsWith('.md') && f !== 'README.md')
+    .filter((f) => f.endsWith('.md') && f !== 'README.md' && !EXTENDING.includes(f))
     .sort()
     .map((f) => deckSkill(fs.readFileSync(path.join(dir, f), 'utf8'), `dist/agent-kit/skills/${f}`));
 }
@@ -105,6 +105,8 @@ function skillDescription(text) {
 
 // The one table-cell escaper the skill indexes share: backslash first, then pipe (#15).
 const { mdCell: cell } = createRequire(import.meta.url)('./skill-index.js');
+// The skills that author inside this repository until slice S7; the plugin ships the deck skills only.
+const { EXTENDING } = createRequire(import.meta.url)('../lib/authoring/skill-surface.js');
 
 /**
  * Whether the `lattice` plugin ships in Laticent/skills. Held back (owner, 2026-12-05) until the deck

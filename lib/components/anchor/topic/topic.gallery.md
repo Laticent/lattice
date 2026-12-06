@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · topic"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # topic
 
@@ -15,7 +15,7 @@ Topic anchor inside a section. A horizontal cut: the topic above, the section's 
 
 ---
 
-<!-- @meta{layout=topic, track="Cost to win | Lifetime value | [Payback] | The assumptions", footer=Default · topic} -->
+<!-- @meta{topic, track="Cost to win | Lifetime value | [Payback] | The assumptions", footer=Default · topic} -->
 
 
 `Section 02 · Unit economics`
@@ -27,7 +27,7 @@ Fourteen months blended, against a nine-month plan.
 
 ---
 
-<!-- @meta{layout=topic, class=fact, footer="fact · topic fact — One flat canvas. The claim becomes the display line, the name a label on a rule, and a mono basis line states what the claim rests on."} -->
+<!-- @meta{topic, class=fact, footer="fact · topic fact — One flat canvas. The claim becomes the display line, the name a label on a rule, and a mono basis line states what the claim rests on."} -->
 
 `Section 02 · Unit economics`
 
@@ -40,7 +40,7 @@ Fourteen months blended, against a nine-month plan.
 
 ---
 
-<!-- @meta{layout=topic, track="Intake | Triage | Ownership | Runbooks | On-call | [Escalation paths] | Postmortems | Action tracking | Review cadence", footer="Stress test · topic — a nine-topic section — the track at its documented ceiling, labels stepped down two rungs"} -->
+<!-- @meta{topic, track="Intake | Triage | Ownership | Runbooks | On-call | [Escalation paths] | Postmortems | Action tracking | Review cadence", footer="Stress test · topic — a nine-topic section — the track at its documented ceiling, labels stepped down two rungs"} -->
 <!-- @meta{stress-slide} -->
 
 
@@ -53,7 +53,7 @@ Three of the nine paths route to a team that no longer owns the service.
 
 ---
 
-<!-- @meta{layout=cards-grid, class=claim-hero, footer=Anti-patterns · topic · 1 of 2} -->
+<!-- @meta{cards-grid, class=claim-hero, footer=Anti-patterns · topic · 1 of 2} -->
 
 ## When NOT to reach for topic.
 
@@ -64,7 +64,7 @@ Three of the nine paths route to a team that no longer owns the service.
 
 ---
 
-<!-- @meta{layout=cards-grid, class=claim-hero, footer=Anti-patterns · topic · 2 of 2} -->
+<!-- @meta{cards-grid, class=claim-hero, footer=Anti-patterns · topic · 2 of 2} -->
 
 ## When NOT to reach for topic.
 
@@ -75,7 +75,7 @@ Three of the nine paths route to a team that no longer owns the service.
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · cards-grid"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # cards-grid
 
@@ -15,7 +15,7 @@ header: "Lattice · cards-grid"
 
 ---
 
-<!-- @meta{layout=cards-grid, footer=Default · cards-grid} -->
+<!-- @meta{cards-grid, footer=Default · cards-grid} -->
 
 ## A cards grid gives equal weight to peers.
 
@@ -31,7 +31,7 @@ header: "Lattice · cards-grid"
 
 ---
 
-<!-- @meta{layout=cards-grid, class=four compact, footer="Four columns · cards-grid four — Four columns; pair with compact."} -->
+<!-- @meta{cards-grid, class=four compact, footer="Four columns · cards-grid four — Four columns; pair with compact."} -->
 
 ## four locks a two-by-two, compact tightens it.
 
@@ -47,7 +47,7 @@ header: "Lattice · cards-grid"
 
 ---
 
-<!-- @meta{layout=cards-grid, class=three, footer="Three columns · cards-grid three — Three equal columns."} -->
+<!-- @meta{cards-grid, class=three, footer="Three columns · cards-grid three — Three equal columns."} -->
 
 ## three widens the grid to three columns.
 
@@ -61,7 +61,7 @@ header: "Lattice · cards-grid"
 
 ---
 
-<!-- @meta{layout=cards-grid, footer="Numbered cards · cards-grid numbered — Ordered source stamps corner tags."} -->
+<!-- @meta{cards-grid, footer="Numbered cards · cards-grid numbered — Ordered source stamps corner tags."} -->
 
 ## An ordered list numbers the cards.
 
@@ -75,7 +75,7 @@ header: "Lattice · cards-grid"
 
 ---
 
-<!-- @meta{layout=cards-grid, footer="Stress test · cards-grid — Four cards at the hard budget."} -->
+<!-- @meta{cards-grid, footer="Stress test · cards-grid — Four cards at the hard budget."} -->
 <!-- @meta{stress-slide} -->
 
 ## Four full cards is this grid's loud maximum.
@@ -92,7 +92,7 @@ header: "Lattice · cards-grid"
 
 ---
 
-<!-- @meta{layout=cards-grid, class=dark, footer=Composition: dark · cards-grid dark} -->
+<!-- @meta{cards-grid, class=dark, footer=Composition: dark · cards-grid dark} -->
 
 ## A cards grid gives equal weight to peers.
 
@@ -108,7 +108,7 @@ header: "Lattice · cards-grid"
 
 ---
 
-<!-- @meta{layout=cards-grid, class=compact, footer=Composition: compact · cards-grid compact} -->
+<!-- @meta{cards-grid, class=compact, footer=Composition: compact · cards-grid compact} -->
 
 ## A cards grid gives equal weight to peers.
 
@@ -124,7 +124,7 @@ header: "Lattice · cards-grid"
 
 ---
 
-<!-- @meta{layout=cards-grid, class=accent, footer=Composition: accent · cards-grid accent} -->
+<!-- @meta{cards-grid, class=accent, footer=Composition: accent · cards-grid accent} -->
 
 ## A cards grid gives equal weight to peers.
 
@@ -140,7 +140,7 @@ header: "Lattice · cards-grid"
 
 ---
 
-<!-- @meta{layout=cards-grid, class=claim-hero, footer=Anti-patterns · cards-grid · 1 of 2} -->
+<!-- @meta{cards-grid, class=claim-hero, footer=Anti-patterns · cards-grid · 1 of 2} -->
 
 ## When NOT to reach for cards-grid.
 
@@ -151,7 +151,7 @@ header: "Lattice · cards-grid"
 
 ---
 
-<!-- @meta{layout=cards-grid, class=claim-hero, footer=Anti-patterns · cards-grid · 2 of 2} -->
+<!-- @meta{cards-grid, class=claim-hero, footer=Anti-patterns · cards-grid · 2 of 2} -->
 
 ## When NOT to reach for cards-grid.
 
@@ -162,7 +162,7 @@ header: "Lattice · cards-grid"
 
 ---
 
-<!-- @meta{layout=closing, class=silent index} -->
+<!-- @meta{closing, class=silent index} -->
 
 ## See also.
 

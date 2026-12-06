@@ -10,7 +10,7 @@ Use when many regimes need comparing across the same obligations. Cells carry th
 
 ## Agent contract
 
-**By venue** (`venue:`, ~2 words each) it holds laptop ~7 · huddle ~6 · conference ~5 · hall ~4 rows. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lint:deck` warns first (`capacity-scale`), and the export's `OVERFLOW` line and the Studio's ring name it. Measured at a wide @size by `tools/calibrate-capacity.js`; see engineering/decisions/2026-09-25-font-scale-fit.md.
+**By venue** (`venue:`, ~2 words each) it holds laptop ~7 · huddle ~6 · conference ~5 · hall ~4 rows. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lattice lint` warns first (`capacity-scale`), and the export's `OVERFLOW` line and the Studio's ring name it. Measured at a wide @size by `tools/calibrate-capacity.js`; see engineering/decisions/2026-09-25-font-scale-fit.md.
 
 ### Slots
 
@@ -38,7 +38,7 @@ Use when many regimes need comparing across the same obligations. Cells carry th
 
 - **Many regimes, shared obligations.** Three or more regulations or jurisdictions compared across the same set of duties. The grid lets the reader scan a row to know a regime and a column to know an obligation.
 - **State markers, not values.** Cells are state markers — the universal six (`[x]` `[-]` `[!]` `[?]` `[ ]` `[/]`), one meaning each in every layout. For textual cell values use `table`.
-- **The key's words are a DEFAULT, not a fixed vocabulary.** 'Applies' and 'Exempt' suit a compliance matrix; a licensing or diligence grid wants other words. Write a label set above the grid — `[{[x], In force}, {[/], Not subject}]` — and those markers are renamed; the ones you do not name keep theirs. The defaults are declared in this manifest's `labelSet`, which is also what `lint:deck` checks your keys against.
+- **The key's words are a DEFAULT, not a fixed vocabulary.** 'Applies' and 'Exempt' suit a compliance matrix; a licensing or diligence grid wants other words. Write a label set above the grid — `[{[x], In force}, {[/], Not subject}]` — and those markers are renamed; the ones you do not name keep theirs. The defaults are declared in this manifest's `labelSet`, which is also what `lattice lint` checks your keys against.
 - **Risk axis with heat.** The `heat` variant flips the palette so applies (`[x]`) reads as alarm. Exempt (`[/]`) and undetermined (`[ ]`) cells stay neutral and are NOT recolored — they don't turn 'relief' green. Use when the matrix is read for exposure, not for coverage.
 
 ## When NOT to use
@@ -50,7 +50,7 @@ Use when many regimes need comparing across the same obligations. Cells carry th
 ## Authoring
 
 ```markdown
-<!-- @meta{layout=obligation-matrix} -->
+<!-- @meta{obligation-matrix} -->
 
 ## Headline framing what the matrix compares.
 
@@ -87,7 +87,7 @@ Use when many regimes need comparing across the same obligations. Cells carry th
 Cells shaded by burden.
 
 ```markdown
-<!-- @meta{layout=obligation-matrix, class=heat} -->
+<!-- @meta{obligation-matrix, class=heat} -->
 
 ## heat shades the cells by burden.
 
@@ -108,7 +108,7 @@ Heat marks burden, not relief — exempt cells stay neutral.
 Regimes differ in kind.
 
 ```markdown
-<!-- @meta{layout=obligation-matrix, class=asymmetric} -->
+<!-- @meta{obligation-matrix, class=asymmetric} -->
 
 ## asymmetric admits the regimes differ in kind.
 
@@ -126,7 +126,7 @@ Each row promotes to a card with body-level breathing room.
 Cells as status words.
 
 ```markdown
-<!-- @meta{layout=obligation-matrix, class=pills} -->
+<!-- @meta{obligation-matrix, class=pills} -->
 
 ## pills spell each cell as a status word.
 
@@ -147,7 +147,7 @@ Same data, neutral chrome — the state pills carry the meaning without the heat
 One regime per band.
 
 ```markdown
-<!-- @meta{layout=obligation-matrix, class=lanes} -->
+<!-- @meta{obligation-matrix, class=lanes} -->
 
 ## lanes walks one regime per band.
 

@@ -113,7 +113,6 @@ const FOLDERS = {
   // docs/src/
   'docs/src/test/': 'Shared helpers and stubs for the site unit tests.',
   // docs/src/lib/ folders that are not workspace libraries (those are listed from their package.json)
-  'docs/src/lib/anima/': 'Anima, the motion library: compiles a scene spec into the moves an animated slide plays.',
   'docs/src/lib/code-packages/': 'The code-package door: how the Studio runs a code package a deck uses, sandboxed and only with consent.',
   'docs/src/lib/compose/': "Compose, the Studio's rich-text editor: the whole deck as one editable document, and the commands that edit it.",
   'docs/src/lib/deck-language/': "The source editor's syntax tree, built from the deck model the engine renders with (Segno P4b).",

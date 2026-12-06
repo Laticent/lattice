@@ -18,10 +18,12 @@ It covers the **syntax and its tree** only. What a value means is the host's bus
 a color, whether `5` is a number, what the `~` tag draws. LFM says that for the spans it hosts
 (LFM's inline-notation section, for code spans; LFM's record section, for `@meta`).
 
-The owner chose on 2026-11-27 to freeze the notation as a 1.0 spec (D2 on #3441). So the notation
-changes only under §8: a later version may add to it and never change or remove what 1.0 reads.
+The notation is a 1.0 spec, so it changes only under §8: a later version can add to it and never changes or removes what 1.0 reads.
 
-The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
+The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED",
+"NOT RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in BCP 14
+[RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174) when, and
+only when, they appear in all capitals, as shown here.
 
 ## 1. The four parts
 
@@ -29,7 +31,7 @@ The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 |---|---|
 | Document | this file |
 | Schema | §3 below: the grammar, stated in full |
-| Reference implementation | the grammar as data, `notationSpec` in `docs/src/lib/segno/notation-grammar.ts`; the reader, `parse` in `docs/src/lib/segno/notation.ts`, which reads with the parser generated from that grammar (`notation.generated.ts`) |
+| Reference implementation | informative: `@laticent/segno`, which compiles its reader from the grammar in §3 |
 | Shared test cases | [`spec/conformance/segno/`](./conformance/segno/README.md) |
 
 ## 2. Terms
@@ -44,8 +46,8 @@ The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 
 ## 3. The grammar
 
-This is the grammar the reference implementation compiles. It is LL(1): a reader can decide every
-choice on one character, so it reads a span in one left-to-right pass.
+This is the grammar, in full. It is LL(1): a reader can decide every choice on one character, so it
+reads a span in one left-to-right pass.
 
 ```ebnf
 span      = { ws } , ( TAG , record , { ws } | top ) ;
@@ -73,20 +75,20 @@ the grammar ends: text after the span's value is a refusal (§5).
 
 Three consequences an author meets:
 
-- **A record starts with its first value.** `{` must be followed directly by something other than
+- **A record starts with its first value.** `{` MUST be followed directly by something other than
   space or `}`. `{ ok }` and `{}` are refused.
 - **A tag only opens the span.** A tag character directly before the span's own `{` names what kind
   of record it is (`~{…}`, `^{…}`, `!{…}`, `>{…}`). A span's top-level bare value therefore cannot
   start with one (`~/path` is refused). Inside a record or list a tag character is ordinary text
   (`{~5 min}`).
 - **`>` first means a description.** A record whose first character is `>` holds prose, not items
-  (`{> Slipped a week}`). A later item may start with `>` (`{3, >5}`).
+  (`{> Slipped a week}`). A later item MAY start with `>` (`{3, >5}`).
 
 ## 4. The tree
 
 A reader that accepts a span returns its **top item**. The tree below is what the shared test cases
-compare. Positions (UTF-16 offsets into the span) are part of the reference reader's tree, but are
-not compared.
+compare. A reader MAY also report where each part sits in the span (as UTF-16 offsets); positions
+are not part of the tree, and conformance does not compare them.
 
 ### 4.1 Items and records
 
@@ -112,7 +114,7 @@ are all text, and the host decides what each one means.
 
 Quoted text runs from `"` to the next `"` that no backslash escapes. Inside it, `\"` reads as `"` and
 `\\` reads as `\`. Every other backslash is kept, with the character after it (`\n` stays two
-characters). Quoted text keeps all of its spaces, may hold any STOP character, and is marked as
+characters). Quoted text keeps all of its spaces, MAY hold any STOP character, and is marked as
 quoted in the tree, so a host can tell `"5"` from `5`.
 
 ### 4.5 Lists
@@ -134,7 +136,7 @@ never a scalar: `{>5}` is a description that says "5", not the number 5.
 
 ### 4.8 The span's top item
 
-The span's top item may be a record, a tagged record, a list, quoted text, a bare value or a named
+The span's top item MAY be a record, a tagged record, a list, quoted text, a bare value or a named
 item on its own (`after=Design`). Space before it is skipped.
 
 ## 5. Refusals
@@ -167,9 +169,8 @@ picks, so two readers agree on every span:
 | `too-deep` | more brackets nested than §6 allows |
 | `syntax` | any other mismatch: an empty record, a tag character starting a bare span, text after the span's value |
 
-The reference reader also offers a fix for some refusals: a quote or bracket to close, a space to
-remove, an item to quote. Fixes are informative: a reader MAY offer them, and conformance does not
-test them.
+A reader MAY offer a fix for a refusal: a quote or bracket to close, a space to remove, an item to
+quote. Fixes are informative, and conformance does not test them.
 
 ## 6. Limits
 
@@ -202,13 +203,13 @@ The notation leaves these to the host that reads a span, and a host's own spec s
 The notation has one version line, 1.x. A **minor** version MAY make a refused span readable: give
 `|` a meaning, allow a name to hold `.`, add a tag character. It MUST NOT change the tree of any
 span that 1.0 reads, and MUST NOT refuse any span that 1.0 reads. So a span that reads under 1.0
-reads the same way under every 1.x, and a host may rely on the 1.0 grammar for what it writes.
+reads the same way under every 1.x, and a host can rely on the 1.0 grammar for what it writes.
 No version alters a span 1.0 reads ([EXTENDING §7](./EXTENDING-1.0.md)). Refusing one is a 2.0, which needs a new
 major version of this spec and ships only with the owner's consent.
 
 **Dotted names stay refused in 1.0.** `acme.tally=3` is `bad-name` (§4.2), so a 1.0 reader refuses any
 name with `.` in it. A 1.x MAY admit them under the rule above, because doing so only makes a refused
-span readable. The owner chose this on 2026-11-27.
+span readable.
 
 A host MAY accept only part of the notation (a **profile**). LFM's `@meta` record is one. A profile
 MUST read every span it hands a Segno reader exactly as this spec does. The steps and forms §7 lets a
@@ -221,8 +222,16 @@ as markup. Because the grammar is LL(1) and the nesting is capped (§6), no span
 in proportion to its length. Hosts that put a value into a document still owe their own sanitizing;
 this spec does not make any value safe to render.
 
-## 10. Document history
+## 10. Conformance
 
-- **1.0, 2026-11-27, Draft.** First statement of the notation as the reference implementation reads
-  it on `main`, written by the Segno desk at the owner's choice (D2 on #3441). Dotted names stay
-  refused in 1.0 (§8), also by the owner's choice.
+Each row names a party this spec binds and where its rules are. The rules themselves are in the sections named; this
+section adds none.
+
+| Who | Conforms when it |
+|---|---|
+| A reader | reads every span the grammar accepts into the tree §4 describes (§3, §4), refuses every span §5 refuses, as §5 says, keeps to the limits in §6, and never evaluates a value (§9) |
+| A host | states each decision §7 leaves to it, and, when it accepts only part of the notation, reads every span it hands a reader exactly as this spec does (§8) |
+
+## 11. Document history
+
+- **1.0, 2026-11-27.** First published version.
