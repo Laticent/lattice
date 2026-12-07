@@ -1881,7 +1881,7 @@ it stays **UNVERIFIED** per HARD RULE #23.
 **Changing shared Studio chrome — the selector-drift checklist.** Many specs
 target controls by accessible name (`getByRole('button', { name: 'Deck scope' })`,
 `getByRole('status')`), an implicit contract centralized in
-`docs/e2e/studio-fixture.ts` (the `CHROME` map + `openInspector` / `appToast`
+`docs/e2e/studio-fixture.ts` (the `CHROME` map + `openInspector` and the other
 helpers). Before merging any change to a control's **accessible name, role,
 presence, or location**:
 
@@ -1890,8 +1890,8 @@ presence, or location**:
 2. `grep -rn "<old accessible name>" docs/e2e` — repoint or retire **every** hit
    (sweep the class, not the one line a reviewer flagged).
 3. Watch for **role collisions** — a new `role="status"` / `role="dialog"` can
-   make an existing `getByRole` ambiguous (this is what forced `appToast` to
-   scope to `.fixed.inset-x-0`).
+   make an existing `getByRole` ambiguous. Toasts are not on screen in e2e at
+   all: read them from the notice log (`engineering/testing.md`).
 4. Update **both** tiers — unit **and** e2e — and run `npm run test:e2e:smoke`
    (or the touched specs). State in the PR whether the e2e suite was actually run.
 

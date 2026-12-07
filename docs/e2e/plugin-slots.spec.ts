@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import JSZip from 'jszip';
 import { pictureStill } from './barriers';
-import { expect, gotoStudio, LIVE_PREVIEW, livePreview, SHARE_EXPORTS, setEditorContent, shareExport, test, toastText } from './studio-fixture';
+import { expect, expectNotice, gotoStudio, LIVE_PREVIEW, livePreview, SHARE_EXPORTS, setEditorContent, shareExport, test } from './studio-fixture';
 
 // ── Host slots and a plugin's own stylesheet, in the real Studio (owner, 2026-10-20; HARD RULE #23) ──
 //
@@ -43,7 +43,7 @@ async function importZip(page: Parameters<typeof gotoStudio>[0], buffer: Buffer)
 		if (await input.waitFor({ state: 'attached', timeout: 6000 }).then(() => true, () => false)) break;
 	}
 	await input.setInputFiles({ name: `${NAME}.zip`, mimeType: 'application/zip', buffer });
-	await expect(page.locator('[data-sonner-toast]').filter({ hasText: '1 plugin(s)' }).first()).toBeVisible();
+	await expectNotice(page, '1 plugin(s)');
 	await page.keyboard.press('Escape');
 }
 
@@ -199,7 +199,7 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 		await shareExport(page, 'pdf');
 		const d = await download;
 		expect(d.suggestedFilename()).toMatch(/\.pdf$/);
-		await expect(toastText(page)).toContainText(/PDF ready( \([^)]+\))?\./);
+		await expectNotice(page, /PDF ready( \([^)]+\))?\./);
 		const pdfPath = (await d.path()) as string;
 		expect(fs.statSync(pdfPath).size).toBeGreaterThan(1000);
 		if (evidence) fs.copyFileSync(pdfPath, `${evidence}/plugin-slots-share-${browserName}.pdf`);

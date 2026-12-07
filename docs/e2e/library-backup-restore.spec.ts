@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
 import JSZip from 'jszip';
-import { CHROME, expect, gotoStudio, openSection, test } from './studio-fixture';
+import { CHROME, expect, expectNotice, gotoStudio, openSection, test } from './studio-fixture';
 
 // A real workspace backup, restored on an empty device, brings back every Library item.
 //
@@ -90,7 +90,7 @@ test('a real backup restored on an empty device brings back every Library item @
 		await expect(fresh.getByRole('dialog', { name: /Workspace/ })).toBeVisible();
 		await openSection(fresh, 'Data');
 		await fresh.getByLabel('Restore a workspace backup').setInputFiles(backupPath);
-		await expect(fresh.locator('[data-sonner-toast]').filter({ hasText: 'Workspace restored' }).first()).toBeVisible({ timeout: 60_000 });
+		await expectNotice(fresh, 'Workspace restored', { timeout: 60_000 });
 		await fresh.waitForLoadState('load');
 
 		await openLibrary(fresh);

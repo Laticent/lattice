@@ -1,6 +1,6 @@
 import { rm } from 'node:fs/promises';
 import { type BrowserContext, test as base, expect, type Page } from '@playwright/test';
-import { appendToEditor, deckEditorText as editorText, gotoStudio, liveToast, waitForStudioPaint } from './studio-fixture';
+import { appendToEditor, deckEditorText as editorText, expectNotice, gotoStudio, waitForStudioPaint } from './studio-fixture';
 
 // Vault slice 3 on real engines: deck text moves from localStorage into the storage vault, survives a reload from
 // the vault alone, merges across two tabs, moves back on the undo path, and a full disk shows a notice
@@ -21,6 +21,14 @@ const test = base.extend<{ profile: BrowserContext }>({
 			deviceScaleFactor: u.deviceScaleFactor,
 			isMobile: u.isMobile,
 			hasTouch: u.hasTouch,
+		});
+		// A persistent context takes no storageState, so set the config's notice pin here: notices are logged, not drawn.
+		await ctx.addInitScript(() => {
+			try {
+				localStorage.setItem('lattice-notices', 'record');
+			} catch {
+				// about:blank has no localStorage.
+			}
 		});
 		await use(ctx);
 		await ctx.close();
@@ -193,6 +201,6 @@ test.describe('decks in the storage vault @crosswidth @webkit-phone @gecko', () 
 		// Any vault write trips it, so a short edit does: a 4,000-character line typed key by key outran the test's
 		// timeout on Firefox under load (#33, the repeat run's root cause).
 		await type(page, `\n- ${'a line to save '.repeat(25)}`);
-		await expect(liveToast(page, /storage is full/)).toBeVisible({ timeout: 30_000 });
+		await expectNotice(page, /storage is full/, { timeout: 30_000 });
 	});
 });

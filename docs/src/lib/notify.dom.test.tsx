@@ -4,6 +4,10 @@ import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Toaster } from '@/components/ui/sonner';
 import { __resetNotify, actionRaise, dismissActionNotice, dismissNotice, notify, notifyAction } from '@/lib/notify';
+import { renderNotices } from '@/test/notices';
+
+// This file tests the pill itself, so its toasts draw (src/test/notices.ts).
+renderNotices();
 
 // The sibling `notify.test.ts` stubs `toast` and asserts the options object —
 // which is the right seam for the merge-by-id contract, and blind to the bug this

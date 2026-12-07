@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import * as React from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { waitForNotice } from '@/test/notices';
 import { loadStudioPanels } from '@/test/panels';
 import StudioShell from './StudioShell';
 
@@ -141,7 +142,7 @@ describe('Studio — per-finding AI fix', () => {
 		expect(screen.getByText(/new tightened line/)).toBeInTheDocument();
 		await user.click(apply);
 		expect(applySpy).toHaveBeenCalled();
-		expect(await screen.findByText(/Fix applied/)).toBeInTheDocument();
+		await waitForNotice(/Fix applied/);
 	});
 
 	it('cycles progress in the pill while drafting, then splits into Apply / Discard', async () => {
@@ -192,7 +193,7 @@ describe('Studio — batch fix (Draft all / Apply all)', () => {
 		expect(fixSpy).toHaveBeenCalledTimes(2);
 		await user.click(applyAll);
 		expect(applySpy).toHaveBeenCalledTimes(2);
-		expect(await screen.findByText(/2 fixes applied/)).toBeInTheDocument();
+		await waitForNotice(/2 fixes applied/);
 	});
 
 	it('Apply all leaves a superseded same-slide proposal visibly stale instead of clobbering', async () => {
@@ -208,7 +209,7 @@ describe('Studio — batch fix (Draft all / Apply all)', () => {
 		await user.click(applyAll);
 		// One applied, one kept as a visible "re-draft" card (not silently dropped).
 		expect(applySpy).toHaveBeenCalledTimes(1);
-		expect(await screen.findByText(/need a re-draft/)).toBeInTheDocument();
+		await waitForNotice(/need a re-draft/);
 		expect(await screen.findByText(/Slide changed — the draft is out of date/)).toBeInTheDocument();
 		expect(screen.getByRole('button', { name: 'Re-draft' })).toBeInTheDocument();
 	});

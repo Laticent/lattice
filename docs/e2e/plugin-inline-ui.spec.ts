@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { chipZip } from './plugin-fence-fixture';
-import { expect, gotoStudio, livePreview, persistedSource, setEditorContent, test, typeInEditor } from './studio-fixture';
+import { expect, expectNotice, gotoStudio, livePreview, persistedSource, setEditorContent, test, typeInEditor } from './studio-fixture';
 
 // ── A zip plugin's INLINE kind (`@kind{…}`, engineering/decisions/2026-10-14-plugin-inline-door.md) in the real Studio ──
 //
@@ -31,7 +31,7 @@ for (const [label, width, height] of [
 		const docked = page.getByRole('button', { name: 'Open Library' });
 		await ((await docked.count()) ? docked : page.getByRole('button', { name: 'Library', exact: true })).click();
 		await page.locator('[data-testid="library-import-input"]').setInputFiles({ name: 'chip-plugin.zip', mimeType: 'application/zip', buffer: await chipZip() });
-		await expect(page.locator('[data-sonner-toast]').first()).toContainText('1 plugin(s)');
+		await expectNotice(page, '1 plugin(s)');
 		await page.keyboard.press('Escape');
 		await setEditorContent(page, DECK);
 		await expect.poll(() => persistedSource(page)).toContain('## Launch status');
@@ -122,7 +122,7 @@ test('a listed but unapproved plugin leaves its inline span as code, with the st
 	const docked = page.getByRole('button', { name: 'Open Library' });
 	await ((await docked.count()) ? docked : page.getByRole('button', { name: 'Library', exact: true })).click();
 	await page.locator('[data-testid="library-import-input"]').setInputFiles({ name: 'chip-plugin.zip', mimeType: 'application/zip', buffer: await chipZip() });
-	await expect(page.locator('[data-sonner-toast]').first()).toContainText('1 plugin(s)');
+	await expectNotice(page, '1 plugin(s)');
 	await page.keyboard.press('Escape');
 	await setEditorContent(page, `---\nplugins: [chip-plugin]\n---\n\n## Launch status\n\nThe launch is \`@tag-chip{Launch, hot}\` this week.\n`);
 	const notice = page.locator('[data-slot="code-packages"]');

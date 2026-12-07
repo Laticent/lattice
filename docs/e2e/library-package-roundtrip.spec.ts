@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import JSZip from 'jszip';
-import { expect, gotoStudio, test } from './studio-fixture';
+import { expect, expectNotice, gotoStudio, test } from './studio-fixture';
 
 // A REPO PACKAGE ROUND-TRIPS THROUGH THE REAL LIBRARY (HARD RULE #23;
 // engineering/decisions/2026-09-23-portable-packages.md §3.1, phase 3).
@@ -40,7 +40,7 @@ test('a repo package imports into the Library and exports as the same files', as
 	await gotoStudio(page);
 	await openLibrary(page);
 	await page.locator('[data-testid="library-import-input"]').setInputFiles({ name: 'probe-content.zip', mimeType: 'application/zip', buffer: await zip.generateAsync({ type: 'nodebuffer' }) });
-	await expect(page.locator('[data-sonner-toast]').first()).toContainText('1 component(s)');
+	await expectNotice(page, '1 component(s)');
 
 	const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Share .probe-content' }).click()]);
 	const out = await JSZip.loadAsync(fs.readFileSync(await download.path()));

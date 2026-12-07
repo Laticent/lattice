@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import type { Locator, Page } from '@playwright/test';
 import { pauseFrames } from './frame-clock';
 import { nativeDrag } from './native-drag';
-import { expect, gotoStudio, railButtons, setEditorContent, test, toastText } from './studio-fixture';
+import { expect, expectNotice, gotoStudio, railButtons, setEditorContent, test } from './studio-fixture';
 
 // Drop a deck file on the Studio to open it (deck-drop.ts; owner's model, 2026-10-07: the
 // whole shell, except the zones that own a drop). The drops are NATIVE: CDP
@@ -163,7 +163,7 @@ test.describe('cross-engine', () => {
 	await expect(sign(page)).toBeVisible();
 	await target.dispatchEvent('drop', { dataTransfer: dt, ...at });
 	await expect(sign(page)).toBeHidden();
-	await expect(toastText(page)).toContainText('Imported');
+	await expectNotice(page, 'Imported');
 	await expect.poll(() => activeSource(page)).toBe(DECK);
 	expect(await allSources(page)).toContain(SCRATCH);
 });
@@ -182,7 +182,7 @@ test.describe('native drags (Chromium CDP)', () => {
 			},
 		});
 		await expect(sign(page)).toBeHidden();
-		await expect(toastText(page)).toContainText('Imported');
+		await expectNotice(page, 'Imported');
 		await expect.poll(() => activeSource(page)).toBe(DECK);
 		// The count the refused drops below are held to can see an import: this one moved it by exactly one.
 		expect(await importsStarted(page)).toBe(before + 1);
@@ -192,15 +192,15 @@ test.describe('native drags (Chromium CDP)', () => {
 
 	test('a .lattice dropped on the header opens the exact deck', async ({ page }) => {
 		await nativeDrag(page, page.locator('header').first(), [files.lattice]);
-		await expect(toastText(page)).toContainText('Imported');
+		await expectNotice(page, 'Imported');
 		await expect.poll(() => activeSource(page)).toBe(DECK);
 	});
 
 	test('a drop that is not one deck is refused with the reason, and nothing opens', async ({ page }) => {
 		await nativeDrag(page, preview(page), [files.pdf, files.lattice]);
-		await expect(toastText(page)).toContainText('Drop one deck at a time');
+		await expectNotice(page, 'Drop one deck at a time');
 		await nativeDrag(page, preview(page), [files.png]);
-		await expect(toastText(page)).toContainText('can’t open that kind of file');
+		await expectNotice(page, 'can’t open that kind of file');
 		expect(await activeSource(page)).toBe(SCRATCH);
 		expect((await allSources(page)).filter((s) => s === DECK)).toHaveLength(0);
 		await expect(railButtons(page)).toHaveCount(1);
@@ -241,7 +241,7 @@ test.describe('native drags (Chromium CDP)', () => {
 			},
 		});
 		await expect(sign(page)).toBeHidden();
-		await expect(toastText(page)).toContainText('Imported');
+		await expectNotice(page, 'Imported');
 		await expect.poll(() => activeSource(page)).toBe(DECK);
 		expect(await importsStarted(page), 'the compose drop started one import').toBe(before + 1);
 		// The browser never navigated the tab to the file, and the open deck was kept.

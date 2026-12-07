@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { BrowserContext, FrameLocator, Page } from '@playwright/test';
 import { ganttZip } from './plugin-fence-fixture';
-import { CHROME, expect, gotoStudio, LIVE_PREVIEW, livePreview, persistedSource, setEditorContent, shareExport, test } from './studio-fixture';
+import { CHROME, expect, expectNotice, gotoStudio, LIVE_PREVIEW, livePreview, persistedSource, setEditorContent, shareExport, test } from './studio-fixture';
 
 // ── A zip plugin writes addresses onto `qr` and chart slides, in the REAL Studio ─────────────────────────────────
 //
@@ -234,7 +234,7 @@ async function installAndApprove(page: Page, code: string, deck: string, marker:
 	const docked = page.getByRole('button', { name: 'Open Library' });
 	await ((await docked.count()) ? docked : page.getByRole('button', { name: 'Library', exact: true })).click();
 	await page.locator('[data-testid="library-import-input"]').setInputFiles({ name: 'gantt-plugin.zip', mimeType: 'application/zip', buffer: await ganttZip(code, 'gantt-plugin', styles) });
-	await expect(page.locator('[data-sonner-toast]').first()).toContainText('1 plugin(s)');
+	await expectNotice(page, '1 plugin(s)');
 	await page.keyboard.press('Escape');
 	await setEditorContent(page, deck);
 	await expect.poll(() => persistedSource(page)).toContain(marker);

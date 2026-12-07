@@ -7,6 +7,9 @@ const toast = Object.assign(vi.fn(), { dismiss: vi.fn() });
 const raise = (...args: unknown[]) => toast(...args);
 vi.mock('sonner', () => ({ toast: Object.assign(raise, { info: raise, error: raise, dismiss: (id: unknown) => toast.dismiss(id) }) }));
 
+// This file tests what the kernel hands Sonner, so its toasts are not recorded (src/test/notices.ts).
+const { renderNotices } = await import('@/test/notices');
+renderNotices();
 const { ACTION_DURATION, NOTICE_ID_PREFIX, STATUS_DURATION, __resetNotify, actionLive, actionRaise, dismissActionNotice, dismissNotice, notify, notifyAction, notifySticky } = await import('./notify');
 
 /** The options object from the nth call (0-based). */

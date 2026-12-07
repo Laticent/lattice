@@ -1,0 +1,76 @@
+import { RENDER_NOTICES } from './storage-pin';
+import { appendToEditor, CHROME, expect, gotoStudio, openInspector, openSection, persistedSource, test } from './studio-fixture';
+
+// THE TOAST ITSELF, drawn and clicked for real, one test per kind lib/notify.ts raises (status, action, sticky).
+// Every other spec logs its toasts instead of drawing them (e2e/notices.ts); this file opts back in, so the pill a
+// person sees, and the button they press on it, still have a test on the real Studio.
+
+test.use({ storageState: RENDER_NOTICES });
+
+/** One drawn pill, live (not on its way out), by its text. */
+const pill = (page: import('@playwright/test').Page, text: string | RegExp) => page.locator('[data-sonner-toast]:not([data-removed="true"])').filter({ hasText: text });
+
+test('@smoke a status notice draws a pill with its message', async ({ page }) => {
+	await gotoStudio(page);
+	await page.locator('header').getByRole('button', { name: /slides?$/ }).first().click();
+	await page.getByRole('menuitem', { name: 'New deck' }).click();
+	await expect(pill(page, 'New deck created')).toBeVisible();
+	// Drawn, so not logged: the opt-in reaches the page.
+	expect(await page.evaluate(() => '__latticeNotices' in window)).toBe(false);
+});
+
+test('@smoke an action notice draws its button, and a click on it runs the action', async ({ page }) => {
+	await gotoStudio(page);
+	await openInspector(page);
+	await openSection(page, CHROME.deckTab.chrome);
+	await page.getByRole('switch', { name: 'Pagination' }).click();
+	await expect.poll(() => persistedSource(page)).toContain('pagination: false');
+	const undo = pill(page, 'Pagination off').getByRole('button', { name: 'Undo', exact: true });
+	await expect(undo).toBeVisible();
+	await undo.click();
+	await expect.poll(() => persistedSource(page)).not.toContain('pagination:');
+	await expect(pill(page, 'Pagination off')).toHaveCount(0);
+});
+
+test('@smoke a sticky notice stays until its button is pressed', async ({ page }) => {
+	// A full localStorage refuses the deck write (deck-save-failure.spec.ts): the Studio says so in a sticky notice.
+	await page.addInitScript(() => {
+		const setItem = Storage.prototype.setItem;
+		Storage.prototype.setItem = function (this: Storage, key: string, value: string) {
+			if (key.startsWith('lattice-studio-src-')) throw new DOMException('quota', 'QuotaExceededError');
+			return setItem.call(this, key, value);
+		};
+	});
+	await page.clock.install();
+	await gotoStudio(page);
+	await appendToEditor(page, '\n\nAn edit that will not fit');
+	const sticky = pill(page, "Couldn't save a deck: this browser's storage is full.");
+	await expect(sticky).toBeVisible();
+	// Past both other kinds' dwell (6 s is the longest): a sticky never expires.
+	await page.clock.runFor(10_000);
+	await expect(sticky).toBeVisible();
+	await sticky.getByRole('button', { name: 'OK', exact: true }).click();
+	await expect(sticky).toHaveCount(0);
+});
+
+test('@smoke @webkit-phone an action notice takes a tap over an open modal sheet', async ({ page }) => {
+	// A modal sets `pointer-events: none` on <body>, and the toaster lives there, so a pill's button showed and ignored
+	// every tap until ui/sonner.tsx gave the toaster `pointer-events: auto`. Measured on iOS: "<file> is ready · Save"
+	// over the Share sheet (download-ios.js).
+	await gotoStudio(page);
+	await page.getByRole('button', { name: 'Share', exact: true }).click();
+	await expect(page.getByRole('dialog')).toBeVisible();
+	await page.evaluate(() => {
+		const w = window as unknown as { __pressed: number };
+		w.__pressed = 0;
+		const detail = { message: 'deck.pdf is ready', opts: { label: 'Save', onClick: () => w.__pressed++ } };
+		window.dispatchEvent(new CustomEvent('lattice:notify-action', { cancelable: true, detail }));
+	});
+	const save = pill(page, 'deck.pdf is ready').getByRole('button', { name: 'Save', exact: true });
+	await expect(save).toBeVisible();
+	const hasTouch = await page.evaluate(() => navigator.maxTouchPoints > 0);
+	if (hasTouch) await save.tap();
+	else await save.click();
+	await expect.poll(() => page.evaluate(() => (window as unknown as { __pressed: number }).__pressed)).toBe(1);
+	await expect(page.getByRole('dialog')).toBeVisible();
+});
