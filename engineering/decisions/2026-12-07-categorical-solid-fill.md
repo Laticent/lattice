@@ -4,7 +4,8 @@ summary: >
   A categorical band, tag, pill or bar filled from --cat-N-edge washes to a pastel on a dark canvas,
   because that stroke tier is a pale tint there by contract. Every solid categorical fill now paints the
   chart family's own pair, --cat-N with --on-cat ink, in both modes, so a tag and its category's bar are
-  one color; a gate holds every fill to it. The Mermaid radar is also made readable.
+  one color; a gate holds every fill to it. Mermaid keeps its own design language and never paints
+  --cat-N: its fills read --cat-N-pale and its outlines --cat-N-edge. The Mermaid radar is also made readable.
 ---
 
 # A categorical fill is the chart's categorical pair
@@ -44,8 +45,9 @@ dark `-edge` value, then each was looked at.
 | `decision` (and the baseline gallery) | tag and `card-tag-band` band | **washed**: fixed |
 | `list-steps capsule` | step pill | **washed**: fixed |
 | `roadmap` | phase pills (table header, horizon cards) | **washed**: fixed (pills only; lane stripes keep the mark) |
-| `diagram` (Mermaid xychart) | bars, from `plotColorPalette` | **washed**, near-white: fixed |
-| `diagram` (Mermaid radar) | curve area, outline and legend swatch | **washed**: fixed |
+| `diagram` (Mermaid xychart) | bars, from `plotColorPalette` | **washed**, near-white: fixed in Mermaid's own tiers (§3a) |
+| `diagram` (Mermaid radar) | curve area, outline and legend swatch | **washed**: fixed in Mermaid's own tiers (§3a) |
+| `diagram` (Mermaid gitGraph) | branch lines and commit dots | **washed** on dark (cream, ice blue, lavender): fixed (§3a) |
 | `scene` sample | the filled end node in the `full-bleed` sample SVG | **washed**: the sample now teaches `--cat-6` |
 | `_demo-host-slots/status-card` | badge | **washed**: fixed |
 | `split-panel`, `authority-chain branching`, `journey swimlane`, `logo-wall`, other Mermaid kinds | rules, ticks, dots, glyphs, outlines | marks: correct as `-edge` |
@@ -67,9 +69,24 @@ slice of category N paints. No new token; no theme declares anything new.
 - **Light mode moves.** Bands get the chart's deeper solid (mean OKLab ΔE 0.081 from the old mark), with
   stronger text contrast. `onyx` and `concrete`, whose marks are gray but whose chart solids carry hue, now show
   their chart colors in both modes, as their charts do.
-- **Print.** `section.print` already remaps `--cat-N` to the printed chart grays. `--print-cat-N` twins in
-  `lib/base/base.tokens.css` let the offline Mermaid bake, which swaps each `X` for `--print-X`
-  (`lattice.js overlayPrintVars`), find the same grays. Printed band text: 4.67:1.
+- **Print.** `section.print` already remaps `--cat-N` to the printed chart grays. Printed band text: 4.67:1.
+
+### 3a. Mermaid keeps its own colors
+
+The owner, on seeing the Mermaid gallery: "mermaid should be using the pale colors and have the same design
+language distinct from our charts. this is intentional", and "we need mermaid using pale and edge
+appropriately. cat-n are reserved for our charts". A first cut had moved the Mermaid xychart and radar to
+`--cat-N`; that was reverted. Every Mermaid shape now fills from the fill tier `--cat-N-pale` with
+`--on-cat-pale` ink and is outlined or lined in the mark tier `--cat-N-edge`:
+
+- **xychart:** bars fill pale with a mark outline; line series stroke in the mark (`plotColorPalette` feeds
+  both, so `mermaid.styles.css` outlines `.bar-plot-N rect` and strokes `.line-plot-N path`).
+- **radar:** each area and legend swatch fills pale and is outlined in the mark, as a Mermaid node is.
+- **gitGraph:** a branch line is wide and is the branch's identity, so it reads
+  `light-dark(var(--cat-N-edge), var(--cat-N-pale))`: deep on light (unchanged), and on dark the jewel its own
+  label pill wears. The mark alone washed every branch to cream, ice blue and lavender on dark.
+
+Mermaid's other kinds already filled from `-pale` and stroked from `-edge`; they are unchanged.
 
 ### What was tried first
 
@@ -89,14 +106,17 @@ defects, the first two older than this change:
   the legend inherits the voice size like the axis names. Both now print about 14.5 px on the slide.
 - **The grid was a categorical fill.** `.radarGraticule` filled each ring with `--cat-1-pale` at 0.25; the rings
   nest, so the tint compounded, and on dark `-pale` is the jewel tier: a brown disc behind the series. Rings only now.
-- **Both series outlined in near-white on dark.** Area, outline and swatch now all read `--cat-N`.
+- **Each series is one hue.** Area and swatch fill from `--cat-N-pale`, outlined in `--cat-N-edge` (§3a).
 
 ## 5. Gates
 
 - `test/unit/palette/cat-solid-fill.test.js` fails any stylesheet under `lib/` that sets `background`, or a
-  `--*-fill` / `--*-bg` variable, straight from `--cat-N-edge`; holds the Mermaid xychart map and the radar's
-  areas, outlines and swatches to `--cat-N`, and the radar grid off categorical fills; requires a
-  `--print-cat-N` twin for each slot. Proven to fail on the pre-fix `list-steps` rules.
+  `--*-fill` / `--*-bg` variable, straight from `--cat-N-edge`. Proven to fail on the pre-fix `list-steps`
+  rules.
+- The same file holds Mermaid to its own tiers: no Mermaid file reads the bare `--cat-N`; the xychart
+  palette and its label ink are the fill tier, with bars and lines in the mark; radar areas and swatches fill
+  pale and outline in the mark; gitGraph lines and dots read the edge/pale pair; the radar grid wears no
+  categorical fill. Each arm fails on the first cut, which put the xychart and radar on `--cat-N`.
 - The scan sees a fill only where it is written from the mark. `decision` and `roadmap` fill through a
   component token (`--decision-accent-deep`, `--phase-fill`), so the same file reads each cycle by name:
   decision's tags and roadmap's pills hold `--cat-N`, proven to fail on main's rules.

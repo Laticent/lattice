@@ -533,18 +533,6 @@
   --print-cat-9-text:  var(--print-cat-9-edge);   --print-cat-10-text: var(--print-cat-10-edge);
   --print-cat-11-text: var(--print-cat-11-edge);  --print-cat-12-text: var(--print-cat-12-edge);
 
-  /* ── Print band · the category solid ──
-   * `section.print` remaps each `--cat-N` to `--print-chart-N` in CSS (base.modifiers.css). The offline
-   * Mermaid bake cannot see that remap: it builds its print palette by swapping each token X for
-   * `--print-X` (lattice.js overlayPrintVars). These twins let it find the same grays, so a baked xychart
-   * bar prints like a chart bar and a categorical band (2026-12-07-categorical-solid-fill.md). */
-  --print-cat-1:  var(--print-chart-1);   --print-cat-2:  var(--print-chart-2);
-  --print-cat-3:  var(--print-chart-3);   --print-cat-4:  var(--print-chart-4);
-  --print-cat-5:  var(--print-chart-5);   --print-cat-6:  var(--print-chart-6);
-  --print-cat-7:  var(--print-chart-7);   --print-cat-8:  var(--print-chart-8);
-  --print-cat-9:  var(--print-chart-9);   --print-cat-10: var(--print-chart-10);
-  --print-cat-11: var(--print-chart-11);  --print-cat-12: var(--print-chart-12);
-
      
      
      

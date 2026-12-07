@@ -9,8 +9,10 @@
  * paints with, in both modes (the owner, 2026-12-07: "light mode should also use the same categorical
  * colors for charts and their ink").
  *
- * This holds every stylesheet under lib/ to that, and holds the Mermaid xychart bars and radar (a
- * theme map and SVG fills, not CSS backgrounds) to it too. A border, rule, stroke or dot keeps `-edge`.
+ * This holds every stylesheet under lib/ to that. Mermaid is the exception by design: it keeps its own
+ * design language and paints from the fill tier `--cat-N-pale` and the mark tier `--cat-N-edge`, never
+ * `--cat-N`, which is reserved for our charts; the Mermaid arms below hold that. A border, rule or stroke
+ * keeps `-edge`.
  * engineering/decisions/2026-12-07-categorical-solid-fill.md.
  */
 const { test } = require('node:test');
@@ -66,44 +68,64 @@ test('every named exception still exists, so a fixed one deletes its line', () =
   assert.deepEqual([...NOT_A_SOLID_FILL.keys()].filter((k) => !seen.has(k)), []);
 });
 
-test('the Mermaid xychart bars and their value labels read the chart pair', () => {
-  const { MERMAID_VAR_MAP } = require('../../../lib/plugins/mermaid/shared/mermaid-theme-map.js');
-  const xy = MERMAID_VAR_MAP.xyChart.nested;
-  assert.deepEqual(xy.plotColorPalette.joinVars, [1, 2, 3, 4, 5, 6].map((n) => `cat-${n}`));
-  assert.equal(xy.dataLabelColor.var, 'on-cat');
+// Mermaid keeps its own design language, apart from our charts: it paints from the fill tier `--cat-N-pale`
+// and the mark tier `--cat-N-edge`, never the chart solid `--cat-N` (owner, 2026-12-07: "cat-n are reserved
+// for our charts").
+const MERMAID_FILES = ['lib/plugins/mermaid/mermaid.styles.css', 'lib/plugins/mermaid/shared/mermaid-theme-map.js'];
+/** Every bare chart-solid read (`var(--cat-N)` or a map entry 'cat-N') in a text, comments stripped. */
+function chartSolidReads(text) {
+  const code = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  return [...code.matchAll(/var\(--cat-\d+\)|['"]cat-\d+['"]/g)].map((m) => m[0]);
+}
+
+test('Mermaid never reads the chart solid --cat-N: that tier is our charts\' alone', () => {
+  for (const f of MERMAID_FILES) assert.deepEqual(chartSolidReads(fs.readFileSync(path.join(ROOT, f), 'utf8')), [], f);
 });
 
-test('the Mermaid radar areas, outlines and legend swatches read the chart solid, and match', () => {
-  // SVG `fill:` is out of the CSS scan above (a dot or an outlined node may rightly be a mark), so the
-  // radar's two filled shapes are held by name: an area in one tier beside a swatch in the other read as
-  // two colors for one series on a dark slide.
+test('the Mermaid xychart bars fill from the fill tier, with its ink, outlined and lined in the mark tier', () => {
+  const { MERMAID_VAR_MAP } = require('../../../lib/plugins/mermaid/shared/mermaid-theme-map.js');
+  const xy = MERMAID_VAR_MAP.xyChart.nested;
+  assert.deepEqual(xy.plotColorPalette.joinVars, [1, 2, 3, 4, 5, 6].map((n) => `cat-${n}-pale`));
+  assert.equal(xy.dataLabelColor.var, 'on-cat-pale');
+  const css = fs.readFileSync(path.join(ROOT, 'lib/plugins/mermaid/mermaid.styles.css'), 'utf8');
+  for (let i = 0; i < 6; i++) {
+    assert.match(css, new RegExp(`\\.bar-plot-${i} rect \\{ stroke: var\\(--cat-${i + 1}-edge\\)`), `bar series ${i + 1} outlined in its mark`);
+    assert.match(css, new RegExp(`\\.line-plot-${i} path \\{ stroke: var\\(--cat-${i + 1}-edge\\)`), `line series ${i + 1} drawn in its mark`);
+  }
+});
+
+test('the Mermaid radar areas and swatches fill from the fill tier and outline in the mark tier', () => {
   const css = fs.readFileSync(path.join(ROOT, 'lib/plugins/mermaid/mermaid.styles.css'), 'utf8');
   for (const shape of ['radarCurve', 'radarLegendBox']) {
-    const fills = [...css.matchAll(new RegExp(`\\.${shape}-(\\d+) \\{ fill: var\\(--cat-(\\d+)(-[a-z]+)?\\)`, 'g'))];
-    assert.equal(fills.length, 8, `${shape}: eight series`);
-    for (const [, i, n, tier] of fills) {
-      assert.equal(tier, undefined, `${shape}-${i} fills from --cat-${n}${tier}, not the chart solid --cat-${n}`);
+    const rules = [...css.matchAll(new RegExp(`\\.${shape}-(\\d+) \\{ fill: var\\(--cat-(\\d+)(-[a-z]+)?\\) !important; stroke: var\\(--cat-(\\d+)(-[a-z]+)?\\)`, 'g'))];
+    assert.equal(rules.length, 8, `${shape}: eight series`);
+    for (const [, i, n, fillTier, m, strokeTier] of rules) {
       assert.equal(Number(n), Number(i) + 1, `${shape}-${i} is series ${Number(i) + 1}`);
+      assert.equal(m, n, `${shape}-${i}: one hue`);
+      assert.equal(fillTier, '-pale', `${shape}-${i} fills from the fill tier`);
+      assert.equal(strokeTier, '-edge', `${shape}-${i} outlines in the mark tier`);
     }
   }
-  // One color per series: the outline too. A bare-mark stroke outlined both series in near-white on dark.
-  const strokes = [...css.matchAll(/\.radarCurve-\d+ \{[^}]*stroke: var\(--cat-\d+(-[a-z]+)?\)/g)].map((m) => m[1] ?? 'solid');
-  assert.equal(strokes.length, 8, 'eight radar curve strokes');
-  assert.deepEqual([...new Set(strokes)], ['solid'], 'every radar curve strokes in the chart solid');
   // The grid is not a category: a categorical fill on its nested rings compounded into a brown disc on dark.
   const grid = css.match(/\.radarGraticule \{([^}]*)\}/);
   assert.ok(grid, 'the radar graticule rule exists');
   assert.doesNotMatch(grid[1].replace(/\/\*[\s\S]*?\*\//g, ''), /fill:\s*var\(--cat-/, 'the graticule wears no categorical fill');
 });
 
-test('print bakes the printed chart grays: every --cat-N has a --print- twin the offline bake can swap in', () => {
-  // lattice.js overlayPrintVars swaps a token X for --print-X when one exists. `section.print` remaps --cat-N
-  // to --print-chart-N in CSS only; without the twin a baked Mermaid SVG kept the SCREEN color on paper.
-  const css = fs.readFileSync(path.join(ROOT, 'lib/base/base.tokens.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-  const missing = Array.from({ length: 12 }, (_, i) => `cat-${i + 1}`)
-    .filter((t) => !new RegExp(`--print-${t}\\s*:\\s*var\\(--print-chart-`).test(css));
-  assert.deepEqual(missing, []);
-  assert.match(css, /--print-on-cat\s*:/, 'the printed ink exists');
+test('gitGraph branch lines and dots keep their hue on both canvases: the mark on light, the fill on dark', () => {
+  // A branch line is wide and is the branch's identity. The mark tier alone is a pale tint on dark, and every
+  // branch washed to cream, ice blue and lavender; on dark the fill tier is the jewel its own label pill wears.
+  const css = fs.readFileSync(path.join(ROOT, 'lib/plugins/mermaid/mermaid.styles.css'), 'utf8');
+  for (let i = 0; i < 8; i++) {
+    const c = `light-dark\\(var\\(--cat-${i + 1}-edge\\), var\\(--cat-${i + 1}-pale\\)\\)`;
+    assert.match(css, new RegExp(`\\.commit${i} \\{ fill: ${c} !important; stroke: ${c}`), `commit dot ${i}`);
+    assert.match(css, new RegExp(`\\.arrow${i} \\{ stroke: ${c}`), `branch line ${i}`);
+  }
+});
+
+test('the failing arm: a Mermaid read of the chart solid is caught', () => {
+  assert.deepEqual(chartSolidReads(".radarCurve-0 { fill: var(--cat-1) !important; }\n/* var(--cat-2) */\n.b { fill: var(--cat-3-pale); }"), ['var(--cat-1)']);
+  assert.deepEqual(chartSolidReads("plotColorPalette: { joinVars: ['cat-1', 'cat-2-pale'] },\n// 'cat-4' in a comment"), ["'cat-1'"]);
 });
 
 test('the failing arm: a band filled from the bare mark is caught, a border in it is not', () => {

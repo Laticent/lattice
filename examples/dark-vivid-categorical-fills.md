@@ -91,3 +91,25 @@ radar-beta
   curve Edge["Calibrated framework"]{85, 90, 95, 70, 60}
   curve Gateway["Quarterly review"]{60, 70, 80, 50, 80}
 ```
+
+---
+
+<!-- @meta{layout=diagram} -->
+
+## Each branch keeps its color on a dark slide.
+
+```mermaid
+gitGraph
+  commit id: "init"
+  commit id: "add SDK"
+  branch feature/per-team
+  commit id: "weights model"
+  commit id: "weights tests"
+  checkout main
+  merge feature/per-team tag: "v1.1"
+  branch hotfix/decision-log
+  commit id: "log fix"
+  checkout main
+  merge hotfix/decision-log tag: "v1.1.1"
+  commit id: "phase 2"
+```

@@ -380,12 +380,11 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
  * RADAR (radar-beta)
  * ──────────────────────────────────────────────────────────────────────
  * Mermaid's radar ships its curves gray with no per-curve theme hook, so we
- * paint them from the engine `--cN` categorical palette — like the band cycle
- * — giving each series a distinct, theme-flavored color, extensible to eight
- * curves (not the two brand accents this used to hard-code). Area, stroke and legend swatch all read
- * `--cat-N`, the chart's categorical solid, saturated on both canvases: the bare `--cat-N-edge` is a
- * pale tint on dark, and two series both outlined in near-white read as one
- * (2026-12-07-categorical-solid-fill.md).
+ * paint them from the categorical cycle — like the band cycle — giving each series a distinct,
+ * theme-flavored color, extensible to eight curves. Mermaid keeps its own design language, apart from our
+ * charts (`--cat-N` is theirs alone): each area and legend swatch fills from the fill tier `--cat-N-pale`
+ * (pale on light, a jewel tone on dark) and is outlined in the mark tier `--cat-N-edge`, as a Mermaid
+ * node is (2026-12-07-categorical-solid-fill.md).
  * Moved here from radar.styles.css (the NATIVE radar component): this is
  * Mermaid output and belongs with the diagram overrides. `!important` beats
  * Mermaid's auto-emitted inline CSS. (`.radarTitle` is suppressed above.)
@@ -421,25 +420,42 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
 :is(section, figure) .radarLegendText { fill: var(--text-heading) !important; font-size: inherit !important; }
 :is(section, figure) .radarCurve-0, :is(section, figure) .radarCurve-1, :is(section, figure) .radarCurve-2, :is(section, figure) .radarCurve-3,
 :is(section, figure) .radarCurve-4, :is(section, figure) .radarCurve-5, :is(section, figure) .radarCurve-6, :is(section, figure) .radarCurve-7 {
-  fill-opacity: 0.28 !important;
+  fill-opacity: 0.55 !important;
   stroke-width: 2.5 !important;
 }
-:is(section, figure) .radarCurve-0 { fill: var(--cat-1) !important; stroke: var(--cat-1) !important; }
-:is(section, figure) .radarCurve-1 { fill: var(--cat-2) !important; stroke: var(--cat-2) !important; }
-:is(section, figure) .radarCurve-2 { fill: var(--cat-3) !important; stroke: var(--cat-3) !important; }
-:is(section, figure) .radarCurve-3 { fill: var(--cat-4) !important; stroke: var(--cat-4) !important; }
-:is(section, figure) .radarCurve-4 { fill: var(--cat-5) !important; stroke: var(--cat-5) !important; }
-:is(section, figure) .radarCurve-5 { fill: var(--cat-6) !important; stroke: var(--cat-6) !important; }
-:is(section, figure) .radarCurve-6 { fill: var(--cat-7) !important; stroke: var(--cat-7) !important; }
-:is(section, figure) .radarCurve-7 { fill: var(--cat-8) !important; stroke: var(--cat-8) !important; }
-:is(section, figure) .radarLegendBox-0 { fill: var(--cat-1) !important; }
-:is(section, figure) .radarLegendBox-1 { fill: var(--cat-2) !important; }
-:is(section, figure) .radarLegendBox-2 { fill: var(--cat-3) !important; }
-:is(section, figure) .radarLegendBox-3 { fill: var(--cat-4) !important; }
-:is(section, figure) .radarLegendBox-4 { fill: var(--cat-5) !important; }
-:is(section, figure) .radarLegendBox-5 { fill: var(--cat-6) !important; }
-:is(section, figure) .radarLegendBox-6 { fill: var(--cat-7) !important; }
-:is(section, figure) .radarLegendBox-7 { fill: var(--cat-8) !important; }
+:is(section, figure) .radarCurve-0 { fill: var(--cat-1-pale) !important; stroke: var(--cat-1-edge) !important; }
+:is(section, figure) .radarCurve-1 { fill: var(--cat-2-pale) !important; stroke: var(--cat-2-edge) !important; }
+:is(section, figure) .radarCurve-2 { fill: var(--cat-3-pale) !important; stroke: var(--cat-3-edge) !important; }
+:is(section, figure) .radarCurve-3 { fill: var(--cat-4-pale) !important; stroke: var(--cat-4-edge) !important; }
+:is(section, figure) .radarCurve-4 { fill: var(--cat-5-pale) !important; stroke: var(--cat-5-edge) !important; }
+:is(section, figure) .radarCurve-5 { fill: var(--cat-6-pale) !important; stroke: var(--cat-6-edge) !important; }
+:is(section, figure) .radarCurve-6 { fill: var(--cat-7-pale) !important; stroke: var(--cat-7-edge) !important; }
+:is(section, figure) .radarCurve-7 { fill: var(--cat-8-pale) !important; stroke: var(--cat-8-edge) !important; }
+:is(section, figure) .radarLegendBox-0 { fill: var(--cat-1-pale) !important; stroke: var(--cat-1-edge) !important; stroke-width: 1.5 !important; }
+:is(section, figure) .radarLegendBox-1 { fill: var(--cat-2-pale) !important; stroke: var(--cat-2-edge) !important; stroke-width: 1.5 !important; }
+:is(section, figure) .radarLegendBox-2 { fill: var(--cat-3-pale) !important; stroke: var(--cat-3-edge) !important; stroke-width: 1.5 !important; }
+:is(section, figure) .radarLegendBox-3 { fill: var(--cat-4-pale) !important; stroke: var(--cat-4-edge) !important; stroke-width: 1.5 !important; }
+:is(section, figure) .radarLegendBox-4 { fill: var(--cat-5-pale) !important; stroke: var(--cat-5-edge) !important; stroke-width: 1.5 !important; }
+:is(section, figure) .radarLegendBox-5 { fill: var(--cat-6-pale) !important; stroke: var(--cat-6-edge) !important; stroke-width: 1.5 !important; }
+:is(section, figure) .radarLegendBox-6 { fill: var(--cat-7-pale) !important; stroke: var(--cat-7-edge) !important; stroke-width: 1.5 !important; }
+:is(section, figure) .radarLegendBox-7 { fill: var(--cat-8-pale) !important; stroke: var(--cat-8-edge) !important; stroke-width: 1.5 !important; }
+
+/* XY CHART (xychart-beta): Mermaid paints bars and lines from one palette, `plotColorPalette`, which the
+ * theme map feeds the fill tier `--cat-N-pale`. A bar is a fill, so it keeps that and is outlined in the
+ * series' mark tier; a line is a mark, so it strokes in `--cat-N-edge` (2026-12-07-categorical-solid-fill.md).
+ * Mermaid numbers plots in palette order across both kinds: `bar-plot-0`, `line-plot-1` take slots 1 and 2. */
+:is(section, figure) .bar-plot-0 rect { stroke: var(--cat-1-edge) !important; stroke-width: 1.5 !important; }
+:is(section, figure) .bar-plot-1 rect { stroke: var(--cat-2-edge) !important; stroke-width: 1.5 !important; }
+:is(section, figure) .bar-plot-2 rect { stroke: var(--cat-3-edge) !important; stroke-width: 1.5 !important; }
+:is(section, figure) .bar-plot-3 rect { stroke: var(--cat-4-edge) !important; stroke-width: 1.5 !important; }
+:is(section, figure) .bar-plot-4 rect { stroke: var(--cat-5-edge) !important; stroke-width: 1.5 !important; }
+:is(section, figure) .bar-plot-5 rect { stroke: var(--cat-6-edge) !important; stroke-width: 1.5 !important; }
+:is(section, figure) .line-plot-0 path { stroke: var(--cat-1-edge) !important; }
+:is(section, figure) .line-plot-1 path { stroke: var(--cat-2-edge) !important; }
+:is(section, figure) .line-plot-2 path { stroke: var(--cat-3-edge) !important; }
+:is(section, figure) .line-plot-3 path { stroke: var(--cat-4-edge) !important; }
+:is(section, figure) .line-plot-4 path { stroke: var(--cat-5-edge) !important; }
+:is(section, figure) .line-plot-5 path { stroke: var(--cat-6-edge) !important; }
 
 /* ──────────────────────────────────────────────────────────────────────
  * EDGE LABELS — ink that pairs with the CANVAS, not with a node chip
@@ -735,6 +751,26 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
   fill: none !important;
 }
 
+/* Gitgraph branch lines and commit dots. A branch line is wide and it IS the branch's identity, so it must
+ * keep its hue on both canvases: the mark tier `--cat-N-edge` on light (deep) and the fill tier `--cat-N-pale`
+ * on dark (a jewel tone, the color of the branch's own label pill). The mark tier alone is a pale tint on
+ * dark, and every branch washed to cream, ice blue and lavender (2026-12-07-categorical-solid-fill.md). */
+:is(section, figure) .commit0 { fill: light-dark(var(--cat-1-edge), var(--cat-1-pale)) !important; stroke: light-dark(var(--cat-1-edge), var(--cat-1-pale)) !important; }
+:is(section, figure) .arrow0 { stroke: light-dark(var(--cat-1-edge), var(--cat-1-pale)) !important; }
+:is(section, figure) .commit1 { fill: light-dark(var(--cat-2-edge), var(--cat-2-pale)) !important; stroke: light-dark(var(--cat-2-edge), var(--cat-2-pale)) !important; }
+:is(section, figure) .arrow1 { stroke: light-dark(var(--cat-2-edge), var(--cat-2-pale)) !important; }
+:is(section, figure) .commit2 { fill: light-dark(var(--cat-3-edge), var(--cat-3-pale)) !important; stroke: light-dark(var(--cat-3-edge), var(--cat-3-pale)) !important; }
+:is(section, figure) .arrow2 { stroke: light-dark(var(--cat-3-edge), var(--cat-3-pale)) !important; }
+:is(section, figure) .commit3 { fill: light-dark(var(--cat-4-edge), var(--cat-4-pale)) !important; stroke: light-dark(var(--cat-4-edge), var(--cat-4-pale)) !important; }
+:is(section, figure) .arrow3 { stroke: light-dark(var(--cat-4-edge), var(--cat-4-pale)) !important; }
+:is(section, figure) .commit4 { fill: light-dark(var(--cat-5-edge), var(--cat-5-pale)) !important; stroke: light-dark(var(--cat-5-edge), var(--cat-5-pale)) !important; }
+:is(section, figure) .arrow4 { stroke: light-dark(var(--cat-5-edge), var(--cat-5-pale)) !important; }
+:is(section, figure) .commit5 { fill: light-dark(var(--cat-6-edge), var(--cat-6-pale)) !important; stroke: light-dark(var(--cat-6-edge), var(--cat-6-pale)) !important; }
+:is(section, figure) .arrow5 { stroke: light-dark(var(--cat-6-edge), var(--cat-6-pale)) !important; }
+:is(section, figure) .commit6 { fill: light-dark(var(--cat-7-edge), var(--cat-7-pale)) !important; stroke: light-dark(var(--cat-7-edge), var(--cat-7-pale)) !important; }
+:is(section, figure) .arrow6 { stroke: light-dark(var(--cat-7-edge), var(--cat-7-pale)) !important; }
+:is(section, figure) .commit7 { fill: light-dark(var(--cat-8-edge), var(--cat-8-pale)) !important; stroke: light-dark(var(--cat-8-edge), var(--cat-8-pale)) !important; }
+:is(section, figure) .arrow7 { stroke: light-dark(var(--cat-8-edge), var(--cat-8-pale)) !important; }
 /* Gitgraph branch label pills — band fills, paired dark text. */
 :is(section, figure) rect.branchLabelBkg.label0 { fill: var(--cat-1-texture, var(--cat-1-pale)) !important; stroke: var(--mermaid-stroke) !important; }
 :is(section, figure) rect.branchLabelBkg.label1 { fill: var(--cat-2-texture, var(--cat-2-pale)) !important; stroke: var(--mermaid-stroke) !important; }
