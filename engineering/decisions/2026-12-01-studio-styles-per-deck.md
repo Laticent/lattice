@@ -224,17 +224,20 @@ unmeasured. Slice 3 measures it on the harness before slice 4 asks to make it th
 (`serve-h2.mjs`), welcome deck, cold, arms alternated, on main `975d5322e`'s docs build. Raw records were kept with the run, not
 in git.
 
-**The ceiling still cleared the bar, so the owner picked a smaller design.** Two copies of the build served side by side, with
-the first screen pixel-identical at 1440 and 390 px (0 pixels differ):
+**The ceiling sat at the bar, and the owner picked a smaller design.** Copies of the build served side by side, with the first
+screen pixel-identical at 1440 and 390 px (0 pixels differ). Three runs, 15 per arm; the third column is each run's own main
+arm, since the runs drifted against each other:
 
-| Phone, p50 s (15 runs per arm) | slide clear | workspace usable |
+| Phone, slide clear p50 s | arm | main in the same run |
 |---|---|---|
-| whole sheet (main) | 4.27 | 4.63 |
-| the loader's set: the 167 KB base plus the deck's modules (58 of 204), every sheet cut to it | 3.97 (−0.30) | 4.08 (−0.55) |
-| exact cut: the 91 rules the first screen matches (65 KB) | 3.94 (−0.33) | 4.02 (−0.61) |
+| exact cut: the 91 rules the first screen matches (65 KB), every sheet | 3.72 (−0.56) | 4.28 |
+| the loader's set: the 167 KB base plus the deck's modules (58 of 204), every sheet | 3.97 (−0.30; 95% interval −0.64 to −0.03) | 4.27 |
+| exact cut, same run | 3.94 (−0.33) | 4.27 |
+| the bake's sheet only, cut exactly | 3.91 (−0.24) | 4.15 |
+| exact cut, same run | 3.73 (−0.42) | 4.15 |
 
 Both arms cut every sheet the Studio loads: the prepared preview sheet, the newcomer bake and `themes/lattice.css`. And
-**neither ever loaded the whole sheet afterwards** (the frame still held 216 rules 8 s after load, against 5,776). So both are
+**neither ever loaded the whole sheet afterwards** (8 s after load the frame still held 216 rules under the exact cut and 988 under the loader's set, against 5,776). So both are
 ceilings that leave out the cost of getting the rest of the sheet in. The newcomer bake and the prepared sheet serve one known
 slide, so the owner chose to cut those two at build time instead of building the runtime loader ("Option A. First impressions
 are best done well.", 2026-12-07, via the command center).
@@ -248,7 +251,7 @@ widths. Measured against main (phone 15 runs per arm, the rest 8):
 | p50 | main | cut + swap | change |
 |---|---|---|---|
 | Phone, welcome: first slide drawn | 3.37 s | 3.03 s | −0.34 |
-| Phone, welcome: **slide clear** | 4.27 s | 4.15 s | **−0.12** (bar −0.30) |
+| Phone, welcome: **slide clear** | 4.27 s | 4.15 s | **−0.12** (bar −0.30; 95% interval −0.31 to +0.09, not significant) |
 | Phone, welcome: workspace usable | 4.37 s | 4.22 s | −0.15 |
 | Phone, welcome: long tasks before ready | 1,785 ms | 1,238 ms | −547 ms |
 | Phone, welcome: **first "Next slide" tap** to the next slide clear | 0.37 s | 0.96 s | **+0.59** |
@@ -258,7 +261,8 @@ widths. Measured against main (phone 15 runs per arm, the rest 8):
 
 **Why the ceiling did not carry over.** The cut moves the whole sheet's parse out of start-up; it does not remove it. The
 first navigation then pays it: 0.6 s on a phone's first tap. The ceilings also cut `themes/lattice.css`, which the slide
-thumbnails parse during start-up. A first-visit cut of the focused preview cannot reach those frames. Only a per-deck sheet in
+thumbnails parse during start-up, and a first-visit cut of the focused preview cannot reach those frames. That likely explains
+the rest of the gap (the first slide drew about 0.8 s sooner under the ceilings and 0.34 s sooner here), but no arm isolated it. Only a per-deck sheet in
 every frame removes the work rather than moving it, and that is the runtime loader this note's §3.3 already measured as level
 or slower on a phone.
 
