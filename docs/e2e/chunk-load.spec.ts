@@ -111,8 +111,9 @@ test('a preview in a tab that outlived a deploy swaps onto the live page, keepin
 	});
 
 	// The swap is a navigation, and it can land before typing returns, so the listener goes on first. Its BUDGET starts
-	// after typing: under load (8 workers on 4 cores) typeDeck alone took 6.7 to 11.2 s and the swap after it 1.1 to 4.4 s,
-	// so a `waitForEvent('load')` armed here spent its 15 s mostly on typing and timed out with the swap still on its way.
+	// after typing: under load (8 workers on 4 cores, with and without CPU burners) typeDeck alone took 6.7 to 11.3 s and
+	// the swap after it 1.1 to 6.1 s, so a `waitForEvent('load')` armed here spent its 15 s mostly on typing and timed
+	// out with the swap still on its way.
 	let swapped = false;
 	page.once('load', () => {
 		swapped = true;
