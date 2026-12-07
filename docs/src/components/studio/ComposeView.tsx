@@ -4111,6 +4111,7 @@ function ComposeStyles() {
 			.cs-img{display:inline-block;max-width:100%;vertical-align:top;user-select:none;-webkit-user-select:none}
 			.cs-img-btn{all:unset;position:relative;display:inline-block;max-width:100%;cursor:pointer;border-radius:8px;-webkit-tap-highlight-color:transparent}
 			.cs-img-btn:focus-visible{outline:2px solid var(--accent,#1e5f96);outline-offset:2px}
+			.cs-img-btn>*{pointer-events:none}/* a press targets the button itself: paint() replaces its children when the photo arrives, and a press that began on a removed child never becomes a click */
 			.cs-img-btn img{display:block;max-width:100%;max-height:220px;border-radius:8px;border:1px solid var(--border,#e4eaf2);background:var(--bg-alt,#f2f5fa)}
 			.cs-img-stand{display:flex;align-items:center;justify-content:center;min-width:160px;min-height:96px;max-width:100%;padding:12px 14px;border:1px dashed var(--border,#e4eaf2);border-radius:8px;background:var(--bg-alt,#f2f5fa);color:var(--text-muted,#5b6b7f);font-size:.8em;text-align:center;line-height:1.35}
 			.cs-img-missing{border-color:var(--warn,#b45309);color:var(--warn,#b45309)}
