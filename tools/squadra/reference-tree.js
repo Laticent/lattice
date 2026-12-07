@@ -46,7 +46,7 @@ function referenceBase(log = (s) => process.stderr.write(`${s}\n`)) {
     const r = spawnSync('git', ['merge-base', 'HEAD', main], { cwd: ROOT, encoding: 'utf8' });
     if (r.status === 0 && r.stdout.trim()) return r.stdout.trim();
   }
-  throw new Error('no merge-base with origin/main or main: fetch main (`git fetch origin main`) so the reference diff knows what to compare against');
+  throw new Error('no merge-base with origin/main or main: fetch main (`git fetch origin +refs/heads/main:refs/remotes/origin/main`) so the reference diff knows what to compare against');
 }
 
 /**
