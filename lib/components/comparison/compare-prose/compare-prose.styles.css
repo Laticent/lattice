@@ -268,161 +268,100 @@ section.compare-prose.transition:not(:has(.compare-prose-inner)) > .cell-stage >
   border-color: var(--on-accent-soft); background: var(--accent-soft);
 }
 
-/* ── axis variant — bloom's "cpx" axis-explainer: a lede above two
- * numeral-led facet cards, a closing note below. The pair reads as two
- * facets of one idea, not a before/after state change — so it gets its own
- * plain arrow rather than composing with `.transition`'s accent-tinted
- * second card. Each card's outer <li> lead is left BLANK by the author (the
- * corner-tag lift no-ops on an empty lead — see slot-label-lift.js); the
- * nested sub-list's first three items become the numeral, title, and
- * description via nth-child, not a transform. */
-/* The whole framing cluster centers, masthead included — this variant is a
- * centered explainer, not a left-ruled reference slide. Uses the headline
- * seam (base.accent-finish.css `headline-align:` register), the same mechanism
- * `list-steps.timeline` uses to center its own masthead. */
+/* ── axis variant — two facets of one idea: a lede above, two numeral-led cards.
+ * `vertical` keeps the base flex column (the grid below is side by side only).
+ * No paragraph below: the lede frames, the cards carry the case (manifest `variantSlots.axis`).
+ *
+ * The group spans the stage, lede and cards alike: the 72cqi column this variant used to cap them
+ * at wrapped a hall lede to four lines and every card body to five, and the slide clipped.
+ *
+ * Each card is numeral, title, body. On a side-by-side row the two cards share the row's three
+ * tracks (`subgrid`), so the numerals, the titles and the first body line align across the pair
+ * whatever either card holds. A stacked pair (tall, strip, a narrow box) keeps the row a flex
+ * column and the same three-part card. The framing cluster centers, masthead included, through
+ * the headline seam (base.accent-finish.css `headline-align:`). The card opts out of the family's
+ * corner tag in base.card-tag.css (`:not(.axis)`): its title stacks under the numeral. */
 section.form.compare-prose.axis .cell-masthead .masthead-lede {
   text-align: var(--headline-align, center);
   align-items: var(--headline-justify, center);
 }
-section.compare-prose.axis > .cell-stage {
-  align-items: center;
-  text-align: center;
-  justify-content: center;
+/* The air shrinks as the type grows: `--_axis-air` is 1 at laptop and 0 at hall (`--fs-scale` 1 to
+ * 1.5), so a laptop card breathes and a hall card, where every px is text, sits tight and whole. */
+section.compare-prose.axis {
+  --_axis-air: max(0, (1.5 - var(--fs-scale, 1)) * 2);
 }
-/* Measures in cqi, not em: the lede and the card pair are SLIDE-proportional
- * columns (they must hold their share of the canvas at any size), where an
- * em-measure would re-flow with the font tier instead. */
-/* --fs-body, not --fs-message: this lede is a three-clause EXPLAINER carrying
- * the slide's argument, not the single-statement line --fs-message is for. At
- * the message tier a 60cqi measure ran it to five lines and the centered stage
- * clipped at both ends; at the body tier it settles to three or four and the
- * group has room to breathe. */
-/* Measured at DESIGN size (--_sec-1cqi stamped, as the live preview does): the
- * stage is 438px and this group ran 477px — 39px over, so the lede clipped at
- * the top of a centered stage. The export hid it because nothing stamps
- * --_sec-1cqi there, so `1cqi` fell back to the narrower stage box and every
- * token computed ~11% small (engineering/gotchas.md). Widening the measure is
- * NOT the lever — the lede only drops to two lines at 92cqi, which is nearly
- * full-bleed and destroys the centered group. So: 72cqi to share one measure
- * column with the card pair below, --lh-base rather than --lh-relaxed (this is
- * a three-clause explainer, not a pull quote), and one step less trailing space. */
+section.compare-prose.axis > .cell-stage {
+  text-align: center;
+  justify-content: safe center;
+  gap: calc(var(--sp-xs) * (1 + var(--_axis-air)));
+}
 section.compare-prose.axis > .cell-stage > p:first-child {
+  text-wrap: balance;   /* centered lines of even length */
   font-size: var(--fs-body);
   line-height: var(--lh-base);
   color: var(--text-secondary);
-  max-width: 72cqi;
-  align-self: center;
-  padding-bottom: var(--sp-xs);
 }
-/* 72cqi, not the source's 64: our card body sits at --fs-body (1.67cqi) where
- * the reference set 17px (1.33cqi), so the same three-line body needs more
- * column or it grows a fourth line and clips the stage. The cap still does its
- * job — it holds the pair as a centered group instead of letting it span the
- * full frame — it's just set for OUR type tier. */
+/* The row hugs its cards instead of filling the stage, so the lede and the pair center as one group,
+ * and never shrinks: shrunk, it slid up under the lede instead of running off the foot of the stage. */
 section.compare-prose.axis:not(:has(.compare-prose-inner)) > .cell-stage > :is(ul, ol) {
-  max-width: 72cqi;
-  align-self: center;
-  width: 100%;
+  flex: none;
 }
-/* A TALL or STRIP box stacks the two facets in a column, so the cap no longer groups a pair, it only narrows each
- * card: at portrait@hall a 700px card wrapped "You can do the cognitive work" two words a line and ran 93px past
- * the stage on its split page (218px for the second facet, whose title took two lines too). The cards take the
- * stage's width there. */
-section.compare-prose.axis:where([data-family="tall"], [data-family="strip"]):not(:has(.compare-prose-inner)) > .cell-stage > :is(ul, ol) {
-  max-width: none;
+section.compare-prose.axis:not(.vertical):not(:has(.compare-prose-inner)):not(:where([data-family="tall"], [data-family="strip"])) > .cell-stage > :is(ul, ol) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+  gap: 0 var(--sp-md);
+}
+/* A stacked pair (`vertical`) spends its air on height: two numeral-led cards and a lede are
+ * taller than the two plain cards the `--sp-lg` gap was set for, and clipped at laptop. */
+section.compare-prose.axis.vertical {
+  --_axis-air: 0;
+}
+section.compare-prose.axis.vertical:not(:has(.compare-prose-inner)) > .cell-stage > :is(ul, ol) {
+  gap: var(--sp-xs);
+}
+/* `mirror` swaps the cards on the grid as its `row-reverse` does on the flex row (base.modifiers.css):
+ * the first card is auto-placed after the second. */
+section.compare-prose.axis.mirror:not(:has(.compare-prose-inner)) > .cell-stage > :is(ul, ol) > li:first-child {
+  order: 4;
+}
+/* A split page holds one card and no connector: one column. */
+section.compare-prose.axis:not(.vertical):not(:has(.compare-prose-inner)):not(:where([data-family="tall"], [data-family="strip"])) > .cell-stage > :is(ul, ol):has(> li:only-child) {
+  grid-template-columns: minmax(0, 1fr);
 }
 section.compare-prose.axis:not(:has(.compare-prose-inner)) > .cell-stage > :is(ul, ol)::before {
+  grid-area: 1 / 2 / -1;   /* pinned: grid places a row-locked item before the auto-placed cards */
   -webkit-mask: var(--shape-arrow-right) var(--shape-paint);
           mask: var(--shape-arrow-right) var(--shape-paint);
 }
 section.compare-prose.axis:not(:has(.compare-prose-inner)) > .cell-stage > :is(ul, ol) > li {
-  align-content: center;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  row-gap: calc(var(--sp-xs) * var(--_axis-air));
   justify-items: center;
-  text-align: center;
+  text-wrap: pretty;   /* no one-word last line */
+  padding: calc(var(--sp-sm) * (1 + var(--_axis-air) / 2)) var(--sp-sm);
 }
-/* Numerals are GENERATED from the ordered list, not authored. The previous
- * contract asked the author to leave the outer item's lead BLANK and then write
- * the numeral as the first nested bullet — an empty `- ` in the markdown, which
- * is indefensible authoring and silently produced a numeral-less card if anyone
- * "tidied" it. Now the shape is the ordinary numbered one used everywhere else:
- *   1. Own the verb
- *      - the body
- * upper-roman because this variant pairs two FACETS of one idea (I / II), where
- * arabic would read as sequence. */
+/* Numerals are GENERATED from the ordered list (`1. Own the verb`), never typed; upper-roman
+ * because the pair is two facets of one idea (I / II), where arabic would read as sequence.
+ * --fs-h2 sits a tier over the --fs-h3 title. */
 section.compare-prose.axis:not(:has(.compare-prose-inner)) > .cell-stage > ol {
   counter-reset: axis-facet var(--lat-split-offset, 0);
 }
-section.compare-prose.axis:not(:has(.compare-prose-inner)) > .cell-stage > ol > li {
-  counter-increment: axis-facet;
-}
 section.compare-prose.axis:not(:has(.compare-prose-inner)) > .cell-stage > :is(ul, ol) > li::before {
+  counter-increment: axis-facet;
   content: counter(axis-facet, upper-roman);
-  font-family: var(--font-display);
-  font-size: var(--fs-h1);
-  font-weight: 700;
-  line-height: 1;
+  font: 700 var(--fs-h2) / 1 var(--font-display);
   color: var(--accent);
-  padding-bottom: var(--sp-3xs);
-}
-/* And the numeral steps one tier down there: at hall type --fs-h1 is ~110px of a stacked card, and on the second
- * facet's split page (the heading's "(cont.)" on a line of its own, the next-page chip under the card) that tier
- * was the last 19px the page did not have. --fs-h2 still out-sizes the card title. */
-section.compare-prose.axis:where([data-family="tall"], [data-family="strip"]):not(:has(.compare-prose-inner)) > .cell-stage > :is(ul, ol) > li::before {
-  font-size: var(--fs-h2);
-}
-/* `axis` opts OUT of the family's corner-tag recipe. That recipe lifts a card's
- * leading `.lat-label` into a flush top-left chip and reserves top padding for it —
- * right for a labeled comparison card, wrong here, where the facet title belongs
- * UNDER the numeral as part of the centered stack. This is the rule the old
- * blank-lead contract was dodging; opting out explicitly is what lets the item
- * be authored as an ordinary `1. Title` + nested body. */
-/* --sp-sm, matching the card's own base padding: the chip recipe reserved
- * --sp-lg of top space for a flush corner tag this variant does not render, so
- * on an opted-out card that reserve is dead space — and it was 16px of the 39px
- * this stage overran at design size. */
-section.compare-prose.axis:not(:has(.compare-prose-inner)) > .cell-stage > :is(ul, ol) > li:has(> .lat-label:first-child) {
-  padding-top: var(--sp-xs);
-}
-section.compare-prose.axis:not(:has(.compare-prose-inner)) > .cell-stage > :is(ul, ol) > li:has(> .lat-label:first-child) > .lat-label:first-child {
-  position: static;
-  background: none;
-  padding: 0 0 var(--sp-xs);
-  border-radius: 0;
-  min-width: 0;
-  letter-spacing: normal;
-  text-transform: none;
-  /* The chip recipe also set chip INK (--on-accent) and a mono label face; both
-   * have to come back to card-title values or the title renders near-white on
-   * the light card. */
-  color: var(--text-heading);
-  font-family: var(--font-body);
-  font-size: var(--fs-h3);
-  font-weight: 700;
-  line-height: 1;   /* the tag kernel sets --card-tag-lh; a title keeps its own */
-  text-align: center;
 }
 section.compare-prose.axis:not(:has(.compare-prose-inner)) > .cell-stage > :is(ul, ol) > li > .lat-label {
-  display: block;
   font-size: var(--fs-h3);
-  font-weight: 700;
+  line-height: var(--lh-tight);
   color: var(--text-heading);
-  padding-bottom: var(--sp-xs);
 }
 section.compare-prose.axis:not(:has(.compare-prose-inner)) > .cell-stage > :is(ul, ol) > li > :is(ul, ol) {
-  list-style: none;
   padding: 0;
-  margin: 0;
 }
-section.compare-prose.axis:not(:has(.compare-prose-inner)) > .cell-stage > :is(ul, ol) > li > :is(ul, ol) > li {
-  font-size: var(--fs-body);
-  font-weight: 400;
-  color: var(--text-body);
-  line-height: var(--lh-relaxed);
-}
-/* The closing note is the universal trailing-italic-paragraph "annotation"
- * (base.modifiers.css) — CLI-wrapped in `.below-note`, ✦ glyph + muted
- * italic body. No axis-specific CSS needed; centering comes from the
- * `.cell-stage { align-items: center }` rule above. */
 
 /* ── Family reflow (engineering/decisions/2026-06-18-component-adaptive-sizing.md).
    Two side-by-side cards with a chevron between them become unreadable slivers in a
@@ -542,7 +481,7 @@ section.compare-prose:not(.vertical):not(.decision):not(:where([data-family="tal
  * and the chevron points down, the form a tall deck gets. */
 @container lat-cards (width < 28em) {
   section.compare-prose.compare-prose:not(:has(.compare-prose-inner)) > .cell-stage > :is(ul, ol):not(.lat-reflow-held) {
-    flex-direction: column; gap: var(--sp-2xl); --lat-narrow: 1;
+    display: flex; flex-direction: column; gap: var(--sp-2xl); --lat-narrow: 1;
   }
   section.compare-prose.compare-prose:not(:has(.compare-prose-inner)) > .cell-stage > :is(ul, ol):not(.lat-reflow-held) > li { align-content: center; }
   section.compare-prose.compare-prose:not(:has(.compare-prose-inner)) > .cell-stage > :is(ul, ol):not(.lat-reflow-held)::before { transform: rotate(90deg); }
