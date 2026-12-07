@@ -8,6 +8,11 @@ import { expect, isPhone, setEditorContent, test, waitForStudioPaint } from './s
 // SLIDE offers (ComposeView `reserveFormatWidth`), and on a narrow pane it is a two-row grid as wide as its wider
 // row. A first fix held still by stretching the narrow pill between the end caps, which left wide empty margins;
 // the second test pins that it hugs its contents instead.
+//
+// Since 2026-12-07 the pill is ONE width on every slide too (owner: "it gets wider and smaller which is jarring. it
+// should have a stable width"): it shows all six styles in one order, dims the ones the block cannot take, and folds the
+// least used into a More menu when the pane is too narrow. Before, the width followed each slide's styles and layout name:
+// 175 to 315 px from slide to slide at 1440 px.
 
 async function openCompose(page: Page): Promise<void> {
 	await page.goto('/studio/', { waitUntil: 'domcontentloaded' });
@@ -65,9 +70,16 @@ test('@mobile @webkit-phone on a phone the two-row toolbar hugs its buttons rath
 		return pill && collapse && del ? { gapLeft: pill.left - collapse.right, gapRight: del.left - pill.right, rows: Math.round(pill.height) } : null;
 	});
 	expect(geometry, 'the slide bar, its pill and its end caps are on the page').not.toBeNull();
-	// The stretched first fix left about 6 px each side; a toolbar that fits its buttons leaves real room.
-	expect(geometry?.gapLeft ?? 0).toBeGreaterThan(24);
-	expect(geometry?.gapRight ?? 0).toBeGreaterThan(24);
+	// The pill clears both end caps, and it is as wide as its wider row, with no stretched empty margin inside it.
+	expect(geometry?.gapLeft ?? 0).toBeGreaterThan(4);
+	expect(geometry?.gapRight ?? 0).toBeGreaterThan(4);
+	const slack = await page.locator('#studio-pane-editor .cs-slide-active .cs-sb-pill').first().evaluate((pill) => {
+		const rows = [...pill.children].map((c) => c.getBoundingClientRect().width);
+		const cs = getComputedStyle(pill);
+		const inner = pill.getBoundingClientRect().width - Number.parseFloat(cs.paddingLeft) - Number.parseFloat(cs.paddingRight) - Number.parseFloat(cs.borderLeftWidth) - Number.parseFloat(cs.borderRightWidth);
+		return inner - Math.max(...rows);
+	});
+	expect(slack, 'the pill is wider than its widest row').toBeLessThan(2);
 });
 
 /** Replace the deck through Source, then open Compose on it. */
@@ -118,15 +130,39 @@ test('@crosswidth @webkit-phone the page holds still on a slide\'s first tap and
 	expect(await settledTop(page, cell), 'leaving the table moved the content').toBe(before);
 });
 
-// A slide that ends in a block with no text (a comment) must not reserve the NEXT slide's styles: the probe used to
-// step past the comment into slide two's eyebrow line and hold its chips' width as an empty gap.
-const TRAILING = ['- alpha item', '- beta item', '', '<!-- a note -->', '', '---', '', '`EYEBROW`', '', '## Next slide', '', 'A paragraph.', ''].join('\n');
+// EVERY SLIDE, ONE WIDTH. A title, a list, a chart, a video, a slide ending in a comment and a table: the caret in each,
+// then into the table and a fence (their controls draw over the styles), and the pill's box is the same every time.
+const MIXED = [
+	'<!-- @meta{title} -->\n\n# Quarterly review\n\nA short paragraph.',
+	'- alpha item\n- beta item\n\n<!-- a note -->',
+	'<!-- @meta{bar} -->\n\n## Which region is biggest.\n\n- North `120`\n- South `86`',
+	'<!-- @meta{video, class=companion} -->\n\n## The clip.\n\nNinety seconds.\n\n`@video{"https://www.youtube.com/watch?v=aqz-KE-bpKQ"}`',
+	'`EYEBROW`\n\n## A table and some code\n\n| A | B |\n|---|---|\n| one | two |\n\n```js\nconst x = 1;\n```',
+].join('\n\n---\n\n');
 
-test('@crosswidth @webkit-phone a slide ending in a comment reserves no style from the next slide', async ({ page }) => {
-	await composeDeck(page, TRAILING, 'A paragraph.');
-	await page.locator('#studio-pane-editor .ProseMirror li').first().click();
-	const format = page.locator('#studio-pane-editor .cs-slide-active .cs-sb-format').first();
-	await expect(format).toBeAttached();
-	await expect.poll(() => format.evaluate((f) => (f as HTMLElement).style.getPropertyValue('--cs-fmt-min'))).toBe('0px');
-	await expect(format).not.toHaveAttribute('data-reserved', '');
+test('@crosswidth @webkit-phone the slide toolbar is one width on every slide, and in a table or a fence', async ({ page }) => {
+	await composeDeck(page, MIXED, 'const x = 1;');
+	const spots = ['> *:nth-child(1) h1', '> *:nth-child(2) li', '> *:nth-child(3) li', '> *:nth-child(4) h2', '> *:nth-child(5) h2', '> *:nth-child(5) td', '> *:nth-child(5) pre', '> *:nth-child(1) p'];
+	const boxes = [];
+	for (const spot of spots) boxes.push(await pillAt(page, spot));
+	for (const [i, b] of boxes.entries()) expect(b, `the toolbar changed at ${spots[i]}`).toEqual(boxes[0]);
+});
+
+test('@mobile on a 320px phone the least-used styles fold into a More menu that applies them', async ({ page }) => {
+	await page.setViewportSize({ width: 320, height: 700 });
+	await composeDeck(page, '## A heading\n\nA paragraph.\n\n> A closing thought.', 'A closing thought.');
+	await pillAt(page, '> *:nth-child(1) blockquote p');
+	const bar = page.locator('#studio-pane-editor .cs-slide-active .cs-sb-pill').first();
+	// The pill fits the pane: nothing in it is cut off.
+	expect(await bar.evaluate((p) => p.scrollWidth - p.clientWidth)).toBeLessThanOrEqual(0);
+	await expect(bar.getByRole('button', { name: 'Key insight' })).toBeHidden();
+	await expect(bar.getByRole('button', { name: 'H2 section' })).toBeVisible();
+	await bar.getByRole('button', { name: 'More styles' }).click();
+	const insight = page.getByRole('menuitem', { name: /Key insight/ });
+	await expect(page.getByRole('menuitem')).toHaveText([/Heading/, /Subtitle/, /Key insight/, /Below-note/]);
+	// The quote is the slide's key insight already: the menu says so, and picking it turns it back into a paragraph.
+	await expect(insight.locator('svg')).toBeVisible();
+	await insight.click();
+	await expect(page.locator('#studio-pane-editor .ProseMirror blockquote')).toHaveCount(0);
+	await expect(page.locator('#studio-pane-editor .ProseMirror p', { hasText: 'A closing thought.' })).toHaveCount(1);
 });
