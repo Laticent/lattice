@@ -545,8 +545,12 @@ data-viz gallery, at mark edges, with no black mark. `css-gate` prints the prope
   rule holds only 12 of the 558; RAMP 156, STATUS 91 and the finish-only sections 267 are the real work.
 - **Keep the `@supports` guard for text levels** (inversion): THE SLOT writes values outside `@supports`; a text-bearing
   kind's placing rule must not read them on an engine without relative color. Render once with relative color removed.
-- **A one-setter test**: every placed class has exactly one rule setting each paint property, until §6's slot check
-  lands. `themes/a11y-base`'s `section.piechart .wedge:nth-of-type(…)` already ties the placing rule's specificity.
+- **A one-setter test**: **done**, `test/unit/components/chart-finish-placed.test.js`, until §6's slot check lands. The
+  finish sheet sets only custom properties on a placed mark; every class-free fill rule keyed to an encoding a placed
+  mark carries excludes it; each placed mark has one member rule that sets `fill`. Stroke width stays layered on
+  purpose (the family hairline rule, then the member). Accessibility and print textures still paint with `!important`
+  and win; `themes/a11y-base`'s `section.piechart .wedge:nth-of-type(…)` ties the placing rule's specificity, so they
+  are the line's exit debt, not a second setter.
 - **The HTML player's size** (red team): its dual-mode pass fans each placing rule into about 30 dark variants, +23 KB
   on the data-viz gallery player (2,573,771 → 2,597,118 bytes). Measure it per kind and keep it bounded.
 - **A dense-mark stress fixture** (about 2,000 marks) for the speed A/B, since this run's control band (±13%) cannot
