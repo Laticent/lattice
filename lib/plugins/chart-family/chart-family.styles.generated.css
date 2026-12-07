@@ -1784,8 +1784,11 @@ figure.chart-finish-tone :where(:is(.hub-spoke-neck, .hub-spoke-twig, .hub-spoke
 section.chart-finish-tone :where(:is(.roadmap thead th:not(:first-child), .roadmap td:first-child, .roadmap .horizon-card)),
 figure.chart-finish-tone :where(:is(.roadmap thead th:not(:first-child), .roadmap td:first-child, .roadmap .horizon-card)) {
   --phase-accent: var(--finish-one) !important;
-  --phase-fill: var(--finish-one) !important;
   --phase-ink: var(--finish-one-ink) !important;
+}
+section.chart-finish-tone :where(:is(.roadmap thead th:not(:first-child), .roadmap td:first-child, .roadmap .horizon-card)),
+figure.chart-finish-tone :where(:is(.roadmap thead th:not(:first-child), .roadmap td:first-child, .roadmap .horizon-card)) {
+  --finish-phase-fill: var(--finish-one);
 }
 section.chart-finish-tone :where(:is(.roadmap .horizon-head > .lat-pill, .roadmap thead th:not(:first-child) > .lat-pill)),
 figure.chart-finish-tone :where(:is(.roadmap .horizon-head > .lat-pill, .roadmap thead th:not(:first-child) > .lat-pill)) {

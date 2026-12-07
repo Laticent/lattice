@@ -903,10 +903,14 @@ function build({ mergeGuards = true } = {}) {
       w(supports([
         rule(name, ':is(.roadmap thead th:not(:first-child), .roadmap td:first-child, .roadmap .horizon-card)', [
           `--phase-accent: ${ONE}`,
-          // The pills fill from --phase-fill (the chart's categorical solid), so the one hue re-points it too.
-          `--phase-fill: ${ONE}`,
           `--phase-ink: ${ONE_INK}`,
         ]),
+        // The pills fill from the chart's categorical solid (--phase-fill). Tone's one hue reaches them through
+        // the finish's own slot, which the pill's placing rule reads first (roadmap.styles.css), so it needs no
+        // force over the horizon card's inline --phase-fill (HARD RULE #36: precedence by structure).
+        rule(name, ':is(.roadmap thead th:not(:first-child), .roadmap td:first-child, .roadmap .horizon-card)', [
+          `--finish-phase-fill: ${ONE}`,
+        ], false),
         rule(name, pill, [`--lat-pill-ink: ${inkOn(ONE)}`]),
       ].join('\n')));
       // A group disc takes tone's body, and on dark it reaches the dimmed hub's own lightness (tone's top step sat

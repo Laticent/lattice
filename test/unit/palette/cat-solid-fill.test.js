@@ -152,12 +152,19 @@ test('roadmap pills fill from the chart solid, in the table and on horizon cards
 
 test('a finish that re-points --phase-accent re-points the pill fill with it', () => {
   // chart-finish-tone draws a roadmap in one hue by setting --phase-accent; a pill reading --phase-fill
-  // kept its categorical color under it (blue, orange, green beside one-hue lanes) until tone set both.
-  const css = fs.readFileSync(path.join(ROOT, 'lib/plugins/chart-family/chart-family.styles.generated.css'), 'utf8');
-  const blocks = [...css.matchAll(/\{([^{}]*--phase-accent\s*:[^{}]*)\}/g)].map((m) => m[1]);
-  assert.ok(blocks.length > 0, 'a finish sets --phase-accent');
-  const miss = blocks.filter((b) => !/--phase-fill\s*:/.test(b));
-  assert.deepEqual(miss, [], 'every --phase-accent re-point sets --phase-fill too');
+  // kept its categorical color under it (blue, orange, green beside one-hue lanes). The finish now sets
+  // its own slot, --finish-phase-fill, and the pill's placing rule reads it first: precedence by
+  // structure, no !important over the horizon card's inline --phase-fill (HARD RULE #36).
+  const gen = fs.readFileSync(path.join(ROOT, 'lib/plugins/chart-family/chart-family.styles.generated.css'), 'utf8');
+  const finishesWithAccent = new Set([...gen.matchAll(/chart-finish-([a-z-]+)[^{]*\{[^{}]*--phase-accent\s*:/g)].map((m) => m[1]));
+  const finishesWithFill = new Set([...gen.matchAll(/chart-finish-([a-z-]+)[^{]*\{[^{}]*--finish-phase-fill\s*:/g)].map((m) => m[1]));
+  assert.ok(finishesWithAccent.size > 0, 'a finish sets --phase-accent');
+  assert.deepEqual([...finishesWithAccent].filter((f) => !finishesWithFill.has(f)), [], 'every finish that re-points --phase-accent sets --finish-phase-fill');
+  assert.doesNotMatch(gen, /--finish-phase-fill:[^;]*!important/, 'the slot needs no force');
+  const css = fs.readFileSync(path.join(ROOT, 'lib/plugins/chart-family/kinds/roadmap/roadmap.styles.css'), 'utf8');
+  const placing = [...css.matchAll(/--lat-pill-bg:\s*([^;]+);/g)].map((m) => m[1].trim()).filter((v) => v.includes('--phase-fill'));
+  assert.ok(placing.length >= 2, 'the header and horizon pills place their fill');
+  for (const v of placing) assert.match(v, /^var\(--finish-phase-fill, var\(--phase-fill,/, 'the finish slot is read first');
 });
 
 test('the failing arm: a cycle on the bare mark is caught', () => {

@@ -185,10 +185,11 @@
 }
 :is(section.roadmap, figure.roadmap) thead th:not(:first-child) > .lat-pill:not([data-c]) {
   /* A solid pill: the chart's categorical solid and its ink (`--cat-N` / `--on-cat`, via --phase-fill),
-   * saturated on both canvases. --phase-accent's -edge tier is a pale tint on dark: it stays the stripe. */
+   * saturated on both canvases. --phase-accent's -edge tier is a pale tint on dark: it stays the stripe.
+   * A chart finish that draws one hue (tone) sets --finish-phase-fill, read first. */
   --lat-pill-ink:var(--on-cat);
-  --lat-pill-bg:var(--phase-fill, var(--accent));
-  --lat-pill-edge:var(--phase-fill, var(--accent));
+  --lat-pill-bg:var(--finish-phase-fill, var(--phase-fill, var(--accent)));
+  --lat-pill-edge:var(--finish-phase-fill, var(--phase-fill, var(--accent)));
 }
 /* Categorical rotation across phase columns and workstream rows.
    The workstream column reads `--phase-accent` for its lane stripe
@@ -624,8 +625,8 @@
 }
 :is(section.roadmap, figure.roadmap).horizons .horizon-head > .lat-pill:not([data-c]) {
   --lat-pill-ink:var(--on-cat);
-  --lat-pill-bg:var(--phase-fill, var(--accent));
-  --lat-pill-edge:var(--phase-fill, var(--accent));
+  --lat-pill-bg:var(--finish-phase-fill, var(--phase-fill, var(--accent)));
+  --lat-pill-edge:var(--finish-phase-fill, var(--phase-fill, var(--accent)));
 }
 :is(section.roadmap, figure.roadmap).horizons .horizon-eyebrow {
   font-family:var(--font-label);
