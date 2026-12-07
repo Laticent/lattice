@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { checkpointLabels, expect, gotoStudio, openChatAtWidth, test } from './studio-fixture';
+import { checkpointLabels, expect, expectNotice, gotoStudio, openChatAtWidth, test } from './studio-fixture';
 
 // THE CHAT'S MODES AND create_deck, ON THE REAL SURFACE (engineering/decisions/2026-11-06-skills-tools-and-chat-reach.md §4–§5).
 //
@@ -82,7 +82,7 @@ test('Review: create_deck waits for the author, then opens the new deck and the 
 	const before = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('lattice-studio-src-')).length);
 	expect(bodies[0].tools?.map((t) => t.function.name)).toContain('create_deck');
 	await card.getByRole('button', { name: 'Create and open' }).click();
-	await expect(page.getByText('Created “Board update”.', { exact: true })).toBeVisible({ timeout: 15_000 });
+	await expectNotice(page, /^Created “Board update”\.$/, { timeout: 15_000 });
 	// A DECK SOURCE now holds it (a `lattice-studio-src-` key whose value is the deck itself), not
 	// only the chat transcript, which held the Markdown before the press too.
 	// The store writes every value JSON-encoded (studio-store.ts `write`), so decode before reading.
