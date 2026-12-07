@@ -128,7 +128,7 @@ async function oneRun(browser, base, opts) {
 	});
 	// Record LCP from document start, and WHICH element set it. On /studio that is the editor's first text (a CodeMirror
 	// `.cm-line` here, Compose's `.cs-active-line` H1 for a newcomer), painted once the island hydrates; the pre-paint
-	// shell paints at ~0.4 s but is smaller, and the slide sits in an iframe, which LCP never counts. A change of element
+	// shell paints first (~0.5 s) but is smaller, and the slide sits in an iframe, which LCP never counts. A change of element
 	// is a change of what the number measures, not a speed change (engineering/decisions/2026-12-05-css-architecture.md §2.10).
 	await page.evaluateOnNewDocument(() => {
 		window.__lcp = 0;
@@ -248,7 +248,7 @@ const BASELINE = join(DOCS, 'scripts', 'frame-baseline.json');
 // LCP: the 25% band, not this floor, is the limit (743 ms on a ~3 s LCP). Five-run medians on one container swing
 // about 600 ms (2026-12-07: 2,436-3,020 ms across six medians of two builds), inside that band (css-architecture §2.10).
 const FLOOR_MS = { lcpMs: 300, framePatchMs: 2, frameRestyleMs: 12, frameWriteMs: 120, totalPatchMs: 4, totalRestyleMs: 14, totalWriteMs: 150, engineMs: 2 };
-const TOLERANCE_PCT = 25; // browser-noisy; the floor above is what actually keeps it honest
+const TOLERANCE_PCT = 25; // browser-noisy; the floor above is what actually keeps it honest (except LCP, where this band binds)
 const METRICS = Object.keys(FLOOR_MS);
 
 const num = (v) => (Number.isFinite(v) ? v : null);
