@@ -1,4 +1,4 @@
-import { appendToEditor, CHROME, expect, expectNotice, gotoStudio, noNotice, noticeTexts, openInspector, openSection, persistedSource, setEditorContent, test } from './studio-fixture';
+import { appendToEditor, CHROME, expect, expectNotice, gotoStudio, noNotice, notices, openInspector, openSection, persistedSource, setEditorContent, test } from './studio-fixture';
 
 // The editor's real grammar lint (shared lint-core). An unknown component makes
 // Fix-all actionable and surfaces an inline-issue count in the Coach; turning
@@ -209,7 +209,7 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko Fix all names a fix it ref
 	const atClick = await frames();
 	await expectNotice(page, 'Fixed 500 issues. 1 fix was not applied.', { timeout: 60_000 });
 	expect(await frames(), 'the page kept painting while Fix all ran').toBeGreaterThan(atClick + 50);
-	await expect(page.getByText('Slide 2, card-style-inline-title: Fix all stopped before reaching it; press Fix all again.')).toBeVisible();
+	await expectNotice(page, 'Slide 2, card-style-inline-title: Fix all stopped before reaching it; press Fix all again.');
 	await expect.poll(() => storedDeck(page)).toContain('- Bet 0\n  - body 0');
 	const afterFirst = await storedDeck(page);
 	expect(afterFirst).toContain('- **Bet 500.** body 500');
@@ -281,7 +281,7 @@ test('@webkit-tablet @gecko a second press while Fix all runs starts nothing', a
 	);
 	// One run, one notice. A second run racing the first would raise its own (a stale one, or "Fixed 1 issue." if it
 	// began after the first ended) after the first run's words.
-	expect((await noticeTexts(page)).filter((t) => /^Fixed \d+ issue|^The deck changed while Fix all/.test(t))).toEqual(['Fixed 500 issues. 1 fix was not applied.']);
+	expect((await notices(page)).map((n) => n.message).filter((t) => /^Fixed \d+ issue|^The deck changed while Fix all/.test(t))).toEqual(['Fixed 500 issues. 1 fix was not applied.']);
 });
 
 test('@webkit-tablet @gecko switching to Compose while Fix all runs writes nothing and says so', async ({ page }) => {

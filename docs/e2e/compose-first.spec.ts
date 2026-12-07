@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { expect, type Locator, type Page, test } from '@playwright/test';
-import { CHROME, expectNotice, isPhone, noNotice, noticeTexts, openInspector, openSection, persistedSource, waitForStudioPaint } from './studio-fixture';
+import { CHROME, expectNotice, isPhone, noNotice, notices, openInspector, openSection, persistedSource, waitForStudioPaint } from './studio-fixture';
 
 // COMPOSE FIRST (engineering/decisions/2026-11-10-compose-first.md). The rest of the suite stores Source
 // before it opens the Studio (`gotoStudio` in studio-fixture.ts), because its editor helpers type Markdown.
@@ -151,7 +151,7 @@ test('@crosswidth @gecko @webkit-tablet a second Fix all press in Compose while 
 			}),
 	);
 	// One run, one notice: a second run would raise its own words after the first run's.
-	expect((await noticeTexts(page)).filter((t) => /^Fixed \d+ issue|^The deck changed while Fix all/.test(t))).toEqual([words]);
+	expect((await notices(page)).map((n) => n.message).filter((t) => /^Fixed \d+ issue|^The deck changed while Fix all/.test(t))).toEqual([words]);
 });
 
 // The Compose pass skips text it has already linted. Whatever set the count meanwhile (the Markdown editor's pass and its
