@@ -18,6 +18,28 @@ type ShellCallbacks = Omit<LiveHost, 'rerender' | 'notify' | 'notifyAction'>;
 
 const NOOP = () => {};
 
+declare const __LATTICE_E2E_HOOKS__: boolean | undefined;
+/** True only in the e2e build (astro.config.mjs `define`); `false` in production, so the hook below is dropped there. */
+const E2E_HOOKS = typeof __LATTICE_E2E_HOOKS__ !== 'undefined' && __LATTICE_E2E_HOOKS__;
+
+/**
+ * TEST-ONLY (e2e builds): while a page sets `window.__latticeLiveFeedHold` to an array, each render's feed to the controller
+ * is queued there instead of run, and `window.__latticeLiveFeedRelease()` runs the queue in order. That forces the race
+ * filo-live.spec.ts needs and a loaded machine only sometimes gives: a render committed before a guest's bind, whose
+ * effect reaches the controller after it.
+ */
+function holdFeed(ctl: LiveController, d: LiveDeps): boolean {
+	const w = window as unknown as { __latticeLiveFeedHold?: Array<() => void>; __latticeLiveFeedRelease?: () => void };
+	const hold = w.__latticeLiveFeedHold;
+	if (!Array.isArray(hold)) return false;
+	hold.push(() => ctl.update(d));
+	w.__latticeLiveFeedRelease = () => {
+		w.__latticeLiveFeedHold = undefined;
+		for (const run of hold.splice(0)) run();
+	};
+	return true;
+}
+
 export function useLiveSession(deps: LiveDeps & ShellCallbacks) {
 	const depsRef = React.useRef(deps);
 	depsRef.current = deps;
@@ -76,7 +98,9 @@ export function useLiveSession(deps: LiveDeps & ShellCallbacks) {
 
 	// Feed the controller this render's Studio state (it diffs against the last one).
 	React.useEffect(() => {
-		ctl?.update({ source: deps.source, deckId: deps.deckId, deckTitle: deps.deckTitle, slideCount: deps.slideCount, theme: deps.theme, mode: deps.mode, activeSlide: deps.activeSlide, records: deps.records, siteTheme: deps.siteTheme, panel: deps.panel, view: deps.view, presenting: deps.presenting, asking: deps.asking, comments: deps.comments });
+		const d: LiveDeps = { source: deps.source, deckId: deps.deckId, deckTitle: deps.deckTitle, slideCount: deps.slideCount, theme: deps.theme, mode: deps.mode, activeSlide: deps.activeSlide, records: deps.records, siteTheme: deps.siteTheme, panel: deps.panel, view: deps.view, presenting: deps.presenting, asking: deps.asking, comments: deps.comments };
+		if (E2E_HOOKS && ctl && holdFeed(ctl, d)) return;
+		ctl?.update(d);
 	});
 
 	// Hosting others: ask before the tab goes.

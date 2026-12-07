@@ -169,7 +169,14 @@ export default defineConfig({
 		// assetBase(): the config also loads where nothing is synced yet (`astro sync` under `typecheck`),
 		// and assetBase() throws there by design. A build that really has no hash still fails, at the
 		// first page that names the engine through engineAsset().
-		define: { __LATTICE_ASSET_BASE__: JSON.stringify(assetVersion() ? `/playground/v/${assetVersion()}/` : '/playground/') },
+		// `__LATTICE_E2E_HOOKS__`: true only in `npm run build:e2e` (npm names the running script in npm_lifecycle_event, on
+		// every platform), the build Playwright serves locally and in CI. Test-only hooks sit behind it, so the production
+		// build (`npm run build`) replaces it with `false` and the minifier drops them: the hook names are absent from
+		// `dist/` (a check: grep the built chunks for `__latticeLiveFeedHold`).
+		define: {
+			__LATTICE_ASSET_BASE__: JSON.stringify(assetVersion() ? `/playground/v/${assetVersion()}/` : '/playground/'),
+			__LATTICE_E2E_HOOKS__: JSON.stringify(process.env.npm_lifecycle_event === 'build:e2e'),
+		},
 		// Cadenza imports the LTT format by package name; the site reads it as SOURCE, the same
 		// alias docs/vitest.config.ts carries (its comment has the why).
 		// `dedupe`: the narration encoder (lib/core/narration-encode.mjs) imports the MP3 encoder by

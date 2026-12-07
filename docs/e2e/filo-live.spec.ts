@@ -554,3 +554,51 @@ test.describe('Present in a live session', () => {
 		expect(await labels(), "the pill never named the member's own voice").not.toMatch(/Bella/);
 	});
 });
+
+// A render the Studio committed before a guest's bind, whose effect reaches the live controller only after it: a loaded
+// machine gives that race now and then (the pill flake: 7 of 64 at 4 workers with 4 CPU burners), and these tests force
+// it. The e2e build's feed hold (use-live-session.ts, `holdFeed`; absent from production builds) queues each render's
+// feed to the controller until the test releases it, so the renders from before the bind arrive after it, in order.
+const holdFeed = () => {
+	(window as unknown as { __latticeLiveFeedHold?: unknown[] }).__latticeLiveFeedHold = [];
+};
+const heldRenders = (page: Page) => page.evaluate(() => (window as unknown as { __latticeLiveFeedHold?: unknown[] }).__latticeLiveFeedHold?.length ?? 0);
+const releaseFeed = (page: Page) => page.evaluate(() => (window as unknown as { __latticeLiveFeedRelease: () => void }).__latticeLiveFeedRelease());
+
+test.describe("a render from before a guest's bind, reaching the session after it", () => {
+	test.describe.configure({ timeout: 180_000 });
+	test('does not take the guest out of the session it just joined', async ({ browser }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info, {}, async (ctx, role) => {
+			if (role === 'guest') await ctx.addInitScript(holdFeed);
+		});
+		const { host, guest } = pair;
+		expect(await heldRenders(guest), 'witness: renders from before the bind are held').toBeGreaterThan(0);
+		await releaseFeed(guest);
+		// Taken as a deck switch, the late render made the guest leave: the host's next edit would never reach it.
+		await openCompose(host);
+		await caretInCompose(host, 2);
+		await host.keyboard.insertText(' AFTERBIND');
+		await bothHold(pair, (s) => s.includes('Body three. AFTERBIND'), 'the host edit crossed after the late render');
+		await expect(guest.locator('[data-live-pill]'), 'the guest is still in the session').toBeVisible();
+		await expect(guest.getByText('You switched decks', { exact: false })).toHaveCount(0);
+	});
+
+	test("does not push a rejoining guest's older copy over the host's edit made while it was away", async ({ browser }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info);
+		const { host, guest } = pair;
+		const studio = new URL(guest.url());
+		await guest.goto('about:blank');
+		await openCompose(host);
+		await caretInCompose(host, 2);
+		await host.keyboard.insertText(' HOSTAWAY');
+		await expect.poll(() => sourceOf(host)).toContain('HOSTAWAY');
+		// The guest comes back to its linked deck, which still holds the copy from before it left.
+		await guest.addInitScript(holdFeed);
+		await guest.goto(`${studio.origin}${studio.pathname}`);
+		await guest.locator('[data-live-pill]').waitFor({ timeout: 60_000 });
+		await expect.poll(() => sourceOf(guest), { message: 'the guest bound the session text', timeout: 30_000 }).toContain('HOSTAWAY');
+		expect(await heldRenders(guest), 'witness: renders from before the bind are held').toBeGreaterThan(0);
+		await releaseFeed(guest);
+		await bothHold(pair, (s) => s.includes('Body three. HOSTAWAY'), "the guest's older copy replaced the host's edit");
+	});
+});
