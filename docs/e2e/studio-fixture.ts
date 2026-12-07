@@ -1227,8 +1227,9 @@ export async function setEditorContent(page: Page, text: string): Promise<void> 
 	const iosKeyPath = await page.evaluate(() => {
 		const w = window as unknown as { __latticeSetContentBefore?: unknown; __latticeEditorSnap?: () => unknown; __latticeEditorInputs?: string[] };
 		w.__latticeSetContentBefore = w.__latticeEditorSnap?.();
-		// A latch the shell cannot clear (it empties its echo list on its own writes): each input event the editor gets from
-		// here on, with the editor's length after it. Any typed input means the typing landed; none means it never did.
+		// A latch the shell cannot clear (it empties its echo list on its own writes): each input event that reaches the deck
+		// editor's DOM from here on, and CodeMirror's length a frame later, once it has read that input. A typed input means
+		// the typing reached the editor; none means it never did. A length that did not move means CodeMirror dropped it.
 		const inputs: string[] = [];
 		w.__latticeEditorInputs = inputs;
 		const host = document.querySelector('[aria-label="Deck source"]');
@@ -1236,7 +1237,10 @@ export async function setEditorContent(page: Page, text: string): Promise<void> 
 			// biome-ignore lint/suspicious/noExplicitAny: reaching CodeMirror through its DOM handle (as deckEditorFingerprint does).
 			const h = host as any;
 			const view = h?.cmTile?.root?.view ?? h?.cmView?.rootView?.view ?? null;
-			if (inputs.length < 20) inputs.push(`${Math.round(performance.now())} ${(e as InputEvent).inputType} data=${(e as InputEvent).data?.length ?? '-'} len=${view ? view.state.doc.length : host instanceof HTMLTextAreaElement ? host.value.length : '-'}`);
+			if (inputs.length >= 20) return;
+			const at = Math.round(performance.now());
+			const kind = `${(e as InputEvent).inputType} data=${(e as InputEvent).data?.length ?? '-'}`;
+			requestAnimationFrame(() => inputs.push(`${at} ${kind} lenAfter=${view ? view.state.doc.length : host instanceof HTMLTextAreaElement ? host.value.length : '-'}`));
 		};
 		host?.addEventListener('input', onInput, true);
 		setTimeout(() => host?.removeEventListener('input', onInput, true), 60_000); // flaky-ok: detaches the diagnostic listener; nothing waits on it
