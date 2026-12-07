@@ -1,11 +1,13 @@
 ---
-status: proposed
+status: approved
 summary: Compose's point-and-click editors are drawn from what each record kind's fields mean, not from a form schema. A kind gives every field one role (subject, words, placement, look, access, more) and picks one of four layouts (object, media, value, source); the layout places the roles in a fixed order, picks each control from the field's type and size, and shows the right preview. No per-field layout knobs exist, so every editor reads the same way and none can be laid out badly.
 ---
 
 # Compose editors drawn from field roles (2026-12-07)
 
-**Status: proposed, for the owner's sign-off before any code (owner, 2026-12-07: "design first").**
+**Status: approved by the owner, 2026-12-07 ("looks good", after the mockups), with the audit in §8 folded in. Build is S4 and S5 of the Compose polish plan.**
+
+Mockups: https://claude.ai/artifact/3EuMVDwnRmoAAAzpDgbLcp
 
 ## 1. The ask
 
@@ -56,16 +58,21 @@ design does not invent a shape; it names the one the panels found, and makes it 
 
 ### 4.1 Fields: the data, already declared
 
-A record kind's fields are its Segno slot spec (`contributes.inline.<kind>.slot`), which the reader and the one-word
+A record kind's fields come from one of two readers, and the editor adds no third. Most kinds use their Segno slot spec (`contributes.inline.<kind>.slot`), which the reader and the one-word
 writer (`lib/core/segno-edit.js` `editRecord`) already compile. Types: `text`, `number`, `oneOf`, `indexed` (a deck
 color), `flag`. The editor adds no second copy of a field's type or vocabulary.
 
-Two field types join, because the media kinds need them: `address` (a URL or a Library name, validated by the kind's
-own address rule) and `asset` (a Library photo or icon, picked from the Library).
+A kind whose syntax is not a Segno record (a flowchart's edge `-ships via->`) uses its own pure grammar kernel in `lib/core`
+(here `flowchart-grammar.js`), which offers the same two operations: read the fields, and write one field so it reads
+back, or refuse.
+
+Three field types join: `address` (a URL or a Library name, validated by the kind's own address rule), `asset` (a
+Library photo or icon, picked from the Library) and `list` (an ordered list of records of one shape, such as a chart's
+axes `[{Effort, 0..10}, {Reach, 0..100}]`).
 
 ### 4.2 Roles: what each field is for
 
-A kind's manifest gains one `editor` block beside its slot. Each field gets exactly one role:
+A kind's manifest gains one `panel` block beside its slot. (Not `editor`: three plugin fences already use `editor.layout` for the slide layout they pair with.) Each field gets exactly one role:
 
 | Role | Means | Examples |
 |---|---|---|
@@ -85,19 +92,19 @@ Plus two optional hints, both closed vocabularies:
   layout as controls. A kind cannot supply its own interface code, so an installed plugin stays inside the sandbox
   (HARD RULE #22).
 
-A field with no role is `more`. A kind with no `editor` block still gets an editor: every field in `more`, opened, in
+A field with no role is `more`. A kind with no `panel` block still gets an editor: every field in `more`, opened, in
 the `object` layout. It works, but it reads as the plain form a kind gets until someone gives it roles.
 
 ### 4.3 Layouts: four, from the use cases
 
-A kind picks one with `editor.layout`. Each is a fixed composition, at desktop popover width (21rem) and in the phone's
+A kind picks one with `panel.layout`. Each is a fixed composition, at desktop popover width (21rem) and in the phone's
 bottom sheet.
 
 | Layout | For | Preview | Shape |
 |---|---|---|---|
 | `object` | inline tokens: pill, spark, avatar, icon, check, plugin kinds | the token, drawn by the engine, centered in a 72px band | preview, subject, words, look, access, more, footer |
 | `media` | a figure on its own line: image, video, a collage photo, a future embed | the figure at its true aspect, full width, max 160px tall, poster and badge drawn by the engine | preview, subject row (the address or photo with Replace), words, placement, look, access, more, footer |
-| `value` | a data row: a chart's record, a spark's points | linked: the slide preview pane scrolls to the chart and marks the row being edited; the panel shows no picture of its own | subject as a grid of labeled numbers with units, then status chips, then words; no look section |
+| `value` | a data row: a chart's record, a timeline entry, a kanban card, an axis or key list | linked: the slide preview pane scrolls to the chart and marks the row being edited; the panel shows no picture of its own | subject as a grid of labeled cells (numbers with units, dates, spans, short words), then status chips, then words; a `list` field shows as rows that can be added, removed and reordered; no look section |
 | `source` | text the engine draws: math, HTML, a diagram | live: the drawing, beside the source on desktop and above it on a phone | preview, source field (monospace, grows to 12 lines), more, footer |
 
 ### 4.4 The deterministic layout rules
@@ -121,6 +128,8 @@ Given a kind's fields, roles and layout, the panel is fully decided. Nothing bel
    | `text`, long (`help` says it is prose, or the value is over 60 characters) | a field of 3 lines that grows |
    | `address` | a one-line field with the provider or Library name shown after it once read |
    | `asset` with `control: photo` or `icon` | the thing's name, with Replace opening the picker |
+   | `list` | a row per item, each row the item's fields as cells; Add below, a drag handle and Remove per row |
+   | a run of numbers (a spark's points) | one line of number cells, Add at the end |
 
 4. **Labels**: in the desktop popover, a label sits in a fixed 64px column to the left of chips, swatches and
    segmented rows, and above text fields. In the phone sheet, every label sits above its control. Labels are sentence
@@ -163,10 +172,17 @@ Undo is one step. Typing in the source stays first-class: the same record, the s
 | avatar | object | name | | | face (`face`), tile, color, size | | |
 | icon | object | icon (`icon`) | | | color, size, frame, look, corners | spoken name | |
 | chart row | value | the row's values from the chart's row schema | label | | | | the row's named parameters |
+| chart axis or key | value | the list of `{name, range}` records | | | | | |
+| flowchart node | object | shape | label | | color, status | | id |
+| flowchart edge | object | target | label | | line, heads, color | | |
+| contact, gift-card, wifi field tag | object | which field (a chip choice) | | | | | |
 | math, HTML | source | the source | | | | | |
 
 Every hand-built panel above re-expresses as a declaration, except the three pickers, which become controls. A panel is
 retired only when the declared editor matches it in screenshots at 1440, 820 and 390, light and dark.
+
+Note: a spark is an `object` (the token), and its points are its subject, drawn as a run of number cells inside that
+panel; the spark does not use the `value` layout.
 
 ## 6. What this deliberately leaves out
 
@@ -187,3 +203,33 @@ retired only when the declared editor matches it in screenshots at 1440, 820 and
 - **S6**: reshape between layouts without AI (unchanged).
 
 Verified on the real Studio at 1440, 820 and 390, light and dark, in Chromium, WebKit and Gecko, as every Compose PR is.
+
+## 8. The audit: every component and plugin, against the four layouts
+
+The owner asked, on seeing the mockups, "are we missing anything? we audited all the components?" Every slide component
+(52, from each `.docs.md` Slots table), chart kind (28) and plugin with a record or fence (11) was classed by how its
+content is written. Table: `/tmp/…/component-edit-audit.csv` in the session; summary here.
+
+| Class | Count | Who |
+|---|---|---|
+| Nothing to add (prose, lists, tables; looks already in the layout menu) | 27 | most layouts |
+| `object` | 13 | the four `[x]` state-marker components, the pill-carrying ones (kpi, actors, cards-stack, policy-recommendation), and the avatars, checks, icons, pills and sparks plugins |
+| `media` | 7 | collage, image, video, logo-wall, team-profile, and the image and video plugins |
+| `source` | 9 | code, compare-code, diagram, scene, math, and the anima, function-plot, math and mermaid fences |
+| `value` | 26 | the chart kinds |
+| Gaps before this section | 9 | below |
+
+How each gap is closed:
+
+| Gap | Close |
+|---|---|
+| An axis or key written as one list in a span (`[{Effort, 0..10}, …]`), in 11 kinds | the `list` field type and its rows in the `value` layout (§4.1, §4.4) |
+| flowchart and state-chart arrows (`-ships via->`, `=ship=>`) | the edge is an `object` kind read and written by `flowchart-grammar.js` (§4.1); nodes `{#kyc, diamond, c2}` are records already |
+| contact, gift-card, wifi field tags (`` `name` ``, `` `ssid` ``) | an `object` kind with one `oneOf` field: which field this row is |
+| columns, rows (`pane=component`) | nothing new: the pane picker already edits it (`pane-model.ts`) |
+| topic's `track=` list | slide settings, not a record: outside this design, logged |
+| redline's `<del>`/`<ins>` | inline markup, not a record: outside this design, logged |
+| 8 chart kinds with no row schema (ep-curve, gantt, histogram, kanban, risk-matrix, roadmap, timeline-list, tower) | they take the `value` layout once their schema exists; that belongs to the chart authoring model (`2026-10-14-chart-authoring-uniform-model.md`, followups.d/2690-p1). S5 ships the 14 that have one |
+
+Also found: three fences already declare `editor.layout` meaning a slide layout, so this design's key is `panel`.
+
