@@ -56,7 +56,17 @@
  * carries one class-unit more than a `.bar-mark.bar-down` would, so written as
  * a single container these rules silently overrode the diverging pair and a
  * cuoio negative bar painted a bronze edge around a teal fill. */
-:is(section.bar, figure.chart-frame) .bar-cat .bar-mark { stroke: var(--mark-ink, var(--chart-cat-1-ink)); }
+/* THE PLACING RULE for a category bar (css-architecture §4.1, §9.1): the one rule that paints it, each value a
+ * fallback chain from the chart finish's slot values to the bar's own paint (`--mark-fill` from the kernel, its
+ * slot ink). The finish sets values and paints nothing here, so it needs no `!important`; an accessibility texture,
+ * which paints with `!important`, still wins. The light/dark pair stays in this rule, not in a custom property
+ * (the HTML player hoists a light-dark() custom property to :root). */
+:is(section.bar, figure.chart-frame) .bar-cat .bar-mark {
+  fill: light-dark(var(--finish-mark-light-fill, var(--mark-fill)), var(--finish-mark-dark-fill, var(--mark-fill)));
+  stroke: var(--finish-mark-edge, var(--mark-ink, var(--chart-cat-1-ink)));
+  stroke-width: calc(var(--chart-edge) * var(--finish-edge, 1));
+  vector-effect: non-scaling-stroke;
+}
 
 /* `diverging` encodes the SIGN, not the category, so it paints the theme's
  * DIVERGING RAMP rather than a category: below zero `--div-2`, at or above it

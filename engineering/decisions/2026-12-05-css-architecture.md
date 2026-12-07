@@ -500,14 +500,20 @@ that carries the mark contract (`data-hue`, `data-encodes`, `data-paint`) with `
 `:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="N"] { fill: var(--div-N) }`.
 
 **The move, per kind.**
-1. **The kernel writes a value, not paint.** The wedge's `style="fill:url(#g)"` becomes `style="--mark-fill:url(#g)"`.
-   A custom property contests nothing.
-2. **One placing rule per property, in the member sheet,** reading the chain
-   `fill: var(--finish-mark-fill, var(--mark-fill, <the member's default>))`, and the same for `stroke`
-   (`--finish-mark-edge`), `stroke-width` and `vector-effect`. The member's own per-slot and diverging rules stop
-   setting `fill`; they set `--mark-fill`.
-3. **The generator stops painting the kind.** Its shared rules gain the kind's mark class in their `:not(…)` lists,
-   and new rules for the kind set only the `--finish-*` values (no `!important`: nothing else writes those names).
+1. **The kernel writes a value, not paint.** The wedge's `style="fill:url(#g)"` becomes `fill="url(#g)"
+   style="--mark-fill:url(#g)"`, and a category bar gains the same `--mark-fill` beside its `fill` attribute. The
+   attribute paints where no stylesheet runs (the standalone SVG); the custom property contests nothing.
+2. **One placing rule per property, in the member sheet,** reading the finish's slot values with the member's own
+   paint as the fallback: `fill: light-dark(var(--finish-mark-light-fill, var(--mark-fill)),
+   var(--finish-mark-dark-fill, var(--mark-fill)))`, `stroke: var(--finish-mark-edge, var(--mark-stroke))`,
+   `stroke-width: calc(var(--chart-edge) * var(--finish-edge, 1))`, `vector-effect: non-scaling-stroke`. The
+   `light-dark()` stays in the rule, never in a custom property: the HTML player hoists a `light-dark()` custom
+   property to `:root`. The pie's per-slot rules stop setting `fill` and set `--mark-stroke`. The slot tokens were
+   renamed from `--finish-mark-body-l/-d` to `--finish-mark-light-fill/-dark-fill`, because a token in a fallback
+   chain must name its role (HARD RULE #11, `checkFallbackContracts`).
+3. **The generator stops painting the kind.** `PLACED` in `tools/build-chart-finish-css.js` lists the kinds that
+   carry a placing rule, and the shared HUE fill rule leaves them out. The finish's values already reach every hued
+   mark through THE SLOT rules, which carry no `!important`.
 4. **The texture keeps winning, unchanged.** The a11y rules keep their `fill: … !important`, which beats a normal
    placing rule. Moving them to an `--a11y-mark-fill` slot at the head of the chain is S6c, with the themes budget.
 
@@ -515,8 +521,11 @@ that carries the mark contract (`data-hue`, `data-encodes`, `data-paint`) with `
 `examples/chart-finish-split.md`, `examples/marks.md`, `examples/marks-tone-source.md`, `examples/data-viz-gallery.md`
 and the gallery, screen and print, plus an a11y theme deck; the standalone chart export (`tools/export-chart-svg.js`)
 before and after; WebKit renders a `fill: var(--x, url(#g))` chain (Playwright WebKit, the pie and bar decks); a
-15-run interleaved `bench:css` A/B on `data-viz-gallery` and the gallery at 4x CPU; the generator's `!important`
-count falls and `IMPORTANT_BUDGET` (#36) falls with it. The adversarial trio reviews the slice.
+15-run interleaved `bench:css` A/B on `data-viz-gallery` and the gallery at 4x CPU. The adversarial trio reviews
+the slice. **The `!important` count does not fall in S4:** the shared rule still serves the other 26 kinds, and pie
+and bar only leave it. What S4 shows is that no `!important` paint reaches a wedge or a category bar; the count, and
+`IMPORTANT_BUDGET` (#36) with it, falls when the last kind leaves (S6c). `css-gate --allow-props` leaves the
+custom properties a slice adds or renames out of the comparison (§5).
 
 ## 10. Owner decisions (2026-12-05)
 

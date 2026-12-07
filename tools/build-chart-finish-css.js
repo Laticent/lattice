@@ -581,6 +581,11 @@ function sourceBlocks() {
 }
 
 const ALL = CHART_FINISHES;
+// THE PLACED KINDS (css-architecture §4.1, §9.1): marks whose member sheet carries the one placing rule that reads the
+// finish's slot values (`--finish-mark-light-fill/-d`, `--finish-mark-edge`, `--finish-edge`) as a fallback chain. The
+// shared HUE rule below leaves them out, so the finish paints nothing on them and needs no `!important` there. A kind
+// joins this list in the same change that gives its member sheet the placing rule; the list grows to every kind (S6).
+const PLACED = ['wedge', 'bar-mark'];
 // Etch and tone move a ramp's text band, a heatmap value and a hub-spoke icon; pigment is the member's own span there.
 const MOVERS = ALL.filter((n) => n !== 'pigment');
 
@@ -608,7 +613,7 @@ function build({ mergeGuards = true } = {}) {
   w(supports(`${toneHeads.join(',\n')} {\n  ${T.base}: ${TONE_BASE_REL};\n}`));
   w(sourceBlocks());
 
-  const MARK_BODY = 'light-dark(var(--finish-mark-body-l), var(--finish-mark-body-d))';
+  const MARK_BODY = 'light-dark(var(--finish-mark-light-fill), var(--finish-mark-dark-fill))';
   const MARK_TEXT = 'light-dark(var(--finish-mark-text-l), var(--finish-mark-text-d))';
   const paintShared = (paint, body, ink, edgeToken) => {
     if (paint === 'fill') return [`fill: ${body}`, `stroke: ${ink}`, `stroke-width: ${tEdge(edgeToken)}`, 'vector-effect: non-scaling-stroke'];
@@ -627,8 +632,8 @@ function build({ mergeGuards = true } = {}) {
       // Two plain colors per level, never one light-dark(): the HTML player's dual-mode pass hoists a light-dark() in a
       // custom property to :root, where a mark's own value beats it, so dark mode kept the light level. In a real
       // property (the fill, below) it is scoped to its own rule and survives.
-      `--finish-mark-body-l: ${tmix(tv(T.hue(n)), T.body(n))}`,
-      `--finish-mark-body-d: ${tmix(tv(T.hueD(n)), T.bodyD(n), T.baseD)}`,
+      `--finish-mark-light-fill: ${tmix(tv(T.hue(n)), T.body(n))}`,
+      `--finish-mark-dark-fill: ${tmix(tv(T.hueD(n)), T.bodyD(n), T.baseD)}`,
       `--finish-mark-text-l: ${tmix(tv(T.hue(n)), T.text(n))}`,
       `--finish-mark-text-d: ${tmix(tv(T.hue(n)), T.textD(n), T.baseD)}`,
       // The edge is the mark's own category ink under EVERY finish, tone included: tone has one hue for bodies, and the
@@ -645,7 +650,8 @@ function build({ mergeGuards = true } = {}) {
     // A text-bearing mark is left to its own rule below, which waits on relative color.
     // Without this it would take the full body here, under ink solved for the shipped one.
     const notText = bears[paint].length ? `:not(${bears[paint].map(bearSel).join(', ')})` : '';
-    const base = `${SLOT_SEL}[data-encodes="hue"][data-paint="${paint}"]${notText}`;
+    const notPlaced = paint === 'fill' ? `:not(${PLACED.map((c) => `.${c}`).join(', ')})` : '';
+    const base = `${SLOT_SEL}[data-encodes="hue"][data-paint="${paint}"]${notText}${notPlaced}`;
     const decls = paintShared(paint, MARK_BODY, 'var(--finish-mark-edge)', T.edge);
     w(rule(ALL, base + notLeft, decls));
     // A series stroke's dots and bands: tone leaves them whole, pigment and etch repaint them.
@@ -824,7 +830,7 @@ function build({ mergeGuards = true } = {}) {
   // already take the plain ink the pick lands on, so this one fixed ink is the whole fallback.
   w(rule('tone', '.hub-spoke-icon[data-hue="1"]', ['--hs-icon-ink: light-dark(var(--chart-on-mark), var(--text-heading))']));
   // The disc's body is the mark's own (THE SLOT), and the icon is a mark of the same slot: one rule for every slot.
-  w(supports(rule(MOVERS, `.hub-spoke-icon${HUE_SEL}`, [`--hs-icon-ink: ${`light-dark(${inkOn('var(--finish-mark-body-l)')}, ${inkOn('var(--finish-mark-body-d)')})`}`])));
+  w(supports(rule(MOVERS, `.hub-spoke-icon${HUE_SEL}`, [`--hs-icon-ink: ${`light-dark(${inkOn('var(--finish-mark-light-fill)')}, ${inkOn('var(--finish-mark-dark-fill)')})`}`])));
   const hsStatus = STATUS_MARKS.find((x) => x.sel.includes('.hub-spoke-node'));
   w(supports(rule(MOVERS, '.hub-spoke-icon[data-s]', [`--hs-icon-ink: light-dark(${inkOn(tmix(hsStatus.hue, T.status, T.statusBase))}, ${inkOn(tmix(hsStatus.hue, T.statusD, T.statusBase))})`])));
 
@@ -944,7 +950,7 @@ function build({ mergeGuards = true } = {}) {
       w(rule(name, '.matrix-grid-figure tbody tr', [`--row-hue: ${ONE}`, `--row-ink: ${ONE_INK}`]));
       // A PIE under tone: the dark ladder is TONE_PIE_D (above), for the wedges and the key swatches that repeat them.
       for (const n of SLOTS) {
-        w(supports(rule(name, `.piechart-svg :is([data-hue="${n}"], [data-key-hue="${n}"])`, [`--finish-mark-body-d: color-mix(in oklab, ${ONE_INK} ${TONE_PIE_D[n - 1]}%, ${tv(T.baseD)})`], false)));
+        w(supports(rule(name, `.piechart-svg :is([data-hue="${n}"], [data-key-hue="${n}"])`, [`--finish-mark-dark-fill: color-mix(in oklab, ${ONE_INK} ${TONE_PIE_D[n - 1]}%, ${tv(T.baseD)})`], false)));
       }
       // An OUTLINED cell (reachable) wears the one ink as its edge, not the one hue. On a light slide the two are the same color;
       // on a dark slide the hue's edge measures 3.69:1 against the slide on indaco and the ink's 5.33:1, where an empty (not

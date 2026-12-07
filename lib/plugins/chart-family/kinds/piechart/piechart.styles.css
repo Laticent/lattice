@@ -104,10 +104,16 @@ section.form.piechart:is(.claim-hero, .claim-bleed)[data-orientation] .piechart-
   max-height: none;
 }
 :is(section.piechart, figure.chart-frame) .piechart-svg .wedge {
-  /* Stroke color is the slot's --catN-ink (set per nth-child below); the
-   * wedge fill is the same hue's --catN-fill. Pale fill + deep border on a
-   * light canvas, deep fill + pale border on dark — the shared chart model. */
-  stroke-width: var(--chart-edge);
+  /* THE PLACING RULE (css-architecture §4.1, §9.1): the one rule that paints a wedge. Each value is a fallback chain:
+   * the chart finish's slot values when a finish is on the slide (it always is: resolve-chart-finish.js stamps one),
+   * otherwise the wedge's own paint, `--mark-fill` from the kernel and `--mark-stroke` from its slot below. The
+   * finish sets values and paints nothing here, so it needs no `!important`; an accessibility texture, which paints
+   * with `!important`, still wins. The light/dark pair stays in this rule: a light-dark() inside a custom property is
+   * hoisted to :root by the HTML player's dual-mode pass (tools/build-chart-finish-css.js, THE SLOT). */
+  fill: light-dark(var(--finish-mark-light-fill, var(--mark-fill)), var(--finish-mark-dark-fill, var(--mark-fill)));
+  stroke: var(--finish-mark-edge, var(--mark-stroke));
+  stroke-width: calc(var(--chart-edge) * var(--finish-edge, 1));
+  vector-effect: non-scaling-stroke;
   paint-order: stroke;
 }
 /* SVG-native legend TYPE is now shared across the four keyed charts — see the
@@ -126,15 +132,15 @@ section.form.piechart:is(.claim-hero, .claim-bleed)[data-orientation] .piechart-
  * shift every wedge's border to the NEXT slot's hue (the teal wedge picking up
  * --cat6 rose was the visible tell). nth-of-type(<path>) ignores <defs> AND the
  * trailing spine <rect> / legend <rect>+<text> (different element types). The
- * wedge FILL here is overridden by the kernel's inline radial gradient; these
- * rules supply the per-slot STROKE (--catN-ink). The legend swatches are now
+ * rules supply each slot's STROKE (--catN-ink) as `--mark-stroke`, which the placing rule above reads; the
+ * wedge's fill is the kernel's `--mark-fill`. The legend swatches are now
  * SVG <rect class="pie-key-swatch"> colored inline by the kernel (slot hue +
  * --catN-ink edge), so they no longer ride these selectors.
  * See engineering/gotchas.md "Pie wedge borders off-by-one". */
-:is(section.piechart, figure.chart-frame) .wedge:nth-of-type(6n+1) { fill: var(--chart-cat-1-fill); stroke: var(--chart-cat-1-ink); }
-:is(section.piechart, figure.chart-frame) .wedge:nth-of-type(6n+2) { fill: var(--chart-cat-2-fill); stroke: var(--chart-cat-2-ink); }
-:is(section.piechart, figure.chart-frame) .wedge:nth-of-type(6n+3) { fill: var(--chart-cat-3-fill); stroke: var(--chart-cat-3-ink); }
-:is(section.piechart, figure.chart-frame) .wedge:nth-of-type(6n+4) { fill: var(--chart-cat-4-fill); stroke: var(--chart-cat-4-ink); }
-:is(section.piechart, figure.chart-frame) .wedge:nth-of-type(6n+5) { fill: var(--chart-cat-5-fill); stroke: var(--chart-cat-5-ink); }
-:is(section.piechart, figure.chart-frame) .wedge:nth-of-type(6n)   { fill: var(--chart-cat-6-fill); stroke: var(--chart-cat-6-ink); }
+:is(section.piechart, figure.chart-frame) .wedge:nth-of-type(6n+1) { --mark-stroke: var(--chart-cat-1-ink); }
+:is(section.piechart, figure.chart-frame) .wedge:nth-of-type(6n+2) { --mark-stroke: var(--chart-cat-2-ink); }
+:is(section.piechart, figure.chart-frame) .wedge:nth-of-type(6n+3) { --mark-stroke: var(--chart-cat-3-ink); }
+:is(section.piechart, figure.chart-frame) .wedge:nth-of-type(6n+4) { --mark-stroke: var(--chart-cat-4-ink); }
+:is(section.piechart, figure.chart-frame) .wedge:nth-of-type(6n+5) { --mark-stroke: var(--chart-cat-5-ink); }
+:is(section.piechart, figure.chart-frame) .wedge:nth-of-type(6n)   { --mark-stroke: var(--chart-cat-6-ink); }
 

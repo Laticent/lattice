@@ -511,7 +511,14 @@ describe('bar kernel', () => {
         const n = rule.match(/data-div="(\d)"/)[1];
         assert.match(rule, new RegExp(`\\{\\s*fill: var\\(--div-${n}\\);\\s*$`), `step ${n} paints --div-${n}`);
       }
-      for (const rule of markRules.filter((r) => !stepRules.includes(r))) {
+      // And the one PLACING RULE (css-architecture §9.1): a category bar's fill reads the chart finish's slot values
+      // and falls back to `--mark-fill`, the same gradient the kernel writes beside the attribute, so where no finish
+      // paints, the bar still wears its gradient and still matches its legend swatch.
+      const placing = markRules.filter((r) => /\.bar-cat \.bar-mark\s*\{/.test(r));
+      assert.equal(placing.length, 1, 'one placing rule for a category bar');
+      assert.match(placing[0], /fill: light-dark\(var\(--finish-mark-light-fill, var\(--mark-fill\)\), var\(--finish-mark-dark-fill, var\(--mark-fill\)\)\);/,
+        'the placing rule falls back to the kernel gradient');
+      for (const rule of markRules.filter((r) => !stepRules.includes(r) && !placing.includes(r))) {
         assert.doesNotMatch(rule, /[^-]\bfill\s*:/, `no fill in: ${rule.trim().slice(0, 60)}`);
       }
     });
@@ -525,8 +532,8 @@ describe('bar kernel', () => {
       assert.doesNotMatch(RULES, /nth-child/);
       assert.doesNotMatch(RULES, /nth-of-type\(\d\) \.bar-mark/, 'no lane-position rule survives');
       assert.doesNotMatch(RULES, /\[data-cat=/, 'data-cat is retired, not renamed in place');
-      assert.ok(RULES.includes('.bar-cat .bar-mark { stroke: var(--mark-ink, var(--chart-cat-1-ink)); }'),
-        'one declaration, with the fallback an unset custom property needs');
+      assert.ok(RULES.includes('stroke: var(--finish-mark-edge, var(--mark-ink, var(--chart-cat-1-ink)));'),
+        'the edge reads the finish, then the mark\'s own ink, with the fallback an unset custom property needs');
     });
 
     test('no hex literal and no @layer wrapper in the stylesheet', () => {

@@ -286,8 +286,8 @@ figure.chart-finish-tone.chart-finish-accent,
 /* ══ THE SLOT — the finish's values for the category a mark is. ══ */
 section:is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone) :where(:is([data-hue="1"], [data-key-hue="1"])),
 figure:is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone) :where(:is([data-hue="1"], [data-key-hue="1"])) {
-  --finish-mark-body-l: color-mix(in oklab, var(--finish-hue-1) var(--finish-body-1), var(--finish-base));
-  --finish-mark-body-d: color-mix(in oklab, var(--finish-hue-d-1) var(--finish-body-d-1), var(--finish-base-d));
+  --finish-mark-light-fill: color-mix(in oklab, var(--finish-hue-1) var(--finish-body-1), var(--finish-base));
+  --finish-mark-dark-fill: color-mix(in oklab, var(--finish-hue-d-1) var(--finish-body-d-1), var(--finish-base-d));
   --finish-mark-text-l: color-mix(in oklab, var(--finish-hue-1) var(--finish-text-1), var(--finish-base));
   --finish-mark-text-d: color-mix(in oklab, var(--finish-hue-1) var(--finish-text-d-1), var(--finish-base-d));
   --finish-mark-edge: var(--chart-cat-1-ink);
@@ -296,8 +296,8 @@ figure:is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone) :where(
 }
 section:is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone) :where(:is([data-hue="2"], [data-key-hue="2"])),
 figure:is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone) :where(:is([data-hue="2"], [data-key-hue="2"])) {
-  --finish-mark-body-l: color-mix(in oklab, var(--finish-hue-2) var(--finish-body-2), var(--finish-base));
-  --finish-mark-body-d: color-mix(in oklab, var(--finish-hue-d-2) var(--finish-body-d-2), var(--finish-base-d));
+  --finish-mark-light-fill: color-mix(in oklab, var(--finish-hue-2) var(--finish-body-2), var(--finish-base));
+  --finish-mark-dark-fill: color-mix(in oklab, var(--finish-hue-d-2) var(--finish-body-d-2), var(--finish-base-d));
   --finish-mark-text-l: color-mix(in oklab, var(--finish-hue-2) var(--finish-text-2), var(--finish-base));
   --finish-mark-text-d: color-mix(in oklab, var(--finish-hue-2) var(--finish-text-d-2), var(--finish-base-d));
   --finish-mark-edge: var(--chart-cat-2-ink);
@@ -306,8 +306,8 @@ figure:is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone) :where(
 }
 section:is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone) :where(:is([data-hue="3"], [data-key-hue="3"])),
 figure:is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone) :where(:is([data-hue="3"], [data-key-hue="3"])) {
-  --finish-mark-body-l: color-mix(in oklab, var(--finish-hue-3) var(--finish-body-3), var(--finish-base));
-  --finish-mark-body-d: color-mix(in oklab, var(--finish-hue-d-3) var(--finish-body-d-3), var(--finish-base-d));
+  --finish-mark-light-fill: color-mix(in oklab, var(--finish-hue-3) var(--finish-body-3), var(--finish-base));
+  --finish-mark-dark-fill: color-mix(in oklab, var(--finish-hue-d-3) var(--finish-body-d-3), var(--finish-base-d));
   --finish-mark-text-l: color-mix(in oklab, var(--finish-hue-3) var(--finish-text-3), var(--finish-base));
   --finish-mark-text-d: color-mix(in oklab, var(--finish-hue-3) var(--finish-text-d-3), var(--finish-base-d));
   --finish-mark-edge: var(--chart-cat-3-ink);
@@ -316,8 +316,8 @@ figure:is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone) :where(
 }
 section:is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone) :where(:is([data-hue="4"], [data-key-hue="4"])),
 figure:is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone) :where(:is([data-hue="4"], [data-key-hue="4"])) {
-  --finish-mark-body-l: color-mix(in oklab, var(--finish-hue-4) var(--finish-body-4), var(--finish-base));
-  --finish-mark-body-d: color-mix(in oklab, var(--finish-hue-d-4) var(--finish-body-d-4), var(--finish-base-d));
+  --finish-mark-light-fill: color-mix(in oklab, var(--finish-hue-4) var(--finish-body-4), var(--finish-base));
+  --finish-mark-dark-fill: color-mix(in oklab, var(--finish-hue-d-4) var(--finish-body-d-4), var(--finish-base-d));
   --finish-mark-text-l: color-mix(in oklab, var(--finish-hue-4) var(--finish-text-4), var(--finish-base));
   --finish-mark-text-d: color-mix(in oklab, var(--finish-hue-4) var(--finish-text-d-4), var(--finish-base-d));
   --finish-mark-edge: var(--chart-cat-4-ink);
@@ -326,8 +326,8 @@ figure:is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone) :where(
 }
 section:is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone) :where(:is([data-hue="5"], [data-key-hue="5"])),
 figure:is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone) :where(:is([data-hue="5"], [data-key-hue="5"])) {
-  --finish-mark-body-l: color-mix(in oklab, var(--finish-hue-5) var(--finish-body-5), var(--finish-base));
-  --finish-mark-body-d: color-mix(in oklab, var(--finish-hue-d-5) var(--finish-body-d-5), var(--finish-base-d));
+  --finish-mark-light-fill: color-mix(in oklab, var(--finish-hue-5) var(--finish-body-5), var(--finish-base));
+  --finish-mark-dark-fill: color-mix(in oklab, var(--finish-hue-d-5) var(--finish-body-d-5), var(--finish-base-d));
   --finish-mark-text-l: color-mix(in oklab, var(--finish-hue-5) var(--finish-text-5), var(--finish-base));
   --finish-mark-text-d: color-mix(in oklab, var(--finish-hue-5) var(--finish-text-d-5), var(--finish-base-d));
   --finish-mark-edge: var(--chart-cat-5-ink);
@@ -336,8 +336,8 @@ figure:is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone) :where(
 }
 section:is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone) :where(:is([data-hue="6"], [data-key-hue="6"])),
 figure:is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone) :where(:is([data-hue="6"], [data-key-hue="6"])) {
-  --finish-mark-body-l: color-mix(in oklab, var(--finish-hue-6) var(--finish-body-6), var(--finish-base));
-  --finish-mark-body-d: color-mix(in oklab, var(--finish-hue-d-6) var(--finish-body-d-6), var(--finish-base-d));
+  --finish-mark-light-fill: color-mix(in oklab, var(--finish-hue-6) var(--finish-body-6), var(--finish-base));
+  --finish-mark-dark-fill: color-mix(in oklab, var(--finish-hue-d-6) var(--finish-body-d-6), var(--finish-base-d));
   --finish-mark-text-l: color-mix(in oklab, var(--finish-hue-6) var(--finish-text-6), var(--finish-base));
   --finish-mark-text-d: color-mix(in oklab, var(--finish-hue-6) var(--finish-text-d-6), var(--finish-base-d));
   --finish-mark-edge: var(--chart-cat-6-ink);
@@ -346,8 +346,8 @@ figure:is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone) :where(
 }
 section:is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone) :where(:is([data-hue="7"], [data-key-hue="7"])),
 figure:is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone) :where(:is([data-hue="7"], [data-key-hue="7"])) {
-  --finish-mark-body-l: color-mix(in oklab, var(--finish-hue-7) var(--finish-body-7), var(--finish-base));
-  --finish-mark-body-d: color-mix(in oklab, var(--finish-hue-d-7) var(--finish-body-d-7), var(--finish-base-d));
+  --finish-mark-light-fill: color-mix(in oklab, var(--finish-hue-7) var(--finish-body-7), var(--finish-base));
+  --finish-mark-dark-fill: color-mix(in oklab, var(--finish-hue-d-7) var(--finish-body-d-7), var(--finish-base-d));
   --finish-mark-text-l: color-mix(in oklab, var(--finish-hue-7) var(--finish-text-7), var(--finish-base));
   --finish-mark-text-d: color-mix(in oklab, var(--finish-hue-7) var(--finish-text-d-7), var(--finish-base-d));
   --finish-mark-edge: var(--chart-cat-7-ink);
@@ -356,8 +356,8 @@ figure:is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone) :where(
 }
 section:is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone) :where(:is([data-hue="8"], [data-key-hue="8"])),
 figure:is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone) :where(:is([data-hue="8"], [data-key-hue="8"])) {
-  --finish-mark-body-l: color-mix(in oklab, var(--finish-hue-8) var(--finish-body-8), var(--finish-base));
-  --finish-mark-body-d: color-mix(in oklab, var(--finish-hue-d-8) var(--finish-body-d-8), var(--finish-base-d));
+  --finish-mark-light-fill: color-mix(in oklab, var(--finish-hue-8) var(--finish-body-8), var(--finish-base));
+  --finish-mark-dark-fill: color-mix(in oklab, var(--finish-hue-d-8) var(--finish-body-d-8), var(--finish-base-d));
   --finish-mark-text-l: color-mix(in oklab, var(--finish-hue-8) var(--finish-text-8), var(--finish-base));
   --finish-mark-text-d: color-mix(in oklab, var(--finish-hue-8) var(--finish-text-d-8), var(--finish-base-d));
   --finish-mark-edge: var(--chart-cat-8-ink);
@@ -366,28 +366,28 @@ figure:is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone) :where(
 }
 
 /* ══ HUE — the body a finish is named for, under the mark's category-ink edge. ══ */
-section:is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone) :where(:is([data-hue="1"], [data-key-hue="1"], [data-hue="2"], [data-key-hue="2"], [data-hue="3"], [data-key-hue="3"], [data-hue="4"], [data-key-hue="4"], [data-hue="5"], [data-key-hue="5"], [data-hue="6"], [data-key-hue="6"], [data-hue="7"], [data-key-hue="7"], [data-hue="8"], [data-key-hue="8"])[data-encodes="hue"][data-paint="fill"]:not(.tower-figure .chart-key-swatch, .fc-shape, .gantt-bar, .quadrant-bubble, .quadrant-tint, .radar-sector, .state-node-shape, .tower-share):not(.ep-dot, .ep-path, .line-area, .line-band, .line-dot, .line-path, .slope-bar, .slope-dot, .slope-dot-from, .slope-dot-to, .slope-dot-via, .slope-line)),
-figure:is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone) :where(:is([data-hue="1"], [data-key-hue="1"], [data-hue="2"], [data-key-hue="2"], [data-hue="3"], [data-key-hue="3"], [data-hue="4"], [data-key-hue="4"], [data-hue="5"], [data-key-hue="5"], [data-hue="6"], [data-key-hue="6"], [data-hue="7"], [data-key-hue="7"], [data-hue="8"], [data-key-hue="8"])[data-encodes="hue"][data-paint="fill"]:not(.tower-figure .chart-key-swatch, .fc-shape, .gantt-bar, .quadrant-bubble, .quadrant-tint, .radar-sector, .state-node-shape, .tower-share):not(.ep-dot, .ep-path, .line-area, .line-band, .line-dot, .line-path, .slope-bar, .slope-dot, .slope-dot-from, .slope-dot-to, .slope-dot-via, .slope-line)) {
-  fill: light-dark(var(--finish-mark-body-l), var(--finish-mark-body-d)) !important;
+section:is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone) :where(:is([data-hue="1"], [data-key-hue="1"], [data-hue="2"], [data-key-hue="2"], [data-hue="3"], [data-key-hue="3"], [data-hue="4"], [data-key-hue="4"], [data-hue="5"], [data-key-hue="5"], [data-hue="6"], [data-key-hue="6"], [data-hue="7"], [data-key-hue="7"], [data-hue="8"], [data-key-hue="8"])[data-encodes="hue"][data-paint="fill"]:not(.tower-figure .chart-key-swatch, .fc-shape, .gantt-bar, .quadrant-bubble, .quadrant-tint, .radar-sector, .state-node-shape, .tower-share):not(.wedge, .bar-mark):not(.ep-dot, .ep-path, .line-area, .line-band, .line-dot, .line-path, .slope-bar, .slope-dot, .slope-dot-from, .slope-dot-to, .slope-dot-via, .slope-line)),
+figure:is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone) :where(:is([data-hue="1"], [data-key-hue="1"], [data-hue="2"], [data-key-hue="2"], [data-hue="3"], [data-key-hue="3"], [data-hue="4"], [data-key-hue="4"], [data-hue="5"], [data-key-hue="5"], [data-hue="6"], [data-key-hue="6"], [data-hue="7"], [data-key-hue="7"], [data-hue="8"], [data-key-hue="8"])[data-encodes="hue"][data-paint="fill"]:not(.tower-figure .chart-key-swatch, .fc-shape, .gantt-bar, .quadrant-bubble, .quadrant-tint, .radar-sector, .state-node-shape, .tower-share):not(.wedge, .bar-mark):not(.ep-dot, .ep-path, .line-area, .line-band, .line-dot, .line-path, .slope-bar, .slope-dot, .slope-dot-from, .slope-dot-to, .slope-dot-via, .slope-line)) {
+  fill: light-dark(var(--finish-mark-light-fill), var(--finish-mark-dark-fill)) !important;
   stroke: var(--finish-mark-edge) !important;
   stroke-width: calc(var(--chart-edge) * var(--finish-edge)) !important;
   vector-effect: non-scaling-stroke !important;
 }
-section:is(.chart-finish-pigment, .chart-finish-etch) :where(:is([data-hue="1"], [data-key-hue="1"], [data-hue="2"], [data-key-hue="2"], [data-hue="3"], [data-key-hue="3"], [data-hue="4"], [data-key-hue="4"], [data-hue="5"], [data-key-hue="5"], [data-hue="6"], [data-key-hue="6"], [data-hue="7"], [data-key-hue="7"], [data-hue="8"], [data-key-hue="8"])[data-encodes="hue"][data-paint="fill"]:not(.tower-figure .chart-key-swatch, .fc-shape, .gantt-bar, .quadrant-bubble, .quadrant-tint, .radar-sector, .state-node-shape, .tower-share):is(.ep-dot, .ep-path, .line-area, .line-band, .line-dot, .line-path, .slope-bar, .slope-dot, .slope-dot-from, .slope-dot-to, .slope-dot-via, .slope-line)),
-figure:is(.chart-finish-pigment, .chart-finish-etch) :where(:is([data-hue="1"], [data-key-hue="1"], [data-hue="2"], [data-key-hue="2"], [data-hue="3"], [data-key-hue="3"], [data-hue="4"], [data-key-hue="4"], [data-hue="5"], [data-key-hue="5"], [data-hue="6"], [data-key-hue="6"], [data-hue="7"], [data-key-hue="7"], [data-hue="8"], [data-key-hue="8"])[data-encodes="hue"][data-paint="fill"]:not(.tower-figure .chart-key-swatch, .fc-shape, .gantt-bar, .quadrant-bubble, .quadrant-tint, .radar-sector, .state-node-shape, .tower-share):is(.ep-dot, .ep-path, .line-area, .line-band, .line-dot, .line-path, .slope-bar, .slope-dot, .slope-dot-from, .slope-dot-to, .slope-dot-via, .slope-line)) {
-  fill: light-dark(var(--finish-mark-body-l), var(--finish-mark-body-d)) !important;
+section:is(.chart-finish-pigment, .chart-finish-etch) :where(:is([data-hue="1"], [data-key-hue="1"], [data-hue="2"], [data-key-hue="2"], [data-hue="3"], [data-key-hue="3"], [data-hue="4"], [data-key-hue="4"], [data-hue="5"], [data-key-hue="5"], [data-hue="6"], [data-key-hue="6"], [data-hue="7"], [data-key-hue="7"], [data-hue="8"], [data-key-hue="8"])[data-encodes="hue"][data-paint="fill"]:not(.tower-figure .chart-key-swatch, .fc-shape, .gantt-bar, .quadrant-bubble, .quadrant-tint, .radar-sector, .state-node-shape, .tower-share):not(.wedge, .bar-mark):is(.ep-dot, .ep-path, .line-area, .line-band, .line-dot, .line-path, .slope-bar, .slope-dot, .slope-dot-from, .slope-dot-to, .slope-dot-via, .slope-line)),
+figure:is(.chart-finish-pigment, .chart-finish-etch) :where(:is([data-hue="1"], [data-key-hue="1"], [data-hue="2"], [data-key-hue="2"], [data-hue="3"], [data-key-hue="3"], [data-hue="4"], [data-key-hue="4"], [data-hue="5"], [data-key-hue="5"], [data-hue="6"], [data-key-hue="6"], [data-hue="7"], [data-key-hue="7"], [data-hue="8"], [data-key-hue="8"])[data-encodes="hue"][data-paint="fill"]:not(.tower-figure .chart-key-swatch, .fc-shape, .gantt-bar, .quadrant-bubble, .quadrant-tint, .radar-sector, .state-node-shape, .tower-share):not(.wedge, .bar-mark):is(.ep-dot, .ep-path, .line-area, .line-band, .line-dot, .line-path, .slope-bar, .slope-dot, .slope-dot-from, .slope-dot-to, .slope-dot-via, .slope-line)) {
+  fill: light-dark(var(--finish-mark-light-fill), var(--finish-mark-dark-fill)) !important;
   stroke: var(--finish-mark-edge) !important;
   stroke-width: calc(var(--chart-edge) * var(--finish-edge)) !important;
   vector-effect: non-scaling-stroke !important;
 }
 section:is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone) :where(:is([data-hue="1"], [data-key-hue="1"], [data-hue="2"], [data-key-hue="2"], [data-hue="3"], [data-key-hue="3"], [data-hue="4"], [data-key-hue="4"], [data-hue="5"], [data-key-hue="5"], [data-hue="6"], [data-key-hue="6"], [data-hue="7"], [data-key-hue="7"], [data-hue="8"], [data-key-hue="8"])[data-encodes="hue"][data-paint="bg"]:not(.cell-filled, .chart-status, .fc-key-swatch, .fc-node, .journey-actor-dot, .kanban-column, .state-node, .state-node-row):not(.ep-dot, .ep-path, .line-area, .line-band, .line-dot, .line-path, .slope-bar, .slope-dot, .slope-dot-from, .slope-dot-to, .slope-dot-via, .slope-line)),
 figure:is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone) :where(:is([data-hue="1"], [data-key-hue="1"], [data-hue="2"], [data-key-hue="2"], [data-hue="3"], [data-key-hue="3"], [data-hue="4"], [data-key-hue="4"], [data-hue="5"], [data-key-hue="5"], [data-hue="6"], [data-key-hue="6"], [data-hue="7"], [data-key-hue="7"], [data-hue="8"], [data-key-hue="8"])[data-encodes="hue"][data-paint="bg"]:not(.cell-filled, .chart-status, .fc-key-swatch, .fc-node, .journey-actor-dot, .kanban-column, .state-node, .state-node-row):not(.ep-dot, .ep-path, .line-area, .line-band, .line-dot, .line-path, .slope-bar, .slope-dot, .slope-dot-from, .slope-dot-to, .slope-dot-via, .slope-line)) {
-  background: light-dark(var(--finish-mark-body-l), var(--finish-mark-body-d)) !important;
+  background: light-dark(var(--finish-mark-light-fill), var(--finish-mark-dark-fill)) !important;
   box-shadow: inset 0 0 0 calc(var(--chart-edge) * var(--finish-edge)) var(--finish-mark-edge) !important;
 }
 section:is(.chart-finish-pigment, .chart-finish-etch) :where(:is([data-hue="1"], [data-key-hue="1"], [data-hue="2"], [data-key-hue="2"], [data-hue="3"], [data-key-hue="3"], [data-hue="4"], [data-key-hue="4"], [data-hue="5"], [data-key-hue="5"], [data-hue="6"], [data-key-hue="6"], [data-hue="7"], [data-key-hue="7"], [data-hue="8"], [data-key-hue="8"])[data-encodes="hue"][data-paint="bg"]:not(.cell-filled, .chart-status, .fc-key-swatch, .fc-node, .journey-actor-dot, .kanban-column, .state-node, .state-node-row):is(.ep-dot, .ep-path, .line-area, .line-band, .line-dot, .line-path, .slope-bar, .slope-dot, .slope-dot-from, .slope-dot-to, .slope-dot-via, .slope-line)),
 figure:is(.chart-finish-pigment, .chart-finish-etch) :where(:is([data-hue="1"], [data-key-hue="1"], [data-hue="2"], [data-key-hue="2"], [data-hue="3"], [data-key-hue="3"], [data-hue="4"], [data-key-hue="4"], [data-hue="5"], [data-key-hue="5"], [data-hue="6"], [data-key-hue="6"], [data-hue="7"], [data-key-hue="7"], [data-hue="8"], [data-key-hue="8"])[data-encodes="hue"][data-paint="bg"]:not(.cell-filled, .chart-status, .fc-key-swatch, .fc-node, .journey-actor-dot, .kanban-column, .state-node, .state-node-row):is(.ep-dot, .ep-path, .line-area, .line-band, .line-dot, .line-path, .slope-bar, .slope-dot, .slope-dot-from, .slope-dot-to, .slope-dot-via, .slope-line)) {
-  background: light-dark(var(--finish-mark-body-l), var(--finish-mark-body-d)) !important;
+  background: light-dark(var(--finish-mark-light-fill), var(--finish-mark-dark-fill)) !important;
   box-shadow: inset 0 0 0 calc(var(--chart-edge) * var(--finish-edge)) var(--finish-mark-edge) !important;
 }
 
@@ -1253,7 +1253,7 @@ figure.chart-finish-tone :where(.hub-spoke-icon[data-hue="1"]) {
 @supports (color: color(from light-dark(red, red) xyz-d65 calc(0.95047 * clamp(0, (0.1791 - y) * 1000000, 1)) clamp(0, (0.1791 - y) * 1000000, 1) calc(1.08883 * clamp(0, (0.1791 - y) * 1000000, 1)))) {
 section:is(.chart-finish-etch, .chart-finish-tone) :where(.hub-spoke-icon:is([data-hue="1"], [data-hue="2"], [data-hue="3"], [data-hue="4"], [data-hue="5"], [data-hue="6"], [data-hue="7"], [data-hue="8"])),
 figure:is(.chart-finish-etch, .chart-finish-tone) :where(.hub-spoke-icon:is([data-hue="1"], [data-hue="2"], [data-hue="3"], [data-hue="4"], [data-hue="5"], [data-hue="6"], [data-hue="7"], [data-hue="8"])) {
-  --hs-icon-ink: light-dark(color(from var(--finish-mark-body-l) xyz-d65 calc(0.95047 * clamp(0, (0.1791 - y) * 1000000, 1)) clamp(0, (0.1791 - y) * 1000000, 1) calc(1.08883 * clamp(0, (0.1791 - y) * 1000000, 1))), color(from var(--finish-mark-body-d) xyz-d65 calc(0.95047 * clamp(0, (0.1791 - y) * 1000000, 1)) clamp(0, (0.1791 - y) * 1000000, 1) calc(1.08883 * clamp(0, (0.1791 - y) * 1000000, 1)))) !important;
+  --hs-icon-ink: light-dark(color(from var(--finish-mark-light-fill) xyz-d65 calc(0.95047 * clamp(0, (0.1791 - y) * 1000000, 1)) clamp(0, (0.1791 - y) * 1000000, 1) calc(1.08883 * clamp(0, (0.1791 - y) * 1000000, 1))), color(from var(--finish-mark-dark-fill) xyz-d65 calc(0.95047 * clamp(0, (0.1791 - y) * 1000000, 1)) clamp(0, (0.1791 - y) * 1000000, 1) calc(1.08883 * clamp(0, (0.1791 - y) * 1000000, 1)))) !important;
 }
 section:is(.chart-finish-etch, .chart-finish-tone) :where(.hub-spoke-icon[data-s]),
 figure:is(.chart-finish-etch, .chart-finish-tone) :where(.hub-spoke-icon[data-s]) {
@@ -1263,7 +1263,7 @@ figure:is(.chart-finish-etch, .chart-finish-tone) :where(.hub-spoke-icon[data-s]
 /* LAYERED — a flat alpha of the series body; the edge carries the series. */
 section:is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone) :where(:is([data-hue="1"], [data-hue="2"], [data-hue="3"], [data-hue="4"], [data-hue="5"], [data-hue="6"], [data-hue="7"], [data-hue="8"])[data-encodes="layered"][data-paint="fill"]:not(.ep-dot, .ep-path, .line-area, .line-band, .line-dot, .line-path, .slope-bar, .slope-dot, .slope-dot-from, .slope-dot-to, .slope-dot-via, .slope-line)),
 figure:is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone) :where(:is([data-hue="1"], [data-hue="2"], [data-hue="3"], [data-hue="4"], [data-hue="5"], [data-hue="6"], [data-hue="7"], [data-hue="8"])[data-encodes="layered"][data-paint="fill"]:not(.ep-dot, .ep-path, .line-area, .line-band, .line-dot, .line-path, .slope-bar, .slope-dot, .slope-dot-from, .slope-dot-to, .slope-dot-via, .slope-line)) {
-  fill: light-dark(var(--finish-mark-body-l), var(--finish-mark-body-d)) !important;
+  fill: light-dark(var(--finish-mark-light-fill), var(--finish-mark-dark-fill)) !important;
   fill-opacity: var(--finish-mark-layer) !important;
   stroke: var(--finish-mark-layer-ink) !important;
   stroke-width: calc(var(--chart-edge) * var(--finish-edge)) !important;
@@ -1271,7 +1271,7 @@ figure:is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone) :where(
 }
 section:is(.chart-finish-pigment, .chart-finish-etch) :where(:is([data-hue="1"], [data-hue="2"], [data-hue="3"], [data-hue="4"], [data-hue="5"], [data-hue="6"], [data-hue="7"], [data-hue="8"])[data-encodes="layered"][data-paint="fill"]:is(.ep-dot, .ep-path, .line-area, .line-band, .line-dot, .line-path, .slope-bar, .slope-dot, .slope-dot-from, .slope-dot-to, .slope-dot-via, .slope-line)),
 figure:is(.chart-finish-pigment, .chart-finish-etch) :where(:is([data-hue="1"], [data-hue="2"], [data-hue="3"], [data-hue="4"], [data-hue="5"], [data-hue="6"], [data-hue="7"], [data-hue="8"])[data-encodes="layered"][data-paint="fill"]:is(.ep-dot, .ep-path, .line-area, .line-band, .line-dot, .line-path, .slope-bar, .slope-dot, .slope-dot-from, .slope-dot-to, .slope-dot-via, .slope-line)) {
-  fill: light-dark(var(--finish-mark-body-l), var(--finish-mark-body-d)) !important;
+  fill: light-dark(var(--finish-mark-light-fill), var(--finish-mark-dark-fill)) !important;
   fill-opacity: var(--finish-mark-layer) !important;
   stroke: var(--finish-mark-layer-ink) !important;
   stroke-width: calc(var(--chart-edge) * var(--finish-edge)) !important;
@@ -1836,35 +1836,35 @@ figure.chart-finish-tone :where(.matrix-grid-figure tbody tr) {
 @supports (color: color(from light-dark(red, red) xyz-d65 calc(0.95047 * clamp(0, (0.1791 - y) * 1000000, 1)) clamp(0, (0.1791 - y) * 1000000, 1) calc(1.08883 * clamp(0, (0.1791 - y) * 1000000, 1)))) {
 section.chart-finish-tone :where(.piechart-svg :is([data-hue="1"], [data-key-hue="1"])),
 figure.chart-finish-tone :where(.piechart-svg :is([data-hue="1"], [data-key-hue="1"])) {
-  --finish-mark-body-d: color-mix(in oklab, var(--finish-one-ink) 100%, var(--finish-base-d));
+  --finish-mark-dark-fill: color-mix(in oklab, var(--finish-one-ink) 100%, var(--finish-base-d));
 }
 section.chart-finish-tone :where(.piechart-svg :is([data-hue="2"], [data-key-hue="2"])),
 figure.chart-finish-tone :where(.piechart-svg :is([data-hue="2"], [data-key-hue="2"])) {
-  --finish-mark-body-d: color-mix(in oklab, var(--finish-one-ink) 83%, var(--finish-base-d));
+  --finish-mark-dark-fill: color-mix(in oklab, var(--finish-one-ink) 83%, var(--finish-base-d));
 }
 section.chart-finish-tone :where(.piechart-svg :is([data-hue="3"], [data-key-hue="3"])),
 figure.chart-finish-tone :where(.piechart-svg :is([data-hue="3"], [data-key-hue="3"])) {
-  --finish-mark-body-d: color-mix(in oklab, var(--finish-one-ink) 66%, var(--finish-base-d));
+  --finish-mark-dark-fill: color-mix(in oklab, var(--finish-one-ink) 66%, var(--finish-base-d));
 }
 section.chart-finish-tone :where(.piechart-svg :is([data-hue="4"], [data-key-hue="4"])),
 figure.chart-finish-tone :where(.piechart-svg :is([data-hue="4"], [data-key-hue="4"])) {
-  --finish-mark-body-d: color-mix(in oklab, var(--finish-one-ink) 50%, var(--finish-base-d));
+  --finish-mark-dark-fill: color-mix(in oklab, var(--finish-one-ink) 50%, var(--finish-base-d));
 }
 section.chart-finish-tone :where(.piechart-svg :is([data-hue="5"], [data-key-hue="5"])),
 figure.chart-finish-tone :where(.piechart-svg :is([data-hue="5"], [data-key-hue="5"])) {
-  --finish-mark-body-d: color-mix(in oklab, var(--finish-one-ink) 36%, var(--finish-base-d));
+  --finish-mark-dark-fill: color-mix(in oklab, var(--finish-one-ink) 36%, var(--finish-base-d));
 }
 section.chart-finish-tone :where(.piechart-svg :is([data-hue="6"], [data-key-hue="6"])),
 figure.chart-finish-tone :where(.piechart-svg :is([data-hue="6"], [data-key-hue="6"])) {
-  --finish-mark-body-d: color-mix(in oklab, var(--finish-one-ink) 28%, var(--finish-base-d));
+  --finish-mark-dark-fill: color-mix(in oklab, var(--finish-one-ink) 28%, var(--finish-base-d));
 }
 section.chart-finish-tone :where(.piechart-svg :is([data-hue="7"], [data-key-hue="7"])),
 figure.chart-finish-tone :where(.piechart-svg :is([data-hue="7"], [data-key-hue="7"])) {
-  --finish-mark-body-d: color-mix(in oklab, var(--finish-one-ink) 22%, var(--finish-base-d));
+  --finish-mark-dark-fill: color-mix(in oklab, var(--finish-one-ink) 22%, var(--finish-base-d));
 }
 section.chart-finish-tone :where(.piechart-svg :is([data-hue="8"], [data-key-hue="8"])),
 figure.chart-finish-tone :where(.piechart-svg :is([data-hue="8"], [data-key-hue="8"])) {
-  --finish-mark-body-d: color-mix(in oklab, var(--finish-one-ink) 18%, var(--finish-base-d));
+  --finish-mark-dark-fill: color-mix(in oklab, var(--finish-one-ink) 18%, var(--finish-base-d));
 }
 }
 section.chart-finish-tone :where(.matrix-grid-figure td .cell.cell-outlined),
