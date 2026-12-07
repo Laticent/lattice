@@ -616,3 +616,24 @@ owe nothing here. See
   `Header` against the selectors in `lattice.css`. Then run `docs/e2e/site-navbar-fit.spec.ts`
   and look at the bar at 390px.
 - **Triggered by:** #3787, found on lattice.style on an iPhone, 2026-12-06.
+
+## The Playground draws every Mermaid diagram twice in `astro dev` only (the draw frame gets 403)
+
+- **Symptom:** on `npm run dev`, every Playground or Studio load makes two `mermaid.render` calls per
+  diagram: ids run `lattice-mmd-5..8` for four diagrams, and the last one settles about 300 ms later
+  than it needs to. The draw frame logs `blocked by CORS policy: No 'Access-Control-Allow-Origin'
+  header` for every Mermaid chunk. The built site (`astro preview`, production) draws once.
+- **Cause:** Astro 7.4 added a dev-only sec-fetch guard
+  (`astro/dist/vite-plugin-astro-server/sec-fetch.js`) that answers **403** to every cross-site
+  subresource request. The draw frame is sandboxed, so its origin is opaque, every request it makes is
+  cross-site, and `Origin: null` matches no `security.allowedDomains`. A 403 carries no CORS header,
+  so the browser reports it as a CORS error. The frame cannot load Mermaid, the draw host gives the
+  kind back, and the page loads its own copy and draws every diagram again.
+- **Fix:** `docs/src/plugins/vite-draw-frame-cors.mjs` tells the guard that a request for the frame's
+  own folders (`frames/`, `themes/fonts/`, `katex/fonts/`) is same-origin. Astro puts its guard at the
+  front of the middleware stack in a post hook, so ours goes in front of it from a later post hook.
+  Every other path still meets the guard. `vite-draw-frame-cors.test.ts` drives Astro's real guard and
+  fails if a request for the frame is refused again.
+- **To check by hand:** `curl -s -o /dev/null -w '%{http_code}' -H 'Origin: null' -H 'sec-fetch-site: cross-site' -H 'sec-fetch-mode: cors' http://localhost:4321/playground/v/<hash>/frames/mermaid/mermaid.esm.min.mjs`
+  must print 200. Without the `sec-fetch-site` header, curl gets past the guard whatever the code does.
+- **Triggered by:** #3787 (Astro 7.2 → 7.4.13); found 2026-12-07 while counting Mermaid passes.
