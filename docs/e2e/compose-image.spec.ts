@@ -29,17 +29,17 @@ const DECK = [
 const panel = (page: Page) => page.locator('[data-slot="popover-content"]');
 const picker = (page: Page) => page.getByRole('dialog', { name: 'Choose a photo' });
 
-/** Fill the Library with two photos, then open the deck in Compose. */
-async function openWithPhotos(page: Page, source: string = DECK): Promise<void> {
+/** Fill the Library with photos (Harbor and Forest unless `photos` names fewer), then open the deck in Compose. */
+async function openWithPhotos(page: Page, source: string = DECK, photos: ReadonlyArray<'harbor' | 'forest'> = ['harbor', 'forest']): Promise<void> {
 	await gotoStudio(page);
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await page.getByRole('button', { name: CHROME.library }).click();
 	await page.getByRole('tab', { name: 'Media', exact: true }).click();
 	await page.getByRole('button', { name: 'Filter' }).click();
 	await page.getByRole('menuitemradio', { name: 'Images' }).click();
-	await addLibraryPhoto(page, 'Harbor.png', '#1a6fb5');
-	await addLibraryPhoto(page, 'Forest.png', '#2a8a4a');
-	await expect(page.locator('[data-media-card="forest"]')).toBeVisible();
+	if (photos.includes('harbor')) await addLibraryPhoto(page, 'Harbor.png', '#1a6fb5');
+	if (photos.includes('forest')) await addLibraryPhoto(page, 'Forest.png', '#2a8a4a');
+	await expect(page.locator(`[data-media-card="${photos.at(-1)}"]`)).toBeVisible();
 	await page.getByRole('button', { name: CHROME.library }).click();
 	await openDeckInCompose(page, source);
 }
@@ -145,18 +145,31 @@ test.describe('compose images', () => {
 		await expect(page.locator('[data-media-card="dock-crane"]')).toBeVisible();
 	});
 
-	test('Placement sets the SLIDE\'s class and never writes `![bg]`; an old `![bg]` picture loses its keywords @crosswidth @webkit-phone @webkit-tablet @gecko', async ({ page }) => {
-		const ONE = ['<!-- @meta{layout=content} -->', '', '## A forest', '', 'Words beside it.', '', '![bg right:40% blur](asset:forest "Pines at dusk")'].join('\n');
-		await openWithPhotos(page, ONE);
+	// Placement on an old `![bg]` picture, as TWO tests with one fresh page each. As one test (the Library filled, the deck
+	// retyped, Compose opened, then three placements, each with its saved deck and the preview), it ran out of its 60 s
+	// budget at 6 workers on webkit-phone in 3 of 6 runs, at a different step each time, while 4 of 4 passed alone at about
+	// 16 s (HARD RULE #33, F4). The second test starts from exactly the deck the first one asserts it saved, so the two
+	// cover the same steps and assertions as the one did. Only Forest goes in the Library: it is the only photo they use.
+	const BG = ['<!-- @meta{layout=content} -->', '', '## A forest', '', 'Words beside it.', '', '![bg right:40% blur](asset:forest "Pines at dusk")'].join('\n');
+	const LEFT = BG.replace('<!-- @meta{layout=content} -->', '<!-- @meta{image, class=mirror} -->').replace('![bg right:40% blur](asset:forest "Pines at dusk")', '![Pines at dusk](asset:forest)');
+
+	test('an old `![bg]` picture shows as in the text, and Left side makes it the slide\'s photo panel without `![bg]` @crosswidth @webkit-phone @webkit-tablet @gecko', async ({ page }) => {
+		await openWithPhotos(page, BG, ['forest']);
 		await page.getByRole('button', { name: 'Edit image written with Marp\'s retired bg keyword' }).click();
 		await expect(panel(page).getByRole('textbox', { name: 'Description' })).toHaveCount(0);
 		// The engine draws it in the text now, and the control says so; a placement turns it into the slide's photo.
 		await expect(panel(page).getByRole('radio', { name: 'Placement: In the text' })).toHaveAttribute('aria-checked', 'true');
 		await panel(page).getByRole('radio', { name: 'Placement: Left side' }).click();
-		await expect.poll(() => savedDeck(page)).toBe(ONE.replace('<!-- @meta{layout=content} -->', '<!-- @meta{image, class=mirror} -->').replace('![bg right:40% blur](asset:forest "Pines at dusk")', '![Pines at dusk](asset:forest)'));
+		await expect.poll(() => savedDeck(page)).toBe(LEFT);
 		await expect(page.locator('.cs-img-badge')).toHaveText(/^Panel · Left$/);
 		// The preview draws it as the slide's photo panel, on the left.
 		await expect(livePreview(page).locator('section.image .lattice-bg-left[data-lattice-media="image"]').first()).toBeAttached({ timeout: 30_000 });
+	});
+
+	test('from the photo panel, Full slide and then In the text set the slide\'s class and never write `![bg]` @crosswidth @webkit-phone @webkit-tablet @gecko', async ({ page }) => {
+		await openWithPhotos(page, LEFT, ['forest']);
+		await page.getByRole('button', { name: 'Edit image: Pines at dusk' }).click();
+		await expect(panel(page).getByRole('radio', { name: 'Placement: Left side' })).toHaveAttribute('aria-checked', 'true');
 		await panel(page).getByRole('radio', { name: 'Placement: Full slide' }).click();
 		await expect.poll(() => savedDeck(page)).toMatch(/^<!-- @meta\{content, class=bleed\} -->/);
 		await panel(page).getByRole('radio', { name: 'Placement: In the text' }).click();
