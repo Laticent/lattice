@@ -245,9 +245,9 @@ const BASELINE = join(DOCS, 'scripts', 'frame-baseline.json');
 // The restyle and write floors are sized from the blessing runs (2026-10-26, 4× CPU, five runs on
 // one tree): a write is a whole new iframe realm and its per-run median spread 256-373 ms; a restyle
 // spread 35-46 ms. A floor of a few ms would let that spread alone fail the band.
-// The LCP floor is sized the same way (2026-12-07, 4× CPU, one container): six five-run medians of ONE build read
-// 2,436-3,020 ms, a 584 ms spread, so a 300 ms floor let noise alone break the band (css-architecture §2.10).
-const FLOOR_MS = { lcpMs: 600, framePatchMs: 2, frameRestyleMs: 12, frameWriteMs: 120, totalPatchMs: 4, totalRestyleMs: 14, totalWriteMs: 150, engineMs: 2 };
+// LCP: the 25% band, not this floor, is the limit (743 ms on a ~3 s LCP). Five-run medians on one container swing
+// about 600 ms (2026-12-07: 2,436-3,020 ms across six medians of two builds), inside that band (css-architecture §2.10).
+const FLOOR_MS = { lcpMs: 300, framePatchMs: 2, frameRestyleMs: 12, frameWriteMs: 120, totalPatchMs: 4, totalRestyleMs: 14, totalWriteMs: 150, engineMs: 2 };
 const TOLERANCE_PCT = 25; // browser-noisy; the floor above is what actually keeps it honest
 const METRICS = Object.keys(FLOOR_MS);
 

@@ -276,17 +276,23 @@ unmeasured. Fixed 2026-12-06 by the CSS desk: a newcomer now opens in Compose, w
 the bench waited for, so the bench seeds `editMode: 'source'`. Its first run read restyle at 252 ms against a 38 ms
 baseline, logged as a finding.
 
-**First paint (LCP), profiled 2026-12-07 by the CSS desk.** The 2.5 s to 3.6 s "regression" is not in the code. On
+**First paint (LCP), profiled 2026-12-07 by the CSS desk.** The 2.5 s to 3.6 s "regression" does not reproduce as a
+code change: the A/B below finds no significant difference, though main reads about 100 ms slower in every comparison and
+the data cannot rule out up to about +400 ms. On
 `/studio` at 4x CPU, LCP is the editor's first text: a CodeMirror `.cm-line` under the bench's Source seed, Compose's H1
 for a newcomer. It paints once the island hydrates. The pre-paint shell paints at about 0.4 s but is smaller, and the
 slide sits in an iframe, which LCP never counts. The main thread is busy end to end until then, so LCP is the sum of
 boot work, not one slow step. The 2026-11-20 baseline build (`a96bb67c`, which builds with its own `npm ci`) and main
 (`7cc816fb`), alternated in `frame-bench.mjs`, 3 rounds of 5 runs on one container: median 2,612 vs 2,748 ms. That
 difference is not significant (Mann-Whitney z = 1.18; bootstrap 95% interval of the median difference −296 to +436 ms).
+A probe of the same two builds read main +84 ms in Source and +136 ms in Compose; pooled over all three, z = 1.80
+(p ≈ 0.07). The CPU before the editor paints is the same total; its mix moved (the engine −224 ms, the editor's chunks
+earlier).
 Turning off studio-boot's early engine start moved nothing either (2,956 vs 3,052 ms). The 3.6 s came from a baseline
-blessed on another machine and a 5-run median that swings about ±20% on one build: six such medians of one build read
-2,436 to 3,020 ms. So the bench now names the LCP element on every run, and the LCP floor is 600 ms, sized from that
-spread.
+blessed on another machine and a 5-run median that swings about ±20%: six such medians across the two builds read
+2,436 to 3,020 ms. That swing sits inside the check's 25% band (743 ms on today's baseline), which is the real limit for
+LCP; the 300 ms floor never binds. So the bench now names the LCP element on every run, and the baseline is blessed from
+15 runs. A ~100 ms drift is below what this bench can see; a startup-bench A/B with 30+ runs per arm would settle it.
 
 ## 3. The cause
 
