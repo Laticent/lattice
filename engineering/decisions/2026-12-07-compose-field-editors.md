@@ -1,5 +1,5 @@
 ---
-status: approved
+status: in-progress
 summary: Compose's point-and-click editors are drawn from what each record kind's fields mean, not from a form schema. A kind gives every field one role (subject, words, placement, look, access, more) and picks one of four layouts (object, media, value, source); the layout places the roles in a fixed order, picks each control from the field's type and size, and shows the right preview. No per-field layout knobs exist, so every editor reads the same way and none can be laid out badly.
 ---
 
