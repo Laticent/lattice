@@ -49,7 +49,7 @@ const WITHIN = [
 	['slide 3', ['> *:nth-child(3) h2', '> *:nth-child(3) p code', '> *:nth-child(3) li', '> *:nth-child(3) h2']],
 ] as const;
 
-test('@crosswidth @webkit-phone the slide toolbar keeps its place and width while the caret moves within a slide', async ({ page }) => {
+test('@crosswidth @webkit-phone @gecko @webkit-tablet the slide toolbar keeps its place and width while the caret moves within a slide', async ({ page }) => {
 	await openCompose(page);
 	for (const [slide, spots] of WITHIN) {
 		const boxes = [];
@@ -112,7 +112,7 @@ async function settledTop(page: Page, selector: string): Promise<number> {
 // row two collapsing there, so the first tap on a slide and every move into the table pushed the content down.
 const PLAIN = ['<!-- @meta{layout=content} -->', '', '- alpha item', '- beta item', '', '| A | B |', '|---|---|', '| one | two |', '', '- gamma item', ''].join('\n');
 
-test('@crosswidth @webkit-phone the page holds still on a slide\'s first tap and as the caret enters a table', async ({ page }) => {
+test('@crosswidth @webkit-phone @gecko @webkit-tablet the page holds still on a slide\'s first tap and as the caret enters a table', async ({ page }) => {
 	await composeDeck(page, PLAIN, 'gamma item');
 	const cell = '#studio-pane-editor .ProseMirror td';
 	const item = '#studio-pane-editor .ProseMirror li';
@@ -139,7 +139,7 @@ const MIXED = [
 	'`EYEBROW`\n\n## A table and some code\n\n| A | B |\n|---|---|\n| one | two |\n\n```js\nconst x = 1;\n```',
 ].join('\n\n---\n\n');
 
-test('@crosswidth @webkit-phone the slide toolbar is one width on every slide, and in a table or a fence', async ({ page }) => {
+test('@crosswidth @webkit-phone @gecko @webkit-tablet the slide toolbar is one width on every slide, and in a table or a fence', async ({ page }) => {
 	await composeDeck(page, MIXED, 'const x = 1;');
 	const spots = ['> *:nth-child(1) h1', '> *:nth-child(2) li', '> *:nth-child(3) li', '> *:nth-child(4) h2', '> *:nth-child(5) h2', '> *:nth-child(5) td', '> *:nth-child(5) pre', '> *:nth-child(1) p'];
 	const boxes = [];
