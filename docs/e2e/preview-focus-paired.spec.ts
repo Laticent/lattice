@@ -46,8 +46,15 @@ test('an edit made in Source never draws the old deck at the new slide number @c
 		new MutationObserver(attach).observe(document.body, { subtree: true, childList: true });
 	}, LIVE_PREVIEW);
 
+	// THE RACE, MADE TO HAPPEN. The stale pairing needs a shell render between the hub's update and the transition that
+	// carries `source`; on an idle machine that window is a few milliseconds and the bug showed in 3 runs of 12. A CPU
+	// slowed sixfold widens it, so on Chromium (which can be slowed over CDP) a build without the fix fails every run.
+	// WebKit cannot be slowed this way and keeps the plain race.
+	const cdp = page.context().browser()?.browserType().name() === 'chromium' ? await page.context().newCDPSession(page) : null;
+	await cdp?.send('Emulation.setCPUThrottlingRate', { rate: 6 });
 	await typeDeck(page, B);
 	await expect(frame.getByRole('heading', { name: 'New gamma' })).toBeVisible();
+	await cdp?.send('Emulation.setCPUThrottlingRate', { rate: 1 });
 	const seen = await page.evaluate(() => (window as unknown as { __headsSeen: string[] }).__headsSeen);
 	expect(seen, 'the observer saw the edit land').toContain('New gamma');
 	expect(seen.filter((h) => /^Old (beta|gamma|delta)$/.test(h)), 'A’s slides 2 to 4 show only when B’s slide number is paired with A’s text').toEqual([]);
