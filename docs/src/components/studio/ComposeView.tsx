@@ -2572,6 +2572,9 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	const onEmptyRef = React.useRef(onEmpty);
 	onEmptyRef.current = onEmpty;
 	const lastEmpty = React.useRef<EmptyState | null>(null);
+	// The measure below, while one is live: the view is built in a passive effect, after the layout effect measured a host
+	// with no line in it, so the view's construction measures again rather than waiting for a resize to say the line came.
+	const measureEmptyRef = React.useRef<(() => void) | null>(null);
 	const report = React.useCallback((e: EmptyState) => {
 		const was = lastEmpty.current;
 		if (was && was.blank === e.blank && was.lineBottom === e.lineBottom) return;
@@ -2585,17 +2588,27 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			report({ blank, lineBottom: null });
 			return;
 		}
+		// The slide too: its bar changes height when the slide turns active on a tap, and the host does not resize then. The
+		// slide may not exist yet (the view comes later), so each measure observes the slide it finds.
+		let watched: Element | null = null;
+		const ro = new ResizeObserver(() => measure());
 		const measure = () => {
+			const slide = host.querySelector('.cs-slide');
+			if (slide && slide !== watched) {
+				if (watched) ro.unobserve(watched);
+				watched = slide;
+				ro.observe(slide);
+			}
 			const line = host.querySelector('.cs-slide-content');
 			report({ blank: true, lineBottom: line ? Math.ceil(line.getBoundingClientRect().bottom) : null });
 		};
-		measure();
-		const ro = new ResizeObserver(measure);
 		ro.observe(host);
-		// The slide too: its bar changes height when the slide turns active on a tap, and the host does not resize then.
-		const slide = host.querySelector('.cs-slide');
-		if (slide) ro.observe(slide);
-		return () => ro.disconnect();
+		measure();
+		measureEmptyRef.current = measure;
+		return () => {
+			ro.disconnect();
+			if (measureEmptyRef.current === measure) measureEmptyRef.current = null;
+		};
 	}, [blank, emptyStart, resetKey, report]);
 	// The floating selection bar (inline marks over a text selection) on DESKTOP, or null when there
 	// is no non-empty selection — Bold / Italic / Code on the selected run. The block registers now
@@ -3620,6 +3633,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			return;
 		}
 		viewRef.current = view;
+		measureEmptyRef.current?.();
 		onViewRef.current?.();
 		// Frame the focused slide the way `revealSlide` does: its node at the top of the scroller, 8px of room. A pane with no
 		// size yet (a desktop split collapsed to the preview hides it with `display: none`) is framed the first time it gets
