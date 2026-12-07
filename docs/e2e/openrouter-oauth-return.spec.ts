@@ -1,4 +1,4 @@
-import { expect, gotoStudio, test } from './studio-fixture';
+import { expect, expectNotice, gotoStudio, test } from './studio-fixture';
 
 // A FAILED OPENROUTER SIGN-IN SAYS SO.
 //
@@ -30,8 +30,8 @@ test('@smoke @crosswidth @webkit-phone @webkit-tablet @gecko a 400 from the key 
 	// second. A stored verifier with no `code` is not a failure, so the first load leaves it.
 	await gotoStudio(page);
 	await page.goto('/studio/?code=dead-code', { waitUntil: 'domcontentloaded' });
-	await expect(page.getByText(/OpenRouter did not connect \(error 400\)/)).toBeVisible({ timeout: 30_000 });
-	await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+	const failed = await expectNotice(page, /OpenRouter did not connect \(error 400\)/, { timeout: 30_000 });
+	expect(failed.actions).toEqual(['Try again']);
 	await expect.poll(() => page.evaluate(() => localStorage.getItem('lattice-db-or-verifier'))).toBeNull();
 	await expect.poll(() => page.evaluate(() => location.search)).not.toContain('code=');
 	expect(await page.evaluate(() => localStorage.getItem('lattice-db-or-key'))).toBeNull();
