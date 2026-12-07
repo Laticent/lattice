@@ -1,0 +1,38 @@
+import { openDeckInCompose, savedDeck } from './compose-insert';
+import { expect, test } from './studio-fixture';
+
+// THE NOTES ROW (owner, 2026-12-07: "the say, handout, alt, note pill should always be present at the bottom and one click away so a
+// user can edit or create them easily"). Every slide Compose can write ends in "+ say", "+ handout", "+ alt" and "+ note" for each
+// note it lacks, after the note chips it has. One click writes that note at the slide's end and puts the caret in its field; a note
+// the row made and the author left empty is taken back, so a stray tap writes nothing.
+
+const DECK = '## One\n\nBody one.\n\n<!-- @note{old note} -->\n\n---\n\n## Two\n\n- alpha\n- beta\n';
+const slide = (page: import('@playwright/test').Page, i: number) => page.locator('#studio-pane-editor .cs-slide').nth(i);
+
+test('@crosswidth @webkit-phone every slide offers the notes it lacks, and one click writes one', async ({ page }) => {
+	await openDeckInCompose(page, DECK);
+	// Slide one has a note, so it offers the other three; slide two offers all four, in one order.
+	await expect(slide(page, 0).locator('.cs-notes-add-btn')).toHaveText(['+ say', '+ handout', '+ alt']);
+	await expect(slide(page, 1).locator('.cs-notes-add-btn')).toHaveText(['+ say', '+ handout', '+ alt', '+ note']);
+
+	await slide(page, 1).getByRole('button', { name: 'Add a say note' }).click();
+	const field = page.getByRole('textbox', { name: 'say text' });
+	await expect(field).toBeFocused();
+	await field.pressSequentially('Walk them through it.');
+	await slide(page, 1).locator('li').first().click();
+	await expect.poll(() => savedDeck(page)).toBe(`${DECK}\n<!-- @say{Walk them through it.} -->\n`);
+	// The new note is a chip now, and its adder is gone.
+	await expect(slide(page, 1).locator('.cs-notes-add-btn')).toHaveText(['+ handout', '+ alt', '+ note']);
+	await expect(slide(page, 1).locator('.cs-comment', { hasText: 'say' })).toHaveCount(1);
+});
+
+test('@crosswidth @webkit-phone a note the row made and the author left empty is taken back', async ({ page }) => {
+	await openDeckInCompose(page, DECK);
+	await slide(page, 1).getByRole('button', { name: 'Add an alt note' }).click();
+	await expect(page.getByRole('textbox', { name: 'alt text' })).toBeFocused();
+	await slide(page, 0).locator('p').first().click();
+	await expect(slide(page, 1).locator('.cs-comment')).toHaveCount(0);
+	await expect(slide(page, 1).locator('.cs-notes-add-btn')).toHaveCount(4);
+	// The save that removes it follows the one that wrote it, so wait for the deck to read as before.
+	await expect.poll(() => savedDeck(page)).toBe(DECK);
+});

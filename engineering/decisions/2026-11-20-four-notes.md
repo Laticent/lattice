@@ -172,3 +172,24 @@ comments.
   **The order of a revert:** `--back` ships in this change, so a squash revert deletes it. Run `lattice migrate notes
   --back` on each deck first, with a build that has it, and revert the engine after.
 
+
+## 7. The notes row in Compose (2026-12-07)
+
+The owner, on 2026-12-07: "the say, handout, alt, note pill should always be present at the bottom and one click away so a
+user can edit or create them easily." Before, Compose drew a note only where its comment sat, as a chip, and had no way
+to start one: an author typed `<!-- @say{…} -->` in Source.
+
+Every slide Compose can write now ends in a row (`notesRowPlugin` in `ComposeView.tsx`): the note chips the slide has,
+then `+ say`, `+ handout`, `+ alt` and `+ note` for each kind it lacks, in that order. Notes usually close a slide, so
+the chips and the adders read as one row.
+
+- **One click to write.** An adder writes `<!-- @kind{} -->` at the slide's end, opens that note's panel and focuses its
+  field. The words write as any note's do (`writeNote`), on leaving the field or Ctrl/Cmd+Enter.
+- **A stray tap writes nothing.** A note the row made and the author left empty is taken back when its field loses focus
+  or its panel closes. Only a note the row made: an empty note an author wrote keeps its bytes.
+- **Chips stay where the notes are.** Hiding a mid-slide note's chip to draw it in the row instead was rejected: a note
+  that is not drawn is one Backspace from deletion with nothing on screen (`commentNodeSpec`).
+- **Quiet at rest.** The adders use the plain comment's dashed chip at 60% opacity, full on the active slide, on hover
+  and on focus. A locked slide (Compose cannot write it) and a folded slide show no row.
+- **Verified** in the real Studio, Chromium at 1440 and 390 px and WebKit at iPhone 15 Pro
+  (`e2e/compose-notes-row.spec.ts`), light and dark.
