@@ -30,26 +30,31 @@ export function pageFingerprint() {
  * the graph figure it sits in (a flowchart or state chart, named by slide and position), else its slide.
  */
 export function pageKeys() {
-  const sections = [...document.querySelectorAll('section')];
-  const figureName = (fig, s) => {
-    const kind = fig.classList.contains('flowchart-figure') ? 'flowchart' : 'state chart';
-    const same = [...sections[s].querySelectorAll(kind === 'flowchart' ? '.flowchart-figure' : '.state-chart-figure')];
-    return `slide ${s + 1} ${kind} ${same.indexOf(fig) + 1}`;
+  // The SAME list `pageFingerprint` hashes, so entry i of each describes one element. A slide is a top-level section: a
+  // section nested in another (the engine allows a literal one) belongs to the slide it sits in, and is listed once.
+  const top = (el) => {
+    let s = null;
+    for (let e = el; e; e = e.parentElement) if (e.tagName === 'SECTION') s = e;
+    return s;
   };
-  const out = [];
-  sections.forEach((sec, s) => {
-    for (const el of [sec, ...sec.querySelectorAll('*')]) {
-      const steps = [];
-      for (let e = el; e && e !== sec; e = e.parentElement) {
-        const tag = e.tagName.toLowerCase();
-        const nth = [...(e.parentElement?.children || [])].filter((c) => c.tagName === e.tagName).indexOf(e) + 1;
-        steps.unshift(`${tag}:${nth}`);
-      }
-      const fig = el.closest('.flowchart-figure, .state-chart-figure');
-      out.push({ k: `s${s + 1}/${steps.join('/')}`, g: fig && sec.contains(fig) ? figureName(fig, s) : `slide ${s + 1}` });
+  const slides = [...document.querySelectorAll('section')].filter((sec) => top(sec) === sec);
+  const figureName = (fig, sec) => {
+    const kind = fig.classList.contains('flowchart-figure') ? 'flowchart' : 'state chart';
+    const same = [...sec.querySelectorAll(kind === 'flowchart' ? '.flowchart-figure' : '.state-chart-figure')];
+    return `slide ${slides.indexOf(sec) + 1} ${kind} ${same.indexOf(fig) + 1}`;
+  };
+  return [...document.querySelectorAll('section, section *')].map((el) => {
+    const sec = top(el);
+    const n = slides.indexOf(sec) + 1;
+    const steps = [];
+    for (let e = el; e && e !== sec; e = e.parentElement) {
+      const tag = e.tagName.toLowerCase();
+      const nth = [...(e.parentElement?.children || [])].filter((c) => c.tagName === e.tagName).indexOf(e) + 1;
+      steps.unshift(`${tag}:${nth}`);
     }
+    const fig = el.closest('.flowchart-figure, .state-chart-figure');
+    return { k: `s${n}/${steps.join('/')}`, g: fig && sec.contains(fig) ? figureName(fig, sec) : `slide ${n}` };
   });
-  return out;
 }
 
 /**
@@ -62,6 +67,14 @@ export function pageKeys() {
  * when `a` and `a2` agree and `b` does not.
  */
 export function compareLive(a, a2, b) {
+  // Keys and hashes must describe the same elements: every session lists one hash per key, then the same number of
+  // extras. Out of step, a key would read another element's hash and the extras would slip into the elements, so the
+  // read is reported as a failure, named, never compared.
+  const extraCount = a.live.length - a.keys.length;
+  const off = [['whole-sheet', a], ['whole-sheet again', a2], ['loader', b]].filter(([, x]) => x.live.length - x.keys.length !== extraCount || x.live.length < x.keys.length).map(([n]) => n);
+  if (off.length || extraCount < 0) {
+    return { differing: 1, structural: [`keys out of step with hashes (${off.join(', ') || 'whole-sheet'})`], noisy: [], where: {}, elements: a.keys.length };
+  }
   const index = (x) => {
     const byKey = new Map();
     const groups = new Map();

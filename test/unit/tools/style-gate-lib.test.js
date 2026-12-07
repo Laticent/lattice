@@ -80,3 +80,31 @@ describe('compareLive: the loader gate matches live elements by key', async () =
     assert.equal(compareLive(a, a, b).differing, 1);
   });
 });
+
+describe('loader gate: keys and hashes describe the same elements', () => {
+  // `pageKeys` runs in the page; jsdom stands in for it. A literal section nested in a slide (the engine allows one)
+  // used to be listed twice by the keys and once by the hashes, so every key after it read another element's hash.
+  const { JSDOM } = require('jsdom');
+  const keysOf = async (html) => {
+    const { pageKeys } = await import('../../../tools/style-gate-lib.mjs');
+    const w = new JSDOM(html, { runScripts: 'outside-only' }).window;
+    const keys = JSON.parse(w.eval(`JSON.stringify((${pageKeys})())`));
+    return { keys, hashed: w.document.querySelectorAll('section, section *').length };
+  };
+
+  it('a nested section: one key per hashed element, and slides numbered by the top-level sections', async () => {
+    const { keys, hashed } = await keysOf('<section><p></p><section><p></p></section></section><section><p></p></section>');
+    assert.equal(keys.length, hashed);
+    assert.deepEqual(keys.map((x) => x.k), ['s1/', 's1/p:1', 's1/section:1', 's1/section:1/p:1', 's2/', 's2/p:1']);
+    assert.deepEqual([...new Set(keys.map((x) => x.g))], ['slide 1', 'slide 2']);
+  });
+
+  it('keys out of step with hashes are reported as a failure, never compared', async () => {
+    const { compareLive } = await import('../../../tools/style-gate-lib.mjs');
+    const a = session([SLIDE], () => 1, ['fade']);
+    const b = { keys: a.keys, live: a.live.slice(0, -2) };
+    const r = compareLive(a, a, b);
+    assert.equal(r.differing, 1);
+    assert.match(r.structural[0], /keys out of step with hashes \(loader\)/);
+  });
+});

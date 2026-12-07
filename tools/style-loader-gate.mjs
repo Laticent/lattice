@@ -89,13 +89,17 @@ async function session(browser, md, mode) {
   // Animations API instead.) A scene that
   // never settles falls through to its last reading, and the second whole-sheet session is its noise floor.
   let live = [];
+  let keys = [];
   if (frame) {
     let prev = null;
     for (let i = 0; i < 10; i++) {
       // Pin every running animation and transition at its start (Web Animations API: no style tag, so no relayout),
       // so an animated control read at two phases in two sessions does not look like a missing rule.
       await frame.evaluate(() => document.getAnimations().forEach((a) => { try { a.pause(); a.currentTime = 0; } catch { /* a finished or detached animation */ } })).catch(() => {});
-      live = await frame.evaluate(pageFingerprint).catch(() => []);
+      // Keys and hashes in ONE read, so a redraw between two reads cannot put them out of step.
+      const read = await frame.evaluate(`({ live: (${pageFingerprint})(), keys: (${pageKeys})() })`).catch(() => ({ live: [], keys: [] }));
+      live = read.live;
+      keys = read.keys;
       // Pausing at the start can hide a missing @keyframes (the first frame equals the base style), so also compare WHICH
       // animations exist: a loader session that lacks a keyframes module has none of them.
       const names = await frame.evaluate(() => document.getAnimations().map((a) => a.animationName || a.transitionProperty || '').sort().join('|')).catch(() => '');
@@ -105,8 +109,6 @@ async function session(browser, md, mode) {
       await page.waitForTimeout(500);
     }
   }
-  // Each element's stable key and group, read on the settled page, so the comparison matches elements by key (below).
-  const keys = frame ? await frame.evaluate(pageKeys).catch(() => []) : [];
   await ctx.close();
   return { css, firstSlideMs, assets, live, keys };
 }
