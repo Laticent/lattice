@@ -1,5 +1,6 @@
 // The CDP drag the e2e specs use for a file dragged in from outside the window (Input.dispatchDragEvent takes paths, as
-// the OS does). Used by deck-drop-import.spec.ts (#3942); a spec that drags a file in should reuse it.
+// the OS does). Used by deck-drop-import.spec.ts (#3942). compose-markdown-clipboard.spec.ts keeps its own inline drag:
+// its drop does not depend on the dragover (measured, see `confirmOver` below).
 import type { Locator, Page } from '@playwright/test';
 
 /**
@@ -73,6 +74,10 @@ const ARM_DRAG_SEEN = () => {
 /** Did a `dragenter` and a `dragover` reach the page at this point since `ARM_DRAG_SEEN`? */
 const DRAG_SEEN = ({ x, y }: { x: number; y: number }) => {
 	const seen = (window as unknown as { __dragSeen?: { enter: string[]; over: string[] } }).__dragSeen;
-	const at = `${Math.round(x)},${Math.round(y)}`;
-	return { enter: !!seen?.enter.includes(at), over: !!seen?.over.includes(at) };
+	// Within a pixel, not by exact rounding: a center on a half pixel can round one way here and the other in the event.
+	const near = (p: string) => {
+		const [px, py] = p.split(',').map(Number);
+		return Math.abs(px - x) <= 1 && Math.abs(py - y) <= 1;
+	};
+	return { enter: !!seen?.enter.some(near), over: !!seen?.over.some(near) };
 };
