@@ -1,6 +1,6 @@
 import { act, waitFor } from '@testing-library/react';
 import { toast } from 'sonner';
-import { afterEach, beforeEach } from 'vitest';
+import { afterEach, beforeEach, vi } from 'vitest';
 import { __resetNotify, type NoticeRecord } from '@/lib/notify';
 
 /**
@@ -62,7 +62,18 @@ export function renderNotices(): void {
 		__resetNotify();
 	};
 	beforeEach(start);
-	afterEach(() => {
+	// End every drawn toast AND wait out its exit before the file's DOM goes. Sonner deletes a closed toast 200 ms after
+	// it closes (`TIME_BEFORE_UNMOUNT`), on a timer its unmount does not clear (`removeToast`, sonner dist/index.mjs:1011).
+	// One that fires after jsdom's teardown throws `ReferenceError: window is not defined` as an unhandled error, which
+	// fails the whole run with every test green: merge-queue run 47887743785 ejected #3959 that way, from the dismiss
+	// vitest.setup.ts used to run after every test. So the dismiss here waits until no toast is left on the page; a
+	// fake clock is stepped past the exit instead. notices.teardown.test.tsx holds it.
+	afterEach(async () => {
 		toast.dismiss();
+		if (vi.isFakeTimers()) await act(() => vi.advanceTimersByTimeAsync(400));
+		else
+			await waitFor(() => {
+				if (document.querySelector('[data-sonner-toast]')) throw new Error('a drawn toast is still leaving');
+			});
 	});
 }

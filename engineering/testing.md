@@ -708,7 +708,9 @@ action labels, to `window.__latticeNotices` and draws nothing.
   with `docs/e2e/notices.ts` (re-exported from `studio-fixture.ts`): `expectNotice`, `noNotice`, `noticeTexts`,
   `pressNotice`. The log belongs to one document: a reload starts a new one.
 - **A suite about the toast itself** opts back in with one line: `renderNotices()` in a unit file,
-  `test.use({ storageState: RENDER_NOTICES })` in a spec. `e2e/notices-render.spec.ts` draws and clicks one notice of
+  `test.use({ storageState: RENDER_NOTICES })` in a spec. `renderNotices()` also waits out each drawn toast's 200 ms
+  exit before the file's DOM goes: a closed toast's removal timer firing after jsdom's teardown is an unhandled error
+  that fails a green run (merge-queue run 47887743785, #3959). `src/test/notices.teardown.test.tsx` holds it. `e2e/notices-render.spec.ts` draws and clicks one notice of
   each kind; `e2e/notices-quiet.spec.ts` fails if a notice ever covers a spec's click again.
 
 Never locate `[data-sonner-toast]` outside those suites.
