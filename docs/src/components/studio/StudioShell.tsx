@@ -2497,7 +2497,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// here once, on the restored data, until the user dismisses it (workspace-backup-meta.ts).
 	React.useEffect(() => {
 		const report = takeRestoreReport();
-		if (report) notifySticky(`${report.done} Some items were not restored.`, { description: report.notRestored, label: 'OK', onClick: () => {} });
+		if (report) notifySticky(`${report.done} Some items were not restored.`, { tone: 'error', description: report.notRestored, label: 'OK', onClick: () => {} });
 	}, []);
 
 	const decksClearedRef = React.useRef(false);
@@ -3172,7 +3172,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					notify,
 				),
 			)
-			.catch(() => notify('The checker could not load, so nothing was fixed. Try again in a moment.'));
+			.catch(() => notify('The checker could not load, so nothing was fixed. Try again in a moment.', { tone: 'error' }));
 	}, [lintVocab, lintExtras, setSource]);
 	// Lint accepts BOTH the prefixed token and the bare slug of a saved finish (a deck
 	// authored before the prefix convention shouldn't false-warn).
@@ -3347,7 +3347,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		// A deck in the storage vault that this tab has not read yet (the first moments after boot): wait for the
 		// shelf, so the switch never shows, and then saves over, a text that is not the deck's.
 		if (!deckLoaded(d.id)) {
-			void decksReady().then(() => loadDeck(d)).catch(() => notify("Couldn't open that deck yet. Try again in a moment."));
+			void decksReady().then(() => loadDeck(d)).catch(() => notify("Couldn't open that deck yet. Try again in a moment.", { tone: 'error' }));
 			return;
 		}
 		// Flush the current deck's edits before leaving it (the debounce may not
@@ -3553,7 +3553,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			// assets must not stop it opening.
 			openImportedDeck(src, title, comments, true);
 			tellPhotos();
-			notify(`Opened the deck, but its saved assets could not be added: ${(err as Error)?.message || 'the Library is unavailable'}.`);
+			notify(`Opened the deck, but its saved assets could not be added: ${(err as Error)?.message || 'the Library is unavailable'}.`, { tone: 'error' });
 			return;
 		}
 		openImportedDeck(applyImportRenames(src, t.renames), title, comments, true);
@@ -4322,7 +4322,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					label: r.retry === 'reload' ? 'Reload' : 'Try again',
 					onClick: () => {
 						if (r.retry === 'reload') location.reload();
-						else Mastro().then((m) => m.connectOpenRouter()).catch(() => notify('Could not start the OpenRouter connect flow — try Workspace.'));
+						else Mastro().then((m) => m.connectOpenRouter()).catch(() => notify('Could not start the OpenRouter connect flow — try Workspace.', { tone: 'error' }));
 					},
 				});
 		});
@@ -4408,7 +4408,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					else notify(`${label} applied — ⌘Z or restore from History to undo.`);
 				}
 			} catch {
-				notify(`${label} failed — try again.`);
+				notify(`${label} failed — try again.`, { tone: 'error' });
 			} finally {
 				setRefineBusy(false);
 			}
@@ -4591,7 +4591,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				}
 			} catch {
 				stopFixTimer(key);
-				notify('Fix failed — try again.');
+				notify('Fix failed — try again.', { tone: 'error' });
 				clear();
 			}
 			return false;
@@ -4632,7 +4632,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			const cur = sourceRef.current;
 			const next = applyDeckEdit(cur, st.edit);
 			if (next === cur) {
-				notify(`Couldn’t apply this rewrite — it would split slide ${st.slide ?? ''}. Discard and re-draft, or edit by hand.`);
+				notify(`Couldn’t apply this rewrite — it would split slide ${st.slide ?? ''}. Discard and re-draft, or edit by hand.`, { tone: 'error' });
 				return false;
 			}
 			setCheckpoints(saveCheckpoint(deck.id, cur, 'Before AI fix', Date.now()));
@@ -6018,7 +6018,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					? { label: 'Hide slide', note: 'Slide hidden. Present and exports leave it out.', say: () => 'Slide hidden. Present and exports leave it out. Undo available.' }
 					: { label: 'Show slide', note: 'Slide shown.', say: () => 'Slide shown. Present and exports include it again.' });
 			},
-			() => notify('Hide and Show could not load. Check the connection, then try again.'),
+			() => notify('Hide and Show could not load. Check the connection, then try again.', { tone: 'error' }),
 		);
 	};
 	const opDuplicate = (at: SlideAt = hereAt) => applyDeckOp(duplicateAt(sourceRef.current, at), { label: 'Duplicate slide', note: 'Slide duplicated.', say: (n, of) => `Duplicated. The copy is slide ${n} of ${of}. Undo available.` });
@@ -6243,7 +6243,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				// Once a session: the list shows only what this page holds, and the next read retries.
 				if (readShown) return;
 				readShown = true;
-				notifySticky("Couldn't read this deck's version history.", {
+				notifySticky("Couldn't read this deck's version history.", { tone: 'error',
 					description: 'Version history may look shorter than it is. Your saved versions are not deleted; reload to try again.',
 					label: 'OK',
 					onClick: () => {},
@@ -6254,7 +6254,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			if (Date.now() - shownAt < 60_000) return;
 			shownAt = Date.now();
 			const full = error instanceof DOMException && error.name === 'QuotaExceededError';
-			notifySticky(full ? "Couldn't save this version: this browser's storage is full." : "Couldn't save this version to this browser.", {
+			notifySticky(full ? "Couldn't save this version: this browser's storage is full." : "Couldn't save this version to this browser.", { tone: 'error',
 				description: 'It stays in Version history until you reload. Free space in Workspace → Privacy & Data, then save again.',
 				label: 'OK',
 				onClick: () => {},
@@ -6302,7 +6302,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			const full = (error as { name?: string } | null)?.name === 'QuotaExceededError';
 			// Worded for every caller of saveSource (the editor's save, an import, a restore, a new deck),
 			// not only the editor's.
-			notifySticky(full ? "Couldn't save a deck: this browser's storage is full." : "Couldn't save a deck to this browser.", {
+			notifySticky(full ? "Couldn't save a deck: this browser's storage is full." : "Couldn't save a deck to this browser.", { tone: 'error',
 				description: 'Changes that were not saved are lost if you close or reload this tab. Free space in Workspace → Privacy & Data; your next edit saves again.',
 				label: 'OK',
 				onClick: () => {},
@@ -9784,9 +9784,10 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					<ChatDraftPreview draft={chatDraft} current={source} variant="sheet" onClose={closeChatDraft} frameStyle={{ aspectRatio: `${previewRatio[0]} / ${previewRatio[1]}` }} render={{ options, paletteOverride: preview.paletteOverride, extraTheme: preview.extraTheme, modeOverride: preview.modeOverride, extraCss: previewExtraCss, webOrigins: webAllowed }} />
 				</React.Suspense>
 			)}
-			{/* Bottom-center, like every toaster (ui/sonner.tsx (5)), but lifted over the slide strip while it is on
-			    screen (--studio-toast-lift, toast-lift.ts): a toast there covered the first slide's pill (#3782 A5). */}
-			<Toaster offset={{ bottom: 'calc(24px + var(--studio-toast-lift, 0px))' }} mobileOffset={{ bottom: 'calc(16px + var(--studio-toast-lift, 0px))' }} />
+			{/* Bottom-right, like every toaster (ui/sonner.tsx (5)), but lifted over the slide strip while it is on
+			    screen (--studio-toast-lift, toast-lift.ts): the corner covers the strip's last pills and its New slide
+			    door. A phone's toasts stand at the top, so its offset needs no lift. */}
+			<Toaster offset={{ bottom: 'calc(24px + var(--studio-toast-lift, 0px))' }} />
 		</div>
 		</PanelNav>
 	);

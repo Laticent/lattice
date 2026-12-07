@@ -1,8 +1,9 @@
 /**
  * Keep the Studio's toasts off the slide strip (#3782 A5).
  *
- * Toasts sit bottom-center (ui/sonner.tsx (5)), and the slide strip sits at the bottom of the preview pane,
- * so a toast covered the first slide's pill: measured at 1440 and 820 px on a first open of Coach. The
+ * Toasts sit bottom-right on desktop and tablet (ui/sonner.tsx (5)), and the slide strip sits at the bottom of the
+ * preview pane, so a toast covers the strip's last pills and its New slide door: measured at 1440, 1280, 1024 and 820
+ * (it was the first pill when toasts sat bottom-center, #3782 A5). Phones put toasts at the top, where no lift applies. The
  * strip publishes how far its stack (StudioShell §THE STRIP STACK: the row, a notice standing on it, and the
  * New slide door floating above it) reaches up from the bottom of the window as `--studio-toast-lift`, and the
  * Studio's toaster adds it to its bottom offset (StudioShell `<Toaster offset>`). The door counts because a

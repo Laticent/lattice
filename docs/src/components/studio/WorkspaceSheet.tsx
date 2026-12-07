@@ -419,7 +419,7 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 			setGovBusy(null);
 			setGovArmed(null);
 		} catch (e) {
-			notify(`Couldn't clear that: ${(e as Error)?.message || 'unknown error'}`);
+			notify(`Couldn't clear that: ${(e as Error)?.message || 'unknown error'}`, { tone: 'error' });
 			setGovBusy(null);
 			setGovArmed(null);
 		}
@@ -434,7 +434,7 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 			// otherwise). Stay in the disabled/deleting state through the reload.
 			setTimeout(() => window.location.reload(), 1100);
 		} catch (e) {
-			notify(`Couldn't clear everything: ${(e as Error)?.message || 'unknown error'}`);
+			notify(`Couldn't clear everything: ${(e as Error)?.message || 'unknown error'}`, { tone: 'error' });
 			setDeletingAll(false);
 		}
 	};
@@ -460,10 +460,10 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 			downloadBlob('lattice-motion-scenes.zip', await packBundle([], [], [], valid));
 			// On iOS the Save toast says it; a "Downloaded" beside it would be a second toast claiming
 			// a save that waits on a tap (download.js). What could not be read still speaks.
-			if (unreadable) notify(`${iosNeedsShareSheet() ? 'Ready' : 'Downloaded'}: ${valid.length} scene(s). ${unreadable} could not be read — they stay in your library and in every backup.`);
+			if (unreadable) notify(`${iosNeedsShareSheet() ? 'Ready' : 'Downloaded'}: ${valid.length} scene(s). ${unreadable} could not be read — they stay in your library and in every backup.`, { tone: 'error' });
 			else if (!iosNeedsShareSheet()) notify(`Downloaded ${valid.length} scene(s).`);
 		} catch (e) {
-			notify(`Scene export failed: ${(e as Error)?.message || 'unknown error'}`);
+			notify(`Scene export failed: ${(e as Error)?.message || 'unknown error'}`, { tone: 'error' });
 		} finally {
 			setBusy(null);
 		}
@@ -490,7 +490,7 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 		try {
 			await connectOpenRouter(); // navigates away to the OAuth page
 		} catch (e) {
-			notify(`Connect failed: ${(e as Error)?.message || 'unavailable here'}`);
+			notify(`Connect failed: ${(e as Error)?.message || 'unavailable here'}`, { tone: 'error' });
 			setConnecting(false);
 		}
 	};
@@ -1368,7 +1368,7 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 												type="button"
 												aria-label="Download the backup from the storage move"
 												title="Download"
-												onClick={() => void import('./media-vault-move').then((m) => m.preMoveBackupZip()).then((zip) => (zip ? downloadBlob('lattice-backup-before-storage-move.zip', zip) : notify('The backup could not be read.')))}
+												onClick={() => void import('./media-vault-move').then((m) => m.preMoveBackupZip()).then((zip) => (zip ? downloadBlob('lattice-backup-before-storage-move.zip', zip) : notify('The backup could not be read.', { tone: 'error' })))}
 												className="grid place-items-center rounded-lg border border-border bg-card px-2.5 py-1.5 text-muted-foreground hover:text-[var(--text-heading)]"
 											>
 												<Download className="size-3.5" />

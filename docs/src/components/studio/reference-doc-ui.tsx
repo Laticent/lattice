@@ -120,7 +120,7 @@ export function useReferenceDoc(onManage?: () => void) {
 			const doc = await recordToDoc(rec).catch(() => null);
 			if (removedWhileLoading.current.delete(rec.id)) return; // deleted from the library while its text was being built
 			if (!doc) {
-				notify('Could not read that doc.');
+				notify('Could not read that doc.', { tone: 'error' });
 				return;
 			}
 			setDocs((cur) => (cur.some((d) => d.id === rec.id) || cur.length >= MAX_GROUND_DOCS ? cur : [...cur, doc]));

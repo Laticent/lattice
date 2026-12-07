@@ -108,13 +108,17 @@ export type NotifyOptions = {
 	 */
 	duration?: number;
 	/**
-	 * Where this one message sits, when the toaster's own place (bottom-center) would cover
-	 * the control it tells the reader to use. Rare, and owned by the call site that knows its
-	 * surface: the Share sheet raises its failures at the top, because its action row is at the
-	 * bottom at every width and a failure says "try again" (followups.d/3457, PR 3559).
-	 * Unset, the toaster's place.
+	 * Where this one message sits, when the toaster's own place (ui/sonner.tsx (5): bottom-right, top-center on a phone)
+	 * would cover the control it tells the reader to use. Rare, and owned by the call site that knows its surface: the
+	 * Share sheet raises its failures at the top, because its action rows fill the bottom right and a failure says "try
+	 * again" (followups.d/3457, PR 3559). Unset, the toaster's place.
 	 */
 	position?: 'top-center' | 'bottom-center';
+	/**
+	 * What kind of news this is. `error` says something failed or was refused: the toast shows the error mark instead
+	 * of the info mark. Unset, an ordinary event.
+	 */
+	tone?: 'error';
 };
 
 export type ActionOptions = NotifyOptions & {
@@ -215,9 +219,13 @@ function raiseSlot(
 	// round, one future `onAutoClose` in an options object silently stops the slot
 	// tracking its own pill — which is finding #1 below, re-introduced for all three
 	// kinds by a one-line edit nothing would catch.
-	toast(message, { ...fields, ...(wired ?? {}), id: slot.id, onAutoClose: closed, onDismiss: closed });
+	// The type picks Sonner's icon, and only its typed raisers set it: a bare `toast()` resets the type to undefined.
+	(fields.type === 'error' ? toast.error : toast.info)(message, { ...fields, ...(wired ?? {}), id: slot.id, onAutoClose: closed, onDismiss: closed });
 	return slot.id;
 }
+
+/** Sonner's toast type for a notice: it picks the icon. */
+const toastType = (opts: NotifyOptions) => (opts.tone === 'error' ? 'error' : 'info');
 
 /**
  * Tell the reader something happened. The common case, and the disposable one —
@@ -226,6 +234,9 @@ function raiseSlot(
 export function notify(message: string, opts: NotifyOptions = {}): void {
 	raiseSlot('status', message, {
 		duration: opts.duration ?? STATUS_DURATION,
+		// Passed every time, like the fields below (trap 1): a rewrite inherits an omitted type. Sonner draws the icon
+		// for it (ui/sonner.tsx `icons`).
+		type: toastType(opts),
 		// Both passed unconditionally, `undefined` included — see trap 1. An omitted
 		// key inherits the previous message's value, and for `action` that means a
 		// button surviving onto a message with nothing to undo.
@@ -255,7 +266,7 @@ export function notifyAction(message: string, opts: ActionOptions): NoticeHandle
 	return raiseSlot(
 		'action',
 		message,
-		{ duration: opts.duration ?? ACTION_DURATION, description: opts.description },
+		{ duration: opts.duration ?? ACTION_DURATION, description: opts.description, type: toastType(opts) },
 		(closed) => ({
 			action: {
 				label: opts.label,
@@ -301,7 +312,7 @@ export function notifySticky(message: string, opts: ActionOptions): NoticeHandle
 	return raiseSlot(
 		'sticky',
 		message,
-		{ duration: Number.POSITIVE_INFINITY, description: opts.description },
+		{ duration: Number.POSITIVE_INFINITY, description: opts.description, type: toastType(opts) },
 		// Same unreported close path as `notifyAction` — see its docblock.
 		(closed) => ({
 			action: {

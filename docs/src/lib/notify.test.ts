@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 // Sonner is a DOM-mounted singleton; what this module owns is the OPTIONS OBJECT
 // it hands over, so the toast function is the seam worth stubbing.
 const toast = Object.assign(vi.fn(), { dismiss: vi.fn() });
-vi.mock('sonner', () => ({ toast: Object.assign((...args: unknown[]) => toast(...args), { dismiss: (id: unknown) => toast.dismiss(id) }) }));
+// The kernel raises through Sonner's typed raisers (`toast.info`, `toast.error`); all three land on the one spy.
+const raise = (...args: unknown[]) => toast(...args);
+vi.mock('sonner', () => ({ toast: Object.assign(raise, { info: raise, error: raise, dismiss: (id: unknown) => toast.dismiss(id) }) }));
 
 const { ACTION_DURATION, NOTICE_ID_PREFIX, STATUS_DURATION, __resetNotify, actionLive, actionRaise, dismissActionNotice, dismissNotice, notify, notifyAction, notifySticky } = await import('./notify');
 

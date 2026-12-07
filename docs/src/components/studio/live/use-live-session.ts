@@ -54,7 +54,7 @@ export function useLiveSession(deps: LiveDeps & ShellCallbacks) {
 		// reload also works (inversion round 2, item 1).
 		loading.current.catch(() => {
 			loading.current = null;
-			notify("Couldn't load the live session. Check your connection, or reload the page.");
+			notify("Couldn't load the live session. Check your connection, or reload the page.", { tone: 'error' });
 		});
 		return loading.current;
 	}, []);
