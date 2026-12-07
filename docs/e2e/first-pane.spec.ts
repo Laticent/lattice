@@ -132,3 +132,32 @@ test('@mobile @webkit-phone an empty deck left on Preview reloads into Preview, 
 	const seen = (await frames(page)).filter((f) => f.shown !== 'none');
 	expect(seen.map((f) => f.shown).filter((s) => s.endsWith(':edit')), JSON.stringify(seen)).toEqual([]);
 });
+
+// THE HOME PAGE'S "START A DECK" (`/studio/?new=1`) FROM A DECK WITH SLIDES (the owner's second iPhone recording,
+// 2026-12-07): the Studio booted on the last deck, drew it in Preview, and only then made the new deck and flipped to
+// Compose. Now the new deck exists before the first render and the shell draws it: Compose from the first frame, never
+// the last deck's name.
+test('@mobile @webkit-phone Start a deck from the home page opens the new deck in Compose, never the last deck in Preview', async ({ page }) => {
+	await gotoStudio(page);
+	await expect(page.getByRole('button', { name: 'Preview', exact: true }).first()).toHaveAttribute('aria-pressed', 'true');
+	await recordFrames(page);
+	await page.addInitScript(() => {
+		const seen: string[] = [];
+		(window as unknown as { __titles: string[] }).__titles = seen;
+		const probe = () => {
+			const t = document.documentElement.getAttribute('data-ssr-title');
+			if (t && seen.at(-1) !== t) seen.push(t);
+			requestAnimationFrame(probe);
+		};
+		requestAnimationFrame(probe);
+	});
+	await page.goto('/studio/?new=1', { waitUntil: 'domcontentloaded' });
+	// Settled: the app's own chrome is up on the editor (the fixture writes in Source, so no start grid here).
+	await expect.poll(() => frames(page).then((f) => f.at(-1)?.shown), { timeout: 45_000 }).toBe('app:edit');
+	const seen = (await frames(page)).filter((f) => f.shown !== 'none');
+	expect(seen.length).toBeGreaterThan(0);
+	expect(seen.map((f) => f.shown).filter((s) => s.endsWith(':preview')), JSON.stringify(seen)).toEqual([]);
+	expect(await page.evaluate(() => (window as unknown as { __titles: string[] }).__titles)).toEqual(['Untitled deck']);
+	// One new deck, not two (StrictMode runs the boot twice in development; the query is spent once).
+	expect(new URL(page.url()).searchParams.has('new')).toBe(false);
+});

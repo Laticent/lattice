@@ -53,6 +53,12 @@ once it arrives.
   the same answer on 20 cases, front matter, BOM and CRLF included. On a phone (not a landscape phone) it sets
   `data-ssr-pane="edit"`: the bar lights Compose and the preview's bands are hidden.
 - **Opening another deck** (the switcher, or the deck after a delete) applies the rule afresh.
+- **`?new=1`** (the home page's "Start a deck", the installed app's "New deck") makes its deck before the first render
+  (`newDeckFromQuery`, once per page load, cached because StrictMode runs initializers twice), so the Studio boots on
+  the new, empty deck. It used to boot on the last deck and make the new one in an effect after mount: the owner's
+  second recording showed "Q3 Board Review" in Preview, then the flip to the new deck in Compose. The seed reads the
+  same query and draws the new deck: Compose and the grid on a phone, the title "Untitled deck", and nothing of the
+  last deck (no remembered pane, ratio or saved slide).
 - **Tablet and desktop keep their pane.** Both panes are on screen in Write, and the Read/Write/Craft dial still moves
   only when the author moves it. The grid's placement (below) applies at every width: it no longer draws at a guessed
   56 px over the line.
