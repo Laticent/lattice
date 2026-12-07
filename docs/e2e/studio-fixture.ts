@@ -767,17 +767,18 @@ export async function caretSettled(page: Page): Promise<void> {
  *   mid-title in every desktop run of `one-side-pane.spec.ts` (#3787's bump).
  * No person presses a key within 200 ms of the click that focused the editor; a test does.
  *
- * The wait is a DEADLINE on ProseMirror's own clock, not a guess at a duration. The focus happened before this call,
- * so once `Date.now()` is more than 200 ms past the start of the wait, it is more than 200 ms past the focus too. A
- * 201 ms timer started after the focus also runs after the 20 ms one. Call it after the click that focuses the
- * editor, before native caret keys.
+ * ProseMirror exposes no signal for either: `lastFocus` is internal to `view.input`, and the check reads it against
+ * `Date.now()`. So the wait is the check's own condition, a DEADLINE on ProseMirror's clock, not a guess at a
+ * duration. The focus happened before this call, so once `Date.now()` is more than 200 ms past the start of the wait,
+ * it is more than 200 ms past the focus too. A 201 ms timer started after the focus also runs after the 20 ms one.
+ * Call it after the click that focuses the editor, before native caret keys.
  */
 export async function editorFocusSettled(page: Page): Promise<void> {
 	await page.evaluate(() => {
 		const since = Date.now();
 		return new Promise<void>((done) => {
-			const wait = () => (Date.now() - since > 200 ? done() : setTimeout(wait, 201 - (Date.now() - since))); // flaky-ok: a deadline on Date.now(), ProseMirror's clock; re-arms until it has passed
-			setTimeout(wait, 201); // flaky-ok: after ProseMirror's 20 ms focus timer and its 200 ms focus-reset window (see above)
+			const wait = () => (Date.now() - since > 200 ? done() : setTimeout(wait, 201 - (Date.now() - since))); // flaky-ok: prosemirror-view 1.44.0 DOMObserver.flush checks `lastFocus > Date.now() - 200`; this is that condition on that clock, so re-check it on a bump
+			setTimeout(wait, 201); // flaky-ok: prosemirror-view 1.44.0's 200 ms focus-reset check and its 20 ms focus timer have both passed when this fires (see above)
 		});
 	});
 }
