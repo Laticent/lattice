@@ -260,9 +260,9 @@ const GLYPHS = {
 	 *  three hues), one accent fill on every tag, a neutral pill, or bare text. */
 	tagColor: {
 		color: chipOf(
-			fill('var(--cat-1, var(--accent))', '2px 3px', '28% 32%'),
-			fill('var(--cat-2, var(--accent))', '50% 3px', '28% 32%'),
-			fill('var(--cat-3, var(--accent))', 'right 2px top 3px', '28% 32%'),
+			fill('var(--cat-1)', '2px 3px', '28% 32%'),
+			fill('var(--cat-2)', '50% 3px', '28% 32%'),
+			fill('var(--cat-3)', 'right 2px top 3px', '28% 32%'),
 		),
 		accent: chipOf(fill(AC, '2px 3px', '60% 32%')),
 		neutral: chipOf(fill('color-mix(in srgb, var(--text-heading) 40%, var(--bg))', '2px 3px', '60% 32%')),
