@@ -3431,7 +3431,12 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			setView('compose');
 			setMobilePane('edit');
 		});
-		if (editModeRef.current === 'compose' && stripEditableRef.current) composeRef.current?.focusEmptyLine();
+		if (editModeRef.current === 'compose' && stripEditableRef.current) {
+			composeRef.current?.focusEmptyLine();
+			// The caret is placed: the flag comes down here too. From a deck that was already empty, nothing the caret effect
+			// watches changes (Compose does not repeat its empty report), so the effect would never lower it.
+			if (document.activeElement?.closest('#studio-pane-editor .ProseMirror')) focusNewDeckRef.current = false;
+		}
 		notify('New deck created.');
 	}
 	// The demo's "New deck": a REAL, persisted "My First Deck", deduped like a test
