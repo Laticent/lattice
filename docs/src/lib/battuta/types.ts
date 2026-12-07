@@ -22,9 +22,9 @@ export interface Word {
 	/** The spoken expansion timing is computed on (e.g. "four point two million dollars"). */
 	spoken: string;
 	/** @integer @minimum 0 */
-	startMs: number;
+	start: number;
 	/** @integer @minimum 0 */
-	endMs: number;
+	end: number;
 	/** Index into the source text where `display` begins (best-effort forward scan), counted in
 	 *  UTF-16 code units, as a JavaScript string index counts: an emoji outside the Basic
 	 *  Multilingual Plane is two. @integer @minimum 0 */
@@ -40,9 +40,9 @@ export interface Cue {
 	display: string;
 	words: Word[];
 	/** @integer @minimum 0 */
-	startMs: number;
+	start: number;
 	/** @integer @minimum 0 */
-	endMs: number;
+	end: number;
 	/** Index into the source text where the cue begins, in UTF-16 code units. @integer @minimum 0 */
 	charOffset: number;
 	/** True when a PARAGRAPH / topic boundary (a blank line) follows this cue — so the gap before the
@@ -60,11 +60,15 @@ export interface Cue {
 /** A timed caption track: the cues of one stretch of narration, laid end to end from zero. @closed */
 export interface CaptionTrack {
 	cues: Cue[];
-	/** Total estimated duration (end of the last cue), ms. @integer @minimum 0 */
-	durationMs: number;
+	/** Total estimated duration (end of the last cue), in the file's unit. @integer @minimum 0 */
+	duration: number;
 }
 
 // ── The envelope ────────────────────────────────────────────────────────────────────────────
+
+/** The unit every time in a file is written in: milliseconds, microseconds or nanoseconds. A file
+ *  with no `unit` is in milliseconds (spec/LTT-1.0.md §The file). */
+export type LttUnit = 'ms' | 'us' | 'ns';
 
 /** A content hash, written `sha256:` and 64 lowercase hex digits. @pattern ^sha256:[0-9a-f]{64}$ */
 export type LttHash = string;
@@ -156,9 +160,9 @@ export interface LttClip {
 	/** Content hash of the clip bytes. */
 	clip: LttHash;
 	/** The clip's decoded length, once a producer has decoded it. @integer @minimum 0 */
-	measuredMs?: number;
-	/** Encoder-inserted leading silence. A player starts the clip this far in. @minimum 0 */
-	leadMs?: number;
+	measured?: number;
+	/** Encoder-inserted leading silence. A player starts the clip this far in. @integer @minimum 0 */
+	lead?: number;
 }
 
 /** ACTIONS layer (Vetrina). An action is anchored to a WORD, never to a time. */
@@ -189,12 +193,12 @@ export interface LttSlideSegment {
 	hash: LttHash;
 	basis: LttBasis;
 	/** The hold on arrival. 0 on the first slide. @integer @minimum 0 */
-	holdMs: number;
+	hold: number;
 	track: CaptionTrack;
 	/** The breath the player holds after the slide's LAST cue, before it advances. The track ends
 	 *  at the end of its last cue, so this is the one part of a slide's length the track cannot
-	 *  say. A slide lasts `holdMs + track.durationMs + tailMs`. @integer @minimum 0 */
-	tailMs: number;
+	 *  say. A slide lasts `hold + track.duration + tail`. @integer @minimum 0 */
+	tail: number;
 	audio?: LttAudio;
 	actions?: LttAction[];
 }
@@ -205,7 +209,7 @@ export interface LttHoldSegment {
 	kind: 'hold';
 	at: LttSlideAt;
 	/** @integer @minimum 0 */
-	holdMs: number;
+	hold: number;
 }
 
 /** In a tour, the run between two waits. */
@@ -218,7 +222,7 @@ export interface LttStretchSegment {
 	/** How long the `after` wait took in a recorded run. Required on every waited stretch of a
 	 *  seekable file, because a seekable file must know every segment's length.
 	 *  @integer @minimum 0 */
-	waitedMs?: number;
+	waited?: number;
 	/** Hash of this stretch's narration text, the storyboard steps it spans, and the file's `inputs`. */
 	hash: LttHash;
 	basis: LttBasis;
@@ -248,7 +252,7 @@ export type LttSegment = LttSlideSegment | LttHoldSegment | LttStretchSegment;
 
 /** A spoken line that belongs to no slide: the greeting before slide 1, or the closing after the
  *  last slide (a deck's `greeting:` / `closing:`, lib/core/resolve-bookends.mjs). It is laid out
- *  exactly like a narrated slide: `holdMs`, its track, then `tailMs`. A player plays it at most
+ *  exactly like a narrated slide: `hold`, its track, then `tail`. A player plays it at most
  *  once per page load (spec/LTT-1.0.md §Bookends). */
 export interface LttBookend {
 	id: string;
@@ -258,11 +262,11 @@ export interface LttBookend {
 	basis: LttBasis;
 	/** The pause before the line. 0 on a greeting, which Play speaks at once; on a closing, the
 	 *  gap after the last slide. @integer @minimum 0 */
-	holdMs: number;
+	hold: number;
 	track: CaptionTrack;
 	/** The breath after the line's last cue. On a greeting, the gap before slide 1; 0 on a
 	 *  closing, after which the deck is over. @integer @minimum 0 */
-	tailMs: number;
+	tail: number;
 	audio?: LttAudio;
 }
 
@@ -288,6 +292,8 @@ export interface Ltt {
 	format: 'ltt';
 	/** `1.<minor>`. A writer writes `LTT_VERSION`; a 1.x reader reads any 1.y file. @pattern ^1\.[0-9]+$ */
 	version: string;
+	/** The unit of every time in the file. Absent: milliseconds. */
+	unit?: LttUnit;
 	source: LttSource;
 	inputs: LttInputs;
 	/** True when every segment's length is known, so the segments lay end to end on one timeline. */

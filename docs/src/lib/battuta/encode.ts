@@ -13,10 +13,10 @@
 // file carrying every field the JSON Schema defines, so a field added to the types and not taught
 // to `packTrack` fails it (guardrail G1).
 //
-//   PackedTrack = [durationMs, PackedCue[]]
-//   PackedCue   = [display, startMs, endMs - startMs, charOffset, PackedWord[], extra?]
+//   PackedTrack = [duration, PackedCue[]]
+//   PackedCue   = [display, start, end - start, charOffset, PackedWord[], extra?]
 //                  extra = { e?: endsParagraph, w?: weight }, present only when one is
-//   PackedWord  = [display, startMs - cue.startMs, endMs - cue.startMs, charOffset - cue.charOffset, extra?]
+//   PackedWord  = [display, start - cue.start, end - cue.start, charOffset - cue.charOffset, extra?]
 //                  extra = { s?: spoken, w?: weight }; `s` only when spoken differs from display
 //
 // Relative times are exact because every time in an LTT is an integer (validateLtt checks it), so
@@ -56,22 +56,22 @@ function packWord(w: Word, cue: Cue): PackedWord {
 	const extra: PackedWordExtra = {};
 	if (w.spoken !== w.display) extra.s = w.spoken;
 	if ('weight' in w) extra.w = w.weight;
-	const head: [string, number, number, number] = [w.display, w.startMs - cue.startMs, w.endMs - cue.startMs, w.charOffset - cue.charOffset];
+	const head: [string, number, number, number] = [w.display, w.start - cue.start, w.end - cue.start, w.charOffset - cue.charOffset];
 	return Object.keys(extra).length ? [...head, extra] : head;
 }
 
 /** A caption track → its packed tuples. */
 export function packTrack(track: CaptionTrack): PackedTrack {
 	return [
-		track.durationMs,
+		track.duration,
 		track.cues.map((cue): PackedCue => {
 			const extra: PackedCueExtra = {};
 			if ('endsParagraph' in cue) extra.e = cue.endsParagraph;
 			if ('weight' in cue) extra.w = cue.weight;
 			const head: [string, number, number, number, PackedWord[]] = [
 				cue.display,
-				cue.startMs,
-				cue.endMs - cue.startMs,
+				cue.start,
+				cue.end - cue.start,
 				cue.charOffset,
 				cue.words.map((w) => packWord(w, cue)),
 			];
@@ -86,19 +86,19 @@ export function packTrack(track: CaptionTrack): PackedTrack {
  *  may reference no module-scope binding — the word unpacking is written out here rather than
  *  called (test/unit/export/inlinable-kernels.test.js). */
 export function unpackTrack(packed: PackedTrack): CaptionTrack {
-	const durationMs = packed[0];
+	const duration = packed[0];
 	return {
 		cues: packed[1].map((p) => {
 			const extra = p[5];
 			// `words` is filled after the cue exists, because a word's times are relative to it.
-			const cue: Cue = { display: p[0], words: [], startMs: p[1], endMs: p[1] + p[2], charOffset: p[3] };
+			const cue: Cue = { display: p[0], words: [], start: p[1], end: p[1] + p[2], charOffset: p[3] };
 			cue.words = p[4].map((pw) => {
 				const wx = pw[4];
 				const w: Word = {
 					display: pw[0],
 					spoken: wx && 's' in wx ? (wx.s as string) : pw[0],
-					startMs: cue.startMs + pw[1],
-					endMs: cue.startMs + pw[2],
+					start: cue.start + pw[1],
+					end: cue.start + pw[2],
 					charOffset: cue.charOffset + pw[3],
 				};
 				if (wx && 'w' in wx) w.weight = wx.w;
@@ -108,7 +108,7 @@ export function unpackTrack(packed: PackedTrack): CaptionTrack {
 			if (extra && 'w' in extra) cue.weight = extra.w;
 			return cue;
 		}),
-		durationMs,
+		duration: duration,
 	};
 }
 

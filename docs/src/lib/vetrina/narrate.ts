@@ -124,7 +124,7 @@ export function findCueWord(plan: CaptionTrack | null | undefined, word: string)
 	for (let c = 0; c < plan.cues.length; c++) {
 		const words = plan.cues[c].words;
 		for (let w = 0; w < words.length; w++) {
-			if (normalizeCueWord(words[w].display) === match) return { cue: c, word: w, match, text: words[w].display, startMs: words[w].startMs, endMs: words[w].endMs };
+			if (normalizeCueWord(words[w].display) === match) return { cue: c, word: w, match, text: words[w].display, startMs: words[w].start, endMs: words[w].end };
 		}
 	}
 	return null;

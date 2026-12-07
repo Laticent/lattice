@@ -17,12 +17,12 @@
           "description": "The spoken expansion timing is computed on (e.g. \"four point two million dollars\").",
           "type": "string"
         },
-        "startMs": {
+        "start": {
           "type": "integer",
           "maximum": 9007199254740991,
           "minimum": 0
         },
-        "endMs": {
+        "end": {
           "type": "integer",
           "maximum": 9007199254740991,
           "minimum": 0
@@ -41,8 +41,8 @@
       "required": [
         "display",
         "spoken",
-        "startMs",
-        "endMs",
+        "start",
+        "end",
         "charOffset"
       ],
       "additionalProperties": false
@@ -61,12 +61,12 @@
             "$ref": "#/$defs/Word"
           }
         },
-        "startMs": {
+        "start": {
           "type": "integer",
           "maximum": 9007199254740991,
           "minimum": 0
         },
-        "endMs": {
+        "end": {
           "type": "integer",
           "maximum": 9007199254740991,
           "minimum": 0
@@ -89,8 +89,8 @@
       "required": [
         "display",
         "words",
-        "startMs",
-        "endMs",
+        "start",
+        "end",
         "charOffset"
       ],
       "additionalProperties": false
@@ -105,8 +105,8 @@
             "$ref": "#/$defs/Cue"
           }
         },
-        "durationMs": {
-          "description": "Total estimated duration (end of the last cue), ms.",
+        "duration": {
+          "description": "Total estimated duration (end of the last cue), in the file's unit.",
           "type": "integer",
           "maximum": 9007199254740991,
           "minimum": 0
@@ -114,9 +114,18 @@
       },
       "required": [
         "cues",
-        "durationMs"
+        "duration"
       ],
       "additionalProperties": false
+    },
+    "LttUnit": {
+      "description": "The unit every time in a file is written in: milliseconds, microseconds or nanoseconds. A file with no `unit` is in milliseconds (spec/LTT-1.0.md §The file).",
+      "type": "string",
+      "enum": [
+        "ms",
+        "us",
+        "ns"
+      ]
     },
     "LttHash": {
       "description": "A content hash, written `sha256:` and 64 lowercase hex digits.",
@@ -313,15 +322,16 @@
           "description": "Content hash of the clip bytes.",
           "$ref": "#/$defs/LttHash"
         },
-        "measuredMs": {
+        "measured": {
           "description": "The clip's decoded length, once a producer has decoded it.",
           "type": "integer",
           "maximum": 9007199254740991,
           "minimum": 0
         },
-        "leadMs": {
+        "lead": {
           "description": "Encoder-inserted leading silence. A player starts the clip this far in.",
-          "type": "number",
+          "type": "integer",
+          "maximum": 9007199254740991,
           "minimum": 0
         }
       },
@@ -391,7 +401,7 @@
         "basis": {
           "$ref": "#/$defs/LttBasis"
         },
-        "holdMs": {
+        "hold": {
           "description": "The hold on arrival. 0 on the first slide.",
           "type": "integer",
           "maximum": 9007199254740991,
@@ -400,8 +410,8 @@
         "track": {
           "$ref": "#/$defs/CaptionTrack"
         },
-        "tailMs": {
-          "description": "The breath the player holds after the slide's LAST cue, before it advances. The track ends at the end of its last cue, so this is the one part of a slide's length the track cannot say. A slide lasts `holdMs + track.durationMs + tailMs`.",
+        "tail": {
+          "description": "The breath the player holds after the slide's LAST cue, before it advances. The track ends at the end of its last cue, so this is the one part of a slide's length the track cannot say. A slide lasts `hold + track.duration + tail`.",
           "type": "integer",
           "maximum": 9007199254740991,
           "minimum": 0
@@ -422,9 +432,9 @@
         "at",
         "hash",
         "basis",
-        "holdMs",
+        "hold",
         "track",
-        "tailMs"
+        "tail"
       ]
     },
     "LttHoldSegment": {
@@ -440,7 +450,7 @@
         "at": {
           "$ref": "#/$defs/LttSlideAt"
         },
-        "holdMs": {
+        "hold": {
           "type": "integer",
           "maximum": 9007199254740991,
           "minimum": 0
@@ -450,7 +460,7 @@
         "id",
         "kind",
         "at",
-        "holdMs"
+        "hold"
       ]
     },
     "LttStretchSegment": {
@@ -470,7 +480,7 @@
           "description": "The wait before this stretch. Absent: it follows the previous segment at once.",
           "$ref": "#/$defs/LttAfter"
         },
-        "waitedMs": {
+        "waited": {
           "description": "How long the `after` wait took in a recorded run. Required on every waited stretch of a seekable file, because a seekable file must know every segment's length.",
           "type": "integer",
           "maximum": 9007199254740991,
@@ -561,7 +571,7 @@
       ]
     },
     "LttBookend": {
-      "description": "A spoken line that belongs to no slide: the greeting before slide 1, or the closing after the last slide (a deck's `greeting:` / `closing:`, lib/core/resolve-bookends.mjs). It is laid out exactly like a narrated slide: `holdMs`, its track, then `tailMs`. A player plays it at most once per page load (spec/LTT-1.0.md §Bookends).",
+      "description": "A spoken line that belongs to no slide: the greeting before slide 1, or the closing after the last slide (a deck's `greeting:` / `closing:`, lib/core/resolve-bookends.mjs). It is laid out exactly like a narrated slide: `hold`, its track, then `tail`. A player plays it at most once per page load (spec/LTT-1.0.md §Bookends).",
       "type": "object",
       "properties": {
         "id": {
@@ -577,7 +587,7 @@
         "basis": {
           "$ref": "#/$defs/LttBasis"
         },
-        "holdMs": {
+        "hold": {
           "description": "The pause before the line. 0 on a greeting, which Play speaks at once; on a closing, the gap after the last slide.",
           "type": "integer",
           "maximum": 9007199254740991,
@@ -586,7 +596,7 @@
         "track": {
           "$ref": "#/$defs/CaptionTrack"
         },
-        "tailMs": {
+        "tail": {
           "description": "The breath after the line's last cue. On a greeting, the gap before slide 1; 0 on a closing, after which the deck is over.",
           "type": "integer",
           "maximum": 9007199254740991,
@@ -601,9 +611,9 @@
         "kind",
         "hash",
         "basis",
-        "holdMs",
+        "hold",
         "track",
-        "tailMs"
+        "tail"
       ]
     },
     "LttGreeting": {
@@ -653,6 +663,10 @@
           "description": "`1.<minor>`. A writer writes `LTT_VERSION`; a 1.x reader reads any 1.y file.",
           "type": "string",
           "pattern": "^1\\.[0-9]+$"
+        },
+        "unit": {
+          "description": "The unit of every time in the file. Absent: milliseconds.",
+          "$ref": "#/$defs/LttUnit"
         },
         "source": {
           "$ref": "#/$defs/LttSource"

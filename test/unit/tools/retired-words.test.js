@@ -21,13 +21,13 @@ test('no retired word is left in the tree', () => {
 
 test('failing arm: each retired word is caught, in every spelling a doc would use', () => {
   // The words themselves are the input here, on purpose. retired-word-ok
-  for (const line of ['type auto on here', 'Auto-off ends it', 'see "Auto mode"', 'turbo on', 'the /turbo shortcut', 'Night mode', 'night desk', '/desk-night', 'desk:night', 'tools/night-eligible.mjs', 'good night', 'goodnight', 'afk']) { // retired-word-ok
+  for (const line of ['type auto on here', 'Auto-off ends it', 'see "Auto mode"', 'turbo on', 'the /turbo shortcut', 'Night mode', 'night desk', '/desk-night', 'desk:night', 'tools/night-eligible.mjs', 'good night', 'goodnight']) { // retired-word-ok
     assert.equal(rw.hitsIn(line).length > 0, true, line);
   }
 });
 
 test('ordinary words stay: nightly runs, auto-merge, automation, libjpeg-turbo, and a marked line', () => {
-  for (const line of ['the nightly golden bless', 'GitHub auto-merge', 'full automation', 'libjpeg-turbo', 'turbo.json', 'automatic', 'a night', 'tonight']) {
+  for (const line of ['the nightly golden bless', 'GitHub auto-merge', 'full automation', 'libjpeg-turbo', 'turbo.json', 'automatic', 'a night', 'tonight', 'afk']) {
     assert.deepEqual(rw.hitsIn(line), [], line);
   }
   assert.deepEqual(rw.hitsIn("assert('auto on') // retired-word-ok"), []); // retired-word-ok

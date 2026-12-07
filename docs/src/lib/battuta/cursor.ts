@@ -16,19 +16,19 @@ export interface Active {
 interface FlatWord {
   cueIndex: number;
   wordIndex: number;
-  startMs: number;
-  endMs: number;
+  start: number;
+  end: number;
 }
 
 export interface Cursor {
-  /** The active `{ cueIndex, wordIndex }` at `timeMs`, or null in a gap / out of range. */
-  at(timeMs: number): Active | null;
+  /** The active `{ cueIndex, wordIndex }` at `time`, or null in a gap / out of range. */
+  at(time: number): Active | null;
   /**
-   * Re-anchor one cue's words to the MEASURED audio span `[onsetMs, onsetMs+durationMs]`,
+   * Re-anchor one cue's words to the MEASURED audio span `[onset, onset+duration]`,
    * preserving the estimate's internal rhythm (§ the hybrid timing model). Called per
    * sentence as TTS reports it; mutates the cursor's own copy. Returns the cursor.
    */
-  align(cueIndex: number, onsetMs: number, durationMs: number): Cursor;
+  align(cueIndex: number, onset: number, duration: number): Cursor;
   /** The current (possibly re-anchored) timeline. */
   track(): CaptionTrack;
 }
@@ -45,7 +45,7 @@ export function makeCursor(input: CaptionTrack): Cursor {
   // try/catch — so a shared deck would silently lose its caption highlight rather than fail
   // loudly. Keep every reference in here local.
   const track: CaptionTrack = {
-    durationMs: input.durationMs,
+    duration: input.duration,
     cues: input.cues.map((c) => ({ ...c, words: c.words.map((w) => ({ ...w })) })),
   };
   let flat: FlatWord[] = [];
@@ -54,22 +54,22 @@ export function makeCursor(input: CaptionTrack): Cursor {
     flat = [];
     track.cues.forEach((cue, cueIndex) => {
       cue.words.forEach((w: Word, wordIndex) => {
-        flat.push({ cueIndex, wordIndex, startMs: w.startMs, endMs: w.endMs });
+        flat.push({ cueIndex, wordIndex, start: w.start, end: w.end });
       });
     });
   };
   reindex();
 
   const cursor: Cursor = {
-    at(timeMs) {
-      if (!flat.length || timeMs < flat[0].startMs) return null;
-      // Binary search for the last word whose startMs <= timeMs.
+    at(time) {
+      if (!flat.length || time < flat[0].start) return null;
+      // Binary search for the last word whose start <= time.
       let lo = 0;
       let hi = flat.length - 1;
       let idx = -1;
       while (lo <= hi) {
         const mid = (lo + hi) >> 1;
-        if (flat[mid].startMs <= timeMs) {
+        if (flat[mid].start <= time) {
           idx = mid;
           lo = mid + 1;
         } else {
@@ -80,20 +80,20 @@ export function makeCursor(input: CaptionTrack): Cursor {
       const w = flat[idx];
       // HOLD the current word through any trailing silence — a comma/sentence/paragraph gap — until
       // the NEXT word begins, instead of going dark. The binary search already guarantees
-      // `timeMs < flat[idx+1].startMs`, so returning `w` simply keeps the last-spoken word lit through
+      // `time < flat[idx+1].start`, so returning `w` simply keeps the last-spoken word lit through
       // the pause rather than resting the highlight on nothing (which reads as the highlight lagging,
       // worst at the deep paragraph beat). Only the FINAL word clears at its own end, so the highlight
       // doesn't stick past the end of the timeline (letting `onEnd` fire).
-      if (idx === flat.length - 1 && timeMs >= w.endMs) return null;
+      if (idx === flat.length - 1 && time >= w.end) return null;
       return { cueIndex: w.cueIndex, wordIndex: w.wordIndex };
     },
 
-    align(cueIndex, onsetMs, durationMs) {
+    align(cueIndex, onset, duration) {
       const cue = track.cues[cueIndex];
       if (!cue?.words.length) return cursor;
       // PRECONDITIONS. `align` takes numbers measured by a player — a decode that failed, a
       // clip that never loaded, a seek that ran backwards — and it used to accept all of them.
-      // `Math.max(0, durationMs)` clamps a negative but NOT a NaN, and each bad value corrupts
+      // `Math.max(0, duration)` clamps a negative but NOT a NaN, and each bad value corrupts
       // the timeline in a different, silent way:
       //
       //  · NaN duration      — every word's span becomes NaN, so the highlight dies, `onEnd`
@@ -103,7 +103,7 @@ export function makeCursor(input: CaptionTrack): Cursor {
       //  · zero duration     — REACHABLE, not theoretical: suono's stage computes
       //                        `(buffer.duration || 0) * 1000`, so a failed decode yields 0. The
       //                        cue collapses to a single point and drags the whole tail backwards.
-      //  · out-of-order onset — `at()` binary-searches `flat` assuming it is sorted by startMs.
+      //  · out-of-order onset — `at()` binary-searches `flat` assuming it is sorted by start.
       //                        Anchoring a later cue before an earlier one breaks that sort, and
       //                        `at()` then returns null at EVERY probe: the read-along goes
       //                        permanently dark, with no exception and no recovery.
@@ -116,38 +116,38 @@ export function makeCursor(input: CaptionTrack): Cursor {
       // Every reference here is local, for the reason `makeCursor`'s header gives: this source
       // is inlined into the exported player via `.toString()` and a module-scope binding would
       // be undefined there.
-      if (!Number.isFinite(onsetMs) || !Number.isFinite(durationMs)) return cursor;
-      if (durationMs <= 0 || onsetMs < 0) return cursor;
+      if (!Number.isFinite(onset) || !Number.isFinite(duration)) return cursor;
+      if (duration <= 0 || onset < 0) return cursor;
       // Overlapping the previous cue's END is normal (a clip can start before the last one's
       // trailing silence is over). Starting before the previous cue BEGINS is the sort-breaker.
-      if (cueIndex > 0 && onsetMs < track.cues[cueIndex - 1].startMs) return cursor;
-      const dur = durationMs;
-      const estStart = cue.startMs;
-      const estDur = Math.max(1, cue.endMs - cue.startMs);
-      const oldEnd = cue.endMs;
+      if (cueIndex > 0 && onset < track.cues[cueIndex - 1].start) return cursor;
+      const dur = duration;
+      const estStart = cue.start;
+      const estDur = Math.max(1, cue.end - cue.start);
+      const oldEnd = cue.end;
       const scale = dur / estDur;
       for (const w of cue.words) {
-        w.startMs = onsetMs + (w.startMs - estStart) * scale;
-        w.endMs = onsetMs + (w.endMs - estStart) * scale;
+        w.start = onset + (w.start - estStart) * scale;
+        w.end = onset + (w.end - estStart) * scale;
       }
-      cue.startMs = onsetMs;
-      cue.endMs = onsetMs + dur;
+      cue.start = onset;
+      cue.end = onset + dur;
 
       // Shift the still-estimated tail so the timeline stays monotonic: once this
       // cue's measured span is known, the following (un-anchored) cues follow it.
-      const delta = cue.endMs - oldEnd;
+      const delta = cue.end - oldEnd;
       if (delta !== 0) {
         for (let i = cueIndex + 1; i < track.cues.length; i++) {
           const c = track.cues[i];
-          c.startMs += delta;
-          c.endMs += delta;
+          c.start += delta;
+          c.end += delta;
           for (const w of c.words) {
-            w.startMs += delta;
-            w.endMs += delta;
+            w.start += delta;
+            w.end += delta;
           }
         }
       }
-      track.durationMs = track.cues.length ? track.cues[track.cues.length - 1].endMs : 0;
+      track.duration = track.cues.length ? track.cues[track.cues.length - 1].end : 0;
       reindex();
       return cursor;
     },

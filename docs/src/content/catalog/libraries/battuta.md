@@ -74,11 +74,11 @@ const ltt: Ltt = {
   inputs: { engine: 'sha256:…', pace: 'moderate' },
   seekable: true,
   segments: [{ id: 'd1', kind: 'slide', at: { slide: 1 }, hash: 'sha256:…', basis: 'estimate',
-               holdMs: 0, track: buildTrack('Revenue grew 18% to $4.2M.'), tailMs: 700 }],
+               hold: 0, track: buildTrack('Revenue grew 18% to $4.2M.'), tail: 700 }],
 };
 
 validateLtt(ltt);                  // [] when valid; plain sentences otherwise
-const line = timeline(ltt);        // { durationMs, segments: [{ id, startMs, lengthMs }] }
+const line = timeline(ltt);        // { duration, segments: [{ id, start, length }] }
 positionAt(ltt.segments[0], 1200); // { phase: 'cue', cueIndex, wordIndex, … }
 const small = pack(ltt);           // for embedding; unpack(small) gives the file back
 ```

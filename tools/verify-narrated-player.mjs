@@ -77,7 +77,7 @@ function said(text, audio = []) {
   const clips = track.cues.map((c, k) => {
     const a = audio[k];
     if (!a) return null;
-    const uri = typeof a === 'string' ? a : wavDataUri(Math.max(200, c.endMs - c.startMs));
+    const uri = typeof a === 'string' ? a : wavDataUri(Math.max(200, c.end - c.start));
     return { audio: uri, clip: clipHash(uri) };
   });
   return { text, track, clips };
@@ -397,7 +397,7 @@ await variant('captions-only', captionsOnly, async (p) => {
   const arrivals = await p.evaluate(() => window.__arrivals);
   // The player advances FIRST and then holds, so slide n+1 arrives the moment slide n's segment
   // ends, which is where timeline() starts slide n+1 (its hold is the head of its own segment).
-  const expected = plan.segments.slice(1).map((s) => Math.round(s.startMs));
+  const expected = plan.segments.slice(1).map((s) => Math.round(s.start));
   const drift = arrivals.slice(0, 2).map((a, i) => Math.round(a - expected[i]));
   // Timers only ever fire LATE, by a few ms each; this deck arms ~8 of them before slide 3.
   check('captions-only: each slide arrives when the LTT timeline says', drift.every((d) => d >= -5 && d < 120), `expected ${expected.slice(0, 2).join(', ')} ms, arrived ${arrivals.slice(0, 2).map(Math.round).join(', ')} ms (drift ${drift.join(', ')} ms)`);
@@ -408,7 +408,7 @@ await variant('captions-only', captionsOnly, async (p) => {
 // crawl to the clip it got (cursor.align) and advance when the clip ENDS (rule 3), not when the
 // estimate says. So these clips run 1.3x and 0.7x their estimate and each carries a 46 ms encoder
 // lead (rule 7). The expected arrivals are timeline() over the file's own LTT with each clip's real
-// length filled in as measuredMs — what a producer that decoded the clips would have written.
+// length filled in as `measured` — what a producer that decoded the clips would have written.
 {
   const factors = [1.3, 0.7, 1.3];
   const LEAD = 46;
@@ -420,7 +420,7 @@ await variant('captions-only', captionsOnly, async (p) => {
       return {
         ...sl,
         clips: sl.track.cues.map((c, k) => {
-          const ms = Math.round(Math.max(200, c.endMs - c.startMs) * factors[(i + k) % factors.length]) + LEAD;
+          const ms = Math.round(Math.max(200, c.end - c.start) * factors[(i + k) % factors.length]) + LEAD;
           lengths.push({ i, k, ms });
           const uri = wavDataUri(ms);
           return { audio: uri, clip: clipHash(uri), leadMs: LEAD };
@@ -433,7 +433,7 @@ await variant('captions-only', captionsOnly, async (p) => {
     const ltt = unpack(structuredClone(packed)); // unpack copies shallowly: keep `packed` estimate-only
     for (const { i, k, ms } of lengths) {
       const clip = ltt.segments[i].audio.clips.find((c) => c.cue === k);
-      clip.measuredMs = ms;
+      clip.measured = ms;
     }
     const plan = timeline(ltt);
     await p.evaluate(() => {
@@ -451,7 +451,7 @@ await variant('captions-only', captionsOnly, async (p) => {
     await p.click('#lp-play');
     await p.waitForFunction(() => window.__arrivals.length >= 2, null, { timeout: 30000 });
     const arrivals = await p.evaluate(() => window.__arrivals);
-    const expected = plan.segments.slice(1, 3).map((s) => Math.round(s.startMs));
+    const expected = plan.segments.slice(1, 3).map((s) => Math.round(s.start));
     const drift = arrivals.slice(0, 2).map((a, n) => Math.round(a - expected[n]));
     // THE DRIFT BUDGET IS PER CLIP, and it is measured, not guessed. Chromium fires a media
     // element's `ended` 90–110 ms after the audio content stops (1,000 ms of speech: \`playing\` at
@@ -460,9 +460,9 @@ await variant('captions-only', captionsOnly, async (p) => {
     // Slide 2 arrives after two clips and slide 3 after three.
     const clipsBefore = [2, 3];
     const PER_CLIP = 130;
-    check('measured-clips: the deck advances on the clips\' REAL ends, where timeline() puts them with measuredMs', drift.every((d, n) => d >= -20 && d < clipsBefore[n] * PER_CLIP), `expected ${expected.join(', ')} ms, arrived ${arrivals.slice(0, 2).map(Math.round).join(', ')} ms (drift ${drift.join(', ')} ms, budget ${clipsBefore.map((c) => c * PER_CLIP).join(', ')} ms: ~100 ms of \`ended\` latency per clip)`);
+    check('measured-clips: the deck advances on the clips\' REAL ends, where timeline() puts them with measured', drift.every((d, n) => d >= -20 && d < clipsBefore[n] * PER_CLIP), `expected ${expected.join(', ')} ms, arrived ${arrivals.slice(0, 2).map(Math.round).join(', ')} ms (drift ${drift.join(', ')} ms, budget ${clipsBefore.map((c) => c * PER_CLIP).join(', ')} ms: ~100 ms of \`ended\` latency per clip)`);
     // The estimate-only timeline would be off by the clips' length error — show that it is.
-    const estimated = timeline(unpack(structuredClone(packed))).segments.slice(1, 3).map((s) => Math.round(s.startMs));
+    const estimated = timeline(unpack(structuredClone(packed))).segments.slice(1, 3).map((s) => Math.round(s.start));
     check('measured-clips: and NOT where the estimate-only timeline puts them', Math.abs(arrivals[0] - estimated[0]) > 300, `estimate says ${estimated.join(', ')} ms`);
   });
 }

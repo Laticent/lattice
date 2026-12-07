@@ -205,8 +205,8 @@ describe('phrase-final lengthening — the pre-boundary word ends later', () => 
 		const t = buildTrack('go go. go go', {});
 		const finalWord = t.cues[0].words[1]; // "go." — before the sentence boundary
 		const midWord = t.cues[1].words[0]; // "go" — no boundary
-		const finalDur = finalWord.endMs - finalWord.startMs;
-		const midDur = midWord.endMs - midWord.startMs;
+		const finalDur = finalWord.end - finalWord.start;
+		const midDur = midWord.end - midWord.start;
 		expect(finalDur - midDur).toBe(FINAL_LENGTHEN_MS);
 	});
 });

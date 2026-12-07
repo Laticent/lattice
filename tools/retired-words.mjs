@@ -26,7 +26,7 @@ export const RETIRED = [
   { re: /\bauto[ -]mode\b/i, now: "the owner's typed merge #N" },
   { re: /(?<![\w-])turbo\b(?![-.]\w)/i, now: 'nothing: pace is the usage target (phase 2)' },
   { re: /\bnight[ -](?:mode|desk)\b|\bdesk[-:]night\b|\bnight-eligible\b/i, now: "the owner's typed merge #N" },
-  { re: /\bgood ?night\b|\bafk\b/i, now: 'nothing: the flow already runs while the owner sleeps' },
+  { re: /\bgood ?night\b/i, now: "afk: the owner's standing merge of VERY HIGH PRs (engineering/workflow/merging.md §Merging)" },
 ];
 /** Where a retired word may not appear. */
 export const SCOPE = ['.claude/', 'CLAUDE.md', 'AGENTS.md', 'engineering/', 'tools/', 'test/unit/tools/', 'test/fixtures/', '.github/', 'docs/route-budget.d/'];

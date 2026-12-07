@@ -1076,7 +1076,7 @@ function scheduleVizScan(getDoc: () => Document | null | undefined): void {
 // silently served a stale sheet — and serving the wrong 640KB of CSS is a worse failure than a
 // cache miss. The retained strings are the ones `theme-fetch` already holds, so keeping them
 // here costs a reference, not a copy.
-const sheetCache = new Map<string, { url: string; css: string }>();
+const sheetCache = new Map<string, { url: string; ident: string }>();
 /** Enough for the working set a Studio session actually has — a theme, its dark twin, and a
  *  couple mid-edit — without holding blobs for sheets nothing is pointing at any more. */
 const SHEET_CACHE_MAX = 6;
@@ -1125,6 +1125,74 @@ function absolutizeUrls(css: string, base: string = typeof document !== 'undefin
 export const __absolutizeUrlsForTest = absolutizeUrls;
 
 /**
+ * THE MODE RULE: the one rule a dark palette adds to its light twin, as the engine scopes `:root`.
+ *
+ * Every `themes/*-dark` is `@import '<base>'; :root { color-scheme: dark; }`, so the Studio's mode button, which
+ * renders `<palette>-dark`, gets back the same ~1.5 MB sheet plus this one rule (and two more blank lines). Shared
+ * whole, that new sheet is a new url, and the frame re-parsed all of it: 252 ms a toggle at 4x CPU, against 38 ms
+ * when the theme was an inline swap (docs/scripts/frame-bench.mjs, 2026-12-06). Split, the sheet is the light
+ * twin's, already loaded, and the rule rides in `<style id="lattice-sheet-mode">` right after the sheet link.
+ *
+ * WHY THE CASCADE IS UNCHANGED. The rule's only declaration is `color-scheme`, so it competes with nothing else.
+ * It moves from its place in the sheet to just after the sheet, past only text with no `color-scheme` in it (the
+ * engine's geometry block). So it is split only when it sits at the top level (not inside an at-rule) and no
+ * `color-scheme` follows it; otherwise the sheet is shared whole, as before.
+ */
+const MODE_RULE = /article\.lattice > :where\(section\):not\(\[\\20 root\]\)\s*\{\s*color-scheme\s*:\s*dark\s*;?\s*\}/g;
+
+type SplitSheet = { sheet: string; mode: string; ident: string };
+const splitMemo = new Map<string, SplitSheet>();
+
+/** Brace depth at `at`, skipping comments and strings; -1 inside a comment. */
+function depthAt(css: string, at: number): number {
+	let depth = 0;
+	for (let i = 0; i < at; i++) {
+		const c = css.charCodeAt(i);
+		if (c === 47 && css.charCodeAt(i + 1) === 42) {
+			const end = css.indexOf('*/', i + 2);
+			if (end < 0 || end >= at) return -1;
+			i = end + 1;
+		} else if (c === 34 || c === 39) {
+			for (i++; i < at && css.charCodeAt(i) !== c; i++) if (css.charCodeAt(i) === 92) i++;
+		} else if (c === 123) depth++;
+		else if (c === 125) depth--;
+	}
+	return depth;
+}
+
+/** The mode rule's span in `css` where it may be split out, or null. */
+function modeRuleSpan(css: string): [number, number] | null {
+	let last: RegExpExecArray | null = null;
+	for (const m of css.matchAll(MODE_RULE)) last = m;
+	if (!last) return null;
+	const end = last.index + last[0].length;
+	if (css.includes('color-scheme', end) || depthAt(css, last.index) !== 0) return null;
+	return [last.index, end];
+}
+
+function withoutModeRule(css: string): string {
+	const span = modeRuleSpan(css);
+	return span ? css.slice(0, span[0]) + css.slice(span[1]) : css;
+}
+
+/**
+ * `css` as the shared sheet (`sheet`), the mode element's text (`mode`), and the sheet's identity (`ident`): the
+ * sheet with each run of blank lines read as one newline, which is what a dark twin adds. A run after a backslash is
+ * left alone, since a backslash-newline inside a string is a line continuation. Memoized: the engine hands back the
+ * same composed string render after render, and this reads all of it.
+ */
+export function splitModeRule(css: string): SplitSheet {
+	const hit = splitMemo.get(css);
+	if (hit) return hit;
+	const span = modeRuleSpan(css);
+	const sheet = span ? css.slice(0, span[0]) + css.slice(span[1]) : css;
+	const split = { sheet, mode: span ? css.slice(span[0], span[1]) : '', ident: sheet.replace(/(?<!\\)\n{2,}/g, '\n') };
+	splitMemo.set(css, split);
+	while (splitMemo.size > SHEET_CACHE_MAX) splitMemo.delete(splitMemo.keys().next().value as string);
+	return split;
+}
+
+/**
  * A URL serving `css`, shared with every other frame that wants the same bytes — or `null`
  * where object URLs are unavailable, in which case the caller inlines as before.
  *
@@ -1134,11 +1202,14 @@ export const __absolutizeUrlsForTest = absolutizeUrls;
 function sharedSheetHref(css: string, preparedAbsoluteCss?: string): string | null {
 	if (!css) return null;
 	if (typeof Blob !== 'function' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return null;
-	const key = `${css.length}:${hashString(css)}`;
+	// Keyed and compared on the sheet's identity (`splitModeRule`), so a palette and its dark twin, which differ only
+	// in the rule the mode element carries and in blank lines, share one url: a mode toggle then swaps no sheet.
+	const { sheet, ident } = splitModeRule(css);
+	const key = `${ident.length}:${hashString(ident)}`;
 	const hit = sheetCache.get(key);
 	if (hit) {
 		// Compare the BYTES, never just the key — a collision here serves another theme's sheet.
-		if (hit.css === css) {
+		if (hit.ident === ident) {
 			sheetCache.delete(key); // re-insert at the tail: this is the most recently wanted sheet
 			sheetCache.set(key, hit);
 			return hit.url;
@@ -1147,8 +1218,8 @@ function sharedSheetHref(css: string, preparedAbsoluteCss?: string): string | nu
 		URL.revokeObjectURL(hit.url);
 	}
 	try {
-		const url = URL.createObjectURL(new Blob([preparedAbsoluteCss ?? absolutizeUrls(css)], { type: 'text/css' }));
-		sheetCache.set(key, { url, css });
+		const url = URL.createObjectURL(new Blob([preparedAbsoluteCss === undefined ? absolutizeUrls(sheet) : withoutModeRule(preparedAbsoluteCss)], { type: 'text/css' }));
+		sheetCache.set(key, { url, ident });
 		while (sheetCache.size > SHEET_CACHE_MAX) {
 			const oldest = sheetCache.keys().next().value as string | undefined;
 			if (oldest === undefined) break;
@@ -1262,6 +1333,16 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 	// The default deck's build-composed sheet (preview-sheet.ts) is reached by dynamic import, which keeps it
 	// off every page that never shows a focused default deck; in the Studio, studio-boot.ts already loaded it.
 	const sheetModule = () => import('../lib/preview-sheet');
+	// THE PRECOMPOSED RENDERER, built by the first render that takes the sheet path and reused by every render after.
+	// While the engine keeps accepting the sheet, neither theme is ever registered, so EVERY render of a default deck
+	// takes this path, not only the first. Re-issuing the dynamic import and building a new renderer per render made
+	// each one wait before the engine started: 20 to 60 ms per rail click at 4x CPU, against a 6 ms engine render,
+	// measured with timing probes (studio-preview-perf.spec.ts, prose deck navigation; the regression bisected to
+	// PR #3645). What the first render captures is fixed by the `primary` gate (Cuoio, light, no saved theme, so
+	// `ensureTheme` is `themes.ensure('cuoio', 'light')`), and the engine is the page's one LatticePlayground.
+	let preparedRenderer:
+		| Promise<((source: string, o: Parameters<typeof renderMarkdown>[3]) => Promise<Awaited<ReturnType<typeof renderMarkdown>> & { absoluteCss?: string }>) | undefined>
+		| undefined;
 
 	// Teardown bookkeeping — everything THIS renderer instance creates that would
 	// otherwise outlive it: the per-host ResizeObservers, the hosts it registered
@@ -1406,7 +1487,11 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 	 */
 	function styleMarkup(css: string, mode: 'light' | 'dark', geom: Geom, extraCss: string, sheetUrl: string | null): string {
 		const frame = '<style id="lattice-frame">' + styleElementText(frameStyleContent(mode, geom)) + '</style>';
-		const sheet = sheetUrl ? '<link id="lattice-sheet" rel="stylesheet" href="' + sheetUrl + '">' : '<style id="lattice-sheet">' + styleElementText(css) + '</style>';
+		// The mode element sits right after the link, where the rule it carries stood in the cascade (`splitModeRule`).
+		// Inline, the sheet keeps the rule and the element is empty; the restyle path finds it by id either way.
+		const sheet = sheetUrl
+			? '<link id="lattice-sheet" rel="stylesheet" href="' + sheetUrl + '"><style id="lattice-sheet-mode">' + styleElementText(splitModeRule(css).mode) + '</style>'
+			: '<style id="lattice-sheet">' + styleElementText(css) + '</style><style id="lattice-sheet-mode"></style>';
 		// Keeps the id the RESTYLE path and single-slide-render.cache-keys.test.ts already know.
 		const author = '<style id="lattice-theme">' + styleElementText(authorStyleContent(extraCss)) + '</style>';
 		return frame + sheet + author;
@@ -2017,7 +2102,9 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				})
 			: themes.ensure(palette, mode);
 		const preparedReady = primary
-			? sheetModule().then((m) => m.previewRenderer(themeBase, (src: string, o: Parameters<typeof renderMarkdown>[3]) => renderMarkdown(PG, src, palette, o), ensureTheme)).catch(() => undefined)
+			? (preparedRenderer ??= sheetModule()
+					.then((m) => m.previewRenderer(themeBase, (src: string, o: Parameters<typeof renderMarkdown>[3]) => renderMarkdown(PG, src, palette, o), ensureTheme))
+					.catch(() => undefined))
 			: undefined;
 		return Promise.all([primary ? undefined : ensureTheme(), facesReady, preparedReady])
 			.then(async ([, , prepared]) => {
@@ -2781,6 +2868,9 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 						const inlineSheet = doc.getElementById('lattice-sheet');
 						if (inlineSheet) inlineSheet.textContent = styleElementText(out.css);
 					}
+					// The mode rule the shared sheet leaves out (`splitModeRule`): a light/dark toggle lands here, not in a new sheet.
+					const modeEl = doc.getElementById('lattice-sheet-mode');
+					if (modeEl) modeEl.textContent = styleElementText(nextSheet ? splitModeRule(out.css).mode : '');
 					themeStyleEl.textContent = styleElementText(authorStyleContent(extraCss));
 					const inPlace = swapKind();
 					if (patchSlideBody(live, safe, inPlace)) {

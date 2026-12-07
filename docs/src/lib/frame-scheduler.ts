@@ -13,7 +13,9 @@
 // OR one that simply TOOK too long (a big-deck O(N) `__latticeFit` reflow, a fat/math slide)
 // — coalesces on a short trailing timer so it can't strobe / storm. An in-flight guard
 // applies backpressure (never overlap two renders on the one iframe); a watchdog clears the
-// guard if a render never settles (a hung engine/theme load) so edits can't wedge.
+// guard if a render never settles (a hung engine/theme load) so edits can't wedge. A frame that
+// never comes (a hidden tab, a starved machine) cannot wedge it either: a queued render commits on
+// a timer after RAF_BACKSTOP_MS if its frame has not fired by then.
 //
 // API: schedule() (frame-aligned, coalesced — the edit path); flush() (render NOW, still
 // backpressured — a host's first paint / eager one-shot that must not wait for a frame);
@@ -44,7 +46,7 @@ export type FrameSchedulerOptions = {
 	heavyRenderMs?: number;
 	/** Backstop (ms) to clear a stuck in-flight guard if a render never settles. Default 4000. */
 	watchdogMs?: number;
-	/** Told each decision (schedule, the frame or timer it picked, commit, settle, watchdog) in a few words. The Studio's live preview passes its trace (DeckPreview.tsx `previewTrace`); every other host passes nothing. */
+	/** Told each decision (schedule, the frame or timer it picked, the frame backstop, commit, settle, watchdog) in a few words. The Studio's live preview passes its trace (DeckPreview.tsx `previewTrace`); every other host passes nothing. */
 	trace?: (e: string) => void;
 };
 
@@ -60,6 +62,10 @@ export type FrameScheduler = {
 	/** Cancel a pending frame/timer (deck swap supersede, teardown). Does not abort an in-flight render. */
 	cancel: () => void;
 };
+
+/** How long a queued render waits for its animation frame before a timer commits it instead. Far past a frame on any
+ *  machine that is painting (16 ms; about 100 ms on a loaded CI runner), so it fires only when frames have stopped. */
+export const RAF_BACKSTOP_MS = 250;
 
 export function createFrameScheduler({ render, heavyCoalesceMs = 120, heavyRenderMs = 50, watchdogMs = 4000, trace = () => {} }: FrameSchedulerOptions): FrameScheduler {
 	let raf = 0;
@@ -90,8 +96,22 @@ export function createFrameScheduler({ render, heavyCoalesceMs = 120, heavyRende
 			raf = requestAnimationFrame(() => {
 				trace('raf:fired');
 				raf = 0;
+				window.clearTimeout(timer);
+				timer = 0;
 				commit();
 			});
+			// THE FRAME MAY NEVER COME. Every engine pauses requestAnimationFrame in a hidden tab, WebKit also for a page it
+			// treats as occluded, and a loaded machine can starve it, and nothing else would commit this render: the preview kept the last slide
+			// it drew while the author's edit sat queued (draw-frame-preview.spec.ts:119 lost an edit that way, or in a way
+			// that looks just like it, in nightly 47657741151). The backstop shares `timer`, so a schedule meanwhile still
+			// dedups, and whichever of the two fires first cancels the other.
+			timer = window.setTimeout(() => {
+				trace('backstop:fired');
+				timer = 0;
+				if (raf) cancelAnimationFrame(raf);
+				raf = 0;
+				commit();
+			}, RAF_BACKSTOP_MS);
 		}
 	};
 

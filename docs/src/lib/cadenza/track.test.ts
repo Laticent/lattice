@@ -26,16 +26,16 @@ describe('buildTrack', () => {
   it('times are monotonic non-decreasing and non-overlapping within a cue', () => {
     const t = buildTrack(NOTE);
     for (const cue of t.cues) {
-      let prevEnd = cue.startMs;
+      let prevEnd = cue.start;
       for (const w of cue.words) {
-        expect(w.startMs).toBeGreaterThanOrEqual(prevEnd);
-        expect(w.endMs).toBeGreaterThan(w.startMs);
-        prevEnd = w.endMs;
+        expect(w.start).toBeGreaterThanOrEqual(prevEnd);
+        expect(w.end).toBeGreaterThan(w.start);
+        prevEnd = w.end;
       }
     }
     // Cues advance in time.
-    expect(t.cues[1].startMs).toBeGreaterThanOrEqual(t.cues[0].endMs);
-    expect(t.durationMs).toBe(t.cues[1].endMs);
+    expect(t.cues[1].start).toBeGreaterThanOrEqual(t.cues[0].end);
+    expect(t.duration).toBe(t.cues[1].end);
   });
 
   it('gives $4.2M a longer dwell than a short word (spoken-length weighting)', () => {
@@ -43,7 +43,7 @@ describe('buildTrack', () => {
     const dwell = (glyph: string) => {
       const w = t.cues[0].words.find((x) => x.display === glyph);
       expect(w).toBeDefined();
-      return w ? w.endMs - w.startMs : 0;
+      return w ? w.end - w.start : 0;
     };
     expect(dwell('$4.2M.')).toBeGreaterThan(dwell('to'));
   });
@@ -56,12 +56,12 @@ describe('buildTrack', () => {
 
   it('is deterministic and handles empty input', () => {
     expect(buildTrack(NOTE)).toEqual(buildTrack(NOTE));
-    expect(buildTrack('')).toEqual({ cues: [], durationMs: 0 });
+    expect(buildTrack('')).toEqual({ cues: [], duration: 0 });
   });
 
   it('scales with pace (fast is quicker than slow)', () => {
-    expect(buildTrack(NOTE, { pace: 'fast' }).durationMs).toBeLessThan(
-      buildTrack(NOTE, { pace: 'slow' }).durationMs,
+    expect(buildTrack(NOTE, { pace: 'fast' }).duration).toBeLessThan(
+      buildTrack(NOTE, { pace: 'slow' }).duration,
     );
   });
 
@@ -72,7 +72,7 @@ describe('buildTrack', () => {
     const cue0 = t.cues[0];
     const lastWord = cue0.words[cue0.words.length - 1]; // "$4.2M."
     expect(pauseAfter(lastWord.display)).toBeGreaterThan(0); // sentence terminator
-    expect(cue0.endMs).toBe(lastWord.endMs + clipTrailingMs(lastWord.display));
+    expect(cue0.end).toBe(lastWord.end + clipTrailingMs(lastWord.display));
   });
 
   it('leaves the inter-cue gap equal to the audio BREATH (the pause, minus the clip silence)', () => {
@@ -80,7 +80,7 @@ describe('buildTrack', () => {
     // is the breath between clips — which must equal voice-model's own SENTENCE_PAUSE_MS so the
     // silent estimate and the clocked player space sentences identically.
     const t = buildTrack(NOTE);
-    const gap = t.cues[1].startMs - t.cues[0].endMs;
+    const gap = t.cues[1].start - t.cues[0].end;
     const lastDisplay = t.cues[0].words[t.cues[0].words.length - 1].display; // "$4.2M." → '.'
     expect(gap).toBe(pauseAfter(lastDisplay) - clipTrailingMs(lastDisplay));
     expect(gap).toBe(SENTENCE_PAUSE_MS['.']);
@@ -98,13 +98,13 @@ describe('buildTrack', () => {
 
     const lastDisplay = para.cues[0].words[para.cues[0].words.length - 1].display; // "plan."
     // Cue END (clip's own trailing silence) is identical — the paragraph adds no phonemes.
-    expect(para.cues[0].endMs).toBe(flat.cues[0].endMs);
+    expect(para.cues[0].end).toBe(flat.cues[0].end);
     // The GAP before the next cue is the full paragraph pause minus the clip silence.
-    const paraGap = para.cues[1].startMs - para.cues[0].endMs;
+    const paraGap = para.cues[1].start - para.cues[0].end;
     expect(paraGap).toBe(PARAGRAPH_PAUSE_MS - clipTrailingMs(lastDisplay));
     // Deeper than the ordinary sentence gap, and it pushes the second cue later.
-    expect(paraGap).toBeGreaterThan(flat.cues[1].startMs - flat.cues[0].endMs);
-    expect(para.cues[1].startMs).toBeGreaterThan(flat.cues[1].startMs);
+    expect(paraGap).toBeGreaterThan(flat.cues[1].start - flat.cues[0].end);
+    expect(para.cues[1].start).toBeGreaterThan(flat.cues[1].start);
   });
 
   it('derives the paragraph gap from the ACTUAL terminator (ellipsis boundary differs from period)', () => {
@@ -113,7 +113,7 @@ describe('buildTrack', () => {
     // (pause 650) therefore gets a different — and self-consistent — gap than a "." one.
     const dots = buildTrack('Chapter one.\n\nChapter two.');
     const ellip = buildTrack('To be continued…\n\nChapter two.');
-    const gap = (t: ReturnType<typeof buildTrack>) => t.cues[1].startMs - t.cues[0].endMs;
+    const gap = (t: ReturnType<typeof buildTrack>) => t.cues[1].start - t.cues[0].end;
     expect(gap(dots)).toBe(interCueGapMs('one.', true));
     expect(gap(ellip)).toBe(interCueGapMs('continued…', true));
     expect(gap(ellip)).not.toBe(gap(dots)); // the two terminators yield genuinely different gaps
@@ -169,13 +169,13 @@ describe('buildTrack + emphasis', () => {
   it('pushes the NEXT cue out by exactly the hold — the beat is real, and it is at the seam', () => {
     const plain = buildTrack(NOTE);
     const weighted = buildTrack(NOTE, { emphasis: [VALUE_SPAN] });
-    expect(weighted.cues[1].startMs - plain.cues[1].startMs).toBe(EMPHASIS_HOLD_MS);
+    expect(weighted.cues[1].start - plain.cues[1].start).toBe(EMPHASIS_HOLD_MS);
     // and the emphasized cue itself is NOT stretched — the silence lands after it, not inside it,
     // because the TTS clip for that sentence contains no such pause.
-    expect(weighted.cues[0].endMs).toBe(plain.cues[0].endMs);
-    expect(weighted.cues[0].startMs).toBe(plain.cues[0].startMs);
+    expect(weighted.cues[0].end).toBe(plain.cues[0].end);
+    expect(weighted.cues[0].start).toBe(plain.cues[0].start);
     for (let i = 0; i < plain.cues[0].words.length; i++) {
-      expect(weighted.cues[0].words[i].endMs).toBe(plain.cues[0].words[i].endMs);
+      expect(weighted.cues[0].words[i].end).toBe(plain.cues[0].words[i].end);
     }
   });
 
@@ -185,7 +185,7 @@ describe('buildTrack + emphasis', () => {
     const t = buildTrack(NOTE, { emphasis: [VALUE_SPAN] });
     const cue0 = t.cues[0];
     const last = cue0.words[cue0.words.length - 1];
-    expect(t.cues[1].startMs - cue0.endMs).toBe(interCueGapMs(last.display, !!cue0.endsParagraph, cue0.weight));
+    expect(t.cues[1].start - cue0.end).toBe(interCueGapMs(last.display, !!cue0.endsParagraph, cue0.weight));
   });
 
   it('counts a word that STRADDLES the span edge — a listener hears the whole phrase', () => {
@@ -223,12 +223,12 @@ describe('buildTrack + emphasis', () => {
     const plain = buildTrack(NOTE);
     const huge = buildTrack(NOTE, { emphasis: [{ ...VALUE_SPAN, weight: 99 }] });
     const ceiling = MAX_EMPHASIS_STEPS * EMPHASIS_HOLD_MS;
-    expect(huge.cues[1].startMs - plain.cues[1].startMs).toBe(ceiling);
+    expect(huge.cues[1].start - plain.cues[1].start).toBe(ceiling);
     expect(emphasisHoldMs(99)).toBe(ceiling);
   });
 
   it('does not extend the track when the LAST cue is emphasized — the slide beat already pays', () => {
-    // durationMs is the last cue's end and the hold lives in the gap AFTER a cue, so emphasis on a
+    // `duration` is the last cue's end and the hold lives in the gap AFTER a cue, so emphasis on a
     // slide's final sentence is a no-op HERE. That is correct, not a gap: a slide's last cue is
     // already followed by SLIDE_PAUSE_MS (1400 ms), the longest beat in the ladder, and charging
     // another 250 on top would be paying twice for the same silence — the double-charge the
@@ -239,7 +239,7 @@ describe('buildTrack + emphasis', () => {
     const plain = buildTrack(NOTE);
     const t = buildTrack(NOTE, { emphasis: [{ start: 45, end: 51, weight: 2 }] }); // 'points' in cue 1
     expect(t.cues[1].weight).toBe(2);
-    expect(t.durationMs).toBe(plain.durationMs);
+    expect(t.duration).toBe(plain.duration);
   });
 });
 
@@ -268,7 +268,7 @@ describe('buildTrack + a MULTI-CUE emphasized passage', () => {
   it('adds exactly ONE hold to the whole passage, not one per sentence', () => {
     const plain = buildTrack(PASSAGE);
     const held = buildTrack(PASSAGE, { emphasis: [WHOLE] });
-    expect(held.durationMs - plain.durationMs).toBe(EMPHASIS_HOLD_MS);
+    expect(held.duration - plain.duration).toBe(EMPHASIS_HOLD_MS);
   });
 
   it('gives two separate passages a beat each', () => {
