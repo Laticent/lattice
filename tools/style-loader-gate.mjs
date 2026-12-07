@@ -165,6 +165,7 @@ async function gateDeck(browser, deck) {
   r.liveDiff = live.differing;
   r.liveStructural = live.structural;
   r.liveNoisy = live.noisy;
+  r.liveWhere = live.where;
   Object.assign(r, {
     ok: true,
     fullCssBytes: full.css.length,
@@ -194,7 +195,7 @@ const worker = async () => {
     }
     results.push(r);
     const g = r.gate ? Object.values(r.gate).reduce((a, x) => a + x.differing, 0) : '-';
-    console.error(`[${results.length}/${decks.length}] ${r.deck} ${r.ok ? `gate-diff ${g} live-diff ${r.liveDiff}/${r.liveElements}${r.liveStructural?.length ? ` (${r.liveStructural.join('; ')})` : ''}${r.liveNoisy?.length ? ` [noise: ${r.liveNoisy.join('; ')}]` : ''}  styles ${(r.modFetchGz / 1024).toFixed(0)}/${(r.fullFetchGz / 1024).toFixed(0)} KB gz` : `SKIP ${r.error}`}`);
+    console.error(`[${results.length}/${decks.length}] ${r.deck} ${r.ok ? `gate-diff ${g} live-diff ${r.liveDiff}/${r.liveElements}${r.liveStructural?.length ? ` (${r.liveStructural.join('; ')})` : ''}${r.liveNoisy?.length ? ` [noise: ${r.liveNoisy.join('; ')}]` : ''}${Object.keys(r.liveWhere || {}).length ? ` {${Object.entries(r.liveWhere).map(([g, n]) => `${g}: ${n}`).join(', ')}}` : ''}  styles ${(r.modFetchGz / 1024).toFixed(0)}/${(r.fullFetchGz / 1024).toFixed(0)} KB gz` : `SKIP ${r.error}`}`);
   }
 };
 await Promise.all(Array.from({ length: jobs }, worker));

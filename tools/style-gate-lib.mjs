@@ -87,12 +87,15 @@ export function compareLive(a, a2, b) {
   const slideOf = (g) => g.replace(/^(slide \d+).*$/, '$1');
   const skip = new Set([...noisy, ...changed, ...[...noisy, ...changed].map(slideOf)]);
   let differing = 0;
+  const where = {};
   for (const [g, ks] of A.groups) {
     if (skip.has(g)) continue;
-    for (const k of ks) if (A2.byKey.get(k) === A.byKey.get(k) && B.byKey.get(k) !== A.byKey.get(k)) differing++;
+    for (const k of ks) {
+      if (A2.byKey.get(k) === A.byKey.get(k) && B.byKey.get(k) !== A.byKey.get(k)) { differing++; where[g] = (where[g] || 0) + 1; }
+    }
   }
   A.extras.forEach((h, i) => { if (A2.extras[i] === h && B.extras[i] !== h) differing++; });
-  return { differing: differing + changed.length, structural: changed.map((g) => `${g} drew a different structure`), noisy, elements: a.keys.length };
+  return { differing: differing + changed.length, structural: changed.map((g) => `${g} drew a different structure`), noisy, where, elements: a.keys.length };
 }
 
 // Custom properties on the section only (they inherit down), as one hash per slide.
