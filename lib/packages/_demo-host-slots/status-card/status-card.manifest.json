@@ -43,13 +43,6 @@
     "--text-heading"
   ],
   "render": {
-    "surfaces": {
-      "engine": "figure",
-      "preview": "figure",
-      "pdf": "figure",
-      "player": "figure",
-      "marp": "source"
-    },
     "parity": "equivalent",
     "degradesTo": "code-block"
   }
