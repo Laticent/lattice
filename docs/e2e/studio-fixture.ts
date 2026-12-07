@@ -681,6 +681,27 @@ export async function gotoStudio(page: Page, { query = '', storageWarning = fals
 			w.__latticeDeliveredCaret = snap();
 		});
 	});
+	// The deck editor's state, for `setEditorContent`'s failure report (expectDeckIs). Defined here, called only by the
+	// helper: once to snapshot before typing, and again only when the deck does not match.
+	await page.addInitScript(() => {
+		(window as unknown as { __latticeEditorSnap: () => unknown }).__latticeEditorSnap = () => {
+			const el = document.querySelector('[aria-label="Deck source"]');
+			// biome-ignore lint/suspicious/noExplicitAny: reaching CodeMirror through its DOM handle (as deckEditorFingerprint does).
+			const handle = el as any;
+			const view = handle?.cmTile?.root?.view ?? handle?.cmView?.rootView?.view ?? null;
+			const active = document.activeElement as HTMLElement | null;
+			const shell = (window as unknown as { __latticeFiloProbe?: () => { source?: string } }).__latticeFiloProbe?.();
+			return {
+				at: Math.round(performance.now()),
+				active: active ? `${active.tagName.toLowerCase()}${active.getAttribute('aria-label') ? `[${active.getAttribute('aria-label')}]` : ''}` : null,
+				focusInEditor: !!(el && active && el.contains(active)),
+				editorLength: view ? view.state.doc.length : el instanceof HTMLTextAreaElement ? el.value.length : null,
+				selection: view ? `${view.state.selection.main.from}-${view.state.selection.main.to}` : null,
+				hasFocus: view ? view.hasFocus : null,
+				shellLength: typeof shell?.source === 'string' ? shell.source.length : null,
+			};
+		};
+	});
 	// A Library photo's bytes, wherever they are stored: in its Workbench row (a Blob, or an ArrayBuffer where the
 	// engine refuses a Blob), or, since vault slice 2, in the storage vault the row names (`vault`), read through the
 	// vault's own index from OPFS or from `lattice-vault-blobs`. Specs that check the STORED bytes (EXIF stripped,
@@ -1190,7 +1211,12 @@ export async function setEditorContent(page: Page, text: string): Promise<void> 
 	// selection by inserting text is a plain selection replacement on that path (5 in 5 exact). So on the iOS path the deck
 	// goes in over the selection, and an empty deck is a space taken back by one Backspace from a collapsed caret, the case
 	// that path handles. Every other engine keeps the Delete below (switch-controls.spec.ts:118, HARD RULE #33).
-	const iosKeyPath = await page.evaluate(() => /iP(?:hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 2));
+	// The same call also keeps a snapshot of the editor in the page (no round trip, a few property reads) for the
+	// failure message below; it is read back only if the deck does not match.
+	const iosKeyPath = await page.evaluate(() => {
+		(window as unknown as { __latticeSetContentBefore?: unknown }).__latticeSetContentBefore = (window as unknown as { __latticeEditorSnap?: () => unknown }).__latticeEditorSnap?.();
+		return /iP(?:hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 2);
+	});
 	if (iosKeyPath) {
 		await page.keyboard.insertText(text || ' ');
 		if (!text) {
@@ -1198,9 +1224,7 @@ export async function setEditorContent(page: Page, text: string): Promise<void> 
 			await page.keyboard.press('Backspace');
 			await expect.poll(() => deckEditorLength(page), { message: 'setEditorContent: the Backspace left the space behind' }).toBe(0);
 		}
-		await expect
-			.poll(() => deckEditorFingerprint(page), { message: 'setEditorContent: the editor does not hold exactly the deck it was given' })
-			.toEqual(fingerprint(text));
+		await expectDeckIs(page, text);
 		return;
 	}
 	await page.keyboard.press('Delete');
@@ -1220,9 +1244,33 @@ export async function setEditorContent(page: Page, text: string): Promise<void> 
 	// and copying it out of the browser on every poll took up to 10 s a read, so one slow read under
 	// CI load outlasted the poll (export-photo-size.spec.ts, studio-smoke on #3161). The Studio's own
 	// freeze on a deck that heavy was fixed at its cause in #3153, so every deck uses the 15 s default.
-	await expect
-		.poll(() => deckEditorFingerprint(page), { message: 'setEditorContent: the editor does not hold exactly the deck it was given' })
-		.toEqual(fingerprint(text));
+	await expectDeckIs(page, text);
+}
+
+/**
+ * The deck check at the end of `setEditorContent`, and what it says when it fails.
+ *
+ * `compose-image.spec.ts:171` failed once on webkit-phone at 6 workers here: the editor held 1665 characters, EXACTLY the
+ * welcome deck, after an 88-character deck was typed over it. So the typing either never landed or something put the old
+ * deck back. 60 runs under load did not repeat it, and probes ruled out focus leaving the editor and CodeMirror's iOS
+ * deferred read. A mismatch now reports the editor before the typing (snapshotted in the page call the helper already
+ * makes) and after: where focus is, CodeMirror's length and selection, whether it has focus, and the shell's own source
+ * length (`__latticeFiloProbe`). That names which of the two happened. Every caller of this helper gets the same report.
+ * Passing runs pay nothing extra. The test stays open under HARD RULE #33 until a report names the cause.
+ */
+async function expectDeckIs(page: Page, text: string): Promise<void> {
+	try {
+		await expect.poll(() => deckEditorFingerprint(page), { message: 'setEditorContent: the editor does not hold exactly the deck it was given' }).toEqual(fingerprint(text));
+	} catch (e) {
+		const report = await page
+			.evaluate(() => {
+				const w = window as unknown as { __latticeSetContentBefore?: unknown; __latticeEditorSnap?: () => unknown };
+				return JSON.stringify({ before: w.__latticeSetContentBefore ?? null, after: w.__latticeEditorSnap?.() ?? null });
+			})
+			.catch((err: unknown) => `(the report could not be read: ${String(err)})`);
+		if (e instanceof Error) e.message += `\n\nsetEditorContent report (wanted length ${fingerprint(text).length}): ${report}`;
+		throw e;
+	}
 }
 
 /** How the deck check folds line breaks, on BOTH sides, so it asks "is this the deck?" and not "did each
