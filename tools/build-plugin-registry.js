@@ -32,6 +32,10 @@
  *                                        the component loader, tools/build-chart-registry.js and
  *                                        tools/check-ownership.js read instead of a hand-kept
  *                                        bucket list.
+ *   lib/plugins/editor-grammars.generated.mjs  ESM. Each fence's editor grammar (`<name>.editor.mjs`, spec/LPM.md §4.11):
+ *                                       its alias, keywords and stream parser; the playground editor imports it.
+ *   lib/plugins/narrate.generated.js    CommonJS. Each plugin that reads its fence aloud (`<name>.narrate.js`, spec/LPM.md
+ *                                       §4.10), in dependency order, with its fences; the host's narrator requires it.
  *   lib/plugins/inline.generated.js     CommonJS. Each plugin's inline-code kinds (`<name>.inline.js`),
  *                                        the rows lib/core/inline-code-directives.js appends to its own.
  *   lib/plugins/services.generated.js   CommonJS. Each plugin's services (`<name>.services.js`), for
@@ -107,6 +111,9 @@ const DRAW_KINDS_FILE = path.join(PLUGINS_DIR, 'draw-kinds.generated.mjs');
 const DRAW_WARM_FILE = path.join(PLUGINS_DIR, 'draw-warm.generated.mjs');
 const EXTENSION_POINTS_FILE = path.join(PLUGINS_DIR, 'extension-points.generated.json');
 const INLINE_FILE = path.join(PLUGINS_DIR, 'inline.generated.js');
+const NARRATE_FILE = path.join(PLUGINS_DIR, 'narrate.generated.js');
+const CONTENT_POLICY_FILE = path.join(ROOT, 'lib', 'core', 'content-policy.js');
+const EDITOR_GRAMMARS_FILE = path.join(PLUGINS_DIR, 'editor-grammars.generated.mjs');
 const SERVICES_FILE = path.join(PLUGINS_DIR, 'services.generated.js');
 
 /** The ctx the build hands a plugin's inline and services factories to list their keys: it offers nothing. */
@@ -268,6 +275,17 @@ async function readExports(folder, name, manifest) {
   // The highlight grammar is a pure function of highlight.js's API; read for its export.
   const highlightPath = path.join(dir, `${name}.highlight.js`);
   if (fs.existsSync(highlightPath)) out.hasHighlight = typeof require(highlightPath).highlight === 'function';
+  // The narrate role (spec/LPM.md §4.10) is CommonJS: the host's narrator requires it. A file without the factory reads 'invalid'.
+  const narratePath = path.join(dir, `${name}.narrate.js`);
+  if (fs.existsSync(narratePath)) out.hasNarrate = typeof require(narratePath).createNarrator === 'function' || 'invalid';
+  // The editor role (spec/LPM.md §4.11) is ESM and browser-safe: the editor imports it. Read for the fences it brings a grammar for.
+  const editorPath = path.join(dir, `${name}.editor.mjs`);
+  if (fs.existsSync(editorPath)) {
+    const ed = (await import(pathToFileURL(editorPath).href)).editor;
+    out.editorGrammars = ed?.grammars && typeof ed.grammars === 'object'
+      ? Object.entries(ed.grammars).filter(([, g]) => g && Array.isArray(g.alias) && g.keywords && Array.isArray(g.keywords.declare) && Array.isArray(g.keywords.flow) && g.parser && typeof g.parser.token === 'function').map(([f]) => f)
+      : 'invalid';
+  }
   // The bake module is Node-only and may be heavy (it drives a render worker), so it is read for
   // its export and never imported by anything the engine or a browser loads.
   const bakePath = path.join(dir, `${name}.bake.js`);
@@ -1133,6 +1151,75 @@ const byModule = (lines) => [...lines].sort((a, b) => {
   return from(a) < from(b) ? -1 : from(a) > from(b) ? 1 : 0;
 });
 
+function renderEditorGrammars(ordered) {
+  const imports = [];
+  const rows = [];
+  for (const p of ordered) {
+    const m = p.manifest;
+    const fences = Object.entries(m.contributes.fences || {}).filter(([, d]) => d.editor?.grammar === true).map(([f]) => f);
+    if (!fences.length) continue;
+    const id = `${m.name.replace(/-([a-z0-9])/g, (_x, c) => c.toUpperCase())}Editor`;
+    imports.push(`import { editor as ${id} } from './${p.folder}/${m.name}.editor.mjs';`);
+    // A fence name that is an identifier reads as a property (`grammars.mermaid`), as the linter asks of generated code too.
+    const key = (f) => (/^[A-Za-z_$][\w$]*$/.test(f) ? `.${f}` : `[${JSON.stringify(f)}]`);
+    for (const f of fences) rows.push(`  Object.freeze({ plugin: ${JSON.stringify(m.name)}, fence: ${JSON.stringify(f)}, ...${id}.grammars${key(f)} }),`);
+  }
+  return `${HEADER('Each fence\'s editor grammar (its plugin\'s `editor.mjs`, spec/LPM.md §4.11), in dependency order: the playground\n// editor turns each into a language and completes its keywords inside the fence.')}
+${imports.join('\n')}${imports.length ? '\n\n' : ''}export const EDITOR_GRAMMARS = Object.freeze([${rows.length ? `\n${rows.join('\n')}\n` : ''}]);
+`;
+}
+
+/**
+ * lib/core/content-policy.js, with its two GENERATED regions rewritten from the manifests: the vendored-script allowlist a
+ * sample slide may load. The policy is a require-free leaf two pages inline as source (lib/core/policy-page-script.js), so
+ * the data is written into it rather than required. Names: each payload library's `exportName` (the kit's file) and its
+ * old `.min.js` spelling. Paths: its `from` (`npm:x` → node_modules/x) and its vendored copy under the plugin's folder.
+ * Every value is an exact string the policy compares, never a pattern.
+ */
+function renderContentPolicy(ordered) {
+  // Only a library an exported kit ships BY NAME (`exportName`) is a script a sample slide may load: another payload
+  // library (function-plot) stays out, so the allowlist never widens because a plugin vendors something.
+  const libs = ordered.flatMap((p) => Object.values(p.manifest.payload || {}).filter((lib) => lib.exportName).map((lib) => ({ folder: p.folder, lib })));
+  const names = libs.flatMap(({ lib }) => [lib.exportName, lib.exportName.replace(/-min\.js$/, '.min.js')]);
+  const paths = libs.flatMap(({ folder, lib }) => [
+    ...(typeof lib.from === 'string' && lib.from.startsWith('npm:') ? [`node_modules/${lib.from.slice(4)}`] : []),
+    ...(lib.vendored?.file ? [`lib/plugins/${folder}/${lib.vendored.file}`] : []),
+  ]);
+  // Each value lands in the policy's source as a quoted string, so it must be a plain relative script path: the schema
+  // says so too, but a bare `npm run build` does not run the schema gate, and this file is a security allowlist.
+  const SAFE = /^[A-Za-z0-9@][A-Za-z0-9._@/-]*\.js$/;
+  for (const v of [...names, ...paths]) {
+    if (!SAFE.test(v) || v.split('/').some((seg) => seg === '..' || seg === '.' || seg === '')) {
+      throw new Error(`plugin registry: ${JSON.stringify(v)} cannot join the vendored-script allowlist: a library's exportName, from and vendored file must each be a plain relative .js path`);
+    }
+  }
+  const quote = (v) => `'${v}'`;
+  const region = (text, label, values, perLine) => {
+    const open = `  // BEGIN GENERATED ${label}\n`;
+    const close = `  // END GENERATED ${label}\n`;
+    const a = text.indexOf(open);
+    const b = text.indexOf(close);
+    if (a < 0 || b < a) throw new Error(`lib/core/content-policy.js has no "${label}" region`);
+    if (text.lastIndexOf(open) !== a || text.lastIndexOf(close) !== b) throw new Error(`lib/core/content-policy.js has the "${label}" region more than once`);
+    const body = perLine ? values.map((v) => `  ${quote(v)},\n`).join('') : values.length ? `  ${values.map(quote).join(', ')},\n` : '';
+    return text.slice(0, a + open.length) + body + text.slice(b);
+  };
+  const text = fs.readFileSync(CONTENT_POLICY_FILE, 'utf8');
+  return region(region(text, 'PLUGIN SCRIPT NAMES', names, false), 'PLUGIN SCRIPT PATHS', paths, true);
+}
+
+function renderNarrate(ordered) {
+  const rows = ordered.filter((p) => p.manifest.contributes?.narrate === true).map((p) => {
+    const m = p.manifest;
+    return `  Object.freeze({ plugin: ${JSON.stringify(m.name)}, fences: Object.freeze(${JSON.stringify(Object.keys(m.contributes.fences || {}))}), create: require('./${p.folder}/${m.name}.narrate.js').createNarrator }),`;
+  });
+  return `${HEADER('The plugins that read a fence aloud (their `narrate` role, spec/LPM.md §4.10), in dependency order. The host\'s narrator\n// (lib/core/chart-narration.js) reads a diagram slide\'s first fence of the first one present.')}
+const NARRATORS = Object.freeze([${rows.length ? `\n${rows.join('\n')}\n` : ''}]);
+
+module.exports = { NARRATORS };
+`;
+}
+
 function renderInline(ordered) {
   const lines = ordered.flatMap((p) => Object.entries(p.manifest.contributes.inline || {}).map(([kind, decl]) => {
     const m = p.manifest;
@@ -1437,6 +1524,8 @@ async function build(opts = {}) {
       [DRAW_WARM_FILE, renderDrawWarm(ordered)],
       [EXTENSION_POINTS_FILE, renderExtensionPoints(ordered)],
       [INLINE_FILE, renderInline(ordered)],
+      [NARRATE_FILE, renderNarrate(ordered)],
+      [EDITOR_GRAMMARS_FILE, renderEditorGrammars(ordered)],
       [SERVICES_FILE, renderServices(ordered)],
       [DISPATCH_FILE, renderDispatch(ordered)],
       [REGISTERS_FILE, renderRegisters(ordered)],
@@ -1451,6 +1540,7 @@ async function build(opts = {}) {
       [CHECKS_FILE, renderChecks(ordered)],
       [FIGURES_FILE, renderFigures(ordered)],
       [FENCE_REFS_FILE, renderFenceRefs(ordered)],
+      [CONTENT_POLICY_FILE, renderContentPolicy(ordered)],
       [LIVE_FILE, renderLive(ordered)],
     ],
   };
@@ -1485,4 +1575,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { build, reservedFenceNames, shippedFenceClaims, renderStudio, checkStudioFields, renderLive, checkLiveFields };
+module.exports = { build, reservedFenceNames, shippedFenceClaims, renderStudio, checkStudioFields, renderContentPolicy, renderLive, checkLiveFields };

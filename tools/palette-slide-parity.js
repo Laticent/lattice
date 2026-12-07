@@ -145,7 +145,8 @@ async function main() {
         const dir = path.join(opts.out, palette, slug);
         fs.mkdirSync(dir, { recursive: true });
         const cliHtml = path.join(dir, 'cli.html');
-        if (!fs.existsSync(cliHtml)) execFileSync(process.execPath, [path.join(ROOT, 'dist/lattice.js'), deck, cliHtml, palette], { stdio: 'ignore' });
+        // LATTICE_CSS_TRIM=off: this measures the export, so it renders the full sheet as it did before #3817 (tools/audit-reading-size.js render() has the why).
+        if (!fs.existsSync(cliHtml)) execFileSync(process.execPath, [path.join(ROOT, 'dist/lattice.js'), deck, cliHtml, palette], { stdio: 'ignore', env: { ...process.env, LATTICE_CSS_TRIM: 'off' } });
         const sizes = await shoot(browser, cliHtml, path.join(dir, 'cli'), 'section[data-lattice-slide]');
         const { html, css } = engine.render(read(deck), palette);
         for (const arm of opts.arms) {

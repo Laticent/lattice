@@ -14,13 +14,17 @@
   2026-12-06: "i type words not commands", then "Go ahead with option A: merges go through arm-batch,
   which checks my \"merge #N\" words, and the text-scanning merge guard is retired", event
   `50bf219e-598d-458e-af02-3405dc11921a`). **`node tools/arm-batch.mjs <N…> --arm --word <event id>`
-  is the one merge path.** `--word` names the event of the owner's words in this session (from
-  `list_events` on it, `kinds: ["user"]`: a typed turn, or the answer to the merge question), once per
-  event; one event can cover several PRs. Before it queues a PR, arm-batch reads this session's record
+  is the one merge path.** `--word` names the event of the owner's words in this session, once per
+  event; one event can cover several PRs. **To find it, run arm-batch first without `--arm`**: the plan
+  lists, per PR, the owner's events that approve it and the `afk` that holds now. A refusal names them
+  too. (`list_events` on the session, `kinds: ["user"]`, shows the same ids.) The words cover this
+  repository only. Before it queues a PR, arm-batch reads this session's record
   and checks the rules below against that event, using the rules as they are on `origin/main`. The
   merge gate hook, `.claude/hooks/owner-merge-gate.mjs`, applies the same rules to GitHub's own merge
-  tools (`merge_pull_request`, `enable_pr_auto_merge`), matched by name. Nothing reads a Bash command's
-  text: a comment, a commit message or a file that mentions a merge is not one. On `main`, GitHub
+  tools (`merge_pull_request`, `enable_pr_auto_merge`), matched by name, and to a Bash command only when
+  it begins by running `arm-batch` or `revert.mjs` with `--arm`: it refuses a subagent's run, and a run
+  with no `--word` (an old checkout's tool). Nothing else in a Bash command is read: a comment, a commit
+  message or a file that mentions a merge is not one. On `main`, GitHub
   refuses a direct push for everyone and merges only through the queue, as a squash, on a green `ci`.
   `node tools/revert.mjs N --arm --word <event id>` is the one revert path, checked the same way. The
   rules:
@@ -54,9 +58,9 @@
   4. **Agent events never approve.** Under `afk` (item 5) the approval is still the owner's own typed
      word; a session's 🚦 card only decides which PRs that word covers. Only a turn the harness stamps `human`, a message the owner
      queued mid-turn, or the owner's own pick in a question counts. A relayed session message, a
-     desk brief, a subagent report and hook output never do. **A subagent never runs arm-batch
-     `--arm`**: it reads the same session record as the session that started it, so nothing on the
-     machine tells the two apart, and the hook refuses only a subagent's call to GitHub's merge tools.
+     desk brief, a subagent report and hook output never do, and **a subagent never arms**: it reads the
+     same session record as the session that started it, so the hook refuses a subagent's arm-batch or
+     revert.mjs `--arm` run and its call to GitHub's merge tools (the hook's input names the subagent).
      Words typed in another session, or in a command center before a rotation, do not arm here: ask
      again in the session that arms.
   5. **`afk`: a standing "merge all very high"** (owner, 2026-12-06: "afk just means very high merge ...

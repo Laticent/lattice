@@ -2405,3 +2405,22 @@ section.timeline-list:where([data-family="tall"], [data-family="square"], [data-
 :is(section.flowchart, section.state-chart) .graph-callout-detail::before {
   content: ' · ';
 }
+
+/* ── THE DIVERGING MARKS (spec/THEME-1.0.md §4.1) ────────────────────────────
+ * A minus on a shape below zero, a plus above it, drawn whole by the kernel (lib/plugins/chart-family/shared/diverging-marks.js) where nothing
+ * else says the sign: a heatmap cell with no number, a map region. The ink is the theme's `--div-N-mark`, transparent
+ * unless the theme names one: a theme with two hues draws nothing, a gray one (a11y-achromatopsia, the print band)
+ * names an ink a few shades off each step. */
+:is(section.chart-frame, figure.chart-frame) .div-marks {
+  fill: none;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+:is(section.chart-frame, figure.chart-frame) .div-marks[data-div-marks="1"] { stroke: var(--div-1-mark); }
+:is(section.chart-frame, figure.chart-frame) .div-marks[data-div-marks="2"] { stroke: var(--div-2-mark); }
+:is(section.chart-frame, figure.chart-frame) .div-marks[data-div-marks="3"] { stroke: var(--div-3-mark); }
+:is(section.chart-frame, figure.chart-frame) .div-marks[data-div-marks="4"] { stroke: var(--div-4-mark); }
+:is(section.chart-frame, figure.chart-frame) .div-marks[data-div-marks="6"] { stroke: var(--div-6-mark); }
+:is(section.chart-frame, figure.chart-frame) .div-marks[data-div-marks="7"] { stroke: var(--div-7-mark); }
+:is(section.chart-frame, figure.chart-frame) .div-marks[data-div-marks="8"] { stroke: var(--div-8-mark); }
+:is(section.chart-frame, figure.chart-frame) .div-marks[data-div-marks="9"] { stroke: var(--div-9-mark); }

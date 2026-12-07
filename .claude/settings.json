@@ -62,6 +62,11 @@
           {
             "type": "command",
             "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/warn-needless-catchup.sh"
+          },
+          {
+            "type": "command",
+            "command": "input=$(cat); case \"$input\" in *arm-batch*|*revert.mjs*) ;; *) exit 0 ;; esac; t=$(cd \"$(mktemp -d)\" && pwd -P) || exit 2; git -C \"$CLAUDE_PROJECT_DIR\" show refs/remotes/origin/main:.claude/hooks/owner-merge-gate.mjs > \"$t/g.mjs\" 2>/dev/null && [ -s \"$t/g.mjs\" ] || { rm -rf \"$t\"; echo 'owner-merge-gate: could not read the gate from origin/main, so it refuses (git fetch origin main)' >&2; exit 2; }; printf '%s' \"$input\" | OWNER_GATE_ROOT=\"$CLAUDE_PROJECT_DIR\" node \"$t/g.mjs\"; s=$?; rm -rf \"$t\"; [ $s -eq 0 ] || exit 2",
+            "timeout": 60
           }
         ]
       },

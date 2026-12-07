@@ -55,7 +55,7 @@ export function trackToWords(track: CaptionTrack): NarratedWord[] {
 	const out: NarratedWord[] = [];
 	for (const cue of track.cues) {
 		for (const w of cue.words) {
-			out.push({ index: out.length, text: w.display, startMs: w.startMs, endMs: w.endMs });
+			out.push({ index: out.length, text: w.display, startMs: w.start, endMs: w.end });
 		}
 	}
 	return out;
@@ -114,7 +114,7 @@ export function cadenzaNarrator(options: CadenzaNarratorOptions = {}): Narrator 
 		},
 		speak(text: string, opts: NarrateOptions): NarrationHandle {
 			const track = trackFor(text);
-			if (!track.durationMs) return { done: Promise.resolve(), cancel() {} };
+			if (!track.duration) return { done: Promise.resolve(), cancel() {} };
 
 			const words = trackToWords(track);
 			// Cadenza's reader emits {cueIndex, wordIndex}; the port speaks in flat indices, so the
@@ -309,10 +309,10 @@ export function voicedNarrator(options: VoicedNarratorOptions): Narrator {
 			// An earlier version cloned here against that supposed compounding — a `structuredClone`
 			// per line guarding a bug that could not happen, with a test that passed either way.
 			const track = trackFor(text);
-			if (!track.durationMs) return { done: Promise.resolve(), cancel() {} };
+			if (!track.duration) return { done: Promise.resolve(), cancel() {} };
 			const words = trackToWords(track);
 			// The estimate's spans, captured before anything re-anchors them.
-			const estimate = { total: track.durationMs, cues: track.cues.map((c) => ({ start: c.startMs, dur: Math.max(1, c.endMs - c.startMs) })) };
+			const estimate = { total: track.duration, cues: track.cues.map((c) => ({ start: c.start, dur: Math.max(1, c.end - c.start) })) };
 			const cueBase: number[] = [];
 			let n = 0;
 			for (const cue of track.cues) {

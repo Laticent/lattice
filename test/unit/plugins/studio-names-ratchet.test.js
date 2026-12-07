@@ -66,6 +66,38 @@ describe('studioNamesPlugin', () => {
     }
   });
 
+  test('GENERATED markers hide names only in the regions the build writes, never in hand-written code elsewhere', () => {
+    const region = (label, body) => `  // BEGIN GENERATED ${label}\n${body}\n  // END GENERATED ${label}\n`;
+    // The content policy's two regions are written by the registry build from the manifests: not counted.
+    plant('lib/core/content-policy.js', `const A = new Set([\n${region('PLUGIN SCRIPT NAMES', "  'mermaid-v11-min.js',")}]);\n`);
+    // The same markers wrapped around hand-written code anywhere else are just comments: counted.
+    plant('lib/core/sneaky.js', `const A = [\n${region('PLUGIN SCRIPT NAMES', "  'mermaid',")}];\n`);
+    plant('docs/src/components/studio/sneaky.ts', `${region('ANYTHING', "const tag = 'mermaid';")}`);
+    try {
+      const counts = studioPluginNameCounts(tmp);
+      assert.equal(counts['lib/core/content-policy.js'], undefined, 'the build-written regions are not hand-written names');
+      assert.deepEqual(counts['lib/core/sneaky.js'], { mermaid: 1 });
+      assert.deepEqual(counts['docs/src/components/studio/sneaky.ts'], { mermaid: 1 });
+    } finally {
+      fs.rmSync(path.join(tmp, 'docs'), { recursive: true, force: true });
+      fs.rmSync(path.join(tmp, 'lib/core'), { recursive: true, force: true });
+    }
+  });
+
+  test('a snake_case spelling counts: a name after an underscore, as well as before one', () => {
+    plant('docs/src/components/studio/snake.ts', [
+      'const a = render_mermaid;', // 1 mermaid: a name AFTER an underscore
+      'const b = mermaid_ready;', // 2 mermaid: before one (counted already)
+      'const c = has_katex_css;', // 1 katex: between two
+      'const d = MERMAID_READY;', // 3 mermaid: the upper-case spelling
+    ].join('\n'));
+    try {
+      assert.deepEqual(studioPluginNameCounts(tmp)['docs/src/components/studio/snake.ts'], { katex: 1, mermaid: 3 });
+    } finally {
+      fs.rmSync(path.join(tmp, 'docs'), { recursive: true, force: true });
+    }
+  });
+
   test('a catalog file is not counted', () => {
     const catalog = Object.keys(STUDIO_NAMES_CATALOGS)[0];
     plant(catalog, "export const link = 'mermaid';\n");

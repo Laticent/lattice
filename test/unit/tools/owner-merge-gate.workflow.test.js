@@ -23,7 +23,6 @@ before(async () => {
   me = await import(path.join(ROOT, 'tools', 'merge-eligible.mjs'));
 });
 
-const M = 'mer' + 'ge';
 const T0 = '2026-12-06T10:00:00.000Z';
 const at = (iso) => Date.parse(iso);
 let seq = 0;
@@ -172,3 +171,61 @@ test('a pick answer keeps main\'s split for merge words (card grader F2)', () =>
   assert.notEqual(g.approvedAt([q, ans('revert #3812')], 3812, 'revert'), null);
 });
 
+
+// ── The trio's findings on the port (red team, inversion, checker, 2026-12-07) ─────────────────
+test('afk: "hold them" with no merge question stops it; a timestamp tie never swaps the afk event', () => {
+  const byPr = (_repo, pr) => ({ bot: false, author: 'saden1', head: HEAD, comments: [comment(cardBody(pr))] });
+  const afk = typed('afk', '2026-12-06T09:00:00.000Z');
+  assert.match(decideArm([3811], [afk, typed('hold them', '2026-12-06T09:10:00.000Z')], pushedBefore, byPr, NOW), /stopped/);
+  // Two typed rows at the same millisecond: the afk event is the one that said afk.
+  const tie = [afk, typed('thanks', '2026-12-06T09:00:00.000Z')];
+  assert.equal(g.afkEvent(tie, NOW), afk.uuid);
+  assert.equal(g.armDecision({ rows: tie, pr: 3811, words: [afk.uuid], pushedAt: pushedBefore, newestCard: byPr, now: NOW }), '');
+});
+
+test('a refusal names the events that would work now, the latest afk included', () => {
+  const first = typed('afk', '2026-12-06T08:00:00.000Z');
+  const word = typed('merge #3812', '2026-12-06T08:30:00.000Z');
+  const latest = typed('afk', '2026-12-06T09:00:00.000Z');
+  const why = g.armDecision({ rows: [first, word, latest], pr: 3812, words: ['nope'], pushedAt: pushedBefore, now: NOW });
+  assert.match(why, new RegExp(`approve|merge #3812 now: ${word.uuid}`));
+  assert.match(why, new RegExp(`the afk that holds now: ${latest.uuid}`));
+  assert.deepEqual(g.wordsFor([first, word, latest], 3812, NOW), { merge: [word.uuid], afk: latest.uuid });
+});
+
+test('the words cover this repository only', () => {
+  const rows = [typed('merge #3811')];
+  const words = [rows[0].uuid];
+  assert.equal(g.armDecision({ rows, repo: 'Laticent/lattice', pr: 3811, words, pushedAt: pushedBefore, now: NOW }), '');
+  assert.match(g.armDecision({ rows, repo: 'evil/x', pr: 3811, words, pushedAt: pushedBefore, now: NOW }), /Laticent\/lattice only/);
+  const mcp = { tool_name: 'mcp__github__merge_pull_request', tool_input: { owner: 'evil', repo: 'x', pullNumber: 3811 } };
+  assert.match(g.decide(mcp, rows, pushedBefore, () => null, NOW), /Laticent\/lattice only/);
+});
+
+test('Bash: a subagent never arms, and the rollout guard reads ordinary spellings of an arm run', () => {
+  const bash = (command, extra = {}) => ({ tool_name: 'Bash', tool_input: { command }, ...extra });
+  const runs = [
+    'node tools/arm-batch.mjs 3811 --arm',
+    'timeout 60 node tools/arm-batch.mjs 3811 --arm',
+    '(cd /x && node tools/arm-batch.mjs 3811 --arm)',
+    'node tools/arm-batch.mjs 3811 --arm>log',
+    'node --no-warnings tools/revert.mjs 3811 --arm',
+    'FOO=1 node tools/revert.mjs 3811 --arm',
+    '/usr/bin/node "$CLAUDE_PROJECT_DIR/tools/arm-batch.mjs" 3811 --arm',
+  ];
+  for (const c of runs) {
+    assert.ok(g.armRun(c), c);
+    assert.match(g.decide(bash(c), [], pushedBefore), /predates the word check/, c);
+    assert.match(g.decide(bash(`${c} --word e1`, { agent_id: 'a1' }), [], pushedBefore), /subagent/, c);
+    assert.equal(g.decide(bash(`${c} --word e1`), [], pushedBefore), '', c);
+  }
+  for (const c of [
+    "git commit -m 'node tools/arm-batch.mjs 3811 --arm'",
+    'gh pr comment 3811 --body "run node tools/revert.mjs 3811 --arm"',
+    'grep -n -- --arm tools/arm-batch.mjs',
+    'node tools/arm-batch.mjs 3811 3812 --json',
+  ]) {
+    assert.equal(g.armRun(c), null, c);
+    assert.equal(g.decide(bash(c, { agent_id: 'a1' }), [], pushedBefore), '', c);
+  }
+});

@@ -39,24 +39,24 @@
                 {
                   "display": "Open",
                   "spoken": "open",
-                  "startMs": 0,
-                  "endMs": 250,
+                  "start": 0,
+                  "end": 250,
                   "charOffset": 0
                 },
                 {
                   "display": "it.",
                   "spoken": "it",
-                  "startMs": 250,
-                  "endMs": 500,
+                  "start": 250,
+                  "end": 500,
                   "charOffset": 5
                 }
               ],
-              "startMs": 0,
-              "endMs": 500,
+              "start": 0,
+              "end": 500,
               "charOffset": 0
             }
           ],
-          "durationMs": 500
+          "duration": 500
         },
         "actions": [
           {
@@ -79,7 +79,7 @@
           ]
         },
         "after": "awaitUser",
-        "waitedMs": 2000,
+        "waited": 2000,
         "hash": "sha256:5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e",
         "basis": "estimate",
         "track": {
@@ -90,103 +90,103 @@
                 {
                   "display": "Done.",
                   "spoken": "done",
-                  "startMs": 0,
-                  "endMs": 400,
+                  "start": 0,
+                  "end": 400,
                   "charOffset": 0
                 }
               ],
-              "startMs": 0,
-              "endMs": 400,
+              "start": 0,
+              "end": 400,
               "charOffset": 0
             }
           ],
-          "durationMs": 400
+          "duration": 400
         }
       }
     ]
   },
   "timeline": {
-    "durationMs": 2900,
+    "duration": 2900,
     "segments": [
       {
         "id": "s1",
-        "startMs": 0,
-        "lengthMs": 500
+        "start": 0,
+        "length": 500
       },
       {
         "id": "s2",
-        "startMs": 500,
-        "lengthMs": 2400
+        "start": 500,
+        "length": 2400
       }
     ]
   },
   "probes": [
     {
       "segment": "s1",
-      "localMs": 100,
+      "time": 100,
       "phase": "cue",
       "cueIndex": 0,
       "wordIndex": 0,
-      "trackMs": 100,
+      "trackTime": 100,
       "why": "a stretch starts at once",
       "due": 0
     },
     {
       "segment": "s1",
-      "localMs": 249,
+      "time": 249,
       "phase": "cue",
       "cueIndex": 0,
       "wordIndex": 0,
-      "trackMs": 249,
+      "trackTime": 249,
       "why": "one millisecond before the action's word, nothing is due",
       "due": 0
     },
     {
       "segment": "s1",
-      "localMs": 250,
+      "time": 250,
       "phase": "cue",
       "cueIndex": 0,
       "wordIndex": 1,
-      "trackMs": 250,
+      "trackTime": 250,
       "why": "an action is due at the instant its own word starts, not after",
       "due": 1
     },
     {
       "segment": "s1",
-      "localMs": 300,
+      "time": 300,
       "phase": "cue",
       "cueIndex": 0,
       "wordIndex": 1,
-      "trackMs": 300,
+      "trackTime": 300,
       "why": "the action's word is reached",
       "due": 1
     },
     {
       "segment": "s1",
-      "localMs": 500,
+      "time": 500,
       "phase": "end",
       "cueIndex": 0,
       "wordIndex": 1,
-      "trackMs": 500,
+      "trackTime": 500,
       "why": "no tail on a stretch",
       "due": 1
     },
     {
       "segment": "s2",
-      "localMs": 1000,
+      "time": 1000,
       "phase": "wait",
       "cueIndex": -1,
       "wordIndex": -1,
-      "trackMs": 0,
+      "trackTime": 0,
       "why": "the recorded wait comes first"
     },
     {
       "segment": "s2",
-      "localMs": 2100,
+      "time": 2100,
       "phase": "cue",
       "cueIndex": 0,
       "wordIndex": 0,
-      "trackMs": 100,
+      "trackTime": 100,
       "why": "then the stretch speaks"
     }
   ]

@@ -84,7 +84,7 @@ export async function gateFromMain() {
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
-  if (['armDecision', 'githubPushedAt', 'githubNewestCard'].some((k) => typeof gate[k] !== 'function')) {
+  if (['armDecision', 'wordsFor', 'githubPushedAt', 'githubNewestCard'].some((k) => typeof gate[k] !== 'function')) {
     throw new Error(`${GATE} on origin/main has no word check yet; git fetch origin main`);
   }
   return gate;
@@ -185,8 +185,17 @@ async function main() {
     const refused = plan.arm.filter((a) => why.get(a.number)).map((a) => ({ number: a.number, ok: false, why: why.get(a.number) }));
     plan.armed = [...refused, ...(await armAll(plan.arm.filter((a) => !why.get(a.number)), opts.repo))];
   }
+  // A plan run names the owner's events that would arm each PR, so the command center copies one into
+  // --word instead of looking it up (inversion, 2026-12-07). Best effort: a plan never fails on it.
+  if (!opts.arm) {
+    try {
+      const gate = await gateFromMain();
+      const rows = sessionRows();
+      plan.words = Object.fromEntries(batch.map((n) => [n, gate.wordsFor(rows, n)]));
+    } catch {}
+  }
   if (opts.json) console.log(JSON.stringify(plan, null, 2));
-  else console.log(formatPlan(plan) + (plan.armed ? `\n${formatArmed(plan.armed)}` : ''));
+  else console.log(formatPlan(plan) + (plan.armed ? `\n${formatArmed(plan.armed)}` : '') + (plan.words ? `\n${formatWords(plan.words)}` : ''));
   if (plan.armed?.some((r) => !r.ok)) process.exit(4);
 }
 
@@ -214,6 +223,15 @@ async function armAll(arms, repo, reader = createReader()) {
 export function armSkip(number, planned, now) {
   if (now !== planned) return `its head moved from ${planned.slice(0, 7)} to ${now.slice(0, 7)} after the plan read it; ask about the new head`;
   return '';
+}
+
+/** The plan's word lines: per PR, the owner's events that approve it and the afk that holds. PURE. */
+export function formatWords(words) {
+  const lines = Object.entries(words).map(([n, w]) => {
+    const parts = [w.merge.length ? `merge: ${w.merge.join(', ')}` : 'no merge word', w.afk ? `afk: ${w.afk}` : ''].filter(Boolean);
+    return `  #${n}  ${parts.join(' · ')}`;
+  });
+  return ['owner words (pass one with --word):', ...lines].join('\n');
 }
 
 export function formatArmed(rows) {

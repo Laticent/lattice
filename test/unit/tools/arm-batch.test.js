@@ -304,7 +304,7 @@ describe('the owner\'s word: --arm queues a PR only on the owner\'s recorded "me
   });
   // The gate's armDecision decides; the GitHub readers are stubbed (no network, HARD RULE #32).
   const check = ({ pushedAt = pushed(EARLIER), ...o }) =>
-    cli.wordCheck({ repo: 'o/r', gate: { armDecision: gate.armDecision, githubPushedAt: pushedAt, githubNewestCard: () => null }, ...o });
+    cli.wordCheck({ repo: 'Laticent/lattice', gate: { armDecision: gate.armDecision, githubPushedAt: pushedAt, githubNewestCard: () => null }, ...o });
 
   test('parseArgs: --arm needs --word <event id>; a plan needs none', () => {
     assert.deepEqual(cli.parseArgs(['3810', '--arm', '--word', 'u1', '--word', 'u2']).words, ['u1', 'u2']);
@@ -359,4 +359,10 @@ describe('the owner\'s word: --arm queues a PR only on the owner\'s recorded "me
     assert.deepEqual(check({ prs: [3810, 3811, 3812], words: ['u1'], rows }), new Map([[3810, ''], [3811, ''], [3812, check({ prs: [3812], words: ['u1'], rows }).get(3812)]]));
     assert.match(check({ prs: [3812], words: ['u1'], rows }).get(3812), /does not approve #3812/);
   });
+});
+
+test('a plan run prints the owner words to pass with --word', () => {
+  const text = cli.formatWords({ 3810: { merge: ['u1', 'u2'], afk: null }, 3811: { merge: [], afk: 'a9' } });
+  assert.match(text, /#3810 {2}merge: u1, u2/);
+  assert.match(text, /#3811 {2}no merge word · afk: a9/);
 });

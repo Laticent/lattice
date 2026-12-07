@@ -145,6 +145,10 @@
           "const": true,
           "description": "IN-TREE ONLY (spec/LPM.md §4.8, 0.16-draft). `<name>.check.mjs` exports `check(body, ctx) → Promise<Diagnostic[] | null>`: the plugin's own verdict on one of its fences before it draws, from the library that draws it. The Studio hands it each of the plugin's fences in a deck (`pluginChecks`) and feeds the answer to the model under the plugin's `title`. `ctx.draw(job)` sends a job to the preview's sandboxed draw frame under the plugin's kind, null where no frame can answer. `[]` means checked and clean, `null` means no answer, and each diagnostic is `{ id: \"<name>/<id>\", message }`. Not a lint rule: it is asynchronous and needs the library (HARD RULE #7). Requires at least one fence."
         },
+        "narrate": {
+          "const": true,
+          "description": "IN-TREE ONLY (spec/LPM.md §4.10, 0.19-draft). `<name>.narrate.js` (CommonJS) exports `createNarrator(say) → { narrate(body) → string | null }`: how the host's narrator reads one of the plugin's fences aloud. The host hands `say`, its speech helpers, once; `narrate` returns the spoken reading of one fence body, or null to fall back to the slide's heading and caption. Requires at least one fence."
+        },
         "figure": {
           "const": true,
           "description": "IN-TREE ONLY (spec/LPM.md §4.9, 0.16-draft). `<name>.figure.mjs` exports `figure`: `{ openTag({ source, idx }), finishRoot(svg) }`, browser-safe. The Studio's Webpage export rebuilds each drawn LIVE figure (the source `<pre>` tagged `data-lattice-hydrate` and its sibling `[data-lattice-figure]`) into the shape the CLI's bake writes: the wrapper `openTag` returns, holding the drawn root, which `finishRoot` finishes as the CLI does. `source` is the fence's text and `idx` its place among every fence of the plugin in the document. Read through `lib/plugins/figures.generated.mjs`, so the export names no plugin. Requires `render.surfaces.pdf` or `.player` to be `figure-baked`."
@@ -436,6 +440,11 @@
             "pattern": "^[A-Za-z_$][A-Za-z0-9_$]*$",
             "description": "The window global the file defines; `ctx.lib` hands it to `hydrate`."
           },
+          "exportName": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9.-]*-min\\.js$",
+            "description": "IN-TREE ONLY (spec/LPM.md §12, 0.19-draft). The file name an exported kit ships the library by (`mermaid-v11-min.js`). The build writes it, with its old `.min.js` spelling, into the vendored-script allowlist a sample slide may load (lib/core/content-policy.js), as an exact string."
+          },
           "when": {
             "enum": ["used"],
             "description": "Only `used` in v1: loaded when the deck uses the plugin."
@@ -654,7 +663,7 @@
           }
         },
         "label": {"type": "string", "minLength": 1, "maxLength": 24, "description": "In-tree only. What the fence draws, in a word for people (`Diagram`): the Insert menu entry, the Compose language picker row and the chat figure's caption. Projected into lib/plugins/studio.generated.mjs (spec/LPM.md §3.3, 0.14-draft)."},
-        "editor": {"type": "object", "additionalProperties": false, "description": "In-tree only. What a source editor shows about this fence (the Compose language picker and its one-line layout hint).", "properties": {"layout": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "The layout this fence belongs on. Compose hints, never enforces, when a slide of another layout holds it. Must name a component."}, "note": {"type": "string", "minLength": 1, "maxLength": 120, "description": "One line of context under the picker row."}}},
+        "editor": {"type": "object", "additionalProperties": false, "description": "In-tree only. What a source editor shows about this fence (the Compose language picker and its one-line layout hint).", "properties": {"layout": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "The layout this fence belongs on. Compose hints, never enforces, when a slide of another layout holds it. Must name a component."}, "note": {"type": "string", "minLength": 1, "maxLength": 120, "description": "One line of context under the picker row."}, "grammar": {"const": true, "description": "IN-TREE ONLY (spec/LPM.md §4.11, 0.19-draft). `<name>.editor.mjs` exports `editor.grammars[<fence>]` = `{ alias, keywords: { declare, flow }, parser }`: how a source editor highlights this fence and completes its keywords. `parser` is a plain stream parser (`startState`, `token`) the host hands to its editor."}}},
         "insert": {"type": "object", "additionalProperties": false, "required": ["order", "hint", "icon", "starter"], "description": "In-tree only. The fence is offered in the Studio's Insert menu (Blocks), and in the chat as a figure the chat draws.", "properties": {"order": {"type": "integer", "minimum": 1, "maximum": 99, "description": "Where the entry sits in its Insert menu group, lowest first. Ties fall back to the label."}, "hint": {"type": "string", "minLength": 1, "maxLength": 60, "description": "One line under the entry: what it is for."}, "icon": {"type": "string", "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$", "maxLength": 32, "description": "A shape from the Studio's drawn icon set (lucide), by its kebab-case name (`git-fork`). A name, never a typed glyph (HARD RULE #29); a name the Studio does not hold fails its unit test (docs/src/components/studio/insert-icons.test.ts)."}, "starter": {"type": "string", "minLength": 1, "maxLength": 400, "description": "The body a new fence starts with, so the figure draws the moment it lands."}, "layout": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "The layout a slide made for this figure alone takes (the chat's figure tile). `content` when absent. Must name a component."}}},
         "placeholder": {
           "type": "object",

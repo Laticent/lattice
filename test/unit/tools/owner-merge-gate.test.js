@@ -27,7 +27,7 @@ const answer = (id, answers, extra = {}) => ({
   message: { content: [{ type: 'tool_result', tool_use_id: id }] },
   ...extra,
 });
-const merge = (pr, extra = {}) => ({ tool_name: 'mcp__github__merge_pull_request', tool_input: { owner: 'o', repo: 'r', pullNumber: pr }, ...extra });
+const merge = (pr, extra = {}) => ({ tool_name: 'mcp__github__merge_pull_request', tool_input: { owner: 'Laticent', repo: 'lattice', pullNumber: pr }, ...extra });
 const bash = (command) => ({ tool_name: 'Bash', tool_input: { command } });
 /** The head was pushed before the owner spoke. */
 const before0 = () => Date.parse(T0) - 60_000;
@@ -92,7 +92,7 @@ test('decide: an approved PR merges; an unapproved one, a subagent, an unread tr
     return before0();
   };
   assert.equal(g.decide(merge(3810), rows, pushed), '');
-  assert.deepEqual(seen, ['o/r#3810'], 'the head is read from the PR the call names');
+  assert.deepEqual(seen, ['Laticent/lattice#3810'], 'the head is read from the PR the call names');
   assert.equal(g.decide({ tool_name: 'mcp__github__enable_pr_auto_merge', tool_input: { pullNumber: 3810 } }, rows, before0), '');
   assert.match(g.decide(merge(3811), rows, before0), /not said "merge #3811"/);
   assert.match(g.decide(merge(3810, { agent_id: 'x' }), rows, before0), /subagent/);

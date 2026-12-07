@@ -448,7 +448,10 @@ export function approvals(rows, pr, kind = 'merge') {
 export function decide(input, rows, pushedAt, newestCard = () => null, now = Date.now()) {
   const ti = input.tool_input || {};
   if (input.tool_name === 'Bash') {
-    return staleArm(ti.command) ? 'this checkout predates the word check: sync main (git pull), then run the tool again with --word <event id>' : '';
+    const run = armRun(ti.command);
+    if (!run) return '';
+    if (input.agent_id || input.agent_type) return "a subagent's merge never counts: a subagent never runs arm-batch or revert.mjs with --arm; arm from the session itself";
+    return run.word ? '' : 'this checkout predates the word check: sync main (git pull), then run the tool again with --word <event id>';
   }
   // Only GitHub's own merge tools, by name. Otherwise a command's text is never read: it is not the
   // owner's word, and the tools check the owner's word themselves (`armDecision`) before they arm.
@@ -456,6 +459,7 @@ export function decide(input, rows, pushedAt, newestCard = () => null, now = Dat
   const pr = Number(ti.pullNumber ?? ti.pull_number ?? ti.number);
   const repo = ti.owner && ti.repo ? `${ti.owner}/${ti.repo}` : DEFAULT_REPO;
   if (input.agent_id || input.agent_type) return "a subagent's merge never counts; merge from the session itself";
+  if (repo !== DEFAULT_REPO) return `the owner's words cover ${DEFAULT_REPO} only, not ${repo}`;
   if (!rows) return 'the session transcript could not be read';
   const why = wordRefusal(rows, repo, pr, pushedAt);
   if (!why) return '';
@@ -470,19 +474,44 @@ export function decide(input, rows, pushedAt, newestCard = () => null, now = Dat
 const MERGE_TOOLS = /^mcp__[\w-]*github__(?:merge_pull_request|enable_pr_auto_merge)$/;
 
 /**
- * ROLLOUT GUARD, Bash only. Today's .claude/settings.json never sends this hook a Bash call. A checkout
- * from before the word check still does, and its old tools/arm-batch.mjs or tools/revert.mjs arms with no
- * check of its own (red team, inversion and checker, 2026-12-06). So a command that RUNS one of them (the
- * program a command starts with, after an optional `cd … &&`) with `--arm` and no `--word` is refused.
- * Text in a comment, a commit message or a file is never read: only a command that begins by running one
- * of the two tools. Delete this guard once no open branch predates the word check. PURE.
+ * The Bash arm check, run only for a command whose text names arm-batch.mjs or revert.mjs
+ * (.claude/settings.json filters first). It reads only a command that RUNS one of the two tools with
+ * `--arm`: node (any path, after `cd … &&`, `(`, env assignments, `timeout N`, `env`, `nice`, `command`,
+ * `exec`, `nohup`, `time` or `sudo`, and node's own flags) then the tool, then its arguments. Text in a
+ * comment, a commit message or a file is never read. Two refusals use it:
+ *   - a subagent never arms (it shares the session's record, so the tools cannot tell it apart; the
+ *     hook's input names it: `agent_id`), as the gate refused before (checker, 2026-12-07);
+ *   - ROLLOUT GUARD: `--arm` with no `--word` is an old checkout's tool, which arms with no check of its
+ *     own. Delete this half once no open branch predates the word check.
+ * Returns { tool, word } for an arm run, or null. PURE.
  */
-export function staleArm(command) {
+export function armRun(command) {
+  const WRAP = /^(?:timeout|env|nice|command|exec|nohup|time|sudo|stdbuf)$/;
   for (const part of String(command ?? '').split(/&&|\|\||[;\n|]/)) {
-    const words = part.trim().split(/\s+/);
-    if (words[0] === 'node' && /(?:^|\/)(?:arm-batch|revert)\.mjs$/.test(words[1] || '') && words.includes('--arm') && !words.includes('--word')) return true;
+    const words = part.replace(/[()]/g, ' ').trim().split(/\s+/).map((w) => w.replace(/^["']|["']$/g, '')).filter(Boolean);
+    let i = 0;
+    for (;;) {
+      if (/^\w+=/.test(words[i] || '')) i++;
+      else if (WRAP.test(words[i] || '')) {
+        i++;
+        while (/^-/.test(words[i] || '') || /^\d+[smhd]?$/.test(words[i] || '')) i++;
+      } else break;
+    }
+    if (!/(?:^|\/)node(?:js)?$/.test(words[i] || '')) continue;
+    i++;
+    while (/^-/.test(words[i] || '')) i++;
+    const tool = /(?:^|\/)(arm-batch|revert)\.mjs$/.exec(words[i] || '')?.[1];
+    if (!tool) continue;
+    const args = words.slice(i + 1).map((w) => w.replace(/[<>].*$/, ''));
+    if (args.includes('--arm')) return { tool, word: args.includes('--word') };
   }
-  return false;
+  return null;
+}
+
+/** The rollout guard alone: an arm run with no `--word`. PURE. */
+export function staleArm(command) {
+  const run = armRun(command);
+  return Boolean(run && !run.word);
 }
 
 /**
@@ -496,12 +525,20 @@ export function staleArm(command) {
  * `pushedAt(repo, pr)` and `newestCard(repo, pr)` read GitHub and throw when it cannot say. PURE given them.
  */
 export function armDecision({ rows, repo = DEFAULT_REPO, pr, words, kind = 'merge', pushedAt, newestCard = () => null, now = Date.now() }) {
+  if (repo !== DEFAULT_REPO) return `the owner's words cover ${DEFAULT_REPO} only, not ${repo}`;
   if (!rows) return "this session's record could not be read, so the owner's word cannot be checked";
-  if (!words?.length) return `name the owner's word: --word <event id>`;
+  const live = approvals(rows, pr, kind);
+  const afkNow = kind === 'merge' ? afkEvent(rows, now) : null;
+  // Every refusal names the events that would work now, so the command center never guesses an id.
+  const found = [...new Set(live.map((a) => a.uuid).filter(Boolean))];
+  const hint = [found.length && `the owner's events that ${kind} #${pr} now: ${found.join(', ')}`, afkNow && `the afk that holds now: ${afkNow}`]
+    .filter(Boolean)
+    .join('; ');
+  const withHint = (why) => (hint ? `${why}; ${hint}` : why);
+  if (!words?.length) return withHint(`name the owner's word: --word <event id>`);
   const known = new Set(rows.map((r) => r?.uuid).filter(Boolean));
   const missing = words.filter((w) => !known.has(w));
-  if (missing.length) return `${missing.join(', ')} is not in this session's record; pass the event id of the owner's "${kind} #${pr}" from this session`;
-  const live = approvals(rows, pr, kind);
+  if (missing.length) return withHint(`${missing.join(', ')} is not in this session's record; pass the event id of the owner's "${kind} #${pr}" from this session`);
   const hits = live.filter((a) => words.includes(a.uuid));
   let why;
   if (hits.length) {
@@ -518,15 +555,23 @@ export function armDecision({ rows, repo = DEFAULT_REPO, pr, words, kind = 'merg
       why = `#${pr}'s head was pushed after the owner's word; ask once more about the new head`;
     }
   } else {
-    const found = [...new Set(live.map((a) => a.uuid).filter(Boolean))];
-    why = `the owner's word ${words.join(', ')} does not ${kind === 'revert' ? 'revert' : 'approve'} #${pr}, or a later stop took it back${found.length ? `; the owner's events that ${kind} #${pr} now: ${found.join(', ')}` : ''}`;
+    why = withHint(`the owner's word ${words.join(', ')} does not ${kind === 'revert' ? 'revert' : 'approve'} #${pr}, or a later stop took it back`);
   }
   // A word on an old head does not block afk on a regraded new one (#3867's rule).
-  if (kind === 'merge' && afkSince(rows, now) !== null && words.includes(afkEvent(rows, now))) {
+  if (afkNow && words.includes(afkNow)) {
     const afk = afkRefusal(repo, pr, rows, newestCard);
     return afk ? `afk does not cover ${afk}` : '';
   }
   return why;
+}
+
+/**
+ * The owner's events that would arm #pr now, for arm-batch's plan: { merge: [uuid…], afk: uuid|null }.
+ * The command center copies one into `--word`. PURE given `now`.
+ */
+export function wordsFor(rows, pr, now = Date.now()) {
+  if (!rows) return { merge: [], afk: null };
+  return { merge: [...new Set(approvals(rows, pr).map((a) => a.uuid).filter(Boolean))], afk: afkEvent(rows, now) };
 }
 
 /** Why the owner's own word does not cover #pr at its current head, or ''. */
@@ -600,26 +645,32 @@ const sentencesOf = (text) => unquoted(clean(text)).split(/[.!](?=\s|$)|\n|\.{2,
  * the same message wins. It lapses AFK_HOURS after it was said. PURE given `now`.
  */
 export function afkEvent(rows, now) {
-  const since = afkSince(rows, now);
-  if (since === null) return null;
-  return ownerTexts(rows).filter((o) => o.typed && o.msgAt === since).at(-1)?.uuid ?? null;
+  return afkState(rows, now)?.uuid ?? null;
 }
 
 /** When the owner's `afk` started (ms), or null when it is not on now (see the comment above afkEvent). PURE given `now`. */
 export function afkSince(rows, now) {
-  let since = null;
+  return afkState(rows, now)?.since ?? null;
+}
+
+/**
+ * The afk that holds now, as { since, uuid }, or null. `uuid` is the event of the row whose own sentence
+ * said afk, so two rows with the same timestamp never swap (red team and checker, 2026-12-07). PURE.
+ */
+function afkState(rows, now) {
+  let state = null;
   for (const o of ownerTexts(rows)) {
     if (!o.typed && !o.stopOnly) continue;
     if (o.typed) {
       for (const x of sentencesOf(o.text)) {
-        if (AFK.test(x)) since = o.msgAt;
-        else if (BACK.test(x)) since = null;
+        if (AFK.test(x)) state = { since: o.msgAt, uuid: o.uuid };
+        else if (BACK.test(x)) state = null;
       }
     }
-    if (revocations(o.text).all) since = null;
+    if (revocations(o.text).all) state = null;
   }
-  if (since === null || Number.isNaN(since) || !(now - since < AFK_HOURS * 3_600_000)) return null;
-  return since;
+  if (state === null || Number.isNaN(state.since) || !(now - state.since < AFK_HOURS * 3_600_000)) return null;
+  return state;
 }
 
 /** The value lines under a card heading (`confidence`, `pick`, `graded by`); the same reading as tools/merge-eligible.mjs `cardField`. PURE. */
@@ -675,7 +726,8 @@ export function afkRefusal(repo, pr, rows, newestCard) {
     if (!o.typed && !o.stopOnly) continue;
     const r = revocations(o.text);
     const q = questions.filter((x) => !(x.at > o.msgAt)).at(-1);
-    if (r.prs.has(pr) || (r.group && q?.prs.some((x) => x.pr === pr))) stopped = true;
+    // "hold them" with no merge question asked yet stops everything, as `approvals` reads it (red team, 2026-12-07).
+    if (r.prs.has(pr) || (r.group && (q ? q.prs.some((x) => x.pr === pr) : true))) stopped = true;
     else if (!o.stopOnly && namedPrs(o.text).has(pr)) stopped = false;
   }
   if (stopped) return `#${pr} was stopped by the owner (afk waits for "merge #${pr}")`;

@@ -114,8 +114,9 @@ async function measureCodeColumns(browser, { groups = GROUPS, combos = allCombos
       const src = path.join(dir, `${canvas.key}.md`);
       const html = path.join(dir, `${canvas.key}.html`);
       fs.writeFileSync(src, `---\nmarp: true\ntheme: indaco\n${canvas.size ? `size: ${canvas.size}\n` : ''}---\n\n${slides.join('\n---\n\n')}`);
+      // LATTICE_CSS_TRIM=off: this measures the export, so it renders the full sheet as it did before #3817 (tools/audit-reading-size.js render() has the why).
       execFileSync(process.execPath, [path.join(ROOT, 'dist/lattice.js'), src, html, 'indaco', '-q', '--no-split'],
-        { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], timeout: 1800000 });
+        { cwd: ROOT, env: { ...process.env, LATTICE_CSS_TRIM: 'off' }, stdio: ['ignore', 'pipe', 'pipe'], timeout: 1800000 });
       const page = await browser.newPage();
       await page.setViewport({ width: 1600, height: 1000 });
       await page.goto(`file://${html}`, { waitUntil: 'networkidle0', timeout: 600000 });
@@ -184,8 +185,9 @@ async function measureCodeBars(browser, { groups = Object.keys(BAR_LAYOUT), rung
       const src = path.join(dir, `${canvas.key}.md`);
       const html = path.join(dir, `${canvas.key}.html`);
       fs.writeFileSync(src, `---\nmarp: true\ntheme: indaco\n${canvas.size ? `size: ${canvas.size}\n` : ''}---\n\n${slides.join('\n---\n\n')}`);
+      // LATTICE_CSS_TRIM=off: this measures the export, so it renders the full sheet as it did before #3817 (tools/audit-reading-size.js render() has the why).
       execFileSync(process.execPath, [path.join(ROOT, 'dist/lattice.js'), src, html, 'indaco', '-q', '--no-split'],
-        { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], timeout: 1800000 });
+        { cwd: ROOT, env: { ...process.env, LATTICE_CSS_TRIM: 'off' }, stdio: ['ignore', 'pipe', 'pipe'], timeout: 1800000 });
       const page = await browser.newPage();
       await page.setViewport({ width: 1600, height: 1000 });
       await page.goto(`file://${html}`, { waitUntil: 'networkidle0', timeout: 600000 });
