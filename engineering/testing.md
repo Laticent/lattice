@@ -331,9 +331,10 @@ margin ahead loses whenever the read and the pause take longer than the margin t
 **Example.** `frame-clock.ts` `pauseFrames` paused 2 s ahead. At a load average of 23,
 `present-beat.spec.ts:81` failed with `Cannot fast-forward to the past` (1 run in 60, 2026-12-07).
 
-**Do instead.** Size the margin from the round trip just measured, and when the pause is refused,
-read again and aim at least twice that attempt's duration ahead (`pauseFrames` does both, at most 5
-times). Keep the margin small: `pauseAt` fires every timer that falls due in it.
+**Do instead.** When the pause is refused, read the time again and aim once more. A refused
+`pauseAt` has already paused every frame before it throws (Playwright's in-page clock pauses, then
+fast-forwards and throws), so the second read is exact and the second aim lands. `pauseFrames` does
+this. Keep the margin small: `pauseAt` fires every timer that falls due in it.
 `frame-clock.spec.ts` makes the pause arrive 2.5 s late and holds the helper to it.
 
 ## Playwright's fake clock: a frame-by-frame walk outruns the test's limit, and a chunk can commit late
