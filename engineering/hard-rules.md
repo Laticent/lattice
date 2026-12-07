@@ -520,12 +520,18 @@ lint/test catches a violation, *discipline* = no automated gate, so it's on you)
      every element's computed style, custom properties and `::before`/`::after`/`::marker` included, screen and
      print, in every palette the change can reach (`--palettes`). A change meant to be seen ships its demo deck
      (#9) and the renders, and an export-byte change stops for the owner's sign-off (CLAUDE.md, Quality bar).
-  2. **Precedence by structure, never by force.** No new internal `!important`. A layer (theme, finish, modifier,
+  2. **Precedence by structure; `!important` only with evidence.** A layer (theme, finish, modifier,
      accessibility palette) sets only its own named slot, and one placing rule per property reads a `var()`
-     fallback chain whose order is the precedence; a kernel writes a class or a custom property, never inline
-     paint (`engineering/decisions/2026-12-05-css-architecture.md` §4.1). Only a sheet that overrides markup we
-     do not write (Mermaid, function-plot, vendored files) may use `!important`. The chart finishes took the
-     other route (§2.3): 413 `!important` when that note counted them on 2026-12-05, 558 now.
+     fallback chain whose order is the precedence; a kernel writes a class, a custom property or a presentation
+     attribute, never an inline style (`engineering/decisions/2026-12-05-css-architecture.md` §4.1, §9.1).
+     `!important` is avoided. It is allowed only where evidence shows it is the only viable option, and that
+     evidence is written beside it: the Mermaid and function-plot sheets qualify because those libraries write
+     inline styles we cannot reach, and only `!important` beats an inline style. "It was quicker" or "it fixed
+     the render" is not evidence; a measurement or a decision note showing that slots, specificity, an attribute
+     and source order cannot do it is. Every file that holds `!important` is listed with its reason in
+     `tools/check-ownership.js` (`IMPORTANT_EXEMPT` for proven cases, `IMPORTANT_BUDGET` for legacy force that
+     only falls), and a new entry or a higher count needs that evidence and the owner's word in the PR. The chart
+     finishes took the other route (§2.3): 413 `!important` when that note counted them on 2026-12-05, 558 now.
   3. **Keyed on what it styles.** A rule's selector names the markup it paints, never a class or element that
      every slide carries, so the scanner, the per-deck loader and the export trim keep it out of decks that do
      not use it. Three such keys (a chart-finish class stamped on every `<section>`, `cell-stage`, and a bare
@@ -548,9 +554,9 @@ lint/test catches a violation, *discipline* = no automated gate, so it's on you)
   generator (#2's reasoning); change the generator. A budget raise "for now" is an owner decision, in the PR, with
   what it buys. The neighbors still bind: #3 (no hex), #4 (the type tokens), #20 (no `margin`), #26 (no partial
   `@layer`).
-  *(partly gated: `checkImportantBudget` in `tools/check-ownership.js`, via `build:check`, holds internal
-  `!important` in `lib/` and `themes/` to a per-file ratchet that only falls (a file not listed holds none; a file under its budget fails
-  until the budget is lowered). Bars 1, 3, 4 and 5 are the PR's evidence, graded by the card's checker (#28); the
+  *(partly gated: `checkImportantBudget` in `tools/check-ownership.js`, via `build:check`, holds `!important` in
+  `lib/` and `themes/` to a per-file ratchet that only falls (a file not listed holds none; a file under its budget
+  fails until the budget is lowered), and fails any listed file, exempt or budgeted, that carries no written reason). Bars 1, 3, 4 and 5 are the PR's evidence, graded by the card's checker (#28); the
   further gates are proposed in css-architecture §6.)*
 
 ---

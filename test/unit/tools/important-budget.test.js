@@ -5,7 +5,7 @@
  */
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { checkImportantBudget, countImportant, IMPORTANT_BUDGET } = require('../../../tools/check-ownership.js');
+const { checkImportantBudget, countImportant, IMPORTANT_BUDGET, IMPORTANT_EXEMPT } = require('../../../tools/check-ownership.js');
 
 describe('the !important ratchet (HARD RULE #36)', () => {
 	it('counts each declaration, however it is spelled', () => {
@@ -32,9 +32,27 @@ describe('the !important ratchet (HARD RULE #36)', () => {
 	});
 
 	it('budgets only files that hold some, and never an external-markup sheet', () => {
-		for (const [file, n] of Object.entries(IMPORTANT_BUDGET)) {
+		for (const [file, { n }] of Object.entries(IMPORTANT_BUDGET)) {
 			assert.ok(n > 0, `${file} has a zero budget: delete the entry`);
 			assert.ok(!/^lib\/plugins\/(mermaid|function-plot)\/|\/vendor\//.test(file), `${file} is an external-markup sheet`);
+		}
+	});
+
+	it('every file that may hold !important says why, in words', () => {
+		for (const [file, { why }] of Object.entries(IMPORTANT_BUDGET)) assert.ok(why && why.length >= 20, `${file} carries no reason`);
+		for (const { match, why } of IMPORTANT_EXEMPT) assert.ok(why && why.length >= 20, `${match} carries no reason`);
+	});
+
+	it('refuses an entry with no reason', () => {
+		const file = Object.keys(IMPORTANT_BUDGET)[0];
+		const kept = IMPORTANT_BUDGET[file].why;
+		IMPORTANT_BUDGET[file].why = '';
+		try {
+			const errors = [];
+			checkImportantBudget(errors);
+			assert.ok(errors.some((e) => e.includes('carries no reason')), 'a reasonless entry must fail the gate');
+		} finally {
+			IMPORTANT_BUDGET[file].why = kept;
 		}
 	});
 });
