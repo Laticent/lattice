@@ -89,7 +89,25 @@ only `:root {` blocks):
   lines per consumer, and the Mermaid map takes token names, not expressions, so the xychart bars could not
   be reached without changing the offline reader.
 
-## 4. Gates
+## 4. The radar, which the owner found while testing this
+
+"also it looks like mermaid radar is broken and the labels and axis are hardly readable" (2026-12-07). Three
+defects, the first two older than this change:
+
+- **Type shrank to 64%.** Mermaid draws a radar in a 700-unit box (600 + 50 margins) and the slide shows it
+  about 446 px tall, so the axis names (15 px, the voice's label size) landed near 9.6 px and the legend
+  (Mermaid's 12 px) near 7.6 px, under `--fs-meta` and the 11 px chart floor. `engineInitConfig` now draws a
+  360-unit plot in 50-unit margins (460 total, about 1:1), and the legend inherits the voice size like the axis
+  names. Measured on the demo deck: both print about 14.5 px on the slide.
+- **The grid was a categorical fill.** `.radarGraticule` filled each ring with `--cat-1-pale` at 0.25; the rings
+  nest, so the tint compounded, and on dark `-pale` is the jewel tier: a brown disc behind the series. A grid is
+  not a category: rings only now, in the diagram stroke at 0.35.
+- **Both series outlined in near-white on dark.** The curve stroke read `-edge`. It reads `--cat-N-vivid` now, so
+  area, outline and legend swatch are one color per series (light unchanged: the vivid light arm is the mark).
+
+This one moves light mode on radar slides (rings, type size), by design.
+
+## 5. Gates
 
 - `lib/theme/contract.js` adds `--on-cat-vivid` on `--cat-N-vivid` at 4.5:1, every theme, both modes (worst
   4.60:1). Proven to fail: an ink of `#888888` on dark fails 24 theme faces at 1.30:1.

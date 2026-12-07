@@ -382,9 +382,9 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
  * Mermaid's radar ships its curves gray with no per-curve theme hook, so we
  * paint them from the engine `--cN` categorical palette — like the band cycle
  * — giving each series a distinct, theme-flavored color, extensible to eight
- * curves (not the two brand accents this used to hard-code). The area and legend swatch read
- * `--cat-N-vivid`, saturated on both canvases (2026-12-07-categorical-vivid-fill.md); the
- * stroke keeps the `--cat-N-edge` mark.
+ * curves (not the two brand accents this used to hard-code). Area, stroke and legend swatch all read
+ * `--cat-N-vivid`, saturated on both canvases: the bare `--cat-N-edge` is a pale tint on dark, and two
+ * series both outlined in near-white read as one (2026-12-07-categorical-vivid-fill.md).
  * Moved here from radar.styles.css (the NATIVE radar component): this is
  * Mermaid output and belongs with the diagram overrides. `!important` beats
  * Mermaid's auto-emitted inline CSS. (`.radarTitle` is suppressed above.)
@@ -394,13 +394,14 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
  * to `!important`. See engineering/decisions/2026-06-18-chart-mermaid-style-separation.md.
  */
 :is(section, figure) .radarGraticule {
-  /* Decorative background grid, NOT a category — stays a flat tint (a texture
-     pattern here reads as speckle behind the plot). Universal texture channel
-     deliberately skipped. See 2026-07-16-universal-texture-channel.md. */
-  fill: var(--cat-1-pale) !important;
-  fill-opacity: 0.25 !important;
+  /* Decorative background grid, NOT a category, so it wears no categorical fill: rings only. It was
+     `--cat-1-pale` at 0.25, and the rings are nested filled circles, so the tint compounded toward the
+     center; on a dark canvas -pale is the JEWEL tier and the grid became a brown disc behind the series
+     (2026-12-07-categorical-vivid-fill.md). No texture either: a pattern here reads as speckle
+     (2026-07-16-universal-texture-channel.md). */
+  fill: none !important;
   stroke: var(--mermaid-stroke) !important;
-  stroke-opacity: 0.20 !important;
+  stroke-opacity: 0.35 !important;
   stroke-width: 1 !important;
 }
 :is(section, figure) .radarAxisLine {
@@ -416,20 +417,20 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
   font-weight: 600 !important;
   font-size: inherit !important;
 }
-:is(section, figure) .radarLegendText { fill: var(--text-heading) !important; }
+:is(section, figure) .radarLegendText { fill: var(--text-heading) !important; font-size: inherit !important; }
 :is(section, figure) .radarCurve-0, :is(section, figure) .radarCurve-1, :is(section, figure) .radarCurve-2, :is(section, figure) .radarCurve-3,
 :is(section, figure) .radarCurve-4, :is(section, figure) .radarCurve-5, :is(section, figure) .radarCurve-6, :is(section, figure) .radarCurve-7 {
   fill-opacity: 0.28 !important;
   stroke-width: 2.5 !important;
 }
-:is(section, figure) .radarCurve-0 { fill: var(--cat-1-vivid) !important; stroke: var(--cat-1-edge) !important; }
-:is(section, figure) .radarCurve-1 { fill: var(--cat-2-vivid) !important; stroke: var(--cat-2-edge) !important; }
-:is(section, figure) .radarCurve-2 { fill: var(--cat-3-vivid) !important; stroke: var(--cat-3-edge) !important; }
-:is(section, figure) .radarCurve-3 { fill: var(--cat-4-vivid) !important; stroke: var(--cat-4-edge) !important; }
-:is(section, figure) .radarCurve-4 { fill: var(--cat-5-vivid) !important; stroke: var(--cat-5-edge) !important; }
-:is(section, figure) .radarCurve-5 { fill: var(--cat-6-vivid) !important; stroke: var(--cat-6-edge) !important; }
-:is(section, figure) .radarCurve-6 { fill: var(--cat-7-vivid) !important; stroke: var(--cat-7-edge) !important; }
-:is(section, figure) .radarCurve-7 { fill: var(--cat-8-vivid) !important; stroke: var(--cat-8-edge) !important; }
+:is(section, figure) .radarCurve-0 { fill: var(--cat-1-vivid) !important; stroke: var(--cat-1-vivid) !important; }
+:is(section, figure) .radarCurve-1 { fill: var(--cat-2-vivid) !important; stroke: var(--cat-2-vivid) !important; }
+:is(section, figure) .radarCurve-2 { fill: var(--cat-3-vivid) !important; stroke: var(--cat-3-vivid) !important; }
+:is(section, figure) .radarCurve-3 { fill: var(--cat-4-vivid) !important; stroke: var(--cat-4-vivid) !important; }
+:is(section, figure) .radarCurve-4 { fill: var(--cat-5-vivid) !important; stroke: var(--cat-5-vivid) !important; }
+:is(section, figure) .radarCurve-5 { fill: var(--cat-6-vivid) !important; stroke: var(--cat-6-vivid) !important; }
+:is(section, figure) .radarCurve-6 { fill: var(--cat-7-vivid) !important; stroke: var(--cat-7-vivid) !important; }
+:is(section, figure) .radarCurve-7 { fill: var(--cat-8-vivid) !important; stroke: var(--cat-8-vivid) !important; }
 :is(section, figure) .radarLegendBox-0 { fill: var(--cat-1-vivid) !important; }
 :is(section, figure) .radarLegendBox-1 { fill: var(--cat-2-vivid) !important; }
 :is(section, figure) .radarLegendBox-2 { fill: var(--cat-3-vivid) !important; }

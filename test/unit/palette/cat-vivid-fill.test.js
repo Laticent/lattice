@@ -85,6 +85,13 @@ test('the Mermaid radar areas and their legend swatches read the vivid tier, and
       assert.equal(Number(n), Number(i) + 1, `${shape}-${i} is series ${Number(i) + 1}`);
     }
   }
+  // One color per series: the outline too. A bare-mark stroke outlined both series in near-white on dark.
+  const strokes = [...css.matchAll(/\.radarCurve-\d+ \{[^}]*stroke: var\(--cat-\d+-([a-z]+)\)/g)].map((m) => m[1]);
+  assert.deepEqual([...new Set(strokes)], ['vivid'], 'every radar curve strokes in the vivid tier');
+  // The grid is not a category: a categorical fill on its nested rings compounded into a brown disc on dark.
+  const grid = css.match(/\.radarGraticule \{([^}]*)\}/);
+  assert.ok(grid, 'the radar graticule rule exists');
+  assert.doesNotMatch(grid[1].replace(/\/\*[\s\S]*?\*\//g, ''), /fill:\s*var\(--cat-/, 'the graticule wears no categorical fill');
 });
 
 test('print bakes the printed mark: every vivid token has a --print- twin the offline bake can swap in', () => {
