@@ -11,14 +11,14 @@
   padding: 0.15em 0.7em;
   font-weight: 700;
   text-transform: uppercase;
-  background: var(--cat-1-edge);
-  color: var(--on-cat-edge);
+  background: var(--cat-1-vivid);
+  color: var(--on-cat-vivid);
 }
 .lp-status-card-at-risk .lp-status-card-badge {
-  background: var(--cat-2-edge);
+  background: var(--cat-2-vivid);
 }
 .lp-status-card-late .lp-status-card-badge {
-  background: var(--cat-3-edge);
+  background: var(--cat-3-vivid);
 }
 .lp-status-card-title {
   color: var(--text-heading);

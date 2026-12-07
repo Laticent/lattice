@@ -1060,6 +1060,15 @@ section.print {
   --cat-9-edge: var(--print-cat-9-edge);   --cat-10-edge: var(--print-cat-10-edge);
   --cat-11-edge: var(--print-cat-11-edge); --cat-12-edge: var(--print-cat-12-edge);
   --on-cat-edge: var(--print-on-cat-edge);
+  /* The vivid fill (lib/base/base.tokens.css --cat-N-vivid) is declared at :root, so its var()s substitute
+   * there and would carry the SCREEN mark onto paper; it takes the print band's vivid, the printed mark. */
+  --cat-1-vivid: var(--print-cat-1-vivid);   --cat-2-vivid: var(--print-cat-2-vivid);
+  --cat-3-vivid: var(--print-cat-3-vivid);   --cat-4-vivid: var(--print-cat-4-vivid);
+  --cat-5-vivid: var(--print-cat-5-vivid);   --cat-6-vivid: var(--print-cat-6-vivid);
+  --cat-7-vivid: var(--print-cat-7-vivid);   --cat-8-vivid: var(--print-cat-8-vivid);
+  --cat-9-vivid: var(--print-cat-9-vivid);   --cat-10-vivid: var(--print-cat-10-vivid);
+  --cat-11-vivid: var(--print-cat-11-vivid); --cat-12-vivid: var(--print-cat-12-vivid);
+  --on-cat-vivid: var(--print-on-cat-vivid);
   /* The on-canvas categorical ink follows the band too — it is a real per-theme
    * token now, so it needs the same remap fill and mark get. Without it a printed
    * slide showed a gray rule beside a full-hue theme label. */

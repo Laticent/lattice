@@ -533,6 +533,19 @@
   --print-cat-9-text:  var(--print-cat-9-edge);   --print-cat-10-text: var(--print-cat-10-edge);
   --print-cat-11-text: var(--print-cat-11-edge);  --print-cat-12-text: var(--print-cat-12-edge);
 
+  /* ── Print band · categorical vivid fill ──
+   * Paper is a light canvas, so the printed vivid fill is the printed mark, as on screen-light. Declared as
+   * real `--print-*` tokens (not only remapped in `section.print`) because the offline Mermaid bake builds
+   * its print palette by swapping each `X` for `--print-X` (lattice.js overlayPrintVars): without these the
+   * xychart bars baked the SCREEN mark onto a gray page. */
+  --print-cat-1-vivid:  var(--print-cat-1-edge);   --print-cat-2-vivid:  var(--print-cat-2-edge);
+  --print-cat-3-vivid:  var(--print-cat-3-edge);   --print-cat-4-vivid:  var(--print-cat-4-edge);
+  --print-cat-5-vivid:  var(--print-cat-5-edge);   --print-cat-6-vivid:  var(--print-cat-6-edge);
+  --print-cat-7-vivid:  var(--print-cat-7-edge);   --print-cat-8-vivid:  var(--print-cat-8-edge);
+  --print-cat-9-vivid:  var(--print-cat-9-edge);   --print-cat-10-vivid: var(--print-cat-10-edge);
+  --print-cat-11-vivid: var(--print-cat-11-edge);  --print-cat-12-vivid: var(--print-cat-12-edge);
+  --print-on-cat-vivid: var(--print-on-cat-edge);
+
      
      
      
@@ -1294,6 +1307,47 @@ section.color-intensity-vivid, figure.color-intensity-vivid, .color-intensity-vi
   --_state-warn-edge: var(--warn-vivid-edge);
   --_state-fail-edge: var(--fail-vivid-edge);
   --_state-info-edge: var(--info-vivid-edge);
+}
+
+/* ── --cat-N-vivid · a category's color as a SOLID FILL, saturated on both canvases ──
+ * The categorical tier has two theme-supplied tiers that SWAP when the canvas flips:
+ * `--cat-N-pale` (pale fill on light, jewel on dark) and `--cat-N-edge` (deep stroke on
+ * light, pale tint on dark). Neither is saturated on both canvases, so a component that
+ * paints a solid band, tag, pill or bar in the category's color cannot use either alone:
+ * `-edge` reads vivid on light and washes to a near-white pastel on dark (mean OKLCH
+ * chroma 0.034 at L 0.79 across the 33 palettes), and `-pale` is the soft tier on light.
+ *
+ * This role names the saturated tier on each canvas: the deep `-edge` on light, the strong
+ * solid `--cat-N` on dark (chroma 0.082, the same as on light). Both arms are curated
+ * per theme; this only picks between them, so a theme declares nothing new and light
+ * mode paints exactly the `-edge` it painted before.
+ *
+ * `--on-cat-vivid` is its ink, picked the same way: `--on-cat-edge` on light (gated on
+ * `-edge` by checkCatContrast), `--on-cat` on dark (gated on `--cat-N` by theme-gate).
+ * lib/theme/contract.js pins the composed pair at 4.5:1 on every theme, both modes.
+ *
+ * A stroke, rule or hairline keeps `-edge`: this is for FILLS only.
+ *
+ * Declared at :root ONLY, on purpose. The offline palette reader that bakes Mermaid's colors
+ * (lattice.js parsePaletteVars) reads `:root {` blocks, and xychart bars read this role. A
+ * per-slide `dark` still works: the var()s substitute at :root but the light-dark() they sit in
+ * is resolved on the element that paints, under ITS color-scheme. The one section-level
+ * re-declaration of the categorical tiers, `section.print`, remaps this role beside them
+ * (lib/base/base.modifiers.css). engineering/decisions/2026-12-07-categorical-vivid-fill.md. */
+:root {
+  --cat-1-vivid:  light-dark(var(--cat-1-edge),  var(--cat-1));
+  --cat-2-vivid:  light-dark(var(--cat-2-edge),  var(--cat-2));
+  --cat-3-vivid:  light-dark(var(--cat-3-edge),  var(--cat-3));
+  --cat-4-vivid:  light-dark(var(--cat-4-edge),  var(--cat-4));
+  --cat-5-vivid:  light-dark(var(--cat-5-edge),  var(--cat-5));
+  --cat-6-vivid:  light-dark(var(--cat-6-edge),  var(--cat-6));
+  --cat-7-vivid:  light-dark(var(--cat-7-edge),  var(--cat-7));
+  --cat-8-vivid:  light-dark(var(--cat-8-edge),  var(--cat-8));
+  --cat-9-vivid:  light-dark(var(--cat-9-edge),  var(--cat-9));
+  --cat-10-vivid: light-dark(var(--cat-10-edge), var(--cat-10));
+  --cat-11-vivid: light-dark(var(--cat-11-edge), var(--cat-11));
+  --cat-12-vivid: light-dark(var(--cat-12-edge), var(--cat-12));
+  --on-cat-vivid: light-dark(var(--on-cat-edge), var(--on-cat));
 }
 
 /* ── Spacing scale (proportional to the 1280px HD baseline) ────────────

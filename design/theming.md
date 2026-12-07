@@ -244,9 +244,10 @@ so it reaches diagrams and charts and not a CSS `background`.
   single-band diagram (flowchart node, sequence actor).
 - `--cat-1-edge`..`--cat-12-edge` — the stroke / border,
   `light-dark(<deep edge>, <pale tint>)` — the OPPOSITE tier of the same
-  hue. Saturated marks: decision-list deep accents, piechart wedges,
-  gitgraph branch dots, sankey nodes, kpi trajectory borders, xy-chart
-  plot palette, Mermaid cScale feeds.
+  hue. Saturated marks: piechart wedges, gitgraph branch dots, sankey nodes,
+  kpi trajectory borders, Mermaid cScale feeds. **A stroke, never a solid
+  fill**: on a dark canvas this tier is a pale tint, so a band filled from it
+  washes to a near-white pastel.
 
 Fill and mark are opposite tiers that **swap when the canvas flips** (pale
 fill ↔ jewel fill; deep mark ↔ pale mark). Each slot honors the **layered
@@ -290,6 +291,30 @@ and re-hue it (the `new:theme` scaffold does this for you).
   (the a11y family) must pin this ink to a fixed hex too — an inherited
   `light-dark()` pair flips under a per-slide `@meta{class=dark}` while the pinned
   chips stay put, which is how the gitgraph branch labels reached 1.55:1.
+
+**Vivid fill** (derived, not authored):
+
+- `--cat-N-vivid` — the category's color as a **solid fill that stays saturated
+  on both canvases**: a band, card tag, pill, badge or chart bar.
+  `lib/base/base.tokens.css` composes it as `light-dark(var(--cat-N-edge),
+  var(--cat-N))`: the deep mark on light, the strong solid on dark. Light mode
+  paints exactly the `-edge` it always did; only the dark face moves, from a
+  pastel (mean OKLCH chroma 0.034) to the solid (0.082). Consumers today:
+  `decision` tags and bands, `list-steps capsule` pills, `roadmap` header and
+  horizon pills, Mermaid xychart bars, radar areas and their legend swatches. Reach for it whenever
+  words or a shape sit **on** a categorical color; keep `-edge` for the border
+  around it.
+- `--on-cat-vivid` — its ink, `light-dark(var(--on-cat-edge), var(--on-cat))`.
+  `lib/theme/contract.js` pins the pair at 4.5:1 on every theme in both modes
+  (worst 4.60:1, dark).
+- A **monochrome** palette whose strong solids carry hue its marks do not
+  (`onyx`, `concrete`) pins `--cat-N-vivid: var(--cat-N-edge)` and
+  `--on-cat-vivid: var(--on-cat-edge)`, or the default would turn a gray tag red
+  on one canvas only. The a11y family imports onyx but re-declares the base pair:
+  its solids are as gray as its marks, and its marks are flat hexes.
+- Print: `--print-cat-N-vivid` / `--print-on-cat-vivid` are the printed mark, so
+  the offline Mermaid bake (which swaps `X` for `--print-X`) and `section.print`
+  agree.
 
 **On-canvas ink** (derived, not authored):
 

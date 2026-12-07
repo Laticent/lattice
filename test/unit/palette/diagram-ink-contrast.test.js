@@ -114,12 +114,11 @@ const SITES = {
   relationLabelColor:    'background',
   vennSetTextColor:      'venn1',
   vennTitleTextColor:    'background',
-  // The surface is `xyChart.plotColorPalette` — but that key is a comma-JOINED
-  // string, so `tokenFor` returns null for it and the pair would be skipped in
-  // silence, which is the one failure mode this gate must not have. `cScale0` is
-  // fed from `--cat-1-edge`, the SAME value as the first plot series, so naming it
-  // here judges the real pairing against a key the resolver can actually read.
-  'xyChart.dataLabelColor': 'cScale0',
+  // The surface is `xyChart.plotColorPalette`, a comma-JOINED list of six series. `tokenFor` cannot read a
+  // joined key, so `surfaceTokensFor` expands it to every series token and each one is a pair. (It used to
+  // name `cScale0` as a stand-in for the first series; that held only while both read `--cat-1-edge`, and
+  // the bars now read the vivid tier: 2026-12-07-categorical-vivid-fill.md.)
+  'xyChart.dataLabelColor': 'xyChart.plotColorPalette',
   // Error box
   errorTextColor: 'errorBkgColor',
 };
@@ -277,6 +276,15 @@ function tokenFor(key) {
   return entry.nested?.[nested]?.var ?? null;
 }
 
+/** The token(s) a SURFACE key paints: one for a `var` key, every member for a joined list (each series is a ground). */
+function surfaceTokensFor(key) {
+  const one = tokenFor(key);
+  if (one) return [one];
+  const [head, nested] = key.split('.');
+  const entry = nested === undefined ? MERMAID_VAR_MAP[head] : MERMAID_VAR_MAP[head]?.nested?.[nested];
+  return entry?.joinVars ?? [];
+}
+
 /**
  * Keys whose NAME says they carry text. **Derived from the map, never hand-listed** — that
  * distinction is the whole point of this block.
@@ -376,12 +384,13 @@ describe('baked diagram ink clears AA on the surface it sits on', () => {
         for (const inkKey of KNOWN_BELOW_AA) {
           for (const surfaceKey of [SITES[inkKey]].flat()) {
             const inkToken = tokenFor(inkKey);
-            const surfaceToken = tokenFor(surfaceKey);
-            if (!inkToken || !surfaceToken) continue;
-            const ink = resolve(inkToken);
-            const surface = resolve(surfaceToken);
-            if (!isHex(ink) || !isHex(surface)) continue;
-            if (contrast(ink, surface) < AA) stillFailing.add(inkKey);
+            if (!inkToken) continue;
+            for (const surfaceToken of surfaceTokensFor(surfaceKey)) {
+              const ink = resolve(inkToken);
+              const surface = resolve(surfaceToken);
+              if (!isHex(ink) || !isHex(surface)) continue;
+              if (contrast(ink, surface) < AA) stillFailing.add(inkKey);
+            }
           }
         }
       }
@@ -401,16 +410,17 @@ describe('baked diagram ink clears AA on the surface it sits on', () => {
         for (const [inkKey, surfaceKey] of Object.entries(SITES).flatMap(([k, v]) => [v].flat().map((x) => [k, x]))) {
           if (KNOWN_BELOW_AA.has(inkKey)) continue;
           const inkToken = tokenFor(inkKey);
-          const surfaceToken = tokenFor(surfaceKey);
-          if (!inkToken || !surfaceToken) continue; // one side is a literal — nothing to resolve
-          const ink = resolve(inkToken);
-          const surface = resolve(surfaceToken);
-          if (!isHex(ink) || !isHex(surface)) continue;
-          const ratio = contrast(ink, surface);
-          if (ratio < AA) {
-            failures.push(
-              `${inkKey} (--${inkToken} ${ink}) on ${surfaceKey} (--${surfaceToken} ${surface}) = ${ratio.toFixed(2)}:1`,
-            );
+          if (!inkToken) continue; // the ink is a literal — nothing to resolve
+          for (const surfaceToken of surfaceTokensFor(surfaceKey)) {
+            const ink = resolve(inkToken);
+            const surface = resolve(surfaceToken);
+            if (!isHex(ink) || !isHex(surface)) continue;
+            const ratio = contrast(ink, surface);
+            if (ratio < AA) {
+              failures.push(
+                `${inkKey} (--${inkToken} ${ink}) on ${surfaceKey} (--${surfaceToken} ${surface}) = ${ratio.toFixed(2)}:1`,
+              );
+            }
           }
         }
         assert.deepEqual(failures, [],
