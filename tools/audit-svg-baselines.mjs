@@ -89,7 +89,7 @@ if (!html) {
 	mkdirSync(out, { recursive: true });
 	html = join(out, 'deck.html');
 	execFileSync('node', [join(ROOT, 'dist/lattice.js'), join(ROOT, DECK), html, THEME],
-		{ cwd: ROOT, stdio: 'pipe' });
+		{ cwd: ROOT, stdio: 'pipe', env: { ...process.env, LATTICE_CSS_TRIM: 'off' } }); // TRIM=off: it is measured
 }
 
 // Runs INSIDE the page. Every `<text>` under an `<svg>`, in document order, with

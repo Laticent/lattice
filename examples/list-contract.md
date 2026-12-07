@@ -97,7 +97,7 @@ Each layout declares what the marker means, and the engine renders it that way b
 
 ---
 
-<!-- @meta{layout=list, class=takeaway, footer="list takeaway · a 1. list numbers itself; no class needed"} -->
+<!-- @meta{layout=list, class=takeaway, footer="list takeaway · written with 1. : no counter, the same as - (only principles counts)"} -->
 
 
 ## Three gates every proposal clears.
@@ -111,7 +111,7 @@ Each layout declares what the marker means, and the engine renders it that way b
 
 ---
 
-<!-- @meta{layout=list, class=principles, footer="list principles · written with - : a dot per principle (default pills before)"} -->
+<!-- @meta{layout=list, class=principles, footer="list principles · written with - : counted, the same as 1."} -->
 
 
 ## How we work.

@@ -40,13 +40,14 @@ function git(args, cwd = ROOT) {
  * refuses to run without a reference.
  */
 function referenceBase(log = (s) => process.stderr.write(`${s}\n`)) {
-  const fetched = spawnSync('git', ['fetch', '--quiet', 'origin', 'main'], { cwd: ROOT, encoding: 'utf8' });
+  // Named destination: a clone whose refspec covers only its branch would update FETCH_HEAD, not origin/main.
+  const fetched = spawnSync('git', ['fetch', '--quiet', 'origin', '+refs/heads/main:refs/remotes/origin/main'], { cwd: ROOT, encoding: 'utf8' });
   if (fetched.status !== 0) log(`[squadra-reference] could not fetch origin/main (${String(fetched.stderr).trim() || 'no output'}); the reference may be older than main`);
   for (const main of ['origin/main', 'main']) {
     const r = spawnSync('git', ['merge-base', 'HEAD', main], { cwd: ROOT, encoding: 'utf8' });
     if (r.status === 0 && r.stdout.trim()) return r.stdout.trim();
   }
-  throw new Error('no merge-base with origin/main or main: fetch main (`git fetch origin main`) so the reference diff knows what to compare against');
+  throw new Error('no merge-base with origin/main or main: fetch main (`git fetch origin +refs/heads/main:refs/remotes/origin/main`) so the reference diff knows what to compare against');
 }
 
 /**

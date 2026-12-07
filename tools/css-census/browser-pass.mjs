@@ -45,7 +45,8 @@ async function one(job, n) {
   const label = [job.deck, ...job.args].join(' ');
   const out = path.join(tmp, `${n}.html`);
   try {
-    await run('node', ['lattice.js', job.deck, out, ...job.args], { cwd: ROOT, timeout: 300_000, maxBuffer: 1 << 26 });
+    // LATTICE_CSS_TRIM=off: this measures the export, so it renders the full sheet (tools/audit-reading-size.js render() has the why).
+    await run('node', ['lattice.js', job.deck, out, ...job.args], { cwd: ROOT, timeout: 300_000, maxBuffer: 1 << 26, env: { ...process.env, LATTICE_CSS_TRIM: 'off' } });
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     try {
       await page.goto(`file://${out}`, { waitUntil: 'load', timeout: 120_000 });

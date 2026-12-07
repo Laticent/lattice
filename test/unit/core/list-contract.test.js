@@ -250,7 +250,9 @@ describe('every component that reads a list declares its contract', () => {
     for (const name of ['cards-grid', 'cards-stack', 'list-steps']) assert.equal(listContractFor(name).lists, 'numbered-tags', name);
     assert.equal(listContractFor('split-panel steps').lists, 'numbered-tags');
     for (const name of ['agenda', 'list-tabular', 'stats', 'kpi', 'premise']) assert.equal(listContractFor(name).lists, 'neutral', name);
-    for (const name of ['content', 'list']) assert.equal(listContractFor(name).lists, 'prose', name);
+    assert.equal(listContractFor('content').lists, 'prose');
+    // `list` imparts no look by marker (owner, 2026-12-07): `-` and `1.` render the same, and only principles counts.
+    assert.equal(listContractFor('list').lists, 'neutral');
   });
 });
 
@@ -295,9 +297,15 @@ describe('R1, R2: the author marker is recorded where a layout reads it', () => 
     const { targetElement } = require('../../../lib/core/list-contract');
     assert.deepEqual([1, 2, 3, 4].map((d) => targetElement(listContractFor('gantt'), d)), ['ul', 'ul', 'ul', null]);
   });
-  test('list principles: `-` becomes a dotted `ol`; content and plain list render as written', () => {
-    assert.deepEqual(lists('<!-- @meta{layout=list, class=principles} -->\n\n## S\n\n- A\n- B\n'), ['ol data-ordered="false"']);
-    assert.deepEqual(lists('<!-- @meta{layout=list, class=takeaway} -->\n\n## S\n\n- A\n  1. a\n'), ['ul', 'ol']);
+  test('list is neutral: principles counts either marker, plain and takeaway count neither; content renders as written', () => {
+    for (const body of ['- A\n- B\n', '1. A\n2. B\n']) {
+      assert.deepEqual(lists(`<!-- @meta{layout=list, class=principles} -->\n\n## S\n\n${body}`), ['ol'], body);
+      assert.deepEqual(lists(`<!-- @meta{layout=list, class=takeaway} -->\n\n## S\n\n${body}`), ['ul'], body);
+      assert.deepEqual(lists(`<!-- @meta{layout=list} -->\n\n## S\n\n${body}`), ['ul'], body);
+    }
+    // The gloss is the level below (the `gloss` slot): its marker means nothing either. A third level is the author's.
+    assert.deepEqual(lists('<!-- @meta{layout=list, class=takeaway} -->\n\n## S\n\n- A\n  1. a\n'), ['ul', 'ul']);
+    assert.deepEqual(lists('<!-- @meta{layout=list} -->\n\n## S\n\n- A\n  - a\n    1. deep\n'), ['ul', 'ul', 'ol']);
     assert.deepEqual(lists('## S\n\n1. A\n   - a\n'), ['ol', 'ul']);
   });
   test('a `1.` list that starts past 1 keeps its offset when it becomes a `ul`', () => {
@@ -327,7 +335,7 @@ describe('which lists are the layout\'s (the trio review of #3330)', () => {
   test('a deck-wide variant in front matter sets the contract, as a slide\'s own class does', () => {
     // `deck_class_propagate` runs after this pass; the pass reads the deck's class itself.
     assert.deepEqual(lists('---\nclass: steps\n---\n\n<!-- @meta{layout=split-panel} -->\n\n## H\n\n1. **Plan** it\n2. **Build** it\n'), ['ol data-ordered="true"']);
-    assert.deepEqual(lists('---\nclass: principles\n---\n\n<!-- @meta{layout=list} -->\n\n## H\n\n- One\n- Two\n'), ['ol data-ordered="false"']);
+    assert.deepEqual(lists('---\nclass: principles\n---\n\n<!-- @meta{layout=list} -->\n\n## H\n\n- One\n- Two\n'), ['ol']);
   });
   test('a list after prose is an aside, left as written; one after a heading is a section of the body', () => {
     assert.deepEqual(lists('<!-- @meta{layout=list-steps} -->\n\n## H\n\n1. A\n   - a\n2. B\n   - b\n\nOpen risks:\n\n- Lock-in\n- Budget\n'), ['ol data-ordered="true"', 'ul', 'ul', 'ul']);
@@ -335,7 +343,7 @@ describe('which lists are the layout\'s (the trio review of #3330)', () => {
     assert.deepEqual(lists('<!-- @meta{layout=regulatory-update} -->\n\n## H\n\n### Added\n\n- A\n  - `x`\n\n### Amended\n\n- B\n  - `y`\n'), ['ol', 'ul', 'ol', 'ul']);
   });
   test('a pane reads the deck class; a list wrapped in raw HTML is the author\'s; a marker change or a comment is not prose', () => {
-    assert.deepEqual(lists('---\nclass: principles\n---\n\n<!-- @meta{layout=columns} -->\n\n## H\n\n<!-- @meta{pane=list} -->\n\n- Alpha\n- Beta\n\n<!-- @meta{pane=content} -->\n\nText.\n'), ['ol data-ordered="false"']);
+    assert.deepEqual(lists('---\nclass: principles\n---\n\n<!-- @meta{layout=columns} -->\n\n## H\n\n<!-- @meta{pane=list} -->\n\n- Alpha\n- Beta\n\n<!-- @meta{pane=content} -->\n\nText.\n'), ['ol']);
     assert.deepEqual(lists('<!-- @meta{layout=kpi} -->\n\n## H\n\n<div class="note">\n\n- in div\n\n</div>\n\n- real a\n  - x\n'), ['ul', 'ol', 'ul']);
     assert.deepEqual(lists('<!-- @meta{layout=agenda} -->\n\n## H\n\n- one\n- two\n* three\n'), ['ol', 'ol']);
     assert.deepEqual(lists('<!-- @meta{layout=list-steps} -->\n\n## H\n\n1. A\n   - a\n\n<!-- note -->\n\n1. B\n   - b\n'), ['ol data-ordered="true"', 'ul', 'ol data-ordered="true"', 'ul']);

@@ -151,7 +151,8 @@ export function main(argv = process.argv.slice(2), root = process.cwd()) {
   const why = refusal(pull);
   if (why) throw new RevertError(why, 2);
   const sha = pull.merge_commit_sha;
-  git(['fetch', '-q', 'origin', 'main'], 'fetch main', root);
+  // Named destination, so origin/main moves in a clone whose refspec covers only its branch (#3957).
+  git(['fetch', '-q', 'origin', '+refs/heads/main:refs/remotes/origin/main'], 'fetch main', root);
   if (!run('git', ['merge-base', '--is-ancestor', sha, 'origin/main'], { cwd: root }).ok) {
     throw new RevertError(`#${pr}'s commit ${sha.slice(0, 9)} is not on origin/main`, 2);
   }

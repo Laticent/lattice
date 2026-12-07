@@ -7,7 +7,57 @@ import { CHROME, caretSettled, editorFocusSettled, expect, gotoStudio, openChat,
 const dockedPanes = (page: import('@playwright/test').Page) =>
 	page.evaluate(() => [...document.querySelectorAll('[data-studio-split] [data-studio-pane]')].map((p) => p.id));
 
+// THE PANE LOG. `a drill-in shows a chip…` failed once on webkit-tablet in a full 4-worker run: after the "Back to Chat"
+// chip was clicked, Chat's textbox never appeared. 154 runs under load did not reproduce it, and probes ruled out a
+// moving chip, a popover over it, a lazy Chat load and Library re-opening itself, so the slot simply was not Chat after
+// the click. From just before the click, this records each change to the docked panes, the rail's pressed buttons, the
+// chip and whether Chat's textbox exists, and each press's target. The page streams each line out as it happens and
+// `afterEach` attaches them when the test fails, so a test timeout keeps them and they never replace the real error.
+// The test stays open under HARD RULE #33 until a captured log names the cause.
+const paneLines: string[] = [];
+const startPaneLog = async (page: import('@playwright/test').Page) => {
+	paneLines.length = 0;
+	page.on('console', (m) => {
+		if (m.text().startsWith('[pane] ')) paneLines.push(m.text().slice(7));
+	});
+	await page.evaluate(() => {
+		const t0 = performance.now();
+		const out = (line: string) => console.log(`[pane] ${Math.round(performance.now() - t0)} ${line}`);
+		const snap = () => {
+			const panes = [...document.querySelectorAll('[data-studio-split] [data-studio-pane]')].map((p) => p.id).join(',') || '-';
+			const pressed = [...document.querySelectorAll('nav[aria-label="Studio panels"] button[aria-pressed="true"]')].map((b) => b.getAttribute('aria-label')).join(',') || '-';
+			const chip = document.querySelector('[data-panel-drill-back]')?.getAttribute('aria-label') ?? '-';
+			const box = document.querySelector('textarea[aria-label="Message Mastro"]') ? 'yes' : 'no';
+			return `panes=${panes} pressed=${pressed} chip=${chip} textbox=${box}`;
+		};
+		let last = snap();
+		out(last);
+		new MutationObserver(() => {
+			const now = snap();
+			if (now !== last) out((last = now));
+		}).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-pressed', 'aria-label', 'id'] });
+		for (const type of ['pointerdown', 'pointerup', 'click'])
+			document.addEventListener(
+				type,
+				(e) => {
+					const el = e.target instanceof Element ? e.target : null;
+					out(`${type} ${el?.closest('button')?.getAttribute('aria-label') ?? el?.tagName ?? '-'}`);
+				},
+				true,
+			);
+	});
+};
+
 test.describe('desktop @crosswidth @webkit-tablet @gecko', () => {
+	test.afterEach(async () => {
+		const info = test.info();
+		if (info.status === info.expectedStatus || !paneLines.length) return;
+		console.log(`[pane-log] ${JSON.stringify(paneLines)}`);
+		await info.attach('pane-log', { body: paneLines.join('\n'), contentType: 'text/plain' });
+	});
+	test.beforeEach(() => {
+		paneLines.length = 0;
+	});
 	test.skip(({ viewport }) => (viewport?.width ?? 1440) < 1100, 'the activity rail is a desktop surface');
 
 	test('every rail pane replaces the one showing: never more than one docked column', async ({ page }) => {
@@ -33,6 +83,7 @@ test.describe('desktop @crosswidth @webkit-tablet @gecko', () => {
 		const chip = page.getByRole('button', { name: 'Back to Chat' });
 		await expect(chip).toBeVisible();
 		await expect(page.getByRole('button', { name: CHROME.library, exact: true }).first()).toHaveAttribute('aria-pressed', 'true');
+		await startPaneLog(page);
 		await chip.click();
 		await expect(page.getByRole('textbox', { name: 'Message Mastro' })).toBeVisible();
 		await expect(chip).toHaveCount(0);

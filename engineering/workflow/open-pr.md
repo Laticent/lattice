@@ -185,7 +185,7 @@ still set; `null` after you armed it means an ejection.
 When you do rebase:
 
 ```bash
-git fetch origin main
+git fetch origin +refs/heads/main:refs/remotes/origin/main   # names its target: a narrow clone's plain fetch leaves origin/main old
 git rebase origin/main          # resolve the recurring dist / examples-*.pdf
                                 # conflicts mechanically — see engineering/workflow/before-pr.md §Before opening
                                 # a PR step 5, never hand-merge them
