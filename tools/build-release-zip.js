@@ -61,8 +61,8 @@ const PATHSPECS = [
   'design/design-system.md',
   'README.md',
   'CHANGELOG.md',
-  // The license set the npm tarball ships too: a zip without the exceptions or the trademark
-  // policy hands its reader the bare AGPL, and README §License points at files it lacks.
+  // The license set the npm tarball ships, plus LICENSING.md: a zip without the exceptions or
+  // the trademark policy hands its reader the bare AGPL, and README §License points at files it lacks.
   ...LICENSE_FILES,
 ];
 
