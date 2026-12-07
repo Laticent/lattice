@@ -44,8 +44,8 @@
  * `var(--cat-N-texture, var(--cat-N-pale))` and declares NO stroke, so the separator is Mermaid's
  * own white spacer and the per-slot mark is not on screen at all. There the wash IS the whole
  * discrimination channel, for twelve categories. Same on `list-steps`' categorical badges, which
- * are `background: var(--cat-N-pale)` on a `border-radius:999px` pseudo-element with no border —
- * and which cannot be rescued by texture, because `--cat-N-texture` resolves to `url(#…)`, an SVG
+ * were `background: var(--cat-N-pale)` on a `border-radius:999px` pseudo-element with no border
+ * (since 2026-12-07 a solid `--cat-N` corner tag) — and which cannot be rescued by texture, because `--cat-N-texture` resolves to `url(#…)`, an SVG
  * paint server that a CSS `background` cannot use.
  *
  * THE FLOORS ARE BOTH DERIVED, per tier, from §5's named references (`indaco`, `cuoio`, and their

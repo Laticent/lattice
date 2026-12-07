@@ -2158,6 +2158,22 @@ export async function currentStudioModel(): Promise<string | null> {
 	return m?.openRouterModel?.() ?? null;
 }
 
+/**
+ * The tier that answers right now, read from the model module itself. `useMastroStatus` paints the stored selection with
+ * `generation: 'floor'` until that module has loaded, so a check made in that window (a photo picked on a slow load)
+ * must ask here instead of reading the painted status.
+ */
+export async function currentGeneration(): Promise<string> {
+	const m = await mastroModel();
+	if (!m) return 'floor';
+	try {
+		await m.refreshAvailability?.();
+	} catch {
+		/* best-effort, as the status hook does */
+	}
+	return normalizeGeneration(m.availability().generation);
+}
+
 /** Choose the active OpenRouter model — announces `db-model-changed` for live UI. */
 export async function setStudioModel(id: string): Promise<void> {
 	const m = await mastroModel();

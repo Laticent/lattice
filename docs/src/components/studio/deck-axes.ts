@@ -41,7 +41,7 @@ export function backdropDeckValue(strength?: string | null, mask?: string | null
 // the lists to it. Four axes on ONE deck line (`card-tag: neutral band center`), each overridden per
 // slide by its own `card-tag-*` token; a slide token evicts the deck's on that axis only.
 export const CARD_TAG_AXES = {
-	color: ['color', 'neutral', 'bare'],
+	color: ['color', 'accent', 'neutral', 'bare'],
 	size: ['small', 'regular', 'large'],
 	placement: ['corner', 'foot', 'notch', 'band', 'inline'],
 	align: ['start', 'center', 'end'],

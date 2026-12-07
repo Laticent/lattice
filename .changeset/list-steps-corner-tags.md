@@ -1,0 +1,4 @@
+---
+---
+
+list-steps step numbers now sit in a tag in each card's top-left corner, the way numbered cards do, and each step wears its own categorical color: the same fill and ink the charts use for a series, in light and dark. A list that continues on another slide keeps each step's color. The `capsule` pill moves to the same solid chart colors, so it no longer washes out in dark mode. To put one brand color on every step, add `card-tag-accent` to the slide (or `card-tag: accent` in the front matter); `card-tag-inline` brings back the plain `STEP 01` label above the title. The new `accent` color word works on every layout with card tags. Editable PowerPoint and OpenDocument exports carry the new tags. A new `no-step` modifier keeps the cards and connectors and drops the step tags, the look a `-` list gets, for a slide whose source stays numbered.

@@ -55,6 +55,22 @@ async function openLibrary(page: Page) {
 	await page.getByRole('button', { name: /^Library/ }).click();
 }
 
+/**
+ * Close the Library and the Menu it was opened from, on a phone. There the Library hands back to that Menu, which opens
+ * only as the Library closes, so the Menu's Escape waits for it: three Escapes pressed in a row could all land before
+ * the Menu reopened under load, and the Menu then stayed open. On a wider screen the Library is docked, not a dialog,
+ * and nothing is open to close, so only that is asserted.
+ */
+async function closeLibrary(page: Page) {
+	if (isPhone(page)) {
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('dialog', { name: 'Library' })).toHaveCount(0);
+		await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible();
+		await page.keyboard.press('Escape');
+	}
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+}
+
 /** The active deck's stored source (studio-store writes every value as JSON). Saving is debounced, so callers poll. */
 function activeSource(page: Page): Promise<string> {
 	return page.evaluate(() => {
@@ -221,8 +237,7 @@ async function backsUpAndRestoresADeck(page: Page, browser: import('@playwright/
 	await expect(page.getByRole('button', { name: 'Open Halcyon.lattice as a deck' })).toBeVisible({ timeout: 30_000 });
 	await expect.poll(() => storedRef(page, 'Halcyon.lattice').then((r) => r?.deckBytes ?? 0)).toBe(bytes.length);
 	// Close the Library, and on a phone the Menu it was opened from, before the Workspace sheet.
-	for (let i = 0; i < 3 && (await page.getByRole('dialog').count()) > 0; i++) await page.keyboard.press('Escape');
-	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await closeLibrary(page);
 
 	// Back up through the real controls, and look inside: the deck's file is its own entry, the text lane stays text.
 	await openBackup(page, via);

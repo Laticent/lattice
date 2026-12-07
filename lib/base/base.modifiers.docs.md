@@ -247,7 +247,7 @@ The tag on a card: color, size, placement, alignment.
 
 Acts on: the slide.
 
-- one of `card-tag-color` · `card-tag-neutral` · `card-tag-bare`
+- one of `card-tag-color` · `card-tag-accent` · `card-tag-neutral` · `card-tag-bare`
 - one of `card-tag-small` · `card-tag-regular` · `card-tag-large`
 - one of `card-tag-corner` · `card-tag-foot` · `card-tag-notch` · `card-tag-band` · `card-tag-inline`
 - one of `card-tag-start` · `card-tag-center` · `card-tag-end`
