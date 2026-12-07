@@ -1,4 +1,4 @@
-import { addedNote, CHROME, expect, gotoStudio, openAddSlide, railButtons, slideCount, test } from './studio-fixture';
+import { addedNote, CHROME, expect, gotoStudio, livePreview, openAddSlide, persistedSource, railButtons, slideCount, test } from './studio-fixture';
 
 // The add-slide gallery over the component catalog: open, search, insert → a new
 // slide carrying that component's skeleton (rail count +1). The gallery replaced
@@ -77,4 +77,29 @@ test('a new search never shows the previous result’s preview on a tile @crossw
 		return w.__stale;
 	});
 	expect(stale, 'frames in which a visible tile showed the video slide after the search changed').toBe(0);
+});
+
+// A look inserts its OWN documented slide, never "base skeleton + token" (the add-slide census, 2026-12-07). The owner
+// picked list · roman on a phone and got `list roman` over a `-` list: inert without `principles`, and a `-` list draws
+// dots, so no numerals at all. The tile now writes `principles roman` over a `1.` list, and the live preview draws
+// roman numerals: asserted on the painted slide's `::before`, the counter the reader sees.
+test('the list · roman look inserts a principles list that draws roman numerals @crosswidth @webkit-phone', async ({ page }) => {
+	await gotoStudio(page);
+	const n = await slideCount(page);
+	await openAddSlide(page);
+	await page.getByPlaceholder(/Search/).filter({ visible: true }).first().fill('list');
+	await page.getByRole('button', { name: /^list looks/ }).first().click();
+	await page.getByRole('button', { name: 'Insert list · roman' }).click();
+	await expect(addedNote(page)).toContainText('Added after');
+	await expect(railButtons(page)).toHaveCount(n + 1);
+
+	// The store holds the source JSON-encoded.
+	await expect.poll(async () => JSON.parse((await persistedSource(page)) || '""')).toMatch(/<!-- @meta\{list, class=principles roman\} -->\n\n## [^\n]+\n\n1\. /);
+	const rows = livePreview(page).locator('section.list.principles.roman li');
+	await expect(rows.first()).toBeVisible();
+	await rows.first().locator('xpath=ancestor::section[1]').screenshot({ path: test.info().outputPath('list-roman-inserted.png') });
+	// The computed `content` is the counter function itself (the engine resolves it at paint), so it names the style.
+	const counters = await rows.evaluateAll((lis) => lis.map((li) => getComputedStyle(li, '::before').content));
+	expect(counters.length).toBeGreaterThanOrEqual(3);
+	for (const c of counters) expect(c).toMatch(/counter\(list-principle-counter, upper-roman\)/);
 });

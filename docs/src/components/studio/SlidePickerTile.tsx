@@ -41,6 +41,10 @@ export type PickerItem = {
 	hosts?: unknown;
 	/** Every token the component accepts on its `_class`: its looks and the shared modifiers. */
 	effectiveVariants?: string[];
+	/** Each variant's own documented slide (manifest `variantDocs[v].sample`): what its gallery tile inserts. */
+	variantSamples?: Record<string, string>;
+	/** The variants a look acts only beside (manifest `variantKinds` `requires`): Reshape brings them along. */
+	variantRequires?: Record<string, string[]>;
 	/** Variants whose authoring grammar differs from the base skeleton, each with its sample slide. */
 	variantSkeletons?: { name: string; caption?: string; sample: string }[];
 };

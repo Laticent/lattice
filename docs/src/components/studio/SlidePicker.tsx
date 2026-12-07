@@ -12,7 +12,7 @@ import { NEW_SLIDE } from './deck-ops';
 import { SLIDE_PICKER_DIALOG, slidePickerTitle } from './panel-shells';
 import { PooledThumbFace, PreviewPool } from './preview-pool';
 import { type PickerItem, Tile, type TileFit } from './SlidePickerTile';
-import { componentLooks, variantSample } from './slide-variants';
+import { componentLooks, lookSample } from './slide-variants';
 import { loadPickerView, loadSettings, type PickerView, SETTINGS_EVENT, savePickerView } from './studio-store';
 
 // The add-slide GALLERY — the canonical "insert a slide" surface, replacing the
@@ -322,11 +322,11 @@ function SlidePickerImpl({ open, onOpenChange, items, options, frontMatter, pale
 		onInsert(it);
 		onOpenChange(false);
 	};
-	// Insert a specific LOOK: the component's skeleton with the variant token merged in.
+	// Insert a specific LOOK: the variant's own documented slide (lookSample), so its tile never writes a slide that lints.
 	// Keep the base component NAME (not `name · token`) so the toast + Recent band —
 	// which resolve by base name — track it instead of silently dropping it.
 	const insertLook = (it: PickerItem, token: string) => {
-		onInsert({ ...it, skeleton: variantSample(it.skeleton, token) });
+		onInsert({ ...it, skeleton: lookSample(it, token) });
 		onOpenChange(false);
 	};
 
@@ -536,7 +536,7 @@ function SlidePickerImpl({ open, onOpenChange, items, options, frontMatter, pale
 }
 
 // The expanded "looks" of a component — Default + each variant as a live-preview
-// mini-tile, windowed. Inserting one applies the variant token to the skeleton.
+// mini-tile, windowed. Inserting one writes the variant's own documented slide (lookSample).
 function LooksPanel({ item, looksFilter, onInsertLook, options, frontMatter, paletteOverride, extraTheme, modeOverride }: { item: PickerItem; looksFilter?: string[]; onInsertLook: (it: PickerItem, token: string) => void; options: SingleSlideOptions; frontMatter?: string; paletteOverride?: string; extraTheme?: { name: string; css: string }; modeOverride?: 'light' | 'dark' }) {
 	const looks = React.useMemo(() => {
 		const all = componentLooks(item.variants);
@@ -570,7 +570,7 @@ function LooksPanel({ item, looksFilter, onInsertLook, options, frontMatter, pal
 }
 
 function LookTile({ item, token, label, onInsert, options, frontMatter, paletteOverride, extraTheme, modeOverride }: { item: PickerItem; token: string; label: string; onInsert: (it: PickerItem, token: string) => void; options: SingleSlideOptions; frontMatter?: string; paletteOverride?: string; extraTheme?: { name: string; css: string }; modeOverride?: 'light' | 'dark' }) {
-	const sample = (frontMatter ?? '') + variantSample(item.skeleton, token);
+	const sample = (frontMatter ?? '') + lookSample(item, token);
 	return (
 		<button
 			type="button"
