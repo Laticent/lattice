@@ -1786,6 +1786,10 @@ figure.chart-finish-tone :where(:is(.roadmap thead th:not(:first-child), .roadma
   --phase-accent: var(--finish-one) !important;
   --phase-ink: var(--finish-one-ink) !important;
 }
+section.chart-finish-tone :where(:is(.roadmap thead th:not(:first-child), .roadmap td:first-child, .roadmap .horizon-card)),
+figure.chart-finish-tone :where(:is(.roadmap thead th:not(:first-child), .roadmap td:first-child, .roadmap .horizon-card)) {
+  --finish-phase-fill: var(--finish-one);
+}
 section.chart-finish-tone :where(:is(.roadmap .horizon-head > .lat-pill, .roadmap thead th:not(:first-child) > .lat-pill)),
 figure.chart-finish-tone :where(:is(.roadmap .horizon-head > .lat-pill, .roadmap thead th:not(:first-child) > .lat-pill)) {
   --lat-pill-ink: color(from var(--finish-one) xyz-d65 calc(0.95047 * clamp(0, (0.1791 - y) * 1000000, 1)) clamp(0, (0.1791 - y) * 1000000, 1) calc(1.08883 * clamp(0, (0.1791 - y) * 1000000, 1))) !important;
