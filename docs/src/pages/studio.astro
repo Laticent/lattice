@@ -422,7 +422,7 @@ const SHELL_BANDS_CSS = `#studio-ssr-shell .ssr-band{position:absolute;display:n
 :root[data-ssr-pane=edit]:not([data-ssr-src]) .ssr-actionbar [aria-label^=Compose],:root[data-ssr-pane=edit][data-ssr-src] .ssr-actionbar [aria-label="Markdown source"]{background:color-mix(in srgb,var(--text-heading) 12%,var(--bg))}
 :root[data-ssr-pane=edit]:not([data-ssr-src]) .ssr-actionbar [aria-label^=Compose]::after{content:"";position:absolute;left:8px;right:8px;bottom:-1px;height:2px;border-radius:9px;background:var(--lx-compose)}
 #studio-ssr-shell .ssr-startgrid{left:0;right:0;top:var(--sh-start-y);bottom:0;align-items:center;padding:clamp(8px,4vh,48px) 16px 24px}
-:root:not([data-ssr-start]) #studio-ssr-shell .ssr-startgrid{display:none}
+:root:not([data-ssr-start]) #studio-ssr-shell .ssr-startgrid,:root:is([data-ssr-src],[data-ssr-read]) #studio-ssr-shell .ssr-startgrid{display:none}
 /* The preview pane's own sub-bar. Absent at Read, where the app renders the preview
    chromeless — so --sh-hdr is 0 and the band is dropped. */
 /* min-height, NOT height. The constant is a FLOOR the band starts from, not a pin: the
@@ -747,7 +747,11 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 						if (bpMobile && !cinema && bootBlank) {
 							r.setAttribute('data-ssr-pane', 'edit');
 							// Where the app's start grid sat at this width (boot-pane.ts START_TOP_KEY); none, and the grid waits for the app.
-							try { var st = JSON.parse(localStorage.getItem(START_TOP_KEY) || 'null'); if (st && st.w === Math.round(vw2) && typeof st.y === 'number' && st.y >= 0) { r.style.setProperty('--sh-start-y', st.y + 'px'); r.setAttribute('data-ssr-start', ''); } } catch (e10) {}
+							try { var st = JSON.parse(localStorage.getItem(START_TOP_KEY) || 'null'); if (st && st.w === Math.round(vw2) && typeof st.y === 'number' && st.y >= 0) { r.style.setProperty('--sh-start-y', st.y + 'px'); r.setAttribute('data-ssr-start', ''); } else r.removeAttribute('data-ssr-start'); } catch (e10) {}
+						} else {
+							// This seed runs again on a resize: a window that is no longer a portrait phone shows the preview again.
+							r.removeAttribute('data-ssr-pane');
+							r.removeAttribute('data-ssr-start');
 						}
 						var bpDesktop = vw2 >= 1100;
 						// Mirror the app's boot posture (studio-store derivePosture): an EXPLICITLY

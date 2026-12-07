@@ -53,15 +53,19 @@ once it arrives.
   the same answer on 20 cases, front matter, BOM and CRLF included. On a phone (not a landscape phone) it sets
   `data-ssr-pane="edit"`: the bar lights Compose and the preview's bands are hidden.
 - **Opening another deck** (the switcher, or the deck after a delete) applies the rule afresh.
-- **Tablet and desktop are unchanged.** Both panes are on screen in Write, and the Read/Write/Craft dial still moves only
-  when the author moves it.
+- **Tablet and desktop keep their pane.** Both panes are on screen in Write, and the Read/Write/Craft dial still moves
+  only when the author moves it. The grid's placement (below) applies at every width: it no longer draws at a guessed
+  56 px over the line.
+- **The shell draws the grid only where the app will:** in Compose, off the Read stop (`data-ssr-src` and `data-ssr-read`
+  hide it), and the seed clears its attributes when it re-runs on a resize past the phone width.
 
 ## The grid's place
 
 `START_TOP_KEY` (`lattice-studio-start-top`) remembers where the grid last sat: the editor pane's width, the grid's top
 in the pane, and its top in the window. At the same width, the app places the grid there before Compose's line exists,
 and the seed draws a copy of it there (`EmptyDeckStartSkeleton`: the same words, four `TileSlot` boxes and the link, in the
-grid's own classes). At a width with no record, the grid keeps its box but is not drawn until the line reports. Compose
+grid's own classes). At a width with no record, the grid keeps its box but is not drawn until the line reports. If
+Compose cannot build its editor at all, it reports no line, so the grid is not drawn beside Compose's failure notice. Compose
 now measures its line as soon as it builds its view, and observes the slide it finds there.
 
 ## UI/UX review

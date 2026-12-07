@@ -95,7 +95,7 @@ export function EmptyDeckStart({ items, options, frontMatter, paletteOverride, e
 					))}
 					{/* Until the catalog arrives, the rest of the four hold their places. */}
 					{items.length === 0 && START_SLIDES.slice(picks.length).map((n) => (
-						<li key={`slot-${n}`} className="min-w-0"><TileSlot /></li>
+						<li key={`slot-${n}`} aria-hidden="true" className="min-w-0"><TileSlot /></li>
 					))}
 				</ul>
 			</PreviewPool>

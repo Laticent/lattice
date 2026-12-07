@@ -65,6 +65,8 @@ test('@mobile @webkit-phone a new deck reloads into Compose from its first frame
 	expect(placed.length).toBeGreaterThan(0);
 	expect(new Set(placed.map((f) => f.top)).size, JSON.stringify(seen)).toBe(1);
 	expect(placed.filter((f) => f.tiles !== 4)).toEqual([]);
+	// And once drawn it stays drawn: no frame between the shell's copy and the app's grid goes without one.
+	expect(seen.slice(seen.findIndex((f) => f.top != null)).filter((f) => f.top == null), JSON.stringify(seen)).toEqual([]);
 });
 
 test('@mobile @webkit-phone a deck with slides reloads into Preview, never a Compose frame', async ({ page }) => {
@@ -77,3 +79,29 @@ test('@mobile @webkit-phone a deck with slides reloads into Preview, never a Com
 	expect(seen.length).toBeGreaterThan(0);
 	expect(seen.map((f) => f.shown).filter((s) => s.endsWith(':edit'))).toEqual([]);
 });
+
+// The shell draws the start grid only where the app will: in Compose, off the Read stop (the checker on #3933). In Source,
+// or at Read, an empty deck's shell must not show a grid the app then takes away.
+for (const where of ['Source', 'Read'] as const) {
+	test(`@mobile @webkit-phone an empty deck in ${where} reloads with no start grid to take away`, async ({ page }) => {
+		await page.addInitScript(() => localStorage.setItem('lattice-deck-storage', 'local'));
+		await page.goto('/studio/?new=1', { waitUntil: 'domcontentloaded' });
+		await expect(page.getByRole('list', { name: 'Starting slides' }).getByRole('button')).toHaveCount(4, { timeout: 45_000 });
+		await expect(page.locator('.cs-host .cs-slide-content').first()).toBeVisible();
+		if (where === 'Source') {
+			await page.getByRole('button', { name: 'Markdown source', exact: true }).first().click();
+			await expect(page.locator('.cm-content')).toBeVisible();
+		} else {
+			await page.evaluate(() => {
+				const s = JSON.parse(localStorage.getItem('lattice-studio-settings') || '{}');
+				localStorage.setItem('lattice-studio-settings', JSON.stringify({ ...s, posture: 'read' }));
+			});
+		}
+		await recordFrames(page);
+		await page.reload({ waitUntil: 'domcontentloaded' });
+		// Settled: the app's own chrome is up.
+		await expect.poll(() => frames(page).then((f) => f.at(-1)?.shown.startsWith('app:')), { timeout: 45_000 }).toBe(true);
+		const seen = (await frames(page)).filter((f) => f.shown !== 'none');
+		expect(seen.filter((f) => f.shown.startsWith('shell:') && f.top != null), JSON.stringify(seen)).toEqual([]);
+	});
+}
