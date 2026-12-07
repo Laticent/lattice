@@ -51,7 +51,7 @@
   ],
   "searchTerms": ["pros and cons", "options", "comparison", "versus", "tradeoffs"],
   "description": "Two prose options side-by-side with a labeled corner tag on each.",
-  "purpose": "Use to weigh two approaches against each other in body text. Add the `chosen` or `decision` modifier to mark the verdict; add `vertical` to stack top/bottom instead of side-by-side. `axis` reframes the pair as two facets of one idea — a lede above, a numeral-led card per facet, a closing note below.",
+  "purpose": "Use to weigh two approaches against each other in body text. Add the `chosen` or `decision` modifier to mark the verdict; add `vertical` to stack top/bottom instead of side-by-side. `axis` reframes the pair as two facets of one idea — a lede above, a numeral-led card per facet, nothing below.",
   "variantSlots": {
     "axis": {
       "options": {
@@ -61,8 +61,9 @@
           "depth": 1,
           "marker": "ordered"
         },
-        "description": "The options. The axis numbers them whichever marker you write (the list contract renders `-` as `1.` here)."
-      }
+        "description": "The two facets. The axis numbers them whichever marker you write (the list contract renders `-` as `1.` here). Each card is numeral, title, body: a title of 4 words or fewer over one body line of 24 words or fewer, the same length in both cards. At hall on a 16:9 deck a body holds 18 words under a lede of 16 or fewer, 12 under a longer one (lint `axis-budget`)."
+      },
+      "note": null
     }
   },
   "variants": [
@@ -120,13 +121,13 @@
       "selector": "h2 + p",
       "match": { "kind": "paragraph" },
       "required": false,
-      "description": "`axis` only. A framing sentence between the heading and the two facet cards."
+      "description": "`axis` only. One framing sentence between the heading and the two facet cards, 24 words or fewer (lint `axis-budget`). It spans the cards' width. `axis` has no paragraph below the cards: what a closing line would say belongs here or in a card."
     },
     "note": {
       "selector": ":is(ul, ol) + p",
       "match": { "kind": "paragraph" },
       "required": false,
-      "description": "A closing line after the two cards. Plain prose in the base layout; `axis` renders it centered and italic."
+      "description": "A closing line after the two cards. Not in `axis`, where lint flags it (`axis-budget`)."
     },
     "body": {
       "selector": "li > ul > li",
@@ -191,8 +192,8 @@
   "variantDocs": {
     "axis": {
       "label": "axis",
-      "summary": "A lede above, numeral-led facet cards, a closing note below.",
-      "sample": "<!-- @meta{compare-prose, class=axis} -->\n\n## The second axis: how far it reaches.\n\nThe verb is one axis — how you think. **Reach** is the other — how far what you make travels.\n\n1. Own the verb\n   - You can do the cognitive work — correct, clear, complete. It reaches only you.\n2. Widen the reach\n   - The work travels: team, org, field. Documented, adopted, durable.\n\n*Most engineers stall on making it travel, not on the thinking.*\n"
+      "summary": "A lede above, two numeral-led facet cards, nothing below.",
+      "sample": "<!-- @meta{compare-prose, class=axis} -->\n\n## The second axis: how far it reaches.\n\nThe verb is one axis — how you think. **Reach** is the other — how far what you make travels.\n\n1. Own the verb\n   - You do the cognitive work — correct, clear, complete. It reaches only you.\n2. Widen the reach\n   - The work travels: team, org, field. Documented, adopted, durable.\n"
     },
     "transition": {
       "label": "transition",
@@ -242,12 +243,16 @@
     {
       "mistake": "Typing the facet numeral in an `axis` card: a blank outer bullet with `I`, a title and a description as nested items, the form this variant used before its numerals were generated.",
       "fix": "Write an ordered list: `1. Own the verb`, then the description as one nested bullet. The numeral comes from the list's own count (upper-roman), so a typed one only adds a stray line of body text."
+    },
+    {
+      "mistake": "Closing an `axis` slide with an italic paragraph under the cards.",
+      "fix": "`axis` has no paragraph below: fold the point into the lede (24 words at most) or into a card body. Lint flags the paragraph (`axis-budget`)."
     }
   ],
   "variantDecisionRule": [
     {
       "variant": "axis",
-      "useWhen": "Two FACETS of one idea, not a before/after change of state — authored as a numbered list (`1. Title` + a nested body line). The I/II numerals are generated from the ol counter, never typed, and the variant opts out of the family's corner-tag treatment so the title stacks under the numeral."
+      "useWhen": "Two FACETS of one idea, not a before/after change of state — a framing lede, then a numbered list (`1. Title` + a nested body line), and nothing after it. The I/II numerals are generated from the ol counter, never typed; each card stacks numeral, title, body on rows shared across the pair, so the numerals and titles align."
     },
     {
       "variant": "transition",
