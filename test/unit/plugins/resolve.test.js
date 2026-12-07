@@ -67,7 +67,7 @@ describe('resolvePlugins — dependencies', () => {
     expectError([{ ...plugin('a'), folder: 'b' }], /lives in folder "b"/);
     const future = plugin('a');
     future.manifest.api = 2;
-    expectError([future], /host api 2/);
+    expectError([future], /its api is 2; a plugin names the contract as 1 or "1.N"/);
   });
 });
 

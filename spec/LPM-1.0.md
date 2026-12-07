@@ -6,7 +6,7 @@ reference: lib/core/code-shape.mjs lib/cli/package-gate.js lib/packages/
 tests: spec/conformance/plugin/ tools/plugin-conformance.js test/unit/spec/plugin-conformance.test.js
 -->
 
-**Version:** 1.0 · **Status:** Draft, for the owner's ratification at Lattice 1.0 · **Date:** 2026-12-06 · **Owner:** @saden1 ·
+**Version:** 1.0 · **Status:** Ratified by the owner, 2026-12-07 · **Date:** 2026-12-07 · **Owner:** @saden1 ·
 **License:** [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/) (this document and its shared test cases)
 
 A **plugin** teaches a host something that works on any slide: a fenced block (` ```gantt `) or an inline kind
@@ -83,7 +83,7 @@ declares code, and an unknown field there is a misspelling or a capability the h
 | `type` | yes | `"plugin"` |
 | `format` | yes | `1`, the manifest format |
 | `name` | yes | the plugin's identity (§3) |
-| `api` | yes | `1`, the version of this contract the plugin is written for (§13). A host MUST refuse a value it does not implement |
+| `api` | yes | the version of this contract the plugin is written for (§13): `1`, or `"1.N"`, the oldest minor whose constructs it uses |
 | `title`, `description` | yes | one line each, for people |
 | `contributes` | yes | what the plugin adds (§6, §7), at least one contribution |
 | `icon` | no | the plugin's mark (§6.3) |
@@ -459,7 +459,12 @@ door pins it to. They are written against this spec, not against any host's code
 
 ## 13. Versioning
 
-`api` is the version of this contract. `api: 1` is this document.
+`api` names the version of this contract a plugin is written for. This document is `1.0`.
+
+- A plugin SHOULD write `"1.N"`, the oldest minor whose constructs it uses, so a host that implements an older minor can
+  say what it lacks. `1` means any minor of `1`.
+- A host MUST refuse a plugin of a major it does not implement, and of a minor newer than the one it implements, with a
+  message that says a newer host is needed. It MUST NOT report such a plugin as an unknown field.
 
 - **Patch:** wording that changes what no conforming party does.
 - **Minor:** a new optional field, contribution, channel or return type, each a construct a door refuses today. A minor
@@ -488,4 +493,4 @@ to; a later reader MAY only make a span that did not read, read.
 
 | Version | Date | Change |
 |---|---|---|
-| 1.0 | 2026-12-06 | First published version. Record: `engineering/decisions/2026-11-27-specs-1-0.md`. |
+| 1.0 | 2026-12-07 | First published version. Record: `engineering/decisions/2026-11-27-specs-1-0.md`. |
