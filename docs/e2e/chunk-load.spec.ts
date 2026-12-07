@@ -110,11 +110,17 @@ test('a preview in a tab that outlived a deploy swaps onto the live page, keepin
 		return route.fulfill({ response: live, body: html });
 	});
 
-	const swapped = page.waitForEvent('load');
+	// The swap is a navigation, and it can land before typing returns, so the listener goes on first. Its BUDGET starts
+	// after typing: under load (8 workers on 4 cores) typeDeck alone took 6.7 to 11.2 s and the swap after it 1.1 to 4.4 s,
+	// so a `waitForEvent('load')` armed here spent its 15 s mostly on typing and timed out with the swap still on its way.
+	let swapped = false;
+	page.once('load', () => {
+		swapped = true;
+	});
 	await typeDeck(page, HEATMAP_DECK);
 	// No read of the page between the edit and the swap: the swap destroys the page any read would run in. That the
 	// deck was saved on the way out is what the next page shows.
-	await swapped;
+	await expect.poll(() => swapped, { message: 'the stale tab swaps onto the live page' }).toBe(true);
 
 	// The new page: the deck, the slide the author was on, and the chart, with no card and no button to press.
 	expect(page.url()).not.toMatch(PROBE);
