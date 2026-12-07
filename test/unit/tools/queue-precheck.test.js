@@ -50,4 +50,6 @@ test('a clone with the default refspec reports the same conflict', (t) => {
   const cl = setup(t);
   const r = precheck(cl);
   assert.equal(r.status, 1, `expected a conflict, got: ${r.stdout}${r.stderr}`);
+  assert.match(r.stdout, /conflicts with origin\/main/);
+  assert.match(r.stdout, /git fetch origin \+refs\/heads\/main:refs\/remotes\/origin\/main/, 'the hint names the fetch that works in any clone');
 });
