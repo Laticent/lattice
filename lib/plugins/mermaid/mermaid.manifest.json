@@ -42,7 +42,7 @@
         "body": "mermaid",
         "as": "code",
         "label": "Diagram",
-        "editor": { "layout": "diagram", "note": "Mermaid — flowcharts, sequences, state charts. Pairs with the `diagram` layout (`<!-- @meta{diagram} -->`).", "grammar": true },
+        "editor": { "layout": "diagram", "note": "Mermaid — flowcharts, sequences, state charts. Pairs with `@meta{diagram}`.", "grammar": true },
         "insert": { "order": 1, "hint": "A flowchart, sequence or state chart", "icon": "git-fork", "layout": "diagram", "starter": "flowchart LR\n  A[Plan] --> B[Build] --> C[Ship]" }
       }
     },

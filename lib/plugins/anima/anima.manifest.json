@@ -11,7 +11,7 @@
       "anima": {
         "body": "json",
         "label": "Motion",
-        "editor": { "layout": "scene", "note": "An Anima scene spec (JSON). Pairs with the `scene` layout (`<!-- @meta{scene} -->`)." }
+        "editor": { "layout": "scene", "note": "An Anima scene spec (JSON). Pairs with `@meta{scene}`." }
       }
     }
   },
