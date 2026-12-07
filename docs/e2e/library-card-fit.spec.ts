@@ -23,7 +23,10 @@ const KINDS = ['Probe Theme', '.quarter-callout', 'Boardroom Linen'];
 async function retype(page: Parameters<typeof gotoStudio>[0], label: string, text: string) {
 	await page.getByRole('textbox', { name: label }).click();
 	await page.keyboard.press('ControlOrMeta+a');
-	await page.keyboard.type(text);
+	// `insertText`, one input event, as compose-fenced-code.spec.ts seeds an editor. Typed key by key, the CSS opened the
+	// editor's completion list mid-word, and under load a save clicked with it open showed no toast (library-reopen.spec.ts
+	// at 6 workers); the typing alone also ran past the test's 60 s. The editor still handles the input as an edit.
+	await page.keyboard.insertText(text);
 }
 
 /** Save one of each versioned kind through the app's own Save, so all three card shapes exist. */
