@@ -1,4 +1,10 @@
 ---
 ---
 
-In Compose's layout menu, each layout's small preview now shows the whole slide. Before, its right edge was cut off by two pixels in every browser, which was easiest to see on an iPhone.
+Compose looks and behaves more consistently:
+
+- **Icons:** they now draw properly in the editor. Before, every icon showed as a stray letter there while the preview drew it correctly.
+- **Layout menu:** each small preview shows the whole slide instead of losing its right edge.
+- **Color swatches and size choices:** every editor panel shares one color row, 28px on a phone. Sizes read Small, Standard, Large in every panel.
+- **Menus on a phone:** the code-language picker and the Insert menu stay inside the editor instead of covering the app's header or touching the screen edge.
+- **Selected picture:** it shows one outline instead of two.
