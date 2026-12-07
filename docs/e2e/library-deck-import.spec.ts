@@ -3,7 +3,8 @@ import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import type { Page, TestInfo } from '@playwright/test';
 import JSZip from 'jszip';
-import { CHROME, expect, gotoStudio, isPhone, openChatAtWidth, openSection, test } from './studio-fixture';
+import { RENDER_NOTICES } from './storage-pin';
+import { CHROME, expect, expectNotice, gotoStudio, isPhone, openChatAtWidth, openSection, test } from './studio-fixture';
 
 // A deck imported through the Library (2026-11-20). On a real iPhone, "Import deck…" showed every
 // `.lattice` grayed out in Files: iOS grays out what an `accept` list does not name and has no type
@@ -139,24 +140,28 @@ test('a .lattice imported through the Library lands on Decks and opens as a deck
  * 801-823 at 390px) right after the import this PR asks phone readers to make. While a dock is open, one CSS rule
  * lifts a phone toast 4.5rem (styles/tailwind.css, "THE TOAST CLEARS THE DOCK").
  */
-test('at a phone\'s width, the import toast stands above the Library\'s search field @mobile @webkit-phone', async ({ page }) => {
-	const bytes = await latticeBytes();
-	await gotoStudio(page);
-	await openLibrary(page);
-	const chooser = page.waitForEvent('filechooser');
-	await page.getByRole('button', { name: 'Import files', exact: true }).click();
-	await (await chooser).setFiles({ name: 'Halcyon.lattice', mimeType: 'application/octet-stream', buffer: bytes });
-	const toast = page.locator('[data-sonner-toast]').filter({ hasText: 'Added 1 reference file.' });
-	await expect(toast).toBeVisible({ timeout: 30_000 });
-	const search = page.getByRole('textbox', { name: 'Search library' });
-	await expect(search).toBeVisible();
-	const searchTop = (await search.boundingBox())?.y ?? 0;
-	expect(searchTop).toBeGreaterThan(0);
-	// Polled, not slept: the toast slides up into place, and its settled bottom edge is what has to clear the field.
-	await expect.poll(async () => {
-		const box = await toast.boundingBox();
-		return box ? Math.round(box.y + box.height) : Number.POSITIVE_INFINITY;
-	}, { timeout: 10_000 }).toBeLessThanOrEqual(Math.floor(searchTop));
+// It measures the drawn toast, so it draws its toasts (every other spec logs them: e2e/notices.ts).
+test.describe('the drawn import toast', () => {
+	test.use({ storageState: RENDER_NOTICES });
+	test('at a phone\'s width, the import toast stands above the Library\'s search field @mobile @webkit-phone', async ({ page }) => {
+		const bytes = await latticeBytes();
+		await gotoStudio(page);
+		await openLibrary(page);
+		const chooser = page.waitForEvent('filechooser');
+		await page.getByRole('button', { name: 'Import files', exact: true }).click();
+		await (await chooser).setFiles({ name: 'Halcyon.lattice', mimeType: 'application/octet-stream', buffer: bytes });
+		const toast = page.locator('[data-sonner-toast]').filter({ hasText: 'Added 1 reference file.' });
+		await expect(toast).toBeVisible({ timeout: 30_000 });
+		const search = page.getByRole('textbox', { name: 'Search library' });
+		await expect(search).toBeVisible();
+		const searchTop = (await search.boundingBox())?.y ?? 0;
+		expect(searchTop).toBeGreaterThan(0);
+		// Polled, not slept: the toast slides up into place, and its settled bottom edge is what has to clear the field.
+		await expect.poll(async () => {
+			const box = await toast.boundingBox();
+			return box ? Math.round(box.y + box.height) : Number.POSITIVE_INFINITY;
+		}, { timeout: 10_000 }).toBeLessThanOrEqual(Math.floor(searchTop));
+	});
 });
 
 /**
@@ -241,7 +246,7 @@ async function backsUpAndRestoresADeck(page: Page, browser: import('@playwright/
 		await gotoStudio(fresh);
 		await openBackup(fresh, via);
 		await fresh.getByLabel('Restore a workspace backup').setInputFiles(backupPath);
-		await expect(fresh.locator('[data-sonner-toast]').filter({ hasText: 'Workspace restored' }).first()).toBeVisible({ timeout: 60_000 });
+		await expectNotice(fresh, 'Workspace restored', { timeout: 60_000 });
 		await fresh.waitForLoadState('load');
 		await expect.poll(() => storedRef(fresh, 'Halcyon.lattice'), { timeout: 30_000 }).toMatchObject({ deckBytes: bytes.length });
 
@@ -299,14 +304,9 @@ async function decksSection(page: Page, testInfo: TestInfo) {
 	// extension, then lands on Files, where the file is, never on an empty Decks (checker finding on #3588).
 	await importFiles([{ name: 'talk.pptx', mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', buffer: await foreignPptx() }]);
 	await expect(tabs.getByRole('tab', { name: 'Files', exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 30_000 });
-	// The card itself (its Delete control names it; the import toast names the file too).
+	// The card itself (its Delete control names it; the import notice names the file too).
 	await expect(page.getByRole('button', { name: 'Delete talk.pptx', exact: true })).toBeVisible();
 	await expect(page.getByText('No decks kept yet')).toHaveCount(0);
-	// Its toast explains what was kept and stays up to be read; on a phone toasts stand at the top (ui/sonner.tsx), over
-	// the header's Import button. Wait for it to leave before the next import. Sonner pauses a toast while the pointer
-	// is over it, and the emulated tap leaves the pointer where Import was, under the toast: move it off, as a finger lifts.
-	await page.mouse.move(1, (page.viewportSize()?.height ?? 600) - 1);
-	await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 30_000 });
 
 	await importFiles([{ name: 'Halcyon.lattice', mimeType: 'application/octet-stream', buffer: bytes }]);
 	await expect(page.getByRole('button', { name: 'Open Halcyon.lattice as a deck' })).toBeVisible({ timeout: 30_000 });

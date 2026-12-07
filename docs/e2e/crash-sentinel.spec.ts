@@ -1,5 +1,5 @@
 import { RECORD_VERSION } from '../src/lib/crash-sentinel';
-import { expect, gotoStudio, openSection, test } from './studio-fixture';
+import { expect, gotoStudio, noticeTexts, openSection, test } from './studio-fixture';
 
 /**
  * The crash report, on a real browser.
@@ -278,42 +278,20 @@ test('the crash report reads correctly on WebKit at phone size @webkit-phone', a
  * browser unloading an idle backgrounded tab — a crash notice where there had
  * been no crash, reported from a real phone.
  *
- * The oracle is a LATCH, not a sample: a toast has a life of its own and can be
- * raised and gone before any single assertion runs, which is how a `toHaveCount(0)`
- * passes over a toast the user plainly saw. This watches from before first paint.
+ * The oracle is the page's notice log, which keeps every notice from first
+ * load: one raised and closed before the check still counts.
  */
-test('no toast interrupts a boot that found a crash record', async ({ page }) => {
+test('no notice interrupts a boot that found a crash record', async ({ page }) => {
 	await seedCrash(page);
 	await allowRecording(page);
-	await page.addInitScript(() => {
-		const w = window as unknown as { __anyToastEverRendered?: string | null };
-		w.__anyToastEverRendered = null;
-		const look = () => {
-			for (const t of document.querySelectorAll('[data-sonner-toast]')) {
-				const r = t.getBoundingClientRect();
-				const cs = getComputedStyle(t);
-				if (r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none') {
-					w.__anyToastEverRendered = (t.textContent || '').slice(0, 120);
-				}
-			}
-		};
-		const start = () => {
-			look();
-			new MutationObserver(look).observe(document.body, { childList: true, subtree: true, characterData: true });
-			setInterval(look, 100);
-		};
-		if (document.body) start();
-		else addEventListener('DOMContentLoaded', start, { once: true });
-	});
 	await gotoStudio(page);
 	// The report IS collected — this is not "the feature was removed", it is "the
-	// feature stopped shouting". Asserting the offer first also gives the boot the
-	// time a toast would have had to appear in.
+	// feature stopped shouting". Asserting the offer first also lets the boot
+	// finish before the log is read.
 	await expectReportIsOffered(page);
-	expect(
-		await page.evaluate(() => (window as unknown as { __anyToastEverRendered?: string | null }).__anyToastEverRendered),
-		'a toast rendered on a boot that found a crash record',
-	).toBeNull();
+	// The once-ever storage warning is about the browser, not the crash record, and a headless browser earns it.
+	const raised = (await noticeTexts(page)).filter((m) => !m.startsWith('This browser may clear your decks'));
+	expect(raised, 'a notice raised on a boot that found a crash record').toEqual([]);
 });
 
 /**
