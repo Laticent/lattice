@@ -2,7 +2,7 @@
 // EVERY ADD-SLIDE TILE AUTHORS A SLIDE THE LINTER PASSES, AND EVERY RESHAPE KEEPS IT THAT WAY (the add-slide census, 2026-12-07).
 //
 // The owner picked "list · roman" in the add-slide gallery and got `<!-- @meta{list, class=roman} -->` over a `-` list:
-// `roman` is inert without `principles`, and a `-` list under `principles` draws dots. The gallery built each look as
+// `roman` is inert without `principles`, so no numerals at all. The gallery built each look as
 // "base skeleton + token", and 17 of 262 variant tiles linted the moment they landed (qr with no payload, hub-spoke flows
 // with no values, `math theorem` with no blockquote, …). A tile now inserts the variant's own documented sample
 // (`lookSample`), and Reshape adds what a look requires (`variantKinds`). This file holds both, over the catalog the

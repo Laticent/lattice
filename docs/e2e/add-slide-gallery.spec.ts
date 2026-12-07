@@ -80,8 +80,8 @@ test('a new search never shows the previous result’s preview on a tile @crossw
 });
 
 // A look inserts its OWN documented slide, never "base skeleton + token" (the add-slide census, 2026-12-07). The owner
-// picked list · roman on a phone and got `list roman` over a `-` list: inert without `principles`, and a `-` list draws
-// dots, so no numerals at all. The tile now writes `principles roman` over a `1.` list, and the live preview draws
+// picked list · roman on a phone and got `list roman` over a `-` list: inert without `principles`, so no numerals at
+// all. The tile now writes `principles roman` over a `1.` list, and the live preview draws
 // roman numerals: asserted on the painted slide's `::before`, the counter the reader sees.
 test('the list · roman look inserts a principles list that draws roman numerals @crosswidth @webkit-phone', async ({ page }) => {
 	await gotoStudio(page);

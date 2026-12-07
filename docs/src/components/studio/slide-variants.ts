@@ -79,7 +79,7 @@ export function variantActive(present: Set<string>, token: string): boolean {
  * The slide the add-slide gallery inserts for a look, and its tile's preview: the variant's OWN
  * documented sample (`variantDocs[v].sample`, carried as `variantSamples`) when the catalog has one,
  * else `skeleton` + token. Never the bare token on the base skeleton when a sample exists: that wrote
- * `list roman` (inert without `principles`) as a `-` list (dots under `principles`), and 17 of 262
+ * `list roman` (inert without `principles`), and 17 of 262
  * variant tiles linted the moment they landed (the add-slide census, 2026-12-07). Every documented
  * sample is held lint-clean by test/unit/authoring/slot-contract.test.js; studio-gallery-lint.test.ts
  * holds every tile to the same bar.
@@ -142,8 +142,8 @@ export function variantSample(skeleton: string, token: string): string {
  * look that acts only beside another variant brings it along when it turns ON, set through that
  * variant's own exclusive axis; and a look whose requirement a pick takes away leaves with it
  * (`list principles roman` + `takeaway` → `list takeaway`). Either way Reshape never writes a slide
- * `variant-inert` flags. The list MARKER is not a class: `principles roman` over a `-` list still
- * draws dots until list principles is marker-agnostic (followups.d/3934-p1-list-marker-agnostic.md).
+ * `variant-inert` flags. The list MARKER is not a class, and it no longer matters: `list` is marker-agnostic
+ * since #3954, so `principles roman` counts over `-` and `1.` alike.
  */
 export function applyVariant(chunk: string, token: string, axes: Record<string, readonly string[]>, componentVariants: readonly string[], variantAxes: readonly VariantAxis[], variantRequires: Readonly<Record<string, readonly string[]>>): string {
 	const next = withoutOrphans(withRequired(resolve(chunk, token, axes, componentVariants, variantAxes), token, variantAxes, variantRequires), variantRequires);
