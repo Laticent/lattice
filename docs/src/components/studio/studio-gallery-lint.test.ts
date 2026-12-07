@@ -3,7 +3,7 @@
 //
 // The owner picked "list · roman" in the add-slide gallery and got `<!-- @meta{list, class=roman} -->` over a `-` list:
 // `roman` is inert without `principles`, and a `-` list under `principles` draws dots. The gallery built each look as
-// "base skeleton + token", and 17 of 196 variant tiles linted the moment they landed (qr with no payload, hub-spoke flows
+// "base skeleton + token", and 17 of 262 variant tiles linted the moment they landed (qr with no payload, hub-spoke flows
 // with no values, `math theorem` with no blockquote, …). A tile now inserts the variant's own documented sample
 // (`lookSample`), and Reshape adds what a look requires (`variantKinds`). This file holds both, over the catalog the
 // Studio actually ships (`buildStudioCatalog`), linted by the real linter with the real vocabulary.
@@ -66,16 +66,26 @@ describe('Reshape', () => {
 		// `takeaway` is the other register on the same exclusive axis: `principles` replaces it.
 		const fromTakeaway = reshape(list.skeleton.replace('@meta{list}', '@meta{list, class=takeaway}'), 'roman');
 		expect(fromTakeaway).toMatch(/class=principles roman/);
+		// Taking the requirement away takes the look that needs it: `takeaway` replaces `principles`, so `roman` goes too.
+		expect(reshape(out, 'takeaway')).toMatch(/@meta\{list, class=takeaway\}/);
+		// Default clears both.
+		expect(reshape(out, '')).toMatch(/@meta\{list\}/);
 		// The counter axis is pick-one: `lettered` swaps for `roman`, and the register stays.
 		expect(reshape(out, 'lettered')).toMatch(/class=principles lettered\}/);
 	});
 
-	it('never leaves a required look inert, for every component that declares one', () => {
+	it('never leaves a required look inert, for every component that declares one, from any look to any look', () => {
 		const bad: string[] = [];
 		for (const c of CATALOG) {
-			for (const token of Object.keys(c.variantRequires ?? {})) {
-				const out = applyVariant(c.skeleton, token, {}, c.variants, c.variantAxes ?? [], c.variantRequires ?? {});
-				if (problems(out).some((p) => p.startsWith('variant-inert'))) bad.push(`${c.name} ${token}`);
+			if (!c.variantRequires) continue;
+			const re = (chunk: string, t: string) => applyVariant(chunk, t, {}, c.variants, c.variantAxes ?? [], c.variantRequires ?? {});
+			// Each required look on, then every look (and Default) picked after it.
+			for (const token of Object.keys(c.variantRequires)) {
+				const on = re(c.skeleton, token);
+				for (const next of [token, '', ...c.variants]) {
+					const out = next === token ? on : re(on, next);
+					if (problems(out).some((p) => p.startsWith('variant-inert'))) bad.push(`${c.name} ${token} → ${next || 'Default'}`);
+				}
 			}
 		}
 		expect(bad).toEqual([]);
