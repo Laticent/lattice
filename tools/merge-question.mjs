@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Build the command center's merge question. Each option reads "merge #N …" (or "merge #A and #B"
- * for both PRs of a question), so the merge gate (.claude/hooks/owner-merge-gate.mjs) reads a pick
+ * for both PRs of a question), so the owner's word rules (.claude/hooks/owner-merge-gate.mjs, used by
+ * tools/arm-batch.mjs) read a pick
  * as the owner's `merge #N`. Before it builds, it runs the gate's own parser (`namedPrs`) on every
  * option, every single choice and the all-chosen multi-select join, and refuses to build if any
  * would approve anything other than exactly its PRs.

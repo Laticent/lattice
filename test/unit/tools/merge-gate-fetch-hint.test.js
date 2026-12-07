@@ -48,7 +48,8 @@ for (const [i, command] of gateCommands().entries()) {
     const r = spawnSync('bash', ['-c', command], {
       cwd: cl.dir,
       env: { ...cl.env, CLAUDE_PROJECT_DIR: cl.dir },
-      input: JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'gh api -X PUT repos/o/r/pulls/1/merge' } }),
+      // An arm the gate must read under any of its filters (the #3892 hook reads only arm-batch and revert).
+      input: JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'node tools/arm-batch.mjs 1 --arm --word x' } }),
       encoding: 'utf8',
     });
     assert.equal(r.status, 2, `it refuses: ${r.stderr}`);
