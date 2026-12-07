@@ -6,7 +6,7 @@
 
 **Tags** `overview` · `summary` · `takeaway` · `walkthrough` · `requirements`
 
-Use when the items are genuinely a flat list of one-line points. The default renders accent-bordered pills; the `takeaway` variant renders hairline-ruled single-line takeaways (former tldr), and an item with a nested `- gloss` bullet stacks a bold lead over a muted gloss line (written as a `1.` list, the former list-criteria); the `principles` variant renders display-weight statements with a large counter (former principles). In every register the marker decides: `1.` numbers the rows and `-` does not. For richer per-item structure, prefer cards-grid, cards-stack, or list-tabular.
+Use when the items are genuinely a flat list of one-line points. The default renders accent-bordered pills; the `takeaway` variant renders hairline-ruled single-line takeaways (former tldr), and an item with a nested `- gloss` bullet stacks a bold lead over a muted gloss line (the former list-criteria); the `principles` variant renders display-weight statements with a large counter (former principles). The marker never changes the look: `-` and `1.` render the same in every register, and only `principles` counts. For richer per-item structure, prefer cards-grid, cards-stack, or list-tabular.
 
 ## Agent contract
 
@@ -22,6 +22,7 @@ Use when the items are genuinely a flat list of one-line points. The default ren
 |---|---|---|---|
 | `title` | a `## ` heading | yes | Slide heading. |
 | `items` | a list | yes | List items. Keep each under ~12 words. |
+| `gloss` | a list nested 1 level under an item | no | An optional support line under an item: a muted line in a pill, or the gloss under a takeaway lead. `-` or `1.` read the same here. |
 
 Under a variant, a slot changes shape:
 
@@ -38,7 +39,7 @@ Under a variant, a slot changes shape:
 
 ### Common mistakes
 
-- **Combining `lettered`/`roman`/`bullet` with `takeaway`, or adding `numbered` to number a `-` list, expecting the counter to change.** `lettered`/`roman`/`bullet` only compose with `principles` (they swap ITS counter format). `numbered` was retired from `list` in W2: the `1.` marker numbers the rows in every register, so write `1.` instead. `lattice lint` warns on each (`list-modifier-inert`).
+- **Combining `lettered`/`roman`/`bullet` with `takeaway`, or adding `numbered` to number a `-` list, expecting the counter to change.** `lettered`/`roman`/`bullet` only compose with `principles` (they swap ITS counter format). `numbered` was retired from `list` in W2: only `principles` counts, so write `class=principles` to number the rows. `lattice lint` warns on each (`list-modifier-inert`).
 - **Picking `ol` or `ul` arbitrarily under the default/`takeaway` look, without regard to whether order matters.** In every register the list type is a real authoring signal: `1.` renders a leading number column implying sequence, and `-` doesn't (a dot under `principles`). Use `1.` only when the sequence is load-bearing.
 
 ## When to use

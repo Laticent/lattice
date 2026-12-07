@@ -93,7 +93,7 @@ section.list > .cell-stage > :is(ul,ol) > li {
 section.list:not(.takeaway, .principles) { --list-edge: 2px; }  /* the pill's top and bottom border */
 section.list > .cell-stage > ul > li {
   background:var(--bg-alt);
-  border:1px solid var(--border); border-left:3px solid var(--accent);
+  border:1px solid var(--border); border-inline-start:3px solid var(--accent);
   border-radius:var(--radius-md);
   padding:var(--list-pad) var(--sp-md);
 }
@@ -101,36 +101,23 @@ section.list > .cell-stage > ul > li {
    (owner ruling 2026-09-29, 2026-09-29-one-reading-size-per-venue.md §4 E7), as content's
    sub-bullets and split-panel's supporting lines are. */
 section.list > .cell-stage > ul > li > ul { list-style:none; margin:0; padding:0; }
-/* A nested `1.` keeps its numbers (a prose register renders the author's marker), inside the pill's
-   text column rather than hanging off its left edge, and in the same compact face as a `-` line. */
-section.list > .cell-stage > ul > li > ol { margin:0; padding:0; list-style-position:inside; }
-section.list > .cell-stage > ul > li > :is(ul, ol) > li {
+section.list > .cell-stage > ul > li > ul > li {
   font-size:var(--fs-body-compact); color:var(--text-label);
   line-height:var(--lh-snug); background:none; border:none; padding:0;
 }
-/* Default ordered: leading accent counter, content centered. */
-/* `var(--lat-split-offset, 0)` continues the run's numbering across split pages —
-   without it every atomized page restarts at 01 (test/unit/css/split-ordinal-continuity.test.js). */
-section.list > .cell-stage > ol { counter-reset:list-counter var(--lat-split-offset, 0); }
-section.list > .cell-stage > ol > li {
-  counter-increment:list-counter;
-  background:var(--bg-alt); border:1px solid var(--border);
-  border-radius:var(--radius-card, var(--radius-md)); padding:var(--list-pad) var(--sp-md);
-  gap:var(--sp-md);
-}
-/* Every counter, in every register, is this box. */
+/* Every counter is this box. Only `principles` counts: the list contract is `neutral` (owner,
+   2026-12-07), so a plain or takeaway list is a `ul` whether written `-` or `1.`, and a principles
+   list is an `ol` either way (lib/core/list-contract.js). */
 section.list > .cell-stage > ol > li::before {
   flex:0 0 var(--list-ord-w);
   font-family:var(--font-label); font-size:var(--list-ord-fs); font-weight:700;
   font-variant-numeric:tabular-nums; letter-spacing:0.02em;
   color:var(--accent); line-height:1;
 }
-section.list > .cell-stage > ol > li::before { content:counter(list-counter, decimal-leading-zero); }
 
 /* ── takeaway register — former `tldr` component (inventory.list.takeaway) ──
- * Hairline-ruled single lines, no pill chrome. A `1.` list adds the accent counter on the same
- * centerline, and a `-` list has none: the marker decides (the list contract, R1,
- * lib/core/list-contract.js), not a class. Merged 2026-06-07. */
+ * Hairline-ruled single lines, no pill chrome and no counter, whether written `-` or `1.` (the list
+ * contract is `neutral`, lib/core/list-contract.js). Merged 2026-06-07. */
 /* A ruled row has no box around its air, so the air IS the rhythm between hairlines. */
 section.list.takeaway { --list-air: var(--sp-md); }
 /* A ruled row's floor is no padding at all: the line height's own half-leading (a quarter of
@@ -145,11 +132,9 @@ section.list.takeaway > .cell-stage > :is(ul,ol) > li {
 }
 section.list.takeaway > .cell-stage > ul > li::before { content:none; }
 section.list.takeaway > .cell-stage > :is(ul,ol) > li::marker { content:''; }
-section.list.takeaway > .cell-stage > ol > li { gap:var(--sp-md); }
 /* Lead + gloss — an item with a nested gloss bullet stacks a bold lead over a muted gloss
  * line (the former `list-criteria` row, absorbed 2026-09-25). The lead keeps the row size,
- * one step above its gloss, so it outranks the gloss by size as well as weight; the counter
- * sits in the same box as on a one-line row, centered on the whole pair.
+ * one step above its gloss, so it outranks the gloss by size as well as weight.
  *
  * Keyed on the LIST (`:has(> li > :is(ul,ol))`), not the row, so a row without a gloss
  * in the same list sets its lead at the same size and x as one with a gloss.
@@ -163,13 +148,6 @@ section.list.takeaway > .cell-stage > :is(ul,ol):has(> li > :is(ul,ol)) {
 section.list.takeaway > .cell-stage > :is(ul,ol):has(> li > :is(ul,ol)) > li {
   display:block; align-content:center;
   font-weight:700; line-height:var(--lh-snug);
-}
-section.list.takeaway > .cell-stage > ol:has(> li > :is(ul,ol)) > li {
-  position:relative; padding-left:calc(var(--sp-xs) + var(--list-ord-w) + var(--sp-md));
-}
-section.list.takeaway > .cell-stage > ol:has(> li > :is(ul,ol)) > li::before {
-  position:absolute; left:var(--sp-xs); top:0; bottom:0; width:var(--list-ord-w);
-  display:flex; align-items:center;
 }
 /* The gloss. A numbered sub-list (`1.`) is read as a gloss too, rather than gluing its
  * text onto the lead's line. */
@@ -187,12 +165,12 @@ section.list.takeaway > .cell-stage > :is(ul,ol) > li > :is(ul,ol) > li::before 
 
 /* ── principles register — former `principles` component (inventory.list.principles) ──
  * Display-weight declarations with the accent counter; lettered/roman/bullet switch the counter
- * format. The list contract hands it an `ol` either way (lib/core/list-contract.js): a `-` list
- * arrives as `ol[data-ordered="false"]` and draws a dot instead of a number (rule at the end of
- * the register). Merged 2026-06-07. */
+ * format. The list contract hands it an `ol` for `-` and `1.` alike (lib/core/list-contract.js),
+ * so it counts either way (owner, 2026-12-07). `var(--lat-split-offset, 0)` continues the count
+ * across split pages (test/unit/css/split-ordinal-continuity.test.js). Merged 2026-06-07. */
 section.list.principles > .cell-stage > ol { counter-reset:list-principle-counter var(--lat-split-offset, 0); gap:0; }
 section.list.principles > .cell-stage > ol > li {
-  counter-increment:list-principle-counter;
+  counter-increment:list-principle-counter; gap:var(--sp-md);
   background:none; border:none; border-radius:0;
   padding:var(--list-pad) 0;
   font-family:var(--font-display, var(--font-body));
@@ -203,8 +181,6 @@ section.list.principles > .cell-stage > ol > li::before { content:counter(list-p
 section.list.principles.lettered > .cell-stage > ol > li::before { content:counter(list-principle-counter, upper-alpha); }
 section.list.principles.roman > .cell-stage > ol > li::before { content:counter(list-principle-counter, upper-roman); }
 section.list.principles.bullet > .cell-stage > ol > li::before { content:'·'; }
-/* A `-` principles list: a dot, whatever counter format is asked for (the marker decides, R1). */
-section.list.principles > .cell-stage > ol[data-ordered="false"] > li::before { content:'·'; }
 
 /* Strip — the tallest/narrowest box (mobile @size; a nested strip cell): open the rhythm
    so the content-height rows breathe down the long frame instead of clustering. Where the
@@ -227,7 +203,6 @@ section.list:is(.takeaway, .principles) {
   --list-rule: color-mix(in srgb, var(--border) 55%, transparent);
   --list-rule-inset: 0px;
 }
-section.list.takeaway:has(> .cell-stage > ol) { --list-rule-inset: calc(var(--sp-xs) + var(--list-ord-w) + var(--sp-md)); }
 section.list.principles { --list-rule-inset: calc(var(--list-ord-w) + var(--sp-md)); }
 section.list:is(.takeaway, .principles) > .cell-stage > :is(ul,ol) > li:not(:last-child) {
   background:linear-gradient(var(--list-rule), var(--list-rule))

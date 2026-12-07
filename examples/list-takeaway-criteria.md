@@ -2,16 +2,16 @@
 marp: true
 theme: indaco
 pagination: true
-header: "Lattice · list takeaway over 1."
+header: "Lattice · list takeaway with a gloss"
 ---
 
 <!-- @meta{layout=title} -->
 
 # Criteria live in `list` now
 
-`list takeaway over 1. · absorbs list-criteria`
+`list takeaway · absorbs list-criteria`
 
-A nested gloss under each item stacks a muted reason line under a bold lead, and the number keeps one size.
+A nested gloss under each item stacks a muted reason line under a bold lead, and the lead keeps one size.
 
 ---
 
@@ -31,7 +31,7 @@ A nested gloss under each item stacks a muted reason line under a bold lead, and
 
 ---
 
-<!-- @meta{layout=list, class=takeaway, footer=Three criteria · the number stays the same size} -->
+<!-- @meta{layout=list, class=takeaway, footer=Three criteria · the lead stays the same size} -->
 
 
 ## Criteria are gates: clear them in order.
@@ -63,7 +63,7 @@ A nested gloss under each item stacks a muted reason line under a bold lead, and
 
 ---
 
-<!-- @meta{layout=list, class=takeaway, footer="Numbered by the 1. marker, not by a class"} -->
+<!-- @meta{layout=list, class=takeaway, footer="Written with 1. : the same rows as - (takeaway never counts)"} -->
 
 
 ## Four requirements every decision system must meet.
