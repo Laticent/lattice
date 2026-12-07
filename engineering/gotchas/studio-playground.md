@@ -2334,23 +2334,39 @@ never turn "passed in headless" into "works on iOS."
 ## A guest joins a live session, then leaves it at once with "You switched decks", on a loaded machine
 
 - **Symptom** — the guest's `[data-live-pill]` never shows after "Admit Guest" (`filo-live.spec.ts`'s `liveSession`,
-  about 1 run in 8 at 4 workers with 4 CPU burners; about 1 in 70 without the burners). The host counts 2 members, and
-  the guest has the shared deck open with every slide. Only the pill, and the session behind it, are gone.
+  7 runs in 64 at 4 workers with 4 CPU burners; about 1 in 70 without the burners). The host counts 2 members, and the
+  guest has the shared deck open with every slide. Only the pill, and the session behind it, are gone.
 - **Cause** — the guest binds the shared deck from a transport message, outside React (`maybeOpenShared`), and sets
   `boundDeck` there. `useLiveSession` feeds the controller each render's Studio state in a passive effect. Under load
   a render that still shows the guest's own deck can be committed with its effect not yet run when the message lands;
   that effect then runs with the old deck id, and `update()` took it for the guest switching decks: it left the
-  session ("You switched decks, so you left the live session") and kept the deck. When the late render's text
-  differed, the same path pushed it into the shared document: on a rejoin that binds the deck already open, the
-  guest's older copy replaced everyone's deck (shown by the unit replay below; no browser run has driven a rejoin
-  into this race).
-- **Fix** — `LiveController.landing`: until a render shows the shared deck, `update()` skips renders of the deck that
-  was open before the bind. The first render of the shared deck always ends the wait; if its text is one the session
-  never had (the older copy on a rejoin, or a write that landed in the gap), it is not pushed, and the Studio is shown
-  the session's text instead. Any other deck is a real switch. (A first version waited for the session's text as
-  well, and a stray write in the gap kept it waiting for good, with the guest's edits going nowhere: a second
-  reader's finding.) `live-controller.test.ts` replays each case.
+  session ("You switched decks, so you left the live session") and kept the deck.
+- **Fix** — `LiveController.landing`: the wait lasts until a render shows the session's text. A render of the deck open
+  before the bind is skipped; a render of the shared deck with other text is not pushed, and the Studio is shown the
+  session's text; any other deck is a real switch. (A first version ended the wait at the first render of the shared
+  deck: on a rejoin, a second render still showing the older copy was pushed. An earlier one waited for the text
+  without telling the Studio, and a stray write in the gap kept it waiting for good: a second reader's finding.)
+- **Forced** — the e2e build's feed hold (`use-live-session.ts` `holdFeed`, behind `__LATTICE_E2E_HOOKS__`, which only
+  `npm run build:e2e` sets) keeps each render's feed pending until the next, as React keeps a commit's effects until
+  its next commit, so the feed pending at the bind reaches the controller after it. `filo-live.spec.ts`, "a render from
+  before a guest's bind, reaching the session after it", forces the join and the rejoin.
 - **Triggered by** — any state an outside callback (a transport message, a timer, a worker) changes that a passive
   effect compares against the props of the render it belongs to: the effect can still be holding the render from
   before the change.
+- **Removable when** — never.
+
+## A co-editor's change that is undone a moment later stays on one person's screen for good
+
+- **Symptom** — on a loaded machine, after a guest rejoins with an older copy, the host's deck ends without an edit
+  everyone else still has, and stays that way: the two decks have diverged (the forced rejoin case in
+  `filo-live.spec.ts`, 7 runs in 24 at 4 workers with 4 CPU burners, on main and on the fix for the case above alike).
+- **Cause** — `mirror` (Y → Studio, `live-controller.ts`) skipped a change equal to `this.deps.source`, the last render
+  fed to `update()`, which lags a render. The guest's late render pushed its older copy (deleting the edit) and the next
+  one put it back. The host's mirror set the Studio to the copy; before the host's next feed arrived, the change back
+  came in, equal to the stale feed, and was skipped. The Studio kept the copy, and the feed that followed read as the
+  session's own echo (`fromY`), so nothing repaired it.
+- **Fix** — `LiveHost.currentSource()`: the shell's source ref, the text the Studio holds this moment. `mirror` compares
+  against it. `live-controller.test.ts`, "a co-editor's change and its undo, both before the Studio's next feed".
+- **Triggered by** — a decision made against `this.deps` in code that runs outside a render: `deps` is the last render
+  the controller was fed, not the Studio now.
 - **Removable when** — never.
