@@ -4141,7 +4141,8 @@ function ComposeStyles() {
 			.cs-host .cs-comment-open svg{opacity:1}
 			/* THE NOTES ROW's adders (notesRowPlugin): the plain comment chip's look (shared rules above), its dashed outline saying it is a door, not a note,
 			   quieter still until the pointer or focus is on the slide. The row sits on the slide's last line, after its note chips. */
-			.cs-host .cs-notes-add{display:inline-flex;flex-wrap:wrap;align-items:center;user-select:none}
+			/* Display contents, so each adder flows and wraps beside the note chips one by one, rather than the four wrapping as one block. */
+			.cs-host .cs-notes-add{display:contents;user-select:none}
 			.cs-host .cs-notes-add > .cs-notes-add-btn{opacity:.6}
 			.cs-host .cs-slide-active .cs-notes-add > .cs-notes-add-btn,.cs-host .cs-notes-add > .cs-notes-add-btn:hover,.cs-host .cs-notes-add > .cs-notes-add-btn:focus-visible{opacity:1}
 			.cs-host .cs-collapsed .cs-notes-add{display:none}

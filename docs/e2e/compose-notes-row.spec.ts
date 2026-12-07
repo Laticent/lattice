@@ -9,7 +9,7 @@ import { expect, test } from './studio-fixture';
 const DECK = '## One\n\nBody one.\n\n<!-- @note{old note} -->\n\n---\n\n## Two\n\n- alpha\n- beta\n';
 const slide = (page: import('@playwright/test').Page, i: number) => page.locator('#studio-pane-editor .cs-slide').nth(i);
 
-test('@crosswidth @webkit-phone every slide offers the notes it lacks, and one click writes one', async ({ page }) => {
+test('@crosswidth @webkit-phone @gecko @webkit-tablet every slide offers the notes it lacks, and one click writes one', async ({ page }) => {
 	await openDeckInCompose(page, DECK);
 	// Slide one has a note, so it offers the other three; slide two offers all four, in one order.
 	await expect(slide(page, 0).locator('.cs-notes-add-btn')).toHaveText(['+ say', '+ handout', '+ alt']);
@@ -26,7 +26,7 @@ test('@crosswidth @webkit-phone every slide offers the notes it lacks, and one c
 	await expect(slide(page, 1).locator('.cs-comment', { hasText: 'say' })).toHaveCount(1);
 });
 
-test('@crosswidth @webkit-phone a note the row made and the author left empty is taken back', async ({ page }) => {
+test('@crosswidth @webkit-phone @gecko @webkit-tablet a note the row made and the author left empty is taken back', async ({ page }) => {
 	await openDeckInCompose(page, DECK);
 	await slide(page, 1).getByRole('button', { name: 'Add an alt note' }).click();
 	await expect(page.getByRole('textbox', { name: 'alt text' })).toBeFocused();
