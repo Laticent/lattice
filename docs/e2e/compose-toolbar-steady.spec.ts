@@ -156,6 +156,13 @@ test('@mobile on a 320px phone the least-used styles fold into a More menu that 
 	expect(await bar.evaluate((p) => p.scrollWidth - p.clientWidth)).toBeLessThanOrEqual(0);
 	await expect(bar.getByRole('button', { name: 'Key insight' })).toBeHidden();
 	await expect(bar.getByRole('button', { name: 'H2 section' })).toBeVisible();
+	// The caret's style (the key insight) is in the menu, so the More button wears the accent; in the heading, whose H2 shows, it does not.
+	const more = bar.getByRole('button', { name: 'More styles' });
+	const fill = () => more.evaluate((b) => getComputedStyle(b).backgroundColor);
+	await expect.poll(fill).not.toBe('rgba(0, 0, 0, 0)');
+	await pillAt(page, '> *:nth-child(1) h2');
+	await expect.poll(fill).toBe('rgba(0, 0, 0, 0)');
+	await pillAt(page, '> *:nth-child(1) blockquote p');
 	await bar.getByRole('button', { name: 'More styles' }).click();
 	// Each item is named as its button is, glyph first, so a speech user can say what they see (WCAG 2.5.3).
 	await expect(page.getByRole('menuitem', { name: 'H1 heading', exact: true })).toHaveCount(1);

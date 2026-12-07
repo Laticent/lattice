@@ -992,6 +992,10 @@ class SlideView {
 		// pill is one width on every slide and every block, and a button never moves (owner, 2026-12-07: "it gets wider and
 		// smaller which is jarring. it should have a stable width"). Before, the group held the styles the slide offered
 		// anywhere: 175 to 315 px from slide to slide at 1440 px (measured 2026-12-07), with an empty hole on a video slide.
+		// Which fold step the block's active style is in, so the More button can say it holds that style when the CSS has folded it away.
+		const fold = REGISTERS.find((r) => r.key === activeReg)?.fold;
+		if (fold) this.fmtGroup.dataset.activeFold = String(fold);
+		else delete this.fmtGroup.dataset.activeFold;
 		for (const b of chips.children as HTMLCollectionOf<HTMLButtonElement>) {
 			const key = b.dataset.reg as Reg;
 			const on = activeReg === key;
@@ -4178,6 +4182,10 @@ function ComposeStyles() {
 				}
 				@container (max-width:355px){.cs-sb-static > .cs-sb-layout{width:72px}}
 				@container (max-width:339px){.cs-fmt-fold-3,.cs-fmt-fold-4{display:none}}
+				/* The block's style folded into More: the More button wears the pressed style's accent, so the active style is never off screen
+				   (card grader on #3962: a title slide at 320 px showed no style as on, its H1 being in the menu). */
+				@container (max-width:369px){.cs-sb-format:is([data-active-fold="1"],[data-active-fold="2"]) .cs-fmt-more{color:var(--on-accent,#fff);background:var(--accent,#006fa8)}}
+				@container (max-width:339px){.cs-sb-format:is([data-active-fold="3"],[data-active-fold="4"]) .cs-fmt-more{color:var(--on-accent,#fff);background:var(--accent,#006fa8)}}
 				.cs-tblc-div{flex:none;width:1px;height:14px;background:var(--border,#e4eaf2);margin:0 3px}
 			/* MOBILE — bigger touch targets; caps on every line, content pill on the active slide. */
 			@media (max-width:640px){
