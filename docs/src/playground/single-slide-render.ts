@@ -1335,6 +1335,16 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 	// The default deck's build-composed sheet (preview-sheet.ts) is reached by dynamic import, which keeps it
 	// off every page that never shows a focused default deck; in the Studio, studio-boot.ts already loaded it.
 	const sheetModule = () => import('../lib/preview-sheet');
+	// THE PRECOMPOSED RENDERER, built by the first render that takes the sheet path and reused by every render after.
+	// While the engine keeps accepting the sheet, neither theme is ever registered, so EVERY render of a default deck
+	// takes this path, not only the first. Re-issuing the dynamic import and building a new renderer per render made
+	// each one wait before the engine started: 20 to 60 ms per rail click at 4x CPU, against a 6 ms engine render,
+	// measured with timing probes (studio-preview-perf.spec.ts, prose deck navigation; the regression bisected to
+	// PR #3645). What the first render captures is fixed by the `primary` gate (Cuoio, light, no saved theme, so
+	// `ensureTheme` is `themes.ensure('cuoio', 'light')`), and the engine is the page's one LatticePlayground.
+	let preparedRenderer:
+		| Promise<((source: string, o: Parameters<typeof renderMarkdown>[3]) => Promise<Awaited<ReturnType<typeof renderMarkdown>> & { absoluteCss?: string }>) | undefined>
+		| undefined;
 
 	// Teardown bookkeeping — everything THIS renderer instance creates that would
 	// otherwise outlive it: the per-host ResizeObservers, the hosts it registered
@@ -2094,7 +2104,9 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				})
 			: themes.ensure(palette, mode);
 		const preparedReady = primary
-			? sheetModule().then((m) => m.previewRenderer(themeBase, (src: string, o: Parameters<typeof renderMarkdown>[3]) => renderMarkdown(PG, src, palette, o), ensureTheme)).catch(() => undefined)
+			? (preparedRenderer ??= sheetModule()
+					.then((m) => m.previewRenderer(themeBase, (src: string, o: Parameters<typeof renderMarkdown>[3]) => renderMarkdown(PG, src, palette, o), ensureTheme))
+					.catch(() => undefined))
 			: undefined;
 		return Promise.all([primary ? undefined : ensureTheme(), katexReady, preparedReady])
 			.then(async ([, , prepared]) => {
