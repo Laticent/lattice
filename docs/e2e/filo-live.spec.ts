@@ -257,8 +257,9 @@ async function liveSession(
  * Put the caret at the end of slide `i`'s body in Compose, the way an author clicks there. The click focuses the editor,
  * and ProseMirror's focus handler then writes its own selection back over a native one it has not read yet: under load
  * that 20 ms timer ran 52 ms late, after End and Shift+Home, so "Gone" went in at the end of the paragraph instead of
- * replacing it (nightly run 43712760849). `editorFocusSettled` waits for that timer, `pressSettled` for each key's
- * `selectionchange` (studio-fixture.ts; engineering/gotchas/studio-playground.md, the Compose e2e entry).
+ * replacing it (nightly run 43712760849). `editorFocusSettled` waits out that timer and ProseMirror's 200 ms
+ * focus-reset check, `pressSettled` for each key's `selectionchange` (studio-fixture.ts;
+ * engineering/gotchas/studio-playground.md, the Compose e2e entry).
  */
 async function caretInCompose(page: Page, i: number): Promise<void> {
 	await page.locator('.cs-host .cs-slide').nth(i).locator('p').last().click();

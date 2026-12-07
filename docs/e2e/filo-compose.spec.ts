@@ -25,8 +25,9 @@ const composeFocused = (page: Page) => page.evaluate(() => !!document.activeElem
 /**
  * Click at the end of slide `i`'s body paragraph, the way an author puts the caret there. The click focuses the editor,
  * and ProseMirror's focus handler then writes its own selection back over a native one it has not read yet, so End
- * pressed at machine speed can be undone (filo-live.spec.ts, #3219). `editorFocusSettled` waits for that timer and
- * `pressSettled` for End's `selectionchange` (studio-fixture.ts; engineering/gotchas/studio-playground.md).
+ * pressed at machine speed can be undone (filo-live.spec.ts, #3219). `editorFocusSettled` waits out that timer and
+ * ProseMirror's 200 ms focus-reset check, `pressSettled` for End's `selectionchange` (studio-fixture.ts;
+ * engineering/gotchas/studio-playground.md).
  */
 async function caretInBody(page: Page, i: number): Promise<void> {
 	await slides(page).nth(i).locator('p').last().click();
