@@ -191,5 +191,11 @@ the chips and the adders read as one row.
   that is not drawn is one Backspace from deletion with nothing on screen (`commentNodeSpec`).
 - **Quiet at rest.** The adders use the plain comment's dashed chip at 60% opacity, full on the active slide, on hover
   and on focus. A locked slide (Compose cannot write it) and a folded slide show no row.
+- **Save, Cancel, Delete note.** The owner, the same day: the panel's lone "Remove" was "unfamiliar semantics ... It
+  should have save, cancel, and maybe clear buttons". The panel now ends in Save (writes and closes), Cancel (puts the
+  words back and closes; on a note the row just made, it takes the note back) and Delete note, at the far end, the one
+  destructive control. Leaving the field still writes the words, so nothing typed is lost. No Clear: a note cannot be
+  empty, so Clear would only lead to Delete note in two steps. Each button keeps focus in the field until it acts, so
+  the field's write-on-leave never runs ahead of Cancel.
 - **Verified** in the real Studio, Chromium at 1440 and 390 px and WebKit at iPhone 15 Pro
   (`e2e/compose-notes-row.spec.ts`), light and dark.

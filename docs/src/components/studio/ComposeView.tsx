@@ -1935,7 +1935,7 @@ function buildCommentPanel(view: EditorView, node: PMNode, pos: number, locked: 
 		remove.textContent = 'Edit in Source to remove';
 		remove.title = 'This slide carries a construct Compose cannot round-trip, so it is read-only here.';
 	} else {
-		remove.textContent = 'Remove';
+		remove.textContent = 'Delete note';
 		// Pressing Remove keeps the caret where it is: the field blurring first would write the words and rebuild the panel under the click.
 		remove.addEventListener('mousedown', (e) => e.preventDefault());
 		remove.addEventListener('click', () => {
@@ -1983,6 +1983,18 @@ function buildCommentPanel(view: EditorView, node: PMNode, pos: number, locked: 
 	why.className = 'cs-comment-why';
 	why.setAttribute('role', 'alert');
 	why.hidden = true;
+	// SAVE AND CANCEL (owner, 2026-12-07: "unfamiliar semantics with remove. It should have save, cancel"). The words still write when the author
+	// leaves the field, so nothing typed is lost; Save writes them and closes the panel, Cancel puts the words back and closes it, and Delete note is
+	// the one destructive control, set apart. Each keeps focus in the field until it acts (its mousedown is cancelled), so the field's blur, which
+	// writes, never runs ahead of Cancel. A note the notes row just made that Cancel leaves empty is taken back by the same commit path.
+	const save = document.createElement('button');
+	save.type = 'button';
+	save.className = 'cs-comment-save';
+	save.textContent = 'Save';
+	const cancel = document.createElement('button');
+	cancel.type = 'button';
+	cancel.className = 'cs-comment-cancel';
+	cancel.textContent = 'Cancel';
 	if (!locked) {
 		const commit = () => {
 			const open = isCurrent() ? openNote(view) : null;
@@ -1997,7 +2009,7 @@ function buildCommentPanel(view: EditorView, node: PMNode, pos: number, locked: 
 			const nested = view.state.doc.resolve(open.at).depth >= 2;
 			const next = nested && field.value.trim().includes('\n') ? null : writeNote(open.node.attrs.text as string, field.value);
 			if (next === null) {
-				why.textContent = field.value.trim() ? 'These words cannot end the comment early, open with a directive word such as footer: or _class:, change what kind of note it is (a note\'s braces must balance), or run to a second line inside a quote or list. Your words are kept here.' : 'A note cannot be empty. Use Remove to delete it.';
+				why.textContent = field.value.trim() ? 'These words cannot end the comment early, open with a directive word such as footer: or _class:, change what kind of note it is (a note\'s braces must balance), or run to a second line inside a quote or list. Your words are kept here.' : 'A note cannot be empty. Use Delete note to delete it.';
 				why.hidden = false;
 				return;
 			}
@@ -2018,6 +2030,30 @@ function buildCommentPanel(view: EditorView, node: PMNode, pos: number, locked: 
 				field.setSelectionRange(at, at);
 			}
 		};
+		const close = () => {
+			const open = isCurrent() ? openNote(view) : null;
+			if (!open) return;
+			const caret = caretAfterNote(view, open.at, open.node);
+			const tr = view.state.tr.setMeta(commentOpenKey, { open: null });
+			if (caret) tr.setSelection(caret);
+			view.dispatch(tr);
+			if (caret) view.focus();
+			left();
+		};
+		for (const b of [save, cancel]) b.addEventListener('mousedown', (e) => e.preventDefault());
+		save.addEventListener('click', () => {
+			commit();
+			// Words the note refuses keep the panel open, with the reason showing.
+			if (why.hidden) close();
+		});
+		cancel.addEventListener('click', () => {
+			field.value = original;
+			typed = original;
+			why.hidden = true;
+			// An empty note the row made goes (commit takes it back and closes); any other note just closes with its words as they were.
+			commit();
+			close();
+		});
 		field.addEventListener('cs-note-commit', (e) => {
 			commit();
 			(e as CustomEvent<{ dirty: boolean }>).detail.dirty = field.value.trim() !== original.trim();
@@ -2087,9 +2123,18 @@ function buildCommentPanel(view: EditorView, node: PMNode, pos: number, locked: 
 			field.setSelectionRange(field.value.length, field.value.length);
 		});
 	}
+	if (!locked) actions.append(save, cancel);
 	actions.append(remove);
 	wrap.append(why, actions);
 	return wrap;
+}
+
+/** The caret to put back in the slide when a note's panel closes: just after the note, unless its slide is folded (the browser cannot hold a caret
+ *  in hidden text) or has no text. */
+function caretAfterNote(view: EditorView, at: number, node: PMNode): Selection | null {
+	const anchor = view.domAtPos(at).node;
+	const folded = Boolean((anchor instanceof Element ? anchor : anchor?.parentElement)?.closest('.cs-collapsed'));
+	return folded ? null : caretNear(view.state.doc, at + node.nodeSize);
 }
 
 /** The pill row + shared panel. Node decorations carry each pill's label and open state; one
@@ -4156,7 +4201,13 @@ function ComposeStyles() {
 			.cs-host .cs-comment-actions{display:flex;gap:6px;margin-top:8px}
 			.cs-host .cs-comment-field{display:block;box-sizing:border-box;width:100%;resize:vertical;padding:6px 8px;border:1px solid var(--border,#e4eaf2);border-radius:5px;background:var(--bg,#fff);color:var(--text-body,#16243b);font:inherit;line-height:1.45}
 			.cs-host .cs-comment-why{margin:6px 0 0;font-size:11.5px;color:var(--fail,#b3261e)}
-			.cs-host .cs-comment-remove{margin-top:0;padding:2px 8px;border:1px solid var(--border,#e4eaf2);border-radius:5px;background:var(--bg,#fff);color:var(--text-muted,#6b7f9a);font-family:var(--font-mono,ui-monospace,monospace);font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:color .12s,border-color .12s,background .12s}
+			.cs-host .cs-comment-save,.cs-host .cs-comment-cancel{padding:2px 10px;border:1px solid var(--border,#e4eaf2);border-radius:5px;background:var(--bg,#fff);color:var(--text-body,#16243b);font:inherit;font-size:12px;font-weight:600;cursor:pointer;transition:color .12s,border-color .12s,background .12s}
+			.cs-host .cs-comment-save{border-color:var(--accent,#006fa8);background:var(--accent,#006fa8);color:var(--on-accent,#fff)}
+			.cs-host .cs-comment-save:hover{background:color-mix(in oklab,var(--accent,#006fa8) 86%,var(--text-heading,#0a1628))}
+			.cs-host .cs-comment-cancel:hover{border-color:var(--accent,#006fa8);color:var(--accent,#006fa8)}
+			.cs-host .cs-comment-save:focus-visible,.cs-host .cs-comment-cancel:focus-visible{outline:2px solid var(--accent,#006fa8);outline-offset:1px}
+			/* Delete note stands apart, at the far end, so the destructive control is never next to Save. */
+			.cs-host .cs-comment-remove{margin-inline-start:auto;margin-top:0;padding:2px 8px;border:1px solid var(--border,#e4eaf2);border-radius:5px;background:var(--bg,#fff);color:var(--text-muted,#6b7f9a);font-family:var(--font-mono,ui-monospace,monospace);font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:color .12s,border-color .12s,background .12s}
 			.cs-host .cs-comment-remove:hover:not(:disabled){color:var(--fail,#b3261e);border-color:var(--fail,#b3261e);background:color-mix(in oklab,var(--fail,#b3261e) 10%,var(--bg,#fff))}
 			/* A locked slide takes no edits, so the control says why instead of doing nothing. */
 			.cs-host .cs-comment-remove:disabled{cursor:default;opacity:.7;text-transform:none;letter-spacing:.02em}
@@ -4390,6 +4441,7 @@ function ComposeStyles() {
 				.cs-host .cs-comment svg,.cs-host .cs-notes-add-btn svg{width:13px;height:13px}
 				.cs-host .cs-comment-body{font-size:12px}
 				.cs-host .cs-comment-remove{min-height:28px;font-size:10px}
+				.cs-host .cs-comment-save,.cs-host .cs-comment-cancel{min-height:32px;font-size:13px}
 				/* the chip is a tap target here, not just a label */
 				.cs-code-chip{top:4px;right:5px;min-height:24px;padding:2px 10px;font-size:10px}
 				.cs-host pre.cs-code{padding-top:32px;font-size:13px}
