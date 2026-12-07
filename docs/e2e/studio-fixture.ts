@@ -1307,15 +1307,38 @@ export function editorText(page: Page, label: string): Promise<string | null> {
  * moves with CodeMirror's own end-of-document command, so nothing depends on a DOM selection reaching its state (see
  * `setCodeEditorContent`). Far cheaper than a whole-document replace on a field whose every change re-renders a heavy
  * view (the Foundry re-parses and re-audits the theme twice for a replace: once empty, once full). The editor must have
- * focus already. `text` must not start or end with a line break: Chromium's `insertText` drops a break at either edge
- * on the way into CodeMirror (measured: a leading `\n` vanished), so put the text on its own line by appending to a
- * document that already ends in one.
+ * focus already. `text` must not start with a line break: Chromium's `insertText` drops a LEADING break on the way into
+ * CodeMirror (measured; a trailing one arrives intact). Trailing breaks are refused too, to keep the rule simple: put the
+ * text on its own line by appending to a document that already ends in one.
+ *
+ * The caret moves like `selectAllInEditor`'s select-all: press, then read CodeMirror's STATE selection and take the
+ * other modifier if it is not at the end. `ControlOrMeta+End` is not CodeMirror's command where the page reports an
+ * iPhone (Mac mode, `Mod` is Meta), and a caret moved only in the DOM is the race this helper exists to avoid.
  */
 export async function appendToCodeEditor(page: Page, label: string, text: string): Promise<string> {
 	if (/^[\r\n]|[\r\n]$/.test(text)) throw new Error('appendToCodeEditor: `text` must not start or end with a line break (see the note above)');
 	const before = await editorText(page, label);
 	if (before === null) throw new Error(`appendToCodeEditor: no element labelled \`${label}\` (or no editor view behind it) — the editor is not on this page`);
-	await page.keyboard.press('ControlOrMeta+End');
+	const atEnd = () =>
+		page.evaluate((label) => {
+			const el = document.querySelector(`[aria-label="${label}"]`);
+			if (el instanceof HTMLTextAreaElement) return el.selectionStart === el.value.length && el.selectionEnd === el.value.length;
+			// biome-ignore lint/suspicious/noExplicitAny: reaching CodeMirror through its DOM handle (as demo-mobile.spec.ts does).
+			const handle = el as any;
+			const view = handle?.cmTile?.root?.view ?? handle?.cmView?.rootView?.view ?? null;
+			if (!view) return false;
+			const { from, to } = view.state.selection.main;
+			return from === view.state.doc.length && to === view.state.doc.length;
+		}, label);
+	let moved = false;
+	for (const combo of ['ControlOrMeta+End', 'Meta+End']) {
+		await page.keyboard.press(combo);
+		if (await atEnd()) {
+			moved = true;
+			break;
+		}
+	}
+	if (!moved) throw new Error(`appendToCodeEditor: neither ControlOrMeta+End nor Meta+End put CodeMirror's caret at the end of \`${label}\``);
 	await page.keyboard.insertText(text);
 	const whole = before + text;
 	await expect
