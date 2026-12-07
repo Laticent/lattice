@@ -701,8 +701,9 @@ export async function gotoStudio(page: Page, { query = '', storageWarning = fals
 				selection: view ? `${view.state.selection.main.from}-${view.state.selection.main.to}` : null,
 				hasFocus: view ? view.hasFocus : null,
 				shellLength: typeof shell?.source === 'string' ? shell.source.length : null,
-				// The editor's own emissions to the shell: a newest one of the typed deck's length means the typing landed
-				// and something put the old deck back; none means it never landed.
+				// The editor's own emissions to the shell, which the shell empties when it catches up or writes. More than 0
+				// after the typing means an edit reached the shell; 0 alone proves nothing, so the report also carries the
+				// `inputs` latch above.
 				echoes: shell?.echoes ?? null,
 				echoNewestLength: typeof shell?.echoNewest === 'string' ? shell.echoNewest.length : null,
 				filoLength: typeof shell?.filo === 'string' ? shell.filo.length : null,
@@ -1224,7 +1225,21 @@ export async function setEditorContent(page: Page, text: string): Promise<void> 
 	// The same call also keeps a snapshot of the editor in the page (no round trip, a few property reads) for the
 	// failure message below; it is read back only if the deck does not match.
 	const iosKeyPath = await page.evaluate(() => {
-		(window as unknown as { __latticeSetContentBefore?: unknown }).__latticeSetContentBefore = (window as unknown as { __latticeEditorSnap?: () => unknown }).__latticeEditorSnap?.();
+		const w = window as unknown as { __latticeSetContentBefore?: unknown; __latticeEditorSnap?: () => unknown; __latticeEditorInputs?: string[] };
+		w.__latticeSetContentBefore = w.__latticeEditorSnap?.();
+		// A latch the shell cannot clear (it empties its echo list on its own writes): each input event the editor gets from
+		// here on, with the editor's length after it. Any typed input means the typing landed; none means it never did.
+		const inputs: string[] = [];
+		w.__latticeEditorInputs = inputs;
+		const host = document.querySelector('[aria-label="Deck source"]');
+		const onInput = (e: Event) => {
+			// biome-ignore lint/suspicious/noExplicitAny: reaching CodeMirror through its DOM handle (as deckEditorFingerprint does).
+			const h = host as any;
+			const view = h?.cmTile?.root?.view ?? h?.cmView?.rootView?.view ?? null;
+			if (inputs.length < 20) inputs.push(`${Math.round(performance.now())} ${(e as InputEvent).inputType} data=${(e as InputEvent).data?.length ?? '-'} len=${view ? view.state.doc.length : host instanceof HTMLTextAreaElement ? host.value.length : '-'}`);
+		};
+		host?.addEventListener('input', onInput, true);
+		setTimeout(() => host?.removeEventListener('input', onInput, true), 60_000); // flaky-ok: detaches the diagnostic listener; nothing waits on it
 		return /iP(?:hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 2);
 	});
 	if (iosKeyPath) {
@@ -1274,8 +1289,8 @@ async function expectDeckIs(page: Page, text: string): Promise<void> {
 	} catch (e) {
 		const report = await page
 			.evaluate(() => {
-				const w = window as unknown as { __latticeSetContentBefore?: unknown; __latticeEditorSnap?: () => unknown };
-				return JSON.stringify({ before: w.__latticeSetContentBefore ?? null, after: w.__latticeEditorSnap?.() ?? null });
+				const w = window as unknown as { __latticeSetContentBefore?: unknown; __latticeEditorSnap?: () => unknown; __latticeEditorInputs?: string[] };
+				return JSON.stringify({ before: w.__latticeSetContentBefore ?? null, inputs: w.__latticeEditorInputs ?? null, after: w.__latticeEditorSnap?.() ?? null });
 			})
 			.catch((err: unknown) => `(the report could not be read: ${String(err)})`);
 		if (e instanceof Error) e.message += `\n\nsetEditorContent report (wanted length ${fingerprint(text).length}): ${report}`;
