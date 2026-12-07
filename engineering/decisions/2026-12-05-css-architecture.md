@@ -256,6 +256,22 @@ The reviews' probes, checked against this: the prefix A/B (reported 53→44 ms p
 holds in direction and size; the layout probe (reported 1,273→592 ms layout) holds; the microbenchmark that made
 selector shape look like a 5× lever does not carry over to the real sheet.
 
+**Slice L re-measured at 4× CPU (2026-12-07, the CSS desk).** The first re-measure overlapped other load, so it was run
+again on a quiet 4-core container, main `975d5322e`, nothing else running: the same three exports
+(`LATTICE_CSS_TRIM=off`), `make-variants.cjs`, then `css-render-bench.mjs --html A A-copy layout --cpu 4 --runs 15
+--clock thread`, interleaved. Median change against `A`:
+
+| Deck | control (identical copy), ready | `layout`, ready | `layout`, layout phase | `layout`, css |
+|---|---|---|---|---|
+| `focus` (11 slides) | −0.9% | **−7.4% (−84 ms)** | −27.5% | +11.7% (+36 ms) |
+| `data-viz-gallery` (29) | +1.3% | −0.2% (−5 ms) | −12.9% | −1.5% |
+| `gallery` (120) | +5.0% | **−26.8% (−1,600 ms)** | −47.3% (control +9.3%) | +5.0% |
+
+The 1× result holds for the big deck and, more weakly, the small one. The middle deck's −18% does not reproduce at 4×:
+its layout phase still drops 13%, but the ready time does not move. The control band is clean on `focus` and
+`data-viz-gallery` (under 1.5%) and wider on `gallery` (5% on ready, 9% on layout), which still leaves its −27% well
+clear. So slice L is worth it for long decks in the CLI HTML export (§10 item 1), and only there.
+
 ### 2.10 The Studio (measured)
 
 The Studio already mounts only the slides in view (the virtual filmstrip, `docs/src/playground/virtual-window.js`), so
