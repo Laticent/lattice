@@ -24,19 +24,15 @@
 // exemption is moot and every remaining call site goes through this module.)
 
 import { appendAutoGlossary } from '../../../lib/core/glossary-auto.mjs';
-import { math as MATH_DETECT } from '../../../lib/plugins/detect.generated.mjs';
 import { DRAW_WARM } from '../../../lib/plugins/draw-warm.generated.mjs';
 import { renderWithCodePackages } from './code-packages/entry';
 import { ensureCalloutLayer, ensureCharts } from './ensure-charts';
 import { ensureFenceLanguages } from './ensure-hljs-language';
-import { deriveKatexProviderUrl, ensureKatexProvider } from './ensure-katex';
 import { ensurePluginData } from './ensure-plugin-data';
+import { ensurePluginLibraries } from './ensure-plugin-libraries';
 import type { LatticePlaygroundEngine } from './playground-global';
 import { warmPreviewDrawHost } from './preview-draw-host';
 
-// The math plugin's own `detect` (math.syntax.mjs `sourceHasMath`), through the generated detector
-// table, never by importing the plugin's folder (tools/structure.js holds that line).
-const sourceHasMath = MATH_DETECT.detect as (src: string) => boolean;
 
 export type RenderMarkdownOpts = {
 	baseUrl?: string;
@@ -161,10 +157,9 @@ export async function renderMarkdown(
 	// host's code, the library and the frame's start overlap them instead of following the first draw
 	// (docs/src/lib/preview-draw-host-impl.ts; measured: they were 400 ms of a 520 ms first draw).
 	if (opts?.warmDraw !== false) for (const [kind, pattern] of DRAW_WARM_PATTERNS) if (pattern.test(rendered)) warmPreviewDrawHost(kind);
-	if (sourceHasMath(rendered)) {
-		const katexUrl = deriveKatexProviderUrl();
-		if (katexUrl) await ensureKatexProvider(katexUrl).catch(() => {});
-	}
+	// A plugin's BROWSER LIBRARY (the math plugin's typesetter), split out of the engine bundle, loads here for a deck that
+	// uses the plugin, before the synchronous render (ensure-plugin-libraries.ts; best-effort, and names no plugin).
+	await ensurePluginLibraries(rendered);
 	// Returns before touching the network for a deck with no code, or whose grammars
 	// arrived on an earlier render: `missingLanguages` is then empty. It is not allocation-free
 	// once a deck HAS a fence — `scanFences` splits the source and builds a Set — but

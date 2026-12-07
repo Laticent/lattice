@@ -36,6 +36,8 @@ const { engineTokens } = require('../../../lib/engine/test-seams.js');
 const { PLUGINS, failSoft, installPlugins } = require('../../../lib/plugins/host');
 
 const PLUGINS_DIR = path.join(__dirname, '../../../lib/plugins');
+// The plugins with an inline-code kind (`contributes.inline`), which an author types into prose like a syntax rule.
+const INLINE_PLUGINS = new Set(require('../../../lib/plugins/inline.generated.js').INLINE.map((r) => r.plugin));
 
 /**
  * Parse a fixtures file into cases: `{ title, input, assertions: [{ op, value }] }`.
@@ -141,6 +143,65 @@ function requireGrammarHost() {
 }
 const usesPlugin = (plugin, src) => requireGrammarHost().usesPlugin(plugin, src);
 
+/**
+ * THE HOSTILE GROUP (spec/LPM.md §3.5): every case whose heading starts `hostile:` is held to the host's inert-output
+ * checks, with no bullet needed, on top of its own. The resolver refuses an inline plugin with no such case, so every
+ * plugin an author types into prose proves these on its own hostile inputs:
+ *   - no `<script` element, in any case;
+ *   - no event-handler attribute on any element (` on…=` inside a tag);
+ *   - no `javascript:` or `vbscript:` address as an attribute's value;
+ *   - the render finishes inside the host's time budget for one paragraph.
+ * A render that keeps the hostile text as text, or refuses it back to inline code, passes; markup that acts does not.
+ */
+const HOSTILE_BUDGET_MS = 3000;
+// The render is PARSED as a browser parses it (parse5), never matched with a regex: `<img/onerror=…>`, a `>` inside a
+// quoted value and an entity-encoded `javascript:` all slip past a pattern (the red team on #3864). The checks are the
+// security table's own (lib/core/content-policy.js), on the attribute values as the parser decoded them.
+const policy = require('../../../lib/core/content-policy.js');
+const ACTIVE_TAGS = new Set([...policy.FORBID_TAGS.filter((t) => t !== 'style'), 'frame', 'frameset', 'portal', 'applet']);
+function hostileInert(html, ms) {
+  const parse5 = require('parse5');
+  const stack = [parse5.parseFragment(String(html))];
+  while (stack.length) {
+    const node = stack.pop();
+    if (node.tagName) {
+      assert.ok(!ACTIVE_TAGS.has(node.tagName), `a hostile case rendered a <${node.tagName}> element`);
+      for (const { name, value } of node.attrs || []) {
+        assert.ok(!policy.isEventHandlerAttr(name), `a hostile case rendered an event handler: ${name}="${value.slice(0, 60)}"`);
+        assert.ok(name !== 'srcdoc', 'a hostile case rendered srcdoc');
+        // The URL parser drops tab, LF and CR anywhere and leading controls; an address is tested as it would be read.
+        let addr = value.replace(/[\t\n\r]/g, '');
+        while (addr && addr.charCodeAt(0) <= 0x20) addr = addr.slice(1);
+        assert.ok(!policy.isScriptUrl(addr), `a hostile case rendered a script address: ${name}="${value.slice(0, 60)}"`);
+        assert.ok(!/^data:text\/html/i.test(addr), `a hostile case rendered an HTML data address: ${name}`);
+        if (name === 'style') {
+          assert.ok(!policy.STYLE_SCRIPT_RE.test(value), `a hostile case rendered a scripting style: ${value.slice(0, 60)}`);
+          assert.doesNotMatch(value, /position\s*:\s*(?:fixed|sticky)/i, `a hostile case rendered a covering position: ${value.slice(0, 60)}`);
+          assert.doesNotMatch(value, /url\s*\(/i, `a hostile case rendered a fetching style: ${value.slice(0, 60)}`);
+        }
+      }
+    }
+    for (const c of node.childNodes || []) stack.push(c);
+    if (node.content) stack.push(node.content); // a <template>'s fragment
+  }
+  assert.ok(ms < HOSTILE_BUDGET_MS, `a hostile case took ${Math.round(ms)} ms, past the ${HOSTILE_BUDGET_MS} ms budget`);
+}
+
+// The harness's own failing arm (HARD RULE #34): every bypass the red team fed the first, regex-based check is caught.
+test('the hostile check catches what acts, however it is spelled', () => {
+  for (const bad of [
+    '<img/onerror=alert(1) src=x>',
+    '<img alt=">" onerror=alert(1) src=x>',
+    '<a href="&#106;avascript:alert(1)">x</a>',
+    '<a href="java&#x09;script:alert(1)">x</a>',
+    '<iframe srcdoc="<script>alert(1)</script>"></iframe>',
+    '<a href="data:text/html,<script>alert(1)</script>">x</a>',
+    '<span style="position:fixed;top:0;background:url(//evil.test/x)">x</span>',
+    '<SCRIPT>alert(1)</SCRIPT>',
+  ]) assert.throws(() => hostileInert(bad, 0), assert.AssertionError, bad);
+  assert.doesNotThrow(() => hostileInert('<span class="katex">&lt;script&gt;</span><code>`{x" onclick="y}`</code>', 0));
+});
+
 describe('plugin conformance — every in-tree plugin, from its own fixtures', () => {
   assert.ok(PLUGINS.length > 0, 'the registry lists no plugins');
   const engine = createEngine();
@@ -149,6 +210,11 @@ describe('plugin conformance — every in-tree plugin, from its own fixtures', (
     const file = path.join(PLUGINS_DIR, plugin.name, `${plugin.name}.fixtures.md`);
 
     describe(`${plugin.name}`, () => {
+      test('an inline plugin ships a hostile: group', () => {
+        const typed = Object.values(plugin.syntax).some((r) => r.kind === 'inline') || INLINE_PLUGINS.has(plugin.name);
+        if (!typed || !fs.existsSync(file)) return;
+        assert.ok(parseFixtures(fs.readFileSync(file, 'utf8')).some((c) => c.title.startsWith('hostile:')), `${plugin.name} brings inline syntax and has no "hostile:" case`);
+      });
       test('ships a fixtures file with cases', () => {
         assert.ok(fs.existsSync(file), `${path.relative(process.cwd(), file)} is missing — every plugin ships fixtures`);
         assert.ok(parseFixtures(fs.readFileSync(file, 'utf8')).length > 0);
@@ -187,7 +253,9 @@ describe('plugin conformance — every in-tree plugin, from its own fixtures', (
 
       for (const c of cases) {
         test(c.title, () => {
+          const started = performance.now();
           const { html } = engine.render(c.input);
+          if (c.title.startsWith('hostile:')) hostileInert(html, performance.now() - started);
           const tokens = pluginTokens(plugin, c.input);
           for (const { op, value } of c.assertions) {
             if (op === 'renders') assert.ok(html.includes(value), `expected the render to contain ${JSON.stringify(value)}`);

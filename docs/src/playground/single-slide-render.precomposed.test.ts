@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const ensure = vi.fn(async () => {});
 vi.mock('../lib/render-engine', () => ({ renderMarkdown: vi.fn() }));
 vi.mock('../lib/theme-fetch', () => ({
-	createThemeFetcher: () => ({ ensure, ensureBase: async () => {}, ensureKatexFaces: async () => {}, katexFacesActive: () => false, fetch: async () => {} }),
+	createThemeFetcher: () => ({ ensure, ensureBase: async () => {}, ensurePluginFaces: async () => {}, pluginFacesActive: () => '', fetch: async () => {} }),
 }));
 vi.mock('./font-embed.js', () => ({ previewFontFaceCss: () => '' }));
 // A pass-through spy: the real renderer, counted, so a test can say how many times a host built one.

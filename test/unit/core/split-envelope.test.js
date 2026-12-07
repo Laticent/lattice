@@ -401,7 +401,8 @@ describe('core: splitEnvelope — readers', () => {
     // equation above it. `isDisplayMathP` refuses both renderers' display wrappers.
     // Mutating it to `() => false` passed the entire 9,300-test suite before this arm existed.
     // (HARD RULE #25 checker, final pass.)
-    const eq = '<p><span class="katex-display"><span class="katex">b</span></span></p>';
+    // As the engine renders it: a display formula's `<p>` carries the host's marker (#3666 S6).
+    const eq = '<p data-lattice-inline="math"><span class="katex-display"><span class="katex">b</span></span></p>';
     const mj = '<p><mjx-container display="true">b</mjx-container></p>';
     for (const math of [eq, mj]) {
       const inner = `<div class="cell-stage"><h2>T</h2>${math}${items(3)}</div>`;
@@ -413,8 +414,11 @@ describe('core: splitEnvelope — readers', () => {
     const prose = `<div class="cell-stage"><h2>T</h2><p>Framing.</p>${items(3)}</div>`;
     assert.deepEqual(splitRegions(prose, 'item').lede.map((s) => s.outer), ['<p>Framing.</p>']);
     // INLINE math is prose — `$\sigma$ is the link` is a sentence, not a stage element.
-    const inline = `<div class="cell-stage"><h2>T</h2><p><span class="katex">s</span> is the link.</p>${items(3)}</div>`;
+    const inline = `<div class="cell-stage"><h2>T</h2><p><span data-lattice-inline="math"><span class="katex">s</span></span> is the link.</p>${items(3)}</div>`;
     assert.equal(splitRegions(inline, 'item').lede.length, 1);
+    // Another block plugin's marker is not display math: its `<p>` is still a lede (card grader on 468c4f7, D2).
+    const other = `<div class="cell-stage"><h2>T</h2><p data-lattice-inline="quote">Framing.</p>${items(3)}</div>`;
+    assert.equal(splitRegions(other, 'item').lede.length, 1, 'another plugin\'s block was dropped as display math');
   });
 
   test('ledeSpansIn: the lede lives in the TITLE\'S OWN container, at any of three depths', () => {

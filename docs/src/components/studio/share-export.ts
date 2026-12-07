@@ -9,13 +9,15 @@
 // than a toast.
 
 import { splitSections } from '@laticent/ordito';
-import { deriveKatexProviderUrl, ensureKatexProvider } from '@/lib/ensure-katex';
+import { ensurePluginLibraries } from '@/lib/ensure-plugin-libraries';
 import { mayWantMeasuredSplit } from '@/lib/fit-pack-wanted';
 import { ensureEngine } from '@/lib/load-engine';
 import { offFences, offFencesSentence } from '@/lib/off-fences';
 import type { LatticePlaygroundEngine } from '@/lib/playground-global';
+import { pluginsUsed } from '@/lib/plugin-use';
 import { renderMarkdown } from '@/lib/render-engine';
 import { createThemeFetcher } from '@/lib/theme-fetch';
+import { FACED_PLUGINS } from '@/lib/theme-font-urls.mjs';
 import { LAZY_LOAD_MS, withinMs } from '@/lib/within-ms';
 import type { SingleSlideOptions } from '@/playground/single-slide-render';
 import fontPolicyCore from '../../../../lib/core/font-policy.js';
@@ -26,7 +28,7 @@ import { splitSlideChunks } from '../../../../lib/core/slide-boundaries.mjs';
 import { slideSourceHidden } from '../../../../lib/diagnostics/slice-equivalence-core.mjs';
 import { unwrapFlatSheet } from '../../../../lib/export/unwrap-flat-sheet.mjs';
 import iconFallbackCore from '../../../../lib/fonts/icon-fallback.js';
-import { math as MATH_DETECT } from '../../../../lib/plugins/detect.generated.mjs';
+import { STUDIO_ASSETS } from '../../../../lib/plugins/assets.generated.mjs';
 import { pluginAssets, pluginAssetsUsed } from '../../../../lib/plugins/plugin-assets.mjs';
 import { getFrontMatter, mergeClassTokens, stripFrontMatter, withColorModeCanvas, writeFrontMatterLine } from '../../lib/front-matter';
 import { samplesBaseFor } from '../../lib/samples-base';
@@ -49,9 +51,6 @@ export function withoutStampNonce(css: string): string {
 	return css.replace(/\/\* lattice code packages [0-9a-z]+: /g, '/* lattice code packages: ');
 }
 
-// The math plugin's own `detect` (math.syntax.mjs `sourceHasMath`), through the generated detector
-// table, never by importing the plugin's folder (tools/structure.js holds that line).
-const sourceHasMath = MATH_DETECT.detect as (src: string) => boolean;
 
 // `window.LatticePlayground` is declared once, canonically, in playground-global.d.ts.
 type PG = LatticePlaygroundEngine;
@@ -171,15 +170,17 @@ export type DeckPackages = { themes: StudioTheme[]; components: StudioComponent[
  */
 async function ensureTheme(options: SingleSlideOptions, palette: string, mode: 'light' | 'dark', extra?: ExtraTheme, source?: string, step: StepBound = unbounded): Promise<string> {
 	const PG = pg();
-	// KaTeX's faces are stripped from the registered base until something asks for them
+	// A plugin's faces (the math plugin's) are stripped from the registered base until something asks for them
 	// (2026-08-17 loading audit §9.6). The EXPORT path composes from that same registered
 	// base — `renderMarkdown` → `ThemeStore.cssFor` → `byName.get('lattice')` — so without
 	// this an exported PDF/PPTX/player could carry math laid out in FALLBACK metrics. That
 	// is a change to exported artifact BYTES, which CLAUDE.md makes a stop-and-show gate,
 	// so it must not depend on a live preview having happened to warm the faces first.
-	if (source && sourceHasMath(source)) {
-		// A fetch that FAILS is swallowed, as before (the math falls back); one that never answers ends under the bound.
-		await step('load the math fonts', () => createThemeFetcher(options.themeBase).ensureKatexFaces().catch(() => {}));
+	// Each plugin's own `detect`, as the render's library gate asks it (plugin-use.ts).
+	const faced = source ? pluginsUsed(source, FACED_PLUGINS) : [];
+	if (faced.length) {
+		// A fetch that FAILS is swallowed, as before (the output falls back); one that never answers ends under the bound.
+		await step('load the math fonts', () => createThemeFetcher(options.themeBase).ensurePluginFaces(faced).catch(() => {}));
 	}
 	if (extra) {
 		// ALWAYS (re-)register so an edited theme re-saved under the same name
@@ -325,12 +326,23 @@ function escAttr(s: string): string {
  * skip link and `<main>` the CLI's page also carries never reach a player, so they are left out.
  * Offline by construction — the `#lattice-embedded-fonts` block is data-URI base64, not bundled URLs.
  */
-function buildSelfContainedDoc(p: { lang: string; title: string; fontCss: string; katexFacesCss: string; deckStyle: string; a11yDefs: string; slides: string; katexLink: string }): string {
+/**
+ * With no inlined rules, the LINK the CLI writes for a deck that holds a plugin's output: the plugin's first stylesheet by
+ * its file name (the math plugin's `katex.min.css`), dead in a shared file but byte-for-byte the CLI's, and the core's
+ * signal to report the missing sheet. '' for a deck that holds none.
+ */
+function linkedSheet(html: string): string {
+	const used = pluginAssetsUsed(html);
+	const row = STUDIO_ASSETS.find((a) => used.includes(a.plugin) && a.styles.length);
+	return row ? `<link rel="stylesheet" href="${escAttr(row.styles[0].slice(row.styles[0].lastIndexOf('/') + 1))}">` : '';
+}
+
+function buildSelfContainedDoc(p: { lang: string; title: string; fontCss: string; pluginFacesCss: string; deckStyle: string; a11yDefs: string; slides: string; pluginSheet: string }): string {
 	return `<!DOCTYPE html>
 <html lang="${escAttr(p.lang)}"><head><meta charset="utf-8">
 <title>${escHtml(p.title)}</title>
-<style id="lattice-embedded-fonts">${sanitizeStyleText(p.fontCss)}${p.katexFacesCss}</style>
-${p.katexLink}
+<style id="lattice-embedded-fonts">${sanitizeStyleText(p.fontCss)}${p.pluginFacesCss}</style>
+${p.pluginSheet}
 <style>
 ${p.deckStyle}
 </style></head><body>
@@ -458,10 +470,10 @@ type PlayerCore = {
 	/** The texture pattern sets the page references, as the CLI selects them (lib/core/accessibility-textures.js). */
 	texturePatternDefs: (only?: string[]) => string;
 	texturePrefixesReferencedIn: (text: string) => string[];
-	/** KaTeX's sheet made self-contained, as the CLI makes it (lib/export/katex-inline.js). */
-	katexFontFiles: (css: string) => string[];
-	inlineKatexFonts: (css: string, base64Of: (file: string) => string | null) => string;
-	splitKatexSheet: (inlined: string) => { faces: string; rules: string };
+	/** A plugin's stylesheet made self-contained, as the CLI makes it (lib/export/katex-inline.js). */
+	sheetFontFiles: (css: string) => string[];
+	inlineSheetFonts: (css: string, base64Of: (file: string) => string | null) => string;
+	splitSheet: (inlined: string) => { faces: string; rules: string };
 	/** The engine's front-matter parser (lib/engine/directives.js). */
 	parseFrontMatter: (src: string) => { directives: Record<string, unknown>; body: string };
 	/** The engine version, from the root package.json at build time. */
@@ -881,13 +893,12 @@ export async function shareHtmlPlayer(
 	}
 	bakeWarning = withOffFences(bakeWarning, source);
 
-	// KaTeX is styled by a stylesheet the offline file must carry inline. The core's
-	// `katexCss` cap is SYNCHRONOUS, so pre-fetch the vendored sheet here (only when
-	// the deck actually renders math) and hand the core a sync accessor.
-	// The sheet and its font directory are the math plugin's `assets`, read from beside the runtime
-	// (lib/plugins/plugin-assets.mjs) only when the deck holds the plugin's output.
+	// A plugin's output (the math plugin's typeset) is styled by a stylesheet the offline file must carry inline. The
+	// core's `pluginSheetCss` cap is SYNCHRONOUS, so pre-fetch the vendored sheet here (only when the deck holds the
+	// plugin's output) and hand the core a sync accessor. The sheet and its font directory are the plugin's `assets`,
+	// read from beside the runtime (lib/plugins/plugin-assets.mjs).
 	const [sheetAsset] = pluginAssets(options.runtimeUrl, out.html).filter((a) => a.styleUrls.length);
-	let katexText: string | null = null;
+	let sheetText: string | null = null;
 	if (sheetAsset) {
 		// ONLY the locally-vendored sheet beside the runtime. There used to be a `|| deck.KATEX_URL`
 		// fallback to jsdelivr here, which made an EXPORT reach a third party at export
@@ -895,9 +906,9 @@ export async function shareHtmlPlayer(
 		// no fetch: the core drops the link and reports it, and math ships unstyled —
 		// the same degradation the catch below already produced on a network failure.
 		try {
-			katexText = await (await fetch(sheetAsset.styleUrls[0])).text();
+			sheetText = await (await fetch(sheetAsset.styleUrls[0])).text();
 		} catch {
-			katexText = null; // core drops the link + reports it; math ships unstyled
+			sheetText = null; // core drops the link + reports it; the output ships unstyled
 		}
 	}
 	// SELF-CONTAINED, as the CLI makes it (lib/export/katex-inline.js): each woff2 the sheet names is
@@ -906,11 +917,11 @@ export async function shareHtmlPlayer(
 	// the dead faces were stripped, and every Studio math player drew its math in fallback type
 	// (decisions/2026-10-16-player-as-library-audit.md §11.9). A font that cannot be fetched keeps its
 	// relative url, inert, exactly as the CLI keeps a font it cannot read.
-	let katexFaces = '';
-	let katexRules = '';
-	if (katexText != null && sheetAsset?.fontBase) {
+	let sheetFaces = '';
+	let sheetRules = '';
+	if (sheetText != null && sheetAsset?.fontBase) {
 		const fontBase = sheetAsset.fontBase;
-		const files = coreMod.katexFontFiles(katexText);
+		const files = coreMod.sheetFontFiles(sheetText);
 		const b64 = new Map<string, string | null>(
 			await Promise.all(
 				files.map(async (f): Promise<[string, string | null]> => {
@@ -927,7 +938,7 @@ export async function shareHtmlPlayer(
 				}),
 			),
 		);
-		({ faces: katexFaces, rules: katexRules } = coreMod.splitKatexSheet(coreMod.inlineKatexFonts(katexText, (f) => b64.get(f) ?? null)));
+		({ faces: sheetFaces, rules: sheetRules } = coreMod.splitSheet(coreMod.inlineSheetFonts(sheetText, (f) => b64.get(f) ?? null)));
 	}
 
 	// Narration. Projected from THESE sections rather than from a second render, so
@@ -1040,8 +1051,8 @@ export async function shareHtmlPlayer(
 		// As the CLI writes them: the rules in `#lattice-katex`, the faces after the text faces in the one font block.
 		// Guarded AT EACH SINK (HARD RULE #22), after the split: splitting rejoins the text on either side of every
 		// `@font-face` block, so a sheet guarded before the split could come out of it holding a live `</style>`.
-		katexLink: katexRules.trim() ? `<style id="lattice-katex">${sanitizeStyleText(katexRules)}</style>` : pluginAssetsUsed(out.html).length ? '<link rel="stylesheet" href="katex.min.css">' : '',
-		katexFacesCss: katexFaces ? sanitizeStyleText(katexFaces) : '',
+		pluginSheet: sheetRules.trim() ? `<style id="lattice-katex">${sanitizeStyleText(sheetRules)}</style>` : linkedSheet(out.html),
+		pluginFacesCss: sheetFaces ? sanitizeStyleText(sheetFaces) : '',
 	});
 
 	// The packer's browser half: the shared prune kernel's page and the CLI's own glyph subsetter
@@ -1055,7 +1066,7 @@ export async function shareHtmlPlayer(
 	const caps = browserPlayerCaps({
 		sanitize: sanitizeMod.sanitizeSlideHtml,
 		media: { count: media.count, missing: media.missing.map((m) => m.url) },
-		katexCss: () => katexText,
+		pluginSheetCss: () => sheetText,
 		subsetFonts: packer?.subsetFontsInBrowser,
 	});
 
@@ -1343,10 +1354,7 @@ export async function shareMarp(options: SingleSlideOptions, source: string, nam
 	// injection surface it closes. Typesetting needs the real KaTeX, which the Studio loads on demand,
 	// so load it first. If it will not load, the export still goes out: each equation ships as TeX
 	// text (fail closed), and the toast below counts them.
-	if (sourceHasMath(source)) {
-		const katexUrl = deriveKatexProviderUrl();
-		if (katexUrl) await ensureKatexProvider(katexUrl).catch(() => {});
-	}
+	await ensurePluginLibraries(source);
 	const removed = await ex.exportMarp(embedFinishInMarkdown(photos?.source ?? source, finishClass, finishCss), name, palette, options.themeBase, { includeAgent: true, files: photos?.files, overflowMarker: overflowMarker ?? loadSettings().overflowMarker, extraTheme: extra, components: [...components], pluginsOff: deckPluginsOff(source) });
 	return withOffFences([marpExportNote(removed), latticePhotoNote(named, true, photos)].filter(Boolean).join('; ') || undefined, source);
 }

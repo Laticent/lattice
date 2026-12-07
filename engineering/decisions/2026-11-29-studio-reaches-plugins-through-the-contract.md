@@ -13,7 +13,7 @@ summary: >
 
 **Status:** approved by the owner 2026-11-29 and amended 2026-12-04 (§0). S1 and S2 shipped in #3804; S3 is built (§8.5). Line
 `studio-plugin-contract`, [#3666](https://github.com/Laticent/lattice/issues/3666). S5 is built (§8.7). The audit (§2) was read at `main`
-`0acb9ab9`; its cites that later slices build on were re-checked on `683489f` (§8.4).
+`0acb9ab9`; its cites that later slices build on were re-checked on `683489f` (§8.4). S6 is built (§8.9).
 
 **The owner's words (2026-11-29, command center):** "my expectation is they share a hosting spine. and that we have a
 plugin contract. my main concern is the studio doing special things for each which doesn't scale. I do understand math
@@ -652,7 +652,77 @@ As §3.3 now says, with these as-built details.
    `functionplot`), `fence-shaped-bodies.js` and the Studio's gallery gate. `door-attr.mjs` keeps the retired
    `data-mermaid-` prefix in `ENGINE_DATA` on purpose (an old marker stays refused); the ratchet does not count it.
 
-### 8.9 S7 (PR 2): the live host
+### 8.9 S6: the inline contract, and security as the host's
+
+As §4 and §4.1 say, with one design point changed and these as-built details. Spec: `spec/LPM.md` 0.18-draft, §3.5 and §3.6.
+
+1. **No `sanitize` field.** §4.1 point 2's draft let a manifest declare a tag and attribute allowlist. That RELAXES the
+   sanitizer, which the Hollywood note forbids ("walls and sanitizers belong to the host, and they only narrow") and the
+   owner's 2026-12-05 answer settled ("plugins do not define their security model"). As built, a manifest declares its
+   output kind (`render.output`: `html` or `mathml`) and the host owns one profile per kind in the security spine's
+   table, `lib/core/output-profiles.js` `OUTPUT_PROFILES`, each group with its `why`. It replaces the three lists §4.1
+   named: the slide sanitizer's `ADD_TAGS` now adds every profile's `slideTags`; the wall (`host-katex-wall.js`) checks
+   each element against the attributes ITS group allows (the old list was flat); the Export-to-Marp bake builds its
+   grammar from the same groups and keeps its stricter style-value rule. The draw frame's `draw.output` was already this
+   shape (`preview-draw-host-impl.ts` `PROFILES`).
+2. **`limits`** are the profile's ceilings, each `to: "library"` (KaTeX's `maxSize`, `maxExpand`, `trust`) or
+   `to: "wall"` (`timeMs`, `memoryBytes`, `stackBytes`, the wall's three, moved out of the wall). A manifest may only
+   lower a ceiling. The host binds `ctx.wall(lib)` to the plugin's kind and bounds and passes the library bounds LAST on
+   every call, in Node and through the browser stub; the browser bundle reads the same numbers from
+   the host's build of that bundle (`tools/build-katex-provider.js`, an esbuild `define`): a plugin may not import a host file
+   (`npm run structure`'s plugin boundary). S0's `katex-limits.mjs` is gone.
+3. **The three guarantees** of #3845, pinned by `test/unit/core/output-profiles.test.js`: (1) the host enforces: the
+   wall refuses output off the profile per element and fails closed, a plugin that declares `html` still gets the full
+   sanitizer, and a renderer that passes `trust: true` and huge bounds gets none of them; (2) a plugin only narrows:
+   `effectiveLimits` keeps every ceiling against any request, and the schema has no field that adds vocabulary;
+   (3) the host validates: the resolver refuses an unknown kind and every out-of-bounds limit by name, and
+   `outputProfileErrors` censuses the table (a reason on every entry; no fetching, scripting or handler attribute; no
+   raw-text or integration-point element; no covering position; no fetching style function).
+4. **Unchanged, proven by difference.** The wall's PARITY and SWEEP tests (every shipped formula in three output modes,
+   and every command in KaTeX's source) pass the per-element check byte for byte. The Export-to-Marp bake, run by
+   `main`'s module and this one over the same 6,910 typesets: 6,898 identical, and the 12 that differ were written out as
+   TeX before and are baked now (`\smallint` carries `largeop`, `\newline` carries `linebreak`, which the wall already
+   admitted and the bake's narrower list did not).
+5. **The marker.** `syntax.<rule>.marker` and `fences.<name>.marker`: the host (`host.js` `markOutput`) wraps an inline
+   rule's drawn output in `<span data-lattice-inline="<plugin>">` and stamps a block's root element, so `p:has(> …)`
+   and every selector on the display block hold. A degraded render is not marked: it is the author's source.
+   `data-lattice-inline` joins `HOST_MARKERS`, so an author cannot forge it. `math.services.js` `plainText` carries the
+   MathML-mirror reading relationship.js wrote (and its reasons); relationship.js, slide-facts, guards-trim, fit-measure,
+   the calco reader and the bake-off proto select the marker. This is the slice's one change to rendered bytes.
+6. **One install, one set of ranges, queries by name.** `installGrammar` gains `only` and `wrap`, and Compose's
+   raw-block installs every `atomic` rule through it (no lookup by name). `lib/plugins/inline-contract.mjs` gives
+   `opaqueInlineRanges` and `opaqueBlockLines` from the same rules on a CommonMark parser, and `deck-find.ts` lost its
+   two `$` scanners; `test/unit/plugins/inline-contract.test.js` holds them to the engine over every shipped line.
+   `detect.generated.mjs` gains `DETECT` (by plugin) and `QUERIES` (by question: `usedOutsideCode`, `blockOpener`).
+7. **The Studio's KaTeX paths became plugin paths.** `ensure-katex.ts` became `ensure-plugin-libraries.ts`, driven by
+   the manifest's new `assets.library`; the theme fetcher's KaTeX faces became each plugin's faces, found by the shared
+   file-name prefix of its font directory (`assets.generated.mjs` `faces`); the Webpage export inlines any plugin's sheet
+   (`player-core`'s cap is now `pluginSheetCss`); Compose draws a math node with the host's `renderTyped`
+   (`ctx.surface: "editor"`, MathML alone) instead of its own KaTeX. The ratchet's `katex` count is 0; the line's total
+   stands at 153 (anima 79, mermaid 74).
+8. **Hostile groups.** Every plugin with an inline rule or an inline kind (math, pills, checks, icons, avatars, sparks,
+   image, video) ships `hostile:` cases; the build counts them and the resolver refuses an inline plugin with none; the
+   conformance harness holds every one to no script element, no handler, no script address, and the time budget.
+9. **The adversarial trio (#3864), and what it changed.** The red team: `findMarked` looked back from each textual
+   match, so one 168 KB image alt of marker text took 7.5 s; it is now one forward walk over the tags (91 ms at
+   128,000 copies), counted in `test/benchmark/relationship-scaling.test.js`. A failed typeset was marked, and its TeX
+   read as the formula's words; the renderers now throw on a failed typeset, so the host shows the source UNMARKED, and
+   the Export-to-Marp bake writes such a formula as TeX text. The conformance harness's hostile check now parses the
+   render with parse5 and applies the security table (a slash before a handler, a `>` in a quoted value, an
+   entity-encoded scheme, `srcdoc`, an HTML `data:` link, a covering or fetching style), with its own failing arm; the
+   bake refuses a position the profile does not admit. The checker: `overflow-probe.js` and `split-envelope.js` still
+   read KaTeX's `katex-mathml` and `katex-display` classes, which the ratchet does not count (a hyphenated spelling);
+   they now read the marker (`[data-lattice-inline] span:has(> math)`; a display `<p>`'s own marker). The build now runs
+   `outputProfileErrors` and checks the schema's kinds against the host's (it was the tests only). Nine guards had no
+   failing arm; each has one now, measured. `renderTyped` honors `editor.preview: "source"`. The inversion: a `$$` that
+   cannot open a block is drawn as inline math across lines, and find and replace wrote into it; `opaqueBlockLines` now
+   protects every line an inline span crosses.
+10. **Left as it was, and why.** Compose's node types keep their names (`inline_math`, a `raw_block` of kind `math`, now
+   the owning plugin's name): a generic typed node is a Compose model change, recorded for the desk. Mermaid's own KaTeX
+   (diagram-label math) is S8's (followups.d/3666-p2-mermaid-katex-limits.md). The CLI's `cli-deck-sheet.js` and
+   `player-core.mjs` still know KaTeX's sheet; the ratchet does not read `lib/export`.
+
+### 8.10 S7 (PR 2): the live host
 
 §3.5 said anima would become a `hydrate` pass the runtime drives inside the frame. As built, it is a **live host** that
 the page around the frame runs, because the code it replaces already ran there. The Studio, Present, the Playground

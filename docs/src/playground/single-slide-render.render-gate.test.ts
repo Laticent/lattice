@@ -39,8 +39,8 @@ vi.mock('../lib/theme-fetch', () => ({
 			return hold.themeRejects ? Promise.reject(new Error('theme fetch failed')) : pass(hold.theme);
 		},
 		ensureBase: async () => {},
-		ensureKatexFaces: async () => {},
-		katexFacesActive: () => false,
+		ensurePluginFaces: async () => {},
+		pluginFacesActive: () => '',
 		fetch: async () => {},
 	}),
 }));

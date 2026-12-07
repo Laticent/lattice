@@ -4130,6 +4130,7 @@ function ComposeStyles() {
 			.cs-raw-btn:focus-visible{outline:2px solid var(--accent,#1e5f96);outline-offset:2px}
 			.cs-raw-tag{display:block;font-family:var(--font-mono,ui-monospace,monospace);font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted,#5b6b7f);padding-bottom:4px}
 			.cs-raw-body{overflow-x:auto;text-align:center;font-size:1.15em}
+			.cs-raw-body>p{margin:0}
 			.cs-raw-source{text-align:left;white-space:pre;font-family:var(--font-mono,ui-monospace,monospace);font-size:.8em;line-height:1.4;color:var(--text-muted,#5b6b7f)}
 			.ProseMirror-selectednode .cs-raw-btn{outline:2px solid var(--accent,#1e5f96);outline-offset:2px}
 			.cs-code-chip{position:absolute;top:5px;right:6px;z-index:1;display:inline-flex;align-items:center;min-height:17px;padding:1px 7px;border:1px solid var(--border,#e4eaf2);border-radius:999px;background:var(--bg,#fff);color:var(--text-muted,#6b7f9a);font-family:var(--font-mono,ui-monospace,monospace);font-size:9px;letter-spacing:.08em;text-transform:uppercase;line-height:1.5;cursor:pointer;user-select:none;transition:color .12s,border-color .12s,background .12s}

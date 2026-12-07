@@ -174,6 +174,8 @@ async function readExports(folder, name, manifest) {
     // functions), forwarded beside `detect` in detect.generated.mjs only: the grammar table would keep
     // them alive in every bundle that reads the grammar.
     out.queries = !!mod.queries && typeof mod.queries === 'object' && Object.values(mod.queries).every((f) => typeof f === 'function');
+    // A query is asked by NAME across every plugin (detect.generated.mjs QUERIES), so a name is a plain identifier.
+    out.queryNames = out.queries ? Object.keys(mod.queries).filter((q) => /^[a-z][a-zA-Z0-9]*$/.test(q)) : [];
   }
   const renderPath = path.join(dir, `${name}.render.js`);
   if (fs.existsSync(renderPath)) {
@@ -272,6 +274,10 @@ async function readExports(folder, name, manifest) {
     out.services = Object.keys(exported(PROBE_CTX));
   }
   out.hasData = fs.existsSync(path.join(dir, `${name}.data.generated.js`));
+  // The inline contract's hostile group (spec/LPM.md §3.5): the cases whose heading starts `hostile:`, counted for the
+  // resolver, which refuses an inline plugin with none. The conformance harness runs them.
+  const fixturesPath = path.join(dir, `${name}.fixtures.md`);
+  out.hostileCases = fs.existsSync(fixturesPath) ? [...fs.readFileSync(fixturesPath, 'utf8').matchAll(/^## hostile:/gm)].length : 0;
   // The highlight grammar is a pure function of highlight.js's API; read for its export.
   const highlightPath = path.join(dir, `${name}.highlight.js`);
   if (fs.existsSync(highlightPath)) out.hasHighlight = typeof require(highlightPath).highlight === 'function';
@@ -517,7 +523,26 @@ function renderAssets(ordered) {
     const m = p.manifest;
     if (!m.assets) continue;
     const staged = (key) => m.vendor[key].file.replace(/^vendor\//, '');
-    assets.push({ plugin: m.name, styles: (m.assets.styles || []).map(staged), fonts: m.assets.fonts ? staged(m.assets.fonts) : null, when: m.assets.when, marks: m.assets.marks || [] });
+    // The plugin's FACES, by the file-name prefix every font in its directory shares (KaTeX's `KaTeX_`): a theme sheet that
+    // bakes the plugin's `@font-face` rules in names them `url(fonts/<prefix>…)`, and the Studio strips, restores and
+    // re-points exactly those (docs/src/lib/theme-font-urls.mjs), naming no plugin. A directory with no shared prefix of
+    // four characters or more cannot be told apart from the theme's own faces, so the build refuses it.
+    let faces = null;
+    if (m.assets.fonts) {
+      const dir = path.join(p.dir || path.join(PLUGINS_DIR, p.folder), m.vendor[m.assets.fonts].file);
+      const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /\.woff2?$/.test(f)).sort() : [];
+      faces = files.length ? files.reduce((pre, f) => { let i = 0; while (i < pre.length && pre[i] === f[i]) i += 1; return pre.slice(0, i); }) : '';
+      if (faces.length < 4) throw new Error(`plugin "${m.name}": the fonts in ${path.relative(ROOT, dir)} share no file-name prefix of four characters or more, so the Studio cannot tell its faces from a theme's`);
+      // A prefix one of the host's own face files also starts with would strip or re-point that face in every preview
+      // (the inversion review on #3864): refused by name.
+      const hostFaces = ['text-faces', 'symbol-faces', 'icon-faces', 'emoji-faces'].flatMap((f) => {
+        const mod = require(path.join(ROOT, 'lib', 'fonts', `${f}.js`));
+        return Object.values(mod).filter(Array.isArray).flat().map((r) => r?.file).filter((x) => typeof x === 'string');
+      });
+      const clash = hostFaces.find((f) => f.toLowerCase().startsWith(faces.toLowerCase()));
+      if (clash) throw new Error(`plugin "${m.name}": its font prefix "${faces}" also starts the host's own face file "${clash}", so the Studio would treat a theme face as the plugin's`);
+    }
+    assets.push({ plugin: m.name, styles: (m.assets.styles || []).map(staged), fonts: m.assets.fonts ? staged(m.assets.fonts) : null, faces, when: m.assets.when, marks: m.assets.marks || [], library: m.assets.library ?? null, script: m.assets.library ? `lattice-${m.assets.library}.js` : null });
   }
   const freeze = (v) => (Array.isArray(v)
     ? `/* @__PURE__ */ Object.freeze([${v.map(freeze).join(', ')}])`
@@ -681,10 +706,29 @@ function renderDetect(ordered, exportsByName) {
     const id = ident(p.manifest.name);
     return `export const ${p.manifest.name.replace(/-/g, '_')} = /* @__PURE__ */ Object.freeze({ detect: ${exp.detect ? `${id}__detect` : 'null'}, queries: ${exp.queries ? `${id}__queries` : 'null'} });`;
   });
+  // BY QUERY, not by plugin (spec/LPM.md §3.5): a surface asks every plugin that answers a question (\`usedOutsideCode\`,
+  // \`blockOpener\`) and never names the one that does. The query names are each syntax module's \`queries\` keys.
+  const byQuery = new Map();
+  for (const p of withDetect) {
+    const exp = exportsByName.get(p.manifest.name);
+    for (const q of exp.queryNames || []) {
+      if (!byQuery.has(q)) byQuery.set(q, []);
+      byQuery.get(q).push(`${JSON.stringify(p.manifest.name)}: ${ident(p.manifest.name)}__queries.${q}`);
+    }
+  }
+  const detectRows = withDetect.filter((p) => exportsByName.get(p.manifest.name).detect).map((p) => `${JSON.stringify(p.manifest.name)}: ${ident(p.manifest.name)}__detect`);
   return `${HEADER('The plugins\' DETECTORS: each plugin\'s `detect` and `queries`, one named export per plugin, so a bundle keeps only the ones it imports.')}
 ${byModule(imports).join('\n')}
 
 ${exportsOut.join('\n')}
+
+/** Every plugin's \`detect\`, by plugin name: a surface that iterates a table of plugins (their assets, their libraries) asks each. */
+export const DETECT = /* @__PURE__ */ Object.freeze({ ${detectRows.join(', ')} });
+
+/** Every plugin's answer to each named query, by query and then plugin: a surface asks a QUESTION, never a plugin by name. */
+export const QUERIES = /* @__PURE__ */ Object.freeze({
+${[...byQuery.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([q, rows]) => `  ${q}: /* @__PURE__ */ Object.freeze({ ${rows.join(', ')} }),`).join('\n')}
+});
 `;
 }
 
@@ -711,6 +755,11 @@ function renderGrammar(ordered, exportsByName, components, fills) {
         `anchor: Object.freeze(${JSON.stringify(rule.anchor)})`,
         `triggers: Object.freeze(${JSON.stringify(rule.triggers)})`,
         `opaque: ${rule.opaque === true}`,
+        // The inline contract (spec/LPM.md §3.5): one unit to every editing surface, and whether the host marks the output.
+        `atomic: ${rule.atomic === true}`,
+        `marker: ${rule.marker === true}`,
+        // What a source editor's node shows (\`editor.preview\`): the host's render, or the source; null without an editor.
+        `preview: ${rule.editor ? JSON.stringify(rule.editor.preview ?? 'render') : 'null'}`,
         // Through the state facade, here where the table is built, so no reader of the table can run a rule raw
         // (lib/plugins/state-facade.mjs; 2026-11-01-plugin-contract-hollywood.md §4).
         `run: guardedRule(${mod}__${token}, ${JSON.stringify(m.name)}, new Set(${JSON.stringify(Object.keys(m.contributes.syntax))}))`,
@@ -720,7 +769,7 @@ function renderGrammar(ordered, exportsByName, components, fills) {
     const fences = Object.entries(m.contributes.fences || {}).map(([fence, decl]) => {
       const aliases = (decl.aliases || []).map((a) => `Object.freeze({ name: ${JSON.stringify(a.name)}, deprecated: ${a.deprecated === true} })`);
       const as = decl.as ? `, as: ${JSON.stringify(decl.as)}` : '';
-      return `      ${JSON.stringify(fence)}: Object.freeze({ body: ${JSON.stringify(decl.body)}${as}, aliases: Object.freeze([${aliases.join(', ')}]) }),`;
+      return `      ${JSON.stringify(fence)}: Object.freeze({ body: ${JSON.stringify(decl.body)}${as}, aliases: Object.freeze([${aliases.join(', ')}]), marker: ${decl.marker === true} }),`;
     });
     return [
       '  Object.freeze({',
@@ -730,6 +779,10 @@ function renderGrammar(ordered, exportsByName, components, fills) {
       `    embedded: ${m.embedded === true},`,
       `    optional: Object.freeze(${JSON.stringify(m.optional || [])}),`,
       `    degradesTo: ${JSON.stringify(m.render?.degradesTo || 'source')},`,
+      // What the renderers emit, so the host picks the profile (lib/core/output-profiles.js OUTPUT_PROFILES), and the
+      // bounds the manifest asked for, which the host lowers its ceilings to and never raises (effectiveLimits).
+      `    output: ${JSON.stringify(m.render?.output || 'html')},`,
+      `    limits: Object.freeze(${JSON.stringify(m.limits || {})}),`,
       `    diagnostics: Object.freeze(${JSON.stringify(m.contributes.diagnostics || {})}),`,
       `    syntax: Object.freeze({${syntax.length ? `\n${syntax.join('\n')}\n    ` : ''}}),`,
       `    fences: Object.freeze({${fences.length ? `\n${fences.join('\n')}\n    ` : ''}}),`,
@@ -1451,12 +1504,14 @@ function renderLive(ordered) {
  *                  (from `editor`) and `insert`. Every row carries every key, null where the manifest is silent, so a
  *                  TypeScript reader sees one row shape rather than a union that hides the optional keys.
  *   STUDIO_INLINE_INSERTS  every inline kind a plugin offers in the Insert menu: its kind, plugin, label, order, hint, icon.
+ *   STUDIO_TYPED           every atomic typed rule: its token, plugin, kind, triggers, editor node and preview, marker, output kind.
  * Every plugin's document `assets` (0.15-draft) go to their own module, assets.generated.mjs (renderAssets): the preview's
  * eager JavaScript reads them, and sharing this module would carry every fence's words into it (measured: +802 B gz).
  */
 function renderStudio(ordered) {
   const fences = [];
   const inline = [];
+  const typed = [];
   for (const p of ordered) {
     const m = p.manifest;
     const exec = m.render?.exec?.hydrate;
@@ -1466,6 +1521,9 @@ function renderStudio(ordered) {
     }
     for (const [kind, d] of Object.entries(m.contributes.inline || {})) {
       if (d.insert) inline.push({ kind, plugin: m.name, label: d.label, order: d.insert.order, hint: d.insert.hint, icon: d.insert.icon });
+    }
+    for (const [token, r] of Object.entries(m.contributes.syntax || {})) {
+      if (r.atomic) typed.push({ token, plugin: m.name, kind: r.kind, triggers: r.triggers, node: r.editor?.node ?? null, preview: r.editor ? (r.editor.preview ?? 'render') : null, marker: r.marker === true, output: m.render?.output || 'html' });
     }
   }
   const freeze = (v) => (Array.isArray(v)
@@ -1478,7 +1536,24 @@ export const STUDIO_FENCES = ${freeze(fences)};
 
 export const STUDIO_INLINE_INSERTS = ${freeze(inline)};
 
+/** Every ATOMIC typed rule (spec/LPM.md §3.5): one unit to the editor, find and replace and the model's edits. \`node\` is how a source editor draws it. */
+export const STUDIO_TYPED = ${freeze(typed)};
+
 `;
+}
+
+/**
+ * THE HOST'S OUTPUT PROFILES, censused at build time (spec/LPM.md §3.6, guarantee 3): every entry carries its reason, and
+ * none admits an attribute that fetches, scripts or handles an event, an element the parser reads as raw text, a covering
+ * position or a fetching style function (lib/core/output-profiles.js `outputProfileErrors`). And the kinds a manifest may
+ * name in the schema are exactly the host's kinds, so a kind added to one and not the other fails here.
+ */
+function checkOutputProfiles() {
+  const { outputProfileErrors, OUTPUT_KINDS } = require('../lib/core/output-profiles.js');
+  const problems = outputProfileErrors().map((e) => `output profiles: ${e}`);
+  const schemaKinds = JSON.parse(fs.readFileSync(path.join(__dirname, '../lib/plugins/plugin.schema.json'), 'utf8')).properties.render.properties.output.enum;
+  if (JSON.stringify(schemaKinds) !== JSON.stringify(OUTPUT_KINDS)) problems.push(`output profiles: plugin.schema.json's render.output enum ${JSON.stringify(schemaKinds)} is not the host's kinds ${JSON.stringify(OUTPUT_KINDS)}`);
+  return problems;
 }
 
 /** @param {{ reservedFences?: Set<string> }} [opts] — `reservedFences` overrides the installed highlight.js set (tests). */
@@ -1500,7 +1575,7 @@ async function build(opts = {}) {
   if (errors.length) return { errors, warnings };
   const byName = new Map(listed.map((p) => [p.manifest.name, p]));
   const ordered = order.map((n) => byName.get(n));
-  const providerProblems = [...checkProviderTemplates(ordered), ...checkStudioFields(ordered), ...checkLiveFields(ordered)];
+  const providerProblems = [...checkProviderTemplates(ordered), ...checkStudioFields(ordered), ...checkLiveFields(ordered), ...checkOutputProfiles()];
   if (providerProblems.length) return { errors: providerProblems, warnings };
   return {
     errors: [],

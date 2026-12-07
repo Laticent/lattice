@@ -34,6 +34,7 @@
 // captured. Both are worked out per match, BEFORE escaping, and every check below runs on what each match
 // will actually write: a group that captured a backtick or a `--` is refused like a typed one.
 
+import { opaqueBlockLines, opaqueInlineRanges } from '../../../lib/plugins/inline-contract.mjs';
 import { compilePattern, expandReplacement, matchesIn, type RawMatch, withCaseOf } from './deck-find-pattern';
 import { comments, fenceRanges, isDirectiveBody, isPaneMarkerBody, isRecordBody, type NoteName, noteName } from './slide-directives';
 
@@ -139,31 +140,6 @@ function protectedRanges(line: string): Array<[number, number]> {
 	return out.sort((a, b) => a[0] - b[0]);
 }
 
-/** Inline math `$…$`, found but never replaced. The delimiters follow the engine's own rule
- *  (lib/plugins/math/math.syntax.mjs `mathInlineRule`), so a price like `$5M-$6M` stays text: an opening
- *  `$` is not followed by a space or another `$`; a closing one is unescaped, not after a space, and
- *  not before a digit. */
-function inlineMath(line: string): Array<[number, number]> {
-	const out: Array<[number, number]> = [];
-	for (let i = 0; i < line.length; i++) {
-		if (line[i] !== '$' || line[i - 1] === '\\') continue;
-		const next = line[i + 1];
-		if (next === undefined || next === '$' || next === ' ' || next === '\t') {
-			if (next === '$') i++;
-			continue;
-		}
-		let end = i + 1;
-		while (end < line.length) {
-			if (line[end] === '$' && line[end - 1] !== '\\' && !/[ \t]/.test(line[end - 1]) && !/[0-9]/.test(line[end + 1] ?? '')) break;
-			end++;
-		}
-		if (end >= line.length) continue;
-		out.push([i, end + 1]);
-		i = end;
-	}
-	return out;
-}
-
 function lineField(line: string): FindField {
 	if (/^\s{0,3}#{1,6}(?:\s|$)/.test(line)) return 'heading';
 	if (/^\s{0,3}>/.test(line)) return 'quote';
@@ -186,7 +162,10 @@ const REF_DEF = /^\s{0,3}\[[^\]\n]+\]:\s*(?:<[^>\n]*>|\S+)(?:\s+(?:"[^"\n]*"|'[^
  *  the caller and only passed here for state. */
 function lineKinds(lines: readonly string[]): Array<FindField | 'skip' | null> {
 	const out: Array<FindField | 'skip' | null> = [];
-	let math = false;
+	// The ATOMIC typed blocks (math's `$$…$$`), from the plugins' own block rules on the host's parser
+	// (lib/plugins/inline-contract.mjs): their lines are found but never written into, as the render reads them.
+	const typedBlock = new Map<number, string>();
+	for (const [from, to, plugin] of opaqueBlockLines(lines.join('\n'))) for (let n = from; n < to; n++) typedBlock.set(n, plugin);
 	let html = false;
 	let quoteFence: string | null = null;
 	let indented = false;
@@ -201,12 +180,8 @@ function lineKinds(lines: readonly string[]): Array<FindField | 'skip' | null> {
 		} else if (/^\s{0,3}>\s?(`{3,}|~{3,})/.test(line)) {
 			quoteFence = /^\s{0,3}>\s?(`{3,}|~{3,})/.exec(line)?.[1] ?? null;
 			kind = 'code';
-		} else if (math) {
-			kind = 'math';
-			if (/^\s*\$\$\s*$/.test(line)) math = false;
-		} else if (/^\s*\$\$/.test(line)) {
-			kind = 'math';
-			math = !/\$\$\s*$/.test(line.trim().slice(2)); // `$$ x $$` on one line closes itself
+		} else if (typedBlock.has(out.length)) {
+			kind = typedBlock.get(out.length) as FindField;
 		} else if (html) {
 			kind = blank ? null : 'html';
 			if (blank) html = false;
@@ -298,7 +273,9 @@ function modedSegments(slide: string, opts: FindOptions = {}): ModedSegment[] {
 		// Holes: never searched (targets, tags, URLs, footnote labels); math, found but kept; a code span's
 		// fences dropped and its inside written raw.
 		const holes: Array<{ a: number; z: number; as?: ModedSegment }> = protectedRanges(line).map(([a, z]) => ({ a: ls + a, z: ls + z }));
-		for (const [a, z] of inlineMath(line)) holes.push({ a: ls + a, z: ls + z, as: seg('math', ls + a, ls + z, null) });
+		// An ATOMIC typed span (math's `$…$`), found but never written into: the host's ranges from the plugins' own rules
+		// (lib/plugins/inline-contract.mjs), so a price stays text exactly as the render keeps it. Its field names its plugin.
+		for (const [a, z, plugin] of opaqueInlineRanges(line)) holes.push({ a: ls + a, z: ls + z, as: seg(plugin as FindField, ls + a, ls + z, null) });
 		// A span Lattice reads as syntax (a pill, an icon…) is found but never written into: its words are
 		// arguments, and a change can turn it into code or into another kind (the checker on #3318).
 		for (const [a, z, n] of codeSpans(line)) holes.push({ a: ls + a, z: ls + z, as: isDirective(line.slice(a + n, z - n)) ? seg('inline syntax', ls + a + n, ls + z - n, null) : seg(field, ls + a + n, ls + z - n, 'raw', true) });
@@ -488,7 +465,7 @@ function activeCounts(line: string, table: boolean): string {
 	const n = (re: RegExp) => (bare.match(re) ?? []).length;
 	const emph = [...emphasisMarkers(bare)];
 	const count = (ch: string) => emph.filter((i) => bare[i] === ch).length;
-	return [table ? n(/\|/g) : 0, count('*'), count('_'), count('~'), codeSpans(bare).length, inlineMath(bare).length, n(/<[A-Za-z/!]/g), n(/\[(?=[^\]\n]*\]\()/g), n(/!\[/g), n(/-->|--!>|<!--/g)].join(',');
+	return [table ? n(/\|/g) : 0, count('*'), count('_'), count('~'), codeSpans(bare).length, opaqueInlineRanges(bare).length, n(/<[A-Za-z/!]/g), n(/\[(?=[^\]\n]*\]\()/g), n(/!\[/g), n(/-->|--!>|<!--/g)].join(',');
 }
 
 /** A slide's structure, as a string to compare: every comment's kind and its body's dash runs, the fence

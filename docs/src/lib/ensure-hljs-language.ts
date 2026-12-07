@@ -9,7 +9,7 @@
 // dir. A grammar that embeds others (HTML's `<script>` → JavaScript) brings them too, from
 // the manifest's `requires`, so the preview colors what the export colors.
 //
-// Same classic-<script>-injection idiom as ensure-katex.ts, and deliberately so —
+// Same classic-<script>-injection idiom as ensure-plugin-libraries.ts, and deliberately so —
 // these grammars must register into the singleton highlight.js the classic-script
 // engine bundle holds, which an ES module import cannot reach.
 //
@@ -27,7 +27,7 @@ import { timeoutSignal } from './timeout-signal';
  * awaited immediately before the synchronous `PG.render` in render-engine.ts, so
  * anything that can hang here hangs the preview. A `<script>` whose request
  * STALLS — no response rather than a refused connection — fires neither `load`
- * nor `error` until the browser's own timeout, which is minutes. ensure-katex.ts
+ * nor `error` until the browser's own timeout, which is minutes. ensure-plugin-libraries.ts
  * bounds itself at ~10s for the same reason; matching it keeps the worst case a
  * fence rendered in plain monospace instead of an editor that stopped repainting.
  */

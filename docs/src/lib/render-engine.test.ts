@@ -2,20 +2,16 @@
 // This file touches no DOM. Under the suite default it paid for a jsdom window it
 // never used; see engineering/decisions/2026-09-20-dom-library-bakeoff.md.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { deriveKatexProviderUrl, ensureKatexProvider } from './ensure-katex';
+import { ensurePluginLibraries } from './ensure-plugin-libraries';
 import { warmPreviewDrawHost } from './preview-draw-host';
 import { renderMarkdown } from './render-engine';
 
-vi.mock('./ensure-katex', () => ({
-	deriveKatexProviderUrl: vi.fn(),
-	ensureKatexProvider: vi.fn(),
-}));
+vi.mock('./ensure-plugin-libraries', () => ({ ensurePluginLibraries: vi.fn() }));
 vi.mock('./preview-draw-host', () => ({ warmPreviewDrawHost: vi.fn() }));
 
 describe('renderMarkdown', () => {
 	beforeEach(() => {
-		vi.mocked(deriveKatexProviderUrl).mockReset();
-		vi.mocked(ensureKatexProvider).mockReset().mockResolvedValue(undefined);
+		vi.mocked(ensurePluginLibraries).mockReset().mockResolvedValue(undefined);
 	});
 
 	it('forwards source/theme/opts to PG.render and returns its result', async () => {
@@ -77,44 +73,23 @@ describe('renderMarkdown', () => {
 		await expect(renderMarkdown(PG, '# hi', 'indaco')).rejects.toThrow('boom');
 	});
 
-	it('does NOT touch the KaTeX loader for a deck with no math', async () => {
+	it('hands the plugin-library loader the source it is about to render', async () => {
 		const PG = { render: vi.fn().mockReturnValue({ html: '', css: '' }), addThemes: vi.fn(), hasTheme: vi.fn() };
 		await renderMarkdown(PG, '# Plain deck\n\nNo formulas here.\n', 'indaco');
-		expect(deriveKatexProviderUrl).not.toHaveBeenCalled();
-		expect(ensureKatexProvider).not.toHaveBeenCalled();
+		expect(ensurePluginLibraries).toHaveBeenCalledWith('# Plain deck\n\nNo formulas here.\n');
 	});
 
-	it('awaits the KaTeX provider load before rendering a deck WITH math', async () => {
-		vi.mocked(deriveKatexProviderUrl).mockReturnValue('https://example.test/playground/v/abc/lattice-katex.js');
+	it('awaits the plugin libraries before rendering', async () => {
 		const calls: string[] = [];
-		vi.mocked(ensureKatexProvider).mockImplementation(async () => {
-			calls.push('katex-loaded');
+		vi.mocked(ensurePluginLibraries).mockImplementation(async () => {
+			calls.push('libraries-loaded');
 		});
 		const render = vi.fn(() => {
 			calls.push('rendered');
-			return { html: '<span class="katex"></span>', css: '' };
+			return { html: '', css: '' };
 		});
 		const PG = { render, addThemes: vi.fn(), hasTheme: vi.fn() };
 		await renderMarkdown(PG, 'Inline $a^2$ math.\n', 'indaco');
-		expect(ensureKatexProvider).toHaveBeenCalledWith('https://example.test/playground/v/abc/lattice-katex.js');
-		expect(calls).toEqual(['katex-loaded', 'rendered']); // load completes BEFORE render runs
-	});
-
-	it('renders anyway when the KaTeX provider fails to load (best-effort, non-blocking)', async () => {
-		vi.mocked(deriveKatexProviderUrl).mockReturnValue('https://example.test/playground/v/abc/lattice-katex.js');
-		vi.mocked(ensureKatexProvider).mockRejectedValue(new Error('network error'));
-		const render = vi.fn().mockReturnValue({ html: '', css: '' });
-		const PG = { render, addThemes: vi.fn(), hasTheme: vi.fn() };
-		await expect(renderMarkdown(PG, 'Inline $a^2$ math.\n', 'indaco')).resolves.toEqual({ html: '', css: '' });
-		expect(render).toHaveBeenCalled();
-	});
-
-	it('skips the KaTeX loader entirely when no engine script is found (deriveKatexProviderUrl → null)', async () => {
-		vi.mocked(deriveKatexProviderUrl).mockReturnValue(null);
-		const render = vi.fn().mockReturnValue({ html: '', css: '' });
-		const PG = { render, addThemes: vi.fn(), hasTheme: vi.fn() };
-		await renderMarkdown(PG, 'Inline $a^2$ math.\n', 'indaco');
-		expect(ensureKatexProvider).not.toHaveBeenCalled();
-		expect(render).toHaveBeenCalled();
+		expect(calls).toEqual(['libraries-loaded', 'rendered']); // the load completes BEFORE the render runs
 	});
 });

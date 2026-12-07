@@ -150,3 +150,23 @@ Plain prose with `code` and a {brace}.
 
 - omits `lat-state`
 - detect false
+
+## hostile: an attribute breakout in the state stays code
+
+```markdown
+A `@check{fail" onmouseover="alert(1)}` b.
+```
+
+- renders `<code>@check{fail&quot; onmouseover=&quot;alert(1)}</code>`
+- omits ` onmouseover="`
+- detect true
+
+## hostile: a script breakout in the state stays code
+
+```markdown
+A `@check{</span><script>alert(1)</script>}` b.
+```
+
+- renders `&lt;script&gt;`
+- omits `<script`
+- detect true

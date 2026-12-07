@@ -9,7 +9,7 @@ afterEach(() => {
 
 describe('ensurePluginData', () => {
 	it('stops polling once a load error rejects it', async () => {
-		// The leak #3070 fixed in ensure-katex.ts and load-engine.ts: a poll left running after the error read `window` for
+		// The leak #3070 fixed in the plugin-library loader and load-engine.ts: a poll left running after the error read `window` for
 		// ~10 s and, timing out, deleted a later retry's loader. Count the timers instead of waiting on one.
 		vi.useFakeTimers();
 		recordEngineUrl(`${window.location.origin}/playground/v/leak/lattice-playground.js`);
