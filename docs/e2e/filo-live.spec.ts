@@ -598,7 +598,16 @@ test.describe("a render from before a guest's bind, reaching the session after i
 		await guest.locator('[data-live-pill]').waitFor({ timeout: 60_000 });
 		await expect.poll(() => sourceOf(guest), { message: 'the guest bound the session text', timeout: 30_000 }).toContain('HOSTAWAY');
 		expect(await heldRenders(guest), 'witness: renders from before the bind are held').toBeGreaterThan(0);
+		// The late renders carry the older copy, then the shared deck. Pushed, the older copy deletes the host's edit for
+		// everyone, and the next render's text puts it back: a blip the end state hides. So watch the host's editor for it.
+		await host.evaluate(() => {
+			const w = window as unknown as { __awayLost?: boolean };
+			const el = document.querySelector('.cs-host');
+			w.__awayLost = false;
+			if (el) new MutationObserver(() => (w.__awayLost ||= !(el.textContent ?? '').includes('HOSTAWAY'))).observe(el, { subtree: true, childList: true, characterData: true });
+		});
 		await releaseFeed(guest);
-		await bothHold(pair, (s) => s.includes('Body three. HOSTAWAY'), "the guest's older copy replaced the host's edit");
+		await bothHold(pair, (s) => s.includes('Body three. HOSTAWAY') && !s.includes('Body three. HOSTAWAY HOSTAWAY'), "the host's edit after the guest's late renders");
+		expect(await host.evaluate(() => (window as unknown as { __awayLost?: boolean }).__awayLost), "the guest's older copy removed the host's edit, even for a moment").toBe(false);
 	});
 });
