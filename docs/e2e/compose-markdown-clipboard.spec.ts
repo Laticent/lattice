@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import type { Page } from '@playwright/test';
 import { openDeckInCompose, savedDeck } from './compose-insert';
-import { expect, test, toastText } from './studio-fixture';
+import { expect, expectNotice, test } from './studio-fixture';
 
 // COMPOSE'S CLIPBOARD SPEAKS MARKDOWN (engineering/decisions/2026-11-15-compose-markdown-clipboard.md).
 // Before this, on the real Studio: a Markdown paste was saved ESCAPED (`\- \*\*Revenue\*\*`, `\---`), a copy put
@@ -107,7 +107,7 @@ test.describe('Markdown on the Compose clipboard', () => {
 		const saved = await savedDeck(page);
 		expect(saved.startsWith('---\ntheme: cuoio\ntitle: Kickoff\npagination: true\n---')).toBe(true);
 		expect(saved).not.toContain('indaco');
-		await expect(toastText(page)).toContainText('Applied the pasted deck');
+		await expectNotice(page, 'Applied the pasted deck');
 		// One undo takes back the settings and the slides together.
 		await page.locator('.cs-host .ProseMirror').focus();
 		await page.keyboard.press('ControlOrMeta+z');
@@ -152,7 +152,7 @@ test.describe('Markdown on the Compose clipboard', () => {
 			await caretAfter(page, 'Where we start.');
 			const before = await savedDeck(page);
 			await paste(page, { 'text/plain': `${payload}\n\n# Away\n\n---\n\n${PASTE}` });
-			await expect(toastText(page)).toContainText('loads something from another site');
+			await expectNotice(page, 'loads something from another site');
 			expect(await savedDeck(page)).toBe(before);
 		});
 	}

@@ -1,4 +1,4 @@
-import { expect, gotoStudio, railButtons, setEditorContent, test, toastText } from './studio-fixture';
+import { expect, expectNotice, gotoStudio, railButtons, setEditorContent, test } from './studio-fixture';
 
 // The Studio's own Export → Marp bundle on a panes deck. Marpit reads every HTML
 // comment it does not know as a presenter note, so before `stripPaneMarkers` the
@@ -33,7 +33,7 @@ test('the Marp bundle drops a panes deck\'s markers and keeps its notes and cont
 	await page.getByRole('button', { name: /^Download bundle/ }).click();
 	const d = await download;
 	expect(d.suggestedFilename()).toMatch(/\.zip$/);
-	await expect(toastText(page)).toContainText(/Marp bundle ready( \([^)]+\))?\./);
+	await expectNotice(page, /Marp bundle ready( \([^)]+\))?\./);
 
 	const { default: JSZip } = await import('jszip');
 	const fs = await import('node:fs');

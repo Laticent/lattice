@@ -9,7 +9,7 @@
  * rather than assumed to load.
  */
 import type { Page, Request } from '@playwright/test';
-import { expect, gotoStudio, LIVE_PREVIEW, setEditorContent, persistedSource as storedSource, test } from './studio-fixture';
+import { expect, expectNotice, gotoStudio, LIVE_PREVIEW, setEditorContent, persistedSource as storedSource, test } from './studio-fixture';
 
 /** The deck source the Studio autosaved, decoded (it is stored as a JSON string). */
 async function persistedSource(page: Page): Promise<string> {
@@ -81,7 +81,7 @@ test('"Format code blocks" rewrites the source, and nothing is fetched or format
 	expect(source, 'format=off keeps its text').toContain('const  keep = 1');
 	await expect(page.frameLocator(LIVE_PREVIEW).locator('code.language-ts').first()).toContainText('const a = { b: 1 };', { timeout: 20_000 });
 	expect(fetched).toEqual(expect.arrayContaining(['browser.mjs', 'ruff_fmt_bg.wasm', 'tree-sitter-java_orchard.wasm']));
-	await expect(page.getByText(/Formatted 4 code blocks/)).toBeVisible();
+	await expectNotice(page, /Formatted 4 code blocks/);
 });
 
 test('leaving the editor formats the blocks that ask, and only those', async ({ page }) => {

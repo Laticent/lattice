@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { openDeckInCompose, savedDeck } from './compose-insert';
 import { chipZip } from './plugin-fence-fixture';
-import { expect, gotoStudio, test } from './studio-fixture';
+import { expect, expectNotice, gotoStudio, test } from './studio-fixture';
 
 // An installed plugin's inline kind (`@tag-chip{Label, hot}`) opens a panel drawn from its manifest's slot in Compose, and a pick
 // writes only the word it changed. followups.d/2846-p4; engineering/decisions/2026-10-21-compose-point-and-click.md §4.
@@ -22,7 +22,7 @@ async function installChipPlugin(page: Page): Promise<void> {
 	const docked = page.getByRole('button', { name: 'Open Library' });
 	await ((await docked.count()) ? docked : page.getByRole('button', { name: 'Library', exact: true })).click();
 	await page.locator('[data-testid="library-import-input"]').setInputFiles({ name: 'chip-plugin.zip', mimeType: 'application/zip', buffer: await chipZip(undefined, undefined, STAMP) });
-	await expect(page.locator('[data-sonner-toast]').first()).toContainText('1 plugin(s)');
+	await expectNotice(page, '1 plugin(s)');
 	await page.keyboard.press('Escape');
 	if (own) await page.setViewportSize(own);
 }

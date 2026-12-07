@@ -1,5 +1,6 @@
 import fs from 'node:fs';
-import { CHROME, expect, gotoStudio, livePreview, setEditorContent, shareExport, test, toastText } from './studio-fixture';
+import { storagePin } from './storage-pin';
+import { CHROME, expect, expectNotice, gotoStudio, livePreview, setEditorContent, shareExport, test } from './studio-fixture';
 
 // A SAVED THEME AND COMPONENT SURVIVE THE SOURCE HANDOFFS, on the real Studio (HARD
 // RULE #23). 2026-09-23-portable-packages.md §1 found three ways they didn't:
@@ -59,14 +60,14 @@ async function saveProbes(page: Page) {
 
 	await page.getByRole('textbox', { name: 'Theme name' }).fill(THEME);
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
-	await expect(page.getByText(/Saved .*theme library/).first()).toBeVisible();
+	await expectNotice(page, /Saved .*theme library/);
 
 	await page.getByRole('button', { name: 'Component', exact: true }).click();
 	await page.getByRole('textbox', { name: 'Component name' }).fill(COMPONENT);
 	await retype(page, 'Component skeleton', `<!-- @meta{class=${COMPONENT}} -->\n\n## Boxed\n\nBody.`);
 	await retype(page, 'Component CSS', `section.${COMPONENT} { outline: 3px solid var(--accent); }\nsection.${COMPONENT} h2 { color: var(--accent); }`);
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
-	await expect(page.getByText(new RegExp(`Saved .*${COMPONENT}`)).first()).toBeVisible();
+	await expectNotice(page, new RegExp(`Saved .*${COMPONENT}`));
 
 	await page.getByRole('button', { name: 'Back to Compose' }).click();
 	await setEditorContent(page, DECK);
@@ -82,7 +83,7 @@ test('the Markdown export is the bare source and names what it leaves out; the M
 	const md = fs.readFileSync(await download(page, 'markdown'), 'utf8');
 	expect(md, 'the Markdown export is the deck source, byte for byte').toBe(DECK);
 	expect(md).not.toMatch(/<style|@theme|@import/);
-	await expect(toastText(page)).toContainText('.lattice');
+	await expectNotice(page, '.lattice');
 
 	const { default: JSZip } = await import('jszip');
 	const zip = await JSZip.loadAsync(fs.readFileSync(await download(page, 'marp')));
@@ -136,7 +137,8 @@ test('a .lattice project carries its saved theme and component to another Studio
 	expect(names, 'the project carries the theme package').toContain(`packages/theme/${THEME}/${THEME}.css`);
 	expect(names, 'the project carries the component package').toContain(`packages/component/${COMPONENT}/${COMPONENT}.styles.css`);
 
-	const other = await browser.newContext({ baseURL: new URL(page.url()).origin, acceptDownloads: true });
+	// A fresh context takes no pins from the config, so log its notices here as the config does.
+	const other = await browser.newContext({ baseURL: new URL(page.url()).origin, acceptDownloads: true, storageState: storagePin({ tier: false, deck: false }) });
 	try {
 		const p2 = await other.newPage();
 		await gotoStudio(p2);
@@ -156,7 +158,7 @@ test('a .lattice project carries its saved theme and component to another Studio
 		expect(before).not.toBe(origin.accent);
 		// By name: Playwright's download path has no extension, and the Studio picks the reader by it.
 		await p2.locator('[data-testid="deck-import-input"]').setInputFiles({ name: 'probe.lattice', mimeType: 'application/zip', buffer: fs.readFileSync(file) });
-		await expect(p2.getByText(/Added the deck's 1 theme\(s\) \+ 1 component\(s\) to your Library/).first()).toBeVisible({ timeout: 30_000 });
+		await expectNotice(p2, /Added the deck's 1 theme\(s\) \+ 1 component\(s\) to your Library/, { timeout: 30_000 });
 		// The oracle is the render. The component's rule outlines the section (nothing else in the engine sets `outline`); the
 		// theme's accent must match the origin's, and it is not the site palette's (the
 		// other Studio falls back to that when the deck's theme is unknown).
@@ -168,13 +170,13 @@ test('a .lattice project carries its saved theme and component to another Studio
 		// opened deck follows it, so the theme B already had is left as it was.
 		const reopen = async (buffer: Buffer) => p2.locator('[data-testid="deck-import-input"]').setInputFiles({ name: 'probe.lattice', mimeType: 'application/zip', buffer });
 		await reopen(fs.readFileSync(file));
-		await expect(p2.getByText(/already in your Library, unchanged/).first()).toBeVisible({ timeout: 30_000 });
+		await expectNotice(p2, /already in your Library, unchanged/, { timeout: 30_000 });
 		const tampered = await JSZip.loadAsync(fs.readFileSync(file));
 		const themePath = `packages/theme/${THEME}/${THEME}.css`;
 		const themeCss = await tampered.file(themePath)!.async('string');
 		tampered.file(themePath, `${themeCss}\n:root { --accent: #ff00aa; }\n`);
 		await reopen(await tampered.generateAsync({ type: 'nodebuffer' }));
-		await expect(p2.getByText(new RegExp(`theme “${THEME}” → “${THEME}-2”`)).first()).toBeVisible({ timeout: 30_000 });
+		await expectNotice(p2, new RegExp(`theme “${THEME}” → “${THEME}-2”`), { timeout: 30_000 });
 		await expect.poll(async () => (await rendered(p2))?.accent ?? null).toBe('rgb(255, 0, 170)');
 	} finally {
 		await other.close();
@@ -187,7 +189,7 @@ test('a theme saved under a shipped name is stored as <name>-custom', async ({ p
 	await openFoundry(page);
 	await page.getByRole('textbox', { name: 'Theme name' }).fill('indaco');
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
-	await expect(page.getByText(/“indaco” is a shipped theme, so this saved as “indaco-custom”/).first()).toBeVisible();
+	await expectNotice(page, /“indaco” is a shipped theme, so this saved as “indaco-custom”/);
 
 	// A LATER session typing the same shipped name must meet the duplicate guard, not
 	// overwrite the first theme: the guard asks about `indaco-custom`, the name the store uses.

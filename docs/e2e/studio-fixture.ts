@@ -483,27 +483,8 @@ export function persistedCheckpoints(page: Page): Promise<Record<string, number>
 	);
 }
 
-/**
- * The app toast text — Sonner's toast region (`ui/sonner.tsx`).
- *
- * Targets the REGION (Sonner's one wrapping `<section aria-label="Notifications …">`),
- * not an individual `[data-sonner-toast]`: Sonner stacks up to three at once, so a
- * per-toast locator would trip Playwright strict mode exactly when a spec chains two
- * actions. Not the `<ol data-sonner-toaster>` either: Sonner draws one list per place
- * in use, so a message raised at its own place (the Share sheet's failures stand at
- * the top, PR 3559) puts a second list beside the toaster's own. The section is always
- * present and always exactly one, and `toContainText` against it means "some visible
- * toast said this" — which is what every call site wants.
- *
- * Do NOT reach for `[role="status"]` here. Sonner's toast carries neither `role`
- * nor `aria-live` on the `<li>` (its live region is the wrapping
- * `<section aria-label="Notifications alt+T">`), and the Studio has several
- * unrelated `role="status"` nodes (Inspector scope echo, Coach "Assessing",
- * PresentCaption) that a broad match would collide with.
- */
-export function toastText(page: Page): Locator {
-	return page.locator('section[aria-label^="Notifications"]');
-}
+// Toasts are logged, never drawn, in every spec (e2e/notices.ts): read what the app said there.
+export { countNotices, expectNotice, forgetKeptNotices, keepNotices, keptNotices, noNotice, notices, noticeTexts, pressNotice, raisesNotice } from './notices';
 
 /** What the New slide door says after an add, in the door itself (2026-10-27-slide-structure-strip.md §5). */
 export function addedNote(page: Page): Locator {
@@ -535,66 +516,6 @@ export function stripNote(page: Page): Locator {
 	return page.locator('[data-strip-note]').filter({ visible: true }).first();
 }
 
-/**
- * A toast pill that is still LIVE, never one on its way out, filtered by its text. Use it to wait
- * for a confirmation ("Saved …") instead of a bare `getByText`.
- *
- * lib/notify.ts re-raises a message that lands on the previous pill's dying edge on a fresh id
- * (trap 3 in `raiseSlot`). For Sonner's 200 ms exit the dying pill, marked `data-removed="true"`
- * with the new text merged in, sits beside the fresh one, so a strict `getByText` finds two and
- * fails. Two Saves about 2.6 s apart (the status dwell) are enough: studio-smoke hit it on #3451
- * and the gecko nightly on run 44105740693. Exactly one live copy still means a doubled notice
- * fails strict mode, so this cannot hide a product bug.
- */
-export function liveToast(page: Pick<Page, 'locator'>, text: RegExp | string): Locator {
-	return page.locator('[data-sonner-toast]:not([data-removed="true"])').filter({ hasText: text });
-}
-
-/**
- * Every toast text the page shows from now on, kept after the pill leaves. Call it BEFORE the action whose
- * toast you want, then read the log with `expect.poll(log)`.
- *
- * A plain "… ready." confirmation lives for STATUS_DURATION (2.6 s, lib/notify.ts), and a test that downloads
- * a file and parses it before looking for the toast can miss it: on a loaded CI runner the download and the
- * parse took longer than the dwell, and `toBeVisible` then waited 30 s for a pill that had already gone
- * (studio-smoke on #3599). The log also makes "no warning toast" mean something: read after the dwell, a
- * `toHaveCount(0)` on the live DOM passes even if the warning was shown. `characterData` is observed because
- * notify() reuses a live pill's id, so a second message can rewrite the first one's text in place.
- */
-export async function recordToasts(page: Page): Promise<() => Promise<string[]>> {
-	await page.evaluate(() => {
-		const w = window as unknown as { __latticeToastLog?: string[]; __latticeToastRead?: () => void };
-		// "From now on": a second call starts the log over rather than adding a second observer.
-		if (w.__latticeToastLog && w.__latticeToastRead) {
-			w.__latticeToastLog.length = 0;
-			w.__latticeToastRead();
-			return;
-		}
-		const log: string[] = [];
-		w.__latticeToastLog = log;
-		const read = () => {
-			for (const el of document.querySelectorAll('[data-sonner-toast]')) {
-				const t = (el.textContent ?? '').trim();
-				if (t && !log.includes(t)) log.push(t);
-			}
-		};
-		w.__latticeToastRead = read;
-		new MutationObserver(read).observe(document.body, { childList: true, subtree: true, characterData: true });
-		read();
-	});
-	// A reader that found no log would make every "no such toast" check pass, so it fails instead: the page navigated
-	// after recordToasts() and the log went with the old document. Call recordToasts() again after a navigation.
-	return () =>
-		page.evaluate(() => {
-			const log = (window as unknown as { __latticeToastLog?: string[] }).__latticeToastLog;
-			if (!log) throw new Error('recordToasts: no toast log on this page (it navigated since recordToasts was called)');
-			return [...log];
-		});
-}
-
-/** The app toast pill — the canonical name for the centralized toast accessor.
- *  Prefer this in new specs; `toastText` remains as its long-standing alias. */
-export const appToast = toastText;
 
 /**
  * Navigate to the Studio and wait until the engine has painted. The rendered
@@ -606,9 +527,8 @@ export const appToast = toastText;
  */
 /**
  * `query`: a search string for the Studio URL (`?tier=lite`), for a spec that pins the device tier.
- * `storageWarning`: leave the once-ever storage warning live (storage-warning.spec.ts); every other spec gets it as seen.
  */
-export async function gotoStudio(page: Page, { query = '', storageWarning = false }: { query?: string; storageWarning?: boolean } = {}): Promise<void> {
+export async function gotoStudio(page: Page, { query = '' }: { query?: string } = {}): Promise<void> {
 	// Seed the Craft posture BEFORE the island hydrates, so the full surface (the
 	// left activity bar + docked Mastro/Inspector) is present — most specs drive
 	// it. The shipped default is the calm Write stop, which has no activity bar, so
@@ -617,7 +537,7 @@ export async function gotoStudio(page: Page, { query = '', storageWarning = fals
 	// own dedicated specs.) The runtime read is loadSettings().posture.
 	// The `compose-default` project stores no mode, so the Studio opens in Compose as it ships (see `toSourceIfCompose`).
 	const storeSource = base.info().project.name !== COMPOSE_DEFAULT_PROJECT;
-	await page.addInitScript(({ source, storageWarning }) => {
+	await page.addInitScript(({ source }) => {
 		try {
 			const k = 'lattice-studio-settings';
 			const cur = JSON.parse(localStorage.getItem(k) || '{}');
@@ -636,15 +556,10 @@ export async function gotoStudio(page: Page, { query = '', storageWarning = fals
 			// `lattice-deck-storage: local`. A spec about the vault (deck-vault.spec.ts) sets the key to `vault` first,
 			// and this leaves any value already there alone.
 			if (localStorage.getItem('lattice-deck-storage') === null) localStorage.setItem('lattice-deck-storage', 'local');
-			// THE STORAGE WARNING IS ALREADY SEEN (components/studio/storage-durability.ts). A headless browser refuses
-			// persist(), and every test is a first visit, so each spec with an edited deck would get the once-ever
-			// "This browser may clear your decks…" toast at boot: over a held-still visual, and over whatever the spec
-			// clicks next. storage-warning.spec.ts passes `storageWarning` to test the warning itself.
-			if (!storageWarning && localStorage.getItem('lattice-studio-storage-refusal-warned') === null) localStorage.setItem('lattice-studio-storage-refusal-warned', '0');
 		} catch {
 			/* storage unavailable — the app falls back to its default */
 		}
-	}, { source: storeSource, storageWarning });
+	}, { source: storeSource });
 	// On a desktop (fine-pointer) project, pressing Play starts the on-device voice's ~80 MB
 	// download in the background (the desktop default — voice-model.js › summonDefaultVoice).
 	// Refuse to construct its worker, so a spec never pulls kokoro-js and the model weights over

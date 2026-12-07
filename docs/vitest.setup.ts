@@ -109,18 +109,11 @@ afterEach(() => {
 	}
 });
 
-// Toasts are module-global too: Sonner's store and the notify slots outlive a test's unmount, and the next test's
-// Toaster replays what is left (src/test/toasts.ts has the failure this caused). End them after every test, in a file
-// that loaded the real Sonner: its import injects a <style> naming `[data-sonner-toaster]`, which outlives cleanup. Any
-// other file has no toast to end, and importing the kernel there would load it into a file that never asked for it
-// (a stubbed `window` has no addEventListener). A file that mocks Sonner (notify.test.ts) resets its own.
-afterEach(async () => {
-	// A node-environment file has no `window`; some files stub `window` or `document` with a bare object. Read only
-	// what a real DOM has.
-	if (typeof window === 'undefined' || typeof document === 'undefined') return;
-	if (typeof window.addEventListener !== 'function' || typeof document.head?.querySelectorAll !== 'function') return;
-	if (![...document.head.querySelectorAll('style')].some((s) => s.textContent?.includes('[data-sonner-toaster]'))) return;
-	(await import('./src/test/toasts')).resetToasts();
+// TOASTS ARE OFF IN EVERY UNIT TEST: a fresh notice log before each one, and lib/notify.ts appends to it instead of
+// drawing a pill (its "Record mode" header). Read it with src/test/notices.ts; a file about the toast itself calls
+// `renderNotices()` there and draws for real. The log is all a test leaves behind, and this replaces it.
+beforeEach(() => {
+	(globalThis as { __latticeNotices?: unknown[] }).__latticeNotices = [];
 });
 
 // Radix UI primitives (Select, DropdownMenu, …) call these DOM APIs that jsdom

@@ -1,4 +1,4 @@
-import { expect, gotoStudio, railButtons, readStorage, test, toastText } from './studio-fixture';
+import { expect, expectNotice, gotoStudio, railButtons, readStorage, test } from './studio-fixture';
 
 // The "Show Me" tour. One tour remains — `first-look`, the showcase; the other four became Studio
 // lessons (lessons.spec.ts, engineering/decisions/2026-10-05-studio-lessons.md). It drives the
@@ -53,11 +53,11 @@ test('@smoke the Show Me menu lists the tour, and it builds a deck and completes
 
 	// It completes on its own: the stage detaches and the built deck is LEFT BEHIND.
 	await expect(page.locator(STAGE)).toHaveCount(0, { timeout: 130_000 });
-	// The completion toast NAMES NO DECK: a deck is titled by its first heading now, so by
+	// The completion notice NAMES NO DECK: a deck is titled by its first heading now, so by
 	// the time the tour finishes this deck is called whatever the tour typed, not
 	// "My First Deck". Its stable creation LABEL is still that, which is what
 	// firstDeckCount below asserts on.
-	await expect(toastText(page)).toContainText('yours to edit');
+	await expectNotice(page, 'yours to edit');
 	await expect.poll(() => railButtons(page).count()).toBe(3);
 	expect(await firstDeckCount(page)).toBe(1); // persisted, single
 	await expect(page.locator(SHOW_ME)).toBeVisible();
@@ -107,7 +107,7 @@ test('a real click mid-tour hands the wheel back, leaving "My First Deck" behind
 	await page.mouse.click(420, 520);
 
 	await expect(page.locator(STAGE)).toHaveCount(0);
-	await expect(toastText(page)).toContainText('yours to edit');
+	await expectNotice(page, 'yours to edit');
 	await expect.poll(() => firstDeckCount(page)).toBe(1);
 });
 
@@ -120,7 +120,7 @@ test('pressing Escape hands the wheel back, leaving "My First Deck" behind', asy
 	await page.keyboard.press('Escape');
 
 	await expect(page.locator(STAGE)).toHaveCount(0);
-	await expect(toastText(page)).toContainText('yours to edit');
+	await expectNotice(page, 'yours to edit');
 	await expect.poll(() => firstDeckCount(page)).toBe(1);
 });
 
@@ -135,7 +135,7 @@ test('the Exit button hands the wheel back, leaving "My First Deck" behind', asy
 	await page.getByRole('button', { name: 'Exit the demo', includeHidden: true }).click();
 
 	await expect(page.locator(STAGE)).toHaveCount(0);
-	await expect(toastText(page)).toContainText('yours to edit');
+	await expectNotice(page, 'yours to edit');
 	await expect.poll(() => firstDeckCount(page)).toBe(1);
 });
 

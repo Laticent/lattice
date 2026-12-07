@@ -1,4 +1,4 @@
-import { CHROME, expect, gotoStudio, liveToast, test } from './studio-fixture';
+import { CHROME, expect, expectNotice, gotoStudio, test } from './studio-fixture';
 
 // A Library card's action row must FIT INSIDE ITS CARD at every width.
 //
@@ -32,19 +32,19 @@ async function seedOneOfEach(page: Parameters<typeof gotoStudio>[0]) {
 	await page.getByRole('menuitem', { name: /Foundry/ }).click();
 	await page.getByRole('textbox', { name: 'Theme name' }).fill('probe-theme');
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
-	await expect(liveToast(page, /Saved .*Probe Theme/)).toBeVisible();
+	await expectNotice(page, /Saved .*Probe Theme/);
 
 	await page.getByRole('button', { name: 'Component', exact: true }).click();
 	await page.getByRole('textbox', { name: 'Component name' }).fill('quarter-callout');
 	await retype(page, 'Component skeleton', '<!-- @meta{class=quarter-callout} -->\n\n## Revenue is up 24%\n\nGrowth.');
 	await retype(page, 'Component CSS', 'section.quarter-callout { display: grid; }\nsection.quarter-callout h2 { color: var(--accent); }');
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
-	await expect(liveToast(page, /Saved .*quarter-callout/)).toBeVisible();
+	await expectNotice(page, /Saved .*quarter-callout/);
 
 	await page.getByRole('button', { name: 'Finish', exact: true }).click();
 	await page.getByRole('textbox', { name: /finish name/i }).fill('Boardroom Linen');
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
-	await expect(liveToast(page, /Saved "Boardroom Linen"/)).toBeVisible();
+	await expectNotice(page, /Saved "Boardroom Linen"/);
 
 	await page.getByRole('button', { name: /Back to Compose/ }).click();
 }
