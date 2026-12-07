@@ -133,3 +133,49 @@ describe('loader gate: keys and hashes describe the same elements', () => {
     assert.match(r.structural[0], /keys out of step with hashes \(loader\)/);
   });
 });
+
+describe('loader gate: animations settle to a state that does not depend on when they are read', () => {
+  // `pageSettleAnimations` runs in the page; a stand-in document carries stub animations. A fade paused at its start read
+  // `opacity: 0` in a slow session and 1 in a session where it had ended (the Add-Slide desk's 2-of-68 on an image deck).
+  const stub = (endTime) => {
+    const log = [];
+    return {
+      log,
+      effect: { getComputedTiming: () => ({ endTime }) },
+      pause: () => log.push('pause'),
+      finish: () => log.push('finish'),
+      set currentTime(t) {
+        log.push(`at ${t}`);
+      },
+    };
+  };
+  const settle = async (anims) => {
+    const { pageSettleAnimations } = await import('../../../tools/style-gate-lib.mjs');
+    const saved = globalThis.document;
+    globalThis.document = { getAnimations: () => anims };
+    try {
+      pageSettleAnimations();
+    } finally {
+      globalThis.document = saved;
+    }
+  };
+
+  it('a finite animation (an entrance fade) is finished, where a later read already finds it', async () => {
+    const fade = stub(400);
+    await settle([fade]);
+    assert.deepEqual(fade.log, ['finish']);
+  });
+
+  it('an endless animation (a spinner) is paused at its start', async () => {
+    const spin = stub(Number.POSITIVE_INFINITY);
+    await settle([spin]);
+    assert.deepEqual(spin.log, ['pause', 'at 0']);
+  });
+
+  it('one animation that throws does not stop the rest', async () => {
+    const gone = { effect: { getComputedTiming: () => { throw new Error('detached'); } } };
+    const fade = stub(400);
+    await settle([gone, fade]);
+    assert.deepEqual(fade.log, ['finish']);
+  });
+});

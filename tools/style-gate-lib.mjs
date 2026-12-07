@@ -31,6 +31,26 @@ export function pageFingerprint() {
 }
 
 /**
+ * Runs in the page. Brings every running animation to a state that does not depend on when it is read: a finite one
+ * (an entrance fade) is finished, which is where a session that read it later already finds it; an endless one (a
+ * spinner) is paused at its start. Pausing a fade at its start read it at `opacity: 0` in a slow session and at 1 in a
+ * session where it had already ended, and listed one more animation (the Add-Slide desk's 2-of-68 on an image deck).
+ * Through the Web Animations API, with no style tag: an injected style forced a relayout at an unlucky moment.
+ */
+export function pageSettleAnimations() {
+  for (const a of document.getAnimations()) {
+    try {
+      if (a.effect?.getComputedTiming().endTime === Number.POSITIVE_INFINITY) {
+        a.pause();
+        a.currentTime = 0;
+      } else a.finish();
+    } catch {
+      // A detached animation, or one already gone.
+    }
+  }
+}
+
+/**
  * Runs in the page. One entry per element, in `pageFingerprint`'s order (`section, section *`): a stable key (the slide,
  * then the element's path from its section by tag and position among same-tag siblings) and the group it belongs to:
  * the graph figure it sits in (a flowchart or state chart, named by slide and position), else its slide.
