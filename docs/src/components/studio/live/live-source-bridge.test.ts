@@ -1,14 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { liveSourceBridge } from './live-source-bridge';
+import { liveSourceBridge, practiceAtRender } from './live-source-bridge';
 
 type Practice = { real: string; slide: number };
 
-/** The shell as React runs it: `setPractice` queues an update, applied (and the ref re-read from state) at render. */
+/**
+ * The shell as React runs it: `setPractice` queues an update, applied at render, where the ref is read from state.
+ * `render({ skipQueued: true })` is a render without the queued update, as a sync-lane render runs ahead of it.
+ */
 function shell(practice: Practice | null, source = 'shown') {
 	let state = practice;
 	const queued: Array<(p: Practice | null) => Practice | null> = [];
 	const remote: string[] = [];
 	const practiceRef = { current: state };
+	const seen = { current: state };
 	const sourceRef = { current: source };
 	const bridge = liveSourceBridge<Practice>({
 		practice: practiceRef,
@@ -19,12 +23,15 @@ function shell(practice: Practice | null, source = 'shown') {
 			sourceRef.current = t;
 		},
 	});
-	const render = () => {
-		for (const u of queued.splice(0)) state = u(state);
-		practiceRef.current = state;
+	const render = (o: { skipQueued?: boolean } = {}) => {
+		if (!o.skipQueued) for (const u of queued.splice(0)) state = u(state);
+		practiceAtRender(practiceRef, seen, state);
 		return state;
 	};
-	return { bridge, render, remote };
+	const setState = (next: Practice | null) => {
+		state = next;
+	};
+	return { bridge, render, remote, setState };
 }
 
 describe('liveSourceBridge', () => {
@@ -53,5 +60,23 @@ describe('liveSourceBridge', () => {
 		mirror('kept + blip');
 		mirror('kept');
 		expect(render()?.real, 'the kept-aside text was left holding the undone change').toBe('kept');
+	});
+
+	it('a render that runs without the queued update keeps the newer kept-aside text', () => {
+		const { bridge, render } = shell({ real: 'kept', slide: 0 });
+		bridge.setSource('change');
+		render({ skipQueued: true });
+		expect(bridge.currentSource(), 'a render ahead of the queued update rolled the kept-aside text back').toBe('change');
+		expect(render()?.real).toBe('change');
+	});
+
+	it('the ref still follows practice when it starts or ends', () => {
+		const { bridge, render, setState } = shell(null);
+		setState({ real: 'kept', slide: 0 });
+		render();
+		expect(bridge.currentSource(), 'a practice run that started was missed').toBe('kept');
+		setState(null);
+		render();
+		expect(bridge.currentSource(), 'a practice run that ended was missed').toBe('shown');
 	});
 });

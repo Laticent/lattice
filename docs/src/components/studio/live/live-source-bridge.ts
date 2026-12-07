@@ -26,3 +26,14 @@ export function liveSourceBridge<P extends { real: string }>(o: {
 		currentSource: () => o.practice.current?.real ?? o.source.current,
 	};
 }
+
+/**
+ * The shell's render-time read of `practice` into its ref. It takes the state only when the state CHANGED since the last
+ * render. A render can run without the bridge's queued `setPractice` (a keystroke's sync-lane render, say); taking that
+ * render's older state would roll the kept-aside text back past a change `setSource` already wrote to the ref.
+ */
+export function practiceAtRender<P>(ref: { current: P | null }, seen: { current: P | null }, state: P | null): void {
+	if (seen.current === state) return;
+	seen.current = state;
+	ref.current = state;
+}
