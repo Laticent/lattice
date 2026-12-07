@@ -628,7 +628,7 @@ describe('codeSyntaxRefusal: a dynamic import(), parsed', () => {
       type: 'plugin',
       name,
       code: true,
-      manifest: { name, type: 'plugin', contributes: { fences: { gantt: {} } }, ...manifest },
+      manifest: { name, type: 'plugin', api: 1, contributes: { fences: { gantt: {} } }, ...manifest },
       roles: { 'render.js': `${name}.render.js` },
       files: { [`${name}.render.js`]: code },
       ...over,
@@ -646,7 +646,7 @@ describe('codeSyntaxRefusal: a dynamic import(), parsed', () => {
     assert.match(refusePackage(styled('.lp-gantt-plugin{--q:"https://evil.example/y";background-image:image-set(var(--q) 1x)}')), /its styles\.css: .*custom property/);
     assert.match(refusePackage(styled('.lp-gantt-plugin{background:url(https://evil.example/y)}')), /its styles\.css: /);
     assert.match(refusePackage(plugin({ files: { 'gantt-plugin.render.js': `import("x");\n${code}` } })), /dynamic `import\(\)`/);
-    assert.match(refusePackage({ type: 'plugin', name: 'glow', code: false, files: {}, roles: {} }), /no fence and no inline kind/);
+    assert.match(refusePackage({ type: 'plugin', name: 'glow', code: false, manifest: { api: 1 }, files: {}, roles: {} }), /no fence and no inline kind/);
   });
 
 });

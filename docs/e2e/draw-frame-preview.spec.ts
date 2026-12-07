@@ -330,6 +330,19 @@ test('when the Mermaid frame cannot load its modules, the host says so at once a
 			},
 		});
 	});
+	// EVERY MERMAID FRAME OPENED AFTER THE KIND WAS GIVEN BACK, counted as it is inserted, not only at the end: a frame that opens for
+	// the dead kind fails and is removed again, so a count taken at the end sees it only when it lands in that window (once under load
+	// on #3864's branch). The edit below warms Mermaid (render-engine.ts `warmPreviewDrawHost`), which opened one on every run.
+	await page.addInitScript(() => {
+		if (window.top !== window) return;
+		const w = window as unknown as { __latticeLateDrawFrames?: number; __latticeDrawHost?: { kinds?: readonly string[] } };
+		w.__latticeLateDrawFrames = 0;
+		new MutationObserver((records) => {
+			for (const r of records)
+				for (const n of r.addedNodes)
+					if (n instanceof HTMLIFrameElement && n.dataset.latticeDrawFrame === 'mermaid' && w.__latticeDrawHost?.kinds && !w.__latticeDrawHost.kinds.includes('mermaid')) w.__latticeLateDrawFrames = (w.__latticeLateDrawFrames ?? 0) + 1;
+		}).observe(document, { childList: true, subtree: true });
+	});
 	await gotoStudio(page);
 	const preview = livePreview(page);
 	await setEditorContent(page, FLOW_DECK);
@@ -343,6 +356,7 @@ test('when the Mermaid frame cannot load its modules, the host says so at once a
 	await setEditorContent(page, FLOW_DECK.replace('Draft', 'Drafted'));
 	await expect(preview.locator('svg[id^="lattice-mmd-"]').first()).toContainText('Drafted', { timeout: 90_000 });
 	expect(await page.locator('iframe[data-lattice-draw-frame="mermaid"]').count(), 'the failed frame is gone').toBe(0);
+	expect(await page.evaluate(() => (window as unknown as { __latticeLateDrawFrames?: number }).__latticeLateDrawFrames), 'no Mermaid frame opened after the kind was given back').toBe(0);
 });
 
 test("the Studio's deck-wide diagram check draws through the frame and never loads Mermaid into the page @gecko @webkit-tablet", async ({ page }) => {

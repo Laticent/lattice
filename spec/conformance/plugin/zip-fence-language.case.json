@@ -1,0 +1,32 @@
+{
+  "spec": "LPM-1.0",
+  "title": "A zip plugin may not take a code language the host highlights",
+  "section": "7.2",
+  "manifest": {
+    "type": "plugin",
+    "format": 1,
+    "name": "py",
+    "api": 1,
+    "title": "Gantt",
+    "description": "Draws a gantt chart from a fence.",
+    "contributes": {
+      "fences": {
+        "python": {
+          "body": "text"
+        }
+      }
+    },
+    "render": {
+      "parity": "equivalent",
+      "degradesTo": "code-block"
+    }
+  },
+  "files": {
+    "render.js": "function render(input) {\n  return '<div class=\"lp-gantt\">' + input.body.length + '</div>';\n}\nexport { render as default };\n"
+  },
+  "expect": {
+    "valid": true,
+    "door": "refuse",
+    "reason": "code language"
+  }
+}

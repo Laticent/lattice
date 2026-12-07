@@ -28,6 +28,8 @@ const KINDS: readonly string[] = DRAW_KINDS;
 // A kind whose frame could not load its library (offline, a stale deploy) leaves the list, so the next preview frame loads the library itself.
 const down = new Set<string>();
 export const markDrawKindDown = (kind: string) => void down.add(kind);
+/** Has the page given this kind back? For good: nothing takes a kind off `down`, so the page draws it until it reloads. */
+export const drawKindIsDown = (kind: string) => down.has(kind);
 
 /** The host's own code could not load (offline before it was ever fetched, a stale deploy): the kind leaves the list and
  *  the page draws it itself, as when its frame cannot open (`drawUnavailable`, read by the runtime's Mermaid pass). */

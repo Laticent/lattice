@@ -244,9 +244,10 @@ so it reaches diagrams and charts and not a CSS `background`.
   single-band diagram (flowchart node, sequence actor).
 - `--cat-1-edge`..`--cat-12-edge` — the stroke / border,
   `light-dark(<deep edge>, <pale tint>)` — the OPPOSITE tier of the same
-  hue. Saturated marks: decision-list deep accents, piechart wedges,
-  gitgraph branch dots, sankey nodes, kpi trajectory borders, xy-chart
-  plot palette, Mermaid cScale feeds.
+  hue. Saturated marks: sankey nodes, kpi trajectory borders, Mermaid
+  outlines and cScale feeds. **A stroke, never a solid
+  fill**: on a dark canvas this tier is a pale tint, so a band filled from it
+  washes to a near-white pastel.
 
 Fill and mark are opposite tiers that **swap when the canvas flips** (pale
 fill ↔ jewel fill; deep mark ↔ pale mark). Each slot honors the **layered
@@ -290,6 +291,29 @@ and re-hue it (the `new:theme` scaffold does this for you).
   (the a11y family) must pin this ink to a fixed hex too — an inherited
   `light-dark()` pair flips under a per-slide `@meta{class=dark}` while the pinned
   chips stay put, which is how the gitgraph branch labels reached 1.55:1.
+
+**A solid categorical fill is the chart's pair** (no separate token):
+
+- A band, card tag, pill, badge or bar in a category's color paints `--cat-N`
+  with `--on-cat` ink: the strong solid every chart bar and slice of category N
+  paints, in both modes, so a `decision` tag and the matching bar are one color.
+  The theme gate (`test/unit/palette/theme-gate.test.js`, THEME-1.0 §4.3) holds
+  `--on-cat` on every `--cat-N` at 4.5:1 and every `--cat-N` at 3:1 off the slide.
+  Consumers: `decision` tags and bands, `list-steps capsule` pills, `roadmap`
+  pills. Keep `-edge` for the border
+  around it; `test/unit/palette/cat-solid-fill.test.js` fails a fill that reads
+  `-edge`, which is a pastel on dark (mean OKLCH chroma 0.034 against the solid's
+  0.082).
+- Print remaps `--cat-N` to the printed chart grays (`section.print`).
+- **Mermaid never paints `--cat-N`.** It keeps its own design language, apart
+  from our charts (owner, 2026-12-07: "cat-n are reserved for our charts"). A
+  Mermaid shape fills from `--cat-N-pale` with `--on-cat-pale` ink and is
+  outlined or lined in `--cat-N-edge`: xychart bars are pale fills with a mark
+  outline and their line series stroke in the mark; radar areas and swatches
+  likewise. A gitGraph branch line is wide and is the branch's identity, so it
+  reads `light-dark(var(--cat-N-edge), var(--cat-N-pale))`: deep on light, the
+  jewel of its own label pill on dark. Held by
+  `test/unit/palette/cat-solid-fill.test.js`.
 
 **On-canvas ink** (derived, not authored):
 
@@ -484,8 +508,9 @@ each hue, plus a small universal semantic palette for status signals:
   slices. Pale on the light canvas, a jewel tone on the dark canvas.
 - **Mark tier.** `--cat-1-edge`..`--cat-12-edge` — `light-dark(<deep edge>, <pale
   tint>)`: the stroke/border, the *opposite* tier of the same hue. Deep on light,
-  pale on dark. Decision-list accents, piechart wedges, sankey nodes, gitgraph
-  branch dots, xy-chart plot palette, Mermaid's cScale feed.
+  pale on dark. Strokes, borders, rules and dots: Mermaid outlines (xychart
+  bars and lines, radar areas), sankey nodes, Mermaid's cScale feed. Never a
+  solid fill.
 
 The tiers **swap** when the canvas flips, so the paired inks flip too:
 `--on-cat-pale` = `var(--text-heading)`, `--on-cat-edge` = `light-dark(#FFFFFF,
@@ -559,8 +584,9 @@ The current overrides cover:
   cases. Override targets `.node .label-container` to ensure all shape
   types pick up the pale fill.
 - **Gitgraph** — branch label boxes (`.branchLabelBkg.label0..7`) need
-  pale fills with dark text. The branch dots and lines use `--cat-N-edge`
-  for trace visibility. Arrow paths default to black fill (drawing
+  pale fills with dark text. The branch dots and lines use
+  `light-dark(var(--cat-N-edge), var(--cat-N-pale))`: deep on light, the
+  label's own jewel on dark, so a branch keeps its hue on both canvases. Arrow paths default to black fill (drawing
   wedges between branches); override forces `fill: none`.
 - **Gantt** — `taskTextOutsideLeft/Right` ignores `taskTextOutsideColor`
   in some renderer paths. Override forces dark text in the outside-bar

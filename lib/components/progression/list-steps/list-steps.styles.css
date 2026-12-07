@@ -168,35 +168,69 @@ section.list-steps.capsule ol:where(.cell-stage > *) > li > ul > li {
   text-align: center;
 }
 
-/* ── Per-item categorical badge color — part of `capsule`, not a separate
- * opt-in. The old `.cat` flag drew a distinction (sequence = one accent, set =
- * many) that did not survive contact: `capsule` is already the editorial
- * register, and an editorial step group reads better with its own hues than
- * with one accent repeated three times. Folding it in removes a class the
- * author had to know about to get the intended look. Historical note on the
- * distinction that was dropped:
- * `.capsule` alone deliberately stays one repeated accent (a sequence, not a
- * set — see above). Some step sequences ARE a categorical set wearing a
- * sequence's clothing (three steps sampled across a wider leveled
- * progression, each meant to read as its own thing) and want each badge
- * tinted on its own — the same reasoning `statement/premise`'s per-row
- * color already established. Mirrors premise's exact 8-slot
- * nth-child(8n+N) mechanism and its --cat-N-pale/--cat-N-edge pairing. */
-/* The pair is set on the CARD as the card-tag tokens (the pill reads them), the way
- * decision sets its own; a register word on the pill itself then wins.
- * The SATURATED tier, like every other categorical card tag (owner decision Q4): a
- * `--cat-N-edge` fill with `--on-cat-edge` ink, the pair the categorical contract pins at
- * >=4.5:1 (test/unit/palette/contrast.test.js). It was the pale `--cat-N-pale` with
- * `--on-cat-pale`, the one categorical tag on the soft tier. (Mark INK on the pale fill was
- * the pair that failed AA, at 4.25:1 — mark as a FILL under on-mark ink is the pinned pair.) */
-section.list-steps.capsule ol:where(.cell-stage > *) > li:nth-child(8n+1) { --card-tag-fill: var(--cat-1-edge); --card-tag-ink: var(--on-cat-edge); }
-section.list-steps.capsule ol:where(.cell-stage > *) > li:nth-child(8n+2) { --card-tag-fill: var(--cat-2-edge); --card-tag-ink: var(--on-cat-edge); }
-section.list-steps.capsule ol:where(.cell-stage > *) > li:nth-child(8n+3) { --card-tag-fill: var(--cat-3-edge); --card-tag-ink: var(--on-cat-edge); }
-section.list-steps.capsule ol:where(.cell-stage > *) > li:nth-child(8n+4) { --card-tag-fill: var(--cat-4-edge); --card-tag-ink: var(--on-cat-edge); }
-section.list-steps.capsule ol:where(.cell-stage > *) > li:nth-child(8n+5) { --card-tag-fill: var(--cat-5-edge); --card-tag-ink: var(--on-cat-edge); }
-section.list-steps.capsule ol:where(.cell-stage > *) > li:nth-child(8n+6) { --card-tag-fill: var(--cat-6-edge); --card-tag-ink: var(--on-cat-edge); }
-section.list-steps.capsule ol:where(.cell-stage > *) > li:nth-child(8n+7) { --card-tag-fill: var(--cat-7-edge); --card-tag-ink: var(--on-cat-edge); }
-section.list-steps.capsule ol:where(.cell-stage > *) > li:nth-child(8n) { --card-tag-fill: var(--cat-8-edge); --card-tag-ink: var(--on-cat-edge); }
+/* ── Per-step categorical tag color — the native color of every step tag ──
+ * Each step's tag wears its own categorical hue, the pair the charts draw a series in: the
+ * solid `--cat-N` fill under `--on-cat` ink, pinned at >=4.5:1 in both modes by the theme gate.
+ * Never the bare `--cat-N-edge` mark: that is the stroke tier, a pale tint on a dark canvas,
+ * and a tag filled from it washes out to a pastel in dark mode
+ * (engineering/decisions/2026-12-07-categorical-solid-fill.md). Contrast: test/unit/palette/chart-solids.test.js. It began as `capsule`'s own
+ * cycle (see git history for the sequence-vs-set note it replaced); since 2026-12-07 every
+ * card form wears it, with the tag in the card's corner (lib/base/base.card-tag.css), and
+ * `card-tag-accent` puts one brand color back on every step.
+ *
+ * The pair is set on the CARD as the card-tag tokens (the tag reads them), the way decision
+ * sets its own, so a register color word on the tag itself (`card-tag-accent`, `-neutral`,
+ * `-bare`) wins with no selector contest.
+ *
+ * Two stages, so a continued list keeps each step's color: the LIST names its eight slots
+ * (`--ls-cat-1..8`), and each card reads its slot by position. A list that starts past 1 — a
+ * page of a split run (setOlStart, lib/core/collections.js) or an author's `4.` — carries
+ * `start="N"`; the rules below rotate the slots by it, so STEP 04 wears cat-4 on every page,
+ * the color it has on an unsplit slide. Starts 2 to 16 are covered; past that a page restarts
+ * at cat-1. Keyed on `start`, not on the `--lat-split-offset` inline style: a quoted `:` or `;`
+ * in an attribute selector is mangled by the slide scoper and takes the rest of the sheet
+ * with it (found building this, 2026-12-07). */
+section.list-steps ol:where(.cell-stage > *) {
+  --ls-cat-1: var(--cat-1); --ls-cat-2: var(--cat-2); --ls-cat-3: var(--cat-3); --ls-cat-4: var(--cat-4);
+  --ls-cat-5: var(--cat-5); --ls-cat-6: var(--cat-6); --ls-cat-7: var(--cat-7); --ls-cat-8: var(--cat-8);
+}
+section.list-steps ol:where(.cell-stage > *):is([start="2"], [start="10"]) {
+  --ls-cat-1: var(--cat-2); --ls-cat-2: var(--cat-3); --ls-cat-3: var(--cat-4); --ls-cat-4: var(--cat-5);
+  --ls-cat-5: var(--cat-6); --ls-cat-6: var(--cat-7); --ls-cat-7: var(--cat-8); --ls-cat-8: var(--cat-1);
+}
+section.list-steps ol:where(.cell-stage > *):is([start="3"], [start="11"]) {
+  --ls-cat-1: var(--cat-3); --ls-cat-2: var(--cat-4); --ls-cat-3: var(--cat-5); --ls-cat-4: var(--cat-6);
+  --ls-cat-5: var(--cat-7); --ls-cat-6: var(--cat-8); --ls-cat-7: var(--cat-1); --ls-cat-8: var(--cat-2);
+}
+section.list-steps ol:where(.cell-stage > *):is([start="4"], [start="12"]) {
+  --ls-cat-1: var(--cat-4); --ls-cat-2: var(--cat-5); --ls-cat-3: var(--cat-6); --ls-cat-4: var(--cat-7);
+  --ls-cat-5: var(--cat-8); --ls-cat-6: var(--cat-1); --ls-cat-7: var(--cat-2); --ls-cat-8: var(--cat-3);
+}
+section.list-steps ol:where(.cell-stage > *):is([start="5"], [start="13"]) {
+  --ls-cat-1: var(--cat-5); --ls-cat-2: var(--cat-6); --ls-cat-3: var(--cat-7); --ls-cat-4: var(--cat-8);
+  --ls-cat-5: var(--cat-1); --ls-cat-6: var(--cat-2); --ls-cat-7: var(--cat-3); --ls-cat-8: var(--cat-4);
+}
+section.list-steps ol:where(.cell-stage > *):is([start="6"], [start="14"]) {
+  --ls-cat-1: var(--cat-6); --ls-cat-2: var(--cat-7); --ls-cat-3: var(--cat-8); --ls-cat-4: var(--cat-1);
+  --ls-cat-5: var(--cat-2); --ls-cat-6: var(--cat-3); --ls-cat-7: var(--cat-4); --ls-cat-8: var(--cat-5);
+}
+section.list-steps ol:where(.cell-stage > *):is([start="7"], [start="15"]) {
+  --ls-cat-1: var(--cat-7); --ls-cat-2: var(--cat-8); --ls-cat-3: var(--cat-1); --ls-cat-4: var(--cat-2);
+  --ls-cat-5: var(--cat-3); --ls-cat-6: var(--cat-4); --ls-cat-7: var(--cat-5); --ls-cat-8: var(--cat-6);
+}
+section.list-steps ol:where(.cell-stage > *):is([start="8"], [start="16"]) {
+  --ls-cat-1: var(--cat-8); --ls-cat-2: var(--cat-1); --ls-cat-3: var(--cat-2); --ls-cat-4: var(--cat-3);
+  --ls-cat-5: var(--cat-4); --ls-cat-6: var(--cat-5); --ls-cat-7: var(--cat-6); --ls-cat-8: var(--cat-7);
+}
+section.list-steps ol:where(.cell-stage > *) > li { --card-tag-ink: var(--on-cat); }
+section.list-steps ol:where(.cell-stage > *) > li:nth-child(8n+1) { --card-tag-fill: var(--ls-cat-1); }
+section.list-steps ol:where(.cell-stage > *) > li:nth-child(8n+2) { --card-tag-fill: var(--ls-cat-2); }
+section.list-steps ol:where(.cell-stage > *) > li:nth-child(8n+3) { --card-tag-fill: var(--ls-cat-3); }
+section.list-steps ol:where(.cell-stage > *) > li:nth-child(8n+4) { --card-tag-fill: var(--ls-cat-4); }
+section.list-steps ol:where(.cell-stage > *) > li:nth-child(8n+5) { --card-tag-fill: var(--ls-cat-5); }
+section.list-steps ol:where(.cell-stage > *) > li:nth-child(8n+6) { --card-tag-fill: var(--ls-cat-6); }
+section.list-steps ol:where(.cell-stage > *) > li:nth-child(8n+7) { --card-tag-fill: var(--ls-cat-7); }
+section.list-steps ol:where(.cell-stage > *) > li:nth-child(8n) { --card-tag-fill: var(--ls-cat-8); }
 
 /* ── timeline variant — former `timeline` component (progression.list-steps.timeline) ──
  * Dots-on-a-spine: ordered stages as labeled nodes along one horizontal axis.
@@ -277,7 +311,8 @@ section.list-steps.timeline > .cell-stage > ol > li::before {
   flex-shrink:0;
 }
 /* A `-` timeline (the list contract, R2: `-` leaves the numbers off) keeps its dots, unnumbered. */
-section.list-steps.timeline > .cell-stage > ol[data-ordered="false"] > li::before {
+section.list-steps.timeline > .cell-stage > ol[data-ordered="false"] > li::before,
+section.list-steps.timeline.no-step.no-step > .cell-stage > ol > li::before {
   content:''; display:block; width:var(--ls-disc); height:var(--ls-disc); border-radius:50%;
   background:var(--accent); border:3px solid var(--bg);
   box-shadow:0 0 0 1px var(--border); flex-shrink:0;
@@ -523,3 +558,15 @@ section.list-steps:not(.vertical):not(.timeline):not(.chevron):not(.converge):no
  * (above), and `ghost` keeps its chevron glyph, which is a decoration, not a number. Last in the
  * file so it wins over the counter-format rules of the same weight (phase, lettered, capsule). */
 section.list-steps:not(.ghost) ol:where(.cell-stage > *)[data-ordered="false"] > li::before { content:none; }
+
+/* ── `no-step`: the same cards, no step tag ──
+ * The `-` list's look (above) as a class, so a numbered source can drop its tags. It wins over
+ * every counter format (phase, lettered, roman, capsule: (0,2,4)) and over a placement word's
+ * reserve in lib/base/base.card-tag.css ((0,3,3)), so a deck-wide `card-tag:` placement leaves no
+ * empty room on a no-step slide. `ghost` keeps its chevron, a decoration, not a number, and
+ * `timeline` keeps a plain dot on its spine, as a `-` list does (the timeline rule above). */
+section.list-steps.no-step.no-step:not(.ghost, .timeline) ol:where(.cell-stage > *) > li::before { content: none; }
+section.list-steps.no-step.no-step.no-step:not(.timeline, .chevron, .converge, .ghost) ol:where(.cell-stage > *) > li {
+  padding-top: var(--card-tag-rest);
+  padding-bottom: var(--sp-md);
+}

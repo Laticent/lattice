@@ -140,7 +140,8 @@ function sectionCounts(engine, keep, slides, size) {
 
 function run(cmd, args) {
   return new Promise((resolve) => {
-    const p = spawn(cmd, args, { cwd: ROOT, stdio: ['ignore', 'ignore', 'pipe'] });
+    // LATTICE_CSS_TRIM=off: every arm is scored in the browser, so the CLI's arms render the full sheet as the others do.
+    const p = spawn(cmd, args, { cwd: ROOT, stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, LATTICE_CSS_TRIM: 'off' } });
     let err = '';
     p.stderr.on('data', (d) => { err += d; });
     p.on('close', (code) => resolve({ code, err }));

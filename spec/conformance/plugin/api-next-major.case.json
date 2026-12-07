@@ -1,0 +1,32 @@
+{
+  "spec": "LPM-1.0",
+  "title": "The next major is refused as needing a newer host, not as a malformed value",
+  "section": "13",
+  "manifest": {
+    "type": "plugin",
+    "format": 1,
+    "name": "gantt",
+    "api": 2,
+    "title": "Gantt",
+    "description": "Draws a gantt chart from a fence.",
+    "contributes": {
+      "fences": {
+        "gantt": {
+          "body": "text"
+        }
+      }
+    },
+    "render": {
+      "parity": "equivalent",
+      "degradesTo": "code-block"
+    }
+  },
+  "files": {
+    "render.js": "function render(input) {\n  return '<div class=\"lp-gantt\">' + input.body.length + '</div>';\n}\nexport { render as default };\n"
+  },
+  "expect": {
+    "valid": false,
+    "door": "refuse",
+    "reason": "written for api 2.*needs a newer Lattice"
+  }
+}

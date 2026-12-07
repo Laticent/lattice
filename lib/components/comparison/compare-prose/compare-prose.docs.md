@@ -6,7 +6,7 @@
 
 **Tags** `tradeoff` · `contrast` · `recommendation` · `transformation` · `retrospective`
 
-Use to weigh two approaches against each other in body text. Add the `chosen` or `decision` modifier to mark the verdict; add `vertical` to stack top/bottom instead of side-by-side. `axis` reframes the pair as two facets of one idea — a lede above, a numeral-led card per facet, a closing note below.
+Use to weigh two approaches against each other in body text. Add the `chosen` or `decision` modifier to mark the verdict; add `vertical` to stack top/bottom instead of side-by-side. `axis` reframes the pair as two facets of one idea — a lede above, a numeral-led card per facet, nothing below.
 
 ## Agent contract
 
@@ -20,17 +20,18 @@ Use to weigh two approaches against each other in body text. Add the `chosen` or
 |---|---|---|---|
 | `title` | a `## ` heading | yes | Slide heading framing the comparison. |
 | `options` | a list | yes | Exactly two list items, each one option. The lead text is the option label — it renders bold automatically (no `**…**` needed); follow it with a nested bullet carrying 1–3 sentences. In `axis`, nest one description bullet under each of the two items (`1. Own the verb` or `- Own the verb`, read the same): the lead is the facet's title, and its numeral (`I` / `II`) is generated. |
-| `lede` | a paragraph | no | `axis` only. A framing sentence between the heading and the two facet cards. |
-| `note` | a paragraph | no | A closing line after the two cards. Plain prose in the base layout; `axis` renders it centered and italic. |
+| `lede` | a paragraph | no | `axis` only. One framing sentence between the heading and the two facet cards, 24 words or fewer (lint `axis-budget`). It spans the cards' width. `axis` has no paragraph below the cards: what a closing line would say belongs here or in a card. |
+| `note` | a paragraph | no | A closing line after the two cards. Not in `axis`, where lint flags it (`axis-budget`). |
 | `body` | a list nested 1 level under an item | no | Body lines nested under an item. `-` or `1.` read the same here: the layout draws them as the item's plain body lines, so the engine hands it a `ul` either way. A list nested a level below is not part of the design: lint warns (`list-depth-unsupported`). |
 
 Under a variant, a slot changes shape:
 
 - `axis`: `options` is written as a list.
+- `axis`: `note` is not used.
 
 ### Variant decision rule
 
-- **`axis`.** Two FACETS of one idea, not a before/after change of state — authored as a numbered list (`1. Title` + a nested body line). The I/II numerals are generated from the ol counter, never typed, and the variant opts out of the family's corner-tag treatment so the title stacks under the numeral.
+- **`axis`.** Two FACETS of one idea, not a before/after change of state — a framing lede, then a numbered list (`1. Title` + a nested body line), and nothing after it. The I/II numerals are generated from the ol counter, never typed; each card stacks numeral, title, body on rows shared across the pair, so the numerals and titles align.
 - **`transition`.** The comparison is a state change over time — left is before, right is after; implies causation, not two co-equal preferences.
 - **`mirror`.** Same anatomy, but the deck's rhythm wants the accented (second) option to land visually on the left instead of the right.
 - **`chosen`.** One option is the winner and the other keeps its full, undiminished case — crowns the second option without dimming the first.
@@ -44,6 +45,7 @@ Under a variant, a slot changes shape:
 - **Assuming `chosen`/`rejected`/`decision` mark whichever option is authored first.** All three target the SECOND card (`li:last-child`) in the markdown — the option to crown (`chosen`) or strike (`rejected`) must be written second, not first.
 - **Combining `mirror` with `chosen`/`rejected`/`decision`, expecting the marked card to move with the visual swap.** `mirror` only reverses the VISUAL row (`flex-direction: row-reverse`) — the chosen/rejected treatment still targets the second option in markdown SOURCE order, so mirroring changes where it appears on screen, not which option gets the accent.
 - **Typing the facet numeral in an `axis` card: a blank outer bullet with `I`, a title and a description as nested items, the form this variant used before its numerals were generated.** Write an ordered list: `1. Own the verb`, then the description as one nested bullet. The numeral comes from the list's own count (upper-roman), so a typed one only adds a stray line of body text.
+- **Closing an `axis` slide with an italic paragraph under the cards.** `axis` has no paragraph below: fold the point into the lede (24 words at most) or into a card body. Lint flags the paragraph (`axis-budget`).
 
 ## When to use
 
@@ -197,7 +199,7 @@ Strikes the losing pane.
 
 ### `axis` — axis
 
-A lede above, numeral-led facet cards, a closing note below.
+A lede above, two numeral-led facet cards, nothing below.
 
 ```markdown
 <!-- @meta{compare-prose, class=axis} -->
@@ -207,11 +209,9 @@ A lede above, numeral-led facet cards, a closing note below.
 The verb is one axis — how you think. **Reach** is the other — how far what you make travels.
 
 1. Own the verb
-   - You can do the cognitive work — correct, clear, complete. It reaches only you.
+   - You do the cognitive work — correct, clear, complete. It reaches only you.
 2. Widen the reach
    - The work travels: team, org, field. Documented, adopted, durable.
-
-*Most engineers stall on making it travel, not on the thinking.*
 ```
 
 ## Universal modifiers

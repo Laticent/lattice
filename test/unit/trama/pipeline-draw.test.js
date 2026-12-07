@@ -192,8 +192,9 @@ describe('trama pipeline — the fit and the type floor, solved on the first dra
     assert.ok(Number(t.fig.querySelector('.g-box').getAttribute('data-fit-k')) < 0.5);
   });
 
-  test('the next draw starts from the fit it left, and lays out once', () => {
+  test('in a live preview, the next draw starts from the fit it left, and lays out once', () => {
     const t = setup();
+    t.w.document.documentElement.setAttribute('data-lattice-live-layout', '');
     t.run();
     const n = t.log.layouts.length;
     // A live preview replaces the figure on every edit; the fit memory is per position.
@@ -201,6 +202,22 @@ describe('trama pipeline — the fit and the type floor, solved on the first dra
     t.fig.__gSig = null;
     t.run();
     assert.equal(t.log.layouts.length - n, 1);
+  });
+
+  // Outside live layout nothing pays for a warm start, and it costs the page its determinism:
+  // the fixed point holds to 1%, so a redraw seeded from the last fit settled elsewhere than a
+  // fresh page (examples/flowchart.md slide 4: k 0.8916 against 0.8920).
+  test('outside live layout, a redraw fits from a cold start, so it draws as a fresh page does', () => {
+    const fresh = setup();
+    fresh.run();
+    const t = setup();
+    t.run();
+    const n = t.log.layouts.length;
+    t.fig.removeAttribute('data-g-drawn');
+    t.fig.__gSig = null;
+    t.run();
+    assert.equal(t.log.layouts[n], 11, 'the redraw starts cold, at the declared floor');
+    assert.equal(t.fig.querySelector('svg').innerHTML, fresh.fig.querySelector('svg').innerHTML);
   });
 
   test('another chart at the same position fits from a cold start, so it draws as a fresh page does', () => {
@@ -450,5 +467,130 @@ describe('trama pipeline — live: the drawing at rest is the one a fresh page d
     assert.match(t.svg(), />a2</);
     await t.clock.advance(700);
     assert.match(t.svg(), />a2</, 'the stale chain for chart 1 was dropped');
+  });
+});
+
+describe('trama pipeline — a slide the browser skips is measured with the skip lifted', () => {
+  // A host that virtualizes its slides (`content-visibility: auto`, deck-preview.js) lets the
+  // browser skip an off-screen section's contents. On the playground (Chromium, measured), the
+  // redraw of examples/flowchart.md slide 5 read its tiles 0 wide while the section was skipped
+  // and 49.1 once the skip was lifted; a minimal page does not reproduce it, so this stand-in
+  // models the measured case: it reads its label at 0 while its section is skipped and not
+  // lifted, and `checkVisibility` answers as Chromium's does for a skipped `auto` subtree.
+  function setupSkipped({ inline = true } = {}) {
+    const sheet = inline ? '' : '<style>section { content-visibility: auto; }</style>';
+    const dom = new JSDOM(`<!doctype html><head>${sheet}</head><body><section${inline ? ' style="content-visibility: auto"' : ''}><div class="g-figure" data-g-model="1"><div class="g-box"><div class="g-harness"></div><svg><title>Chart</title></svg></div></div></section></body>`, { runScripts: 'outside-only' });
+    const w = dom.window;
+    const clock = virtualClock(w);
+    const sec = w.document.querySelector('section');
+    const fig = w.document.querySelector('.g-figure');
+    fig.getBoundingClientRect = () => ({ left: 0, top: 0, right: 1000, bottom: 1000, width: 1000, height: 1000 });
+    // `state.laidOut`, when a test sets it, decides instead (a test with more than one skipped ancestor).
+    const state = { skipped: true, reads: [], laidOut: null };
+    const laidOut = () => (state.laidOut ? state.laidOut() : !state.skipped || w.getComputedStyle(sec).contentVisibility === 'visible');
+    fig.checkVisibility = (o) => !o?.contentVisibilityAuto || laidOut();
+    w.__latticeDagre = { layout() {} };
+    const skipAware = () => ({
+      ...adapter(),
+      measure(model, ctx) {
+        const m = adapter().measure(model, ctx);
+        state.reads.push(laidOut());
+        if (!laidOut()) m.args[1].a.w = 0;
+        return m;
+      },
+    });
+    const kernel = () => ({ layout(_m, sizes) { return { width: 400 + 60 * sizes.a.w, height: 10, dir: 'lr', nodes: {}, routes: [] }; } });
+    const pass = w.eval(`(${installGraphPass.toString()})`);
+    const run = () => pass(w.document, kernel, skipAware);
+    return { w, sec, fig, state, run, clock, svg: () => fig.querySelector('svg').innerHTML, k: () => fig.querySelector('.g-box').getAttribute('data-fit-k') };
+  }
+
+  test('a draw in a skipped section measures laid out, and draws what an unskipped one does', () => {
+    const shown = setupSkipped();
+    shown.state.skipped = false;
+    shown.run();
+    const t = setupSkipped();
+    t.run();
+    assert.ok(t.state.reads.length > 0 && t.state.reads.every(Boolean), `every measure read a laid-out subtree: ${t.state.reads}`);
+    assert.equal(t.k(), shown.k());
+    assert.equal(t.svg(), shown.svg());
+  });
+
+  test('the skip is put back after the draw, as the host set it', () => {
+    const t = setupSkipped();
+    t.run();
+    assert.equal(t.sec.style.getPropertyValue('content-visibility'), 'auto');
+    assert.equal(t.sec.style.getPropertyPriority('content-visibility'), '');
+  });
+
+  test('a skip the host set in a stylesheet is put back with no style attribute left behind', () => {
+    const t = setupSkipped({ inline: false });
+    assert.equal(t.w.getComputedStyle(t.sec).contentVisibility, 'auto', 'jsdom must cascade the rule, or this test proves nothing');
+    t.run();
+    assert.ok(t.state.reads.every(Boolean), `every measure read a laid-out subtree: ${t.state.reads}`);
+    assert.equal(t.sec.hasAttribute('style'), false);
+  });
+
+  test('a host skip set inline with !important comes back with its priority', () => {
+    const t = setupSkipped();
+    t.sec.style.setProperty('content-visibility', 'auto', 'important');
+    t.run();
+    assert.ok(t.state.reads.length > 0 && t.state.reads.every(Boolean), `every measure read a laid-out subtree: ${t.state.reads}`);
+    assert.equal(t.sec.style.getPropertyValue('content-visibility'), 'auto');
+    assert.equal(t.sec.style.getPropertyPriority('content-visibility'), 'important');
+  });
+
+  test('every skipped ancestor is lifted for the draw, and each is put back', () => {
+    const t = setupSkipped();
+    const outer = t.w.document.createElement('div');
+    outer.setAttribute('style', 'content-visibility: auto; color: red');
+    t.sec.before(outer);
+    outer.append(t.sec);
+    // Laid out only while BOTH skips are lifted.
+    const lifted = (el) => t.w.getComputedStyle(el).contentVisibility === 'visible';
+    t.state.laidOut = () => lifted(outer) && lifted(t.sec);
+    t.run();
+    assert.ok(t.state.reads.length > 0 && t.state.reads.every(Boolean), `every measure read a laid-out subtree: ${t.state.reads}`);
+    assert.equal(t.fig.querySelector('.g-box').getAttribute('data-fit-k'), setupSkippedShownK(), 'drawn as an unskipped chart is');
+    assert.equal(outer.style.getPropertyValue('content-visibility'), 'auto');
+    assert.equal(outer.style.getPropertyValue('color'), 'red');
+    assert.equal(t.sec.style.getPropertyValue('content-visibility'), 'auto');
+  });
+
+  test('a draw that throws still puts the skip back', () => {
+    const t = setupSkipped();
+    let threw = 0;
+    t.fig.getBoundingClientRect = () => {
+      if (t.w.getComputedStyle(t.sec).contentVisibility === 'visible') {
+        threw++;
+        throw new Error('measure failed');
+      }
+      return { left: 0, top: 0, right: 1000, bottom: 1000, width: 1000, height: 1000 };
+    };
+    try {
+      t.run();
+    } catch {
+      // The pass may or may not let a figure's error out; either way the skip must come back.
+    }
+    assert.ok(threw > 0, 'the draw threw while the skip was lifted');
+    assert.equal(t.sec.style.getPropertyValue('content-visibility'), 'auto');
+    assert.equal(t.sec.style.getPropertyPriority('content-visibility'), '');
+  });
+
+  /** The fit an unskipped copy of the stand-in chart settles at. */
+  function setupSkippedShownK() {
+    const shown = setupSkipped();
+    shown.state.skipped = false;
+    shown.run();
+    return shown.k();
+  }
+
+  test('a section that is not skipped is never touched', () => {
+    const t = setupSkipped();
+    t.state.skipped = false;
+    let writes = 0;
+    new t.w.MutationObserver(() => writes++).observe(t.sec, { attributes: true, attributeFilter: ['style'] });
+    t.run();
+    return t.clock.advance(0).then(() => assert.equal(writes, 0));
   });
 });

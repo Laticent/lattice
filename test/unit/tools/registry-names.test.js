@@ -69,3 +69,10 @@ test('every key the registry retires is reserved, and no live key takes a reserv
   // While the linter's migration rules run, a live key named like a pre-1.0 one would be reported as old.
   assert.deepEqual(live.filter((k) => RETIRED_DECK_KEYS.some((r) => r.key === k)), [], 'A live key reuses a pre-1.0 name the linter still migrates.');
 });
+
+// EXTENDING §3: a plugin Lattice ships keeps its name (LPM-1.0 §5 reserves it). Failing arm: rename or remove
+// a folder under lib/plugins/ and its name is reported as gone.
+test('every plugin 1.0 listed still ships, with its manifest', () => {
+  const gone = v1.plugins.filter((n) => !fs.existsSync(path.join(ROOT, 'lib/plugins', n, `${n}.manifest.json`)));
+  assert.deepEqual(gone, [], 'Removing a shipped plugin is a major version (EXTENDING §3).');
+});

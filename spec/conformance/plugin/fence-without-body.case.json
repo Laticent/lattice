@@ -1,0 +1,25 @@
+{
+  "spec": "LPM-1.0",
+  "title": "A fence declares its `body`",
+  "section": "7.2",
+  "manifest": {
+    "type": "plugin",
+    "format": 1,
+    "name": "gantt",
+    "api": 1,
+    "title": "Gantt",
+    "description": "Draws a gantt chart from a fence.",
+    "contributes": {
+      "fences": {
+        "gantt": {}
+      }
+    },
+    "render": {
+      "parity": "equivalent",
+      "degradesTo": "code-block"
+    }
+  },
+  "expect": {
+    "valid": false
+  }
+}

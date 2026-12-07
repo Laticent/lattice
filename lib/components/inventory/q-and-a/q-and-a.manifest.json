@@ -151,7 +151,7 @@
     },
     {
       "title": "Evaluation criteria in disguise",
-      "body": "If the top-level item is a requirement you are scoring against (with a rationale below), that is `list takeaway` over a `1.` list, not a question you expect to be asked. q-and-a defends; a numbered `list takeaway` evaluates."
+      "body": "If the top-level item is a requirement you are scoring against (with a rationale below), that is `list takeaway` with a gloss, not a question you expect to be asked. q-and-a defends; a numbered `list takeaway` evaluates."
     }
   ],
   "variantDocs": {
@@ -192,7 +192,7 @@
     },
     {
       "name": "list",
-      "when": "`list takeaway` over a `1.` list: numbered criteria with rationale — evaluation, not anticipated objections"
+      "when": "`list takeaway` with a gloss: criteria with rationale — evaluation, not anticipated objections"
     },
     {
       "name": "cards-stack",

@@ -86,7 +86,7 @@ export async function gateFromMain() {
     fs.rmSync(dir, { recursive: true, force: true });
   }
   if (['armDecision', 'wordsFor', 'githubPushedAt', 'githubNewestCard'].some((k) => typeof gate[k] !== 'function')) {
-    throw new Error(`${GATE} on origin/main has no word check yet; git fetch origin main`);
+    throw new Error(`${GATE} on origin/main has no word check yet; git fetch origin +refs/heads/main:refs/remotes/origin/main`);
   }
   return gate;
 }

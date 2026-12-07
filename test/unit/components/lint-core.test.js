@@ -2902,15 +2902,16 @@ describe('lint-core: list-modifier-inert', () => {
   const UL = '- One.\n- Two.\n- Three.';
   const OL = '1. One.\n2. Two.\n3. Three.';
 
-  test('`numbered` retired from list (W2): named on any register, and told to write `1.` over `-`', () => {
-    for (const cls of ['list numbered', 'list takeaway numbered']) {
-      const [f, ...rest] = li(cls, UL);
-      assert.equal(rest.length, 0, cls);
-      assert.equal(f.classToken, 'numbered');
-      assert.equal(f.severity, 'warning');
-      assert.match(f.fix, /Write the items as `1\.`/);
+  test('`numbered` retired from list (W2): named on any register and either marker, pointed at principles', () => {
+    for (const cls of ['list numbered', 'list takeaway numbered', 'list principles numbered']) {
+      for (const body of [UL, OL]) {
+        const [f, ...rest] = li(cls, body);
+        assert.equal(rest.length, 0, cls);
+        assert.equal(f.classToken, 'numbered');
+        assert.equal(f.severity, 'warning');
+        assert.match(f.fix, /^Drop `numbered`; write `list principles`/);
+      }
     }
-    assert.match(li('list takeaway numbered', OL)[0].fix, /^Drop `numbered`/);
   });
 
   test('a principles counter format without principles', () => {
@@ -2927,27 +2928,6 @@ describe('lint-core: list-modifier-inert', () => {
       ['list', UL], ['list', OL], ['list takeaway', UL], ['list takeaway', OL],
       ['list principles', OL], ['list principles', UL], ['list principles lettered', OL], ['list principles bullet', OL],
     ]) assert.deepEqual(li(cls, body), [], cls);
-  });
-});
-
-describe('lint-core: list-modifier-inert reads the list the renderer reads', () => {
-  const lVocab = { names: new Set(['list']), modifiers: new Set(['principles', 'takeaway', 'numbered']) };
-  const li = (cls, body) =>
-    core.lintTextWith(`---\nmarp: true\n---\n\n<!-- @meta{class=${cls}} -->\n\n## H\n\n${body}\n`, lVocab)
-      .filter((f) => f.rule === 'list-modifier-inert');
-  const isUl = (f) => /this one is `-`/.test(f.message);
-
-  test('a list indented up to three spaces is still top-level', () => {
-    assert.ok(isUl(li('list takeaway numbered', '  - One.\n  - Two.')[0]));
-  });
-
-  test('reads the TOP-level list, not a nested gloss or fenced code', () => {
-    assert.ok(!isUl(li('list takeaway numbered', '1. Lead\n   - gloss')[0]));
-    assert.ok(!isUl(li('list takeaway numbered', '```\n- not a list\n```\n\n1. One.')[0]));
-  });
-
-  test('a longer fence that quotes a shorter one does not swallow the rest of the slide', () => {
-    assert.ok(isUl(li('list takeaway numbered', '````\n```\n````\n\n- One.\n- Two.')[0]));
   });
 });
 

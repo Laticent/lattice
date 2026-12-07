@@ -220,6 +220,7 @@
 /spec/form-model/
 /spec/lfm/
 /spec/ltt/
+/spec/plugins/
 /spec/theme/
 /spec/understanding-lfm/
 /squadra/

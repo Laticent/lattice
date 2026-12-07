@@ -58,8 +58,8 @@ A second paragraph used to print as a second credit, in tracked capitals. It rea
 
 ## A variant that does nothing as written says so.
 
-1. On cards and lists, `numbered` is a `1.` list, never a class
-1. A `-` list under `takeaway` has no counter: the marker decides
+1. On cards, `numbered` is a `1.` list, never a class
+1. On a list, only `principles` counts, whatever the marker
 1. Letters, roman numerals and dots need `principles`
 
 ---

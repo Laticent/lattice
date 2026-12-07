@@ -328,7 +328,8 @@ function renderToHtml(file, palette, tmp) {
   const cli = path.join(ROOT, 'dist', 'lattice.js');
   if (!fs.existsSync(cli)) throw new Error('dist/lattice.js is missing: run `npm run build` first');
   const out = path.join(tmp, path.basename(file).replace(/\.md$/, '') + '.html');
-  execFileSync(process.execPath, [cli, file, out, ...(palette ? [palette] : [])], { stdio: 'pipe' });
+  // LATTICE_CSS_TRIM=off: this measures the export, so it renders the full sheet (tools/audit-reading-size.js render() has the why).
+  execFileSync(process.execPath, [cli, file, out, ...(palette ? [palette] : [])], { stdio: 'pipe', env: { ...process.env, LATTICE_CSS_TRIM: 'off' } });
   return out;
 }
 
