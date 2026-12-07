@@ -28,7 +28,8 @@ source: https://github.com/Laticent/lattice/pull/3893
                    `waterfall` value labels sit on gridlines, and the `zoom` floor makes the
                    start and end bars very unequal; `decision` colors its tabs by position (a
                    red tab on a neutral "The plan") and leaves dead space around the cards;
-                   `kpi attention` keeps a neutral hero fill though its docs promise warn color;
+                   `kpi attention` keeps a neutral hero fill though its docs promise warn color,
+                   and in dark mode (after #3894) the hero panel's fill vanishes, leaving only its bar;
                    the `quadrant` plot uses about a third of the slide's width; `roadmap` date
                    pills sit at the far end of each column from its header; `verdict-grid`
                    leaves dead space below its cards.
