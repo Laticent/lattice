@@ -535,8 +535,12 @@ black (red team, reproduced by stripping the finish classes). Fixed: the fallbac
 custom property, and with every finish class stripped main and the branch differ by 699 of 26.7 million pixels on the
 data-viz gallery, at mark edges, with no black mark. `css-gate` prints the properties it skipped. Before S4 is carded:
 
-- **Finish the bar** (inversion): the diverging bar still takes 45 `!important` from the RAMP rules; S4 moves it too,
-  so no kind runs two systems.
+- **Finish the bar** (inversion): **done.** The diverging bar took 45 `!important` from the RAMP rules. Each step now
+  names its fill (`--mark-step-fill`), one placing rule paints `var(--finish-mark-fill, var(--mark-step-fill))`, and a
+  finish sets only the slot values (`--finish-mark-fill`, and `--finish-mark-edge` under etch). The generated sheet falls
+  from 558 to 513. `css-gate` against f13cbd7a5 reads 0 differences in computed style and pixels, screen and print, on
+  `examples/diverging-marks.md`, `examples/theme-1-0-ramps.md` and a probe of single and grouped diverging bars under
+  every finish.
 - **One HTML mark that carries text**, painted with `background` (a gantt or state-chart status), because the HUE fill
   rule holds only 12 of the 558; RAMP 156, STATUS 91 and the finish-only sections 267 are the real work.
 - **Keep the `@supports` guard for text levels** (inversion): THE SLOT writes values outside `@supports`; a text-bearing
