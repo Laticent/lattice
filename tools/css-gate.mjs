@@ -83,11 +83,8 @@ const diffs = [];
 let failed = 0;
 
 function exportWith(tree, job, out) {
-  // LATTICE_CSS_TRIM=off: the gate compares computed styles and pixels, which the trim keeps by construction; base and head
-  // render the full sheet (tools/audit-reading-size.js render() has the why).
   execFileSync(process.execPath, [path.join(tree, 'lattice.js'), path.join(ROOT, job.deck), out, ...job.args], {
     cwd: tree,
-    env: { ...process.env, LATTICE_CSS_TRIM: 'off' },
     stdio: 'ignore',
     timeout: 300_000,
   });

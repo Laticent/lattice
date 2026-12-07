@@ -43,10 +43,9 @@ const NOT_TRIMMED = {
   // A player export is never trimmed.
   'tools/check-player-contrast.js': 'player',
   'tools/verify-player-input.mjs': 'player',
-  // Renders through a helper that sets it.
-  'tools/check-jank.js': 'tools/lib/calibrate-core.js renderProbe sets LATTICE_CSS_TRIM=off',
   // Checks the export as shipped, so the trim stays on.
   'tools/verify-code-sandbox.mjs': 'checks the shipped .html; its other renders are a refusal and a pdf',
+  'tools/css-gate.mjs': 'the looks-the-same gate checks the shipped export, print included (the trim checks screen only)',
   // Names lattice.js as a file, a doc string or a build input; spawns something else.
   'tools/affected-tests.js': 'no CLI render',
   'tools/build-capabilities.js': 'no CLI render',
@@ -64,12 +63,14 @@ const NOT_TRIMMED = {
   'tools/regression-gate.mjs': 'no CLI render (renders through tools/lib/golden-render.mjs)',
   'tools/screenshot-slides.js': 'no CLI render',
   'tools/structure.js': 'no CLI render',
-  'tools/trial-publish.js': 'no CLI render',
+  'tools/trial-publish.js': 'pdf (through the installed bin)',
 };
 
 const walk = (dir) =>
   fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? (e.name === 'node_modules' ? [] : walk(path.join(dir, e.name))) : [path.join(dir, e.name)]));
-const spawnsCli = (src) => /lattice\.js/.test(src) && /\b(spawn|spawnSync|execFile|execFileSync|execSync|exec|fork)\s*\(/.test(src);
+// Any file that names the CLI and can start a process, however it calls it (`spawn`, `execFileSync`, a `promisify(execFile)`
+// alias named `run`): a narrower match missed css-census/browser-pass and style-needs-audit.
+const spawnsCli = (src) => /lattice\.js/.test(src) && /child_process/.test(src);
 const tools = walk(path.join(ROOT, 'tools'))
   .filter((f) => /\.m?js$/.test(f) && !/\.test\./.test(f))
   .map((f) => ({ rel: path.relative(ROOT, f).split(path.sep).join('/'), src: fs.readFileSync(f, 'utf8') }))
