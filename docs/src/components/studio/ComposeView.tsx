@@ -4211,10 +4211,10 @@ function ComposeStyles() {
 			.cs-host .cs-comment-cancel:hover{border-color:var(--accent,#006fa8);color:var(--accent,#006fa8)}
 			.cs-host .cs-comment-save:focus-visible,.cs-host .cs-comment-cancel:focus-visible{outline:2px solid var(--accent,#006fa8);outline-offset:1px}
 			/* Delete note stands apart, at the far end, so the destructive control is never next to Save. */
-			.cs-host .cs-comment-remove{margin-inline-start:auto;margin-top:0;padding:2px 8px;border:1px solid var(--border,#e4eaf2);border-radius:5px;background:var(--bg,#fff);color:var(--text-muted,#6b7f9a);font-family:var(--font-mono,ui-monospace,monospace);font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:color .12s,border-color .12s,background .12s}
+			.cs-host .cs-comment-remove{margin-inline-start:auto;margin-top:0;padding:2px 10px;border:1px solid var(--border,#e4eaf2);border-radius:5px;background:var(--bg,#fff);color:var(--text-muted,#6b7f9a);font:inherit;font-size:12px;font-weight:600;cursor:pointer;transition:color .12s,border-color .12s,background .12s}
 			.cs-host .cs-comment-remove:hover:not(:disabled){color:var(--fail,#b3261e);border-color:var(--fail,#b3261e);background:color-mix(in oklab,var(--fail,#b3261e) 10%,var(--bg,#fff))}
 			/* A locked slide takes no edits, so the control says why instead of doing nothing. */
-			.cs-host .cs-comment-remove:disabled{cursor:default;opacity:.7;text-transform:none;letter-spacing:.02em}
+			.cs-host .cs-comment-remove:disabled{cursor:default;opacity:.7}
 			.cs-host h1{font-family:inherit;font-size:1.95rem;font-weight:700;line-height:1.12;margin:.1em 0 .35em;color:var(--text-heading,#14243a);letter-spacing:-.01em}
 			.cs-host h2{font-family:inherit;font-size:1.45rem;font-weight:700;line-height:1.18;margin:.5em 0 .32em;color:var(--text-heading,#14243a);letter-spacing:-.005em}
 			.cs-host h3{font-family:inherit;font-size:1.15rem;font-weight:600;margin:.5em 0 .25em;color:var(--text-heading,#14243a)}
@@ -4444,8 +4444,7 @@ function ComposeStyles() {
 				.cs-host .cs-comment,.cs-host .cs-notes-add-btn{min-height:28px;padding:2px 11px 2px 9px;font-size:10px}
 				.cs-host .cs-comment svg,.cs-host .cs-notes-add-btn svg{width:13px;height:13px}
 				.cs-host .cs-comment-body{font-size:12px}
-				.cs-host .cs-comment-remove{min-height:28px;font-size:10px}
-				.cs-host .cs-comment-save,.cs-host .cs-comment-cancel{min-height:32px;font-size:13px}
+				.cs-host .cs-comment-remove,.cs-host .cs-comment-save,.cs-host .cs-comment-cancel{min-height:32px;font-size:13px}
 				/* the chip is a tap target here, not just a label */
 				.cs-code-chip{top:4px;right:5px;min-height:24px;padding:2px 10px;font-size:10px}
 				.cs-host pre.cs-code{padding-top:32px;font-size:13px}
