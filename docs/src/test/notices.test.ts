@@ -40,7 +40,7 @@ describe('record mode', () => {
 		pressNotice('Pagination on');
 		expect(onClick).toHaveBeenCalledOnce();
 		expect(actionLive(raise)).toBe(false);
-		expect(() => pressNotice('Pagination on')).toThrow(/no open notice/);
+		expect(() => pressNotice('Pagination on')).toThrow(/no longer on screen/);
 	});
 
 	it('a superseded action cannot be pressed, and dismissActionNotice leaves the newer one alone', () => {
@@ -50,7 +50,7 @@ describe('record mode', () => {
 		notifyAction('Second', { label: 'Undo', onClick: () => {} });
 		dismissActionNotice(handle, raise);
 		expect(findNotice('Second')?.open).toBe(true);
-		expect(() => pressNotice('First')).toThrow(/no open notice/);
+		expect(() => pressNotice('First')).toThrow(/no longer on screen/);
 		expect(first).not.toHaveBeenCalled();
 	});
 

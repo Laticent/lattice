@@ -1,4 +1,4 @@
-import { CHROME, expect, expectNotice, gotoStudio, noticeTexts, test } from './studio-fixture';
+import { CHROME, countNotices, expect, expectNotice, gotoStudio, test } from './studio-fixture';
 
 // WHICH RECORD DOES A SAVE LAND ON? Three behaviors that had no coverage at all, and two
 // of them were broken. The adversarial trio found every one of these; none was reachable
@@ -32,7 +32,7 @@ const save = (page: Parameters<typeof gotoStudio>[0]) => page.getByRole('button'
 
 /** Wait until the page has said `saved` exactly `times` times: the log keeps every save's notice. */
 const savedTimes = (page: Parameters<typeof gotoStudio>[0], saved: RegExp, times: number) =>
-	expect.poll(async () => (await noticeTexts(page)).filter((t) => saved.test(t)).length, { message: `${times} notices matching ${saved}` }).toBe(times);
+	expect.poll(() => countNotices(page, saved), { message: `${times} notices matching ${saved}` }).toBe(times);
 
 // ── 1. Two assets in one sitting ─────────────────────────────────────────────────────
 //

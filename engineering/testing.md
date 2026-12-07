@@ -706,7 +706,10 @@ action labels, to `window.__latticeNotices` and draws nothing.
   `waitForNotice`, `findNotice`, `noticeTexts`, and `pressNotice(text, 'Undo')` to press an action.
 - **E2E.** The config's storage pin (`docs/e2e/storage-pin.ts`) sets `lattice-notices: record` in every context. Read it
   with `docs/e2e/notices.ts` (re-exported from `studio-fixture.ts`): `expectNotice`, `noNotice`, `noticeTexts`,
-  `pressNotice`. The log belongs to one document: a reload starts a new one.
+  `pressNotice`, and `raisesNotice` when an earlier step already said the same words. The log belongs to one
+  document: a reload starts a new one.
+- **No dwell.** A logged notice stays open until it is replaced, pressed or dismissed; time never closes it. So
+  whatever waits on a live Undo (Follow's prompts, `actionLive`) waits for the test to press or replace it.
 - **A suite about the toast itself** opts back in with one line: `renderNotices()` in a unit file,
   `test.use({ storageState: RENDER_NOTICES })` in a spec. `renderNotices()` also waits out each drawn toast's 200 ms
   exit before the file's DOM goes: a closed toast's removal timer firing after jsdom's teardown is an unhandled error

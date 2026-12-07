@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { expect, gotoStudio, noticeTexts, test } from './studio-fixture';
+import { expect, gotoStudio, raisesNotice, test } from './studio-fixture';
 
 // Foundry — the Theme / Component studio. Deterministic surfaces: the derived
 // contract + palette audit recompute from the theme colors, the light/dark specimen
@@ -261,14 +261,6 @@ test('a component draft whose comment spells url( is held from Save, names its l
 	await expect(page.getByText(/Palette-blind and scoped|ready to save/)).toBeVisible();
 	await expect(save).toBeEnabled();
 });
-
-/** Run `act` and wait until it has raised one more notice matching `text` than there were before it. */
-async function raisesNotice(page: import('@playwright/test').Page, text: RegExp, act: () => Promise<void>) {
-	const count = async () => (await noticeTexts(page)).filter((t) => text.test(t)).length;
-	const before = await count();
-	await act();
-	await expect.poll(count, { message: `a new notice matching ${text}` }).toBe(before + 1);
-}
 
 /** Click Save and wait for its confirmation, then for the save to land. */
 async function saveAsset(page: import('@playwright/test').Page) {

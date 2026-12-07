@@ -25,10 +25,11 @@ export function noticeTexts(): string[] {
 	return notices().map((n) => n.message);
 }
 
-/** The newest notice whose message matches `text` (a substring or a pattern), or undefined. */
+const hit = (text: string | RegExp, n: NoticeRecord) => [n.message, n.description ?? ''].some((m) => (typeof text === 'string' ? m.includes(text) : text.test(m)));
+
+/** The newest notice whose message or description matches `text` (a substring or a pattern), or undefined. */
 export function findNotice(text: string | RegExp): NoticeRecord | undefined {
-	const hit = (m: string) => (typeof text === 'string' ? m.includes(text) : text.test(m));
-	return [...notices()].reverse().find((n) => hit(n.message));
+	return [...notices()].reverse().find((n) => hit(text, n));
 }
 
 /** Wait for a notice whose message matches `text`, and return it. */
@@ -40,11 +41,15 @@ export function waitForNotice(text: string | RegExp, opts?: { timeout?: number }
 	}, opts);
 }
 
-/** Press `label` on the newest OPEN notice matching `text`, as a click on its button would. Throws if there is none. */
+/**
+ * Press `label` on the newest notice matching `text`, as a click on its button would. Throws if that notice has closed
+ * (replaced, dismissed or pressed: a gone pill has no button) or has no such button. The same rule as e2e/notices.ts.
+ */
 export function pressNotice(text: string | RegExp, label = 'Undo'): void {
-	const hit = (m: string) => (typeof text === 'string' ? m.includes(text) : text.test(m));
-	const entry = [...notices()].reverse().find((n) => n.open && hit(n.message) && n.actions.includes(label));
-	if (!entry) throw new Error(`pressNotice: no open notice matching ${String(text)} with "${label}". Log: ${JSON.stringify(notices().map((n) => [n.message, n.actions, n.open]))}`);
+	const entry = findNotice(text);
+	if (!entry) throw new Error(`pressNotice: no notice matching ${String(text)}. Log: ${JSON.stringify(noticeTexts())}`);
+	if (!entry.open) throw new Error(`pressNotice: "${entry.message}" is no longer on screen, so "${label}" cannot be pressed`);
+	if (!entry.actions.includes(label)) throw new Error(`pressNotice: "${entry.message}" has no "${label}" (it has: ${entry.actions.join(', ') || 'none'})`);
 	act(() => entry.press?.());
 }
 

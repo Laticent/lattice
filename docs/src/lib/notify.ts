@@ -93,7 +93,9 @@ import { toast } from 'sonner';
 //   · An entry keeps its action labels, and its `press()` runs the action, so a test still drives Undo. One entry per
 //     kind is OPEN at a time, as one pill per kind is on screen: a raise closes the open entry of its kind, a dismiss
 //     closes the one it names, and a press closes its own. The test helpers refuse to press a closed entry, as a gone
-//     pill has no button. There is no dwell: time never closes an entry, so a test never races one.
+//     pill has no button. There is no dwell: time never closes an entry, so a test never races one. The cost: what
+//     waits on a live action (`actionLive`, which holds Follow's prompts while an Undo is up) waits until the test
+//     presses, replaces or dismisses it, where a person would see it expire after `ACTION_DURATION`.
 //   · The test helpers, not this file, carry the error messages: this file ships, and every byte here is eager JS.
 //   · A suite about the toast itself opts back in (src/test/notices.ts `renderNotices()`, e2e/notices.ts
 //     `RENDER_NOTICES`).

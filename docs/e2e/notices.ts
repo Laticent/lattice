@@ -55,6 +55,21 @@ export async function expectNotice(page: Page, text: Text, { timeout }: { timeou
 	return hit as Notice;
 }
 
+/** How many notices so far match `text`, in message or description. The log keeps every raise, a rewrite included. */
+export async function countNotices(page: Page, text: Text): Promise<number> {
+	return (await noticeTexts(page)).filter((m) => matches(text, m)).length;
+}
+
+/**
+ * Run `act` and wait until the page has raised one MORE notice matching `text` than it had before. Use it where an
+ * earlier step already raised the same words (a second import, a second save): `expectNotice` would find the old one.
+ */
+export async function raisesNotice(page: Page, text: Text, act: () => Promise<unknown>, { timeout }: { timeout?: number } = {}): Promise<void> {
+	const before = await countNotices(page, text);
+	await act();
+	await expect.poll(() => countNotices(page, text), { message: `a new notice matching ${String(text)}`, timeout }).toBe(before + 1);
+}
+
 /** True when no notice so far matches `text`. Read it after the step that could have raised one has finished. */
 export async function noNotice(page: Page, text: Text): Promise<boolean> {
 	return !(await noticeTexts(page)).some((m) => matches(text, m));

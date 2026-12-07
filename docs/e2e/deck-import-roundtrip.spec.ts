@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { Page } from '@playwright/test';
-import { expect, expectNotice, gotoStudio, railButtons, setEditorContent, test } from './studio-fixture';
+import { expect, expectNotice, gotoStudio, railButtons, raisesNotice, setEditorContent, test } from './studio-fixture';
 
 // Export → Import, on the REAL Studio, for every format that can carry a deck
 // (engineering/decisions/2026-10-05-reopenable-exports.md). The oracle is the source
@@ -88,8 +88,8 @@ test('every re-openable export comes back into the Studio as the exact deck', as
 	expect(pptx.subarray(0, 2).toString()).toBe('PK');
 
 	for (const [name, bytes] of [['Halcyon.pdf', pdf], ['Halcyon.pptx', pptx]] as const) {
-		await importFile(page, name, bytes);
-		await expectNotice(page, 'Imported');
+		// Each import says so itself: the log still holds the import before it.
+		await raisesNotice(page, 'Imported', () => importFile(page, name, bytes));
 		await expect.poll(() => activeSource(page)).toBe(DECK);
 	}
 	await importFile(page, 'Halcyon.lattice', lattice);
@@ -121,8 +121,8 @@ test('a CLI --reopenable PDF and PowerPoint come back into the Studio as the exa
 	await setEditorContent(page, '# Halcyon quarterly — scratch');
 	await expect.poll(() => activeSource(page)).toBe('# Halcyon quarterly — scratch');
 	for (const [name, bytes] of files) {
-		await importFile(page, name, bytes);
-		await expectNotice(page, 'Imported');
+		// Each import says so itself: the log still holds the import before it.
+		await raisesNotice(page, 'Imported', () => importFile(page, name, bytes));
 		await expect.poll(() => activeSource(page)).toBe(DECK);
 	}
 });
