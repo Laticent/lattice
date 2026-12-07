@@ -317,6 +317,24 @@ describe('the owner\'s word: --arm queues a PR only on the owner\'s recorded "me
     assert.deepEqual(check({ prs: [3810], words: ['u1'], rows: [typed('merge #3810', 'u1')] }), new Map([[3810, '']]));
   });
 
+  test('--arm hands only the PRs the words cover to the arm step; a refused PR is never armed', async () => {
+    const seen = [];
+    const arm = async (arms) => {
+      seen.push(...arms.map((a) => a.number));
+      return arms.map((a) => ({ number: a.number, ok: true, why: 'armed' }));
+    };
+    const g = { armDecision: gate.armDecision, githubPushedAt: pushed(EARLIER), githubNewestCard: () => null };
+    const arms = [
+      { number: 3810, sha: 'a'.repeat(40) },
+      { number: 3811, sha: 'b'.repeat(40) },
+    ];
+    const out = await cli.armApproved({ arms, words: ['u1'], rows: [typed('merge #3810', 'u1')], gate: g, repo: 'Laticent/lattice', startedAt: 0, arm });
+    assert.deepEqual(seen, [3810], 'the arm step never sees #3811');
+    assert.equal(out.find((r) => r.number === 3811).ok, false);
+    assert.match(out.find((r) => r.number === 3811).why, /does not approve #3811/);
+    assert.equal(out.find((r) => r.number === 3810).ok, true);
+  });
+
   test('every other case refuses, and says why', () => {
     const rows = [typed('merge #3810', 'u1')];
     assert.match(check({ prs: [3810], words: ['u1'], rows: null }).get(3810), /record could not be read/);

@@ -181,12 +181,7 @@ async function main() {
   const startedAt = Date.now();
   const { open, merged } = await snapshot(batch, { repo: opts.repo });
   const plan = planArming({ batch, open, merged });
-  if (opts.arm) {
-    const gate = await gateFromMain();
-    const why = wordCheck({ prs: plan.arm.map((a) => a.number), words: opts.words, rows: sessionRows(), gate, repo: opts.repo });
-    const refused = plan.arm.filter((a) => why.get(a.number)).map((a) => ({ number: a.number, ok: false, why: why.get(a.number) }));
-    plan.armed = [...refused, ...(await armAll(plan.arm.filter((a) => !why.get(a.number)), opts.repo, undefined, undefined, startedAt))];
-  }
+  if (opts.arm) plan.armed = await armApproved({ arms: plan.arm, words: opts.words, rows: sessionRows(), gate: await gateFromMain(), repo: opts.repo, startedAt });
   // A plan run names the owner's events that would arm each PR, so the command center copies one into
   // --word instead of looking it up (inversion, 2026-12-07). Best effort: a plan never fails on it.
   if (!opts.arm) {
@@ -199,6 +194,17 @@ async function main() {
   if (opts.json) console.log(JSON.stringify(plan, null, 2));
   else console.log(formatPlan(plan) + (plan.armed ? `\n${formatArmed(plan.armed)}` : '') + (plan.words ? `\n${formatWords(plan.words)}` : ''));
   if (plan.armed?.some((r) => !r.ok)) process.exit(4);
+}
+
+/**
+ * The --arm step: check the owner's words for each PR the plan would arm (`wordCheck`), and arm only those
+ * the words cover. A refused PR gets a row with the reason and no arm call. `arm` is armAll; a test passes a
+ * stub (checker, 2026-12-07: nothing held this filter before).
+ */
+export async function armApproved({ arms, words, rows, gate, repo, startedAt, arm = armAll }) {
+  const why = wordCheck({ prs: arms.map((a) => a.number), words, rows, gate, repo });
+  const refused = arms.filter((a) => why.get(a.number)).map((a) => ({ number: a.number, ok: false, why: why.get(a.number) }));
+  return [...refused, ...(await arm(arms.filter((a) => !why.get(a.number)), repo, undefined, undefined, startedAt))];
 }
 
 const ghWrite = (method) => async (endpoint, ...fields) => {
@@ -218,6 +224,8 @@ export const PUSH_MARGIN_MS = 120_000;
  *      owner's stop (tools/stop-merges.mjs: dequeue, then a draft as a backup), since GitHub clears a queued
  *      PR's auto-merge flag and a draft alone does not dequeue (#3899).
  * Returns one row per PR. `startedAt` defaults to now.
+ *
+ * It does NOT check the owner's words: call armApproved, never this alone.
  */
 export async function armAll(arms, repo, reader = createReader(), write = { put: ghWrite('PUT'), del: ghWrite('DELETE'), stop: (n) => stopAll({ prs: [n], repo, dryRun: false }, makeIo(repo, { reader })) }, startedAt = Date.now()) {
   const out = [];
