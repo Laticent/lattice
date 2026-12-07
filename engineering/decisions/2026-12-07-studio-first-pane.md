@@ -2,7 +2,7 @@
 status: shipped
 summary: >
   A phone opens an empty deck in Compose and a deck with slides in Preview, decided before the first paint from the deck
-  text already in storage. The pre-paint shell draws the same pane, the start grid sits at its final place with four tile
+  text already in storage; a reload of the same deck returns to the pane the author left. The pre-paint shell draws the same pane, the start grid sits at its final place with four tile
   boxes from its first frame, and switching decks applies the same rule.
 ---
 
@@ -75,9 +75,12 @@ Apple Notes and mobile edit-versus-view conventions. Its verdict was to adopt th
 the parts nobody disputes: an empty deck opens in Compose, a deck with slides in Preview, switching applies the rule, the
 pane never moves by itself mid-session, and tablet and desktop are unchanged.
 
-**Open for the owner:** whether a reload should restore the pane the author last used on that deck (the reviewer's
-recommendation, and this desk's) or always apply the rule. Only the stored value the seed and `bootPhonePane` read would
-change.
+**The owner's answer, "B" (2026-12-07 ~00:40 UTC, via the command center): the rule plus restore on reload.** A reload of
+the same deck on the same device returns to the phone pane the author left; opening or switching to a deck applies the
+rule afresh. `PHONE_PANE_KEY` (`lattice-studio-phone-pane`) holds one `{ deck, pane }` record for the deck on screen,
+written on a phone whenever the pane or the deck changes. The app's first render and the seed both read it before the
+rule. A deck with slides left in Compose reloads into Compose: the shell draws the editor's own skeleton, full width,
+in place of Preview.
 
 ## Speed
 
@@ -96,6 +99,11 @@ way, interleaved on one quiet machine:
 | FRAME patch | 2.0 / 1.6 ms | 1.9 / 2.0 ms |
 | FRAME restyle | 189 / 227 ms | 204 / 220 ms |
 | FRAME write | 234 / 241 ms | 241 / 214 ms |
+
+**Read the empty-deck LCP for what it is.** It falls because the shell's copy of the grid (its heading) becomes the
+largest paint at first paint, where before the largest paint was the app's grid after hydration. The app is usable no
+sooner: the shell's hand-off to the app is about 1.7 to 1.9 s on both builds (the 🎨 CSS desk's note on what LCP
+measures on `/studio`). The win is that the first frame is the right pane; it is not a speed win.
 
 The page's HTML grows by 1,167 bytes gzipped (the shell's copy of the grid). `main` itself is past the committed frame
 baseline (LCP 2519 ms, restyle 38 ms): that predates this change and belongs to the CSS desk's LCP work. The bench had

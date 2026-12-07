@@ -50,3 +50,28 @@ export function writeStartTop(width: number, top: number, y: number): void {
 		// Storage refused: the next load waits for the line, as it does at a new width.
 	}
 }
+
+/**
+ * THE PANE A RELOAD RETURNS TO (owner, 2026-12-07, answer "B"): reloading the same deck on the same device returns to the
+ * phone pane the author left; opening or switching to a deck applies the rule (`bootPhonePane`) afresh. One record,
+ * `{ deck, pane }`, for the deck on screen; the pre-paint seed in `studio.astro` reads the same key.
+ */
+export const PHONE_PANE_KEY = 'lattice-studio-phone-pane';
+
+/** The pane the author left `deckId` on, if this device remembers one for it. */
+export function readPhonePane(deckId: string): PhonePane | null {
+	try {
+		const v = JSON.parse(localStorage.getItem(PHONE_PANE_KEY) || 'null') as { deck?: unknown; pane?: unknown } | null;
+		return v && v.deck === deckId && (v.pane === 'edit' || v.pane === 'preview') ? v.pane : null;
+	} catch {
+		return null;
+	}
+}
+
+export function writePhonePane(deckId: string, pane: PhonePane): void {
+	try {
+		localStorage.setItem(PHONE_PANE_KEY, JSON.stringify({ deck: deckId, pane }));
+	} catch {
+		// Storage refused: the next load follows the rule.
+	}
+}

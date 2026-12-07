@@ -105,3 +105,30 @@ for (const where of ['Source', 'Read'] as const) {
 		expect(seen.filter((f) => f.shown.startsWith('shell:') && f.top != null), JSON.stringify(seen)).toEqual([]);
 	});
 }
+
+// A RELOAD RETURNS TO THE PANE THE AUTHOR LEFT (owner, 2026-12-07, answer "B"): the rule decides a deck's first opening, and
+// a reload of the same deck on the same device keeps the pane, in the shell and in the app, from the first frame.
+test('@mobile @webkit-phone a deck with slides left in Compose reloads into Compose, never a Preview frame', async ({ page }) => {
+	await gotoStudio(page);
+	await page.getByRole('button', { name: 'Compose — rich editor', exact: true }).first().click();
+	await expect(page.locator('#studio-pane-editor .ProseMirror')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Preview', exact: true }).first()).toHaveAttribute('aria-pressed', 'false');
+	await recordFrames(page);
+	await page.reload({ waitUntil: 'domcontentloaded' });
+	await expect.poll(() => frames(page).then((f) => f.at(-1)?.shown), { timeout: 45_000 }).toBe('app:edit');
+	const seen = (await frames(page)).filter((f) => f.shown !== 'none');
+	expect(seen.map((f) => f.shown).filter((s) => s.endsWith(':preview')), JSON.stringify(seen)).toEqual([]);
+});
+
+test('@mobile @webkit-phone an empty deck left on Preview reloads into Preview, never a Compose frame', async ({ page }) => {
+	await page.addInitScript(() => localStorage.setItem('lattice-deck-storage', 'local'));
+	await page.goto('/studio/?new=1', { waitUntil: 'domcontentloaded' });
+	await expect(page.getByRole('list', { name: 'Starting slides' }).getByRole('button')).toHaveCount(4, { timeout: 45_000 });
+	await page.getByRole('button', { name: 'Preview', exact: true }).first().click();
+	await expect(page.getByRole('button', { name: 'Preview', exact: true }).first()).toHaveAttribute('aria-pressed', 'true');
+	await recordFrames(page);
+	await page.reload({ waitUntil: 'domcontentloaded' });
+	await expect.poll(() => frames(page).then((f) => f.at(-1)?.shown), { timeout: 45_000 }).toBe('app:preview');
+	const seen = (await frames(page)).filter((f) => f.shown !== 'none');
+	expect(seen.map((f) => f.shown).filter((s) => s.endsWith(':edit')), JSON.stringify(seen)).toEqual([]);
+});

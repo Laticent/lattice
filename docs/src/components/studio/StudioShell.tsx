@@ -84,7 +84,7 @@ import { type AgendaAxis, agendaLabel, agendaOptions, agendaValue, parseAgenda }
 import { estimateUsd } from './ai-cost';
 import { ALIGN_HORIZONTAL, ALIGN_VERTICAL, readAlign, writeAlign } from './align-catalog';
 import { AutoIcon, autoHeadLabel } from './auto-mark';
-import { bootPhonePane, type PhonePane, readStartTop, writeStartTop } from './boot-pane';
+import { bootPhonePane, type PhonePane, readPhonePane, readStartTop, writePhonePane, writeStartTop } from './boot-pane';
 import { AUTO_VALUE, autoSelected, type CatalogGroup, CatalogSelect, catalogOptions, withAutoHead } from './CatalogSelect';
 import { CommandPalette } from './CommandPalette';
 import type { ComposeHandle, EmptyState, LayoutRequest, PaneRequest } from './ComposeView';
@@ -1472,7 +1472,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	});
 	// The phone's pane, decided at the first render from the text the tab already holds (boot-pane.ts): an empty deck
 	// opens in Compose, a deck with slides in Preview. The pre-paint seed draws the same pane, so nothing flips.
-	const [mobilePane, setMobilePane] = React.useState<PhonePane>(() => bootPhonePane(deckLoaded(deck.id) ? source : null));
+	// A reload of the same deck returns to the pane the author left (`readPhonePane`; the owner's answer "B").
+	const bootPaneRemembered = React.useRef(readPhonePane(deck.id));
+	const [mobilePane, setMobilePane] = React.useState<PhonePane>(() => bootPaneRemembered.current ?? bootPhonePane(deckLoaded(deck.id) ? source : null));
 	// The slide map: the thumbnail picker, in the slide strip in place of the pills (one picker at a
 	// time, at every width, so the map never takes width beside the slide). Off by default and
 	// remembered; read after hydration so the server and the client agree.
@@ -6127,15 +6129,20 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// A reload onto an empty deck opens it as `newDeck` does: the edit pane on a phone (the start grid lives there), and
 	// the caret in Compose's empty line. Decided once, for the deck the Studio boots on, when its text has loaded: a
 	// deck with slides boots on the slide you left instead (followups 3853-p2). The pane is normally already right from
-	// the first render (`bootPhonePane`); this moves it only for a deck whose text arrived after that render.
+	// the first render (`bootPhonePane`); this moves it only for a deck whose text arrived after that render, and never
+	// over a pane the author left this deck on (`readPhonePane`).
 	const bootDeckSettledRef = React.useRef(false);
 	React.useEffect(() => {
 		if (bootDeckSettledRef.current || !deckLoaded(deck.id)) return;
 		bootDeckSettledRef.current = true;
 		if (!deckEmpty) return;
-		setMobilePane('edit');
+		if (!bootPaneRemembered.current) setMobilePane('edit');
 		focusNewDeckRef.current = true;
 	}, [deck.id, deckEmpty]);
+	// The phone's pane for the deck on screen, for the next reload of it.
+	React.useEffect(() => {
+		if (mobile) writePhonePane(deck.id, mobilePane);
+	}, [mobile, deck.id, mobilePane]);
 	// A deck `newDeck` just made: the caret goes into Compose's empty line once Compose has the empty doc on screen
 	// (`composeEmpty.blank` is Compose's own report, so its view exists). Once per new deck.
 	const composeReportsBlank = composeEmpty?.blank === true;
