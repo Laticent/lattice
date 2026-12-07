@@ -139,7 +139,7 @@ import { RESERVED_COMPONENT_NAMES, RESERVED_THEME_NAMES } from './library/reserv
 import { followBus, type PresentPlace, rowIdOf, useAppliedKey, useFollowRow, useViewKey } from './live/follow-bus';
 import { FOLLOW_GHOST, FollowChip } from './live/follow-ui';
 import { liveColor } from './live/live-model';
-import { liveSourceBridge, practiceAtRender } from './live/live-source-bridge';
+import { liveSourceBridge } from './live/live-source-bridge';
 import { type LiveLook, type LiveRecords, NO_RECORDS } from './live/live-store';
 import { storedLiveName, useLiveSession } from './live/use-live-session';
 import { LoadFailedShell } from './load-failed-shell';
@@ -842,10 +842,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		fillFromConnections();
 		return () => window.removeEventListener(SELECTION_FILLED_EVENT, onFilled);
 	}, []);
+	// Writer-owned: each setPractice call writes this first, and no render copies state into it (live-source-bridge.ts).
 	const practiceRef = React.useRef(practice);
-	const practiceSeen = React.useRef(practice);
-	// A live co-editor's change moves the ref ahead of render; a render without that update keeps it (live-source-bridge.ts).
-	practiceAtRender(practiceRef, practiceSeen, practice);
 	// WHERE THE AUTHOR IS — the slide, its page, the caret — lives in ONE focus hub
 	// (docs/src/lib/fuoco), not in this shell. The editors report their caret to it, the rail, the
 	// keys, swipes and the ‹ › buttons ask it to move, and the preview reports the pages it can

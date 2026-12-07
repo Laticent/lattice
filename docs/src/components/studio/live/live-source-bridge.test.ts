@@ -1,18 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { liveSourceBridge, practiceAtRender } from './live-source-bridge';
+import { liveSourceBridge } from './live-source-bridge';
 
 type Practice = { real: string; slide: number };
 
 /**
- * The shell as React runs it: `setPractice` queues an update, applied at render, where the ref is read from state.
- * `render({ skipQueued: true })` is a render without the queued update, as a sync-lane render runs ahead of it.
+ * The shell as React runs it: `setPractice` queues an update, applied at render. The ref is writer-owned: no render
+ * copies state into it. `render({ skipQueued: true })` is a render without the queued update, as a sync-lane render
+ * runs ahead of it.
  */
 function shell(practice: Practice | null, source = 'shown') {
 	let state = practice;
 	const queued: Array<(p: Practice | null) => Practice | null> = [];
 	const remote: string[] = [];
 	const practiceRef = { current: state };
-	const seen = { current: state };
 	const sourceRef = { current: source };
 	const bridge = liveSourceBridge<Practice>({
 		practice: practiceRef,
@@ -25,13 +25,10 @@ function shell(practice: Practice | null, source = 'shown') {
 	});
 	const render = (o: { skipQueued?: boolean } = {}) => {
 		if (!o.skipQueued) for (const u of queued.splice(0)) state = u(state);
-		practiceAtRender(practiceRef, seen, state);
 		return state;
 	};
-	const setState = (next: Practice | null) => {
-		state = next;
-	};
-	return { bridge, render, remote, setState };
+
+	return { bridge, render, remote };
 }
 
 describe('liveSourceBridge', () => {
@@ -70,13 +67,4 @@ describe('liveSourceBridge', () => {
 		expect(render()?.real).toBe('change');
 	});
 
-	it('the ref still follows practice when it starts or ends', () => {
-		const { bridge, render, setState } = shell(null);
-		setState({ real: 'kept', slide: 0 });
-		render();
-		expect(bridge.currentSource(), 'a practice run that started was missed').toBe('kept');
-		setState(null);
-		render();
-		expect(bridge.currentSource(), 'a practice run that ended was missed').toBe('shown');
-	});
 });

@@ -6,6 +6,10 @@
  * Both refs move AT ONCE, ahead of the render the state change schedules. The controller's Y → Studio mirror compares a
  * change with `currentSource()` to decide whether the Studio needs it; read from a ref that moved only at render, a
  * co-editor's change and its undo inside one render left the Studio holding the change for good (#3896).
+ *
+ * So `practice.current` is WRITER-OWNED, as `source.current` is: every `setPractice` call writes it first, and the shell
+ * never copies state into it at render. A render that ran without this bridge's queued update (a keystroke's sync-lane
+ * render, say) would otherwise roll the kept-aside text back past a change already written here.
  */
 export function liveSourceBridge<P extends { real: string }>(o: {
 	practice: { current: P | null };
@@ -27,13 +31,3 @@ export function liveSourceBridge<P extends { real: string }>(o: {
 	};
 }
 
-/**
- * The shell's render-time read of `practice` into its ref. It takes the state only when the state CHANGED since the last
- * render. A render can run without the bridge's queued `setPractice` (a keystroke's sync-lane render, say); taking that
- * render's older state would roll the kept-aside text back past a change `setSource` already wrote to the ref.
- */
-export function practiceAtRender<P>(ref: { current: P | null }, seen: { current: P | null }, state: P | null): void {
-	if (seen.current === state) return;
-	seen.current = state;
-	ref.current = state;
-}
