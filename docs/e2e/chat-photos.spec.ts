@@ -146,12 +146,16 @@ test('a photo picked before the model module loads is judged by the model, not b
 		release = r;
 	});
 	// Dev serves `mastro-model.js`; the e2e build serves a hashed chunk, `mastro-model.<hash>.js`.
+	let requested = 0;
 	await page.route(/\/mastro-model[^/]*\.js/, async (route) => {
+		requested++;
 		await held;
 		await route.continue();
 	});
 	await gotoStudio(page);
 	await openChatAtWidth(page, 1440);
+	// The hold took: the module was asked for and is still held when the photo is picked.
+	await expect.poll(() => requested, { message: 'the model chunk was never requested, so nothing was held' }).toBeGreaterThan(0);
 	await pickPhoto(page);
 	release();
 	await expect(page.getByText(/can't read photos/)).toBeVisible({ timeout: 20_000 });

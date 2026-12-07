@@ -29,7 +29,7 @@ import { addChatPhotos, addChatVideo, discardChatVideo, MAX_CHAT_PHOTOS, photoDa
 import { THINKING } from './chat-status';
 import { chatLoaded, hydrateChat } from './chat-store';
 import { holdWarmUps } from './first-slide';
-import { applyProposedEditsChecked, type ChatGrounding, type ChatReadiness, type ChatTurn, chatComplete, currentGeneration, listStudioModels, useMastroStatus } from './mastro';
+import { applyProposedEditsChecked, type ChatGrounding, type ChatReadiness, type ChatTurn, chatComplete, currentGeneration, currentStudioModel, listStudioModels, useMastroStatus } from './mastro';
 import { classifyMedia, LIBRARY_MEDIA_ACCEPT } from './media-import';
 import type { MediaRecord } from './media-store';
 import { refreshAssetUrls, setActiveAssetDeck } from './media-urls';
@@ -871,17 +871,20 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 	 * question. Resolves which of the two kinds may go; the same rule for a file from the device and one from the Library.
 	 */
 	const mediaGate = async (wantImages: boolean, wantClips: boolean): Promise<{ images: boolean; clips: boolean }> => {
-		// The painted status reads 'floor' until the model module has loaded; a photo picked in that window asks the
-		// module, so a connected cloud model is not told to connect one.
-		if (status.generation !== 'openrouter' && (await currentGeneration()) !== 'openrouter') {
+		// The painted status reads 'floor', and the stored model id or none, until the model module has loaded; a photo
+		// picked in that window asks the module for both, so a connected cloud model is not told to connect one and is
+		// judged by the model that will answer (the default when none is stored).
+		const painted = status.generation === 'openrouter';
+		if (!painted && (await currentGeneration()) !== 'openrouter') {
 			notify('Photos and video need a cloud model that can see — connect one in Workspace → AI.');
 			return { images: false, clips: false };
 		}
+		const modelId = painted ? status.modelId : ((await currentStudioModel()) ?? status.modelId);
 		let images = wantImages;
 		let clips = wantClips;
 		try {
 			if (images || clips) {
-				const known = (await listStudioModels()).find((m) => m.id === status.modelId);
+				const known = (await listStudioModels()).find((m) => m.id === modelId);
 				if (images && known && known.vision === false) {
 					notify(`${known.name || 'This model'} can't read photos — pick one marked "vision" in the model menu.`);
 					images = false;
