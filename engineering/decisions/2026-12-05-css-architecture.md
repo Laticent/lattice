@@ -563,8 +563,13 @@ data-viz gallery, at mark edges, with no black mark. `css-gate` prints the prope
   are the line's exit debt, not a second setter.
 - **The HTML player's size** (red team): its dual-mode pass fans each placing rule into about 30 dark variants, +23 KB
   on the data-viz gallery player (2,573,771 → 2,597,118 bytes). Measure it per kind and keep it bounded.
-- **A dense-mark stress fixture** (about 2,000 marks) for the speed A/B, since this run's control band (±13%) cannot
-  resolve a regression.
+- ~~**A dense-mark stress fixture** (about 2,000 marks) for the speed A/B, since this run's control band (±13%) cannot
+  resolve a regression.~~ Done (S4): `test/fixtures/dense-marks.md`, 190 slides and 2,540 placed marks (row and
+  diverging bars, donuts, journeys, across pigment, etch and tone). `css-render-bench --html --clock thread --runs 25`,
+  `f13cbd7a5` against S4, two copies of each side, round-robin: the two S4 copies disagree with each other by about
+  10% (layout +8.4% and −1.1%, recalc +1.2% and +11.7% against the base), so the band on this deck is about ±10%,
+  and S4 shows no change above it. Parse is flat (7.1 to 7.3 ms; the pruned sheet keeps 246 rules against 245). S4
+  claims no speed win: it is a correctness and upkeep slice, and not slower within what this machine resolves.
 - **The line's exit** names the `!important` that exists only to beat a finish outside chart-family:
   `lib/base/base.focus.css` (#2905), `themes/a11y-base`, `lib/base/base.print-textures.css`.
 
