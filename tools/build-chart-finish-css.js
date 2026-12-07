@@ -588,6 +588,12 @@ const ALL = CHART_FINISHES;
 const PLACED = ['wedge', 'bar-mark'];
 /** The placed RAMP marks: a diverging bar paints its step through bar.styles.css's placing rule. */
 const PLACED_RAMP = ['bar-mark--div'];
+/**
+ * The placed marks that CARRY TEXT (an HTML mark painted with `background`): the journey actor disc paints through
+ * journey.styles.css's placing rule. Its slot values are set only behind the relative-color @supports, the guard its
+ * ink needs, so an engine that cannot pick the ink never sets them and the disc keeps its shipped paint and initial.
+ */
+const PLACED_TEXT = ['journey-actor-dot'];
 // Etch and tone move a ramp's text band, a heatmap value and a hub-spoke icon; pigment is the member's own span there.
 const MOVERS = ALL.filter((n) => n !== 'pigment');
 
@@ -661,9 +667,11 @@ function build({ mergeGuards = true } = {}) {
   }
 
   w('\n/* HUE on a mark that CARRIES TEXT — the quieter level its text was measured against. */');
+  // A placed text mark is not listed: its member's placing rule reads the slot values below.
+  const forcedText = (paint) => bears[paint].filter((c) => !PLACED_TEXT.includes(c));
   for (const paint of ['fill', 'bg']) {
-    if (!bears[paint].length) continue;
-    const cls = `:is(${bears[paint].map(bearSel).join(', ')})`;
+    if (!forcedText(paint).length) continue;
+    const cls = `:is(${forcedText(paint).map(bearSel).join(', ')})`;
     // An HTML mark's own text was colored for the full-strength body (the journey actor
     // initial is white), so it takes the ink its own body clears. TEXT WAITS: no fixed ink
     // clears every theme (--text-body read 3.54:1 on concrete's status pill, --text-heading
@@ -673,6 +681,19 @@ function build({ mergeGuards = true } = {}) {
     const sel = `${cls}${SLOT_SEL}[data-encodes="hue"][data-paint="${paint}"]`;
     const text = paint === 'bg' ? [`color: ${tv(T.ink)}`] : [];
     w(supports(rule(ALL, sel, [...paintShared(paint, MARK_TEXT, 'var(--finish-mark-edge)', T.edgeText), ...text])));
+  }
+  // A PLACED text mark takes the same values as slots, no `!important`: the light and dark halves stay apart, because
+  // the player's dual-mode pass hoists a light-dark() held in a custom property to :root; the member's placing rule
+  // writes the light-dark(). Tone re-points the two inks below, as it does the forced rule's.
+  w('\n/* PLACED TEXT MARKS — slot values only, behind relative color; the member\'s placing rule paints. */');
+  for (const c of PLACED_TEXT) {
+    w(supports(rule(ALL, `.${c}${SLOT_SEL}[data-encodes="hue"][data-paint="bg"]`, [
+      '--finish-text-light-fill: var(--finish-mark-text-l)',
+      '--finish-text-dark-fill: var(--finish-mark-text-d)',
+      `--finish-text-ring: inset 0 0 0 ${tEdge(T.edgeText)} var(--finish-mark-edge)`,
+      `--finish-text-light-ink: ${tv(T.ink)}`,
+      `--finish-text-dark-ink: ${tv(T.ink)}`,
+    ], false)));
   }
 
   // ── STATUS — a meaning, so it keeps its own hue under every finish ───────
@@ -958,7 +979,14 @@ function build({ mergeGuards = true } = {}) {
       // a tower, a matrix grid and a pie. Its text picks black or white from its OWN body (inkOn clears 4.58:1 on any
       // body), instead of one fixed ink curated for a pale ladder.
       const pickInk = `light-dark(${inkOn('var(--finish-mark-text-l)')}, ${inkOn('var(--finish-mark-text-d)')})`;
-      if (bears.bg.length) w(supports(rule(name, `:is(${bears.bg.map(bearSel).join(', ')})${SLOT_SEL}[data-encodes="hue"][data-paint="bg"]`, [`color: ${pickInk}`])));
+      if (forcedText('bg').length) w(supports(rule(name, `:is(${forcedText('bg').map(bearSel).join(', ')})${SLOT_SEL}[data-encodes="hue"][data-paint="bg"]`, [`color: ${pickInk}`])));
+      // The placed text mark takes the same pick as its two ink slots, a half for each mode.
+      for (const c of PLACED_TEXT) {
+        w(supports(rule(name, `.${c}${SLOT_SEL}[data-encodes="hue"][data-paint="bg"]`, [
+          `--finish-text-light-ink: ${inkOn('var(--finish-mark-text-l)')}`,
+          `--finish-text-dark-ink: ${inkOn('var(--finish-mark-text-d)')}`,
+        ], false)));
+      }
       // A real property, not the member's `--tower-ink` custom property: the player's dual-mode pass hoists a light-dark() in a custom property to :root.
       w(supports(rule(name, `.tower-share-value${HUE_SEL}`, [`fill: ${pickInk}`])));
       // A MATRIX GRID under tone. Each row is a category and the member colors the row's label and its empty cells'
@@ -1328,4 +1356,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { build, PLACED, PLACED_RAMP, mergeGuardRuns, F, STEP_TABLE, DIV_STEP_TABLE, RAMP_TEXT_INK, ETCH_BODY_INK_D, TONE_SOURCES, KANBAN_CODE_CAP, TONE, TONE_D, TONE_TEXT, TONE_TEXT_D, TONE_STATUS, STATUS_MARKS, KEY_FOLLOWS, STROKE_MEMBERS };
+module.exports = { build, PLACED, PLACED_RAMP, PLACED_TEXT, mergeGuardRuns, F, STEP_TABLE, DIV_STEP_TABLE, RAMP_TEXT_INK, ETCH_BODY_INK_D, TONE_SOURCES, KANBAN_CODE_CAP, TONE, TONE_D, TONE_TEXT, TONE_TEXT_D, TONE_STATUS, STATUS_MARKS, KEY_FOLLOWS, STROKE_MEMBERS };

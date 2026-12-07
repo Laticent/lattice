@@ -541,10 +541,20 @@ data-viz gallery, at mark edges, with no black mark. `css-gate` prints the prope
   from 558 to 513. `css-gate` against f13cbd7a5 reads 0 differences in computed style and pixels, screen and print, on
   `examples/diverging-marks.md`, `examples/theme-1-0-ramps.md` and a probe of single and grouped diverging bars under
   every finish.
-- **One HTML mark that carries text**, painted with `background` (a gantt or state-chart status), because the HUE fill
-  rule holds only 12 of the 558; RAMP 156, STATUS 91 and the finish-only sections 267 are the real work.
-- **Keep the `@supports` guard for text levels** (inversion): THE SLOT writes values outside `@supports`; a text-bearing
-  kind's placing rule must not read them on an engine without relative color. Render once with relative color removed.
+- **One HTML mark that carries text**: **done**, the journey actor disc (`PLACED_TEXT`). The finish sets five slot
+  values on it, no `!important`: a light and a dark body (`--finish-text-light-fill`, `--finish-text-dark-fill`), its
+  ring (`--finish-text-ring`), and a light and a dark initial (`--finish-text-light-ink`, `--finish-text-dark-ink`;
+  tone sets its relative-color pick in the two halves, so no custom property holds a `light-dark()` for the player to
+  hoist). The member's placing rule writes the `light-dark()`, after a plain line for an engine without it. It cuts no
+  `!important`: the forced text rule still serves seven other classes. The count work is still RAMP 156, STATUS 91
+  and the finish-only sections 267.
+- **Keep the `@supports` guard for text levels** (inversion): **held.** The disc's slots are set only inside the
+  relative-color `@supports`, so an engine that fails it sets none and the disc keeps its shipped body and initial.
+  Measured by switching the guard off in the generator on both sides (`SUPPORTS`; editing the generated sheet alone is
+  undone by the build): main and the branch both paint the disc its `--actor-color` with a white initial and no ring
+  under every finish, and `css-gate` reads 0 differences. With the guard on, both wear each finish's paint, and
+  `css-gate` reads 0 differences in light and dark, screen and print, pixels included, on a probe of plain and
+  swimlane journeys under every finish and on `examples/callouts-journey-risk.md`.
 - **A one-setter test**: **done**, `test/unit/components/chart-finish-placed.test.js`, until §6's slot check lands. The
   finish sheet sets only custom properties on a placed mark; every class-free fill rule keyed to an encoding a placed
   mark carries excludes it; each placed mark has one member rule that sets `fill`. Stroke width stays layered on

@@ -123,6 +123,29 @@ describe('seam gate: the ratchet over every stylesheet', () => {
     assert.deepEqual(two[0].finish.map((f) => f.finishes), [['etch'], ['tone']]);
   });
 
+  test('a placed mark reading a finish slot (css-architecture §4.1): scored on its fallback ink, the slot setter named, the slot scored', () => {
+    // The shape S4 placed: the finish sets light and dark text-ink slots behind the guard; the dot's one rule reads them.
+    const finish = `@supports (color: red) { section:is(.chart-finish-pigment, .chart-finish-tone) :where(.journey-actor-dot:is([data-hue="1"])[data-encodes="hue"][data-paint="bg"]) {
+      --finish-text-light-ink: var(--chart-on-mark); --finish-text-dark-ink: color-mix(in oklab, var(--text-heading) 50%, white); } }`;
+    const both = (css, f = finish) => seam.census({ sheets: ['finish.css', 'mark.css'], read: (n) => (n === 'finish.css' ? f : css) });
+    const mark = (css, f) => both(css, f).filter((r) => r.file === 'mark.css');
+    const dotCss = `.journey-actor-dot { background: var(--actor-color); color: var(--on-cat-edge);
+      color: light-dark(var(--finish-text-light-ink, var(--on-cat-edge)), var(--finish-text-dark-ink, var(--on-cat-edge))); /* seam: ground cat-{n}-edge */ }`;
+    const dot = mark(dotCss);
+    // Both declarations (the plain fallback and the light-dark() pair) score the fallback ink, and both name the setter.
+    assert.ok(dot.length === 24 && dot.every((r) => r.cls === 'ok'), classes(dot).join('\n'));
+    assert.ok(dot.every((r) => r.finish?.length === 1 && r.finish[0].when === '@supports (color: red)'), JSON.stringify(dot[0].finish));
+    // The slot's own value is scored in the finish sheet, as a forced `color` was: neither ink is lost from the gate.
+    const slots = both(dotCss).filter((r) => r.file === 'finish.css').map((r) => `${r.prop} ${r.cls}`).sort();
+    assert.deepEqual(slots, ['--finish-text-dark-ink derived-ink', '--finish-text-light-ink unpromised-ink']);
+    // Only a finish slot reduces: an ordinary light-dark() stays derived, and so does one with a single slot arm.
+    assert.equal(classify('.v { color: light-dark(var(--text-body), var(--text-heading)); }')[0].cls, 'derived-ink');
+    assert.equal(classify('.v { color: light-dark(var(--finish-text-light-ink, var(--text-body)), var(--text-heading)); }')[0].cls, 'derived-ink');
+    // A slot the mark does not read, or a non-ink slot, names no setter.
+    assert.equal(mark('.journey-actor-dot { color: var(--on-cat-edge); /* seam: ground cat-{n}-edge */ }')[0].finish, undefined);
+    assert.equal(mark(dotCss, finish.replaceAll('-ink:', '-fill:'))[0].finish, undefined);
+  });
+
   test('a finish rule with no condition at all overrides the row in every browser: the row is finish-overridden, never a violation', () => {
     const all = 'section:is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone) :where(.tick), figure:is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone) :where(.tick) { fill: var(--text-heading) !important; }';
     const mark = (css, f = all) => seam.census({ sheets: ['finish.css', 'mark.css'], read: (n) => (n === 'finish.css' ? f : css) })

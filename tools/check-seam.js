@@ -59,6 +59,11 @@
  * entry per covering finish rule: where it is, the at-rule it sits under, the finishes it names, and the
  * attributes a mark must carry for it to land (`[data-hue="1"]`, which JS stamps only on some marks).
  * A rule whose attribute values contradict the row's is not listed; finish rules are not annotated.
+ * A placed mark (css-architecture §4.1) is reached the other way round: the finish sets a text-ink slot
+ * (`--finish-text-light-ink`, no `!important`) and the mark's one rule reads it,
+ * `light-dark(var(--finish-text-light-ink, <ink>), var(--finish-text-dark-ink, <ink>))`. The row is scored
+ * on the fallback ink, a finish rule that sets a slot the row reads covers it like a forced `color`, and
+ * the slot's own value is scored in the finish sheet. Any other light-dark() is still derived-ink.
  *   finish-overridden  a finish rule covers the row with no condition at all: it names every finish, sits
  *                      under no at-rule, scopes both section and figure with a plain descendant combinator,
  *                      and its subject is bare tags and classes; the row is under no at-rule and on no
@@ -100,6 +105,10 @@ const GRAPHIC_CLASS = /^(?:[\w-]+-)?(?:icon|spark|swatch|svg)$/i;
 /** SVG shape elements: a `fill` on one is a graphic, whatever its class is called. */
 const SHAPE_ELEMENT = /^(?:rect|circle|ellipse|line|polyline|polygon|path|use|image|g)$/i;
 const MAX_DEPTH = 8;
+/** A chart-finish slot a member rule reads and only a finish rule sets: `--finish-text-light-ink`, `--finish-mark-fill`. */
+const FINISH_SLOT = /^finish-/;
+/** A finish slot that carries a text ink, scored in the finish sheet like `color`. */
+const FINISH_TEXT_INK = /^--finish-text-[\w-]*-ink$/;
 /** A chart finish's scope class, `.chart-finish-<name>`; the names are captured. */
 const FINISH_CLASS = /\.chart-finish-([\w-]+)/g;
 /** Every chart finish; a finish rule naming all of them applies on every slide. */
@@ -156,6 +165,23 @@ function varFallback(value) {
   const comma = v.indexOf(',');
   if (!soleVar(v) || comma < 0) return null;
   return v.slice(comma + 1, -1).trim() || null;
+}
+
+/** `light-dark(a, b)` as the WHOLE value → [a, b]; anything else → null. */
+function lightDarkArms(value) {
+  const v = value.trim();
+  if (!/^light-dark\(/i.test(v) || !v.endsWith(')')) return null;
+  const body = v.slice(v.indexOf('(') + 1, -1);
+  let depth = 0;
+  for (let i = 0; i < body.length; i++) {
+    if (body[i] === '(') depth++;
+    else if (body[i] === ')' && --depth < 0) return null;
+    else if (body[i] === ',' && depth === 0) {
+      const rest = body.slice(i + 1);
+      return rest.split('').reduce((d, c) => (d < 0 ? d : d + (c === '(') - (c === ')')), 0) === 0 ? [body.slice(0, i).trim(), rest.trim()] : null;
+    }
+  }
+  return null;
 }
 
 /** `var(--a)` or `var(--a, fallback)` as the WHOLE value → 'a'; anything else → null. */
@@ -315,9 +341,26 @@ const isGlobal = (name, aliases, contract) => contract.inks.has(name) || contrac
 function reduce(value, locals, aliases, contract, depth = 0) {
   const v = value.replace(/\s*!important\s*$/i, '').trim();
   if (KEYWORD_INK.test(v)) return { kind: 'keyword' };
+  // `light-dark(var(--finish-…, a), var(--finish-…, b))`: a member's placing rule reading a finish's light and
+  // dark slots (css-architecture §4.1). Without a finish both slots are unset and the fallbacks paint, one per
+  // scheme, so the rule reads both. Any other light-dark() stays derived (the header's derived-ink).
+  const arms = lightDarkArms(v);
+  if (arms && arms.every((a) => FINISH_SLOT.test(soleVar(a) || '') && varFallback(a))) {
+    const [l, d] = arms.map((a) => reduce(a, locals, aliases, contract, depth + 1));
+    if (l.kind !== 'token') return l;
+    if (d.kind !== 'token') return d;
+    return { kind: 'token', tokens: [...new Set([...l.tokens, ...d.tokens])].sort() };
+  }
   const name = soleVar(v);
   if (!name) return /var\(/.test(v) ? { kind: 'derived', detail: v } : { kind: 'literal', detail: v };
   if (depth > MAX_DEPTH) return { kind: 'local', detail: `--${name} (cycle)` };
+  // A chart-finish slot (`var(--finish-…, fallback)`, css-architecture §4.1): only a finish rule sets it, so
+  // without one the fallback paints. The row is scored on the fallback; the finish rules that set the slot
+  // annotate it (finishOverrides), and the slot's own value is scored in the finish sheet.
+  const fallbackOf = varFallback(v);
+  if (FINISH_SLOT.test(name) && fallbackOf && !locals.has(name) && !isGlobal(name, aliases, contract)) {
+    return reduce(fallbackOf, locals, aliases, contract, depth + 1);
+  }
   // `var(--x, fallback)`. A global token (the contract's, or one a theme or lib/base defines on :root) is
   // always set, so its fallback never paints. A sheet-local token may be unset where the rule matches, so
   // the rule may read either.
@@ -436,7 +479,12 @@ function finishOverrides(css, file) {
   postcss.parse(css, { from: file }).walkRules((rule) => {
     if (inKeyframes(rule)) return;
     const props = new Set();
-    rule.each((d) => { if (d.type === 'decl' && d.important && ['color', '-webkit-text-fill-color', 'fill'].includes(d.prop)) props.add(d.prop); });
+    // A forced ink, or a text-ink slot the member's placing rule reads (no `!important`: §4.1's slot model).
+    rule.each((d) => {
+      if (d.type !== 'decl') return;
+      if (d.important && ['color', '-webkit-text-fill-color', 'fill'].includes(d.prop)) props.add(d.prop);
+      if (FINISH_TEXT_INK.test(d.prop)) props.add(d.prop);
+    });
     if (!props.size) return;
     const finishes = new Set();
     const reach = [];
@@ -545,13 +593,28 @@ function classifySheet(css, file, { aliases, contract, textClasses, overrides = 
     const rid = ++ruleSeq;
     // A finish rule is not annotated by another: two finishes never paint the same slide's mark in turn.
     const isFinish = [...selector.matchAll(FINISH_CLASS)].length > 0;
+    // A row is covered by a finish rule that forces its property, or that sets a text-ink slot its value reads.
+    // The slots are read per property across the rule: `color: var(--on-cat-edge); color: light-dark(var(--finish-…))`
+    // is one ink with a fallback for a browser without light-dark(), and the finish covers both.
+    const slotsOf = new Map();
+    rule.each((d) => {
+      if (d.type !== 'decl') return;
+      for (const m of d.value.matchAll(/var\(\s*(--finish-[\w-]+)/g)) if (FINISH_TEXT_INK.test(m[1])) slotsOf.set(d.prop, [...(slotsOf.get(d.prop) || []), m[1]]);
+    });
     const finishOf = (prop) => {
-      const hits = isFinish ? [] : finishCovering(selector, prop, overrides);
-      return hits.length ? { finish: hits } : {};
+      if (isFinish) return {};
+      const slots = slotsOf.get(prop) || [];
+      const hits = [prop, ...new Set(slots)].flatMap((p) => finishCovering(selector, p, overrides));
+      const seen = new Set();
+      const key = (h) => `${h.at}|${h.when}|${h.finishes}|${h.needs}`;
+      const uniq = hits.filter((h) => !seen.has(key(h)) && seen.add(key(h)));
+      return uniq.length ? { finish: uniq } : {};
     };
     rule.each((d) => {
       if (d.type !== 'decl') return;
-      const isColor = d.prop === 'color' || d.prop === '-webkit-text-fill-color';
+      // A finish's text-ink slot is the ink its mark's placing rule paints: scored here, as `color` was when the
+      // finish forced it.
+      const isColor = d.prop === 'color' || d.prop === '-webkit-text-fill-color' || (isFinish && FINISH_TEXT_INK.test(d.prop));
       if (isColor ? colorIsGraphic(selector) : !(d.prop === 'fill' && fillIsText(selector, textClasses))) return;
       const ink = reduce(d.value, locals, aliases, contract);
       if (ink.kind === 'keyword') return;
