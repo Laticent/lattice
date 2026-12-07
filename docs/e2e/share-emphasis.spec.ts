@@ -87,20 +87,20 @@ test('the Captions (.vtt) download carries the emphasis hold', async ({ page }) 
 
 /**
  * Every breath the exported player will hold, in play order: the gap after each cue, and after a
- * slide's last cue its `tailMs`. Read from the deck's timing track — the packed LTT the player
+ * slide's last cue its `tail`. Read from the deck's timing track — the packed LTT the player
  * plays from since LTT step 2 (spec/LTT-1.0.md §Encodings) — where a packed cue is
- * `[display, startMs, durationMs, charOffset, words, extra?]`.
+ * `[display, start, end − start, charOffset, words, extra?]`.
  */
 function gapsOf(html: string): number[] {
 	const block = /<script type="application\/lattice\+ltt"[^>]*>([\s\S]*?)<\/script>/.exec(html);
 	if (!block) return [];
-	const ltt = JSON.parse(block[1]) as { segments: { track?: [number, [string, number, number, ...unknown[]][]]; tailMs?: number }[] };
+	const ltt = JSON.parse(block[1]) as { segments: { track?: [number, [string, number, number, ...unknown[]][]]; tail?: number }[] };
 	const out: number[] = [];
 	for (const seg of ltt.segments) {
 		if (!seg.track) continue;
 		const cues = seg.track[1];
 		cues.forEach((c, k) => {
-			out.push(k < cues.length - 1 ? cues[k + 1][1] - (c[1] + c[2]) : (seg.tailMs ?? 0));
+			out.push(k < cues.length - 1 ? cues[k + 1][1] - (c[1] + c[2]) : (seg.tail ?? 0));
 		});
 	}
 	return out;
@@ -116,7 +116,7 @@ test('the Webpage (.html) player bakes the emphasis hold into its gaps', async (
 });
 
 
-// A CODA's hold lands HERE and nowhere else. The .vtt is derived from durationMs — the last cue's
+// A CODA's hold lands HERE and nowhere else. The .vtt is derived from `duration` — the last cue's
 // END — so it cannot carry silence after the final line, and checking it is what got this feature
 // deleted once. The player holds the gap on every cue including the last, on purpose. Same deck
 // twice, differing only by whether the closing quote is present.

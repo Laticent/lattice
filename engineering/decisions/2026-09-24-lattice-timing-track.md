@@ -106,10 +106,14 @@ shape a view of it.**
 
 ### 4.1 An example — one stretch of a tour, and one slide of a deck
 
+The example uses LTT 1.0's names (2026-12-06, #3878): a file names its time `unit`, and the time
+fields carry no unit in their names. The prose below keeps the `…Ms` names this note was written with.
+
 ```jsonc
 {
   "format": "ltt",
   "version": "1.0",
+  "unit": "ms",                    // every time below is in this unit: ms, us or ns; ms when absent
 
   // What this file was built from, as a whole.
   "source": { "kind": "tour", "id": "board-demo" },
@@ -140,16 +144,16 @@ shape a view of it.**
       "basis": "estimate",         // "estimate" | "measured" | "legacy" — how far to trust the track
 
       // CORE (Cadenza). Required on "slide" and "stretch". Exactly a CaptionTrack.
-      // Times are ms from the start of this segment.
+      // Times are in the file's `unit` (ms by default) from the start of this segment.
       "track": {
-        "durationMs": 3120,
+        "duration": 3120,
         "cues": [{
           "display": "Now click Publish to send it to the board.",
-          "startMs": 0, "endMs": 3120, "charOffset": 0,
+          "start": 0, "end": 3120, "charOffset": 0,
           "words": [
-            { "display": "Now",     "spoken": "Now",     "startMs": 0,   "endMs": 240,  "charOffset": 0 },
-            { "display": "click",   "spoken": "click",   "startMs": 240, "endMs": 520,  "charOffset": 4 },
-            { "display": "Publish", "spoken": "Publish", "startMs": 520, "endMs": 1010, "charOffset": 10, "weight": 1.3 }
+            { "display": "Now",     "spoken": "Now",     "start": 0,   "end": 240,  "charOffset": 0 },
+            { "display": "click",   "spoken": "click",   "start": 240, "end": 520,  "charOffset": 4 },
+            { "display": "Publish", "spoken": "Publish", "start": 520, "end": 1010, "charOffset": 10, "weight": 1.3 }
             // … six more words, the last ending at 3120
           ]
         }]
@@ -160,8 +164,8 @@ shape a view of it.**
         "src": "audio/s3.mp3",
         "clip": "sha256:b71d…",    // content hash of the clip bytes
         "voice": { "model": "hexgrad/kokoro-82m", "voice": "af_heart", "speed": 1.0 },
-        "measuredMs": 3340,
-        "leadMs": 46
+        "measured": 3340,
+        "lead": 46
       },
 
       // ACTIONS (Vetrina). Optional. Anchored to a word, never to a time.
@@ -173,7 +177,7 @@ shape a view of it.**
     // In a deck, every slide after the first waits one hold when it ARRIVES (§4.3).
     // A narrated slide carries its hold before its track; a slide with no
     // narration is a "hold" segment: the arrival hold and nothing else.
-    { "id": "d7", "kind": "hold", "at": { "slide": 7 }, "holdMs": 1400 }
+    { "id": "d7", "kind": "hold", "at": { "slide": 7 }, "hold": 1400 }
   ]
 }
 ```

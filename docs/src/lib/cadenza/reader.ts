@@ -53,7 +53,7 @@ export function makeReader(opts: ReaderOptions): Reader {
         last = active;
         opts.onWord?.(active);
       }
-      const total = cursor.track().durationMs;
+      const total = cursor.track().duration;
       if (!ended && total > 0 && nowMs >= total) {
         ended = true;
         opts.onEnd?.();
@@ -70,7 +70,7 @@ export function makeReader(opts: ReaderOptions): Reader {
     },
 
     durationMs() {
-      return cursor.track().durationMs;
+      return cursor.track().duration;
     },
 
     trackNow() {

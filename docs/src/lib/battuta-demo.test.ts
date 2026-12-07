@@ -31,15 +31,15 @@ describe('the LTT demo model', () => {
 		const ltt = await buildDeck(SAMPLE_SLIDES);
 		expect(validateLtt(ltt)).toEqual([]);
 		expect(ltt.segments.map((s) => s.kind)).toEqual(['slide', 'slide', 'slide']);
-		expect(ltt.segments.map((s) => ('holdMs' in s ? s.holdMs : -1))).toEqual([0, 1400, 1400]);
+		expect(ltt.segments.map((s) => ('hold' in s ? s.hold : -1))).toEqual([0, 1400, 1400]);
 		expect(unpack(pack(ltt))).toEqual(ltt);
 	});
 
 	it('writes a silent slide as a hold, and a slower pace lengthens the file', async () => {
 		const ltt = await buildDeck(['One line.', '   ', 'Two lines. Here.']);
-		expect(ltt.segments[1]).toEqual({ id: 'd2', kind: 'hold', at: { slide: 2 }, holdMs: 1400 });
-		const brisk = timeline(await buildDeck(SAMPLE_SLIDES, 'brisk')).durationMs;
-		const deliberate = timeline(await buildDeck(SAMPLE_SLIDES, 'deliberate')).durationMs;
+		expect(ltt.segments[1]).toEqual({ id: 'd2', kind: 'hold', at: { slide: 2 }, hold: 1400 });
+		const brisk = timeline(await buildDeck(SAMPLE_SLIDES, 'brisk')).duration;
+		const deliberate = timeline(await buildDeck(SAMPLE_SLIDES, 'deliberate')).duration;
 		expect(deliberate).toBeGreaterThan(brisk);
 	});
 
@@ -60,10 +60,10 @@ describe('the LTT demo model', () => {
 		const line = timeline(ltt);
 		expect(momentAt(ltt, 0)).toMatchObject({ slide: 1, phase: 'cue', cueIndex: 0, wordIndex: 0 });
 		const s2 = line.segments[1];
-		expect(momentAt(ltt, s2.startMs + 10)).toMatchObject({ slide: 2, phase: 'hold', wordIndex: -1 });
-		const mid = s2.startMs + 1400 + 50;
+		expect(momentAt(ltt, s2.start + 10)).toMatchObject({ slide: 2, phase: 'hold', wordIndex: -1 });
+		const mid = s2.start + 1400 + 50;
 		expect(momentAt(ltt, mid)).toMatchObject({ slide: 2, phase: positionAt(ltt.segments[1], 1450).phase });
-		expect(momentAt(ltt, line.durationMs + 999)).toMatchObject({ slide: 3, phase: 'end' });
+		expect(momentAt(ltt, line.duration + 999)).toMatchObject({ slide: 3, phase: 'end' });
 	});
 
 	it('formats a clock', () => {

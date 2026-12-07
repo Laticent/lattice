@@ -20,6 +20,13 @@
  *      a tool result is not the owner, and a subagent's own merge call is refused.
  *   5. Stops: a later "don't merge #N", "hold #N", "stop", "not yet", "stop all merges (except #N)",
  *      "don't merge them" takes back the approvals before it (`revocations`). A new word approves again.
+ * Workflow 1.0 (owner, 2026-12-06):
+ *   6. A hedge, a delay or a report approves nothing ("maybe merge #N", "merge #N later", "merge #N jk",
+ *      "the merge #N failed").
+ *   7. `afk` is a standing "merge all very high" until `back`, a full stop or 12 hours: a PR arms through
+ *      arm-batch when its newest 🚦 card passes tools/merge-eligible.mjs's card rules: the owner's account,
+ *      unedited, VERY HIGH, MERGE, graded by a checker, naming the current head (`afkSince`, `afkCardReason`).
+ *   8. `revert #N` lets `node tools/revert.mjs N --arm` run, and nothing else.
  * Below VERY HIGH, the session asks once whether to merge anyway or raise it; that is a workflow
  * step (engineering/workflow/merging.md §Merging), not this file's.
  *
@@ -46,6 +53,8 @@ import { fileURLToPath } from 'node:url';
 const PR = String.raw`#?\d{3,}(?![\d-])`;
 /** The verbs that approve: merge (and the typo `merger`), ship, land. */
 const VERB = String.raw`\b(?:merg(?:er?)?|ship|land)\b`;
+/** `revert #N`: the owner's word to undo a merged PR (owner, 2026-12-06, Workflow 1.0). */
+export const REVERT_WORD = new RegExp(String.raw`\brevert(?:\s*:)?\s*(?:PRs?\s*)?(${PR}(?:(?:\s*,\s*|\s+and\s+|\s*&\s*|\s+)${PR})*)`, 'gi');
 const MERGE_WORD = new RegExp(String.raw`${VERB}(?:\s*:)?\s*(?:PRs?\s*)?(${PR}(?:(?:\s*,\s*|\s+and\s+|\s*&\s*|\s+)${PR})*)`, 'gi');
 /**
  * Words that hold a `merge #N` when they come before it in the same sentence: a negation or a stop
@@ -55,6 +64,23 @@ const MERGE_WORD = new RegExp(String.raw`${VERB}(?:\s*:)?\s*(?:PRs?\s*)?(${PR}(?
 const HOLD_BEFORE = /\b(?:do\s*n[o']?t|don'?t|dont|not|no|never|stop|hold|cancel|wait|can'?t|cannot|won'?t|wouldn'?t|shouldn'?t|mustn'?t|if|once|after|before|until|when|unless)\b/i;
 /** A condition after it in the same sentence: "merge #N once CI is green" waits for something. */
 const HOLD_AFTER = /\b(?:if|once|after|before|until|when|unless)\b/i;
+/**
+ * A delay or a maybe in the same clause after it (owner, 2026-12-06, Workflow 1.0): "merge #N later",
+ * "merge #N tomorrow", "merge #N maybe", "merge #N jk". Only up to the next comma or dash, so "merge #N,
+ * it fixes the broken export" still approves. A stop later in the message is not a hedge: the 2026-12-05
+ * rule keeps it a stop that takes back only what it names.
+ */
+const HEDGE_AFTER = /\b(?:later|tomorrow|tonight|next\s+(?:week|month|time)|eventually|someday|maybe|probably|perhaps|hmm+|jk|kidding)\b/i;
+/** A maybe in the same clause before it: "maybe merge #N", "I'd merge #N", "the bot said merge #N". */
+const HEDGE_BEFORE = /\b(?:maybe|probably|perhaps|could|would|might|i'?d|we'?d|said|says)\b/i;
+/** The clause around the word: text after the last comma or dash before it, or up to the first one after it. */
+const CLAUSE_BREAK = /[,;:\u2013\u2014]|\s-\s/;
+const clauseBefore = (t) => t.split(CLAUSE_BREAK).at(-1);
+const clauseAfter = (t) => t.split(CLAUSE_BREAK)[0];
+/** `revert #N` stands alone: only lead words before it, and after it nothing, an explanation after a comma or dash, or please/now. */
+const REVERT_LEAD = /^\s*(?:(?:ok(?:ay)?|yes|yep|please|pls|go\s+ahead(?:\s+and)?|now|then|so)[\s,]+)*$/i;
+const REVERT_TAIL = /^\s*(?:(?:please|pls|now|asap|thanks)\b[\s!.]*)*(?:$|[,;:\u2013\u2014]|\s-\s|-\s)/i;
+const CARVE_OUT = /\b(?:but\s+not|but|except|not|skip(?:ping)?)\s+(?:#?\d{3,}(?![\d-])[\s,]*(?:and\s+|&\s*)?)+/gi;
 /** A sentence that opens like a question approves nothing, "?" or not ("why did you merge #N"). */
 const QUESTION_START = /^\s*(?:why|did|do|does|should|shall|can|could|would|will|is|are|was|were|have|has|how|what|who)\b/i;
 /** The end of a sentence: . ! ? followed by a space or the end, or a line break ("v2.1" and "x.md" are not ends). */
@@ -80,17 +106,19 @@ const unquoted = (t) =>
     .replace(/"[^"\n]*"/g, ' ')
     .replace(/^\s*>.*$/gm, ' ');
 
-/** The PRs one message approves. PURE. */
-export function namedPrs(text) {
+/** The PRs one message approves (`word` picks the verb: merge, or revert). PURE. */
+export function namedPrs(text, word = MERGE_WORD) {
   const t = unquoted(clean(text));
   const ends = [...t.matchAll(SENTENCE_END)].map((m) => m.index);
   const prs = new Set();
-  for (const m of t.matchAll(MERGE_WORD)) {
+  for (const m of t.matchAll(new RegExp(word.source, word.flags))) {
     const start = Math.max(-1, ...ends.filter((e) => e < m.index)) + 1;
     const stop = ends.find((e) => e >= m.index + m[0].length) ?? t.length;
     const before = t.slice(start, m.index);
-    const after = t.slice(m.index + m[0].length, stop);
+    const after = t.slice(m.index + m[0].length, stop).replace(CARVE_OUT, ' ');
     if (HOLD_BEFORE.test(before) || HOLD_AFTER.test(after) || QUESTION_START.test(before)) continue;
+    if (HEDGE_BEFORE.test(clauseBefore(before)) || HEDGE_AFTER.test(clauseAfter(after)) || /\bthe\s*$/i.test(before)) continue;
+    if (word === REVERT_WORD && !(REVERT_LEAD.test(before) && REVERT_TAIL.test(t.slice(m.index + m[0].length, stop)))) continue;
     if (t[stop] === '?') continue;
     for (const n of m[1].match(/\d+/g)) prs.add(Number(n));
   }
@@ -338,8 +366,12 @@ export function ownerTexts(rows) {
         if (/\bNone yet\b/i.test(String(a))) continue;
         // A free-text answer is the owner's own words: it can stop a merge, never approve one.
         out.push({ text: String(a), at: Number.NaN, msgAt: at, stopOnly: true });
-        const picks = String(a).split(/,\s+(?=merge\b)/i).filter((p) => /^\s*merge\s+#\d/i.test(p));
-        if (picks.length) out.push({ text: picks.join('\n'), at: asked.get(id), msgAt: at });
+        // Merge picks split exactly as before; revert picks are their own entry, so a revert piece never
+        // carries a merge word (card grader F2, 2026-12-06).
+        const merges = String(a).split(/,\s+(?=merge\b)/i).filter((p) => /^\s*merge\s+#\d/i.test(p));
+        const reverts = String(a).split(/,\s+(?=revert\b)/i).filter((p) => /^\s*revert\s+#\d/i.test(p));
+        if (merges.length) out.push({ text: merges.join('\n'), at: asked.get(id), msgAt: at, kind: 'merge' });
+        if (reverts.length) out.push({ text: reverts.join('\n'), at: asked.get(id), msgAt: at, kind: 'revert' });
       }
     }
   }
@@ -352,7 +384,7 @@ export function ownerTexts(rows) {
  * PRs of the latest merge question asked before it, bound to when that question was asked, so to the
  * heads it showed. PURE.
  */
-export function approvedAt(rows, pr) {
+export function approvedAt(rows, pr, kind = 'merge') {
   const questions = mergeQuestions(rows);
   const texts = ownerTexts(rows);
   const latestQuestion = (at) => questions.filter((x) => !(x.at > at)).at(-1);
@@ -371,9 +403,10 @@ export function approvedAt(rows, pr) {
   const times = [];
   for (const o of texts) {
     if (o.stopOnly) continue;
+    if (o.kind && o.kind !== kind) continue;
     if (stopped > Number.NEGATIVE_INFINITY && !(o.msgAt > stopped)) continue;
-    if (namedPrs(o.text).has(pr)) times.push(o.at);
-    if (!o.typed) continue;
+    if (namedPrs(o.text, kind === 'revert' ? REVERT_WORD : MERGE_WORD).has(pr)) times.push(o.at);
+    if (!o.typed || kind === 'revert') continue;
     for (const g of groupApprovals(o.text)) {
       const q = latestQuestion(o.at);
       if (!q) continue;
@@ -423,9 +456,12 @@ const API_CALL = /\bgh\s+api\b|\bcurl\b|\bwget\b|api\.github\.com/;
 export function bashMerges(command) {
   const raw = clean(command).replace(/\\\r?\n/g, '');
   const c = asRun(command);
-  const repo = /--repo\s+([\w.-]+\/[\w.-]+)/.exec(c)?.[1] || /repos\/([\w.-]+\/[\w.-]+)\/pulls\//.exec(c)?.[1] || DEFAULT_REPO;
+  // gh reads `-R o/r`, `-Ro/r`, `--repo o/r` and `--repo=o/r` (card grader on da707c5, D1). Two different
+  // repositories named in one command cannot be read: which one gh merges in depends on flag order.
+  const repoFlags = [...new Set([...c.matchAll(/(?:^|\s)(?:-R|--repo)[\s=]*([\w.-]+\/[\w.-]+)/g)].map((m) => m[1]))];
+  const repo = repoFlags[0] || /repos\/([\w.-]+\/[\w.-]+)\/pulls\//.exec(c)?.[1] || DEFAULT_REPO;
   const prs = [];
-  let unreadable = false;
+  let unreadable = repoFlags.length > 1;
   let merges = false;
   const expands = EXPANSION.test(raw.replace(/\$\{?CLAUDE_PROJECT_DIR\}?/g, ''));
   // arm-batch, however spelled: `batch` survives a glob, a quote or an expansion inside the name.
@@ -446,7 +482,7 @@ export function bashMerges(command) {
     }
   }
   // `gh pr merge N` (and `--auto`); `--disable-auto` turns auto-merge off and merges nothing.
-  for (const m of c.matchAll(/\bgh\s+pr\s+merge\b([^|;&\n]*)/g)) {
+  for (const m of c.matchAll(/\bgh\s+(?:(?:-R|--repo)[\s=]*\S+\s+)*pr\s+(?:(?:-R|--repo)[\s=]*\S+\s+)*merge\b([^|;&\n]*)/g)) {
     if (/--disable-auto\b/.test(m[1])) continue;
     merges = true;
     const nums = PR_NUMBERS(m[1]);
@@ -464,7 +500,7 @@ export function bashMerges(command) {
   // An expansion in a WRITE-shaped command that names a PR path, a merge, a ccr endpoint or an arm: its
   // method, binary or path is only known at run time, so the gate cannot read it. A read (`--jq '[...]'`,
   // the command center's `node tools/merge-question.mjs '[{...}]'`) has no write flag and passes.
-  if (expands && WRITE_SHAPED.test(c) && /pul|ccr|merg|arm-|batch/i.test(c) && !/^\s*git\s/.test(c)) {
+  if (expands && WRITE_SHAPED.test(c) && /pul|ccr|merg|arm-|batch|rev/i.test(c) && !/^\s*git\s/.test(c)) {
     merges = true;
     unreadable = true;
   }
@@ -473,43 +509,245 @@ export function bashMerges(command) {
     merges = true;
     unreadable = true;
   }
+  // An --arm the shell expands around, whatever tool it is passed to, is unreadable (red team, 2026-12-06:
+  // `node tools/re?ert.mjs N --arm`, `A=--arm; ... $A`).
+  if (expands && /--ar\W*m/i.test(c)) {
+    merges = true;
+    unreadable = true;
+  }
+  // `node tools/revert.mjs N --arm` opens #N's revert PR and arms it: the owner's `revert #N` approves it.
+  const reverts = [];
+  // Redirections (`2>&1`) are not arguments, as for arm-batch (card grader on da707c5, D3).
+  for (const m of c.replace(/\s\d*>>?&?\s*\S+/g, ' ').matchAll(/\S*revert\S*\.mjs\b([^|;&\n]*)/gi)) {
+    if (!/--ar\W*m\b/.test(m[1])) continue;
+    merges = true;
+    // The owner's `revert #N` names a PR of this repository, so --repo is never read as covered.
+    const args = m[1].replace(/\s\d*>>?&?\s*\S+/g, ' ').trim().split(/\s+/).filter(Boolean);
+    const nums = args.filter((a) => /^#?\d+$/.test(a)).map((a) => Number(a.replace('#', '')));
+    if (expands || nums.length !== 1 || args.some((a) => !/^#?\d+$/.test(a) && a !== '--arm')) unreadable = true;
+    reverts.push(...nums);
+  }
   if (!merges) return null;
-  return { prs: unreadable ? [] : [...new Set(prs)], repo };
+  if (unreadable) return { prs: [], repo };
+  return reverts.length ? { prs: [...new Set(prs)], repo, reverts } : { prs: [...new Set(prs)], repo };
 }
 
 /**
  * The gate's answer for one call: '' to let it run, or why not. `pushedAt(repo, pr)` returns when the
  * PR's current head was pushed (ms), or throws when GitHub cannot say. PURE given `pushedAt`.
  */
-export function decide(input, rows, pushedAt) {
+export function decide(input, rows, pushedAt, newestCard = () => null, now = Date.now()) {
   const ti = input.tool_input || {};
   let prs;
+  let reverts = [];
   let repo = DEFAULT_REPO;
   if (input.tool_name === 'Bash') {
     const m = bashMerges(ti.command);
     if (!m) return '';
-    if (!m.prs.length) return 'this command merges or arms a PR the gate cannot read; name each PR as repos/<owner>/<repo>/pulls/<N>/… or run `node tools/arm-batch.mjs <N…> --arm`';
+    if (!m.prs.length && !m.reverts?.length) return 'this command merges or arms a PR the gate cannot read; name each PR as repos/<owner>/<repo>/pulls/<N>/… or run `node tools/arm-batch.mjs <N…> --arm`';
     ({ prs, repo } = m);
+    reverts = m.reverts || [];
   } else {
     prs = [Number(ti.pullNumber ?? ti.pull_number ?? ti.number)];
     if (ti.owner && ti.repo) repo = `${ti.owner}/${ti.repo}`;
   }
   if (input.agent_id || input.agent_type) return "a subagent's merge never counts; merge from the session itself";
   if (!rows) return 'the session transcript could not be read';
+  for (const n of reverts) {
+    if (approvedAt(rows, n, 'revert') === null) return `the owner has not said "revert #${n}" in this session, or stopped it since`;
+  }
+  const away = afkSince(rows, now);
+  // afk arms through the queue only: arm-batch or GitHub's auto-merge, never a direct or --admin merge.
+  const cmd = ti.command || '';
+  const armsOnly =
+    input.tool_name === 'Bash'
+      ? /arm-batch|auto_merge/.test(cmd) && !/--admin\b|pulls\/\d+\/(?:ccr\/)?merge\b|\bpr\s+(?:(?:-R|--repo)[\s=]+\S+\s+)?merge\b/.test(asRun(cmd))
+      : /enable_pr_auto_merge/.test(input.tool_name || '');
+  const uncovered = [];
   for (const pr of prs) {
-    const at = approvedAt(rows, pr);
-    if (at === null) return `the owner has not said "merge #${pr}" in this session, or stopped it since`;
-    if (Number.isNaN(at)) return `the owner's "merge #${pr}" has no time in the transcript, so its head cannot be checked; ask again`;
-    let pushed;
-    try {
-      pushed = pushedAt(repo, pr);
-    } catch (err) {
-      return `GitHub could not say when #${pr}'s head was pushed (${err.message}), so the gate refuses; try again`;
+    const why = wordRefusal(rows, repo, pr, pushedAt);
+    if (!why) continue;
+    if (why.startsWith('GitHub') || away === null) return why;
+    if (!armsOnly) return `${why}; afk arms only through arm-batch or GitHub's auto-merge`;
+    const afk = afkRefusal(repo, pr, rows, newestCard);
+    if (afk) uncovered.push(afk);
+  }
+  // Every PR afk does not cover is named at once, so the command center drops them and arms the rest.
+  if (uncovered.length) return `afk does not cover: ${uncovered.join('; ')}. Arm the others without these`;
+  return '';
+}
+
+/** Why the owner's own word does not cover #pr at its current head, or ''. */
+function wordRefusal(rows, repo, pr, pushedAt) {
+  const at = approvedAt(rows, pr);
+  if (at === null) return `the owner has not said "merge #${pr}" in this session, or stopped it since`;
+  if (Number.isNaN(at)) return `the owner's "merge #${pr}" has no time in the transcript, so its head cannot be checked; ask again`;
+  let pushed;
+  try {
+    pushed = pushedAt(repo, pr);
+  } catch (err) {
+    return `GitHub could not say when #${pr}'s head was pushed (${err.message}), so the gate refuses; try again`;
+  }
+  // NaN (a time GitHub gave that does not parse) refuses too.
+  if (!(pushed <= at)) return `#${pr}'s head was pushed after the owner said "merge #${pr}"; ask once more about the new head`;
+  return '';
+}
+
+/**
+ * `afk` (owner, 2026-12-06, Workflow 1.0: "afk just means very high merge ... if anything requires my
+ * attention it wouldn't be very high"): a standing "merge all very high". Typed as its own sentence
+ * ("afk", "going afk", "i'm afk now"), never picked; it ends on `back`, on any stop that covers
+ * everything, or 12 hours after it was said. While it holds, a PR arms when its newest 🚦 card passes
+ * afkCardReason (it names the current head, so a grade given on an older head never counts) and it
+ * changes nothing CLAUDE.md keeps for the owner (AFK_NEVER). A bot's PR never merges this way.
+ */
+export const AFK_HOURS = 12;
+/**
+ * Paths afk never merges, whatever the card says: what CLAUDE.md already keeps for the owner (owner,
+ * 2026-12-06, card grader F1). Export and fonts (the QUALITY BAR's export sign-off); CI, hooks, the gate
+ * and the merge tools, and the canonical rule docs (the SECOND FILTER); security code (#22); and every
+ * visual surface: layout and plugin code, CSS (themes included), images, fonts and the package files, which
+ * change exported bytes (owner, 2026-12-06, ❓ on #3867: "Hold them for me"). Each is also
+ * refused by tools/merge-eligible.mjs's NEVER_PATHS (a test holds that), so afk is never looser there than
+ * the retired safe-to-undo flow.
+ */
+export const AFK_NEVER = [
+  /^lib\/(export|cli|fonts)\//,
+  /^\.github\//,
+  /^\.claude\//,
+  /^lefthook\.yml$/,
+  /^tools\/(arm-batch[^/]*|merge-[^/]+|revert|stop-merges|ask-once|cc-query[^/]*|retired-words)\.mjs$/,
+  /^tools\/(card|baton|check-commit-msg)\.(js|sh)$/,
+  /^engineering\/(workflow|hard-rules|operating-mode|owner-profile)(\.md$|\/)/,
+  /^engineering\/roles\//,
+  /^CLAUDE\.md$/,
+  /sanitize/i,
+  // Visual surfaces and dependencies, as merge-eligible's NEVER_PATHS lists them (owner, 2026-12-06).
+  /^lib\/(components|base|plugins|finishes|tokens|theme|typography|layout|forms|motion|shared|exemplars|samples)\//,
+  /\.css$/i,
+  /\.(png|jpe?g|webp|gif|svg|pdf|pptx|woff2?|ttf|otf)$/i,
+  /(^|\/)package(-lock)?\.json$/i,
+];
+/** The first changed path afk never merges, or ''. `files` is [{ filename, previous_filename }]. PURE. */
+export function afkPathReason(files) {
+  for (const f of files || []) {
+    for (const path of [f.filename, f.previous_filename].filter(Boolean)) {
+      if (AFK_NEVER.some((re) => re.test(path))) return path;
     }
-    // NaN (a time GitHub gave that does not parse) refuses too.
-    if (!(pushed <= at)) return `#${pr}'s head was pushed after the owner said "merge #${pr}"; ask once more about the new head`;
   }
   return '';
+}
+export const OWNER_LOGINS = ['saden1'];
+const AFK = /^\s*(?:(?:ok(?:ay)?|so|alright|i'?m|im|i\s+am|going|gonna)[\s,]+)*afk(?:\s+now)?\s*[.!…]*\s*$/i;
+const BACK = /^\s*(?:(?:ok(?:ay)?|hi|hey|so)[\s,]+)*(?:i'?m\s+|im\s+|i\s+am\s+)?back\b/i;
+// A "?" stays in the sentence, so "afk?" reads as a question.
+const sentencesOf = (text) => unquoted(clean(text)).split(/[.!](?=\s|$)|\n|\.{2,}|…/);
+/**
+ * When the owner's `afk` started (ms), or null when it is not on now. Typed words only (no relays, no
+ * picks): sentences are read in order, so "afk ... back" ends it, and any stop that covers everything in
+ * the same message wins. It lapses AFK_HOURS after it was said. PURE given `now`.
+ */
+export function afkSince(rows, now) {
+  let since = null;
+  for (const o of ownerTexts(rows)) {
+    if (!o.typed && !o.stopOnly) continue;
+    if (o.typed) {
+      for (const x of sentencesOf(o.text)) {
+        if (AFK.test(x)) since = o.msgAt;
+        else if (BACK.test(x)) since = null;
+      }
+    }
+    if (revocations(o.text).all) since = null;
+  }
+  if (since === null || Number.isNaN(since) || !(now - since < AFK_HOURS * 3_600_000)) return null;
+  return since;
+}
+
+/** The value lines under a card heading (`confidence`, `pick`, `graded by`); the same reading as tools/merge-eligible.mjs `cardField`. PURE. */
+export function cardField(body, name) {
+  const lines = String(body).split('\n');
+  const i = lines.findIndex((l) => l.trim().toLowerCase() === name);
+  if (i < 0) return '';
+  const out = [];
+  for (const l of lines.slice(i + 1)) {
+    if (!/^\s{4,}\S/.test(l)) break;
+    out.push(l.trim());
+  }
+  return out.join(' ');
+}
+
+/**
+ * Why afk's card rule does not cover #pr, or ''. The same card rules as tools/merge-eligible.mjs `reasons`
+ * (the gate runs alone from origin/main, so it cannot import them; test/unit/tools/owner-merge-gate.workflow
+ * .test.js holds the two to the same answers): the newest comment headed `🚦 Pre-merge — #N`, posted by the
+ * owner's account and never edited, reading VERY HIGH, picking MERGE, graded by a checker, and naming the
+ * PR's current head. `facts` is { bot, head, comments: [{ body, author, createdAt, updatedAt }] }. PURE.
+ */
+export function afkCardReason(facts, pr) {
+  if (facts.bot) return `#${pr} is a bot's PR, which waits for the owner's word`;
+  if (facts.author !== undefined && !OWNER_LOGINS.includes(facts.author)) return `#${pr} was opened by ${facts.author}, not the owner's account`;
+  const cards = (facts.comments || []).filter((c) => new RegExp(`🚦 Pre-merge — #${pr}\\b`).test(c.body || ''));
+  const card = cards[cards.length - 1];
+  if (!card) return `#${pr} has no 🚦 card`;
+  if (!OWNER_LOGINS.includes(card.author)) return `#${pr}'s newest card was not posted by the owner's account`;
+  if (card.updatedAt !== card.createdAt) return `#${pr}'s newest card was edited after it was posted`;
+  if (!/^VERY HIGH\b/.test(cardField(card.body, 'confidence'))) return `#${pr}'s newest card is not VERY HIGH`;
+  if (!/^MERGE\b/.test(cardField(card.body, 'pick'))) return `#${pr}'s newest card does not pick MERGE`;
+  if (!/^checker\b/i.test(cardField(card.body, 'graded by'))) return `#${pr}'s newest card was not graded by a checker`;
+  const short = String(facts.head || '').slice(0, 7);
+  if (!/^[0-9a-f]{7}$/.test(short) || !card.body.includes(short)) return `#${pr}'s newest card does not name its head ${short}`;
+  if (facts.files !== undefined) {
+    if (facts.filesIncomplete) return `#${pr} changes more files than GitHub lists, so afk cannot check them`;
+    const kept = afkPathReason(facts.files);
+    if (kept) return `#${pr} changes ${kept}, which waits for the owner (export, CI and hooks, the merge tools, the rule docs or security)`;
+  }
+  return '';
+}
+
+/**
+ * Why afk does not cover #pr, or ''. A stop that names the PR, or a group stop while it was in the latest
+ * merge question, holds until a new `merge #N`. `newestCard(repo, pr)` returns afkCardReason's facts and
+ * throws when GitHub cannot say.
+ */
+function afkRefusal(repo, pr, rows, newestCard) {
+  const questions = mergeQuestions(rows);
+  let stopped = false;
+  for (const o of ownerTexts(rows)) {
+    if (!o.typed && !o.stopOnly) continue;
+    const r = revocations(o.text);
+    const q = questions.filter((x) => !(x.at > o.msgAt)).at(-1);
+    if (r.prs.has(pr) || (r.group && q?.prs.some((x) => x.pr === pr))) stopped = true;
+    else if (!o.stopOnly && namedPrs(o.text).has(pr)) stopped = false;
+  }
+  if (stopped) return `#${pr} was stopped by the owner (afk waits for "merge #${pr}")`;
+  let facts;
+  try {
+    facts = newestCard(repo, pr);
+  } catch (err) {
+    return `#${pr}: GitHub could not say what its card or head is (${err.message})`;
+  }
+  return afkCardReason(facts || { comments: [] }, pr);
+}
+
+/** afkCardReason's facts from GitHub. Throws when GitHub cannot say, or a PR has too many comments to read. */
+function githubNewestCard(repo, pr) {
+  const [type, head, author] = gh(`repos/${repo}/pulls/${pr}`, '[.user.type, .head.sha, .user.login] | @tsv').split('\t');
+  const comments = [];
+  for (let page = 1; ; page++) {
+    if (page > 20) throw new Error(`#${pr} has more than 2000 comments`);
+    const got = JSON.parse(gh(`repos/${repo}/issues/${pr}/comments?per_page=100&page=${page}`, '[.[] | {body, author: .user.login, createdAt: .created_at, updatedAt: .updated_at}]') || '[]');
+    comments.push(...got);
+    if (got.length < 100) break;
+  }
+  const files = [];
+  let changed = 0;
+  for (let page = 1; page <= 30; page++) {
+    const got = JSON.parse(gh(`repos/${repo}/pulls/${pr}/files?per_page=100&page=${page}`, '[.[] | {filename, previous_filename}]') || '[]');
+    files.push(...got);
+    if (got.length < 100) break;
+  }
+  changed = Number(gh(`repos/${repo}/pulls/${pr}`, '.changed_files'));
+  return { bot: type === 'Bot', head, author, comments, files, filesIncomplete: !(files.length >= changed) };
 }
 
 /** One `gh api` read, parsed. Throws on failure. */
@@ -551,7 +789,7 @@ function main() {
   try {
     rows = fs.readFileSync(input.transcript_path, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
   } catch {}
-  const why = decide(input, rows, githubPushedAt);
+  const why = decide(input, rows, githubPushedAt, githubNewestCard);
   if (why) refuse(why);
 }
 

@@ -17,21 +17,25 @@ import { buildTrack } from '@laticent/cadenza';
 import { type Ltt, pack, positionAt, timeline, unpack, validateLtt } from '@laticent/battuta';
 
 const ltt: Ltt = {
-  format: 'ltt', version: '1.0',
+  format: 'ltt', version: '1.0', unit: 'ms',
   source: { kind: 'deck', id: 'board.md' },
   inputs: { engine: 'sha256:…', pace: 'moderate' },
   seekable: true,
   segments: [{ id: 'd1', kind: 'slide', at: { slide: 1 }, hash: 'sha256:…', basis: 'estimate',
-               holdMs: 0, track: buildTrack('Revenue grew 18% to $4.2M.'), tailMs: 400 }],
+               hold: 0, track: buildTrack('Revenue grew 18% to $4.2M.'), tail: 400 }],
 };
 
 validateLtt(ltt);            // [] when valid; plain sentences otherwise. Never throws.
 const small = pack(ltt);     // tuples, for embedding; lossless
 unpack(small);               // back to canonical
 
-positionAt(ltt.segments[0], 1200);  // { phase: 'cue', cueIndex, wordIndex, trackMs, onsets, lengthMs, due }
-timeline(ltt);                       // { durationMs, segments: [{ id, startMs, lengthMs }] }
+positionAt(ltt.segments[0], 1200);  // { phase: 'cue', cueIndex, wordIndex, trackTime, onsets, length, due }
+timeline(ltt);                       // { duration, segments: [{ id, start, length }] }
 ```
+
+Every time is a whole number in the file's `unit`: `ms`, `us` or `ns`, and `ms` when a file names none.
+The timing functions answer in that unit too. Pass it to `positionAt` as its fourth argument; `timeline`
+reads it from the file. The two floors below are given in milliseconds and keep their length in any unit.
 
 `positionAt` lays a segment out the way the transport plays it: the hold or wait, each cue for its
 measured speech or its estimate (with a 300 ms floor for a cue with no clip), and the breath after
@@ -59,9 +63,9 @@ These are this package's names for those rules:
 | §Encodings | `pack` / `unpack` (`encode.ts`). `encode.test.ts` builds its round-trip file from the schema, with every field the schema defines, so a field added to the types but not to `packTrack` fails (G1). It also pins the packed form at least 2.5x smaller gzipped |
 | §Staleness, the hash input | `segmentHashInput(text, inputs, emphasis?)` and `canonicalJson` (`hash.ts`). The package builds the string and no digest, because it imports nothing: each runtime digests with its own SHA-256 (`node:crypto` in Node, `crypto.subtle` in a browser). `test/unit/tools/ltt-schema.test.js` pins the spec's golden vector |
 | §Staleness, marking | `isStale(ltt, current)`: each segment id mapped to its source's hash now; returns `{ id, reason: 'changed' \| 'gone', keep }`, where `keep` is true when the segment holds measured data. It never edits the file |
-| §The timing functions, the layout and where a player is | `positionAt(segment, localMs, cursor?)` (`position.ts`). It also returns the layout it computed (`waitMs`, and each cue's `onsets`, `played` and `gaps`), and the exported player arms every timer from it. A caller holding a cursor it has already re-timed passes it, and `positionAt` uses it as it stands |
-| §The timing functions, re-timing and the word lookup | `makeCursor(track)` (`cursor.ts`): `at(ms)` and `align(cue, onsetMs, durationMs)`. Cadenza re-exports it |
-| §The timing functions, the timeline | `timeline(ltt, { greeting, bookends })`: `{ durationMs, segments, greeting?, closing? }`. `greeting` picks the variant (default `neutral`); `bookends: false` lays out the slides alone. It throws on a file that is not seekable |
+| §The timing functions, the layout and where a player is | `positionAt(segment, time, cursor?, unit?)` (`position.ts`). It also returns the layout it computed (`wait`, and each cue's `onsets`, `played` and `gaps`), and the exported player arms every timer from it. A caller holding a cursor it has already re-timed passes it, and `positionAt` uses it as it stands |
+| §The timing functions, re-timing and the word lookup | `makeCursor(track)` (`cursor.ts`): `at(time)` and `align(cue, onset, duration)`. Cadenza re-exports it |
+| §The timing functions, the timeline | `timeline(ltt, { greeting, bookends })`: `{ duration, segments, greeting?, closing? }`. `greeting` picks the variant (default `neutral`); `bookends: false` lays out the slides alone. It throws on a file that is not seekable |
 | §Versions | `LTT_VERSION`, the version this package writes |
 | the conformance fixtures | `conformance/*.json` (timing) and `conformance/validate/*.json` (versions and the closed core) |
 
@@ -111,11 +115,11 @@ lengths filled in.
   figure is not measured: the sandbox's only audio device is a PulseAudio null sink, which plays
   about 1.6x slow.
 - **Lead trim** (rule 7). The Studio's bake (`compressClip` in `lib/core/narration-encode.mjs`, which
-  the CLI's `--narrate` shares) records `leadMs` as the MP3 encoder's delay (46 ms at 24 kHz) plus
+  the CLI's `--narrate` shares) records `lead` as the MP3 encoder's delay (46 ms at 24 kHz) plus
   the voice's own silence before its first word: the first sample above 2% of full scale, less a
   10 ms pre-roll (`speechOnsetMs`, `lib/core/speech-pcm.mjs`). Kokoro leaves 290–390 ms of it before
   every sentence; a lead that counted only the encoder lit each caption about 0.3 s early.
-  **Present** plays the store's uncompressed clips, which carry no `leadMs`, so it measures the same
+  **Present** plays the store's uncompressed clips, which carry no `lead`, so it measures the same
   onset on each decoded clip as it starts (`read-aloud.ts`, `onItemStart`).
 - **Video export** (G5) is `lib/export/video.mjs`, run by `lattice video`
   ([`engineering/pipeline.md`](https://github.com/Laticent/lattice/blob/main/engineering/pipeline.md)

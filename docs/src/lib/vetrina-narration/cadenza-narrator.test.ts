@@ -256,7 +256,7 @@ describe('voicedNarrator — the rung that speaks', () => {
 		await playing();
 		// A whole second past the estimate's own end: a narrator that resolved on the estimate
 		// would be done by now. Short of the 20 s synthesize deadline, which is not in play here.
-		await vi.advanceTimersByTimeAsync((v.plan?.('Now click Publish.')?.durationMs ?? 0) + 1000);
+		await vi.advanceTimersByTimeAsync((v.plan?.('Now click Publish.')?.duration ?? 0) + 1000);
 		expect(done).toBe(false);
 		finish();
 		await h.done;
@@ -363,7 +363,7 @@ describe('voicedNarrator — the re-anchor onto the MEASURED clip', () => {
 				// The clip is sized from the TRACK's duration, which is what the re-anchor scales by —
 				// not from the last word's end. A track carries the boundary pause after its final
 				// word, so sizing from the word makes every expected position wrong by that pause.
-				const estTotal = buildTrack(text, { pace: 'moderate' }).durationMs;
+				const estTotal = buildTrack(text, { pace: 'moderate' }).duration;
 				// The clock is SAMPLED, so the resolution has to beat the word rate: at a fixed 14 steps
 				// a thirteen-word line puts two words between consecutive samples and "every word is
 				// reached" fails on the probe rather than on the code.

@@ -48,7 +48,8 @@ floor. 3. **Cheapest path that meets the bar**; batch questions, never re-ask a 
 4. **Rebase on a conflict, never on drift** (#16). 5. **Run the gates yourself** before declaring done.
 6. **Docs + changeset in the same change** (#10). 7. **Open the PR, drive it green, then ASK to
 merge through the command center**: I merge a PR by typing `merge #N` (or picking it in the one merge
-question), or a whole question's PRs with `merge all` / `ship them` / `all`, narrowed by `very high` or `high`; below VERY HIGH it asks once, merge or raise; agent events never approve (`workflow/merging.md`
+question), or a whole question's PRs with `merge all` / `ship them` / `all`, narrowed by `very high` or `high`;
+`afk` merges every VERY HIGH card graded on its current head until `back`; `revert #N` undoes one; below VERY HIGH it asks once, merge or raise; agent events never approve (`workflow/merging.md`
 §Merging); authorization covers the head at the time I said it, squash by default. Three bot PR classes auto-merge (backlog
 mirror, release, nightly bless); Dependabot PRs merge on my word like any other; none licenses auto-merging your work.
 

@@ -8,7 +8,7 @@
 //   - one STRETCH per run of lines between two waits. A stretch starts at its first spoken line;
 //     every line in it keeps the time it actually started, so the track's cue times ARE the
 //     recorded rhythm (travel, settle and gestures included, as the gaps between lines);
-//   - `after` + `waitedMs` on every stretch that follows a wait: what it waited on, and how long,
+//   - `after` + `waited` on every stretch that follows a wait: what it waited on, and how long,
 //     measured from the end of the previous stretch's last line to this stretch's first;
 //   - an ACTION for every word cue (`Step.at`) that resolved: `{cue, word, match}` from the
 //     narrator's own plan, so `validateLtt` fails if the narration later moves under it (§4.7);
@@ -112,7 +112,7 @@ export interface TourRecorder {
 	readonly unplanned: number;
 	/** The recording, as a seekable LTT. `steps` is the storyboard that ran, hashed per stretch.
 	 *  Rejects when the run did not finish. A wait on the LAST beat is not recorded: no stretch
-	 *  follows it to carry `waitedMs`, so the timeline ends at the last line's end. */
+	 *  follows it to carry `waited`, so the timeline ends at the last line's end. */
 	ltt(steps: readonly StepShape[]): Promise<Ltt>;
 }
 
@@ -151,16 +151,16 @@ export function stretchHashInput(steps: readonly StepShape[], beats: readonly [n
 /** A plan stretched (or shrunk) to last `ms`, every time scaled alike — the recorder's version of
  *  `cursor.align`, over a whole line. */
 function retimed(plan: CaptionTrack, ms: number): CaptionTrack {
-	if (!plan.durationMs || ms === plan.durationMs) return plan;
-	const k = ms / plan.durationMs;
+	if (!plan.duration || ms === plan.duration) return plan;
+	const k = ms / plan.duration;
 	const r = (n: number) => Math.round(n * k);
-	return { durationMs: ms, cues: plan.cues.map((c) => ({ ...c, startMs: r(c.startMs), endMs: r(c.endMs), words: c.words.map((w) => ({ ...w, startMs: r(w.startMs), endMs: r(w.endMs) })) })) };
+	return { duration: ms, cues: plan.cues.map((c) => ({ ...c, start: r(c.start), end: r(c.end), words: c.words.map((w) => ({ ...w, start: r(w.start), end: r(w.end) })) })) };
 }
 
 /** A plan's cues, moved `by` ms later, with whole-ms times (the core's times are integers). */
 function shifted(plan: CaptionTrack, by: number): CaptionTrack['cues'] {
 	const r = (n: number) => Math.round(n + by);
-	return plan.cues.map((c) => ({ ...c, startMs: r(c.startMs), endMs: r(c.endMs), words: c.words.map((w) => ({ ...w, startMs: r(w.startMs), endMs: r(w.endMs) })) }));
+	return plan.cues.map((c) => ({ ...c, start: r(c.start), end: r(c.end), words: c.words.map((w) => ({ ...w, start: r(w.start), end: r(w.end) })) }));
 }
 
 export function createTourRecorder(opts: TourRecorderOptions): TourRecorder {
@@ -238,10 +238,10 @@ export function createTourRecorder(opts: TourRecorderOptions): TourRecorder {
 					if (l.cue) actions.push({ cue: cues.length + l.cue.cue, word: l.cue.word, match: l.cue.match, verb: l.verb ?? 'point', ...(l.target ? { target: l.target } : {}), arrive: 'on-word' });
 					// The line's REAL length when it was reported, else the plan's. A silent narrator
 					// takes its plan's length, so the scale is ~1; a voice rarely does.
-					const took = l.end != null ? Math.max(1, Math.round(l.end - l.at)) : l.plan.durationMs;
+					const took = l.end != null ? Math.max(1, Math.round(l.end - l.at)) : l.plan.duration;
 					const plan = retimed(l.plan, took);
 					cues.push(...shifted(plan, offset));
-					end = offset + plan.durationMs;
+					end = offset + plan.duration;
 				}
 				const beats: [number, number] = [ls[0].beat, ls[ls.length - 1].beat];
 				// Stretches tile the beats: a stretch spans up to the beat before the next one's first.
@@ -252,12 +252,12 @@ export function createTourRecorder(opts: TourRecorderOptions): TourRecorder {
 					id: `s${g}`,
 					kind: 'stretch',
 					at: { beats },
-					...(after ? { after, waitedMs: Math.max(0, Math.round(t0 - prevEnd)) } : {}),
+					...(after ? { after, waited: Math.max(0, Math.round(t0 - prevEnd)) } : {}),
 					hash: await opts.digest(stretchHashInput(steps, beats, inputs, opts.emphasis)),
 					// MEASURED, always: the rhythm between lines and every line's length were recorded, not
 					// computed, so a reader must never rebuild this stretch from text (isStale's `keep`).
 					basis: 'measured',
-					track: { cues, durationMs: end },
+					track: { cues, duration: end },
 					...(actions.length ? { actions } : {}),
 				};
 				segments.push(seg);
@@ -319,9 +319,9 @@ export function recordedLine(ltt: Ltt, text: string, occurrence = 0): CaptionTra
 				joined = fold(joined ? `${joined} ${cues[b].display}` : cues[b].display);
 				if (joined === want && seen++ < occurrence) break;
 				if (joined === want) {
-					const base = cues[a].startMs;
-					const run = cues.slice(a, b + 1).map((c) => ({ ...c, startMs: c.startMs - base, endMs: c.endMs - base, words: c.words.map((w) => ({ ...w, startMs: w.startMs - base, endMs: w.endMs - base })) }));
-					return { cues: run, durationMs: run[run.length - 1].endMs };
+					const base = cues[a].start;
+					const run = cues.slice(a, b + 1).map((c) => ({ ...c, start: c.start - base, end: c.end - base, words: c.words.map((w) => ({ ...w, start: w.start - base, end: w.end - base })) }));
+					return { cues: run, duration: run[run.length - 1].end };
 				}
 				if (joined.length >= want.length) break;
 			}

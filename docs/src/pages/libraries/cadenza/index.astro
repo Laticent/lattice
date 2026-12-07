@@ -311,11 +311,11 @@ import DemoBar from '../../../components/catalog/DemoBar.astro';
 					const ci = Number(el.dataset.ci), wi = Number(el.dataset.wi), w = track.cues[ci].words[wi];
 					const on = !!a && a.cueIndex === ci && a.wordIndex === wi;
 					el.classList.toggle('on', on);
-					el.classList.toggle('spent', elapsed >= w.endMs && !on);
+					el.classList.toggle('spent', elapsed >= w.end && !on);
 				});
 				document.querySelectorAll('.caption .cue').forEach((el, ci) => {
-					el.classList.toggle('done', track.cues[ci].endMs < elapsed);
-					el.classList.toggle('future', track.cues[ci].startMs > elapsed && (!a || a.cueIndex !== ci));
+					el.classList.toggle('done', track.cues[ci].end < elapsed);
+					el.classList.toggle('future', track.cues[ci].start > elapsed && (!a || a.cueIndex !== ci));
 				});
 				if (a) {
 					const w = track.cues[a.cueIndex].words[a.wordIndex];
