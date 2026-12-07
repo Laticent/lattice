@@ -2,12 +2,12 @@
 	"bar.light": {
 		"src": "lib/plugins/chart-family/kinds/bar/bar.gallery.light.pdf",
 		"page": 2,
-		"srcSha256": "9c2003535c593c9834fe4237111c7965a355c350d809d328edb649b9694295cc"
+		"srcSha256": "e898911a3b2302f36ca36ce7653d91e2f92c0a302916c71d68a5baba3dd28acf"
 	},
 	"bar.dark": {
 		"src": "lib/plugins/chart-family/kinds/bar/bar.gallery.dark.pdf",
 		"page": 2,
-		"srcSha256": "9cec6ae7ed31142863817e5ef612aa54e194bd84b91003f7f3d5ec2e98b38f7e"
+		"srcSha256": "eed7f26988233bc3164d81a732043288f4264dfb32b481c43f0b9f50836de4c5"
 	},
 	"big-number.light": {
 		"src": "lib/components/statement/big-number/big-number.gallery.light.pdf",
@@ -102,12 +102,12 @@
 	"kpi.light": {
 		"src": "lib/components/evidence/kpi/kpi.gallery.light.pdf",
 		"page": 2,
-		"srcSha256": "cba4b319782c25c4463df8aa0134519c2619626d235db2177bb4720c8021fe37"
+		"srcSha256": "40182ed258b0b4154e41e35e58a9f123c996fe5dc869659aba475a3edf31e00a"
 	},
 	"kpi.dark": {
 		"src": "lib/components/evidence/kpi/kpi.gallery.dark.pdf",
 		"page": 2,
-		"srcSha256": "526a61045e09a95964a99624300a201490571b0d76a0b068d8c7dad993584080"
+		"srcSha256": "974347acf88518776241df79260ff4ffb31654fa7a83f31f3d3823ae8d3ef217"
 	},
 	"pricing.light": {
 		"src": "lib/components/comparison/pricing/pricing.gallery.light.pdf",
