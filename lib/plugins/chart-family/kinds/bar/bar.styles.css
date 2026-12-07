@@ -84,14 +84,22 @@
  * diverging step table (chart-family.styles.generated.css).
  *
  * A FILL IN CSS IS RIGHT HERE, and only here: a diverging bar carries no
- * gradient attribute (the kernel mints none for it), so nothing is thrown away. */
-:is(section.bar, figure.chart-frame) .bar-signed :is(.bar-up, .bar-down), :is(section.bar, figure.chart-frame) .chart-key-swatch.bar-mark--div { stroke: none; }
-:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="1"] { fill: var(--div-1); }
-:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="2"] { fill: var(--div-2); }
-:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="3"] { fill: var(--div-3); }
-:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="4"] { fill: var(--div-4); }
-:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="5"] { fill: var(--div-5); }
-:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="6"] { fill: var(--div-6); }
-:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="7"] { fill: var(--div-7); }
-:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="8"] { fill: var(--div-8); }
-:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="9"] { fill: var(--div-9); }
+ * gradient attribute (the kernel mints none for it), so nothing is thrown away.
+ *
+ * THESE ARE ITS PLACING RULES (css-architecture §4.1): each step names its fill
+ * (`--mark-step-fill`), and one rule paints it. A chart finish that moves a step
+ * sets `--finish-mark-fill` on the mark, and etch sets `--finish-mark-edge`;
+ * each value falls back to the bar's own paint, so the finish needs no
+ * `!important`. Etch's edge is the family's hairline: the shared mark rule
+ * already keeps it from scaling with the chart (chart-family.styles.css). */
+:is(section.bar, figure.chart-frame) .bar-signed :is(.bar-up, .bar-down), :is(section.bar, figure.chart-frame) .chart-key-swatch.bar-mark--div { stroke: var(--finish-mark-edge, none); }
+:is(section.bar, figure.chart-frame) .bar-mark--div { fill: var(--finish-mark-fill, var(--mark-step-fill)); }
+:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="1"] { --mark-step-fill: var(--div-1); }
+:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="2"] { --mark-step-fill: var(--div-2); }
+:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="3"] { --mark-step-fill: var(--div-3); }
+:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="4"] { --mark-step-fill: var(--div-4); }
+:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="5"] { --mark-step-fill: var(--div-5); }
+:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="6"] { --mark-step-fill: var(--div-6); }
+:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="7"] { --mark-step-fill: var(--div-7); }
+:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="8"] { --mark-step-fill: var(--div-8); }
+:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="9"] { --mark-step-fill: var(--div-9); }

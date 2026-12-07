@@ -589,180 +589,6 @@ figure:is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone) :where(
 }
 }
 /* RAMP — each finish repaints step N as its table's step M, with that step's own ink. */
-section.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"][data-ramp="3"]),
-figure.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"][data-ramp="3"]) {
-  fill: var(--seq-2) !important;
-}
-section.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="bg"][data-ramp="3"]),
-figure.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="bg"][data-ramp="3"]) {
-  background: var(--seq-2) !important;
-}
-section.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"][data-ramp="4"]),
-figure.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"][data-ramp="4"]) {
-  fill: var(--seq-3) !important;
-}
-section.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="bg"][data-ramp="4"]),
-figure.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="bg"][data-ramp="4"]) {
-  background: var(--seq-3) !important;
-}
-section.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"][data-ramp="5"]),
-figure.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"][data-ramp="5"]) {
-  fill: var(--seq-3) !important;
-}
-section.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="bg"][data-ramp="5"]),
-figure.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="bg"][data-ramp="5"]) {
-  background: var(--seq-3) !important;
-}
-section.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"][data-ramp="6"]),
-figure.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"][data-ramp="6"]) {
-  fill: var(--seq-4) !important;
-}
-section.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="bg"][data-ramp="6"]),
-figure.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="bg"][data-ramp="6"]) {
-  background: var(--seq-4) !important;
-}
-section.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"][data-ramp="7"]),
-figure.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"][data-ramp="7"]) {
-  fill: var(--seq-4) !important;
-}
-section.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="bg"][data-ramp="7"]),
-figure.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="bg"][data-ramp="7"]) {
-  background: var(--seq-4) !important;
-}
-section.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"][data-ramp="8"]),
-figure.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"][data-ramp="8"]) {
-  fill: var(--seq-5) !important;
-}
-section.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="bg"][data-ramp="8"]),
-figure.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="bg"][data-ramp="8"]) {
-  background: var(--seq-5) !important;
-}
-section.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"][data-ramp="9"]),
-figure.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"][data-ramp="9"]) {
-  fill: var(--seq-5) !important;
-}
-section.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="bg"][data-ramp="9"]),
-figure.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="bg"][data-ramp="9"]) {
-  background: var(--seq-5) !important;
-}
-section.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"][data-div="1"]),
-figure.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"][data-div="1"]) {
-  fill: var(--div-3) !important;
-}
-section.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="bg"][data-div="1"]),
-figure.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="bg"][data-div="1"]) {
-  background: var(--div-3) !important;
-}
-section.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"][data-div="2"]),
-figure.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"][data-div="2"]) {
-  fill: var(--div-3) !important;
-}
-section.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="bg"][data-div="2"]),
-figure.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="bg"][data-div="2"]) {
-  background: var(--div-3) !important;
-}
-section.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"][data-div="3"]),
-figure.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"][data-div="3"]) {
-  fill: var(--div-4) !important;
-}
-section.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="bg"][data-div="3"]),
-figure.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="bg"][data-div="3"]) {
-  background: var(--div-4) !important;
-}
-section.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"][data-div="7"]),
-figure.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"][data-div="7"]) {
-  fill: var(--div-6) !important;
-}
-section.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="bg"][data-div="7"]),
-figure.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="bg"][data-div="7"]) {
-  background: var(--div-6) !important;
-}
-section.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"][data-div="8"]),
-figure.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"][data-div="8"]) {
-  fill: var(--div-7) !important;
-}
-section.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="bg"][data-div="8"]),
-figure.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="bg"][data-div="8"]) {
-  background: var(--div-7) !important;
-}
-section.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"][data-div="9"]),
-figure.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"][data-div="9"]) {
-  fill: var(--div-7) !important;
-}
-section.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="bg"][data-div="9"]),
-figure.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="bg"][data-div="9"]) {
-  background: var(--div-7) !important;
-}
-section.chart-finish-tone :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"][data-ramp="1"]),
-figure.chart-finish-tone :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"][data-ramp="1"]) {
-  fill: var(--seq-2) !important;
-}
-section.chart-finish-tone :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="bg"][data-ramp="1"]),
-figure.chart-finish-tone :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="bg"][data-ramp="1"]) {
-  background: var(--seq-2) !important;
-}
-section.chart-finish-tone :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"][data-ramp="2"]),
-figure.chart-finish-tone :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"][data-ramp="2"]) {
-  fill: var(--seq-3) !important;
-}
-section.chart-finish-tone :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="bg"][data-ramp="2"]),
-figure.chart-finish-tone :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="bg"][data-ramp="2"]) {
-  background: var(--seq-3) !important;
-}
-section.chart-finish-tone :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"][data-ramp="6"]),
-figure.chart-finish-tone :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"][data-ramp="6"]) {
-  fill: var(--seq-5) !important;
-}
-section.chart-finish-tone :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="bg"][data-ramp="6"]),
-figure.chart-finish-tone :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="bg"][data-ramp="6"]) {
-  background: var(--seq-5) !important;
-}
-section.chart-finish-tone :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"][data-ramp="7"]),
-figure.chart-finish-tone :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"][data-ramp="7"]) {
-  fill: var(--seq-6) !important;
-}
-section.chart-finish-tone :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="bg"][data-ramp="7"]),
-figure.chart-finish-tone :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="bg"][data-ramp="7"]) {
-  background: var(--seq-6) !important;
-}
-section.chart-finish-tone :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"][data-ramp="8"]),
-figure.chart-finish-tone :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"][data-ramp="8"]) {
-  fill: var(--seq-6) !important;
-}
-section.chart-finish-tone :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="bg"][data-ramp="8"]),
-figure.chart-finish-tone :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="bg"][data-ramp="8"]) {
-  background: var(--seq-6) !important;
-}
-section.chart-finish-tone :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"][data-ramp="9"]),
-figure.chart-finish-tone :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"][data-ramp="9"]) {
-  fill: var(--seq-7) !important;
-}
-section.chart-finish-tone :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="bg"][data-ramp="9"]),
-figure.chart-finish-tone :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="bg"][data-ramp="9"]) {
-  background: var(--seq-7) !important;
-}
-section.chart-finish-tone :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"][data-div="1"]),
-figure.chart-finish-tone :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"][data-div="1"]) {
-  fill: var(--div-2) !important;
-}
-section.chart-finish-tone :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="bg"][data-div="1"]),
-figure.chart-finish-tone :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="bg"][data-div="1"]) {
-  background: var(--div-2) !important;
-}
-section.chart-finish-tone :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"][data-div="9"]),
-figure.chart-finish-tone :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"][data-div="9"]) {
-  fill: var(--div-8) !important;
-}
-section.chart-finish-tone :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="bg"][data-div="9"]),
-figure.chart-finish-tone :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="bg"][data-div="9"]) {
-  background: var(--div-8) !important;
-}
-section.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"]),
-figure.chart-finish-etch :where(:is(.bar-mark--div)[data-encodes="ramp"][data-paint="fill"]) {
-  stroke: color-mix(in oklab, var(--chart-ramp-ink) 75%, transparent) !important;
-  stroke-width: var(--chart-edge) !important;
-  vector-effect: non-scaling-stroke !important;
-}
 section.chart-finish-etch :where(:is(.heatmap-cell)[data-encodes="ramp"][data-paint="fill"][data-ramp="3"]),
 figure.chart-finish-etch :where(:is(.heatmap-cell)[data-encodes="ramp"][data-paint="fill"][data-ramp="3"]) {
   fill: var(--seq-2) !important;
@@ -1194,6 +1020,44 @@ figure.chart-finish-etch :where(:is(.map-region--on, .map-region--div, .map-figu
   stroke: color-mix(in oklab, var(--chart-ramp-ink) 75%, transparent) !important;
   stroke-width: var(--chart-edge) !important;
   vector-effect: non-scaling-stroke !important;
+}
+
+/* PLACED RAMP MARKS — slot values only; the member's placing rule paints. */
+section.chart-finish-etch :where(.bar-mark--div[data-div="1"]),
+figure.chart-finish-etch :where(.bar-mark--div[data-div="1"]) {
+  --finish-mark-fill: var(--div-3);
+}
+section.chart-finish-etch :where(.bar-mark--div[data-div="2"]),
+figure.chart-finish-etch :where(.bar-mark--div[data-div="2"]) {
+  --finish-mark-fill: var(--div-3);
+}
+section.chart-finish-etch :where(.bar-mark--div[data-div="3"]),
+figure.chart-finish-etch :where(.bar-mark--div[data-div="3"]) {
+  --finish-mark-fill: var(--div-4);
+}
+section.chart-finish-etch :where(.bar-mark--div[data-div="7"]),
+figure.chart-finish-etch :where(.bar-mark--div[data-div="7"]) {
+  --finish-mark-fill: var(--div-6);
+}
+section.chart-finish-etch :where(.bar-mark--div[data-div="8"]),
+figure.chart-finish-etch :where(.bar-mark--div[data-div="8"]) {
+  --finish-mark-fill: var(--div-7);
+}
+section.chart-finish-etch :where(.bar-mark--div[data-div="9"]),
+figure.chart-finish-etch :where(.bar-mark--div[data-div="9"]) {
+  --finish-mark-fill: var(--div-7);
+}
+section.chart-finish-tone :where(.bar-mark--div[data-div="1"]),
+figure.chart-finish-tone :where(.bar-mark--div[data-div="1"]) {
+  --finish-mark-fill: var(--div-2);
+}
+section.chart-finish-tone :where(.bar-mark--div[data-div="9"]),
+figure.chart-finish-tone :where(.bar-mark--div[data-div="9"]) {
+  --finish-mark-fill: var(--div-8);
+}
+section.chart-finish-etch :where(.bar-mark--div),
+figure.chart-finish-etch :where(.bar-mark--div) {
+  --finish-mark-edge: color-mix(in oklab, var(--chart-ramp-ink) 75%, transparent);
 }
 
 /* DIVERGING MARKS — the ink of the step the finish paints. */

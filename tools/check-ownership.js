@@ -2832,7 +2832,7 @@ const IMPORTANT_EXEMPT = [
 const FINISH_LEGACY = 'legacy force against the chart finish, retired by the slot model, slices S4 onward (css-architecture §4.1, §9)';
 const UNPROVEN = 'legacy, never shown to be the only option: remove it, or justify it with evidence and move it to IMPORTANT_EXEMPT';
 const IMPORTANT_BUDGET = {
-  'lib/plugins/chart-family/chart-family.styles.generated.css': { n: 558, why: FINISH_LEGACY },
+  'lib/plugins/chart-family/chart-family.styles.generated.css': { n: 513, why: FINISH_LEGACY },
   'themes/a11y-base/a11y-base.css': { n: 53, why: `${FINISH_LEGACY}: its textures must beat the finish's paint` },
   'lib/base/base.print-textures.css': { n: 50, why: `${FINISH_LEGACY}: print textures must beat the finish's paint` },
   'lib/base/base.focus.css': { n: 5, why: `${FINISH_LEGACY}: the Guide's focus ring must beat the finish's stroke (#2905)` },

@@ -586,6 +586,8 @@ const ALL = CHART_FINISHES;
 // shared HUE rule below leaves them out, so the finish paints nothing on them and needs no `!important` there. A kind
 // joins this list in the same change that gives its member sheet the placing rule; the list grows to every kind (S6).
 const PLACED = ['wedge', 'bar-mark'];
+/** The placed RAMP marks: a diverging bar paints its step through bar.styles.css's placing rule. */
+const PLACED_RAMP = ['bar-mark--div'];
 // Etch and tone move a ramp's text band, a heatmap value and a hub-spoke icon; pigment is the member's own span there.
 const MOVERS = ALL.filter((n) => n !== 'pigment');
 
@@ -766,7 +768,9 @@ function build({ mergeGuards = true } = {}) {
   w('\n/* RAMP — each finish repaints step N as its table\'s step M, with that step\'s own ink. */');
   const rampStroke = [`stroke: color-mix(in oklab, ${RAMP_INK} 75%, transparent)`, `stroke-width: ${edge(1)}`, 'vector-effect: non-scaling-stroke'];
   for (const m of ramps) {
-    for (const classes of [m.plain, m.text]) {
+    for (const all of [m.plain, m.text]) {
+      // A placed ramp mark reads the slots below through its member's placing rule, so it takes no force here.
+      const classes = all.filter((c) => !PLACED_RAMP.includes(c));
       if (!classes.length) continue;
       const cls = `:is(${classes.map((c) => `.${c}`).join(', ')})`;
       for (const name of ALL) {
@@ -786,6 +790,20 @@ function build({ mergeGuards = true } = {}) {
       }
       w(rule('etch', `${cls}[data-encodes="ramp"][data-paint="fill"]`, rampStroke));
     }
+  }
+
+  // ── THE PLACED RAMP MARKS (css-architecture §4.1): the diverging bar's placing rule (bar.styles.css) reads
+  // `--finish-mark-fill` with its own step as the fallback, and under etch `--finish-mark-edge`. The finish sets the
+  // values on the mark and paints nothing, so no `!important`.
+  w('\n/* PLACED RAMP MARKS — slot values only; the member\'s placing rule paints. */');
+  for (const c of PLACED_RAMP) {
+    for (const name of ALL) {
+      DIV_STEP_TABLE[name].forEach((to, i) => {
+        const n = i + 1;
+        if (to !== n) w(rule(name, `.${c}[data-div="${n}"]`, [`--finish-mark-fill: var(--div-${to})`], false));
+      });
+    }
+    w(rule('etch', `.${c}`, [`--finish-mark-edge: color-mix(in oklab, ${RAMP_INK} 75%, transparent)`], false));
   }
 
   // ── THE DIVERGING MARKS follow their shape's fill (lib/plugins/chart-family/shared/diverging-marks.js). A finish
