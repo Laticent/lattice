@@ -1,0 +1,48 @@
+name: Stop merges
+
+# The owner's `stop` takes a queued PR out of the merge queue with GitHub's `dequeuePullRequest`
+# (owner, 2026-12-07, option A on #3868). That mutation is GraphQL, and cloud sessions cannot reach
+# GraphQL, so `node tools/stop-merges.mjs` hands the dequeue here when it is refused. A draft alone does
+# not dequeue: the live test on #3899 drafted it 7 s after it was queued, and the queue landed it.
+# Proven live on #3931 (run 47744952894): this token dequeued a PR whose queue build had started, 9 s
+# after the stop was asked for.
+on:
+  workflow_dispatch:
+    inputs:
+      prs:
+        description: PR numbers to take out of the merge queue, separated by spaces
+        required: true
+        type: string
+
+permissions:
+  contents: write # the auto-merge mutations refuse GITHUB_TOKEN without it (disarm-on-push.yml, run 46144617042)
+  pull-requests: write # dequeue (proven on #3931, run 47744952894), auto-merge off, convert to draft
+
+# No concurrency group: a stop is safe to run twice, and a group would cancel a pending stop when a third
+# one arrives (checker on the first cut).
+
+jobs:
+  stop:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/stop-merges.mjs
+            tools/gh-pr-reader.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Take the PRs out of the merge queue
+        shell: bash # -eo pipefail, so a failed stop is not hidden by tee
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PRS: ${{ inputs.prs }}
+          REPO: ${{ github.repository }}
+        run: |
+          # Digits and spaces only, and at least one digit: a blank input would run a full stop on every open PR.
+          if [[ ! "$PRS" =~ ^[0-9\ ]+$ || ! "$PRS" =~ [0-9] ]]; then echo "not PR numbers: '$PRS'"; exit 64; fi
+          # shellcheck disable=SC2086 # one argument per PR number
+          node tools/stop-merges.mjs $PRS --repo "$REPO" | tee -a "$GITHUB_STEP_SUMMARY"

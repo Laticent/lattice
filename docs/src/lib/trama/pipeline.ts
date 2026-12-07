@@ -588,7 +588,51 @@ export function installGraphPass<M extends { shapes: { id: string }[] }>(rootDoc
     return k;
   }
 
+  // A SLIDE THE BROWSER SKIPS CAN MEASURE 0. A host that virtualizes its slides
+  // (`content-visibility: auto`, deck-preview.js; the playground turns it on) lets the browser
+  // skip an off-screen section's contents. Measured on the playground (Chromium): when the
+  // faces landed, the redraw of examples/flowchart.md slide 5 removed `data-<prefix>-drawn` to
+  // bring the harness back, and its tiles read 0 wide while the section was skipped, 49.1 once
+  // the skip was lifted. The chart was laid out from nothing and painted wrong (331 x 178
+  // instead of 964 x 382, its line labels gone), and it never recovered, since its signature
+  // then matched. A minimal page with the same rules reads real sizes, so the trigger is
+  // narrower than "any skipped read", but the lift is what fixes it: without it, 4 loads of 4
+  // drew slide 5 wrong; with it, none did. So a draw lifts the skip on the figure's ancestors
+  // while it reads and writes, and puts it back. Nothing is lifted on a page that is not
+  // skipping the figure.
+  function unskip(fig: Element): () => void {
+    const F = fig as unknown as Bag;
+    if (typeof F.checkVisibility !== 'function') return () => {};
+    try {
+      if (F.checkVisibility({ contentVisibilityAuto: true }) || !F.checkVisibility()) return () => {};
+    } catch (_e) { return () => {}; }
+    const lifted: [HTMLElement, string, string, boolean][] = [];
+    for (let e = fig.parentElement; e; e = e.parentElement) {
+      if (getComputedStyle(e).contentVisibility !== 'auto') continue;
+      lifted.push([e, e.style.getPropertyValue('content-visibility'), e.style.getPropertyPriority('content-visibility'), e.hasAttribute('style')]);
+      e.style.setProperty('content-visibility', 'visible', 'important');
+    }
+    return () => {
+      for (const [e, v, pr, had] of lifted) {
+        if (v) e.style.setProperty('content-visibility', v, pr); else e.style.removeProperty('content-visibility');
+        // Leave no empty `style=""` on an element that had none.
+        if (!had && e.getAttribute('style') === '') e.removeAttribute('style');
+      }
+    };
+  }
+  // Everything a draw reads and writes runs with the figure's skip lifted (`unskip`).
+  function laidOut(fig: Element, fn: () => void): void {
+    const restore = unskip(fig);
+    try { fn(); } finally { restore(); }
+  }
+  // The lift spans the skip checks too: the redraw signature reads the port's size, and a read
+  // taken skipped could differ from the one a lifted draw leaves, so the two would never match
+  // and every pass would draw again. A pass that skips pays one style write and its undo
+  // (measured: 1.8 ms a pass for 28 skipped chart sections).
   function draw(fig: HTMLElement) {
+    laidOut(fig, () => drawIn(fig));
+  }
+  function drawIn(fig: HTMLElement) {
     const F = fig as unknown as Bag;
     const dagre = (globalThis as unknown as Bag).__latticeDagre;
     const parts = A.parts(fig);
@@ -719,9 +763,14 @@ export function installGraphPass<M extends { shapes: { id: string }[] }>(rootDoc
     const ids = model.shapes.map((x) => x.id);
     const same = prev ? ids.filter((id) => prev.ids.includes(id)).length : 0;
     const sameChart = Boolean(prev && same >= Math.max(ids.length, prev.ids.length) - 2);
-    // Only the chart drawn here before starts from its remembered fit. Another chart at this
-    // position (the next slide's, in a live preview) fits from a cold start, as an export does.
-    if (!sameChart) kGuess = 1;
+    // Only the chart drawn here before starts from its remembered fit, and only in a live
+    // preview, where it saves a keystroke 3 to 6 layouts. Another chart at this position (the
+    // next slide's) fits from a cold start, as an export does, and so does every draw outside
+    // live layout: the fixed point holds to 1%, so a warm start can settle on another one than
+    // a cold start does (k 0.8916 against 0.8920 on examples/flowchart.md slide 4), and a page's
+    // drawing would then depend on whether it drew once before, in other fonts or other sizes.
+    // A live redraw settles from a cold fit after its pause, so it ends there too.
+    if (!sameChart || !live) kGuess = 1;
     // The pause after a live redraw's last round, before it settles from a cold fit.
     const REWRAP_AFTER = 300;
     const W = live && sec && sameChart ? liveWorker() : null;
@@ -754,7 +803,7 @@ export function installGraphPass<M extends { shapes: { id: string }[] }>(rootDoc
         // The newest drawing stands in while this round is in flight: the last keystroke's,
         // or this keystroke's own earlier round once it has painted (below).
         showPrev(D[key('Prev')].get(fitKey) || prev);
-        via.post(fitKey, args, (geo: Geometry | null) => {
+        via.post(fitKey, args, (geo: Geometry | null) => laidOut(fig, () => {
           if (D[key('Latest')].get(fitKey) !== token || !fig.isConnected) return;
           // The pinned grid cannot hold the shapes (a line would drop under two): search.
           if (!geo && pin) { D[key('Wrap')].delete(fitKey); last = null; round(r, true, via, settle); return; }
@@ -784,9 +833,9 @@ export function installGraphPass<M extends { shapes: { id: string }[] }>(rootDoc
             kGuess = 1;
             last = null;
             readMins();
-            round(0, true, liveWorker('Search') || W, true);
+            laidOut(fig, () => round(0, true, liveWorker('Search') || W, true));
           }, REWRAP_AFTER);
-        });
+        }));
         // The state the figure holds while this is in flight: a pass the runtime runs
         // meanwhile (it answers every attribute change above) finds it and skips. Read AFTER
         // the post: the post writes nothing and answers on a later task, so the value is the
@@ -830,7 +879,7 @@ export function installGraphPass<M extends { shapes: { id: string }[] }>(rootDoc
     // the drawing at rest is a function of the text and the stage, on a host that blocks blob
     // workers too. A keystroke never pays for it; a newer draw here drops it by its token.
     if (live && sec && sameChart && warm) {
-      setTimeout(() => {
+      setTimeout(() => laidOut(fig, () => {
         if (D[key('Latest')].get(fitKey) !== token || !fig.isConnected) return;
         // draw()'s own guards, again: a stage that collapsed to no height meanwhile would make
         // the search try every candidate for nothing, here on the page's thread; a figure
@@ -843,7 +892,7 @@ export function installGraphPass<M extends { shapes: { id: string }[] }>(rootDoc
         last = null;
         const cold = fitHere();
         if (cold) finish(cold);
-      }, REWRAP_AFTER);
+      }), REWRAP_AFTER);
     }
 
     function finish(m: Measured & { geo: Geometry }, final = true) {

@@ -40,20 +40,20 @@ At the start of the year we committed to seven roadmap items. Five shipped on or
 
 ---
 
-<!-- @meta{layout=kpi, class=compact} -->
+<!-- @meta{layout=kpi, class=compact attention} -->
 <!-- tier: short -->
 
 ## How delivery tracked against the plan we set in January.
 
-1. 5 / 7
-   - Roadmap items shipped
-   - target 7 · two slipped `{At risk}`
-2. 92%
-   - Sprints hit commitment
-   - target 85% · ahead `{On plan}`
-3. +6 wk
+1. +6 wk
    - Total schedule slip
    - concentrated in billing `{At risk}`
+2. 5 / 7
+   - Roadmap items shipped
+   - target 7 · two slipped
+3. 92%
+   - Sprints hit commitment
+   - target 85% · ahead `{On plan}`
 
 ---
 

@@ -50,6 +50,9 @@ const OUT_FILE = path.join(OUT_DIR, `lattice-v${VERSION}.zip`);
 // built, not committed, so listing it here made the whole command exit 128 with
 // `fatal: pathspec 'dist' did not match any files`, and merely dropping it would
 // have shipped a showcase zip with no engine in it — silently.
+/** Every license and policy file at the repo root; test/unit/release/release-zip-licenses.test.js holds the set. */
+const LICENSE_FILES = ['LICENSE', 'LICENSE-EXCEPTIONS', 'LICENSING.md', 'TRADEMARKS.md'];
+
 const PATHSPECS = [
   'lib',                   // engine deps + per-component css/docs/manifests + gallery PDFs
   'themes',                // all palette files
@@ -57,8 +60,10 @@ const PATHSPECS = [
   'design/skill.md',       // authoring contract
   'design/design-system.md',
   'README.md',
-  'LICENSE',
   'CHANGELOG.md',
+  // The license set the npm tarball ships, plus LICENSING.md: a zip without the exceptions or
+  // the trademark policy hands its reader the bare AGPL, and README §License points at files it lacks.
+  ...LICENSE_FILES,
 ];
 
 const argv       = process.argv.slice(2);
@@ -132,4 +137,6 @@ function main() {
   console.log(`  attach to: GitHub Release v${VERSION}`);
 }
 
-main();
+if (require.main === module) main();
+
+module.exports = { PATHSPECS, LICENSE_FILES };

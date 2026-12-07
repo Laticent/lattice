@@ -36,20 +36,13 @@
   "tokens": [
     "--accent",
     "--border",
-    "--cat-1-edge",
-    "--cat-2-edge",
-    "--cat-3-edge",
-    "--on-cat-edge",
+    "--cat-1",
+    "--cat-2",
+    "--cat-3",
+    "--on-cat",
     "--text-heading"
   ],
   "render": {
-    "surfaces": {
-      "engine": "figure",
-      "preview": "figure",
-      "pdf": "figure",
-      "player": "figure",
-      "marp": "source"
-    },
     "parity": "equivalent",
     "degradesTo": "code-block"
   }

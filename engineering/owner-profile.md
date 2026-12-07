@@ -77,6 +77,18 @@ wasted energy.")
   first. (2026-12-01, command center: "approve all", event `c09dafb9-b84e-4427-bcb0-e80209be3812`;
   option "c", event `47ad5cdd-fd5c-4fe3-93ee-59477f611992`.)
 
+- **CSS stays optimized and correct, as a hard rule.** The CSS line found the chart finishes leaning on
+  `!important` (413 when counted on 2026-12-05, 558 now, still being removed) and three keys that put 335 KB in every deck's start-up set (removed in #3722);
+  the owner made the cure binding: "we always
+  write optimized and correct css. we don't want what we had before to creep in." HARD RULE #36: css-gate 0 diffs,
+  no new internal `!important` (a ratchet in `build:check`), rules keyed on what they style, no dead rules, speed
+  shown by an A/B that also times the next tap. (2026-12-07, CSS + Render Speed Desk session.)
+- **`!important` only with evidence, like Mermaid.** `!important` is avoided; it is allowed only where evidence
+  proves it is the only viable option, as with Mermaid's inline styles, and the reason is written beside it. Every
+  file that holds one is listed with its reason in the gate, and a file without a reason fails `build:check`.
+  (2026-12-07, CSS + Render Speed Desk session: "use of important is to be avoided unless it is justified by
+  evidence and proven it is the only viable option like with mermaid.")
+
 - **Raw measurements live in workflow artifacts, not in git.** A bench that needs durable results gets a
   manual-only workflow (no PR or nightly trigger, so it costs nothing until run) that uploads them; the repo
   keeps the summary table and the command. (2026-11-29, command center, #3644: "A run-on-demand workflow.")

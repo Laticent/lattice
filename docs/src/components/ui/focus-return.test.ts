@@ -34,6 +34,16 @@ describe('raisesTouchKeyboard', () => {
 			expect(src, file).toMatch(/handlers\.focus = [\s\S]{0,700}?\}, 20\);/);
 		}
 	});
+	it("prosemirror-view's focus-reset check still looks back 200 ms (the e2e editorFocusSettled waits it out)", async () => {
+		const { readFileSync } = await import('node:fs');
+		const { createRequire } = await import('node:module');
+		const { dirname, join } = await import('node:path');
+		const dist = dirname(createRequire(import.meta.url).resolve('prosemirror-view'));
+		for (const file of [join(dist, 'index.js'), join(dist, 'index.cjs')]) {
+			const src = readFileSync(file, 'utf8');
+			expect(src, file).toMatch(/view\.input\.lastFocus > Date\.now\(\) - 200 &&/);
+		}
+	});
 	it('is true for editable text on a coarse pointer', () => {
 		pointer(false);
 		for (const html of ['<textarea></textarea>', '<input>', '<input type="search">', '<div contenteditable="true"></div>', '<div contenteditable=""><p>x</p></div>'])

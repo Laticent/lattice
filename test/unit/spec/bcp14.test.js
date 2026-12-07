@@ -9,7 +9,7 @@ const path = require('node:path');
 
 const SPEC_DIR = path.join(__dirname, '../../../spec');
 
-// Not 1.0 specs: the folder's index, and LPM, which the owner ruled stays a draft outside 1.0 (2026-12-05).
+// Not 1.0 specs: the folder's index, and LPM.md, the working draft LPM-1.0.md replaces (the owner ratified LPM 1.0, 2026-12-07).
 const NOT_A_1_0_SPEC = new Set(['README.md', 'LPM.md']);
 
 const BOILERPLATE =

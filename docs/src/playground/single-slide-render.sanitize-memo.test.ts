@@ -248,7 +248,10 @@ describe('sanitize memo — a repeat render pays no DOMPurify pass', () => {
 		await show(r, host, 1); // served from the memo — same html, different slide
 		const second = host.querySelector('iframe')?.getAttribute('srcdoc') ?? '';
 		expect(passes()).toBe(1);
-		expect(second).toBe(first);
+		// Each full write stamps its own number on <html> (`stampWrite`), so two writes differ there and nowhere else.
+		const unstamped = (doc: string) => doc.replace(/ data-lattice-write="\d+"/, '');
+		expect(second).toMatch(/ data-lattice-write="2"/);
+		expect(unstamped(second)).toBe(unstamped(first));
 		expect(second).not.toMatch(/onerror/i);
 		expect(second, 'legitimate engine output must survive the memo as it survives the sanitizer').toContain('vector-effect="non-scaling-stroke"');
 	});

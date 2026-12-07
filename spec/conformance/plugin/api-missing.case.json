@@ -1,0 +1,26 @@
+{
+  "spec": "LPM-1.0",
+  "title": "`api` is required",
+  "section": "4.1",
+  "manifest": {
+    "type": "plugin",
+    "format": 1,
+    "name": "gantt",
+    "title": "Gantt",
+    "description": "Draws a gantt chart from a fence.",
+    "contributes": {
+      "fences": {
+        "gantt": {
+          "body": "text"
+        }
+      }
+    },
+    "render": {
+      "parity": "equivalent",
+      "degradesTo": "code-block"
+    }
+  },
+  "expect": {
+    "valid": false
+  }
+}

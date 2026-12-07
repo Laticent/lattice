@@ -2809,6 +2809,101 @@ function checkMarginDiscipline(errors) {
   }
 }
 
+// ─── `!important` only with evidence (HARD RULE #36) ──────────────────────────
+// THE RULE: precedence comes from structure (each layer sets its own named slot, one placing rule reads a var()
+// fallback chain: engineering/decisions/2026-12-05-css-architecture.md §4.1), never from force. `!important` is
+// allowed only where evidence shows it is the ONLY viable option, and every file that holds one is listed below
+// WITH that reason; an entry without a reason fails the gate. Two lists:
+//   IMPORTANT_EXEMPT  sheets whose force is proven necessary: they override markup we do not write (an inline
+//                     style beats every rule but `!important`), or another sheet's `!important` we do not own.
+//                     The count is not budgeted there; the reason is.
+//   IMPORTANT_BUDGET  everything else that holds `!important` today: legacy force, held by a RATCHET. Each file may
+//                     hold at most its count, a file not listed holds none, and a file below its count fails until
+//                     the count is lowered, so it only falls.
+// Adding to either list, or raising a count, needs the evidence (a measurement or a decision note showing slots,
+// specificity and attributes cannot do it) and the owner's word, in the PR. The chart finishes reached 558 (413 when
+// css-architecture §2.2 counted them) because kernels painted inline and every layer wrote one property on one
+// element (§2.3); css-architecture §9, slices S4 onward, removes them.
+const IMPORTANT_EXEMPT = [
+  { match: /^lib\/plugins\/mermaid\//, why: 'Mermaid writes paint and sizing as inline styles in its SVG; only !important beats an inline style (mermaid.styles.css header, engineering/mermaid.md)' },
+  { match: /^lib\/plugins\/function-plot\//, why: 'function-plot writes some trace paint as inline styles; only !important beats them (function-plot.styles.css header)' },
+  { match: /\/vendor\//, why: 'third-party files copied verbatim (KaTeX, Font Awesome); we do not edit vendored code' },
+];
+const FINISH_LEGACY = 'legacy force against the chart finish, retired by the slot model, slices S4 onward (css-architecture §4.1, §9)';
+const UNPROVEN = 'legacy, never shown to be the only option: remove it, or justify it with evidence and move it to IMPORTANT_EXEMPT';
+const IMPORTANT_BUDGET = {
+  'lib/plugins/chart-family/chart-family.styles.generated.css': { n: 558, why: FINISH_LEGACY },
+  'themes/a11y-base/a11y-base.css': { n: 53, why: `${FINISH_LEGACY}: its textures must beat the finish's paint` },
+  'lib/base/base.print-textures.css': { n: 50, why: `${FINISH_LEGACY}: print textures must beat the finish's paint` },
+  'lib/base/base.focus.css': { n: 5, why: `${FINISH_LEGACY}: the Guide's focus ring must beat the finish's stroke (#2905)` },
+  'lib/base/base.modifiers.css': { n: 11, why: UNPROVEN },
+  'lib/base/base.fluid-view.css': { n: 7, why: UNPROVEN },
+  'lib/plugins/chart-family/chart-family.styles.css': { n: 4, why: UNPROVEN },
+  'lib/components/imagery/image/image.styles.css': { n: 1, why: UNPROVEN },
+  'lib/plugins/callout/callout.styles.css': { n: 1, why: "overrides the Mermaid plugin's own `!important` legend ink (callout.styles.css, the note above it); only !important beats !important" },
+};
+
+/**
+ * `!important` declarations in one CSS source. One pass that knows comments and quoted strings, so neither a
+ * comment that mentions it nor a `/*` inside a string (`content:"/*"`) changes the count. PURE.
+ */
+function countImportant(css) {
+  let n = 0;
+  for (let i = 0; i < css.length; i++) {
+    const c = css[i];
+    if (c === '/' && css[i + 1] === '*') {
+      const end = css.indexOf('*/', i + 2);
+      i = end === -1 ? css.length : end + 1;
+    } else if (c === '"' || c === "'") {
+      for (i++; i < css.length && css[i] !== c; i++) if (css[i] === '\\') i++;
+    } else if (c === '!') {
+      const m = /^!\s*important\b/i.exec(css.slice(i, i + 40));
+      if (m) n++;
+    }
+  }
+  return n;
+}
+
+function checkImportantBudget(errors) {
+  const over = [];
+  const slack = [];
+  const seen = new Set();
+  // Engine CSS and the themes: an accessibility palette is a layer too (#36 bar 2).
+  for (const file of [...listCssFiles(LIB_DIR), ...listCssFiles(THEMES_DIR)]) {
+    const rel = relPosix(ROOT, file);
+    if (IMPORTANT_EXEMPT.some((e) => e.match.test(rel))) continue;
+    const n = countImportant(readCssSource(file));
+    const budget = IMPORTANT_BUDGET[rel]?.n ?? 0;
+    if (rel in IMPORTANT_BUDGET) seen.add(rel);
+    if (n > budget) over.push(`${rel} (${n}, budget ${budget})`);
+    else if (n < budget) slack.push(`${rel} (${n}, budget ${budget})`);
+  }
+  if (over.length) {
+    errors.push(
+      `internal \`!important\` over budget (HARD RULE #36): ${over.join(', ')}. Precedence comes from structure: ` +
+      'a layer sets its own named slot and one placing rule reads a var() fallback chain ' +
+      '(engineering/decisions/2026-12-05-css-architecture.md §4.1). `!important` needs evidence that it is the only ' +
+      'viable option, written beside it in IMPORTANT_EXEMPT or IMPORTANT_BUDGET (tools/check-ownership.js), and the ' +
+      "owner's word in the PR.",
+    );
+  }
+  if (slack.length) {
+    errors.push(
+      `internal \`!important\` fell below budget (HARD RULE #36, a ratchet): ${slack.join(', ')}. ` +
+      'Lower the IMPORTANT_BUDGET entry in tools/check-ownership.js to the new count (delete it at 0), so it cannot creep back.',
+    );
+  }
+  for (const [rel, entry] of Object.entries(IMPORTANT_BUDGET)) {
+    if (!entry?.why || entry.why.trim().length < 20) errors.push(`IMPORTANT_BUDGET entry ${rel} carries no reason (HARD RULE #36): write why its !important is the only option, or remove it.`);
+  }
+  for (const e of IMPORTANT_EXEMPT) {
+    if (!e.why || e.why.trim().length < 20) errors.push(`IMPORTANT_EXEMPT entry ${e.match} carries no reason (HARD RULE #36): write the evidence that !important is the only option there.`);
+  }
+  for (const rel of Object.keys(IMPORTANT_BUDGET)) {
+    if (!seen.has(rel)) errors.push(`stale IMPORTANT_BUDGET entry in tools/check-ownership.js: ${rel} no longer exists (HARD RULE #36). Remove it.`);
+  }
+}
+
 // ─── One reading size (typography.md §7, "One reading size") ──────────────────
 // THE RULE: every component's reading text — rows, card bodies, table cells, captions —
 // reads at `--fs-body`, and the venue scales that one role. Record:
@@ -16575,6 +16670,7 @@ function run() {
   checkTypographyTokens(errors);
   checkLabelVoiceFont(errors);
   checkMarginDiscipline(errors);
+  checkImportantBudget(errors);
   checkReadingRole(errors);
   checkHandRolledPills(errors);
   checkTypeSizeModifiers(errors);
@@ -16864,6 +16960,10 @@ module.exports = {
   SANCTIONED_MONO_FONTS,
   monoFontFamilies,
   checkMarginDiscipline,
+  checkImportantBudget,
+  countImportant,
+  IMPORTANT_BUDGET,
+  IMPORTANT_EXEMPT,
   checkBackgroundLayerVars,
   varInMultiLayerBackground,
   SANCTIONED_BACKGROUND_LAYERS,

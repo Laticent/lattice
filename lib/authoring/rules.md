@@ -53,6 +53,8 @@ its did-you-mean in the message only. A bare-title or otherwise ambiguous findin
 | `split-compare-option-count` | warning | — | `split-compare` without exactly two top-level options — the layout assumes a two-up and highlights the 2nd as preferred. |
 | `number-slot-bodyless-item` | warning | — | A `kpi`/`stats` number item with no nested label — the number won't render in display type. |
 | `big-number-hero-heading` | warning | — | A `big-number` slide whose number is written as a heading, so the required number slot (the first list item) is empty. |
+| `kpi-fourth-metric-pills` | warning | — | A four-metric briefing `kpi` (bare or `attention`) at the wide size whose row 2, 3 or 4 puts more than one pill on a line: beside the hero each row holds one pill on a line, so more wrap and the rows can run off the slide. |
+| `kpi-pill-status-row` | warning | — | A `kpi` status pill whose words contradict the color its row paints (`{At risk}` on a green row): kpi colors the first pill on each row by position, never by its words. |
 | `claim-bleed-unsafe` | warning | — | A bleeding claim (a per-slide `claim-*` or the deck-wide `claim:`) on a component that excludes it (a prose-dense or table layout), whose content is cropped at the true edge. |
 | `qr-empty-payload` | error | — | A `qr` payload bullet with no value. |
 | `qr-missing-payload` | error | — | A `qr` slide with no scannable payload bullet. |
@@ -72,6 +74,7 @@ its did-you-mean in the message only. A bare-title or otherwise ambiguous findin
 | `unknown-map-region` | warning | — | A `map` list item whose lead name the basemap can't resolve. Carries a did-you-mean against the basemap vocabulary. |
 | `map-highlight-implied` | info | — | A `map highlight` slide whose values are labels (or absent), so the data already fills it by category and the class says nothing. |
 | `trail-budget` | warning | — | A word in an `authority-chain trail` column too long for the column, which squeezes the others. |
+| `axis-budget` | warning | — | A `compare-prose axis` slide past its slots: a paragraph under the two cards (the variant has none: fold it into the lede or a card), a lede over 24 words, a card title over 4 or a card body over 24. On a 16:9 deck at `hall` a body holds 18 words under a lede of 16 or fewer and 12 under a longer one, measured on the render; past that the lower card runs off the foot of the slide, and a stacked `axis vertical` pair does not fit there at any length. |
 | `tag-budget` | warning | — | On `decision` and `compare-prose` (not `axis`), a card tag long enough to wrap, or a band label long enough to run past two lines, which grows every tag on the slide and pushes the cards down. |
 | `empty-section` | warning | — | A divider straight after another divider, so the section before it holds no slide, its mark on the section rail never lights, and the first rail a reader sees can say `2 / 4`. |
 | `label-set-above-body` | warning | — | A label list naming key entries, placed above the chart: there it names the axes instead of relabeling the key, or shows as text if it has more items than the chart has axes. |

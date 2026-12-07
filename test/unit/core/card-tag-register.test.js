@@ -190,7 +190,10 @@ test('css: list-steps capsule reads the card-tag pair and size, so the register 
   // The categorical cycle sets the pair on the CARD (so a register word on the pill wins),
   // never on the pill itself.
   assert.doesNotMatch(css, /capsule ol(?::where\(\.cell-stage > \*\))? > li:nth-child\([^)]*\)::before\s*\{[^}]*background/);
-  assert.match(css, /capsule ol(?::where\(\.cell-stage > \*\))? > li:nth-child\(8n\+1\)\s*\{\s*--card-tag-fill:\s*var\(--cat-1-edge\);\s*--card-tag-ink:\s*var\(--on-cat-edge\)/);
+  // The chart's categorical pair on BOTH canvases (the solid `--cat-N` and its ink `--on-cat`), not the bare
+  // mark, which is a pale tint on a dark canvas and washed the pill out (2026-12-07-categorical-solid-fill.md).
+  assert.match(css, /capsule ol(?::where\(\.cell-stage > \*\))? > li:nth-child\(8n\+1\)\s*\{\s*--card-tag-fill:\s*var\(--cat-1\);\s*--card-tag-ink:\s*var\(--on-cat\)/);
+  assert.doesNotMatch(css, /capsule[^{]*\{[^}]*--card-tag-fill:\s*var\(--cat-\d+-edge\)/, 'a capsule pill never fills from the bare mark');
   assert.doesNotMatch(css, /capsule[^{]*\{[^}]*--cat-\d-pale/, 'capsule is on the saturated tier (owner Q4)');
   // The pill is the kernel's inline chip: em padding with the equal-size shims, centered.
   assert.match(pill[1], /--card-tag-shim-x/);
