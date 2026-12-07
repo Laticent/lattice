@@ -3,9 +3,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 // Sonner is a DOM-mounted singleton; what this module owns is the OPTIONS OBJECT
 // it hands over, so the toast function is the seam worth stubbing.
 const toast = Object.assign(vi.fn(), { dismiss: vi.fn() });
-// The kernel raises through Sonner's typed raisers (`toast.info`, `toast.error`); all three land on the one spy.
-const raise = (...args: unknown[]) => toast(...args);
-vi.mock('sonner', () => ({ toast: Object.assign(raise, { info: raise, error: raise, dismiss: (id: unknown) => toast.dismiss(id) }) }));
+// The kernel raises through Sonner's typed raisers (`toast.info`, `toast.error`). Every raise lands on the one spy, and
+// `raisers` records which typed raiser each call went through, since that is what picks the icon.
+const raisers: string[] = [];
+const typed = (name: string) => (...args: unknown[]) => {
+	raisers.push(name);
+	return toast(...args);
+};
+vi.mock('sonner', () => ({ toast: Object.assign(typed('toast'), { info: typed('info'), error: typed('error'), dismiss: (id: unknown) => toast.dismiss(id) }) }));
 
 // This file tests what the kernel hands Sonner, so its toasts are not recorded (src/test/notices.ts).
 const { renderNotices } = await import('@/test/notices');
@@ -215,5 +220,30 @@ describe('dismissActionNotice — withdraw only your own action pill', () => {
 		(opts(0).onAutoClose as () => void)();
 		dismissActionNotice(id, raise);
 		expect(toast.dismiss).not.toHaveBeenCalled();
+	});
+});
+
+describe('notify — the tone picks the raiser, and so the icon', () => {
+	beforeEach(() => {
+		toast.mockClear();
+		raisers.length = 0;
+		__resetNotify();
+	});
+
+	it('raises a plain notice through toast.info and an error through toast.error, for every kind', () => {
+		notify('Saved.');
+		notify('Could not save.', { tone: 'error' });
+		notifyAction('Pagination off', { label: 'Undo', onClick: () => {} });
+		notifyAction('Restore failed', { label: 'Retry', onClick: () => {}, tone: 'error' });
+		notifySticky("Couldn't save a deck to this browser.", { label: 'OK', onClick: () => {}, tone: 'error' });
+		expect(raisers).toEqual(['info', 'error', 'info', 'error', 'error']);
+	});
+
+	it('an error rewritten in place by a plain notice goes back to the info mark', () => {
+		notify('Could not save.', { tone: 'error' });
+		notify('Saved.');
+		// Same live id: Sonner updates the toast in place, so the second raise must carry its own type.
+		expect(opts(1).id).toBe(opts(0).id);
+		expect(raisers).toEqual(['error', 'info']);
 	});
 });

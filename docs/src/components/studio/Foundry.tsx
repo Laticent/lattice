@@ -811,7 +811,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 			// failure would send them to check private mode for a name clash. Anything
 			// without a message is a genuine storage failure and keeps the old wording.
 			const why = (e as Error)?.message;
-			notify(why?.startsWith(REFUSAL_PREFIX) ? why : 'Could not save — your browser may block storage (private mode?).');
+			notify(why?.startsWith(REFUSAL_PREFIX) ? why : 'Could not save — your browser may block storage (private mode?).', { tone: 'error' });
 		} finally {
 			setSaving(false);
 		}

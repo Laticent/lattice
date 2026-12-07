@@ -49,7 +49,8 @@ import { Toaster as Sonner, type ToasterProps } from "sonner"
 //     strip's last pills and its New slide door, with or without a sheet open.
 const PHONE = "(max-width: 600px)"
 function usePhone(): boolean {
-  const [phone, setPhone] = React.useState(false)
+  // Read at first render, so a toast raised at boot on a phone (a storage sticky) starts at the top, not bottom-right.
+  const [phone, setPhone] = React.useState(() => typeof window !== "undefined" && !!window.matchMedia?.(PHONE).matches)
   React.useEffect(() => {
     const mq = window.matchMedia?.(PHONE)
     if (!mq) return
@@ -83,6 +84,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
       theme={mode}
       className="toaster group lx-ui"
       position={phone ? "top-center" : "bottom-right"} // (5)
+      // A phone's toast stands below the notch or Dynamic Island in a home-screen install (`viewport-fit=cover`).
+      mobileOffset={{ top: "calc(16px + env(safe-area-inset-top, 0px))" }}
       closeButton
       // (3) THE STACK IS CAPPED AT ONE PILL PER KIND. Sonner's default is 3
       // (`VISIBLE_TOASTS_AMOUNT`, dist/index.mjs:411) and that three is a STACK — three

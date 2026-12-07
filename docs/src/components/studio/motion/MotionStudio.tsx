@@ -288,7 +288,7 @@ export function MotionStudio({
 			onSaved?.();
 		} catch (err) {
 			const msg = String((err as Error)?.message ?? '');
-			notify(msg.startsWith(REFUSAL_PREFIX) ? msg : 'Could not save — your browser may be blocking storage (private mode?).');
+			notify(msg.startsWith(REFUSAL_PREFIX) ? msg : 'Could not save — your browser may be blocking storage (private mode?).', { tone: 'error' });
 		} finally {
 			setSaving(false);
 		}

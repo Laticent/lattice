@@ -5,7 +5,8 @@ import { expect, gotoStudio, noticeTexts, test } from './studio-fixture';
 // starts with `lattice-notices: record` (e2e/storage-pin.ts), so a notice raised mid-test is logged and nothing is
 // drawn over the next control. This plants an Undo notice and checks that no toast reaches the page, thirty frames
 // after the log has it (Sonner draws a toast a macrotask after its raise). With toasts drawn, the card is in the page
-// by then: the failing arm, run by hand with `test.use({ storageState: RENDER_NOTICES })`.
+// by then: the failing arm, run by hand with `test.use({ storageState: RENDER_NOTICES })` and without the log poll (a
+// page that draws its toasts keeps no log).
 
 test('@smoke a notice raised in the Studio is logged and draws nothing', async ({ page }) => {
 	await gotoStudio(page);

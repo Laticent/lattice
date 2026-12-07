@@ -668,7 +668,7 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 			if (clips.length < sentVideos.length) notify('That video is no longer in the Library, so the model did not see it.', { tone: 'error' });
 			const sent = history[lastIdx]?.role === 'user' ? (history[lastIdx].photos ?? []) : [];
 			const seen = (await Promise.all(sent.map(async (p) => ({ name: p.name, dataUrl: await photoDataUrl(p.name).catch(() => null) })))).filter((x): x is { name: string; dataUrl: string } => !!x.dataUrl);
-			if (seen.length < sent.length) notify(sent.length === 1 ? 'That photo is no longer in the Library, so the model did not see it.' : `${sent.length - seen.length} of those photos are no longer in the Library, so the model did not see them.`);
+			if (seen.length < sent.length) notify(sent.length === 1 ? 'That photo is no longer in the Library, so the model did not see it.' : `${sent.length - seen.length} of those photos are no longer in the Library, so the model did not see them.`, { tone: 'error' });
 			// The model is told too: a regenerated turn whose clip was deleted otherwise reached it as only "Here is a short
 			// video." with nothing attached, which invites a made-up description (checker).
 			const lostClips = sentVideos.length - clips.length;

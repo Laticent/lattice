@@ -625,10 +625,10 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 			}
 			const detail = [...notes, ...failed].join('\n') || undefined;
 			if (n) notify(`Added ${n} reference ${n === 1 ? 'file' : 'files'}.`, { description: detail });
-			else notify(failed.length === 1 ? failed[0] : 'Could not add those files.', { description: failed.length > 1 ? detail : undefined });
+			else notify(failed.length === 1 ? failed[0] : 'Could not add those files.', { tone: 'error', description: failed.length > 1 ? detail : undefined });
 		} catch (e) {
 			// The reader itself did not load (a stale tab after a deploy): nothing was added.
-			notify(String((e as Error)?.message || 'Could not add that file.'));
+			notify(String((e as Error)?.message || 'Could not add that file.'), { tone: 'error' });
 		} finally {
 			setBusy(null);
 		}
@@ -971,7 +971,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 				const under = [got ? tally : null, detail].filter(Boolean).join('\n');
 				notify(`Import failed — ${failure}`, { tone: 'error', description: under || undefined });
 			} else if (got) notify(tally, { description: detail });
-			else if (refusals.length) notify('Nothing could be imported from that file.', { description: detail });
+			else if (refusals.length) notify('Nothing could be imported from that file.', { tone: 'error', description: detail });
 			else notify('Nothing to import from that file.');
 			setBusy(null);
 		}

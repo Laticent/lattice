@@ -244,7 +244,7 @@ export function TtsSettings() {
 		setModelPreview(m.id);
 		const res = await previewTtsVoice({ rung: 'openrouter', voice, model: m.id, speed });
 		setModelPreview(null);
-		if (!res.ok) notify(res.error || 'Could not play a sample.');
+		if (!res.ok) notify(res.error || 'Could not play a sample.', { tone: 'error' });
 	};
 	// The per-row ▶ in the voice dropdown: audition a voice WITHOUT selecting it (so you
 	// can browse the list and hear each one before committing) — distinct from clicking
@@ -255,7 +255,7 @@ export function TtsSettings() {
 			setVoicePreview(voice);
 			const res = await previewTtsVoice({ rung, voice, model, speed });
 			setVoicePreview((cur) => (cur === voice ? null : cur));
-			if (!res.ok) notify(res.error || 'Could not play a sample.');
+			if (!res.ok) notify(res.error || 'Could not play a sample.', { tone: 'error' });
 		},
 		[orModel, speed],
 	);

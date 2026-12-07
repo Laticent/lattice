@@ -45,16 +45,15 @@
 //
 // ── The id is the mechanism, and it has two traps ────────────────────────────
 //
-// 1. MERGE. Sonner merges an incoming toast into the live one of the same id —
-//    `{...toasts[i], ...toast}` in the Toaster's own subscriber, sonner 2.0.7
-//    `dist/index.mjs:972-983`. (NOT `Observer.create`, where the obvious reading of
-//    the package lands: the default `toast()` export runs `toastFunction` →
-//    `ToastState.addToast` (`:373`, `:135`), which appends with no merge branch at
-//    all. Worth keeping straight — only `Observer.create` clears `dismissedToasts`.)
-//    So any field a later call OMITS keeps the value the previous message left
-//    behind: a description from two messages ago riding under new text, in the card
-//    shape rather than the capsule. Every raiser here therefore passes the full
-//    field set on every call, `undefined` included. That is what clears.
+// 1. MERGE. Sonner merges an incoming toast into the live one of the same id. In the
+//    installed sonner (2.0.8), `toast.info` / `toast.error` (and a bare `toast()`, via
+//    `message`) all run `ToastState.create` (`dist/index.mjs:174-280`), which updates
+//    the live toast in place, and the Toaster's subscriber merges again with
+//    `{...toasts[i], ...toast}`. So any field a later call OMITS keeps the value the
+//    previous message left behind: a description from two messages ago riding under
+//    new text, or an error's mark on the plain message after it. Every raiser here
+//    therefore passes the full field set on every call, `undefined` included, and the
+//    type through its typed raiser. That is what clears.
 //
 // 2. THE EXIT WINDOW. Auto-close does not remove a toast; it starts a 200ms exit
 //    animation and schedules `removeToast` for the end of it (`TIME_BEFORE_UNMOUNT`,
@@ -153,8 +152,8 @@ export const STATUS_DURATION = 2600;
 export const ACTION_DURATION = 6000;
 
 export type NotifyOptions = {
-	/** Secondary lines, for an outcome one line cannot carry honestly. Renders the
-	 *  card shape rather than the capsule, and keeps its newlines. */
+	/** Secondary lines, for an outcome one line cannot carry honestly. Shown under the
+	 *  message, with its newlines kept. */
 	description?: string;
 	/**
 	 * Override the dwell. Rare — a longer read needs longer on screen.

@@ -3593,7 +3593,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			// lazy chunk, and a superseded deploy's URL is gone. Blaming the file for that
 			// sends the user to re-export a perfectly good deck — name the real cause instead.
 			// This import is async, so it never reaches the ErrorBoundary.
-			.catch((err) => notify(messageForFailure(err, err?.message || 'Could not read that file.')));
+			.catch((err) => notify(messageForFailure(err, err?.message || 'Could not read that file.'), { tone: 'error' }));
 	}
 	// Rename REWRITES whatever the deck's title actually comes from — its `title:`
 	// front-matter override when it has one, else its first heading — because that is

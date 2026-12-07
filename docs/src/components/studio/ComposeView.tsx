@@ -3519,7 +3519,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 						if (hold && held != null) {
 							const merged = applyOnto(hold.base, src, held);
 							if (merged == null) {
-								if (!hold.refused) notify('Someone edited that part at the same moment, so your change was not applied. Try it again.');
+								if (!hold.refused) notify('Someone edited that part at the same moment, so your change was not applied. Try it again.', { tone: 'error' });
 								hold.refused = true;
 							} else {
 								hold.base = src;
