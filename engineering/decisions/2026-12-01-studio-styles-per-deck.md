@@ -1,6 +1,6 @@
 ---
-status: in-progress
-summary: A stylesheet cut to the deck makes a phone's first Studio visit about 0.8 s faster (the #3644 harness; an upper bound). The October style loader does not get that back on a phone CPU - level on typical decks, 0.5 to 1.8 s slower on heavy ones - for two reasons. Its second render is paid four times over on a slow CPU, and its floor is 335 KB, two thirds of it chart, table-reflow and KaTeX styles that the scan over-matches on every deck (a chart-finish class on every section, a cell-stage class, a body rule in KaTeX). Recommended - keep the October model; restore the restyle hook; re-key those three so the floor becomes a base of about 110 KB; start the deck's set from its source; then adopt the loader in the Studio, newcomer bake included. Four PRs, plan-gated.
+status: shipped
+summary: A stylesheet cut to the deck makes a phone's first Studio visit about 0.8 s faster (the #3644 harness; an upper bound). The October style loader does not get that back on a phone CPU - level on typical decks, 0.5 to 1.8 s slower on heavy ones - for two reasons. Its second render is paid four times over on a slow CPU, and its floor is 335 KB, two thirds of it chart, table-reflow and KaTeX styles that the scan over-matches on every deck (a chart-finish class on every section, a cell-stage class, a body rule in KaTeX). Recommended - keep the October model; restore the restyle hook; re-key those three so the floor becomes a base of about 110 KB; start the deck's set from its source; then adopt the loader in the Studio, newcomer bake included. Four PRs, plan-gated. Outcome (2026-12-07, §7): slices 1 and 2 shipped; slice 3, built as a first-visit cut of the sheet, cleared the slide 0.12 s sooner (bar 0.3 s) and slowed the first tap 0.6 s, so the slices stopped and the loader stays opt-in.
 ---
 
 # Per-deck styles in the Studio, measured on a phone CPU
@@ -217,3 +217,53 @@ Keep the October design; fix its base; then adopt it in the Studio. Four PRs, so
 64 KB rule-level cut. The loader's real base will be about twice that and adds its own scan, so the real number is lower and
 unmeasured. Slice 3 measures it on the harness before slice 4 asks to make it the default. If it does not clear a set bar
 (−0.3 s on the phone profile, the owner's bar), the loader stays opt-in and the slices stop.
+
+## 7. Slice 3, measured: it misses the bar, so the slices stop (2026-12-07)
+
+🎨 CSS + Render Speed Desk. Slices 1 (#3722) and 2 (#3907) had landed. All runs: `docs/scripts/startup-bench.mjs`, HTTP/2
+(`serve-h2.mjs`), welcome deck, cold, arms alternated, on main `975d5322e`'s docs build. Raw records were kept with the run, not
+in git.
+
+**The ceiling still cleared the bar, so the owner picked a smaller design.** Two copies of the build served side by side, with
+the first screen pixel-identical at 1440 and 390 px (0 pixels differ):
+
+| Phone, p50 s (15 runs per arm) | slide clear | workspace usable |
+|---|---|---|
+| whole sheet (main) | 4.27 | 4.63 |
+| the loader's set: the 167 KB base plus the deck's modules (58 of 204), every sheet cut to it | 3.97 (−0.30) | 4.08 (−0.55) |
+| exact cut: the 91 rules the first screen matches (65 KB) | 3.94 (−0.33) | 4.02 (−0.61) |
+
+Both arms cut every sheet the Studio loads: the prepared preview sheet, the newcomer bake and `themes/lattice.css`. And
+**neither ever loaded the whole sheet afterwards** (the frame still held 216 rules 8 s after load, against 5,776). So both are
+ceilings that leave out the cost of getting the rest of the sheet in. The newcomer bake and the prepared sheet serve one known
+slide, so the owner chose to cut those two at build time instead of building the runtime loader ("Option A. First impressions
+are best done well.", 2026-12-07, via the command center).
+
+**Built and measured with the swap, it does not clear the bar.** The build cut the prepared sheet to the welcome slide's
+modules (the shipped scanner, 57 of 204 modules, 270 of 1,430 KB) and the bake carried it. A first visit rendered under it, and
+after the first slide and a pause the whole sheet loaded and the frame restyled in the same document. Any other render used
+the whole sheet at once. Unit and e2e tests covered the upgrade and the cache, and the first screen matched main at both
+widths. Measured against main (phone 15 runs per arm, the rest 8):
+
+| p50 | main | cut + swap | change |
+|---|---|---|---|
+| Phone, welcome: first slide drawn | 3.37 s | 3.03 s | −0.34 |
+| Phone, welcome: **slide clear** | 4.27 s | 4.15 s | **−0.12** (bar −0.30) |
+| Phone, welcome: workspace usable | 4.37 s | 4.22 s | −0.15 |
+| Phone, welcome: long tasks before ready | 1,785 ms | 1,238 ms | −547 ms |
+| Phone, welcome: **first "Next slide" tap** to the next slide clear | 0.37 s | 0.96 s | **+0.59** |
+| Phone, saved 40-slide deck: slide clear | 4.86 s | 4.95 s | +0.09 (inside the noise) |
+| Desktop, welcome: slide clear | 1.09 s | 0.98 s | −0.11 |
+| Desktop, saved 40-slide deck: slide clear | 1.17 s | 1.20 s | +0.03 (inside the noise) |
+
+**Why the ceiling did not carry over.** The cut moves the whole sheet's parse out of start-up; it does not remove it. The
+first navigation then pays it: 0.6 s on a phone's first tap. The ceilings also cut `themes/lattice.css`, which the slide
+thumbnails parse during start-up. A first-visit cut of the focused preview cannot reach those frames. Only a per-deck sheet in
+every frame removes the work rather than moving it, and that is the runtime loader this note's §3.3 already measured as level
+or slower on a phone.
+
+**Outcome, by the owner's 2026-12-01 ruling:** the slide clears 0.12 s sooner, under the 0.3 s bar, and the first tap is 0.6 s
+slower. So the loader stays opt-in, slice 3 does not ship, and slice 4 (default on) does not start. The cut-and-swap code is
+kept on the branch `perf/studio-newcomer-sheet-parked` (commit `180a935c2`) as a record, not as a plan. What would reopen
+this line: a measured way to make every frame's sheet per-deck without a second render (the slide thumbnails included), or a
+first-slide win that does not slow the first tap.
