@@ -15,10 +15,15 @@ source: https://github.com/Laticent/lattice/pull/3934
   P3 · [no ticket] (a) gallery look tiles can sit blank past 4 s at 390px; (b) `list … bullet` trips the chart stub
        why now   — #3934's 390px screenshot pass (desktop Chromium at 390x844, dev server, one worker, gallery
                    searched "list", list looks open, shot at 4 s):
-                     (a) main 1 of 6 runs left Default, principles and lettered blank; #3934's head 0 of 6 (one
-                         earlier head run left bullet blank). A slot handed a new slide stays hidden until it
-                         paints, up to PENDING_HARD_MS = 6 s (docs/src/components/studio/preview-pool.tsx), so a
-                         slow paint reads as an empty card. Not reproduced on a real phone.
+                     (a) a look tile can be blank at 4 s, rarely, on main and on #3934's head alike. Equal
+                         samples (one worker): head 2 of 20 runs, main 0 of 20; earlier batches head 1 of 6 and
+                         1 of 3, main 1 of 6, plus one head shot taken under two parallel workers with 4 tiles
+                         blank. All counted: head about 4 of 36, main 1 of 28 (Fisher p ≈ 0.38, not a measured
+                         difference). Time from opening the looks panel to every look painted, 10 runs each: head
+                         96-357 ms, main 61-363 ms, the same spread. So steady paint latency is unchanged; the blank
+                         is a rarer state where a slot goes hidden and waits, up to PENDING_HARD_MS = 6 s
+                         (docs/src/components/studio/preview-pool.tsx). Detector and spec: kept in the #3934 PR
+                         evidence. Not reproduced on a real phone.
                      (b) the preview runtime's chart-family stub (tools/build-runtime.js, CHART_FAMILY_STUB) selects
                          `section.<kind>` for every chart kind, and `bullet` is both a chart kind and a list variant.
                          A `list principles bullet` slide is marked `data-chart-unbuilt` and warns "a chart the
