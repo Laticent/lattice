@@ -25,7 +25,7 @@ const FILL_FROM_MARK = /(?:^|[;{\s])(background(?:-color)?|--[a-z0-9-]*(?:fill|b
 // Not a solid fill this change owns, each with its reason.
 const NOT_A_SOLID_FILL = new Map([
   // The base default of the theme's duotone partner: it feeds the `spectrum-duo` finish gradient, a
-  // finish (the CSS Desk's lane), not a band. Logged in followups.d/ as an off-path dark-mode question.
+  // finish (the CSS Desk's lane), not a band. Logged: followups.d/3937-p3-tag-bg-duo-dark.md.
   ['lib/base/base.tokens.css|--tag-bg', 'the spectrum-duo finish partner, not a solid fill'],
 ]);
 
