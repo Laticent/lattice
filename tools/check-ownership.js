@@ -2812,7 +2812,7 @@ function checkMarginDiscipline(errors) {
 // ─── Internal `!important` only falls (HARD RULE #36) ─────────────────────────
 // THE RULE: precedence in engine CSS comes from structure (each layer sets its own named slot, one placing rule
 // reads a var() fallback chain: engineering/decisions/2026-12-05-css-architecture.md §4.1), never from force. The
-// chart finishes reached 558 `!important` because kernels painted inline and every layer wrote the same property on
+// chart finishes reached 558 `!important` (413 when css-architecture §2.2 counted them) because kernels painted inline and every layer wrote the same property on
 // one element (§2.3). So `!important` is a RATCHET: each file may hold at most its budget below, a file not listed
 // holds none, and a file that holds fewer than its budget fails until the budget is lowered to match, so the count
 // only falls. The sheets that override markup we do not write (Mermaid's, function-plot's and the vendored copies)
@@ -2826,19 +2826,37 @@ const IMPORTANT_BUDGET = {
   "lib/base/base.focus.css": 5,
   "lib/plugins/chart-family/chart-family.styles.css": 4,
   "lib/components/imagery/image/image.styles.css": 1,
-  "lib/plugins/callout/callout.styles.css": 1
+  "lib/plugins/callout/callout.styles.css": 1,
+  "themes/a11y-base/a11y-base.css": 53,
 };
 
-/** `!important` declarations in one CSS source, comments excluded. PURE. */
+/**
+ * `!important` declarations in one CSS source. One pass that knows comments and quoted strings, so neither a
+ * comment that mentions it nor a `/*` inside a string (`content:"/*"`) changes the count. PURE.
+ */
 function countImportant(css) {
-  return (stripComments(css).match(/!\s*important\b/gi) || []).length;
+  let n = 0;
+  for (let i = 0; i < css.length; i++) {
+    const c = css[i];
+    if (c === '/' && css[i + 1] === '*') {
+      const end = css.indexOf('*/', i + 2);
+      i = end === -1 ? css.length : end + 1;
+    } else if (c === '"' || c === "'") {
+      for (i++; i < css.length && css[i] !== c; i++) if (css[i] === '\\') i++;
+    } else if (c === '!') {
+      const m = /^!\s*important\b/i.exec(css.slice(i, i + 40));
+      if (m) n++;
+    }
+  }
+  return n;
 }
 
 function checkImportantBudget(errors) {
   const over = [];
   const slack = [];
   const seen = new Set();
-  for (const file of listCssFiles(LIB_DIR)) {
+  // Engine CSS and the themes: an accessibility palette is a layer too (#36 bar 2).
+  for (const file of [...listCssFiles(LIB_DIR), ...listCssFiles(THEMES_DIR)]) {
     const rel = relPosix(ROOT, file);
     if (IMPORTANT_EXTERNAL.some((re) => re.test(rel))) continue;
     const n = countImportant(readCssSource(file));

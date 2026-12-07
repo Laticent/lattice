@@ -16,6 +16,15 @@ describe('the !important ratchet (HARD RULE #36)', () => {
 		assert.equal(countImportant('/* never !important here */a{color:red}'), 0);
 	});
 
+	it('is not fooled by a `/*` inside a string, or a quote inside a comment', () => {
+		assert.equal(countImportant('a{content:"/*"} b{color:red!important} /* */'), 1);
+		assert.equal(countImportant("/* don't !important */a{x:1 ! important}"), 1);
+	});
+
+	it('budgets the themes too: an accessibility palette is a layer', () => {
+		assert.ok('themes/a11y-base/a11y-base.css' in IMPORTANT_BUDGET);
+	});
+
 	it('holds the committed tree exactly on budget', () => {
 		const errors = [];
 		checkImportantBudget(errors);

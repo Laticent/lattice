@@ -511,7 +511,7 @@ lint/test catches a violation, *discipline* = no automated gate, so it's on you)
 
 ### #36 — Engine CSS is optimized and correct
 
-- **#36 — Engine CSS is optimized and correct.** Every change to engine CSS (`lib/**/*.css`, a
+- **#36 — Engine CSS is optimized and correct.** Every change to engine CSS (`lib/**/*.css`, the themes, a
   generator that writes it such as `tools/build-chart-finish-css.js`, or a kernel that writes paint) meets five
   bars, and its PR shows the evidence for each one it touches. The owner set it on 2026-12-07, while the CSS line
   was removing what had crept in: "we always write optimized and correct css. we don't want what we had before to
@@ -524,8 +524,8 @@ lint/test catches a violation, *discipline* = no automated gate, so it's on you)
      accessibility palette) sets only its own named slot, and one placing rule per property reads a `var()`
      fallback chain whose order is the precedence; a kernel writes a class or a custom property, never inline
      paint (`engineering/decisions/2026-12-05-css-architecture.md` §4.1). Only a sheet that overrides markup we
-     do not write (Mermaid, KaTeX, function-plot, vendored files) may use `!important`. The chart finishes
-     reached 558 by the other route (§2.3).
+     do not write (Mermaid, function-plot, vendored files) may use `!important`. The chart finishes took the
+     other route (§2.3): 413 `!important` when that note counted them on 2026-12-05, 558 now.
   3. **Keyed on what it styles.** A rule's selector names the markup it paints, never a class or element that
      every slide carries, so the scanner, the per-deck loader and the export trim keep it out of decks that do
      not use it. Three such keys (a chart-finish class stamped on every `<section>`, `cell-stage`, and a bare
@@ -538,7 +538,9 @@ lint/test catches a violation, *discipline* = no automated gate, so it's on you)
      that adds or reshapes rules on a hot path, shows an interleaved A/B: at least 15 runs per arm at 4× CPU, an
      identical-copy control for the noise band, raw runs kept (`npm run bench:css` for exports,
      `docs/scripts/startup-bench.mjs` and `docs/scripts/frame-bench.mjs` for the Studio). It times the user's next
-     action too (`INPUT=1`): a first-slide win that slows the first tap is not a win (`2026-12-01-studio-styles-per-deck.md` §7).
+     action too (the bench's first tap, on by default): a first-slide win that slows the first tap is not a win.
+     The newcomer-sheet cut of 2026-12-07 drew the first slide 0.12 s sooner and made an immediate first tap
+     0.59 s slower, because it moved the sheet's parse instead of removing it.
 
   **Evasions this rule closes.** Raising a selector's weight, repeating a class or moving a rule later in the
   sheet to beat a rule instead of using its slot is force by another name (bar 2). Stamping a class on every
@@ -547,7 +549,7 @@ lint/test catches a violation, *discipline* = no automated gate, so it's on you)
   what it buys. The neighbors still bind: #3 (no hex), #4 (the type tokens), #20 (no `margin`), #26 (no partial
   `@layer`).
   *(partly gated: `checkImportantBudget` in `tools/check-ownership.js`, via `build:check`, holds internal
-  `!important` to a per-file ratchet that only falls (a file not listed holds none; a file under its budget fails
+  `!important` in `lib/` and `themes/` to a per-file ratchet that only falls (a file not listed holds none; a file under its budget fails
   until the budget is lowered). Bars 1, 3, 4 and 5 are the PR's evidence, graded by the card's checker (#28); the
   further gates are proposed in css-architecture §6.)*
 
