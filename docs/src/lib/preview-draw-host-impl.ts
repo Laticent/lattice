@@ -128,8 +128,8 @@ async function drawKind(job: Job): Promise<string> {
 
 const host = createDrawHost({
 	// A kind given back to the page stays the page's for the page's life: no frame opens for it again, and a draw queued behind the
-	// failure goes to the page too (draw-host.ts `offered`, `onUnavailable`).
-	offered: (kind) => !drawKindIsDown(kind),
+	// failure goes to the page too (draw-host.ts `drawsInFrame`, `onUnavailable`).
+	drawsInFrame: (kind) => !drawKindIsDown(kind),
 	onUnavailable: markDrawKindDown,
 	libraryUrl: (file) => {
 		const base = engineBase();

@@ -15,7 +15,7 @@ const JOB: DrawJob = { kind: 'function-plot', configB64: 'e30=', configText: '{}
 
 type Fake = { frame: unknown; posted: Array<Record<string, unknown>>; doc?: string; removed: boolean; reply: (data: unknown) => void };
 
-function rig(opts: { fetchText?: (url: string) => Promise<string>; autoReady?: boolean; hello?: boolean; libraries?: Record<string, DrawLibrary>; page?: Pick<DrawHostDeps, 'offered' | 'onUnavailable'> } = {}) {
+function rig(opts: { fetchText?: (url: string) => Promise<string>; autoReady?: boolean; hello?: boolean; libraries?: Record<string, DrawLibrary>; page?: Pick<DrawHostDeps, 'drawsInFrame' | 'onUnavailable'> } = {}) {
 	const frames: Fake[] = [];
 	const doc = {
 		body: {
@@ -392,7 +392,7 @@ describe('the draw host', () => {
 	// ("the failed frame is gone": 1 where 0 was expected, under load).
 	it('a page that gives a kind back on a failed module gets no fresh frame for the draw queued behind it', async () => {
 		const down = new Set<string>();
-		const { host, frames } = rig({ page: { offered: (k) => !down.has(k), onUnavailable: (k) => void down.add(k) } });
+		const { host, frames } = rig({ page: { drawsInFrame: (k) => !down.has(k), onUnavailable: (k) => void down.add(k) } });
 		opened.push(host.close);
 		const first = host.draw(JOB, 5_000);
 		await sent(frames, 0, 1);
@@ -408,10 +408,37 @@ describe('the draw host', () => {
 
 	it('a kind the page gave back stays the page’s: a later draw and a warm-up open no frame', async () => {
 		const down = new Set<string>([JOB.kind]);
-		const { host, frames } = rig({ page: { offered: (k) => !down.has(k) } });
+		const { host, frames } = rig({ page: { drawsInFrame: (k) => !down.has(k) } });
 		opened.push(host.close);
 		await expect(host.draw(JOB)).rejects.toMatchObject({ drawUnavailable: true });
 		await expect(host.warm(JOB.kind)).rejects.toMatchObject({ drawUnavailable: true });
+		expect(frames.length).toBe(0);
+	});
+
+	it('a kind given back while its frame was being built opens no frame', async () => {
+		const down = new Set<string>();
+		let fetched: () => void = () => {};
+		const held = new Promise<void>((resolve) => {
+			fetched = resolve;
+		});
+		let asked: () => void = () => {};
+		const reached = new Promise<void>((resolve) => {
+			asked = resolve;
+		});
+		const { host, frames } = rig({
+			fetchText: async () => {
+				asked();
+				await held;
+				return PLOT_LIB;
+			},
+			page: { drawsInFrame: (k) => !down.has(k) },
+		});
+		opened.push(host.close);
+		const drawing = host.draw(JOB).catch((e) => e);
+		await reached; // past frameFor's check, building the frame's document
+		down.add(JOB.kind);
+		fetched();
+		expect(await drawing).toMatchObject({ drawUnavailable: true });
 		expect(frames.length).toBe(0);
 	});
 

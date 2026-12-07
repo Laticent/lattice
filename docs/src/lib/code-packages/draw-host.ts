@@ -44,9 +44,9 @@ export type DrawHostDeps = {
 	subtle?: SubtleCrypto;
 	/** Is the kind still drawn in a frame? A page that has given a kind back (the Studio's previews: `markDrawKindDown`) answers no,
 	 *  and no frame opens for it again: a draw for it rejects as `drawUnavailable`. Default: always. */
-	offered?: (kind: DrawKind) => boolean;
+	drawsInFrame?: (kind: DrawKind) => boolean;
 	/** Told, before the frame closes, that a kind's frame could not load its modules. The page gives the kind back here, so a draw
-	 *  queued behind the failed one reads `offered` as no and does not open a fresh frame. */
+	 *  queued behind the failed one reads `drawsInFrame` as no and does not open a fresh frame. */
 	onUnavailable?: (kind: DrawKind) => void;
 };
 
@@ -153,6 +153,11 @@ export function createDrawHost(deps: DrawHostDeps): DrawHost {
 		return drawFrameEsmDocument({ kind, meta, base, boot, importMap, bootHash, mapHash, fontBases: deps.fontFolders?.() ?? [] });
 	}
 
+	/** Throws `drawUnavailable` for a kind the page has given back (`drawsInFrame`). */
+	function refuseGivenBack(kind: DrawKind): void {
+		if (deps.drawsInFrame && !deps.drawsInFrame(kind)) throw Object.assign(new Error(`the ${kind} draw frame is given back to the page`), { drawUnavailable: true });
+	}
+
 	async function openFrame(kind: DrawKind): Promise<Frame> {
 		const view = doc.defaultView ?? window;
 		const offlineShell = pageHasPolicy(view.document) && view.navigator?.onLine === false;
@@ -172,6 +177,9 @@ export function createDrawHost(deps: DrawHostDeps): DrawHost {
 			throw e;
 		}
 		mark('script-hashed');
+		// Asked again now: the kind can be given back while its document was being built (the next render's warm-up got past
+		// `frameFor`'s check, then its frame appeared after the failure, 1 run in 6 under load).
+		refuseGivenBack(kind);
 		// On a page with a content policy the frame loads the sandbox shell from the site, and the shell writes
 		// `html` into itself: a srcdoc would inherit the page's script policy, which refuses the frame's own
 		// hashed script. A page without one writes srcdoc as before (sandbox-shell.mjs `loadSandboxed`).
@@ -226,10 +234,13 @@ export function createDrawHost(deps: DrawHostDeps): DrawHost {
 				// `drawRefused` marks what the library itself said about this job (a parse error), as against the host's own failures (stopped, timed out).
 				w.reject('loadFailed' in r ? Object.assign(new Error(r.error), { drawUnavailable: true }) : Object.assign(new Error(r.error), { drawRefused: true }));
 				// A module that failed to load (offline, a stale deploy) stays failed for the frame's life, because a browser keeps the failed import: the next draw opens a fresh frame,
-				// unless the page gives the kind back first (`onUnavailable`, `offered`), as the Studio's previews do.
+				// unless the page gives the kind back first (`onUnavailable`, `drawsInFrame`), as the Studio's previews do.
 				if ('loadFailed' in r) {
-					deps.onUnavailable?.(kind);
-					f.close();
+					try {
+						deps.onUnavailable?.(kind);
+					} finally {
+						f.close();
+					}
 				}
 			} else w.resolve(r.out);
 		};
@@ -289,9 +300,10 @@ export function createDrawHost(deps: DrawHostDeps): DrawHost {
 
 	/** The kind's open frame, or a fresh one when there is none, it failed to open, or it was spent by a timeout. */
 	async function frameFor(kind: DrawKind): Promise<Frame> {
-		// A kind the page has given back opens no frame: a draw queued behind the failure, or one from a preview built before it,
-		// would otherwise open a fresh frame that can only fail (draw-frame-preview.spec.ts, "the failed frame is gone").
-		if (deps.offered && !deps.offered(kind)) throw Object.assign(new Error(`the ${kind} draw frame is given back to the page`), { drawUnavailable: true });
+		// A kind the page has given back opens no frame: the next render's warm-up (render-engine.ts `warmPreviewDrawHost`), a draw queued
+		// behind the failure or one already under way would otherwise open a fresh frame that can only fail (draw-frame-preview.spec.ts,
+		// "the failed frame is gone").
+		refuseGivenBack(kind);
 		const open = frames.get(kind);
 		if (open) {
 			try {
