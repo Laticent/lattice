@@ -685,12 +685,14 @@ export async function gotoStudio(page: Page, { query = '', storageWarning = fals
 	// helper: once to snapshot before typing, and again only when the deck does not match.
 	await page.addInitScript(() => {
 		(window as unknown as { __latticeEditorSnap: () => unknown }).__latticeEditorSnap = () => {
+			// Never throws: the snapshot rides a call every `setEditorContent` makes, so an error here would fail passing runs.
+			try {
 			const el = document.querySelector('[aria-label="Deck source"]');
 			// biome-ignore lint/suspicious/noExplicitAny: reaching CodeMirror through its DOM handle (as deckEditorFingerprint does).
 			const handle = el as any;
 			const view = handle?.cmTile?.root?.view ?? handle?.cmView?.rootView?.view ?? null;
 			const active = document.activeElement as HTMLElement | null;
-			const shell = (window as unknown as { __latticeFiloProbe?: () => { source?: string } }).__latticeFiloProbe?.();
+			const shell = (window as unknown as { __latticeFiloProbe?: () => { source?: string; filo?: string | null; echoes?: number; echoNewest?: string | null } }).__latticeFiloProbe?.();
 			return {
 				at: Math.round(performance.now()),
 				active: active ? `${active.tagName.toLowerCase()}${active.getAttribute('aria-label') ? `[${active.getAttribute('aria-label')}]` : ''}` : null,
@@ -699,7 +701,15 @@ export async function gotoStudio(page: Page, { query = '', storageWarning = fals
 				selection: view ? `${view.state.selection.main.from}-${view.state.selection.main.to}` : null,
 				hasFocus: view ? view.hasFocus : null,
 				shellLength: typeof shell?.source === 'string' ? shell.source.length : null,
+				// The editor's own emissions to the shell: a newest one of the typed deck's length means the typing landed
+				// and something put the old deck back; none means it never landed.
+				echoes: shell?.echoes ?? null,
+				echoNewestLength: typeof shell?.echoNewest === 'string' ? shell.echoNewest.length : null,
+				filoLength: typeof shell?.filo === 'string' ? shell.filo.length : null,
 			};
+			} catch (err) {
+				return { error: String(err) };
+			}
 		};
 	});
 	// A Library photo's bytes, wherever they are stored: in its Workbench row (a Blob, or an ArrayBuffer where the
