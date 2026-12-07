@@ -326,7 +326,7 @@ The shift from equal to calibrated weights takes two retrospective cycles — 60
 
 ---
 
-<!-- @meta{layout=list, class=takeaway, footer=Numbered criteria · list takeaway over 1.} -->
+<!-- @meta{layout=list, class=takeaway, footer=Criteria · list takeaway} -->
 
 
 ## Four requirements every decision system must meet
@@ -764,7 +764,7 @@ The pilot team measured what the pilot team built.
 
 ---
 
-<!-- @meta{layout=list, class=takeaway, footer=Section recap before the data · list takeaway over 1.} -->
+<!-- @meta{layout=list, class=takeaway, footer=Section recap before the data · list takeaway} -->
 
 
 `Recap · Sections 01 through 03`
