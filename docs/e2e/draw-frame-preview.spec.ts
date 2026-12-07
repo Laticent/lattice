@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { pictureStill } from './barriers';
 import { expect, gotoStudio, LIVE_PREVIEW, livePreview, setEditorContent, test } from './studio-fixture';
 
@@ -86,6 +87,44 @@ test(`function-plot draws in the preview through a sandboxed draw frame, and its
 //    sandboxed draw frame; the library is never loaded into the deck's page. A flowchart's tooltip and a gantt's link
 //    still work, and the diagram fits the three widths.
 // The preview shows one slide at a time, so each diagram has its own deck.
+/**
+ * WHAT THE LIVE PREVIEW HOLDS, for a failure message. Local failures of the redraw checks below (2026-12-06, under load)
+ * wrote the slide and reached gate 6, and the frame was revealed, yet its slide held only the page number: no heading, no
+ * fence. So the dump reads the scheduler's trace (DeckPreview.tsx `previewTrace`), the host's state (single-slide-render.ts
+ * `LiveHost`) and the frame's document, markup included. `draw-frame-preview.spec.ts:119` stays open under HARD RULE #33.
+ */
+async function previewDump(page: Page) {
+	return page.evaluate((sel) => {
+		const host = document.querySelector('[data-lattice-gate]') as (HTMLElement & { __latticePendingLoad?: boolean; __latticeRevealPoll?: unknown }) | null;
+		const fr = document.querySelector(sel) as HTMLIFrameElement | null;
+		const doc = fr?.contentDocument;
+		const slide = doc?.querySelector('.lattice');
+		return {
+			trace: (window as unknown as { __latticePreviewTrace?: string[] }).__latticePreviewTrace,
+			gate: host?.getAttribute('data-lattice-gate'),
+			now: Math.round(performance.now()),
+			pendingLoad: host?.__latticePendingLoad,
+			revealPoll: !!host?.__latticeRevealPoll,
+			frames: host?.querySelectorAll('iframe').length,
+			opacity: fr?.style.opacity,
+			readyState: doc?.readyState,
+			slides: doc?.querySelectorAll('.lattice').length,
+			text: (slide?.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 120),
+			settle: [...(doc?.querySelectorAll('[data-lattice-settle]') || [])].map((e) => e.getAttribute('data-lattice-settle')),
+			svgs: doc?.querySelectorAll('svg[id^="lattice-mmd-"]').length,
+			drawFrames: document.querySelectorAll('iframe[data-lattice-draw-frame]').length,
+			slideHtml: (slide?.outerHTML || '').replace(/\s+/g, ' ').slice(0, 600),
+			// The frame's srcdoc ATTRIBUTE is the last document the renderer wrote; the document is what the browser shows.
+			// They disagree when a write never committed.
+			srcdocLen: fr?.srcdoc.length,
+			srcdocTheme: /data-theme="([^"]+)"/.exec(fr?.srcdoc || '')?.[1],
+			srcdocDrafted: (fr?.srcdoc || '').includes('Drafted'),
+			srcdocFlow: (fr?.srcdoc || '').includes('A flow'),
+			docTheme: doc?.querySelector('section')?.getAttribute('data-theme'),
+		};
+	}, LIVE_PREVIEW);
+}
+
 const FLOW_DECK = `---
 theme: indaco
 ---
@@ -160,35 +199,17 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 		try {
 			await expect(preview.locator('svg[id^="lattice-mmd-"]').first()).toContainText('Drafted', { timeout: 60_000 });
 		} catch (e) {
-			// AFTER THE WRITE: two local failures (2026-12-06) wrote the slide and reached gate 6, then showed a blank slide.
-			// So the dump also reads the frame: was it revealed, does the new document hold the slide's text, and where is
-			// each Mermaid fence. The host's own fields are the renderer's (single-slide-render.ts `LiveHost`).
-			const dump = await page.evaluate((sel) => {
-				const host = document.querySelector('[data-lattice-gate]') as (HTMLElement & { __latticePendingLoad?: boolean; __latticeRevealPoll?: unknown }) | null;
-				const fr = document.querySelector(sel) as HTMLIFrameElement | null;
-				const doc = fr?.contentDocument;
-				const slide = doc?.querySelector('.lattice');
-				return {
-					trace: (window as unknown as { __latticePreviewTrace: string[] }).__latticePreviewTrace,
-					gate: host?.getAttribute('data-lattice-gate'),
-					now: Math.round(performance.now()),
-					pendingLoad: host?.__latticePendingLoad,
-					revealPoll: !!host?.__latticeRevealPoll,
-					frames: host?.querySelectorAll('iframe').length,
-					opacity: fr?.style.opacity,
-					readyState: doc?.readyState,
-					text: (slide?.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 120),
-					settle: [...(doc?.querySelectorAll('[data-lattice-settle]') || [])].map((e) => e.getAttribute('data-lattice-settle')),
-					svgs: doc?.querySelectorAll('svg[id^="lattice-mmd-"]').length,
-					drawFrames: document.querySelectorAll('iframe[data-lattice-draw-frame]').length,
-				};
-			}, LIVE_PREVIEW);
-			console.log(`[preview-trace] ${JSON.stringify(dump)}`);
+			console.log(`[preview-trace] ${JSON.stringify(await previewDump(page))}`);
 			throw e;
 		}
 		const redrawMs = Date.now() - again;
 		await setEditorContent(page, FLOW_DECK);
-		await expect(preview.locator('svg[id^="lattice-mmd-"]').first()).not.toContainText('Drafted', { timeout: 60_000 });
+		try {
+			await expect(preview.locator('svg[id^="lattice-mmd-"]').first()).not.toContainText('Drafted', { timeout: 60_000 });
+		} catch (e) {
+			console.log(`[preview-trace] ${JSON.stringify(await previewDump(page))}`);
+			throw e;
+		}
 
 		// THE TOOLTIP: hovering the clickable node shows its text.
 		const node = preview.locator('g.node.clickable').first();
