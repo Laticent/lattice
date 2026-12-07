@@ -68,11 +68,13 @@ export async function pressNotice(page: Page, text: Text, label = 'Undo', { time
 	await expectNotice(page, text, { timeout });
 	await page.evaluate(
 		({ source, flags, label }) => {
-			const w = window as unknown as { __latticeNotices: Notice[]; __latticeNoticeAct: (id: string, label: string) => void };
+			const w = window as unknown as { __latticeNotices: (Notice & { press?: () => void })[] };
 			const re = new RegExp(source, flags);
 			const entry = w.__latticeNotices.findLast((n) => re.test(n.message) || (n.description != null && re.test(n.description)));
 			if (!entry) throw new Error(`pressNotice: no notice matching ${re}`);
-			w.__latticeNoticeAct(entry.id, label);
+			if (!entry.open) throw new Error(`pressNotice: "${entry.message}" is no longer on screen, so "${label}" cannot be pressed`);
+			if (!entry.actions.includes(label)) throw new Error(`pressNotice: "${entry.message}" has no "${label}" (it has: ${entry.actions.join(', ') || 'none'})`);
+			entry.press?.();
 		},
 		{ ...asPattern(text), label },
 	);

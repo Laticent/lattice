@@ -90,10 +90,11 @@ import { toast } from 'sonner';
 //     before every unit test. The e2e suite cannot reach `globalThis` before boot from one place, so it seeds
 //     `localStorage['lattice-notices'] = 'record'` in the config's storage pin, and the first read below turns that
 //     into the log. Production sets neither, and nothing below runs for it.
-//   · An entry keeps its action labels, and `__latticeNoticeAct(id, label)` presses one, so a test still drives Undo.
-//     One entry per kind is OPEN at a time, as one pill per kind is on screen: a raise closes the open entry of its
-//     kind, and a dismiss closes the one it names. Pressing a closed entry's action throws, as a gone pill has no
-//     button. There is no dwell: time never closes an entry, so a test never races one.
+//   · An entry keeps its action labels, and its `press()` runs the action, so a test still drives Undo. One entry per
+//     kind is OPEN at a time, as one pill per kind is on screen: a raise closes the open entry of its kind, a dismiss
+//     closes the one it names, and a press closes its own. The test helpers refuse to press a closed entry, as a gone
+//     pill has no button. There is no dwell: time never closes an entry, so a test never races one.
+//   · The test helpers, not this file, carry the error messages: this file ships, and every byte here is eager JS.
 //   · A suite about the toast itself opts back in (src/test/notices.ts `renderNotices()`, e2e/notices.ts
 //     `RENDER_NOTICES`).
 
@@ -109,44 +110,31 @@ export type NoticeRecord = {
 	time: number;
 	/** False once a later raise of its kind replaced it, it was dismissed, or its action was pressed. */
 	open: boolean;
+	/** Runs the action, as a click on its button would. Not enumerable, so the entry stays plain data. */
+	press?: () => void;
 };
 
 /** The storage value that turns record mode on for a page (the e2e suite's switch). */
 export const NOTICES_STORAGE_KEY = 'lattice-notices';
 
-type NoticeGlobal = { __latticeNotices?: NoticeRecord[]; __latticeNoticeAct?: (id: string, label: string) => void };
-const presses = new Map<string, Record<string, () => void>>();
+type NoticeGlobal = { __latticeNotices?: NoticeRecord[] };
+const G = globalThis as NoticeGlobal;
 
-/** The record-mode log, or null when notices render. Created here from the storage switch on first read. */
-function noticeLog(): NoticeRecord[] | null {
-	const g = globalThis as NoticeGlobal;
-	if (Array.isArray(g.__latticeNotices)) return g.__latticeNotices;
+/** The record-mode log, or undefined when notices render. Created from the storage switch on first read. */
+function noticeLog(): NoticeRecord[] | undefined {
 	try {
-		if (typeof localStorage === 'undefined' || localStorage.getItem(NOTICES_STORAGE_KEY) !== 'record') return null;
+		if (!G.__latticeNotices && localStorage.getItem(NOTICES_STORAGE_KEY) === 'record') G.__latticeNotices = [];
 	} catch {
-		return null;
+		// no storage (a node test, a locked-down browser): only an installed log turns record mode on
 	}
-	g.__latticeNotices = [];
-	return g.__latticeNotices;
+	return G.__latticeNotices;
 }
-
-/** Press `label` on the notice `id`, as a click on its button would. Throws when that notice is no longer open. */
-function pressNotice(id: string, label: string): void {
-	const log = (globalThis as NoticeGlobal).__latticeNotices ?? [];
-	const entry = log.find((n) => n.id === id && n.open) ?? log.findLast((n) => n.id === id);
-	if (!entry) throw new Error(`notify: no notice ${id} in the log`);
-	if (!entry.open) throw new Error(`notify: "${entry.message}" is no longer on screen, so "${label}" cannot be pressed`);
-	const run = presses.get(id)?.[label];
-	if (!run) throw new Error(`notify: "${entry.message}" has no "${label}" (it has: ${entry.actions.join(', ') || 'none'})`);
-	run();
-}
-(globalThis as NoticeGlobal).__latticeNoticeAct = pressNotice;
 // Create the log at load when the storage switch is set, so a spec that clears storage later keeps it for the page.
 noticeLog();
 
 /** Close every entry under `id`: a rewrite reuses a live id, so one id can name several entries. */
 function closeRecord(id: NoticeHandle): void {
-	for (const n of (globalThis as NoticeGlobal).__latticeNotices ?? []) if (n.id === id) n.open = false;
+	for (const n of G.__latticeNotices ?? []) if (n.id === id) n.open = false;
 }
 
 /** Base of each kind's toast id. A `#n` suffix advances when that kind's pill has
@@ -304,24 +292,15 @@ function recordSlot(log: NoticeRecord[], kind: keyof typeof NOTICE_ID_PREFIX, me
 	if (slot.live) closeRecord(slot.id);
 	else slot.id = `${NOTICE_ID_PREFIX[kind]}#${++slot.seq}`;
 	slot.live = true;
+	slot.raise++;
 	const id = slot.id;
-	const token = ++slot.raise;
-	const closed = () => {
+	const action = wire?.(() => {
 		closeRecord(id);
 		if (slot.id === id) slot.live = false;
-	};
-	const action = wire?.(closed).action as { label: string; onClick: () => void } | undefined;
-	presses.delete(id);
-	if (action)
-		presses.set(id, {
-			[action.label]: () => {
-				if (slot.clicked === token) return;
-				slot.clicked = token;
-				action.onClick();
-			},
-		});
-	const description = typeof fields.description === 'string' ? fields.description : undefined;
-	log.push({ id, kind, message, ...(description ? { description } : {}), actions: action ? [action.label] : [], time: Date.now(), open: true });
+	}).action as { label: string; onClick: () => void } | undefined;
+	const entry: NoticeRecord = { id, kind, message, description: fields.description as string | undefined, actions: action ? [action.label] : [], time: Date.now(), open: true };
+	if (action) Object.defineProperty(entry, 'press', { value: action.onClick });
+	log.push(entry);
 	return id;
 }
 
@@ -465,5 +444,4 @@ export function dismissNotice(handle: NoticeHandle): void {
 export function __resetNotify(): void {
 	for (const slot of Object.values(slots)) Object.assign(slot, { id: '', live: false, raise: 0, clicked: undefined, last: undefined });
 	moved.clear();
-	presses.clear();
 }

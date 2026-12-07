@@ -11,7 +11,7 @@ import { __resetNotify, type NoticeRecord } from '@/lib/notify';
  * A file about the toast itself calls `renderNotices()` once at its top level, and its pills draw for real.
  */
 
-type NoticeGlobal = { __latticeNotices?: NoticeRecord[]; __latticeNoticeAct?: (id: string, label: string) => void };
+type NoticeGlobal = { __latticeNotices?: NoticeRecord[] };
 const g = globalThis as NoticeGlobal;
 
 /** Every notice raised in this test, oldest first. Throws in a file that called `renderNotices()`. */
@@ -45,9 +45,7 @@ export function pressNotice(text: string | RegExp, label = 'Undo'): void {
 	const hit = (m: string) => (typeof text === 'string' ? m.includes(text) : text.test(m));
 	const entry = [...notices()].reverse().find((n) => n.open && hit(n.message) && n.actions.includes(label));
 	if (!entry) throw new Error(`pressNotice: no open notice matching ${String(text)} with "${label}". Log: ${JSON.stringify(notices().map((n) => [n.message, n.actions, n.open]))}`);
-	const press = g.__latticeNoticeAct;
-	if (!press) throw new Error('pressNotice: lib/notify.ts is not loaded');
-	act(() => press(entry.id, label));
+	act(() => entry.press?.());
 }
 
 /**
