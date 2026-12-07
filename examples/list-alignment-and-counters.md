@@ -48,7 +48,7 @@ Top, middle and fill now place a list's rows, every counter follows one scale, a
 
 ---
 
-<!-- @meta{layout=list, class=takeaway, footer="takeaway over 1. · counter 1.4× the text, one gap"} -->
+<!-- @meta{layout=list, class=principles, footer="principles · counter 1.4× the text, one gap"} -->
 
 
 ## Counters sit one gap from their text.
@@ -59,16 +59,16 @@ Top, middle and fill now place a list's rows, every counter follows one scale, a
 
 ---
 
-<!-- @meta{layout=list, class=takeaway, footer=takeaway over 1. with a gloss · the lead outranks its gloss} -->
+<!-- @meta{layout=list, class=takeaway, footer=takeaway with a gloss · the lead outranks its gloss} -->
 
 
 ## A lead keeps its size over its gloss.
 
 1. The lead is the row's full size
    - The gloss sits one step below it, in regular weight.
-2. The counter is the same box
-   - It lines up with the counters on rows that have no gloss.
-3. The pair is centered on the counter
+2. The lead starts where a one-line row starts
+   - A row with a gloss and a row without one share the same x.
+3. The pair is centered in its row
    - However many lines the gloss runs to.
 
 ---

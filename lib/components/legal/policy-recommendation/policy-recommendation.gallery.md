@@ -185,7 +185,7 @@ Error rates for the proposed system are unpublished for the populations it would
 - Weighing two options
   - If the slide compares alternatives before choosing, use `split-compare` — its right zone is a 2-option grid plus a verdict card. policy-recommendation states one already-chosen position.
 - More than four reasons
-  - Past four the panel reads as a memo and the ask loses force. Keep the three strongest reasons here and move the full evidence to `list takeaway` over a `1.` list.
+  - Past four the panel reads as a memo and the ask loses force. Keep the three strongest reasons here and move the full evidence to `list takeaway`.
 
 ---
 
@@ -208,5 +208,5 @@ Error rates for the proposed system are unpublished for the populations it would
 
 - `split-compare` — two options weighed before a verdict card
 - `decision` — naming a chosen path among options already presented
-- `list` — `list takeaway` over a `1.` list: a flat enumeration of requirements without a stance or an ask
+- `list` — `list takeaway`: a flat enumeration of requirements without a stance or an ask
 - `regulatory-update` — a period digest of what changed, not a recommendation on one measure
