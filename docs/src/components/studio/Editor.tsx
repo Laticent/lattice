@@ -19,7 +19,7 @@ import { notify } from '@/lib/notify';
 import { followDeckAdmission } from '@/lib/plugin-admission';
 import type { SparkFitReport } from '@/lib/spark-fit';
 import { completionKeys, completionLoading as completionLoadingFacet } from '@/playground/completion-keys.js';
-import { lintCoreNow, loadLintCore, studioVocabSets } from './deck-lint';
+import { lintCoreNow, loadLintCore, studioVocabSets, type VocabSets } from './deck-lint';
 import { type AssetChoice, type CompletionComponent, type CompletionVocab, frontMatterKeyAt, type InlineNext, makeAssetCompletion, makeStudioCompletion, positionCompletionInfo, registerValueLists, studioCompletionSources, withLazyInlineCore } from './editor-complete';
 import { largeInsert } from './editor-large-insert';
 import { payloadFold } from './editor-payload-fold';
@@ -646,6 +646,41 @@ export const Editor = React.forwardRef<EditorHandle, {
 		return studioVocabSets(lintVocab, { names: extraComponentNames, finishValues: completionFinishValues, palettes: completionPalettes });
 	}, [lintVocab, useRealLint, extraNamesKey, finishKey, paletteKey, pluginsVersion]);
 
+	// FIX ALL, for the toolbar (every rule) and for a lint card's "Fix all N in this deck" (`only`, one rule): every
+	// fix in one undoable edit. One run at a time: a second press while the passes run would start a second run on the
+	// same text, and its result would then read as stale against the first run's write.
+	const runFixAll = React.useCallback((v: EditorView, sets: VocabSets, only?: string[]) => {
+		if (fixAllRunningRef.current) return;
+		fixAllRunningRef.current = true;
+		(async () => {
+			const core = lintCoreNow() || (await loadLintCore());
+			if (!core) return;
+			// The fix driver is a chunk of its own, fetched on the first press (lint-core `loadFixDriver`).
+			await core.loadFixDriver();
+			// Read the document AFTER the await, so a keystroke typed while it loaded is kept.
+			const cur = docString(v.state.doc);
+			// Marks the page from the moment the run has read the deck it fixes until it ends: what an e2e waits on before it
+			// types "during the run" (HARD RULE #32), since the driver's chunk loads first and a keystroke before the read is kept.
+			document.documentElement.dataset.fixAllRunning = '';
+			// The passes run one task each (lint-core `fixAllDetailed` with a pause), so the click returns at once and
+			// the page keeps painting: the synchronous call froze the Studio for 8.4 s on a deck that needs
+			// the driver's 500 passes (editor-lint.spec.ts). The author can type meanwhile, so the result is
+			// written only onto the text it was computed from, as one undo step; otherwise nothing is written.
+			const res = await core.fixAllDetailed(cur, sets, true, only);
+			// Stale also when this view was torn down meanwhile (Compose or another deck unmounts it): a destroyed
+			// view keeps its old text and takes a dispatch silently, so the fixes would be announced and never written.
+			const stale = viewRef.current !== v || docString(v.state.doc) !== cur;
+			if (!stale && res.text !== cur) v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: res.text }, annotations: editAs.of({ label: 'Fix all', origin: 'lint' }) });
+			// Say what it did, naming each fix the driver refused (a refused fix keeps its underline).
+			// The wording loads here, after the click: the Studio's first paint is at its route-budget
+			// ceiling (docs/route-budget.json, eagerJsGz), and a static import put it there.
+			(await import('@/lib/fix-all-notice')).announceFixAll({ applied: res.applied.length, skipped: res.skipped, stale }, notify);
+		})().finally(() => {
+			fixAllRunningRef.current = false;
+			delete document.documentElement.dataset.fixAllRunning;
+		});
+	}, []);
+
 	// The completion + lint extensions live in Compartments so they can be RECONFIGURED
 	// in place when their vocabulary changes (e.g. you save a finish mid-session) —
 	// without tearing down the editor. The editor itself rebuilds only on a new deck or
@@ -782,6 +817,9 @@ export const Editor = React.forwardRef<EditorHandle, {
 								if (out != null && v.state.doc === doc) v.dispatch({ changes: { from: 0, to: doc.length, insert: out }, annotations: editAs.of({ label: 'Quick fix', origin: 'lint' }) });
 							});
 						},
+						// "Fix all N in this deck" on a lint card: that rule's fixes, every one, as one undoable edit.
+						// biome-ignore lint/suspicious/noExplicitAny: CM view.
+						onFixRule: (v: any, rule: string) => runFixAll(v, vocabSets, [rule]),
 					};
 					// Measured, not linted: sparks the preview found too big for their space. Only the
 					// slide the preview shows was measured, so a span elsewhere with the same text is
@@ -951,37 +989,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 			if (!v) return;
 			// Real lint: apply every autofixable lint-core finding in one undoable pass.
 			if (useRealLint && vocabSets && known.size > 0) {
-				// One run at a time: a second press while the passes run would start a second run on the same text,
-				// and its result would then read as stale against the first run's write.
-				if (fixAllRunningRef.current) return;
-				fixAllRunningRef.current = true;
-				(async () => {
-					const core = lintCoreNow() || (await loadLintCore());
-					if (!core) return;
-					// The fix driver is a chunk of its own, fetched on the first press (lint-core `loadFixDriver`).
-					await core.loadFixDriver();
-					// Read the document AFTER the await, so a keystroke typed while it loaded is kept.
-					const cur = docString(v.state.doc);
-					// Marks the page from the moment the run has read the deck it fixes until it ends: what an e2e waits on before it
-					// types "during the run" (HARD RULE #32), since the driver's chunk loads first and a keystroke before the read is kept.
-					document.documentElement.dataset.fixAllRunning = '';
-					// The passes run one task each (lint-core `fixAllDetailed` with a pause), so the click returns at once and
-					// the page keeps painting: the synchronous call froze the Studio for 8.4 s on a deck that needs
-					// the driver's 500 passes (editor-lint.spec.ts). The author can type meanwhile, so the result is
-					// written only onto the text it was computed from, as one undo step; otherwise nothing is written.
-					const res = await core.fixAllDetailed(cur, vocabSets, true);
-					// Stale also when this view was torn down meanwhile (Compose or another deck unmounts it): a destroyed
-					// view keeps its old text and takes a dispatch silently, so the fixes would be announced and never written.
-					const stale = viewRef.current !== v || docString(v.state.doc) !== cur;
-					if (!stale && res.text !== cur) v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: res.text }, annotations: editAs.of({ label: 'Fix all', origin: 'lint' }) });
-					// Say what it did, naming each fix the driver refused (a refused fix keeps its underline).
-					// The wording loads here, after the click: the Studio's first paint is at its route-budget
-					// ceiling (docs/route-budget.json, eagerJsGz), and a static import put it there.
-					(await import('@/lib/fix-all-notice')).announceFixAll({ applied: res.applied.length, skipped: res.skipped, stale }, notify);
-				})().finally(() => {
-					fixAllRunningRef.current = false;
-					delete document.documentElement.dataset.fixAllRunning;
-				});
+				runFixAll(v, vocabSets);
 				return;
 			}
 			// Fallback: swap each unknown record layout for its nearest known suggestion.

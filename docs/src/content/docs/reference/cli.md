@@ -264,6 +264,11 @@ Rewrites a deck's notes in the form Lattice reads, in place:
 Directives, a record's other fields and anything in code stay as written. Line
 endings and a byte-order mark stay as the file had them.
 
+To change only the old keyed comments and the `say:` map, and leave plain comments
+as they are, run the linter's fix instead: `lattice lint --fix --rule note-key-retired`,
+or the Studio lint card's **Fix all N in this deck**. It writes the same text, one
+comment at a time.
+
 | Option | What it does |
 |---|---|
 | `--check` | Write nothing; exit 1 when a file would change (for CI) |

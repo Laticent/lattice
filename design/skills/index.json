@@ -179,7 +179,7 @@
       "description": "Use when writing a slide's notes (@note, @say, @alt, @handout) or review comments, or when reviewing a deck against the notes rubric.",
       "kind": "make",
       "studio": true,
-      "tokens": 4696
+      "tokens": 4739
     },
     {
       "name": "studio",

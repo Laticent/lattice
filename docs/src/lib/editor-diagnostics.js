@@ -181,6 +181,9 @@ function clamp(n, lo, hi) {
 //   opts.onFix(view, finding) — wired by the editor for autofixable findings; it
 //              runs lint-core's applyFix and writes the result back. Omitted
 //              (e.g. in tests) → no quick-fix action is attached.
+//   opts.onFixRule(view, rule) — wired by the editor: every fix of one rule, as one
+//              undoable edit (lint-core `fixAllDetailed` with `only`). Offered on a
+//              card whose rule has two or more fixable findings.
 //
 // Anchoring: a finding carries a 1-based human `slide` and (usually) the offending
 // source `line` text. We resolve the slide's line range from `chunkStartLines`,
@@ -201,6 +204,13 @@ function clamp(n, lo, hi) {
 /** @returns {EditorDiagnostic[]} */
 export function findingsToDiagnostics(doc, findings, opts = {}) {
 	const onFix = opts.onFix;
+	const onFixRule = opts.onFixRule;
+	// How many findings of each rule carry a LINE fix: a card whose rule has two or more also offers "Fix all N in this
+	// deck", every one as one undoable edit. A whole-deck rewrite (`rewrite`: the notes or meta migration) is left out:
+	// its one Quick fix already fixes the deck.
+	/** @type {Map<string, number>} */
+	const perRule = new Map();
+	if (onFixRule) for (const f of findings || []) if (f?.autofixable && !f.rewrite) perRule.set(f.rule, (perRule.get(f.rule) || 0) + 1);
 	const starts = chunkStartLines(doc.toString());
 	const total = doc.lines;
 	/** @type {EditorDiagnostic[]} */
@@ -280,6 +290,8 @@ export function findingsToDiagnostics(doc, findings, opts = {}) {
 			// which is what makes it safe to press without reading the message first.
 			const name = f.didYouMean ? `Fix: use “${f.didYouMean}”` : 'Quick fix';
 			d.actions = [{ name, apply: (view) => onFix(view, f) }];
+			const n = f.rewrite ? 0 : perRule.get(f.rule) || 0;
+			if (n > 1) d.actions.push({ name: `Fix all ${n} in this deck`, apply: (view) => onFixRule(view, f.rule) });
 		}
 		out.push(d);
 	}
