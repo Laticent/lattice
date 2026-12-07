@@ -506,7 +506,7 @@ test('@webkit-tablet @gecko a voice model Gemini retired turns read-aloud off an
 	const voice = dialog.getByRole('button', { name: /^Voice (on|off)/ });
 	if ((await voice.getAttribute('aria-pressed')) !== 'true') await voice.click();
 	await dialog.getByRole('button', { name: 'Play the presentation' }).click();
-	await expect(page.getByText('Gemini retired the voice model you chose. Read-aloud is off: pick another in Workspace › AI.')).toBeVisible({ timeout: 30_000 });
+	await expectNotice(page, 'Gemini retired the voice model you chose. Read-aloud is off: pick another in Workspace › AI.', { timeout: 30_000 });
 	// Gemini was asked once; nothing was sent to OpenRouter in its place.
 	expect(speak).toHaveLength(1);
 	expect(seen.speech).toEqual([]);
