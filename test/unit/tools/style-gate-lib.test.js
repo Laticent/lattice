@@ -112,13 +112,16 @@ describe('loader gate: keys and hashes describe the same elements', () => {
     assert.notDeepEqual(await hashesOf(at(1)), await hashesOf(at(1, 'red')), 'a real style change still reads');
   });
 
-  it('a playing Anima scene is left out of keys and hashes alike, so its frames never read as differences', async () => {
+  it("a mounted Anima scene's drawing is left out of keys and hashes alike; its stage and svg box are kept", async () => {
     const scene = (d) => `<section><figure class="anima-live"><div class="scene-live"><svg><path style="fill:red" d="${d}"></path></svg></div><svg class="poster"></svg></figure></section>`;
     const { keys, hashed } = await keysOf(scene('M0 0L1 1'));
     assert.equal(keys.length, hashed);
-    assert.deepEqual(keys.map((x) => x.k), ['s1/', 's1/figure:1', 's1/figure:1/svg:1']);
+    assert.deepEqual(keys.map((x) => x.k), ['s1/', 's1/figure:1', 's1/figure:1/div:1', 's1/figure:1/div:1/svg:1', 's1/figure:1/svg:1']);
     const other = await keysOf('<section><figure class="anima-live"><div class="scene-live"><svg><path></path><path></path></svg></div><svg class="poster"></svg></figure></section>');
     assert.deepEqual(other.keys, keys, 'a frame with more paths lists the same keys');
+    // The stage itself is styled only by the live rules (scene.styles.css), which no other pass sees: it stays gated.
+    const stage = (display) => `<section><figure class="anima-live"><div class="scene-live" style="display:${display}"><svg></svg></div></figure></section>`;
+    assert.notDeepEqual(await hashesOf(stage('flex')), await hashesOf(stage('block')), "a change to the stage's own style still reads");
   });
 
   it('keys out of step with hashes are reported as a failure, never compared', async () => {

@@ -6,9 +6,10 @@
  */
 
 export function pageFingerprint() {
-  // A playing Anima scene (`.scene-live`, docs/src/lib/anima/hydrate.ts) redraws its paths every frame, so two reads
-  // never agree; its poster's styles are compared by the static pass. Left out here and in `pageKeys`, in step.
-  const els = [...document.querySelectorAll('section, section *')].filter((el) => !el.closest('.scene-live'));
+  // A mounted Anima scene (`.scene-live`, docs/src/lib/anima/hydrate.ts) redraws the shapes inside its svg every
+  // frame, so two reads never agree. Only those shapes are left out, here and in `pageKeys`, in step: the stage and
+  // its svg box keep their styles (scene.styles.css), and only the runtime adds them, so no other pass sees them.
+  const els = [...document.querySelectorAll('section, section *')].filter((el) => !el.matches('.scene-live svg *'));
   // Custom properties are left out of the hash on purpose: a token declared in a module the document
   // never uses is inert unless a rule reads it, and a rule that reads it shows up in the ordinary
   // properties. Reported separately (`tokens`) because script that reads tokens at run time (charts,
@@ -48,7 +49,7 @@ export function pageKeys() {
     const same = [...sec.querySelectorAll(kind === 'flowchart' ? '.flowchart-figure' : '.state-chart-figure')];
     return `slide ${slides.indexOf(sec) + 1} ${kind} ${same.indexOf(fig) + 1}`;
   };
-  return [...document.querySelectorAll('section, section *')].filter((el) => !el.closest('.scene-live')).map((el) => {
+  return [...document.querySelectorAll('section, section *')].filter((el) => !el.matches('.scene-live svg *')).map((el) => {
     const sec = top(el);
     const n = slides.indexOf(sec) + 1;
     const steps = [];
