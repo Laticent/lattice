@@ -73,8 +73,9 @@ test.describe('desktop @crosswidth @webkit-tablet @gecko', () => {
 		await title.click();
 		// The click focuses Compose, and ProseMirror's 20 ms focus check writes its own selection back over a caret key
 		// pressed inside that window: under load, Home was undone and the caret stayed where the click put it, mid-title
-		// (3 of 20 Firefox runs at four workers), so the test measured from a premise that never held. Wait for the check
-		// and the click's selection, then press Home and wait for its move (studio-fixture.ts, #3150).
+		// (3 of 20 Firefox runs at four workers), so the test measured from a premise that never held. Since
+		// prosemirror-view 1.44.0, Home at the document's start inside 200 ms of focus is undone too, every run. Wait out
+		// both checks and the click's selection, then press Home and wait for its move (studio-fixture.ts, #3150).
 		await editorFocusSettled(page);
 		await caretSettled(page);
 		await pressSettled(page, 'Home');

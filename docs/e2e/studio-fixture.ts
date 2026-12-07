@@ -755,20 +755,31 @@ export async function caretSettled(page: Page): Promise<void> {
 }
 
 /**
- * Wait until ProseMirror has run the check it schedules when the editor GAINS focus.
+ * Wait until ProseMirror has stopped second-guessing the selection after the editor GAINED focus.
  *
- * prosemirror-view's `focus` handler starts a 20 ms timer; when it fires, if the selection ProseMirror last read
- * differs from the DOM's, it writes its OWN selection back to the DOM. A key that moves the caret natively inside
- * that window, before its `selectionchange` is read, is undone: the first ArrowRight after a click and Home left
- * the caret at offset 0 in 1 of 24 bare runs (#3150; listeners slowed the test past 20 ms and hid it). No person
- * presses a key within 20 ms of the click that focused the editor; a test does.
+ * Two prosemirror-view checks rewrite a caret key that lands too soon after focus, and both write ProseMirror's OWN
+ * selection back over the DOM's:
+ * - The `focus` handler starts a 20 ms timer that restores the selection ProseMirror last read. The first ArrowRight
+ *   after a click and Home left the caret at offset 0 in 1 of 24 bare runs (#3150).
+ * - For 200 ms after focus, `DOMObserver.flush` treats a collapsed selection at the START of the document as the
+ *   browser resetting it, and restores the old one. Since 1.44.0 a recent click no longer exempts it (upstream fixed
+ *   a Safari click bug that way), so Home in the first line, read inside that window, is undone: the caret stayed
+ *   mid-title in every desktop run of `one-side-pane.spec.ts` (#3787's bump).
+ * No person presses a key within 200 ms of the click that focused the editor; a test does.
  *
- * The wait is an ORDER, not a guess at a duration: timers with the same delay run in the order they were started
- * (HTML, "timer initialization steps"), so a 20 ms timer started after the focus runs after ProseMirror's.
- * Call it after the click that focuses the editor, before native caret keys.
+ * The wait is a DEADLINE on ProseMirror's own clock, not a guess at a duration. The focus happened before this call,
+ * so once `Date.now()` is more than 200 ms past the start of the wait, it is more than 200 ms past the focus too. A
+ * 201 ms timer started after the focus also runs after the 20 ms one. Call it after the click that focuses the
+ * editor, before native caret keys.
  */
 export async function editorFocusSettled(page: Page): Promise<void> {
-	await page.evaluate(() => new Promise<void>((done) => setTimeout(done, 20))); // flaky-ok: runs after ProseMirror's 20 ms focus timer (same-delay timers fire in start order)
+	await page.evaluate(() => {
+		const since = Date.now();
+		return new Promise<void>((done) => {
+			const wait = () => (Date.now() - since > 200 ? done() : setTimeout(wait, 201 - (Date.now() - since))); // flaky-ok: a deadline on Date.now(), ProseMirror's clock; re-arms until it has passed
+			setTimeout(wait, 201); // flaky-ok: after ProseMirror's 20 ms focus timer and its 200 ms focus-reset window (see above)
+		});
+	});
 }
 
 /** Press a key and wait until the caret move it caused (if any) has reached the page's listeners. */
