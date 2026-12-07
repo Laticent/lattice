@@ -14,7 +14,7 @@ const [deck, palette] = process.argv.slice(2);
 if (!deck) throw new Error('usage: coda-engine-read.mjs <deck.md> [palette]');
 // Beside the deck, so the deck's own relative assets resolve (the engine refuses a path outside the deck folder).
 const html = path.join(path.dirname(path.resolve(deck)), `coda-engine-${process.pid}.html`);
-execFileSync(process.execPath, [path.join(ROOT, 'lattice.js'), path.resolve(deck), html, ...(palette ? [palette] : [])], { stdio: ['ignore', 'ignore', 'inherit'] });
+execFileSync(process.execPath, [path.join(ROOT, 'lattice.js'), path.resolve(deck), html, ...(palette ? [palette] : [])], { stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, LATTICE_CSS_TRIM: 'off' } }); // TRIM=off: it is measured
 const puppeteer = (await import('puppeteer')).default;
 const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox'], ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}) });
 try {

@@ -174,7 +174,8 @@ async function auditDeck(browser, deck, tmp) {
     // to it (checked below on every run); on the source spelling it is not, which is what made claim.md
     // differ when this harness fed unminified modules (followups.d/2780-p8, found here). The subset
     // therefore takes the same mask and the same minified text as the default path.
-    await run('node', [path.join(ROOT, 'lattice.js'), path.join(ROOT, deck), html, '-q'], { timeout: 240000, maxBuffer: 1 << 26 });
+    // LATTICE_CSS_TRIM=off here and on the subset render below: both are measured, so both ship the sheet they were given.
+    await run('node', [path.join(ROOT, 'lattice.js'), path.join(ROOT, deck), html, '-q'], { timeout: 240000, maxBuffer: 1 << 26, env: { ...process.env, LATTICE_CSS_TRIM: 'off' } });
   } catch (e) {
     r.error = `render: ${String(e.message).split('\n')[0].slice(0, 120)}`;
     return r;
@@ -245,7 +246,7 @@ async function auditDeck(browser, deck, tmp) {
     const subsetCss = path.join(tmp, `${name}.subset.css`);
     const subsetHtml = path.join(tmp, `${name}.subset.html`);
     fs.writeFileSync(subsetCss, modulesMin.filter((_, i) => need[i]).map((m) => m.text).join(''));
-    await run('node', [path.join(ROOT, 'lattice.js'), path.join(ROOT, deck), subsetHtml, '-c', subsetCss, '-q'], { timeout: 240000, maxBuffer: 1 << 26 });
+    await run('node', [path.join(ROOT, 'lattice.js'), path.join(ROOT, deck), subsetHtml, '-c', subsetCss, '-q'], { timeout: 240000, maxBuffer: 1 << 26, env: { ...process.env, LATTICE_CSS_TRIM: 'off' } });
     const sub = await open(browser, subsetHtml);
     const subFp = await fingerprints(sub);
     await sub.close();
