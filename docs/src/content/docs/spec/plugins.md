@@ -99,6 +99,7 @@ declares code, and an unknown field there is a misspelling or a capability the h
 | `requires`, `optional` | no | dependencies (§4.2) |
 | `render` | with a renderer | how the plugin fails (§4.3) |
 | `tokens` | with a stylesheet | the design tokens its stylesheet reads (§6.1) |
+| `$schema` | no | the address of the schema, for an editor; a host ignores it |
 
 ### 4.2 Dependencies
 
