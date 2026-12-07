@@ -7,6 +7,43 @@ import { CHROME, caretSettled, editorFocusSettled, expect, gotoStudio, openChat,
 const dockedPanes = (page: import('@playwright/test').Page) =>
 	page.evaluate(() => [...document.querySelectorAll('[data-studio-split] [data-studio-pane]')].map((p) => p.id));
 
+// THE PANE LOG. `a drill-in shows a chip…` failed once on webkit-tablet in a full 4-worker run: after the "Back to Chat"
+// chip was clicked, Chat's textbox never appeared. Forcing did not reproduce it (263 runs under load). Probes ruled out a
+// moving chip, a popover over it, a lazy Chat load and Library re-opening itself, so the slot simply was not Chat after
+// the click. This records, from just before the click, every change to the docked panes, the rail's pressed buttons and
+// the chip, and each press's target, so the next failure names who held the slot and whether the click reached the chip.
+// The test stays open under HARD RULE #33 until that names the cause.
+type PaneLog = { t0: number; log: string[] };
+const startPaneLog = (page: import('@playwright/test').Page) =>
+	page.evaluate(() => {
+		const w = window as unknown as { __paneLog?: PaneLog };
+		const rec: PaneLog = { t0: performance.now(), log: [] };
+		w.__paneLog = rec;
+		const at = () => Math.round(performance.now() - rec.t0);
+		const snap = () => {
+			const panes = [...document.querySelectorAll('[data-studio-split] [data-studio-pane]')].map((p) => p.id).join(',') || '-';
+			const pressed = [...document.querySelectorAll('nav[aria-label="Studio panels"] button[aria-pressed="true"]')].map((b) => b.getAttribute('aria-label')).join(',') || '-';
+			const chip = document.querySelector('[data-panel-drill-back]')?.getAttribute('aria-label') ?? '-';
+			return `panes=${panes} pressed=${pressed} chip=${chip}`;
+		};
+		let last = snap();
+		rec.log.push(`${at()} ${last}`);
+		new MutationObserver(() => {
+			const now = snap();
+			if (now !== last) rec.log.push(`${at()} ${(last = now)}`);
+		}).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-pressed', 'id'] });
+		for (const type of ['pointerdown', 'pointerup', 'click'])
+			document.addEventListener(
+				type,
+				(e) => {
+					const el = e.target instanceof Element ? e.target : null;
+					rec.log.push(`${at()} ${type} ${el?.closest('button')?.getAttribute('aria-label') ?? el?.tagName ?? '-'}`);
+				},
+				true,
+			);
+	});
+const paneLog = (page: import('@playwright/test').Page) => page.evaluate(() => (window as unknown as { __paneLog?: PaneLog }).__paneLog?.log ?? []);
+
 test.describe('desktop @crosswidth @webkit-tablet @gecko', () => {
 	test.skip(({ viewport }) => (viewport?.width ?? 1440) < 1100, 'the activity rail is a desktop surface');
 
@@ -33,8 +70,16 @@ test.describe('desktop @crosswidth @webkit-tablet @gecko', () => {
 		const chip = page.getByRole('button', { name: 'Back to Chat' });
 		await expect(chip).toBeVisible();
 		await expect(page.getByRole('button', { name: CHROME.library, exact: true }).first()).toHaveAttribute('aria-pressed', 'true');
+		await startPaneLog(page);
 		await chip.click();
-		await expect(page.getByRole('textbox', { name: 'Message Mastro' })).toBeVisible();
+		try {
+			await expect(page.getByRole('textbox', { name: 'Message Mastro' })).toBeVisible();
+		} catch (e) {
+			const log = await paneLog(page);
+			console.log(`[pane-log] ${JSON.stringify(log)}`);
+			await test.info().attach('pane-log', { body: log.join('\n'), contentType: 'text/plain' });
+			throw e;
+		}
 		await expect(chip).toHaveCount(0);
 		// The title still fits beside the chip at the dock's default width.
 		// Drill in again, then close (the docked Library closes from its rail icon): the canvas, not Chat.
