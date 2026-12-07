@@ -14,6 +14,7 @@ import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
 import { deckSteps } from './export-options';
 import { OffFencesNotice } from './OffFencesNotice';
+import { DIAGRAM_LIBRARY } from './plugin-copy';
 import type { ImageSetOptions } from './share-export';
 
 type Format = 'png' | 'jpeg' | 'webp';
@@ -193,7 +194,7 @@ export function ImageSetOptionsPanel({
 							<Layers className="mt-0.5 size-4 text-[var(--accent)]" />
 							<span>
 								<span className="block text-[13px] font-semibold text-[var(--text-heading)]">Chart &amp; diagram SVGs</span>
-								<span className="mt-0.5 block text-[11.5px] leading-snug text-muted-foreground">Lift each chart and Mermaid diagram out as a standalone <code>.svg</code> under <code>assets/</code> — theme-free, fonts embedded, opens anywhere.</span>
+								<span className="mt-0.5 block text-[11.5px] leading-snug text-muted-foreground">Lift each chart and {DIAGRAM_LIBRARY} diagram out as a standalone <code>.svg</code> under <code>assets/</code> — theme-free, fonts embedded, opens anywhere.</span>
 							</span>
 						</span>
 						<Switch className="mt-0.5" aria-label="Extract chart and diagram SVGs" checked={extractSvg} disabled={busy} onCheckedChange={setExtractSvg} />

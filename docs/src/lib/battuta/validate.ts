@@ -17,9 +17,9 @@ const BASES = ['estimate', 'measured'];
 const AFTERS = ['awaitUser', 'until', 'act'];
 // The core is CLOSED (`@closed` in types.ts): the packed encoding carries these fields by name, so
 // any other key would be dropped by a round trip. Every other object stays open for later layers.
-const TRACK_KEYS = new Set(['cues', 'durationMs']);
-const CUE_KEYS = new Set(['display', 'words', 'startMs', 'endMs', 'charOffset', 'endsParagraph', 'weight']);
-const WORD_KEYS = new Set(['display', 'spoken', 'startMs', 'endMs', 'charOffset', 'weight']);
+const TRACK_KEYS = new Set(['cues', 'duration']);
+const CUE_KEYS = new Set(['display', 'words', 'start', 'end', 'charOffset', 'endsParagraph', 'weight']);
+const WORD_KEYS = new Set(['display', 'spoken', 'start', 'end', 'charOffset', 'weight']);
 
 function checkClosed(obj: Rec, allowed: Set<string>, where: string, out: string[]): void {
 	for (const k of Object.keys(obj)) {
@@ -30,8 +30,11 @@ function checkClosed(obj: Rec, allowed: Set<string>, where: string, out: string[
 type Rec = Record<string, unknown>;
 const isRec = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isStr = (v: unknown): v is string => typeof v === 'string';
-// SAFE integers: past 2^53 the packed encoding's relative times stop adding back exactly.
-const isMs = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 0;
+/** The units a file may name its times in (spec/LTT-1.0.md §The file). */
+const LTT_UNITS: ReadonlySet<string> = new Set(['ms', 'us', 'ns']);
+// A time, in the file's unit: a SAFE integer, because past 2^53 the packed encoding's relative
+// times stop adding back exactly.
+const isTime = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 0;
 /** A deck-authored string quoted in a report, cut short so one hostile 40k-character word cannot
  *  turn a list of problems into megabytes. */
 const q = (v: unknown): string => {
@@ -70,11 +73,11 @@ function checkEnum(v: unknown, allowed: readonly string[], where: string, out: s
 }
 
 /** The core, beyond `validateTrack`'s timeline invariants: the fields every reader relies on, all
- *  present and typed, every time an integer, and `durationMs` where the spec says it is.
+ *  present and typed, every time an integer, and `duration` where the spec says it is.
  *
  *  Then the TIMELINE, but only once the structure is sound: comparing times on a cue that is null
  *  or has no word list is how this used to throw. The timeline rules are what make a slide's
- *  length formula (`holdMs + durationMs + tailMs`) true of every file that validates: each word
+ *  length formula (`hold + duration + tail`) true of every file that validates: each word
  *  sits inside its cue, words run forward, and a cue ends before the next one starts. */
 function checkCore(track: unknown, where: string, out: string[]): void {
 	const before = out.length;
@@ -84,7 +87,7 @@ function checkCore(track: unknown, where: string, out: string[]): void {
 	}
 	checkClosed(track, TRACK_KEYS, `${where}.track`, out);
 	if (!track.cues.length) out.push(`${where}.track has no cues — a narrated segment says something`);
-	if (!isMs(track.durationMs)) out.push(`${where}.track.durationMs is not a whole, non-negative number of ms`);
+	if (!isTime(track.duration)) out.push(`${where}.track.duration is not a whole, non-negative number`);
 	Array.from(track.cues as unknown[]).forEach((cue: unknown, i: number) => {
 		const at = `${where}.track.cues[${i}]`;
 		if (!isRec(cue)) {
@@ -93,7 +96,7 @@ function checkCore(track: unknown, where: string, out: string[]): void {
 		}
 		checkClosed(cue, CUE_KEYS, at, out);
 		if (!isStr(cue.display)) out.push(`${at}.display is not a string`);
-		for (const k of ['startMs', 'endMs', 'charOffset']) if (!isMs(cue[k])) out.push(`${at}.${k} is not a whole, non-negative number`);
+		for (const k of ['start', 'end', 'charOffset']) if (!isTime(cue[k])) out.push(`${at}.${k} is not a whole, non-negative number`);
 		if ('endsParagraph' in cue && typeof cue.endsParagraph !== 'boolean') out.push(`${at}.endsParagraph is not a boolean`);
 		if ('weight' in cue && !Number.isFinite(cue.weight)) out.push(`${at}.weight is not a finite number`);
 		if (!Array.isArray(cue.words) || !cue.words.length) {
@@ -109,28 +112,28 @@ function checkCore(track: unknown, where: string, out: string[]): void {
 			checkClosed(w, WORD_KEYS, wat, out);
 			if (!isStr(w.display)) out.push(`${wat}.display is not a string`);
 			if (!isStr(w.spoken)) out.push(`${wat}.spoken is not a string — the core requires the spoken form`);
-			for (const k of ['startMs', 'endMs', 'charOffset']) if (!isMs(w[k])) out.push(`${wat}.${k} is not a whole, non-negative number`);
+			for (const k of ['start', 'end', 'charOffset']) if (!isTime(w[k])) out.push(`${wat}.${k} is not a whole, non-negative number`);
 			if ('weight' in w && !Number.isFinite(w.weight)) out.push(`${wat}.weight is not a finite number`);
 		});
 	});
 	if (out.length > before) return; // structure is broken — the timeline below would read garbage
-	const cues = track.cues as Array<{ startMs: number; endMs: number; words: Array<{ display: string; startMs: number; endMs: number }> }>;
+	const cues = track.cues as Array<{ start: number; end: number; words: Array<{ display: string; start: number; end: number }> }>;
 	cues.forEach((cue, i) => {
 		const at = `${where}.track.cues[${i}]`;
-		let prev = cue.startMs;
+		let prev = cue.start;
 		cue.words.forEach((w, j) => {
-			if (w.startMs < cue.startMs || w.endMs > cue.endMs) {
-				out.push(`${at}.words[${j}] (${q(w.display)}) runs ${w.startMs}–${w.endMs}, outside its cue's ${cue.startMs}–${cue.endMs}`);
+			if (w.start < cue.start || w.end > cue.end) {
+				out.push(`${at}.words[${j}] (${q(w.display)}) runs ${w.start}–${w.end}, outside its cue's ${cue.start}–${cue.end}`);
 			}
-			if (w.startMs < prev) out.push(`${at}.words[${j}] (${q(w.display)}) starts at ${w.startMs}, before the word ahead of it at ${prev}`);
-			prev = w.startMs;
+			if (w.start < prev) out.push(`${at}.words[${j}] (${q(w.display)}) starts at ${w.start}, before the word ahead of it at ${prev}`);
+			prev = w.start;
 		});
 		const next = cues[i + 1];
-		if (next && cue.endMs > next.startMs) out.push(`${at} ends at ${cue.endMs}, after cue ${i + 1} starts at ${next.startMs} — cues do not overlap`);
+		if (next && cue.end > next.start) out.push(`${at} ends at ${cue.end}, after cue ${i + 1} starts at ${next.start} — cues do not overlap`);
 	});
-	const end = cues[cues.length - 1].endMs;
-	if (track.durationMs !== end) {
-		out.push(`${where}.track.durationMs is ${track.durationMs}, but the last cue ends at ${end} — durationMs is the end of the last cue`);
+	const end = cues[cues.length - 1].end;
+	if (track.duration !== end) {
+		out.push(`${where}.track.duration is ${track.duration}, but the last cue ends at ${end} — duration is the end of the last cue`);
 	}
 	for (const p of validateTrack(track as unknown as CaptionTrack)) out.push(`${where}.track: ${p}`);
 }
@@ -158,13 +161,13 @@ function checkAudio(audio: unknown, track: unknown, where: string, out: string[]
 			out.push(`${at} is not an object`);
 			return;
 		}
-		if (!isMs(c.cue) || c.cue >= cueCount) out.push(`${at}.cue is ${q(c.cue)}, which this track does not have (${cueCount} cues)`);
+		if (!isTime(c.cue) || c.cue >= cueCount) out.push(`${at}.cue is ${q(c.cue)}, which this track does not have (${cueCount} cues)`);
 		else if (c.cue <= last) out.push(`${at}.cue is ${c.cue}, not after the clip ahead of it at cue ${last} — clips run in cue order, one per cue at most`);
 		else last = c.cue;
 		if (!isStr(c.src) || !c.src) out.push(`${at}.src is empty`);
 		checkHash(c.clip, `${at}.clip`, out);
-		if ('measuredMs' in c && !isMs(c.measuredMs)) out.push(`${at}.measuredMs is not a whole, non-negative number`);
-		if ('leadMs' in c && !(Number.isFinite(c.leadMs) && (c.leadMs as number) >= 0)) out.push(`${at}.leadMs is not a non-negative number`);
+		if ('measured' in c && !isTime(c.measured)) out.push(`${at}.measured is not a whole, non-negative number`);
+		if ('lead' in c && !isTime(c.lead)) out.push(`${at}.lead is not a whole, non-negative number`);
 	});
 }
 
@@ -187,8 +190,8 @@ function checkActions(actions: unknown, track: unknown, where: string, out: stri
 			out.push(`${at}.match is not a string`);
 			return;
 		}
-		const cue = isMs(a.cue) ? cues[a.cue] : undefined;
-		const word = isRec(cue) && Array.isArray(cue.words) && isMs(a.word) ? cue.words[a.word] : undefined;
+		const cue = isTime(a.cue) ? cues[a.cue] : undefined;
+		const word = isRec(cue) && Array.isArray(cue.words) && isTime(a.word) ? cue.words[a.word] : undefined;
 		if (!isRec(word) || !isStr(word.display)) {
 			out.push(`${at} points at cue ${q(a.cue)} word ${q(a.word)}, which this track does not have`);
 		} else if (normalizeMatch(word.display) !== a.match) {
@@ -228,6 +231,9 @@ function check(ltt: unknown, out: string[]): string[] {
 	// A 1.x reader reads every 1.y file: a minor revision only adds optional fields outside the
 	// closed core, which this reader ignores (spec/LTT-1.0.md §Versions). A new major is refused.
 	if (typeof ltt.version !== 'string' || !/^1\.[0-9]+$/.test(ltt.version)) out.push(`version is ${q(ltt.version)}; this reader knows 1.x`);
+	// Every time is in the file's unit; a file with none is in milliseconds. A unit this reader does
+	// not know is refused, because every time in the file would be read at the wrong scale.
+	if ('unit' in ltt && !LTT_UNITS.has(ltt.unit as string)) out.push(`unit is ${q(ltt.unit)}; a file's times are in "ms", "us" or "ns"`);
 
 	const source = ltt.source;
 	const kind = isRec(source) ? source.kind : undefined;
@@ -292,13 +298,13 @@ function check(ltt: unknown, out: string[]): string[] {
 				if (beats[0] < lastBeat) out.push(`${where} starts at beat ${beats[0]}, before the previous stretch ended at beat ${lastBeat}`);
 				lastBeat = beats[1];
 			}
-			if ('holdMs' in seg) out.push(`${where}.holdMs is a deck field; a stretch waits on \`after\``);
+			if ('hold' in seg) out.push(`${where}.hold is a deck field; a stretch waits on \`after\``);
 			if ('after' in seg) checkEnum(seg.after, AFTERS, `${where}.after`, out);
-			if ('waitedMs' in seg) {
-				if (!isMs(seg.waitedMs)) out.push(`${where}.waitedMs is not a whole, non-negative number`);
-				if (!('after' in seg)) out.push(`${where}.waitedMs records a wait, but the stretch names none in \`after\``);
+			if ('waited' in seg) {
+				if (!isTime(seg.waited)) out.push(`${where}.waited is not a whole, non-negative number`);
+				if (!('after' in seg)) out.push(`${where}.waited records a wait, but the stretch names none in \`after\``);
 			} else if ('after' in seg && ltt.seekable === true) {
-				out.push(`${where} waits on "${String(seg.after)}" with no recorded waitedMs, so the file cannot be seekable`);
+				out.push(`${where} waits on "${String(seg.after)}" with no recorded waited, so the file cannot be seekable`);
 			}
 		} else {
 			const slide = isRec(seg.at) ? seg.at.slide : undefined;
@@ -309,19 +315,19 @@ function check(ltt: unknown, out: string[]): string[] {
 				if (slide !== lastSlide + 1) out.push(`${where} is slide ${slide}, but slide ${lastSlide + 1} comes next — deck segments run in slide order, one per slide, with no gaps`);
 				lastSlide = slide as number;
 			}
-			if (!isMs(seg.holdMs)) out.push(`${where}.holdMs is not a whole, non-negative number of ms`);
-			else if (i === 0 && seg.holdMs !== 0) out.push(`${where} is the first segment, whose hold is 0 — Play speaks the first slide at once`);
-			for (const f of ['after', 'waitedMs']) if (f in seg) out.push(`${where}.${f} is a tour field`);
+			if (!isTime(seg.hold)) out.push(`${where}.hold is not a whole, non-negative number`);
+			else if (i === 0 && seg.hold !== 0) out.push(`${where} is the first segment, whose hold is 0 — Play speaks the first slide at once`);
+			for (const f of ['after', 'waited']) if (f in seg) out.push(`${where}.${f} is a tour field`);
 		}
 
 		if (k === 'hold') {
-			for (const f of ['hash', 'basis', 'track', 'tailMs', 'audio', 'actions']) {
+			for (const f of ['hash', 'basis', 'track', 'tail', 'audio', 'actions']) {
 				if (f in seg) out.push(`${where}.${f} does not belong on a hold, which has no narration`);
 			}
 			return;
 		}
-		if (k === 'slide' && !isMs(seg.tailMs)) out.push(`${where}.tailMs is not a whole, non-negative number of ms — the breath after the slide's last cue`);
-		if (k === 'stretch' && 'tailMs' in seg) out.push(`${where}.tailMs is a deck field`);
+		if (k === 'slide' && !isTime(seg.tail)) out.push(`${where}.tail is not a whole, non-negative number — the breath after the slide's last cue`);
+		if (k === 'stretch' && 'tail' in seg) out.push(`${where}.tail is a deck field`);
 		checkHash(seg.hash, `${where}.hash`, out);
 		checkEnum(seg.basis, BASES, `${where}.basis`, out);
 		checkCore(seg.track, where, out);
@@ -355,9 +361,9 @@ function checkBookends(bookends: unknown, kind: unknown, ids: Set<string>, out: 
 		else if (ids.has(b.id)) out.push(`${where}.id "${b.id}" repeats — ids are unique in a file`);
 		else ids.add(b.id);
 		if (b.kind !== 'bookend') out.push(`${where}.kind is ${q(b.kind)}; want "bookend"`);
-		for (const f of ['at', 'after', 'waitedMs', 'actions']) if (f in b) out.push(`${where}.${f} does not belong on a bookend, which is no slide`);
-		if (!isMs(b.holdMs)) out.push(`${where}.holdMs is not a whole, non-negative number of ms — the pause before the line`);
-		if (!isMs(b.tailMs)) out.push(`${where}.tailMs is not a whole, non-negative number of ms — the breath after the line`);
+		for (const f of ['at', 'after', 'waited', 'actions']) if (f in b) out.push(`${where}.${f} does not belong on a bookend, which is no slide`);
+		if (!isTime(b.hold)) out.push(`${where}.hold is not a whole, non-negative number — the pause before the line`);
+		if (!isTime(b.tail)) out.push(`${where}.tail is not a whole, non-negative number — the breath after the line`);
 		checkHash(b.hash, `${where}.hash`, out);
 		checkEnum(b.basis, BASES, `${where}.basis`, out);
 		checkCore(b.track, where, out);

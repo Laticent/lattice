@@ -10,7 +10,7 @@
 //
 // THE UNION ONLY GROWS. Each scan adds modules; none is dropped within a session. Deleting a component
 // from the source then re-adding it never reloads anything, and the host recomposes the sheet only when a scan
-// brings in a module the base does not have yet (`ensureFor` answers `grew`), which is one more render
+// brings in a module the base does not have yet (`ensureFor` answers `grew`), which is one recompose (`restyle()`)
 // in the cold case and almost never after that.
 //
 // HINTS ONLY WARM. `warm(markdown)` reads the class words of each one-line `@meta{…}` record and starts fetching the modules
@@ -274,7 +274,7 @@ export function createStyleLoader(stylesBase: string, opts: { indexName?: string
 
 	/**
 	 * Scan `html` (the slides the engine rendered) and load every module it needs that the base does
-	 * not have. Resolves 'grew' when the base changed, so the host must register it and render again;
+	 * not have. Resolves 'grew' when the base changed, so the host must register it and take a fresh sheet (the engine's `restyle()`);
 	 * 'whole' when the slides need so much of the sheet that the host should load all of it instead
 	 * (nothing was fetched for them); 'same' when there is nothing new.
 	 */

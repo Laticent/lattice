@@ -353,7 +353,7 @@ function hydrateOne(section: Element, resolved: ResolvedScene, opts: HydrateOpti
     if (poster) poster.style.display = 'none';
     renderer.mount(stage, playScene, assets);
     // Reveal the figure NOW the animated clone's first (zero-state) frame is drawn — clears the preview
-    // pre-hide the live host set to avoid the static-poster flash (anima-host-sel PREHIDE_CLASS). Because
+    // pre-hide the live host set to avoid the static-poster flash (motion.ts PREHIDE_CLASS). Because
     // the clone starts at t=0 (marks at opacity/scale 0), revealing shows the empty first frame that the
     // build grows FROM — so hidden → build is seamless, no blank jolt. A no-op for a non-pre-hidden figure
     // (scenes / already-visible charts). Kept a literal to avoid a lib→playground import.
@@ -466,10 +466,10 @@ function hydrateOne(section: Element, resolved: ResolvedScene, opts: HydrateOpti
 
 /** Hydrate ONE already-resolved scene on `section`. The SHARED host primitive both surfaces go
  *  through — the `data-scene-spec` scene path (hydrateScene) and the chart path (hydrateChart, in
- *  chart-anima-hydrate.ts, which resolves via chartToScene OUTSIDE the Anima boundary). Owns the
+ *  chart-hydrate.ts, which resolves via chartToScene OUTSIDE the Anima boundary). Owns the
  *  single `data-scene-live` liveness marker (so a re-rendering surface can diff either kind), and
  *  returns a controller whose `dispose` clears it. Returns null if already live or the scene stays
- *  a poster. This is the per-section primitive createAnimaScenes diffs against so unchanged scenes
+ *  a poster. This is the per-section primitive createSceneHost diffs against so unchanged scenes
  *  keep running across a re-render. */
 export function hydrateResolved(section: Element, resolved: ResolvedScene, opts: HydrateOptions): { dispose(): void } | null {
   if (section.getAttribute('data-scene-live') === '1') return null; // already live
@@ -496,7 +496,7 @@ export function hydrateScene(section: Element, opts: HydrateOptions): { dispose(
 /** Hydrate every `section.scene[data-scene-spec]` under `root`. Idempotent (skips an
  *  already-live section). Returns one controller that disposes every scene it started.
  *  For an incrementally re-rendering surface, prefer per-section `hydrateScene` with your
- *  own add/remove diff so unchanged scenes DON'T restart (createAnimaScenes does this). */
+ *  own add/remove diff so unchanged scenes DON'T restart (createSceneHost does this). */
 export function hydrateScenes(root: ParentNode, opts: HydrateOptions): { dispose(): void } {
   const controllers: Array<{ dispose(): void }> = [];
   for (const section of Array.from(root.querySelectorAll('section.scene[data-scene-spec]'))) {

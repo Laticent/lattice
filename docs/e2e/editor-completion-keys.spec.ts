@@ -60,7 +60,7 @@ test('while the component catalog is still loading, an empty Ctrl-Space says so,
 		await route.continue();
 	});
 	await gotoStudio(page);
-	await setEditorContent(page, '---\ntitle: Loading\n---\n\n<!-- _class: ');
+	await setEditorContent(page, '---\ntitle: Loading\n---\n\n<!-- @meta{class=');
 	await page.keyboard.press('Control+Space');
 	await expect(hint(page)).toHaveText('Loading suggestions…');
 	release();
@@ -159,9 +159,9 @@ test.describe('on a Mac', () => {
 	});
 	test('Option-Esc opens suggestions, and so does Ctrl-Space @crosswidth @gecko @webkit-phone', async ({ page }) => {
 		await gotoStudio(page);
-		// A bare `_class:` position opens nothing by itself (an Enter there must stay a newline), so only the key can
-		// open this menu.
-		await setEditorContent(page, '---\ntitle: Mac\n---\n\n<!-- _class: ');
+		// A bare record `class=` position opens nothing by itself (an Enter there must stay a newline), so only the key
+		// can open this menu.
+		await setEditorContent(page, '---\ntitle: Mac\n---\n\n<!-- @meta{class=');
 		await page.keyboard.press('Alt+Escape');
 		await expect(menu(page).getByRole('option', { name: /^cards-grid/ })).toBeVisible();
 		await page.keyboard.press('Escape');

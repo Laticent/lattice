@@ -335,9 +335,9 @@ class FlowParser extends EmbeddedActionsParser {
             { GATE: () => is(this.LA(1), F.Gt) && isB(this.LA(2)), ALT: () => { this.CONSUME(F.Gt); return true; } },
             { GATE: () => isB(this.LA(1)), ALT: () => false },
           ]);
-          return { heavy, label: '', dir: g ? (left ? 'both' : 'out') : (left ? 'in' : 'none'), mermaid: g || left || n === 2 };
+          return { heavy, label: '', dir: g ? (left ? 'both' : 'out') : (left ? 'in' : 'none'), foreignArrow: g || left || n === 2 };
         } },
-        { GATE: () => is(this.LA(1), F.Gt) && isB(this.LA(2)), ALT: () => { this.CONSUME2(F.Gt); return { heavy, label: '', dir: left ? 'both' : 'out', mermaid: false }; } },
+        { GATE: () => is(this.LA(1), F.Gt) && isB(this.LA(2)), ALT: () => { this.CONSUME2(F.Gt); return { heavy, label: '', dir: left ? 'both' : 'out', foreignArrow: false }; } },
         { GATE: () => !isSp(this.LA(1)) && !is(this.LA(1), F.Gt) && this.LA(1).tokenType !== EOF, ALT: () => {
           let label = '';
           let prevSp = false;
@@ -354,10 +354,10 @@ class FlowParser extends EmbeddedActionsParser {
             this.OR6([{ ALT: () => this.CONSUME3(F.Dash) }, { ALT: () => this.CONSUME3(F.Eq) }]);
             return this.OPTION2({ GATE: () => is(this.LA(1), F.Gt), DEF: () => { this.CONSUME4(F.Gt); return true; } }) || false;
           } }]);
-          return { heavy, label, dir: g ? (left ? 'both' : 'out') : (left ? 'in' : 'none'), mermaid: false };
+          return { heavy, label, dir: g ? (left ? 'both' : 'out') : (left ? 'in' : 'none'), foreignArrow: false };
         } },
         // Chevrotain allows an empty alternative only in last place.
-        { GATE: () => left && isB(this.LA(1)), ALT: () => ({ heavy, label: '', dir: 'in', mermaid: false }) },
+        { GATE: () => left && isB(this.LA(1)), ALT: () => ({ heavy, label: '', dir: 'in', foreignArrow: false }) },
       ] });
     });
 

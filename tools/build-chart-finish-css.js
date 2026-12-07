@@ -782,6 +782,19 @@ function build({ mergeGuards = true } = {}) {
     }
   }
 
+  // ── THE DIVERGING MARKS follow their shape's fill (lib/plugins/chart-family/shared/diverging-marks.js). A finish
+  // repaints step N as step M, so a mark keyed to N sits on M's fill and draws in M's ink, the one measured on M (2:1,
+  // spec/THEME-1.0.md §4.3 Rule 2). No table moves a marked step onto the middle, which has no ink.
+  w('\n/* DIVERGING MARKS — the ink of the step the finish paints. */');
+  for (const name of ALL) {
+    DIV_STEP_TABLE[name].forEach((to, i) => {
+      const n = i + 1;
+      if (to === n || n === 5) return;
+      if (to === 5) throw new Error(`build-chart-finish-css: ${name} moves marked step ${n} onto the middle, which has no mark ink`);
+      w(rule(name, `.div-marks[data-div-marks="${n}"]`, [`stroke: var(--div-${to}-mark)`]));
+    });
+  }
+
   // ── A TOWER SHARE FIGURE — printed on its share. Outside a finish the figure reads its ink off --mark-body
   // (tower.styles.css), solved for the shipped share; a finish paints the share's `fill` directly. A share CARRIES
   // TEXT (`bears: true`), so every finish paints it at the text-bearing tier, and the figure takes the one ink

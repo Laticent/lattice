@@ -166,8 +166,8 @@ styles = createStyleLoader(options.stylesBase, { indexName: options.stylesIndex,
 		if (!PGref || !DPref) return { status: 'pending' };
 		try {
 			// The deck's own `theme:` wins over the site palette; the site palette is
-			// the fallback for an un-themed deck. A deck-dark pin (`-dark` theme /
-			// `class: dark`) overrides the site mode. See deck-theme.ts.
+			// the fallback for an un-themed deck. A deck pin (`-dark` theme /
+			// `color-mode:`) overrides the site mode. See deck-theme.ts.
 			const { palette: deckPalette, mode: deckMode } = resolveDeckTheme(source, {
 				sitePalette: palette,
 				siteMode: mode,
@@ -185,6 +185,15 @@ styles = createStyleLoader(options.stylesBase, { indexName: options.stylesIndex,
 			// scan is done, even when the scan itself finds nothing new.
 			const startedUnder = themes.baseVersion();
 			let out = await renderMarkdown(PGref, source, theme, { baseUrl: samplesBase, samplesUrl: samplesBase });
+			// The deck's sheet against the base registered NOW, from the engine's non-enumerable `restyle()` when the
+			// result still has it (lib/engine/index.js), otherwise by rendering again.
+			type Rendered = Awaited<ReturnType<typeof renderMarkdown>>;
+			const restyled = async (o: Rendered, opts: Parameters<typeof renderMarkdown>[3]): Promise<Rendered> => {
+				const sheet = o.restyle?.();
+				if (sheet === undefined) return renderMarkdown(PGref, source, theme, opts);
+				// The spread drops the non-enumerable hook; carry it, so a later rescan (the measured split) recomposes too.
+				return Object.defineProperty({ ...o, css: sheet }, 'restyle', { value: o.restyle, enumerable: false });
+			};
 			mark('render1');
 			// What the FRAME will hold is what must be scanned, not what the engine returned: the structural split
 			// adds the cover and card classes of a portrait or square deck, and a scan of the unsplit HTML never
@@ -211,14 +220,12 @@ styles = createStyleLoader(options.stylesBase, { indexName: options.stylesIndex,
 			// module BEFORE anything paints (no flash of unstyled content). Warm, this is a no-op.
 			if (await themes.growBase(html, startedUnder, out.css)) {
 				mark('modules');
-				// Render again: the engine composes the sheet from the base it holds NOW, and the slides are cheap
-				// next to the fetch (the second render costs 200 to 500 ms on a heavy deck). A `restyle()` hook on the
-				// engine's result would recompose the sheet alone (30 to 70 ms) for about 70 bytes of engine JS, but
-				// `getting-started` sits within 20 bytes of its engine ceiling (docs/route-budget.json), so the hook
-				// waits for an owner's decision on that ceiling (followup 2794-p5).
+				// The sheet for this deck against the base as it is now: the engine recomputes it without rendering the
+				// slides again (30 to 70 ms against a render's 200 to 500 on a heavy deck). A result that lost the hook,
+				// through a spread or a clone, renders again: the same answer at the price of the whole render.
 				outUnder = themes.baseVersion();
-				out = await renderMarkdown(PGref, source, theme, { baseUrl: samplesBase, samplesUrl: samplesBase });
-				mark('render2');
+				out = await restyled(out, { baseUrl: samplesBase, samplesUrl: samplesBase });
+				mark('restyled');
 			}
 			// The net under the loader: once the page has been quiet for a few seconds, fetch the whole sheet and
 			// make it the base. A module no scan could know to ask for heals; a tab that outlives a deploy keeps a
@@ -280,7 +287,7 @@ styles = createStyleLoader(options.stylesBase, { indexName: options.stylesIndex,
 				// whose card-tag rule never loaded; the loader gate, 2026-12-01). Scan what the frame will hold, and render
 				// again for the sheet if the base grew. The slides stay as measured: only `out.css` is taken from the new render.
 				if (html !== scanned && (await themes.growBase(html, outUnder, out.css))) {
-					out = await renderMarkdown(PGref, source, theme, { baseUrl: samplesBase, samplesUrl: samplesBase, ...(measuredOk ? {} : { measured: false }) });
+					out = await restyled(out, { baseUrl: samplesBase, samplesUrl: samplesBase, ...(measuredOk ? {} : { measured: false }) });
 				}
 			}
 			// Which authored slide and part each page of this render is: built once per render, and only when

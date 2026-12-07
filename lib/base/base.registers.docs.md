@@ -116,8 +116,7 @@ and the Studio agree by construction.
 hand), `chart-finish:`, `color-intensity:` and `backdrop:`. None of the four shipped presets does yet; the presets that
 use them arrive with the deck-preset work
 (`engineering/decisions/2026-11-20-deck-preset-study.md`). A recommendation is weaker than
-anything the author writes: the deck's own key wins, a deck-wide `class: dark`, `light` or
-`print` or a `-dark` theme keeps its color mode, and the Studio never removes your `theme:` or
+anything the author writes: the deck's own key wins, a `-dark` theme keeps its color mode, and the Studio never removes your `theme:` or
 `color-mode:` when you pick a preset or press Reset. In the Studio and the Playground, **Auto**
 follows the preset's recommendation and says so (`Auto — Cuoio (preset)`); pick another value to
 override it. Export to Marp writes a recommended
@@ -298,8 +297,7 @@ z-index STACK of palette-blind, export-safe gradient layers painted behind
 content (`lib/base/base.finish.css`). The base `finish` class carries the layer
 compositor (`--fin-wash`/`--fin-texture`/`--fin-mark`/`--fin-edge`); each preset
 sets those per-role props, so a future right-panel designer can drive any single
-layer. Take one slide out of a deck-wide finish with `<!-- @meta{class=no-finish} -->`
-(the back-compat `no-backdrop` is an alias); a per-slide `finish-<name>`
+layer. Take one slide out of a deck-wide finish with `<!-- @meta{class=no-finish} -->`; a per-slide `finish-<name>`
 **overrides** the deck finish rather than stacking on it.
 
 **A split run keeps the finish on every page.** When a slide splits (a cover, then
@@ -399,7 +397,7 @@ its *export* (flatter) finish on screen. The Studio's Finish faculty has an
 designer can see the baked look; that is the only legitimate authoring use, and
 it is transient (UI state, never written to the deck). The other reserved finish
 words are the five preset slugs (`atrium`/`meridian`/`strata`/`halo`/`ledger`),
-`no-finish`/`no-backdrop` (the per-slide opt-out), and `finish-preview` (the
+`no-finish` (the per-slide opt-out), and `finish-preview` (the
 faculty specimen) — a *saved* custom finish whose name collides with any of these
 is namespaced (`atrium` → `atrium-custom`) so it can never shadow a built-in.
 
@@ -1266,7 +1264,7 @@ hierarchy/bands/preemption/lane forms, the `list-steps` column variants (`vertic
 
 A **card tag** is the small label that names a card: the number on a `cards-grid` or
 `cards-stack` card written as `1. … 2. …`, the slot label on a `compare-prose` or `decision`
-card (and its `banner-tag` band), the split-compare verdict, and the list-steps `STEP 01`
+card, the split-compare verdict, and the list-steps `STEP 01`
 label and `capsule` pill. All of them are drawn by one recipe, `lib/base/base.card-tag.css`, and `card-tag:` sets
 how they look. It takes up to four words, one per axis, in any order:
 
@@ -1279,7 +1277,7 @@ how they look. It takes up to four words, one per axis, in any order:
 | Placement | `corner` | `card-tag-corner` | Flush into the card's top-left corner. **The default** on every tagged layout except list-steps |
 | Placement | `foot` | `card-tag-foot` | Flush into the bottom-left corner. The card keeps the tag's room at its bottom instead |
 | Placement | `notch` | `card-tag-notch` | A tab inset from the corner that straddles the card's top edge, half outside it. With `bare` it reads as a legend: bare text on the page color, so the edge does not strike through it |
-| Placement | `band` | `card-tag-band` | A full-width strip across the card top, the way `banner-tag` draws one on decision and compare-prose, now on every tagged layout |
+| Placement | `band` | `card-tag-band` | A full-width strip across the card top, on every tagged layout |
 | Placement | `inline` | `card-tag-inline` | In the text flow above the card's first line, as a chip. **The default** on list-steps, whose `STEP 01` label is bare text |
 | Text alignment | `start` `center` `end` | `card-tag-start` … | Where the text sits inside a tag wider than it: a band, a tag widened to match its neighbors, a wrapped label, or list-steps' label across its card. **Default `start`** |
 
@@ -1289,12 +1287,8 @@ place, so it changes nothing there. Five variants draw no card tag, so the place
 them alone: `compare-prose axis`, whose label is the card's title, and list-steps `timeline`,
 `chevron`, `converge` and `ghost`, whose markers belong to a rail or a watermark.
 
-`banner-tag` is the `band` placement under its older name, and it now works on every tagged
-layout. A placement class on the same slide wins over it (`decision banner-tag card-tag-foot` draws
-foot tags), and a slide's own `banner-tag` wins over the deck's placement word (`card-tag: corner`
-leaves a `banner-tag` slide as a band). The list-steps `capsule` pill is the `inline` tag,
-centered, with a pill radius, in the categorical `--cat-N-edge` tier, so the `card-tag:` words
-restyle it too. `lattice lint` suggests `card-tag-band` in place of `banner-tag` (`tag-alias`, advisory).
+The list-steps `capsule` pill is the `inline` tag, centered, with a pill radius, in the categorical
+`--cat-N-edge` tier, so the `card-tag:` words restyle it too.
 
 `large` costs room: every tagged card reserves the bigger tag's height above its body, and the
 capacity figures in each component's docs assume the regular size. On a dense slide at a large
@@ -1317,8 +1311,7 @@ a slide's word on one axis replaces the deck's word on that axis and leaves the 
 `card-tag-color`, `card-tag-regular`, `card-tag-corner` and `card-tag-start` exist so a slide can return to the
 component's own look inside a deck that set another.
 
-**Every tag on a slide is the same size.** Each boxed tag (any placement with a box, and a
-`banner-tag` band) takes the widest tag's width and the tallest tag's height, so `BUILD` and
+**Every tag on a slide is the same size.** Each boxed tag (any placement with a box) takes the widest tag's width and the tallest tag's height, so `BUILD` and
 `WHY NOT DELAY` read as one component rather than two. A band spans its card, so only its height
 matches. The text sits at the start of the tag unless an alignment word moves it, and a one-line
 tag beside a two-line one is centered in the taller box (a `card-tag-bare` label, which has no box,
@@ -1346,7 +1339,7 @@ the row:
 | Characters, `card-tag-large` | 40 | 27 | 20 |
 | Characters, `card-tag-small` | 57 | 38 | 28 |
 
-A band (`card-tag-band`, or the `banner-tag` class) is a header strip across the card, so it gets
+A band (`card-tag-band`) is a header strip across the card, so it gets
 two lines, twice the figure. That is the one placement where a label should wrap. Anywhere else,
 shorten the label and move the detail into the card body. The figures are measured at the
 `laptop` venue; a larger venue fits fewer characters, and the tags still match each other if a

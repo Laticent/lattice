@@ -101,11 +101,11 @@ test('the greeting, every slide and the closing land on timeline(), and the view
 	p.play();
 	watch();
 	assert.match(p.band(), /^Good afternoon, and welcome\./, 'Play on slide 1 opens with the afternoon greeting');
-	p.clock.runUntil(plan.durationMs + 5000, watch);
+	p.clock.runUntil(plan.duration + 5000, watch);
 
-	assert.equal(plan.greeting.startMs, 0);
-	assert.deepEqual(arrivals, plan.segments.slice(1).map((s) => s.startMs), 'each slide arrives where timeline() puts it, after the greeting');
-	assert.equal(stoppedAt, plan.durationMs, 'narration stops when the closing ends');
+	assert.equal(plan.greeting.start, 0);
+	assert.deepEqual(arrivals, plan.segments.slice(1).map((s) => s.start), 'each slide arrives where timeline() puts it, after the greeting');
+	assert.equal(stoppedAt, plan.duration, 'narration stops when the closing ends');
 	assert.ok(heard.some((b) => /Thank you for listening/.test(b)), 'the closing was shown');
 	assert.ok(heard.findIndex((b) => /Thank you/.test(b)) > heard.findIndex((b) => /last slide/.test(b)), 'the closing comes after the last slide');
 
@@ -114,7 +114,7 @@ test('the greeting, every slide and the closing land on timeline(), and the view
 	p.play();
 	assert.match(p.band(), /first slide speaks/, 'a second Play on slide 1 speaks the slide, not the greeting');
 	let again = false;
-	p.clock.runUntil(p.clock.now + plan.durationMs + 5000, () => {
+	p.clock.runUntil(p.clock.now + plan.duration + 5000, () => {
 		if (/Thank you/.test(p.band())) again = true;
 	});
 	assert.equal(p.pressed(), 'false', 'the second delivery ends');
@@ -163,7 +163,7 @@ test('a silent last slide reached by autoplay still gets the closing; reached by
 	const plan = timeline(unpack(JSON.parse(p.document.querySelector('script[data-lp-ltt]').textContent)));
 	let closing = false;
 	p.play();
-	p.clock.runUntil(plan.durationMs + 5000, () => {
+	p.clock.runUntil(plan.duration + 5000, () => {
 		if (/Thank you/.test(p.band())) closing = true;
 	});
 	assert.ok(closing, 'autoplay onto the silent "thank you" slide plays the closing');
@@ -254,7 +254,20 @@ test('video export reads the neutral greeting and the closing, and lays them on 
 	const { tl, cues } = await cueTimes(ltt);
 	assert.deepEqual(cues.map((c) => c.text), ['Hello.', 'Slide one.', 'Slide two.', 'Thank you.']);
 	assert.equal(cues[0].startMs, 0);
-	assert.equal(cues[1].startMs, tl.segments[0].startMs, 'slide 1 starts after the greeting');
-	assert.ok(tl.segments[0].startMs > 0);
-	assert.equal(cues[3].startMs, tl.closing.startMs + ltt.bookends.closing.holdMs, 'the closing speaks after its hold');
+	assert.equal(cues[1].startMs, tl.segments[0].start, 'slide 1 starts after the greeting');
+	assert.ok(tl.segments[0].start > 0);
+	assert.equal(cues[3].startMs, tl.closing.start + ltt.bookends.closing.hold, 'the closing speaks after its hold');
+});
+
+test('video export refuses a narrated export written before LTT 1.0 named its time fields, and says how to fix it', async () => {
+	const { buildTrack } = await import('@laticent/cadenza');
+	const { readExportNarration } = await import('../../../lib/export/video.mjs');
+	const docHtml = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>T</title></head><body>${SLIDE(1)}${SLIDE(2)}</body></html>`;
+	const narration = { voice: { model: 'm', voice: 'v', speed: 1 }, slides: [{ text: 'Slide one.', track: buildTrack('Slide one.'), clips: [] }, { text: 'Slide two.', track: buildTrack('Slide two.'), clips: [] }] };
+	const { html } = await buildPlayerHtml({ docHtml, source: '# x', title: 'T', now: 0, narration });
+	assert.ok(await readExportNarration(html), 'a current export reads');
+	// The same export as a pre-1.0 Studio wrote it: the segment's hold and tail under their old names.
+	const old = html.replace(/("hold"):/g, '"holdMs":').replace(/("tail"):/g, '"tailMs":');
+	assert.notEqual(old, html, 'the fixture carries the old names');
+	await assert.rejects(() => readExportNarration(old), /before LTT 1\.0 renamed its time fields \(holdMs → hold\); export the deck again/);
 });

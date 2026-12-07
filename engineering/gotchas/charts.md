@@ -41,7 +41,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   to the *first* match in the document — the `display:none` poster's def — which
   a hidden subtree does not serve as a paint server. → empty fill. The funnel
   never hit this (CSS fills, no gradient defs).
-- **Fix:** `chartToScene` (`docs/src/lib/chart-anima.ts` `namespaceInternalRefs`)
+- **Fix:** `chartToScene` (`docs/src/lib/anima/chart.ts` `namespaceInternalRefs`)
   prefixes the copy's `<defs>` ids + their `url(#…)`/`href` refs with a unique
   per-hydration token, so the animated svg is self-contained.
 - **Boundary (host property):** the hazard is really a property of the shared

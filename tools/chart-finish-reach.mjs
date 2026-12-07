@@ -141,7 +141,8 @@ function renderGallery(theme, mode) {
   const html = path.join(tmp, 'deck.html');
   const body = fs.readFileSync(GALLERY, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').replace(/^---\n[\s\S]*?\n---\n/, '');
   fs.writeFileSync(deck, `---\nmarp: true\ntheme: ${theme}\ncolor-mode: ${mode}\n---\n\n${body}`);
-  execFileSync('node', [path.join(REPO, 'dist/lattice.js'), deck, html, '-q'], { stdio: ['ignore', 'ignore', 'inherit'], cwd: REPO });
+  // LATTICE_CSS_TRIM=off: this measures the export, so it renders the full sheet as it did before #3817 (tools/audit-reading-size.js render() has the why).
+  execFileSync('node', [path.join(REPO, 'dist/lattice.js'), deck, html, '-q'], { stdio: ['ignore', 'ignore', 'inherit'], cwd: REPO, env: { ...process.env, LATTICE_CSS_TRIM: 'off' } });
   return html;
 }
 

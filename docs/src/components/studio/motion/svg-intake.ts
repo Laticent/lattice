@@ -360,7 +360,7 @@ export function namespaceIds(svg: SVGSVGElement, ns: string): NamespaceOutcome {
 	// Longest-first so `#foo` cannot eat the head of `#foobar`; the trailing guard stops a match at
 	// the end. A FUNCTION replacement, never a string: an id can contain `$&` / `$'`, which
 	// `String.replace` would expand in a string replacement and corrupt the reference into a
-	// dangling pointer. (The same reasoning `chart-anima.ts` records for its own namespacing pass.)
+	// dangling pointer. (The same reasoning `anima/chart.ts` records for its own namespacing pass.)
 	const olds = Array.from(rename.keys()).sort((a, b) => b.length - a.length);
 	for (const el of [svg, ...Array.from(svg.querySelectorAll('*'))]) {
 		for (const name of el.getAttributeNames()) {

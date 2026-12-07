@@ -44,13 +44,14 @@ test('meta-not-own-line: a record in a list item or a blockquote', () => {
 });
 
 test('a record is never machine-fixed as if it were a one-line directive comment', () => {
-  // `--fix` used to delete the whole record line for its `paginate` field, and the layout with it.
+  // `--fix` used to delete the whole record line for its `paginate` field, and the layout with it. `paginate` is
+  // not a 1.0 record field, so the record rule reports it, and nothing deletes the line.
   const src = deck('<!-- @meta{layout=kpi, paginate=true} -->\n\n# One');
-  const f = core.lintTextWith(src, VOCAB).filter((x) => x.rule === 'pagination-comment-retired');
+  const found = core.lintTextWith(src, VOCAB);
+  const f = found.filter((x) => x.rule === 'meta-record');
   assert.equal(f.length, 1);
-  assert.equal(f[0].autofixable, undefined);
-  assert.match(f[0].message, /record's `paginate` field/);
-  assert.match(f[0].fix, /record/);
+  assert.match(f[0].message, /`paginate` is not a record field/);
+  assert.equal(found.some((x) => x.autofixable && x.line === f[0].line), false);
   // The record (the target form) is not "the old directive comment".
   assert.deepEqual(rules(deck('<!-- @meta{layout=kpi, footer="Q3"} -->\n\n# One')), []);
   assert.deepEqual(rules(deck('<!-- _class: kpi -->\n\n# One')), ['1:legacy-directive-comment']);

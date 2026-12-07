@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { SEARCH_INDEX_FLOOR } from '../scripts/check-search-index.mjs';
 
 // SITE SEARCH INDEXES EVERY DOCUMENTATION PAGE, NOT ONLY STARLIGHT'S.
 //
@@ -9,7 +10,8 @@ import { expect, test } from '@playwright/test';
 // plugin demos (CatalogLayout), Features and Comparison now mark their <main> too. The 18 library
 // demos stay out: each stands alone by design.
 //
-// 186 = 61 docs + 81 layout pages + 42 catalog pages + Features + Comparison, as the audit counted.
+// SEARCH_INDEX_FLOOR (186) = 61 docs + 81 layout pages + 42 catalog pages + Features + Comparison, as the audit counted. studio-smoke checks
+// the same floor on the built file (scripts/check-search-index.mjs), before any test runs.
 
 type Hit = { url: string };
 
@@ -25,7 +27,7 @@ async function search(page: import('@playwright/test').Page, q: string) {
 
 test('@smoke @crosswidth @webkit-phone @webkit-tablet @gecko site search holds every documentation page, and finds a layout by its name', async ({ page, request }) => {
 	const entry = await (await request.get('/pagefind/pagefind-entry.json')).json();
-	expect(entry.languages.en.page_count, 'the search index lost pages: a shell dropped data-pagefind-body').toBeGreaterThanOrEqual(186);
+	expect(entry.languages.en.page_count, 'the search index lost pages: a shell dropped data-pagefind-body').toBeGreaterThanOrEqual(SEARCH_INDEX_FLOOR);
 
 	await page.goto('/overview/', { waitUntil: 'domcontentloaded' });
 	for (const [query, first] of [

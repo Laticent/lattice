@@ -42,8 +42,8 @@ notes it (rule `legend-off`, info). The register is in
 ## The author's contract
 
 Write callouts as a paragraph holding one code span, `@callout{…}`. Inside, each callout is a record
-in braces; several go in a list. Before the split callouts were written `@legend{…}`; a `@legend`
-span whose labels pin a mark still draws them, and `lattice lint` suggests `@callout`.
+in braces; several go in a list. A `@legend{…}` span is a key: it pins nothing, and `lattice lint`
+rewrites one whose labels name a mark to `@callout{…}`.
 
 | You write | You get |
 |---|---|

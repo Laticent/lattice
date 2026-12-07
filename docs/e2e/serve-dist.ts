@@ -28,13 +28,19 @@ const MIME: Record<string, string> = {
  *  `hits` records every request path so a test can PROVE a strategy (cache-first serves
  *  with zero server hits; SWR fires a background revalidation that DOES hit). Responses
  *  are `no-store` so the browser's own HTTP cache can't mask a real network fetch —
- *  Cache Storage ignores Cache-Control, so the service worker still caches + serves. */
-export function serveDist(): Promise<{ server: Server; origin: string; hits: string[] }> {
+ *  Cache Storage ignores Cache-Control, so the service worker still caches + serves.
+ *  `probes` records only the requests that carry `PROBE_HEADER`: a test's own fetches, and any network fetch the
+ *  worker makes FOR one (it re-sends the page's request, header and all). A page load never sends the header, so a
+ *  probe hit is the test's fetch reaching the server and nothing else, whatever the page is still loading. */
+export const PROBE_HEADER = 'x-lattice-probe';
+export function serveDist(): Promise<{ server: Server; origin: string; hits: string[]; probes: string[] }> {
 	const hits: string[] = [];
+	const probes: string[] = [];
 	const server = createServer(async (req, res) => {
 		try {
 			const pathname = decodeURIComponent(new URL(req.url ?? '/', 'http://localhost').pathname);
 			hits.push(pathname);
+			if (req.headers[PROBE_HEADER]) probes.push(pathname);
 			const rel = normalize(pathname).replace(/^([/\\.])+/, '');
 			let file = join(DIST, rel);
 			if (pathname.endsWith('/')) file = join(file, 'index.html');
@@ -61,7 +67,7 @@ export function serveDist(): Promise<{ server: Server; origin: string; hits: str
 		server.listen(0, '127.0.0.1', () => {
 			const address = server.address();
 			if (typeof address === 'string' || address === null) return reject(new Error('no port assigned'));
-			resolve({ server, origin: `http://127.0.0.1:${address.port}`, hits });
+			resolve({ server, origin: `http://127.0.0.1:${address.port}`, hits, probes });
 		});
 	});
 }

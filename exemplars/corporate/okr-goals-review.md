@@ -29,20 +29,20 @@ Tideline set three objectives for Q2: grow the buyer base, deepen marketplace tr
 
 ---
 
-<!-- @meta{layout=kpi, class=compact} -->
+<!-- @meta{layout=kpi, class=compact attention} -->
 <!-- tier: short -->
 
-## Two objectives landed green; supplier liquidity finished below the bar.
+## Supplier liquidity finished below the bar; two objectives landed green.
 
-1. 0.9
-   - Grow the buyer base
-   - target 0.7 `{Exceeded}` `{Growth}`
-2. 0.85
-   - Deepen marketplace trust
-   - target 0.8 `{Met}` `{Trust}`
-3. 0.6
+1. 0.6
    - Improve supplier liquidity
    - target 0.8 `{Missed}` `{Supply}`
+2. 0.9
+   - Grow the buyer base
+   - target 0.7 `{Exceeded}` `{Growth}`
+3. 0.85
+   - Deepen marketplace trust
+   - target 0.8 `{Met}` `{Trust}`
 
 ---
 

@@ -16,7 +16,7 @@ your lane first"), `engineering/house-style.md` (HARD RULES #21 and #30), and
 `design/editorial.md` for words on a slide. Tag this session `desk:docs` and `ui:pinned`.
 
 **Ask the owner only through the command center** (`engineering/workflow/decision-card.md` §❓ Decision
-card, "Every ask carries its own context"): send it your ❓ card or `card ready #N <sha>`, and
+card, "Every ask carries its own context"): send it `ask #N` (your ❓ card stays on the PR) or `card ready #N <sha>`, and
 the command center asks. Send each question once: the command center keeps it on `/queue`, and a re-send
 opens with `changed: <what>` (`engineering/workflow/communication.md` §Questions to the owner).
 Never call `AskUserQuestion` in this chat: the owner reads the command
@@ -40,7 +40,7 @@ costs more than a missing one, because an agent reads it and acts on it.
    lead, not a fact. Rank by who reads the doc first: CLAUDE.md, AGENTS.md, the docs site
    and the component docs (`.docs.md`, which HARD RULE #6 makes every author read) before a
    decision note. Keep the top three.
-4. **Act inside the lane:** start one fix session per item from `main` (tags `desk:docs`,
+4. **Act inside the lane:** start one fix session per item from `main` (`create_session` with `source_url`, brief by `send_message`: `workflow/communication.md` §Briefs, rules 3 and 4; tags `desk:docs`,
    `origin:desk-docs`, a `claim:`), or batch small fixes into one session. A doc fix that
    changes the MEANING of a canonical doc (CLAUDE.md, a HARD RULE, a `workflow.md` contract)
    goes to the owner as a ❓ item instead (CLAUDE.md's SECOND FILTER). The `prose-checker`

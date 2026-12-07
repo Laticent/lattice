@@ -3,7 +3,6 @@
 // Composes the slide-context-sensitive completion sources into one
 // `autocompletion` extension. Each source returns null outside its own context,
 // so they never compete:
-//   • class-directive — component names + modifiers inside `<!-- _class: … -->`
 //   • record          — fields and values inside `<!-- @meta{ … } -->`
 //   • theme / finish / split / size — front-matter values
 //   • the shared context sources (context-sources.js) — directive names, focus,
@@ -26,13 +25,12 @@ import { contextSources, lineLocalSource } from './context-sources.js';
 import { dataSources } from './data-sources.js';
 import { SIZE_VALUES, SPLIT_VALUES } from './grammar-vocab.js';
 import {
-	classDirectiveCompletion,
-	classTokenResult,
 	deckSplit,
 	finishValuePosition,
 	inFrontMatter,
 	recordCompletion,
 	recordOptions,
+	recordResult,
 	sizeValuePosition,
 	slideBodyAfter,
 	splitValuePosition,
@@ -82,28 +80,6 @@ function finishSource(finishes) {
 	};
 }
 
-// Completes the component name and modifiers inside a `_class:` directive.
-function classDirectiveSource(catalog, vocab) {
-	return (context) => {
-		const line = context.state.doc.lineAt(context.pos);
-		const before = context.state.sliceDoc(line.from, context.pos);
-		const spot = classDirectiveCompletion(before);
-		if (!spot) return null;
-		// Stay quiet on a bare position until there's a keystroke (or Ctrl-Space),
-		// matching the map source's restraint.
-		if (!spot.typed && !context.explicit) return null;
-
-		// Positional: a component first, then only what that component accepts.
-		const doc = context.state.doc;
-		const split = deckSplit(doc.sliceString(0, Math.min(doc.length, 4000)));
-		const slideText = slideBodyAfter((n) => doc.line(n).text, doc.lines, line.number, { split });
-		const { options, validFor } = classTokenResult(spot, catalog, vocab || [], { slideText });
-		if (!options.length) return null;
-
-		return { from: line.from + spot.from, options, validFor };
-	};
-}
-
 // Record completion (`recordOptions`) lives in slide-context.js, shared with the Studio's completer
 // (docs/src/components/studio/editor-complete.ts).
 export { recordOptions };
@@ -118,9 +94,9 @@ function recordSource(catalog, vocab) {
 		const doc = context.state.doc;
 		const split = deckSplit(doc.sliceString(0, Math.min(doc.length, 4000)));
 		const slideText = slideBodyAfter((n) => doc.line(n).text, doc.lines, line.number, { split });
-		const options = recordOptions(spot, catalog, vocab || [], { slideText });
+		const { options, validFor } = recordResult(spot, catalog, vocab || [], { slideText });
 		if (!options.length) return null;
-		return { from: line.from + spot.from, options, validFor: TOKEN };
+		return { from: line.from + spot.from, options, validFor };
 	};
 }
 
@@ -137,7 +113,6 @@ export function playgroundCompletionSources({ vocab, catalog, themes, finishes, 
 		finishSource(finishes),
 		lineLocalSource(splitValuePosition, SPLIT_OPTIONS),
 		lineLocalSource(sizeValuePosition, SIZE_OPTIONS),
-		classDirectiveSource(catalog, vocab),
 		recordSource(catalog, vocab),
 		...contextSources({ catalog, dataSources, registers: registerValueLists(vocab), loadFlowchart }),
 	];

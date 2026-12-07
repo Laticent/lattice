@@ -63,8 +63,20 @@ test('a dialog the owner never saw, denied by a hook or dismissed, is not asked'
   assert.equal(repeatedInDialog([dialog('t1', Q, OPTS), result('t1', 'Keep 3-4'), dialog('t2', Q, OPTS)], { questions: [{ question: Q, options: OPTS }] }).length, 1);
 });
 
+test('a dialog cut off by a restart, with no result at all, is not asked (owner, 2026-12-06)', () => {
+  const rows = [dialog('t1', Q, OPTS), human('I came back; where is the question?')];
+  assert.deepEqual(repeatedInDialog(rows, { questions: [{ question: Q, options: OPTS }] }, 't2'), []);
+});
+
+test('two copies of one dialog in one message: the second is a repeat before either is answered (checker on ec889c97)', () => {
+  const twice = { type: 'assistant', message: { content: [dialog('t1', Q, OPTS).message.content[0], dialog('t2', Q, OPTS).message.content[0]] } };
+  assert.equal(repeatedInDialog([human('start'), twice], { questions: [{ question: Q, options: OPTS }] }, 't2').length, 1);
+  // A different message with no answer yet is still not a repeat: it may be a dialog lost to a restart.
+  assert.deepEqual(repeatedInDialog([human('start'), dialog('t1', Q, OPTS), dialog('t2', Q, OPTS)], { questions: [{ question: Q, options: OPTS }] }, 't2'), []);
+});
+
 test('a dialog is a repeat only with the same question, options and descriptions', () => {
-  const rows = [dialog('t1', Q, OPTS), human('later')];
+  const rows = [dialog('t1', Q, OPTS), result('t1', 'Keep 3-4'), human('later')];
   assert.equal(repeatedInDialog(rows, { questions: [{ question: Q, options: OPTS }] }, 't2').length, 1);
   // New facts in a description (a merge question at a new head) make it a new question.
   const moved = [{ ...OPTS[0], description: 'about $9 a day' }, OPTS[1]];
@@ -91,7 +103,7 @@ test('the hook blocks a repeated reply once, denies a repeated dialog, and fails
   const early = transcript([human('start'), say(Q), human('go on')]);
   assert.equal(JSON.parse(run({ hook_event_name: 'Stop', transcript_path: early, last_assistant_message: Q }).stdout).decision, 'block');
 
-  const asked = transcript([dialog('t1', Q, OPTS), human('later'), dialog('t2', Q, OPTS)]);
+  const asked = transcript([dialog('t1', Q, OPTS), result('t1', 'Keep 3-4'), human('later'), dialog('t2', Q, OPTS)]);
   const pre = run({ hook_event_name: 'PreToolUse', tool_name: 'AskUserQuestion', tool_use_id: 't2', transcript_path: asked, tool_input: { questions: [{ question: Q, options: OPTS }] } });
   assert.equal(JSON.parse(pre.stdout).hookSpecificOutput.permissionDecision, 'deny');
 
@@ -100,7 +112,7 @@ test('the hook blocks a repeated reply once, denies a repeated dialog, and fails
   assert.equal(missing.stdout, '');
   assert.match(missing.stderr, /check skipped .* the question was not checked/);
   // Options that are not a list are read as none, never a crash: the same question still repeats.
-  const odd = transcript([dialog('t0', Q, 'not a list'), human('later')]);
+  const odd = transcript([dialog('t0', Q, 'not a list'), result('t0', 'x'), human('later')]);
   const bad = run({ hook_event_name: 'PreToolUse', tool_use_id: 't9', transcript_path: odd, tool_input: { questions: [{ question: Q, options: 'x' }] } });
   assert.equal(bad.status, 0);
   assert.equal(bad.stderr, '');

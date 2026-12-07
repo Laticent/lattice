@@ -149,8 +149,21 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 
 		// A LATER EDIT redraws: the time from the edit to the new label, through the open frame (or the loaded library).
 		const again = Date.now();
+		// THE PREVIEW TRACE (DeckPreview.tsx `previewTrace`): the live preview logs what its scheduler decided while this
+		// array exists. Run 47657741151 lost this edit on webkit-tablet once, in about ten nightlies: the deck committed and
+		// no render ever reached the renderer, and no forcing reproduced it (the forcing is listed in the PR that added this; `git log -S previewTrace`). A failure prints the trace,
+		// which names the step that dropped it. `draw-frame-preview.spec.ts:119` stays open under HARD RULE #33 until then.
+		await page.evaluate(() => {
+			(window as unknown as { __latticePreviewTrace: string[] }).__latticePreviewTrace = [];
+		});
 		await setEditorContent(page, FLOW_DECK.replace('Draft', 'Drafted'));
-		await expect(preview.locator('svg[id^="lattice-mmd-"]').first()).toContainText('Drafted', { timeout: 60_000 });
+		try {
+			await expect(preview.locator('svg[id^="lattice-mmd-"]').first()).toContainText('Drafted', { timeout: 60_000 });
+		} catch (e) {
+			const dump = await page.evaluate(() => ({ trace: (window as unknown as { __latticePreviewTrace: string[] }).__latticePreviewTrace, gate: document.querySelector('[data-lattice-gate]')?.getAttribute('data-lattice-gate'), now: Math.round(performance.now()) }));
+			console.log(`[preview-trace] ${JSON.stringify(dump)}`);
+			throw e;
+		}
 		const redrawMs = Date.now() - again;
 		await setEditorContent(page, FLOW_DECK);
 		await expect(preview.locator('svg[id^="lattice-mmd-"]').first()).not.toContainText('Drafted', { timeout: 60_000 });

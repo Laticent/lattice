@@ -64,7 +64,6 @@ test('kernel: every token sits on exactly one axis', () => {
     assert.notEqual(cardTagTokenAxis(t), '', t);
   }
   assert.equal(CARD_TAG_TOKENS.length, 14);
-  assert.equal(cardTagTokenAxis('banner-tag'), '', 'banner-tag is a modifier, not a register word');
   assert.equal(isCardTagColorToken('tag-bordered'), false, 'the inline-pill shape word is not a register token');
 });
 
@@ -94,13 +93,14 @@ test('engine: placement and alignment evict on their own axes too', () => {
   assert.ok(three.includes('card-tag-end') && !three.includes('card-tag-center') && three.includes('card-tag-band'), three.join(' '));
 });
 
-test('engine: a slide\'s own banner-tag is its placement, so a deck placement word cannot undo it', () => {
-  const body = `<!-- @meta{layout=decision, class=banner-tag} -->\n\n## One\n\n- A\n  - b\n\n---\n\n<!-- @meta{layout=decision} -->\n\n## Two\n\n- A\n  - b`;
+test('engine: a slide\'s own band is its placement, so a deck placement word cannot undo it', () => {
+  const body = `<!-- @meta{layout=decision, class=card-tag-band} -->\n\n## One\n\n- A\n  - b\n\n---\n\n<!-- @meta{layout=decision} -->\n\n## Two\n\n- A\n  - b`;
   const [one, two] = classesOf(['card-tag: corner neutral'], body);
-  assert.ok(!one.includes('card-tag-corner') && one.includes('banner-tag') && one.includes('card-tag-neutral'), one.join(' '));
+  assert.ok(!one.includes('card-tag-corner') && one.includes('card-tag-band') && one.includes('card-tag-neutral'), one.join(' '));
   assert.ok(two.includes('card-tag-corner'), two.join(' '));
   const { slideCardTagAxes } = require(path.join(ROOT, 'lib/core/resolve-card-tag.js'));
-  assert.deepEqual([...slideCardTagAxes(['decision', 'banner-tag', 'card-tag-large'])].sort(), ['placement', 'size']);
+  assert.deepEqual([...slideCardTagAxes(['decision', 'card-tag-band', 'card-tag-large'])].sort(), ['placement', 'size']);
+  assert.deepEqual([...slideCardTagAxes(['decision', 'banner-tag'])], [], 'the pre-1.0 band word fills no axis');
 });
 
 test('lint: an unknown word and a doubled axis warn; a clean value is silent', () => {
@@ -165,7 +165,6 @@ test('css: every placement and alignment word has a rule on every tagged layout'
   const layouts = ['cards-grid', 'cards-stack', 'decision', 'compare-prose', 'split-compare', 'list-steps'];
   for (const word of ['foot', 'notch', 'band']) {
     for (const l of layouts) {
-      // band also answers to its alias, so its rules open `section:is(.card-tag-band, .banner-tag…)`
       assert.match(css, new RegExp(`section(?:\\.card-tag-${word}|:is\\(\\.card-tag-${word}, [^{]*?\\)\\))\\.${l}[^{]*(::before|\\.lat-label:first-child)`), `${word} on ${l}`);
     }
   }
@@ -174,11 +173,11 @@ test('css: every placement and alignment word has a rule on every tagged layout'
     assert.match(css, new RegExp(`section\\.card-tag-inline\\.${l}[^{]*(::before|\\.lat-label:first-child)`), `inline on ${l}`);
   }
   // corner is native everywhere but list-steps, which needs the box recipe
-  assert.match(css, /section:is\(\.card-tag-corner, \.card-tag-foot, \.card-tag-notch, \.card-tag-band, \.banner-tag:not\(\.card-tag-inline\)\)\.list-steps/);
+  assert.match(css, /section:is\(\.card-tag-corner, \.card-tag-foot, \.card-tag-notch, \.card-tag-band\)\.list-steps/);
   assert.match(css, /section\.card-tag-center\s*\{\s*--card-tag-lead:\s*0\.5;\s*--card-tag-align:\s*center;\s*\}/);
   assert.match(css, /section\.card-tag-end\s*\{\s*--card-tag-lead:\s*1;\s*--card-tag-align:\s*end;\s*\}/);
-  // a placement word wins over banner-tag (its alias of band steps aside)
-  assert.match(css, /\.banner-tag:not\(\.card-tag-corner, \.card-tag-foot, \.card-tag-notch, \.card-tag-inline\)/);
+  // the pre-1.0 band word draws nothing
+  assert.doesNotMatch(css, /\.banner-tag/);
 });
 
 test('css: list-steps capsule reads the card-tag pair and size, so the register reaches it', () => {
@@ -256,14 +255,12 @@ test('lint: the one-line budget follows the card count and the tag size', () => 
 
 test('lint: a band gets two lines; axis labels and other layouts are not tags', () => {
   const long = 'Why not buy from either shortlisted vendor';
-  assert.equal(overBudget('decision banner-tag', ['Build', long, 'Why not delay']).length, 0, '42 fits two lines of 33');
-  assert.equal(overBudget('decision banner-tag', ['Build', 'x'.repeat(67), 'y']).length, 1);
-  assert.equal(overBudget('decision card-tag-band', ['Build', long, 'Why not delay']).length, 0, 'card-tag-band is a band');
+  assert.equal(overBudget('decision card-tag-band', ['Build', long, 'Why not delay']).length, 0, '42 fits two lines of 33');
+  assert.equal(overBudget('decision card-tag-band', ['Build', 'x'.repeat(67), 'y']).length, 1);
   assert.equal(overBudget('decision', ['Build', long, 'Why not delay'], ['card-tag: band']).length, 0, 'so is the deck word');
-  assert.equal(overBudget('decision banner-tag card-tag-foot', ['Build', long, 'Why not delay']).length, 1,
-    'a placement word wins over banner-tag, so the label gets one line');
-  assert.equal(overBudget('decision banner-tag', ['Build', long, 'Why not delay'], ['card-tag: corner']).length, 0,
-    'a deck placement word does not undo the slide\'s own banner-tag');
+  assert.equal(overBudget('decision card-tag-band', ['Build', long, 'Why not delay'], ['card-tag: corner']).length, 0,
+    'a deck placement word does not undo the slide\'s own band');
+  assert.equal(overBudget('decision banner-tag', ['Build', long, 'Why not delay']).length, 1, 'the pre-1.0 band word is no band');
   assert.equal(overBudget('compare-prose axis', ['x'.repeat(60), 'y']).length, 0);
   assert.equal(overBudget('cards-grid', ['x'.repeat(60), 'y']).length, 0);
   // A list item with no body is not a tag.
@@ -299,25 +296,24 @@ test('lint: tag-budget follows the label lift — continuation lines, tab indent
   assert.equal(lintText(small).filter((f) => f.rule === 'tag-budget').length, 0);
 });
 
-test('lint: banner-tag gets an advisory tag-alias hint; a placement word silences it; capsule gets none', () => {
-  const hints = (cls, body = '- A\n  - b\n- B\n  - c') =>
-    lintText(`---\ntheme: indaco\n---\n\n<!-- @meta{class=${cls}} -->\n\n## A\n\n${body}\n`).filter((f) => f.rule === 'tag-alias');
-  const banner = hints('decision banner-tag');
-  assert.equal(banner.length, 1);
-  assert.equal(banner[0].severity, 'info', 'advice only — --strict never blocks on it');
-  assert.match(banner[0].fix, /card-tag-band/);
-  assert.equal(hints('decision banner-tag card-tag-foot').length, 0);
-  assert.equal(hints('decision card-tag-band').length, 0);
-  // The capsule hint was reversed by the owner (2026-10-06): `capsule` is a documented
-  // current list-steps modifier, not an old name, so it lints clean.
-  assert.equal(hints('list-steps capsule', '1. A\n   - b\n2. B\n   - c').length, 0);
+// Failing arm: drop the `banner-tag` row from lint-core's renamed-class table and the finding loses its fix: the test fails.
+test('lint: the pre-1.0 banner-tag is an unknown-class error whose fix writes card-tag-band; capsule is clean', () => {
+  const found = (cls, body = '- A\n  - b\n- B\n  - c') =>
+    lintText(`---\ntheme: indaco\n---\n\n<!-- @meta{class=${cls}} -->\n\n## A\n\n${body}\n`).filter((f) => f.classToken === 'banner-tag');
+  const [f] = found('decision banner-tag');
+  assert.equal(f.rule, 'unknown-class');
+  assert.equal(f.severity, 'error');
+  assert.equal(f.autofixable, true);
+  assert.match(f.message, /card-tag-band/);
+  assert.equal(found('decision card-tag-band').length, 0);
+  // `capsule` is a documented list-steps modifier, not an old name (owner, 2026-10-06).
+  assert.equal(found('list-steps capsule', '1. A\n   - b\n2. B\n   - c').length, 0);
 });
 
-test('engine: banner-tag draws through the band placement rules', () => {
+test('engine: card-tag-band draws through the band placement rules', () => {
   const css = fs.readFileSync(path.join(ROOT, 'lib/base/base.card-tag.css'), 'utf8');
-  assert.match(css, /section:is\(\.card-tag-band, \.banner-tag:not\(\.card-tag-corner, \.card-tag-foot, \.card-tag-notch, \.card-tag-inline\)\)\.decision/);
-  // The old in-flow recipe is gone: no rule turns a banner card into a padding-0 column.
-  assert.doesNotMatch(css, /section\.banner-tag[^{]*\{[^}]*flex-direction:\s*column/);
+  assert.match(css, /section\.card-tag-band\.decision/);
+  assert.doesNotMatch(css, /banner-tag/);
 });
 
 test('kernel and lint agree on a YAML flow list', () => {
@@ -330,4 +326,22 @@ test('lint: the retired `card-tag: none` is flagged with a fix to `bare`', () =>
   const found = lintText(deck(['card-tag: none small'])).filter((f) => f.rule === 'unknown-card-tag');
   assert.equal(found.length, 1);
   assert.match(found[0].message, /bare/);
+});
+
+// The checker on #3873: a rename beside its own new word drops the old word instead of writing the new one twice.
+test('lint: banner-tag beside card-tag-band is removed, not doubled', () => {
+  const { applyAllFixes } = require(path.join(ROOT, 'lib/authoring/lint-core.js'));
+  const { buildVocab } = require(path.join(ROOT, 'lib/authoring/lint'));
+  for (const cls of ['banner-tag card-tag-band', 'card-tag-band banner-tag']) {
+    const out = applyAllFixes(`---\ntheme: indaco\n---\n\n<!-- @meta{layout=decision, class=${cls}} -->\n\n## A claim here.\n\n- A\n  - b\n- B\n  - c\n`, buildVocab());
+    assert.match(out, /class=card-tag-band\}/, cls);
+  }
+  // Only the class list counts: a comment or another attribute that names the new word leaves the rename a rename.
+  const deck = (meta) => `---\ntheme: indaco\n---\n\n<!-- @meta{layout=decision, ${meta}} -->\n\n## A claim here.\n\n- A\n  - b\n- B\n  - c\n`;
+  assert.match(applyAllFixes(deck('class=compact banner-tag, footer="see card-tag-band"'), buildVocab()), /class=compact card-tag-band, footer=/);
+  assert.match(applyAllFixes(deck('class=card-tag-band banner-tag, footer="x"'), buildVocab()), /class=card-tag-band, footer="x"/);
+  const fm = (cls) => applyAllFixes(`---\ntheme: indaco\nclass: ${cls}\n---\n\n## H.\n`, buildVocab());
+  assert.match(fm('banner-tag # was card-tag-band'), /class: card-tag-band # was card-tag-band/);
+  assert.match(fm('[card-tag-band, banner-tag]'), /class: \[card-tag-band\]/);
+  assert.match(fm('[banner-tag, card-tag-band]'), /class: \[card-tag-band\]/);
 });

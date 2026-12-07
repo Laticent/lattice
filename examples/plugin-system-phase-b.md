@@ -38,27 +38,6 @@ The logistic link: $S$-shaped, $\sigma(0) = 0.5$.
 
 ---
 
-<!-- @meta{layout=math, class=canvas, footer=The render reports function-plot/deprecated-alias.} -->
-
-
-`function-plot · the deprecated alias`
-
-## An old latticeplot fence still draws, and says it is old.
-
-$$ f(x) = \sin x \cdot e^{-x/4} $$
-
-A damped oscillation, written with the old fence name.
-
-```latticeplot
-{
-  "data": [{ "fn": "sin(x) * exp(-x/4)" }],
-  "xAxis": { "domain": [0, 12], "label": "x" },
-  "yAxis": { "domain": [-1, 1], "label": "f(x)" }
-}
-```
-
----
-
 <!-- @meta{layout=math, class=canvas, footer="The error settles the figure, so no capture waits on it."} -->
 
 
