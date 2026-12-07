@@ -57,6 +57,7 @@ export function useLiveSession(deps: LiveDeps & ShellCallbacks) {
 		loading.current = import('./live-controller').then(({ LiveController: C }) => {
 			const host: LiveHost = {
 				setSource: (s) => depsRef.current.setSource(s),
+				currentSource: () => depsRef.current.currentSource?.() ?? depsRef.current.source,
 				goToSlide: (i) => depsRef.current.goToSlide(i),
 				openSharedDeck: (o) => depsRef.current.openSharedDeck(o),
 				followDoing: (d) => depsRef.current.followDoing?.(d),

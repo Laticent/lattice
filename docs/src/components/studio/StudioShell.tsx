@@ -4921,6 +4921,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			if (practiceRef.current) setPractice((p) => (p ? { ...p, real: next } : p));
 			else setSourceRemote(next);
 		},
+		currentSource: () => (practiceRef.current ? practiceRef.current.real : sourceRef.current),
 		deckId: deck.id,
 		deckTitle: titleFromSource(liveSource, deck.title),
 		// A tour's practice deck is not where this person is: presence keeps the shared deck's slide.

@@ -323,7 +323,7 @@ describe('LiveController (second-round trio)', () => {
 		expect(shared(h)).toBe(before);
 	});
 
-	it('a first render of the shared deck with text the session never had ends the wait: shown the session text, then edits and a switch work', async () => {
+	it('a render of the shared deck with text the session never had is not pushed: the Studio is shown the session text, then edits and a switch work', async () => {
 		const { h } = await hostSession();
 		const { g, notes } = await guestOf(h, 'Amina');
 		await until(() => notes.some((n) => n.startsWith('You joined')), h, g);
@@ -356,9 +356,36 @@ describe('LiveController (second-round trio)', () => {
 		const shared = (c: Ctl) => (c as any).rt.ytext.toString() as string;
 		const before = shared(h);
 		g.update(deps('shared-deck', { source: '# Copy from before\n' }));
+		// The switch to the session's text can land a render after another update: a second render still shows the copy.
+		g.update(deps('shared-deck', { source: '# Copy from before\n' }));
 		await settle(h, g);
 		expect(shared(h), 'the older copy never reached the shared text').toBe(before);
 		expect(g.view().status).toBe('live');
+	});
+
+	it("a co-editor's change and its undo, both before the Studio's next feed: the Studio is shown the undo", async () => {
+		const { h } = await hostSession();
+		const { g, notes } = await guestOf(h, 'Amina');
+		await until(() => notes.some((n) => n.startsWith('You joined')), h, g);
+		// biome-ignore lint/suspicious/noExplicitAny: the shared text each side holds.
+		const shared = (c: Ctl) => (c as any).rt.ytext.toString() as string;
+		const before = shared(h);
+		g.update(deps('shared-deck', { source: before }));
+		// The host's Studio, as the shell keeps it: what the controller sets, read back at once (the source ref).
+		let studio = before;
+		// biome-ignore lint/suspicious/noExplicitAny: the host's shell.
+		const hostShell = (h as any).host as LiveHost;
+		hostShell.setSource = (s: string) => {
+			studio = s;
+		};
+		hostShell.currentSource = () => studio;
+		// The guest's change, then its undo, both before the host's render with the change reaches its controller.
+		g.update(deps('shared-deck', { source: `${before}blip\n` }));
+		await until(() => studio.includes('blip'), h, g);
+		g.update(deps('shared-deck', { source: before }));
+		await until(() => shared(h) === before, h, g);
+		await settle(h, g);
+		expect(studio, "the host's Studio was left showing the undone change").toBe(before);
 	});
 
 	it('resume() called twice at once (StrictMode) opens one session, not two', async () => {
