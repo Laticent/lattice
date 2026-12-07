@@ -128,8 +128,15 @@ async function oneRun(browser, base, opts) {
 	});
 
 	await page.goto(`${base}${opts.url}?perf`, { waitUntil: 'networkidle0', timeout: 90000 });
-	await page.waitForSelector('.cm-content', { timeout: 30000 }); // editor ready → app hydrated
+	// The app is hydrated once its editor is up. A newcomer opens in Compose (2026-11-10-compose-first.md), so the LCP is
+	// read there, as a newcomer sees it; waiting for `.cm-content` (the Source editor) failed every run once Compose became
+	// the default. The edit regimes below then run in Source, the editor the committed baseline was blessed on.
+	await page.waitForSelector('#studio-pane-editor .ProseMirror, .cm-content', { timeout: 30000 });
 	const lcp = await page.evaluate(() => window.__lcp || 0);
+	if (!(await page.$('.cm-content'))) {
+		await page.click('[data-edit-seg="source"]');
+		await page.waitForSelector('.cm-content', { timeout: 30000 });
+	}
 
 	// Subscribe to the raw render-sample bus (the tooling hook). Wait for it to exist.
 	await page.waitForFunction(() => !!window.__latticeRenderMetrics, { timeout: 20000 });
