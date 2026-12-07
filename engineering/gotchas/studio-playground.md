@@ -2346,6 +2346,8 @@ never turn "passed in headless" into "works on iOS."
   session's text; any other deck is a real switch. (A first version ended the wait at the first render of the shared
   deck: on a rejoin, a second render still showing the older copy was pushed. An earlier one waited for the text
   without telling the Studio, and a stray write in the gap kept it waiting for good: a second reader's finding.)
+  A writer that keeps writing through the wait (a tour still typing into the deck when the guest is admitted) has
+  each write put back to the session's text until it stops: visible, never pushed, and a deck switch still leaves.
 - **Forced** — the e2e build's feed hold (`use-live-session.ts` `holdFeed`, behind `__LATTICE_E2E_HOOKS__`, which only
   `npm run build:e2e` sets) keeps each render's feed pending until the next, as React keeps a commit's effects until
   its next commit, so the feed pending at the bind reaches the controller after it. `filo-live.spec.ts`, "a render from

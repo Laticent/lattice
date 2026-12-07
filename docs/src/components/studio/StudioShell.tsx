@@ -4916,10 +4916,13 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const live = useLiveSession({
 		source: liveSource,
 		structural: (s: string) => s === structuralRef.current,
-		// Remote edits during a practice run update the shared text kept aside, not the practice deck.
+		// Remote edits during a practice run update the shared text kept aside, not the practice deck. The ref moves at
+		// once, as `setSourceRemote` moves `sourceRef`, so `currentSource` reads the text kept aside now, not at the next render.
 		setSource: (next: string) => {
-			if (practiceRef.current) setPractice((p) => (p ? { ...p, real: next } : p));
-			else setSourceRemote(next);
+			if (practiceRef.current) {
+				practiceRef.current = { ...practiceRef.current, real: next };
+				setPractice((p) => (p ? { ...p, real: next } : p));
+			} else setSourceRemote(next);
 		},
 		currentSource: () => (practiceRef.current ? practiceRef.current.real : sourceRef.current),
 		deckId: deck.id,
