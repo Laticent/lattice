@@ -31,12 +31,16 @@ export const DECKS: StudioDeck[] = [
 			// The front matter is part of the pitch, set once for the whole deck: a finish behind
 			// every slide, framed covers, and `venue: huddle`, which steps every type role up one
 			// rung of the venue ladder (engineering/typography.md § Venue) so labels and captions
-			// read at showcase size. `backdrop: clear` keeps every content box on clean canvas so
-			// no finish texture runs under text or a chart (base.registers.docs.md § Restraining a
-			// finish); the two covers take `backdrop-open` and carry the finish at full strength.
-			// All three sample decks follow that rule. It opens the first slide, so deckSource
-			// starts with it.
-			`---\nfinish: nimbus\ncover-layout: frame\nvenue: huddle\nbackdrop: clear\n---\n\n<!-- @meta{title, class=backdrop-open} -->\n\n# You tell the story. The room gets it.\n\n\`Lattice · Welcome\`\n\nLattice is beside you for the part that used to take the night.`,
+			// read at showcase size. It opens the first slide, so deckSource starts with it.
+			//
+			// THE BACKDROP RULE the three sample decks share (base.registers.docs.md § Restraining a
+			// finish), found by rendering every finish with every mask: a WASH finish (soft blooms,
+			// no lines: nimbus) runs `open` behind everything, because nothing in it competes with
+			// type or a chart. A PATTERN finish (ruled lines, a grid, dots: ledger, atrium) runs
+			// `clear`, so a chart's gridlines are the only lines in its plot, with `backdrop-open`
+			// on the two covers and a corner spotlight only on a slide whose content is small and
+			// centered (a big number): on a chart slide the spotlight window reaches the axes.
+			`---\nfinish: nimbus\ncover-layout: frame\nvenue: huddle\nbackdrop: open\n---\n\n<!-- @meta{title} -->\n\n# You tell the story. The room gets it.\n\n\`Lattice · Welcome\`\n\nLattice is beside you for the part that used to take the night.`,
 			`<!-- @meta{list-steps} -->\n\n## Spend the evening on the argument, not the slides.\n\n1. Write what you mean\n   - Plain text, like a memo. Every slide is drawn while you type.\n2. Pick the slide's job\n   - Compare, prove or decide. The layout follows, and your words stay put.\n3. Walk in\n   - Present from here, or send PDF, PowerPoint or a link. One deck, any room.\n\n> Nothing on these slides was placed by hand.`,
 			// The demo: the fenced source on the left is the chart on the right, line for line, and
 			// the numbers are the live catalog's components per family (Lists is `inventory`,
@@ -52,7 +56,7 @@ export const DECKS: StudioDeck[] = [
 			`<!-- @meta{table, class=table-fill} -->\n\n\`Why Lattice\`\n\n## You start with the design done.\n\n| | Slide editor | Lattice |\n| --- | --- | --- |\n| Layout | You place every box | 80 layouts, charts included |\n| Charts | Pasted as pictures | 28 kinds, drawn from your numbers |\n| Restyle | Touch every slide | Change one theme |\n| Next quarter | Rebuild the deck | Change the numbers |\n| Sharing | Email a file around | Send a link that presents anywhere |`,
 			// The closing has its own composition (a masthead rule and a next-steps list), so it
 			// never mirrors the framed cover, and it ends on three things a new user can do now.
-			`<!-- @meta{closing, class=index cover-masthead backdrop-open} -->\n\n## Where to start.\n\n\`Your turn\`\n\n- **Edit** — any slide in this deck; the design holds\n- **Read** — Q3 Board Review, a finished board pack\n- **Write** — a blank deck, for the room you have next`,
+			`<!-- @meta{closing, class=index cover-masthead} -->\n\n## Where to start.\n\n\`Your turn\`\n\n- **Edit** — any slide in this deck; the design holds\n- **Read** — Q3 Board Review, a finished board pack\n- **Write** — a blank deck, for the room you have next`,
 		],
 	},
 	{
@@ -80,12 +84,12 @@ export const DECKS: StudioDeck[] = [
 		// The plan that follows the Q3 board ask, for the same fictional company: one metric
 		// (activation, 39% today, the Q3 funnel's 1,640 of 4,200), the bets on a quadrant, what
 		// stops to fund them alongside the Q3 ask's $2.4M, and a roadmap. Its own theme
-		// (laguna) and finish again show a deck that is not the Studio default.
+		// (laguna) and finish (atrium) again show a deck that is not the Studio default.
 		id: 'product-strategy',
 		title: 'FY27 Product Strategy',
 		slides: [
-			`---\ntheme: laguna\nfinish: strata\nvenue: huddle\nbackdrop: clear\n---\n\n<!-- @meta{title, class=backdrop-open} -->\n\n# FY27 Product Strategy\n\n\`Alder Systems · Product · Plan for FY27\`\n\nFix activation first. Then grow from the customers we have.`,
-			`<!-- @meta{big-number} -->\n\n\`The one metric\`\n\n- 50%\n  - of trials activate within 14 days by December 2027, up from 39%.\n\nGuided setup brings five points. Templates and import bring six.`,
+			`---\ntheme: laguna\nfinish: atrium\nvenue: huddle\nbackdrop: clear\n---\n\n<!-- @meta{title, class=backdrop-open} -->\n\n# FY27 Product Strategy\n\n\`Alder Systems · Product · Plan for FY27\`\n\nFix activation first. Then grow from the customers we have.`,
+			`<!-- @meta{big-number, class=backdrop-spot-tr} -->\n\n\`The one metric\`\n\n- 50%\n  - of trials activate within 14 days by December 2027, up from 39%.\n\nGuided setup brings five points. Templates and import bring six.`,
 			// Groups map to quadrants in order (top-left, top-right, bottom-left, bottom-right);
 			// each point's {effort, lift} must fall in its group's quadrant around the 5/5 split.
 			`<!-- @meta{quadrant} -->\n\n\`[{Effort, 0..10, 5}, {Activation lift, 0..10, 5}]\`\n\n## Two big builds and two quick wins clear the bar.\n\n- Quick wins\n  - Starter templates \`{3, 7}\`\n  - In-app checklist \`{2, 6}\`\n- Build now\n  - Guided setup \`{6, 9}\`\n  - Data import wizard \`{7, 8}\`\n- Fill-ins\n  - Welcome email series \`{1, 3}\`\n- Not this year\n  - Mobile editor \`{8, 3}\`\n  - Custom branding \`{6, 2}\``,
