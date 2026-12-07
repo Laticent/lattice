@@ -237,7 +237,8 @@ function rgbKey(v) {
 }
 
 /** Identity of a run, stable across palettes: position + element + text, never color. */
-const runKey = (r) => `${r.page}|${r.tag}|${r.cls || ''}|${r.text}`;
+// `nth` is set only on a counter pseudo (check-slide-contrast.js): its text is the same on every item.
+const runKey = (r) => `${r.page}|${r.tag}|${r.cls || ''}|${r.text}${r.nth ? `#${r.nth}` : ''}`;
 
 /**
  * Which runs are painted — on EITHER channel — by a stylesheet a third-party renderer
