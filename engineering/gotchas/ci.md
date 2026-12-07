@@ -1084,6 +1084,23 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Removable when:** never, while GitHub treats skipped as success.
 - **Commits:** #3659.
 
+## `ci` reads "head not built" right after you pushed and added `ci:run`
+
+- **Symptom:** you push, add `ci:run`, and the PR's `ci` check fails "head not built: add the
+  ci:run label". The label is gone, and a run you did not expect is building the PREVIOUS commit.
+- **Cause:** GitHub can register the label before the push. The labeled run starts on the old
+  head and spends the label about 25 seconds later; the push's own run carried no label, so it built
+  nothing. Seen four times on 2026-12-07 (#3926, #3892 twice, #3957), and on #3659 before.
+- **How to tell:** list the PR's `ci` runs. A labeled run on the old head a few seconds before an
+  unsignalled run on the new head is this race.
+- **Fix:** since #3932, a push that already carries `ci:run` builds, so add the label before the
+  push only if the push lands within those 25 seconds. Otherwise label after GitHub shows the push's
+  own run on the new head. If you hit it anyway: cancel the stale run, then remove and re-add the label.
+  A label that raises no run at all within two minutes needs the same remove and re-add.
+- **Triggered by:** labeling the moment `git push` returns.
+- **Removable when:** GitHub orders a PR's label and push events, or the signal stops depending on
+  a label.
+
 ## A cache saved on a PR run helps no other PR, and every save spends the repo's full 10 GB budget
 
 - **Symptom:** a new `actions/cache` step shows hits on re-runs of one PR and misses on every
