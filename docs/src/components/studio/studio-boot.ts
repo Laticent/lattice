@@ -13,7 +13,7 @@
 // here begins the download when the link is free. `ensureEngine` is a singleton keyed by URL, so
 // the preview's later call joins this one.
 import { ensureEngine } from '@/lib/load-engine';
-import { preparePreviewCss } from '@/lib/preview-sheet';
+import { prepareNewcomerCss, preparePreviewCss } from '@/lib/preview-sheet';
 import { createThemeFetcher } from '@/lib/theme-fetch';
 
 // The page writes these URLs at build time as absolute paths on its own origin (`/playground/v/<hash>/...`). Text read
@@ -49,7 +49,9 @@ try {
 	// (single-slide-render.ts, theme-font-urls.mjs `PREPARED_PREVIEW_FILE`), so that file is the one to warm.
 	if (themeBase) {
 		const root = document.documentElement;
-		if (root.dataset.palette === 'cuoio' && root.dataset.mode !== 'dark') void preparePreviewCss(themeBase);
+		// A first visit (the head seed fetched the newcomer bake) warms the cut for the welcome slide instead; the whole
+		// sheet follows once that slide is on screen and the user has paused (preview-sheet.ts, the newcomer's cut).
+		if (root.dataset.palette === 'cuoio' && root.dataset.mode !== 'dark') void (window.__studioBake ? prepareNewcomerCss(themeBase) : preparePreviewCss(themeBase));
 		else void createThemeFetcher(themeBase).fetch('lattice').catch(() => {});
 	}
 } catch {

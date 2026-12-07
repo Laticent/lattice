@@ -25,12 +25,58 @@
 // Usage: node scripts/bake-studio-newcomer.mjs [--dist <dir>]
 
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
+import { JSDOM } from 'jsdom';
+import { neededModules, scanDocument } from '../../lib/core/style-needs-scan.mjs';
+import { NEWCOMER_PREVIEW_FILE, PREPARED_PREVIEW_FILE } from '../src/lib/theme-font-urls.mjs';
 import { bakeVite, bakeWindow, DOCS, deserialize, distDir, importEngine, ORIGIN, paneBackground, unescapeAttr } from './lib/bake-harness.mjs';
+
+const rootRequire = createRequire(path.join(DOCS, '..', 'package.json'));
 
 const DIST = distDir();
 const PALETTE = 'cuoio';
 const MODES = ['light', 'dark'];
+
+/**
+ * THE NEWCOMER'S CUT (preview-sheet.ts): the prepared preview sheet narrowed to the style modules the welcome
+ * slide needs. The shipped scanner names them from the slide this bake just wrote, with the runtime tokens the
+ * frame's scripts add later (lib/core/style-needs-scan.mjs, tools/style-needs-lattice.js); the floor and the
+ * always-needed modules come too, closed over `requires`, as sync-playground-assets.mjs closes the floor. A rule
+ * stays when its selector belongs to one of those modules, or to no module at all (the palette's own rules). The
+ * prepared sheet scopes selectors under `article.lattice>section`, so each is matched in the module spelling too.
+ * The first line names the sources the cut serves.
+ */
+function writeNewcomerCut(themesDir, slideHtml, keys) {
+	const ix = rootRequire('./tools/style-needs-lattice.js').buildLatticeIndex();
+	const prune = rootRequire('./lib/export/player-prune.js');
+	const doc = new JSDOM(`<!doctype html><html data-mode="light" data-palette="${PALETTE}"><head></head><body>${slideHtml}</body></html>`).window.document;
+	const flags = neededModules(ix.index, scanDocument(doc.documentElement), doc, ix.runtime);
+	const need = new Set(ix.floor);
+	ix.index.forEach((m, i) => {
+		if (m.always || flags[i]) need.add(i);
+	});
+	for (const i of need) for (const j of ix.index[i].requires) need.add(j);
+	const stylesDir = path.join(DOCS, '..', 'dist', 'styles-min');
+	const inNeeded = new Set();
+	const inAny = new Set();
+	ix.modules.forEach((m, i) => {
+		for (const sel of prune.collectBaseSelectors(fs.readFileSync(path.join(stylesDir, m.file), 'utf8'))) {
+			inAny.add(sel);
+			if (need.has(i)) inNeeded.add(sel);
+		}
+	});
+	const spellings = (sel) => [sel, sel.replace(/^article\.lattice>section /, ''), sel.replace(/^article\.lattice>/, ''), sel.replace(/^article\.lattice>section(?=[\s.:[#>~+]|$)/, 'section')];
+	const isUsed = (sel) => {
+		const forms = spellings(sel);
+		return forms.some((f) => inNeeded.has(f)) || !forms.some((f) => inAny.has(f));
+	};
+	const whole = fs.readFileSync(path.join(themesDir, PREPARED_PREVIEW_FILE), 'utf8');
+	const cut = prune.prunePlayerCss(whole, isUsed);
+	if (!cut.applied) throw new Error('bake-studio: the newcomer cut did not apply (css-tree missing?)');
+	fs.writeFileSync(path.join(themesDir, NEWCOMER_PREVIEW_FILE), `/*lattice-newcomer:${[...keys].join(',')}*/\n${cut.css}`);
+	console.log(`bake-studio-newcomer: ${NEWCOMER_PREVIEW_FILE} — ${need.size} of ${ix.modules.length} modules, ${cut.keptRules} of ${cut.totalRules} rules, ${(cut.css.length / 1024).toFixed(1)}KB of ${(whole.length / 1024).toFixed(1)}KB`);
+}
 
 /** The Studio island's `options` prop, as the page hands it to StudioShell. */
 function readStudioOptions() {
@@ -60,6 +106,8 @@ async function main() {
 		const { splitSlides } = await vite.ssrLoadModule('/src/lib/deck-lint.ts');
 		const { frontMatterBlock } = await vite.ssrLoadModule('/src/lib/front-matter.ts');
 		const { SLIDE_SEP } = await vite.ssrLoadModule('/src/components/studio/deck-ops.ts');
+		const { prepareNewcomerCss } = await vite.ssrLoadModule('/src/lib/preview-sheet.ts');
+		const themesDir = path.join(DIST, new URL(options.themeBase, `${ORIGIN}/`).pathname);
 
 		// The newcomer's deck, joined the way StudioShell joins it: `editorSample` is the front matter
 		// plus the authored slides, and `editorSlideAlone` is the front matter plus the shown one.
@@ -75,22 +123,35 @@ async function main() {
 		for (const mode of MODES) {
 			win.document.documentElement.setAttribute('data-mode', mode);
 			win.document.documentElement.style.setProperty('--bg-alt', paneBackground(PALETTE, mode));
-			let write = null;
 			// The flags DeckPreview gives the Studio's editing preview: `scaleImages` always, `liveLayout` from StudioShell.
-			const renderer = createSingleSlideRenderer({ ...options, scaleImages: true, liveLayout: true, captureWrite: (parts) => { write = parts; } });
-			const host = win.document.createElement('div');
-			win.document.body.appendChild(host);
-			const r = await renderer.renderInto(host, sample, false, undefined, undefined, undefined, undefined, {
-				slideIndex,
-				slideCount: slides.length,
-				slideMarkdown: fm + slides[slideIndex],
-				deckId,
-				focused: true,
-				caretText: '',
-				webOrigins: [],
-			});
-			renderer.dispose();
-			host.remove();
+			const renderOnce = async () => {
+				let parts = null;
+				const renderer = createSingleSlideRenderer({ ...options, scaleImages: true, liveLayout: true, captureWrite: (w) => { parts = w; } });
+				const el = win.document.createElement('div');
+				win.document.body.appendChild(el);
+				const res = await renderer.renderInto(el, sample, false, undefined, undefined, undefined, undefined, {
+					slideIndex,
+					slideCount: slides.length,
+					slideMarkdown: fm + slides[slideIndex],
+					deckId,
+					focused: true,
+					caretText: '',
+					webOrigins: [],
+				});
+				renderer.dispose();
+				el.remove();
+				return { r: res, write: parts, host: el };
+			};
+			let { r, write, host } = await renderOnce();
+			// Light renders from the prepared sheet: cut it to this slide, then bake the render the newcomer's page will
+			// make, under the cut (its frame signature names the cut, so the upgrade later restyles, never patches).
+			if (mode === 'light' && r.ok && write) {
+				writeNewcomerCut(themesDir, write.html, [bakeSourceKey(sample), bakeSourceKey(fm + slides[slideIndex])]);
+				const cut = await prepareNewcomerCss(options.themeBase, { upgrade: false });
+				if (!cut) throw new Error('bake-studio: the newcomer cut did not load back');
+				({ r, write, host } = await renderOnce());
+				if (r.ok && write && write.css !== cut.css) throw new Error('bake-studio: the second render did not use the newcomer cut');
+			}
 			if (!r.ok || r.writePath !== 'write' || !write) throw new Error(`bake-studio: render failed (${mode}): ${r.error || r.writePath}`);
 			if (write.html.includes(ORIGIN) || write.css.includes(ORIGIN)) throw new Error(`bake-studio: the write names the build's stand-in origin (${ORIGIN}) — a relative asset was resolved against it`);
 			const bake = {

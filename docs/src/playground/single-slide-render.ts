@@ -795,7 +795,7 @@ function needsDeckContext(deck: string): boolean {
 // render path (engineering/decisions/2026-07-15-incremental-per-slide-render-cache.md), not a memo.
 // On a hit `engineMs` is the real (near-zero) elapsed time and `stats` is absent, because no
 // engine stages ran — the perf overlay tells the truth rather than a fabricated breakdown.
-type DeckRender = { html: string; css: string; width?: number; height?: number };
+type DeckRender = { html: string; css: string; width?: number; height?: number; sheetTag?: string };
 // THE KEY IS A FILTER; THIS IS THE ANSWER. Both caches below key on `memoKey`, which HASHES the
 // three long inputs (djb2-32 + length). A hash key alone decides a hit by 32 bits, so a collision
 // serves ANOTHER DECK'S rendered slide into the preview frame — a confident, wrong slide, on a
@@ -1343,7 +1343,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 	// PR #3645). What the first render captures is fixed by the `primary` gate (Cuoio, light, no saved theme, so
 	// `ensureTheme` is `themes.ensure('cuoio', 'light')`), and the engine is the page's one LatticePlayground.
 	let preparedRenderer:
-		| Promise<((source: string, o: Parameters<typeof renderMarkdown>[3]) => Promise<Awaited<ReturnType<typeof renderMarkdown>> & { absoluteCss?: string }>) | undefined>
+		| Promise<(((source: string, o: Parameters<typeof renderMarkdown>[3]) => Promise<Awaited<ReturnType<typeof renderMarkdown>> & { absoluteCss?: string; sheetTag?: string }>) & { tagFor: (source: string) => string }) | undefined>
 		| undefined;
 
 	// Teardown bookkeeping — everything THIS renderer instance creates that would
@@ -1888,7 +1888,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 		// The focused preview of a default deck renders from the build-precomposed sheet (renderInto
 		// below), so warm that one file instead of lattice.css and the palette.
 		if (focused && palette === 'cuoio' && (modeOverride ?? mode) === 'light') {
-			void sheetModule().then((m) => m.preparePreviewCss(themeBase)).catch(() => {});
+			void sheetModule().then((m) => m.warmPreparedCss(themeBase)).catch(() => {});
 			return;
 		}
 		void themes.fetch('lattice').catch(() => {});
@@ -2210,8 +2210,11 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 					// editor preview of the same slide, which is drawn for the page the insight leaves.
 					// The unmeasured retry (a failed measured split) draws as Present does, so it shares Present's cache entry.
 					const measuredKey = typeof opts?.caretText === 'string' && !opts?.unmeasured ? 'm' : 'u';
+					// Which prepared sheet this render would use (preview-sheet.ts `tagFor`): the newcomer's cut and the whole
+					// sheet compose different CSS for the same source, so a render under one never answers for the other.
+					const sheetKey = prepared?.tagFor(renderSource) ?? '';
 					const key = typeof opts?.slideIndex === 'number'
-						? `${memoKey(renderSource, theme, mode, extraCss || '', extra?.css || '')}|${pluginKey}|${measuredKey}|${samplesBase}|${slicePage ? `${slicePage.offset}/${slicePage.total ?? ''}/${slicePage.deckSection ? `${slicePage.deckSection.index}of${slicePage.deckSection.total}` : ''}` : ''}`
+						? `${memoKey(renderSource, theme, mode, extraCss || '', extra?.css || '')}|S:${sheetKey}|${pluginKey}|${measuredKey}|${samplesBase}|${slicePage ? `${slicePage.offset}/${slicePage.total ?? ''}/${slicePage.deckSection ? `${slicePage.deckSection.index}of${slicePage.deckSection.total}` : ''}` : ''}`
 						: null;
 					// Two caches, because the two paths cache different things: the whole-deck memo
 					// holds ONE un-narrowed deck render, the slice cache holds up to 24 single
@@ -2238,7 +2241,8 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 						// …unless a plugin's data (icon drawings) had not arrived: that render is a
 						// placeholder, and memoizing it would serve it until the next edit.
 						if (key !== null && !pluginDataMissing(renderSource)) {
-							const snapshot = { html: out.html, css: out.css, width: out.width, height: out.height };
+							// `sheetTag` rides along: a hit must keep the frame signature of the sheet its CSS came from.
+							const snapshot = { html: out.html, css: out.css, width: out.width, height: out.height, sheetTag: (out as { sheetTag?: string }).sheetTag };
 							// A slice render goes in the LRU; a whole-deck render in the single memo.
 							if (slicePage) sliceCachePut(key, keyInputs, snapshot);
 							else deckMemo = { key, inputs: keyInputs, out: snapshot };
@@ -2691,7 +2695,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				// otherwise just rewrites the style and body in one task. Not in `restyleSig`: nothing about
 				// the frame box changes.
 				const paneSig = paneComponentsSig([out.html]);
-				const sig = `${theme}|${mode}|${geom.width}x${geom.height}|${drawn ? 'M' : ''}|${hashString(extraCss || '')}|${hashString(extra?.css || '')}|${themes.katexFacesActive() ? 'K' : ''}|W:${webSig}|P:${paneSig}`;
+				const sig = `${theme}|${mode}|${geom.width}x${geom.height}|${drawn ? 'M' : ''}|${hashString(extraCss || '')}|${hashString(extra?.css || '')}|${themes.katexFacesActive() ? 'K' : ''}|W:${webSig}|P:${paneSig}|S:${(out as { sheetTag?: string }).sheetTag ?? ''}`;
 				// IS THIS RENDER THE SAME SLIDE AS THE LAST ONE, EDITED? The one fact the frame
 				// cannot work out for itself, and the one `patchSlideBody` hands the runtime.
 				// The answer is derived in the kernel, shared with the Playground's filmstrip

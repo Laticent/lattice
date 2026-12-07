@@ -1132,6 +1132,15 @@ export function DeckPreview({
 		return () => window.removeEventListener('lattice:plugin-defaults', rerender);
 	}, []);
 
+	// The newcomer's cut sheet has given way to the whole one (preview-sheet.ts `PREVIEW_SHEET_UPGRADE`): the same source
+	// now renders under a different sheet, and the render-cache key and frame signature move with it, so a scheduled render
+	// restyles the frame. The event's NAME, not an import, so the module stays off pages that never use it.
+	React.useEffect(() => {
+		const rerender = () => schedulerRef.current?.schedule();
+		window.addEventListener('lattice:preview-sheet-upgrade', rerender);
+		return () => window.removeEventListener('lattice:preview-sheet-upgrade', rerender);
+	}, []);
+
 	// A preview-sized copy of a photo this host is showing the Underpainting for has landed
 	// (lib/preview-image-scale.ts): re-render, through the scheduler like every other trigger.
 	React.useEffect(() => {

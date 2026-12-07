@@ -112,6 +112,46 @@ for (const colorScheme of ['light', 'dark'] as const) {
 	});
 }
 
+// THE NEWCOMER'S CUT (preview-sheet.ts): the first slide renders under a build-time cut of the prepared sheet, and once
+// it is on screen and the visitor has paused, the whole sheet replaces it in the same document. Waits on the upgrade
+// event, never a timer (HARD RULE #32).
+test('a first visit (light) renders under the cut, then the whole sheet replaces it in the same document @crosswidth', async ({ page }) => {
+	await page.emulateMedia({ colorScheme: 'light' });
+	await page.addInitScript(() => {
+		if (window.top !== window) return;
+		(window as unknown as { __upgraded: boolean }).__upgraded = false;
+		window.addEventListener('lattice:preview-sheet-upgrade', () => {
+			(window as unknown as { __upgraded: boolean }).__upgraded = true;
+		});
+	});
+	const sheetRequests: string[] = [];
+	page.on('request', (r) => {
+		const m = /cuoio\.preview-(default|newcomer)\.css/.exec(r.url());
+		if (m) sheetRequests.push(m[1]);
+	});
+	await page.goto('/studio/', { waitUntil: 'domcontentloaded' });
+	const frame = page.locator(LIVE_PREVIEW);
+	await expect(frame).toHaveAttribute('style', /opacity: 1/, { timeout: 45_000 });
+	const rules = () =>
+		page.evaluate((sel) => {
+			const doc = document.querySelector<HTMLIFrameElement>(sel)?.contentDocument;
+			let n = 0;
+			for (const sheet of doc ? [...doc.styleSheets] : []) n += sheet.cssRules.length;
+			return n;
+		}, LIVE_PREVIEW);
+	await page.evaluate((sel) => {
+		const w = document.querySelector<HTMLIFrameElement>(sel)?.contentWindow as (Window & { __bakeMark?: boolean }) | null;
+		if (w) w.__bakeMark = true;
+	}, LIVE_PREVIEW);
+	const underCut = await rules();
+	expect(sheetRequests[0], 'the first visit did not ask for the cut first').toBe('newcomer');
+	await expect.poll(() => page.evaluate(() => (window as unknown as { __upgraded: boolean }).__upgraded), { timeout: 45_000, message: 'the whole sheet never replaced the cut' }).toBe(true);
+	await expect.poll(rules, { timeout: 30_000, message: 'the frame still holds only the cut' }).toBeGreaterThan(underCut * 3);
+	const marked = await page.evaluate((sel) => !!(document.querySelector<HTMLIFrameElement>(sel)?.contentWindow as (Window & { __bakeMark?: boolean }) | null)?.__bakeMark, LIVE_PREVIEW);
+	expect(marked, 'the upgrade rewrote the document instead of restyling it').toBe(true);
+	expect(sheetRequests).toContain('default');
+});
+
 test('a returning visitor never fetches the bake', async ({ page }) => {
 	const fetched: string[] = [];
 	page.on('request', (r) => {

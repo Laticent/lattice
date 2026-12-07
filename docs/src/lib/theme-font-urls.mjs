@@ -19,6 +19,9 @@ export const PREPARED_THEME_FILE = 'lattice.font-paths.css';
 /** The default deck's whole preview sheet (Cuoio, light, HD, no math faces), composed at build time by the
  *  engine's own ThemeStore (sync-playground-assets.mjs) with its font URLs prepared the same way. */
 export const PREPARED_PREVIEW_FILE = 'cuoio.preview-default.css';
+/** The newcomer's first-slide cut of that sheet: the style modules the welcome deck's first slide needs, written by
+ *  scripts/bake-studio-newcomer.mjs. Its first line names the sources it serves (`/*lattice-newcomer:<key>,…*\/`). */
+export const NEWCOMER_PREVIEW_FILE = 'cuoio.preview-newcomer.css';
 
 // lattice.css bakes in KaTeX's 20 contiguous, self-delimited `@font-face{…}` rules
 // (theme-fetch.ts `latticeCssFor` says why the preview drops them until math appears).

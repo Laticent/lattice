@@ -12,15 +12,23 @@ vi.mock('../lib/theme-fetch', () => ({
 	createThemeFetcher: () => ({ ensure, ensureBase: async () => {}, ensureKatexFaces: async () => {}, katexFacesActive: () => false, fetch: async () => {} }),
 }));
 vi.mock('./font-embed.js', () => ({ previewFontFaceCss: () => '' }));
+// The newcomer's upgrade waits for the first slide and a pause; here a test fires it by hand.
+const pauses: (() => void)[] = [];
+vi.mock('../components/studio/first-slide', () => ({
+	afterFirstSlideAndPause: (fn: () => void) => {
+		pauses.push(fn);
+		return () => {};
+	},
+}));
 // A pass-through spy: the real renderer, counted, so a test can say how many times a host built one.
 vi.mock('../lib/preview-sheet', async (importOriginal) => {
 	const real = await importOriginal<typeof import('../lib/preview-sheet')>();
 	return { ...real, previewRenderer: vi.fn(real.previewRenderer) };
 });
 
-import { __resetPreviewSheets, previewRenderer } from '../lib/preview-sheet';
+import { __resetPreviewSheets, newcomerSourceKey, PREVIEW_SHEET_UPGRADE, prepareNewcomerCss, previewRenderer } from '../lib/preview-sheet';
 import { renderMarkdown } from '../lib/render-engine';
-import { PREPARED_PREVIEW_FILE, prepareThemeFontUrls } from '../lib/theme-font-urls.mjs';
+import { NEWCOMER_PREVIEW_FILE, PREPARED_PREVIEW_FILE, prepareThemeFontUrls } from '../lib/theme-font-urls.mjs';
 import { clearDeckMemo, clearSanitizeMemo, clearSliceCache, createSingleSlideRenderer } from './single-slide-render';
 
 const opts = { themeBase: 'https://x/themes/', runtimeUrl: 'https://x/rt.js' };
@@ -146,5 +154,42 @@ describe('the precomposed preview sheet', () => {
 		document.documentElement.setAttribute('data-mode', 'dark');
 		await render(true);
 		expect(sheetRequests()).toBe(0);
+	});
+});
+
+describe("the newcomer's cut of the sheet", () => {
+	const CUT_TEMPLATE = `/*lattice-newcomer:${newcomerSourceKey(DECK)}*/\n${prepareThemeFontUrls('@font-face{src:url(fonts/body.woff2)}.cut{}')}`;
+	const serveBoth = () =>
+		sheetFetch.mockImplementation(async (url: string) => {
+			if (url === opts.themeBase + PREPARED_PREVIEW_FILE) return new Response(TEMPLATE);
+			if (url === opts.themeBase + NEWCOMER_PREVIEW_FILE) return new Response(CUT_TEMPLATE);
+			return new Response('', { status: 404 });
+		});
+	const flush = () => new Promise((r) => setTimeout(r, 0));
+
+	it('never serves a render made under the cut once the whole sheet has replaced it', async () => {
+		serveBoth();
+		pauses.length = 0;
+		engine().mockImplementation(accepting);
+		await prepareNewcomerCss(opts.themeBase);
+		const host = document.createElement('figure');
+		document.body.appendChild(host);
+		const renderer = createSingleSlideRenderer(opts);
+		const go = () => renderer.renderInto(host, DECK, false, undefined, undefined, undefined, undefined, { slideIndex: 0, slideCount: 1, slideMarkdown: DECK, focused: true });
+		await go();
+		expect(engine().mock.calls[0][3]?.preparedPreviewCss?.css).toContain('.cut');
+		await flush();
+		expect(pauses).toHaveLength(1);
+		const heard = vi.fn();
+		window.addEventListener(PREVIEW_SHEET_UPGRADE, heard);
+		pauses[0]();
+		await flush();
+		await flush();
+		expect(heard).toHaveBeenCalledTimes(1);
+		window.removeEventListener(PREVIEW_SHEET_UPGRADE, heard);
+		// The same source again: a cache keyed without the sheet would hand back the cut render and never call the engine.
+		await go();
+		expect(engine()).toHaveBeenCalledTimes(2);
+		expect(engine().mock.calls[1][3]).toMatchObject({ preparedPreviewCss: { css: SHEET_CSS } });
 	});
 });
