@@ -125,6 +125,20 @@ const X_DRIFT = 1; // sub-pixel only: #1371's defect was a 70px jump, not a roun
 // cannot erode one PR at a time. Lowering it is how this row regresses.
 const MIN_SPARE_AT_FLOOR = 48;
 
+// THE DECK TITLE IS FIXED HERE, NOT READ FROM THE SAMPLE DECK. The deck pill grows with the open
+// deck's title (it has no width cap, on purpose), and the spare above is measured with the pill
+// pinned at that width, so the floor measures the row's controls only while the title holds still.
+// The Studio opens on the Welcome sample deck, whose title is copy that changes: the #3893 rewrite
+// lengthened it from 26 to 37 characters and took 21px from this number with no control added.
+// The reference is the 26-character title the 56px above was measured with.
+const REFERENCE_TITLE = 'Markdown for the boardroom';
+async function openWithReferenceTitle(page: import('@playwright/test').Page): Promise<void> {
+	await page.addInitScript((title) => {
+		localStorage.setItem('lattice-studio-src-welcome', JSON.stringify(`<!-- @meta{title} -->\n\n# ${title}`));
+	}, REFERENCE_TITLE);
+	await gotoStudio(page);
+}
+
 // Step the dial by ARIA NAME, never by text: an icon-only dial has no text, so a
 // textContent lookup would match nothing, the click would be a no-op, and every
 // control would report "stable" for the emptiest possible reason. `aria-pressed`
@@ -411,7 +425,7 @@ async function spareAt(
 
 test('@smoke the Studio header fits — and keeps its words — at every supported width', async ({ page }) => {
 	test.slow(); // 8 widths x 3 dial stops in one page: headroom, not an expectation
-	await gotoStudio(page);
+	await openWithReferenceTitle(page);
 	// Measure in ONE font state. `docs/src/styles/fonts.css` ships `font-display: optional`,
 	// so a load has exactly one font state rather than two — the browser applies Outfit only
 	// if it lands inside its ~100ms block period, and otherwise keeps the metric-adjusted
@@ -680,7 +694,7 @@ async function spareAtSettled(page: import('@playwright/test').Page, tolerance: 
 const PROBE_CONTROL_PX = 38; // one icon-sm (30px) + one 8px flex gap
 
 test('the header fit floor still fires — one more control at 700px trips it', async ({ page }) => {
-	await gotoStudio(page);
+	await openWithReferenceTitle(page);
 	await page.evaluate(() => document.fonts.ready);
 	await page.setViewportSize({ width: WIDTHS[0], height: 900 });
 	await expect(page.locator('[data-studio-root] header').getByRole('button', { name: /Search or run/ })).toHaveCount(1);
