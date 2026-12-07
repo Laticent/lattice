@@ -82,3 +82,38 @@ function asPattern(text: Text): { source: string; flags: string } {
 	if (typeof text !== 'string') return { source: text.source, flags: text.flags };
 	return { source: text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), flags: '' };
 }
+
+const KEPT = 'e2e-kept-notices';
+
+/**
+ * Keep this tab's notices across reloads, for a step that raises a notice and then reloads the page (a Workspace
+ * restore says "restored" and reloads 1.1 s later, which starts a new log). Call before the first load. Every notice
+ * is copied into sessionStorage as it is raised; read them with `keptNotices`, start over with `forgetKeptNotices`.
+ */
+export async function keepNotices(page: Page): Promise<void> {
+	await page.addInitScript((key) => {
+		// lib/notify.ts appends to an existing `__latticeNotices` array, so this one sees every raise.
+		const log: { message: string; description?: string }[] = [];
+		log.push = (...items) => {
+			try {
+				const all = JSON.parse(sessionStorage.getItem(key) || '[]') as string[];
+				for (const n of items) all.push(n.description ? `${n.message}\n${n.description}` : n.message);
+				sessionStorage.setItem(key, JSON.stringify(all));
+			} catch {
+				// about:blank has no sessionStorage, and notify never runs there.
+			}
+			return Array.prototype.push.apply(log, items);
+		};
+		(window as unknown as { __latticeNotices: unknown[] }).__latticeNotices = log;
+	}, KEPT);
+}
+
+/** Every notice kept since `keepNotices` (or the last `forgetKeptNotices`), across reloads, as `noticeTexts` words them. */
+export function keptNotices(page: Page): Promise<string[]> {
+	return page.evaluate((key) => JSON.parse(sessionStorage.getItem(key) || '[]') as string[], KEPT);
+}
+
+/** Start the kept notices over. */
+export async function forgetKeptNotices(page: Page): Promise<void> {
+	await page.evaluate((key) => sessionStorage.removeItem(key), KEPT);
+}

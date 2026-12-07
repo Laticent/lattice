@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import JSZip from 'jszip';
-import { expect, gotoStudio, openSection, test } from './studio-fixture';
+import { expect, expectNotice, forgetKeptNotices, gotoStudio, keepNotices, keptNotices, openSection, test } from './studio-fixture';
 
 // A WORKSPACE BACKUP'S READS ARE SIZE-CAPPED, ON THE REAL SURFACE (HARD RULE #23;
 // followups.d/2336-p3-packages-trio-followups.md item 15). The vitest arms prove the budget on
@@ -50,57 +50,28 @@ async function restore(page: import('@playwright/test').Page, file: string): Pro
 	await page.getByLabel('Restore a workspace backup').setInputFiles(file);
 }
 
-// A successful restore shows its toast for 1.1 s and then reloads the page (WorkspaceSheet.tsx), so the toast is a
-// transient: a poll on a loaded runner can miss it, and a `load` wait armed after it can miss the reload too (one of 5
-// loaded runs did both, 2026-11-12). So every toast's text is RECORDED from inside the page into sessionStorage, which
-// survives the reload, and the reload is awaited as a new document's DOMContentLoaded, armed before the restore starts.
-const TOASTS_KEY = 'e2e-backup-toasts';
+// A successful restore logs its notice and reloads the page 1.1 s later (BackupRestore.tsx), and a reload starts a new
+// notice log, so the specs keep their notices across it (`keepNotices`). The reload is awaited as a new document's
+// DOMContentLoaded, armed before the restore starts.
 
-/** Record every toast the page shows, across reloads. Call before `gotoStudio`: an init script runs on every navigation. */
-async function recordToasts(page: import('@playwright/test').Page): Promise<void> {
-	await page.addInitScript((key) => {
-		const note = () => {
-			let all: string[] = [];
-			try {
-				all = JSON.parse(sessionStorage.getItem(key) || '[]');
-			} catch {
-				all = [];
-			}
-			let changed = false;
-			for (const t of document.querySelectorAll('[data-sonner-toast]')) {
-				const text = t.textContent || '';
-				if (text && !all.includes(text)) {
-					all.push(text);
-					changed = true;
-				}
-			}
-			if (changed) sessionStorage.setItem(key, JSON.stringify(all));
-		};
-		new MutationObserver(note).observe(document, { childList: true, subtree: true, characterData: true });
-	}, TOASTS_KEY);
-}
-
-/** Restore `file`, wait for the reload a successful restore ends with, and return every toast shown on the way. */
+/** Restore `file`, wait for the reload a successful restore ends with, and return every notice raised on the way. */
 async function restoreAndReload(page: import('@playwright/test').Page, file: string, timeout: number): Promise<string[]> {
-	await page.evaluate((key) => sessionStorage.removeItem(key), TOASTS_KEY);
+	await forgetKeptNotices(page);
 	// `domcontentloaded`, not `framenavigated`: the latter also fires for a same-document history change, and at phone
 	// width opening the Workspace sheet pushes one (the back gesture), which ended the wait before the restore ran. The
 	// page's own first DOMContentLoaded fired inside `gotoStudio`, so the only one left to arrive is the reload's.
 	const reloaded = page.waitForEvent('domcontentloaded', { timeout });
-	// A restore that throws does not reload: it leaves a "Restore failed" toast. Fail on that at once, with its text,
-	// rather than wait out the navigation's deadline.
+	// A restore that throws does not reload: it logs "Restore failed". Fail on that at once, with its text, rather than
+	// wait out the navigation's deadline.
 	const failed = page
-		.locator('[data-sonner-toast]')
-		.filter({ hasText: 'Restore failed' })
-		.first()
-		.waitFor({ timeout })
-		.then(async () => {
-			throw new Error(`the restore failed: ${await page.locator('[data-sonner-toast]').filter({ hasText: 'Restore failed' }).first().innerText()}`);
+		.waitForFunction(() => (window as unknown as { __latticeNotices?: { message: string }[] }).__latticeNotices?.find((n) => n.message.startsWith('Restore failed'))?.message, null, { timeout })
+		.then(async (said) => {
+			throw new Error(`the restore failed: ${await said.jsonValue()}`);
 		});
 	failed.catch(() => {}); // settled by the race below; never an unhandled rejection after the reload wins
 	await restore(page, file);
 	await Promise.race([reloaded, failed]);
-	return page.evaluate((key) => JSON.parse(sessionStorage.getItem(key) || '[]') as string[], TOASTS_KEY);
+	return keptNotices(page);
 }
 
 /** One evidence file per test AND project: desktop and mobile both run Chromium. */
@@ -121,15 +92,15 @@ test('a deflate-bomb backup is refused before it inflates, and the tab keeps wor
 
 	const t0 = Date.now();
 	await restore(page, file);
-	const toast = page.locator('[data-sonner-toast]').filter({ hasText: 'Restore failed' }).first();
-	await expect(toast).toContainText("That workspace backup's workspace.json is too large to restore.", { timeout: 30_000 });
+	const refused = await expectNotice(page, "That workspace backup's workspace.json is too large to restore.", { timeout: 30_000 });
+	expect(refused.message).toMatch(/^Restore failed/);
 	const ms = Date.now() - t0;
 
 	// Nothing imported, no reload, and the page still answers.
 	expect(await page.evaluate(() => Object.keys(localStorage).some((k) => localStorage.getItem(k)?.includes('Bomb probe')))).toBe(false);
 	expect(await page.evaluate(() => 6 * 7)).toBe(42);
 	const after = await heap();
-	record('bomb', { backupBytes: fs.statSync(file).size, inflatesTo: `${192} MiB + state`, toast: await toast.innerText(), msToRefusal: ms, jsHeapUsedMiB: { before: Math.round(before), after: Math.round(after) } });
+	record('bomb', { backupBytes: fs.statSync(file).size, inflatesTo: `${192} MiB + state`, notice: refused.message, msToRefusal: ms, jsHeapUsedMiB: { before: Math.round(before), after: Math.round(after) } });
 });
 
 // Desktop Chromium only, like the warning test below: the nightly already overruns its 45-minute
@@ -150,16 +121,16 @@ test('a real-shaped backup with 67 MiB of reference docs still restores', async 
 	expect(refdocs.length).toBeGreaterThan(64 * MIB);
 	const file = await writeZip({ 'manifest.json': manifest, 'workspace.json': state('deck-big', 'Big restore probe'), 'refdocs.json': refdocs });
 
-	await recordToasts(page);
+	await keepNotices(page);
 	await gotoStudio(page);
 	const t0 = Date.now();
 	// One wait for the restore and its reload, with the two deadlines it replaces added together (60 s + 30 s).
-	const toasts = await restoreAndReload(page, file, 90_000);
+	const said = await restoreAndReload(page, file, 90_000);
 	const ms = Date.now() - t0;
-	const toastText = toasts.find((t) => t.includes('Workspace restored')) ?? `(no "Workspace restored" toast; saw: ${toasts.join(' | ') || 'none'})`;
-	expect(toastText, 'the restore said it restored the deck').toMatch(/Workspace restored — 1 deck/);
+	const restored = said.find((t) => t.includes('Workspace restored')) ?? `(no "Workspace restored" notice; saw: ${said.join(' | ') || 'none'})`;
+	expect(restored, 'the restore said it restored the deck').toMatch(/Workspace restored — 1 deck/);
 	// A restore that skipped a row still says "Workspace restored", and names the row: say which one here.
-	expect(toastText, 'no reference doc was skipped').not.toContain('Not restored');
+	expect(restored, 'no reference doc was skipped').not.toContain('Not restored');
 
 	const refdocNames = await page.evaluate(async () => {
 		const open = indexedDB.open('lattice-workbench');
@@ -187,14 +158,14 @@ test('a real-shaped backup with 67 MiB of reference docs still restores', async 
 		return names.sort();
 	});
 	expect(refdocNames).toHaveLength(10);
-	record('control', { backupBytes: fs.statSync(file).size, refdocsJsonMiB: +(refdocs.length / MIB).toFixed(1), toast: toastText, msToRestored: ms, refdocsStored: refdocNames.length });
+	record('control', { backupBytes: fs.statSync(file).size, refdocsJsonMiB: +(refdocs.length / MIB).toFixed(1), notice: restored, msToRestored: ms, refdocsStored: refdocNames.length });
 });
 
 // Item 17a: a file under every byte cap can still ask JSON.parse to build millions of values. The
 // reference docs are a SIDE LANE: a flood there is skipped and named, and the deck still comes back.
 // One row, so the 2,000-row cap cannot be what catches it: only the value cap can.
 test('a refdocs.json flood is skipped and named, and the deck still restores @crosswidth @webkit-tablet @gecko', async ({ page }) => {
-	await recordToasts(page);
+	await keepNotices(page);
 	await gotoStudio(page);
 	const results: Record<string, unknown> = {};
 	for (const [kind, pad] of [
@@ -204,18 +175,16 @@ test('a refdocs.json flood is skipped and named, and the deck still restores @cr
 		const title = `Flood probe ${kind}`;
 		const file = await writeZip({ 'manifest.json': manifest, 'workspace.json': state(`deck-flood-${kind}`, title), 'refdocs.json': `[{"name":"x","pad":${pad}}]` });
 		const t0 = Date.now();
-		const toasts = await restoreAndReload(page, file, 45_000);
-		const toast = toasts.find((t) => t.includes('Workspace restored')) ?? `(no "Workspace restored" toast; saw: ${toasts.join(' | ') || 'none'})`;
-		expect(toast).toContain('Not restored');
-		expect(toast).toContain('Reference docs (more values than a Library holds)');
-		results[kind] = { backupBytes: fs.statSync(file).size, values: 1_000_001, msToRestored: Date.now() - t0, toast };
-		// The restore reloads at once, then shows the skipped list again on the restored Studio and
-		// keeps it up until dismissed (it used to vanish with the reload).
-		const after = page.locator('[data-sonner-toast]').filter({ hasText: 'Some items were not restored' }).first();
-		await expect(after).toContainText('Reference docs (more values than a Library holds)', { timeout: 15_000 });
-		await page.waitForTimeout(2_000);
-		await expect(after).toBeVisible();
-		await after.getByRole('button', { name: 'OK' }).click();
+		const said = await restoreAndReload(page, file, 45_000);
+		const restored = said.find((t) => t.includes('Workspace restored')) ?? `(no "Workspace restored" notice; saw: ${said.join(' | ') || 'none'})`;
+		expect(restored).toContain('Not restored');
+		expect(restored).toContain('Reference docs (more values than a Library holds)');
+		results[kind] = { backupBytes: fs.statSync(file).size, values: 1_000_001, msToRestored: Date.now() - t0, notice: restored };
+		// The restore reloads at once, then names the skipped list again on the restored Studio, as a sticky
+		// notice that stays until dismissed (it used to vanish with the reload).
+		const after = await expectNotice(page, 'Some items were not restored', { timeout: 15_000 });
+		expect(after.description).toContain('Reference docs (more values than a Library holds)');
+		expect(after).toMatchObject({ kind: 'sticky', open: true, actions: ['OK'] });
 		expect(await page.evaluate((t) => Object.keys(localStorage).some((k) => localStorage.getItem(k)?.includes(t)), title)).toBe(true);
 	}
 	record('flood', results);
@@ -225,6 +194,7 @@ test('a refdocs.json flood is skipped and named, and the deck still restores @cr
 // THEME must not replace that theme. The theme is seeded straight into the Studio's IndexedDB
 // store (the claim under test is the restore, not the Library's save path).
 test("an unreadable scene carrying a saved theme's id cannot replace that theme @crosswidth @webkit-tablet @gecko", async ({ page }) => {
+	await keepNotices(page);
 	const badSpec = { source: 'built', duration: -1, hero: 5, elements: [] };
 	const file = await writeZip({
 		'manifest.json': manifest,
@@ -258,10 +228,9 @@ test("an unreadable scene carrying a saved theme's id cannot replace that theme 
 		}, op);
 	await idb('seed');
 
-	await restore(page, file);
-	const toast = page.locator('[data-sonner-toast]').filter({ hasText: 'Workspace restored' }).first();
-	await expect(toast).toContainText(/1 deck/, { timeout: 30_000 });
-	await page.waitForEvent('load', { timeout: 15_000 });
+	// 30 s for the restore plus 15 s for its reload, the two deadlines this wait replaces.
+	const said = await restoreAndReload(page, file, 45_000);
+	expect(said.find((t) => t.includes('Workspace restored'))).toMatch(/1 deck/);
 
 	const shelf = await idb('read');
 	expect(shelf).toContainEqual({ id: 'theme-victim', kind: 'theme', name: 'victim' });
@@ -300,10 +269,9 @@ test('a backup whose reference docs are past the restore cap still downloads, wi
 	const download = page.waitForEvent('download', { timeout: 120_000 });
 	await page.getByRole('button', { name: 'Download backup' }).click();
 	const file = await download;
-	const toast = page.locator('[data-sonner-toast]').filter({ hasText: 'Backup downloaded' }).first();
-	await expect(toast).toContainText('will not come back', { timeout: 30_000 });
-	const toastText = await toast.innerText();
+	const warned = await expectNotice(page, 'will not come back', { timeout: 30_000 });
+	expect(warned.message).toMatch(/^Backup downloaded/);
 	const saved = await file.path();
-	record('warning', { toast: toastText, backupBytes: saved ? fs.statSync(saved).size : null });
+	record('warning', { notice: warned.message, backupBytes: saved ? fs.statSync(saved).size : null });
 });
 

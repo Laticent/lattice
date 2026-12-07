@@ -484,7 +484,7 @@ export function persistedCheckpoints(page: Page): Promise<Record<string, number>
 }
 
 // Toasts are logged, never drawn, in every spec (e2e/notices.ts): read what the app said there.
-export { expectNotice, noNotice, notices, noticeTexts, pressNotice } from './notices';
+export { expectNotice, forgetKeptNotices, keepNotices, keptNotices, noNotice, notices, noticeTexts, pressNotice } from './notices';
 
 /** What the New slide door says after an add, in the door itself (2026-10-27-slide-structure-strip.md §5). */
 export function addedNote(page: Page): Locator {
