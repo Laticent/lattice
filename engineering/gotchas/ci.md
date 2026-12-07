@@ -1089,15 +1089,18 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Symptom:** you push, add `ci:run`, and the PR's `ci` check fails "head not built: add the
   ci:run label". The label is gone, and a run you did not expect is building the PREVIOUS commit.
 - **Cause:** GitHub can register the label before the push. The labeled run starts on the old
-  head and spends the label about 25 seconds later; the push's own run carried no label, so it built
-  nothing. Seen four times on 2026-12-07 (#3926, #3892 twice, #3957), and on #3659 before.
+  head and spends the label about 25 seconds later. The push's own run carried the label too, but
+  until #3932 `ci.yml` did not count a push as a build signal, so that run built nothing. Seen four
+  times on 2026-12-07 (#3926, #3892 twice, #3957), and on #3659 before.
 - **How to tell:** list the PR's `ci` runs. A labeled run on the old head a few seconds before an
   unsignalled run on the new head is this race.
-- **Fix:** since #3932, a push that already carries `ci:run` builds, so add the label before the
-  push only if the push lands within those 25 seconds. Otherwise label after GitHub shows the push's
-  own run on the new head. If you hit it anyway: cancel the stale run, then remove and re-add the label.
-  A label that raises no run at all within two minutes needs the same remove and re-add.
-- **Triggered by:** labeling the moment `git push` returns.
+- **Fix:** since #3932, a push that carries `ci:run` builds, so labeling the moment `git push`
+  returns is fine (`engineering/workflow/open-pr.md`). Never label before you push: a push that lands
+  after the label is spent builds nothing. On a branch cut before #3932, or if it happens anyway:
+  cancel the stale run, then remove and re-add the label. A label that raises no run at all within
+  two minutes needs the same remove and re-add. Proven live on #3932: a push made while `ci:run` was
+  on the PR built its new head (run 47941522301).
+- **Triggered by:** labeling the moment `git push` returns, on a branch whose `ci.yml` predates #3932.
 - **Removable when:** GitHub orders a PR's label and push events, or the signal stops depending on
   a label.
 
