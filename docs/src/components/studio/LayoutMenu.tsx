@@ -191,7 +191,9 @@ function LayoutMenuBody({ open, slideNumber, sample, current, looks, keeps, fres
 					}}
 					className={cn('grid min-h-[52px] w-full grid-cols-[64px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-left transition-colors hover:bg-[var(--accent-soft)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent)]', on && 'bg-[var(--accent-soft)]')}
 				>
-					<span className="block overflow-hidden rounded-[4px] border border-border">{thumb(c.sample, 'w-16')}</span>
+					{/* The preview fills its frame: the column is 64px and the frame's 1px border leaves 62px, so a 64px preview lost its right
+					    2px to the frame's clip, in every engine (the owner saw it on an iPhone, 2026-12-07). */}
+					<span className="block overflow-hidden rounded-[4px] border border-border">{thumb(c.sample, 'w-full')}</span>
 					<span className="min-w-0">
 						<span className="block truncate font-mono text-[12.5px] font-semibold text-[var(--text-heading)]">{c.name}</span>
 						{!!c.when && <span className="block text-[12px] leading-snug text-muted-foreground">{c.when}</span>}
