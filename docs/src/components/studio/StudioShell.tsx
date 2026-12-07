@@ -188,7 +188,7 @@ import { runFormatCode, type StudioCommand } from './studio-commands';
 import { commitSource, historyInput, isMacLike, LOAD, type SourceIntent, type StampedIntent, slideBoundary, timed, type UndoVerb, undoChord, undoOwner } from './studio-filo';
 import { deckOutputLang, languageLabel, resolveSupported } from './studio-language';
 import { chatPanel, crashReportPanel, DIAGRAMS_USED_KEY, drawerPanel, FOUNDRY_USED_KEY, lensesPanel, libraryPanel, liveCornerPanel, liveLobbyPanel, livePanel, livePillPanel, livePointersPanel, STUDIO_PANELS, sharePanel, slidePickerPanel, slideSettingsPanel, workspacePanel } from './studio-panels';
-import { type Checkpoint, checkpointMeta, createDeck, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckVaultSettled, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, FLUSH_EVENT, hasAnswerAfterConnect, hasStoredPosture, isFirstVisit, loadActiveDeck, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, onSourceWriteError, type Posture, relabelCheckpoint, resolveTitle, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, saveSourceSum, setDeckLabel, setDeckWebOrigins, shouldNudgeBackup, slideCountLabel, storedTitleFor, syncDerivedTitle, titleFromSource } from './studio-store';
+import { type Checkpoint, checkpointMeta, createDeck, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckVaultSettled, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, FLUSH_EVENT, hasAnswerAfterConnect, hasStoredPosture, loadActiveDeck, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, onSourceWriteError, type Posture, relabelCheckpoint, resolveTitle, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, saveSourceSum, setDeckLabel, setDeckWebOrigins, shouldNudgeBackup, slideCountLabel, storedTitleFor, syncDerivedTitle, titleFromSource } from './studio-store';
 import { CONTENT_SWITCH_TOKENS, CONTENT_SWITCHES, type ContentSwitch, type SwitchState, switchState } from './switch-controls';
 import { BUILTIN_PALETTES, ThemeMenuItems, themeSelectGroups } from './ThemePicker';
 import { deleteStudioTheme, listStudioThemes, type StudioTheme } from './theme-library';
@@ -519,10 +519,6 @@ function nothingFocused(): boolean {
 }
 
 export default function StudioShell({ options, components: seedComponents = [], componentNames, catalogUrl, lintVocab, slideHeadings, slideBlocks, slideFences }: Props) {
-	// Read during the FIRST render, before any effect saves the active deck: after that every visit
-	// looks like a returning one. The `?new=1` effect below reads it (isFirstVisit).
-	const firstVisitRef = React.useRef<boolean | null>(null);
-	if (firstVisitRef.current === null) firstVisitRef.current = isFirstVisit();
 	// The component catalog is FETCHED, not inlined (2026-08-17 loading audit §5, §9.3).
 	// Serialized into the island's props it was ~180KB raw — 72% of a 433KB HTML document,
 	// parsed before hydration on every launch to serve a gallery the user may never open.
@@ -3459,11 +3455,6 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		// stops recognizing its own entry after a reload, with nothing failing at the moment
 		// of the mistake. Passing state through costs one expression and removes the trap.
 		window.history.replaceState(window.history.state, '', window.location.pathname + (qs ? `?${qs}` : '') + window.location.hash);
-		// A FIRST VISIT STAYS ON THE WELCOME DECK (the owner, 2026-12-07: "welcome first"). The home page's
-		// "Start a deck, free" opens `?new=1`, and a newcomer who arrives that way meets Lattice on the Welcome
-		// deck, whose closing slide offers a blank deck. A returning visitor gets the blank deck, ready to type
-		// (#3782). The query is still spent above, so a reload does not mint a deck either.
-		if (firstVisitRef.current) return;
 		newDeckRef.current();
 	}, []);
 	// Import a deck from an external `.md` file — seed a new persisted deck with its

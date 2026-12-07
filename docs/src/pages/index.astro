@@ -63,7 +63,10 @@ const expandData = { themeBase, runtimeUrl, engineUrl, dagreUrl, bakeBase: url(p
 // time (engine-facts.ts) and pinned by engine-facts.test.ts. The island composes the decks.
 const venueData = { scene: venueScene(), ...expandData };
 const closeData = { screens: closeScreens(), ...expandData };
-const newDeckHref = url('studio/') + '?new=1';
+// Every Studio link on the home page opens the Studio itself, never `?new=1`: a first visit then meets
+// the Welcome deck, and a returning visitor lands on the deck they left. `?new=1` (a blank deck) stays for
+// the installed app's "New deck" shortcut (the owner, 2026-12-07). Pinned by e2e/home-studio-links.spec.ts.
+const studioHref = url('studio/');
 ---
 
 <!doctype html>
@@ -116,7 +119,7 @@ const newDeckHref = url('studio/') + '?new=1';
 				<div class="wrap grid grid-cols-1 items-center gap-x-[clamp(28px,4vw,56px)] gap-y-7 lg:grid-cols-[0.96fr_1.04fr]">
 					<div class="min-w-0 lg:col-start-1 lg:row-start-1 lg:self-end"><HeroCopy /></div>
 					<div class="min-w-0 lg:col-start-1 lg:row-start-2 lg:self-start">
-						<HeroActions newDeckHref={newDeckHref} deckHref={url('examples/board-update.pdf')} />
+						<HeroActions studioHref={studioHref} deckHref={url('examples/board-update.pdf')} />
 					</div>
 					{/* The walkthrough: a CSS drawing of the Studio, three beats (write, the assistant, the room). */}
 					<div class="min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-3"><HeroWalkthrough />
@@ -150,7 +153,7 @@ const newDeckHref = url('studio/') + '?new=1';
 						line="Wednesday, 10:20 PM"
 						title="Find out tonight, not in the room."
 						body="It looked fine on your laptop. Lattice checks each slide against the screen they’ll see. Fix it tonight."
-						more={{ href: newDeckHref, label: 'Try a laptop, a TV or an auditorium' }}
+						more={{ href: studioHref, label: 'Try a laptop, a TV or an auditorium' }}
 					>
 						<VenueDemoLive client:only="react" data={venueData}>
 							<div slot="fallback" class="lx-ui min-w-0" aria-hidden="true">
@@ -179,7 +182,7 @@ const newDeckHref = url('studio/') + '?new=1';
 			{/* Thursday, 9:40 AM — the close: the payoff, every room, one button. */}
 			{/* overflow-x-clip: the close's side screens and glow reach past a phone's edge on purpose. */}
 			<section class="overflow-x-clip py-[clamp(48px,6vw,88px)]">
-				<div class="wrap"><Close url={url} newDeckHref={newDeckHref}><CloseScreensLive client:only="react" data={closeData} /></Close></div>
+				<div class="wrap"><Close url={url} studioHref={studioHref}><CloseScreensLive client:only="react" data={closeData} /></Close></div>
 				{/* Hold the close on its first frame before it paints; the script at the end of the page
 				    plays it once it is in view (reduced motion: one gentle fade, landing.css). */}
 				<script is:inline>document.getElementById('cl')?.classList.add('cl-wait');</script>

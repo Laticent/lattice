@@ -1,4 +1,4 @@
 ---
 ---
 
-A first visit to the Studio from the home page's "Start a deck, free" now opens the Welcome deck instead of a blank "Untitled deck". The Welcome deck no longer flashes for a second before the switch, because there is no switch. Returning visitors still get a new blank deck, ready to type.
+The home page's "Start a deck, free" buttons now open the Studio instead of a new blank deck. A first-time visitor meets the Welcome deck, and a returning visitor lands on the deck they left. `/studio/?new=1` still opens a new blank deck, for the installed app's "New deck" shortcut.
