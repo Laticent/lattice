@@ -145,6 +145,22 @@ test.describe('compose images', () => {
 		await expect(page.locator('[data-media-card="dock-crane"]')).toBeVisible();
 	});
 
+	// A press that lands while the picture repaints (its Library photo arriving swaps the button's contents) still opens the
+	// editor. A press that begins on one of the button's children, which the repaint then removes, fires no click on any
+	// engine: the placement tests below lost their popover 1 in 36 at 6 workers on webkit-phone. The repaint is made here the
+	// way `paint()` makes it (image-node-view.ts), between the press and the release, so the test does not wait on a race.
+	test('a press on a picture opens its editor even when the picture repaints under it @crosswidth @webkit-phone @webkit-tablet @gecko', async ({ page }) => {
+		await openWithPhotos(page, ['<!-- @meta{layout=content} -->', '', '## A forest', '', '![Pines at dusk](asset:forest)'].join('\n'), ['forest']);
+		const btn = page.getByRole('button', { name: 'Edit image: Pines at dusk' });
+		const box = await btn.boundingBox();
+		if (!box) throw new Error('the picture has no box');
+		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+		await page.mouse.down();
+		await btn.evaluate((b) => b.replaceChildren(...[...b.childNodes].map((c) => c.cloneNode(true))));
+		await page.mouse.up();
+		await expect(panel(page).getByRole('radio', { name: 'Placement: In the text' })).toBeVisible();
+	});
+
 	// Placement on an old `![bg]` picture, as TWO tests with one fresh page each. As one test (the Library filled, the deck
 	// retyped, Compose opened, then three placements, each with its saved deck and the preview), it ran out of its 60 s
 	// budget at 6 workers on webkit-phone in 3 of 6 runs, at a different step each time, while 4 of 4 passed alone at about
