@@ -5,6 +5,7 @@ recorded: 2026-12-07
 area: website
 severity: low
 swimlane: engineering/decisions/2026-10-21-compose-point-and-click.md
+deferred: off-path — #3979 fixes the picture, math and HTML outlines; inline objects need a spark ring first, a separate visual change with its own screenshots
 ---
 
 # A selected pill, avatar or icon in Compose draws two outlines
