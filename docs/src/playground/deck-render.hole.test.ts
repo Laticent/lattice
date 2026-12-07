@@ -78,9 +78,23 @@ describe('a window move leaves one contiguous run', () => {
 		restore();
 	});
 
-	it('a seeded random walk with jumps never leaves a hole', () => {
+	// THE WALK, in two halves on their own seeds (flaky-tests note, F4). One 4,000-step walk timed out at its 20 s budget
+	// under heavy load (4 Playwright workers and 6 CPU burners): 25.9-30.3 s on main, and still 14.1-20.0 s once its
+	// harness was cut, because what remains is the window's own DOM work in jsdom, about ten times slower under that load.
+	// Two walks of 2,000 steps keep the coverage, proven with the hole bug planted back (the `joined` growth in
+	// applyWindow switched off): together they catch it on at least as many steps as the one long walk did (PR #3926).
+	// Each walk is held to counted work, not to a clock:
+	// - one scan of the mounted run a step, carried over as the next step's "before" (the old harness scanned twice and
+	//   stringified once a step, about 40% of the walk);
+	// - at most two slow-path geometry reads per window move, which holds deck-render.js `syncVirtual`'s cached fast
+	//   path to every frame that leaves the run where it is;
+	// - a floor on the moves, so a walk that stops moving the window fails instead of passing on nothing.
+	const STEPS = 2000;
+	// Each seed moves the window on 466-492 of its 2,000 steps, the jumps included.
+	const MIN_MOVES = 450;
+	function walk(seed: number) {
 		const { frame, win, lattice, reads, restore } = makeFrame((i) => i < 3);
-		let a = 20260719;
+		let a = seed;
 		const r = () => {
 			a = (a + 0x6d2b79f5) >>> 0;
 			let t = a;
@@ -88,13 +102,6 @@ describe('a window move leaves one contiguous run', () => {
 			t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
 			return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 		};
-		// The walk's cost is counted, not timed (flaky-tests note, F4). It timed out at its 20 s budget once under heavy
-		// load: about 40% of its time was this harness scanning the mounted set twice a step and stringifying it once,
-		// for a "before" read only when a hole turns up. Now one scan a step, carried over as the next step's "before",
-		// and a string only for a hole. The other bound holds the window's own cost to the moves it makes: the slow
-		// path reads two slides' geometry and runs only when the window moves, while the cached fast path answers
-		// every frame that leaves the run where it is (deck-render.js `syncVirtual`).
-		const STEPS = 4000;
 		let scans = 0;
 		const scan = () => {
 			scans++;
@@ -119,12 +126,14 @@ describe('a window move leaves one contiguous run', () => {
 			}
 			before = m;
 		}
+		restore();
 		expect(worst, seen.slice(0, 2).join('\n')).toBe(0);
-		// Coverage this seed keeps: 935 of the 4,000 frames move the window, the jumps included.
-		expect(moves).toBeGreaterThan(900);
+		expect(moves, 'the walk moves the window').toBeGreaterThan(MIN_MOVES);
 		expect(scans, 'the harness scans the mounted run once a step').toBeLessThanOrEqual(STEPS + 1);
 		expect(reads.geometry, `${reads.geometry} slow-path geometry reads for ${moves} moves`).toBeLessThanOrEqual(2 * moves);
-		restore();
-	});
+	}
+
+	it('a seeded random walk with jumps never leaves a hole (walk 1)', () => walk(20260719));
+	it('a seeded random walk with jumps never leaves a hole (walk 2)', () => walk(20261207));
 });
 
