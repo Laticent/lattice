@@ -281,7 +281,7 @@ The shift from equal to calibrated weights takes two retrospective cycles — 60
 
 ---
 
-<!-- @meta{layout=list, footer=Numbered list · list} -->
+<!-- @meta{layout=list, footer=Written with 1. · list · the same pills as -} -->
 
 
 ## Four things that must be true before you begin
