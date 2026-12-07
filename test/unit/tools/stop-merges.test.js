@@ -154,6 +154,19 @@ test('arguments: PR numbers, --repo, --dry-run; anything else is refused', () =>
   assert.throws(() => s.parseArgs(['--clear']), 'the bless hold and its --clear are gone');
 });
 
+test('the Stop merges workflow refuses an input that is not PR numbers, a blank one included (card grader on 123580a1a)', () => {
+  const fs = require('node:fs');
+  const { spawnSync } = require('node:child_process');
+  const yml = fs.readFileSync(path.join(__dirname, '..', '..', '..', '.github', 'workflows', 'stop-merges.yml'), 'utf8');
+  const guard = yml.split('\n').find((l) => l.includes('not PR numbers'));
+  assert.ok(guard, 'the workflow has its input guard');
+  // The guard as the step runs it; reaching the end means the input was accepted.
+  const accepts = (prs) => spawnSync('bash', ['-c', `${guard.trim()}\necho ACCEPTED`], { env: { PRS: prs }, encoding: 'utf8' }).stdout.includes('ACCEPTED');
+  for (const ok of ['3931', '3931 3935', ' 12 ']) assert.equal(accepts(ok), true, `accepts "${ok}"`);
+  // A blank input would reach the tool with no numbers: a full stop on every open PR.
+  for (const bad of ['', '   ', '12;rm -rf /', '$(id)', '12,13', '#12']) assert.equal(accepts(bad), false, `refuses "${bad}"`);
+});
+
 test('the nightly golden bless reads no stop label: a stop does not pause it (owner, 2026-12-06)', () => {
   const fs = require('node:fs');
   const yml = fs.readFileSync(path.join(__dirname, '..', '..', '..', '.github', 'workflows', 'golden-bless.yml'), 'utf8');

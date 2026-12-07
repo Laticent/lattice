@@ -42,6 +42,7 @@ jobs:
           PRS: ${{ inputs.prs }}
           REPO: ${{ github.repository }}
         run: |
-          case "$PRS" in *[!0-9\ ]*|'') echo "not PR numbers: $PRS"; exit 64;; esac
+          # Digits and spaces only, and at least one digit: a blank input would run a full stop on every open PR.
+          if [[ ! "$PRS" =~ ^[0-9\ ]+$ || ! "$PRS" =~ [0-9] ]]; then echo "not PR numbers: '$PRS'"; exit 64; fi
           # shellcheck disable=SC2086 # one argument per PR number
           node tools/stop-merges.mjs $PRS --repo "$REPO" | tee -a "$GITHUB_STEP_SUMMARY"
