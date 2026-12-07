@@ -56,14 +56,15 @@ async function openLibrary(page: Page) {
 }
 
 /**
- * Close the Library, and on a phone the Menu it was opened from. On a phone the Library hands back to that Menu, which
- * opens only as the Library closes, so its Escape waits for it. Three Escapes pressed in a row (the old loop) could all
- * land before the Menu reopened under load, and the Menu then stayed open (`library-deck-import.spec.ts:230`).
+ * Close the Library and the Menu it was opened from, on a phone. There the Library hands back to that Menu, which opens
+ * only as the Library closes, so the Menu's Escape waits for it: three Escapes pressed in a row could all land before
+ * the Menu reopened under load, and the Menu then stayed open. On a wider screen the Library is docked, not a dialog,
+ * and nothing is open to close, so only that is asserted.
  */
 async function closeLibrary(page: Page) {
-	await page.keyboard.press('Escape');
-	await expect(page.getByRole('dialog', { name: 'Library' })).toHaveCount(0);
 	if (isPhone(page)) {
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('dialog', { name: 'Library' })).toHaveCount(0);
 		await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible();
 		await page.keyboard.press('Escape');
 	}
