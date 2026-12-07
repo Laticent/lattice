@@ -77,6 +77,13 @@ wasted energy.")
   first. (2026-12-01, command center: "approve all", event `c09dafb9-b84e-4427-bcb0-e80209be3812`;
   option "c", event `47ad5cdd-fd5c-4fe3-93ee-59477f611992`.)
 
+- **CSS stays optimized and correct, as a hard rule.** The CSS line found 558 `!important` in the chart
+  finishes (still being removed) and three keys that put 335 KB in every deck's start-up set (removed in #3722);
+  the owner made the cure binding: "we always
+  write optimized and correct css. we don't want what we had before to creep in." HARD RULE #36: css-gate 0 diffs,
+  no new internal `!important` (a ratchet in `build:check`), rules keyed on what they style, no dead rules, speed
+  shown by an A/B that also times the next tap. (2026-12-07, CSS + Render Speed Desk session.)
+
 - **Raw measurements live in workflow artifacts, not in git.** A bench that needs durable results gets a
   manual-only workflow (no PR or nightly trigger, so it costs nothing until run) that uploads them; the repo
   keeps the summary table and the command. (2026-11-29, command center, #3644: "A run-on-demand workflow.")

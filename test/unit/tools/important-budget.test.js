@@ -1,0 +1,31 @@
+/**
+ * HARD RULE #36's ratchet: internal `!important` in engine CSS may only fall (tools/check-ownership.js
+ * `checkImportantBudget`). The counter must see a declaration however it is spelled, and never one in a comment;
+ * the tree as committed must sit exactly on its budget, which is what makes the ratchet bite in both directions.
+ */
+const { describe, it } = require('node:test');
+const assert = require('node:assert/strict');
+const { checkImportantBudget, countImportant, IMPORTANT_BUDGET } = require('../../../tools/check-ownership.js');
+
+describe('the !important ratchet (HARD RULE #36)', () => {
+	it('counts each declaration, however it is spelled', () => {
+		assert.equal(countImportant('a{color:red!important}b{fill:x !important;stroke:y ! important}c{top:0 !IMPORTANT}'), 4);
+	});
+
+	it('ignores `!important` inside a comment', () => {
+		assert.equal(countImportant('/* never !important here */a{color:red}'), 0);
+	});
+
+	it('holds the committed tree exactly on budget', () => {
+		const errors = [];
+		checkImportantBudget(errors);
+		assert.deepEqual(errors, []);
+	});
+
+	it('budgets only files that hold some, and never an external-markup sheet', () => {
+		for (const [file, n] of Object.entries(IMPORTANT_BUDGET)) {
+			assert.ok(n > 0, `${file} has a zero budget: delete the entry`);
+			assert.ok(!/^lib\/plugins\/(mermaid|function-plot)\/|\/vendor\//.test(file), `${file} is an external-markup sheet`);
+		}
+	});
+});
