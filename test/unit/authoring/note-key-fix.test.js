@@ -57,6 +57,10 @@ describe('note-key-retired: the fix touches its own comment only', () => {
     '',
     '# One',
     '',
+    // A named note: this is a deck written after the four notes, so its plain comments are its author's own. (With no
+    // named note and two plain comments it reads as 1.x, and the whole migration is the fix: the case below.)
+    '<!-- @alt{A chart of revenue} -->',
+    '',
     `<!-- say: ${'This is the pattern side of my taste, and it runs well past eighty characters on purpose.'} -->`,
     '',
     'Text <!-- a plain comment the author keeps --> and <!-- say: Inline line. --> more',
@@ -117,6 +121,16 @@ describe('note fixes: the checker cases', () => {
     const res = lint.fixAllDetailed(deck, {});
     assert.equal(res.text, migrate(deck));
     assert.doesNotMatch(res.text, /From the map/);
+  });
+
+  test('a 1.x deck (plain comments as notes, no named note): an old say: comment fixes by the whole migration', () => {
+    // A fix of the one comment would give the deck a named note, and `plain-comment-notes` would stop offering to
+    // migrate the plain ones (editor-lint.spec.ts, "Fix all migrates a deck whose speaker notes are plain comments").
+    const deck = '# Title\n\n<!-- Open on the drop. -->\n\n---\n\n## Two\n\n<!-- Pause. -->\n\n<!-- say: The pipeline holds. -->\n';
+    const [f] = of(deck, 'note-key-retired');
+    assert.equal(f.rewrite, 'migrate-notes');
+    assert.equal(lint.applyFix(deck, f, {}), migrate(deck));
+    assert.equal(lint.fixAllDetailed(deck, {}).text, migrate(deck));
   });
 
   test('two old comments on one line: each fix rewrites its own comment', () => {

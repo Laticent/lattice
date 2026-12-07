@@ -56,8 +56,8 @@ test('@crosswidth @webkit-phone a lint card fixes one old say: comment, or all o
 		await testInfo.attach(name, { path, contentType: 'image/png' });
 	};
 
-	// The card: the message, and both buttons.
-	await expect(errorOn(page, 'say: Second line.')).toBeVisible();
+	// The card: the message, and both buttons. Hover once the lint pass has marked all three lines.
+	await expect(page.locator('.cm-lint-marker-error')).toHaveCount(3);
 	await errorOn(page, 'say: Second line.').hover();
 	const card = page.locator('.cm-tooltip-lint');
 	await expect(card).toContainText('`say:` was removed; this comment now reaches nothing.');
@@ -75,8 +75,10 @@ test('@crosswidth @webkit-phone a lint card fixes one old say: comment, or all o
 	await page.keyboard.press(undo);
 	await expect.poll(() => storedDeck(page)).toBe(DECK);
 
-	// Fix all 3 in this deck: every say: comment, the long one included; the plain comment stays.
-	await expect(errorOn(page, 'say: Third line.')).toBeVisible();
+	// Fix all 3 in this deck: every say: comment, the long one included; the plain comment stays. The undo is written at
+	// once and the lint pass after it lands later: wait for its three gutter markers (one per line), or the card is the one built for the
+	// two left after the Quick fix ("Fix all 2", measured on webkit-phone; HARD RULE #32).
+	await expect(page.locator('.cm-lint-marker-error')).toHaveCount(3);
 	await errorOn(page, 'say: Third line.').hover();
 	await page.locator('.cm-tooltip-lint').getByRole('button', { name: 'Fix all 3 in this deck' }).click();
 	await expect.poll(() => storedDeck(page)).toContain('<!-- @say{Third line.} -->');
