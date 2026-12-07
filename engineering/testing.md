@@ -690,24 +690,28 @@ the flake desk's 56-test repro on `main`, with `preview-fidelity.spec.ts` beside
 **Do instead.** Read the state the product set, not the paint easing toward it: the inline style React wrote
 (`el.style.transform`), a `data-` attribute, or the text. Keep computed styles for what a viewer sees at rest.
 
-## A toast from the last test buries this test's Undo
+## Toasts are off in tests: read the notice log
 
-**Trap.** Sonner's store and the notify kernel's slots (`docs/src/lib/notify.ts`) are module-global, so they outlive a
-test's unmount. Sonner drops a toast from its store only when the toast's dwell and its 200 ms exit both finish inside a
-mounted `Toaster`. A test that ends sooner leaves the toast active, and the next test's `Toaster` replays every active
-toast. A notify slot left live hands the next raise its old id, and Sonner merges that raise into the replayed toast at
-the replayed toast's old place in the stack.
+**Trap.** A toast floats over whatever the reader does next, so in a test it lands over whatever the next step clicks.
+Specs learned to dismiss toasts, wait out their dwell or step around them, and the Studio moved its toaster to make
+room for tests. In unit tests, Sonner's module-global store replayed a leftover toast into the next test and buried its
+Undo past the third pill, where `pointer-events: none` refused the click (merge-queue run 47541814002).
 
-**Example.** `studio.controls`, "a settings change raises a one-click Undo toast", went red in merge-queue run
-47541814002 and pushed #3834 out of the queue: the Undo click was refused with `pointer-events: none`. Sonner sets that
-only on a toast at stack index 3 or more (`data-visible=false`). The log holds no stack, so the index is inferred. The
-three kernel slots alone reach index 2 at most. The fourth entry would be a pill that auto-closed in the 200 ms before
-its Toaster unmounted, still active in Sonner's store after its slot had moved on. In a clean local run, 68 of 75 tests
-in that file ended with two toasts still active.
+**Do instead.** Nothing per test. Toasts are logged, never drawn, at the suite's top level (the owner, 2026-12-07: "as a
+master tester i would turn off notifications toast … during tests. the only test that dont disable them are tests
+that need to validate the toast comes up"). `lib/notify.ts` "Record mode" appends each notice, with its kind, text and
+action labels, to `window.__latticeNotices` and draws nothing.
 
-**Do instead.** Nothing per test. `docs/vitest.setup.ts` runs `resetToasts()` (`docs/src/test/toasts.ts`) after every
-test. It dismisses every active toast and frees the slots. Ids are never rewound, so no leftover answers to a new id.
-`docs/src/test/toasts.test.tsx` drives one test boundary by hand and fails without the reset.
+- **Unit tests.** `docs/vitest.setup.ts` installs a fresh log before every test. Read it with `docs/src/test/notices.ts`:
+  `waitForNotice`, `findNotice`, `noticeTexts`, and `pressNotice(text, 'Undo')` to press an action.
+- **E2E.** The config's storage pin (`docs/e2e/storage-pin.ts`) sets `lattice-notices: record` in every context. Read it
+  with `docs/e2e/notices.ts` (re-exported from `studio-fixture.ts`): `expectNotice`, `noNotice`, `noticeTexts`,
+  `pressNotice`. The log belongs to one document: a reload starts a new one.
+- **A suite about the toast itself** opts back in with one line: `renderNotices()` in a unit file,
+  `test.use({ storageState: RENDER_NOTICES })` in a spec. `e2e/notices-render.spec.ts` draws and clicks one notice of
+  each kind; `e2e/notices-quiet.spec.ts` fails if a notice ever covers a spec's click again.
+
+Never locate `[data-sonner-toast]` outside those suites.
 
 ## The integration tier beside the e2e suite is not the load #34 asks for
 

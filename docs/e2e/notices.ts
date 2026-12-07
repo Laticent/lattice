@@ -1,0 +1,84 @@
+import { expect, type Page } from '@playwright/test';
+
+/**
+ * What the app said, in an e2e test. Toasts are OFF in every spec: the config's storage pin (e2e/storage-pin.ts) sets
+ * `lattice-notices: record`, and lib/notify.ts then appends each notice to `window.__latticeNotices` instead of drawing
+ * a pill (its "Record mode" header). Nothing floats over the next control, so no spec dismisses, waits out or steps
+ * around a toast. Read the log here; press a notice's action ("Undo") through `pressNotice`.
+ *
+ * A spec about the toast itself opts back in at its top: `test.use({ storageState: RENDER_NOTICES })`.
+ *
+ * The log belongs to the page's document: a reload or a navigation starts a new one.
+ */
+
+/** One notice, as lib/notify.ts `NoticeRecord` keeps it. */
+export type Notice = {
+	id: string;
+	kind: 'status' | 'action' | 'sticky';
+	message: string;
+	description?: string;
+	actions: string[];
+	time: number;
+	open: boolean;
+};
+
+type Text = string | RegExp;
+const matches = (text: Text, m: string) => (typeof text === 'string' ? m.includes(text) : text.test(m));
+
+/** Every notice this page raised, oldest first. Throws when the page has no log (toasts render, or notify never loaded). */
+export async function notices(page: Page): Promise<Notice[]> {
+	const log = await page.evaluate(() => (window as unknown as { __latticeNotices?: unknown }).__latticeNotices ?? null);
+	if (!Array.isArray(log)) throw new Error('notices: this page has no notice log (it renders its toasts, or lib/notify.ts never loaded)');
+	return log as Notice[];
+}
+
+/** The messages this page raised, oldest first, a notice's description after its message. Poll it: `expect.poll(() => noticeTexts(page))`. */
+export async function noticeTexts(page: Page): Promise<string[]> {
+	return (await notices(page)).map((n) => (n.description ? `${n.message}\n${n.description}` : n.message));
+}
+
+/** Wait for a notice whose message (or description) matches `text`, and return the newest such. */
+export async function expectNotice(page: Page, text: Text, { timeout }: { timeout?: number } = {}): Promise<Notice> {
+	let hit: Notice | undefined;
+	await expect
+		.poll(
+			async () => {
+				// Right after a load the log may not exist yet: notify.ts creates it when its chunk runs.
+				const log = await page.evaluate(() => (window as unknown as { __latticeNotices?: Notice[] }).__latticeNotices ?? null);
+				if (!log) return 'no notice log on this page yet';
+				hit = log.findLast((n) => matches(text, n.message) || (n.description != null && matches(text, n.description)));
+				return hit ? true : log.map((n) => n.message);
+			},
+			{ message: `a notice matching ${String(text)}`, timeout },
+		)
+		.toBe(true);
+	return hit as Notice;
+}
+
+/** True when no notice so far matches `text`. Read it after the step that could have raised one has finished. */
+export async function noNotice(page: Page, text: Text): Promise<boolean> {
+	return !(await noticeTexts(page)).some((m) => matches(text, m));
+}
+
+/**
+ * Press `label` on the newest OPEN notice matching `text`, as a click on its button would. Waits for that notice first;
+ * fails if the notice it finds has closed (replaced, dismissed or already pressed), because a gone pill has no button.
+ */
+export async function pressNotice(page: Page, text: Text, label = 'Undo', { timeout }: { timeout?: number } = {}): Promise<void> {
+	await expectNotice(page, text, { timeout });
+	await page.evaluate(
+		({ source, flags, label }) => {
+			const w = window as unknown as { __latticeNotices: Notice[]; __latticeNoticeAct: (id: string, label: string) => void };
+			const re = new RegExp(source, flags);
+			const entry = w.__latticeNotices.findLast((n) => re.test(n.message) || (n.description != null && re.test(n.description)));
+			if (!entry) throw new Error(`pressNotice: no notice matching ${re}`);
+			w.__latticeNoticeAct(entry.id, label);
+		},
+		{ ...asPattern(text), label },
+	);
+}
+
+function asPattern(text: Text): { source: string; flags: string } {
+	if (typeof text !== 'string') return { source: text.source, flags: text.flags };
+	return { source: text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), flags: '' };
+}

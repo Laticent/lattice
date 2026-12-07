@@ -1,4 +1,5 @@
 import { FRAME_MS, pauseFrames, stepFramesUntil } from './frame-clock';
+import { RENDER_NOTICES } from './storage-pin';
 import { expect, gotoStudio, openInspectorTab, test } from './studio-fixture';
 
 // ONE status pill, not a pile.
@@ -12,8 +13,10 @@ import { expect, gotoStudio, openInspectorTab, test } from './studio-fixture';
 // its rendered stack — a unit test can only see the options object we hand over,
 // which is what `notify.test.ts` pins. It cannot see how many `<li>` land.
 
-/** The toast elements themselves — NOT the `[data-sonner-toaster]` container the
- *  fixture's `appToast` returns. This spec counts pills, so it needs the items. */
+// The pill is what this file tests, so its toasts draw (every other spec logs them: e2e/notices.ts).
+test.use({ storageState: RENDER_NOTICES });
+
+/** The toast elements themselves. This spec counts pills, so it needs the items. */
 function pills(page: import('@playwright/test').Page) {
 	return page.locator('[data-sonner-toast]');
 }

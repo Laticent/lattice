@@ -539,7 +539,7 @@ async function playFirstRead(page: Page, context: BrowserContext, { holdSpeechCa
 		});
 	}
 	// THE TIER IS PINNED FULL. A LITE device does not offer the on-device voice (voice-model.js `kokoroSupported`), so Present
-	// reads captions, as it should. Every context starts with the stored choice LITE (playwright.config.ts `tierPin`), which
+	// reads captions, as it should. Every context starts with the stored choice LITE (e2e/storage-pin.ts `storagePin`), which
 	// device-tier.ts applies only after the first slide shows, so on a loaded machine LITE landed before Play: 3 in 24 runs at
 	// 4 workers read "Captions" instead of "Loading voice… 42%". A `?tier=` pin applies before first paint and outranks it.
 	// The page clock is ours (installed running, so the Studio boots normally), and it is paused before Play below.

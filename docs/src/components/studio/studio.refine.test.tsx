@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { findNotice } from '@/test/notices';
 import { loadStudioPanels } from '@/test/panels';
 import { findPopup, findRegion, REGION } from '@/test/regions';
 import StudioShell from './StudioShell';
@@ -156,7 +157,7 @@ describe('Studio — Mastro selection Refine', () => {
 		// …and the rewrite landed in the editor (replaceSelection → onChange → source).
 		expect(await screen.findByDisplayValue(/REFINED COPY/)).toBeInTheDocument();
 		// A pre-edit checkpoint makes it reversible from History.
-		expect(screen.getByText(/Polish applied/)).toBeInTheDocument();
+		expect(findNotice(/Polish applied/)).toBeDefined();
 	});
 
 	it('offers a connect path instead of actions when no model is ready', async () => {
