@@ -140,3 +140,9 @@ paint (`cursor`, `transition`, …).
   `npm test` passes (it keeps its derivation). Re-run
   `npm run check:modifier-effects` (about two and a half minutes) after touching a
   component's CSS, or `--only=<name>` for one.
+
+**Update, 2026-12-06 (#3876).** `card-row` is retired as a probed surface. Since the unified align
+register (`2026-11-06-unified-align.md`) the align words act on every slide, so `surfaceOf` reads the
+group as `slide`, no token targets a card row, and the render proof could never measure one: the 27
+components whose measurement claimed it had drifted. `lib/components/surfaces.js` no longer derives it,
+`tools/check-modifier-effects.js` no longer probes it, and the oracle was re-blessed without it.

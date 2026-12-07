@@ -120,6 +120,14 @@ section.kpi > .cell-stage > :where(ol, ul) {
   --lat-pill-tracking: 0.12em;
   --lat-pill-size: var(--fs-meta);
 }
+/* A pill written as plain inline code (`` `On plan` `` rather than `` `{On plan}` ``) is still a
+ * chip in a meta-sized line, and base inline code is 0.85em: 9.5pt at laptop, under the meta
+ * token chips are set at (engineering/typography.md §1.1), and about 7.4' at the hall's back row,
+ * which undoes the venue's label lift. So a row's code reads at least at --fs-meta; code in a
+ * larger line (a name, the hero caption) keeps its 0.85em. */
+section.kpi > .cell-stage > :where(ol, ul) li code {
+  font-size: max(var(--fs-meta), 0.85em);
+}
 /* A row that carries a spark centers its items: the frame is a step taller than the pill, so
  * a baseline row would hang the pill and the text off the top of the frame (measured 3.2px
  * off center). A row with no spark keeps its baseline alignment. */
@@ -222,7 +230,8 @@ section.kpi > .cell-stage > :where(ol, ul) > li > :where(ul, ol) > li + li {
 section.kpi.briefing > .cell-stage > ol,
 section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol {
   display: grid;
-  grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr);
+  /* 1.6 : 1 at every count (REBALANCE, below). */
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
   /* Rows: `minmax(min-content, var(--align-track, 1fr))` — divide the stage, never below content.
    *
    * ROUND ONE of this bug swapped bare `1fr` (= minmax(auto,1fr)) for minmax(0,1fr)
@@ -264,6 +273,21 @@ section.kpi.briefing > .cell-stage > ol:has(> li:nth-child(4)),
 section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol:has(> li:nth-child(4)) {
   grid-template-rows: repeat(3, minmax(min-content, var(--align-track, 1fr)));
 }
+/* REBALANCE: ONE GRID AND ONE SUPPORT SIZE AT EVERY COUNT (#3876; the owner's option B, then
+ * option A of the type analysis, 2026-12-06).
+ *
+ * The grid was 2.2 : 1 and the supports a hand-set 3.9583cqi (34pt measured, between --fs-h2 and
+ * --fs-h1). At four metrics that rail was 31% of the stage, so each detail line wrapped its pill
+ * and the shipped Q3 Board sample clipped its fourth metric whole. Option B moved four metrics to
+ * 1.6 : 1 and --fs-h2. The type analysis that followed found the three-metric supports
+ * off the 12-token ladder and larger than the slide title. Option A puts them on --fs-h2 too,
+ * so the hero is 3.07x every support. With the row chips at their token (below), a three-metric
+ * rail at 2.2 : 1 wrapped its last chip onto a second line. So the grid is 1.6 : 1 at every count
+ * (the base rule above), and every Studio sample's chips hold one line. The hero keeps every one
+ * of its sizes; it gives up width it was not using (see THE HERO IS THE FOCUS). Two pills on a
+ * line in a four-metric rail are still the budget's edge, so lint warns
+ * (`kpi-fourth-metric-pills`, lib/authoring/lint-core.js). Tall and strip decks linearize the list
+ * (below) and set their supports at --fs-h3. */
 /* THE HERO IS THE FOCUS, so it is composed like one: centered on BOTH axes.
  *
  * It used to center on the block axis only and sit left-aligned, so its content
@@ -381,13 +405,10 @@ section.kpi.briefing > .cell-stage > ol > li:nth-child(n+3),
 section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol > li:nth-child(n+3) {
   border-top: 1px solid var(--border);
 }
-/* Briefing supports: 3.9583cqi (= 38pt) sits between --fs-h2 (28pt, reads
- * as a heading, too quiet next to the hero) and --fs-h1 (48pt, which makes
- * 3 stacked supports overflow the right column). Layout-specific metric
- * tier — the briefing grid can't fit three h1-sized rows beside the hero. */
+/* Briefing supports: --fs-h2 at every count (REBALANCE, above). */
 section.kpi.briefing > .cell-stage > ol > li:not(:first-child) > .lat-label,
 section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol > li:not(:first-child) > .lat-label {
-  font-size: calc(3.9583cqi * var(--fs-scale)); /* cqi-ok: briefing hero support — designed display size between h2 and h1 */
+  font-size: var(--fs-h2);
 }
 section.kpi.briefing > .cell-stage > ol > li,
 section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol > li {
@@ -1046,6 +1067,13 @@ section.kpi.kpi:where(:not(.ops):not(.compliance):not(.trajectory)):where([data-
   font-family: var(--font-body);
   font-size: var(--fs-body);
   padding-top: var(--sp-3xs);
+}
+/* Linearized supports at --fs-h3. Tall slides set their own type scale (typography.md §1.4,
+ * body 4.35cqi), and a raw cqi support size never got it: on a phone story a support read
+ * 14pt under its own 17pt label. --fs-h3 scales with the slide (22.6pt), so the number leads
+ * its label (1.56x) and the hero still leads the number (1.57x). `lead` keeps its own rail. */
+section.kpi.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)):where([data-family="tall"], [data-family="strip"]) > .cell-stage > ol > li:not(:first-child) > .lat-label {
+  font-size: var(--fs-h3);
 }
 
 /* Strip — the tallest/narrowest box (mobile @size; a nested strip cell): shed the
