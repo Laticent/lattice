@@ -40,11 +40,12 @@ export function Field({ label, id, children, inline }: { label: string; id: stri
 export function ColorRow({ labeledBy, value, slotColors, slots, onPick, none = 'Default', noneLabel = 'Color: theme default' }: { labeledBy: string; value: string | null; slotColors: (string | null)[]; slots: readonly string[]; onPick: (color: string | null) => void; none?: string; noneLabel?: string }) {
 	return (
 		<ToggleGroup type="single" value={value ?? 'default'} onValueChange={(v) => v && onPick(v === 'default' ? null : v)} aria-labelledby={labeledBy} className="flex flex-wrap gap-1.5">
-			<ToggleGroupItem value="default" aria-label={noneLabel} className={cn(ITEM, 'h-6 rounded-full px-2.5 text-[11px] font-normal')}>
+			{/* 28px on a phone, the floor every Compose control keeps under a finger; 24px with a pointer. */}
+			<ToggleGroupItem value="default" aria-label={noneLabel} className={cn(ITEM, 'h-6 rounded-full px-2.5 text-[11px] font-normal max-sm:h-7')}>
 				{none}
 			</ToggleGroupItem>
 			{slots.map((c, i) => (
-				<ToggleGroupItem key={c} value={c} aria-label={`Color ${i + 1}`} className={cn(ITEM, 'size-6 rounded-full p-0 data-[state=on]:ring-2 data-[state=on]:ring-[var(--accent)]')}>
+				<ToggleGroupItem key={c} value={c} aria-label={`Color ${i + 1}`} className={cn(ITEM, 'size-6 rounded-full p-0 data-[state=on]:ring-2 data-[state=on]:ring-[var(--accent)] max-sm:size-7')}>
 					<span aria-hidden="true" className={cn('block size-3.5 rounded-full border border-border', slotColors[i] ? '' : 'bg-muted')} style={slotColors[i] ? { background: slotColors[i] as string } : undefined} />
 				</ToggleGroupItem>
 			))}
@@ -97,15 +98,19 @@ export function ChoiceRow({
 	// A default word the author wrote out (`md`) stands for the same chip as no word at all.
 	const selected = (value === defaultValue && !noAuto ? null : value) ?? (noAuto && defaultValue ? defaultValue : '__auto');
 	const pick = (v: string) => onPick(v === '__auto' || v === defaultValue ? null : v);
-	return (
-		<ToggleGroup type="single" value={selected} onValueChange={(v) => v && pick(v)} aria-labelledby={labeledBy} className={columns ? 'grid gap-1' : 'flex flex-wrap gap-1'} style={columns ? { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` } : undefined}>
-			{noAuto ? null : (
-				<ToggleGroupItem value="__auto" aria-label={`${group}: ${auto}${effective ? `, ${nice(effective)}` : ''}`} className={cn(ITEM, 'h-7 rounded-md px-2 text-[12px] font-normal')}>
+	const autoChip = (
+		<ToggleGroupItem value="__auto" aria-label={`${group}: ${auto}${effective ? `, ${nice(effective)}` : ''}`} className={cn(ITEM, 'h-7 rounded-md px-2 text-[12px] font-normal')}>
 					{auto}
 					{effective ? <span className="ml-1 text-[11px] opacity-70">· {nice(effective)}</span> : null}
 				</ToggleGroupItem>
-			)}
-			{shown.map((v) => {
+	);
+	return (
+		<ToggleGroup type="single" value={selected} onValueChange={(v) => v && pick(v)} aria-labelledby={labeledBy} className={columns ? 'grid gap-1' : 'flex flex-wrap gap-1'} style={columns ? { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` } : undefined}>
+			{/* THE DEFAULT IN ITS PLACE: a vocabulary with a default word (sizes) shows its chip where that word sits in the order, so
+			    every panel reads Small, Standard, Large; only a "not written" chip with no word of its own (an avatar's "From name") leads. */}
+			{noAuto || (defaultValue && values.includes(defaultValue)) ? null : autoChip}
+			{(defaultValue && !noAuto && values.includes(defaultValue) ? values : shown).map((v) => {
+				if (v === defaultValue && !noAuto) return <React.Fragment key="__auto">{autoChip}</React.Fragment>;
 				const fill = swatch?.(v) ?? null;
 				return (
 					<ToggleGroupItem key={v} value={v} aria-label={`${group}: ${nice(v)}`} className={cn(ITEM, 'h-7 gap-1.5 rounded-md px-2 text-[12px] font-normal')}>
