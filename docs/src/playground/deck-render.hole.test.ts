@@ -90,7 +90,10 @@ describe('a window move leaves one contiguous run', () => {
 		// every frame that leaves the run where it is (deck-render.js `syncVirtual`).
 		const STEPS = 4000;
 		let scans = 0;
-		const scan = () => (scans++, mountedSet(lattice));
+		const scan = () => {
+			scans++;
+			return mountedSet(lattice);
+		};
 		let at = 0;
 		let worst = 0;
 		let moves = 0;
