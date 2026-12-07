@@ -304,7 +304,14 @@ describe('a head pushed late is never armed; one that moves after arming is disa
       pages: async () => timeline,
     };
   };
-  const writer = (calls) => ({ put: async (e) => calls.push(`PUT ${e}`), del: async (e) => calls.push(`DELETE ${e}`), draft: async (e) => calls.push(`POST ${e}`) });
+  const writer = (calls) => ({
+    put: async (e) => calls.push(`PUT ${e}`),
+    del: async (e) => calls.push(`DELETE ${e}`),
+    stop: async (n) => {
+      calls.push(`STOP ${n}`);
+      return [`#${n}: taken out of the queue; now a draft`];
+    },
+  });
 
   test('pushReason and afterArmReason', () => {
     assert.match(cli.pushReason(SHA, START - 30_000, START), /pushed just before arming/);
@@ -329,7 +336,7 @@ describe('a head pushed late is never armed; one that moves after arming is disa
     assert.match(rows[0].why, /pushed just before arming/);
   });
 
-  test('an old head arms; one that moves after the PUT is disarmed, and drafted when queued', async () => {
+  test('an old head arms; one that moves after the PUT is disarmed, and stopped (dequeued) when queued', async () => {
     const calls = [];
     assert.equal((await cli.armAll([{ number: 5, sha: SHA }], 'o/r', readerFor({}), writer(calls), START))[0].ok, true);
     assert.deepEqual(calls, ['PUT repos/o/r/pulls/5/ccr/auto_merge']);
@@ -340,7 +347,7 @@ describe('a head pushed late is never armed; one that moves after arming is disa
     calls.length = 0;
     const queued = readerFor({ heads: [SHA, OTHER], timeline: [{ event: 'added_to_merge_queue', created_at: OLD }] });
     const rows = await cli.armAll([{ number: 5, sha: SHA }], 'o/r', queued, writer(calls), START);
-    assert.deepEqual(calls, ['PUT repos/o/r/pulls/5/ccr/auto_merge', 'DELETE repos/o/r/pulls/5/ccr/auto_merge', 'POST repos/o/r/pulls/5/ccr/convert_to_draft']);
-    assert.match(rows[0].why, /now a draft/);
+    assert.deepEqual(calls, ['PUT repos/o/r/pulls/5/ccr/auto_merge', 'DELETE repos/o/r/pulls/5/ccr/auto_merge', 'STOP 5']);
+    assert.match(rows[0].why, /it was queued, so it was stopped: #5: taken out of the queue; now a draft/);
   });
 });

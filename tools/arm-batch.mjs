@@ -26,7 +26,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { formatPlan, LIVING_MARKER, landBlock, planArming, waitsOn } from './arm-batch-core.mjs';
 import { createReader, pool } from './gh-pr-reader.mjs';
-import { inQueue } from './stop-merges.mjs';
+import { inQueue, makeIo, stopAll } from './stop-merges.mjs';
 
 const CONCURRENCY = 6;
 const execFileP = promisify(execFile);
@@ -136,11 +136,12 @@ export const PUSH_MARGIN_MS = 120_000;
  *      PR's last force-push (a force-push back to an old commit makes no new suite). A head that moved, or
  *      one pushed within PUSH_MARGIN_MS of this run (after the gate may have checked the owner's word on the
  *      head before it), is not armed;
- *   2. after arming, re-read the head: one that moved is disarmed, and taken out of the merge queue as a
- *      draft when it is queued, since GitHub clears a queued PR's auto-merge flag.
+ *   2. after arming, re-read the head: one that moved is disarmed, and when it is queued it goes through the
+ *      owner's stop (tools/stop-merges.mjs: dequeue, then a draft as a backup), since GitHub clears a queued
+ *      PR's auto-merge flag and a draft alone does not dequeue (#3899).
  * Returns one row per PR. `startedAt` defaults to now.
  */
-export async function armAll(arms, repo, reader = createReader(), write = { put: ghWrite('PUT'), del: ghWrite('DELETE'), draft: ghWrite('POST') }, startedAt = Date.now()) {
+export async function armAll(arms, repo, reader = createReader(), write = { put: ghWrite('PUT'), del: ghWrite('DELETE'), stop: (n) => stopAll({ prs: [n], repo, dryRun: false }, makeIo(repo, { reader })) }, startedAt = Date.now()) {
   const out = [];
   for (const { number, sha } of arms) {
     try {
@@ -156,8 +157,8 @@ export async function armAll(arms, repo, reader = createReader(), write = { put:
       if (moved) {
         await write.del(`repos/${repo}/pulls/${number}/ccr/auto_merge`);
         const queued = inQueue(await reader.pages(`repos/${repo}/issues/${number}/timeline`));
-        if (queued) await write.draft(`repos/${repo}/pulls/${number}/ccr/convert_to_draft`);
-        out.push({ number, ok: false, why: queued ? `${moved}; it was queued, so it is now a draft (\`npm run pr:ready -- ${number}\` after the owner's word)` : moved });
+        const stopped = queued ? await write.stop(number) : [];
+        out.push({ number, ok: false, why: queued ? `${moved}; it was queued, so it was stopped: ${stopped.join(' ')} (\`npm run pr:ready -- ${number}\` after the owner's word)` : moved });
         continue;
       }
       out.push({ number, ok: true, why: `armed at ${sha.slice(0, 7)}` });

@@ -85,10 +85,15 @@
      A free-text answer to a question can stop too. A new `merge #N` after a stop approves again.
      The gate refuses a merge the owner stopped, but a PR already armed merges without asking it, so
      the command center runs `node tools/stop-merges.mjs <N…>` in the same turn (owner, 2026-12-06,
-     Workflow 1.0). It turns auto-merge off, and takes a PR waiting in the queue out of it by converting
-     it to a draft: GitHub clears `auto_merge` once it queues a PR, so a bare disarm missed every PR
-     waiting behind the build slots (red team, 2026-12-06). A PR the queue is already building may still
-     land (UNVERIFIED that a draft stops a run in flight); the answer there is `revert #N`. On the owner's
+     Workflow 1.0). It asks GitHub to take a queued PR out of the queue with `dequeuePullRequest`, turns
+     auto-merge off, and converts the PR to a draft as a backup (owner, 2026-12-07, option A on #3868).
+     GitHub clears `auto_merge` once it queues a PR, so a bare disarm missed every PR waiting behind the
+     build slots (red team, 2026-12-06), and a draft alone does not dequeue: the live test drafted #3899
+     7 s after it was queued, and the queue landed it 23 min later. The dequeue is GraphQL, which cloud
+     sessions cannot reach, so there the tool hands it to the Stop merges workflow
+     (`.github/workflows/stop-merges.yml`); the PR stays queued until that run ends.
+     UNVERIFIED until the proof run on #3868: that the workflow's token may dequeue, and that a dequeue
+     stops a PR the queue is already building. If a PR still lands, `revert #N` undoes it. On the owner's
      next merge word, the command center runs `npm run pr:ready -- <N>` for each PR the stop drafted that
      the word covers. A stop does not pause the nightly golden bless (owner, 2026-12-06, on #3867: "No,
      keep it running"), nor the bot PRs that arm themselves (the backlog mirror, the release PR): stop

@@ -1,0 +1,56 @@
+name: Stop merges
+
+# The owner's `stop` takes a queued PR out of the merge queue with GitHub's `dequeuePullRequest`
+# (owner, 2026-12-07, option A on #3868). That mutation is GraphQL, and cloud sessions cannot reach
+# GraphQL, so `node tools/stop-merges.mjs` hands the dequeue here when it is refused. A draft alone does
+# not dequeue: the live test on #3899 drafted it 7 s after it was queued, and the queue landed it.
+#
+# PROOF PATH, removed before #3868's card: until this file is on main, workflow_dispatch cannot run it.
+# A label `stop:dequeue:<N>` on #3868 runs it from #3868's own code, for PR N only.
+on:
+  workflow_dispatch:
+    inputs:
+      prs:
+        description: PR numbers to take out of the merge queue, separated by spaces
+        required: true
+        type: string
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: write # the auto-merge mutations refuse GITHUB_TOKEN without it (disarm-on-push.yml, run 46144617042)
+  pull-requests: write # dequeue, auto-merge off, convert to draft. UNVERIFIED that GITHUB_TOKEN may dequeue: the proof run settles it
+
+# No concurrency group: a stop is safe to run twice, and a group would cancel a pending stop when a third
+# one arrives (checker on the first cut).
+
+jobs:
+  stop:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (startsWith(github.event.label.name, 'stop:dequeue:') &&
+       github.event.pull_request.number == 3868 &&
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/stop-merges.mjs
+            tools/gh-pr-reader.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Take the PRs out of the merge queue
+        shell: bash # -eo pipefail, so a failed stop is not hidden by tee
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PRS: ${{ github.event_name == 'workflow_dispatch' && inputs.prs || github.event.label.name }}
+          REPO: ${{ github.repository }}
+        run: |
+          prs="${PRS#stop:dequeue:}"
+          case "$prs" in *[!0-9\ ]*|'') echo "not PR numbers: $prs"; exit 64;; esac
+          # shellcheck disable=SC2086 # one argument per PR number
+          node tools/stop-merges.mjs $prs --repo "$REPO" | tee -a "$GITHUB_STEP_SUMMARY"
