@@ -19,8 +19,9 @@ source: https://github.com/Laticent/lattice/pull/3934
                          samples (one worker): head 2 of 20 runs, main 0 of 20; earlier batches head 1 of 6 and
                          1 of 3, main 1 of 6, plus one head shot taken under two parallel workers with 4 tiles
                          blank. All counted: head about 4 of 36, main 1 of 28 (Fisher p ≈ 0.38, not a measured
-                         difference). Time from opening the looks panel to every look painted, 10 runs each: head
-                         96-357 ms, main 61-363 ms, the same spread. So steady paint latency is unchanged; the blank
+                         difference). Time from opening the looks panel until five of the six look slots show (the
+                         timer never matched Default), 10 runs each: head 96-357 ms, main 61-363 ms, the same
+                         spread; no timed run reached the blank state. So steady paint latency is unchanged; the blank
                          is a rarer state where a slot goes hidden and waits, up to PENDING_HARD_MS = 6 s
                          (docs/src/components/studio/preview-pool.tsx). Detector and spec: kept in the #3934 PR
                          evidence. Not reproduced on a real phone.
