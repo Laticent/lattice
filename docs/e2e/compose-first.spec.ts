@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { expect, type Locator, type Page, test } from '@playwright/test';
-import { CHROME, isPhone, openInspector, openSection, persistedSource, waitForStudioPaint } from './studio-fixture';
+import { CHROME, expectNotice, isPhone, noNotice, noticeTexts, openInspector, openSection, persistedSource, waitForStudioPaint } from './studio-fixture';
 
 // COMPOSE FIRST (engineering/decisions/2026-11-10-compose-first.md). The rest of the suite stores Source
 // before it opens the Studio (`gotoStudio` in studio-fixture.ts), because its editor helpers type Markdown.
@@ -118,12 +118,12 @@ test('@crosswidth @gecko @webkit-tablet typing in Compose while Fix all runs kee
 		getSelection()?.addRange(r);
 	});
 	await page.keyboard.type(' TYPED');
-	await expect(page.getByText(STALE)).toBeVisible({ timeout: 60_000 });
+	await expectNotice(page, STALE, { timeout: 60_000 });
 	await expect.poll(() => storedCompose(page)).toContain('TYPED');
 	const src = await storedCompose(page);
 	expect(src).toContain('**Bet 0.**');
 	expect(src).toContain('**Bet 499.**');
-	await expect(page.getByText(/^Fixed \d+ issue/)).toHaveCount(0);
+	expect(await noNotice(page, /^Fixed \d+ issue/)).toBe(true);
 });
 
 test('@crosswidth @gecko @webkit-tablet a second Fix all press in Compose while one runs starts nothing', async ({ page }) => {
@@ -137,9 +137,7 @@ test('@crosswidth @gecko @webkit-tablet a second Fix all press in Compose while 
 	// The run's own words, read rather than hard-coded: the count is whatever lint-core finds on LONG, and it grows as
 	// rules land (500 when this test was written; 502 fixed and 1 refused once #3429's legacy-directive-comment began
 	// flagging LONG's `<!-- _class: -->` line). What this test owns is that ONE run speaks, not how many fixes it makes.
-	const notice = page.getByText(/^Fixed \d+ issues/);
-	await expect(notice).toBeVisible({ timeout: 60_000 });
-	const words = (await notice.textContent()) ?? '';
+	const { message: words } = await expectNotice(page, /^Fixed \d+ issues/, { timeout: 60_000 });
 	await expect.poll(() => storedCompose(page)).not.toContain('**Bet 0.**');
 	// An absence needs the work it would come from to have had its turn: a second run started with the first shares the
 	// page with it pass by pass and ends a few passes after it, inside 150 painted frames (a whole run paints at least
@@ -152,11 +150,8 @@ test('@crosswidth @gecko @webkit-tablet a second Fix all press in Compose while 
 				requestAnimationFrame(tick);
 			}),
 	);
-	// One run, one notice: the status pill is rewritten in place (lib/notify.ts), so a second run would replace the
-	// first run's words with its own.
-	await expect(notice).toHaveCount(1);
-	await expect(notice).toHaveText(words);
-	await expect(page.getByText(STALE)).toHaveCount(0);
+	// One run, one notice: a second run would raise its own words after the first run's.
+	expect((await noticeTexts(page)).filter((t) => /^Fixed \d+ issue|^The deck changed while Fix all/.test(t))).toEqual([words]);
 });
 
 // The Compose pass skips text it has already linted. Whatever set the count meanwhile (the Markdown editor's pass and its

@@ -1,7 +1,7 @@
 import type { BrowserContext } from '@playwright/test';
 import { fakeKey } from '../src/test/fake-key';
 import { fakeKokoroModule, unblockKokoroWorker } from './fake-kokoro';
-import { expect, gotoStudio, isPhone, openChatAtWidth, setEditorContent, test } from './studio-fixture';
+import { expect, expectNotice, gotoStudio, isPhone, openChatAtWidth, setEditorContent, test } from './studio-fixture';
 
 // THE MODEL SPINE on the real Studio (engineering/decisions/2026-11-07-studio-model-spine.md).
 //
@@ -444,7 +444,7 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko saving a Gemini key fills 
 	// The chat model was not set, so the key fills it, and the Studio says so.
 	await expect(ws.chat).toContainText('Gemini · your own key');
 	await expect(ws.chat.getByTestId('chat-model-card-state')).toHaveText('Ready');
-	await expect(page.getByText(/Nothing was set, so chat \(and Image reader\) now run on your Gemini key/)).toBeVisible();
+	await expectNotice(page, /Nothing was set, so chat \(and Image reader\) now run on your Gemini key/);
 	// The voice WAS set (on OpenRouter, with no key): connecting never moves a set selection.
 	expect(await stored(page, 'lattice-studio-voice-selection')).toMatchObject({ source: 'cloud', provider: 'openrouter', voice: 'af_bella' });
 	await expect(ws.voice).toContainText('Add a key or choose on-device');
