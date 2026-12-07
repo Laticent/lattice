@@ -409,7 +409,7 @@ describe('the gate for a plugin’s one script', () => {
   const plugin = (over = {}, manifest = {}) => ({
     type: 'plugin',
     name: 'gantt-plugin',
-    manifest: { name: 'gantt-plugin', type: 'plugin', contributes: { fences: { gantt: { body: 'text' } }, styles: true }, ...manifest },
+    manifest: { name: 'gantt-plugin', type: 'plugin', api: 1, contributes: { fences: { gantt: { body: 'text' } }, styles: true }, ...manifest },
     roles: { 'render.js': 'gantt-plugin.render.js' },
     files: { 'gantt-plugin.render.js': code },
     ...over,
@@ -471,7 +471,10 @@ describe('the gate for a plugin’s one script', () => {
     assert.match(refusePluginCode(plugin({}, { payload: { vendored: 'x' } })), /declares payload/);
     assert.match(refusePluginCode(plugin({}, { vendor: [] })), /declares vendor/);
     assert.equal(refusePluginCode(plugin({}, { render: { parity: 'equivalent', degradesTo: 'source' } })), null, 'a render block with no exec is fine');
-    assert.equal(refusePluginCode(plugin({}, { render: { parity: 'equivalent', degradesTo: 'source', exec: {} } })), null, 'an empty exec runs nothing');
+    assert.match(refusePluginCode(plugin({}, { render: { parity: 'equivalent', degradesTo: 'source', exec: {} } })), /declares render\.exec, which only a plugin in this repository may hold/, 'an empty exec is still a reserved field (LPM-1.0 §2)');
+    assert.match(refusePluginCode(plugin({}, { render: 'equivalent' })), /its render is not an object/);
+    assert.match(refusePluginCode(plugin({}, { render: ['parity'] })), /its render is not an object/);
+    assert.match(refusePluginCode(plugin({}, { api: undefined })), /declares no api/);
   });
 
   test('refuses a renderer holding a lone surrogate: two files could share a consent digest in a browser', () => {
