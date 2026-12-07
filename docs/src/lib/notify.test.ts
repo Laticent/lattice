@@ -235,8 +235,18 @@ describe('notify — the tone picks the raiser, and so the icon', () => {
 		notify('Could not save.', { tone: 'error' });
 		notifyAction('Pagination off', { label: 'Undo', onClick: () => {} });
 		notifyAction('Restore failed', { label: 'Retry', onClick: () => {}, tone: 'error' });
-		notifySticky("Couldn't save a deck to this browser.", { label: 'OK', onClick: () => {}, tone: 'error' });
+		notifySticky("Couldn't save a deck to this browser.", { tone: 'error' });
 		expect(raisers).toEqual(['info', 'error', 'info', 'error', 'error']);
+	});
+
+	it('only a sticky carries the close X, and a sticky without a label carries no button', () => {
+		notify('Saved.');
+		notifyAction('Pagination off', { label: 'Undo', onClick: () => {} });
+		notifySticky("Couldn't save a deck to this browser.", { tone: 'error' });
+		notifySticky('This page is out of date.', { label: 'Reload', onClick: () => {} });
+		expect([0, 1, 2, 3].map((i) => opts(i).closeButton)).toEqual([false, false, true, true]);
+		expect(opts(2).action).toBeUndefined();
+		expect((opts(3).action as { label: string }).label).toBe('Reload');
 	});
 
 	it('an error rewritten in place by a plain notice goes back to the info mark', () => {

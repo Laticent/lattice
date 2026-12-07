@@ -21,7 +21,7 @@ import { Toaster as Sonner, type ToasterProps } from "sonner"
 //      so a toast is light in light mode and dark in dark, in every palette (no hex: tokens only, HARD RULES #3/#11).
 //      It used to be the dark `--bg-inverse` capsule in both modes, which the owner read as a pill, not a toast
 //      (2026-12-07). The card is the familiar shape: a small rectangle with 8px corners, an icon, one line, an
-//      optional action and a close button.
+//      optional action, and a close button on a sticky only (6).
 //   3. STACK DEPTH — the base ships Sonner's default of three visible toasts, as a
 //      STACK. `lib/notify.ts` makes the same number a per-kind ceiling instead.
 //
@@ -86,7 +86,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
       position={phone ? "top-center" : "bottom-right"} // (5)
       // A phone's toast stands below the notch or Dynamic Island in a home-screen install (`viewport-fit=cover`).
       mobileOffset={{ top: "calc(16px + env(safe-area-inset-top, 0px))" }}
-      closeButton
+      // (6) NO TOASTER-WIDE CLOSE X. lib/notify.ts asks for one on a sticky only: a notice that leaves on its own needs
+      // no X beside it (Esc and a swipe still close it), and a sticky's X replaces the no-op "OK" it used to carry.
       // (3) THE STACK IS CAPPED AT ONE PILL PER KIND. Sonner's default is 3
       // (`VISIBLE_TOASTS_AMOUNT`, dist/index.mjs:411) and that three is a STACK — three
       // arbitrary messages, which is what a pile-up looks like. This three is not:
@@ -111,18 +112,21 @@ const Toaster = ({ ...props }: ToasterProps) => {
       // it is at most three lines, and the common case is still one.
       expand
       icons={{
-        success: <CircleCheckIcon className="size-4" />,
-        info: <InfoIcon className="size-4" />,
-        warning: <TriangleAlertIcon className="size-4" />,
-        error: <OctagonXIcon className="size-4" />,
-        loading: <Loader2Icon className="size-4 animate-spin" />,
+        success: <CircleCheckIcon className="size-5" />,
+        info: <InfoIcon className="size-5" />,
+        warning: <TriangleAlertIcon className="size-5" />,
+        error: <OctagonXIcon className="size-5" />,
+        loading: <Loader2Icon className="size-5 animate-spin" />,
       }}
       style={
         {
           // (2) the theme's surface, via the CSS vars Sonner reads for a default toast.
-          "--normal-bg": "var(--bg)",
+          // (7) THE CARD STANDS OFF THE PAGE. Its edge is the full `--border`, 3:1 or more against the page in every
+          // palette (WCAG 1.4.11; the 45% edge it had measured 1.57:1). In dark mode the card is raised one step, to
+          // `--bg-alt`, where a shadow alone barely shows; in light mode the shadow does that job.
+          "--normal-bg": mode === "dark" ? "var(--bg-alt)" : "var(--bg)",
           "--normal-text": "var(--text-heading)",
-          "--normal-border": "color-mix(in srgb, var(--border) 45%, transparent)",
+          "--normal-border": "var(--border)",
           "--border-radius": "8px",
           // (3) Tappable over a modal. A Radix dialog sets `pointer-events: none` on <body>
           // while it is open, and the toaster lives in <body>, so a toast's button showed
@@ -136,14 +140,16 @@ const Toaster = ({ ...props }: ToasterProps) => {
           // The card. `!` on each, because Sonner ships its own UNLAYERED `[data-sonner-toast]` rules and an
           // unlayered rule beats a layered Tailwind utility whatever its specificity (HARD RULE #26, and #1584's
           // invisible button label): written without `!` the class lands on the element and silently loses.
-          toast: "group/toast !gap-2 !px-3.5 !py-3 !text-[13px] !shadow-[0_6px_20px_color-mix(in_srgb,var(--text-heading)_14%,transparent)]",
+          toast: "group/toast !gap-2.5 !px-3.5 !py-3 !text-[13px] !shadow-[0_6px_20px_color-mix(in_srgb,var(--text-heading)_14%,transparent)]",
           title: "!font-medium !leading-snug",
           // Sonner paints the description a hardcoded `#3f3f3f` (`#e8e8e8` under its dark theme); the theme's muted
           // ink reads on `--bg` in every palette. `whitespace-pre-line` keeps a multi-line description's lines:
           // Sonner renders it as a bare text node.
           description: "!text-[var(--text-muted)] whitespace-pre-line",
-          // One tone per kind of news: the info mark for an event, the fail ink for an error.
-          icon: "text-[var(--info)] group-data-[type=error]/toast:text-[var(--fail)]",
+          // One tone per kind of news: the info mark for an event, the fail ink for an error. A 20px mark on a 28px square
+          // washed in its own tone, so it reads as a mark, not a speck (owner, 2026-12-07). Sonner sizes the slot 16px
+          // with negative margins: both overridden (`!`, as above).
+          icon: "!size-7 !m-0 !justify-center !rounded-md text-[var(--info)] bg-[color-mix(in_srgb,var(--info)_14%,transparent)] group-data-[type=error]/toast:text-[var(--fail)] group-data-[type=error]/toast:bg-[color-mix(in_srgb,var(--fail)_14%,transparent)] [&_svg]:!m-0",
           // The one-tap affordance (Undo, Reload): the theme's accent, the size of a small button.
           actionButton:
             "!bg-[var(--accent)] hover:!opacity-90 !text-[var(--on-accent)] !rounded-md !px-2.5 !h-7 !text-[12px] !font-semibold transition-opacity",

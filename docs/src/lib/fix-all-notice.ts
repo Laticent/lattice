@@ -58,11 +58,11 @@ export function announceFixAll(r: FixAllResult | null, notify: (message: string,
 /**
  * The same notice, raised by `lib/notify.ts`'s NOTIFY_ACTION_EVENT by its string, for the Playground's
  * lazily loaded editor: importing `notify` from a lazy chunk splits it into a first-paint chunk of its
- * own (the comment on NOTIFY_ACTION_EVENT has the measurement). An action notice carries an OK button.
+ * own (the comment on NOTIFY_ACTION_EVENT has the measurement). With no label the listener raises a status notice: no button, no X.
  */
 export function announceFixAllByEvent(r: FixAllResult): void {
 	const n = fixAllNotice(r);
 	if (!n || typeof window === 'undefined') return;
-	const opts = { label: 'OK', onClick: () => {}, ...(n.description ? { description: n.description, duration: REFUSAL_DURATION } : r.stale ? { duration: REFUSAL_DURATION } : {}) };
+	const opts = { ...(n.description ? { description: n.description, duration: REFUSAL_DURATION } : r.stale ? { duration: REFUSAL_DURATION } : {}) };
 	window.dispatchEvent(new CustomEvent('lattice:notify-action', { cancelable: true, detail: { message: n.message, opts } }));
 }

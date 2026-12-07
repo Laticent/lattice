@@ -2497,7 +2497,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// here once, on the restored data, until the user dismisses it (workspace-backup-meta.ts).
 	React.useEffect(() => {
 		const report = takeRestoreReport();
-		if (report) notifySticky(`${report.done} Some items were not restored.`, { tone: 'error', description: report.notRestored, label: 'OK', onClick: () => {} });
+		if (report) notifySticky(`${report.done} Some items were not restored.`, { tone: 'error', description: report.notRestored });
 	}, []);
 
 	const decksClearedRef = React.useRef(false);
@@ -6245,8 +6245,6 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				readShown = true;
 				notifySticky("Couldn't read this deck's version history.", { tone: 'error',
 					description: 'Version history may look shorter than it is. Your saved versions are not deleted; reload to try again.',
-					label: 'OK',
-					onClick: () => {},
 				});
 				return;
 			}
@@ -6256,8 +6254,6 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			const full = error instanceof DOMException && error.name === 'QuotaExceededError';
 			notifySticky(full ? "Couldn't save this version: this browser's storage is full." : "Couldn't save this version to this browser.", { tone: 'error',
 				description: 'It stays in Version history until you reload. Free space in Workspace → Privacy & Data, then save again.',
-				label: 'OK',
-				onClick: () => {},
 			});
 		});
 	}, []);
@@ -6304,8 +6300,6 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			// not only the editor's.
 			notifySticky(full ? "Couldn't save a deck: this browser's storage is full." : "Couldn't save a deck to this browser.", { tone: 'error',
 				description: 'Changes that were not saved are lost if you close or reload this tab. Free space in Workspace → Privacy & Data; your next edit saves again.',
-				label: 'OK',
-				onClick: () => {},
 			});
 		});
 	}, []);

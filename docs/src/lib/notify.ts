@@ -89,7 +89,7 @@ import { toast } from 'sonner';
 //     before every unit test. The e2e suite cannot reach `globalThis` before boot from one place, so it seeds
 //     `localStorage['lattice-notices'] = 'record'` in the config's storage pin, and the first read below turns that
 //     into the log. Production sets neither, and nothing below runs for it.
-//   · An entry keeps its action labels, and its `press()` runs the action, so a test still drives Undo. One entry per
+//   · An entry keeps its button labels (a sticky's close X is "Close"), and `press(label)` presses one, so a test still drives Undo. One entry per
 //     kind is OPEN at a time, as one pill per kind is on screen: a raise closes the open entry of its kind, a dismiss
 //     closes the one it names, and a press closes its own. The test helpers refuse to press a closed entry, as a gone
 //     pill has no button. There is no dwell: time never closes an entry, so a test never races one. The cost: what
@@ -105,14 +105,14 @@ export type NoticeRecord = {
 	kind: keyof typeof NOTICE_ID_PREFIX;
 	message: string;
 	description?: string;
-	/** The button labels the pill would carry ("Undo"). */
+	/** The button labels the pill would carry ("Undo"), and "Close" for a sticky's close X. */
 	actions: string[];
 	/** `Date.now()` at the raise. */
 	time: number;
 	/** False once a later raise of its kind replaced it, it was dismissed, or its action was pressed. */
 	open: boolean;
-	/** Runs the action, as a click on its button would. Not enumerable, so the entry stays plain data. */
-	press?: () => void;
+	/** Presses the named button, as a click on it would. Not enumerable, so the entry stays plain data. */
+	press?: (label: string) => void;
 };
 
 /** The storage value that turns record mode on for a page (the e2e suite's switch). */
@@ -186,6 +186,10 @@ export type ActionOptions = NotifyOptions & {
 	label: string;
 	onClick: () => void;
 };
+
+/** A sticky's button is optional: its close X is always there (it never leaves on its own), so it carries a button
+ *  only when the button DOES something ("Reload"), never a no-op "OK" beside the X (owner, 2026-12-07). */
+export type StickyOptions = NotifyOptions & { label?: string; onClick?: () => void };
 
 /** What `notifyAction` / `notifySticky` hand back, for a caller that needs to retire
  *  its own notice early (the Studio's Undo withdraws when the source moves under it). */
@@ -303,12 +307,16 @@ function recordSlot(log: NoticeRecord[], kind: keyof typeof NOTICE_ID_PREFIX, me
 	slot.live = true;
 	slot.raise++;
 	const id = slot.id;
-	const action = wire?.(() => {
+	const done = () => {
 		closeRecord(id);
 		if (slot.id === id) slot.live = false;
-	}).action as { label: string; onClick: () => void } | undefined;
-	const entry: NoticeRecord = { id, kind, message, description: fields.description as string | undefined, actions: action ? [action.label] : [], time: Date.now(), open: true };
-	if (action) Object.defineProperty(entry, 'press', { value: action.onClick });
+	};
+	const action = wire?.(done).action as { label: string; onClick: () => void } | undefined;
+	const actions = action ? [action.label] : [];
+	// The close X is a button too (a sticky's), recorded as "Close".
+	if (fields.closeButton) actions.push('Close');
+	const entry: NoticeRecord = { id, kind, message, description: fields.description as string | undefined, actions, time: Date.now(), open: true };
+	Object.defineProperty(entry, 'press', { value: (label: string) => (label === 'Close' ? done() : action?.onClick()) });
 	log.push(entry);
 	return id;
 }
@@ -328,6 +336,8 @@ export function notify(message: string, opts: NotifyOptions = {}): void {
 		// button surviving onto a message with nothing to undo.
 		description: opts.description,
 		action: undefined,
+		// No close X: a status line leaves on its own (Esc and a swipe still close it). Passed every time (trap 1).
+		closeButton: false,
 		// Unconditional, like the two above (trap 1): an omitted key would inherit the previous
 		// message's place, so a Share failure at the top would drag the next plain notice there.
 		position: opts.position,
@@ -352,7 +362,8 @@ export function notifyAction(message: string, opts: ActionOptions): NoticeHandle
 	return raiseSlot(
 		'action',
 		message,
-		{ duration: opts.duration ?? ACTION_DURATION, description: opts.description, type: toastType(opts) },
+		// No close X: an action notice leaves on its own, and its one button is the reason it is up.
+		{ duration: opts.duration ?? ACTION_DURATION, description: opts.description, type: toastType(opts), closeButton: false },
 		(closed) => ({
 			action: {
 				label: opts.label,
@@ -380,7 +391,9 @@ if (typeof window !== 'undefined') {
 		const d = (e as CustomEvent<{ message?: string; opts?: ActionOptions }>).detail;
 		if (!d?.message || !d.opts) return;
 		e.preventDefault();
-		(d as { handle?: NoticeHandle }).handle = notifyAction(d.message, d.opts);
+		// No label: a plain status notice with its own dwell (fix-all's report), no button.
+		if (!d.opts.label) notify(d.message, d.opts);
+		else (d as { handle?: NoticeHandle }).handle = notifyAction(d.message, d.opts);
 	});
 	// Its pair: retire a notice raised that way, by the handle the listener wrote back.
 	window.addEventListener(NOTIFY_DISMISS_EVENT, (e) => {
@@ -394,20 +407,27 @@ if (typeof window !== 'undefined') {
  * Today: the page is out of date because the site was rebuilt while this tab sat
  * open. Never expires — so use it only where waiting is the correct behavior.
  */
-export function notifySticky(message: string, opts: ActionOptions): NoticeHandle {
+export function notifySticky(message: string, opts: StickyOptions): NoticeHandle {
+	const { label, onClick } = opts;
 	return raiseSlot(
 		'sticky',
 		message,
-		{ duration: Number.POSITIVE_INFINITY, description: opts.description, type: toastType(opts) },
-		// Same unreported close path as `notifyAction` — see its docblock.
+		// The close X: a sticky never leaves on its own, so the reader needs a way to put it away. Only here (the
+		// Toaster sets no `closeButton`): on a notice that leaves by itself the X is clutter.
+		{ duration: Number.POSITIVE_INFINITY, description: opts.description, type: toastType(opts), closeButton: true },
+		// Same unreported close path as `notifyAction` — see its docblock. No button without a label: `action:
+		// undefined` is passed, not omitted (trap 1), so a rewrite never inherits the last one's button.
 		(closed) => ({
-			action: {
-				label: opts.label,
-				onClick: () => {
-					opts.onClick();
-					closed();
-				},
-			},
+			action:
+				label && onClick
+					? {
+							label,
+							onClick: () => {
+								onClick();
+								closed();
+							},
+						}
+					: undefined,
 		}),
 	);
 }
