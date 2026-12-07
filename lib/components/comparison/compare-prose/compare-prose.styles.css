@@ -340,11 +340,12 @@ section.compare-prose.axis:not(:has(.compare-prose-inner)) > .cell-stage > :is(u
   row-gap: calc(var(--sp-xs) * var(--_axis-air));
   justify-items: center;
   text-wrap: pretty;   /* no one-word last line */
-  padding: calc(var(--sp-sm) * (1 + var(--_axis-air) / 2)) var(--sp-sm);
+  padding: calc(var(--sp-xs) * (1 + var(--_axis-air) * 2)) var(--sp-sm);
 }
 /* Numerals are GENERATED from the ordered list (`1. Own the verb`), never typed; upper-roman
  * because the pair is two facets of one idea (I / II), where arabic would read as sequence.
- * --fs-h2 sits a tier over the --fs-h3 title. */
+ * --fs-h2 sits a tier over the --fs-h3 title, with its own air below so the numeral stands apart
+ * from the title even at hall, where the row gap is 0. */
 section.compare-prose.axis:not(:has(.compare-prose-inner)) > .cell-stage > ol {
   counter-reset: axis-facet var(--lat-split-offset, 0);
 }
@@ -353,6 +354,7 @@ section.compare-prose.axis:not(:has(.compare-prose-inner)) > .cell-stage > :is(u
   content: counter(axis-facet, upper-roman);
   font: 700 var(--fs-h2) / 1 var(--font-display);
   color: var(--accent);
+  padding-block-end: var(--sp-xs);
 }
 section.compare-prose.axis:not(:has(.compare-prose-inner)) > .cell-stage > :is(ul, ol) > li > .lat-label {
   font-size: var(--fs-h3);
