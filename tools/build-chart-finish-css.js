@@ -903,6 +903,8 @@ function build({ mergeGuards = true } = {}) {
       w(supports([
         rule(name, ':is(.roadmap thead th:not(:first-child), .roadmap td:first-child, .roadmap .horizon-card)', [
           `--phase-accent: ${ONE}`,
+          // The pills fill from --phase-fill (the chart's categorical solid), so the one hue re-points it too.
+          `--phase-fill: ${ONE}`,
           `--phase-ink: ${ONE_INK}`,
         ]),
         rule(name, pill, [`--lat-pill-ink: ${inkOn(ONE)}`]),

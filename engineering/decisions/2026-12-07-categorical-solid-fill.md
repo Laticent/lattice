@@ -56,6 +56,8 @@ dark `-edge` value, then each was looked at.
 Every solid categorical fill paints `--cat-N` with `--on-cat` ink, in both modes: the pair a chart bar or
 slice of category N paints. No new token; no theme declares anything new.
 
+- **`decision`'s bottom accent line** reads the same token, so it moves from the mark to `--cat-N` with the
+  tag: a 3px rule, which the theme gate holds at 3:1 off the slide.
 - **One categorical solid in the system.** A `decision` tag and the bar of the same category are the same color
   on both canvases.
 - **Contrast is already gated** by the theme gate (`test/unit/palette/theme-gate.test.js`, THEME-1.0 §4.3):
@@ -95,6 +97,12 @@ defects, the first two older than this change:
   `--*-fill` / `--*-bg` variable, straight from `--cat-N-edge`; holds the Mermaid xychart map and the radar's
   areas, outlines and swatches to `--cat-N`, and the radar grid off categorical fills; requires a
   `--print-cat-N` twin for each slot. Proven to fail on the pre-fix `list-steps` rules.
+- The scan sees a fill only where it is written from the mark. `decision` and `roadmap` fill through a
+  component token (`--decision-accent-deep`, `--phase-fill`), so the same file reads each cycle by name:
+  decision's tags and roadmap's pills hold `--cat-N`, proven to fail on main's rules.
+- A finish that re-points `--phase-accent` must re-point `--phase-fill` too. `chart-finish-tone` draws a
+  roadmap in one hue; without it the pills kept their categorical colors beside one-hue lanes (the
+  independent checker found it; `tools/build-chart-finish-css.js` now sets both).
 - `test/unit/palette/diagram-ink-contrast.test.js` judges the xychart value label against every plot series it
   can land on, read from the joined palette, instead of `cScale0` standing in for the first series.
 

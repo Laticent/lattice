@@ -114,3 +114,54 @@ test('the failing arm: a band filled from the bare mark is caught, a border in i
     + '.d { background: var(--cat-5); }\n';
   assert.deepEqual(fillsFromMark(css), [{ prop: 'background', line: 2 }, { prop: '--card-tag-fill', line: 3 }]);
 });
+
+// The scan above sees a fill only where it is WRITTEN from the mark. `decision` and `roadmap` fill
+// through a component token (`--decision-accent-deep`, `--phase-fill`), so the owner's own slide
+// passed it on main. These read the cycle that feeds each fill.
+
+/** Each slot's value for a token across nth-child cycle rules: {N: 'var(--cat-N…)'}. */
+function cycleValues(css, token) {
+  const out = {};
+  const text = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const m of text.matchAll(/nth-child\((8n(?:\+(\d))?)\)[^{]*\{([^}]*)\}/g)) {
+    const slot = m[2] ? Number(m[2]) : 8;
+    const v = m[3].match(new RegExp(`${token}\\s*:\\s*([^;]+)`));
+    if (v) out[slot] = v[1].trim();
+  }
+  return out;
+}
+
+const CHART_SOLIDS = Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((n) => [n, `var(--cat-${n})`]));
+
+test('decision tags fill from the chart solid through their cycle (the owner\'s slide)', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'lib/components/comparison/decision/decision.styles.css'), 'utf8');
+  assert.deepEqual(cycleValues(css, '--decision-accent-deep'), CHART_SOLIDS);
+  assert.match(css, /--card-tag-fill:\s*var\(--decision-accent-deep/, 'the tag fills from the cycle');
+  assert.match(css, /--card-tag-ink:\s*var\(--on-cat\)/, 'with the chart ink');
+});
+
+test('roadmap pills fill from the chart solid, in the table and on horizon cards', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'lib/plugins/chart-family/kinds/roadmap/roadmap.styles.css'), 'utf8');
+  // The lane cycle (tbody rows); the header cycle runs one column over, past the label column.
+  const lanes = css.split('\n').filter((l) => l.includes('tbody tr:nth-child')).join('\n');
+  assert.deepEqual(cycleValues(lanes, '--phase-fill'), CHART_SOLIDS);
+  const js = fs.readFileSync(path.join(ROOT, 'lib/plugins/chart-family/kinds/roadmap/roadmap.transform.js'), 'utf8');
+  assert.match(js, /const solid = `var\(--cat-\$\{/, 'a horizon card\'s pill reads --cat-N');
+  assert.match(js, /--phase-fill:\$\{solid\}/, 'and the card carries it');
+});
+
+test('a finish that re-points --phase-accent re-points the pill fill with it', () => {
+  // chart-finish-tone draws a roadmap in one hue by setting --phase-accent; a pill reading --phase-fill
+  // kept its categorical color under it (blue, orange, green beside one-hue lanes) until tone set both.
+  const css = fs.readFileSync(path.join(ROOT, 'lib/plugins/chart-family/chart-family.styles.generated.css'), 'utf8');
+  const blocks = [...css.matchAll(/\{([^{}]*--phase-accent\s*:[^{}]*)\}/g)].map((m) => m[1]);
+  assert.ok(blocks.length > 0, 'a finish sets --phase-accent');
+  const miss = blocks.filter((b) => !/--phase-fill\s*:/.test(b));
+  assert.deepEqual(miss, [], 'every --phase-accent re-point sets --phase-fill too');
+});
+
+test('the failing arm: a cycle on the bare mark is caught', () => {
+  const pre = 'li:nth-child(8n+1) { --decision-accent-deep:var(--cat-1-edge); }\nli:nth-child(8n) { --decision-accent-deep:var(--cat-8-edge); }';
+  assert.notDeepEqual(cycleValues(pre, '--decision-accent-deep'), CHART_SOLIDS);
+  assert.deepEqual(cycleValues(pre, '--decision-accent-deep'), { 1: 'var(--cat-1-edge)', 8: 'var(--cat-8-edge)' });
+});
