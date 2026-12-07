@@ -142,10 +142,11 @@ async function main() {
 
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'chart-sep-'));
   const html = path.join(tmp, 'deck.html');
+  // LATTICE_CSS_TRIM=off: this measures the export, so it renders the full sheet (tools/audit-reading-size.js render() has the why).
   execFileSync(
     process.execPath,
     [path.join(REPO, 'dist/lattice.js'), args.deck, html, args.theme],
-    { stdio: ['ignore', 'ignore', 'inherit'] },
+    { stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, LATTICE_CSS_TRIM: 'off' } },
   );
 
   const puppeteer = require('puppeteer');
