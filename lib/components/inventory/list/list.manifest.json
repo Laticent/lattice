@@ -214,8 +214,8 @@
   },
   "commonMistakes": [
     {
-      "mistake": "Combining `lettered`/`roman`/`bullet` with `takeaway` or a `-` list, or adding `numbered` to number a `-` list, expecting the counter to change.",
-      "fix": "`lettered`/`roman`/`bullet` only compose with `principles` over a `1.` list (they swap ITS counter format; a `-` list draws a dot whatever the format). `numbered` was retired from `list` in W2: the `1.` marker numbers the rows in every register, so write `1.` instead. `lattice lint` warns on each (`variant-inert` without `principles`, `list-modifier-inert` over a `-` list or on `numbered`)."
+      "mistake": "Combining `lettered`/`roman`/`bullet` with `takeaway`, or adding `numbered` to number a `-` list, expecting the counter to change.",
+      "fix": "`lettered`/`roman`/`bullet` only compose with `principles` (they swap ITS counter format). `numbered` was retired from `list` in W2: the `1.` marker numbers the rows in every register, so write `1.` instead. `lattice lint` warns on each (`variant-inert` without `principles`, `list-modifier-inert` on `numbered`)."
     },
     {
       "mistake": "Picking `ol` or `ul` arbitrarily under the default/`takeaway` look, without regard to whether order matters.",

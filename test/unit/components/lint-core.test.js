@@ -2875,16 +2875,6 @@ describe('lint-core: list-modifier-inert', () => {
     assert.deepEqual(li('list takeaway roman', UL), []);
   });
 
-  test('a counter format over a `-` principles list names the dot it draws (the add-slide census, 2026-12-07)', () => {
-    const [f, ...rest] = li('list principles roman', UL);
-    assert.equal(rest.length, 0);
-    assert.equal(f.classToken, 'roman');
-    assert.match(f.fix, /Write the items as `1\.` to show the numerals/);
-    assert.equal(li('list principles lettered', UL)[0].classToken, 'lettered');
-    assert.match(li('list principles bullet', UL)[0].fix, /^Drop `bullet`/);
-    assert.deepEqual(li('list principles roman', OL), []);
-  });
-
   test('the marker arms retired with their defects: principles over `-`, takeaway over `1.`', () => {
     assert.deepEqual(li('list principles', UL), []);
     assert.deepEqual(li('list takeaway', OL), []);

@@ -42,7 +42,7 @@ Under a variant, a slot changes shape:
 
 ### Common mistakes
 
-- **Combining `lettered`/`roman`/`bullet` with `takeaway` or a `-` list, or adding `numbered` to number a `-` list, expecting the counter to change.** `lettered`/`roman`/`bullet` only compose with `principles` over a `1.` list (they swap ITS counter format; a `-` list draws a dot whatever the format). `numbered` was retired from `list` in W2: the `1.` marker numbers the rows in every register, so write `1.` instead. `lattice lint` warns on each (`variant-inert` without `principles`, `list-modifier-inert` over a `-` list or on `numbered`).
+- **Combining `lettered`/`roman`/`bullet` with `takeaway`, or adding `numbered` to number a `-` list, expecting the counter to change.** `lettered`/`roman`/`bullet` only compose with `principles` (they swap ITS counter format). `numbered` was retired from `list` in W2: the `1.` marker numbers the rows in every register, so write `1.` instead. `lattice lint` warns on each (`variant-inert` without `principles`, `list-modifier-inert` on `numbered`).
 - **Picking `ol` or `ul` arbitrarily under the default/`takeaway` look, without regard to whether order matters.** In every register the list type is a real authoring signal: `1.` renders a leading number column implying sequence, and `-` doesn't (a dot under `principles`). Use `1.` only when the sequence is load-bearing.
 
 ## When to use
