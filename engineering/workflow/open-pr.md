@@ -14,8 +14,10 @@ starts, so each label buys one build. So:
   `GITHUB_TOKEN` triggers nothing, so a workflow cannot do this for you. **Labeling the moment `git push`
   returns is fine**: a label that reaches GitHub before the push does starts a run on the PREVIOUS head,
   but the push's own run then carries the label, so it builds the new head and cancels the stale run
-  (`ci.yml` counts a push that carries `ci:run` as a build; #3659, #3916, #3926). A label already on the
-  PR raises no event; remove it and add it again.
+  (`ci.yml` counts a push that carries `ci:run` as a build; #3659, #3916, #3926). **Never label before
+  you push**: the labeled run spends the label about 25 seconds after it starts, and a push that lands
+  after that carries no label and builds nothing (seen on #3932, 2026-12-07: the pre-push hook ran 54
+  seconds past the label). A label already on the PR raises no event; remove it and add it again.
 - **Mark the PR ready when the first batch is done** (`npm run pr:ready`, below): that is a signal too.
 - **A push to a ready PR turns its `ci` check red** with "head not built: add the ci:run label". That
   is deliberate: GitHub counts a skipped required check as passing, so an unbuilt head must carry a
