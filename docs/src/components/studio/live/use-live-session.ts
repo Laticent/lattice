@@ -23,20 +23,25 @@ declare const __LATTICE_E2E_HOOKS__: boolean | undefined;
 const E2E_HOOKS = typeof __LATTICE_E2E_HOOKS__ !== 'undefined' && __LATTICE_E2E_HOOKS__;
 
 /**
- * TEST-ONLY (e2e builds): while a page sets `window.__latticeLiveFeedHold` to an array, each render's feed to the controller
- * is queued there instead of run, and `window.__latticeLiveFeedRelease()` runs the queue in order. That forces the race
- * filo-live.spec.ts needs and a loaded machine only sometimes gives: a render committed before a guest's bind, whose
- * effect reaches the controller after it.
+ * TEST-ONLY (e2e builds): while a page sets `window.__latticeLiveFeedHold`, each render's feed to the controller waits until
+ * the next render's feed arrives, which runs it first, as React runs a commit's pending effects before its next commit; and
+ * `window.__latticeLiveFeedRelease()` runs the last one. So at any moment one feed is outstanding, as in React, but always:
+ * the one pending when a guest's bind lands reaches the controller after it, the race filo-live.spec.ts forces and a
+ * loaded machine only sometimes gives. `__latticeLiveFeedHeld` counts the feeds held.
  */
 function holdFeed(ctl: LiveController, d: LiveDeps): boolean {
-	const w = window as unknown as { __latticeLiveFeedHold?: Array<() => void>; __latticeLiveFeedRelease?: () => void };
-	const hold = w.__latticeLiveFeedHold;
-	if (!Array.isArray(hold)) return false;
-	hold.push(() => ctl.update(d));
+	const w = window as unknown as { __latticeLiveFeedHold?: boolean; __latticeLiveFeedPending?: () => void; __latticeLiveFeedHeld?: number; __latticeLiveFeedRelease?: () => void };
+	if (!w.__latticeLiveFeedHold) return false;
+	const earlier = w.__latticeLiveFeedPending;
+	w.__latticeLiveFeedPending = () => ctl.update(d);
+	w.__latticeLiveFeedHeld = (w.__latticeLiveFeedHeld ?? 0) + 1;
 	w.__latticeLiveFeedRelease = () => {
-		w.__latticeLiveFeedHold = undefined;
-		for (const run of hold.splice(0)) run();
+		w.__latticeLiveFeedHold = false;
+		const last = w.__latticeLiveFeedPending;
+		w.__latticeLiveFeedPending = undefined;
+		last?.();
 	};
+	earlier?.();
 	return true;
 }
 

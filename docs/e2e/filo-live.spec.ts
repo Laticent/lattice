@@ -557,12 +557,13 @@ test.describe('Present in a live session', () => {
 
 // A render the Studio committed before a guest's bind, whose effect reaches the live controller only after it: a loaded
 // machine gives that race now and then (the pill flake: 7 of 64 at 4 workers with 4 CPU burners), and these tests force
-// it. The e2e build's feed hold (use-live-session.ts, `holdFeed`; absent from production builds) queues each render's
-// feed to the controller until the test releases it, so the renders from before the bind arrive after it, in order.
+// it. The e2e build's feed hold (use-live-session.ts, `holdFeed`; absent from production builds) keeps each render's feed
+// to the controller pending until the next render's, as React keeps a commit's effects until its next commit, so the feed
+// pending when the bind lands always reaches the controller after it.
 const holdFeed = () => {
-	(window as unknown as { __latticeLiveFeedHold?: unknown[] }).__latticeLiveFeedHold = [];
+	(window as unknown as { __latticeLiveFeedHold?: boolean }).__latticeLiveFeedHold = true;
 };
-const heldRenders = (page: Page) => page.evaluate(() => (window as unknown as { __latticeLiveFeedHold?: unknown[] }).__latticeLiveFeedHold?.length ?? 0);
+const heldRenders = (page: Page) => page.evaluate(() => (window as unknown as { __latticeLiveFeedHeld?: number }).__latticeLiveFeedHeld ?? 0);
 const releaseFeed = (page: Page) => page.evaluate(() => (window as unknown as { __latticeLiveFeedRelease: () => void }).__latticeLiveFeedRelease());
 
 test.describe("a render from before a guest's bind, reaching the session after it", () => {
@@ -598,8 +599,9 @@ test.describe("a render from before a guest's bind, reaching the session after i
 		await guest.locator('[data-live-pill]').waitFor({ timeout: 60_000 });
 		await expect.poll(() => sourceOf(guest), { message: 'the guest bound the session text', timeout: 30_000 }).toContain('HOSTAWAY');
 		expect(await heldRenders(guest), 'witness: renders from before the bind are held').toBeGreaterThan(0);
-		// The late renders carry the older copy, then the shared deck. Pushed, the older copy deletes the host's edit for
-		// everyone, and the next render's text puts it back: a blip the end state hides. So watch the host's editor for it.
+		// The late render carries the older copy, and the renders after it the shared deck. Pushed, the older copy deletes the
+		// host's edit for everyone and the next render's text puts it back: a blip the end state hides. So watch the host's
+		// editor for it.
 		await host.evaluate(() => {
 			const w = window as unknown as { __awayLost?: boolean };
 			const el = document.querySelector('.cs-host');
