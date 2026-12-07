@@ -42,6 +42,12 @@ export type DrawHostDeps = {
 	fetchText?: (url: string) => Promise<string>;
 	doc?: Document;
 	subtle?: SubtleCrypto;
+	/** Is the kind still drawn in a frame? A page that has given a kind back (the Studio's previews: `markDrawKindDown`) answers no,
+	 *  and no frame opens for it again: a draw for it rejects as `drawUnavailable`. Default: always. */
+	offered?: (kind: DrawKind) => boolean;
+	/** Told, before the frame closes, that a kind's frame could not load its modules. The page gives the kind back here, so a draw
+	 *  queued behind the failed one reads `offered` as no and does not open a fresh frame. */
+	onUnavailable?: (kind: DrawKind) => void;
 };
 
 /** A named point on the page's timeline (`performance.getEntriesByType('mark')`), so a slow first draw can be read phase by phase. */
@@ -219,8 +225,12 @@ export function createDrawHost(deps: DrawHostDeps): DrawHost {
 				// A module that fails to load after the frame is ready leaves the kind to the page, as a frame that never opened does.
 				// `drawRefused` marks what the library itself said about this job (a parse error), as against the host's own failures (stopped, timed out).
 				w.reject('loadFailed' in r ? Object.assign(new Error(r.error), { drawUnavailable: true }) : Object.assign(new Error(r.error), { drawRefused: true }));
-				// A module that failed to load (offline, a stale deploy) stays failed for the frame's life, because a browser keeps the failed import: the next draw opens a fresh frame.
-				if ('loadFailed' in r) f.close();
+				// A module that failed to load (offline, a stale deploy) stays failed for the frame's life, because a browser keeps the failed import: the next draw opens a fresh frame,
+				// unless the page gives the kind back first (`onUnavailable`, `offered`), as the Studio's previews do.
+				if ('loadFailed' in r) {
+					deps.onUnavailable?.(kind);
+					f.close();
+				}
 			} else w.resolve(r.out);
 		};
 		window.addEventListener('message', listener);
@@ -279,6 +289,9 @@ export function createDrawHost(deps: DrawHostDeps): DrawHost {
 
 	/** The kind's open frame, or a fresh one when there is none, it failed to open, or it was spent by a timeout. */
 	async function frameFor(kind: DrawKind): Promise<Frame> {
+		// A kind the page has given back opens no frame: a draw queued behind the failure, or one from a preview built before it,
+		// would otherwise open a fresh frame that can only fail (draw-frame-preview.spec.ts, "the failed frame is gone").
+		if (deps.offered && !deps.offered(kind)) throw Object.assign(new Error(`the ${kind} draw frame is given back to the page`), { drawUnavailable: true });
 		const open = frames.get(kind);
 		if (open) {
 			try {
