@@ -85,7 +85,7 @@ async function nativeDrag(page: Page, target: Locator, paths: string[], { drop =
 			const HELD_OVERS = 10; // ten of the browser's ~350 ms dragovers: a held drag of about 3.5 s
 			let seen = await page.evaluate(DRAG_SEEN, { x, y });
 			for (let n = 1; !seen.over && n < HELD_OVERS; n++) {
-				await new Promise((r) => setTimeout(r, 350));
+				await new Promise((r) => setTimeout(r, 350)); // flaky-ok: paces the re-sent dragovers at the browser's ~350 ms cadence; the wait is on the signal (seen.over)
 				if (!seen.enter) await cdp.send('Input.dispatchDragEvent', { type: 'dragEnter', x, y, data });
 				await cdp.send('Input.dispatchDragEvent', { type: 'dragOver', x, y, data });
 				seen = await page.evaluate(DRAG_SEEN, { x, y });
