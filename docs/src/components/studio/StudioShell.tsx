@@ -3418,6 +3418,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		const d = createDeck(undefined, undefined, { blank: true });
 		// Picked from the deck menu, the menu traps the focus while it is open, so it closes in the same commit.
 		if (deckMenuOpen) keepMenuFocusRef.current = true;
+		// Raised BEFORE the flush: the caret effect runs inside it (Compose reports the empty doc in the same commit) and
+		// lowers it once the caret is placed. Raised after, it stayed up, and the next deck to go empty took the focus.
+		focusNewDeckRef.current = true;
 		flushSync(() => {
 			if (deckMenuOpen) setDeckMenuOpen(false);
 			setDecks(loadDeckList());
@@ -3428,7 +3431,6 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			setView('compose');
 			setMobilePane('edit');
 		});
-		focusNewDeckRef.current = true;
 		if (editModeRef.current === 'compose' && stripEditableRef.current) composeRef.current?.focusEmptyLine();
 		notify('New deck created.');
 	}
