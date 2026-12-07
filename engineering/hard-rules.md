@@ -523,14 +523,16 @@ lint/test catches a violation, *discipline* = no automated gate, so it's on you)
   2. **Precedence by structure; `!important` only with evidence.** A layer (theme, finish, modifier,
      accessibility palette) sets only its own named slot, and one placing rule per property reads a `var()`
      fallback chain whose order is the precedence; a kernel writes a class, a custom property or a presentation
-     attribute, never an inline style (`engineering/decisions/2026-12-05-css-architecture.md` §4.1, §9.1).
+     attribute, never an inline style (`engineering/decisions/2026-12-05-css-architecture.md` §4.1; the pie's
+     inline `style="fill:…"` is legacy: the budgeted finish force exists to beat it, and slice S4 removes it, §9).
      `!important` is avoided. It is allowed only where evidence shows it is the only viable option, and that
      evidence is written beside it: the Mermaid and function-plot sheets qualify because those libraries write
      inline styles we cannot reach, and only `!important` beats an inline style. "It was quicker" or "it fixed
      the render" is not evidence; a measurement or a decision note showing that slots, specificity, an attribute
      and source order cannot do it is. Every file that holds `!important` is listed with its reason in
      `tools/check-ownership.js` (`IMPORTANT_EXEMPT` for proven cases, `IMPORTANT_BUDGET` for legacy force that
-     only falls), and a new entry or a higher count needs that evidence and the owner's word in the PR. The chart
+     only falls), and a new entry or a higher count needs that evidence and the owner's word in the PR. The gate
+     checks only that a reason is written; the card's checker judges whether the evidence is real. The chart
      finishes took the other route (§2.3): 413 `!important` when that note counted them on 2026-12-05, 558 now.
   3. **Keyed on what it styles.** A rule's selector names the markup it paints, never a class or element that
      every slide carries, so the scanner, the per-deck loader and the export trim keep it out of decks that do

@@ -2823,13 +2823,13 @@ function checkMarginDiscipline(errors) {
 // Adding to either list, or raising a count, needs the evidence (a measurement or a decision note showing slots,
 // specificity and attributes cannot do it) and the owner's word, in the PR. The chart finishes reached 558 (413 when
 // css-architecture §2.2 counted them) because kernels painted inline and every layer wrote one property on one
-// element (§2.3); the chart-finish-no-important plan removes them.
+// element (§2.3); css-architecture §9, slices S4 onward, removes them.
 const IMPORTANT_EXEMPT = [
   { match: /^lib\/plugins\/mermaid\//, why: 'Mermaid writes paint and sizing as inline styles in its SVG; only !important beats an inline style (mermaid.styles.css header, engineering/mermaid.md)' },
   { match: /^lib\/plugins\/function-plot\//, why: 'function-plot writes some trace paint as inline styles; only !important beats them (function-plot.styles.css header)' },
   { match: /\/vendor\//, why: 'third-party files copied verbatim (KaTeX, Font Awesome); we do not edit vendored code' },
 ];
-const FINISH_LEGACY = 'legacy force against the chart finish, retired by the chart-finish-no-important plan (css-architecture §9.1)';
+const FINISH_LEGACY = 'legacy force against the chart finish, retired by the slot model, slices S4 onward (css-architecture §4.1, §9)';
 const UNPROVEN = 'legacy, never shown to be the only option: remove it, or justify it with evidence and move it to IMPORTANT_EXEMPT';
 const IMPORTANT_BUDGET = {
   'lib/plugins/chart-family/chart-family.styles.generated.css': { n: 558, why: FINISH_LEGACY },
