@@ -157,7 +157,7 @@ section.split-compare .verdict {
   padding-top: calc(max(var(--card-tag-h), var(--card-tag-block)) + var(--card-tag-gap));
 }
 
-/* ── Placement: inline — in the text flow above the title, no box (list-steps) ──
+/* ── Placement: inline — in the text flow above the title (list-steps: no box) ──
  * The voice is the kernel's; the ink is --card-tag-inline-ink, which the component's rule
  * reads, so the register can re-point it. */
 
@@ -178,6 +178,7 @@ section.split-compare .verdict {
  *          card's own fill — a tag in it would vanish. Pair: --text-body on --bg.
  *   none   no box: the label as bare text in the secondary ink. Pair: --text-secondary on the
  *          card (--bg-alt). Both pairs are AA-pinned in test/unit/palette/contrast.test.js.
+ *   accent one brand color on every tag: --accent with --on-accent.
  *   color  the component's own pair — the default, written so a slide can return to it. */
 section.card-tag-small { --card-tag-scale: 0.85; }
 section.card-tag-large { --card-tag-scale: 1.2; }
@@ -192,6 +193,17 @@ section.card-tag-neutral .card > .lat-label:first-child {
   --card-tag-edge: inset 0 0 0 1px var(--muted-mark);
   --card-tag-inline-ink: var(--text-secondary);
 }
+/* accent: one brand color on every tag, whatever the component's own pair — list-steps'
+ * categorical cycle, decision's. The pair is the sequence tag's, pinned by
+ * tools/contrast-audit.js in both modes. */
+section.card-tag-accent li::before,
+section.card-tag-accent .card::before,
+section.card-tag-accent .verdict::before,
+section.card-tag-accent li > .lat-label:first-child,
+section.card-tag-accent .card > .lat-label:first-child {
+  --card-tag-fill: var(--accent);
+  --card-tag-ink: var(--on-accent, var(--on-bg-inverse));
+}
 section.card-tag-bare li::before,
 section.card-tag-bare .card::before,
 section.card-tag-bare .verdict::before,
@@ -205,8 +217,8 @@ section.card-tag-bare .card > .lat-label:first-child {
 }
 
 /* ── PLACEMENT — the register's third axis: where the tag sits on its card ─────
- * `corner` is every boxed tag's native place, so it needs no rule of its own except on
- * list-steps, whose native tag is `inline` (the bare STEP 01 label). Every other word
+ * `corner` is every boxed tag's native place, list-steps' included, so it needs no rule of its
+ * own except the list-steps one below (its tag is a counter the card flows around). Every other word
  * moves the tag the same way on every host: the corner rule above supplies the box, and
  * each placement re-points a side, the radius and the space the card reserves.
  *
@@ -234,8 +246,14 @@ section.card-tag-band {
   --card-tag-pad-x: var(--sp-md);   /* a header strip lines up with the body text */
 }
 
-/* list-steps leaves its inline label for a box: the corner recipe, on its step cards. */
-section:is(.card-tag-corner, .card-tag-foot, .card-tag-notch, .card-tag-band).list-steps:not(.timeline, .chevron, .converge, .ghost) ol:where(.cell-stage > *):where(:not([data-ordered="false"])) > li::before {
+/* list-steps' step cards take the corner recipe: natively (no placement word), or under any
+ * boxed placement. Two forms keep their own place: `card-tag-inline` (the bare STEP 01 label
+ * above the title, the native tag until 2026-12-07) and `capsule` (its centered pill), unless
+ * a boxed placement word moves the pill. The capsule exclusion sits in :where() so the rule stays
+ * at (0,2,4): it ties capsule's own pill rule and wins on bundle order, and it loses to the
+ * foot / notch / band rules below (0,3,4), which move the tag. A bare :not() here counted
+ * (0,2,0) and stretched a foot tag down the whole card (checker, 2026-12-07). */
+section.list-steps:not(.timeline, .chevron, .converge, .ghost, .card-tag-inline):where(:not(.capsule:not(.card-tag-corner, .card-tag-foot, .card-tag-notch, .card-tag-band))) ol:where(.cell-stage > *):where(:not([data-ordered="false"])) > li::before {
   position: absolute;
   top: 0;
   left: 0;
@@ -251,7 +269,7 @@ section:is(.card-tag-corner, .card-tag-foot, .card-tag-notch, .card-tag-band).li
   color: var(--card-tag-ink, var(--on-accent, var(--on-bg-inverse)));
   box-shadow: var(--card-tag-edge);
 }
-section:is(.card-tag-corner, .card-tag-band).list-steps:not(.timeline, .chevron, .converge, .ghost) ol:where(.cell-stage > *):where(:not([data-ordered="false"])) > li {
+section.list-steps:not(.timeline, .chevron, .converge, .ghost, .card-tag-inline, .card-tag-foot, .card-tag-notch):where(:not(.capsule:not(.card-tag-corner, .card-tag-band))) ol:where(.cell-stage > *):where(:not([data-ordered="false"])) > li {
   padding-top: calc(max(var(--card-tag-h), var(--card-tag-block)) + var(--card-tag-gap));
 }
 

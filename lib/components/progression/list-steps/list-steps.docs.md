@@ -21,12 +21,12 @@ Use for richer sequential processes where each step needs a paragraph rather tha
 | Slot | Write | Required | Description |
 |---|---|---|---|
 | `title` | a `## ` heading | yes | Slide heading naming the process. |
-| `steps` | a list | yes | Ordered list; each li is one step and gets a step number. The `1.` line is the step's TITLE and renders bold; its body goes on a nested `- ` line indented three spaces under it. A title and body on one line (`1. Freeze — two weeks before cutover`) renders the whole sentence as the bold title. |
+| `steps` | a list | yes | Ordered list; each li is one step and gets a step number, a tag in the card's top-left corner in that step's own categorical color (`card-tag-accent` puts one accent color on every step; `card-tag-inline` sets the number as plain text above the title). The `1.` line is the step's TITLE and renders bold; its body goes on a nested `- ` line indented three spaces under it. A title and body on one line (`1. Freeze — two weeks before cutover`) renders the whole sentence as the bold title. |
 | `body` | a list nested 1 level under an item | no | The step's body line, nested under its title. `-` or `1.` read the same here: the layout styles it as the card body. |
 
 ### Variant decision rule
 
-- **`capsule`.** The tone is warmer and more editorial than an ops checklist — a personal or reflective process (a practice, a ritual, a habit). One class carries the whole look: centered masthead and cards, a pill badge per step in its own categorical hue, a serif title, no connector arrows, and no masthead hairline. Add `heading-rule-full` if you want the hairline back. Its pill is the card tag at the `inline` placement, centered, in the chart's categorical solid (`--cat-N` with `--on-cat` ink, saturated on light and dark), so the `card-tag:` words (`card-tag-neutral`, `card-tag-bare`, `card-tag-large`, `card-tag-foot`) restyle it.
+- **`capsule`.** The tone is warmer and more editorial than an ops checklist — a personal or reflective process (a practice, a ritual, a habit). One class carries the whole look: centered masthead and cards, a pill badge per step in its own categorical hue, a serif title, no connector arrows, and no masthead hairline. Add `heading-rule-full` if you want the hairline back. Its pill is the card tag at the `inline` placement, centered, in the chart's categorical solid (`--cat-N` with `--on-cat` ink, saturated on light and dark), so the `card-tag:` words (`card-tag-accent`, `card-tag-neutral`, `card-tag-bare`, `card-tag-large`, `card-tag-foot`) restyle it.
 - **`vertical`.** The frame is narrow or portrait, or the step bodies need more vertical room — stacks steps down the page instead of across a row.
 - **`chevron`.** The story argues through cascading stages (problem → vision → approach → plan) — down-chevron tabs read as a persuasive cascade rather than a neutral sequence.
 - **`converge`.** The process narrows toward one outcome — a qualitative funnel shape without literal conversion percentages (use `funnel` when you have numbers).
@@ -39,6 +39,7 @@ Use for richer sequential processes where each step needs a paragraph rather tha
 - **`tier`.** The items are service or pricing tiers in ascending order — swaps the badge prefix to TIER.
 - **`lettered`.** The audience reads order as letters (A, B, C) rather than numbers — swaps the counter format; combine with a prefix-word variant (e.g. `milestone lettered`).
 - **`roman`.** The sequence reads as eras or acts rather than a numbered checklist — swaps the counter format to roman numerals; typically paired with `phase`.
+- **`no-step`.** The order shows in the arrows and the words, and a number on every card would only add noise — drops the corner tag and keeps the cards and connectors. Same look as writing the list with `-`, but the source stays numbered.
 
 ### Common mistakes
 
@@ -314,6 +315,23 @@ Centered, editorial: pill badges, serif titles, no connectors.
    - One deeper verb, or the same verb carried wider.
 3. Keep the evidence
    - A doc, a metric, a postmortem — proof the shift happened.
+```
+
+### `no-step` — No step tags
+
+The same cards, with no step number.
+
+```markdown
+<!-- @meta{list-steps, class=no-step} -->
+
+## no-step keeps the cards and drops the numbers.
+
+1. First
+   - Three steps demo a look best.
+2. Second
+   - The look changes; the grammar holds.
+3. Third
+   - Body budgets do not move.
 ```
 
 ## Universal modifiers
