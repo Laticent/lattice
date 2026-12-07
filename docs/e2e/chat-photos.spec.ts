@@ -135,6 +135,30 @@ test('a model that cannot read images refuses the photo before anything is sent'
 	expect(bodies).toHaveLength(0);
 });
 
+test('a photo picked before the model module loads is judged by the model, not by the placeholder status', async ({ page }) => {
+	// The status paints the stored selection with `generation: 'floor'` until the model module has loaded. On a slow load
+	// (seen under 4-worker load) a photo picked in that window was told "Photos and video need a cloud model…" though a
+	// cloud model was connected. The module is held back here so the pick lands in that window on every run.
+	test.setTimeout(60_000);
+	const bodies = await seed(page, false);
+	let release = () => {};
+	const held = new Promise<void>((r) => {
+		release = r;
+	});
+	// Dev serves `mastro-model.js`; the e2e build serves a hashed chunk, `mastro-model.<hash>.js`.
+	await page.route(/\/mastro-model[^/]*\.js/, async (route) => {
+		await held;
+		await route.continue();
+	});
+	await gotoStudio(page);
+	await openChatAtWidth(page, 1440);
+	await pickPhoto(page);
+	release();
+	await expect(page.getByText(/can't read photos/)).toBeVisible({ timeout: 20_000 });
+	await expect(page.getByText(/need a cloud model/)).toHaveCount(0);
+	expect(bodies).toHaveLength(0);
+});
+
 // A real clip, recorded in the page (canvas -> MediaRecorder), so the browser's own decoder reads it.
 async function recordClip(page: import('@playwright/test').Page, seconds: number): Promise<Buffer> {
 	const b64 = await page.evaluate(async (secs) => {
