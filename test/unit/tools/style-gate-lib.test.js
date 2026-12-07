@@ -172,10 +172,11 @@ describe('loader gate: animations settle to a state that does not depend on when
     assert.deepEqual(spin.log, ['pause', 'at 0']);
   });
 
-  it('one animation that throws does not stop the rest', async () => {
-    const gone = { effect: { getComputedTiming: () => { throw new Error('detached'); } } };
+  it('an animation at playbackRate 0, whose finish() throws, does not stop the rest', async () => {
+    // Chromium: "Cannot finish Animation with a playbackRate of 0" (InvalidStateError).
+    const stalled = { ...stub(400), finish: () => { throw new Error('InvalidStateError'); } };
     const fade = stub(400);
-    await settle([gone, fade]);
+    await settle([stalled, fade]);
     assert.deepEqual(fade.log, ['finish']);
   });
 });

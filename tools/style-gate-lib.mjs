@@ -45,7 +45,7 @@ export function pageSettleAnimations() {
         a.currentTime = 0;
       } else a.finish();
     } catch {
-      // A detached animation, or one already gone.
+      // `finish()` throws on an animation at playbackRate 0; it stays where it is, which is the same on every read.
     }
   }
 }

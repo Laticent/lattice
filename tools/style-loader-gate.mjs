@@ -88,8 +88,8 @@ async function session(browser, md, mode) {
   // Fingerprinted until two readings in a row agree. A reading taken while a web font is still arriving, or while
   // an animated scene moves, differs from the next one; the first stable pair is the page's settled state. (An
   // earlier version froze animations with an injected style tag; the injection forced a relayout at an unlucky moment
-  // and made the two modes disagree about a paragraph's line count, so animations are now paused through the Web
-  // Animations API instead.) A scene that
+  // and made the two modes disagree about a paragraph's line count, so animations are now settled through the Web
+  // Animations API instead: `pageSettleAnimations`.) A scene that
   // never settles falls through to its last reading, and the second whole-sheet session is its noise floor.
   let live = [];
   let keys = [];
@@ -105,8 +105,8 @@ async function session(browser, md, mode) {
       keys = read.keys;
       // Pausing an endless animation at its start can hide a missing @keyframes (the first frame equals the base style), so
       // also compare WHICH animations exist: a loader session that lacks a keyframes module has none of them. A finished
-      // animation with no fill leaves the list and lands on the base style either way; that was only ever caught when a read
-      // happened to land mid-fade, which is the race this settle removes.
+      // transition, and a finished animation with no fill (one iteration or several), leaves the list and lands on its base
+      // or end value either way; that was only ever caught when a read landed mid-run, which is the race this settle removes.
       const names = await frame.evaluate(() => document.getAnimations().map((a) => a.animationName || a.transitionProperty || '').sort().join('|')).catch(() => '');
       live = [...live, names];
       if (prev && prev.length === live.length && prev.every((h, k) => h === live[k])) break;
