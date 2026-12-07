@@ -567,8 +567,9 @@ const holdFeed = () => {
 const heldRenders = (page: Page) => page.evaluate(() => (window as unknown as { __latticeLiveFeedHeld?: number }).__latticeLiveFeedHeld ?? 0);
 const releaseFeed = (page: Page) => page.evaluate(() => (window as unknown as { __latticeLiveFeedRelease: () => void }).__latticeLiveFeedRelease());
 
-test.describe("a render from before a guest's bind, reaching the session after it", () => {
+for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a render from before a guest's bind, reaching the session after it ${tag}`, () => {
 	test.describe.configure({ timeout: 180_000 });
+	test.skip(({ browserName }) => browserName === 'firefox' && !!process.env.CI && !process.env.FILO_FIREFOX_WEBRTC, 'Firefox on CI runs in the firefox-webrtc job (followups.d/2959-p3-firefox-live-e2e-on-the-bare-runner.md)');
 	test('does not take the guest out of the session it just joined', async ({ browser }, info) => {
 		const pair = await liveSession(await sessionBrowser(browser), info, {}, async (ctx, role) => {
 			if (role === 'guest') await ctx.addInitScript(holdFeed);

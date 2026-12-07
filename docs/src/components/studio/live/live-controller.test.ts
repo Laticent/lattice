@@ -55,6 +55,7 @@ vi.mock('@/lib/tavola', async (importOriginal) => {
 });
 
 const { LiveController } = await import('./live-controller');
+const { liveSourceBridge } = await import('./live-source-bridge');
 type Ctl = InstanceType<typeof LiveController>;
 // Every controller a test makes is disposed after it. Follow's bus is shared by the whole page (as it is in the
 // Studio), so a controller left running would keep answering awareness from an earlier test's network.
@@ -386,6 +387,33 @@ describe('LiveController (second-round trio)', () => {
 		await until(() => shared(h) === before, h, g);
 		await settle(h, g);
 		expect(studio, "the host's Studio was left showing the undone change").toBe(before);
+	});
+
+	it("in a practice run, a co-editor's change and its undo inside one render leave the kept-aside text on the undo", async () => {
+		const { h } = await hostSession();
+		const { g, notes } = await guestOf(h, 'Amina');
+		await until(() => notes.some((n) => n.startsWith('You joined')), h, g);
+		// biome-ignore lint/suspicious/noExplicitAny: the shared text each side holds.
+		const shared = (c: Ctl) => (c as any).rt.ytext.toString() as string;
+		const before = shared(h);
+		g.update(deps('shared-deck', { source: before }));
+		// The host is in a tour's practice run: the shell keeps the shared text aside, and React applies the update at render.
+		let practice: { real: string } | null = { real: before };
+		const practiceRef = { current: practice };
+		const queued: Array<(p: { real: string } | null) => { real: string } | null> = [];
+		const bridge = liveSourceBridge<{ real: string }>({ practice: practiceRef, setPractice: (u) => queued.push(u), source: { current: 'the practice deck' }, setSourceRemote: () => {} });
+		// biome-ignore lint/suspicious/noExplicitAny: the host's shell.
+		const hostShell = (h as any).host as LiveHost;
+		hostShell.setSource = bridge.setSource;
+		hostShell.currentSource = bridge.currentSource;
+		// The guest's change, then its undo, both mirrored into the host before the host renders.
+		g.update(deps('shared-deck', { source: `${before}blip\n` }));
+		await until(() => shared(h).includes('blip'), h, g);
+		g.update(deps('shared-deck', { source: before }));
+		await until(() => shared(h) === before, h, g);
+		await settle(h, g);
+		for (const u of queued.splice(0)) practice = u(practice);
+		expect(practice?.real, 'the kept-aside text was left holding the undone change').toBe(before);
 	});
 
 	it('resume() called twice at once (StrictMode) opens one session, not two', async () => {
