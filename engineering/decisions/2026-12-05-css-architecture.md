@@ -561,6 +561,10 @@ data-viz gallery, at mark edges, with no black mark. `css-gate` prints the prope
   purpose (the family hairline rule, then the member). Accessibility and print textures still paint with `!important`
   and win; `themes/a11y-base`'s `section.piechart .wedge:nth-of-type(…)` ties the placing rule's specificity, so they
   are the line's exit debt, not a second setter.
+- **The gallery in every palette**: **done.** `css-gate --palettes --pixels` against `f13cbd7a5`, all 35 checks
+  (screen and print, then each palette on screen, the five a11y palettes included): full-page pixels the same on all
+  35. Computed style differs on 5 of 6,053 elements per check, the five pie wedges, by one property: the slot
+  `--mark-stroke` that S4 adds. With the renamed and added slots skipped (`--allow-props`), nothing else differs.
 - **The HTML player's size** (red team): its dual-mode pass fans each placing rule into about 30 dark variants, +23 KB
   on the data-viz gallery player (2,573,771 → 2,597,118 bytes). Measure it per kind and keep it bounded.
 - ~~**A dense-mark stress fixture** (about 2,000 marks) for the speed A/B, since this run's control band (±13%) cannot
