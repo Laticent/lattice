@@ -109,43 +109,41 @@ for (const tag of ['@gecko', '@webkit-phone']) {
 	});
 }
 
-// NEW DECK RAISES A PHONE'S KEYBOARD WITH NO SECOND TAP (#3833; the owner on a real iPhone, issue #3879: "keyboard
-// shouldn't need a tap"). iOS raises the keyboard only for a focus made inside the tap itself, and Compose's empty line
-// takes the caret a few renders later. So by the end of the New deck tap's own click, a text field must already have
-// the focus (keyboard-hold.ts), and it must hand the focus on to Compose's line, leaving no stand-in behind. Before,
-// the focus sat on the menu at the end of the tap, and the line took it later, which on an iPhone drew a caret and no
-// keyboard. Playwright's WebKit has no on-screen keyboard, so this holds the condition iOS keys on; the keyboard
-// itself is checked on a real iPhone.
-test('@webkit-phone New deck on a phone gives a text field the focus inside the tap, then Compose takes it', async ({ page }) => {
+// NEW DECK RAISES A PHONE'S KEYBOARD, AND TYPING REACHES THE DECK, WITH ONE TAP (#3833; the owner on a real iPhone,
+// issue #3879: "keyboard shouldn't need a tap"). iOS starts typing into a field only when that field is focused INSIDE
+// the tap. So by the end of the New deck tap's own click, Compose's empty line itself must have the focus. A focus made
+// later draws a caret with no keyboard; a stand-in field focused in the tap, with Compose's line taking the focus later,
+// raised a keyboard whose keys reached nothing on a real iPhone (#3887's first cut, which an "any text field" check here
+// passed). Playwright's WebKit has no on-screen keyboard, so this holds the condition iOS keys on; the keyboard itself
+// is checked on a real iPhone.
+test('@webkit-phone New deck on a phone puts the focus in Compose\'s line inside the tap, and typing lands in slide 1', async ({ page }) => {
 	// As a visitor opens the Studio: Compose, the shipped mode (the fixture's `gotoStudio` stores Source).
 	await page.addInitScript(() => localStorage.setItem('lattice-deck-storage', 'local'));
 	await page.goto('/studio/', { waitUntil: 'domcontentloaded' });
 	await expect(deckSwitcher(page)).toBeVisible({ timeout: 45_000 });
+	// Where each focus happens: inside one of the tap's own events (from its capture on window to its bubble on window,
+	// the span a handler's synchronous focus falls in) or after. Playwright sends a tap as separate pointer, mouse and
+	// click events with work in between, so "where is the focus when click bubbles" catches a later focus too.
 	await page.evaluate(() => {
-		const w = window as unknown as { __tapFocus?: string };
-		// Bubbling, on window: it runs after the menu item's own click handler, still inside the tap.
-		window.addEventListener('click', (e) => {
-			if (!(e.target as Element | null)?.closest?.('[role="menuitem"]')?.textContent?.includes('New deck')) return;
-			const a = document.activeElement as HTMLElement | null;
-			w.__tapFocus = a && (a.isContentEditable || a.tagName === 'TEXTAREA' || a.tagName === 'INPUT') ? 'text field' : `${a?.tagName ?? 'none'} ${a?.getAttribute('role') ?? ''}`.trim();
-		});
+		const w = window as unknown as { __during?: string | null; __focus?: string[] };
+		w.__during = null;
+		w.__focus = [];
+		for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'touchend', 'click']) {
+			window.addEventListener(type, () => { w.__during = type; }, true);
+			window.addEventListener(type, () => { w.__during = null; });
+		}
+		document.addEventListener('focusin', (e) => {
+			const t = e.target as HTMLElement;
+			w.__focus?.push(`${t.closest('#studio-pane-editor .ProseMirror') ? 'compose' : t.tagName.toLowerCase()}@${w.__during ?? 'later'}`);
+		}, true);
 	});
 	await deckSwitcher(page).click();
+	await page.evaluate(() => { (window as unknown as { __focus: string[] }).__focus.length = 0; });
 	await page.getByRole('menuitem', { name: 'New deck' }).click();
-	expect(await page.evaluate(() => (window as unknown as { __tapFocus?: string }).__tapFocus), 'the focus at the end of the New deck tap').toBe('text field');
 	await expect(page.getByRole('heading', { name: 'Start your deck' })).toBeVisible({ timeout: 45_000 });
+	const focus = await page.evaluate(() => (window as unknown as { __focus: string[] }).__focus);
+	expect(focus.find((f) => f.startsWith('compose@')), `where Compose's line first took the focus (every focus: ${focus.join(', ')})`).toMatch(/^compose@(pointerup|mouseup|touchend|click)$/);
 	await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('#studio-pane-editor .ProseMirror'))).toBe(true);
-	await expect(page.locator('[data-keyboard-hold]')).toHaveCount(0);
 	await page.keyboard.type(WORDS);
 	await expect.poll(() => persistedSource(page)).toContain(WORDS);
-});
-
-// The other arm: in Source no line takes the caret after New deck, so no stand-in may be left holding the focus, or the
-// next keys would land in it.
-test('@webkit-phone New deck in Source leaves no keyboard stand-in behind', async ({ page }) => {
-	await gotoStudio(page);
-	await deckSwitcher(page).click();
-	await page.getByRole('menuitem', { name: 'New deck' }).click();
-	await expect(page.getByRole('button', { name: /Untitled deck/ }).filter({ visible: true })).toBeVisible();
-	await expect(page.locator('[data-keyboard-hold]')).toHaveCount(0);
 });
