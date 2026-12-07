@@ -855,6 +855,18 @@ function clearActiveDeckIf(deckId: string): void {
 }
 
 /**
+ * A first visit: this browser has never shown the Studio a deck. Nothing records the last
+ * deck viewed and no deck list was ever saved. Read it before the boot saves either, because
+ * the first render writes the active pointer. The home page's "Start a deck, free" opens
+ * `/studio/?new=1`, and on a first visit that query shows the Welcome deck instead of minting a
+ * blank one (the owner, 2026-12-07: "welcome first"). Same two keys studio.astro's newcomer
+ * bake reads.
+ */
+export function isFirstVisit(): boolean {
+	return read(ACTIVE_LS) === null && read(INDEX_LS) === null;
+}
+
+/**
  * The deck to boot: the last-active deck when it still exists in the list, else the
  * first deck, else the built-in first deck. Mirrors studio.astro's inline bootId
  * resolution EXACTLY (last-active id → index[0].id → DECKS[0].id) so the pre-paint

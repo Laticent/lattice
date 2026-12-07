@@ -16,6 +16,7 @@ import {
 	hasStoredPosture,
 	headingText,
 	importStudioState,
+	isFirstVisit,
 	loadActiveDeck,
 	loadBootCaret,
 	loadBootDeck,
@@ -1077,5 +1078,16 @@ describe('studio-store — chat draft (Mastro no-lost-work)', () => {
 		saveChatDraft('deck-a', '');
 		expect(loadChatDraft('deck-a')).toBe('');
 		expect(localStorage.getItem('lattice-studio-chatdraft-deck-a')).toBeNull();
+	});
+});
+
+describe('isFirstVisit', () => {
+	it('is true only while the Studio has never shown this browser a deck', () => {
+		expect(isFirstVisit()).toBe(true);
+		saveActiveDeck('welcome', 0);
+		expect(isFirstVisit()).toBe(false);
+		localStorage.clear();
+		createDeck('Mine');
+		expect(isFirstVisit()).toBe(false);
 	});
 });

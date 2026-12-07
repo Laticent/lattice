@@ -1,16 +1,25 @@
 import { expect, type Page, test } from '@playwright/test';
+import { DECKS } from '../src/components/studio/decks';
 import { gotoStudio, persistedSource, typeDeck } from './studio-fixture';
 
 // A NEW DECK OPENS READY TO TYPE (#3782 A1; the owner's D1 answer "A": empty, a line and four starters,
 // caret ready). The home page's main button opens `/studio/?new=1`. Before this, the new deck opened on a
 // seeded slide with focus on <body>, so typing did nothing, and a phone landed on its Preview pane. Opened the
-// way a visitor opens it: nothing stored but local deck storage, so the Studio boots in Compose as it ships.
+// way a returning visitor opens it: local deck storage and a last-viewed deck, so the Studio boots in Compose as
+// it ships. A FIRST visit opens the Welcome deck instead (the owner, 2026-12-07: "welcome first"; test at the end).
 
 const WORDS = 'Revenue grew 22% this year';
 
 async function openNewDeck(page: Page): Promise<void> {
 	// Deck text in localStorage, so `persistedSource` can read it (the vault keeps it elsewhere).
 	await page.addInitScript(() => localStorage.setItem('lattice-deck-storage', 'local'));
+	// A RETURNING visitor: the Studio has shown this browser a deck before. A first visit stays on the Welcome deck
+	// (the first-visit test below). Seeded once, not on every navigation, so a reload keeps the pointer the app wrote.
+	await page.addInitScript(() => {
+		if (sessionStorage.getItem('seeded-returning')) return;
+		sessionStorage.setItem('seeded-returning', '1');
+		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: 'welcome', slideIndex: 0 }));
+	});
 	// No `waitForStudioPaint`: an empty deck has no slide to paint, and a phone shows the edit pane, not the preview.
 	// The start grid below is the ready signal.
 	await page.goto('/studio/?new=1', { waitUntil: 'domcontentloaded' });
@@ -106,5 +115,32 @@ for (const tag of ['@gecko', '@webkit-phone']) {
 		await expect(pill3).toHaveAttribute('aria-current', 'true', { timeout: 45_000 });
 		expect(await page.evaluate(() => JSON.parse(localStorage.getItem('lattice-studio-active') || '{}').slideIndex)).toBe(2);
 		await expect(page.getByRole('heading', { name: 'Start your deck' })).toHaveCount(0);
+	});
+}
+
+// A FIRST VISIT FROM THE HOME PAGE MEETS THE WELCOME DECK (the owner, 2026-12-07: "welcome first"). Nothing stored, the
+// way a newcomer arrives from "Start a deck, free": `?new=1` is spent without minting a deck, and the Welcome deck
+// stays. It used to draw the Welcome deck for about a second, then swap to a blank "Untitled deck" with a toast, so
+// the watcher below fails on that flash as well as on the end state.
+for (const tag of ['@gecko', '@webkit-phone'] as const) {
+	test(`${tag} a first visit with ?new=1 stays on the Welcome deck and mints no deck`, async ({ page }) => {
+		await page.addInitScript(() => {
+			localStorage.setItem('lattice-deck-storage', 'local');
+			// Record the moment a "New deck created" toast ever appears, so a swap that comes and goes still fails.
+			const seen = () => {
+				if (document.body?.innerText.includes('New deck created')) (window as unknown as { __minted?: boolean }).__minted = true;
+			};
+			new MutationObserver(seen).observe(document, { childList: true, subtree: true, characterData: true });
+		});
+		await page.goto('/studio/?new=1', { waitUntil: 'domcontentloaded' });
+		const welcome = DECKS[0].title;
+		await expect(page.locator('[data-demo="deck-switcher"]').first()).toContainText(welcome.slice(0, 8), { timeout: 45_000 });
+		// The app has booted and saved where the visitor is: the Welcome deck.
+		await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('lattice-studio-active') || '{}').deckId), { timeout: 45_000 }).toBe('welcome');
+		expect(new URL(page.url()).searchParams.has('new')).toBe(false);
+		const made = await page.evaluate(() => (JSON.parse(localStorage.getItem('lattice-studio-deck-index') || '[]') as { builtin?: boolean }[]).filter((d) => !d.builtin).length);
+		expect(made, 'a first visit must not mint a deck').toBe(0);
+		await expect(page.getByRole('heading', { name: 'Start your deck' })).toHaveCount(0);
+		expect(await page.evaluate(() => !!(window as unknown as { __minted?: boolean }).__minted), 'no "New deck created" toast, not even for a moment').toBe(false);
 	});
 }
