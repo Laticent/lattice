@@ -3,11 +3,10 @@ import { expect, isPhone, setEditorContent, test, waitForStudioPaint } from './s
 
 // COMPOSE'S SLIDE TOOLBAR HOLDS STILL (engineering/decisions/2026-11-10-compose-first.md §4).
 //
-// The owner recorded it on an iPhone: the Format group lists only the styles the block under the caret offers, so
-// the centered pill grew and shrank, and jumped sideways, on every caret move. The pill now reserves the styles the
-// SLIDE offers (ComposeView `reserveFormatWidth`), and on a narrow pane it is a two-row grid as wide as its wider
-// row. A first fix held still by stretching the narrow pill between the end caps, which left wide empty margins;
-// the second test pins that it hugs its contents instead.
+// The owner recorded it on an iPhone: the Format group listed only the styles the block under the caret offered, so
+// the centered pill grew and shrank, and jumped sideways, on every caret move. A per-slide reserve fixed that within a
+// slide; on a narrow pane the pill is a two-row grid as wide as its wider row. A first fix held still by stretching the
+// narrow pill between the end caps, which left wide empty margins; the second test pins that it hugs its contents.
 //
 // Since 2026-12-07 the pill is ONE width on every slide too (owner: "it gets wider and smaller which is jarring. it
 // should have a stable width"): it shows all six styles in one order, dims the ones the block cannot take, and folds the
@@ -158,6 +157,8 @@ test('@mobile on a 320px phone the least-used styles fold into a More menu that 
 	await expect(bar.getByRole('button', { name: 'Key insight' })).toBeHidden();
 	await expect(bar.getByRole('button', { name: 'H2 section' })).toBeVisible();
 	await bar.getByRole('button', { name: 'More styles' }).click();
+	// Each item is named as its button is, glyph first, so a speech user can say what they see (WCAG 2.5.3).
+	await expect(page.getByRole('menuitem', { name: 'H1 heading', exact: true })).toHaveCount(1);
 	const insight = page.getByRole('menuitem', { name: /Key insight/ });
 	await expect(page.getByRole('menuitem')).toHaveText([/Heading/, /Subtitle/, /Key insight/, /Below-note/]);
 	// The quote is the slide's key insight already: the menu says so, and picking it turns it back into a paragraph.
@@ -165,4 +166,13 @@ test('@mobile on a 320px phone the least-used styles fold into a More menu that 
 	await insight.click();
 	await expect(page.locator('#studio-pane-editor .ProseMirror blockquote')).toHaveCount(0);
 	await expect(page.locator('#studio-pane-editor .ProseMirror p', { hasText: 'A closing thought.' })).toHaveCount(1);
+});
+
+// Between 340 and 355 px the More button makes row two the wider row; under a table's controls it keeps its box, so the
+// pill does not narrow (checker on #3962: 194 px in text, 176 px in a table, before the fix).
+test('@mobile at a 345px pane the folded toolbar keeps its width in a table', async ({ page }) => {
+	await page.setViewportSize({ width: 345, height: 700 });
+	await composeDeck(page, '## A table\n\n| A | B |\n|---|---|\n| one | two |\n\nAfter the table.', 'After the table.');
+	const inText = await pillAt(page, '> *:nth-child(1) h2');
+	expect(await pillAt(page, '> *:nth-child(1) td'), 'the toolbar changed width in the table').toEqual(inText);
 });

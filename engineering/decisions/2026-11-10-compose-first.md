@@ -136,14 +136,16 @@ frequently used under a dropdown menu"). Measured before, in Chromium: 175 to 31
 
 - The Format group always holds all six styles in one order; a style the block cannot take is dimmed, not removed.
   The reserve, its resize observer and the per-slide measuring are gone.
-- The layout button in the pill is one width (112 px; 96 and 72 on the narrowest phones), its name ending in an
-  ellipsis past about 13 characters, with the whole name in its title and accessible name.
+- The layout button in the pill is one width, its whole name in its title and accessible name: 112 px (a name past
+  about 13 characters ends in an ellipsis), then 96 px below a 370 px pane and 72 px below 356 px, where it shows about
+  5 characters (`obligation-matrix` reads `oblig…`). That is the price of one row that fits a 320 px phone.
 - The table and code controls draw over the hidden styles, so they keep the group's width. A table with cell states
   leaves its row and column inserts to its menu so the six state buttons fit.
 - Below a 370 px pane, the least-used styles fold into a More menu (`FormatMoreMenu.tsx`), two at a time: below-note
   and key insight, then H1 and the subtitle. The order is counted over the 445 example decks (H2 3148, eyebrow
   1798, subtitle 575, H1 574, key insight 178, below-note 64 uses). The CSS decides what folds; the menu lists what
-  the CSS hid and clicks the hidden button, so there is one write path.
+  the CSS hid and clicks the hidden button, so there is one write path. Under a table's or fence's controls the More
+  button keeps its box (hidden), so row two keeps its width.
 
 After: 390 px at 1440, 196 at 820, 232 at 390 and 176 at 320, on every slide and in a table or fence, in Chromium and
 WebKit (`e2e/compose-toolbar-steady.spec.ts`). The delete confirmation now sits above the pill: on a phone the wider

@@ -996,6 +996,8 @@ class SlideView {
 			const key = b.dataset.reg as Reg;
 			const on = activeReg === key;
 			b.disabled = !keys.includes(key);
+			// A keyboard user's style button that just became unavailable would drop focus to the page: give it to the text.
+			if (b.disabled && document.activeElement === b) this.view.focus();
 			b.classList.toggle('cs-fmt-on', on);
 			b.setAttribute('aria-pressed', on ? 'true' : 'false');
 		}
@@ -3874,8 +3876,8 @@ function ComposeStyles() {
 			.cs-sb-static{display:inline-flex;align-items:center;gap:2px;min-width:0}
 
 			.cs-sb-format:empty{display:none}
-			/* THE DIVIDER between the pill's two groups (static | dynamic): the dynamic group's leading edge, so an empty, unreserved
-			   group hides it too. 4px of clear space each side of the 1px line, so the groups read as two (owner, 2026-11-15: it
+			/* THE DIVIDER between the pill's two groups (static | dynamic): the dynamic group's leading edge, so an empty group (an
+			   inactive slide's) hides it too. 4px of clear space each side of the 1px line, so the groups read as two (owner, 2026-11-15: it
 			   hugged its neighbors at the pill's 3px gap): a transparent border with the background clipped to the line, space
 			   without margin. A pseudo-element rather than a sibling :has(+ …) rule, which jsdom cannot parse (it broke every
 			   Studio unit test that renders Compose). */
@@ -4148,18 +4150,18 @@ function ComposeStyles() {
 				   switching the active slide never moves the page. Undo and Redo left the pill for the editor toolbar (owner,
 				   2026-11-15); before that, row one held them, and the layout name had room for about five characters at 390px. */
 				@container (max-width:520px){
-					/* A GRID, so the pill is as wide as its wider row and no wider. Row two's width is reserved by the slide
-					   (SlideView.reserveFormatWidth), so the caret moving inside the slide never resizes it. A fixed full width did that
-					   too, but left wide empty margins on most slides (owner, 2026-11-11, on an iPhone). */
+					/* A GRID, so the pill is as wide as its wider row and no wider. Row two always holds the same six styles (or
+					   the island drawn over them), so it is one width on every slide. A fixed full width left wide empty margins on most
+					   slides (owner, 2026-11-11, on an iPhone). */
 					.cs-sb-pill{display:inline-grid;grid-template-columns:minmax(0,auto);grid-template-areas:"s" "f";justify-content:center;justify-items:center;row-gap:3px;max-width:calc(100% - 68px)}
 					.cs-sb-pill > .cs-sb-static{grid-area:s;max-width:100%}
 					.cs-sb-pill > .cs-sb-format::before{display:none}
-					/* The layout button's name gives way only for the longest layouts (past about 13 characters), so the pill keeps clear of the
-					   end caps; the full name is in its title and accessible name. The whole-pixel width the button gets
-					   (SlideView.syncLayout) is measured under this cap. */
+					/* One width for the layout button, as on a wide pane: a name past about 13 characters ends in an ellipsis, and the full
+					   name is in its title and accessible name. The narrowest panes shrink it below (96 px, then 72 px: about 5 characters). */
 					.cs-sb-static > .cs-sb-layout{width:112px}
 					.cs-sb-pill > .cs-sb-format{grid-area:f;justify-content:center;min-height:28px}
-					/* Row two stays, empty or not: this out-ranks the wide pane's rule that hides an empty, unreserved Format group. */
+					/* Row two stays on an inactive slide too, where the group is empty: the hidden pill keeps its two-row height, so focusing
+					   a slide never moves the page. This out-ranks the wide pane's rule that hides an empty group. */
 					.cs-sb-pill > .cs-sb-format:empty{display:inline-flex}
 				}
 				/* THE MORE MENU. Too narrow a pane for all six styles: the least used fold into the More menu (FormatMoreMenu) two at a
@@ -4168,7 +4170,10 @@ function ComposeStyles() {
 				   whole screen and the pill has the pane less 136px: the six-style row needs a 370px pane. */
 				@container (max-width:369px){
 					.cs-fmt-fold-1,.cs-fmt-fold-2{display:none}
-					.cs-sb-format:not([data-island]) > .cs-fmt-more-slot{display:inline-flex}
+					.cs-sb-format > .cs-fmt-more-slot{display:inline-flex}
+					/* Under a table's or a fence's controls the More button keeps its box, so row two does not narrow (checker, 340 to
+					   355 px panes: 194 to 176 px). */
+					.cs-sb-format[data-island] > .cs-fmt-more-slot{visibility:hidden}
 					.cs-sb-static > .cs-sb-layout{width:96px}
 				}
 				@container (max-width:355px){.cs-sb-static > .cs-sb-layout{width:72px}}
