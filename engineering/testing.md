@@ -322,6 +322,20 @@ Every frame, including one born later, then sits at the same time (#3250).
 
 **Gated.** `checkFlakyTests` counts every `<page>.clock.resume()` as the `clock-resume` shape, held to `tools/flaky-test-baseline.json`. A resume that is right where it is takes `// flaky-ok: <why>`.
 
+## Playwright's fake clock: a pause aimed a fixed margin ahead loses to a slow runner
+
+**Trap.** `clock.pauseAt(t)` refuses a `t` the clock has already passed, and an installed clock
+runs in real time until it is paused. A helper that reads the page's time and pauses a fixed
+margin ahead loses whenever the read and the pause take longer than the margin together.
+
+**Example.** `frame-clock.ts` `pauseFrames` paused 2 s ahead. At a load average of 23,
+`present-beat.spec.ts:81` failed with `Cannot fast-forward to the past` (1 run in 60, 2026-12-07).
+
+**Do instead.** Size the margin from the round trip just measured, and when the pause is refused,
+read again and aim at least twice that attempt's duration ahead (`pauseFrames` does both, at most 5
+times). Keep the margin small: `pauseAt` fires every timer that falls due in it.
+`frame-clock.spec.ts` makes the pause arrive 2.5 s late and holds the helper to it.
+
 ## Playwright's fake clock: a frame-by-frame walk outruns the test's limit, and a chunk can commit late
 
 **Trap.** Stepping the fake clock one 16 ms frame at a time costs two round trips a frame

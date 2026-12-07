@@ -26,8 +26,26 @@ export const FRAME_MS = 16;
  * is that same loud error, never a wrong reading. The seconds jumped are idle time the page sees pass at once.
  */
 export async function pauseFrames(page: Page): Promise<void> {
-	const pageNow = await page.evaluate(() => Date.now());
-	await page.clock.pauseAt(Math.max(pageNow, Date.now()) + 2000);
+	// A FIXED MARGIN LOSES UNDER LOAD: the clock runs in real time between the read and the pause, and at a load average of 23
+	// that took longer than two seconds (present-beat.spec.ts:81, 1 run in 60, 2026-12-07). So the margin is sized from the read
+	// just measured, and a target the clock has already passed is read again and aimed anew. That is not a retried test: the
+	// assertions run once; only this setup aims at a clock that kept moving. A margin is idle time the page sees pass at once
+	// (`pauseAt` fires what falls due in it), so it stays as small as the round trip allows rather than a large constant.
+	// A refused aim grows the next margin to twice that whole attempt: the slow part can be the pause itself, which the read's
+	// round trip does not see.
+	let missed = 0;
+	for (let attempt = 1; ; attempt++) {
+		const asked = Date.now();
+		const pageNow = await page.evaluate(() => Date.now());
+		const roundTrip = Date.now() - asked;
+		try {
+			await page.clock.pauseAt(Math.max(pageNow, Date.now()) + Math.max(2000, 3 * roundTrip, 2 * missed));
+			return;
+		} catch (e) {
+			if (attempt >= 5 || !/fast-forward to the past/i.test(String((e as Error)?.message))) throw e;
+			missed = Date.now() - asked;
+		}
+	}
 }
 
 /** Advance one frame, then return once React has committed what that frame set. */
