@@ -173,6 +173,10 @@ families='iPad iPhone'
 [ "$PROBE" = present-landscape ] && families='iPad iPhone'
 # The editing preview on an iPad turned sideways (preview-landscape-probe.js): the owner's iPad, where the slide was cut off.
 [ "$PROBE" = preview-landscape ] && families='iPad'
+# SIM_MATCH picks the simulator by name (a regular expression), for a probe that must run on one model. The owner's
+# iPad is an iPad Air 4 (820x1180 CSS px), so the landscape preview probe defaults to an iPad Air, the nearest the
+# runtime offers; any other probe keeps its own pick below unless SIM_MATCH is set.
+[ "$PROBE" = preview-landscape ] && SIM_MATCH="${SIM_MATCH:-iPad Air}"
 # The gallery reopen probe (#3441) runs on the widest iPad (the 13-inch, as above), an iPhone, and Mac Safari at
 # 1440x900: the leak needs a dozen tiles on screen, which only the Mac shows. GALLERY_BASELINE_URL adds main's site.
 # DEVICES picks the devices one job runs, from iPad, iPhone and Mac (the undo probe's desktop half), so a suite can run
@@ -209,9 +213,10 @@ fi
 left=$(echo $families | wc -w)
 for family in $families; do
   device_t0=$SECONDS
-  device_type=$(xcrun simctl list devices available --json | jq -r --arg rt "$runtime" --arg f "$family" --arg p "$PROBE" \
+  device_type=$(xcrun simctl list devices available --json | jq -r --arg rt "$runtime" --arg f "$family" --arg p "$PROBE" --arg want "${SIM_MATCH:-}" \
     '[.devices[$rt][] | select(.name | startswith($f))] as $all
-     | (if $p == "focus-sync" or $p == "present-landscape" or $p == "gallery-memory" then ([$all[] | select(.name | test("13-inch|12.9"))] | first) else null end) // ($all | first)
+     | (if $want != "" then ([$all[] | select(.name | test($want))] | first) else null end)
+       // (if $p == "focus-sync" or $p == "present-landscape" or $p == "gallery-memory" then ([$all[] | select(.name | test("13-inch|12.9"))] | first) else null end) // ($all | first)
      | .deviceTypeIdentifier // empty')
   # A missing device type is a runner-image or script fault, not a simulator that would not connect: a finding, never re-run.
   if [ -z "$device_type" ]; then echo "no $family device type for $runtime" >&2; status=1; probe_failed=1; continue; fi
