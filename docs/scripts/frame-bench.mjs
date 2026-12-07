@@ -126,19 +126,27 @@ async function oneRun(browser, base, opts) {
 		const k = 'lattice-studio-settings';
 		if (localStorage.getItem(k) == null) localStorage.setItem(k, JSON.stringify({ editMode: 'source' }));
 	});
-	// Record LCP from document start.
+	// Record LCP from document start, and WHICH element set it. On /studio that is the editor's first text (a CodeMirror
+	// `.cm-line` here, Compose's `.cs-active-line` H1 for a newcomer), painted once the island hydrates; the pre-paint
+	// shell paints at ~0.4 s but is smaller, and the slide sits in an iframe, which LCP never counts. A change of element
+	// is a change of what the number measures, not a speed change (engineering/decisions/2026-12-05-css-architecture.md §2.10).
 	await page.evaluateOnNewDocument(() => {
 		window.__lcp = 0;
+		window.__lcpEl = '';
 		try {
 			new PerformanceObserver((l) => {
-				for (const e of l.getEntries()) window.__lcp = e.renderTime || e.startTime || window.__lcp;
+				for (const e of l.getEntries()) {
+					window.__lcp = e.renderTime || e.startTime || window.__lcp;
+					const el = e.element;
+					window.__lcpEl = el ? `${el.tagName.toLowerCase()}${el.classList[0] ? `.${el.classList[0]}` : ''}` : e.url ? 'image' : '';
+				}
 			}).observe({ type: 'largest-contentful-paint', buffered: true });
 		} catch {}
 	});
 
 	await page.goto(`${base}${opts.url}?perf`, { waitUntil: 'networkidle0', timeout: 90000 });
 	await page.waitForSelector('.cm-content', { timeout: 30000 }); // editor ready → app hydrated
-	const lcp = await page.evaluate(() => window.__lcp || 0);
+	const { lcp, lcpEl } = await page.evaluate(() => ({ lcp: window.__lcp || 0, lcpEl: window.__lcpEl || '' }));
 
 	// Subscribe to the raw render-sample bus (the tooling hook). Wait for it to exist.
 	await page.waitForFunction(() => !!window.__latticeRenderMetrics, { timeout: 20000 });
@@ -192,6 +200,7 @@ async function oneRun(browser, base, opts) {
 	const write = samples.filter((s) => s.writePath === 'write');
 	return {
 		lcp,
+		lcpEl,
 		framePatch: median(patch.map((s) => s.frameMs)),
 		frameRestyle: median(restyle.map((s) => s.frameMs)),
 		frameWrite: median(write.map((s) => s.frameMs)),
@@ -236,7 +245,9 @@ const BASELINE = join(DOCS, 'scripts', 'frame-baseline.json');
 // The restyle and write floors are sized from the blessing runs (2026-10-26, 4× CPU, five runs on
 // one tree): a write is a whole new iframe realm and its per-run median spread 256-373 ms; a restyle
 // spread 35-46 ms. A floor of a few ms would let that spread alone fail the band.
-const FLOOR_MS = { lcpMs: 300, framePatchMs: 2, frameRestyleMs: 12, frameWriteMs: 120, totalPatchMs: 4, totalRestyleMs: 14, totalWriteMs: 150, engineMs: 2 };
+// The LCP floor is sized the same way (2026-12-07, 4× CPU, one container): six five-run medians of ONE build read
+// 2,436-3,020 ms, a 584 ms spread, so a 300 ms floor let noise alone break the band (css-architecture §2.10).
+const FLOOR_MS = { lcpMs: 600, framePatchMs: 2, frameRestyleMs: 12, frameWriteMs: 120, totalPatchMs: 4, totalRestyleMs: 14, totalWriteMs: 150, engineMs: 2 };
 const TOLERANCE_PCT = 25; // browser-noisy; the floor above is what actually keeps it honest
 const METRICS = Object.keys(FLOOR_MS);
 
@@ -317,7 +328,7 @@ async function main() {
 		try {
 			const r = await oneRun(browser, base, opts);
 			runs.push(r);
-			if (!opts.json) console.error(`  run ${i + 1}/${opts.runs}: patch ${Math.round(r.framePatch)}ms ×${r.nPatch} · restyle ${Math.round(r.frameRestyle)}ms ×${r.nRestyle} · write ${Math.round(r.frameWrite)}ms ×${r.nWrite} · LCP ${Math.round(r.lcp)}ms`);
+			if (!opts.json) console.error(`  run ${i + 1}/${opts.runs}: patch ${Math.round(r.framePatch)}ms ×${r.nPatch} · restyle ${Math.round(r.frameRestyle)}ms ×${r.nRestyle} · write ${Math.round(r.frameWrite)}ms ×${r.nWrite} · LCP ${Math.round(r.lcp)}ms (${r.lcpEl || 'no element'})`);
 		} catch (e) {
 			console.error(`  run ${i + 1}/${opts.runs}: FAILED — ${e.message}`);
 		}
@@ -351,7 +362,8 @@ async function main() {
 	if (opts.check) process.exitCode = check(agg);
 	console.log(`\nFRAME / LCP bench — ${opts.url} · CPU ${opts.cpu}× · net ${opts.net} · median of ${runs.length} run(s)\n`);
 	const row = (k, v, note) => console.log(`  ${k.padEnd(16)} ${String(v).padStart(7)}  ${note}`);
-	row('LCP', `${agg.lcpMs}ms`, 'newcomer first paint of /studio');
+	const lcpEls = [...new Set(runs.map((r) => r.lcpEl || 'no element'))].join(', ');
+	row('LCP', `${agg.lcpMs}ms`, `newcomer first paint of /studio — element: ${lcpEls}`);
 	row('FRAME patch', `${agg.framePatchMs}ms`, 'warm edit — body swap (#913 fast path)');
 	row('FRAME restyle', `${agg.frameRestyleMs}ms`, 'theme/mode change — theme <style> swapped in place');
 	row('FRAME write', `${agg.frameWriteMs}ms`, 'full srcdoc rewrite — new frame box or a diagram added/removed');

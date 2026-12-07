@@ -276,6 +276,18 @@ unmeasured. Fixed 2026-12-06 by the CSS desk: a newcomer now opens in Compose, w
 the bench waited for, so the bench seeds `editMode: 'source'`. Its first run read restyle at 252 ms against a 38 ms
 baseline, logged as a finding.
 
+**First paint (LCP), profiled 2026-12-07 by the CSS desk.** The 2.5 s to 3.6 s "regression" is not in the code. On
+`/studio` at 4x CPU, LCP is the editor's first text: a CodeMirror `.cm-line` under the bench's Source seed, Compose's H1
+for a newcomer. It paints once the island hydrates. The pre-paint shell paints at about 0.4 s but is smaller, and the
+slide sits in an iframe, which LCP never counts. The main thread is busy end to end until then, so LCP is the sum of
+boot work, not one slow step. The 2026-11-20 baseline build (`a96bb67c`, which builds with its own `npm ci`) and main
+(`7cc816fb`), alternated in `frame-bench.mjs`, 3 rounds of 5 runs on one container: median 2,612 vs 2,748 ms. That
+difference is not significant (Mann-Whitney z = 1.18; bootstrap 95% interval of the median difference −296 to +436 ms).
+Turning off studio-boot's early engine start moved nothing either (2,956 vs 3,052 ms). The 3.6 s came from a baseline
+blessed on another machine and a 5-run median that swings about ±20% on one build: six such medians of one build read
+2,436 to 3,020 ms. So the bench now names the LCP element on every run, and the LCP floor is 600 ms, sized from that
+spread.
+
 ## 3. The cause
 
 **Selectors carry precedence.** A selector should say *where*. In this sheet it also says *who wins*: `:where()` to lose,
