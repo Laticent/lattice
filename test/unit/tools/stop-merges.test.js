@@ -59,7 +59,6 @@ test('a queued PR is dequeued by node id, then drafted as a backup; an armed one
   assert.equal(lines[0], '#1: taken out of the queue; now a draft');
   assert.equal(lines[1], '#2: auto-merge off');
   assert.equal(lines[2], '#5: taken out of the queue');
-  assert.match(lines.at(-2), /already building may still land \(UNVERIFIED.*revert #N/);
   assert.match(lines.at(-1), /nightly golden bless keeps running/);
   assert.equal(lines.failed, 0);
   calls.length = 0;
@@ -67,7 +66,7 @@ test('a queued PR is dequeued by node id, then drafted as a backup; an armed one
   assert.deepEqual(calls, [], 'a dry run writes nothing');
   assert.equal(dry[0], '#1: would be taken out of the queue, a draft');
   const named = await s.stopAll({ prs: [2], repo: 'o/r', dryRun: false }, io);
-  assert.doesNotMatch(named.join('\n'), /golden bless|already building/, 'a stop that names one armed PR says nothing about the bless or a build');
+  assert.doesNotMatch(named.join('\n'), /golden bless|may still land/, 'a stop that names one armed PR says nothing about the bless or a hand-off');
 });
 
 test('where GraphQL is refused, the dequeue goes to the Stop merges workflow in one dispatch, and says it is not done yet', async () => {
@@ -77,6 +76,7 @@ test('where GraphQL is refused, the dequeue goes to the Stop merges workflow in 
   assert.match(lines[0], /^#1: STILL QUEUED here \(dequeue refused: gh: GraphQL is not reachable here\.+…\); now a draft$/);
   assert.ok(lines[0].length < 240, 'a proxy refusal of ~900 characters is cut');
   assert.match(lines[2], /^#1 #2: handed to the Stop merges workflow.* stays queued until its run finishes: .*actions\/workflows\/stop-merges\.yml$/);
+  assert.match(lines.at(-1), /^Until the workflow's run ends, a handed-off PR may still land; if one does, `revert #N`.$/);
   assert.equal(lines.failed, 0);
 });
 

@@ -10,7 +10,8 @@
  * or every open PR when none is:
  *   1. when the PR's timeline says it is in the merge queue (its last queue event is
  *      `added_to_merge_queue`), take it out with GitHub's own `dequeuePullRequest` (GraphQL; owner,
- *      2026-12-07, option A on #3868). UNVERIFIED live until the proof run on #3868;
+ *      2026-12-07, option A on #3868). Proven live on #3931 (run 47744952894): it took out a PR whose queue
+ *      build had started;
  *   2. turn auto-merge off when it is on, and convert a queued PR to a draft as a backup;
  *   3. where GraphQL is refused (a cloud session), hand the dequeue to the Stop merges workflow
  *      (.github/workflows/stop-merges.yml) through REST, and say the PR stays queued until that run ends;
@@ -73,7 +74,6 @@ export async function stopAll({ prs, repo, dryRun }, io) {
   const lines = [];
   const handOff = [];
   let failed = 0;
-  let queuedSeen = false;
   for (const n of numbers) {
     let pr;
     let p;
@@ -86,7 +86,6 @@ export async function stopAll({ prs, repo, dryRun }, io) {
       continue;
     }
     if (!p.disarm && !p.dequeue) continue;
-    queuedSeen ||= p.dequeue;
     if (dryRun) {
       lines.push(`#${n}: would be ${[p.dequeue && 'taken out of the queue', p.disarm && 'auto-merge off', p.draft && 'a draft'].filter(Boolean).join(', ')}`);
       continue;
@@ -144,7 +143,7 @@ export async function stopAll({ prs, repo, dryRun }, io) {
     }
   }
   if (!lines.length) lines.push('nothing was armed or queued');
-  if (queuedSeen) lines.push('A PR the queue is already building may still land (UNVERIFIED that a dequeue stops a running build); if one does, `revert #N`.');
+  if (handOff.length) lines.push('Until the workflow\'s run ends, a handed-off PR may still land; if one does, `revert #N`.');
   if (!prs.length) lines.push('The nightly golden bless keeps running: a stop does not pause it.');
   Object.defineProperty(lines, 'failed', { value: failed });
   return lines;
