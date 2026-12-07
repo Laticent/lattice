@@ -161,3 +161,23 @@ test('@mobile @webkit-phone Start a deck from the home page opens the new deck i
 	// One new deck, not two (StrictMode runs the boot twice in development; the query is spent once).
 	expect(new URL(page.url()).searchParams.has('new')).toBe(false);
 });
+
+// A FIRST VISIT HAS NO REMEMBERED GRID PLACE (the home page's "Start a deck" for every newcomer). The grid starts at the
+// measured first-visit place (`START_TOP_FALLBACK`) from the shell's first frame instead of waiting for Compose: on the
+// deployed preview, waiting took 6.6 s. It may settle by a pixel at most (the pane's top is fractional in WebKit).
+test('@mobile @webkit-phone a first visit to Start a deck draws the grid from the first frame and keeps it there', async ({ page }) => {
+	await page.addInitScript(() => localStorage.setItem('lattice-deck-storage', 'local'));
+	await recordFrames(page);
+	await page.goto('/studio/?new=1', { waitUntil: 'domcontentloaded' });
+	await expect(page.getByRole('list', { name: 'Starting slides' }).getByRole('button')).toHaveCount(4, { timeout: 45_000 });
+	await expect(page.locator('.cs-host .cs-slide-content').first()).toBeVisible();
+	const seen = (await frames(page)).filter((f) => f.shown !== 'none');
+	// The grid comes from the shell, not after the app has Compose's line (the HTML may still be streaming in the very
+	// first frames, before the grid's heading is parsed: content arriving, not moving).
+	const first = seen.findIndex((f) => f.top != null);
+	expect(seen[first]?.shown, JSON.stringify(seen)).toBe('shell:edit');
+	const drawn = seen.slice(first);
+	const tops = drawn.map((f) => f.top).filter((t): t is number => t != null);
+	expect(Math.max(...tops) - Math.min(...tops), JSON.stringify(seen)).toBeLessThanOrEqual(1);
+	expect(drawn.filter((f) => f.top == null), JSON.stringify(seen)).toEqual([]);
+});

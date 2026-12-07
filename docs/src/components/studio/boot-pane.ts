@@ -30,9 +30,18 @@ export const BLANK_DECK_RE = '^\\uFEFF?(?:---\\r?\\n(?:(?!\\r?\\n---)[\\s\\S])*\
  * (the app's) and in the window (the seed's, which has no pane to measure from, only the app's own number). The
  * grid sits under Compose's empty line, which exists only once Compose has built its view, a beat after the first paint.
  * Until then the shell places the grid where it sat at the same width, and the pre-paint seed draws it there too, so the
- * grid neither jumps when the line arrives nor sits over it. Any other width has no answer: the grid waits for the line.
+ * grid neither jumps when the line arrives nor sits over it. Any other width starts from `START_TOP_FALLBACK`.
  */
 export const START_TOP_KEY = 'lattice-studio-start-top';
+
+/**
+ * Where the grid starts within the editor pane when this device has never placed one (a first visit): measured on the
+ * built Studio, 2026-12-07. A phone's is the same at every width (320, 390 and 430 px, WebKit and Chromium), because
+ * the line above it sits under fixed bars; a wider pane's edit bar wraps at some widths, so tablet and desktop are a
+ * best first guess that Compose's line then corrects. Without it a first visit drew no grid until Compose had loaded:
+ * 6.6 s on the deployed preview, the home page's "Start a deck" for every newcomer.
+ */
+export const START_TOP_FALLBACK = { mobile: 128, tablet: 164, desktop: 133 } as const;
 
 export function readStartTop(width: number): number | null {
 	try {

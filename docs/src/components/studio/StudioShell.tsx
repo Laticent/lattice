@@ -84,7 +84,7 @@ import { type AgendaAxis, agendaLabel, agendaOptions, agendaValue, parseAgenda }
 import { estimateUsd } from './ai-cost';
 import { ALIGN_HORIZONTAL, ALIGN_VERTICAL, readAlign, writeAlign } from './align-catalog';
 import { AutoIcon, autoHeadLabel } from './auto-mark';
-import { bootPhonePane, type PhonePane, readPhonePane, readStartTop, writePhonePane, writeStartTop } from './boot-pane';
+import { bootPhonePane, type PhonePane, readPhonePane, readStartTop, START_TOP_FALLBACK, writePhonePane, writeStartTop } from './boot-pane';
 import { AUTO_VALUE, autoSelected, type CatalogGroup, CatalogSelect, catalogOptions, withAutoHead } from './CatalogSelect';
 import { CommandPalette } from './CommandPalette';
 import type { ComposeHandle, EmptyState, LayoutRequest, PaneRequest } from './ComposeView';
@@ -6144,14 +6144,15 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		const edge = composeEmpty?.lineBottom;
 		const box = pane.getBoundingClientRect();
 		if (edge == null) {
-			// No line yet (Compose builds its view after the first paint): the place the grid had at this width, else hidden.
-			setStartGridTop((t) => t ?? readStartTop(box.width));
+			// No line yet (Compose builds its view after the first paint): the place the grid had at this width, else the
+			// measured first-visit place for this breakpoint. Compose's line corrects it when it arrives.
+			setStartGridTop((t) => t ?? readStartTop(box.width) ?? START_TOP_FALLBACK[bp]);
 			return;
 		}
 		const top = Math.ceil(edge - box.top);
 		setStartGridTop((t) => (t === top ? t : top));
 		writeStartTop(box.width, top, box.top + top);
-	}, [startGridShown, composeEmpty?.lineBottom]);
+	}, [startGridShown, composeEmpty?.lineBottom, bp]);
 	// Opening makes the menu's slide current, which reaches `hereAt` a render later. Once it has, the menu closes the
 	// moment its slide stops being current any other way (an op, a pick, a key), so it never offers to act on a slide
 	// the author has left.

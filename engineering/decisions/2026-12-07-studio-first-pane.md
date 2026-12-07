@@ -70,7 +70,11 @@ once it arrives.
 `START_TOP_KEY` (`lattice-studio-start-top`) remembers where the grid last sat: the editor pane's width, the grid's top
 in the pane, and its top in the window. At the same width, the app places the grid there before Compose's line exists,
 and the seed draws a copy of it there (`EmptyDeckStartSkeleton`: the same words, four `TileSlot` boxes and the link, in the
-grid's own classes). At a width with no record, the grid keeps its box but is not drawn until the line reports. If
+grid's own classes). At a width with no record (a first visit), both start from `START_TOP_FALLBACK`, measured on the
+built Studio: 128 px under the pane's top on every phone width tried (320, 390, 430; WebKit and Chromium), 164 at
+tablet width and 133 at 1440 on desktop, where the edit bar's wrapping makes it a first guess that Compose's line
+corrects. An earlier cut drew nothing until the line arrived, and on the deployed preview a first visit to "Start a
+deck" showed an empty pane for 6.6 s. If
 Compose cannot build its editor at all, it reports no line, so the grid is not drawn beside Compose's failure notice. Compose
 now measures its line as soon as it builds its view, and observes the slide it finds there.
 
