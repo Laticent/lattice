@@ -12,8 +12,13 @@ vi.mock('../lib/theme-fetch', () => ({
 	createThemeFetcher: () => ({ ensure, ensureBase: async () => {}, ensureKatexFaces: async () => {}, katexFacesActive: () => false, fetch: async () => {} }),
 }));
 vi.mock('./font-embed.js', () => ({ previewFontFaceCss: () => '' }));
+// A pass-through spy: the real renderer, counted, so a test can say how many times a host built one.
+vi.mock('../lib/preview-sheet', async (importOriginal) => {
+	const real = await importOriginal<typeof import('../lib/preview-sheet')>();
+	return { ...real, previewRenderer: vi.fn(real.previewRenderer) };
+});
 
-import { __resetPreviewSheets } from '../lib/preview-sheet';
+import { __resetPreviewSheets, previewRenderer } from '../lib/preview-sheet';
 import { renderMarkdown } from '../lib/render-engine';
 import { PREPARED_PREVIEW_FILE, prepareThemeFontUrls } from '../lib/theme-font-urls.mjs';
 import { clearDeckMemo, clearSanitizeMemo, clearSliceCache, createSingleSlideRenderer } from './single-slide-render';
@@ -39,6 +44,7 @@ beforeEach(() => {
 	document.documentElement.setAttribute('data-mode', 'light');
 	__resetPreviewSheets();
 	sheetFetch.mockClear();
+	(previewRenderer as unknown as ReturnType<typeof vi.fn>).mockClear();
 	vi.stubGlobal('fetch', sheetFetch);
 	ensure.mockClear();
 	engine().mockReset();
@@ -101,6 +107,29 @@ describe('the precomposed preview sheet', () => {
 		expect(ensure).toHaveBeenCalledTimes(1);
 		expect(engine()).toHaveBeenCalledTimes(1);
 		expect(engine().mock.calls[0][3]).not.toHaveProperty('preparedPreviewCss');
+	});
+
+	it('builds the precomposed renderer once per renderer, not once per render', async () => {
+		// While the engine accepts the sheet no theme is ever registered, so EVERY render of a default deck takes this
+		// path. Building the renderer per render re-issued a dynamic import each time, and an import() settles on a
+		// later task: 20 to 60 ms of waiting per rail click at 4x CPU (studio-preview-perf.spec.ts, PR #3645).
+		serve(true);
+		engine().mockImplementation(accepting);
+		const renderer = createSingleSlideRenderer(opts);
+		const slides = ['# One\n', '# Two\n', '# Three\n'];
+		const deck = slides.join('\n---\n\n');
+		for (const [i, slide] of slides.entries()) {
+			// A host per render: jsdom never loads a frame, so a second render on one host waits out its document. The
+			// cache under test is the renderer's, which every host shares.
+			const host = document.createElement('figure');
+			document.body.appendChild(host);
+			const out = await renderer.renderInto(host, deck, false, undefined, undefined, undefined, undefined, { slideIndex: i, slideCount: 3, slideMarkdown: slide, focused: true });
+			expect(out.ok).toBe(true);
+		}
+		expect(engine()).toHaveBeenCalledTimes(3);
+		for (const call of engine().mock.calls) expect(call[3]).toMatchObject({ preparedPreviewCss: { css: SHEET_CSS } });
+		expect(previewRenderer).toHaveBeenCalledTimes(1);
+		expect(sheetRequests()).toBe(1);
 	});
 
 	it('is never asked for once a host has registered the themes: the engine would decline it', async () => {

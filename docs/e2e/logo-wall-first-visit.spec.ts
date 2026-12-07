@@ -116,8 +116,10 @@ test('a mark that never arrives does not leave the wall hidden: the cap shows th
 	await next.click();
 	const wall = livePreview(page).locator('section.logo-wall .cell-stage > ul[data-logo-wall="fallback"]').first();
 	await expect(wall).toBeVisible({ timeout: 15_000 });
-	const log = (await painted(page)).filter((s) => s !== 'none');
-	expect(log.at(-1)).toBe('fallback/visible');
+	// The recorder samples once per frame from the top page, so the fallback wall can be visible before the frame that
+	// logs it has run: read once, the log still ended in `measuring/hidden` (a run at load average ~14, 2026-12-06; held
+	// for good when the top page's frames run late). Wait for the recorder to have logged it, as the first case does.
+	await expect.poll(async () => (await painted(page)).filter((s) => s !== 'none').at(-1), { message: 'the recorder never logged the fallback wall', timeout: 15_000 }).toBe('fallback/visible');
 	// The cap fired while the read was still in flight, not because it had failed or come back.
 	await acme.held();
 	acme.releaseAll();
