@@ -623,8 +623,8 @@ owe nothing here. See
   diagram: ids run `lattice-mmd-5..8` for four diagrams, and the last one settles about 300 ms later
   than it needs to. The draw frame logs `blocked by CORS policy: No 'Access-Control-Allow-Origin'
   header` for every Mermaid chunk. The built site (`astro preview`, production) draws once.
-- **Cause:** Astro 7.4 added a dev-only sec-fetch guard
-  (`astro/dist/vite-plugin-astro-server/sec-fetch.js`) that answers **403** to every cross-site
+- **Cause:** Astro's dev server has a sec-fetch guard
+  (`astro/dist/vite-plugin-astro-server/sec-fetch.js`, shipped since at least 7.0) that answers **403** to every cross-site
   subresource request. The draw frame is sandboxed, so its origin is opaque, every request it makes is
   cross-site, and `Origin: null` matches no `security.allowedDomains`. A 403 carries no CORS header,
   so the browser reports it as a CORS error. The frame cannot load Mermaid, the draw host gives the
@@ -636,4 +636,6 @@ owe nothing here. See
   fails if a request for the frame is refused again.
 - **To check by hand:** `curl -s -o /dev/null -w '%{http_code}' -H 'Origin: null' -H 'sec-fetch-site: cross-site' -H 'sec-fetch-mode: cors' http://localhost:4321/playground/v/<hash>/frames/mermaid/mermaid.esm.min.mjs`
   must print 200. Without the `sec-fetch-site` header, curl gets past the guard whatever the code does.
-- **Triggered by:** #3787 (Astro 7.2 → 7.4.13); found 2026-12-07 while counting Mermaid passes.
+- **Found:** 2026-12-07, while counting Mermaid passes. Not an Astro bump: the guard is in every 7.x we
+  have installed (7.4.7 before #3787, 7.4.14 after). The clone's history is too shallow to show when the
+  draw frame first met it.

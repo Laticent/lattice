@@ -12,7 +12,7 @@ import drawFrameCors, { FRAME_ASSETS } from './vite-draw-frame-cors.mjs';
  * plugin lets through and what it still leaves to the guard.
  */
 
-type Req = { url: string; headers: Record<string, string> };
+type Req = { method: string; url: string; headers: Record<string, string> };
 type Res = { statusCode: number; headers: Record<string, string>; setHeader: (k: string, v: string) => void; writeHead: (code: number) => void; end: () => void; body?: string };
 type Mw = (req: Req, res: Res, next: () => void) => void;
 type Layer = { route: string; handle: Mw };
@@ -37,8 +37,8 @@ function previewStack(): Layer[] {
 }
 
 /** Runs the stack the way connect does; a layer that never calls `next` answered the request. Reaching the end serves a 200. */
-function serve(stack: Layer[], url: string, site?: string) {
-	const req: Req = { url, headers: { origin: 'null', 'sec-fetch-mode': 'cors', ...(site ? { 'sec-fetch-site': site } : {}) } };
+function serve(stack: Layer[], url: string, site?: string, method = 'GET') {
+	const req: Req = { method, url, headers: { origin: 'null', 'sec-fetch-mode': 'cors', ...(site ? { 'sec-fetch-site': site } : {}) } };
 	const res: Res = {
 		statusCode: 200,
 		headers: {},
@@ -96,7 +96,12 @@ describe('vite-draw-frame-cors', () => {
 	});
 
 	it('names exactly the three frame folders', () => {
-		expect(FRAME_ASSETS.test('/playground/v/h/frames/')).toBe(true);
-		expect(FRAME_ASSETS.test('/playground/v/h/esm/')).toBe(false);
+		for (const dir of ['frames/', 'themes/fonts/', 'katex/fonts/']) expect(FRAME_ASSETS.test(`/playground/v/h/${dir}`)).toBe(true);
+		for (const dir of ['esm/', 'themes/', 'katex/', 'fonts/', 'frames']) expect(FRAME_ASSETS.test(`/playground/v/h/${dir}`)).toBe(false);
+	});
+
+	it('lets only a read past the guard', () => {
+		for (const method of ['POST', 'PUT', 'DELETE', 'OPTIONS']) expect(serve(devStack(), FRAME_MODULE, 'cross-site', method).status).toBe(403);
+		expect(serve(devStack(), FRAME_MODULE, 'cross-site', 'HEAD').status).toBe(200);
 	});
 });

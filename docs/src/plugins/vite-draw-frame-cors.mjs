@@ -19,7 +19,7 @@
  *    cross-site, and `Origin: null` matches no `security.allowedDomains`. Every module the frame asked for was refused,
  *    the draw host gave Mermaid back, and the page drew every diagram a second time with its own copy, on every dev
  *    load (8 `mermaid.render` calls for 4 diagrams; the built site makes 4). These folders are public static files any
- *    origin may load, so the guard is told such a request is same-origin. Astro puts its guard at the FRONT of the
+ *    origin may load, so the guard is told a GET or HEAD for them is same-origin. Astro puts its guard at the FRONT of the
  *    stack in its own post hook, so this step goes in front of it from a later post hook: returned from
  *    `configureServer`, it runs after Astro's. `astro preview` has no such guard.
  */
@@ -46,7 +46,7 @@ function allowAnyOrigin(req, res, next) {
 
 /** @type {Middleware} */
 export function frameAssetsSameOrigin(req, _res, next) {
-	if (isFrameAsset(req) && req.headers['sec-fetch-site'] === 'cross-site') req.headers['sec-fetch-site'] = 'same-origin';
+	if ((req.method === 'GET' || req.method === 'HEAD') && isFrameAsset(req) && req.headers['sec-fetch-site'] === 'cross-site') req.headers['sec-fetch-site'] = 'same-origin';
 	next();
 }
 
