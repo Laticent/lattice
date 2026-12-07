@@ -28,8 +28,14 @@ function makeFrame(mounted: (i: number) => boolean) {
 		innerHeight: 900,
 		__latticeFit: vi.fn(),
 		performance: { now: () => 0 },
-		requestAnimationFrame: (fn: () => void) => (fn(), 1),
-		setTimeout: (fn: () => void) => (fn(), 1),
+		requestAnimationFrame: (fn: () => void) => {
+			fn();
+			return 1;
+		},
+		setTimeout: (fn: () => void) => {
+			fn();
+			return 1;
+		},
 		clearTimeout: () => {},
 		addEventListener: vi.fn(),
 	} as Record<string, unknown> & { scrollY: number };
