@@ -15,6 +15,7 @@ import { assetVersion } from './src/playground/asset-version.mjs';
 import { oldBrowserCheck } from './src/plugins/old-browser-check.mjs';
 import rehypeScrollableTables from './src/plugins/rehype-scrollable-tables.mjs';
 import viteCjsLibDev from './src/plugins/vite-cjs-lib-dev.mjs';
+import drawFrameCors from './src/plugins/vite-draw-frame-cors.mjs';
 import vitePublicEsmDev from './src/plugins/vite-public-esm-dev.mjs';
 
 // Emits dist/chunk-graph.json: for every CLIENT-environment JS chunk, its
@@ -82,44 +83,10 @@ function chunkGraphPlugin() {
 const onCloudflare = Boolean(process.env.CF_PAGES);
 // One `git log` pass at config load (~1 s with history; nothing on a shallow clone).
 const lastmodFor = makeLastmod(fileURLToPath(new URL('..', import.meta.url)));
-// A sandboxed (opaque-origin) preview frame loads Mermaid's ES modules and the engine's fonts from this site, and both are fetched with CORS, so
-// those folders must answer with `Access-Control-Allow-Origin: *`. GitHub Pages (production) sends it on everything and the Cloudflare previews
-// read public/_headers; this is the LOCAL dev and preview servers (the e2e runs on `astro preview`). It is set on those folders ONLY, so Vite's own
-// CORS default (localhost origins only) still protects the rest of what the dev server can read. It is forced at `writeHead` because Vite's CORS
-// middleware, which runs after this one, would otherwise echo the page's origin, and on a 304 revalidation that replaces the cached `*` with an
-// origin the frame (origin `null`) does not match.
-// `astro preview` serves only the built, public `dist`, so it may send the header on everything; the DEV server can read the repo, so it gets the
-// narrow plugin below instead. (scripts/preview-e2e.mjs runs the preview in-process and sets the same header itself.)
+// `astro preview` serves only the built, public `dist`, so it may send `Access-Control-Allow-Origin: *` on everything; the DEV server can read
+// the repo, so it gets the narrow plugin instead (src/plugins/vite-draw-frame-cors.mjs, which says why the draw frame needs the header).
+// (scripts/preview-e2e.mjs runs the preview in-process and sets the same header itself.)
 const IS_PREVIEW = process.argv.includes('preview');
-const FRAME_ASSETS = /^\/playground\/v\/[^/]+\/(?:frames\/|themes\/fonts\/|katex\/fonts\/)/;
-function drawFrameCors() {
-	// Returns nothing: a function returned from `configureServer` is run as a post hook.
-	/** @param {{ use: (fn: (req: any, res: any, next: () => void) => void) => void }} middlewares */
-	const attach = (middlewares) => {
-		middlewares.use((req, res, next) => {
-			if (FRAME_ASSETS.test((req.url || '').split('?')[0])) {
-				const writeHead = res.writeHead.bind(res);
-				/** @param {any[]} args */
-				res.writeHead = (...args) => {
-					res.setHeader('Access-Control-Allow-Origin', '*');
-					return writeHead(...args);
-				};
-			}
-			next();
-		});
-	};
-	return {
-		name: 'lattice-draw-frame-cors',
-		/** @param {{ middlewares: any }} server */
-		configureServer(server) {
-			attach(server.middlewares);
-		},
-		/** @param {{ middlewares: any }} server */
-		configurePreviewServer(server) {
-			attach(server.middlewares);
-		},
-	};
-}
 
 export default defineConfig({
 	site: process.env.SITE_URL || (onCloudflare ? process.env.CF_PAGES_URL : 'https://lattice.style'),
