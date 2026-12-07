@@ -2362,8 +2362,21 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	viewChunksRef.current = viewChunks;
 	// THE FOCUSED SLIDE, as the hub has it. Selected narrowly: this shell re-renders when the
 	// focused chunk, heading section or page run changes, and never for the caret alone.
-	const focusChunk = useFocus(hub, (f) => f.unitIndex);
-	const focusSection = useFocus(hub, (f) => f.part);
+	const liveChunk = useFocus(hub, (f) => f.unitIndex);
+	const liveSection = useFocus(hub, (f) => f.part);
+	// PAIRED WITH THE TEXT THIS RENDER SHOWS. The editor feeds the hub its newest text and caret at once, while
+	// `source` (and so `deckIndex`, the slides and the preview's sample) follows in a transition. A render in between
+	// would pair the new focus with the old slides: on a phone, an edit in Source then a tap on Preview drew the OLD deck
+	// at the NEW slide number first (the Welcome deck's slide 3 under a three-slide deck's title), a whole wasted render,
+	// seconds on a slow device or a slide with a chart. While the hub's outline is not this render's, the focus last
+	// shown with this text stands.
+	const shownFocusRef = React.useRef({ chunk: liveChunk, section: liveSection });
+	const paired = hub.outline() === deckIndex;
+	const focusChunk = paired ? liveChunk : shownFocusRef.current.chunk;
+	const focusSection = paired ? liveSection : shownFocusRef.current.section;
+	React.useLayoutEffect(() => {
+		shownFocusRef.current = { chunk: focusChunk, section: focusSection };
+	});
 	// The page run the preview reported for the focused slide: whether ‹ and › stay on it.
 	const focusRun = useFocus(hub, (f) => (f.pages > 1 ? `${f.shown}/${f.pages}` : ''));
 	const [runShown, runCount] = focusRun ? focusRun.split('/').map(Number) : [0, 1];
