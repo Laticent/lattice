@@ -1080,18 +1080,16 @@ export async function typeInEditor(page: Page, text: string): Promise<void> {
  * CodeMirror's select-all there, went 0 of 80. Reading the state selection is engine-agnostic.
  */
 async function selectAllInEditor(page: Page, label = 'Deck source'): Promise<void> {
-	// Read the probe off the DECK SOURCE editor specifically, never a bare `.cm-content`.
-	// An unscoped query answers with whichever CodeMirror sits first in the DOM — the Studio
-	// mounts several (`CodeField`'s "Theme CSS", "Component skeleton", "Manifest JSON") — and
-	// `?? ''` would turn "no editor on this page" into a length of 0, i.e. into "the document
-	// is empty", i.e. into SUCCESS. That is the one answer this guard must never invent: its
-	// whole job is to fail loudly instead of silently appending.
+	// Read the probe off the editor NAMED `label` (the deck's `Deck source`, or a code field such as `Theme CSS`), never a
+	// bare `.cm-content`. An unscoped query answers with whichever CodeMirror sits first in the DOM — the Studio mounts
+	// several (`CodeField`'s "Theme CSS", "Component skeleton", "Manifest JSON") — and `?? ''` would turn "no editor on
+	// this page" into a length of 0, i.e. into "the document is empty", i.e. into SUCCESS. That is the one answer this
+	// guard must never invent: its whole job is to fail loudly instead of silently appending.
 	//
-	// The deck editor is a `.cm-content` in the normal view and a plain `<textarea>` in the
-	// fallback both `Editor.tsx` and `ComposeView.tsx` render, so probe by the ACCESSIBLE NAME
-	// `focusEditor` just clicked and handle either element. A textarea reports its selection
-	// through `selectionStart`/`selectionEnd`; `window.getSelection()` does not see it on every
-	// engine.
+	// The deck editor is a `.cm-content` in the normal view and a plain `<textarea>` in the fallback both `Editor.tsx` and
+	// `ComposeView.tsx` render, so probe by the ACCESSIBLE NAME and handle either element. The caller has already focused
+	// the editor (`focusEditor` for the deck, a click for a code field). A textarea reports its selection through
+	// `selectionStart`/`selectionEnd`; `window.getSelection()` does not see it on every engine.
 	const probe = () =>
 		page.evaluate((label) => {
 			const el = document.querySelector(`[aria-label="${label}"]`);
@@ -1109,12 +1107,12 @@ async function selectAllInEditor(page: Page, label = 'Deck source'): Promise<voi
 	for (const combo of ['ControlOrMeta+a', 'Meta+a']) {
 		await page.keyboard.press(combo);
 		const seen = await probe();
-		if (!seen) throw new Error(`setEditorContent: no element labelled \`${label}\` (or no editor view behind it) — the editor is not on this page`);
+		if (!seen) throw new Error(`selectAllInEditor: no element labelled \`${label}\` (or no editor view behind it) — the editor is not on this page`);
 		// The whole document, from 0 to its length. An ALREADY-EMPTY document is 0..0 and passes
 		// too, which is right: it is gated on having actually FOUND the editor.
 		if (seen.from === 0 && seen.to === seen.len) return;
 	}
-	throw new Error('setEditorContent: neither ControlOrMeta+a nor Meta+a selected the editor document');
+	throw new Error(`selectAllInEditor: neither ControlOrMeta+a nor Meta+a selected the whole \`${label}\` document`);
 }
 
 /**
@@ -1209,12 +1207,12 @@ export async function setCodeEditorContent(page: Page, label: string, text: stri
 	if (iosKeyPath) {
 		await page.keyboard.insertText(text || ' ');
 		if (!text) {
-			await expect.poll(() => editorLength(page, label), { message: 'setEditorContent: the space did not replace the selection' }).toBe(1);
+			await expect.poll(() => editorLength(page, label), { message: `setCodeEditorContent (${label}): the space did not replace the selection` }).toBe(1);
 			await page.keyboard.press('Backspace');
-			await expect.poll(() => editorLength(page, label), { message: 'setEditorContent: the Backspace left the space behind' }).toBe(0);
+			await expect.poll(() => editorLength(page, label), { message: `setCodeEditorContent (${label}): the Backspace left the space behind` }).toBe(0);
 		}
 		await expect
-			.poll(() => editorFingerprint(page, label), { message: `setEditorContent: the ${label} editor does not hold exactly the text it was given` })
+			.poll(() => editorFingerprint(page, label), { message: `setCodeEditorContent (${label}): the editor does not hold exactly the text it was given` })
 			.toEqual(fingerprint(text));
 		return;
 	}
@@ -1225,7 +1223,7 @@ export async function setCodeEditorContent(page: Page, label: string, text: stri
 	// 4 workers: the welcome deck's first 13 lines, then the test deck, then the rest of the welcome
 	// deck). Wait for the signal that matters, an empty document, before inserting.
 	await expect
-		.poll(() => editorLength(page, label), { message: 'setEditorContent: the Delete after select-all left text behind (a late write collapsed the selection)' })
+		.poll(() => editorLength(page, label), { message: `setCodeEditorContent (${label}): the Delete after select-all left text behind (a late write collapsed the selection)` })
 		.toBe(0);
 	// Nothing to insert for an empty deck: Firefox's driver rejects an empty `insertText` (NS_ERROR_FAILURE).
 	if (text) await page.keyboard.insertText(text);
@@ -1236,7 +1234,7 @@ export async function setCodeEditorContent(page: Page, label: string, text: stri
 	// CI load outlasted the poll (export-photo-size.spec.ts, studio-smoke on #3161). The Studio's own
 	// freeze on a deck that heavy was fixed at its cause in #3153, so every deck uses the 15 s default.
 	await expect
-		.poll(() => editorFingerprint(page, label), { message: `setEditorContent: the ${label} editor does not hold exactly the text it was given` })
+		.poll(() => editorFingerprint(page, label), { message: `setCodeEditorContent (${label}): the editor does not hold exactly the text it was given` })
 		.toEqual(fingerprint(text));
 }
 
@@ -1288,6 +1286,42 @@ export function editorLength(page: Page, label: string): Promise<number | null> 
 /** The editor document's `fingerprint`, computed in the page so only two numbers cross the protocol. */
 export function deckEditorFingerprint(page: Page): Promise<{ length: number; hash: number } | null> {
 	return editorFingerprint(page, 'Deck source');
+}
+
+/** The whole document of a CodeMirror editor, by its accessible name (null when it is not on the page). For small
+ *  documents: the deck helpers fingerprint in the page instead, because a deck can be megabytes. */
+export function editorText(page: Page, label: string): Promise<string | null> {
+	return page.evaluate((label) => {
+		const el = document.querySelector(`[aria-label="${label}"]`);
+		if (!el) return null;
+		if (el instanceof HTMLTextAreaElement) return el.value;
+		// biome-ignore lint/suspicious/noExplicitAny: reaching CodeMirror through its DOM handle (as demo-mobile.spec.ts does).
+		const handle = el as any;
+		const view = handle.cmTile?.root?.view ?? handle.cmView?.rootView?.view ?? null;
+		return view ? (view.state.doc.toString() as string) : null;
+	}, label);
+}
+
+/**
+ * Append `text` at the end of a CodeMirror editor's document, by its accessible name, and prove the result. The caret
+ * moves with CodeMirror's own end-of-document command, so nothing depends on a DOM selection reaching its state (see
+ * `setCodeEditorContent`). Far cheaper than a whole-document replace on a field whose every change re-renders a heavy
+ * view (the Foundry re-parses and re-audits the theme twice for a replace: once empty, once full). The editor must have
+ * focus already. `text` must not start or end with a line break: Chromium's `insertText` drops a break at either edge
+ * on the way into CodeMirror (measured: a leading `\n` vanished), so put the text on its own line by appending to a
+ * document that already ends in one.
+ */
+export async function appendToCodeEditor(page: Page, label: string, text: string): Promise<string> {
+	if (/^[\r\n]|[\r\n]$/.test(text)) throw new Error('appendToCodeEditor: `text` must not start or end with a line break (see the note above)');
+	const before = await editorText(page, label);
+	if (before === null) throw new Error(`appendToCodeEditor: no element labelled \`${label}\` (or no editor view behind it) — the editor is not on this page`);
+	await page.keyboard.press('ControlOrMeta+End');
+	await page.keyboard.insertText(text);
+	const whole = before + text;
+	await expect
+		.poll(() => editorFingerprint(page, label), { message: `appendToCodeEditor (${label}): the editor does not hold its old text with the new text at its end` })
+		.toEqual(fingerprint(whole));
+	return whole;
 }
 
 /** `deckEditorFingerprint` for any CodeMirror editor, by its accessible name. */

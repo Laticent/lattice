@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { expect, gotoStudio, setCodeEditorContent, test } from './studio-fixture';
+import { appendToCodeEditor, expect, gotoStudio, setCodeEditorContent, test } from './studio-fixture';
 
 // Foundry — the Theme / Component studio. Deterministic surfaces: the derived
 // contract + palette audit recompute from the theme colors, the light/dark specimen
@@ -312,55 +312,72 @@ async function saveAsset(page: import('@playwright/test').Page) {
  * hand-edit round trip above does — the export is the artifact a human receives, so
  * two downloads ask the question the claim is actually about.
  */
-// @smoke — this test and the one below it are the only coverage anywhere for SAVING THE
+// @smoke — these two tests and the round-trip test below them are the only coverage anywhere for SAVING THE
 // SAME THEME TWICE, and #1839 shipped a change that made the second save impossible: the
 // button was disabled, permanently, naming the record the author had just created. Both
 // went red and CI stayed green, because the pull-request tier is `--grep @smoke` and this
 // file carried no tag. A regression net that CI does not run is not a net.
-test('@smoke an edit over a saved theme is recoverable — the earlier version restores byte-identical', async ({ page }) => {
-	await page.getByRole('textbox', { name: 'Theme name' }).fill('versioned');
-
-	// 1. Author version A and save it. This is a CREATE — there is no previous record,
-	//    so no version is taken, and the card should offer no history yet.
-	const generated = await exportedCss(page);
-	const versionA = `${generated.replace(/--accent:\s*[^;]+;/, '--accent: #1a7f5a;')}\n/* version A */\n`;
+/**
+ * Save version A, then version B over it: the second save is id-pinned (the first set the editing id), so THIS is the
+ * overwrite that has to be recoverable. Shared by the two tests below.
+ *
+ * THE WORK IS KEPT SMALL ON PURPOSE: as one test, this ran 54–60 s of its 60 s at 8 workers, a third of it the shared
+ * `gotoStudio`. Each version is the stylesheet with a comment APPENDED (CodeMirror's own end-of-document command,
+ * `appendToCodeEditor`), not a whole-document replace, which makes the Foundry re-parse and re-audit the theme twice.
+ * A's bytes come from ONE export right after its save: they are what a restore must bring back. That a save writes the
+ * hand-edited bytes exactly is the hand-edit round trip's claim (above); that the second, id-pinned save writes B
+ * exactly is the round-trip test's (below).
+ */
+async function saveTwoVersions(page: import('@playwright/test').Page, name: string): Promise<{ versionA: string }> {
+	await page.getByRole('textbox', { name: 'Theme name' }).fill(name);
+	// A is a CREATE — there is no previous record, so no version is taken.
 	await page.getByRole('button', { name: 'CSS', exact: true }).click();
 	const cssBox = page.locator('.cm-content[aria-label="Theme CSS"]');
 	await expect(cssBox).toBeVisible();
 	await cssBox.click();
-	await setCodeEditorContent(page, 'Theme CSS', versionA);
+	await appendToCodeEditor(page, 'Theme CSS', '/* version A */');
+	await expect(page.getByText('Hand-edited')).toBeVisible();
 	await saveAsset(page);
-	expect(await exportedCss(page)).toEqual(versionA);
-
-	// 2. Edit over it and save again. The Save is now id-pinned (the first save set
-	//    the editing id), so THIS is the overwrite that has to be recoverable.
-	const versionB = `${generated.replace(/--accent:\s*[^;]+;/, '--accent: #b3261e;')}\n/* version B */\n`;
+	const versionA = await exportedCss(page);
+	expect(versionA).toContain('/* version A */');
 	await cssBox.click();
-	await setCodeEditorContent(page, 'Theme CSS', versionB);
+	await appendToCodeEditor(page, 'Theme CSS', '/* version B */');
 	await saveAsset(page);
-	expect(await exportedCss(page)).toEqual(versionB);
+	return { versionA };
+}
 
-	// 3. The Library card now says so. The affordance is in the card's metadata line,
-	//    not its action row — that row is already four controls wide at 390px.
+/** Back to Compose and into the Library, whichever control the layout shows for it. */
+async function openLibrary(page: import('@playwright/test').Page): Promise<void> {
 	await page.getByRole('button', { name: 'Back to Compose' }).click();
 	// Wait for whichever Library control the layout shows (the rail's "Open Library", or a bare
 	// "Library") rather than a one-shot `count()`, which reads the page before it has settled.
 	await page.getByRole('button', { name: 'Open Library' }).or(page.getByRole('button', { name: 'Library', exact: true })).first().click();
+}
+
+test('@smoke an edit over a saved theme keeps the earlier version, and the Library says so', async ({ page }) => {
+	await saveTwoVersions(page, 'versioned');
+	// The affordance is in the card's metadata line, not its action row — that row is already four controls wide at 390px.
+	await openLibrary(page);
 	const historyLink = page.getByRole('button', { name: 'Earlier versions of Versioned' });
 	await expect(historyLink).toBeVisible();
 	await expect(historyLink).toHaveText('1 version');
-
-	// 4. Restore version A.
 	await historyLink.click();
 	await expect(page.getByRole('heading', { name: 'Earlier versions' })).toBeVisible();
 	await expect(page.getByText('Before edit')).toBeVisible();
+});
+
+test('@smoke restoring the earlier version brings it back byte-identical', async ({ page }) => {
+	const { versionA } = await saveTwoVersions(page, 'rollback');
+	await openLibrary(page);
+	await page.getByRole('button', { name: 'Earlier versions of Rollback' }).click();
 	await page.getByRole('button', { name: /^Restore the / }).click();
 	await expect(page.getByText(/Restored/).first()).toBeVisible(); // toasts stack; see saveAsset
-
-	// 5. THE CLAIM, as bytes: reopen the record and the file is version A again.
-	await page.getByRole('button', { name: 'Edit Versioned' }).click();
+	// THE CLAIM, as bytes: reopen the record and the file is version A again, without B's edit.
+	await page.getByRole('button', { name: 'Edit Rollback' }).click();
 	await expect(page.locator('.cm-content[aria-label="Theme CSS"]')).toBeVisible();
-	expect(await exportedCss(page)).toEqual(versionA);
+	const restored = await exportedCss(page);
+	expect(restored).not.toContain('/* version B */');
+	expect(restored).toEqual(versionA);
 });
 
 /**
@@ -372,19 +389,20 @@ test('@smoke an edit over a saved theme is recoverable — the earlier version r
 // @smoke — see the note on the test above; this one saves the same theme twice too.
 test('@smoke restoring checkpoints the current version, so a mis-clicked restore is itself recoverable', async ({ page }) => {
 	await page.getByRole('textbox', { name: 'Theme name' }).fill('roundtrip');
-	const generated = await exportedCss(page);
-	const versionA = `${generated}\n/* A */\n`;
-	const versionB = `${generated}\n/* B */\n`;
 
+	// Kept small like the test above: each version is an appended comment, and B's bytes come from ONE export right
+	// after its save, the file the round trip must bring back.
 	await page.getByRole('button', { name: 'CSS', exact: true }).click();
 	const cssBox = page.locator('.cm-content[aria-label="Theme CSS"]');
 	await expect(cssBox).toBeVisible();
 	await cssBox.click();
-	await setCodeEditorContent(page, 'Theme CSS', versionA);
+	await appendToCodeEditor(page, 'Theme CSS', '/* A */');
 	await saveAsset(page);
 	await cssBox.click();
-	await setCodeEditorContent(page, 'Theme CSS', versionB);
+	await appendToCodeEditor(page, 'Theme CSS', '/* B */');
 	await saveAsset(page);
+	const versionB = await exportedCss(page);
+	expect(versionB).toContain('/* B */');
 
 	await page.getByRole('button', { name: 'Back to Compose' }).click();
 	// Wait for whichever Library control the layout shows (the rail's "Open Library", or a bare
