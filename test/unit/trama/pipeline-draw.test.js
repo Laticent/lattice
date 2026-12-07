@@ -485,8 +485,9 @@ describe('trama pipeline — a slide the browser skips is measured with the skip
     const sec = w.document.querySelector('section');
     const fig = w.document.querySelector('.g-figure');
     fig.getBoundingClientRect = () => ({ left: 0, top: 0, right: 1000, bottom: 1000, width: 1000, height: 1000 });
-    const state = { skipped: true, reads: [] };
-    const laidOut = () => !state.skipped || w.getComputedStyle(sec).contentVisibility === 'visible';
+    // `state.laidOut`, when a test sets it, decides instead (a test with more than one skipped ancestor).
+    const state = { skipped: true, reads: [], laidOut: null };
+    const laidOut = () => (state.laidOut ? state.laidOut() : !state.skipped || w.getComputedStyle(sec).contentVisibility === 'visible');
     fig.checkVisibility = (o) => !o?.contentVisibilityAuto || laidOut();
     w.__latticeDagre = { layout() {} };
     const skipAware = () => ({
@@ -529,6 +530,60 @@ describe('trama pipeline — a slide the browser skips is measured with the skip
     assert.ok(t.state.reads.every(Boolean), `every measure read a laid-out subtree: ${t.state.reads}`);
     assert.equal(t.sec.hasAttribute('style'), false);
   });
+
+  test('a host skip set inline with !important comes back with its priority', () => {
+    const t = setupSkipped();
+    t.sec.style.setProperty('content-visibility', 'auto', 'important');
+    t.run();
+    assert.ok(t.state.reads.length > 0 && t.state.reads.every(Boolean), `every measure read a laid-out subtree: ${t.state.reads}`);
+    assert.equal(t.sec.style.getPropertyValue('content-visibility'), 'auto');
+    assert.equal(t.sec.style.getPropertyPriority('content-visibility'), 'important');
+  });
+
+  test('every skipped ancestor is lifted for the draw, and each is put back', () => {
+    const t = setupSkipped();
+    const outer = t.w.document.createElement('div');
+    outer.setAttribute('style', 'content-visibility: auto; color: red');
+    t.sec.before(outer);
+    outer.append(t.sec);
+    // Laid out only while BOTH skips are lifted.
+    const lifted = (el) => t.w.getComputedStyle(el).contentVisibility === 'visible';
+    t.state.laidOut = () => lifted(outer) && lifted(t.sec);
+    t.run();
+    assert.ok(t.state.reads.length > 0 && t.state.reads.every(Boolean), `every measure read a laid-out subtree: ${t.state.reads}`);
+    assert.equal(t.fig.querySelector('.g-box').getAttribute('data-fit-k'), setupSkippedShownK(), 'drawn as an unskipped chart is');
+    assert.equal(outer.style.getPropertyValue('content-visibility'), 'auto');
+    assert.equal(outer.style.getPropertyValue('color'), 'red');
+    assert.equal(t.sec.style.getPropertyValue('content-visibility'), 'auto');
+  });
+
+  test('a draw that throws still puts the skip back', () => {
+    const t = setupSkipped();
+    let threw = 0;
+    t.fig.getBoundingClientRect = () => {
+      if (t.w.getComputedStyle(t.sec).contentVisibility === 'visible') {
+        threw++;
+        throw new Error('measure failed');
+      }
+      return { left: 0, top: 0, right: 1000, bottom: 1000, width: 1000, height: 1000 };
+    };
+    try {
+      t.run();
+    } catch {
+      // The pass may or may not let a figure's error out; either way the skip must come back.
+    }
+    assert.ok(threw > 0, 'the draw threw while the skip was lifted');
+    assert.equal(t.sec.style.getPropertyValue('content-visibility'), 'auto');
+    assert.equal(t.sec.style.getPropertyPriority('content-visibility'), '');
+  });
+
+  /** The fit an unskipped copy of the stand-in chart settles at. */
+  function setupSkippedShownK() {
+    const shown = setupSkipped();
+    shown.state.skipped = false;
+    shown.run();
+    return shown.k();
+  }
 
   test('a section that is not skipped is never touched', () => {
     const t = setupSkipped();
