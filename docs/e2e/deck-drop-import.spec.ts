@@ -56,8 +56,21 @@ async function deckFiles(): Promise<Record<'pdf' | 'lattice' | 'png' | 'md', str
 	return { pdf: join(dir, 'Halcyon.pdf'), lattice: join(dir, 'Halcyon.lattice'), png: join(dir, 'photo.png'), md: join(dir, 'note.md') };
 }
 
-/** Drag `paths` in from outside the window to the center of `target`, then drop or cancel. */
-async function nativeDrag(page: Page, target: Locator, paths: string[], { drop = true, before }: { drop?: boolean; before?: () => Promise<void> } = {}) {
+/**
+ * Drag `paths` in from outside the window to the center of `target`, then drop or cancel.
+ *
+ * `confirmOver`: hold the drag the way a real one is held. A real drag sends `dragover` about every 350 ms while the
+ * pointer sits still (HTML drag-and-drop processing model); a CDP drag sends only the one `dragOver` this helper
+ * dispatches, so a single event the page never sees fails the test, where a real drag would bring the sign back on
+ * its next `dragover`. That happened on #3920's head (1 run in 1,793, desktop, two workers): at the 820 px shot, right
+ * after a real resize, no `dragover` reached the page at all (the #3463 witness logged only the 1440 shot's one). So
+ * with `confirmOver`, the helper waits for its `dragover` to arrive at the point it dispatched, and sends the next one
+ * at the browser's own cadence while none has; if the page never saw the `dragenter` either, it enters again first.
+ * Only for a target in the main document: a drag over the preview's frame lands in that frame's document. If nothing
+ * arrives after the bound, it fails and names which event never came, rather than going on to a sign check that can
+ * only time out.
+ */
+async function nativeDrag(page: Page, target: Locator, paths: string[], { drop = true, before, confirmOver = false }: { drop?: boolean; before?: () => Promise<void>; confirmOver?: boolean } = {}) {
 	const box = await target.boundingBox();
 	if (!box) throw new Error('drop target is not on screen');
 	const x = box.x + box.width / 2;
@@ -65,8 +78,20 @@ async function nativeDrag(page: Page, target: Locator, paths: string[], { drop =
 	const cdp = await page.context().newCDPSession(page);
 	const data = { items: [], files: paths, dragOperationsMask: 1 };
 	try {
+		if (confirmOver) await page.evaluate(ARM_DRAG_SEEN);
 		await cdp.send('Input.dispatchDragEvent', { type: 'dragEnter', x, y, data });
 		await cdp.send('Input.dispatchDragEvent', { type: 'dragOver', x, y, data });
+		if (confirmOver) {
+			const HELD_OVERS = 10; // ten of the browser's ~350 ms dragovers: a held drag of about 3.5 s
+			let seen = await page.evaluate(DRAG_SEEN, { x, y });
+			for (let n = 1; !seen.over && n < HELD_OVERS; n++) {
+				await new Promise((r) => setTimeout(r, 350));
+				if (!seen.enter) await cdp.send('Input.dispatchDragEvent', { type: 'dragEnter', x, y, data });
+				await cdp.send('Input.dispatchDragEvent', { type: 'dragOver', x, y, data });
+				seen = await page.evaluate(DRAG_SEEN, { x, y });
+			}
+			if (!seen.over) throw new Error(`a held drag at ${Math.round(x)},${Math.round(y)} reached the page with no dragover after ${HELD_OVERS} sent (dragenter seen: ${seen.enter})`);
+		}
 		if (before) await before();
 		if (drop) await cdp.send('Input.dispatchDragEvent', { type: 'drop', x, y, data });
 		else await cdp.send('Input.dispatchDragEvent', { type: 'dragCancel', x, y, data });
@@ -74,6 +99,26 @@ async function nativeDrag(page: Page, target: Locator, paths: string[], { drop =
 		await cdp.detach();
 	}
 }
+
+/** Start counting the drag events that reach the page, per point (`nativeDrag`'s `confirmOver`). */
+const ARM_DRAG_SEEN = () => {
+	const w = window as unknown as { __dragSeen?: { enter: string[]; over: string[] } };
+	if (!w.__dragSeen) {
+		const seen = { enter: [] as string[], over: [] as string[] };
+		w.__dragSeen = seen;
+		window.addEventListener('dragenter', (e) => seen.enter.push(`${Math.round(e.clientX)},${Math.round(e.clientY)}`), true);
+		window.addEventListener('dragover', (e) => seen.over.push(`${Math.round(e.clientX)},${Math.round(e.clientY)}`), true);
+	}
+	w.__dragSeen.enter.length = 0;
+	w.__dragSeen.over.length = 0;
+};
+
+/** Did a `dragenter` and a `dragover` reach the page at this point since `ARM_DRAG_SEEN`? */
+const DRAG_SEEN = ({ x, y }: { x: number; y: number }) => {
+	const seen = (window as unknown as { __dragSeen?: { enter: string[]; over: string[] } }).__dragSeen;
+	const at = `${Math.round(x)},${Math.round(y)}`;
+	return { enter: !!seen?.enter.includes(at), over: !!seen?.over.includes(at) };
+};
 
 /**
  * How many deck imports the Studio has STARTED (`importDeckFile` counts them on `<html data-deck-imports>`). The shell
@@ -324,6 +369,7 @@ test.describe('native drags (Chromium CDP)', () => {
 			await pauseFrames(page);
 			await nativeDrag(page, page.locator('header').first(), [files.pdf], {
 				drop: false,
+				confirmOver: true,
 				before: async () => {
 					await expect(sign(page)).toBeVisible().catch(async (err) => {
 						throw new Error(`${err.message}\n\n#3463 witness at ${label}:\n${await whyNoSign(page, page.locator('header').first())}`);
