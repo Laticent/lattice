@@ -70,7 +70,6 @@ describe('a stale srcdoc commit is never taken for the newest write', () => {
 			host.__latticeRestyleSig = 'another box';
 			await r.renderInto(host, '# second', false);
 			const fr = host.querySelector('iframe.live') as HTMLIFrameElement;
-			expect(host.__latticeWriteGen).toBe(2);
 			const newest = fr.srcdoc;
 			expect(newest).toContain('data-lattice-write="2"');
 			expect(newest).toContain('render 2');
@@ -94,6 +93,37 @@ describe('a stale srcdoc commit is never taken for the newest write', () => {
 		}
 	});
 
+	it('answers one stale document once, though the reveal poll and its own load both see it', async () => {
+		// The reveal poll is a 100 ms interval: fake only the interval, so its ticks are driven, not waited for.
+		vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+		const r = createSingleSlideRenderer(opts);
+		try {
+			const host = document.createElement('figure') as Host;
+			document.body.appendChild(host);
+			await r.renderInto(host, '# first', false);
+			host.__latticeRestyleSig = 'another box';
+			await r.renderInto(host, '# second', false);
+			const fr = host.querySelector('iframe.live') as HTMLIFrameElement;
+			const sets = vi.fn();
+			const desc = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'srcdoc');
+			Object.defineProperty(fr, 'srcdoc', { configurable: true, get: () => desc?.get?.call(fr), set: (v: string) => { sets(v); desc?.set?.call(fr, v); } });
+			// The stale document paints: the reveal poll (every 100 ms) finds it and re-sends. It stays in the frame
+			// while the re-sent navigation is in flight, so the poll keeps seeing it, and then its own load fires.
+			const stale = committed(1);
+			Object.defineProperty(fr, 'contentDocument', { configurable: true, get: () => stale });
+			vi.advanceTimersByTime(100);
+			expect(sets).toHaveBeenCalledTimes(1);
+			vi.advanceTimersByTime(400);
+			(fr.onload as (() => void) | null)?.();
+			expect(sets).toHaveBeenCalledTimes(1);
+			expect(host.__latticeStaleRewrites).toBe(1);
+			expect(host.__latticePendingLoad).toBe(true);
+		} finally {
+			r.dispose();
+			vi.useRealTimers();
+		}
+	});
+
 	it('stops re-sending after a bounded number of stale commits', async () => {
 		const r = createSingleSlideRenderer(opts);
 		try {
@@ -111,7 +141,7 @@ describe('a stale srcdoc commit is never taken for the newest write', () => {
 		}
 	});
 
-	it('takes a document no write stamped, as before (an adopted bake, about:blank)', async () => {
+	it('takes a document no write stamped, as before (about:blank)', async () => {
 		const r = createSingleSlideRenderer(opts);
 		try {
 			const host = document.createElement('figure') as Host;

@@ -399,8 +399,8 @@ function frameHasPainted(fr: HTMLIFrameElement): boolean {
 
 /**
  * WHICH WRITE A DOCUMENT CAME FROM. Each full write stamps its number on the document's <html> (`stampWrite`), and the
- * load side reads it back from the document the frame actually committed (`writtenBy`, NaN for one no write stamped:
- * `about:blank`, an adopted bake). WebKit, under load, can commit an EARLIER srcdoc navigation and drop the newer one
+ * load side reads it back from the document the frame actually committed (`writtenBy`, NaN for one no write stamped,
+ * such as `about:blank`; an adopted bake is stamped from the same counter). WebKit, under load, can commit an EARLIER srcdoc navigation and drop the newer one
  * assigned while it was still loading: the frame's `srcdoc` attribute held the new deck while its document showed the
  * previous one, and nothing rendered again, so the preview kept a stale slide for good (draw-frame-preview.spec.ts:119,
  * 2026-12-06: about 1 run in 30 on webkit-tablet under heavy load). A document with an older number is that stale
@@ -2950,6 +2950,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				let writeGen = 0;
 				let written = '';
 				let staleRewrites = 0;
+				let answeredStale: Document | null = null;
 				// Resolves this write's published load (assigned at the write below); a no-op until then.
 				let settleWrite: () => void = () => {};
 				onFrameLoad = () => {
@@ -2959,10 +2960,16 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 					// or reveals the stale one as if it were this write's. A newer write's document belongs to that write.
 					const shown = writtenBy(fr);
 					if (shown < writeGen) {
+						// One stale document arrives twice: the reveal poll sees it paint, then its own `load` fires while the
+						// re-send is still in flight. Re-sending again there would restart that navigation and spend the budget on
+						// one stale commit, so a document already answered is left alone. A disposed renderer sends nothing.
+						const doc = fr.contentDocument;
+						if (disposed || doc === answeredStale) return;
+						answeredStale = doc;
 						if (staleRewrites < STALE_REWRITES) {
 							staleRewrites++;
 							(host as LiveHost).__latticeStaleRewrites = ((host as LiveHost).__latticeStaleRewrites ?? 0) + 1;
-							prevDoc = fr.contentDocument;
+							prevDoc = doc;
 							prevHadLattice = true;
 							writeSrcdoc(fr, written, frameSlot(host));
 						}
