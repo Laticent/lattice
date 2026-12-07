@@ -24,6 +24,10 @@ test.describe('compose avatar and icon editors', () => {
 		await openDeckInCompose(page, DECK);
 		await expect(page.locator('.cs-npill .lat-avatar svg')).toHaveCount(1, { timeout: 20_000 });
 		await expect(page.locator('.cs-npill .lat-icon svg')).toHaveCount(1);
+		// DRAWN, not merely present: the Studio page has no Lattice Icons font, so the icon draws its <svg> and hides its glyph,
+		// whose character would fall back to a text face ("ā" for database; Compose sweep, 2026-12-07).
+		await expect(page.locator('.cs-npill .lat-icon svg')).toBeVisible();
+		await expect(page.locator('.cs-npill .lat-icon-glyph')).toBeHidden();
 		await expect(page.locator('.cs-npill .lat-pill')).toHaveCount(1);
 		// A click that opens and closes an editor changes no bytes either.
 		await avatarButton(page).click();
