@@ -2809,6 +2809,82 @@ function checkMarginDiscipline(errors) {
   }
 }
 
+// ─── Internal `!important` only falls (HARD RULE #36) ─────────────────────────
+// THE RULE: precedence in engine CSS comes from structure (each layer sets its own named slot, one placing rule
+// reads a var() fallback chain: engineering/decisions/2026-12-05-css-architecture.md §4.1), never from force. The
+// chart finishes reached 558 `!important` (413 when css-architecture §2.2 counted them) because kernels painted inline and every layer wrote the same property on
+// one element (§2.3). So `!important` is a RATCHET: each file may hold at most its budget below, a file not listed
+// holds none, and a file that holds fewer than its budget fails until the budget is lowered to match, so the count
+// only falls. The sheets that override markup we do not write (Mermaid's, function-plot's and the vendored copies)
+// are exempt (§4.1: "`!important` is for external markup only"). Raising a budget is an owner decision, in the PR.
+const IMPORTANT_EXTERNAL = [/^lib\/plugins\/mermaid\//, /^lib\/plugins\/function-plot\//, /\/vendor\//];
+const IMPORTANT_BUDGET = {
+  "lib/plugins/chart-family/chart-family.styles.generated.css": 558,
+  "lib/base/base.print-textures.css": 50,
+  "lib/base/base.modifiers.css": 11,
+  "lib/base/base.fluid-view.css": 7,
+  "lib/base/base.focus.css": 5,
+  "lib/plugins/chart-family/chart-family.styles.css": 4,
+  "lib/components/imagery/image/image.styles.css": 1,
+  "lib/plugins/callout/callout.styles.css": 1,
+  "themes/a11y-base/a11y-base.css": 53,
+};
+
+/**
+ * `!important` declarations in one CSS source. One pass that knows comments and quoted strings, so neither a
+ * comment that mentions it nor a `/*` inside a string (`content:"/*"`) changes the count. PURE.
+ */
+function countImportant(css) {
+  let n = 0;
+  for (let i = 0; i < css.length; i++) {
+    const c = css[i];
+    if (c === '/' && css[i + 1] === '*') {
+      const end = css.indexOf('*/', i + 2);
+      i = end === -1 ? css.length : end + 1;
+    } else if (c === '"' || c === "'") {
+      for (i++; i < css.length && css[i] !== c; i++) if (css[i] === '\\') i++;
+    } else if (c === '!') {
+      const m = /^!\s*important\b/i.exec(css.slice(i, i + 40));
+      if (m) n++;
+    }
+  }
+  return n;
+}
+
+function checkImportantBudget(errors) {
+  const over = [];
+  const slack = [];
+  const seen = new Set();
+  // Engine CSS and the themes: an accessibility palette is a layer too (#36 bar 2).
+  for (const file of [...listCssFiles(LIB_DIR), ...listCssFiles(THEMES_DIR)]) {
+    const rel = relPosix(ROOT, file);
+    if (IMPORTANT_EXTERNAL.some((re) => re.test(rel))) continue;
+    const n = countImportant(readCssSource(file));
+    const budget = IMPORTANT_BUDGET[rel] ?? 0;
+    if (rel in IMPORTANT_BUDGET) seen.add(rel);
+    if (n > budget) over.push(`${rel} (${n}, budget ${budget})`);
+    else if (n < budget) slack.push(`${rel} (${n}, budget ${budget})`);
+  }
+  if (over.length) {
+    errors.push(
+      `internal \`!important\` over budget (HARD RULE #36): ${over.join(', ')}. Precedence comes from structure: ` +
+      'a layer sets its own named slot and one placing rule reads a var() fallback chain ' +
+      '(engineering/decisions/2026-12-05-css-architecture.md §4.1). Only sheets that override external markup ' +
+      '(Mermaid, function-plot, vendored files) may use it. IMPORTANT_BUDGET is in tools/check-ownership.js; ' +
+      "raising a budget is the owner's decision, in the PR.",
+    );
+  }
+  if (slack.length) {
+    errors.push(
+      `internal \`!important\` fell below budget (HARD RULE #36, a ratchet): ${slack.join(', ')}. ` +
+      'Lower the IMPORTANT_BUDGET entry in tools/check-ownership.js to the new count (delete it at 0), so it cannot creep back.',
+    );
+  }
+  for (const rel of Object.keys(IMPORTANT_BUDGET)) {
+    if (!seen.has(rel)) errors.push(`stale IMPORTANT_BUDGET entry in tools/check-ownership.js: ${rel} no longer exists (HARD RULE #36). Remove it.`);
+  }
+}
+
 // ─── One reading size (typography.md §7, "One reading size") ──────────────────
 // THE RULE: every component's reading text — rows, card bodies, table cells, captions —
 // reads at `--fs-body`, and the venue scales that one role. Record:
@@ -16575,6 +16651,7 @@ function run() {
   checkTypographyTokens(errors);
   checkLabelVoiceFont(errors);
   checkMarginDiscipline(errors);
+  checkImportantBudget(errors);
   checkReadingRole(errors);
   checkHandRolledPills(errors);
   checkTypeSizeModifiers(errors);
@@ -16864,6 +16941,9 @@ module.exports = {
   SANCTIONED_MONO_FONTS,
   monoFontFamilies,
   checkMarginDiscipline,
+  checkImportantBudget,
+  countImportant,
+  IMPORTANT_BUDGET,
   checkBackgroundLayerVars,
   varInMultiLayerBackground,
   SANCTIONED_BACKGROUND_LAYERS,

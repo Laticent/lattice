@@ -509,4 +509,48 @@ lint/test catches a violation, *discipline* = no automated gate, so it's on you)
   *(discipline; `npm run card` signs and refuses an actor `.github/actors.json` lacks; `--living <PR>`
   writes the comment; `npm run relay -- sign` / `-- trailer` print the lines.)*
 
+### #36 — Engine CSS is optimized and correct
+
+- **#36 — Engine CSS is optimized and correct.** Every change to engine CSS (`lib/**/*.css`, the themes, a
+  generator that writes it such as `tools/build-chart-finish-css.js`, or a kernel that writes paint) meets five
+  bars, and its PR shows the evidence for each one it touches. The owner set it on 2026-12-07, while the CSS line
+  was removing what had crept in: "we always write optimized and correct css. we don't want what we had before to
+  creep in."
+  1. **Correct: a refactor renders the same.** `tools/css-gate.mjs` against the base commit reads 0 differences:
+     every element's computed style, custom properties and `::before`/`::after`/`::marker` included, screen and
+     print, in every palette the change can reach (`--palettes`). A change meant to be seen ships its demo deck
+     (#9) and the renders, and an export-byte change stops for the owner's sign-off (CLAUDE.md, Quality bar).
+  2. **Precedence by structure, never by force.** No new internal `!important`. A layer (theme, finish, modifier,
+     accessibility palette) sets only its own named slot, and one placing rule per property reads a `var()`
+     fallback chain whose order is the precedence; a kernel writes a class or a custom property, never inline
+     paint (`engineering/decisions/2026-12-05-css-architecture.md` §4.1). Only a sheet that overrides markup we
+     do not write (Mermaid, function-plot, vendored files) may use `!important`. The chart finishes took the
+     other route (§2.3): 413 `!important` when that note counted them on 2026-12-05, 558 now.
+  3. **Keyed on what it styles.** A rule's selector names the markup it paints, never a class or element that
+     every slide carries, so the scanner, the per-deck loader and the export trim keep it out of decks that do
+     not use it. Three such keys (a chart-finish class stamped on every `<section>`, `cell-stage`, and a bare
+     `body` rule in KaTeX) put 335 KB in every deck's start-up set (`2026-12-01-studio-styles-per-deck.md`
+     §3.4). A rule every document needs belongs in the base modules. A change to a module's keys shows
+     `node tools/style-needs-audit.mjs` at 0 misses.
+  4. **No dead rules.** A new rule is matched by a gallery slide, a component sample or a fixture deck; a rule no
+     deck can match is deleted, not shipped (§2.7).
+  5. **Speed is measured, not claimed, and moving a cost is not removing it.** A change that claims speed, or
+     that adds or reshapes rules on a hot path, shows an interleaved A/B: at least 15 runs per arm at 4× CPU, an
+     identical-copy control for the noise band, raw runs kept (`npm run bench:css` for exports,
+     `docs/scripts/startup-bench.mjs` and `docs/scripts/frame-bench.mjs` for the Studio). It times the user's next
+     action too (the bench's first tap, on by default): a first-slide win that slows the first tap is not a win.
+     The newcomer-sheet cut of 2026-12-07 drew the first slide 0.12 s sooner and made an immediate first tap
+     0.59 s slower, because it moved the sheet's parse instead of removing it.
+
+  **Evasions this rule closes.** Raising a selector's weight, repeating a class or moving a rule later in the
+  sheet to beat a rule instead of using its slot is force by another name (bar 2). Stamping a class on every
+  section so a rule can key on it is the over-matching key of bar 3. Hand-editing a generated sheet bypasses its
+  generator (#2's reasoning); change the generator. A budget raise "for now" is an owner decision, in the PR, with
+  what it buys. The neighbors still bind: #3 (no hex), #4 (the type tokens), #20 (no `margin`), #26 (no partial
+  `@layer`).
+  *(partly gated: `checkImportantBudget` in `tools/check-ownership.js`, via `build:check`, holds internal
+  `!important` in `lib/` and `themes/` to a per-file ratchet that only falls (a file not listed holds none; a file under its budget fails
+  until the budget is lowered). Bars 1, 3, 4 and 5 are the PR's evidence, graded by the card's checker (#28); the
+  further gates are proposed in css-architecture §6.)*
+
 ---
