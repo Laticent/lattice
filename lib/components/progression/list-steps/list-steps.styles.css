@@ -185,19 +185,19 @@ section.list-steps.capsule ol:where(.cell-stage > *) > li > ul > li {
 /* The pair is set on the CARD as the card-tag tokens (the pill reads them), the way
  * decision sets its own; a register word on the pill itself then wins.
  * The SATURATED tier, like every other categorical card tag (owner decision Q4): a
- * `--cat-N-vivid` fill with `--on-cat-vivid` ink, the pair lib/theme/contract.js pins at
- * >=4.5:1. It is the mark on a light canvas and the strong solid on a dark one, where the
- * bare `--cat-N-edge` mark is a pale tint (2026-12-07-categorical-vivid-fill.md). It was the pale `--cat-N-pale` with
+ * `--cat-N` fill with `--on-cat` ink, the chart's own categorical pair, which the theme gate pins at
+ * >=4.5:1 in both modes. Not the bare `--cat-N-edge` mark, which is a pale tint on a dark canvas
+ * (2026-12-07-categorical-solid-fill.md). Before that it was the pale `--cat-N-pale` with
  * `--on-cat-pale`, the one categorical tag on the soft tier. (Mark INK on the pale fill was
  * the pair that failed AA, at 4.25:1 — mark as a FILL under on-mark ink is the pinned pair.) */
-section.list-steps.capsule ol:where(.cell-stage > *) > li:nth-child(8n+1) { --card-tag-fill: var(--cat-1-vivid); --card-tag-ink: var(--on-cat-vivid); }
-section.list-steps.capsule ol:where(.cell-stage > *) > li:nth-child(8n+2) { --card-tag-fill: var(--cat-2-vivid); --card-tag-ink: var(--on-cat-vivid); }
-section.list-steps.capsule ol:where(.cell-stage > *) > li:nth-child(8n+3) { --card-tag-fill: var(--cat-3-vivid); --card-tag-ink: var(--on-cat-vivid); }
-section.list-steps.capsule ol:where(.cell-stage > *) > li:nth-child(8n+4) { --card-tag-fill: var(--cat-4-vivid); --card-tag-ink: var(--on-cat-vivid); }
-section.list-steps.capsule ol:where(.cell-stage > *) > li:nth-child(8n+5) { --card-tag-fill: var(--cat-5-vivid); --card-tag-ink: var(--on-cat-vivid); }
-section.list-steps.capsule ol:where(.cell-stage > *) > li:nth-child(8n+6) { --card-tag-fill: var(--cat-6-vivid); --card-tag-ink: var(--on-cat-vivid); }
-section.list-steps.capsule ol:where(.cell-stage > *) > li:nth-child(8n+7) { --card-tag-fill: var(--cat-7-vivid); --card-tag-ink: var(--on-cat-vivid); }
-section.list-steps.capsule ol:where(.cell-stage > *) > li:nth-child(8n) { --card-tag-fill: var(--cat-8-vivid); --card-tag-ink: var(--on-cat-vivid); }
+section.list-steps.capsule ol:where(.cell-stage > *) > li:nth-child(8n+1) { --card-tag-fill: var(--cat-1); --card-tag-ink: var(--on-cat); }
+section.list-steps.capsule ol:where(.cell-stage > *) > li:nth-child(8n+2) { --card-tag-fill: var(--cat-2); --card-tag-ink: var(--on-cat); }
+section.list-steps.capsule ol:where(.cell-stage > *) > li:nth-child(8n+3) { --card-tag-fill: var(--cat-3); --card-tag-ink: var(--on-cat); }
+section.list-steps.capsule ol:where(.cell-stage > *) > li:nth-child(8n+4) { --card-tag-fill: var(--cat-4); --card-tag-ink: var(--on-cat); }
+section.list-steps.capsule ol:where(.cell-stage > *) > li:nth-child(8n+5) { --card-tag-fill: var(--cat-5); --card-tag-ink: var(--on-cat); }
+section.list-steps.capsule ol:where(.cell-stage > *) > li:nth-child(8n+6) { --card-tag-fill: var(--cat-6); --card-tag-ink: var(--on-cat); }
+section.list-steps.capsule ol:where(.cell-stage > *) > li:nth-child(8n+7) { --card-tag-fill: var(--cat-7); --card-tag-ink: var(--on-cat); }
+section.list-steps.capsule ol:where(.cell-stage > *) > li:nth-child(8n) { --card-tag-fill: var(--cat-8); --card-tag-ink: var(--on-cat); }
 
 /* ── timeline variant — former `timeline` component (progression.list-steps.timeline) ──
  * Dots-on-a-spine: ordered stages as labeled nodes along one horizontal axis.

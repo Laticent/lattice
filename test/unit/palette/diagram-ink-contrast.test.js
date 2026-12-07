@@ -117,7 +117,7 @@ const SITES = {
   // The surface is `xyChart.plotColorPalette`, a comma-JOINED list of six series. `tokenFor` cannot read a
   // joined key, so `surfaceTokensFor` expands it to every series token and each one is a pair. (It used to
   // name `cScale0` as a stand-in for the first series; that held only while both read `--cat-1-edge`, and
-  // the bars now read the vivid tier: 2026-12-07-categorical-vivid-fill.md.)
+  // the bars now read the chart solid `--cat-N`: 2026-12-07-categorical-solid-fill.md.)
   'xyChart.dataLabelColor': 'xyChart.plotColorPalette',
   // Error box
   errorTextColor: 'errorBkgColor',

@@ -383,8 +383,9 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
  * paint them from the engine `--cN` categorical palette — like the band cycle
  * — giving each series a distinct, theme-flavored color, extensible to eight
  * curves (not the two brand accents this used to hard-code). Area, stroke and legend swatch all read
- * `--cat-N-vivid`, saturated on both canvases: the bare `--cat-N-edge` is a pale tint on dark, and two
- * series both outlined in near-white read as one (2026-12-07-categorical-vivid-fill.md).
+ * `--cat-N`, the chart's categorical solid, saturated on both canvases: the bare `--cat-N-edge` is a
+ * pale tint on dark, and two series both outlined in near-white read as one
+ * (2026-12-07-categorical-solid-fill.md).
  * Moved here from radar.styles.css (the NATIVE radar component): this is
  * Mermaid output and belongs with the diagram overrides. `!important` beats
  * Mermaid's auto-emitted inline CSS. (`.radarTitle` is suppressed above.)
@@ -397,7 +398,7 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
   /* Decorative background grid, NOT a category, so it wears no categorical fill: rings only. It was
      `--cat-1-pale` at 0.25, and the rings are nested filled circles, so the tint compounded toward the
      center; on a dark canvas -pale is the JEWEL tier and the grid became a brown disc behind the series
-     (2026-12-07-categorical-vivid-fill.md). No texture either: a pattern here reads as speckle
+     (2026-12-07-categorical-solid-fill.md). No texture either: a pattern here reads as speckle
      (2026-07-16-universal-texture-channel.md). */
   fill: none !important;
   stroke: var(--mermaid-stroke) !important;
@@ -423,22 +424,22 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
   fill-opacity: 0.28 !important;
   stroke-width: 2.5 !important;
 }
-:is(section, figure) .radarCurve-0 { fill: var(--cat-1-vivid) !important; stroke: var(--cat-1-vivid) !important; }
-:is(section, figure) .radarCurve-1 { fill: var(--cat-2-vivid) !important; stroke: var(--cat-2-vivid) !important; }
-:is(section, figure) .radarCurve-2 { fill: var(--cat-3-vivid) !important; stroke: var(--cat-3-vivid) !important; }
-:is(section, figure) .radarCurve-3 { fill: var(--cat-4-vivid) !important; stroke: var(--cat-4-vivid) !important; }
-:is(section, figure) .radarCurve-4 { fill: var(--cat-5-vivid) !important; stroke: var(--cat-5-vivid) !important; }
-:is(section, figure) .radarCurve-5 { fill: var(--cat-6-vivid) !important; stroke: var(--cat-6-vivid) !important; }
-:is(section, figure) .radarCurve-6 { fill: var(--cat-7-vivid) !important; stroke: var(--cat-7-vivid) !important; }
-:is(section, figure) .radarCurve-7 { fill: var(--cat-8-vivid) !important; stroke: var(--cat-8-vivid) !important; }
-:is(section, figure) .radarLegendBox-0 { fill: var(--cat-1-vivid) !important; }
-:is(section, figure) .radarLegendBox-1 { fill: var(--cat-2-vivid) !important; }
-:is(section, figure) .radarLegendBox-2 { fill: var(--cat-3-vivid) !important; }
-:is(section, figure) .radarLegendBox-3 { fill: var(--cat-4-vivid) !important; }
-:is(section, figure) .radarLegendBox-4 { fill: var(--cat-5-vivid) !important; }
-:is(section, figure) .radarLegendBox-5 { fill: var(--cat-6-vivid) !important; }
-:is(section, figure) .radarLegendBox-6 { fill: var(--cat-7-vivid) !important; }
-:is(section, figure) .radarLegendBox-7 { fill: var(--cat-8-vivid) !important; }
+:is(section, figure) .radarCurve-0 { fill: var(--cat-1) !important; stroke: var(--cat-1) !important; }
+:is(section, figure) .radarCurve-1 { fill: var(--cat-2) !important; stroke: var(--cat-2) !important; }
+:is(section, figure) .radarCurve-2 { fill: var(--cat-3) !important; stroke: var(--cat-3) !important; }
+:is(section, figure) .radarCurve-3 { fill: var(--cat-4) !important; stroke: var(--cat-4) !important; }
+:is(section, figure) .radarCurve-4 { fill: var(--cat-5) !important; stroke: var(--cat-5) !important; }
+:is(section, figure) .radarCurve-5 { fill: var(--cat-6) !important; stroke: var(--cat-6) !important; }
+:is(section, figure) .radarCurve-6 { fill: var(--cat-7) !important; stroke: var(--cat-7) !important; }
+:is(section, figure) .radarCurve-7 { fill: var(--cat-8) !important; stroke: var(--cat-8) !important; }
+:is(section, figure) .radarLegendBox-0 { fill: var(--cat-1) !important; }
+:is(section, figure) .radarLegendBox-1 { fill: var(--cat-2) !important; }
+:is(section, figure) .radarLegendBox-2 { fill: var(--cat-3) !important; }
+:is(section, figure) .radarLegendBox-3 { fill: var(--cat-4) !important; }
+:is(section, figure) .radarLegendBox-4 { fill: var(--cat-5) !important; }
+:is(section, figure) .radarLegendBox-5 { fill: var(--cat-6) !important; }
+:is(section, figure) .radarLegendBox-6 { fill: var(--cat-7) !important; }
+:is(section, figure) .radarLegendBox-7 { fill: var(--cat-8) !important; }
 
 /* ──────────────────────────────────────────────────────────────────────
  * EDGE LABELS — ink that pairs with the CANVAS, not with a node chip
