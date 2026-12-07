@@ -487,6 +487,37 @@ Each slice is one branch and one PR (HARD RULE #17), and each passes §5.
 | S8 | Mermaid: core plus one file per diagram type, its selectors keyed to its container | Mermaid off decks without a diagram | loader hosts | 59 KiB off the loader floor |
 | S9 | never-matched rules: an owner, a fixture, or deletion under G4; deleting a documented class is a **Breaking:** changeset and an owner decision | every census rule accounted for | every host | upkeep, not speed |
 
+### 9.1 S4, the spike: pie and bar on the placing rule (design, 2026-12-07)
+
+The owner approved the line's plan on 2026-12-07 ("start working on: the !important cleanup plan for charts"): four
+slices, S4 then S6a-c, renders to the owner once before the last merge. What S4 builds, read from main `8cdea3cd4`:
+
+**Why the force is there.** `tools/build-chart-finish-css.js` does not target kinds. Its shared rules paint any mark
+that carries the mark contract (`data-hue`, `data-encodes`, `data-paint`) with `!important` on `fill`, `stroke`,
+`stroke-width` and `vector-effect` (558 in all), at specificity (0,1,1) on purpose so an accessibility texture
+(`!important`, (0,3,1) and up, in `themes/a11y-base`) still wins. The force beats two things: a pie wedge's inline
+`style="fill:url(#…)"` (`piechart.transform.js:146`, `:150`), and member rules that outrank (0,1,1), such as a bar's
+`:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="N"] { fill: var(--div-N) }`.
+
+**The move, per kind.**
+1. **The kernel writes a value, not paint.** The wedge's `style="fill:url(#g)"` becomes `style="--mark-fill:url(#g)"`.
+   A custom property contests nothing.
+2. **One placing rule per property, in the member sheet,** reading the chain
+   `fill: var(--finish-mark-fill, var(--mark-fill, <the member's default>))`, and the same for `stroke`
+   (`--finish-mark-edge`), `stroke-width` and `vector-effect`. The member's own per-slot and diverging rules stop
+   setting `fill`; they set `--mark-fill`.
+3. **The generator stops painting the kind.** Its shared rules gain the kind's mark class in their `:not(…)` lists,
+   and new rules for the kind set only the `--finish-*` values (no `!important`: nothing else writes those names).
+4. **The texture keeps winning, unchanged.** The a11y rules keep their `fill: … !important`, which beats a normal
+   placing rule. Moving them to an `--a11y-mark-fill` slot at the head of the chain is S6c, with the themes budget.
+
+**Checks before it lands.** `tools/css-gate.mjs --palettes --pixels` at 0 differences on
+`examples/chart-finish-split.md`, `examples/marks.md`, `examples/marks-tone-source.md`, `examples/data-viz-gallery.md`
+and the gallery, screen and print, plus an a11y theme deck; the standalone chart export (`tools/export-chart-svg.js`)
+before and after; WebKit renders a `fill: var(--x, url(#g))` chain (Playwright WebKit, the pie and bar decks); a
+15-run interleaved `bench:css` A/B on `data-viz-gallery` and the gallery at 4x CPU; the generator's `!important`
+count falls and `IMPORTANT_BUDGET` (#36) falls with it. The adversarial trio reviews the slice.
+
 ## 10. Owner decisions (2026-12-05)
 
 1. **Direction: optimize the CSS.** The owner: "I want us to focus on optimizing the css and my hunch is speed will come
