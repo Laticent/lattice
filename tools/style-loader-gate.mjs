@@ -28,7 +28,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
-import { fingerprints, pageFingerprint } from './style-gate-lib.mjs';
+import { compareLive, fingerprints, pageFingerprint, pageKeys } from './style-gate-lib.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
@@ -105,8 +105,10 @@ async function session(browser, md, mode) {
       await page.waitForTimeout(500);
     }
   }
+  // Each element's stable key and group, read on the settled page, so the comparison matches elements by key (below).
+  const keys = frame ? await frame.evaluate(pageKeys).catch(() => []) : [];
   await ctx.close();
-  return { css, firstSlideMs, assets, live };
+  return { css, firstSlideMs, assets, live, keys };
 }
 
 async function staticPage(browser, html, css) {
@@ -157,11 +159,12 @@ async function gateDeck(browser, deck) {
     r.gate[k] = { elements: fp1[k].length, noise, differing: diff };
   }
   // Live frame: elements that differ between two whole-sheet loads are noise; any other difference is the loader's.
-  const n = Math.min(full.live.length, mod.live.length);
-  let liveDiff = full.live.length === mod.live.length ? 0 : Math.abs(full.live.length - mod.live.length);
-  for (let i = 0; i < n; i++) if (full.live[i] === full2.live[i] && full.live[i] !== mod.live[i]) liveDiff++;
-  r.liveElements = n;
-  r.liveDiff = liveDiff;
+  // Matched by key, and a figure that drew a different element set is one named difference (`compareLive`).
+  const live = compareLive(full, full2, mod);
+  r.liveElements = live.elements;
+  r.liveDiff = live.differing;
+  r.liveStructural = live.structural;
+  r.liveNoisy = live.noisy;
   Object.assign(r, {
     ok: true,
     fullCssBytes: full.css.length,
@@ -191,7 +194,7 @@ const worker = async () => {
     }
     results.push(r);
     const g = r.gate ? Object.values(r.gate).reduce((a, x) => a + x.differing, 0) : '-';
-    console.error(`[${results.length}/${decks.length}] ${r.deck} ${r.ok ? `gate-diff ${g} live-diff ${r.liveDiff}/${r.liveElements}  styles ${(r.modFetchGz / 1024).toFixed(0)}/${(r.fullFetchGz / 1024).toFixed(0)} KB gz` : `SKIP ${r.error}`}`);
+    console.error(`[${results.length}/${decks.length}] ${r.deck} ${r.ok ? `gate-diff ${g} live-diff ${r.liveDiff}/${r.liveElements}${r.liveStructural?.length ? ` (${r.liveStructural.join('; ')})` : ''}${r.liveNoisy?.length ? ` [noise: ${r.liveNoisy.join('; ')}]` : ''}  styles ${(r.modFetchGz / 1024).toFixed(0)}/${(r.fullFetchGz / 1024).toFixed(0)} KB gz` : `SKIP ${r.error}`}`);
   }
 };
 await Promise.all(Array.from({ length: jobs }, worker));
@@ -206,7 +209,7 @@ console.log(`\n${engineName}: ${ok.length} decks gated on the Playground, ${resu
 for (const r of results.filter((x) => !x.ok)) console.log(`  skipped ${r.deck}: ${r.error}`);
 const bad = ok.filter((r) => Object.values(r.gate).some((x) => x.differing > 0) || r.liveDiff > 0);
 console.log(`computed-style gate (screen, print, dark; every element + ::before/::after): ${ok.length - bad.length} of ${ok.length} identical`);
-for (const r of bad) console.log(`  DIFFERS ${r.deck}: ${Object.entries(r.gate).map(([k, x]) => `${k} ${x.differing}/${x.elements}`).join(', ')}, live frame ${r.liveDiff}/${r.liveElements}`);
+for (const r of bad) console.log(`  DIFFERS ${r.deck}: ${Object.entries(r.gate).map(([k, x]) => `${k} ${x.differing}/${x.elements}`).join(', ')}, live frame ${r.liveDiff}/${r.liveElements}${r.liveStructural?.length ? ` (${r.liveStructural.join('; ')})` : ''}`);
 console.log(`sheet in the frame   whole ${kb(med(ok.map((r) => r.fullCssBytes)))}, loader ${kb(med(ok.map((r) => r.modulesCssBytes)))} (median)`);
 console.log(`fetched, raw         whole ${kb(med(ok.map((r) => r.fullFetchRaw)))}, loader ${kb(med(ok.map((r) => r.modFetchRaw)))} in ${med(ok.map((r) => r.modRequests))} requests`);
 console.log(`fetched, gzipped     whole ${kb(med(ok.map((r) => r.fullFetchGz)))}, loader ${kb(med(ok.map((r) => r.modFetchGz)))}`);

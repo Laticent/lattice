@@ -24,6 +24,77 @@ export function pageFingerprint() {
   return els.map((el) => h(props(getComputedStyle(el)) + props(getComputedStyle(el, '::before')) + props(getComputedStyle(el, '::after'))));
 }
 
+/**
+ * Runs in the page. One entry per element, in `pageFingerprint`'s order (`section, section *`): a stable key (the slide,
+ * then the element's path from its section by tag and position among same-tag siblings) and the group it belongs to:
+ * the graph figure it sits in (a flowchart or state chart, named by slide and position), else its slide.
+ */
+export function pageKeys() {
+  const sections = [...document.querySelectorAll('section')];
+  const figureName = (fig, s) => {
+    const kind = fig.classList.contains('flowchart-figure') ? 'flowchart' : 'state chart';
+    const same = [...sections[s].querySelectorAll(kind === 'flowchart' ? '.flowchart-figure' : '.state-chart-figure')];
+    return `slide ${s + 1} ${kind} ${same.indexOf(fig) + 1}`;
+  };
+  const out = [];
+  sections.forEach((sec, s) => {
+    for (const el of [sec, ...sec.querySelectorAll('*')]) {
+      const steps = [];
+      for (let e = el; e && e !== sec; e = e.parentElement) {
+        const tag = e.tagName.toLowerCase();
+        const nth = [...(e.parentElement?.children || [])].filter((c) => c.tagName === e.tagName).indexOf(e) + 1;
+        steps.unshift(`${tag}:${nth}`);
+      }
+      const fig = el.closest('.flowchart-figure, .state-chart-figure');
+      out.push({ k: `s${s + 1}/${steps.join('/')}`, g: fig && sec.contains(fig) ? figureName(fig, s) : `slide ${s + 1}` });
+    }
+  });
+  return out;
+}
+
+/**
+ * The live comparison, keyed rather than positional. Each session is `{ live, keys }`: `live` the per-element hashes from
+ * `pageFingerprint` (any entries past `keys.length`, such as the animation names, are compared as extras), `keys` from
+ * `pageKeys`. Matching by index let one element more in one figure shift every element after it: a flowchart that drew
+ * four more SVG elements read as 119-128 differences (`examples/flowchart.md`). Here a group whose element set differs
+ * between `a` and `b` is ONE structural difference, named, unless it also differs between `a` and `a2` (the two loads of
+ * the same sheet), where it is noise; either way the rest of its slide goes with it. Every other element differs only
+ * when `a` and `a2` agree and `b` does not.
+ */
+export function compareLive(a, a2, b) {
+  const index = (x) => {
+    const byKey = new Map();
+    const groups = new Map();
+    x.keys.forEach(({ k, g }, i) => {
+      byKey.set(k, x.live[i]);
+      if (!groups.has(g)) groups.set(g, []);
+      groups.get(g).push(k);
+    });
+    return { byKey, groups, extras: x.live.slice(x.keys.length) };
+  };
+  const A = index(a);
+  const A2 = index(a2);
+  const B = index(b);
+  const shape = (ix, g) => (ix.groups.get(g) || []).join('|');
+  const changed = [];
+  const noisy = [];
+  for (const g of new Set([...A.groups.keys(), ...B.groups.keys()])) {
+    if (shape(A, g) === shape(B, g)) continue;
+    (shape(A, g) !== shape(A2, g) ? noisy : changed).push(g);
+  }
+  // A figure that drew a different size moves the elements around it (their computed width, height, position), so
+  // its whole slide is part of the one difference it names, not a crowd of others.
+  const slideOf = (g) => g.replace(/^(slide \d+).*$/, '$1');
+  const skip = new Set([...noisy, ...changed, ...[...noisy, ...changed].map(slideOf)]);
+  let differing = 0;
+  for (const [g, ks] of A.groups) {
+    if (skip.has(g)) continue;
+    for (const k of ks) if (A2.byKey.get(k) === A.byKey.get(k) && B.byKey.get(k) !== A.byKey.get(k)) differing++;
+  }
+  A.extras.forEach((h, i) => { if (A2.extras[i] === h && B.extras[i] !== h) differing++; });
+  return { differing: differing + changed.length, structural: changed.map((g) => `${g} drew a different structure`), noisy, elements: a.keys.length };
+}
+
 // Custom properties on the section only (they inherit down), as one hash per slide.
 export function pageTokenFingerprint() {
   const h = (s) => {
