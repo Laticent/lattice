@@ -110,6 +110,54 @@ describe('note-key-retired: the front-matter say: map', () => {
   });
 });
 
+// The checker's cases on PR 3928: each wrote the wrong text, or offered a fix that did nothing.
+describe('note fixes: the checker cases', () => {
+  test('a say: map and an old say: comment on one slide: the slide line wins, as the migration writes', () => {
+    const deck = '---\ntheme: lattice\nsay:\n  1: From the map\n---\n\n# A\n\n<!-- say: From the slide -->\n';
+    const res = lint.fixAllDetailed(deck, {});
+    assert.equal(res.text, migrate(deck));
+    assert.doesNotMatch(res.text, /From the map/);
+  });
+
+  test('two old comments on one line: each fix rewrites its own comment', () => {
+    const deck = '# A\n\n<!-- say: one --> <!-- say: two -->\n';
+    const [a, b] = of(deck, 'note-key-retired');
+    assert.equal(lint.applyFix(deck, a, {}), '# A\n\n<!-- @say{one} --> <!-- say: two -->\n');
+    assert.equal(lint.applyFix(deck, b, {}), '# A\n\n<!-- say: one --> <!-- @say{two} -->\n');
+    const res = fixRule(deck, 'note-key-retired');
+    assert.deepEqual(res.skipped, []);
+    assert.equal(res.text, '# A\n\n<!-- @say{one} --> <!-- @say{two} -->\n');
+  });
+
+  test('a CRLF say: map is offered no fix, since the migration changes nothing there', () => {
+    const [f] = of('---\r\ntheme: lattice\r\nsay:\r\n  1: Hi\r\n---\r\n\r\n# A\r\n', 'note-key-retired');
+    assert.ok(f && !f.autofixable);
+  });
+
+  test('a BOM say: map moves, and the deck keeps its BOM', () => {
+    const deck = '\uFEFF---\ntheme: lattice\nsay:\n  1: Hi\n---\n\n# A\n';
+    const [f] = of(deck, 'note-key-retired');
+    assert.equal(lint.applyFix(deck, f, {}), '\uFEFF---\ntheme: lattice\n---\n\n# A\n\n<!-- @say{Hi} -->\n');
+  });
+
+  test('an emptied note inside a line takes one space with it', () => {
+    assert.equal(fixRule('# A\n\nText <!-- say: --> more\n', 'note-key-retired').text, '# A\n\nText more\n');
+  });
+
+  test('the @Say{ case fix rewrites the flagged comment, never prose or inline code', () => {
+    const code = '# A\n\n`<!-- @Say{x} -->` <!-- @Say{x} -->\n';
+    assert.equal(fixRule(code, 'note-malformed').text, '# A\n\n`<!-- @Say{x} -->` <!-- @say{x} -->\n');
+    const prose = '# A\n\nType @Say{x} wrong, as here: <!-- @Say{y} -->\n';
+    assert.equal(fixRule(prose, 'note-malformed').text, '# A\n\nType @Say{x} wrong, as here: <!-- @say{y} -->\n');
+  });
+
+  test('pagination: skip inside a style: block has no fix (it would pull the line out of the block)', () => {
+    const deck = '---\npagination: true\nstyle: |\n  pagination: skip\n---\n# A\n---\n# B\n';
+    for (const f of of(deck, 'pagination-unsupported-value')) assert.ok(!f.autofixable);
+    assert.equal(lint.fixAllDetailed(deck, {}).text, deck);
+  });
+});
+
 describe('the other retired lines', () => {
   const cases = [
     ['pagination-unsupported-value', '---\ntheme: lattice\npagination: skip # x\n---\n\n# A\n', '---\ntheme: lattice\npagination: false # x\n---\n\n# A\n'],
