@@ -1,8 +1,9 @@
 import type { Page } from '@playwright/test';
+import { storagePin } from './storage-pin';
 import { expect, test } from './studio-fixture';
 
-// A spec about the device tier: no pinned tier (playwright.config.ts `tierPin`), so the live tier decides.
-test.use({ storageState: { cookies: [], origins: [] } });
+// A spec about the device tier: no pinned tier (e2e/storage-pin.ts), so the live tier decides; toasts stay logged.
+test.use({ storageState: storagePin({ tier: false, deck: false }) });
 
 // The System diagnostic panel (docs/src/components/site/SystemOverlay*.tsx) on the real Studio, on every
 // engine and width: Chromium at desktop and mobile (@crosswidth) and at tablet width from the desktop

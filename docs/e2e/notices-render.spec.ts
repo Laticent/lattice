@@ -52,3 +52,25 @@ test('@smoke a sticky notice stays until its button is pressed', async ({ page }
 	await sticky.getByRole('button', { name: 'OK', exact: true }).click();
 	await expect(sticky).toHaveCount(0);
 });
+
+test('@smoke @webkit-phone an action notice takes a tap over an open modal sheet', async ({ page }) => {
+	// A modal sets `pointer-events: none` on <body>, and the toaster lives there, so a pill's button showed and ignored
+	// every tap until ui/sonner.tsx gave the toaster `pointer-events: auto`. Measured on iOS: "<file> is ready · Save"
+	// over the Share sheet (download-ios.js).
+	await gotoStudio(page);
+	await page.getByRole('button', { name: 'Share', exact: true }).click();
+	await expect(page.getByRole('dialog')).toBeVisible();
+	await page.evaluate(() => {
+		const w = window as unknown as { __pressed: number };
+		w.__pressed = 0;
+		const detail = { message: 'deck.pdf is ready', opts: { label: 'Save', onClick: () => w.__pressed++ } };
+		window.dispatchEvent(new CustomEvent('lattice:notify-action', { cancelable: true, detail }));
+	});
+	const save = pill(page, 'deck.pdf is ready').getByRole('button', { name: 'Save', exact: true });
+	await expect(save).toBeVisible();
+	const hasTouch = await page.evaluate(() => navigator.maxTouchPoints > 0);
+	if (hasTouch) await save.tap();
+	else await save.click();
+	await expect.poll(() => page.evaluate(() => (window as unknown as { __pressed: number }).__pressed)).toBe(1);
+	await expect(page.getByRole('dialog')).toBeVisible();
+});

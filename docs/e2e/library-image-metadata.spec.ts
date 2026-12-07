@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
-import { CHROME, expect, gotoStudio, livePreview, liveToast, setEditorContent, shareExport, test } from './studio-fixture';
+import { CHROME, expect, expectNotice, gotoStudio, livePreview, noNotice, noticeTexts, setEditorContent, shareExport, test } from './studio-fixture';
 
 // The Library's photo detail dialog, driven on the real Studio: open a card, edit description, credit,
 // date and name, and prove the record, the reopened dialog and the fit of the dialog at 1440 / 820 / 390.
@@ -188,14 +188,10 @@ test('@smoke a deck that writes the OLD name still paints after a rename, and a 
 	// A new upload named like the old name is renamed, not refused: the old name is held.
 	await addPhoto(page, 'Probe Old.png');
 	await expect(page.locator('[data-media-card="probe-old-2"]')).toBeVisible();
-	// Read the LIVE toast, not every text node: a strict getByText found TWO toasts holding this sentence in CI (nightly run
-	// 44105740693, gecko) while the screenshot showed one. lib/notify.ts re-raises a message that landed on a closing pill
-	// (its trap 3), so for a moment the closing copy (`data-removed="true"`, fading out) and the fresh one are both in the
-	// DOM. Leaving out the closing copy keeps the check to the pill the person can read, so it cannot pass on a copy that
-	// is already on its way out, and exactly one live copy means a doubled notice would still fail.
-	const renamedNotice = liveToast(page, /“probe-old” was taken/);
-	await expect(renamedNotice).toHaveCount(1);
-	await expect(renamedNotice).toBeVisible();
+	// Said once: a doubled notice fails.
+	const renamed = /“probe-old” was taken/;
+	await expectNotice(page, renamed);
+	expect((await noticeTexts(page)).filter((t) => renamed.test(t))).toHaveLength(1);
 });
 
 test('@smoke a photo\'s description is its alt text: in the preview, live when edited, never over an author\'s own, and in the exported page @crosswidth @webkit-tablet @gecko', async ({ page }) => {
@@ -301,7 +297,7 @@ test('@smoke a photo\'s own description, artist and date are read at import; its
 	await openLibraryImages(page, 1440);
 	await addExifPhoto(page, 'Sunset Roof.jpg');
 	await expect(page.locator('[data-media-card="sunset-roof"]')).toBeVisible();
-	await expect(page.getByText(/It has a description in the file: open it to use it/)).toBeVisible();
+	await expectNotice(page, /It has a description in the file: open it to use it/);
 
 	// The record: credit and date taken filled, the description held back as a suggestion, the location a fact only.
 	const row = await page.evaluate(async () => {
@@ -371,7 +367,7 @@ test('@smoke "Use new name" rewrites the decks that write an old name, leaves co
 	await expect(again.locator('li').getByText('not used in a deck')).toBeVisible({ timeout: 15_000 });
 	// The picture is still there, now under its current name.
 	await expect(livePreview(page).locator('img[alt="A probe"]').first()).toHaveAttribute('src', /^blob:/, { timeout: 30_000 });
-	await expect(page.getByText(/Updated 1 deck to asset:new-name/)).toBeVisible();
+	await expectNotice(page, /Updated 1 deck to asset:new-name/);
 
 	// The way back: the deck's Version history holds the text from before.
 	// Version history lives in IndexedDB (checkpoint-store.ts), written asynchronously.
@@ -434,7 +430,7 @@ test('@smoke "Use new name" also rewrites a deck that is not open, and says how 
 	const again = page.locator('[data-media-detail="team-probe"]');
 	await expect(again.locator('li').getByText('in 2 decks')).toBeVisible({ timeout: 15_000 });
 	await again.getByRole('button', { name: 'Use new name in decks' }).click();
-	await expect(page.getByText(/Updated 2 decks to asset:team-probe/)).toBeVisible({ timeout: 15_000 });
+	await expectNotice(page, /Updated 2 decks to asset:team-probe/, { timeout: 15_000 });
 
 	// Both decks now say the new name: the open one in the editor, the other in storage.
 	await expect(page.locator('.cm-content[aria-label="Deck source"]')).toContainText('![B probe](asset:team-probe)');
@@ -669,7 +665,7 @@ test('@smoke "Use new name" says so when the browser has no room, and rewrites n
 	await expect(row.getByRole('button', { name: /Use new name/ })).toBeVisible({ timeout: 15_000 });
 	await row.getByRole('button', { name: /Use new name/ }).click();
 	await expect(dialog.getByRole('alert')).toContainText(/no room left/, { timeout: 15_000 });
-	await expect(page.getByText(/Updated \d+ decks? to asset:roomy/)).toHaveCount(0);
+	expect(await noNotice(page, /Updated \d+ decks? to asset:roomy/)).toBe(true);
 	// Nothing was rewritten on the promise of an undo that could not be written.
 	const stored = await page.evaluate(() => {
 		const out: string[] = [];

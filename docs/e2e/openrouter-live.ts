@@ -86,8 +86,8 @@ export async function routeOpenRouterViaNode(page: Page): Promise<APIRequestCont
 			await route.fulfill({ status: resp.status(), headers: respHeaders, body: await resp.body() });
 		} catch (e) {
 			// A failed OpenRouter call degrades to the app's silent floor (no error
-			// toast), so without THIS line a relay problem reads as an inexplicable
-			// toast timeout. Log the message only — never headers, never the key.
+			// notice), so without THIS line a relay problem reads as an inexplicable
+			// timeout. Log the message only — never headers, never the key.
 			console.warn(`openrouter relay failed: ${e instanceof Error ? e.message : String(e)}`);
 			await route.abort('connectionfailed').catch(() => {});
 		}
