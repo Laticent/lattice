@@ -760,7 +760,7 @@ export async function caretSettled(page: Page): Promise<void> {
  * Two prosemirror-view checks rewrite a caret key that lands too soon after focus, and both write ProseMirror's OWN
  * selection back over the DOM's:
  * - The `focus` handler starts a 20 ms timer that restores the selection ProseMirror last read. The first ArrowRight
- *   after a click and Home left the caret at offset 0 in 1 of 24 bare runs (#3150).
+ *   after a click was lost in 6 of 24 bare runs (#3150).
  * - For 200 ms after focus, `DOMObserver.flush` treats a collapsed selection at the START of the document as the
  *   browser resetting it, and restores the old one. Since 1.44.0 a recent click no longer exempts it (upstream fixed
  *   a Safari click bug that way), so Home in the first line, read inside that window, is undone: the caret stayed
