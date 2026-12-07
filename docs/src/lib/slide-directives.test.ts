@@ -22,7 +22,7 @@ describe('directive classification', () => {
 	it('recognizes engine directives (leading _ optional)', () => {
 		expect(isDirectiveBody(' _class: kpi ')).toBe(true);
 		expect(isDirectiveBody(' _focus: row 2 ')).toBe(true);
-		expect(isDirectiveBody(' _paginate: false ')).toBe(true);
+		expect(isDirectiveBody(' _footer: Q3 ')).toBe(true);
 		expect(isDirectiveBody(' style: --fin-mark-text "AB" ')).toBe(true);
 		expect(directiveKey(' _focusStyle: ring ')).toBe('focusStyle');
 	});
@@ -90,7 +90,7 @@ describe('setClassTokens — span-surgical', () => {
 		expect(setClassTokens('<!-- @meta{layout=kpi} -->\n\n# Hi', [])).toBe('# Hi');
 	});
 	it('leaves a two-line comment as written when cleared: it is read-only, as the engine reads one class', () => {
-		const chunk = '<!-- _class: kpi\n_paginate: false -->\n\n# Hi';
+		const chunk = '<!-- _class: kpi\n_footer: Q3 -->\n\n# Hi';
 		expect(setClassTokens(chunk, [])).toBe(chunk);
 	});
 	it('never lets a token close the comment early', () => {

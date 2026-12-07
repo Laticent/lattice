@@ -158,11 +158,15 @@ The owner is asked to **merge or hold**, nothing else. Never ask the owner to tr
 click through it or confirm it works: if a runner here or in CI can reach the surface,
 that is the agent's job (#23). The exceptions are:
 
-- **a taste call on a visual**, with the artifact attached (`SendUserFile` the PNGs or
-  PDF, light and dark), so the spot check takes seconds;
-- **export bytes**, the Quality Bar's sign-off;
+- **a taste call on a visual**, with the renders (light and dark) on a claude.ai page that a PR
+  comment links, so the spot check takes seconds from GitHub on a phone;
+- **export bytes**, the Quality Bar's sign-off, shown the same way;
 - **a surface nothing can reach** (a physical device's feel, for example), marked
   UNVERIFIED in `not run`.
+
+The first two fill the card's `see:` block: `session` (the session's link) and `renders` (that PR
+comment). `npm run card` refuses a look ask without it (`engineering/workflow/communication.md`
+§Merges, rule 2).
 
 ### Counts add up — on every card
 

@@ -164,12 +164,8 @@ There are four ways to get a dark canvas:
 | Whole deck dark, simplest theme swap | `theme: cuoio-dark` (or `indaco-dark`) — a 3-line wrapper pinning `:root{color-scheme:dark}`. |
 | Single slide on an otherwise-light deck | `<!-- @meta{class=dark} -->` on that slide — flips just that section. |
 
-The legacy deck-wide `class: dark`/`class: light`/`class: print` (and a raw
-`style: ":root{color-scheme:dark}"`) still work on a deck that sets nothing else, but
-`color-mode:` is the documented, typo-checked way — and the only one offering `system` /
-`inherited`. **Where a deck carries both, the key wins and the alias is dropped** rather
-than merged, so a half-finished migration cannot render one canvas and bake its diagrams
-for another. The deck linter flags the leftover (`deck-wide-component`).
+`color-mode:` is the deck-wide color setting, typo-checked, and the only one offering `system` /
+`inherited`. A color word in the deck-wide `class:` sets nothing.
 
 Default is light. With no directive, `:where(:root) { color-scheme: light }`
 applies at zero specificity, so any author override wins the cascade

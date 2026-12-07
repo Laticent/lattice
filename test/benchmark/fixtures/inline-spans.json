@@ -3778,7 +3778,7 @@
   "chart-family.js",
   "chart-family.dispatch.js",
   "docs/src/playground/chart-interact.js",
-  "docs/src/lib/chart-anima.ts",
+  "docs/src/lib/anima/chart.ts",
   "chartToScene",
   "[data-anima-role]",
   "player-motion:",

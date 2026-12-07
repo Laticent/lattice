@@ -43,6 +43,24 @@ for (const [label, entry] of [['source', path.join(ROOT, 'lattice.js')], ['the p
     assert.ok(rules < 1500, `${rules} rules in the deck sheet; the full sheet carries about 5,800`);
   });
 
+  // The page's overflow watcher writes `.overflow`, `.clip-marked`, `.illegible` and `data-lattice-overflow-marker` after its fonts settle,
+  // and the prune probes at DOMContentLoaded, so their rules must survive whatever the probe saw
+  // (lib/export/player-prune.js OVERFLOW_WATCH_SAFELIST). This deck overflows nowhere, so the probe never sees the
+  // classes: before the keep list the reader's "Content clipped" tab lost its rules on every such export.
+  test(`${label}: a plain .html keeps the overflow watcher's rules though no slide carries its classes yet`, () => {
+    const { html } = render(entry, [], `${slug}-watcher`);
+    assert.doesNotMatch(html, /class="[^"]*\bclip-marked\b|<section[^>]*data-lattice-overflow-marker/, 'witness: no slide is marked in the markup');
+    const blocks = [...html.matchAll(/<style([^>]*)>([\s\S]*?)<\/style>/gi)].filter((b) => !/lattice-embedded-fonts/.test(b[1]));
+    const sheet = blocks.reduce((a, b) => (b[2].length > a.length ? b[2] : a), '');
+    // Selectors that NEED the class: a `:not(.clip-marked)` rule matches an unmarked slide, so it survives either way.
+    const selectors = [...sheet.matchAll(/([^{}]+)\{/g)].flatMap((m) => m[1].split(','));
+    for (const mark of ['.overflow', '.clip-marked', '.illegible', '[data-lattice-overflow-marker']) {
+      const esc = mark.replace(/[.[\]]/g, (c) => `\\${c}`);
+      const needs = new RegExp(`(?<!:not\\()${esc}(?![\\w-])`);
+      assert.ok(selectors.some((s) => needs.test(s)), `the trimmed sheet dropped every rule that needs ${mark}`);
+    }
+  });
+
   test(`${label}: --fluid keeps the full sheet`, () => {
     const { html } = render(entry, ['--fluid'], `${slug}-fluid`);
     const rules = deckSheetRules(html);

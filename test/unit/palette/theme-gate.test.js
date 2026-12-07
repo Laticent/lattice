@@ -52,10 +52,12 @@ const rules = r => errors(r).map(f => f.rule);
  * A minimal self-contained theme: every contract token at `:root`, plus a header. Gray, except where the two contrast
  * rules (spec/THEME-1.0.md §4.3) need a pair to read: a white page, deep category solids under white, black ink on a
  * gray pale color or ramp step, a black text tier on the page, and a light "no data" fill each ramp's gray steps and
- * the page stand off.
+ * the page stand off. The diverging ramp's two ends are hues, at the gray's lightness, so the probe is an ordinary
+ * two-hue theme and owes no diverging marks (§4.1); a gray ramp's cases build their own.
  */
 const probeValue = (n) => (n === 'bg' || n === 'on-mark' || n === 'on-cat' ? '#FFFFFF'
   : n === 'seq-empty' || n === 'div-empty' ? '#D0D0D0'
+  : n === 'div-1' ? '#5E87C7' : n === 'div-9' ? '#C26F5A'
   // Every solid is deep under the white ink, and stands off the white page (Rule 1): the categories, the neutral and the
   // status fills in both intensities.
   : /^cat-\d+$/.test(n) || n === 'cat-neutral' || /^(pass|warn|fail|info|mute)-mark(-vivid)?$/.test(n) ? '#1F3A93'
@@ -423,7 +425,12 @@ describe('theme gate — the contrast rules, pair by pair', () => {
     // 24 category pairs, 5 inks on the status solids, 5 status solids off the page, 8 for the 4 vivid solids, 2 for
     // the neutral, 10 status inks on two pages, 12 pale colors, 18 ramp steps, 4 text tiers, 19 "no data" pairs.
     assert.equal(pairs.length, 24 + 5 + 5 + 8 + 2 + 10 + 12 + 18 + 4 + 18 + 1);
-    assert.deepEqual(CORE_CONTRAST_RULES.map((r) => key([r.ink, r.ground])).sort(), pairs.map(key).sort());
+    assert.deepEqual(CORE_CONTRAST_RULES.filter((r) => !r.optional).map((r) => key([r.ink, r.ground])).sort(), pairs.map(key).sort());
+  });
+
+  test('the only optional pairs are the eight diverging marks on their steps, measured where a theme names one', () => {
+    const marks = [1, 2, 3, 4, 6, 7, 8, 9].map((n) => [`div-${n}-mark`, `div-${n}`]);
+    assert.deepEqual(CORE_CONTRAST_RULES.filter((r) => r.optional).map((r) => key([r.ink, r.ground])).sort(), marks.map(key).sort());
   });
 
   test('the probe theme meets every rule', () => {
@@ -488,5 +495,47 @@ describe('theme gate — a composing theme is measured against what it inherits'
   test('with the parent out of reach, the half-declared pairs are unmeasured, never passed', () => {
     const r = gateThemeCss(child, { knownThemes: [BASE_THEME, 'parent'] });
     assert.deepEqual([...new Set(r.findings.map((f) => f.rule))], ['contrast-unmeasured']);
+  });
+});
+
+describe('theme gate — the diverging marks (spec/THEME-1.0.md §4.1, §4.3 Rule 2)', () => {
+  // The probe's ramp steps are #808080; a mark ink is measured only where the theme names one.
+  const marks = (ink) => [1, 2, 3, 4, 6, 7, 8, 9].map((n) => `  --div-${n}-mark: ${ink};`).join('\n');
+  // A gray diverging ramp: both ends the probe's gray.
+  const gray = (extra = '') => fullTheme('', { 'div-1': '#808080', 'div-9': '#808080' }).replace(/\n}\n$/, `\n${extra}\n}\n`);
+  const themed = (ink) => gray(marks(ink));
+  const markFindings = (r) => r.findings.filter((f) => /--div-\d-mark/.test(f.message));
+
+  test('a theme with two hues and no marks is not asked for them', () => {
+    assert.deepEqual(markFindings(gateThemeCss(fullTheme())), []);
+    assert.deepEqual(gateThemeCss(fullTheme()).findings.filter((f) => f.rule === 'missing-mark'), []);
+  });
+
+  test('failing arm: a gray ramp that names no mark ink is an error (§4.1 MUST)', () => {
+    const r = gateThemeCss(gray());
+    assert.ok(r.findings.some((f) => f.rule === 'missing-mark' && f.level === 'error'), JSON.stringify(r.findings.map((f) => f.rule)));
+    assert.deepEqual(gateThemeCss(themed('#3A3A3A')).findings.filter((f) => f.rule === 'missing-mark'), []);
+  });
+
+  test('failing arm: a gray ramp missing ONE step\'s ink is an error naming it', () => {
+    const one = gray([1, 2, 4, 6, 7, 8, 9].map((n) => `  --div-${n}-mark: #3A3A3A;`).join('\n'));
+    const f = gateThemeCss(one).findings.filter((x) => x.rule === 'missing-mark');
+    assert.equal(f.length, 1);
+    assert.match(f[0].message, /missing: --div-3-mark\)/);
+  });
+
+  test('failing arm: a one-hue ramp (a sepia monochrome) owes its marks like a gray one', () => {
+    const sepia = fullTheme('', { 'div-1': '#9A7B4F', 'div-9': '#9A7B4F' });
+    assert.ok(gateThemeCss(sepia).findings.some((x) => x.rule === 'missing-mark'));
+  });
+
+  test('a mark at 2:1 or more on its step passes', () => {
+    assert.deepEqual(markFindings(gateThemeCss(themed('#3A3A3A'))), []);
+  });
+
+  test('failing arm: a mark under 2:1 on its step is an error, for each step that names it', () => {
+    const bad = markFindings(gateThemeCss(themed('#707070')));
+    assert.equal(bad.length, 8 * 2, 'eight steps, both faces');
+    assert.ok(bad.every((f) => f.level === 'error' && /a diverging mark must show on its step/.test(f.message)), JSON.stringify(bad[0]));
   });
 });

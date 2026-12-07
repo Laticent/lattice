@@ -107,5 +107,5 @@ measures on `/studio`). The win is that the first frame is the right pane; it is
 
 The page's HTML grows by 1,167 bytes gzipped (the shell's copy of the grid). `main` itself is past the committed frame
 baseline (LCP 2519 ms, restyle 38 ms): that predates this change and belongs to the CSS desk's LCP work. The bench had
-been failing every run since Compose became the default; it now reads the newcomer's LCP in Compose and benches the edit
-regimes in Source.
+been failing every run since Compose became the default; `main` has since fixed it (it opens the Source editor before the
+load). The numbers above came from this branch's interim fix, which read LCP in Compose, run the same way on both builds.

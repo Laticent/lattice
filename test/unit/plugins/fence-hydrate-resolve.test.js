@@ -108,7 +108,7 @@ describe('the reserved fence names the build really uses', () => {
     const names = reservedFenceNames();
     for (const taken of ['json', 'tex', 'latex', 'js']) assert.ok(names.has(taken), `${taken} should be reserved`);
     // `mermaid` was a host-reserved name until phase D made it the mermaid plugin's fence.
-    for (const free of ['functionplot', 'latticeplot', 'anima', 'math', 'mermaid']) assert.ok(!names.has(free), `${free} is a plugin fence and must stay free`);
+    for (const free of ['functionplot', 'anima', 'math', 'mermaid']) assert.ok(!names.has(free), `${free} is a plugin fence and must stay free`);
   });
 });
 
@@ -131,7 +131,7 @@ describe('a highlight.js upgrade that takes a shipped fence name', () => {
   test('the real build: a synthetic language set that takes every shipped fence builds, warning once per claim', async () => {
     const { build, shippedFenceClaims } = require('../../../tools/build-plugin-registry.js');
     const claims = await shippedFenceClaims();
-    for (const f of ['math', 'functionplot', 'latticeplot', 'anima']) assert.equal(typeof claims.get(f), 'string', `${f} should be a shipped claim`);
+    for (const f of ['math', 'functionplot', 'anima']) assert.equal(typeof claims.get(f), 'string', `${f} should be a shipped claim`);
     const result = await build({ reservedFences: new Set([...claims.keys(), 'json']) });
     assert.deepEqual(result.errors, []);
     assert.equal(result.warnings.length, claims.size);
@@ -157,7 +157,7 @@ describe('the host fence table, on the real registry', () => {
     const after = md.renderer.rules.fence;
     assert.notEqual(after, before);
     // Every plugin fence and alias routes through the one function.
-    for (const f of ['functionplot', 'latticeplot', 'anima', 'math']) {
+    for (const f of ['functionplot', 'anima', 'math']) {
       assert.doesNotMatch(md.render(`\`\`\`${f}\n{}\n\`\`\`\n`), /^<pre><code class="language-/, `${f} fell through`);
     }
   });

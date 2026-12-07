@@ -25,14 +25,14 @@ function arrowOf(s, a) {
   const headed = (n) => n.kids.some((k) => k.kind === 'head');
   if (sub?.kind === 'labeled') {
     const has = headed(sub);
-    return { heavy, label: s.slice(sub.from, a.to - (has ? 2 : 1)), dir: has ? (left ? 'both' : 'out') : (left ? 'in' : 'none'), mermaid: false };
+    return { heavy, label: s.slice(sub.from, a.to - (has ? 2 : 1)), dir: has ? (left ? 'both' : 'out') : (left ? 'in' : 'none'), foreignArrow: false };
   }
   if (sub?.kind === 'doubled') {
-    if (headed(sub)) return { heavy, label: '', dir: left ? 'both' : 'out', mermaid: true };
-    if (left) return { heavy, label: '', dir: 'in', mermaid: true };
-    return { heavy, label: '', dir: 'none', mermaid: sub.kids.some((k) => k.kind === 'third') };
+    if (headed(sub)) return { heavy, label: '', dir: left ? 'both' : 'out', foreignArrow: true };
+    if (left) return { heavy, label: '', dir: 'in', foreignArrow: true };
+    return { heavy, label: '', dir: 'none', foreignArrow: sub.kids.some((k) => k.kind === 'third') };
   }
-  return { heavy, label: '', dir: headed(shaftNode) ? (left ? 'both' : 'out') : 'in', mermaid: false };
+  return { heavy, label: '', dir: headed(shaftNode) ? (left ? 'both' : 'out') : 'in', foreignArrow: false };
 }
 
 /** compile()'s tree as splitRow's parts and arrows: text between arrows, an escape's backslash
@@ -107,5 +107,5 @@ export const FROZEN_BLOCK = 100;
  *  as [shaft and direction, label], e.g. `->` is ['->', ''] and Mermaid's `-->` is ['->m', '']. */
 export function encodeRow({ parts, arrows }) {
   const dir = { out: '>', in: '<', both: '<>', none: '' };
-  return [parts.map((p) => [p.text, p.spans]), arrows.map((a) => [`${a.heavy ? '=' : '-'}${dir[a.dir]}${a.mermaid ? 'm' : ''}`, a.label])];
+  return [parts.map((p) => [p.text, p.spans]), arrows.map((a) => [`${a.heavy ? '=' : '-'}${dir[a.dir]}${a.foreignArrow ? 'm' : ''}`, a.label])];
 }

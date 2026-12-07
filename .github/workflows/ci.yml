@@ -1243,7 +1243,7 @@ jobs:
         timeout-minutes: 10
         env:
           PUPPETEER_SKIP_DOWNLOAD: '1' # this job never renders; skip the ~150MB Chrome
-      # No separate build step: npm ci above builds dist/ through the root `prepare`
+      # No separate root build step: npm ci above builds the root dist/ through the root `prepare`
       # script (tools/prepare.js, `build.js --only-uncommitted`), which the Studio loads.
       # See docs-build's note.
       - name: Install docs deps
@@ -1267,11 +1267,22 @@ jobs:
       - name: Install Playwright browser (pinned to @playwright/test)
         run: npx playwright install chromium
         working-directory: docs
-      # playwright.config.ts's webServer builds then previews; test:e2e:smoke runs
-      # the desktop @smoke subset against it. NOT the production document —
-      # `build:e2e` skips the two post-build steps that rewrite every page's head
-      # (modulepreload injection, stylesheet hoisting). See that config's webServer
-      # note and #2134.
+      # BUILD IN ITS OWN STEP, LOG VISIBLE (owner's call, 2026-12-06). playwright.config.ts's webServer used to build
+      # here with `stdout: 'ignore'`, so when run 47620208027 served an empty pagefind-entry.json nobody could tell a
+      # site that built an empty index from one that served it empty. NOT the production document: `build:e2e` skips
+      # the two post-build steps that rewrite every page's head (modulepreload injection, stylesheet hoisting); see
+      # that config's webServer note and #2134.
+      - name: Build the docs site for e2e
+        run: npm run build:e2e
+        timeout-minutes: 5 # the webServer's old 300 s bound; CI took 115-154 s for build + preview start
+        working-directory: docs
+      # The index on disk, before any test: a failure here is the build, not the server. The page floor lives in
+      # scripts/check-search-index.mjs, which site-search.spec.ts imports.
+      - name: Check the search index built whole
+        run: npm run check:search-index
+        working-directory: docs
+      # E2E_PREBUILT=1: the webServer only previews the docs/dist/ built above (the Windows suite's path).
+      # test:e2e:smoke runs the desktop @smoke subset against it.
       # E2E_RECORD=off: no trace and no video per test (playwright.config.ts). Recording was about a third of
       # this step (measured locally, 155 tests: 11.9 min recorded, 8.2 min not) and the job sat at its cap; a
       # failure still uploads its screenshot and error context below. The nightly suite still records.
@@ -1281,6 +1292,7 @@ jobs:
         env:
           CI: 'true'
           E2E_RECORD: 'off'
+          E2E_PREBUILT: '1'
       - name: Upload Playwright report (on failure)
         if: failure()
         uses: actions/upload-artifact@v4

@@ -1,10 +1,10 @@
 import { Slice } from 'prosemirror-model';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { CLIP_ORIGIN } from './clip-origin';
 import { deckToDoc, docToDeck, emitDeck, initBaseline } from './deck-doc';
-import { isSettingsBlock, looksLikeMarkdown, markdownClipboardPlugin, markdownToSlice, pasteAsMarkdown, pasteNotice, placeSlides, rawBlocksOk, sliceToMarkdown } from './markdown-clipboard';
+import { isSettingsBlock, looksLikeMarkdown, markdownClipboardPlugin, markdownToSlice, pasteAsMarkdown, pasteLanded, pasteNotice, placeSlides, rawBlocksOk, sliceToMarkdown } from './markdown-clipboard';
 
 // The paste the owner reported: Markdown from a text editor, two slides, one with a layout.
 const TWO = '# Quarterly plan\n\n- **Revenue** up 12%\n- Hiring *paused*\n\n---\n\n<!-- @meta{layout=big-number} -->\n\n# 42%\n\nGross margin\n';
@@ -341,8 +341,9 @@ describe('markdownClipboardPlugin', () => {
 		const paste = async (text: string) => {
 			const event = { clipboardData: { getData: (t: string) => (t === 'text/plain' ? text : '') } } as unknown as ClipboardEvent;
 			const taken = plugin.props.handlePaste?.call(plugin, view, event, Slice.empty);
-			for (let i = 0; i < 5; i++) await Promise.resolve();
-			await new Promise((r) => setImmediate(r));
+			// Wait for the paste itself to finish, never a tick count or a deadline: a paste is checked before it lands,
+			// and one with settings first loads the merge (front-matter-merge.ts), which under load took longer than both.
+			await pasteLanded(view);
 			return taken;
 		};
 		return { view, notices, paste };
@@ -365,8 +366,6 @@ describe('markdownClipboardPlugin', () => {
 	it("applies a pasted deck's front matter to the open deck, key by key, with its slides", async () => {
 		const { view, paste } = setup([]);
 		await paste('---\ntheme: cuoio\npagination: true\n---\n\n# Two\n\n---\n\n# Three');
-		// The merge is loaded on first use (front-matter-merge.ts), so wait for the paste to land rather than a tick count.
-		await vi.waitFor(() => expect(docToDeck(view.state.doc)).toContain('# Three'));
 		const out = docToDeck(view.state.doc);
 		expect(out.startsWith('---\ntheme: cuoio\npagination: true\n---')).toBe(true);
 		expect(out).toContain('# Three');
@@ -376,9 +375,9 @@ describe('markdownClipboardPlugin', () => {
 		for (const deck of ['---\ntheme: indaco\n---\n\n# One\n\nBody.\n', '# One\n\nBody.\n']) {
 			const { view, paste } = setupWith(deck, []);
 			await paste('---\n\n# Slide A\n\n---\n\n# Slide B\n');
-			await vi.waitFor(() => expect(docToDeck(view.state.doc)).toContain('# Slide B'));
 			const out = docToDeck(view.state.doc);
 			expect(out).toContain('# Slide A');
+			expect(out).toContain('# Slide B');
 			expect(out.startsWith('---\n\n# Slide A')).toBe(false);
 		}
 	});
@@ -395,7 +394,7 @@ describe('markdownClipboardPlugin', () => {
 		const { view, notices, paste } = setupWith('---\ntheme: indaco\n---\n\n# One\n', []);
 		const before = view.state.doc;
 		await paste('---\ntheme: indaco\n---');
-		await vi.waitFor(() => expect(notices.join(' ')).toContain('already has'));
+		expect(notices.join(' ')).toContain('already has');
 		expect(view.state.doc).toBe(before);
 	});
 

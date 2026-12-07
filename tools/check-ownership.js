@@ -8104,6 +8104,12 @@ const SANCTIONED_VOICE_READS = Object.freeze({
       + 'diagram\'s faces need to the draw frame; and the base style of Mermaid\'s own hover tooltip (`font-size:12px`), '
       + 'invisible (opacity 0) and never in an export, whose look the diagram\'s sheet then overrides',
   },
+  'lib/plugins/mermaid/mermaid.narrate.js': {
+    count: 3,
+    why: 'not voice: Mermaid\'s own link syntax, which the narrator parses out of a fence body: the sequence arrow `--x` and '
+      + 'the class connector `--o` (aggregation), twice. They are arrowheads in diagram source, never a token name, and '
+      + 'nothing reads the page\'s style (moved from lib/core/chart-narration.js with the narrate role, #3666 S8)',
+  },
 });
 
 function adapterVoiceReads(root = ROOT, sanctions = SANCTIONED_VOICE_READS) {
@@ -8367,9 +8373,12 @@ function checkPluginMigration(errors, budget = PLUGIN_MIGRATION_BUDGET, root = R
  * WHAT IT COUNTS. Every occurrence of a plugin's name in CODE (comments are not code) under docs/src/{components,lib,
  * pages,playground} and lib/core (pages since #3666 S3). The vocabulary is read from the manifests, never a hand list: for every plugin that brings a
  * fence or a library (`fences`, `payload`, `vendor`), its name, its fence names and aliases, the npm packages it vendors
- * (`katex`), and its payload's global. Each name is counted in four spellings: as itself (`'mermaid'`, `data-lang=math`,
- * `/anima/`), as a camelCase prefix (`katexUrl`), inside a camelCase word (`ensureKatex`, `bindAnima`) and in
- * CONSTANT_CASE (`KATEX_VOCABULARY`).
+ * (`katex`), and its payload's global. Each name is counted in five spellings: as itself (`'mermaid'`, `data-lang=mermaid`,
+ * `/anima/`), as a camelCase prefix (`katexUrl`), inside a camelCase word (`ensureKatex`, `bindAnima`), in
+ * CONSTANT_CASE (`KATEX_VOCABULARY`) and in snake_case (`render_mermaid`, `function_plot`, #3666 S8). A name that is
+ * also a component's (`math`, lib/components/math) is left out of the vocabulary: its compound spellings were measured
+ * on 2026-12-06 and about one hit in nine named the component or MathML (`mathMemberSplit`, `htmlAndMathml`), so the
+ * plugin is counted through the library it vendors (`katex`) instead.
  *
  * ENVELOPE. Not counted: a name right after a Markdown fence opener (```mermaid in a sample deck is authored content, not a
  * surface choosing a plugin), a name after `layout=` (that names a COMPONENT, lib/components/math, not the plugin), a
@@ -8393,6 +8402,8 @@ const STUDIO_NAMES_CATALOGS = Object.freeze({
   'docs/src/lib/mastro-knowledge.js': "the model's knowledge text, which teaches it each fence",
   'docs/src/pages/features.astro': 'the features page: copy that tells people what each plugin draws',
   'docs/src/pages/plugins/index.astro': 'the Plugins hub: one card per plugin, its name and what it does',
+  'docs/src/components/studio/plugin-copy.ts': 'the Studio\'s copy that names a plugin\'s library to people (the export panel, a theme bundle\'s README), imported so the surfaces spell no name',
+  'docs/src/components/proto/ChatFiguresBakeoff.tsx': 'a measurement page (docs/src/pages/proto/chat-figures.astro, driven by tools/chat-figures-bakeoff.mjs) whose sample decks name each fence kind as the data it measures',
 });
 
 /** The names the ratchet counts, from the manifests (see the doc block). */
@@ -8454,6 +8465,22 @@ function studioCodeOnly(text, rel) {
 }
 
 /** `{ <file>: { <name>: count } }`: every counted occurrence under the four roots. */
+/** `text` with every `// BEGIN GENERATED` … `// END GENERATED` region blanked to spaces, newlines kept (a linear scan). */
+// The regions a build writes from the manifests, by file: only these are blanked before counting, so
+// wrapping hand-written code in GENERATED markers anywhere else cannot hide a name from the ratchet.
+const GENERATED_REGIONS = Object.freeze({ 'lib/core/content-policy.js': ['PLUGIN SCRIPT NAMES', 'PLUGIN SCRIPT PATHS'] });
+
+function blankGeneratedRegions(text, rel) {
+  let out = text;
+  for (const label of GENERATED_REGIONS[rel] || []) {
+    const a = out.indexOf(`// BEGIN GENERATED ${label}\n`);
+    const b = out.indexOf(`// END GENERATED ${label}\n`);
+    if (a === -1 || b < a) continue;
+    out = out.slice(0, a) + out.slice(a, b).replace(/[^\n]/g, ' ') + out.slice(b);
+  }
+  return out;
+}
+
 function studioPluginNameCounts(root = ROOT) {
   const vocabulary = studioPluginVocabulary(root);
   if (!vocabulary.length) throw new Error('studioNamesPlugin: no plugin brings a fence or a library, so the ratchet would check nothing');
@@ -8483,6 +8510,9 @@ function studioPluginNameCounts(root = ROOT) {
       `(?<![\\w$])(?:${alt(camels)})(?=[A-Z0-9_$])`,
       `(?<=[a-z0-9_$])(?:${alt(words)})(?![a-z])`,
       `(?<![A-Za-z0-9])(?:${alt(all.map(upper))})(?![A-Za-z])`,
+      // snake_case: an underscore is a separator, so `render_mermaid` and `has_katex_css` count, and a hyphenated
+      // name written with underscores (`function_plot`) too. The first shape treats `_` as a word character.
+      `(?<![A-Za-z0-9$-])(?:${alt([...all, ...all.map((n) => n.replace(/-/g, '_'))])})(?![A-Za-z0-9-])`,
       ...(loneWords.length ? [`(?<![\\w$-])(?:${alt(loneWords)})(?![\\w-])`] : []),
     ].join('|'), 'y');
     return { name, re };
@@ -8503,7 +8533,10 @@ function studioPluginNameCounts(root = ROOT) {
     if (/\.generated\.[cm]?[jt]s$/.test(rel) || /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(rel) || /\.d\.ts$/.test(rel) || /(^|\/)(?:dist|__tests__|fixtures)\//.test(rel)) continue;
     const text = readCssSource(file); // a script comes back raw: the helper lowers only nested CSS
     if (!any.test(text)) continue;
-    const code = studioCodeOnly(text, rel);
+    // A GENERATED region (`// BEGIN GENERATED …` to `// END GENERATED …`) is written from the manifests by a build tool whose
+    // `--check` refuses a hand edit, like a `.generated` file: blanked, so data the registry writes into a require-free
+    // leaf (lib/core/content-policy.js's vendored-script allowlist) is not counted as a surface naming a plugin.
+    const code = studioCodeOnly(blankGeneratedRegions(text, rel), rel);
     for (const m of code.matchAll(candidates)) {
       const pattern = byKey.get(m[0].replace(/[-_]/g, '').toLowerCase());
       if (!pattern) continue;
@@ -15186,7 +15219,7 @@ function checkSyntaxSeparation(errors, themesDir = THEMES_DIR) {
 //   ANYWHERE it looked, `docs/src` included. Seven page-local `.astro` prototypes
 //   (cadenza, vetrina, lente, suono, the two proto pages) carry their own private
 //   `--paper/--stage/--ink/--muted` palette, and those declarations rescued
-//   `--ink` for the whole repo — including `chart-anima.ts`, a module whose output
+//   `--ink` for the whole repo — including `anima/chart.ts`, a module whose output
 //   renders inside a SLIDE, where a docs page's `:root` block does not exist.
 //
 // So the rule here is "declared in the ENGINE, or provably WRITTEN at runtime",
@@ -15312,8 +15345,8 @@ const AUTHOR_SET_ENGINE_TOKENS = Object.freeze([
  *
  * ARM B — the docs modules that emit CSS/SVG destined for a SLIDE, where
  * `bareVarReads` is run over the WHOLE file so a BARE read is caught too. Arm A
- * would have missed `chart-anima.ts:216` entirely: `'var(--ink)'` has no fallback
- * at all, and it is the DEFAULT emphasis stroke that `chart-anima-hydrate.ts`
+ * would have missed `anima/chart.ts:216` entirely: `'var(--ink)'` has no fallback
+ * at all, and it is the DEFAULT emphasis stroke that `chart-hydrate.ts`
  * uses in production (`highlightMarks: worstMarks(svg)`, no `highlightColor`).
  * `resolveColor` (anima/backends/paint.ts) sets that value on a probe span
  * parented to the host and reads `getComputedStyle`; `color` is INHERITED, so an
@@ -15325,7 +15358,7 @@ const AUTHOR_SET_ENGINE_TOKENS = Object.freeze([
  * red build rather than an arm that quietly stops scanning.
  */
 const SLIDE_BOUND_DOCS_EMITTERS = Object.freeze([
-  { file: 'docs/src/lib/chart-anima.ts',
+  { file: 'docs/src/lib/anima/chart.ts',
     why: 'emits the inline `stroke:` baked into the chart asset an Anima scene mounts INSIDE a slide.' },
   // In lib/, not docs/: the one finish generator the Studio re-exports and the build runs
   // over every shipped recipe (portable-packages §3.6). Listed here because its output is

@@ -43,7 +43,7 @@ Rows, grids, stacked columns and centered blocks all follow the one register, an
 
 ---
 
-<!-- @meta{layout=decision, class=banner-tag, footer="decision banner-tag · default middle — the body now stays inside its card under the banner"} -->
+<!-- @meta{layout=decision, class=card-tag-band, footer="decision card-tag-band · default middle — the body now stays inside its card under the banner"} -->
 
 
 ## Banner tags headline each card with its camp.

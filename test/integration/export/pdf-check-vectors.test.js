@@ -53,7 +53,7 @@ function deck(dark) {
 		slide('obligation-matrix pills', [`## Pills ${i}`, '', ...table]);
 		slide('obligation-matrix', [`## Cells ${i}`, '', ...table]);
 	});
-	return ['---', 'theme: indaco', ...(dark ? ['class: dark'] : []), '---', '', slides.join('\n\n---\n\n'), ''].join('\n');
+	return ['---', 'theme: indaco', ...(dark ? ['color-mode: dark'] : []), '---', '', slides.join('\n\n---\n\n'), ''].join('\n');
 }
 
 /** A binary PNM (P5 gray / P6 color) as { w, h, ch, px }. */

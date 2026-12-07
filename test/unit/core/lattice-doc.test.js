@@ -53,15 +53,15 @@ test('round-trip: the readAlong section survives byte-exact (2026-07-08 export m
 			{
 				index: 0,
 				track: {
-					durationMs: 1800,
+					duration: 1800,
 					cues: [
 						{
 							display: 'Revenue grew.',
-							startMs: 0,
-							endMs: 1800,
+							start: 0,
+							end: 1800,
 							words: [
-								{ display: 'Revenue', spoken: 'Revenue', startMs: 0, endMs: 900, charOffset: 0 },
-								{ display: 'grew.', spoken: 'grew.', startMs: 900, endMs: 1800, charOffset: 8 },
+								{ display: 'Revenue', spoken: 'Revenue', start: 0, end: 900, charOffset: 0 },
+								{ display: 'grew.', spoken: 'grew.', start: 900, end: 1800, charOffset: 8 },
 							],
 						},
 					],

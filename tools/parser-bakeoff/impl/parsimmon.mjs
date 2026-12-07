@@ -108,14 +108,14 @@ const body = (left, c) => {
   return P.alt(
     // A doubled shaft commits: every later branch starts by refusing `c`.
     P.lookahead(str(c)).then(P.seq(str(c), str(c).atMost(1)))
-      .chain(([, x]) => P.alt(gtB.result(true), B.result(false)).map((g) => ({ label: '', dir: dir(g), mermaid: g || left || x.length === 1 }))),
-    gtB.result({ label: '', dir: left ? 'both' : 'out', mermaid: false }),
-    B.chain(() => (left ? P.succeed({ label: '', dir: 'in', mermaid: false }) : P.fail('bare'))),
-    P.notFollowedBy(str(c)).then(P.seq(labelOf(c), closer(c))).map(([label, g]) => ({ label, dir: dir(g), mermaid: false })),
+      .chain(([, x]) => P.alt(gtB.result(true), B.result(false)).map((g) => ({ label: '', dir: dir(g), foreignArrow: g || left || x.length === 1 }))),
+    gtB.result({ label: '', dir: left ? 'both' : 'out', foreignArrow: false }),
+    B.chain(() => (left ? P.succeed({ label: '', dir: 'in', foreignArrow: false }) : P.fail('bare'))),
+    P.notFollowedBy(str(c)).then(P.seq(labelOf(c), closer(c))).map(([label, g]) => ({ label, dir: dir(g), foreignArrow: false })),
   );
 };
 const arrow = P.seq(str('<').atMost(1), P.oneOf('-=')).chain(([l, c]) => body(l.length > 0, c)
-  .map((r) => ({ a: { heavy: c === '=', label: r.label, dir: r.dir, mermaid: r.mermaid } })));
+  .map((r) => ({ a: { heavy: c === '=', label: r.label, dir: r.dir, foreignArrow: r.foreignArrow } })));
 const text = (p) => p.map((t) => ({ t }));
 const rowP = P.seq(
   arrow.atMost(1),

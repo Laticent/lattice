@@ -313,7 +313,8 @@ export default defineConfig({
 	]),
 	webServer: {
 		// E2E_PREBUILT=1 serves a docs/dist/ built elsewhere: the Windows platform suite downloads the Linux build, because
-		// the docs site does not build on Windows (tools/check-ownership.js, checkPlatformSuites; #3345).
+		// the docs site does not build on Windows (tools/check-ownership.js, checkPlatformSuites; #3345). studio-smoke
+		// (ci.yml) builds in its own step so the build log shows, then sets it.
 		command: process.env.E2E_PREBUILT === '1' ? 'npm run preview:e2e' : 'npm run build:e2e && npm run preview:e2e',
 		url: `${BASE_URL}/studio/`,
 		reuseExistingServer: !isCI,

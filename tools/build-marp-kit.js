@@ -88,7 +88,7 @@ const { DEFAULT_PALETTE: THEME } = require('../lib/core/default-palette');
  * The palettes are the kit's own addition. The export adds them per-deck (which
  * palette ships depends on the deck); a copy-and-go folder has no deck to ask,
  * so it carries the default pair. `cuoio-dark-min.css` rides along for a deck
- * that sets `class: dark` — see the README's note on what that does and does not
+ * that sets `color-mode: dark` — see the README's note on what that does and does not
  * reach.
  *
  * UNMINIFIED_PAIRS adds a readable counterpart beside each Lattice-authored
@@ -385,7 +385,7 @@ every chart and diagram unbuilt. Both config files here set it.
 **Deck-wide Lattice settings go in a settings block, not the front matter.**
 Marp drops every front-matter key it does not know (\`claim:\`, \`color-mode:\`,
 \`finish:\`, \`mode:\`, …), and a slide's own \`_class:\` REPLACES a \`class:\` set
-at the top, so \`class: dark\` up there misses every slide that names a layout. Put
+at the top, so a deck-wide \`class:\` up there misses every slide that names a layout. Put
 them in a block directly under the front matter instead; the runtime reads it and
 applies it to every slide, including the ones with their own \`_class:\`:
 
@@ -395,12 +395,12 @@ marp: true
 theme: cuoio
 ---
 <script type="application/lattice-settings">
-class: dark
+color-mode: dark
 claim: quiet
 </script>
 \`\`\`
 
-Measured in this kit with \`claim: hero\`, \`color-mode: dark\` and \`class: dark\`.
+Measured in this kit with \`claim: hero\` and \`color-mode: dark\`.
 It is the runtime that reads the block, so it works wherever the runtime runs (see
 Fidelity below) and nowhere else.
 

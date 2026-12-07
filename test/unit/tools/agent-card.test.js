@@ -809,3 +809,70 @@ test('a brief must carry goal and waits_on, "none" allowed: the oracle reads the
     assert.match(r.errors.join('\n'), new RegExp(key), key);
   }
 });
+
+// ── A look ask says where to look (owner, 2026-12-06: "where do i see these. this ask is not
+// useful without session information"; renders on "A. A claude.ai page") ──────────────────
+const SEE = {
+  session: 'https://claude.ai/code/session_01DPMMjJi3QnCiyyRp77ZheX',
+  renders: 'https://github.com/Laticent/lattice/pull/3881#issuecomment-7460025608',
+};
+const lookDecision = (extra = {}) => ({
+  ...load('decision'),
+  decisions: [{ ...load('decision').decisions[0], question: 'Sign off the export renders?' }],
+  ...extra,
+});
+
+test('a card that asks the owner to look needs see.session and see.renders, and prints them as links', () => {
+  const bare = renderCard(lookDecision());
+  assert.equal(bare.ok, false);
+  assert.match(bare.errors.join('\n'), /see: this card asks the owner to look/);
+  const pm = { ...load('pre-merge'), ask: 'look at the light and dark renders, then merge?' };
+  assert.match(renderCard(pm).errors.join('\n'), /see\.session/);
+  const ok = renderCard(lookDecision({ see: SEE }));
+  assert.equal(ok.ok, true, ok.errors.join('; '));
+  assert.ok(ok.text.endsWith(`\`\`\`\nsee: [the session](${SEE.session}) · [the renders](${SEE.renders})`), 'the links sit outside the fence, so they can be clicked');
+});
+
+test('see takes only a claude.ai session link and a PR comment link; a card with no look needs none', () => {
+  for (const see of [
+    { ...SEE, session: 'the GA Blockers session' },
+    { ...SEE, renders: 'in that session\'s chat' },
+    { ...SEE, renders: 'https://github.com/Laticent/lattice/pull/3881' },
+    { session: SEE.session },
+  ]) {
+    assert.equal(renderCard(lookDecision({ see })).ok, false, JSON.stringify(see));
+  }
+  assert.equal(renderCard(load('decision')).ok, true, 'an ordinary decision card needs no see');
+  // Evidence that only mentions rendering is not an ask.
+  const pm = load('pre-merge');
+  assert.equal(renderCard({ ...pm, change: { ...pm.change, what: 'the renders now carry the deck name' } }).ok, true);
+});
+
+test('the look pattern catches the asks the checker found, and leaves ordinary asks alone', () => {
+  const asks = (question, label = 'merge it') => ({
+    card: 'decision',
+    subject: 'x',
+    decisions: [{ question, why: 'x', options: [{ label, gains: 'g', costs: 'c' }, { label: 'hold', gains: 'g', costs: 'c' }], recommend: label, because: 'b', default: 'd' }],
+  });
+  for (const q of [
+    'Approve the export?',
+    'Approve the exported PDF?',
+    'OK the new export bytes?',
+    'Review the render before it ships?',
+    'Can you look over the deck?',
+    'Does it look right on your phone?',
+    'Hold #3881 for the deck in #3870?',
+    'Hold #3881 for another deck?',
+    'Hold it for a new deck?',
+    'Sign off the light and dark renders?',
+  ]) {
+    assert.equal(agentCard.lookErrors(asks(q)).length, 1, q);
+  }
+  // An option the owner picks counts too.
+  assert.equal(agentCard.lookErrors(asks('Ship #3881?', 'sign off the export')).length, 1);
+  for (const q of ['Merge #3881?', 'Raise it first, or merge below VERY HIGH?', 'Merge the render path fix?', 'The card looks good; merge?']) {
+    assert.deepEqual(agentCard.lookErrors(asks(q)), [], q);
+  }
+  // raise_it is the agent's own next step, never an ask.
+  assert.deepEqual(agentCard.lookErrors({ ...load('pre-merge'), raise_it: 'light and dark renders of the demo deck' }), []);
+});

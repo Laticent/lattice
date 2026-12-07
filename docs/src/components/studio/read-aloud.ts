@@ -82,10 +82,10 @@ export const GUIDE_MIN_SAMPLES = 3;
  * the reader is on it or the one before it; a real jump back (a seek) leaves the reader two or more
  * cues behind, and the Guide follows it.
  */
-export function guideCueFor(active: number, held: number, cues: readonly { startMs: number }[], elapsedMs: number, leadMs: number): number {
+export function guideCueFor(active: number, held: number, cues: readonly { start: number }[], elapsedMs: number, leadMs: number): number {
 	if (active < 0) return -1;
 	let lead = active;
-	while (lead + 1 < cues.length && (cues[lead + 1]?.startMs ?? Infinity) <= elapsedMs + leadMs) lead++;
+	while (lead + 1 < cues.length && (cues[lead + 1]?.start ?? Infinity) <= elapsedMs + leadMs) lead++;
 	return held > lead && active >= held - 1 && held < cues.length ? held : lead;
 }
 
@@ -1002,7 +1002,7 @@ export function useReadAloud(
 					// Per-voice pace calibration: fold this sentence's measured clip duration vs the model's
 					// PREDICTED cue duration, from the ORIGINAL never-mutated `track` (align clones the timeline).
 					const estCue = track.cues[cue];
-					const estDurMs = estCue ? estCue.endMs - estCue.startMs : 0;
+					const estDurMs = estCue ? estCue.end - estCue.start : 0;
 					reader.align(cue, onsetMs + lead - audioBaseRef.current, durationMs - lead);
 					// The NEXT sentence's estimate follows this one's end, which is its CLIP's start, not its
 					// speech's: for the frames between this clip ending and the next one reporting its start,
@@ -1010,7 +1010,7 @@ export function useReadAloud(
 					// frame, about 300 ms before the voice). Push it on by this clip's own lead, the best guess
 					// at the next one's. The next clip's start re-aligns it exactly, before its voice begins.
 					const next = reader.trackNow().cues[cue + 1];
-					if (next && lead > 0) reader.align(cue + 1, next.startMs + lead, next.endMs - next.startMs);
+					if (next && lead > 0) reader.align(cue + 1, next.start + lead, next.end - next.start);
 					if (estDurMs > 0 && durationMs > 0 && calVoiceKeyRef.current) {
 						try {
 							const next = recordObservation(calVoiceKeyRef.current, estDurMs, durationMs);
@@ -1084,7 +1084,7 @@ export function useReadAloud(
 		// Resume from the CURRENT sentence, holding the highlight at that cue's live (aligned) start.
 		// current() is null in a between-words gap — fall back to the last highlighted cue, never cue 0.
 		const fromCue = Math.max(0, reader.current()?.cueIndex ?? lastCueRef.current);
-		const holdMs = reader.trackNow().cues[fromCue]?.startMs ?? elapsedRef.current;
+		const holdMs = reader.trackNow().cues[fromCue]?.start ?? elapsedRef.current;
 		startClockedRef.current(voice, fromCue, holdMs);
 		return true;
 	}, []);

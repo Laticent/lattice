@@ -228,14 +228,15 @@ describe('after the bridge checker (2026-10-29)', () => {
 });
 
 describe('the bridge deck language', () => {
-  test('counts slides as lint-core numbers them, and marks every fence inert', () => {
+  test('counts slides as lint-core numbers them, and marks every fence inert past its opening line', () => {
     const src = `${FM}## A\n\n\`\`\`yaml\nkey: 1\n---\n\`\`\`\n\n---\n\n## B\n`;
     const lang = deckLanguage(deps);
     const { tree } = lang.parse({ path: 'd.md', text: src, language: lang.id });
     const shape = lang.shape(tree, { text: src });
     assert.equal(shape.units, 2, 'the --- inside the fence is not a slide break');
     assert.deepEqual(shape.header, { from: 0, to: FM.length - 1 });
-    assert.deepEqual(shape.inert, ['```yaml\nkey: 1\n---\n```']);
+    // The opening line's info string is no code, so a fix that renames a fence can land; the body and closer stay inert.
+    assert.deepEqual(shape.inert, ['key: 1\n---\n```']);
   });
 
   test('lattice-line lowers a whole-text rewrite to its one smallest edit', () => {

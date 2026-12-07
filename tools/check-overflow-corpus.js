@@ -123,6 +123,7 @@ function corpus() {
  * (572 s against 643 s for 504 decks), which does not pay for that risk (#3081 P2).
  */
 function probe(deck, { sharedWriter = false } = {}) {
+  fs.mkdirSync(WORK, { recursive: true });
   return new Promise((resolve) => {
     const out = path.join(WORK, deck.replace(/[/\\]/g, '_').replace(/\.md$/, '') + '.pdf');
     const args = [EMULATOR, path.join(ROOT, deck), out, '--size', 'deck'];
@@ -264,4 +265,8 @@ async function main() {
   process.exit(1);
 }
 
-main().catch((e) => { console.error('overflow-corpus error:', e.message); process.exit(2); });
+if (require.main === module) main().catch((e) => { console.error('overflow-corpus error:', e.message); process.exit(2); });
+
+// `probe` is the oracle: a test that renders decks outside the corpus glob (the Studio's sample decks, which
+// live in a TS module) reads clipped pages the same way the sweep does (test/integration/exemplars/studio-sample-decks.test.js).
+module.exports = { probe, corpus, WORK };

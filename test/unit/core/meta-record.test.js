@@ -332,7 +332,6 @@ describe('writeMeta writes @meta only, and a moved setting renders what the migr
     // A running global (no `_`) keeps running onto the next slide: it becomes a `carry` record.
     ['<!-- backgroundColor: #123456 -->\n\n# A', { backgroundColor: '#123456' }],
     ['<!-- _backgroundColor: #123456 -->\n\n# A', { backgroundColor: '#123456' }],
-    ['<!-- _paginate: false -->\n\n# A', { paginate: 'false' }],
     // An old comment beside a record (what the gallery generator writes for every sample slide): the attributes keep
     // their order, so the HTML stays byte for byte (the checker on this change).
     ['<!-- _footer: Q3 -->\n<!-- @meta{layout=stats} -->\n\n# A', { footer: 'Q3' }],
@@ -391,7 +390,7 @@ describe('writeMeta writes @meta only, and a moved setting renders what the migr
   });
   test('no write anywhere in the edit produces the old form or the bare form', () => {
     const outs = [
-      edit.writeMeta('# A', { class: 'stats', footer: 'Q3', header: 'H', backgroundColor: 'red', paginate: 'true' }),
+      edit.writeMeta('# A', { class: 'stats', footer: 'Q3', header: 'H', backgroundColor: 'red' }),
       edit.writeMeta('<!-- _class: stats -->\n# A', { footer: 'Q3' }),
       edit.setCommentField('', 'footer', 'Q3'),
       edit.setCommentField('<!-- _pane: bar -->', 'pane', 'line'),

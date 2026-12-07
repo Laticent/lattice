@@ -77,7 +77,7 @@ The `light` variant **replaces** the canvas with `var(--bg)`. The mark takes the
 
 ## Print is a light canvas too
 
-The `print` band is a deck-wide register (`class: print`), not a per-slide class, so it cannot be shown on one slide here. It remaps every consumed token to paper ink, which makes a printed slide a light ground **whatever layout sits under it**.
+The `print` band is a deck-wide setting (`color-mode: print`), not a per-slide class, so it cannot be shown on one slide here. It remaps every consumed token to paper ink, which makes a printed slide a light ground **whatever layout sits under it**.
 
 - The same defect, unreported
   - `title print`, `divider print`, `closing print` and `dark print` all lost their mark for the reason `divider light` did.
