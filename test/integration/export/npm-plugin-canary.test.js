@@ -400,7 +400,7 @@ describe('npm-plugin canary: a hostile plugin reaches nothing', () => {
       type: 'plugin',
       name,
       code: true,
-      manifest: { name, type: 'plugin', contributes: { fences: { dcanary: {} }, ...contributes } },
+      manifest: { name, type: 'plugin', api: 1, contributes: { fences: { dcanary: {} }, ...contributes } },
       roles: { 'render.js': `${name}.render.js` },
       files: { [`${name}.render.js`]: 'function render(){return "<p>x</p>"}\nexport { render as default };' },
     });

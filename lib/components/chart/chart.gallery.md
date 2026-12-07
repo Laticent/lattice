@@ -1,4 +1,4 @@
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # chart
 
@@ -9,7 +9,7 @@ Chart — series-substance data visualizations (SVG kernel).
 
 ---
 
-<!-- @meta{layout=bar, footer=bar · chart survey} -->
+<!-- @meta{bar, footer=bar · chart survey} -->
 
 `Revenue · FY26`
 
@@ -23,7 +23,7 @@ Chart — series-substance data visualizations (SVG kernel).
 
 ---
 
-<!-- @meta{layout=bullet, footer=bullet · chart survey} -->
+<!-- @meta{bullet, footer=bullet · chart survey} -->
 
 `Q3 2026 · commercial plan`
 
@@ -37,7 +37,7 @@ Chart — series-substance data visualizations (SVG kernel).
 
 ---
 
-<!-- @meta{layout=ep-curve, footer=ep-curve · chart survey} -->
+<!-- @meta{ep-curve, footer=ep-curve · chart survey} -->
 
 `[{Return period}, {Loss}]`
 
@@ -58,7 +58,7 @@ Chart — series-substance data visualizations (SVG kernel).
 
 ---
 
-<!-- @meta{layout=flowchart, footer=flowchart · chart survey} -->
+<!-- @meta{flowchart, footer=flowchart · chart survey} -->
 
 `Incident response`
 
@@ -77,7 +77,7 @@ Chart — series-substance data visualizations (SVG kernel).
 
 ---
 
-<!-- @meta{layout=funnel, footer=funnel · chart survey} -->
+<!-- @meta{funnel, footer=funnel · chart survey} -->
 
 ## The funnel narrows; the width is the story.
 
@@ -91,7 +91,7 @@ Chart — series-substance data visualizations (SVG kernel).
 
 ---
 
-<!-- @meta{layout=gantt, footer=gantt · chart survey} -->
+<!-- @meta{gantt, footer=gantt · chart survey} -->
 
 `[{Timeline, 2026 Q1 .. 2026 Q4, today=Q3}]`
 
@@ -112,7 +112,7 @@ Bars are spans, diamonds are moments, color is status, and tasks that run at the
 
 ---
 
-<!-- @meta{layout=heatmap, footer=heatmap · chart survey} -->
+<!-- @meta{heatmap, footer=heatmap · chart survey} -->
 
 `Retention · 2026 cohorts`
 
@@ -127,7 +127,7 @@ Bars are spans, diamonds are moments, color is status, and tasks that run at the
 
 ---
 
-<!-- @meta{layout=histogram, footer=histogram · chart survey} -->
+<!-- @meta{histogram, footer=histogram · chart survey} -->
 
 `[{Annual loss, $1M..$250M, log}, {Share of years}]`
 
@@ -140,7 +140,7 @@ Bars are spans, diamonds are moments, color is status, and tasks that run at the
 
 ---
 
-<!-- @meta{layout=hub-spoke, footer=hub-spoke · chart survey} -->
+<!-- @meta{hub-spoke, footer=hub-spoke · chart survey} -->
 
 `Transformation program · Workstream status · Q3`
 
@@ -159,7 +159,7 @@ Bars are spans, diamonds are moments, color is status, and tasks that run at the
 
 ---
 
-<!-- @meta{layout=journey, footer=journey · chart survey} -->
+<!-- @meta{journey, footer=journey · chart survey} -->
 
 ## The journey scores each stage of the path.
 
@@ -176,7 +176,7 @@ Bars are spans, diamonds are moments, color is status, and tasks that run at the
 
 ---
 
-<!-- @meta{layout=kanban, footer=kanban · chart survey} -->
+<!-- @meta{kanban, footer=kanban · chart survey} -->
 
 `chart · kanban`
 
@@ -193,7 +193,7 @@ Bars are spans, diamonds are moments, color is status, and tasks that run at the
 
 ---
 
-<!-- @meta{layout=line, footer=line · chart survey} -->
+<!-- @meta{line, footer=line · chart survey} -->
 
 ## Services grew into the gap enterprise left.
 
@@ -224,7 +224,7 @@ Bars are spans, diamonds are moments, color is status, and tasks that run at the
 
 ---
 
-<!-- @meta{layout=map, footer=map · chart survey} -->
+<!-- @meta{map, footer=map · chart survey} -->
 
 ## The map fills regions by value.
 
@@ -241,7 +241,7 @@ Bars are spans, diamonds are moments, color is status, and tasks that run at the
 
 ---
 
-<!-- @meta{layout=matrix-grid, footer=matrix-grid · chart survey} -->
+<!-- @meta{matrix-grid, footer=matrix-grid · chart survey} -->
 
 ## Your level is a cell, not a rung.
 
@@ -262,7 +262,7 @@ Illustrative — placements vary by company.
 
 ---
 
-<!-- @meta{layout=piechart, footer=piechart · chart survey} -->
+<!-- @meta{piechart, footer=piechart · chart survey} -->
 
 `H1 2026 · 1,840 person-hours`
 
@@ -280,7 +280,7 @@ Nearly half went to producing decks; the deciding itself was the smallest slice.
 
 ---
 
-<!-- @meta{layout=progress, footer=progress · chart survey} -->
+<!-- @meta{progress, footer=progress · chart survey} -->
 
 `H1 2026 · Phase 1 readiness`
 
@@ -296,7 +296,7 @@ Snapshot at 14:00 UTC. Status pills reflect the most optimistic reading of the a
 
 ---
 
-<!-- @meta{layout=quadrant, footer=quadrant · chart survey} -->
+<!-- @meta{quadrant, footer=quadrant · chart survey} -->
 
 `[{Effort, 0..10}, {Reach, 0..100}]`
 
@@ -321,7 +321,7 @@ Effort in analyst-weeks; reach as the percent of teams that would adopt it, opti
 
 ---
 
-<!-- @meta{layout=radar, footer=radar · chart survey} -->
+<!-- @meta{radar, footer=radar · chart survey} -->
 
 `[{Scale, 0..10}]`
 
@@ -350,7 +350,7 @@ Effort in analyst-weeks; reach as the percent of teams that would adopt it, opti
 
 ---
 
-<!-- @meta{layout=risk-matrix, footer=risk-matrix · chart survey} -->
+<!-- @meta{risk-matrix, footer=risk-matrix · chart survey} -->
 
 `Enterprise risk register · Q4 2026`
 
@@ -365,7 +365,7 @@ Effort in analyst-weeks; reach as the percent of teams that would adopt it, opti
 
 ---
 
-<!-- @meta{layout=roadmap, footer=roadmap · chart survey} -->
+<!-- @meta{roadmap, footer=roadmap · chart survey} -->
 
 `H2 2026 · Rollout plan`
 
@@ -379,7 +379,7 @@ Effort in analyst-weeks; reach as the percent of teams that would adopt it, opti
 
 ---
 
-<!-- @meta{layout=scatter, footer=scatter · chart survey} -->
+<!-- @meta{scatter, footer=scatter · chart survey} -->
 
 `[Annual cost, Teams adopting]`
 
@@ -398,7 +398,7 @@ Cost is the renewal we signed; adoption is the share of teams with a weekly acti
 
 ---
 
-<!-- @meta{layout=slope, footer=slope · chart survey} -->
+<!-- @meta{slope, footer=slope · chart survey} -->
 
 ## Kestrel took the lead; Northwind gave it up.
 
@@ -420,7 +420,7 @@ Cost is the renewal we signed; adoption is the share of teams with a weekly acti
 
 ---
 
-<!-- @meta{layout=stacked-bar, footer=stacked-bar · chart survey} -->
+<!-- @meta{stacked-bar, footer=stacked-bar · chart survey} -->
 
 ## Each bar is a total; the bands inside it are the mix.
 
@@ -439,7 +439,7 @@ Cost is the renewal we signed; adoption is the share of teams with a weekly acti
 
 ---
 
-<!-- @meta{layout=state-chart, class=lr, footer=state-chart · chart survey} -->
+<!-- @meta{state-chart, class=lr, footer=state-chart · chart survey} -->
 
 `Submission lifecycle`
 
@@ -464,7 +464,7 @@ How a draft moves from author to publication.
 
 ---
 
-<!-- @meta{layout=timeline-list, footer=timeline-list · chart survey} -->
+<!-- @meta{timeline-list, footer=timeline-list · chart survey} -->
 
 `chart · timeline-list`
 
@@ -483,7 +483,7 @@ Four milestones show the shape; the date chips carry the when.
 
 ---
 
-<!-- @meta{layout=tower, footer=tower · chart survey} -->
+<!-- @meta{tower, footer=tower · chart survey} -->
 
 `Property catastrophe program · 2027`
 
@@ -504,7 +504,7 @@ Four milestones show the shape; the date chips carry the when.
 
 ---
 
-<!-- @meta{layout=waterfall, footer=waterfall · chart survey} -->
+<!-- @meta{waterfall, footer=waterfall · chart survey} -->
 
 `FY26 plan · actual`
 
@@ -521,7 +521,7 @@ Four milestones show the shape; the date chips carry the when.
 
 ---
 
-<!-- @meta{layout=word-cloud, footer=word-cloud · chart survey} -->
+<!-- @meta{word-cloud, footer=word-cloud · chart survey} -->
 
 ## Weight is meaning in a word cloud.
 

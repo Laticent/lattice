@@ -91,11 +91,9 @@ const after = pages(deck).length;
 The verb is one axis — how you think. **Reach** is the other — how far what you make travels.
 
 1. Own the verb
-   - You can do the cognitive work — correct, clear, complete. It reaches only you.
+   - You do the cognitive work — correct, clear, complete. It reaches only you.
 2. Widen the reach
    - The work travels: team, org, field. Documented, adopted, durable.
-
-*Most engineers stall on making it travel, not on the thinking.*
 
 ---
 

@@ -1,8 +1,8 @@
-import { expect, gotoStudio, test, toastText } from './studio-fixture';
+import { expect, expectNotice, gotoStudio, test } from './studio-fixture';
 
 // The Share sheet — the deck's export path (PDF / PowerPoint / Markdown / Marp).
 // The exports run the real pipeline; offline they either succeed or report a
-// failure toast, so we assert the sheet structure and that an export reports a
+// failure notice, so we assert the sheet structure and that an export reports a
 // result (never a silent no-op). The sheet is a Radix dialog with no aria-label
 // (labeled via aria-labelledby), and each row's accessible name is
 // "<title><description>", so options are matched by a leading-anchored name.
@@ -26,5 +26,5 @@ test('exporting Markdown reports a result', async ({ page }) => {
 	await page.getByRole('dialog').getByRole('button', { name: /^Markdown/ }).click();
 	// Success ("Markdown ready.") or an honest failure ("Markdown failed: …") — but
 	// never nothing.
-	await expect(toastText(page)).toContainText(/Markdown (ready|failed)/);
+	await expectNotice(page, /Markdown (ready|failed)/);
 });

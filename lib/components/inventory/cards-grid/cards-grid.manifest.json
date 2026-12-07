@@ -154,7 +154,7 @@
     },
     {
       "title": "Order is decorative",
-      "body": "When sequence carries meaning, use list-steps or `list takeaway` over a `1.` list instead. cards-grid is for parallel options."
+      "body": "When sequence carries meaning, use list-steps or `list principles` instead. cards-grid is for parallel options."
     }
   ],
   "antiPatterns": [
@@ -164,7 +164,7 @@
     },
     {
       "title": "Order carries meaning",
-      "body": "Use list-steps or `list takeaway` over a `1.` list. cards-grid is for parallel options, not sequences."
+      "body": "Use list-steps or `list principles`. cards-grid is for parallel options, not sequences."
     },
     {
       "title": "Lopsided density",

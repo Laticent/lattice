@@ -1,0 +1,32 @@
+{
+  "spec": "LPM-1.0",
+  "title": "A sandboxed renderer ends in one default export",
+  "section": "7.1",
+  "manifest": {
+    "type": "plugin",
+    "format": 1,
+    "name": "gantt",
+    "api": 1,
+    "title": "Gantt",
+    "description": "Draws a gantt chart from a fence.",
+    "contributes": {
+      "fences": {
+        "gantt": {
+          "body": "text"
+        }
+      }
+    },
+    "render": {
+      "parity": "equivalent",
+      "degradesTo": "code-block"
+    }
+  },
+  "files": {
+    "render.js": "export function render(input) { return input.body; }\n"
+  },
+  "expect": {
+    "valid": true,
+    "door": "refuse",
+    "reason": "export \\{ name as default \\}"
+  }
+}

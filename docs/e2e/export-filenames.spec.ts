@@ -1,25 +1,25 @@
 import type { Browser, BrowserContextOptions, Page } from '@playwright/test';
-import { expect, gotoStudio, liveToast, test } from './studio-fixture';
+import { expect, expectNotice, gotoStudio, noNotice, notices, pressNotice, test } from './studio-fixture';
 
 // EXPORTS KEEP THE DECK'S NAME — on every engine, and natively on iOS.
 //
 // The bug (#2555): every export saved as `<uuid>.<ext>` on the owner's iPhone in Firefox. Firefox
 // for iOS saves a page's blob: download with its own script, which names the file after the URL's
 // UUID and ignores the `download` attribute. So on iOS EVERY browser — Safari, Firefox, Chrome —
-// now saves through the share sheet with a named File, behind one "<file> is ready · Save" toast;
+// now saves through the share sheet with a named File, behind one "<file> is ready · Save" notice;
 // the desktop keeps a one-tap download named on the URL itself (download.js).
 //
 // Where each half runs:
 //   desktop (Chromium) + gecko (Firefox) — the one-tap download: the saved name is the deck's.
 //   mobile (Chromium at phone width) + webkit-phone (real WebKit at iPhone 15 Pro) — the iOS
 //     save, once per iOS browser user agent. All three are WebKit on a real iPhone; the user
-//     agent is what download.js keys on, and what the Share sheet keys its toast on.
+//     agent is what download.js keys on, and what the Share sheet keys its notice on.
 //
 // WHAT THIS CANNOT REACH: the iOS share sheet itself, and Firefox for iOS's own download script.
 // Neither exists in a Linux browser, so `navigator.share` is stubbed to record what it was handed.
-// The test pins everything up to that hand-off — that no link download fires, that one toast
-// shows, that its Save button takes a tap over the open Share sheet, that it shares ONE named
-// file and no title, and that the toast goes when the author moves on. What iOS then does with
+// The test pins everything up to that hand-off — that no link download fires, that one notice
+// is open, that its Save action shares ONE named file and no title, and that the notice closes
+// when the author moves on. What iOS then does with
 // the file is verified on a device (the owner's iPhone 15 Pro, PR #2555).
 
 const IOS_AGENTS = {
@@ -28,14 +28,15 @@ const IOS_AGENTS = {
 	chrome: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/141.0.7390.41 Mobile/15E148 Safari/604.1',
 };
 
-const saveToast = (page: Page) => liveToast(page, /is ready/);
+/** The open "<file> is ready" notices: one at most, as one Save pill at most is on screen. */
+const openSaves = async (page: Page) => (await notices(page)).filter((n) => n.open && /is ready/.test(n.message));
 
 async function openExport(page: Page, row: RegExp) {
 	await page.getByRole('button', { name: 'Share', exact: true }).first().click();
 	await page.getByRole('dialog').getByRole('button', { name: row }).first().click();
 }
 
-test('@gecko a desktop export downloads under the deck name, with no Save toast', async ({ page }) => {
+test('@gecko a desktop export downloads under the deck name, with no Save notice', async ({ page }) => {
 	test.setTimeout(180_000);
 	await gotoStudio(page);
 	await openExport(page, /^PDF/);
@@ -43,7 +44,9 @@ test('@gecko a desktop export downloads under the deck name, with no Save toast'
 	await page.getByRole('dialog').getByRole('button', { name: /^Download PDF/ }).click();
 	expect((await download).suggestedFilename()).toMatch(/^[a-z0-9-]+\.pdf$/);
 	expect((await download).suggestedFilename()).not.toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-/);
-	await expect(saveToast(page)).toHaveCount(0);
+	// The desktop says "PDF ready" once the file is out; by then a Save notice would have been raised.
+	await expectNotice(page, /^PDF ready/);
+	expect(await noNotice(page, /is ready/)).toBe(true);
 });
 
 async function iosPage(browser: Browser, userAgent: string): Promise<Page> {
@@ -54,12 +57,12 @@ async function iosPage(browser: Browser, userAgent: string): Promise<Page> {
 	const context = await browser.newContext({ ...use, userAgent, hasTouch: true, isMobile: browser.browserType().name() !== 'firefox' });
 	const page = await context.newPage();
 	await page.addInitScript(() => {
-		const w = window as unknown as { __shared: { names: string[]; keys: string[] }[]; __saveToasts: number };
+		const w = window as unknown as { __shared: { names: string[]; keys: string[] }[]; __saveNotices: number };
 		w.__shared = [];
-		// Each iOS save raises its toast through this event (download-ios.js), so the count is
-		// the signal that a save has reached the toast — no guessed sleep.
-		w.__saveToasts = 0;
-		window.addEventListener('lattice:notify-action', () => { w.__saveToasts += 1; });
+		// Each iOS save raises its notice through this event (download-ios.js), so the count is
+		// the signal that a save has reached the notice — no guessed sleep.
+		w.__saveNotices = 0;
+		window.addEventListener('lattice:notify-action', () => { w.__saveNotices += 1; });
 		Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => true });
 		Object.defineProperty(navigator, 'share', {
 			configurable: true,
@@ -72,19 +75,21 @@ async function iosPage(browser: Browser, userAgent: string): Promise<Page> {
 }
 
 for (const [name, ua] of Object.entries(IOS_AGENTS)) {
-	test(`@mobile @webkit-phone iOS ${name}: an export ends in one Save toast that shares the named file`, async ({ browser }) => {
+	test(`@mobile @webkit-phone iOS ${name}: an export ends in one Save notice that shares the named file`, async ({ browser }) => {
 		test.setTimeout(240_000);
 		const page = await iosPage(browser, ua);
 		const downloads: string[] = [];
 		page.on('download', (d) => downloads.push(d.suggestedFilename()));
 		await gotoStudio(page);
 
-		// 1 · Export: one toast, naming the file, with a Save button — and no link download.
+		// 1 · Export: one notice, naming the file, with a Save action — and no link download.
 		await openExport(page, /^PDF/);
 		await page.getByRole('dialog').getByRole('button', { name: /^Download PDF/ }).click();
-		await expect(saveToast(page)).toHaveCount(1, { timeout: 150_000 });
-		await expect(saveToast(page)).toContainText(/\.pdf is ready/);
-		await expect(page.locator('[data-sonner-toast]', { hasText: /^PDF ready( \([^)]+\))?\.?$/ }), 'the Share sheet\'s own "ready." doubles the Save toast').toHaveCount(0);
+		await expect.poll(async () => (await openSaves(page)).length, { timeout: 150_000 }).toBe(1);
+		const [save] = await openSaves(page);
+		expect(save.message).toMatch(/\.pdf is ready/);
+		expect(save.actions).toEqual(['Save']);
+		expect(await noNotice(page, /^PDF ready( \([^)]+\))?\.?$/), 'the Share sheet\'s own "ready." doubles the Save notice').toBe(true);
 		expect(downloads, 'an iOS export must not fall back to a link download (Firefox names it after the UUID)').toEqual([]);
 
 		// 1b · The sheet answers to a keyboard only while one of its text fields has focus. A
@@ -103,30 +108,31 @@ for (const [name, ua] of Object.entries(IOS_AGENTS)) {
 			document.documentElement.style.removeProperty('--vvh');
 		});
 
-		// 1c · Exporting the same file again before tapping Save keeps ONE live toast. The second
-		// export used to retire its own toast (notify reuses a live slot's id), leaving nothing.
+		// 1c · Exporting the same file again before tapping Save keeps ONE open notice. The second
+		// export used to retire its own notice (notify reuses a live slot's id), leaving nothing.
 		await page.getByRole('dialog').getByRole('button', { name: /^Download PDF/ }).click();
 		await expect
-			.poll(() => page.evaluate(() => (window as unknown as { __saveToasts: number }).__saveToasts), { timeout: 150_000 })
+			.poll(() => page.evaluate(() => (window as unknown as { __saveNotices: number }).__saveNotices), { timeout: 150_000 })
 			.toBe(2);
-		await expect(saveToast(page), 'a second export in a row left no Save toast').toHaveCount(1);
-		await expect(saveToast(page)).toContainText(/\.pdf is ready/);
+		const again = await openSaves(page);
+		expect(again, 'a second export in a row left no Save notice').toHaveLength(1);
+		expect(again[0].message).toMatch(/\.pdf is ready/);
 
-		// 2 · Save takes a TAP over the open, modal Share sheet, and shares one named file, no title.
-		await saveToast(page).getByRole('button', { name: 'Save' }).tap();
+		// 2 · Save shares one named file, no title.
+		await pressNotice(page, /is ready/, 'Save');
 		const shared = await page.evaluate(() => (window as unknown as { __shared: { names: string[]; keys: string[] }[] }).__shared);
 		expect(shared).toHaveLength(1);
 		expect(shared[0].names).toHaveLength(1);
 		expect(shared[0].names[0]).toMatch(/^[a-z0-9-]+\.pdf$/);
 		expect(shared[0].keys, 'a title rides along as a second item, which Save to Files writes out as a text file').toEqual(['files']);
 
-		// 3 · A waiting Save toast goes when the author moves on to another format.
+		// 3 · A waiting Save notice closes when the author moves on to another format.
 		await page.getByRole('button', { name: /All formats/ }).click();
 		await page.getByRole('dialog').getByRole('button', { name: /^PowerPoint/ }).first().click();
 		await page.getByRole('dialog').getByRole('button', { name: /^Download PowerPoint/ }).click();
-		await expect(saveToast(page)).toContainText(/\.pptx is ready/, { timeout: 150_000 });
+		await expectNotice(page, /\.pptx is ready/, { timeout: 150_000 });
 		await page.getByRole('button', { name: /All formats/ }).click();
-		await expect(saveToast(page)).toHaveCount(0);
+		await expect.poll(async () => (await openSaves(page)).length).toBe(0);
 		await page.context().close();
 	});
 }

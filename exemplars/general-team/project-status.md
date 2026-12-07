@@ -38,20 +38,20 @@ The current hybrid app crashes at three times the industry rate and can't use th
 
 ---
 
-<!-- @meta{layout=kpi, class=compact} -->
+<!-- @meta{layout=kpi, class=compact attention} -->
 <!-- tier: short -->
 
-## On schedule and on budget; one workstream amber.
+## One workstream amber; on schedule and on budget.
 
-1. 64%
-   - Build complete
-   - target 60% by Jun `{On plan}`
-2. $1.4M
-   - Budget consumed
-   - of $2.2M · 63% spent `{On plan}`
-3. 1
+1. 1
    - Workstreams at risk
    - auth SDK dependency `{At risk}`
+2. 64%
+   - Build complete
+   - target 60% by Jun `{On plan}`
+3. $1.4M
+   - Budget consumed
+   - of $2.2M · 63% spent `{On plan}`
 
 ---
 

@@ -67,7 +67,7 @@ describe('resolvePlugins — dependencies', () => {
     expectError([{ ...plugin('a'), folder: 'b' }], /lives in folder "b"/);
     const future = plugin('a');
     future.manifest.api = 2;
-    expectError([future], /host api 2/);
+    expectError([future], /written for api 2, and this Lattice implements api 1\.0: it needs a newer Lattice/);
   });
 });
 

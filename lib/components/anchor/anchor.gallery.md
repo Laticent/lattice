@@ -1,4 +1,4 @@
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # anchor
 
@@ -9,7 +9,7 @@ Anchor — where you are in the deck.
 
 ---
 
-<!-- @meta{layout=closing, class=silent, footer=closing · anchor survey} -->
+<!-- @meta{closing, class=silent, footer=closing · anchor survey} -->
 
 ## The closing mirrors the title — dark canvas, one last claim.
 
@@ -17,7 +17,7 @@ Anchor — where you are in the deck.
 
 ---
 
-<!-- @meta{layout=divider, class=silent, footer=divider · anchor survey} -->
+<!-- @meta{divider, class=silent, footer=divider · anchor survey} -->
 
 `divider · Section 03`
 
@@ -25,7 +25,7 @@ Anchor — where you are in the deck.
 
 ---
 
-<!-- @meta{layout=title, class=silent, footer=title · anchor survey} -->
+<!-- @meta{title, class=silent, footer=title · anchor survey} -->
 
 # The title slide opens on the dark canvas.
 
@@ -35,7 +35,7 @@ One heading, an eyebrow, one line of context — centered, chrome-free, quickly 
 
 ---
 
-<!-- @meta{layout=topic, track="Cost to win | Lifetime value | [Payback] | The assumptions", footer=topic · anchor survey} -->
+<!-- @meta{topic, track="Cost to win | Lifetime value | [Payback] | The assumptions", footer=topic · anchor survey} -->
 
 
 `Section 02 · Unit economics`

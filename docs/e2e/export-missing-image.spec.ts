@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { PDFDocument } from 'pdf-lib';
-import { expect, gotoStudio, railButtons, setEditorContent, test } from './studio-fixture';
+import { expect, expectNotice, gotoStudio, noNotice, railButtons, setEditorContent, test } from './studio-fixture';
 
 // One unreachable image used to cost the whole export. The capture fetches every
 // embedded image itself; a failed fetch left the clone with an empty `src`, whose
@@ -9,7 +9,7 @@ import { expect, gotoStudio, railButtons, setEditorContent, test } from './studi
 // failure a real author hit on a real phone.
 //
 // The deck is the deliverable, so the export now degrades: the picture is left out,
-// the file lands, and the toast NAMES what is missing. This drives the real Studio
+// the file lands, and the notice NAMES what is missing. This drives the real Studio
 // and asserts both halves — the pages exist, and the author was told.
 test.describe.configure({ timeout: 240_000 });
 
@@ -19,7 +19,7 @@ const DECK = [
 	`<!-- @meta{layout=content} -->\n\n# The slide with a broken path\n\n![A logo that cannot be fetched](${BROKEN})\n\nThe copy around it still renders.`,
 ].join('\n\n---\n\n');
 
-test('a deck with an unreachable image still exports, and the toast says what is missing', async ({ page }) => {
+test('a deck with an unreachable image still exports, and the notice says what is missing', async ({ page }) => {
 	await gotoStudio(page);
 	await setEditorContent(page, DECK);
 	await expect(railButtons(page)).toHaveCount(2);
@@ -38,22 +38,21 @@ test('a deck with an unreachable image still exports, and the toast says what is
 	const doc = await PDFDocument.load(new Uint8Array(readFileSync(path as string)), { updateMetadata: false });
 	expect(doc.getPageCount()).toBe(2);
 
-	// And the author was told, in the toast — which persists, unlike the progress line.
-	const toast = page.locator('[data-sonner-toast]');
-	await expect(toast).toContainText(/PDF ready — but/i);
-	await expect(toast).toContainText(/could not load every image/i);
+	// And the author was told, in the notice.
+	const notice = await expectNotice(page, /PDF ready — but/i);
+	expect(notice.message).toMatch(/could not load every image/i);
 	// Named, not merely counted. Before this, the only thing the export could say about
 	// a failing image was "unexpected error".
-	await expect(toast).toContainText(BROKEN);
+	expect(notice.message).toContain(BROKEN);
 	// And it does NOT blame deck-relative resolution for a path that is not relative.
 	// This fixture is rooted, and the hint used to be appended unconditionally — to this
-	// very toast — sending the author to look in a place the problem cannot be.
-	await expect(toast).not.toContainText(/relative to the deck file/i);
+	// very notice — sending the author to look in a place the problem cannot be.
+	expect(await noNotice(page, /relative to the deck file/i)).toBe(true);
 });
 
 // A web background the deck has not allowed is not a missing picture: the capture draws the hatch for it on
 // purpose. The missing-picture probe used to ask for it anyway (`new Image().src`), so the frame's policy refused
-// it and the toast named it as lost (followups.d/3022-p2-export-probe). The renderer rewrites a web address the
+// it and the notice named it as lost (followups.d/3022-p2-export-probe). The renderer rewrites a web address the
 // author writes in the deck before the probe reads it; the THEME's CSS reaches the capture frame as written,
 // guarded by the frame's policy alone. So this serves the real theme sheet with one rule added that names a web
 // picture, which is the shape a theme with a web background takes, and drives the real PDF export.
@@ -88,11 +87,10 @@ for (const tags of ['', ' @webkit-tablet @gecko']) test(`the export never names 
 	const file = await download;
 	expect(await file.path()).toBeTruthy();
 
-	// The toast settles on "PDF ready — but …" for the broken path. Firefox names that path less often than Chromium
-	// does (it can say "at least one"), so the settle anchor is the sentence, and what is held is the web address.
-	const toast = page.locator('[data-sonner-toast]');
-	await expect(toast).toContainText(/PDF ready — but/i);
-	await expect(toast).not.toContainText('tracker.example');
+	// The notice reads "PDF ready — but …" for the broken path. Firefox names that path less often than Chromium
+	// does (it can say "at least one"), so the anchor is the sentence, and what is held is the web address.
+	await expectNotice(page, /PDF ready — but/i);
+	expect(await noNotice(page, 'tracker.example')).toBe(true);
 	expect(asked).toEqual([]);
 });
 
@@ -102,7 +100,7 @@ for (const tags of ['', ' @webkit-tablet @gecko']) test(`the export never names 
 // (the spine note's "The export's web sweep, measured"), Chromium requests eight of these, WebKit five and Firefox two, at
 // the frame's load and again whenever its style is read, so no sweep can stop them. The capture frame's policy does, so
 // this holds the policy in the real export, for each property in the engines that request it. A frame built without the
-// policy fails here. And a web picture the deck has not allowed is no missing picture: the toast must not say one is.
+// policy fails here. And a web picture the deck has not allowed is no missing picture: the notice must not say one is.
 const T = 'https://tracker.example';
 const WEB_PROPS_THEME = [
 	`section.web-props h1 { -webkit-box-reflect: below 0 url(${T}/box-reflect.png); }`,
@@ -143,8 +141,7 @@ for (const tags of ['', ' @webkit-tablet @gecko']) test(`the export requests no 
 	const file = await download;
 	const doc = await PDFDocument.load(new Uint8Array(readFileSync((await file.path()) as string)), { updateMetadata: false });
 	expect(doc.getPageCount()).toBe(1);
-	const toast = page.locator('[data-sonner-toast]');
-	await expect(toast).toContainText(/PDF ready/i);
-	await expect(toast).not.toContainText(/could not load every image/i);
+	await expectNotice(page, /PDF ready/i);
+	expect(await noNotice(page, /could not load every image/i)).toBe(true);
 	expect(asked).toEqual([]);
 });

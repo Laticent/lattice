@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import JSZip from 'jszip';
-import { expect, gotoStudio, test } from './studio-fixture';
+import { expect, expectNotice, gotoStudio, test } from './studio-fixture';
 
 // A STRANGER'S PACKAGE NEVER REACHES THE NETWORK FROM THE STUDIO ORIGIN (HARD RULE #22 + #23;
 // followups.d/2336-p3-packages-trio-followups.md items 2 and 3).
@@ -57,9 +57,9 @@ test('a remote reference in a gallery or in motion art never leaves the Studio',
 	const control = hits.splice(0);
 	await openLibrary(page);
 	await page.locator('[data-testid="library-import-input"]').setInputFiles({ name: 'probes.zip', mimeType: 'application/zip', buffer: await zip.generateAsync({ type: 'nodebuffer' }) });
-	const toast = page.locator('[data-sonner-toast]').first();
-	await expect(toast).toContainText('probe-beacon');
-	await expect(toast).toContainText('sample slide loads');
+	const notice = await expectNotice(page, 'probe-beacon');
+	const noticeText = `${notice.message}\n${notice.description ?? ''}`;
+	expect(noticeText).toContain('sample slide loads');
 
 	// The motion card drew the art: the path is there, the fetching attributes are not.
 	const card = page.locator('[aria-hidden] > svg').filter({ has: page.locator('path#p1') });
@@ -68,12 +68,12 @@ test('a remote reference in a gallery or in motion art never leaves the Studio',
 	expect(drawn).not.toContain(BEACON);
 	// No settle wait: the strip runs before the card mounts, so the card has nothing left to
 	// fetch late, and the gallery gate parses into an inert document that loads nothing. The
-	// toast above only shows once the import, gate included, has finished.
+	// notice above is raised only once the import, gate included, has finished.
 	expect(hits).toEqual([]);
 
 	const evidence = process.env.LATTICE_EVIDENCE_DIR;
 	if (evidence) {
-		fs.writeFileSync(`${evidence}/remote-refs.network.json`, JSON.stringify({ beacon: BEACON, control, requests: hits, toast: await toast.innerText(), motionCard: drawn }, null, 2));
+		fs.writeFileSync(`${evidence}/remote-refs.network.json`, JSON.stringify({ beacon: BEACON, control, requests: hits, notice: noticeText, motionCard: drawn }, null, 2));
 		await page.screenshot({ path: `${evidence}/remote-refs.library.png` });
 	}
 });

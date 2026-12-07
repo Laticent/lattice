@@ -15,7 +15,7 @@ import type { Browser, BrowserContext, Page, TestInfo } from '@playwright/test';
 import { fakeKey } from '../src/test/fake-key';
 import { savedDeck } from './compose-insert';
 import { localRelay } from './live-relay';
-import { editorFocusSettled, expect, gotoStudio, isPhone, pressSettled, setEditorContent, studioUndo, test, toSourceIfCompose } from './studio-fixture';
+import { editorFocusSettled, expect, expectNotice, gotoStudio, isPhone, pressSettled, setEditorContent, studioUndo, test, toSourceIfCompose } from './studio-fixture';
 
 const DECK = ['<!-- @meta{layout=content} -->\n\n# Live deck\n\nBody one.', '<!-- @meta{layout=content} -->\n\n# Two\n\nBody two.', '<!-- @meta{layout=content} -->\n\n# Three\n\nBody three.'].join('\n\n---\n\n');
 
@@ -257,8 +257,9 @@ async function liveSession(
  * Put the caret at the end of slide `i`'s body in Compose, the way an author clicks there. The click focuses the editor,
  * and ProseMirror's focus handler then writes its own selection back over a native one it has not read yet: under load
  * that 20 ms timer ran 52 ms late, after End and Shift+Home, so "Gone" went in at the end of the paragraph instead of
- * replacing it (nightly run 43712760849). `editorFocusSettled` waits for that timer, `pressSettled` for each key's
- * `selectionchange` (studio-fixture.ts; engineering/gotchas/studio-playground.md, the Compose e2e entry).
+ * replacing it (nightly run 43712760849). `editorFocusSettled` waits out that timer and ProseMirror's 200 ms
+ * focus-reset check, `pressSettled` for each key's `selectionchange` (studio-fixture.ts;
+ * engineering/gotchas/studio-playground.md, the Compose e2e entry).
  */
 async function caretInCompose(page: Page, i: number): Promise<void> {
 	await page.locator('.cs-host .cs-slide').nth(i).locator('p').last().click();
@@ -401,7 +402,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo in a live se
 		await bothHold(pair, (s) => s.includes('# Live deck\n\nGone') && !s.includes('Body one'), 'the host replaced the paragraph');
 		await ime.send('Input.imeSetComposition', { text: 'ニ', selectionStart: 1, selectionEnd: 1 });
 		await ime.send('Input.insertText', { text: 'ニ' });
-		await expect(guest.getByText('Someone edited that part at the same moment', { exact: false }).first(), 'the guest is told').toBeVisible({ timeout: 20_000 });
+		await expectNotice(guest, 'Someone edited that part at the same moment', { timeout: 20_000 });
 		await bothHold(pair, (s) => s.includes('# Live deck\n\nGone') && !s.includes('ニ') && !s.includes('Body one'), "the host's change did not survive the refused edit");
 		await expect(guest.locator('.cs-host .cs-slide').first(), "the guest's Compose shows the host's change").toContainText('Gone');
 	});
@@ -433,7 +434,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo in a live se
 		// The guest's IME turns its character into another: an edit to text the host has removed, refused.
 		await ime.send('Input.imeSetComposition', { text: 'ニ', selectionStart: 1, selectionEnd: 1 });
 		await ime.send('Input.insertText', { text: 'ニ' });
-		await expect(guest.getByText('Someone edited that part at the same moment', { exact: false }).first(), 'the guest is told').toBeVisible({ timeout: 20_000 });
+		await expectNotice(guest, 'Someone edited that part at the same moment', { timeout: 20_000 });
 		// Settled: the guest's editor now shows the host's empty deck, so the start grid is up and the slide bar is not.
 		// (The guest's saved deck was already empty above, so it proves nothing here.)
 		await expect(guest.getByRole('region', { name: 'Start your deck' }), 'the start grid did not come back with the empty deck').toBeVisible({ timeout: 20_000 });

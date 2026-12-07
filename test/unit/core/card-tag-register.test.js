@@ -63,7 +63,7 @@ test('kernel: every token sits on exactly one axis', () => {
     assert.equal(hits.length, 1, t);
     assert.notEqual(cardTagTokenAxis(t), '', t);
   }
-  assert.equal(CARD_TAG_TOKENS.length, 14);
+  assert.equal(CARD_TAG_TOKENS.length, 15);
   assert.equal(isCardTagColorToken('tag-bordered'), false, 'the inline-pill shape word is not a register token');
 });
 
@@ -168,12 +168,13 @@ test('css: every placement and alignment word has a rule on every tagged layout'
       assert.match(css, new RegExp(`section(?:\\.card-tag-${word}|:is\\(\\.card-tag-${word}, [^{]*?\\)\\))\\.${l}[^{]*(::before|\\.lat-label:first-child)`), `${word} on ${l}`);
     }
   }
-  // inline is list-steps' native place, so its rule covers the other five
+  // list-steps' inline label is its own rule (the bare STEP 01 text), so this covers the other five
   for (const l of layouts.filter((x) => x !== 'list-steps')) {
     assert.match(css, new RegExp(`section\\.card-tag-inline\\.${l}[^{]*(::before|\\.lat-label:first-child)`), `inline on ${l}`);
   }
-  // corner is native everywhere but list-steps, which needs the box recipe
-  assert.match(css, /section:is\(\.card-tag-corner, \.card-tag-foot, \.card-tag-notch, \.card-tag-band\)\.list-steps/);
+  // corner is native everywhere, list-steps included (2026-12-07): its box recipe applies unless the
+  // slide asks for the inline label, or it is a capsule no boxed placement word has moved
+  assert.match(css, /section\.list-steps:not\([^)]*\.card-tag-inline\):where\(:not\(\.capsule:not\(\.card-tag-corner, \.card-tag-foot, \.card-tag-notch, \.card-tag-band\)\)\) ol[^{]*li::before\s*\{[^}]*position:\s*absolute/);
   assert.match(css, /section\.card-tag-center\s*\{\s*--card-tag-lead:\s*0\.5;\s*--card-tag-align:\s*center;\s*\}/);
   assert.match(css, /section\.card-tag-end\s*\{\s*--card-tag-lead:\s*1;\s*--card-tag-align:\s*end;\s*\}/);
   // the pre-1.0 band word draws nothing
@@ -187,14 +188,40 @@ test('css: list-steps capsule reads the card-tag pair and size, so the register 
   assert.match(pill[1], /background:\s*var\(--card-tag-fill/);
   assert.match(pill[1], /color:\s*var\(--card-tag-ink/);
   assert.match(pill[1], /font-size:\s*var\(--card-tag-fs\)/);
-  // The categorical cycle sets the pair on the CARD (so a register word on the pill wins),
-  // never on the pill itself.
-  assert.doesNotMatch(css, /capsule ol(?::where\(\.cell-stage > \*\))? > li:nth-child\([^)]*\)::before\s*\{[^}]*background/);
-  assert.match(css, /capsule ol(?::where\(\.cell-stage > \*\))? > li:nth-child\(8n\+1\)\s*\{\s*--card-tag-fill:\s*var\(--cat-1-edge\);\s*--card-tag-ink:\s*var\(--on-cat-edge\)/);
+  // The categorical cycle sets the pair on the CARD (so a register word on the tag wins), never on
+  // the tag itself. Since 2026-12-07 it is every list-steps card's, not only capsule's.
+  assert.doesNotMatch(css, /li:nth-child\([^)]*\)::before\s*\{[^}]*background/);
+  assert.match(css, /section\.list-steps ol:where\(\.cell-stage > \*\) > li\s*\{\s*--card-tag-ink:\s*var\(--on-cat\)/);
+  assert.match(css, /section\.list-steps ol:where\(\.cell-stage > \*\) > li:nth-child\(8n\+1\)\s*\{\s*--card-tag-fill:\s*var\(--ls-cat-1\)/);
+  assert.match(css, /section\.list-steps ol:where\(\.cell-stage > \*\)\s*\{\s*--ls-cat-1:\s*var\(--cat-1\)/);
+  // never the bare mark, a pale tint on a dark canvas (2026-12-07-categorical-solid-fill.md)
+  assert.doesNotMatch(css, /--(?:ls-cat-\d|card-tag-fill):\s*var\(--cat-\d-edge\)/);
   assert.doesNotMatch(css, /capsule[^{]*\{[^}]*--cat-\d-pale/, 'capsule is on the saturated tier (owner Q4)');
   // The pill is the kernel's inline chip: em padding with the equal-size shims, centered.
   assert.match(pill[1], /--card-tag-shim-x/);
   assert.match(css, /section\.capsule:where\(\.list-steps\)\s*\{\s*--card-tag-lead:\s*0\.5;/);
+});
+
+test('css: a list-steps list that starts past 1 rotates the cycle, so a step keeps its color', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'lib/components/progression/list-steps/list-steps.styles.css'), 'utf8');
+  // start N → slot 1 wears cat-N: every start from 2 to 16, on `start`, never on the inline style
+  for (let start = 2; start <= 16; start++) {
+    const cat = ((start - 1) % 8) + 1;
+    const rule = css.match(new RegExp(`section\\.list-steps ol:where\\(\\.cell-stage > \\*\\):is\\([^{]*\\[start="${start}"\\][^{]*\\{([^}]*)\\}`));
+    if (start === 9) { assert.equal(rule, null, 'start 9 is a full turn: the default slots'); continue; }
+    assert.ok(rule, `start ${start}`);
+    assert.match(rule[1], new RegExp(`--ls-cat-1:\\s*var\\(--cat-${cat}\\)`), `start ${start} → cat-${cat}`);
+  }
+  // a quoted `:` or `;` in an attribute selector is mangled by the slide scoper (lib/engine/css.js)
+  assert.doesNotMatch(css, /\[style\*=/);
+});
+
+test('css: card-tag-accent puts the accent pair on the tag itself, so it beats a component cycle', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'lib/base/base.card-tag.css'), 'utf8');
+  const rule = css.match(/section\.card-tag-accent li::before,[^{]*\{([^}]*)\}/);
+  assert.ok(rule, 'the accent rule exists');
+  assert.match(rule[1], /--card-tag-fill:\s*var\(--accent\)/);
+  assert.match(rule[1], /--card-tag-ink:\s*var\(--on-accent/);
 });
 
 /* ── The runtime's own mirror, from a baked block (the export path) ──────────────────── */

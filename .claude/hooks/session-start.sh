@@ -93,7 +93,10 @@ starts a new session; a running session may not pick the change up."
   printf '\n%s\n' "$banner"
   printf '\n%s\n' "$banner" >&2
 }
-if ! quiet npm install --no-audit --no-fund; then
+# --no-save: an npm that writes lockfiles differently (10.9.9 drops the `libc` fields) would
+# otherwise rewrite package-lock.json in every session, leaving the tree dirty and the Stop hook
+# asking to commit it (owner, 2026-12-07). It still installs from the lockfile and runs `prepare`.
+if ! quiet npm install --no-save --no-audit --no-fund; then
   cant_build "'npm install'"
   exit 0
 fi

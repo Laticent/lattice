@@ -70,7 +70,8 @@
     "rank",
     "tier",
     "roman",
-    "capsule"
+    "capsule",
+    "no-step"
   ],
   "variantAxes": [
     {
@@ -103,6 +104,13 @@
         "lettered",
         "roman"
       ]
+    },
+    {
+      "label": "Step tag",
+      "exclusive": true,
+      "members": [
+        "no-step"
+      ]
     }
   ],
   "lists": "numbered-tags",
@@ -117,7 +125,7 @@
       "selector": "ol > li",
       "match": { "kind": "list", "depth": 1, "marker": "ordered" },
       "required": true,
-      "description": "Ordered list; each li is one step and gets a step number. The `1.` line is the step's TITLE and renders bold; its body goes on a nested `- ` line indented three spaces under it. A title and body on one line (`1. Freeze — two weeks before cutover`) renders the whole sentence as the bold title."
+      "description": "Ordered list; each li is one step and gets a step number, a tag in the card's top-left corner in that step's own categorical color (`card-tag-accent` puts one accent color on every step; `card-tag-inline` sets the number as plain text above the title). The `1.` line is the step's TITLE and renders bold; its body goes on a nested `- ` line indented three spaces under it. A title and body on one line (`1. Freeze — two weeks before cutover`) renders the whole sentence as the bold title."
     },
     "body": {
       "selector": "ol > li > ul > li",
@@ -176,7 +184,7 @@
     },
     {
       "name": "list",
-      "when": "tenets or values (the `principles` variant) rather than a sequence; `list takeaway` over a `1.` list for gating requirements rather than a sequence of actions"
+      "when": "tenets or values (the `principles` variant) rather than a sequence; `list takeaway` for gating requirements rather than a sequence of actions"
     },
     {
       "name": "funnel",
@@ -248,6 +256,11 @@
       "label": "Roman numerals",
       "summary": "Numerals count the phases.",
       "sample": "<!-- @meta{list-steps, class=phase roman} -->\n\n## roman counts the phases in numerals.\n\n1. First\n   - Three steps demo a look best.\n2. Second\n   - The look changes; the grammar holds.\n3. Third\n   - Body budgets do not move.\n"
+    },
+    "no-step": {
+      "label": "No step tags",
+      "summary": "The same cards, with no step number.",
+      "sample": "<!-- @meta{list-steps, class=no-step} -->\n\n## no-step keeps the cards and drops the numbers.\n\n1. First\n   - Three steps demo a look best.\n2. Second\n   - The look changes; the grammar holds.\n3. Third\n   - Body budgets do not move.\n"
     }
   },
   "commonMistakes": [
@@ -267,7 +280,7 @@
   "variantDecisionRule": [
     {
       "variant": "capsule",
-      "useWhen": "The tone is warmer and more editorial than an ops checklist — a personal or reflective process (a practice, a ritual, a habit). One class carries the whole look: centered masthead and cards, a pill badge per step in its own categorical hue, a serif title, no connector arrows, and no masthead hairline. Add `heading-rule-full` if you want the hairline back. Its pill is the card tag at the `inline` placement, centered, in the categorical `--cat-N-edge` tier, so the `card-tag:` words (`card-tag-neutral`, `card-tag-bare`, `card-tag-large`, `card-tag-foot`) restyle it."
+      "useWhen": "The tone is warmer and more editorial than an ops checklist — a personal or reflective process (a practice, a ritual, a habit). One class carries the whole look: centered masthead and cards, a pill badge per step in its own categorical hue, a serif title, no connector arrows, and no masthead hairline. Add `heading-rule-full` if you want the hairline back. Its pill is the card tag at the `inline` placement, centered, in the chart's categorical solid (`--cat-N` with `--on-cat` ink, saturated on light and dark), so the `card-tag:` words (`card-tag-accent`, `card-tag-neutral`, `card-tag-bare`, `card-tag-large`, `card-tag-foot`) restyle it."
     },
     {
       "variant": "vertical",
@@ -316,6 +329,10 @@
     {
       "variant": "roman",
       "useWhen": "The sequence reads as eras or acts rather than a numbered checklist — swaps the counter format to roman numerals; typically paired with `phase`."
+    },
+    {
+      "variant": "no-step",
+      "useWhen": "The order shows in the arrows and the words, and a number on every card would only add noise — drops the corner tag and keeps the cards and connectors. Same look as writing the list with `-`, but the source stays numbered."
     }
   ],
   "specimenVoice": true,

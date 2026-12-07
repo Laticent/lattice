@@ -1,8 +1,8 @@
-import { currentSlide, expect, gotoStudio, railButtons, setEditorContent, shareExport, test, toastText } from '../studio-fixture';
+import { currentSlide, expect, expectNotice, gotoStudio, railButtons, setEditorContent, shareExport, test } from '../studio-fixture';
 
 // Journey: author → export. Draft a deck, then hand it off through Share. The
 // oracle is the ARTIFACT: a real browser download (the exporter's Blob anchor)
-// plus the "ready" toast — never a silent no-op. PDF exercises the full image
+// plus the "ready" notice — never a silent no-op. PDF exercises the full image
 // pipeline (engine render of every slide → 2× raster → PDF bytes); Markdown
 // exercises the source handoff with the theme embedded.
 
@@ -29,13 +29,13 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('a drafted deck exports to a PDF artifact', async ({ page }) => {
-	// The download is the artifact; the toast is the app's own claim. Require BOTH
-	// so a fabricated toast or a stray download can't pass alone.
+	// The download is the artifact; the notice is the app's own claim. Require BOTH
+	// so a fabricated notice or a stray download can't pass alone.
 	const download = page.waitForEvent('download', { timeout: 60_000 });
 	await shareExport(page, 'pdf');
 	const d = await download;
 	expect(d.suggestedFilename()).toMatch(/\.pdf$/);
-	await expect(toastText(page)).toContainText(/PDF ready( \([^)]+\))?\./);
+	await expectNotice(page, /PDF ready( \([^)]+\))?\./);
 	// The default workspace setting is LOSSLESS: page images embed as PNG
 	// (Flate), never JPEG (DCT) — the fast format is strictly opt-in below.
 	const fs = await import('node:fs');
@@ -59,7 +59,7 @@ test('the Workspace "Fast (JPEG)" preference switches the PDF page images to DCT
 	await shareExport(page, 'pdf');
 	const d = await download;
 	expect(d.suggestedFilename()).toMatch(/\.pdf$/);
-	await expect(toastText(page)).toContainText(/PDF ready( \([^)]+\))?\./);
+	await expectNotice(page, /PDF ready( \([^)]+\))?\./);
 	const fs = await import('node:fs');
 	const bytes = fs.readFileSync((await d.path()) as string).toString('latin1');
 	expect(bytes.includes('/DCTDecode')).toBe(true);
@@ -69,7 +69,7 @@ test('a drafted deck exports its Markdown source', async ({ page }) => {
 	const download = page.waitForEvent('download');
 	await shareExport(page, 'markdown');
 	expect((await download).suggestedFilename()).toMatch(/\.md$/);
-	await expect(toastText(page)).toContainText(/Markdown ready( \([^)]+\))?\./);
+	await expectNotice(page, /Markdown ready( \([^)]+\))?\./);
 });
 
 // The Marp bundle's pre-export step. The bundle renders through the browser RUNTIME
@@ -97,7 +97,7 @@ test('the Marp bundle exports at the workspace default overflow marker', async (
 	await page.getByRole('button', { name: /^Download bundle/ }).click();
 	const d = await download;
 	expect(d.suggestedFilename()).toMatch(/\.zip$/);
-	await expect(toastText(page)).toContainText(/Marp bundle ready( \([^)]+\))?\./);
+	await expectNotice(page, /Marp bundle ready( \([^)]+\))?\./);
 	expect(await markerInBundle((await d.path()) as string)).toBe('reader');
 });
 

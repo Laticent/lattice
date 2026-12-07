@@ -124,6 +124,7 @@ binds. Read the section before working near the rule: `grep -n '^### #' engineer
 - **#33 — A red or flaky test is fixed at its root by its owner: the session whose change made it red, otherwise the 🧪 flake desk.** Never retried, re-run, waited out, deleted or filed as a follow-up; a fix goes on its own branch from `main`; switching a test off needs the three-part `// disabled:` note. Not yours: send the 🧱 line.
 - **#34 — A test proves it can fail, and that it holds under load, before it lands.** Failing arm, repeat green, green under load; `retries: 0`.
 - **#35 — Checkpoint and sign.** Edit the living handoff comment at every checkpoint; sign from `LATTICE_ACTOR`.
+- **#36 — Engine CSS is optimized and correct.** 0 css-gate diffs; `!important` only with proof it is the sole option; A/B for speed. *(partly gated)*
 
 ---
 

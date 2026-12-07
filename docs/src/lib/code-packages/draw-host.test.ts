@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SHELL_DOC, SHELL_READY } from '../../../../lib/packages/sandbox-shell.mjs';
-import { createDrawHost, type DrawJob, type DrawLibrary, OFFLINE_SHELL_MESSAGE } from './draw-host';
+import { createDrawHost, type DrawHostDeps, type DrawJob, type DrawLibrary, OFFLINE_SHELL_MESSAGE } from './draw-host';
 
 const ROOT = path.join(__dirname, '../../../..');
 const PLOT_LIB = fs.readFileSync(path.join(ROOT, 'lib/plugins/function-plot/vendor/function-plot.js'), 'utf8');
@@ -15,7 +15,7 @@ const JOB: DrawJob = { kind: 'function-plot', configB64: 'e30=', configText: '{}
 
 type Fake = { frame: unknown; posted: Array<Record<string, unknown>>; doc?: string; removed: boolean; reply: (data: unknown) => void };
 
-function rig(opts: { fetchText?: (url: string) => Promise<string>; autoReady?: boolean; hello?: boolean; libraries?: Record<string, DrawLibrary> } = {}) {
+function rig(opts: { fetchText?: (url: string) => Promise<string>; autoReady?: boolean; hello?: boolean; libraries?: Record<string, DrawLibrary>; page?: Pick<DrawHostDeps, 'drawsInFrame' | 'onUnavailable'> } = {}) {
 	const frames: Fake[] = [];
 	const doc = {
 		body: {
@@ -53,7 +53,7 @@ function rig(opts: { fetchText?: (url: string) => Promise<string>; autoReady?: b
 			return el;
 		},
 	} as unknown as Document;
-	const host = createDrawHost({ libraryUrl: (file) => `/assets/${file}`, fetchText: opts.fetchText ?? (async () => PLOT_LIB), doc, ...(opts.libraries ? { libraries: opts.libraries } : {}) });
+	const host = createDrawHost({ libraryUrl: (file) => `/assets/${file}`, fetchText: opts.fetchText ?? (async () => PLOT_LIB), doc, ...(opts.libraries ? { libraries: opts.libraries } : {}), ...(opts.page ?? {}) });
 	return { host, frames };
 }
 
@@ -385,6 +385,61 @@ describe('the draw host', () => {
 		expect(frames.length).toBe(2);
 		frames[1].reply({ t: 'result', id: 1, out: '<svg/>' });
 		await expect(queued).resolves.toBe('<svg/>');
+	});
+
+	// THE PAGE GIVES A KIND BACK (the Studio's previews: preview-draw-host.ts `markDrawKindDown`). Then the host's own recovery, a fresh
+	// frame for the next draw, must not run: the queued draw opened one that could only fail, and draw-frame-preview.spec.ts counted it
+	// ("the failed frame is gone": 1 where 0 was expected, under load).
+	it('a page that gives a kind back on a failed module gets no fresh frame for the draw queued behind it', async () => {
+		const down = new Set<string>();
+		const { host, frames } = rig({ page: { drawsInFrame: (k) => !down.has(k), onUnavailable: (k) => void down.add(k) } });
+		opened.push(host.close);
+		const first = host.draw(JOB, 5_000);
+		await sent(frames, 0, 1);
+		const queued = host.draw(JOB, 5_000);
+		await new Promise((r) => setTimeout(r, 0)); // flaky-ok: a 0 ms turn, not a duration: it drains a microtask-only chain with no exposed signal, as the test above
+		frames[0].reply({ t: 'result', id: 1, error: 'Failed to fetch dynamically imported module: x', loadFailed: true });
+		expect(await first.catch((e) => e)).toMatchObject({ drawUnavailable: true });
+		expect(await queued.catch((e) => e)).toMatchObject({ drawUnavailable: true });
+		expect(down.has(JOB.kind)).toBe(true);
+		expect(frames[0].removed).toBe(true);
+		expect(frames.length).toBe(1);
+	});
+
+	it('a kind the page gave back stays the page’s: a later draw and a warm-up open no frame', async () => {
+		const down = new Set<string>([JOB.kind]);
+		const { host, frames } = rig({ page: { drawsInFrame: (k) => !down.has(k) } });
+		opened.push(host.close);
+		await expect(host.draw(JOB)).rejects.toMatchObject({ drawUnavailable: true });
+		await expect(host.warm(JOB.kind)).rejects.toMatchObject({ drawUnavailable: true });
+		expect(frames.length).toBe(0);
+	});
+
+	it('a kind given back while its frame was being built opens no frame', async () => {
+		const down = new Set<string>();
+		let fetched: () => void = () => {};
+		const held = new Promise<void>((resolve) => {
+			fetched = resolve;
+		});
+		let asked: () => void = () => {};
+		const reached = new Promise<void>((resolve) => {
+			asked = resolve;
+		});
+		const { host, frames } = rig({
+			fetchText: async () => {
+				asked();
+				await held;
+				return PLOT_LIB;
+			},
+			page: { drawsInFrame: (k) => !down.has(k) },
+		});
+		opened.push(host.close);
+		const drawing = host.draw(JOB).catch((e) => e);
+		await reached; // past frameFor's check, building the frame's document
+		down.add(JOB.kind);
+		fetched();
+		expect(await drawing).toMatchObject({ drawUnavailable: true });
+		expect(frames.length).toBe(0);
 	});
 
 	it('draws a kind it was never written for, from the registry it is given, and sends each font face to a frame once', async () => {

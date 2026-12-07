@@ -92,7 +92,8 @@ async function main() {
   const html = path.join(tmp, 'd.html');
   const emu = [path.join(REPO, 'dist/lattice.js'), args.deck, html];
   if (args.theme) emu.push(args.theme);
-  execFileSync(process.execPath, emu, { stdio: ['ignore', 'ignore', 'inherit'] });
+  // LATTICE_CSS_TRIM=off: this measures the export, so it renders the full sheet (tools/audit-reading-size.js render() has the why).
+  execFileSync(process.execPath, emu, { stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, LATTICE_CSS_TRIM: 'off' } });
 
   const puppeteer = require('puppeteer');
   let browser;

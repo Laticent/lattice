@@ -22,7 +22,7 @@ import { DRAW_HOST_ADAPTERS, DRAW_OUTPUTS } from '../../../lib/plugins/draw-host
 import { DRAW_KINDS } from '../../../lib/plugins/draw-kinds.generated.mjs';
 import { createDrawHost } from './code-packages/draw-host';
 import { engineBase, sameOriginAsset } from './engine-base';
-import { markDrawKindDown } from './preview-draw-host';
+import { drawKindIsDown, markDrawKindDown } from './preview-draw-host';
 import { sanitizeDiagramSvg } from './sanitize-diagram-svg.js';
 import { sanitizeSlideHtml } from './sanitize-slide-html.js';
 
@@ -129,6 +129,10 @@ async function drawKind(job: Job): Promise<string> {
 }
 
 const host = createDrawHost({
+	// A kind given back to the page stays the page's for the page's life: no frame opens for it again, and a draw queued behind the
+	// failure goes to the page too (draw-host.ts `drawsInFrame`, `onUnavailable`).
+	drawsInFrame: (kind) => !drawKindIsDown(kind),
+	onUnavailable: markDrawKindDown,
 	libraryUrl: (file) => {
 		const base = engineBase();
 		return (base && sameOriginAsset(base, file)?.href) || null;

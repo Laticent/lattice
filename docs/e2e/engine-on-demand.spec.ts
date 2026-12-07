@@ -8,7 +8,7 @@
 // result, and the last one asserts that a kernel that will not load says so instead of drawing
 // the chart as its source list.
 import type { Page, Request } from '@playwright/test';
-import { expect, gotoStudio, LIVE_PREVIEW, setEditorContent, test, typeDeck } from './studio-fixture';
+import { expect, gotoStudio, LIVE_PREVIEW, noNotice, setEditorContent, test, typeDeck } from './studio-fixture';
 
 const live = (page: Page) => page.frameLocator(LIVE_PREVIEW);
 
@@ -139,5 +139,7 @@ test('a callout written through markup, which the scan cannot see, still loads t
 	await setEditorContent(page, `${BAR_DECK}\n<p><code>@callout<span></span>{[{South led, for=South}]}</code></p>\n`);
 	await expect(live(page).locator('section.chart-frame svg text', { hasText: 'South led' }).first()).toBeVisible({ timeout: 20_000 });
 	expect(requests).toContain('esm/callout-place.js');
+	// Either surface may say it: a notice (ShareSheet, PrintOptionsPanel) or the ErrorBoundary's own card.
+	expect(await noNotice(page, /couldn't load part of the app/i)).toBe(true);
 	await expect(page.getByText(/couldn't load part of the app/i)).toHaveCount(0);
 });

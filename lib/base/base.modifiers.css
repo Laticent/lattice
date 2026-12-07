@@ -3555,6 +3555,9 @@ section.lat-split-cover .split-feat-sub {
 section.lat-split-cover .split-feat-lede {
   font-size: var(--fs-body); line-height: var(--lh-relaxed); opacity: 0.92; max-width: 26em;
 }
+/* Bold on the cover keeps the cover's ink: `section strong` (base.elements.css) paints it
+   --text-heading, the dark heading color, which vanished into the accent flood. */
+section.lat-split-cover :is(.split-feat-lede, .split-feat-sub) :is(strong, b) { color: inherit; }
 /* LIFTED — a cover that ran into its footer moved its subtitle and lede here, to the top of the
    run's first body page (lib/core/cover-lift.js, owner 2026-11-06). On the page they read as the
    slide's own subtitle and lede, at body size so they introduce the members rather than outrank

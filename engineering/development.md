@@ -581,7 +581,22 @@ nothing.
   `npm run test:unit:shard` with `SHARD=K/N`, which `tools/shard-tests.js` deals from
   `test/unit/shard-weights.json` exactly as the integration legs below; unset, it runs every file,
   the same set as `npm test` (a test in `test/unit/tools/shard-tests.test.js` holds the two globs to one
-  file list, so no test can sit where CI skips it). Re-bless the weights the same way. Each leg pays
+  file list, so no test can sit where CI skips it). It runs with `--idle-timeout 720 --file-timeout 6,120,180`. The leg fails, naming each test file still running and
+  how long it has run, when one test file has run past its own limit (max(120 s, 6x its weight), or 180 s with no
+  weight), or as a backstop when `node --test` prints nothing, or its output cannot be delivered, for 12 minutes. A hung
+  file used to hold the leg silent until the 20-minute cap, naming nothing (run 47700526578, which ejected #3897):
+  `node --test` reports files in order, so one hung file holds back every result after it, and its own
+  `--test-timeout` cannot fire in a frozen process. 720 s is about twice the longest silence in 12 green legs
+  (357 s, shard 1/2, 2026-12-05/06), so a slow runner (1.75x, ~625 s) still clears it; on its own it beats the cap
+  only for a hang in roughly the first 4.5 min of the step. The per-file limit is what covers the rest: a file's real
+  life in a full local run of both shards (2026-12-06) was at most 2.8x its weight above 30 s, 8.4x a 1.9 s weight,
+  and 19 s for an unweighted file, so 6x with a 120 s floor holds on a slower runner, and a quick file such as
+  `deck-authoring` (weight 0.4 s) is named about 2 min into a hang (its 120 s, plus up to 5 s to notice), anywhere
+  in the step that leaves 2 min before the cap. An unweighted file (286 of 1,131 on 2026-12-06) gets 180 s, about 9x
+  the longest one measured; re-blessing the weights gives each its own limit. Not covered: the three heaviest files
+  (`check-ownership` 1,316 s, `prose-binding` 850 s, `lint-core` 831 s) have limits near or past the whole step, so
+  only the silence check, or the cap, stops a hang in them. A file that legitimately grows past its limit fails the
+  same way; the message says to suspect a stale weight and re-bless. Re-bless the weights the same way. Each leg pays
   the ~3.3 min of install, build and `build:check:all` again: about 3.3 more runner-minutes a run, for
   legs that finish in about 9 min.
 - **`integration`** — code changes only, `needs: changes` (it runs beside
@@ -1866,7 +1881,7 @@ it stays **UNVERIFIED** per HARD RULE #23.
 **Changing shared Studio chrome — the selector-drift checklist.** Many specs
 target controls by accessible name (`getByRole('button', { name: 'Deck scope' })`,
 `getByRole('status')`), an implicit contract centralized in
-`docs/e2e/studio-fixture.ts` (the `CHROME` map + `openInspector` / `appToast`
+`docs/e2e/studio-fixture.ts` (the `CHROME` map + `openInspector` and the other
 helpers). Before merging any change to a control's **accessible name, role,
 presence, or location**:
 
@@ -1875,8 +1890,8 @@ presence, or location**:
 2. `grep -rn "<old accessible name>" docs/e2e` — repoint or retire **every** hit
    (sweep the class, not the one line a reviewer flagged).
 3. Watch for **role collisions** — a new `role="status"` / `role="dialog"` can
-   make an existing `getByRole` ambiguous (this is what forced `appToast` to
-   scope to `.fixed.inset-x-0`).
+   make an existing `getByRole` ambiguous. Toasts are not on screen in e2e at
+   all: read them from the notice log (`engineering/testing.md`).
 4. Update **both** tiers — unit **and** e2e — and run `npm run test:e2e:smoke`
    (or the touched specs). State in the PR whether the e2e suite was actually run.
 

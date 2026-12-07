@@ -57,11 +57,6 @@ const SANCTIONED = [
     count: 1,
     why: 'full-tile decorative watermark glyph (44cqi) — the tile IS the glyph.',
   },
-  {
-    file: 'lib/components/evidence/kpi/kpi.styles.css',
-    count: 1,
-    why: 'decorative, shape-fitted per the rule comment.',
-  },
 ];
 
 // A `font-size:` (or `font:` shorthand) declaration whose value mentions `cqi`

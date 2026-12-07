@@ -1,0 +1,28 @@
+{
+  "spec": "LPM-1.0",
+  "title": "A field the schema does not define is an error, at the top level as anywhere",
+  "section": "4",
+  "manifest": {
+    "type": "plugin",
+    "format": 1,
+    "name": "gantt",
+    "api": 1,
+    "title": "Gantt",
+    "description": "Draws a gantt chart from a fence.",
+    "contributes": {
+      "fences": {
+        "gantt": {
+          "body": "text"
+        }
+      }
+    },
+    "render": {
+      "parity": "equivalent",
+      "degradesTo": "code-block"
+    },
+    "colour": "red"
+  },
+  "expect": {
+    "valid": false
+  }
+}

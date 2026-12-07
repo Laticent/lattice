@@ -78,6 +78,67 @@
 // corrupt file was empty.
 import { toast } from 'sonner';
 
+// ── Record mode: what tests see instead of a pill ───────────────────────────
+//
+// A test suite turns toasts OFF at its highest level and reads what would have been said from a log. A toast is
+// ambient: it floats over whatever the reader is doing, so in a test it lands over whatever the NEXT step clicks, and
+// every spec that met one learned to dismiss it, wait it out or move it (the owner, 2026-12-07: "as a master tester i
+// would turn off notifications toast … during tests. the only test that dont disable them are tests that need to
+// validate the toast comes up"). So while the log exists, every raise appends one entry to it and draws NOTHING.
+//
+//   · The switch is the log itself, `globalThis.__latticeNotices` (an array). vitest.setup.ts installs a fresh one
+//     before every unit test. The e2e suite cannot reach `globalThis` before boot from one place, so it seeds
+//     `localStorage['lattice-notices'] = 'record'` in the config's storage pin, and the first read below turns that
+//     into the log. Production sets neither, and nothing below runs for it.
+//   · An entry keeps its action labels, and its `press()` runs the action, so a test still drives Undo. One entry per
+//     kind is OPEN at a time, as one pill per kind is on screen: a raise closes the open entry of its kind, a dismiss
+//     closes the one it names, and a press closes its own. The test helpers refuse to press a closed entry, as a gone
+//     pill has no button. There is no dwell: time never closes an entry, so a test never races one. The cost: what
+//     waits on a live action (`actionLive`, which holds Follow's prompts while an Undo is up) waits until the test
+//     presses, replaces or dismisses it, where a person would see it expire after `ACTION_DURATION`.
+//   · The test helpers, not this file, carry the error messages: this file ships, and every byte here is eager JS.
+//   · A suite about the toast itself opts back in (src/test/notices.ts `renderNotices()`, e2e/notices.ts
+//     `RENDER_NOTICES`).
+
+/** One notice as record mode keeps it. Plain data, so `page.evaluate` can return it whole. */
+export type NoticeRecord = {
+	id: string;
+	kind: keyof typeof NOTICE_ID_PREFIX;
+	message: string;
+	description?: string;
+	/** The button labels the pill would carry ("Undo"). */
+	actions: string[];
+	/** `Date.now()` at the raise. */
+	time: number;
+	/** False once a later raise of its kind replaced it, it was dismissed, or its action was pressed. */
+	open: boolean;
+	/** Runs the action, as a click on its button would. Not enumerable, so the entry stays plain data. */
+	press?: () => void;
+};
+
+/** The storage value that turns record mode on for a page (the e2e suite's switch). */
+export const NOTICES_STORAGE_KEY = 'lattice-notices';
+
+type NoticeGlobal = { __latticeNotices?: NoticeRecord[] };
+const G = globalThis as NoticeGlobal;
+
+/** The record-mode log, or undefined when notices render. Created from the storage switch on first read. */
+function noticeLog(): NoticeRecord[] | undefined {
+	try {
+		if (!G.__latticeNotices && localStorage.getItem(NOTICES_STORAGE_KEY) === 'record') G.__latticeNotices = [];
+	} catch {
+		// no storage (a node test, a locked-down browser): only an installed log turns record mode on
+	}
+	return G.__latticeNotices;
+}
+// Create the log at load when the storage switch is set, so a spec that clears storage later keeps it for the page.
+noticeLog();
+
+/** Close every entry under `id`: a rewrite reuses a live id, so one id can name several entries. */
+function closeRecord(id: NoticeHandle): void {
+	for (const n of G.__latticeNotices ?? []) if (n.id === id) n.open = false;
+}
+
 /** Base of each kind's toast id. A `#n` suffix advances when that kind's pill has
  *  closed — see trap 2 in the header. Exported for tests. */
 export const NOTICE_ID_PREFIX = { status: 'lx-status', action: 'lx-action', sticky: 'lx-sticky' } as const;
@@ -142,7 +203,8 @@ const current = (h: NoticeHandle): NoticeHandle => {
  *  so a raise in the same tick would otherwise reuse the id and be deleted with it. */
 function retire(id: NoticeHandle): void {
 	for (const slot of Object.values(slots)) if (slot.id === id) slot.live = false;
-	toast.dismiss(id);
+	if (noticeLog()) closeRecord(id);
+	else toast.dismiss(id);
 }
 const slots: Record<keyof typeof NOTICE_ID_PREFIX, Slot> = {
 	status: { id: '', live: false, seq: 0, raise: 0 },
@@ -168,6 +230,8 @@ function raiseSlot(
 	again?: number,
 ): NoticeHandle {
 	const slot = slots[kind];
+	const log = noticeLog();
+	if (log) return recordSlot(log, kind, message, fields, wire);
 	if (!slot.live) slot.id = `${NOTICE_ID_PREFIX[kind]}#${++slot.seq}`;
 	slot.live = true;
 	const id = slot.id;
@@ -217,6 +281,29 @@ function raiseSlot(
 	// kinds by a one-line edit nothing would catch.
 	toast(message, { ...fields, ...(wired ?? {}), id: slot.id, onAutoClose: closed, onDismiss: closed });
 	return slot.id;
+}
+
+/**
+ * Record mode's raise (see the header above `NoticeRecord`): one entry per raise, the kind's open entry closed. The slot is kept as a pill would keep it, so `actionRaise` / `actionLive` / `dismissActionNotice` answer the
+ * same way, and a pressed action closes its entry the way a click closes its pill.
+ */
+function recordSlot(log: NoticeRecord[], kind: keyof typeof NOTICE_ID_PREFIX, message: string, fields: Record<string, unknown>, wire?: Wire): NoticeHandle {
+	const slot = slots[kind];
+	// The id rule a pill keeps: a rewrite of a live notice keeps its id (a caller holding the handle still names it),
+	// and the id rotates once it has closed. The rewrite is a new entry; the one it replaced closes.
+	if (slot.live) closeRecord(slot.id);
+	else slot.id = `${NOTICE_ID_PREFIX[kind]}#${++slot.seq}`;
+	slot.live = true;
+	slot.raise++;
+	const id = slot.id;
+	const action = wire?.(() => {
+		closeRecord(id);
+		if (slot.id === id) slot.live = false;
+	}).action as { label: string; onClick: () => void } | undefined;
+	const entry: NoticeRecord = { id, kind, message, description: fields.description as string | undefined, actions: action ? [action.label] : [], time: Date.now(), open: true };
+	if (action) Object.defineProperty(entry, 'press', { value: action.onClick });
+	log.push(entry);
+	return id;
 }
 
 /**

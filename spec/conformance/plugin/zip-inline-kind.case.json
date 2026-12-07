@@ -1,0 +1,30 @@
+{
+  "spec": "LPM-1.0",
+  "title": "A zip plugin may draw an inline kind with the same renderer",
+  "section": "7.3",
+  "manifest": {
+    "type": "plugin",
+    "format": 1,
+    "name": "gantt",
+    "api": 1,
+    "title": "Gantt",
+    "description": "Draws a gantt chart from a fence.",
+    "contributes": {
+      "inline": {
+        "stamp": {}
+      }
+    },
+    "render": {
+      "parity": "equivalent",
+      "degradesTo": "code-block"
+    }
+  },
+  "files": {
+    "render.js": "function render(input) {\n  return '<div class=\"lp-gantt\">' + input.body.length + '</div>';\n}\nexport { render as default };\n"
+  },
+  "expect": {
+    "valid": true,
+    "door": "admit",
+    "consent": "2265677b9ddc10e88a74c1f6d444fed5927277c873909ab5853c00e6c872e403"
+  }
+}

@@ -124,8 +124,13 @@ const BASELINE_REL = 'test/lint-coverage/baseline.json';
  */
 const EXCLUSION_CLASSES = ['dependency', 'build-output', 'transient', 'vendor', 'not-code', 'generated', 'unparseable'];
 
-/** Biome's stdout is parsed in three places and its JSON reporter self-describes as unstable. */
-const VERIFIED_BIOME = '2.4.15';
+/**
+ * Biome's stdout is parsed in three places and its JSON reporter self-describes as unstable.
+ * 2.4.16 re-verified 2026-12-06 (#3908): over this repo, collectCoverage, runProbe and the three
+ * parsers return the same file list, `Checked N` tally and probe diagnostics on 2.4.15 and 2.4.16,
+ * and a `"suspicious": "warn"` downgrade still leaves every probe silent on 2.4.16.
+ */
+const VERIFIED_BIOME = '2.4.16';
 const CONFIG_REL = 'biome.jsonc';
 
 /**

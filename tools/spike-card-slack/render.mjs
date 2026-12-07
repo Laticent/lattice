@@ -61,7 +61,7 @@ async function run(job) {
   fs.writeFileSync(tmp, withSize(fs.readFileSync(deck, 'utf8'), s.size, s.autosplit));
   try {
     await execFileP(process.execPath, [EMU, tmp, target, 'indaco', '-q'],
-      { cwd: ROOT, timeout: 10 * 60_000, maxBuffer: 64 << 20 });
+      { cwd: ROOT, timeout: 10 * 60_000, maxBuffer: 64 << 20, env: { ...process.env, LATTICE_CSS_TRIM: 'off' } }); // TRIM=off: measurement only, full sheet
     if (!fs.existsSync(target)) throw new Error('no HTML written');
   } catch (e) {
     failures.push(`${slug}@${s.name}: ${String(e.message).slice(0, 200)}`);

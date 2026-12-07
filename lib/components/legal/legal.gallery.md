@@ -627,7 +627,7 @@ Pick when each cell carries a sentence, not a glyph.
 
 ---
 
-<!-- @meta{layout=list, class=takeaway, footer=Closing · list takeaway over 1.} -->
+<!-- @meta{layout=list, class=takeaway, footer=Closing · list takeaway} -->
 
 
 ## What this deck delivers.
