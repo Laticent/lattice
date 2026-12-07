@@ -1944,6 +1944,23 @@ never turn "passed in headless" into "works on iOS."
 - **Mitigation** — `PresentOverlay.tsx` attaches the listener in `useLayoutEffect`, inside the commit that shows the
   dialog. A surface whose keys must work the instant it appears binds them in a layout effect.
 
+## A guest's IME composition in a live session drops the host's edit, or its own composed text, under load
+
+- **Symptom** — `filo-live.spec.ts` "a guest composing with an IME in Compose keeps the host's edit that arrived
+  meanwhile" fails at `bothHold`: either the host's ` HOSTMID` is gone from both decks and the guest's mid-composition
+  text (`にほ`) went out instead, or `HOSTMID` stays and the guest's composed `にほん` is gone. 15 of 32 runs at 4 workers
+  with 4 CPU burners; rare without load.
+- **Cause** — Compose applied an outside source change (a co-editor's edit, through the session) in a passive effect,
+  and decided there whether to hold it for an open composition. A passive effect runs after the commit that brought
+  the new `source`, and under load the IME's composition events landed in between: the editor emitted its text with no
+  hold in place, so the session rebased it over the co-editor's change and deleted it; or the late effect, finding the
+  composition just ended, rebuilt the editor from the co-editor's text and dropped the composed one.
+- **Fix** — the source sync is a layout effect (`ComposeView.tsx`): it runs inside the commit, before the browser can
+  dispatch an input event to the editor. 0 of 32 under the same load.
+- **Triggered by** — any effect that reconciles outside state into an editor that can also be changed by input events:
+  a passive effect leaves a window in which input sees the old state.
+- **Removable when** — never.
+
 ## Escape does nothing while Present is open, under load, and the next click times out on Present's toolbar
 
 - **Symptom** — Present is open and settled, Escape is pressed and Present stays open for good; the next click in the

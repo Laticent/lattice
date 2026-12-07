@@ -366,3 +366,64 @@ test('a plan run prints the owner words to pass with --word', () => {
   assert.match(text, /#3810 {2}merge: u1, u2/);
   assert.match(text, /#3811 {2}no merge word · afk: a9/);
 });
+
+describe('a head pushed late is never armed; one that moves after arming is disarmed (red team, 2026-12-06)', () => {
+  const START = Date.parse('2026-12-06T10:00:00Z');
+  const SHA = 'a'.repeat(40);
+  const OTHER = 'b'.repeat(40);
+  const OLD = '2026-12-06T08:00:00Z';
+  /** A reader whose PR head is `heads` in turn, with one suite at `suiteAt` and the given timeline. */
+  const readerFor = ({ heads = [SHA], suiteAt = OLD, timeline = [] }) => {
+    let i = 0;
+    return {
+      get: async (e) => (e.includes('check-suites') ? { check_suites: suiteAt ? [{ created_at: suiteAt }] : [] } : { head: { sha: heads[Math.min(i++, heads.length - 1)] } }),
+      pages: async () => timeline,
+    };
+  };
+  const writer = (calls) => ({
+    put: async (e) => calls.push(`PUT ${e}`),
+    del: async (e) => calls.push(`DELETE ${e}`),
+    stop: async (n) => {
+      calls.push(`STOP ${n}`);
+      return [`#${n}: taken out of the queue; now a draft`];
+    },
+  });
+
+  test('pushReason and afterArmReason', () => {
+    assert.match(cli.pushReason(SHA, START - 30_000, START), /pushed just before arming/);
+    assert.match(cli.pushReason(SHA, Number.POSITIVE_INFINITY, START), /pushed just before arming/, 'no suite yet');
+    assert.equal(cli.pushReason(SHA, START - 3_600_000, START), '');
+    assert.match(cli.afterArmReason(SHA, OTHER), /moved/);
+    assert.equal(cli.afterArmReason(SHA, SHA), '');
+  });
+
+  test('a head pushed in the margin is never armed: no PUT at all', async () => {
+    const calls = [];
+    const rows = await cli.armAll([{ number: 5, sha: SHA }], 'o/r', readerFor({ suiteAt: '2026-12-06T09:59:30Z' }), writer(calls), START);
+    assert.deepEqual(calls, []);
+    assert.equal(rows[0].ok, false);
+  });
+
+  test('a force-push back to an old commit counts as a late push', async () => {
+    const calls = [];
+    const timeline = [{ event: 'head_ref_force_pushed', created_at: '2026-12-06T09:59:00Z' }];
+    const rows = await cli.armAll([{ number: 5, sha: SHA }], 'o/r', readerFor({ timeline }), writer(calls), START);
+    assert.deepEqual(calls, [], 'its suites are old, but the force-push is not');
+    assert.match(rows[0].why, /pushed just before arming/);
+  });
+
+  test('an old head arms; one that moves after the PUT is disarmed, and stopped (dequeued) when queued', async () => {
+    const calls = [];
+    assert.equal((await cli.armAll([{ number: 5, sha: SHA }], 'o/r', readerFor({}), writer(calls), START))[0].ok, true);
+    assert.deepEqual(calls, ['PUT repos/o/r/pulls/5/ccr/auto_merge']);
+    calls.length = 0;
+    const moved = await cli.armAll([{ number: 5, sha: SHA }], 'o/r', readerFor({ heads: [SHA, OTHER] }), writer(calls), START);
+    assert.deepEqual(calls, ['PUT repos/o/r/pulls/5/ccr/auto_merge', 'DELETE repos/o/r/pulls/5/ccr/auto_merge']);
+    assert.match(moved[0].why, /moved/);
+    calls.length = 0;
+    const queued = readerFor({ heads: [SHA, OTHER], timeline: [{ event: 'added_to_merge_queue', created_at: OLD }] });
+    const rows = await cli.armAll([{ number: 5, sha: SHA }], 'o/r', queued, writer(calls), START);
+    assert.deepEqual(calls, ['PUT repos/o/r/pulls/5/ccr/auto_merge', 'DELETE repos/o/r/pulls/5/ccr/auto_merge', 'STOP 5']);
+    assert.match(rows[0].why, /it was queued, so it was stopped: #5: taken out of the queue; now a draft/);
+  });
+});

@@ -323,7 +323,7 @@ export function currentPaletteMode(paletteOverride?: string): { palette: string;
 // unchanged sig means the next render can PATCH the section in place; plus a
 // pending-load flag so a same-sig render can't patch an outgoing (still-loading)
 // full-write document.
-type LiveHost = HTMLElement & { __latticeGeom?: Geom; __latticeCoalesce?: number; __latticeFrameSig?: string; __latticeFrameCss?: { extraCss: string; themeCss: string }; __latticeRestyleSig?: string; __latticeShownSlide?: { index: number; key: string | null }; __latticeShownGen?: number; __latticePendingLoad?: boolean; __latticeRenderGen?: number; __latticeOwnerGen?: number; __latticeRevealPoll?: ReturnType<typeof setInterval>; __latticeFontWake?: Promise<void>; __latticeDocLoad?: Promise<void>; __latticeDocSettle?: () => void; __latticeScreenCanvas?: { deckSize: string; canvas: 'hd' | null; rerender: () => void; pending?: boolean }; __latticeCanvasCall?: number };
+type LiveHost = HTMLElement & { __latticeGeom?: Geom; __latticeCoalesce?: number; __latticeFrameSig?: string; __latticeFrameCss?: { extraCss: string; themeCss: string }; __latticeRestyleSig?: string; __latticeShownSlide?: { index: number; key: string | null }; __latticeShownGen?: number; __latticePendingLoad?: boolean; __latticeRenderGen?: number; __latticeOwnerGen?: number; __latticeRevealPoll?: ReturnType<typeof setInterval>; __latticeFontWake?: Promise<void>; __latticeDocLoad?: Promise<void>; __latticeDocSettle?: () => void; __latticeScreenCanvas?: { deckSize: string; canvas: 'hd' | null; rerender: () => void; pending?: boolean }; __latticeCanvasCall?: number; __latticeWriteGen?: number; __latticeStaleRewrites?: number };
 
 /** lib/core/sizes.js `withSize`, loaded only when a 4K deck is first shown small (see THE SCREEN CANVAS in renderInto). */
 let withSizeCore: ((source: string, name: string) => string) | null = null;
@@ -396,6 +396,31 @@ function frameHasPainted(fr: HTMLIFrameElement): boolean {
 		return false;
 	}
 }
+
+/**
+ * WHICH WRITE A DOCUMENT CAME FROM. Each full write stamps its number on the document's <html> (`stampWrite`), and the
+ * load side reads it back from the document the frame actually committed (`writtenBy`, NaN for one no write stamped,
+ * such as `about:blank`; an adopted bake is stamped from the same counter). WebKit, under load, can commit an EARLIER srcdoc navigation and drop the newer one
+ * assigned while it was still loading: the frame's `srcdoc` attribute held the new deck while its document showed the
+ * previous one, and nothing rendered again, so the preview kept a stale slide for good (draw-frame-preview.spec.ts:119,
+ * 2026-12-06: about 1 run in 30 on webkit-tablet under heavy load). A document with an older number is that stale
+ * commit, and the load side writes the newest document again instead of revealing it.
+ */
+function stampWrite(doc: string, gen: number): string {
+	// Last on the <html> tag, so every flag the document builder puts first keeps its place.
+	return doc.replace('><head>', ` data-lattice-write="${gen}"><head>`);
+}
+
+function writtenBy(fr: HTMLIFrameElement): number {
+	try {
+		return Number(fr.contentDocument?.documentElement?.getAttribute('data-lattice-write') ?? Number.NaN);
+	} catch {
+		return Number.NaN;
+	}
+}
+
+/** How many times one write re-sends its document over a stale commit before it leaves the frame as it is. */
+const STALE_REWRITES = 3;
 
 // Replace ONLY the live document's `.lattice` contents with a new (already
 // sanitized) slide — the resident theme <style> + runtime <script> stay parsed and
@@ -1335,6 +1360,16 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 	// The default deck's build-composed sheet (preview-sheet.ts) is reached by dynamic import, which keeps it
 	// off every page that never shows a focused default deck; in the Studio, studio-boot.ts already loaded it.
 	const sheetModule = () => import('../lib/preview-sheet');
+	// THE PRECOMPOSED RENDERER, built by the first render that takes the sheet path and reused by every render after.
+	// While the engine keeps accepting the sheet, neither theme is ever registered, so EVERY render of a default deck
+	// takes this path, not only the first. Re-issuing the dynamic import and building a new renderer per render made
+	// each one wait before the engine started: 20 to 60 ms per rail click at 4x CPU, against a 6 ms engine render,
+	// measured with timing probes (studio-preview-perf.spec.ts, prose deck navigation; the regression bisected to
+	// PR #3645). What the first render captures is fixed by the `primary` gate (Cuoio, light, no saved theme, so
+	// `ensureTheme` is `themes.ensure('cuoio', 'light')`), and the engine is the page's one LatticePlayground.
+	let preparedRenderer:
+		| Promise<((source: string, o: Parameters<typeof renderMarkdown>[3]) => Promise<Awaited<ReturnType<typeof renderMarkdown>> & { absoluteCss?: string }>) | undefined>
+		| undefined;
 
 	// Teardown bookkeeping — everything THIS renderer instance creates that would
 	// otherwise outlive it: the per-host ResizeObservers, the hosts it registered
@@ -1690,7 +1725,10 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 			liveHost.__latticeShownSlide = bake.host.shownSlide;
 			liveHost.__latticeShownGen = liveHost.__latticeRenderGen ?? 0;
 			// writeSrcdoc, not `fr.srcdoc =`: a rewrite keeps Firefox's service worker serving the frame (lib/srcdoc-write.js).
-			writeSrcdoc(fr, docOrMount(fr, host, () => srcdoc(write.html, write.css, mode, write.drawn, geom, write.extraCss)), frameSlot(host));
+			// Stamped like a full write (`stampWrite`), so a render that writes while this bake still loads knows the bake
+			// for the older document if it commits late.
+			const bakeGen = (liveHost.__latticeWriteGen = (liveHost.__latticeWriteGen ?? 0) + 1);
+			writeSrcdoc(fr, stampWrite(docOrMount(fr, host, () => srcdoc(write.html, write.css, mode, write.drawn, geom, write.extraCss)), bakeGen), frameSlot(host));
 			scaleFrame(host);
 			// The same content-driven reveal poll a full write arms, for the same reason: iOS drops srcdoc `onload`.
 			let ticks = 0;
@@ -2094,7 +2132,9 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				})
 			: themes.ensure(palette, mode);
 		const preparedReady = primary
-			? sheetModule().then((m) => m.previewRenderer(themeBase, (src: string, o: Parameters<typeof renderMarkdown>[3]) => renderMarkdown(PG, src, palette, o), ensureTheme)).catch(() => undefined)
+			? (preparedRenderer ??= sheetModule()
+					.then((m) => m.previewRenderer(themeBase, (src: string, o: Parameters<typeof renderMarkdown>[3]) => renderMarkdown(PG, src, palette, o), ensureTheme))
+					.catch(() => undefined))
 			: undefined;
 		return Promise.all([primary ? undefined : ensureTheme(), katexReady, preparedReady])
 			.then(async ([, , prepared]) => {
@@ -2918,10 +2958,36 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				// Run exactly once — via the browser's `onload` (normal) OR the reveal poll's paint
 				// detection (iOS, where onload is unreliable). The guard makes a double-trigger a no-op.
 				let loadRan = false;
+				// This write's number and document (`stampWrite`), set at the write below, and how often it re-sent it.
+				let writeGen = 0;
+				let written = '';
+				let staleRewrites = 0;
+				let answeredStale: Document | null = null;
 				// Resolves this write's published load (assigned at the write below); a no-op until then.
 				let settleWrite: () => void = () => {};
 				onFrameLoad = () => {
 					if (loadRan) return;
+					// THE FRAME SHOWS THE DOCUMENT IT WAS LAST GIVEN (`stampWrite`). An older write's document that committed
+					// after this write is stale: send this write's document again, and keep the load pending so nothing patches
+					// or reveals the stale one as if it were this write's. A newer write's document belongs to that write.
+					const shown = writtenBy(fr);
+					if (shown < writeGen) {
+						// One stale document arrives twice: the reveal poll sees it paint, then its own `load` fires while the
+						// re-send is still in flight. Re-sending again there would restart that navigation and spend the budget on
+						// one stale commit, so a document already answered is left alone. A disposed renderer sends nothing.
+						const doc = fr.contentDocument;
+						if (disposed || doc === answeredStale) return;
+						answeredStale = doc;
+						if (staleRewrites < STALE_REWRITES) {
+							staleRewrites++;
+							(host as LiveHost).__latticeStaleRewrites = ((host as LiveHost).__latticeStaleRewrites ?? 0) + 1;
+							prevDoc = doc;
+							prevHadLattice = true;
+							writeSrcdoc(fr, written, frameSlot(host));
+						}
+						return;
+					}
+					if (shown > writeGen) return;
 					loadRan = true;
 					// Fit first (timed around the existing clientWidth read — no extra
 					// reflow), then debug overlay + video bridge which are outside the
@@ -2990,7 +3056,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				// document (identity !== this one): on a subsequent write the OLD `.lattice` lingers
 				// until the new navigation commits, so a bare presence check would false-fire
 				// onFrameLoad against the outgoing doc.
-				const prevDoc = fr.contentDocument;
+				let prevDoc = fr.contentDocument;
 				// Did the OUTGOING doc already hold a slide? On the FIRST write it's `about:blank` (none),
 				// so a painted `.lattice` is unambiguously the new one — presence alone fires, EXACTLY the
 				// original create-path behavior (zero regression, and no dependence on whether the browser
@@ -3023,7 +3089,9 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				captureWrite?.({ html: out.html, css: out.css, mode, drawn, geom, extraCss: extraCss || '' });
 				// writeSrcdoc, not `fr.srcdoc =`: on Firefox a srcdoc set on a frame already in the page loses the service worker, so offline the
 				// runtime, fonts and Mermaid fail to load after the first edit (lib/srcdoc-write.js).
-				writeSrcdoc(fr, docOrMount(fr, host, () => srcdoc(out.html, out.css, mode, drawn, geom, extraCss, preparedAbsoluteCss)), frameSlot(host));
+				writeGen = (host as LiveHost).__latticeWriteGen = ((host as LiveHost).__latticeWriteGen ?? 0) + 1;
+				written = stampWrite(docOrMount(fr, host, () => srcdoc(out.html, out.css, mode, drawn, geom, extraCss, preparedAbsoluteCss)), writeGen);
+				writeSrcdoc(fr, written, frameSlot(host));
 				// srcdoc() runs the sanitize pass; copy its duration out of the shared
 				// closure var before an interleaved render can overwrite it.
 				sanitizeMs = lastSanitizeMs;

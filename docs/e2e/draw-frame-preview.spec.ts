@@ -1,5 +1,6 @@
+import type { Page } from '@playwright/test';
 import { pictureStill } from './barriers';
-import { expect, gotoStudio, livePreview, setEditorContent, test } from './studio-fixture';
+import { expect, gotoStudio, LIVE_PREVIEW, livePreview, setEditorContent, test } from './studio-fixture';
 
 // ── The previews draw function-plot (and, in the next steps, Mermaid and math) in a SANDBOXED DRAW FRAME, not in the
 //    page that holds the deck (owner decisions 14 and 15, D1 A, 2026-10-20; HARD RULE #23: the real Studio) ──
@@ -86,6 +87,46 @@ test(`function-plot draws in the preview through a sandboxed draw frame, and its
 //    sandboxed draw frame; the library is never loaded into the deck's page. A flowchart's tooltip and a gantt's link
 //    still work, and the diagram fits the three widths.
 // The preview shows one slide at a time, so each diagram has its own deck.
+/**
+ * WHAT THE LIVE PREVIEW HOLDS, for a failure message. Local failures of the redraw checks below (2026-12-06, under load)
+ * wrote the slide and reached gate 6, and the frame was revealed, yet its slide held only the page number. The dump reads
+ * the scheduler's trace (DeckPreview.tsx `previewTrace`), the host's state (single-slide-render.ts `LiveHost`) and the
+ * frame's document. Its `srcdoc` fields found the cause: the attribute held the newest document while the frame showed the
+ * previous one, a stale commit that single-slide-render.ts `stampWrite` now refuses.
+ */
+async function previewDump(page: Page) {
+	return page.evaluate((sel) => {
+		const host = document.querySelector('[data-lattice-gate]') as (HTMLElement & { __latticePendingLoad?: boolean; __latticeRevealPoll?: unknown; __latticeStaleRewrites?: number }) | null;
+		const fr = document.querySelector(sel) as HTMLIFrameElement | null;
+		const doc = fr?.contentDocument;
+		const slide = doc?.querySelector('.lattice');
+		return {
+			trace: (window as unknown as { __latticePreviewTrace?: string[] }).__latticePreviewTrace,
+			gate: host?.getAttribute('data-lattice-gate'),
+			now: Math.round(performance.now()),
+			pendingLoad: host?.__latticePendingLoad,
+			revealPoll: !!host?.__latticeRevealPoll,
+			staleRewrites: host?.__latticeStaleRewrites ?? 0,
+			frames: host?.querySelectorAll('iframe').length,
+			opacity: fr?.style.opacity,
+			readyState: doc?.readyState,
+			slides: doc?.querySelectorAll('.lattice').length,
+			text: (slide?.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 120),
+			settle: [...(doc?.querySelectorAll('[data-lattice-settle]') || [])].map((e) => e.getAttribute('data-lattice-settle')),
+			svgs: doc?.querySelectorAll('svg[id^="lattice-mmd-"]').length,
+			drawFrames: document.querySelectorAll('iframe[data-lattice-draw-frame]').length,
+			slideHtml: (slide?.outerHTML || '').replace(/\s+/g, ' ').slice(0, 600),
+			// The frame's srcdoc ATTRIBUTE is the last document the renderer wrote; the document is what the browser shows.
+			// They disagree when a write never committed.
+			srcdocLen: fr?.srcdoc.length,
+			srcdocTheme: /data-theme="([^"]+)"/.exec(fr?.srcdoc || '')?.[1],
+			srcdocDrafted: (fr?.srcdoc || '').includes('Drafted'),
+			srcdocFlow: (fr?.srcdoc || '').includes('A flow'),
+			docTheme: doc?.querySelector('section')?.getAttribute('data-theme'),
+		};
+	}, LIVE_PREVIEW);
+}
+
 const FLOW_DECK = `---
 theme: indaco
 ---
@@ -150,9 +191,8 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 		// A LATER EDIT redraws: the time from the edit to the new label, through the open frame (or the loaded library).
 		const again = Date.now();
 		// THE PREVIEW TRACE (DeckPreview.tsx `previewTrace`): the live preview logs what its scheduler decided while this
-		// array exists. Run 47657741151 lost this edit on webkit-tablet once, in about ten nightlies: the deck committed and
-		// no render ever reached the renderer, and no forcing reproduced it (the forcing is listed in the PR that added this; `git log -S previewTrace`). A failure prints the trace,
-		// which names the step that dropped it. `draw-frame-preview.spec.ts:119` stays open under HARD RULE #33 until then.
+		// array exists, and a failure prints it with the frame's state (`previewDump`). Run 47657741151 lost this edit on
+		// webkit-tablet: WebKit committed the previous write's srcdoc over the newest one (single-slide-render.ts `stampWrite`).
 		await page.evaluate(() => {
 			(window as unknown as { __latticePreviewTrace: string[] }).__latticePreviewTrace = [];
 		});
@@ -160,13 +200,20 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 		try {
 			await expect(preview.locator('svg[id^="lattice-mmd-"]').first()).toContainText('Drafted', { timeout: 60_000 });
 		} catch (e) {
-			const dump = await page.evaluate(() => ({ trace: (window as unknown as { __latticePreviewTrace: string[] }).__latticePreviewTrace, gate: document.querySelector('[data-lattice-gate]')?.getAttribute('data-lattice-gate'), now: Math.round(performance.now()) }));
-			console.log(`[preview-trace] ${JSON.stringify(dump)}`);
+			console.log(`[preview-trace] ${JSON.stringify(await previewDump(page))}`);
 			throw e;
 		}
 		const redrawMs = Date.now() - again;
+		// THE STALE-COMMIT GUARD AT WORK: a pass that needed a re-send says so, the evidence that it fired and recovered.
+		const resent = await page.evaluate(() => (document.querySelector('[data-lattice-gate]') as (HTMLElement & { __latticeStaleRewrites?: number }) | null)?.__latticeStaleRewrites ?? 0);
+		if (resent) console.log(`[stale-rewrites] ${resent} on a passing redraw`);
 		await setEditorContent(page, FLOW_DECK);
-		await expect(preview.locator('svg[id^="lattice-mmd-"]').first()).not.toContainText('Drafted', { timeout: 60_000 });
+		try {
+			await expect(preview.locator('svg[id^="lattice-mmd-"]').first()).not.toContainText('Drafted', { timeout: 60_000 });
+		} catch (e) {
+			console.log(`[preview-trace] ${JSON.stringify(await previewDump(page))}`);
+			throw e;
+		}
 
 		// THE TOOLTIP: hovering the clickable node shows its text.
 		const node = preview.locator('g.node.clickable').first();

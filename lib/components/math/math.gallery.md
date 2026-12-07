@@ -1,4 +1,4 @@
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # math
 
@@ -9,7 +9,7 @@ Math — typeset equations and proofs.
 
 ---
 
-<!-- @meta{layout=math, footer=math · math survey} -->
+<!-- @meta{math, footer=math · math survey} -->
 
 `Linear regression · OLS`
 

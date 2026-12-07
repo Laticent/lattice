@@ -53,6 +53,8 @@ its did-you-mean in the message only. A bare-title or otherwise ambiguous findin
 | `split-compare-option-count` | warning | — | `split-compare` without exactly two top-level options — the layout assumes a two-up and highlights the 2nd as preferred. |
 | `number-slot-bodyless-item` | warning | — | A `kpi`/`stats` number item with no nested label — the number won't render in display type. |
 | `big-number-hero-heading` | warning | — | A `big-number` slide whose number is written as a heading, so the required number slot (the first list item) is empty. |
+| `kpi-fourth-metric-pills` | warning | — | A four-metric briefing `kpi` (bare or `attention`) at the wide size whose row 2, 3 or 4 puts more than one pill on a line: beside the hero each row holds one pill on a line, so more wrap and the rows can run off the slide. |
+| `kpi-pill-status-row` | warning | — | A `kpi` status pill whose words contradict the color its row paints (`{At risk}` on a green row): kpi colors the first pill on each row by position, never by its words. |
 | `claim-bleed-unsafe` | warning | — | A bleeding claim (a per-slide `claim-*` or the deck-wide `claim:`) on a component that excludes it (a prose-dense or table layout), whose content is cropped at the true edge. |
 | `qr-empty-payload` | error | — | A `qr` payload bullet with no value. |
 | `qr-missing-payload` | error | — | A `qr` slide with no scannable payload bullet. |

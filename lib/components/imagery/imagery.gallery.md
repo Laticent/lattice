@@ -1,4 +1,4 @@
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # imagery
 
@@ -9,7 +9,7 @@ Imagery — visuals that carry their own meaning.
 
 ---
 
-<!-- @meta{layout=collage, footer=collage · imagery survey} -->
+<!-- @meta{collage, footer=collage · imagery survey} -->
 
 `The atelier`
 
@@ -27,7 +27,7 @@ Each pair starts as a last carved to one foot. Leather is cut by hand and finish
 
 ---
 
-<!-- @meta{layout=image, footer=image · imagery survey} -->
+<!-- @meta{image, footer=image · imagery survey} -->
 
 ## The image layout reads the asset’s shape.
 
@@ -37,7 +37,7 @@ Two-thirds of trials that reach the first generated report convert to paid; the 
 
 ---
 
-<!-- @meta{layout=scene, class=gallery, footer=scene · imagery survey} -->
+<!-- @meta{scene, class=gallery, footer=scene · imagery survey} -->
 
 ## The rotor spins inside its fixed housing.
 
@@ -63,7 +63,7 @@ The poster freezes the hero frame; on screen the rotor turns and a bead traces i
 
 ---
 
-<!-- @meta{layout=video, class=companion, footer=video · imagery survey} -->
+<!-- @meta{video, class=companion, footer=video · imagery survey} -->
 
 ## The video card plays beside its context.
 
