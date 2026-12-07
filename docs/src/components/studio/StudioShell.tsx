@@ -82,6 +82,7 @@ import { type AgendaAxis, agendaLabel, agendaOptions, agendaValue, parseAgenda }
 import { estimateUsd } from './ai-cost';
 import { ALIGN_HORIZONTAL, ALIGN_VERTICAL, readAlign, writeAlign } from './align-catalog';
 import { AutoIcon, autoHeadLabel } from './auto-mark';
+import { bootPhonePane, type PhonePane, readPhonePane, readStartTop, START_TOP_FALLBACK, writePhonePane, writeStartTop } from './boot-pane';
 import { AUTO_VALUE, autoSelected, type CatalogGroup, CatalogSelect, catalogOptions, withAutoHead } from './CatalogSelect';
 import { CommandPalette } from './CommandPalette';
 import type { ComposeHandle, EmptyState, LayoutRequest, PaneRequest } from './ComposeView';
@@ -186,7 +187,7 @@ import { runFormatCode, type StudioCommand } from './studio-commands';
 import { commitSource, historyInput, isMacLike, LOAD, type SourceIntent, type StampedIntent, slideBoundary, timed, type UndoVerb, undoChord, undoOwner } from './studio-filo';
 import { deckOutputLang, languageLabel, resolveSupported } from './studio-language';
 import { chatPanel, crashReportPanel, DIAGRAMS_USED_KEY, drawerPanel, FOUNDRY_USED_KEY, lensesPanel, libraryPanel, liveCornerPanel, liveLobbyPanel, livePanel, livePillPanel, livePointersPanel, STUDIO_PANELS, sharePanel, slidePickerPanel, slideSettingsPanel, workspacePanel } from './studio-panels';
-import { type Checkpoint, checkpointMeta, createDeck, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckVaultSettled, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, FLUSH_EVENT, hasAnswerAfterConnect, hasStoredPosture, loadActiveDeck, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, onSourceWriteError, type Posture, relabelCheckpoint, resolveTitle, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, saveSourceSum, setDeckLabel, setDeckWebOrigins, shouldNudgeBackup, slideCountLabel, storedTitleFor, syncDerivedTitle, titleFromSource } from './studio-store';
+import { type Checkpoint, checkpointMeta, createDeck, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckVaultSettled, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, FLUSH_EVENT, hasAnswerAfterConnect, hasStoredPosture, loadActiveDeck, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, newDeckFromQuery, onSourceWriteError, type Posture, relabelCheckpoint, resolveTitle, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, saveSourceSum, setDeckLabel, setDeckWebOrigins, shouldNudgeBackup, slideCountLabel, storedTitleFor, syncDerivedTitle, titleFromSource } from './studio-store';
 import { CONTENT_SWITCH_TOKENS, CONTENT_SWITCHES, type ContentSwitch, type SwitchState, switchState } from './switch-controls';
 import { BUILTIN_PALETTES, ThemeMenuItems, themeSelectGroups } from './ThemePicker';
 import { deleteStudioTheme, listStudioThemes, type StudioTheme } from './theme-library';
@@ -1468,7 +1469,11 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			return DEFAULT_PALETTE;
 		}
 	});
-	const [mobilePane, setMobilePane] = React.useState<'edit' | 'preview'>('preview');
+	// The phone's pane, decided at the first render from the text the tab already holds (boot-pane.ts): an empty deck
+	// opens in Compose, a deck with slides in Preview. The pre-paint seed draws the same pane, so nothing flips.
+	// A reload of the same deck returns to the pane the author left (`readPhonePane`; the owner's answer "B").
+	const bootPaneRemembered = React.useRef(readPhonePane(deck.id));
+	const [mobilePane, setMobilePane] = React.useState<PhonePane>(() => bootPaneRemembered.current ?? bootPhonePane(deckLoaded(deck.id) ? source : null));
 	// The slide map: the thumbnail picker, in the slide strip in place of the pills (one picker at a
 	// time, at every width, so the map never takes width beside the slide). Off by default and
 	// remembered; read after hydration so the server and the client agree.
@@ -3357,6 +3362,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			const text = deckSourceFor(d);
 			setSource(text, LOAD);
 			goToChunk(0, { after: text });
+			// Opening a deck applies the phone's rule afresh (boot-pane.ts): an empty deck in Compose, one with slides in Preview.
+			setMobilePane(bootPhonePane(text));
 		}
 		setView('compose');
 	}
@@ -3449,6 +3456,15 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		// stops recognizing its own entry after a reload, with nothing failing at the moment
 		// of the mistake. Passing state through costs one expression and removes the trap.
 		window.history.replaceState(window.history.state, '', window.location.pathname + (qs ? `?${qs}` : '') + window.location.hash);
+		// The deck was made before the first render and the Studio booted on it (`newDeckFromQuery`), so only what `newDeck`
+		// does after making one is left: the list, the editor pane, the caret and the toast.
+		if (newDeckFromQuery()?.id === deckIdRef.current) {
+			setDecks(loadDeckList());
+			setMobilePane('edit');
+			focusNewDeckRef.current = true;
+			notify('New deck created.');
+			return;
+		}
 		newDeckRef.current();
 	}, []);
 	// Import a deck from an external `.md` file — seed a new persisted deck with its
@@ -3689,6 +3705,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				const text = deckSourceFor(next);
 				setSource(text, LOAD);
 				goToChunk(0, { after: text });
+				setMobilePane(bootPhonePane(text));
 			};
 			// A vault deck this tab has not read yet (the first moments after boot): show nothing until the shelf has it,
 			// so no keystroke lands on a placeholder that a later save would merge over the real deck (the checker's C2).
@@ -6088,15 +6105,21 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	}, [startGridShown]);
 	// A reload onto an empty deck opens it as `newDeck` does: the edit pane on a phone (the start grid lives there), and
 	// the caret in Compose's empty line. Decided once, for the deck the Studio boots on, when its text has loaded: a
-	// deck with slides boots on the slide you left instead (followups 3853-p2).
+	// deck with slides boots on the slide you left instead (followups 3853-p2). The pane is normally already right from
+	// the first render (`bootPhonePane`); this moves it only for a deck whose text arrived after that render, and never
+	// over a pane the author left this deck on (`readPhonePane`).
 	const bootDeckSettledRef = React.useRef(false);
 	React.useEffect(() => {
 		if (bootDeckSettledRef.current || !deckLoaded(deck.id)) return;
 		bootDeckSettledRef.current = true;
 		if (!deckEmpty) return;
-		setMobilePane('edit');
+		if (!bootPaneRemembered.current) setMobilePane('edit');
 		focusNewDeckRef.current = true;
 	}, [deck.id, deckEmpty]);
+	// The phone's pane for the deck on screen, for the next reload of it.
+	React.useEffect(() => {
+		if (mobile) writePhonePane(deck.id, mobilePane);
+	}, [mobile, deck.id, mobilePane]);
 	// A deck `newDeck` just made: the caret goes into Compose's empty line once Compose has the empty doc on screen
 	// (`composeEmpty.blank` is Compose's own report, so its view exists). Once per new deck.
 	const composeReportsBlank = composeEmpty?.blank === true;
@@ -6111,11 +6134,19 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const [startGridTop, setStartGridTop] = React.useState<number | null>(null);
 	React.useLayoutEffect(() => {
 		const pane = editPaneRef.current;
+		if (!startGridShown || !pane) return;
 		const edge = composeEmpty?.lineBottom;
-		if (!startGridShown || !pane || edge == null) return;
-		const top = Math.ceil(edge - pane.getBoundingClientRect().top);
+		const box = pane.getBoundingClientRect();
+		if (edge == null) {
+			// No line yet (Compose builds its view after the first paint): the place the grid had at this width, else the
+			// measured first-visit place for this breakpoint. Compose's line corrects it when it arrives.
+			setStartGridTop((t) => t ?? readStartTop(box.width) ?? START_TOP_FALLBACK[bp]);
+			return;
+		}
+		const top = Math.ceil(edge - box.top);
 		setStartGridTop((t) => (t === top ? t : top));
-	}, [startGridShown, composeEmpty?.lineBottom]);
+		writeStartTop(box.width, top, box.top + top);
+	}, [startGridShown, composeEmpty?.lineBottom, bp]);
 	// Opening makes the menu's slide current, which reaches `hereAt` a render later. Once it has, the menu closes the
 	// moment its slide stops being current any other way (an op, a pick, a key), so it never offers to act on a slide
 	// the author has left.
@@ -8032,10 +8063,10 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				</React.Suspense>
 			)}
 			{editMode === 'compose' ? (
-				<React.Suspense fallback={<ComposeSkeleton />}>
+				<React.Suspense fallback={<ComposeSkeleton blank={deckBlank} />}>
 				{/* Held on a phone until the first slide, exactly as the Editor below: ProseMirror is the largest
 				    piece of startup the first slide does not need, and Compose is now the default (2026-11-10). */}
-				{holdEditor ? <ComposeSkeleton /> : <ComposeView ref={composeRef} source={source} live={liveShared} onChange={onComposeChange} onHistory={runHistory} onCloseGroup={filoCloseGroup} resetKey={deck.id} className="flex-1" visible={mobile ? effPane === 'edit' : !(effectiveStop === 'read' || split.collapsed === 'a')} onTypingCollapse={mobile ? setChromeCollapsed : undefined} onOpenSlideSettings={openSlideSettings} slideHeadings={slideHeadings} slideBlocks={slideBlocks} slideFences={slideFences} onInsertBelow={openInsertAfter} onCursorSlide={onComposeCursorSlide} onCursorText={onComposeCursorText} focusAtMount={composeFocusAtMount} onSelectionChange={setHasSelection} paneCatalog={components} onOpenPanePicker={setPaneReq} onOpenLayoutMenu={setLayoutReq} onFind={openFind} onView={onEditorView} onOpenLibrary={(filter) => { if (filter) { setLibInitialFilter(filter); setLibFilterRequest((n) => n + 1); } revealCraftDock(); setLibraryOpen(true); }} pluginKinds={composePluginKinds} describeDelete={deleteName} emptyStart={stripEditable} onEmpty={setComposeEmpty} onRetire={(src, id) => (id === deckIdRef.current ? onComposeChange(src) : saveSourceGuarded(id, src))} />}
+				{holdEditor ? <ComposeSkeleton blank={deckBlank} /> : <ComposeView ref={composeRef} source={source} live={liveShared} onChange={onComposeChange} onHistory={runHistory} onCloseGroup={filoCloseGroup} resetKey={deck.id} className="flex-1" visible={mobile ? effPane === 'edit' : !(effectiveStop === 'read' || split.collapsed === 'a')} onTypingCollapse={mobile ? setChromeCollapsed : undefined} onOpenSlideSettings={openSlideSettings} slideHeadings={slideHeadings} slideBlocks={slideBlocks} slideFences={slideFences} onInsertBelow={openInsertAfter} onCursorSlide={onComposeCursorSlide} onCursorText={onComposeCursorText} focusAtMount={composeFocusAtMount} onSelectionChange={setHasSelection} paneCatalog={components} onOpenPanePicker={setPaneReq} onOpenLayoutMenu={setLayoutReq} onFind={openFind} onView={onEditorView} onOpenLibrary={(filter) => { if (filter) { setLibInitialFilter(filter); setLibFilterRequest((n) => n + 1); } revealCraftDock(); setLibraryOpen(true); }} pluginKinds={composePluginKinds} describeDelete={deleteName} emptyStart={stripEditable} onEmpty={setComposeEmpty} onRetire={(src, id) => (id === deckIdRef.current ? onComposeChange(src) : saveSourceGuarded(id, src))} />}
 				</React.Suspense>
 			) : (
 				<React.Suspense fallback={<EditorSkeleton />}>
@@ -8055,7 +8086,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					data-start-grid=""
 					hidden={!startGridShown}
 					// `hidden` alone loses to `flex` (display), which left the grid on screen over the typed text: the class does it.
-					className={cn('absolute inset-x-0 bottom-0 z-10 flex cursor-text flex-col items-center overflow-y-auto px-4 pt-[clamp(8px,4vh,48px)] pb-6', !startGridShown && 'hidden')}
+					// Unplaced (no line yet, no remembered place at this width), it keeps its box but is not drawn: drawn at a guess it
+					// sat over the line once the line came, then jumped under it (the owner's iPhone recording, 2026-12-07).
+					className={cn('absolute inset-x-0 bottom-0 z-10 flex cursor-text flex-col items-center overflow-y-auto px-4 pt-[clamp(8px,4vh,48px)] pb-6', !startGridShown && 'hidden', startGridTop == null && 'invisible')}
 					style={{ top: startGridTop ?? 56 }}
 					// THE CLICK PUTS THE CARET, AND A TOUCH RELEASE STANDS IN WHEN NO CLICK COMES. iOS Safari sometimes withholds
 					// the click of a tap that reached the grid: pointerdown, touchstart, pointerup and touchend arrived, then no
