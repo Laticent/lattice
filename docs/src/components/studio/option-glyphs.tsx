@@ -256,9 +256,15 @@ const GLYPHS = {
 		edge: chipOf(fill(AC, 'top', '100% 3px')),
 		glow: { swatch: { background: `${fill('var(--bg)', 'center', 'calc(100% - 5px) calc(100% - 5px)')}, ${AC}` } },
 	},
-	/** Card tag color: the component's own fill, a neutral pill, or bare text. */
+	/** Card tag color: the component's own fill (on list-steps, a categorical hue per step, so
+	 *  three hues), one accent fill on every tag, a neutral pill, or bare text. */
 	tagColor: {
-		color: chipOf(fill(AC, '2px 3px', '60% 32%')),
+		color: chipOf(
+			fill('var(--cat-1)', '2px 3px', '28% 32%'),
+			fill('var(--cat-2)', '50% 3px', '28% 32%'),
+			fill('var(--cat-3)', 'right 2px top 3px', '28% 32%'),
+		),
+		accent: chipOf(fill(AC, '2px 3px', '60% 32%')),
 		neutral: chipOf(fill('color-mix(in srgb, var(--text-heading) 40%, var(--bg))', '2px 3px', '60% 32%')),
 		bare: chipOf(fill(MUTED, '2px 5px', '60% 2px')),
 	},

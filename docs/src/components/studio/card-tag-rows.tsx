@@ -21,11 +21,11 @@ export const CARD_TAG_ROWS: readonly CardTagRow[] = [
 		axis: 'color',
 		label: 'Tag color',
 		desc: 'How card tags are filled.',
-		find: 'card tag label badge color plain bare none neutral',
+		find: 'card tag label badge color accent brand plain bare none neutral',
 		native: 'color',
 		help: (
 			<>
-				The label that names a card. <strong>Plain</strong> is a neutral pill; <strong>None</strong> is bare text. Written as <code>card-tag: neutral</code>.
+				The label that names a card. <strong>Accent</strong> fills every tag with the brand color; <strong>Neutral</strong> is a neutral pill; <strong>Bare text</strong> has no fill. Written as <code>card-tag: neutral</code>.
 			</>
 		),
 	},
@@ -49,7 +49,7 @@ export const CARD_TAG_ROWS: readonly CardTagRow[] = [
 		native: 'corner',
 		help: (
 			<>
-				A <strong>Notch</strong> straddles the card's top edge; a <strong>Band</strong> spans the card top; <strong>Inline</strong> sits above the text, as steps do. Written as <code>card-tag: band</code>.
+				A <strong>Notch</strong> straddles the card's top edge; a <strong>Band</strong> spans the card top; <strong>Inline</strong> sits above the text. Written as <code>card-tag: band</code>.
 			</>
 		),
 	},
@@ -69,6 +69,7 @@ export const CARD_TAG_ROWS: readonly CardTagRow[] = [
 
 const OPTION_LABEL: Record<string, string> = {
 	color: "Component's color",
+	accent: 'Accent',
 	neutral: 'Neutral',
 	bare: 'Bare text',
 	small: 'Small',

@@ -929,6 +929,12 @@ const PROBE = () => {
         out.push({
           page, cls, tag: el.tagName.toLowerCase() + pe,
           text: content.replace(/^"|"$/g, '').slice(0, 44), fs: +fs.toFixed(1), w,
+          // A counter's `content` is the same string on every item ("STEP " counter(…)), so the
+          // text cannot tell list-steps' STEP 01 from STEP 02. Since 2026-12-07 each step's tag
+          // wears its own categorical color, and runs that share a key but paint differently are
+          // dropped as ambiguous (tools/palette-sweep.js) — every step tag went unscored. The
+          // item's position among its siblings tells them apart; `runKey` reads it.
+          ...(/\bcounters?\(/.test(content) ? { nth: [...el.parentElement.children].indexOf(el) + 1 } : {}),
           fg: fgc.map(Math.round), bg: bg.map(Math.round),
           r: +ratio(fgc, bg).toFixed(2), need: AA,
           exempt: exemptInks.has(fgc.map(Math.round).join(',')),
