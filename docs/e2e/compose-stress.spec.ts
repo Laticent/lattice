@@ -345,7 +345,7 @@ test('@smoke a folded slide stays folded — and follows its slide — across a 
 	// The rail labels are 1-based, so "Slide 5" is index 4 — moving it earlier swaps it
 	// with index 3, the folded one. The fold must FOLLOW its slide to index 4, which is
 	// the whole point: this is matching on slide identity, not on a remembered index.
-	await page.getByRole('button', { name: 'Slide 5 — split-compare' }).click();
+	await page.getByRole('button', { name: 'Slide 5 — table' }).click();
 	await stripAction(page, 'move-before');
 
 	await expect.poll(() => collapsedIndices(page)).toEqual([4]);
