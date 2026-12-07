@@ -65,15 +65,18 @@ async function session(browser, md, mode) {
   });
   const t0 = Date.now();
   await page.goto(`${base}/playground/${mode === 'full' ? '' : '?styles=modules'}`, { waitUntil: 'domcontentloaded' });
-  const frameOf = () => page.frames().find((f) => f !== page.mainFrame() && f.url().startsWith('about:srcdoc'));
+  // The preview frame, by its id. The page also builds short-lived srcdoc frames of its own; under load one can be
+  // the first srcdoc frame when the gate looks, and then be removed mid-read ("Frame was detached"), leaving the gate
+  // with another document's sheet and no live slides.
+  const frameOf = async () => (await page.$('iframe#preview'))?.contentFrame() ?? null;
   // First slide in the frame, then the sheet stops changing (a second render pass lands late).
-  await page.waitForFunction(() => [...document.querySelectorAll('iframe')].some((f) => f.contentDocument?.querySelector('section')), null, { timeout: 60000 });
+  await page.waitForFunction(() => !!document.querySelector('iframe#preview')?.contentDocument?.querySelector('section'), null, { timeout: 60000 });
   const firstSlideMs = Date.now() - t0;
   let css = '';
   let same = 0;
   for (let i = 0; i < 80 && same < 5; i++) {
     await page.waitForTimeout(250);
-    const f = frameOf();
+    const f = await frameOf();
     const now = f ? await f.evaluate(() => document.getElementById('lattice-doc')?.textContent || '').catch(() => '') : '';
     same = now && now === css ? same + 1 : 0;
     css = now;
@@ -81,7 +84,7 @@ async function session(browser, md, mode) {
   // The LIVE frame: the slides it really holds, after the host's split, the web-image block and the runtime
   // have all run. The static comparison below cannot see anything those add; this can (the red team found three
   // breaks that way). Only the mounted slides, which are the same window in every session of one deck.
-  const frame = frameOf();
+  const frame = await frameOf();
   // Fingerprinted until two readings in a row agree. A reading taken while a web font is still arriving, or while
   // an animated scene moves, differs from the next one; the first stable pair is the page's settled state. (An
   // earlier version froze animations with an injected style tag; the injection forced a relayout at an unlucky moment
@@ -136,6 +139,11 @@ async function gateDeck(browser, deck) {
   const mod = await session(browser, md, 'modules');
   if (!full.css || !mod.css) {
     r.error = 'no sheet from the frame';
+    return r;
+  }
+  // A session that read no slides compared nothing; that is a failed read, never a pass.
+  if (![full, full2, mod].every((x) => x.keys.length)) {
+    r.error = 'no live slides read from the preview';
     return r;
   }
   const sum = (xs, k) => xs.reduce((a, x) => a + x[k], 0);
@@ -217,4 +225,6 @@ console.log(`sheet in the frame   whole ${kb(med(ok.map((r) => r.fullCssBytes)))
 console.log(`fetched, raw         whole ${kb(med(ok.map((r) => r.fullFetchRaw)))}, loader ${kb(med(ok.map((r) => r.modFetchRaw)))} in ${med(ok.map((r) => r.modRequests))} requests`);
 console.log(`fetched, gzipped     whole ${kb(med(ok.map((r) => r.fullFetchGz)))}, loader ${kb(med(ok.map((r) => r.modFetchGz)))}`);
 console.log(`first slide, cold    whole ${med(ok.map((r) => r.fullFirstSlideMs))} ms, loader ${med(ok.map((r) => r.modFirstSlideMs))} ms (median)`);
-process.exit(bad.length || ok.length === 0 ? 1 : 0);
+// A deck the engine cannot render is skipped; a session the gate could not read is a failure, never a pass.
+const unread = results.filter((r) => !r.ok && !String(r.error).startsWith('render:'));
+process.exit(bad.length || unread.length || ok.length === 0 ? 1 : 0);
