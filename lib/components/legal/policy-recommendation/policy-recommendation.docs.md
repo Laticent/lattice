@@ -10,7 +10,7 @@ Use to put ONE policy recommendation before lawmakers. The stance variant (`adop
 
 ## Agent contract
 
-**Capacity** ~3 items (over 3 overflows) — past that, list takeaway / split across slides. Past three reasons the panel reads as a memo, not a recommendation — move the evidence to a `list takeaway` slide written as a `1.` list and keep the recommendation slide to its strongest three.
+**Capacity** ~3 items (over 3 overflows) — past that, list takeaway / split across slides. Past three reasons the panel reads as a memo, not a recommendation — move the evidence to a `list takeaway` slide (or `list principles`, to number it) and keep the recommendation slide to its strongest three.
 
 **Density** aim ~20 words per item; past ~28 it reads as a wall of text — one reason + its cited evidence per row, ~18-20 words; the citation rides a nested inline-code chip.
 

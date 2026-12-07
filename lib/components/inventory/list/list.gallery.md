@@ -11,7 +11,7 @@ header: "Lattice · list"
 
 `Inventory · Stack · Prose`
 
-A list under a heading — plain pills, hairline takeaways (a `1.` list numbers them; a nested gloss line makes criteria), or display-weight principles.
+A list under a heading — plain pills, hairline takeaways (a nested gloss line makes criteria), or display-weight principles.
 
 ---
 

@@ -1,6 +1,6 @@
 # list
 
-> A list under a heading — plain pills, hairline takeaways (a `1.` list numbers them; a nested gloss line makes criteria), or display-weight principles.
+> A list under a heading — plain pills, hairline takeaways (a nested gloss line makes criteria), or display-weight principles.
 
 **Function** inventory · **Form** stack · **Substance** prose
 
@@ -40,7 +40,7 @@ Under a variant, a slot changes shape:
 ### Common mistakes
 
 - **Combining `lettered`/`roman`/`bullet` with `takeaway`, or adding `numbered` to number a `-` list, expecting the counter to change.** `lettered`/`roman`/`bullet` only compose with `principles` (they swap ITS counter format). `numbered` was retired from `list` in W2: only `principles` counts, so write `class=principles` to number the rows. `lattice lint` warns on each (`list-modifier-inert`).
-- **Picking `ol` or `ul` arbitrarily under the default/`takeaway` look, without regard to whether order matters.** In every register the list type is a real authoring signal: `1.` renders a leading number column implying sequence, and `-` doesn't (a dot under `principles`). Use `1.` only when the sequence is load-bearing.
+- **Writing `1.` to number a plain or `takeaway` list.** The marker never changes a list: `-` and `1.` render the same in every register. Only `principles` counts, for either marker, so write `class=principles` when the order is load-bearing.
 
 ## When to use
 

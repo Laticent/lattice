@@ -68,7 +68,7 @@
     "requirements"
   ],
   "searchTerms": ["bullets", "bullet points", "points", "items", "notes"],
-  "description": "A list under a heading — plain pills, hairline takeaways (a `1.` list numbers them; a nested gloss line makes criteria), or display-weight principles.",
+  "description": "A list under a heading — plain pills, hairline takeaways (a nested gloss line makes criteria), or display-weight principles.",
   "purpose": "Use when the items are genuinely a flat list of one-line points. The default renders accent-bordered pills; the `takeaway` variant renders hairline-ruled single-line takeaways (former tldr), and an item with a nested `- gloss` bullet stacks a bold lead over a muted gloss line (the former list-criteria); the `principles` variant renders display-weight statements with a large counter (former principles). The marker never changes the look: `-` and `1.` render the same in every register, and only `principles` counts. For richer per-item structure, prefer cards-grid, cards-stack, or list-tabular.",
   "variants": [
     "takeaway",
@@ -119,7 +119,7 @@
       "description": "List items. Keep each under ~12 words."
     },
     "gloss": {
-      "selector": "ul > li > ul > li",
+      "selector": ":is(ul, ol) > li > ul > li",
       "match": { "kind": "list", "depth": 2, "marker": "any" },
       "required": false,
       "description": "An optional support line under an item: a muted line in a pill, or the gloss under a takeaway lead. `-` or `1.` read the same here."
@@ -219,8 +219,8 @@
       "fix": "`lettered`/`roman`/`bullet` only compose with `principles` (they swap ITS counter format). `numbered` was retired from `list` in W2: only `principles` counts, so write `class=principles` to number the rows. `lattice lint` warns on each (`list-modifier-inert`)."
     },
     {
-      "mistake": "Picking `ol` or `ul` arbitrarily under the default/`takeaway` look, without regard to whether order matters.",
-      "fix": "In every register the list type is a real authoring signal: `1.` renders a leading number column implying sequence, and `-` doesn't (a dot under `principles`). Use `1.` only when the sequence is load-bearing."
+      "mistake": "Writing `1.` to number a plain or `takeaway` list.",
+      "fix": "The marker never changes a list: `-` and `1.` render the same in every register. Only `principles` counts, for either marker, so write `class=principles` when the order is load-bearing."
     }
   ],
   "variantDecisionRule": [
