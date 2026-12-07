@@ -6,7 +6,9 @@
  */
 
 export function pageFingerprint() {
-  const els = [...document.querySelectorAll('section, section *')];
+  // A playing Anima scene (`.scene-live`, docs/src/lib/anima/hydrate.ts) redraws its paths every frame, so two reads
+  // never agree; its poster's styles are compared by the static pass. Left out here and in `pageKeys`, in step.
+  const els = [...document.querySelectorAll('section, section *')].filter((el) => !el.closest('.scene-live'));
   // Custom properties are left out of the hash on purpose: a token declared in a module the document
   // never uses is inert unless a rule reads it, and a rule that reads it shows up in the ordinary
   // properties. Reported separately (`tokens`) because script that reads tokens at run time (charts,
@@ -14,7 +16,10 @@ export function pageFingerprint() {
   const props = (cs) => {
     let s = '';
     for (let i = 0; i < cs.length; i++) if (!cs[i].startsWith('--')) s += `${cs[i]}:${cs.getPropertyValue(cs[i])};`;
-    return s;
+    // A Mermaid diagram's ids come from a page-wide counter (`lattice-mmd-N`, mermaid.bake.js), and the Playground
+    // draws a diagram once or twice depending on timing, so the same drawing reads `url(#lattice-mmd-1…)` on one load
+    // and `url(#lattice-mmd-5…)` on another. The number is not style.
+    return s.replace(/lattice-mmd-\d+/g, 'lattice-mmd-N');
   };
   const h = (s) => {
     let x = 2166136261;
@@ -43,7 +48,7 @@ export function pageKeys() {
     const same = [...sec.querySelectorAll(kind === 'flowchart' ? '.flowchart-figure' : '.state-chart-figure')];
     return `slide ${slides.indexOf(sec) + 1} ${kind} ${same.indexOf(fig) + 1}`;
   };
-  return [...document.querySelectorAll('section, section *')].map((el) => {
+  return [...document.querySelectorAll('section, section *')].filter((el) => !el.closest('.scene-live')).map((el) => {
     const sec = top(el);
     const n = slides.indexOf(sec) + 1;
     const steps = [];

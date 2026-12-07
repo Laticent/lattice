@@ -84,12 +84,18 @@ describe('compareLive: the loader gate matches live elements by key', async () =
 describe('loader gate: keys and hashes describe the same elements', () => {
   // `pageKeys` runs in the page; jsdom stands in for it. A literal section nested in a slide (the engine allows one)
   // used to be listed twice by the keys and once by the hashes, so every key after it read another element's hash.
-  const { JSDOM } = require('jsdom');
+  const { JSDOM, VirtualConsole } = require('jsdom');
+  // jsdom has no pseudo-element styles and says so on every read; the base element's styles are what these tests use.
+  const pageOf = (html) => new JSDOM(html, { runScripts: 'outside-only', virtualConsole: new VirtualConsole() }).window;
   const keysOf = async (html) => {
-    const { pageKeys } = await import('../../../tools/style-gate-lib.mjs');
-    const w = new JSDOM(html, { runScripts: 'outside-only' }).window;
+    const { pageKeys, pageFingerprint } = await import('../../../tools/style-gate-lib.mjs');
+    const w = pageOf(html);
     const keys = JSON.parse(w.eval(`JSON.stringify((${pageKeys})())`));
-    return { keys, hashed: w.document.querySelectorAll('section, section *').length };
+    return { keys, hashed: w.eval(`(${pageFingerprint})()`).length };
+  };
+  const hashesOf = async (html) => {
+    const { pageFingerprint } = await import('../../../tools/style-gate-lib.mjs');
+    return JSON.parse(pageOf(html).eval(`JSON.stringify((${pageFingerprint})())`));
   };
 
   it('a nested section: one key per hashed element, and slides numbered by the top-level sections', async () => {
@@ -97,6 +103,22 @@ describe('loader gate: keys and hashes describe the same elements', () => {
     assert.equal(keys.length, hashed);
     assert.deepEqual(keys.map((x) => x.k), ['s1/', 's1/p:1', 's1/section:1', 's1/section:1/p:1', 's2/', 's2/p:1']);
     assert.deepEqual([...new Set(keys.map((x) => x.g))], ['slide 1', 'slide 2']);
+  });
+
+  it('a Mermaid id number is not style: the same drawing under another id offset hashes the same', async () => {
+    // The Playground draws a diagram once or twice depending on timing, so its ids run 1-4 on one load, 5-8 on another.
+    const at = (n, fill = `url(#lattice-mmd-${n}-grad)`) => `<section><svg id="lattice-mmd-${n}"><path style="fill:${fill}"></path></svg></section>`;
+    assert.deepEqual(await hashesOf(at(1)), await hashesOf(at(5)));
+    assert.notDeepEqual(await hashesOf(at(1)), await hashesOf(at(1, 'red')), 'a real style change still reads');
+  });
+
+  it('a playing Anima scene is left out of keys and hashes alike, so its frames never read as differences', async () => {
+    const scene = (d) => `<section><figure class="anima-live"><div class="scene-live"><svg><path style="fill:red" d="${d}"></path></svg></div><svg class="poster"></svg></figure></section>`;
+    const { keys, hashed } = await keysOf(scene('M0 0L1 1'));
+    assert.equal(keys.length, hashed);
+    assert.deepEqual(keys.map((x) => x.k), ['s1/', 's1/figure:1', 's1/figure:1/svg:1']);
+    const other = await keysOf('<section><figure class="anima-live"><div class="scene-live"><svg><path></path><path></path></svg></div><svg class="poster"></svg></figure></section>');
+    assert.deepEqual(other.keys, keys, 'a frame with more paths lists the same keys');
   });
 
   it('keys out of step with hashes are reported as a failure, never compared', async () => {
