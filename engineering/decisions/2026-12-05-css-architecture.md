@@ -500,8 +500,10 @@ that carries the mark contract (`data-hue`, `data-encodes`, `data-paint`) with `
 `:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="N"] { fill: var(--div-N) }`.
 
 **The move, per kind.**
-1. **The kernels are unchanged.** The wedge keeps its inline gradient and the bar its `fill` attribute; both paint
-   where no stylesheet runs (the standalone SVG). The placing rule's fallback is the mark's category hue
+1. **The kernel writes paint as an attribute, never an inline style.** The wedge's `style="fill:url(#g)"` becomes
+   `fill="url(#g)"`, the form the bar already used: any stylesheet rule outranks a presentation attribute, while an
+   inline style outranks every rule but `!important`, which is what forced the finish sheet's force. The attribute
+   still paints where no stylesheet runs (the standalone SVG). The placing rule's fallback is the mark's category hue
    (`--mark-hue`, the slot table in `chart-family.styles.css`), the color each kernel's one-stop gradient paints.
 2. **One placing rule per property, in the member sheet,** reading the finish's slot values with the member's own
    paint as the fallback: `fill: light-dark(var(--finish-mark-light-fill, var(--mark-hue)),
@@ -529,8 +531,8 @@ custom properties a slice adds or renames out of the comparison (§5).
 
 **The adversarial trio's review (2026-12-07), and what S4 still owes.** The first cut put `url(#…)` inside
 `light-dark()` as the fallback; `light-dark()` accepts only colors, so with no finish class a wedge or bar painted
-black (red team, reproduced by stripping the finish classes). Fixed: the fallback is `--mark-hue`, the kernels are
-untouched, and with every finish class stripped main and the branch differ by 699 of 26.7 million pixels on the
+black (red team, reproduced by stripping the finish classes). Fixed: the fallback is `--mark-hue`, the kernels write no
+custom property, and with every finish class stripped main and the branch differ by 699 of 26.7 million pixels on the
 data-viz gallery, at mark edges, with no black mark. `css-gate` prints the properties it skipped. Before S4 is carded:
 
 - **Finish the bar** (inversion): the diverging bar still takes 45 `!important` from the RAMP rules; S4 moves it too,
