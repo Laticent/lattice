@@ -84,8 +84,22 @@
        everything).
      A free-text answer to a question can stop too. A new `merge #N` after a stop approves again.
      The gate refuses a merge the owner stopped, but a PR already armed merges without asking it, so
-     the command center disarms what a stop covers in the same turn:
-     `gh api -X DELETE repos/<owner>/<repo>/pulls/<N>/ccr/auto_merge`, which the gate lets through.
+     the command center runs `node tools/stop-merges.mjs <N…>` in the same turn (owner, 2026-12-06,
+     Workflow 1.0). It asks GitHub to take a queued PR out of the queue with `dequeuePullRequest`, turns
+     auto-merge off, and converts the PR to a draft as a backup (owner, 2026-12-07, option A on #3868).
+     GitHub clears `auto_merge` once it queues a PR, so a bare disarm missed every PR waiting behind the
+     build slots (red team, 2026-12-06), and a draft alone does not dequeue: the live test drafted #3899
+     7 s after it was queued, and the queue landed it 23 min later. The dequeue is GraphQL, which cloud
+     sessions cannot reach, so there the tool hands it to the Stop merges workflow
+     (`.github/workflows/stop-merges.yml`); the PR stays queued until that run ends. Proven live on
+     #3931 (2026-12-07, run 47744952894): the workflow's token dequeued a PR whose queue build had
+     started, 9 s after the stop was asked for, and the PR queued ahead of it kept its build. The
+     cloud-session hand-off (`workflow_dispatch`) runs only once the workflow is on main: UNVERIFIED
+     until its first stop. If a PR still lands, `revert #N` undoes it. On the owner's
+     next merge word, the command center runs `npm run pr:ready -- <N>` for each PR the stop drafted that
+     the word covers. A stop does not pause the nightly golden bless (owner, 2026-12-06, on #3867: "No,
+     keep it running"), nor the bot PRs that arm themselves (the backlog mirror, the release PR): stop
+     those by number.
      A stop reaches only the session it is typed in; a merge that already landed is undone only by a
      revert.
 
@@ -143,6 +157,12 @@
   hourly: on every open PR whose head already has a green `ci`, it re-runs the failed ci.yml runs that
   built nothing, and they pass (owner, 2026-12-05, #3810: "automated and doesn't involve me"). A real
   failure is never touched (`tools/ci-stale-sweep.mjs`).
+- **arm-batch checks before and after it arms.** Before, it re-reads each head and when it was pushed
+  (the later of its first check suite and the PR's last force-push): a head that moved, or one pushed
+  in the two minutes before the run (after the gate may have checked the owner's word on the head
+  before it), is not armed. After, a head that moved is disarmed, and drafted when it is already
+  queued. Either way it is reported, so the command center asks about that head (red team,
+  2026-12-06: disarm-on-push acts only on a PR already armed when the push lands).
 - **A push disarms.** A new push to an armed PR turns GitHub's auto-merge off
   (`.github/workflows/disarm-on-push.yml`), so the PR merges again only after the owner's word on
   the new head.
@@ -345,10 +365,11 @@ it passes, that exact tree becomes `main`.
   branch locked, so the fix could not be pushed, and it merged the old head anyway
   (#3409 restores it). Its session reported disabling auto-merge too (#3409), but
   GitHub's event log for #3386 records no auto-merge or dequeue event before the merge,
-  so whether that took effect is unknown. **Disabling auto-merge and removing the PR
-  from the queue are both UNVERIFIED** as ways to stop an in-flight run. Until one is
-  tested, stop a PR BEFORE it is queued; once queued, plan for it to land and prepare
-  the follow-up fix.
+  so whether that took effect is unknown. #3899 confirmed it on 2026-12-07: drafted
+  7 s after it was queued, it landed 23 min later. **Removing the PR from the queue
+  does stop an in-flight run**: on 2026-12-07 `dequeuePullRequest` took #3931 out while
+  its merge group was building, and its queue branch was deleted (run 47744952894).
+  Stop a queued PR with `node tools/stop-merges.mjs <N>`, never with a draft.
 - **Direct merges are refused.** `merge_pull_request` returns 405 "Changes must be
   made through the merge queue". After the owner's typed approval and the head
   check, arm the queue with `node tools/arm-batch.mjs <N…> --arm` (squash) instead.
