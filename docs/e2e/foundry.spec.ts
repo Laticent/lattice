@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { expect, gotoStudio, test } from './studio-fixture';
+import { expect, gotoStudio, setCodeEditorContent, test } from './studio-fixture';
 
 // Foundry — the Theme / Component studio. Deterministic surfaces: the derived
 // contract + palette audit recompute from the theme colors, the light/dark specimen
@@ -144,7 +144,8 @@ test('a hand-edited theme survives save → reopen, byte-identical apart from th
 	await page.getByRole('button', { name: 'CSS', exact: true }).click();
 	const cssBox = page.locator('.cm-content[aria-label="Theme CSS"]');
 	await expect(cssBox).toBeVisible();
-	await cssBox.fill(edited);
+	await cssBox.click();
+	await setCodeEditorContent(page, 'Theme CSS', edited);
 	await expect(page.getByText('Hand-edited')).toBeVisible();
 
 	// 3. Save the record, leave, and come back in through the Library — the only
@@ -192,7 +193,8 @@ test('CSS that reaches off the device is paused out of the preview, with a reaso
 	await expect(cssBox).toBeVisible();
 	await expect(page.getByText('Gate clean')).toBeVisible();
 
-	await cssBox.fill(`${clean}\n:root { --leak: url(https://evil.example/?beacon); }\n`);
+	await cssBox.click();
+	await setCodeEditorContent(page, 'Theme CSS', `${clean}\n:root { --leak: url(https://evil.example/?beacon); }\n`);
 	await expect(paused(page)).toBeVisible();
 	await expect(page.getByText(/fetches a remote resource/)).toBeVisible();
 
@@ -217,7 +219,8 @@ test('CSS that reaches off the device is paused out of the preview, with a reaso
 
 	// …and it is recoverable. A gate you cannot get out of is one authors learn to
 	// route around.
-	await cssBox.fill(clean);
+	await cssBox.click();
+	await setCodeEditorContent(page, 'Theme CSS', clean);
 	await expect(paused(page)).toHaveCount(0);
 	await expect(page.getByText('Gate clean')).toBeVisible();
 });
@@ -233,12 +236,14 @@ test('a comment that spells url( pauses the preview and names its line; rewordin
 	await expect(page.getByText('Gate clean')).toBeVisible();
 
 	const line = clean.split('\n').length + 1;
-	await cssBox.fill(`${clean}\n/* see url( for the old icon */\n`);
+	await cssBox.click();
+	await setCodeEditorContent(page, 'Theme CSS', `${clean}\n/* see url( for the old icon */\n`);
 	await expect(paused(page)).toBeVisible();
 	await expect(page.getByText(/this line spells `url\(` where CSS does not read one/)).toBeVisible();
 	await expect(page.getByText(`L${line}`, { exact: true })).toBeVisible();
 
-	await cssBox.fill(`${clean}\n/* see the old icon */\n`);
+	await cssBox.click();
+	await setCodeEditorContent(page, 'Theme CSS', `${clean}\n/* see the old icon */\n`);
 	await expect(paused(page)).toHaveCount(0);
 	await expect(page.getByText('Gate clean')).toBeVisible();
 });
@@ -253,12 +258,14 @@ test('a component draft whose comment spells url( is held from Save, names its l
 	const save = page.getByRole('button', { name: 'Save', exact: true });
 	const body = `section.${name} {\n  color: var(--text-body);\n}\n`;
 
-	await cssBox.fill(`${body}/* see url( for the old icon */\n`);
+	await cssBox.click();
+	await setCodeEditorContent(page, 'Component CSS', `${body}/* see url( for the old icon */\n`);
 	await expect(page.getByText('css-count:4', { exact: true })).toBeVisible();
 	await expect(page.getByText(/this line spells `url\(` where CSS does not read one/)).toBeVisible();
 	await expect(save).toBeDisabled();
 
-	await cssBox.fill(`${body}/* see the old icon */\n`);
+	await cssBox.click();
+	await setCodeEditorContent(page, 'Component CSS', `${body}/* see the old icon */\n`);
 	await expect(page.getByText('css-count:4', { exact: true })).toHaveCount(0);
 	await expect(page.getByText(/Palette-blind and scoped|ready to save/)).toBeVisible();
 	await expect(save).toBeEnabled();
@@ -320,14 +327,16 @@ test('@smoke an edit over a saved theme is recoverable — the earlier version r
 	await page.getByRole('button', { name: 'CSS', exact: true }).click();
 	const cssBox = page.locator('.cm-content[aria-label="Theme CSS"]');
 	await expect(cssBox).toBeVisible();
-	await cssBox.fill(versionA);
+	await cssBox.click();
+	await setCodeEditorContent(page, 'Theme CSS', versionA);
 	await saveAsset(page);
 	expect(await exportedCss(page)).toEqual(versionA);
 
 	// 2. Edit over it and save again. The Save is now id-pinned (the first save set
 	//    the editing id), so THIS is the overwrite that has to be recoverable.
 	const versionB = `${generated.replace(/--accent:\s*[^;]+;/, '--accent: #b3261e;')}\n/* version B */\n`;
-	await cssBox.fill(versionB);
+	await cssBox.click();
+	await setCodeEditorContent(page, 'Theme CSS', versionB);
 	await saveAsset(page);
 	expect(await exportedCss(page)).toEqual(versionB);
 
@@ -370,9 +379,11 @@ test('@smoke restoring checkpoints the current version, so a mis-clicked restore
 	await page.getByRole('button', { name: 'CSS', exact: true }).click();
 	const cssBox = page.locator('.cm-content[aria-label="Theme CSS"]');
 	await expect(cssBox).toBeVisible();
-	await cssBox.fill(versionA);
+	await cssBox.click();
+	await setCodeEditorContent(page, 'Theme CSS', versionA);
 	await saveAsset(page);
-	await cssBox.fill(versionB);
+	await cssBox.click();
+	await setCodeEditorContent(page, 'Theme CSS', versionB);
 	await saveAsset(page);
 
 	await page.getByRole('button', { name: 'Back to Compose' }).click();

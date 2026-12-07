@@ -1079,7 +1079,7 @@ export async function typeInEditor(page: Page, text: string): Promise<void> {
  * character (1,695 of 1,696), with no transaction between the two keys. Meta+A, which is
  * CodeMirror's select-all there, went 0 of 80. Reading the state selection is engine-agnostic.
  */
-async function selectAllInEditor(page: Page): Promise<void> {
+async function selectAllInEditor(page: Page, label = 'Deck source'): Promise<void> {
 	// Read the probe off the DECK SOURCE editor specifically, never a bare `.cm-content`.
 	// An unscoped query answers with whichever CodeMirror sits first in the DOM — the Studio
 	// mounts several (`CodeField`'s "Theme CSS", "Component skeleton", "Manifest JSON") — and
@@ -1093,8 +1093,8 @@ async function selectAllInEditor(page: Page): Promise<void> {
 	// through `selectionStart`/`selectionEnd`; `window.getSelection()` does not see it on every
 	// engine.
 	const probe = () =>
-		page.evaluate(() => {
-			const el = document.querySelector('[aria-label="Deck source"]');
+		page.evaluate((label) => {
+			const el = document.querySelector(`[aria-label="${label}"]`);
 			if (!el) return null;
 			if (el instanceof HTMLTextAreaElement) {
 				return { from: el.selectionStart, to: el.selectionEnd, len: el.value.length };
@@ -1105,11 +1105,11 @@ async function selectAllInEditor(page: Page): Promise<void> {
 			if (!view) return null;
 			const { from, to } = view.state.selection.main;
 			return { from, to, len: view.state.doc.length };
-		});
+		}, label);
 	for (const combo of ['ControlOrMeta+a', 'Meta+a']) {
 		await page.keyboard.press(combo);
 		const seen = await probe();
-		if (!seen) throw new Error('setEditorContent: no element labelled `Deck source` (or no editor view behind it) — the editor is not on this page');
+		if (!seen) throw new Error(`setEditorContent: no element labelled \`${label}\` (or no editor view behind it) — the editor is not on this page`);
 		// The whole document, from 0 to its length. An ALREADY-EMPTY document is 0..0 and passes
 		// too, which is right: it is gated on having actually FOUND the editor.
 		if (seen.from === 0 && seen.to === seen.len) return;
@@ -1180,7 +1180,22 @@ export async function openSlideLook(page: Page): Promise<void> {
  */
 export async function setEditorContent(page: Page, text: string): Promise<void> {
 	await focusEditor(page);
-	await selectAllInEditor(page);
+	await setCodeEditorContent(page, 'Deck source', text);
+}
+
+/**
+ * Replace the whole document of any CodeMirror editor, found by its accessible name, with `text`, the way the deck
+ * editor's `setEditorContent` does, and prove it. The editor must have focus already (click it first).
+ *
+ * NOT `locator.fill()`. On a contenteditable, Playwright's `fill` puts a select-all in the DOM ONLY, then inserts in a
+ * second protocol call; CodeMirror's own selection follows the DOM asynchronously. Under load the insert can reach
+ * CodeMirror at its caret instead of over the selection, and the field keeps its old text beside the new: foundry.spec
+ * saved a theme that was the hand edit followed by the whole generated stylesheet (1 of 4 on a loaded 4-core box). Here
+ * the select-all is CodeMirror's command, checked on its STATE selection (`selectAllInEditor`), and the document is
+ * fingerprinted before the helper returns, so a wrong document fails here and not three steps later.
+ */
+export async function setCodeEditorContent(page: Page, label: string, text: string): Promise<void> {
+	await selectAllInEditor(page, label);
 	// THE iOS KEY PATH. CodeMirror reads the user agent, and on an iPhone or iPad (`browser.ios`) it does not run Delete,
 	// Backspace or Enter at keydown: it lets the browser edit the DOM natively, then reconciles, and 250 ms later sends the
 	// key itself if it saw no change (@codemirror/view `InputState.keydown`, `PendingKeys`, `flushIOSKey`). Playwright's
@@ -1194,12 +1209,12 @@ export async function setEditorContent(page: Page, text: string): Promise<void> 
 	if (iosKeyPath) {
 		await page.keyboard.insertText(text || ' ');
 		if (!text) {
-			await expect.poll(() => deckEditorLength(page), { message: 'setEditorContent: the space did not replace the selection' }).toBe(1);
+			await expect.poll(() => editorLength(page, label), { message: 'setEditorContent: the space did not replace the selection' }).toBe(1);
 			await page.keyboard.press('Backspace');
-			await expect.poll(() => deckEditorLength(page), { message: 'setEditorContent: the Backspace left the space behind' }).toBe(0);
+			await expect.poll(() => editorLength(page, label), { message: 'setEditorContent: the Backspace left the space behind' }).toBe(0);
 		}
 		await expect
-			.poll(() => deckEditorFingerprint(page), { message: 'setEditorContent: the editor does not hold exactly the deck it was given' })
+			.poll(() => editorFingerprint(page, label), { message: `setEditorContent: the ${label} editor does not hold exactly the text it was given` })
 			.toEqual(fingerprint(text));
 		return;
 	}
@@ -1210,7 +1225,7 @@ export async function setEditorContent(page: Page, text: string): Promise<void> 
 	// 4 workers: the welcome deck's first 13 lines, then the test deck, then the rest of the welcome
 	// deck). Wait for the signal that matters, an empty document, before inserting.
 	await expect
-		.poll(() => deckEditorLength(page), { message: 'setEditorContent: the Delete after select-all left text behind (a late write collapsed the selection)' })
+		.poll(() => editorLength(page, label), { message: 'setEditorContent: the Delete after select-all left text behind (a late write collapsed the selection)' })
 		.toBe(0);
 	// Nothing to insert for an empty deck: Firefox's driver rejects an empty `insertText` (NS_ERROR_FAILURE).
 	if (text) await page.keyboard.insertText(text);
@@ -1221,7 +1236,7 @@ export async function setEditorContent(page: Page, text: string): Promise<void> 
 	// CI load outlasted the poll (export-photo-size.spec.ts, studio-smoke on #3161). The Studio's own
 	// freeze on a deck that heavy was fixed at its cause in #3153, so every deck uses the 15 s default.
 	await expect
-		.poll(() => deckEditorFingerprint(page), { message: 'setEditorContent: the editor does not hold exactly the deck it was given' })
+		.poll(() => editorFingerprint(page, label), { message: `setEditorContent: the ${label} editor does not hold exactly the text it was given` })
 		.toEqual(fingerprint(text));
 }
 
@@ -1254,21 +1269,31 @@ export function fingerprint(raw: string): { length: number; hash: number } {
 /** The editor document's raw length, line breaks included: the empty check before an insert must not pass
  *  with blank lines left behind, because a deck typed below them loses its front matter. */
 export function deckEditorLength(page: Page): Promise<number | null> {
-	return page.evaluate(() => {
-		const el = document.querySelector('[aria-label="Deck source"]');
+	return editorLength(page, 'Deck source');
+}
+
+/** `deckEditorLength` for any CodeMirror editor, by its accessible name. */
+export function editorLength(page: Page, label: string): Promise<number | null> {
+	return page.evaluate((label) => {
+		const el = document.querySelector(`[aria-label="${label}"]`);
 		if (!el) return null;
 		if (el instanceof HTMLTextAreaElement) return el.value.length;
 		// biome-ignore lint/suspicious/noExplicitAny: reaching CodeMirror through its DOM handle (as demo-mobile.spec.ts does).
 		const handle = el as any;
 		const view = handle.cmTile?.root?.view ?? handle.cmView?.rootView?.view ?? null;
 		return view ? view.state.doc.length : null;
-	});
+	}, label);
 }
 
 /** The editor document's `fingerprint`, computed in the page so only two numbers cross the protocol. */
 export function deckEditorFingerprint(page: Page): Promise<{ length: number; hash: number } | null> {
-	return page.evaluate(([drop, breaks]) => {
-		const el = document.querySelector('[aria-label="Deck source"]');
+	return editorFingerprint(page, 'Deck source');
+}
+
+/** `deckEditorFingerprint` for any CodeMirror editor, by its accessible name. */
+export function editorFingerprint(page: Page, label: string): Promise<{ length: number; hash: number } | null> {
+	return page.evaluate(([drop, breaks, label]) => {
+		const el = document.querySelector(`[aria-label="${label}"]`);
 		if (!el) return null;
 		let text: string | null = null;
 		if (el instanceof HTMLTextAreaElement) text = el.value;
@@ -1283,7 +1308,7 @@ export function deckEditorFingerprint(page: Page): Promise<{ length: number; has
 		let h = 0x811c9dc5;
 		for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
 		return { length: text.length, hash: h >>> 0 };
-	}, [EDITOR_DROP.source, EDITOR_BREAKS.source]);
+	}, [EDITOR_DROP.source, EDITOR_BREAKS.source, label]);
 }
 
 /**
