@@ -1037,7 +1037,8 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   `gh-readonly-queue/main/pr-<N>-<base-sha>` branch per entry the queue has started (building, or built and waiting to
   merge). An armed PR with a green `ci` and no such branch has not started yet. Its merge shows up as a squash commit on `main` naming `(#N)`.
 - **Do not:** disable and re-arm auto-merge over a `null`, merge directly to "make sure" (that skips the queue's
-  re-test), or ask the owner to re-confirm a merge they already typed.
+  re-test), or ask the owner to re-confirm a merge they already typed. Do not convert a queued PR to a draft to
+  stop it either: the queue still lands it. #3899 was drafted 7 s after it was queued on 2026-12-07 and landed 23 min later.
 
 ## A session started with `create_session` sits idle and never gets its brief
 
