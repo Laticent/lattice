@@ -2400,7 +2400,10 @@ function notesRowButtons(view: EditorView, getPos: () => number | undefined, mis
 		const b = document.createElement('button');
 		b.type = 'button';
 		b.className = 'cs-notes-add-btn';
-		b.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${KIND_GLYPH[kind]}</svg><span>+ ${KIND_LABEL[kind]}</span>`;
+		b.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${KIND_GLYPH[kind]}</svg>`;
+		// The word is drawn from an attribute, not written as text: the row sits inside the slide's content, and text there would read as the slide's
+		// own words to anything that reads them (a copy of the slide's text, a test that the slide is empty: studio-smoke on #3965).
+		b.dataset.label = `+ ${KIND_LABEL[kind]}`;
 		b.setAttribute('aria-label', ADD_NAME[kind]);
 		b.title = NOTE_HINT[kind];
 		b.addEventListener('mousedown', (e) => e.preventDefault());
@@ -4189,6 +4192,7 @@ function ComposeStyles() {
 			/* Display contents, so each adder flows and wraps beside the note chips one by one, rather than the four wrapping as one block. */
 			.cs-host .cs-notes-add{display:contents;user-select:none}
 			.cs-host .cs-notes-add > .cs-notes-add-btn{opacity:.6}
+			.cs-host .cs-notes-add-btn::after{content:attr(data-label)}
 			.cs-host .cs-slide-active .cs-notes-add > .cs-notes-add-btn,.cs-host .cs-notes-add > .cs-notes-add-btn:hover,.cs-host .cs-notes-add > .cs-notes-add-btn:focus-visible{opacity:1}
 			.cs-host .cs-collapsed .cs-notes-add{display:none}
 			/* KIND, not decoration: a note reaches a reader (the presenter, the voice, a screen reader, the

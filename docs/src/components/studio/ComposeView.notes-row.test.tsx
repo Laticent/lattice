@@ -28,7 +28,7 @@ describe('ComposeView — the notes row', () => {
 		render(<ComposeView source={DECK} onChange={() => {}} />);
 		const view = liveView;
 		if (!view) throw new Error('no live ProseMirror view');
-		expect(adders(view, 0).map((b) => b.textContent)).toEqual(['+ say', '+ handout', '+ alt']);
+		expect(adders(view, 0).map((b) => (b as HTMLElement).dataset.label)).toEqual(['+ say', '+ handout', '+ alt']);
 		expect(adders(view, 1).map((b) => b.getAttribute('aria-label'))).toEqual(['Add a say note', 'Add a handout note', 'Add an alt note', 'Add a speaker note']);
 
 		(adders(view, 1)[0] as HTMLButtonElement).click();
@@ -36,6 +36,6 @@ describe('ComposeView — the notes row', () => {
 		const last = two.child(two.childCount - 1);
 		expect(last.type.name).toBe('comment');
 		expect(last.attrs.text).toBe('<!-- @say{} -->');
-		expect(adders(view, 1).map((b) => b.textContent)).toEqual(['+ handout', '+ alt', '+ note']);
+		expect(adders(view, 1).map((b) => (b as HTMLElement).dataset.label)).toEqual(['+ handout', '+ alt', '+ note']);
 	});
 });

@@ -8,12 +8,14 @@ import { expect, test } from './studio-fixture';
 
 const DECK = '## One\n\nBody one.\n\n<!-- @note{old note} -->\n\n---\n\n## Two\n\n- alpha\n- beta\n';
 const slide = (page: import('@playwright/test').Page, i: number) => page.locator('#studio-pane-editor .cs-slide').nth(i);
+/** The adders' words, drawn from their `data-label` (they are not the slide's text). */
+const adders = (page: import('@playwright/test').Page, i: number) => () => slide(page, i).locator('.cs-notes-add-btn').evaluateAll((bs) => bs.map((b) => (b as HTMLElement).dataset.label));
 
 test('@crosswidth @webkit-phone @gecko @webkit-tablet every slide offers the notes it lacks, and one click writes one', async ({ page }) => {
 	await openDeckInCompose(page, DECK);
 	// Slide one has a note, so it offers the other three; slide two offers all four, in one order.
-	await expect(slide(page, 0).locator('.cs-notes-add-btn')).toHaveText(['+ say', '+ handout', '+ alt']);
-	await expect(slide(page, 1).locator('.cs-notes-add-btn')).toHaveText(['+ say', '+ handout', '+ alt', '+ note']);
+	await expect.poll(adders(page, 0)).toEqual(['+ say', '+ handout', '+ alt']);
+	await expect.poll(adders(page, 1)).toEqual(['+ say', '+ handout', '+ alt', '+ note']);
 
 	await slide(page, 1).getByRole('button', { name: 'Add a say note' }).click();
 	const field = page.getByRole('textbox', { name: 'say text' });
@@ -21,8 +23,10 @@ test('@crosswidth @webkit-phone @gecko @webkit-tablet every slide offers the not
 	await field.pressSequentially('Walk them through it.');
 	await slide(page, 1).locator('li').first().click();
 	await expect.poll(() => savedDeck(page)).toBe(`${DECK}\n<!-- @say{Walk them through it.} -->\n`);
+	// The row is chrome, not the slide's words: the slide's text holds none of it.
+	expect(await slide(page, 1).locator('.cs-slide-content').innerText()).not.toContain('+ ');
 	// The new note is a chip now, and its adder is gone.
-	await expect(slide(page, 1).locator('.cs-notes-add-btn')).toHaveText(['+ handout', '+ alt', '+ note']);
+	await expect.poll(adders(page, 1)).toEqual(['+ handout', '+ alt', '+ note']);
 	await expect(slide(page, 1).locator('.cs-comment', { hasText: 'say' })).toHaveCount(1);
 });
 
