@@ -7,7 +7,8 @@ only build when a task in the plan is completed"). `ci.yml` builds a PR on `open
 not a draft, on `ready_for_review`, and once per `ci:run` label; the run removes the label as it
 starts, so each label buys one build. So:
 
-- **Push at checkpoints freely.** A push builds nothing, ready or draft.
+- **Push at checkpoints freely.** A push builds nothing, ready or draft, unless the PR already carries
+  `ci:run` (then that push is the build the label buys).
 - **Add `ci:run` once per completed plan item**, after the push that completes it:
   `gh api -X POST repos/Laticent/lattice/issues/<PR>/labels -f 'labels[]=ci:run'`. A label set by
   `GITHUB_TOKEN` triggers nothing, so a workflow cannot do this for you. **Labeling the moment `git push`
