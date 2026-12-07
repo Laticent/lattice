@@ -500,12 +500,12 @@ that carries the mark contract (`data-hue`, `data-encodes`, `data-paint`) with `
 `:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="N"] { fill: var(--div-N) }`.
 
 **The move, per kind.**
-1. **The kernel writes a value, not paint.** The wedge's `style="fill:url(#g)"` becomes `fill="url(#g)"
-   style="--mark-fill:url(#g)"`, and a category bar gains the same `--mark-fill` beside its `fill` attribute. The
-   attribute paints where no stylesheet runs (the standalone SVG); the custom property contests nothing.
+1. **The kernels are unchanged.** The wedge keeps its inline gradient and the bar its `fill` attribute; both paint
+   where no stylesheet runs (the standalone SVG). The placing rule's fallback is the mark's category hue
+   (`--mark-hue`, the slot table in `chart-family.styles.css`), the color each kernel's one-stop gradient paints.
 2. **One placing rule per property, in the member sheet,** reading the finish's slot values with the member's own
-   paint as the fallback: `fill: light-dark(var(--finish-mark-light-fill, var(--mark-fill)),
-   var(--finish-mark-dark-fill, var(--mark-fill)))`, `stroke: var(--finish-mark-edge, var(--mark-stroke))`,
+   paint as the fallback: `fill: light-dark(var(--finish-mark-light-fill, var(--mark-hue)),
+   var(--finish-mark-dark-fill, var(--mark-hue)))`, `stroke: var(--finish-mark-edge, var(--mark-stroke))`,
    `stroke-width: calc(var(--chart-edge) * var(--finish-edge, 1))`, `vector-effect: non-scaling-stroke`. The
    `light-dark()` stays in the rule, never in a custom property: the HTML player hoists a `light-dark()` custom
    property to `:root`. The pie's per-slot rules stop setting `fill` and set `--mark-stroke`. The slot tokens were
@@ -526,6 +526,27 @@ the slice. **The `!important` count does not fall in S4:** the shared rule still
 and bar only leave it. What S4 shows is that no `!important` paint reaches a wedge or a category bar; the count, and
 `IMPORTANT_BUDGET` (#36) with it, falls when the last kind leaves (S6c). `css-gate --allow-props` leaves the
 custom properties a slice adds or renames out of the comparison (§5).
+
+**The adversarial trio's review (2026-12-07), and what S4 still owes.** The first cut put `url(#…)` inside
+`light-dark()` as the fallback; `light-dark()` accepts only colors, so with no finish class a wedge or bar painted
+black (red team, reproduced by stripping the finish classes). Fixed: the fallback is `--mark-hue`, the kernels are
+untouched, and with every finish class stripped main and the branch differ by 699 of 26.7 million pixels on the
+data-viz gallery, at mark edges, with no black mark. `css-gate` prints the properties it skipped. Before S4 is carded:
+
+- **Finish the bar** (inversion): the diverging bar still takes 45 `!important` from the RAMP rules; S4 moves it too,
+  so no kind runs two systems.
+- **One HTML mark that carries text**, painted with `background` (a gantt or state-chart status), because the HUE fill
+  rule holds only 12 of the 558; RAMP 156, STATUS 91 and the finish-only sections 267 are the real work.
+- **Keep the `@supports` guard for text levels** (inversion): THE SLOT writes values outside `@supports`; a text-bearing
+  kind's placing rule must not read them on an engine without relative color. Render once with relative color removed.
+- **A one-setter test**: every placed class has exactly one rule setting each paint property, until §6's slot check
+  lands. `themes/a11y-base`'s `section.piechart .wedge:nth-of-type(…)` already ties the placing rule's specificity.
+- **The HTML player's size** (red team): its dual-mode pass fans each placing rule into about 30 dark variants, +23 KB
+  on the data-viz gallery player (2,573,771 → 2,597,118 bytes). Measure it per kind and keep it bounded.
+- **A dense-mark stress fixture** (about 2,000 marks) for the speed A/B, since this run's control band (±13%) cannot
+  resolve a regression.
+- **The line's exit** names the `!important` that exists only to beat a finish outside chart-family:
+  `lib/base/base.focus.css` (#2905), `themes/a11y-base`, `lib/base/base.print-textures.css`.
 
 ## 10. Owner decisions (2026-12-05)
 

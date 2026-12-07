@@ -582,7 +582,7 @@ function sourceBlocks() {
 
 const ALL = CHART_FINISHES;
 // THE PLACED KINDS (css-architecture §4.1, §9.1): marks whose member sheet carries the one placing rule that reads the
-// finish's slot values (`--finish-mark-light-fill/-d`, `--finish-mark-edge`, `--finish-edge`) as a fallback chain. The
+// finish's slot values (`--finish-mark-light-fill/-dark-fill`, `--finish-mark-edge`, `--finish-edge`) as a fallback chain. The
 // shared HUE rule below leaves them out, so the finish paints nothing on them and needs no `!important` there. A kind
 // joins this list in the same change that gives its member sheet the placing rule; the list grows to every kind (S6).
 const PLACED = ['wedge', 'bar-mark'];

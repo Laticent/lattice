@@ -512,12 +512,12 @@ describe('bar kernel', () => {
         assert.match(rule, new RegExp(`\\{\\s*fill: var\\(--div-${n}\\);\\s*$`), `step ${n} paints --div-${n}`);
       }
       // And the one PLACING RULE (css-architecture §9.1): a category bar's fill reads the chart finish's slot values
-      // and falls back to `--mark-fill`, the same gradient the kernel writes beside the attribute, so where no finish
-      // paints, the bar still wears its gradient and still matches its legend swatch.
+      // and falls back to `--mark-hue`, the color its one-stop gradient paints, so where no finish paints, the bar
+      // still wears its category and still matches its legend swatch. A COLOR, because light-dark() takes no url().
       const placing = markRules.filter((r) => /\.bar-cat \.bar-mark\s*\{/.test(r));
       assert.equal(placing.length, 1, 'one placing rule for a category bar');
-      assert.match(placing[0], /fill: light-dark\(var\(--finish-mark-light-fill, var\(--mark-fill\)\), var\(--finish-mark-dark-fill, var\(--mark-fill\)\)\);/,
-        'the placing rule falls back to the kernel gradient');
+      assert.match(placing[0], /fill: light-dark\(var\(--finish-mark-light-fill, var\(--mark-hue\)\), var\(--finish-mark-dark-fill, var\(--mark-hue\)\)\);/,
+        'the placing rule falls back to the category hue, a color');
       for (const rule of markRules.filter((r) => !stepRules.includes(r) && !placing.includes(r))) {
         assert.doesNotMatch(rule, /[^-]\bfill\s*:/, `no fill in: ${rule.trim().slice(0, 60)}`);
       }

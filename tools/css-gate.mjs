@@ -167,6 +167,6 @@ try {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 
-console.log(`\ncss-gate: base ${baseSha.slice(0, 9)} vs this tree · ${jobs.length} checks · ${diffs.length} differ · ${failed} failed`);
+console.log(`\ncss-gate: base ${baseSha.slice(0, 9)} vs this tree · ${jobs.length} checks · ${diffs.length} differ · ${failed} failed${ALLOW.length ? ` · not compared: ${ALLOW.join(', ')}` : ''}`);
 for (const d of diffs) console.log(`\n${d.label}\n  ${d.bad.join('\n  ')}`);
 process.exit(diffs.length || failed ? 1 : 0);

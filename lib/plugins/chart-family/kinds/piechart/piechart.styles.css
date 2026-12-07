@@ -106,11 +106,13 @@ section.form.piechart:is(.claim-hero, .claim-bleed)[data-orientation] .piechart-
 :is(section.piechart, figure.chart-frame) .piechart-svg .wedge {
   /* THE PLACING RULE (css-architecture §4.1, §9.1): the one rule that paints a wedge. Each value is a fallback chain:
    * the chart finish's slot values when a finish is on the slide (it always is: resolve-chart-finish.js stamps one),
-   * otherwise the wedge's own paint, `--mark-fill` from the kernel and `--mark-stroke` from its slot below. The
+   * otherwise the wedge's own paint: its category hue (`--mark-hue`, the slot table in chart-family.styles.css, the
+   * color the kernel's one-stop gradient paints) and `--mark-stroke` from its slot below. The fallback is a COLOR
+   * because light-dark() accepts only colors: a `url(#…)` there makes the whole declaration invalid (black). The
    * finish sets values and paints nothing here, so it needs no `!important`; an accessibility texture, which paints
    * with `!important`, still wins. The light/dark pair stays in this rule: a light-dark() inside a custom property is
    * hoisted to :root by the HTML player's dual-mode pass (tools/build-chart-finish-css.js, THE SLOT). */
-  fill: light-dark(var(--finish-mark-light-fill, var(--mark-fill)), var(--finish-mark-dark-fill, var(--mark-fill)));
+  fill: light-dark(var(--finish-mark-light-fill, var(--mark-hue)), var(--finish-mark-dark-fill, var(--mark-hue)));
   stroke: var(--finish-mark-edge, var(--mark-stroke));
   stroke-width: calc(var(--chart-edge) * var(--finish-edge, 1));
   vector-effect: non-scaling-stroke;
@@ -132,8 +134,8 @@ section.form.piechart:is(.claim-hero, .claim-bleed)[data-orientation] .piechart-
  * shift every wedge's border to the NEXT slot's hue (the teal wedge picking up
  * --cat6 rose was the visible tell). nth-of-type(<path>) ignores <defs> AND the
  * trailing spine <rect> / legend <rect>+<text> (different element types). The
- * rules supply each slot's STROKE (--catN-ink) as `--mark-stroke`, which the placing rule above reads; the
- * wedge's fill is the kernel's `--mark-fill`. The legend swatches are now
+ * rules supply each slot's STROKE (--catN-ink) as `--mark-stroke`, which the placing rule above reads. The
+ * kernel's inline radial gradient remains the fill only where no stylesheet runs (the standalone SVG). The legend swatches are now
  * SVG <rect class="pie-key-swatch"> colored inline by the kernel (slot hue +
  * --catN-ink edge), so they no longer ride these selectors.
  * See engineering/gotchas.md "Pie wedge borders off-by-one". */
