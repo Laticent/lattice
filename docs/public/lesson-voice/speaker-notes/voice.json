@@ -6,7 +6,7 @@
 		"kbps": 48,
 		"pace": "moderate"
 	},
-	"bytes": 119088,
+	"bytes": 122400,
 	"lines": [
 		{
 			"key": "fb92da20eb60",
@@ -298,52 +298,52 @@
 			}
 		},
 		{
-			"key": "9a0f29d26d53",
-			"text": "Choose the Notes tab.",
-			"file": "9a0f29d26d53.mp3",
-			"bytes": 9792,
-			"speechMs": 1562,
+			"key": "cc82489ca005",
+			"text": "Choose the Asides tab.",
+			"file": "cc82489ca005.mp3",
+			"bytes": 10656,
+			"speechMs": 1722,
 			"leadMs": 46,
 			"track": {
 				"cues": [
 					{
-						"display": "Choose the Notes tab.",
+						"display": "Choose the Asides tab.",
 						"words": [
 							{
 								"display": "Choose",
 								"spoken": "Choose",
 								"start": 0,
-								"end": 222,
+								"end": 215,
 								"charOffset": 0
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 222,
-								"end": 445,
+								"start": 215,
+								"end": 429,
 								"charOffset": 7
 							},
 							{
-								"display": "Notes",
-								"spoken": "Notes",
-								"start": 445,
-								"end": 889,
+								"display": "Asides",
+								"spoken": "Asides",
+								"start": 429,
+								"end": 1073,
 								"charOffset": 11
 							},
 							{
 								"display": "tab.",
 								"spoken": "tab.",
-								"start": 889,
-								"end": 1144,
-								"charOffset": 17
+								"start": 1073,
+								"end": 1319,
+								"charOffset": 18
 							}
 						],
 						"start": 0,
-						"end": 1562,
+						"end": 1722,
 						"charOffset": 0
 					}
 				],
-				"duration": 1562
+				"duration": 1722
 			}
 		},
 		{
@@ -460,101 +460,101 @@
 			}
 		},
 		{
-			"key": "8ea2c290c615",
-			"text": "This slide’s notes are in the Notes tab of Slide settings.",
-			"file": "8ea2c290c615.mp3",
-			"bytes": 21456,
-			"speechMs": 3516,
+			"key": "6120a5c107e7",
+			"text": "This slide’s notes are in the Asides tab of Slide settings.",
+			"file": "6120a5c107e7.mp3",
+			"bytes": 23904,
+			"speechMs": 3919,
 			"leadMs": 46,
 			"track": {
 				"cues": [
 					{
-						"display": "This slide’s notes are in the Notes tab of Slide settings.",
+						"display": "This slide’s notes are in the Asides tab of Slide settings.",
 						"words": [
 							{
 								"display": "This",
 								"spoken": "This",
 								"start": 0,
-								"end": 207,
+								"end": 217,
 								"charOffset": 0
 							},
 							{
 								"display": "slide’s",
 								"spoken": "slide’s",
-								"start": 207,
-								"end": 620,
+								"start": 217,
+								"end": 652,
 								"charOffset": 5
 							},
 							{
 								"display": "notes",
 								"spoken": "notes",
-								"start": 620,
-								"end": 1033,
+								"start": 652,
+								"end": 1087,
 								"charOffset": 13
 							},
 							{
 								"display": "are",
 								"spoken": "are",
-								"start": 1033,
-								"end": 1239,
+								"start": 1087,
+								"end": 1305,
 								"charOffset": 19
 							},
 							{
 								"display": "in",
 								"spoken": "in",
-								"start": 1239,
-								"end": 1446,
+								"start": 1305,
+								"end": 1522,
 								"charOffset": 23
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 1446,
-								"end": 1652,
+								"start": 1522,
+								"end": 1739,
 								"charOffset": 26
 							},
 							{
-								"display": "Notes",
-								"spoken": "Notes",
-								"start": 1652,
-								"end": 2065,
+								"display": "Asides",
+								"spoken": "Asides",
+								"start": 1739,
+								"end": 2392,
 								"charOffset": 30
 							},
 							{
 								"display": "tab",
 								"spoken": "tab",
-								"start": 2065,
-								"end": 2272,
-								"charOffset": 36
+								"start": 2392,
+								"end": 2609,
+								"charOffset": 37
 							},
 							{
 								"display": "of",
 								"spoken": "of",
-								"start": 2272,
-								"end": 2478,
-								"charOffset": 40
+								"start": 2609,
+								"end": 2827,
+								"charOffset": 41
 							},
 							{
 								"display": "Slide",
 								"spoken": "Slide",
-								"start": 2478,
-								"end": 2685,
-								"charOffset": 43
+								"start": 2827,
+								"end": 3044,
+								"charOffset": 44
 							},
 							{
 								"display": "settings.",
 								"spoken": "settings.",
-								"start": 2685,
-								"end": 3128,
-								"charOffset": 49
+								"start": 3044,
+								"end": 3511,
+								"charOffset": 50
 							}
 						],
 						"start": 0,
-						"end": 3516,
+						"end": 3919,
 						"charOffset": 0
 					}
 				],
-				"duration": 3516
+				"duration": 3919
 			}
 		}
 	]
