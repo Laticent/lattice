@@ -112,3 +112,31 @@ test('@webkit-phone a tap on a note already on the slide opens it ready to type,
 	expect(at.start, 'the caret is at the end of the words').toBe(at.len);
 	expect(at.end).toBe(at.len);
 });
+
+// NO SELECT-ALL. On an iPhone the note came up with its words all selected: the system applied its own selection after the tap, over
+// the caret the opening set (owner, 2026-12-08). The opening holds its caret while the tap settles: a select-all that lands just after
+// collapses back to the end of the words, or to the start of an empty note. The author's own selection, after they touch the field,
+// is theirs.
+for (const [what, deck, open, caret] of [
+	['a note with words', '## One\n\nBody one.\n\n<!-- @say{Welcome, everyone} -->\n', 'chip', 'end'],
+	['an empty new note', '## One\n\nBody one.\n', 'Add a handout note', 'start'],
+] as const)
+	test(`@crosswidth @webkit-phone opening ${what} puts the caret at its ${caret}, not a select-all`, async ({ page }) => {
+		await openDeckInCompose(page, deck);
+		const s0 = slide(page, 0);
+		await (open === 'chip' ? s0.locator('.cs-comment').first() : s0.getByRole('button', { name: open })).click();
+		const field = page.locator('.cs-host .cs-comment-field');
+		await expect(field).toBeFocused();
+		// What the system does on an iPhone after the tap: it selects the field's words.
+		await field.evaluate((f) => (f as HTMLTextAreaElement).select());
+		const want = caret === 'end' ? 'Welcome, everyone'.length : 0;
+		await expect
+			.poll(() => field.evaluate((f) => [(f as HTMLTextAreaElement).selectionStart, (f as HTMLTextAreaElement).selectionEnd]))
+			.toEqual([want, want]);
+		// The author's own selection stands: a touch in the field ends the hold.
+		if (caret === 'end') {
+			await field.dispatchEvent('pointerdown');
+			await field.evaluate((f) => (f as HTMLTextAreaElement).select());
+			await expect.poll(() => field.evaluate((f) => (f as HTMLTextAreaElement).selectionEnd - (f as HTMLTextAreaElement).selectionStart)).toBe(want);
+		}
+	});

@@ -2329,7 +2329,37 @@ function focusOpenNote(view: EditorView): void {
 	const field = view.dom.querySelector<HTMLTextAreaElement>('.cs-comment-field');
 	if (!field || field.readOnly || field.disabled) return;
 	field.focus();
-	field.setSelectionRange(field.value.length, field.value.length);
+	const end = field.value.length;
+	field.setSelectionRange(end, end);
+	holdCaret(field, end);
+}
+
+/** How long after a note opens its caret is held where the opening put it. */
+const CARET_HOLD_MS = 700;
+
+/**
+ * Keep the caret where the opening put it while the opening tap settles. On an iPhone the note came up with its words all selected
+ * (owner, 2026-12-08): the system applies its own selection after the gesture, over the one set in it. For a moment after opening, a
+ * selection the author did not make (a range, before any touch or key of theirs in the field) collapses back to the caret: the end of
+ * the words, or the start of an empty note. The author's own selection is never touched: their first pointer or key in the field ends it.
+ */
+function holdCaret(field: HTMLTextAreaElement, at: number): void {
+	const until = Date.now() + CARET_HOLD_MS;
+	const restore = () => {
+		if (Date.now() > until) return stop();
+		if (document.activeElement === field && field.selectionStart !== field.selectionEnd) field.setSelectionRange(at, at);
+	};
+	const stop = () => {
+		document.removeEventListener('selectionchange', restore);
+		field.removeEventListener('select', restore);
+		field.removeEventListener('pointerdown', stop);
+		field.removeEventListener('keydown', stop);
+	};
+	document.addEventListener('selectionchange', restore);
+	field.addEventListener('select', restore);
+	field.addEventListener('pointerdown', stop);
+	field.addEventListener('keydown', stop);
+	setTimeout(stop, CARET_HOLD_MS);
 }
 
 function notesRowButtons(view: EditorView, getPos: () => number | undefined, missing: readonly NoteKind[]): HTMLElement {
