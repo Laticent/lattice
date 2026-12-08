@@ -819,9 +819,11 @@ diagram that grew to fill printed at 66 px. Three changes, all measured on the 2
 
 - **The label role is `node`** (`--fs-body-compact`, lib/theme/voice.js), not `label`: ER 13.5 → 15.4 px, class
   16 → 18, ishikawa 11.5 → 13.7, radar 14.6 → 17.4. `label` (`--fs-meta`) stays for axis ticks and function-plot.
-- **The upscale cap.** `stampNaturalSize` (shared/baked-figure.js) writes the viewBox size on the root as
-  `--mmd-natural-w/-h`; the slide's fill rule caps `max-width` / `max-height` at twice it. Block 66 → 35.8 px; no
-  diagram that shrinks to fit is touched.
+- **The upscale cap.** `stampNaturalSize` (shared/baked-figure.js) writes the diagram's natural size IN LABELS on the
+  root as `--mmd-labels-w/-h` (viewBox ÷ the font size Mermaid laid it out at); the slide's fill rule caps
+  `max-width` / `max-height` at 2 × that × `--fs-body-compact`. Block 66 → 35.8 px; no diagram that shrinks to fit is
+  touched. In labels, not px: a px cap held a 4K diagram to a third of its box, and the token scales with the canvas,
+  so 1280 and 4K now give every type the same share of the slide (measured on the audit deck).
 - **Slide-scale plots and per-type sizes.** Xychart (900 × 460) and quadrant (460 × 460) draw at about 1:1, as radar
   does, with their labels at the `node` size (12.5 → 17.4 px); C4's kinds and packet's field names take the same size
   (C4 median 8.7 → 12.5, packet 11.2 → 15.1). Demo: `examples/mermaid-label-size.md`.

@@ -2933,6 +2933,7 @@ const SANCTIONED_READING_ROLE = [
   { file: 'lib/components/anchor/topic/topic.styles.css', role: 'message', count: 2, why: 'E1 display component (lead line; `topic fact` headline)' },
   { file: 'lib/components/anchor/topic/topic.styles.css', role: 'body-compact', count: 1, why: 'E1 display component: a tile track past six tiles steps its labels down' },
   { file: 'lib/plugins/chart-family/kinds/flowchart/flowchart.styles.css', role: 'body-compact', count: 1, why: 'E4 chart text' },
+  { file: 'lib/plugins/mermaid/mermaid.styles.css', role: 'body-compact', count: 2, why: 'E4 chart text: not a text size at all but the unit of the Mermaid upscale cap (2 x the diagram\'s natural size in labels x the label size the voice lays Mermaid out at, `node` = --fs-body-compact; owner, 2026-12-07)' },
   { file: 'lib/plugins/chart-family/kinds/journey/journey.styles.css', role: 'body-compact', count: 3, why: 'E4 chart keys (legends)' },
   { file: 'lib/plugins/chart-family/kinds/matrix-grid/matrix-grid.styles.css', role: 'body-compact', count: 3, why: 'E4 chart text (grid cells are a chart, not a table)' },
   { file: 'lib/plugins/chart-family/kinds/roadmap/roadmap.styles.css', role: 'body-compact', count: 1, why: 'E4 chart key (the legend)' },
@@ -8361,8 +8362,8 @@ const PLUGIN_MIGRATION_BUDGET = Object.freeze({ fenceWrappers: 0, pluginTokenNam
 const SANCTIONED_VOICE_READS = Object.freeze({
   'lib/plugins/mermaid/shared/baked-figure.js': {
     count: 1,
-    why: 'not voice: `stampNaturalSize` WRITES the diagram\'s own viewBox size onto its root as `--mmd-natural-w/-h`, '
-      + 'a layout length the slide\'s fill rule reads to cap upscaling at 2x (owner, 2026-12-07). It reads no token and '
+    why: 'not voice: `stampNaturalSize` WRITES the diagram\'s own viewBox size, in labels, onto its root as `--mmd-labels-w/-h`, '
+      + 'a layout number the slide\'s fill rule reads to cap upscaling at 2x (owner, 2026-12-07). It reads no token and '
       + 'sets no type or color; the one hit is the guard that skips an svg already stamped',
   },
   'lib/plugins/mermaid/mermaid.draw-shim.mjs': {

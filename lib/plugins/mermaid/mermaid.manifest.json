@@ -122,8 +122,9 @@
     "--on-mark",
     "--mermaid-ticket",
     "--mermaid-on-ticket",
-    "--mmd-natural-w",
-    "--mmd-natural-h"
+    "--fs-body-compact",
+    "--mmd-labels-w",
+    "--mmd-labels-h"
   ],
   "payload": {
     "mermaid": {
