@@ -255,6 +255,32 @@ its srcdoc, and on WebKit (unreliable srcdoc `onload`) every edit would then hav
 tests pin it: a detached host releases its waiter within one poll tick, and with the poll stopped, the bound's own
 timer still does. The re-wait loop stays for a document that never paints.
 
+### The light bake names its sheet instead of carrying it (2026-12-08)
+
+The light bake's `write.css` was byte for byte the build-composed preview sheet (`cuoio.preview-default.css`,
+`preview-sheet.ts`), materialized against the Studio's theme base. The renderer fetches that file for Cuoio light
+anyway, so a light newcomer downloaded the same 1.4 MB sheet twice: 164 KB gzipped in the bake, 163 KB in the file.
+Now `bake-studio-newcomer.mjs` leaves `css` empty and writes `sheet: { themeBase }` when the two match, and FAILS
+THE BUILD when the light write's sheet is not that file (the renderer's prepared path would be off too). The head
+seed fetches the file beside the bake (`window.__studioPreparedSheet`), `preparePreviewCss` takes that fetch instead
+of starting its own, and `takeNewcomerBake` puts the text back before `adoptBake` sees the bake; a sheet that will
+not load means nothing is adopted. Dark keeps its sheet inline: it differs from the light file in the mode rule.
+
+Measured on this repo's build, 4 cores, desktop, a first visit (12 boots per row, 64 for CPU):
+
+| | before | after |
+|---|---|---|
+| light bake file | 1438 KB | 2.8 KB |
+| wire bytes per boot | 2.54 MB | 2.38 MB |
+| requests per boot | 300 | 300 |
+| first paint, unthrottled, median / p90 | 1253 / 1358 ms | 1085 / 1340 ms |
+| first paint, Fast 4G, median / p90 | 6654 / 7142 ms | 6669 / 6703 ms |
+| e2e machine CPU, 64 boots at `--workers=4`, recording on (2 runs) | 549, 543 s | 493, 504 s |
+| bake adopted | 24 of 24 | 24 of 24 |
+
+`playground-bench.mjs studio-handoff` at 1440, 820 and 390 px, light and dark: the bake shows before the engine,
+patches in place, 0 px differ. Settled Studio screenshots at the same six views: 0 px differ before and after.
+
 ## 8. Preview-first boot for a returning visitor, on this seam: built, measured, not shipped (2026-11-09)
 
 §6 expected a returning visitor's preview-first boot to reuse PR A's seeding seam, with the document coming from this

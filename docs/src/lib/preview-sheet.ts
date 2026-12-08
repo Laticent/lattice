@@ -14,20 +14,42 @@ export type PreviewSheet = { css: string; absoluteCss: string };
 
 const sheets = new Map<string, Promise<PreviewSheet | undefined>>();
 
+declare global {
+	interface Window {
+		/** studio.astro's head seed: the sheet's fetch, started beside a light newcomer's bake (newcomer-bake.ts). */
+		__studioPreparedSheet?: { url: string; text: Promise<string | null> };
+	}
+}
+
+/** The head seed's fetch of `url`, taken once, or `null` when the seed started none for it. */
+function takeSeededSheet(url: string): Promise<string> | null {
+	if (typeof window === 'undefined') return null;
+	const seeded = window.__studioPreparedSheet;
+	if (!seeded || new URL(seeded.url, document.baseURI).href !== new URL(url, document.baseURI).href) return null;
+	window.__studioPreparedSheet = undefined;
+	return seeded.text.then((text) => {
+		if (text === null) throw new Error('preview sheet (seed)');
+		return text;
+	});
+}
+
 /**
  * The sheet with its font URLs put back: `css` against themeBase, as the engine would compose it, and
  * `absoluteCss` against the page, for the shared Blob stylesheet (single-slide-render.ts
- * `sharedSheetHref`). Fetched once per themeBase; `undefined` when it cannot load, and the caller
- * renders the normal way.
+ * `sharedSheetHref`). Fetched once per themeBase, or taken from the head seed's fetch when it started
+ * one; `undefined` when it cannot load, and the caller renders the normal way.
  */
 export function preparePreviewCss(themeBase: string): Promise<PreviewSheet | undefined> {
 	let sheet = sheets.get(themeBase);
 	if (!sheet) {
-		sheet = fetch(themeBase + PREPARED_PREVIEW_FILE)
-			.then((r) => {
+		const url = themeBase + PREPARED_PREVIEW_FILE;
+		sheet = (
+			takeSeededSheet(url) ??
+			fetch(url).then((r) => {
 				if (!r.ok) throw new Error('preview sheet (' + r.status + ')');
 				return r.text();
 			})
+		)
 			.then((template) => ({
 				css: materializeThemeFontUrls(template, themeBase),
 				absoluteCss: materializeThemeFontUrls(template, new URL(themeBase, document.baseURI).href),
