@@ -317,6 +317,20 @@ test('themeDualMode gives no dark copies to a component token the deck never ren
 	assert.match(darkBlock, /section\.unused:hover\{--lp-ld-\d+-0:#000\}/);
 });
 
+test('themeDualMode gives no dark copies to a real-property pair the deck never renders', () => {
+	// A chart finish's placing rule writes the pair straight into `fill` (css-architecture §4.1). In a deck with no pie,
+	// its wedge rule matches nothing, so it keeps its light arm and takes no scoped copies.
+	const css = 'section.used .mark{fill:light-dark(#fff,#000)}section.unused .wedge{fill:light-dark(#eee,#111)}'
+		+ 'section.unused .wedge:hover{fill:light-dark(#ddd,#222)}';
+	const { base, darkBlock } = themeDualMode(css, { matches: (sel) => sel === 'section.used .mark' });
+	assert.match(base, /section\.used \.mark\{fill:var\(--lp-ld-\d+-0,#fff\)\}/);
+	assert.match(darkBlock, /section\.used \.mark\{--lp-ld-\d+-0:#000\}/);
+	assert.doesNotMatch(darkBlock, /section\.unused \.wedge\{/, 'an unrendered rule gets no copies');
+	assert.match(base, /section\.unused \.wedge\{fill:#eee\}/, 'and its base is the light arm');
+	// A selector the static DOM cannot answer is kept on doubt.
+	assert.match(darkBlock, /section\.unused \.wedge:hover\{--lp-ld-\d+-0:#222\}/);
+});
+
 test('themeDualMode falls back to the :root block for a token pair the in-place route cannot scope', () => {
 	// Three shapes from review, each of which kept its dark arm before the in-place route existed.
 	const darkOf = (css) => themeDualMode(css).darkBlock;
