@@ -1450,7 +1450,8 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
  * canvas ink. SECTION BY CLASS TOKEN: Mermaid writes a bar's class as `task` + status + section digit, then
  * any of the author's classes (`task done0 clickable` for a linked task), so the section rules match the
  * whole tokens (`.done0`), never the end of the attribute. A `vert` marker carries `task0` too and is not a
- * bar, so it is left out. ORDER BY SPECIFICITY, not position: the base width (1.5) has the lowest, the
+ * bar, so it is left out of the bar rules and keeps the diagram's neutral stroke (`--mermaid-stroke`, as the
+ * shared outline rule gave it before gantt left that rule; Mermaid's own `vertLineColor` is a light-canvas navy). ORDER BY SPECIFICITY, not position: the base width (1.5) has the lowest, the
  * section colors next, and the status outlines the highest (a doubled `.task` lifts them), so a status
  * width or dash always wins over the base. STATUS BY STEM: `[class*="done"]` and friends match every status at a fraction
  * of the bytes, whatever follows them. The
@@ -1460,6 +1461,7 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
  * that Mermaid's `#id` rules beat. A `:where(section, figure)` lead is read by the packer as a slide
  * inside a slide (test/unit/engine/css-scope.test.js). */
 [data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] rect.task:not(.vert) { stroke-width: 1.5; }
+[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] rect.task.vert { stroke: var(--mermaid-stroke); }
 [data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] rect.task:is(.task0, .done0, .active0, .crit0, .doneCrit0, .activeCrit0):not(.vert) { fill: var(--cat-1-texture, var(--cat-1-pale)); stroke: var(--cat-1-edge); }
 [data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] rect.task:is(.task1, .done1, .active1, .crit1, .doneCrit1, .activeCrit1):not(.vert) { fill: var(--cat-2-texture, var(--cat-2-pale)); stroke: var(--cat-2-edge); }
 [data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] rect.task:is(.task2, .done2, .active2, .crit2, .doneCrit2, .activeCrit2):not(.vert) { fill: var(--cat-3-texture, var(--cat-3-pale)); stroke: var(--cat-3-edge); }

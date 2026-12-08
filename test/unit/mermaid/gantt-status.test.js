@@ -124,6 +124,12 @@ test('the id lend survives the minifier: no rule leads with the :is() that carri
   for (const r of rules) if (!r.includes('svg:not')) assert.ok(r.startsWith(G), r.slice(0, 80));
 });
 
+test('a vert marker keeps the neutral diagram stroke, not Mermaid\'s navy', () => {
+  // Gantt left the shared `--mermaid-stroke` outline rule, so without its own rule a `vert` line fell back to
+  // Mermaid's `vertLineColor` navy, about 1.2:1 on a dark canvas.
+  assert.deepEqual(hits(ruleFor('{ stroke: var(--mermaid-stroke); }')), ['vert0']);
+});
+
 test('no gantt bar keeps a status solid or the shared outline', () => {
   assert.doesNotMatch(SHEET, /--on-mark/, 'bar text no longer reads the status-solid ink');
   // The shared outline rule (`--mermaid-stroke !important`) would beat the section edge; gantt is excluded from it.
