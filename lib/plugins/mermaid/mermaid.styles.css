@@ -968,9 +968,8 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
  * text-bearing tspans to read on the brand palette. */
 :is(section, figure) .legend > title, :is(section, figure) title { fill: var(--text-heading) !important; }
 :is(section, figure) rect.section0, :is(section, figure) rect.section1, :is(section, figure) rect.section2,
-:is(section, figure) rect.task0, :is(section, figure) rect.task1, :is(section, figure) rect.task2,
 :is(section, figure) rect[class*="section-type-"], :is(section, figure) rect[class*="task-type-"],
-:is(section, figure) rect.journey-section, :is(section, figure) rect.task {
+:is(section, figure) rect.journey-section, :is(section, figure) :where(svg:not([aria-roledescription="gantt"])) rect.task {
   stroke: var(--mermaid-stroke) !important;
 }
 
@@ -1423,20 +1422,43 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
  * bar widths; force dark text in the outside-the-bar margin (was gantt.styles.css). */
 :is(section, figure) .taskTextOutsideLeft, :is(section, figure) .taskTextOutsideRight { fill: var(--text-heading) !important; }
 
-/* Mermaid gantt — the STATE bars. Active, done and critical bars are the theme's strong status
- * solids (`--mermaid-active` = `--warn-mark`, `--mermaid-done` = `--mute-mark`, `--mermaid-critical` =
- * `--fail-mark`), so the words on them are `--on-mark`, the one ink every solid carries. Mermaid paints
- * active and done text from `taskTextDarkColor` (the map feeds `--on-mark`), but it has no rule for
- * `critText`, so a critical bar's label fell through to `.taskText` and the pale-bar ink: re-pointed here.
- * Mermaid's own `#id .activeText0 { … !important }` also reaches a label set OUTSIDE its bar, on the
- * canvas, where `--on-mark` would vanish; the second rule puts that label back on the canvas ink. It has
- * to outrank Mermaid's id-scoped rule, so `:is(svg, #lattice-no-id)` lends it an id's specificity
- * without matching any element by id. */
-:is(section, figure) :is(.critText0, .critText1, .critText2, .critText3) {
-  /* seam: ground fail-mark (the crit bar, `critBkgColor` = `--mermaid-critical` = `--fail-mark`, a sibling shape the sheet cannot see) */
-  fill: var(--on-mark) !important;
-}
-:is(section, figure) :is(svg, #lattice-no-id) :is(.activeText0, .activeText1, .activeText2, .activeText3, .doneText0, .doneText1, .doneText2, .doneText3, .critText0, .critText1, .critText2, .critText3, .activeCritText0, .activeCritText1, .activeCritText2, .activeCritText3, .doneCritText0, .doneCritText1, .doneCritText2, .doneCritText3):is(.taskTextOutsideLeft, .taskTextOutsideRight) { fill: var(--text-heading) !important; }
+/* ── GANTT: pale bars in their section's color, status in the outline ──
+ * A bar is its SECTION's category, pale fill with that category's own edge, like every diagram's
+ * nodes: Mermaid's class suffix N on `task`/`active`/`done`/`crit`… is the section index (mod 4), so
+ * section N takes cat N+1. STATUS is carried by the outline, not a second fill (owner review, option B):
+ * done is dashed and lighter, active is a heavier outline, critical is a thick outline with bold text.
+ * Solid status fills (`--warn-mark`, `--mute-mark`, `--fail-mark`) turned a plan into a traffic light
+ * and hid which section a bar belonged to.
+ *
+ * Mermaid's own `#id .active0 { fill; stroke }` rules carry an id, so the `:is(svg, #lattice-no-id)`
+ * lend outranks them with no `!important`. Its bar-text rules (`#id .activeText0 { fill: … !important }`)
+ * do carry `!important`, so the text rules must too: the only way past an author `!important` is
+ * another one with higher specificity. A label set OUTSIDE its bar sits on the canvas and keeps the
+ * canvas ink. SECTION BY CLASS TOKEN: Mermaid writes a bar's class as `task` + status + section digit, then
+ * any of the author's classes (`task done0 clickable` for a linked task), so the section rules match the
+ * whole tokens (`.done0`), never the end of the attribute. A `vert` marker carries `task0` too and is not a
+ * bar, so it is left out of the bar rules and keeps the diagram's neutral stroke (`--mermaid-stroke`, as the
+ * shared outline rule gave it before gantt left that rule; Mermaid's own `vertLineColor` is a light-canvas navy). ORDER BY SPECIFICITY, not position: the base width (1.5) has the lowest, the
+ * section colors next, and the status outlines the highest (a doubled `.task` lifts them), so a status
+ * width or dash always wins over the base. STATUS BY STEM: `[class*="done"]` and friends match every status at a fraction
+ * of the bytes, whatever follows them. The
+ * scope leads with the figure wrapper every baked or drawn diagram sits in, `[data-lattice-figure] >`,
+ * not `:is(section, figure)`: the minifier expands a LEADING `:is()` into one full selector per arm,
+ * which doubles every rule here and, on the id lend itself, splits off an `svg` arm with no id weight
+ * that Mermaid's `#id` rules beat. A `:where(section, figure)` lead is read by the packer as a slide
+ * inside a slide (test/unit/engine/css-scope.test.js). */
+[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] rect.task:not(.vert) { stroke-width: 1.5; }
+[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] rect.task.vert { stroke: var(--mermaid-stroke); }
+[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] rect.task:is(.task0, .done0, .active0, .crit0, .doneCrit0, .activeCrit0):not(.vert) { fill: var(--cat-1-texture, var(--cat-1-pale)); stroke: var(--cat-1-edge); }
+[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] rect.task:is(.task1, .done1, .active1, .crit1, .doneCrit1, .activeCrit1):not(.vert) { fill: var(--cat-2-texture, var(--cat-2-pale)); stroke: var(--cat-2-edge); }
+[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] rect.task:is(.task2, .done2, .active2, .crit2, .doneCrit2, .activeCrit2):not(.vert) { fill: var(--cat-3-texture, var(--cat-3-pale)); stroke: var(--cat-3-edge); }
+[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] rect.task:is(.task3, .done3, .active3, .crit3, .doneCrit3, .activeCrit3):not(.vert) { fill: var(--cat-4-texture, var(--cat-4-pale)); stroke: var(--cat-4-edge); }
+[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] rect.task.task[class*="done"]:not(.vert) { stroke-dasharray: 5 4; fill-opacity: 0.55; }
+[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] rect.task.task[class*="active"]:not(.vert) { stroke-width: 2.5; }
+[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] rect.task.task:is([class*="crit"], [class*="Crit"]):not(.vert) { stroke-width: 4; }
+[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] text:is([class*="activeText"], [class*="doneText"], [class*="ritText"]) { fill: var(--on-cat-pale) !important; }
+[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] text[class*="ritText"] { font-weight: 700; }
+[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] text:is([class*="activeText"], [class*="doneText"], [class*="ritText"]):is(.taskTextOutsideLeft, .taskTextOutsideRight) { fill: var(--text-heading) !important; }
 
 /* ── Moved from lib/integrations/highlight-js/highlight-js.css (2026-10-15), which styled the
  * diagram source block and the figure's frame and error states alongside highlight.js's token

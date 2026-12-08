@@ -119,7 +119,6 @@
     "--cat-11-edge",
     "--cat-12-edge",
     "--fail-bg",
-    "--on-mark",
     "--mermaid-ticket",
     "--mermaid-on-ticket"
   ],

@@ -715,7 +715,8 @@ loads later and wins. Names follow `names.md` line 85.
 - **Both paths read the wash.** The offline resolver already writes `color-mix(…, transparent)` as `rgba()`. The
   preview's probe gets `color(srgb … / a)` from Chromium, which Mermaid's parser does not take; `srgbToRgba`
   (`mermaid-theme-map.js`, unit-tested) hands Mermaid the same `rgba()` string. The PDF path bakes it as written.
-- **Gantt states are status solids.** Active, done and critical read `--warn-mark`, `--mute-mark` and `--fail-mark`,
+- **Gantt states are status solids** (superseded on slides by #3993, 2026-12-08: a bar takes its section's
+  pale fill and edge, and status is the outline; these solids remain Mermaid's fallback). Active, done and critical read `--warn-mark`, `--mute-mark` and `--fail-mark`,
   the solids curated for the one ink, so in-bar text is `--on-mark` (`taskTextDarkColor`). A first cut on
   `--accent-soft` and `--bg-alt` made done and active dim and alike in carbone-dark. Print takes the print band's
   status solids.

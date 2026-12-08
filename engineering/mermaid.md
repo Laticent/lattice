@@ -780,11 +780,15 @@ A theme declares no Mermaid color (token system 1.0, #3562). The plugin's docume
 | `--mermaid-ticket` / `--mermaid-on-ticket` | `--bg` / `--text-heading` | a kanban ticket, an opaque card on its category column |
 | `--mermaid-on-container`, `--mermaid-on-subcontainer` | `--text-heading` | their labels |
 
-The three gantt state bars are status solids, so the words inside them are `--on-mark`; a label set outside its
-bar sits on the canvas and takes `--text-heading`. A theme may declare any `--mermaid-*` token to tune its diagrams; its `:root` loads after the plugin's and
+A gantt bar does NOT paint the three state aliases: `mermaid.styles.css` § GANTT gives every bar its
+SECTION's pale fill and that category's edge, like any diagram's nodes, and shows status in the outline (done
+dashed and lighter, active heavier, critical thick with bold text). The aliases still feed Mermaid's
+`themeVariables`, so a host without the sheet keeps sensible solids. Words inside a bar are `--on-cat-pale`; a
+label set outside its bar sits on the canvas and takes `--text-heading`. A theme may declare any `--mermaid-*` token to tune its diagrams; its `:root` loads after the plugin's and
 wins. The sheet sits on `:root` because the PDF path resolves these offline from the bundle's `:root`
 blocks. Print re-points each alias to its `--print-mermaid-*` gray. Decision:
-`engineering/decisions/2026-11-27-token-system-1-0.md` §9.11.
+`engineering/decisions/2026-11-27-token-system-1-0.md` §9.11; the gantt bars' section colors and outline
+status superseded its gantt line (#3993).
 
 ## 5.3 Theme matching, and your own `%%{init}%%`
 
