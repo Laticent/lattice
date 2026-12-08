@@ -3,5 +3,5 @@ square tinted by its tone, a close X on a sticky only, and the bottom-right / to
 classes are +283 gzip bytes in `lazy-panel`. `lib/notify.ts` is +110: `toast.info` / `toast.error` by tone, the per-kind
 `closeButton`, and record mode's "Close" press. Given back first: the phone rule that lifted a toast over a panel's dock
 and the eight sticky "OK" buttons that did nothing.
-studio: +398
-playground: +393
+studio: +405
+playground: +400
