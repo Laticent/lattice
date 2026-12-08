@@ -48,17 +48,17 @@ const MUTS = [
 	// Each of these is a way of collapsing the distinction the notice exists to draw. The
 	// first two are the shapes this code actually had before §13.
 	['announceUnlessClosed(w, ownSeq);', "onLost?.('gone');", 'the beat path announces every close, hand-close included'],
-	['if (waited >= CLOSED_GRACE_MS) {', 'if (true) {', 'classify `closed` synchronously — no grace window'],
-	['if (!w || seq !== ownSeq) return;', 'if (!w) return;', "a re-opened Stage still gets the old one's obituary"],
+	['if ((waited >= CLOSED_GRACE_MS && navigatedAway(w) === true)', 'if ((navigatedAway(w) === true)', 'classify `closed` synchronously — no grace window'],
+	["if (seq !== ownSeq) {\n\t\t\tpublishLoss('cancelled');", "if (false) {\n\t\t\tpublishLoss('cancelled');", "a re-opened Stage still gets the old one's obituary"],
 	[
 		'\t\t\tconst w = stageWin;\n\t\t\tteardown();\n\t\t\t// Still open',
 		'\t\t\tconst w = stageWin;\n\t\t\tif (w && w.closed) { teardown(); return; }\n\t\t\tteardown();\n\t\t\t// Still open',
 		'the poll goes quiet on a window that is closed (a loss nobody asked for reports nothing)',
 	],
-	["onLost?.(navigated ? 'navigated' : 'gone');", "onLost?.('gone');", 'the poll reports every loss as a death'],
+	["if (navigated) onLost?.('navigated');", "if (navigated) onLost?.('gone');", 'the poll reports every loss as a death'],
 	[
-		'\t\tif (lossTimer) {\n\t\t\twindow.clearTimeout(lossTimer);\n\t\t\tlossTimer = 0;\n\t\t}',
-		'\t\tif (lossTimer) {\n\t\t\tlossTimer = 0;\n\t\t}',
+		"\t\tif (lossTimer) {\n\t\t\twindow.clearTimeout(lossTimer);\n\t\t\tlossTimer = 0;\n\t\t\tpublishLoss('cancelled');",
+		"\t\tif (lossTimer) {\n\t\t\tlossTimer = 0;\n\t\t\tpublishLoss('cancelled');",
 		'teardown leaves a classification walking (a timer outliving its window)',
 	],
 	["onLost?.('navigated');\n\t\t\treturn;", "onLost?.('gone');\n\t\t\treturn;", 'a navigated Stage is announced as a death'],
