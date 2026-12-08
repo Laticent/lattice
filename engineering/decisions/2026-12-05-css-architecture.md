@@ -439,7 +439,8 @@ chart-finish-split, marks, diverging-marks, the jargon gallery, player-dark-comp
 and the gallery) as the player and compares them in light and dark. It reaches each scheme as a viewer does: the
 system setting, then a click on the player's own toggle if the deck still shows the other scheme. The player's dark pass rewrites every `light-dark()` pair
 into numbered `--lp-ld-*` slots and scoped copies, so a change can move dark paint that the static export never shows;
-the slots themselves are left out of the comparison, because dropping a rule renumbers them.
+the slots themselves are left out of the comparison, because dropping a rule renumbers them. A full `--player` run takes about
+35 minutes at 2 jobs, most of it the 120-slide gallery.
 
 `tools/style-loader-gate.mjs` and `tools/style-needs-audit.mjs` compare two sheets from one build on one HTML, cover the
 deck's own theme only and skip custom properties off the section (`tools/style-gate-lib.mjs:9-58`). They stay for the
