@@ -132,7 +132,7 @@ deck already uses it, and don't strip `---` lines from a deck that has them.
 5. **Move cut detail into speaker notes, don't delete it.** A `@note` comment
    after the slide's content is that slide's speaker note:
    `<!-- @note{Have the per-clinic numbers ready.} -->`. The author can still say it.
-   (A plain comment is not a note: it reaches no export.)
+   (A plain comment is not an aside: it reaches no export.)
 
 6. **Lint**: `lattice lint <file>`. Fix every error and warning on the
    slides you touched. Suggestions on untouched slides are not yours to fix

@@ -1843,6 +1843,10 @@ function buildCommentPanel(view: EditorView, node: PMNode, pos: number, locked: 
 	field.setAttribute('aria-label', `${KIND_LABEL[commentKind(node.attrs.text as string)]} text`);
 	wrap.append(locked ? body : field);
 
+	// The button names what it deletes (owner, 2026-12-08): `Delete Say`, `Delete Note`, `Delete Alt`, `Delete Handout`, or `Delete` for
+	// the author's own plain comment. A lone "Remove" was unfamiliar (2026-12-07), and one "Delete note" on every aside named the wrong one.
+	const openKind = commentKind(node.attrs.text as string);
+	const removeLabel = openKind === 'comment' ? 'Delete' : `Delete ${KIND_LABEL[openKind][0].toUpperCase()}${KIND_LABEL[openKind].slice(1)}`;
 	const remove = document.createElement('button');
 	remove.type = 'button';
 	remove.className = 'cs-comment-remove';
@@ -1856,7 +1860,7 @@ function buildCommentPanel(view: EditorView, node: PMNode, pos: number, locked: 
 		remove.textContent = 'Edit in Source to remove';
 		remove.title = 'This slide carries a construct Compose cannot round-trip, so it is read-only here.';
 	} else {
-		remove.textContent = 'Delete note';
+		remove.textContent = removeLabel;
 		// Pressing Remove keeps the caret where it is: the field blurring first would write the words and rebuild the panel under the click.
 		remove.addEventListener('mousedown', (e) => e.preventDefault());
 		remove.addEventListener('click', () => {
@@ -1905,7 +1909,7 @@ function buildCommentPanel(view: EditorView, node: PMNode, pos: number, locked: 
 	why.setAttribute('role', 'alert');
 	why.hidden = true;
 	// SAVE AND CANCEL (owner, 2026-12-07: "unfamiliar semantics with remove. It should have save, cancel"). The words still write when the author
-	// leaves the field, so nothing typed is lost; Save writes them and closes the panel, Cancel puts the words back and closes it, and Delete note is
+	// leaves the field, so nothing typed is lost; Save writes them and closes the panel, Cancel puts the words back and closes it, and the Delete button is
 	// the one destructive control, set apart. Each keeps focus in the field until it acts (its mousedown is cancelled), so the field's blur, which
 	// writes, never runs ahead of Cancel. A note the notes row just made that Cancel leaves empty is taken back by the same commit path.
 	const save = document.createElement('button');
@@ -1930,7 +1934,7 @@ function buildCommentPanel(view: EditorView, node: PMNode, pos: number, locked: 
 			const nested = view.state.doc.resolve(open.at).depth >= 2;
 			const next = nested && field.value.trim().includes('\n') ? null : writeNote(open.node.attrs.text as string, field.value);
 			if (next === null) {
-				why.textContent = field.value.trim() ? 'These words cannot end the comment early, open with a directive word such as footer: or _class:, change what kind of note it is (a note\'s braces must balance), or run to a second line inside a quote or list. Your words are kept here.' : 'A note cannot be empty. Use Delete note to delete it.';
+				why.textContent = field.value.trim() ? 'These words cannot end the comment early, open with a directive word such as footer: or _class:, change which aside it is (an aside\'s braces must balance), or run to a second line inside a quote or list. Your words are kept here.' : `An aside cannot be empty. Use ${removeLabel} to delete it.`;
 				why.hidden = false;
 				return;
 			}
@@ -4157,7 +4161,7 @@ function ComposeStyles() {
 			.cs-host .cs-comment-save:hover{background:color-mix(in oklab,var(--accent,#006fa8) 86%,var(--text-heading,#0a1628))}
 			.cs-host .cs-comment-cancel:hover{border-color:var(--accent,#006fa8);color:var(--accent,#006fa8)}
 			.cs-host .cs-comment-save:focus-visible,.cs-host .cs-comment-cancel:focus-visible{outline:2px solid var(--accent,#006fa8);outline-offset:1px}
-			/* Delete note stands apart, at the far end, so the destructive control is never next to Save. */
+			/* The Delete button stands apart, at the far end, so the destructive control is never next to Save. */
 			.cs-host .cs-comment-remove{margin-inline-start:auto;margin-top:0;padding:2px 10px;border:1px solid var(--border,#e4eaf2);border-radius:5px;background:var(--bg,#fff);color:var(--text-muted,#6b7f9a);font:inherit;font-size:12px;font-weight:600;cursor:pointer;transition:color .12s,border-color .12s,background .12s}
 			.cs-host .cs-comment-remove:hover:not(:disabled){color:var(--fail,#b3261e);border-color:var(--fail,#b3261e);background:color-mix(in oklab,var(--fail,#b3261e) 10%,var(--bg,#fff))}
 			/* A locked slide takes no edits, so the control says why instead of doing nothing. */

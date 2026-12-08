@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { Text } from '@codemirror/state';
 import { describe, expect, it } from 'vitest';
 import { packVocabNames, withUnpackedNames } from '../components/studio/lint-vocab-names';
-import { buildVocabSets, chunkStartLines, externalPluginsVersion, findingsToDiagnostics, setExternalPlugins, subscribeExternalPlugins } from './editor-diagnostics.js';
+import { buildVocabSets, chunkStartLines, externalPluginsVersion, findingsToDiagnostics, inlineCodeRuns, setExternalPlugins, subscribeExternalPlugins } from './editor-diagnostics.js';
 
 const require = createRequire(import.meta.url);
 
@@ -332,5 +332,64 @@ describe('the shared plugin vocabulary has a version (importing a plugin must re
 		setExternalPlugins(['a-plug', 'b-plug']);
 		expect(sets.externalPlugins).toEqual(['a-plug', 'b-plug']);
 		setExternalPlugins([]);
+	});
+});
+
+// The owner's lint card on an iPhone (2026-12-07) printed "`@Say` is not a note" with its backticks showing: the card
+// drew the message as raw text. A backticked span now draws as <code>, built from text nodes only (HARD RULE #22).
+describe('a lint card draws backticked spans as code', () => {
+	it('splits a message into prose and code runs; an unpaired backtick stays literal', () => {
+		expect(inlineCodeRuns('`@Say` is not an aside: write `@say{…}`.')).toEqual([
+			{ code: true, text: '@Say' },
+			{ code: false, text: ' is not an aside: write ' },
+			{ code: true, text: '@say{…}' },
+			{ code: false, text: '.' },
+		]);
+		expect(inlineCodeRuns('no code here')).toEqual([{ code: false, text: 'no code here' }]);
+		expect(inlineCodeRuns('a ` alone')).toEqual([{ code: false, text: 'a ` alone' }]);
+	});
+
+	it('reads double-backtick spans and fence names the way the real lint messages write them (the checker on PR 3983)', () => {
+		// A fence name is never a span: lint-core's `latticeplot` message names two fences.
+		const fence = '```latticeplot is the pre-1.0 name; Lattice draws only ```functionplot, so this renders as code.';
+		expect(inlineCodeRuns(fence)).toEqual([{ code: false, text: fence }]);
+		// A double-backtick span holds single backticks (the `qr` and `hero` fixes).
+		expect(inlineCodeRuns('Give it a value: ``- text `qr` ``.')).toEqual([
+			{ code: false, text: 'Give it a value: ' },
+			{ code: true, text: '- text `qr` ' }, // one end has a space, so CommonMark keeps it
+			{ code: false, text: '.' },
+		]);
+		// A span never crosses the line break before `Fix:`.
+		expect(inlineCodeRuns('a ` b\n\nFix: `c`')).toEqual([
+			{ code: false, text: 'a ` b\n\nFix: ' },
+			{ code: true, text: 'c' },
+		]);
+	});
+
+	it('builds the card from text nodes and <code> elements only, so markup-like text stays text', () => {
+		// A fake document: it records what the renderer creates, and has no innerHTML to reach for.
+		const made: string[] = [];
+		const fakeDoc = {
+			createDocumentFragment: () => ({ parts: [] as unknown[], append(...n: unknown[]) { this.parts.push(...n); } }),
+			createTextNode: (text: string) => (made.push(`text:${text}`), { text }),
+			createElement: (tag: string) => {
+				const el = { tag, textContent: '' };
+				made.push(`el:${tag}`);
+				return el;
+			},
+		};
+		const doc = Text.of(['# A', '', '<!-- @Say{x} -->']);
+		const [d] = findingsToDiagnostics(doc, [{ slide: 1, rule: 'note-malformed', severity: 'error', line: '<!-- @Say{x} -->', message: '`<img src=x onerror=alert(1)>` and `@Say`' }], [0]);
+		const render = d.renderMessage;
+		if (!render) throw new Error('a message with backticks sets renderMessage');
+		const frag = render({ dom: { ownerDocument: fakeDoc as unknown as Document } }) as unknown as { parts: { tag?: string; textContent?: string; text?: string }[] };
+		expect(made).toEqual(['el:code', 'text: and ', 'el:code']);
+		expect(frag.parts.map((p) => (p.tag ? `<${p.tag}>${p.textContent}` : p.text))).toEqual(['<code><img src=x onerror=alert(1)>', ' and ', '<code>@Say']);
+	});
+
+	it('leaves a message with no backtick to the stock text rendering', () => {
+		const doc = Text.of(['# A']);
+		const [d] = findingsToDiagnostics(doc, [{ slide: 1, rule: 'x', severity: 'info', line: '# A', message: 'plain' }], [0]);
+		expect(d.renderMessage).toBeUndefined();
 	});
 });

@@ -39,7 +39,7 @@ LFM 1.0 defines these profiles:
 
 | Profile | What it adds | Who needs it |
 |---|---|---|
-| Core | the slide model, the `@meta` record, the four notes, the card grammar, state markers, fences as a rule | every reader |
+| Core | the slide model, the `@meta` record, the four asides, the card grammar, state markers, fences as a rule | every reader |
 | Presentation | the front-matter registers and the component and modifier vocabulary | a renderer that draws slides |
 | Notation | the inline notation: pills, sparks, icons | a renderer that draws them |
 | Lens | reader lenses: which slides an audience sees | a tool that projects a deck for an audience |

@@ -52,7 +52,7 @@ describe('describing a move', () => {
 	const t = { panel: null, view: 'compose' } as const;
 	it('names the panel and section, or the panel, or the view', () => {
 		expect(describeMove(t, [['inspector', 'deck'], ['section', 'brand']])).toBe('opened Deck · Brand');
-		expect(describeMove(t, [['section', 'notes']])).toBe('is in Notes');
+		expect(describeMove(t, [['section', 'notes']])).toBe('is in Asides');
 		expect(describeMove({ panel: 'coach', view: 'compose' }, [])).toBe('opened Coach');
 		expect(describeMove({ panel: null, view: 'article' }, [])).toBe('opened Read');
 		expect(describeMove(t, [])).toBe('went back to the editor');

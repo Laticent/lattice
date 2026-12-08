@@ -51,7 +51,7 @@ LFM has a **core** every reader implements, and **profiles** a reader opts into
 
 | Part | What it covers | Sections | Who needs it |
 |---|---|---|---|
-| **Core** | front matter and its rules, slides, the slide record, the four notes, the card grammar, state markers, fences as a rule | §2, §3 | every reader |
+| **Core** | front matter and its rules, slides, the slide record, the four asides, the card grammar, state markers, fences as a rule | §2, §3 | every reader |
 | **Presentation** | the component and modifier vocabulary, the front-matter registers and settings | §4 | a renderer that draws slides |
 | **Notation** | pills, state marks, sparks and icons inside inline code | §5 | a renderer that draws them |
 | **Lens** | which slides an audience sees | §6.1 | a tool that projects a deck for an audience |
@@ -61,9 +61,9 @@ LFM has a **core** every reader implements, and **profiles** a reader opts into
 A **conformant LFM document** is valid CommonMark + GFM (it degrades, §7) and follows this document's grammar for every
 Lattice construct it uses. A **conformant LFM reader** implements the core, and SHOULD state the profiles it implements, each
 with its version: "LFM 1.0 Core + Presentation, Diagnostics 1.0". A **conformant LFM writer** (an editor, an
-export, an upgrade) keeps every key, field, note and fence it does not know, as
+export, an upgrade) keeps every key, field, aside and fence it does not know, as
 [EXTENDING §5](https://github.com/Laticent/lattice/blob/main/spec/EXTENDING-1.0.md) requires. A search indexer that implements the core alone reads
-every slide, record and note correctly; it has nothing to do with charts, themes or timing.
+every slide, record and aside correctly; it has nothing to do with charts, themes or timing.
 
 In this document, *a renderer* is a reader that draws slides, and *an L2 tool* is one that implements the Diagnostics
 profile.
@@ -165,7 +165,7 @@ field holds one value: a reader MUST refuse a list or a nested record in a field
 outside the notation, before or around it:
 
 1. It decodes the comment escape first: `--\>` reads as `-->` and `--!\>` as `--!>` (§2.4 states the same rule for
-   notes).
+   asides).
 2. It joins a record that spans lines: a line break outside quoted text, with the next line's indentation, reads as
    one space.
 3. It accepts `@meta{}`, the empty record, which sets nothing, and MUST refuse space directly after `@meta{`.
@@ -183,13 +183,13 @@ for one setting, so a deck-wide setting and a one-slide override use the same wo
 `spec/conformance/lfm/slide-record`, `layout-shorthand` and `lens-tag`.
 
 
-### 2.4 Notes
+### 2.4 Asides
 
-A slide carries up to four **notes**. A note is an HTML comment whose whole body, after
-whitespace is trimmed, is `@name{…}` with `name` one of four lowercase words. The name is
-where the note shows up:
+A slide carries up to four **asides**: words that travel with the slide but are not drawn on it.
+An aside is an HTML comment whose whole body, after whitespace is trimmed, is `@name{…}` with
+`name` one of four lowercase words. The name is where the aside shows up:
 
-| Note | What it is for | A renderer that offers the surface SHOULD put it in |
+| Aside | What it is for | A renderer that offers the surface SHOULD put it in |
 |---|---|---|
 | `@note{…}` | the presenter, while presenting | its presenter channel (speaker notes) |
 | `@say{…}` | someone listening | its narration and captions; it replaces any narration the renderer generates for the slide |
@@ -206,11 +206,11 @@ where the note shows up:
 ```
 
 **The body** runs from the `{` after the name to the brace that balances it, and MUST be the
-end of the comment: text after that brace makes the comment not a note. The body MAY span
-lines and paragraphs; the note's text is the body with the indentation its non-blank lines
+end of the comment: text after that brace makes the comment not an aside. The body MAY span
+lines and paragraphs; the aside's text is the body with the indentation its non-blank lines
 share removed, then trimmed. Inside the body:
 
-- A comment cannot contain `-->` (or `--!>`, which ends it in a browser). A note that needs one
+- A comment cannot contain `-->` (or `--!>`, which ends it in a browser). An aside that needs one
   MUST write `--\>` (`--!\>`), and each further backslash before the `>` is a literal one: a reader
   MUST remove one backslash, before it reads the escapes below.
 - `\\` is a literal backslash, and `\{` and `\}` a literal brace that does not count toward the
@@ -218,20 +218,20 @@ share removed, then trimmed. Inside the body:
   written. A writer MUST escape every backslash, and every brace when the braces do not balance, so
   any text round-trips and no body can escape its own closing brace.
 
-**Several notes of one name** on a slide MUST join in source order: `@note` and `@handout` as
+**Several asides of one name** on a slide MUST join in source order: `@note` and `@handout` as
 paragraphs (separated by a blank line), `@say` and `@alt` into one line (separated by a space).
 
-**Not a note:** a comment whose name is not exactly one of the four (`@Say{…}`, `@speaker{…}`),
+**Not an aside:** a comment whose name is not exactly one of the four (`@Say{…}`, `@speaker{…}`),
 whose braces never balance, or that holds text after the closing brace; a record (§2.3); a tooling pragma (`markdownlint-*`, `prettier-ignore[-start|-end]`,
-`lint disable|enable|ignore …`); and a **plain comment**. A comment that is not a note MUST NOT
+`lint disable|enable|ignore …`); and a **plain comment**. A comment that is not an aside MUST NOT
 reach a renderer's presenter channel, narration, captions, text alternative or reading surface.
 A comment inside a code fence, an indented code block or an inline code span is slide text,
-never a note.
+never an aside.
 
-**Degradation.** Every note is an HTML comment, so a CommonMark viewer that has no knowledge of
+**Degradation.** Every aside is an HTML comment, so a CommonMark viewer that has no knowledge of
 Lattice shows nothing (§7's governing rule holds unchanged).
 
-An L2 tool SHOULD report a comment that almost is a note: a capitalized name, braces that never
+An L2 tool SHOULD report a comment that almost is an aside: a capitalized name, braces that never
 balance, or text after the closing brace.
 
 The shared test case is `spec/conformance/lfm/four-notes`.
@@ -527,7 +527,7 @@ or exported output. Which lenses a deck has, and how a host shows one, belong to
 ### 6.2 Timing
 
 The Timing profile is how a narrated deck is spoken and paced. Its file format is
-[LTT 1.0](/spec/ltt/). From LFM it reads three things: the `@say` notes (§2.4), which replace any narration a
+[LTT 1.0](/spec/ltt/). From LFM it reads three things: the `@say` asides (§2.4), which replace any narration a
 renderer generates for the slide; the delivery keys in front matter (`pace:`, `delivery:`, `greeting:`, `closing:`,
 listed in the settings registry); and the deck's language. Delivery keys change no rendered pixel, so a renderer that
 does not implement Timing MAY ignore them, but an export MUST keep them (§2.1).
@@ -558,7 +558,7 @@ documented exception, not a conformance failure.
   valid (if Lattice-inert) LFM document.
 - **GFM** — LFM adopts GFM task lists and tables. The only divergence is §7.1.
 - **Marpit / Marp** — LFM's slide model (`---` separators, front matter) comes from Marpit. LFM is
-  not a Marp dialect: its records, notes and settings are its own, and an LFM reader needs no Marp.
+  not a Marp dialect: its records, asides and settings are its own, and an LFM reader needs no Marp.
 - **Mermaid** — embedded as a fenced sub-language (§3.3), unchanged.
 - **Segno** — a record's body is a profile of [Segno 1.0](https://github.com/Laticent/lattice/blob/main/spec/SEGNO-1.0.md) notation (§2.3), and so is the
   inline notation (§5.1).
@@ -587,7 +587,7 @@ The shared test cases live in [`spec/conformance/lfm/`](https://github.com/Latic
 result, in JSON a second implementation can read. Each case names the part it tests (Core, Presentation,
 Notation, Lens) so a reader can run the cases for the parts it claims. A degradation case pairs a fragment with the
 readable Markdown a Lattice-unaware renderer shows; a structure case pairs a deck with the components, slots, records
-and notes a reader MUST resolve. Which findings a linter emits belong to that linter, so no case pins one. Where
+and asides a reader MUST resolve. Which findings a linter emits belong to that linter, so no case pins one. Where
 a case and this prose disagree, the disagreement is a defect in one of them, and the owner decides which.
 
 ## 11. Security considerations
@@ -607,11 +607,11 @@ them as it treats any embedded renderer.
 - **Resolve asset paths under the host's policy.** The `logo:` setting (§4.2)
   and any local-file reference MUST resolve against the host's asset policy, not
   LFM's; a host MUST NOT widen its file-access surface to render LFM.
-- **Treat a prefixed value as untrusted.** A front-matter key or note with a prefix
+- **Treat a prefixed value as untrusted.** A front-matter key or aside with a prefix
   (§2.1) MUST reach only the plugin that owns it, and whatever that plugin returns MUST pass the host's
   markup and stylesheet sanitizers before it reaches a rendered document
   ([EXTENDING §4.1](https://github.com/Laticent/lattice/blob/main/spec/EXTENDING-1.0.md)).
-- **Keep private notes private.** A comment that is not one of the four notes (§2.4), and a note a
+- **Keep private notes private.** A comment that is not one of the four asides (§2.4), and an aside a
   surface does not show, MUST NOT reach a rendered or exported surface.
 
 ## 12. Non-goals (LFM 1.0)
@@ -621,7 +621,7 @@ LFM 1.0 deliberately does **not**:
 - **Define a parser or a formal grammar for the prose layer.** LFM rides CommonMark. `grammar.json` is a structural
   projection (selectors and skeletons), not a parser grammar. The one formal grammar LFM relies on is Segno's (§2.3).
 - **Re-encode the `[-]` / `[!]` / `[?]` / `[/]` state markers** into GFM-clean glyphs (§7.1).
-- **Read prefixed notes.** They are reserved for plugins (§2.3, EXTENDING §4); reading them is a 1.x addition. A slide record MUST NOT carry a prefixed field.
+- **Read prefixed asides.** They are reserved for plugins (§2.3, EXTENDING §4); reading them is a 1.x addition. A slide record MUST NOT carry a prefixed field.
 - **Open a registration path** for out-of-tree components, modifiers or fences: new vocabulary enters through the
   published registries ([EXTENDING §3](https://github.com/Laticent/lattice/blob/main/spec/EXTENDING-1.0.md)).
 - **Ship a Language Server or character-precise diagnostic ranges**; the Diagnostic Protocol is their foundation.

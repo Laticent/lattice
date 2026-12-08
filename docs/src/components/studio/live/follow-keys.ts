@@ -70,7 +70,7 @@ export function settingsMoves(leader: Record<string, unknown>, here: { inspector
 }
 
 const PANEL_NAME: Record<string, string> = { coach: 'Coach', lenses: 'Views', library: 'Library', live: 'Live' };
-const SECTION_NAME: Record<string, string> = { look: 'Look', chrome: 'Chrome', general: 'General', brand: 'Brand', image: 'Image', motion: 'Motion', speech: 'Speech', plugins: 'Plugins', notes: 'Notes', marks: 'Marks', comments: 'Comments' };
+const SECTION_NAME: Record<string, string> = { look: 'Look', chrome: 'Chrome', general: 'General', brand: 'Brand', image: 'Image', motion: 'Motion', speech: 'Speech', plugins: 'Plugins', notes: 'Asides', marks: 'Marks', comments: 'Comments' };
 
 /** "Amina opened Coach", "Amina opened Deck · Brand": the words a typist is shown instead of being moved. */
 export function describeMove(target: { panel: LiveDoing['panel']; view: LiveDoing['view'] }, moves: readonly FollowMove[]): string {

@@ -338,7 +338,7 @@
               "type": "object",
               "additionalProperties": false,
               "required": ["note", "say", "alt", "handout"],
-              "description": "The slide's four notes, each `<!-- @name{…} -->` and named for where it shows up (engineering/decisions/2026-11-20-four-notes.md). Only the first-party `meta` plugin declares them; the grammar is lib/core/note-grammar.mjs.",
+              "description": "The slide's four asides, each `<!-- @name{…} -->` and named for where it shows up (engineering/decisions/2026-11-20-four-notes.md). Only the first-party `meta` plugin declares them; the grammar is lib/core/note-grammar.mjs.",
               "properties": {
                 "note": {"$ref": "#/$defs/metaNote"},
                 "say": {"$ref": "#/$defs/metaNote"},

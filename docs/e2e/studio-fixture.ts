@@ -68,7 +68,7 @@ export const CHROME = {
 	},
 	slideTab: {
 		look: 'Look',
-		notes: 'Notes',
+		notes: 'Asides',
 		chrome: 'Chrome',
 		content: 'Content',
 		marks: 'Marks',

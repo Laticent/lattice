@@ -65,7 +65,7 @@ test('the chat request carries the corrected tool descriptions and system prompt
 
 	expect(tool('find_text')).toContain('spoken line, speaker notes, slide alt text, handout, comment');
 	expect(tool('find_text')).not.toMatch(/\bnote, description\b/);
-	expect(tool('replace_text')).toContain('the four notes and plain comments');
+	expect(tool('replace_text')).toContain('the four asides and plain comments');
 	expect(tool('chart_from_data')).toContain('read_guide chart-from-data');
 	expect(tool('chart_from_data')).not.toContain('(read_component)');
 

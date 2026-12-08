@@ -32,7 +32,7 @@ function insertLesson(L: InsertLines, query: string, component: string): LessonB
 }
 
 const N = LESSON_LINES['speaker-notes'];
-const NOTES_TAB = tabNamed('[aria-label="Slide settings sections"]', 'Notes');
+const NOTES_TAB = tabNamed('[aria-label="Slide settings sections"]', 'Asides');
 
 const speakerNotes: LessonBuild = () => async (ctx) => {
 	await tell(ctx, { say: N.what });

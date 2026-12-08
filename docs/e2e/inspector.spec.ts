@@ -53,10 +53,10 @@ test('the Header field declares running-header text into front-matter', async ({
 });
 
 test('a speaker note is written into the slide source on blur', async ({ page }) => {
-	// The speaker note lives in the Inspector's SLIDE scope, under the "Notes" tab.
+	// The speaker note lives in the Inspector's SLIDE scope, under the "Asides" tab.
 	// Open Slide settings (which points the panel at slide scope), then the Notes tab.
 	await page.getByRole('button', { name: 'Slide settings' }).click();
-	await openSection(page, 'Notes');
+	await openSection(page, 'Asides');
 	const note = page.getByRole('textbox', { name: 'Speaker notes for this slide' });
 	await note.click();
 	await note.fill('Open with the headline number.');
