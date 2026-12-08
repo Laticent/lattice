@@ -166,7 +166,7 @@ export function useStudioLesson(rootRef: React.RefObject<HTMLElement | null>, bi
 				markDone(next.id);
 				const after = nextLesson(next.id);
 				if (after) notifyAction(`Lesson done. Next: ${after.question}`, { label: 'Start', onClick: () => startRef.current(after.id) });
-				else notify(`Lesson done — that was the last of all ${LESSONS.length}. Search for any of them to see it again.`);
+				else notify(`Lesson done: that was the last of all ${LESSONS.length}.`);
 			},
 		};
 		},
@@ -206,10 +206,10 @@ export function useStudioLesson(rootRef: React.RefObject<HTMLElement | null>, bi
 					// `start()` rejects for a second. The tour wins; the lesson does not start.
 					lesson.start().catch(() => {
 						pending.current = null;
-						notify('That lesson could not start. If a tour is running, close it first, then try again.', { tone: 'error' });
+						notify('Close any running tour to start this lesson.', { tone: 'error' });
 					});
 				},
-				() => notify('That lesson could not load. Check your connection and try again.', { tone: 'error' }),
+				() => notify("That lesson couldn't load.", { tone: 'error' }),
 			);
 		},
 		[lesson.start, lesson.stop],

@@ -11,7 +11,7 @@ export type FixRefusal = { rule: string; slide: number; reason: string; detail?:
 export type FixAllResult = { applied: number; skipped: FixRefusal[]; stale?: boolean };
 
 /** What a stale run says: nothing was changed, and how to get the fixes. */
-export const STALE_NOTICE = 'The deck changed while Fix all was running, so nothing was changed. Press Fix all again.';
+export const STALE_NOTICE = 'The deck changed during Fix all, so nothing was changed.';
 
 /** Long enough to read a refusal's reason, which a 2.6-second status line was not. */
 const REFUSAL_DURATION = 12000;

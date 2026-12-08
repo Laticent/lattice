@@ -8,7 +8,7 @@ import { expect, expectNotice, gotoStudio, noNotice, pressNotice, setEditorConte
 // persist() is stubbed to refuse: headless Chromium and WebKit refuse it anyway, but Firefox waits on a permission
 // prompt no headless run answers, so the answer is fixed here rather than left to the engine (HARD RULE #32).
 
-const MESSAGE = 'This browser may clear your decks and photos when it runs low on space.';
+const MESSAGE = 'This browser may clear your decks when space runs low.';
 // Counts each ask and each refusal event. A "says nothing" check waits for the ask, then one task turn: the event
 // fires in the ask's own promise chain, so after that turn a count of zero is final, not just not yet.
 const refuse = () => {

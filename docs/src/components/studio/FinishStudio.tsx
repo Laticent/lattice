@@ -292,7 +292,7 @@ export function FinishStudio({
 		// real identity, and `custom` is not a reserved name, so it collides with any finish
 		// actually named "Custom". Measured on the built site before this guard.
 		if (!nameOk) {
-			notify(nameReason || 'Name the finish before exporting — the file is named after it.');
+			notify(nameReason || 'Name the finish before you export it.');
 			return;
 		}
 		const cls = `finish finish-${slug}`;
@@ -328,7 +328,7 @@ export function FinishStudio({
 			// lets this finish be saved again under the same name without letting a new
 			// name rename it. See `findNameClash`.
 			own(f.id);
-			notify(`Saved "${f.label}" to your library — pick it from the Finish menu in the Inspector.`);
+			notify(`Saved "${f.label}" to your library.`);
 			onSaved?.();
 		} catch (e) {
 			// The store REFUSES a save that would put two live records under one name, and
@@ -337,7 +337,7 @@ export function FinishStudio({
 			// failure would send them to check private mode for a name clash. Anything
 			// without a message is a genuine storage failure and keeps the old wording.
 			const why = (e as Error)?.message;
-			notify(why?.startsWith(REFUSAL_PREFIX) ? why : 'Could not save — your browser may block storage (private mode?).', { tone: 'error' });
+			notify(why?.startsWith(REFUSAL_PREFIX) ? why : "Couldn't save: this browser may block storage.", { tone: 'error' });
 		} finally {
 			setSaving(false);
 		}
@@ -354,9 +354,9 @@ export function FinishStudio({
 				setRecipe(coerceRecipe(out.recipe));
 				if (out.name && !name.trim()) setName(safeFinishSlug(out.name));
 				setPrompt('');
-				notify('Generated a finish recipe — tune any layer, then Save or Export.');
+				notify('Generated a finish recipe.');
 			} else if (out.status === 'offline') {
-				notify('No model connected — open Workspace to connect OpenRouter or load an on-device model.');
+				notify('Connect a model in Workspace to use this.');
 			} else if (out.status === 'blocked') {
 				notify(out.note);
 			} else {

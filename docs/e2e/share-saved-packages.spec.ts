@@ -189,7 +189,7 @@ test('a theme saved under a shipped name is stored as <name>-custom', async ({ p
 	await openFoundry(page);
 	await page.getByRole('textbox', { name: 'Theme name' }).fill('indaco');
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
-	await expectNotice(page, /“indaco” is a shipped theme, so this saved as “indaco-custom”/);
+	await expectNotice(page, /“indaco” is a shipped name, so this saved as “indaco-custom”/);
 
 	// A LATER session typing the same shipped name must meet the duplicate guard, not
 	// overwrite the first theme: the guard asks about `indaco-custom`, the name the store uses.
