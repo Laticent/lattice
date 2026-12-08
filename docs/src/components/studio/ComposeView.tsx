@@ -4081,7 +4081,9 @@ function ComposeStyles() {
 			.cs-host h3.cs-pane-title{position:relative;margin:.1em 0 .5em;padding:17px 10px 6px;border:1px solid var(--border,#e4eaf2);border-radius:6px;background:var(--bg-alt,#f2f5fa);font-size:1rem}
 			.cs-host h3.cs-pane-title::before{content:attr(data-pane-label);position:absolute;top:4px;left:10px;font-family:var(--font-mono,ui-monospace,monospace);font-size:9px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--text-muted,#6b7f9a);pointer-events:none}
 			/* eyebrow / subtitle: an inline-code-only paragraph reads as a mono label */
-			.cs-host p > code:only-child{font-family:var(--font-mono,ui-monospace,monospace);font-size:.72em;letter-spacing:.12em;text-transform:uppercase;color:color-mix(in oklab,var(--text-muted,#6b7f9a),var(--text-heading) 35%);background:var(--bg-alt,#f2f5fa);border:1px solid var(--border,#e4eaf2);padding:2px 7px;border-radius:4px}
+			/* The kicker: a line that is one code span. The caret drawn outside the box (lib/compose/code-edge.ts) and ProseMirror's
+			   separator and trailing break after it are not content, so they do not end the match (:only-child would). */
+			.cs-host p > code:first-child:not(:has(~ :not(.cs-code-out-caret,.ProseMirror-separator,.ProseMirror-trailingBreak))){font-family:var(--font-mono,ui-monospace,monospace);font-size:.72em;letter-spacing:.12em;text-transform:uppercase;color:color-mix(in oklab,var(--text-muted,#6b7f9a),var(--text-heading) 35%);background:var(--bg-alt,#f2f5fa);border:1px solid var(--border,#e4eaf2);padding:2px 7px;border-radius:4px}
 			/* key-insight panel: a blockquote */
 			.cs-host blockquote{border-left:2.5px solid var(--accent,#1e5f96);background:var(--accent-soft,rgba(30,95,150,.08));padding:11px 17px;border-radius:0 8px 8px 0;margin:.6em 0;color:var(--text-heading,#14243a)}
 			.cs-host blockquote > *:last-child{margin-bottom:0}
@@ -4196,6 +4198,9 @@ function ComposeStyles() {
 			/* ProseMirror's one required rule (prosemirror-view/style/prosemirror.css, which the Studio does not load): under
 			   white-space normal, a space at the end of a line collapses, and the next letter typed drops it. */
 			.cs-host .ProseMirror{white-space:pre-wrap;word-wrap:break-word}
+			/* ...for the text the author types, not for what Compose draws: a drawn block (display math's markup ends in a newline)
+			   would show its source whitespace as blank lines. */
+			.cs-host .ProseMirror [contenteditable=false]{white-space:normal}
 			.cs-host .ProseMirror.cs-caret-out{caret-color:transparent}
 			.cs-code-out-caret{display:inline-block;width:0;height:1.1em;vertical-align:text-bottom;border-left:2px solid var(--text-heading,currentColor);animation:cs-caret-blink 1.1s steps(1) infinite}
 			/* A block that ends in a widget gets ProseMirror's separator and trailing break, which add a line; the real caret is in the text here. */

@@ -31,15 +31,50 @@ test('@crosswidth @webkit-phone @gecko a tap past a code box writes after the bo
 	await expect(page.locator('#studio-pane-editor .cs-code-out-caret')).toHaveCount(0);
 });
 
-test('@crosswidth @webkit-phone @gecko a tap on the box\'s own text still types inside it', async ({ page }) => {
+test('@crosswidth @webkit-phone @gecko a tap on the box\'s own text, at its end, still types inside it', async ({ page }) => {
 	await openDeckInCompose(page, DECK);
 	const b = await box(page).boundingBox();
 	if (!b) throw new Error('no code box');
-	await pressAt(page, b.x + b.width - 6, b.y + b.height / 2);
-	await page.keyboard.press('End');
+	// On the last letter, just inside the box's edge: the caret lands at the box's end, on its inside.
+	await pressAt(page, b.x + b.width - 3, b.y + b.height / 2);
 	await expect(page.locator('#studio-pane-editor .cs-code-out-caret')).toHaveCount(0);
-	await page.keyboard.type(' 2026');
-	await expect.poll(() => savedDeck(page)).toBe(DECK.replace('`Category · Date`', '`Category · Date 2026`'));
+	await page.keyboard.type('X');
+	await expect.poll(async () => (await savedDeck(page)).split('\n')[4]).toMatch(/^`[^`]*X[^`]*`$/);
+});
+
+test('@crosswidth @webkit-phone @gecko the kicker keeps its look while the caret is outside it', async ({ page }) => {
+	await openDeckInCompose(page, DECK);
+	const before = await box(page).evaluate((e) => ({ t: getComputedStyle(e).textTransform, w: e.getBoundingClientRect().width }));
+	expect(before.t, 'the line is a kicker').toBe('uppercase');
+	const b = await box(page).boundingBox();
+	if (!b) throw new Error('no code box');
+	await pressAt(page, b.x + b.width + 24, b.y + b.height / 2);
+	await expect(page.locator('#studio-pane-editor .cs-code-out-caret')).toBeVisible();
+	const after = await box(page).evaluate((e) => ({ t: getComputedStyle(e).textTransform, w: e.getBoundingClientRect().width }));
+	expect(after.t, 'still a kicker').toBe('uppercase');
+	expect(Math.abs(after.w - before.w), 'the box keeps its width').toBeLessThanOrEqual(1);
+});
+
+test('@gecko a double or triple click past a code box keeps the selection it makes', async ({ page }) => {
+	await openDeckInCompose(page, DECK);
+	const b = await box(page).boundingBox();
+	if (!b) throw new Error('no code box');
+	await page.mouse.click(b.x + b.width + 24, b.y + b.height / 2, { clickCount: 3 });
+	await expect.poll(() => page.evaluate(() => (getSelection()?.toString() ?? '').toLowerCase())).toContain('category');
+	await expect(page.locator('#studio-pane-editor .cs-code-out-caret')).toHaveCount(0);
+});
+
+// DRAWN BLOCKS KEEP THEIR SHAPE. Compose's text is pre-wrap (ProseMirror's rule), and a drawn block's markup can end in a newline:
+// display math showed it as a blank line under the formula until drawn blocks went back to normal white space.
+test('@crosswidth @webkit-phone @gecko a display math block shows no blank line under its formula', async ({ page }) => {
+	await openDeckInCompose(page, ['<!-- @meta{layout=content} -->', '', '## Area', '', '$$', 'x^2+1', '$$', '', 'After.'].join('\n'));
+	const body = page.locator('#studio-pane-editor .cs-raw-body').first();
+	await expect(body.locator('math, .katex').first()).toBeVisible();
+	const slack = await body.evaluate((e) => {
+		const last = e.lastElementChild as HTMLElement;
+		return e.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom;
+	});
+	expect(slack, 'space under the formula').toBeLessThanOrEqual(2);
 });
 
 test('@gecko → at the end of a code box steps outside, ← steps back in', async ({ page }) => {

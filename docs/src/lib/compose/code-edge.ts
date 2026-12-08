@@ -72,14 +72,18 @@ function boxBefore(view: EditorView, pos: number): Element | null {
  * calls `handleClick`, and the browser moves the caret only after the click.
  */
 function clickPastBox(view: EditorView, event: MouseEvent): boolean {
-	if (event.button !== 0 || event.shiftKey) return false;
+	// A double or triple click, or a drag, has selected a range on purpose: leave it.
+	if (event.button !== 0 || event.shiftKey || event.detail > 1 || !view.state.selection.empty) return false;
 	// From the pointer, not the selection: on an iPhone the browser moves the caret after `click`, so the state still holds the old one.
 	const pos = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos;
 	if (pos === undefined) return false;
 	const $pos = view.state.doc.resolve(pos);
 	if (endAt($pos, view.state.schema.marks.code) === null) return false;
 	const box = boxBefore(view, pos);
-	if (!box || event.clientX <= box.getBoundingClientRect().right) return false;
+	// The box's LAST line: a box that wraps has one rect per line, and the union's right edge belongs to a longer line.
+	const rects = box?.getClientRects();
+	const last = rects?.length ? rects[rects.length - 1] : null;
+	if (!last || event.clientX <= last.right || event.clientY < last.top || event.clientY > last.bottom) return false;
 	view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, pos)).setStoredMarks(outsideMarks(view.state, $pos)));
 	return true;
 }
@@ -103,8 +107,9 @@ export function codeEdgePlugin(): Plugin {
 			},
 			// The first letter typed outside: the browser puts it in the <code> element (the native caret is there), and writes a
 			// lone space there as a no-break space. Written here instead, with the stored marks, as the plain text it is.
+			// Only a plain insertion at the caret: an autocorrect that replaces the box's last word keeps its own marks.
 			handleTextInput(view, from, to, text) {
-				if (!outsideCode(view.state)) return false;
+				if (!outsideCode(view.state) || from !== to || from !== view.state.selection.from) return false;
 				view.dispatch(view.state.tr.insertText(text.replace(/\u00a0/g, ' '), from, to));
 				return true;
 			},
