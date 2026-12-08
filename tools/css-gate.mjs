@@ -52,6 +52,7 @@ const PLAYER_DECKS = [
   'examples/marks.md',
   'examples/diverging-marks.md',
   'examples/gallery-jargon.md',
+  'examples/player-dark-component-tokens.md',
   GALLERY,
 ];
 const PLAYER = argv.includes('--player');
