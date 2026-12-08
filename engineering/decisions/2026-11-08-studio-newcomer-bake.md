@@ -266,6 +266,11 @@ seed fetches the file beside the bake (`window.__studioPreparedSheet`), `prepare
 of starting its own, and `takeNewcomerBake` puts the text back before `adoptBake` sees the bake; a sheet that will
 not load means nothing is adopted. Dark keeps its sheet inline: it differs from the light file in the mode rule.
 
+The head seed is needed. Without it the sheet starts later, from `studio-boot.ts`, and a first visit on Fast 4G
+showed its slide 1.5 s later (median 8124 ms against 6662 ms, 12 boots each). The seed is written as one tight
+line: the Studio's raw HTML sits at its route-budget ceiling (`htmlRaw`, 253,440 bytes). This change adds 104 bytes
+(253,393 in the production build); a first draft added about 300 and failed the gate.
+
 Measured on this repo's build, 4 cores, desktop, a first visit (12 boots per row, 64 for CPU):
 
 | | before | after |

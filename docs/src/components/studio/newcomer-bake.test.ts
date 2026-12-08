@@ -47,22 +47,21 @@ describe('the light newcomer bake and its seeded sheet', () => {
 	});
 
 	it('takes the seed fetch once, and fetches nothing else', async () => {
-		window.__studioPreparedSheet = { url: SHEET_URL, text: Promise.resolve(TEMPLATE) };
+		window.__studioPreparedSheet = Promise.resolve(TEMPLATE);
 		const first = await preparePreviewCss(THEME_BASE);
 		expect(first?.css).toBe(SHEET);
 		expect(fetchSpy).not.toHaveBeenCalled();
 		expect(window.__studioPreparedSheet).toBeUndefined();
 	});
 
-	it('ignores a seed for another file and fetches its own', async () => {
-		window.__studioPreparedSheet = { url: '/playground/v/other/themes/cuoio.preview-default.css', text: Promise.resolve(TEMPLATE) };
+	it('fetches the sheet itself when the head seeded none', async () => {
 		const sheet = await preparePreviewCss(THEME_BASE);
 		expect(sheet?.css).toBe(materializeThemeFontUrls(NETWORK, THEME_BASE));
 		expect(fetchSpy).toHaveBeenCalledWith(SHEET_URL);
 	});
 
 	it('hands the renderer a bake with the sheet put back, and no `sheet` field left', async () => {
-		window.__studioPreparedSheet = { url: SHEET_URL, text: Promise.resolve(TEMPLATE) };
+		window.__studioPreparedSheet = Promise.resolve(TEMPLATE);
 		window.__studioBake = Promise.resolve(bake({ sheet: { themeBase: THEME_BASE } }));
 		const got = await (await take());
 		expect(got?.write.css).toBe(SHEET);
@@ -71,7 +70,7 @@ describe('the light newcomer bake and its seeded sheet', () => {
 	});
 
 	it('adopts nothing when the named sheet will not load', async () => {
-		window.__studioPreparedSheet = { url: SHEET_URL, text: Promise.resolve(null) };
+		window.__studioPreparedSheet = Promise.resolve(null);
 		window.__studioBake = Promise.resolve(bake({ sheet: { themeBase: THEME_BASE } }));
 		expect(await (await take())).toBeNull();
 	});

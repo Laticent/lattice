@@ -16,18 +16,19 @@ const sheets = new Map<string, Promise<PreviewSheet | undefined>>();
 
 declare global {
 	interface Window {
-		/** studio.astro's head seed: the sheet's fetch, started beside a light newcomer's bake (newcomer-bake.ts). */
-		__studioPreparedSheet?: { url: string; text: Promise<string | null> };
+		/** studio.astro's head seed: the text of this page's preview sheet, fetched beside a light newcomer's bake
+		 *  (newcomer-bake.ts), or null when it did not load. The Studio has one theme base, so it is that file. */
+		__studioPreparedSheet?: Promise<string | null>;
 	}
 }
 
-/** The head seed's fetch of `url`, taken once, or `null` when the seed started none for it. */
-function takeSeededSheet(url: string): Promise<string> | null {
+/** The head seed's fetch of the sheet, taken once, or `null` when the seed started none. */
+function takeSeededSheet(): Promise<string> | null {
 	if (typeof window === 'undefined') return null;
 	const seeded = window.__studioPreparedSheet;
-	if (!seeded || new URL(seeded.url, document.baseURI).href !== new URL(url, document.baseURI).href) return null;
+	if (!seeded) return null;
 	window.__studioPreparedSheet = undefined;
-	return seeded.text.then((text) => {
+	return seeded.then((text) => {
 		if (text === null) throw new Error('preview sheet (seed)');
 		return text;
 	});
@@ -44,7 +45,7 @@ export function preparePreviewCss(themeBase: string): Promise<PreviewSheet | und
 	if (!sheet) {
 		const url = themeBase + PREPARED_PREVIEW_FILE;
 		sheet = (
-			takeSeededSheet(url) ??
+			takeSeededSheet() ??
 			fetch(url).then((r) => {
 				if (!r.ok) throw new Error('preview sheet (' + r.status + ')');
 				return r.text();
