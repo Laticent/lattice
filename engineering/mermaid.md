@@ -787,7 +787,8 @@ dashed and lighter, active heavier, critical thick with bold text). The aliases 
 label set outside its bar sits on the canvas and takes `--text-heading`. A theme may declare any `--mermaid-*` token to tune its diagrams; its `:root` loads after the plugin's and
 wins. The sheet sits on `:root` because the PDF path resolves these offline from the bundle's `:root`
 blocks. Print re-points each alias to its `--print-mermaid-*` gray. Decision:
-`engineering/decisions/2026-11-27-token-system-1-0.md` §9.11.
+`engineering/decisions/2026-11-27-token-system-1-0.md` §9.11; the gantt bars' section colors and outline
+status superseded its gantt line (#3993).
 
 ## 5.3 Theme matching, and your own `%%{init}%%`
 

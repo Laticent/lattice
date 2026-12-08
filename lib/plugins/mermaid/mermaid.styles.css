@@ -1447,21 +1447,26 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
  * lend outranks them with no `!important`. Its bar-text rules (`#id .activeText0 { fill: … !important }`)
  * do carry `!important`, so the text rules must too: the only way past an author `!important` is
  * another one with higher specificity. A label set OUTSIDE its bar sits on the canvas and keeps the
- * canvas ink. SELECTORS BY CLASS STEM: a bar's class list ends in its section digit (`task done0`,
- * `task milestone  crit1`), and the status classes share stems (`active`, `done`, `crit`/`…Crit`), so
- * `[class$="0"]` and `[class*="done"]` match exactly Mermaid's sets at a fraction of the bytes. The
+ * canvas ink. SECTION BY CLASS TOKEN: Mermaid writes a bar's class as `task` + status + section digit, then
+ * any of the author's classes (`task done0 clickable` for a linked task), so the section rules match the
+ * whole tokens (`.done0`), never the end of the attribute. A `vert` marker carries `task0` too and is not a
+ * bar, so it is left out. ORDER BY SPECIFICITY, not position: the base width (1.5) has the lowest, the
+ * section colors next, and the status outlines the highest (a doubled `.task` lifts them), so a status
+ * width or dash always wins over the base. STATUS BY STEM: `[class*="done"]` and friends match every status at a fraction
+ * of the bytes, whatever follows them. The
  * scope leads with the figure wrapper every baked or drawn diagram sits in, `[data-lattice-figure] >`,
  * not `:is(section, figure)`: the minifier expands a LEADING `:is()` into one full selector per arm,
  * which doubles every rule here and, on the id lend itself, splits off an `svg` arm with no id weight
  * that Mermaid's `#id` rules beat. A `:where(section, figure)` lead is read by the packer as a slide
  * inside a slide (test/unit/engine/css-scope.test.js). */
-[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] rect.task[class$="0"] { fill: var(--cat-1-texture, var(--cat-1-pale)); stroke: var(--cat-1-edge); stroke-width: 1.5; }
-[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] rect.task[class$="1"] { fill: var(--cat-2-texture, var(--cat-2-pale)); stroke: var(--cat-2-edge); stroke-width: 1.5; }
-[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] rect.task[class$="2"] { fill: var(--cat-3-texture, var(--cat-3-pale)); stroke: var(--cat-3-edge); stroke-width: 1.5; }
-[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] rect.task[class$="3"] { fill: var(--cat-4-texture, var(--cat-4-pale)); stroke: var(--cat-4-edge); stroke-width: 1.5; }
-[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] rect.task[class*="done"] { stroke-dasharray: 5 4; fill-opacity: 0.55; }
-[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] rect.task[class*="active"] { stroke-width: 2.5; }
-[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] rect.task:is([class*="crit"], [class*="Crit"]) { stroke-width: 4; }
+[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] rect.task:not(.vert) { stroke-width: 1.5; }
+[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] rect.task:is(.task0, .done0, .active0, .crit0, .doneCrit0, .activeCrit0):not(.vert) { fill: var(--cat-1-texture, var(--cat-1-pale)); stroke: var(--cat-1-edge); }
+[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] rect.task:is(.task1, .done1, .active1, .crit1, .doneCrit1, .activeCrit1):not(.vert) { fill: var(--cat-2-texture, var(--cat-2-pale)); stroke: var(--cat-2-edge); }
+[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] rect.task:is(.task2, .done2, .active2, .crit2, .doneCrit2, .activeCrit2):not(.vert) { fill: var(--cat-3-texture, var(--cat-3-pale)); stroke: var(--cat-3-edge); }
+[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] rect.task:is(.task3, .done3, .active3, .crit3, .doneCrit3, .activeCrit3):not(.vert) { fill: var(--cat-4-texture, var(--cat-4-pale)); stroke: var(--cat-4-edge); }
+[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] rect.task.task[class*="done"]:not(.vert) { stroke-dasharray: 5 4; fill-opacity: 0.55; }
+[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] rect.task.task[class*="active"]:not(.vert) { stroke-width: 2.5; }
+[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] rect.task.task:is([class*="crit"], [class*="Crit"]):not(.vert) { stroke-width: 4; }
 [data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] text:is([class*="activeText"], [class*="doneText"], [class*="ritText"]) { fill: var(--on-cat-pale) !important; }
 [data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] text[class*="ritText"] { font-weight: 700; }
 [data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] text:is([class*="activeText"], [class*="doneText"], [class*="ritText"]):is(.taskTextOutsideLeft, .taskTextOutsideRight) { fill: var(--text-heading) !important; }
