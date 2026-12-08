@@ -101,7 +101,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 		expect(before.bake, 'the renderer did not adopt the bake').toBe('adopted');
 		// One write so far, the bake, made before the engine had loaded (the engine is held until it is).
 		expect(before.writes, 'the bake was not the first and only write, made before the engine').toEqual([{ engine: false }]);
-		expect(before.title).toBe('Markdown for the boardroom');
+		expect(before.title).toBe('You tell the story. The room gets it.');
 		// The first real render lands as a patch, which stamps the swap kind on the slide root.
 		await expect.poll(async () => (await previewState(page)).swaps.length, { timeout: 45_000, message: 'the first render never patched the adopted document' }).toBeGreaterThan(0);
 		const after = await previewState(page);
@@ -148,7 +148,7 @@ test('a bake that no longer matches the render is refused, and the first render 
 	// The renderer wrote its own document, and nothing was written before the engine: the refused bake wrote nothing.
 	expect(s.writes.length, 'the renderer did not write its own document').toBeGreaterThan(0);
 	expect(s.writes.every((w) => w.engine), 'a write landed before the engine: the refused bake was written').toBe(true);
-	await expect.poll(async () => (await previewState(page)).title, { timeout: 30_000 }).toBe('Markdown for the boardroom');
+	await expect.poll(async () => (await previewState(page)).title, { timeout: 30_000 }).toBe('You tell the story. The room gets it.');
 	// Exactly one write. Under load a second render with the same signature used to start while the first write was
 	// still loading and write the whole document again (14 of 23 loaded runs on main 50f6f4a); it now waits for that
 	// load and patches (single-slide-render.ts, the document-load wait; newcomer-bake decision §7).

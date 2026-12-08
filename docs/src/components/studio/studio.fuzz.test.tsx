@@ -29,7 +29,7 @@ beforeEach(() => {
 	localStorage.clear();
 	localStorage.setItem('lattice-studio-deck-index', JSON.stringify([
 		{ id: 'q3-board', title: 'Q3 Board Review', builtin: true },
-		{ id: 'product-strategy', title: 'FY26 Product Strategy', builtin: true },
+		{ id: 'product-strategy', title: 'FY27 Product Strategy', builtin: true },
 	]));
 	localStorage.setItem('lattice-studio-settings', JSON.stringify({ validation: true, pageNumbers: true, headerFooter: false, onboarded: true, editMode: 'source' }));
 });
@@ -114,8 +114,8 @@ const commands = [
 	fc.constant(cmd('⌘K open/close', (u) => openClose(u, () => u.keyboard('{Meta>}k{/Meta}')))),
 	fc.constant(
 		cmd('switch deck', async (u) => {
-			await u.click(screen.getByRole('button', { name: /(Q3 Board Review|FY26 Product Strategy)/ }));
-			const items = await within(await findPopup('menu')).findAllByRole('menuitem', { name: /(Q3 Board Review|FY26 Product Strategy)/ });
+			await u.click(screen.getByRole('button', { name: /(Q3 Board Review|FY27 Product Strategy)/ }));
+			const items = await within(await findPopup('menu')).findAllByRole('menuitem', { name: /(Q3 Board Review|FY27 Product Strategy)/ });
 			await u.click(items[items.length - 1]); // the deck that isn't loaded first
 		}),
 	),

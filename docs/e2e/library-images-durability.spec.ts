@@ -92,7 +92,7 @@ async function closeLibrary(page: Page) {
 
 /** The header's deck switcher. At phone width it shows only the title, no slide count. */
 function deckSwitcher(page: Page) {
-	return page.locator('header').getByRole('button', { name: /slides?$|Untitled deck|Markdown for the boardroom/ }).first();
+	return page.locator('header').getByRole('button', { name: /slides?$|Untitled deck|You tell the story\. The room gets it\./ }).first();
 }
 
 async function closeWorkspace(page: Page) {

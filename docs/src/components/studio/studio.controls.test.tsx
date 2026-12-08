@@ -52,7 +52,7 @@ beforeEach(() => {
 	localStorage.clear();
 	localStorage.setItem('lattice-studio-deck-index', JSON.stringify([
 		{ id: 'q3-board', title: 'Q3 Board Review', builtin: true },
-		{ id: 'product-strategy', title: 'FY26 Product Strategy', builtin: true },
+		{ id: 'product-strategy', title: 'FY27 Product Strategy', builtin: true },
 	]));
 	localStorage.setItem('lattice-studio-settings', JSON.stringify({ validation: true, pageNumbers: true, headerFooter: false, onboarded: true, editMode: 'source' }));
 	// These specs drive individual controls by section, so they get the ADVANCED tier (the
@@ -628,9 +628,9 @@ describe('Studio — every top-bar control responds', () => {
 		// Switch to the second built-in deck, then back to the first. The edited deck is
 		// now NAMED by the pasted heading — a deck's title is its first heading.
 		await user.click(screen.getByRole('button', { name: /UNIQUE-MARKER-XYZ/ }));
-		await user.click(await screen.findByText('FY26 Product Strategy'));
+		await user.click(await screen.findByText('FY27 Product Strategy'));
 		expect(screen.getByLabelText('Deck source').textContent).not.toMatch(/UNIQUE-MARKER-XYZ/);
-		await user.click(screen.getByRole('button', { name: /FY26 Product Strategy/ }));
+		await user.click(screen.getByRole('button', { name: /FY27 Product Strategy/ }));
 		await user.click(await screen.findByText('UNIQUE-MARKER-XYZ'));
 		// The edit is restored — not reset to the canonical source.
 		await waitFor(() => expect(screen.getByLabelText('Deck source').textContent).toMatch(/UNIQUE-MARKER-XYZ/));

@@ -186,7 +186,7 @@ test('a turn ending offline paints on the deck that asked, not the one on screen
 		await switcher.click();
 		await page.getByRole('menuitem', { name }).first().click();
 	};
-	const DECK_ONE = /^Markdown for the boardroom/;
+	const DECK_ONE = /^You tell the story\. The room gets it\./;
 	const DECK_TWO = /^Q3 Board Review/;
 
 	await page.getByRole('button', { name: CHROME.chat }).click();

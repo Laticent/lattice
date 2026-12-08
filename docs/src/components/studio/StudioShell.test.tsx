@@ -15,7 +15,7 @@ import { TOURS } from './tours';
 beforeAll(() => Promise.all([loadStudioPanels(), loadFoundry()]), 30_000);
 
 // Most flows here exercise the FULL-density Studio against the original deck set
-// (the 6-slide "Q3 Board Review" active). Seed a returning-user state — the saved
+// (the 7-slide "Q3 Board Review" active). Seed a returning-user state — the saved
 // deck index without the newcomer welcome deck, plus the Craft posture — which is
 // the real shape for anyone who works with every panel docked. The fresh first-run
 // state (welcome deck, calm Write surface, no banner) is covered separately below.
@@ -45,7 +45,7 @@ function fireDeparture(evt: string) {
 function seedReturningUser() {
 	localStorage.setItem('lattice-studio-deck-index', JSON.stringify([
 		{ id: 'q3-board', title: 'Q3 Board Review', builtin: true },
-		{ id: 'product-strategy', title: 'FY26 Product Strategy', builtin: true },
+		{ id: 'product-strategy', title: 'FY27 Product Strategy', builtin: true },
 	]));
 	// lensDefaults:false so these manual-add / approval flows (written before workspace inheritance) start
 	// from an EMPTY reader-view slate — the inherited-starters behavior gets its own block below.
@@ -190,7 +190,7 @@ describe('StudioShell — the posture dial (persona experiences)', () => {
 		seedPosture('read');
 		render(<StudioShell options={options} />);
 		// The crafted intro deck is the active deck, shown full-bleed.
-		expect(within(screen.getByRole('banner')).getByText('Markdown for the boardroom')).toBeInTheDocument(); // the header names the deck by its own cover heading
+		expect(within(screen.getByRole('banner')).getByText('You tell the story. The room gets it.')).toBeInTheDocument(); // the header names the deck by its own cover heading
 		// Read is calm: no docked coach, no activity-bar launcher.
 		expect(screen.queryByText('Deck read')).not.toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: 'Open Library' })).not.toBeInTheDocument();
@@ -540,9 +540,9 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 		const dialog = await findPopup('dialog', { name: 'Present' });
 		const d = within(dialog);
 		// Full deck, started on slide 1 of 6.
-		expect(d.getByText('1 / 6')).toBeInTheDocument();
+		expect(d.getByText('1 / 7')).toBeInTheDocument();
 		await user.click(d.getAllByRole('button', { name: 'Next slide' })[0]);
-		expect(d.getByText('2 / 6')).toBeInTheDocument();
+		expect(d.getByText('2 / 7')).toBeInTheDocument();
 		// The old author-blind exec/onepager heuristics are retired. A deck with no `lenses:` registry has
 		// nothing to switch to, so Present shows a static "Full deck" label, not a reader-view dropdown.
 		expect(d.getByText('Full deck')).toBeInTheDocument();
@@ -554,15 +554,15 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 		await user.click(screen.getByRole('button', { name: 'Present' }));
 		const dialog = await findPopup('dialog', { name: 'Present' });
 		const d = within(dialog);
-		expect(d.getByText('1 / 6')).toBeInTheDocument();
+		expect(d.getByText('1 / 7')).toBeInTheDocument();
 		// Open the sorter — a thumbnail per slide of the full deck.
 		await user.click(d.getByRole('button', { name: /Slides/ }));
 		const sorter = within(await findPopup('dialog', { name: 'Slide overview' }));
-		expect(sorter.getByText('All slides — 6')).toBeInTheDocument();
+		expect(sorter.getByText('All slides — 7')).toBeInTheDocument();
 		// Jump to slide 4 → the sorter closes and Present is on that slide.
 		await user.click(sorter.getByRole('button', { name: 'Slide 4' }));
 		expect(screen.queryByRole('dialog', { name: 'Slide overview' })).not.toBeInTheDocument();
-		expect(d.getByText('4 / 6')).toBeInTheDocument();
+		expect(d.getByText('4 / 7')).toBeInTheDocument();
 	});
 
 	it('opens the deck-scoped Share with both hand-off intents', async () => {
@@ -744,19 +744,19 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 		};
 		const pages = () => screen.getByRole('switch', { name: 'Pagination' });
 		// Deck B gets a page-numbers value of its own, so a visit left over from deck A would read B as changed.
-		await switchTo(/Q3 Board Review/, 'FY26 Product Strategy');
+		await switchTo(/Q3 Board Review/, 'FY27 Product Strategy');
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
 		const bWas = pages().getAttribute('aria-checked');
 		await user.click(pages());
 		await waitFor(() => expect(pages()).not.toHaveAttribute('aria-checked', bWas ?? ''));
 		const bNow = pages().getAttribute('aria-checked');
 		// On deck A, a visit that changes the same key.
-		await switchTo(/FY26 Product Strategy/, 'Q3 Board Review');
+		await switchTo(/FY27 Product Strategy/, 'Q3 Board Review');
 		await waitFor(() => expect(pages()).toHaveAttribute('aria-checked', bWas ?? ''));
 		await user.click(pages());
 		await waitFor(() => expect(screen.getByRole('button', { name: 'Reset deck settings' })).not.toHaveAttribute('aria-disabled'));
 		// Back to B with the pane open: a fresh visit, so nothing to reset, and a press changes nothing.
-		await switchTo(/Q3 Board Review/, 'FY26 Product Strategy');
+		await switchTo(/Q3 Board Review/, 'FY27 Product Strategy');
 		await waitFor(() => expect(pages()).toHaveAttribute('aria-checked', bNow ?? ''));
 		expect(screen.getByRole('button', { name: 'Reset deck settings' })).toHaveAttribute('aria-disabled', 'true');
 		await user.click(screen.getByRole('button', { name: 'Reset deck settings' }));
@@ -768,8 +768,8 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 		await user.click(screen.getAllByRole('button', { name: 'Slide settings' })[0]);
 		await within(await findRegion(REGION.settings)).findByRole('button', { name: 'Reset slide settings' });
 		await user.click(screen.getByRole('button', { name: /Q3 Board Review/ }));
-		await user.click(await screen.findByText('FY26 Product Strategy'));
-		await waitFor(() => expect(screen.getByRole('button', { name: /FY26 Product Strategy/ })).toBeInTheDocument());
+		await user.click(await screen.findByText('FY27 Product Strategy'));
+		await waitFor(() => expect(screen.getByRole('button', { name: /FY27 Product Strategy/ })).toBeInTheDocument());
 		expect(screen.getByRole('button', { name: 'Reset slide settings' })).toHaveAttribute('aria-disabled', 'true');
 	});
 
@@ -808,15 +808,15 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 	it('switches decks from the deck switcher', async () => {
 		const user = setup();
 		await user.click(screen.getByRole('button', { name: /Q3 Board Review/ }));
-		await user.click(await screen.findByText('FY26 Product Strategy'));
-		expect(screen.getByRole('button', { name: /FY26 Product Strategy/ })).toBeInTheDocument();
+		await user.click(await screen.findByText('FY27 Product Strategy'));
+		expect(screen.getByRole('button', { name: /FY27 Product Strategy/ })).toBeInTheDocument();
 	});
 
 	it('counts a source change as activity for the quiet gate, which holds the font warm-up', async () => {
 		const user = setup();
 		await user.click(screen.getByRole('button', { name: /Q3 Board Review/ }));
 		const before = firstSlideSpies.noteActivity.mock.calls.length;
-		await user.click(await screen.findByText('FY26 Product Strategy'));
+		await user.click(await screen.findByText('FY27 Product Strategy'));
 		await waitFor(() => expect(firstSlideSpies.noteActivity.mock.calls.length).toBeGreaterThan(before));
 	});
 
@@ -850,19 +850,19 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 		const user = userEvent.setup();
 		render(<StudioShell options={options} components={q3Catalog} />);
 		fireEvent.click(screen.getByRole('button', { name: 'Toggle Reader views' })); // open the Lenses panel (first-class now)
-		expect(screen.getByText('Slide 1 / 6')).toBeInTheDocument();
+		expect(screen.getByText('Slide 1 / 7')).toBeInTheDocument();
 		// Build a Bottom-line view (suggester-proposed members) and preview it — the Compose preview
 		// reshapes to that view's slides (a strict subset). Author-side preview needs no approval.
 		await user.click(screen.getByRole('button', { name: /Add a reader view/ }));
 		await user.click(screen.getByRole('button', { name: /Bottom line/ }));
 		await user.click(await within(await findRegion(REGION.assistant)).findByRole('button', { name: 'Accept all' }));
 		await user.click(screen.getAllByRole('button', { name: /^Preview$/ }).at(-1) as HTMLElement);
-		// A Clear affordance appears and the deck is reshaped to fewer than the full 6 slides.
+		// A Clear affordance appears and the deck is reshaped to fewer than the full 7 slides.
 		const clear = await within(await findRegion(REGION.preview)).findByRole('button', { name: 'Clear reader lens' });
-		expect(screen.queryByText('Slide 1 / 6')).not.toBeInTheDocument();
+		expect(screen.queryByText('Slide 1 / 7')).not.toBeInTheDocument();
 		// Clearing returns to the full deck.
 		await user.click(clear);
-		expect(await screen.findByText('Slide 1 / 6')).toBeInTheDocument();
+		expect(await screen.findByText('Slide 1 / 7')).toBeInTheDocument();
 	});
 
 	// The whole point, end to end at the reader surface: a reader can open a view ONLY after the author
@@ -904,10 +904,10 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 	it('jumps to any slide from the navigator rail', async () => {
 		const user = setup();
 		// The Q3 deck opens on slide 1 (the title).
-		expect(screen.getByText('Slide 1 / 6')).toBeInTheDocument();
-		// Jump straight to slide 4 (the quote) via its navigator chip.
-		await user.click(screen.getByRole('button', { name: 'Slide 4 — quote' }));
-		expect(await screen.findByText('Slide 4 / 6')).toBeInTheDocument();
+		expect(screen.getByText('Slide 1 / 7')).toBeInTheDocument();
+		// Jump straight to slide 4 (the ARR bridge) via its navigator chip.
+		await user.click(screen.getByRole('button', { name: 'Slide 4 — waterfall' }));
+		expect(await screen.findByText('Slide 4 / 7')).toBeInTheDocument();
 	});
 });
 

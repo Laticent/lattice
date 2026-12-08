@@ -28,12 +28,27 @@ const DECKS_TS = path.join(__dirname, '..', '..', '..', 'docs', 'src', 'componen
 /** The deck is TypeScript the CommonJS test runner can't import — read it as text. */
 const source = fs.readFileSync(DECKS_TS, 'utf8');
 
+/**
+ * A component's family is the catalog folder it lives in: a chart kind under the chart family plugin,
+ * anything else under `lib/components/<family>/<name>/`. Manifests don't all carry a `bucket` field.
+ */
+const ROOT = path.join(__dirname, '..', '..', '..');
+const FAMILIES = fs
+	.readdirSync(path.join(ROOT, 'lib', 'components'), { withFileTypes: true })
+	.filter((d) => d.isDirectory())
+	.map((d) => d.name);
+function familyOf(name) {
+	if (fs.existsSync(path.join(ROOT, 'lib', 'plugins', 'chart-family', 'kinds', name))) return 'chart';
+	const family = FAMILIES.find((f) => fs.existsSync(path.join(ROOT, 'lib', 'components', f, name, `${name}.manifest.json`)));
+	assert.ok(family, `no catalog folder holds the component "${name}"`);
+	return family;
+}
+
 describe('studio welcome deck — stated counts', () => {
-	test('the "components" stat matches the live manifest catalog', () => {
-		// The stats slide is authored as `1. <n>\n   - components`, escaped inside a
-		// template literal, so the separator on disk is the two-character `\n`.
-		const hit = source.match(/(\d+)\\n\s*-\s*components/);
-		assert.ok(hit, 'could not find the "<n> components" stat in decks.ts — did the slide change shape?');
+	test('the layout count matches the live manifest catalog', () => {
+		// The "Why Lattice" table's Layout row reads `| Layout | … | <n> layouts, charts included |`.
+		const hit = source.match(/\| (\d+) layouts, charts included \|/);
+		assert.ok(hit, 'could not find the "<n> layouts, charts included" cell in decks.ts — did the slide change shape?');
 
 		const { loadAll } = require('../../../lib/components/index.js');
 		const live = loadAll().length;
@@ -41,9 +56,50 @@ describe('studio welcome deck — stated counts', () => {
 		assert.equal(
 			Number(hit[1]),
 			live,
-			`the welcome deck says ${hit[1]} components but the engine ships ${live}. ` +
+			`the welcome deck says ${hit[1]} layouts but the engine ships ${live}. ` +
 				'The landing page points visitors at this deck, so update the number in ' +
 				'docs/src/components/studio/decks.ts.',
+		);
+	});
+
+	test('the "chart kinds" stat matches the live chart family', () => {
+		// The "Why Lattice" table's Charts row reads `| Charts | … | <n> kinds, drawn from your numbers |`.
+		const hit = source.match(/\| (\d+) kinds, drawn from your numbers \|/);
+		assert.ok(hit, 'could not find the "<n> kinds, drawn from your numbers" cell in decks.ts — did the slide change shape?');
+
+		const { loadAll } = require('../../../lib/components/index.js');
+		const live = loadAll().filter((c) => familyOf(c.name) === 'chart').length;
+
+		assert.equal(Number(hit[1]), live, `the welcome deck says ${hit[1]} chart kinds but the engine ships ${live}.`);
+	});
+
+	test('the catalog bar chart plots the live components per family', () => {
+		// The columns slide shows the same six rows twice: once as source in a fence, once as the chart.
+		// Lists is `inventory`, Compare is `comparison`, Text is `statement`; the last row is the rest.
+		const families = [
+			['Charts', 'chart'],
+			['Lists', 'inventory'],
+			['Compare', 'comparison'],
+			['Legal', 'legal'],
+			['Text', 'statement'],
+		];
+		const { loadAll } = require('../../../lib/components/index.js');
+		const all = loadAll();
+		const count = (fn) => all.filter((c) => familyOf(c.name) === fn).length;
+		const named = families.reduce((sum, [, fn]) => sum + count(fn), 0);
+		const otherFamilies = new Set(all.map((c) => familyOf(c.name))).size - families.length;
+		const words = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
+
+		const expected = [
+			...families.map(([label, fn]) => `- ${label} \\\`${count(fn)}\\\``),
+			`- ${words[otherFamilies]} others \\\`${all.length - named}\\\``,
+		].join('\\n');
+		const copies = source.split(expected).length - 1;
+		assert.equal(
+			copies,
+			2,
+			`the welcome deck's catalog chart should read, in the fence and in the chart:\n${expected.replaceAll('\\n', '\n')}\n` +
+				'Update both copies in docs/src/components/studio/decks.ts, and the line count in its heading if it changes.',
 		);
 	});
 

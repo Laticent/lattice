@@ -23,6 +23,10 @@ source: https://github.com/Laticent/lattice/issues/3522
        fix       — `font-variant-ligatures: none` on code and pre in the docs site's CSS,
                    with screenshots at 1440, 820 and 390. Not done on PR #3522's slice: it
                    changes every code block on the site and owes its own visual review.
+       also seen — the Studio's Compose editor does the same, on the FIRST screen a new user
+                   sees: the Welcome deck's slide 2 fences `<!-- @meta{bar} -->` and Compose
+                   shows `←!— @meta{bar} —→` (#3893, first-load.light.png). That raises the
+                   cost: it is the one directive the deck teaches by example.
        done when — `<!-- @meta{layout=split-panel} -->` in the split-panel skeleton reads as
                    typed, with no arrow glyph, in screenshots at 1440, 820 and 390.
 ```

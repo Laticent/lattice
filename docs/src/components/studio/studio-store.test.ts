@@ -63,8 +63,15 @@ describe('studio-store — deck index', () => {
 	});
 
 	it('deckSourceFor is the text deckSource(d) gave, without splitting a list row', () => {
-		// Every built-in deck, unedited: the canonical text, byte for byte what joining the split gave.
-		for (const d of loadDeckList()) expect(deckSourceFor(d), d.id).toBe(deckSource({ ...d, slides: [...d.slides] }));
+		// Every built-in deck, unedited: the canonical text, byte for byte the DECKS entry joined. Not a join of the
+		// list row's slides: those are split after stripping front matter, so a deck that opens with a front-matter
+		// block (the Welcome deck's finish and cover) would lose it there.
+		for (const d of loadDeckList()) {
+			const builtin = DECKS.find((b) => b.id === d.id);
+			if (builtin) expect(deckSourceFor(d), d.id).toBe(deckSource(builtin));
+		}
+		// The list row's slides are the canonical text's body, front matter aside.
+		for (const d of loadDeckList()) expect(deckSource({ ...d, slides: [...d.slides] }), d.id).toBe(deckSourceFor(d).replace(/^---\n[\s\S]*?\n---\n\n/, ''));
 		// An edited deck: its stored source wins.
 		const d = createDeck('Stored');
 		saveSource(d.id, '# Edited');
@@ -127,7 +134,7 @@ describe('studio-store — deck index', () => {
 		// A saved index from before the welcome deck existed (no `welcome`, no flag).
 		localStorage.setItem('lattice-studio-deck-index', JSON.stringify([
 			{ id: 'q3-board', title: 'Q3 Board Review', builtin: true },
-			{ id: 'product-strategy', title: 'FY26 Product Strategy', builtin: true },
+			{ id: 'product-strategy', title: 'FY27 Product Strategy', builtin: true },
 		]));
 		const ids = loadDeckList().map((d) => d.id);
 		// Welcome is appended (last) — it does not hijack index[0] (the active deck).

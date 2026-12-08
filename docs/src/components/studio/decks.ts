@@ -14,51 +14,88 @@ export type StudioDeck = {
 
 export const DECKS: StudioDeck[] = [
 	{
-		// The newcomer's first deck (DECKS[0] → the first-run default). It is itself a
-		// board-grade deck ABOUT Lattice: brief, one distinct component per slide, so a
-		// first-time author learns the system by reading a beautiful deck, then edits it
-		// or starts their own. Design: engineering/decisions/2026-06-30-studio-newcomer-onboarding.md.
+		// The newcomer's first deck (DECKS[0] → the first-run default). It is about Lattice,
+		// told the home page's way: the presenter's story with Lattice beside them, outcome and
+		// craft first, the plain-text source a supporting detail
+		// (engineering/decisions/2026-12-04-home-story-plan.md §3, §4 and §7). One distinct
+		// layout per slide, so a first-time author learns the system by reading it.
+		// Onboarding design: engineering/decisions/2026-06-30-studio-newcomer-onboarding.md.
 		id: 'welcome',
 		// A deck is named by its first heading (studio-store.titleFromSource), so this
 		// declared title must BE that heading — it is only the seed/fallback for the
 		// index, and a drift test (studio-store.test.ts) fails if the two ever disagree.
-		title: 'Markdown for the boardroom',
+		// The cover line is the owner's (home-story plan, decision 3): the home page's own
+		// headline, picked for this cover on 2026-12-06 so the Studio and the site open alike.
+		title: 'You tell the story. The room gets it.',
 		slides: [
-			`<!-- @meta{title} -->\n\n# Markdown for the boardroom\n\n\`Lattice · A guided tour\`\n\nWrite plain text. Ship a deck with the taste built in.`,
-			`<!-- @meta{big-number} -->\n\n\`The whole idea\`\n\n- 0\n  - boxes to drag — you write Markdown, the engine designs the slide.`,
-			// The component count is checked against the live manifest catalog by
-			// `test/unit/playground/welcome-deck-counts.test.js` — it read 53 while the engine
-			// shipped 61, and the landing page now points visitors straight at this
-			// deck, so a stale number here is a stale number on the conversion path.
-			// If that test fails, update the number here; don't relax the test.
-			`<!-- @meta{stats} -->\n\n\`What's in the box\`\n\n## Everything you need to ship, already designed.\n\n1. 80\n   - components\n2. 14\n   - themes\n3. 4\n   - export formats\n4. 1\n   - source file`,
-			`<!-- @meta{cards-grid} -->\n\n## Four moves to the boardroom.\n\n- Write.\n  - Plain Markdown: headings, lists, tables, even \`$math$\`.\n- Choose a component.\n  - One directive, and the engine composes the slide.\n- Render anywhere.\n  - One source: PDF, PowerPoint, HTML or PNG.\n- Restyle in a click.\n  - Swap the theme, and every slide re-skins at once.`,
-			`<!-- @meta{split-compare} -->\n\n\`Why Lattice\`\n\n## Drag-the-box tools vs. a deck that is already designed.\n\nBoth put pixels on a slide. Only one keeps its taste when the content changes.\n\n- Slide editors\n  - You place every box by hand\n  - Restyling means touching every slide\n  - Consistency depends on who edited last\n- Lattice\n  - You write; the engine composes\n  - One theme restyles every slide\n  - The design system holds the line\n\n> Write the substance; the engine handles the finish.`,
-			`<!-- @meta{list-steps, class=timeline} -->\n\n## From keystroke to boardroom, in one pass.\n\n1. Write\n   - *Author the deck as plain Markdown in any editor.*\n2. Render\n   - *The engine lays out every slide in your theme.*\n3. Ship\n   - *Export to PDF, PowerPoint, HTML, or PNG — same source.*`,
-			`<!-- @meta{closing} -->\n\n## Now make it yours — edit any slide, or start a new deck.\n\n\`Your move\``,
+			// The front matter is part of the pitch, set once for the whole deck: a finish behind
+			// every slide, framed covers, and `venue: huddle`, which steps every type role up one
+			// rung of the venue ladder (engineering/typography.md § Venue) so labels and captions
+			// read at showcase size. It opens the first slide, so deckSource starts with it.
+			//
+			// THE BACKDROP RULE the three sample decks share (base.registers.docs.md § Restraining a
+			// finish), found by rendering every finish with every mask: a WASH finish (soft blooms,
+			// no lines: nimbus) runs `open` behind everything, because nothing in it competes with
+			// type or a chart. A PATTERN finish (ruled lines, a grid, dots: ledger, atrium) runs
+			// `clear`, so a chart's gridlines are the only lines in its plot, with `backdrop-open`
+			// on the two covers and a corner spotlight only on a slide whose content is small and
+			// centered (a big number): on a chart slide the spotlight window reaches the axes.
+			`---\nfinish: nimbus\ncover-layout: frame\nvenue: huddle\nbackdrop: open\n---\n\n<!-- @meta{title} -->\n\n# You tell the story. The room gets it.\n\n\`Lattice · Welcome\`\n\nLattice is beside you for the part that used to take the night.`,
+			`<!-- @meta{list-steps} -->\n\n## Spend the evening on the argument, not the slides.\n\n1. Write what you mean\n   - Plain text, like a memo. Every slide is drawn while you type.\n2. Pick the slide's job\n   - Compare, prove or decide. The layout follows, and your words stay put.\n3. Walk in\n   - Present from here, or send PDF, PowerPoint or a link. One deck, any room.\n\n> Nothing on these slides was placed by hand.`,
+			// The demo: the fenced source on the left is the chart on the right, line for line, and
+			// the numbers are the live catalog's components per family (Lists is `inventory`,
+			// Compare is `comparison`, Text is `statement`). welcome-deck-counts.test.js holds them
+			// to the manifests, so a new component fails that test until both copies here move.
+			`<!-- @meta{columns, class=ratio-40-60} -->\n\n\`Real data: layouts per family\`\n\n## Type the numbers. The room sees the chart.\n\n### You write\n\n\`\`\`markdown\n<!-- @meta{bar} -->\n\n- Charts \`28\`\n- Lists \`12\`\n- Compare \`8\`\n- Legal \`6\`\n- Text \`5\`\n- Nine others \`21\`\n\`\`\`\n\n<!-- @meta{pane=bar} -->\n\n### The room sees\n\n- Charts \`28\`\n- Lists \`12\`\n- Compare \`8\`\n- Legal \`6\`\n- Text \`5\`\n- Nine others \`21\``,
+			`<!-- @meta{split-panel} -->\n\n\`Checked for the room\`\n\n## Too full? You know first.\n\nLattice checks every slide for the room before the room sees it.\n\n- Too full for the screen\n  - Flagged as you write, before you present.\n- Hard to read\n  - Every theme passes contrast checks, light and dark.\n- The back row\n  - Name the room and the type scales to reach it.`,
+			// The layout and chart-kind counts are checked against the live manifest catalog by
+			// `test/unit/playground/welcome-deck-counts.test.js`: the component count once read 53
+			// while the engine shipped 61, and the landing page points visitors straight at this
+			// deck, so a stale number here is a stale number on the conversion path. If that test
+			// fails, update the number here; don't relax the test.
+			`<!-- @meta{table, class=table-fill} -->\n\n\`Why Lattice\`\n\n## You start with the design done.\n\n| | Slide editor | Lattice |\n| --- | --- | --- |\n| Layout | You place every box | 80 layouts, charts included |\n| Charts | Pasted as pictures | 28 kinds, drawn from your numbers |\n| Restyle | Touch every slide | Change one theme |\n| Next quarter | Rebuild the deck | Change the numbers |\n| Sharing | Email a file around | Send a link that presents anywhere |`,
+			// The closing has its own composition (a masthead rule and a next-steps list), so it
+			// never mirrors the framed cover, and it ends on three things a new user can do now.
+			`<!-- @meta{closing, class=index cover-masthead} -->\n\n## Where to start.\n\n\`Your turn\`\n\n- **Edit** — any slide in this deck; the design holds\n- **Read** — Q3 Board Review, a finished board pack\n- **Write** — a blank deck, for the room you have next`,
 		],
 	},
 	{
+		// A board pack for a fictional company (Alder Systems), so the Studio shows Lattice on a
+		// real job: a KPI read, revenue against plan, an ARR bridge, a funnel, and one ask (the FY27 strategy deck is its plan). The
+		// numbers reconcile: monthly revenue tracks ARR (Sep $4.0M ≈ $48.2M / 12), the bridge sums
+		// from $43.1M to $48.2M, Q3 revenue is $11.7M against an $11.1M plan, and 61% of the
+		// 4,200 trials do not activate in 14 days. Its own theme (ardesia) and finish show a deck that is not
+		// the Studio default.
 		id: 'q3-board',
 		title: 'Q3 Board Review',
 		slides: [
-			`<!-- @meta{title} -->\n\n# Q3 Board Review\n\n\`Board · Q3 2026\`\n\nSteady growth, disciplined spend.`,
-			`<!-- @meta{agenda} -->\n\n## What this review covers.\n\n1. The quarter in four numbers\n2. What customers told us\n3. How the funnel converted\n4. Where we invest next`,
-			`<!-- @meta{kpi} -->\n\n\`Financial · Q3 2026\`\n\n## The quarter in four numbers\n\n1. $4.2M\n   - Net revenue\n   - target $4.0M · +18% YoY \`On plan\` \`Board\`\n2. +18%\n   - YoY growth\n   - vs +12% last quarter \`On plan\` \`Investor\`\n3. 142\n   - New logos\n   - target 120 · +18% \`On plan\` \`Sales\`\n4. 1.4%\n   - Net churn\n   - target < 2% \`On plan\` \`Success\``,
-			`<!-- @meta{quote} -->\n\n> Retention did the heavy lifting this quarter — the base expanded faster than we closed new logos.\n\n— Maya Chen, COO`,
-			`<!-- @meta{stats} -->\n\n\`Funnel · Q3 2026\`\n\n## How the funnel converted, stage to stage.\n\n1. 38%\n   - Trial → activation\n2. 61%\n   - Activation → paid\n3. 124%\n   - Net revenue retention\n4. 11 mo\n   - CAC payback`,
-			`<!-- @meta{closing} -->\n\n## Invest behind retention — it is the cheapest growth we have.\n\n\`Q4 plan follows\``,
+			`---\ntheme: ardesia\nfinish: ledger\nvenue: huddle\nbackdrop: clear\n---\n\n<!-- @meta{title, class=backdrop-open} -->\n\n# Q3 Board Review\n\n\`Alder Systems · Board · October 2026\`\n\nAhead of plan on revenue. Behind on churn. One ask.`,
+			// `attention` puts the off-plan metric in the hero tile in warn color: a kpi row's pill
+			// color comes from its position, never its words, so the miss leads.
+			`<!-- @meta{kpi, class=attention} -->\n\n\`Q3 2026 · against plan\`\n\n## Revenue ahead. Churn is the number to watch.\n\n1. 2.4%\n   - Quarterly logo churn\n   - target under 2.0% \`{At risk}\`\n2. $11.7M\n   - Revenue\n   - plan $11.1M · +5% \`{On plan}\`\n3. 118%\n   - Net revenue retention\n   - target 115% \`{On plan}\``,
+			`<!-- @meta{line} -->\n\n\`Monthly revenue · $M\`\n\n## Revenue has beaten plan every month since March.\n\n- Jan\n  - Plan \`$3.2M\`\n  - Actual \`$3.1M\`\n- Feb\n  - Plan \`$3.2M\`\n  - Actual \`$3.2M\`\n- Mar\n  - Plan \`$3.2M\`\n  - Actual \`$3.3M\`\n- Apr\n  - Plan \`$3.3M\`\n  - Actual \`$3.4M\`\n- May\n  - Plan \`$3.4M\`\n  - Actual \`$3.5M\`\n- Jun\n  - Plan \`$3.5M\`\n  - Actual \`$3.6M\`\n- Jul\n  - Plan \`$3.6M\`\n  - Actual \`$3.8M\`\n- Aug\n  - Plan \`$3.7M\`\n  - Actual \`$3.9M\`\n- Sep\n  - Plan \`$3.8M\`\n  - Actual \`$4.0M\``,
+			`<!-- @meta{waterfall, class=zoom} -->\n\n\`ARR bridge · Q2 to Q3\`\n\n## Expansion added more ARR than new customers did.\n\n- Q2 close \`$43.1M\`\n- New customers \`+$3.2M\`\n- Expansion \`+$3.6M\`\n- Contraction \`-$0.6M\`\n- Churn \`-$1.1M\`\n- Q3 close \`$48.2M\``,
+			`<!-- @meta{funnel} -->\n\n\`Q3 trial cohort\`\n\n## Activation is where trials leak.\n\n- Trials started \`4,200\`\n- Activated in 14 days \`1,640\`\n- Converted to paid \`610\``,
+			`<!-- @meta{decision} -->\n\n\`The ask\`\n\n## Approve $2.4M over FY27 to fix onboarding.\n\n- The leak\n  - 61% of trials don't activate in 14 days. Customers who skipped setup leave at three times the rate.\n- The plan\n  - Guided setup and two onboarding leads, piloting in Q1.\n- The payback\n  - Five more points of activation is about 78 more customers a quarter. Repaid in about six quarters.`,
+			`<!-- @meta{closing, class=backdrop-open} -->\n\n## Invest behind activation. Churn follows.\n\n\`Next review · January 2027\``,
 		],
 	},
 	{
+		// The plan that follows the Q3 board ask, for the same fictional company: one metric
+		// (activation, 39% today, the Q3 funnel's 1,640 of 4,200), the bets on a quadrant, what
+		// stops to fund them alongside the Q3 ask's $2.4M, and a roadmap. Its own theme
+		// (laguna) and finish (atrium) again show a deck that is not the Studio default.
 		id: 'product-strategy',
-		title: 'FY26 Product Strategy',
+		title: 'FY27 Product Strategy',
 		slides: [
-			`<!-- @meta{title} -->\n\n# FY26 Product Strategy\n\n\`Product · FY26\`\n\nThree bets, one platform.`,
-			`<!-- @meta{agenda} -->\n\n## The plan in four moves.\n\n1. Where the leverage is\n2. The three bets\n3. What we stop doing\n4. The one metric that matters`,
-			`<!-- @meta{kpi} -->\n\n\`Leverage · FY26\`\n\n## Where the leverage is\n\n1. 3×\n   - Faster onboarding\n   - target 2× · +50% \`On plan\` \`Product\`\n2. 92%\n   - Gross margin\n   - +4pp YoY \`On plan\` \`Finance\`\n3. 11\n   - Net-new integrations\n   - target 8 · +38% \`On plan\` \`Platform\``,
-			`<!-- @meta{cards-grid} -->\n\n## Three bets, one platform.\n\n- Compose\n  - Author once, present anywhere — Markdown in, boardroom out.\n- Reader\n  - Meet the audience where they are: deck, summary, or one-pager.\n- Studio\n  - One workspace; no tool-switching between edit, present, and theme.`,
-			`<!-- @meta{closing} -->\n\n## One platform, three bets — shipped this year.\n\n\`Roadmap in the appendix\``,
+			`---\ntheme: laguna\nfinish: atrium\nvenue: huddle\nbackdrop: clear\n---\n\n<!-- @meta{title, class=backdrop-open} -->\n\n# FY27 Product Strategy\n\n\`Alder Systems · Product · Plan for FY27\`\n\nFix activation first. Then grow from the customers we have.`,
+			`<!-- @meta{big-number, class=backdrop-spot-tr} -->\n\n\`The one metric\`\n\n- 50%\n  - of trials activate within 14 days by December 2027, up from 39%.\n\nGuided setup brings five points. Templates and import bring six.`,
+			// Groups map to quadrants in order (top-left, top-right, bottom-left, bottom-right);
+			// each point's {effort, lift} must fall in its group's quadrant around the 5/5 split.
+			`<!-- @meta{quadrant} -->\n\n\`[{Effort, 0..10, 5}, {Activation lift, 0..10, 5}]\`\n\n## Two big builds and two quick wins clear the bar.\n\n- Quick wins\n  - Starter templates \`{3, 7}\`\n  - In-app checklist \`{2, 6}\`\n- Build now\n  - Guided setup \`{6, 9}\`\n  - Data import wizard \`{7, 8}\`\n- Fill-ins\n  - Welcome email series \`{1, 3}\`\n- Not this year\n  - Mobile editor \`{8, 3}\`\n  - Custom branding \`{6, 2}\``,
+			`<!-- @meta{verdict-grid} -->\n\n## We stop two things to fund activation.\n\n- On-prem edition\n  - [!] Activation\n  - [-] Revenue\n  - [!] Low cost\n  - Stop: six customers, and a full team to maintain.\n- Custom report builder\n  - [!] Activation\n  - [-] Revenue\n  - [!] Low cost\n  - Stop: 4% of accounts use it.\n- Guided setup\n  - [x] Activation\n  - [x] Revenue\n  - [-] Low cost\n  - Funded: $2.4M plus two freed teams.`,
+			`<!-- @meta{roadmap} -->\n\n## Guided setup reaches every new trial by June.\n\n| Workstream | Q1 \`{Jan–Mar}\` | Q2 \`{Apr–Jun}\` | Q3 \`{Jul–Sep}\` | Q4 \`{Oct–Dec}\` |\n| --- | --- | --- | --- | --- |\n| Guided setup | [ ] Pilot with checklist | [ ] Every new trial | [ ] Team setup | [ ] 50% activation |\n| Starter templates | [ ] Ten templates | [ ] Thirty, by industry | [ ] Team library | [ ] Most trials start from one |\n| Data import | [ ] Design | [ ] Spreadsheets | [ ] Live sources | [ ] Half of new accounts |`,
+			`<!-- @meta{closing, class=backdrop-open} -->\n\n## Activation first. Then growth.\n\n\`Next checkpoint · April 2027\``,
 		],
 	},
 ];

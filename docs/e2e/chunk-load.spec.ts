@@ -55,7 +55,7 @@ test('an export whose chunk never loads blames the load, not the deck (#1242)', 
 	await page.getByRole('button', { name: 'Share' }).click();
 	// Scoped to the sheet: the Share sheet keeps the page `inert` while open, not `aria-hidden`, and
 	// Playwright's role query still finds inert elements, so the header's deck switcher (named after
-	// the "Markdown for the boardroom" deck) matched first.
+	// the welcome deck) matched first.
 	await page.getByRole('dialog').getByRole('button', { name: /Markdown/ }).first().click();
 
 	await expectNotice(page, /couldn't load part of the app/i, { timeout: 15_000 });
