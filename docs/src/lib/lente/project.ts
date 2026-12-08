@@ -6,10 +6,13 @@ import { sha256Hex } from './hash.js';
 import { parseSlideTags } from './tags.js';
 import { FULL_LENS_ID, type LensDef, type LensKind, type LensProjection, type LensRegistry, type LensSlide } from './types.js';
 
-/** Is this slide a member of this lens? Pure function of the slide's approved tags + the lens base. */
-function memberOf(slideSrc: string, lens: LensDef): boolean {
+/** Is this slide a member of this lens? Pure function of the slide's approved tags + the lens base.
+ *  A slide that names the lens both ways (`brief -brief`) is out of it, whichever base the lens starts
+ *  from: a contradiction never shows a slide (LFM-1.0 §6.1, MUST). */
+export function memberOf(slideSrc: string, lens: LensDef): boolean {
 	if (lens.id === FULL_LENS_ID) return true;
 	const t = parseSlideTags(slideSrc);
+	if (t.include.has(lens.id) && t.exclude.has(lens.id)) return false;
 	return lens.base === 'all' ? !t.exclude.has(lens.id) : t.include.has(lens.id);
 }
 

@@ -43,9 +43,9 @@ reference to item 5 still means item 5.
    than before #2336, but nobody has decided that browser floor.
 7. **Studio theme exports carry `type`/`format`**, which `themes/theme.schema.json` does not
    accept yet; phase 5 (themes into folders) must accept or strip them.
-8. **A Studio Markdown export with a saved theme embeds that theme's CSS, but the CLI still
-   fails with `palette not found`** and now suggests installing a zip the recipient may not
-   have. Pre-existing; the CLI could register an embedded theme block.
+8. **A Studio Markdown export with a saved theme embeds that theme's CSS, but the CLI ignores
+   it.** Since #3919 the CLI no longer fails: it warns "theme not found" and renders in cuoio,
+   so the deck opens but without its saved theme. The CLI could register an embedded theme block.
 10. **Studio e2e specs that fail on `main` itself.** Re-run 2026-09-24 on a current build: the
     four below that were re-run still failed. `studio-reserved-slots.spec.ts:122` and `:144`
     are now FIXED (they read

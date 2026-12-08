@@ -96,10 +96,13 @@ writer MUST keep byte for byte (§2).
 
 ## 4. Packages
 
-A deck can use saved packages: a theme, a component, a finish, a motion scene. A writer MUST copy each
-one the deck uses into `packages/<type>/<name>/`, with the package's own files beneath it, so the
-deck renders on a machine that does not have them. A theme package's CSS is a theme file under
-`spec/THEME-1.0.md`.
+A deck can use saved packages: a theme, a component, a finish. A writer MUST copy each one the deck
+uses into `packages/<type>/<name>/`, with the package's own files beneath it, so the deck renders on a
+machine that does not have them. A theme package's CSS is a theme file under `spec/THEME-1.0.md`.
+
+A saved motion scene is not one of these. Inserting a scene copies its content into the slide, and
+the deck never names the scene it came from, so the slide already carries everything it renders. A
+writer MAY copy saved scenes too; a reader MUST NOT need them to open the deck.
 
 The layout of a package's own files is the Lattice package format, which is an internal contract
 (spec audit §8.1), not part of this spec. So a reader that does not understand packages MAY ignore
