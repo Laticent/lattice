@@ -335,6 +335,68 @@
       "p95": 104.64
     }
   },
+  "themeDatasets": {
+    "theme · light · spectrum": {
+      "colors": 38950,
+      "tokens": 148,
+      "ms": 160.32,
+      "p95": 182.91
+    },
+    "theme · light · analogous": {
+      "colors": 39540,
+      "tokens": 148,
+      "ms": 159.14,
+      "p95": 171.27
+    },
+    "theme · light · triad": {
+      "colors": 38956,
+      "tokens": 148,
+      "ms": 148.77,
+      "p95": 156.21
+    },
+    "theme · light · complementary": {
+      "colors": 38922,
+      "tokens": 148,
+      "ms": 150.12,
+      "p95": 152.19
+    },
+    "theme · light · brand-mono": {
+      "colors": 39248,
+      "tokens": 148,
+      "ms": 150.31,
+      "p95": 155.51
+    },
+    "theme · dark · spectrum": {
+      "colors": 34033,
+      "tokens": 148,
+      "ms": 144.88,
+      "p95": 149.28
+    },
+    "theme · dark · analogous": {
+      "colors": 34455,
+      "tokens": 148,
+      "ms": 145.86,
+      "p95": 200.19
+    },
+    "theme · dark · triad": {
+      "colors": 34005,
+      "tokens": 148,
+      "ms": 143.87,
+      "p95": 150.86
+    },
+    "theme · dark · complementary": {
+      "colors": 34123,
+      "tokens": 148,
+      "ms": 144.21,
+      "p95": 147.69
+    },
+    "theme · dark · brand-mono": {
+      "colors": 34548,
+      "tokens": 148,
+      "ms": 144.61,
+      "p95": 163.94
+    }
+  },
   "filoDatasets": {
     "filo · type 200 characters": {
       "steps": 1,
