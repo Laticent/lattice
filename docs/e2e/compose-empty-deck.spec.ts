@@ -3,7 +3,7 @@
 // one Undo takes it back to a truly empty file; a pasted deck arrives as its own slides; Preview and Present say there
 // is nothing to show instead of drawing a blank slide numbered 1.
 import type { Page } from '@playwright/test';
-import { expect, gotoStudio, persistedSource, setEditorContent, test } from './studio-fixture';
+import { expect, expectNotice, gotoStudio, persistedSource, setEditorContent, test } from './studio-fixture';
 
 const COMPOSE = 'Compose — rich editor';
 
@@ -213,7 +213,7 @@ test('@crosswidth Preview and Present say the deck is empty instead of showing a
 	// pressed, say why instead of opening a blank slide (`force`: an aria-disabled button still takes a pointer).
 	if (!phone) await expect(present).toHaveAttribute('aria-disabled', 'true');
 	await present.click({ force: true });
-	await expect(page.getByText('Add a slide to present.').filter({ visible: true }).first()).toBeVisible();
+	await expectNotice(page, 'Add a slide to present.');
 	await expect(page.getByRole('dialog', { name: /present/i })).toHaveCount(0);
 });
 

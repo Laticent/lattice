@@ -234,7 +234,7 @@ export function buildSrcdoc({
 	// Link the plugins' document stylesheets (KaTeX's) the markup needs, read from beside `runtimeUrl`
 	// (lib/plugins/plugin-assets.mjs). OPT-IN, for the live previews only: they are the callers that linked
 	// KaTeX's sheet before #3666 S3. The export capture, Print and the player's measuring frame never did, and
-	// take their math faces from the theme (theme-fetch's `ensureKatexFaces`), so their bytes stay as they were.
+	// take their math faces from the theme (theme-fetch's `ensurePluginFaces`), so their bytes stay as they were.
 	pluginStyles = false,
 	// The dagre layout engine (`dist/lattice-dagre-min.js`). Same contract as the one
 	// above: no default, and no URL means "omit the tag". It used to be inlined into

@@ -1,9 +1,6 @@
 {
   "_comment": "The studioNamesPlugin ratchet (tools/check-ownership.js): each file's count of plugin names in code, held EXACTLY. It only moves down: reach the plugin through lib/plugins/studio.generated.mjs or the host's markup, then run npm run studio-names:bless. Never raise a count. Empty by the last PR of #3666 (engineering/decisions/2026-11-29-studio-reaches-plugins-through-the-contract.md).",
   "files": {
-    "docs/src/components/studio/StudioShell.tsx": {
-      "katex": 4
-    },
     "docs/src/components/studio/asset-bundle.ts": {
       "anima": 3
     },
@@ -31,68 +28,17 @@
     "docs/src/components/studio/package-zip.ts": {
       "anima": 1
     },
-    "docs/src/components/studio/player-caps-browser.ts": {
-      "katex": 4
-    },
     "docs/src/components/studio/scene-library.ts": {
       "anima": 1
-    },
-    "docs/src/components/studio/share-export.ts": {
-      "katex": 37
     },
     "docs/src/components/studio/shipped-scenes.ts": {
       "anima": 1
     },
-    "docs/src/components/studio/studio-warm.ts": {
-      "katex": 9
-    },
-    "docs/src/lib/calco/reader.ts": {
-      "katex": 1
-    },
-    "docs/src/lib/compose/math-draw.ts": {
-      "katex": 9
-    },
-    "docs/src/lib/ensure-katex.ts": {
-      "katex": 8
-    },
     "docs/src/lib/intent-search.ts": {
       "anima": 2
     },
-    "docs/src/lib/preview-draw-host-impl.ts": {
-      "katex": 1
-    },
-    "docs/src/lib/render-engine.ts": {
-      "katex": 7
-    },
-    "docs/src/lib/theme-fetch.ts": {
-      "katex": 23
-    },
-    "docs/src/lib/theme-font-urls.mjs": {
-      "katex": 7
-    },
     "docs/src/pages/proto/anima.astro": {
       "anima": 5
-    },
-    "docs/src/playground/single-slide-render.ts": {
-      "katex": 4
-    },
-    "lib/core/code-shape.mjs": {
-      "katex": 1
-    },
-    "lib/core/fit-measure.js": {
-      "katex": 1
-    },
-    "lib/core/guards-trim.js": {
-      "katex": 2
-    },
-    "lib/core/relationship.js": {
-      "katex": 10
-    },
-    "lib/core/slide-facts.mjs": {
-      "katex": 1
-    },
-    "lib/core/style-markdown-scan.mjs": {
-      "katex": 1
     }
   }
 }

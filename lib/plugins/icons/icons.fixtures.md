@@ -92,3 +92,23 @@ An accent `\^{o}` and a power `^{2}` stay as written.
 - renders `data-c="c2" role="img" aria-label="gateway"`
 - omits `</svg>c2`
 - detect true
+
+## hostile: an attribute breakout in the name stays code
+
+```markdown
+A `^{bucket" onmouseover="alert(1)}` b.
+```
+
+- renders `<code>^{bucket&quot; onmouseover=&quot;alert(1)}</code>`
+- omits ` onmouseover="`
+- detect true
+
+## hostile: a script breakout in the name stays code
+
+```markdown
+A `^{</span><script>alert(1)</script>}` b.
+```
+
+- renders `&lt;script&gt;`
+- omits `<script`
+- detect true

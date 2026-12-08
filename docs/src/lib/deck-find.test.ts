@@ -91,6 +91,21 @@ describe('matchSnippet', () => {
 
 // The checker's reproductions on #3208's find/replace. Each one used to change a slide's structure or
 // a target; each must now leave the slide byte-for-byte.
+describe('replaceInSlide never writes into a formula the render draws across lines (the inversion review on #3864)', () => {
+	// A `$$` that cannot open a block (right after a paragraph line, or in a list item's paragraph) is drawn as inline
+	// math across the lines; the host's ranges (lib/plugins/inline-contract.mjs) protect those lines as they do a block.
+	for (const slide of ['para\n$$\nx = 1\n$$\n', '1. a\n   $$\n   x = 1\n   $$\n', 'a\n\n$$\nx = 1\n$$\n']) {
+		it(JSON.stringify(slide), () => {
+			const r = replaceInSlide(slide, 'x', 'y');
+			expect(r.text).toBe(slide);
+			expect(r.skipped.length).toBeGreaterThan(0);
+		});
+	}
+	it('still replaces the prose beside it', () => {
+		expect(replaceInSlide('para x\n$$\nx = 1\n$$\n', 'para x', 'para y').text).toBe('para y\n$$\nx = 1\n$$\n');
+	});
+});
+
 describe('replaceInSlide refuses what changes structure (the checker on #3208)', () => {
 	const unchanged = (slide: string, find: string, rep: string) => {
 		const r = replaceInSlide(slide, find, rep);

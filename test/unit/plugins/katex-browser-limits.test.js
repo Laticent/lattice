@@ -1,6 +1,6 @@
 /**
  * The browser's KaTeX bound: the provider bundle (lib/plugins/math/shared/katex-provider.js) applies the math
- * plugin's KATEX_LIMITS to every `renderToString` call, last, so neither the engine's stub nor the Studio's compose
+ * host's bounds for its output kind (handed in by its build) to every `renderToString` call, last, so neither the engine's stub nor the Studio's compose
  * preview can widen them. A browser has no wall (lib/plugins/host-katex-wall.js is Node only), so this wrapper is the
  * only thing between a hostile formula and an unbounded KaTeX there.
  *
@@ -18,7 +18,10 @@ const ENTRY = path.join(__dirname, '../../../lib/plugins/math/shared/katex-provi
 
 let win;
 before(async () => {
-  const out = await esbuild.build({ entryPoints: [ENTRY], bundle: true, format: 'iife', platform: 'browser', target: ['chrome109'], write: false });
+  // The bounds as the host's build hands them in (tools/build-katex-provider.js).
+  const manifest = require('../../../lib/plugins/math/math.manifest.json');
+  const bounds = require('../../../lib/core/output-profiles.js').libraryLimits(manifest.render.output, manifest.limits);
+  const out = await esbuild.build({ entryPoints: [ENTRY], bundle: true, format: 'iife', platform: 'browser', target: ['chrome109'], write: false, define: { __LATTICE_LIBRARY_BOUNDS__: JSON.stringify(bounds) } });
   let registered = null;
   win = { __latticeRegisterKatex: (k) => (registered = k) };
   vm.runInNewContext(out.outputFiles[0].text, { window: win, console });

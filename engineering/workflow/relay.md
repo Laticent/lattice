@@ -471,7 +471,7 @@ is the check.
   crashed, out of credits), so the owner frees nothing blind. `release all` answers that digest only.
   (2) The owner's answer to a ❓ decision card (`engineering/workflow/decision-card.md` §❓ Decision card, "Where it goes").
 - **What a relay never carries.** A merge: the owner's merge word stays in the command center, where
-  `.claude/hooks/owner-merge-gate.mjs` checks it and the command center arms the queue (`engineering/workflow/communication.md`
+  `tools/arm-batch.mjs` checks it by its event id as it arms the queue (`engineering/workflow/communication.md`
   §Merges, rule 5). Anything the owner did not type: a paraphrase, a summary, or the
   command center's reading of what the owner meant.
 - **Enforcement.** `npm run baton -- take --relay` runs checks 1, 2, 4, 5 and 6 on the files (unit

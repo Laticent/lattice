@@ -84,3 +84,23 @@ A slide with `^{database}` and `~{1 2 3}` but no faces.
 
 - omits `lat-avatar`
 - detect false
+
+## hostile: a script breakout in the name stays text
+
+```markdown
+A `!{</span><script>alert(1)</script>}` b.
+```
+
+- renders `aria-label="&lt;/span&gt;&lt;script&gt;alert(1)&lt;/script&gt;"`
+- omits `<script`
+- detect true
+
+## hostile: an attribute breakout stays code
+
+```markdown
+A `!{Ada" onmouseover="alert(1), c3}` b.
+```
+
+- renders `<code>!{Ada&quot; onmouseover=&quot;alert(1), c3}</code>`
+- omits ` onmouseover="`
+- detect true

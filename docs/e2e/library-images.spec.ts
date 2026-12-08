@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { motionSettled } from './barriers';
 import { confirmPhotoFormat } from './photo-format';
-import { CHROME, expect, gotoStudio, test } from './studio-fixture';
+import { CHROME, expect, expectNotice, gotoStudio, test } from './studio-fixture';
 
 // The Library's Images tab, driven on the real Studio (engineering/decisions/2026-10-12-library-media-assets.md).
 //
@@ -136,7 +136,7 @@ for (const vw of WIDTHS) {
 		// 4000×3000 stored landscape + Orientation 6 => displayed 3000×4000 => capped to 1920×2560.
 		const hadExif = await pickPhoto(page, [{ name: 'Rotated GPS Photo.jpg', width: 4000, height: 3000, exif: true }]);
 			expect(hadExif, 'positive control: the INPUT really carried an Exif segment').toEqual([true]);
-		await expect(page.getByText(/Added 1 image to all decks/)).toBeVisible();
+		await expectNotice(page, /Added 1 image to all decks/);
 		await expect(page.locator('[data-media-card="rotated-gps-photo"]')).toBeVisible();
 		// The thumbnail is cropped INTO its box, not painted at full height behind a clip: a
 		// portrait photo once rendered 351px tall in an 88px frame and showed only its top strip.
@@ -179,7 +179,7 @@ for (const vw of WIDTHS) {
 			{ name: 'IMG_0042.jpg', width: 800, height: 600 },
 			{ name: 'IMG_0042 (1).jpg', width: 800, height: 600 },
 		]);
-		await expect(page.getByText(/Added 2 images/)).toBeVisible();
+		await expectNotice(page, /Added 2 images/);
 		rows = await storedMedia(page);
 		expect(rows.map((r) => r.name)).toEqual(['img-0042', 'img-0042-1', 'rotated-gps-photo']);
 
@@ -189,7 +189,7 @@ for (const vw of WIDTHS) {
 			{ name: 'IMG_0042.jpg', width: 800, height: 600 },
 			{ name: 'IMG_0042.jpg', width: 800, height: 600 },
 		]);
-		await expect(page.getByText(/“img-0042” was taken, so IMG_0042\.jpg is “img-0042-2”/)).toBeVisible();
+		await expectNotice(page, /“img-0042” was taken, so IMG_0042\.jpg is “img-0042-2”/);
 		rows = await storedMedia(page);
 		expect(rows.map((r) => r.name)).toEqual(['img-0042', 'img-0042-1', 'img-0042-2', 'img-0042-3', 'rotated-gps-photo']);
 
@@ -214,7 +214,7 @@ for (const vw of WIDTHS) {
 		await page.getByRole('button', { name: 'Filter' }).click();
 		await page.getByRole('menuitemradio', { name: 'This deck' }).click();
 		await pickPhoto(page, [{ name: 'Team.png', width: 800, height: 600, type: 'image/png' }]);
-		await expect(page.getByText(/Added 1 image to this deck/)).toBeVisible();
+		await expectNotice(page, /Added 1 image to this deck/);
 		const card = page.locator('[data-media-card="team"]');
 		await expect(card.getByText('This deck', { exact: true })).toBeVisible();
 		let rows = await storedMedia(page);

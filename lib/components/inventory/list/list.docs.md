@@ -28,6 +28,10 @@ Under a variant, a slot changes shape:
 
 - `principles`: `items` is written as a list.
 
+- `lettered` acts only with `principles`.
+- `roman` acts only with `principles`.
+- `bullet` acts only with `principles`.
+
 ### Variant decision rule
 
 - **default (no modifier).** A flat set of accent-bordered pill points — the plainest bulleted list, no special framing.
@@ -39,7 +43,7 @@ Under a variant, a slot changes shape:
 
 ### Common mistakes
 
-- **Combining `lettered`/`roman`/`bullet` with `takeaway`, or adding `numbered` to number a `-` list, expecting the counter to change.** `lettered`/`roman`/`bullet` only compose with `principles` (they swap ITS counter format). `numbered` was retired from `list` in W2: only `principles` counts, so write `class=principles` to number the rows. `lattice lint` warns on each (`list-modifier-inert`).
+- **Combining `lettered`/`roman`/`bullet` with `takeaway`, or adding `numbered` to number a `-` list, expecting the counter to change.** `lettered`/`roman`/`bullet` only compose with `principles` (they swap ITS counter format). `numbered` was retired from `list` in W2: only `principles` counts, so write `class=principles` to number the rows. `lattice lint` warns on each (`variant-inert` without `principles`, `list-modifier-inert` for `numbered`).
 - **Writing `1.` to number a plain or `takeaway` list.** The marker never changes a list: `-` and `1.` render the same in every register. Only `principles` counts, for either marker, so write `class=principles` when the order is load-bearing.
 
 ## When to use

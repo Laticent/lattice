@@ -143,8 +143,11 @@ const presentAndReadOffline = async ({ page }: { page: Page }) => {
 		await page.getByRole('button', { name: CHROME.readArticle }).click();
 		await expect(page.locator('article.st-read-article h1, article.st-read-article h2').first()).toBeVisible({ timeout: 30_000 });
 		await expect(page.getByText('This deck could not be turned into an article')).toHaveCount(0);
-		// The deck has math, so the article loaded the KaTeX provider, offline, from the copy the warm-up cached. Without it, math would fall back to source text.
-		expect(await page.evaluate(() => (window as { __latticeKatexReady?: boolean }).__latticeKatexReady)).toBe(true);
+		// The deck has math, so the article loaded the math plugin's library, offline, from the copy the warm-up cached.
+		// Without it, math would fall back to source text. The host's ready signal is keyed by library, so the Studio's one
+		// loader never names the plugin (#3666 S6: lib/plugins/math/shared/katex-provider.js).
+		expect(await page.evaluate(() => (window as { __latticeLibraryReady?: Record<string, boolean> }).__latticeLibraryReady?.katex)).toBe(true);
+		await expect(page.locator('article.st-read-article [data-lattice-inline="math"] .katex').first()).toBeVisible({ timeout: 30_000 });
 	} finally {
 		server.closeAllConnections();
 		server.close();

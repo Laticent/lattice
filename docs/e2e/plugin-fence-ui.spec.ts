@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { BARS_RENDERER, ganttZip } from './plugin-fence-fixture';
-import { CHROME, expect, gotoStudio, livePreview, openInspector, openSection, persistedSource, setEditorContent, test } from './studio-fixture';
+import { CHROME, expect, expectNotice, gotoStudio, livePreview, openInspector, openSection, persistedSource, setEditorContent, test } from './studio-fixture';
 
 // ── The zip plugin's notice and its row in the Plugins tab, at the three widths the Studio ships ──
 //
@@ -38,7 +38,7 @@ for (const [label, width, height] of [
 		const docked = page.getByRole('button', { name: 'Open Library' });
 		await ((await docked.count()) ? docked : page.getByRole('button', { name: 'Library', exact: true })).click();
 		await page.locator('[data-testid="library-import-input"]').setInputFiles({ name: 'gantt-plugin.zip', mimeType: 'application/zip', buffer: await ganttZip(BARS_RENDERER) });
-		await expect(page.locator('[data-sonner-toast]').first()).toContainText('1 plugin(s)');
+		await expectNotice(page, '1 plugin(s)');
 		await page.keyboard.press('Escape');
 		await setEditorContent(page, DECK);
 		await expect.poll(() => persistedSource(page)).toContain('plugins: [gantt-plugin]');
@@ -94,7 +94,7 @@ for (const [label, width, height] of [
 		const docked = page.getByRole('button', { name: 'Open Library' });
 		await ((await docked.count()) ? docked : page.getByRole('button', { name: 'Library', exact: true })).click();
 		await page.locator('[data-testid="library-import-input"]').setInputFiles({ name: 'gantt-plugin.zip', mimeType: 'application/zip', buffer: await ganttZip(BARS_RENDERER) });
-		await expect(page.locator('[data-sonner-toast]').first()).toContainText('1 plugin(s)');
+		await expectNotice(page, '1 plugin(s)');
 		await page.keyboard.press('Escape');
 		await setEditorContent(page, DECK.replace('---\nplugins: [gantt-plugin]\n---\n\n', ''));
 		await expect.poll(() => persistedSource(page)).toContain('## Plan');
@@ -148,7 +148,7 @@ test('an approved plugin is still approved after a reload @crosswidth @webkit-ph
 	await expect(library).toBeVisible({ timeout: 15_000 });
 	await library.click();
 	await page.locator('[data-testid="library-import-input"]').setInputFiles({ name: 'gantt-plugin.zip', mimeType: 'application/zip', buffer: await ganttZip(BARS_RENDERER) });
-	await expect(page.locator('[data-sonner-toast]').first()).toContainText('1 plugin(s)');
+	await expectNotice(page, '1 plugin(s)');
 	await page.keyboard.press('Escape');
 	await setEditorContent(page, DECK);
 	await expect.poll(() => persistedSource(page)).toContain('plugins: [gantt-plugin]');

@@ -25,7 +25,10 @@
 import { unclosedSectionAt } from '@laticent/ordito';
 import type { CssUrl } from '@laticent/segno-languages/css';
 import { isChunkLoadError } from '@/lib/chunk-load';
+import { pluginLibrariesFor } from '@/lib/ensure-plugin-libraries';
 import { analysisText } from '@/lib/payload-elision';
+import { pluginsUsed } from '@/lib/plugin-use';
+import { FACED_PLUGINS } from '@/lib/theme-font-urls.mjs';
 import { paneComponentsSig } from '@/playground/pane-sheet-sig.js';
 import cssTokensLib from '../../../lib/core/css-tokens.js';
 import { agentTag, frameAgentsUrl } from '../../../lib/core/frame-agents.mjs';
@@ -47,7 +50,6 @@ import {
 	sectionsOf,
 	supplyablePosition,
 } from '../../../lib/diagnostics/slice-equivalence-core.mjs';
-import { math as MATH } from '../../../lib/plugins/detect.generated.mjs';
 import { drawnLibraryPreload } from '../../../lib/plugins/drawn-library.mjs';
 import { drawnFenceCount } from '../../../lib/plugins/drawn-probe.mjs';
 import { pluginStyleUrls } from '../../../lib/plugins/plugin-assets.mjs';
@@ -78,10 +80,6 @@ import { hasVizScanListeners, recordVizScan, scanBlackFills } from '../playgroun
 
 const { rewriteCssUrls } = cssTokensLib;
 
-// The math plugin's own `detect` (math.syntax.mjs `sourceHasMath`), through the generated detector
-// table, never by importing the plugin's folder (tools/structure.js holds that line).
-const sourceHasMath = MATH.detect as (src: string) => boolean;
-const sourceHasMathOutsideCode = MATH.queries?.sourceHasMathOutsideCode as (src: string) => boolean;
 
 // NO CDN CONSTANT HERE — deliberately. A hardcoded third-party bundle URL used to sit
 // behind the Mermaid URL option as its default; see deck-preview.js's note for why it was
@@ -2105,16 +2103,16 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 		// slide's position, the deck-derived facts) ask what the deck says without walking megabytes of picture
 		// (src/lib/payload-elision.ts). Lines and slides stay where they are. The render itself takes `markdown`.
 		const scan = analysisText(markdown);
-		// KaTeX's 20 faces are stripped from the registered theme until a source actually
-		// contains math (2026-08-17 loading audit §9.6). Gate on the engine's detector with code
-		// skipped (`sourceHasMathOutsideCode`): math inside a code span or fence never renders, and
-		// counting it loaded the faces and re-registered lattice.css before the welcome deck's first
-		// slide (Studio performance audit, PR #2868). AWAIT it as part of themeReady so the first
-		// math slide already has its faces — no fallback-font flash.
-		const hasMath = sourceHasMathOutsideCode(scan);
-		const katexReady = hasMath ? themes.ensureKatexFaces() : Promise.resolve();
+		// A plugin's faces (the math plugin's 20) are stripped from the registered theme until a source actually uses
+		// the plugin (2026-08-17 loading audit §9.6). Gate on each plugin's own answer with code skipped (the
+		// `usedOutsideCode` query, plugin-use.ts): math inside a code span or fence never renders, and counting it loaded
+		// the faces and re-registered lattice.css before the welcome deck's first slide (Studio performance audit, PR
+		// #2868). AWAIT it as part of themeReady so the first slide that uses the plugin already has its faces — no
+		// fallback-font flash.
+		const facedUsed = pluginsUsed(scan, FACED_PLUGINS, { outsideCode: true });
+		const facesReady = facedUsed.length ? themes.ensurePluginFaces(facedUsed) : Promise.resolve();
 		// THE PRECOMPOSED PREVIEW SHEET (#3644): the focused preview of a default deck (Cuoio, light, no
-		// saved theme, no math faces to add) renders from one build-composed file instead of
+		// saved theme, no plugin faces to add) renders from one build-composed file instead of
 		// fetching, registering and composing lattice.css plus the palette. The engine decides whether the
 		// deck qualifies (lib/engine/index.js); a render it declines runs again the normal way below.
 		// Only while neither theme is registered: after that the engine declines the sheet, and asking would
@@ -2122,7 +2120,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 		// Author CSS (`extraCss`: saved components, a finish, the photo and code stamps) does not bar it: it is
 		// appended after the theme as its own sheet and never changes the theme CSS the engine composes, so a deck
 		// with one photo or one code block keeps the fast path (measured on the full-profile harness, #3645).
-		const primary = !!(opts?.focused && palette === 'cuoio' && mode === 'light' && !extra && !hasMath && !PG.hasTheme('lattice') && !PG.hasTheme('cuoio'));
+		const primary = !!(opts?.focused && palette === 'cuoio' && mode === 'light' && !extra && !facedUsed.length && !PG.hasTheme('lattice') && !PG.hasTheme('cuoio'));
 		const ensureTheme = () => extra
 			? themes.ensureBase().then(() => {
 					// ALWAYS (re-)register — addThemes overwrites by name, so an edited
@@ -2136,7 +2134,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 					.then((m) => m.previewRenderer(themeBase, (src: string, o: Parameters<typeof renderMarkdown>[3]) => renderMarkdown(PG, src, palette, o), ensureTheme))
 					.catch(() => undefined))
 			: undefined;
-		return Promise.all([primary ? undefined : ensureTheme(), katexReady, preparedReady])
+		return Promise.all([primary ? undefined : ensureTheme(), facesReady, preparedReady])
 			.then(async ([, , prepared]) => {
 				if (primary && !prepared) await ensureTheme();
 				// Bail if the host was disposed/detached while the theme fetch was in
@@ -2303,13 +2301,12 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 						s.charts = (out.html.match(/<section\b[^>]*\sclass="[^"]*\b(?:bar|bullet|line|scatter|slope|stacked-bar|waterfall|tower|risk-matrix|histogram|ep-curve|progress|timeline-list|piechart|gantt|kanban|radar|hub-spoke|quadrant|state-chart|flowchart|funnel|map|journey|word-cloud|roadmap|matrix-grid|heatmap)\b/g) || []).length;
 						// Diagram fences a runtime draws (Mermaid's), by the plugin registry's fence names.
 						s.drawn = drawnFenceCount(out.html);
-						// Match the engine's OWN KaTeX gate exactly — renderMarkdown
-						// (render-engine.ts) loads KaTeX when `sourceHasMath(source)` is true on
-						// the UN-stripped source, and that cold-load cost lands in `other`. Using
-						// the same gate makes the "math" chip mean precisely "this render
-						// triggered a KaTeX load"; stripping code here would hide math whose cost
-						// the engine still paid (e.g. a `$…$` inside a code fence).
-						s.math = sourceHasMath(scan);
+						// Match the render's OWN library gate exactly — renderMarkdown (render-engine.ts) loads a
+						// plugin's browser library when the plugin's `detect` is true on the UN-stripped source, and
+						// that cold-load cost lands in `other`. Using the same gate makes the "math" chip mean
+						// precisely "this render triggered a library load"; stripping code here would hide a use whose
+						// cost the render still paid (e.g. a `$…$` inside a code fence).
+						s.math = pluginLibrariesFor(scan).length > 0;
 						s.overflow = 0;
 					}
 				} catch (e) {
@@ -2719,7 +2716,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				// otherwise just rewrites the style and body in one task. Not in `restyleSig`: nothing about
 				// the frame box changes.
 				const paneSig = paneComponentsSig([out.html]);
-				const sig = `${theme}|${mode}|${geom.width}x${geom.height}|${drawn ? 'M' : ''}|${hashString(extraCss || '')}|${hashString(extra?.css || '')}|${themes.katexFacesActive() ? 'K' : ''}|W:${webSig}|P:${paneSig}`;
+				const sig = `${theme}|${mode}|${geom.width}x${geom.height}|${drawn ? 'M' : ''}|${hashString(extraCss || '')}|${hashString(extra?.css || '')}|F:${themes.pluginFacesActive()}|W:${webSig}|P:${paneSig}`;
 				// IS THIS RENDER THE SAME SLIDE AS THE LAST ONE, EDITED? The one fact the frame
 				// cannot work out for itself, and the one `patchSlideBody` hands the runtime.
 				// The answer is derived in the kernel, shared with the Playground's filmstrip

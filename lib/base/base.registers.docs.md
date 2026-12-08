@@ -1265,30 +1265,33 @@ hierarchy/bands/preemption/lane forms, the `list-steps` column variants (`vertic
 A **card tag** is the small label that names a card: the number on a `cards-grid` or
 `cards-stack` card written as `1. … 2. …`, the slot label on a `compare-prose` or `decision`
 card, the split-compare verdict, and the list-steps `STEP 01`
-label and `capsule` pill. All of them are drawn by one recipe, `lib/base/base.card-tag.css`, and `card-tag:` sets
+tag and `capsule` pill. All of them are drawn by one recipe, `lib/base/base.card-tag.css`, and `card-tag:` sets
 how they look. It takes up to four words, one per axis, in any order:
 
 | Axis | Deck value | Per-slide class | Effect |
 |---|---|---|---|
-| Color | `color` | `card-tag-color` | The component's own pair: the accent, or decision's categorical cycle. **The default** (omit the key) |
+| Color | `color` | `card-tag-color` | The component's own pair: the accent, or the categorical cycle on decision and list-steps. **The default** (omit the key) |
+| Color | `accent` | `card-tag-accent` | One accent color on every tag: list-steps' and decision's categorical cycles become the brand accent |
 | Color | `plain` | `card-tag-neutral` | A neutral pill: page fill, body ink, a hairline edge. For a deck where color is already busy |
 | Color | `bare` | `card-tag-bare` | No box. The label stays, as bare text in the secondary ink. It never hides the words |
 | Size | `small` `regular` `large` | `card-tag-small` … | The tag at 0.85×, 1× or 1.2×. Its padding and the space above the card body follow |
-| Placement | `corner` | `card-tag-corner` | Flush into the card's top-left corner. **The default** on every tagged layout except list-steps |
+| Placement | `corner` | `card-tag-corner` | Flush into the card's top-left corner. **The default** on every tagged layout |
 | Placement | `foot` | `card-tag-foot` | Flush into the bottom-left corner. The card keeps the tag's room at its bottom instead |
 | Placement | `notch` | `card-tag-notch` | A tab inset from the corner that straddles the card's top edge, half outside it. With `bare` it reads as a legend: bare text on the page color, so the edge does not strike through it |
 | Placement | `band` | `card-tag-band` | A full-width strip across the card top, on every tagged layout |
-| Placement | `inline` | `card-tag-inline` | In the text flow above the card's first line, as a chip. **The default** on list-steps, whose `STEP 01` label is bare text |
+| Placement | `inline` | `card-tag-inline` | In the text flow above the card's first line, as a chip. On list-steps it is the `STEP 01` label as plain text, the look before 2026-12-07 |
 | Text alignment | `start` `center` `end` | `card-tag-start` … | Where the text sits inside a tag wider than it: a band, a tag widened to match its neighbors, a wrapped label, or list-steps' label across its card. **Default `start`** |
 
-A placement word moves the tag on every tagged layout. On list-steps, `corner`, `foot`, `notch`
-and `band` turn the bare `STEP 01` label into a boxed tag in the accent; `inline` is its own
-place, so it changes nothing there. Five variants draw no card tag, so the placement words leave
+A placement word moves the tag on every tagged layout. On list-steps the `STEP 01` tag sits in
+the card's corner, each step in its own categorical color: the solid `--cat-N` fill and
+`--on-cat` ink the charts draw a series in, in light and dark, so step 2 wears the chart's second color. A list
+that continues on a later slide (`4.`, or a split run) keeps each step's color. `accent` puts one
+brand color on every step; `inline` sets the number as plain text above the title instead. Five variants draw no card tag, so the placement words leave
 them alone: `compare-prose axis`, whose label is the card's title, and list-steps `timeline`,
 `chevron`, `converge` and `ghost`, whose markers belong to a rail or a watermark.
 
 The list-steps `capsule` pill is the `inline` tag, centered, with a pill radius, in the categorical
-`--cat-N-edge` tier, so the `card-tag:` words restyle it too.
+solid `--cat-N` tier, so the `card-tag:` words restyle it too.
 
 `large` costs room: every tagged card reserves the bigger tag's height above its body, and the
 capacity figures in each component's docs assume the regular size. On a dense slide at a large

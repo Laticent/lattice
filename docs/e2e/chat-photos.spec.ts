@@ -1,5 +1,5 @@
 import { deflateSync } from 'node:zlib';
-import { CHROME, expect, gotoStudio, openChatAtWidth, test } from './studio-fixture';
+import { CHROME, expect, expectNotice, gotoStudio, noNotice, openChatAtWidth, test } from './studio-fixture';
 
 // A PHOTO IN THE STUDIO CHAT, ON THE REAL SURFACE.
 //
@@ -129,9 +129,38 @@ test('a model that cannot read images refuses the photo before anything is sent'
 	await gotoStudio(page);
 	await openChatAtWidth(page, 1440);
 	await pickPhoto(page);
-	await expect(page.getByText(/can't read photos/)).toBeVisible({ timeout: 20_000 });
+	await expectNotice(page, /can't read photos/, { timeout: 20_000 });
 	await expect(page.getByTestId('chat-photo-strip')).toHaveCount(0);
 	// Nothing was sent: the refusal happens at attach time, before any message exists.
+	expect(bodies).toHaveLength(0);
+});
+
+test('a photo picked before the model module loads is judged by the model, not by the placeholder status', async ({ page }) => {
+	// The status paints the stored selection with `generation: 'floor'` until the model module has loaded. On a slow load
+	// (seen under 4-worker load) a photo picked in that window was told "Photos and video need a cloud model…" though a
+	// cloud model was connected. The module is held back here so the pick lands in that window on every run.
+	test.setTimeout(60_000);
+	const bodies = await seed(page, false);
+	let release = () => {};
+	const held = new Promise<void>((r) => {
+		release = r;
+	});
+	// Dev serves `mastro-model.js`; the e2e build serves a hashed chunk, `mastro-model.<hash>.js`.
+	let requested = 0;
+	await page.route(/\/mastro-model[^/]*\.js/, async (route) => {
+		requested++;
+		await held;
+		await route.continue();
+	});
+	await gotoStudio(page);
+	await openChatAtWidth(page, 1440);
+	// The hold took: the module was asked for and is still held when the photo is picked.
+	await expect.poll(() => requested, { message: 'the model chunk was never requested, so nothing was held' }).toBeGreaterThan(0);
+	await pickPhoto(page);
+	release();
+	// Toasts are recorded, not drawn, in tests (#3952): read the notice log, not the page.
+	await expectNotice(page, /can't read photos/, { timeout: 20_000 });
+	expect(await noNotice(page, /need a cloud model/)).toBe(true);
 	expect(bodies).toHaveLength(0);
 });
 
@@ -208,7 +237,7 @@ test('a clip over the size cap is refused before it is read, and nothing is atta
 	await gotoStudio(page);
 	await openChatAtWidth(page, 1440);
 	await pickFile(page, { name: 'Long.mp4', mimeType: 'video/mp4', buffer: Buffer.alloc(16 * 1024 * 1024) });
-	await expect(page.getByText(/limit is 15 MB/)).toBeVisible({ timeout: 20_000 });
+	await expectNotice(page, /limit is 15 MB/, { timeout: 20_000 });
 	await expect(page.getByTestId('chat-photo-strip')).toHaveCount(0);
 	expect(bodies).toHaveLength(0);
 });
@@ -222,8 +251,8 @@ test('a clip too short for a model to see is refused in words, and nothing is at
 	// 0.13 s made Gemini describe a kitchen. So it is refused at the door instead of sent.
 	const clip = await recordClip(page, 0.5);
 	await pickFile(page, { name: 'Blink.webm', mimeType: 'video/webm', buffer: clip });
-	await expect(page.getByText(/seconds long\. A model looks at about one frame a second/)).toBeVisible({ timeout: 20_000 });
-	await expect(page.getByText(/record at least 2 seconds/)).toBeVisible();
+	const refused = await expectNotice(page, /seconds long\. A model looks at about one frame a second/, { timeout: 20_000 });
+	expect(refused.message).toMatch(/record at least 2 seconds/);
 	await expect(page.getByTestId('chat-photo-strip')).toHaveCount(0);
 	expect(bodies).toHaveLength(0);
 });
@@ -235,7 +264,7 @@ test('a model that reads images but not video refuses a clip up front', async ({
 	await openChatAtWidth(page, 1440);
 	const clip = await recordClip(page, 2);
 	await pickFile(page, { name: 'Clip.webm', mimeType: 'video/webm', buffer: clip });
-	await expect(page.getByText(/can't read video/)).toBeVisible({ timeout: 20_000 });
+	await expectNotice(page, /can't read video/, { timeout: 20_000 });
 	await expect(page.getByTestId('chat-photo-strip')).toHaveCount(0);
 });
 
@@ -253,7 +282,7 @@ test('a mixed pick judges each kind on its own: the photo attaches, the refused 
 		{ name: 'Team Offsite.png', mimeType: 'image/png', buffer: PNG },
 		{ name: 'Clip.webm', mimeType: 'video/webm', buffer: clip },
 	]);
-	await expect(page.getByText(/can't read video/)).toBeVisible({ timeout: 20_000 });
+	await expectNotice(page, /can't read video/, { timeout: 20_000 });
 	const strip = page.getByTestId('chat-photo-strip');
 	await expect(strip.getByRole('img')).toHaveCount(1, { timeout: 20_000 });
 	await expect(strip.getByRole('img', { name: /^Video/ })).toHaveCount(0);
@@ -292,7 +321,7 @@ test('a sent clip lives in Library → Videos, survives a reload, and Regenerate
 	await expect.poll(() => bodies.length, { timeout: 30_000 }).toBe(2);
 	expect(videoPart(1), 'Regenerate dropped the clip').toMatch(/^data:video\/webm;base64,/);
 	expect(videoPart(1)).toBe(videoPart(0));
-	await expect(page.getByText(/no longer in the Library/)).toHaveCount(0);
+	expect(await noNotice(page, /no longer in the Library/)).toBe(true);
 
 	// And it is a Library asset: on the Videos tab, with a length, and playable.
 	await page.getByRole('button', { name: CHROME.library }).click();
@@ -577,7 +606,7 @@ test('a document picked from the device becomes a grounding chip, and a photo pi
 		{ name: 'Brief.md', mimeType: 'text/markdown', buffer: Buffer.from('# Brief\n\nCobalt, restrained.') },
 		{ name: 'Team Offsite.png', mimeType: 'image/png', buffer: PNG },
 	]);
-	await expect(page.getByRole('button', { name: 'Remove Brief.md' })).toBeVisible({ timeout: 20_000 }); // the grounding chip (its name also appears in the toast)
+	await expect(page.getByRole('button', { name: 'Remove Brief.md' })).toBeVisible({ timeout: 20_000 }); // the grounding chip (its name also appears in a notice)
 	await expect(page.getByTestId('chat-photo-strip').getByRole('img', { name: /team-offsite/ })).toBeVisible({ timeout: 20_000 });
 });
 

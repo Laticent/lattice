@@ -14,7 +14,12 @@
 // click (followups.d/3457). The test waits for the page to report that it started that step (a signal, not a
 // duration), then moves the page's clock past the bound, and reads the toast.
 import { PREPARED_THEME_FILE } from '../src/lib/theme-font-urls.mjs';
+import { RENDER_NOTICES } from './storage-pin';
 import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';
+
+// Its last check reads where the drawn failure toast lands against the sheet's button, so this file draws its toasts
+// (every other spec logs them: e2e/notices.ts).
+test.use({ storageState: RENDER_NOTICES });
 
 const DECK = '---\ntheme: indaco\n---\n\n# Bounded\n\n---\n\n## Second slide\n\nA line of text.\n';
 
@@ -70,7 +75,7 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko a Webpage export whose the
 	expect(progress.some((l) => l.includes('render the deck: started')), 'nothing past the stalled step ran').toBe(false);
 	expect(exporterRequests, 'the exporter was never loaded').toEqual([]);
 	// The message says to try again, so the button must be free to press: enabled, and not under the toast at this box. At
-	// the toaster's own bottom-center place it was not: on a 390-wide phone the toast overlapped the button and a press
+	// the toaster's old bottom-center place it was not: on a 390-wide phone the toast overlapped the button and a press
 	// missed, and at 820 it covered the label's start. ShareSheet raises its failures at the top.
 	const again = page.getByRole('button', { name: /Download webpage/ });
 	await expect(again).toBeEnabled();

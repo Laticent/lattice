@@ -14,10 +14,11 @@ before(async () => {
   r = await import(path.join(__dirname, '..', '..', '..', 'tools', 'revert.mjs'));
 });
 
-test('arguments: one PR, --arm, --repo; anything else is refused', () => {
-  assert.deepEqual(r.parseArgs(['3790']), { pr: 3790, arm: false, repo: 'Laticent/lattice' });
-  assert.deepEqual(r.parseArgs(['#3790', '--arm', '--repo', 'a/b']), { pr: 3790, arm: true, repo: 'a/b' });
-  for (const bad of [[], ['3790', '3791'], ['3790', '--force'], ['x']]) {
+test('arguments: one PR, --arm with --word, --repo; anything else is refused', () => {
+  assert.deepEqual(r.parseArgs(['3790']), { pr: 3790, arm: false, repo: 'Laticent/lattice', words: [] });
+  assert.deepEqual(r.parseArgs(['#3790', '--arm', '--word', 'e1', '--repo', 'a/b']), { pr: 3790, arm: true, repo: 'a/b', words: ['e1'] });
+  // --arm needs the owner's word (owner, 2026-12-06, event 50bf219e).
+  for (const bad of [[], ['3790', '3791'], ['3790', '--force'], ['x'], ['3790', '--arm'], ['3790', '--arm', '--word']]) {
     assert.throws(() => r.parseArgs(bad), (e) => e.code === 64, JSON.stringify(bad));
   }
 });
@@ -97,4 +98,20 @@ test('a branch is reused only when it holds exactly the revert of the PR (red te
   } finally {
     sh(work, 'worktree', 'remove', '--force', made.dir);
   }
+});
+
+test('an --arm run is refused before anything opens unless the owner said "revert #N" in that event', async () => {
+  const gate = await import(require('node:path').join(__dirname, '..', '..', '..', '.claude', 'hooks', 'owner-merge-gate.mjs'));
+  const row = (text, uuid) => ({ type: 'user', uuid, origin: { kind: 'human' }, timestamp: '2026-12-06T10:00:00.000Z', message: { content: text } });
+  const rows = [row('revert #3790', 'e1'), row('merge #3791', 'e2')];
+  await r.checkWord(['3790', '--arm', '--word', 'e1'], { gate, rows });
+  await r.checkWord(['3790'], { gate, rows: null }, 'opening the PR without --arm needs no word');
+  for (const [argv, why] of [
+    [['3790', '--arm', '--word', 'e2'], /does not revert #3790/],
+    [['3791', '--arm', '--word', 'e2'], /does not revert #3791/],
+    [['3790', '--arm', '--word', 'nope'], /not in this session's record/],
+  ]) {
+    await assert.rejects(r.checkWord(argv, { gate, rows }), (e) => e.code === 5 && why.test(e.message), argv.join(' '));
+  }
+  await assert.rejects(r.checkWord(['3790', '--arm', '--word', 'e1'], { gate, rows: null }), (e) => e.code === 5);
 });

@@ -24,7 +24,7 @@ import { appendToEditor, expect, gotoStudio, setEditorContent, test, waitForStud
  * HOW IT COUNTS, and why the count is trustworthy. In the browser the engine's
  * `require('katex')` resolves to `lib/engine/katex-browser-stub.js`, which holds
  * a null `real` until the separately-bundled provider calls
- * `window.__latticeRegisterKatex(katexModule)` (see `ensure-katex.ts`). That
+ * `window.__latticeRegisterKatex(katexModule)` (see `ensure-plugin-libraries.ts`). That
  * registration happens in the MAIN page — not inside the preview iframe — so
  * an init script can stand in front of it: we intercept the property, wrap the
  * module the provider passes, and hand the stub a `renderToString` that

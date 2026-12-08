@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { motionSettled } from './barriers';
-import { CHROME, gotoStudio, openChatAtWidth, openDeckSettingsAt, openSection, persistedSource, setEditorContent, waitForStudioPaint } from './studio-fixture';
+import { CHROME, gotoStudio, openChatAtWidth, openDeckSettingsAt, openSection, openStripMenu, persistedSource, setEditorContent, waitForStudioPaint } from './studio-fixture';
 
 // AN OPEN MENU, LIST OR POPOVER SITS ABOVE TOASTS (components/ui/sonner.tsx, "LAYERING"). The reader is acting on
 // the open popup; a toast is ambient and is back the moment the popup closes. Each primitive is pinned with a
@@ -48,6 +48,10 @@ test.beforeEach(async ({ page }) => {
 	await waitForStudioPaint(page);
 	await setEditorContent(page, DECK);
 	await page.setViewportSize({ width: 390, height: 844 });
+	// The strip draws the deck before this one until DECK reaches it, then redraws with one pill. A tap on the old
+	// strip's ⋯ in that gap is lost with the node it hit (webkit-phone under load, the Flake Desk's census on #3952):
+	// wait for the strip to show DECK, one slide, before anything taps it.
+	await expect(page.locator('[data-strip]').filter({ visible: true }).getByRole('button', { name: /^Slide \d+/ })).toHaveCount(1);
 });
 
 /** Lay a toast-like element, at Sonner's z-index, across the band `y ± 30`. Returns a function that removes it. */
@@ -87,7 +91,7 @@ test('@mobile @parity @webkit-phone a tap on a picker row under a toast chooses 
 });
 
 test('@mobile @webkit-phone an open dropdown menu sits above a toast', async ({ page }) => {
-	await page.getByRole('button', { name: 'Slide actions' }).first().click();
+	await openStripMenu(page);
 	const menu = '[data-slot="dropdown-menu-content"]';
 	await expect(page.locator(menu)).toBeVisible();
 	await motionSettled(page, menu);

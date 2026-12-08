@@ -41,6 +41,9 @@ const SANCTIONED = new Map([
   ['test/unit/authoring/notes-core.test.js', 'the retired-scrub and not-a-note tests feed it the old forms'],
   ['test/unit/core/meta-door.test.js', 'the `meta-note-field` and retired-field scrub tests feed records the old fields'],
   ['docs/e2e/editor-lint.spec.ts', 'the Studio Fix-all e2e types an LFM 1.x deck and migrates it'],
+  ['docs/e2e/lint-fix-rule.spec.ts', 'the lint card e2e fixes old `say:` comments with Quick fix and Fix all N'],
+  ['test/unit/authoring/note-key-fix.test.js', 'the `note-key-retired` quick-fix test feeds it the old keys'],
+  ['docs/src/lib/editor-diagnostics.test.ts', 'the "Fix all N in this deck" card test underlines old `say:` comments'],
   ['test/unit/export/marp-directives.test.js', 'the Marp bridge test proves a retired `note=` field is reported and dropped'],
 ]);
 

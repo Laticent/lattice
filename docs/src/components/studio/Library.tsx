@@ -582,11 +582,11 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 			// A deck downloads as the file it was: its reference text under `deck.lattice` would be neither.
 			if (d.deck) { download(d.deck, d.name); return; }
 			const pdfBytes = refDocBlob(d);
-			if (d.docKind === 'pdf' && !pdfBytes) { notify('Could not download that doc.'); return; } // don't ship a 0-byte .pdf
+			if (d.docKind === 'pdf' && !pdfBytes) { notify('Could not download that doc.', { tone: 'error' }); return; } // don't ship a 0-byte .pdf
 			const blob = d.docKind === 'pdf' && pdfBytes ? pdfBytes : new Blob([d.text ?? ''], { type: 'text/plain' });
 			download(blob, d.name);
 		} catch {
-			notify('Could not download that doc.');
+			notify('Could not download that doc.', { tone: 'error' });
 		}
 	}
 	function removeDoc(d: RefDocRecord) {
@@ -625,10 +625,10 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 			}
 			const detail = [...notes, ...failed].join('\n') || undefined;
 			if (n) notify(`Added ${n} reference ${n === 1 ? 'file' : 'files'}.`, { description: detail });
-			else notify(failed.length === 1 ? failed[0] : 'Could not add those files.', { description: failed.length > 1 ? detail : undefined });
+			else notify(failed.length === 1 ? failed[0] : 'Could not add those files.', { tone: 'error', description: failed.length > 1 ? detail : undefined });
 		} catch (e) {
 			// The reader itself did not load (a stale tab after a deploy): nothing was added.
-			notify(String((e as Error)?.message || 'Could not add that file.'));
+			notify(String((e as Error)?.message || 'Could not add that file.'), { tone: 'error' });
 		} finally {
 			setBusy(null);
 		}
@@ -720,7 +720,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 				onChanged();
 				notify(`Deleted ${a.name}.`);
 			})
-			.catch(() => notify(`Could not delete ${a.name}. Try again.`));
+			.catch(() => notify(`Could not delete ${a.name}. Try again.`, { tone: 'error' }));
 	}
 	// The photo whose detail dialog is open. Held by id and read from `media`, so a save shows at once.
 	const [detailId, setDetailId] = React.useState<string | null>(null);
@@ -837,7 +837,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 				onChanged();
 				notify(scope === LIBRARY_SCOPE ? `${a.name} is now in all decks.` : `${a.name} now belongs to this deck.`);
 			})
-			.catch(() => notify(`Could not move ${a.name}. Try again.`));
+			.catch(() => notify(`Could not move ${a.name}. Try again.`, { tone: 'error' }));
 	}
 
 	async function shareTheme(t: StudioTheme) {
@@ -849,7 +849,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 			if (pdf) sharedNotice(`Shared ${t.label} (with showcase PDF).`);
 			else notify(`${iosNeedsShareSheet() ? 'Ready' : 'Shared'}: ${t.label} (showcase skipped — engine busy).`);
 		} catch {
-			notify('Could not build the theme zip.');
+			notify('Could not build the theme zip.', { tone: 'error' });
 		} finally {
 			setBusy(null);
 		}
@@ -894,7 +894,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 			sharedNotice(`Exported ${n} assets as lattice-assets.zip.`);
 			setSel(new Set());
 		} catch {
-			notify('Could not build the bundle.');
+			notify('Could not build the bundle.', { tone: 'error' });
 		} finally {
 			setBusy(null);
 		}
@@ -969,9 +969,9 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 				// A throw can still leave items on the shelf, so the tally and the refusals
 				// go UNDER the reason rather than replacing it.
 				const under = [got ? tally : null, detail].filter(Boolean).join('\n');
-				notify(`Import failed — ${failure}`, { description: under || undefined });
+				notify(`Import failed — ${failure}`, { tone: 'error', description: under || undefined });
 			} else if (got) notify(tally, { description: detail });
-			else if (refusals.length) notify('Nothing could be imported from that file.', { description: detail });
+			else if (refusals.length) notify('Nothing could be imported from that file.', { tone: 'error', description: detail });
 			else notify('Nothing to import from that file.');
 			setBusy(null);
 		}

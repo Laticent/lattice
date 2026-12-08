@@ -10,18 +10,21 @@
  *   4. with --arm, checks the PR's head is exactly the commit it made, then arms GitHub's auto-merge, so
  *      the merge queue builds and lands it.
  *
- * The merge gate (.claude/hooks/owner-merge-gate.mjs) lets `node tools/revert.mjs N --arm` run only after
- * the owner's own `revert #N`. Without --arm it only opens the PR.
+ * `--arm` needs `--word <event id>`: the event of the owner's own `revert #N` in this session. Before it
+ * does anything, the tool checks that event with the merge gate's `armDecision` (kind 'revert'), loaded
+ * from origin/main (owner, 2026-12-06, event 50bf219e: the words are checked where they are recorded, not
+ * by scanning command text). Without --arm it only opens the PR.
  *
- * Usage:  node tools/revert.mjs <N> [--arm] [--repo owner/name]
+ * Usage:  node tools/revert.mjs <N> [--arm --word <event id>] [--repo owner/name]
  * Exit codes: 0 done · 2 #N is not a merged PR on main · 3 the revert conflicts · 4 GitHub or git failed
- *             · 64 bad arguments.
+ *             · 5 the owner's word does not cover it · 64 bad arguments.
  */
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gateFromMain, sessionRows } from './arm-batch.mjs';
 
 export const DEFAULT_REPO = 'Laticent/lattice';
 
@@ -32,20 +35,26 @@ export class RevertError extends Error {
   }
 }
 
-/** { pr, arm, repo } from argv, or a RevertError (64). PURE. */
+/** { pr, arm, repo, words } from argv, or a RevertError (64). PURE. */
 export function parseArgs(argv) {
   let pr = null;
   let arm = false;
   let repo = DEFAULT_REPO;
+  const words = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--arm') arm = true;
+    else if (a === '--word') {
+      if (!argv[i + 1] || argv[i + 1].startsWith('--')) throw new RevertError('--word needs the event id of the owner\'s "revert #N"', 64);
+      words.push(argv[++i]);
+    }
     else if (a === '--repo' && /^[\w.-]+\/[\w.-]+$/.test(argv[i + 1] || '')) repo = argv[++i];
     else if (/^#?\d+$/.test(a) && pr === null) pr = Number(a.replace('#', ''));
     else throw new RevertError(`unexpected argument "${a}"; usage: node tools/revert.mjs <N> [--arm]`, 64);
   }
   if (pr === null) throw new RevertError('name the PR to revert: node tools/revert.mjs <N> [--arm]', 64);
-  return { pr, arm, repo };
+  if (arm && !words.length) throw new RevertError('--arm needs --word <event id>: the event of the owner\'s "revert #N" in this session', 64);
+  return { pr, arm, repo, words };
 }
 
 /** Why #N cannot be reverted from what GitHub says about it, or ''. PURE. */
@@ -202,8 +211,18 @@ const isMain = (() => {
     return false;
   }
 })();
+/** Refuses (RevertError 5) unless the owner's `revert #N` covers an --arm run; checked before anything is opened. */
+export async function checkWord(argv, { gate, rows } = {}) {
+  const { pr, arm, repo, words } = parseArgs(argv);
+  if (!arm) return;
+  const g = gate || (await gateFromMain());
+  const why = g.armDecision({ rows: rows === undefined ? sessionRows() : rows, repo, pr, words, kind: 'revert' });
+  if (why) throw new RevertError(why, 5);
+}
+
 if (isMain) {
   try {
+    await checkWord(process.argv.slice(2));
     console.log(main());
   } catch (err) {
     console.error(`revert: ${err.message}`);

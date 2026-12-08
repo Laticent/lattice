@@ -2572,6 +2572,9 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	const onEmptyRef = React.useRef(onEmpty);
 	onEmptyRef.current = onEmpty;
 	const lastEmpty = React.useRef<EmptyState | null>(null);
+	// The measure below, while one is live: the view is built in a passive effect, after the layout effect measured a host
+	// with no line in it, so the view's construction measures again rather than waiting for a resize to say the line came.
+	const measureEmptyRef = React.useRef<(() => void) | null>(null);
 	const report = React.useCallback((e: EmptyState) => {
 		const was = lastEmpty.current;
 		if (was && was.blank === e.blank && was.lineBottom === e.lineBottom) return;
@@ -2585,17 +2588,27 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			report({ blank, lineBottom: null });
 			return;
 		}
+		// The slide too: its bar changes height when the slide turns active on a tap, and the host does not resize then. The
+		// slide may not exist yet (the view comes later), so each measure observes the slide it finds.
+		let watched: Element | null = null;
+		const ro = new ResizeObserver(() => measure());
 		const measure = () => {
+			const slide = host.querySelector('.cs-slide');
+			if (slide && slide !== watched) {
+				if (watched) ro.unobserve(watched);
+				watched = slide;
+				ro.observe(slide);
+			}
 			const line = host.querySelector('.cs-slide-content');
 			report({ blank: true, lineBottom: line ? Math.ceil(line.getBoundingClientRect().bottom) : null });
 		};
-		measure();
-		const ro = new ResizeObserver(measure);
 		ro.observe(host);
-		// The slide too: its bar changes height when the slide turns active on a tap, and the host does not resize then.
-		const slide = host.querySelector('.cs-slide');
-		if (slide) ro.observe(slide);
-		return () => ro.disconnect();
+		measure();
+		measureEmptyRef.current = measure;
+		return () => {
+			ro.disconnect();
+			if (measureEmptyRef.current === measure) measureEmptyRef.current = null;
+		};
 	}, [blank, emptyStart, resetKey, report]);
 	// The floating selection bar (inline marks over a text selection) on DESKTOP, or null when there
 	// is no non-empty selection — Bold / Italic / Code on the selected run. The block registers now
@@ -3519,7 +3532,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 						if (hold && held != null) {
 							const merged = applyOnto(hold.base, src, held);
 							if (merged == null) {
-								if (!hold.refused) notify('Someone edited that part at the same moment, so your change was not applied. Try it again.');
+								if (!hold.refused) notify('Someone edited that part at the same moment, so your change was not applied. Try it again.', { tone: 'error' });
 								hold.refused = true;
 							} else {
 								hold.base = src;
@@ -3626,6 +3639,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		}
 		viewRef.current = view;
 		viewKeyRef.current = resetKey;
+		measureEmptyRef.current?.();
 		onViewRef.current?.();
 		// Frame the focused slide the way `revealSlide` does: its node at the top of the scroller, 8px of room. A pane with no
 		// size yet (a desktop split collapsed to the preview hides it with `display: none`) is framed the first time it gets
@@ -4111,6 +4125,7 @@ function ComposeStyles() {
 			.cs-img{display:inline-block;max-width:100%;vertical-align:top;user-select:none;-webkit-user-select:none}
 			.cs-img-btn{all:unset;position:relative;display:inline-block;max-width:100%;cursor:pointer;border-radius:8px;-webkit-tap-highlight-color:transparent}
 			.cs-img-btn:focus-visible{outline:2px solid var(--accent,#1e5f96);outline-offset:2px}
+			.cs-img-btn>*{pointer-events:none}/* a press targets the button itself: paint() replaces its children when the photo arrives, and a press that began on a removed child never becomes a click */
 			.cs-img-btn img{display:block;max-width:100%;max-height:220px;border-radius:8px;border:1px solid var(--border,#e4eaf2);background:var(--bg-alt,#f2f5fa)}
 			.cs-img-stand{display:flex;align-items:center;justify-content:center;min-width:160px;min-height:96px;max-width:100%;padding:12px 14px;border:1px dashed var(--border,#e4eaf2);border-radius:8px;background:var(--bg-alt,#f2f5fa);color:var(--text-muted,#5b6b7f);font-size:.8em;text-align:center;line-height:1.35}
 			.cs-img-missing{border-color:var(--warn,#b45309);color:var(--warn,#b45309)}
@@ -4129,6 +4144,7 @@ function ComposeStyles() {
 			.cs-raw-btn:focus-visible{outline:2px solid var(--accent,#1e5f96);outline-offset:2px}
 			.cs-raw-tag{display:block;font-family:var(--font-mono,ui-monospace,monospace);font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted,#5b6b7f);padding-bottom:4px}
 			.cs-raw-body{overflow-x:auto;text-align:center;font-size:1.15em}
+			.cs-raw-body>p{margin:0}
 			.cs-raw-source{text-align:left;white-space:pre;font-family:var(--font-mono,ui-monospace,monospace);font-size:.8em;line-height:1.4;color:var(--text-muted,#5b6b7f)}
 			.ProseMirror-selectednode .cs-raw-btn{outline:2px solid var(--accent,#1e5f96);outline-offset:2px}
 			.cs-code-chip{position:absolute;top:5px;right:6px;z-index:1;display:inline-flex;align-items:center;min-height:17px;padding:1px 7px;border:1px solid var(--border,#e4eaf2);border-radius:999px;background:var(--bg,#fff);color:var(--text-muted,#6b7f9a);font-family:var(--font-mono,ui-monospace,monospace);font-size:9px;letter-spacing:.08em;text-transform:uppercase;line-height:1.5;cursor:pointer;user-select:none;transition:color .12s,border-color .12s,background .12s}

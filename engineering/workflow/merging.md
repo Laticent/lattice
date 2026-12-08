@@ -10,11 +10,27 @@
   authorization) and the nightly golden bless (`golden-bless.yml`). Dependabot PRs do not: a green
   one joins the merge question and arms through arm-batch like any other PR (owner, 2026-12-04,
   #3810). See `engineering/workflow/automation.md` § Automation vs. the main ruleset.
-- **The merge gate checks these things.** `.claude/hooks/owner-merge-gate.mjs` runs before
-  every `merge_pull_request` and `enable_pr_auto_merge` call, and before every Bash call whose text
-  names a merge, an arm or a GitHub API call (`gh pr merge` included):
+- **The owner's words are checked where they are recorded, and GitHub enforces the rest** (owner,
+  2026-12-06: "i type words not commands", then "Go ahead with option A: merges go through arm-batch,
+  which checks my \"merge #N\" words, and the text-scanning merge guard is retired", event
+  `50bf219e-598d-458e-af02-3405dc11921a`). **`node tools/arm-batch.mjs <N…> --arm --word <event id>`
+  is the one merge path.** `--word` names the event of the owner's words in this session, once per
+  event; one event can cover several PRs. **To find it, run arm-batch first without `--arm`**: the plan
+  lists, per PR, the owner's events that approve it and the `afk` that holds now. A refusal names them
+  too. (`list_events` on the session, `kinds: ["user"]`, shows the same ids.) The words cover this
+  repository only. Before it queues a PR, arm-batch reads this session's record
+  and checks the rules below against that event, using the rules as they are on `origin/main`. The
+  merge gate hook, `.claude/hooks/owner-merge-gate.mjs`, applies the same rules to GitHub's own merge
+  tools (`merge_pull_request`, `enable_pr_auto_merge`), matched by name, and to a Bash command only when
+  it begins by running `arm-batch` or `revert.mjs` with `--arm`: it refuses a subagent's run, and a run
+  with no `--word` (an old checkout's tool). Nothing else in a Bash command is read: a comment, a commit
+  message or a file that mentions a merge is not one. On `main`, GitHub
+  refuses a direct push for everyone and merges only through the queue, as a squash, on a green `ci`.
+  `node tools/revert.mjs N --arm --word <event id>` is the one revert path, checked the same way. The
+  rules:
   1. **The owner's word.** The owner approves #N by typing `merge #N` or `merge N` anywhere in a
-     message, in any session (`merge #N, #M and N` names several; the typo `merger` counts), or by
+     message in the session that runs arm-batch, normally the command center (`merge #N, #M and N`
+     names several; the typo `merger` counts), or by
      picking an option that reads "merge #N" in a question the session asked. `ship #N` and
      `land #N` count the same. It does not lapse; only a later stop (below) takes it back.
      **Group words** cover the PRs of the latest merge question asked before them, bound to the
@@ -42,7 +58,11 @@
   4. **Agent events never approve.** Under `afk` (item 5) the approval is still the owner's own typed
      word; a session's 🚦 card only decides which PRs that word covers. Only a turn the harness stamps `human`, a message the owner
      queued mid-turn, or the owner's own pick in a question counts. A relayed session message, a
-     desk brief, a subagent report, hook output and a subagent's own merge call never do.
+     desk brief, a subagent report and hook output never do, and **a subagent never arms**: it reads the
+     same session record as the session that started it, so the hook refuses a subagent's arm-batch or
+     revert.mjs `--arm` run and its call to GitHub's merge tools (the hook's input names the subagent).
+     Words typed in another session, or in a command center before a rotation, do not arm here: ask
+     again in the session that arms.
   5. **`afk`: a standing "merge all very high"** (owner, 2026-12-06: "afk just means very high merge ...
      if anything requires my attention it wouldn't be very high").
      - **On:** the owner types `afk` (or "going afk", "I'm afk") as its own sentence, in the command
@@ -59,13 +79,13 @@
        security code, or a visual surface (layout and plugin code, any CSS, themes included, images, fonts
        and the package files; owner, 2026-12-06: "Hold them for me") (`AFK_NEVER` in the gate; each is also on `tools/merge-eligible.mjs`'s
        never-merge list). Those come to the owner in the merge question as before.
-     - **How it merges:** only through `node tools/arm-batch.mjs <N…> --arm` or GitHub's auto-merge, so
-       the queue still builds every PR; a command holding any direct merge (`pulls/N/merge`,
-       `pulls/N/ccr/merge`, `pr merge`) or `--admin` is refused, whatever else it says. Only a PR opened
-       by the owner's account is covered, as in `tools/merge-eligible.mjs`. The gate's refusal names
-       every PR it does not cover, so the command center re-runs arm-batch without them.
+     - **How it merges:** only through `node tools/arm-batch.mjs <N…> --arm --word <the afk event id>`
+       (or GitHub's auto-merge tool, which the hook checks the same way), so the queue still builds every
+       PR. Only a PR opened by the owner's account is covered, as in `tools/merge-eligible.mjs`.
+       Arm-batch's refusal names every PR afk does not cover, so the command center re-runs it without
+       them.
   6. **`revert #N`** (owner, 2026-12-06): a plain command ("revert #N", "please revert #N", "revert
-     #N, the export broke") lets `node tools/revert.mjs N --arm` run; a hedged or reported one ("revert
+     #N, the export broke") lets `node tools/revert.mjs N --arm --word <event id>` run, the event being those words; a hedged or reported one ("revert
      #N was a mistake", "the revert #N …") does not. The tool reverts #N's squash commit on
      `origin/main` in a temporary worktree, pushes `revert/pr-N` from the repository root, opens "Revert
      #N: …", and arms it only when its head is one commit whose tree is exactly that revert. A branch or
@@ -103,18 +123,18 @@
      A stop reaches only the session it is typed in; a merge that already landed is undone only by a
      revert.
 
-  On Bash the gate reads the PRs from `repos/<owner>/<repo>/pulls/<N>/merge`,
-  `…/auto_merge` or `node tools/arm-batch.mjs <N…> --arm`, and every PR named must be approved.
-  Type the PR numbers literally: a command that names a PR path, a merge or arm-batch together with a
-  shell expansion (`$V`, `$(…)`, a backtick, `$'…'`, a brace list, a glob, `xargs`) is refused,
-  since its real target is known only at run time. What the gate cannot see is a merge hidden in a
-  script file or an inline program (`bash x.sh`, `python3 -c …`): that stays a breach of the rule
-  no text check catches. **The gate catches honest mistakes, not a hostile agent**: one that
-  repoints its local `origin/main` ref or writes a row into its own transcript defeats it too (red
-  team, 2026-12-05). The owner can always merge, or revert a bad merge, from GitHub itself. **The gate that runs is the one
-  on `origin/main`**: the settings entries copy it from there into a temporary file, so an edited
-  working-tree gate never runs. It fails closed: an unreadable input, transcript or GitHub read, or
-  a crash, refuses.
+  **What this does not stop, said plainly.** Every session acts through the owner's GitHub account,
+  so GitHub cannot tell the owner from an agent. A session that writes its own call to the merge queue
+  instead of running arm-batch breaks this rule and nothing on its machine stops it, as with a merge
+  hidden in a script before. The queue still holds it to a green `ci`. The checks catch honest mistakes,
+  not a hostile agent: one that repoints its local `origin/main` ref or writes a row into its own
+  record defeats them too (red team, 2026-12-05). The owner can always merge, or revert a bad merge,
+  from GitHub itself. **The word rules that run are the ones on `origin/main`**: the hook entry and
+  arm-batch both load them from there, so an edited working-tree copy of the rules never decides.
+  The arm-batch code that calls them is the working tree's, so the command center arms from a synced
+  `main`. A checkout from before the word check still runs the hook on Bash, and the hook refuses its
+  old `arm-batch … --arm` with no `--word` (a rollout guard, deleted once no open branch predates it).
+  Both fail closed: an unreadable record, event or GitHub read, or a crash, refuses.
 - **Below VERY HIGH, ask once.** The command center merges a PR with a VERY HIGH card on the owner's
   word. For a lower card it asks one question: merge it below VERY HIGH, or raise it first? It offers
   "raise" only when the card's ceiling says an agent can raise it and the raise loop has rounds left;
@@ -135,7 +155,7 @@
   the question, one option per PR reading "merge #N …".
 - **A merge desk feeds the command center; it never asks.** While a `desk:merge` session is live, it
   orders the ready PRs (`npm run merge:order`) and sends the command center the order. For the PRs
-  the owner approved, the command center runs **`node tools/arm-batch.mjs <N…> --arm`**, never one
+  the owner approved, the command center runs **`node tools/arm-batch.mjs <N…> --arm --word <event id>`**, never one
   arm per PR in answer order. Arm-batch reads GitHub fresh and orders the batch: PRs that share no
   file arm together, and of two that share a file (or one that `waits on:` the other in its living
   comment) the second is held until the first lands, so the queue never ejects one for the other
@@ -372,7 +392,7 @@ it passes, that exact tree becomes `main`.
   Stop a queued PR with `node tools/stop-merges.mjs <N>`, never with a draft.
 - **Direct merges are refused.** `merge_pull_request` returns 405 "Changes must be
   made through the merge queue". After the owner's typed approval and the head
-  check, arm the queue with `node tools/arm-batch.mjs <N…> --arm` (squash) instead.
+  check, arm the queue with `node tools/arm-batch.mjs <N…> --arm --word <event id>` (squash) instead.
 - **The queue cannot fix a real conflict.** A textual conflict, most often a
   committed generated file (a gallery PDF, a showcase WebP, a bundle, a golden),
   keeps the PR out of the queue or ejects it. That is the one case that needs a

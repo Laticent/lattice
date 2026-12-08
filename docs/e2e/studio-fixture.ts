@@ -483,27 +483,8 @@ export function persistedCheckpoints(page: Page): Promise<Record<string, number>
 	);
 }
 
-/**
- * The app toast text — Sonner's toast region (`ui/sonner.tsx`).
- *
- * Targets the REGION (Sonner's one wrapping `<section aria-label="Notifications …">`),
- * not an individual `[data-sonner-toast]`: Sonner stacks up to three at once, so a
- * per-toast locator would trip Playwright strict mode exactly when a spec chains two
- * actions. Not the `<ol data-sonner-toaster>` either: Sonner draws one list per place
- * in use, so a message raised at its own place (the Share sheet's failures stand at
- * the top, PR 3559) puts a second list beside the toaster's own. The section is always
- * present and always exactly one, and `toContainText` against it means "some visible
- * toast said this" — which is what every call site wants.
- *
- * Do NOT reach for `[role="status"]` here. Sonner's toast carries neither `role`
- * nor `aria-live` on the `<li>` (its live region is the wrapping
- * `<section aria-label="Notifications alt+T">`), and the Studio has several
- * unrelated `role="status"` nodes (Inspector scope echo, Coach "Assessing",
- * PresentCaption) that a broad match would collide with.
- */
-export function toastText(page: Page): Locator {
-	return page.locator('section[aria-label^="Notifications"]');
-}
+// Toasts are logged, never drawn, in every spec (e2e/notices.ts): read what the app said there.
+export { countNotices, expectNotice, forgetKeptNotices, keepNotices, keptNotices, noNotice, notices, noticeTexts, pressNotice, raisesNotice } from './notices';
 
 /** What the New slide door says after an add, in the door itself (2026-10-27-slide-structure-strip.md §5). */
 export function addedNote(page: Page): Locator {
@@ -535,66 +516,6 @@ export function stripNote(page: Page): Locator {
 	return page.locator('[data-strip-note]').filter({ visible: true }).first();
 }
 
-/**
- * A toast pill that is still LIVE, never one on its way out, filtered by its text. Use it to wait
- * for a confirmation ("Saved …") instead of a bare `getByText`.
- *
- * lib/notify.ts re-raises a message that lands on the previous pill's dying edge on a fresh id
- * (trap 3 in `raiseSlot`). For Sonner's 200 ms exit the dying pill, marked `data-removed="true"`
- * with the new text merged in, sits beside the fresh one, so a strict `getByText` finds two and
- * fails. Two Saves about 2.6 s apart (the status dwell) are enough: studio-smoke hit it on #3451
- * and the gecko nightly on run 44105740693. Exactly one live copy still means a doubled notice
- * fails strict mode, so this cannot hide a product bug.
- */
-export function liveToast(page: Pick<Page, 'locator'>, text: RegExp | string): Locator {
-	return page.locator('[data-sonner-toast]:not([data-removed="true"])').filter({ hasText: text });
-}
-
-/**
- * Every toast text the page shows from now on, kept after the pill leaves. Call it BEFORE the action whose
- * toast you want, then read the log with `expect.poll(log)`.
- *
- * A plain "… ready." confirmation lives for STATUS_DURATION (2.6 s, lib/notify.ts), and a test that downloads
- * a file and parses it before looking for the toast can miss it: on a loaded CI runner the download and the
- * parse took longer than the dwell, and `toBeVisible` then waited 30 s for a pill that had already gone
- * (studio-smoke on #3599). The log also makes "no warning toast" mean something: read after the dwell, a
- * `toHaveCount(0)` on the live DOM passes even if the warning was shown. `characterData` is observed because
- * notify() reuses a live pill's id, so a second message can rewrite the first one's text in place.
- */
-export async function recordToasts(page: Page): Promise<() => Promise<string[]>> {
-	await page.evaluate(() => {
-		const w = window as unknown as { __latticeToastLog?: string[]; __latticeToastRead?: () => void };
-		// "From now on": a second call starts the log over rather than adding a second observer.
-		if (w.__latticeToastLog && w.__latticeToastRead) {
-			w.__latticeToastLog.length = 0;
-			w.__latticeToastRead();
-			return;
-		}
-		const log: string[] = [];
-		w.__latticeToastLog = log;
-		const read = () => {
-			for (const el of document.querySelectorAll('[data-sonner-toast]')) {
-				const t = (el.textContent ?? '').trim();
-				if (t && !log.includes(t)) log.push(t);
-			}
-		};
-		w.__latticeToastRead = read;
-		new MutationObserver(read).observe(document.body, { childList: true, subtree: true, characterData: true });
-		read();
-	});
-	// A reader that found no log would make every "no such toast" check pass, so it fails instead: the page navigated
-	// after recordToasts() and the log went with the old document. Call recordToasts() again after a navigation.
-	return () =>
-		page.evaluate(() => {
-			const log = (window as unknown as { __latticeToastLog?: string[] }).__latticeToastLog;
-			if (!log) throw new Error('recordToasts: no toast log on this page (it navigated since recordToasts was called)');
-			return [...log];
-		});
-}
-
-/** The app toast pill — the canonical name for the centralized toast accessor.
- *  Prefer this in new specs; `toastText` remains as its long-standing alias. */
-export const appToast = toastText;
 
 /**
  * Navigate to the Studio and wait until the engine has painted. The rendered
@@ -606,9 +527,8 @@ export const appToast = toastText;
  */
 /**
  * `query`: a search string for the Studio URL (`?tier=lite`), for a spec that pins the device tier.
- * `storageWarning`: leave the once-ever storage warning live (storage-warning.spec.ts); every other spec gets it as seen.
  */
-export async function gotoStudio(page: Page, { query = '', storageWarning = false }: { query?: string; storageWarning?: boolean } = {}): Promise<void> {
+export async function gotoStudio(page: Page, { query = '' }: { query?: string } = {}): Promise<void> {
 	// Seed the Craft posture BEFORE the island hydrates, so the full surface (the
 	// left activity bar + docked Mastro/Inspector) is present — most specs drive
 	// it. The shipped default is the calm Write stop, which has no activity bar, so
@@ -617,7 +537,7 @@ export async function gotoStudio(page: Page, { query = '', storageWarning = fals
 	// own dedicated specs.) The runtime read is loadSettings().posture.
 	// The `compose-default` project stores no mode, so the Studio opens in Compose as it ships (see `toSourceIfCompose`).
 	const storeSource = base.info().project.name !== COMPOSE_DEFAULT_PROJECT;
-	await page.addInitScript(({ source, storageWarning }) => {
+	await page.addInitScript(({ source }) => {
 		try {
 			const k = 'lattice-studio-settings';
 			const cur = JSON.parse(localStorage.getItem(k) || '{}');
@@ -636,15 +556,10 @@ export async function gotoStudio(page: Page, { query = '', storageWarning = fals
 			// `lattice-deck-storage: local`. A spec about the vault (deck-vault.spec.ts) sets the key to `vault` first,
 			// and this leaves any value already there alone.
 			if (localStorage.getItem('lattice-deck-storage') === null) localStorage.setItem('lattice-deck-storage', 'local');
-			// THE STORAGE WARNING IS ALREADY SEEN (components/studio/storage-durability.ts). A headless browser refuses
-			// persist(), and every test is a first visit, so each spec with an edited deck would get the once-ever
-			// "This browser may clear your decks…" toast at boot: over a held-still visual, and over whatever the spec
-			// clicks next. storage-warning.spec.ts passes `storageWarning` to test the warning itself.
-			if (!storageWarning && localStorage.getItem('lattice-studio-storage-refusal-warned') === null) localStorage.setItem('lattice-studio-storage-refusal-warned', '0');
 		} catch {
 			/* storage unavailable — the app falls back to its default */
 		}
-	}, { source: storeSource, storageWarning });
+	}, { source: storeSource });
 	// On a desktop (fine-pointer) project, pressing Play starts the on-device voice's ~80 MB
 	// download in the background (the desktop default — voice-model.js › summonDefaultVoice).
 	// Refuse to construct its worker, so a spec never pulls kokoro-js and the model weights over
@@ -680,6 +595,38 @@ export async function gotoStudio(page: Page, { query = '', storageWarning = fals
 		document.addEventListener('selectionchange', () => {
 			w.__latticeDeliveredCaret = snap();
 		});
+	});
+	// A code editor's state (the deck editor by default), for `setCodeEditorContent`'s failure report (expectEditorIs).
+	// Defined here, called only by the helper: once to snapshot before typing, and again only when the text does not match.
+	await page.addInitScript(() => {
+		(window as unknown as { __latticeEditorSnap: (label?: string) => unknown }).__latticeEditorSnap = (label = 'Deck source') => {
+			// Never throws: the snapshot rides a call every `setEditorContent` makes, so an error here would fail passing runs.
+			try {
+			const el = document.querySelector(`[aria-label="${label}"]`);
+			// biome-ignore lint/suspicious/noExplicitAny: reaching CodeMirror through its DOM handle (as deckEditorFingerprint does).
+			const handle = el as any;
+			const view = handle?.cmTile?.root?.view ?? handle?.cmView?.rootView?.view ?? null;
+			const active = document.activeElement as HTMLElement | null;
+			const shell = (window as unknown as { __latticeFiloProbe?: () => { source?: string; filo?: string | null; echoes?: number; echoNewest?: string | null } }).__latticeFiloProbe?.();
+			return {
+				at: Math.round(performance.now()),
+				active: active ? `${active.tagName.toLowerCase()}${active.getAttribute('aria-label') ? `[${active.getAttribute('aria-label')}]` : ''}` : null,
+				focusInEditor: !!(el && active && el.contains(active)),
+				editorLength: view ? view.state.doc.length : el instanceof HTMLTextAreaElement ? el.value.length : null,
+				selection: view ? `${view.state.selection.main.from}-${view.state.selection.main.to}` : null,
+				hasFocus: view ? view.hasFocus : null,
+				shellLength: typeof shell?.source === 'string' ? shell.source.length : null,
+				// The editor's own emissions to the shell, which the shell empties when it catches up or writes. More than 0
+				// after the typing means an edit reached the shell; 0 alone proves nothing, so the report also carries the
+				// `inputs` latch above.
+				echoes: shell?.echoes ?? null,
+				echoNewestLength: typeof shell?.echoNewest === 'string' ? shell.echoNewest.length : null,
+				filoLength: typeof shell?.filo === 'string' ? shell.filo.length : null,
+			};
+			} catch (err) {
+				return { error: String(err) };
+			}
+		};
 	});
 	// A Library photo's bytes, wherever they are stored: in its Workbench row (a Blob, or an ArrayBuffer where the
 	// engine refuses a Blob), or, since vault slice 2, in the storage vault the row names (`vault`), read through the
@@ -1203,7 +1150,30 @@ export async function setCodeEditorContent(page: Page, label: string, text: stri
 	// selection by inserting text is a plain selection replacement on that path (5 in 5 exact). So on the iOS path the deck
 	// goes in over the selection, and an empty deck is a space taken back by one Backspace from a collapsed caret, the case
 	// that path handles. Every other engine keeps the Delete below (switch-controls.spec.ts:118, HARD RULE #33).
-	const iosKeyPath = await page.evaluate(() => /iP(?:hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 2));
+	// The same call also keeps a snapshot of the editor in the page (no round trip, a few property reads) for the
+	// failure message below; it is read back only if the deck does not match.
+	const iosKeyPath = await page.evaluate((label) => {
+		const w = window as unknown as { __latticeSetContentBefore?: unknown; __latticeEditorSnap?: (label: string) => unknown; __latticeEditorInputs?: string[] };
+		w.__latticeSetContentBefore = w.__latticeEditorSnap?.(label);
+		// A latch the shell cannot clear (it empties its echo list on its own writes): each input event that reaches the
+		// editor's DOM from here on, and CodeMirror's length a frame later, once it has read that input. A typed input means
+		// the typing reached the editor; none means it never did. A length that did not move means CodeMirror dropped it.
+		const inputs: string[] = [];
+		w.__latticeEditorInputs = inputs;
+		const host = document.querySelector(`[aria-label="${label}"]`);
+		const onInput = (e: Event) => {
+			// biome-ignore lint/suspicious/noExplicitAny: reaching CodeMirror through its DOM handle (as deckEditorFingerprint does).
+			const h = host as any;
+			const view = h?.cmTile?.root?.view ?? h?.cmView?.rootView?.view ?? null;
+			if (inputs.length >= 20) return;
+			const at = Math.round(performance.now());
+			const kind = `${(e as InputEvent).inputType} data=${(e as InputEvent).data?.length ?? '-'}`;
+			requestAnimationFrame(() => inputs.push(`${at} ${kind} lenAfter=${view ? view.state.doc.length : host instanceof HTMLTextAreaElement ? host.value.length : '-'}`));
+		};
+		host?.addEventListener('input', onInput, true);
+		setTimeout(() => host?.removeEventListener('input', onInput, true), 60_000); // flaky-ok: detaches the diagnostic listener; nothing waits on it
+		return /iP(?:hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 2);
+	}, label);
 	if (iosKeyPath) {
 		await page.keyboard.insertText(text || ' ');
 		if (!text) {
@@ -1211,9 +1181,7 @@ export async function setCodeEditorContent(page: Page, label: string, text: stri
 			await page.keyboard.press('Backspace');
 			await expect.poll(() => editorLength(page, label), { message: `setCodeEditorContent (${label}): the Backspace left the space behind` }).toBe(0);
 		}
-		await expect
-			.poll(() => editorFingerprint(page, label), { message: `setCodeEditorContent (${label}): the editor does not hold exactly the text it was given` })
-			.toEqual(fingerprint(text));
+		await expectEditorIs(page, label, text);
 		return;
 	}
 	await page.keyboard.press('Delete');
@@ -1233,9 +1201,35 @@ export async function setCodeEditorContent(page: Page, label: string, text: stri
 	// and copying it out of the browser on every poll took up to 10 s a read, so one slow read under
 	// CI load outlasted the poll (export-photo-size.spec.ts, studio-smoke on #3161). The Studio's own
 	// freeze on a deck that heavy was fixed at its cause in #3153, so every deck uses the 15 s default.
-	await expect
-		.poll(() => editorFingerprint(page, label), { message: `setCodeEditorContent (${label}): the editor does not hold exactly the text it was given` })
-		.toEqual(fingerprint(text));
+	await expectEditorIs(page, label, text);
+}
+
+/**
+ * The document check at the end of `setCodeEditorContent` (and so `setEditorContent`), and what it says when it fails.
+ *
+ * `compose-image.spec.ts:171` failed once on webkit-phone at 6 workers here: the editor held 1665 characters, EXACTLY the
+ * welcome deck, after an 88-character deck was typed over it. So the typing either never landed or something put the old
+ * deck back. 60 runs under load did not repeat it, and probes ruled out focus leaving the editor and CodeMirror's iOS
+ * deferred read. A mismatch now reports the editor before the typing (snapshotted in the page call the helper already
+ * makes) and after: where focus is, CodeMirror's length and selection, whether it has focus, and the shell's own source
+ * length (`__latticeFiloProbe`). That names which of the two happened. Every caller of this helper gets the same report.
+ * Passing runs pay nothing extra. The test stays open under HARD RULE #33 until a report names the cause.
+ */
+async function expectEditorIs(page: Page, label: string, text: string): Promise<void> {
+	try {
+		await expect
+			.poll(() => editorFingerprint(page, label), { message: `setCodeEditorContent (${label}): the editor does not hold exactly the text it was given` })
+			.toEqual(fingerprint(text));
+	} catch (e) {
+		const report = await page
+			.evaluate((label) => {
+				const w = window as unknown as { __latticeSetContentBefore?: unknown; __latticeEditorSnap?: (label: string) => unknown; __latticeEditorInputs?: string[] };
+				return JSON.stringify({ before: w.__latticeSetContentBefore ?? null, inputs: w.__latticeEditorInputs ?? null, after: w.__latticeEditorSnap?.(label) ?? null });
+			}, label)
+			.catch((err: unknown) => `(the report could not be read: ${String(err)})`);
+		if (e instanceof Error) e.message += `\n\nsetCodeEditorContent (${label}) report (wanted length ${fingerprint(text).length}): ${report}`;
+		throw e;
+	}
 }
 
 /** How the deck check folds line breaks, on BOTH sides, so it asks "is this the deck?" and not "did each

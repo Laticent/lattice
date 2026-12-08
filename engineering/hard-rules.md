@@ -533,7 +533,8 @@ lint/test catches a violation, *discipline* = no automated gate, so it's on you)
      `tools/check-ownership.js` (`IMPORTANT_EXEMPT` for proven cases, `IMPORTANT_BUDGET` for legacy force that
      only falls), and a new entry or a higher count needs that evidence and the owner's word in the PR. The gate
      checks only that a reason is written; the card's checker judges whether the evidence is real. The chart
-     finishes took the other route (§2.3): 413 `!important` when that note counted them on 2026-12-05, 558 now.
+     finishes took the other route (§2.3): 413 `!important` when that note counted them on 2026-12-05, 558 before
+     slice S4 and 513 after.
   3. **Keyed on what it styles.** A rule's selector names the markup it paints, never a class or element that
      every slide carries, so the scanner, the per-deck loader and the export trim keep it out of decks that do
      not use it. Three such keys (a chart-finish class stamped on every `<section>`, `cell-stage`, and a bare

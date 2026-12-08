@@ -2832,7 +2832,7 @@ const IMPORTANT_EXEMPT = [
 const FINISH_LEGACY = 'legacy force against the chart finish, retired by the slot model, slices S4 onward (css-architecture §4.1, §9)';
 const UNPROVEN = 'legacy, never shown to be the only option: remove it, or justify it with evidence and move it to IMPORTANT_EXEMPT';
 const IMPORTANT_BUDGET = {
-  'lib/plugins/chart-family/chart-family.styles.generated.css': { n: 558, why: FINISH_LEGACY },
+  'lib/plugins/chart-family/chart-family.styles.generated.css': { n: 513, why: FINISH_LEGACY },
   'themes/a11y-base/a11y-base.css': { n: 53, why: `${FINISH_LEGACY}: its textures must beat the finish's paint` },
   'lib/base/base.print-textures.css': { n: 50, why: `${FINISH_LEGACY}: print textures must beat the finish's paint` },
   'lib/base/base.focus.css': { n: 5, why: `${FINISH_LEGACY}: the Guide's focus ring must beat the finish's stroke (#2905)` },
@@ -6599,16 +6599,6 @@ function listSourceFiles(dir, out = []) {
 //   · a STALE entry whose sleep is gone — the allowlist rotting into fiction;
 //   · a COUNT that drifted — e.g. a 24th `settle(page)` call, which no text grep would see.
 const SANCTIONED_E2E_SLEEPS = [
-  {
-    file: 'docs/e2e/workspace-backup-size.spec.ts', ms: 2000, count: 1,
-    why: 'ONE ABSENCE ASSERTION: when a workspace restore skipped something, the "Not restored" '
-       + 'list must survive the reload and then NOT go away on its own, because it is how the user '
-       + 'learns a lane of reference docs was skipped (it used to vanish with the reload after '
-       + '1100ms). There is no signal for a notice that must not disappear; a poll goes green on '
-       + 'its first tick, before an ordinary notice\'s 2600ms default duration would have closed '
-       + 'it. 2000ms is most of that duration and the notice is then asserted visible. The loop '
-       + 'runs it twice (an object flood and a scalar flood), ~4s of the file per project.',
-  },
 ];
 
 // Extensions Playwright's default testMatch admits. NOT `listSourceFiles`, which omits

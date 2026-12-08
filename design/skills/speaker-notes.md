@@ -62,7 +62,8 @@ export that carries the deck's source (the HTML player, `--embed-source`, `--reo
 the Studio's Markdown share) unless you pass `--strip-notes`. The old forms (`say:`,
 `describe:`, `reader:`, `note:`, the front-matter `say:` map, a record's `note=`) are
 removed; `lattice lint` names each with its replacement, and `lattice migrate notes deck.md`
-rewrites a deck.
+rewrites a deck. `lattice lint --fix` and the Studio's lint card fix the old comments one at a
+time, leaving plain comments alone; `migrate notes` also turns plain comments into `@note`.
 <!-- repo-only -->
 Record: `engineering/decisions/2026-11-20-four-notes.md`.
 <!-- /repo-only -->

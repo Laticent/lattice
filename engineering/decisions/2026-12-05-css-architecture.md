@@ -487,6 +487,96 @@ Each slice is one branch and one PR (HARD RULE #17), and each passes §5.
 | S8 | Mermaid: core plus one file per diagram type, its selectors keyed to its container | Mermaid off decks without a diagram | loader hosts | 59 KiB off the loader floor |
 | S9 | never-matched rules: an owner, a fixture, or deletion under G4; deleting a documented class is a **Breaking:** changeset and an owner decision | every census rule accounted for | every host | upkeep, not speed |
 
+### 9.1 S4, the spike: pie and bar on the placing rule (design, 2026-12-07)
+
+The owner approved the line's plan on 2026-12-07 ("start working on: the !important cleanup plan for charts"): four
+slices, S4 then S6a-c, renders to the owner once before the last merge. What S4 builds, read from main `8cdea3cd4`:
+
+**Why the force is there.** `tools/build-chart-finish-css.js` does not target kinds. Its shared rules paint any mark
+that carries the mark contract (`data-hue`, `data-encodes`, `data-paint`) with `!important` on `fill`, `stroke`,
+`stroke-width` and `vector-effect` (558 in all), at specificity (0,1,1) on purpose so an accessibility texture
+(`!important`, (0,3,1) and up, in `themes/a11y-base`) still wins. The force beats two things: a pie wedge's inline
+`style="fill:url(#…)"` (`piechart.transform.js:146`, `:150`), and member rules that outrank (0,1,1), such as a bar's
+`:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="N"] { fill: var(--div-N) }`.
+
+**The move, per kind.**
+1. **The kernel writes paint as an attribute, never an inline style.** The wedge's `style="fill:url(#g)"` becomes
+   `fill="url(#g)"`, the form the bar already used: any stylesheet rule outranks a presentation attribute, while an
+   inline style outranks every rule but `!important`, which is what forced the finish sheet's force. The attribute
+   still paints where no stylesheet runs (the standalone SVG). The placing rule's fallback is the mark's category hue
+   (`--mark-hue`, the slot table in `chart-family.styles.css`), the color each kernel's one-stop gradient paints.
+2. **One placing rule per property, in the member sheet,** reading the finish's slot values with the member's own
+   paint as the fallback: `fill: light-dark(var(--finish-mark-light-fill, var(--mark-hue)),
+   var(--finish-mark-dark-fill, var(--mark-hue)))`, `stroke: var(--finish-mark-edge, var(--mark-stroke))`,
+   `stroke-width: calc(var(--chart-edge) * var(--finish-edge, 1))`, `vector-effect: non-scaling-stroke`. The
+   `light-dark()` stays in the rule, never in a custom property: the HTML player hoists a `light-dark()` custom
+   property to `:root`. The pie's per-slot rules stop setting `fill` and set `--mark-stroke`. The slot tokens were
+   renamed from `--finish-mark-body-l/-d` to `--finish-mark-light-fill/-dark-fill`, because a token in a fallback
+   chain must name its role (HARD RULE #11, `checkFallbackContracts`).
+3. **The generator stops painting the kind.** `PLACED` in `tools/build-chart-finish-css.js` lists the kinds that
+   carry a placing rule, and the shared HUE fill rule leaves them out. The finish's values already reach every hued
+   mark through THE SLOT rules, which carry no `!important`.
+4. **The texture keeps winning, unchanged.** The a11y rules keep their `fill: … !important`, which beats a normal
+   placing rule. Moving them to an `--a11y-mark-fill` slot at the head of the chain is S6c, with the themes budget.
+
+**Checks before it lands.** `tools/css-gate.mjs --palettes --pixels` at 0 differences on
+`examples/chart-finish-split.md`, `examples/marks.md`, `examples/marks-tone-source.md`, `examples/data-viz-gallery.md`
+and the gallery, screen and print, plus an a11y theme deck; the standalone chart export (`tools/export-chart-svg.js`)
+before and after; WebKit renders a `fill: var(--x, url(#g))` chain (Playwright WebKit, the pie and bar decks); a
+15-run interleaved `bench:css` A/B on `data-viz-gallery` and the gallery at 4x CPU. The adversarial trio reviews
+the slice. **The `!important` count does not fall in S4:** the shared rule still serves the other 26 kinds, and pie
+and bar only leave it. What S4 shows is that no `!important` paint reaches a wedge or a category bar; the count, and
+`IMPORTANT_BUDGET` (#36) with it, falls when the last kind leaves (S6c). `css-gate --allow-props` leaves the
+custom properties a slice adds or renames out of the comparison (§5).
+
+**The adversarial trio's review (2026-12-07), and what S4 still owes.** The first cut put `url(#…)` inside
+`light-dark()` as the fallback; `light-dark()` accepts only colors, so with no finish class a wedge or bar painted
+black (red team, reproduced by stripping the finish classes). Fixed: the fallback is `--mark-hue`, the kernels write no
+custom property, and with every finish class stripped main and the branch differ by 699 of 26.7 million pixels on the
+data-viz gallery, at mark edges, with no black mark. `css-gate` prints the properties it skipped. Before S4 is carded:
+
+- **Finish the bar** (inversion): **done.** The diverging bar took 45 `!important` from the RAMP rules. Each step now
+  names its fill (`--mark-step-fill`), one placing rule paints `var(--finish-mark-fill, var(--mark-step-fill))`, and a
+  finish sets only the slot values (`--finish-mark-fill`, and `--finish-mark-edge` under etch). The generated sheet falls
+  from 558 to 513. `css-gate` against f13cbd7a5 reads 0 differences in computed style and pixels, screen and print, on
+  `examples/diverging-marks.md`, `examples/theme-1-0-ramps.md` and a probe of single and grouped diverging bars under
+  every finish.
+- **One HTML mark that carries text**: **done**, the journey actor disc (`PLACED_TEXT`). The finish sets five slot
+  values on it, no `!important`: a light and a dark body (`--finish-text-light-fill`, `--finish-text-dark-fill`), its
+  ring (`--finish-text-ring`), and a light and a dark initial (`--finish-text-light-ink`, `--finish-text-dark-ink`;
+  tone sets its relative-color pick in the two halves, so no custom property holds a `light-dark()` for the player to
+  hoist). The member's placing rule writes the `light-dark()`, after a plain line for an engine without it. It cuts no
+  `!important`: the forced text rule still serves seven other classes. The count work is still RAMP 156, STATUS 91
+  and the finish-only sections 267.
+- **Keep the `@supports` guard for text levels** (inversion): **held.** The disc's slots are set only inside the
+  relative-color `@supports`, so an engine that fails it sets none and the disc keeps its shipped body and initial.
+  Measured by switching the guard off in the generator on both sides (`SUPPORTS`; editing the generated sheet alone is
+  undone by the build): main and the branch both paint the disc its `--actor-color` with a white initial and no ring
+  under every finish, and `css-gate` reads 0 differences. With the guard on, both wear each finish's paint, and
+  `css-gate` reads 0 differences in light and dark, screen and print, pixels included, on a probe of plain and
+  swimlane journeys under every finish and on `examples/callouts-journey-risk.md`.
+- **A one-setter test**: **done**, `test/unit/components/chart-finish-placed.test.js`, until §6's slot check lands. The
+  finish sheet sets only custom properties on a placed mark; every class-free fill rule keyed to an encoding a placed
+  mark carries excludes it; each placed mark has one member rule that sets `fill`. Stroke width stays layered on
+  purpose (the family hairline rule, then the member). Accessibility and print textures still paint with `!important`
+  and win; `themes/a11y-base`'s `section.piechart .wedge:nth-of-type(…)` ties the placing rule's specificity, so they
+  are the line's exit debt, not a second setter.
+- **The gallery in every palette**: **done.** `css-gate --palettes --pixels` against `f13cbd7a5`, all 35 checks
+  (screen and print, then each palette on screen, the five a11y palettes included): full-page pixels the same on all
+  35. Computed style differs on 5 of 6,053 elements per check, the five pie wedges, by one property: the slot
+  `--mark-stroke` that S4 adds. With the renamed and added slots skipped (`--allow-props`), nothing else differs.
+- **The HTML player's size** (red team): its dual-mode pass fans each placing rule into about 30 dark variants, +23 KB
+  on the data-viz gallery player (2,573,771 → 2,597,118 bytes). Measure it per kind and keep it bounded.
+- ~~**A dense-mark stress fixture** (about 2,000 marks) for the speed A/B, since this run's control band (±13%) cannot
+  resolve a regression.~~ Done (S4): `test/fixtures/dense-marks.md`, 190 slides and 2,540 placed marks (row and
+  diverging bars, donuts, journeys, across pigment, etch and tone). `css-render-bench --html --clock thread --runs 25`,
+  `f13cbd7a5` against S4, two copies of each side, round-robin: the two S4 copies disagree with each other by about
+  10% (layout +8.4% and −1.1%, recalc +1.2% and +11.7% against the base), so the band on this deck is about ±10%,
+  and S4 shows no change above it. Parse is flat (7.1 to 7.3 ms; the pruned sheet keeps 246 rules against 245). S4
+  claims no speed win: it is a correctness and upkeep slice, and not slower within what this machine resolves.
+- **The line's exit** names the `!important` that exists only to beat a finish outside chart-family:
+  `lib/base/base.focus.css` (#2905), `themes/a11y-base`, `lib/base/base.print-textures.css`.
+
 ## 10. Owner decisions (2026-12-05)
 
 1. **Direction: optimize the CSS.** The owner: "I want us to focus on optimizing the css and my hunch is speed will come

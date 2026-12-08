@@ -41,11 +41,11 @@ const settled = (el: Element, kind: Kind, strategy: Strategy): boolean => {
 	if (el instanceof HTMLIFrameElement) {
 		const d = el.contentDocument;
 		if (!d) return false;
-		if (kind === 'math') return !!d.querySelector('.katex');
+		if (kind === 'math') return !!d.querySelector('[data-lattice-inline]');
 		if (kind === 'slide') return !!d.querySelector('section');
 		return !!d.querySelector('section svg');
 	}
-	if (kind === 'math') return !!el.querySelector('.katex');
+	if (kind === 'math') return !!el.querySelector('[data-lattice-inline]');
 	if (kind === 'slide') return !!el.querySelector('section, .lp-slide, h2');
 	return !!el.querySelector('svg') || (el instanceof HTMLImageElement && el.complete && el.naturalWidth > 0);
 };

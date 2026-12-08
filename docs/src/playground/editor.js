@@ -541,6 +541,18 @@ export function createEditor({ parent, doc = '', onChange, onCursor, onSelection
 					if (out != null && v.state.doc === doc) v.dispatch({ changes: { from: 0, to: doc.length, insert: out } });
 				});
 			},
+			// "Fix all N in this deck": that rule's fixes, every one, as one undoable change.
+			onFixRule: (v, rule) => {
+				const doc = v.state.doc;
+				const cur = doc.toString();
+				followAdmission(cur);
+				void lintCoreMod
+					.loadFixDriver()
+					.then(() => lintCoreMod.fixAllDetailed(cur, buildVocabSets(vocab), true, [rule]))
+					.then((res) => {
+						if (res.text !== cur && v.state.doc === doc) v.dispatch({ changes: { from: 0, to: doc.length, insert: res.text } });
+					});
+			},
 		});
 	};
 	// Fix-all command (Alt-Shift-F) — apply every autofixable finding in the deck

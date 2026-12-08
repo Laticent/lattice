@@ -11,7 +11,7 @@ afterEach(() => {
 
 describe('ensureEngine', () => {
 	it('stops polling once a load error rejects it', async () => {
-		// The twin of ensure-katex.ts's leak (PR #3070): a poll left running after the reject read `window` for ~10 s and,
+		// The twin of the plugin-library loader's leak (PR #3070): a poll left running after the reject read `window` for ~10 s and,
 		// timing out, deleted a later retry's loader. Count the timers instead of waiting on one.
 		vi.useFakeTimers();
 		const url = 'https://example.test/playground/v/leak/lattice-playground.js';
@@ -26,7 +26,7 @@ describe('ensureEngine', () => {
 
 	it('stops polling once the load event resolves it', async () => {
 		// The load listener resolved the promise but left the poll running until its next tick, which read `window`
-		// after a test environment had gone (the same leak ensure-katex.ts had on its load path).
+		// after a test environment had gone (the same leak the plugin-library loader had on its load path).
 		vi.useFakeTimers();
 		const url = 'https://example.test/playground/v/loaded/lattice-playground.js';
 		const p = ensureEngine(url);

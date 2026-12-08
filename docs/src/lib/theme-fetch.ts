@@ -30,7 +30,7 @@
 import { themeChain } from '../../../lib/theme/chain.mjs';
 import { THEME_EDGES } from '../../../lib/theme/edges.generated.mjs';
 import type { StyleLoader } from './style-loader';
-import { materializeThemeFontUrls, PREPARED_THEME_FILE, rewriteThemeFontUrls, stripKatexFaces } from './theme-font-urls.mjs';
+import { materializeThemeFontUrls, PREPARED_THEME_FILE, rewriteThemeFontUrls, stripPluginFaces } from './theme-font-urls.mjs';
 
 // Module-level shared cache keyed by themeBase — so EVERY preview host that renders against
 // the same theme root shares ONE fetch + ONE decoded/rewritten ~560KB CSS string, instead of
@@ -43,12 +43,12 @@ import { materializeThemeFontUrls, PREPARED_THEME_FILE, rewriteThemeFontUrls, st
 // the on-demand modules a style loader gathered (style-loader.ts), which is correct only for the
 // documents that loader scanned. A consumer with no loader (an export, a chat figure) demands 'full',
 // and 'full' is never replaced by a subset again, so a subset can never be what a stranger renders with.
-type FetcherState = { fetched: Record<string, Promise<string>>; registering: Record<string, Promise<void>>; latticeReady: Promise<void> | null; baseMode: 'none' | 'subset' | 'full'; baseVersion: number; subsetReady: Promise<void> | null; katexWanted: boolean; katexActive: boolean; katexReady: Promise<void> | null };
+type FetcherState = { fetched: Record<string, Promise<string>>; registering: Record<string, Promise<void>>; latticeReady: Promise<void> | null; baseMode: 'none' | 'subset' | 'full'; baseVersion: number; subsetReady: Promise<void> | null; facesWanted: string[]; facesActive: string[]; facesReady: Promise<void> | null };
 const sharedState = new Map<string, FetcherState>();
 function stateFor(themeBase: string): FetcherState {
 	let s = sharedState.get(themeBase);
 	if (!s) {
-		s = { fetched: {}, registering: {}, latticeReady: null, baseMode: 'none', baseVersion: 0, subsetReady: null, katexWanted: false, katexActive: false, katexReady: null };
+		s = { fetched: {}, registering: {}, latticeReady: null, baseMode: 'none', baseVersion: 0, subsetReady: null, facesWanted: [], facesActive: [], facesReady: null };
 		sharedState.set(themeBase, s);
 	}
 	return s;
@@ -92,67 +92,62 @@ export function createThemeFetcher(themeBase: string, opts: { styles?: StyleLoad
 		return fetched[name];
 	}
 
-	// lattice.css bakes in KaTeX's OWN 20 `@font-face` rules unconditionally, and the
-	// engine force-loads EVERY declared face at runtime boot (lib/core/font-settle.js —
-	// a first overflow measurement must not be taken against fallback metrics). Net
-	// effect: ~254KB of math woff2 downloaded into the preview frame of a deck with no
-	// math in it (2026-08-17 loading audit §3, §9.6). They are stripped at REGISTRATION
-	// and put back by `ensureKatexFaces()` the moment a source actually contains math —
-	// callers await that before the render, so the first math slide already has them and
-	// there is no fallback-font flash. Stripping here and not in `dist/lattice.css` is
-	// deliberate: that file is a PUBLISHED export artifact (package.json `files`,
-	// consumed by the runtime, the engine and the PDF path) whose self-hosted KaTeX is
-	// what makes math render with zero network. Editing it would change exported bytes
-	// and trip the export sign-off gate; this seam is docs-only.
-	// The 20 rules are contiguous and each is a self-delimited `@font-face{…}` block, so
-	// the match cannot run past its own rule.
+	// lattice.css bakes in a plugin's OWN `@font-face` rules unconditionally (the math plugin's typesetter: 20 of them), and
+	// the engine force-loads EVERY declared face at runtime boot (lib/core/font-settle.js — a first overflow measurement
+	// must not be taken against fallback metrics). Net effect: ~254KB of math woff2 downloaded into the preview frame of a
+	// deck with no math in it (2026-08-17 loading audit §3, §9.6). They are stripped at REGISTRATION and put back by
+	// `ensurePluginFaces()` the moment a source uses the plugin — callers await that before the render, so the first slide
+	// that uses it already has them and there is no fallback-font flash. Stripping here and not in `dist/lattice.css` is
+	// deliberate: that file is a PUBLISHED export artifact (package.json `files`, consumed by the runtime, the engine and
+	// the PDF path) whose self-hosted faces are what make math render with zero network. Editing it would change exported
+	// bytes and trip the export sign-off gate; this seam is docs-only. Which rules belong to which plugin is the plugin's
+	// declared font directory (theme-font-urls.mjs), so this file names none.
 	function latticeCssFor(css: string): string {
-		return state.katexWanted ? css : stripKatexFaces(css);
+		return stripPluginFaces(css, state.facesWanted);
 	}
 
 	/**
-	 * Re-register `lattice` WITH its KaTeX faces. Idempotent; call (and await) before
-	 * rendering a source that contains math. Once wanted, every later registration —
-	 * including the eviction-repair paths below — keeps them, because `latticeCssFor`
-	 * reads the flag.
+	 * Re-register `lattice` WITH the faces of `plugins` (a deck's plugins with fonts, `FACED_PLUGINS` asked through
+	 * plugin-use.ts). Idempotent; call (and await) before rendering a source that uses them. Once wanted, every later
+	 * registration — including the eviction-repair paths below — keeps them, because `latticeCssFor` reads the list.
 	 */
-	function ensureKatexFaces(): Promise<void> {
+	function ensurePluginFaces(plugins: readonly string[]): Promise<void> {
 		const PG = window.LatticePlayground;
 		if (!PG) return Promise.reject(new Error('engine not ready'));
-		if (state.katexWanted && state.katexReady) return state.katexReady;
-		// `katexWanted` gates what `latticeCssFor` emits, so it must be set BEFORE the
-		// fetch resolves — any registration racing this one has to carry the faces too.
-		// `katexActive` is what `katexFacesActive()` reports, and it must flip only AFTER
-		// `addThemes` has actually landed: it feeds other hosts' patch signature, and a
-		// host that stamps `K` onto a frame still composed from the STRIPPED base will
-		// later patch math into it without rewriting the <style> — fallback metrics, the
-		// exact failure the signature exists to prevent.
-		state.katexWanted = true;
-		state.katexReady = fetchTheme('lattice')
+		const added = plugins.filter((p) => !state.facesWanted.includes(p));
+		if (!added.length && state.facesReady) return state.facesReady;
+		if (!added.length && !plugins.length) return Promise.resolve();
+		// `facesWanted` gates what `latticeCssFor` emits, so it must grow BEFORE the fetch resolves — any registration
+		// racing this one has to carry the faces too. `facesActive` is what `pluginFacesActive()` reports, and it must grow
+		// only AFTER `addThemes` has actually landed: it feeds other hosts' patch signature, and a host that stamps it onto a
+		// frame still composed from the STRIPPED base will later patch the plugin's output into it without rewriting the
+		// <style> — fallback metrics, the exact failure the signature exists to prevent.
+		state.facesWanted = [...state.facesWanted, ...added].sort();
+		const wanted = state.facesWanted;
+		state.facesReady = fetchTheme('lattice')
 			.then((css) => {
 				// addThemes overwrites by name, so this replaces the stripped registration. It is the
 				// whole sheet, so the engine now holds 'full' whatever it held before.
-				setBase(PG, css, 'full');
-				state.katexActive = true;
+				setBase(PG, latticeCssFor(css), 'full');
+				state.facesActive = wanted;
 			})
 			.catch((e) => {
-				state.katexReady = null; // let a later math render retry
-				state.katexActive = false;
+				state.facesReady = null; // let a later render retry
+				state.facesWanted = state.facesActive;
 				throw e;
 			});
-		return state.katexReady;
+		return state.facesReady;
 	}
 
 	/**
-	 * True once the KaTeX faces have been put back into the registered base. Preview hosts
-	 * fold this into their patch signature: the faces live in the COMPOSED stylesheet, and
-	 * the cheap body-patch path deliberately does not rewrite that <style> — so without a
-	 * signature change the first math render after registration would patch in math HTML
-	 * over a stylesheet that still has no math faces, and the math would paint in fallback
+	 * The plugins whose faces are back in the registered base, as one signature string ('' for none). Preview hosts fold
+	 * this into their patch signature: the faces live in the COMPOSED stylesheet, and the cheap body-patch path
+	 * deliberately does not rewrite that <style> — so without a signature change the first render that uses the plugin
+	 * after registration would patch its output over a stylesheet that still has no faces, and it would paint in fallback
 	 * metrics. Measured exactly that way before this was threaded through.
 	 */
-	function katexFacesActive(): boolean {
-		return state.katexActive;
+	function pluginFacesActive(): string {
+		return state.facesActive.join(',');
 	}
 
 	/** True once the engine reports the named theme is registered. */
@@ -329,7 +324,7 @@ export function createThemeFetcher(themeBase: string, opts: { styles?: StyleLoad
 		return Promise.all(jobs).then(() => undefined);
 	}
 
-	return { fetch: fetchTheme, ensure, ensureBase, prefetchFloor: styles ? () => styles.ready() : undefined, growBase, backstop, baseVersion, baseSignature, ensureKatexFaces, katexFacesActive, has };
+	return { fetch: fetchTheme, ensure, ensureBase, prefetchFloor: styles ? () => styles.ready() : undefined, growBase, backstop, baseVersion, baseSignature, ensurePluginFaces, pluginFacesActive, has };
 }
 
 export type ThemeFetcher = ReturnType<typeof createThemeFetcher>;

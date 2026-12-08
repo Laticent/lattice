@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { BrowserContext, Page, TestInfo } from '@playwright/test';
 import JSZip from 'jszip';
-import { expect, gotoStudio, SHARE_EXPORTS, setEditorContent, shareExport, test } from './studio-fixture';
+import { expect, expectNotice, gotoStudio, SHARE_EXPORTS, setEditorContent, shareExport, test } from './studio-fixture';
 
 // A finish saved in Foundry must survive the Studio's own exports (backdrop-register.md §4.9).
 // It did not: the Studio scopes the engine stylesheet under `article.lattice >`, which lifts
@@ -58,7 +58,7 @@ async function saveGridFinish(page: Page, name: string, { spotlight = false } = 
 		await expect(radius).toHaveValue('70');
 	}
 	await page.getByRole('button', { name: /^Save/ }).first().click();
-	await expect(page.getByText(/Saved/).first()).toBeVisible();
+	await expectNotice(page, /Saved/);
 	await page.getByRole('button', { name: 'Back to Compose' }).click();
 }
 

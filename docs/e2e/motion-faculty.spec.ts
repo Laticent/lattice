@@ -1,4 +1,4 @@
-import { expect, gotoStudio, liveToast, test } from './studio-fixture';
+import { expect, expectNotice, gotoStudio, test } from './studio-fixture';
 
 // THE MOTION FACULTY, DRIVEN ON THE REAL SURFACE (HARD RULE #23).
 //
@@ -125,7 +125,7 @@ test.describe('Foundry → Motion', () => {
 		await page.getByRole('button', { name: 'Use this drawing' }).click();
 		await expect(list.getByRole('option')).toHaveCount(3);
 		// And it reports the outcome rather than saying nothing.
-		await expect(page.getByText(/parts? matched/)).toBeVisible();
+		await expectNotice(page, /parts? matched/);
 	});
 
 	test('a band opens — an automatic group is never a wall you cannot get past', async ({ page }) => {
@@ -166,7 +166,7 @@ test.describe('the whole round trip, on the real surface', () => {
 		await page.getByRole('spinbutton', { name: /^Beat for / }).filter({ visible: true }).fill('2');
 		await page.getByLabel('Motion name').fill('value-chain');
 		await page.getByRole('button', { name: 'Save' }).click();
-		await expect(liveToast(page, /Saved “value-chain”/)).toBeVisible();
+		await expectNotice(page, /Saved “value-chain”/);
 
 		// The Library must actually SHOW it. A shelf holding only motions used to render its empty
 		// state, which gates the whole card grid — the door existed, behind a wall.

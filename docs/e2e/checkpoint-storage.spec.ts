@@ -3,7 +3,7 @@
 // is REPORTED instead of vanishing (checkpoint-store.ts; slice 0 of
 // engineering/decisions/2026-10-27-filo-undo-history.md). Runs in all three engines:
 // WebKit is the engine whose localStorage quota made the old silent loss common.
-import { appendToEditor, expect, gotoStudio, persistedCheckpoints, test, toastText } from './studio-fixture';
+import { appendToEditor, expect, expectNotice, gotoStudio, noNotice, persistedCheckpoints, test } from './studio-fixture';
 
 const SNAP = 'lattice-studio-snap-';
 const legacy = (id: string, label: string, ts: number) => ({ id, ts, label, source: `# ${label}\n` });
@@ -35,7 +35,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`version history s
 		await gotoStudio(page);
 		await page.getByRole('button', { name: 'Version history' }).click();
 		await page.getByRole('button', { name: 'Save a version' }).click();
-		await expect(toastText(page)).toContainText('Version saved');
+		await expectNotice(page, 'Version saved');
 		await expect.poll(async () => Object.values(await persistedCheckpoints(page)).reduce((a, b) => a + b, 0)).toBeGreaterThan(0);
 		await page.reload();
 		await page.getByRole('button', { name: 'Version history' }).click();
@@ -54,9 +54,9 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`version history s
 		await gotoStudio(page);
 		await page.getByRole('button', { name: 'Version history' }).click();
 		await page.getByRole('button', { name: 'Save a version' }).click();
-		await expect(toastText(page)).toContainText("Couldn't save this version: this browser's storage is full.");
-		// Read once, now (see the quota test below): a retrying check waits out the success pill and passes on the bug.
-		expect(await toastText(page).textContent(), 'a failed save never says it was saved').not.toContain('Version saved');
+		await expectNotice(page, "Couldn't save this version: this browser's storage is full.");
+		// The log keeps every notice, so a "Saved" raised at the click and replaced by the refusal still counts.
+		expect(await noNotice(page, 'Version saved'), 'a failed save never says it was saved').toBe(true);
 		// Still listed for this session, as the notice promises.
 		await expect(page.getByText('Saved version').first()).toBeVisible();
 	});
@@ -82,10 +82,9 @@ test('a save the browser refuses for quota says so, and nothing half-written sur
 		const before = await persistedCheckpoints(page);
 		await page.getByRole('button', { name: 'Version history' }).click();
 		await page.getByRole('button', { name: 'Save a version' }).click();
-		await expect(toastText(page)).toContainText("Couldn't save this version: this browser's storage is full.");
-		// Read once, now, on purpose: a retrying `not.toContainText` waits out the success pill's 2.6 s dwell and
-		// passes on the bug. "Saved" used to be raised at the click, so it is on screen before the refusal is.
-		expect(await toastText(page).textContent(), 'a refused save never says it was saved').not.toContain('Version saved');
+		await expectNotice(page, "Couldn't save this version: this browser's storage is full.");
+		// "Saved" used to be raised at the click, before the refusal; the log keeps it if it ever is again.
+		expect(await noNotice(page, 'Version saved'), 'a refused save never says it was saved').toBe(true);
 		expect(await persistedCheckpoints(page), 'the refused version did not land').toEqual(before);
 	} finally {
 		await cdp.send('Storage.overrideQuotaForOrigin', { origin });
@@ -108,7 +107,7 @@ test('two tabs on one deck keep both of their versions', async ({ page, context 
 		await appendToEditor(tab, `\n\n${line}`);
 		await tab.getByRole('button', { name: 'Version history' }).click();
 		await tab.getByRole('button', { name: 'Save a version' }).click();
-		await expect(toastText(tab)).toContainText('Version saved');
+		await expectNotice(tab, 'Version saved');
 		await tab.keyboard.press('Escape');
 	}
 	await expect.poll(async () => Object.values(await persistedCheckpoints(page)).reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(2);

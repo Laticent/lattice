@@ -3,7 +3,7 @@
 // reload without a word (engineering/decisions/2026-11-11-studio-storage-pointer-records.md §3).
 // localStorage's quota is fixed per engine with no switch to lower it, so the refusal is
 // simulated the way a full quota throws: `setItem` raises QuotaExceededError for deck sources.
-import { appendToEditor, expect, gotoStudio, test, toastText } from './studio-fixture';
+import { appendToEditor, expectNotice, gotoStudio, test } from './studio-fixture';
 
 for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`deck save failure ${tag}`, () => {
 	test('a deck edit the browser refuses says so instead of vanishing', async ({ page }) => {
@@ -16,6 +16,6 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`deck save failure
 		});
 		await gotoStudio(page);
 		await appendToEditor(page, '\n\nAn edit that will not fit');
-		await expect(toastText(page)).toContainText("Couldn't save a deck: this browser's storage is full.");
+		await expectNotice(page, "Couldn't save a deck: this browser's storage is full.");
 	});
 });

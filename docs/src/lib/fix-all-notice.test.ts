@@ -64,7 +64,7 @@ describe('announceFixAllByEvent', () => {
 		announceFixAllByEvent({ applied: 0, skipped: [] });
 		vi.unstubAllGlobals();
 		expect(seen).toEqual([
-			{ message: '1 fix was not applied.', opts: { label: 'OK', onClick: expect.any(Function), description: 'Slide 4, r: it kept undoing another fix.', duration: 12000 } },
+			{ message: '1 fix was not applied.', opts: { description: 'Slide 4, r: it kept undoing another fix.', duration: 12000 } },
 		]);
 	});
 });
