@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { addLibraryPhoto, insertVia, openDeckInCompose, savedDeck } from './compose-insert';
+import { addLibraryPhoto, composeDeck, insertVia, openDeckInCompose, savedDeck } from './compose-insert';
 import { CHROME, expect, gotoStudio, livePreview, studioUndo, test } from './studio-fixture';
 
 /**
@@ -41,7 +41,8 @@ async function openWithPhotos(page: Page, source: string = DECK, photos: Readonl
 	if (photos.includes('forest')) await addLibraryPhoto(page, 'Forest.png', '#2a8a4a');
 	await expect(page.locator(`[data-media-card="${photos.at(-1)}"]`)).toBeVisible();
 	await page.getByRole('button', { name: CHROME.library }).click();
-	await openDeckInCompose(page, source);
+	// On the Studio already open: a second boot here cost the placement tests their 60 s budget under parallel load.
+	await composeDeck(page, source);
 }
 
 test.describe('compose images', () => {
