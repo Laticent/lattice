@@ -17,12 +17,11 @@ import { Toaster as Sonner, type ToasterProps } from "sonner"
 //      Astro/Starlight site with no next-themes provider (adding it would always
 //      report "system"); like every other `ui/` component here, we read the
 //      repo's own `data-mode` attribute instead. Same one-line role, no new dep.
-//   2. SURFACE — the base paints the light `--popover` panel. Studio toasts are
-//      deliberately the dark `--bg-inverse` pill in BOTH color modes, so a
-//      toast reads as a transient system message, not a panel (this preserves the
-//      look of the hand-rolled pills it replaces). To return to the canonical
-//      panel, swap the `--normal-*` block for the shadcn defaults and drop
-//      `toastOptions`.
+//   2. SURFACE — the theme's own surface, not an inverse pill: `--bg` behind `--text-heading`, ringed by `--border`,
+//      so a toast is light in light mode and dark in dark, in every palette (no hex: tokens only, HARD RULES #3/#11).
+//      It used to be the dark `--bg-inverse` capsule in both modes, which the owner read as a pill, not a toast
+//      (2026-12-07). The card is the familiar shape: a small rectangle with 8px corners, an icon, one line, an
+//      optional action, and a close button on a sticky only (6).
 //   3. STACK DEPTH — the base ships Sonner's default of three visible toasts, as a
 //      STACK. `lib/notify.ts` makes the same number a per-kind ceiling instead.
 //
@@ -42,12 +41,27 @@ import { Toaster as Sonner, type ToasterProps } from "sonner"
 // is the canonical base untouched. `lx-ui` carries the token reset into Sonner's
 // document-root portal.
 
-// (5) PLACE — bottom-center at every width. PR 3559 moved toasts to the top below 1024px so a Share failure would
-//     not cover the sheet's Download button; at the top they covered the Studio's top bar and toolbar instead (16
-//     controls at 390px, among them Markdown source, Chat, Present and Share), and seven nightly e2e specs lost their
-//     clicks to a toast (run 46014549714). The owner chose the bottom again. A message whose surface needs the top
-//     asks for it per message (`notify(…, { position })`): the Share sheet raises its failures there. The Studio's
-//     toaster rises over its slide strip while the strip is on screen (studio/toast-lift.ts, #3782 A5).
+// (5) PLACE — the corner where a reader expects a toast: bottom-right on desktop and tablet, top-center on a phone,
+//     where a bottom toast lands under the thumb and over the bottom bar. Sonner takes one `position`, so the width
+//     picks it (`PHONE`, Sonner's own phone breakpoint). A message whose surface needs another place still asks for
+//     it per message (`notify(…, { position })`). The Studio's toaster still rises over its slide strip
+//     (studio/toast-lift.ts, #3782 A5): measured at 1440, 1280, 1024 and 820, the corner's unlifted spot covers the
+//     strip's last pills and its New slide door, with or without a sheet open.
+const PHONE = "(max-width: 600px)"
+function usePhone(): boolean {
+  // Read at first render, so a toast raised at boot on a phone (a storage sticky) starts at the top, not bottom-right.
+  const [phone, setPhone] = React.useState(() => typeof window !== "undefined" && !!window.matchMedia?.(PHONE).matches)
+  React.useEffect(() => {
+    const mq = window.matchMedia?.(PHONE)
+    if (!mq) return
+    const read = () => setPhone(mq.matches)
+    read()
+    mq.addEventListener("change", read)
+    return () => mq.removeEventListener("change", read)
+  }, [])
+  return phone
+}
+
 function useMode(): "light" | "dark" {
   const [mode, setMode] = React.useState<"light" | "dark">("light")
   React.useEffect(() => {
@@ -63,12 +77,17 @@ function useMode(): "light" | "dark" {
 
 const Toaster = ({ ...props }: ToasterProps) => {
   const mode = useMode() // (1) data-mode, not next-themes
+  const phone = usePhone()
 
   return (
     <Sonner
       theme={mode}
       className="toaster group lx-ui"
-      position="bottom-center" // (5)
+      position={phone ? "top-center" : "bottom-right"} // (5)
+      // A phone's toast stands below the notch or Dynamic Island in a home-screen install (`viewport-fit=cover`).
+      mobileOffset={{ top: "calc(16px + env(safe-area-inset-top, 0px))" }}
+      // (6) NO TOASTER-WIDE CLOSE X. lib/notify.ts asks for one on a sticky only: a notice that leaves on its own needs
+      // no X beside it (a swipe still closes it, and it expires; Sonner's Esc only collapses the stack), and a sticky's X replaces the no-op "OK" it used to carry.
       // (3) THE STACK IS CAPPED AT ONE PILL PER KIND. Sonner's default is 3
       // (`VISIBLE_TOASTS_AMOUNT`, dist/index.mjs:411) and that three is a STACK — three
       // arbitrary messages, which is what a pile-up looks like. This three is not:
@@ -93,20 +112,22 @@ const Toaster = ({ ...props }: ToasterProps) => {
       // it is at most three lines, and the common case is still one.
       expand
       icons={{
-        success: <CircleCheckIcon className="size-4" />,
-        info: <InfoIcon className="size-4" />,
-        warning: <TriangleAlertIcon className="size-4" />,
-        error: <OctagonXIcon className="size-4" />,
-        loading: <Loader2Icon className="size-4 animate-spin" />,
+        success: <CircleCheckIcon className="size-5" />,
+        info: <InfoIcon className="size-5" />,
+        warning: <TriangleAlertIcon className="size-5" />,
+        error: <OctagonXIcon className="size-5" />,
+        loading: <Loader2Icon className="size-5 animate-spin" />,
       }}
       style={
         {
-          // (2) the inverse pill, via the CSS vars Sonner reads for a default toast.
-          "--normal-bg": "var(--bg-inverse)",
-          // The engine's on-dark ink: --bg-inverse is dark on every palette and mode.
-          "--normal-text": "var(--on-bg-inverse)",
-          "--normal-border": "color-mix(in srgb, var(--on-bg-inverse) 16%, transparent)",
-          "--border-radius": "9999px",
+          // (2) the theme's surface, via the CSS vars Sonner reads for a default toast.
+          // (7) THE CARD STANDS OFF THE PAGE. Its edge is the full `--border`, 3:1 or more against the page in every
+          // palette (WCAG 1.4.11; the 45% edge it had measured 1.57:1). In dark mode the card is raised one step, to
+          // `--bg-alt`, where a shadow alone barely shows; in light mode the shadow does that job.
+          "--normal-bg": mode === "dark" ? "var(--bg-alt)" : "var(--bg)",
+          "--normal-text": "var(--text-heading)",
+          "--normal-border": "var(--border)",
+          "--border-radius": "8px",
           // (3) Tappable over a modal. A Radix dialog sets `pointer-events: none` on <body>
           // while it is open, and the toaster lives in <body>, so a toast's button showed
           // and ignored every tap — measured on the iOS "<file> is ready · Save" toast
@@ -116,52 +137,25 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }
       toastOptions={{
         classNames: {
-          // THE PILL IS FOR ONE LINE. A capsule is the right shape for "Deck
-          // saved"; stretched around a title + description + action it becomes a
-          // 110px-tall lozenge whose curve CLIPS its own last line of text —
-          // measured on the real Studio at 390px, where the crash toast read as
-          // an unstyled black blob and was reported as exactly that.
-          //
-          // So the radius follows the content: capsule while it stays a single
-          // line, a 16px card the moment a description is present. Keyed on
-          // Sonner's own `[data-description]` element rather than a per-call
-          // opt-in, so any future multi-line toast is correct by default instead
-          // of correct only if its author remembered.
-          //
-          // The `!` is load-bearing, and it is the SAME cascade trap this repo
-          // already documents (HARD RULE #26, and the invisible button label in
-          // #1584): Sonner ships its own UNLAYERED `[data-sonner-toast]` rule
-          // reading `--border-radius`, and an unlayered rule beats a layered
-          // Tailwind utility no matter the specificity. Written without `!`, the
-          // class lands on the element, matches, and silently loses — measured on
-          // the built site, where the radius stayed 9999px with the utility
-          // present in `class`. The `actionButton` line below carries `!` for
-          // exactly this reason.
-          toast:
-            "rounded-full has-[[data-description]]:!rounded-2xl has-[[data-description]]:!px-4 has-[[data-description]]:!py-3.5 shadow-[0_8px_24px_rgba(10,22,40,.22)]",
-          // NOT a contrast tweak — a fix for text that was INVISIBLE. Sonner sets its
-          // description color to a hardcoded `#3f3f3f` in an unconditional base rule
-          // (`[data-sonner-toast][data-styled='true'] [data-description]`, sonner
-          // 2.0.7), overridden only under its dark theme. We paint the toast the dark
-          // `--bg-inverse` in BOTH modes, so in light mode that near-black landed
-          // on a near-black pill: 1.07:1 on indaco, and 1.6-2.0:1 across the other
-          // palettes — unreadable everywhere. Dark mode was fine (`#e8e8e8`, 9.2:1),
-          // which is why it survived review: the bug existed only in the mode most
-          // people use.
-          // `whitespace-pre-line` is NOT cosmetic. Sonner renders `description` as a
-          // BARE TEXT NODE — no <br>, no block children (measured: zero child
-          // elements) — and neither its own stylesheet nor this repo's sets a
-          // `white-space` rule on `[data-description]`. So a multi-line description
-          // collapsed to one run-on line, gluing each refusal's name onto the previous
-          // one's reason with a single space. Keyed on the element rather than a
-          // per-call opt-in, for the same reason the radius above is: any future
-          // multi-line description is then correct by default instead of correct only
-          // if its author remembered.
-          description: "!text-white/80 whitespace-pre-line",
-          // The one-tap escape hatch (Undo / Reload), styled like the retired pill's
-          // inline button — a translucent white chip on the inverse surface.
+          // The card. `!` on each, because Sonner ships its own UNLAYERED `[data-sonner-toast]` rules and an
+          // unlayered rule beats a layered Tailwind utility whatever its specificity (HARD RULE #26, and #1584's
+          // invisible button label): written without `!` the class lands on the element and silently loses.
+          toast: "group/toast !gap-2.5 !px-3.5 !py-3 !text-[13px] !shadow-[0_6px_20px_color-mix(in_srgb,var(--text-heading)_14%,transparent)]",
+          title: "!font-medium !leading-snug",
+          // Sonner paints the description a hardcoded `#3f3f3f` (`#e8e8e8` under its dark theme); the theme's muted
+          // ink reads on `--bg` in every palette. `whitespace-pre-line` keeps a multi-line description's lines:
+          // Sonner renders it as a bare text node.
+          description: "!text-[var(--text-muted)] whitespace-pre-line",
+          // One tone per kind of news: the info mark for an event, the fail ink for an error. A 20px mark on a 28px square
+          // washed in its own tone, so it reads as a mark, not a speck (owner, 2026-12-07). Sonner sizes the slot 16px
+          // with negative margins: both overridden (`!`, as above).
+          icon: "!size-7 !m-0 !justify-center !rounded-md text-[var(--info)] bg-[color-mix(in_srgb,var(--info)_14%,transparent)] group-data-[type=error]/toast:text-[var(--fail)] group-data-[type=error]/toast:bg-[color-mix(in_srgb,var(--fail)_14%,transparent)] [&_svg]:!m-0",
+          // The one-tap affordance (Undo, Reload): the theme's accent, the size of a small button.
           actionButton:
-            "!bg-white/15 hover:!bg-white/25 !text-white !rounded-full !px-2.5 !text-[12px] !font-semibold transition-colors",
+            "!bg-[var(--accent)] hover:!opacity-90 !text-[var(--on-accent)] !rounded-md !px-2.5 !h-7 !text-[12px] !font-semibold transition-opacity",
+          // The close button sits inside the card's corner, not on its edge, so the card stays a plain rectangle.
+          closeButton:
+            "!static !order-last ![transform:none] !size-6 !shrink-0 !border-0 !bg-transparent !text-[var(--text-muted)] hover:!text-[var(--text-heading)] hover:!bg-[color-mix(in_srgb,var(--text-heading)_8%,transparent)] !rounded-md",
         },
       }}
       {...props}

@@ -184,7 +184,7 @@ test('a refdocs.json flood is skipped and named, and the deck still restores @cr
 		// notice that stays until dismissed (it used to vanish with the reload).
 		const after = await expectNotice(page, 'Some items were not restored', { timeout: 15_000 });
 		expect(after.description).toContain('Reference docs (more values than a Library holds)');
-		expect(after).toMatchObject({ kind: 'sticky', open: true, actions: ['OK'] });
+		expect(after).toMatchObject({ kind: 'sticky', open: true, actions: ['Close'] });
 		expect(await page.evaluate((t) => Object.keys(localStorage).some((k) => localStorage.getItem(k)?.includes(t)), title)).toBe(true);
 	}
 	record('flood', results);

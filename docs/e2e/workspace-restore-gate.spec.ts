@@ -100,7 +100,7 @@ test('a hostile workspace backup restores everything else and names what it refu
 	await reloaded;
 	const after = await expectNotice(page, 'Some items were not restored', { timeout: 15_000 });
 	expect(after.description).toContain('Probe beacon theme');
-	await pressNotice(page, 'Some items were not restored', 'OK');
+	await pressNotice(page, 'Some items were not restored', 'Close');
 	const shelf = await page.evaluate(async () => {
 		const open = indexedDB.open('lattice-workbench');
 		const db: IDBDatabase = await new Promise((res, rej) => {

@@ -665,10 +665,10 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 			const turns: ChatTurn[] = history.map((m, i) => ({ role: m.role, content: modelText({ ...m, content: m.role === 'user' && i !== lastIdx && (m.photos?.length || m.videos?.length) ? `${m.content}${photoNote((m.photos ?? []).map((p) => p.name), false)}${videoNote(m.videos?.length ?? 0, false)}` : m.role === 'user' && i === lastIdx && toldText ? `${m.content}${toldText}` : m.content }) }));
 			const sentVideos = history[lastIdx]?.role === 'user' ? (history[lastIdx].videos ?? []) : [];
 			const clips = (await Promise.all(sentVideos.map(async (v) => ({ name: v.name, dataUrl: await videoDataUrl(v.name).catch(() => null) })))).filter((x): x is { name: string; dataUrl: string } => !!x.dataUrl);
-			if (clips.length < sentVideos.length) notify('That video is no longer in the Library, so the model did not see it.');
+			if (clips.length < sentVideos.length) notify('That video is no longer in the Library, so the model did not see it.', { tone: 'error' });
 			const sent = history[lastIdx]?.role === 'user' ? (history[lastIdx].photos ?? []) : [];
 			const seen = (await Promise.all(sent.map(async (p) => ({ name: p.name, dataUrl: await photoDataUrl(p.name).catch(() => null) })))).filter((x): x is { name: string; dataUrl: string } => !!x.dataUrl);
-			if (seen.length < sent.length) notify(sent.length === 1 ? 'That photo is no longer in the Library, so the model did not see it.' : `${sent.length - seen.length} of those photos are no longer in the Library, so the model did not see them.`);
+			if (seen.length < sent.length) notify(sent.length === 1 ? 'That photo is no longer in the Library, so the model did not see it.' : `${sent.length - seen.length} of those photos are no longer in the Library, so the model did not see them.`, { tone: 'error' });
 			// The model is told too: a regenerated turn whose clip was deleted otherwise reached it as only "Here is a short
 			// video." with nothing attached, which invites a made-up description (checker).
 			const lostClips = sentVideos.length - clips.length;
@@ -802,7 +802,7 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 			globalThis.dispatchEvent?.(new Event('lattice-spend-changed'));
 			notify(`Compacted ${done.removed} messages. About ${Math.round(done.saved / 100) / 10}K tokens lighter on every turn; the compaction cost $${out.cost.toFixed(3)}.`);
 		} catch {
-			notify('Compacting failed, so nothing changed.');
+			notify('Compacting failed, so nothing changed.', { tone: 'error' });
 		} finally {
 			if (mountedRef.current) setCompacting(false);
 		}
@@ -886,13 +886,13 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 			if (images || clips) {
 				const known = (await listStudioModels()).find((m) => m.id === modelId);
 				if (images && known && known.vision === false) {
-					notify(`${known.name || 'This model'} can't read photos — pick one marked "vision" in the model menu.`);
+					notify(`${known.name || 'This model'} can't read photos — pick one marked "vision" in the model menu.`, { tone: 'error' });
 					images = false;
 				}
 				// `video` is absent on a catalog cached before the field existed: unknown, so allowed, and the
 				// model's own refusal is turned into the same advice (describeModelError).
 				if (clips && known && known.video === false) {
-					notify(`${known.name || 'This model'} can't read video — pick one marked "video" in the model menu.`);
+					notify(`${known.name || 'This model'} can't read video — pick one marked "video" in the model menu.`, { tone: 'error' });
 					clips = false;
 				}
 			}

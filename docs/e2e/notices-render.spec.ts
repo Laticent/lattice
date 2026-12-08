@@ -32,7 +32,7 @@ test('@smoke an action notice draws its button, and a click on it runs the actio
 	await expect(pill(page, 'Pagination off')).toHaveCount(0);
 });
 
-test('@smoke a sticky notice stays until its button is pressed', async ({ page }) => {
+test('@smoke a sticky notice stays until its close button is pressed', async ({ page }) => {
 	// A full localStorage refuses the deck write (deck-save-failure.spec.ts): the Studio says so in a sticky notice.
 	await page.addInitScript(() => {
 		const setItem = Storage.prototype.setItem;
@@ -49,7 +49,7 @@ test('@smoke a sticky notice stays until its button is pressed', async ({ page }
 	// Past both other kinds' dwell (6 s is the longest): a sticky never expires.
 	await page.clock.runFor(10_000);
 	await expect(sticky).toBeVisible();
-	await sticky.getByRole('button', { name: 'OK', exact: true }).click();
+	await sticky.getByRole('button', { name: 'Close toast', exact: true }).click();
 	await expect(sticky).toHaveCount(0);
 });
 

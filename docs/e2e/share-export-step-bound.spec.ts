@@ -75,7 +75,7 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko a Webpage export whose the
 	expect(progress.some((l) => l.includes('render the deck: started')), 'nothing past the stalled step ran').toBe(false);
 	expect(exporterRequests, 'the exporter was never loaded').toEqual([]);
 	// The message says to try again, so the button must be free to press: enabled, and not under the toast at this box. At
-	// the toaster's own bottom-center place it was not: on a 390-wide phone the toast overlapped the button and a press
+	// the toaster's old bottom-center place it was not: on a 390-wide phone the toast overlapped the button and a press
 	// missed, and at 820 it covered the label's start. ShareSheet raises its failures at the top.
 	const again = page.getByRole('button', { name: /Download webpage/ });
 	await expect(again).toBeEnabled();

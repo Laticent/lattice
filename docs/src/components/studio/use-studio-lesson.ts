@@ -206,10 +206,10 @@ export function useStudioLesson(rootRef: React.RefObject<HTMLElement | null>, bi
 					// `start()` rejects for a second. The tour wins; the lesson does not start.
 					lesson.start().catch(() => {
 						pending.current = null;
-						notify('That lesson could not start. If a tour is running, close it first, then try again.');
+						notify('That lesson could not start. If a tour is running, close it first, then try again.', { tone: 'error' });
 					});
 				},
-				() => notify('That lesson could not load. Check your connection and try again.'),
+				() => notify('That lesson could not load. Check your connection and try again.', { tone: 'error' }),
 			);
 		},
 		[lesson.start, lesson.stop],

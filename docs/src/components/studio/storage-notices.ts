@@ -21,20 +21,16 @@ export function startStorageNotices(): () => void {
 		if (Date.now() - (shownAt[slot] ?? Number.NEGATIVE_INFINITY) < 60_000) return;
 		shownAt[slot] = Date.now();
 		if (kind === 'read') {
-			notifySticky(deckId ? "Couldn't read this deck's chat." : "Couldn't open this browser's chat storage.", {
+			notifySticky(deckId ? "Couldn't read this deck's chat." : "Couldn't open this browser's chat storage.", { tone: 'error',
 				description: deckId
 					? 'The saved conversation is not deleted, and new messages are not saved over it this session. Reload to try again.'
 					: 'Saved conversations may look empty and are left out of a backup until it opens again. Nothing is deleted; reload to try again.',
-				label: 'OK',
-				onClick: () => {},
 			});
 			return;
 		}
 		const full = error instanceof DOMException && error.name === 'QuotaExceededError';
-		notifySticky(full ? "Couldn't save the chat: this browser's storage is full." : "Couldn't save the chat to this browser.", {
+		notifySticky(full ? "Couldn't save the chat: this browser's storage is full." : "Couldn't save the chat to this browser.", { tone: 'error',
 			description: 'The conversation stays on screen until you reload. Free space in Workspace → Privacy & Data.',
-			label: 'OK',
-			onClick: () => {},
 		});
 	});
 
@@ -51,8 +47,6 @@ export function startStorageNotices(): () => void {
 		if (!legacyDecks().length) return;
 		notifySticky(`Deck storage in this browser is ${Math.round(use.fraction * 100)}% full.`, {
 			description: `${describeLocalUse(use)}. When it fills, deck edits stop saving. Download a backup and delete decks you no longer need in Workspace → Privacy & Data.`,
-			label: 'OK',
-			onClick: () => {},
 		});
 	};
 	// After the chat migration has had its chance to free space, so a warning it would have made moot is not shown.

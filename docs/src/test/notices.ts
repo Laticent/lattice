@@ -50,7 +50,7 @@ export function pressNotice(text: string | RegExp, label = 'Undo'): void {
 	if (!entry) throw new Error(`pressNotice: no notice matching ${String(text)}. Log: ${JSON.stringify(noticeTexts())}`);
 	if (!entry.open) throw new Error(`pressNotice: "${entry.message}" is no longer on screen, so "${label}" cannot be pressed`);
 	if (!entry.actions.includes(label)) throw new Error(`pressNotice: "${entry.message}" has no "${label}" (it has: ${entry.actions.join(', ') || 'none'})`);
-	act(() => entry.press?.());
+	act(() => entry.press?.(label));
 }
 
 /**

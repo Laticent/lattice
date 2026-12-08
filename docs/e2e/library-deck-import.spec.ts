@@ -151,10 +151,9 @@ test('a .lattice imported through the Library lands on Decks and opens as a deck
 });
 
 /**
- * The import's toast stands ABOVE the phone Library's search, not on it. The toaster sits at the bottom center and so
- * does the phone panel's dock (PanelDock), so "Added 1 reference file." covered the field (toast y 774-828, search
- * 801-823 at 390px) right after the import this PR asks phone readers to make. While a dock is open, one CSS rule
- * lifts a phone toast 4.5rem (styles/tailwind.css, "THE TOAST CLEARS THE DOCK").
+ * The import's toast stands ABOVE the phone Library's search, not on it. The phone panel's dock (PanelDock) sits at the
+ * bottom, and a bottom toast covered its field ("Added 1 reference file.", y 774-828, over the search at 801-823 at
+ * 390px). A phone's toasts now stand at the top (ui/sonner.tsx (5)), well clear of it.
  */
 // It measures the drawn toast, so it draws its toasts (every other spec logs them: e2e/notices.ts).
 test.describe('the drawn import toast', () => {

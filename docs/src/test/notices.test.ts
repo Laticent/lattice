@@ -11,10 +11,24 @@ describe('record mode', () => {
 		expect(notices().map(({ kind, message, actions, open }) => ({ kind, message, actions, open }))).toEqual([
 			{ kind: 'status', message: 'Saved.', actions: [], open: true },
 			{ kind: 'action', message: 'Logo style', actions: ['Undo'], open: true },
-			{ kind: 'sticky', message: 'This page is out of date.', actions: ['Reload'], open: true },
+			{ kind: 'sticky', message: 'This page is out of date.', actions: ['Reload', 'Close'], open: true },
 		]);
 		expect(findNotice('Saved')?.description).toBe('two lines');
 		expect(document.querySelector('[data-sonner-toast], [data-sonner-toaster]')).toBeNull();
+	});
+
+	it("a sticky's close X is its Close button: pressing it closes the notice without running the action", () => {
+		const onClick = vi.fn();
+		notifySticky("Couldn't save a deck to this browser.", { tone: 'error' });
+		expect(findNotice("Couldn't save")?.actions).toEqual(['Close']);
+		pressNotice("Couldn't save", 'Close');
+		expect(findNotice("Couldn't save")?.open).toBe(false);
+		notifySticky('This page is out of date.', { label: 'Reload', onClick });
+		pressNotice('out of date', 'Close');
+		expect(onClick).not.toHaveBeenCalled();
+		expect(findNotice('out of date')?.open).toBe(false);
+		notifyAction('Logo style', { label: 'Undo', onClick: () => {} });
+		expect(() => pressNotice('Logo style', 'Close')).toThrow(/has no "Close"/);
 	});
 
 	it('starts every test with an empty log', () => {

@@ -63,7 +63,7 @@ export function GeminiVoicePanel({ model, voice, ready }: { model: string; voice
 		setBusy(true);
 		const res = await previewTtsVoice({ rung: 'gemini', model: effModel, voice: v ?? voice });
 		setBusy(false);
-		if (!res.ok) notify(res.error || 'Could not play a sample.');
+		if (!res.ok) notify(res.error || 'Could not play a sample.', { tone: 'error' });
 	};
 	return (
 		<div>
