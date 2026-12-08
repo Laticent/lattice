@@ -63,6 +63,18 @@ for (const path of [
 	copyFileSync(pdf, join(publicDir, 'examples', `${path.split('/').pop()}.pdf`));
 	copied++;
 }
+// Stage the docs' own example decks (the getting-started page's "See it as a deck"). The nightly
+// bless is the one writer of examples/*.pdf, so a deck merged today has its PDF from the next bless
+// on; until then the build warns rather than fails, and the link waits for that night.
+for (const name of ['getting-started']) {
+	const pdf = join(here, '..', '..', 'examples', `${name}.pdf`);
+	if (!existsSync(pdf)) {
+		console.warn(`sync-portal: ${pdf} is not blessed yet — /examples/${name}.pdf serves after the next nightly bless.`);
+		continue;
+	}
+	copyFileSync(pdf, join(publicDir, 'examples', `${name}.pdf`));
+	copied++;
+}
 // Stage the agent pack (tools/build-agent-kit.mjs → dist/agent-kit/) at /agents/, so an agent
 // that starts at /llms.txt never leaves the domain: /agents/start.md, one file per layout under
 // /agents/components/, the craft guides under /agents/skills/, the checker at
