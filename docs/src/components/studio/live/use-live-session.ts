@@ -18,6 +18,33 @@ type ShellCallbacks = Omit<LiveHost, 'rerender' | 'notify' | 'notifyAction'>;
 
 const NOOP = () => {};
 
+declare const __LATTICE_E2E_HOOKS__: boolean | undefined;
+/** True only in the e2e build (astro.config.mjs `define`); `false` in production, so the hook below is dropped there. */
+const E2E_HOOKS = typeof __LATTICE_E2E_HOOKS__ !== 'undefined' && __LATTICE_E2E_HOOKS__;
+
+/**
+ * TEST-ONLY (e2e builds): while a page sets `window.__latticeLiveFeedHold`, each render's feed to the controller waits until
+ * the next render's feed arrives, which runs it first, as React runs a commit's pending effects before its next commit; and
+ * `window.__latticeLiveFeedRelease()` runs the last one. So at any moment one feed is outstanding, as in React, but always:
+ * the one pending when a guest's bind lands reaches the controller after it, the race filo-live.spec.ts forces and a
+ * loaded machine only sometimes gives. `__latticeLiveFeedHeld` counts the feeds held.
+ */
+function holdFeed(ctl: LiveController, d: LiveDeps): boolean {
+	const w = window as unknown as { __latticeLiveFeedHold?: boolean; __latticeLiveFeedPending?: () => void; __latticeLiveFeedHeld?: number; __latticeLiveFeedRelease?: () => void };
+	if (!w.__latticeLiveFeedHold) return false;
+	const earlier = w.__latticeLiveFeedPending;
+	w.__latticeLiveFeedPending = () => ctl.update(d);
+	w.__latticeLiveFeedHeld = (w.__latticeLiveFeedHeld ?? 0) + 1;
+	w.__latticeLiveFeedRelease = () => {
+		w.__latticeLiveFeedHold = false;
+		const last = w.__latticeLiveFeedPending;
+		w.__latticeLiveFeedPending = undefined;
+		last?.();
+	};
+	earlier?.();
+	return true;
+}
+
 export function useLiveSession(deps: LiveDeps & ShellCallbacks) {
 	const depsRef = React.useRef(deps);
 	depsRef.current = deps;
@@ -30,6 +57,7 @@ export function useLiveSession(deps: LiveDeps & ShellCallbacks) {
 		loading.current = import('./live-controller').then(({ LiveController: C }) => {
 			const host: LiveHost = {
 				setSource: (s) => depsRef.current.setSource(s),
+				currentSource: () => depsRef.current.currentSource?.() ?? depsRef.current.source,
 				goToSlide: (i) => depsRef.current.goToSlide(i),
 				openSharedDeck: (o) => depsRef.current.openSharedDeck(o),
 				followDoing: (d) => depsRef.current.followDoing?.(d),
@@ -76,7 +104,9 @@ export function useLiveSession(deps: LiveDeps & ShellCallbacks) {
 
 	// Feed the controller this render's Studio state (it diffs against the last one).
 	React.useEffect(() => {
-		ctl?.update({ source: deps.source, deckId: deps.deckId, deckTitle: deps.deckTitle, slideCount: deps.slideCount, theme: deps.theme, mode: deps.mode, activeSlide: deps.activeSlide, records: deps.records, siteTheme: deps.siteTheme, panel: deps.panel, view: deps.view, presenting: deps.presenting, asking: deps.asking, comments: deps.comments });
+		const d: LiveDeps = { source: deps.source, deckId: deps.deckId, deckTitle: deps.deckTitle, slideCount: deps.slideCount, theme: deps.theme, mode: deps.mode, activeSlide: deps.activeSlide, records: deps.records, siteTheme: deps.siteTheme, panel: deps.panel, view: deps.view, presenting: deps.presenting, asking: deps.asking, comments: deps.comments };
+		if (E2E_HOOKS && ctl && holdFeed(ctl, d)) return;
+		ctl?.update(d);
 	});
 
 	// Hosting others: ask before the tab goes.

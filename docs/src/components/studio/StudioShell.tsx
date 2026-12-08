@@ -138,6 +138,7 @@ import { RESERVED_COMPONENT_NAMES, RESERVED_THEME_NAMES } from './library/reserv
 import { followBus, type PresentPlace, rowIdOf, useAppliedKey, useFollowRow, useViewKey } from './live/follow-bus';
 import { FOLLOW_GHOST, FollowChip } from './live/follow-ui';
 import { liveColor } from './live/live-model';
+import { liveSourceBridge } from './live/live-source-bridge';
 import { type LiveLook, type LiveRecords, NO_RECORDS } from './live/live-store';
 import { storedLiveName, useLiveSession } from './live/use-live-session';
 import { LoadFailedShell } from './load-failed-shell';
@@ -837,8 +838,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		fillFromConnections();
 		return () => window.removeEventListener(SELECTION_FILLED_EVENT, onFilled);
 	}, []);
+	// Writer-owned: each setPractice call writes this first, and no render copies state into it (live-source-bridge.ts).
 	const practiceRef = React.useRef(practice);
-	practiceRef.current = practice;
 	// WHERE THE AUTHOR IS — the slide, its page, the caret — lives in ONE focus hub
 	// (docs/src/lib/fuoco), not in this shell. The editors report their caret to it, the rail, the
 	// keys, swipes and the ‹ › buttons ask it to move, and the preview reports the pages it can
@@ -4942,11 +4943,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const live = useLiveSession({
 		source: liveSource,
 		structural: (s: string) => s === structuralRef.current,
-		// Remote edits during a practice run update the shared text kept aside, not the practice deck.
-		setSource: (next: string) => {
-			if (practiceRef.current) setPractice((p) => (p ? { ...p, real: next } : p));
-			else setSourceRemote(next);
-		},
+		// Remote edits during a practice run update the shared text kept aside, not the practice deck (live-source-bridge.ts).
+		...liveSourceBridge({ practice: practiceRef, setPractice, source: sourceRef, setSourceRemote }),
 		deckId: deck.id,
 		deckTitle: titleFromSource(liveSource, deck.title),
 		// A tour's practice deck is not where this person is: presence keeps the shared deck's slide.

@@ -1,0 +1,4 @@
+---
+---
+
+A guest admitted to a live session on a busy machine no longer drops out of it straight away, and the host's and a returning guest's decks no longer drift apart. When the computer was slow, the Studio could take its own deck, still on screen for a moment, as the guest switching decks: the guest left the session it had just joined ("You switched decks, so you left the live session") and kept a copy of the deck. A guest coming back to a deck it already had open could also send its older copy for a moment, deleting an edit the host had made meanwhile; the next moment put the edit back, but on a busy machine the host's Studio could miss that and keep showing the deck without it, while everyone else had it. The Studio now waits until the session's text is on screen before it reads the guest's deck as a switch or an edit, and always shows a co-editor's change, even one that is undone a moment later.

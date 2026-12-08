@@ -556,6 +556,9 @@ export class LiveController {
 	private fromY = new Set<string>();
 	private prevSource: string;
 	private boundDeck: string | null = null;
+	/** A guest's bind that no render has shown yet: `deck` is the shared deck it opened, `from` the deck the Studio
+	 *  showed before. A render of `from` until then is one React committed before the switch, whose effect ran late. */
+	private landing: { deck: string; from: string | null } | null = null;
 	private ticker: ReturnType<typeof setInterval> | null = null;
 	/** How many sends the host has deferred on purpose and not yet run: a newcomer's welcome a beat after admission, a
 	 *  `since` answer held to the end of its rate window. */
@@ -1233,7 +1236,10 @@ export class LiveController {
 			if (!this.bound) return;
 			const next = ytext.toString();
 			this.fromY.add(next);
-			if (next !== this.deps.source) this.host.setSource(next);
+			// Against what the Studio holds NOW, not the last render fed to `update()`: that lags a render, and a change that
+			// came back to the fed text (a co-editor's change, then its undo) was skipped while the Studio still showed the
+			// change, so the Studio and the session drifted apart for good (filo-live.spec.ts, the rejoin case).
+			if (next !== (this.host.currentSource?.() ?? this.deps.source)) this.host.setSource(next);
 		};
 		ytext.observe(mirror);
 		r.disposers.push(() => ytext.unobserve(mirror));
@@ -1369,6 +1375,7 @@ export class LiveController {
 		this.following = null;
 		this.bound = false;
 		this.boundDeck = null;
+		this.landing = null;
 		this.lobbyOpen = false;
 		if (this.ticker) clearInterval(this.ticker);
 		this.ticker = null;
@@ -1718,6 +1725,7 @@ export class LiveController {
 		this.prevSource = shared;
 		this.fromY.add(shared);
 		this.boundDeck = deckId;
+		this.landing = { deck: deckId, from: this.deps.deckId };
 		this.lobbyOpen = false;
 		this.bound = true;
 		this.host.notify(`You joined ${s.invite?.hostName ?? 'the host'}'s session.`);
@@ -1726,6 +1734,31 @@ export class LiveController {
 
 	// ── per-render sync from the Studio ─────────────────────────────────────
 	update(deps: LiveDeps): void {
+		// A guest binds from a transport message, outside React. A render committed just before it, whose effect runs
+		// only now (a loaded machine widens the gap), still shows the deck the guest had open. That is not the guest
+		// leaving, and its text is not an edit: taken as either, the guest left the session it had just joined, or
+		// pushed its old deck into everyone's document. So the wait lasts until a render shows the session's text. A render
+		// of the deck open before is skipped. A render of the shared deck with text the session never had is not pushed,
+		// and the Studio is shown the session's text: more than one such render can come (a rejoin binds the deck already
+		// open, holding an older copy, and the switch to the session's text can land a render after another update; or a
+		// write landed in the gap), so each is answered the same way until the Studio shows it. Any other deck is a switch.
+		const landing = this.landing;
+		if (landing !== null) {
+			if (deps.deckId === landing.from && landing.from !== landing.deck) {
+				this.deps = deps;
+				return;
+			}
+			const r = this.rt;
+			if (r && deps.deckId === landing.deck && !this.fromY.has(deps.source)) {
+				this.deps = deps;
+				const cur = r.ytext.toString();
+				this.prevSource = cur;
+				this.fromY.add(cur);
+				if ((this.host.currentSource?.() ?? deps.source) !== cur) this.host.setSource(cur);
+				return;
+			}
+			this.landing = null;
+		}
 		const prev = this.deps;
 		this.deps = deps;
 		const r = this.rt;
