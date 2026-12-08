@@ -273,9 +273,9 @@ comment at a time.
 |---|---|
 | `--check` | Write nothing; exit 1 when a file would change (for CI) |
 | `--stdout` | Print the rewritten deck instead of writing it (one file only) |
-| `--back` | The reverse, back to the old forms, for a Lattice from before the four notes: `@note` becomes a plain comment, a slide's `@say` notes one `say:` line, `@alt` `describe:` and `@handout` `reader:` |
+| `--back` | The reverse, back to the old forms, for a Lattice from before the four asides: `@note` becomes a plain comment, a slide's `@say` asides one `say:` line, `@alt` `describe:` and `@handout` `reader:` |
 
-Run `--back` before you move a deck to a Lattice from before the four notes, with a build that has it. `--back` lists, for review, what that engine reads differently: a plain comment and an `@word{…}` that is no note (it shows both as speaker notes), and a note it would read as a directive or a record, which `--back` writes with a `Note:` label.
+Run `--back` before you move a deck to a Lattice from before the four asides, with a build that has it. `--back` lists, for review, what that engine reads differently: a plain comment and an `@word{…}` that is no aside (it shows both as speaker notes), and an aside it would read as a directive or a record, which `--back` writes with a `Note:` label.
 
 ## `lattice layouts`
 

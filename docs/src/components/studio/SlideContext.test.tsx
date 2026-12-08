@@ -413,7 +413,7 @@ describe('SlideContextBody controls', () => {
 		expect(screen.queryByRole('textbox', { name: 'Speaker notes for this slide' })).toBeNull();
 		// The tab bar offers the applicable sections.
 		expect(screen.getByRole('tab', { name: 'Look' })).toBeTruthy();
-		expect(screen.getByRole('tab', { name: 'Notes' })).toBeTruthy();
+		expect(screen.getByRole('tab', { name: 'Asides' })).toBeTruthy();
 	});
 
 	it('a non-editable slide collapses to the note only (no look/status/chrome tabs)', () => {
@@ -440,7 +440,7 @@ describe('SlideContextBody controls', () => {
 
 	it('authors alt text as an @alt note under the Notes tab', async () => {
 		const { sourceOut } = setup('<!-- @meta{layout=kpi} -->\n\n# Q3');
-		await goTab('Notes');
+		await goTab('Asides');
 		const box = screen.getByRole('textbox', { name: 'Alt text for this slide' });
 		fireEvent.change(box, { target: { value: 'A bar chart, revenue up 40%.' } });
 		fireEvent.blur(box);
@@ -452,7 +452,7 @@ describe('SlideContextBody controls', () => {
 
 	it('authors a read-as line as an @say note under the Notes tab', async () => {
 		const { sourceOut } = setup('<!-- @meta{layout=kpi} -->\n\n# Q3');
-		await goTab('Notes');
+		await goTab('Asides');
 		const box = screen.getByRole('textbox', { name: 'Say (voice and captions) for this slide' });
 		fireEvent.change(box, { target: { value: 'Revenue grew forty percent across three quarters.' } });
 		fireEvent.blur(box);
@@ -469,7 +469,7 @@ describe('SlideContextBody controls', () => {
 		// is nothing for a caption to override and nothing to read aloud, and the copy has to
 		// say so on the one surface where an author decides what to put in that box.
 		setup('<!-- @meta{layout=kpi} -->\n\n# Q3');
-		await goTab('Notes');
+		await goTab('Asides');
 		expect(screen.getByText(/Never read aloud, never in the captions/i)).toBeTruthy();
 		expect(screen.queryByText(/Read aloud in Present/i)).toBeNull();
 	});
@@ -478,14 +478,14 @@ describe('SlideContextBody controls', () => {
 		// The copy no longer varies on the caption, because the relationship it described is
 		// gone: a caption replaces the GENERATED narration, and the note was never part of it.
 		setup('<!-- @meta{layout=kpi} -->\n\n# Q3\n\n<!-- @say{The board-facing line.} -->');
-		await goTab('Notes');
+		await goTab('Asides');
 		expect(screen.getByText(/Never read aloud, never in the captions/i)).toBeTruthy();
 		expect(screen.queryByText(/overrides the note/i)).toBeNull();
 	});
 
 	it('the say field is separate from the speaker note (both notes coexist)', async () => {
 		const { sourceOut } = setup('<!-- @meta{layout=kpi} -->\n\n# Q3\n\n<!-- @note{Say this warmly.} -->');
-		await goTab('Notes');
+		await goTab('Asides');
 		const cap = screen.getByRole('textbox', { name: 'Say (voice and captions) for this slide' });
 		fireEvent.change(cap, { target: { value: 'The board-facing line.' } });
 		fireEvent.blur(cap);
@@ -496,7 +496,7 @@ describe('SlideContextBody controls', () => {
 
 	it('the speaker notes field writes an @note and leaves the author’s plain comment alone', async () => {
 		const { sourceOut } = setup('<!-- @meta{layout=kpi} -->\n\n# Q3\n\n<!-- TODO: check the Q3 number -->');
-		await goTab('Notes');
+		await goTab('Asides');
 		const note = screen.getByRole('textbox', { name: 'Speaker notes for this slide' });
 		fireEvent.change(note, { target: { value: 'Pause here.' } });
 		fireEvent.blur(note);
@@ -510,7 +510,7 @@ describe('SlideContextBody controls', () => {
 
 	it('authors a handout note as an @handout note under the Notes tab', async () => {
 		const { sourceOut } = setup('<!-- @meta{layout=kpi} -->\n\n# Q3\n\n<!-- @note{Pause here.} -->');
-		await goTab('Notes');
+		await goTab('Asides');
 		const box = screen.getByRole('textbox', { name: 'Handout for this slide' });
 		fireEvent.change(box, { target: { value: 'Measured over 30 days.' } });
 		fireEvent.blur(box);
@@ -522,7 +522,7 @@ describe('SlideContextBody controls', () => {
 	it('an UNCONFIRMED AI draft does NOT commit on blur (a wrong alt is worse than none)', async () => {
 		mockGenerate.mockResolvedValue({ status: 'ok', text: 'AI-suggested description.' });
 		const { onMutate } = setup('<!-- @meta{layout=kpi} -->\n\n# Q3');
-		await goTab('Notes');
+		await goTab('Asides');
 		fireEvent.click(screen.getByRole('button', { name: /generate/i }));
 		// The draft lands in the field and the confirm affordance appears…
 		await screen.findByRole('button', { name: /use it/i });
@@ -535,7 +535,7 @@ describe('SlideContextBody controls', () => {
 	it('clicking "Use it" commits the AI draft as an @alt note', async () => {
 		mockGenerate.mockResolvedValue({ status: 'ok', text: 'AI-suggested description.' });
 		const { onMutate, sourceOut } = setup('<!-- @meta{layout=kpi} -->\n\n# Q3');
-		await goTab('Notes');
+		await goTab('Asides');
 		fireEvent.click(screen.getByRole('button', { name: /generate/i }));
 		fireEvent.click(await screen.findByRole('button', { name: /use it/i }));
 		expect(onMutate).toHaveBeenCalled();
@@ -545,7 +545,7 @@ describe('SlideContextBody controls', () => {
 	it('editing the AI draft by hand takes ownership — a subsequent blur DOES commit', async () => {
 		mockGenerate.mockResolvedValue({ status: 'ok', text: 'AI-suggested description.' });
 		const { onMutate, sourceOut } = setup('<!-- @meta{layout=kpi} -->\n\n# Q3');
-		await goTab('Notes');
+		await goTab('Asides');
 		fireEvent.click(screen.getByRole('button', { name: /generate/i }));
 		const box = await screen.findByRole('textbox', { name: 'Alt text for this slide' });
 		// Typing clears the AI-draft flag (the author now owns the text).
@@ -559,7 +559,7 @@ describe('SlideContextBody controls', () => {
 	it('with no cloud model, the Description offers a Connect button instead of Generate', async () => {
 		mockStatus.mockReturnValue({ openRouterReady: false } as ReturnType<typeof useMastroStatus>);
 		setup('<!-- @meta{layout=kpi} -->\n\n# Q3');
-		await goTab('Notes');
+		await goTab('Asides');
 		// Generate is gone (it can't work without cloud); a one-tap Connect stands in.
 		expect(screen.queryByRole('button', { name: /generate/i })).toBeNull();
 		const connect = screen.getByRole('button', { name: /connect a cloud model/i });
@@ -570,7 +570,7 @@ describe('SlideContextBody controls', () => {
 	it('once a cloud model is connected, the Description shows Generate (not Connect)', async () => {
 		mockStatus.mockReturnValue({ openRouterReady: true } as ReturnType<typeof useMastroStatus>);
 		setup('<!-- @meta{layout=kpi} -->\n\n# Q3');
-		await goTab('Notes');
+		await goTab('Asides');
 		expect(screen.getByRole('button', { name: /generate/i })).toBeTruthy();
 		expect(screen.queryByRole('button', { name: /connect a cloud model/i })).toBeNull();
 	});

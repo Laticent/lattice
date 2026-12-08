@@ -917,11 +917,11 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 		// NOTES
 		{
 			value: 'notes',
-			label: 'Notes',
-			keywords: 'annotation commentary',
+			label: 'Asides',
+			keywords: 'notes annotation commentary',
 			body: () => (
 						<div className="py-2">
-							<TabIntro>Four notes, each named for where its words show up. None of them appears on the slide itself.</TabIntro>
+							<TabIntro>Four asides: words that travel with the slide, each named for where they show up. None of them appears on the slide itself.</TabIntro>
 							{noteBlock}
 
 							{/* SAY — the voice and the captions. It REPLACES the generated narration rather than merging

@@ -59,7 +59,7 @@ an author can supply.
 | `@alt` lands as PPTX alt text and HTML `aria-describedby` | Writing the `@alt` text |
 | Type scales by `venue:` | Naming the venue, and splitting slides instead of shrinking |
 
-**Four notes per slide, each named for where it shows up** (see the `speaker-notes` skill):
+**Four asides per slide, each named for where it shows up** (see the `speaker-notes` skill):
 `@note` is for the presenter, `@say` is what the slide speaks (captions, `.vtt`, voice),
 `@alt` is what the slide shows (screen readers, alt text), and `@handout` is for someone
 reading the deck alone. An accessibility review mostly checks `@alt` and uses `@say`.
@@ -203,7 +203,7 @@ fills, shapes on status pills, and dash patterns on multi-series lines.
 | `capacity-scale` (lint) | a slide past its `venue:` budget, which clips | warning under a `venue:`, info otherwise |
 | `chart-no-takeaway` (review) | a chart heading that names a topic, not a finding | suggestion |
 | `note-key-retired` (lint) | an old note key (`say:`, `describe:`, `reader:`), which the engine ignores; use `@say`, `@alt`, `@handout` | error |
-| `note-malformed` (lint) | a near-miss note (`@Alt{…}`, an unclosed brace), which reaches nothing | error |
+| `note-malformed` (lint) | a near-miss aside (`@Alt{…}`, an unclosed brace), which Lattice ignores | error |
 | `narration-acronyms` (lint-deck) | all-caps tokens read letter by letter | suggestion |
 <!-- repo-only -->
 | `tools/check-slide-contrast.js` | sub-AA text runs on a rendered HTML deck | on demand |
@@ -287,7 +287,7 @@ works visually. Those are this skill's human passes.
 - `lattice layouts docs base` — §"Accessibility — color-vision-deficiency themes
   (`a11y-*`)", §"Accessibility — tracked changes (`<ins>` / `<del>`)", §"Inline state
   marks", and the `scale-*` modifiers.
-- The `speaker-notes` skill — the four notes: `@note`, `@say`, `@alt`, `@handout`.
+- The `speaker-notes` skill — the four asides: `@note`, `@say`, `@alt`, `@handout`.
 - The `theme` skill — the AA contract every theme holds.
 - The `cli` skill — `--read`, `--captions`, `--strip-notes`, `--raster`.
 <!-- repo-only -->

@@ -1991,7 +1991,7 @@ function buildCommentPanel(view: EditorView, node: PMNode, pos: number, locked: 
 			const nested = view.state.doc.resolve(open.at).depth >= 2;
 			const next = nested && field.value.trim().includes('\n') ? null : writeNote(open.node.attrs.text as string, field.value);
 			if (next === null) {
-				why.textContent = field.value.trim() ? 'These words cannot end the comment early, open with a directive word such as footer: or _class:, change what kind of note it is (a note\'s braces must balance), or run to a second line inside a quote or list. Your words are kept here.' : 'A note cannot be empty. Use Remove to delete it.';
+				why.textContent = field.value.trim() ? 'These words cannot end the comment early, open with a directive word such as footer: or _class:, change which aside it is (an aside\'s braces must balance), or run to a second line inside a quote or list. Your words are kept here.' : 'An aside cannot be empty. Use Remove to delete it.';
 				why.hidden = false;
 				return;
 			}
