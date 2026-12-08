@@ -1175,6 +1175,10 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
 :is(section, figure) :is(svg, #lattice-no-id)[aria-roledescription="classDiagram"] .edgeTerminals { font-size: 0.75em; }
 /* Their boxes are measured at 11 px, so the larger glyph spills its box rather than being cut by it. */
 :is(section, figure) :is(svg, #lattice-no-id)[aria-roledescription="classDiagram"] .edgeTerminals foreignObject { overflow: visible; }
+/* A gitGraph commit id sits in its backing box: Mermaid puts the text's BASELINE on the box's vertical center (box
+ * y 11.5, height 23; text y 23), so the id rode in the box's upper half and, tilted 45°, read as beside its box
+ * (seen on main too). Centered on that line, the text sits in the box at any label size. */
+:is(section, figure) :is(svg, #lattice-no-id)[aria-roledescription="gitGraph"] text.commit-label { dominant-baseline: central; }
 
 /* ── ARCHITECTURE ──
  * The architecture-beta renderer draws each service as an outer rect

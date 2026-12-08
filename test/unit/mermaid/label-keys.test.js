@@ -91,3 +91,10 @@ test('a class diagram\'s cardinality labels follow the diagram size and spill th
   assert.match(CSS, spill);
   assert.doesNotMatch('[aria-roledescription="classDiagram"] .edgeTerminals { font-size: 11px; }', size);
 });
+
+test('a gitGraph commit id is centered in its backing box, whose center is the text\'s y', () => {
+  // Mermaid writes the text's baseline at the box's vertical center, so without this the id rode in the box's top half.
+  const centered = /\[aria-roledescription="gitGraph"\] text\.commit-label \{ dominant-baseline: central; \}/;
+  assert.match(CSS, centered);
+  assert.doesNotMatch('[aria-roledescription="gitGraph"] text.commit-label { dominant-baseline: auto; }', centered);
+});

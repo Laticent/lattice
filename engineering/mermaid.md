@@ -843,6 +843,8 @@ Four changes, all measured on the 25-type audit deck at 1280 px:
   A square deck's labels are 41.4 px in a box no wider in px, so fixed boxes piled its gantt dates into one smear and
   stacked its xychart ticks; scaled, every shape lays out the 1280 drawing and the slide fits it. TYPE FLOOR on the
   audit deck: square 3 → 2, portrait 5 → 2 (journey and treemap remain; `followups.d/3981-p3-mermaid-tall-slide-type-floor.md`).
+- **gitGraph commit ids** take `dominant-baseline: central`: Mermaid writes the text's baseline at its box's
+  vertical center, so the id rode in the box's top half and, tilted 45°, read as beside its box.
 - **Class cardinality labels** (`#id .edgeTerminals { font-size: 11px }`) take 0.75 em and overflow their 11 px boxes,
   so a portrait class diagram drawn 1:1 no longer prints them at 11 px under its 13.5 px floor.
 - **The read article's floor** is 12 px a label (`--mmd-labels-w × 12`), not 12/14 of the viewBox, so a slide-wide
