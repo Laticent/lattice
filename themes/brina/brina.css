@@ -64,7 +64,7 @@
 
   /* ── Brand accent ──────────────────────────────────────────────────── */
   --accent:      light-dark(var(--brand-accent), #9CC0D2); /* L:5.10:1 / D:7.20:1 on bg */
-  --accent-soft: light-dark(#DAE6EE, #0C141C);
+  --accent-soft: light-dark(#DAE6EE, #222F3D); /* accent reads D:7.06:1; dark lifted off --bg, which it equaled, so its panels vanished */
   /* Inline-code chip ink — curated + AA-audited on the chip wash; bg/border
    * derive from it (base.tokens.css). See 2026-06-08-inline-code-contrast.md. */
   --code-inline: light-dark(#386076, #9dc1d3); /* light ink deepened for AA on card (L:5.36/5.01 · D:8.07/6.12) */
