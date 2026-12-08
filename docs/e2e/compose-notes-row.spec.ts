@@ -84,3 +84,31 @@ for (const [name, kind] of [['Add a say note', 'say'], ['Add a handout note', 'h
 		const px = await field.evaluate((f) => Number.parseFloat(getComputedStyle(f).fontSize));
 		expect(px, 'the focused note field computes at least 16px').toBeGreaterThanOrEqual(16);
 	});
+
+// THE TAP THAT OPENS A NOTE FOCUSES IT. iOS raises its keyboard only for a focus inside the user's own gesture; a focus a frame later
+// left the field unfocused on an iPhone and asked for a second tap (owner, 2026-12-08). The field is focused before the click returns,
+// with the caret at the end of the note's words, for a new note and for one already on the slide.
+test('@webkit-phone @crosswidth an adder focuses the new note inside its own click', async ({ page }) => {
+	await openDeckInCompose(page, '## One\n\nBody one.\n');
+	const inClick = await slide(page, 0)
+		.getByRole('button', { name: 'Add a say note' })
+		.evaluate((b) => {
+			(b as HTMLElement).click();
+			return document.activeElement?.classList.contains('cs-comment-field') ?? false;
+		});
+	expect(inClick, 'the field has focus when the click returns').toBe(true);
+});
+
+test('@webkit-phone a tap on a note already on the slide opens it ready to type, the caret at its end', async ({ page }) => {
+	await openDeckInCompose(page, '## One\n\nBody one.\n\n<!-- @say{Welcome, everyone} -->\n');
+	const chip = slide(page, 0).locator('.cs-comment').first();
+	await chip.tap();
+	const field = page.locator('.cs-host .cs-comment-field');
+	await expect(field).toBeFocused();
+	const at = await field.evaluate((f) => {
+		const t = f as HTMLTextAreaElement;
+		return { start: t.selectionStart, end: t.selectionEnd, len: t.value.length };
+	});
+	expect(at.start, 'the caret is at the end of the words').toBe(at.len);
+	expect(at.end).toBe(at.len);
+});

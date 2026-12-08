@@ -2039,8 +2039,9 @@ function buildCommentPanel(view: EditorView, node: PMNode, pos: number, locked: 
 			else field.value = typed;
 		});
 		// Opening a note is the author choosing to write in it: the caret is in the field. The panel is built once per opening, so this
-		// never fires for a panel that is merely redrawn. On a touch screen a note opens for READING: focusing the field would raise the
-		// on-screen keyboard over half the slide on every tap, so the author taps the words to write (the owner's call, 2026-10-23).
+		// never fires for a panel that is merely redrawn. On a touch screen the tap that opened the note focuses the field itself
+		// (`focusOpenNote`), inside the gesture, which is the only focus iOS answers with its keyboard: the note opens ready to type (the
+		// owner's call, 2026-12-08, replacing 2026-10-23's "opens for reading"). This later focus is the pointer's.
 		const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 		queueMicrotask(() => {
 			if (touch || !field.isConnected || !isCurrent()) return;
@@ -2225,6 +2226,7 @@ export class CommentView {
 				}
 				if (open !== pos) openSeq++;
 				this.view.dispatch(this.view.state.tr.setMeta(commentOpenKey, { open: open === pos ? null : pos }));
+				if (open !== pos) focusOpenNote(this.view);
 			},
 			{ signal: this.ac.signal },
 		);
@@ -2318,6 +2320,18 @@ const NOTE_ORDER = ['say', 'handout', 'alt', 'note'] as const;
 const notesRowKey = new PluginKey<number[]>('cs-notes-row');
 const isEmptyNote = (n: PMNode | null | undefined) => n?.type.name === 'comment' && commentKind(n.attrs.text as string) !== 'comment' && !editableNote(n.attrs.text as string).trim();
 
+/**
+ * Put the caret in the note that was just opened, at the end of its words: ready to type, or to add to what is there. Called in the
+ * same click or tap that opened it, after the dispatch built the panel: iOS raises the keyboard only for a focus inside the user's
+ * own gesture, so a focus a frame later left the field unfocused and asked for a second tap (owner, iPhone, 2026-12-08).
+ */
+function focusOpenNote(view: EditorView): void {
+	const field = view.dom.querySelector<HTMLTextAreaElement>('.cs-comment-field');
+	if (!field || field.readOnly || field.disabled) return;
+	field.focus();
+	field.setSelectionRange(field.value.length, field.value.length);
+}
+
 function notesRowButtons(view: EditorView, getPos: () => number | undefined, missing: readonly NoteKind[]): HTMLElement {
 	const row = document.createElement('span');
 	row.className = 'cs-notes-add';
@@ -2346,7 +2360,7 @@ function notesRowButtons(view: EditorView, getPos: () => number | undefined, mis
 			const node = view.state.schema.nodes.comment.create({ text: `<!-- @${kind}{} -->` });
 			openSeq++;
 			view.dispatch(view.state.tr.insert(pos, node).setMeta(commentOpenKey, { open: pos }).setMeta(notesRowKey, { add: pos }));
-			requestAnimationFrame(() => (view.dom.querySelector('.cs-comment-field') as HTMLTextAreaElement | null)?.focus());
+			focusOpenNote(view);
 		});
 		row.append(b);
 	}
