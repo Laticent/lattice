@@ -2039,8 +2039,9 @@ function buildCommentPanel(view: EditorView, node: PMNode, pos: number, locked: 
 			else field.value = typed;
 		});
 		// Opening a note is the author choosing to write in it: the caret is in the field. The panel is built once per opening, so this
-		// never fires for a panel that is merely redrawn. On a touch screen a note opens for READING: focusing the field would raise the
-		// on-screen keyboard over half the slide on every tap, so the author taps the words to write (the owner's call, 2026-10-23).
+		// never fires for a panel that is merely redrawn. On a touch screen the tap that opened the note focuses the field itself
+		// (`focusOpenNote`), inside the gesture, which is the only focus iOS answers with its keyboard: the note opens ready to type (the
+		// owner's call, 2026-12-08, replacing 2026-10-23's "opens for reading"). This later focus is the pointer's.
 		const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 		queueMicrotask(() => {
 			if (touch || !field.isConnected || !isCurrent()) return;
@@ -2225,6 +2226,7 @@ export class CommentView {
 				}
 				if (open !== pos) openSeq++;
 				this.view.dispatch(this.view.state.tr.setMeta(commentOpenKey, { open: open === pos ? null : pos }));
+				if (open !== pos) focusOpenNote(this.view);
 			},
 			{ signal: this.ac.signal },
 		);
@@ -2318,6 +2320,48 @@ const NOTE_ORDER = ['say', 'handout', 'alt', 'note'] as const;
 const notesRowKey = new PluginKey<number[]>('cs-notes-row');
 const isEmptyNote = (n: PMNode | null | undefined) => n?.type.name === 'comment' && commentKind(n.attrs.text as string) !== 'comment' && !editableNote(n.attrs.text as string).trim();
 
+/**
+ * Put the caret in the note that was just opened, at the end of its words: ready to type, or to add to what is there. Called in the
+ * same click or tap that opened it, after the dispatch built the panel: iOS raises the keyboard only for a focus inside the user's
+ * own gesture, so a focus a frame later left the field unfocused and asked for a second tap (owner, iPhone, 2026-12-08).
+ */
+function focusOpenNote(view: EditorView): void {
+	const field = view.dom.querySelector<HTMLTextAreaElement>('.cs-comment-field');
+	if (!field || field.readOnly || field.disabled) return;
+	field.focus();
+	const end = field.value.length;
+	field.setSelectionRange(end, end);
+	holdCaret(field, end);
+}
+
+/** How long after a note opens its caret is held where the opening put it. */
+const CARET_HOLD_MS = 700;
+
+/**
+ * Keep the caret where the opening put it while the opening tap settles. On an iPhone the note came up with its words all selected
+ * (owner, 2026-12-08): the system applies its own selection after the gesture, over the one set in it. For a moment after opening, a
+ * selection the author did not make (a range, before any touch or key of theirs in the field) collapses back to the caret: the end of
+ * the words, or the start of an empty note. The author's own selection is never touched: their first pointer or key in the field ends it.
+ */
+function holdCaret(field: HTMLTextAreaElement, at: number): void {
+	const until = Date.now() + CARET_HOLD_MS;
+	const restore = () => {
+		if (Date.now() > until) return stop();
+		if (document.activeElement === field && field.selectionStart !== field.selectionEnd) field.setSelectionRange(at, at);
+	};
+	const stop = () => {
+		document.removeEventListener('selectionchange', restore);
+		field.removeEventListener('select', restore);
+		field.removeEventListener('pointerdown', stop);
+		field.removeEventListener('keydown', stop);
+	};
+	document.addEventListener('selectionchange', restore);
+	field.addEventListener('select', restore);
+	field.addEventListener('pointerdown', stop);
+	field.addEventListener('keydown', stop);
+	setTimeout(stop, CARET_HOLD_MS);
+}
+
 function notesRowButtons(view: EditorView, getPos: () => number | undefined, missing: readonly NoteKind[]): HTMLElement {
 	const row = document.createElement('span');
 	row.className = 'cs-notes-add';
@@ -2346,7 +2390,7 @@ function notesRowButtons(view: EditorView, getPos: () => number | undefined, mis
 			const node = view.state.schema.nodes.comment.create({ text: `<!-- @${kind}{} -->` });
 			openSeq++;
 			view.dispatch(view.state.tr.insert(pos, node).setMeta(commentOpenKey, { open: pos }).setMeta(notesRowKey, { add: pos }));
-			requestAnimationFrame(() => (view.dom.querySelector('.cs-comment-field') as HTMLTextAreaElement | null)?.focus());
+			focusOpenNote(view);
 		});
 		row.append(b);
 	}
@@ -4449,6 +4493,10 @@ function ComposeStyles() {
 				.cs-codec-trigger{height:28px;padding:0 9px;font-size:11px}
 				.cs-codec-trigger svg{width:15px;height:15px}
 			}
+			/* NO ZOOM WHEN A NOTE OPENS. iOS Safari zooms the page when a focused field computes under 16px; the landing sheet's
+			   coarse-pointer net (landing.css) raises every field to 16px, but the note's own size above out-specified it. The field
+			   you type in takes the net's value back; the note's read-only text keeps its size (owner, iPhone, 2026-12-08). */
+			@media (pointer:coarse){.cs-host .cs-comment-field{font-size:max(16px,1em)}}
 			/* floating selection bar — inline marks over a text selection (portaled to body).
 			   DESKTOP ONLY: on touch the OS selection menu owns formatting (see canFloatBar). */
 			.cs-selbar{position:fixed;z-index:60;display:flex;gap:2px;padding:3px;border-radius:9px;background:var(--bg-alt,#fff);border:1px solid var(--border,rgba(0,0,0,.1));box-shadow:0 6px 20px -6px rgba(0,0,0,.28),0 1px 2px rgba(0,0,0,.14);animation:cs-sb-in .1s ease-out}

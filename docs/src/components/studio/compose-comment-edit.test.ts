@@ -106,15 +106,17 @@ describe('the note panel', () => {
 		expect(saved()).toBe(DECK);
 	});
 
-	it('on a touch screen opens for reading: the field is not focused, so no keyboard rises until the author taps it', async () => {
+	it('on a touch screen opens ready to type: the tap itself focuses the field, the caret at the end (owner, 2026-12-08)', () => {
 		const real = window.matchMedia;
 		window.matchMedia = ((q: string) => ({ matches: q.includes('coarse'), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
 		try {
 			mount();
 			pills()[1].click();
-			await Promise.resolve();
-			expect(field()?.value).toBe('a plain note.');
-			expect(document.activeElement).not.toBe(field());
+			// Inside the click, with no await: iOS raises its keyboard only for a focus in the user's own gesture.
+			const f = field() as HTMLTextAreaElement;
+			expect(f.value).toBe('a plain note.');
+			expect(document.activeElement).toBe(f);
+			expect([f.selectionStart, f.selectionEnd]).toEqual([f.value.length, f.value.length]);
 		} finally {
 			window.matchMedia = real;
 		}
@@ -636,6 +638,8 @@ describe('an undo from another button', () => {
 		mount();
 		pills()[1].click();
 		const f = field() as HTMLTextAreaElement;
+		// The caret is elsewhere (the note opens focused, so it is taken out first): the undo comes from another button.
+		f.blur();
 		const e = new InputEvent('beforeinput', { inputType: 'historyUndo', cancelable: true, bubbles: true });
 		f.dispatchEvent(e);
 		expect(e.defaultPrevented).toBe(true);

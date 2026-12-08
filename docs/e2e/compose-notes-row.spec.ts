@@ -71,3 +71,72 @@ test('@crosswidth @webkit-phone @gecko @webkit-tablet Cancel on a note the row j
 	await expect(slide(page, 1).locator('.cs-comment')).toHaveCount(0);
 	await expect.poll(() => savedDeck(page)).toBe(DECK);
 });
+
+// NO ZOOM ON A PHONE. iOS Safari zooms the whole page when a focused text field computes under 16px, and the note field was 11.5px:
+// a tap on + SAY (or any aside pill) zoomed the iPhone (owner, 2026-12-08). The landing sheet's coarse-pointer net raises every
+// field to 16px, but `.cs-host .cs-comment-body` out-specified it. Each kind's field, focused, reads at least 16px.
+for (const [name, kind] of [['Add a say note', 'say'], ['Add a handout note', 'handout'], ['Add an alt note', 'alt'], ['Add a speaker note', 'note']] as const)
+	test(`@webkit-phone the ${kind} note's field is at least 16px on a phone, so iOS does not zoom`, async ({ page }) => {
+		await openDeckInCompose(page, '## One\n\nBody one.\n');
+		await slide(page, 0).getByRole('button', { name }).click();
+		const field = page.locator('.cs-host .cs-comment-field');
+		await expect(field).toBeFocused();
+		const px = await field.evaluate((f) => Number.parseFloat(getComputedStyle(f).fontSize));
+		expect(px, 'the focused note field computes at least 16px').toBeGreaterThanOrEqual(16);
+	});
+
+// THE TAP THAT OPENS A NOTE FOCUSES IT. iOS raises its keyboard only for a focus inside the user's own gesture; a focus a frame later
+// left the field unfocused on an iPhone and asked for a second tap (owner, 2026-12-08). The field is focused before the click returns,
+// with the caret at the end of the note's words, for a new note and for one already on the slide.
+test('@webkit-phone @crosswidth an adder focuses the new note inside its own click', async ({ page }) => {
+	await openDeckInCompose(page, '## One\n\nBody one.\n');
+	const inClick = await slide(page, 0)
+		.getByRole('button', { name: 'Add a say note' })
+		.evaluate((b) => {
+			(b as HTMLElement).click();
+			return document.activeElement?.classList.contains('cs-comment-field') ?? false;
+		});
+	expect(inClick, 'the field has focus when the click returns').toBe(true);
+});
+
+test('@webkit-phone a tap on a note already on the slide opens it ready to type, the caret at its end', async ({ page }) => {
+	await openDeckInCompose(page, '## One\n\nBody one.\n\n<!-- @say{Welcome, everyone} -->\n');
+	const chip = slide(page, 0).locator('.cs-comment').first();
+	await chip.tap();
+	const field = page.locator('.cs-host .cs-comment-field');
+	await expect(field).toBeFocused();
+	const at = await field.evaluate((f) => {
+		const t = f as HTMLTextAreaElement;
+		return { start: t.selectionStart, end: t.selectionEnd, len: t.value.length };
+	});
+	expect(at.start, 'the caret is at the end of the words').toBe(at.len);
+	expect(at.end).toBe(at.len);
+});
+
+// NO SELECT-ALL. On an iPhone the note came up with its words all selected: the system applied its own selection after the tap, over
+// the caret the opening set (owner, 2026-12-08). The opening holds its caret while the tap settles: a select-all that lands just after
+// collapses back to the end of the words, or to the start of an empty note. The author's own selection, after they touch the field,
+// is theirs.
+for (const [what, deck, open, caret] of [
+	['a note with words', '## One\n\nBody one.\n\n<!-- @say{Welcome, everyone} -->\n', 'chip', 'end'],
+	['an empty new note', '## One\n\nBody one.\n', 'Add a handout note', 'start'],
+] as const)
+	test(`@crosswidth @webkit-phone opening ${what} puts the caret at its ${caret}, not a select-all`, async ({ page }) => {
+		await openDeckInCompose(page, deck);
+		const s0 = slide(page, 0);
+		await (open === 'chip' ? s0.locator('.cs-comment').first() : s0.getByRole('button', { name: open })).click();
+		const field = page.locator('.cs-host .cs-comment-field');
+		await expect(field).toBeFocused();
+		// What the system does on an iPhone after the tap: it selects the field's words.
+		await field.evaluate((f) => (f as HTMLTextAreaElement).select());
+		const want = caret === 'end' ? 'Welcome, everyone'.length : 0;
+		await expect
+			.poll(() => field.evaluate((f) => [(f as HTMLTextAreaElement).selectionStart, (f as HTMLTextAreaElement).selectionEnd]))
+			.toEqual([want, want]);
+		// The author's own selection stands: a touch in the field ends the hold.
+		if (caret === 'end') {
+			await field.dispatchEvent('pointerdown');
+			await field.evaluate((f) => (f as HTMLTextAreaElement).select());
+			await expect.poll(() => field.evaluate((f) => (f as HTMLTextAreaElement).selectionEnd - (f as HTMLTextAreaElement).selectionStart)).toBe(want);
+		}
+	});
