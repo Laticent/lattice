@@ -54,6 +54,39 @@ export function chunkStartLines(src) {
 	return starts;
 }
 
+/**
+ * A message split into prose and inline-code runs: each `pair` of backticks is one code run. An unpaired backtick stays
+ * literal text. Pure, for the unit test; `messageNode` builds the DOM from it.
+ * @param {string} text
+ * @returns {{ code: boolean, text: string }[]}
+ */
+export function inlineCodeRuns(text) {
+	const runs = [];
+	const re = /`([^`\n]+)`/g;
+	let at = 0;
+	for (let m = re.exec(text); m; m = re.exec(text)) {
+		if (m.index > at) runs.push({ code: false, text: text.slice(at, m.index) });
+		runs.push({ code: true, text: m[1] });
+		at = m.index + m[0].length;
+	}
+	if (at < text.length) runs.push({ code: false, text: text.slice(at) });
+	return runs;
+}
+
+/** The lint card's message as text nodes and <code> elements; never innerHTML. */
+function messageNode(text, doc) {
+	const frag = doc.createDocumentFragment();
+	for (const run of inlineCodeRuns(text)) {
+		if (!run.code) frag.append(doc.createTextNode(run.text));
+		else {
+			const code = doc.createElement('code');
+			code.textContent = run.text;
+			frag.append(code);
+		}
+	}
+	return frag;
+}
+
 // Rehydrate the build-time lint vocabulary (serialized as arrays for the JSON
 // handoff) into the Sets/shape lint-core's `lintTextWith(source, vocab)` expects.
 // The SAME builder feeds the editor's inline linter and the Coach panel, so a
@@ -199,6 +232,7 @@ function clamp(n, lo, hi) {
  * @property {string} message
  * @property {string} source
  * @property {Array<{ name: string; apply: (view: unknown, from: number, to: number) => void }>} [actions]
+ * @property {(view: { dom: { ownerDocument: Document } }) => Node} [renderMessage] — set when the message has backticks: it draws each pair as <code> (`messageNode`)
  */
 
 /** @returns {EditorDiagnostic[]} */
@@ -284,6 +318,9 @@ export function findingsToDiagnostics(doc, findings, opts = {}) {
 		// answer and making you type it anyway, which is half of what #1658 reports.
 		const message = f.fix && !canApply ? `${f.message}\n\nFix: ${f.fix}` : f.message;
 		const d = { from, to, severity, message, source: f.rule };
+		// Lint messages mark code with backticks (`@say{…}`); the card would print them raw. Draw each pair as <code>,
+		// from text nodes only, so a message can never become markup (HARD RULE #22).
+		if (message.includes('`')) d.renderMessage = (view) => messageNode(message, view.dom.ownerDocument);
 		if (canApply) {
 			// Name the button after what pressing it DOES. "Quick fix" on every finding
 			// tells you a fix exists; `Fix: use “kpi”` tells you what you are about to get,
