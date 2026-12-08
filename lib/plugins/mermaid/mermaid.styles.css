@@ -1114,7 +1114,8 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
 /* ── SANKEY: each band in its source bar's pale fill, labels on top ──
  * Bars take the position cycle above, like every diagram's nodes. A band is the flow out of its source,
  * so it takes that bar's pale tier, flat: in dark the pale tier is the theme's jewel tone, which is what
- * keeps the flows visible. Labels take the same `--on-cat-pale` ink as on a node, which the categorical
+ * keeps the flows visible. The pass trims each band's width by a sliver (`SANKEY_GAP`), so the canvas
+ * shows between neighbors and a bar's outflows read as separate flows. Labels take the same `--on-cat-pale` ink as on a node, which the categorical
  * contract holds at 4.5:1 or more on the pale tier, and the diagram's own font size (Mermaid writes
  * `font-size="14"` on their group whatever the theme says).
  *

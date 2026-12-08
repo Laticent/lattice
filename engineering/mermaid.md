@@ -968,7 +968,9 @@ hunting for a theme key that does not exist:
   now moves the labels after the bands, strips the inline multiply, and classes each band
   `lattice-cat-N`, its SOURCE bar's category. `mermaid.styles.css` § SANKEY paints each band
   flat in that bar's pale fill at 75%, so a sankey looks like every other diagram: in dark the
-  pale tier is the theme's jewel tone, which keeps the flows visible. Bars stay on the shared
+  pale tier is the theme's jewel tone, which keeps the flows visible. The pass trims each
+  band's width by 2 units (`SANKEY_GAP`) so the canvas shows between neighbors and a bar's
+  outflows read as separate flows. Bars stay on the shared
   position cycle; labels keep the `--on-cat-pale` ink at the diagram's own font size (Mermaid
   writes `font-size="14"` on them).
 - **The xy chart has no gridline and no plot-frame lever, and CSS cannot supply one.**

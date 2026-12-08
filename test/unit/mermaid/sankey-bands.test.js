@@ -66,6 +66,17 @@ test('a band from a bar past the tenth stays unclassed, for the sheet\'s themed 
   assert.deepEqual(cats(finishSankeySvg(svg), 'link'), ['1', '2', '-', '-']);
 });
 
+test('each classed band is trimmed by the gap, floor 1; an unclassed band keeps its width', () => {
+  const widths = (svg) => [...svg.matchAll(/<g class="link[^"]*"[\s\S]*?stroke-width="([^"]+)"/g)].map((m) => Number(m[1]));
+  // The fixture's seven bands, as Mermaid drew them, then 2 units narrower so the canvas shows between neighbors.
+  assert.deepEqual(widths(RAW), [173, 129.75, 43.25, 129.75, 43.25, 86.5, 43.25]);
+  assert.deepEqual(widths(finishSankeySvg(RAW)), [171, 127.75, 41.25, 127.75, 41.25, 84.5, 41.25]);
+  const thin = sankey([bar(1, 0, 0, 100)], [band(10, 40, true).replace('stroke-width="5"', 'stroke-width="2.5"')]);
+  assert.deepEqual(widths(finishSankeySvg(thin)), [1], 'a hairline flow keeps a visible floor');
+  const past = sankey(Array.from({ length: 11 }, (_, i) => bar(i + 1, i * 40, 0, 50)), [band(410, 20, true)]);
+  assert.deepEqual(widths(finishSankeySvg(past)), [5], 'a band the pass does not class is left as drawn');
+});
+
 test('the pass is idempotent, and no other family is touched', () => {
   const once = finishSankeySvg(RAW);
   assert.equal(finishSankeySvg(once), once);
