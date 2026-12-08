@@ -178,6 +178,30 @@ test.describe('compose avatar and icon editors', () => {
 		}
 	});
 
+	// THE FIELD YOU TYPE IN STAYS ABOVE THE KEYBOARD. The phone sheet lifts clear of the keyboard and shortens, and the icon's
+	// Spoken name, low in the panel, was left under the keyboard (owner, iPhone, 2026-12-08). While typing, its row is pinned at
+	// the keyboard's top (`PINNED_FIELD_ROW`, bottom: var(--kb)); emulation has no keyboard (--kb is 0), so this checks the pin.
+	test('@webkit-phone @mobile on a phone, the field being typed in pins itself above the keyboard', async ({ page }) => {
+		await openDeckInCompose(page, DECK);
+		await iconButton(page).click();
+		const input = page.getByRole('textbox', { name: 'Spoken name' });
+		await input.click();
+		await expect(input).toBeFocused();
+		const pin = () =>
+			input.evaluate((el) => {
+				const row = el.closest('div:has(> span[id])') as HTMLElement;
+				const r = el.getBoundingClientRect();
+				const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+				return { pos: getComputedStyle(row).position, bottomGap: innerHeight - row.getBoundingClientRect().bottom, onTop: hit === el || el.contains(hit) };
+			});
+		await expect.poll(async () => (await pin()).pos, 'the row is pinned while typing').toBe('fixed');
+		const p = await pin();
+		expect(Math.abs(p.bottomGap), 'the row sits on the keyboard line (the screen bottom here)').toBeLessThanOrEqual(1);
+		expect(p.onTop, 'nothing covers the field').toBe(true);
+		await page.keyboard.press('Tab');
+		await expect.poll(async () => (await pin()).pos, 'and lets go when the author leaves it').not.toBe('fixed');
+	});
+
 	test('an icon: its options write one word each, and Change icon picks from the grid', async ({ page }) => {
 		await openDeckInCompose(page, DECK);
 		await iconButton(page).click();

@@ -11,6 +11,7 @@
 import * as React from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { PINNED_FIELD_ROW } from '@/components/ui/panel';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { cn } from '@/lib/utils';
 
@@ -27,10 +28,14 @@ export const STICKY_PREVIEW = 'sticky top-0 z-10 bg-popover pb-1';
 
 export const LABEL = 'font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground';
 
-/** A control's label, and the id its control names itself by. */
+/**
+ * A control's label, and the id its control names itself by. On a phone, the row you are typing in holds itself above the
+ * keyboard (`PINNED_FIELD_ROW`, the settings drawer's answer to the same report): the sheet lifts clear of the keyboard and
+ * shortens, and a field lower in the panel was left under the keyboard while typing (owner, iPhone, 2026-12-08).
+ */
 export function Field({ label, id, children, inline }: { label: string; id: string; children: React.ReactNode; inline?: boolean }) {
 	return (
-		<div className={inline ? 'flex items-center gap-3' : 'flex flex-col gap-1.5'}>
+		<div className={cn(inline ? 'flex items-center gap-3' : 'flex flex-col gap-1.5', PINNED_FIELD_ROW)}>
 			<span id={id} className={cn(LABEL, inline && 'w-12 shrink-0')}>
 				{label}
 			</span>
