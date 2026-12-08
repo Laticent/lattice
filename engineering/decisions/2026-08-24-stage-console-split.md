@@ -1018,8 +1018,10 @@ controls."* Three changes follow from it, and §8's auto-hiding control bar is r
   wheel, swipe), plus `f` and now a double-click for full screen. The console remains the transport.
   The bar's Space/Enter guard now covers any focused button; the rail's segments already stop
   those keys themselves (`PresentRail.tsx`), so it guards buttons a later chrome may add.
-- **Two beats.** A slide change from the console shows the rail only; input at the Stage machine
-  shows the rail and the pointer. A pointer left over the projection stays hidden through a talk.
+- **Two beats.** A slide change from the console shows the rail only. At the Stage machine, a key
+  is a slide change too, so it shows the rail only: a presentation clicker sends keys (owner,
+  2026-12-08: "Keys change slides only"). A mouse move or a touch there shows the rail and the
+  pointer. A pointer left over the projection stays hidden through a talk.
   The rail stays shown while it holds keyboard focus (`#latt-rail:focus-within`).
 - **Fullscreen on the console with a Stage open stays docked.** Present's full screen goes
   immersive only while no Stage is open: with one, the console is the presenter's view.

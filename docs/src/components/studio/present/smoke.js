@@ -110,7 +110,9 @@ ${CHROME} button:disabled{opacity: .38;}
 @media (pointer: coarse){${SURFACES}{--smk-ctl: 44px;}}
 /* The rail on smoke, in Present and on the Stage. */
 :is([data-immersive] [data-present-chrome="dock"], #latt-chrome) .latt-rail-title{color: var(--smk-ink-2); letter-spacing: .18em;}
-:is([data-immersive] [data-present-chrome="dock"], #latt-chrome) .latt-rail-fill[data-tier="track"]{background: var(--smk-bg) !important;}
+/* The track carries the pills' rim: a 3px bar of --smk-bg alone was dark on dark over a dark slide, and the rail
+   vanished on the Stage (round-5 screenshots of #3849, the welcome deck's title slide). */
+:is([data-immersive] [data-present-chrome="dock"], #latt-chrome) .latt-rail-fill[data-tier="track"]{background: var(--smk-bg) !important; box-shadow: inset 0 0 0 1px var(--smk-edge);}
 :is([data-immersive] [data-present-chrome="dock"], #latt-chrome) .latt-rail-seg[aria-current="step"] .latt-rail-fill[data-tier="track"]{background: color-mix(in srgb, var(--smk-tint) 92%, var(--smk-ink)) !important;}
 :is([data-immersive] [data-present-chrome="dock"], #latt-chrome) :is(.latt-rail-fill, .latt-rail-run, .latt-rail-head, .latt-rail-seg){height: 3px; border-radius: 0;}
 /* The caption plate: the same smoke, the same edge. The band lets the plate's shadow out. */

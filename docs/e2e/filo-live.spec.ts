@@ -628,9 +628,11 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a Live follow wal
 		const popup = host.context().waitForEvent('page');
 		await launcher.click();
 		const stage = await popup;
-		// `#latt-count` reading the real count is the signal the Stage's own script, and so its key handler, has run
-		// (present-steps.spec.ts, stage-window.spec.ts `openStage`).
-		await expect(stage.locator('#latt-count')).toHaveText(/^2 \/ 3$/);
+		// `data-stage-ready` is the signal the Stage's own script, and so its key handler, has run: it is the script's last
+		// act (lib/core/frame-agents.mjs, the stage-fit agent; stage-window.spec.ts `openStage`). The Stage has no counter
+		// any more (#3849: the slide alone, edge to edge), so `#latt-count` no longer exists to read.
+		await expect(stage.locator('#latt-film .lattice')).not.toBeEmpty();
+		await expect(stage.locator('html')).toHaveAttribute('data-stage-ready', '');
 		// Three keys in one task on the Stage: each reaches the console as its own message, all before it renders again.
 		await burst(stage, ['ArrowRight', 'ArrowRight', 'ArrowRight']);
 		await expect.poll(() => builtPaint(host), { message: 'a Stage press in the burst was lost' }).toEqual({ h: BUILT, at: '3', items: 'vvv' });

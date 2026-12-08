@@ -182,6 +182,14 @@ test('the Stage is the slide alone at rest: the rail comes for a beat, and so do
 	await expect(dialog.getByText(`2 / ${total}`, { exact: true })).toBeVisible();
 	await expect.poll(railOpacity).toBe('1');
 	expect(await idle(), 'a console slide change showed the pointer on the projection').toBe(true);
+
+	// …and a KEY at this machine, a presentation clicker's press, turns the slide and shows the rail, never the
+	// pointer (owner, 2026-12-08: "Keys change slides only").
+	await expect.poll(railOpacity, { timeout: 15_000 }).toBe('0');
+	await stage.keyboard.press('ArrowRight');
+	await expect(dialog.getByText(`3 / ${total}`, { exact: true })).toBeVisible();
+	await expect.poll(railOpacity).toBe('1');
+	expect(await idle(), 'a clicker key at the Stage showed the pointer on the projection').toBe(true);
 });
 
 // EDGE TO EDGE AT THREE WIDTHS, AND THE KEY THAT FILLS THE SCREEN.
