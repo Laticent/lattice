@@ -1217,13 +1217,29 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
  * arrowheads). Not a dark-flip hack: --mermaid-line flips with the canvas, so this
  * is identical in both schemes — it's a deliberate "solid terminals" style.
  * (Edge LINE strokes and arrowheads are otherwise baked correctly by the
- * lineColor themeVar via dual-render; only the ER marker FILL needs this.) */
+ * lineColor themeVar via dual-render.)
+ *
+ * ER ends are the exception: they are drawn line notation, not arrowheads. Mermaid's crow's foot is a
+ * closed lens path, so a fill turns three prongs into a solid wedge that reads as an arrowhead, and
+ * Mermaid's own ER sheet sets `.marker { fill: none !important }` for that reason. So ER markers take
+ * the line color on the stroke only, and the "zero" ring knocks the line out with the canvas (`--bg`,
+ * as an edge label does) instead of Mermaid's `fill="white"` attribute, which drew a solid white dot
+ * on a dark slide. The ring rule beats a presentation attribute, so it needs no `!important`. */
 :is(section, figure) .marker,
 :is(section, figure) .marker path,
 :is(section, figure) .arrowMarkerPath,
 :is(section, figure) .arrowheadPath {
-  fill: var(--mermaid-line) !important;
   stroke: var(--mermaid-line) !important;
+}
+:is(section, figure) .marker:not(.er),
+:is(section, figure) .marker:not(.er) path,
+:is(section, figure) .arrowMarkerPath,
+:is(section, figure) .arrowheadPath {
+  fill: var(--mermaid-line) !important;
+}
+:is(section, figure) .marker.er circle {
+  fill: var(--bg);
+  stroke: var(--mermaid-line);
 }
 
 /* ── JOURNEY AXIS + TASK CONNECTORS (canvas-borne structural lines) ──

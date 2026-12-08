@@ -63,7 +63,19 @@ const PINS = {
 	codeServer: { version: '4.141.0', url: 'https://github.com/coder/code-server/releases/download/v4.141.0/code-server-4.141.0-linux-amd64.tar.gz', dir: 'code-server-4.141.0-linux-amd64' },
 	marp: { version: '3.6.1', url: 'https://open-vsx.org/api/marp-team/marp-vscode/3.6.1/file/marp-team.marp-vscode-3.6.1.vsix' },
 };
-const SCRIPT_TAGS = ['mermaid-v11-min.js', 'lattice-dagre-min.js', 'lattice-runtime-min.js'].map((s) => `<script src="${s}"></script>`).join('\n');
+/**
+ * The tags a kit deck ends with, read off the kit's own Sample-Deck.md so they cannot drift from it. Since the theme
+ * stubs (engineering/decisions/2026-11-10-marp-vscode-theme-stubs.md) the palette's rules live in the linked
+ * `lattice-vscode-min.css`, not in the registered theme, so a deck without that `<link>` previews unthemed: every
+ * token empty, every Mermaid fill gray. The script tags alone were appended here until 2026-12-07.
+ */
+export function kitTags(sampleDeck) {
+	const tags = sampleDeck.split('\n').filter((l) => /^<(?:link rel="stylesheet"|script src=)/.test(l.trim()));
+	if (!tags.some((t) => t.includes('<link')) || !tags.some((t) => t.includes('lattice-runtime'))) {
+		throw new Error('the kit Sample-Deck.md no longer ends with the stylesheet link and the runtime script');
+	}
+	return tags.join('\n');
+}
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = (...a) => console.error(`[vscode-probe ${new Date().toISOString().slice(11, 19)}]`, ...a);
@@ -112,7 +124,7 @@ function buildWorkspace(opts, dir) {
 	fs.rmSync(dir, { recursive: true, force: true });
 	fs.cpSync(opts.kit, dir, { recursive: true });
 	let deck = fs.readFileSync(opts.deck, 'utf8');
-	if (!deck.includes('lattice-runtime')) deck = `${deck.trimEnd()}\n\n${SCRIPT_TAGS}\n`;
+	if (!deck.includes('lattice-runtime')) deck = `${deck.trimEnd()}\n\n${kitTags(fs.readFileSync(path.join(opts.kit, 'Sample-Deck.md'), 'utf8'))}\n`;
 	fs.writeFileSync(path.join(dir, 'Probe-Deck.md'), deck);
 	if (opts.runtime) fs.copyFileSync(opts.runtime, path.join(dir, 'lattice-runtime-min.js'));
 	return path.join(dir, 'Probe-Deck.md');
@@ -165,6 +177,7 @@ const runtimeState = async (frame) =>
 		settle: [...document.querySelectorAll('pre[data-lattice-settle]')].map((p) => p.getAttribute('data-lattice-settle')),
 		svgs: document.querySelectorAll('[data-lattice-figure] > svg').length,
 		strips: window.__latticeProbeStrips || 0,
+		themed: !!getComputedStyle(document.querySelector('section') || document.body).getPropertyValue('--accent').trim(),
 	}));
 
 /** Count SVGs the host removes from a drawn figure (`[data-lattice-figure]`), across every later update. */
@@ -211,6 +224,12 @@ async function step(ctx, label) {
 	if (state.settle.filter((x) => x === 'rendered').length < ctx.diagrams) {
 		result.pass = false;
 		result.hollow = `only ${state.settle.length} fence(s) settled by the Lattice runtime; expected ${ctx.diagrams}`;
+	}
+	// The same guard for the palette: a slide whose `--accent` is empty previewed without its theme, so nothing a probe
+	// saw on it is what a reader sees (measured 2026-12-07: every run since the theme stubs, the click probe passing).
+	if (!state.themed) {
+		result.pass = false;
+		result.hollow = [result.hollow, 'the slide has no theme tokens (--accent is empty): the deck previewed unthemed'].filter(Boolean).join('; ');
 	}
 	await ctx.page.screenshot({ path: path.join(ctx.out, `${label}.png`) });
 	log(label, JSON.stringify({ ...result, ...state }));
@@ -371,7 +390,10 @@ async function main() {
 	process.exitCode = pass ? 0 : 1;
 }
 
-main().catch((e) => {
-	console.error(e);
-	process.exitCode = 1;
-});
+// Run only as a command, so a test can import kitTags without launching VS Code.
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+	main().catch((e) => {
+		console.error(e);
+		process.exitCode = 1;
+	});
+}
