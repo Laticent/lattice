@@ -105,8 +105,10 @@ const GRAPHIC_CLASS = /^(?:[\w-]+-)?(?:icon|spark|swatch|svg)$/i;
 /** SVG shape elements: a `fill` on one is a graphic, whatever its class is called. */
 const SHAPE_ELEMENT = /^(?:rect|circle|ellipse|line|polyline|polygon|path|use|image|g)$/i;
 const MAX_DEPTH = 8;
-/** A chart-finish slot a member rule reads and only a finish rule sets: `--finish-text-light-ink`, `--finish-mark-fill`. */
-const FINISH_SLOT = /^finish-/;
+/** A chart-finish text-ink slot a member rule reads and only a finish rule sets: `--finish-text-light-ink`. Only these
+ * are followed to their fallback, because only these are scored in the finish sheet (FINISH_TEXT_INK). Any other
+ * `--finish-*` a member reads stays unresolved, so a finish cannot set it to an unscored ink. */
+const FINISH_SLOT = /^finish-text-[\w-]*-ink$/;
 /** A finish slot that carries a text ink, scored in the finish sheet like `color`. */
 const FINISH_TEXT_INK = /^--finish-text-[\w-]*-ink$/;
 /** A chart finish's scope class, `.chart-finish-<name>`; the names are captured. */
@@ -341,7 +343,7 @@ const isGlobal = (name, aliases, contract) => contract.inks.has(name) || contrac
 function reduce(value, locals, aliases, contract, depth = 0) {
   const v = value.replace(/\s*!important\s*$/i, '').trim();
   if (KEYWORD_INK.test(v)) return { kind: 'keyword' };
-  // `light-dark(var(--finish-…, a), var(--finish-…, b))`: a member's placing rule reading a finish's light and
+  // `light-dark(var(--finish-text-light-ink, a), var(--finish-text-dark-ink, b))`: a member's placing rule reading a finish's light and
   // dark slots (css-architecture §4.1). Without a finish both slots are unset and the fallbacks paint, one per
   // scheme, so the rule reads both. Any other light-dark() stays derived (the header's derived-ink).
   const arms = lightDarkArms(v);
@@ -354,7 +356,7 @@ function reduce(value, locals, aliases, contract, depth = 0) {
   const name = soleVar(v);
   if (!name) return /var\(/.test(v) ? { kind: 'derived', detail: v } : { kind: 'literal', detail: v };
   if (depth > MAX_DEPTH) return { kind: 'local', detail: `--${name} (cycle)` };
-  // A chart-finish slot (`var(--finish-…, fallback)`, css-architecture §4.1): only a finish rule sets it, so
+  // A chart-finish text-ink slot (`var(--finish-text-…-ink, fallback)`, css-architecture §4.1): only a finish rule sets it, so
   // without one the fallback paints. The row is scored on the fallback; the finish rules that set the slot
   // annotate it (finishOverrides), and the slot's own value is scored in the finish sheet.
   const fallbackOf = varFallback(v);

@@ -144,6 +144,12 @@ describe('seam gate: the ratchet over every stylesheet', () => {
     // A slot the mark does not read, or a non-ink slot, names no setter.
     assert.equal(mark('.journey-actor-dot { color: var(--on-cat-edge); /* seam: ground cat-{n}-edge */ }')[0].finish, undefined);
     assert.equal(mark(dotCss, finish.replaceAll('-ink:', '-fill:'))[0].finish, undefined);
+    // Only a text-ink slot is read through to its fallback, because only it is scored in the finish sheet. Any other
+    // `--finish-*` stays unresolved, so a finish cannot set it to an ink nothing scores (checker, #3943).
+    const loose = 'section.chart-finish-tone { --finish-ink: #fff; --finish-border: red; }';
+    for (const slot of ['--finish-ink', '--finish-border', '--finish-mark-fill']) {
+      assert.equal(both(`.x { color: var(${slot}, var(--text-body)); }`, loose)[0].cls, 'unpromised-ink', slot);
+    }
   });
 
   test('a finish rule with no condition at all overrides the row in every browser: the row is finish-overridden, never a violation', () => {
