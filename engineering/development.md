@@ -596,7 +596,11 @@ nothing.
   the longest one measured; re-blessing the weights gives each its own limit. Not covered: the three heaviest files
   (`check-ownership` 1,316 s, `prose-binding` 850 s, `lint-core` 831 s) have limits near or past the whole step, so
   only the silence check, or the cap, stops a hang in them. A file that legitimately grows past its limit fails the
-  same way; the message says to suspect a stale weight and re-bless. Re-bless the weights the same way. Each leg pays
+  same way; the message says to suspect a stale weight and re-bless. Re-bless the weights the same way. Only the files `node --test` itself runs are
+  judged: its direct children whose last argument is a file of the shard's plan, never a subprocess a test spawns.
+  An age `ps` cannot read, or one older than the runner, counts as unknown and is never a kill: Ubuntu 24.04's
+  procps-ng 4.0.4 wraps the age of a process born mid-scan to `441077234-00:18:40` (run 48079610029, which killed a
+  leg over this file's own fixture). Each leg pays
   the ~3.3 min of install, build and `build:check:all` again: about 3.3 more runner-minutes a run, for
   legs that finish in about 9 min.
 - **`integration`** — code changes only, `needs: changes` (it runs beside

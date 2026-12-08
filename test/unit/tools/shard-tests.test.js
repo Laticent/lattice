@@ -1,11 +1,12 @@
 /**
- * Unit: tools/shard-tests.js deals test files into time-balanced shards.
- * Pure over (files, weights, n), so no test here runs `node --test` or reads the repo's weights.
+ * Unit: tools/shard-tests.js deals test files into time-balanced shards, and its watchdog stops a hung leg.
+ * The plan and the watchdog's judgment are pure; the CLI tests run the tool on fixtures in a temp directory, never on
+ * the repo's own tests or weights.
  */
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { plan, parseShard, expand } = require('../../../tools/shard-tests.js');
+const { plan, parseShard, expand, etimeSeconds, processTree, overLimit } = require('../../../tools/shard-tests.js');
 
 const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
 const weights = { a: 100, b: 60, c: 50, d: 40, e: 10, f: 10, g: 5 };
@@ -293,6 +294,26 @@ describe('shard-tests CLI guards', () => {
     });
   });
 
+  // Run 48079610029 killed unit shard 3/4 with no test failing: this file's own fixture, `node tools/shard-tests.js …
+  // x.test.js`, a grandchild of the runner, was judged a test file. A test's subprocess is not a test file: only the
+  // runner's direct children running a planned file are. The inner process outlives its would-be 1 s limit by 2 s, the
+  // window in which a watchdog that judged grandchildren fired.
+  it('--file-timeout never judges a test\'s own *.test.js subprocess as a test file', () => {
+    withDir((dir) => {
+      fs.writeFileSync(path.join(dir, 'outer.test.js'), "const { spawnSync } = require('node:child_process');\n"
+        + "require('node:test')('spawns a nested *.test.js', () => {\n"
+        + "  const r = spawnSync(process.execPath, ['-e', 'setTimeout(() => {}, 3000)', 'inner.test.js']);\n"
+        + "  if (r.status !== 0) throw new Error('the nested process was killed: ' + r.signal);\n"
+        + "});\n");
+      fs.writeFileSync(path.join(dir, 'w.json'), JSON.stringify({ 'outer.test.js': 10 }));
+      const r = spawnSync(process.execPath, [tool, '--weights', 'w.json', '--idle-timeout', '30', '--file-timeout', '6,1,1', 'outer.test.js'],
+        { cwd: dir, encoding: 'utf8', env: cleanEnv(), timeout: 60_000 });
+      assert.doesNotMatch(r.stderr, /past its limit/, 'the nested process was judged a test file');
+      assert.equal(r.status, 0, r.stderr);
+      assert.match(r.stdout, /# pass 1/);
+    });
+  });
+
   it('--idle-timeout lets a leg that keeps printing run to its own result', () => {
     withDir((dir) => {
       const r = spawnSync(process.execPath, [tool, '--weights', 'w.json', '--idle-timeout', '30', 'x.test.js'],
@@ -301,5 +322,46 @@ describe('shard-tests CLI guards', () => {
       assert.match(r.stdout, /# pass 1/, 'the test output passes through unchanged');
       assert.doesNotMatch(r.stderr, /no test output/);
     });
+  });
+});
+
+describe('shard-tests watchdog: what counts as a test file past its limit', () => {
+  const limitOf = () => 180;
+  const node = '/usr/bin/node';
+
+  it('reads every `[[dd-]hh:]mm:ss` etime, and anything else as unknown (NaN)', () => {
+    assert.equal(etimeSeconds('00:07'), 7);
+    assert.equal(etimeSeconds('05:00'), 300);
+    assert.equal(etimeSeconds('01:02:03'), 3723);
+    assert.equal(etimeSeconds('2-01:02:03'), 2 * 86400 + 3723);
+    for (const odd of ['', '-', '?', '12', '1:2:3:4', 'a:b', '1-', '-00:07', '00:07x']) {
+      assert.ok(Number.isNaN(etimeSeconds(odd)), `"${odd}" read as ${etimeSeconds(odd)}`);
+    }
+  });
+
+  // procps-ng 4.0.4 computes a process's age as `boot_tics - start_time` in unsigned 64-bit, so a process born after
+  // `ps` read the clock wraps to this row: a well-formed etime of 38109073018720 s (run 48079610029). No process under
+  // the runner can be older than the runner, so the age is unknown, and an unknown age is never a kill.
+  it('takes an age older than the runner itself, or an unreadable one, as unknown, and never as past the limit', () => {
+    const ps = [
+      '100 1 00:30 node --test a.test.js b.test.js',
+      `101 100 441077234-00:18:40 ${node} a.test.js`,
+      `102 100 ? ${node} b.test.js`,
+    ].join('\n');
+    const rows = processTree(ps, 100, 31);
+    assert.deepEqual(rows.map((p) => p.pid), [101, 102]);
+    assert.ok(rows.every((p) => Number.isNaN(p.secs)), JSON.stringify(rows));
+    assert.deepEqual(overLimit(rows, 100, ['a.test.js', 'b.test.js'], limitOf), []);
+  });
+
+  it('judges only the runner\'s direct children running a planned file, and still catches one past its limit', () => {
+    const ps = [
+      `101 100 03:01 ${node} a.test.js`, // planned, direct, past 180 s
+      `102 100 02:00 ${node} b.test.js`, // planned, direct, inside its limit
+      `103 102 03:30 ${node} /repo/tools/shard-tests.js --weights w.json x.test.js`, // a test's own subprocess
+      `104 100 03:30 ${node} helper.test.js`, // direct, but not a file of this shard
+    ].join('\n');
+    const over = overLimit(processTree(ps, 100, 600), 100, ['a.test.js', 'b.test.js'], limitOf);
+    assert.deepEqual(over.map((p) => p.pid), [101]);
   });
 });

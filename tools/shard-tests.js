@@ -28,6 +28,7 @@
 
 const fs = require('node:fs');
 const os = require('node:os');
+const path = require('node:path');
 const { spawn, spawnSync } = require('node:child_process');
 
 /**
@@ -140,29 +141,65 @@ function main(argv) {
   if (!mine.files.length) { console.log('[shard-tests] nothing to run in this shard'); return 0; }
   if (opt.list) { for (const f of mine.files) console.log(f); return 0; }
   const args = ['--test', ...(opt.reporter ? [`--test-reporter=${opt.reporter}`] : []), ...mine.files];
-  if (opt.idle > 0) return runWatched(args, opt.idle, opt.fileLimit && fileLimitFor(opt.fileLimit, weights));
+  if (opt.idle > 0) return runWatched(args, opt.idle, opt.fileLimit && fileLimitFor(opt.fileLimit, weights), mine.files);
   const r = spawnSync(process.execPath, args, { stdio: 'inherit' });
   return r.status ?? 1;
 }
 
-/** `ps`'s elapsed time, `[[dd-]hh:]mm:ss`, as seconds (the `etime` keyword, which Linux and macOS both have). */
+/**
+ * `ps`'s elapsed time, `[[dd-]hh:]mm:ss` (the `etime` keyword, which Linux and macOS both have), as seconds, or NaN for
+ * anything else: an age it cannot read is never a reason to kill.
+ */
 function etimeSeconds(t) {
-  const [days, rest] = t.includes('-') ? t.split('-') : ['0', t];
-  return rest.split(':').map(Number).reduce((acc, n) => acc * 60 + n, 0) + Number(days) * 86400;
+  const m = /^(?:(\d+)-)?(?:(\d+):)?(\d+):(\d+)$/.exec(String(t).trim());
+  if (!m) return Number.NaN;
+  const [, dd = 0, hh = 0, mm, ss] = m;
+  return Number(dd) * 86400 + Number(hh) * 3600 + Number(mm) * 60 + Number(ss);
 }
 
 /**
  * Every live process under `root`, with seconds alive and command line, read from `ps`. `node --test` runs each file
  * in a child whose command line names the file, so this names the test file that is still running.
+ *
+ * `maxSecs` is how long `root` has been alive. No process under it can be older, so a larger age is a `ps` misreading
+ * and comes back as NaN. procps-ng 4.0.4 (Ubuntu 24.04) reads the clock once, then computes each process's age as
+ * `boot_tics - start_time` in unsigned 64-bit (`library/pids.c`): a process born during the scan wraps to ~2^64 ticks,
+ * 2^64 / 100 Hz = 184467440737095520 s, which `pr_etime` prints with its days truncated to 32 bits as
+ * `441077234-00:18:40` (38109073018720 s, run 48079610029), a well-formed etime that no parser can refuse.
  */
-function descendants(root) {
-  const r = spawnSync('ps', ['-A', '-o', 'pid=,ppid=,etime=,args='], { encoding: 'utf8' });
-  const rows = (r.stdout || '').split('\n').map((l) => l.trim().match(/^(\d+)\s+(\d+)\s+(\S+)\s+(.*)$/)).filter(Boolean)
-    .map(([, pid, ppid, etime, args]) => ({ pid: Number(pid), ppid: Number(ppid), secs: etimeSeconds(etime), args }));
+function descendants(root, maxSecs = Number.POSITIVE_INFINITY) {
+  return processTree(spawnSync('ps', ['-A', '-o', 'pid=,ppid=,etime=,args='], { encoding: 'utf8' }).stdout, root, maxSecs);
+}
+
+/** `descendants`, pure: the rows of `ps -o pid=,ppid=,etime=,args=` output `text` under `root`. */
+function processTree(text, root, maxSecs = Number.POSITIVE_INFINITY) {
+  const rows = (text || '').split('\n').map((l) => l.trim().match(/^(\d+)\s+(\d+)\s+(\S+)\s+(.*)$/)).filter(Boolean)
+    .map(([, pid, ppid, etime, args]) => {
+      const secs = etimeSeconds(etime);
+      return { pid: Number(pid), ppid: Number(ppid), secs: secs <= maxSecs ? secs : Number.NaN, args };
+    });
   const out = [];
   const walk = (pid) => { for (const row of rows.filter((x) => x.ppid === pid)) { out.push(row); walk(row.pid); } };
   walk(root);
   return out;
+}
+
+/** A process's last argument: `node --test` starts each file as `node … <file>`, the file last, as it was given. */
+const lastArg = (p) => p.args.split(/\s+/).pop();
+
+/**
+ * The test files `node --test` (pid `root`) is running, from `rows` (`descendants(root)`): its DIRECT children whose
+ * last argument is a file of this shard's plan. A process a test spawns is a grandchild, so a fixture that runs
+ * `node tool.js x.test.js` is never judged as a test file (run 48079610029 killed a leg for exactly that).
+ */
+function testFilesOf(rows, root, files) {
+  const planned = new Set(files.map((f) => path.resolve(f)));
+  return rows.filter((p) => p.ppid === root && planned.has(path.resolve(lastArg(p))));
+}
+
+/** The test files in `rows` past their own limit. An unknown age (NaN) is never past it. */
+function overLimit(rows, root, files, limitOf) {
+  return testFilesOf(rows, root, files).filter((p) => p.secs > limitOf(lastArg(p)));
 }
 
 /** `F,FLOOR,UNWEIGHTED`, three positive numbers, as `{ factor, floor, unweighted }`. */
@@ -196,12 +233,16 @@ function fileLimitFor({ factor, floor, unweighted }, weights) {
  * names the test files still running and how long each has run, kills the runner's whole process group and exits 1. Output passes
  * through `process.stdout`/`process.stderr`, which queue a write a full pipe refuses and never drop it.
  */
-function runWatched(args, idleS, limitOf = null) {
+function runWatched(args, idleS, limitOf = null, files = []) {
   return new Promise((resolve) => {
     // Its own process group, so the kill reaches every file and helper under it on Linux and macOS alike. Being
     // detached, it no longer gets the terminal's Ctrl-C or hangup, so those are passed on below. (No FORCE_COLOR to
     // keep a local run's colors: it would reach every test file and every node child they spawn.)
     const child = spawn(process.execPath, args, { stdio: ['inherit', 'pipe', 'pipe'], detached: true });
+    // The runner's age in whole seconds, plus one for `ps` and this clock rounding apart: the oldest any process under
+    // it can be. A monotonic clock, so a wall-clock step back never shrinks the bound below the files' real ages.
+    const born = performance.now();
+    const scan = () => descendants(child.pid, Math.ceil((performance.now() - born) / 1000) + 1);
     const killGroup = (signal) => { try { process.kill(-child.pid, signal); } catch { /* already gone */ } };
     let relayed = null;
     const relays = ['SIGINT', 'SIGTERM', 'SIGHUP'].map((signal) => {
@@ -234,23 +275,21 @@ function runWatched(args, idleS, limitOf = null) {
       const limit = idleS * 1000;
       const blocked = waitingSince && Date.now() - waitingSince >= limit;
       const quiet = !closed && Date.now() - last >= limit;
-      // A test file's process runs `node … <file>`, the file last, as `node --test` was given it.
-      const testFile = (p) => p.args.split(/\s+/).pop();
-      const scan = limitOf && !closed ? descendants(child.pid) : null;
-      const over = scan ? scan.filter((p) => /\.test\.[cm]?[jt]s$/.test(testFile(p)) && p.secs > limitOf(testFile(p))) : [];
+      const rows = limitOf && !closed ? scan() : null;
+      const over = rows ? overLimit(rows, child.pid, files, limitOf) : [];
       if (!blocked && !quiet && !over.length) return;
       clearInterval(timer);
       verdict = 1;
-      const live = scan || descendants(child.pid);
-      const files = live.filter((p) => /\.test\.[cm]?[jt]s\b/.test(p.args));
+      const live = rows || scan();
+      const running = testFilesOf(live, child.pid, files);
       const lines = [
         blocked
           ? `[shard-tests] the test output could not be delivered for ${idleS} s: whoever reads this process stopped reading.`
           : over.length
-            ? over.map((p) => `[shard-tests] ${testFile(p)} has run ${p.secs} s, past its limit of ${Math.round(limitOf(testFile(p)))} s, so it is hung (or its recorded weight is stale: if it now does more work, re-bless the weights).`).join('\n')
+            ? over.map((p) => `[shard-tests] ${lastArg(p)} has run ${p.secs} s, past its limit of ${Math.round(limitOf(lastArg(p)))} s, so it is hung (or its recorded weight is stale: if it now does more work, re-bless the weights).`).join('\n')
             : `[shard-tests] no test output for ${idleS} s, so a test file is hung.`,
         live.length ? 'Still running:' : 'No process is left under the test runner.',
-        ...(files.length ? files : live).map((p) => `  pid ${p.pid}, ${p.secs} s: ${p.args}`),
+        ...(running.length ? running : live).map((p) => `  pid ${p.pid}, ${Number.isNaN(p.secs) ? '?' : p.secs} s: ${p.args}`),
       ];
       process.stderr.write(`\n${lines.join('\n')}\n`);
       killGroup('SIGKILL');
@@ -283,4 +322,4 @@ if (require.main === module) {
   Promise.resolve(result).then((code) => { process.exitCode = code; });
 }
 
-module.exports = { plan, parseShard, expand };
+module.exports = { plan, parseShard, expand, etimeSeconds, processTree, overLimit };
