@@ -63,7 +63,7 @@ skill. The others are authorable end-to-end from the file.
 | [`red-team-deck`](./red-team-deck.md) | Use when a deck is about to meet its audience: attack its argument as the toughest person in the room would, then invert it (how does this deck fail?), and strengthen the slides that do not hold. | 1.5k |
 | [`restyle-deck`](./restyle-deck.md) | Use when changing how a deck looks without changing what it says: theme, color mode, preset, finish, mode, registers, per-slide modifiers, or a better-fitting layout. | 3.3k |
 | [`review-slides`](./review-slides.md) | Use when checking how a deck actually looks: render every slide to an image, open each one, score it against the boardroom bar in light and dark, fix what falls short and look again. | 1.4k |
-| [`studio`](./studio.md) | Use when working in Lattice Studio or answering how to: its panels, keyboard verbs, where decks are stored, and what the Studio chat can and cannot do. | 4.9k |
+| [`studio`](./studio.md) | Use when working in Lattice Studio or answering how to: its panels, keyboard verbs, where decks are stored, and what the Studio chat can and cannot do. | 5.0k |
 | [`typography`](./typography.md) | Use when choosing or checking type on a deck or a component: the 12 size roles, a typography: set, venue, measure, and the concepts (hierarchy, tension, contrast) with their numbers. | 1.8k |
 
 <!-- skill-index:end -->

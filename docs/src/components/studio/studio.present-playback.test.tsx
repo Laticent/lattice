@@ -73,7 +73,7 @@ describe('Present — playback (one Play)', () => {
 		expect(warmSpy).not.toHaveBeenCalled();
 
 		// Turning Voice on engages the warm-ahead for the NEXT slide.
-		await user.click(screen.getByRole('button', { name: /^Voice off/ }));
+		await user.click(screen.getByRole('button', { name: /^Narration off/ }));
 		await vi.waitFor(() => expect(warmSpy).toHaveBeenCalled());
 		const [sentences] = warmSpy.mock.calls.at(-1) ?? [];
 		const joined = (sentences ?? []).join(' ');

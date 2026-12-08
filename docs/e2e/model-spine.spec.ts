@@ -346,12 +346,12 @@ test('@webkit-tablet @gecko Present reads in the selected voice and names it', a
 	await setEditorContent(page, '---\ntheme: indaco\n---\n\n# Spine\n\n<!-- @say{The selected voice reads this line.} -->\n\n---\n\n# Two\n');
 	await page.getByRole('button', { name: 'Present', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'Present' });
-	const voice = dialog.getByRole('button', { name: /^Voice (on|off)/ });
+	const voice = dialog.getByRole('button', { name: /^Narration (on|off)/ });
 	if ((await voice.getAttribute('aria-pressed')) !== 'true') await voice.click();
 	await dialog.getByRole('button', { name: 'Play the presentation' }).click();
 	await expect.poll(() => seen.speech.length, { timeout: 30_000 }).toBeGreaterThan(0);
 	expect(seen.speech[0]).toEqual({ model: 'hexgrad/kokoro-82m', voice: 'af_bella' });
-	if ((page.viewportSize()?.width ?? 0) >= 640) await expect(voice).toContainText('Bella · OpenRouter');
+	if ((page.viewportSize()?.width ?? 0) >= 640) await expect(voice).toHaveAttribute('data-voice-status', /Bella · OpenRouter/);
 	await shot(page, `present-voice-${page.viewportSize()?.width}`);
 });
 
@@ -407,7 +407,7 @@ test(`${tags} Present decodes a Gemini clip on a worker and plays it at the decl
 	await setEditorContent(page, '---\ntheme: indaco\n---\n\n# Spine\n\n<!-- @say{The decoded clip reads this line.} -->\n\n---\n\n# Two\n\n<!-- @say{The decoded clip reads this line.} -->\n');
 	await page.getByRole('button', { name: 'Present', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'Present' });
-	const voice = dialog.getByRole('button', { name: /^Voice (on|off)/ });
+	const voice = dialog.getByRole('button', { name: /^Narration (on|off)/ });
 	if ((await voice.getAttribute('aria-pressed')) !== 'true') await voice.click();
 	await dialog.getByRole('button', { name: 'Play the presentation' }).click();
 	const played = () => page.evaluate(() => (window as unknown as { __played: number[] }).__played);
@@ -503,7 +503,7 @@ test('@webkit-tablet @gecko a voice model Gemini retired turns read-aloud off an
 	await setEditorContent(page, '---\ntheme: indaco\n---\n\n# Spine\n\n<!-- @say{First line. Second line. Third line.} -->\n\n---\n\n# Two\n');
 	await page.getByRole('button', { name: 'Present', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'Present' });
-	const voice = dialog.getByRole('button', { name: /^Voice (on|off)/ });
+	const voice = dialog.getByRole('button', { name: /^Narration (on|off)/ });
 	if ((await voice.getAttribute('aria-pressed')) !== 'true') await voice.click();
 	await dialog.getByRole('button', { name: 'Play the presentation' }).click();
 	await expectNotice(page, 'Gemini retired your voice model, so read-aloud is off.', { timeout: 30_000 });
@@ -551,7 +551,7 @@ async function playFirstRead(page: Page, context: BrowserContext, { holdSpeechCa
 	await setEditorContent(page, '---\ntheme: indaco\n---\n\n# Spine\n\n<!-- @say{The on-device voice reads this line.} -->\n\n---\n\n# Two\n');
 	await page.getByRole('button', { name: 'Present', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'Present' });
-	const voice = dialog.getByRole('button', { name: /^Voice (on|off)/ });
+	const voice = dialog.getByRole('button', { name: /^Narration (on|off)/ });
 	if ((await voice.getAttribute('aria-pressed')) !== 'true') await voice.click();
 	// The page itself ends the "download" the moment the pill shows its progress, and records every label the pill
 	// shows with its time since Play (page time, so a paused clock reads 0: a record, never an assertion).
@@ -564,8 +564,9 @@ async function playFirstRead(page: Page, context: BrowserContext, { holdSpeechCa
 		}, true);
 		let released = false;
 		const note = () => {
-			const pill = [...document.querySelectorAll('button')].find((b) => /^Voice (on|off)/.test(b.getAttribute('aria-label') ?? ''));
-			const label = pill?.textContent ?? '';
+			const pill = [...document.querySelectorAll('button')].find((b) => /^Narration (on|off)/.test(b.getAttribute('aria-label') ?? ''));
+			// The button's NAME is fixed ("Narration"); its status rides in `data-voice-status`, the text this record pins.
+			const label = pill?.getAttribute('data-voice-status') ?? '';
 			if (w.__pill[w.__pill.length - 1]?.label !== label) w.__pill.push({ label, ms: w.__playAt ? Math.round(performance.now() - w.__playAt) : -1 });
 			if (!released && label.includes('Loading voice… 42%')) {
 				released = true;

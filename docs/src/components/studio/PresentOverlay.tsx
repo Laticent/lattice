@@ -6,6 +6,7 @@ import DeckPreview from '@/components/DeckPreview';
 import { slidesStep } from '@/components/studio/export-options';
 import { bindPresentMedia, setPresentPlaybackState } from '@/components/studio/present/present-media';
 import { buildPlanFromMetas, metasFromSource } from '@/components/studio/present/rehearsal.js';
+import { SMOKE_CSS } from '@/components/studio/present/smoke.js';
 import { STAGE_CHROME_CSS } from '@/components/studio/present/stage-chrome.js';
 import { createStageController } from '@/components/studio/present/stage-window.js';
 import { stepFrom } from '@/components/studio/present/step-from';
@@ -94,6 +95,23 @@ const ROTATE_SETTLE_MAX_MS = 1200;
 // A toggle that is ON reads as a SOLID accent pill, an OFF one as an outline. The old on-state, a tinted
 // outline, sat too close to off: in the dark theme CC, Voice and Rail on looked like Guide off (owner, 2026-11-20).
 const ON_PILL = 'border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]';
+/**
+ * The voice's load, traced around the Voice button (owner, 2026-12-06: a ring, no tooltip, no counter). The track is
+ * the button's own outline; the arc grows clockwise from the top-left as the model downloads, and with no progress
+ * reported yet it is the faint track alone. Drawn as SVG (HARD RULE #29); `pathLength` makes the dash a percentage
+ * whatever the pill's width, and a `rx` larger than half the height clamps to the pill's round ends.
+ */
+function VoiceLoadRing({ progress }: { progress: number | null }) {
+	const pct = Math.max(0, Math.min(100, Math.round((progress ?? 0) * 100)));
+	return (
+		// OUTSIDE the button, 3px clear of its edge: drawn on the edge, an accent arc vanished into an accent-filled (on)
+		// button. The track is the hairline the arc fills.
+		<svg aria-hidden="true" data-voice-ring={pct} className="pointer-events-none absolute -inset-[5px] h-[calc(100%+10px)] w-[calc(100%+10px)] overflow-visible">
+			<rect x="1" y="1" rx="999" pathLength={100} className="fill-none stroke-[var(--border)]" style={{ width: 'calc(100% - 2px)', height: 'calc(100% - 2px)' }} strokeWidth={1.5} />
+			<rect x="1" y="1" rx="999" pathLength={100} strokeDasharray={`${pct} 100`} className="fill-none stroke-[var(--accent)] transition-[stroke-dasharray] duration-300 motion-reduce:transition-none" style={{ width: 'calc(100% - 2px)', height: 'calc(100% - 2px)' }} strokeWidth={2} strokeLinecap="round" />
+		</svg>
+	);
+}
 const EMPTY_SENTENCES_N: number[] = [];
 /** Cheap elementwise compare, so an unchanged readiness poll keeps its array identity. */
 function sameFractions(a: number[], b: number[]): boolean {
@@ -355,9 +373,16 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// Studio's own landscape "cinema" signal, `useLandscapePhone`), where docked chrome left the slide a thumbnail; and
 	// Fullscreen on a browser that cannot hand over the screen (iPhone Safari), where hiding our own chrome is the
 	// nearest thing to it there is (`focusMode`).
+	//
+	// And a THIRD: real Fullscreen, on any device (owner, 2026-12-05). A desktop or a tablet that hands over the whole
+	// display gets the same bargain the sideways phone does: the slide fills the screen, edge to edge, and the chrome
+	// floats over it and fades. Docked chrome in fullscreen spent a third of the display on buttons nobody was pressing.
+	// `full` is the document's own fullscreen state (see `watchFullscreen` below), so leaving by Escape, F11 or the
+	// browser's own exit drops immersive with it.
 	const landscapePhone = useLandscapePhone();
 	const [focusMode, setFocusMode] = React.useState(false);
-	const immersive = landscapePhone || focusMode;
+	const [canFull, setCanFull] = React.useState(false);
+	const [full, setFull] = React.useState(false);
 	// TURNING THE PHONE re-lays the deck out in steps: the page resizes a frame before React swaps in the immersive
 	// layout (the slide shows docked and small), and iOS settles the viewport height over its rotation animation (the
 	// slide shows oversized and cut off). Measured in the owner's screen recording, 2026-11-20: three sizes in ~0.5 s.
@@ -405,8 +430,6 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	}, [open]);
 	const focusModeRef = React.useRef(focusMode);
 	focusModeRef.current = focusMode;
-	const immersiveRef = React.useRef(immersive);
-	immersiveRef.current = immersive;
 	// How far the over-the-slide captions rise while the floating dock shows: the part of the dock that overlaps the
 	// slide, measured, so they sit just above it and come back down when it fades.
 	const dockRef = React.useRef<HTMLDivElement>(null);
@@ -851,6 +874,14 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// on: a click aimed at it could start on one layout and end on the other, and the browser fired none (the gecko flake
 	// in present-steps.spec.ts, #3439). A layout change answers the input that caused it, or it does not happen.
 	const stageOn = !!stageHost || stageRewriting || stageWanted;
+	// Fullscreen turns on immersive only while no Stage is open. With a Stage the console is the PRESENTER's view
+	// (notes, next slide, clock), laid out docked beside the slide; the room's full-screen picture is the Stage.
+	const immersive = landscapePhone || focusMode || (full && !stageOn);
+	// The tip's wording follows the hand: a mouse moves to summon the controls, a finger taps. One line either way; the
+	// long two-verb sentence wrapped to two lines on a phone (owner's iPhone, 2026-12-06).
+	const coarsePointer = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
+	const immersiveRef = React.useRef(immersive);
+	immersiveRef.current = immersive;
 	// A STALLED STAGE GIVES THE CAPTIONS AND THE RAIL BACK. The dock lets go of them on the press and the Stage takes them
 	// on `ready`; a Stage whose deck has not said `ready` in time (`onStuck`), or loaded without its player (`onLost`
 	// 'unloaded'), may still come up, so its window stays open (the room keeps whatever it shows), and the console shows
@@ -2382,7 +2413,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// dock (or focus within it) PINS it open so it can't fold while you're aiming a click.
 	const pinnedRef = React.useRef(false);
 	const hideTimer = React.useRef<number | null>(null);
-	const gestureRef = React.useRef<{ t: number; shown: boolean } | null>(null);
+	const gestureRef = React.useRef<{ t: number; shown: boolean; mouse: boolean } | null>(null);
 	const revealedRef = React.useRef(revealed);
 	revealedRef.current = revealed;
 	const wake = React.useCallback(() => {
@@ -2401,6 +2432,20 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			if (hideTimer.current) window.clearTimeout(hideTimer.current);
 		};
 	}, [open, wake]);
+	// IMMERSIVE ON A MOUSE: any movement, anywhere on the screen, brings the chrome back. The backdrop's own
+	// `onPointerMove` sees moves over the slide (the row and card are pointer-events-none), but not over the floating
+	// chrome, the chart-detail layer or the notes, so the window listens instead. Touch keeps its tap rule
+	// (`tapClick`), so only a mouse or a pen move counts. Entering immersive also shows the chrome once, so the reader
+	// sees where the controls went before they fade.
+	React.useEffect(() => {
+		if (!open || !immersive) return;
+		wake();
+		const onMove = (e: PointerEvent) => {
+			if (e.pointerType !== 'touch') wake();
+		};
+		window.addEventListener('pointermove', onMove, { passive: true });
+		return () => window.removeEventListener('pointermove', onMove);
+	}, [open, immersive, wake]);
 
 
 	// Swipe (touch) + wheel (mouse or trackpad) navigation, alongside the keyboard. Both
@@ -2450,7 +2495,14 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			target: () => cardRef.current?.querySelector<HTMLElement>('[aria-label="Presented slide"]') ?? null,
 			onNav: (action) => { if (action === 'next') navRef.current.goNext(); else if (action === 'prev') navRef.current.goPrev(); },
 			onZoom: paintZoomBadge,
-			onInput: () => navRef.current.wake(),
+			// A wheel flick in immersive turns the deck without bringing the chrome back, like a key (above); a touch
+			// still wakes it, because the tap rule reads the chrome's state at the gesture's start. The kind is read off
+			// `window.event` here rather than passed by the controller: preview-zoom ships in the Studio's eager bundle,
+			// which is over its size budget, and this file is not.
+			onInput: () => {
+				if (immersiveRef.current && window.event?.type === 'wheel') return;
+				navRef.current.wake();
+			},
 			// The overview owns navigation by tap while it is open, and zooming the
 			// slide behind it would be invisible anyway.
 			inert: () => navRef.current.overviewOpen,
@@ -2484,8 +2536,6 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// fullscreen with Escape, F11, the traffic lights, or iPad Safari's own exit
 	// chip, none of which pass through our button, so a boolean we set ourselves
 	// would go stale on the first one of those.
-	const [canFull, setCanFull] = React.useState(false);
-	const [full, setFull] = React.useState(false);
 	React.useEffect(() => {
 		setCanFull(fullscreenSupported());
 		return watchFullscreen(setFull);
@@ -2595,7 +2645,10 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 				e.preventDefault();
 				return;
 			}
-			wake();
+			// A key that only turns the deck leaves immersive chrome away, so a clicker or an arrow advances a
+			// full-screen slide without flashing the controls over it for the room. Any other key (Tab, Escape, a
+			// letter) still brings them back.
+			if (!(immersiveRef.current && keyAction(e.key, PRESENT_KEYMAP))) wake();
 			// In the overview, Escape just closes the sorter (not all of Present), and
 			// the deck keys are inert (the grid owns navigation by click).
 			if (overviewOpen) {
@@ -2736,15 +2789,20 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// The FIRST start of ONE touch is kept (a tap sends pointerdown AND touchstart, a few ms apart), and the state is read
 	// from a ref. Only that pair is merged: a swipe or a pinch sends no click, so its start would otherwise stand for a
 	// whole TAP_WINDOW_MS and a real tap right after it would read the swipe's state (#3333's maker-checker, F4).
-	const gestureStart = () => {
+	// A MOUSE CLICK IS NOT A TAP. With a mouse the chrome is summoned by moving it (`onPointerMove={wake}`), the way a
+	// video player works in fullscreen, so a click that also toggled it would hide the controls the move had just shown.
+	// Only a pointer-down that says `mouse` opts out; a touch, a pen, or a tap that sends no pointer events at all (WebKit)
+	// keeps the tap rule.
+	const gestureStart = (e: React.PointerEvent | React.TouchEvent) => {
 		const now = performance.now();
 		if (gestureRef.current && now - gestureRef.current.t < SAME_TOUCH_MS) return;
-		gestureRef.current = { t: now, shown: revealedRef.current };
+		gestureRef.current = { t: now, shown: revealedRef.current, mouse: 'pointerType' in e && e.pointerType === 'mouse' };
 	};
 	const tapClick = (e: React.MouseEvent) => {
 		const g = gestureRef.current;
 		gestureRef.current = null;
 		if (!immersive) return;
+		if (g?.mouse && performance.now() - g.t < TAP_WINDOW_MS) return;
 		if ((e.target as Element).closest?.('button, a, input, [role="menu"], [role="dialog"] [role="dialog"]')) return;
 		const shown = g && performance.now() - g.t < TAP_WINDOW_MS ? g.shown : revealedRef.current;
 		if (shown) {
@@ -2838,6 +2896,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			    a comment explaining why the gate stays quiet was itself enough to make it
 			    fire. These gates are text matchers over the source; prose is source. */}
 			<style>{STAGE_CHROME_CSS}</style>
+			<style>{SMOKE_CSS}</style>
 			{/* THE PORTALS. Same-origin, so the room's caption crawl and progress rail are the
 			    console's own React subtree rendered into two empty hosts in the Stage document.
 			    They are torn down with the window: `stageHost` goes null on `{stage:'closed'}`,
@@ -2855,7 +2914,8 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 				// The real pointer hides ONLY here and on the slide card — never on the dock, so
 				// Pause is always findable. It returns on the first `pointermove` (the listener
 				// above), before anything else happens.
-				style={consolePointerHidden ? { cursor: 'none' } : undefined}
+				// …and in immersive it hides WITH the chrome, so an idle fullscreen slide carries no arrow over it.
+				style={consolePointerHidden || chromeHidden ? { cursor: 'none' } : undefined}
 				onPointerMove={wake}
 				// IMMERSIVE: a TAP on the slide shows the chrome, and a tap while it shows hides it again (`tapClick`).
 				onPointerDown={gestureStart}
@@ -2871,6 +2931,8 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 				ref={dialogRef}
 				role="dialog"
 				aria-modal="true"
+				// The smoked-glass material's hook (present/smoke.js): every floating control wears it while immersive.
+				data-immersive={immersive ? '' : undefined}
 				aria-label="Present"
 				// The between-slide BEAT, as observable state. Present's transport deliberately
 				// reads `Pause` throughout a hold (making Pause unreachable for the length of every
@@ -2902,7 +2964,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 				className={cn('pointer-events-auto flex w-full items-center gap-2', immersive ? 'absolute inset-x-0 top-0 z-10 bg-[linear-gradient(to_bottom,color-mix(in_srgb,var(--bg)_88%,transparent),transparent)] pb-6 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.5rem,env(safe-area-inset-top))]' : 'px-3 py-3 sm:px-5 sm:py-3.5', fadeCls)}
 				data-present-chrome="top"
 			>
-				<button type="button" onClick={onClose} className="shrink-0 rounded-md p-1.5 text-muted-foreground hover:text-foreground" aria-label="Exit present"><X className="size-5" /></button>
+				<button type="button" onClick={onClose} className="grid shrink-0 place-items-center rounded-md p-1.5 text-muted-foreground hover:text-foreground" aria-label="Exit present"><X className="size-5" /></button>
 				{/* Live (§7.2): who leads this showing, and the way back to them. */}
 				{live?.presentingToAll && (
 					<span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--accent)] bg-[var(--accent-soft)] px-2.5 py-1 text-[12px] font-semibold" data-live-presenting>
@@ -2920,11 +2982,6 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 						{followable ? `Following ${follow.by}` : `${follow.by} is on a view this deck can't show`}
 					</span>
 				))}
-				{/* Lens switch — the shared LensPicker (same widget as the editor's preview
-				    header), centered. Was a horizontally-scrolling chip row that clipped. */}
-				<div className="flex min-w-0 flex-1 justify-center">
-					<LensPicker value={lens} onChange={pickLens} count={count} total={slides.length} align="center" lenses={lensEntries} menuClassName="bg-card shadow-xl" />
-				</div>
 				{/* Only surfaced while zoomed — the way back to fit for a presenter who
 				    pinched to make a point and now needs the whole slide again. A pinch-in
 				    also returns to fit; this is the one-tap version, and the only route on a
@@ -2932,25 +2989,11 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 				{zoomed && (
 					<Tip label="Reset zoom to fit"><button ref={zoomBadgeRef} type="button" onClick={() => zoomRef.current?.reset()} aria-label={`Reset zoom to fit — currently ${Math.round(zoomScaleRef.current * 100)}%`} className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--accent)] bg-[var(--accent-soft)] px-2.5 py-1.5 text-[12px] font-semibold text-[var(--accent)] sm:text-[13px]"><Minimize2 className="size-4" />{`${Math.round(zoomScaleRef.current * 100)}%`}</button></Tip>
 				)}
-				<DropdownMenu>
-					<Tip label="Venue — the room size, for this showing only">
-						<DropdownMenuTrigger asChild>
-							<button type="button" aria-label={`Venue: ${venueOption(shownVenue ?? defaultVenue(venueFamily), venueFamily)?.label ?? 'Default'}`} className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[12px] font-semibold sm:text-[13px]', venuePick !== undefined && venuePick !== authoredVenue ? ON_PILL : 'border-border text-muted-foreground hover:text-foreground')}><Users className="size-4" /><span className="hidden md:inline">{venueOption(shownVenue ?? defaultVenue(venueFamily), venueFamily)?.label ?? 'Venue'}</span></button>
-						</DropdownMenuTrigger>
-					</Tip>
-					<DropdownMenuContent align="end" className="w-60 bg-card shadow-xl">
-						<DropdownMenuLabel className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Venue · this showing</DropdownMenuLabel>
-						<DropdownMenuItem onSelect={() => setVenuePick(null)}>Default<span className="ml-2 text-muted-foreground">{venueFamily === 'wide' ? 'designed size' : 'phone'}</span>{shownVenue === null && <Check className="ml-auto size-3.5 text-[var(--accent)]" />}</DropdownMenuItem>
-						{venueOptionsFor(venueFamily).map((v) => (
-							<DropdownMenuItem key={v.value} onSelect={() => setVenuePick(v.value)} className="gap-2">
-								<span className="flex min-w-0 flex-col"><span>{v.label} · {v.scale}x{authoredVenue === v.value ? ' (deck)' : ''}</span><span className="text-[11px] text-muted-foreground">{v.who}</span></span>
-								{shownVenue === v.value && <Check className="ml-auto size-3.5 shrink-0 text-[var(--accent)]" />}
-							</DropdownMenuItem>
-						))}
-					</DropdownMenuContent>
-				</DropdownMenu>
+				{/* THE ORDER IS BY HOW OFTEN A PRESENTER REACHES FOR IT (owner, 2026-12-06). Close sits at the far left,
+				    where every window keeps it. Then what a talk uses: Slides (jump), Fullscreen, Stage. Then, past the
+				    divider, what is set once before a talk: Rehearse, the Venue and the Lens. The markup is in this order,
+				    not a CSS `order`, so the keyboard meets the controls in the order the eye does. */}
 				<Tip label="All slides (G) — jump anywhere"><button type="button" onClick={() => setOverviewOpen((v) => !v)} aria-pressed={overviewOpen} aria-label="Slides" className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[12px] font-semibold sm:text-[13px]', overviewOpen ? ON_PILL : 'border-border text-muted-foreground hover:text-foreground')}><Grid2x2 className="size-4" /><span className="hidden md:inline">Slides</span></button></Tip>
-				<button type="button" onClick={toggleRehearse} aria-pressed={rehearse} className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[12px] font-semibold sm:text-[13px]', rehearse ? ON_PILL : 'border-border text-muted-foreground hover:text-foreground')}><Timer className="size-4" /><span className="hidden md:inline">Rehearse</span></button>
 				{/* ONE LADDER FOR THE WHOLE CLUSTER. Slides · Rehearse · Fullscreen · Stage
 				    are all the same pill and all show their label at the SAME breakpoint,
 				    collapsing to bare icons together below it. They used to disagree three ways —
@@ -2993,6 +3036,30 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 						    different control, and it is jarring mid-delivery. One rule, applied to every
 						    toggle on this bar. */}
 						<span className="hidden md:inline">Stage</span></button></Tip>
+				<span aria-hidden="true" data-smoke="sep" className="mx-1 h-5 w-px shrink-0 flex-1 bg-transparent" />
+				<button type="button" onClick={toggleRehearse} aria-pressed={rehearse} className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[12px] font-semibold sm:text-[13px]', rehearse ? ON_PILL : 'border-border text-muted-foreground hover:text-foreground')}><Timer className="size-4" /><span className="hidden md:inline">Rehearse</span></button>
+				<DropdownMenu>
+					<Tip label="Venue — the room size, for this showing only">
+						<DropdownMenuTrigger asChild>
+							<button type="button" aria-label={`Venue: ${venueOption(shownVenue ?? defaultVenue(venueFamily), venueFamily)?.label ?? 'Default'}`} className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[12px] font-semibold sm:text-[13px]', venuePick !== undefined && venuePick !== authoredVenue ? ON_PILL : 'border-border text-muted-foreground hover:text-foreground')}><Users className="size-4" /><span className="hidden md:inline">{venueOption(shownVenue ?? defaultVenue(venueFamily), venueFamily)?.label ?? 'Venue'}</span></button>
+						</DropdownMenuTrigger>
+					</Tip>
+					<DropdownMenuContent align="end" className="w-60 bg-card shadow-xl">
+						<DropdownMenuLabel className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Venue · this showing</DropdownMenuLabel>
+						<DropdownMenuItem onSelect={() => setVenuePick(null)}>Default<span className="ml-2 text-muted-foreground">{venueFamily === 'wide' ? 'designed size' : 'phone'}</span>{shownVenue === null && <Check className="ml-auto size-3.5 text-[var(--accent)]" />}</DropdownMenuItem>
+						{venueOptionsFor(venueFamily).map((v) => (
+							<DropdownMenuItem key={v.value} onSelect={() => setVenuePick(v.value)} className="gap-2">
+								<span className="flex min-w-0 flex-col"><span>{v.label} · {v.scale}x{authoredVenue === v.value ? ' (deck)' : ''}</span><span className="text-[11px] text-muted-foreground">{v.who}</span></span>
+								{shownVenue === v.value && <Check className="ml-auto size-3.5 shrink-0 text-[var(--accent)]" />}
+							</DropdownMenuItem>
+						))}
+					</DropdownMenuContent>
+				</DropdownMenu>
+				{/* Lens switch — the shared LensPicker (same widget as the editor's preview
+				    header), centered. Was a horizontally-scrolling chip row that clipped. */}
+				<div data-smoke="lens" className="flex min-w-0 justify-center">
+					<LensPicker value={lens} onChange={pickLens} count={count} total={slides.length} align="center" lenses={lensEntries} menuClassName="bg-card shadow-xl" />
+				</div>
 			</div>
 
 			{/* Slide row. The slide centers in the space above the dock (flex-1 guarantees the
@@ -3032,7 +3099,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			    and would flatten the card. Centering the card removes the stretch. */}
 			{/* biome-ignore lint/a11y/useKeyWithClickEvents: the tap only shows or hides the immersive chrome, which every key press already shows (Present's key handler calls `wake`); there is no action here a keyboard lacks. */}
 			{/* biome-ignore lint/a11y/noStaticElementInteractions: same reason; the row is the slide's frame, not a control, and the tap is a pointer shortcut for what any key already does. */}
-			<div className={cn('relative flex min-h-0 w-full flex-1 items-center justify-center', immersive ? 'pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-3' : cn('gap-3 px-4 pt-4 sm:gap-5 sm:px-6 sm:pt-5', bandCls))} data-present-immersive={immersive ? '' : undefined} onPointerDown={immersive ? gestureStart : undefined} onTouchStart={immersive ? gestureStart : undefined} onClick={immersive ? tapClick : undefined}>
+			<div className={cn('relative flex min-h-0 w-full flex-1 items-center justify-center', immersive ? cn('pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]', full ? 'pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]' : 'pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3') : cn('gap-3 px-4 pt-4 sm:gap-5 sm:px-6 sm:pt-5', bandCls))} data-present-immersive={immersive ? '' : undefined} style={chromeHidden ? { cursor: 'none' } : undefined} onPointerDown={immersive ? gestureStart : undefined} onTouchStart={immersive ? gestureStart : undefined} onClick={immersive ? tapClick : undefined}>
 				{!immersive && <button type="button" onClick={goPrev} disabled={atStart} className={arrowCls(atStart)} aria-label="Previous slide"><ChevronLeft className="size-5" /></button>}
 				<div className="flex min-h-0 w-full min-w-0 items-center justify-center self-stretch [container-type:size]">
 					{unavailable ? (
@@ -3057,7 +3124,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 						// adds only the lift shadow. A fixed
 						// `rounded-2xl` here was 16px against a rounded slide's 1.5% of its width, and
 						// on a desktop Present the two disagreed at every corner (#1649).
-						<div ref={cardRef} data-slide-frame style={{ ...(consolePointerHidden ? { cursor: 'none' } : {}), ...slideFrameStyle('stage'), ...deckFrame }} className="pointer-events-none relative overflow-hidden">
+						<div ref={cardRef} data-slide-frame style={{ ...(consolePointerHidden || chromeHidden ? { cursor: 'none' } : {}), ...slideFrameStyle('stage'), ...deckFrame }} className="pointer-events-none relative overflow-hidden">
 							<DeckPreview focused options={options} webOrigins={webOrigins} sample={presentSample ?? ''} slideIndex={clamped} slideCount={set.length} paneCounts={paneCounts} pageIndex={paneCounts ? page : undefined} slideMarkdown={presentSlideAlone} step={shownStep} onSteps={onSteps} drawn={presentDrawn} paletteOverride={paletteOverride} extraTheme={extraTheme} modeOverride={modeOverride} extraCss={extraCss} active={open} coalesce chromeless className="size-full" aria-label="Presented slide" loader onRender={() => chartDetailRef.current?.onSlide(0)} />
 							{/* Pinned chart-detail reveal for the delivery slide (the frame here is one section, so
 							    onSlide(0)). Enabled only while presenting; the popover portals to <body>. */}
@@ -3104,7 +3171,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 				{/* Real delivery coaching — the plan's role-specific guidance, with the
 				    active timed beat surfacing as you cross its mark in the slide. */}
 				{rehearse && playing && coach && (
-					<div className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center px-4">
+					<div data-smoke="coach" className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center px-4">
 						<span className="inline-flex max-w-[680px] items-center gap-2 rounded-full border border-[var(--accent)] bg-[color-mix(in_srgb,var(--accent)_14%,var(--bg))] px-3.5 py-2 text-center text-[13px] font-semibold leading-[1.35] text-[var(--text-heading)] shadow-[0_8px_24px_rgba(10,22,40,.14)]"><Sparkles className="size-3.5 shrink-0 text-[var(--accent)]" /><span className="line-clamp-2">{coach}</span></span>
 					</div>
 				)}
@@ -3124,8 +3191,8 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 					// In immersive the tip moves to the TOP (the slide's bottom edge carries the captions) and shows only while
 					// the floating chrome is away, saying how to call it back.
 					<div className={cn('pointer-events-none absolute inset-x-0 flex justify-center px-4', immersive ? 'top-3' : 'bottom-3', immersive && cn('transition-opacity duration-300 motion-reduce:transition-none', chromeHidden ? 'opacity-100' : 'invisible opacity-0'))}>
-						<span className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-border bg-card/90 py-1.5 pl-3.5 pr-1.5 text-[12px] font-medium text-muted-foreground shadow-[0_6px_20px_rgba(10,22,40,.12)] backdrop-blur">
-							{immersive ? 'Swipe to move · tap for controls' : 'Swipe or use ← → to move · controls reveal as you go'}
+						<span data-smoke="tip" className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-border bg-card/90 py-1.5 pl-3.5 pr-1.5 text-[12px] font-medium text-muted-foreground shadow-[0_6px_20px_rgba(10,22,40,.12)] backdrop-blur">
+							{full && !coarsePointer ? 'Arrow keys to move · move the pointer for controls' : immersive ? 'Swipe to move · tap for controls' : 'Swipe or use ← → to move · controls reveal as you go'}
 							<button type="button" onClick={dismissHint} aria-label="Dismiss this tip" className="grid size-6 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]"><X className="size-3.5" /></button>
 						</span>
 					</div>
@@ -3198,8 +3265,8 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 				    row overflowing 414 into 366. Nothing here may be unreachable at a width
 				    Present runs at, so the cluster drops to its own line instead of being
 				    clipped; `justify-center` keeps both rows centered under the slide. */}
-				<div className={cn('flex max-w-full flex-wrap items-center justify-center gap-2', fadeCls)}>
-					<div className="flex items-center gap-2.5 rounded-full border border-border bg-card px-3 py-2 shadow-[0_8px_24px_rgba(10,22,40,.10)] sm:gap-3">
+				<div data-smoke="pill" className={cn('flex max-w-full flex-wrap items-center justify-center gap-2', fadeCls)}>
+					<div data-smoke="flat" className="flex items-center gap-2.5 rounded-full border border-border bg-card px-3 py-2 shadow-[0_8px_24px_rgba(10,22,40,.10)] sm:gap-3">
 						<button type="button" onClick={goPrev} disabled={atStart} className={cn('grid size-11 shrink-0 place-items-center rounded-full text-foreground hover:text-[var(--accent)] disabled:opacity-30', !immersive && 'sm:hidden')} aria-label="Previous slide"><ChevronLeft className="size-5" /></button>
 						<button type="button" onClick={() => (rehearse ? setPlaying((v) => !v) : togglePresentation())} className="grid size-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground" aria-label={rehearse ? (playing ? 'Pause rehearsal' : 'Start rehearsal') : delivering ? 'Pause' : 'Play the presentation'}>{(rehearse ? playing : delivering) ? <Pause className="size-5" /> : <Play className="size-5" />}</button>
 						<button type="button" onClick={goNext} disabled={atEnd} className={cn('grid size-11 shrink-0 place-items-center rounded-full text-foreground hover:text-[var(--accent)] disabled:opacity-30', !immersive && 'sm:hidden')} aria-label="Next slide"><ChevronRight className="size-5" /></button>
@@ -3224,7 +3291,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 						{rehearse && (
 							<>
 								<span className="hidden font-mono text-[11px] text-muted-foreground sm:inline">{fmt(elapsed)} / {fmt(target)}</span>
-								<span className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] font-semibold', behind ? 'border-[color-mix(in_srgb,var(--warn)_45%,transparent)] text-[var(--warn)]' : 'border-[color-mix(in_srgb,var(--pass)_45%,transparent)] text-[var(--pass)]')}><Timer className="size-3.5" />{behind ? 'Behind pace' : 'On pace'}</span>
+								<span data-smoke="chip" data-pace={behind ? 'behind' : 'on'} className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] font-semibold', behind ? 'border-[color-mix(in_srgb,var(--warn)_45%,transparent)] text-[var(--warn)]' : 'border-[color-mix(in_srgb,var(--pass)_45%,transparent)] text-[var(--pass)]')}><Timer className="size-3.5" />{behind ? 'Behind pace' : 'On pace'}</span>
 							</>
 						)}
 					</div>
@@ -3234,9 +3301,9 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 					    (like the flanking arrows), brighten on intent, and stay reachable at rest so a
 					    phone user can always find captions. Reduced-motion holds them fully lit. */}
 					{!rehearse && (
-						<div className={cn('flex items-center gap-2 transition-opacity duration-300 motion-reduce:!opacity-100 motion-reduce:transition-none', revealed ? 'opacity-100' : 'opacity-50')}>
+						<div data-smoke="flat" className={cn('flex items-center gap-2 transition-opacity duration-300 motion-reduce:!opacity-100 motion-reduce:transition-none', revealed ? 'opacity-100' : 'opacity-50')}>
 							<Tip label="Captions — show the narration as text"><button type="button" onClick={() => setCaptionsOn((v) => !v)} aria-pressed={captionsOn} aria-label="Captions" className={cn('inline-flex shrink-0 items-center rounded-full border px-2.5 py-2 text-[12px] font-extrabold tracking-wide', captionsOn ? ON_PILL : 'border-border bg-card text-muted-foreground hover:text-foreground')}>CC</button></Tip>
-							<Tip label={roomVoiceOn ? `Tap to hear ${follow?.by ?? 'the presenter'}'s narration` : follow && !detached ? `${follow.by}'s voice comes through the call` : 'Voice — speak the narration aloud'}><button type="button" disabled={!!follow && !detached && !roomVoiceOn} onClick={() => {
+							<Tip label={roomVoiceOn ? `Tap to hear ${follow?.by ?? 'the presenter'}'s narration` : follow && !detached ? `${follow.by}'s voice comes through the call` : 'Narration — speak it aloud'}><button type="button" disabled={!!follow && !detached && !roomVoiceOn} onClick={() => {
 								// An iPhone starts sound only from inside a tap: this one is the member's "Tap to listen".
 								if (roomVoiceOn && muted) {
 									try {
@@ -3246,11 +3313,17 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 									}
 								}
 								setMuted((v) => !v);
-							}} aria-pressed={!muted} aria-label={muted ? 'Voice off — turn on to speak the narration' : 'Voice on — turn off to mute'} className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-2 text-[12px] font-semibold', muted ? 'border-border bg-card text-muted-foreground hover:text-foreground' : ON_PILL)}>{muted ? <VolumeX className="size-3.5" /> : <Volume2 className="size-3.5" />}{/* The label NEVER changes with transport state. Swapping it to a
+							}} aria-pressed={!muted} aria-label={muted ? 'Narration off — turn on to hear it spoken' : 'Narration on — turn off to mute it'} data-voice-status={muted ? (roomVoiceOn ? 'Tap to listen' : 'Muted') : rungLabel} className={cn('relative inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-2 text-[12px] font-semibold', muted ? 'border-border bg-card text-muted-foreground hover:text-foreground' : ON_PILL)}>{muted ? <VolumeX className="size-3.5" /> : <Volume2 className="size-3.5" />}{/* The label NEVER changes with transport state. Swapping it to a
 							    status string mid-delivery is jarring, and for a screen reader it
 							    reads as the control itself becoming a different control. Buffering
 							    is reported on the rail, where it belongs. */}
-							<span className="hidden sm:inline">{muted ? (roomVoiceOn ? 'Tap to listen' : 'Muted') : rungLabel}</span></button></Tip>
+							{/* THE LABEL IS THE CONTROL'S NAME, never its status (owner, 2026-12-06): it read "Muted", "Loading voice… 42%",
+							    a voice's name, so the button changed its name under the cursor. The status lives where a person sees it without
+							    words: the slashed speaker and the underline say off or on, and a ring traces the voice's load around the
+							    button (VoiceLoadRing). `data-voice-status` keeps the old status text for the tests that pin its order
+							    (model-spine.spec.ts), and the aria-label carries on/off to a screen reader. */}
+							<span className="hidden sm:inline">Narration</span>{selectedVoice.loading && <VoiceLoadRing progress={selectedVoice.progress} />}</button></Tip>
+							<Tip label="Highlight — mark the part of the slide being narrated"><button type="button" onClick={() => setGuideOn((v) => !v)} aria-pressed={guideOn} aria-label={guideOn ? 'Highlight on — turn off to stop marking the narrated part' : 'Highlight off — turn on to mark the part being narrated'} className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-2 text-[12px] font-semibold', guideOn ? ON_PILL : 'border-border bg-card text-muted-foreground hover:text-foreground')}><MousePointer2 className="size-3.5" /><span className="hidden sm:inline">Highlight</span></button></Tip>
 							{/* NOTES — only where the side column is not carrying them. A note is the
 							    presenter's and the console owes it at every width; what it cannot afford
 							    on a narrow screen is keeping it permanently on top of the slide. */}
@@ -3258,7 +3331,6 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 								<Tip label="Speaker notes (N) — what you'll say on this slide"><button type="button" onClick={() => setNotesOpen((v) => !v)} aria-pressed={notesOpen} aria-label="Speaker notes" className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-2 text-[12px] font-semibold', notesOpen ? ON_PILL : 'border-border bg-card text-muted-foreground hover:text-foreground')}><StickyNote className="size-3.5" /><span className="hidden sm:inline">Notes</span></button></Tip>
 							)}
 							<Tip label="Rail — show the deck's progress to the room"><button type="button" onClick={() => setRailOn((v) => !v)} aria-pressed={railOn} aria-label={railOn ? 'Progress rail on — turn off to hide it from the room' : 'Progress rail off — turn on to show the room where the deck is'} className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-2 text-[12px] font-semibold', railOn ? ON_PILL : 'border-border bg-card text-muted-foreground hover:text-foreground')}><Rows3 className="size-3.5" /><span className="hidden sm:inline">Rail</span></button></Tip>
-							<Tip label="Guide — point at what is being narrated"><button type="button" onClick={() => setGuideOn((v) => !v)} aria-pressed={guideOn} aria-label={guideOn ? 'Guide on — turn off to stop pointing at the narrated text' : 'Guide off — turn on to point at the narrated text'} className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-2 text-[12px] font-semibold', guideOn ? ON_PILL : 'border-border bg-card text-muted-foreground hover:text-foreground')}><MousePointer2 className="size-3.5" /><span className="hidden sm:inline">Guide</span></button></Tip>
 						</div>
 					)}
 				</div>

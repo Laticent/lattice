@@ -48,17 +48,17 @@ const MUTS = [
 	// Each of these is a way of collapsing the distinction the notice exists to draw. The
 	// first two are the shapes this code actually had before §13.
 	['announceUnlessClosed(w, ownSeq);', "onLost?.('gone');", 'the beat path announces every close, hand-close included'],
-	['if (waited >= CLOSED_GRACE_MS) {', 'if (true) {', 'classify `closed` synchronously — no grace window'],
-	['if (!w || seq !== ownSeq) return;', 'if (!w) return;', "a re-opened Stage still gets the old one's obituary"],
+	['if ((waited >= CLOSED_GRACE_MS && navigatedAway(w) === true)', 'if ((navigatedAway(w) === true)', 'classify `closed` synchronously — no grace window'],
+	["if (seq !== ownSeq) {\n\t\t\tpublishLoss('cancelled');", "if (false) {\n\t\t\tpublishLoss('cancelled');", "a re-opened Stage still gets the old one's obituary"],
 	[
 		'\t\t\tconst w = stageWin;\n\t\t\tteardown();\n\t\t\t// Still open',
 		'\t\t\tconst w = stageWin;\n\t\t\tif (w && w.closed) { teardown(); return; }\n\t\t\tteardown();\n\t\t\t// Still open',
 		'the poll goes quiet on a window that is closed (a loss nobody asked for reports nothing)',
 	],
-	["onLost?.(navigated ? 'navigated' : 'gone');", "onLost?.('gone');", 'the poll reports every loss as a death'],
+	["if (navigated) onLost?.('navigated');", "if (navigated) onLost?.('gone');", 'the poll reports every loss as a death'],
 	[
-		'\t\tif (lossTimer) {\n\t\t\twindow.clearTimeout(lossTimer);\n\t\t\tlossTimer = 0;\n\t\t}',
-		'\t\tif (lossTimer) {\n\t\t\tlossTimer = 0;\n\t\t}',
+		"\t\tif (lossTimer) {\n\t\t\twindow.clearTimeout(lossTimer);\n\t\t\tlossTimer = 0;\n\t\t\tpublishLoss('cancelled');",
+		"\t\tif (lossTimer) {\n\t\t\tlossTimer = 0;\n\t\t\tpublishLoss('cancelled');",
 		'teardown leaves a classification walking (a timer outliving its window)',
 	],
 	["onLost?.('navigated');\n\t\t\treturn;", "onLost?.('gone');\n\t\t\treturn;", 'a navigated Stage is announced as a death'],
@@ -67,22 +67,24 @@ const MUTS = [
 		"\t\tconst w = stageWin;\n\t\tteardown();\n\t\tonLost?.('gone');\n\t\tif (w && !w.closed) {",
 		"close() announces the console's own close",
 	],
-	// ── The overlay control bar: the three markup-presence cells ─────────────────────
-	// These were never proven able to fail. They are markup assertions, which is the exact
-	// shape §12 found vacuous eight times — so they are pinned here rather than trusted.
-	['? \'<div id="latt-ctl" class="latt-ctl">\' +', "? '<div class=\"latt-ctl\">' +", 'the control bar element is gone'],
-	['aria-label="Full screen"', 'data-label="Full screen"', 'the buttons lose their accessible names'],
+	// ── The Stage without controls: the markup cells (owner, 2026-12-05) ─────────────────
+	// Markup assertions are the shape §12 found vacuous eight times, so each is pinned here.
 	[
-		"'backdrop-filter:blur(8px);opacity:0;pointer-events:none;transition:opacity .18s ease;}'",
-		"'backdrop-filter:blur(8px);pointer-events:none;transition:opacity .18s ease;}'",
-		'the bar is visible at rest — permanent chrome on the projection',
+		"'#latt-chrome{position:absolute;left:0;right:0;bottom:0;",
+		"'#latt-chrome{flex:0 0 auto;left:0;right:0;bottom:0;",
+		'the audience chrome takes height beneath the slide again',
 	],
 	[
-		"'.latt-ctl.on,.latt-ctl:focus-within{opacity:1;pointer-events:auto;}'",
-		"'.latt-ctl.on{opacity:1;pointer-events:auto;}'",
-		'a keyboard user can reach the bar but never see it',
+		"'#latt-rail{opacity:0;transition:opacity .3s ease;}",
+		"'#latt-rail{transition:opacity .3s ease;}",
+		'the rail is visible at rest — permanent chrome on the projection',
 	],
-	['\tconst controls = standalone\n\t\t?', '\tconst controls = true\n\t\t?', 'the bar is emitted into the srcdoc hosts too'],
+	['<div id="latt-cc" class="latt-cc-over">', '<div id="latt-cc">', 'the Stage captions lose the closed-caption plate'],
+	[
+		"\t\t(standalone\n\t\t\t? '#latt-cc.latt-cc-over{",
+		"\t\t(true\n\t\t\t? '#latt-cc.latt-cc-over{",
+		'the Stage-only rules are emitted into the srcdoc hosts too',
+	],
 ];
 
 const abs = path.join(DOCS, SRC);

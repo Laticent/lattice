@@ -101,10 +101,9 @@ describe('stage-window — buildStageDoc', () => {
 		expect(doc).toContain('translateY(');
 		expect(doc).toContain('.style.visibility'); // only the current slide paints
 	});
-	it('fits the slide to #latt-view, so audience chrome cannot sit on top of it', () => {
-		// The chrome row is a SIBLING of the fit box, not an overlay. Measuring the outer
-		// #latt-stage would let the caption band and the rail cover the bottom of the slide
-		// on the one surface where that is unrecoverable — the projected window.
+	it('fits the slide to #latt-view, the box the audience chrome floats over', () => {
+		// The chrome floats over the slide's bottom edge (owner, 2026-12-05), so #latt-view is the
+		// whole window; the fit reads it, and where the chrome sits stays a stylesheet decision.
 		const doc = buildStageDoc({ html: '<i>x</i>', width: 1280, height: 720, bg: '#000', css: '', runtimeUrl: '/r.js', standalone: true });
 		expect(doc).toContain('id="latt-view"');
 		expect(doc).toContain('getElementById("latt-view")');
@@ -120,7 +119,7 @@ describe('stage-window — buildStageDoc({ standalone })', () => {
 		expect(doc).toContain('id="latt-cc"');
 		expect(doc).toContain('id="latt-rail"');
 		// EMPTY — the console portals React into them; nothing in this document writes there.
-		expect(doc).toContain('<div id="latt-cc"></div>');
+		expect(doc).toContain('<div id="latt-cc" class="latt-cc-over"></div>');
 		expect(doc).toContain('.latt-cc-band');
 		expect(doc).toContain('.latt-rail-seg');
 	});
@@ -205,22 +204,21 @@ describe('stage-window — buildStageDoc({ standalone })', () => {
 		expect(doc).not.toMatch(/stage:"nav".{0,40}pv:/);
 	});
 
-	it('carries auto-hiding overlay controls — and the srcdoc hosts carry none', () => {
-		// The video-player idiom: hidden at rest, summoned by pointer or key, gone after a
-		// beat. A permanently-chromed projection is the defect the whole split exists to
-		// remove; a projection nobody can operate is the one the first cut shipped.
+	it('carries no controls, and floats its audience chrome over the slide', () => {
+		// The owner's ask (2026-12-05): the Stage is the slide and nothing else. The console is
+		// the transport; this window answers keys, wheel, swipe, `f` and a double-click without
+		// drawing a button for any of them.
 		const doc = solo();
-		expect(doc).toContain('id="latt-ctl"');
-		expect(doc).toContain('aria-label="Full screen"');
-		expect(doc).toContain('aria-label="Next slide"');
-		// Hidden by OPACITY, not `display` — so the bar keeps its place in the tab order for
-		// a keyboard user who has no pointer to summon it with, and `:focus-within` reveals
-		// it for them. A `display:none` bar is unreachable, which is not an affordance.
-		expect(doc).toContain('.latt-ctl:focus-within');
-		expect(doc).toMatch(/\.latt-ctl\{[^}]*opacity:0/);
-		// An in-page stage is already surrounded by the console's own transport; a second
-		// set inside the frame would be two controls for one deck.
-		expect(plain()).not.toContain(`id="latt-ctl"`);
+		expect(doc).not.toContain('latt-ctl');
+		expect(doc).not.toContain('aria-label="Full screen"');
+		expect(doc).toContain('"dblclick"');
+		// Over the slide, not a row beneath it: the slide fits the whole window.
+		expect(doc).toMatch(/#latt-chrome\{position:absolute;/);
+		// Captions as the closed-caption plate Present's immersive layout draws.
+		expect(doc).toContain('id="latt-cc" class="latt-cc-over"');
+		// The rail is hidden at rest and shown by the agent for a beat.
+		expect(doc).toMatch(/#latt-rail\{opacity:0;/);
+		expect(doc).toContain('data-stage-ready');
 	});
 	it('leaves the iframe hosts exactly as they were — every addition is opener-gated', () => {
 		// ONE document, two hosts. `window.opener` is null in an iframe, so the handshake and
@@ -230,6 +228,9 @@ describe('stage-window — buildStageDoc({ standalone })', () => {
 		expect(doc).not.toContain('id="latt-cc"');
 		expect(doc).not.toContain('id="latt-rail"');
 		expect(doc).not.toContain('.latt-rail-seg');
+		// …nor the Stage-only rules: the floating rail's fade and the idle pointer.
+		expect(doc).not.toContain('html.latt-idle,');
+		expect(doc).not.toContain('#latt-rail{opacity:0');
 		expect(doc).toContain('if(window.opener)'); // the gate itself still ships
 	});
 });

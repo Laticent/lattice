@@ -259,6 +259,56 @@ test('@gecko full screen is offered, granted, and driven from the button', async
 	await expect(dialog.getByRole('button', { name: 'Fullscreen' })).toHaveAttribute('aria-pressed', 'false');
 });
 
+// FULL SCREEN IS IMMERSIVE (owner, 2026-12-05). The sideways phone's bargain, on a desktop: the slide meets the
+// display's edges, the chrome floats over it and fades, and the MOUSE brings it back by moving, the way a video player
+// does. A click on the slide must not hide what that move just showed (that is the touch rule, and a mouse is not a tap).
+test('@gecko full screen gives the slide the display, with chrome that fades and a mouse move brings back', async ({ page }) => {
+	const dialog = page.getByRole('dialog', { name: 'Present' });
+	await dialog.getByRole('button', { name: 'Fullscreen' }).click();
+	await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(true);
+	await expect(dialog.locator('[data-present-immersive]')).toBeVisible();
+	// EDGE TO EDGE on the axis that binds: on a window wider than 16:9 the slide meets the top
+	// and bottom of the display. Docked, it lost about a third of the height to the bars above and below.
+	// Measured against the page's own window, read live: Firefox resizes it on entering full screen, so the viewport
+	// Playwright set is not the display the slide is fitted to.
+	const frame = dialog.locator('[data-slide-frame]').first();
+	await expect
+		.poll(() => frame.evaluate((el) => { const r = el.getBoundingClientRect(); return Math.min(innerHeight - r.height, innerWidth - r.width); }))
+		.toBeLessThanOrEqual(1);
+	const vp = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+	const top = dialog.locator('[data-present-chrome="top"]');
+	// The chrome fades on its own, and the pointer with it.
+	await expect(top).toHaveCSS('opacity', '0', { timeout: 8000 });
+	await expect(dialog.locator('[data-present-immersive]')).toHaveCSS('cursor', 'none');
+	// A CLICKER ADVANCES WITHOUT A FLASH: a key that only turns the deck leaves the chrome away, so the room never sees
+	// the controls over the slide. Read in the same frame the slide moves, since a wake would show it at once.
+	const count = dialog.locator('[data-present-chrome="dock"]').getByText(/^\d+ \/ \d+$/).first();
+	const before = await count.textContent();
+	await page.keyboard.press('PageDown');
+	await expect(count).not.toHaveText(before ?? '');
+	// ONE read, not a retrying `toHaveCSS`: a wake would show the chrome for 2.8 s and then fade it again, and a retrying
+	// assertion waits that out and passes. The slide moved in the same render a wake would land in, so read it now.
+	expect(await top.evaluate((el) => el.className.includes('opacity-0')), 'a key advance brought the chrome back over the slide').toBe(true);
+	expect(await dialog.locator('[data-present-immersive]').evaluate((el) => getComputedStyle(el).cursor)).toBe('none');
+	// …and the same for a wheel flick (the parity contract's mouse verb), with the pointer held still.
+	const afterKey = await count.textContent();
+	await page.mouse.wheel(0, 120);
+	await expect(count).not.toHaveText(afterKey ?? '');
+	expect(await top.evaluate((el) => el.className.includes('opacity-0')), 'a wheel advance brought the chrome back over the slide').toBe(true);
+	// A mouse move over the SLIDE brings it back (the slide row covers the backdrop that used to listen).
+	await page.mouse.move(vp.width / 2, vp.height / 2);
+	await page.mouse.move(vp.width / 2 + 30, vp.height / 2 + 10);
+	await expect(top).toHaveCSS('opacity', '1');
+	// …and a mouse click on the slide leaves it showing.
+	await page.mouse.click(vp.width / 2 + 30, vp.height / 2 + 10);
+	await expect(top).toHaveCSS('opacity', '1');
+	// Leaving full screen puts the docked layout back.
+	await page.keyboard.press('Escape');
+	await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(false);
+	await expect(dialog.locator('[data-present-immersive]')).toHaveCount(0);
+	await expect(dialog).toBeVisible();
+});
+
 test('@gecko `f` toggles full screen', async ({ page }) => {
 	await page.keyboard.press('f');
 	await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(true);

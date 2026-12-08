@@ -142,7 +142,7 @@ test('the Guide’s ink lands on the tower’s layers as it reads them', async (
 	await page.getByRole('button', { name: 'Present', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'Present' });
 	await expect(dialog).toBeVisible();
-	await dialog.getByRole('button', { name: /^Guide (on|off)/ }).click();
+	await dialog.getByRole('button', { name: /^Highlight (on|off)/ }).click();
 	await expect(page.locator('.vetrina-cursor')).toHaveCount(1);
 	await expect
 		.poll(

@@ -57,7 +57,7 @@ test('the Guide inks a person’s NAME, not the card around it', async ({ page }
 	await page.getByRole('button', { name: 'Present', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'Present' });
 	await expect(dialog).toBeVisible();
-	await dialog.getByRole('button', { name: /^Guide (on|off)/ }).click();
+	await dialog.getByRole('button', { name: /^Highlight (on|off)/ }).click();
 	await expect(page.locator('.vetrina-cursor')).toHaveCount(1);
 
 	const card = dialog.locator('[aria-label="Presented slide"] iframe.live');

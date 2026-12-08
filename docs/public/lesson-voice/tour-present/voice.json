@@ -6,7 +6,7 @@
 		"kbps": 48,
 		"pace": "moderate"
 	},
-	"bytes": 295488,
+	"bytes": 299808,
 	"lines": [
 		{
 			"key": "ad4587cdf673",
@@ -733,248 +733,241 @@
 			}
 		},
 		{
-			"key": "4bb526a85aad",
-			"text": "Captions show the narration as text, and Voice speaks it aloud.",
-			"file": "4bb526a85aad.mp3",
-			"bytes": 25488,
-			"speechMs": 4177,
+			"key": "30af891d31f4",
+			"text": "Captions show the narration as text, and Narration speaks it aloud.",
+			"file": "30af891d31f4.mp3",
+			"bytes": 29232,
+			"speechMs": 4811,
 			"leadMs": 46,
 			"track": {
 				"cues": [
 					{
-						"display": "Captions show the narration as text, and Voice speaks it aloud.",
+						"display": "Captions show the narration as text, and Narration speaks it aloud.",
 						"words": [
 							{
 								"display": "Captions",
 								"spoken": "Captions",
 								"start": 0,
-								"end": 460,
+								"end": 478,
 								"charOffset": 0
 							},
 							{
 								"display": "show",
 								"spoken": "show",
-								"start": 460,
-								"end": 691,
+								"start": 478,
+								"end": 716,
 								"charOffset": 9
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 691,
-								"end": 921,
+								"start": 716,
+								"end": 955,
 								"charOffset": 14
 							},
 							{
 								"display": "narration",
 								"spoken": "narration",
-								"start": 921,
-								"end": 1611,
+								"start": 955,
+								"end": 1672,
 								"charOffset": 18
 							},
 							{
 								"display": "as",
 								"spoken": "as",
-								"start": 1611,
-								"end": 1841,
+								"start": 1672,
+								"end": 1910,
 								"charOffset": 28
 							},
 							{
 								"display": "text,",
 								"spoken": "text,",
-								"start": 1841,
-								"end": 2105,
+								"start": 1910,
+								"end": 2184,
 								"charOffset": 31
 							},
 							{
 								"display": "and",
 								"spoken": "and",
-								"start": 2330,
-								"end": 2560,
+								"start": 2417,
+								"end": 2656,
 								"charOffset": 37
 							},
 							{
-								"display": "Voice",
-								"spoken": "Voice",
-								"start": 2560,
-								"end": 2790,
+								"display": "Narration",
+								"spoken": "Narration",
+								"start": 2656,
+								"end": 3372,
 								"charOffset": 41
 							},
 							{
 								"display": "speaks",
 								"spoken": "speaks",
-								"start": 2790,
-								"end": 3020,
-								"charOffset": 47
+								"start": 3372,
+								"end": 3611,
+								"charOffset": 51
 							},
 							{
 								"display": "it",
 								"spoken": "it",
-								"start": 3020,
-								"end": 3251,
-								"charOffset": 54
+								"start": 3611,
+								"end": 3850,
+								"charOffset": 58
 							},
 							{
 								"display": "aloud.",
 								"spoken": "aloud.",
-								"start": 3251,
-								"end": 3745,
-								"charOffset": 57
+								"start": 3850,
+								"end": 4363,
+								"charOffset": 61
 							}
 						],
 						"start": 0,
-						"end": 4177,
+						"end": 4811,
 						"charOffset": 0
 					}
 				],
-				"duration": 4177
+				"duration": 4811
 			}
 		},
 		{
-			"key": "7f46002c942a",
-			"text": "The rail shows the room how far along you are, and Guide points at whatever is being narrated.",
-			"file": "7f46002c942a.mp3",
-			"bytes": 33408,
-			"speechMs": 5500,
+			"key": "3570ddfbdd6a",
+			"text": "The rail shows the room how far along you are, and Highlight marks whatever is being narrated.",
+			"file": "3570ddfbdd6a.mp3",
+			"bytes": 33984,
+			"speechMs": 5602,
 			"leadMs": 46,
 			"track": {
 				"cues": [
 					{
-						"display": "The rail shows the room how far along you are, and Guide points at whatever is being narrated.",
+						"display": "The rail shows the room how far along you are, and Highlight marks whatever is being narrated.",
 						"words": [
 							{
 								"display": "The",
 								"spoken": "The",
 								"start": 0,
-								"end": 210,
+								"end": 214,
 								"charOffset": 0
 							},
 							{
 								"display": "rail",
 								"spoken": "rail",
-								"start": 210,
-								"end": 421,
+								"start": 214,
+								"end": 429,
 								"charOffset": 4
 							},
 							{
 								"display": "shows",
 								"spoken": "shows",
-								"start": 421,
-								"end": 631,
+								"start": 429,
+								"end": 643,
 								"charOffset": 9
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 631,
-								"end": 841,
+								"start": 643,
+								"end": 857,
 								"charOffset": 15
 							},
 							{
 								"display": "room",
 								"spoken": "room",
-								"start": 841,
-								"end": 1052,
+								"start": 857,
+								"end": 1071,
 								"charOffset": 19
 							},
 							{
 								"display": "how",
 								"spoken": "how",
-								"start": 1052,
-								"end": 1262,
+								"start": 1071,
+								"end": 1286,
 								"charOffset": 24
 							},
 							{
 								"display": "far",
 								"spoken": "far",
-								"start": 1262,
-								"end": 1472,
+								"start": 1286,
+								"end": 1500,
 								"charOffset": 28
 							},
 							{
 								"display": "along",
 								"spoken": "along",
-								"start": 1472,
-								"end": 1893,
+								"start": 1500,
+								"end": 1928,
 								"charOffset": 32
 							},
 							{
 								"display": "you",
 								"spoken": "you",
-								"start": 1893,
-								"end": 2104,
+								"start": 1928,
+								"end": 2143,
 								"charOffset": 38
 							},
 							{
 								"display": "are,",
 								"spoken": "are,",
-								"start": 2104,
-								"end": 2345,
+								"start": 2143,
+								"end": 2388,
 								"charOffset": 42
 							},
 							{
 								"display": "and",
 								"spoken": "and",
-								"start": 2550,
-								"end": 2760,
+								"start": 2597,
+								"end": 2811,
 								"charOffset": 47
 							},
 							{
-								"display": "Guide",
-								"spoken": "Guide",
-								"start": 2760,
-								"end": 2971,
+								"display": "Highlight",
+								"spoken": "Highlight",
+								"start": 2811,
+								"end": 3240,
 								"charOffset": 51
 							},
 							{
-								"display": "points",
-								"spoken": "points",
-								"start": 2971,
-								"end": 3181,
-								"charOffset": 57
-							},
-							{
-								"display": "at",
-								"spoken": "at",
-								"start": 3181,
-								"end": 3391,
-								"charOffset": 64
+								"display": "marks",
+								"spoken": "marks",
+								"start": 3240,
+								"end": 3454,
+								"charOffset": 61
 							},
 							{
 								"display": "whatever",
 								"spoken": "whatever",
-								"start": 3391,
-								"end": 4022,
+								"start": 3454,
+								"end": 4097,
 								"charOffset": 67
 							},
 							{
 								"display": "is",
 								"spoken": "is",
-								"start": 4022,
-								"end": 4233,
+								"start": 4097,
+								"end": 4311,
 								"charOffset": 76
 							},
 							{
 								"display": "being",
 								"spoken": "being",
-								"start": 4233,
-								"end": 4443,
+								"start": 4311,
+								"end": 4525,
 								"charOffset": 79
 							},
 							{
 								"display": "narrated.",
 								"spoken": "narrated.",
-								"start": 4443,
-								"end": 5105,
+								"start": 4525,
+								"end": 5200,
 								"charOffset": 85
 							}
 						],
 						"start": 0,
-						"end": 5500,
+						"end": 5602,
 						"charOffset": 0
 					}
 				],
-				"duration": 5500
+				"duration": 5602
 			}
 		},
 		{

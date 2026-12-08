@@ -80,7 +80,7 @@ test('Guide dims the slide with no animation inside the frame @crosswidth @webki
 	await page.keyboard.press('Home');
 	await expect(dialog).toContainText(/1\s*\/\s*2/);
 	// As present-delivery.spec.ts does: Guide on, and its stage (the cursor) built, before Play.
-	await dialog.getByRole('button', { name: /^Guide (on|off)/ }).click();
+	await dialog.getByRole('button', { name: /^Highlight (on|off)/ }).click();
 	await expect(page.locator('.vetrina-cursor')).toHaveCount(1);
 	await dialog.getByRole('button', { name: 'Play the presentation' }).click();
 	// The Guide is working: something in the slide has receded. Voice is off, so Present runs its estimate clock.

@@ -60,7 +60,7 @@ async function present(page: import('@playwright/test').Page, deck: string, opts
 	await page.getByRole('button', { name: 'Present', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'Present' });
 	await expect(dialog).toBeVisible();
-	await dialog.getByRole('button', { name: /^Guide (on|off)/ }).click();
+	await dialog.getByRole('button', { name: /^Highlight (on|off)/ }).click();
 	await expect(page.locator(CURSOR)).toHaveCount(1);
 	if (opts.frames) await pauseFrames(page);
 	await opts.beforePlay?.(dialog);

@@ -1563,8 +1563,9 @@ export async function narrationLatencyKey(): Promise<string> {
  * or "Loading voice… 42%" while the selected voice warms (a read waits for it, visibly). Null until
  * the voice module answers, and when the selection cannot speak (captions only).
  */
-export function useSelectedVoiceLabel(): { label: string | null; loading: boolean } {
-	const [out, setOut] = React.useState<{ label: string | null; loading: boolean }>({ label: null, loading: false });
+export function useSelectedVoiceLabel(): { label: string | null; loading: boolean; progress: number | null } {
+	// `progress` (0–1, or null when the loader reports none) feeds Present's load ring (PresentOverlay VoiceLoadRing).
+	const [out, setOut] = React.useState<{ label: string | null; loading: boolean; progress: number | null }>({ label: null, loading: false, progress: null });
 	React.useEffect(() => {
 		let live = true;
 		let seq = 0;
@@ -1573,11 +1574,11 @@ export function useSelectedVoiceLabel(): { label: string | null; loading: boolea
 			voiceAvailability().then((a) => {
 				if (!live || mine !== seq) return;
 				const r = a.readiness;
-				if (!r) return setOut({ label: null, loading: false });
-				if (r.state === 'warming') return setOut({ label: `Loading voice…${r.progress != null ? ` ${Math.round(r.progress * 100)}%` : ''}`, loading: true });
-				if (r.state !== 'ready') return setOut({ label: null, loading: false });
+				if (!r) return setOut({ label: null, loading: false, progress: null });
+				if (r.state === 'warming') return setOut({ label: `Loading voice…${r.progress != null ? ` ${Math.round(r.progress * 100)}%` : ''}`, loading: true, progress: r.progress ?? null });
+				if (r.state !== 'ready') return setOut({ label: null, loading: false, progress: null });
 				const where = r.provider === 'kokoro' ? 'on-device' : r.provider === 'gemini' ? 'Gemini' : 'OpenRouter';
-				setOut({ label: `${voiceDisplayName(r.voice)} · ${where}`, loading: false });
+				setOut({ label: `${voiceDisplayName(r.voice)} · ${where}`, loading: false, progress: null });
 			});
 		};
 		read();

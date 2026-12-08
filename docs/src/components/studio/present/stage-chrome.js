@@ -144,6 +144,11 @@ export function stageChromeTokens(letterbox, accent) {
 		'--on-accent': css(bg),
 		'--text-heading': css(mix(WHITE, bg, 0.9)),
 		'--text-muted': css(mix(WHITE, bg, 0.65)),
+		// The closed-caption plate's ground (`.latt-cc-over`), which Present reads from the app's palette. The Stage
+		// floats its captions on the slide (owner, 2026-12-05), and without this the plate's `color-mix` had no color to
+		// mix and resolved transparent: white type straight on the slide, measured 1:1 on a light one. The letterbox is
+		// dark in both modes, so it is the plate.
+		'--bg-inverse': css(bg),
 	};
 }
 

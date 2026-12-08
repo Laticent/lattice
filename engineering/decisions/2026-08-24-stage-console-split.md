@@ -1005,3 +1005,34 @@ decided whether the assertion could see it at all, and lengthening the wait was 
 - **Whether Chromium physically lands the Stage on a second monitor** — unchanged from §12, and
   not reachable from a one-screen sandbox. Everything our code decides on the way there is
   pinned across Chromium, WebKit and Firefox.
+
+## 14. The Stage loses its controls (owner, 2026-12-05)
+
+The owner's ask, verbatim: *"For stage the slide being presented should be fullscreen without any
+controls."* Three changes follow from it, and §8's auto-hiding control bar is retired.
+
+- **No transport bar.** `#latt-ctl` (previous, counter, next, full screen) is gone from
+  `buildStageDoc`. §8 kept it because "a projected screen you cannot operate from the machine it
+  is on is the defect the first cut shipped". That defect stays closed without a bar: the stage-fit
+  agent (`lib/core/frame-agents.mjs`) still answers every input verb the parity rule names (keys,
+  wheel, swipe), plus `f` and now a double-click for full screen. The console remains the transport.
+  The bar's Space/Enter guard now covers any focused button; the rail's segments already stop
+  those keys themselves (`PresentRail.tsx`), so it guards buttons a later chrome may add.
+- **Two beats.** A slide change from the console shows the rail only. At the Stage machine, a key
+  is a slide change too, so it shows the rail only: a presentation clicker sends keys (owner,
+  2026-12-08: "Keys change slides only"). A mouse move or a touch there shows the rail and the
+  pointer. A pointer left over the projection stays hidden through a talk.
+  The rail stays shown while it holds keyboard focus (`#latt-rail:focus-within`).
+- **Fullscreen on the console with a Stage open stays docked.** Present's full screen goes
+  immersive only while no Stage is open: with one, the console is the presenter's view.
+- **Edge to edge.** The Stage fits with no pad (`studio-stage.ts` `pad: {factor: 0}`), and the
+  audience chrome row (`#latt-chrome`) floats on the slide's bottom edge instead of taking height
+  beneath it. Captions use the closed-caption plate Present's sideways-phone layout already draws
+  (`.latt-cc-over`). The rail shows for 2.4 s after a slide change or input at that machine, then
+  fades; the pointer hides on the same beat (`html.latt-idle`).
+- **A readiness mark replaces the counter.** The counter's text was the signal callers waited on
+  for "the Stage's handlers are installed" (followups 3087, 3101). The agent now sets
+  `data-stage-ready` on the root as its last act.
+
+Still open: whether the rail reads on a light slide's bottom edge on a real projector. It was
+designed against the dark letterbox. Measured in the sandbox on the welcome deck only.

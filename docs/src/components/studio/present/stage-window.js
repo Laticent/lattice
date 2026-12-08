@@ -43,6 +43,7 @@ import { previewDiagramsAttr } from '../../../playground/deck-preview.js';
 import { slideBox } from '../../../playground/frame-css.js';
 import { PAGE_SCRIPT_NONCE } from '../../../playground/page-script-nonce.js';
 import { previewCspMeta } from '../../../playground/preview-csp.js';
+import { SMOKE_CSS } from './smoke.js';
 import { STAGE_CHROME_CSS } from './stage-chrome.js';
 
 /**
@@ -104,24 +105,17 @@ export function buildStageDoc({ html, width, height, bg, css, runtimeUrl, dagreU
 	// them; the console portals React into them across the same-origin boundary, so the
 	// caption crawl and the rail have exactly one implementation and it is the one the
 	// console already renders when no Stage is open.
-	const chrome = standalone ? '<div id="latt-chrome" class="latt-chrome"><div id="latt-cc"></div><div id="latt-rail"></div></div>' : '';
-	// THE OVERLAY CONTROLS, standalone only. Absent from the srcdoc hosts by construction —
-	// an in-page stage is already surrounded by the console's own transport, and a second
-	// set inside the frame would be two controls for one deck.
 	//
-	// `aria-hidden` is NOT set at rest: the bar is visually hidden but stays in the
-	// accessibility tree and tab order, because a keyboard user has no pointer to summon it
-	// with and "invisible until you move a mouse you do not have" is not an affordance.
-	// Focus reveals it (`:focus-within` in the sheet) so sighted keyboard users see what
-	// they are on.
-	const controls = standalone
-		? '<div id="latt-ctl" class="latt-ctl">' +
-			'<button id="latt-prev" type="button" aria-label="Previous slide">\u2039</button>' +
-			'<span id="latt-count" class="latt-ctl-count" aria-live="off">1 / 1</span>' +
-			'<button id="latt-next" type="button" aria-label="Next slide">\u203a</button>' +
-			'<button id="latt-full" type="button" aria-label="Full screen" aria-pressed="false" class="latt-ctl-full">\u26f6</button>' +
-			'</div>'
-		: '';
+	// OVER THE SLIDE, not below it (owner, 2026-12-05: "for stage the slide being presented should be fullscreen
+	// without any controls"). The row used to take real height under the slide, so the deck lost its bottom band to a
+	// caption crawl and a rail. Now the slide owns the whole window and the row floats on its bottom edge: captions as
+	// the closed-caption plate Present's immersive layout already draws (`.latt-cc-over`, stage-chrome.js), and the rail
+	// shown only for a beat after a slide change or a touch at this machine (`.on`, the stage-fit agent).
+	const chrome = standalone ? '<div id="latt-chrome" class="latt-chrome"><div id="latt-cc" class="latt-cc-over"></div><div id="latt-rail"></div></div>' : '';
+	// NO CONTROLS. The Stage carried an auto-hiding transport bar (prev, counter, next, full screen) until 2026-12-05,
+	// when the owner asked for a Stage that is the slide and nothing else. Whoever stands at this machine still drives
+	// it with every verb the parity rule names — arrows, Space, Page keys, Home/End, the wheel, a swipe — plus `f` or a
+	// double-click for full screen (the stage-fit agent, lib/core/frame-agents.mjs). The console is the transport.
 	// Every script this document writes carries the page's nonce, and its CSP refuses any script
 	// without it, so a `<script>` or inline handler that got past the sanitizer does not run
 	// (followups 3048-p10; the same seal the Studio preview has, single-slide-render.ts).
@@ -161,7 +155,7 @@ export function buildStageDoc({ html, width, height, bg, css, runtimeUrl, dagreU
 		// would overwrite the site's. This document has no site font to inherit — the deck's
 		// registered faces belong to the SLIDE — so the audience chrome states a stack instead
 		// of silently rendering the caption crawl in the browser's serif default.
-		'#latt-chrome{flex:0 0 auto;padding:0 clamp(16px,4vw,48px) 18px;' +
+		'#latt-chrome{position:absolute;left:0;right:0;bottom:0;z-index:30;pointer-events:none;padding:0 clamp(16px,4vw,48px) clamp(10px,1.6vh,18px);' +
 		// The chrome's PALETTE, baked in. It is not painted from the opener any more —
 		// that ran one step after the chrome first rendered, and in that window
 		// `color-mix(in srgb, var(--text-muted) …, transparent)` had no color to mix, so
@@ -177,44 +171,17 @@ export function buildStageDoc({ html, width, height, bg, css, runtimeUrl, dagreU
 		// side padding is ADDED to its stretched width and the rail is clipped off the edge
 		// of the display (measured: 1376px of chrome in a 1280px window).
 		'#latt-chrome,#latt-chrome *{box-sizing:border-box;}' +
-		// THE OVERLAY CONTROLS. Fixed above everything, centered on the bottom edge, and
-		// INVISIBLE AT REST — `opacity` + `pointer-events`, not `display`, so summoning them
-		// is a fade rather than a layout jump under the pointer, and so they keep their place
-		// in the tab order for a keyboard user who cannot summon them with a mouse.
-		// `:focus-within` reveals them for exactly that user.
-		// ANCHORED TO THE SLIDE BOX, not the window. Fixed-to-viewport put it on top of the
-		// caption band and the rail — the chrome row owns the bottom of this window — and a
-		// short window clipped it off the edge entirely. `#latt-view` is the slide area, so
-		// absolute-inside-it floats the bar over the deck exactly the way a video player's
-		// does, above the chrome and never in its way. Out of flow, so summoning it cannot
-		// resize the slide underneath.
-		// THE BAR NEEDS THE PALETTE TOO, and scoped the same way for the same reason.
-		//
-		// The audience palette is declared ON `#latt-chrome` rather than on `:root`, because
-		// `--bg` / `--accent` / `--text-heading` are the DECK's token names as well — hoisting
-		// them to the root would repaint the slide with the chrome's colors. The control bar
-		// lives outside that element, so it inherited none of them: measured in the real
-		// popup, `--bg` and `--text-heading` came back EMPTY, the bar's background resolved to
-		// `rgba(0,0,0,0)` and its glyphs to `rgb(0,0,0)` — black on a near-black slide.
-		//
-		// That is the same trap `paintStageTokens` fell into (a palette that never reached the
-		// element reading it), the second time on this branch. So the decls are repeated here
-		// rather than widened: same values, second scope, deck untouched.
-		(standalone ? '.latt-ctl{' + chromeDecls + '}' : '') +
-		'.latt-ctl{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);z-index:40;' +
-		'display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:999px;' +
-		'background:color-mix(in srgb, var(--bg) 82%, transparent);border:1px solid color-mix(in srgb, var(--text-muted) 30%, transparent);' +
-		'backdrop-filter:blur(8px);opacity:0;pointer-events:none;transition:opacity .18s ease;}' +
-		'.latt-ctl.on,.latt-ctl:focus-within{opacity:1;pointer-events:auto;}' +
-		'@media (prefers-reduced-motion:reduce){.latt-ctl{transition:none;}}' +
-		'.latt-ctl button{appearance:none;border:0;background:transparent;color:var(--text-heading);' +
-		'font:inherit;font-size:18px;line-height:1;cursor:pointer;border-radius:999px;padding:6px 10px;min-width:36px;min-height:36px;}' +
-		'.latt-ctl button:hover{background:color-mix(in srgb, var(--accent) 18%, transparent);}' +
-		// A visible focus ring, because this bar is reachable by Tab and is the only way a
-		// keyboard user knows the fade brought them somewhere.
-		'.latt-ctl button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}' +
-		'.latt-ctl-count{color:var(--text-muted);font-size:13px;font-variant-numeric:tabular-nums;padding:0 4px;min-width:56px;text-align:center;}' +
-		'.latt-ctl-full{font-size:15px;}' +
+		// The caption plate sits in the row's flow above the rail (`.latt-cc-over` is absolute in Present's slide frame),
+		// and the rail fades: at rest the room sees the slide alone. The agent adds `.on` for a beat on a slide change or
+		// on input at this machine, and `latt-idle` on the root hides the pointer while nobody is moving it.
+		// Standalone only, so the srcdoc hosts are byte-for-byte what they were. The rail stays shown while it holds
+		// keyboard focus (`:focus-within`): a segment someone clicked or tabbed to must not fade out under the key.
+		(standalone
+			? '#latt-cc.latt-cc-over{position:relative;left:auto;right:auto;bottom:auto;}' +
+				'#latt-rail{opacity:0;transition:opacity .3s ease;}#latt-rail.on,#latt-rail:focus-within{opacity:1;pointer-events:auto;}' +
+				'@media (prefers-reduced-motion:reduce){#latt-rail{transition:none;}}' +
+				'html.latt-idle,html.latt-idle *{cursor:none!important;}'
+			: '') +
 		// The two hosts are the PORTAL TARGETS, and React renders its own root inside each —
 		// so a host that shrink-wraps hands its child a zero-width box to be `width:100%` of.
 		// Measured: `#latt-rail` came out 12px wide and `#latt-cc` 0x0, i.e. an invisible rail
@@ -231,11 +198,11 @@ export function buildStageDoc({ html, width, height, bg, css, runtimeUrl, dagreU
 		// authored without knowing this row exists. Our selectors are all `.latt-*`, which
 		// no deck uses, so putting them last costs the deck nothing and removes the whole
 		// class of "a theme quietly restyled the room's captions".
-		(standalone ? STAGE_CHROME_CSS : '') + '</style>' +
+		(standalone ? STAGE_CHROME_CSS + SMOKE_CSS : '') + '</style>' +
 		// The diagram library's fetch starts with the document, not after the runtime boots.
 		(runtimeUrl && markupHasDrawnFence(html) ? drawnLibraryPreload(runtimeUrl).replaceAll('<link rel="preload" as="script"', '<link rel="preload" as="script"' + n) : '') +
 		'</head><body>' +
-		a11yDefs + '<div id="latt-stage"><div id="latt-view"><div id="latt-fit"><div id="latt-film">' + html + '</div></div>' + controls + '</div>' + chrome + '</div>' +
+		a11yDefs + '<div id="latt-stage"><div id="latt-view"><div id="latt-fit"><div id="latt-film">' + html + '</div></div></div>' + chrome + '</div>' +
 		// The font gate goes AFTER `#latt-stage`, unlike the srcdoc builders, which put it in <head>.
 		// The controller writes this document with `document.write`, which stops at a `<script src>`
 		// until the file loads. `toggle()` asks `isOpen()` the moment the write returns, and

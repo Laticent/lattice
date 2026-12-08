@@ -524,19 +524,20 @@ test.describe('Present in a live session', () => {
 		// guest's Present opens on the room.
 		await host.getByRole('button', { name: 'Session options' }).click();
 		await host.locator('[data-live-present-all]').click();
-		const hostVoice = host.getByRole('dialog', { name: 'Present' }).getByRole('button', { name: /^Voice (on|off)/ });
+		const hostVoice = host.getByRole('dialog', { name: 'Present' }).getByRole('button', { name: /^Narration (on|off)/ });
 		if ((await hostVoice.getAttribute('aria-pressed')) !== 'true') await hostVoice.click();
 		await expect(hostVoice).toHaveAttribute('aria-pressed', 'true');
 
 		const dialog = guest.getByRole('dialog', { name: 'Present' });
-		const voice = dialog.getByRole('button', { name: /^Voice (on|off)/ });
+		const voice = dialog.getByRole('button', { name: /^Narration (on|off)/ });
 		// Every label the pill shows, in order, from before the guest turns the voice on.
 		await guest.evaluate(() => {
 			const w = window as unknown as { __pill: string[] };
 			w.__pill = [];
 			const note = () => {
-				const pill = [...document.querySelectorAll('button')].find((b) => /^Voice (on|off)/.test(b.getAttribute('aria-label') ?? ''));
-				const label = pill?.textContent ?? '';
+				const pill = [...document.querySelectorAll('button')].find((b) => /^Narration (on|off)/.test(b.getAttribute('aria-label') ?? ''));
+				// The button's NAME is fixed ("Narration"); the voice it speaks in rides in `data-voice-status`.
+				const label = pill?.getAttribute('data-voice-status') ?? '';
 				if (w.__pill[w.__pill.length - 1] !== label) w.__pill.push(label);
 			};
 			note();
@@ -730,9 +731,11 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a Live follow wal
 		const popup = host.context().waitForEvent('page');
 		await launcher.click();
 		const stage = await popup;
-		// `#latt-count` reading the real count is the signal the Stage's own script, and so its key handler, has run
-		// (present-steps.spec.ts, stage-window.spec.ts `openStage`).
-		await expect(stage.locator('#latt-count')).toHaveText(/^2 \/ 3$/);
+		// `data-stage-ready` is the signal the Stage's own script, and so its key handler, has run: it is the script's last
+		// act (lib/core/frame-agents.mjs, the stage-fit agent; stage-window.spec.ts `openStage`). The Stage has no counter
+		// any more (#3849: the slide alone, edge to edge), so `#latt-count` no longer exists to read.
+		await expect(stage.locator('#latt-film .lattice')).not.toBeEmpty();
+		await expect(stage.locator('html')).toHaveAttribute('data-stage-ready', '');
 		// Three keys in one task on the Stage: each reaches the console as its own message, all before it renders again.
 		await burst(stage, ['ArrowRight', 'ArrowRight', 'ArrowRight']);
 		await expect.poll(() => builtPaint(host), { message: 'a Stage press in the burst was lost' }).toEqual({ h: BUILT, at: '3', items: 'vvv' });
