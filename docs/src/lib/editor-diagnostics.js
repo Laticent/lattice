@@ -55,21 +55,62 @@ export function chunkStartLines(src) {
 }
 
 /**
- * A message split into prose and inline-code runs: each `pair` of backticks is one code run. An unpaired backtick stays
- * literal text. Pure, for the unit test; `messageNode` builds the DOM from it.
+ * A message split into prose and inline-code runs, the way CommonMark reads a code span: a run of one or two backticks
+ * opens a span that only a run of the SAME length closes (so ``a `b` c`` holds a backtick), and one space just inside
+ * each end is dropped. A run of three or more backticks is a fence name (```functionplot), never a span, and a run with
+ * no closer stays literal. A span never crosses a line break, so the `Fix:` paragraph stays its own. Pure, for the unit
+ * test; `messageNode` builds the DOM from it.
  * @param {string} text
  * @returns {{ code: boolean, text: string }[]}
  */
 export function inlineCodeRuns(text) {
 	const runs = [];
-	const re = /`([^`\n]+)`/g;
+	const prose = (t) => {
+		if (!t) return;
+		const last = runs[runs.length - 1];
+		if (last && !last.code) last.text += t;
+		else runs.push({ code: false, text: t });
+	};
+	const runAt = (i) => {
+		let j = i;
+		while (text[j] === '`') j++;
+		return j - i;
+	};
 	let at = 0;
-	for (let m = re.exec(text); m; m = re.exec(text)) {
-		if (m.index > at) runs.push({ code: false, text: text.slice(at, m.index) });
-		runs.push({ code: true, text: m[1] });
-		at = m.index + m[0].length;
+	let i = 0;
+	while (i < text.length) {
+		if (text[i] !== '`') {
+			i++;
+			continue;
+		}
+		const n = runAt(i);
+		let close = -1;
+		if (n <= 2) {
+			for (let j = i + n; j < text.length && text[j] !== '\n'; ) {
+				if (text[j] !== '`') {
+					j++;
+					continue;
+				}
+				const m = runAt(j);
+				if (m === n) {
+					close = j;
+					break;
+				}
+				j += m;
+			}
+		}
+		if (close < 0) {
+			i += n;
+			continue;
+		}
+		prose(text.slice(at, i));
+		let code = text.slice(i + n, close);
+		if (code.length > 2 && code.startsWith(' ') && code.endsWith(' ') && code.trim()) code = code.slice(1, -1);
+		runs.push({ code: true, text: code });
+		i = close + n;
+		at = i;
 	}
-	if (at < text.length) runs.push({ code: false, text: text.slice(at) });
+	prose(text.slice(at));
 	return runs;
 }
 

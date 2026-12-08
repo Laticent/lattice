@@ -349,6 +349,23 @@ describe('a lint card draws backticked spans as code', () => {
 		expect(inlineCodeRuns('a ` alone')).toEqual([{ code: false, text: 'a ` alone' }]);
 	});
 
+	it('reads double-backtick spans and fence names the way the real lint messages write them (the checker on PR 3983)', () => {
+		// A fence name is never a span: lint-core's `latticeplot` message names two fences.
+		const fence = '```latticeplot is the pre-1.0 name; Lattice draws only ```functionplot, so this renders as code.';
+		expect(inlineCodeRuns(fence)).toEqual([{ code: false, text: fence }]);
+		// A double-backtick span holds single backticks (the `qr` and `hero` fixes).
+		expect(inlineCodeRuns('Give it a value: ``- text `qr` ``.')).toEqual([
+			{ code: false, text: 'Give it a value: ' },
+			{ code: true, text: '- text `qr` ' }, // one end has a space, so CommonMark keeps it
+			{ code: false, text: '.' },
+		]);
+		// A span never crosses the line break before `Fix:`.
+		expect(inlineCodeRuns('a ` b\n\nFix: `c`')).toEqual([
+			{ code: false, text: 'a ` b\n\nFix: ' },
+			{ code: true, text: 'c' },
+		]);
+	});
+
 	it('builds the card from text nodes and <code> elements only, so markup-like text stays text', () => {
 		// A fake document: it records what the renderer creates, and has no innerHTML to reach for.
 		const made: string[] = [];
