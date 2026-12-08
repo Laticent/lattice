@@ -134,6 +134,9 @@ test('scorer edge cases a real run met: a decorative accent dot, a spelled numbe
   assert.deepEqual(failed(score(m, 'voice-rewrite', JSON.stringify(voice), ctx)), []);
   const cases = JSON.parse(GOOD['break-it']).map((c) => c.replace('Ten skill tags, more than three', 'A fourth tag from bad data'));
   assert.deepEqual(failed(score(m, 'break-it', JSON.stringify(cases), ctx)), []);
+  // review-break-it's own Many row: 7, 50 and 500 items.
+  const seven = JSON.parse(GOOD['break-it']).map((c) => c.replace('Ten skill tags, more than three', '7 skill tags'));
+  assert.deepEqual(failed(score(m, 'break-it', JSON.stringify(seven), ctx)), []);
 });
 
 test('every apply task loads skills the kit ships, and every route names only kit skills', async () => {

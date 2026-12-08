@@ -504,7 +504,7 @@ export const TASKS = [
         ['empty or missing fields', /empty|missing|null|blank|undefined|\bno (bio|job|title|name|tags)\b/],
         ['a huge number', /billion|1e\d|\d{1,3}(,\d{3}){2,}|\d{7,}|very large|huge/],
         ['zero or a negative number', /\bzero\b|\b0 followers|negative/],
-        ['more items than designed', /more than (three|3)|beyond (the )?(three|3)|fourth tag|many tags|\b(4|5|10|20|50|100|four|five|ten)\+? (skill )?tags|too many/],
+        ['more items than designed', /more than (three|3)|beyond (the )?(three|3)|fourth tag|many tags|\b(4|5|7|10|20|50|100|500|four|five|seven|ten)\+? (skill )?tags|too many/],
         ['right-to-left script', /arabic|hebrew|right[- ]to[- ]left|\brtl\b/],
         ['Chinese, Japanese or Korean', /chinese|japanese|korean|\bcjk\b/],
         ['emoji', /emoji/],
