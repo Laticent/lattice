@@ -172,3 +172,18 @@ test('@crosswidth @webkit-phone @gecko the menu keeps its preview frames between
 	await visit(1);
 	expect(await made(), 'frames made by three more opens (the pool re-points the frames it has)').toBe(afterFirst);
 });
+
+// EVERY PREVIEW FITS ITS FRAME. A row's preview column is 64px and its frame's 1px border leaves 62px inside, so a preview
+// sized to 64px lost its right edge to the frame's clip, in every engine; the owner saw it on an iPhone (2026-12-07).
+test('@crosswidth @webkit-phone @gecko each layout preview fits inside its frame, edge to edge', async ({ page }) => {
+	await openDeck(page);
+	await ghost(page, 0).click();
+	await expect(menu(page)).toBeVisible();
+	// The pool has given the previews their frames, so the rows are laid out as they will be drawn.
+	await expect(menu(page).locator('[data-pool-held]')).not.toHaveAttribute('data-pool-held', '0');
+	const overflow = await page.evaluate(() =>
+		[...document.querySelectorAll('[role="dialog"] button > span.overflow-hidden')].map((f) => (f.firstElementChild as HTMLElement).getBoundingClientRect().width - (f as HTMLElement).clientWidth),
+	);
+	expect(overflow.length, 'the menu lists layouts with previews').toBeGreaterThan(0);
+	for (const [i, px] of overflow.entries()) expect(px, `preview ${i + 1} is wider than its frame`).toBeLessThanOrEqual(0.5);
+});

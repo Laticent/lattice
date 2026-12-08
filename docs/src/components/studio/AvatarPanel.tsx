@@ -22,7 +22,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { type AvatarEdit, type AvatarFields, inSlideScope, onObjectsRepaint } from '@/lib/compose/inline-objects';
 import { PILL_SCOPE } from '@/lib/compose/pill-sheet';
 import type { ObjectPanelProps } from './InlineObjectEditor';
-import { ChoiceRow, ColorRow, Field, PanelFooter, TextRow } from './object-controls';
+import { ChoiceRow, ColorRow, Field, PanelFooter, STICKY_PREVIEW, TextRow } from './object-controls';
 
 const SIZE_NAMES: Record<string, string> = { sm: 'Small', md: 'Standard', lg: 'Large', xl: 'Extra large' };
 const SHAPE_NAMES: Record<string, string> = { circle: 'Circle', rounded: 'Rounded', square: 'Square' };
@@ -85,7 +85,7 @@ function slotsOf(spec: { prefix?: string; max?: number }): string[] {
 	return Array.from({ length: spec.max ?? 12 }, (_, i) => `${spec.prefix ?? 'c'}${i + 1}`);
 }
 
-/** The avatar, large, as the slide draws it. Empty until the pill sheet and the drawings are ready. */
+/** The avatar as the slide draws it, at the size the author picked. Empty until the pill sheet and the drawings are ready. */
 function Preview({ src, kernels }: { src: string; kernels: ObjectPanelProps['kernels'] }) {
 	const ref = React.useRef<HTMLDivElement>(null);
 	// Redraws on a new source, and when the sheet or the plugin's drawings arrive (`repaintObjects`).
@@ -96,11 +96,16 @@ function Preview({ src, kernels }: { src: string; kernels: ObjectPanelProps['ker
 		const host = ref.current;
 		if (!host) return;
 		host.replaceChildren();
-		const big = kernels.avatar.edit(src, { size: 'xl' }) ?? src;
-		const drawn = kernels.avatar.element(document, big);
+		// Drawn exactly as written, so every pick (size included) shows here. The box draws in a 1.375rem face, so the sizes
+		// keep their ratios at a readable scale, and its height holds the largest size, so the panel does not jump.
+		const drawn = kernels.avatar.element(document, src);
 		if (drawn) host.append(inSlideScope(drawn));
 	}, [src, kernels, tick]);
-	return <div ref={ref} aria-hidden="true" className={`${PILL_SCOPE} flex min-h-[5.5rem] items-center justify-center`} />;
+	return (
+		<div aria-hidden="true" className={STICKY_PREVIEW}>
+			<div ref={ref} className={`${PILL_SCOPE} flex min-h-[6.25rem] items-center justify-center text-[1.375rem]`} />
+		</div>
+	);
 }
 
 export function AvatarPanel({ fields, src, kernels, slotColors, onEdit, onEditAsText, onDone }: ObjectPanelProps & { fields: AvatarFields }) {

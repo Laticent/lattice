@@ -4296,6 +4296,9 @@ function ComposeStyles() {
 			.cs-host em{font-style:italic}
 			.cs-host a{color:var(--accent,#1e5f96);text-decoration:underline}
 			.cs-host .ProseMirror-selectednode{outline:2px solid var(--accent,#006fa8)}
+			/* A block that draws its own ring when selected (a picture, a math or HTML block) keeps only that one: the
+			   outline above went around the picture's wrapper too, a square box with a strip under the picture (Compose sweep, 2026-12-07). */
+			.cs-host .ProseMirror-selectednode:has(> :is(.cs-img-btn, .cs-math-btn, .cs-raw-btn)){outline:none}
 				/* GFM TABLES — the editable grid, previewing the rendered table: a label-voice header on an accent rail, hairline body rows, emphasized first column. Column alignment comes from each cell's inline text-align (the align attr). */
 				.cs-host table{border-collapse:collapse;width:100%;table-layout:auto;margin:.5em 0;font-size:.92em}
 				.cs-host th,.cs-host td{position:relative;border:1px solid var(--border,#e4eaf2);padding:6px 10px;vertical-align:top;text-align:left}

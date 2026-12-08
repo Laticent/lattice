@@ -7,6 +7,7 @@ import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/compon
 import { codeBlockAt, currentFenceTag, fenceClassHint, setFenceTag } from '@/lib/compose/code-commands';
 import type { CodeRecordKernel } from '@/lib/compose/code-record';
 import { type FenceOption, fenceAdvice, fenceGroups, type HljsManifest } from '@/lib/compose/fence-catalog';
+import { composePaneBoundary } from '@/lib/compose/pane-boundary';
 import { loadHljsManifest } from '@/lib/ensure-hljs-language';
 import { cn } from '@/lib/utils';
 
@@ -176,6 +177,7 @@ export function FencePicker({
 			    the right edge of a 390px screen, which is the clipping in the report. */}
 			<PopoverContent
 				align={align}
+				collisionBoundary={composePaneBoundary()}
 				collisionPadding={8}
 				// Chip mode only: once its block has scrolled out of the editor, the picker
 				// hides with it rather than pinning to the viewport edge over unrelated slides.
