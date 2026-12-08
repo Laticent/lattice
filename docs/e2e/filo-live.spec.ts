@@ -616,6 +616,47 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a render from bef
 	});
 });
 
+// A guest's own tour in a session is a practice run: the shared text is kept aside (`practice.real`) and comes back when
+// the tour ends. A co-editor's change and its undo that reach the guest before its next render must leave the kept-aside
+// text on the undo (live-source-bridge.ts, #3896). The test forces "before its next render" without a hook: it keeps the
+// guest's main thread busy while the host edits and undoes, so both updates queue up and run back to back, ahead of the
+// render the first one schedules.
+const spin = (page: Page, ms: number) =>
+	page.evaluate((busy) => {
+		const end = Date.now() + busy;
+		setTimeout(() => {
+			while (Date.now() < end);
+		}, 0);
+		return end;
+	}, ms);
+
+for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a guest's practice run in a live session ${tag}`, () => {
+	test.describe.configure({ timeout: 180_000 });
+	test.skip(({ browserName }) => browserName === 'firefox' && !!process.env.CI && !process.env.FILO_FIREFOX_WEBRTC, 'Firefox on CI runs in the firefox-webrtc job (followups.d/2959-p3-firefox-live-e2e-on-the-bare-runner.md)');
+	test("a co-editor's change and its undo, both before the guest renders, leave the guest on the undo when the tour ends", async ({ browser }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info);
+		const { host, guest } = pair;
+		await openCompose(host);
+		await caretInCompose(host, 2);
+		// The guest's own tour: in a session it practices on a throwaway deck, keeping the shared text aside.
+		await guest.locator('button[data-demo="show-me"]').click();
+		await guest.locator('[data-tour="first-look"]').first().click();
+		await expect(guest.getByText('Practice deck').first(), "the guest's tour started a practice run").toBeVisible({ timeout: 60_000 });
+		const busyUntil = await spin(guest, 8_000);
+		await host.keyboard.insertText(' BLIP');
+		await expect.poll(() => sourceOf(host)).toContain('Body three. BLIP');
+		await undoChord(host);
+		await expect.poll(() => sourceOf(host)).not.toContain('BLIP');
+		// Witness: both updates left the host while the guest was busy, so they reach it back to back.
+		expect(Date.now(), 'witness: the host edited and undid while the guest was busy').toBeLessThan(busyUntil);
+		await guest.waitForFunction((end) => Date.now() > end, busyUntil, { timeout: 30_000 });
+		// Escape ends the tour: the guest's deck goes back to the shared text it kept aside.
+		await guest.keyboard.press('Escape');
+		await expect(guest.getByText('Practice deck'), 'the practice run ended').toHaveCount(0, { timeout: 30_000 });
+		await bothHold(pair, (s) => s.includes('Body three.') && !s.includes('BLIP'), "the guest's kept-aside text ended on the host's undo");
+	});
+});
+
 // A STEP PRESS COMPOSES, IN A LIVE FOLLOW AND FROM THE STAGE (#3860). A move steps from the step Present last ASKED for
 // (present/step-from.ts `stepFrom`), and each move writes that ask to a ref at once (PresentOverlay.tsx `askedRef`), so
 // two presses that land before Present re-renders reveal two steps. Before #3860 a move read the step the frame last
