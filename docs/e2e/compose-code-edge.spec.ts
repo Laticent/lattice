@@ -31,6 +31,17 @@ test('@crosswidth @webkit-phone @gecko a tap past a code box writes after the bo
 	await expect(page.locator('#studio-pane-editor .cs-code-out-caret')).toHaveCount(0);
 });
 
+test('@crosswidth @webkit-phone @gecko a tap past the box near the top of its line still lands outside', async ({ page }) => {
+	await openDeckInCompose(page, DECK);
+	const b = await box(page).boundingBox();
+	const line = await box(page).locator('xpath=..').boundingBox();
+	if (!b || !line) throw new Error('no code box');
+	// A finger is not precise: anywhere on the line past the box counts, not only the box's own (shorter) height.
+	expect(line.y, 'the line is taller than the box').toBeLessThan(b.y - 2);
+	await pressAt(page, b.x + b.width + 24, line.y + 2);
+	await expect(page.locator('#studio-pane-editor .cs-code-out-caret')).toBeVisible();
+});
+
 test('@crosswidth @webkit-phone @gecko a tap on the box\'s own text, at its end, still types inside it', async ({ page }) => {
 	await openDeckInCompose(page, DECK);
 	const b = await box(page).boundingBox();

@@ -75,15 +75,22 @@ function clickPastBox(view: EditorView, event: MouseEvent): boolean {
 	// A double or triple click, or a drag, has selected a range on purpose: leave it.
 	if (event.button !== 0 || event.shiftKey || event.detail > 1 || !view.state.selection.empty) return false;
 	// From the pointer, not the selection: on an iPhone the browser moves the caret after `click`, so the state still holds the old one.
-	const pos = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos;
+	let pos: number | undefined;
+	try {
+		pos = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos;
+	} catch {
+		return false; // no layout to read (a DOM without elementFromPoint, as in unit tests)
+	}
 	if (pos === undefined) return false;
 	const $pos = view.state.doc.resolve(pos);
 	if (endAt($pos, view.state.schema.marks.code) === null) return false;
 	const box = boxBefore(view, pos);
-	// The box's LAST line: a box that wraps has one rect per line, and the union's right edge belongs to a longer line.
+	// The box's LAST line: a box that wraps has one rect per line, and the union's right edge belongs to a longer line. No height
+	// check: the tap's position is already the box's end, so it is on that line, anywhere in the line's height (a finger is not
+	// precise, and the box is shorter than its line).
 	const rects = box?.getClientRects();
 	const last = rects?.length ? rects[rects.length - 1] : null;
-	if (!last || event.clientX <= last.right || event.clientY < last.top || event.clientY > last.bottom) return false;
+	if (!last || event.clientX <= last.right) return false;
 	view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, pos)).setStoredMarks(outsideMarks(view.state, $pos)));
 	return true;
 }
