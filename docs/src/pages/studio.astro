@@ -36,6 +36,7 @@ import EngineWarm from '../components/site/EngineWarm.astro';
 import { joinBase } from '../lib/base-url.mjs';
 import { buildStudioCatalog } from '../lib/studio-catalog.mjs';
 import { assetBase, engineAsset } from '../playground/asset-version.mjs';
+import { PREPARED_PREVIEW_FILE } from '../lib/theme-font-urls.mjs';
 import { DECKS, deckSource } from '../components/studio/decks';
 import { SIZE_RATIO, deckRatio } from '../components/studio/slide-size';
 import { builtinDeckCaptions } from '../components/studio/deck-captions';
@@ -63,12 +64,18 @@ const pg = assetBase();
 // THE GATE is a first visit and nothing else: no Studio state in storage at all (no active deck, no deck
 // index, no edited welcome source), no query or hash (a lesson or a shared deck boots something else), the
 // default palette. A returning visitor never fetches it, even one who would see the same slide: P3's
-// preview-first boot is their path. NOT ON A CONSTRAINED LINK: the bake carries the engine's composed sheet
-// (about 145KB on the wire), which races the island's own chunks for the same pipe, and the Playground
+// preview-first boot is their path. NOT ON A CONSTRAINED LINK: the bake needs the engine's composed sheet
+// (about 160KB on the wire), which races the island's own chunks for the same pipe, and the Playground
 // measured its bake as slower on slow 4G, so Save-Data or an effective connection of 3G or worse skips it.
 // The renderer adopts it only when it still describes the render about to happen (`adoptBake` checks the
 // source, slide, palette, mode, renderer flags and runtime), so a stale or mismatched file costs one fetch.
-const STUDIO_BAKE = { base: url(pg + 'studio-newcomer/'), palette: 'cuoio', deck: 'welcome' };
+// THE LIGHT BAKE CARRIES NO SHEET: its sheet is the build-composed preview sheet (`sheet`, preview-sheet.ts) that
+// the renderer loads for Cuoio light anyway, so the bake names it and the seed fetches it once, beside the bake, on
+// `window.__studioPreparedSheet`; preview-sheet.ts takes that fetch instead of starting a second one. Without the
+// seed the sheet starts later, from studio-boot.ts, and a first visit's slide on Fast 4G came 1.5 s later (8.1 s
+// against 6.7 s, 12 boots each). Written tight: the page's raw HTML sits at its route-budget ceiling.
+// `credentials` is left out because 'same-origin' is fetch's default.
+const STUDIO_BAKE = { base: url(pg + 'studio-newcomer/'), sheet: '../themes/' + PREPARED_PREVIEW_FILE, palette: 'cuoio', deck: 'welcome' };
 
 const options = {
 	themeBase: url(pg + 'themes/'),
@@ -647,7 +654,7 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 						var bconn = navigator.connection || {};
 						var bslow = bconn.saveData === true || /^(slow-2g|2g|3g)$/.test(bconn.effectiveType || '');
 						if (!bslow && !location.search && !location.hash && palette === STUDIO_BAKE.palette && localStorage.getItem('lattice-studio-active') === null && localStorage.getItem('lattice-studio-deck-index') === null && localStorage.getItem('lattice-studio-src-' + STUDIO_BAKE.deck) === null) {
-							window.__studioBake = fetch(STUDIO_BAKE.base + mode + '.json', { credentials: 'same-origin', priority: 'high' }).then(function (res) { return res.ok ? res.json() : null; }).catch(function () { return null; });
+							var bf=function(u,k){return fetch(STUDIO_BAKE.base+u,{priority:'high'}).then(function(r){return r.ok?r[k]():null}).catch(function(){return null})};window.__studioBake=bf(mode+'.json','json');if(mode==='light')window.__studioPreparedSheet=bf(STUDIO_BAKE.sheet,'text');
 						}
 					} catch (e8) {}
 					// RATIO SEED — the fallback box (a visitor with no persisted rect: a newcomer, or

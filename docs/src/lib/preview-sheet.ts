@@ -14,23 +14,30 @@ export type PreviewSheet = { css: string; absoluteCss: string };
 
 const sheets = new Map<string, Promise<PreviewSheet | undefined>>();
 
+declare global {
+	interface Window {
+		/** studio.astro's head seed: this page's preview sheet, fetched beside a light newcomer's bake (newcomer-bake.ts);
+		 *  null when it did not load. The Studio has one theme base, so it is that file. Taken once. */
+		__studioPreparedSheet?: Promise<string | null>;
+	}
+}
+
 /**
  * The sheet with its font URLs put back: `css` against themeBase, as the engine would compose it, and
  * `absoluteCss` against the page, for the shared Blob stylesheet (single-slide-render.ts
- * `sharedSheetHref`). Fetched once per themeBase; `undefined` when it cannot load, and the caller
- * renders the normal way.
+ * `sharedSheetHref`). Fetched once per themeBase, or taken from the head seed's fetch when it started
+ * one; `undefined` when it cannot load, and the caller renders the normal way.
  */
 export function preparePreviewCss(themeBase: string): Promise<PreviewSheet | undefined> {
 	let sheet = sheets.get(themeBase);
 	if (!sheet) {
-		sheet = fetch(themeBase + PREPARED_PREVIEW_FILE)
-			.then((r) => {
-				if (!r.ok) throw new Error('preview sheet (' + r.status + ')');
-				return r.text();
-			})
+		const seeded = window.__studioPreparedSheet;
+		window.__studioPreparedSheet = undefined;
+		// A sheet that did not load is null, and putting its font URLs back throws: the catch below makes it `undefined`.
+		sheet = (seeded ?? fetch(themeBase + PREPARED_PREVIEW_FILE).then((r) => (r.ok ? r.text() : null)))
 			.then((template) => ({
-				css: materializeThemeFontUrls(template, themeBase),
-				absoluteCss: materializeThemeFontUrls(template, new URL(themeBase, document.baseURI).href),
+				css: materializeThemeFontUrls(template as string, themeBase),
+				absoluteCss: materializeThemeFontUrls(template as string, new URL(themeBase, document.baseURI).href),
 			}))
 			.catch(() => undefined);
 		sheets.set(themeBase, sheet);

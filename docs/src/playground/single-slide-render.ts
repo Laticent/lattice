@@ -263,6 +263,9 @@ export type NewcomerBake = {
 	/** The renderer flags that shape the document's root element and runtime: they must match. */
 	flags: string;
 	runtimeUrl: string;
+	/** Present when `write.css` was left out because it is the build-composed preview sheet under this theme base
+	 *  (preview-sheet.ts). `takeNewcomerBake` fills it back in; `adoptBake` never sees a bake that still names it. */
+	sheet?: { themeBase: string };
 	write: BakedWrite;
 	host: { frameSig: string; restyleSig: string; frameCss: { extraCss: string; themeCss: string }; shownSlide: { index: number; key: string | null } };
 };

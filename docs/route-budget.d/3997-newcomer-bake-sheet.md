@@ -1,0 +1,3 @@
+studio: +86
+A light first visit no longer downloads the default preview sheet twice (#3997): the newcomer bake names the sheet instead of carrying a 1.4 MB copy of it, so the boot takes the head seed's fetch of the sheet (preview-sheet.ts, +12) and puts its text back into the bake before adopting it (newcomer-bake.ts, in StudioIsland, +74). That costs 86 gzip bytes of startup JavaScript and saves 163 KB on the wire per first visit, with first paint unchanged.
+Given back first: preview-sheet.ts dropped its separate error branch for a failed response, and the fill is written as one expression; the first draft cost 183.
