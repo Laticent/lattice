@@ -238,7 +238,7 @@ test('the Coach surfaces the inline-issue count', async ({ page }) => {
 // Two guards decide whether it writes (Editor.tsx `fixAll`): a result computed from a text that has since changed is
 // not written, and says so; and a second press while a run is going starts nothing. The 501-card deck makes the run
 // long enough (hundreds of frames, measured above) for the test to act inside it.
-const STALE = 'The deck changed while Fix all was running, so nothing was changed. Press Fix all again.';
+const STALE = 'The deck changed during Fix all, so nothing was changed.';
 
 test('@webkit-tablet @gecko typing while Fix all runs keeps the typing, writes no fixes, and says so', async ({ page }) => {
 	test.setTimeout(240_000);

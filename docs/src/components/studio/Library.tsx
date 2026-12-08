@@ -800,7 +800,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 			if (outOfRoom) {
 				return `This browser has no room left to save. ${changed ? `${changed} deck${changed === 1 ? ' was' : 's were'} updated; the` : 'No deck was changed; the'} rest still use asset:${alias}, which keeps working. Free some space and try again.`;
 			}
-			notify(changed ? `Updated ${changed} deck${changed === 1 ? '' : 's'} to asset:${a.name}. The earlier text is in Version history.` : `No deck writes asset:${alias} any more.`);
+			notify(changed ? `Updated ${changed} deck${changed === 1 ? '' : 's'} to asset:${a.name}.` : `No deck writes asset:${alias} any more.`);
 			return null;
 		} catch {
 			return 'Could not update the decks. Try again; the old name keeps working in the meantime.';
@@ -1079,7 +1079,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 		// not a drawing. Inserting it wrote a heading over an empty poster and reported success, which
 		// is the silent-wrongness class this faculty exists to avoid. Edit already refuses honestly.
 		if (!m.art) {
-			notify(`“${m.label}” has no drawing to place, so open it in Foundry.`);
+			notify(`“${m.label}” has no drawing to place.`);
 			return;
 		}
 		const { slideSkeleton } = await import('./motion/skeleton');

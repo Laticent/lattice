@@ -6845,48 +6845,133 @@ function checkE2ESleeps(errors, e2eDir = path.join(ROOT, 'docs', 'e2e'), sanctio
 //
 // The owner: "the toast also are very verbose which is an antipattern". A notice is one sentence of about
 // 60 characters saying what happened ("PDF ready.", "Chat compacted."). Costs, counts, file paths and how-to
-// belong in the panel the action came from, or behind a "Details" action. This gate fails a LITERAL message
-// passed to `notify`, `notifyAction` or `notifySticky` (docs/src/lib/notify.ts) whose fixed text runs past
-// NOTICE_COPY_LIMIT. A template's `${…}` parts are not counted: a name or a number is the reader's own
-// content, and the fixed words around it are what grows. A message built elsewhere and passed as a variable
-// (`notify(out.note)`) is out of reach, as is the `description` line under it.
+// belong in the panel the action came from, or behind a "Details" action. This gate fails a LITERAL in the first
+// argument of `notify`, `notifyAction`, `notifySticky` (docs/src/lib/notify.ts) or read-aloud's `voiceNotice`
+// whose fixed text runs past NOTICE_COPY_LIMIT: every literal of a conditional or `||`, through `?.(` and `<T>(`,
+// never one in a comment, a string or a regex. A template's `${…}` parts are not counted (a name or a number is
+// the reader's own content); a literal inside one is checked on its own. OUT OF REACH, and so discipline: text
+// held in a variable or constant (`notify(out.note)`, `STALE_NOTICE`), a raiser under another name or an event
+// (`lattice:notify-action`), and the `description` line under a message.
 const NOTICE_COPY_LIMIT = 60;
-const NOTICE_CALL_RE = /\b(notify|notifyAction|notifySticky)\s*\(\s*/g;
+// The raisers a literal is checked under: lib/notify.ts's three, and read-aloud's `voiceNotice`, which forwards to them.
+const NOTICE_RAISERS = new Set(['notify', 'notifyAction', 'notifySticky', 'voiceNotice']);
 
-/** The fixed text of the string or template literal starting at `text[i]`, or null when none starts there. */
-function noticeLiteralAt(text, i) {
-  const q = text[i];
-  if (q !== '"' && q !== "'" && q !== '`') return null;
-  let out = '';
-  for (let j = i + 1; j < text.length; j++) {
-    const c = text[j];
-    if (c === '\\') { out += text[j + 1] ?? ''; j++; continue; }
-    if (c === q) return out;
-    if (q === '`' && c === '$' && text[j + 1] === '{') {
-      // Skip the interpolation, braces balanced: `${a ? 'x' : ''}` and `${f({ k })}` both close at their own brace.
-      let depth = 0;
-      for (j += 1; j < text.length; j++) {
-        if (text[j] === '{') depth++;
-        else if (text[j] === '}' && --depth === 0) break;
-      }
+// A small JS/TS scanner, enough to find a raiser's first argument and the literals in it without being fooled by a
+// comment, a string, a template or a regex. Each `read*` takes the index of the opening character and returns
+// `{ end, text }`: `end` is the index after the closing character, `text` the literal's value (a template's fixed
+// text only), and `inner` the literals inside a template's `${…}` parts.
+function readEscape(src, i) {
+  // `i` is at the backslash. One character of value for \n, \', —, \u{1F600} and \x41 alike.
+  const c = src[i + 1];
+  if (c === 'u' && src[i + 2] === '{') {
+    const close = src.indexOf('}', i + 3);
+    return { end: close + 1, text: String.fromCodePoint(parseInt(src.slice(i + 3, close), 16) || 63) };
+  }
+  if (c === 'u') return { end: i + 6, text: String.fromCharCode(parseInt(src.slice(i + 2, i + 6), 16) || 63) };
+  if (c === 'x') return { end: i + 4, text: String.fromCharCode(parseInt(src.slice(i + 2, i + 4), 16) || 63) };
+  if (c === '\n') return { end: i + 2, text: '' };
+  return { end: i + 2, text: c === 'n' || c === 't' ? ' ' : c ?? '' };
+}
+function readString(src, i) {
+  const q = src[i];
+  let text = '';
+  for (let j = i + 1; j < src.length; j++) {
+    const c = src[j];
+    if (c === '\\') { const e = readEscape(src, j); text += e.text; j = e.end - 1; continue; }
+    if (c === q || c === '\n') return { end: j + 1, text };
+    text += c;
+  }
+  return { end: src.length, text };
+}
+function readTemplate(src, i) {
+  let text = '';
+  const inner = [];
+  for (let j = i + 1; j < src.length; j++) {
+    const c = src[j];
+    if (c === '\\') { const e = readEscape(src, j); text += e.text; j = e.end - 1; continue; }
+    if (c === '`') return { end: j + 1, text, inner };
+    if (c === '$' && src[j + 1] === '{') {
+      const code = readCode(src, j + 2, '}');
+      inner.push(...code.literals);
+      j = code.end - 1;
       continue;
     }
-    if (q !== '`' && c === '\n') return null;
-    out += c;
+    text += c;
   }
-  return null;
+  return { end: src.length, text, inner };
+}
+// A regex literal can start only where an expression can: after one of these, or at the start.
+const REGEX_PREV = new Set(['', '(', ',', '=', ':', '[', '!', '&', '|', '?', '{', '}', ';', '+', '-', '*', '%', '<', '>', '~', '^']);
+function readRegex(src, i) {
+  let cls = false;
+  for (let j = i + 1; j < src.length; j++) {
+    const c = src[j];
+    if (c === '\\') { j++; continue; }
+    if (c === '\n') return { end: j };
+    if (cls) { if (c === ']') cls = false; continue; }
+    if (c === '[') cls = true;
+    else if (c === '/') { let k = j + 1; while (/[a-z]/i.test(src[k] || '')) k++; return { end: k }; }
+  }
+  return { end: src.length };
+}
+/** Skip code from `i` to the first unbalanced `stop` (`}` ends a `${…}`, `,` or `)` ends an argument). Returns the
+ *  index of that stop character as `end` (its index + 1 for `}`), and every string or template literal met. */
+function readCode(src, i, stop) {
+  const literals = [];
+  let depth = 0;
+  let prev = '';
+  for (let j = i; j < src.length; j++) {
+    const c = src[j];
+    if (c === '/' && src[j + 1] === '/') { j = src.indexOf('\n', j); if (j < 0) j = src.length; continue; }
+    if (c === '/' && src[j + 1] === '*') { j = src.indexOf('*/', j + 2); j = j < 0 ? src.length : j + 1; continue; }
+    if (c === '"' || c === "'") { const r = readString(src, j); literals.push(r.text); j = r.end - 1; prev = 'x'; continue; }
+    if (c === '`') { const r = readTemplate(src, j); literals.push(r.text, ...r.inner); j = r.end - 1; prev = 'x'; continue; }
+    if (c === '/' && REGEX_PREV.has(prev)) { j = readRegex(src, j).end - 1; prev = 'x'; continue; }
+    if (c === '(' || c === '[' || c === '{') depth++;
+    else if (c === ')' || c === ']' || c === '}') {
+      if (depth === 0 && (stop === '}' ? c === '}' : c === ')')) return { end: stop === '}' ? j + 1 : j, literals };
+      depth--;
+    } else if (c === ',' && depth === 0 && stop !== '}') return { end: j, literals };
+    if (!/\s/.test(c)) prev = /[\w$]/.test(c) ? 'x' : c;
+  }
+  return { end: src.length, literals };
 }
 
-/** Every literal notice message in one source text: `{ line, fn, message }`, message being its fixed text. PURE. */
-function noticeCopyCensus(text) {
+/** Every literal in a raiser's first argument, in one source text: `{ line, fn, message }`, message being one
+ *  literal's fixed text. A conditional or `||` argument yields each of its literals; a literal inside a template's
+ *  `${…}` is its own row. Comments, strings and regexes never start a match. PURE. */
+function noticeCopyCensus(src) {
   const rows = [];
-  NOTICE_CALL_RE.lastIndex = 0;
-  let m;
-  while ((m = NOTICE_CALL_RE.exec(text)) !== null) {
-    const at = m.index + m[0].length;
-    const message = noticeLiteralAt(text, at);
-    if (message == null) continue;
-    rows.push({ line: text.slice(0, m.index).split('\n').length, fn: m[1], message });
+  let prev = '';
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i];
+    if (c === '/' && src[i + 1] === '/') { i = src.indexOf('\n', i); if (i < 0) break; continue; }
+    if (c === '/' && src[i + 1] === '*') { i = src.indexOf('*/', i + 2); if (i < 0) break; i++; continue; }
+    if (c === '"' || c === "'") { i = readString(src, i).end - 1; prev = 'x'; continue; }
+    if (c === '`') { i = readTemplate(src, i).end - 1; prev = 'x'; continue; }
+    if (c === '/' && REGEX_PREV.has(prev)) { i = readRegex(src, i).end - 1; prev = 'x'; continue; }
+    if (/[A-Za-z_$]/.test(c) && !/[\w$]/.test(src[i - 1] || '')) {
+      let k = i;
+      while (/[\w$]/.test(src[k] || '')) k++;
+      const name = src.slice(i, k);
+      if (NOTICE_RAISERS.has(name)) {
+        // `notify(`, `notify?.(`, `notify<T>(`, with any space between.
+        let j = k;
+        while (/\s/.test(src[j] || '')) j++;
+        if (src.startsWith('?.', j)) j += 2;
+        if (src[j] === '<') { let d = 0; for (; j < src.length; j++) { if (src[j] === '<') d++; else if (src[j] === '>' && --d === 0) { j++; break; } } }
+        while (/\s/.test(src[j] || '')) j++;
+        if (src[j] === '(' && !/\bfunction\s+$/.test(src.slice(Math.max(0, i - 12), i))) {
+          const arg = readCode(src, j + 1, ')');
+          const line = src.slice(0, i).split('\n').length;
+          for (const message of arg.literals) rows.push({ line, fn: name, message });
+        }
+      }
+      i = k - 1;
+      prev = 'x';
+      continue;
+    }
+    if (!/\s/.test(c)) prev = c;
   }
   return rows;
 }
@@ -6909,9 +6994,10 @@ function checkNoticeCopy(errors, srcDir = path.join(ROOT, 'docs', 'src'), limit 
     const rel = relPosix(ROOT, file);
     // readCssSource, like every gate read here (test/unit/cli/css-nesting.test.js); a TS file passes through as is.
     for (const row of noticeCopyCensus(readCssSource(file))) {
-      if (row.message.length <= limit) continue;
+      const length = Array.from(row.message).length;
+      if (length <= limit) continue;
       errors.push(
-        `${rel}:${row.line} ${row.fn}() says ${row.message.length} characters, over the ${limit}-character notice ` +
+        `${rel}:${row.line} ${row.fn}() says ${length} characters, over the ${limit}-character notice ` +
         `limit: "${row.message}". Say what happened in one sentence ("PDF ready.", "Chat compacted."), and move ` +
         `costs, counts, paths and how-to to the panel the action came from or behind a "Details" action ` +
         `(owner, 2026-12-07; NOTICE_COPY_LIMIT in tools/check-ownership.js).`,

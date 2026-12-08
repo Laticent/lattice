@@ -20,9 +20,9 @@ import { deleteAsset, listAssets, putAsset, REFUSAL_PREFIX } from './asset-store
 
 /** The faculties' branch, verbatim in shape — see `Foundry.tsx` / `FinishStudio.tsx`. */
 const facultyMessage = (why: string | undefined) =>
-	why?.startsWith(REFUSAL_PREFIX) ? why : 'Could not save — your browser may block storage (private mode?).';
+	why?.startsWith(REFUSAL_PREFIX) ? why : "Couldn't save: this browser may block storage.";
 
-const STORAGE_FALLBACK = 'Could not save — your browser may block storage (private mode?).';
+const STORAGE_FALLBACK = "Couldn't save: this browser may block storage.";
 
 async function emptyShelf() {
 	for (const a of await listAssets()) await deleteAsset(a.id);

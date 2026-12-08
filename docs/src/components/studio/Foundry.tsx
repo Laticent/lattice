@@ -529,7 +529,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 				// like "warmer" keeps the palette's identity). Always editable.
 				if (out.name && !themeName.trim()) setThemeName(out.name);
 				if (out.description && !themeDesc.trim()) setThemeDesc(out.description);
-				notify(out.audit.ok ? 'Generated a full palette — every pair passes AA. Tweaking is optional.' : 'Generated a palette — a couple of pairs need review (flagged in the audit).');
+				notify(out.audit.ok ? 'Generated a palette; every pair passes AA.' : 'Generated a palette; the audit flags pairs to review.');
 			} else if (out.status === 'offline') {
 				notify('Connect a model in Workspace to use this.');
 			} else if (out.status === 'blocked') {
@@ -772,8 +772,8 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 				// A shipped name is reserved (library/reserved-names.ts), so the store may have
 				// saved under `<name>-custom`. Say so: the deck needs the name that was stored.
 				notify(t.name === themeName
-					? `Saved “${t.label}” to your theme library — pick it from Look.`
-					: `“${themeName}” is a shipped theme, so this saved as “${t.name}” — pick it from Look.`);
+					? `Saved “${t.label}” to your theme library.`
+					: `“${themeName}” is a shipped name, so this saved as “${t.name}”.`);
 			} else {
 				// `id` is what makes this an UPDATE — same reason as the theme branch above.
 				// Without it the store keys on the name, so editing-then-renaming created a
@@ -811,7 +811,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 			// failure would send them to check private mode for a name clash. Anything
 			// without a message is a genuine storage failure and keeps the old wording.
 			const why = (e as Error)?.message;
-			notify(why?.startsWith(REFUSAL_PREFIX) ? why : 'Could not save — your browser may block storage (private mode?).', { tone: 'error' });
+			notify(why?.startsWith(REFUSAL_PREFIX) ? why : "Couldn't save: this browser may block storage.", { tone: 'error' });
 		} finally {
 			setSaving(false);
 		}

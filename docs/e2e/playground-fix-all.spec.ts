@@ -52,7 +52,7 @@ test('@crosswidth @webkit-tablet @gecko Alt-Shift-F in the Playground names a fi
 // Alt-Shift-F's passes run between keystrokes (lint-core `fixAllDetailed` with a pause), so the author can act while it
 // works, and the Playground's `fixAllCommand` keeps the Studio's two guards: a result computed from a text that has since
 // changed is not written, and says so; and a second press while a run is going starts nothing.
-const STALE = 'The deck changed while Fix all was running, so nothing was changed. Press Fix all again.';
+const STALE = 'The deck changed during Fix all, so nothing was changed.';
 
 test('@crosswidth @webkit-tablet @gecko typing while Alt-Shift-F runs keeps the typing, writes no fixes, and says so', async ({ page }) => {
 	test.setTimeout(150_000);

@@ -292,7 +292,7 @@ export function FinishStudio({
 		// real identity, and `custom` is not a reserved name, so it collides with any finish
 		// actually named "Custom". Measured on the built site before this guard.
 		if (!nameOk) {
-			notify(nameReason || 'Name the finish before exporting — the file is named after it.');
+			notify(nameReason || 'Name the finish before you export it.');
 			return;
 		}
 		const cls = `finish finish-${slug}`;
@@ -337,7 +337,7 @@ export function FinishStudio({
 			// failure would send them to check private mode for a name clash. Anything
 			// without a message is a genuine storage failure and keeps the old wording.
 			const why = (e as Error)?.message;
-			notify(why?.startsWith(REFUSAL_PREFIX) ? why : 'Could not save — your browser may block storage (private mode?).', { tone: 'error' });
+			notify(why?.startsWith(REFUSAL_PREFIX) ? why : "Couldn't save: this browser may block storage.", { tone: 'error' });
 		} finally {
 			setSaving(false);
 		}

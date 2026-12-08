@@ -30,7 +30,8 @@
 //
 // One sentence of 60 characters or fewer that says what happened ("PDF ready."). Costs, counts, paths and how-to
 // belong in the panel the action came from, or behind a "Details" action (engineering/house-style.md, Studio
-// notice). `checkNoticeCopy` in tools/check-ownership.js fails a literal message over the limit.
+// notice). `checkNoticeCopy` in tools/check-ownership.js fails a literal over the limit in a raiser's first
+// argument; text in a variable, a constant or a `${…}` part is out of its reach, so keep that short by hand.
 //
 // ── What deliberately does NOT come through here ─────────────────────────────
 //

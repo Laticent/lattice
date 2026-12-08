@@ -88,7 +88,7 @@ const LONG = [
 	...Array.from({ length: 501 }, (_, i) => `- **Bet ${i}.** body ${i}`),
 	'',
 ].join('\n');
-const STALE = 'The deck changed while Fix all was running, so nothing was changed. Press Fix all again.';
+const STALE = 'The deck changed during Fix all, so nothing was changed.';
 
 /** The deck the Studio last saved. */
 const storedCompose = (page: Page) => persistedSource(page).then((v) => (v.startsWith('"') ? (JSON.parse(v) as string) : v));

@@ -209,7 +209,7 @@ export function useStudioLesson(rootRef: React.RefObject<HTMLElement | null>, bi
 						notify('Close any running tour to start this lesson.', { tone: 'error' });
 					});
 				},
-				() => notify('That lesson could not load, so check your connection.', { tone: 'error' }),
+				() => notify("That lesson couldn't load.", { tone: 'error' }),
 			);
 		},
 		[lesson.start, lesson.stop],

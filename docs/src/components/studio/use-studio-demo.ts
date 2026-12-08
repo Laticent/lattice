@@ -263,7 +263,7 @@ export function useStudioDemo(rootRef: React.RefObject<HTMLElement | null>, bind
 			if (SPOKEN_TOURS.includes(tourIdRef.current) && soundRef.current) voiceRef.current?.prepareTourVoice(tourMeta(tourIdRef.current).dir);
 			// A refused start (a lesson already holds Vetrina's one run) or a failed chunk load leaves
 			// the Studio as it was; the hook has already unlatched `active`.
-			demo.start().catch(() => notify('Close any running lesson to start this tour.', { tone: 'error' }));
+			demo.start().catch(() => notify("The tour couldn't start.", { tone: 'error' }));
 		},
 		[demo.start],
 	);

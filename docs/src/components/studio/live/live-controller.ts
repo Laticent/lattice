@@ -1498,7 +1498,7 @@ export class LiveController {
 			this.micDenied = denied;
 			// Name the reason: a device answer we never saw on a desktop run is diagnosable from a phone screenshot.
 			const why = (e as { name?: string; message?: string })?.name || (e as { message?: string })?.message || 'unknown error';
-			this.host.notify(denied ? 'The browser blocked the microphone. Allow it in the address bar, then try again.' : `Couldn't start the microphone (${why}).`);
+			this.host.notify(denied ? 'The browser blocked the microphone.' : `Couldn't start the microphone (${why}).`);
 		} finally {
 			this.joining = false;
 		}
@@ -1692,12 +1692,12 @@ export class LiveController {
 		}
 		if (from === 'live' && (s.stage === 'denied' || s.stage === 'full')) {
 			// Our link dropped and, by the time it was back, our seat was gone (Tavola, round 2).
-			this.host.notify(s.stage === 'full' ? 'Your connection dropped and the session filled up meanwhile. Your copy of the deck stays.' : "Your connection dropped and the host didn't let you back in. Your copy of the deck stays.");
+			this.host.notify(s.stage === 'full' ? 'You dropped out, and the session filled up meanwhile.' : "You dropped out, and the host didn't let you back in.");
 			this.teardown('leave');
 			return;
 		}
 		if (s.stage === 'removed' || s.stage === 'ended') {
-			if (from === 'live' || this.bound) this.host.notify(s.stage === 'removed' ? 'The host removed you from the session. Your copy of the deck stays.' : 'The host ended the session. Your copy of the deck stays.');
+			if (from === 'live' || this.bound) this.host.notify(s.stage === 'removed' ? 'The host removed you from the session.' : 'The host ended the session. Your copy of the deck stays.');
 			this.teardown('leave');
 			return;
 		}
@@ -1769,7 +1769,7 @@ export class LiveController {
 							if (isolate) r.um.stopCapturing();
 						} else {
 							this.host.setSource(cur);
-							this.host.notify('Someone else just edited that part, so try again.');
+							this.host.notify("Your change clashed with another edit and wasn't applied.");
 						}
 					}
 				}
@@ -2169,13 +2169,13 @@ export class LiveController {
 	private offer(item: LiveUnshared) {
 		if (this.asked.has(item.key)) return;
 		this.asked.add(item.key);
-		const what = item.kind === 'theme' ? `your saved theme "${item.name}"` : item.kind === 'finish' ? `your saved finish "${item.name}"` : `your custom component "${item.name}"`;
-		const who = this.rt && this.rt.session.now() - this.myEditAt < 2000 ? 'You changed the deck to use' : 'Someone in the session changed the deck to use';
+		// Who and the name; the record's kind is in the Live panel's list.
+		const who = this.rt && this.rt.session.now() - this.myEditAt < 2000 ? 'You' : 'Someone in the session';
 		if (item.tooLarge) {
-			this.host.notify(`${who} ${what}, too large to share, so the others see a fallback.`);
+			this.host.notify(`"${item.name}" is too large to share, so the others see a fallback.`);
 			return;
 		}
-		this.host.notifyAction(`${who} ${what}, which the others don't have.`, { label: 'Share', onClick: () => this.shareRecord(item.key) });
+		this.host.notifyAction(`${who} added "${item.name}", which the others don't have.`, { label: 'Share', onClick: () => this.shareRecord(item.key) });
 	}
 	/** Host, on starting: a saved site palette is not shared without a yes (§5.1). The panel lists it; this
 	 *  says so once. Without the theme's record at hand (the Library still loading) it can only say why. */

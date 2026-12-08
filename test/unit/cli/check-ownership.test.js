@@ -4424,22 +4424,53 @@ describe('check-ownership: checkNoticeCopy (a notice in one short sentence)', ()
     assert.match(errors[2], /a\.tsx:3 notifySticky\(\)/);
   });
 
-  test('passes a message at the limit, and counts a template by its fixed words, nested templates too', () => {
+  test('passes a message at the limit, and counts a template by its fixed words; a nested literal is its own row', () => {
     const fixed = 'y'.repeat(NOTICE_COPY_LIMIT - 4);
     const rows = noticeCopyCensus([
       `notify('${'z'.repeat(NOTICE_COPY_LIMIT)}');`,
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: the source text the census reads, not a template
       'notify(`Attached ${n === 1 ? `“${names[0]}”` : `${n} files`} ok.`);',
       `notify(\`\${a({ b: 1 })}${fixed}\`);`,
     ].join('\n'));
-    assert.deepEqual(rows.map((r) => r.message), ['z'.repeat(NOTICE_COPY_LIMIT), 'Attached  ok.', fixed]);
+    assert.deepEqual(rows.map((r) => r.message), ['z'.repeat(NOTICE_COPY_LIMIT), 'Attached  ok.', '“”', ' files', fixed]);
     const errors = [];
     checkNoticeCopy(errors, mkTree({ 'b.ts': `notify('${'z'.repeat(NOTICE_COPY_LIMIT)}');` }));
     assert.deepEqual(errors, []);
   });
 
-  test('reads escapes as one character, and skips a message passed as a variable', () => {
-    const rows = noticeCopyCensus(["notify('It\\'s done.');", 'notify(out.note);', 'function notify(message) {}'].join('\n'));
-    assert.deepEqual(rows.map((r) => r.message), ["It's done."]);
+  test('reads every literal in the first argument: a conditional, an `||`, and nothing from the second argument', () => {
+    const rows = noticeCopyCensus("notify(ok ? 'Saved.' : 'Not saved.', { description: 'a long description' });\nnotify(note || 'No change.');");
+    assert.deepEqual(rows.map((r) => r.message), ['Saved.', 'Not saved.', 'No change.']);
+  });
+
+  test('matches `?.(`, a type argument and voiceNotice; skips a comment, a string, a regex and a declaration', () => {
+    const rows = noticeCopyCensus([
+      "opts.notify?.('one');",
+      "notify<string>('two');",
+      'voiceNotice(`three`, model);',
+      "// notify('in a line comment')",
+      "/* notify('in a block comment') */",
+      `const s = "notify('in a string')";`,
+      "const r = /notify\\('in a regex'\\)/;",
+      'function notify(message) {}',
+      // A quote inside a regex must not open a string that swallows the next call.
+      "const q = /'/; notify('four');",
+    ].join('\n'));
+    assert.deepEqual(rows.map((r) => `${r.fn}:${r.message}`), ['notify:one', 'notify:two', 'voiceNotice:three', 'notify:four']);
+  });
+
+  test('a brace or a quote inside an interpolation does not end the template early', () => {
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: the source text the census reads, not a template
+    const rows = noticeCopyCensus("notify(`${x ? `a}` : ''}${'}'}BBBB`);");
+    assert.ok(rows.some((r) => r.message === 'BBBB'), JSON.stringify(rows));
+  });
+
+  test('reads every escape as one character, and skips a message passed as a variable', () => {
+    const rows = noticeCopyCensus(["notify('It\\'s done.');", "notify('a\\u2014b\\u{1F600}\\x41');", 'notify(out.note);'].join('\n'));
+    assert.deepEqual(rows.map((r) => r.message), ["It's done.", 'a—b😀A']);
+    const errors = [];
+    checkNoticeCopy(errors, mkTree({ 'c.ts': `notify('${'\\u2014'.repeat(NOTICE_COPY_LIMIT)}');` }));
+    assert.deepEqual(errors, [], 'sixty escaped dashes are sixty characters');
   });
 
   test('leaves tests, specs, generated and dist files alone', () => {

@@ -1760,7 +1760,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 			const viewAtPick = viewRef.current;
 			// The same stale-tab path a plan fetch has: a 404 means a deploy replaced the staged tree
 			// while this tab sat open, and retrying can never succeed.
-			const stale = () => notifySticky('This page is out of date, so reload it.', { label: 'Reload', onClick: () => window.location.reload() });
+			const stale = () => notifySticky('This page is out of date.', { label: 'Reload', onClick: () => window.location.reload() });
 			try {
 				const res = await fetch(`${galleriesBase}${path}.md`);
 				if (!res.ok) {
@@ -2160,7 +2160,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 				if (viewRef.current === 'read') {
 					// STICKY: it must outlive every status message around it, because the tab is
 					// serving stale code until someone reloads. Its own slot, so nothing evicts it.
-					notifySticky('This page is out of date, so reload it.', { label: 'Reload', onClick: () => window.location.reload() });
+					notifySticky('This page is out of date.', { label: 'Reload', onClick: () => window.location.reload() });
 				}
 				return false;
 			}

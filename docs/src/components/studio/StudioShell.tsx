@@ -3578,7 +3578,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			scenesLeft ? `${scenesLeft} motion(s) in the file were not added — the deck carries its motion inline.` : null,
 			t.notes.length ? t.notes.join(' ') : null,
 		].filter(Boolean).join('\n') || undefined;
-		if (got || detail) notify(got ? `Added the deck's ${got} to your Library. Nothing you had was changed.` : 'Nothing was added to your Library.', { description: detail });
+		if (got || detail) notify(got ? `Added the deck's ${got} to your Library.` : 'Nothing was added to your Library.', { description: detail });
 		tellPhotos();
 	}
 	function onImportFile(e: React.ChangeEvent<HTMLInputElement>) {
@@ -4077,7 +4077,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	React.useEffect(() => {
 		const offers: [boolean, string, string, string][] = [
 			[coachOpen, 'coach', 'coach', 'New to Coach? A short lesson shows you around.'],
-			[slideSettingsOpen, 'slide-settings', 'speaker-notes', 'Slide settings hold your speaker notes. Want the short lesson?'],
+			[slideSettingsOpen, 'slide-settings', 'speaker-notes', 'Slide settings hold your speaker notes. Want a short lesson?'],
 		];
 		const before = wasOpen.current;
 		wasOpen.current = Object.fromEntries(offers.map(([open, panel]) => [panel, open]));
@@ -4363,7 +4363,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		if (shouldNudgeBackup(now)) {
 			markBackupNudged(now);
 			const edited = loadDeckList().filter((d) => loadSource(d.id) != null).length;
-			notify(`${edited} decks live only in this browser, so back them up.`);
+			notifyAction(`${edited} decks live only in this browser.`, { label: 'Back up', onClick: () => setWorkspaceOpen(true) });
 		}
 	}, []);
 	// The browser refused to keep this site's storage (storage-durability.ts): say what that means, in words a
@@ -4721,7 +4721,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			noteAiEdit(cur, next);
 		}
 		if (stale.length) setFixStates((m) => { const n = { ...m }; for (const { key, slide } of stale) if (n[key]) n[key] = { phase: 'stale', slide }; return n; });
-		notify(applied ? `${applied} fix${applied > 1 ? 'es' : ''} applied${stale.length ? ` · ${stale.length} need a re-draft (slide changed)` : ''} — undo from History.` : 'None applied — those slides changed since they were drafted. Re-draft them.');
+		notify(applied ? `${applied} fix${applied > 1 ? 'es' : ''} applied${stale.length ? ` · ${stale.length} need a re-draft (slide changed)` : ''} — undo from History.` : 'None applied: those slides changed since they were drafted.');
 	}, [fixStates, deck.id, discardFix, setSource, noteAiEdit]);
 
 	// ⌘K (command palette), ⌘. (toggle the quiet overlay), Esc (clear it). Radix
@@ -5107,7 +5107,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		const sent = live.actions.tourForEveryone(typeof tourId === 'string' ? tourId : DEFAULT_TOUR);
 		if (sent === 'sent') notify('Playing the tour for everyone in the session.');
 		else if (sent === 'presenting') notify('Stop presenting to everyone first, then start the tour.');
-		else if (sent === 'wait') notify('A tour just started, so give it a moment.');
+		else if (sent === 'wait') notify('A tour is already starting.');
 		else startDemo(tourId);
 	};
 	// A member hears the presenter's narration from clips when the presenter has Voice on and it is not coming
@@ -7413,7 +7413,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					    `SubGroup` already disappears under search when nothing inside it matched — so
 					    this shows exactly when a developer row it frames is on screen. */}
 					<p className="mb-2 text-[11px] leading-snug text-muted-foreground">Aids while you write. Preview-only — none of this appears in the export.</p>
-					<Field label="Inline validation" desc="Flag unknown components as you type." find="inline validation developer lint editor"><Toggle label="Inline validation" on={validation} onClick={() => { setValidation((v) => { notify(v ? 'Inline validation off — the editor stops flagging components.' : 'Inline validation on — unknown components are flagged again.'); return !v; }); }} /></Field>
+					<Field label="Inline validation" desc="Flag unknown components as you type." find="inline validation developer lint editor"><Toggle label="Inline validation" on={validation} onClick={() => { setValidation((v) => { notify(v ? 'Inline validation off.' : 'Inline validation on — unknown components are flagged again.'); return !v; }); }} /></Field>
 					{/* Debug overlay — outlines every box by layout mode and labels the
 					    structural ones on hover; `always` pins them. A deck setting (`debug:`
 					    front matter), preview-only, stripped from every export.

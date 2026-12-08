@@ -371,7 +371,7 @@ function getRealVoice(): Promise<VoiceModel | null> {
 					// A provider retired (or stopped serving) the selected voice model: read-aloud
 					// goes silent and the author is told once, with where to choose another.
 					onModelGone: ({ provider, model }: { provider: string; model: string }) =>
-						voiceNotice(`${voiceProviderName(provider)} retired the voice model you chose. Read-aloud is off: pick another in Workspace › AI.`, modelDisplayName({ id: model, provider })),
+						voiceNotice(`${voiceProviderName(provider)} retired your voice model, so read-aloud is off.`, modelDisplayName({ id: model, provider })),
 					// Out of credit or quota: the key and model are fine, so nothing is switched off; this
 					// read is silent and the author is told once where to fix it.
 					// A cloud clip was made: book its estimated cost as voice spend on its route.
@@ -381,7 +381,7 @@ function getRealVoice(): Promise<VoiceModel | null> {
 					},
 					onBilling: ({ provider }: { provider: string }) => {
 						import('@/lib/model-retired.js').then((m) => m.noteOutOfCredit(provider));
-						voiceNotice(`${voiceProviderName(provider)} has no credit or quota left on this key, so read-aloud is silent. Add billing with ${voiceProviderName(provider)}, or pick another voice in Workspace › AI.`);
+						voiceNotice(`${voiceProviderName(provider)} has no credit left on this key, so read-aloud is silent.`);
 					},
 				}),
 			)

@@ -1117,7 +1117,7 @@ describe('LiveController: Library records', () => {
 		h.update(deps('host-deck', withRecords([{ name: 'private-brand', css: ':root{}' }], [linen])));
 		expect(h.view().unshared.map((u) => u.key)).toEqual(['t:private-brand', 'f:linen']);
 		expect(asks.filter((a) => a.includes('private-brand'))).toHaveLength(1);
-		expect(asks[0]).toMatch(/^Someone in the session changed the deck/);
+		expect(asks[0]).toMatch(/^Someone in the session added /);
 	});
 
 	it('a shared site theme stays the look and stays sent after the host changes its site palette', async () => {

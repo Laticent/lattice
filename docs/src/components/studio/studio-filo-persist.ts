@@ -213,7 +213,7 @@ export function createFiloPersistence(opts: PersistOptions): FiloPersistence {
 			const w: Watched = { h, owned: false, timer: null, written: -1, queued: -1, unsub: null };
 			watched.set(h.doc, w);
 			if (!(await store.claim(h.doc))) {
-				if (!warned) opts.notify?.('This deck is open in another tab, so its undo history here will not survive a reload.');
+				if (!warned) opts.notify?.("This deck is open in another tab; undo here won't persist.");
 				warned = true;
 				opts.onOpen?.(h.doc, 'memory-only');
 				return;

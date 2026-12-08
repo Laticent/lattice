@@ -387,7 +387,7 @@ export function LayoutMenuHost({ req, onDone, compose, slides, components, front
 			onClick: () => {
 				// Only while the slide is as the menu left it: an Undo here must never take back typing done since.
 				const ok = slidesNow.current[done.index] === end && compose.current?.restoreLayout(done.index, done.original);
-				if (!ok) notify('That slide has changed since, so use Undo to step back.');
+				if (!ok) notify('That slide changed since then.');
 			},
 		});
 	};
