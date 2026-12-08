@@ -568,7 +568,7 @@ export function PrintOptionsPanel({
 	// navigate the Studio away. Used as the non-iOS / no-Web-Share fallback.
 	const openPdfTab = React.useCallback((url: string) => {
 		const w = window.open(url, '_blank');
-		if (!w) { triggerDownload(url); notify(isIOSLike() ? 'Pop-up blocked — tap Save to keep the PDF, then open it and Print.' : 'Pop-up blocked — the PDF was saved. Open it, then Share → Print.'); }
+		if (!w) { triggerDownload(url); notify(isIOSLike() ? 'Pop-up blocked: tap Save to keep the PDF.' : 'Pop-up blocked, so the PDF was saved instead.'); }
 	}, [triggerDownload]);
 
 	// iOS tap 2 — hand the built PDF to the OS. `navigator.share({ files })` opens the native
@@ -585,7 +585,7 @@ export function PrintOptionsPanel({
 				// still in Download (a post-await window.open would be pop-up-blocked here).
 				if ((err as { name?: string } | null)?.name === 'AbortError') return;
 				triggerDownload(entry.url);
-				notify(isIOSLike() ? 'Could not open the share sheet — tap Save to keep the PDF, then open it and Print.' : 'Could not open the share sheet — the PDF was saved. Open it, then Print.', { tone: 'error' });
+				notify(isIOSLike() ? "Couldn't open the share sheet: tap Save to keep the PDF." : "Couldn't open the share sheet, so the PDF was saved.", { tone: 'error' });
 			});
 			return;
 		}

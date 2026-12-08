@@ -9,10 +9,11 @@ describe('ChoiceRow', () => {
 	const values = ['sm', 'md', 'lg'];
 	const names = { sm: 'Small', md: 'Standard', lg: 'Large' };
 
-	it('lists a default word once, as the "not written" chip, and clears the word when it is picked', async () => {
+	it('lists a default word once, in its own place in the order, as the "not written" chip, and clears the word when it is picked', async () => {
 		const onPick = vi.fn();
 		render(<ChoiceRow labeledBy="x" group="Size" values={values} value="lg" names={names} defaultValue="md" onPick={onPick} />);
-		expect(screen.getAllByRole('radio').map((r) => r.getAttribute('aria-label'))).toEqual(['Size: Standard', 'Size: Small', 'Size: Large']);
+		// Small, Standard, Large in every panel: the pill and spark editors read that way, and the default chip used to jump to the front here.
+		expect(screen.getAllByRole('radio').map((r) => r.getAttribute('aria-label'))).toEqual(['Size: Small', 'Size: Standard', 'Size: Large']);
 		await userEvent.click(screen.getByRole('radio', { name: 'Size: Standard' }));
 		expect(onPick).toHaveBeenCalledWith(null);
 	});

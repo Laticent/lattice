@@ -128,6 +128,29 @@ wide empty margins on most slides, owner on an iPhone). Measured in Chromium at 
 and 1440 px and in WebKit at iPhone 15 Pro: the same box with the caret in a heading, an eyebrow and a
 list item (1, 3 and 0 chips).
 
+**One width on every slide (2026-12-07).** The reserve held the pill still within a slide, but each slide sized it
+to its own styles and layout name, so it still changed from slide to slide (owner: "it gets wider and smaller which
+is jarring. it should have a stable width, center the icons and if there is insufficient space it hides the least
+frequently used under a dropdown menu"). Measured before, in Chromium: 175 to 315 px across five slides at 1440 px,
+133 to 167 at 820 and 154 to 200 at 390, with an empty 120 px hole on a video slide. Now:
+
+- The Format group always holds all six styles in one order; a style the block cannot take is dimmed, not removed.
+  The reserve, its resize observer and the per-slide measuring are gone.
+- The layout button in the pill is one width, its whole name in its title and accessible name: 112 px (a name past
+  about 13 characters ends in an ellipsis), then 96 px below a 370 px pane and 72 px below 356 px, where it shows about
+  5 characters (`obligation-matrix` reads `oblig…`). That is the price of one row that fits a 320 px phone.
+- The table and code controls draw over the hidden styles, so they keep the group's width. A table with cell states
+  leaves its row and column inserts to its menu so the six state buttons fit.
+- Below a 370 px pane, the least-used styles fold into a More menu (`FormatMoreMenu.tsx`), two at a time: below-note
+  and key insight, then H1 and the subtitle. The order is counted over the 445 example decks (H2 3148, eyebrow
+  1798, subtitle 575, H1 574, key insight 178, below-note 64 uses). The CSS decides what folds; the menu lists what
+  the CSS hid and clicks the hidden button, so there is one write path. Under a table's or fence's controls the More
+  button keeps its box (hidden), so row two keeps its width.
+
+After: 390 px at 1440, 196 at 820, 232 at 390 and 176 at 320, on every slide and in a table or fence, in Chromium and
+WebKit (`e2e/compose-toolbar-steady.spec.ts`). The delete confirmation now sits above the pill: on a phone the wider
+pill reached the delete cap and took the Confirm tap (`compose-note-motion.spec.ts` caught it).
+
 **How Compose is told apart (owner's direction, 2026-11-11).** Four treatments were mocked on the live Studio and
 the owner first picked D: Compose in the accent, with Present's solid accent fill when selected. On a real iPhone the
 solid fill read as an action beside Present and Share, so the owner refined it: a FILL means selected and is the same

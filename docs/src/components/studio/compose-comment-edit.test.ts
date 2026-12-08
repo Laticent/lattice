@@ -128,10 +128,11 @@ describe('the note panel', () => {
 		expect([f.selectionStart, f.selectionEnd]).toEqual([f.value.length, f.value.length]);
 	});
 
-	it('has no Edit button: the field is the editor, and Remove is the only control', () => {
+	it('has no Edit button: the field is the editor, and the panel ends in Save, Cancel and Delete note', () => {
 		mount();
 		pills()[1].click();
-		expect([...document.querySelectorAll('.cs-comment-panel button')].map((b) => b.textContent)).toEqual(['Remove']);
+		// Owner, 2026-12-07: a lone Remove was unfamiliar; Save and Cancel are the editor's verbs, Delete note the one destructive control.
+		expect([...document.querySelectorAll('.cs-comment-panel button')].map((b) => b.textContent)).toEqual(['Save', 'Cancel', 'Delete note']);
 	});
 
 	it('writes only the note, and keeps the frame of a say', () => {
@@ -212,11 +213,11 @@ describe('the note panel', () => {
 		expect(saved()).toBe(DECK);
 	});
 
-	it('an empty note points at Remove', () => {
+	it('an empty note points at Delete note', () => {
 		mount();
 		pills()[1].click();
 		type('  ');
-		expect(why().textContent).toMatch(/Remove/);
+		expect(why().textContent).toMatch(/Delete note/);
 		expect(saved()).toBe(DECK);
 	});
 

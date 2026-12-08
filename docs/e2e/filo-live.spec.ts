@@ -402,7 +402,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo in a live se
 		await bothHold(pair, (s) => s.includes('# Live deck\n\nGone') && !s.includes('Body one'), 'the host replaced the paragraph');
 		await ime.send('Input.imeSetComposition', { text: 'ニ', selectionStart: 1, selectionEnd: 1 });
 		await ime.send('Input.insertText', { text: 'ニ' });
-		await expectNotice(guest, 'Someone edited that part at the same moment', { timeout: 20_000 });
+		await expectNotice(guest, 'Your change clashed with another edit', { timeout: 20_000 });
 		await bothHold(pair, (s) => s.includes('# Live deck\n\nGone') && !s.includes('ニ') && !s.includes('Body one'), "the host's change did not survive the refused edit");
 		await expect(guest.locator('.cs-host .cs-slide').first(), "the guest's Compose shows the host's change").toContainText('Gone');
 	});
@@ -434,7 +434,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo in a live se
 		// The guest's IME turns its character into another: an edit to text the host has removed, refused.
 		await ime.send('Input.imeSetComposition', { text: 'ニ', selectionStart: 1, selectionEnd: 1 });
 		await ime.send('Input.insertText', { text: 'ニ' });
-		await expectNotice(guest, 'Someone edited that part at the same moment', { timeout: 20_000 });
+		await expectNotice(guest, 'Your change clashed with another edit', { timeout: 20_000 });
 		// Settled: the guest's editor now shows the host's empty deck, so the start grid is up and the slide bar is not.
 		// (The guest's saved deck was already empty above, so it proves nothing here.)
 		await expect(guest.getByRole('region', { name: 'Start your deck' }), 'the start grid did not come back with the empty deck').toBeVisible({ timeout: 20_000 });

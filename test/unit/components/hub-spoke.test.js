@@ -813,7 +813,7 @@ describe('hub-spoke — icon ink under a chart finish', () => {
     // icon takes the solid ink curated for it (chart-solids.test.js), which is the finish's ink for a slot. One rule serves every
     // slot: the slot's body is already a value on the icon (`--finish-mark-body`), so the rule names no slot.
     assert.equal(decl(bodyOf(PIGMENT, `.hub-spoke-icon${SLOTS}`), '--hs-icon-ink'), 'var(--finish-ink)', 'pigment, every slot');
-    assert.match(decl(bodyOf(MOVERS, `.hub-spoke-icon${SLOTS}`), '--hs-icon-ink'), /^light-dark\(color\(from var\(--finish-mark-body-l\) xyz-d65 [\s\S]*?\), color\(from var\(--finish-mark-body-d\) xyz-d65 /, 'etch and tone, every slot: each arm reads its own level');
+    assert.match(decl(bodyOf(MOVERS, `.hub-spoke-icon${SLOTS}`), '--hs-icon-ink'), /^light-dark\(color\(from var\(--finish-mark-light-fill\) xyz-d65 [\s\S]*?\), color\(from var\(--finish-mark-dark-fill\) xyz-d65 /, 'etch and tone, every slot: each arm reads its own level');
     // A STATUS disc under pigment is the theme's status solid, so its icon takes that status's own ink (THE STATUS
     // TRIPLET, engineering/decisions/2026-11-16-status-triplets.md), picked by the finish's percent: 0% under pigment.
     // The rule names every finish and sits outside @supports, so an engine without relative color (WebKit 17.4) still
@@ -825,8 +825,8 @@ describe('hub-spoke — icon ink under a chart finish', () => {
   test('the icon picks its ink from the very body the finish gives its disc', () => {
     // The disc's `fill` and the icon's ink are read out of the generated sheet. A slot's disc body is `--finish-mark-body`
     // and the icon's ink is computed from that same value, so an edit to a finish's disc level reaches both.
-    const slotDisc = rulesOf.find((x) => x.sel.startsWith(ALL) && x.sel.includes('[data-encodes="hue"][data-paint="fill"]') && x.body.includes('light-dark(var(--finish-mark-body-l), var(--finish-mark-body-d))'));
-    assert.equal(decl(slotDisc.body, 'fill'), 'light-dark(var(--finish-mark-body-l), var(--finish-mark-body-d))');
+    const slotDisc = rulesOf.find((x) => x.sel.startsWith(ALL) && x.sel.includes('[data-encodes="hue"][data-paint="fill"]') && x.body.includes('light-dark(var(--finish-mark-light-fill), var(--finish-mark-dark-fill))'));
+    assert.equal(decl(slotDisc.body, 'fill'), 'light-dark(var(--finish-mark-light-fill), var(--finish-mark-dark-fill))');
     // A status disc and its icon share the status body the finish sets, at its plain level, both arms (light and dark).
     // A status mixes toward its own base (`--finish-status-base`, the plain canvas), never the finish's tinted category base.
     const statusDisc = decl(bodyOf(ALL, ':is(.hub-spoke-node, .hub-spoke-leaf)[data-s]'), 'fill');

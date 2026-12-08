@@ -204,7 +204,7 @@ import { WebImagesNotice } from './WebImagesNotice';
 import { mayReferenceWebImage } from './web-image-hint';
 import type { WebImageSummary } from './web-images';
 import { markWelcomed, shouldAutoWelcome } from './welcome-state';
-import { isEvictionProneBrowser, takeRestoreReport } from './workspace-backup-meta';
+import { takeRestoreReport } from './workspace-backup-meta';
 import { workspaceLensConfig } from './workspace-lenses';
 
 // The Plugins tab is found by what it covers: every fence plugin's name and its fence's label, from the manifests.
@@ -2361,8 +2361,23 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	viewChunksRef.current = viewChunks;
 	// THE FOCUSED SLIDE, as the hub has it. Selected narrowly: this shell re-renders when the
 	// focused chunk, heading section or page run changes, and never for the caret alone.
-	const focusChunk = useFocus(hub, (f) => f.unitIndex);
-	const focusSection = useFocus(hub, (f) => f.part);
+	const liveChunk = useFocus(hub, (f) => f.unitIndex);
+	const liveSection = useFocus(hub, (f) => f.part);
+	// PAIRED WITH THE TEXT THIS RENDER SHOWS. The editor feeds the hub its newest text and caret at once, while
+	// `source` (and so `deckIndex`, the slides and the preview's sample) follows in a transition. A render in between
+	// would pair the new focus with the old slides: on a phone, an edit in Source then a tap on Preview drew the OLD deck
+	// at the NEW slide number first (the Welcome deck's slide 3 under a three-slide deck's title), a whole wasted render,
+	// seconds on a slow device or a slide with a chart. While `source` trails the editor (its newest emission is still
+	// in a transition, `editorEchoesRef`), the focus last shown stands. Not an outline comparison: the hub can hold text
+	// the shell never renders as is, and a focus held on that would never move again (collage-lightbox.spec.ts:753).
+	const shownFocusRef = React.useRef({ chunk: liveChunk, section: liveSection });
+	const echoes = editorEchoesRef.current;
+	const paired = !echoes.length || echoes[echoes.length - 1] === source;
+	const focusChunk = paired ? liveChunk : shownFocusRef.current.chunk;
+	const focusSection = paired ? liveSection : shownFocusRef.current.section;
+	React.useLayoutEffect(() => {
+		shownFocusRef.current = { chunk: focusChunk, section: focusSection };
+	});
 	// The page run the preview reported for the focused slide: whether ‹ and › stay on it.
 	const focusRun = useFocus(hub, (f) => (f.pages > 1 ? `${f.shown}/${f.pages}` : ''));
 	const [runShown, runCount] = focusRun ? focusRun.split('/').map(Number) : [0, 1];
@@ -3171,7 +3186,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					notify,
 				),
 			)
-			.catch(() => notify('The checker could not load, so nothing was fixed. Try again in a moment.', { tone: 'error' }));
+			.catch(() => notify('The checker could not load, so nothing was fixed.', { tone: 'error' }));
 	}, [lintVocab, lintExtras, setSource]);
 	// Lint accepts BOTH the prefixed token and the bare slug of a saved finish (a deck
 	// authored before the prefix convention shouldn't false-warn).
@@ -3578,7 +3593,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			scenesLeft ? `${scenesLeft} motion(s) in the file were not added — the deck carries its motion inline.` : null,
 			t.notes.length ? t.notes.join(' ') : null,
 		].filter(Boolean).join('\n') || undefined;
-		if (got || detail) notify(got ? `Added the deck's ${got} to your Library. Nothing you had was changed.` : 'Nothing was added to your Library.', { description: detail });
+		if (got || detail) notify(got ? `Added the deck's ${got} to your Library.` : 'Nothing was added to your Library.', { description: detail });
 		tellPhotos();
 	}
 	function onImportFile(e: React.ChangeEvent<HTMLInputElement>) {
@@ -4077,7 +4092,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	React.useEffect(() => {
 		const offers: [boolean, string, string, string][] = [
 			[coachOpen, 'coach', 'coach', 'New to Coach? A short lesson shows you around.'],
-			[slideSettingsOpen, 'slide-settings', 'speaker-notes', 'Slide settings hold your speaker notes. Want the short lesson?'],
+			[slideSettingsOpen, 'slide-settings', 'speaker-notes', 'Slide settings hold your speaker notes. Want a short lesson?'],
 		];
 		const before = wasOpen.current;
 		wasOpen.current = Object.fromEntries(offers.map(([open, panel]) => [panel, open]));
@@ -4363,7 +4378,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		if (shouldNudgeBackup(now)) {
 			markBackupNudged(now);
 			const edited = loadDeckList().filter((d) => loadSource(d.id) != null).length;
-			notify(`${edited} decks live only in this browser — a backup takes 10 s: Workspace → General.${isEvictionProneBrowser() ? ' (Safari clears unused site data after a week.)' : ''}`);
+			notifyAction(`${edited} decks live only in this browser.`, { label: 'Back up', onClick: () => setWorkspaceOpen(true) });
 		}
 	}, []);
 	// The browser refused to keep this site's storage (storage-durability.ts): say what that means, in words a
@@ -4374,7 +4389,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		const onRefused = (e: Event) => {
 			if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
 			e.preventDefault();
-			notifyAction('This browser may clear your decks and photos when it runs low on space. Keep a backup to be safe.', {
+			notifyAction('This browser may clear your decks when space runs low.', {
 				duration: DEGRADED_TOAST_MS,
 				label: 'Back up',
 				onClick: () => setWorkspaceOpen(true),
@@ -4415,7 +4430,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				} else {
 					setCheckpoints(saveCheckpoint(deck.id, source, `Before ${label}`, Date.now()));
 					// False when the selection moved while the model answered: say so rather than claim it applied.
-					if (target.replaceSelection(out.text, `AI: ${label}`) === false) notify('The selection changed while the model was answering, so nothing was replaced.');
+					if (target.replaceSelection(out.text, `AI: ${label}`) === false) notify('The selection moved, so nothing was replaced.');
 					else notify(`${label} applied — ⌘Z or restore from History to undo.`);
 				}
 			} catch {
@@ -4630,7 +4645,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			const st = fixStates[key];
 			if (!st || st.phase !== 'proposed') return false;
 			if (st.slide && st.proposedSlice != null && sliceSlide(source, st.slide).trim() !== st.proposedSlice.trim()) {
-				notify(`Slide ${st.slide} changed since this fix was drafted — re-draft it from your current slide.`);
+				notify(`Slide ${st.slide} changed since this fix was drafted.`);
 				setFixStates((m) => (key in m ? { ...m, [key]: { phase: 'stale', slide: st.slide } } : m));
 				return false;
 			}
@@ -4643,7 +4658,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			const cur = sourceRef.current;
 			const next = applyDeckEdit(cur, st.edit);
 			if (next === cur) {
-				notify(`Couldn’t apply this rewrite — it would split slide ${st.slide ?? ''}. Discard and re-draft, or edit by hand.`, { tone: 'error' });
+				notify(`Couldn’t apply this rewrite: it would split slide ${st.slide ?? ''}.`, { tone: 'error' });
 				return false;
 			}
 			setCheckpoints(saveCheckpoint(deck.id, cur, 'Before AI fix', Date.now()));
@@ -4721,7 +4736,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			noteAiEdit(cur, next);
 		}
 		if (stale.length) setFixStates((m) => { const n = { ...m }; for (const { key, slide } of stale) if (n[key]) n[key] = { phase: 'stale', slide }; return n; });
-		notify(applied ? `${applied} fix${applied > 1 ? 'es' : ''} applied${stale.length ? ` · ${stale.length} need a re-draft (slide changed)` : ''} — undo from History.` : 'None applied — those slides changed since they were drafted. Re-draft them.');
+		notify(applied ? `${applied} fix${applied > 1 ? 'es' : ''} applied${stale.length ? ` · ${stale.length} need a re-draft (slide changed)` : ''} — undo from History.` : 'None applied: those slides changed since they were drafted.');
 	}, [fixStates, deck.id, discardFix, setSource, noteAiEdit]);
 
 	// ⌘K (command palette), ⌘. (toggle the quiet overlay), Esc (clear it). Radix
@@ -5107,7 +5122,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		const sent = live.actions.tourForEveryone(typeof tourId === 'string' ? tourId : DEFAULT_TOUR);
 		if (sent === 'sent') notify('Playing the tour for everyone in the session.');
 		else if (sent === 'presenting') notify('Stop presenting to everyone first, then start the tour.');
-		else if (sent === 'wait') notify('A tour just started for everyone. Give it a moment before starting another.');
+		else if (sent === 'wait') notify('A tour is already starting.');
 		else startDemo(tourId);
 	};
 	// A member hears the presenter's narration from clips when the presenter has Voice on and it is not coming
@@ -6029,7 +6044,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					? { label: 'Hide slide', note: 'Slide hidden. Present and exports leave it out.', say: () => 'Slide hidden. Present and exports leave it out. Undo available.' }
 					: { label: 'Show slide', note: 'Slide shown.', say: () => 'Slide shown. Present and exports include it again.' });
 			},
-			() => notify('Hide and Show could not load. Check the connection, then try again.', { tone: 'error' }),
+			() => notify('Hide and Show could not load.', { tone: 'error' }),
 		);
 	};
 	const opDuplicate = (at: SlideAt = hereAt) => applyDeckOp(duplicateAt(sourceRef.current, at), { label: 'Duplicate slide', note: 'Slide duplicated.', say: (n, of) => `Duplicated. The copy is slide ${n} of ${of}. Undo available.` });
@@ -6732,7 +6747,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 												setCheckpoints(saveCheckpoint(deck.id, source, 'Before profile change', Date.now()));
 												setSource(next, { label: `Profile → ${profileOverride}`, origin: 'settings' });
 												setProfileOverride(null);
-												notify(`Deck now declares profile: ${profileOverride} — ⌘Z or restore from History to undo.`);
+												notify(`Deck now declares profile: ${profileOverride}.`);
 											});
 										}}
 										className="rounded-md border border-[var(--accent)] px-1.5 py-0.5 text-[10.5px] font-semibold text-[var(--accent)]"
@@ -7413,7 +7428,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					    `SubGroup` already disappears under search when nothing inside it matched — so
 					    this shows exactly when a developer row it frames is on screen. */}
 					<p className="mb-2 text-[11px] leading-snug text-muted-foreground">Aids while you write. Preview-only — none of this appears in the export.</p>
-					<Field label="Inline validation" desc="Flag unknown components as you type." find="inline validation developer lint editor"><Toggle label="Inline validation" on={validation} onClick={() => { setValidation((v) => { notify(v ? 'Inline validation off — the editor stops flagging components.' : 'Inline validation on — unknown components are flagged again.'); return !v; }); }} /></Field>
+					<Field label="Inline validation" desc="Flag unknown components as you type." find="inline validation developer lint editor"><Toggle label="Inline validation" on={validation} onClick={() => { setValidation((v) => { notify(v ? 'Inline validation off.' : 'Inline validation on — unknown components are flagged again.'); return !v; }); }} /></Field>
 					{/* Debug overlay — outlines every box by layout mode and labels the
 					    structural ones on hover; `always` pins them. A deck setting (`debug:`
 					    front matter), preview-only, stripped from every export.

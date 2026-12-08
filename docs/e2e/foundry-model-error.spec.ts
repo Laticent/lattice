@@ -48,7 +48,7 @@ test('@smoke a 402 on "Describe a look" says the account is out of credits', asy
 	await prompt.fill('warm editorial, deep navy accent');
 	await prompt.press('Enter');
 	await expectNotice(page, /out of credits/, { timeout: 30_000 });
-	expect(await noNotice(page, /No model connected/)).toBe(true);
+	expect(await noNotice(page, /Connect a model in Workspace/)).toBe(true);
 });
 
 test('a 429 on "Describe a component" says the key is being rate-limited', async ({ page }) => {
@@ -59,5 +59,5 @@ test('a 429 on "Describe a component" says the key is being rate-limited', async
 	await prompt.fill('three pricing tiers side by side');
 	await prompt.press('Enter');
 	await expectNotice(page, /rate-limiting this key/, { timeout: 30_000 });
-	expect(await noNotice(page, /No component proposed|No model connected/)).toBe(true);
+	expect(await noNotice(page, /No component proposed|Connect a model in Workspace/)).toBe(true);
 });

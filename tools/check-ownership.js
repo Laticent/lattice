@@ -2832,7 +2832,7 @@ const IMPORTANT_EXEMPT = [
 const FINISH_LEGACY = 'legacy force against the chart finish, retired by the slot model, slices S4 onward (css-architecture §4.1, §9)';
 const UNPROVEN = 'legacy, never shown to be the only option: remove it, or justify it with evidence and move it to IMPORTANT_EXEMPT';
 const IMPORTANT_BUDGET = {
-  'lib/plugins/chart-family/chart-family.styles.generated.css': { n: 558, why: FINISH_LEGACY },
+  'lib/plugins/chart-family/chart-family.styles.generated.css': { n: 513, why: FINISH_LEGACY },
   'themes/a11y-base/a11y-base.css': { n: 53, why: `${FINISH_LEGACY}: its textures must beat the finish's paint` },
   'lib/base/base.print-textures.css': { n: 50, why: `${FINISH_LEGACY}: print textures must beat the finish's paint` },
   'lib/base/base.focus.css': { n: 5, why: `${FINISH_LEGACY}: the Guide's focus ring must beat the finish's stroke (#2905)` },
@@ -6836,6 +6836,182 @@ function checkE2ESleeps(errors, e2eDir = path.join(ROOT, 'docs', 'e2e'), sanctio
         `stale e2e-sleep sanction in tools/check-ownership.js — ${s.file} no longer has a ` +
         `${fmtSleep(s.ms)} fixed wait (#1575). Remove the SANCTIONED_E2E_SLEEPS entry so the allowlist ` +
         `stays honest.`,
+      );
+    }
+  }
+}
+
+// ── A notice says what happened, in one short sentence (the owner, 2026-12-07) ─────────────────
+//
+// The owner: "the toast also are very verbose which is an antipattern". A notice is one sentence of about
+// 60 characters saying what happened ("PDF ready.", "Chat compacted."). Costs, counts, file paths and how-to
+// belong in the panel the action came from, or behind a "Details" action. This gate fails a LITERAL in the first
+// argument of `notify`, `notifyAction`, `notifySticky` (docs/src/lib/notify.ts) or read-aloud's `voiceNotice`
+// whose fixed text runs past NOTICE_COPY_LIMIT: every literal of a conditional or `||`, through `?.(` and `<T>(`,
+// never one in a comment, a string or a regex. A template's `${…}` parts are not counted (a name or a number is
+// the reader's own content); a literal inside one is checked on its own. OUT OF REACH, and so discipline: text
+// held in a variable or constant (`notify(out.note)`, `STALE_NOTICE`), a raiser under another name or an event
+// (`lattice:notify-action`), and the `description` line under a message. One known blind spot of the scanner: an
+// apostrophe or backtick in JSX TEXT (`<p>Don't</p>`) reads as a string opening, which can hide a later call on that line.
+const NOTICE_COPY_LIMIT = 60;
+// The raisers a literal is checked under: lib/notify.ts's three, and read-aloud's `voiceNotice`, which forwards to them.
+const NOTICE_RAISERS = new Set(['notify', 'notifyAction', 'notifySticky', 'voiceNotice']);
+
+// A small JS/TS scanner, enough to find a raiser's first argument and the literals in it without being fooled by a
+// comment, a string, a template or a regex. Each `read*` takes the index of the opening character and returns
+// `{ end, text }`: `end` is the index after the closing character, `text` the literal's value (a template's fixed
+// text only), and `inner` the literals inside a template's `${…}` parts.
+function readEscape(src, i) {
+  // `i` is at the backslash. One character of value for \n, \', —, \u{1F600} and \x41 alike.
+  const c = src[i + 1];
+  if (c === 'u' && src[i + 2] === '{') {
+    const close = src.indexOf('}', i + 3);
+    return { end: close + 1, text: String.fromCodePoint(parseInt(src.slice(i + 3, close), 16) || 63) };
+  }
+  if (c === 'u') return { end: i + 6, text: String.fromCharCode(parseInt(src.slice(i + 2, i + 6), 16) || 63) };
+  if (c === 'x') return { end: i + 4, text: String.fromCharCode(parseInt(src.slice(i + 2, i + 4), 16) || 63) };
+  if (c === '\n') return { end: i + 2, text: '' };
+  return { end: i + 2, text: c === 'n' || c === 't' ? ' ' : c ?? '' };
+}
+function readString(src, i) {
+  const q = src[i];
+  let text = '';
+  for (let j = i + 1; j < src.length; j++) {
+    const c = src[j];
+    if (c === '\\') { const e = readEscape(src, j); text += e.text; j = e.end - 1; continue; }
+    if (c === q || c === '\n') return { end: j + 1, text };
+    text += c;
+  }
+  return { end: src.length, text };
+}
+function readTemplate(src, i) {
+  let text = '';
+  const inner = [];
+  for (let j = i + 1; j < src.length; j++) {
+    const c = src[j];
+    if (c === '\\') { const e = readEscape(src, j); text += e.text; j = e.end - 1; continue; }
+    if (c === '`') return { end: j + 1, text, inner };
+    if (c === '$' && src[j + 1] === '{') {
+      const code = readCode(src, j + 2, '}');
+      inner.push(...code.literals);
+      j = code.end - 1;
+      continue;
+    }
+    text += c;
+  }
+  return { end: src.length, text, inner };
+}
+// A regex literal can start only where an expression can: after one of these, or at the start.
+// Not `<` or `>`: in a .tsx file they are JSX far more often than a comparison, and `</p>` must not open a regex.
+const REGEX_PREV = new Set(['', '(', ',', '=', ':', '[', '!', '&', '|', '?', '{', '}', ';', '+', '-', '*', '%', '~', '^']);
+// A keyword an expression can follow: `return /x/.test(s)` starts a regex where `a / b` divides.
+const EXPR_KEYWORDS = new Set(['return', 'typeof', 'case', 'in', 'of', 'delete', 'void', 'throw', 'new', 'yield', 'await', 'else', 'do']);
+function readRegex(src, i) {
+  let cls = false;
+  for (let j = i + 1; j < src.length; j++) {
+    const c = src[j];
+    if (c === '\\') { j++; continue; }
+    if (c === '\n') return { end: j };
+    if (cls) { if (c === ']') cls = false; continue; }
+    if (c === '[') cls = true;
+    else if (c === '/') { let k = j + 1; while (/[a-z]/i.test(src[k] || '')) k++; return { end: k }; }
+  }
+  return { end: src.length };
+}
+/** Skip code from `i` to the first unbalanced `stop` (`}` ends a `${…}`, `,` or `)` ends an argument). Returns the
+ *  index of that stop character as `end` (its index + 1 for `}`), and every string or template literal met. */
+function readCode(src, i, stop) {
+  const literals = [];
+  let depth = 0;
+  let prev = '';
+  for (let j = i; j < src.length; j++) {
+    const c = src[j];
+    if (c === '/' && src[j + 1] === '/') { j = src.indexOf('\n', j); if (j < 0) j = src.length; continue; }
+    if (c === '/' && src[j + 1] === '*') { j = src.indexOf('*/', j + 2); j = j < 0 ? src.length : j + 1; continue; }
+    if (c === '"' || c === "'") { const r = readString(src, j); literals.push(r.text); j = r.end - 1; prev = 'x'; continue; }
+    if (c === '`') { const r = readTemplate(src, j); literals.push(r.text, ...r.inner); j = r.end - 1; prev = 'x'; continue; }
+    if (c === '/' && REGEX_PREV.has(prev)) { j = readRegex(src, j).end - 1; prev = 'x'; continue; }
+    if (c === '(' || c === '[' || c === '{') depth++;
+    else if (c === ')' || c === ']' || c === '}') {
+      if (depth === 0 && (stop === '}' ? c === '}' : c === ')')) return { end: stop === '}' ? j + 1 : j, literals };
+      depth--;
+    } else if (c === ',' && depth === 0 && stop !== '}') return { end: j, literals };
+    if (/[A-Za-z_$]/.test(c) && !/[\w$]/.test(src[j - 1] || '')) {
+      let k = j;
+      while (/[\w$]/.test(src[k] || '')) k++;
+      prev = EXPR_KEYWORDS.has(src.slice(j, k)) ? '' : 'x';
+      j = k - 1;
+      continue;
+    }
+    if (!/\s/.test(c)) prev = /[\w$]/.test(c) ? 'x' : c;
+  }
+  return { end: src.length, literals };
+}
+
+/** Every literal in a raiser's first argument, in one source text: `{ line, fn, message }`, message being one
+ *  literal's fixed text. A conditional or `||` argument yields each of its literals; a literal inside a template's
+ *  `${…}` is its own row. Comments, strings and regexes never start a match. PURE. */
+function noticeCopyCensus(src) {
+  const rows = [];
+  let prev = '';
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i];
+    if (c === '/' && src[i + 1] === '/') { i = src.indexOf('\n', i); if (i < 0) break; continue; }
+    if (c === '/' && src[i + 1] === '*') { i = src.indexOf('*/', i + 2); if (i < 0) break; i++; continue; }
+    if (c === '"' || c === "'") { i = readString(src, i).end - 1; prev = 'x'; continue; }
+    if (c === '`') { i = readTemplate(src, i).end - 1; prev = 'x'; continue; }
+    if (c === '/' && REGEX_PREV.has(prev)) { i = readRegex(src, i).end - 1; prev = 'x'; continue; }
+    if (/[A-Za-z_$]/.test(c) && !/[\w$]/.test(src[i - 1] || '')) {
+      let k = i;
+      while (/[\w$]/.test(src[k] || '')) k++;
+      const name = src.slice(i, k);
+      if (NOTICE_RAISERS.has(name)) {
+        // `notify(`, `notify?.(`, `notify<T>(`, with any space between.
+        let j = k;
+        while (/\s/.test(src[j] || '')) j++;
+        if (src.startsWith('?.', j)) j += 2;
+        if (src[j] === '<') { let d = 0; for (; j < src.length; j++) { if (src[j] === '<') d++; else if (src[j] === '>' && --d === 0) { j++; break; } } }
+        while (/\s/.test(src[j] || '')) j++;
+        if (src[j] === '(' && !/\bfunction\s+$/.test(src.slice(Math.max(0, i - 12), i))) {
+          const arg = readCode(src, j + 1, ')');
+          const line = src.slice(0, i).split('\n').length;
+          for (const message of arg.literals) rows.push({ line, fn: name, message });
+        }
+      }
+      i = k - 1;
+      prev = EXPR_KEYWORDS.has(name) ? '' : 'x';
+      continue;
+    }
+    if (!/\s/.test(c)) prev = c;
+  }
+  return rows;
+}
+
+function listNoticeSources(dir, out = []) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) {
+      if (e.name === 'node_modules' || e.name === 'dist' || e.name === 'test') continue;
+      listNoticeSources(p, out);
+    } else if (/\.(tsx?|jsx?|mjs)$/.test(e.name) && !/\.(test|spec)\.|\.generated\.|\.d\.ts$/.test(e.name)) {
+      out.push(p);
+    }
+  }
+  return out;
+}
+
+function checkNoticeCopy(errors, srcDir = path.join(ROOT, 'docs', 'src'), limit = NOTICE_COPY_LIMIT) {
+  for (const file of listNoticeSources(srcDir)) {
+    const rel = relPosix(ROOT, file);
+    // readCssSource, like every gate read here (test/unit/cli/css-nesting.test.js); a TS file passes through as is.
+    for (const row of noticeCopyCensus(readCssSource(file))) {
+      const length = Array.from(row.message).length;
+      if (length <= limit) continue;
+      errors.push(
+        `${rel}:${row.line} ${row.fn}() says ${length} characters, over the ${limit}-character notice ` +
+        `limit: "${row.message}". Say what happened in one sentence ("PDF ready.", "Chat compacted."), and move ` +
+        `costs, counts, paths and how-to to the panel the action came from or behind a "Details" action ` +
+        `(owner, 2026-12-07; NOTICE_COPY_LIMIT in tools/check-ownership.js).`,
       );
     }
   }
@@ -10852,7 +11028,10 @@ const OPENROUTER_SCAN_EXEMPT = new Set(['test/unit/cli/check-ownership.test.js']
 // tools/agent-pack-eval.mjs: does the agent pack make a model write a good deck? Opt-in
 // (OPENROUTER_ALLOW_SPEND=1), stops hard at --max-usd (USD 1 unless set), prints OpenRouter's cost,
 // run nightly by agent-pack-eval-nightly.yml (engineering/decisions/2026-11-17-agent-pack.md §4.5, §4.10).
-const SANCTIONED_OPENROUTER_SPENDERS = ['tools/component-gen-eval.mjs', 'tools/generate-voice-samples.mjs', 'tools/record-lesson-voice.mjs', 'tools/intent-bakeoff/judge-eval.mjs', 'tools/probe-picture-tokens.mjs', 'tools/tts-bench.mjs', 'tools/agent-pack-eval.mjs', 'tools/stop-billing-probe.mjs'];
+// tools/design-kit-eval.mjs: do the design kit's skills make a model's work better, and does a model pick the right one?
+// Opt-in (OPENROUTER_ALLOW_SPEND=1), prints its plan and ceiling first, stops hard at --max-usd (USD 1 unless set), on demand
+// only, never in CI. The owner approved the first run, USD 2 across Sonnet and Haiku (2026-12-07; 2026-12-02-design-kit.md).
+const SANCTIONED_OPENROUTER_SPENDERS = ['tools/component-gen-eval.mjs', 'tools/generate-voice-samples.mjs', 'tools/record-lesson-voice.mjs', 'tools/intent-bakeoff/judge-eval.mjs', 'tools/probe-picture-tokens.mjs', 'tools/tts-bench.mjs', 'tools/agent-pack-eval.mjs', 'tools/stop-billing-probe.mjs', 'tools/design-kit-eval.mjs'];
 // tools/stop-billing-probe.mjs: measures how OpenRouter bills a stopped chat request, the assumption behind the chat
 // ledger's settleOpenRound (#3533). About USD 0.04 a run, --cap 0.10, dispatch-only via agent-pack-eval-nightly.yml's
 // stop_probe input; the owner approved both the entry and the input (2026-11-27).
@@ -16679,6 +16858,7 @@ function run() {
   checkHexLiterals(errors);
   checkTypedGlyphs(errors);
   checkRouterBudget(errors);
+  checkNoticeCopy(errors);
   checkAdaptDeclarations(manifests, errors);
   checkSolverIntentDeclared(manifests, errors);
   checkRenderNature(manifests, errors);
@@ -16798,6 +16978,9 @@ function main(argv) {
 if (require.main === module) process.exit(main(process.argv.slice(2)));
 
 module.exports = {
+  checkNoticeCopy,
+  noticeCopyCensus,
+  NOTICE_COPY_LIMIT,
   writesMarkIdentity,
   readCssSource,
   keyShapedLiterals,

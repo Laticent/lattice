@@ -21,7 +21,7 @@ import { type IconEdit, type IconFields, inSlideScope, onObjectsRepaint } from '
 import { PILL_SCOPE } from '@/lib/compose/pill-sheet';
 import { IconGrid } from './IconGrid';
 import type { ObjectPanelProps } from './InlineObjectEditor';
-import { ChoiceRow, ColorRow, Field, PanelFooter, TextRow } from './object-controls';
+import { ChoiceRow, ColorRow, Field, PanelFooter, STICKY_PREVIEW, TextRow } from './object-controls';
 
 const SIZE_NAMES: Record<string, string> = { sm: 'Small', md: 'Standard', lg: 'Large' };
 const FRAME_NAMES: Record<string, string> = { framed: 'Framed', bare: 'Bare' };
@@ -33,7 +33,7 @@ function slotsOf(spec: { prefix?: string; max?: number }): string[] {
 	return Array.from({ length: spec.max ?? 12 }, (_, i) => `${spec.prefix ?? 'c'}${i + 1}`);
 }
 
-/** The icon, large, as the slide draws it. Empty until the pill sheet and the drawings are ready. */
+/** The icon as the slide draws it, at the size the author picked. Empty until the pill sheet and the drawings are ready. */
 function Preview({ src, kernels }: { src: string; kernels: ObjectPanelProps['kernels'] }) {
 	const ref = React.useRef<HTMLDivElement>(null);
 	// Redraws on a new source, and when the sheet or the plugin's drawings arrive (`repaintObjects`).
@@ -44,11 +44,16 @@ function Preview({ src, kernels }: { src: string; kernels: ObjectPanelProps['ker
 		const host = ref.current;
 		if (!host) return;
 		host.replaceChildren();
-		const big = kernels.icon.edit(src, { size: 'lg' }) ?? src;
-		const drawn = kernels.icon.element(document, big);
+		// Drawn exactly as written, so every pick (size included) shows here. The box draws in a 2rem face, so the sizes
+		// keep their ratios at a readable scale, and its height holds the largest size, so the panel does not jump.
+		const drawn = kernels.icon.element(document, src);
 		if (drawn) host.append(inSlideScope(drawn));
 	}, [src, kernels, tick]);
-	return <div ref={ref} aria-hidden="true" className={`${PILL_SCOPE} flex min-h-[4rem] items-center justify-center`} />;
+	return (
+		<div aria-hidden="true" className={STICKY_PREVIEW}>
+			<div ref={ref} className={`${PILL_SCOPE} flex min-h-[4.5rem] items-center justify-center text-[2rem]`} />
+		</div>
+	);
 }
 
 export function IconPanel({ fields, src, kernels, slotColors, onEdit, onEditAsText, onDone, holdOpen }: ObjectPanelProps & { fields: IconFields }) {

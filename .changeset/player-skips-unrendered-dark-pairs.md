@@ -1,0 +1,4 @@
+---
+---
+
+The HTML player (`--player`) is smaller: 392 to 485 KB less per deck on the six decks measured (23 to 43 KB gzipped), the gallery included. Its dark-mode pass gives each `light-dark()` pair a private custom property and a dark copy in every scheme scope, about thirty copies of the rule. It already skipped a rule the deck never renders when the pair sat in a custom property; it now skips one whose pair sits in a real property (`fill`, `background`, `box-shadow`) too, so a deck no longer carries dark copies of the kanban card, the state chart or the progress chip when it has none. A skipped rule keeps its light value, and it paints nothing in that deck. A selector the static page cannot answer, such as `:hover` or a hook the player's script adds later, is still kept on doubt. The player looks the same in light and dark: computed style on every slide element, and the first slide's pixels, match `main` in both schemes on the six decks.

@@ -15,6 +15,9 @@ The web adapter for `design-tokens`.
   `color-scheme` on `:root`: `light dark` follows the OS, `light` or `dark` pins it. No `.dark` class
   that rewrites every token, no second stylesheet.
 - **A user toggle sets `color-scheme`**, not a class tree: `:root[data-theme="dark"] { color-scheme: dark }`.
+  It declares nothing else. Never redeclare the tokens under `@media (prefers-color-scheme: dark)` or
+  `[data-theme]`: `color-scheme` alone flips every `light-dark()`, so a second token set is a second
+  copy to drift.
 - **A fill and its ink travel together**: `background: var(--accent); color: var(--on-accent);`.
 - **Theme by swapping one file.** A new palette redefines the color tokens; components do not change.
 - **Gate it.** A lint rule or test that fails on a color literal in component CSS keeps the rule true.
