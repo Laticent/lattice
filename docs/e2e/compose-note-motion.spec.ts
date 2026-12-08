@@ -287,17 +287,15 @@ test.describe('notes and motion in Compose', () => {
 		expect(await savedDeck(page)).not.toContain('ZZ');
 	});
 
-	test('@parity on a touch screen a note opens for reading, and a tap on its words starts writing', async ({ page }) => {
+	test('@parity on a touch screen a tap on a note opens it ready to type, the caret at its end', async ({ page }) => {
 		const touch = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
-		test.skip(!touch, 'the reading-first open is for touch screens; a mouse opens a note to write');
+		test.skip(!touch, 'this is the touch path; compose-notes-row.spec.ts covers the mouse');
 		await openDeckInCompose(page, DECK);
 		await pill(page, /note/).tap();
 		const field = page.getByRole('textbox', { name: 'note text' });
-		await expect(field).toBeVisible();
-		await expect(field).not.toBeFocused();
-		await field.tap();
 		await expect(field).toBeFocused();
-		await field.press('End');
+		const len = 'a plain note.'.length;
+		await expect.poll(() => field.evaluate((el: HTMLTextAreaElement) => [el.selectionStart, el.selectionEnd])).toEqual([len, len]);
 		await field.pressSequentially(' more');
 		await field.blur();
 		await expect.poll(() => savedDeck(page)).toContain('a plain note. more');
