@@ -403,10 +403,15 @@ describe('chart-family.styles.generated.css', () => {
         const n = i + 1;
         const at = (cls) => serving(f).find((r) => r.sel.includes(cls) && r.sel.includes(`[data-paint="fill"][data-div="${n}"]`));
         const ink = serving(f).find((r) => r.sel.includes(`.heatmap-value[data-div="${n}"]`));
-        const marks = { heatmap: at('.heatmap-cell)'), map: at('.map-region--div'), bar: at('.bar-mark--div') };
+        const marks = { heatmap: at('.heatmap-cell)'), map: at('.map-region--div') };
+        // The diverging bar is PLACED (css-architecture §4.1): the finish sets its slot value on the step, with no
+        // `!important`, and takes no forced ramp rule; bar.styles.css's placing rule paints it.
+        assert.ok(!at('.bar-mark--div'), `${f}: the diverging bar takes no forced ramp rule`);
+        const slot = serving(f).find((r) => r.sel.includes(`:where(.bar-mark--div[data-div="${n}"])`));
         if (to === n) {
-          assert.ok(!ink && Object.values(marks).every((m) => !m), `${f}: step ${n} maps to itself, so nothing is emitted`);
+          assert.ok(!ink && !slot && Object.values(marks).every((m) => !m), `${f}: step ${n} maps to itself, so nothing is emitted`);
         } else {
+          assert.match(slot?.body || '', new RegExp(`^\\s*--finish-mark-fill: var\\(--div-${to}\\);\\s*$`), `${f}: bar step ${n} → ${to}, a slot value`);
           for (const [name, r] of Object.entries(marks)) assert.match(r?.body || '', new RegExp(`fill: var\\(--div-${to}\\) !important`), `${f}: ${name} step ${n} → ${to}`);
           assert.match(ink?.body || '', new RegExp(`fill: var\\(--on-div-${to}\\) !important`), `${f}: its value takes --on-div-${to}`);
         }

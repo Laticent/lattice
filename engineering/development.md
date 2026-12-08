@@ -1477,6 +1477,8 @@ generator, never the copies. The kit build fails on a link that leaves the kit, 
 outside `render/lattice-export-to-marp.md`, and on a `start.md` over 990 o200k tokens
 (`START_TOKEN_MAX`: the owner's 1,500 on Claude's count, at the measured 1.51× ratio); `tools/agent-pack-eval.mjs`
 (nightly) has a model write decks from `start.md` alone. Why: `engineering/decisions/2026-11-17-agent-pack.md`.
+The design kit has its own on-demand eval, `tools/design-kit-eval.mjs`: does a model pick the right skill, and does
+loading it raise a score that code checks (`2026-12-02-design-kit.md` §Measured: the skills on real models).
 Every kit file that teaches the slide record also names it in plain words, so a reader that strips
 HTML comments (a Markdown preview, a chat upload, a RAG loader) still sees `@meta{NAME}`:
 `withPlainRecord` in the generator adds one line where a file names it only inside comments, as a

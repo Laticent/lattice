@@ -501,17 +501,30 @@ describe('bar kernel', () => {
       // attribute. A CSS `fill` BEATS a presentation attribute, so one here
       // would silently throw the gradient — and the legend swatch's match with
       // the bar — away.
-      // The one exception is a diverging bar's step rule: that bar carries no gradient (the kernel mints none), so
-      // the stylesheet paints its step, `--div-N`, and nothing else.
+      // The one exception is a diverging bar: it carries no gradient (the kernel mints none), so each step rule
+      // names its step, `--div-N`, as `--mark-step-fill`, and ONE placing rule paints it, reading a chart finish's
+      // `--finish-mark-fill` first (css-architecture §4.1). A step rule paints nothing itself.
       const markRules = RULES.split('}').filter((r) => /\.bar-mark|\.bar-up|\.bar-down/.test(r));
       assert.ok(markRules.length > 0);
       const stepRules = markRules.filter((r) => /\.bar-mark--div\[data-div="\d"\]/.test(r));
       assert.equal(stepRules.length, 9, 'one rule per diverging step');
       for (const rule of stepRules) {
         const n = rule.match(/data-div="(\d)"/)[1];
-        assert.match(rule, new RegExp(`\\{\\s*fill: var\\(--div-${n}\\);\\s*$`), `step ${n} paints --div-${n}`);
+        assert.match(rule, new RegExp(`\\{\\s*--mark-step-fill: var\\(--div-${n}\\);\\s*$`), `step ${n} names --div-${n}`);
       }
-      for (const rule of markRules.filter((r) => !stepRules.includes(r))) {
+      const divPlacing = markRules.filter((r) => /\) \.bar-mark--div\s*\{/.test(r));
+      assert.equal(divPlacing.length, 1, 'one placing rule for a diverging bar');
+      assert.match(divPlacing[0], /\{\s*fill: var\(--finish-mark-fill, var\(--mark-step-fill\)\);\s*$/,
+        'the diverging placing rule reads the finish slot, then its own step');
+      stepRules.push(divPlacing[0]);
+      // And the one PLACING RULE (css-architecture §9.1): a category bar's fill reads the chart finish's slot values
+      // and falls back to `--mark-hue`, the color its one-stop gradient paints, so where no finish paints, the bar
+      // still wears its category and still matches its legend swatch. A COLOR, because light-dark() takes no url().
+      const placing = markRules.filter((r) => /\.bar-cat \.bar-mark\s*\{/.test(r));
+      assert.equal(placing.length, 1, 'one placing rule for a category bar');
+      assert.match(placing[0], /fill: light-dark\(var\(--finish-mark-light-fill, var\(--mark-hue\)\), var\(--finish-mark-dark-fill, var\(--mark-hue\)\)\);/,
+        'the placing rule falls back to the category hue, a color');
+      for (const rule of markRules.filter((r) => !stepRules.includes(r) && !placing.includes(r))) {
         assert.doesNotMatch(rule, /[^-]\bfill\s*:/, `no fill in: ${rule.trim().slice(0, 60)}`);
       }
     });
@@ -525,8 +538,8 @@ describe('bar kernel', () => {
       assert.doesNotMatch(RULES, /nth-child/);
       assert.doesNotMatch(RULES, /nth-of-type\(\d\) \.bar-mark/, 'no lane-position rule survives');
       assert.doesNotMatch(RULES, /\[data-cat=/, 'data-cat is retired, not renamed in place');
-      assert.ok(RULES.includes('.bar-cat .bar-mark { stroke: var(--mark-ink, var(--chart-cat-1-ink)); }'),
-        'one declaration, with the fallback an unset custom property needs');
+      assert.ok(RULES.includes('stroke: var(--finish-mark-edge, var(--mark-ink, var(--chart-cat-1-ink)));'),
+        'the edge reads the finish, then the mark\'s own ink, with the fallback an unset custom property needs');
     });
 
     test('no hex literal and no @layer wrapper in the stylesheet', () => {

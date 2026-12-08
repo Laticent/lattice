@@ -14,6 +14,7 @@
 //   --palettes  also export the gallery in every palette under themes/
 //   --shapes    also export the gallery and data-viz-gallery as square, portrait (tall) and story (strip)
 //   --pixels    also compare full-page screenshots
+//   --allow-props a,b   custom properties the change adds, left out of the comparison (css-architecture §5)
 //   deck.md     decks to check (default: examples/*.md and the gallery)
 // Needs `npm run build` in this tree. The base worktree hard-links this tree's node_modules and runs its own
 // build. A no-op change must report 0 differences: run it with --base HEAD to prove the gate reads 0.
@@ -29,8 +30,9 @@ import { evaluateSettled, openSettled, pageElementDetail, pageFingerprintFull } 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const { chromium } = await import(path.join(ROOT, 'docs/node_modules/@playwright/test/index.mjs'));
 const argv = process.argv.slice(2);
-const valued = new Set(['--base', '--jobs']);
+const valued = new Set(['--base', '--jobs', '--allow-props']);
 const opt = (n, d) => (argv.includes(n) ? argv[argv.indexOf(n) + 1] : d);
+const ALLOW = (opt('--allow-props', '') || '').split(',').map((p) => p.trim()).filter(Boolean);
 const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8' }).trim();
 const BASE = opt('--base', null) || git('merge-base', 'HEAD', 'origin/main');
 const JOBS = Number(opt('--jobs', 2));
@@ -108,7 +110,7 @@ async function read(file, media) {
   // Images resolve against a tree root: lib/samples against each tree's own, a deck's media against the
   // deck's folder in this tree, from either export. So strip both roots on both sides, the base first
   // because it sits inside this tree (.scratch/css-gate/<sha>).
-  const name = [path.basename(file), BASE_DIR, ROOT];
+  const name = { strip: [path.basename(file), BASE_DIR, ROOT], skip: ALLOW };
   const prints = await evaluateSettled(page, pageFingerprintFull, name);
   const shot = argv.includes('--pixels') && media === 'screen' ? await shotHash(page) : null;
   return { page, name, prints, shot };
@@ -165,6 +167,6 @@ try {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 
-console.log(`\ncss-gate: base ${baseSha.slice(0, 9)} vs this tree · ${jobs.length} checks · ${diffs.length} differ · ${failed} failed`);
+console.log(`\ncss-gate: base ${baseSha.slice(0, 9)} vs this tree · ${jobs.length} checks · ${diffs.length} differ · ${failed} failed${ALLOW.length ? ` · not compared: ${ALLOW.join(', ')}` : ''}`);
 for (const d of diffs) console.log(`\n${d.label}\n  ${d.bad.join('\n  ')}`);
 process.exit(diffs.length || failed ? 1 : 0);

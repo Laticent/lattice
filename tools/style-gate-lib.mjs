@@ -183,10 +183,14 @@ export async function fingerprints(page) {
 // resolve against. Returns one hash per element;
 // pageElementDetail returns the readable string for one element, to name what differs.
 export function pageFingerprintFull(fileName) {
-  const strip = [].concat(fileName);
+  // `fileName` is the strip list (a name or names), or `{ strip, skip }`: `skip` names custom properties a change is
+  // allowed to add, left out of the comparison (css-gate `--allow-props`, css-architecture §5).
+  const opts = fileName && !Array.isArray(fileName) && typeof fileName === 'object' ? fileName : { strip: fileName, skip: [] };
+  const strip = [].concat(opts.strip);
+  const skip = new Set(opts.skip || []);
   const ser = (cs) => {
     const a = [];
-    for (let i = 0; i < cs.length; i++) a.push(`${cs[i]}:${cs.getPropertyValue(cs[i])}`);
+    for (let i = 0; i < cs.length; i++) if (!skip.has(cs[i])) a.push(`${cs[i]}:${cs.getPropertyValue(cs[i])}`);
     return strip.reduce((t, f) => t.split(f).join('FILE'), a.sort().join(';'));
   };
   const h = (s) => {
@@ -200,13 +204,15 @@ export function pageFingerprintFull(fileName) {
 }
 
 export function pageElementDetail([index, fileName]) {
-  const strip = [].concat(fileName);
+  const opts = fileName && !Array.isArray(fileName) && typeof fileName === 'object' ? fileName : { strip: fileName, skip: [] };
+  const strip = [].concat(opts.strip);
+  const skip = new Set(opts.skip || []);
   const el = [...document.querySelectorAll('section, section *')][index];
   if (!el) return null;
   const out = {};
   for (const p of ['', '::before', '::after', '::marker']) {
     const cs = getComputedStyle(el, p || null);
-    for (let i = 0; i < cs.length; i++) out[`${p}${cs[i]}`] = strip.reduce((t, f) => t.split(f).join('FILE'), cs.getPropertyValue(cs[i]));
+    for (let i = 0; i < cs.length; i++) if (!skip.has(cs[i])) out[`${p}${cs[i]}`] = strip.reduce((t, f) => t.split(f).join('FILE'), cs.getPropertyValue(cs[i]));
   }
   const path = [];
   for (let n = el; n && n !== document.body; n = n.parentElement) path.unshift(n.tagName.toLowerCase() + (n.className && typeof n.className === 'string' ? `.${n.className.trim().split(/\s+/).slice(0, 2).join('.')}` : ''));
