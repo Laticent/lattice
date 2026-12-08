@@ -25,10 +25,13 @@ test('@smoke @crosswidth @webkit-phone @webkit-tablet @gecko the Specimen switch
 			// The stage holds both faces. The buttons' own color transition is feedback and is allowed.
 			const stage = card.querySelector('.specimen-stage') ?? card;
 			const animations = stage.getAnimations({ subtree: true }).filter((a) => a.playState === 'running');
-			return { hidden: shown?.hidden ?? true, animations: animations.length, selected: btn.getAttribute('aria-selected') };
+			const what = animations.map((a) => { const e = a.effect as KeyframeEffect | null; const t = e?.target as Element | null; return `${a.constructor.name}:${(a as CSSAnimation).animationName ?? (a as CSSTransition).transitionProperty} on ${t ? t.tagName.toLowerCase() + '.' + [...t.classList].join('.') : '?'}${(e as KeyframeEffect & { pseudoElement?: string })?.pseudoElement ?? ''} t=${Math.round(Number(a.currentTime ?? -1))} nav=${Math.round(performance.now())}`; });
+			if (what.length) console.log('PROBE-ANIM', target, JSON.stringify(what));
+			return { hidden: shown?.hidden ?? true, animations: animations.length, selected: btn.getAttribute('aria-selected'), what };
 		}, face);
 		expect(seen.hidden, `the ${face} face should show in the same task as the click`).toBe(false);
 		expect(seen.selected, `the ${face} button should be selected at once`).toBe('true');
+		if (seen.what.length) console.log('ANIM-SEEN', face, JSON.stringify(seen.what));
 		expect(seen.animations, `nothing on the stage should animate when switching to ${face}`).toBe(0);
 	}
 });
