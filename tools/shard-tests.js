@@ -163,8 +163,9 @@ function etimeSeconds(t) {
  *
  * `maxSecs` is how long `root` has been alive. No process under it can be older, so a larger age is a `ps` misreading
  * and comes back as NaN. procps-ng 4.0.4 (Ubuntu 24.04) reads the clock once, then computes each process's age as
- * `boot_tics - start_time` in unsigned 64-bit: a process born during the scan wraps to `441077234-00:18:40`
- * (38109073018720 s), a well-formed etime that no parser can refuse (run 48079610029).
+ * `boot_tics - start_time` in unsigned 64-bit (`library/pids.c`): a process born during the scan wraps to ~2^64 ticks,
+ * 2^64 / 100 Hz = 184467440737095520 s, which `pr_etime` prints with its days truncated to 32 bits as
+ * `441077234-00:18:40` (38109073018720 s, run 48079610029), a well-formed etime that no parser can refuse.
  */
 function descendants(root, maxSecs = Number.POSITIVE_INFINITY) {
   return processTree(spawnSync('ps', ['-A', '-o', 'pid=,ppid=,etime=,args='], { encoding: 'utf8' }).stdout, root, maxSecs);
@@ -238,9 +239,10 @@ function runWatched(args, idleS, limitOf = null, files = []) {
     // detached, it no longer gets the terminal's Ctrl-C or hangup, so those are passed on below. (No FORCE_COLOR to
     // keep a local run's colors: it would reach every test file and every node child they spawn.)
     const child = spawn(process.execPath, args, { stdio: ['inherit', 'pipe', 'pipe'], detached: true });
-    const born = Date.now();
-    // The runner's age in whole seconds, plus one for `ps` and this clock rounding apart: the oldest any process under it can be.
-    const scan = () => descendants(child.pid, Math.ceil((Date.now() - born) / 1000) + 1);
+    // The runner's age in whole seconds, plus one for `ps` and this clock rounding apart: the oldest any process under
+    // it can be. A monotonic clock, so a wall-clock step back never shrinks the bound below the files' real ages.
+    const born = performance.now();
+    const scan = () => descendants(child.pid, Math.ceil((performance.now() - born) / 1000) + 1);
     const killGroup = (signal) => { try { process.kill(-child.pid, signal); } catch { /* already gone */ } };
     let relayed = null;
     const relays = ['SIGINT', 'SIGTERM', 'SIGHUP'].map((signal) => {
