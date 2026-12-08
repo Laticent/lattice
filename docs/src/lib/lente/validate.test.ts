@@ -56,6 +56,14 @@ describe('rebaseLensTags — a base flip preserves membership', () => {
 		expect(flipped[1]).toContain('-brief');
 		expect(flipped[0]).not.toContain('-brief');
 	});
+	it('a slide that names the lens both ways stays out across a flip, either way (LFM-1.0 §6.1; card grader on #3919)', () => {
+		const deck = ['<!-- _lens: brief -brief -->\n# A', '<!-- _lens: brief -->\n# B'];
+		const allBase: LensRegistry = { ...REG, lenses: REG.lenses.map((l) => (l.id === 'brief' ? { ...l, base: 'all' } : l)) };
+		expect(lensIndices(deck, REG, 'brief')).toEqual([1]);
+		expect(lensIndices(rebaseLensTags(deck, REG, 'brief', 'none', 'all'), allBase, 'brief'), 'none -> all put the contradicted slide in').toEqual([1]);
+		expect(lensIndices(deck, allBase, 'brief')).toEqual([1]);
+		expect(lensIndices(rebaseLensTags(deck, REG, 'brief', 'all', 'none'), REG, 'brief'), 'all -> none put the contradicted slide in').toEqual([1]);
+	});
 	it('is a no-op when from === to', () => {
 		const deck = ['<!-- _lens: brief -->\n# A'];
 		expect(rebaseLensTags(deck, REG, 'brief', 'none', 'none')).toEqual(deck);
