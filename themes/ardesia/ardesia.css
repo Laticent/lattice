@@ -63,7 +63,7 @@
 
   /* ── Brand accent ──────────────────────────────────────────────────── */
   --accent:      light-dark(var(--brand-accent), #E0E0DE); /* L:15.78:1 / D:14.50:1 on bg AAA */
-  --accent-soft: light-dark(#E8E8E7, #0F0F0F); /* accent reads L:13.44:1 / D:14.50:1 */
+  --accent-soft: light-dark(#E8E8E7, #303030); /* accent reads L:13.44:1 / D:9.98:1; dark lifted off --bg, which it equaled, so its panels vanished */
   /* Inline-code chip ink — curated + AA-audited on the chip wash; bg/border
    * derive from it (base.tokens.css). See 2026-06-08-inline-code-contrast.md. */
   --code-inline: var(--accent); /* deep slate accent — chip AAA (L:12.96/11.56 · D:11.74/8.34 on chip) */

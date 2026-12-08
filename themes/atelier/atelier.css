@@ -67,7 +67,7 @@
 
   /* ── Brand accent — warm achromatic ────────────────────────────────── */
   --accent:      light-dark(var(--brand-canvas), var(--brand-bright)); /* L:16.85:1 / D:13.42:1 on bg AAA */
-  --accent-soft: light-dark(var(--brand-bright), #0F0E0C); /* accent reads AAA on this */
+  --accent-soft: light-dark(var(--brand-bright), #2E2A22); /* accent reads AAA on this; D:9.72:1; dark lifted off --bg, which it equaled, so its panels vanished */
   /* Inline-code chip ink — curated + AA-audited on the chip wash; bg/border
    * derive from it (base.tokens.css). See 2026-06-08-inline-code-contrast.md. */
   --code-inline: var(--accent); /* near-black/oat accent — chip AAA (L:12.25/10.87 · D:10.83/8.19) */
