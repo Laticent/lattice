@@ -2809,6 +2809,101 @@ function checkMarginDiscipline(errors) {
   }
 }
 
+// ─── `!important` only with evidence (HARD RULE #36) ──────────────────────────
+// THE RULE: precedence comes from structure (each layer sets its own named slot, one placing rule reads a var()
+// fallback chain: engineering/decisions/2026-12-05-css-architecture.md §4.1), never from force. `!important` is
+// allowed only where evidence shows it is the ONLY viable option, and every file that holds one is listed below
+// WITH that reason; an entry without a reason fails the gate. Two lists:
+//   IMPORTANT_EXEMPT  sheets whose force is proven necessary: they override markup we do not write (an inline
+//                     style beats every rule but `!important`), or another sheet's `!important` we do not own.
+//                     The count is not budgeted there; the reason is.
+//   IMPORTANT_BUDGET  everything else that holds `!important` today: legacy force, held by a RATCHET. Each file may
+//                     hold at most its count, a file not listed holds none, and a file below its count fails until
+//                     the count is lowered, so it only falls.
+// Adding to either list, or raising a count, needs the evidence (a measurement or a decision note showing slots,
+// specificity and attributes cannot do it) and the owner's word, in the PR. The chart finishes reached 558 (413 when
+// css-architecture §2.2 counted them) because kernels painted inline and every layer wrote one property on one
+// element (§2.3); css-architecture §9, slices S4 onward, removes them.
+const IMPORTANT_EXEMPT = [
+  { match: /^lib\/plugins\/mermaid\//, why: 'Mermaid writes paint and sizing as inline styles in its SVG; only !important beats an inline style (mermaid.styles.css header, engineering/mermaid.md)' },
+  { match: /^lib\/plugins\/function-plot\//, why: 'function-plot writes some trace paint as inline styles; only !important beats them (function-plot.styles.css header)' },
+  { match: /\/vendor\//, why: 'third-party files copied verbatim (KaTeX, Font Awesome); we do not edit vendored code' },
+];
+const FINISH_LEGACY = 'legacy force against the chart finish, retired by the slot model, slices S4 onward (css-architecture §4.1, §9)';
+const UNPROVEN = 'legacy, never shown to be the only option: remove it, or justify it with evidence and move it to IMPORTANT_EXEMPT';
+const IMPORTANT_BUDGET = {
+  'lib/plugins/chart-family/chart-family.styles.generated.css': { n: 513, why: FINISH_LEGACY },
+  'themes/a11y-base/a11y-base.css': { n: 53, why: `${FINISH_LEGACY}: its textures must beat the finish's paint` },
+  'lib/base/base.print-textures.css': { n: 50, why: `${FINISH_LEGACY}: print textures must beat the finish's paint` },
+  'lib/base/base.focus.css': { n: 5, why: `${FINISH_LEGACY}: the Guide's focus ring must beat the finish's stroke (#2905)` },
+  'lib/base/base.modifiers.css': { n: 11, why: UNPROVEN },
+  'lib/base/base.fluid-view.css': { n: 7, why: UNPROVEN },
+  'lib/plugins/chart-family/chart-family.styles.css': { n: 4, why: UNPROVEN },
+  'lib/components/imagery/image/image.styles.css': { n: 1, why: UNPROVEN },
+  'lib/plugins/callout/callout.styles.css': { n: 1, why: "overrides the Mermaid plugin's own `!important` legend ink (callout.styles.css, the note above it); only !important beats !important" },
+};
+
+/**
+ * `!important` declarations in one CSS source. One pass that knows comments and quoted strings, so neither a
+ * comment that mentions it nor a `/*` inside a string (`content:"/*"`) changes the count. PURE.
+ */
+function countImportant(css) {
+  let n = 0;
+  for (let i = 0; i < css.length; i++) {
+    const c = css[i];
+    if (c === '/' && css[i + 1] === '*') {
+      const end = css.indexOf('*/', i + 2);
+      i = end === -1 ? css.length : end + 1;
+    } else if (c === '"' || c === "'") {
+      for (i++; i < css.length && css[i] !== c; i++) if (css[i] === '\\') i++;
+    } else if (c === '!') {
+      const m = /^!\s*important\b/i.exec(css.slice(i, i + 40));
+      if (m) n++;
+    }
+  }
+  return n;
+}
+
+function checkImportantBudget(errors) {
+  const over = [];
+  const slack = [];
+  const seen = new Set();
+  // Engine CSS and the themes: an accessibility palette is a layer too (#36 bar 2).
+  for (const file of [...listCssFiles(LIB_DIR), ...listCssFiles(THEMES_DIR)]) {
+    const rel = relPosix(ROOT, file);
+    if (IMPORTANT_EXEMPT.some((e) => e.match.test(rel))) continue;
+    const n = countImportant(readCssSource(file));
+    const budget = IMPORTANT_BUDGET[rel]?.n ?? 0;
+    if (rel in IMPORTANT_BUDGET) seen.add(rel);
+    if (n > budget) over.push(`${rel} (${n}, budget ${budget})`);
+    else if (n < budget) slack.push(`${rel} (${n}, budget ${budget})`);
+  }
+  if (over.length) {
+    errors.push(
+      `internal \`!important\` over budget (HARD RULE #36): ${over.join(', ')}. Precedence comes from structure: ` +
+      'a layer sets its own named slot and one placing rule reads a var() fallback chain ' +
+      '(engineering/decisions/2026-12-05-css-architecture.md §4.1). `!important` needs evidence that it is the only ' +
+      'viable option, written beside it in IMPORTANT_EXEMPT or IMPORTANT_BUDGET (tools/check-ownership.js), and the ' +
+      "owner's word in the PR.",
+    );
+  }
+  if (slack.length) {
+    errors.push(
+      `internal \`!important\` fell below budget (HARD RULE #36, a ratchet): ${slack.join(', ')}. ` +
+      'Lower the IMPORTANT_BUDGET entry in tools/check-ownership.js to the new count (delete it at 0), so it cannot creep back.',
+    );
+  }
+  for (const [rel, entry] of Object.entries(IMPORTANT_BUDGET)) {
+    if (!entry?.why || entry.why.trim().length < 20) errors.push(`IMPORTANT_BUDGET entry ${rel} carries no reason (HARD RULE #36): write why its !important is the only option, or remove it.`);
+  }
+  for (const e of IMPORTANT_EXEMPT) {
+    if (!e.why || e.why.trim().length < 20) errors.push(`IMPORTANT_EXEMPT entry ${e.match} carries no reason (HARD RULE #36): write the evidence that !important is the only option there.`);
+  }
+  for (const rel of Object.keys(IMPORTANT_BUDGET)) {
+    if (!seen.has(rel)) errors.push(`stale IMPORTANT_BUDGET entry in tools/check-ownership.js: ${rel} no longer exists (HARD RULE #36). Remove it.`);
+  }
+}
+
 // ─── One reading size (typography.md §7, "One reading size") ──────────────────
 // THE RULE: every component's reading text — rows, card bodies, table cells, captions —
 // reads at `--fs-body`, and the venue scales that one role. Record:
@@ -6504,16 +6599,6 @@ function listSourceFiles(dir, out = []) {
 //   · a STALE entry whose sleep is gone — the allowlist rotting into fiction;
 //   · a COUNT that drifted — e.g. a 24th `settle(page)` call, which no text grep would see.
 const SANCTIONED_E2E_SLEEPS = [
-  {
-    file: 'docs/e2e/workspace-backup-size.spec.ts', ms: 2000, count: 1,
-    why: 'ONE ABSENCE ASSERTION: when a workspace restore skipped something, the "Not restored" '
-       + 'list must survive the reload and then NOT go away on its own, because it is how the user '
-       + 'learns a lane of reference docs was skipped (it used to vanish with the reload after '
-       + '1100ms). There is no signal for a notice that must not disappear; a poll goes green on '
-       + 'its first tick, before an ordinary notice\'s 2600ms default duration would have closed '
-       + 'it. 2000ms is most of that duration and the notice is then asserted visible. The loop '
-       + 'runs it twice (an object flood and a scalar flood), ~4s of the file per project.',
-  },
 ];
 
 // Extensions Playwright's default testMatch admits. NOT `listSourceFiles`, which omits
@@ -6751,6 +6836,182 @@ function checkE2ESleeps(errors, e2eDir = path.join(ROOT, 'docs', 'e2e'), sanctio
         `stale e2e-sleep sanction in tools/check-ownership.js — ${s.file} no longer has a ` +
         `${fmtSleep(s.ms)} fixed wait (#1575). Remove the SANCTIONED_E2E_SLEEPS entry so the allowlist ` +
         `stays honest.`,
+      );
+    }
+  }
+}
+
+// ── A notice says what happened, in one short sentence (the owner, 2026-12-07) ─────────────────
+//
+// The owner: "the toast also are very verbose which is an antipattern". A notice is one sentence of about
+// 60 characters saying what happened ("PDF ready.", "Chat compacted."). Costs, counts, file paths and how-to
+// belong in the panel the action came from, or behind a "Details" action. This gate fails a LITERAL in the first
+// argument of `notify`, `notifyAction`, `notifySticky` (docs/src/lib/notify.ts) or read-aloud's `voiceNotice`
+// whose fixed text runs past NOTICE_COPY_LIMIT: every literal of a conditional or `||`, through `?.(` and `<T>(`,
+// never one in a comment, a string or a regex. A template's `${…}` parts are not counted (a name or a number is
+// the reader's own content); a literal inside one is checked on its own. OUT OF REACH, and so discipline: text
+// held in a variable or constant (`notify(out.note)`, `STALE_NOTICE`), a raiser under another name or an event
+// (`lattice:notify-action`), and the `description` line under a message. One known blind spot of the scanner: an
+// apostrophe or backtick in JSX TEXT (`<p>Don't</p>`) reads as a string opening, which can hide a later call on that line.
+const NOTICE_COPY_LIMIT = 60;
+// The raisers a literal is checked under: lib/notify.ts's three, and read-aloud's `voiceNotice`, which forwards to them.
+const NOTICE_RAISERS = new Set(['notify', 'notifyAction', 'notifySticky', 'voiceNotice']);
+
+// A small JS/TS scanner, enough to find a raiser's first argument and the literals in it without being fooled by a
+// comment, a string, a template or a regex. Each `read*` takes the index of the opening character and returns
+// `{ end, text }`: `end` is the index after the closing character, `text` the literal's value (a template's fixed
+// text only), and `inner` the literals inside a template's `${…}` parts.
+function readEscape(src, i) {
+  // `i` is at the backslash. One character of value for \n, \', —, \u{1F600} and \x41 alike.
+  const c = src[i + 1];
+  if (c === 'u' && src[i + 2] === '{') {
+    const close = src.indexOf('}', i + 3);
+    return { end: close + 1, text: String.fromCodePoint(parseInt(src.slice(i + 3, close), 16) || 63) };
+  }
+  if (c === 'u') return { end: i + 6, text: String.fromCharCode(parseInt(src.slice(i + 2, i + 6), 16) || 63) };
+  if (c === 'x') return { end: i + 4, text: String.fromCharCode(parseInt(src.slice(i + 2, i + 4), 16) || 63) };
+  if (c === '\n') return { end: i + 2, text: '' };
+  return { end: i + 2, text: c === 'n' || c === 't' ? ' ' : c ?? '' };
+}
+function readString(src, i) {
+  const q = src[i];
+  let text = '';
+  for (let j = i + 1; j < src.length; j++) {
+    const c = src[j];
+    if (c === '\\') { const e = readEscape(src, j); text += e.text; j = e.end - 1; continue; }
+    if (c === q || c === '\n') return { end: j + 1, text };
+    text += c;
+  }
+  return { end: src.length, text };
+}
+function readTemplate(src, i) {
+  let text = '';
+  const inner = [];
+  for (let j = i + 1; j < src.length; j++) {
+    const c = src[j];
+    if (c === '\\') { const e = readEscape(src, j); text += e.text; j = e.end - 1; continue; }
+    if (c === '`') return { end: j + 1, text, inner };
+    if (c === '$' && src[j + 1] === '{') {
+      const code = readCode(src, j + 2, '}');
+      inner.push(...code.literals);
+      j = code.end - 1;
+      continue;
+    }
+    text += c;
+  }
+  return { end: src.length, text, inner };
+}
+// A regex literal can start only where an expression can: after one of these, or at the start.
+// Not `<` or `>`: in a .tsx file they are JSX far more often than a comparison, and `</p>` must not open a regex.
+const REGEX_PREV = new Set(['', '(', ',', '=', ':', '[', '!', '&', '|', '?', '{', '}', ';', '+', '-', '*', '%', '~', '^']);
+// A keyword an expression can follow: `return /x/.test(s)` starts a regex where `a / b` divides.
+const EXPR_KEYWORDS = new Set(['return', 'typeof', 'case', 'in', 'of', 'delete', 'void', 'throw', 'new', 'yield', 'await', 'else', 'do']);
+function readRegex(src, i) {
+  let cls = false;
+  for (let j = i + 1; j < src.length; j++) {
+    const c = src[j];
+    if (c === '\\') { j++; continue; }
+    if (c === '\n') return { end: j };
+    if (cls) { if (c === ']') cls = false; continue; }
+    if (c === '[') cls = true;
+    else if (c === '/') { let k = j + 1; while (/[a-z]/i.test(src[k] || '')) k++; return { end: k }; }
+  }
+  return { end: src.length };
+}
+/** Skip code from `i` to the first unbalanced `stop` (`}` ends a `${…}`, `,` or `)` ends an argument). Returns the
+ *  index of that stop character as `end` (its index + 1 for `}`), and every string or template literal met. */
+function readCode(src, i, stop) {
+  const literals = [];
+  let depth = 0;
+  let prev = '';
+  for (let j = i; j < src.length; j++) {
+    const c = src[j];
+    if (c === '/' && src[j + 1] === '/') { j = src.indexOf('\n', j); if (j < 0) j = src.length; continue; }
+    if (c === '/' && src[j + 1] === '*') { j = src.indexOf('*/', j + 2); j = j < 0 ? src.length : j + 1; continue; }
+    if (c === '"' || c === "'") { const r = readString(src, j); literals.push(r.text); j = r.end - 1; prev = 'x'; continue; }
+    if (c === '`') { const r = readTemplate(src, j); literals.push(r.text, ...r.inner); j = r.end - 1; prev = 'x'; continue; }
+    if (c === '/' && REGEX_PREV.has(prev)) { j = readRegex(src, j).end - 1; prev = 'x'; continue; }
+    if (c === '(' || c === '[' || c === '{') depth++;
+    else if (c === ')' || c === ']' || c === '}') {
+      if (depth === 0 && (stop === '}' ? c === '}' : c === ')')) return { end: stop === '}' ? j + 1 : j, literals };
+      depth--;
+    } else if (c === ',' && depth === 0 && stop !== '}') return { end: j, literals };
+    if (/[A-Za-z_$]/.test(c) && !/[\w$]/.test(src[j - 1] || '')) {
+      let k = j;
+      while (/[\w$]/.test(src[k] || '')) k++;
+      prev = EXPR_KEYWORDS.has(src.slice(j, k)) ? '' : 'x';
+      j = k - 1;
+      continue;
+    }
+    if (!/\s/.test(c)) prev = /[\w$]/.test(c) ? 'x' : c;
+  }
+  return { end: src.length, literals };
+}
+
+/** Every literal in a raiser's first argument, in one source text: `{ line, fn, message }`, message being one
+ *  literal's fixed text. A conditional or `||` argument yields each of its literals; a literal inside a template's
+ *  `${…}` is its own row. Comments, strings and regexes never start a match. PURE. */
+function noticeCopyCensus(src) {
+  const rows = [];
+  let prev = '';
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i];
+    if (c === '/' && src[i + 1] === '/') { i = src.indexOf('\n', i); if (i < 0) break; continue; }
+    if (c === '/' && src[i + 1] === '*') { i = src.indexOf('*/', i + 2); if (i < 0) break; i++; continue; }
+    if (c === '"' || c === "'") { i = readString(src, i).end - 1; prev = 'x'; continue; }
+    if (c === '`') { i = readTemplate(src, i).end - 1; prev = 'x'; continue; }
+    if (c === '/' && REGEX_PREV.has(prev)) { i = readRegex(src, i).end - 1; prev = 'x'; continue; }
+    if (/[A-Za-z_$]/.test(c) && !/[\w$]/.test(src[i - 1] || '')) {
+      let k = i;
+      while (/[\w$]/.test(src[k] || '')) k++;
+      const name = src.slice(i, k);
+      if (NOTICE_RAISERS.has(name)) {
+        // `notify(`, `notify?.(`, `notify<T>(`, with any space between.
+        let j = k;
+        while (/\s/.test(src[j] || '')) j++;
+        if (src.startsWith('?.', j)) j += 2;
+        if (src[j] === '<') { let d = 0; for (; j < src.length; j++) { if (src[j] === '<') d++; else if (src[j] === '>' && --d === 0) { j++; break; } } }
+        while (/\s/.test(src[j] || '')) j++;
+        if (src[j] === '(' && !/\bfunction\s+$/.test(src.slice(Math.max(0, i - 12), i))) {
+          const arg = readCode(src, j + 1, ')');
+          const line = src.slice(0, i).split('\n').length;
+          for (const message of arg.literals) rows.push({ line, fn: name, message });
+        }
+      }
+      i = k - 1;
+      prev = EXPR_KEYWORDS.has(name) ? '' : 'x';
+      continue;
+    }
+    if (!/\s/.test(c)) prev = c;
+  }
+  return rows;
+}
+
+function listNoticeSources(dir, out = []) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) {
+      if (e.name === 'node_modules' || e.name === 'dist' || e.name === 'test') continue;
+      listNoticeSources(p, out);
+    } else if (/\.(tsx?|jsx?|mjs)$/.test(e.name) && !/\.(test|spec)\.|\.generated\.|\.d\.ts$/.test(e.name)) {
+      out.push(p);
+    }
+  }
+  return out;
+}
+
+function checkNoticeCopy(errors, srcDir = path.join(ROOT, 'docs', 'src'), limit = NOTICE_COPY_LIMIT) {
+  for (const file of listNoticeSources(srcDir)) {
+    const rel = relPosix(ROOT, file);
+    // readCssSource, like every gate read here (test/unit/cli/css-nesting.test.js); a TS file passes through as is.
+    for (const row of noticeCopyCensus(readCssSource(file))) {
+      const length = Array.from(row.message).length;
+      if (length <= limit) continue;
+      errors.push(
+        `${rel}:${row.line} ${row.fn}() says ${length} characters, over the ${limit}-character notice ` +
+        `limit: "${row.message}". Say what happened in one sentence ("PDF ready.", "Chat compacted."), and move ` +
+        `costs, counts, paths and how-to to the panel the action came from or behind a "Details" action ` +
+        `(owner, 2026-12-07; NOTICE_COPY_LIMIT in tools/check-ownership.js).`,
       );
     }
   }
@@ -8104,6 +8365,12 @@ const SANCTIONED_VOICE_READS = Object.freeze({
       + 'diagram\'s faces need to the draw frame; and the base style of Mermaid\'s own hover tooltip (`font-size:12px`), '
       + 'invisible (opacity 0) and never in an export, whose look the diagram\'s sheet then overrides',
   },
+  'lib/plugins/mermaid/mermaid.narrate.js': {
+    count: 3,
+    why: 'not voice: Mermaid\'s own link syntax, which the narrator parses out of a fence body: the sequence arrow `--x` and '
+      + 'the class connector `--o` (aggregation), twice. They are arrowheads in diagram source, never a token name, and '
+      + 'nothing reads the page\'s style (moved from lib/core/chart-narration.js with the narrate role, #3666 S8)',
+  },
 });
 
 function adapterVoiceReads(root = ROOT, sanctions = SANCTIONED_VOICE_READS) {
@@ -8367,9 +8634,12 @@ function checkPluginMigration(errors, budget = PLUGIN_MIGRATION_BUDGET, root = R
  * WHAT IT COUNTS. Every occurrence of a plugin's name in CODE (comments are not code) under docs/src/{components,lib,
  * pages,playground} and lib/core (pages since #3666 S3). The vocabulary is read from the manifests, never a hand list: for every plugin that brings a
  * fence or a library (`fences`, `payload`, `vendor`), its name, its fence names and aliases, the npm packages it vendors
- * (`katex`), and its payload's global. Each name is counted in four spellings: as itself (`'mermaid'`, `data-lang=math`,
- * `/anima/`), as a camelCase prefix (`katexUrl`), inside a camelCase word (`ensureKatex`, `bindAnima`) and in
- * CONSTANT_CASE (`KATEX_VOCABULARY`).
+ * (`katex`), and its payload's global. Each name is counted in five spellings: as itself (`'mermaid'`, `data-lang=mermaid`,
+ * `/anima/`), as a camelCase prefix (`katexUrl`), inside a camelCase word (`ensureKatex`, `bindAnima`), in
+ * CONSTANT_CASE (`KATEX_VOCABULARY`) and in snake_case (`render_mermaid`, `function_plot`, #3666 S8). A name that is
+ * also a component's (`math`, lib/components/math) is left out of the vocabulary: its compound spellings were measured
+ * on 2026-12-06 and about one hit in nine named the component or MathML (`mathMemberSplit`, `htmlAndMathml`), so the
+ * plugin is counted through the library it vendors (`katex`) instead.
  *
  * ENVELOPE. Not counted: a name right after a Markdown fence opener (```mermaid in a sample deck is authored content, not a
  * surface choosing a plugin), a name after `layout=` (that names a COMPONENT, lib/components/math, not the plugin), a
@@ -8393,6 +8663,8 @@ const STUDIO_NAMES_CATALOGS = Object.freeze({
   'docs/src/lib/mastro-knowledge.js': "the model's knowledge text, which teaches it each fence",
   'docs/src/pages/features.astro': 'the features page: copy that tells people what each plugin draws',
   'docs/src/pages/plugins/index.astro': 'the Plugins hub: one card per plugin, its name and what it does',
+  'docs/src/components/studio/plugin-copy.ts': 'the Studio\'s copy that names a plugin\'s library to people (the export panel, a theme bundle\'s README), imported so the surfaces spell no name',
+  'docs/src/components/proto/ChatFiguresBakeoff.tsx': 'a measurement page (docs/src/pages/proto/chat-figures.astro, driven by tools/chat-figures-bakeoff.mjs) whose sample decks name each fence kind as the data it measures',
 });
 
 /** The names the ratchet counts, from the manifests (see the doc block). */
@@ -8454,6 +8726,22 @@ function studioCodeOnly(text, rel) {
 }
 
 /** `{ <file>: { <name>: count } }`: every counted occurrence under the four roots. */
+/** `text` with every `// BEGIN GENERATED` … `// END GENERATED` region blanked to spaces, newlines kept (a linear scan). */
+// The regions a build writes from the manifests, by file: only these are blanked before counting, so
+// wrapping hand-written code in GENERATED markers anywhere else cannot hide a name from the ratchet.
+const GENERATED_REGIONS = Object.freeze({ 'lib/core/content-policy.js': ['PLUGIN SCRIPT NAMES', 'PLUGIN SCRIPT PATHS'] });
+
+function blankGeneratedRegions(text, rel) {
+  let out = text;
+  for (const label of GENERATED_REGIONS[rel] || []) {
+    const a = out.indexOf(`// BEGIN GENERATED ${label}\n`);
+    const b = out.indexOf(`// END GENERATED ${label}\n`);
+    if (a === -1 || b < a) continue;
+    out = out.slice(0, a) + out.slice(a, b).replace(/[^\n]/g, ' ') + out.slice(b);
+  }
+  return out;
+}
+
 function studioPluginNameCounts(root = ROOT) {
   const vocabulary = studioPluginVocabulary(root);
   if (!vocabulary.length) throw new Error('studioNamesPlugin: no plugin brings a fence or a library, so the ratchet would check nothing');
@@ -8483,6 +8771,9 @@ function studioPluginNameCounts(root = ROOT) {
       `(?<![\\w$])(?:${alt(camels)})(?=[A-Z0-9_$])`,
       `(?<=[a-z0-9_$])(?:${alt(words)})(?![a-z])`,
       `(?<![A-Za-z0-9])(?:${alt(all.map(upper))})(?![A-Za-z])`,
+      // snake_case: an underscore is a separator, so `render_mermaid` and `has_katex_css` count, and a hyphenated
+      // name written with underscores (`function_plot`) too. The first shape treats `_` as a word character.
+      `(?<![A-Za-z0-9$-])(?:${alt([...all, ...all.map((n) => n.replace(/-/g, '_'))])})(?![A-Za-z0-9-])`,
       ...(loneWords.length ? [`(?<![\\w$-])(?:${alt(loneWords)})(?![\\w-])`] : []),
     ].join('|'), 'y');
     return { name, re };
@@ -8503,7 +8794,10 @@ function studioPluginNameCounts(root = ROOT) {
     if (/\.generated\.[cm]?[jt]s$/.test(rel) || /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(rel) || /\.d\.ts$/.test(rel) || /(^|\/)(?:dist|__tests__|fixtures)\//.test(rel)) continue;
     const text = readCssSource(file); // a script comes back raw: the helper lowers only nested CSS
     if (!any.test(text)) continue;
-    const code = studioCodeOnly(text, rel);
+    // A GENERATED region (`// BEGIN GENERATED …` to `// END GENERATED …`) is written from the manifests by a build tool whose
+    // `--check` refuses a hand edit, like a `.generated` file: blanked, so data the registry writes into a require-free
+    // leaf (lib/core/content-policy.js's vendored-script allowlist) is not counted as a surface naming a plugin.
+    const code = studioCodeOnly(blankGeneratedRegions(text, rel), rel);
     for (const m of code.matchAll(candidates)) {
       const pattern = byKey.get(m[0].replace(/[-_]/g, '').toLowerCase());
       if (!pattern) continue;
@@ -10734,7 +11028,10 @@ const OPENROUTER_SCAN_EXEMPT = new Set(['test/unit/cli/check-ownership.test.js']
 // tools/agent-pack-eval.mjs: does the agent pack make a model write a good deck? Opt-in
 // (OPENROUTER_ALLOW_SPEND=1), stops hard at --max-usd (USD 1 unless set), prints OpenRouter's cost,
 // run nightly by agent-pack-eval-nightly.yml (engineering/decisions/2026-11-17-agent-pack.md §4.5, §4.10).
-const SANCTIONED_OPENROUTER_SPENDERS = ['tools/component-gen-eval.mjs', 'tools/generate-voice-samples.mjs', 'tools/record-lesson-voice.mjs', 'tools/intent-bakeoff/judge-eval.mjs', 'tools/probe-picture-tokens.mjs', 'tools/tts-bench.mjs', 'tools/agent-pack-eval.mjs', 'tools/stop-billing-probe.mjs'];
+// tools/design-kit-eval.mjs: do the design kit's skills make a model's work better, and does a model pick the right one?
+// Opt-in (OPENROUTER_ALLOW_SPEND=1), prints its plan and ceiling first, stops hard at --max-usd (USD 1 unless set), on demand
+// only, never in CI. The owner approved the first run, USD 2 across Sonnet and Haiku (2026-12-07; 2026-12-02-design-kit.md).
+const SANCTIONED_OPENROUTER_SPENDERS = ['tools/component-gen-eval.mjs', 'tools/generate-voice-samples.mjs', 'tools/record-lesson-voice.mjs', 'tools/intent-bakeoff/judge-eval.mjs', 'tools/probe-picture-tokens.mjs', 'tools/tts-bench.mjs', 'tools/agent-pack-eval.mjs', 'tools/stop-billing-probe.mjs', 'tools/design-kit-eval.mjs'];
 // tools/stop-billing-probe.mjs: measures how OpenRouter bills a stopped chat request, the assumption behind the chat
 // ledger's settleOpenRound (#3533). About USD 0.04 a run, --cap 0.10, dispatch-only via agent-pack-eval-nightly.yml's
 // stop_probe input; the owner approved both the entry and the input (2026-11-27).
@@ -15186,7 +15483,7 @@ function checkSyntaxSeparation(errors, themesDir = THEMES_DIR) {
 //   ANYWHERE it looked, `docs/src` included. Seven page-local `.astro` prototypes
 //   (cadenza, vetrina, lente, suono, the two proto pages) carry their own private
 //   `--paper/--stage/--ink/--muted` palette, and those declarations rescued
-//   `--ink` for the whole repo — including `chart-anima.ts`, a module whose output
+//   `--ink` for the whole repo — including `anima/chart.ts`, a module whose output
 //   renders inside a SLIDE, where a docs page's `:root` block does not exist.
 //
 // So the rule here is "declared in the ENGINE, or provably WRITTEN at runtime",
@@ -15312,8 +15609,8 @@ const AUTHOR_SET_ENGINE_TOKENS = Object.freeze([
  *
  * ARM B — the docs modules that emit CSS/SVG destined for a SLIDE, where
  * `bareVarReads` is run over the WHOLE file so a BARE read is caught too. Arm A
- * would have missed `chart-anima.ts:216` entirely: `'var(--ink)'` has no fallback
- * at all, and it is the DEFAULT emphasis stroke that `chart-anima-hydrate.ts`
+ * would have missed `anima/chart.ts:216` entirely: `'var(--ink)'` has no fallback
+ * at all, and it is the DEFAULT emphasis stroke that `chart-hydrate.ts`
  * uses in production (`highlightMarks: worstMarks(svg)`, no `highlightColor`).
  * `resolveColor` (anima/backends/paint.ts) sets that value on a probe span
  * parented to the host and reads `getComputedStyle`; `color` is INHERITED, so an
@@ -15325,7 +15622,7 @@ const AUTHOR_SET_ENGINE_TOKENS = Object.freeze([
  * red build rather than an arm that quietly stops scanning.
  */
 const SLIDE_BOUND_DOCS_EMITTERS = Object.freeze([
-  { file: 'docs/src/lib/chart-anima.ts',
+  { file: 'docs/src/lib/anima/chart.ts',
     why: 'emits the inline `stroke:` baked into the chart asset an Anima scene mounts INSIDE a slide.' },
   // In lib/, not docs/: the one finish generator the Studio re-exports and the build runs
   // over every shipped recipe (portable-packages §3.6). Listed here because its output is
@@ -16542,6 +16839,7 @@ function run() {
   checkTypographyTokens(errors);
   checkLabelVoiceFont(errors);
   checkMarginDiscipline(errors);
+  checkImportantBudget(errors);
   checkReadingRole(errors);
   checkHandRolledPills(errors);
   checkTypeSizeModifiers(errors);
@@ -16560,6 +16858,7 @@ function run() {
   checkHexLiterals(errors);
   checkTypedGlyphs(errors);
   checkRouterBudget(errors);
+  checkNoticeCopy(errors);
   checkAdaptDeclarations(manifests, errors);
   checkSolverIntentDeclared(manifests, errors);
   checkRenderNature(manifests, errors);
@@ -16679,6 +16978,9 @@ function main(argv) {
 if (require.main === module) process.exit(main(process.argv.slice(2)));
 
 module.exports = {
+  checkNoticeCopy,
+  noticeCopyCensus,
+  NOTICE_COPY_LIMIT,
   writesMarkIdentity,
   readCssSource,
   keyShapedLiterals,
@@ -16831,6 +17133,10 @@ module.exports = {
   SANCTIONED_MONO_FONTS,
   monoFontFamilies,
   checkMarginDiscipline,
+  checkImportantBudget,
+  countImportant,
+  IMPORTANT_BUDGET,
+  IMPORTANT_EXEMPT,
   checkBackgroundLayerVars,
   varInMultiLayerBackground,
   SANCTIONED_BACKGROUND_LAYERS,

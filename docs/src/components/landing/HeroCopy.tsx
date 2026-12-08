@@ -23,12 +23,12 @@ export function HeroCopy() {
 // The hero's two doors, a separate grid child so a phone keeps both buttons on the first
 // screen, above the demo. Install and command-line talk live in the footer's "Building with
 // code" row (#3763: "drop the install and download talk").
-export function HeroActions({ newDeckHref, deckHref }: { newDeckHref: string; deckHref: string }) {
+export function HeroActions({ studioHref, deckHref }: { studioHref: string; deckHref: string }) {
 	return (
 		<div className="lx-ui min-w-0">
 			<div className="flex flex-wrap items-center gap-3">
 				<Button asChild size="lg">
-					<a href={newDeckHref}>
+					<a href={studioHref}>
 						Start a deck, free <ArrowRight aria-hidden="true" />
 					</a>
 				</Button>

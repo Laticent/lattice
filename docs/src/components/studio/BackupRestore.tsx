@@ -63,10 +63,10 @@ export function BackupRestore({ open, busy, onBusyChange, disabled = false, chil
 			// save), and the warning stays up long enough to read.
 			const gaps = backupRestoreGaps(report);
 			const verb = iosNeedsShareSheet() ? 'Backup ready' : 'Backup downloaded';
-			if (gaps.length) notify(`${verb} — but ${gaps.join('; and ')}. Keep the original files, or remove some and back up again.`, { duration: DEGRADED_TOAST_MS });
+			if (gaps.length) notify(`${verb}, but some items won't restore.`, { description: `${gaps.join('; and ')}. Keep the original files, or remove some and back up again.`, duration: DEGRADED_TOAST_MS });
 			else if (!iosNeedsShareSheet()) notify('Backup downloaded — your whole workspace, yours to keep.');
 		} catch (e) {
-			notify(`Backup failed: ${(e as Error)?.message || 'unknown error'}`);
+			notify(`Backup failed: ${(e as Error)?.message || 'unknown error'}`, { tone: 'error' });
 		} finally {
 			setBusy(null);
 		}
@@ -93,7 +93,7 @@ export function BackupRestore({ open, busy, onBusyChange, disabled = false, chil
 			notify(`${done} Reloading…`, notRestored ? { description: notRestored } : undefined);
 			setTimeout(() => window.location.reload(), 1100);
 		} catch (e) {
-			notify(`Restore failed: ${(e as Error)?.message || 'not a workspace backup'}`);
+			notify(`Restore failed: ${(e as Error)?.message || 'not a workspace backup'}`, { tone: 'error' });
 			setBusy(null);
 		}
 	};

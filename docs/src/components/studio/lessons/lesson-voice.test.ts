@@ -77,7 +77,7 @@ function fakeFetch(files: Record<string, unknown>) {
 	return { get, asked };
 }
 
-const TRACK = { durationMs: 1000, cues: [{ startMs: 0, endMs: 1000, words: [{ display: 'Click', spoken: 'Click', startMs: 0, endMs: 400 }, { display: 'PDF.', spoken: 'PDF.', startMs: 400, endMs: 1000 }] }] };
+const TRACK = { duration: 1000, cues: [{ start: 0, end: 1000, words: [{ display: 'Click', spoken: 'Click', start: 0, end: 400 }, { display: 'PDF.', spoken: 'PDF.', start: 400, end: 1000 }] }] };
 
 describe('clipNarrator', () => {
 	const manifest = { voice: {}, bytes: 8, lines: [{ key: 'k', text: 'Click PDF.', file: 'k.mp3', bytes: 8, speechMs: 1000, leadMs: 46, track: TRACK }] };
@@ -97,7 +97,7 @@ describe('clipNarrator', () => {
 		await n.load('a');
 		asked.length = 0;
 		const plan = n.plan?.('Something else entirely.');
-		expect(plan?.durationMs).toBeGreaterThan(0);
+		expect(plan?.duration).toBeGreaterThan(0);
 		const ac = new AbortController();
 		const h = n.speak('Something else entirely.', { signal: ac.signal });
 		ac.abort();
@@ -110,7 +110,7 @@ describe('clipNarrator', () => {
 		const { get, asked } = fakeFetch({});
 		const n = clipNarrator({ base: '/v', fetch: get });
 		await expect(n.load('gone')).resolves.toBeUndefined();
-		expect(n.plan?.('Click PDF.')?.cues[0].words[0].startMs).toBe(0);
+		expect(n.plan?.('Click PDF.')?.cues[0].words[0].start).toBe(0);
 		await n.load('gone');
 		expect(asked.filter((u) => u.endsWith('voice.json'))).toHaveLength(2);
 		n.dispose?.();

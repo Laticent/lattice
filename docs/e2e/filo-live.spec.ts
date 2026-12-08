@@ -15,7 +15,7 @@ import type { Browser, BrowserContext, Page, TestInfo } from '@playwright/test';
 import { fakeKey } from '../src/test/fake-key';
 import { savedDeck } from './compose-insert';
 import { localRelay } from './live-relay';
-import { editorFocusSettled, expect, gotoStudio, isPhone, pressSettled, setEditorContent, studioUndo, test, toSourceIfCompose } from './studio-fixture';
+import { editorFocusSettled, expect, expectNotice, gotoStudio, isPhone, pressSettled, setEditorContent, studioUndo, test, toSourceIfCompose } from './studio-fixture';
 
 const DECK = ['<!-- @meta{layout=content} -->\n\n# Live deck\n\nBody one.', '<!-- @meta{layout=content} -->\n\n# Two\n\nBody two.', '<!-- @meta{layout=content} -->\n\n# Three\n\nBody three.'].join('\n\n---\n\n');
 
@@ -257,8 +257,9 @@ async function liveSession(
  * Put the caret at the end of slide `i`'s body in Compose, the way an author clicks there. The click focuses the editor,
  * and ProseMirror's focus handler then writes its own selection back over a native one it has not read yet: under load
  * that 20 ms timer ran 52 ms late, after End and Shift+Home, so "Gone" went in at the end of the paragraph instead of
- * replacing it (nightly run 43712760849). `editorFocusSettled` waits for that timer, `pressSettled` for each key's
- * `selectionchange` (studio-fixture.ts; engineering/gotchas/studio-playground.md, the Compose e2e entry).
+ * replacing it (nightly run 43712760849). `editorFocusSettled` waits out that timer and ProseMirror's 200 ms
+ * focus-reset check, `pressSettled` for each key's `selectionchange` (studio-fixture.ts;
+ * engineering/gotchas/studio-playground.md, the Compose e2e entry).
  */
 async function caretInCompose(page: Page, i: number): Promise<void> {
 	await page.locator('.cs-host .cs-slide').nth(i).locator('p').last().click();
@@ -401,7 +402,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo in a live se
 		await bothHold(pair, (s) => s.includes('# Live deck\n\nGone') && !s.includes('Body one'), 'the host replaced the paragraph');
 		await ime.send('Input.imeSetComposition', { text: 'ニ', selectionStart: 1, selectionEnd: 1 });
 		await ime.send('Input.insertText', { text: 'ニ' });
-		await expect(guest.getByText('Someone edited that part at the same moment', { exact: false }).first(), 'the guest is told').toBeVisible({ timeout: 20_000 });
+		await expectNotice(guest, 'Your change clashed with another edit', { timeout: 20_000 });
 		await bothHold(pair, (s) => s.includes('# Live deck\n\nGone') && !s.includes('ニ') && !s.includes('Body one'), "the host's change did not survive the refused edit");
 		await expect(guest.locator('.cs-host .cs-slide').first(), "the guest's Compose shows the host's change").toContainText('Gone');
 	});
@@ -433,7 +434,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo in a live se
 		// The guest's IME turns its character into another: an edit to text the host has removed, refused.
 		await ime.send('Input.imeSetComposition', { text: 'ニ', selectionStart: 1, selectionEnd: 1 });
 		await ime.send('Input.insertText', { text: 'ニ' });
-		await expect(guest.getByText('Someone edited that part at the same moment', { exact: false }).first(), 'the guest is told').toBeVisible({ timeout: 20_000 });
+		await expectNotice(guest, 'Your change clashed with another edit', { timeout: 20_000 });
 		// Settled: the guest's editor now shows the host's empty deck, so the start grid is up and the slide bar is not.
 		// (The guest's saved deck was already empty above, so it proves nothing here.)
 		await expect(guest.getByRole('region', { name: 'Start your deck' }), 'the start grid did not come back with the empty deck').toBeVisible({ timeout: 20_000 });
@@ -553,6 +554,109 @@ test.describe('Present in a live session', () => {
 		releaseCatalog();
 		await expect.poll(labels, { timeout: 30_000 }).toMatch(/Presenter$/);
 		expect(await labels(), "the pill never named the member's own voice").not.toMatch(/Bella/);
+	});
+});
+
+// A render the Studio committed before a guest's bind, whose effect reaches the live controller only after it: a loaded
+// machine gives that race now and then (the pill flake: 7 of 64 at 4 workers with 4 CPU burners), and these tests force
+// it. The e2e build's feed hold (use-live-session.ts, `holdFeed`; absent from production builds) keeps each render's feed
+// to the controller pending until the next render's, as React keeps a commit's effects until its next commit, so the feed
+// pending when the bind lands always reaches the controller after it.
+const holdFeed = () => {
+	(window as unknown as { __latticeLiveFeedHold?: boolean }).__latticeLiveFeedHold = true;
+};
+const heldRenders = (page: Page) => page.evaluate(() => (window as unknown as { __latticeLiveFeedHeld?: number }).__latticeLiveFeedHeld ?? 0);
+const releaseFeed = (page: Page) => page.evaluate(() => (window as unknown as { __latticeLiveFeedRelease: () => void }).__latticeLiveFeedRelease());
+
+for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a render from before a guest's bind, reaching the session after it ${tag}`, () => {
+	test.describe.configure({ timeout: 180_000 });
+	test.skip(({ browserName }) => browserName === 'firefox' && !!process.env.CI && !process.env.FILO_FIREFOX_WEBRTC, 'Firefox on CI runs in the firefox-webrtc job (followups.d/2959-p3-firefox-live-e2e-on-the-bare-runner.md)');
+	test('does not take the guest out of the session it just joined', async ({ browser }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info, {}, async (ctx, role) => {
+			if (role === 'guest') await ctx.addInitScript(holdFeed);
+		});
+		const { host, guest } = pair;
+		expect(await heldRenders(guest), 'witness: renders from before the bind are held').toBeGreaterThan(0);
+		await releaseFeed(guest);
+		// Taken as a deck switch, the late render made the guest leave: the host's next edit would never reach it.
+		await openCompose(host);
+		await caretInCompose(host, 2);
+		await host.keyboard.insertText(' AFTERBIND');
+		await bothHold(pair, (s) => s.includes('Body three. AFTERBIND'), 'the host edit crossed after the late render');
+		await expect(guest.locator('[data-live-pill]'), 'the guest is still in the session').toBeVisible();
+		await expect(guest.getByText('You switched decks', { exact: false })).toHaveCount(0);
+	});
+
+	test("does not push a rejoining guest's older copy over the host's edit made while it was away", async ({ browser }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info);
+		const { host, guest } = pair;
+		const studio = new URL(guest.url());
+		await guest.goto('about:blank');
+		await openCompose(host);
+		await caretInCompose(host, 2);
+		await host.keyboard.insertText(' HOSTAWAY');
+		await expect.poll(() => sourceOf(host)).toContain('HOSTAWAY');
+		// The guest comes back to its linked deck, which still holds the copy from before it left.
+		await guest.addInitScript(holdFeed);
+		await guest.goto(`${studio.origin}${studio.pathname}`);
+		await guest.locator('[data-live-pill]').waitFor({ timeout: 60_000 });
+		await expect.poll(() => sourceOf(guest), { message: 'the guest bound the session text', timeout: 30_000 }).toContain('HOSTAWAY');
+		expect(await heldRenders(guest), 'witness: renders from before the bind are held').toBeGreaterThan(0);
+		// The late render carries the older copy, and the renders after it the shared deck. Pushed, the older copy deletes the
+		// host's edit for everyone and the next render's text puts it back: a blip the end state hides. So watch the host's
+		// editor for it.
+		await host.evaluate(() => {
+			const w = window as unknown as { __awayLost?: boolean };
+			const el = document.querySelector('.cs-host');
+			w.__awayLost = false;
+			if (el) new MutationObserver(() => (w.__awayLost ||= !(el.textContent ?? '').includes('HOSTAWAY'))).observe(el, { subtree: true, childList: true, characterData: true });
+		});
+		await releaseFeed(guest);
+		await bothHold(pair, (s) => s.includes('Body three. HOSTAWAY') && !s.includes('Body three. HOSTAWAY HOSTAWAY'), "the host's edit after the guest's late renders");
+		expect(await host.evaluate(() => (window as unknown as { __awayLost?: boolean }).__awayLost), "the guest's older copy removed the host's edit, even for a moment").toBe(false);
+	});
+});
+
+// A guest's own tour in a session is a practice run: the shared text is kept aside (`practice.real`) and comes back when
+// the tour ends. A co-editor's change and its undo that reach the guest before its next render must leave the kept-aside
+// text on the undo (live-source-bridge.ts, #3896). The test forces "before its next render" without a hook: it keeps the
+// guest's main thread busy while the host edits and undoes, so both updates queue up and run back to back, ahead of the
+// render the first one schedules.
+const spin = (page: Page, ms: number) =>
+	page.evaluate((busy) => {
+		const end = Date.now() + busy;
+		setTimeout(() => {
+			while (Date.now() < end);
+		}, 0);
+		return end;
+	}, ms);
+
+// Desktop only: on Gecko a guest's tour in a session never reached its new-deck step in 150 s, and on the tablet the
+// Show me button is hidden (followups.d/3896-p3-guest-tour-in-session-on-gecko-and-tablet.md). The code under test is the
+// shell's state handling, the same on every engine; the engine-dependent part, WebRTC timing, is the forced describe above.
+test.describe("a guest's practice run in a live session", () => {
+	test.describe.configure({ timeout: 180_000 });
+	test("a co-editor's change and its undo, both before the guest renders, leave the guest on the undo when the tour ends", async ({ browser }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info);
+		const { host, guest } = pair;
+		await openCompose(host);
+		await caretInCompose(host, 2);
+		// The guest's own tour: in a session it practices on a throwaway deck, keeping the shared text aside.
+		await guest.locator('button[data-demo="show-me"]').click();
+		await guest.locator('[data-tour="first-look"]').first().click();
+		await expect(guest.getByText('Practice deck').first(), "the guest's tour started a practice run").toBeVisible({ timeout: 60_000 });
+		const busyUntil = await spin(guest, 8_000);
+		await host.keyboard.insertText(' BLIP');
+		await expect.poll(() => sourceOf(host)).toContain('Body three. BLIP');
+		await undoChord(host);
+		await expect.poll(() => sourceOf(host)).not.toContain('BLIP');
+		// Witness: both updates left the host while the guest was busy, so they reach it back to back.
+		expect(Date.now(), 'witness: the host edited and undid while the guest was busy').toBeLessThan(busyUntil);
+		await guest.waitForFunction((end) => Date.now() > end, busyUntil, { timeout: 30_000 });
+		// Escape ends the tour: the guest's deck goes back to the shared text it kept aside.
+		await guest.keyboard.press('Escape');
+		await expect(guest.getByText('Practice deck'), 'the practice run ended').toHaveCount(0, { timeout: 30_000 });
+		await bothHold(pair, (s) => s.includes('Body three.') && !s.includes('BLIP'), "the guest's kept-aside text ended on the host's undo");
 	});
 });
 

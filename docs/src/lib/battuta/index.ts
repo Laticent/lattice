@@ -11,7 +11,7 @@ export { makeCursor } from './cursor.js';
 export type { PackedCue, PackedCueExtra, PackedLtt, PackedTrack, PackedWord, PackedWordExtra } from './encode.js';
 export { pack, packTrack, unpack, unpackTrack } from './encode.js';
 export { canonicalJson, segmentHashInput } from './hash.js';
-export type { LttGreetingVariant, LttPhase, LttPosition, LttTimelineEntry } from './position.js';
+export type { LttGreetingVariant, LttPhase, LttPosition, LttTimeline, LttTimelineEntry } from './position.js';
 export { positionAt, timeline } from './position.js';
 export type { LttStale } from './stale.js';
 export { isStale } from './stale.js';

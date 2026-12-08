@@ -56,7 +56,18 @@
  * carries one class-unit more than a `.bar-mark.bar-down` would, so written as
  * a single container these rules silently overrode the diverging pair and a
  * cuoio negative bar painted a bronze edge around a teal fill. */
-:is(section.bar, figure.chart-frame) .bar-cat .bar-mark { stroke: var(--mark-ink, var(--chart-cat-1-ink)); }
+/* THE PLACING RULE for a category bar (css-architecture §4.1, §9.1): the one rule that paints it, each value a
+ * fallback chain from the chart finish's slot values to the bar's own paint (its category hue `--mark-hue`, the
+ * color its one-stop gradient paints, and its slot ink). The fallback is a color, never the gradient `url()`:
+ * light-dark() accepts only colors, and a `url()` there invalidates the declaration (the mark paints black). The finish sets values and paints nothing here, so it needs no `!important`; an accessibility texture,
+ * which paints with `!important`, still wins. The light/dark pair stays in this rule, not in a custom property
+ * (the HTML player hoists a light-dark() custom property to :root). */
+:is(section.bar, figure.chart-frame) .bar-cat .bar-mark {
+  fill: light-dark(var(--finish-mark-light-fill, var(--mark-hue)), var(--finish-mark-dark-fill, var(--mark-hue)));
+  stroke: var(--finish-mark-edge, var(--mark-ink, var(--chart-cat-1-ink)));
+  stroke-width: calc(var(--chart-edge) * var(--finish-edge, 1));
+  vector-effect: non-scaling-stroke;
+}
 
 /* `diverging` encodes the SIGN, not the category, so it paints the theme's
  * DIVERGING RAMP rather than a category: below zero `--div-2`, at or above it
@@ -73,14 +84,22 @@
  * diverging step table (chart-family.styles.generated.css).
  *
  * A FILL IN CSS IS RIGHT HERE, and only here: a diverging bar carries no
- * gradient attribute (the kernel mints none for it), so nothing is thrown away. */
-:is(section.bar, figure.chart-frame) .bar-signed :is(.bar-up, .bar-down), :is(section.bar, figure.chart-frame) .chart-key-swatch.bar-mark--div { stroke: none; }
-:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="1"] { fill: var(--div-1); }
-:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="2"] { fill: var(--div-2); }
-:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="3"] { fill: var(--div-3); }
-:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="4"] { fill: var(--div-4); }
-:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="5"] { fill: var(--div-5); }
-:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="6"] { fill: var(--div-6); }
-:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="7"] { fill: var(--div-7); }
-:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="8"] { fill: var(--div-8); }
-:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="9"] { fill: var(--div-9); }
+ * gradient attribute (the kernel mints none for it), so nothing is thrown away.
+ *
+ * THESE ARE ITS PLACING RULES (css-architecture §4.1): each step names its fill
+ * (`--mark-step-fill`), and one rule paints it. A chart finish that moves a step
+ * sets `--finish-mark-fill` on the mark, and etch sets `--finish-mark-edge`;
+ * each value falls back to the bar's own paint, so the finish needs no
+ * `!important`. Etch's edge is the family's hairline: the shared mark rule
+ * already keeps it from scaling with the chart (chart-family.styles.css). */
+:is(section.bar, figure.chart-frame) .bar-signed :is(.bar-up, .bar-down), :is(section.bar, figure.chart-frame) .chart-key-swatch.bar-mark--div { stroke: var(--finish-mark-edge, none); }
+:is(section.bar, figure.chart-frame) .bar-mark--div { fill: var(--finish-mark-fill, var(--mark-step-fill)); }
+:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="1"] { --mark-step-fill: var(--div-1); }
+:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="2"] { --mark-step-fill: var(--div-2); }
+:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="3"] { --mark-step-fill: var(--div-3); }
+:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="4"] { --mark-step-fill: var(--div-4); }
+:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="5"] { --mark-step-fill: var(--div-5); }
+:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="6"] { --mark-step-fill: var(--div-6); }
+:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="7"] { --mark-step-fill: var(--div-7); }
+:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="8"] { --mark-step-fill: var(--div-8); }
+:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="9"] { --mark-step-fill: var(--div-9); }

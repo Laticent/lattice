@@ -18,7 +18,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../lib/render-engine', () => ({ renderMarkdown: vi.fn() }));
 vi.mock('../lib/preview-sheet', () => ({ preparePreviewCss: async () => undefined, previewRenderer: async () => undefined }));
 vi.mock('../lib/theme-fetch', () => ({
-	createThemeFetcher: () => ({ ensure: async () => {}, ensureBase: async () => {}, ensureKatexFaces: async () => {}, katexFacesActive: () => false, fetch: async () => {} }),
+	createThemeFetcher: () => ({ ensure: async () => {}, ensureBase: async () => {}, ensurePluginFaces: async () => {}, pluginFacesActive: () => '', fetch: async () => {} }),
 }));
 vi.mock('./font-embed.js', () => ({ previewFontFaceCss: () => '' }));
 
@@ -175,8 +175,8 @@ describe('the specimen flag on the rendered frame (#1463)', () => {
 		// e2e/reader-alarms.spec.ts' positive control depends on their watcher still running.
 		const doc = await srcdocFor(undefined);
 		// Bare of the specimen flag. (`data-lattice-live-media` is on every on-screen frame: a loading
-		// picture paints there, lib/core/image-painting.js.)
-		expect(doc).toMatch(/^<!doctype html><html data-lattice-live-media data-lattice-preview>/);
+		// picture paints there, lib/core/image-painting.js. The write's own number comes last: `stampWrite`.)
+		expect(doc).toMatch(/^<!doctype html><html data-lattice-live-media data-lattice-preview data-lattice-write="\d+"><head>/);
 		expect(doc).not.toContain('data-lattice-specimen');
 	});
 

@@ -16,18 +16,14 @@
   "contributes": {
     "fences": {
       "functionplot": {
-        "aliases": [{ "name": "latticeplot", "deprecated": true }],
         "body": "json",
         "label": "Plot",
-        "editor": { "layout": "math", "note": "A function-plot config (JSON). Pairs with `_class: math`." },
+        "editor": { "layout": "math", "note": "A function-plot config (JSON). Pairs with the `math` layout." },
         "insert": { "order": 3, "hint": "A function graph", "icon": "line-chart", "layout": "content", "starter": "{ \"data\": [{ \"fn\": \"x^2\" }] }" }
       }
     },
     "hydrate": {},
-    "styles": true,
-    "diagnostics": {
-      "function-plot/deprecated-alias": "```latticeplot is a deprecated name for ```functionplot; rename the fence."
-    }
+    "styles": true
   },
   "payload": {
     "function-plot": {

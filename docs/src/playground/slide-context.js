@@ -4,7 +4,7 @@
 // directly — the same pure-core/wiring split the editor uses elsewhere.
 // The CodeMirror wiring lives in complete.js; this module is just the grammar.
 //
-// "Slide context" = the `<!-- _class: name modifier* -->` directive that
+// "Slide context" = the slide record (`<!-- @meta{name, class=…} -->`) that
 // governs the cursor's slide. Marp splits slides on a standalone `---`, so we
 // walk back from the cursor to the nearest directive without crossing that
 // boundary. This is the single place that knows "what component am I in",
@@ -19,53 +19,17 @@ import { RECORD_FIELDS, RECORD_VALUES } from './grammar-vocab.js';
 
 const SLIDE_BREAK = /^---\s*$/;
 
-// Which `_class` directive governs 1-based `lineNo`. `getLine(n)` returns the
-// text of 1-based line n (the caller adapts CodeMirror's doc, or a test passes a
-// plain array accessor). Returns `{ name, modifiers, tokens, directiveLine }` or
-// `null` when the cursor is not inside a classed slide.
-//
-// A FORWARD SCAN, not the backward walk this used to do, and the difference is
-// three defects rather than a refactor:
-//
-//   · the running GLOBAL `<!-- class: … -->` — which governs from its own slide
-//     to the end of the deck — is now visible. A backward walk stopped at the
-//     first slide boundary, so on a deck using the global form completion offered
-//     the wrong component's variants from that slide onward;
-//   · a directive QUOTED in prose (`` the docs write `<!-- _class: kpi -->` ``)
-//     no longer counts: only a whole-line comment can be a directive, which is
-//     the same shape markdown-it requires to open an `html_block`;
-//   · a directive inside a fenced code block is skipped.
-//
-// Still O(lines-above-the-cursor) with one regex per line — this runs on every
-// keystroke, and the backward walk it replaces was the same order of work.
+// Which slide record governs 1-based `lineNo`: its layout and class words. `getLine(n)` returns the text of 1-based
+// line n (the caller adapts CodeMirror's doc, or a test passes a plain array accessor). Returns
+// `{ name, modifiers, tokens, directiveLine }` or `null` when the cursor's slide has no record. The scan runs
+// forward from the top through the shared reader (lib/core/class-directive-scan.mjs), so a record quoted in prose
+// or inside a fenced code block does not count. O(lines above the cursor): this runs on every keystroke.
 export function slideClassAt(getLine, lineNo) {
 	const hit = classDirectiveAt(getLine, lineNo);
 	if (!hit) return null;
 	const tokens = hit.payload.split(/\s+/).filter(Boolean);
 	if (!tokens.length) return null;
 	return { name: tokens[0], modifiers: tokens.slice(1), tokens, directiveLine: hit.line };
-}
-
-// What to complete given the current line's text BEFORE the cursor, when that
-// cursor sits inside an as-yet-unclosed `_class:` directive (the `-->` is typed
-// last, or not yet). Returns one of:
-//   { kind: 'class',    from, typed }                 — the first token (component name)
-//   { kind: 'modifier', from, typed, name, present }  — a modifier on `name`
-//   null                                              — not in a class directive
-// `from` is the COLUMN (offset within `before`) where the partial token starts;
-// callers add the line's start offset to map it into the document.
-export function classDirectiveCompletion(before) {
-	// Everything after `_class:` up to the cursor, containing no `>` — so once
-	// `-->` is typed before the cursor this stops matching (we're past the
-	// directive and back in slide body / prose, where these sources stay quiet).
-	const m = before.match(/<!--\s*_class:\s*([^>]*)$/);
-	if (!m) return null;
-	const tail = m[1];
-	const partial = (tail.match(/(\S*)$/) || ['', ''])[1];
-	const from = before.length - partial.length;
-	const prior = tail.slice(0, tail.length - partial.length).split(/\s+/).filter(Boolean);
-	if (prior.length === 0) return { kind: 'class', from, typed: partial };
-	return { kind: 'modifier', from, typed: partial, name: prior[0], present: prior.slice(1) };
 }
 
 // What to complete inside a slide RECORD (`<!-- @meta{cards-grid, footer=Q3} -->`, record note step 3), given the line's
@@ -137,9 +101,9 @@ export function classOptions(catalog) {
 	}));
 }
 
-// ── `_class:` completion, positional (shell-style) ─────────────────────────
+// ── Class-word completion, positional (shell-style) ────────────────────────
 //
-// A `_class:` line has a grammar — `<component> [modifier …]` — and completion
+// A record's class words have a grammar — `<component> [modifier …]` — and completion
 // follows it the way shell completion follows a command line: the first word is a
 // component, every later word is something THAT component accepts, and each
 // choice narrows the next. See
@@ -349,12 +313,11 @@ export function modifierOptions(name, catalog, vocab, present = [], { finishClas
 	return out;
 }
 
-// All `_class:` completion, by position. `spot` is classDirectiveCompletion's
-// result. The first word offers components; when what the author typed matches
-// no component name (`_class: dar`), it offers the modifiers of the default
-// `content` slide instead, so `_class: dark` keeps working. A later word offers
-// what the named component accepts — and a first word that is itself a modifier
-// (`_class: dark ▮`) counts as a `content` slide carrying it.
+// Class-word completion, by position (a record's `layout` and `class` values call it). `spot` is
+// `{ kind: 'class' | 'modifier', from, typed, name?, present? }`. The first word offers components; when
+// what the author typed matches no component name (`dar`), it offers the modifiers of the default `content`
+// slide instead. A later word offers what the named component accepts, and a first word that is itself a
+// modifier (`dark ▮`) counts as a `content` slide carrying it.
 export function classTokenOptions(spot, catalog, vocab, extra = {}) {
 	return classTokenResult(spot, catalog, vocab, extra).options;
 }
@@ -609,7 +572,7 @@ export function identifierBefore(before) {
 // in — for the editor's proactive "type-ahead" trigger (auto-open the popup on
 // ENTERING a context, before any character is typed). Pure mirror of the source
 // gating in complete.js; returns one of:
-//   'class' | 'modifier'                        — inside `<!-- _class: … -->`
+//   'class' | 'modifier'                        — a record's field, or a field's value
 //   'directive'                                 — a directive NAME `<!-- _hea…`
 //   'fence'                                     — a fence info string ` ```…`
 //   'theme' | 'finish' | 'split'                 — front-matter value lines
@@ -624,8 +587,9 @@ export function identifierBefore(before) {
 // returns null on a bare position even when explicit), so it cannot be opened
 // proactively — it stays type-to-fire, the same as the map/data sources.
 export function typeaheadContext(getLine, lineNo, before) {
-	const cls = classDirectiveCompletion(before);
-	if (cls) return cls.kind; // 'class' | 'modifier'
+	// A slide record: a field (or the layout word) is the class context, a field's value the modifier context.
+	const rec = recordCompletion(before);
+	if (rec) return rec.kind === 'field' ? 'class' : 'modifier';
 	if (directiveNameAt(before)) return 'directive';
 	if (focusStyleValuePosition(before)) return 'focus-style';
 	if (focusAxisPosition(before)) return 'focus';
@@ -648,7 +612,24 @@ export function typeaheadContext(getLine, lineNo, before) {
 // door does not read bare, applies as `layout=<name>`. `layout=` itself is offered only while no catalog has loaded.
 // A bare catalog word already in the record is its layout, for `variant=` and `class=` completion.
 export function recordOptions(spot, catalog, vocab, extra = {}) {
-	if (!spot) return [];
+	return recordResult(spot, catalog, vocab, extra).options;
+}
+
+// `recordOptions` plus the `validFor` CodeMirror needs. A class value takes `classTokenResult`'s, so the menu is
+// re-asked when the typed word stops naming a component (`d` → `dark`); every other position keeps a plain word.
+const RECORD_WORD = /^[\w-]*$/;
+export function recordResult(spot, catalog, vocab, extra = {}) {
+	if (!spot) return { options: [], validFor: RECORD_WORD };
+	if (spot.kind === 'value' && (spot.name === 'class' || spot.name === 'modifiers')) {
+		const layout = spot.record.layout || Object.keys(spot.record).find((k) => spot.record[k] === '' && isLayoutWord(k)) || '';
+		const words = spot.prior;
+		if (spot.name === 'class' && !layout && !words.length) return classTokenResult({ kind: 'class', from: 0, typed: spot.typed }, catalog, vocab, extra);
+		return classTokenResult({ kind: 'modifier', from: 0, typed: spot.typed, name: layout || words[0] || 'content', present: layout ? words : words.slice(1) }, catalog, vocab, extra);
+	}
+	return { options: recordWordOptions(spot, catalog), validFor: RECORD_WORD };
+}
+
+function recordWordOptions(spot, catalog) {
 	const names = new Set((catalog || []).map((c) => c.name));
 	if (spot.kind === 'field') {
 		const set = new Set(spot.fields);
@@ -662,12 +643,6 @@ export function recordOptions(spot, catalog, vocab, extra = {}) {
 	if (spot.name === 'variant') {
 		const comp = (catalog || []).find((c) => c.name === layout);
 		return (comp?.variants || []).flatMap((v) => String(v).split(/\s+/)).filter((v) => v && !spot.prior.includes(v)).map((v) => ({ label: v, type: 'modifier', detail: `${layout} variant` }));
-	}
-	if (spot.name === 'class' || spot.name === 'modifiers') {
-		const words = spot.prior;
-		const name = layout || words[0] || '';
-		if (spot.name === 'class' && !layout && !words.length) return classTokenResult({ kind: 'class', from: 0, typed: spot.typed }, catalog, vocab, extra).options;
-		return classTokenResult({ kind: 'modifier', from: 0, typed: spot.typed, name: name || 'content', present: layout ? words : words.slice(1) }, catalog, vocab, extra).options;
 	}
 	const values = RECORD_VALUES[spot.name];
 	return values ? values.filter((v) => !spot.prior.includes(v)).map((v) => ({ label: v, type: 'constant', detail: spot.name })) : [];

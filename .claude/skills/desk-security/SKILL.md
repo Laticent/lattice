@@ -17,7 +17,7 @@ Read first, by section: `engineering/workflow/fleet.md` §Desks; for sanitizers,
 §OpenRouter budget. Tag this session `desk:security` and `ui:pinned`.
 
 **Ask the owner only through the command center** (`engineering/workflow/decision-card.md` §❓ Decision
-card, "Every ask carries its own context"): send it your ❓ card or `card ready #N <sha>`, and
+card, "Every ask carries its own context"): send it `ask #N` (your ❓ card stays on the PR) or `card ready #N <sha>`, and
 the command center asks. Send each question once: the command center keeps it on `/queue`, and a re-send
 opens with `changed: <what>` (`engineering/workflow/communication.md` §Questions to the owner).
 Never call `AskUserQuestion` in this chat: the owner reads the command
@@ -36,7 +36,7 @@ center, not this session.
    owner as "unconfirmed, here is what I traced"; it is never dismissed.
 3. **Fix.** A confirmed finding in a PR whose session is alive: message that session
    (it owns the fix). On `main`, or with no live owner: start a fix session from `main`
-   (tags `desk:security`, `origin:desk-security`) with the alert, the scenario and a
+   (`create_session` with `source_url`, brief by `send_message`: `workflow/communication.md` §Briefs, rules 3 and 4; tags `desk:security`, `origin:desk-security`) with the alert, the scenario and a
    test that fails before the fix. **The repo is public**: the fix session describes
    its PR, commits and test names neutrally ("escape X in Y", never how to exploit
    it), keeps the exploit scenario out of the PR body, the 🚦 and ❓ cards, the

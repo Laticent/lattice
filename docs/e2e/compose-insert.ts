@@ -55,6 +55,13 @@ const COMPOSE = 'Compose — rich editor';
 /** Open the studio, put `source` in as the deck and switch to Compose. */
 export async function openDeckInCompose(page: Page, source: string): Promise<void> {
 	await gotoStudio(page);
+	await composeDeck(page, source);
+}
+
+/** On a Studio that is already open, put `source` in as the deck and switch to Compose. A spec that sets the Studio up
+ *  first (fills the Library, say) uses this rather than `openDeckInCompose`, which boots the Studio again: one boot can
+ *  take about 26 s under parallel load, and a second one ran compose-image.spec.ts out of its 60 s budget. */
+export async function composeDeck(page: Page, source: string): Promise<void> {
 	// A phone opens on Preview, with the source behind its own button; a wider Studio shows it already.
 	if (!(await page.getByLabel('Deck source').isVisible())) {
 		await page.getByRole('button', { name: 'Markdown source', exact: true }).first().click();

@@ -4,7 +4,7 @@ The canonical, hand-written specs: LFM (Lattice-Flavored Markdown), the Diagnost
 the Lattice Timing Track (LTT):
 
 - `LFM-1.0.md` — LFM 1.0 for the Lattice 1.0 release: a core and four profiles, the `@meta` record
-  and the four notes. A **draft** for the owner's sign-off. Its shared test cases are in `conformance/lfm/`.
+  and the four asides. A **draft** for the owner's sign-off. Its shared test cases are in `conformance/lfm/`.
 - `diagnostics.md`
 - `LTT-1.0.md` — the Lattice Timing Track, ratified. Its conformance fixtures stay beside its reference implementation, in
   `docs/src/lib/battuta/conformance/`.
@@ -19,8 +19,11 @@ the Lattice Timing Track (LTT):
 - `SEGNO-1.0.md` — Segno notation, the curly-brace syntax pills, sparks, icons and `@meta` records
   are written in: its grammar, its tree, its refusals and its versioning rule. A **draft** for the
   owner's sign-off; its cases are in `conformance/segno/`.
-- `LPM.md` — the Lattice Plugin Model, a **draft** (0.x) until Mermaid and the chart family run on
-  it. Not projected into the docs site while it is a draft.
+- `LPM-1.0.md` — the Lattice Plugin Model 1.0, ratified: the contract a plugin from outside the host is held to (its
+  package and manifest, loading, the sandbox, consent, and the zip and npm doors). Its cases are in `conformance/plugin/`.
+- `LPM.md` — the Lattice Plugin Model's working draft (0.x), which `LPM-1.0.md` replaces. The code still cites its sections
+  until they are repointed (`followups.d/3666-p2-retire-lpm-draft.md`); the host's own plugin API is in
+  `lib/plugins/README.md`.
 
 These are the source of truth. `npm run docs:spec` projects them into the
 docs site; `docs:spec:check` fails CI if the generated pages drift. Edit

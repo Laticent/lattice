@@ -4,10 +4,10 @@ import { isStale } from './stale';
 import type { LttSegment } from './types';
 
 const H = (c: string) => `sha256:${c.repeat(64)}`;
-const track = { durationMs: 100, cues: [{ display: 'Hi.', startMs: 0, endMs: 100, charOffset: 0, words: [{ display: 'Hi.', spoken: 'Hi.', startMs: 0, endMs: 100, charOffset: 0 }] }] };
+const track = { duration: 100, cues: [{ display: 'Hi.', start: 0, end: 100, charOffset: 0, words: [{ display: 'Hi.', spoken: 'Hi.', start: 0, end: 100, charOffset: 0 }] }] };
 const segments: LttSegment[] = [
 	{ id: 's0', kind: 'stretch', at: { beats: [0, 1] }, hash: H('a'), basis: 'estimate', track },
-	{ id: 's1', kind: 'stretch', at: { beats: [2, 2] }, after: 'until', waitedMs: 1200, hash: H('b'), basis: 'estimate', track },
+	{ id: 's1', kind: 'stretch', at: { beats: [2, 2] }, after: 'until', waited: 1200, hash: H('b'), basis: 'estimate', track },
 ];
 
 describe('isStale — which segments no longer match their source', () => {
@@ -34,7 +34,7 @@ describe('isStale — which segments no longer match their source', () => {
 	});
 
 	it('a hold has no hash and is never stale', () => {
-		expect(isStale({ segments: [{ id: 'd1', kind: 'hold', at: { slide: 1 }, holdMs: 0 }] }, {})).toEqual([]);
+		expect(isStale({ segments: [{ id: 'd1', kind: 'hold', at: { slide: 1 }, hold: 0 }] }, {})).toEqual([]);
 	});
 });
 

@@ -1,4 +1,4 @@
-import { CHROME, expect, gotoStudio, livePreview, persistedSource, test, toastText, typeDeck } from './studio-fixture';
+import { CHROME, expect, expectNotice, gotoStudio, livePreview, noNotice, persistedSource, test, typeDeck } from './studio-fixture';
 
 // #1242 — a tab open across a deploy, or a dropped connection. Superseded build assets are
 // deleted (lattice.style is GitHub Pages, which serves only the current deployment), so a
@@ -46,7 +46,7 @@ test('a lazy chunk that never loads offers a reload that actually reloads (#1242
 // The boundary covers exactly ONE surface: `Foundry` is the only React.lazy a stale tab can
 // reach (the Editor is warmed at hydration). Every other failure of this kind is an
 // `await import()` inside an event handler, which never reaches a boundary — it lands in a
-// toast that blames the deck. Share is the highest-stakes of those: twelve export rows funnel
+// notice that blames the deck. Share is the highest-stakes of those: twelve export rows funnel
 // through one catch that used to echo the engine's raw text, hashed asset URL and all.
 test('an export whose chunk never loads blames the load, not the deck (#1242)', async ({ page }) => {
 	await gotoStudio(page);
@@ -58,11 +58,9 @@ test('an export whose chunk never loads blames the load, not the deck (#1242)', 
 	// the welcome deck) matched first.
 	await page.getByRole('dialog').getByRole('button', { name: /Markdown/ }).first().click();
 
-	// The region, not a `[data-sonner-toaster]` list: a Share failure stands at the top, beside the toaster's own list.
-	const toast = toastText(page);
-	await expect(toast).toContainText(/couldn't load part of the app/i, { timeout: 15_000 });
+	await expectNotice(page, /couldn't load part of the app/i, { timeout: 15_000 });
 	// The defect this replaces: the raw engine string, hashed URL and all.
-	await expect(toast).not.toContainText(/dynamically imported module|_astro/i);
+	expect(await noNotice(page, /dynamically imported module|_astro/i)).toBe(true);
 });
 
 // A tab that outlived a deploy, in the preview: the owner's iPhone report (2026-12-05, a deck of heatmaps, slide 43 of
@@ -110,11 +108,18 @@ test('a preview in a tab that outlived a deploy swaps onto the live page, keepin
 		return route.fulfill({ response: live, body: html });
 	});
 
-	const swapped = page.waitForEvent('load');
+	// The swap is a navigation, and it can land before typing returns, so the listener goes on first. Its BUDGET starts
+	// after typing: under load (8 workers on 4 cores, with and without CPU burners) typeDeck alone took 6.7 to 11.3 s and
+	// the swap after it 1.1 to 6.1 s, so a `waitForEvent('load')` armed here spent its 15 s mostly on typing and timed
+	// out with the swap still on its way.
+	let swapped = false;
+	page.once('load', () => {
+		swapped = true;
+	});
 	await typeDeck(page, HEATMAP_DECK);
 	// No read of the page between the edit and the swap: the swap destroys the page any read would run in. That the
 	// deck was saved on the way out is what the next page shows.
-	await swapped;
+	await expect.poll(() => swapped, { message: 'the stale tab swaps onto the live page' }).toBe(true);
 
 	// The new page: the deck, the slide the author was on, and the chart, with no card and no button to press.
 	expect(page.url()).not.toMatch(PROBE);

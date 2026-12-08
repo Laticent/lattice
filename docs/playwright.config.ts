@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig, devices, type Project } from '@playwright/test';
 import { shardProjects } from './e2e/shard-plan.mjs';
+import { BASE_URL, storagePin } from './e2e/storage-pin';
 
 // Playwright E2E for the Studio (route `/studio/`). Governed by
 // engineering/decisions/2026-06-28-experience-gating-playwright.md.
@@ -40,8 +41,6 @@ import { shardProjects } from './e2e/shard-plan.mjs';
 // leaves an RPA-style, scrubable record — the same artifacts the nightly relies
 // on to make a failure reproducible without re-running.
 
-const PORT = 4321;
-const BASE_URL = `http://localhost:${PORT}`;
 // THE DEVICE TIER, PINNED TO LITE in every context the suite opens (lib/device-tier.ts, decision note
 // 2026-11-12-device-capability-tiers.md). Lite is what every engine effectively runs at in CI today. Chromium draws in
 // software and headless Firefox has no WebGL, so both start at Lite. Playwright WebKit names its renderer "Apple GPU" even
@@ -50,18 +49,18 @@ const BASE_URL = `http://localhost:${PORT}`;
 // (webkit-tablet) as long and a shard overran its 45-minute step (#3245). Left live, that drop's notice once sat over the
 // chat's Send button for a whole click budget (chat-photos.spec.ts, 1/50 at 4 workers). The pin is the person's
 // Performance mode choice, stored before the first script runs, so a `?tier=` pin still outranks it. A spec about the tier
-// opts out with `test.use({ storageState: { cookies: [], origins: [] } })` (device-tier, decline-screen, system-panel,
+// opts out with `test.use({ storageState: storagePin({ tier: false, deck: false }) })` (device-tier, decline-screen, system-panel,
 // device-tier-drop). The pin is seeded once per context, for this origin only. A context a spec opens itself
 // (`browser.newContext()`) is pinned too: the test runner merges this `use` block, `storageState` included, into every
 // context a test creates (playwright/lib/index.js `runBeforeCreateBrowserContext`); pass `storageState` to opt out, as
 // studio-player-consent does. A page on another origin, or a load after `localStorage.clear()`, starts unpinned.
-const tierPin = (tier: 'lite') => ({
-	cookies: [],
-	// `lattice-deck-storage: local` keeps deck text in localStorage, the way back of vault slice 3: the suite's helpers and
-	// many specs read and seed `lattice-studio-src-<id>` keys. deck-vault.spec.ts runs the shipped vault path in its own
-	// persistent profiles, which this pin does not reach. studio-fixture.ts gotoStudio sets the same key.
-	origins: [{ origin: BASE_URL, localStorage: [{ name: 'lattice-device-tier-override', value: tier }, { name: 'lattice-deck-storage', value: 'local' }] }],
-});
+// TOASTS ARE RECORDED, NEVER DRAWN, in every context the suite opens (`lattice-notices: record`; lib/notify.ts "Record
+// mode", e2e/notices.ts). A toast floats over whatever the next step clicks, and the suite had grown dismiss, wait-out
+// and lift code around it. A spec about the toast itself opts back in with `test.use({ storageState: RENDER_NOTICES })`.
+// `lattice-deck-storage: local` keeps deck text in localStorage, the way back of vault slice 3: the suite's helpers and
+// many specs read and seed `lattice-studio-src-<id>` keys. deck-vault.spec.ts runs the shipped vault path in its own
+// persistent profiles, which this pin does not reach. studio-fixture.ts gotoStudio sets the same key. All three keys
+// are built in e2e/storage-pin.ts, so a spec that changes one keeps the others.
 const isCI = !!process.env.CI;
 // TIME-BALANCED LEGS. The nightly's `e2e` legs (twelve since 2026-12-04) set E2E_SHARD=K/N instead of passing `--shard`.
 // Playwright's `--shard` cuts the test list into equal COUNTS in project order, so the WebKit and Gecko
@@ -114,7 +113,7 @@ export default defineConfig({
 	outputDir: 'test-results',
 	use: {
 		baseURL: BASE_URL,
-		storageState: tierPin('lite'),
+		storageState: storagePin(),
 		// Every test records a trace and a video, so a nightly failure carries both. E2E_RECORD=off turns both
 		// off: the per-PR `studio-smoke` job sets it, because recording is about a third of that job's time
 		// (measured on 4 cores, 2 workers, the 155 @smoke tests: 11.9 min recorded, 8.2 min not, the same 155
@@ -313,7 +312,8 @@ export default defineConfig({
 	]),
 	webServer: {
 		// E2E_PREBUILT=1 serves a docs/dist/ built elsewhere: the Windows platform suite downloads the Linux build, because
-		// the docs site does not build on Windows (tools/check-ownership.js, checkPlatformSuites; #3345).
+		// the docs site does not build on Windows (tools/check-ownership.js, checkPlatformSuites; #3345). studio-smoke
+		// (ci.yml) builds in its own step so the build log shows, then sets it.
 		command: process.env.E2E_PREBUILT === '1' ? 'npm run preview:e2e' : 'npm run build:e2e && npm run preview:e2e',
 		url: `${BASE_URL}/studio/`,
 		reuseExistingServer: !isCI,

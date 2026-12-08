@@ -1,4 +1,4 @@
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # statement
 
@@ -9,7 +9,7 @@ Statement — one declarative claim per slide.
 
 ---
 
-<!-- @meta{layout=big-number, footer=big-number · statement survey} -->
+<!-- @meta{big-number, footer=big-number · statement survey} -->
 
 `big-number · one number, the whole canvas`
 
@@ -18,7 +18,7 @@ Statement — one declarative claim per slide.
 
 ---
 
-<!-- @meta{layout=content, footer=content · statement survey} -->
+<!-- @meta{content, footer=content · statement survey} -->
 
 `statement · content`
 
@@ -28,7 +28,7 @@ A heading that makes one claim, then a paragraph or short list that delivers it.
 
 ---
 
-<!-- @meta{layout=premise, footer=premise · statement survey} -->
+<!-- @meta{premise, footer=premise · statement survey} -->
 
 ## Growth is a change in thinking, not title.
 
@@ -55,7 +55,7 @@ Six cognitive verbs map the questions an engineer learns to ask — your level i
 
 ---
 
-<!-- @meta{layout=quote, footer=quote · statement survey} -->
+<!-- @meta{quote, footer=quote · statement survey} -->
 
 > A quotation earns the whole slide, or it does not belong on one.
 
@@ -63,7 +63,7 @@ Six cognitive verbs map the questions an engineer learns to ask — your level i
 
 ---
 
-<!-- @meta{layout=split-panel, footer=split-panel · statement survey} -->
+<!-- @meta{split-panel, footer=split-panel · statement survey} -->
 
 `statement · split-panel`
 

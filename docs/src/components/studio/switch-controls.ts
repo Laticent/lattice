@@ -9,7 +9,7 @@
 //               pane spine, callouts. One tab, because each is one switch with no other setting.
 //   · Accent  — where the spectrum shows, and the heading rule: settings with several values,
 //               whose Off is one of them (`spectrum: off` stamps `no-spectrum`).
-//   · Look    — the finish (its None is `no-finish`; `no-backdrop` is that switch's old alias).
+//   · Look    — the finish (its None is `no-finish`).
 //   · Marks   — tints and marks: the chips set a slide's own, and "Hide the deck's tints" writes
 //               `no-treatment` (shown when the deck's `class:` stamps one).
 //   · Motion  — Play.

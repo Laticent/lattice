@@ -174,3 +174,9 @@ describe('bakeMath — the math the engine would typeset, written into the deck'
     assert.equal(blankFor('12. '), '');
   });
 });
+
+test('the bake refuses a position the host profile does not admit (the red team on #3864)', () => {
+  assert.equal(styleOk('position:fixed;top:0'), false);
+  assert.equal(styleOk('position:sticky'), false);
+  assert.equal(styleOk('position:relative;top:-0.5em'), true);
+});

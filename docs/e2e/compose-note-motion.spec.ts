@@ -35,8 +35,8 @@ test.describe('notes and motion in Compose', () => {
 		await expect(page.getByRole('alert').filter({ hasText: 'end the comment early' })).toBeVisible();
 		await expect(field).toHaveValue('bad --> <b>');
 		expect(await savedDeck(page)).toBe(DECK.replace('@say{the slide reads as this.}', '@say{it reads as that.}'));
-		// Remove is the one other control.
-		await page.getByRole('button', { name: 'Remove' }).click();
+		// Delete is the one other control, and it names the aside it deletes.
+		await page.getByRole('button', { name: 'Delete Say' }).click();
 		await expect.poll(() => savedDeck(page)).not.toContain('@say{');
 	});
 
@@ -63,7 +63,7 @@ test.describe('notes and motion in Compose', () => {
 			.toBe(DECK.replace('First paragraph.', 'First paragraph.abc').replace('a plain note.', 'half typed words').replace('Second paragraph.', 'Second paragraph.Z'));
 	});
 
-	test('@crosswidth @gecko @webkit-tablet Tab from an edited note lands on Remove, and Enter on it removes the note', async ({ page }) => {
+	test('@crosswidth @gecko @webkit-tablet Tab from an edited note writes it and lands on Save; Delete Note, two Tabs on, removes it', async ({ page }) => {
 		await openDeckInCompose(page, DECK);
 		await pill(page, /note/).click();
 		const field = page.getByRole('textbox', { name: 'note text' });
@@ -72,7 +72,11 @@ test.describe('notes and motion in Compose', () => {
 		await page.keyboard.type('tabbed words');
 		await page.keyboard.press('Tab');
 		await expect.poll(() => savedDeck(page)).toBe(DECK.replace('a plain note.', 'tabbed words'));
-		await expect(page.getByRole('button', { name: 'Remove' })).toBeFocused();
+		await expect(page.getByRole('button', { name: 'Save' })).toBeFocused();
+		// Save, Cancel, then the one destructive control at the far end.
+		await page.keyboard.press('Tab');
+		await page.keyboard.press('Tab');
+		await expect(page.getByRole('button', { name: 'Delete Note' })).toBeFocused();
 		await page.keyboard.press('Enter');
 		await expect.poll(() => savedDeck(page)).not.toContain('tabbed words');
 	});
@@ -91,16 +95,16 @@ test.describe('notes and motion in Compose', () => {
 		await page.getByText('Second paragraph.').click();
 		await expect.poll(() => savedDeck(page)).toBe(DECK.replace('a plain note.', 'changed words'));
 		await field.click();
-		await page.getByRole('button', { name: 'Remove' }).click();
+		await page.getByRole('button', { name: 'Delete Note' }).click();
 		await expect.poll(() => savedDeck(page)).not.toContain('changed words');
 	});
 
-	test('@crosswidth @gecko @webkit-tablet focus left on Remove never comes back: opening another note and typing does not delete it', async ({ page }) => {
+	test('@crosswidth @gecko @webkit-tablet focus left on a panel button never comes back: opening another note and typing does not delete it', async ({ page }) => {
 		await openDeckInCompose(page, DECK);
 		await pill(page, /note/).click();
 		await expect(page.getByRole('textbox', { name: 'note text' })).toBeFocused();
 		await page.keyboard.press('Tab');
-		await expect(page.getByRole('button', { name: 'Remove' })).toBeFocused();
+		await expect(page.getByRole('button', { name: 'Save' })).toBeFocused();
 		await page.getByText('First paragraph.').click();
 		await pill(page, /say/).click();
 		const say = page.getByRole('textbox', { name: 'say text' });
@@ -130,13 +134,13 @@ test.describe('notes and motion in Compose', () => {
 		await expect.poll(() => savedDeck(page)).toBe(DECK.replace('Second paragraph.', 'QQSecond paragraph.'));
 	});
 
-	test('@crosswidth @gecko @webkit-tablet an undo pressed on Remove cannot make the field and the deck disagree', async ({ page }) => {
+	test('@crosswidth @gecko @webkit-tablet an undo pressed on a panel button cannot make the field and the deck disagree', async ({ page }) => {
 		await openDeckInCompose(page, DECK);
 		await pill(page, /note/).click();
 		await page.keyboard.press('End');
 		await page.keyboard.type(' more words');
 		await page.keyboard.press('Tab');
-		await expect(page.getByRole('button', { name: 'Remove' })).toBeFocused();
+		await expect(page.getByRole('button', { name: 'Save' })).toBeFocused();
 		await page.keyboard.press('ControlOrMeta+z');
 		await page.getByText('Second paragraph.').click();
 		const field = page.getByRole('textbox', { name: 'note text' });
@@ -187,7 +191,7 @@ test.describe('notes and motion in Compose', () => {
 	test('@crosswidth @gecko @webkit-tablet Remove on a quoted note that ends its slide keeps the next keys in that slide', async ({ page }) => {
 		await openDeckInCompose(page, '## A\n\nPara a.\n\n> <!-- @note{quoted last.} -->\n\n---\n\n## B\n\nPara b.');
 		await pill(page, /note/).click();
-		await page.getByRole('button', { name: 'Remove' }).click();
+		await page.getByRole('button', { name: 'Delete Note' }).click();
 		await page.keyboard.type('QQ');
 		await expect.poll(() => savedDeck(page)).toContain('QQ');
 		expect(await savedDeck(page)).not.toContain('## QQB');
@@ -276,7 +280,7 @@ test.describe('notes and motion in Compose', () => {
 		await openDeckInCompose(page, '<!-- @note{folded note.} -->\n\nHidden paragraph.\n\n---\n\n## B\n\nPara b.');
 		await page.getByRole('button', { name: /Collapse slide/ }).first().click();
 		await pill(page, /note/).click();
-		await page.getByRole('button', { name: 'Remove' }).click();
+		await page.getByRole('button', { name: 'Delete Note' }).click();
 		await page.keyboard.type('ZZ');
 		await expect.poll(() => savedDeck(page)).not.toContain('folded note.');
 		expect(await savedDeck(page)).toMatch(/^Hidden paragraph\./);

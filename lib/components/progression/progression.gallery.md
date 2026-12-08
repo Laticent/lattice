@@ -1,4 +1,4 @@
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # progression
 
@@ -9,7 +9,7 @@ Progression — ordered movement through stages or time.
 
 ---
 
-<!-- @meta{layout=cycle, footer=cycle · progression survey} -->
+<!-- @meta{cycle, footer=cycle · progression survey} -->
 
 `The water cycle`
 
@@ -26,7 +26,7 @@ Progression — ordered movement through stages or time.
 
 ---
 
-<!-- @meta{layout=list-steps, footer=list-steps · progression survey} -->
+<!-- @meta{list-steps, footer=list-steps · progression survey} -->
 
 ## Steps promise an order and keep it.
 

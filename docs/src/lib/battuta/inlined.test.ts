@@ -47,15 +47,15 @@ describe('the ltt kernels, minified by rolldown and inlined', () => {
 				if (seg.track) {
 					cursor = makeCursor(seg.track);
 					for (const c of seg.audio?.clips ?? []) {
-						if (c.measuredMs > 0) cursor.align(c.cue, cursor.track().cues[c.cue].startMs, Math.max(1, c.measuredMs - (c.leadMs || 0)));
+						if (c.measured > 0) cursor.align(c.cue, cursor.track().cues[c.cue].start, Math.max(1, c.measured - (c.lead || 0)));
 					}
 				}
-				const got = positionAt(seg, p.localMs, cursor);
-				expect({ phase: got.phase, cueIndex: got.cueIndex, wordIndex: got.wordIndex, trackMs: got.trackMs }, `${f.name} › ${p.segment} @ ${p.localMs} — ${p.why}`).toEqual({
+				const got = positionAt(seg, p.time, cursor, f.ltt.unit);
+				expect({ phase: got.phase, cueIndex: got.cueIndex, wordIndex: got.wordIndex, trackTime: got.trackTime }, `${f.name} › ${p.segment} @ ${p.time} — ${p.why}`).toEqual({
 					phase: p.phase,
 					cueIndex: p.cueIndex,
 					wordIndex: p.wordIndex,
-					trackMs: p.trackMs,
+					trackTime: p.trackTime,
 				});
 				probes++;
 			}

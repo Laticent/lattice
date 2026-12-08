@@ -78,8 +78,8 @@ const pgDir = join(here, '..', 'public', 'playground');
 // KaTeX, split out of the engine bundle (tools/build-playground.js's `katex`
 // alias — see engineering/decisions/2026-07-10-landing-perf-katex-defer.md
 // §4) into its own committed bundle, staged as a SIBLING of lattice-
-// playground.js so docs/src/lib/ensure-katex.ts can derive its URL by
-// swapping one filename for the other.
+// playground.js so docs/src/lib/ensure-plugin-libraries.ts finds it beside the engine by the
+// name the math manifest's `assets.library` gives it.
 const katexProviderJs = join(pgDir, 'lattice-katex.js');
 
 // The full asset set, as [destRelativePath, absoluteSource]. destRelativePath

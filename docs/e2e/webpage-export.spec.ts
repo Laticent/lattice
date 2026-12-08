@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { expect, gotoStudio, SHARE_EXPORTS, setEditorContent, test } from './studio-fixture';
+import { expect, expectNotice, gotoStudio, SHARE_EXPORTS, setEditorContent, test } from './studio-fixture';
 
 /** Open an exported artifact and read its slide sections back out of a real DOM. */
 async function exportedSections(page: import('@playwright/test').Page, file: string): Promise<string[]> {
@@ -403,7 +403,7 @@ test('the Studio webpage export keeps an author <section> inside its slide, and 
 // shows has to be IN the file. The Studio used to embed nothing, and a photo panel, an `<img>`
 // and a video poster from the site's own origin all came out blank while the preview showed
 // them. Now each is fetched from this origin and embedded; a picture it could not fetch, and one
-// from another site (never fetched at export time), are named in the completion toast.
+// from another site (never fetched at export time), are named in the completion notice.
 test('the Studio webpage export embeds same-origin pictures and reports the rest', async ({ page }, testInfo) => {
 	test.setTimeout(180_000);
 	const DECK = [
@@ -433,8 +433,9 @@ test('the Studio webpage export embeds same-origin pictures and reports the rest
 		'',
 	].join('\n');
 	const file = await exportWebpage(page, testInfo, DECK, { as: 'url-media.html' });
-	await expect(page.getByText(/Webpage ready — but/)).toContainText(/1 image could not be embedded \(\/no-such-picture\.png: the server answered 404\)/);
-	await expect(page.getByText(/Webpage ready — but/)).toContainText(/images from example\.com ship as placeholders/);
+	const ready = await expectNotice(page, /Webpage ready — but/);
+	expect(ready.message).toMatch(/1 image could not be embedded \(\/no-such-picture\.png: the server answered 404\)/);
+	expect(ready.message).toMatch(/images from example\.com ship as placeholders/);
 
 	const viewer = await page.context().newPage();
 	const refused: string[] = [];
@@ -473,7 +474,7 @@ test('the Studio webpage export embeds same-origin pictures and reports the rest
 // THE OPT-IN (PR #2495, the owner's call): with "Embed pictures from other sites" on, the author's
 // browser fetches the other site's picture at export time and the FILE carries it — the recipient
 // still loads nothing on open. The other site is stubbed with a CORS header, which a real host
-// must send for a page to read its bytes; one that does not is reported in the toast instead.
+// must send for a page to read its bytes; one that does not is reported in the notice instead.
 test('the Studio webpage export embeds another site’s picture when the author opts in', async ({ page }, testInfo) => {
 	test.setTimeout(180_000);
 	const png = await readFile(new URL('../public/icons/icon-192.png', import.meta.url));

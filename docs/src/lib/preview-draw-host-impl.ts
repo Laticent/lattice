@@ -17,11 +17,12 @@
 // safe default; a plugin whose answer is a figure with its own structure (Mermaid's svg, which needs `<style>` and `<foreignObject>`)
 // says so in its `finish`, which receives both sanitizers.
 
+import { STUDIO_ASSETS } from '../../../lib/plugins/assets.generated.mjs';
 import { DRAW_HOST_ADAPTERS, DRAW_OUTPUTS } from '../../../lib/plugins/draw-host-adapters.generated.mjs';
 import { DRAW_KINDS } from '../../../lib/plugins/draw-kinds.generated.mjs';
 import { createDrawHost } from './code-packages/draw-host';
 import { engineBase, sameOriginAsset } from './engine-base';
-import { markDrawKindDown } from './preview-draw-host';
+import { drawKindIsDown, markDrawKindDown } from './preview-draw-host';
 import { sanitizeDiagramSvg } from './sanitize-diagram-svg.js';
 import { sanitizeSlideHtml } from './sanitize-slide-html.js';
 
@@ -41,7 +42,8 @@ const mark = (name: string) => {
 // policy lets it load those itself, from the HTTP cache the preview page has already filled), or the face's own bytes as a `data:` URL
 // (a deck's or a theme's `@font-face` that carries its font), checked here for its type, its characters and its size. The host sends
 // each face to a frame once (docs/src/lib/code-packages/draw-host.ts).
-const FONT_FOLDERS = ['themes/fonts/', 'katex/fonts/'];
+// The themes' faces and every plugin's own font folder (the math plugin's), as the plugin table stages them.
+const FONT_FOLDERS = ['themes/fonts/', ...STUDIO_ASSETS.flatMap((a) => (a.fonts ? [a.fonts] : []))];
 const FONT_FILE = /^[A-Za-z0-9_.-]+\.woff2?$/;
 const DATA_FONT = /^data:font\/(?:woff2|woff|ttf|otf);base64,[A-Za-z0-9+/=]+$/;
 /** The most characters one embedded face may be (about 525 KB of font), how many a job may carry, and the most they may total. */
@@ -127,6 +129,10 @@ async function drawKind(job: Job): Promise<string> {
 }
 
 const host = createDrawHost({
+	// A kind given back to the page stays the page's for the page's life: no frame opens for it again, and a draw queued behind the
+	// failure goes to the page too (draw-host.ts `drawsInFrame`, `onUnavailable`).
+	drawsInFrame: (kind) => !drawKindIsDown(kind),
+	onUnavailable: markDrawKindDown,
 	libraryUrl: (file) => {
 		const base = engineBase();
 		return (base && sameOriginAsset(base, file)?.href) || null;

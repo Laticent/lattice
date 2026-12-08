@@ -1,0 +1,33 @@
+{
+  "spec": "LPM-1.0",
+  "title": "`embedded` is reserved for a host's own plugins, even when false",
+  "section": "2",
+  "manifest": {
+    "type": "plugin",
+    "format": 1,
+    "name": "gantt",
+    "api": 1,
+    "title": "Gantt",
+    "description": "Draws a gantt chart from a fence.",
+    "contributes": {
+      "fences": {
+        "gantt": {
+          "body": "text"
+        }
+      }
+    },
+    "render": {
+      "parity": "equivalent",
+      "degradesTo": "code-block"
+    },
+    "embedded": false
+  },
+  "files": {
+    "render.js": "function render(input) {\n  return '<div class=\"lp-gantt\">' + input.body.length + '</div>';\n}\nexport { render as default };\n"
+  },
+  "expect": {
+    "valid": true,
+    "door": "refuse",
+    "reason": "declares `embedded`"
+  }
+}

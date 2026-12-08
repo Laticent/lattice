@@ -11,10 +11,11 @@
       "anima": {
         "body": "json",
         "label": "Motion",
-        "editor": { "layout": "scene", "note": "An Anima scene spec (JSON). Pairs with `_class: scene`." }
+        "editor": { "layout": "scene", "note": "An Anima scene spec (JSON). Pairs with `@meta{scene}`." }
       }
     }
   },
+  "live": { "module": "@laticent/anima/live" },
   "render": {
     "surfaces": { "engine": "placeholder", "preview": "figure", "pdf": "none", "player": "figure", "marp": "source" },
     "parity": "progressive",

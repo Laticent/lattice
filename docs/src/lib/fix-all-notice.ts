@@ -11,7 +11,7 @@ export type FixRefusal = { rule: string; slide: number; reason: string; detail?:
 export type FixAllResult = { applied: number; skipped: FixRefusal[]; stale?: boolean };
 
 /** What a stale run says: nothing was changed, and how to get the fixes. */
-export const STALE_NOTICE = 'The deck changed while Fix all was running, so nothing was changed. Press Fix all again.';
+export const STALE_NOTICE = 'The deck changed during Fix all, so nothing was changed.';
 
 /** Long enough to read a refusal's reason, which a 2.6-second status line was not. */
 const REFUSAL_DURATION = 12000;
@@ -58,11 +58,11 @@ export function announceFixAll(r: FixAllResult | null, notify: (message: string,
 /**
  * The same notice, raised by `lib/notify.ts`'s NOTIFY_ACTION_EVENT by its string, for the Playground's
  * lazily loaded editor: importing `notify` from a lazy chunk splits it into a first-paint chunk of its
- * own (the comment on NOTIFY_ACTION_EVENT has the measurement). An action notice carries an OK button.
+ * own (the comment on NOTIFY_ACTION_EVENT has the measurement). With no label the listener raises a status notice: no button, no X.
  */
 export function announceFixAllByEvent(r: FixAllResult): void {
 	const n = fixAllNotice(r);
 	if (!n || typeof window === 'undefined') return;
-	const opts = { label: 'OK', onClick: () => {}, ...(n.description ? { description: n.description, duration: REFUSAL_DURATION } : r.stale ? { duration: REFUSAL_DURATION } : {}) };
+	const opts = { ...(n.description ? { description: n.description, duration: REFUSAL_DURATION } : r.stale ? { duration: REFUSAL_DURATION } : {}) };
 	window.dispatchEvent(new CustomEvent('lattice:notify-action', { cancelable: true, detail: { message: n.message, opts } }));
 }

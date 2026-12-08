@@ -1,14 +1,14 @@
 import type { Page } from '@playwright/test';
-import { expect, gotoStudio, setEditorContent, test, waitForStudioPaint } from './studio-fixture';
+import { expect, expectNotice, gotoStudio, noNotice, pressNotice, setEditorContent, test, waitForStudioPaint } from './studio-fixture';
 
 // THE STORAGE WARNING (components/studio/storage-durability.ts, #3782 B1). When the browser refuses to keep the
-// Studio's storage, a person with decks of their own is told once, with a one-tap backup. Every other spec gets
-// the warning as already seen (studio-fixture.ts `gotoStudio`), so this file is where it is tested.
+// Studio's storage, a person with decks of their own is told once, with a one-tap backup. Its notice is logged like
+// every other (e2e/notices.ts), so this file reads the log and presses Back up there.
 //
 // persist() is stubbed to refuse: headless Chromium and WebKit refuse it anyway, but Firefox waits on a permission
 // prompt no headless run answers, so the answer is fixed here rather than left to the engine (HARD RULE #32).
 
-const MESSAGE = 'This browser may clear your decks and photos when it runs low on space.';
+const MESSAGE = 'This browser may clear your decks when space runs low.';
 // Counts each ask and each refusal event. A "says nothing" check waits for the ask, then one task turn: the event
 // fires in the ask's own promise chain, so after that turn a count of zero is final, not just not yet.
 const refuse = () => {
@@ -27,20 +27,19 @@ async function saidNothing(page: Page): Promise<void> {
 	await expect.poll(() => asks(page)).toBe(1);
 	await page.evaluate(() => new Promise((r) => setTimeout(r, 0))); // flaky-ok: one task turn, not a duration; the refusal event fires in the ask's promise chain, which ends first
 	expect(await page.evaluate(() => (window as unknown as { __refusals: number }).__refusals)).toBe(0);
-	await expect(page.getByText(MESSAGE)).toHaveCount(0);
+	expect(await noNotice(page, MESSAGE)).toBe(true);
 }
 
 test('@smoke a refused browser warns a person with an edited deck once, and Back up opens Workspace', async ({ page }) => {
 	await page.addInitScript(refuse);
-	await gotoStudio(page, { storageWarning: true });
+	await gotoStudio(page);
 	// The welcome deck is not the person's own yet, so the boot ask stays quiet.
 	await saidNothing(page);
 
 	await setEditorContent(page, '# My deck\n\nMy own words.\n');
 	await page.reload();
-	const warning = page.locator('[data-sonner-toast]').filter({ hasText: MESSAGE });
-	await expect(warning).toBeVisible();
-	await warning.getByRole('button', { name: 'Back up' }).click();
+	await expectNotice(page, MESSAGE);
+	await pressNotice(page, MESSAGE, 'Back up');
 	await expect(page.getByRole('dialog')).toBeVisible();
 
 	// Once ever: the next visit says nothing.
@@ -51,7 +50,7 @@ test('@smoke a refused browser warns a person with an edited deck once, and Back
 
 test('@smoke a new empty deck is nothing to lose: a reload does not warn', async ({ page }) => {
 	await page.addInitScript(refuse);
-	await gotoStudio(page, { storageWarning: true });
+	await gotoStudio(page);
 	await saidNothing(page);
 	// An empty deck stores '' as its text; that is not the person's work yet.
 	await page.evaluate(() => {

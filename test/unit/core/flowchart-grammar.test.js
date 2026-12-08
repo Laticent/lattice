@@ -28,11 +28,11 @@ describe('arrows', () => {
     const { parts, arrows } = g.splitRow([{ kind: 'text', value: s }]);
     if (!arrows.length || parts[0].text !== '') return null;
     const a = arrows[0];
-    return { dir: a.dir, heavy: a.heavy, label: a.label, text: s.slice(0, s.length - parts.slice(1).map((p) => p.text).join('').length), mermaid: a.mermaid };
+    return { dir: a.dir, heavy: a.heavy, label: a.label, text: s.slice(0, s.length - parts.slice(1).map((p) => p.text).join('').length), foreignArrow: a.foreignArrow };
   };
   test('the eight house forms', () => {
-    assert.deepEqual(read('-> X'), { dir: 'out', heavy: false, label: '', text: '->', mermaid: false });
-    assert.deepEqual(read('=> X'), { dir: 'out', heavy: true, label: '', text: '=>', mermaid: false });
+    assert.deepEqual(read('-> X'), { dir: 'out', heavy: false, label: '', text: '->', foreignArrow: false });
+    assert.deepEqual(read('=> X'), { dir: 'out', heavy: true, label: '', text: '=>', foreignArrow: false });
     assert.equal(read('<- X').dir, 'in');
     assert.equal(read('<= X').dir, 'in');
     assert.equal(read('<-> X').dir, 'both');
@@ -48,10 +48,10 @@ describe('arrows', () => {
     assert.equal(read('-no ack 5m-> X').label, 'no ack 5m');
   });
   test('Mermaid habits read as the house form, and say so', () => {
-    assert.deepEqual([read('--> X').dir, read('--> X').mermaid], ['out', true]);
-    assert.deepEqual([read('==> X').heavy, read('==> X').mermaid], [true, true]);
+    assert.deepEqual([read('--> X').dir, read('--> X').foreignArrow], ['out', true]);
+    assert.deepEqual([read('==> X').heavy, read('==> X').foreignArrow], [true, true]);
     assert.equal(read('--- X').dir, 'none');
-    assert.equal(read('--- X').mermaid, true);
+    assert.equal(read('--- X').foreignArrow, true);
   });
   test('a bare dash or equals sign is not an arrow', () => {
     assert.equal(read('- X'), null);

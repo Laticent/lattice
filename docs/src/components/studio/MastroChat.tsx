@@ -29,7 +29,7 @@ import { addChatPhotos, addChatVideo, discardChatVideo, MAX_CHAT_PHOTOS, photoDa
 import { THINKING } from './chat-status';
 import { chatLoaded, hydrateChat } from './chat-store';
 import { holdWarmUps } from './first-slide';
-import { applyProposedEditsChecked, type ChatGrounding, type ChatReadiness, type ChatTurn, chatComplete, listStudioModels, useMastroStatus } from './mastro';
+import { applyProposedEditsChecked, type ChatGrounding, type ChatReadiness, type ChatTurn, chatComplete, currentGeneration, currentStudioModel, listStudioModels, useMastroStatus } from './mastro';
 import { classifyMedia, LIBRARY_MEDIA_ACCEPT } from './media-import';
 import type { MediaRecord } from './media-store';
 import { refreshAssetUrls, setActiveAssetDeck } from './media-urls';
@@ -665,10 +665,10 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 			const turns: ChatTurn[] = history.map((m, i) => ({ role: m.role, content: modelText({ ...m, content: m.role === 'user' && i !== lastIdx && (m.photos?.length || m.videos?.length) ? `${m.content}${photoNote((m.photos ?? []).map((p) => p.name), false)}${videoNote(m.videos?.length ?? 0, false)}` : m.role === 'user' && i === lastIdx && toldText ? `${m.content}${toldText}` : m.content }) }));
 			const sentVideos = history[lastIdx]?.role === 'user' ? (history[lastIdx].videos ?? []) : [];
 			const clips = (await Promise.all(sentVideos.map(async (v) => ({ name: v.name, dataUrl: await videoDataUrl(v.name).catch(() => null) })))).filter((x): x is { name: string; dataUrl: string } => !!x.dataUrl);
-			if (clips.length < sentVideos.length) notify('That video is no longer in the Library, so the model did not see it.');
+			if (clips.length < sentVideos.length) notify('That video left the Library, so the model did not see it.', { tone: 'error' });
 			const sent = history[lastIdx]?.role === 'user' ? (history[lastIdx].photos ?? []) : [];
 			const seen = (await Promise.all(sent.map(async (p) => ({ name: p.name, dataUrl: await photoDataUrl(p.name).catch(() => null) })))).filter((x): x is { name: string; dataUrl: string } => !!x.dataUrl);
-			if (seen.length < sent.length) notify(sent.length === 1 ? 'That photo is no longer in the Library, so the model did not see it.' : `${sent.length - seen.length} of those photos are no longer in the Library, so the model did not see them.`);
+			if (seen.length < sent.length) notify(sent.length === 1 ? 'That photo left the Library, so the model did not see it.' : `${sent.length - seen.length} photos left the Library, so the model did not see them.`, { tone: 'error' });
 			// The model is told too: a regenerated turn whose clip was deleted otherwise reached it as only "Here is a short
 			// video." with nothing attached, which invites a made-up description (checker).
 			const lostClips = sentVideos.length - clips.length;
@@ -792,7 +792,7 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 			if (messagesRef.current !== before || deckIdRef.current !== sendDeckId) {
 				setPulse((p) => p + 1);
 				globalThis.dispatchEvent?.(new Event('lattice-spend-changed'));
-				return void notify(`The conversation changed while compacting, so nothing was changed. The summary cost $${out.cost.toFixed(3)}.`);
+				return void notify(`The chat changed while compacting, so nothing changed.`);
 			}
 			const done = applyCompaction(split, out.summary);
 			saveChat(sendDeckId, done.messages);
@@ -800,9 +800,9 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 			setUndoCompact({ deck: sendDeckId, messages: before, after: done.messages });
 			setPulse((p) => p + 1);
 			globalThis.dispatchEvent?.(new Event('lattice-spend-changed'));
-			notify(`Compacted ${done.removed} messages. About ${Math.round(done.saved / 100) / 10}K tokens lighter on every turn; the compaction cost $${out.cost.toFixed(3)}.`);
+			notify(`Compacted ${done.removed} messages.`);
 		} catch {
-			notify('Compacting failed, so nothing changed.');
+			notify('Compacting failed, so nothing changed.', { tone: 'error' });
 		} finally {
 			if (mountedRef.current) setCompacting(false);
 		}
@@ -871,23 +871,28 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 	 * question. Resolves which of the two kinds may go; the same rule for a file from the device and one from the Library.
 	 */
 	const mediaGate = async (wantImages: boolean, wantClips: boolean): Promise<{ images: boolean; clips: boolean }> => {
-		if (status.generation !== 'openrouter') {
-			notify('Photos and video need a cloud model that can see — connect one in Workspace → AI.');
+		// The painted status reads 'floor', and the stored model id or none, until the model module has loaded; a photo
+		// picked in that window asks the module for both, so a connected cloud model is not told to connect one and is
+		// judged by the model that will answer (the default when none is stored).
+		const painted = status.generation === 'openrouter';
+		if (!painted && (await currentGeneration()) !== 'openrouter') {
+			notify('Photos and video need a cloud model that can see.');
 			return { images: false, clips: false };
 		}
+		const modelId = painted ? status.modelId : ((await currentStudioModel()) ?? status.modelId);
 		let images = wantImages;
 		let clips = wantClips;
 		try {
 			if (images || clips) {
-				const known = (await listStudioModels()).find((m) => m.id === status.modelId);
+				const known = (await listStudioModels()).find((m) => m.id === modelId);
 				if (images && known && known.vision === false) {
-					notify(`${known.name || 'This model'} can't read photos — pick one marked "vision" in the model menu.`);
+					notify(`${known.name || 'This model'} can't read photos.`, { tone: 'error' });
 					images = false;
 				}
 				// `video` is absent on a catalog cached before the field existed: unknown, so allowed, and the
 				// model's own refusal is turned into the same advice (describeModelError).
 				if (clips && known && known.video === false) {
-					notify(`${known.name || 'This model'} can't read video — pick one marked "video" in the model menu.`);
+					notify(`${known.name || 'This model'} can't read video.`, { tone: 'error' });
 					clips = false;
 				}
 			}

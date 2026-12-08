@@ -77,10 +77,23 @@ wasted energy.")
   first. (2026-12-01, command center: "approve all", event `c09dafb9-b84e-4427-bcb0-e80209be3812`;
   option "c", event `47ad5cdd-fd5c-4fe3-93ee-59477f611992`.)
 
+- **CSS stays optimized and correct, as a hard rule.** The CSS line found the chart finishes leaning on
+  `!important` (413 when counted on 2026-12-05, 558 now, still being removed) and three keys that put 335 KB in every deck's start-up set (removed in #3722);
+  the owner made the cure binding: "we always
+  write optimized and correct css. we don't want what we had before to creep in." HARD RULE #36: css-gate 0 diffs,
+  no new internal `!important` (a ratchet in `build:check`), rules keyed on what they style, no dead rules, speed
+  shown by an A/B that also times the next tap. (2026-12-07, CSS + Render Speed Desk session.)
+- **`!important` only with evidence, like Mermaid.** `!important` is avoided; it is allowed only where evidence
+  proves it is the only viable option, as with Mermaid's inline styles, and the reason is written beside it. Every
+  file that holds one is listed with its reason in the gate, and a file without a reason fails `build:check`.
+  (2026-12-07, CSS + Render Speed Desk session: "use of important is to be avoided unless it is justified by
+  evidence and proven it is the only viable option like with mermaid.")
+
 - **Raw measurements live in workflow artifacts, not in git.** A bench that needs durable results gets a
   manual-only workflow (no PR or nightly trigger, so it costs nothing until run) that uploads them; the repo
   keeps the summary table and the command. (2026-11-29, command center, #3644: "A run-on-demand workflow.")
-- **I merge by saying `merge #N`; nothing else merges.** Typed anywhere in a message, in any session,
+- **I merge by saying `merge #N`; nothing else merges** (since 2026-12-06, also my standing `afk`
+  for VERY HIGH, and `revert #N`; below). Typed anywhere in a message, in any session,
   or picked in the merge question; a negation or a question approves nothing, a push after the word
   asks again, and agent events never approve. Below VERY HIGH, ask once: merge or raise. No other
   guardrails. (2026-12-05, command center, #3810: "once I say merge it it ... merges"; "keep head and
@@ -96,9 +109,14 @@ wasted energy.")
   list. (2026-11-30, command center: "Approve as is (Recommended)", events
   `440a6aa7-5d48-4fbc-949f-89af708d76d4` and `f39fd1e0-f584-4e0b-8187-6fba10b6f98c`;
   `engineering/workflow/communication.md` §Shortcut words.)
-- **A clean merge of main keeps the owner's approval.** Approving head H covers a merge of main into
-  H with the same diff and green CI; anything more asks again. (2026-12-01, command center: "approve
-  all", event `c09dafb9-b84e-4427-bcb0-e80209be3812`)
+- **A clean merge of main keeps the owner's approval.** *Superseded on 2026-12-05 by #3810: a push after
+  the word, a merge of main included, asks again.* (2026-12-01, command center: "approve all", event
+  `c09dafb9-b84e-4427-bcb0-e80209be3812`)
+- **`afk` is a standing "merge all very high", and `revert #N` undoes a merge in one word.** A VERY
+  HIGH card graded on the PR's current head merges while the owner is away; anything that needs the
+  owner would not be VERY HIGH. Hedged words ("later", "maybe", "jk") approve nothing. (2026-12-06,
+  Workflow 1.0 session: "afk just means very high merge ... if anything requires my attention it
+  wouldn't be very high"; then "Build A+B+C, afk in B"; `engineering/workflow/merging.md` §Merging.)
 - **The owner's first merge word works.** `merge 3755`, `merge #3755`, several PRs, or a pick in the
   merge dialog counts, in any session. When nothing in that session showed the head, the gate binds the
   merge to the PR's head on GitHub, and refuses only when the newest 🚦 card does not name that head.

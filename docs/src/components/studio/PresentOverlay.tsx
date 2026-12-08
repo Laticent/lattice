@@ -2511,7 +2511,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			// Either way the reader still gets the next best thing: Present hides its own chrome (immersive). iPhone
 			// Safari is the real case — it reports the API and then throws from inside it.
 			setFocusMode(true);
-			notify(fatal ? 'This browser can’t go full screen, so Present hides its controls instead. Tap the slide to bring them back.' : `${reason ? `Full screen unavailable — ${reason}.` : 'Your browser would not switch to full screen.'} Present hides its controls instead; tap the slide to bring them back.`);
+			notify(fatal ? 'This browser can’t go full screen, so the controls hid.' : reason ? `Full screen unavailable (${reason}), so the controls hid.` : 'Your browser refused full screen, so the controls hid.', { description: 'Tap the slide to bring them back.' });
 		});
 	}, []);
 	// The Fullscreen control is offered EVERYWHERE now: real fullscreen where the browser grants it, immersive where it

@@ -9,11 +9,18 @@
 // print; the gallery also in every palette.
 //
 // Usage:
-//   node tools/css-gate.mjs [--base <ref>] [--palettes] [--shapes] [--pixels] [--jobs 2] [deck.md ...]
+//   node tools/css-gate.mjs [--base <ref>] [--palettes] [--shapes] [--player] [--pixels] [--jobs 2] [deck.md ...]
 //   --base      the commit to compare against (default: the merge base with origin/main)
 //   --palettes  also export the gallery in every palette under themes/
 //   --shapes    also export the gallery and data-viz-gallery as square, portrait (tall) and story (strip)
 //   --pixels    also compare full-page screenshots
+//   --allow-props a,b   custom properties the change adds, left out of the comparison (css-architecture §5);
+//                       a name ending in * leaves out every property with that prefix
+//   --player    also export PLAYER_DECKS as the HTML player and compare them in light and dark (the player's dark
+//               pass rewrites every light-dark() pair, so a CSS or player change can move dark paint the static
+//               export never shows). With --player and no deck named, only the player checks run; decks named
+//               with --player are checked as the static export, beside the fixed player list. The player's
+//               --lp-ld-* slots are not compared (what they paint is).
 //   deck.md     decks to check (default: examples/*.md and the gallery)
 // Needs `npm run build` in this tree. The base worktree hard-links this tree's node_modules and runs its own
 // build. A no-op change must report 0 differences: run it with --base HEAD to prove the gate reads 0.
@@ -29,14 +36,28 @@ import { evaluateSettled, openSettled, pageElementDetail, pageFingerprintFull } 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const { chromium } = await import(path.join(ROOT, 'docs/node_modules/@playwright/test/index.mjs'));
 const argv = process.argv.slice(2);
-const valued = new Set(['--base', '--jobs']);
+const valued = new Set(['--base', '--jobs', '--allow-props']);
 const opt = (n, d) => (argv.includes(n) ? argv[argv.indexOf(n) + 1] : d);
+const ALLOW = (opt('--allow-props', '') || '').split(',').map((p) => p.trim()).filter(Boolean);
 const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8' }).trim();
 const BASE = opt('--base', null) || git('merge-base', 'HEAD', 'origin/main');
 const JOBS = Number(opt('--jobs', 2));
 const GALLERY = 'test/integration/baseline-decks/gallery.md';
+// The decks the player check exports: the chart finishes and marks the dark pass rewrites most, the gallery, and the
+// jargon gallery, a whole everyday deck (#3958 was checked on these).
+const PLAYER_DECKS = [
+  'examples/data-viz-gallery.md',
+  'examples/kanban-chart-redesign.md',
+  'examples/chart-finish-split.md',
+  'examples/marks.md',
+  'examples/diverging-marks.md',
+  'examples/gallery-jargon.md',
+  'examples/player-dark-component-tokens.md',
+  GALLERY,
+];
+const PLAYER = argv.includes('--player');
 let decks = argv.filter((a, i) => !a.startsWith('--') && !valued.has(argv[i - 1]));
-if (!decks.length) decks = [...fs.readdirSync(path.join(ROOT, 'examples')).filter((f) => f.endsWith('.md')).map((f) => `examples/${f}`), GALLERY];
+if (!decks.length && !PLAYER) decks = [...fs.readdirSync(path.join(ROOT, 'examples')).filter((f) => f.endsWith('.md')).map((f) => `examples/${f}`), GALLERY];
 
 // The base tree: a worktree at BASE, sharing node_modules, with its own dist/.
 const baseSha = git('rev-parse', BASE);
@@ -75,6 +96,7 @@ const jobs = [
         .filter((p) => fs.existsSync(path.join(ROOT, 'themes', p, `${p}.css`)))
         .map((p) => ({ deck: GALLERY, args: ['--palette', p], media: 'screen' }))
     : []),
+  ...(PLAYER ? PLAYER_DECKS.flatMap((deck) => ['light', 'dark'].map((scheme) => ({ deck, args: ['--player'], media: 'screen', scheme }))) : []),
 ];
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'css-gate-'));
@@ -101,28 +123,38 @@ async function shotHash(page) {
   return hash.digest('hex');
 }
 
-async function read(file, media) {
+async function read(file, media, scheme) {
   const page = await openSettled(browser, file);
-  await page.emulateMedia({ media });
+  await page.emulateMedia({ media, ...(scheme ? { colorScheme: scheme } : {}) });
+  // Reach the scheme the way a viewer does: the system setting above, then the player's own toggle if the
+  // deck still shows the other one. The click runs the player's applyScheme (attribute, inline color-scheme,
+  // deck mode), so the gate reads a state a viewer can see.
+  if (scheme) {
+    const now = await page.evaluate(() => document.documentElement.getAttribute('data-lp-scheme'));
+    if (now !== scheme) await page.evaluate(() => document.getElementById('lp-mode').click());
+    const got = await page.evaluate(() => [document.documentElement.getAttribute('data-lp-scheme'), getComputedStyle(document.documentElement).colorScheme]);
+    if (got[0] !== scheme || got[1] !== scheme) throw new Error(`player did not reach ${scheme}: ${got.join(' / ')}`);
+  }
   await page.addStyleTag({ content: '*,*::before,*::after{animation:none!important;transition:none!important}' });
   // Images resolve against a tree root: lib/samples against each tree's own, a deck's media against the
   // deck's folder in this tree, from either export. So strip both roots on both sides, the base first
   // because it sits inside this tree (.scratch/css-gate/<sha>).
-  const name = [path.basename(file), BASE_DIR, ROOT];
+  // The player numbers its `--lp-ld-*` slots by rule, so a rule it drops renumbers the rest: compare what they paint.
+  const name = { strip: [path.basename(file), BASE_DIR, ROOT], skip: scheme ? [...ALLOW, '--lp-ld-*'] : ALLOW };
   const prints = await evaluateSettled(page, pageFingerprintFull, name);
   const shot = argv.includes('--pixels') && media === 'screen' ? await shotHash(page) : null;
   return { page, name, prints, shot };
 }
 
 async function check(job, n) {
-  const label = [job.deck, ...job.args, job.media].join(' ');
+  const label = [job.deck, ...job.args, job.media, ...(job.scheme ? [job.scheme] : [])].join(' ');
   const a = path.join(tmp, `${n}-a.html`);
   const b = path.join(tmp, `${n}-b.html`);
   try {
     exportWith(BASE_DIR, job, a);
     exportWith(ROOT, job, b);
-    const A = await read(a, job.media);
-    const B = await read(b, job.media);
+    const A = await read(a, job.media, job.scheme);
+    const B = await read(b, job.media, job.scheme);
     const bad = [];
     if (A.prints.length !== B.prints.length) bad.push(`element count ${A.prints.length} → ${B.prints.length}`);
     else {
@@ -165,6 +197,6 @@ try {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 
-console.log(`\ncss-gate: base ${baseSha.slice(0, 9)} vs this tree · ${jobs.length} checks · ${diffs.length} differ · ${failed} failed`);
+console.log(`\ncss-gate: base ${baseSha.slice(0, 9)} vs this tree · ${jobs.length} checks · ${diffs.length} differ · ${failed} failed${ALLOW.length ? ` · not compared: ${ALLOW.join(', ')}` : ''}${PLAYER ? ' · player slots --lp-ld-* not compared' : ''}`);
 for (const d of diffs) console.log(`\n${d.label}\n  ${d.bad.join('\n  ')}`);
 process.exit(diffs.length || failed ? 1 : 0);

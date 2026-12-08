@@ -1,11 +1,11 @@
-import { CHROME, expect, gotoStudio, test } from './studio-fixture';
+import { CHROME, expect, expectNotice, gotoStudio, noNotice, test } from './studio-fixture';
 
 // DESCRIBE, WITH A MODEL ACTUALLY CONNECTED — the branch the rest of the motion e2e cannot reach.
 //
 // `motion-faculty.spec.ts` drives the built site, where no model is connected, so it only ever
 // exercises the `modelReady === false` half: the bar says so and offers Connect. Everything past
 // that — the Generate button, the spinner, the reply crossing `extractSvg` into `intake()`, and the
-// ordering of the toast against a refusal — was verified only in unit tests and jsdom. That is a
+// ordering of the "Drew it" notice against a refusal — was verified only in unit tests and jsdom. That is a
 // proxy for a load-bearing claim, which is what this closes.
 //
 // THE MODEL IS MOCKED, NOT SPENT. HARD RULE #24 bars our `OPEN_ROUTER_KEY` from any per-PR test
@@ -94,8 +94,8 @@ test('@smoke a described drawing arrives as named parts with a plan that already
 	await expect(parts.getByRole('option').filter({ hasText: 'Review Box' })).toHaveCount(1);
 	await expect(parts.getByRole('option').filter({ hasText: 'Hand Off' })).toHaveCount(1);
 
-	// The toast is TRUE — it fires only after intake succeeded, not on the next line after the reply.
-	await expect(page.getByText(/Drew it/)).toBeVisible();
+	// The notice is TRUE — it fires only after intake succeeded, not on the next line after the reply.
+	await expectNotice(page, /Drew it/);
 
 	// And the drawing really reached the live stage, not merely the parts list. Attached rather than
 	// visible: mid-intro the painter hides the poster layer while the live one draws, so a strict
@@ -114,23 +114,6 @@ test('a refusal is not announced as a success, and it keeps the prompt you typed
 	await mockModel(page, REFUSED);
 	await openMotion(page);
 
-	// WATCH FOR THE TOAST RATHER THAN POLLING FOR IT. A toast auto-dismisses, so by the time the
-	// refusal has rendered and been asserted, a false "Drew it" has already come and gone — checking
-	// for it afterwards passes against the very code the test exists to catch. This records every
-	// node added to the document from before the gesture until after it.
-	await page.evaluate(() => {
-		const seen: string[] = [];
-		(window as unknown as { __toasts: string[] }).__toasts = seen;
-		new MutationObserver((records) => {
-			for (const r of records) {
-				for (const n of Array.from(r.addedNodes)) {
-					const t = (n.textContent || '').trim();
-					if (t) seen.push(t);
-				}
-			}
-		}).observe(document.body, { childList: true, subtree: true });
-	});
-
 	const prompt = page.getByLabel('Describe a drawing');
 	await prompt.fill('a drawing with nothing to choreograph');
 	await prompt.press('Enter');
@@ -138,10 +121,9 @@ test('a refusal is not announced as a success, and it keeps the prompt you typed
 	// The refusal names its own reason.
 	await expect(page.getByRole('alert')).toContainText(/animated one part at a time/i);
 
-	// And "Drew it" was never said — not once, not briefly. The defect this pins announced success
-	// synchronously, before `intake()` had run at all, so the toast and the red refusal stood together.
-	const toasts = await page.evaluate(() => (window as unknown as { __toasts: string[] }).__toasts);
-	expect(toasts.filter((t) => /Drew it/.test(t)), 'a refusal must never be announced as a success').toEqual([]);
+	// And "Drew it" was never said, not even before the refusal: the notice log keeps every notice. The defect
+	// this pins announced success synchronously, before `intake()` had run at all.
+	expect(await noNotice(page, /Drew it/), 'a refusal must never be announced as a success').toBe(true);
 
 	// And the prompt survives, because it is the thing you would edit and resend.
 	await expect(prompt).toHaveValue('a drawing with nothing to choreograph');

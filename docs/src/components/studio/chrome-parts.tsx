@@ -577,7 +577,9 @@ export function EditModeToggle({ mode, onPick }: { mode: EditMode | null; onPick
 
 /** `className` lets the pre-paint shell tag it (`ssr-body-compose`) without a wrapper, and `quiet` drops the status line
  *  the shell's `aria-hidden` copy would never announce: the page has a byte ceiling (docs/route-budget.json, htmlRaw). */
-export function ComposeSkeleton({ className, quiet }: { className?: string; quiet?: boolean } = {}) {
+/** `blank`: the deck is empty, so Compose will show one empty line and the start grid under it. Rows would promise text
+ *  that is not there and sit where the line will be, so the skeleton draws none (the owner's iPhone recording, 2026-12-07). */
+export function ComposeSkeleton({ className, quiet, blank }: { className?: string; quiet?: boolean; blank?: boolean } = {}) {
 	return (
 		<div className={cn('flex flex-1 flex-col gap-[11px] overflow-hidden p-5', className)}>
 			{/* `aria-hidden` sits on the DECORATIVE blocks only, not on the wrapper. An
@@ -589,7 +591,7 @@ export function ComposeSkeleton({ className, quiet }: { className?: string; quie
 			    Studio's static HTML too, which has a byte ceiling (docs/route-budget.json, htmlRaw). */}
 			{/* `quiet` (the shell's aria-hidden copy) drops the wrapper too: nothing in that copy is ever announced. */}
 			<div className="contents *:h-[9px] *:rounded-sm *:bg-muted-foreground/10" aria-hidden={quiet ? undefined : 'true'}>
-				{COMPOSE_SKELETON_BLOCKS.map((b) => (
+				{!blank && COMPOSE_SKELETON_BLOCKS.map((b) => (
 					<div key={`${b.w}-${b.h}`} style={b.h === 9 ? { width: `${b.w}%` } : { width: `${b.w}%`, height: `${b.h}px` }} />
 				))}
 			</div>

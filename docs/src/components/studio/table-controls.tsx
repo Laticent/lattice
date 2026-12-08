@@ -52,7 +52,7 @@ export function TableControls({ view, stateful = false }: { view: EditorView; st
 	};
 
 	return (
-		<div className="cs-tblc">
+		<div className={cn('cs-tblc', stateful && 'cs-tblc-stateful')}>
 			{stateful && (
 				<div className="cs-tblc-marks">
 					{MARKERS.map(({ token, Icon, label, cls }) => (

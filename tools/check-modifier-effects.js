@@ -15,11 +15,12 @@
  *
  * The chart-marks surface is behavior, not style (the motion host reads the class
  * at play time), so it is measured by asking the render for the host's own target:
- * `MOTION_TARGET_SEL` (read from docs/src/playground/anima-host-sel.ts, so the probe
+ * `MOTION_TARGET_SEL` (read from docs/src/lib/anima/motion.ts, so the probe
  * and the host cannot disagree) or a `data-scene-spec`.
  *
  * PROBED: the surfaces whose answer is DERIVED here — heading, eyebrow, table,
- * card-row, card-surface, card-rail, chart-marks. The key-insight / below-note /
+ * card-surface, card-rail, chart-marks. (`card-row` retired: the align words act on every slide
+ * since the unified align register, so no token probes a card row; #3876.) The key-insight / below-note /
  * insight-label surfaces come from the render's own coda kernel already
  * (lib/core/authoring-blocks.js), and a `slide` modifier is valid everywhere by
  * definition, so neither is re-proved here.
@@ -53,12 +54,12 @@ const { splitSample, exercised } = require('./lib/modifier-probe');
 
 const ROOT = path.join(__dirname, '..');
 const ORACLE = path.join(ROOT, 'lib/core/modifier-effects.generated.json');
-const PROBED = ['heading', 'eyebrow', 'table', 'card-row', 'card-surface', 'card-rail', 'chart-marks'];
+const PROBED = ['heading', 'eyebrow', 'table', 'card-surface', 'card-rail', 'chart-marks'];
 const STYLE_PROBED = PROBED.filter((s) => s !== 'chart-marks');
 // The surfaces a component's own rendering owns — re-probed under each declared
 // variant, because a variant can switch one on (`kpi ops` reads the card lift;
 // plain `kpi` does not).
-const VARIANT_PROBED = ['card-row', 'card-surface', 'card-rail'];
+const VARIANT_PROBED = ['card-surface', 'card-rail'];
 
 const args = process.argv.slice(2);
 const bless = args.includes('--bless');
@@ -132,7 +133,8 @@ function render(src, tag, assetDir) {
   const html = path.join(dir, `${tag}.html`);
   fs.writeFileSync(md, src);
   return new Promise((resolve, reject) => {
-    const p = spawn(process.execPath, [path.join(ROOT, 'lattice.js'), md, html, 'indaco', '-q', '--no-split'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'pipe'] });
+    // LATTICE_CSS_TRIM=off: this measures the export, so it renders the full sheet as it did before #3817 (tools/audit-reading-size.js render() has the why).
+    const p = spawn(process.execPath, [path.join(ROOT, 'lattice.js'), md, html, 'indaco', '-q', '--no-split'], { cwd: ROOT, env: { ...process.env, LATTICE_CSS_TRIM: 'off' }, stdio: ['ignore', 'ignore', 'pipe'] });
     let err = '';
     p.stderr.on('data', (d) => { err += d; });
     p.on('close', (code) => (code === 0 && fs.existsSync(html) ? resolve({ html, dir }) : reject(new Error(`emulator exited ${code} for ${tag}:\n${err.slice(0, 600)}`))));
@@ -143,9 +145,9 @@ function render(src, tag, assetDir) {
 // the docs site bundles, so this reads the literal rather than importing it, and fails
 // loudly if the declaration ever changes shape.
 function motionTargetSel() {
-  const src = fs.readFileSync(path.join(ROOT, 'docs/src/playground/anima-host-sel.ts'), 'utf8');
+  const src = fs.readFileSync(path.join(ROOT, 'docs/src/lib/anima/motion.ts'), 'utf8');
   const m = src.match(/export const MOTION_TARGET_SEL = '([^']+)';/);
-  if (!m) throw new Error('check-modifier-effects: MOTION_TARGET_SEL not found in docs/src/playground/anima-host-sel.ts');
+  if (!m) throw new Error('check-modifier-effects: MOTION_TARGET_SEL not found in docs/src/lib/anima/motion.ts');
   return m[1];
 }
 

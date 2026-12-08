@@ -54,6 +54,80 @@ export function chunkStartLines(src) {
 	return starts;
 }
 
+/**
+ * A message split into prose and inline-code runs, the way CommonMark reads a code span: a run of one or two backticks
+ * opens a span that only a run of the SAME length closes (so ``a `b` c`` holds a backtick), and one space just inside
+ * each end is dropped. A run of three or more backticks is a fence name (```functionplot), never a span, and a run with
+ * no closer stays literal. A span never crosses a line break, so the `Fix:` paragraph stays its own. Pure, for the unit
+ * test; `messageNode` builds the DOM from it.
+ * @param {string} text
+ * @returns {{ code: boolean, text: string }[]}
+ */
+export function inlineCodeRuns(text) {
+	const runs = [];
+	const prose = (t) => {
+		if (!t) return;
+		const last = runs[runs.length - 1];
+		if (last && !last.code) last.text += t;
+		else runs.push({ code: false, text: t });
+	};
+	const runAt = (i) => {
+		let j = i;
+		while (text[j] === '`') j++;
+		return j - i;
+	};
+	let at = 0;
+	let i = 0;
+	while (i < text.length) {
+		if (text[i] !== '`') {
+			i++;
+			continue;
+		}
+		const n = runAt(i);
+		let close = -1;
+		if (n <= 2) {
+			for (let j = i + n; j < text.length && text[j] !== '\n'; ) {
+				if (text[j] !== '`') {
+					j++;
+					continue;
+				}
+				const m = runAt(j);
+				if (m === n) {
+					close = j;
+					break;
+				}
+				j += m;
+			}
+		}
+		if (close < 0) {
+			i += n;
+			continue;
+		}
+		prose(text.slice(at, i));
+		let code = text.slice(i + n, close);
+		if (code.length > 2 && code.startsWith(' ') && code.endsWith(' ') && code.trim()) code = code.slice(1, -1);
+		runs.push({ code: true, text: code });
+		i = close + n;
+		at = i;
+	}
+	prose(text.slice(at));
+	return runs;
+}
+
+/** The lint card's message as text nodes and <code> elements; never innerHTML. */
+function messageNode(text, doc) {
+	const frag = doc.createDocumentFragment();
+	for (const run of inlineCodeRuns(text)) {
+		if (!run.code) frag.append(doc.createTextNode(run.text));
+		else {
+			const code = doc.createElement('code');
+			code.textContent = run.text;
+			frag.append(code);
+		}
+	}
+	return frag;
+}
+
 // Rehydrate the build-time lint vocabulary (serialized as arrays for the JSON
 // handoff) into the Sets/shape lint-core's `lintTextWith(source, vocab)` expects.
 // The SAME builder feeds the editor's inline linter and the Coach panel, so a
@@ -181,6 +255,9 @@ function clamp(n, lo, hi) {
 //   opts.onFix(view, finding) — wired by the editor for autofixable findings; it
 //              runs lint-core's applyFix and writes the result back. Omitted
 //              (e.g. in tests) → no quick-fix action is attached.
+//   opts.onFixRule(view, rule) — wired by the editor: every fix of one rule, as one
+//              undoable edit (lint-core `fixAllDetailed` with `only`). Offered on a
+//              card whose rule has two or more fixable findings.
 //
 // Anchoring: a finding carries a 1-based human `slide` and (usually) the offending
 // source `line` text. We resolve the slide's line range from `chunkStartLines`,
@@ -196,11 +273,19 @@ function clamp(n, lo, hi) {
  * @property {string} message
  * @property {string} source
  * @property {Array<{ name: string; apply: (view: unknown, from: number, to: number) => void }>} [actions]
+ * @property {(view: { dom: { ownerDocument: Document } }) => Node} [renderMessage] — set when the message has backticks: it draws each pair as <code> (`messageNode`)
  */
 
 /** @returns {EditorDiagnostic[]} */
 export function findingsToDiagnostics(doc, findings, opts = {}) {
 	const onFix = opts.onFix;
+	const onFixRule = opts.onFixRule;
+	// How many findings of each rule carry a LINE fix: a card whose rule has two or more also offers "Fix all N in this
+	// deck", every one as one undoable edit. A whole-deck rewrite (`rewrite`: the notes or meta migration) is left out:
+	// its one Quick fix already fixes the deck.
+	/** @type {Map<string, number>} */
+	const perRule = new Map();
+	if (onFixRule) for (const f of findings || []) if (f?.autofixable && !f.rewrite) perRule.set(f.rule, (perRule.get(f.rule) || 0) + 1);
 	const starts = chunkStartLines(doc.toString());
 	const total = doc.lines;
 	/** @type {EditorDiagnostic[]} */
@@ -274,12 +359,17 @@ export function findingsToDiagnostics(doc, findings, opts = {}) {
 		// answer and making you type it anyway, which is half of what #1658 reports.
 		const message = f.fix && !canApply ? `${f.message}\n\nFix: ${f.fix}` : f.message;
 		const d = { from, to, severity, message, source: f.rule };
+		// Lint messages mark code with backticks (`@say{…}`); the card would print them raw. Draw each pair as <code>,
+		// from text nodes only, so a message can never become markup (HARD RULE #22).
+		if (message.includes('`')) d.renderMessage = (view) => messageNode(message, view.dom.ownerDocument);
 		if (canApply) {
 			// Name the button after what pressing it DOES. "Quick fix" on every finding
 			// tells you a fix exists; `Fix: use “kpi”` tells you what you are about to get,
 			// which is what makes it safe to press without reading the message first.
 			const name = f.didYouMean ? `Fix: use “${f.didYouMean}”` : 'Quick fix';
 			d.actions = [{ name, apply: (view) => onFix(view, f) }];
+			const n = f.rewrite ? 0 : perRule.get(f.rule) || 0;
+			if (n > 1) d.actions.push({ name: `Fix all ${n} in this deck`, apply: (view) => onFixRule(view, f.rule) });
 		}
 		out.push(d);
 	}

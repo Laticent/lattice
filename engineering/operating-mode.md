@@ -60,8 +60,8 @@ its justification.
 
 **How to put it.** One `AskUserQuestion` round, batched with every other open
 decision, written so the dialog alone is enough. A desk or worker does not ask in its
-own chat: it sends the round to the command center as a ❓ card, and the command center
-asks (`engineering/workflow/decision-card.md` §❓ Decision card, "Every ask carries its own context"). Each option carries what it costs, what it buys and what it risks —
+own chat: it posts the round as a ❓ card on its PR, sends the command center the one line
+`ask #N`, and the command center asks (`engineering/workflow/decision-card.md` §❓ Decision card, "Every ask carries its own context"). Each option carries what it costs, what it buys and what it risks —
 **measured, not estimated.** If a number can be measured in under a minute,
 measure it: a guessed "+~5s" that was really 0.52s argued for the wrong option.
 Lead with a recommendation; a question with no recommendation pushes the

@@ -5,11 +5,12 @@ kind: make
 studio: true
 ---
 
-# Skill — Write a slide's four notes, and review comments
+# Skill — Write a slide's four asides, and review comments
 
 Each slide opens with its record, `@meta{NAME}`, written inside an HTML comment.
 
-> A slide carries four notes, each named for where it shows up. Write each for its
+> A slide carries four asides: words that travel with the slide but are not drawn on it,
+> each named for where it shows up. Write each for its
 > own reader, and keep a reviewer's remarks out of all four.
 
 **Read this when** you are asked to add speaker notes, narration, alt text, a handout
@@ -21,7 +22,7 @@ comments in the `.md` source (and, for reviews, Studio comments that travel in t
 
 ## The 10/10 bar
 
-Each note is a comment whose whole body is `@name{…}`. The name is where the words end up:
+Each aside is a comment whose whole body is `@name{…}`. The name is where the words end up:
 
 | Write | Shows up in | For |
 |---|---|---|
@@ -41,8 +42,8 @@ never any of the four.
 `}` and may span lines and paragraphs; indentation is dropped. A literal brace that does
 not balance is written `\{` or `\}`, a backslash right before a brace or another backslash is
 written `\\`, and `-->` is written `--\>`, because it would end the comment. Any other backslash
-is itself, so `C:\Users` reads as typed. Several notes of one name on a slide join in order. Anything else (`@Say{…}`,
-an unclosed brace, text after the `}`) is not a note and reaches nothing; `lattice lint`
+is itself, so `C:\Users` reads as typed. Several asides of one name on a slide join in order. Anything else (`@Say{…}`,
+an unclosed brace, text after the `}`) is not an aside, so Lattice ignores it; `lattice lint`
 names it (`note-malformed`).
 <!-- repo-only -->
 The grammar is one module, `lib/core/note-grammar.mjs`.
@@ -56,13 +57,14 @@ The grammar is one module, `lib/core/note-grammar.mjs`.
 ```
 
 **Why a plain comment goes nowhere.** Until 2026-11-20 any plain comment was the speaker
-note, so a private TODO shipped inside the PPTX a client received. Every note is named
+note, so a private TODO shipped inside the PPTX a client received. Every aside is named
 now, so a comment you did not name reaches no export surface. It still travels inside an
 export that carries the deck's source (the HTML player, `--embed-source`, `--reopenable`,
 the Studio's Markdown share) unless you pass `--strip-notes`. The old forms (`say:`,
 `describe:`, `reader:`, `note:`, the front-matter `say:` map, a record's `note=`) are
 removed; `lattice lint` names each with its replacement, and `lattice migrate notes deck.md`
-rewrites a deck.
+rewrites a deck. `lattice lint --fix` and the Studio's lint card fix the old comments one at a
+time, leaving plain comments alone; `migrate notes` also turns plain comments into `@note`.
 <!-- repo-only -->
 Record: `engineering/decisions/2026-11-20-four-notes.md`.
 <!-- /repo-only -->
@@ -103,7 +105,7 @@ keeps the one that reproduces the deck you wrote; if neither does, it keeps your
 says so. `--strip-say` takes the same cut, and the two flags together scrub one composed
 source.
 
-**A note shown inside code is safe.** A deck that documents this syntax keeps its sample:
+**An aside shown inside code is safe.** A deck that documents this syntax keeps its sample:
 a comment inside a fenced block, an indented code block or an inline code span is visible
 slide text, so neither the engine nor a strip touches it. The scan reads code the way
 markdown-it does.
@@ -209,7 +211,7 @@ Both are public. Write them as something the audience may read.
 
 **Definition.** A review comment is feedback left *on* a slide — "CFO will push back
 on this number, double-check it", "reorder vs. slide 4", "is this stat current?" —
-that is **not** delivery content. It is not one of the four notes.
+that is **not** delivery content. It is not one of the four asides.
 
 **How it works (know these boundaries):**
 
@@ -234,7 +236,7 @@ register: it would reach the teleprompter); or relied on to stay private.
 
 ## 5. Reviewing a deck — the evaluative rubric
 
-The four notes above are what you *author*. This is the flip side: how to
+The four asides above are what you *author*. This is the flip side: how to
 **review** a deck — decide what's weak and what to flag (the content of the review
 comments in §4). Lattice ships the rubric as code, so you don't review from taste
 alone.
@@ -282,7 +284,7 @@ does the cadence vary? What you flag becomes a review comment (§4) or a direct 
 
 ---
 
-## The contract / skeleton (one slide, all four notes)
+## The contract / skeleton (one slide, all four asides)
 
 ```markdown
 <!-- @meta{funnel} -->
@@ -314,7 +316,7 @@ Render with narration sidecars: `npx @laticent/lattice deck.md deck.pdf
 
 ## Ship checklist
 
-- [ ] Each note is `@name{…}`; `lattice lint` reports no `note-key-retired` or `note-malformed`.
+- [ ] Each aside is `@name{…}`; `lattice lint` reports no `note-key-retired` or `note-malformed`.
 - [ ] `@note` adds spoken subtext and never restates the slide.
 - [ ] Nothing private sits in `@say`, `@alt` or `@handout`; a reviewer's remark is a **review comment**.
 - [ ] `@say` lines read naturally aloud; acronyms expanded via `terms:`.
@@ -328,7 +330,7 @@ Render with narration sidecars: `npx @laticent/lattice deck.md deck.pdf
 1. **A note that mirrors the slide.** It's the overflow home for what you'd *say*.
 2. **A private remark in `@say`, `@alt` or `@handout`.** All three ship; use `@note` or a
    review comment.
-3. **Expecting a plain comment to be a speaker note.** It reaches nothing; write `@note{…}`.
+3. **Expecting a plain comment to be a speaker note.** Lattice ignores it; write `@note{…}`.
 4. **Expecting `@say` to expand acronyms** without a `terms:` entry.
 5. **Assuming review comments are private** or that they ship by default (they're
    off by default).
@@ -340,7 +342,7 @@ Render with narration sidecars: `npx @laticent/lattice deck.md deck.pdf
 
 ## Canonical sources
 
-- `lib/core/note-grammar.mjs` — the one grammar for the four notes; `lib/authoring/notes-core.js` reads
+- `lib/core/note-grammar.mjs` — the one grammar for the four asides; `lib/authoring/notes-core.js` reads
   them from a render and scrubs them from a source.
 - `engineering/decisions/2026-11-20-four-notes.md` — why four, why named for the destination, why a plain
   comment goes nowhere.

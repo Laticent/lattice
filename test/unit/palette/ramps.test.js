@@ -10,9 +10,10 @@
  *   2. SEPARATION. Neighbors stand `MIN_ADJ_DE` apart; step 1 stands off the page and off the empty fill
  *      (`--seq-empty`); the deep end clears 3:1 on the page.
  *   3. INK. Every step's ink clears 4.5:1, and 7:1 wherever black or white could.
- *   4. DIVERGING. Two hues: L symmetric about step 5, each half strictly ordered away from the middle, both ends a real
- *      hue (chroma `MIN_END_CHROMA`). No hues (the lightness ramp): one strictly monotone, evenly spaced L order. Either
- *      way, mirrored steps stand `MIN_MIRROR_DE` apart under the palette's own condition.
+ *   4. DIVERGING. L symmetric about step 5, each half strictly ordered away from the middle. Two hues: both ends a real
+ *      hue (chroma `MIN_END_CHROMA`), and mirrored steps stand `MIN_MIRROR_DE` apart under the palette's own condition.
+ *      No hues (the lightness ramp): mirrored steps are the same gray, and every step but the middle names the ink its
+ *      diverging marks draw in (`--div-N-mark`), clearing `DIV_MARK_FLOOR` on the step; the middle names none.
  *   5. TEXT TIERS. Each clears 4.5:1 on `--bg` and `--bg-alt`, the top one 7:1; strictly ordered toward the deep end
  *      and a step apart.
  *   6. ONE SOURCE. Every committed ramp is what the algorithm builds, byte for byte.
@@ -90,6 +91,20 @@ function divergingFailures(colors, up, label = '') {
   bad.push(...orderFailures(colors.slice(0, 5).reverse(), up, `${label}low half `));
   return bad;
 }
+/** Every step but the middle names a mark ink that clears `DIV_MARK_FLOOR` on it; the middle names none. */
+function markFailures(steps, label = '') {
+  const bad = [];
+  steps.forEach((s, i) => {
+    if (i === 4) {
+      if (s.mark) bad.push(`${label}the middle step names a mark (${s.mark}): it has no side`);
+      return;
+    }
+    if (!s.mark) { bad.push(`${label}step ${i + 1} names no mark ink`); return; }
+    const r = contrastRatio(s.mark, s.color);
+    if (r < R.DIV_MARK_FLOOR) bad.push(`${label}step ${i + 1}'s mark ${s.mark} is ${r.toFixed(2)}:1 on ${s.color} (floor ${R.DIV_MARK_FLOOR})`);
+  });
+  return bad;
+}
 /** Mirrored steps (k, 10 − k) at least `floor` apart, seen through `see`. */
 function mirrorFailures(colors, see = (x) => x, floor = R.MIN_MIRROR_DE, label = '') {
   const bad = [];
@@ -132,7 +147,9 @@ const faceOf = (raw, dark, pre = '') => ({
   bg: read(raw, `${pre}bg`, dark),
   bgAlt: read(raw, `${pre}bg-alt`, dark),
   seq: Array.from({ length: N }, (_, i) => ({ color: read(raw, `${pre}seq-${i + 1}`, dark), ink: read(raw, `${pre}on-seq-${i + 1}`, dark) })),
-  div: Array.from({ length: N }, (_, i) => ({ color: read(raw, `${pre}div-${i + 1}`, dark), ink: read(raw, `${pre}on-div-${i + 1}`, dark) })),
+  div: Array.from({ length: N }, (_, i) => ({
+    color: read(raw, `${pre}div-${i + 1}`, dark), ink: read(raw, `${pre}on-div-${i + 1}`, dark), mark: read(raw, `${pre}div-${i + 1}-mark`, dark),
+  })),
   text: Array.from({ length: 4 }, (_, i) => read(raw, `${pre}seq-text-${i + 1}`, dark)),
   seqEmpty: read(raw, `${pre}seq-empty`, dark),
   divEmpty: read(raw, `${pre}div-empty`, dark),
@@ -260,19 +277,36 @@ describe('4. diverging', () => {
     assert.deepEqual(bad, []);
   });
 
-  test('a lightness ramp (no two hues) is one strictly monotone, evenly spaced L order, light below and dark above', () => {
+  test('a lightness ramp (no two hues) is symmetric by distance from zero, and its marks carry the side', () => {
     const faces = FACES.filter((f) => f.source === 'lightness');
     assert.ok(faces.length >= 3, 'the achromatopsia palette and the print band build the lightness ramp');
     const bad = faces.flatMap((f) => {
       const c = f.div.map((s) => s.color);
-      return [...orderFailures(c, f.dark, f.label), ...spacingFailures(c, f.label)];
+      return [...divergingFailures(c, f.dark, f.label), ...spacingFailures(c.slice(4), `${f.label}high half `), ...markFailures(f.div, f.label)];
     });
     assert.deepEqual(bad, []);
   });
 
-  test('mirrored steps (1 and 9, 2 and 8, 3 and 7, 4 and 6) stand apart under the palette\'s own condition', (t) => {
+  test('a two-hue ramp names no mark ink: its hues say the side', () => {
+    const named = FACES.filter((f) => f.source !== 'lightness').flatMap((f) => f.div.filter((s) => s.mark).map(() => f.label));
+    assert.deepEqual([...new Set(named)], []);
+  });
+
+  test('failing arm: a one-way gray ramp, a mark under 2:1, a missing mark and a marked middle are each caught', () => {
+    // The one-way gray ramp this replaced: light below zero, dark above, so a loss and a gain differed only in L.
+    assert.ok(divergingFailures(['#CDCDCD', '#BBBBBB', '#AAAAAA', '#989898', '#878787', '#777777', '#676767', '#575757', '#484848'], false).length > 0);
+    const steps = ['#484848', '#676767', '#878787', '#AAAAAA', '#CDCDCD', '#AAAAAA', '#878787', '#676767', '#484848']
+      .map((color, i) => ({ color, mark: i === 4 ? null : '#000000' }));
+    assert.deepEqual(markFailures(steps.map((x) => ({ ...x, mark: x.mark && (x.color < '#888888' ? '#FFFFFF' : '#000000') }))), []);
+    assert.ok(markFailures(steps.map((x, i) => (i === 0 ? { ...x, mark: '#555555' } : x))).some((m) => /step 1's mark/.test(m)));
+    assert.ok(markFailures(steps.map((x, i) => (i === 8 ? { ...x, mark: null } : x))).some((m) => /step 9 names no mark/.test(m)));
+    assert.ok(markFailures(steps.map((x, i) => (i === 4 ? { ...x, mark: '#000000' } : x))).some((m) => /middle/.test(m)));
+  });
+
+  test('two-hue mirrored steps (1 and 9, 2 and 8, 3 and 7, 4 and 6) stand apart under the palette\'s own condition', (t) => {
     const bad = [];
-    for (const f of FACES) {
+    // A lightness ramp's mirrored steps are the same gray by design: its marks say the side.
+    for (const f of FACES.filter((x) => x.source !== 'lightness')) {
       const c = f.div.map((s) => s.color);
       bad.push(...mirrorFailures(c, f.see, R.MIN_MIRROR_DE, f.label));
       const d = Math.min(...[1, 2, 3, 4].map((k) => oklabDistance(f.see(c[k - 1]), f.see(c[N - k]))));

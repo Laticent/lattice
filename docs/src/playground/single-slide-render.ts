@@ -25,7 +25,10 @@
 import { unclosedSectionAt } from '@laticent/ordito';
 import type { CssUrl } from '@laticent/segno-languages/css';
 import { isChunkLoadError } from '@/lib/chunk-load';
+import { pluginLibrariesFor } from '@/lib/ensure-plugin-libraries';
 import { analysisText } from '@/lib/payload-elision';
+import { pluginsUsed } from '@/lib/plugin-use';
+import { FACED_PLUGINS } from '@/lib/theme-font-urls.mjs';
 import { paneComponentsSig } from '@/playground/pane-sheet-sig.js';
 import cssTokensLib from '../../../lib/core/css-tokens.js';
 import { agentTag, frameAgentsUrl } from '../../../lib/core/frame-agents.mjs';
@@ -47,7 +50,6 @@ import {
 	sectionsOf,
 	supplyablePosition,
 } from '../../../lib/diagnostics/slice-equivalence-core.mjs';
-import { math as MATH } from '../../../lib/plugins/detect.generated.mjs';
 import { drawnLibraryPreload } from '../../../lib/plugins/drawn-library.mjs';
 import { drawnFenceCount } from '../../../lib/plugins/drawn-probe.mjs';
 import { pluginStyleUrls } from '../../../lib/plugins/plugin-assets.mjs';
@@ -78,10 +80,6 @@ import { hasVizScanListeners, recordVizScan, scanBlackFills } from '../playgroun
 
 const { rewriteCssUrls } = cssTokensLib;
 
-// The math plugin's own `detect` (math.syntax.mjs `sourceHasMath`), through the generated detector
-// table, never by importing the plugin's folder (tools/structure.js holds that line).
-const sourceHasMath = MATH.detect as (src: string) => boolean;
-const sourceHasMathOutsideCode = MATH.queries?.sourceHasMathOutsideCode as (src: string) => boolean;
 
 // NO CDN CONSTANT HERE — deliberately. A hardcoded third-party bundle URL used to sit
 // behind the Mermaid URL option as its default; see deck-preview.js's note for why it was
@@ -323,7 +321,7 @@ export function currentPaletteMode(paletteOverride?: string): { palette: string;
 // unchanged sig means the next render can PATCH the section in place; plus a
 // pending-load flag so a same-sig render can't patch an outgoing (still-loading)
 // full-write document.
-type LiveHost = HTMLElement & { __latticeGeom?: Geom; __latticeCoalesce?: number; __latticeFrameSig?: string; __latticeFrameCss?: { extraCss: string; themeCss: string }; __latticeRestyleSig?: string; __latticeShownSlide?: { index: number; key: string | null }; __latticeShownGen?: number; __latticePendingLoad?: boolean; __latticeRenderGen?: number; __latticeOwnerGen?: number; __latticeRevealPoll?: ReturnType<typeof setInterval>; __latticeFontWake?: Promise<void>; __latticeDocLoad?: Promise<void>; __latticeDocSettle?: () => void; __latticeScreenCanvas?: { deckSize: string; canvas: 'hd' | null; rerender: () => void; pending?: boolean }; __latticeCanvasCall?: number };
+type LiveHost = HTMLElement & { __latticeGeom?: Geom; __latticeCoalesce?: number; __latticeFrameSig?: string; __latticeFrameCss?: { extraCss: string; themeCss: string }; __latticeRestyleSig?: string; __latticeShownSlide?: { index: number; key: string | null }; __latticeShownGen?: number; __latticePendingLoad?: boolean; __latticeRenderGen?: number; __latticeOwnerGen?: number; __latticeRevealPoll?: ReturnType<typeof setInterval>; __latticeFontWake?: Promise<void>; __latticeDocLoad?: Promise<void>; __latticeDocSettle?: () => void; __latticeScreenCanvas?: { deckSize: string; canvas: 'hd' | null; rerender: () => void; pending?: boolean }; __latticeCanvasCall?: number; __latticeWriteGen?: number; __latticeStaleRewrites?: number };
 
 /** lib/core/sizes.js `withSize`, loaded only when a 4K deck is first shown small (see THE SCREEN CANVAS in renderInto). */
 let withSizeCore: ((source: string, name: string) => string) | null = null;
@@ -396,6 +394,31 @@ function frameHasPainted(fr: HTMLIFrameElement): boolean {
 		return false;
 	}
 }
+
+/**
+ * WHICH WRITE A DOCUMENT CAME FROM. Each full write stamps its number on the document's <html> (`stampWrite`), and the
+ * load side reads it back from the document the frame actually committed (`writtenBy`, NaN for one no write stamped,
+ * such as `about:blank`; an adopted bake is stamped from the same counter). WebKit, under load, can commit an EARLIER srcdoc navigation and drop the newer one
+ * assigned while it was still loading: the frame's `srcdoc` attribute held the new deck while its document showed the
+ * previous one, and nothing rendered again, so the preview kept a stale slide for good (draw-frame-preview.spec.ts:119,
+ * 2026-12-06: about 1 run in 30 on webkit-tablet under heavy load). A document with an older number is that stale
+ * commit, and the load side writes the newest document again instead of revealing it.
+ */
+function stampWrite(doc: string, gen: number): string {
+	// Last on the <html> tag, so every flag the document builder puts first keeps its place.
+	return doc.replace('><head>', ` data-lattice-write="${gen}"><head>`);
+}
+
+function writtenBy(fr: HTMLIFrameElement): number {
+	try {
+		return Number(fr.contentDocument?.documentElement?.getAttribute('data-lattice-write') ?? Number.NaN);
+	} catch {
+		return Number.NaN;
+	}
+}
+
+/** How many times one write re-sends its document over a stale commit before it leaves the frame as it is. */
+const STALE_REWRITES = 3;
 
 // Replace ONLY the live document's `.lattice` contents with a new (already
 // sanitized) slide — the resident theme <style> + runtime <script> stay parsed and
@@ -1078,7 +1101,7 @@ function scheduleVizScan(getDoc: () => Document | null | undefined): void {
 // silently served a stale sheet — and serving the wrong 640KB of CSS is a worse failure than a
 // cache miss. The retained strings are the ones `theme-fetch` already holds, so keeping them
 // here costs a reference, not a copy.
-const sheetCache = new Map<string, { url: string; css: string }>();
+const sheetCache = new Map<string, { url: string; ident: string }>();
 /** Enough for the working set a Studio session actually has — a theme, its dark twin, and a
  *  couple mid-edit — without holding blobs for sheets nothing is pointing at any more. */
 const SHEET_CACHE_MAX = 6;
@@ -1127,6 +1150,74 @@ function absolutizeUrls(css: string, base: string = typeof document !== 'undefin
 export const __absolutizeUrlsForTest = absolutizeUrls;
 
 /**
+ * THE MODE RULE: the one rule a dark palette adds to its light twin, as the engine scopes `:root`.
+ *
+ * Every `themes/*-dark` is `@import '<base>'; :root { color-scheme: dark; }`, so the Studio's mode button, which
+ * renders `<palette>-dark`, gets back the same ~1.5 MB sheet plus this one rule (and two more blank lines). Shared
+ * whole, that new sheet is a new url, and the frame re-parsed all of it: 252 ms a toggle at 4x CPU, against 38 ms
+ * when the theme was an inline swap (docs/scripts/frame-bench.mjs, 2026-12-06). Split, the sheet is the light
+ * twin's, already loaded, and the rule rides in `<style id="lattice-sheet-mode">` right after the sheet link.
+ *
+ * WHY THE CASCADE IS UNCHANGED. The rule's only declaration is `color-scheme`, so it competes with nothing else.
+ * It moves from its place in the sheet to just after the sheet, past only text with no `color-scheme` in it (the
+ * engine's geometry block). So it is split only when it sits at the top level (not inside an at-rule) and no
+ * `color-scheme` follows it; otherwise the sheet is shared whole, as before.
+ */
+const MODE_RULE = /article\.lattice > :where\(section\):not\(\[\\20 root\]\)\s*\{\s*color-scheme\s*:\s*dark\s*;?\s*\}/g;
+
+type SplitSheet = { sheet: string; mode: string; ident: string };
+const splitMemo = new Map<string, SplitSheet>();
+
+/** Brace depth at `at`, skipping comments and strings; -1 inside a comment. */
+function depthAt(css: string, at: number): number {
+	let depth = 0;
+	for (let i = 0; i < at; i++) {
+		const c = css.charCodeAt(i);
+		if (c === 47 && css.charCodeAt(i + 1) === 42) {
+			const end = css.indexOf('*/', i + 2);
+			if (end < 0 || end >= at) return -1;
+			i = end + 1;
+		} else if (c === 34 || c === 39) {
+			for (i++; i < at && css.charCodeAt(i) !== c; i++) if (css.charCodeAt(i) === 92) i++;
+		} else if (c === 123) depth++;
+		else if (c === 125) depth--;
+	}
+	return depth;
+}
+
+/** The mode rule's span in `css` where it may be split out, or null. */
+function modeRuleSpan(css: string): [number, number] | null {
+	let last: RegExpExecArray | null = null;
+	for (const m of css.matchAll(MODE_RULE)) last = m;
+	if (!last) return null;
+	const end = last.index + last[0].length;
+	if (css.includes('color-scheme', end) || depthAt(css, last.index) !== 0) return null;
+	return [last.index, end];
+}
+
+function withoutModeRule(css: string): string {
+	const span = modeRuleSpan(css);
+	return span ? css.slice(0, span[0]) + css.slice(span[1]) : css;
+}
+
+/**
+ * `css` as the shared sheet (`sheet`), the mode element's text (`mode`), and the sheet's identity (`ident`): the
+ * sheet with each run of blank lines read as one newline, which is what a dark twin adds. A run after a backslash is
+ * left alone, since a backslash-newline inside a string is a line continuation. Memoized: the engine hands back the
+ * same composed string render after render, and this reads all of it.
+ */
+export function splitModeRule(css: string): SplitSheet {
+	const hit = splitMemo.get(css);
+	if (hit) return hit;
+	const span = modeRuleSpan(css);
+	const sheet = span ? css.slice(0, span[0]) + css.slice(span[1]) : css;
+	const split = { sheet, mode: span ? css.slice(span[0], span[1]) : '', ident: sheet.replace(/(?<!\\)\n{2,}/g, '\n') };
+	splitMemo.set(css, split);
+	while (splitMemo.size > SHEET_CACHE_MAX) splitMemo.delete(splitMemo.keys().next().value as string);
+	return split;
+}
+
+/**
  * A URL serving `css`, shared with every other frame that wants the same bytes — or `null`
  * where object URLs are unavailable, in which case the caller inlines as before.
  *
@@ -1136,11 +1227,14 @@ export const __absolutizeUrlsForTest = absolutizeUrls;
 function sharedSheetHref(css: string, preparedAbsoluteCss?: string): string | null {
 	if (!css) return null;
 	if (typeof Blob !== 'function' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return null;
-	const key = `${css.length}:${hashString(css)}`;
+	// Keyed and compared on the sheet's identity (`splitModeRule`), so a palette and its dark twin, which differ only
+	// in the rule the mode element carries and in blank lines, share one url: a mode toggle then swaps no sheet.
+	const { sheet, ident } = splitModeRule(css);
+	const key = `${ident.length}:${hashString(ident)}`;
 	const hit = sheetCache.get(key);
 	if (hit) {
 		// Compare the BYTES, never just the key — a collision here serves another theme's sheet.
-		if (hit.css === css) {
+		if (hit.ident === ident) {
 			sheetCache.delete(key); // re-insert at the tail: this is the most recently wanted sheet
 			sheetCache.set(key, hit);
 			return hit.url;
@@ -1149,8 +1243,8 @@ function sharedSheetHref(css: string, preparedAbsoluteCss?: string): string | nu
 		URL.revokeObjectURL(hit.url);
 	}
 	try {
-		const url = URL.createObjectURL(new Blob([preparedAbsoluteCss ?? absolutizeUrls(css)], { type: 'text/css' }));
-		sheetCache.set(key, { url, css });
+		const url = URL.createObjectURL(new Blob([preparedAbsoluteCss === undefined ? absolutizeUrls(sheet) : withoutModeRule(preparedAbsoluteCss)], { type: 'text/css' }));
+		sheetCache.set(key, { url, ident });
 		while (sheetCache.size > SHEET_CACHE_MAX) {
 			const oldest = sheetCache.keys().next().value as string | undefined;
 			if (oldest === undefined) break;
@@ -1264,6 +1358,16 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 	// The default deck's build-composed sheet (preview-sheet.ts) is reached by dynamic import, which keeps it
 	// off every page that never shows a focused default deck; in the Studio, studio-boot.ts already loaded it.
 	const sheetModule = () => import('../lib/preview-sheet');
+	// THE PRECOMPOSED RENDERER, built by the first render that takes the sheet path and reused by every render after.
+	// While the engine keeps accepting the sheet, neither theme is ever registered, so EVERY render of a default deck
+	// takes this path, not only the first. Re-issuing the dynamic import and building a new renderer per render made
+	// each one wait before the engine started: 20 to 60 ms per rail click at 4x CPU, against a 6 ms engine render,
+	// measured with timing probes (studio-preview-perf.spec.ts, prose deck navigation; the regression bisected to
+	// PR #3645). What the first render captures is fixed by the `primary` gate (Cuoio, light, no saved theme, so
+	// `ensureTheme` is `themes.ensure('cuoio', 'light')`), and the engine is the page's one LatticePlayground.
+	let preparedRenderer:
+		| Promise<((source: string, o: Parameters<typeof renderMarkdown>[3]) => Promise<Awaited<ReturnType<typeof renderMarkdown>> & { absoluteCss?: string }>) | undefined>
+		| undefined;
 
 	// Teardown bookkeeping — everything THIS renderer instance creates that would
 	// otherwise outlive it: the per-host ResizeObservers, the hosts it registered
@@ -1408,7 +1512,11 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 	 */
 	function styleMarkup(css: string, mode: 'light' | 'dark', geom: Geom, extraCss: string, sheetUrl: string | null): string {
 		const frame = '<style id="lattice-frame">' + styleElementText(frameStyleContent(mode, geom)) + '</style>';
-		const sheet = sheetUrl ? '<link id="lattice-sheet" rel="stylesheet" href="' + sheetUrl + '">' : '<style id="lattice-sheet">' + styleElementText(css) + '</style>';
+		// The mode element sits right after the link, where the rule it carries stood in the cascade (`splitModeRule`).
+		// Inline, the sheet keeps the rule and the element is empty; the restyle path finds it by id either way.
+		const sheet = sheetUrl
+			? '<link id="lattice-sheet" rel="stylesheet" href="' + sheetUrl + '"><style id="lattice-sheet-mode">' + styleElementText(splitModeRule(css).mode) + '</style>'
+			: '<style id="lattice-sheet">' + styleElementText(css) + '</style><style id="lattice-sheet-mode"></style>';
 		// Keeps the id the RESTYLE path and single-slide-render.cache-keys.test.ts already know.
 		const author = '<style id="lattice-theme">' + styleElementText(authorStyleContent(extraCss)) + '</style>';
 		return frame + sheet + author;
@@ -1615,7 +1723,10 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 			liveHost.__latticeShownSlide = bake.host.shownSlide;
 			liveHost.__latticeShownGen = liveHost.__latticeRenderGen ?? 0;
 			// writeSrcdoc, not `fr.srcdoc =`: a rewrite keeps Firefox's service worker serving the frame (lib/srcdoc-write.js).
-			writeSrcdoc(fr, docOrMount(fr, host, () => srcdoc(write.html, write.css, mode, write.drawn, geom, write.extraCss)), frameSlot(host));
+			// Stamped like a full write (`stampWrite`), so a render that writes while this bake still loads knows the bake
+			// for the older document if it commits late.
+			const bakeGen = (liveHost.__latticeWriteGen = (liveHost.__latticeWriteGen ?? 0) + 1);
+			writeSrcdoc(fr, stampWrite(docOrMount(fr, host, () => srcdoc(write.html, write.css, mode, write.drawn, geom, write.extraCss)), bakeGen), frameSlot(host));
 			scaleFrame(host);
 			// The same content-driven reveal poll a full write arms, for the same reason: iOS drops srcdoc `onload`.
 			let ticks = 0;
@@ -1992,16 +2103,16 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 		// slide's position, the deck-derived facts) ask what the deck says without walking megabytes of picture
 		// (src/lib/payload-elision.ts). Lines and slides stay where they are. The render itself takes `markdown`.
 		const scan = analysisText(markdown);
-		// KaTeX's 20 faces are stripped from the registered theme until a source actually
-		// contains math (2026-08-17 loading audit §9.6). Gate on the engine's detector with code
-		// skipped (`sourceHasMathOutsideCode`): math inside a code span or fence never renders, and
-		// counting it loaded the faces and re-registered lattice.css before the welcome deck's first
-		// slide (Studio performance audit, PR #2868). AWAIT it as part of themeReady so the first
-		// math slide already has its faces — no fallback-font flash.
-		const hasMath = sourceHasMathOutsideCode(scan);
-		const katexReady = hasMath ? themes.ensureKatexFaces() : Promise.resolve();
+		// A plugin's faces (the math plugin's 20) are stripped from the registered theme until a source actually uses
+		// the plugin (2026-08-17 loading audit §9.6). Gate on each plugin's own answer with code skipped (the
+		// `usedOutsideCode` query, plugin-use.ts): math inside a code span or fence never renders, and counting it loaded
+		// the faces and re-registered lattice.css before the welcome deck's first slide (Studio performance audit, PR
+		// #2868). AWAIT it as part of themeReady so the first slide that uses the plugin already has its faces — no
+		// fallback-font flash.
+		const facedUsed = pluginsUsed(scan, FACED_PLUGINS, { outsideCode: true });
+		const facesReady = facedUsed.length ? themes.ensurePluginFaces(facedUsed) : Promise.resolve();
 		// THE PRECOMPOSED PREVIEW SHEET (#3644): the focused preview of a default deck (Cuoio, light, no
-		// saved theme, no math faces to add) renders from one build-composed file instead of
+		// saved theme, no plugin faces to add) renders from one build-composed file instead of
 		// fetching, registering and composing lattice.css plus the palette. The engine decides whether the
 		// deck qualifies (lib/engine/index.js); a render it declines runs again the normal way below.
 		// Only while neither theme is registered: after that the engine declines the sheet, and asking would
@@ -2009,7 +2120,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 		// Author CSS (`extraCss`: saved components, a finish, the photo and code stamps) does not bar it: it is
 		// appended after the theme as its own sheet and never changes the theme CSS the engine composes, so a deck
 		// with one photo or one code block keeps the fast path (measured on the full-profile harness, #3645).
-		const primary = !!(opts?.focused && palette === 'cuoio' && mode === 'light' && !extra && !hasMath && !PG.hasTheme('lattice') && !PG.hasTheme('cuoio'));
+		const primary = !!(opts?.focused && palette === 'cuoio' && mode === 'light' && !extra && !facedUsed.length && !PG.hasTheme('lattice') && !PG.hasTheme('cuoio'));
 		const ensureTheme = () => extra
 			? themes.ensureBase().then(() => {
 					// ALWAYS (re-)register — addThemes overwrites by name, so an edited
@@ -2019,9 +2130,11 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				})
 			: themes.ensure(palette, mode);
 		const preparedReady = primary
-			? sheetModule().then((m) => m.previewRenderer(themeBase, (src: string, o: Parameters<typeof renderMarkdown>[3]) => renderMarkdown(PG, src, palette, o), ensureTheme)).catch(() => undefined)
+			? (preparedRenderer ??= sheetModule()
+					.then((m) => m.previewRenderer(themeBase, (src: string, o: Parameters<typeof renderMarkdown>[3]) => renderMarkdown(PG, src, palette, o), ensureTheme))
+					.catch(() => undefined))
 			: undefined;
-		return Promise.all([primary ? undefined : ensureTheme(), katexReady, preparedReady])
+		return Promise.all([primary ? undefined : ensureTheme(), facesReady, preparedReady])
 			.then(async ([, , prepared]) => {
 				if (primary && !prepared) await ensureTheme();
 				// Bail if the host was disposed/detached while the theme fetch was in
@@ -2188,13 +2301,12 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 						s.charts = (out.html.match(/<section\b[^>]*\sclass="[^"]*\b(?:bar|bullet|line|scatter|slope|stacked-bar|waterfall|tower|risk-matrix|histogram|ep-curve|progress|timeline-list|piechart|gantt|kanban|radar|hub-spoke|quadrant|state-chart|flowchart|funnel|map|journey|word-cloud|roadmap|matrix-grid|heatmap)\b/g) || []).length;
 						// Diagram fences a runtime draws (Mermaid's), by the plugin registry's fence names.
 						s.drawn = drawnFenceCount(out.html);
-						// Match the engine's OWN KaTeX gate exactly — renderMarkdown
-						// (render-engine.ts) loads KaTeX when `sourceHasMath(source)` is true on
-						// the UN-stripped source, and that cold-load cost lands in `other`. Using
-						// the same gate makes the "math" chip mean precisely "this render
-						// triggered a KaTeX load"; stripping code here would hide math whose cost
-						// the engine still paid (e.g. a `$…$` inside a code fence).
-						s.math = sourceHasMath(scan);
+						// Match the render's OWN library gate exactly — renderMarkdown (render-engine.ts) loads a
+						// plugin's browser library when the plugin's `detect` is true on the UN-stripped source, and
+						// that cold-load cost lands in `other`. Using the same gate makes the "math" chip mean
+						// precisely "this render triggered a library load"; stripping code here would hide a use whose
+						// cost the render still paid (e.g. a `$…$` inside a code fence).
+						s.math = pluginLibrariesFor(scan).length > 0;
 						s.overflow = 0;
 					}
 				} catch (e) {
@@ -2604,7 +2716,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				// otherwise just rewrites the style and body in one task. Not in `restyleSig`: nothing about
 				// the frame box changes.
 				const paneSig = paneComponentsSig([out.html]);
-				const sig = `${theme}|${mode}|${geom.width}x${geom.height}|${drawn ? 'M' : ''}|${hashString(extraCss || '')}|${hashString(extra?.css || '')}|${themes.katexFacesActive() ? 'K' : ''}|W:${webSig}|P:${paneSig}`;
+				const sig = `${theme}|${mode}|${geom.width}x${geom.height}|${drawn ? 'M' : ''}|${hashString(extraCss || '')}|${hashString(extra?.css || '')}|F:${themes.pluginFacesActive()}|W:${webSig}|P:${paneSig}`;
 				// IS THIS RENDER THE SAME SLIDE AS THE LAST ONE, EDITED? The one fact the frame
 				// cannot work out for itself, and the one `patchSlideBody` hands the runtime.
 				// The answer is derived in the kernel, shared with the Playground's filmstrip
@@ -2784,6 +2896,9 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 						const inlineSheet = doc.getElementById('lattice-sheet');
 						if (inlineSheet) inlineSheet.textContent = styleElementText(out.css);
 					}
+					// The mode rule the shared sheet leaves out (`splitModeRule`): a light/dark toggle lands here, not in a new sheet.
+					const modeEl = doc.getElementById('lattice-sheet-mode');
+					if (modeEl) modeEl.textContent = styleElementText(nextSheet ? splitModeRule(out.css).mode : '');
 					themeStyleEl.textContent = styleElementText(authorStyleContent(extraCss));
 					const inPlace = swapKind();
 					if (patchSlideBody(live, safe, inPlace)) {
@@ -2840,10 +2955,36 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				// Run exactly once — via the browser's `onload` (normal) OR the reveal poll's paint
 				// detection (iOS, where onload is unreliable). The guard makes a double-trigger a no-op.
 				let loadRan = false;
+				// This write's number and document (`stampWrite`), set at the write below, and how often it re-sent it.
+				let writeGen = 0;
+				let written = '';
+				let staleRewrites = 0;
+				let answeredStale: Document | null = null;
 				// Resolves this write's published load (assigned at the write below); a no-op until then.
 				let settleWrite: () => void = () => {};
 				onFrameLoad = () => {
 					if (loadRan) return;
+					// THE FRAME SHOWS THE DOCUMENT IT WAS LAST GIVEN (`stampWrite`). An older write's document that committed
+					// after this write is stale: send this write's document again, and keep the load pending so nothing patches
+					// or reveals the stale one as if it were this write's. A newer write's document belongs to that write.
+					const shown = writtenBy(fr);
+					if (shown < writeGen) {
+						// One stale document arrives twice: the reveal poll sees it paint, then its own `load` fires while the
+						// re-send is still in flight. Re-sending again there would restart that navigation and spend the budget on
+						// one stale commit, so a document already answered is left alone. A disposed renderer sends nothing.
+						const doc = fr.contentDocument;
+						if (disposed || doc === answeredStale) return;
+						answeredStale = doc;
+						if (staleRewrites < STALE_REWRITES) {
+							staleRewrites++;
+							(host as LiveHost).__latticeStaleRewrites = ((host as LiveHost).__latticeStaleRewrites ?? 0) + 1;
+							prevDoc = doc;
+							prevHadLattice = true;
+							writeSrcdoc(fr, written, frameSlot(host));
+						}
+						return;
+					}
+					if (shown > writeGen) return;
 					loadRan = true;
 					// Fit first (timed around the existing clientWidth read — no extra
 					// reflow), then debug overlay + video bridge which are outside the
@@ -2912,7 +3053,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				// document (identity !== this one): on a subsequent write the OLD `.lattice` lingers
 				// until the new navigation commits, so a bare presence check would false-fire
 				// onFrameLoad against the outgoing doc.
-				const prevDoc = fr.contentDocument;
+				let prevDoc = fr.contentDocument;
 				// Did the OUTGOING doc already hold a slide? On the FIRST write it's `about:blank` (none),
 				// so a painted `.lattice` is unambiguously the new one — presence alone fires, EXACTLY the
 				// original create-path behavior (zero regression, and no dependence on whether the browser
@@ -2945,7 +3086,9 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				captureWrite?.({ html: out.html, css: out.css, mode, drawn, geom, extraCss: extraCss || '' });
 				// writeSrcdoc, not `fr.srcdoc =`: on Firefox a srcdoc set on a frame already in the page loses the service worker, so offline the
 				// runtime, fonts and Mermaid fail to load after the first edit (lib/srcdoc-write.js).
-				writeSrcdoc(fr, docOrMount(fr, host, () => srcdoc(out.html, out.css, mode, drawn, geom, extraCss, preparedAbsoluteCss)), frameSlot(host));
+				writeGen = (host as LiveHost).__latticeWriteGen = ((host as LiveHost).__latticeWriteGen ?? 0) + 1;
+				written = stampWrite(docOrMount(fr, host, () => srcdoc(out.html, out.css, mode, drawn, geom, extraCss, preparedAbsoluteCss)), writeGen);
+				writeSrcdoc(fr, written, frameSlot(host));
 				// srcdoc() runs the sanitize pass; copy its duration out of the shared
 				// closure var before an interleaved render can overwrite it.
 				sanitizeMs = lastSanitizeMs;

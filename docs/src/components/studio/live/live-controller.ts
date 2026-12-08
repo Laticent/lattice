@@ -556,6 +556,9 @@ export class LiveController {
 	private fromY = new Set<string>();
 	private prevSource: string;
 	private boundDeck: string | null = null;
+	/** A guest's bind that no render has shown yet: `deck` is the shared deck it opened, `from` the deck the Studio
+	 *  showed before. A render of `from` until then is one React committed before the switch, whose effect ran late. */
+	private landing: { deck: string; from: string | null } | null = null;
 	private ticker: ReturnType<typeof setInterval> | null = null;
 	/** How many sends the host has deferred on purpose and not yet run: a newcomer's welcome a beat after admission, a
 	 *  `since` answer held to the end of its rate window. */
@@ -937,7 +940,7 @@ export class LiveController {
 				this.wire({ room: hosting.room, secret: opened.secret, key, host: { name: hosting.name, tokens: opened.tokens, doc: hosting.doc, succession: opened.succession, selfToken: opened.selfToken, look: 'look' in hosting ? cleanLook(hosting.look, (n) => n === opened.lookTheme?.name) : undefined, shared: opened.shared ?? [], lookTheme: opened.lookTheme ?? null }, startedAt: hosting.startedAt, release });
 				this.bound = true;
 				this.boundDeck = hosting.deckId;
-				this.host.notify('Your live session is back. People who were in rejoin without knocking.');
+				this.host.notify('Your live session is back.');
 			} catch {
 				release();
 				clearHostSave();
@@ -1233,7 +1236,10 @@ export class LiveController {
 			if (!this.bound) return;
 			const next = ytext.toString();
 			this.fromY.add(next);
-			if (next !== this.deps.source) this.host.setSource(next);
+			// Against what the Studio holds NOW, not the last render fed to `update()`: that lags a render, and a change that
+			// came back to the fed text (a co-editor's change, then its undo) was skipped while the Studio still showed the
+			// change, so the Studio and the session drifted apart for good (filo-live.spec.ts, the rejoin case).
+			if (next !== (this.host.currentSource?.() ?? this.deps.source)) this.host.setSource(next);
 		};
 		ytext.observe(mirror);
 		r.disposers.push(() => ytext.unobserve(mirror));
@@ -1369,6 +1375,7 @@ export class LiveController {
 		this.following = null;
 		this.bound = false;
 		this.boundDeck = null;
+		this.landing = null;
 		this.lobbyOpen = false;
 		if (this.ticker) clearInterval(this.ticker);
 		this.ticker = null;
@@ -1498,7 +1505,7 @@ export class LiveController {
 			this.micDenied = denied;
 			// Name the reason: a device answer we never saw on a desktop run is diagnosable from a phone screenshot.
 			const why = (e as { name?: string; message?: string })?.name || (e as { message?: string })?.message || 'unknown error';
-			this.host.notify(denied ? 'The browser blocked the microphone. Allow it in the address bar, then try again.' : `Couldn't start the microphone (${why}).`);
+			this.host.notify(denied ? 'The browser blocked the microphone.' : `Couldn't start the microphone (${why}).`);
 		} finally {
 			this.joining = false;
 		}
@@ -1677,7 +1684,7 @@ export class LiveController {
 		if (this.boundDeck) writeLink(r.room, { deckId: this.boundDeck });
 		this.handbackDue = true;
 		this.sys('The host is back, so you are no longer hosting');
-		this.host.notify('The host is back, so you are no longer hosting. You are still in the session.');
+		this.host.notify('The host is back, so you are no longer hosting.');
 	}
 
 	// ── stage transitions that need the Studio (guests) ─────────────────────
@@ -1692,12 +1699,12 @@ export class LiveController {
 		}
 		if (from === 'live' && (s.stage === 'denied' || s.stage === 'full')) {
 			// Our link dropped and, by the time it was back, our seat was gone (Tavola, round 2).
-			this.host.notify(s.stage === 'full' ? 'Your connection dropped and the session filled up meanwhile. Your copy of the deck stays.' : "Your connection dropped and the host didn't let you back in. Your copy of the deck stays.");
+			this.host.notify(s.stage === 'full' ? 'The session filled up while you were out; your copy stays.' : "The host didn't let you back in, but your copy stays.");
 			this.teardown('leave');
 			return;
 		}
 		if (s.stage === 'removed' || s.stage === 'ended') {
-			if (from === 'live' || this.bound) this.host.notify(s.stage === 'removed' ? 'The host removed you from the session. Your copy of the deck stays.' : 'The host ended the session. Your copy of the deck stays.');
+			if (from === 'live' || this.bound) this.host.notify(s.stage === 'removed' ? 'The host removed you, but your copy of the deck stays.' : 'The host ended the session, but your copy of the deck stays.');
 			this.teardown('leave');
 			return;
 		}
@@ -1718,6 +1725,7 @@ export class LiveController {
 		this.prevSource = shared;
 		this.fromY.add(shared);
 		this.boundDeck = deckId;
+		this.landing = { deck: deckId, from: this.deps.deckId };
 		this.lobbyOpen = false;
 		this.bound = true;
 		this.host.notify(`You joined ${s.invite?.hostName ?? 'the host'}'s session.`);
@@ -1726,6 +1734,31 @@ export class LiveController {
 
 	// ── per-render sync from the Studio ─────────────────────────────────────
 	update(deps: LiveDeps): void {
+		// A guest binds from a transport message, outside React. A render committed just before it, whose effect runs
+		// only now (a loaded machine widens the gap), still shows the deck the guest had open. That is not the guest
+		// leaving, and its text is not an edit: taken as either, the guest left the session it had just joined, or
+		// pushed its old deck into everyone's document. So the wait lasts until a render shows the session's text. A render
+		// of the deck open before is skipped. A render of the shared deck with text the session never had is not pushed,
+		// and the Studio is shown the session's text: more than one such render can come (a rejoin binds the deck already
+		// open, holding an older copy, and the switch to the session's text can land a render after another update; or a
+		// write landed in the gap), so each is answered the same way until the Studio shows it. Any other deck is a switch.
+		const landing = this.landing;
+		if (landing !== null) {
+			if (deps.deckId === landing.from && landing.from !== landing.deck) {
+				this.deps = deps;
+				return;
+			}
+			const r = this.rt;
+			if (r && deps.deckId === landing.deck && !this.fromY.has(deps.source)) {
+				this.deps = deps;
+				const cur = r.ytext.toString();
+				this.prevSource = cur;
+				this.fromY.add(cur);
+				if ((this.host.currentSource?.() ?? deps.source) !== cur) this.host.setSource(cur);
+				return;
+			}
+			this.landing = null;
+		}
 		const prev = this.deps;
 		this.deps = deps;
 		const r = this.rt;
@@ -1769,7 +1802,7 @@ export class LiveController {
 							if (isolate) r.um.stopCapturing();
 						} else {
 							this.host.setSource(cur);
-							this.host.notify('Someone edited that part at the same moment, so your change was not applied. Try it again.');
+							this.host.notify("Your change clashed with another edit and wasn't applied.");
 						}
 					}
 				}
@@ -2169,13 +2202,13 @@ export class LiveController {
 	private offer(item: LiveUnshared) {
 		if (this.asked.has(item.key)) return;
 		this.asked.add(item.key);
-		const what = item.kind === 'theme' ? `your saved theme "${item.name}"` : item.kind === 'finish' ? `your saved finish "${item.name}"` : `your custom component "${item.name}"`;
-		const who = this.rt && this.rt.session.now() - this.myEditAt < 2000 ? 'You changed the deck to use' : 'Someone in the session changed the deck to use';
+		// Who, the kind and the name; the Live panel lists the record until it is shared.
+		const who = this.rt && this.rt.session.now() - this.myEditAt < 2000 ? 'You' : 'Someone in the session';
 		if (item.tooLarge) {
-			this.host.notify(`${who} ${what}. It's too large to share in a live session, so the others see a fallback.`);
+			this.host.notify(`"${item.name}" is too large to share, so the others see a fallback.`);
 			return;
 		}
-		this.host.notifyAction(`${who} ${what}, which the others don't have. It's listed in the Live panel until you share it.`, { label: 'Share', onClick: () => this.shareRecord(item.key) });
+		this.host.notifyAction(`${who} added the ${item.kind} "${item.name}", which the others don't have.`, { label: 'Share', onClick: () => this.shareRecord(item.key) });
 	}
 	/** Host, on starting: a saved site palette is not shared without a yes (§5.1). The panel lists it; this
 	 *  says so once. Without the theme's record at hand (the Library still loading) it can only say why. */
@@ -2183,11 +2216,11 @@ export class LiveController {
 		if (!this.look || this.look.palette !== null || deckNamesTheme(this.deps.source)) return;
 		const st = this.siteLookOffer();
 		if (!st) {
-			this.host.notify("Your saved theme isn't shared in a live session yet, so everyone sees this deck in the default theme.");
+			this.host.notify("Your saved theme isn't shared, so others see the default.");
 			return;
 		}
 		this.asked.add(LOOK_KEY);
-		this.host.notifyAction(`Your theme "${st.name}" isn't shared yet, so everyone sees this deck in the default theme. Share it from the Live panel, or here.`, { label: 'Share', onClick: () => this.shareRecord(LOOK_KEY) });
+		this.host.notifyAction(`Your theme "${st.name}" isn't shared with the others yet.`, { label: 'Share', onClick: () => this.shareRecord(LOOK_KEY) });
 	}
 	/** Member: take the host's records through the gates, and hold them in memory. A later message
 	 *  replaces an earlier one; a slow check never lands over a newer one, and stops as soon as one arrives. */
@@ -2224,7 +2257,7 @@ export class LiveController {
 		if (unseen.length && Date.now() - this.componentNoteAt > COMPONENT_NOTE_EVERY_MS && this.recordNotes.size < RECORD_NOTES_KEPT) {
 			this.componentNoteAt = Date.now();
 			for (const c of unseen) this.recordNotes.add(`component:${c}`);
-			this.host.notify(`This deck uses ${unseen.length === 1 ? `a custom component from ${hostName}'s Library ("${unseen[0]}")` : `${unseen.length} custom components from ${hostName}'s Library`}. Custom components aren't shared in a live session yet, so those slides may look different here.`);
+			this.host.notify(`${unseen.length === 1 ? `"${unseen[0]}"` : `${unseen.length} custom components`} from ${hostName}'s Library may look different here.`);
 		}
 		this.host.rerender();
 	}

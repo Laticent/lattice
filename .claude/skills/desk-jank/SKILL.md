@@ -17,7 +17,7 @@ Read first, by section: `engineering/workflow/fleet.md` §Desks (the verbs, the 
 Tag this session `desk:jank` and `ui:pinned`.
 
 **Ask the owner only through the command center** (`engineering/workflow/decision-card.md` §❓ Decision
-card, "Every ask carries its own context"): send it your ❓ card or `card ready #N <sha>`, and
+card, "Every ask carries its own context"): send it `ask #N` (your ❓ card stays on the PR) or `card ready #N <sha>`, and
 the command center asks. Send each question once: the command center keeps it on `/queue`, and a re-send
 opens with `changed: <what>` (`engineering/workflow/communication.md` §Questions to the owner).
 Never call `AskUserQuestion` in this chat: the owner reads the command
@@ -40,7 +40,7 @@ here is a `check:jank` table, never a screenshot alone.
 3. **Rank** by reach: how many decks in `examples/`, `exemplars/` and the galleries use
    the component and modifier, then by size of the move (px of drift, collision yes/no).
    Keep the top three.
-4. **Act inside the lane:** start one fix session per item from `main` (tags
+4. **Act inside the lane:** start one fix session per item from `main` (`create_session` with `source_url`, brief by `send_message`: `workflow/communication.md` §Briefs, rules 3 and 4; tags
    `desk:jank`, `origin:desk-jank`, `claim:issue:<N>` or a `claim:` naming the component).
    Its brief carries the sweep table as the baseline and says: the fix ships with the
    same sweep, before and after, and with `--style` neutralizing the fix as the failing

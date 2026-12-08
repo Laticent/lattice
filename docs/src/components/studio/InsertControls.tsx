@@ -26,6 +26,7 @@ import { deckFenceTags, LATTICE_FENCES } from '@/lib/compose/fence-catalog';
 import { insertImageBlocker } from '@/lib/compose/image-objects';
 import { aOrAn, type InlineKernels, type InsertKind, insertBlocker, insertObject, installedPluginKinds, isInsertKind, pluginInsertPlan, pluginStarter } from '@/lib/compose/inline-objects';
 import { linkBlocker } from '@/lib/compose/link-commands';
+import { composePaneBoundary } from '@/lib/compose/pane-boundary';
 import { slideTakesTable } from '@/lib/compose/registers';
 import { insertStarterTable } from '@/lib/compose/table-commands';
 import { notify } from '@/lib/notify';
@@ -225,7 +226,7 @@ export function InsertControls({
 					<Shapes aria-hidden />
 				</button>
 			</DropdownMenuTrigger>
-			<DropdownMenuContent align="end" sideOffset={6} className="w-64 data-[state=closed]:animate-none!" onCloseAutoFocus={(e) => {
+			<DropdownMenuContent align="end" sideOffset={6} collisionBoundary={composePaneBoundary()} collisionPadding={8} className="w-64 data-[state=closed]:animate-none!" onCloseAutoFocus={(e) => {
 					// When an item was chosen, the dropdown's own return of focus to its button is declined and `flush` puts it on the text,
 					// where the caret is. When the menu was dismissed instead (Escape, a click elsewhere) the default stands: Escape returns
 					// to the Insert button, and a click into another field keeps its focus.

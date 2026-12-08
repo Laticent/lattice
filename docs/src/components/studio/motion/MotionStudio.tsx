@@ -288,7 +288,7 @@ export function MotionStudio({
 			onSaved?.();
 		} catch (err) {
 			const msg = String((err as Error)?.message ?? '');
-			notify(msg.startsWith(REFUSAL_PREFIX) ? msg : 'Could not save — your browser may be blocking storage (private mode?).');
+			notify(msg.startsWith(REFUSAL_PREFIX) ? msg : "Couldn't save: this browser may block storage.", { tone: 'error' });
 		} finally {
 			setSaving(false);
 		}
@@ -504,7 +504,7 @@ function Empty({ paste, setPaste, busy, replacing, describe, setDescribe, genera
 								<DropdownMenuContent align="end" className="w-60">
 									<DropdownMenuItem
 										onSelect={() => {
-											connectOpenRouter().catch(() => notify('Could not start the OpenRouter connect flow — try Workspace.'));
+											connectOpenRouter().catch(() => notify('Could not start the OpenRouter connect flow — try Workspace.', { tone: 'error' }));
 										}}
 									>
 										<Cloud className="size-4" />

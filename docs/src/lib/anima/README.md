@@ -139,8 +139,24 @@ Types: `Scene` (`BuiltScene` \| `SvgScene`), `Motion`, `SceneState`, `ElementSta
 ## Package
 
 Anima is the private workspace library `@laticent/anima` (#3666 S7). It is not published and has no build of its
-own: its entry is `index.ts`, and every consumer (the site, the exported player's bundle, and from S7's second PR the
-`anima` plugin's generated bundle) compiles it from source. `lib/` never `require`s it at run time.
+own. Every consumer (the site and the exported player's bundle) compiles it from source, and `lib/` never `require`s it
+at run time. It has two entries:
+
+- `@laticent/anima` (`index.ts`): the pure core.
+- `@laticent/anima/live` (`live.ts`): the `anima` plugin's live host, named by the plugin manifest's `live` field. A page
+  reaches it only through `docs/src/lib/frame-hosts.ts`, never by name. It imports only the gate (`motion.ts`) and
+  loads `scene-host.ts` and the backends when a slide has something to move. The page lends it the slide sanitizer, the
+  SVG bake and the undrawn-fence selector, so nothing here imports outside this folder.
+
+The live host's files:
+
+```
+live.ts          the live entry: the load gate, the pre-hide and the import backstop
+motion.ts        the motion register (Play, Style, Speed) and the selectors the gate and the host share
+scene-host.ts    mounts each scene, chart and diagram in a frame and keeps it in step with re-renders
+chart.ts         a chart's SVG into a scene (chartToScene)
+chart-hydrate.ts a chart scene onto the marks backend
+```
 
 ## Files
 

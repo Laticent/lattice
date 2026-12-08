@@ -290,8 +290,10 @@ unknown classes or map regions) also surface **inline in the editor**: an issue
 is drawn as a wavy underline — red for an error, amber for a warning — with a
 matching dot in the gutter, and hovering it shows the message and the fix. Where
 a fix is mechanical (the inline-bold card/ledger trap, a body-less split item, a
-retired gantt delimiter) the hover carries a **Quick fix** button that rewrites
-the line for you in one undoable step. It's the same deterministic engine as the
+retired gantt delimiter, an old `say:` note comment) the hover carries a **Quick
+fix** button that rewrites the line for you in one undoable step. When the deck has
+two or more findings of that rule, a **Fix all N in this deck** button sits beside
+it and fixes every one, also as one undoable step. It's the same deterministic engine as the
 Studio's **[Coach](/studio/)** panel and the `lint-deck` CLI — just shown where
 your cursor is. This runs in **both** the [Studio](/studio/) and the
 [Playground](/playground/).

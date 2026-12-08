@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { expect, gotoStudio, test } from './studio-fixture';
+import { expect, gotoStudio, raisesNotice, test } from './studio-fixture';
 
 // Foundry — the Theme / Component studio. Deterministic surfaces: the derived
 // contract + palette audit recompute from the theme colors, the light/dark specimen
@@ -149,8 +149,6 @@ test('a hand-edited theme survives save → reopen, byte-identical apart from th
 
 	// 3. Save the record, leave, and come back in through the Library — the only
 	//    path back into a saved theme.
-	// Through `saveAsset`: a bare `getByText(/Saved/)` is a strict-mode violation the moment a
-	// second "Saved" text is on screen, which went red under load.
 	await saveAsset(page);
 	await page.getByRole('button', { name: 'Back to Compose' }).click();
 	// The desktop shell docks the Library behind "Open Library"; the compact shells
@@ -264,23 +262,11 @@ test('a component draft whose comment spells url( is held from Save, names its l
 	await expect(save).toBeEnabled();
 });
 
-/**
- * Click Save and wait for the confirmation.
- *
- * `.first()` is now belt AND braces. It was load-bearing when every confirmation
- * minted its own toast, so a second save left two "Saved …" nodes and a bare
- * `getByText(/Saved/)` was a strict-mode violation rather than a failed assertion.
- * Status messages share one pill as of `lib/notify.ts`, so the second save rewrites
- * the first in place and there is only ever one — the `.first()` stays because only
- * the PRESENCE of a confirmation is being asserted either way, and a spec that stops
- * depending on the count is one less thing to revisit if the policy moves again.
- */
+/** Click Save and wait for its confirmation, then for the save to land. */
 async function saveAsset(page: import('@playwright/test').Page) {
-	await page.getByRole('button', { name: 'Save', exact: true }).click();
-	await expect(page.getByText(/Saved/).first()).toBeVisible();
-	// WAIT FOR THE SAVE TO LAND, not for a toast. On a second save the first save's "Saved"
-	// toast is still up, so the line above passes at once, before this save has cleared the
-	// unsaved-edits flag (Foundry.tsx `setHandDirty(false)` runs after the store write). A
+	await raisesNotice(page, /^Saved/, () => page.getByRole('button', { name: 'Save', exact: true }).click());
+	// WAIT FOR THE SAVE TO LAND, not only for its notice: the notice can come before this save
+	// has cleared the unsaved-edits flag (Foundry.tsx `setHandDirty(false)` runs after the store write). A
 	// "Back to Compose" taken in that gap arms "Leave and discard your CSS edits" instead of
 	// leaving, and the next step waits for a Library button that never comes: the studio-smoke
 	// failure on #3348. The CSS view says "Edit the stylesheet directly" only while nothing is
@@ -345,8 +331,7 @@ test('@smoke an edit over a saved theme is recoverable — the earlier version r
 	await historyLink.click();
 	await expect(page.getByRole('heading', { name: 'Earlier versions' })).toBeVisible();
 	await expect(page.getByText('Before edit')).toBeVisible();
-	await page.getByRole('button', { name: /^Restore the / }).click();
-	await expect(page.getByText(/Restored/).first()).toBeVisible(); // toasts stack; see saveAsset
+	await raisesNotice(page, /^Restored /, () => page.getByRole('button', { name: /^Restore the / }).click());
 
 	// 5. THE CLAIM, as bytes: reopen the record and the file is version A again.
 	await page.getByRole('button', { name: 'Edit Versioned' }).click();
@@ -380,8 +365,7 @@ test('@smoke restoring checkpoints the current version, so a mis-clicked restore
 	// "Library") rather than a one-shot `count()`, which reads the page before it has settled.
 	await page.getByRole('button', { name: 'Open Library' }).or(page.getByRole('button', { name: 'Library', exact: true })).first().click();
 	await page.getByRole('button', { name: 'Earlier versions of Roundtrip' }).click();
-	await page.getByRole('button', { name: /^Restore the / }).click();
-	await expect(page.getByText(/Restored/).first()).toBeVisible(); // toasts stack; see saveAsset
+	await raisesNotice(page, /^Restored /, () => page.getByRole('button', { name: /^Restore the / }).click());
 
 	// Two versions now: the "Before edit" snapshot of A, and a "Before restore"
 	// snapshot of B — so the state the restore replaced is still reachable.
@@ -391,8 +375,7 @@ test('@smoke restoring checkpoints the current version, so a mis-clicked restore
 	await expect(page.getByText('Before restore')).toBeVisible();
 
 	// Restore that one and B comes back — the round trip closes.
-	await page.getByRole('button', { name: /^Restore the / }).first().click();
-	await expect(page.getByText(/Restored/).first()).toBeVisible(); // toasts stack; see saveAsset
+	await raisesNotice(page, /^Restored /, () => page.getByRole('button', { name: /^Restore the / }).first().click());
 	await page.getByRole('button', { name: 'Edit Roundtrip' }).click();
 	await expect(page.locator('.cm-content[aria-label="Theme CSS"]')).toBeVisible();
 	expect(await exportedCss(page)).toEqual(versionB);

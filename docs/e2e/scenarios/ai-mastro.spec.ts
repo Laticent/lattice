@@ -1,6 +1,6 @@
 import type { APIRequestContext } from '@playwright/test';
 import { disposeRelay, injectOpenRouter, LIVE_KEY, routeOpenRouterViaNode } from '../openrouter-live';
-import { checkpointLabels, expect, gotoStudio, openChat, openCoach, persistedSource, setEditorContent, test, toastText } from '../studio-fixture';
+import { checkpointLabels, expect, expectNotice, gotoStudio, openChat, openCoach, persistedSource, setEditorContent, test } from '../studio-fixture';
 
 // AI-assisted productivity, against a LIVE OpenRouter model. These scenarios
 // close the honest-offline gap: with a key present Mastro must produce a
@@ -90,8 +90,8 @@ test('Mastro per-finding AI fix edits the deck source and checkpoints the undo p
 	// Review-then-apply: the diff card's Apply commits the splice.
 	await page.getByRole('button', { name: 'Apply' }).click();
 
-	// The applied-edit toast is the app's claim; require the outcome behind it.
-	await expect(toastText(page)).toContainText('restore from History to undo', { timeout: 120_000 });
+	// The applied-edit notice is the app's claim; require the outcome behind it.
+	await expectNotice(page, 'restore from History to undo', { timeout: 120_000 });
 	await expect.poll(() => persistedSource(page)).not.toBe(before);
 
 	// The undo path: an automatic pre-edit checkpoint reached version history.
@@ -123,7 +123,7 @@ test('Chat: an instructed edit arrives as a diff and Apply lands it in the sourc
 	expect(await persistedSource(page)).not.toContain('ATLAS ROADMAP');
 
 	await apply.click();
-	await expect(toastText(page)).toContainText('Edit applied');
+	await expectNotice(page, 'Edit applied');
 	await expect.poll(() => persistedSource(page)).toContain('ATLAS ROADMAP');
 	// The card's one History entry: "Before AI edit · HH:MM · “ask” (n of m applied)".
 	await expect.poll(() => checkpointLabels(page)).toContainEqual(expect.stringMatching(/^Before AI edit · /));
@@ -146,7 +146,7 @@ test('Chat: a word change across the deck is one replace, staged for Apply', asy
 	await expect(page.getByText(/replaced "program/i).first()).toBeAttached();
 
 	await apply.click();
-	await expect(toastText(page)).toContainText(/Edit applied|Applied \d+ edits/);
+	await expectNotice(page, /Edit applied|Applied \d+ edits/);
 	await expect.poll(() => persistedSource(page)).not.toMatch(/\bprogram\b/i);
 	const after = await persistedSource(page);
 	expect(after).toContain('referral initiative');
@@ -162,7 +162,7 @@ test('Refine selection: Shorten rewrites the selected prose, undoably', async ({
 	await page.getByRole('button', { name: 'Refine selection' }).click();
 	await page.getByRole('menuitem', { name: 'Shorten' }).click();
 
-	await expect(toastText(page)).toContainText('Shorten applied', { timeout: 120_000 });
+	await expectNotice(page, 'Shorten applied', { timeout: 120_000 });
 
 	// The selection was actually rewritten out of the source…
 	await expect.poll(() => persistedSource(page)).not.toContain(WORDY);

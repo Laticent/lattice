@@ -1,5 +1,5 @@
 import JSZip from 'jszip';
-import { expect, gotoStudio, livePreview, setEditorContent, test } from './studio-fixture';
+import { expect, expectNotice, gotoStudio, livePreview, setEditorContent, test } from './studio-fixture';
 
 // ── A zip plugin that RETURNS values, in the real Studio (owner decisions 11 and 12; threat-model note
 //    2026-10-16 §6.1; HARD RULE #23: the approval strip and the disable alert driven on the real surface) ──
@@ -48,7 +48,7 @@ async function importZip(page: Parameters<typeof gotoStudio>[0], buffer: Buffer)
 		if (await input.waitFor({ state: 'attached', timeout: 6000 }).then(() => true, () => false)) break;
 	}
 	await input.setInputFiles({ name: `${PLUGIN}.zip`, mimeType: 'application/zip', buffer });
-	await expect(page.locator('[data-sonner-toast]').filter({ hasText: '1 plugin(s)' }).first()).toBeVisible();
+	await expectNotice(page, '1 plugin(s)');
 	await page.keyboard.press('Escape');
 }
 

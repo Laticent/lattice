@@ -43,6 +43,8 @@ import { SAVED_SLIDE_KEY, paintSavedSlide } from '../components/studio/saved-sli
 import { PREVIEW_CHROME, PREVIEW_RECT_KEY, STUDIO_SPLIT_BUCKET, STUDIO_SPLIT_COLLAPSE_KEY, STUDIO_SPLIT_KEY, STUDIO_SPLIT_PANEL_IDS } from '../components/studio/preview-rect';
 import { BOOT_POSTURE, LEGACY_ONBOARDED_POSTURE, POSTURE_ALIASES, POSTURES } from '../components/studio/studio-store';
 import { BUILTIN_PALETTES } from '../components/studio/palettes';
+import { BLANK_DECK_RE, PHONE_PANE_KEY, START_TOP_FALLBACK, START_TOP_KEY } from '../components/studio/boot-pane';
+import { EmptyDeckStartSkeleton } from '../components/studio/EmptyDeckStart';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
@@ -86,7 +88,7 @@ const options = {
 // Built by the SHARED builder (src/lib/studio-catalog.mjs), which also backs the
 // static `/studio/component-catalog.json` endpoint the island fetches. Only the NAME
 // list is inlined here — the editor's lint needs it from the first frame, and it is
-// ~1KB against the full payload's ~180KB (2026-08-17 loading audit §5, §9.3).
+// ~1KB against the full payload's ~400KB (2026-08-17 loading audit §5, §9.3).
 const components = buildStudioCatalog();
 const componentNames = components.map((c) => c.name);
 
@@ -413,6 +415,16 @@ const SHELL_BANDS_CSS = `#studio-ssr-shell .ssr-band{position:absolute;display:n
 :root:not([data-ssr-src]) .ssr-editpane [data-edit-seg=compose],[data-ssr-src] .ssr-editpane [data-edit-seg=source]{background:color-mix(in srgb,var(--text-heading) 12%,var(--bg))}[data-ssr-src] .ssr-editpane [data-edit-seg=source]{color:var(--text-heading)}
 [data-ssr-src] .ssr-body-compose,:root:not([data-ssr-src]) .ssr-body-source{display:none}
 :root[data-ssr-bp="mobile"] #studio-ssr-shell .ssr-editpane,:root[data-ssr-read] #studio-ssr-shell .ssr-editpane{display:none;}
+/* An EMPTY deck on a phone opens in Compose (boot-pane.ts; the seed sets data-ssr-pane): the bar lights the editor's cell,
+   the preview's bands go, and the start grid stands where the app will put it (data-ssr-start: a remembered place). */
+:root[data-ssr-pane=edit] #studio-ssr-shell :is(.ssr-stage,.ssr-panehdr,.ssr-paneftr){visibility:hidden}
+:root[data-ssr-pane=edit] .ssr-actionbar [aria-label=Preview]{background:none;color:var(--text-body)}:root[data-ssr-pane=edit] .ssr-actionbar [aria-label=Preview]>span[aria-hidden]{display:none}
+:root[data-ssr-pane=edit]:not([data-ssr-src]) .ssr-actionbar [aria-label^=Compose],:root[data-ssr-pane=edit][data-ssr-src] .ssr-actionbar [aria-label="Markdown source"]{background:color-mix(in srgb,var(--text-heading) 12%,var(--bg))}
+:root[data-ssr-pane=edit]:not([data-ssr-src]) .ssr-actionbar [aria-label^=Compose]::after{content:"";position:absolute;left:8px;right:8px;bottom:-1px;height:2px;border-radius:9px;background:var(--lx-compose)}
+#studio-ssr-shell .ssr-startgrid{left:0;right:0;top:var(--sh-start-y);bottom:0;align-items:center;padding:clamp(8px,4vh,48px) 16px 24px}
+/* A deck WITH slides the author left in the editor: the editor's own skeleton, full width, with no edit bar (a phone has none). */
+:root[data-ssr-bp=mobile][data-ssr-pane=edit]:not([data-ssr-blank],[data-ssr-read]) #studio-ssr-shell .ssr-editpane{display:flex;left:0;width:100%;border-right:0}:root[data-ssr-pane=edit] #studio-ssr-shell .ssr-editpane [data-slot=edit-bar]{display:none}
+:root:not([data-ssr-start]) #studio-ssr-shell .ssr-startgrid,:root:is([data-ssr-src],[data-ssr-read]) #studio-ssr-shell .ssr-startgrid{display:none}
 /* The preview pane's own sub-bar. Absent at Read, where the app renders the preview
    chromeless — so --sh-hdr is 0 and the band is dropped. */
 /* min-height, NOT height. The constant is a FLOOR the band starts from, not a pin: the
@@ -583,7 +595,7 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 		      so the two always agree, and an unknown pin falls back to the saved tier. Only a saved value fits here, not a full detector; this
 		      visit's tier is decided after the first slide (lib/device-tier.ts, started from studio-warm.ts), and a
 		      value that is not a known tier is ignored. engineering/decisions/2026-11-12-device-capability-tiers.md. */}
-		<script is:inline define:vars={{ STUDIO_BAKE, KNOWN_PALETTES: BUILTIN_PALETTES, SIZE_RATIO, DECK_RATIOS, DECK_TITLES, DECK_CAPTIONS, DEFAULT_RATIO, PREVIEW_CHROME, BOOT_POSTURE, LEGACY_ONBOARDED_POSTURE, POSTURES, POSTURE_ALIASES, PREVIEW_RECT_KEY, STUDIO_SPLIT_KEY, STUDIO_SPLIT_BUCKET, STUDIO_SPLIT_COLLAPSE_KEY, STUDIO_SPLIT_PANEL_IDS }}>
+		<script is:inline define:vars={{ STUDIO_BAKE, KNOWN_PALETTES: BUILTIN_PALETTES, SIZE_RATIO, DECK_RATIOS, DECK_TITLES, DECK_CAPTIONS, DEFAULT_RATIO, PREVIEW_CHROME, BOOT_POSTURE, LEGACY_ONBOARDED_POSTURE, POSTURES, POSTURE_ALIASES, BLANK_DECK_RE, START_TOP_KEY, START_TOP_FALLBACK, PHONE_PANE_KEY, PREVIEW_RECT_KEY, STUDIO_SPLIT_KEY, STUDIO_SPLIT_BUCKET, STUDIO_SPLIT_COLLAPSE_KEY, STUDIO_SPLIT_PANEL_IDS }}>
 			(function () {
 				var r = document.documentElement;
 				r.setAttribute('data-ssr-shell', 'on');
@@ -643,9 +655,13 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 					// size of the deck they boot into, never an assumed 16:9. Resolve it from the deck
 					// they last viewed the same way the app does (its `size:` front-matter → SIZE_RATIO,
 					// falling back to the engine's own 16:9 only when a deck names no size).
+					var bootBlank = false, bootPane = '';
 					try {
 						var act = JSON.parse(localStorage.getItem('lattice-studio-active') || 'null');
 						var did = act && act.deckId;
+						// `?new=1` (the home page's "Start a deck", the app icon's "New deck"): the app boots on a new, empty deck it
+						// makes before its first render (studio-store newDeckFromQuery), so the shell draws that deck, not the last one.
+						if (/[?&]new(?:[=&]|$)/.test(location.search)) { did = null; bootBlank = true; r.setAttribute('data-ssr-title', 'Untitled deck'); }
 						// TITLE SEED — the returning user's actual deck, not the default. Precedence
 						// matters: `derived` is the index MIRROR of the deck's RESOLVED title — its
 						// `title:` override when it sets one, else its heading — written
@@ -681,11 +697,15 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 								// back to real markdown first; inner guard degrades a corrupt value to the deck default.
 								var src = '';
 								try { var parsed = JSON.parse(edited); if (typeof parsed === 'string') src = parsed; } catch (e4) { src = ''; }
+								// An empty deck opens in Compose on a phone (boot-pane.ts): the geometry seed below draws that pane.
+								if (typeof parsed === 'string' && new RegExp(BLANK_DECK_RE).test(src)) bootBlank = true;
 								var fm = /^---\r?\n([\s\S]*?)\r?\n---/.exec(src);
 								var sm = null, sre = /^size[ \t]*:[ \t]*(.+?)[ \t]*$/gm, sx; // top-level, LAST repeat wins (mirrors sizeFromSource; #3050 D1)
 								while (fm && (sx = sre.exec(fm[1]))) sm = sx;
 								if (sm) sz = sm[1].replace(/^['"]|['"]$/g, '').trim();
 							}
+							// A reload of the same deck returns to the pane the author left (boot-pane.ts PHONE_PANE_KEY).
+							try { var pp = JSON.parse(localStorage.getItem(PHONE_PANE_KEY) || 'null'); if (pp && pp.deck === did && (pp.pane === 'edit' || pp.pane === 'preview')) bootPane = pp.pane; } catch (e11) {}
 							if (sz && Object.prototype.hasOwnProperty.call(SIZE_RATIO, sz)) rr = SIZE_RATIO[sz];
 							else if (DECK_RATIOS[did]) rr = DECK_RATIOS[did];
 						}
@@ -731,6 +751,17 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 						// "not mobile" put a 52px rail into the tablet Craft layout, which moved
 						// every band right of it 28px.
 						var bpMobile = vw2 <= 699;
+						if (bpMobile && !cinema && (bootPane || (bootBlank ? 'edit' : 'preview')) === 'edit') {
+							r.setAttribute('data-ssr-pane', 'edit');
+							r.toggleAttribute('data-ssr-blank', bootBlank);
+							// Where the app's start grid sat at this width (boot-pane.ts START_TOP_KEY); none, and the grid waits for the app.
+							try { var st = JSON.parse(localStorage.getItem(START_TOP_KEY) || 'null'); if (bootBlank) { r.style.setProperty('--sh-start-y', st && st.w === Math.round(vw2) && typeof st.y === 'number' && st.y >= 0 ? st.y + 'px' : 'calc(var(--sh-pane-t,54px) + ' + START_TOP_FALLBACK.mobile + 'px)'); r.setAttribute('data-ssr-start', ''); } else r.removeAttribute('data-ssr-start'); } catch (e10) {}
+						} else {
+							// This seed runs again on a resize: a window that is no longer a portrait phone shows the preview again.
+							r.removeAttribute('data-ssr-pane');
+							r.removeAttribute('data-ssr-blank');
+							r.removeAttribute('data-ssr-start');
+						}
 						var bpDesktop = vw2 >= 1100;
 						// Mirror the app's boot posture (studio-store derivePosture): an EXPLICITLY
 						// stored posture wins; otherwise everyone falls back to BOOT_POSTURE — the
@@ -1093,6 +1124,7 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 			{/* The shell's edit bar steps out of its controls as the app's does (useRowFit, EDIT_FIT in chrome-parts.tsx): the
 			    lowest step whose row fits its box, refitted on resize and when fonts land, so the two rows agree at every width. */}
 			<script is:inline>(function(){var b=document.querySelector("#studio-ssr-shell [data-slot=edit-bar]");if(!b)return;function f(){for(var l=0;l<6;l++){b.setAttribute("data-fit",l);if(b.scrollWidth<=b.clientWidth+1)return}}f();if(window.ResizeObserver)new ResizeObserver(f).observe(b);if(document.fonts)document.fonts.ready.then(f)})();</script>
+			<div class="ssr-band ssr-startgrid"><EmptyDeckStartSkeleton /></div>
 			<div class="ssr-band ssr-panehdr"><StudioPreviewBarSkeleton /></div>
 			<div class="ssr-band ssr-paneftr"><StudioPreviewFooterSkeleton caption={DECK_CAPTIONS[firstDeck.id] ?? ''} /></div>
 			<script is:inline>(function(){var r=document.documentElement;if(location.search||location.hash){r.setAttribute("data-ssr-caption-unknown","");return;}var v=r.getAttribute("data-ssr-caption");if(!v)return;var t=document.querySelectorAll(".ssr-deck-caption");for(var i=0;i<t.length;i++)t[i].textContent=v;})();</script>

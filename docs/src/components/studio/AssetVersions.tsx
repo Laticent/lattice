@@ -103,7 +103,7 @@ export function AssetVersionsDialog({
 			onRestored();
 			onOpenChange(false);
 		} catch (e) {
-			notify(String((e as Error)?.message || 'Could not restore that version.'));
+			notify(String((e as Error)?.message || 'Could not restore that version.'), { tone: 'error' });
 		} finally {
 			setBusy(null);
 		}

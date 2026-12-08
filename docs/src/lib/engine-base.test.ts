@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { ENGINE_ENTRY, engineBase, engineBaseFor, recordEngineUrl, resetEngineBase } from './engine-base';
 import { hljsBaseFor } from './ensure-hljs-language';
-import { katexProviderUrlFor } from './ensure-katex';
+import { pluginLibraryUrl } from './ensure-plugin-libraries';
 
 afterEach(() => {
 	resetEngineBase();
@@ -23,8 +23,8 @@ describe('engineBaseFor', () => {
 		expect(engineBaseFor('/playground/v/abc/esm/engine.js.map')).toBeNull();
 	});
 
-	it('is what the KaTeX and grammar loaders derive from', () => {
-		expect(katexProviderUrlFor(`/pg/v/1/${ENGINE_ENTRY}`)).toBe('/pg/v/1/lattice-katex.js');
+	it('is what the plugin-library and grammar loaders derive from', () => {
+		expect(pluginLibraryUrl('katex', engineBaseFor(`/pg/v/1/${ENGINE_ENTRY}`))).toBe('/pg/v/1/lattice-katex.js');
 		expect(hljsBaseFor(`/pg/v/1/${ENGINE_ENTRY}`)).toBe('/pg/v/1/hljs/');
 	});
 });

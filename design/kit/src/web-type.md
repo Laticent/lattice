@@ -30,7 +30,9 @@ The web adapter for `design-type`. The roles and ratios come from there. Here th
     role then zooms exactly, and titles no longer compress on phones.
   Never let a breakpoint or a container query shrink type either: under zoom it fires too.
 - **Nothing reads below `0.75rem` (12px).**
-- **Measure in `ch`.** `max-inline-size: var(--measure)` with `--measure: 65ch`.
+- **Measure in `ch`, and apply it.** `--measure: 65ch` caps nothing until a rule reads it: give every
+  block of reading text (`p`, `li`, `.prose`) `max-inline-size: var(--measure)`, even when the task
+  names only `body` and headings.
 - **Line height is unitless**: about 1.5 for body, 1.1–1.25 for display roles.
 - **Load fonts without a jump.** `font-display: swap` with a metric-matched fallback
   (`size-adjust`, `ascent-override`), or hold the reveal until `document.fonts.ready` (`review-jank`).
@@ -50,7 +52,7 @@ meta and h6 sit at 0.75rem, above their ratios of 0.64–0.70. These are in this
 ```css
 body { font-size: var(--fs-body); line-height: 1.5; }
 h1 { font-size: var(--fs-h1); line-height: 1.1; }
-.prose { max-inline-size: var(--measure); }
+p, li, .prose { max-inline-size: var(--measure); }
 ```
 
 Sources: `lib/typography/scale.js`, `design/type-concepts.md`, `engineering/typography.md`.

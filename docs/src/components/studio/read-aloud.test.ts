@@ -642,7 +642,7 @@ describe('useReadAloud — audio-clock sync', () => {
 		// Where the next clip starts (this clip's end plus the estimate's own gap), 50 ms in: its voice
 		// is still 250 ms away. SYNC_LEAD_MS is backed out so the hook's clock lands exactly there.
 		const t = result.current.track.cues;
-		const gap = (t[1]?.startMs ?? 0) - (t[0]?.endMs ?? 0);
+		const gap = (t[1]?.start ?? 0) - (t[0]?.end ?? 0);
 		stageCtl.clockMs = 9000 + 2200 + gap + 50 - SYNC_LEAD_MS;
 		await act(async () => {
 			await vi.advanceTimersByTimeAsync(100);
@@ -687,7 +687,7 @@ describe('useReadAloud — audio-clock sync', () => {
 		// fitted k never reaches buildTrack in this slice (the guard the apply-slice must keep).
 		const played = result.current.track.cues[0];
 		const base = baseline.cues[0];
-		expect(played.endMs - played.startMs).toBe(base.endMs - base.startMs);
+		expect(played.end - played.start).toBe(base.end - base.start);
 	});
 });
 
@@ -929,7 +929,7 @@ describe('guideLeadFor — the lead from measured paint delays', () => {
 });
 
 describe('guideCueFor — the sentence the Guide is on', () => {
-	const cues = [{ startMs: 0 }, { startMs: 1000 }, { startMs: 2000 }];
+	const cues = [{ start: 0 }, { start: 1000 }, { start: 2000 }];
 	it('is the reader\'s cue, or the next once its start is within the lead', () => {
 		expect(guideCueFor(0, -1, cues, 500, 120)).toBe(0);
 		expect(guideCueFor(0, 0, cues, 890, 120)).toBe(1);
@@ -937,7 +937,7 @@ describe('guideCueFor — the sentence the Guide is on', () => {
 	});
 	it('does not step back when a late onset moves the next cue\'s start later', () => {
 		// The Guide went to cue 1 on its estimate; the real onset landed later, and cue 1 now starts at 1200.
-		const late = [{ startMs: 0 }, { startMs: 1200 }, { startMs: 2200 }];
+		const late = [{ start: 0 }, { start: 1200 }, { start: 2200 }];
 		expect(guideCueFor(0, 1, late, 900, 120)).toBe(1);
 	});
 	it('follows the reader back on a real seek', () => {

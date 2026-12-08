@@ -3,7 +3,7 @@ import http from 'node:http';
 import JSZip from 'jszip';
 import { WORKER_NETWORK } from '../../lib/core/code-shape.mjs';
 import { witnessLanded } from './net-witness';
-import { expect, gotoStudio, livePreview, setEditorContent, test } from './studio-fixture';
+import { expect, expectNotice, gotoStudio, livePreview, setEditorContent, test } from './studio-fixture';
 
 // ── A code package runs in the Studio only after consent, and reaches nothing (contract note §9) ──
 //
@@ -114,7 +114,7 @@ test(`a code package runs in the Studio only after consent, sandboxed, and reach
 			await gotoStudio(page);
 			await openLibrary(page);
 			await page.locator('[data-testid="library-import-input"]').setInputFiles({ name: 'tally.zip', mimeType: 'application/zip', buffer: await tallyZip(tallyCode(origin, udpPort)) });
-			await expect(page.locator('[data-sonner-toast]').first()).toContainText('1 component(s)');
+			await expectNotice(page, '1 component(s)');
 			await page.keyboard.press('Escape');
 
 			const deck = '<!-- @meta{class=tally} -->\n\n## Three wins\n\n- 3\n\n<!-- the author note -->\n';
@@ -206,7 +206,7 @@ test(`a code package runs in the Studio only after consent, sandboxed, and reach
 // ── A package holding a dynamic import() is refused at the Library import ──
 // `import()` is syntax, so the worker's wall cannot remove it; the gate parses the code and refuses
 // the package (lib/core/code-syntax.mjs, contract note §10). Driven through the real Library
-// import, on all three engines: the toast names the package and why, nothing is saved, the deck that
+// import, on all three engines: the notice names the package and why, nothing is saved, the deck that
 // claims it renders as the engine drew it with no code-package notice, no sandbox frame ever opens,
 // and the address inside the import() is never asked for.
 for (const tag of [' @gecko', ' @webkit-tablet']) {
@@ -231,10 +231,9 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 			await gotoStudio(page);
 			await openLibrary(page);
 			await page.locator('[data-testid="library-import-input"]').setInputFiles({ name: 'tally.zip', mimeType: 'application/zip', buffer: await tallyZip(code) });
-			const toast = page.locator('[data-sonner-toast]').first();
-			await expect(toast).toContainText('Nothing could be imported from that file.');
-			await expect(toast).toContainText('tally');
-			await expect(toast).toContainText(/holds a dynamic `import\(\)` at 2:3/);
+			const refused = await expectNotice(page, 'Nothing could be imported from that file.');
+			expect(refused.description).toContain('tally');
+			expect(refused.description).toMatch(/holds a dynamic `import\(\)` at 2:3/);
 			await page.keyboard.press('Escape');
 
 			await setEditorContent(page, '<!-- @meta{class=tally} -->\n\n## Three wins\n\n- 3\n');
@@ -289,7 +288,7 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 			zip.file('dateline/dateline.gallery.md', '<!-- @meta{class=dateline} -->\n\n## Plan\n\n- 2026-01-10 Kickoff\n');
 			zip.file('dateline/dateline.transform.js', datelineCode(origin));
 			await page.locator('[data-testid="library-import-input"]').setInputFiles({ name: 'dateline.zip', mimeType: 'application/zip', buffer: await zip.generateAsync({ type: 'nodebuffer' }) });
-			await expect(page.locator('[data-sonner-toast]').first()).toContainText('1 component(s)');
+			await expectNotice(page, '1 component(s)');
 			await page.keyboard.press('Escape');
 			await setEditorContent(page, '<!-- @meta{class=dateline} -->\n\n## Launch plan\n\n- 2026-01-10 **Kickoff**\n- 2026-03-02 Beta & pilot\n- 2026-06-30 [General availability](https://example.test)\n');
 			const notice = page.locator('[data-slot="code-packages"]');

@@ -1,6 +1,6 @@
 // The Studio MOTION catalogs — DISPLAY metadata for the Style and Speed axes of chart motion (the
 // Play axis is a simple on/off, no catalog). Motion is a PREVIEW-ONLY enhancement resolved in the
-// Anima host (docs/src/playground/anima-host-sel.ts — `MOTION_STYLES` / `MOTION_SPEEDS`), never baked
+// Anima host (docs/src/lib/anima/motion.ts — `MOTION_STYLES` / `MOTION_SPEEDS`), never baked
 // into the export. This file adds only the human layer the pickers need (label, blurb, swatch); the
 // value sets must stay in step with the host's `MOTION_STYLES` / `MOTION_SPEEDS` (motion-catalog.test.ts).
 

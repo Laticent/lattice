@@ -1,5 +1,5 @@
 import { schedulerDrained } from './barriers';
-import { expect, gotoStudio, recordToasts, setEditorContent, slideCount, test } from './studio-fixture';
+import { expect, expectNotice, gotoStudio, notices, noticeTexts, setEditorContent, slideCount, test } from './studio-fixture';
 
 // ── THE STAGE — the window the ROOM looks at ─────────────────────────────────
 //
@@ -458,18 +458,10 @@ test('a Stage the presenter closes by hand reverts the console — and says noth
 	// AND NOT A WORD. The presenter closed that window; announcing it back to them is the
 	// notice people learn to dismiss unread, which costs the one case it exists for.
 	//
-	// ACCUMULATED, NOT SAMPLED — and the first draft of this cell got it wrong in the way this
-	// whole branch keeps getting things wrong. It waited 3000ms and then read
-	// `toHaveCount(0)`. But `notify` is `toast(msg, { duration: 2600 })` and sonner unmounts
-	// the node 200ms after that, so a toast raised by the close is GONE FROM THE DOM by ~2800ms
-	// and a read at ~3100ms sees an empty toaster whether or not the defect is present. The
-	// assertion could not see the thing it forbids; worse, the mutation that appeared to kill
-	// this cell was really killing the positive control below. Reading a state that expires is
-	// the same mistake as reading an OUTCOME where the guard controls the CALL (§12).
-	//
-	// So watch from BEFORE the close and keep what was seen: a toast that appears and
-	// auto-dismisses still leaves its text in the log.
-	const seen = await recordToasts(page);
+	// Read the notice log from BEFORE the close: everything raised since then, whether or not
+	// it is still open.
+	const before = (await notices(page)).length;
+	const seen = async () => (await noticeTexts(page)).slice(before);
 
 	// The `{stage:'closed'}` unload beat, on the real window. Polling `win.closed` would report
 	// this up to a poll late — mid-sentence, on the one control a presenter is looking at to
@@ -489,7 +481,7 @@ test('a Stage the presenter closes by hand reverts the console — and says noth
 	expect(await seen(), 'a Stage the presenter closed by hand must not announce itself').toEqual([]);
 
 	// THE POSITIVE CONTROL, in this same cell and on this same surface. Without it "nothing was
-	// ever raised" is satisfied by a Studio whose toaster never renders at all. So put the Stage
+	// ever raised" is satisfied by a Studio that never raises a notice at all. So put the Stage
 	// back, take it away in a way NOBODY asked for, and watch the same log fill.
 	const secondPopup = context.waitForEvent('page');
 	await launcher.click();
@@ -497,7 +489,7 @@ test('a Stage the presenter closes by hand reverts the console — and says noth
 	await expect(stage2.locator('#latt-film .lattice')).not.toBeEmpty();
 	await stage2.goto('/');
 	await expect
-		.poll(seen, { timeout: 10_000, message: 'the toaster never raised anything for a loss nobody asked for' })
+		.poll(seen, { timeout: 10_000, message: 'nothing was raised for a loss nobody asked for' })
 		.toEqual([expect.stringMatching(/showing the room something else/i)]);
 });
 
@@ -604,7 +596,7 @@ test('a Stage that is NAVIGATED away is noticed, and does not take the Studio wi
 	// about this is visible only if the presenter happens to be looking at the console —
 	// meanwhile the projector is showing the room a page that is not the deck, and the
 	// wording is what tells them to go and look at it rather than assume a blank screen.
-	await expect(page.locator('[data-sonner-toast]')).toContainText(/showing the room something else/i, { timeout: 10_000 });
+	await expectNotice(page, /showing the room something else/i, { timeout: 10_000 });
 	// And the Studio is still standing — this is the crash the render-time deref caused.
 	await expect(dialog).toBeVisible();
 	await page.keyboard.press('ArrowRight'); // force a re-render, which is what used to kill it

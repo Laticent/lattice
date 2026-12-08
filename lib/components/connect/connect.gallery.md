@@ -1,4 +1,4 @@
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # connect
 
@@ -9,7 +9,7 @@ Connect — cards the room can scan: join the network, save the speaker.
 
 ---
 
-<!-- @meta{layout=contact, footer=contact · connect survey} -->
+<!-- @meta{contact, footer=contact · connect survey} -->
 
 - Ada Slide `name`
 - One scan saves the speaker `title`
@@ -20,7 +20,7 @@ Connect — cards the room can scan: join the network, save the speaker.
 
 ---
 
-<!-- @meta{layout=gift-card, footer=gift-card · connect survey} -->
+<!-- @meta{gift-card, footer=gift-card · connect survey} -->
 
 `connect · gift-card`
 
@@ -32,7 +32,7 @@ Connect — cards the room can scan: join the network, save the speaker.
 
 ---
 
-<!-- @meta{layout=wifi, footer=wifi · connect survey} -->
+<!-- @meta{wifi, footer=wifi · connect survey} -->
 
 `connect · wifi`
 

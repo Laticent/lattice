@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import * as React from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CODE_APPROVALS_KEY } from '@/lib/code-packages/entry';
+import { waitForNotice } from '@/test/notices';
 import { loadFoundry, loadStudioPanels, waitForPanels } from '@/test/panels';
 import { findPopup, findRegion, findSection, REGION } from '@/test/regions';
 import StudioShell, { approvalsMayHaveChanged } from './StudioShell';
@@ -580,7 +581,7 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 		// Markdown → the real source handoff, confirmed with a success toast.
 		await user.click(sheet.getByText('Markdown'));
 		expect(shareSpies.shareMarkdown).toHaveBeenCalled();
-		expect(await screen.findByText(/Markdown ready/)).toBeInTheDocument();
+		await waitForNotice(/Markdown ready/);
 		// PDF now opens the pre-export Options step first; Download runs the exporter.
 		await user.click(sheet.getByText('PDF'));
 		await user.click(sheet.getByRole('button', { name: /download pdf/i }));
@@ -682,7 +683,7 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 		expect(sw).toBeChecked();
 		await user.click(sw);
 		expect(sw).not.toBeChecked();
-		expect(await screen.findByText(/Inline validation off/)).toBeInTheDocument();
+		await waitForNotice(/Inline validation off/);
 	});
 
 	it('the deck panel opens on Basic: six essentials, a way to the rest, and a search that spans both', async () => {
@@ -729,7 +730,7 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 		await waitFor(() => expect(screen.getByRole('switch', { name: 'Pagination' })).toHaveAttribute('aria-checked', was ?? ''));
 		expect(screen.getByRole('button', { name: 'Reset deck settings' })).toHaveAttribute('aria-disabled', 'true');
 		// One Undo step, with the toast that offers it.
-		expect(await screen.findByText(/Reset deck settings/)).toBeInTheDocument();
+		await waitForNotice(/Reset deck settings/);
 	});
 
 	// The reset's visit belongs to ONE deck (found by the checker on #3222): switching decks with the pane open

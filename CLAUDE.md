@@ -48,7 +48,8 @@ floor. 3. **Cheapest path that meets the bar**; batch questions, never re-ask a 
 4. **Rebase on a conflict, never on drift** (#16). 5. **Run the gates yourself** before declaring done.
 6. **Docs + changeset in the same change** (#10). 7. **Open the PR, drive it green, then ASK to
 merge through the command center**: I merge a PR by typing `merge #N` (or picking it in the one merge
-question), or a whole question's PRs with `merge all` / `ship them` / `all`, narrowed by `very high` or `high`; below VERY HIGH it asks once, merge or raise; agent events never approve (`workflow/merging.md`
+question), or a whole question's PRs with `merge all` / `ship them` / `all`, narrowed by `very high` or `high`;
+`afk` merges every VERY HIGH card graded on its current head until `back`; `revert #N` undoes one; below VERY HIGH it asks once, merge or raise; agent events never approve (`workflow/merging.md`
 §Merging); authorization covers the head at the time I said it, squash by default. Three bot PR classes auto-merge (backlog
 mirror, release, nightly bless); Dependabot PRs merge on my word like any other; none licenses auto-merging your work.
 
@@ -123,6 +124,7 @@ binds. Read the section before working near the rule: `grep -n '^### #' engineer
 - **#33 — A red or flaky test is fixed at its root by its owner: the session whose change made it red, otherwise the 🧪 flake desk.** Never retried, re-run, waited out, deleted or filed as a follow-up; a fix goes on its own branch from `main`; switching a test off needs the three-part `// disabled:` note. Not yours: send the 🧱 line.
 - **#34 — A test proves it can fail, and that it holds under load, before it lands.** Failing arm, repeat green, green under load; `retries: 0`.
 - **#35 — Checkpoint and sign.** Edit the living handoff comment at every checkpoint; sign from `LATTICE_ACTOR`.
+- **#36 — Engine CSS is optimized and correct.** 0 css-gate diffs; `!important` only with proof it is the sole option; A/B for speed. *(partly gated)*
 
 ---
 

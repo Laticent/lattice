@@ -1,5 +1,5 @@
 import { ganttZip } from './plugin-fence-fixture';
-import { expect, gotoStudio, livePreview, setEditorContent, test } from './studio-fixture';
+import { expect, expectNotice, gotoStudio, livePreview, setEditorContent, test } from './studio-fixture';
 
 // ── An approved plugin's fence paints inside its own block in the Studio, and cannot reach the top layer
 //    (followup 2687-p7; HARD RULE #23: the real Studio preview, not the CLI render) ──
@@ -32,7 +32,7 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 		const docked = page.getByRole('button', { name: 'Open Library' });
 		await ((await docked.count()) ? docked : page.getByRole('button', { name: 'Library', exact: true })).click();
 		await page.locator('[data-testid="library-import-input"]').setInputFiles({ name: 'gantt-plugin.zip', mimeType: 'application/zip', buffer: await ganttZip(COVER_RENDERER) });
-		await expect(page.locator('[data-sonner-toast]').first()).toContainText('1 plugin(s)');
+		await expectNotice(page, '1 plugin(s)');
 		await page.keyboard.press('Escape');
 
 		const preview = livePreview(page);

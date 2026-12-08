@@ -35,8 +35,6 @@ S-shaped, with asymptotes at 0 and 1.
   sets them from the box the layout gives the plot.
 - The first three traces take the palette's accent, then two categorical inks; more traces fall
   back to muted, so they read as context.
-- `latticeplot` is a **deprecated** name for the same fence. It still draws, and the render
-  reports `function-plot/deprecated-alias`; rename the fence.
 
 ## Where it draws
 

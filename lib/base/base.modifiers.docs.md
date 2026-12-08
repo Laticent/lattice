@@ -247,7 +247,7 @@ The tag on a card: color, size, placement, alignment.
 
 Acts on: the slide.
 
-- one of `card-tag-color` · `card-tag-neutral` · `card-tag-bare`
+- one of `card-tag-color` · `card-tag-accent` · `card-tag-neutral` · `card-tag-bare`
 - one of `card-tag-small` · `card-tag-regular` · `card-tag-large`
 - one of `card-tag-corner` · `card-tag-foot` · `card-tag-notch` · `card-tag-band` · `card-tag-inline`
 - one of `card-tag-start` · `card-tag-center` · `card-tag-end`
@@ -427,7 +427,7 @@ The switches no other group holds: the pane spine, the finish, its backdrop, and
 
 Acts on: the slide.
 
-- `no-spine` · `with-spine` · `no-finish` · `with-finish` · `no-backdrop` · `with-backdrop` · `with-treatment`
+- `no-spine` · `with-spine` · `no-finish` · `with-finish` · `with-treatment`
 
 ### Social — `social`
 
@@ -450,11 +450,11 @@ Acts on: chart-marks.
 
 ### Aliases — `aliases`
 
-Component-scoped words lint accepts on any slide: the components that own them list them as variants. `banner-tag` is the old name of `card-tag-band`.
+Component-scoped words lint accepts on any slide: the components that own them list them as variants.
 
 Acts on: the slide. Not offered.
 
-- `mirror` · `left` · `numbered` · `overflow` · `briefing` · `horizontal` · `banner-tag`
+- `mirror` · `left` · `numbered` · `overflow` · `briefing` · `horizontal`
 
 ## Registers
 

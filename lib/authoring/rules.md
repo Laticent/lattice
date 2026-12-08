@@ -31,8 +31,8 @@ its did-you-mean in the message only. A bare-title or otherwise ambiguous findin
 | `conflicting-variants` | warning | — | Two tokens on one slide from an axis that takes one value at a time (two variants, two finishes); only one wins. |
 | `block-unsupported` | warning | — | An editorial modifier (`insight-*`, `no-note`) on a layout that has nothing for it to act on, or an authored `> …` on a layout that takes no closing beat (the anchors: title, closing, divider, topic). |
 | `quote-note` | warning | — | On a `quote`, the second paragraph after the quotation reads as a role line (no sentence-ending mark): it renders as the slide's below-note, not as part of the attribution. |
-| `list-modifier-inert` | warning | — | On a list slide, a counter word that does nothing: `lettered`/`roman`/`bullet` without `principles`, or `numbered`: the `1.` marker numbers the rows in every register, so a `-` list is told to switch to `1.`. |
-| `list-depth-unsupported` | warning | — | A list shape the slide's layout was not designed for: a list nested deeper than the levels its manifest's list slots declare (a sublist under an `agenda` section), or a second top-level list after a line of prose with no heading between them (an aside). `content` and `list` are prose layouts and take any list; a list in a blockquote or raw HTML is skipped. Fix: fold it into the line above, or give it its own `content` slide. |
+| `list-modifier-inert` | warning | — | On a list slide, `numbered`, which numbers nothing: only `principles` counts, whatever the marker, so the fix is `list principles`. `lettered`/`roman`/`bullet` without `principles` is `variant-inert`'s (list.manifest.json `variantKinds`). |
+| `list-depth-unsupported` | warning | — | A list shape the slide's layout was not designed for: a list nested deeper than the levels its manifest's list slots declare (a sublist under an `agenda` section), or a second top-level list after a line of prose with no heading between them (an aside). `content` is a prose layout and takes any list, and `list` reads two levels (an item and its gloss); a list in a blockquote or raw HTML is skipped. Fix: fold it into the line above, or give it its own `content` slide. |
 | `card-style-inline-title` | error | ✓ | `- **Title.** body` (or ordered `1. **Title.** body`) on a card-style or ledger layout (agenda, kpi, list-steps, …) — the body inherits the parent `li` bold. Fix: nested `- Title` / `  - body`, keeping the author's marker. |
 | `bold-lead` | error / warning | ✓ | A `**bold**` lead on a layout whose item lead is its title, label, term or value (a card, ledger or slot layout, `inventory`, `glossary`, `math matrix`), or a `math theorem` card labeled `> **Theorem.**`. Bold is emphasis, never structure. An error where the render moved: a delimited `- **Title.** body` (the bold run ends in `.` `:` `?` `!` or the rest opens with a separator) now renders as one title, and on a tag or value layout (`decision`, `compare-prose`, `split-compare`, `kpi`, `stats`) `- **A** rest` now tags or values the whole line. A warning where it renders the same: a wholly bold lead, or a bold title followed only by pills or chips. Fix: `- Title` with the rest nested as the first body line, or `> ### Theorem.` for a theorem card. Not reported: a bold word that opens a phrase (`- **Faster** onboarding`), a bold run over a nested body on other layouts, `***bold italic***`, and anything in a code fence or an HTML comment. |
 | `list-steps-inline-body` | warning | ✓ | A `list-steps` step with its title and body on one step line (`1.` or `-`), joined by a dash — the whole line renders as the bold title. Autofixes to `1. Title` / `   - Body` (or `- Title` / `  - Body`, keeping the marker). |
@@ -53,6 +53,8 @@ its did-you-mean in the message only. A bare-title or otherwise ambiguous findin
 | `split-compare-option-count` | warning | — | `split-compare` without exactly two top-level options — the layout assumes a two-up and highlights the 2nd as preferred. |
 | `number-slot-bodyless-item` | warning | — | A `kpi`/`stats` number item with no nested label — the number won't render in display type. |
 | `big-number-hero-heading` | warning | — | A `big-number` slide whose number is written as a heading, so the required number slot (the first list item) is empty. |
+| `kpi-fourth-metric-pills` | warning | — | A four-metric briefing `kpi` (bare or `attention`) at the wide size whose row 2, 3 or 4 puts more than one pill on a line: beside the hero each row holds one pill on a line, so more wrap and the rows can run off the slide. |
+| `kpi-pill-status-row` | warning | — | A `kpi` status pill whose words contradict the color its row paints (`{At risk}` on a green row): kpi colors the first pill on each row by position, never by its words. |
 | `claim-bleed-unsafe` | warning | — | A bleeding claim (a per-slide `claim-*` or the deck-wide `claim:`) on a component that excludes it (a prose-dense or table layout), whose content is cropped at the true edge. |
 | `qr-empty-payload` | error | — | A `qr` payload bullet with no value. |
 | `qr-missing-payload` | error | — | A `qr` slide with no scannable payload bullet. |
@@ -72,6 +74,7 @@ its did-you-mean in the message only. A bare-title or otherwise ambiguous findin
 | `unknown-map-region` | warning | — | A `map` list item whose lead name the basemap can't resolve. Carries a did-you-mean against the basemap vocabulary. |
 | `map-highlight-implied` | info | — | A `map highlight` slide whose values are labels (or absent), so the data already fills it by category and the class says nothing. |
 | `trail-budget` | warning | — | A word in an `authority-chain trail` column too long for the column, which squeezes the others. |
+| `axis-budget` | warning | — | A `compare-prose axis` slide past its slots: a paragraph under the two cards (the variant has none: fold it into the lede or a card), a lede over 24 words, a card title over 4 or a card body over 24. On a 16:9 deck at `hall` a body holds 18 words under a lede of 16 or fewer and 12 under a longer one, measured on the render; past that the lower card runs off the foot of the slide, and a stacked `axis vertical` pair does not fit there at any length. |
 | `tag-budget` | warning | — | On `decision` and `compare-prose` (not `axis`), a card tag long enough to wrap, or a band label long enough to run past two lines, which grows every tag on the slide and pushes the cards down. |
 | `empty-section` | warning | — | A divider straight after another divider, so the section before it holds no slide, its mark on the section rail never lights, and the first rail a reader sees can say `2 / 4`. |
 | `label-set-above-body` | warning | — | A label list naming key entries, placed above the chart: there it names the axes instead of relabeling the key, or shows as text if it has more items than the chart has axes. |
@@ -171,7 +174,7 @@ its did-you-mean in the message only. A bare-title or otherwise ambiguous findin
 | `unknown-delivery` | warning | ✓ | A `delivery:` value the key does not take; the deck uses `restrained`. |
 | `unknown-pace` | warning | ✓ | A `pace:` value the key does not take; playback uses each viewer's own setting. |
 | `unknown-debug-facet` | warning | — | A word in a front-matter `debug:` value or a record's `debug` field that is not `off`, `on-hover`, `on-always` or `verbose`; the overlay falls back to on-hover. |
-| `deck-wide-component` | warning | — | A component named in the deck-wide `class:` register (every slide would become it), or a class `color-mode:` overrides. Ignored. |
+| `deck-wide-component` | warning | — | A component named in the deck-wide `class:` register (every slide would become it). Ignored. |
 | `bad-render-target-value` | warning | — | A render-target setting that is neither on nor off; the export treats it as off. |
 | `nested-render-target-key` | warning | — | An indented render-target key that the export still reads as the deck setting. |
 | `unknown-logo` | warning | ✓ | A `logo:` line reads its axis words at its two ends and the file between them. The rule flags a short last file part with no extension, which is usually a misspelled word a reader reads into the file name; a capitalized word at an end, which is usually part of a file name (`Brand Mark.svg`); or two words on one axis. A `data:` URI is never flagged. The fix offers the nearest word when one is close. |
@@ -182,7 +185,7 @@ its did-you-mean in the message only. A bare-title or otherwise ambiguous findin
 
 | Rule ID | Severity | Autofix | What it catches |
 |---|---|---|---|
-| `note-malformed` | error / warning | — | A comment that almost is a note (LFM 1.0 §2.4): `@Say{…}` (the names are lowercase), braces that never close, or text after the closing brace, each an error; an `@word{…}` whose word is not one of the four notes, a warning. |
+| `note-malformed` | error / warning | ✓ | A comment that almost is an aside (LFM 1.0 §2.4): `@Say{…}` (the names are lowercase), braces that never close, or text after the closing brace, each an error; an `@word{…}` whose word is not one of the four asides, a warning. Only the case slip has a fix: it lowercases the name. |
 | `terms-entry-ignored` | warning | — | A `terms:` line the reader skips, so the term is never spoken as written: an unknown field (`pronunciation:`, `say:`; the fields are `pronounce`, `expansion` and `definition`), a list item (`- Yearn: yurn`), an entry with no value, or a line indented under no term. The message names the field that was probably meant. |
 | `greeting-hardcoded-period` | warning | — | A greeting that names a time of day; `{greeting}` adapts to the listener's clock. |
 | `greeting-not-english` | warning | — | `{greeting}` (always English) in a deck whose `lang:` is not English. |
@@ -325,7 +328,7 @@ literal text and is never reported.
 ## Retired rule IDs
 
 No rule emits these, and no new rule takes them (`spec/diagnostics.md` §3: an ID never changes meaning):
-`ledger-inline-title`, `lexicon-single-letter-key`.
+`ledger-inline-title`, `lexicon-single-letter-key`, `tag-alias` (`banner-tag` is now an `unknown-class` rename).
 
 ## Pre-1.0 migration rules — to be removed
 
@@ -342,13 +345,12 @@ checks that.
 |---|---|---|---|
 | `agenda-retired-style` | warning | ✓ | An `agenda` slide naming the retired `rail` or `cards` style; it renders as the default contents style. The fix rewrites `rail` to `circles` and removes `cards`. |
 | `collage-bg` | warning | — | A `collage` that writes a photo as Marp's retired `![bg](…)`, which draws an ordinary picture; a collage lists inline photos one per bullet. |
-| `tag-alias` | info | — | `banner-tag`, the old name for `card-tag-band`. |
 
 ### Inline notation
 
 | Rule ID | Severity | Autofix | What it catches |
 |---|---|---|---|
-| `callout-spelling` | info | — | A `@legend{…}` span that pins a mark: a callout written the way it was before callouts had a plugin of their own. It still draws; `@callout{…}` is the spelling now. |
+| `callout-spelling` | error | ✓ | A `@legend{…}` span that pins a mark (a `for=` target or the `anchored` word): a callout written the way it was before callouts had a plugin of their own. A legend is a key, so it draws as one. The fix writes `@callout{…}` when there is no `anchored` word to delete. |
 | `bare-row-pill` | warning | — | A bare code span where a component used to draw a pill from one (cards, kpi, actors, a register, a roadmap header and the others): it is plain inline code now, and the pills plugin's `{…}` draws the pill. |
 | `image-marp-keyword` | warning | ✓ | A Marp alt-text keyword line (`![bg left](x)`, `![bg](x)`): retired (media note §8 decision 2). The fix writes Markdown's picture, `![title](x)` (the record's shortcut, which the slide places), and moves the placement to the slide: `left` becomes `mirror` on an `image` slide, and on any other slide the slide gains `bleed`. Keywords that were never drawn (a share, the filters) are named and dropped. |
 
@@ -356,6 +358,7 @@ checks that.
 
 | Rule ID | Severity | Autofix | What it catches |
 |---|---|---|---|
+| `deck-class-color-mode` | error | ✓ | A color word (`dark`, `light`, `print`, …) in the deck-wide `class:`, the pre-1.0 way to set the deck's color; the engine ignores it. The fix writes `color-mode:` and removes the word, or only removes it when the deck already sets `color-mode:`. |
 | `key-renamed` | error | ✓ | A deck key renamed with no alias, one row per rename in `KEY_RENAMES` (lib/authoring/lint-core.js): `paginate:` → `pagination:`, `fonts:` → `font-embedding:`, `guards:` → `fit:` (`strict` becomes `trim`; any other value, the default, drops the line), `cover:` → `cover-layout:`, and `logo-finish:`, whose words fold into `logo:` after the file (when `logo:` is set, the fix first adds the words its axes lack, then deletes the old line). The engine reads only the new key. The fix renames the key and keeps the value; when the deck also sets the new key and it decides, it deletes the old line; when the new key is there but decides nothing (empty, a comment, or for `font-embedding:` no tier), there is no fix, because either edit would lose the words. |
 | `image-card-renamed` | error / warning / info | ✓ | An image card's old per-slide class. `card-*` (`card-soft`, `card-o65`, `card-sm`, `card-regular`, `card-float`) and `ink-light` / `ink-dark` are an error on any slide; `band` is an error on any `image` slide, and `at-*` is one on an `image` slide with no `tint-corner` or `tint-edge` (the slide's own or the deck's `class:`). Each names its `image-card-<word>` class, and the fix rewrites it. Beside a tint, `at-*` still places the tint but no longer moves the card: a warning on a `full-bleed` or `statement` slide, info on one that names no composition, whose fix adds the card's word next to it (`at-tr image-card-top-right`); with two `at-*` words the finding carries no fix, because the stylesheet, not the author, picked the card's corner. `compact` on an `image` slide without `image-card-compact` still tightens the slide's spacing but no longer the card: a warning on a slide that names `full-bleed` or `statement`, info on one that names no composition (the engine picks it from the photo, which lint cannot see), and nothing on `clean`, `split` or `gallery`, which have no card. The fix adds `image-card-compact` so the slide renders as before. |
 | `marks-split` | error | ✓ | The old `marks:` key, which split into `chart-finish:` (finish and tone's source) and `color-intensity:` (muted, vivid); the engine reads neither from it. The fix writes the new lines in its place, leaving out an intensity the deck already sets with `color-intensity:`. A deck that also sets the old `chart-finish:` rendered `marks:` before the split, so the fix first deletes that line and then splits `marks:`. A `marks:` written as a YAML block list has no fix. Also an intensity word under `chart-finish:` (the spelling before #2887), which sets nothing; the fix moves it to `color-intensity:`, or drops it when that key already decides. An old `marks-*` or `chart-finish-muted` / `-vivid` slide class is an `unknown-class` error whose fix writes the new class. |
@@ -367,17 +370,17 @@ checks that.
 | `retired-token` | error | ✓ | A token THEME 1.0 renamed (crosswalk `PAIRS_1_0`, the print band included), declared or read in a deck's CSS (the front matter's `style:`, a `<style>` body, a `style` attribute) or in a theme file; the old name paints nothing. The fix writes the new name. Only CSS is read, through the CSS tokenizer: prose, backticks, comments, strings and fenced code are never reported or rewritten, and an older Lattice name (`--dark-bg`) is left alone as the author's own token. `lattice lint --fix theme.css` runs this rule, `dropped-token` and `on-mark-split` alone on a theme file. |
 | `dropped-token` | warning | — | A token THEME 1.0 dropped with no successor (`--bg-warm-mid`, the `--scheme-dark-*` inputs, the old `--seq-50`…`--seq-900` stops and their poles, the heatmap's `--heatmap-stepN` pairs; crosswalk `DROPPED_1_0`), declared or read in a deck's CSS or a theme file. The engine no longer sets it, so a read paints nothing unless the CSS declares it; there is nothing to rename it to. |
 | `on-mark-split` | warning | ✓ | A `--on-mark` declaration in a theme or deck that declares `--on-cat` nowhere. Since THEME 1.0 `--on-mark` inks the status solids and `--on-cat` the category solids, so setting `--on-mark` alone no longer moves the category ink. The fix declares `--on-cat` beside it at the same value; a file that declares `--on-cat` anywhere is never reported or changed. |
-| `autosplit-retired` | error / suggestion | — | `autosplit:`, which no longer controls splitting. An error for `off` at a size that splits anyway; otherwise a suggestion (the line is stale). |
-| `pagination-unsupported-value` | suggestion | — | `pagination: skip` or `pagination: hold` in front matter, Marp values Lattice treats as `false`. |
+| `autosplit-retired` | error / suggestion | ✓ | `autosplit:`, which no longer controls splitting. An error for `off` at a size that splits anyway; otherwise a suggestion (the line is stale). Only the suggestion has a fix: it deletes the line. The error needs the author's call (`stress-slide`, or accept the split). |
+| `pagination-unsupported-value` | suggestion | ✓ | `pagination: skip` or `pagination: hold` in front matter, Marp values Lattice treats as `false`. The fix writes `false`, which renders the same. |
 | `pagination-comment-retired` | warning | ✓ | A `paginate:` or `pagination:` slide comment (with or without `_`), which does nothing: front matter, the `no-pagination` / `with-pagination` classes and the component manifest set page numbers. Autofixable only where deleting it changes nothing. |
-| `stray-overflow-marker` | warning | — | `overflow-marker:` in the deck; it is an export setting, so the line does nothing. |
+| `stray-overflow-marker` | warning | ✓ | `overflow-marker:` in the deck; it is an export setting, so the line does nothing. The fix deletes a one-line value; a block value, and a copied export-settings `<script>`, are left to the author. |
 
 ### Speaker notes and terms
 
 | Rule ID | Severity | Autofix | What it catches |
 |---|---|---|---|
-| `note-key-retired` | error / warning | — | An old note key, which the engine no longer reads, so the line reaches nothing: a `say:` or `caption:` comment (now `@say`), a `describe:` comment (now `@alt`), a `reader:` comment (now `@handout`), or a front-matter `say:` / `captions:` map (each line now `@say` on its slide), all errors; a lowercase `note:` comment (now `@note`) is a warning, because it is also how an author opens a comment to themselves. `lattice migrate notes` rewrites a deck. |
-| `plain-comment-notes` | info | ✓ | A deck with no named note and two or more plain comments: the shape of an LFM 1.x deck whose plain comments were its speaker notes, which now exports with none. The fix runs the notes migration over the whole deck (`lattice migrate notes`), turning each plain comment into `@note`. |
+| `note-key-retired` | error / warning | ✓ | An old note key, which the engine no longer reads, so Lattice ignores the line: a `say:` or `caption:` comment (now `@say`), a `describe:` comment (now `@alt`), a `reader:` comment (now `@handout`), or a front-matter `say:` / `captions:` map (each line now `@say` on its slide), all errors; a lowercase `note:` comment (now `@note`) is a warning, because it is also how an author opens a comment to themselves. The fix rewrites that one comment as `lattice migrate notes` would (an empty one goes, with its line), and moves a `say:` map onto its slides (in an LF deck; `migrate notes` takes a CRLF one); a `captions:` map has no fix, since the engine has ignored it since 2026-09-28. In a deck `plain-comment-notes` reads as 1.x, the fix is that whole-deck migration instead. `lattice migrate notes` rewrites a whole deck, plain comments included. |
+| `plain-comment-notes` | info | ✓ | A deck with no aside and two or more plain comments (an old keyed comment such as `say:` is not counted: `note-key-retired` names it): the shape of an LFM 1.x deck whose plain comments were its speaker notes, which now exports with none. The fix runs the notes migration over the whole deck (`lattice migrate notes`), turning each plain comment into `@note`. |
 | `terms-key-renamed` | error | ✓ | An `acronyms:` or `lexicon:` block, the two retired names for `terms:`, which the engine no longer reads. The fix moves the entries under `terms:` (joining the deck's `terms:` block when it has one) and writes each plain `acronyms:` value as `{ expansion: … }`. It is refused where the move would change what the deck says: a term `terms:` already sets, an entry the old reader skipped, or an old key written inline or twice. |
 
 ### Charts: gantt, journey and quadrant
@@ -394,6 +397,12 @@ checks that.
 |---|---|---|---|
 | `state-chart-v1-transition` | warning | — | The retired v1 state-chart transition or self-loop form. |
 | `state-chart-v1-tint` | warning | — | The retired v1 `:::token` tint, which is read as part of the name. |
+
+### Charts: function plot
+
+| Rule ID | Severity | Autofix | What it catches |
+|---|---|---|---|
+| `latticeplot-fence` | error | ✓ | A ```` ```latticeplot ```` fence, the function plot's pre-1.0 name, which renders as a plain code block. The fix renames it to ```` ```functionplot ````. |
 
 ### Slide metadata comments
 

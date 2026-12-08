@@ -68,11 +68,11 @@ describe('noteShape and readNote', () => {
 });
 
 describe('writeNote', () => {
-  test('writes the comment an author would type, and refuses a name that is not a note', () => {
+  test('writes the comment an author would type, and refuses a name that is not an aside', () => {
     assert.equal(g.writeNote('say', '  The pipeline holds.  '), '<!-- @say{The pipeline holds.} -->');
     assert.equal(g.writeNote('note', 'set {a}'), '<!-- @note{set {a}} -->', 'balanced braces need no escape');
-    assert.throws(() => g.writeNote('reader', 'x'), /not a note name/);
-    assert.throws(() => g.writeNote('Say', 'x'), /not a note name/);
+    assert.throws(() => g.writeNote('reader', 'x'), /not an aside name/);
+    assert.throws(() => g.writeNote('Say', 'x'), /not an aside name/);
   });
 
   test('unbalanced braces, the terminators and a trailing backslash are escaped so the note reads back whole', () => {

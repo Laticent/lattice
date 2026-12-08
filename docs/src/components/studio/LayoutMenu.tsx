@@ -191,7 +191,9 @@ function LayoutMenuBody({ open, slideNumber, sample, current, looks, keeps, fres
 					}}
 					className={cn('grid min-h-[52px] w-full grid-cols-[64px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-left transition-colors hover:bg-[var(--accent-soft)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent)]', on && 'bg-[var(--accent-soft)]')}
 				>
-					<span className="block overflow-hidden rounded-[4px] border border-border">{thumb(c.sample, 'w-16')}</span>
+					{/* The preview fills its frame: the column is 64px and the frame's 1px border leaves 62px, so a 64px preview lost its right
+					    2px to the frame's clip, in every engine (the owner saw it on an iPhone, 2026-12-07). */}
+					<span className="block overflow-hidden rounded-[4px] border border-border">{thumb(c.sample, 'w-full')}</span>
 					<span className="min-w-0">
 						<span className="block truncate font-mono text-[12.5px] font-semibold text-[var(--text-heading)]">{c.name}</span>
 						{!!c.when && <span className="block text-[12px] leading-snug text-muted-foreground">{c.when}</span>}
@@ -334,6 +336,7 @@ export function LayoutMenuHost({ req, onDone, compose, slides, components, front
 		const tokens = getClassTokens(chunk);
 		const variants = layoutVariants(cur);
 		const variantAxes = cur?.variantAxes ?? [];
+		const variantRequires = cur?.variantRequires ?? {};
 		// A pane host (`columns`, `rows`) holds panes; it changes only into another host, and a single layout only into a single one.
 		const isHost = (n: string) => !!byName.get(n)?.hosts;
 		const family = [v.startCls, ...(start?.related ?? []).map((r) => r.name)];
@@ -357,14 +360,14 @@ export function LayoutMenuHost({ req, onDone, compose, slides, components, front
 		const present = new Set(tokens);
 		const looks = componentLooks(variants, axes, variantAxes);
 		const anyOn = looks.some((l) => variantActive(present, l.token));
-		return { index: v.index, chunk, current, keeps, fresh, looks: looks.map((l) => ({ token: l.token, label: l.label, on: l.token ? variantActive(present, l.token) : !anyOn })), variants, variantAxes, cur };
+		return { index: v.index, chunk, current, keeps, fresh, looks: looks.map((l) => ({ token: l.token, label: l.label, on: l.token ? variantActive(present, l.token) : !anyOn })), variants, variantAxes, variantRequires, cur };
 	}, [v, slides, components, axes, frontMatter, compose]);
 	// Kept through the close, so the surface runs its own close and keeps its frames: the menu shows the last slide it was open on.
 	const shown = React.useRef<{ menu: NonNullable<typeof menu>; anchor: HTMLElement } | null>(null);
 	if (menu && req) shown.current = { menu, anchor: req.anchor };
 	const onLook = (token: string) => {
 		if (!menu) return;
-		const next = applyVariant(menu.chunk, token, axes, menu.variants, menu.variantAxes);
+		const next = applyVariant(menu.chunk, token, axes, menu.variants, menu.variantAxes, menu.variantRequires);
 		compose.current?.applyLayout(menu.index, { tokens: getClassTokens(next), skeleton: null });
 	};
 	const onPick = (name: string, starts: boolean) => {
@@ -386,7 +389,7 @@ export function LayoutMenuHost({ req, onDone, compose, slides, components, front
 			onClick: () => {
 				// Only while the slide is as the menu left it: an Undo here must never take back typing done since.
 				const ok = slidesNow.current[done.index] === end && compose.current?.restoreLayout(done.index, done.original);
-				if (!ok) notify('That slide has changed since. Undo in the toolbar takes it back one step at a time.');
+				if (!ok) notify("That slide changed, so the layout wasn't undone.");
 			},
 		});
 	};

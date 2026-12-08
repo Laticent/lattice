@@ -114,7 +114,8 @@ for (const [i, deck] of decks.entries()) {
   if (NO_RENDER) { rendered.push({ deck, html: fs.existsSync(html) ? html : null }); continue; }
   if (!JSON_OUT) process.stderr.write(`\r  rendering ${i + 1}/${decks.length}  ${deck.padEnd(48).slice(0, 48)}`);
   try {
-    execFileSync(process.execPath, [EMULATOR, path.join(DIR, deck), html], { stdio: 'ignore', timeout: 300000 });
+    // LATTICE_CSS_TRIM=off: this measures the export, so it renders the full sheet (tools/audit-reading-size.js render() has the why).
+    execFileSync(process.execPath, [EMULATOR, path.join(DIR, deck), html], { stdio: 'ignore', timeout: 300000, env: { ...process.env, LATTICE_CSS_TRIM: 'off' } });
     rendered.push({ deck, html });
   } catch {
     // A deck that cannot be exported is reported, never silently dropped — an

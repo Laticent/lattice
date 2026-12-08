@@ -369,7 +369,8 @@ function renderProbe(deck, label, { format = 'pdf', palette = null, keep = false
   try {
     const args = [EMULATOR, src, '-o', out, '--no-split', '-q', '--size', 'deck'];
     if (palette) args.push('-p', palette);
-    const r = spawnSync('node', args, { cwd: ROOT, encoding: 'utf8', timeout: 180000 });
+    // LATTICE_CSS_TRIM=off: this measures the export, so it renders the full sheet as it did before #3817 (tools/audit-reading-size.js render() has the why).
+    const r = spawnSync('node', args, { cwd: ROOT, encoding: 'utf8', timeout: 180000, env: { ...process.env, LATTICE_CSS_TRIM: 'off' } });
     const log = `${r.stdout || ''}\n${r.stderr || ''}`;
     if (r.status !== 0 && !/OVERFLOW/.test(log)) {
       const tail = log.trim().split('\n').slice(-8).join('\n');

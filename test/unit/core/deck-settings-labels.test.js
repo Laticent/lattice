@@ -9,12 +9,10 @@ const assert = require('node:assert/strict');
 const { DECK_SETTINGS, settingLabel } = require('../../../lib/core/deck-settings');
 const { DECK_SETTING_PROSE, withProse } = require('../../../lib/core/deck-settings.prose');
 
-const live = DECK_SETTINGS.filter((r) => r.kind !== 'retired');
-const retired = DECK_SETTINGS.filter((r) => r.kind === 'retired');
+const live = DECK_SETTINGS;
 
-test('every live key has a label, and no retired key keeps one', () => {
+test('every key has a label', () => {
   assert.deepEqual(live.filter((r) => typeof r.label !== 'string' || !r.label.trim()).map((r) => r.key), []);
-  assert.deepEqual(retired.filter((r) => r.label || r.axisLabels).map((r) => r.key), []);
 });
 
 test('only a key that takes one word per axis names axes, and each one it names has a word', () => {

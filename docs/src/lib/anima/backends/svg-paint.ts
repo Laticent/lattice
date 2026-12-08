@@ -5,7 +5,7 @@
 // emphasis pass. It carries no third-party dependency at all.
 //
 // It exists because the draw channel is the ONLY part that differs between backends, and it
-// is the only part that costs bytes. Charts emit no `draw`/`trace` at all (`chart-anima.ts`
+// is the only part that costs bytes. Charts emit no `draw`/`trace` at all (`anima/chart.ts`
 // builds `reveal` + `slide`), so a chart player needs this file and nothing else; an authored
 // svg scene that draws adds anime.js on top (`drawable.ts`). Keeping the split at the module
 // boundary is what lets a chart-only bundle omit the drawing library entirely — the same

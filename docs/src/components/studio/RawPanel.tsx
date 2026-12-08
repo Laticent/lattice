@@ -9,7 +9,7 @@
 //     TeX as it is typed, so a half-typed formula shows its error in the panel and never reaches the deck.
 //   · What the document refuses (a blank line inside an HTML block, a `$` inside inline math) is explained in the panel and
 //     not written.
-//   · The preview is MathML drawn by the engine's own KaTeX (lib/compose/math-draw.ts). The slide preview draws the real slide.
+//   · The preview is the plugin's own render through the engine's host, as MathML (lib/compose/typed-draw.ts). The slide preview draws the real slide.
 //
 // Lazy with the host: none of it is in the Studio's startup JavaScript.
 
@@ -17,8 +17,8 @@ import { Trash2 } from 'lucide-react';
 import * as React from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { drawMath, mathReady, onMathReady } from '@/lib/compose/math-draw';
 import { displayTexOf, displayTextFor, inlineTexProblem, type RawObjectKind, rawBlockProblem } from '@/lib/compose/raw-objects';
+import { drawTyped, onTypedReady, typedReady } from '@/lib/compose/typed-draw';
 import { Field, PanelFooter } from './object-controls';
 
 export interface RawPanelProps {
@@ -36,11 +36,11 @@ export interface RawPanelProps {
 function Preview({ tex, display }: { tex: string; display: boolean }) {
 	const ref = React.useRef<HTMLDivElement>(null);
 	const [, redraw] = React.useReducer((n: number) => n + 1, 0);
-	React.useEffect(() => (mathReady() ? undefined : onMathReady(redraw)), []);
+	React.useEffect(() => (typedReady('inline') ? undefined : onTypedReady('inline', redraw)), []);
 	React.useEffect(() => {
 		const el = ref.current;
 		if (!el) return;
-		const drawn = tex.trim() ? drawMath(tex, display) : null;
+		const drawn = tex.trim() ? drawTyped(display ? 'block' : 'inline', tex) : null;
 		el.replaceChildren(...(drawn ? [drawn] : [document.createTextNode(tex.trim() ? tex : '')]));
 	});
 	return <div ref={ref} role="img" aria-label="Preview" data-testid="math-preview" className="flex min-h-12 items-center justify-center overflow-x-auto rounded-md border border-border bg-muted/40 px-3 py-2 text-[18px]" />;

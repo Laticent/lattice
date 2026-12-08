@@ -29,7 +29,8 @@ test('a component with no heading slot has no heading surface', () => {
 });
 
 test('card surfaces come from the facts the CSS and resolvers actually read', () => {
-  assert.ok(surfacesOf('cards-grid').includes('card-row'), 'manifest `cards` field');
+  // `card-row` is retired: the align words act on every slide, so no component derives it (#3876).
+  assert.ok(!surfacesOf('cards-grid').includes('card-row'));
   assert.ok(!surfacesOf('content').includes('card-row'));
   assert.ok(surfacesOf('kpi').includes('card-surface'), 'kpi.styles.css reads --elevation-card');
   assert.ok(!surfacesOf('big-number').includes('card-surface'));

@@ -55,6 +55,9 @@ export type LiveLook = { palette: string | null; mode: 'light' | 'dark' };
 export type LiveHost = {
 	/** Mirror the shared text into the Studio's source (not a deck switch). */
 	setSource: (next: string) => void;
+	/** The text the Studio holds this moment (its source ref), ahead of the render the controller was last fed. Optional:
+	 *  without it the controller compares against its last feed, which lags a render. */
+	currentSource?: () => string;
 	goToSlide: (fullIndex: number) => void;
 	/** Guest: open (or re-open) the linked copy of the shared deck. Returns its deck id. */
 	openSharedDeck: (opts: { deckId?: string; title: string; source: string }) => string;

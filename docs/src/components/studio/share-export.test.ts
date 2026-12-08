@@ -78,7 +78,7 @@ describe('buildDeckRender — KaTeX faces on the export path', () => {
 	const options = { themeBase: '/themes/', engineUrl: '/e.js', runtimeUrl: '/r.js' } as never;
 
 	async function exportWith(source: string) {
-		const ensureKatexFaces = vi.fn(async () => {});
+		const ensurePluginFaces = vi.fn(async () => {});
 		// `ensureReady` throws without the engine global, which would short-circuit the
 		// theme handshake this test is about.
 		(window as unknown as { LatticePlayground: unknown }).LatticePlayground = {
@@ -90,8 +90,8 @@ describe('buildDeckRender — KaTeX faces on the export path', () => {
 			createThemeFetcher: () => ({
 				ensure: async () => {},
 				ensureBase: async () => {},
-				ensureKatexFaces,
-				katexFacesActive: () => false,
+				ensurePluginFaces,
+				pluginFacesActive: () => '',
 				fetch: async () => '',
 				has: () => true,
 			}),
@@ -106,17 +106,17 @@ describe('buildDeckRender — KaTeX faces on the export path', () => {
 			/* the engine stubs are partial — we assert the theme handshake, not the render */
 		}
 		delete (window as unknown as { LatticePlayground?: unknown }).LatticePlayground;
-		return ensureKatexFaces;
+		return ensurePluginFaces;
 	}
 
 	it('ensures the faces when the deck contains math', async () => {
-		const ensureKatexFaces = await exportWith('# Title\n\nInline $E = mc^2$ here.\n');
-		expect(ensureKatexFaces).toHaveBeenCalled();
+		const ensurePluginFaces = await exportWith('# Title\n\nInline $E = mc^2$ here.\n');
+		expect(ensurePluginFaces).toHaveBeenCalled();
 	});
 
 	it('does NOT ensure them for a deck with no math — the export pays nothing extra', async () => {
-		const ensureKatexFaces = await exportWith('# Title\n\nNo math at all, just prose.\n');
-		expect(ensureKatexFaces).not.toHaveBeenCalled();
+		const ensurePluginFaces = await exportWith('# Title\n\nNo math at all, just prose.\n');
+		expect(ensurePluginFaces).not.toHaveBeenCalled();
 	});
 });
 

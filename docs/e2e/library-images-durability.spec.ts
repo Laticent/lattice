@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import type { Page } from '@playwright/test';
 import JSZip from 'jszip';
 import { confirmPhotoFormat } from './photo-format';
-import { CHROME, expect, gotoStudio, openSection, setEditorContent, test, toastText } from './studio-fixture';
+import { CHROME, expect, expectNotice, gotoStudio, keepNotices, keptNotices, openSection, setEditorContent, test } from './studio-fixture';
 
 // A Library photo has to SURVIVE: a backup carries it, a restore puts it back where it was, the storage
 // line counts it, and deleting a deck takes its private photos with it
@@ -148,6 +148,7 @@ async function captionPhoto(page: Page, name: string, caption: string) {
 	);
 }
 
+
 async function openWorkspaceData(page: Page) {
 	await page.getByRole('button', { name: 'Workspace settings', exact: true }).first().click();
 	await expect(page.getByRole('dialog', { name: /Workspace/ })).toBeVisible();
@@ -155,6 +156,7 @@ async function openWorkspaceData(page: Page) {
 }
 
 test('a backup carries the photos and a restore puts them back where they were @crosswidth @webkit-tablet @gecko', async ({ page }) => {
+	await keepNotices(page);
 	await gotoStudio(page);
 	await openLibraryImages(page);
 	await addPhoto(page, 'Keep Shared.png');
@@ -181,7 +183,7 @@ test('a backup carries the photos and a restore puts them back where they were @
 		await expect(slidePic('deck pic')).toHaveAttribute('src', /^blob:/, { timeout: 30_000 });
 	}
 
-	// Back up. The file itself is the oracle, not the toast.
+	// Back up. The file itself is the oracle, not the notice.
 	await openWorkspaceData(page);
 	const pending = page.waitForEvent('download', { timeout: 120_000 });
 	await page.getByRole('button', { name: 'Download backup' }).click();
@@ -210,10 +212,13 @@ test('a backup carries the photos and a restore puts them back where they were @
 	await closeLibrary(page);
 
 	// Restore from the file we just downloaded.
+	// A successful restore reloads the page: wait for the new document, armed before the restore starts. `gotoStudio`'s
+	// own DOMContentLoaded has fired, so the only one left to arrive is the reload's.
 	await openWorkspaceData(page);
+	const reloaded = page.waitForEvent('domcontentloaded', { timeout: 60_000 });
 	await page.getByLabel('Restore a workspace backup').setInputFiles(backupPath);
-	await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'Workspace restored' }).first()).toContainText('2 photos', { timeout: 60_000 });
-	await page.waitForLoadState('load');
+	await reloaded;
+	expect((await keptNotices(page)).find((t) => t.includes('Workspace restored'))).toContain('2 photos');
 
 	await expect.poll(async () => (await shelf(page)).map((r) => r.name), { timeout: 30_000 }).toEqual(['keep-deck', 'keep-shared']);
 	const after = await shelf(page);
@@ -250,7 +255,7 @@ test('deleting a deck takes the photos kept to that deck, and only those @crossw
 	// A second deck, so there is one to delete that is not the boot deck.
 	await deckSwitcher(page).click();
 	await page.getByRole('menuitem', { name: 'New deck' }).click();
-	await expect(toastText(page)).toContainText('New deck created');
+	await expectNotice(page, 'New deck created');
 	// At desktop a new deck opens in the calm Read stop, which has no Library; step back up to Craft.
 	const craft = page.locator('header').getByText('Craft', { exact: true });
 	if (await craft.isVisible().catch(() => false)) await craft.click();
@@ -284,7 +289,7 @@ test('deleting a deck takes the photos kept to that deck, and only those @crossw
 	if (!(await row.isVisible().catch(() => false))) await deckSwitcher(page).click();
 	await row.hover();
 	await row.getByRole('button', { name: /^Delete Untitled deck/ }).click();
-	await expect(page.locator('[data-sonner-toast]').filter({ hasText: /photo/ }).first()).toContainText('belonged only to that deck', { timeout: 15_000 });
+	expect((await expectNotice(page, 'belonged only to that deck', { timeout: 15_000 })).message).toMatch(/photo/);
 	await expect.poll(async () => (await shelf(page)).map((r) => r.name), { timeout: 15_000 }).toEqual(['shared-stays']);
 });
 

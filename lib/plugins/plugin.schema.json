@@ -16,8 +16,8 @@
       "description": "The plugin's identity. The folder name and every file's `<name>.` prefix are projections the package spine checks."
     },
     "api": {
-      "const": 1,
-      "description": "The host contract this plugin is written for. A value the host does not know is a build error naming the plugin."
+      "oneOf": [{ "const": 1 }, { "type": "string", "pattern": "^1\\.(0|[1-9][0-9]{0,3})$" }],
+      "description": "The plugin contract this plugin is written for (spec/LPM-1.0.md §4.1): `1`, or `\"1.N\"`, the oldest minor whose constructs it uses. A host refuses another major, and a minor newer than it implements, saying a newer Lattice is needed."
     },
     "title": {"type": "string", "minLength": 1},
     "description": {"type": "string", "minLength": 1},
@@ -144,6 +144,10 @@
         "check": {
           "const": true,
           "description": "IN-TREE ONLY (spec/LPM.md §4.8, 0.16-draft). `<name>.check.mjs` exports `check(body, ctx) → Promise<Diagnostic[] | null>`: the plugin's own verdict on one of its fences before it draws, from the library that draws it. The Studio hands it each of the plugin's fences in a deck (`pluginChecks`) and feeds the answer to the model under the plugin's `title`. `ctx.draw(job)` sends a job to the preview's sandboxed draw frame under the plugin's kind, null where no frame can answer. `[]` means checked and clean, `null` means no answer, and each diagnostic is `{ id: \"<name>/<id>\", message }`. Not a lint rule: it is asynchronous and needs the library (HARD RULE #7). Requires at least one fence."
+        },
+        "narrate": {
+          "const": true,
+          "description": "IN-TREE ONLY (spec/LPM.md §4.10, 0.19-draft). `<name>.narrate.js` (CommonJS) exports `createNarrator(say) → { narrate(body) → string | null }`: how the host's narrator reads one of the plugin's fences aloud. The host hands `say`, its speech helpers, once; `narrate` returns the spoken reading of one fence body, or null to fall back to the slide's heading and caption. Requires at least one fence."
         },
         "figure": {
           "const": true,
@@ -334,7 +338,7 @@
               "type": "object",
               "additionalProperties": false,
               "required": ["note", "say", "alt", "handout"],
-              "description": "The slide's four notes, each `<!-- @name{…} -->` and named for where it shows up (engineering/decisions/2026-11-20-four-notes.md). Only the first-party `meta` plugin declares them; the grammar is lib/core/note-grammar.mjs.",
+              "description": "The slide's four asides, each `<!-- @name{…} -->` and named for where it shows up (engineering/decisions/2026-11-20-four-notes.md). Only the first-party `meta` plugin declares them; the grammar is lib/core/note-grammar.mjs.",
               "properties": {
                 "note": {"$ref": "#/$defs/metaNote"},
                 "say": {"$ref": "#/$defs/metaNote"},
@@ -370,6 +374,10 @@
         "degradesTo": {
           "enum": ["source", "code-block", "hidden"],
           "description": "What the host shows when a renderer throws or returns a non-string."
+        },
+        "output": {
+          "enum": ["html", "mathml"],
+          "description": "What this plugin's renderers emit, so the HOST picks the profile its output is held to (spec/LPM.md §3.6; lib/core/output-profiles.js `OUTPUT_PROFILES`, every entry with its justification). `html` (the default) is the slide floor: the slide sanitizer at every preview sink. `mathml` is typeset math: the host's wall checks each typeset against the profile on the CLI, the Export-to-Marp bake re-writes it from the profile's grammar, and the slide sanitizer keeps the profile's accessible tags. A manifest never names a tag, an attribute or a style: a new or looser kind is a host change, reviewed with its justification (2026-11-01-plugin-contract-hollywood.md: walls and sanitizers belong to the host, and they only narrow). The build checks this list against the host's table."
         },
         "exec": {
           "type": "object",
@@ -436,11 +444,25 @@
             "pattern": "^[A-Za-z_$][A-Za-z0-9_$]*$",
             "description": "The window global the file defines; `ctx.lib` hands it to `hydrate`."
           },
+          "exportName": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9.-]*-min\\.js$",
+            "description": "IN-TREE ONLY (spec/LPM.md §12, 0.19-draft). The file name an exported kit ships the library by (`mermaid-v11-min.js`). The build writes it, with its old `.min.js` spelling, into the vendored-script allowlist a sample slide may load (lib/core/content-policy.js), as an exact string."
+          },
           "when": {
             "enum": ["used"],
             "description": "Only `used` in v1: loaded when the deck uses the plugin."
           }
         }
+      }
+    },
+    "live": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["module"],
+      "description": "IN-TREE ONLY. The plugin's LIVE HOST for a preview frame: code the page around the frame runs (the Studio, the Playground, the home page's baked slides), never the frame or any export. `module` names a subpath of a private workspace library whose `exports` lists it; the module exports `createLiveHost(options)` returning `{ sync, pause, dispose, watch }`. The build writes docs/src/lib/plugin-live.generated.ts, which docs/src/lib/frame-hosts.ts reads, so no surface names the plugin. The entry is imported eagerly: keep it a cheap gate that lazy-loads its heavy half. Decision note: engineering/decisions/2026-11-29-studio-reaches-plugins-through-the-contract.md §8.9.",
+      "properties": {
+        "module": { "type": "string", "pattern": "^@laticent/[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$", "description": "`@laticent/<library>/<entry>`: a private workspace library and one of its `exports`." }
       }
     },
     "draw": {
@@ -482,8 +504,16 @@
         "styles": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"}, "description": "`vendor` keys of stylesheets (one file each) a document links when it holds this plugin's output."},
         "fonts": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "The `vendor` key of a font DIRECTORY the stylesheets name by relative url (`url(fonts/…)`); a self-contained export inlines from there."},
         "when": {"enum": ["used"], "description": "When a document needs them: `used`, only when it holds the plugin's output (`marks`). The `payload` vocabulary."},
-        "marks": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"}, "description": "Class names the plugin's rendered output carries; a document that holds one needs the assets. Until the host's inline marker lands (#3666 S6)."}
+        "marks": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"}, "description": "Class names the plugin's rendered output carries; a document that holds one needs the assets. Classes, not the host's inline marker (`data-lattice-inline`), because the library's output can reach a document outside the plugin's own spans: Mermaid typesets diagram-label math with its own KaTeX."},
+        "library": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "In-tree only (spec/LPM.md §3.5). The plugin's BROWSER LIBRARY: a script the build stages beside the runtime as `lattice-<library>.js` (from the plugin's `shared/<library>-provider.js`), which a browser surface loads before it renders a deck that uses the plugin (`detect`), and warms for one that uses it outside code (the `usedOutsideCode` query). The script sets `window.__latticeLibraryReady[<library>]` when it has registered with the host's stub. Projected into lib/plugins/assets.generated.mjs; docs/src/lib/ensure-plugin-libraries.ts is the one loader, so no page names a library."}
       }
+    },
+    "limits": {
+      "type": "object",
+      "minProperties": 1,
+      "description": "IN-TREE ONLY (spec/LPM.md §3.6). TIGHTER bounds than the host's for the library this plugin's renderers run, keyed by the bounds its output kind has (`render.output`; lib/core/output-profiles.js `OUTPUT_PROFILES.<kind>.limits`, each with the host's ceiling and why). A value may only LOWER a ceiling (`max`) or repeat a fixed one (`only`, such as `trust: false`); a key the kind does not bound, or a value above its ceiling, fails the build by name. The host applies the result last on every call, where no caller's options can widen it, and clamps again at run time, so a bound can never be raised.",
+      "propertyNames": {"pattern": "^[a-z][a-zA-Z0-9]*$"},
+      "additionalProperties": {"oneOf": [{"type": "number", "minimum": 0}, {"type": "boolean"}]}
     },
     "remoteRefs": {
       "type": "object",
@@ -585,6 +615,24 @@
           "uniqueItems": true,
           "items": {"type": "string", "minLength": 1, "maxLength": 1}
         },
+        "atomic": {
+          "type": "boolean",
+          "description": "In-tree only (spec/LPM.md §3.5). The span is ONE unit to every surface that edits text: the Studio's editor (an atom node), find and replace (`opaqueRanges`, lib/plugins/inline-contract.mjs), spellcheck and the model's edits never reach inside it. Unlike `opaque`, which tells lint-core a BLOCK renders no inline Markdown."
+        },
+        "editor": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["node"],
+          "description": "In-tree only, and needs `atomic`. How a source editor draws the span: `atom`, one node showing its `preview`; the Studio installs the rule through the host's grammar (lib/plugins/host-grammar.mjs) and names no plugin. Projected into lib/plugins/studio.generated.mjs.",
+          "properties": {
+            "node": {"enum": ["atom"]},
+            "preview": {"enum": ["render", "source"], "description": "`render` (the default): the node shows the span drawn by the plugin's renderer, through the host and the slide sanitizer; `source`: its source text."}
+          }
+        },
+        "marker": {
+          "type": "boolean",
+          "description": "In-tree only (spec/LPM.md §3.5). The host marks this rule's output with `data-lattice-inline=\"<plugin>\"`: an inline rule's output is wrapped in a `<span>` carrying it, a block rule's root element carries it. Fit, trim, read-aloud and relationships find the span by the marker and read its words through the plugin's `plainText` service, never by the library's class names. Needs `services: [\"plainText\"]`. An author's raw HTML cannot forge it (lib/plugins/author-markup.js)."
+        },
         "opaque": {
           "type": "boolean",
           "description": "block only: the rule's body renders no inline Markdown, so lint-core skips it as it skips a code fence. (Every block rule, opaque or not, is also installed in the boundary parser, so the source-side slide splitter agrees with the render about where a slide starts.)"
@@ -628,6 +676,10 @@
       "additionalProperties": false,
       "required": ["body"],
       "properties": {
+        "marker": {
+          "type": "boolean",
+          "description": "In-tree only. As a syntax rule's `marker`: the fence's drawn output carries `data-lattice-inline=\"<plugin>\"` on its root element, so a display formula written as a fence reads like one written as `$$`. Needs `services: [\"plainText\"]`."
+        },
         "aliases": {
           "type": "array",
           "uniqueItems": true,
@@ -645,7 +697,7 @@
           }
         },
         "label": {"type": "string", "minLength": 1, "maxLength": 24, "description": "In-tree only. What the fence draws, in a word for people (`Diagram`): the Insert menu entry, the Compose language picker row and the chat figure's caption. Projected into lib/plugins/studio.generated.mjs (spec/LPM.md §3.3, 0.14-draft)."},
-        "editor": {"type": "object", "additionalProperties": false, "description": "In-tree only. What a source editor shows about this fence (the Compose language picker and its one-line layout hint).", "properties": {"layout": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "The layout this fence belongs on. Compose hints, never enforces, when a slide of another layout holds it. Must name a component."}, "note": {"type": "string", "minLength": 1, "maxLength": 120, "description": "One line of context under the picker row."}}},
+        "editor": {"type": "object", "additionalProperties": false, "description": "In-tree only. What a source editor shows about this fence (the Compose language picker and its one-line layout hint).", "properties": {"layout": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "The layout this fence belongs on. Compose hints, never enforces, when a slide of another layout holds it. Must name a component."}, "note": {"type": "string", "minLength": 1, "maxLength": 120, "description": "One line of context under the picker row."}, "grammar": {"const": true, "description": "IN-TREE ONLY (spec/LPM.md §4.11, 0.19-draft). `<name>.editor.mjs` exports `editor.grammars[<fence>]` = `{ alias, keywords: { declare, flow }, parser }`: how a source editor highlights this fence and completes its keywords. `parser` is a plain stream parser (`startState`, `token`) the host hands to its editor."}}},
         "insert": {"type": "object", "additionalProperties": false, "required": ["order", "hint", "icon", "starter"], "description": "In-tree only. The fence is offered in the Studio's Insert menu (Blocks), and in the chat as a figure the chat draws.", "properties": {"order": {"type": "integer", "minimum": 1, "maximum": 99, "description": "Where the entry sits in its Insert menu group, lowest first. Ties fall back to the label."}, "hint": {"type": "string", "minLength": 1, "maxLength": 60, "description": "One line under the entry: what it is for."}, "icon": {"type": "string", "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$", "maxLength": 32, "description": "A shape from the Studio's drawn icon set (lucide), by its kebab-case name (`git-fork`). A name, never a typed glyph (HARD RULE #29); a name the Studio does not hold fails its unit test (docs/src/components/studio/insert-icons.test.ts)."}, "starter": {"type": "string", "minLength": 1, "maxLength": 400, "description": "The body a new fence starts with, so the figure draws the moment it lands."}, "layout": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "The layout a slide made for this figure alone takes (the chat's figure tile). `content` when absent. Must name a component."}}},
         "placeholder": {
           "type": "object",

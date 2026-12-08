@@ -16,8 +16,8 @@ import { Toaster } from '@/components/ui/sonner';
 import { useResizableSplit } from '@/components/ui/use-resizable-split';
 import type { CatalogItem, Lens } from '@/lib/component-search';
 import { isTypingTarget, shellKeyAction } from '@/lib/deck-nav';
+import { createFrameHosts, type FrameHosts } from '@/lib/frame-hosts';
 import { createFrameScheduler } from '@/lib/frame-scheduler';
-import { getFrontMatter } from '@/lib/front-matter';
 import type { FocusHub } from '@/lib/fuoco/hub';
 import { notify, notifyAction, notifySticky } from '@/lib/notify';
 import {
@@ -55,8 +55,6 @@ import {
 import { createEngineBridge, type EngineBridge, type PreviewState } from '@/lib/playground-engine';
 import type { PlaygroundSync, SyncPorts } from '@/lib/playground-sync';
 import type { RenderedIndex } from '@/lib/rendered-index';
-import { parseDeckMotion } from '@/playground/anima-host-sel';
-import { createAnimaScenes } from '@/playground/anima-scenes.ts';
 import { createCollageOverlay } from '@/playground/collage-host.js';
 import { applyDebug } from '@/playground/debug-overlay.js';
 import { getDebugOverride, onDebugOverrideChange } from '@/playground/debug-prefs.js';
@@ -538,10 +536,9 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	const chartDetailRef = React.useRef<ChartDetailHandle | null>(null);
 	const videoOverlayRef = React.useRef<{ rebind: () => void; destroy: () => void } | null>(null);
 	const collageOverlayRef = React.useRef<{ rebind: () => void; destroy: () => void } | null>(null);
-	// Parent-hosted Anima scene hydration — brings a `scene` slide's poster to life on the
-	// live preview (Stage 6). Created on mount, re-bound after each render (a srcdoc rewrite
-	// replaces the iframe doc). Export untouched (poster still).
-	const animaScenesRef = React.useRef<{ rebind: () => void; destroy: () => void } | null>(null);
+	// The plugins' live hosts on the preview frame (lib/frame-hosts.ts). Created on mount, synced
+	// after each render (a srcdoc rewrite replaces the iframe doc). Exports are untouched.
+	const liveHostsRef = React.useRef<FrameHosts | null>(null);
 	const editorRef = React.useRef<EditorAdapter | null>(null);
 	// Built once. `useRef(createEngineBridge(...))` evaluated its argument on every render and
 	// threw the result away, so each commit of this surface built a bridge nobody used.
@@ -765,7 +762,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 		chartDetailRef.current?.rebind();
 		videoOverlayRef.current?.rebind();
 		collageOverlayRef.current?.rebind();
-		animaScenesRef.current?.rebind();
+		liveHostsRef.current?.sync();
 		// A slide that mounts replaces its empty placeholder, and the focus mark was on the placeholder.
 		syncRef.current?.remark();
 	}, []);
@@ -831,7 +828,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 		applyDebug(frameRef.current, { force: forceRef.current });
 		videoOverlayRef.current?.rebind();
 		collageOverlayRef.current?.rebind();
-		animaScenesRef.current?.rebind();
+		liveHostsRef.current?.sync();
 		// Close the expand-during-srcdoc-load race: an expand that fired before the
 		// fresh document defined __latticeFit would silently no-op; the loaded doc
 		// re-fits itself here against the now-final pane width.
@@ -1136,8 +1133,8 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 				// Re-install the parent-hosted video playback bridge on the (possibly new) frame.
 				videoOverlayRef.current?.rebind();
 				collageOverlayRef.current?.rebind();
-				// Re-hydrate Anima scenes on the (possibly new) frame document.
-				animaScenesRef.current?.rebind();
+				// Re-sync the live hosts on the (possibly new) frame document.
+				liveHostsRef.current?.sync();
 				// Re-apply the debug overlay: a section PATCH keeps the doc live but swaps
 				// the <section> nodes the chips were bound to, so the agent must redraw.
 				// (A full srcdoc write reloads → onFrameLoad handles that; this no-ops
@@ -1404,7 +1401,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 		const stage = frame?.parentElement;
 		if (!frame || !stage) return;
 		// The chart-detail layer self-mounts as a component (ChartDetailLayer, in the tree below) —
-		// no manual createChartInteract here anymore. The video + Anima bridges stay parent-mounted.
+		// no manual createChartInteract here anymore. The video bridge and the live hosts stay parent-mounted.
 		// Parent-hosted video playback: plays an embedded clip OVER the preview poster
 		// (never an iframe inside the slide — #22 + the iOS scaled-iframe traps).
 		const vo = createVideoOverlay({ getFrame: () => frameRef.current ?? frame });
@@ -1412,35 +1409,19 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 		// Parent-hosted collage lightbox: a click on a collage tile enlarges the photo over the preview.
 		const co = createCollageOverlay({ getFrame: () => frameRef.current ?? frame });
 		collageOverlayRef.current = co;
-		// Parent-hosted Anima scene hydration (Stage 6): mount the backend + run the loop
-		// over the scene poster in the live preview.
-		// Pass the deck-level `motion:` default (read live from the editor) so a class-less chart
-		// animates under a deck-wide setting on THIS surface too — without it the Playground's own
-		// Deck Settings → Motion control would write front-matter this host never reads (every
-		// deck-level value, Off included, would be a silent no-op). Mirrors DeckPreview.
-		// Memoized on the source: a rebind follows every virtual-filmstrip move, and parsing a big
-		// deck's front matter three times per move was a measured scroll cost.
-		let motionSrc: string | null = null;
-		let motion: ReturnType<typeof parseDeckMotion> | null = null;
-		const as = createAnimaScenes({
-			getFrame: () => frameRef.current ?? frame,
-			getDeckMotion: () => {
-				const src = getSource();
-				if (src !== motionSrc || !motion) {
-					motion = parseDeckMotion(getFrontMatter(src, 'motion'), getFrontMatter(src, 'motion-style'), getFrontMatter(src, 'motion-speed'));
-					motionSrc = src;
-				}
-				return motion;
-			},
-		});
-		animaScenesRef.current = as;
+		// The plugins' live hosts (lib/frame-hosts.ts), run from this page over the live preview. They read
+		// the deck's front matter live from the editor, so the Playground's own Deck Settings (Motion, for
+		// one) reach this surface too. Eager: the Playground's first paint may already move, so each host
+		// starts loading its heavy half now rather than on the first slide that asks.
+		const as = createFrameHosts(() => frameRef.current ?? frame, getSource, { eager: true });
+		liveHostsRef.current = as;
 		return () => {
 			vo.destroy();
 			videoOverlayRef.current = null;
 			co.destroy();
 			collageOverlayRef.current = null;
-			as.destroy();
-			animaScenesRef.current = null;
+			as.dispose();
+			liveHostsRef.current = null;
 		};
 	}, []);
 
@@ -1779,7 +1760,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 			const viewAtPick = viewRef.current;
 			// The same stale-tab path a plan fetch has: a 404 means a deploy replaced the staged tree
 			// while this tab sat open, and retrying can never succeed.
-			const stale = () => notifySticky('This page is out of date — the site was updated while it sat open.', { label: 'Reload', onClick: () => window.location.reload() });
+			const stale = () => notifySticky('This page is out of date.', { label: 'Reload', onClick: () => window.location.reload() });
 			try {
 				const res = await fetch(`${galleriesBase}${path}.md`);
 				if (!res.ok) {
@@ -2179,7 +2160,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 				if (viewRef.current === 'read') {
 					// STICKY: it must outlive every status message around it, because the tab is
 					// serving stale code until someone reloads. Its own slot, so nothing evicts it.
-					notifySticky('This page is out of date — the site was updated while it sat open.', { label: 'Reload', onClick: () => window.location.reload() });
+					notifySticky('This page is out of date.', { label: 'Reload', onClick: () => window.location.reload() });
 				}
 				return false;
 			}
