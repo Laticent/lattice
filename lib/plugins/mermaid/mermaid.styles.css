@@ -1171,6 +1171,12 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
  * each tick's text, which printed the dates at about half the task labels. Attributes lose to any rule, so both
  * inherit the diagram's own size. */
 :is(section, figure) :is(svg, #lattice-no-id)[aria-roledescription="gantt"] :is(g.grid, g.grid text) { font-size: inherit; }
+/* A class diagram's cardinality labels ("1", "*"): Mermaid's `#id .edgeTerminals { font-size: 11px }` ignores the
+ * diagram font, so once a diagram stopped growing past its label size (label-first) they printed at 11 px under a
+ * portrait deck's 13.5 px floor. They take the packet bit numbers' step under the labels. */
+:is(section, figure) :is(svg, #lattice-no-id)[aria-roledescription="classDiagram"] .edgeTerminals { font-size: 0.75em; }
+/* Their boxes are measured at 11 px, so the larger glyph spills its box rather than being cut by it. */
+:is(section, figure) :is(svg, #lattice-no-id)[aria-roledescription="classDiagram"] .edgeTerminals foreignObject { overflow: visible; }
 
 /* ── ARCHITECTURE ──
  * The architecture-beta renderer draws each service as an outer rect

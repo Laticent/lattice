@@ -829,13 +829,25 @@ diagram that grew to fill printed at 66 px. Four changes, all measured on the 25
 - **Slide-scale plots and per-type sizes.** Xychart (900 × 460) and quadrant (460 × 460) draw at about 1:1, as radar
   does, with their labels at the `node` size (12.5 → 17.4 px); C4's kinds and packet's field names take the same size
   (C4 median 8.7 → 12.5, packet 11.2 → 15.1). Demo: `examples/mermaid-label-size.md`.
-- **The keys that ignore `fontSize`.** Gantt (`fontSize`, `sectionFontSize`) and sequence (actor, message, note) read
-  their own config keys, set to the label size in `engineInitConfig`. gitGraph's commit and tag labels read the THEME
+- **The keys that ignore `fontSize`.** Gantt reads its own `fontSize` / `sectionFontSize`, set to the label size in
+  `engineInitConfig`. Sequence copies the TOP-LEVEL config `fontSize` (Mermaid's 16) over its actor, message and note
+  sizes on every draw, so the label size goes in that top-level key (16 → 17.9 px); `sequence.actorFontSize` never
+  reached the page. gitGraph's commit and tag labels read the THEME
   keys `commitLabelFontSize` / `tagLabelFontSize` (Mermaid's default 10 px), mapped to the `label` role, one step under
   the branch names. A gantt's date ticks carry d3's `font-size="10"` attribute on the axis group and on each tick's
   text; a CSS rule makes both inherit the diagram size (gantt 10 → 17.9 px, gitGraph 10 → 15). A gantt also draws
   at the slide box's width (`gantt.useWidth: SLIDE_WIDE`, 1152 units): it lays out across its container, and the
-  render worker's is narrower, so at its natural size the weekly ticks ran into each other.
+  render worker's is narrower, so at its natural size the weekly ticks ran into each other. Its axis defaults to
+  `%b %d` (`Jan 04`): Mermaid's `%Y-%m-%d` ran weekly ticks together even on main. An author's `axisFormat` wins.
+- **Slide units grow with the label size.** The gantt width and bar and padding sizes, the xychart box and title and
+  the quadrant box and type are tuned on the 1280 slide (`LAPTOP_NODE_PX`, 17.9) and multiplied by `labelPx / 17.9`.
+  A square deck's labels are 41.4 px in a box no wider in px, so fixed boxes piled its gantt dates into one smear and
+  stacked its xychart ticks; scaled, every shape lays out the 1280 drawing and the slide fits it. TYPE FLOOR on the
+  audit deck: square 3 → 2, portrait 5 → 2 (journey and treemap remain; `followups.d/3981-p3-mermaid-tall-slide-type-floor.md`).
+- **Class cardinality labels** (`#id .edgeTerminals { font-size: 11px }`) take 0.75 em and overflow their 11 px boxes,
+  so a portrait class diagram drawn 1:1 no longer prints them at 11 px under its 13.5 px floor.
+- **The read article's floor** is 12 px a label (`--mmd-labels-w × 12`), not 12/14 of the viewBox, so a slide-wide
+  gantt floors at 772 px and fits an 820 px tablet column (prose-projection.mjs `DIAGRAM_FLOOR_PX`).
 - **Still under the label size:** a diagram too tall for the slide shrinks to fit (ER, journey, timeline, C4,
   ishikawa, sequence); turning it sideways and suggesting `claim-hero` are separate changes.
 

@@ -42,3 +42,42 @@ test('the failing arms: a rule on the tick text alone, or a relative size, is ca
   assert.doesNotMatch('[aria-roledescription="gantt"] .tick text { font-size: 1em; }', GANTT_AXIS);
   assert.doesNotMatch('[aria-roledescription="gantt"] :is(g.grid, g.grid text) { font-size: 1em; }', GANTT_AXIS);
 });
+
+const { engineInitConfig, LAPTOP_NODE_PX } = require('../../../lib/plugins/mermaid/shared/init-directive.js');
+const { textPx } = require('../../../lib/theme/voice.js');
+const at = (px) => engineInitConfig({ fontSize: `${px}px`, fontFamily: 'Body' });
+
+test('the slide-unit reference is the 1280 slide\'s node label size', () => {
+  assert.equal(LAPTOP_NODE_PX, textPx('node'));
+});
+
+test('gantt, xychart and quadrant boxes grow with the label size, so every shape lays out as the 1280 slide does', () => {
+  // A square deck's labels are 41.4 px in a box no wider than a 1280 slide's: a fixed 1152-unit gantt piled its
+  // dates into one smear there (checker, 2026-12-08).
+  const laptop = at(17.9);
+  const square = at(41.4);
+  assert.equal(laptop.gantt.useWidth, 1152);
+  assert.equal(laptop.xyChart.width, 900);
+  assert.equal(laptop.quadrantChart.chartWidth, 460);
+  for (const [k, get] of [['gantt', (c) => c.gantt.useWidth], ['xychart', (c) => c.xyChart.width], ['quadrant', (c) => c.quadrantChart.chartWidth]]) {
+    const ratio = get(square) / get(laptop);
+    assert.ok(Math.abs(ratio - 41.4 / 17.9) < 0.01, `${k}: box grew ${ratio.toFixed(3)}x for a 2.313x label`);
+  }
+});
+
+test('sequence reads the top-level fontSize, so the label size goes there, and only when the host sent one', () => {
+  // Mermaid's sequence renderer copies the top-level `fontSize` (default 16) over its actor, message and note sizes
+  // on every draw, so `sequence.actorFontSize` never reached the page (the bake printed 16 px).
+  assert.equal(at(17.9).fontSize, 17.9);
+  assert.equal(engineInitConfig({}).fontSize, undefined);
+});
+
+test('a class diagram\'s cardinality labels follow the diagram size and spill their 11 px boxes, not cut by them', () => {
+  // Mermaid's `#id .edgeTerminals { font-size: 11px }` printed them at 11 px under a portrait deck's 13.5 px floor
+  // once the diagram drew 1:1; a bigger size alone was cut by the 11 px foreignObject (seen, 2026-12-08).
+  const size = /\[aria-roledescription="classDiagram"\] \.edgeTerminals \{ font-size: 0\.75em; \}/;
+  const spill = /\[aria-roledescription="classDiagram"\] \.edgeTerminals foreignObject \{ overflow: visible; \}/;
+  assert.match(CSS, size);
+  assert.match(CSS, spill);
+  assert.doesNotMatch('[aria-roledescription="classDiagram"] .edgeTerminals { font-size: 11px; }', size);
+});
