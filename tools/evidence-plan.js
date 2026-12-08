@@ -39,11 +39,14 @@ const ROOT = path.resolve(__dirname, '..');
 // never sets the card's grade (the platform suites, dispatch-only since 2026-11-27).
 const SURFACES = [
 	{
-		surface: 'docs site: Chromium at desktop, tablet and mobile',
+		surface: 'docs site: Chromium at desktop, tablet and mobile, by mouse and by touch',
 		kind: 'local',
 		match: (f) => f.startsWith('docs/'),
-		command: 'cd docs && npm run test:e2e -- --project=desktop --project=tablet --project=mobile',
-		why: 'every website change is first-class at three widths (Quality Bar)',
+		// The -touch projects run only the @parity tests, the touch half of input-verb parity. Per-PR CI
+		// runs none of them, so a touch rule a change replaced first goes red in the nightly.
+		command:
+			'cd docs && npm run test:e2e -- --project=desktop --project=tablet --project=mobile --project=desktop-touch --project=tablet-touch --project=mobile-touch',
+		why: 'every website change is first-class at three widths and on touch (Quality Bar)',
 	},
 	{
 		surface: 'docs site: real WebKit (iPhone 15 Pro, iPad landscape) and Gecko',

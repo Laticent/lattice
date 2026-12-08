@@ -93,7 +93,8 @@ the agent's.** Below `VERY HIGH`, before any merge ask:
 
 1. **Plan the surfaces.** Run `npm run evidence`. It reads the diff and prints every real
    surface the change reaches and the command for each: the Playwright engines
-   (Chromium at three widths, `webkit-phone`, `webkit-tablet`, `gecko`), the
+   (Chromium at three widths, the `@parity` touch projects `desktop-touch`, `tablet-touch`
+   and `mobile-touch`, then `webkit-phone`, `webkit-tablet`, `gecko`), the
    PR render slice (`test:integration:pr`, which PR CI no longer runs: `engineering/workflow/merging.md` §Merge queue — the
    facts), and, as an `optional` row, a `workflow_dispatch` of the matching macOS /
    Windows / iOS Simulator platform suites. Run every `local` row and dispatch every
