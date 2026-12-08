@@ -342,12 +342,12 @@ describe('the pacing default reaches the RUN, not just resolveTheme', () => {
 describe('findCueWord — naming a moment in a line', () => {
 	// The plan is the LTT core: a CaptionTrack. Two sentences, so a cue in the second one proves
 	// the answer carries its cue index as well as its word index.
-	const w = (display: string, startMs: number, endMs: number) => ({ display, spoken: display, startMs, endMs, charOffset: 0 });
+	const w = (display: string, start: number, end: number) => ({ display, spoken: display, start, end, charOffset: 0 });
 	const plan: CaptionTrack = {
-		durationMs: 2400,
+		duration: 2400,
 		cues: [
-			{ display: 'Now click Publish again.', startMs: 0, endMs: 1400, charOffset: 0, words: [w('Now', 0, 200), w('click', 200, 500), w('Publish', 500, 1000), w('again.', 1000, 1400)] },
-			{ display: 'Then Save.', startMs: 1600, endMs: 2400, charOffset: 25, words: [w('Then', 1600, 1900), w('Save.', 1900, 2400)] },
+			{ display: 'Now click Publish again.', start: 0, end: 1400, charOffset: 0, words: [w('Now', 0, 200), w('click', 200, 500), w('Publish', 500, 1000), w('again.', 1000, 1400)] },
+			{ display: 'Then Save.', start: 1600, end: 2400, charOffset: 25, words: [w('Then', 1600, 1900), w('Save.', 1900, 2400)] },
 		],
 	};
 
@@ -372,7 +372,7 @@ describe('findCueWord — naming a moment in a line', () => {
 	});
 
 	it('takes the FIRST occurrence — a cue names a moment, and the moment is the first one', () => {
-		const twice: CaptionTrack = { ...plan, cues: [...plan.cues, { display: 'Publish.', startMs: 2600, endMs: 3000, charOffset: 36, words: [w('Publish.', 2600, 3000)] }] };
+		const twice: CaptionTrack = { ...plan, cues: [...plan.cues, { display: 'Publish.', start: 2600, end: 3000, charOffset: 36, words: [w('Publish.', 2600, 3000)] }] };
 		expect(findCueWord(twice, 'Publish')?.startMs).toBe(500);
 	});
 });
@@ -384,10 +384,10 @@ describe('normalizeCueWord — the same word, in linear time', () => {
 		// Node 22). The scan runs one single-character class per character; the trace fails on any
 		// other pattern, so putting the old regex back fails here, on the code, not on the clock.
 		const long = `x${'-'.repeat(40000)}X`;
-		const one = { display: long, spoken: long, startMs: 0, endMs: 1, charOffset: 0 };
+		const one = { display: long, spoken: long, start: 0, end: 1, charOffset: 0 };
 		const { keys } = assertLinearRegexes(() => {
 			expect(normalizeCueWord(`"${long}."`)).toBe(long.toLowerCase());
-			expect(findCueWord({ durationMs: 1, cues: [{ display: long, startMs: 0, endMs: 1, charOffset: 0, words: [one] }] }, long)?.word).toBe(0);
+			expect(findCueWord({ duration: 1, cues: [{ display: long, start: 0, end: 1, charOffset: 0, words: [one] }] }, long)?.word).toBe(0);
 		}, { allow: LETTER_OR_DIGIT });
 		expect([...keys]).toEqual(Object.keys(LETTER_OR_DIGIT));
 	});

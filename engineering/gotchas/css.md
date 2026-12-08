@@ -899,10 +899,9 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   (split-panel.styles.css, the blocks at the foot of the file).
   `test/integration/invariants/split-chrome-budget.test.js` measures every variant;
   `split-finish-pane.test.js` and `split-finish-surface.test.js` measure the finish and clear.
-- **Two traps in that fix, both found by review, not by a gate.** `no-finish`,
-  `no-backdrop` and `print` slides KEEP the bare `finish` class while base.finish.css zeroes
-  every layer, so "is there a painted finish?" is `.finish:not(.no-finish, .no-backdrop,
-  .print)`, not `.finish`. And the overflow probe skipped every `position: absolute` text bearer, so a
+- **Two traps in that fix, both found by review, not by a gate.** `no-finish`
+  and `print` slides KEEP the bare `finish` class while base.finish.css zeroes
+  every layer, so "is there a painted finish?" is `.finish:not(.no-finish, .print)`, not `.finish`. And the overflow probe skipped every `position: absolute` text bearer, so a
   cut in split chrome was never measured at all until `skipped()` learned the one exception.
 - **The trap in the both-sides fix: a panel cannot re-mix an inherited finish.** A custom
   property's `var()` is substituted on the element that DECLARES it. A finish declared on the

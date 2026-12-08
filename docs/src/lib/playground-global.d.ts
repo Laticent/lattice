@@ -22,7 +22,7 @@ export interface LatticePlaygroundEngine {
 		 *  so a single-slide render numbers itself truthfully without a whole-deck parse.
 		 *  Omitted on every full-deck and export path, where numbering is already right. */
 		opts?: { baseUrl?: string; samplesUrl?: string; assetUrls?: Record<string, string>; assetAlts?: Record<string, string>; stats?: boolean; page?: { offset: number; total?: number; deckSection?: { index: number; total: number; slides?: number } }; styles?: 'scoped' | 'flat'; pluginDefaults?: string[] },
-	) => { html: string; css: string; flatCss?: string; width?: number; height?: number; stats?: import('@/lib/render-metrics').RenderStats };
+	) => { html: string; css: string; flatCss?: string; width?: number; height?: number; stats?: import('@/lib/render-metrics').RenderStats; restyle?: () => string };
 	/** Narrow the default plugin set every later render loads from; `null` restores every shipped
 	 *  plugin (lib/playground/index.js). The Studio ships on the default set. */
 	setPluginDefaults?: (names: string[] | null) => void;
@@ -43,6 +43,8 @@ export interface LatticePlaygroundEngine {
 	referenceTargets?: (markdown: string) => string[];
 	/** A plugin's service as the host hands it, or null when the plugin is off or offers none (lib/core/plugin-services.js). */
 	pluginService?: (plugin: string, name: string) => ((...args: never[]) => unknown) | null;
+	/** One typed span drawn by its plugin for a source editor's preview (lib/plugins/host.js `renderTyped`), or null. Markup: sanitize it. */
+	renderTyped?: (token: string, content: string) => string | null;
 	/** Fenced-code grammars this deck asks for that the bundle cannot color.
 	 *  The bundle carries highlight.js core and Lattice's shell grammar only; every
 	 *  other grammar is fetched per deck by docs/src/lib/ensure-hljs-language.ts. */
@@ -120,14 +122,11 @@ declare global {
 		// re-fits while dragging the divider and resumes (one fit) on release.
 		__latticeFitSuspend?: () => void;
 		__latticeFitResume?: () => void;
-		// KaTeX lazy-provider hookup (docs/src/lib/ensure-katex.ts +
-		// lib/engine/katex-browser-stub.js): the stub baked into
-		// lattice-playground.js exposes this to receive the real KaTeX once
-		// lattice-katex.js loads; __latticeKatexReady is the loader's poll target.
+		// A plugin's browser library (docs/src/lib/ensure-plugin-libraries.ts; the manifest's `assets.library`): the
+		// host's stub baked into lattice-playground.js (lib/engine/katex-browser-stub.js) exposes the register call to
+		// receive the real library once its script loads, and the script sets its flag here, the loader's poll target.
 		__latticeRegisterKatex?: (katex: unknown) => void;
-		__latticeKatexReady?: boolean;
-		// The same KaTeX, for the Studio's own realm (compose/math-draw.ts); set by lattice-katex.js.
-		__latticeKatex?: { renderToString(tex: string, options?: Record<string, unknown>): string };
+		__latticeLibraryReady?: Record<string, boolean>;
 		// On-demand highlight.js grammars (docs/src/lib/ensure-hljs-language.ts +
 		// tools/build-hljs-languages.js): each grammar file pushes
 		// `[name, definition]` onto this queue, and lib/playground's

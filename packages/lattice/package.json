@@ -108,7 +108,7 @@
     "@wasm-fmt/ruff_fmt": "0.15.20",
     "css-tree": "^3.2.1",
     "fontverter": "^2.1.0",
-    "prettier": "3.10.1",
+    "prettier": "3.10.2",
     "prettier-plugin-java": "2.12.0",
     "sql-formatter": "15.10.0",
     "subset-font": "^2.9.0"

@@ -22,12 +22,25 @@ export const FRAME_MS = 16;
  * `Date.now()` (exact, but it can be well AHEAD of the real clock after a run this helper stepped and then resumed),
  * and the test's `Date.now()` (where an installed clock that has only ever run in real time is). The two seconds on
  * top cover the round trip between the read and the pause; a first version with one second, read from the page only,
- * failed with "Cannot fast-forward to the past" under four workers. If a runner is ever slower than that, the failure
- * is that same loud error, never a wrong reading. The seconds jumped are idle time the page sees pass at once.
+ * failed with "Cannot fast-forward to the past" under four workers. A runner slower than that is refused once and aims
+ * again from the stopped clock (below). The seconds jumped are idle time the page sees pass at once.
  */
 export async function pauseFrames(page: Page): Promise<void> {
-	const pageNow = await page.evaluate(() => Date.now());
-	await page.clock.pauseAt(Math.max(pageNow, Date.now()) + 2000);
+	// A FIXED MARGIN CAN LOSE UNDER LOAD: the clock runs in real time between the read and the pause, and at a load average of
+	// 23 that took longer than two seconds (present-beat.spec.ts:81, 1 run in 60, 2026-12-07). A refused `pauseAt` has
+	// already paused every frame before it throws (Playwright's in-page ClockController pauses, then fast-forwards and
+	// throws), so the clock stands still from then on: one more read is exact, and one more aim from it lands. That is not a
+	// retried test: the assertions run once; only this setup aims again at a clock that has now stopped.
+	const aim = async () => {
+		const pageNow = await page.evaluate(() => Date.now());
+		await page.clock.pauseAt(Math.max(pageNow, Date.now()) + 2000);
+	};
+	try {
+		await aim();
+	} catch (e) {
+		if (!/fast-forward to the past/i.test(String((e as Error)?.message))) throw e;
+		await aim();
+	}
 }
 
 /** Advance one frame, then return once React has committed what that frame set. */

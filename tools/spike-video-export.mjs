@@ -7,7 +7,7 @@
 // measurement that picked the encoder, muxer and frame rate, and it checks the MP4 it writes by
 // decoding it back — every caption start against the tone onset in the muxed audio, and every
 // slide change against `timeline()`. The clips are test tones of 0.8-1.25x each sentence's
-// estimate, with 40 ms of declared lead, so `measuredMs` and lead trim both matter.
+// estimate, with 40 ms of declared lead, so `measured` and lead trim both matter.
 //
 // mediabunny is not a dependency until the owner rules on the note's forks, so install it
 // without saving first:   npm i --no-save mediabunny@1.60.0
@@ -185,7 +185,7 @@ for (let si = 0; si < texts.length; si++) {
         ? await kokoroClip(said)
         : VOICE === 'espeak'
           ? speak(said)
-          : { uri: wav(Math.round((c.endMs - c.startMs) * (0.8 + 0.45 * rnd()))), leadMs: LEAD, trailMs: 0 };
+          : { uri: wav(Math.round((c.end - c.start) * (0.8 + 0.45 * rnd()))), leadMs: LEAD, trailMs: 0 };
     trails.set(`${si}:${k}`, v.trailMs);
     voiceLeads.set(`${si}:${k}`, v.voiceLeadMs ?? 0);
     clips.push({ audio: v.uri, clip: `sha256:${createHash('sha256').update(v.uri).digest('hex')}`, leadMs: v.leadMs });
@@ -207,15 +207,15 @@ const clipUri = (src) => { const m = /^#lp-audio\/(\d+)\/(\d+)$/.exec(src); retu
 
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH, headless: true, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
 
-const estimateMs = timeline(ltt).durationMs;
-// ---- 3. Decode every clip to fill measuredMs (the export records none) -----------------------
+const estimateMs = timeline(ltt).duration;
+// ---- 3. Decode every clip to fill `measured` (the export records none) -----------------------
 tic('decode');
 const enc = await browser.newPage();
 await enc.goto(`file://${path.join(ROOT, 'package.json')}`); // any file:// page is a secure context
 await enc.addScriptTag({ content: readFileSync(MB_BUNDLE, 'utf8').replace(/^/, 'var module={exports:{}},exports=module.exports;') + ';window.MB=module.exports;' });
 const allClips = [];
 ltt.segments.forEach((s, i) => {
-  for (const c of s.audio?.clips || []) allClips.push({ seg: i, cue: c.cue, uri: clipUri(c.src), leadMs: c.leadMs || 0 });
+  for (const c of s.audio?.clips || []) allClips.push({ seg: i, cue: c.cue, uri: clipUri(c.src), leadMs: c.lead || 0 });
 });
 const durations = await enc.evaluate(async (uris) => {
   const ctx = new OfflineAudioContext(1, 1, 48000);
@@ -238,18 +238,18 @@ const durations = await enc.evaluate(async (uris) => {
 const failed = allClips.filter((_c, n) => durations[n] == null);
 for (const c of failed) { const a = ltt.segments[c.seg].audio; a.clips = a.clips.filter((x) => x.cue !== c.cue); }
 const decoded = allClips.filter((_c, n) => durations[n] != null);
-decoded.forEach((c) => { c.measuredMs = durations[allClips.indexOf(c)]; ltt.segments[c.seg].audio.clips.find((x) => x.cue === c.cue).measuredMs = Math.round(c.measuredMs); });
+decoded.forEach((c) => { c.measuredMs = durations[allClips.indexOf(c)]; ltt.segments[c.seg].audio.clips.find((x) => x.cue === c.cue).measured = Math.round(c.measuredMs); });
 allClips.length = 0; allClips.push(...decoded);
 toc('decode');
 
 // ---- 4. The simulated transport: timeline + positionAt --------------------------------------
 const tl = timeline(ltt);
-const durMs = tl.durationMs;
+const durMs = tl.duration;
 const nFrames = Math.ceil((durMs * FPS) / 1000);
 const frameSeg = new Int32Array(nFrames);
 for (let f = 0, s = 0; f < nFrames; f++) {
   const t = (f * 1000) / FPS;
-  while (s < tl.segments.length - 1 && tl.segments[s + 1].startMs <= t) s++;
+  while (s < tl.segments.length - 1 && tl.segments[s + 1].start <= t) s++;
   frameSeg[f] = s;
 }
 // Every cue's absolute onset and played length — the same numbers drive the audio mix and the .vtt.
@@ -258,7 +258,7 @@ ltt.segments.forEach((seg, i) => {
   if (seg.kind !== 'slide' || !seg.track?.cues?.length) return;
   const p = positionAt(seg, 0);
   seg.track.cues.forEach((c, k) => {
-    cues.push({ seg: i, cue: k, text: c.display, startMs: tl.segments[i].startMs + p.onsets[k], playedMs: p.played[k] });
+    cues.push({ seg: i, cue: k, text: c.display, startMs: tl.segments[i].start + p.onsets[k], playedMs: p.played[k] });
   });
 });
 const fmt = (ms) => { const t = Math.round(ms); const h = Math.floor(t / 3600000), m = Math.floor(t / 60000) % 60, s = Math.floor(t / 1000) % 60; return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${String(t % 1000).padStart(3, '0')}`; };
@@ -294,7 +294,7 @@ toc('capture');
 
 // ---- 6. Encode + mux in the page: H.264 frames, the audio mixed on the same timeline ----------
 tic('encode');
-const place = allClips.map((c) => ({ at: (tl.segments[c.seg].startMs + positionAt(ltt.segments[c.seg], 0).onsets[c.cue] - c.leadMs) / 1000 }));
+const place = allClips.map((c) => ({ at: (tl.segments[c.seg].start + positionAt(ltt.segments[c.seg], 0).onsets[c.cue] - c.leadMs) / 1000 }));
 const mp4b64 = await enc.evaluate(async ({ shots, frameSeg, FPS, place, durMs, vtt }) => {
   const { Output, Mp4OutputFormat, BufferTarget, VideoSampleSource, VideoSample, AudioBufferSource, TextSubtitleSource } = window.MB;
   const bitmaps = await Promise.all(shots.map(async (b64) => createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob())));
@@ -370,7 +370,7 @@ const check = await enc.evaluate(async ({ b64, shots, mids }) => {
   for (let i = 1; i < sig.length; i++) { let diff = 0; for (let j = 0; j < sig[i].d.length; j++) diff += Math.abs(sig[i].d[j] - sig[i - 1].d[j]); if (diff / sig[i].d.length > 1.5) changes.push(sig[i].t); }
   if (loud) ends.push(lastLoud);
   return { dur, frames: sig.length, ends, shown, codecs: await Promise.all(tracks.map(async (t) => `${t.type}:${await t.getCodecParameterString?.() ?? t.codec}`)), onsets, changes };
-}, { b64: mp4b64.b64, shots, mids: tl.segments.map((g) => g.startMs + g.lengthMs / 2) });
+}, { b64: mp4b64.b64, shots, mids: tl.segments.map((g) => g.start + g.length / 2) });
 toc('verify');
 await browser.close();
 
@@ -381,11 +381,11 @@ const pair = cues.map((c) => { const at = c.startMs + (voiceLeads.get(`${c.seg}:
 const vl = [...voiceLeads.values()].sort((a, b) => a - b);
 const absErr = pair.map(Math.abs);
 if (process.env.SPIKE_DEBUG) console.error("onset errors:", pair.map((e) => Math.round(e)).join(" "));
-// ...and the END: a tone stops when its clip does, so a wrong measuredMs, lead trim or played
+// ...and the END: a tone stops when its clip does, so a wrong `measured`, lead trim or played
 // length shows here even when every onset still lines up.
 const endPair = cues.map((c) => { const e = c.startMs + c.playedMs - (trails.get(`${c.seg}:${c.cue}`) ?? 0); const hit = check.ends.reduce((b, t) => (Math.abs(t - e) < Math.abs(b - e) ? t : b), Infinity); return hit - e; });
 // slide change frames vs timeline (skip slides that look identical to the one before? none here)
-const bounds = tl.segments.slice(1).map((s) => s.startMs);
+const bounds = tl.segments.slice(1).map((s) => s.start);
 const slideErr = bounds.map((b) => { const hit = check.changes.reduce((x, t) => (Math.abs(t - b) < Math.abs(x - b) ? t : x), Infinity); return hit - b; });
 const report = {
   deck: DECK, mode: MODE, voice: VOICE, fps: FPS, size: `${mp4b64.W}x${mp4b64.H}`, subtitleTrackMuxed: mp4b64.subtitle,

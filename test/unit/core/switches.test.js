@@ -50,7 +50,7 @@ test('retired spellings map to their replacement, and the map has no entry that 
     'spectrum-off': 'no-spectrum', 'spectrum-on': 'with-spectrum', 'spectrum-edge-off': 'no-spectrum',
     'spectrum-card-off': 'no-card-spectrum', 'spectrum-card': 'with-card-spectrum', 'spectrum-trim-off': 'trim-spectrum-quiet',
     'spectrum-trim': 'trim-spectrum-rainbow', 'row-label': 'with-row-label', 'no-rule': 'no-spine', 'rule-none': 'no-heading-rule',
-    'treatment-none': 'no-treatment', 'finish-none': 'no-finish', 'backdrop-none': 'no-backdrop', 'tag-none': 'card-tag-bare',
+    'treatment-none': 'no-treatment', 'finish-none': 'no-finish', 'backdrop-none': 'no-finish', 'tag-none': 'card-tag-bare',
   });
   assert.equal(retiredSwitch('callout-off'), 'no-callout');
   assert.equal(retiredSwitch('no-rule'), 'no-spine');

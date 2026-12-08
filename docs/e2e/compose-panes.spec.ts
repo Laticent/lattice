@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, gotoStudio, persistedSource, setEditorContent, test } from './studio-fixture';
+import { expect, gotoStudio, persistedSource, pressNotice, setEditorContent, test } from './studio-fixture';
 
 // Compose edits a pane slide's panes: each pane opens with a bar naming what it holds, whose
 // "Change" opens the slide gallery in pane mode, and its `###` title reads as a labeled field
@@ -65,7 +65,7 @@ test('@crosswidth the pane gallery says what each pick does, starts fresh with a
 	expect(src).toContain('> The mix shift is structural.');
 	expect(src).not.toContain('Services crossed licenses');
 	// Undo, from the notice, puts the pane's text back.
-	await page.locator('[data-sonner-toast]').getByRole('button', { name: 'Undo', exact: true }).click();
+	await pressNotice(page, /right pane now holds .*with an example in place of its text/, 'Undo');
 	await expect.poll(() => deckSource(page)).toContain('### What changed\n\n- Services crossed licenses');
 	expect(await deckSource(page)).not.toContain('- First `120`');
 });

@@ -310,7 +310,7 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 				choice === 'auto'
 					? `Performance mode: Auto. Lattice picks for this device${shown === 'lite' ? ', and it runs in Lite.' : '.'}`
 					: shown === 'unsupported'
-						? 'Saved, but this browser is missing something Lattice needs, so it still declines.'
+						? "Saved, but this browser still can't run Lattice fully."
 						: `Performance mode: ${choice === 'full' ? 'Full' : 'Lite'}.`,
 			);
 		});
@@ -369,7 +369,7 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 	}, []);
 	const doInstall = async () => {
 		const outcome = await promptInstall();
-		if (outcome === 'accepted') { setInstall('installed'); notify('Installed — Lattice Studio is on your home screen / launcher.'); }
+		if (outcome === 'accepted') { setInstall('installed'); notify('Installed: Lattice Studio is on your home screen.'); }
 		else if (outcome === 'dismissed') { setInstall(installState()); notify('No problem — install any time from here.'); }
 	};
 	React.useEffect(() => {
@@ -419,7 +419,7 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 			setGovBusy(null);
 			setGovArmed(null);
 		} catch (e) {
-			notify(`Couldn't clear that: ${(e as Error)?.message || 'unknown error'}`);
+			notify(`Couldn't clear that: ${(e as Error)?.message || 'unknown error'}`, { tone: 'error' });
 			setGovBusy(null);
 			setGovArmed(null);
 		}
@@ -428,13 +428,13 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 		setDeletingAll(true);
 		try {
 			const { failed } = await clearEverything();
-			notify(failed.length ? `Cleared decks, Library, OpenRouter, downloaded models, and cache — except: ${failed.join(', ')} (try that row on its own). Reloading…` : 'Everything cleared — decks, Library, OpenRouter, downloaded models, and cache. Reloading…');
+			notify(failed.length ? `Cleared all but ${failed.join(', ')}. Reloading…` : 'Everything cleared. Reloading…');
 			// Decks are always part of this clear — same reload requirement as the
 			// per-category "Decks" row above (the live editor can't see the clear
 			// otherwise). Stay in the disabled/deleting state through the reload.
 			setTimeout(() => window.location.reload(), 1100);
 		} catch (e) {
-			notify(`Couldn't clear everything: ${(e as Error)?.message || 'unknown error'}`);
+			notify(`Couldn't clear everything: ${(e as Error)?.message || 'unknown error'}`, { tone: 'error' });
 			setDeletingAll(false);
 		}
 	};
@@ -460,10 +460,10 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 			downloadBlob('lattice-motion-scenes.zip', await packBundle([], [], [], valid));
 			// On iOS the Save toast says it; a "Downloaded" beside it would be a second toast claiming
 			// a save that waits on a tap (download.js). What could not be read still speaks.
-			if (unreadable) notify(`${iosNeedsShareSheet() ? 'Ready' : 'Downloaded'}: ${valid.length} scene(s). ${unreadable} could not be read — they stay in your library and in every backup.`);
+			if (unreadable) notify(`${iosNeedsShareSheet() ? 'Ready' : 'Downloaded'}: ${valid.length} scene(s), ${unreadable} unreadable.`, { tone: 'error' });
 			else if (!iosNeedsShareSheet()) notify(`Downloaded ${valid.length} scene(s).`);
 		} catch (e) {
-			notify(`Scene export failed: ${(e as Error)?.message || 'unknown error'}`);
+			notify(`Scene export failed: ${(e as Error)?.message || 'unknown error'}`, { tone: 'error' });
 		} finally {
 			setBusy(null);
 		}
@@ -490,7 +490,7 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 		try {
 			await connectOpenRouter(); // navigates away to the OAuth page
 		} catch (e) {
-			notify(`Connect failed: ${(e as Error)?.message || 'unavailable here'}`);
+			notify(`Connect failed: ${(e as Error)?.message || 'unavailable here'}`, { tone: 'error' });
 			setConnecting(false);
 		}
 	};
@@ -524,7 +524,7 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 							<LanguageSelect
 								value={language}
 								ariaLabel="Workspace language"
-								onValueChange={(v) => { setLanguage(v); saveSettings({ language: v }); notify(`Workspace language: ${languageFor(v).label}. Every deck inherits it unless it sets its own.`); }}
+								onValueChange={(v) => { setLanguage(v); saveSettings({ language: v }); notify(`Workspace language: ${languageFor(v).label}.`); }}
 							/>
 							<p className="mt-3 flex items-center gap-1.5 text-[11px] text-muted-foreground"><SlidersHorizontal className="size-3" /> Both AI tiers — cloud and on-device — write in this language; component and theme names stay in English.</p>
 
@@ -533,7 +533,7 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 								<div className="flex items-start gap-3 rounded-xl border border-border bg-background p-3">
 									<Switch
 										checked={lensDefaults}
-										onCheckedChange={(v) => { setLensDefaults(v); saveSettings({ lensDefaults: v }); notify(v ? 'Default reader views on — every deck starts with two starter views.' : 'Default reader views off — untouched starters are hidden; views you’ve worked on stay.'); }}
+										onCheckedChange={(v) => { setLensDefaults(v); saveSettings({ lensDefaults: v }); notify(v ? 'Default reader views on.' : 'Default reader views off.'); }}
 										aria-label="Default reader views"
 										className="mt-0.5"
 									/>
@@ -757,7 +757,7 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 									</label>
 									{READALOUD_OVERLAY_AVAILABLE && (
 										<label htmlFor="ws-readaloud-overlay" className="mt-2 flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
-											<Switch id="ws-readaloud-overlay" aria-label="Read-aloud diagnostics" checked={readAloudOverlay} onCheckedChange={(next) => { setReadAloudOverlay(next); setReadAloudOverlayEnabled(next); notify(next ? 'Read-aloud diagnostics on — voice, sync & cadence in Present.' : 'Read-aloud diagnostics off.'); }} />
+											<Switch id="ws-readaloud-overlay" aria-label="Read-aloud diagnostics" checked={readAloudOverlay} onCheckedChange={(next) => { setReadAloudOverlay(next); setReadAloudOverlayEnabled(next); notify(next ? 'Read-aloud diagnostics on.' : 'Read-aloud diagnostics off.'); }} />
 											<span className="min-w-0">
 												<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Read-aloud diagnostics</span>
 												<span className="block text-[11px] text-muted-foreground">A live readout in Present while narrating: active voice/model, AudioContext state, sync (spoken vs. cues), cadence drift, and a per-sentence trace. Drag to reposition; also via <code>?readaloud-debug=1</code>.</span>
@@ -766,7 +766,7 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 									)}
 									{VIZ_OVERLAY_AVAILABLE && (
 										<label htmlFor="ws-viz-overlay" className="mt-2 flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
-											<Switch id="ws-viz-overlay" aria-label="Viz diagnostics" checked={vizOverlay} onCheckedChange={(next) => { setVizOverlay(next); setVizOverlayEnabled(next); notify(next ? 'Viz diagnostics on — flags chart colors that dropped to black.' : 'Viz diagnostics off.'); }} />
+											<Switch id="ws-viz-overlay" aria-label="Viz diagnostics" checked={vizOverlay} onCheckedChange={(next) => { setVizOverlay(next); setVizOverlayEnabled(next); notify(next ? 'Viz diagnostics on.' : 'Viz diagnostics off.'); }} />
 											<span className="min-w-0">
 												<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Viz diagnostics</span>
 												<span className="block text-[11px] text-muted-foreground">A live readout on the slide you're editing: SVG chart paint (map/quadrant/radar/…) that resolved to black because a themed color dropped — a scoping or token break. The on-device twin of the <code>check:render</code> CI guard; also via <code>?viz</code>.</span>
@@ -775,7 +775,7 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 									)}
 									{FIDELITY_OVERLAY_AVAILABLE && (
 										<label htmlFor="ws-fidelity-overlay" className="mt-2 flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
-											<Switch id="ws-fidelity-overlay" aria-label="Preview fidelity" checked={fidelityOverlay} onCheckedChange={(next) => { setFidelityOverlay(next); setFidelityOverlayEnabled(next); notify(next ? 'Preview fidelity on — shows how this slide was rendered, and whether it matches the deck.' : 'Preview fidelity off.'); }} />
+											<Switch id="ws-fidelity-overlay" aria-label="Preview fidelity" checked={fidelityOverlay} onCheckedChange={(next) => { setFidelityOverlay(next); setFidelityOverlayEnabled(next); notify(next ? 'Preview fidelity on.' : 'Preview fidelity off.'); }} />
 											<span className="min-w-0">
 												<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Preview fidelity</span>
 												<span className="block text-[11px] text-muted-foreground">A live readout of how the slide you're editing was rendered: which route ran (that slide alone, or the whole deck), which deck-wide fact forced it, and the page/section position it was handed — plus an on-demand diff against the full-deck render. Reach for it when a page number, a progress rail, or a panel color looks wrong. The on-device twin of <code>npm run equiv</code>; drag to reposition, also via <code>?fidelity</code>.</span>
@@ -793,7 +793,7 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 									)}
 									{STORAGE_OVERLAY_AVAILABLE && (
 										<label htmlFor="ws-storage-overlay" className="mt-2 flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
-											<Switch id="ws-storage-overlay" aria-label="Storage overlay" checked={storageOverlay} onCheckedChange={(next) => { setStorageOverlay(next); setStorageOverlayEnabled(next); notify(next ? 'Storage overlay on — live client-storage footprint & boot cost.' : 'Storage overlay off.'); }} />
+											<Switch id="ws-storage-overlay" aria-label="Storage overlay" checked={storageOverlay} onCheckedChange={(next) => { setStorageOverlay(next); setStorageOverlayEnabled(next); notify(next ? 'Storage overlay on.' : 'Storage overlay off.'); }} />
 											<span className="min-w-0">
 												<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Storage overlay</span>
 												<span className="block text-[11px] text-muted-foreground">A live readout of the client-side state that accumulates in a normal profile but not in private browsing: storage-quota usage, your localStorage footprint by category (decks, checkpoints, chats, snapshots), the service-worker cache entry counts, and the O(n) boot scan cost that slows reloads as it fills. Drag to reposition; also via <code>?storage</code>.</span>
@@ -872,12 +872,12 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 											// left alone; the two-tap control below is how those go.
 											if (next) {
 												startCrashSentinel();
-												notify('Recording. If a session ends unexpectedly, the report lands here — on this device.');
+												notify('Recording crash reports on this device.');
 											} else {
 												stopCrashSentinel();
 												setCrashCount(collectCrashReports(Date.now()).length);
 												setCrashStored(crashReportStats().count);
-												notify('Stopped recording. Reports already saved are still here until you clear them.');
+												notify('Stopped recording crash reports.');
 											}
 										}}
 										className="mt-0.5"
@@ -982,7 +982,7 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 								<div className="rounded-xl border border-border bg-background px-3 py-2.5">
 									<label htmlFor="ws-lookahead" className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Fetch ahead</label>
 									<p className="mb-2 mt-0.5 text-[11px] leading-relaxed text-muted-foreground">How many upcoming slides to synthesize in the background while you present. <strong>Automatic</strong> sizes it from how fast your voice has actually been responding on this network — deeper on a slow link, shallower on a fast one — so you shouldn't normally need to change it. <strong>The whole deck</strong> fetches everything up front, so delivery never touches the network — worth it before a room that matters.</p>
-									<Select value={String(lookahead)} onValueChange={(v) => { setLookaheadState(v); setLookaheadPref(v === 'auto' || v === 'all' ? v : Number(v)); notify(v === 'auto' ? 'Fetch ahead: automatic.' : v === 'all' ? 'Fetch ahead: the whole deck — it will be ready to present offline.' : `Fetch ahead: ${v} slide${v === '1' ? '' : 's'}.`); }}>
+									<Select value={String(lookahead)} onValueChange={(v) => { setLookaheadState(v); setLookaheadPref(v === 'auto' || v === 'all' ? v : Number(v)); notify(v === 'auto' ? 'Fetch ahead: automatic.' : v === 'all' ? 'Fetch ahead: the whole deck, ready to present offline.' : `Fetch ahead: ${v} slide${v === '1' ? '' : 's'}.`); }}>
 										<SelectTrigger id="ws-lookahead" className="w-full"><SelectValue /></SelectTrigger>
 										<SelectContent>
 											<SelectItem value="auto">Automatic (recommended)</SelectItem>
@@ -1011,7 +1011,7 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 								<div className="mt-2 rounded-xl border border-border bg-background px-3 py-2.5">
 									<label htmlFor="ws-narration-bitrate" className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Audio quality</label>
 									<p className="mb-2 mt-0.5 text-[11px] leading-relaxed text-muted-foreground">How much detail to keep in the audio of a deck you <strong>share</strong>. This is the single biggest lever on its size — a 300-sentence deck is about 22 MB at 64 kbps and 44 MB at 128. It applies when the file is built, so it never affects how narration sounds while you are reading here, and it only reaches the two voices that produce uncompressed audio (<strong>on-device</strong> and <strong>Gemini</strong>); every other voice arrives already compressed and is passed through untouched. Speech carries almost nothing above 8 kHz, so the higher settings mostly buy bytes rather than clarity.</p>
-									<Select value={String(narrationBitrateState)} onValueChange={(v) => { setNarrationBitrateState(Number(v)); setNarrationBitrate(Number(v)); notify(`Audio quality: ${v} kbps for shared decks. Reading here is unaffected.`); }}>
+									<Select value={String(narrationBitrateState)} onValueChange={(v) => { setNarrationBitrateState(Number(v)); setNarrationBitrate(Number(v)); notify(`Audio quality: ${v} kbps for shared decks.`); }}>
 										<SelectTrigger id="ws-narration-bitrate" className="w-full"><SelectValue /></SelectTrigger>
 										<SelectContent>
 											<SelectItem value="48">48 kbps — smallest file</SelectItem>
@@ -1023,14 +1023,14 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 									<p className="mt-1.5 text-[11px] text-muted-foreground">Applies to every export, including decks you rehearsed before changing it — nothing is re-synthesized and nothing is re-billed. Narration kept on this device is always stored exactly as the voice made it.</p>
 								</div>
 								<label htmlFor="ws-narration-cache" className="mt-2 flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
-									<Switch id="ws-narration-cache" aria-label="Keep narration on this device" checked={narrationCache} onCheckedChange={(next) => { setNarrationCacheState(next); setNarrationCacheEnabled(next); notify(next ? 'Narration is kept on this device — a rehearsed deck presents instantly.' : 'Narration is no longer kept between sessions.'); }} />
+									<Switch id="ws-narration-cache" aria-label="Keep narration on this device" checked={narrationCache} onCheckedChange={(next) => { setNarrationCacheState(next); setNarrationCacheEnabled(next); notify(next ? 'Narration is kept on this device.' : 'Narration is no longer kept between sessions.'); }} />
 									<span className="min-w-0">
 										<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Keep narration on this device</span>
 										<span className="block text-[11px] text-muted-foreground">Store spoken lines in this browser so a deck you've already rehearsed presents instantly, offline, and without paying to synthesize the same words again. Held under a size budget, oldest dropped first; see and clear it under Data → Narration audio.</span>
 									</span>
 								</label>
 								<label htmlFor="ws-cheapest-voice" className="mt-2 flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
-									<Switch id="ws-cheapest-voice" aria-label="Always use the cheapest voice" checked={cheapestVoice} onCheckedChange={(next) => { setCheapestVoiceState(next); setCheapestVoiceEnabled(next); notify(next ? 'Cloud narration now uses the cheapest voice, unless you picked one yourself.' : 'Cloud narration is back on the default voice.'); }} />
+									<Switch id="ws-cheapest-voice" aria-label="Always use the cheapest voice" checked={cheapestVoice} onCheckedChange={(next) => { setCheapestVoiceState(next); setCheapestVoiceEnabled(next); notify(next ? 'Cloud narration now uses the cheapest voice.' : 'Cloud narration is back on the default voice.'); }} />
 									<span className="min-w-0">
 										<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Always use the cheapest voice</span>
 										<span className="block text-[11px] text-muted-foreground">Narrate with the lowest-cost paid cloud voice, counting what it charges for the audio it produces as well as the text you send. When two voices cost within 10% of each other, the better one wins. Free voices are skipped because their rate limits stall long decks. A voice model you pick yourself on the AI tab always wins over this.</span>
@@ -1204,7 +1204,7 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 										onCheckedChange={(next) => {
 											setIntentSearch(next);
 											saveSettings({ intentSearch: next });
-											notify(next ? 'Slide search now understands plain English — describe the slide, not its name.' : 'Slide search is back to matching names and tags literally.');
+											notify(next ? 'Slide search now understands plain English.' : 'Slide search is back to matching names and tags literally.');
 										}}
 										className="mt-0.5"
 									/>
@@ -1258,7 +1258,7 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 							<button type="button" onClick={() => { setStoreInCloud(false); notify('Decks are stored on this device, in this browser.'); }} className={cn('my-2 flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left', !storeInCloud ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-border')}>
 								<span className="text-[13px] font-semibold text-[var(--text-heading)]">This device only</span><span className="ml-auto text-[11px] text-muted-foreground">local · how Studio stores today</span>
 							</button>
-							<button type="button" onClick={() => { setStoreInCloud(true); notify('Cloud sync is not enabled in this build — decks stay on this device.'); }} className={cn('my-2 flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left', storeInCloud ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-border')}>
+							<button type="button" onClick={() => { setStoreInCloud(true); notify('Cloud sync is off in this build, so decks stay here.'); }} className={cn('my-2 flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left', storeInCloud ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-border')}>
 								<span className="text-[13px] font-semibold text-[var(--text-heading)]">Cloud workspace</span><span className="ml-auto text-[11px] text-muted-foreground">synced — coming soon</span>
 							</button>
 						</div>
@@ -1368,7 +1368,7 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 												type="button"
 												aria-label="Download the backup from the storage move"
 												title="Download"
-												onClick={() => void import('./media-vault-move').then((m) => m.preMoveBackupZip()).then((zip) => (zip ? downloadBlob('lattice-backup-before-storage-move.zip', zip) : notify('The backup could not be read.')))}
+												onClick={() => void import('./media-vault-move').then((m) => m.preMoveBackupZip()).then((zip) => (zip ? downloadBlob('lattice-backup-before-storage-move.zip', zip) : notify('The backup could not be read.', { tone: 'error' })))}
 												className="grid place-items-center rounded-lg border border-border bg-card px-2.5 py-1.5 text-muted-foreground hover:text-[var(--text-heading)]"
 											>
 												<Download className="size-3.5" />

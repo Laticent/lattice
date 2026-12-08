@@ -33,7 +33,7 @@ const { SIZES } = require('../lib/core/sizes');
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'dist', 'schemas', 'front-matter.schema.json');
 const OPEN_VALUES = new Set(['theme', 'finish']);
-const KINDS = new Set(['register', 'axis', 'flag', 'text', 'number', 'path', 'css', 'list', 'map', 'directive', 'marp', 'retired']);
+const KINDS = new Set(['register', 'axis', 'flag', 'text', 'number', 'path', 'css', 'list', 'map', 'directive', 'marp']);
 
 /**
  * The LFM 1.0 part (spec/LFM-1.0.md §1) each key belongs to, published as `x-lattice-profile` so a reader that
@@ -44,7 +44,7 @@ const KINDS = new Set(['register', 'axis', 'flag', 'text', 'number', 'path', 'cs
 const PROFILE_BY_KEY = {
   lfm: 'core', split: 'core', lang: 'core', 'inline-code': 'notation',
   lenses: 'lens', 'lens-default': 'lens', 'lens-defaults': 'lens',
-  pace: 'timing', delivery: 'timing', greeting: 'timing', closing: 'timing', terms: 'timing', lexicon: 'timing', acronyms: 'timing', say: 'timing', captions: 'timing', track: 'timing',
+  pace: 'timing', delivery: 'timing', greeting: 'timing', closing: 'timing', terms: 'timing', track: 'timing',
   title: 'application', 'ai-lang': 'application', profile: 'application', validate: 'application', description: 'application', author: 'application', keywords: 'application', url: 'application', image: 'application',
 };
 const PROFILE_BY_GROUP = { raw: 'application', developer: 'application' };
@@ -81,9 +81,6 @@ function propertyFor(row, lists) {
       return { ...base, anyOf: [{ type: 'array', items: { type: 'string', ...(names ? { examples: [...names] } : {}) } }, { type: 'string' }] };
     case 'map':
       return { ...base, type: 'object' };
-    case 'retired':
-      // JSON Schema's own `deprecated` stays a boolean; EXTENDING §3's version of it is `x-lattice-deprecated`.
-      return { ...base, deprecated: true, 'x-lattice-deprecated': row.deprecatedIn || REGISTRY_VERSION, ...(row.replacement ? { 'x-lattice-replacement': row.replacement } : {}) };
     case 'marp':
       return base;
     default:

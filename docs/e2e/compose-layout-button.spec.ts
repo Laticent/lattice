@@ -3,7 +3,7 @@
 // on every slide, a look applied live, a layout that keeps the text, one that asks before replacing
 // it, one Undo for the whole visit, and nothing on the page moving when a slide is focused.
 import type { Page } from '@playwright/test';
-import { expect, gotoStudio, persistedSource, setEditorContent, test } from './studio-fixture';
+import { expect, gotoStudio, persistedSource, pressNotice, setEditorContent, test } from './studio-fixture';
 
 const COMPOSE = 'Compose — rich editor';
 
@@ -78,7 +78,7 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko a look applies at once, th
 	await expect(menu(page)).toBeHidden();
 	await expect(pillButton(page)).toBeFocused();
 	// Undo gives the slide back exactly as the author wrote it, old comment included.
-	await page.locator('[data-sonner-toast]').getByRole('button', { name: 'Undo' }).click();
+	await pressNotice(page, /^Slide \d+ is now /);
 	await expect.poll(() => deckSource(page)).toContain('<!-- @meta{layout=cards-grid, class=three} -->');
 });
 
@@ -111,7 +111,7 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko a layout that reads the te
 	await page.keyboard.press('Escape');
 	await expect(menu(page)).toBeHidden();
 	// One Undo takes back the whole visit, however many picks it held.
-	await page.locator('[data-sonner-toast]').getByRole('button', { name: 'Undo' }).click();
+	await pressNotice(page, /^Slide \d+ is now /);
 	await expect.poll(() => deckSource(page)).toContain('<!-- @meta{layout=stats} -->\n\n## By the numbers.\n\n1. 80\n   - components');
 });
 
@@ -171,4 +171,19 @@ test('@crosswidth @webkit-phone @gecko the menu keeps its preview frames between
 	await visit(0);
 	await visit(1);
 	expect(await made(), 'frames made by three more opens (the pool re-points the frames it has)').toBe(afterFirst);
+});
+
+// EVERY PREVIEW FITS ITS FRAME. A row's preview column is 64px and its frame's 1px border leaves 62px inside, so a preview
+// sized to 64px lost its right edge to the frame's clip, in every engine; the owner saw it on an iPhone (2026-12-07).
+test('@crosswidth @webkit-phone @gecko each layout preview fits inside its frame, edge to edge', async ({ page }) => {
+	await openDeck(page);
+	await ghost(page, 0).click();
+	await expect(menu(page)).toBeVisible();
+	// The pool has given the previews their frames, so the rows are laid out as they will be drawn.
+	await expect(menu(page).locator('[data-pool-held]')).not.toHaveAttribute('data-pool-held', '0');
+	const overflow = await page.evaluate(() =>
+		[...document.querySelectorAll('[role="dialog"] button > span.overflow-hidden')].map((f) => (f.firstElementChild as HTMLElement).getBoundingClientRect().width - (f as HTMLElement).clientWidth),
+	);
+	expect(overflow.length, 'the menu lists layouts with previews').toBeGreaterThan(0);
+	for (const [i, px] of overflow.entries()) expect(px, `preview ${i + 1} is wider than its frame`).toBeLessThanOrEqual(0.5);
 });

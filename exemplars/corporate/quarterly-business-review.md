@@ -29,20 +29,20 @@ Patient visits and new clinic signups both beat plan this quarter. The single nu
 
 ---
 
-<!-- @meta{layout=kpi, class=compact} -->
+<!-- @meta{layout=kpi, class=compact attention} -->
 <!-- tier: short -->
 
-## Growth beat plan; provider retention slipped.
+## Provider retention slipped; growth beat plan.
 
-1. 412K
-   - Patient visits
-   - plan 380K · +8% `{Ahead}`
-2. 1,840
-   - Active clinics
-   - +260 net new `{Ahead}`
-3. 88%
+1. 88%
    - Provider retention
    - target 93% · −5pp `{At risk}`
+2. 412K
+   - Patient visits
+   - plan 380K · +8% `{Ahead}`
+3. 1,840
+   - Active clinics
+   - +260 net new `{Ahead}`
 
 ---
 

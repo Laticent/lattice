@@ -380,6 +380,8 @@ function renderPrintBlock({ seq, div, text, seqEmpty, divEmpty }) {
 		lines.push(`  --print-div-${n + 1}: ${div[n].color}; --print-on-div-${n + 1}: ${div[n].ink};`);
 	}
 	lines.push(`  --print-seq-empty: ${seqEmpty}; --print-div-empty: ${divEmpty};`);
+	// The band is gray, so its diverging steps name the ink their marks draw in (spec/THEME-1.0.md §4.1).
+	for (let n = 0; n < div.length; n += 1) if (div[n].mark) lines.push(`  --print-div-${n + 1}-mark: ${div[n].mark};`);
 	lines.push(`  ${text.map((t, n) => `--print-seq-text-${n + 1}: ${t.color};`).join(' ')}`);
 	lines.push(PRINT_END);
 	return `${lines.join('\n')}\n`;

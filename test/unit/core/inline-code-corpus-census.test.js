@@ -81,6 +81,7 @@ const DEMONSTRATES_THE_GRAMMAR = new Map([
  * on purpose: it is the author asking for the pill. A deck earns a line by carrying one.
  */
 const USES_A_COMPONENT_PILL = new Map([
+  ['examples/dark-vivid-categorical-fills.md', 'roadmap: the `{Q2 2026}` phase pills are what the deck shows staying vivid on a dark slide (HARD RULE #9)'],
   ['examples/value-word-renames.md', 'kpi lead: each metric carries its delta as a pill'],
   ['lib/components/inventory/cards-stack/cards-stack.gallery.md', 'cards-stack: a `{status}` pill on each card title'],
   ['examples/matrix-grid-rendering-jank.md', 'a cards-stack slide whose title row carries a `{fixed}` pill'],
@@ -127,6 +128,7 @@ const USES_A_COMPONENT_PILL = new Map([
   ['examples/cards-stats-actors-kpi.md', 'a kpi slide: a `{status}` pill ends each tile row'],
   ['examples/fluid-box.md', 'a kpi slide: a `{status}` pill ends each tile row'],
   ['examples/kpi-allowance.md', 'a kpi slide: a `{status}` pill ends each tile row'],
+  ['examples/kpi-fit.md', 'a kpi slide: a `{status}` pill ends each tile row'],
   ['examples/kpi-row-rules.md', 'a kpi slide: a `{status}` pill ends each tile row'],
   ['examples/kpi-stats-lift.md', 'a kpi slide: a `{status}` pill ends each tile row'],
   ['examples/status-triplets.md', 'the status-triplets demo: a kpi slide ends each tile row with a `{status}` pill, and the policy slide cites each claim with a `{source}` pill'],

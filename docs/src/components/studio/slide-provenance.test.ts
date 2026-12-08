@@ -49,13 +49,17 @@ describe('canvas provenance', () => {
 		expect(canvasProvenance('<!-- @meta{layout=kpi, class=light} -->\n\n# Hi', '').state).toBe('light');
 	});
 	it('auto reports the deck value it would inherit (dark)', () => {
-		const src = deck('class: dark', '<!-- @meta{layout=kpi} -->\n\n# Hi');
+		const src = deck('color-mode: dark', '<!-- @meta{layout=kpi} -->\n\n# Hi');
 		const p = canvasProvenance('<!-- @meta{layout=kpi} -->', src);
 		expect(p.state).toBe('auto');
 		expect(p.deckValue).toBe('dark');
 	});
+	// Failing arm: read `class:` again in canvasProvenance and the pre-1.0 deck reports dark.
+	it('a pre-1.0 `class: dark` is no deck value', () => {
+		expect(canvasProvenance('<!-- @meta{layout=kpi} -->', deck('class: dark', '<!-- @meta{layout=kpi} -->')).deckValue).toBeUndefined();
+	});
 	it('a per-slide LIGHT pin wins inside a dark deck (the point of the control)', () => {
-		const src = deck('class: dark', '<!-- @meta{layout=kpi, class=light} -->');
+		const src = deck('color-mode: dark', '<!-- @meta{layout=kpi, class=light} -->');
 		const p = canvasProvenance('<!-- @meta{layout=kpi, class=light} -->', src);
 		expect(p.state).toBe('light'); // explicit — overrides the deck-wide dark
 		expect(p.deckValue).toBe('dark');
@@ -355,8 +359,6 @@ describe('card-tag provenance (the `card-tag:` register)', () => {
 		const set = setCardTag(chunk, 'placement', 'notch');
 		expect(getClassTokens(set)).toEqual(['decision', 'card-tag-notch']);
 		expect(getClassTokens(setCardTag(set, 'placement', null))).toEqual(['decision']);
-		// banner-tag is a modifier, not a register token: the placement setter leaves it alone.
-		expect(getClassTokens(setCardTag('<!-- @meta{layout=decision, class=banner-tag} -->\n', 'placement', 'foot'))).toEqual(['decision', 'banner-tag', 'card-tag-foot']);
 		expect(cardTagDeckValue({})).toBeNull();
 		expect(cardTagDeckValue({ align: 'end', color: 'none', placement: undefined })).toBe('none end');
 	});

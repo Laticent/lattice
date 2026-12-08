@@ -1,4 +1,4 @@
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # layout
 
@@ -9,7 +9,7 @@ layout
 
 ---
 
-<!-- @meta{layout=columns, class=ratio-60-40, footer=columns · layout survey} -->
+<!-- @meta{columns, class=ratio-60-40, footer=columns · layout survey} -->
 
 `Q3 review`
 
@@ -33,7 +33,7 @@ layout
 
 ---
 
-<!-- @meta{layout=rows, footer=rows · layout survey} -->
+<!-- @meta{rows, footer=rows · layout survey} -->
 
 ## Hiring kept pace with the plan through Q3.
 

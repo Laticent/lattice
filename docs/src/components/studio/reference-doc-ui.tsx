@@ -76,7 +76,7 @@ export function useReferenceDoc(onManage?: () => void) {
 			refresh();
 			return d.name;
 		} catch (e) {
-			notify((e as Error)?.message || 'Could not read that file.');
+			notify((e as Error)?.message || 'Could not read that file.', { tone: 'error' });
 			return null;
 		}
 	};
@@ -84,7 +84,7 @@ export function useReferenceDoc(onManage?: () => void) {
 	const onFile = async (file?: File | null) => {
 		if (!file) return;
 		const name = await addOne(file);
-		if (name) notify(`Attached “${name}” — saved to your library and grounding the next generation (billed each run).`);
+		if (name) notify(`Attached “${name}” and saved it to your library.`);
 		if (inputRef.current) inputRef.current.value = ''; // allow re-picking the same file
 	};
 
@@ -95,7 +95,7 @@ export function useReferenceDoc(onManage?: () => void) {
 			const name = await addOne(f);
 			if (name) names.push(name);
 		}
-		if (names.length) notify(`Attached ${names.length === 1 ? `“${names[0]}”` : `${names.length} files`} — saved to your library and grounding the reply (billed each run).`);
+		if (names.length) notify(`Attached ${names.length === 1 ? `“${names[0]}”` : `${names.length} files`} and saved to your library.`);
 	};
 
 	// Toggle a saved doc in/out of the grounding set; the popover stays open so you
@@ -120,7 +120,7 @@ export function useReferenceDoc(onManage?: () => void) {
 			const doc = await recordToDoc(rec).catch(() => null);
 			if (removedWhileLoading.current.delete(rec.id)) return; // deleted from the library while its text was being built
 			if (!doc) {
-				notify('Could not read that doc.');
+				notify('Could not read that doc.', { tone: 'error' });
 				return;
 			}
 			setDocs((cur) => (cur.some((d) => d.id === rec.id) || cur.length >= MAX_GROUND_DOCS ? cur : [...cur, doc]));

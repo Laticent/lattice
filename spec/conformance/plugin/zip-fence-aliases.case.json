@@ -1,0 +1,36 @@
+{
+  "spec": "LPM-1.0",
+  "title": "A sandboxed fence MAY declare aliases and a placeholder",
+  "section": "7.2",
+  "manifest": {
+    "type": "plugin",
+    "format": 1,
+    "name": "gantt",
+    "api": 1,
+    "title": "Gantt",
+    "description": "Draws a gantt chart from a fence.",
+    "contributes": {
+      "fences": {
+        "gantt": {
+          "body": "text",
+          "aliases": [
+            {
+              "name": "gantt-chart"
+            }
+          ]
+        }
+      }
+    },
+    "render": {
+      "parity": "equivalent",
+      "degradesTo": "code-block"
+    }
+  },
+  "files": {
+    "render.js": "function render(input) {\n  return '<div class=\"lp-gantt\">' + input.body.length + '</div>';\n}\nexport { render as default };\n"
+  },
+  "expect": {
+    "valid": true,
+    "door": "admit"
+  }
+}

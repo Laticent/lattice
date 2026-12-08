@@ -1,4 +1,4 @@
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # code
 
@@ -9,7 +9,7 @@ Code — syntax-highlighted source code blocks.
 
 ---
 
-<!-- @meta{layout=code, footer=code · code survey} -->
+<!-- @meta{code, footer=code · code survey} -->
 
 ## One block, syntax lit, sized to be read from the back.
 
@@ -24,7 +24,7 @@ function fitsOnASlide(block) {
 
 ---
 
-<!-- @meta{layout=compare-code, footer=compare-code · code survey} -->
+<!-- @meta{compare-code, footer=compare-code · code survey} -->
 
 `Query path · report generation`
 

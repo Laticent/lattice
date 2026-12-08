@@ -14,7 +14,7 @@ import { applyVariant, componentLooks, type VariantAxis, variantActive, variantN
 // so you never end up with two members of the same family. See
 // engineering/decisions/2026-07-18-slide-variants-in-gallery.md.
 
-export function ReshapePicker({ chunk, variants, axes, variantAxes, options, frontMatter, paletteOverride, extraTheme, modeOverride, extraCss, onReshape, compact, disabled, 'data-out': out, open: openProp, onOpenChange, anchor }: {
+export function ReshapePicker({ chunk, variants, axes, variantAxes, variantRequires, options, frontMatter, paletteOverride, extraTheme, modeOverride, extraCss, onReshape, compact, disabled, 'data-out': out, open: openProp, onOpenChange, anchor }: {
 	/** The current slide's source chunk. */
 	chunk: string;
 	/** The current component's variant tokens (its offered looks). */
@@ -23,6 +23,8 @@ export function ReshapePicker({ chunk, variants, axes, variantAxes, options, fro
 	axes: Record<string, readonly string[]>;
 	/** The component's OWN axes (manifest `variantAxes`) — the more specific answer. */
 	variantAxes: readonly VariantAxis[];
+	/** The variants a look acts only beside (manifest `variantKinds` `requires`): `list roman` brings `principles`. */
+	variantRequires: Readonly<Record<string, readonly string[]>>;
 	options: SingleSlideOptions;
 	frontMatter?: string;
 	paletteOverride?: string;
@@ -90,6 +92,7 @@ export function ReshapePicker({ chunk, variants, axes, variantAxes, options, fro
 					variants={variants}
 					axes={axes}
 					variantAxes={variantAxes}
+					variantRequires={variantRequires}
 					options={options}
 					frontMatter={frontMatter}
 					paletteOverride={paletteOverride}
@@ -108,7 +111,7 @@ export function ReshapePicker({ chunk, variants, axes, variantAxes, options, fro
 
 type Look = ReturnType<typeof componentLooks>[number];
 
-function ReshapeLooks({ chunk, classTokens, looks, variants, axes, variantAxes, options, frontMatter, paletteOverride, extraTheme, modeOverride, extraCss, onPick }: { chunk: string; classTokens: string[]; looks: Look[]; variants: string[]; axes: Record<string, readonly string[]>; variantAxes: readonly VariantAxis[]; options: SingleSlideOptions; frontMatter?: string; paletteOverride?: string; extraTheme?: { name: string; css: string }; modeOverride?: 'light' | 'dark'; extraCss?: string; onPick: (token: string) => void }) {
+function ReshapeLooks({ chunk, classTokens, looks, variants, axes, variantAxes, variantRequires, options, frontMatter, paletteOverride, extraTheme, modeOverride, extraCss, onPick }: { chunk: string; classTokens: string[]; looks: Look[]; variants: string[]; axes: Record<string, readonly string[]>; variantAxes: readonly VariantAxis[]; variantRequires: Readonly<Record<string, readonly string[]>>; options: SingleSlideOptions; frontMatter?: string; paletteOverride?: string; extraTheme?: { name: string; css: string }; modeOverride?: 'light' | 'dark'; extraCss?: string; onPick: (token: string) => void }) {
 	const tokens = React.useMemo(() => new Set(classTokens), [classTokens]);
 	// Is any real look on? Decides whether DEFAULT may claim the badge (see the tile map).
 	const anyLookOn = looks.some((l) => variantActive(tokens, l.token));
@@ -125,12 +128,12 @@ function ReshapeLooks({ chunk, classTokens, looks, variants, axes, variantAxes, 
 						// came apart on the Default tile, which restores an axis default, so on a bare
 						// `map` it claimed to be current and then rewrote `_class` to `map world`. Ask
 						// the model rather than guessing from the token set.
-						const next = applyVariant(chunk, look.token, axes, variants, variantAxes);
+						const next = applyVariant(chunk, look.token, axes, variants, variantAxes, variantRequires);
 						// …but a no-op is not enough for DEFAULT on its own. On `map world` both Default
 						// and the `world` tile are no-ops, and badging both put two "Current" tiles in one
 						// pick-one family. The look that is actually on wins; Default claims the badge
 						// only when no look is on AND clicking it really would do nothing.
-						const on = look.token ? next === chunk : !anyLookOn && variantNoop(chunk, '', axes, variants, variantAxes);
+						const on = look.token ? next === chunk : !anyLookOn && variantNoop(chunk, '', axes, variants, variantAxes, variantRequires);
 						// An active TOGGLE is the one tile whose click is deliberately destructive: it
 						// removes the look. Preview the slide as it stands (previewing it turned off
 						// reads as the wrong slide) and say so — in the label AND on the badge, since

@@ -5844,8 +5844,8 @@ async function renderBody(browser, g, closeBrowser) {
       // coercion the Studio's image-set export makes.
       //
       // Only when the key is ABSENT does the effective `color-scheme` decide (theme palette
-      // or a deck `style:` / `class: … dark` alias):
-      //   · `light dark` (both) → SYSTEM.  · `dark` only, or `class: dark` → DARK.
+      // or a deck `style:`). The pre-1.0 `class: dark` deck color no longer counts: lint moves it to `color-mode:`.
+      //   · `light dark` (both) → SYSTEM.  · `dark` only → DARK.
       //   · anything else → LIGHT.
       // Strip CSS comments from the palette first — a theme's DOC comment mentioning
       // `color-scheme:light dark` (indaco's does) must NOT read as an actual declaration.
@@ -5857,9 +5857,7 @@ async function renderBody(browser, g, closeBrowser) {
           : cmToken === 'color-light' || cmToken === 'print' ? 'light'
             : cmToken === 'color-system' || cmToken === 'color-inherited' ? 'system'
               : csDeclares(/color-scheme\s*:\s*(light\s+dark|dark\s+light)\b/) ? 'system'
-                // WHOLE-token membership, matching the propagation kernel: `\bdark\b` also
-                // matches inside `dark-mode`, which is not the `dark` class token.
-                : csDeclares(/color-scheme\s*:\s*dark\b/) || classTokens(frontMatterValue(fm, 'class')).includes('dark') ? 'dark'
+                : csDeclares(/color-scheme\s*:\s*dark\b/) ? 'dark'
                   : 'light';
       // Under --allow-remote the render loaded the deck's web pictures, but the player's policy loads
       // nothing remote, so a web `<img>` shipped as a broken image. The author asked for those
@@ -6202,19 +6200,19 @@ async function prunePlayerCssInPage(playerHtml, connector) {
 }
 
 // The plain `.html` page: one view, no runtime, so the player's kernel runs with a connector that
-// names the page itself and no view states. It keeps only the rules the deck's own elements match
+// names the page itself and no view states, and keeps its overflow watcher's late classes
+// (lib/export/player-prune.js PLAIN_PAGE_CONNECTOR). It keeps only the rules the deck's own elements match
 // and ships the full sheet when its computed-style gate sees any difference
 // (engineering/decisions/2026-12-05-css-architecture.md §10 item 5). Measured at 4x CPU: focus
 // keeps 232 of 5,813 rules and reaches ready 39% sooner, the 120-slide gallery 21%; screen and
 // print identical on every element.
-const PLAIN_PAGE_CONNECTOR = { root: 'body', states: [[]], reset: [] };
 // `LATTICE_CSS_TRIM=off` ships the whole sheet, with its sentinels (lib/core/export-shell-marks.js): for
 // tools that swap or measure the full sheet in a plain `.html`, such as tools/conformance-render.js.
 const CSS_TRIM = process.env.LATTICE_CSS_TRIM !== 'off';
 async function prunePlainHtml(file) {
   try {
     const done = fs.readFileSync(file, 'utf8');
-    const pr = await prunePlayerCssInPage(done, PLAIN_PAGE_CONNECTOR);
+    const pr = await prunePlayerCssInPage(done, require('./lib/export/player-prune.js').PLAIN_PAGE_CONNECTOR);
     if (pr.applied && pr.html) fs.writeFileSync(file, pr.html);
     if (!QUIET) {
       if (pr.saved > 0) console.log(`  pruned unused CSS: ${pr.keptRules}/${pr.totalRules} rules kept, ${(pr.saved / 1024).toFixed(0)} KB saved`);

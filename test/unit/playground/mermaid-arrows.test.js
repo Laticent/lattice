@@ -1,5 +1,5 @@
 /**
- * Unit: mermaid-arrows.js — the arrow families behind the playground editor's Mermaid highlighter.
+ * Unit: lib/plugins/mermaid/shared/editor-arrows.mjs — the arrow families behind the Mermaid editor grammar's highlighter.
  *
  * The four families were single regexes until #1958 §7 split them (see mermaid-arrows.js). Each row
  * is [text, ER, flowchart, sequence, class]: the length the OLD single regex of that family matched
@@ -54,7 +54,7 @@ const ROWS = [
 ];
 
 test('each arrow family matches the length its old single regex matched', async () => {
-	const { ARROW_FAMILIES } = await import('../../../docs/src/playground/mermaid-arrows.js');
+	const { ARROW_FAMILIES } = await import('../../../lib/plugins/mermaid/shared/editor-arrows.mjs');
 	assert.equal(ARROW_FAMILIES.length, 4);
 	for (const [text, ...want] of ROWS) {
 		assert.deepEqual(

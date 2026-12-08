@@ -152,7 +152,7 @@
     },
     {
       "variant": "card-tag-band",
-      "useWhen": "The camp or stance itself is worth headlining — converts the quiet corner tag into a full-width banner strip per card. `card-tag-band` is the shared card-tag placement (formerly `banner-tag`, which still works); it, or `card-tag: band` deck-wide, works on every tagged layout."
+      "useWhen": "The camp or stance itself is worth headlining — converts the quiet corner tag into a full-width banner strip per card. `card-tag-band` is the shared card-tag placement; it, or `card-tag: band` deck-wide, works on every tagged layout."
     }
   ],
   "specimenVoice": true,

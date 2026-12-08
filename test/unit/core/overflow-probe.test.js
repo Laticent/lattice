@@ -1418,8 +1418,9 @@ describe('overflow-probe: BLOCK-START shear, and the boxes an allowlist missed',
     // 23 such boxes across the corpus, every one a phantom. Harmless only while the old
     // gate kept this probe off math slides; loosening that gate without this fix would
     // have pilled every math slide in the repo.
-    const html = '<section><span class="katex-mathml"><math><mi id="m">y</mi></math></span>'
-      + '<span id="vis">y</span></section>';
+    // As the engine renders it: the host's marker around the formula (lib/plugins/host.js `markOutput`, #3666 S6).
+    const html = '<section><span data-lattice-inline="math"><span class="katex"><span class="katex-mathml"><math><mi id="m">y</mi></math></span>'
+      + '<span class="katex-html" id="vis">y</span></span></span></section>';
     const rects = {
       section: rect(0, 700, 0, 1280),
       '.katex-mathml': rect(0, 1, 0, 1),
@@ -1429,6 +1430,19 @@ describe('overflow-probe: BLOCK-START shear, and the boxes an allowlist missed',
     const r = withDom(html, rects, { clipBoxes: ['section', '.katex-mathml'] },
       (s) => probeContentClipped(s, IGNORED_CLIP_SELECTOR, TOL, IGNORED_BEARER_SELECTOR));
     assert.equal(r.cut, false, 'an accessibility mirror is not content a reader can lose');
+  });
+
+  test('math output mathml: the <math> holder IS the visible formula, so a clip of it is a loss (card grader on 468c4f7, D1)', () => {
+    // As the engine renders mathOutput: 'mathml' — no hidden copy, no sibling.
+    const html = '<section><p>Text <span data-lattice-inline="math"><span class="katex" id="k"><math><mi id="m">y</mi></math></span></span></p></section>';
+    const rects = {
+      section: rect(0, 700, 0, 1280),
+      '#k': rect(300, 340, 600, 640),
+      '#m': rect(300, 340, 600, 700),            // the glyph runs 60px past its box
+    };
+    const r = withDom(html, rects, { clipBoxes: ['section', '#k'] },
+      (s) => probeContentClipped(s, IGNORED_CLIP_SELECTOR, TOL, IGNORED_BEARER_SELECTOR));
+    assert.equal(r.cut, true, 'the visible formula was clipped and must be reported');
   });
 
   test('#1300 — PSEUDO-ELEMENT author content counts as a bearer', () => {
@@ -1611,7 +1625,7 @@ describe('overflow-probe: BLOCK-START shear, and the boxes an allowlist missed',
 
   test('one set, two matchers — the entries were never what should have been split', () => {
     for (const sel of ['div.split-feat-bleed', 'div.watermark', 'div.image-scrim',
-      'span.katex-mathml', '.overflow-tab']) {
+      '[data-lattice-inline] span:has(> math):not(:only-child)', '.overflow-tab']) {
       assert.ok(IGNORED_CLIP_SELECTOR.includes(sel), `${sel} must stay excluded as a clip box`);
       assert.ok(IGNORED_BEARER_SELECTOR.includes(sel), `${sel} must stay excluded as a bearer`);
     }

@@ -4,7 +4,7 @@
 // and the source changed behind the Studio's back. Runs in all three engines.
 import type { Page } from '@playwright/test';
 import { savedDeck } from './compose-insert';
-import { expect, gotoStudio, setEditorContent, test, waitForStudioPaint } from './studio-fixture';
+import { expect, expectNotice, gotoStudio, noNotice, setEditorContent, test, waitForStudioPaint } from './studio-fixture';
 
 const DECK = ['# Reload deck', '', 'First slide.', '', '---', '', '# Second', '', 'Second slide.', ''].join('\n');
 
@@ -171,20 +171,8 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo: undo surviv
 			.poll(() => page.evaluate(async () => ((await navigator.locks.query()).held ?? []).some((l) => l.name?.startsWith('filo:'))), { message: 'the first tab never claimed the deck', timeout: 20_000 })
 			.toBe(true);
 		const second = await context.newPage();
-		// Sample the status pill from before the boot, every 100 ms: the notice is raised while the tab
-		// is still loading (it dwells 8 s), and a loaded machine can be slow to reach an assertion.
-		await second.addInitScript(() => {
-			const seen: string[] = [];
-			(window as unknown as { __toasts: string[] }).__toasts = seen;
-			setInterval(() => {
-				const t = document.querySelector('[data-sonner-toaster]')?.textContent;
-				if (t && !seen.includes(t)) seen.push(t);
-			}, 100);
-		});
 		await gotoStudio(second);
-		await expect
-			.poll(() => second.evaluate(() => (window as unknown as { __toasts: string[] }).__toasts.some((t) => t.includes('open in another tab'))), { message: 'the second tab never said its undo stays in memory', timeout: 20_000 })
-			.toBe(true);
-		await expect(page.getByText('open in another tab'), 'the first tab holds the deck and says nothing').toHaveCount(0);
+		await expectNotice(second, 'open in another tab', { timeout: 20_000 });
+		expect(await noNotice(page, 'open in another tab'), 'the first tab holds the deck and says nothing').toBe(true);
 	});
 });

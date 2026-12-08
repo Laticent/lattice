@@ -59,6 +59,10 @@ describe('the previews\' draw host', () => {
 		installPreviewDrawHost(win);
 		markDrawKindDown('mermaid');
 		expect([...(win.__latticeDrawHost?.kinds as string[])]).toEqual(['function-plot']);
+		// For good: nothing takes a kind off the list again, so the page draws it until it reloads (draw-host.ts `drawsInFrame`).
+		const { drawKindIsDown } = await import('./preview-draw-host');
+		expect(drawKindIsDown('mermaid')).toBe(true);
+		expect(drawKindIsDown('function-plot')).toBe(false);
 	});
 
 	it('does not replace a host something else defined first', async () => {

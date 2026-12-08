@@ -15,6 +15,7 @@ import { assetVersion } from './src/playground/asset-version.mjs';
 import { oldBrowserCheck } from './src/plugins/old-browser-check.mjs';
 import rehypeScrollableTables from './src/plugins/rehype-scrollable-tables.mjs';
 import viteCjsLibDev from './src/plugins/vite-cjs-lib-dev.mjs';
+import drawFrameCors from './src/plugins/vite-draw-frame-cors.mjs';
 import vitePublicEsmDev from './src/plugins/vite-public-esm-dev.mjs';
 
 // Emits dist/chunk-graph.json: for every CLIENT-environment JS chunk, its
@@ -82,44 +83,10 @@ function chunkGraphPlugin() {
 const onCloudflare = Boolean(process.env.CF_PAGES);
 // One `git log` pass at config load (~1 s with history; nothing on a shallow clone).
 const lastmodFor = makeLastmod(fileURLToPath(new URL('..', import.meta.url)));
-// A sandboxed (opaque-origin) preview frame loads Mermaid's ES modules and the engine's fonts from this site, and both are fetched with CORS, so
-// those folders must answer with `Access-Control-Allow-Origin: *`. GitHub Pages (production) sends it on everything and the Cloudflare previews
-// read public/_headers; this is the LOCAL dev and preview servers (the e2e runs on `astro preview`). It is set on those folders ONLY, so Vite's own
-// CORS default (localhost origins only) still protects the rest of what the dev server can read. It is forced at `writeHead` because Vite's CORS
-// middleware, which runs after this one, would otherwise echo the page's origin, and on a 304 revalidation that replaces the cached `*` with an
-// origin the frame (origin `null`) does not match.
-// `astro preview` serves only the built, public `dist`, so it may send the header on everything; the DEV server can read the repo, so it gets the
-// narrow plugin below instead. (scripts/preview-e2e.mjs runs the preview in-process and sets the same header itself.)
+// `astro preview` serves only the built, public `dist`, so it may send `Access-Control-Allow-Origin: *` on everything; the DEV server can read
+// the repo, so it gets the narrow plugin instead (src/plugins/vite-draw-frame-cors.mjs, which says why the draw frame needs the header).
+// (scripts/preview-e2e.mjs runs the preview in-process and sets the same header itself.)
 const IS_PREVIEW = process.argv.includes('preview');
-const FRAME_ASSETS = /^\/playground\/v\/[^/]+\/(?:frames\/|themes\/fonts\/|katex\/fonts\/)/;
-function drawFrameCors() {
-	// Returns nothing: a function returned from `configureServer` is run as a post hook.
-	/** @param {{ use: (fn: (req: any, res: any, next: () => void) => void) => void }} middlewares */
-	const attach = (middlewares) => {
-		middlewares.use((req, res, next) => {
-			if (FRAME_ASSETS.test((req.url || '').split('?')[0])) {
-				const writeHead = res.writeHead.bind(res);
-				/** @param {any[]} args */
-				res.writeHead = (...args) => {
-					res.setHeader('Access-Control-Allow-Origin', '*');
-					return writeHead(...args);
-				};
-			}
-			next();
-		});
-	};
-	return {
-		name: 'lattice-draw-frame-cors',
-		/** @param {{ middlewares: any }} server */
-		configureServer(server) {
-			attach(server.middlewares);
-		},
-		/** @param {{ middlewares: any }} server */
-		configurePreviewServer(server) {
-			attach(server.middlewares);
-		},
-	};
-}
 
 export default defineConfig({
 	site: process.env.SITE_URL || (onCloudflare ? process.env.CF_PAGES_URL : 'https://lattice.style'),
@@ -169,7 +136,14 @@ export default defineConfig({
 		// assetBase(): the config also loads where nothing is synced yet (`astro sync` under `typecheck`),
 		// and assetBase() throws there by design. A build that really has no hash still fails, at the
 		// first page that names the engine through engineAsset().
-		define: { __LATTICE_ASSET_BASE__: JSON.stringify(assetVersion() ? `/playground/v/${assetVersion()}/` : '/playground/') },
+		// `__LATTICE_E2E_HOOKS__`: true only in `npm run build:e2e` (npm names the running script in npm_lifecycle_event, on
+		// every platform), the build Playwright serves locally and in CI. Test-only hooks sit behind it, so the production
+		// build (`npm run build`) replaces it with `false` and the minifier drops them: the hook names are absent from
+		// `dist/` (a check: grep the built chunks for `__latticeLiveFeedHold`).
+		define: {
+			__LATTICE_ASSET_BASE__: JSON.stringify(assetVersion() ? `/playground/v/${assetVersion()}/` : '/playground/'),
+			__LATTICE_E2E_HOOKS__: JSON.stringify(process.env.npm_lifecycle_event === 'build:e2e'),
+		},
 		// Cadenza imports the LTT format by package name; the site reads it as SOURCE, the same
 		// alias docs/vitest.config.ts carries (its comment has the why).
 		// `dedupe`: the narration encoder (lib/core/narration-encode.mjs) imports the MP3 encoder by
@@ -467,6 +441,7 @@ export default defineConfig({
 						{ label: 'Diagnostic Protocol', slug: 'spec/diagnostics' },
 						{ label: 'LTT 1.0 (timing track)', slug: 'spec/ltt' },
 						{ label: 'THEME 1.0 (theme contract)', slug: 'spec/theme' },
+						{ label: 'LPM 1.0 (plugin contract)', slug: 'spec/plugins' },
 					],
 				},
 			],

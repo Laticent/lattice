@@ -161,7 +161,7 @@
       "description": "Use when changing how a deck looks without changing what it says: theme, color mode, preset, finish, mode, registers, per-slide modifiers, or a better-fitting layout.",
       "kind": "operate",
       "studio": true,
-      "tokens": 3278
+      "tokens": 3271
     },
     {
       "name": "review-slides",
@@ -179,7 +179,7 @@
       "description": "Use when writing a slide's notes (@note, @say, @alt, @handout) or review comments, or when reviewing a deck against the notes rubric.",
       "kind": "make",
       "studio": true,
-      "tokens": 4696
+      "tokens": 4739
     },
     {
       "name": "studio",

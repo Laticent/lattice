@@ -155,7 +155,9 @@ function renderAll(list, dir) {
       while (live < width && queue.length) {
         const g = queue.shift();
         live++;
-        const p = spawn(process.execPath, [path.join(ROOT, 'lattice.js'), g.rel, path.join(dir, `${g.name}.html`), '-q'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'pipe'] });
+        // LATTICE_CSS_TRIM=off: the lab narrows each page and measures it at five widths. The trim keeps only the rules the
+        // deck matches at its render size, so a rule that applies only when narrow could be gone.
+        const p = spawn(process.execPath, [path.join(ROOT, 'lattice.js'), g.rel, path.join(dir, `${g.name}.html`), '-q'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, LATTICE_CSS_TRIM: 'off' } });
         let err = '';
         p.stderr.on('data', (d) => { err += d; });
         p.on('close', (code) => { if (code) { failed++; console.error(`render failed: ${g.name}\n${err.slice(0, 400)}`); } live--; next(); });

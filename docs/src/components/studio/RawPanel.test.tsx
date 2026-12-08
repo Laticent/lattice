@@ -3,11 +3,11 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RawPanel } from './RawPanel';
 
-// The preview is KaTeX's MathML; this panel's contract is what it writes and what it refuses.
-vi.mock('@/lib/compose/math-draw', () => ({
-	mathReady: () => true,
-	onMathReady: () => () => {},
-	drawMath: (tex: string) => {
+// The preview is the plugin's render through the host; this panel's contract is what it writes and what it refuses.
+vi.mock('@/lib/compose/typed-draw', () => ({
+	typedReady: () => true,
+	onTypedReady: () => () => {},
+	drawTyped: (_kind: string, tex: string) => {
 		const f = document.createDocumentFragment();
 		const s = document.createElement('span');
 		s.setAttribute('data-drawn', tex);

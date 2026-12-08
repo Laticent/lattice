@@ -111,18 +111,16 @@ Two prose options side-by-side with a labeled corner tag on each.
 
 ---
 
-<!-- @meta{compare-prose, class=axis, footer="axis · compare-prose axis — A lede above, numeral-led facet cards, a closing note below."} -->
+<!-- @meta{compare-prose, class=axis, footer="axis · compare-prose axis — A lede above, two numeral-led facet cards, nothing below."} -->
 
 ## The second axis: how far it reaches.
 
 The verb is one axis — how you think. **Reach** is the other — how far what you make travels.
 
 1. Own the verb
-   - You can do the cognitive work — correct, clear, complete. It reaches only you.
+   - You do the cognitive work — correct, clear, complete. It reaches only you.
 2. Widen the reach
    - The work travels: team, org, field. Documented, adopted, durable.
-
-*Most engineers stall on making it travel, not on the thinking.*
 
 
 ---

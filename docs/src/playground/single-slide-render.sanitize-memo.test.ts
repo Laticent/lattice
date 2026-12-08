@@ -18,7 +18,7 @@ import { loadFramesOnWrite } from '@/test/frame-load';
 vi.mock('../lib/render-engine', () => ({ renderMarkdown: vi.fn() }));
 vi.mock('../lib/preview-sheet', () => ({ preparePreviewCss: async () => undefined, previewRenderer: async () => undefined }));
 vi.mock('../lib/theme-fetch', () => ({
-	createThemeFetcher: () => ({ ensure: async () => {}, ensureBase: async () => {}, ensureKatexFaces: async () => {}, katexFacesActive: () => false, fetch: async () => {} }),
+	createThemeFetcher: () => ({ ensure: async () => {}, ensureBase: async () => {}, ensurePluginFaces: async () => {}, pluginFacesActive: () => '', fetch: async () => {} }),
 }));
 vi.mock('./font-embed.js', () => ({ previewFontFaceCss: () => '' }));
 // The spy that does the counting: the REAL sanitizer, wrapped. `sanitizeOnce` calls this only on
@@ -248,7 +248,10 @@ describe('sanitize memo — a repeat render pays no DOMPurify pass', () => {
 		await show(r, host, 1); // served from the memo — same html, different slide
 		const second = host.querySelector('iframe')?.getAttribute('srcdoc') ?? '';
 		expect(passes()).toBe(1);
-		expect(second).toBe(first);
+		// Each full write stamps its own number on <html> (`stampWrite`), so two writes differ there and nowhere else.
+		const unstamped = (doc: string) => doc.replace(/ data-lattice-write="\d+"/, '');
+		expect(second).toMatch(/ data-lattice-write="2"/);
+		expect(unstamped(second)).toBe(unstamped(first));
 		expect(second).not.toMatch(/onerror/i);
 		expect(second, 'legitimate engine output must survive the memo as it survives the sanitizer').toContain('vector-effect="non-scaling-stroke"');
 	});

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { confirmPhotoFormat } from './photo-format';
-import { CHROME, expect, gotoStudio, recordToasts, setEditorContent, shareExport, test } from './studio-fixture';
+import { CHROME, expect, expectNotice, gotoStudio, setEditorContent, shareExport, test } from './studio-fixture';
 
 // A Library photo whose bytes cannot be read must reach an exported file as the drawn stand-in, and be NAMED on the
 // Share sheet (#3692). Two ways the bytes go missing, each forced in the real browser storage and then read cold after
@@ -9,7 +9,7 @@ import { CHROME, expect, gotoStudio, recordToasts, setEditorContent, shareExport
 //   - the vault file is gone (storage evicted it): the vault read fails, `hydrate` gets an empty blob;
 //   - a row that holds its own bytes holds none (a 0-byte save in the 'rows' direction).
 // FALSIFIABLE: on `main` (773cd429) both cases fail. The file already draws the stand-in there (measured: the exported
-// <img> src is the svg stand-in, and no empty `base64,` picture is written), but the toast says only "Webpage ready",
+// <img> src is the svg stand-in, and no empty `base64,` picture is written), but the notice says only "Webpage ready",
 // so the stand-in in the file is a surprise. The file assertions guard against an export that ships a 0-byte picture.
 test.describe.configure({ timeout: 300_000 });
 
@@ -106,7 +106,6 @@ for (const [how, label] of [
 
 		// Cold: a fresh load, so the tab holds no copy of the photo and the export must read storage.
 		await gotoStudio(page);
-		const toasts = await recordToasts(page);
 		await setEditorContent(page, `# Unreadable\n\n![A green probe](asset:${name})\n`);
 		await expect(page.locator('[aria-label="Live deck preview"] iframe.live').contentFrame().locator('img[alt="A green probe"]').first()).toBeAttached({ timeout: 30_000 });
 		await page.getByRole('button', { name: 'Share', exact: true }).click();
@@ -115,7 +114,7 @@ for (const [how, label] of [
 		await shareExport(page, 'webpage');
 		const path = (await (await pending).path()) as string;
 
-		await expect.poll(toasts, { message: 'a toast that names the photo', timeout: 30_000 }).toContainEqual(expect.stringMatching(new RegExp(`“${name}” could not be shown`)));
+		await expectNotice(page, new RegExp(`“${name}” could not be shown`), { timeout: 30_000 });
 		const html = readFileSync(path, 'utf8');
 		const tag = [...html.matchAll(/<img\b[^>]*>/g)].map((m) => m[0]).find((t) => /alt="A green probe"/.test(t));
 		expect(tag, 'an <img> for the photo').toBeTruthy();

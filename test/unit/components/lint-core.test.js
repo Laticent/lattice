@@ -465,6 +465,49 @@ describe('lint-core: lintTextWith rules', () => {
     assert.equal(f.severity, 'warning');
   });
 
+  test('kpi-fourth-metric-pills: a four-metric briefing kpi warns on a rail row with two pills, and only there', () => {
+    const kpi = (cls, rows) => `${FM}<!-- @meta{${cls}} -->\n\n## Head\n\n${rows.map((r, i) => `${i + 1}. ${i + 1}0%\n   - Metric ${i + 1}\n   - target ${r}`).join('\n')}\n`;
+    const one = '`{On plan}`';
+    const two = '`{On plan}` `{Board}`';
+    const f = ruleFor(kpi('kpi', [one, two, one, one]), 'kpi-fourth-metric-pills');
+    assert.ok(f, 'two pills on rail row 2 of four metrics is flagged');
+    assert.equal(f.severity, 'warning');
+    assert.match(f.message, /Row 2 has 2 pills on one line/);
+    assert.ok(ruleFor(kpi('kpi, class=attention', [one, one, one, two]), 'kpi-fourth-metric-pills'), 'attention shares the rail');
+    // The hero has the width for two; three metrics leave room; other modifiers lay out a grid or a list.
+    assert.equal(ruleFor(kpi('kpi', [two, one, one, one]), 'kpi-fourth-metric-pills'), undefined);
+    assert.equal(ruleFor(kpi('kpi', [one, two, two]), 'kpi-fourth-metric-pills'), undefined);
+    assert.equal(ruleFor(kpi('kpi, class=ops', [one, two, two, two]), 'kpi-fourth-metric-pills'), undefined);
+    assert.equal(ruleFor(kpi('kpi', [one, one, one, one]), 'kpi-fourth-metric-pills'), undefined);
+    // One pill a line is fine however many lines a row has; a portrait deck has no rail beside the hero.
+    assert.equal(ruleFor(kpi('kpi', [one, '`{On plan}`\n   - `{Board}`', one, one]), 'kpi-fourth-metric-pills'), undefined);
+    const story = kpi('kpi', [one, two, one, one]).replace(/^---\n/, '---\nsize: story\n');
+    assert.equal(ruleFor(story, 'kpi-fourth-metric-pills'), undefined);
+  });
+
+  test('kpi-pill-status-row: a pill whose words contradict its row color is a warning', () => {
+    const kpi = (cls, rows) => `${FM}<!-- @meta{${cls}} -->\n\n## Head\n\n${rows.map((r, i) => `${i + 1}. ${i + 1}0%\n   - Metric ${i + 1}\n   - target \`{${r}}\``).join('\n')}\n`;
+    // Briefing colors every row green: "At risk" on row 1 contradicts it.
+    const f = ruleFor(kpi('kpi', ['At risk', 'On plan']), 'kpi-pill-status-row');
+    assert.ok(f, 'At risk on a green row is flagged');
+    assert.equal(f.severity, 'warning');
+    assert.match(f.message, /row 1/);
+    assert.match(f.fix, /attention/);
+    // attention colors row 1 amber: the same words now agree, and On plan there contradicts.
+    assert.equal(ruleFor(kpi('kpi, class=attention', ['At risk', 'On plan']), 'kpi-pill-status-row'), undefined);
+    assert.ok(ruleFor(kpi('kpi, class=attention', ['On plan', 'On plan']), 'kpi-pill-status-row'));
+    // ops alternates amber and green; lead colors row 1 only, so its later rows are never flagged.
+    assert.equal(ruleFor(kpi('kpi, class=ops', ['At risk', 'On plan', 'Breaching', 'On plan']), 'kpi-pill-status-row'), undefined);
+    assert.match(ruleFor(kpi('kpi, class=ops', ['x', 'y', 'On plan']), 'kpi-pill-status-row').message, /row 3/);
+    assert.equal(ruleFor(kpi('kpi, class=lead', ['On plan', 'At risk', 'Breaching']), 'kpi-pill-status-row'), undefined);
+    // Words that name no status, a second pill on a row and a pill in a code fence are left alone.
+    assert.equal(ruleFor(kpi('kpi', ['Board', 'Q3']), 'kpi-pill-status-row'), undefined);
+    const second = `${FM}<!-- @meta{kpi} -->\n\n## Head\n\n1. 10%\n   - Metric \`{On plan}\` \`{At risk}\`\n`;
+    assert.equal(ruleFor(second, 'kpi-pill-status-row'), undefined);
+    const fenced = `${FM}<!-- @meta{kpi} -->\n\n## Head\n\n1. 10%\n   - Metric \`{On plan}\`\n\n\`\`\`md\n1. 9%\n   - \`{At risk}\`\n\`\`\`\n`;
+    assert.equal(ruleFor(fenced, 'kpi-pill-status-row'), undefined);
+  });
+
   test('rule 8 — kpi number item with no nested label is a warning', () => {
     const f = ruleFor(`${FM}<!-- @meta{layout=kpi} -->\n\n1. 73%\n`, 'number-slot-bodyless-item');
     assert.ok(f);
@@ -1062,7 +1105,7 @@ describe('pagination: skip / hold in front matter are flagged rather than silent
   });
 
   test('a slide comment is not this rule: it is the retired-comment rule', () => {
-    const src = '---\npagination: true\n---\n\n# A\n\n---\n\n<!-- @meta{paginate=skip} -->\n\n## B.\n';
+    const src = '---\npagination: true\n---\n\n# A\n\n---\n\n<!-- _paginate: skip -->\n\n## B.\n';
     assert.equal(find(src), undefined);
     assert.equal(ruleFor(src, 'pagination-comment-retired')?.slide, 2);
   });
@@ -1075,7 +1118,7 @@ describe('pagination-comment-retired', () => {
   const deck = (body) => `---\nmarp: true\n---\n\n# A\n\n---\n\n${body}\n\n## B.\n`;
 
   test('`_paginate: true` is autofixable: on is the default', () => {
-    // The rule's machine fix deletes an old comment's line; the record form is the next test file's (`meta-record`).
+    // The rule's machine fix deletes the old comment's line. A record has no `paginate` field (`meta-record` reports one).
     const f = find(deck('<!-- _paginate: true -->'));
     assert.equal(f.severity, 'warning');
     assert.equal(f.slide, 2);
@@ -1089,25 +1132,25 @@ describe('pagination-comment-retired', () => {
   });
 
   test('`_paginate: false` on a content slide is NOT autofixable: the class must be added', () => {
-    const f = find(deck('<!-- @meta{layout=content} -->\n<!-- @meta{paginate=false} -->'));
+    const f = find(deck('<!-- @meta{layout=content} -->\n<!-- _paginate: false -->'));
     assert.equal(f.autofixable, undefined);
     assert.match(f.fix, /no-pagination/);
   });
 
   test('a copy quoted in a code sample on the same slide blocks the autofix, which would delete the copy', () => {
-    const f = find(deck('<!-- @meta{paginate=true} -->\n\n```md\n<!-- @meta{paginate=true} -->\n```'));
+    const f = find(deck('<!-- _paginate: true -->\n\n```md\n<!-- _paginate: true -->\n```'));
     assert.ok(f);
     assert.equal(f.autofixable, undefined);
   });
 
   test('on a deck numbered off, `_paginate: true` is the author asking for a number: add the class, no autofix', () => {
-    const f = find('---\nmarp: true\npagination: false\n---\n\n# A\n\n---\n\n<!-- @meta{paginate=true} -->\n\n## B.\n');
+    const f = find('---\nmarp: true\npagination: false\n---\n\n# A\n\n---\n\n<!-- _paginate: true -->\n\n## B.\n');
     assert.equal(f.autofixable, undefined);
     assert.match(f.fix, /with-pagination/);
   });
 
   test('`_paginate: true` on a bookend asks for the number its manifest drops: add with-pagination, no autofix', () => {
-    const f = find(deck('<!-- @meta{layout=closing} -->\n<!-- @meta{paginate=true} -->'));
+    const f = find(deck('<!-- @meta{layout=closing} -->\n<!-- _paginate: true -->'));
     assert.equal(f.autofixable, undefined);
     assert.match(f.fix, /with-pagination/);
     assert.match(f.message, /drops its number/);
@@ -1122,8 +1165,8 @@ describe('pagination-comment-retired', () => {
   });
 
   test('a plain `paginate:` comment is caught too, and a fenced one is not', () => {
-    assert.ok(find(deck('<!-- @meta{paginate=false, carry} -->')));
-    assert.equal(find(deck('```\n<!-- @meta{paginate=false} -->\n```')), undefined);
+    assert.ok(find(deck('<!-- paginate: false -->')));
+    assert.equal(find(deck('```\n<!-- paginate: false -->\n```')), undefined);
   });
 });
 
@@ -2859,19 +2902,21 @@ describe('lint-core: list-modifier-inert', () => {
   const UL = '- One.\n- Two.\n- Three.';
   const OL = '1. One.\n2. Two.\n3. Three.';
 
-  test('`numbered` retired from list (W2): named on any register, and told to write `1.` over `-`', () => {
-    for (const cls of ['list numbered', 'list takeaway numbered']) {
-      const [f, ...rest] = li(cls, UL);
-      assert.equal(rest.length, 0, cls);
-      assert.equal(f.classToken, 'numbered');
-      assert.equal(f.severity, 'warning');
-      assert.match(f.fix, /Write the items as `1\.`/);
+  test('`numbered` retired from list (W2): named on any register and either marker, pointed at principles', () => {
+    for (const cls of ['list numbered', 'list takeaway numbered', 'list principles numbered']) {
+      for (const body of [UL, OL]) {
+        const [f, ...rest] = li(cls, body);
+        assert.equal(rest.length, 0, cls);
+        assert.equal(f.classToken, 'numbered');
+        assert.equal(f.severity, 'warning');
+        assert.match(f.fix, /^Drop `numbered`; write `list principles`/);
+      }
     }
-    assert.match(li('list takeaway numbered', OL)[0].fix, /^Drop `numbered`/);
   });
 
-  test('a principles counter format without principles', () => {
-    assert.deepEqual(li('list takeaway roman', UL).map((f) => f.classToken), ['roman']);
+  test('a principles counter format without principles moved to variant-inert, so it is reported once', () => {
+    // list.manifest.json `variantKinds` declares it; test/unit/authoring/slot-contract.test.js holds the warning.
+    assert.deepEqual(li('list takeaway roman', UL), []);
   });
 
   test('the marker arms retired with their defects: principles over `-`, takeaway over `1.`', () => {
@@ -2884,27 +2929,6 @@ describe('lint-core: list-modifier-inert', () => {
       ['list', UL], ['list', OL], ['list takeaway', UL], ['list takeaway', OL],
       ['list principles', OL], ['list principles', UL], ['list principles lettered', OL], ['list principles bullet', OL],
     ]) assert.deepEqual(li(cls, body), [], cls);
-  });
-});
-
-describe('lint-core: list-modifier-inert reads the list the renderer reads', () => {
-  const lVocab = { names: new Set(['list']), modifiers: new Set(['principles', 'takeaway', 'numbered']) };
-  const li = (cls, body) =>
-    core.lintTextWith(`---\nmarp: true\n---\n\n<!-- @meta{class=${cls}} -->\n\n## H\n\n${body}\n`, lVocab)
-      .filter((f) => f.rule === 'list-modifier-inert');
-  const isUl = (f) => /this one is `-`/.test(f.message);
-
-  test('a list indented up to three spaces is still top-level', () => {
-    assert.ok(isUl(li('list takeaway numbered', '  - One.\n  - Two.')[0]));
-  });
-
-  test('reads the TOP-level list, not a nested gloss or fenced code', () => {
-    assert.ok(!isUl(li('list takeaway numbered', '1. Lead\n   - gloss')[0]));
-    assert.ok(!isUl(li('list takeaway numbered', '```\n- not a list\n```\n\n1. One.')[0]));
-  });
-
-  test('a longer fence that quotes a shorter one does not swallow the rest of the slide', () => {
-    assert.ok(isUl(li('list takeaway numbered', '````\n```\n````\n\n- One.\n- Two.')[0]));
   });
 });
 

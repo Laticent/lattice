@@ -753,7 +753,7 @@ element: the default is a `border-bottom` and `rule: short`/`accent` was an abso
 positioned `.cell-masthead::after` pseudo. A border and a pseudo can't be flex children,
 so they can't ride `align-items` — each had to be hand-placed (`left:0`/`left:50%`+
 translate, offset for the bay). That hand-placement WAS the bay-drift bug and every
-per-component / head-center rule rule.
+per-component / head-center rule.
 
 **Fix (user-directed): make the rule a real `<hr class="masthead-rule">`.** The masthead
 transform (both the HTML-string kernel and the DOM mirror — HARD RULE #1) now emits it as

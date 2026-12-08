@@ -153,7 +153,7 @@
     },
     {
       "name": "list",
-      "when": "`list takeaway` over a `1.` list: flat enumeration of requirements without dates or citations"
+      "when": "`list takeaway`: flat enumeration of requirements without dates or citations"
     },
     {
       "name": "list-steps",

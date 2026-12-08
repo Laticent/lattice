@@ -215,6 +215,20 @@ Horizontal row of ordered step cards, each with a full description body (the `ve
 
 ---
 
+<!-- @meta{list-steps, class=no-step, footer="No step tags · list-steps no-step — The same cards, with no step number."} -->
+
+## no-step keeps the cards and drops the numbers.
+
+1. First
+   - Three steps demo a look best.
+2. Second
+   - The look changes; the grammar holds.
+3. Third
+   - Body budgets do not move.
+
+
+---
+
 <!-- @meta{list-steps, footer="Stress test · list-steps — Six steps — the last honest sequence."} -->
 <!-- @meta{stress-slide} -->
 
@@ -303,5 +317,5 @@ Horizontal row of ordered step cards, each with a full description body (the `ve
 
 - `split-panel` — phase label + heading on the left, steps on the right
 - `roadmap` — phased grid across multiple workstreams
-- `list` — tenets or values (the `principles` variant) rather than a sequence; `list takeaway` over a `1.` list for gating requirements rather than a sequence of actions
+- `list` — tenets or values (the `principles` variant) rather than a sequence; `list takeaway` for gating requirements rather than a sequence of actions
 - `funnel` — a value-driven funnel with conversion percentages, rather than the qualitative `converge` variant

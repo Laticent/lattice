@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module';
 import type JSZip from 'jszip';
-import { currentSlide, expect, gotoStudio, railButtons, setEditorContent, test, toastText } from './studio-fixture';
+import { currentSlide, expect, expectNotice, gotoStudio, railButtons, setEditorContent, test } from './studio-fixture';
 
 // The Studio's Editable text export (PowerPoint and LibreOffice) runs the same capture the CLI does
 // (`captureOfficeSlides`, docs/src/lib/calco/capture.ts). The oracle is the ARTIFACT, a real download:
@@ -71,7 +71,7 @@ async function exportEditable(page: import('@playwright/test').Page, row: RegExp
 test('@gecko @webkit-tablet an editable PowerPoint export carries live text and shared backgrounds, not a picture per slide', async ({ page }) => {
 	const { name, file, zip } = await exportEditable(page, /^PowerPoint/, /^Download PowerPoint/);
 	expect(name).toMatch(/\.pptx$/);
-	await expect(toastText(page)).toContainText(/PowerPoint ready( \([^)]+\))?\./);
+	await expectNotice(page, /PowerPoint ready( \([^)]+\))?\./);
 	const fs = await import('node:fs');
 	expect(await conformance.checkPptxSchema(fs.readFileSync(file))).toEqual([]);
 	if (conformance.openXmlAvailable()) expect(conformance.checkOpenXml([file])[0].errors).toEqual([]);
@@ -108,6 +108,6 @@ test('a slide the capture cannot process still exports, as a picture, and the ex
 	});
 	const { name, zip } = await exportEditable(page, /^PowerPoint/, /^Download PowerPoint/);
 	expect(name).toMatch(/\.pptx$/);
-	await expect(toastText(page)).toContainText('one picture in the file');
+	await expectNotice(page, 'one picture in the file');
 	expect(await slidesWithPicture(zip)).toBe(3);
 });

@@ -190,7 +190,9 @@ test('every build signal agrees with the concurrency split', () => {
   for (const action of ['opened', 'reopened', 'ready_for_review', 'synchronize', 'labeled']) {
     for (const draft of [false, true]) {
       for (const label of [null, 'ci:run', 'area:infra']) {
-        for (const headRef of ['claude/work', 'dependabot/x', 'chore/golden-bless']) cases.push({ action, draft, label, headRef });
+        for (const labels of [[], ['ci:run'], ['area:infra']]) {
+          for (const headRef of ['claude/work', 'dependabot/x', 'chore/golden-bless']) cases.push({ action, draft, label, labels, headRef });
+        }
       }
     }
   }
@@ -209,7 +211,8 @@ test('the ci:run label is consumed by a one-step job that alone holds pull-reque
   const consumes = (e, changes) => truthy(evaluate(job.if, { ...event(e), needs: { changes: { result: changes } } }));
   assert.ok(consumes({ action: 'labeled', label: 'ci:run', labels: ['ci:run'] }, 'success'));
   assert.ok(consumes({ action: 'ready_for_review', labels: ['ci:run', 'area:infra'] }, 'success'), 'a label set on a draft is spent by the ready build');
-  assert.ok(!consumes({ action: 'synchronize', labels: ['ci:run'] }, 'skipped'), 'an unsignalled run does not spend the label');
+  assert.ok(!consumes({ action: 'synchronize', labels: ['area:infra'] }, 'skipped'), 'an unsignalled run does not spend a label');
+  assert.ok(consumes({ action: 'synchronize', labels: ['ci:run'] }, 'success'), 'a push that carries ci:run builds, so it spends it (#3926)');
   assert.ok(!consumes({ action: 'labeled', label: 'area:infra', labels: ['area:infra'] }, 'success'));
   assert.ok(!consumes({ name: 'merge_group' }, 'success'));
   for (const [name, j] of Object.entries(ci.jobs)) {
@@ -231,4 +234,20 @@ test('a second signal on the same head queues behind the build in flight instead
   assert.ok(!cancels({ action: 'ready_for_review' }));
   assert.ok(cancels({ action: 'synchronize', headRef: 'dependabot/x' }), 'a bot push supersedes the older bot build');
   assert.ok(cancels({ action: 'opened' }));
+});
+
+test('a push that already carries the ci:run label builds: the label raced the push (#3916, #3926)', () => {
+  // #3926, 2026-12-07: ci:run added at 01:38:06, a few seconds after a push GitHub had not yet registered.
+  // The labeled run built the OLD head (01:38:09), the push's own run (01:38:11) carried the label but was
+  // unsignalled, and the label was spent at 01:38:36: the new head was never built until someone re-added it.
+  assert.ok(builds({ action: 'synchronize', labels: ['ci:run'] }), 'a push that carries ci:run');
+  assert.ok(builds({ action: 'synchronize', labels: ['area:infra', 'CI:Run'] }), 'case-blind, among other labels');
+  assert.ok(!builds({ action: 'synchronize', labels: ['area:infra'] }), 'a plain push still builds nothing');
+  assert.ok(!builds({ action: 'synchronize', labels: ['ci:run'], draft: true }), 'never on a draft');
+  // It is a build, so it shares the signalled group and supersedes the stale labeled run on the old head.
+  const group = (e) => interpolate(ci.concurrency.group, event(e));
+  assert.equal(group({ action: 'synchronize', labels: ['ci:run'] }), 'ci-refs/pull/1/merge');
+  // And it spends the label, like any signalled build.
+  const job = ci.jobs['ci-run-label'];
+  assert.ok(truthy(evaluate(job.if, { ...event({ action: 'synchronize', labels: ['ci:run'] }), needs: { changes: { result: 'success' } } })));
 });

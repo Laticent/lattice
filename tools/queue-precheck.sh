@@ -63,7 +63,10 @@ branch=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo HEAD)
 branch=$(printf '%s' "$branch" | tr -d '"\\')
 
 if [ "$fetch" -eq 1 ]; then
-  git fetch -q origin main 2>/dev/null || say 3 "queue-precheck: could not fetch origin/main; nothing was checked."
+  # Name the destination: a clone whose fetch refspec covers only its own branch updates FETCH_HEAD, not
+  # origin/main, on a bare `git fetch origin main`, and the check then reads an old main (Near-Merge,
+  # 2026-12-07; test/unit/tools/queue-precheck.test.js).
+  git fetch -q origin +refs/heads/main:refs/remotes/origin/main 2>/dev/null || say 3 "queue-precheck: could not fetch origin/main; nothing was checked."
 fi
 git rev-parse --verify -q origin/main >/dev/null 2>&1 \
   || say 3 "queue-precheck: no origin/main ref; nothing was checked."
@@ -84,7 +87,7 @@ case "$status" in
   0) say 0 "queue-precheck: $branch is $behind commit(s) behind origin/main and merges cleanly on GitHub's terms — no rebase needed." ;;
   1)
     files=$(printf '%s\n' "$out" | awk 'NR>1' | clean_names)
-    say 1 "Branch $branch conflicts with origin/main on GitHub's terms ($files) — rebase before the next push: git fetch origin main && git rebase origin/main. (Behind-but-clean needs nothing; the merge queue handles it.)" ;;
+    say 1 "Branch $branch conflicts with origin/main on GitHub's terms ($files) — rebase before the next push: git fetch origin +refs/heads/main:refs/remotes/origin/main && git rebase origin/main. (Behind-but-clean needs nothing; the merge queue handles it.)" ;;
   *)
     say 3 "Could not test $branch for conflicts with origin/main (shallow clone, or a git too old for --attr-source). Before pushing, check the PR shows no conflict, or run: git fetch --deepen=200 origin main" ;;
 esac

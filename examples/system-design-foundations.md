@@ -1391,9 +1391,9 @@ flowchart LR
 Ask whether coordinating now costs less than reconciling later.
 
 1. ACID
-   - Coordinate first, so the data is never observably wrong. You pay in latency and in how far you can partition.
+   - Coordinate first: the data is never observably wrong. You pay in latency and partitioning.
 2. BASE
-   - Diverge now, converge later. You pay in application code, because every reader must tolerate stale state.
+   - Diverge now, converge later. You pay in application code: every reader tolerates stale state.
 
 ---
 

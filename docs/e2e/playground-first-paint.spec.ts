@@ -1,7 +1,7 @@
 import { PG_SPLIT_BUCKET, PG_SPLIT_KEY, PG_SPLIT_MIN, PG_SPLIT_PANEL_IDS, PG_SPLIT_RAIL, PG_SPLIT_SNAP_MIDPOINT } from '../src/components/playground/pg-split';
 import { holdEngine } from './engine-glob';
 import { stubMermaidRuntime } from './mermaid-stub';
-import { expect, test } from './studio-fixture';
+import { expect, expectNotice, test } from './studio-fixture';
 
 // ── The Playground must not ASSEMBLE IN VIEW (#1563) ──────────────────────────────────
 //
@@ -736,11 +736,10 @@ test('a plan fetch that 404s leaves an inert bar, not a dead band', async ({ pag
 	await sampleFrames(page);
 	await page.goto('/playground/?view=read', { waitUntil: 'domcontentloaded' });
 	await expect(page.locator('#pg-walk')).toBeVisible();
-	// The 404 path's own signal: `startWalk` raises a sticky "out of date" toast when the plan
+	// The 404 path's own signal: `startWalk` raises a sticky "out of date" notice when the plan
 	// fetch fails in Explore. Waiting for it means the failure has been HANDLED, rather than
-	// guessing an interval long enough for it to have been. (`[data-sonner-toast]`, not
-	// `.pg-toast` — the surface's toasts are sonner's and carry no such class.)
-	await expect(page.locator('[data-sonner-toast]')).toContainText(/out of date/i, { timeout: 30_000 });
+	// guessing an interval long enough for it to have been.
+	await expectNotice(page, /out of date/i, { timeout: 30_000 });
 	await handOffSettled(page);
 
 	const log = (await page.evaluate(() => (window as unknown as { __frameLog: FrameLog }).__frameLog)) as FrameLog;

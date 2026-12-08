@@ -38,10 +38,10 @@ test('three old classes on one slide are all fixed in one run', () => {
 });
 
 test('old classes in the deck-wide class: are errors too, and fixed together', () => {
-  const src = deck('class: lifted head-left dark');
+  const src = deck('class: lifted head-left no-note');
   const errors = lintText(src, { vocab }).filter((f) => f.rule === 'unknown-class' && f.slide === 0);
   assert.deepEqual(errors.map((f) => f.classToken), ['lifted', 'head-left']);
-  assert.equal(applyAllFixes(src, vocab), deck('class: card-lift-on headline-align-left dark'));
+  assert.equal(applyAllFixes(src, vocab), deck('class: card-lift-on headline-align-left no-note'));
 });
 
 test('an old @meta field names its new spelling, and the fix renames every one on the line, never a value', () => {

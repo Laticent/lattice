@@ -169,14 +169,12 @@ Six cognitive verbs map the questions an engineer learns to ask — your level i
 
 ## The second axis: how far it reaches.
 
-The verb is one axis — how you think. **Reach** is the other — how far what you make travels. Your level is where they meet: **Evaluate** for your team and **Evaluate** across the org are different levels with the same verb.
+The verb is how you think. **Reach** is how far your work travels. Most engineers stall on reach, not on the verb.
 
 1. Own the verb
-   - You can do the cognitive work — correct, clear, complete. So far it reaches only you.
+   - You think it through — correct, clear, complete. It reaches only you.
 2. Widen the reach
-   - The work travels: team, org, field. Documented, adopted, durable — the farther it carries, the higher the level.
-
-*Most engineers stall here — not on the thinking, but on making it travel past their own hands. That gap, not the verb, is what earns the title.*
+   - Team, org, field: the farther your work carries, the higher the level.
 
 ---
 

@@ -21,8 +21,8 @@ function deck() {
     inputs: { engine: H, pace: 'moderate', deckPace: 'natural' },
     seekable: true,
     segments: [
-      { id: 'd1', kind: 'slide', at: { slide: 1 }, hash: H, basis: 'estimate', holdMs: 0, track: buildTrack('Revenue grew 18% to $4.2M.', { emphasis: [{ start: 0, end: 7, weight: 2 }] }), tailMs: 620 },
-      { id: 'd2', kind: 'hold', at: { slide: 2 }, holdMs: 1400 },
+      { id: 'd1', kind: 'slide', at: { slide: 1 }, hash: H, basis: 'estimate', hold: 0, track: buildTrack('Revenue grew 18% to $4.2M.', { emphasis: [{ start: 0, end: 7, weight: 2 }] }), tail: 620 },
+      { id: 'd2', kind: 'hold', at: { slide: 2 }, hold: 1400 },
     ],
   };
 }
@@ -36,9 +36,9 @@ function tour() {
     seekable: true,
     segments: [
       {
-        id: 's1', kind: 'stretch', at: { beats: [0, 1] }, after: 'awaitUser', waitedMs: 1200, hash: H, basis: 'measured',
+        id: 's1', kind: 'stretch', at: { beats: [0, 1] }, after: 'awaitUser', waited: 1200, hash: H, basis: 'measured',
         track: buildTrack('Now click Publish.'),
-        audio: { voice: { model: 'hexgrad/kokoro-82m', voice: 'af_heart', speed: 1 }, clips: [{ cue: 0, src: 'audio/s1.mp3', clip: H, measuredMs: 1300, leadMs: 46 }] },
+        audio: { voice: { model: 'hexgrad/kokoro-82m', voice: 'af_heart', speed: 1 }, clips: [{ cue: 0, src: 'audio/s1.mp3', clip: H, measured: 1300, lead: 46 }] },
         actions: [{ cue: 0, word: 2, match: 'publish', verb: 'click', target: '#publish', arrive: 'on-word' }],
       },
     ],
@@ -68,12 +68,12 @@ describe('the schema and validateLtt agree', () => {
     'a missing spoken form': (l) => { delete l.segments[0].track.cues[0].words[0].spoken; },
     'an undeclared key in the closed core': (l) => { l.segments[0].track.cues[0].words[0].pitch = 1; },
     'a malformed hash': (l) => { l.inputs.engine = 'md5:00'; },
-    'a fractional time': (l) => { l.segments[0].track.cues[0].startMs = 0.5; },
+    'a fractional time': (l) => { l.segments[0].track.cues[0].start = 0.5; },
     'an unknown segment kind': (l) => { l.segments[1].kind = 'pause'; },
     'an unknown basis': (l) => { l.segments[0].basis = 'guessed'; },
     'a new major version': (l) => { l.version = '2.0'; },
     'a negative voice speed': (l) => { l.segments[0].audio = { voice: { model: 'm', voice: 'v', speed: -1 }, clips: [{ cue: 0, src: 'a.mp3', clip: H }] }; },
-    'a slide without its tail breath': (l) => { delete l.segments[0].tailMs; },
+    'a slide without its tail breath': (l) => { delete l.segments[0].tail; },
   };
   for (const [name, edit] of Object.entries(breaks)) {
     test(`both reject ${name}`, () => {

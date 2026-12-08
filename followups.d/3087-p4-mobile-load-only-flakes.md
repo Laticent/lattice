@@ -22,7 +22,7 @@ open      — Chromium items another branch owns, not re-run by the triage:
             WebKit, Gecko and the iOS Simulator: the entries below.
 cleared   — 2026-11-21, branch claude/chromium-e2e-flake-triage, on main 450df6d with a fresh `build:e2e`, all three
             Chromium projects (desktop, tablet, mobile), --retries=0, whole spec files: 4 workers x2 (550 passed, 0
-            failed), 4 workers x8 (2,199 passed, 1 failed: present-beat, below), and 1 worker x5 (1,369 passed; six
+            failed), 4 workers x8 (2,199 passed, 1 failed, a timeout fixed in that PR), and 1 worker x5 (1,369 passed; six
             runs lost a trace file to a concurrent run's cleanup of test-results/, and those six went 30 of 30 when
             re-run alone). Nothing failed alone. Every Chromium item this note listed is stale, at least 10 load runs and
             5 alone runs each with no failure:
@@ -30,10 +30,6 @@ cleared   — 2026-11-21, branch claude/chromium-e2e-flake-triage, on main 450df
             collage-lightbox:314, :348, :385 and :483, filo-undo:157, gallery-preview-metamorphic:370, model-spine:155,
             panel-shells:138, stage-window:168, status-pill:24, compose-soft-break:22 and :50, library-voice-spine:140
             and :151, compose-note-motion:260, compose-stress:538, studio-export-offline:114.
-            present-beat.spec.ts:49 is the one real load failure: a test timeout with every assertion passing, because
-            walking eight slides one fake-clock frame at a time took 55 to 64 s under load against a 60 s limit (shape
-            F4). The same branch steps the stretches where nothing is measured in 250 ms chunks: 48 of 48 at 4 workers
-            x12, and the measured hold still fails when the product's beat is shortened. Evidence in that PR.
             The earlier fixes (demo-mobile:535, collage-lightbox:348/:385 and model-spine:155 on 2026-11-10;
             compose-soft-break, chart-detail-reveal and lenses-landing on 2026-11-12; demo-mobile:437 and
             library-images-render:152 in the flaky-e2e touch PR) are recorded in those PRs.

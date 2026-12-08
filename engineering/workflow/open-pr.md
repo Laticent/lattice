@@ -7,13 +7,17 @@ only build when a task in the plan is completed"). `ci.yml` builds a PR on `open
 not a draft, on `ready_for_review`, and once per `ci:run` label; the run removes the label as it
 starts, so each label buys one build. So:
 
-- **Push at checkpoints freely.** A push builds nothing, ready or draft.
+- **Push at checkpoints freely.** A push builds nothing, ready or draft, unless the PR already carries
+  `ci:run` (then that push is the build the label buys).
 - **Add `ci:run` once per completed plan item**, after the push that completes it:
   `gh api -X POST repos/Laticent/lattice/issues/<PR>/labels -f 'labels[]=ci:run'`. A label set by
-  `GITHUB_TOKEN` triggers nothing, so a workflow cannot do this for you. **Label only once GitHub shows
-  the new head** (`gh api repos/Laticent/lattice/pulls/<PR> --jq .head.sha` reads your SHA): a label
-  added the moment `git push` returns can reach GitHub first, and then it builds the PREVIOUS head
-  (seen twice on #3659). A label already on the PR raises no event; remove it and add it again.
+  `GITHUB_TOKEN` triggers nothing, so a workflow cannot do this for you. **Labeling the moment `git push`
+  returns is fine**: a label that reaches GitHub before the push does starts a run on the PREVIOUS head,
+  but the push's own run then carries the label, so it builds the new head and cancels the stale run
+  (`ci.yml` counts a push that carries `ci:run` as a build; #3659, #3916, #3926). **Never label before
+  you push**: the labeled run spends the label about 25 seconds after it starts, and a push that lands
+  after that carries no label and builds nothing (seen on #3932, 2026-12-07: the pre-push hook ran 54
+  seconds past the label). A label already on the PR raises no event; remove it and add it again.
 - **Mark the PR ready when the first batch is done** (`npm run pr:ready`, below): that is a signal too.
 - **A push to a ready PR turns its `ci` check red** with "head not built: add the ci:run label". That
   is deliberate: GitHub counts a skipped required check as passing, so an unbuilt head must carry a
@@ -185,7 +189,7 @@ still set; `null` after you armed it means an ejection.
 When you do rebase:
 
 ```bash
-git fetch origin main
+git fetch origin +refs/heads/main:refs/remotes/origin/main   # names its target: a narrow clone's plain fetch leaves origin/main old
 git rebase origin/main          # resolve the recurring dist / examples-*.pdf
                                 # conflicts mechanically — see engineering/workflow/before-pr.md §Before opening
                                 # a PR step 5, never hand-merge them

@@ -1,6 +1,6 @@
 import { documentSettled } from './barriers';
 import { ganttZip } from './plugin-fence-fixture';
-import { expect, gotoStudio, LIVE_PREVIEW, livePreview, persistedSource, setEditorContent, test } from './studio-fixture';
+import { expect, expectNotice, gotoStudio, LIVE_PREVIEW, livePreview, persistedSource, setEditorContent, test } from './studio-fixture';
 
 // ── A zip plugin that writes addresses onto a video slide, in the REAL Studio ─────────────────────
 //
@@ -57,7 +57,7 @@ for (const [label, width, height] of [
 		const docked = page.getByRole('button', { name: 'Open Library' });
 		await ((await docked.count()) ? docked : page.getByRole('button', { name: 'Library', exact: true })).click();
 		await page.locator('[data-testid="library-import-input"]').setInputFiles({ name: 'gantt-plugin.zip', mimeType: 'application/zip', buffer: await ganttZip(LEAK) });
-		await expect(page.locator('[data-sonner-toast]').first()).toContainText('1 plugin(s)');
+		await expectNotice(page, '1 plugin(s)');
 		await page.keyboard.press('Escape');
 		await setEditorContent(page, DECK);
 		await expect.poll(() => persistedSource(page)).toContain('plugins: [gantt-plugin]');

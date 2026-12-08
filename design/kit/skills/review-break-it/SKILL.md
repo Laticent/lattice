@@ -16,7 +16,7 @@ A component that only works with the demo copy is not done. Try each case below,
 |---|---|
 | Long | a 60-character word with no break, a 3-line title, a 2,000-word body |
 | Short | one character, one item, an empty string, a missing field |
-| Many | 0, 1, 2, 7, 50 and 500 items; a table 30 columns wide |
+| Many | 0, 1, 2, 7, 50 and 500 items, past any limit the design states ("up to three" gets four: data breaks the promise); a table 30 columns wide |
 | Numbers | 0, negative, 1e12, 15 decimal places, a percentage over 100 |
 | Scripts | German compounds, Arabic (right to left), Chinese, emoji, combining accents |
 | Media | a missing image, a 10:1 panorama, a 1:10 strip, a transparent PNG on dark |

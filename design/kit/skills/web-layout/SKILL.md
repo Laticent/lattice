@@ -14,6 +14,12 @@ The web adapter for `design-space`.
 
 - **Space with `padding` and `gap`, never `margin`.** Margins collapse, leak out of a component and
   double up where two components meet. The parent sets `display: flex | grid; gap: var(--sp-sm)`.
+- **Center and push with the layout, not `margin: auto`.** To center a page section at a maximum
+  width, pad it: `padding-inline: max(var(--sp-md), (100% - 72rem) / 2)`, never `max-inline-size`
+  with `margin-inline: auto`. To center a block inside a flex or grid parent, the parent sets
+  `justify-content: center` or the child `justify-self: center`. To push a button to the bottom of a
+  card, the card is a grid with `grid-template-rows: auto 1fr auto`, or a column flex with
+  `justify-content: space-between`. The only margin is `margin: 0`, to clear a browser default.
 - **Spacing is `rem`**, so it grows with the user's text size along with the type.
 
 | Token | rem | At 16px |

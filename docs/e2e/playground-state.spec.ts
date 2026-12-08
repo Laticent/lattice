@@ -1,5 +1,5 @@
 import { stubMermaidRuntime } from './mermaid-stub';
-import { appToast, controlReady, expect, test } from './studio-fixture';
+import { controlReady, expect, pressNotice, test } from './studio-fixture';
 
 // PR 5 of the Specimen Book plan (2026-07-05 decision §4/§6): the playground
 // remembers where you were, syncs honestly, and never destroys a draft. These
@@ -382,11 +382,8 @@ test('@crosswidth a handoff over a dirty draft parks; Not now keeps it; Replace 
 		.toBeNull();
 	expect(await page.evaluate((k) => localStorage.getItem(k), BACKUP_KEY)).toContain('masterpiece');
 
-	// The undo toast restores the parked draft. The Playground's toasts are Sonner's
-	// (`toast(msg, { action: { label: 'Undo' } })` in PlaygroundApp) and carry no
-	// `.pg-toast` class — that selector had no matching element on the built surface,
-	// which playground-first-paint.spec.ts:432 already records in a comment.
-	await appToast(page).getByRole('button', { name: 'Undo' }).click();
+	// The notice's Undo restores the parked draft.
+	await pressNotice(page, 'your previous draft is backed up', 'Undo');
 	await expect
 		.poll(async () => page.evaluate((k) => localStorage.getItem(k), SOURCE_KEY))
 		.toContain('masterpiece');

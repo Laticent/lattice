@@ -115,7 +115,7 @@ export function ensureEngine(url: string): Promise<void> {
 		let t: ReturnType<typeof setInterval> | undefined;
 		const fail = (msg: string) => {
 			// Stop polling too: a poll left running after a load error rejected outlived it by ~10 s, and on timing out
-			// deleted the loader of a later retry (the twin of ensure-katex.ts's leak, PR #3070).
+			// deleted the loader of a later retry (the twin of the plugin-library loader's leak, PR #3070).
 			clearInterval(t);
 			loaders.delete(url); // allow a later call to retry
 			reject(new Error(msg));

@@ -55,6 +55,7 @@ vi.mock('@/lib/tavola', async (importOriginal) => {
 });
 
 const { LiveController } = await import('./live-controller');
+const { liveSourceBridge } = await import('./live-source-bridge');
 type Ctl = InstanceType<typeof LiveController>;
 // Every controller a test makes is disposed after it. Follow's bus is shared by the whole page (as it is in the
 // Studio), so a controller left running would keep answering awareness from an earlier test's network.
@@ -299,7 +300,120 @@ describe('LiveController (second-round trio)', () => {
 		await eventually(() => net.leaves.includes(hostPeer));
 		expect(notes.filter((n) => n.includes('ended'))).toEqual(['Live session ended. The deck stays as it is.']);
 		await until(() => g.view().status === 'idle', g);
-		expect(gNotes).toContain('The host ended the session. Your copy of the deck stays.');
+		expect(gNotes).toContain('The host ended the session, but your copy of the deck stays.');
+	});
+
+	it("a render from before the shared deck landed neither leaves the session nor pushes the guest's old deck", async () => {
+		const { h } = await hostSession();
+		const { g, notes } = await guestOf(h, 'Amina');
+		await until(() => notes.some((n) => n.startsWith('You joined')), h, g);
+		// biome-ignore lint/suspicious/noExplicitAny: the shared text each side holds.
+		const shared = (c: Ctl) => (c as any).rt.ytext.toString() as string;
+		const before = shared(h);
+		// The guest bound while a render that still showed its own deck was committed and its effect not yet run (a
+		// loaded machine widens that gap). That effect now runs, with the deck the guest had open before it joined.
+		g.update(deps('Amina-deck', { source: '# My own deck\n' }));
+		await settle(h, g);
+		expect(notes.filter((n) => n.includes('switched decks')), 'a stale render is not a deck switch').toEqual([]);
+		expect(g.view().status, 'still in the session').toBe('live');
+		expect(shared(h), "the guest's old deck never reached the shared text").toBe(before);
+		// The render with the shared deck lands; a real switch after it still leaves.
+		g.update(deps('shared-deck', { source: before }));
+		g.update(deps('another-deck', { source: '# Another\n' }));
+		expect(notes).toContain('You switched decks, so you left the live session.');
+		expect(shared(h)).toBe(before);
+	});
+
+	it('a render of the shared deck with text the session never had is not pushed: the Studio is shown the session text, then edits and a switch work', async () => {
+		const { h } = await hostSession();
+		const { g, notes } = await guestOf(h, 'Amina');
+		await until(() => notes.some((n) => n.startsWith('You joined')), h, g);
+		// biome-ignore lint/suspicious/noExplicitAny: the shared text each side holds.
+		const shared = (c: Ctl) => (c as any).rt.ytext.toString() as string;
+		const shown: string[] = [];
+		// biome-ignore lint/suspicious/noExplicitAny: spy on what the guest's shell is told to show.
+		(g as any).host.setSource = (s: string) => shown.push(s);
+		const before = shared(h);
+		// A write landed in the gap (a keystroke, a tour, an AI apply): the shared deck's first render carries it.
+		g.update(deps('shared-deck', { source: `${before}stray\n` }));
+		await settle(h, g);
+		expect(shared(h), 'the stray text is not pushed').toBe(before);
+		expect(shown, 'the Studio is shown the session text').toEqual([before]);
+		// The wait is over: the guest's next edit reaches the host.
+		g.update(deps('shared-deck', { source: before }));
+		g.update(deps('shared-deck', { source: `${before}guest edit\n` }));
+		await until(() => shared(h).includes('guest edit'), h, g);
+		// And a real switch still leaves.
+		g.update(deps('another-deck', { source: '# Another\n' }));
+		expect(notes).toContain('You switched decks, so you left the live session.');
+	});
+
+	it('a rejoin that binds the deck already open: a late render with the older copy is not pushed', async () => {
+		const { h } = await hostSession();
+		// The linked deck is the one open (a reload rejoins it), holding the copy from before the guest left.
+		const { g, notes } = await guestOf(h, 'Amina', { deckId: 'shared-deck', source: '# Copy from before\n' });
+		await until(() => notes.some((n) => n.startsWith('You joined')), h, g);
+		// biome-ignore lint/suspicious/noExplicitAny: the shared text each side holds.
+		const shared = (c: Ctl) => (c as any).rt.ytext.toString() as string;
+		const before = shared(h);
+		g.update(deps('shared-deck', { source: '# Copy from before\n' }));
+		// The switch to the session's text can land a render after another update: a second render still shows the copy.
+		g.update(deps('shared-deck', { source: '# Copy from before\n' }));
+		await settle(h, g);
+		expect(shared(h), 'the older copy never reached the shared text').toBe(before);
+		expect(g.view().status).toBe('live');
+	});
+
+	it("a co-editor's change and its undo, both before the Studio's next feed: the Studio is shown the undo", async () => {
+		const { h } = await hostSession();
+		const { g, notes } = await guestOf(h, 'Amina');
+		await until(() => notes.some((n) => n.startsWith('You joined')), h, g);
+		// biome-ignore lint/suspicious/noExplicitAny: the shared text each side holds.
+		const shared = (c: Ctl) => (c as any).rt.ytext.toString() as string;
+		const before = shared(h);
+		g.update(deps('shared-deck', { source: before }));
+		// The host's Studio, as the shell keeps it: what the controller sets, read back at once (the source ref).
+		let studio = before;
+		// biome-ignore lint/suspicious/noExplicitAny: the host's shell.
+		const hostShell = (h as any).host as LiveHost;
+		hostShell.setSource = (s: string) => {
+			studio = s;
+		};
+		hostShell.currentSource = () => studio;
+		// The guest's change, then its undo, both before the host's render with the change reaches its controller.
+		g.update(deps('shared-deck', { source: `${before}blip\n` }));
+		await until(() => studio.includes('blip'), h, g);
+		g.update(deps('shared-deck', { source: before }));
+		await until(() => shared(h) === before, h, g);
+		await settle(h, g);
+		expect(studio, "the host's Studio was left showing the undone change").toBe(before);
+	});
+
+	it("in a practice run, a co-editor's change and its undo inside one render leave the kept-aside text on the undo", async () => {
+		const { h } = await hostSession();
+		const { g, notes } = await guestOf(h, 'Amina');
+		await until(() => notes.some((n) => n.startsWith('You joined')), h, g);
+		// biome-ignore lint/suspicious/noExplicitAny: the shared text each side holds.
+		const shared = (c: Ctl) => (c as any).rt.ytext.toString() as string;
+		const before = shared(h);
+		g.update(deps('shared-deck', { source: before }));
+		// The host is in a tour's practice run: the shell keeps the shared text aside, and React applies the update at render.
+		let practice: { real: string } | null = { real: before };
+		const practiceRef = { current: practice };
+		const queued: Array<(p: { real: string } | null) => { real: string } | null> = [];
+		const bridge = liveSourceBridge<{ real: string }>({ practice: practiceRef, setPractice: (u) => queued.push(u), source: { current: 'the practice deck' }, setSourceRemote: () => {} });
+		// biome-ignore lint/suspicious/noExplicitAny: the host's shell.
+		const hostShell = (h as any).host as LiveHost;
+		hostShell.setSource = bridge.setSource;
+		hostShell.currentSource = bridge.currentSource;
+		// The guest's change, then its undo, both mirrored into the host before the host renders.
+		g.update(deps('shared-deck', { source: `${before}blip\n` }));
+		await until(() => shared(h).includes('blip'), h, g);
+		g.update(deps('shared-deck', { source: before }));
+		await until(() => shared(h) === before, h, g);
+		await settle(h, g);
+		for (const u of queued.splice(0)) practice = u(practice);
+		expect(practice?.real, 'the kept-aside text was left holding the undone change').toBe(before);
 	});
 
 	it('resume() called twice at once (StrictMode) opens one session, not two', async () => {
@@ -1117,7 +1231,7 @@ describe('LiveController: Library records', () => {
 		h.update(deps('host-deck', withRecords([{ name: 'private-brand', css: ':root{}' }], [linen])));
 		expect(h.view().unshared.map((u) => u.key)).toEqual(['t:private-brand', 'f:linen']);
 		expect(asks.filter((a) => a.includes('private-brand'))).toHaveLength(1);
-		expect(asks[0]).toMatch(/^Someone in the session changed the deck/);
+		expect(asks[0]).toMatch(/^Someone in the session added /);
 	});
 
 	it('a shared site theme stays the look and stays sent after the host changes its site palette', async () => {

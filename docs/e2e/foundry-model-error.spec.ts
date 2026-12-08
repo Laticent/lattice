@@ -1,4 +1,4 @@
-import { CHROME, expect, gotoStudio, test } from './studio-fixture';
+import { CHROME, expect, expectNotice, gotoStudio, noNotice, test } from './studio-fixture';
 
 // THEME AND COMPONENT AI NAME THE REAL MODEL ERROR.
 //
@@ -47,8 +47,8 @@ test('@smoke a 402 on "Describe a look" says the account is out of credits', asy
 	const prompt = page.getByPlaceholder(/^Describe a look/);
 	await prompt.fill('warm editorial, deep navy accent');
 	await prompt.press('Enter');
-	await expect(page.getByText(/out of credits/).first()).toBeVisible({ timeout: 30_000 });
-	await expect(page.getByText(/No model connected/)).toHaveCount(0);
+	await expectNotice(page, /out of credits/, { timeout: 30_000 });
+	expect(await noNotice(page, /Connect a model in Workspace/)).toBe(true);
 });
 
 test('a 429 on "Describe a component" says the key is being rate-limited', async ({ page }) => {
@@ -58,6 +58,6 @@ test('a 429 on "Describe a component" says the key is being rate-limited', async
 	const prompt = page.getByRole('textbox', { name: /describe a component/i });
 	await prompt.fill('three pricing tiers side by side');
 	await prompt.press('Enter');
-	await expect(page.getByText(/rate-limiting this key/).first()).toBeVisible({ timeout: 30_000 });
-	await expect(page.getByText(/No component proposed|No model connected/)).toHaveCount(0);
+	await expectNotice(page, /rate-limiting this key/, { timeout: 30_000 });
+	expect(await noNotice(page, /No component proposed|Connect a model in Workspace/)).toBe(true);
 });

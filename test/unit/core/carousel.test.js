@@ -1357,7 +1357,8 @@ describe('core: carousel — math-structures dispatches on the STRUCTURE, not on
     // branch's own docblocks say it removed, through the arm this branch created: `math` was
     // `atomic` on `origin/main`, so no math member could reach a chip at all (HARD RULE #18).
     // Verified on a real portrait render, not only here.
-    const K = (tex) => katex.renderToString(tex, { output: 'htmlAndMathml', throwOnError: false });
+    // As the engine hands it on: the host marks what the math plugin drew (lib/plugins/host.js `markOutput`).
+    const K = (tex) => `<span data-lattice-inline="math">${katex.renderToString(tex, { output: 'htmlAndMathml', throwOnError: false })}</span>`;
     const inner = mathInner(
       `<blockquote><h3>Definition.</h3><p>A map from A to B, at some length.</p></blockquote>`
       + `<blockquote><h3>${K('A \\to B')} Theorem.</h3><p>For every continuous f the image is closed.</p></blockquote>`
@@ -1381,7 +1382,8 @@ describe('core: carousel — math-structures dispatches on the STRUCTURE, not on
     // label rules declined it" — and falling through there would re-enable the heuristic the stamp
     // exists to override, which on these strategies is known to be wrong (a `kanban` card names
     // the first row inside it, not the card). A title that is only untypeable math is the case.
-    const K = (tex) => katex.renderToString(tex, { output: 'htmlAndMathml', throwOnError: false });
+    // As the engine hands it on: the host marks what the math plugin drew (lib/plugins/host.js `markOutput`).
+    const K = (tex) => `<span data-lattice-inline="math">${katex.renderToString(tex, { output: 'htmlAndMathml', throwOnError: false })}</span>`;
     const inner = mathInner(
       `<blockquote><h3>${K('F: A \\to B')}</h3><p>A card whose whole title is math.</p></blockquote>`
       + `<blockquote><h3>${K('\\sigma')}</h3><p>And another, at some length to match.</p></blockquote>`

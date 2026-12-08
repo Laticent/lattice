@@ -1,5 +1,5 @@
 import { fakeKey } from '../src/test/fake-key';
-import { CHROME, expect, gotoStudio, test } from './studio-fixture';
+import { CHROME, expect, expectNotice, gotoStudio, test } from './studio-fixture';
 
 // DIRECT PROVIDER KEYS — OpenAI, Anthropic and Gemini beside OpenRouter (lifecycle note §7 step 2).
 //
@@ -170,7 +170,7 @@ for (const p of PROVIDERS) {
 		// Nothing was set, so the saved key FILLS the chat model (2026-11-08-studio-ai-routes-ux.md rule 1).
 		await expect(page.getByTestId('chat-model-card')).toContainText(`${p.label} · your own key`);
 		// Sealed at rest: the stored value is an envelope, never the key.
-		// The sealed write lands after the toast, so wait for it rather than read once.
+		// The sealed write lands after the row updates, so wait for it rather than read once.
 		const stored = () => page.evaluate((id) => localStorage.getItem(`lattice-db-${id}-key`), p.id);
 		await expect.poll(stored).toMatch(/^v1:/);
 		expect(await stored()).not.toContain(p.key);
@@ -185,28 +185,28 @@ for (const p of PROVIDERS) {
 		const look = page.getByPlaceholder(/^Describe a look/);
 		await look.fill('harbor at dusk, deep navy accent');
 		await look.press('Enter');
-		await expect(page.getByText(/^Generated a( full)? palette/).first()).toBeVisible({ timeout: 30_000 });
+		await expectNotice(page, /^Generated a( full)? palette/, { timeout: 30_000 });
 
 		// FINISH — "Describe a finish".
 		await openFoundry(page, 'Finish');
 		const fin = page.getByLabel('Describe a finish');
 		await fin.fill('a calm blueprint grid');
 		await fin.press('Enter');
-		await expect(page.getByText(/Generated a finish recipe/).first()).toBeVisible({ timeout: 30_000 });
+		await expectNotice(page, /Generated a finish recipe/, { timeout: 30_000 });
 
 		// MOTION — "Describe a drawing".
 		await openFoundry(page, 'Motion');
 		const draw = page.getByLabel('Describe a drawing');
 		await draw.fill('a review loop');
 		await draw.press('Enter');
-		await expect(page.getByText(/Drew it/).first()).toBeVisible({ timeout: 30_000 });
+		await expectNotice(page, /Drew it/, { timeout: 30_000 });
 
 		// COMPONENT — the provider answers 402, and the sentence names the provider, not OpenRouter.
 		await openFoundry(page, 'Component');
 		const comp = page.getByRole('textbox', { name: /describe a component/i });
 		await comp.fill('three pricing tiers side by side');
 		await comp.press('Enter');
-		await expect(page.getByText(new RegExp(`Your ${p.label} account is out of credits`)).first()).toBeVisible({ timeout: 30_000 });
+		await expectNotice(page, new RegExp(`Your ${p.label} account is out of credits`), { timeout: 30_000 });
 
 		// Every model request went to the provider, on its own key and model; none to OpenRouter.
 		expect(seen.openRouterChat).toBe(0);

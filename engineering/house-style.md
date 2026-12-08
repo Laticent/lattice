@@ -56,8 +56,8 @@ HARD RULE #14 forbids `--no-verify` as the escape from a false positive. The oth
 two are the test-tier arms in `test/unit/tools/us-english-stem-audit.test.js`,
 which do block: one stems every word in the tree and fails on a British form the
 map cannot see, the other fails on a British segment inside an identifier. Both walk
-the tracked tree MINUS `engineering/decisions/**` (a dated archive), `changelog.d/**`
-and the dialect map's own files, so a green run is not a proof of zero. The list
+the tracked tree MINUS `engineering/decisions/**` (a dated archive), `changelog.d/**`,
+lockfiles (generated hashes) and the dialect map's own files, so a green run is not a proof of zero. The list
 was 170 pairs when this was written and is 237 now, because the first of those arms
 keeps finding forms a hand pass missed. Everything else is discipline.
 
@@ -212,6 +212,15 @@ middle of a reference doc.
 
 **Code comment.** Explain why, not what. The code says what.
 
+**Studio notice (a toast).** One sentence of 60 characters or fewer that says
+what happened: "PDF ready.", "Chat compacted.", "Couldn't save a deck to this
+browser." Costs, counts, file paths and how-to go in the panel the action came
+from, or behind a "Details" action; a name or a number the reader chose can stay
+in the sentence. The owner called long toasts an antipattern (2026-12-07), and
+`checkNoticeCopy` in `tools/check-ownership.js` fails a literal message over the
+limit. It cannot see text held in a variable or a `${…}` part, so keep those
+short by hand: a `${…}` that holds a fixed sentence is still a sentence.
+
 ---
 
 ## The checklist
@@ -234,11 +243,12 @@ Before you send a reply, open an issue, or write a doc:
 | Surface | Enforcement |
 |---|---|
 | Commit messages — spelling | **Warned, never blocked.** `tools/check-commit-msg.sh` via the commit-msg hook — the only check that reaches a commit message, and the only warn-only one. (The same script BLOCKS on the `area(scope):` format; that is #13, not spelling.) |
-| Tracked repo text — spelling | **Blocked**, over the walk's reach. Two arms of `test/unit/tools/us-english-stem-audit.test.js`, which `npm test` runs in CI's `unit` job on every PR and in the merge queue: one fails on a word whose stem lands in a British family `UK_TO_US` does not list, the other on a listed British form inside a multi-part identifier. Four sibling arms in the same file keep the map and its allowlists from going stale. The repo-wide ratchet is gone; what the walk cannot reach — `engineering/decisions/**`, `changelog.d/**`, the map's own files — is discipline. |
+| Tracked repo text — spelling | **Blocked**, over the walk's reach. Two arms of `test/unit/tools/us-english-stem-audit.test.js`, which `npm test` runs in CI's `unit` job on every PR and in the merge queue: one fails on a word whose stem lands in a British family `UK_TO_US` does not list, the other on a listed British form inside a multi-part identifier. Four sibling arms in the same file keep the map and its allowlists from going stale. The repo-wide ratchet is gone; what the walk cannot reach — `engineering/decisions/**`, `changelog.d/**`, lockfiles, the map's own files — is discipline. |
 | Chat, issues, PR bodies — spelling | **Discipline.** Nothing can reach them. |
+| Studio notice length | **Blocked for literal text.** `checkNoticeCopy` in `tools/check-ownership.js` fails a literal in the first argument of `notify` / `notifyAction` / `notifySticky` / `voiceNotice` whose fixed text is over 60 characters. **Discipline** for the rest: a `${…}` part, text held in a variable or constant, a raiser under another name, and the `description` line. |
 | Voice, plain words, concision | **Discipline**, everywhere. |
 
-There is no gate for voice or length, and there is unlikely to ever be a good
+There is no gate for voice, or for length outside a Studio notice, and there is unlikely to ever be a good
 one — nothing in the tree can tell a load-bearing sentence from a plausible
 filler one. The test a reviewer can actually apply: **point at a paragraph and
 ask what it would cost to delete.** If the answer is "nothing," it should not

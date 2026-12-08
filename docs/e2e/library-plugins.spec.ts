@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { BARS_RENDERER, ganttZip } from './plugin-fence-fixture';
-import { CHROME, expect, gotoStudio, setEditorContent, test } from './studio-fixture';
+import { CHROME, expect, expectNotice, gotoStudio, setEditorContent, test } from './studio-fixture';
 
 // ── Importing a plugin: what the editor says, and what the Library shows ──────────────────────────
 //
@@ -42,7 +42,7 @@ test('importing a plugin clears the unknown-plugin warning a deck got before it,
 	await expect(page.locator('.cm-lintRange-warning').first()).toBeVisible({ timeout: 30_000 });
 	await openLibrary(page);
 	await importZip(page);
-	await expect(page.locator('[data-sonner-toast]').first()).toContainText('1 plugin(s)');
+	await expectNotice(page, '1 plugin(s)');
 	await expect(page.locator('.cm-lintRange-warning')).toHaveCount(0, { timeout: 15_000 });
 	// And the other way: removing the plugin makes the deck's list wrong again.
 	await page.locator('[data-library-plugin="gantt-plugin"]').getByRole('button', { name: /^Delete / }).click();
@@ -80,8 +80,8 @@ for (const [label, width, height] of [
 		await pick('All');
 
 		await importZip(page);
-		await expect(page.locator('[data-sonner-toast]').first()).toContainText('Imported 1 plugin(s)');
-		await expect(page.locator('[data-sonner-toast]').first()).not.toContainText('0 theme');
+		const imported = await expectNotice(page, 'Imported 1 plugin(s)');
+		expect(`${imported.message}\n${imported.description ?? ''}`).not.toContain('0 theme');
 		// A plugin-only zip opens on the Plugins pill, and the shelf is not the empty state.
 		await expect(tabs.getByRole('tab', { name: 'Plugins', exact: true })).toHaveAttribute('aria-selected', 'true');
 		await expect(page.getByText('No saved assets yet')).toHaveCount(0);

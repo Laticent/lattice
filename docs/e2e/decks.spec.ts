@@ -1,4 +1,4 @@
-import { deckSwitcher, expect, gotoStudio, readStorage, test, toastText } from './studio-fixture';
+import { deckSwitcher, expect, expectNotice, gotoStudio, readStorage, test } from './studio-fixture';
 
 // Deck lifecycle: create and rename decks. The persisted deck index and the
 // switcher title are the oracles, asserted relative to the seeded deck set.
@@ -14,7 +14,7 @@ test('creating a new deck adds it to the index and switches to it', async ({ pag
 	await deckSwitcher(page).click();
 	await page.getByRole('menuitem', { name: 'New deck' }).click();
 
-	await expect(toastText(page)).toContainText('New deck created');
+	await expectNotice(page, 'New deck created');
 	await expect(page.getByRole('button', { name: /Untitled deck/ })).toBeVisible();
 	// New deck persists the full seeded list + the new one → at least two entries.
 	await expect.poll(() => deckCount(page)).toBeGreaterThanOrEqual(2);
@@ -28,7 +28,7 @@ test('renaming a deck updates the switcher title', async ({ page }) => {
 	await deckSwitcher(page).click();
 	await page.getByRole('menuitem', { name: /^Rename/ }).click();
 
-	await expect(toastText(page)).toContainText('Renamed to');
+	await expectNotice(page, 'Renamed to');
 	await expect(page.getByRole('button', { name: /Renamed E2E Deck/ })).toBeVisible();
 });
 
@@ -44,7 +44,7 @@ test('the switcher labels the active deck and a saved deck with their slide coun
 
 	await deckSwitcher(page).click();
 	await page.getByRole('menuitem', { name: 'New deck' }).click();
-	await expect(toastText(page)).toContainText('New deck created');
+	await expectNotice(page, 'New deck created');
 
 	await page.locator('header').getByRole('button', { name: /Untitled deck/ }).first().click();
 	const rows = page.getByRole('menuitem');

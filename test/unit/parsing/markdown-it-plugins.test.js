@@ -61,7 +61,7 @@ describe('markdown-it-plugins', () => {
     const m = makeHost(plugins.deckClassPropagate);
     const md = [
       '---',
-      'class: dark',
+      'class: no-note',
       '---',
       '',
       '# Slide 1',
@@ -82,7 +82,7 @@ describe('markdown-it-plugins', () => {
     const sections = [...html.matchAll(/<section[^>]*class="([^"]*)"/g)].map(m => m[1].split(/\s+/).filter(Boolean));
     assert.equal(sections.length, 3);
     for (const cls of sections) {
-      assert.ok(cls.includes('dark'), `missing 'dark' on a section; got [${cls.join(', ')}]`);
+      assert.ok(cls.includes('no-note'), `missing 'no-note' on a section; got [${cls.join(', ')}]`);
     }
     // Per-slide layout tokens must survive — append, not replace.
     assert.ok(sections[1].includes('title'),       `slide 2 lost 'title'; got [${sections[1].join(', ')}]`);
@@ -118,13 +118,13 @@ describe('markdown-it-plugins', () => {
   test('deckClassPropagate: handles space-separated multi-token deck class', () => {
     const m = makeHost(plugins.deckClassPropagate);
     const md = [
-      '---', 'class: dark numbered', '---', '',
+      '---', 'class: no-note numbered', '---', '',
       '<!-- @meta{layout=cards-grid} -->',
       '# Card slide',
     ].join('\n');
     const { html } = m.render(md);
     const cls = html.match(/<section[^>]*class="([^"]*)"/)[1].split(/\s+/).filter(Boolean);
-    assert.ok(cls.includes('dark'));
+    assert.ok(cls.includes('no-note'));
     assert.ok(cls.includes('numbered'));
     assert.ok(cls.includes('cards-grid'));
   });
@@ -216,11 +216,13 @@ describe('markdown-it-plugins', () => {
     assert.ok(cls.includes('numbered'), `a non-color class token must survive; got [${cls.join(', ')}]`);
   });
 
-  test('deckClassPropagate: the legacy `class: dark` alias still resolves when no `color-mode:` is set', () => {
+  test('deckClassPropagate: a color word in the deck-wide `class:` is pre-1.0 and is never stamped', () => {
     const m = makeHost(plugins.deckClassPropagate);
-    const { html } = m.render(['---', 'class: dark', '---', '', '# Slide'].join('\n'));
-    const cls = html.match(/<section[^>]*class="([^"]*)"/)[1].split(/\s+/).filter(Boolean);
-    assert.ok(cls.includes('dark'), `the deprecated alias must keep working; got [${cls.join(', ')}]`);
+    for (const word of ['dark', 'light', 'print']) {
+      const { html } = m.render(['---', `class: ${word} no-note`, '---', '', '# Slide'].join('\n'));
+      const cls = html.match(/<section[^>]*class="([^"]*)"/)[1].split(/\s+/).filter(Boolean);
+      assert.ok(!cls.includes(word) && cls.includes('no-note'), `${word}: got [${cls.join(', ')}]`);
+    }
   });
 
   test('deckClassPropagate: a per-slide `_class: light` overrides a deck-wide `color-mode: dark`', () => {

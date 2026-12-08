@@ -2,7 +2,7 @@ import { DOCK } from '../src/components/studio/dock-layout';
 import { STUDIO_SPLIT_KEY } from '../src/components/studio/preview-rect';
 import { bucketFor, SPLIT_RESIZE_SETTLED } from '../src/components/ui/split-storage';
 import { layoutSettled, schedulerDrained, timersDrained } from './barriers';
-import { expect, gotoStudio, openChat, openInspector, test } from './studio-fixture';
+import { expect, expectNotice, gotoStudio, noNotice, openChat, openInspector, test } from './studio-fixture';
 
 // The Studio's docked panels share one size contract (studio/dock-layout.ts,
 // engineering/decisions/2026-10-20-studio-split-panel-sizing.md): docks open at 320 (never under
@@ -49,10 +49,10 @@ test('desktop 1100: one open pane never folds the editor, whichever pane holds t
 	expect(s['studio-settings']).toBeUndefined();
 	expect(s['studio-editor']).toBeGreaterThan(299);
 	expect(s['studio-preview']).toBeGreaterThan(299);
-	await expect(page.getByText('Editor collapsed.')).toHaveCount(0);
+	expect(await noNotice(page, 'Editor collapsed.')).toBe(true);
 });
 
-test('desktop 1100: a returning visitor with a saved TWO-dock layout opens one pane, unfolded, with no toast', async ({ page }) => {
+test('desktop 1100: a returning visitor with a saved TWO-dock layout opens one pane, unfolded, with no notice', async ({ page }) => {
 	// The four-panel key the two-slot model saved. It can no longer be reached, so it must not leak in.
 	await page.addInitScript(() => {
 		const g = 1048 - 3;
@@ -64,7 +64,7 @@ test('desktop 1100: a returning visitor with a saved TWO-dock layout opens one p
 	await openChat(page);
 	await expect.poll(async () => (await widths(page))['studio-assistant'] ?? 0).toBeGreaterThanOrEqual(279);
 	expect((await widths(page))['studio-editor']).toBeGreaterThan(299);
-	await expect(page.getByText('Editor collapsed.')).toHaveCount(0);
+	expect(await noNotice(page, 'Editor collapsed.')).toBe(true);
 	expect(await page.evaluate(() => sessionStorage.getItem('lattice-docs-split-studio-collapsed'))).toBeNull();
 });
 
@@ -88,7 +88,7 @@ test('desktop 1100: expanding an editor the person collapsed makes room instead 
 	await page.getByRole('button', { name: /Expand editor/ }).first().click();
 	await expect.poll(async () => (await widths(page))['studio-editor']).toBeGreaterThan(299);
 	expect((await widths(page))['studio-preview']).toBeGreaterThan(299);
-	await expect(page.getByText('Preview collapsed — rendering paused.')).toHaveCount(0);
+	expect(await noNotice(page, 'Preview collapsed — rendering paused.')).toBe(true);
 });
 
 // Resize the window and wait until the split's settled-resize sync has run: the event the hook fires after it, then a
@@ -191,31 +191,20 @@ test('desktop: a saved layout with a stray key does not break the resize sync', 
 	expect((await widths(page))['studio-assistant']).toBeGreaterThanOrEqual(279);
 });
 
-test('desktop: a reload restores the person\'s editor collapse without re-showing the toast', async ({ page }) => {
-	// A MutationObserver, not a polled count: the toast lives ~1.5s and a poll can miss it.
-	await page.addInitScript(() => {
-		(window as unknown as { __toasted: boolean }).__toasted = false;
-		new MutationObserver(() => {
-			if (document.body?.innerText.includes('Editor collapsed.')) (window as unknown as { __toasted: boolean }).__toasted = true;
-		}).observe(document, { subtree: true, childList: true, characterData: true });
-	});
-	const toasted = () => page.evaluate(() => (window as unknown as { __toasted: boolean }).__toasted);
+test('desktop: a reload restores the person\'s editor collapse without saying so again', async ({ page }) => {
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await gotoStudio(page);
 	await page.getByRole('button', { name: /Collapse editor/ }).first().click();
-	await expect.poll(toasted).toBe(true); // their own collapse still says so
-	await page.reload();
+	await expectNotice(page, 'Editor collapsed.'); // their own collapse still says so
+	await page.reload(); // a new document, so a new notice log
 	await expect.poll(async () => (await widths(page))['studio-editor']).toBeLessThan(60);
-	// The restore has landed. A toast for it would come from the collapse the restore looks like: a ResizeObserver
-	// reports it after the frame's layout (layoutSettled), Sonner publishes on a zero-delay timer and flushes it to the
-	// DOM synchronously (sonner's Toaster subscriber), so a zero-delay timer queued after that runs after any publish,
-	// and the MutationObserver above has seen the toast by then (it accumulates, so the toast's short life cannot hide
-	// it). Was a 4000 ms wait (HARD RULE #32). NOT on the page clock: a faked requestAnimationFrame runs the restore's
-	// two-frame settle off the real frames, the restore then reads as the person's own collapse, and the toast shows
-	// (9 runs in 165 when this test installed the clock).
+	// The restore has landed. A notice for it would come from the collapse the restore looks like: a ResizeObserver
+	// reports it after the frame's layout (layoutSettled), and the two barriers after that let any timer or render it
+	// queued run. Was a 4000 ms wait (HARD RULE #32). NOT on the page clock: a faked requestAnimationFrame runs the
+	// restore's two-frame settle off the real frames, and the restore then reads as the person's own collapse.
 	await layoutSettled(page);
 	await timersDrained(page);
 	await schedulerDrained(page);
-	expect(await toasted()).toBe(false);
+	expect(await noNotice(page, 'Editor collapsed.')).toBe(true);
 	expect(await page.evaluate(() => sessionStorage.getItem('lattice-docs-split-studio-collapsed'))).toBe('a');
 });

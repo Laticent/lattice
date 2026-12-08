@@ -21,8 +21,9 @@ deferred: large — DECK_SETTINGS has 101 rows read by the engine, lint, the Stu
                    page, are generated from the base manifest plus the plugin manifests;
                    `spark:` and `callout:` are in the result. (2) UNIVERSAL_GROUPS is retired:
                    the core set `effectiveVariants()` and the agent kit read is a flag on the
-                   manifest's groups. (3) `list-modifier-inert` reads `variantKinds` (`requires`)
-                   from list's manifest instead of its own word list.
+                   manifest's groups. (3) DONE in #3934: `lettered`/`roman`/`bullet` without
+                   `principles` moved to list's `variantKinds` (`requires`) and `variant-inert`;
+                   `list-modifier-inert` keeps only the retired `numbered`.
        evidence  — the register test in test/unit/components/base-manifest.test.js turns into a
                    generated-file freshness check; `rg UNIVERSAL_GROUPS lib` finds no definition
 ```

@@ -22,9 +22,11 @@
 //   4. PALETTES. Each palette's `themes/<name>.css` is its tokens on `:root` plus an `@import` of the
 //      palette it extends; the bake writes each with the chain inlined and `lattice` dropped, so the
 //      page loads only the reader's palette, about 8 KB.
-//   5. GATE. The computed style of every element must match the full sheet's (`probeGate`, the export's
-//      gate), and every kept slide, drawn as the page draws it, must match the live capture pixel for
-//      pixel in every palette and mode captured. Any difference fails the build.
+//   5. GATE. The computed style of every element must match the full sheet's exactly (`probeGate`, the
+//      export's gate), and every kept slide, drawn as the page draws it, must match the live capture in every
+//      palette and mode captured to within 0.01% of its pixels (92 of a 1280x720 slide; scripts/lib/
+//      pixel-slack.mjs): text antialiasing differs by machine, and a real drift moves thousands. A style
+//      difference, a different size or more pixels off than that fails the build.
 //
 // Writes `playground/v/<hash>/home-bake/bake.json` and `home-bake/palettes/<name>.css` under the built
 // site. Needs Chrome (scripts/lib/chrome-path.mjs). Run by `npm run build` and `build:e2e`.
@@ -36,6 +38,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
 import { chromePath } from './lib/chrome-path.mjs';
+import { allowedPixels, pixelsOff, withinSlack } from './lib/pixel-slack.mjs';
 import { serveDist } from './lib/serve-dist.mjs';
 
 const require = createRequire(import.meta.url);
@@ -111,6 +114,11 @@ async function captureLive(browser, base, palette, mode) {
 	const trouble = [];
 	page.on('pageerror', (e) => trouble.push(`error: ${String(e?.message ?? e).split('\n')[0]}`));
 	page.on('requestfailed', (r) => trouble.push(`failed: ${r.url().replace(base, '')} (${r.failure()?.errorText ?? 'no reason'})`));
+	// An HTTP error is a finished response, so `requestfailed` does not always name it, and Chrome reports a module that got
+	// one as `net::ERR_ABORTED`. Name its status, which serveDist sets apart: 404 for a missing file, 500 for a failed read.
+	page.on('response', (r) => {
+		if (r.status() >= 400) trouble.push(`HTTP ${r.status()}${r.headers()['x-serve-dist-error'] ? ` ${r.headers()['x-serve-dist-error']}` : ''}: ${r.url().replace(base, '')}`);
+	});
 	const why = () => (trouble.length ? `\n  on the page:\n    ${[...new Set(trouble)].slice(-8).join('\n    ')}` : '');
 	page.on('console', (msg) => {
 		if (/theme CSS vars not resolved/.test(msg.text())) fallback = msg.text();
@@ -217,14 +225,18 @@ async function captureLive(browser, base, palette, mode) {
 		for (const id of ids) {
 			const d = document.querySelector(`[data-bake-id="${id}"] iframe.live`).contentDocument;
 			const link = d.getElementById('lattice-sheet');
-			const sheet = link?.href ? await window.__bakeCss.get(link.href) : '';
-			if (!sheet) throw new Error(`${id} has no recorded sheet`);
+			const linked = link?.href ? await window.__bakeCss.get(link.href) : '';
+			if (!linked) throw new Error(`${id} has no recorded sheet`);
+			// A dark palette's mode rule rides beside the shared sheet, right after it (single-slide-render.ts
+			// `splitModeRule`). Appended here it keeps that place in the cascade, and the kept document drops the element.
+			const sheet = linked + (d.getElementById('lattice-sheet-mode')?.textContent ?? '');
 			const root = d.documentElement.cloneNode(true);
 			// The kept document runs nothing, so it keeps no script and no fetch hint for one. The frame
 			// builder preloads a diagram library unless the page's draw host already offers its kind, and that
 			// host boots on its own clock: one capture carried the hint and another did not (#3817).
 			for (const s of root.querySelectorAll('script, link[rel="preload"], link[rel="modulepreload"]')) s.remove();
 			root.querySelector('#lattice-sheet')?.remove();
+			root.querySelector('#lattice-sheet-mode')?.remove();
 			out.push({ id, root, sheet });
 		}
 		// The positive control, AFTER the documents are kept: a figure far below the type floor in every
@@ -569,6 +581,9 @@ async function main() {
 		// As the page writes a baked frame (baked-slides.tsx `themeStyles`), with the faces from this server.
 		const asPage = (doc, palette, mode) => doc.replace('</head>', () => `<style id="bk-fonts">${esc(faces(css))}</style><style id="bk-base">${esc(sanitizeStyleText(noFaces(css)))}</style><style id="bk-pal">${esc(sanitizeStyleText(blocks.get(palette)))}</style><style id="bk-mode">:root{color-scheme:${mode}}</style></head>`);
 		let shots = 0;
+		// The pairs that matched within the slack but not exactly, printed so a creeping difference shows before it fails.
+		const nearlyExact = [];
+		let worstOff = 0;
 		for (const c of caps) {
 			for (let i = 0; i < frames.length; i++) {
 				const live = await shot(withSheet(c.frames[i].doc, c.frames[i].sheet, c.mode));
@@ -577,14 +592,17 @@ async function main() {
 				if (live.equals(baked)) continue;
 				const a = PNG.sync.read(live);
 				const b = PNG.sync.read(baked);
-				let off = 0;
-				if (a.width !== b.width || a.height !== b.height) off = -1;
-				else for (let p = 0; p < a.data.length; p += 4) if (a.data[p] !== b.data[p] || a.data[p + 1] !== b.data[p + 1] || a.data[p + 2] !== b.data[p + 2] || a.data[p + 3] !== b.data[p + 3]) off++;
+				const off = pixelsOff(a, b);
 				if (off === 0) continue;
+				if (withinSlack(off, a.width, a.height)) {
+					nearlyExact.push(`${frames[i].id} ${c.palette} ${c.mode} ${off}`);
+					worstOff = Math.max(worstOff, off);
+					continue;
+				}
 				const where = fs.mkdtempSync(path.join(os.tmpdir(), 'home-bake-'));
 				fs.writeFileSync(path.join(where, 'live.png'), live);
 				fs.writeFileSync(path.join(where, 'baked.png'), baked);
-				fail(`${frames[i].id} in ${c.palette} ${c.mode} does not look like the live slide (${off < 0 ? `${a.width}x${a.height} against ${b.width}x${b.height}` : `${off} pixels differ`}); both are in ${where}`);
+				fail(`${frames[i].id} in ${c.palette} ${c.mode} does not look like the live slide (${off < 0 ? `${a.width}x${a.height} against ${b.width}x${b.height}` : `${off} pixels differ, more than the ${allowedPixels(a.width, a.height)} allowed`}); both are in ${where}`);
 			}
 		}
 
@@ -604,7 +622,7 @@ async function main() {
 		const kb = (n) => `${(n / 1024).toFixed(1)} KB`;
 		const sec = (ms) => `${(ms / 1000).toFixed(1)} s`;
 		console.log(
-			`home bake: base sheet ${kb(baseCss.length)} → ${kb(css.length)} (${pruned.keptRules}/${pruned.totalRules} rules); bake.json ${kb(json.length)}; palette blocks ${kb(Math.max(...[...blocks.values()].map((b) => b.length)))} at most; ${shots} slides match live pixel for pixel in ${combos.map((c) => c.join(' ')).join(', ')}; ${sec(Date.now() - started)} (captures ${sec(captured - started)}, tokens ${sec(tokensDone - captured)}, prune ${sec(prunedAt - tokensDone)}, style gate ${sec(styleGated - prunedAt)}, pixel gate ${sec(Date.now() - styleGated)})`,
+			`home bake: base sheet ${kb(baseCss.length)} → ${kb(css.length)} (${pruned.keptRules}/${pruned.totalRules} rules); bake.json ${kb(json.length)}; palette blocks ${kb(Math.max(...[...blocks.values()].map((b) => b.length)))} at most; ${shots} slides match live in ${combos.map((c) => c.join(' ')).join(', ')} (${nearlyExact.length ? `${shots - nearlyExact.length} exactly, ${nearlyExact.length} within the pixel slack, at most ${worstOff} off: ${nearlyExact.join('; ')}` : 'every one exactly'}); ${sec(Date.now() - started)} (captures ${sec(captured - started)}, tokens ${sec(tokensDone - captured)}, prune ${sec(prunedAt - tokensDone)}, style gate ${sec(styleGated - prunedAt)}, pixel gate ${sec(Date.now() - styleGated)})`,
 		);
 	} finally {
 		await browser.close();

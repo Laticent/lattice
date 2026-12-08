@@ -1906,8 +1906,8 @@ never turn "passed in headless" into "works on iOS."
 ## A Compose e2e spec types on the wrong line, misses a pill, or reads an element that is not drawn yet, only under load
 
 - **Symptom** — a Compose spec passes alone and fails about one run in four to ten under the full suite: typed text lands on the line the caret left (`Line four` before `Line three`), a counted ArrowRight walk ends on text instead of a pill (`.ProseMirror-selectednode` count 0), or `getComputedStyle` gets `null` right after the deck opens. Seen on `compose-soft-break.spec.ts`, `compose-pill-editor.spec.ts` and `compose-spark-editor.spec.ts`, on `main` and PR branches alike; and on `filo-live.spec.ts`, where the host's click, End and Shift+Home before typing "Gone" lost the selection and the word went in at the end of the paragraph instead of replacing it (nightly run 43712760849: ProseMirror's 20 ms focus timer ran 52 ms after the click, behind Compose's repaint of the slide pill).
-- **Cause** — the spec acted before the state it needed existed (F3 in `engineering/decisions/2026-11-06-flaky-tests.md`). ProseMirror learns where a click, a DOM `setBaseAndExtent` or a native arrow put the caret only from `selectionchange`, a queued task, so a key sent before it lands at the old caret. And for 20 ms after the editor GAINS focus, ProseMirror's `focus` handler may write its own selection back to the DOM: a native caret key pressed in that window, before its `selectionchange` is read, is undone (the first ArrowRight after a click and Home was lost in 6 of 24 runs without a wait, 0 of 24 with one; no person types that fast after a click). And the pills, sparks and preview are drawn on their own schedules after the deck opens.
-- **Fix** — wait for the signal, then act: `caretSettled(page)` after any click or `setBaseAndExtent` that a key press follows, and `pressSettled` for native caret keys (`docs/e2e/studio-fixture.ts`; it compares the caret's NODES, because two lines of equal length at the same offset read alike to any description of them); `editorFocusSettled` after the click that focuses the editor and before native caret keys (a 20 ms timer started after the focus runs after ProseMirror's: same-delay timers run in start order); check the caret after each press (`walkOntoFirstPill` in `compose-pill-editor.spec.ts`); poll until the element exists before reading it; and read a menu's state from its trigger's `aria-expanded` (`openStripMenu`), never from its visibility, which an exit animation or a lazy chunk misreports. A Radix menu that fades out stays mounted, and its press-outside watcher can close the next menu a press opens: give such a menu `data-[state=closed]:animate-none!` (the strip menu and the Insert menu do). Never a retry or a sleep (HARD RULE #32).
+- **Cause** — the spec acted before the state it needed existed (F3 in `engineering/decisions/2026-11-06-flaky-tests.md`). ProseMirror learns where a click, a DOM `setBaseAndExtent` or a native arrow put the caret only from `selectionchange`, a queued task, so a key sent before it lands at the old caret. And for 20 ms after the editor GAINS focus, ProseMirror's `focus` handler may write its own selection back to the DOM: a native caret key pressed in that window, before its `selectionchange` is read, is undone (the first ArrowRight after a click and Home was lost in 6 of 24 runs without a wait, 0 of 24 with one; no person types that fast after a click). And for 200 ms after focus, `DOMObserver.flush` treats a caret at the document's start as the browser resetting the selection and restores the old one; since prosemirror-view 1.44.0 a recent click no longer exempts it, so Home on the first line was undone in every desktop run of `one-side-pane.spec.ts` (PR #3945). And the pills, sparks and preview are drawn on their own schedules after the deck opens.
+- **Fix** — wait for the signal, then act: `caretSettled(page)` after any click or `setBaseAndExtent` that a key press follows, and `pressSettled` for native caret keys (`docs/e2e/studio-fixture.ts`; it compares the caret's NODES, because two lines of equal length at the same offset read alike to any description of them); `editorFocusSettled` after the click that focuses the editor and before native caret keys (it resolves once `Date.now()` is more than 200 ms past a start that follows the focus: that is false-by-construction for prosemirror-view 1.44.0's `DOMObserver.flush` check `lastFocus > Date.now() - 200`, which since 1.44.0 also reverts a Home that lands at the document's start after a click, PR #3945; its timer also runs after the 20 ms focus timer; ProseMirror exposes no signal for either, so re-check the helper on a prosemirror-view bump); check the caret after each press (`walkOntoFirstPill` in `compose-pill-editor.spec.ts`); poll until the element exists before reading it; and read a menu's state from its trigger's `aria-expanded` (`openStripMenu`), never from its visibility, which an exit animation or a lazy chunk misreports. A Radix menu that fades out stays mounted, and its press-outside watcher can close the next menu a press opens: give such a menu `data-[state=closed]:animate-none!` (the strip menu and the Insert menu do). Never a retry or a sleep (HARD RULE #32).
 - **Triggered by** — any e2e spec that types or presses keys in Compose, or reads a drawn inline object.
 - **Removable when** — never: it is how a test talks to an editor that hears the caret asynchronously.
 - **Commits** — PR #3150, `claude/compose-e2e-flakes` (seven tests in four spec files; measured before and after in the PR).
@@ -1943,6 +1943,23 @@ never turn "passed in headless" into "works on iOS."
   later opens Present is already mounted and nothing did.
 - **Mitigation** — `PresentOverlay.tsx` attaches the listener in `useLayoutEffect`, inside the commit that shows the
   dialog. A surface whose keys must work the instant it appears binds them in a layout effect.
+
+## A guest's IME composition in a live session drops the host's edit, or its own composed text, under load
+
+- **Symptom** — `filo-live.spec.ts` "a guest composing with an IME in Compose keeps the host's edit that arrived
+  meanwhile" fails at `bothHold`: either the host's ` HOSTMID` is gone from both decks and the guest's mid-composition
+  text (`にほ`) went out instead, or `HOSTMID` stays and the guest's composed `にほん` is gone. 15 of 32 runs at 4 workers
+  with 4 CPU burners; rare without load.
+- **Cause** — Compose applied an outside source change (a co-editor's edit, through the session) in a passive effect,
+  and decided there whether to hold it for an open composition. A passive effect runs after the commit that brought
+  the new `source`, and under load the IME's composition events landed in between: the editor emitted its text with no
+  hold in place, so the session rebased it over the co-editor's change and deleted it; or the late effect, finding the
+  composition just ended, rebuilt the editor from the co-editor's text and dropped the composed one.
+- **Fix** — the source sync is a layout effect (`ComposeView.tsx`): it runs inside the commit, before the browser can
+  dispatch an input event to the editor. 0 of 32 under the same load.
+- **Triggered by** — any effect that reconciles outside state into an editor that can also be changed by input events:
+  a passive effect leaves a window in which input sees the old state.
+- **Removable when** — never.
 
 ## Escape does nothing while Present is open, under load, and the next click times out on Present's toolbar
 
@@ -2312,4 +2329,46 @@ never turn "passed in headless" into "works on iOS."
   row. `select-in-screen.spec.ts` "a list's rows hold still" reads a row's top on each of 30 frames after a centered
   scroll; it was 797 then 821 at 1440 wide before the fix.
 - **Triggered by** — anything in a positioned popup that mounts or unmounts in the flow after a scroll.
+- **Removable when** — never.
+
+## A guest joins a live session, then leaves it at once with "You switched decks", on a loaded machine
+
+- **Symptom** — the guest's `[data-live-pill]` never shows after "Admit Guest" (`filo-live.spec.ts`'s `liveSession`,
+  7 runs in 64 at 4 workers with 4 CPU burners; about 1 in 70 without the burners). The host counts 2 members, and the
+  guest has the shared deck open with every slide. Only the pill, and the session behind it, are gone.
+- **Cause** — the guest binds the shared deck from a transport message, outside React (`maybeOpenShared`), and sets
+  `boundDeck` there. `useLiveSession` feeds the controller each render's Studio state in a passive effect. Under load
+  a render that still shows the guest's own deck can be committed with its effect not yet run when the message lands;
+  that effect then runs with the old deck id, and `update()` took it for the guest switching decks: it left the
+  session ("You switched decks, so you left the live session") and kept the deck.
+- **Fix** — `LiveController.landing`: the wait lasts until a render shows the session's text. A render of the deck open
+  before the bind is skipped; a render of the shared deck with other text is not pushed, and the Studio is shown the
+  session's text; any other deck is a real switch. (A first version ended the wait at the first render of the shared
+  deck: on a rejoin, a second render still showing the older copy was pushed. An earlier one waited for the text
+  without telling the Studio, and a stray write in the gap kept it waiting for good: a second reader's finding.)
+  A writer that keeps writing through the wait (a tour still typing into the deck when the guest is admitted) has
+  each write put back to the session's text until it stops: visible, never pushed, and a deck switch still leaves.
+- **Forced** — the e2e build's feed hold (`use-live-session.ts` `holdFeed`, behind `__LATTICE_E2E_HOOKS__`, which only
+  `npm run build:e2e` sets) keeps each render's feed pending until the next, as React keeps a commit's effects until
+  its next commit, so the feed pending at the bind reaches the controller after it. `filo-live.spec.ts`, "a render from
+  before a guest's bind, reaching the session after it", forces the join and the rejoin.
+- **Triggered by** — any state an outside callback (a transport message, a timer, a worker) changes that a passive
+  effect compares against the props of the render it belongs to: the effect can still be holding the render from
+  before the change.
+- **Removable when** — never.
+
+## A co-editor's change that is undone a moment later stays on one person's screen for good
+
+- **Symptom** — on a loaded machine, after a guest rejoins with an older copy, the host's deck ends without an edit
+  everyone else still has, and stays that way: the two decks have diverged (the forced rejoin case in
+  `filo-live.spec.ts`, 7 runs in 24 at 4 workers with 4 CPU burners, on main and on the fix for the case above alike).
+- **Cause** — `mirror` (Y → Studio, `live-controller.ts`) skipped a change equal to `this.deps.source`, the last render
+  fed to `update()`, which lags a render. The guest's late render pushed its older copy (deleting the edit) and the next
+  one put it back. The host's mirror set the Studio to the copy; before the host's next feed arrived, the change back
+  came in, equal to the stale feed, and was skipped. The Studio kept the copy, and the feed that followed read as the
+  session's own echo (`fromY`), so nothing repaired it.
+- **Fix** — `LiveHost.currentSource()`: the shell's source ref, the text the Studio holds this moment. `mirror` compares
+  against it. `live-controller.test.ts`, "a co-editor's change and its undo, both before the Studio's next feed".
+- **Triggered by** — a decision made against `this.deps` in code that runs outside a render: `deps` is the last render
+  the controller was fed, not the Studio now.
 - **Removable when** — never.

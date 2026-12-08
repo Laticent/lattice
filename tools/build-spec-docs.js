@@ -8,6 +8,7 @@
  *   spec/diagnostics.md → docs/src/content/docs/spec/diagnostics.md (/spec/diagnostics/)
  *   spec/LTT-1.0.md    → docs/src/content/docs/spec/ltt.md         (/spec/ltt/)
  *   spec/THEME-1.0.md  → docs/src/content/docs/spec/theme.md       (/spec/theme/)
+ *   spec/LPM-1.0.md    → docs/src/content/docs/spec/plugins.md     (/spec/plugins/)
  *
  * `spec/*.md` stays the single source of truth (it is what we license CC-BY-4.0
  * and ask a second implementation to follow). This generator only mirrors it
@@ -51,6 +52,7 @@ const SITE_ROUTES = {
   'spec/diagnostics.md': '/spec/diagnostics/',
   'spec/LTT-1.0.md': '/spec/ltt/',
   'spec/THEME-1.0.md': '/spec/theme/',
+  'spec/LPM-1.0.md': '/spec/plugins/',
   'README.md': '/overview/',
 };
 
@@ -91,6 +93,16 @@ const SPECS = [
     intro:
       'New to themes? The [token tour](/craft/themes/tokens/) teaches the same tokens in plain words. The reference ' +
       'implementation is `lib/theme/` in the Lattice repository.',
+  },
+  {
+    source: 'spec/LPM-1.0.md',
+    out: 'plugins.md',
+    title: 'LPM 1.0 — the plugin contract',
+    description:
+      'The normative specification for a Lattice plugin from outside the host: its package and manifest, how a host loads it, the sandbox its renderer runs in, the consent that pins it, and the zip and npm doors.',
+    intro:
+      'Writing a plugin? Start with [Writing a code package](/guides/code-packages/). The reference implementation is ' +
+      'the zip and npm doors in the Lattice repository.',
   },
 ];
 

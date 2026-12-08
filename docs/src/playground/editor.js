@@ -24,13 +24,12 @@ import { linter, lintGutter, lintKeymap } from '@codemirror/lint';
 import { Compartment, EditorSelection, EditorState, StateEffect, Transaction } from '@codemirror/state';
 import { EditorView, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers, scrollPastEnd } from '@codemirror/view';
 import { tags as t } from '@lezer/highlight';
+import { EDITOR_GRAMMARS } from '../../../lib/plugins/editor-grammars.generated.mjs';
 import { activeLineTheme, activeLineVars, editorChrome, editorChromeCoarse } from '../lib/editor-chrome.js';
 import { buildVocabSets, deckPluginsOffFor, findingsToDiagnostics } from '../lib/editor-diagnostics.js';
 import { lintTheme, lintThemeCoarse, tooltipShell } from '../lib/lint-theme.js';
 import { latticeAutocomplete } from './complete.js';
 import { readFrontMatter } from './deck-config.js';
-import { MERMAID_KEYWORDS } from './grammar-vocab.js';
-import { ARROW_FAMILIES, ARROW_PREV } from './mermaid-arrows.js';
 import { typeaheadContext } from './slide-context.js';
 
 // Proactive "type-ahead" trigger — which grammar context kinds auto-open the
@@ -50,114 +49,9 @@ function normalizeTypeahead(mode) {
 	return mode === 'all' || mode === 'off' ? mode : 'class';
 }
 
-// ── Mermaid: StreamLanguage ported from PrismJS's prism-mermaid grammar ──────
-// (prismjs/components/prism-mermaid.js). Prism's regexes are whole-document with
-// one lookbehind each; StreamLanguage tokenizes left-to-right per line, so each
-// pattern is anchored with `\G` semantics (sticky from stream.pos) and the
-// Prism "lookbehind" prev-char guard is checked against the char before the
-// match. Token names are the CodeMirror legacy-mode names that resolve to
-// highlight tags (keyword/operator/string/propertyName/comment/number/
-// variableName/meta/punctuation/labelName); latticeHighlight styles them.
-//
-// Covered (matching Prism): %% comments; classDef/style/linkStyle style lines
-// (property:value); inter-arrow labels (text on -- / == links with arrowheads);
-// the four arrow families (ER, flowchart, sequence, class); |edge labels|;
-// (node)/[text]/{shapes}; "strings"; <<interface>>/[[fork]] annotations; both
-// case-sensitive and case-insensitive keyword sets; #entity; & : ::: operators;
-// (){};  punctuation.
-// KW_DECLARE is built from the shared MERMAID_KEYWORDS.declare list (one source
-// of truth with the in-fence keyword completion in complete.js) — the generated
-// source is byte-identical to the prior literal. KW_FLOW stays hand-written: its
-// `end note` / `note over|left of|right of` multi-word forms don't reduce to a
-// flat list (its single-word members mirror MERMAID_KEYWORDS.flow minus those).
-const KW_DECLARE = new RegExp(`^(?:${MERMAID_KEYWORDS.declare.join('|')})(?![\\w$-])`);
-const KW_FLOW =
-	/^(?:activate|alt|and|as|autonumber|deactivate|else|end(?:[ \t]+note)?|loop|opt|par|participant|rect|state|note[ \t]+(?:over|(?:left|right)[ \t]+of))(?![\w$-])/i;
-const ANNOTATION = /^(?:<<(?:abstract|choice|enumeration|fork|interface|join|service)>>|\[\[(?:choice|fork|join)\]\])/i;
-// Arrow families (Prism's four `arrow` patterns) live in mermaid-arrows.js, each a
-// function from the rest of the line to the arrow's length; the prev-char guard is
-// applied separately so the leading negated class isn't consumed.
+// A plugin's fence grammar (keywords, highlighter) lives in its own `editor.mjs` (spec/LPM.md §4.11), read through
+// lib/plugins/editor-grammars.generated.mjs below.
 
-const mermaidParser = {
-	startState: () => ({ lineStart: true }),
-	token(stream, state) {
-		// Logical line start = beginning of line after any indent. Set it on sol,
-		// keep it across the indent-eating call, THEN read it — so a non-indented
-		// keyword line isn't misjudged from the previous line's trailing state.
-		if (stream.sol()) state.lineStart = true;
-		if (stream.eatSpace()) return null;
-		const atLineStart = state.lineStart;
-		const prev = stream.string.charAt(stream.start - 1);
-		const emit = (tok) => {
-			state.lineStart = false;
-			return tok;
-		};
-
-		// comment
-		if (stream.match(/^%%.*/)) return emit('comment');
-
-		// "string"
-		if (stream.match(/^"[^"\r\n]*"/)) return emit('string');
-
-		// annotation  <<interface>>  [[fork]]
-		if (stream.match(ANNOTATION)) return emit('meta');
-
-		// arrows — try each family, honoring Prism's prev-char guard. Run before
-		// the node-id matcher so a bare id (e.g. `A`) can't swallow the dashes of
-		// `A-->B`; the id matcher below also refuses to eat `--` runs.
-		for (let i = 0; i < ARROW_FAMILIES.length; i++) {
-			if (prev && ARROW_PREV[i].test(prev)) continue;
-			const n = ARROW_FAMILIES[i](stream.string.slice(stream.pos));
-			if (n) {
-				stream.pos += n;
-				return emit('operator');
-			}
-		}
-
-		// |edge label|
-		if (prev !== '|' && prev !== '<' && stream.match(/^\|(?:[^\r\n"|]|"[^"\r\n]*")+\|/)) {
-			return emit('labelName');
-		}
-
-		// node text:  [text]  (text)  {shape}  >flag
-		if (stream.match(/^(?:[([{]+|\b>)(?:[^\r\n"()[\]{}]|"[^"\r\n]*")+(?:[)\]}]+|>)/)) {
-			return emit('string');
-		}
-
-		// keywords — Prism anchors these to line start (lookbehind on ^[ \t]*), so
-		// match only at logical line start. This avoids coloring node ids that
-		// happen to be keyword words mid-line (`A --> end`, a node called `state`).
-		// KW_DECLARE includes classDef/linkStyle/style, so style lines are covered.
-		if (atLineStart && (stream.match(KW_DECLARE) || stream.match(KW_FLOW))) {
-			return emit('keyword');
-		}
-
-		// entity  #1f2c3d;  #amp;
-		if (stream.match(/^#[a-z0-9]+;/i)) return emit('meta');
-
-		// operators  :::  :  &
-		if (stream.match(/^(?::::|:|&)/)) return emit('operator');
-
-		// numbers
-		if (stream.match(/^\b\d+\b/)) return emit('number');
-
-		// punctuation (`,` included for classDef/style value lists, per Prism)
-		if (stream.match(/^[(){};,]/)) return emit('punctuation');
-
-		// style-line property:value — color `prop:` identifiers as properties
-		// (Prism's style.inside.property).
-		if (stream.match(/^\w[\w-]*(?=[ \t]*:)/)) return emit('propertyName');
-
-		// default: a node id (variableName). Allow internal hyphens (mermaid ids
-		// may contain them) but NOT a `--` run, so arrows like `A-->B` tokenize as
-		// id + arrow + id rather than the id eating `A--`.
-		if (stream.match(/^[\w$]+(?:-[\w$]+)*/)) return emit('variableName');
-
-		stream.next();
-		return emit(null);
-	},
-};
-const mermaidLang = StreamLanguage.define(mermaidParser);
 
 // Fenced-code highlighting. The languages Lattice authors actually use (per the
 // component samples: js, python, sql, plus mermaid and the common config/markup
@@ -167,7 +61,8 @@ const mermaidLang = StreamLanguage.define(mermaidParser);
 // markdown matches a fence's info string against these by name/alias in order,
 // so the eager entries win for the languages we care about.
 const EAGER_LANGUAGES = [
-	LanguageDescription.of({ name: 'mermaid', alias: ['mmd'], support: new LanguageSupport(mermaidLang) }),
+	// Each plugin's editor grammar (its `editor.mjs`, spec/LPM.md §4.11), first, so a plugin's fence highlights as its own.
+	...EDITOR_GRAMMARS.map((g) => LanguageDescription.of({ name: g.fence, alias: [...g.alias], support: new LanguageSupport(StreamLanguage.define(g.parser)) })),
 	LanguageDescription.of({ name: 'javascript', alias: ['js', 'jsx', 'node'], support: javascript() }),
 	LanguageDescription.of({ name: 'typescript', alias: ['ts'], support: javascript({ typescript: true }) }),
 	LanguageDescription.of({ name: 'tsx', support: javascript({ typescript: true, jsx: true }) }),
@@ -645,6 +540,18 @@ export function createEditor({ parent, doc = '', onChange, onCursor, onSelection
 				void lintCoreMod.applyFixWhenReady(cur, f, buildVocabSets(vocab)).then((out) => {
 					if (out != null && v.state.doc === doc) v.dispatch({ changes: { from: 0, to: doc.length, insert: out } });
 				});
+			},
+			// "Fix all N in this deck": that rule's fixes, every one, as one undoable change.
+			onFixRule: (v, rule) => {
+				const doc = v.state.doc;
+				const cur = doc.toString();
+				followAdmission(cur);
+				void lintCoreMod
+					.loadFixDriver()
+					.then(() => lintCoreMod.fixAllDetailed(cur, buildVocabSets(vocab), true, [rule]))
+					.then((res) => {
+						if (res.text !== cur && v.state.doc === doc) v.dispatch({ changes: { from: 0, to: doc.length, insert: res.text } });
+					});
 			},
 		});
 	};

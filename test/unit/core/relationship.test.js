@@ -550,7 +550,9 @@ describe('core: the signal resolves its axis from the PAGE, not the manifest (§
 // the library's, not ours.
 describe('core: relationship — textOf reads typeset math as rendered symbols', () => {
   const katex = require('katex');
-  const typeset = (tex, opts = {}) => katex.renderToString(tex, { throwOnError: false, ...opts });
+  // As the engine hands it on: the host marks every formula the math plugin draws (lib/plugins/host.js `markOutput`),
+  // and the marker is the one thing this file reads by.
+  const typeset = (tex, opts = {}) => `<span data-lattice-inline="math">${katex.renderToString(tex, { throwOnError: false, ...opts })}</span>`;
 
   // [ TeX the author typed, what the pointer must read ]
   const SYMBOLS = [
@@ -962,7 +964,7 @@ describe('core: relationship — textOf reads typeset math as rendered symbols',
     // symbols again. Rendered through the engine, so a change to the plugin's color fails here.
     const { createEngine } = require('../../../lib/engine');
     const html = createEngine().render('$\\dfracc{a}{b}$').html;
-    const bad = html.slice(html.indexOf('<span class="katex">'), html.lastIndexOf('</span>') + 7);
+    const bad = html.slice(html.indexOf('<span data-lattice-inline="math">'), html.lastIndexOf('</span>') + 7);
     assert.match(bad, /mathcolor="var\(--warn\)"/, 'the engine must render the tokenized error form');
     assert.doesNotMatch(labelOf(`<li>${bad} — a description of it</li>`), /dfracc/);
   });
@@ -996,36 +998,28 @@ describe('core: relationship — textOf reads typeset math as rendered symbols',
     }
   });
 
-  test('the ERROR span is classified by the same tag bound as everything else', () => {
-    // The first cut tested `/^<span[^>]*\\sclass="[^"]*…katex-error…/`, and `[^>]*` before a quoted
-    // attribute is the exact shape this file spent three commits removing: it bounds the tag at
-    // the first `>`, which Chromium does not. A `katex-error` span carrying `title="a>b"` BEFORE
-    // its `class` was FOUND by the scan and then not CLASSIFIED by the test, so `errored` came
-    // back false and the author's raw `\\frac{a` flattened into the pointer pill — the very defect
-    // the commit that added the regex claims to close. Reachable from `html: true`, which is the
-    // same reachability this file has twice accepted as reason enough to fix.
-    const err = (attrs) => `<li><span ${attrs}>\\frac{a</span> — the unclosed one</li>`;
+  test('the MARKER is found by the same tag bound as everything else', () => {
+    // The first cut of the error test was `/^<span[^>]*\\sclass="[^"]*…katex-error…/`, and `[^>]*` before a quoted
+    // attribute bounds the tag at the first `>`, which Chromium does not. The marker is read by the same bound
+    // (`tagEnd`): an attribute holding `>` BEFORE the marker must not hide it, or the failed render's source would
+    // flatten into the pill.
+    const err = (attrs) => `<li><span ${attrs}><span class="katex-error" title="ParseError">\\frac{a</span></span> — the unclosed one</li>`;
     for (const attrs of [
-      'class="katex-error" style="color:#cc0000"',
-      'title="a>b" class="katex-error" style="color:#cc0000"',
-      "title='a>b' class=\"katex-error\"",
-      'class="katex-error" title="a>b"',
+      'data-lattice-inline="math"',
+      'title="a>b" data-lattice-inline="math"',
+      "title='a>b' data-lattice-inline=\"math\"",
+      'data-lattice-inline="math" title="a>b"',
     ]) {
       const label = labelOf(err(attrs));
       assert.doesNotMatch(label, /\\/, 'no backslash command may reach a rendered label');
       assert.equal(label, 'the unclosed one', `attrs \`${attrs}\` leaked the source`);
     }
-    // And it does NOT fire on a span that merely mentions the string — the `^` anchor and the
-    // token test, both of which the regex claimed and no arm held.
-    // `x`, not `desc`: the clause break cuts at ` — `, and reading it as an ERROR would have
-    // dropped the span AND its separator, leaving `desc`. The difference between the two answers
-    // is exactly the distinction under test.
+    // And an UNMARKED span is prose, whatever its class says: only the host marks what a plugin drew, and an
+    // author's raw HTML cannot forge the marker (lib/plugins/author-markup.js). Its words name the member.
+    assert.equal(labelOf('<li><span class="katex-error">zz</span> — desc</li>'), 'zz');
     assert.equal(labelOf('<li><span class="katex" title="katex-error">x</span> — desc</li>'), 'x');
-    for (const cls of ['katex-errors', 'my-katex-error']) {
-      assert.match(labelOf(`<li><span class="${cls}">zz</span> — desc</li>`), /zz/,
-        `\`${cls}\` was treated as the error rendering`);
-    }
   });
+
 
   test('a GOOD span before an errored one is still read — the scan takes the EARLIER', () => {
     // `findKatexSpan` returns the MIN of the `.katex` and `.katex-error` scans, and that `Math.min`
@@ -1065,36 +1059,27 @@ describe('core: relationship — textOf reads typeset math as rendered symbols',
     assert.equal(stripTags('<td title="a>b">x</td>', ' ').trim(), 'x');
   });
 
-  test('the CLASS reader is quote-agnostic, in both directions', () => {
-    // `/\sclass="([^"]*)"/` was the class reader, and double-quote-only is wrong TWICE over.
-    // Chromium reads `class='katex-error'` and `class=katex-error` as that class and this file read
-    // neither, so `isErrorSpan` said false and the author's raw `\frac{a` flattened into the pill —
-    // the blocker the commit before this one closed, one quoting style over. And it matched INSIDE
-    // another attribute's VALUE, so `<span title=" class='katex-error'">` was classified as the
-    // error rendering and its visible words were dropped instead. Both rendered before the fix.
-    // (HARD RULE #25 checker, twelfth pass.)
-    const err = (attrs) => labelOf(`<li><span ${attrs}>\\frac{a</span> — the unclosed one</li>`);
+  test('the MARKER reader is quote-agnostic, in both directions', () => {
+    // `/\\sclass="([^"]*)"/` was this file's class reader, and double-quote-only is wrong twice over: Chromium reads an
+    // attribute in single quotes or none, and a double-quoted `name=` inside ANOTHER attribute's value is no attribute
+    // at all. The marker is read by the same quote-aware walk (`attrOfTag`). (HARD RULE #25 checker, twelfth pass.)
+    const err = (attrs) => labelOf(`<li><span ${attrs}><span class="katex-error">\\frac{a</span></span> — the unclosed one</li>`);
     for (const attrs of [
-      'class="katex-error"',
-      "class='katex-error' style=\"color:#cc0000\"",
-      'class=katex-error style="color:#cc0000"',
-      "style='color:#cc0000' class=katex-error",
+      'data-lattice-inline="math"',
+      "data-lattice-inline='math' style=\"color:#cc0000\"",
+      'data-lattice-inline=math style="color:#cc0000"',
+      "style='color:#cc0000' data-lattice-inline=math",
     ]) {
       assert.doesNotMatch(err(attrs), /\\/, `attrs \`${attrs}\` leaked the source`);
-      assert.equal(err(attrs), 'the unclosed one', `attrs \`${attrs}\` was not read as the error`);
+      assert.equal(err(attrs), 'the unclosed one', `attrs \`${attrs}\` was not read as marked`);
     }
-    // The mirror: a `class=` that lives inside ANOTHER attribute's value is not a class. Chromium
-    // reads no class at all here, so the span is ordinary markup and its words are the name.
-    // The quoting is load-bearing and a first draft got it backwards — a SINGLE-quoted `title`
-    // around a DOUBLE-quoted `class` is what the old reader matched, and the reverse shape it
-    // was written with could not have failed.
+    // The mirror: a marker that lives inside ANOTHER attribute's value is not a marker, so the span's words name it.
     const Q = String.fromCharCode(39);
     assert.equal(
-      labelOf(`<li><span title=${Q} class="katex-error"${Q}>visible words</span> — the description</li>`),
-      'visible words', 'a `class=` inside another attribute VALUE was read as a class');
-    // …and the FIRST `class` wins when a tag carries two, which is what Chromium keeps.
-    assert.equal(labelOf('<li><span class="katex" class="katex-error">zz</span> — desc</li>'), 'zz');
+      labelOf(`<li><span title=${Q} data-lattice-inline="math"${Q}>visible words</span> — the description</li>`),
+      'visible words', 'a marker inside another attribute VALUE was read as a marker');
   });
+
 
   test('every STRUCTURAL reader bounds its tag the same way — five of them did not', () => {
     // `<h[3-6][^>]*>`, `<(?:ul|ol)\b[^>]*>`, `<li[^>]*>`, `<math\b[^>]*>` and the leading-tag run
@@ -1126,13 +1111,13 @@ describe('core: relationship — textOf reads typeset math as rendered symbols',
     // The MathML mirror, which is the reader the whole math label path rests on.
     const mirror = '<semantics><mrow><mi>σ</mi></mrow>'
       + '<annotation encoding="application/x-tex">\\sigma</annotation></semantics>';
-    const span = (attrs) => `<span class="katex"><span class="katex-mathml"><math ${attrs}>${mirror}</math></span></span>`;
+    const span = (attrs) => `<span data-lattice-inline="math"><span class="katex"><span class="katex-mathml"><math ${attrs}>${mirror}</math></span></span></span>`;
     assert.equal(textOf(span('display="block"')), 'σ');
     assert.equal(textOf(span('title="a>b" display="block"')), 'σ');
     // And the annotation is read in either quoting style, since the tag is bounded before the
     // `encoding` test rather than by it.
-    const noMathml = (q) => `<span class="katex-error">x</span><span class="katex"><span class="katex-mathml">`
-      + `<annotation encoding=${q}application/x-tex${q}>\\sigma</annotation></span></span>`;
+    const noMathml = (q) => `<span data-lattice-inline="math"><span class="katex"><span class="katex-mathml">`
+      + `<annotation encoding=${q}application/x-tex${q}>\\sigma</annotation></span></span></span>`;
     assert.equal(textOf(noMathml('"')), textOf(noMathml("'")));
   });
 
@@ -1204,11 +1189,11 @@ describe('core: relationship — textOf reads typeset math as rendered symbols',
     // the FIRST `<annotation>` and tested it, so a legal `application/mathml` sibling sitting
     // before it left the author's source unstripped — `\sigma` riding into the text, which is the
     // defect this file exists to close, reintroduced by the commit closing another one.
-    const mirror = (first) => '<span class="katex"><span class="katex-mathml"><math><semantics>'
+    const mirror = (first) => '<span data-lattice-inline="math"><span class="katex"><span class="katex-mathml"><math><semantics>'
       + '<mrow><mi>s</mi></mrow>'
       + (first ? `<annotation encoding="${first}">S</annotation>` : '')
       + '<annotation encoding="application/x-tex">\\sigma</annotation>'
-      + '</semantics></math></span></span>';
+      + '</semantics></math></span></span></span>';
     assert.doesNotMatch(textOf(mirror('application/mathml')), /\\/, 'raw TeX reached the text');
     assert.equal(textOf(mirror('application/mathml')), 'sS');
     assert.equal(textOf(mirror(null)), 's');
@@ -1274,51 +1259,34 @@ describe('core: relationship — textOf reads typeset math as rendered symbols',
       + '<math><mi>Q</mi><annotation encoding="application/x-tex">Q</annotation></math></span>';
     // A `<` inside a QUOTED VALUE. Legal HTML — Chromium parses this as one SPAN with both
     // attributes — and a `indexOf('>')`/`lastIndexOf('<')` bound walks straight past the span.
-    assert.equal(textOf(`<span class="katex" title="a<b">${mirror}</span> tail`), 'Q tail');
+    assert.equal(textOf(`<span data-lattice-inline="math" title="a<b">${mirror}</span> tail`), 'Q tail');
     // A quote OUTSIDE value position, which is what "track quote state" has to mean. An `alt`
     // holding `<span` and an odd quote count sent the whole scan to -1, so `stripMathMirror`
     // no-opped and every one of KaTeX's three copies printed: `X ⊤ X X^\top X X ⊤ X` on a slide.
     // The mirror has to sit inside a real `.katex` span here, as KaTeX emits it — a bare mirror is
     // STRIPPED (that is the second loop's job), so `Q` would vanish for the right reason and the
     // arm would pass without exercising anything.
-    assert.equal(textOf(`<li><img alt="<span q" src="x.png"> <span class="katex">${mirror}</span> tail</li>`),
+    assert.equal(textOf(`<li><img alt="<span q" src="x.png"> <span data-lattice-inline="math">${mirror}</span> tail</li>`),
       'Q tail');
     // An unquoted value containing a quote, the mirror case: the tag still ends at its own `>`.
-    assert.equal(textOf(`<span class="katex" data-x=a"b>${mirror}</span> tail`), 'Q tail');
+    assert.equal(textOf(`<span data-lattice-inline="math" data-x=a"b>${mirror}</span> tail`), 'Q tail');
     // A `>` INSIDE a quoted value, with the class AFTER it — the one shape that separates parsing
     // the tag from `indexOf('>')`. Naive bounding stops at the inner `>`, sees no class, and walks
     // past the span; the three cases above all pass under it, which is how `tagEnd` shipped with no
     // arm that could fail. Class-first would pass too: the class has to sit beyond the trap.
-    assert.equal(textOf(`<span title="a>b" class="katex">${mirror}</span> tail`), 'Q tail');
+    assert.equal(textOf(`<span title="a>b" data-lattice-inline="math">${mirror}</span> tail`), 'Q tail');
   });
 
-  test('the katex scan reads a real span, and a `<spanfoo>` does not become one', () => {
-    // The regex `findKatexSpan` replaced (`<span[^>]*\\sclass="…`) matched `<spanfoo class="katex">`
-    // because `[^>]*` swallowed the `foo`. The scan bounds the tag and tests `^<span[\\s>]`, so it
-    // does not. This is the ONLY behavioral difference between the two over eleven tag shapes.
-    // It does NOT on its own catch a revert to that regex — measured: the tag strip downstream
-    // flattens both readings to the same text, so only the cost arm above kills that mutation.
-    // It is here to pin the scan's contract, not as a second guard.
-    // THIS ARM SAID "NO TEST CAN PIN THE `[\s>]` GUARD" FOR ONE COMMIT, AND THAT WAS FALSE.
-    // The reasoning was that `findMatchingClose` will not pair `<spanfoo` with a `</span>` — but it
-    // prefix-matches `'<' + tagName`, so it pairs them happily. The claim generalized from the one
-    // input this arm used, where the close tag was `</spanfoo>` and the pairing genuinely failed.
-    // A sixth checker found two inputs that distinguish the guard in opposite directions, and both
-    // are below. "A stated gap beats a test that pretends" was the right principle applied to a
-    // premise that did not hold.
+  test('a marked element closes by its OWN name, and a longer name is not a prefix match', () => {
+    // `findMatchingClose` prefix-matches `'<' + tagName`, so the reader hands it the marked element's whole name:
+    // a `<span>` closes at its `</span>`, a `<p>` (a display block, which carries the marker on its root) at its `</p>`.
     const mirror = '<span class="katex-mathml">'
       + '<math><mi>Q</mi><annotation encoding="application/x-tex">Q</annotation></math></span>';
-    assert.equal(textOf(`<spanfoo class="katex">${mirror}</spanfoo> tail`), 'tail',
-      'a prefix of `span` was read as a span');
-    assert.equal(textOf(`<span class="katex">${mirror}</span> tail`), 'Q tail',
-      'a real katex span is still read');
-    // The two that DISCRIMINATE. Drop the `[\s>]` and the first reads `Q tail` (the prefix is
-    // treated as a katex span and its mirror is read) while the second reads `tail` (the prefix is
-    // treated as the katex-mathml span and stripped).
-    assert.equal(textOf(`<spanfoo class="katex">${mirror}</span> tail`), 'tail',
-      'a `<spanfoo>` gained a real span reading');
-    assert.equal(textOf(`<spanfoo class="katex-mathml"><math><mi>Q</mi></math></span> tail`), 'Q tail',
-      'a `<spanfoo>` was stripped as if it were the mirror');
+    assert.equal(textOf(`<span data-lattice-inline="math">${mirror}</span> tail`), 'Q tail', 'a marked span is read');
+    assert.equal(textOf(`<p data-lattice-inline="math">${mirror}</p> tail`), 'Q tail', 'a marked block is read');
+    // A marked `<spanfoo>` with no `</spanfoo>` is not closed by a `</span>`: the reader stops rather than pairing it
+    // with the wrong close, and the tag strip keeps the words (here both copies of `Q`).
+    assert.equal(textOf(`<spanfoo data-lattice-inline="math">${mirror}</span> tail`), 'Q Q tail');
   });
 
   test('an unbalanced author span returns the input rather than looping', () => {

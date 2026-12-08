@@ -80,16 +80,16 @@ for (const [label, load] of [
 				if (seg.track) {
 					cursor = makeCursor(seg.track);
 					for (const c of seg.audio?.clips ?? []) {
-						if (c.measuredMs > 0) cursor.align(c.cue, cursor.track().cues[c.cue].startMs, Math.max(1, c.measuredMs - (c.leadMs || 0)));
+						if (c.measured > 0) cursor.align(c.cue, cursor.track().cues[c.cue].start, Math.max(1, c.measured - (c.lead || 0)));
 					}
 				}
-				const got = positionAt(seg, p.localMs, cursor);
+				const got = positionAt(seg, p.time, cursor, f.ltt.unit);
 				assert.deepEqual(
-					{ phase: got.phase, cueIndex: got.cueIndex, wordIndex: got.wordIndex, trackMs: got.trackMs },
-					{ phase: p.phase, cueIndex: p.cueIndex, wordIndex: p.wordIndex, trackMs: p.trackMs },
-					`${f.name} › ${p.segment} @ ${p.localMs} ms — ${p.why}`,
+					{ phase: got.phase, cueIndex: got.cueIndex, wordIndex: got.wordIndex, trackTime: got.trackTime },
+					{ phase: p.phase, cueIndex: p.cueIndex, wordIndex: p.wordIndex, trackTime: p.trackTime },
+					`${f.name} › ${p.segment} @ ${p.time} ${f.ltt.unit || 'ms'} — ${p.why}`,
 				);
-				if (p.due !== undefined) assert.equal(got.due.length, p.due, `${f.name} › ${p.segment} @ ${p.localMs} ms — actions due`);
+				if (p.due !== undefined) assert.equal(got.due.length, p.due, `${f.name} › ${p.segment} @ ${p.time} ${f.ltt.unit || 'ms'} — actions due`);
 				probes++;
 			}
 		}

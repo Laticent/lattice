@@ -18,7 +18,7 @@ It covers the **syntax and its tree** only. What a value means is the host's bus
 a color, whether `5` is a number, what the `~` tag draws. LFM says that for the spans it hosts
 (LFM's inline-notation section, for code spans; LFM's record section, for `@meta`).
 
-The notation is a 1.0 spec, so it changes only under §8: a later version can add to it and never changes or removes what 1.0 reads.
+The notation is a 1.0 spec, so it changes only under §8: a later version MAY add to it and MUST NOT change or remove what 1.0 reads.
 
 The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED",
 "NOT RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in BCP 14
@@ -37,7 +37,7 @@ only when, they appear in all capitals, as shown here.
 ## 2. Terms
 
 - A **span** is the whole text a host hands the reader: the inside of one inline code span, or the
-  record text of an `@meta` comment. A reader reads all of it, or refuses it.
+  record text of an `@meta` comment. A reader MUST read all of it, or refuse it.
 - An **item** is one entry: a **value**, or a **name** joined to a value by `=` (`who=sales`).
 - A **value** is one of four kinds: a **scalar** (a bare run or quoted text), a **record**
   (`{…}`), a **list** (`[…]`) or a **description** (`{> …}`).
@@ -76,17 +76,17 @@ the grammar ends: text after the span's value is a refusal (§5).
 Three consequences an author meets:
 
 - **A record starts with its first value.** `{` MUST be followed directly by something other than
-  space or `}`. `{ ok }` and `{}` are refused.
+  space or `}`. A reader MUST refuse `{ ok }` and `{}`.
 - **A tag only opens the span.** A tag character directly before the span's own `{` names what kind
   of record it is (`~{…}`, `^{…}`, `!{…}`, `>{…}`). A span's top-level bare value therefore cannot
-  start with one (`~/path` is refused). Inside a record or list a tag character is ordinary text
+  start with one (a reader MUST refuse `~/path`). Inside a record or list a tag character is ordinary text
   (`{~5 min}`).
 - **`>` first means a description.** A record whose first character is `>` holds prose, not items
   (`{> Slipped a week}`). A later item MAY start with `>` (`{3, >5}`).
 
 ## 4. The tree
 
-A reader that accepts a span returns its **top item**. The tree below is what the shared test cases
+A reader that accepts a span MUST return its **top item**, built as §4.1 to §4.8 define it. The tree below is what the shared test cases
 compare. A reader MAY also report where each part sits in the span (as UTF-16 offsets); positions
 are not part of the tree, and conformance does not compare them.
 
@@ -99,30 +99,30 @@ order written. A record holds at least one item (or is a description, §4.7).
 
 The text before `=` MUST be a name: an ASCII letter, then ASCII letters, digits and `-`
 (`[A-Za-z][A-Za-z0-9-]*`). Space between the name and its `=` belongs to no name, and a reader MUST
-drop it: `{a =b}` and `{a<TAB>=b}` read the same as `{a=b}`. Anything else before an `=` is refused
+drop it: `{a =b}` and `{a<TAB>=b}` read the same as `{a=b}`. A reader MUST refuse anything else before an `=`
 (`bad-name`), so `acme.tally=3` and `acme:tally=3` are refusals in 1.0. A reader MUST return a name in lower case: `Shape=tag` and
-`shape=tag` read the same. Value text keeps its case.
+`shape=tag` read the same. A reader MUST keep the case of value text.
 
 ### 4.3 Bare values
 
-A bare value is the run of characters up to the next STOP character. Its inner spaces are kept and
-its trailing spaces are dropped. It never starts with space: space after `,`, after `=` and before
+A bare value is the run of characters up to the next STOP character. A reader MUST keep its inner spaces and
+drop its trailing spaces. It never starts with space: space after `,`, after `=` and before
 the span's value belongs to no value. A bare value has no type: `5`, `$4.2M`, `Q1..Q3` and `at-risk`
 are all text, and the host decides what each one means.
 
 ### 4.4 Quoted text
 
 Quoted text runs from `"` to the next `"` that no backslash escapes. Inside it, `\"` reads as `"` and
-`\\` reads as `\`. Every other backslash is kept, with the character after it (`\n` stays two
-characters). Quoted text keeps all of its spaces, MAY hold any STOP character, and is marked as
+`\\` reads as `\`. A reader MUST keep every other backslash, with the character after it (`\n` stays two
+characters). Quoted text MAY hold any STOP character, and a reader MUST keep all of its spaces and MUST mark it as
 quoted in the tree, so a host can tell `"5"` from `5`.
 
 ### 4.5 Lists
 
 A list holds values in order. An element's position is the number of commas before it, so an empty
 element holds its place: `[, Reach]` is a list whose first element is empty (`null`) and whose
-second is `Reach`. Empty elements after the last value are dropped, so `[a, , ]` holds one element
-and `[]` holds none. An element MUST NOT be named: `[a=1]` is refused (`named-in-list`).
+second is `Reach`. A reader MUST drop empty elements after the last value, so `[a, , ]` holds one element
+and `[]` holds none. An element MUST NOT be named: a reader MUST refuse `[a=1]` (`named-in-list`).
 
 ### 4.6 Tags
 
@@ -131,13 +131,13 @@ A tagged span's top item carries its tag character. No other item has a tag.
 ### 4.7 Descriptions
 
 A description is the prose between `{>` and the first `}` that no backslash escapes. Inside it,
-`\}` reads as `}` and `\\` reads as `\`. Its spaces at both ends are dropped. It is a kind of its own,
+`\}` reads as `}` and `\\` reads as `\`. A reader MUST drop its spaces at both ends. It is a kind of its own,
 never a scalar: `{>5}` is a description that says "5", not the number 5.
 
 ### 4.8 The span's top item
 
 The span's top item MAY be a record, a tagged record, a list, quoted text, a bare value or a named
-item on its own (`after=Design`). Space before it is skipped.
+item on its own (`after=Design`). A reader MUST skip space before it.
 
 ## 5. Refusals
 
@@ -154,7 +154,7 @@ picks, so two readers agree on every span:
 2. **Then the tree.** Only a span that matches §3 is checked against §4.2 and §4.5, and the first
    fault left to right gives `bad-name` or `named-in-list`. So `{x.y=1|2}` is `reserved-pipe`, not
    `bad-name`.
-3. **The named code before `syntax`.** `syntax` is reported only when no other code in the table
+3. **The named code before `syntax`.** A reader MUST report `syntax` only when no other code in the table
    names the fault, so `{a}|` is `reserved-pipe`, not `syntax`.
 
 | Code | When |
@@ -180,19 +180,19 @@ with the grammar LL(1), a reader's work grows in proportion to the span's length
 
 ## 7. What a host decides
 
-The notation leaves these to the host that reads a span, and a host's own spec states them:
+The notation leaves these to the host that reads a span, and a host's own spec MUST state them:
 
 - Whether a piece of text is a span at all. For inline code, LFM's inline-notation section says so.
   Its rule is that a span is notation only when it opens with `{` and then neither space nor `}`,
   optionally after one tag character, and that a backslash before that opener keeps the whole span as
   code. The backslash is the host's escape: it is not part of the span this spec reads.
 - What it does to its text before a reader sees it. A host MAY undo its own escapes and MAY join
-  wrapped lines, as long as it states each step. For example, an `@meta` comment first decodes the
+  wrapped lines, and MUST state each step it takes. For example, an `@meta` comment first decodes the
   comment escape `--\>` and then joins each line break outside quotes, with the next line's indent,
   into one space. The span this spec reads is the text after those steps. Without such a step, a line
   break inside a bare value stays in it (§2).
-- Forms it reads itself, outside the notation. A host MAY accept a form that this spec refuses, if
-  it reads that form itself and never hands it to a Segno reader. For example, an `@meta` record
+- Forms it reads itself, outside the notation. A host MAY accept a form that this spec refuses, but only
+  if it reads that form itself, and it MUST NOT hand that form to a Segno reader. For example, an `@meta` record
   accepts `{}` as an empty record, which §5 refuses. LFM states such forms as its own.
 - What each tag, word, name and value means, and which items a form accepts.
 - Which kinds a place accepts. An `@meta` record, for one, accepts only scalar fields and refuses
@@ -204,10 +204,10 @@ The notation has one version line, 1.x. A **minor** version MAY make a refused s
 `|` a meaning, allow a name to hold `.`, add a tag character. It MUST NOT change the tree of any
 span that 1.0 reads, and MUST NOT refuse any span that 1.0 reads. So a span that reads under 1.0
 reads the same way under every 1.x, and a host can rely on the 1.0 grammar for what it writes.
-No version alters a span 1.0 reads ([EXTENDING §7](./EXTENDING-1.0.md)). Refusing one is a 2.0, which needs a new
-major version of this spec and ships only with the owner's consent.
+No version MAY alter a span 1.0 reads ([EXTENDING §7](./EXTENDING-1.0.md)). Refusing one MUST wait for a 2.0, a new
+major version of this spec, which MUST NOT ship without the owner's consent.
 
-**Dotted names stay refused in 1.0.** `acme.tally=3` is `bad-name` (§4.2), so a 1.0 reader refuses any
+**Dotted names stay refused in 1.0.** `acme.tally=3` is `bad-name` (§4.2), so a 1.0 reader MUST refuse any
 name with `.` in it. A 1.x MAY admit them under the rule above, because doing so only makes a refused
 span readable.
 
@@ -219,7 +219,7 @@ host state for itself are outside that rule, because the notation never reads th
 
 The notation is data. A reader MUST NOT evaluate it, fetch anything a value names, or treat a value
 as markup. Because the grammar is LL(1) and the nesting is capped (§6), no span costs more than work
-in proportion to its length. Hosts that put a value into a document still owe their own sanitizing;
+in proportion to its length. A host that puts a value into a document MUST still sanitize it itself;
 this spec does not make any value safe to render.
 
 ## 10. Conformance

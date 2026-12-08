@@ -1,12 +1,12 @@
 ---
 marp: true
 theme: indaco
-class: dark
+class: compact
 ---
 
 # Slide One
 
-Frontmatter `class: dark` should apply here.
+Frontmatter `class: compact` should apply here.
 
 ---
 
@@ -14,10 +14,10 @@ Frontmatter `class: dark` should apply here.
 
 # Slide Two
 
-Per-slide `_class: title` should compose with the deck-wide `dark`.
+The slide's own `title` layout should compose with the deck-wide `compact`.
 
 ---
 
 # Slide Three
 
-Frontmatter `class: dark` should also apply here, with no per-slide directive.
+Frontmatter `class: compact` should also apply here, with no slide record.

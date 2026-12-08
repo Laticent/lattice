@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFrameScheduler } from './frame-scheduler';
+import { createFrameScheduler, RAF_BACKSTOP_MS } from './frame-scheduler';
 
 // Every wait below is fake time stepped forward, so a frame, the coalesce timer, the watchdog and the
 // wall-clock backstop all land on the scheduler's own constants, whatever the machine's load. Faking
@@ -8,6 +8,7 @@ beforeEach(() => {
 	vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
 });
 afterEach(() => {
+	vi.unstubAllGlobals();
 	vi.useRealTimers();
 });
 const tick = (ms: number) => vi.advanceTimersByTimeAsync(ms);
@@ -137,6 +138,69 @@ describe('createFrameScheduler', () => {
 		release({ heavy: false });
 		await tick(40);
 		expect(render).toHaveBeenCalledTimes(2); // the deferred flush paints after settle
+	});
+
+	it('a frame that never comes still renders: the timer backstop commits the queued render', async () => {
+		// WebKit pauses requestAnimationFrame for a page it treats as hidden or occluded, and a loaded runner can starve
+		// it. The preview then waited on that frame alone, for good: draw-frame-preview.spec.ts:119 lost an edit that way
+		// in the nightly (47657741151), or in a way that looks just like it. Stop the frames and the render must still land.
+		vi.stubGlobal('requestAnimationFrame', () => 1);
+		vi.stubGlobal('cancelAnimationFrame', () => {});
+		const render = vi.fn(async () => ({ heavy: false }));
+		const s = createFrameScheduler({ render });
+		s.schedule();
+		await tick(RAF_BACKSTOP_MS - 1);
+		expect(render).toHaveBeenCalledTimes(0);
+		await tick(2);
+		expect(render).toHaveBeenCalledTimes(1);
+		// And the scheduler is not wedged: the next edit takes the same way out.
+		s.schedule();
+		await tick(RAF_BACKSTOP_MS + 1);
+		expect(render).toHaveBeenCalledTimes(2);
+	});
+
+	it('a frame that comes after the backstop fired does not render again', async () => {
+		// A hidden tab: the backstop commits, then the tab is shown and the paused frame fires. That frame must not commit a
+		// second time, nor clear a newer timer a later schedule armed. The independent checker on #3898 found nothing else
+		// covered the backstop's `cancelAnimationFrame`.
+		const frames = new Map<number, () => void>();
+		let id = 0;
+		vi.stubGlobal('requestAnimationFrame', (cb: () => void) => {
+			frames.set(++id, cb);
+			return id;
+		});
+		vi.stubGlobal('cancelAnimationFrame', (h: number) => {
+			frames.delete(h);
+		});
+		const render = vi.fn(async () => ({ heavy: false }));
+		const s = createFrameScheduler({ render });
+		s.schedule();
+		await tick(RAF_BACKSTOP_MS + 1);
+		expect(render).toHaveBeenCalledTimes(1);
+		for (const cb of [...frames.values()]) cb();
+		await tick(1);
+		expect(render).toHaveBeenCalledTimes(1);
+	});
+
+	it('a frame that comes renders once: the backstop that it beat does nothing', async () => {
+		const render = vi.fn(async () => ({ heavy: false }));
+		const s = createFrameScheduler({ render });
+		s.schedule();
+		await tick(40);
+		expect(render).toHaveBeenCalledTimes(1);
+		await tick(RAF_BACKSTOP_MS * 2);
+		expect(render).toHaveBeenCalledTimes(1);
+	});
+
+	it('cancel() drops the backstop with the frame', async () => {
+		vi.stubGlobal('requestAnimationFrame', () => 1);
+		vi.stubGlobal('cancelAnimationFrame', () => {});
+		const render = vi.fn(async () => ({ heavy: false }));
+		const s = createFrameScheduler({ render });
+		s.schedule();
+		s.cancel();
+		await tick(RAF_BACKSTOP_MS * 2);
+		expect(render).toHaveBeenCalledTimes(0);
 	});
 
 	it('cancel() drops a pending frame', async () => {
