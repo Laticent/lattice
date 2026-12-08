@@ -160,11 +160,12 @@ test('@crosswidth @gecko @webkit-tablet @webkit-phone a reload comes back on the
 	await waitForStudioPaint(page);
 	// The reset came with Compose's first transaction after it mounted, once the object kernels landed. Wait for that signal
 	// (`data-compose-kernels`), never for network quiet: the Studio keeps warming chunks in the background, and under load
-	// `networkidle` never came (a Firefox run timed out at 40 s, HARD RULE #32). A phone mounts no Compose until a tap.
+	// `networkidle` never came (a Firefox run timed out at 40 s, HARD RULE #32).
 	if (isPhone(page)) {
-		await expect.poll(() => counter(page)).toBe('3 / 7');
-		// A phone cannot raise the keyboard without a tap: Compose shows the drawn caret on the line.
-		await page.getByRole('button', { name: COMPOSE, exact: true }).first().click();
+		// The author left this deck in Compose, so the reload comes back to Compose, no tap (owner's "B",
+		// 2026-12-07-studio-first-pane.md). A phone cannot raise the keyboard without a tap: Compose shows the drawn caret.
+		await expect(page.locator('[inert] > #studio-pane-preview')).toBeAttached();
+		await expect(page.locator('#studio-pane-editor .cs-host[data-compose-kernels]')).toBeAttached();
 		await expect.poll(() => composeSlide(page)).toBe(3);
 		await expect.poll(() => drawnCaretIn(page)).toBe(text);
 		await page.getByRole('button', { name: 'Preview', exact: true }).first().click();

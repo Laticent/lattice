@@ -331,6 +331,15 @@ export async function shareExport(page: Page, format: keyof typeof SHARE_EXPORTS
 // iframe; `.lattice` is the slide root. Everything visual the user judges is in
 // here, so most cause-effect oracles read through this frame.
 export const LIVE_PREVIEW = '[aria-label="Live deck preview"] iframe.live';
+/**
+ * The phone shell's own word that it shows the editor: it marks the pane it hides `inert`, here the preview's. The
+ * inert element must be the preview's DIRECT parent, the phone's pane wrapper: the decline screen and a persistent
+ * surface (the Add-slide picker) make every child of `<body>` inert, and a descendant match would take those for the
+ * phone's editor pane on desktop and skip the engine's paint.
+ */
+const PHONE_SHOWS_EDITOR = '[inert] > #studio-pane-preview';
+/** The editor's painted document in the editor pane: Compose's ProseMirror, or the Source editor. */
+const PHONE_EDITOR_DOC = '#studio-pane-editor :is(.ProseMirror, [aria-label="Deck source"])';
 
 export function livePreview(page: Page): FrameLocator {
 	return page.frameLocator(LIVE_PREVIEW);
@@ -791,11 +800,19 @@ function isWaitTimeout(e: unknown): e is Error {
 }
 
 /**
- * Wait until the engine has painted a non-empty slide into the live preview. The
- * rendered `.lattice` is the universal ready signal across viewports (the preview
- * pane is the default at every width, and the engine only paints after the island
- * hydrates and loads on demand — so this also proves the shell is interactive). On
- * mobile/tablet the editor lives behind the Edit pane, so we do NOT gate on it.
+ * Wait until the Studio has painted the pane it shows. Usually that is the live
+ * preview, and the signal is a non-empty `.lattice` in it: the engine only paints
+ * after the island hydrates and loads on demand, so it also proves the shell is
+ * interactive.
+ *
+ * A PHONE CAN SHOW THE EDITOR INSTEAD (owner's "B", 2026-12-07-studio-first-pane.md):
+ * an empty deck opens in Compose, and a reload returns to the pane the author left, so
+ * a deck edited in Compose reloads into Compose. That phone mounts NO live preview, and
+ * waiting for one stalls the whole budget (deck-vault and studio-pane-sync on
+ * webkit-phone, red from #3933). So the pane is read from the Studio's own state, not
+ * from the width: the phone shell marks the pane it is not showing `inert`, and when
+ * that is the preview, the paint is the editor's own document (Compose's ProseMirror
+ * or the Source editor) showing in the editor pane.
  *
  * Exported because a reload is the same wait: a spec that re-enters the Studio
  * without `gotoStudio` must not re-derive it and inherit the 15s defaults again.
@@ -815,12 +832,26 @@ export async function waitForStudioPaint(page: Page, { timeout = FIRST_PAINT_TIM
 	const started = Date.now();
 	const deadline = started + budget;
 	let stalled = 'the live preview never rendered a slide root';
+	let target = `\`${LIVE_PREVIEW}\` » \`.lattice\``;
 	try {
-		await slide.waitFor({ state: 'visible', timeout: budget });
-		stalled = 'the slide root rendered but never filled with content';
-		// `Math.max(1, …)`: a 0 timeout means "no timeout" to Playwright, so a
-		// deadline already spent must ask for the smallest budget, not an endless one.
-		await expect(slide).not.toBeEmpty({ timeout: Math.max(1, deadline - Date.now()) });
+		// Whichever the Studio settles on first: a slide root in the live preview, or the phone shell hiding the preview
+		// pane (`inert`) because it shows the editor. Each wait swallows its own late rejection so the loser cannot surface
+		// as an unhandled one after the race is decided; when both time out, the race rejects with the timeout.
+		const previewWait = slide.waitFor({ state: 'visible', timeout: budget }).then(() => 'preview' as const);
+		const editorWait = page.locator(PHONE_SHOWS_EDITOR).waitFor({ state: 'attached', timeout: budget }).then(() => 'edit' as const);
+		previewWait.catch(() => {});
+		editorWait.catch(() => {});
+		const shown = await Promise.race([previewWait, editorWait]);
+		if (shown === 'edit') {
+			stalled = 'the phone shows the editor pane, and its document never appeared';
+			target = `\`${PHONE_EDITOR_DOC}\``;
+			await expect(page.locator(PHONE_EDITOR_DOC).first()).toBeVisible({ timeout: Math.max(1, deadline - Date.now()) });
+		} else {
+			stalled = 'the slide root rendered but never filled with content';
+			// `Math.max(1, …)`: a 0 timeout means "no timeout" to Playwright, so a
+			// deadline already spent must ask for the smallest budget, not an endless one.
+			await expect(slide).not.toBeEmpty({ timeout: Math.max(1, deadline - Date.now()) });
+		}
 		// Record what the paint cost, on the real suite at real concurrency, as a
 		// `first-paint` annotation in the Playwright report. This is an OBSERVATION,
 		// not a budget: nothing asserts on it. A ceiling was written against this
@@ -891,7 +922,7 @@ export async function waitForStudioPaint(page: Page, { timeout = FIRST_PAINT_TIM
 		throw new Error(
 			`The Studio never painted its first slide — ${stalled} — after ` +
 				`${((Date.now() - started) / 1000).toFixed(1)}s of a ${(budget / 1000).toFixed(1)}s budget ` +
-				`(\`${LIVE_PREVIEW}\` » \`.lattice\`).\n` +
+				`(${target}).\n` +
 				'This is the shared fixture wait, not an assertion in the spec that reported it: ' +
 				'the usual cause is a starved worker (re-run with --workers=2) or an engine chunk ' +
 				'that never loaded, not a defect in that spec’s subject. See #1572.',
