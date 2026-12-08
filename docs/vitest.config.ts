@@ -120,5 +120,12 @@ export default defineConfig({
 		// the test died first. See
 		// engineering/decisions/2026-08-23-jsdom-suite-timeout-budget.md.
 		testTimeout: 20_000,
+		// SETUP HOOKS GET THE SAME 20 s. A Studio file's `beforeAll(loadStudioPanels)` (src/test/panels.ts, 15 test files)
+		// transforms and loads the six panels cold, and under CPU contention that passed vitest's 10 s default hook
+		// timeout before any test ran ("Hook timed out in 10000ms", studio.coach-profile). The
+		// owner chose this over pre-warming the panels: "Give setup 20 s (Recommended)" (command center event
+		// f319c015-f9e3-4bec-9d62-3dca8f7ba70b, 2026-12-08), recorded in engineering/decisions/2026-08-23-jsdom-suite-timeout-budget.md.
+		// Files that set their own hook budget keep it.
+		hookTimeout: 20_000,
 	},
 });
