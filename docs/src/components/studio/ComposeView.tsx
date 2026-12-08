@@ -14,6 +14,7 @@ import { FOCUS_RETURN } from '@/components/ui/focus-return';
 import { QuickScroll } from '@/components/ui/quick-scroll';
 import { CHANGE_FLASH_CSS, changeFlashPlugin, diffFlash, type FlashSpec, flashKey } from '@/lib/compose/change-flash';
 import { defaultFenceTag, exitCodeOnBlankLine, indentInCode, isInCode, leadingTag, type SlideFences, slideClassToken } from '@/lib/compose/code-commands';
+import { codeEdgePlugin, stepIntoCode, stepOutOfCode } from '@/lib/compose/code-edge';
 import { type CommentKind, commentInner, commentKind, editableNote, stripChannelPrefix, writeNote } from '@/lib/compose/comment-block';
 import { deckSchema, deckToDoc, type EmitBaseline, emitDeck, initBaseline, rebaselineSlides, serializeSlideNode } from '@/lib/compose/deck-doc';
 import { slideClassOf } from '@/lib/compose/deck-source';
@@ -2463,6 +2464,10 @@ function buildPlugins(getDefaultTag: () => string, getPaneOpen: () => PaneOpen |
 		// commands the toolbar drives. No columnResizing (GFM has no column widths).
 		tableEditing(),
 		keymap({ 'Mod-b': toggleMark(deckSchema.marks.strong), 'Mod-i': toggleMark(deckSchema.marks.em) }),
+		// THE EDGE OF A CODE SPAN (lib/compose/code-edge.ts): → at its end steps outside the box, ← steps back in, and a tap
+		// past the box puts the caret outside, so a phone with no arrow keys can still write after it.
+		codeEdgePlugin(),
+		keymap({ ArrowRight: stepOutOfCode, ArrowLeft: stepIntoCode }),
 		// ⌘A scopes to the CURRENT SLIDE; a second ⌘A falls through to baseKeymap's own
 		// `selectAll` for the whole deck. Must sit BEFORE `keymap(baseKeymap)` — the chain
 		// runs in plugin order and stops at the first handler that returns true (#1650).
@@ -4190,7 +4195,9 @@ function ComposeStyles() {
 			.cs-host h3.cs-pane-title{position:relative;margin:.1em 0 .5em;padding:17px 10px 6px;border:1px solid var(--border,#e4eaf2);border-radius:6px;background:var(--bg-alt,#f2f5fa);font-size:1rem}
 			.cs-host h3.cs-pane-title::before{content:attr(data-pane-label);position:absolute;top:4px;left:10px;font-family:var(--font-mono,ui-monospace,monospace);font-size:9px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--text-muted,#6b7f9a);pointer-events:none}
 			/* eyebrow / subtitle: an inline-code-only paragraph reads as a mono label */
-			.cs-host p > code:only-child{font-family:var(--font-mono,ui-monospace,monospace);font-size:.72em;letter-spacing:.12em;text-transform:uppercase;color:color-mix(in oklab,var(--text-muted,#6b7f9a),var(--text-heading) 35%);background:var(--bg-alt,#f2f5fa);border:1px solid var(--border,#e4eaf2);padding:2px 7px;border-radius:4px}
+			/* The kicker: a line that is one code span. The caret drawn outside the box (lib/compose/code-edge.ts) and ProseMirror's
+			   separator and trailing break after it are not content, so they do not end the match (:only-child would). */
+			.cs-host p > code:first-child:not(:has(~ :not(.cs-code-out-caret,.ProseMirror-separator,.ProseMirror-trailingBreak))){font-family:var(--font-mono,ui-monospace,monospace);font-size:.72em;letter-spacing:.12em;text-transform:uppercase;color:color-mix(in oklab,var(--text-muted,#6b7f9a),var(--text-heading) 35%);background:var(--bg-alt,#f2f5fa);border:1px solid var(--border,#e4eaf2);padding:2px 7px;border-radius:4px}
 			/* key-insight panel: a blockquote */
 			.cs-host blockquote{border-left:2.5px solid var(--accent,#1e5f96);background:var(--accent-soft,rgba(30,95,150,.08));padding:11px 17px;border-radius:0 8px 8px 0;margin:.6em 0;color:var(--text-heading,#14243a)}
 			.cs-host blockquote > *:last-child{margin-bottom:0}
@@ -4305,6 +4312,18 @@ function ComposeStyles() {
 			/* A block that draws its own ring when selected (a picture, a math or HTML block) keeps only that one: the
 			   outline above went around the picture's wrapper too, a square box with a strip under the picture (Compose sweep, 2026-12-07). */
 			.cs-host .ProseMirror-selectednode:has(> :is(.cs-img-btn, .cs-math-btn, .cs-raw-btn)){outline:none}
+			/* ProseMirror's one required rule (prosemirror-view/style/prosemirror.css, which the Studio does not load): under
+			   white-space normal, a space at the end of a line collapses, and the next letter typed drops it. */
+			.cs-host .ProseMirror{white-space:pre-wrap;word-wrap:break-word}
+			/* ...for the text the author types, not for what Compose draws: a drawn block (display math's markup ends in a newline)
+			   would show its source whitespace as blank lines. */
+			.cs-host .ProseMirror [contenteditable=false]{white-space:normal}
+			.cs-host .ProseMirror.cs-caret-out{caret-color:transparent}
+			.cs-code-out-caret{display:inline-block;width:0;height:1.1em;vertical-align:text-bottom;border-left:2px solid var(--text-heading,currentColor);animation:cs-caret-blink 1.1s steps(1) infinite}
+			/* A block that ends in a widget gets ProseMirror's separator and trailing break, which add a line; the real caret is in the text here. */
+			.cs-code-out-caret ~ :is(.ProseMirror-separator,.ProseMirror-trailingBreak){display:none}
+			@keyframes cs-caret-blink{50%{border-color:transparent}}
+			@media (prefers-reduced-motion:reduce){.cs-code-out-caret{animation:none}}
 				/* GFM TABLES — the editable grid, previewing the rendered table: a label-voice header on an accent rail, hairline body rows, emphasized first column. Column alignment comes from each cell's inline text-align (the align attr). */
 				.cs-host table{border-collapse:collapse;width:100%;table-layout:auto;margin:.5em 0;font-size:.92em}
 				.cs-host th,.cs-host td{position:relative;border:1px solid var(--border,#e4eaf2);padding:6px 10px;vertical-align:top;text-align:left}
