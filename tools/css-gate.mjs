@@ -14,10 +14,13 @@
 //   --palettes  also export the gallery in every palette under themes/
 //   --shapes    also export the gallery and data-viz-gallery as square, portrait (tall) and story (strip)
 //   --pixels    also compare full-page screenshots
-//   --allow-props a,b   custom properties the change adds, left out of the comparison (css-architecture §5)
+//   --allow-props a,b   custom properties the change adds, left out of the comparison (css-architecture §5);
+//                       a name ending in * leaves out every property with that prefix
 //   --player    also export PLAYER_DECKS as the HTML player and compare them in light and dark (the player's dark
 //               pass rewrites every light-dark() pair, so a CSS or player change can move dark paint the static
-//               export never shows). With --player and no deck named, only the player checks run.
+//               export never shows). With --player and no deck named, only the player checks run; decks named
+//               with --player are checked as the static export, beside the fixed player list. The player's
+//               --lp-ld-* slots are not compared (what they paint is).
 //   deck.md     decks to check (default: examples/*.md and the gallery)
 // Needs `npm run build` in this tree. The base worktree hard-links this tree's node_modules and runs its own
 // build. A no-op change must report 0 differences: run it with --base HEAD to prove the gate reads 0.
@@ -122,8 +125,15 @@ async function shotHash(page) {
 async function read(file, media, scheme) {
   const page = await openSettled(browser, file);
   await page.emulateMedia({ media, ...(scheme ? { colorScheme: scheme } : {}) });
-  // The player's scheme switch: its own attribute, so the toggle and the system setting both resolve to `scheme`.
-  if (scheme) await page.evaluate((s) => document.documentElement.setAttribute('data-lp-scheme', s), scheme);
+  // Reach the scheme the way a viewer does: the system setting above, then the player's own toggle if the
+  // deck still shows the other one. The click runs the player's applyScheme (attribute, inline color-scheme,
+  // deck mode), so the gate reads a state a viewer can see.
+  if (scheme) {
+    const now = await page.evaluate(() => document.documentElement.getAttribute('data-lp-scheme'));
+    if (now !== scheme) await page.evaluate(() => document.getElementById('lp-mode').click());
+    const got = await page.evaluate(() => [document.documentElement.getAttribute('data-lp-scheme'), getComputedStyle(document.documentElement).colorScheme]);
+    if (got[0] !== scheme || got[1] !== scheme) throw new Error(`player did not reach ${scheme}: ${got.join(' / ')}`);
+  }
   await page.addStyleTag({ content: '*,*::before,*::after{animation:none!important;transition:none!important}' });
   // Images resolve against a tree root: lib/samples against each tree's own, a deck's media against the
   // deck's folder in this tree, from either export. So strip both roots on both sides, the base first
@@ -186,6 +196,6 @@ try {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 
-console.log(`\ncss-gate: base ${baseSha.slice(0, 9)} vs this tree · ${jobs.length} checks · ${diffs.length} differ · ${failed} failed${ALLOW.length ? ` · not compared: ${ALLOW.join(', ')}` : ''}`);
+console.log(`\ncss-gate: base ${baseSha.slice(0, 9)} vs this tree · ${jobs.length} checks · ${diffs.length} differ · ${failed} failed${ALLOW.length ? ` · not compared: ${ALLOW.join(', ')}` : ''}${PLAYER ? ' · player slots --lp-ld-* not compared' : ''}`);
 for (const d of diffs) console.log(`\n${d.label}\n  ${d.bad.join('\n  ')}`);
 process.exit(diffs.length || failed ? 1 : 0);
