@@ -432,7 +432,12 @@ each deck with both trees' CLI, and compares every element's computed style (cus
 `--pixels`. Proof: on a no-op (`--base HEAD --pixels`, focus, data-viz-gallery and the gallery, screen and print) it
 reads 0 of 6 differ; with `section h1{letter-spacing:.01em}` appended to the sheet it flags both `h1` elements of focus
 and the screenshot. Not yet covered, added by the first slice that needs it: `::highlight`, `::selection`,
-`:hover`/`:focus-visible`, `@keyframes` text, and the packed, flat and Marp host modes. Slide shapes: `--shapes`. A full run over
+`:hover`/`:focus-visible`, `@keyframes` text, and the packed, flat and Marp host modes. Slide shapes: `--shapes`.
+The HTML player: `--player` (2026-12-08) exports `PLAYER_DECKS` (the data-viz gallery, kanban-chart-redesign,
+chart-finish-split, marks, diverging-marks, the jargon gallery and the gallery) as the player and compares them in
+light and dark, its scheme set the way the toggle sets it. The player's dark pass rewrites every `light-dark()` pair
+into numbered `--lp-ld-*` slots and scoped copies, so a change can move dark paint that the static export never shows;
+the slots themselves are left out of the comparison, because dropping a rule renumbers them. A full run over
 the three decks above took 7½ minutes at 2 jobs, most of it the 120-slide gallery.
 
 `tools/style-loader-gate.mjs` and `tools/style-needs-audit.mjs` compare two sheets from one build on one HTML, cover the

@@ -184,13 +184,16 @@ export async function fingerprints(page) {
 // pageElementDetail returns the readable string for one element, to name what differs.
 export function pageFingerprintFull(fileName) {
   // `fileName` is the strip list (a name or names), or `{ strip, skip }`: `skip` names custom properties a change is
-  // allowed to add, left out of the comparison (css-gate `--allow-props`, css-architecture §5).
+  // allowed to add, left out of the comparison (css-gate `--allow-props`, css-architecture §5). A name ending in `*`
+  // skips every property with that prefix (the player's numbered `--lp-ld-*` slots).
   const opts = fileName && !Array.isArray(fileName) && typeof fileName === 'object' ? fileName : { strip: fileName, skip: [] };
   const strip = [].concat(opts.strip);
-  const skip = new Set(opts.skip || []);
+  const skip = new Set((opts.skip || []).filter((n) => !n.endsWith('*')));
+  const prefixes = (opts.skip || []).filter((n) => n.endsWith('*')).map((n) => n.slice(0, -1));
+  const skipped = (n) => skip.has(n) || prefixes.some((p) => n.startsWith(p));
   const ser = (cs) => {
     const a = [];
-    for (let i = 0; i < cs.length; i++) if (!skip.has(cs[i])) a.push(`${cs[i]}:${cs.getPropertyValue(cs[i])}`);
+    for (let i = 0; i < cs.length; i++) if (!skipped(cs[i])) a.push(`${cs[i]}:${cs.getPropertyValue(cs[i])}`);
     return strip.reduce((t, f) => t.split(f).join('FILE'), a.sort().join(';'));
   };
   const h = (s) => {
@@ -206,13 +209,15 @@ export function pageFingerprintFull(fileName) {
 export function pageElementDetail([index, fileName]) {
   const opts = fileName && !Array.isArray(fileName) && typeof fileName === 'object' ? fileName : { strip: fileName, skip: [] };
   const strip = [].concat(opts.strip);
-  const skip = new Set(opts.skip || []);
+  const skip = new Set((opts.skip || []).filter((n) => !n.endsWith('*')));
+  const prefixes = (opts.skip || []).filter((n) => n.endsWith('*')).map((n) => n.slice(0, -1));
+  const skipped = (n) => skip.has(n) || prefixes.some((p) => n.startsWith(p));
   const el = [...document.querySelectorAll('section, section *')][index];
   if (!el) return null;
   const out = {};
   for (const p of ['', '::before', '::after', '::marker']) {
     const cs = getComputedStyle(el, p || null);
-    for (let i = 0; i < cs.length; i++) if (!skip.has(cs[i])) out[`${p}${cs[i]}`] = strip.reduce((t, f) => t.split(f).join('FILE'), cs.getPropertyValue(cs[i]));
+    for (let i = 0; i < cs.length; i++) if (!skipped(cs[i])) out[`${p}${cs[i]}`] = strip.reduce((t, f) => t.split(f).join('FILE'), cs.getPropertyValue(cs[i]));
   }
   const path = [];
   for (let n = el; n && n !== document.body; n = n.parentElement) path.unshift(n.tagName.toLowerCase() + (n.className && typeof n.className === 'string' ? `.${n.className.trim().split(/\s+/).slice(0, 2).join('.')}` : ''));
