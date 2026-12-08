@@ -158,8 +158,9 @@ test('a photo picked before the model module loads is judged by the model, not b
 	await expect.poll(() => requested, { message: 'the model chunk was never requested, so nothing was held' }).toBeGreaterThan(0);
 	await pickPhoto(page);
 	release();
-	await expect(page.getByText(/can't read photos/)).toBeVisible({ timeout: 20_000 });
-	await expect(page.getByText(/need a cloud model/)).toHaveCount(0);
+	// Toasts are recorded, not drawn, in tests (#3952): read the notice log, not the page.
+	await expectNotice(page, /can't read photos/, { timeout: 20_000 });
+	expect(await noNotice(page, /need a cloud model/)).toBe(true);
 	expect(bodies).toHaveLength(0);
 });
 
