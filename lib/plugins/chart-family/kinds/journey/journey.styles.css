@@ -209,13 +209,19 @@ section.journey .journey-actor-dot {
   width: max(1.45cqi, 1.45em);
   height: max(1.45cqi, 1.45em);
   border-radius: 50%;
-  background: var(--actor-color);
-  /* The initial is words on the actor's categorical mark, so it takes the categorical on-mark ink the
-   * contract promises on every --cat-N-edge (4.5:1). It was --on-accent, promised only on --accent.
-   * A chart finish is always on, and every finish (pigment, etch, tone) sets this initial's ink with
-   * !important behind a relative-color @supports guard. Where the guard fails (WebKit 17.x, Chrome before
-   * relative color) this line paints the initial, so the seam gate keeps scoring it. */
+  /* THE PLACING RULE (css-architecture §4.1): the disc's body, ring and initial each read the chart finish's slot
+   * values, with the disc's own paint as the fallback. A finish sets the slots only behind its relative-color
+   * @supports guard (the initial's ink needs relative color), so where the guard fails (WebKit 17.x, Chrome before
+   * relative color) no slot is set and the disc keeps its shipped body and initial, which the seam gate scores. The
+   * plain line before each light-dark() is for an engine without light-dark(), which drops the second line.
+   * The initial is words on the actor's categorical mark, so its own ink is the categorical on-mark ink the contract
+   * promises on every --cat-N-edge (4.5:1). `--actor-fill` names the inline `--actor-color` by its role. */
+  --actor-fill: var(--actor-color);
+  background: var(--actor-fill);
+  background: light-dark(var(--finish-text-light-fill, var(--actor-fill)), var(--finish-text-dark-fill, var(--actor-fill)));
+  box-shadow: var(--finish-text-ring, none);
   color: var(--on-cat-edge);
+  color: light-dark(var(--finish-text-light-ink, var(--on-cat-edge)), var(--finish-text-dark-ink, var(--on-cat-edge)));
   /* seam: ground cat-{n}-edge (--actor-color is set inline by journey.transform.js from JOURNEY_ACTOR_PALETTE, always a --cat-N-edge) */
   font-size: 0.85cqi; /* cqi-ok: actor initials fit inside a fixed 1.45cqi disc */
   font-weight: 700;
