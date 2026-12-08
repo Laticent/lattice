@@ -31,6 +31,22 @@ test('@crosswidth @webkit-phone @gecko a tap past a code box writes after the bo
 	await expect(page.locator('#studio-pane-editor .cs-code-out-caret')).toHaveCount(0);
 });
 
+// A WORD AFTER A BOX GETS ITS SPACE. An iPhone's keyboard read the box's last word as the one being typed and joined them
+// ("AUDIENCEfor", owner, 2026-12-08); a letter or digit typed first outside a box that touches it gets a space, punctuation none.
+for (const [typed, line] of [
+	['for the board', '`Category · Date` for the board'],
+	[', then', '`Category · Date`, then'],
+] as const)
+	test(`@crosswidth @webkit-phone @gecko typing "${typed}" after the box writes ${line}`, async ({ page }) => {
+		await openDeckInCompose(page, DECK);
+		const b = await box(page).boundingBox();
+		if (!b) throw new Error('no code box');
+		await pressAt(page, b.x + b.width + 24, b.y + b.height / 2);
+		await expect(page.locator('#studio-pane-editor .cs-code-out-caret')).toBeVisible();
+		await page.keyboard.type(typed);
+		await expect.poll(() => savedDeck(page)).toBe(DECK.replace('`Category · Date`', line));
+	});
+
 test('@crosswidth @webkit-phone @gecko a tap past the box near the top of its line still lands outside', async ({ page }) => {
 	await openDeckInCompose(page, DECK);
 	const b = await box(page).boundingBox();

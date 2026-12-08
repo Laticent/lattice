@@ -14,7 +14,7 @@
 // the first letter typed takes it and becomes ordinary text. Nothing here writes the document.
 
 import type { Mark, ResolvedPos } from 'prosemirror-model';
-import { type Command, type EditorState, Plugin, TextSelection } from 'prosemirror-state';
+import { type Command, type EditorState, Plugin, PluginKey, TextSelection } from 'prosemirror-state';
 import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
 
 /** The caret's position when it sits at the END of a code span (code before it, none after), else null. */
@@ -91,8 +91,26 @@ function clickPastBox(view: EditorView, event: MouseEvent): boolean {
 	const rects = box?.getClientRects();
 	const last = rects?.length ? rects[rects.length - 1] : null;
 	if (!last || event.clientX <= last.right) return false;
-	view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, pos)).setStoredMarks(outsideMarks(view.state, $pos)));
+	// The caret is the browser's to place; this only marks it as outside. Writing a selection here, right after a tap, made an
+	// iPhone treat the tap as one on the caret and open its Paste / Select menu (owner, iPhone, 2026-12-08). Where the editor
+	// already holds the caret there (a mouse click), mark it now; otherwise (an iPhone, whose caret lands after the click) wait
+	// for the caret to arrive at `pos` and mark it then (`appendTransaction` below).
+	const sel = view.state.selection;
+	if (sel.empty && sel.from === pos) view.dispatch(view.state.tr.setStoredMarks(outsideMarks(view.state, $pos)));
+	else view.dispatch(view.state.tr.setMeta(edgeKey, { pos, until: Date.now() + PENDING_MS }));
 	return true;
+}
+
+/** How long a tap past a box waits for the browser to put the caret there. */
+const PENDING_MS = 800;
+
+type Pending = { pos: number; until: number } | null;
+const edgeKey = new PluginKey<Pending>('code-edge');
+
+/** The first letter or digit typed outside a box that touches its next word gets a space before it; punctuation does not. */
+function spaced(state: EditorState, pos: number, text: string): string {
+	const before = pos > 0 ? state.doc.textBetween(pos - 1, pos, '\n', '\ufffc') : '';
+	return /^[\p{L}\p{N}]/u.test(text) && before !== '' && !/\s/.test(before) ? ` ${text}` : text;
 }
 
 /** The caret drawn after the box while it is outside: the native one would sit inside the box. */
@@ -103,8 +121,26 @@ function caretMark(): HTMLElement {
 	return el;
 }
 
-export function codeEdgePlugin(): Plugin {
-	return new Plugin({
+export function codeEdgePlugin(): Plugin<Pending> {
+	return new Plugin<Pending>({
+		key: edgeKey,
+		state: {
+			init: () => null,
+			apply(tr, pending) {
+				const meta = tr.getMeta(edgeKey) as Pending | undefined;
+				if (meta !== undefined) return meta;
+				if (!pending) return null;
+				return tr.docChanged || Date.now() > pending.until ? null : { pos: tr.mapping.map(pending.pos), until: pending.until };
+			},
+		},
+		// The caret a tap placed has arrived at the box's end: mark it as outside.
+		appendTransaction(trs, _old, state) {
+			const pending = edgeKey.getState(state);
+			if (!pending || !trs.some((t) => t.selectionSet)) return null;
+			const sel = state.selection;
+			if (!sel.empty || sel.from !== pending.pos || codeEnd(state) === null || outsideCode(state)) return null;
+			return state.tr.setStoredMarks(outsideMarks(state, sel.$from)).setMeta(edgeKey, null);
+		},
 		props: {
 			handleDOMEvents: {
 				click(view, event) {
@@ -113,11 +149,12 @@ export function codeEdgePlugin(): Plugin {
 				},
 			},
 			// The first letter typed outside: the browser puts it in the <code> element (the native caret is there), and writes a
-			// lone space there as a no-break space. Written here instead, with the stored marks, as the plain text it is.
+			// lone space there as a no-break space. Written here instead, with the stored marks, as the plain text it is, with a
+			// space before a word: an iPhone's keyboard read the box's last word as the one being typed, and joined them (owner).
 			// Only a plain insertion at the caret: an autocorrect that replaces the box's last word keeps its own marks.
 			handleTextInput(view, from, to, text) {
 				if (!outsideCode(view.state) || from !== to || from !== view.state.selection.from) return false;
-				view.dispatch(view.state.tr.insertText(text.replace(/\u00a0/g, ' '), from, to));
+				view.dispatch(view.state.tr.insertText(spaced(view.state, from, text.replace(/\u00a0/g, ' ')), from, to));
 				return true;
 			},
 			attributes: (state): Record<string, string> => (outsideCode(state) ? { class: 'cs-caret-out' } : {}),
