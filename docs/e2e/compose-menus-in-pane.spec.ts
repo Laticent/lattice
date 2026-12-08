@@ -30,18 +30,24 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko the code-language picker o
 	expect(gap.right).toBeGreaterThanOrEqual(0);
 });
 
-// ONE RING ON A PICKED PICTURE. The picture draws its own rounded ring when selected; the generic selected-node outline drew a
-// second, square one around its wrapper, with a strip under the picture (Compose sweep, 2026-12-07).
-test('@crosswidth @webkit-phone @gecko a selected picture shows one ring, its own', async ({ page }) => {
-	await openDeckInCompose(page, ['## Photo', '', '![Tall portrait](sample:photo-tall.svg)', '', 'After.'].join('\n'));
-	const btn = page.locator('#studio-pane-editor .cs-img-btn').first();
-	// Selected the way an author selects it from the keyboard: from the start of the next line, left twice (a tap opens its panel).
-	await page.locator('#studio-pane-editor .ProseMirror p', { hasText: 'After.' }).click();
-	await page.keyboard.press('Home');
-	await page.keyboard.press('ArrowLeft');
-	await page.keyboard.press('ArrowLeft');
-	const node = page.locator('#studio-pane-editor .ProseMirror-selectednode').filter({ has: page.locator('.cs-img-btn') });
-	await expect(node).toHaveCount(1);
-	await expect.poll(() => node.evaluate((n) => getComputedStyle(n).outlineStyle)).toBe('none');
-	await expect.poll(() => btn.evaluate((b) => getComputedStyle(b).outlineStyle)).toBe('solid');
-});
+// ONE RING ON A PICKED BLOCK. A picture, a `$$` block and a block of HTML each draw their own rounded ring when selected; the
+// generic selected-node outline drew a second, square one around the wrapper (Compose sweep, 2026-12-07).
+const BLOCKS = [
+	{ name: 'picture', md: ['![Tall portrait](sample:photo-tall.svg)'], btn: '.cs-img-btn', lefts: 2 },
+	{ name: '$$ block', md: ['$$', '\\frac{a_1}{b_1}', '$$'], btn: '.cs-raw-btn', lefts: 1 },
+	{ name: 'HTML block', md: ['<div class="note">', '  <b>Keep</b> this', '</div>'], btn: '.cs-raw-btn', lefts: 1 },
+];
+for (const b of BLOCKS)
+	test(`@crosswidth @webkit-phone @gecko a selected ${b.name} shows one ring, its own`, async ({ page }) => {
+		await openDeckInCompose(page, ['## Block', '', ...b.md, '', 'After.'].join('\n'));
+		const btn = page.locator(`#studio-pane-editor ${b.btn}`).first();
+		// Selected the way an author selects it from the keyboard: from the start of the next line, left (a tap opens its panel). A
+		// block takes one step; a picture sits in its own paragraph, so it takes two.
+		await page.locator('#studio-pane-editor .ProseMirror p', { hasText: 'After.' }).click();
+		await page.keyboard.press('Home');
+		for (let i = 0; i < b.lefts; i++) await page.keyboard.press('ArrowLeft');
+		const node = page.locator('#studio-pane-editor .ProseMirror-selectednode').filter({ has: page.locator(b.btn) });
+		await expect(node).toHaveCount(1);
+		await expect.poll(() => node.evaluate((n) => getComputedStyle(n).outlineStyle)).toBe('none');
+		await expect.poll(() => btn.evaluate((e) => getComputedStyle(e).outlineStyle)).toBe('solid');
+	});
