@@ -136,7 +136,27 @@ What the numbers say:
   crossed its cap). Each call now reserves its ceiling before it starts, and a test fails the old
   check. `--rescore <run dir>` scores saved replies again, so a scorer fix needs no paid rerun.
 
-Spend: USD 1.31 at OpenRouter's figures (Haiku 0.03, Sonnet 1.28). The tool also booked USD 0.34 for five
+**Round two: tightening the skills for Haiku (2026-12-08).** The owner asked to close Haiku's gaps and
+re-measure. Old and new skill text ran side by side on Haiku, 5 runs per task:
+
+| Task | Old text | Rules added | Exact snippets |
+|---|---|---|---|
+| type-scale | 88% | 88% | 95% |
+| pricing-css | 93% | 93% | 98% |
+| dark-mode | 93% | 93% | — |
+| break-it | 97% | 93% | — |
+
+Rules phrased as prose moved nothing on Haiku: "apply the measure", "center with the layout, not
+margin", "the toggle declares nothing else", "test past the stated limit". Exact code did. Haiku applied
+the measure in 3 of 5 runs, up from 0, once `web-type`'s example read `p, li, .prose { max-inline-size:
+var(--measure); }`. It used `margin` in 1 of 5, down from 3, once `web-layout` gave the padding that
+centers a section: `padding-inline: max(var(--sp-md), (100% - 72rem) / 2)`. Both misses also come from
+the task: its prompt names only `body` and headings, and centering with `margin-inline: auto` is the
+web's default habit. The prose rules stay because they are true and short; five runs cannot show a
+small effect either way. Sonnet scored 100% with the new text on both tasks (one pair each, where the
+cap's worst-case reservation stopped it). Round two cost USD 0.17.
+
+Spend: USD 1.31 at OpenRouter's figures (Haiku 0.03, Sonnet 1.28), plus 0.17 for round two: USD 1.48 in all. The tool also booked USD 0.34 for five
 calls OpenRouter rejected before running them (the `none` attempt), at their worst case, so its cap held.
 Limits: three runs per cell tell a 70-point lift from noise, not a 5-point one; route measures the
 descriptions in a plain list, not Claude Code's own skill loader.
