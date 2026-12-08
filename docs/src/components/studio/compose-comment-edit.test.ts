@@ -128,11 +128,28 @@ describe('the note panel', () => {
 		expect([f.selectionStart, f.selectionEnd]).toEqual([f.value.length, f.value.length]);
 	});
 
-	it('has no Edit button: the field is the editor, and the panel ends in Save, Cancel and Delete note', () => {
+	it('has no Edit button: the field is the editor, and the panel ends in Save, Cancel and a Delete that names what it deletes', () => {
+		// Owner, 2026-12-07: a lone Remove was unfamiliar; Save and Cancel are the editor's verbs, Delete the one destructive control.
+		// Owner, 2026-12-08: it names the aside it deletes (Delete Say, Delete Note, Delete Alt, Delete Handout), or just Delete.
+		const buttons = () => [...document.querySelectorAll('.cs-comment-panel button')].map((b) => b.textContent);
 		mount();
 		pills()[1].click();
-		// Owner, 2026-12-07: a lone Remove was unfamiliar; Save and Cancel are the editor's verbs, Delete note the one destructive control.
-		expect([...document.querySelectorAll('.cs-comment-panel button')].map((b) => b.textContent)).toEqual(['Save', 'Cancel', 'Delete note']);
+		expect(buttons()).toEqual(['Save', 'Cancel', 'Delete']); // the author's plain comment
+		view?.destroy();
+		document.body.replaceChildren();
+		mount();
+		pills()[0].click();
+		expect(buttons()).toEqual(['Save', 'Cancel', 'Delete Say']);
+	});
+
+	it('names each aside on its Delete button', () => {
+		for (const [name, label] of [['note', 'Delete Note'], ['alt', 'Delete Alt'], ['handout', 'Delete Handout']]) {
+			view?.destroy();
+			document.body.replaceChildren();
+			mount(DECK.replace('@say{', `@${name}{`));
+			pills()[0].click();
+			expect(document.querySelector('.cs-comment-remove')?.textContent).toBe(label);
+		}
 	});
 
 	it('writes only the note, and keeps the frame of a say', () => {
@@ -213,11 +230,11 @@ describe('the note panel', () => {
 		expect(saved()).toBe(DECK);
 	});
 
-	it('an empty note points at Delete note', () => {
+	it('an emptied aside points at its own Delete button', () => {
 		mount();
-		pills()[1].click();
+		pills()[0].click();
 		type('  ');
-		expect(why().textContent).toMatch(/Delete note/);
+		expect(why().textContent).toBe('An aside cannot be empty. Use Delete Say to delete it.');
 		expect(saved()).toBe(DECK);
 	});
 
