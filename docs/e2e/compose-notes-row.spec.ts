@@ -71,3 +71,16 @@ test('@crosswidth @webkit-phone @gecko @webkit-tablet Cancel on a note the row j
 	await expect(slide(page, 1).locator('.cs-comment')).toHaveCount(0);
 	await expect.poll(() => savedDeck(page)).toBe(DECK);
 });
+
+// NO ZOOM ON A PHONE. iOS Safari zooms the whole page when a focused text field computes under 16px, and the note field was 11.5px:
+// a tap on + SAY (or any aside pill) zoomed the iPhone (owner, 2026-12-08). The landing sheet's coarse-pointer net raises every
+// field to 16px, but `.cs-host .cs-comment-body` out-specified it. Each kind's field, focused, reads at least 16px.
+for (const [name, kind] of [['Add a say note', 'say'], ['Add a handout note', 'handout'], ['Add an alt note', 'alt'], ['Add a speaker note', 'note']] as const)
+	test(`@webkit-phone the ${kind} note's field is at least 16px on a phone, so iOS does not zoom`, async ({ page }) => {
+		await openDeckInCompose(page, '## One\n\nBody one.\n');
+		await slide(page, 0).getByRole('button', { name }).click();
+		const field = page.locator('.cs-host .cs-comment-field');
+		await expect(field).toBeFocused();
+		const px = await field.evaluate((f) => Number.parseFloat(getComputedStyle(f).fontSize));
+		expect(px, 'the focused note field computes at least 16px').toBeGreaterThanOrEqual(16);
+	});

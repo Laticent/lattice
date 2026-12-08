@@ -4449,6 +4449,10 @@ function ComposeStyles() {
 				.cs-codec-trigger{height:28px;padding:0 9px;font-size:11px}
 				.cs-codec-trigger svg{width:15px;height:15px}
 			}
+			/* NO ZOOM WHEN A NOTE OPENS. iOS Safari zooms the page when a focused field computes under 16px; the landing sheet's
+			   coarse-pointer net (landing.css) raises every field to 16px, but the note's own size above out-specified it. The field
+			   you type in takes the net's value back; the note's read-only text keeps its size (owner, iPhone, 2026-12-08). */
+			@media (pointer:coarse){.cs-host .cs-comment-field{font-size:max(16px,1em)}}
 			/* floating selection bar — inline marks over a text selection (portaled to body).
 			   DESKTOP ONLY: on touch the OS selection menu owns formatting (see canFloatBar). */
 			.cs-selbar{position:fixed;z-index:60;display:flex;gap:2px;padding:3px;border-radius:9px;background:var(--bg-alt,#fff);border:1px solid var(--border,rgba(0,0,0,.1));box-shadow:0 6px 20px -6px rgba(0,0,0,.28),0 1px 2px rgba(0,0,0,.14);animation:cs-sb-in .1s ease-out}
