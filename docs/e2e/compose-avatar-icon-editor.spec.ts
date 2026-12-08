@@ -157,6 +157,27 @@ test.describe('compose avatar and icon editors', () => {
 			expect(after.bg, 'the preview is the panel\'s own color').toBe(after.frameBg);
 		});
 
+	// THE FIRST ROW CLEARS THE HEADER. The phone sheet's body has no top padding (a pinned preview needs the scroll edge), so the
+	// panel inside takes that room; without it the first label touched the sheet's header line (owner sweep, 2026-12-08).
+	test('@webkit-phone @mobile on a phone, each panel\'s first row sits clear of the sheet header', async ({ page }) => {
+		await openDeckInCompose(page, DECK);
+		for (const open of [avatarButton, iconButton, (p: Page) => p.getByRole('button', { name: 'Edit pill LIVE' })]) {
+			await open(page).click();
+			const sheet = page.locator('[data-slot="sheet-content"]');
+			await expect(sheet).toBeVisible();
+			const gap = () =>
+				sheet.evaluate((s) => {
+					const head = s.querySelector('[data-slot="sheet-header"], header') ?? s.firstElementChild;
+					const body = [...s.querySelectorAll('*')].find((e) => getComputedStyle(e).overflowY === 'auto') as HTMLElement;
+					const first = body.firstElementChild?.firstElementChild as HTMLElement;
+					return first.getBoundingClientRect().top - (head as HTMLElement).getBoundingClientRect().bottom;
+				});
+			await expect.poll(gap, 'the first row sits at least 12px below the header').toBeGreaterThanOrEqual(12);
+			await sheet.getByRole('button', { name: 'Done' }).click();
+			await expect(sheet).toBeHidden();
+		}
+	});
+
 	test('an icon: its options write one word each, and Change icon picks from the grid', async ({ page }) => {
 		await openDeckInCompose(page, DECK);
 		await iconButton(page).click();
