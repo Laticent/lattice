@@ -62,10 +62,10 @@ test('figure: the wrapper the CLI writes, and the root finished as the worker fi
 test('every path takes these pieces from the one module', () => {
   const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
   const hydrate = read('lib/plugins/mermaid/mermaid.hydrate.js');
-  assert.match(hydrate, /stampNaturalSize\(labelDiagramSvg\(spacePieLegend\(finishSankeySvg\(result\.svg\)\), source\)\)/);
+  assert.match(hydrate, /stampNaturalSize\(labelDiagramSvg\(finishGanttAxis\(spacePieLegend\(finishSankeySvg\(result\.svg\)\)\), source\)\)/);
   assert.match(hydrate, /width:\$\{DIAGRAM_STAGE_WIDTH\}px/);
   const bake = read('lib/plugins/mermaid/mermaid.bake.js');
-  assert.match(bake, /svg = spacePieLegend\(finishSankeySvg\(svg\)\);/);
+  assert.match(bake, /svg = finishGanttAxis\(spacePieLegend\(finishSankeySvg\(svg\)\)\);/);
   assert.match(bake, /svg = stampNaturalSize\(labelDiagramSvg\(svg, definition\)\);/);
   assert.match(bake, /bakedFigureOpenTag\(\{ name: ctx\.name/);
   assert.doesNotMatch(bake, /const MERMAID_KINDS/, 'the kind table lives in baked-figure.js only');

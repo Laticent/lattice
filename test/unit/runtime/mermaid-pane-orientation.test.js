@@ -17,7 +17,6 @@ const { JSDOM } = require('jsdom');
 const engine = require('../../../lib/engine');
 const doors = require('../../../lib/engine/doors.js');
 const { reorientMermaidForPortrait } = require('../../../lib/plugins/mermaid/shared/reorient');
-const { monthlyGanttTicks } = require('../../../lib/plugins/mermaid/shared/gantt-ticks');
 
 const REPO = path.join(__dirname, '..', '..', '..');
 const FLOW = '```mermaid\nflowchart LR\n  A[Intake] --> B[Triage] --> C[Build]\n```';
@@ -79,7 +78,7 @@ describe('runtime fenceJob — the browser reads the pane', () => {
   const RUNTIME_SRC = fs.readFileSync(path.join(REPO, 'lib', 'plugins', 'mermaid', 'mermaid.hydrate.js'), 'utf8');
   const start = RUNTIME_SRC.indexOf('  function fenceJob(preEl) {');
   const end = RUNTIME_SRC.indexOf('\n  }\n', start) + 4;
-  const fenceJob = new Function('reorientMermaidForPortrait', 'monthlyGanttTicks', `${RUNTIME_SRC.slice(start, end)}\nreturn fenceJob;`)(reorientMermaidForPortrait, monthlyGanttTicks);
+  const fenceJob = new Function('reorientMermaidForPortrait', `${RUNTIME_SRC.slice(start, end)}\nreturn fenceJob;`)(reorientMermaidForPortrait);
 
   const job = (html) => {
     const doc = new JSDOM(`<!doctype html><body>${html}</body>`).window.document;

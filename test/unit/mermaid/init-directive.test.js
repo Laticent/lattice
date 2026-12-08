@@ -321,8 +321,8 @@ describe('mermaid init-directive: render-path wiring', () => {
       'and the palette is read from the SECTION handed in, not from document.querySelector');
     assert.doesNotMatch(src, /withEngineInit/,
       'the runtime does not inject the palette into diagram sources');
-    assert.match(src, /const source = monthlyGanttTicks\(reorientMermaidForPortrait\(/,
-      'the fence source reaches mermaid.render as authored (plus reorientation and a month-level gantt\'s monthly ticks)');
+    assert.match(src, /const source = reorientMermaidForPortrait\(/,
+      'the fence source reaches mermaid.render as authored (plus reorientation)');
   });
 
   test('the runtime pins Mermaid to strict — a click directive was live XSS', () => {
