@@ -20,8 +20,12 @@ test('@crosswidth @webkit-phone @gecko a tap past a code box writes after the bo
 	await openDeckInCompose(page, DECK);
 	const b = await box(page).boundingBox();
 	if (!b) throw new Error('no code box');
+	const line = box(page).locator('xpath=..');
+	const before = await line.evaluate((e) => e.getBoundingClientRect().height);
 	await pressAt(page, b.x + b.width + 24, b.y + b.height / 2);
 	await expect(page.locator('#studio-pane-editor .cs-code-out-caret'), 'the caret is drawn after the box').toBeVisible();
+	// The drawn caret must not grow the line: a block ending in a widget gets ProseMirror's trailing break, a second line.
+	expect(await line.evaluate((e) => e.getBoundingClientRect().height), 'the line keeps its height').toBeLessThanOrEqual(before + 1);
 	await page.keyboard.type(' for the board');
 	await expect.poll(() => savedDeck(page)).toBe(DECK.replace('`Category · Date`', '`Category · Date` for the board'));
 	await expect(page.locator('#studio-pane-editor .cs-code-out-caret')).toHaveCount(0);

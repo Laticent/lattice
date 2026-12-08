@@ -4198,6 +4198,8 @@ function ComposeStyles() {
 			.cs-host .ProseMirror{white-space:pre-wrap;word-wrap:break-word}
 			.cs-host .ProseMirror.cs-caret-out{caret-color:transparent}
 			.cs-code-out-caret{display:inline-block;width:0;height:1.1em;vertical-align:text-bottom;border-left:2px solid var(--text-heading,currentColor);animation:cs-caret-blink 1.1s steps(1) infinite}
+			/* A block that ends in a widget gets ProseMirror's separator and trailing break, which add a line; the real caret is in the text here. */
+			.cs-code-out-caret ~ :is(.ProseMirror-separator,.ProseMirror-trailingBreak){display:none}
 			@keyframes cs-caret-blink{50%{border-color:transparent}}
 			@media (prefers-reduced-motion:reduce){.cs-code-out-caret{animation:none}}
 				/* GFM TABLES — the editable grid, previewing the rendered table: a label-voice header on an accent rail, hairline body rows, emphasized first column. Column alignment comes from each cell's inline text-align (the align attr). */
