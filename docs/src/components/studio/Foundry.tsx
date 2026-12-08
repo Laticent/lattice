@@ -508,7 +508,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 		// itself. The AI bar is disabled while hand-edited for that reason; this is the
 		// guard behind the disable, so a stale keystroke or a test cannot route past it.
 		if (handDirty) {
-			notify('This theme is hand-edited. Discard your CSS edits (Fields ▸ Discard) before generating a new palette.');
+			notify('Discard your CSS edits before you generate a palette.');
 			return;
 		}
 		// An OPEN but untouched CSS view is not a fork — the record was seeded from
@@ -531,7 +531,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 				if (out.description && !themeDesc.trim()) setThemeDesc(out.description);
 				notify(out.audit.ok ? 'Generated a full palette — every pair passes AA. Tweaking is optional.' : 'Generated a palette — a couple of pairs need review (flagged in the audit).');
 			} else if (out.status === 'offline') {
-				notify('No model connected — open Workspace to connect OpenRouter or load an on-device model.');
+				notify('Connect a model in Workspace to use this.');
 			} else if (out.status === 'blocked') {
 				notify(out.note);
 			} else {
@@ -615,7 +615,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 				setCompSimilar(out.similar);
 				notify(`That needs ${out.route === 'dsl' ? 'a first-party build' : `the ${out.route} path`} — ${out.reason}${out.suggestion ? ` (try: ${out.suggestion})` : ''}.`);
 			} else if (out.status === 'offline') {
-				notify('No model connected — open Workspace to connect OpenRouter or load an on-device model.');
+				notify('Connect a model in Workspace to use this.');
 			} else if (out.status === 'blocked') {
 				notify(out.note);
 			} else {
@@ -680,7 +680,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 		const manifest = { name: compName, ...compMeta, ...(compDesc.trim() ? { description: compDesc.trim() } : {}) };
 		const files = scaffoldFiles({ name: compName, css: compCss, skeleton: compSkeleton, manifest }) as Record<string, string>;
 		for (const [fname, text] of Object.entries(files)) downloadText(fname, text, fname.endsWith('.json') ? 'application/json' : fname.endsWith('.css') ? 'text/css' : 'text/markdown');
-		notify(`Exported ${compName} — manifest, styles & skeleton (drop into lib/components/).`);
+		notify(`Exported ${compName}.`);
 	}
 
 	// A NAME ALREADY TAKEN BY A DIFFERENT RECORD, for both tabs. The rule — including the

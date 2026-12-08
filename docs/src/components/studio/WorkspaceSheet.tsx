@@ -369,7 +369,7 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 	}, []);
 	const doInstall = async () => {
 		const outcome = await promptInstall();
-		if (outcome === 'accepted') { setInstall('installed'); notify('Installed — Lattice Studio is on your home screen / launcher.'); }
+		if (outcome === 'accepted') { setInstall('installed'); notify('Installed: Lattice Studio is on your home screen.'); }
 		else if (outcome === 'dismissed') { setInstall(installState()); notify('No problem — install any time from here.'); }
 	};
 	React.useEffect(() => {
@@ -460,7 +460,7 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 			downloadBlob('lattice-motion-scenes.zip', await packBundle([], [], [], valid));
 			// On iOS the Save toast says it; a "Downloaded" beside it would be a second toast claiming
 			// a save that waits on a tap (download.js). What could not be read still speaks.
-			if (unreadable) notify(`${iosNeedsShareSheet() ? 'Ready' : 'Downloaded'}: ${valid.length} scene(s). ${unreadable} could not be read — they stay in your library and in every backup.`, { tone: 'error' });
+			if (unreadable) notify(`${iosNeedsShareSheet() ? 'Ready' : 'Downloaded'}: ${valid.length} scene(s), ${unreadable} unreadable.`, { tone: 'error' });
 			else if (!iosNeedsShareSheet()) notify(`Downloaded ${valid.length} scene(s).`);
 		} catch (e) {
 			notify(`Scene export failed: ${(e as Error)?.message || 'unknown error'}`, { tone: 'error' });
@@ -524,7 +524,7 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 							<LanguageSelect
 								value={language}
 								ariaLabel="Workspace language"
-								onValueChange={(v) => { setLanguage(v); saveSettings({ language: v }); notify(`Workspace language: ${languageFor(v).label}. Every deck inherits it unless it sets its own.`); }}
+								onValueChange={(v) => { setLanguage(v); saveSettings({ language: v }); notify(`Workspace language: ${languageFor(v).label}.`); }}
 							/>
 							<p className="mt-3 flex items-center gap-1.5 text-[11px] text-muted-foreground"><SlidersHorizontal className="size-3" /> Both AI tiers — cloud and on-device — write in this language; component and theme names stay in English.</p>
 
@@ -872,12 +872,12 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 											// left alone; the two-tap control below is how those go.
 											if (next) {
 												startCrashSentinel();
-												notify('Recording. If a session ends unexpectedly, the report lands here — on this device.');
+												notify('Recording crash reports on this device.');
 											} else {
 												stopCrashSentinel();
 												setCrashCount(collectCrashReports(Date.now()).length);
 												setCrashStored(crashReportStats().count);
-												notify('Stopped recording. Reports already saved are still here until you clear them.');
+												notify('Stopped recording crash reports.');
 											}
 										}}
 										className="mt-0.5"
@@ -1011,7 +1011,7 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 								<div className="mt-2 rounded-xl border border-border bg-background px-3 py-2.5">
 									<label htmlFor="ws-narration-bitrate" className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Audio quality</label>
 									<p className="mb-2 mt-0.5 text-[11px] leading-relaxed text-muted-foreground">How much detail to keep in the audio of a deck you <strong>share</strong>. This is the single biggest lever on its size — a 300-sentence deck is about 22 MB at 64 kbps and 44 MB at 128. It applies when the file is built, so it never affects how narration sounds while you are reading here, and it only reaches the two voices that produce uncompressed audio (<strong>on-device</strong> and <strong>Gemini</strong>); every other voice arrives already compressed and is passed through untouched. Speech carries almost nothing above 8 kHz, so the higher settings mostly buy bytes rather than clarity.</p>
-									<Select value={String(narrationBitrateState)} onValueChange={(v) => { setNarrationBitrateState(Number(v)); setNarrationBitrate(Number(v)); notify(`Audio quality: ${v} kbps for shared decks. Reading here is unaffected.`); }}>
+									<Select value={String(narrationBitrateState)} onValueChange={(v) => { setNarrationBitrateState(Number(v)); setNarrationBitrate(Number(v)); notify(`Audio quality: ${v} kbps for shared decks.`); }}>
 										<SelectTrigger id="ws-narration-bitrate" className="w-full"><SelectValue /></SelectTrigger>
 										<SelectContent>
 											<SelectItem value="48">48 kbps — smallest file</SelectItem>
@@ -1258,7 +1258,7 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 							<button type="button" onClick={() => { setStoreInCloud(false); notify('Decks are stored on this device, in this browser.'); }} className={cn('my-2 flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left', !storeInCloud ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-border')}>
 								<span className="text-[13px] font-semibold text-[var(--text-heading)]">This device only</span><span className="ml-auto text-[11px] text-muted-foreground">local · how Studio stores today</span>
 							</button>
-							<button type="button" onClick={() => { setStoreInCloud(true); notify('Cloud sync is not enabled in this build — decks stay on this device.'); }} className={cn('my-2 flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left', storeInCloud ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-border')}>
+							<button type="button" onClick={() => { setStoreInCloud(true); notify('Cloud sync is off in this build, so decks stay here.'); }} className={cn('my-2 flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left', storeInCloud ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-border')}>
 								<span className="text-[13px] font-semibold text-[var(--text-heading)]">Cloud workspace</span><span className="ml-auto text-[11px] text-muted-foreground">synced — coming soon</span>
 							</button>
 						</div>

@@ -320,7 +320,7 @@ test('a sent clip lives in Library → Videos, survives a reload, and Regenerate
 	await expect.poll(() => bodies.length, { timeout: 30_000 }).toBe(2);
 	expect(videoPart(1), 'Regenerate dropped the clip').toMatch(/^data:video\/webm;base64,/);
 	expect(videoPart(1)).toBe(videoPart(0));
-	expect(await noNotice(page, /no longer in the Library/)).toBe(true);
+	expect(await noNotice(page, /left the Library/)).toBe(true);
 
 	// And it is a Library asset: on the Videos tab, with a length, and playable.
 	await page.getByRole('button', { name: CHROME.library }).click();

@@ -4392,3 +4392,66 @@ describe('listRepoTextFiles skips transient render sources', () => {
     }
   });
 });
+
+describe('check-ownership: checkNoticeCopy (a notice in one short sentence)', () => {
+  const { checkNoticeCopy, noticeCopyCensus, NOTICE_COPY_LIMIT } = require('../../../tools/check-ownership');
+  const mkTree = (files) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'notice-copy-'));
+    for (const [name, body] of Object.entries(files)) {
+      const full = path.join(dir, name);
+      fs.mkdirSync(path.dirname(full), { recursive: true });
+      fs.writeFileSync(full, body);
+    }
+    return dir;
+  };
+  const long = 'x'.repeat(NOTICE_COPY_LIMIT + 1);
+
+  test('the live tree says every notice in 60 characters or fewer', () => {
+    const errors = [];
+    checkNoticeCopy(errors);
+    assert.deepEqual(errors, []);
+  });
+
+  test('fails a literal notice over the limit, for each raiser, and names the file and line', () => {
+    const dir = mkTree({
+      'a.tsx': [`notify('${long}');`, `host.notifyAction("${long}", { label: 'Undo', onClick });`, `notifySticky(\`${long}\`, {});`].join('\n'),
+    });
+    const errors = [];
+    checkNoticeCopy(errors, dir);
+    assert.equal(errors.length, 3);
+    assert.match(errors[0], /a\.tsx:1 notify\(\) says 61 characters/);
+    assert.match(errors[1], /a\.tsx:2 notifyAction\(\)/);
+    assert.match(errors[2], /a\.tsx:3 notifySticky\(\)/);
+  });
+
+  test('passes a message at the limit, and counts a template by its fixed words, nested templates too', () => {
+    const fixed = 'y'.repeat(NOTICE_COPY_LIMIT - 4);
+    const rows = noticeCopyCensus([
+      `notify('${'z'.repeat(NOTICE_COPY_LIMIT)}');`,
+      'notify(`Attached ${n === 1 ? `“${names[0]}”` : `${n} files`} ok.`);',
+      `notify(\`\${a({ b: 1 })}${fixed}\`);`,
+    ].join('\n'));
+    assert.deepEqual(rows.map((r) => r.message), ['z'.repeat(NOTICE_COPY_LIMIT), 'Attached  ok.', fixed]);
+    const errors = [];
+    checkNoticeCopy(errors, mkTree({ 'b.ts': `notify('${'z'.repeat(NOTICE_COPY_LIMIT)}');` }));
+    assert.deepEqual(errors, []);
+  });
+
+  test('reads escapes as one character, and skips a message passed as a variable', () => {
+    const rows = noticeCopyCensus(["notify('It\\'s done.');", 'notify(out.note);', 'function notify(message) {}'].join('\n'));
+    assert.deepEqual(rows.map((r) => r.message), ["It's done."]);
+  });
+
+  test('leaves tests, specs, generated and dist files alone', () => {
+    const dir = mkTree({
+      'a.test.ts': `notify('${long}');`,
+      'b.spec.ts': `notify('${long}');`,
+      'c.generated.js': `notify('${long}');`,
+      'dist/d.js': `notify('${long}');`,
+      'test/e.ts': `notify('${long}');`,
+    });
+    const errors = [];
+    checkNoticeCopy(errors, dir);
+    assert.deepEqual(errors, []);
+  });
+});

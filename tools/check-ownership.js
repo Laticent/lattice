@@ -6841,6 +6841,85 @@ function checkE2ESleeps(errors, e2eDir = path.join(ROOT, 'docs', 'e2e'), sanctio
   }
 }
 
+// ── A notice says what happened, in one short sentence (the owner, 2026-12-07) ─────────────────
+//
+// The owner: "the toast also are very verbose which is an antipattern". A notice is one sentence of about
+// 60 characters saying what happened ("PDF ready.", "Chat compacted."). Costs, counts, file paths and how-to
+// belong in the panel the action came from, or behind a "Details" action. This gate fails a LITERAL message
+// passed to `notify`, `notifyAction` or `notifySticky` (docs/src/lib/notify.ts) whose fixed text runs past
+// NOTICE_COPY_LIMIT. A template's `${…}` parts are not counted: a name or a number is the reader's own
+// content, and the fixed words around it are what grows. A message built elsewhere and passed as a variable
+// (`notify(out.note)`) is out of reach, as is the `description` line under it.
+const NOTICE_COPY_LIMIT = 60;
+const NOTICE_CALL_RE = /\b(notify|notifyAction|notifySticky)\s*\(\s*/g;
+
+/** The fixed text of the string or template literal starting at `text[i]`, or null when none starts there. */
+function noticeLiteralAt(text, i) {
+  const q = text[i];
+  if (q !== '"' && q !== "'" && q !== '`') return null;
+  let out = '';
+  for (let j = i + 1; j < text.length; j++) {
+    const c = text[j];
+    if (c === '\\') { out += text[j + 1] ?? ''; j++; continue; }
+    if (c === q) return out;
+    if (q === '`' && c === '$' && text[j + 1] === '{') {
+      // Skip the interpolation, braces balanced: `${a ? 'x' : ''}` and `${f({ k })}` both close at their own brace.
+      let depth = 0;
+      for (j += 1; j < text.length; j++) {
+        if (text[j] === '{') depth++;
+        else if (text[j] === '}' && --depth === 0) break;
+      }
+      continue;
+    }
+    if (q !== '`' && c === '\n') return null;
+    out += c;
+  }
+  return null;
+}
+
+/** Every literal notice message in one source text: `{ line, fn, message }`, message being its fixed text. PURE. */
+function noticeCopyCensus(text) {
+  const rows = [];
+  NOTICE_CALL_RE.lastIndex = 0;
+  let m;
+  while ((m = NOTICE_CALL_RE.exec(text)) !== null) {
+    const at = m.index + m[0].length;
+    const message = noticeLiteralAt(text, at);
+    if (message == null) continue;
+    rows.push({ line: text.slice(0, m.index).split('\n').length, fn: m[1], message });
+  }
+  return rows;
+}
+
+function listNoticeSources(dir, out = []) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) {
+      if (e.name === 'node_modules' || e.name === 'dist' || e.name === 'test') continue;
+      listNoticeSources(p, out);
+    } else if (/\.(tsx?|jsx?|mjs)$/.test(e.name) && !/\.(test|spec)\.|\.generated\.|\.d\.ts$/.test(e.name)) {
+      out.push(p);
+    }
+  }
+  return out;
+}
+
+function checkNoticeCopy(errors, srcDir = path.join(ROOT, 'docs', 'src'), limit = NOTICE_COPY_LIMIT) {
+  for (const file of listNoticeSources(srcDir)) {
+    const rel = relPosix(ROOT, file);
+    // readCssSource, like every gate read here (test/unit/cli/css-nesting.test.js); a TS file passes through as is.
+    for (const row of noticeCopyCensus(readCssSource(file))) {
+      if (row.message.length <= limit) continue;
+      errors.push(
+        `${rel}:${row.line} ${row.fn}() says ${row.message.length} characters, over the ${limit}-character notice ` +
+        `limit: "${row.message}". Say what happened in one sentence ("PDF ready.", "Chat compacted."), and move ` +
+        `costs, counts, paths and how-to to the panel the action came from or behind a "Details" action ` +
+        `(owner, 2026-12-07; NOTICE_COPY_LIMIT in tools/check-ownership.js).`,
+      );
+    }
+  }
+}
+
 // ── The preview's diagram SCOPE KEY invariant (#1332 step 3) ────────────────────
 //
 // `lib/plugins/mermaid/shared/diagram-scope.js` keys the preview's Mermaid palette on a section's CLASS
@@ -16679,6 +16758,7 @@ function run() {
   checkHexLiterals(errors);
   checkTypedGlyphs(errors);
   checkRouterBudget(errors);
+  checkNoticeCopy(errors);
   checkAdaptDeclarations(manifests, errors);
   checkSolverIntentDeclared(manifests, errors);
   checkRenderNature(manifests, errors);
@@ -16798,6 +16878,9 @@ function main(argv) {
 if (require.main === module) process.exit(main(process.argv.slice(2)));
 
 module.exports = {
+  checkNoticeCopy,
+  noticeCopyCensus,
+  NOTICE_COPY_LIMIT,
   writesMarkIdentity,
   readCssSource,
   keyShapedLiterals,

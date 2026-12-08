@@ -328,7 +328,7 @@ export function FinishStudio({
 			// lets this finish be saved again under the same name without letting a new
 			// name rename it. See `findNameClash`.
 			own(f.id);
-			notify(`Saved "${f.label}" to your library — pick it from the Finish menu in the Inspector.`);
+			notify(`Saved "${f.label}" to your library.`);
 			onSaved?.();
 		} catch (e) {
 			// The store REFUSES a save that would put two live records under one name, and
@@ -354,9 +354,9 @@ export function FinishStudio({
 				setRecipe(coerceRecipe(out.recipe));
 				if (out.name && !name.trim()) setName(safeFinishSlug(out.name));
 				setPrompt('');
-				notify('Generated a finish recipe — tune any layer, then Save or Export.');
+				notify('Generated a finish recipe.');
 			} else if (out.status === 'offline') {
-				notify('No model connected — open Workspace to connect OpenRouter or load an on-device model.');
+				notify('Connect a model in Workspace to use this.');
 			} else if (out.status === 'blocked') {
 				notify(out.note);
 			} else {

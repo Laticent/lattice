@@ -26,6 +26,12 @@
 // is NOT three arbitrary toasts: it is three different kinds, and the common case
 // is one.
 //
+// ── The copy ──────────────────────────────────────────────────────────────────
+//
+// One sentence of 60 characters or fewer that says what happened ("PDF ready."). Costs, counts, paths and how-to
+// belong in the panel the action came from, or behind a "Details" action (engineering/house-style.md, Studio
+// notice). `checkNoticeCopy` in tools/check-ownership.js fails a literal message over the limit.
+//
 // ── What deliberately does NOT come through here ─────────────────────────────
 //
 // This kernel owns messages that are EVENTS, broadcast to whoever is looking. Two

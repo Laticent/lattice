@@ -1079,7 +1079,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 		// not a drawing. Inserting it wrote a heading over an empty poster and reported success, which
 		// is the silent-wrongness class this faculty exists to avoid. Edit already refuses honestly.
 		if (!m.art) {
-			notify(`“${m.label}” was saved by the old Motion tab and has no drawing, so there is nothing to place. Open it in Foundry to bring one.`);
+			notify(`“${m.label}” has no drawing to place, so open it in Foundry.`);
 			return;
 		}
 		const { slideSkeleton } = await import('./motion/skeleton');

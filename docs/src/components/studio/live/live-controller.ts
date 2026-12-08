@@ -937,7 +937,7 @@ export class LiveController {
 				this.wire({ room: hosting.room, secret: opened.secret, key, host: { name: hosting.name, tokens: opened.tokens, doc: hosting.doc, succession: opened.succession, selfToken: opened.selfToken, look: 'look' in hosting ? cleanLook(hosting.look, (n) => n === opened.lookTheme?.name) : undefined, shared: opened.shared ?? [], lookTheme: opened.lookTheme ?? null }, startedAt: hosting.startedAt, release });
 				this.bound = true;
 				this.boundDeck = hosting.deckId;
-				this.host.notify('Your live session is back. People who were in rejoin without knocking.');
+				this.host.notify('Your live session is back.');
 			} catch {
 				release();
 				clearHostSave();
@@ -1677,7 +1677,7 @@ export class LiveController {
 		if (this.boundDeck) writeLink(r.room, { deckId: this.boundDeck });
 		this.handbackDue = true;
 		this.sys('The host is back, so you are no longer hosting');
-		this.host.notify('The host is back, so you are no longer hosting. You are still in the session.');
+		this.host.notify('The host is back, so you are no longer hosting.');
 	}
 
 	// ── stage transitions that need the Studio (guests) ─────────────────────
@@ -1769,7 +1769,7 @@ export class LiveController {
 							if (isolate) r.um.stopCapturing();
 						} else {
 							this.host.setSource(cur);
-							this.host.notify('Someone edited that part at the same moment, so your change was not applied. Try it again.');
+							this.host.notify('Someone else just edited that part, so try again.');
 						}
 					}
 				}
@@ -2172,10 +2172,10 @@ export class LiveController {
 		const what = item.kind === 'theme' ? `your saved theme "${item.name}"` : item.kind === 'finish' ? `your saved finish "${item.name}"` : `your custom component "${item.name}"`;
 		const who = this.rt && this.rt.session.now() - this.myEditAt < 2000 ? 'You changed the deck to use' : 'Someone in the session changed the deck to use';
 		if (item.tooLarge) {
-			this.host.notify(`${who} ${what}. It's too large to share in a live session, so the others see a fallback.`);
+			this.host.notify(`${who} ${what}, too large to share, so the others see a fallback.`);
 			return;
 		}
-		this.host.notifyAction(`${who} ${what}, which the others don't have. It's listed in the Live panel until you share it.`, { label: 'Share', onClick: () => this.shareRecord(item.key) });
+		this.host.notifyAction(`${who} ${what}, which the others don't have.`, { label: 'Share', onClick: () => this.shareRecord(item.key) });
 	}
 	/** Host, on starting: a saved site palette is not shared without a yes (§5.1). The panel lists it; this
 	 *  says so once. Without the theme's record at hand (the Library still loading) it can only say why. */
@@ -2183,11 +2183,11 @@ export class LiveController {
 		if (!this.look || this.look.palette !== null || deckNamesTheme(this.deps.source)) return;
 		const st = this.siteLookOffer();
 		if (!st) {
-			this.host.notify("Your saved theme isn't shared in a live session yet, so everyone sees this deck in the default theme.");
+			this.host.notify("Your saved theme isn't shared, so others see the default.");
 			return;
 		}
 		this.asked.add(LOOK_KEY);
-		this.host.notifyAction(`Your theme "${st.name}" isn't shared yet, so everyone sees this deck in the default theme. Share it from the Live panel, or here.`, { label: 'Share', onClick: () => this.shareRecord(LOOK_KEY) });
+		this.host.notifyAction(`Your theme "${st.name}" isn't shared with the others yet.`, { label: 'Share', onClick: () => this.shareRecord(LOOK_KEY) });
 	}
 	/** Member: take the host's records through the gates, and hold them in memory. A later message
 	 *  replaces an earlier one; a slow check never lands over a newer one, and stops as soon as one arrives. */
@@ -2224,7 +2224,7 @@ export class LiveController {
 		if (unseen.length && Date.now() - this.componentNoteAt > COMPONENT_NOTE_EVERY_MS && this.recordNotes.size < RECORD_NOTES_KEPT) {
 			this.componentNoteAt = Date.now();
 			for (const c of unseen) this.recordNotes.add(`component:${c}`);
-			this.host.notify(`This deck uses ${unseen.length === 1 ? `a custom component from ${hostName}'s Library ("${unseen[0]}")` : `${unseen.length} custom components from ${hostName}'s Library`}. Custom components aren't shared in a live session yet, so those slides may look different here.`);
+			this.host.notify(`${unseen.length === 1 ? `"${unseen[0]}"` : `${unseen.length} custom components`} from ${hostName}'s Library may look different here.`);
 		}
 		this.host.rerender();
 	}
