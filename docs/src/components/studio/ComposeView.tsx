@@ -3987,6 +3987,8 @@ function ComposeStyles() {
 			/* No change marks on a blank deck: an Undo back to empty has no text to point at, and the deletion gap gave the
 			   empty line a second row for the length of the flash, pushing the grid 27px down and back (measured, desktop). */
 			.cs-surface[data-empty] .cs-flash-gap{display:none}
+			/* The notes row (+ SAY, + HANDOUT, …) waits for the first word: on the empty first view it read as part of the start (owner, iPhone, 2026-12-08). */
+			.cs-surface[data-empty] .cs-notes-add{display:none}
 			.cs-surface[data-empty] .cs-flash-block{animation:none;background:none;box-shadow:none}
 			${CHANGE_FLASH_CSS}
 			/* the serif page — no persistent gutter; formatting lives on each slide's divider bar. */
