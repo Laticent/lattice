@@ -308,6 +308,29 @@ for (const [label, bin] of CLIS) {
       assert.deepEqual(exifTags(jpeg), [0x0112], 'the re-openable copy carries the photo without its GPS block');
     });
 
+    test('--reopenable carries the installed finishes the deck uses, inside the PDF, and no other (LATTICE-FILE-1.0 §4)', { timeout: TIMEOUT }, async () => {
+      const dir = tmp('reopen-finish');
+      const home = tmp('home');
+      for (const name of ['probe-deck', 'probe-slide', 'probe-unused']) {
+        const d = path.join(home, 'packages', 'finish', name);
+        fs.mkdirSync(d, { recursive: true });
+        fs.writeFileSync(path.join(d, `${name}.manifest.json`), JSON.stringify({ name, type: 'finish', format: 1 }));
+        fs.writeFileSync(path.join(d, `${name}.recipe.json`), JSON.stringify({ layers: [{ kind: 'grain', amount: 0.3 }] }));
+      }
+      fs.writeFileSync(path.join(dir, 'deck.md'), '---\nfinish: probe-deck\n---\n\n## One\n\n<!-- @meta{class=finish-probe-slide} -->\n\n## Two\n');
+      const pdf = path.join(dir, 'deck.pdf');
+      const r = cli([path.join(dir, 'deck.md'), pdf, '--reopenable'], home);
+      assert.equal(r.status, 0, r.stderr);
+      const zip = await attachedLattice(pdf);
+      const finishes = Object.keys(zip.files).filter((p) => p.startsWith('packages/finish/') && !zip.files[p].dir).sort();
+      assert.deepEqual(finishes, [
+        'packages/finish/probe-deck/probe-deck.manifest.json',
+        'packages/finish/probe-deck/probe-deck.recipe.json',
+        'packages/finish/probe-slide/probe-slide.manifest.json',
+        'packages/finish/probe-slide/probe-slide.recipe.json',
+      ]);
+    });
+
     test('--reopenable carries the photos a .lattice input carried, inside the PDF', { timeout: TIMEOUT }, async () => {
       const dir = tmp('reopen');
       const pdf = path.join(dir, 'deck.pdf');

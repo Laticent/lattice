@@ -451,7 +451,7 @@ PACKAGES
 
 EXIT CODES
   0  Success
-  1  Usage error, missing file, a --palette / LATTICE_PALETTE theme not found, an LFM major version this Lattice does not read, an lfm: line that is not a version, or render failure
+  1  Usage error, missing file, a theme named by the palette argument, --palette or LATTICE_PALETTE not found, an LFM major version this Lattice does not read, an lfm: line that is not a version, or render failure
 
 COMPLETION
   lattice completion <bash|zsh|fish|powershell>
