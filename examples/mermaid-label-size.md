@@ -11,7 +11,7 @@ header: "Lattice · Mermaid label size"
 
 `Diagram · Mermaid label size`
 
-Labels now set at the slide's compact body size. A small diagram stops at twice its natural size instead of filling the slide with giant type, and the chart-like diagrams draw at slide scale so their axes stay readable.
+Labels now set at the slide's compact body size. A small diagram stops growing when its labels reach that size instead of filling the slide with giant type, and the chart-like diagrams draw at slide scale so their axes stay readable.
 
 ---
 
@@ -30,7 +30,7 @@ block-beta
   b --> c
 ```
 
-The diagram stops at twice its natural size and sits centered in its box.
+The diagram stops when its labels reach the slide's label size and sits centered in its box.
 
 ---
 
@@ -122,3 +122,50 @@ packet-beta
   32-63: "Sequence Number"
   64-95: "Ack Number"
 ```
+
+---
+
+<!-- @meta{layout=diagram} -->
+
+`07 · Gantt dates`
+
+## The beta ships in March, two weeks after the Studio build.
+
+```mermaid
+gantt
+  dateFormat YYYY-MM-DD
+  axisFormat %b %d
+  section Build
+  Engine :done, e1, 2026-01-05, 4w
+  Studio :active, s1, after e1, 6w
+  section Ship
+  Beta   :crit, b1, after s1, 3w
+  Launch :milestone, after b1, 0d
+```
+
+The date ticks print at the label size, not Mermaid's 10 px.
+
+---
+
+<!-- @meta{layout=diagram} -->
+
+`08 · Git history`
+
+## Features land on develop before they reach main.
+
+```mermaid
+gitGraph
+  commit id: "init"
+  branch develop
+  commit id: "api"
+  branch feature
+  commit id: "ui"
+  commit id: "tests"
+  checkout develop
+  merge feature
+  checkout main
+  merge develop
+  commit id: "v1.0" tag: "release"
+```
+
+Commit and tag labels sit one step under the branch names.

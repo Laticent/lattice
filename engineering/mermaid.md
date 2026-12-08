@@ -813,20 +813,31 @@ readers on every theme, light and dark.
 | `pieLegendTextSize` | `key` | `--fs-body` | 21.4 px | 32.1 px | 42.3 px | 47 px | 20 px |
 
 **Labels are one step above the slide's small labels, and a small diagram stops growing** (owner, 2026-12-07: "make
-the labels bigger", "2× natural"). A diagram fills its box, so its labels print at the label size times its scale:
+the labels bigger"; 2026-12-08: label-first sizing). A diagram fills its box, so its labels print at the label size times its scale:
 at 15 px, the diagrams that shrink to fit (ER, class, ishikawa, C4) printed at 8-13.5 px, and a three-box block
-diagram that grew to fill printed at 66 px. Three changes, all measured on the 25-type audit deck at 1280 px:
+diagram that grew to fill printed at 66 px. Four changes, all measured on the 25-type audit deck at 1280 px:
 
 - **The label role is `node`** (`--fs-body-compact`, lib/theme/voice.js), not `label`: ER 13.5 → 15.4 px, class
   16 → 18, ishikawa 11.5 → 13.7, radar 14.6 → 17.4. `label` (`--fs-meta`) stays for axis ticks and function-plot.
 - **The upscale cap.** `stampNaturalSize` (shared/baked-figure.js) writes the diagram's natural size IN LABELS on the
   root as `--mmd-labels-w/-h` (viewBox ÷ the font size Mermaid laid it out at); the slide's fill rule caps
-  `max-width` / `max-height` at 2 × that × `--fs-body-compact`. Block 66 → 35.8 px; no diagram that shrinks to fit is
-  touched. In labels, not px: a px cap held a 4K diagram to a third of its box, and the token scales with the canvas,
+  `max-width` / `max-height` at that × `--fs-body-compact`, so labels print at the label size and never above it
+  (label-first). Block 66 → 17.9 px, flowchart 29.4 → 17.9, kanban 32.7 → 17.9; no diagram that shrinks to fit is
+  touched. The first cut was 2 ×, which left the diagrams that fit between 18 and 36 px, so the label size changed
+  little on screen (owner, 2026-12-08: "there is hardly any difference"). In labels, not px: a px cap held a 4K diagram to a third of its box, and the token scales with the canvas,
   so 1280 and 4K now give every type the same share of the slide (measured on the audit deck).
 - **Slide-scale plots and per-type sizes.** Xychart (900 × 460) and quadrant (460 × 460) draw at about 1:1, as radar
   does, with their labels at the `node` size (12.5 → 17.4 px); C4's kinds and packet's field names take the same size
   (C4 median 8.7 → 12.5, packet 11.2 → 15.1). Demo: `examples/mermaid-label-size.md`.
+- **The keys that ignore `fontSize`.** Gantt (`fontSize`, `sectionFontSize`) and sequence (actor, message, note) read
+  their own config keys, set to the label size in `engineInitConfig`. gitGraph's commit and tag labels read the THEME
+  keys `commitLabelFontSize` / `tagLabelFontSize` (Mermaid's default 10 px), mapped to the `label` role, one step under
+  the branch names. A gantt's date ticks carry d3's `font-size="10"` attribute on the axis group and on each tick's
+  text; a CSS rule makes both inherit the diagram size (gantt 10 → 17.9 px, gitGraph 10 → 15). A gantt also draws
+  at the slide box's width (`gantt.useWidth: SLIDE_WIDE`, 1152 units): it lays out across its container, and the
+  render worker's is narrower, so at its natural size the weekly ticks ran into each other.
+- **Still under the label size:** a diagram too tall for the slide shrinks to fit (ER, journey, timeline, C4,
+  ishikawa, sequence); turning it sideways and suggesting `claim-hero` are separate changes.
 
 Each px is what the slide's own `--fs-*` token computes to: the role's coefficient at the
 shape's reference width (lib/typography/scale.js) × `--fs-scale` × the role's venue lift, with
