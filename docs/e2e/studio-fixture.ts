@@ -331,8 +331,13 @@ export async function shareExport(page: Page, format: keyof typeof SHARE_EXPORTS
 // iframe; `.lattice` is the slide root. Everything visual the user judges is in
 // here, so most cause-effect oracles read through this frame.
 export const LIVE_PREVIEW = '[aria-label="Live deck preview"] iframe.live';
-/** The phone shell's own word that it shows the editor: it marks the pane it hides `inert`, here the preview's. */
-const PHONE_SHOWS_EDITOR = '[inert] #studio-pane-preview';
+/**
+ * The phone shell's own word that it shows the editor: it marks the pane it hides `inert`, here the preview's. The
+ * inert element must be the preview's DIRECT parent, the phone's pane wrapper: the decline screen and a persistent
+ * surface (the Add-slide picker) make every child of `<body>` inert, and a descendant match would take those for the
+ * phone's editor pane on desktop and skip the engine's paint.
+ */
+const PHONE_SHOWS_EDITOR = '[inert] > #studio-pane-preview';
 /** The editor's painted document in the editor pane: Compose's ProseMirror, or the Source editor. */
 const PHONE_EDITOR_DOC = '#studio-pane-editor :is(.ProseMirror, [aria-label="Deck source"])';
 

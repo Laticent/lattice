@@ -164,7 +164,7 @@ test('@crosswidth @gecko @webkit-tablet @webkit-phone a reload comes back on the
 	if (isPhone(page)) {
 		// The author left this deck in Compose, so the reload comes back to Compose, no tap (owner's "B",
 		// 2026-12-07-studio-first-pane.md). A phone cannot raise the keyboard without a tap: Compose shows the drawn caret.
-		await expect(page.locator('[inert] #studio-pane-preview')).toBeAttached();
+		await expect(page.locator('[inert] > #studio-pane-preview')).toBeAttached();
 		await expect(page.locator('#studio-pane-editor .cs-host[data-compose-kernels]')).toBeAttached();
 		await expect.poll(() => composeSlide(page)).toBe(3);
 		await expect.poll(() => drawnCaretIn(page)).toBe(text);
