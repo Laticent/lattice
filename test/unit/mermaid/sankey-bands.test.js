@@ -78,7 +78,7 @@ test('the sheet paints each band in its source bar\'s pale fill, never a hex, wi
     assert.ok(SHEET.includes(`:is(section, figure) g.link.lattice-cat-${n} > path { stroke: var(--cat-${n}-pale); }`), `cat ${n} has a band rule`);
   }
   assert.doesNotMatch(SHEET, /\.lattice-cat-9/, 'the cycle is eight categories');
-  // An unclassed band takes a zero-specificity fallback, so no Mermaid Tableau hex reaches a slide and every
+  // An unclassed band takes a low-specificity (0,0,2) fallback, so no Mermaid Tableau hex reaches a slide and every
   // class rule still wins.
   assert.ok(SHEET.includes(':is(section, figure) :where(g.links > g.link) > path { stroke: var(--cat-1-pale); }'));
   assert.match(SHEET, /:where\(svg:not\(\.mindmapDiagram\)\) g\.nodes > g\.node:nth-of-type\(1\)/, 'sankey bars stay on the shared cycle');

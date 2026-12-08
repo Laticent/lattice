@@ -1124,7 +1124,8 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
  * near-black; it existed only to keep labels legible under the bands, which now paint above them.
  * Mermaid's own `#id .link { mix-blend-mode: multiply }` carries an id, so the `:is(svg, #lattice-no-id)`
  * lend outranks it. A band the pass leaves unclassed (its source is past the tenth bar) takes the
- * zero-specificity fallback, `--cat-1-pale`, so no Mermaid Tableau hex reaches a slide.
+ * low-specificity fallback (it scores 0,0,2, under every category rule), `--cat-1-pale`, so no
+ * Mermaid Tableau hex reaches a slide.
  *
  * NOT the texture channel: a pattern sampled through a thin, variable-width stroke reads as speckle. */
 :is(section, figure) :is(svg, #lattice-no-id)[aria-roledescription="sankey"] g.links > g.link { mix-blend-mode: normal; stroke-opacity: 0.75; }
