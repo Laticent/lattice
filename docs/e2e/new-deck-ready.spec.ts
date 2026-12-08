@@ -109,21 +109,10 @@ for (const tag of ['@gecko', '@webkit-phone']) {
 	});
 }
 
-// NEW DECK RAISES A PHONE'S KEYBOARD, AND TYPING REACHES THE DECK, WITH ONE TAP (#3833; the owner on a real iPhone,
-// issue #3879: "keyboard shouldn't need a tap"). iOS starts typing into a field only when that field is focused INSIDE
-// the tap. So by the end of the New deck tap's own click, Compose's empty line itself must have the focus. A focus made
-// later draws a caret with no keyboard; a stand-in field focused in the tap, with Compose's line taking the focus later,
-// raised a keyboard whose keys reached nothing on a real iPhone (#3887's first cut, which an "any text field" check here
-// passed). Playwright's WebKit has no on-screen keyboard, so this holds the condition iOS keys on; the keyboard itself
-// is checked on a real iPhone.
-test('@webkit-phone New deck on a phone puts the focus in Compose\'s line inside the tap, and typing lands in slide 1', async ({ page }) => {
-	// As a visitor opens the Studio: Compose, the shipped mode (the fixture's `gotoStudio` stores Source).
-	await page.addInitScript(() => localStorage.setItem('lattice-deck-storage', 'local'));
-	await page.goto('/studio/', { waitUntil: 'domcontentloaded' });
-	await expect(deckSwitcher(page)).toBeVisible({ timeout: 45_000 });
-	// Where each focus happens: inside one of the tap's own events (from its capture on window to its bubble on window,
-	// the span a handler's synchronous focus falls in) or after. Playwright sends a tap as separate pointer, mouse and
-	// click events with work in between, so "where is the focus when click bubbles" catches a later focus too.
+// Where each focus happens: inside one of the tap's own events (from its capture on window to its bubble on window,
+// the span a handler's synchronous focus falls in) or after. Playwright sends a tap as separate pointer, mouse and
+// click events with work in between, so "where is the focus when click bubbles" catches a later focus too.
+async function recordFocus(page: Page): Promise<void> {
 	await page.evaluate(() => {
 		const w = window as unknown as { __during?: string | null; __focus?: string[] };
 		w.__during = null;
@@ -137,13 +126,56 @@ test('@webkit-phone New deck on a phone puts the focus in Compose\'s line inside
 			w.__focus?.push(`${t.closest('#studio-pane-editor .ProseMirror') ? 'compose' : t.tagName.toLowerCase()}@${w.__during ?? 'later'}`);
 		}, true);
 	});
-	await deckSwitcher(page).click();
-	await page.evaluate(() => { (window as unknown as { __focus: string[] }).__focus.length = 0; });
-	await page.getByRole('menuitem', { name: 'New deck' }).click();
-	await expect(page.getByRole('heading', { name: 'Start your deck' })).toBeVisible({ timeout: 45_000 });
+}
+const clearFocusLog = (page: Page) => page.evaluate(() => { (window as unknown as { __focus: string[] }).__focus.length = 0; });
+/** Compose's line took the focus inside the New deck tap, and nothing took it away afterwards. */
+async function expectComposeFocusedInTap(page: Page): Promise<void> {
 	const focus = await page.evaluate(() => (window as unknown as { __focus: string[] }).__focus);
 	expect(focus.find((f) => f.startsWith('compose@')), `where Compose's line first took the focus (every focus: ${focus.join(', ')})`).toMatch(/^compose@(pointerup|mouseup|touchend|click)$/);
+	await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('#studio-pane-editor .ProseMirror')), { message: 'something took the focus from Compose after the tap' }).toBe(true);
+}
+
+// NEW DECK RAISES A PHONE'S KEYBOARD, AND TYPING REACHES THE DECK, WITH ONE TAP (#3833; the owner on a real iPhone,
+// issue #3879: "keyboard shouldn't need a tap"). iOS starts typing into a field only when that field is focused INSIDE
+// the tap. So by the end of the New deck tap's own click, Compose's empty line itself must have the focus. A focus made
+// later draws a caret with no keyboard; a stand-in field focused in the tap, with Compose's line taking the focus later,
+// raised a keyboard whose keys reached nothing on a real iPhone (#3887's first cut, which an "any text field" check here
+// passed). Playwright's WebKit has no on-screen keyboard, so this holds the condition iOS keys on; the keyboard itself
+// is checked on a real iPhone.
+test('@webkit-phone New deck on a phone puts the focus in Compose\'s line inside the tap, and typing lands in slide 1', async ({ page }) => {
+	// As a visitor opens the Studio: Compose, the shipped mode (the fixture's `gotoStudio` stores Source).
+	await page.addInitScript(() => localStorage.setItem('lattice-deck-storage', 'local'));
+	await page.goto('/studio/', { waitUntil: 'domcontentloaded' });
+	await expect(deckSwitcher(page)).toBeVisible({ timeout: 45_000 });
+	await recordFocus(page);
+	await deckSwitcher(page).click();
+	await clearFocusLog(page);
+	await page.getByRole('menuitem', { name: 'New deck' }).click();
+	await expect(page.getByRole('heading', { name: 'Start your deck' })).toBeVisible({ timeout: 45_000 });
+	await expectComposeFocusedInTap(page);
 	await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('#studio-pane-editor .ProseMirror'))).toBe(true);
+	await page.keyboard.type(WORDS);
+	await expect.poll(() => persistedSource(page)).toContain(WORDS);
+});
+
+// The same from the command palette (Menu → Search / commands → New deck on a phone): the palette is a dialog, and as it
+// closes it hands the focus back to what opened it. That must not take the focus from Compose's line (the card's grader
+// on #3887).
+test('@webkit-phone New deck from the command palette leaves the focus in Compose\'s line, and typing lands in slide 1', async ({ page }) => {
+	await page.addInitScript(() => localStorage.setItem('lattice-deck-storage', 'local'));
+	await page.goto('/studio/', { waitUntil: 'domcontentloaded' });
+	await expect(deckSwitcher(page)).toBeVisible({ timeout: 45_000 });
+	await recordFocus(page);
+	await page.getByRole('button', { name: 'Menu', exact: true }).first().click();
+	await page.getByRole('dialog', { name: 'Menu' }).last().getByRole('button', { name: 'Search / commands', exact: true }).click();
+	await page.getByPlaceholder('Search or run a command…').filter({ visible: true }).first().fill('New deck');
+	const row = page.getByRole('option', { name: 'New deck', exact: true });
+	await expect(row).toBeVisible();
+	await clearFocusLog(page);
+	await row.click();
+	await expect(page.getByRole('heading', { name: 'Start your deck' })).toBeVisible({ timeout: 45_000 });
+	await expect(page.getByRole('dialog', { name: 'Search / commands' })).toHaveCount(0);
+	await expectComposeFocusedInTap(page);
 	await page.keyboard.type(WORDS);
 	await expect.poll(() => persistedSource(page)).toContain(WORDS);
 });
