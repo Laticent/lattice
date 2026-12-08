@@ -21,7 +21,7 @@ import { type IconEdit, type IconFields, inSlideScope, onObjectsRepaint } from '
 import { PILL_SCOPE } from '@/lib/compose/pill-sheet';
 import { IconGrid } from './IconGrid';
 import type { ObjectPanelProps } from './InlineObjectEditor';
-import { ChoiceRow, ColorRow, Field, PanelFooter, TextRow } from './object-controls';
+import { ChoiceRow, ColorRow, Field, PanelFooter, STICKY_PREVIEW, TextRow } from './object-controls';
 
 const SIZE_NAMES: Record<string, string> = { sm: 'Small', md: 'Standard', lg: 'Large' };
 const FRAME_NAMES: Record<string, string> = { framed: 'Framed', bare: 'Bare' };
@@ -49,7 +49,11 @@ function Preview({ src, kernels }: { src: string; kernels: ObjectPanelProps['ker
 		const drawn = kernels.icon.element(document, src);
 		if (drawn) host.append(inSlideScope(drawn));
 	}, [src, kernels, tick]);
-	return <div ref={ref} aria-hidden="true" className={`${PILL_SCOPE} flex min-h-[4.5rem] items-center justify-center text-[2rem]`} />;
+	return (
+		<div aria-hidden="true" className={STICKY_PREVIEW}>
+			<div ref={ref} className={`${PILL_SCOPE} flex min-h-[4.5rem] items-center justify-center text-[2rem]`} />
+		</div>
+	);
 }
 
 export function IconPanel({ fields, src, kernels, slotColors, onEdit, onEditAsText, onDone, holdOpen }: ObjectPanelProps & { fields: IconFields }) {

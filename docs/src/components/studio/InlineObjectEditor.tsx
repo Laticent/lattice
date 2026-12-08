@@ -251,7 +251,10 @@ export function InlineObjectEditorHost({
 		return (
 			<PanelSheet open onOpenChange={(o) => !o && !held.current && close()} width="md">
 				<PanelHeader icon={KIND_ICON[kindId]} title={entry.title} />
-				<PanelBody>{panel}</PanelBody>
+				{/* The sheet's body is the one scroll region on a phone, so a panel's own scroll area stands down here: a pinned
+				    preview then pins to the body and stays in view while the author scrolls (owner, 2026-12-08). No top padding:
+				    engines disagree on whether a pinned element sits at the padding edge or the scroll edge, and here the two meet. */}
+				<PanelBody className="pt-0 [&_.overflow-y-auto]:overflow-visible">{panel}</PanelBody>
 			</PanelSheet>
 		);
 	}

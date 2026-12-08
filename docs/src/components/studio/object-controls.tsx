@@ -18,6 +18,13 @@ import { cn } from '@/lib/utils';
 export const ITEM =
 	'border border-border text-muted-foreground hover:border-[color-mix(in_srgb,var(--accent)_40%,var(--border))] data-[state=on]:border-[var(--accent)] data-[state=on]:bg-[var(--accent-soft)] data-[state=on]:text-[var(--accent)]';
 
+/**
+ * A panel's live preview, pinned to the top of its scroll area so it stays in view while the author scrolls to a control
+ * further down (owner, 2026-12-08). Opaque in the Studio's own color (the popover and the phone sheet share it), so the
+ * controls pass under it. Put it on a wrapper OUTSIDE the drawing's pill scope: that scope repaints `--bg` in the deck's colors.
+ */
+export const STICKY_PREVIEW = 'sticky top-0 z-10 bg-popover pb-1';
+
 export const LABEL = 'font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground';
 
 /** A control's label, and the id its control names itself by. */

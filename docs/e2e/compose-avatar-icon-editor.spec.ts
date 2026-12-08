@@ -117,6 +117,46 @@ test.describe('compose avatar and icon editors', () => {
 			expect(last && frame && last.x >= frame.x && last.x + last.width <= frame.x + frame.width, 'the largest size fits the panel').toBe(true);
 		});
 
+	// THE PREVIEW STAYS IN VIEW. Scrolled to a control further down, the panel kept its preview above the fold, out of sight
+	// (owner, 2026-12-08). It is pinned to the top of the scroll area, opaque, over the controls that pass under it.
+	for (const o of [
+		{ name: 'icon', open: iconButton, drawn: '.lat-icon' },
+		{ name: 'avatar', open: avatarButton, drawn: '.lat-avatar' },
+	])
+		test(`@crosswidth @webkit-phone @gecko an ${o.name}'s preview stays in view while its panel scrolls`, async ({ page }) => {
+			await page.setViewportSize({ width: page.viewportSize()?.width ?? 390, height: 560 });
+			await openDeckInCompose(page, DECK);
+			await o.open(page).click();
+			const panel = page.locator('[data-slot="popover-content"], [data-slot="sheet-content"]').first();
+			const drawn = panel.locator(o.drawn).first();
+			await expect(drawn).toBeVisible();
+			const state = () =>
+				drawn.evaluate((d) => {
+					const stage = d.closest('[aria-hidden="true"]') as HTMLElement;
+					let scroller = stage.parentElement as HTMLElement;
+					while (scroller && getComputedStyle(scroller).overflowY !== 'auto') scroller = scroller.parentElement as HTMLElement;
+					const s = scroller.getBoundingClientRect();
+					const b = stage.getBoundingClientRect();
+					const r = d.getBoundingClientRect();
+					const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+					const frame = stage.closest('[data-slot="popover-content"], [data-slot="sheet-content"]') as HTMLElement;
+					return { room: scroller.scrollHeight - scroller.clientHeight, scrolled: scroller.scrollTop, gap: b.top - s.top, onTop: !!hit && stage.contains(hit), bg: getComputedStyle(stage).backgroundColor, frameBg: getComputedStyle(frame).backgroundColor };
+				});
+			await drawn.evaluate((d) => {
+				let el = d.parentElement as HTMLElement;
+				while (el && getComputedStyle(el).overflowY !== 'auto') el = el.parentElement as HTMLElement;
+				el.scrollTop = el.scrollHeight;
+			});
+			await expect.poll(async () => (await state()).onTop, 'the preview is drawn over the controls, not under them').toBe(true);
+			const after = await state();
+			expect(after.room, 'the panel has room to scroll at this height').toBeGreaterThan(40);
+			expect(after.scrolled, 'the panel scrolled').toBeGreaterThan(40);
+			expect(Math.abs(after.gap), 'the preview sits at the top of the scroll area').toBeLessThanOrEqual(1);
+			expect(after.onTop, 'the preview is drawn over the controls, not under them').toBe(true);
+			expect(after.bg, 'the preview is opaque').not.toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
+			expect(after.bg, 'the preview is the panel\'s own color').toBe(after.frameBg);
+		});
+
 	test('an icon: its options write one word each, and Change icon picks from the grid', async ({ page }) => {
 		await openDeckInCompose(page, DECK);
 		await iconButton(page).click();
