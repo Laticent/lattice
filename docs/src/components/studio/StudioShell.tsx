@@ -3390,19 +3390,44 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// its edit pane, which the grid needs; the effect beside `startGridShown` places the caret once Compose reports
 	// the empty doc, since Compose may still be loading here.
 	const focusNewDeckRef = React.useRef(false);
+	// THE KEYBOARD COMES FROM THE TAP (#3833; the owner on a real iPhone, issue #3879: "keyboard shouldn't need a tap").
+	// iOS starts typing into a field only when the field is focused INSIDE the tap. A focus made later, from the effect
+	// below, draws a caret and no keyboard; and focusing a stand-in field in the tap, then moving to Compose's line
+	// later, raised a keyboard whose keys reached nothing (the owner, on #3887's first cut: "keyboard rises but when i
+	// type nothing takes"). So New deck commits the new deck in the tap (`flushSync` also runs the effect that builds
+	// Compose's view for it) and focuses Compose's real line there and then. Where that line does not exist yet (Compose
+	// still loading, Source, a lens, Read, a read-only member), it falls back to the effect: the caret without a keyboard,
+	// as before, never a field that swallows keys.
+	// The deck menu, closed by New deck, keeps its focus restore to itself: the restore runs after the menu's exit
+	// animation, by when Compose's line has the focus, and handing it to the trigger would drop the keyboard.
+	const keepMenuFocusRef = React.useRef(false);
+	const stripEditableRef = React.useRef(false);
 	function newDeck() {
 		// A live session is bound to this deck: leaving it ends (host) or leaves (guest) — ask first.
 		if (!live.mayLeaveDeck()) return;
 		flushActiveDeck();
 		const d = createDeck(undefined, undefined, { blank: true });
-		setDecks(loadDeckList());
-		sourceOwnerRef.current = d.id;
-		setDeck(d);
-		setSource('', LOAD);
-		goToChunk(0, { after: '' });
-		setView('compose');
-		setMobilePane('edit');
+		// Picked from the deck menu, the menu traps the focus while it is open, so it closes in the same commit.
+		if (deckMenuOpen) keepMenuFocusRef.current = true;
+		// Raised BEFORE the flush: the caret effect runs inside it (Compose reports the empty doc in the same commit) and
+		// lowers it once the caret is placed. Raised after, it stayed up, and the next deck to go empty took the focus.
 		focusNewDeckRef.current = true;
+		flushSync(() => {
+			if (deckMenuOpen) setDeckMenuOpen(false);
+			setDecks(loadDeckList());
+			sourceOwnerRef.current = d.id;
+			setDeck(d);
+			setSource('', LOAD);
+			goToChunk(0, { after: '' });
+			setView('compose');
+			setMobilePane('edit');
+		});
+		if (editModeRef.current === 'compose' && stripEditableRef.current) {
+			composeRef.current?.focusEmptyLine();
+			// The caret is placed: the flag comes down here too. From a deck that was already empty, nothing the caret effect
+			// watches changes (Compose does not repeat its empty report), so the effect would never lower it.
+			if (document.activeElement?.closest('#studio-pane-editor .ProseMirror')) focusNewDeckRef.current = false;
+		}
 		notify('New deck created.');
 	}
 	// The demo's "New deck": a REAL, persisted "My First Deck", deduped like a test
@@ -6100,6 +6125,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// reordered subset, where a view index would hit the wrong slide), at the Read stop, in the landscape-phone view, or
 	// for a read-only Live member.
 	const stripEditable = composeLens === 'full' && effectiveStop !== 'read' && !landscapePhone && !live.collab?.readOnly;
+	// `newDeck` reads it at the tap; it is declared above this line.
+	stripEditableRef.current = stripEditable;
 	// THE START GRID (2026-11-17-compose-empty-deck.md): on screen only where Compose is, the deck is empty and its doors are
 	// open (`stripEditable`: never under a lens, at Read, on a landscape phone or for a read-only member). The New slide doors
 	// stand down only while the grid is actually on screen, so a collapsed editor or a phone's Preview tab keeps its door (the
@@ -8764,7 +8791,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					<ChevronDown className="size-4 shrink-0 text-muted-foreground" />
 				</button>
 			</DropdownMenuTrigger>
-			<DropdownMenuContent align="start" className="w-72">
+			{/* New deck focuses Compose's line inside the tap: closing, the menu must not hand the focus back to this trigger,
+			    which would drop the keyboard (`keepMenuFocusRef`). */}
+			<DropdownMenuContent align="start" className="w-72" onCloseAutoFocus={(e) => { if (!keepMenuFocusRef.current) return; keepMenuFocusRef.current = false; e.preventDefault(); }}>
 				<DropdownMenuLabel className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Switch deck</DropdownMenuLabel>
 				{deckList.map((d) => (
 					<DropdownMenuItem key={d.id} onSelect={() => loadDeck(d)} className="group">

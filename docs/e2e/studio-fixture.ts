@@ -1607,3 +1607,9 @@ export async function acceptCompletion(page: Page) {
 		.toBeGreaterThan(CM_INTERACTION_DELAY_MS + 25);
 	await page.keyboard.press('Enter');
 }
+
+/** The header deck-switcher button (shows "<title><n slides>"; a phone's drops the count from its name): New deck,
+ *  Rename and the deck list live in its menu. */
+export function deckSwitcher(page: Page) {
+	return page.locator('header [data-demo="deck-switcher"]').filter({ visible: true }).first();
+}
