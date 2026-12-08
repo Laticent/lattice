@@ -11,7 +11,7 @@ header: "Lattice · Mermaid sankey bands"
 
 `Diagram · Mermaid sankey bands`
 
-Each bar is a solid category color and each band one quiet color from its source bar. Labels paint above the bands. On a dark deck the flows used to sink into the canvas.
+Each band takes its source bar's pale color, like the fills on every other diagram, and labels paint above the bands. On a dark deck the flows used to sink into the canvas.
 
 ---
 

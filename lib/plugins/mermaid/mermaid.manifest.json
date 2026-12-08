@@ -97,8 +97,6 @@
     "--on-cat-pale",
     "--diagram-cluster-radius",
     "--mermaid-line",
-    "--sankey-edge",
-    "--sankey-pale",
     "--mermaid-stroke",
     "--fail",
     "--font-body",

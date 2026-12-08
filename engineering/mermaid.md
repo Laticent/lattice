@@ -965,13 +965,12 @@ hunting for a theme key that does not exist:
   appends `g.node-labels` BEFORE `g.links`, so under `normal` every band covers the labels
   it crosses (measured 3.32:1 in 2026-08; reverted, `decisions/2026-08-18-mermaid-non-text-contrast-and-levers.md`).
   The shared sankey pass (`shared/baked-figure.js` `finishSankeySvg`, both render paths)
-  now moves the labels after the bands, strips the inline multiply, and classes each bar
-  `lattice-cat-N` by position and each band with its SOURCE bar's class.
-  `mermaid.styles.css` § SANKEY paints the bars in their category's saturated tier per mode
-  (`light-dark(--cat-N-edge, --cat-N-pale)`: the tiers swap roles in dark) and each band
-  one flat color, its source's, quietly (edge 30% in light, pale 45% in dark). Mermaid's
-  source→target gradient mixed two hues into mud and outshouted the bars. Labels take the
-  diagram's own font size (Mermaid writes `font-size="14"` on them) and a `--bg` halo.
+  now moves the labels after the bands, strips the inline multiply, and classes each band
+  `lattice-cat-N`, its SOURCE bar's category. `mermaid.styles.css` § SANKEY paints each band
+  flat in that bar's pale fill at 75%, so a sankey looks like every other diagram: in dark the
+  pale tier is the theme's jewel tone, which keeps the flows visible. Bars stay on the shared
+  position cycle; labels keep the `--on-cat-pale` ink at the diagram's own font size (Mermaid
+  writes `font-size="14"` on them).
 - **The xy chart has no gridline and no plot-frame lever, and CSS cannot supply one.**
   `XYChartConfig` offers width, height, title sizing, data-label toggles and
   orientation — nothing that draws a grid. Verified against the rendered SVG: the

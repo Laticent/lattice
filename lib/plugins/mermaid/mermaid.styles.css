@@ -989,8 +989,7 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
  * Cycle node fills through bands 1–8 via :nth-of-type() so each node
  * picks up a different palette slot, as treemap does. Mermaid gives a
  * node no per-cycle class: its only signal is element order inside
- * `<g class="nodes">`. Sankey is excluded: its shared pass writes a
- * class per bar and band, and § SANKEY below paints both from it.
+ * `<g class="nodes">`. Sankey's bands follow their source bar (§ SANKEY below).
  *
  * NOT SANKEY-ONLY. The same position cycle is what colors state and ER nodes
  * (each is a `g.node > rect` inside `g.nodes`), so it stays on every diagram
@@ -1000,16 +999,16 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
  * (`.section-N`, above), never by position. `:where()` adds no specificity, so
  * every other diagram keeps exactly the paint it had.
  */
-:is(section, figure) :where(svg:not(.mindmapDiagram, [aria-roledescription="sankey"])) g.nodes > g.node:nth-of-type(1)  > rect { fill: var(--cat-1-texture, var(--cat-1-pale))  !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) :where(svg:not(.mindmapDiagram, [aria-roledescription="sankey"])) g.nodes > g.node:nth-of-type(2)  > rect { fill: var(--cat-2-texture, var(--cat-2-pale))  !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) :where(svg:not(.mindmapDiagram, [aria-roledescription="sankey"])) g.nodes > g.node:nth-of-type(3)  > rect { fill: var(--cat-3-texture, var(--cat-3-pale))  !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) :where(svg:not(.mindmapDiagram, [aria-roledescription="sankey"])) g.nodes > g.node:nth-of-type(4)  > rect { fill: var(--cat-4-texture, var(--cat-4-pale))  !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) :where(svg:not(.mindmapDiagram, [aria-roledescription="sankey"])) g.nodes > g.node:nth-of-type(5)  > rect { fill: var(--cat-5-texture, var(--cat-5-pale))  !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) :where(svg:not(.mindmapDiagram, [aria-roledescription="sankey"])) g.nodes > g.node:nth-of-type(6)  > rect { fill: var(--cat-6-texture, var(--cat-6-pale))  !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) :where(svg:not(.mindmapDiagram, [aria-roledescription="sankey"])) g.nodes > g.node:nth-of-type(7)  > rect { fill: var(--cat-7-texture, var(--cat-7-pale))  !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) :where(svg:not(.mindmapDiagram, [aria-roledescription="sankey"])) g.nodes > g.node:nth-of-type(8)  > rect { fill: var(--cat-8-texture, var(--cat-8-pale))  !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) :where(svg:not(.mindmapDiagram, [aria-roledescription="sankey"])) g.nodes > g.node:nth-of-type(9)  > rect { fill: var(--cat-1-texture, var(--cat-1-pale))  !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) :where(svg:not(.mindmapDiagram, [aria-roledescription="sankey"])) g.nodes > g.node:nth-of-type(10) > rect { fill: var(--cat-2-texture, var(--cat-2-pale))  !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.node:nth-of-type(1)  > rect { fill: var(--cat-1-texture, var(--cat-1-pale))  !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.node:nth-of-type(2)  > rect { fill: var(--cat-2-texture, var(--cat-2-pale))  !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.node:nth-of-type(3)  > rect { fill: var(--cat-3-texture, var(--cat-3-pale))  !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.node:nth-of-type(4)  > rect { fill: var(--cat-4-texture, var(--cat-4-pale))  !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.node:nth-of-type(5)  > rect { fill: var(--cat-5-texture, var(--cat-5-pale))  !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.node:nth-of-type(6)  > rect { fill: var(--cat-6-texture, var(--cat-6-pale))  !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.node:nth-of-type(7)  > rect { fill: var(--cat-7-texture, var(--cat-7-pale))  !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.node:nth-of-type(8)  > rect { fill: var(--cat-8-texture, var(--cat-8-pale))  !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.node:nth-of-type(9)  > rect { fill: var(--cat-1-texture, var(--cat-1-pale))  !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.node:nth-of-type(10) > rect { fill: var(--cat-2-texture, var(--cat-2-pale))  !important; stroke: var(--mermaid-stroke) !important; }
 /* ── ROUGH NODE FILL — the same categorical cycle, under the hand-drawn look ──
  * `drawing: sketch` bakes Mermaid's `look: 'handDrawn'` (lib/core/diagram-look.js),
  * which swaps the node renderer: `g.node > rect` becomes
@@ -1112,43 +1111,31 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
   fill: var(--text-heading) !important;
   color: var(--text-heading) !important;
 }
-/* ── SANKEY: saturated bars, quiet one-color bands, labels on top ──
- * The bars are the nodes and carry the names and values, so they are the strong mark: each bar is
- * its category's SATURATED tier, the edge tier in light (the deep hue) and the pale tier in dark (the
- * jewel tone). The tiers swap roles across modes by contract (base.tokens.css § categorical palette
- * consumers: fill pale↔jewel, mark deep↔pale), so `light-dark()` over the two picks the saturated
- * one; design/theming.md lists sankey nodes among the saturated marks. Sankey is left out of the
- * pale position cycle above, so none of this needs `!important` over Mermaid's `fill` attribute.
+/* ── SANKEY: each band in its source bar's pale fill, labels on top ──
+ * Bars take the position cycle above, like every diagram's nodes. A band is the flow out of its source,
+ * so it takes that bar's pale tier, flat: in dark the pale tier is the theme's jewel tone, which is what
+ * keeps the flows visible. Labels take the same `--on-cat-pale` ink as on a node, which the categorical
+ * contract holds at 4.5:1 or more on the pale tier, and the diagram's own font size (Mermaid writes
+ * `font-size="14"` on their group whatever the theme says).
  *
- * A band is quiet connective tissue in ONE color, its source bar's, at low strength: it reads as
- * "where this source goes". Mermaid's default source→target gradient mixed two hues into mud
- * (brown into teal passes through grey) and, at band strength, outshouted the bars.
- *
- * The shared sankey pass (shared/baked-figure.js `finishSankeySvg`, both render paths) writes the
- * `lattice-cat-N` classes, moves the labels after the bands and strips Mermaid's inline
- * `mix-blend-mode: multiply`. Multiply darkened toward the canvas, so on a dark deck every band sank
- * to near-black; it existed only to keep labels legible under the bands, which now paint above them.
- * Mermaid's own `#id .link { mix-blend-mode: multiply }` carries an id, so the `:is(svg,
- * #lattice-no-id)` lend outranks it. Strength per mode lives in the color (`stroke-opacity` takes no
- * `light-dark()`). LABELS take the diagram's own font size (Mermaid writes `font-size="14"` on their
- * group whatever the theme says) and a `--bg` halo, so a label over a band reads on the canvas color;
- * a sankey on a panel of another color shows a canvas-colored outline around each label.
+ * The shared sankey pass (shared/baked-figure.js `finishSankeySvg`, both render paths) writes each band's
+ * `lattice-cat-N` class, moves the labels after the bands and strips Mermaid's inline
+ * `mix-blend-mode: multiply`. Multiply darkened toward the canvas, so on a dark deck every band sank to
+ * near-black; it existed only to keep labels legible under the bands, which now paint above them.
+ * Mermaid's own `#id .link { mix-blend-mode: multiply }` carries an id, so the `:is(svg, #lattice-no-id)`
+ * lend outranks it. A band past the tenth bar keeps Mermaid's gradient, as that bar keeps its fill.
  *
  * NOT the texture channel: a pattern sampled through a thin, variable-width stroke reads as speckle. */
-:is(section, figure) :is(svg, #lattice-no-id)[aria-roledescription="sankey"] g.links > g.link { mix-blend-mode: normal; stroke-opacity: 1; }
+:is(section, figure) :is(svg, #lattice-no-id)[aria-roledescription="sankey"] g.links > g.link { mix-blend-mode: normal; stroke-opacity: 0.75; }
 :is(section, figure) svg[aria-roledescription="sankey"] g.node-labels { font-size: inherit; }
-:is(section, figure) svg[aria-roledescription="sankey"] g.node-labels text { paint-order: stroke; stroke: var(--bg); stroke-width: 0.2em; stroke-linejoin: round; }
-:is(section, figure) svg[aria-roledescription="sankey"] g.node > rect { stroke: none; }
-:is(section, figure) .lattice-cat-1 { --sankey-edge: var(--cat-1-edge); --sankey-pale: var(--cat-1-pale); }
-:is(section, figure) .lattice-cat-2 { --sankey-edge: var(--cat-2-edge); --sankey-pale: var(--cat-2-pale); }
-:is(section, figure) .lattice-cat-3 { --sankey-edge: var(--cat-3-edge); --sankey-pale: var(--cat-3-pale); }
-:is(section, figure) .lattice-cat-4 { --sankey-edge: var(--cat-4-edge); --sankey-pale: var(--cat-4-pale); }
-:is(section, figure) .lattice-cat-5 { --sankey-edge: var(--cat-5-edge); --sankey-pale: var(--cat-5-pale); }
-:is(section, figure) .lattice-cat-6 { --sankey-edge: var(--cat-6-edge); --sankey-pale: var(--cat-6-pale); }
-:is(section, figure) .lattice-cat-7 { --sankey-edge: var(--cat-7-edge); --sankey-pale: var(--cat-7-pale); }
-:is(section, figure) .lattice-cat-8 { --sankey-edge: var(--cat-8-edge); --sankey-pale: var(--cat-8-pale); }
-:is(section, figure) svg[aria-roledescription="sankey"] g.node > rect { fill: light-dark(var(--sankey-edge), var(--sankey-pale)); }
-:is(section, figure) svg[aria-roledescription="sankey"] g.link > path { stroke: light-dark(color-mix(in srgb, var(--sankey-edge) 30%, transparent), color-mix(in srgb, var(--sankey-pale) 45%, transparent)); }
+:is(section, figure) g.link.lattice-cat-1 > path { stroke: var(--cat-1-pale); }
+:is(section, figure) g.link.lattice-cat-2 > path { stroke: var(--cat-2-pale); }
+:is(section, figure) g.link.lattice-cat-3 > path { stroke: var(--cat-3-pale); }
+:is(section, figure) g.link.lattice-cat-4 > path { stroke: var(--cat-4-pale); }
+:is(section, figure) g.link.lattice-cat-5 > path { stroke: var(--cat-5-pale); }
+:is(section, figure) g.link.lattice-cat-6 > path { stroke: var(--cat-6-pale); }
+:is(section, figure) g.link.lattice-cat-7 > path { stroke: var(--cat-7-pale); }
+:is(section, figure) g.link.lattice-cat-8 > path { stroke: var(--cat-8-pale); }
 
 /* ── PACKET ──
  * Packet hardcodes #EFEFEF rect fills and #000000 text. Pull onto the
