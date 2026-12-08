@@ -87,7 +87,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
       // A phone's toast stands below the notch or Dynamic Island in a home-screen install (`viewport-fit=cover`).
       mobileOffset={{ top: "calc(16px + env(safe-area-inset-top, 0px))" }}
       // (6) NO TOASTER-WIDE CLOSE X. lib/notify.ts asks for one on a sticky only: a notice that leaves on its own needs
-      // no X beside it (Esc and a swipe still close it), and a sticky's X replaces the no-op "OK" it used to carry.
+      // no X beside it (a swipe still closes it, and it expires; Sonner's Esc only collapses the stack), and a sticky's X replaces the no-op "OK" it used to carry.
       // (3) THE STACK IS CAPPED AT ONE PILL PER KIND. Sonner's default is 3
       // (`VISIBLE_TOASTS_AMOUNT`, dist/index.mjs:411) and that three is a STACK — three
       // arbitrary messages, which is what a pile-up looks like. This three is not:
@@ -155,7 +155,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
             "!bg-[var(--accent)] hover:!opacity-90 !text-[var(--on-accent)] !rounded-md !px-2.5 !h-7 !text-[12px] !font-semibold transition-opacity",
           // The close button sits inside the card's corner, not on its edge, so the card stays a plain rectangle.
           closeButton:
-            "!static !order-last ![transform:none] !size-6 !shrink-0 !border-0 !bg-transparent !text-[var(--text-muted)] hover:!text-[var(--text-heading)] hover:!bg-[var(--bg-alt)] !rounded-md",
+            "!static !order-last ![transform:none] !size-6 !shrink-0 !border-0 !bg-transparent !text-[var(--text-muted)] hover:!text-[var(--text-heading)] hover:!bg-[color-mix(in_srgb,var(--text-heading)_8%,transparent)] !rounded-md",
         },
       }}
       {...props}

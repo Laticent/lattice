@@ -336,7 +336,7 @@ export function notify(message: string, opts: NotifyOptions = {}): void {
 		// button surviving onto a message with nothing to undo.
 		description: opts.description,
 		action: undefined,
-		// No close X: a status line leaves on its own (Esc and a swipe still close it). Passed every time (trap 1).
+		// No close X: a status line leaves on its own (a swipe still closes it; Esc does not). Passed every time (trap 1).
 		closeButton: false,
 		// Unconditional, like the two above (trap 1): an omitted key would inherit the previous
 		// message's place, so a Share failure at the top would drag the next plain notice there.
