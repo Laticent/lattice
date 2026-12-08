@@ -364,7 +364,7 @@ export const CLOSE_DECKS: [string, string][] = [
 // The screens are a live island passed in as children (CloseScreensLive, close-slides.ts).
 // Reduced motion, or no script, shows the finished frame; only opacity and transform move, so
 // nothing shifts.
-export function Close({ url, newDeckHref, children }: { url: (p: string) => string; newDeckHref: string; children?: React.ReactNode }) {
+export function Close({ url, studioHref, children }: { url: (p: string) => string; studioHref: string; children?: React.ReactNode }) {
 	return (
 		<div id="cl" className="cl st-closebox lx-ui">
 			<p className="st-line cl-clock">
@@ -394,7 +394,7 @@ export function Close({ url, newDeckHref, children }: { url: (p: string) => stri
 				))}
 			</p>
 			<Button asChild size="lg" className="cl-cta">
-				<a href={newDeckHref}>
+				<a href={studioHref}>
 					Start a deck, free <ArrowRight aria-hidden="true" className="cl-arrow" />
 				</a>
 			</Button>
