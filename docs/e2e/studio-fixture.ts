@@ -607,14 +607,20 @@ export async function gotoStudio(page: Page, { query = '' }: { query?: string } 
 			const handle = el as any;
 			const view = handle?.cmTile?.root?.view ?? handle?.cmView?.rootView?.view ?? null;
 			const active = document.activeElement as HTMLElement | null;
-			const shell = (window as unknown as { __latticeFiloProbe?: () => { source?: string; filo?: string | null; echoes?: number; echoNewest?: string | null } }).__latticeFiloProbe?.();
-			return {
+			const editor = {
 				at: Math.round(performance.now()),
 				active: active ? `${active.tagName.toLowerCase()}${active.getAttribute('aria-label') ? `[${active.getAttribute('aria-label')}]` : ''}` : null,
 				focusInEditor: !!(el && active && el.contains(active)),
 				editorLength: view ? view.state.doc.length : el instanceof HTMLTextAreaElement ? el.value.length : null,
 				selection: view ? `${view.state.selection.main.from}-${view.state.selection.main.to}` : null,
 				hasFocus: view ? view.hasFocus : null,
+			};
+			// The shell's probe describes the DECK's source, so only the deck editor's report carries it: next to a Foundry
+			// editor's length, the deck's length would read as a desync that never happened.
+			if (label !== 'Deck source') return editor;
+			const shell = (window as unknown as { __latticeFiloProbe?: () => { source?: string; filo?: string | null; echoes?: number; echoNewest?: string | null } }).__latticeFiloProbe?.();
+			return {
+				...editor,
 				shellLength: typeof shell?.source === 'string' ? shell.source.length : null,
 				// The editor's own emissions to the shell, which the shell empties when it catches up or writes. More than 0
 				// after the typing means an edit reached the shell; 0 alone proves nothing, so the report also carries the
@@ -1211,8 +1217,9 @@ export async function setCodeEditorContent(page: Page, label: string, text: stri
  * welcome deck, after an 88-character deck was typed over it. So the typing either never landed or something put the old
  * deck back. 60 runs under load did not repeat it, and probes ruled out focus leaving the editor and CodeMirror's iOS
  * deferred read. A mismatch now reports the editor before the typing (snapshotted in the page call the helper already
- * makes) and after: where focus is, CodeMirror's length and selection, whether it has focus, and the shell's own source
- * length (`__latticeFiloProbe`). That names which of the two happened. Every caller of this helper gets the same report.
+ * makes) and after: where focus is, CodeMirror's length and selection, whether it has focus, and, for the deck editor
+ * only, the shell's own source length (`__latticeFiloProbe`). That names which of the two happened. Every editor this
+ * helper fills gets the same report; another editor's leaves out the deck shell's fields, which do not describe it.
  * Passing runs pay nothing extra. The test stays open under HARD RULE #33 until a report names the cause.
  */
 async function expectEditorIs(page: Page, label: string, text: string): Promise<void> {
