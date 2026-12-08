@@ -159,6 +159,10 @@ opens the presenter's second window; Esc leaves.
    applied to the open deck, key by key; Undo takes it back. Copying
    from Compose gives Markdown: a phrase as `**bold**`, slides with their
    layouts and `---` breaks, the whole deck as the deck file.
+   Inline code is drawn as a box, and a caret at its end types into it. To
+   write after it instead, tap or click the empty space after the box, or press
+   → at its end (← steps back in): the caret is then drawn after the box, and
+   what you type is plain text.
 2. **Open a file**: "Import deck…" or drop the file on the Studio. It opens
    `.md`, `.lattice`, and a webpage, PDF or PowerPoint that Lattice exported
    re-openable. A deck imported into the Library instead lands on its Files

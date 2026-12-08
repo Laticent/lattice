@@ -14,6 +14,7 @@ import { FOCUS_RETURN } from '@/components/ui/focus-return';
 import { QuickScroll } from '@/components/ui/quick-scroll';
 import { CHANGE_FLASH_CSS, changeFlashPlugin, diffFlash, type FlashSpec, flashKey } from '@/lib/compose/change-flash';
 import { defaultFenceTag, exitCodeOnBlankLine, indentInCode, isInCode, leadingTag, type SlideFences, slideClassToken } from '@/lib/compose/code-commands';
+import { codeEdgePlugin, stepIntoCode, stepOutOfCode } from '@/lib/compose/code-edge';
 import { type CommentKind, commentInner, commentKind, editableNote, stripChannelPrefix, writeNote } from '@/lib/compose/comment-block';
 import { deckSchema, deckToDoc, type EmitBaseline, emitDeck, initBaseline, rebaselineSlides, serializeSlideNode } from '@/lib/compose/deck-doc';
 import { slideClassOf } from '@/lib/compose/deck-source';
@@ -2377,6 +2378,10 @@ function buildPlugins(getDefaultTag: () => string, getPaneOpen: () => PaneOpen |
 		// commands the toolbar drives. No columnResizing (GFM has no column widths).
 		tableEditing(),
 		keymap({ 'Mod-b': toggleMark(deckSchema.marks.strong), 'Mod-i': toggleMark(deckSchema.marks.em) }),
+		// THE EDGE OF A CODE SPAN (lib/compose/code-edge.ts): → at its end steps outside the box, ← steps back in, and a tap
+		// past the box puts the caret outside, so a phone with no arrow keys can still write after it.
+		codeEdgePlugin(),
+		keymap({ ArrowRight: stepOutOfCode, ArrowLeft: stepIntoCode }),
 		// ⌘A scopes to the CURRENT SLIDE; a second ⌘A falls through to baseKeymap's own
 		// `selectAll` for the whole deck. Must sit BEFORE `keymap(baseKeymap)` — the chain
 		// runs in plugin order and stops at the first handler that returns true (#1650).
@@ -4188,6 +4193,13 @@ function ComposeStyles() {
 			.cs-host em{font-style:italic}
 			.cs-host a{color:var(--accent,#1e5f96);text-decoration:underline}
 			.cs-host .ProseMirror-selectednode{outline:2px solid var(--accent,#006fa8)}
+			/* ProseMirror's one required rule (prosemirror-view/style/prosemirror.css, which the Studio does not load): under
+			   white-space normal, a space at the end of a line collapses, and the next letter typed drops it. */
+			.cs-host .ProseMirror{white-space:pre-wrap;word-wrap:break-word}
+			.cs-host .ProseMirror.cs-caret-out{caret-color:transparent}
+			.cs-code-out-caret{display:inline-block;width:0;height:1.1em;vertical-align:text-bottom;border-left:2px solid var(--text-heading,currentColor);animation:cs-caret-blink 1.1s steps(1) infinite}
+			@keyframes cs-caret-blink{50%{border-color:transparent}}
+			@media (prefers-reduced-motion:reduce){.cs-code-out-caret{animation:none}}
 				/* GFM TABLES — the editable grid, previewing the rendered table: a label-voice header on an accent rail, hairline body rows, emphasized first column. Column alignment comes from each cell's inline text-align (the align attr). */
 				.cs-host table{border-collapse:collapse;width:100%;table-layout:auto;margin:.5em 0;font-size:.92em}
 				.cs-host th,.cs-host td{position:relative;border:1px solid var(--border,#e4eaf2);padding:6px 10px;vertical-align:top;text-align:left}
