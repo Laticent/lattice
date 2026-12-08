@@ -354,7 +354,7 @@ section.compare-prose.axis:not(:has(.compare-prose-inner)) > .cell-stage > :is(u
   content: counter(axis-facet, upper-roman);
   /* Longhands, not the `font:` shorthand: the slide camera cannot read a family out of a pseudo-element's shorthand, and then
    * ships every @font-face in every slide's picture (slide-camera.mjs pseudoElementFamilies). The three `normal`s keep the
-   * shorthand's resets. */
+   * shorthand's main resets; it also reset kerning, feature and variation settings, which no engine rule above this numeral sets. */
   font-style: normal;
   font-variant: normal;
   font-stretch: normal;
