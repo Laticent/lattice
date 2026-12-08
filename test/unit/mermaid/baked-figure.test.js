@@ -29,7 +29,7 @@ test('the floor labels a nameless root and leaves a named or titled one alone', 
 
 test('a sankey label goes on one line; no other family is touched', () => {
   const sankey = '<svg><g class="links"></g><text x="1">Wages\n550</text></svg>';
-  assert.equal(finishSankeySvg(sankey), '<svg><g class="links"></g><text x="1">Wages 550</text></svg>');
+  assert.equal(finishSankeySvg(sankey), '<svg><g class="links lattice-sankey"></g><text x="1">Wages 550</text></svg>');
   const flow = '<svg><text>a\nb</text></svg>';
   assert.equal(finishSankeySvg(flow), flow);
 });

@@ -23,7 +23,7 @@ test('the fixture is Mermaid\'s raw shape: labels before bands, multiply inline,
 
 test('the labels paint after the bands', () => {
   const out = finishSankeySvg(RAW);
-  assert.ok(out.lastIndexOf('<g class="node-labels"') > out.lastIndexOf('<g class="links"'), 'labels must follow the bands');
+  assert.ok(out.lastIndexOf('<g class="node-labels"') > out.lastIndexOf('<g class="links'), 'labels must follow the bands');
   assert.ok(out.endsWith('</g></svg>'));
   // The labels moved, not copied: the same six names, once each.
   assert.equal((out.match(/<g class="node-labels"/g) || []).length, 1);
@@ -66,15 +66,20 @@ test('a band from a bar past the tenth stays unclassed, for the sheet\'s themed 
   assert.deepEqual(cats(finishSankeySvg(svg), 'link'), ['1', '2', '-', '-']);
 });
 
-test('each classed band is trimmed by the gap, floor 1; an unclassed band keeps its width', () => {
+test('every band is trimmed by the gap: 2 units, or 15% of a thin band, so small flows keep their ratios', () => {
   const widths = (svg) => [...svg.matchAll(/<g class="link[^"]*"[\s\S]*?stroke-width="([^"]+)"/g)].map((m) => Number(m[1]));
   // The fixture's seven bands, as Mermaid drew them, then 2 units narrower so the canvas shows between neighbors.
   assert.deepEqual(widths(RAW), [173, 129.75, 43.25, 129.75, 43.25, 86.5, 43.25]);
   assert.deepEqual(widths(finishSankeySvg(RAW)), [171, 127.75, 41.25, 127.75, 41.25, 84.5, 41.25]);
-  const thin = sankey([bar(1, 0, 0, 100)], [band(10, 40, true).replace('stroke-width="5"', 'stroke-width="2.5"')]);
-  assert.deepEqual(widths(finishSankeySvg(thin)), [1], 'a hairline flow keeps a visible floor');
+  // Thin flows lose 15%, not 2 units: 3.504 and 1.46 (values 12 and 5) keep their 2.4 ratio, and Mermaid's 1-unit
+  // minimum stays distinct from 1.46 instead of both collapsing to one width.
+  const thin = (w) => band(10, 40, true).replace('stroke-width="5"', `stroke-width="${w}"`);
+  const out = widths(finishSankeySvg(sankey([bar(1, 0, 0, 100)], [thin(3.504), thin(1.46), thin(1)])));
+  assert.deepEqual(out, [2.978, 1.241, 0.85]);
+  assert.ok(Math.abs(out[0] / out[1] - 3.504 / 1.46) < 0.01, 'the 12-to-5 ratio holds');
+  // A band the pass cannot class (its source is past the tenth bar) gets the same gap as its neighbors.
   const past = sankey(Array.from({ length: 11 }, (_, i) => bar(i + 1, i * 40, 0, 50)), [band(410, 20, true)]);
-  assert.deepEqual(widths(finishSankeySvg(past)), [5], 'a band the pass does not class is left as drawn');
+  assert.deepEqual(widths(finishSankeySvg(past)), [4.25]);
 });
 
 test('the pass is idempotent, and no other family is touched', () => {
