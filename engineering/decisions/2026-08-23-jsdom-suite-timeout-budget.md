@@ -204,6 +204,14 @@ win.
 apply to it, but no hook failure was observed in any run, and widening a budget with no
 evidence behind it is how you mask the next real defect rather than the last one.
 
+> **Amended 2026-12-08: `hookTimeout` is now 20 s.** The evidence this paragraph asked for arrived. A Studio file's
+> `beforeAll(loadStudioPanels)` (15 test files; `docs/src/test/panels.ts`) loads the six panels cold, and with those 15
+> files plus 3 CPU burners on one core it failed `Hook timed out in 10000ms` at `studio.coach-profile.test.tsx:20`, before
+> any test ran. The owner chose the budget over pre-warming the panels: "Give setup 20 s (Recommended)" (command center
+> event `f319c015-f9e3-4bec-9d62-3dca8f7ba70b`). `docs/vitest.config.ts` sets `hookTimeout: 20_000` beside
+> `testTimeout`; a file that passes its own hook budget keeps it. The cost: a real hang in a hook now reports after 20 s,
+> not 10 s. Evidence and the load arms: PR #3998.
+
 **`fileParallelism: false` / pinning the family to one worker was rejected.** It does not fix
 the budget — it hides it by removing the contention, and pays for that with a much slower
 suite on every developer's machine and in CI. The flake would come back the first time CI's
