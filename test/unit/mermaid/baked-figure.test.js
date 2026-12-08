@@ -74,7 +74,7 @@ test('every path takes these pieces from the one module', () => {
   assert.match(read('lib/plugins/mermaid/mermaid.figure.mjs'), /openTag: \(\{ source, idx \}\) => bakedFigureOpenTag\(\{ name: 'mermaid'/);
   assert.match(read('lib/plugins/figures.generated.mjs'), /import \{ figure as figure\d+ \} from '\.\/mermaid\/mermaid\.figure\.mjs';/);
   assert.match(read('docs/src/components/studio/export/deck-export.js'), /plugin\.openTag\(\{ source: pre\.textContent \|\| '', idx \}\)/);
-  assert.equal(DIAGRAM_STAGE_WIDTH, 2304, 'twice a 1280 slide\'s 1152 px diagram box (owner, 2026-12-08: "a large 2x container"); 784 until then');
+  assert.equal(DIAGRAM_STAGE_WIDTH, 784, 'the box the CLI has always drawn in: 800 px viewport less 8 px margins');
 });
 
 test('the export stage starts from a bare page\'s text styles, and keeps its own box (followups.d/2739-p9)', () => {

@@ -822,8 +822,9 @@ Four changes, all measured on the 25-type audit deck at 1280 px:
 - **The fill, with no upscale cap.** The slide's fill rule sets the svg to the box's full height, or its full width
   when the full height would overflow it. Two caps were tried and dropped on 2026-12-08: 2 × the natural size in labels
   ("there is hardly any difference"), then 1 × (label-first), which left small diagrams small. Measured with the
-  fill: block 70.9 px, kanban 32.7, flowchart 29.4, state 23.4. Mermaid lays the diagram out in a stage twice a 1280
-  slide's diagram box (`DIAGRAM_STAGE_WIDTH`, 2304; owner: "a large 2x container"). `stampNaturalSize` still writes
+  fill: block 70.9 px, kanban 32.7, flowchart 29.4, state 23.4. A 2× layout stage (`DIAGRAM_STAGE_WIDTH` 2304
+  against 784) was tried and kept at 784: all 25 audit diagrams drew at identical sizes either way, because gantt
+  and xychart, the only families that read their container, take slide-unit widths. `stampNaturalSize` still writes
   the natural size in labels (`--mmd-labels-w/-h`) for the read article's floor.
 - **Slide-scale plots and per-type sizes.** Xychart (900 × 460) and quadrant (460 × 460) draw at about 1:1, as radar
   does, with their labels at the `node` size (12.5 → 17.4 px); C4's kinds and packet's field names take the same size
