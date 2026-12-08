@@ -162,7 +162,8 @@ opens the presenter's second window; Esc leaves.
    Inline code is drawn as a box, and a caret at its end types into it. To
    write after it instead, tap or click the empty space after the box, or press
    → at its end (← steps back in): the caret is then drawn after the box, and
-   what you type is plain text.
+   what you type is plain text. A word typed straight after the box gets a space
+   before it; punctuation does not.
 2. **Open a file**: "Import deck…" or drop the file on the Studio. It opens
    `.md`, `.lattice`, and a webpage, PDF or PowerPoint that Lattice exported
    re-openable. A deck imported into the Library instead lands on its Files
