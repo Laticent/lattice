@@ -62,6 +62,21 @@ test('@crosswidth @webkit-phone @gecko an empty deck shows no slide chrome, one 
 	await expect(page.locator('[data-new-slide]')).toHaveCount(0);
 });
 
+// THE NOTES ROW WAITS FOR THE FIRST WORD. The row of + SAY, + HANDOUT, + ALT and + NOTE sits at every slide's foot, and on the
+// empty first view it read as part of the start, above the start grid (owner, iPhone, 2026-12-08). Hidden there; one letter in,
+// it is back.
+test('@crosswidth @webkit-phone @gecko an empty deck hides the notes row until the author types', async ({ page }) => {
+	await openEmptyDeck(page);
+	const adders = page.locator('.cs-host .cs-notes-add-btn');
+	await expect(adders.first()).toBeAttached();
+	await expect(adders.first()).toBeHidden();
+	await expect(page.getByRole('button', { name: /^Add (a|an) (say|handout|alt|speaker) note$/ })).toHaveCount(0);
+	await caretOnEmptyLine(page);
+	await page.keyboard.type('W');
+	await expect(start(page)).toBeHidden();
+	await expect(adders.first()).toBeVisible();
+});
+
 test('@crosswidth @webkit-phone @gecko typing starts a content slide, and one Undo leaves a truly empty deck', async ({ page }) => {
 	await openEmptyDeck(page);
 	await caretOnEmptyLine(page);
