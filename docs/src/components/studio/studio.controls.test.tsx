@@ -881,8 +881,8 @@ describe('Studio — Inspector controls respond', () => {
 		// The speaker note lives in the per-slide "Slide settings" drawer now (not the
 		// Inspector), opened from the editor row, under the Notes tab.
 		await user.click(screen.getByRole('button', { name: 'Slide settings' }));
-		await clickSection(user, 'Notes');
-		const notes = await within(await findSection('Notes')).findByRole('textbox', { name: 'Speaker notes for this slide' });
+		await clickSection(user, 'Asides');
+		const notes = await within(await findSection('Asides')).findByRole('textbox', { name: 'Speaker notes for this slide' });
 		await user.click(notes);
 		await user.type(notes, 'Open on the room, then the number.');
 		await user.tab(); // blur commits the note

@@ -4,7 +4,7 @@ The canonical, hand-written specs: LFM (Lattice-Flavored Markdown), the Diagnost
 the Lattice Timing Track (LTT):
 
 - `LFM-1.0.md` — LFM 1.0 for the Lattice 1.0 release: a core and four profiles, the `@meta` record
-  and the four notes. A **draft** for the owner's sign-off. Its shared test cases are in `conformance/lfm/`.
+  and the four asides. A **draft** for the owner's sign-off. Its shared test cases are in `conformance/lfm/`.
 - `diagnostics.md`
 - `LTT-1.0.md` — the Lattice Timing Track, ratified. Its conformance fixtures stay beside its reference implementation, in
   `docs/src/lib/battuta/conformance/`.

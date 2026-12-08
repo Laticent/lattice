@@ -106,9 +106,9 @@ export const LESSON_LINES = {
 		what: 'Speaker notes are for you. Present shows them to you, and the audience never sees them.',
 		click: 'Notes live in Slide settings. Click it.',
 		missing: 'I’ll open this slide’s settings for you.',
-		tab: 'Choose the Notes tab.',
+		tab: 'Choose the Asides tab.',
 		write: 'Write what you want to remember here. It saves with the deck.',
-		noTab: 'This slide’s notes are in the Notes tab of Slide settings.',
+		noTab: 'This slide’s notes are in the Asides tab of Slide settings.',
 	},
 	// POLISH — checking and changing a deck that already has its words.
 	coach: {

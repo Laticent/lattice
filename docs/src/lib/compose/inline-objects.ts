@@ -946,6 +946,11 @@ export function inSlideScope(drawn: HTMLElement): HTMLElement {
 	article.className = 'lattice';
 	article.style.display = 'contents';
 	const section = document.createElement('section');
+	// `icon-svg`, the engine's own switch (icons.styles.css, "One switch"): an icon draws its <svg>, not its Lattice Icons
+	// glyph. The Studio page does not load that font, so the glyph's private-use character fell back to a text face and every
+	// icon in Compose read as a stray letter ("ā" for database) while the preview drew it right (Compose sweep, 2026-12-07).
+	// An export on a machine without the font takes the same switch (lib/fonts/icon-fallback.js).
+	section.className = 'icon-svg';
 	section.style.display = 'contents';
 	section.append(drawn);
 	article.append(section);

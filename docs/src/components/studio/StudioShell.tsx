@@ -138,6 +138,7 @@ import { RESERVED_COMPONENT_NAMES, RESERVED_THEME_NAMES } from './library/reserv
 import { followBus, type PresentPlace, rowIdOf, useAppliedKey, useFollowRow, useViewKey } from './live/follow-bus';
 import { FOLLOW_GHOST, FollowChip } from './live/follow-ui';
 import { liveColor } from './live/live-model';
+import { liveSourceBridge } from './live/live-source-bridge';
 import { type LiveLook, type LiveRecords, NO_RECORDS } from './live/live-store';
 import { storedLiveName, useLiveSession } from './live/use-live-session';
 import { LoadFailedShell } from './load-failed-shell';
@@ -837,8 +838,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		fillFromConnections();
 		return () => window.removeEventListener(SELECTION_FILLED_EVENT, onFilled);
 	}, []);
+	// Writer-owned: each setPractice call writes this first, and no render copies state into it (live-source-bridge.ts).
 	const practiceRef = React.useRef(practice);
-	practiceRef.current = practice;
 	// WHERE THE AUTHOR IS — the slide, its page, the caret — lives in ONE focus hub
 	// (docs/src/lib/fuoco), not in this shell. The editors report their caret to it, the rail, the
 	// keys, swipes and the ‹ › buttons ask it to move, and the preview reports the pages it can
@@ -2361,8 +2362,23 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	viewChunksRef.current = viewChunks;
 	// THE FOCUSED SLIDE, as the hub has it. Selected narrowly: this shell re-renders when the
 	// focused chunk, heading section or page run changes, and never for the caret alone.
-	const focusChunk = useFocus(hub, (f) => f.unitIndex);
-	const focusSection = useFocus(hub, (f) => f.part);
+	const liveChunk = useFocus(hub, (f) => f.unitIndex);
+	const liveSection = useFocus(hub, (f) => f.part);
+	// PAIRED WITH THE TEXT THIS RENDER SHOWS. The editor feeds the hub its newest text and caret at once, while
+	// `source` (and so `deckIndex`, the slides and the preview's sample) follows in a transition. A render in between
+	// would pair the new focus with the old slides: on a phone, an edit in Source then a tap on Preview drew the OLD deck
+	// at the NEW slide number first (the Welcome deck's slide 3 under a three-slide deck's title), a whole wasted render,
+	// seconds on a slow device or a slide with a chart. While `source` trails the editor (its newest emission is still
+	// in a transition, `editorEchoesRef`), the focus last shown stands. Not an outline comparison: the hub can hold text
+	// the shell never renders as is, and a focus held on that would never move again (collage-lightbox.spec.ts:753).
+	const shownFocusRef = React.useRef({ chunk: liveChunk, section: liveSection });
+	const echoes = editorEchoesRef.current;
+	const paired = !echoes.length || echoes[echoes.length - 1] === source;
+	const focusChunk = paired ? liveChunk : shownFocusRef.current.chunk;
+	const focusSection = paired ? liveSection : shownFocusRef.current.section;
+	React.useLayoutEffect(() => {
+		shownFocusRef.current = { chunk: focusChunk, section: focusSection };
+	});
 	// The page run the preview reported for the focused slide: whether ‹ and › stay on it.
 	const focusRun = useFocus(hub, (f) => (f.pages > 1 ? `${f.shown}/${f.pages}` : ''));
 	const [runShown, runCount] = focusRun ? focusRun.split('/').map(Number) : [0, 1];
@@ -4927,11 +4943,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const live = useLiveSession({
 		source: liveSource,
 		structural: (s: string) => s === structuralRef.current,
-		// Remote edits during a practice run update the shared text kept aside, not the practice deck.
-		setSource: (next: string) => {
-			if (practiceRef.current) setPractice((p) => (p ? { ...p, real: next } : p));
-			else setSourceRemote(next);
-		},
+		// Remote edits during a practice run update the shared text kept aside, not the practice deck (live-source-bridge.ts).
+		...liveSourceBridge({ practice: practiceRef, setPractice, source: sourceRef, setSourceRemote }),
 		deckId: deck.id,
 		deckTitle: titleFromSource(liveSource, deck.title),
 		// A tour's practice deck is not where this person is: presence keeps the shared deck's slide.

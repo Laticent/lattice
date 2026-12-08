@@ -292,6 +292,13 @@ export const lintTheme = {
 		// as a separate move rather than a third line of the sentence.
 		paddingBottom: '2px',
 	},
+	// A backticked span in a lint message (`@say{…}`), drawn as code rather than with
+	// its backticks showing (editor-diagnostics.js `messageNode`).
+	'.cm-tooltip-lint .cm-diagnosticText code': {
+		fontFamily: 'var(--font-mono, ui-monospace, monospace)',
+		fontSize: '0.92em',
+		color: 'var(--text-heading)',
+	},
 
 	// ── Row 3+ — the point of the surface ───────────────────────────────────
 	// FindingCard's "Apply" pill, verbatim: filled `--accent` with `--on-accent`

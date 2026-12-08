@@ -371,7 +371,8 @@ for the copy it puts inside a PDF or PowerPoint, up to 32 MB of photos.
 
 ## Notes and captions
 
-A slide carries up to four notes, each named for where it shows up:
+A slide carries up to four asides: words that travel with the slide but are not drawn on
+it, each named for where it shows up:
 
 ```markdown
 <!-- @note{Open with the one number that matters.} -->

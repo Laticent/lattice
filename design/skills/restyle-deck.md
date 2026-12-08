@@ -269,8 +269,9 @@ We recommend a monthly cap before renewals open in March.
   once, and drop the per-slide tokens.
 - `finish: atriumm` — warned as `unknown-finish`, renders no backdrop. Fix the
   spelling; the warning lists the valid names.
-- `theme: gaia` carried over from another tool — `unknown-theme`. The CLI stops
-  with "palette not found". Pick a name the warning lists.
+- `theme: gaia` carried over from another tool — `unknown-theme`. The CLI warns
+  "theme not found: gaia; rendering with the default theme, cuoio" and renders in
+  cuoio. Pick a name the warning lists.
 - `drawing: dark` — `drawing:` is the hand (`clean`, `sketch`, `sketch-headings`),
   not the canvas. Fix: `color-mode: dark`.
 - `preset: brand` plus five explicit registers that undo it. Fix: pick the

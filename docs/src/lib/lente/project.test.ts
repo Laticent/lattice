@@ -26,6 +26,19 @@ const DECK = [
 	'<!-- _class: closing -->\n<!-- _lens: brief -->\n# Close', // 4 — brief
 ];
 
+describe('a slide tagged both ways is out of the lens (LFM-1.0 §6.1)', () => {
+	const both = (tags: string) => [`<!-- _lens: ${tags} -->\n# A`, '<!-- _lens: brief evidence -->\n# B'];
+	it('a lens that starts with no slides leaves it out', () => {
+		expect(lensIndices(both('brief -brief'), reg(), 'brief')).toEqual([1]);
+	});
+	it('a lens that starts with every slide leaves it out', () => {
+		expect(lensIndices(both('evidence -evidence'), reg(), 'evidence')).toEqual([1]);
+	});
+	it('only that lens: the slide stays in the others', () => {
+		expect(lensIndices(both('brief -brief ask'), reg(), 'ask')).toEqual([0]);
+	});
+});
+
 describe('lensPairs — the predicate-filter invariant', () => {
 	it('full is the identity', () => {
 		expect(lensPairs(DECK, reg(), 'full')).toHaveLength(DECK.length);

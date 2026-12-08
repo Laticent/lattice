@@ -14,6 +14,7 @@ import { FOCUS_RETURN } from '@/components/ui/focus-return';
 import { QuickScroll } from '@/components/ui/quick-scroll';
 import { CHANGE_FLASH_CSS, changeFlashPlugin, diffFlash, type FlashSpec, flashKey } from '@/lib/compose/change-flash';
 import { defaultFenceTag, exitCodeOnBlankLine, indentInCode, isInCode, leadingTag, type SlideFences, slideClassToken } from '@/lib/compose/code-commands';
+import { codeEdgePlugin, stepIntoCode, stepOutOfCode } from '@/lib/compose/code-edge';
 import { type CommentKind, commentInner, commentKind, editableNote, stripChannelPrefix, writeNote } from '@/lib/compose/comment-block';
 import { deckSchema, deckToDoc, type EmitBaseline, emitDeck, initBaseline, rebaselineSlides, serializeSlideNode } from '@/lib/compose/deck-doc';
 import { slideClassOf } from '@/lib/compose/deck-source';
@@ -47,6 +48,7 @@ import { readEditMarker } from '../../../../lib/core/cell-marker-edit.mjs';
 import stateMarks from '../../../../lib/core/checks-registry.js';
 import { CodeControls, FencePicker } from './code-controls';
 import { registerValue } from './deck-preset';
+import { FormatMoreMenu } from './FormatMoreMenu';
 import { InsertControls } from './InsertControls';
 import { imageNodeView } from './image-node-view';
 import type { LinkEdit } from './LinkPanel';
@@ -90,14 +92,19 @@ function trimGradient(source: string): string {
 // rest, LIT for the block the caret is in, click-to-apply. The empty margin becomes
 // the toolbar; restraint stays. One document → selection/copy/undo span slides.
 
-const REGISTERS: { key: Reg; glyph: string; label: string; mono?: boolean }[] = [
-	{ key: 'h1', glyph: 'H1', label: 'Heading', mono: true },
-	{ key: 'h2', glyph: 'H2', label: 'Section', mono: true },
-	{ key: 'eyebrow', glyph: '·e·', label: 'Eyebrow', mono: true },
-	{ key: 'subtitle', glyph: '·s·', label: 'Subtitle', mono: true },
-	{ key: 'insight', glyph: '❦', label: 'Key insight' },
-	{ key: 'note', glyph: '—', label: 'Below-note' },
+// `fold` is the order the styles move into the More menu when the pane is too narrow for all six: the least used first,
+// counted over the 445 example decks (4,263 slides, 2026-12-07): H2 3148, eyebrow 1798, subtitle 575, H1 574, key
+// insight 178, below-note 64. The CSS (`cs-fmt-fold-N`) hides fold 1 first; see the pill's container queries.
+const REGISTERS: { key: Reg; glyph: string; label: string; mono?: boolean; fold: number }[] = [
+	{ key: 'h1', glyph: 'H1', label: 'Heading', mono: true, fold: 3 },
+	{ key: 'h2', glyph: 'H2', label: 'Section', mono: true, fold: 6 },
+	{ key: 'eyebrow', glyph: '·e·', label: 'Eyebrow', mono: true, fold: 5 },
+	{ key: 'subtitle', glyph: '·s·', label: 'Subtitle', mono: true, fold: 4 },
+	{ key: 'insight', glyph: '❦', label: 'Key insight', fold: 2 },
+	{ key: 'note', glyph: '—', label: 'Below-note', fold: 1 },
 ];
+/** The accessible name of a style button: a glyph with a letter or digit in it leads, so a speech user can say what they see (WCAG 2.5.3). */
+const registerName = (meta: (typeof REGISTERS)[number]) => (/[A-Za-z0-9]/.test(meta.glyph) ? `${meta.glyph} ${meta.label.toLowerCase()}` : meta.label);
 
 // Whether a mark is on across the current selection (or in the stored marks at an
 // empty caret) — drives the floating bar's pressed state.
@@ -715,23 +722,6 @@ type FormatIsland = 'table' | 'code';
 // no node- or outer-decoration change would otherwise signal.
 const liveSlideViews = new Set<SlideView>();
 
-const layoutButtonsToMeasure = new Set<HTMLButtonElement>();
-
-function measureLayoutButtons() {
-	const buttons = [...layoutButtonsToMeasure].filter((button) => button.isConnected);
-	layoutButtonsToMeasure.clear();
-	// Restore every natural width before reading any of them. Measuring each slide after writing
-	// the last one's width forced a new layout for each button while opening a saved deck.
-	for (const button of buttons) button.style.width = '';
-	const widths = buttons.map((button) => {
-		const width = button.getBoundingClientRect().width;
-		if (!width) return '';
-		const cap = Number.parseFloat(getComputedStyle(button).maxWidth);
-		const rounded = Math.ceil(width);
-		return `${Number.isFinite(cap) && rounded > cap ? Math.floor(width) : rounded}px`;
-	});
-	for (const [i, button] of buttons.entries()) button.style.width = widths[i];
-}
 // THE UNDO BRIDGE. Compose keeps no undo stack: the Studio's one history (Filo) owns it. A pane pick's Undo (`undoPane`)
 // calls `run`. Module scoped; only one Compose is ever mounted.
 const composeHistory: { run: (verb: 'undo' | 'redo') => void } = { run: () => {} };
@@ -765,7 +755,9 @@ class SlideView {
 	ctrl: HTMLElement;
 	collapseBtn: HTMLButtonElement;
 	private fmtGroup: HTMLElement;
-	// The pill, kept so its width can be held while the caret moves (`holdPillWidth`).
+	// The six style buttons, built once per activation and only toggled after (`syncChips`), and the More menu's slot.
+	private chips: HTMLElement | null = null;
+	readonly moreSlot: HTMLElement;
 	private pill: HTMLElement;
 	private dangerGroup: HTMLElement;
 	private deleteBtn: HTMLButtonElement;
@@ -864,6 +856,10 @@ class SlideView {
 		this.fmtGroup.className = 'cs-sb-format';
 		this.fmtGroup.setAttribute('role', 'group');
 		this.fmtGroup.setAttribute('aria-label', 'Formatting');
+		// THE MORE MENU's slot, the group's last child. Shown only when the pane is too narrow for all six styles (the
+		// container queries hide the least-used styles and show this); FormatMoreMenu, a React island, lists the hidden ones.
+		this.moreSlot = document.createElement('span');
+		this.moreSlot.className = 'cs-fmt-more-slot';
 		const actions = document.createElement('div');
 		actions.className = 'cs-sb-actions';
 		// No Undo / Redo here: they act on the whole deck, so they live in the editor toolbar with Compose / Source, Reshape and
@@ -960,10 +956,12 @@ class SlideView {
 			if (this.fmtGroup.childElementCount) {
 				this.fmtGroup.replaceChildren();
 				this.fmtGroup.dataset.sig = '';
+				delete this.fmtGroup.dataset.island;
+				this.chips = null;
 			}
-			this.pill.style.removeProperty('--cs-pill-min');
 			return;
 		}
+		const chips = this.buildChips();
 		if (inTable || inCode) {
 			const kind: FormatIsland = inTable ? 'table' : 'code';
 			const sig = `island:${kind}`;
@@ -975,132 +973,65 @@ class SlideView {
 			this.fmtGroup.dataset.sig = sig;
 			const slot = document.createElement('span');
 			slot.className = 'cs-tblc-slot';
-			this.fmtGroup.replaceChildren(slot);
+			// The island takes the styles' place, in the same grid cell over the hidden buttons, so the group keeps their width.
+			this.fmtGroup.querySelector(':scope > .cs-tblc-slot')?.remove();
+			this.fmtGroup.insertBefore(slot, this.moreSlot);
+			this.fmtGroup.dataset.island = kind;
 			this.hosted = kind;
-			// A slide first activated inside a table or code block still reserves its styles, so the first move out
-			// to a text block does not resize the pill.
-			if (!this.fmtGroup.style.getPropertyValue('--cs-fmt-min')) this.reserveFormatWidth();
 			this.mountIsland?.(slot, this, kind, this.stateful);
-			// The island mounts on React's schedule, so hold the width once it has drawn (if the slide is still active).
-			requestAnimationFrame(() => {
-				if (this.dom.classList.contains('cs-slide-active')) this.holdPillWidth();
-			});
 			return;
+		}
+		if (this.fmtGroup.dataset.island) {
+			delete this.fmtGroup.dataset.island;
+			this.fmtGroup.querySelector(':scope > .cs-tblc-slot')?.remove();
 		}
 		const { keys, active: activeReg } = applicableRegisters(this.view.state, this.getHeadings?.(), this.getBlocks?.());
 		const sig = `${keys.join(',')}|${activeReg ?? ''}`;
-		if (this.fmtGroup.dataset.sig === sig) {
-			// The chips are current, but the reserve may not be: a first pass before the slide was laid out measures
-			// zero and leaves it unset, and an unchanged signature would otherwise never measure again.
-			if (!this.fmtGroup.style.getPropertyValue('--cs-fmt-min')) {
-				this.reserveFormatWidth();
-				this.holdPillWidth();
-			}
-			return;
-		}
+		if (this.fmtGroup.dataset.sig === sig) return;
 		this.fmtGroup.dataset.sig = sig;
-		this.fmtGroup.replaceChildren();
-		for (const key of keys) {
-			const meta = REGISTERS.find((r) => r.key === key);
-			if (!meta) continue;
+		// ALL SIX STYLES, ALWAYS, IN ONE ORDER: a style the block under the caret cannot take is dimmed, not removed. So the
+		// pill is one width on every slide and every block, and a button never moves (owner, 2026-12-07: "it gets wider and
+		// smaller which is jarring. it should have a stable width"). Before, the group held the styles the slide offered
+		// anywhere: 175 to 315 px from slide to slide at 1440 px (measured 2026-12-07), with an empty hole on a video slide.
+		// Which fold step the block's active style is in, so the More button can say it holds that style when the CSS has folded it away.
+		const fold = REGISTERS.find((r) => r.key === activeReg)?.fold;
+		if (fold) this.fmtGroup.dataset.activeFold = String(fold);
+		else delete this.fmtGroup.dataset.activeFold;
+		for (const b of chips.children as HTMLCollectionOf<HTMLButtonElement>) {
+			const key = b.dataset.reg as Reg;
+			const on = activeReg === key;
+			b.disabled = !keys.includes(key);
+			// A keyboard user's style button that just became unavailable would drop focus to the page: give it to the text.
+			if (b.disabled && document.activeElement === b) this.view.focus();
+			b.classList.toggle('cs-fmt-on', on);
+			b.setAttribute('aria-pressed', on ? 'true' : 'false');
+		}
+	}
+	/** The six style buttons, made once when the slide becomes active, in REGISTERS order. */
+	private buildChips(): HTMLElement {
+		if (this.chips) return this.chips;
+		const chips = document.createElement('span');
+		chips.className = 'cs-fmt-chips';
+		for (const meta of REGISTERS) {
 			const b = document.createElement('button');
 			b.type = 'button';
-			b.className = `cs-fmt-btn${meta.mono ? ' cs-fmt-mono' : ''}${activeReg === key ? ' cs-fmt-on' : ''}`;
+			b.className = `cs-fmt-btn cs-fmt-fold-${meta.fold}${meta.mono ? ' cs-fmt-mono' : ''}`;
+			b.dataset.reg = meta.key;
+			b.dataset.label = meta.label;
 			b.textContent = meta.glyph;
 			b.title = `${meta.label} — apply to this block`;
-			// A glyph with a letter or digit in it (H1, H2, ·e·, ·s·) leads the name, so a speech user can say what they see (WCAG 2.5.3).
-			b.setAttribute('aria-label', /[A-Za-z0-9]/.test(meta.glyph) ? `${meta.glyph} ${meta.label.toLowerCase()}` : meta.label);
-			b.setAttribute('aria-pressed', activeReg === key ? 'true' : 'false');
+			b.setAttribute('aria-label', registerName(meta));
 			b.addEventListener('mousedown', (e) => e.preventDefault(), { signal: this.ac.signal });
 			b.addEventListener('click', (e) => {
 				e.preventDefault();
-				applyRegister(this.view, key, activeRegister(this.view.state));
+				applyRegister(this.view, meta.key, activeRegister(this.view.state));
 			}, { signal: this.ac.signal });
-			this.fmtGroup.append(b);
+			chips.append(b);
 		}
-		this.reserveFormatWidth();
-		this.holdPillWidth();
-	}
-	// THE PILL DOES NOT CHANGE SIZE AS THE CARET MOVES. Which styles apply depends on the block under the caret
-	// (a heading offers H2; an eyebrow line offers H2, the eyebrow and the insight), so the Format group used to grow
-	// and shrink on every move and the whole centered pill jumped with it (owner's screen recording, 2026-11-10,
-	// iPhone). The group now reserves the width of the styles THIS SLIDE can offer anywhere, the union across its
-	// blocks, measured from the real chips: still while the caret moves within the slide, and never wider than the
-	// slide needs. (A first cut reserved all six styles, which left an empty hole on a wide pane: owner, 2026-11-11.)
-	// The pill also keeps the widest it has been while its slide is active, which covers the table and code islands.
-	// Measured again on every change of the Format group, not cached per slide node: the grammar maps the union reads
-	// (`getHeadings`/`getBlocks`) arrive after the first pass, and a cached early answer under-reserved (measured: a
-	// title slide held 169 px with the caret in its heading, then grew to 232 px in its paragraph).
-	private reserveFormatWidth() {
-		const keys = this.slideFormatKeys();
-		const ghost = this.fmtGroup.cloneNode(false) as HTMLElement;
-		ghost.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;min-width:0';
-		ghost.removeAttribute('role');
-		ghost.removeAttribute('aria-label');
-		ghost.setAttribute('aria-hidden', 'true');
-		for (const meta of REGISTERS) {
-			if (!keys.has(meta.key)) continue;
-			const b = document.createElement('span');
-			b.className = `cs-fmt-btn${meta.mono ? ' cs-fmt-mono' : ''}`;
-			b.textContent = meta.glyph;
-			ghost.append(b);
-		}
-		this.pill.append(ghost);
-		const w = Math.ceil(ghost.getBoundingClientRect().width);
-		ghost.remove();
-		// Zero with chips to measure means the slide is not laid out yet (a collapsed pass). "Measure again next time" left
-		// it to whatever editor update came next, so a first visit could show the pill at its unreserved width (169px on
-		// the title slide) and then grow to 232px with no caret move: the toolbar jump the iOS Compose probe saw once in
-		// five runs (2026-11-15). Measure again the moment the pill has a size instead, after layout and before paint.
-		if (w === 0 && keys.size) {
-			this.reserveWhenLaidOut();
-			return;
-		}
-		this.fmtGroup.style.setProperty('--cs-fmt-min', `${w}px`);
-		// A block with no style to offer (a list item) keeps the slot and its divider, so the doors do not slide over.
-		this.fmtGroup.toggleAttribute('data-reserved', w > 0);
-	}
-	private layoutWatch: ResizeObserver | null = null;
-	/** Re-run the reserve once the pill is laid out; one observer at a time, gone on destroy or after it fires. */
-	private reserveWhenLaidOut() {
-		if (this.layoutWatch || typeof ResizeObserver === 'undefined' || this.ac.signal.aborted) return;
-		const stop = () => {
-			watch.disconnect();
-			this.layoutWatch = null;
-		};
-		const watch = new ResizeObserver(() => {
-			if (!this.pill.getBoundingClientRect().width) return;
-			stop();
-			this.ac.signal.removeEventListener('abort', stop);
-			this.reserveFormatWidth();
-			if (this.dom.classList.contains('cs-slide-active')) this.holdPillWidth();
-		});
-		this.layoutWatch = watch;
-		watch.observe(this.pill);
-		this.ac.signal.addEventListener('abort', stop, { once: true });
-	}
-	/** Every style the slide offers in any of its blocks: the caret placed at each top-level block, asked in turn. */
-	private slideFormatKeys(): Set<Reg> {
-		const keys = new Set<Reg>();
-		const pos = this.getPos();
-		const state = this.view.state;
-		if (pos === undefined || this.locked) return keys;
-		this.node.forEach((child, offset) => {
-			// Search forward from just BEFORE the block for its first text position, and drop a probe that lands past the
-			// block: a block with no text (a trailing comment, a raw HTML block) would otherwise borrow the NEXT slide's
-			// styles (checker, 2026-11-11: a code slide ending in a comment reserved the next slide's eyebrow chip).
-			const start = pos + 1 + offset;
-			const found = Selection.findFrom(state.doc.resolve(start), 1, true);
-			if (!found || found.from >= start + child.nodeSize) return;
-			const probe = state.apply(state.tr.setSelection(found));
-			for (const k of applicableRegisters(probe, this.getHeadings?.(), this.getBlocks?.()).keys) keys.add(k);
-		});
-		return keys;
-	}
-	private holdPillWidth() {
-		const w = Math.ceil(this.pill.getBoundingClientRect().width);
-		const held = Number.parseFloat(this.pill.style.getPropertyValue('--cs-pill-min')) || 0;
-		if (w > held) this.pill.style.setProperty('--cs-pill-min', `${w}px`);
+		this.fmtGroup.replaceChildren(chips, this.moreSlot);
+		this.fmtGroup.dataset.sig = '';
+		this.chips = chips;
+		return chips;
 	}
 	// Unmount the React TableControls this slide was hosting (caret left the table / slide went
 	// inactive / view destroyed). Owner-keyed on the ComposeView side, so a late null from the
@@ -1282,15 +1213,6 @@ class SlideView {
 		}
 		// The quiet copy is a second way to the same menu: one tab stop per slide is the pill's button.
 		this.ghostBtn.tabIndex = -1;
-		// A WHOLE-PIXEL width. The name is text, so its width is fractional, and the pill (centered) then sat on a half pixel that
-		// rounded one way or the other as the Format group beside it settled: the toolbar moved 1px while the caret moved
-		// (compose-toolbar-steady.spec.ts). Measured after layout; a hidden pill still has a box.
-		// It is a WIDTH, measured with the button's own max-width in force, so a narrow pane's cap still ends a long name in an
-		// ellipsis: rounded up when there is room under the cap, down when the cap is what set it (rounding up past a cap would
-		// put the half pixel straight back).
-		if (!layoutButtonsToMeasure.size) requestAnimationFrame(measureLayoutButtons);
-		layoutButtonsToMeasure.add(this.layoutBtn);
-		layoutButtonsToMeasure.add(this.ghostBtn);
 	}
 	private toggleCollapse() {
 		// Folding or unfolding closes an open note: its pill may be one the fold hides, and a panel with no visible pill is a dead end.
@@ -1922,6 +1844,10 @@ function buildCommentPanel(view: EditorView, node: PMNode, pos: number, locked: 
 	field.setAttribute('aria-label', `${KIND_LABEL[commentKind(node.attrs.text as string)]} text`);
 	wrap.append(locked ? body : field);
 
+	// The button names what it deletes (owner, 2026-12-08): `Delete Say`, `Delete Note`, `Delete Alt`, `Delete Handout`, or `Delete` for
+	// the author's own plain comment. A lone "Remove" was unfamiliar (2026-12-07), and one "Delete note" on every aside named the wrong one.
+	const openKind = commentKind(node.attrs.text as string);
+	const removeLabel = openKind === 'comment' ? 'Delete' : `Delete ${KIND_LABEL[openKind][0].toUpperCase()}${KIND_LABEL[openKind].slice(1)}`;
 	const remove = document.createElement('button');
 	remove.type = 'button';
 	remove.className = 'cs-comment-remove';
@@ -1935,7 +1861,7 @@ function buildCommentPanel(view: EditorView, node: PMNode, pos: number, locked: 
 		remove.textContent = 'Edit in Source to remove';
 		remove.title = 'This slide carries a construct Compose cannot round-trip, so it is read-only here.';
 	} else {
-		remove.textContent = 'Delete note';
+		remove.textContent = removeLabel;
 		// Pressing Remove keeps the caret where it is: the field blurring first would write the words and rebuild the panel under the click.
 		remove.addEventListener('mousedown', (e) => e.preventDefault());
 		remove.addEventListener('click', () => {
@@ -1984,7 +1910,7 @@ function buildCommentPanel(view: EditorView, node: PMNode, pos: number, locked: 
 	why.setAttribute('role', 'alert');
 	why.hidden = true;
 	// SAVE AND CANCEL (owner, 2026-12-07: "unfamiliar semantics with remove. It should have save, cancel"). The words still write when the author
-	// leaves the field, so nothing typed is lost; Save writes them and closes the panel, Cancel puts the words back and closes it, and Delete note is
+	// leaves the field, so nothing typed is lost; Save writes them and closes the panel, Cancel puts the words back and closes it, and the Delete button is
 	// the one destructive control, set apart. Each keeps focus in the field until it acts (its mousedown is cancelled), so the field's blur, which
 	// writes, never runs ahead of Cancel. A note the notes row just made that Cancel leaves empty is taken back by the same commit path.
 	const save = document.createElement('button');
@@ -2009,7 +1935,7 @@ function buildCommentPanel(view: EditorView, node: PMNode, pos: number, locked: 
 			const nested = view.state.doc.resolve(open.at).depth >= 2;
 			const next = nested && field.value.trim().includes('\n') ? null : writeNote(open.node.attrs.text as string, field.value);
 			if (next === null) {
-				why.textContent = field.value.trim() ? 'These words cannot end the comment early, open with a directive word such as footer: or _class:, change what kind of note it is (a note\'s braces must balance), or run to a second line inside a quote or list. Your words are kept here.' : 'A note cannot be empty. Use Delete note to delete it.';
+				why.textContent = field.value.trim() ? 'These words cannot end the comment early, open with a directive word such as footer: or _class:, change which aside it is (an aside\'s braces must balance), or run to a second line inside a quote or list. Your words are kept here.' : `An aside cannot be empty. Use ${removeLabel} to delete it.`;
 				why.hidden = false;
 				return;
 			}
@@ -2538,6 +2464,10 @@ function buildPlugins(getDefaultTag: () => string, getPaneOpen: () => PaneOpen |
 		// commands the toolbar drives. No columnResizing (GFM has no column widths).
 		tableEditing(),
 		keymap({ 'Mod-b': toggleMark(deckSchema.marks.strong), 'Mod-i': toggleMark(deckSchema.marks.em) }),
+		// THE EDGE OF A CODE SPAN (lib/compose/code-edge.ts): → at its end steps outside the box, ← steps back in, and a tap
+		// past the box puts the caret outside, so a phone with no arrow keys can still write after it.
+		codeEdgePlugin(),
+		keymap({ ArrowRight: stepOutOfCode, ArrowLeft: stepIntoCode }),
 		// ⌘A scopes to the CURRENT SLIDE; a second ⌘A falls through to baseKeymap's own
 		// `selectAll` for the whole deck. Must sit BEFORE `keymap(baseKeymap)` — the chain
 		// runs in plugin order and stops at the first handler that returns true (#1650).
@@ -2801,12 +2731,13 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	// The Insert menu's slot: owned by the ACTIVE slide's bar, mounted by that slide and unmounted when it stops
 	// being active. Owner-keyed like the island above, so a late unmount from the slide that just lost the bar
 	// cannot clobber the one that just took it.
-	const [insertHost, setInsertHost] = React.useState<HTMLElement | null>(null);
+	// The slide's More menu (FormatMoreMenu) rides the same mount: both live while the slide is active.
+	const [insertHost, setInsertHost] = React.useState<{ insert: HTMLElement; more: HTMLElement } | null>(null);
 	const insertOwnerRef = React.useRef<object | null>(null);
-	const mountInsert = React.useCallback((slot: HTMLElement | null, owner: object) => {
+	const mountInsert = React.useCallback((slot: HTMLElement | null, owner: SlideView) => {
 		if (slot) {
 			insertOwnerRef.current = owner;
-			setInsertHost(slot);
+			setInsertHost({ insert: slot, more: owner.moreSlot });
 		} else if (insertOwnerRef.current === owner) {
 			insertOwnerRef.current = null;
 			setInsertHost(null);
@@ -3997,7 +3928,8 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 					</div>,
 					document.body,
 				)}
-			{insertHost && viewRef.current && createPortal(<InsertControls view={viewRef.current} onInsertLink={startLinkHere} getKernels={getKernelsStable} getSource={getSourceStable} getFences={getFencesStable} onInsertImage={openPicker} onInsertMotion={onOpenLibrary ? () => onOpenLibraryRef.current?.('motion') : undefined} />, insertHost)}
+			{insertHost && viewRef.current && createPortal(<InsertControls view={viewRef.current} onInsertLink={startLinkHere} getKernels={getKernelsStable} getSource={getSourceStable} getFences={getFencesStable} onInsertImage={openPicker} onInsertMotion={onOpenLibrary ? () => onOpenLibraryRef.current?.('motion') : undefined} />, insertHost.insert)}
+			{insertHost && viewRef.current && createPortal(<FormatMoreMenu view={viewRef.current} slot={insertHost.more} />, insertHost.more)}
 			{island?.kind === 'table' && createPortal(<TableControls view={viewRef.current as EditorView} stateful={island.stateful} />, island.slot)}
 			{island?.kind === 'code' && createPortal(<CodeControls view={viewRef.current as EditorView} source={source} />, island.slot)}
 			{/* The chip's picker — anchored, not wrapped, because the chip lives in a NodeView
@@ -4060,6 +3992,8 @@ function ComposeStyles() {
 			/* No change marks on a blank deck: an Undo back to empty has no text to point at, and the deletion gap gave the
 			   empty line a second row for the length of the flash, pushing the grid 27px down and back (measured, desktop). */
 			.cs-surface[data-empty] .cs-flash-gap{display:none}
+			/* The notes row (+ SAY, + HANDOUT, …) waits for the first word: on the empty first view it read as part of the start (owner, iPhone, 2026-12-08). */
+			.cs-surface[data-empty] .cs-notes-add{display:none}
 			.cs-surface[data-empty] .cs-flash-block{animation:none;background:none;box-shadow:none}
 			${CHANGE_FLASH_CSS}
 			/* the serif page — no persistent gutter; formatting lives on each slide's divider bar. */
@@ -4103,13 +4037,15 @@ function ComposeStyles() {
 			.cs-sc-confirm:hover{color:var(--fail,#b3261e);border-color:var(--fail,#b3261e);background:color-mix(in oklab,var(--fail,#b3261e) 12%,var(--bg,#fff))}
 			/* delete → in-place confirm: "Delete?" + check/x, on a bg chip masking the line behind it */
 			.cs-sb-danger{position:relative;z-index:1;display:flex;align-items:center;gap:4px}
-			.cs-sb-danger.cs-confirming{background:var(--bg,#fff);border-radius:999px;padding-left:9px}
+			/* The question and its two buttons sit over the pill while they ask: on a phone the pill reaches the delete cap, and it
+			   used to take the Confirm tap (the pill is later in the bar, at the same level). */
+			.cs-sb-danger.cs-confirming{z-index:2;background:var(--bg,#fff);border-radius:999px;padding-left:9px}
 			.cs-sc-ask{font-family:var(--font-mono,ui-monospace,monospace);font-size:9.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--fail,#b3261e);align-self:center;max-width:min(48ch,60vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 			/* content pill — content register, ONLY on the active slide; a soft accent bloom (only the active
 			   slide's pill is ever shown, so it never becomes a column of glows) */
 			/* The pill RESERVES its space on every slide (visibility, not display) so focusing a slide
 				   never reflows content down — it fades in place. Hidden = non-interactive + out of tab order. */
-			.cs-sb-pill{grid-area:1/1;justify-self:center;z-index:1;box-sizing:border-box;min-width:min(var(--cs-pill-min,0px),100% - 68px);display:inline-flex;visibility:hidden;opacity:0;align-items:center;gap:3px;padding:3px 5px;background:var(--bg-alt,#f2f5fa);border:1px solid var(--border,#e4eaf2);border-radius:12px;box-shadow:0 5px 15px -8px color-mix(in oklab,var(--accent,#006fa8),transparent 66%),0 1px 3px -1px color-mix(in oklab,var(--text-heading,#0a1628),transparent 84%);transition:opacity .12s ease}
+			.cs-sb-pill{grid-area:1/1;justify-self:center;z-index:1;box-sizing:border-box;display:inline-flex;visibility:hidden;opacity:0;align-items:center;gap:3px;padding:3px 5px;background:var(--bg-alt,#f2f5fa);border:1px solid var(--border,#e4eaf2);border-radius:12px;box-shadow:0 5px 15px -8px color-mix(in oklab,var(--accent,#006fa8),transparent 66%),0 1px 3px -1px color-mix(in oklab,var(--text-heading,#0a1628),transparent 84%);transition:opacity .12s ease}
 			.cs-slide-active > .cs-slide-bar > .cs-sb-pill{visibility:visible;opacity:1}
 			/* PAUSED (mobile: Compose isn't the active pane) — an ancestor 'invisible' class hides this
 			   whole surface, but visibility is only INHERITED, and the rule above explicitly reasserts
@@ -4118,14 +4054,20 @@ function ComposeStyles() {
 			   Compose to Preview pane swap (reported against the shipped mobile toolbar). Higher
 			   specificity than the rule above (5 classes vs. 3) beats it deterministically. */
 			.cs-surface.cs-paused .cs-slide-active > .cs-slide-bar > .cs-sb-pill{visibility:hidden;opacity:0}
-			.cs-sb-format{display:inline-flex;align-items:center;justify-content:center;gap:2px;min-width:var(--cs-fmt-min,0px)}
+			.cs-sb-format{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:2px}
+			/* The table or code island draws over the hidden styles, so the group is the six buttons' width whichever shows (every
+			   island fits in it: 70 to 85 px against about 175). */
+			.cs-fmt-chips{display:inline-flex;align-items:center;gap:2px}
+			.cs-sb-format > .cs-tblc-slot{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+			.cs-sb-format[data-island] > .cs-fmt-chips{visibility:hidden}
+			.cs-fmt-more-slot{display:none}
 			.cs-sb-actions{display:inline-flex;align-items:center;gap:2px}
 			/* The static group: the layout button and the doors, kept together whatever the width. */
 			.cs-sb-static{display:inline-flex;align-items:center;gap:2px;min-width:0}
 
-			.cs-sb-format:empty:not([data-reserved]){display:none}
-			/* THE DIVIDER between the pill's two groups (static | dynamic): the dynamic group's leading edge, so an empty, unreserved
-			   group hides it too. 4px of clear space each side of the 1px line, so the groups read as two (owner, 2026-11-15: it
+			.cs-sb-format:empty{display:none}
+			/* THE DIVIDER between the pill's two groups (static | dynamic): the dynamic group's leading edge, so an empty group (an
+			   inactive slide's) hides it too. 4px of clear space each side of the 1px line, so the groups read as two (owner, 2026-11-15: it
 			   hugged its neighbors at the pill's 3px gap): a transparent border with the background clipped to the line, space
 			   without margin. A pseudo-element rather than a sibling :has(+ …) rule, which jsdom cannot parse (it broke every
 			   Studio unit test that renders Compose). */
@@ -4133,7 +4075,8 @@ function ComposeStyles() {
 			/* content-register buttons — ghost glyph; the ACTIVE one is a SOLID accent chip (in-effect highlight) */
 			.cs-fmt-btn{min-width:22px;height:22px;padding:0 7px;border:none;border-radius:7px;background:transparent;font-family:var(--font-mono,ui-monospace,monospace);font-size:10.5px;font-weight:600;letter-spacing:.02em;line-height:1;color:var(--text-muted,#6b7f9a);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:color .12s,background .12s,box-shadow .12s}
 			.cs-fmt-btn:not(.cs-fmt-mono){font-family:var(--font-serif,Georgia,serif);font-size:13px;font-weight:500;letter-spacing:0}
-			.cs-fmt-btn:hover{color:var(--accent,#006fa8);background:var(--accent-soft,#eff6fc)}
+			.cs-fmt-btn:hover:not(:disabled){color:var(--accent,#006fa8);background:var(--accent-soft,#eff6fc)}
+			.cs-fmt-btn:disabled{opacity:.32;cursor:default;background:transparent;color:var(--text-muted,#6b7f9a)}
 			.cs-fmt-on,.cs-fmt-on:hover{color:var(--on-accent,#fff);background:var(--accent,#006fa8);font-weight:700;box-shadow:0 1px 3px -1px color-mix(in oklab,var(--accent,#006fa8),transparent 45%)}
 			.cs-pill-btn{flex:none;width:22px;height:22px;padding:0;border:none;border-radius:7px;background:transparent;color:var(--text-muted,#6b7f9a);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:color .12s,background .12s}
 			.cs-pill-btn svg{display:block;width:13px;height:13px}
@@ -4148,6 +4091,7 @@ function ComposeStyles() {
 			   in the space the hidden pill reserves, so focusing a slide moves nothing. Its hit area reaches 38px (44px on a phone)
 			   without taking room from its neighbors. engineering/decisions/2026-11-15-compose-layout-button.md. */
 			.cs-sb-layout{flex:none;position:relative;display:inline-flex;align-items:center;gap:3px;height:22px;max-width:min(22ch,100%);padding:0 4px 0 7px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--text-heading,#0a1628);font-family:var(--font-mono,ui-monospace,monospace);font-size:11px;font-weight:600;letter-spacing:.01em;cursor:pointer;transition:color .12s,background .12s,border-color .12s}
+			.cs-sb-pill .cs-sb-layout{width:112px;max-width:none;justify-content:space-between}
 			.cs-sb-layout::after{content:"";position:absolute;inset:-8px -2px}
 			.cs-sb-layout .cs-lb-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 			.cs-sb-layout .cs-lb-chev{flex:none;display:flex;color:var(--text-muted,#6b7f9a)}
@@ -4224,7 +4168,7 @@ function ComposeStyles() {
 			.cs-host .cs-comment-save:hover{background:color-mix(in oklab,var(--accent,#006fa8) 86%,var(--text-heading,#0a1628))}
 			.cs-host .cs-comment-cancel:hover{border-color:var(--accent,#006fa8);color:var(--accent,#006fa8)}
 			.cs-host .cs-comment-save:focus-visible,.cs-host .cs-comment-cancel:focus-visible{outline:2px solid var(--accent,#006fa8);outline-offset:1px}
-			/* Delete note stands apart, at the far end, so the destructive control is never next to Save. */
+			/* The Delete button stands apart, at the far end, so the destructive control is never next to Save. */
 			.cs-host .cs-comment-remove{margin-inline-start:auto;margin-top:0;padding:2px 10px;border:1px solid var(--border,#e4eaf2);border-radius:5px;background:var(--bg,#fff);color:var(--text-muted,#6b7f9a);font:inherit;font-size:12px;font-weight:600;cursor:pointer;transition:color .12s,border-color .12s,background .12s}
 			.cs-host .cs-comment-remove:hover:not(:disabled){color:var(--fail,#b3261e);border-color:var(--fail,#b3261e);background:color-mix(in oklab,var(--fail,#b3261e) 10%,var(--bg,#fff))}
 			/* A locked slide takes no edits, so the control says why instead of doing nothing. */
@@ -4251,7 +4195,9 @@ function ComposeStyles() {
 			.cs-host h3.cs-pane-title{position:relative;margin:.1em 0 .5em;padding:17px 10px 6px;border:1px solid var(--border,#e4eaf2);border-radius:6px;background:var(--bg-alt,#f2f5fa);font-size:1rem}
 			.cs-host h3.cs-pane-title::before{content:attr(data-pane-label);position:absolute;top:4px;left:10px;font-family:var(--font-mono,ui-monospace,monospace);font-size:9px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--text-muted,#6b7f9a);pointer-events:none}
 			/* eyebrow / subtitle: an inline-code-only paragraph reads as a mono label */
-			.cs-host p > code:only-child{font-family:var(--font-mono,ui-monospace,monospace);font-size:.72em;letter-spacing:.12em;text-transform:uppercase;color:color-mix(in oklab,var(--text-muted,#6b7f9a),var(--text-heading) 35%);background:var(--bg-alt,#f2f5fa);border:1px solid var(--border,#e4eaf2);padding:2px 7px;border-radius:4px}
+			/* The kicker: a line that is one code span. The caret drawn outside the box (lib/compose/code-edge.ts) and ProseMirror's
+			   separator and trailing break after it are not content, so they do not end the match (:only-child would). */
+			.cs-host p > code:first-child:not(:has(~ :not(.cs-code-out-caret,.ProseMirror-separator,.ProseMirror-trailingBreak))){font-family:var(--font-mono,ui-monospace,monospace);font-size:.72em;letter-spacing:.12em;text-transform:uppercase;color:color-mix(in oklab,var(--text-muted,#6b7f9a),var(--text-heading) 35%);background:var(--bg-alt,#f2f5fa);border:1px solid var(--border,#e4eaf2);padding:2px 7px;border-radius:4px}
 			/* key-insight panel: a blockquote */
 			.cs-host blockquote{border-left:2.5px solid var(--accent,#1e5f96);background:var(--accent-soft,rgba(30,95,150,.08));padding:11px 17px;border-radius:0 8px 8px 0;margin:.6em 0;color:var(--text-heading,#14243a)}
 			.cs-host blockquote > *:last-child{margin-bottom:0}
@@ -4363,6 +4309,21 @@ function ComposeStyles() {
 			.cs-host em{font-style:italic}
 			.cs-host a{color:var(--accent,#1e5f96);text-decoration:underline}
 			.cs-host .ProseMirror-selectednode{outline:2px solid var(--accent,#006fa8)}
+			/* A block that draws its own ring when selected (a picture, a math or HTML block) keeps only that one: the
+			   outline above went around the picture's wrapper too, a square box with a strip under the picture (Compose sweep, 2026-12-07). */
+			.cs-host .ProseMirror-selectednode:has(> :is(.cs-img-btn, .cs-math-btn, .cs-raw-btn)){outline:none}
+			/* ProseMirror's one required rule (prosemirror-view/style/prosemirror.css, which the Studio does not load): under
+			   white-space normal, a space at the end of a line collapses, and the next letter typed drops it. */
+			.cs-host .ProseMirror{white-space:pre-wrap;word-wrap:break-word}
+			/* ...for the text the author types, not for what Compose draws: a drawn block (display math's markup ends in a newline)
+			   would show its source whitespace as blank lines. */
+			.cs-host .ProseMirror [contenteditable=false]{white-space:normal}
+			.cs-host .ProseMirror.cs-caret-out{caret-color:transparent}
+			.cs-code-out-caret{display:inline-block;width:0;height:1.1em;vertical-align:text-bottom;border-left:2px solid var(--text-heading,currentColor);animation:cs-caret-blink 1.1s steps(1) infinite}
+			/* A block that ends in a widget gets ProseMirror's separator and trailing break, which add a line; the real caret is in the text here. */
+			.cs-code-out-caret ~ :is(.ProseMirror-separator,.ProseMirror-trailingBreak){display:none}
+			@keyframes cs-caret-blink{50%{border-color:transparent}}
+			@media (prefers-reduced-motion:reduce){.cs-code-out-caret{animation:none}}
 				/* GFM TABLES — the editable grid, previewing the rendered table: a label-voice header on an accent rail, hairline body rows, emphasized first column. Column alignment comes from each cell's inline text-align (the align attr). */
 				.cs-host table{border-collapse:collapse;width:100%;table-layout:auto;margin:.5em 0;font-size:.92em}
 				.cs-host th,.cs-host td{position:relative;border:1px solid var(--border,#e4eaf2);padding:6px 10px;vertical-align:top;text-align:left}
@@ -4383,6 +4344,9 @@ function ComposeStyles() {
 				   styled by shadcn/Tailwind, portaled by Radix). Buttons match the pill's icon buttons. */
 				.cs-tblc-slot{display:inline-flex}
 				.cs-tblc{display:inline-flex;align-items:center;gap:2px}
+				/* A table with cell states shows the six state buttons, and its row and column inserts stay in the table menu, so the
+				   island fits the six styles' width it draws over (217 px with them, measured at 1440 px). */
+				.cs-tblc-stateful > .cs-tblc-quick{display:none}
 				.cs-tblc-quick,.cs-tblc-more{flex:none;width:22px;height:22px;padding:0;border:none;border-radius:7px;background:transparent;color:var(--text-muted,#6b7f9a);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:color .12s,background .12s}
 				.cs-tblc-quick svg,.cs-tblc-more svg{width:14px;height:14px}
 				.cs-tblc-quick:hover,.cs-tblc-more:hover,.cs-tblc-more[data-state=open]{color:var(--accent,#006fa8);background:var(--accent-soft,#eff6fc)}
@@ -4409,20 +4373,38 @@ function ComposeStyles() {
 				   switching the active slide never moves the page. Undo and Redo left the pill for the editor toolbar (owner,
 				   2026-11-15); before that, row one held them, and the layout name had room for about five characters at 390px. */
 				@container (max-width:520px){
-					/* A GRID, so the pill is as wide as its wider row and no wider. Row two's width is reserved by the slide
-					   (SlideView.reserveFormatWidth), so the caret moving inside the slide never resizes it. A fixed full width did that
-					   too, but left wide empty margins on most slides (owner, 2026-11-11, on an iPhone). */
+					/* A GRID, so the pill is as wide as its wider row and no wider. Row two always holds the same six styles (or
+					   the island drawn over them), so it is one width on every slide. A fixed full width left wide empty margins on most
+					   slides (owner, 2026-11-11, on an iPhone). */
 					.cs-sb-pill{display:inline-grid;grid-template-columns:minmax(0,auto);grid-template-areas:"s" "f";justify-content:center;justify-items:center;row-gap:3px;max-width:calc(100% - 68px)}
 					.cs-sb-pill > .cs-sb-static{grid-area:s;max-width:100%}
 					.cs-sb-pill > .cs-sb-format::before{display:none}
-					/* The layout button's name gives way only for the longest layouts (past about 13 characters), so the pill keeps clear of the
-					   end caps; the full name is in its title and accessible name. The whole-pixel width the button gets
-					   (SlideView.syncLayout) is measured under this cap. */
-					.cs-sb-static > .cs-sb-layout{max-width:17ch}
-					.cs-sb-pill > .cs-sb-format{grid-area:f;justify-content:center;min-height:28px;display:inline-flex}
-					/* Row two stays, empty or not: this out-ranks the wide pane's rule that hides an empty, unreserved Format group. */
-					.cs-sb-pill > .cs-sb-format:empty:not([data-reserved]){display:inline-flex}
+					/* One width for the layout button, as on a wide pane: a name past about 13 characters ends in an ellipsis, and the full
+					   name is in its title and accessible name. The narrowest panes shrink it below (96 px, then 72 px: about 5 characters). */
+					.cs-sb-static > .cs-sb-layout{width:112px}
+					.cs-sb-pill > .cs-sb-format{grid-area:f;justify-content:center;min-height:28px}
+					/* Row two stays on an inactive slide too, where the group is empty: the hidden pill keeps its two-row height, so focusing
+					   a slide never moves the page. This out-ranks the wide pane's rule that hides an empty group. */
+					.cs-sb-pill > .cs-sb-format:empty{display:inline-flex}
 				}
+				/* THE MORE MENU. Too narrow a pane for all six styles: the least used fold into the More menu (FormatMoreMenu) two at a
+				   time, the below-note and key insight first, then H1 and the subtitle; H2 and the eyebrow stay. The layout button gives
+				   up width in steps too, so row one fits. Measured on a phone (28px buttons, the wider case), where the pane is the
+				   whole screen and the pill has the pane less 136px: the six-style row needs a 370px pane. */
+				@container (max-width:369px){
+					.cs-fmt-fold-1,.cs-fmt-fold-2{display:none}
+					.cs-sb-format > .cs-fmt-more-slot{display:inline-flex}
+					/* Under a table's or a fence's controls the More button keeps its box, so row two does not narrow (checker, 340 to
+					   355 px panes: 194 to 176 px). */
+					.cs-sb-format[data-island] > .cs-fmt-more-slot{visibility:hidden}
+					.cs-sb-static > .cs-sb-layout{width:96px}
+				}
+				@container (max-width:355px){.cs-sb-static > .cs-sb-layout{width:72px}}
+				@container (max-width:339px){.cs-fmt-fold-3,.cs-fmt-fold-4{display:none}}
+				/* The block's style folded into More: the More button wears the pressed style's accent, so the active style is never off screen
+				   (card grader on #3962: a title slide at 320 px showed no style as on, its H1 being in the menu). */
+				@container (max-width:369px){.cs-sb-format:is([data-active-fold="1"],[data-active-fold="2"]) .cs-fmt-more{color:var(--on-accent,#fff);background:var(--accent,#006fa8)}}
+				@container (max-width:339px){.cs-sb-format:is([data-active-fold="3"],[data-active-fold="4"]) .cs-fmt-more{color:var(--on-accent,#fff);background:var(--accent,#006fa8)}}
 				.cs-tblc-div{flex:none;width:1px;height:14px;background:var(--border,#e4eaf2);margin:0 3px}
 			/* MOBILE — bigger touch targets; caps on every line, content pill on the active slide. */
 			@media (max-width:640px){

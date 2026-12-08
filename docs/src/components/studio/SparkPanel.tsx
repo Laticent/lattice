@@ -24,6 +24,7 @@ import { Input } from '@/components/ui/input';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import type { InlineKernels, SparkEdit, SparkFields } from '@/lib/compose/inline-objects';
 import { cn } from '@/lib/utils';
+import { ColorRow } from './object-controls';
 import { ITEM } from './PillEditor';
 
 const LABEL = 'font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground';
@@ -207,22 +208,8 @@ export function SparkPanel({
 					<span id={`${id}-color`} className={LABEL}>
 						Color
 					</span>
-					<ToggleGroup
-						type="single"
-						value={fields.c ?? 'default'}
-						onValueChange={(v) => v && send({ color: v === 'default' ? null : v }, 'That color cannot be written here. Use Edit as text.')}
-						aria-labelledby={`${id}-color`}
-						className="flex flex-wrap gap-1.5"
-					>
-						<ToggleGroupItem value="default" aria-label="Color: theme default" className={cn(ITEM, 'h-6 rounded-full px-2.5 text-[11px] font-normal')}>
-							Default
-						</ToggleGroupItem>
-						{COLORS.map((c, i) => (
-							<ToggleGroupItem key={c} value={c} aria-label={`Color ${i + 1}`} className={cn(ITEM, 'size-6 rounded-full p-0 data-[state=on]:ring-2 data-[state=on]:ring-[var(--accent)]')}>
-								<span aria-hidden="true" className={cn('block size-3.5 rounded-full border border-border', slotColors[i] ? '' : 'bg-muted')} style={slotColors[i] ? { background: slotColors[i] as string } : undefined} />
-							</ToggleGroupItem>
-						))}
-					</ToggleGroup>
+					{/* The shared color row (object-controls.tsx), as the pill, avatar and icon panels use: one look, one touch size. */}
+					<ColorRow labeledBy={`${id}-color`} value={fields.c ?? null} slotColors={slotColors} slots={COLORS} onPick={(c) => send({ color: c }, 'That color cannot be written here. Use Edit as text.')} />
 				</div>
 
 				<div className="flex items-center gap-3">

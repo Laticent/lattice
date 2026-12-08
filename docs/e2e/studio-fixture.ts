@@ -68,7 +68,7 @@ export const CHROME = {
 	},
 	slideTab: {
 		look: 'Look',
-		notes: 'Notes',
+		notes: 'Asides',
 		chrome: 'Chrome',
 		content: 'Content',
 		marks: 'Marks',
@@ -596,25 +596,31 @@ export async function gotoStudio(page: Page, { query = '' }: { query?: string } 
 			w.__latticeDeliveredCaret = snap();
 		});
 	});
-	// The deck editor's state, for `setEditorContent`'s failure report (expectDeckIs). Defined here, called only by the
-	// helper: once to snapshot before typing, and again only when the deck does not match.
+	// A code editor's state (the deck editor by default), for `setCodeEditorContent`'s failure report (expectEditorIs).
+	// Defined here, called only by the helper: once to snapshot before typing, and again only when the text does not match.
 	await page.addInitScript(() => {
-		(window as unknown as { __latticeEditorSnap: () => unknown }).__latticeEditorSnap = () => {
+		(window as unknown as { __latticeEditorSnap: (label?: string) => unknown }).__latticeEditorSnap = (label = 'Deck source') => {
 			// Never throws: the snapshot rides a call every `setEditorContent` makes, so an error here would fail passing runs.
 			try {
-			const el = document.querySelector('[aria-label="Deck source"]');
+			const el = document.querySelector(`[aria-label="${label}"]`);
 			// biome-ignore lint/suspicious/noExplicitAny: reaching CodeMirror through its DOM handle (as deckEditorFingerprint does).
 			const handle = el as any;
 			const view = handle?.cmTile?.root?.view ?? handle?.cmView?.rootView?.view ?? null;
 			const active = document.activeElement as HTMLElement | null;
-			const shell = (window as unknown as { __latticeFiloProbe?: () => { source?: string; filo?: string | null; echoes?: number; echoNewest?: string | null } }).__latticeFiloProbe?.();
-			return {
+			const editor = {
 				at: Math.round(performance.now()),
 				active: active ? `${active.tagName.toLowerCase()}${active.getAttribute('aria-label') ? `[${active.getAttribute('aria-label')}]` : ''}` : null,
 				focusInEditor: !!(el && active && el.contains(active)),
 				editorLength: view ? view.state.doc.length : el instanceof HTMLTextAreaElement ? el.value.length : null,
 				selection: view ? `${view.state.selection.main.from}-${view.state.selection.main.to}` : null,
 				hasFocus: view ? view.hasFocus : null,
+			};
+			// The shell's probe describes the DECK's source, so only the deck editor's report carries it: next to a Foundry
+			// editor's length, the deck's length would read as a desync that never happened.
+			if (label !== 'Deck source') return editor;
+			const shell = (window as unknown as { __latticeFiloProbe?: () => { source?: string; filo?: string | null; echoes?: number; echoNewest?: string | null } }).__latticeFiloProbe?.();
+			return {
+				...editor,
 				shellLength: typeof shell?.source === 'string' ? shell.source.length : null,
 				// The editor's own emissions to the shell, which the shell empties when it catches up or writes. More than 0
 				// after the typing means an edit reached the shell; 0 alone proves nothing, so the report also carries the
@@ -1026,22 +1032,20 @@ export async function typeInEditor(page: Page, text: string): Promise<void> {
  * character (1,695 of 1,696), with no transaction between the two keys. Meta+A, which is
  * CodeMirror's select-all there, went 0 of 80. Reading the state selection is engine-agnostic.
  */
-async function selectAllInEditor(page: Page): Promise<void> {
-	// Read the probe off the DECK SOURCE editor specifically, never a bare `.cm-content`.
-	// An unscoped query answers with whichever CodeMirror sits first in the DOM — the Studio
-	// mounts several (`CodeField`'s "Theme CSS", "Component skeleton", "Manifest JSON") — and
-	// `?? ''` would turn "no editor on this page" into a length of 0, i.e. into "the document
-	// is empty", i.e. into SUCCESS. That is the one answer this guard must never invent: its
-	// whole job is to fail loudly instead of silently appending.
+async function selectAllInEditor(page: Page, label = 'Deck source'): Promise<void> {
+	// Read the probe off the editor NAMED `label` (the deck's `Deck source`, or a code field such as `Theme CSS`), never a
+	// bare `.cm-content`. An unscoped query answers with whichever CodeMirror sits first in the DOM — the Studio mounts
+	// several (`CodeField`'s "Theme CSS", "Component skeleton", "Manifest JSON") — and `?? ''` would turn "no editor on
+	// this page" into a length of 0, i.e. into "the document is empty", i.e. into SUCCESS. That is the one answer this
+	// guard must never invent: its whole job is to fail loudly instead of silently appending.
 	//
-	// The deck editor is a `.cm-content` in the normal view and a plain `<textarea>` in the
-	// fallback both `Editor.tsx` and `ComposeView.tsx` render, so probe by the ACCESSIBLE NAME
-	// `focusEditor` just clicked and handle either element. A textarea reports its selection
-	// through `selectionStart`/`selectionEnd`; `window.getSelection()` does not see it on every
-	// engine.
+	// The deck editor is a `.cm-content` in the normal view and a plain `<textarea>` in the fallback both `Editor.tsx` and
+	// `ComposeView.tsx` render, so probe by the ACCESSIBLE NAME and handle either element. The caller has already focused
+	// the editor (`focusEditor` for the deck, a click for a code field). A textarea reports its selection through
+	// `selectionStart`/`selectionEnd`; `window.getSelection()` does not see it on every engine.
 	const probe = () =>
-		page.evaluate(() => {
-			const el = document.querySelector('[aria-label="Deck source"]');
+		page.evaluate((label) => {
+			const el = document.querySelector(`[aria-label="${label}"]`);
 			if (!el) return null;
 			if (el instanceof HTMLTextAreaElement) {
 				return { from: el.selectionStart, to: el.selectionEnd, len: el.value.length };
@@ -1052,16 +1056,16 @@ async function selectAllInEditor(page: Page): Promise<void> {
 			if (!view) return null;
 			const { from, to } = view.state.selection.main;
 			return { from, to, len: view.state.doc.length };
-		});
+		}, label);
 	for (const combo of ['ControlOrMeta+a', 'Meta+a']) {
 		await page.keyboard.press(combo);
 		const seen = await probe();
-		if (!seen) throw new Error('setEditorContent: no element labelled `Deck source` (or no editor view behind it) — the editor is not on this page');
+		if (!seen) throw new Error(`selectAllInEditor: no element labelled \`${label}\` (or no editor view behind it) — the editor is not on this page`);
 		// The whole document, from 0 to its length. An ALREADY-EMPTY document is 0..0 and passes
 		// too, which is right: it is gated on having actually FOUND the editor.
 		if (seen.from === 0 && seen.to === seen.len) return;
 	}
-	throw new Error('setEditorContent: neither ControlOrMeta+a nor Meta+a selected the editor document');
+	throw new Error(`selectAllInEditor: neither ControlOrMeta+a nor Meta+a selected the whole \`${label}\` document`);
 }
 
 /**
@@ -1127,7 +1131,22 @@ export async function openSlideLook(page: Page): Promise<void> {
  */
 export async function setEditorContent(page: Page, text: string): Promise<void> {
 	await focusEditor(page);
-	await selectAllInEditor(page);
+	await setCodeEditorContent(page, 'Deck source', text);
+}
+
+/**
+ * Replace the whole document of any CodeMirror editor, found by its accessible name, with `text`, the way the deck
+ * editor's `setEditorContent` does, and prove it. The editor must have focus already (click it first).
+ *
+ * NOT `locator.fill()`. On a contenteditable, Playwright's `fill` puts a select-all in the DOM ONLY, then inserts in a
+ * second protocol call; CodeMirror's own selection follows the DOM asynchronously. Under load the insert can reach
+ * CodeMirror at its caret instead of over the selection, and the field keeps its old text beside the new: foundry.spec
+ * saved a theme that was the hand edit followed by the whole generated stylesheet (1 of 4 on a loaded 4-core box). Here
+ * the select-all is CodeMirror's command, checked on its STATE selection (`selectAllInEditor`), and the document is
+ * fingerprinted before the helper returns, so a wrong document fails here and not three steps later.
+ */
+export async function setCodeEditorContent(page: Page, label: string, text: string): Promise<void> {
+	await selectAllInEditor(page, label);
 	// THE iOS KEY PATH. CodeMirror reads the user agent, and on an iPhone or iPad (`browser.ios`) it does not run Delete,
 	// Backspace or Enter at keydown: it lets the browser edit the DOM natively, then reconciles, and 250 ms later sends the
 	// key itself if it saw no change (@codemirror/view `InputState.keydown`, `PendingKeys`, `flushIOSKey`). Playwright's
@@ -1139,15 +1158,15 @@ export async function setEditorContent(page: Page, text: string): Promise<void> 
 	// that path handles. Every other engine keeps the Delete below (switch-controls.spec.ts:118, HARD RULE #33).
 	// The same call also keeps a snapshot of the editor in the page (no round trip, a few property reads) for the
 	// failure message below; it is read back only if the deck does not match.
-	const iosKeyPath = await page.evaluate(() => {
-		const w = window as unknown as { __latticeSetContentBefore?: unknown; __latticeEditorSnap?: () => unknown; __latticeEditorInputs?: string[] };
-		w.__latticeSetContentBefore = w.__latticeEditorSnap?.();
-		// A latch the shell cannot clear (it empties its echo list on its own writes): each input event that reaches the deck
+	const iosKeyPath = await page.evaluate((label) => {
+		const w = window as unknown as { __latticeSetContentBefore?: unknown; __latticeEditorSnap?: (label: string) => unknown; __latticeEditorInputs?: string[] };
+		w.__latticeSetContentBefore = w.__latticeEditorSnap?.(label);
+		// A latch the shell cannot clear (it empties its echo list on its own writes): each input event that reaches the
 		// editor's DOM from here on, and CodeMirror's length a frame later, once it has read that input. A typed input means
 		// the typing reached the editor; none means it never did. A length that did not move means CodeMirror dropped it.
 		const inputs: string[] = [];
 		w.__latticeEditorInputs = inputs;
-		const host = document.querySelector('[aria-label="Deck source"]');
+		const host = document.querySelector(`[aria-label="${label}"]`);
 		const onInput = (e: Event) => {
 			// biome-ignore lint/suspicious/noExplicitAny: reaching CodeMirror through its DOM handle (as deckEditorFingerprint does).
 			const h = host as any;
@@ -1160,15 +1179,15 @@ export async function setEditorContent(page: Page, text: string): Promise<void> 
 		host?.addEventListener('input', onInput, true);
 		setTimeout(() => host?.removeEventListener('input', onInput, true), 60_000); // flaky-ok: detaches the diagnostic listener; nothing waits on it
 		return /iP(?:hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 2);
-	});
+	}, label);
 	if (iosKeyPath) {
 		await page.keyboard.insertText(text || ' ');
 		if (!text) {
-			await expect.poll(() => deckEditorLength(page), { message: 'setEditorContent: the space did not replace the selection' }).toBe(1);
+			await expect.poll(() => editorLength(page, label), { message: `setCodeEditorContent (${label}): the space did not replace the selection` }).toBe(1);
 			await page.keyboard.press('Backspace');
-			await expect.poll(() => deckEditorLength(page), { message: 'setEditorContent: the Backspace left the space behind' }).toBe(0);
+			await expect.poll(() => editorLength(page, label), { message: `setCodeEditorContent (${label}): the Backspace left the space behind` }).toBe(0);
 		}
-		await expectDeckIs(page, text);
+		await expectEditorIs(page, label, text);
 		return;
 	}
 	await page.keyboard.press('Delete');
@@ -1178,7 +1197,7 @@ export async function setEditorContent(page: Page, text: string): Promise<void> 
 	// 4 workers: the welcome deck's first 13 lines, then the test deck, then the rest of the welcome
 	// deck). Wait for the signal that matters, an empty document, before inserting.
 	await expect
-		.poll(() => deckEditorLength(page), { message: 'setEditorContent: the Delete after select-all left text behind (a late write collapsed the selection)' })
+		.poll(() => editorLength(page, label), { message: `setCodeEditorContent (${label}): the Delete after select-all left text behind (a late write collapsed the selection)` })
 		.toBe(0);
 	// Nothing to insert for an empty deck: Firefox's driver rejects an empty `insertText` (NS_ERROR_FAILURE).
 	if (text) await page.keyboard.insertText(text);
@@ -1188,31 +1207,34 @@ export async function setEditorContent(page: Page, text: string): Promise<void> 
 	// and copying it out of the browser on every poll took up to 10 s a read, so one slow read under
 	// CI load outlasted the poll (export-photo-size.spec.ts, studio-smoke on #3161). The Studio's own
 	// freeze on a deck that heavy was fixed at its cause in #3153, so every deck uses the 15 s default.
-	await expectDeckIs(page, text);
+	await expectEditorIs(page, label, text);
 }
 
 /**
- * The deck check at the end of `setEditorContent`, and what it says when it fails.
+ * The document check at the end of `setCodeEditorContent` (and so `setEditorContent`), and what it says when it fails.
  *
  * `compose-image.spec.ts:171` failed once on webkit-phone at 6 workers here: the editor held 1665 characters, EXACTLY the
  * welcome deck, after an 88-character deck was typed over it. So the typing either never landed or something put the old
  * deck back. 60 runs under load did not repeat it, and probes ruled out focus leaving the editor and CodeMirror's iOS
  * deferred read. A mismatch now reports the editor before the typing (snapshotted in the page call the helper already
- * makes) and after: where focus is, CodeMirror's length and selection, whether it has focus, and the shell's own source
- * length (`__latticeFiloProbe`). That names which of the two happened. Every caller of this helper gets the same report.
+ * makes) and after: where focus is, CodeMirror's length and selection, whether it has focus, and, for the deck editor
+ * only, the shell's own source length (`__latticeFiloProbe`). That names which of the two happened. Every editor this
+ * helper fills gets the same report; another editor's leaves out the deck shell's fields, which do not describe it.
  * Passing runs pay nothing extra. The test stays open under HARD RULE #33 until a report names the cause.
  */
-async function expectDeckIs(page: Page, text: string): Promise<void> {
+async function expectEditorIs(page: Page, label: string, text: string): Promise<void> {
 	try {
-		await expect.poll(() => deckEditorFingerprint(page), { message: 'setEditorContent: the editor does not hold exactly the deck it was given' }).toEqual(fingerprint(text));
+		await expect
+			.poll(() => editorFingerprint(page, label), { message: `setCodeEditorContent (${label}): the editor does not hold exactly the text it was given` })
+			.toEqual(fingerprint(text));
 	} catch (e) {
 		const report = await page
-			.evaluate(() => {
-				const w = window as unknown as { __latticeSetContentBefore?: unknown; __latticeEditorSnap?: () => unknown; __latticeEditorInputs?: string[] };
-				return JSON.stringify({ before: w.__latticeSetContentBefore ?? null, inputs: w.__latticeEditorInputs ?? null, after: w.__latticeEditorSnap?.() ?? null });
-			})
+			.evaluate((label) => {
+				const w = window as unknown as { __latticeSetContentBefore?: unknown; __latticeEditorSnap?: (label: string) => unknown; __latticeEditorInputs?: string[] };
+				return JSON.stringify({ before: w.__latticeSetContentBefore ?? null, inputs: w.__latticeEditorInputs ?? null, after: w.__latticeEditorSnap?.(label) ?? null });
+			}, label)
 			.catch((err: unknown) => `(the report could not be read: ${String(err)})`);
-		if (e instanceof Error) e.message += `\n\nsetEditorContent report (wanted length ${fingerprint(text).length}): ${report}`;
+		if (e instanceof Error) e.message += `\n\nsetCodeEditorContent (${label}) report (wanted length ${fingerprint(text).length}): ${report}`;
 		throw e;
 	}
 }
@@ -1246,21 +1268,90 @@ export function fingerprint(raw: string): { length: number; hash: number } {
 /** The editor document's raw length, line breaks included: the empty check before an insert must not pass
  *  with blank lines left behind, because a deck typed below them loses its front matter. */
 export function deckEditorLength(page: Page): Promise<number | null> {
-	return page.evaluate(() => {
-		const el = document.querySelector('[aria-label="Deck source"]');
+	return editorLength(page, 'Deck source');
+}
+
+/** `deckEditorLength` for any CodeMirror editor, by its accessible name. */
+export function editorLength(page: Page, label: string): Promise<number | null> {
+	return page.evaluate((label) => {
+		const el = document.querySelector(`[aria-label="${label}"]`);
 		if (!el) return null;
 		if (el instanceof HTMLTextAreaElement) return el.value.length;
 		// biome-ignore lint/suspicious/noExplicitAny: reaching CodeMirror through its DOM handle (as demo-mobile.spec.ts does).
 		const handle = el as any;
 		const view = handle.cmTile?.root?.view ?? handle.cmView?.rootView?.view ?? null;
 		return view ? view.state.doc.length : null;
-	});
+	}, label);
 }
 
 /** The editor document's `fingerprint`, computed in the page so only two numbers cross the protocol. */
 export function deckEditorFingerprint(page: Page): Promise<{ length: number; hash: number } | null> {
-	return page.evaluate(([drop, breaks]) => {
-		const el = document.querySelector('[aria-label="Deck source"]');
+	return editorFingerprint(page, 'Deck source');
+}
+
+/** The whole document of a CodeMirror editor, by its accessible name (null when it is not on the page). For small
+ *  documents: the deck helpers fingerprint in the page instead, because a deck can be megabytes. */
+export function editorText(page: Page, label: string): Promise<string | null> {
+	return page.evaluate((label) => {
+		const el = document.querySelector(`[aria-label="${label}"]`);
+		if (!el) return null;
+		if (el instanceof HTMLTextAreaElement) return el.value;
+		// biome-ignore lint/suspicious/noExplicitAny: reaching CodeMirror through its DOM handle (as demo-mobile.spec.ts does).
+		const handle = el as any;
+		const view = handle.cmTile?.root?.view ?? handle.cmView?.rootView?.view ?? null;
+		return view ? (view.state.doc.toString() as string) : null;
+	}, label);
+}
+
+/**
+ * Append `text` at the end of a CodeMirror editor's document, by its accessible name, and prove the result. The caret
+ * moves with CodeMirror's own end-of-document command, so nothing depends on a DOM selection reaching its state (see
+ * `setCodeEditorContent`). Far cheaper than a whole-document replace on a field whose every change re-renders a heavy
+ * view (the Foundry re-parses and re-audits the theme twice for a replace: once empty, once full). The editor must have
+ * focus already. `text` must not start with a line break: Chromium's `insertText` drops a LEADING break on the way into
+ * CodeMirror (measured; a trailing one arrives intact). Trailing breaks are refused too, to keep the rule simple: put the
+ * text on its own line by appending to a document that already ends in one.
+ *
+ * The caret moves like `selectAllInEditor`'s select-all: press, then read CodeMirror's STATE selection and take the
+ * other modifier if it is not at the end. `ControlOrMeta+End` is not CodeMirror's command where the page reports an
+ * iPhone (Mac mode, `Mod` is Meta), and a caret moved only in the DOM is the race this helper exists to avoid.
+ */
+export async function appendToCodeEditor(page: Page, label: string, text: string): Promise<string> {
+	if (/^[\r\n]|[\r\n]$/.test(text)) throw new Error('appendToCodeEditor: `text` must not start or end with a line break (see the note above)');
+	const before = await editorText(page, label);
+	if (before === null) throw new Error(`appendToCodeEditor: no element labelled \`${label}\` (or no editor view behind it) — the editor is not on this page`);
+	const atEnd = () =>
+		page.evaluate((label) => {
+			const el = document.querySelector(`[aria-label="${label}"]`);
+			if (el instanceof HTMLTextAreaElement) return el.selectionStart === el.value.length && el.selectionEnd === el.value.length;
+			// biome-ignore lint/suspicious/noExplicitAny: reaching CodeMirror through its DOM handle (as demo-mobile.spec.ts does).
+			const handle = el as any;
+			const view = handle?.cmTile?.root?.view ?? handle?.cmView?.rootView?.view ?? null;
+			if (!view) return false;
+			const { from, to } = view.state.selection.main;
+			return from === view.state.doc.length && to === view.state.doc.length;
+		}, label);
+	let moved = false;
+	for (const combo of ['ControlOrMeta+End', 'Meta+End']) {
+		await page.keyboard.press(combo);
+		if (await atEnd()) {
+			moved = true;
+			break;
+		}
+	}
+	if (!moved) throw new Error(`appendToCodeEditor: neither ControlOrMeta+End nor Meta+End put CodeMirror's caret at the end of \`${label}\``);
+	await page.keyboard.insertText(text);
+	const whole = before + text;
+	await expect
+		.poll(() => editorFingerprint(page, label), { message: `appendToCodeEditor (${label}): the editor does not hold its old text with the new text at its end` })
+		.toEqual(fingerprint(whole));
+	return whole;
+}
+
+/** `deckEditorFingerprint` for any CodeMirror editor, by its accessible name. */
+export function editorFingerprint(page: Page, label: string): Promise<{ length: number; hash: number } | null> {
+	return page.evaluate(([drop, breaks, label]) => {
+		const el = document.querySelector(`[aria-label="${label}"]`);
 		if (!el) return null;
 		let text: string | null = null;
 		if (el instanceof HTMLTextAreaElement) text = el.value;
@@ -1275,7 +1366,7 @@ export function deckEditorFingerprint(page: Page): Promise<{ length: number; has
 		let h = 0x811c9dc5;
 		for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
 		return { length: text.length, hash: h >>> 0 };
-	}, [EDITOR_DROP.source, EDITOR_BREAKS.source]);
+	}, [EDITOR_DROP.source, EDITOR_BREAKS.source, label]);
 }
 
 /**

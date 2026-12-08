@@ -4,7 +4,7 @@
 // which re-expresses a lens's membership when its base flips so a bare toggle can't turn written tokens
 // into dead config (design doc §9.1).
 
-import { ladderRungs, lensEligibility, lensEscapees } from './project.js';
+import { ladderRungs, lensEligibility, lensEscapees, memberOf } from './project.js';
 import { allDirectiveBodies, applyTag, parseSlideTags } from './tags.js';
 import { type Diagnostic, FULL_LENS_ID, type LensBase, type LensRegistry } from './types.js';
 
@@ -48,7 +48,7 @@ export function validateRegistry(slides: string[], reg: LensRegistry): Diagnosti
 		const t = parseSlideTags(slide);
 		for (const id of t.include) {
 			if (t.exclude.has(id)) {
-				out.push({ level: 'warning', code: 'tag-contradiction', slide: index, lensId: id, message: `slide ${index + 1}: both +${id} and -${id} — the wrong-polarity token is dead` });
+				out.push({ level: 'warning', code: 'tag-contradiction', slide: index, lensId: id, message: `slide ${index + 1}: both +${id} and -${id} — the slide is left out of "${id}"` });
 			}
 		}
 		for (const id of [...t.include, ...t.exclude]) {
@@ -100,11 +100,10 @@ export function validateLadder(slides: string[], reg: LensRegistry): Diagnostic[
  *  inverts. Pure — returns a new slides array. The caller routes the result through the approve/diff
  *  flow. */
 export function rebaseLensTags(slides: string[], reg: LensRegistry, lensId: string, from: LensBase, to: LensBase): string[] {
-	const known = reg.lenses.some((l) => l.id === lensId);
-	if (from === to || !known) return [...slides]; // unknown lens id => nothing to rebase
-	return (Array.isArray(slides) ? slides : []).map((slide) => {
-		const t = parseSlideTags(slide);
-		const member = from === 'all' ? !t.exclude.has(lensId) : t.include.has(lensId);
-		return applyTag(slide, lensId, member, to);
-	});
+	const lens = reg.lenses.find((l) => l.id === lensId);
+	if (from === to || !lens) return [...slides]; // unknown lens id => nothing to rebase
+	// Membership under the OLD base is the read path's own answer (memberOf), so a slide that names the lens both ways
+	// stays out after the flip, as it was before it (LFM-1.0 §6.1): one rule, not a second copy that can drift.
+	const old = { ...lens, base: from };
+	return (Array.isArray(slides) ? slides : []).map((slide) => applyTag(slide, lensId, memberOf(slide, old), to));
 }
