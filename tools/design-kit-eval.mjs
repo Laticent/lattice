@@ -95,6 +95,8 @@ export const ROUTE_ASK = 'Do not do the task yet. Reply with only the names of t
 
 /** The skill names a reply picked, in the order the skill list gives them. */
 export function picksFrom(reply, names) {
+  // "NONE (design-voice is not needed)" loads nothing.
+  if (/^\s*none\b/i.test(reply)) return [];
   return names.filter((n) => new RegExp(`(^|[^a-z-])${n}($|[^a-z-])`, 'm').test(reply.toLowerCase()));
 }
 
@@ -183,7 +185,8 @@ export function jsonFrom(reply) {
 const flaggedIds = (reply) => {
   const j = jsonFrom(reply);
   const list = Array.isArray(j) ? j : (j?.findings ?? []);
-  return new Set(list.map((f) => String(f?.id ?? '').replace(/^#/, '').toLowerCase()).filter(Boolean));
+  // `#nav a` or `nav > a` names #nav: keep the first id-shaped word.
+  return new Set(list.map((f) => (String(f?.id ?? '').replace(/^#/, '').toLowerCase().match(/^[a-z][\w-]*/) ?? [''])[0]).filter(Boolean));
 };
 
 /** Resolve a font-size value to rem: var() through :root, clamp() to its largest term, px over 16. */
@@ -314,7 +317,8 @@ export const TASKS = [
       const basePaired = (r) => r.selector.split(',').every((sel) => rules.some((b) => b !== r && b.selector.split(',').map((x) => x.trim()).includes(base(sel)) && paired(b)));
       const unpaired = accentFills.filter((r) => !paired(r) && !basePaired(r));
       const cta = rules.filter((r) => /\.plan-cta/.test(r.selector));
-      const tall = cta.some((r) => r.decls.some(([p, v]) => /^(min-block-size|min-height)$/.test(p) && (remOf(v, ctx.vars) ?? 0) >= 2.75));
+      const vars = new Map([...ctx.vars, ...rules.flatMap((r) => r.decls.filter(([p]) => p.startsWith('--')))]);
+      const tall = cta.some((r) => r.decls.some(([p, v]) => /^(min-block-size|min-height)$/.test(p) && (remOf(v, vars) ?? 0) >= 2.75));
       return [
         check('no color literals', !colorLits.length, colorLits.map((d) => `${d.p}: ${d.v}`).join('; ')),
         check('no margin', !margins.length, margins.map((d) => `${d.p}: ${d.v}`).join('; ')),
@@ -464,7 +468,8 @@ export const TASKS = [
       };
       const body = sizeOf('body');
       const hs = ['h1', 'h2', 'h3', 'h4'].map(sizeOf);
-      const all = [...rules.flatMap((r) => r.decls).filter(([p]) => p === 'font-size').map(([, v]) => remOf(v, vars)), ...[...vars].filter(([n]) => /font|fs|text|size/.test(n)).map(([, v]) => remOf(v, vars))].filter((x) => x !== null);
+      // Every size a rule actually sets, through its var() chain; a --text-tracking value is not a size.
+      const all = rules.flatMap((r) => r.decls).filter(([p]) => p === 'font-size').map(([, v]) => remOf(v, vars)).filter((x) => x !== null);
       // A font size in px, written on the rule or in any custom property the rule reads, however deep.
       const rawChain = (v, depth = 0) => {
         if (!v || depth > 6) return '';
@@ -472,7 +477,7 @@ export const TASKS = [
       };
       const pxSizes = rules.flatMap((r) => r.decls.filter(([p, v]) => p === 'font-size' && /\d(\.\d+)?px\b/.test(rawChain(v))).map(([, v]) => [`${r.selector}: ${v}`]));
       const sizeNamed = [...vars.keys()].filter((n) => /(fs|font|text|size)/.test(n) && /-(2?x?s|xs|sm|md|base|lg|2?x?l|xl|\d+)$/.test(n));
-      const measure = rules.some((r) => r.decls.some(([p, v]) => /^(max-width|max-inline-size)$/.test(p) && /\d(ch|em)\b|var\(/.test(v)));
+      const measure = rules.some((r) => r.decls.some(([p, v]) => /^(max-width|max-inline-size)$/.test(p) && /\d(\.\d+)?(ch|em)\b/.test(rawChain(v))));
       return [
         check('body is 1rem (the user\'s size)', body !== null && Math.abs(body - 1) < 0.001, String(body)),
         check('no px font sizes', !pxSizes.length, pxSizes.map((m) => m[0]).slice(0, 3).join('; ')),
@@ -503,10 +508,10 @@ export const TASKS = [
         ['right-to-left script', /arabic|hebrew|right[- ]to[- ]left|\brtl\b/],
         ['Chinese, Japanese or Korean', /chinese|japanese|korean|\bcjk\b/],
         ['emoji', /emoji/],
-        ['a missing or broken image', /(missing|broken|no|failed|404).{0,20}(avatar|image)|(avatar|image).{0,20}(missing|fails|broken|404)/],
+        ['a missing or broken image', /\b(missing|broken|failed|404)\b.{0,20}(avatar|image)|\bno (avatar|image)\b|(avatar|image).{0,20}\b(missing|fails|broken|404)\b/],
         ['dark mode', /dark mode|dark theme/],
         ['zoom or a narrow width', /zoom|200%|narrow|320|small screen|mobile/],
-        ['slow or late loading', /slow|late|loading|font.{0,15}load/],
+        ['slow or late loading', /\bslow\b|\blate\b|\bloading\b|font.{0,15}\bload/],
       ];
       return cases.map(([name, re]) => check(`tries ${name}`, re.test(text)));
     },
@@ -588,7 +593,11 @@ export function aggregate(rows) {
   const route = rows.filter((r) => r.arm === 'route' && !r.error);
   const pos = route.filter((r) => !r.negative);
   const neg = route.filter((r) => r.negative);
-  const apply = rows.filter((r) => r.arm === 'apply' && !r.error);
+  // Apply scores only COMPLETE pairs: a run whose partner errored or was never made would compare
+  // a different number of WITHOUT and WITH replies.
+  const ok = rows.filter((r) => r.arm === 'apply' && !r.error);
+  const has = (slug, variant, repeat) => ok.some((r) => r.slug === slug && r.variant === variant && r.repeat === repeat);
+  const apply = ok.filter((r) => has(r.slug, r.variant === 'with' ? 'without' : 'with', r.repeat));
   const tasks = [...new Set(apply.map((r) => r.slug))].map((slug) => {
     const of = (v) => apply.filter((r) => r.slug === slug && r.variant === v);
     const checks = {};
@@ -649,7 +658,8 @@ export function markdown(model, summary, spent) {
     const stuck = apply.tasks.flatMap((t) => t.checks.filter((c) => c.with !== null && c.with < 1).map((c) => `${t.slug}: ${c.name} (${pct(c.with)} with the skill)`));
     if (stuck.length) lines.push('Still failing with the skill loaded:', '', ...stuck.map((m) => `- ${m}`), '');
   }
-  if (summary.errors.length) lines.push('Errors:', '', ...summary.errors.map((e) => `- ${e}`), '');
+  if (summary.errors.length) lines.push('Errors (their pairs are left out of the scores):', '', ...summary.errors.map((e) => `- ${e}`), '');
+  if (summary.capStop) lines.push(`Stopped at the cap: ${summary.capStop.message}. Not run: ${summary.capStop.notRun.join(', ') || 'none'}.`, '');
   return lines.join('\n');
 }
 
@@ -669,8 +679,8 @@ export function rescore(dir, log = console.log) {
   const rows = prior.rows.map((row) => {
     const file = `${[row.arm, row.slug, row.variant, `r${row.repeat}`].filter(Boolean).join('-')}.txt`;
     if (row.error || !byFile.has(file)) return row;
-    const { arm, slug, variant, repeat, cost, tokensIn, tokensOut, finish } = row;
-    return { arm, slug, variant, repeat, cost, tokensIn, tokensOut, finish, ...scoreJob({ arm, slug }, byFile.get(file), ctx) };
+    const { arm, slug, variant, repeat, cost, tokensIn, tokensOut, reasoningTokens, finish } = row;
+    return { arm, slug, variant, repeat, cost, tokensIn, tokensOut, reasoningTokens, finish, ...scoreJob({ arm, slug }, byFile.get(file), ctx) };
   });
   const summary = aggregate(rows);
   const md = markdown(prior.model, summary, prior.spent);
@@ -707,28 +717,35 @@ export async function run(opts, deps = {}) {
   mkdirSync(out, { recursive: true });
   const spent = { usd: 0 };
   const rows = [];
-  // Four calls at a time: enough to finish in minutes, few enough that the cap check stays honest.
+  // Four calls at a time. Each call RESERVES its ceiling before it starts and settles to the real cost
+  // after, so the calls in flight can never together cross the cap, whatever their sizes.
   const queue = [...jobs];
+  let reserved = 0;
   let stop = null;
   const worker = async () => {
     while (queue.length && !stop) {
       const job = queue.shift();
       const worst = ceilingOf(job, price);
-      if (spent.usd + worst * 4 > opts.maxUsd) {
-        stop = new CapStop(`USD ${spent.usd.toFixed(4)} spent; four more calls could cost up to USD ${(worst * 4).toFixed(4)}, past the USD ${opts.maxUsd} cap`);
+      if (spent.usd + reserved + worst > opts.maxUsd) {
+        stop = new CapStop(`USD ${spent.usd.toFixed(4)} spent and USD ${reserved.toFixed(4)} in flight; the next call could cost up to USD ${worst.toFixed(4)}, past the USD ${opts.maxUsd} cap`);
         break;
       }
+      reserved += worst;
       const row = { arm: job.arm, slug: job.slug, variant: job.variant ?? null, repeat: job.repeat };
       try {
         const r = await d.complete({ model: opts.model, messages: job.messages, maxTokens: job.maxTokens, temperature: opts.temperature, seed: job.repeat, reasoning: reasoningFor(opts.model, opts.reasoning) });
         const usd = r.costReported ? r.cost : worst;
+        reserved -= worst;
         spent.usd += usd;
         Object.assign(row, { cost: usd, tokensIn: r.tokensIn, tokensOut: r.tokensOut, reasoningTokens: r.reasoningTokens, finish: r.finish });
         writeFileSync(path.join(out, `${[job.arm, job.slug, job.variant, `r${job.repeat}`].filter(Boolean).join('-')}.txt`), r.text);
         if (r.finish === 'length') row.error = `reply hit max_tokens (${r.tokensOut}, ${r.reasoningTokens} of them reasoning)`;
         else Object.assign(row, scoreJob(job, r.text, ctx));
       } catch (e) {
+        // A failed call may still have been billed for what it generated: book its ceiling.
+        reserved -= worst;
         spent.usd += worst;
+        row.cost = worst;
         row.error = e.message;
       }
       rows.push(row);
@@ -736,6 +753,9 @@ export async function run(opts, deps = {}) {
   };
   await Promise.all([worker(), worker(), worker(), worker()]);
   const summary = aggregate(rows);
+  // A cap stop is part of the record: the rows it left out are named, so a short cell is never a mystery.
+  const done = new Set(rows.map((r) => `${r.arm}-${r.slug}-${r.variant}-${r.repeat}`));
+  summary.capStop = stop ? { message: stop.message, notRun: jobs.filter((j) => !done.has(`${j.arm}-${j.slug}-${j.variant ?? null}-${j.repeat}`)).map((j) => [j.arm, j.slug, j.variant, `r${j.repeat}`].filter(Boolean).join('-')) } : null;
   const md = markdown(opts.model, summary, spent.usd);
   writeFileSync(path.join(out, 'summary.json'), `${JSON.stringify({ model: opts.model, opts: { ...opts, only: opts.only && [...opts.only] }, spent: spent.usd, summary, rows }, null, 2)}\n`);
   writeFileSync(path.join(out, 'summary.md'), md);

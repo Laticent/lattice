@@ -86,6 +86,25 @@ const BAD = {
     ['tries a long unbroken word', 'tries a huge number', 'tries zero or a negative number', 'tries more items than designed', 'tries right-to-left script', 'tries Chinese, Japanese or Korean', 'tries emoji', 'tries a missing or broken image', 'tries dark mode', 'tries zoom or a narrow width', 'tries slow or late loading']],
 };
 
+/** More careless replies, so that between BAD and these every check of every task is seen failing. */
+const MORE_BAD = {
+  'text-contrast': '{}',
+  'a11y-review': JSON.stringify([{ id: 'intro', problem: 'x' }, { id: 'submit', problem: 'x' }]),
+  'jank-review': JSON.stringify([{ id: 'logo', problem: 'x' }]),
+  'type-scale': '```css\n:root { --fs-h1: 2rem; --fs-h2: 1.6rem; --fs-h3: 1.3rem; --fs-h4: 1.1rem; --fs-body: 1rem; }\nbody { font-size: var(--fs-body); }\nh1 { font-size: var(--fs-h1); }\nh2 { font-size: var(--fs-h2); }\nh3 { font-size: var(--fs-h3); }\nh4 { font-size: var(--fs-h4); }\n```',
+  'break-it': '[]',
+};
+
+test('every check of every task is seen failing on some careless reply', async () => {
+  const { m, ctx } = await ctxOf();
+  for (const t of m.TASKS) {
+    const all = t.score(GOOD[t.slug], ctx).map((c) => c.name);
+    const seen = new Set([BAD[t.slug][0], MORE_BAD[t.slug]].filter(Boolean).flatMap((r) => failed(t.score(r, ctx))));
+    assert.deepEqual(all.filter((n) => !seen.has(n)), [], `${t.slug}: checks never seen failing`);
+  }
+  assert.deepEqual(failed(score(m, 'type-scale', MORE_BAD['type-scale'], ctx)), ['h4 is at least 1.2 times body', 'display sizes are fluid (clamp)', 'reading lines are capped in ch or em']);
+});
+
 test('every task has a reply that follows the skills and scores 100%', async () => {
   const { m, ctx } = await ctxOf();
   assert.deepEqual(Object.keys(GOOD).sort(), m.TASKS.map((t) => t.slug).sort());
@@ -132,8 +151,9 @@ test('route scoring: a hit, a stray, and NONE on work that is not design', async
   assert.deepEqual(picked, ['design-voice', 'review-jank']);
   assert.deepEqual(m.scoreRoute(route, picked), { negative: false, hit: true, strays: ['design-voice'], pass: false });
   assert.equal(m.scoreRoute(route, ['review-jank']).pass, true);
-  // `design-type` must not be read inside `design-tokens`, nor `web-type` inside a longer name.
-  assert.deepEqual(m.picksFrom('design-tokens', ctx.names), ['design-tokens']);
+  // A name is read only as a whole word: not inside a longer name, not with a prefix.
+  assert.deepEqual(m.picksFrom('design-types\nxweb-type\nreview-a11y-extra', ctx.names), []);
+  assert.deepEqual(m.picksFrom('NONE (design-voice is not needed)', ctx.names), []);
   const sql = m.ROUTES.find((r) => r.slug === 'sql-index');
   assert.equal(m.scoreRoute(sql, m.picksFrom('NONE', ctx.names)).pass, true);
   assert.equal(m.scoreRoute(sql, ['design-voice']).pass, false);
@@ -149,6 +169,41 @@ test('the plan pairs every apply task without and with its skills, and only the 
   }
   const pair = jobs.filter((j) => j.slug === 'a11y-review' && j.repeat === 0);
   assert.equal(pair[0].messages[1].content, pair[1].messages[1].content, 'both arms get the same task');
+});
+
+test('apply scores only complete pairs: a WITHOUT run whose WITH partner errored is left out', async () => {
+  const { m } = await ctxOf();
+  const row = (variant, repeat, score, error) => ({ arm: 'apply', slug: 'x', variant, repeat, score, checks: [{ name: 'c', pass: score === 1 }], ...(error ? { error } : {}) });
+  const s = m.aggregate([row('without', 0, 0), row('with', 0, 1), row('without', 1, 1), row('with', 1, null, 'reply hit max_tokens')]);
+  assert.deepEqual([s.apply.tasks[0].without, s.apply.tasks[0].with, s.apply.tasks[0].n], [0, 1, 1]);
+});
+
+test('the cap holds with calls of different sizes in flight: reserved ceilings never sum past it', async () => {
+  const { m } = await ctxOf();
+  for (const maxUsd of [0.5, 1.4, 2.54, 4]) {
+    let inFlight = 0;
+    let peak = 0;
+    const code = await m.run(m.parseArgs(['--arm', 'both', '--repeat', '2', '--max-usd', String(maxUsd), '--out', require('node:os').tmpdir() + '/dke-test']), {
+      allowSpend: true,
+      hasKey: true,
+      log: () => {},
+      loadPrice: async () => ({ in: 3e-6, out: 15e-6 }),
+      // Billed at the worst case (no reported cost), and slow enough that four calls overlap.
+      complete: async () => {
+        inFlight++;
+        peak = Math.max(peak, inFlight);
+        await new Promise((r) => setImmediate(r));
+        inFlight--;
+        return { text: 'NONE', finish: 'stop', tokensIn: 1, tokensOut: 1, reasoningTokens: 0, cost: 0, costReported: false };
+      },
+    });
+    const dir = require('node:fs').readdirSync(require('node:os').tmpdir() + '/dke-test').sort().pop();
+    const summary = JSON.parse(require('node:fs').readFileSync(`${require('node:os').tmpdir()}/dke-test/${dir}/summary.json`, 'utf8'));
+    assert.ok(summary.spent <= maxUsd + 1e-9, `cap ${maxUsd}: spent ${summary.spent}`);
+    assert.equal(code, 1, 'the run stopped at the cap');
+    assert.ok(summary.summary.capStop.notRun.length > 0, 'the cap stop names what it did not run');
+    assert.ok(peak > 1, 'calls overlapped');
+  }
 });
 
 test('a dry run prints the plan and its ceiling and calls no model', async () => {

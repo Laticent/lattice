@@ -76,11 +76,14 @@ two things through OpenRouter (HARD RULE #24: opt-in, on demand, capped; the own
 
 - **Route.** The model sees the 14 descriptions and a short task in a user's words, and names the
   skills it would load, or NONE. 16 design tasks and 6 that are not design work (SQL, git, CI).
-- **Apply.** Eight tasks, each run without and with its skills on the same model, seed and
-  temperature (0.7). Code scores every reply, never a model: WCAG contrast ratios, color literals,
-  `margin`, undefined `var()`, token names, a 44px target, seeded defects found in an HTML page. Each
-  task has a reply that scores 100% and a careless one that fails each check
-  (`test/unit/tools/design-kit-eval.test.js`). `design-taste`, `review-screen` and `review-learn-taste`
+- **Apply.** Eight tasks, each run without and with its skills on the same model and seed. Only
+  complete pairs are scored: a run whose partner errored or was never made is left out. Code scores
+  every reply, never a model: WCAG contrast ratios, color literals, `margin`, undefined `var()`, token
+  names, a 44px target, seeded defects found in an HTML page. Each task has a reply that scores 100%,
+  and careless replies that between them fail every check (`test/unit/tools/design-kit-eval.test.js`).
+  Temperature 0.7 reached Haiku and Sonnet's `low` run. With the default reasoning budget the call
+  sends no temperature to a Claude model (`complete` in `tools/agent-pack-eval.mjs`), so Sonnet's other
+  runs used the provider's default. Whether the provider honors the seed is UNVERIFIED. `design-taste`, `review-screen` and `review-learn-taste`
   have no apply task: no check in code can score them. Route covers them.
 
 **Route, Haiku 5.5 (3 runs) and Sonnet 5.5 (1 run):**
@@ -99,34 +102,39 @@ The extra picks were neighbors, not wrong skills: `review-a11y` on copy tasks, `
 | Task | Skills | Haiku | Sonnet |
 |---|---|---|---|
 | dark-mode | `web-tokens`, `design-tokens` | 17% → 89% | 50% → 100% |
-| type-scale | `design-type`, `web-type` | 42% → 88% | 25% → 100% |
+| type-scale | `design-type`, `web-type` | 42% → 88% | 29% → 100% |
 | jank-review | `review-jank` | 96% → 96% | 74% → 100% |
 | voice-rewrite | `design-voice` | 86% → 100% | 86% → 100% |
 | pricing-css | `web-layout`, `web-tokens`, `design-space` | 85% → 96% | 89% → 100%¹ |
-| break-it | `review-break-it` | 81% → 94% | 92% → 100% (2 runs) |
+| break-it | `review-break-it` | 81% → 94% | 92% → 100% (2 pairs²) |
 | text-contrast | `design-color`, `design-tokens` | 93% → 100% | 100% → 100% |
 | a11y-review | `review-a11y` | 94% → 97% | 100% → 100% |
 | **All eight** | | **74% → 95%** | **77% → 100%** |
 
 ¹ At reasoning `low`. At the default 1,500-token reasoning budget two of Sonnet's three WITH runs spent
 all 6,000 output tokens and returned no text; Sonnet 5.5 refuses reasoning `none` ("Reasoning is
-mandatory"). The one complete pair scored 85% → 100%.
+mandatory"). The one complete pair scored 89% → 100%.
+² The run's cap stopped the third WITH call.
 
 What the numbers say:
 
 - **The skills carry the house rules a model does not know.** Without them neither model used
-  `light-dark()`, named size tokens by role, wrote fluid `clamp()` sizes, kept body at `1rem`, avoided
-  `margin` or kept American spelling in a rewrite. With them, nearly always.
+  `light-dark()`, named size tokens by role, wrote fluid `clamp()` sizes, avoided `margin` or kept
+  American spelling in a rewrite, and Sonnet never kept body at `1rem` (Haiku did in 2 of 3). With
+  them, nearly always.
 - **Where a model already knows the field, the skill adds little.** Contrast picks and the accessibility
   review were near 100% without the skill on both models. Haiku's quiet text was the exception: without
   `design-color` it failed 4.5:1 on the card surface in 2 of 3 runs, with it in none.
 - **Haiku follows the skills less fully than Sonnet**, and its misses are real (each reply was read):
   it defined `--measure: 65ch` and never applied it (0 of 3), used `margin-inline: auto` once, and once
   built a second token set under `[data-theme="dark"]` instead of `light-dark()`.
-- **Five scorer mistakes were found by reading real replies** and fixed before the numbers above: a
+- **Scorer mistakes were found by reading real replies** and fixed before the numbers above: a
   decorative accent dot owes no ink, a `:hover` rule keeps its base rule's ink, `max(var(--sp-sm), …)`
-  reads the scale, "two seconds" is a number, "a fourth tag" is more items. `--rescore <run dir>`
-  scores saved replies again, so a scorer fix needs no paid rerun.
+  reads the scale, "two seconds" is a number, "a fourth tag" is more items. A `checker` review then
+  found loose patterns ("translated" read as "late"), a vacuous test, and a cap that four parallel
+  calls of different sizes could overrun (USD 1.42 booked on a 1.40 cap with stubbed calls; no real run
+  crossed its cap). Each call now reserves its ceiling before it starts, and a test fails the old
+  check. `--rescore <run dir>` scores saved replies again, so a scorer fix needs no paid rerun.
 
 Spend: USD 1.31 at OpenRouter's figures (Haiku 0.03, Sonnet 1.28). The tool also booked USD 0.34 for five
 calls OpenRouter rejected before running them (the `none` attempt), at their worst case, so its cap held.
