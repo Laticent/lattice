@@ -14,6 +14,32 @@ test('@smoke @crosswidth @webkit-phone @webkit-tablet @gecko the Specimen switch
 	await page.goto('/components/statement/big-number/', { waitUntil: 'load' });
 	const root = page.locator('.specimen').first();
 	await expect(root.locator('.specimen-face.preview')).toBeVisible();
+	// THE PREVIEW'S OWN REVEAL IS NOT THE SWITCH. When the slide first paints, single-slide-render fades the frame's
+	// slot in with a 180 ms script animation (`fadeInSlot`), and again on `lattice:fonts-late` if the faces land after
+	// the gate's backstop. A script animation keeps running under a `display: none` ancestor, so a click inside that
+	// ease counted it as the switch's (gecko under load, twice, switching to source; reproduced on gecko and WebKit by
+	// clicking during the fade). The face shows from the server's HTML, so `toBeVisible` above says nothing about it.
+	// Wait for the signal instead: the frame revealed, its fonts loaded (so no late re-fade is pending), and nothing
+	// running on the stage. Then the count below is the switch's alone.
+	await expect
+		.poll(
+			() =>
+				page.evaluate(() => {
+					const card = document.querySelector('.specimen');
+					const frame = card?.querySelector<HTMLIFrameElement>('.specimen-preview-host iframe.live');
+					if (!card || !frame || frame.style.opacity !== '1') return 'the preview has not revealed its slide';
+					try {
+						if (frame.contentDocument?.fonts.status !== 'loaded') return "the slide's fonts are still loading";
+					} catch {
+						/* a cross-realm frame: nothing to wait on */
+					}
+					const stage = card.querySelector('.specimen-stage') ?? card;
+					const running = stage.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length;
+					return running ? `${running} animation(s) still running on the stage` : 'settled';
+				}),
+			{ message: 'the preview reveals its slide and its fade finishes before the switch' },
+		)
+		.toBe('settled');
 
 	for (const face of ['source', 'preview'] as const) {
 		const seen = await page.evaluate((target) => {
@@ -25,16 +51,12 @@ test('@smoke @crosswidth @webkit-phone @webkit-tablet @gecko the Specimen switch
 			// The stage holds both faces. The buttons' own color transition is feedback and is allowed.
 			const stage = card.querySelector('.specimen-stage') ?? card;
 			const animations = stage.getAnimations({ subtree: true }).filter((a) => a.playState === 'running');
-			// Name each one, so a red run says WHAT ran: once on gecko under load (a 442-test @smoke run at 3
-			// workers) this counted 1 when switching to source, and 545 runs here never did. By reading, nothing in
-			// the source face animates: the editor installs no drawSelection (so no cm-blink cursor layer), and the
-			// Specimen's CSS gives the stage no transition. The test stays open under HARD RULE #33 until a report
-			// names it.
+			// Name each one, so a red run says WHAT ran, not only how many.
 			const named = animations.map((a) => {
 				const effect = a.effect as (KeyframeEffect & { pseudoElement?: string | null }) | null;
 				const el = effect?.target as Element | null | undefined;
 				const kind = a.constructor.name;
-				const name = (a as CSSAnimation).animationName ?? (a as CSSTransition).transitionProperty ?? a.id ?? '';
+				const name = (a as CSSAnimation).animationName || (a as CSSTransition).transitionProperty || a.id || '(script)';
 				const where = el ? `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}${[...el.classList].map((c) => `.${c}`).join('')}${effect?.pseudoElement ?? ''}` : '(no target)';
 				return `${kind} ${name} on ${where} at ${Math.round(Number(a.currentTime ?? -1))} ms`;
 			});
