@@ -1123,11 +1123,13 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
  * `mix-blend-mode: multiply`. Multiply darkened toward the canvas, so on a dark deck every band sank to
  * near-black; it existed only to keep labels legible under the bands, which now paint above them.
  * Mermaid's own `#id .link { mix-blend-mode: multiply }` carries an id, so the `:is(svg, #lattice-no-id)`
- * lend outranks it. A band past the tenth bar keeps Mermaid's gradient, as that bar keeps its fill.
+ * lend outranks it. A band the pass leaves unclassed (its source is past the tenth bar) takes the
+ * zero-specificity fallback, `--cat-1-pale`, so no Mermaid Tableau hex reaches a slide.
  *
  * NOT the texture channel: a pattern sampled through a thin, variable-width stroke reads as speckle. */
 :is(section, figure) :is(svg, #lattice-no-id)[aria-roledescription="sankey"] g.links > g.link { mix-blend-mode: normal; stroke-opacity: 0.75; }
 :is(section, figure) svg[aria-roledescription="sankey"] g.node-labels { font-size: inherit; }
+:is(section, figure) :where(g.links > g.link) > path { stroke: var(--cat-1-pale); }
 :is(section, figure) g.link.lattice-cat-1 > path { stroke: var(--cat-1-pale); }
 :is(section, figure) g.link.lattice-cat-2 > path { stroke: var(--cat-2-pale); }
 :is(section, figure) g.link.lattice-cat-3 > path { stroke: var(--cat-3-pale); }

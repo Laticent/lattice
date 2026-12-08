@@ -2,7 +2,8 @@
 // (mermaid.styles.css § SANKEY). On a dark deck Mermaid's bands multiplied to near-black on the canvas;
 // the pass paints the labels after the bands, drops the inline multiply, and classes each band with its
 // source bar's category, so the sheet paints the band in that bar's pale fill, as on every diagram.
-// The fixture is Mermaid 11's own sankey output for a six-bar budget (test/fixtures/mermaid-sankey-raw.svg).
+// The fixture is a reduced copy of Mermaid 12's sankey output for a six-bar budget, its <style> trimmed to the
+// multiply rule (test/fixtures/mermaid-sankey-raw.svg).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -40,15 +41,29 @@ test('each band names its source bar\'s category; bars keep the shared position 
   assert.deepEqual(cats(out, 'link'), ['1', '1', '1', '2', '2', '3', '3']);
 });
 
-test('a band finds its source by fill AND right edge; past the tenth bar it keeps Mermaid\'s gradient', () => {
-  // Eleven bars: the eleventh is Tableau's first color again, so a fill-only match would name bar 1.
-  const bar = (i, x, fill) => `<g class="node" id="node-${i}" transform="translate(${x},0)" x="${x}" y="0"><rect height="10" width="10" fill="${fill}"/></g>`;
-  const fills = ['#4e79a7', '#f28e2c', '#e15759', '#76b7b2', '#59a14f', '#edc949', '#af7aa1', '#ff9da7', '#9c755f', '#bab0ab', '#4e79a7'];
-  const nodes = fills.map((f, i) => bar(i + 1, i === 10 ? 500 : i * 40, f)).join('');
-  const link = (x1, c) => `<g class="link"><linearGradient id="g${x1}" gradientUnits="userSpaceOnUse" x1="${x1}" x2="900"><stop offset="0%" stop-color="${c}"/><stop offset="100%" stop-color="#000"/></linearGradient><path d="M0,0"/></g>`;
-  const svg = `<svg><g class="nodes">${nodes}</g><g class="node-labels"><text>a</text></g><g class="links">${link(510, '#4e79a7')}${link(10, '#4e79a7')}${link(370, '#bab0ab')}${link(999, '#4e79a7')}</g></svg>`;
-  // Bar 11 (right edge 510) is past the shared cycle; bar 1 (edge 10) is cat 1; bar 10 (edge 370) is cat 2.
-  assert.deepEqual(cats(finishSankeySvg(svg), 'link'), ['-', '1', '2', '-']);
+// Bars and bands as Mermaid draws them: a bar at (x, y) of height h; a band whose path starts on its source's
+// right edge. `gradient` names the link's paint (Mermaid's default) or null for `linkColor: source|target|#hex`.
+const bar = (i, x, y, h) => `<g class="node" id="node-${i}" transform="translate(${x},${y})" x="${x}" y="${y}"><rect height="${h}" width="10" fill="#4e79a7"/></g>`;
+const band = (x, y, gradient) => `<g class="link">${gradient ? `<linearGradient id="g${x}${y}" gradientUnits="userSpaceOnUse" x1="${x}" x2="900"><stop offset="0%" stop-color="#4e79a7"/></linearGradient>` : ''}<path d="M${x},${y}C1,2,3,4,900,${y}" stroke="${gradient ? 'url(#g)' : '#4e79a7'}" stroke-width="5"/></g>`;
+const sankey = (bars, bands) => `<svg><g class="nodes">${bars.join('')}</g><g class="node-labels"><text>a</text></g><g class="links">${bands.join('')}</g></svg>`;
+
+test('a band finds its source by geometry: right edge and height, not color', () => {
+  // Two bars share a column (right edge 10): the band's start height picks the right one, and every bar
+  // has the same fill, so color could not.
+  const svg = sankey([bar(1, 0, 0, 100), bar(2, 0, 120, 50), bar(3, 300, 0, 170)], [band(10, 40, true), band(10, 140, true), band(310, 60, true)]);
+  assert.deepEqual(cats(finishSankeySvg(svg), 'link'), ['1', '2', '3']);
+});
+
+test('a band with no gradient (linkColor source, target or a hex) is classed the same way', () => {
+  const svg = sankey([bar(1, 0, 0, 100), bar(2, 0, 120, 50)], [band(10, 40, false), band(10, 140, false)]);
+  assert.deepEqual(cats(finishSankeySvg(svg), 'link'), ['1', '2']);
+});
+
+test('a band from a bar past the tenth stays unclassed, for the sheet\'s themed fallback', () => {
+  const bars = Array.from({ length: 11 }, (_, i) => bar(i + 1, i * 40, 0, 50));
+  const svg = sankey(bars, [band(10, 20, true), band(370, 20, true), band(410, 20, true), band(999, 20, true)]);
+  // Bar 1 is cat 1; bar 10 (right edge 370) is cat 2; bar 11 (edge 410) is past the cycle; nothing ends at 999.
+  assert.deepEqual(cats(finishSankeySvg(svg), 'link'), ['1', '2', '-', '-']);
 });
 
 test('the pass is idempotent, and no other family is touched', () => {
@@ -63,6 +78,9 @@ test('the sheet paints each band in its source bar\'s pale fill, never a hex, wi
     assert.ok(SHEET.includes(`:is(section, figure) g.link.lattice-cat-${n} > path { stroke: var(--cat-${n}-pale); }`), `cat ${n} has a band rule`);
   }
   assert.doesNotMatch(SHEET, /\.lattice-cat-9/, 'the cycle is eight categories');
+  // An unclassed band takes a zero-specificity fallback, so no Mermaid Tableau hex reaches a slide and every
+  // class rule still wins.
+  assert.ok(SHEET.includes(':is(section, figure) :where(g.links > g.link) > path { stroke: var(--cat-1-pale); }'));
   assert.match(SHEET, /:where\(svg:not\(\.mindmapDiagram\)\) g\.nodes > g\.node:nth-of-type\(1\)/, 'sankey bars stay on the shared cycle');
   assert.doesNotMatch(SHEET, /aria-roledescription="sankey"\] g\.node > rect/);
   // `normal`, outranking Mermaid's `#id .link` rule through the id lend, with no `!important`.

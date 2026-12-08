@@ -106,9 +106,11 @@ share a bottom tangent (the common pitch-deck form).
 show how much goes where.
 
 **Today:** reachable only through Mermaid's `sankey-beta` in a `diagram` slide.
-Dark-mode sankey is a documented limitation:
-`2026-08-18-mermaid-non-text-contrast-and-levers.md` §8.5 records that the fix for
-invisible dark ribbons washed the node labels below AA and was reverted.
+Dark-mode sankey was a documented limitation
+(`2026-08-18-mermaid-non-text-contrast-and-levers.md` §8.5: the fix for invisible dark
+ribbons washed the node labels below AA and was reverted). #3988 (2026-12-08) closes it:
+the shared sankey pass paints labels after the bands, so each band can take its source
+bar's pale fill with plain paint (`engineering/mermaid.md`).
 
 **Prior decision:** `2026-09-06-cartesian-chart-expansion.md` §2 already calls it
 "a real gap" and deferred it because its layout (node ranking, crossing minimization,
