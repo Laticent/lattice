@@ -72,7 +72,7 @@ reading text.
 
 The owner asked whether the kit was tested on a model, and on Sonnet and Haiku. It had not been: the
 gates above check the files, not what a model does with them. `tools/design-kit-eval.mjs` now measures
-two things through OpenRouter (HARD RULE #24: opt-in, on demand, capped; the owner approved USD 2):
+two things through OpenRouter (HARD RULE #24: opt-in, on demand, capped; the owner approved USD 2, then about 70 cents more for a 20-run rerun):
 
 - **Route.** The model sees the 14 descriptions and a short task in a user's words, and names the
   skills it would load, or NONE. 16 design tasks and 6 that are not design work (SQL, git, CI).
@@ -156,7 +156,16 @@ web's default habit. The prose rules stay because they are true and short; five 
 small effect either way. Sonnet scored 100% with the new text on both tasks (one pair each, where the
 cap's worst-case reservation stopped it). Round two cost USD 0.17.
 
-Spend: USD 1.31 at OpenRouter's figures (Haiku 0.03, Sonnet 1.28), plus 0.17 for round two: USD 1.48 in all. The tool also booked USD 0.34 for five
+**Round two at 20 runs (2026-12-08).** Five runs could not tell the snippets from noise, so the owner
+approved a rerun: old and new text on Haiku, 20 runs per task, both arms. With the skills loaded,
+type-scale went from 88% to 93% and pricing-css from 92% to 96%. The two checks the snippets target
+moved clearly. Reading lines were capped in 1 of 20 runs with the old text and 10 of 20 with the new
+(Fisher's exact test, p = 0.003). Pricing CSS used no `margin` in 6 of 20 old runs and 14 of 20 new
+(p = 0.03). The without-skills arm, which the edit cannot reach, read 37% and 43% on type-scale: that
+gap is the noise floor. The measure still misses in half the runs, because the task names only `body`
+and headings. The rerun cost USD 0.13 (`--arm apply --model haiku --repeat 20 --only type-scale,pricing-css`, the old text from a `main` worktree).
+
+Spend: USD 1.31 at OpenRouter's figures (Haiku 0.03, Sonnet 1.28), plus 0.17 for round two and 0.13 for its 20-run rerun: USD 1.61 in all. The tool also booked USD 0.34 for five
 calls OpenRouter rejected before running them (the `none` attempt), at their worst case, so its cap held.
 Limits: three runs per cell tell a 70-point lift from noise, not a 5-point one; route measures the
 descriptions in a plain list, not Claude Code's own skill loader.
