@@ -60,7 +60,7 @@ test('@crosswidth @webkit-phone a lint card fixes one old say: comment, or all o
 	await expect(page.locator('.cm-lint-marker-error')).toHaveCount(3);
 	await errorOn(page, 'say: Second line.').hover();
 	const card = page.locator('.cm-tooltip-lint');
-	await expect(card).toContainText('`say:` was removed; this comment now reaches nothing.');
+	await expect(card).toContainText('`say:` was removed, so Lattice ignores this comment.');
 	await expect(card.getByRole('button', { name: 'Quick fix' })).toBeVisible();
 	await expect(card.getByRole('button', { name: 'Fix all 3 in this deck' })).toBeVisible();
 	await shot('card-before.png');
