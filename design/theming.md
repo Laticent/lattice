@@ -378,7 +378,9 @@ the engine-wide `--cN` accents:
 - **Categorical** — `--catN-*` (N = 1–8), the well-spaced hue set pie
   wedges / radar curves / kanban lanes cycle through.
 - **Semantic** — `--state-{pass,warn,fail,info,mute}-*`, the status
-  colors gantt bars / progress fills / status pills use to encode meaning.
+  colors progress fills / status pills use to encode meaning. (A Mermaid
+  gantt bar is categorical, its section's color; its status is the
+  outline, `engineering/mermaid.md`.)
 
 Both ship a canvas-aware Apple-hue **default**, so an untuned theme gets a
 working chart palette for free. A theme **curates** charts to its own
