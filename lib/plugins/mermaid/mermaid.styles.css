@@ -1170,7 +1170,7 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
 /* A gantt's date ticks: d3's axis writes `font-size="10"` on the axis group (`g.grid`) and Mermaid writes it again on
  * each tick's text, which printed the dates at about half the task labels. Attributes lose to any rule, so both
  * inherit the diagram's own size. */
-:is(section, figure) :is(svg, #lattice-no-id)[aria-roledescription="gantt"] :is(g.grid, g.grid text) { font-size: inherit; }
+[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] :is(g.grid, g.grid text) { font-size: inherit; }
 /* A class diagram's cardinality labels ("1", "*"): Mermaid's `#id .edgeTerminals { font-size: 11px }` ignores the
  * diagram font, so once a diagram stopped growing past its label size (label-first) they printed at 11 px under a
  * portrait deck's 13.5 px floor. They take the packet bit numbers' step under the labels. */

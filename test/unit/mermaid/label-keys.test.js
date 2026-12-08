@@ -31,7 +31,9 @@ test('without a voice the gitGraph keys are left to Mermaid, like every size key
   assert.equal(theme.tagLabelFontSize, undefined);
 });
 
-const GANTT_AXIS = /\[aria-roledescription="gantt"\] :is\(g\.grid, g\.grid text\) \{ font-size: inherit; \}/;
+// Led by the figure wrapper, as every gantt rule is (test/unit/mermaid/gantt-status.test.js): a leading `:is()` is
+// split by the minifier and loses the id lend.
+const GANTT_AXIS = /\[data-lattice-figure\] > :is\(svg, #lattice-no-id\)\[aria-roledescription="gantt"\] :is\(g\.grid, g\.grid text\) \{ font-size: inherit; \}/;
 
 test('a gantt\'s axis group and tick text inherit the diagram size over d3\'s font-size attribute', () => {
   assert.match(CSS, GANTT_AXIS);
@@ -47,8 +49,16 @@ const { engineInitConfig, LAPTOP_NODE_PX } = require('../../../lib/plugins/merma
 const { textPx } = require('../../../lib/theme/voice.js');
 const at = (px) => engineInitConfig({ fontSize: `${px}px`, fontFamily: 'Body' });
 
-test('the slide-unit reference is the 1280 slide\'s node label size', () => {
+test('the slide-unit reference is the 1280 slide\'s node label size, in both shared modules', () => {
   assert.equal(LAPTOP_NODE_PX, textPx('node'));
+  assert.equal(require('../../../lib/plugins/mermaid/shared/mermaid-theme-map.js').LAPTOP_NODE_PX, textPx('node'));
+});
+
+test('gitGraph labels keep the 1280 slide\'s ratio to the node size on every shape (its spacing is fixed)', () => {
+  // A square deck: node 41.4, label 34.6 laid out against commit spacing tuned for 17.9 ran over the branch lines.
+  const square = { face: voice.face, type: { ...voice.type, node: { px: 41.4 }, label: { px: 34.6 } } };
+  assert.equal(buildDiagramTheme(() => '', square).commitLabelFontSize, `${Math.round((34.6 * 17.9 / 41.4) * 10) / 10}px`);
+  assert.equal(buildDiagramTheme(() => '', voice).commitLabelFontSize, '15px');
 });
 
 test('gantt, xychart and quadrant boxes grow with the label size, so every shape lays out as the 1280 slide does', () => {
@@ -59,7 +69,7 @@ test('gantt, xychart and quadrant boxes grow with the label size, so every shape
   assert.equal(laptop.gantt.useWidth, 1152);
   assert.equal(laptop.xyChart.width, 900);
   assert.equal(laptop.quadrantChart.chartWidth, 460);
-  for (const [k, get] of [['gantt', (c) => c.gantt.useWidth], ['xychart', (c) => c.xyChart.width], ['quadrant', (c) => c.quadrantChart.chartWidth]]) {
+  for (const [k, get] of [['gantt', (c) => c.gantt.useWidth], ['xychart', (c) => c.xyChart.width], ['quadrant', (c) => c.quadrantChart.chartWidth], ['packet', (c) => c.packet.rowHeight * 10]]) {
     const ratio = get(square) / get(laptop);
     assert.ok(Math.abs(ratio - 41.4 / 17.9) < 0.01, `${k}: box grew ${ratio.toFixed(3)}x for a 2.313x label`);
   }
