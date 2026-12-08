@@ -1409,6 +1409,7 @@
     "/\\r\\n|\\r|\\n/g": "safe",
     "/\\s#/": "safe",
     "/\\s$/": "safe",
+    "/\\s([\\w:-]+)=\"([^\"]*)\"/g": "safe",
     "/\\s*!important\\s*$/i": "polynomial",
     "/\\s*$/": "polynomial",
     "/\\s*(--[\\w-]+)\\s*/y": "safe",

@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const {
-  mermaidKindLabel, labelDiagramSvg, collapseSankeyText, DIAGRAM_STAGE_WIDTH, STAGE_TEXT_RESET,
+  mermaidKindLabel, labelDiagramSvg, finishSankeySvg, DIAGRAM_STAGE_WIDTH, STAGE_TEXT_RESET,
 } = require('../../../lib/plugins/mermaid/shared/baked-figure.js');
 const { bakedFigureOpenTag, stampFigureIndex } = require('../../../lib/plugins/mermaid/shared/baked-figure-tag.mjs');
 
@@ -29,9 +29,9 @@ test('the floor labels a nameless root and leaves a named or titled one alone', 
 
 test('a sankey label goes on one line; no other family is touched', () => {
   const sankey = '<svg><g class="links"></g><text x="1">Wages\n550</text></svg>';
-  assert.equal(collapseSankeyText(sankey), '<svg><g class="links"></g><text x="1">Wages 550</text></svg>');
+  assert.equal(finishSankeySvg(sankey), '<svg><g class="links lattice-sankey"></g><text x="1">Wages 550</text></svg>');
   const flow = '<svg><text>a\nb</text></svg>';
-  assert.equal(collapseSankeyText(flow), flow);
+  assert.equal(finishSankeySvg(flow), flow);
 });
 
 test('the figure-baked wrapper is the CLI shape, index right after the class', () => {
@@ -62,10 +62,10 @@ test('figure: the wrapper the CLI writes, and the root finished as the worker fi
 test('every path takes these pieces from the one module', () => {
   const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
   const hydrate = read('lib/plugins/mermaid/mermaid.hydrate.js');
-  assert.match(hydrate, /labelDiagramSvg\(spacePieLegend\(collapseSankeyText\(result\.svg\)\), source\)/);
+  assert.match(hydrate, /labelDiagramSvg\(spacePieLegend\(finishSankeySvg\(result\.svg\)\), source\)/);
   assert.match(hydrate, /width:\$\{DIAGRAM_STAGE_WIDTH\}px/);
   const bake = read('lib/plugins/mermaid/mermaid.bake.js');
-  assert.match(bake, /svg = spacePieLegend\(collapseSankeyText\(svg\)\);/);
+  assert.match(bake, /svg = spacePieLegend\(finishSankeySvg\(svg\)\);/);
   assert.match(bake, /svg = labelDiagramSvg\(svg, definition\);/);
   assert.match(bake, /bakedFigureOpenTag\(\{ name: ctx\.name/);
   assert.doesNotMatch(bake, /const MERMAID_KINDS/, 'the kind table lives in baked-figure.js only');

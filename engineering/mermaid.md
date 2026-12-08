@@ -603,7 +603,7 @@ On `a11y-*`, `onyx` and `concrete`, categories are told apart by **pattern**, no
 hue — the M1 redundant-encoding channel (`engineering/textures.md`) that a
 color-blind or monochrome reader depends on. A pattern paint-server sampled through
 a 4px variable-width stroke reads as speckle, not a tile (the same reason the sankey
-ribbons stay on a flat color), so the channel cannot survive the hand look.
+bands take no texture), so the channel cannot survive the hand look.
 Measured on `a11y-deuteranopia`: four distinct tiles collapse to four grays 5% apart.
 
 Rule 1 is therefore checked FIRST, ahead of the per-slide pin — a deck cannot opt
@@ -961,9 +961,18 @@ hunting for a theme key that does not exist:
   that Mermaid paints every link through an inline `mix-blend-mode: multiply` — a
   light-canvas assumption that darkens toward the backdrop, correct on white and
   catastrophic on a dark deck, where the whole flow rendered as a near-black smudge
-  beside correctly-colored node bars. `mermaid.css` overrides it to `normal` and
-  raises the ribbon opacity 0.4 → 0.55 to make up the darkening multiply had been
-  contributing on light.
+  beside correctly-colored node bars. Overriding the blend alone is not enough: Mermaid
+  appends `g.node-labels` BEFORE `g.links`, so under `normal` every band covers the labels
+  it crosses (measured 3.32:1 in 2026-08; reverted, `decisions/2026-08-18-mermaid-non-text-contrast-and-levers.md`).
+  The shared sankey pass (`shared/baked-figure.js` `finishSankeySvg`, both render paths)
+  now moves the labels after the bands, strips the inline multiply, and classes each band
+  `lattice-cat-N`, its SOURCE bar's category. `mermaid.styles.css` § SANKEY paints each band
+  flat in that bar's pale fill at 75%, so a sankey looks like every other diagram: in dark the
+  pale tier is the theme's jewel tone, which keeps the flows visible. The pass trims each
+  band's width by 2 units (`SANKEY_GAP`) so the canvas shows between neighbors and a bar's
+  outflows read as separate flows. Bars stay on the shared
+  position cycle; labels keep the `--on-cat-pale` ink at the diagram's own font size (Mermaid
+  writes `font-size="14"` on them).
 - **The xy chart has no gridline and no plot-frame lever, and CSS cannot supply one.**
   `XYChartConfig` offers width, height, title sizing, data-label toggles and
   orientation — nothing that draws a grid. Verified against the rendered SVG: the
