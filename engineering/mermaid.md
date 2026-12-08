@@ -844,6 +844,9 @@ Four changes, all measured on the 25-type audit deck at 1280 px:
   A square deck's labels are 41.4 px in a box no wider in px, so fixed boxes piled its gantt dates into one smear and
   stacked its xychart ticks; scaled, every shape lays out the 1280 drawing and the slide fits it. TYPE FLOOR on the
   audit deck: square 3 → 2, portrait 5 → 2 (journey and treemap remain; `followups.d/3981-p3-mermaid-tall-slide-type-floor.md`).
+- **A gantt labeled by month ticks by month.** Mermaid spaces ticks by the chart's span, so `axisFormat %b` printed
+  "Jan Jan Jan Jan Feb". `shared/gantt-ticks.js` adds `tickInterval 1month` when the format has a month field and no
+  finer one and the author set no interval; the bake and the hydrate both apply it after the portrait reorientation.
 - **gitGraph commit ids** take `dominant-baseline: central`: Mermaid writes the text's baseline at its box's
   vertical center, so the id rode in the box's top half and, tilted 45°, read as beside its box.
 - **Class cardinality labels** (`#id .edgeTerminals { font-size: 11px }`) take 0.75 em and overflow their 11 px boxes,
