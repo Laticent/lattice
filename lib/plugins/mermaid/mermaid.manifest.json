@@ -121,7 +121,9 @@
     "--fail-bg",
     "--on-mark",
     "--mermaid-ticket",
-    "--mermaid-on-ticket"
+    "--mermaid-on-ticket",
+    "--mmd-natural-w",
+    "--mmd-natural-h"
   ],
   "payload": {
     "mermaid": {

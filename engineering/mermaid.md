@@ -807,10 +807,24 @@ readers on every theme, light and dark.
 
 | Mermaid key | Voice role | `--fs-*` role | Laptop (1280 px) | Hall | Square (phone) | Story (phone) | Was |
 |---|---|---|---|---|---|---|---|
-| `fontSize` (every label) | `label` | `--fs-meta` | 15 px | 29.2 px | 36 px | 36 px | 14 px |
+| `fontSize` (every label) | `node` | `--fs-body-compact` | 17.9 px | 30.6 px | 41.4 px | 41.2 px | 15 px (`label`, `--fs-meta`) until 2026-12-07; 14 px before |
 | `pieTitleTextSize` | `title` | `--fs-body-compact` | 17.9 px | 30.6 px | 41.4 px | 41.2 px | 18 px |
 | `pieSectionTextSize` | `value` | `--fs-body` | 21.4 px | 32.1 px | 42.3 px | 47 px | 22 px |
 | `pieLegendTextSize` | `key` | `--fs-body` | 21.4 px | 32.1 px | 42.3 px | 47 px | 20 px |
+
+**Labels are one step above the slide's small labels, and a small diagram stops growing** (owner, 2026-12-07: "make
+the labels bigger", "2× natural"). A diagram fills its box, so its labels print at the label size times its scale:
+at 15 px, the diagrams that shrink to fit (ER, class, ishikawa, C4) printed at 8-13.5 px, and a three-box block
+diagram that grew to fill printed at 66 px. Three changes, all measured on the 25-type audit deck at 1280 px:
+
+- **The label role is `node`** (`--fs-body-compact`, lib/theme/voice.js), not `label`: ER 13.5 → 15.4 px, class
+  16 → 18, ishikawa 11.5 → 13.7, radar 14.6 → 17.4. `label` (`--fs-meta`) stays for axis ticks and function-plot.
+- **The upscale cap.** `stampNaturalSize` (shared/baked-figure.js) writes the viewBox size on the root as
+  `--mmd-natural-w/-h`; the slide's fill rule caps `max-width` / `max-height` at twice it. Block 66 → 35.8 px; no
+  diagram that shrinks to fit is touched.
+- **Slide-scale plots and per-type sizes.** Xychart (900 × 460) and quadrant (460 × 460) draw at about 1:1, as radar
+  does, with their labels at the `node` size (12.5 → 17.4 px); C4's kinds and packet's field names take the same size
+  (C4 median 8.7 → 12.5, packet 11.2 → 15.1). Demo: `examples/mermaid-label-size.md`.
 
 Each px is what the slide's own `--fs-*` token computes to: the role's coefficient at the
 shape's reference width (lib/typography/scale.js) × `--fs-scale` × the role's venue lift, with
