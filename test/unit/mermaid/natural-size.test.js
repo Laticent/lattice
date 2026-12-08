@@ -1,11 +1,10 @@
 /**
- * Unit: a drawn diagram carries its natural size in labels, and the slide's fill rule stops at it.
+ * Unit: a drawn diagram carries its natural size in labels, and the slide's fill rule fills the box.
  *
- * On a slide a Mermaid svg fills its box. A three-box block diagram (viewBox 264 x 95, laid out at 17.9 px) filled a
- * 1152 x 446 box and printed its labels at 66 px. `stampNaturalSize` writes the viewBox size divided by Mermaid's root
- * font size as `--mmd-labels-w/-h`, and mermaid.styles.css caps the svg at those x `--fs-body-compact`: labels print at
- * the slide's diagram label size and no larger (owner, 2026-12-08, label-first; it was 2 x until then). The cap is in labels, not px, so a 4K slide (whose token is three times a 1280 one's)
- * fills its box as a 1280 slide does; a px cap held a 4K diagram to a third of it (checker, 2026-12-08).
+ * `stampNaturalSize` writes the viewBox size divided by Mermaid's root font size as `--mmd-labels-w/-h`; the read
+ * article floors a re-hosted diagram at 12 px a label from it. On a slide the svg fills its box, the full height or the
+ * full width, with no upscale cap (owner, 2026-12-08: "always fill the height", after a cap in labels left small
+ * diagrams small).
  */
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -39,16 +38,14 @@ test('only the root is stamped, not a nested icon svg', () => {
 	assert.equal(out.match(/--mmd-labels-w/g).length, 1);
 });
 
-test('the slide fill rule caps both axes at the natural size, in the slide\'s own label size', () => {
+test('the slide fill rule fills the box on both axes, with no upscale cap', () => {
 	const rule = /section\.diagram > \.cell-stage > \.mermaid svg \{([^}]*)\}/.exec(CSS);
 	assert.ok(rule, 'the slide fill rule is present');
-	assert.match(rule[1], /max-width:min\(100%, calc\(var\(--mmd-labels-w, 1e4\) \* var\(--fs-body-compact\)\)\)/);
-	assert.match(rule[1], /max-height:min\(100%, calc\(var\(--mmd-labels-h, 1e4\) \* var\(--fs-body-compact\)\)\)/);
+	assert.match(rule[1], /width:100% !important; max-width:100% !important; height:100% !important; max-height:100% !important;/);
 });
 
-test('the failing arms: an uncapped rule, a cap in absolute px, and the old 2x cap, are caught', () => {
-	const shape = /max-width:min\(100%, calc\(var\(--mmd-labels-w, 1e4\) \* var\(--fs-body-compact\)\)\)/;
-	assert.doesNotMatch('width:100% !important; max-width:100% !important;', shape);
-	assert.doesNotMatch('max-width:min(100%, calc(var(--mmd-natural-w, 100vw) * 2)) !important;', shape);
-	assert.doesNotMatch('max-width:min(100%, calc(var(--mmd-labels-w, 1e4) * 2 * var(--fs-body-compact))) !important;', shape);
+test('the failing arms: a cap in labels or in px is caught', () => {
+	const fill = /max-width:100% !important; height:100% !important; max-height:100% !important;/;
+	assert.doesNotMatch('max-width:min(100%, calc(var(--mmd-labels-w, 1e4) * var(--fs-body-compact))) !important; height:100% !important; max-height:min(100%, calc(var(--mmd-labels-h, 1e4) * var(--fs-body-compact))) !important;', fill);
+	assert.doesNotMatch('max-width:min(100%, calc(var(--mmd-natural-w, 100vw) * 2)) !important; height:100% !important; max-height:100% !important;', fill);
 });

@@ -11,15 +11,15 @@ header: "Lattice · Mermaid label size"
 
 `Diagram · Mermaid label size`
 
-Labels now set at the slide's compact body size. A small diagram stops growing when its labels reach that size instead of filling the slide with giant type, and the chart-like diagrams draw at slide scale so their axes stay readable.
+Labels now set at the slide's compact body size. Every diagram fills its area on the slide, and the chart-like diagrams draw at slide scale so their axes stay readable.
 
 ---
 
 <!-- @meta{layout=diagram} -->
 
-`01 · A small diagram stops growing`
+`01 · A small diagram fills the slide`
 
-## Three boxes no longer fill the slide with 66 px type.
+## Three boxes fill the slide and read from the back of the room.
 
 ```mermaid
 block-beta
@@ -30,7 +30,7 @@ block-beta
   b --> c
 ```
 
-The diagram stops when its labels reach the slide's label size and sits centered in its box.
+The diagram fills the height of its area; a wide one fills the width instead.
 
 ---
 

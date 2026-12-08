@@ -812,20 +812,19 @@ readers on every theme, light and dark.
 | `pieSectionTextSize` | `value` | `--fs-body` | 21.4 px | 32.1 px | 42.3 px | 47 px | 22 px |
 | `pieLegendTextSize` | `key` | `--fs-body` | 21.4 px | 32.1 px | 42.3 px | 47 px | 20 px |
 
-**Labels are one step above the slide's small labels, and a small diagram stops growing** (owner, 2026-12-07: "make
-the labels bigger"; 2026-12-08: label-first sizing). A diagram fills its box, so its labels print at the label size times its scale:
-at 15 px, the diagrams that shrink to fit (ER, class, ishikawa, C4) printed at 8-13.5 px, and a three-box block
-diagram that grew to fill printed at 66 px. Four changes, all measured on the 25-type audit deck at 1280 px:
+**Labels are one step above the slide's small labels, and every diagram fills its box** (owner, 2026-12-07: "make
+the labels bigger"; 2026-12-08: "always fill the height"). A diagram fills its box, so its labels print at the label
+size times its scale: at 15 px, the diagrams that shrink to fit (ER, class, ishikawa, C4) printed at 8-13.5 px.
+Four changes, all measured on the 25-type audit deck at 1280 px:
 
 - **The label role is `node`** (`--fs-body-compact`, lib/theme/voice.js), not `label`: ER 13.5 → 15.4 px, class
   16 → 18, ishikawa 11.5 → 13.7, radar 14.6 → 17.4. `label` (`--fs-meta`) stays for axis ticks and function-plot.
-- **The upscale cap.** `stampNaturalSize` (shared/baked-figure.js) writes the diagram's natural size IN LABELS on the
-  root as `--mmd-labels-w/-h` (viewBox ÷ the font size Mermaid laid it out at); the slide's fill rule caps
-  `max-width` / `max-height` at that × `--fs-body-compact`, so labels print at the label size and never above it
-  (label-first). Block 66 → 17.9 px, flowchart 29.4 → 17.9, kanban 32.7 → 17.9; no diagram that shrinks to fit is
-  touched. The first cut was 2 ×, which left the diagrams that fit between 18 and 36 px, so the label size changed
-  little on screen (owner, 2026-12-08: "there is hardly any difference"). In labels, not px: a px cap held a 4K diagram to a third of its box, and the token scales with the canvas,
-  so 1280 and 4K now give every type the same share of the slide (measured on the audit deck).
+- **The fill, with no upscale cap.** The slide's fill rule sets the svg to the box's full height, or its full width
+  when the full height would overflow it. Two caps were tried and dropped on 2026-12-08: 2 × the natural size in labels
+  ("there is hardly any difference"), then 1 × (label-first), which left small diagrams small. Measured with the
+  fill: block 70.9 px, kanban 32.7, flowchart 29.4, state 23.4. Mermaid lays the diagram out in a stage twice a 1280
+  slide's diagram box (`DIAGRAM_STAGE_WIDTH`, 2304; owner: "a large 2x container"). `stampNaturalSize` still writes
+  the natural size in labels (`--mmd-labels-w/-h`) for the read article's floor.
 - **Slide-scale plots and per-type sizes.** Xychart (900 × 460) and quadrant (460 × 460) draw at about 1:1, as radar
   does, with their labels at the `node` size (12.5 → 17.4 px); C4's kinds and packet's field names take the same size
   (C4 median 8.7 → 12.5, packet 11.2 → 15.1). Demo: `examples/mermaid-label-size.md`.

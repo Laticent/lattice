@@ -121,10 +121,7 @@
     "--fail-bg",
     "--on-mark",
     "--mermaid-ticket",
-    "--mermaid-on-ticket",
-    "--fs-body-compact",
-    "--mmd-labels-w",
-    "--mmd-labels-h"
+    "--mermaid-on-ticket"
   ],
   "payload": {
     "mermaid": {
