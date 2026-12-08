@@ -10,13 +10,13 @@ theme: ardesia
 
 1. 2.4%
    - Quarterly logo churn
-   - target under 2.0% `{At risk}`
+   - target under 2.0%
 2. $11.7M
    - Revenue
-   - plan $11.1M · +5% `{On plan}`
+   - plan $11.1M · +5%
 3. 118%
    - Net revenue retention
-   - target 115% `{On plan}`
+   - target 115%
 
 ---
 
