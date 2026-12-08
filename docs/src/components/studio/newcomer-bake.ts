@@ -27,19 +27,14 @@ export function takeNewcomerBake(): Promise<NewcomerBake | null> | null {
 	if (typeof window === 'undefined') return null;
 	const seeded = window.__studioBake;
 	window.__studioBake = undefined;
-	taken = seeded ? seeded.then(withSheet) : null;
+	// A bake that names the build-composed preview sheet (the light one) gets that text back from the fetch the head
+	// seed started beside it (preview-sheet.ts); if the sheet will not load, nothing is adopted.
+	taken = seeded
+		? seeded.then(async (bake) => {
+				if (!bake?.sheet) return bake;
+				const sheet = await preparePreviewCss(bake.sheet.themeBase);
+				return sheet ? { ...bake, write: { ...bake.write, css: sheet.css } } : null;
+			})
+		: null;
 	return taken;
-}
-
-/**
- * The bake with its sheet: a bake that names the build-composed preview sheet (`sheet`, the light one) gets that
- * text back, from the fetch the head seed started beside it (preview-sheet.ts). `null`, so nothing is adopted and the
- * first render writes as before, when the sheet will not load.
- */
-async function withSheet(bake: NewcomerBake | null): Promise<NewcomerBake | null> {
-	if (!bake?.sheet) return bake;
-	const sheet = await preparePreviewCss(bake.sheet.themeBase);
-	if (!sheet) return null;
-	const { sheet: _named, ...rest } = bake;
-	return { ...rest, write: { ...bake.write, css: sheet.css } };
 }

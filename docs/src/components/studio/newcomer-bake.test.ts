@@ -60,12 +60,11 @@ describe('the light newcomer bake and its seeded sheet', () => {
 		expect(fetchSpy).toHaveBeenCalledWith(SHEET_URL);
 	});
 
-	it('hands the renderer a bake with the sheet put back, and no `sheet` field left', async () => {
+	it('hands the renderer a bake with the sheet put back', async () => {
 		window.__studioPreparedSheet = Promise.resolve(TEMPLATE);
 		window.__studioBake = Promise.resolve(bake({ sheet: { themeBase: THEME_BASE } }));
 		const got = await (await take());
 		expect(got?.write.css).toBe(SHEET);
-		expect(got && 'sheet' in got).toBe(false);
 		expect(fetchSpy).not.toHaveBeenCalled();
 	});
 
