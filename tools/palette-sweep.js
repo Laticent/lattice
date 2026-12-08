@@ -237,7 +237,8 @@ function rgbKey(v) {
 }
 
 /** Identity of a run, stable across palettes: position + element + text, never color. */
-const runKey = (r) => `${r.page}|${r.tag}|${r.cls || ''}|${r.text}`;
+// `nth` is set only on a counter pseudo (check-slide-contrast.js): its text is the same on every item.
+const runKey = (r) => `${r.page}|${r.tag}|${r.cls || ''}|${r.text}${r.nth ? `#${r.nth}` : ''}`;
 
 /**
  * Which runs are painted — on EITHER channel — by a stylesheet a third-party renderer
@@ -307,7 +308,7 @@ async function sweep(page, themes, panes = null) {
   const shipped = await page.evaluate(SHEET_TEXT, SHEET_START_MARK);
   const mark = readStartMark(shipped);
   if (!mark) {
-    throw new Error(`palette-sweep: no deck sheet marked ${SHEET_START_MARK} … ${SHEET_END_MARK} in this document — render it with lattice.js`);
+    throw new Error(`palette-sweep: no deck sheet marked ${SHEET_START_MARK} … ${SHEET_END_MARK} in this document — render a PDF with lattice.js --keep-html and sweep its HTML sidecar, or a plain .html with LATTICE_CSS_TRIM=off (by default it keeps only the rules its deck uses)`);
   }
   // THE IDENTITY CHECK, before any swap: this tool's builder must reproduce the region the CLI
   // shipped, for the palette and size the mark names. A render made with a caller's `--css`

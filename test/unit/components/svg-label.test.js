@@ -37,6 +37,7 @@ const {
   LINE_HEIGHT,
   LEADER_MIN_GAP,
 } = require('../../../lib/plugins/chart-family/shared/svg-label');
+const { trueMinus } = require('../../../lib/plugins/chart-family/shared/svg-label');
 
 const tspans = (svg) => [...svg.matchAll(/<tspan\b[^>]*>([\s\S]*?)<\/tspan>/g)].map((m) => m[1]);
 const attr = (svg, name) => {
@@ -695,5 +696,15 @@ describe('leaderLine', () => {
     const far = 100 - mark.r - LEADER_MIN_GAP - 5;
     const line = leaderLine(mark, box(90, 110, far - 10, far), { className: 'other-leader' });
     assert.match(line, /class="other-leader"/);
+  });
+});
+
+describe('trueMinus', () => {
+  test('a hyphen that leads a number becomes U+2212; nothing else changes', () => {
+    assert.equal(trueMinus('-0.9'), '\u22120.9');
+    assert.equal(trueMinus('-$2M'), '\u2212$2M');
+    assert.equal(trueMinus('-.5'), '\u2212.5');
+    for (const keep of ['+4.6', '\u22122', '-', 're-run', '-abc', '', 'Q1-Q2']) assert.equal(trueMinus(keep), keep);
+    assert.equal(trueMinus(null), null);
   });
 });

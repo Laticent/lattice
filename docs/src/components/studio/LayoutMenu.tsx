@@ -334,6 +334,7 @@ export function LayoutMenuHost({ req, onDone, compose, slides, components, front
 		const tokens = getClassTokens(chunk);
 		const variants = layoutVariants(cur);
 		const variantAxes = cur?.variantAxes ?? [];
+		const variantRequires = cur?.variantRequires ?? {};
 		// A pane host (`columns`, `rows`) holds panes; it changes only into another host, and a single layout only into a single one.
 		const isHost = (n: string) => !!byName.get(n)?.hosts;
 		const family = [v.startCls, ...(start?.related ?? []).map((r) => r.name)];
@@ -357,14 +358,14 @@ export function LayoutMenuHost({ req, onDone, compose, slides, components, front
 		const present = new Set(tokens);
 		const looks = componentLooks(variants, axes, variantAxes);
 		const anyOn = looks.some((l) => variantActive(present, l.token));
-		return { index: v.index, chunk, current, keeps, fresh, looks: looks.map((l) => ({ token: l.token, label: l.label, on: l.token ? variantActive(present, l.token) : !anyOn })), variants, variantAxes, cur };
+		return { index: v.index, chunk, current, keeps, fresh, looks: looks.map((l) => ({ token: l.token, label: l.label, on: l.token ? variantActive(present, l.token) : !anyOn })), variants, variantAxes, variantRequires, cur };
 	}, [v, slides, components, axes, frontMatter, compose]);
 	// Kept through the close, so the surface runs its own close and keeps its frames: the menu shows the last slide it was open on.
 	const shown = React.useRef<{ menu: NonNullable<typeof menu>; anchor: HTMLElement } | null>(null);
 	if (menu && req) shown.current = { menu, anchor: req.anchor };
 	const onLook = (token: string) => {
 		if (!menu) return;
-		const next = applyVariant(menu.chunk, token, axes, menu.variants, menu.variantAxes);
+		const next = applyVariant(menu.chunk, token, axes, menu.variants, menu.variantAxes, menu.variantRequires);
 		compose.current?.applyLayout(menu.index, { tokens: getClassTokens(next), skeleton: null });
 	};
 	const onPick = (name: string, starts: boolean) => {
@@ -386,7 +387,7 @@ export function LayoutMenuHost({ req, onDone, compose, slides, components, front
 			onClick: () => {
 				// Only while the slide is as the menu left it: an Undo here must never take back typing done since.
 				const ok = slidesNow.current[done.index] === end && compose.current?.restoreLayout(done.index, done.original);
-				if (!ok) notify('That slide has changed since. Undo in the toolbar takes it back one step at a time.');
+				if (!ok) notify("That slide changed, so the layout wasn't undone.");
 			},
 		});
 	};

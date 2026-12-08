@@ -1,4 +1,4 @@
-import { CHROME, expect, gotoStudio, liveToast, test } from './studio-fixture';
+import { CHROME, countNotices, expect, expectNotice, gotoStudio, test } from './studio-fixture';
 
 // WHICH RECORD DOES A SAVE LAND ON? Three behaviors that had no coverage at all, and two
 // of them were broken. The adversarial trio found every one of these; none was reachable
@@ -30,6 +30,10 @@ async function draftComponent(page: Parameters<typeof gotoStudio>[0], name: stri
 
 const save = (page: Parameters<typeof gotoStudio>[0]) => page.getByRole('button', { name: 'Save', exact: true }).click();
 
+/** Wait until the page has said `saved` exactly `times` times: the log keeps every save's notice. */
+const savedTimes = (page: Parameters<typeof gotoStudio>[0], saved: RegExp, times: number) =>
+	expect.poll(() => countNotices(page, saved), { message: `${times} notices matching ${saved}` }).toBe(times);
+
 // ── 1. Two assets in one sitting ─────────────────────────────────────────────────────
 //
 // The faculty used to pin `compEditingId` / `editingId` after EVERY save, which made it a
@@ -45,12 +49,12 @@ test('@smoke saving two components in one sitting keeps both', async ({ page }) 
 
 	await draftComponent(page, 'alpha-card');
 	await save(page);
-	await expect(liveToast(page, /Saved .*alpha-card/)).toBeVisible();
+	await expectNotice(page, /Saved .*alpha-card/);
 
 	// Same session, no reopen — a second, different component.
 	await draftComponent(page, 'beta-card');
 	await save(page);
-	await expect(liveToast(page, /Saved .*beta-card/)).toBeVisible();
+	await expectNotice(page, /Saved .*beta-card/);
 
 	await page.getByRole('button', { name: /Back to Compose/ }).click();
 	await page.getByRole('button', { name: CHROME.library }).click();
@@ -68,11 +72,11 @@ test('@smoke saving two finishes in one sitting keeps both', async ({ page }) =>
 
 	await page.getByRole('textbox', { name: /finish name/i }).fill('Alpha Wash');
 	await save(page);
-	await expect(liveToast(page, /Saved "Alpha Wash"/)).toBeVisible();
+	await expectNotice(page, /Saved "Alpha Wash"/);
 
 	await page.getByRole('textbox', { name: /finish name/i }).fill('Beta Wash');
 	await save(page);
-	await expect(liveToast(page, /Saved "Beta Wash"/)).toBeVisible();
+	await expectNotice(page, /Saved "Beta Wash"/);
 
 	await page.getByRole('button', { name: /Back to Compose/ }).click();
 	await page.getByRole('button', { name: CHROME.library }).click();
@@ -98,11 +102,11 @@ test('@smoke a reserved finish name cannot be taken twice', async ({ page }) => 
 
 	await page.getByRole('textbox', { name: /finish name/i }).fill('Ledger');
 	await save(page);
-	await expect(liveToast(page, /Saved "Ledger"/)).toBeVisible();
+	await expectNotice(page, /Saved "Ledger"/);
 
 	await page.getByRole('textbox', { name: /finish name/i }).fill('Sidecar');
 	await save(page);
-	await expect(liveToast(page, /Saved "Sidecar"/)).toBeVisible();
+	await expectNotice(page, /Saved "Sidecar"/);
 
 	// Reopen Sidecar and try to rename it onto the reserved name.
 	await page.getByRole('button', { name: /Back to Compose/ }).click();
@@ -129,7 +133,7 @@ test('@smoke reopening a reserved-name finish keeps its display name through a r
 	await openFoundry(page, 'Finish');
 	await page.getByRole('textbox', { name: /finish name/i }).fill('Ledger');
 	await save(page);
-	await expect(liveToast(page, /Saved "Ledger"/)).toBeVisible();
+	await expectNotice(page, /Saved "Ledger"/);
 
 	await page.getByRole('button', { name: /Back to Compose/ }).click();
 	await page.getByRole('button', { name: CHROME.library }).click();
@@ -141,10 +145,8 @@ test('@smoke reopening a reserved-name finish keeps its display name through a r
 	).toHaveValue('Ledger');
 
 	// Touch nothing; save. The card must still say what the author called it.
-	// `.last()` because the first save's toast can still be on screen — two matches is a
-	// strict-mode violation, not a product failure.
 	await save(page);
-	await expect(page.getByText(/Saved "Ledger"/).last()).toBeVisible();
+	await savedTimes(page, /Saved "Ledger"/, 2);
 	await page.getByRole('button', { name: /Back to Compose/ }).click();
 	await page.getByRole('button', { name: CHROME.library }).click();
 	await expect(page.getByRole('button', { name: 'Edit Ledger' })).toBeVisible();
@@ -170,7 +172,7 @@ test('@smoke a component can be saved, edited and saved again', async ({ page })
 	await openFoundry(page, 'Component');
 	await draftComponent(page, 'twice-card');
 	await save(page);
-	await expect(liveToast(page, /Saved .*twice-card/)).toBeVisible();
+	await expectNotice(page, /Saved .*twice-card/);
 
 	// Keep tuning the SAME component — no rename — and save again.
 	await retype(page, 'Component CSS', 'section.twice-card { display: grid; gap: 2rem; }\nsection.twice-card h2 { color: var(--accent); }');
@@ -179,7 +181,7 @@ test('@smoke a component can be saved, edited and saved again', async ({ page })
 		'Save must stay reachable for a second save of the same component',
 	).toBeEnabled();
 	await save(page);
-	await expect(page.getByText(/Saved .*twice-card/).last()).toBeVisible();
+	await savedTimes(page, /Saved .*twice-card/, 2);
 
 	// One record, not two — the second save resolved by name onto the first.
 	await page.getByRole('button', { name: /Back to Compose/ }).click();
@@ -193,14 +195,14 @@ test('@smoke a finish can be saved, edited and saved again', async ({ page }) =>
 	await openFoundry(page, 'Finish');
 	await page.getByRole('textbox', { name: /finish name/i }).fill('Twice Wash');
 	await save(page);
-	await expect(liveToast(page, /Saved "Twice Wash"/)).toBeVisible();
+	await expectNotice(page, /Saved "Twice Wash"/);
 
 	await expect(
 		page.getByRole('button', { name: 'Save', exact: true }),
 		'Save must stay reachable for a second save of the same finish',
 	).toBeEnabled();
 	await save(page);
-	await expect(page.getByText(/Saved "Twice Wash"/).last()).toBeVisible();
+	await savedTimes(page, /Saved "Twice Wash"/, 2);
 
 	await page.getByRole('button', { name: /Back to Compose/ }).click();
 	await page.getByRole('button', { name: CHROME.library }).click();
@@ -220,11 +222,11 @@ test('@smoke a component can be renamed back to a name used earlier in the sessi
 	await openFoundry(page, 'Component');
 	await draftComponent(page, 'roundtrip-card');
 	await save(page);
-	await expect(liveToast(page, /Saved .*roundtrip-card/)).toBeVisible();
+	await expectNotice(page, /Saved .*roundtrip-card/);
 
 	await draftComponent(page, 'roundtrip-other');
 	await save(page);
-	await expect(liveToast(page, /Saved .*roundtrip-other/)).toBeVisible();
+	await expectNotice(page, /Saved .*roundtrip-other/);
 
 	// …and back. This must be an update of the first record, not a refusal.
 	await draftComponent(page, 'roundtrip-card');
@@ -233,7 +235,7 @@ test('@smoke a component can be renamed back to a name used earlier in the sessi
 		'renaming back to a name this session already used must not be refused — the save has no id, so it updates that record',
 	).toBeEnabled();
 	await save(page);
-	await expect(page.getByText(/Saved .*roundtrip-card/).last()).toBeVisible();
+	await savedTimes(page, /Saved .*roundtrip-card/, 2);
 
 	await page.getByRole('button', { name: /Back to Compose/ }).click();
 	await page.getByRole('button', { name: CHROME.library }).click();

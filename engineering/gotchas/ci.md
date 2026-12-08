@@ -1045,12 +1045,27 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   session never starts the work. `list_events` on it shows no user turn.
 - **Cause:** the new session started as a warm spare: its log reads "Claude Code process started
   (warm spare)", and the `prompt` passed to `create_session` is dropped. Seen three times on
-  2026-11-29, for both workers of one line of work and once more after.
+  2026-11-29, for both workers of one line of work and once more after, and three of four starts
+  on 2026-12-06.
 - **How to tell:** `list_events(kinds: ["user"])` on the new session about 2 minutes after
   `create_session`. No user turn means the brief never arrived.
 - **Fix:** send the brief with `send_message`, then check for the user turn again. Report the
-  worker started only once it has one (`engineering/workflow/communication.md` §Briefs,
-  rule 3).
+  worker started only once it has one. To prevent it, never pass the brief as `prompt`: call
+  `create_session` without one, wait until `get_session` reads it `connected`, and only then send the
+  brief by `send_message` (one sent while it still reads `PENDING` and `disconnected` is lost too)
+  (`engineering/workflow/communication.md` §Briefs, rule 3).
+
+## A session started with `create_session` has no repository and cannot push
+
+- **Symptom:** a new worker starts and reads its brief, then stops at its first push or clone. It
+  asks for `add_repo` with push access, and Claude Code's permission check refuses that attach; its summary asks someone
+  to allow `add_repo` or reassign the work.
+- **Cause:** `create_session` was called without `source_url`, so the session has no checkout and
+  no push credentials for `Laticent/lattice`. Seen 2026-12-06 on the first 🔁 Takeover · Near-Merge
+  PRs (`session_01DPMMjJDF3zuUEVfKQGYQKr`).
+- **Fix:** archive it and start it again with `source_url: https://github.com/Laticent/lattice`
+  (plus `source_revision: <branch>` to continue a pushed branch). Don't approve the worker's own
+  `add_repo` (`engineering/workflow/communication.md` §Briefs, rule 4).
 
 ## A required check that SKIPPED reads as passing, so an unbuilt head looks mergeable
 
@@ -1068,6 +1083,26 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Triggered by:** a push to a ready PR; a label; a draft (still skipped, still unmergeable).
 - **Removable when:** never, while GitHub treats skipped as success.
 - **Commits:** #3659.
+
+## `ci` reads "head not built" right after you pushed and added `ci:run`
+
+- **Symptom:** you push, add `ci:run`, and the PR's `ci` check fails "head not built: add the
+  ci:run label". The label is gone, and a run you did not expect is building the PREVIOUS commit.
+- **Cause:** GitHub can register the label before the push. The labeled run starts on the old
+  head and spends the label about 25 seconds later. The push's own run carried the label too, but
+  until #3932 `ci.yml` did not count a push as a build signal, so that run built nothing. Seen four
+  times on 2026-12-07 (#3926, #3892 twice, #3957), and on #3659 before.
+- **How to tell:** list the PR's `ci` runs. A labeled run on the old head a few seconds before an
+  unsignalled run on the new head is this race.
+- **Fix:** since #3932, a push that carries `ci:run` builds, so labeling the moment `git push`
+  returns is fine (`engineering/workflow/open-pr.md`). Never label before you push: a push that lands
+  after the label is spent builds nothing. On a branch cut before #3932, or if it happens anyway:
+  cancel the stale run, then remove and re-add the label. A label that raises no run at all within
+  two minutes needs the same remove and re-add. Proven live on #3932: a push made while `ci:run` was
+  on the PR built its new head (run 47941522301).
+- **Triggered by:** labeling the moment `git push` returns, on a branch whose `ci.yml` predates #3932.
+- **Removable when:** GitHub orders a PR's label and push events, or the signal stops depending on
+  a label.
 
 ## A cache saved on a PR run helps no other PR, and every save spends the repo's full 10 GB budget
 

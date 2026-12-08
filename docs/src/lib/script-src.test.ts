@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { engineBase, recordEngineUrl, resetEngineBase } from './engine-base';
 import { __resetCodeFormatCache, formatCode } from './ensure-code-format';
 import { __resetHljsLoaderCaches, ensureFenceLanguages } from './ensure-hljs-language';
-import { ensureKatexProvider } from './ensure-katex';
+import { ensurePluginLibrary } from './ensure-plugin-libraries';
 import { ensureEngine } from './load-engine';
 import { injectPrefetch } from './prefetch-engine';
 
@@ -31,7 +31,7 @@ const REFUSED = [
 afterEach(() => {
 	document.head.innerHTML = '';
 	window.LatticePlayground = undefined;
-	window.__latticeKatexReady = undefined;
+	window.__latticeLibraryReady = undefined;
 	resetEngineBase();
 	__resetHljsLoaderCaches();
 	vi.unstubAllGlobals();
@@ -63,9 +63,9 @@ describe('the loaders inject nothing for a refused URL', () => {
 		expect(document.querySelectorAll('script').length).toBe(0);
 	});
 
-	it('ensureKatexProvider rejects and appends no script', async () => {
+	it('ensurePluginLibrary rejects and appends no script', async () => {
 		for (const url of REFUSED) {
-			await expect(ensureKatexProvider(url), url).rejects.toThrow(/refused/);
+			await expect(ensurePluginLibrary('lib', url), url).rejects.toThrow(/refused/);
 			expect(document.querySelectorAll('script').length, url).toBe(0);
 		}
 	});
@@ -109,14 +109,14 @@ describe('dedup compares resolved URLs', () => {
 		await expect(retry).resolves.toBeUndefined();
 	});
 
-	it('ensureKatexProvider retried from a relative URL adds no second <script>', async () => {
-		const url = '/playground/v/dedup/lattice-katex.js';
-		const first = ensureKatexProvider(url);
-		document.querySelector('script[data-lattice-katex-provider]')?.dispatchEvent(new Event('error'));
+	it('ensurePluginLibrary retried from a relative URL adds no second <script>', async () => {
+		const url = '/playground/v/dedup/lattice-lib.js';
+		const first = ensurePluginLibrary('lib', url);
+		document.querySelector('script[data-lattice-plugin-library]')?.dispatchEvent(new Event('error'));
 		await expect(first).rejects.toThrow(/failed to load/);
-		const retry = ensureKatexProvider(url);
-		expect(document.querySelectorAll('script[data-lattice-katex-provider]').length).toBe(1);
-		window.__latticeKatexReady = true;
+		const retry = ensurePluginLibrary('lib', url);
+		expect(document.querySelectorAll('script[data-lattice-plugin-library]').length).toBe(1);
+		window.__latticeLibraryReady = { lib: true };
 		await expect(retry).resolves.toBeUndefined();
 	});
 

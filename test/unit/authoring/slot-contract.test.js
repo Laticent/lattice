@@ -64,6 +64,9 @@ describe('every manifest sample satisfies its own slot contract', () => {
     assert.equal(inertFindings('<!-- @meta{layout=cards-grid} -->\n\n## A\n\n1. x\n   - y\n').length, 0);
     // `list numbered` alone is the older `list-modifier-inert` rule's, so this one stays quiet on it.
     assert.equal(inertFindings('<!-- @meta{layout=list, class=numbered} -->\n\n## A\n\n- x\n- y\n').length, 0);
+    // `list roman` without `principles` is list.manifest.json's `variantKinds` (the add-slide census, 2026-12-07).
+    assert.equal(inertFindings('<!-- @meta{list, class=roman} -->\n\n## A\n\n1. x\n2. y\n').length, 1);
+    assert.equal(inertFindings('<!-- @meta{list, class=principles roman} -->\n\n## A\n\n1. x\n2. y\n').length, 0);
   });
 });
 

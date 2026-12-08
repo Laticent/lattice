@@ -1,9 +1,10 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { expectNotice, noNotice, notices } from './notices';
 
 // The Playground's Alt-Shift-F runs the same "Fix all" as the Studio, through Squadra's fix driver,
 // and says the same thing when it finishes (docs/src/lib/fix-all-notice.ts). Its editor is a lazy
 // chunk, so the notice travels by lib/notify's action event rather than an import; this arm proves
-// the event reaches a real toast. The refusal is the 500-pass cap: 501 inline-title cards on one
+// the event reaches lib/notify. The refusal is the 500-pass cap: 501 inline-title cards on one
 // slide (docs/e2e/editor-lint.spec.ts drives the Studio's side of the same deck).
 const REFUSED_DECK = [
 	'---', 'theme: indaco', '---', '', '# Title', '', '---', '', '<!-- @meta{layout=cards-grid} -->', '', '## Bets', '',
@@ -41,8 +42,8 @@ test('@crosswidth @webkit-tablet @gecko Alt-Shift-F in the Playground names a fi
 	test.setTimeout(150_000);
 	const editor = await loadRefusedDeck(page);
 	await page.keyboard.press('Alt+Shift+F');
-	await expect(page.getByText('Fixed 500 issues. 1 fix was not applied.')).toBeVisible({ timeout: 90_000 });
-	await expect(page.getByText('Slide 2, card-style-inline-title: Fix all stopped before reaching it; press Fix all again.')).toBeVisible();
+	await expectNotice(page, 'Fixed 500 issues. 1 fix was not applied.', { timeout: 90_000 });
+	await expectNotice(page, 'Slide 2, card-style-inline-title: Fix all stopped before reaching it; press Fix all again.');
 	// CodeMirror draws only the lines in view; the first card is, and it was rewritten.
 	await expect(editor).not.toContainText('**Bet 0.**');
 	await expect(editor).toContainText('- Bet 0');
@@ -51,7 +52,7 @@ test('@crosswidth @webkit-tablet @gecko Alt-Shift-F in the Playground names a fi
 // Alt-Shift-F's passes run between keystrokes (lint-core `fixAllDetailed` with a pause), so the author can act while it
 // works, and the Playground's `fixAllCommand` keeps the Studio's two guards: a result computed from a text that has since
 // changed is not written, and says so; and a second press while a run is going starts nothing.
-const STALE = 'The deck changed while Fix all was running, so nothing was changed. Press Fix all again.';
+const STALE = 'The deck changed during Fix all, so nothing was changed.';
 
 test('@crosswidth @webkit-tablet @gecko typing while Alt-Shift-F runs keeps the typing, writes no fixes, and says so', async ({ page }) => {
 	test.setTimeout(150_000);
@@ -62,9 +63,9 @@ test('@crosswidth @webkit-tablet @gecko typing while Alt-Shift-F runs keeps the 
 	await expect(page.locator('html[data-fix-all-running]')).toBeAttached({ timeout: 30_000 });
 	await page.keyboard.press('ControlOrMeta+End');
 	await page.keyboard.type('TYPED');
-	await expect(page.getByText(STALE)).toBeVisible({ timeout: 90_000 });
+	await expectNotice(page, STALE, { timeout: 90_000 });
 	await expect(editor).toContainText('TYPED');
-	await expect(page.getByText(/^Fixed \d+ issue/)).toHaveCount(0);
+	expect(await noNotice(page, /^Fixed \d+ issue/)).toBe(true);
 	// Nothing from the run was written: the first card, drawn once it is in view, keeps its inline title.
 	await page.keyboard.press('ControlOrMeta+Home');
 	await expect(editor).toContainText('**Bet 0.**');
@@ -73,21 +74,9 @@ test('@crosswidth @webkit-tablet @gecko typing while Alt-Shift-F runs keeps the 
 test('@crosswidth @webkit-tablet @gecko a second Alt-Shift-F while one runs starts nothing', async ({ page }) => {
 	test.setTimeout(150_000);
 	await loadRefusedDeck(page);
-	// Count Fix all's announcements on the channel the Playground raises them by (fix-all-notice.ts
-	// `announceFixAllByEvent`), not on the pill: the pill shows one message at a time, and a second message raised
-	// within a fraction of a second of the first can fail to replace it (seen with this guard off: a stale notice
-	// raised 78 ms after "Fixed 500" never showed), so the pill alone can pass a test whose guard is gone.
-	await page.evaluate(() => {
-		const w = window as unknown as { __fixNotices: string[] };
-		w.__fixNotices = [];
-		window.addEventListener('lattice:notify-action', (e) => {
-			const m = (e as CustomEvent<{ message?: string }>).detail?.message ?? '';
-			if (/^Fixed \d+ issue|^The deck changed while Fix all/.test(m)) w.__fixNotices.push(m);
-		});
-	});
 	await page.keyboard.press('Alt+Shift+F');
 	await page.keyboard.press('Alt+Shift+F');
-	await expect(page.getByText('Fixed 500 issues. 1 fix was not applied.')).toBeVisible({ timeout: 90_000 });
+	await expectNotice(page, 'Fixed 500 issues. 1 fix was not applied.', { timeout: 90_000 });
 	// An absence needs the work it would come from to have had its turn: a second run started with the first shares the
 	// page with it pass by pass and ends a few passes after it, inside 150 painted frames (a whole run paints at least
 	// 128). Counted in frames, not milliseconds (HARD RULE #32).
@@ -100,5 +89,7 @@ test('@crosswidth @webkit-tablet @gecko a second Alt-Shift-F while one runs star
 			}),
 	);
 	// One run, one announcement: a second run would raise its own (stale, or "Fixed 1 issue.").
-	expect(await page.evaluate(() => (window as unknown as { __fixNotices: string[] }).__fixNotices)).toEqual(['Fixed 500 issues. 1 fix was not applied.']);
+	// The notice log keeps every raise, so a second announcement shows here even when it replaced the first at once.
+	const fixNotices = (await notices(page)).map((n) => n.message).filter((m) => /^Fixed \d+ issue|^The deck changed while Fix all/.test(m));
+	expect(fixNotices).toEqual(['Fixed 500 issues. 1 fix was not applied.']);
 });

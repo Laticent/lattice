@@ -269,3 +269,29 @@ describe('--back writes the four notes in the 1.x forms', () => {
   });
 });
 
+
+// An old `paginate` comment is a page-number setting, not a speaker note: the notes migration leaves it for
+// `pagination-comment-retired`, and `lint:deck --fix` deletes it. Failing arm: drop the `isRetiredDirectiveComment`
+// guard in notes-migrate.mjs or lint-core's `findPlainCommentNotes`, and the comments come back as `@note{…}`.
+describe('an old paginate comment never becomes a note', () => {
+  const old = '---\npagination: false\n---\n\n<!-- _paginate: false -->\n\n# A\n\n---\n\n<!-- paginate: skip -->\n\n# B\n';
+  test('the notes migration leaves it as written', () => {
+    const out = migrateNotesText(old).text;
+    assert.doesNotMatch(out, /@note\{/);
+    assert.match(out, /<!-- _paginate: false -->/);
+  });
+  test('lint --fix deletes it instead of turning it into a note', () => {
+    const { applyAllFixes } = require('../../../lib/authoring/lint-core.js');
+    const { buildVocab } = require('../../../lib/authoring/lint');
+    const fixed = applyAllFixes(old, buildVocab());
+    assert.doesNotMatch(fixed, /@note\{|paginate/);
+    assert.match(fixed, /# A[\s\S]*# B/);
+  });
+  test('lint does not offer to turn it into a note', () => {
+    const { lintTextWith } = require('../../../lib/authoring/lint-core.js');
+    const { buildVocab } = require('../../../lib/authoring/lint');
+    const rules = lintTextWith(old, buildVocab()).map((f) => f.rule);
+    assert.equal(rules.includes('plain-comment-notes'), false);
+    assert.equal(rules.filter((r) => r === 'pagination-comment-retired').length, 2);
+  });
+});

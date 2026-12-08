@@ -26,6 +26,13 @@
 // is NOT three arbitrary toasts: it is three different kinds, and the common case
 // is one.
 //
+// ── The copy ──────────────────────────────────────────────────────────────────
+//
+// One sentence of 60 characters or fewer that says what happened ("PDF ready."). Costs, counts, paths and how-to
+// belong in the panel the action came from, or behind a "Details" action (engineering/house-style.md, Studio
+// notice). `checkNoticeCopy` in tools/check-ownership.js fails a literal over the limit in a raiser's first
+// argument; text in a variable, a constant or a `${…}` part is out of its reach, so keep that short by hand.
+//
 // ── What deliberately does NOT come through here ─────────────────────────────
 //
 // This kernel owns messages that are EVENTS, broadcast to whoever is looking. Two
@@ -45,16 +52,15 @@
 //
 // ── The id is the mechanism, and it has two traps ────────────────────────────
 //
-// 1. MERGE. Sonner merges an incoming toast into the live one of the same id —
-//    `{...toasts[i], ...toast}` in the Toaster's own subscriber, sonner 2.0.7
-//    `dist/index.mjs:972-983`. (NOT `Observer.create`, where the obvious reading of
-//    the package lands: the default `toast()` export runs `toastFunction` →
-//    `ToastState.addToast` (`:373`, `:135`), which appends with no merge branch at
-//    all. Worth keeping straight — only `Observer.create` clears `dismissedToasts`.)
-//    So any field a later call OMITS keeps the value the previous message left
-//    behind: a description from two messages ago riding under new text, in the card
-//    shape rather than the capsule. Every raiser here therefore passes the full
-//    field set on every call, `undefined` included. That is what clears.
+// 1. MERGE. Sonner merges an incoming toast into the live one of the same id. In the
+//    installed sonner (2.0.8), `toast.info` / `toast.error` (and a bare `toast()`, via
+//    `message`) all run `ToastState.create` (`dist/index.mjs:174-280`), which updates
+//    the live toast in place, and the Toaster's subscriber merges again with
+//    `{...toasts[i], ...toast}`. So any field a later call OMITS keeps the value the
+//    previous message left behind: a description from two messages ago riding under
+//    new text, or an error's mark on the plain message after it. Every raiser here
+//    therefore passes the full field set on every call, `undefined` included, and the
+//    type through its typed raiser. That is what clears.
 //
 // 2. THE EXIT WINDOW. Auto-close does not remove a toast; it starts a 200ms exit
 //    animation and schedules `removeToast` for the end of it (`TIME_BEFORE_UNMOUNT`,
@@ -78,6 +84,67 @@
 // corrupt file was empty.
 import { toast } from 'sonner';
 
+// ── Record mode: what tests see instead of a pill ───────────────────────────
+//
+// A test suite turns toasts OFF at its highest level and reads what would have been said from a log. A toast is
+// ambient: it floats over whatever the reader is doing, so in a test it lands over whatever the NEXT step clicks, and
+// every spec that met one learned to dismiss it, wait it out or move it (the owner, 2026-12-07: "as a master tester i
+// would turn off notifications toast … during tests. the only test that dont disable them are tests that need to
+// validate the toast comes up"). So while the log exists, every raise appends one entry to it and draws NOTHING.
+//
+//   · The switch is the log itself, `globalThis.__latticeNotices` (an array). vitest.setup.ts installs a fresh one
+//     before every unit test. The e2e suite cannot reach `globalThis` before boot from one place, so it seeds
+//     `localStorage['lattice-notices'] = 'record'` in the config's storage pin, and the first read below turns that
+//     into the log. Production sets neither, and nothing below runs for it.
+//   · An entry keeps its button labels (a sticky's close X is "Close"), and `press(label)` presses one, so a test still drives Undo. One entry per
+//     kind is OPEN at a time, as one pill per kind is on screen: a raise closes the open entry of its kind, a dismiss
+//     closes the one it names, and a press closes its own. The test helpers refuse to press a closed entry, as a gone
+//     pill has no button. There is no dwell: time never closes an entry, so a test never races one. The cost: what
+//     waits on a live action (`actionLive`, which holds Follow's prompts while an Undo is up) waits until the test
+//     presses, replaces or dismisses it, where a person would see it expire after `ACTION_DURATION`.
+//   · The test helpers, not this file, carry the error messages: this file ships, and every byte here is eager JS.
+//   · A suite about the toast itself opts back in (src/test/notices.ts `renderNotices()`, e2e/notices.ts
+//     `RENDER_NOTICES`).
+
+/** One notice as record mode keeps it. Plain data, so `page.evaluate` can return it whole. */
+export type NoticeRecord = {
+	id: string;
+	kind: keyof typeof NOTICE_ID_PREFIX;
+	message: string;
+	description?: string;
+	/** The button labels the pill would carry ("Undo"), and "Close" for a sticky's close X. */
+	actions: string[];
+	/** `Date.now()` at the raise. */
+	time: number;
+	/** False once a later raise of its kind replaced it, it was dismissed, or its action was pressed. */
+	open: boolean;
+	/** Presses the named button, as a click on it would. Not enumerable, so the entry stays plain data. */
+	press?: (label: string) => void;
+};
+
+/** The storage value that turns record mode on for a page (the e2e suite's switch). */
+export const NOTICES_STORAGE_KEY = 'lattice-notices';
+
+type NoticeGlobal = { __latticeNotices?: NoticeRecord[] };
+const G = globalThis as NoticeGlobal;
+
+/** The record-mode log, or undefined when notices render. Created from the storage switch on first read. */
+function noticeLog(): NoticeRecord[] | undefined {
+	try {
+		if (!G.__latticeNotices && localStorage.getItem(NOTICES_STORAGE_KEY) === 'record') G.__latticeNotices = [];
+	} catch {
+		// no storage (a node test, a locked-down browser): only an installed log turns record mode on
+	}
+	return G.__latticeNotices;
+}
+// Create the log at load when the storage switch is set, so a spec that clears storage later keeps it for the page.
+noticeLog();
+
+/** Close every entry under `id`: a rewrite reuses a live id, so one id can name several entries. */
+function closeRecord(id: NoticeHandle): void {
+	for (const n of G.__latticeNotices ?? []) if (n.id === id) n.open = false;
+}
+
 /** Base of each kind's toast id. A `#n` suffix advances when that kind's pill has
  *  closed — see trap 2 in the header. Exported for tests. */
 export const NOTICE_ID_PREFIX = { status: 'lx-status', action: 'lx-action', sticky: 'lx-sticky' } as const;
@@ -92,8 +159,8 @@ export const STATUS_DURATION = 2600;
 export const ACTION_DURATION = 6000;
 
 export type NotifyOptions = {
-	/** Secondary lines, for an outcome one line cannot carry honestly. Renders the
-	 *  card shape rather than the capsule, and keeps its newlines. */
+	/** Secondary lines, for an outcome one line cannot carry honestly. Shown under the
+	 *  message, with its newlines kept. */
 	description?: string;
 	/**
 	 * Override the dwell. Rare — a longer read needs longer on screen.
@@ -108,13 +175,17 @@ export type NotifyOptions = {
 	 */
 	duration?: number;
 	/**
-	 * Where this one message sits, when the toaster's own place (bottom-center) would cover
-	 * the control it tells the reader to use. Rare, and owned by the call site that knows its
-	 * surface: the Share sheet raises its failures at the top, because its action row is at the
-	 * bottom at every width and a failure says "try again" (followups.d/3457, PR 3559).
-	 * Unset, the toaster's place.
+	 * Where this one message sits, when the toaster's own place (ui/sonner.tsx (5): bottom-right, top-center on a phone)
+	 * would cover the control it tells the reader to use. Rare, and owned by the call site that knows its surface: the
+	 * Share sheet raises its failures at the top, because its action rows fill the bottom right and a failure says "try
+	 * again" (followups.d/3457, PR 3559). Unset, the toaster's place.
 	 */
 	position?: 'top-center' | 'bottom-center';
+	/**
+	 * What kind of news this is. `error` says something failed or was refused: the toast shows the error mark instead
+	 * of the info mark. Unset, an ordinary event.
+	 */
+	tone?: 'error';
 };
 
 export type ActionOptions = NotifyOptions & {
@@ -122,6 +193,10 @@ export type ActionOptions = NotifyOptions & {
 	label: string;
 	onClick: () => void;
 };
+
+/** A sticky's button is optional: its close X is always there (it never leaves on its own), so it carries a button
+ *  only when the button DOES something ("Reload"), never a no-op "OK" beside the X (owner, 2026-12-07). */
+export type StickyOptions = NotifyOptions & { label?: string; onClick?: () => void };
 
 /** What `notifyAction` / `notifySticky` hand back, for a caller that needs to retire
  *  its own notice early (the Studio's Undo withdraws when the source moves under it). */
@@ -142,7 +217,8 @@ const current = (h: NoticeHandle): NoticeHandle => {
  *  so a raise in the same tick would otherwise reuse the id and be deleted with it. */
 function retire(id: NoticeHandle): void {
 	for (const slot of Object.values(slots)) if (slot.id === id) slot.live = false;
-	toast.dismiss(id);
+	if (noticeLog()) closeRecord(id);
+	else toast.dismiss(id);
 }
 const slots: Record<keyof typeof NOTICE_ID_PREFIX, Slot> = {
 	status: { id: '', live: false, seq: 0, raise: 0 },
@@ -168,6 +244,8 @@ function raiseSlot(
 	again?: number,
 ): NoticeHandle {
 	const slot = slots[kind];
+	const log = noticeLog();
+	if (log) return recordSlot(log, kind, message, fields, wire);
 	if (!slot.live) slot.id = `${NOTICE_ID_PREFIX[kind]}#${++slot.seq}`;
 	slot.live = true;
 	const id = slot.id;
@@ -215,8 +293,39 @@ function raiseSlot(
 	// round, one future `onAutoClose` in an options object silently stops the slot
 	// tracking its own pill — which is finding #1 below, re-introduced for all three
 	// kinds by a one-line edit nothing would catch.
-	toast(message, { ...fields, ...(wired ?? {}), id: slot.id, onAutoClose: closed, onDismiss: closed });
+	// The type picks Sonner's icon, and only its typed raisers set it: a bare `toast()` resets the type to undefined.
+	(fields.type === 'error' ? toast.error : toast.info)(message, { ...fields, ...(wired ?? {}), id: slot.id, onAutoClose: closed, onDismiss: closed });
 	return slot.id;
+}
+
+/** Sonner's toast type for a notice: it picks the icon. */
+const toastType = (opts: NotifyOptions) => (opts.tone === 'error' ? 'error' : 'info');
+
+/**
+ * Record mode's raise (see the header above `NoticeRecord`): one entry per raise, the kind's open entry closed. The slot is kept as a pill would keep it, so `actionRaise` / `actionLive` / `dismissActionNotice` answer the
+ * same way, and a pressed action closes its entry the way a click closes its pill.
+ */
+function recordSlot(log: NoticeRecord[], kind: keyof typeof NOTICE_ID_PREFIX, message: string, fields: Record<string, unknown>, wire?: Wire): NoticeHandle {
+	const slot = slots[kind];
+	// The id rule a pill keeps: a rewrite of a live notice keeps its id (a caller holding the handle still names it),
+	// and the id rotates once it has closed. The rewrite is a new entry; the one it replaced closes.
+	if (slot.live) closeRecord(slot.id);
+	else slot.id = `${NOTICE_ID_PREFIX[kind]}#${++slot.seq}`;
+	slot.live = true;
+	slot.raise++;
+	const id = slot.id;
+	const done = () => {
+		closeRecord(id);
+		if (slot.id === id) slot.live = false;
+	};
+	const action = wire?.(done).action as { label: string; onClick: () => void } | undefined;
+	const actions = action ? [action.label] : [];
+	// The close X is a button too (a sticky's), recorded as "Close".
+	if (fields.closeButton) actions.push('Close');
+	const entry: NoticeRecord = { id, kind, message, description: fields.description as string | undefined, actions, time: Date.now(), open: true };
+	Object.defineProperty(entry, 'press', { value: (label: string) => (label === 'Close' ? done() : action?.onClick()) });
+	log.push(entry);
+	return id;
 }
 
 /**
@@ -226,11 +335,16 @@ function raiseSlot(
 export function notify(message: string, opts: NotifyOptions = {}): void {
 	raiseSlot('status', message, {
 		duration: opts.duration ?? STATUS_DURATION,
+		// Passed every time, like the fields below (trap 1): a rewrite inherits an omitted type. Sonner draws the icon
+		// for it (ui/sonner.tsx `icons`).
+		type: toastType(opts),
 		// Both passed unconditionally, `undefined` included — see trap 1. An omitted
 		// key inherits the previous message's value, and for `action` that means a
 		// button surviving onto a message with nothing to undo.
 		description: opts.description,
 		action: undefined,
+		// No close X: a status line leaves on its own (a swipe still closes it; Esc does not). Passed every time (trap 1).
+		closeButton: false,
 		// Unconditional, like the two above (trap 1): an omitted key would inherit the previous
 		// message's place, so a Share failure at the top would drag the next plain notice there.
 		position: opts.position,
@@ -255,7 +369,8 @@ export function notifyAction(message: string, opts: ActionOptions): NoticeHandle
 	return raiseSlot(
 		'action',
 		message,
-		{ duration: opts.duration ?? ACTION_DURATION, description: opts.description },
+		// No close X: an action notice leaves on its own, and its one button is the reason it is up.
+		{ duration: opts.duration ?? ACTION_DURATION, description: opts.description, type: toastType(opts), closeButton: false },
 		(closed) => ({
 			action: {
 				label: opts.label,
@@ -283,7 +398,9 @@ if (typeof window !== 'undefined') {
 		const d = (e as CustomEvent<{ message?: string; opts?: ActionOptions }>).detail;
 		if (!d?.message || !d.opts) return;
 		e.preventDefault();
-		(d as { handle?: NoticeHandle }).handle = notifyAction(d.message, d.opts);
+		// No label: a plain status notice with its own dwell (fix-all's report), no button.
+		if (!d.opts.label) notify(d.message, d.opts);
+		else (d as { handle?: NoticeHandle }).handle = notifyAction(d.message, d.opts);
 	});
 	// Its pair: retire a notice raised that way, by the handle the listener wrote back.
 	window.addEventListener(NOTIFY_DISMISS_EVENT, (e) => {
@@ -297,20 +414,27 @@ if (typeof window !== 'undefined') {
  * Today: the page is out of date because the site was rebuilt while this tab sat
  * open. Never expires — so use it only where waiting is the correct behavior.
  */
-export function notifySticky(message: string, opts: ActionOptions): NoticeHandle {
+export function notifySticky(message: string, opts: StickyOptions): NoticeHandle {
+	const { label, onClick } = opts;
 	return raiseSlot(
 		'sticky',
 		message,
-		{ duration: Number.POSITIVE_INFINITY, description: opts.description },
-		// Same unreported close path as `notifyAction` — see its docblock.
+		// The close X: a sticky never leaves on its own, so the reader needs a way to put it away. Only here (the
+		// Toaster sets no `closeButton`): on a notice that leaves by itself the X is clutter.
+		{ duration: Number.POSITIVE_INFINITY, description: opts.description, type: toastType(opts), closeButton: true },
+		// Same unreported close path as `notifyAction` — see its docblock. No button without a label: `action:
+		// undefined` is passed, not omitted (trap 1), so a rewrite never inherits the last one's button.
 		(closed) => ({
-			action: {
-				label: opts.label,
-				onClick: () => {
-					opts.onClick();
-					closed();
-				},
-			},
+			action:
+				label && onClick
+					? {
+							label,
+							onClick: () => {
+								onClick();
+								closed();
+							},
+						}
+					: undefined,
 		}),
 	);
 }

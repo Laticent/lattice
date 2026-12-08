@@ -59,5 +59,5 @@ test('each old class is an unknown-class error with a fix', () => {
   const found = rules(src);
   assert.deepEqual(found.map((f) => f.classToken), ['progress-track-bar', 'eyebrow-bar', 'stamp-shape-bar', 'stamp-bar', 'progress-rail-bar']);
   assert.ok(found.every((f) => f.rule === 'unknown-class' && f.severity === 'error'), JSON.stringify(found));
-  assert.match(applyAllFixes(src, vocab), /class=draft progress-track-line eyebrow-stroke stamp-shape-stroke stamp-shape-stroke progress-track-line\}/);
+  assert.match(applyAllFixes(src, vocab), /class=draft progress-track-line eyebrow-stroke stamp-shape-stroke\}/);
 });

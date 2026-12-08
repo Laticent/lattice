@@ -30,7 +30,7 @@ const RENDER_PATH_ALLOW = {
   "/^$/": SAFE_OUTSIDE_LIB,
   "/^:?-+:?$/": SAFE_OUTSIDE_LIB,
   "/^ (.+) $/": SAFE_OUTSIDE_LIB,
-  "/data-(lattice-(?:hydrate|config|settle|final|off|held|media|media-url|poster|title|description))(?![a-z0-9_-])/gi": SAFE_OUTSIDE_LIB,
+  "/data-(lattice-(?:hydrate|config|settle|final|off|held|inline|media|media-url|poster|title|description))(?![a-z0-9_-])/gi": SAFE_OUTSIDE_LIB,
   "/(?<![\\w-])(compare-prose|decision|split-panel|split-compare|statute-stack|regulatory-update|authority-chain|redline|timeline|actors|kpi|stats|q-and-a|premise|inventory|citation-card)(?![\\w-])/": "lib/core/slot-label-lift.js slotLayoutPattern, built from SLOT_LAYOUTS at run time; an alternation of plain words between two single-character lookarounds, so each start is tried once",
   "/(?<![\\w-])list-steps(?![\\w-])/": "a lift host word, built per name at run time (slot-label-lift.js host lists); one plain word between two single-character lookarounds, so each start is tried once",
   "/(?<![\\w-])math(?![\\w-])/": "a lift host word, built per name at run time (slot-label-lift.js host lists); one plain word between two single-character lookarounds, so each start is tried once",

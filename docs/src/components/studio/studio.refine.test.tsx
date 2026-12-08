@@ -1,7 +1,9 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { findNotice } from '@/test/notices';
 import { loadStudioPanels } from '@/test/panels';
+import { findPopup, findRegion, REGION } from '@/test/regions';
 import StudioShell from './StudioShell';
 
 // The Studio's panels load on first open; load them up front so no test races a shell.
@@ -130,7 +132,7 @@ async function setup() {
 	render(<StudioShell options={options} />);
 	// Explicit budget: this waits on Vite transforming the stub Editor module, ~0.4s idle but
 	// measured past the 1000ms `asyncUtilTimeout` default under CPU contention (#1806).
-	await screen.findByRole('button', { name: 'stub-select-all' }, { timeout: 15000 });
+	await within(await findRegion(REGION.editor, { timeout: 15000 })).findByRole('button', { name: 'stub-select-all' }, { timeout: 15000 });
 	return user;
 }
 
@@ -143,9 +145,9 @@ describe('Studio — Mastro selection Refine', () => {
 	it('reveals Refine on a selection and applies the model rewrite to the editor', async () => {
 		const user = await setup();
 		await user.click(screen.getByRole('button', { name: 'stub-select-all' }));
-		const refineBtn = await screen.findByRole('button', { name: 'Refine selection' });
+		const refineBtn = await within(await findRegion(REGION.editor)).findByRole('button', { name: 'Refine selection' });
 		await user.click(refineBtn);
-		const menu = await screen.findByRole('menu');
+		const menu = await findPopup('menu');
 		await user.click(within(menu).getByText('Polish'));
 		// The model was asked to refine the selected text (a 3rd arg threads the deck's
 		// `lang:` so a refine keeps the deck's dialect — absent here, so it's undefined).
@@ -155,15 +157,15 @@ describe('Studio — Mastro selection Refine', () => {
 		// …and the rewrite landed in the editor (replaceSelection → onChange → source).
 		expect(await screen.findByDisplayValue(/REFINED COPY/)).toBeInTheDocument();
 		// A pre-edit checkpoint makes it reversible from History.
-		expect(screen.getByText(/Polish applied/)).toBeInTheDocument();
+		expect(findNotice(/Polish applied/)).toBeDefined();
 	});
 
 	it('offers a connect path instead of actions when no model is ready', async () => {
 		statusSpy.mockReturnValue({ ready: false, generation: 'floor', modelName: null, remaining: null });
 		const user = await setup();
 		await user.click(screen.getByRole('button', { name: 'stub-select-all' }));
-		await user.click(await screen.findByRole('button', { name: 'Refine selection' }));
-		const menu = await screen.findByRole('menu');
+		await user.click(await within(await findRegion(REGION.editor)).findByRole('button', { name: 'Refine selection' }));
+		const menu = await findPopup('menu');
 		expect(within(menu).getByText(/Connect a model to refine/)).toBeInTheDocument();
 		expect(within(menu).queryByText('Polish')).not.toBeInTheDocument();
 	});

@@ -708,6 +708,32 @@ describe('html-player export — nothing shipped depends on light-dark()', () =>
 	}, { timeout: TIMEOUT * 2 });
 });
 
+// Lattice 1.0 reads the deck color from `color-mode:` alone (#3873). The player's opening scheme
+// used to read the pre-1.0 `class: dark` too, so such a deck rendered light but opened its player
+// dark. Failing arm: put `|| classTokens(frontMatterValue(fm, 'class')).includes('dark')` back on
+// the `deckScheme` dark branch in lattice.js and the first assertion fails.
+describe('html-player export — the deck color comes from color-mode: (#3873)', () => {
+	const ROOT = path.join(__dirname, '..', '..', '..');
+	const EMULATOR = path.join(ROOT, 'lattice.js');
+	const TIMEOUT = 120000;
+
+test('the player opens in the deck color-mode, not the pre-1.0 class: dark', () => {
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-scheme-legacy-'));
+	const body = '# A\n\n---\n\n## B\n\nText.\n';
+	const scheme = (fm) => {
+		const deck = path.join(dir, `${fm.replace(/\W+/g, '-')}.md`);
+		fs.writeFileSync(deck, `---\n${fm}\n---\n\n${body}`);
+		const r = spawnSync(process.execPath, [EMULATOR, deck, deck.replace(/\.md$/, '.pdf'), '--quiet', '--player'], {
+			cwd: ROOT, encoding: 'utf8', env: { ...process.env }, timeout: TIMEOUT,
+		});
+		assert.equal(r.status, 0, `export failed for ${fm}: ${r.stderr}`);
+		return fs.readFileSync(deck.replace(/\.md$/, '.html'), 'utf8').match(/data-lp-scheme="([a-z]+)"/)?.[1];
+	};
+	assert.equal(scheme('class: dark'), 'light', 'the pre-1.0 class word no longer sets the player scheme');
+	assert.equal(scheme('color-mode: dark'), 'dark', 'guard: the 1.0 key still does');
+}, { timeout: TIMEOUT * 2 });
+});
+
 // The label HALO — the rect `foreignObjectToText` writes under the words — is the one paint
 // that used to leave the bake as a raw literal, and it is the one directly beneath the ink.
 // Mermaid paints an edge label's halo from the slide canvas, so an exported player froze it

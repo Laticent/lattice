@@ -1,4 +1,4 @@
-import { currentSlide, expect, gotoStudio, openCoach, railButtons, setEditorContent, shareExport, test, toastText } from '../studio-fixture';
+import { currentSlide, expect, expectNotice, gotoStudio, openCoach, railButtons, setEditorContent, shareExport, test } from '../studio-fixture';
 
 // Persona: an exec prepping a board update. Goal: draft a ~6-slide quarterly
 // deck, have the Coach score it board-ready, and walk out with a PDF. The test
@@ -79,5 +79,5 @@ test('an exec drafts a quarterly deck, the Coach scores it board-ready, and it e
 	const download = page.waitForEvent('download', { timeout: 60_000 });
 	await shareExport(page, 'pdf');
 	expect((await download).suggestedFilename()).toMatch(/\.pdf$/);
-	await expect(toastText(page)).toContainText(/PDF ready( \([^)]+\))?\./);
+	await expectNotice(page, /PDF ready( \([^)]+\))?\./);
 });

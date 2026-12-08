@@ -3,7 +3,7 @@
  *
  * Six components name their cards with a small tag: cards-grid and cards-stack
  * (the `ol` counter), compare-prose and decision (the lifted slot label, flush
- * corner or `banner-tag` band), the split-compare verdict, and list-steps (the
+ * corner or `card-tag-band` band), the split-compare verdict, and list-steps (the
  * `STEP 01` label). Each used to carry its own copy of the corner recipe, and the
  * copies drifted: three paddings, three trackings, four reserve sums. This file is
  * the one copy. The components keep only what is theirs — the counter or the
@@ -97,8 +97,8 @@ section.cards-grid .cards-grid-inner--ordered > .card::before,
 section.cards-grid:not(:has(.cards-grid-inner)) > .cell-stage > ol > li::before,
 section.cards-stack > .cell-stage > ol > li::before,
 section.cards-stack .cards-stack-inner--ordered > .card::before,
-section.decision > .cell-stage > :is(ul, ol) > li:has(> .lat-label:first-child) > .lat-label:first-child,
-section.compare-prose:not(:has(.compare-prose-inner)) > .cell-stage > :is(ul, ol) > li:has(> .lat-label:first-child) > .lat-label:first-child,
+section.decision:not(.axis) > .cell-stage > :is(ul, ol) > li:has(> .lat-label:first-child) > .lat-label:first-child,
+section.compare-prose:not(.axis):not(:has(.compare-prose-inner)) > .cell-stage > :is(ul, ol) > li:has(> .lat-label:first-child) > .lat-label:first-child,
 section.compare-prose .compare-prose-inner .card:has(> .lat-label:first-child) > .lat-label:first-child,
 section.split-compare .verdict::before,
 section.list-steps ol:where(.cell-stage > *):where(:not([data-ordered="false"])) > li::before {
@@ -124,8 +124,8 @@ section.cards-grid .cards-grid-inner--ordered > .card::before,
 section.cards-grid:not(:has(.cards-grid-inner)) > .cell-stage > ol > li::before,
 section.cards-stack > .cell-stage > ol > li::before,
 section.cards-stack .cards-stack-inner--ordered > .card::before,
-section.decision > .cell-stage > :is(ul, ol) > li:has(> .lat-label:first-child) > .lat-label:first-child,
-section.compare-prose:not(:has(.compare-prose-inner)) > .cell-stage > :is(ul, ol) > li:has(> .lat-label:first-child) > .lat-label:first-child,
+section.decision:not(.axis) > .cell-stage > :is(ul, ol) > li:has(> .lat-label:first-child) > .lat-label:first-child,
+section.compare-prose:not(.axis):not(:has(.compare-prose-inner)) > .cell-stage > :is(ul, ol) > li:has(> .lat-label:first-child) > .lat-label:first-child,
 section.compare-prose .compare-prose-inner .card:has(> .lat-label:first-child) > .lat-label:first-child,
 section.split-compare .verdict::before {
   position: absolute;
@@ -149,21 +149,15 @@ section.cards-grid .cards-grid-inner--ordered > .card,
 section.cards-grid:not(:has(.cards-grid-inner)) > .cell-stage > ol > li,
 section.cards-stack > .cell-stage > ol > li,
 section.cards-stack .cards-stack-inner--ordered > .card,
-section.decision > .cell-stage > :is(ul, ol) > li:has(> .lat-label:first-child),
-section.compare-prose:not(:has(.compare-prose-inner)) > .cell-stage > :is(ul, ol) > li:has(> .lat-label:first-child),
+section.decision:not(.axis) > .cell-stage > :is(ul, ol) > li:has(> .lat-label:first-child),
+section.compare-prose:not(.axis):not(:has(.compare-prose-inner)) > .cell-stage > :is(ul, ol) > li:has(> .lat-label:first-child),
 section.compare-prose .compare-prose-inner .card:has(> .lat-label:first-child),
 section.split-compare .verdict {
   position: relative;
   padding-top: calc(max(var(--card-tag-h), var(--card-tag-block)) + var(--card-tag-gap));
 }
 
-/* ── Placement: band — `banner-tag` is an alias of the register's `band` (§ PLACEMENT) ──
- * It used to be its own in-flow recipe on decision and compare-prose; it now draws through
- * the band rules below on every tagged layout, and lint suggests `card-tag-band`. A placement word
- * on the same slide still wins over it. engineering/decisions/2026-09-27-card-tag-register.md
- * §6 phase 4. */
-
-/* ── Placement: inline — in the text flow above the title, no box (list-steps) ──
+/* ── Placement: inline — in the text flow above the title (list-steps: no box) ──
  * The voice is the kernel's; the ink is --card-tag-inline-ink, which the component's rule
  * reads, so the register can re-point it. */
 
@@ -184,6 +178,7 @@ section.split-compare .verdict {
  *          card's own fill — a tag in it would vanish. Pair: --text-body on --bg.
  *   none   no box: the label as bare text in the secondary ink. Pair: --text-secondary on the
  *          card (--bg-alt). Both pairs are AA-pinned in test/unit/palette/contrast.test.js.
+ *   accent one brand color on every tag: --accent with --on-accent.
  *   color  the component's own pair — the default, written so a slide can return to it. */
 section.card-tag-small { --card-tag-scale: 0.85; }
 section.card-tag-large { --card-tag-scale: 1.2; }
@@ -198,6 +193,17 @@ section.card-tag-neutral .card > .lat-label:first-child {
   --card-tag-edge: inset 0 0 0 1px var(--muted-mark);
   --card-tag-inline-ink: var(--text-secondary);
 }
+/* accent: one brand color on every tag, whatever the component's own pair — list-steps'
+ * categorical cycle, decision's. The pair is the sequence tag's, pinned by
+ * tools/contrast-audit.js in both modes. */
+section.card-tag-accent li::before,
+section.card-tag-accent .card::before,
+section.card-tag-accent .verdict::before,
+section.card-tag-accent li > .lat-label:first-child,
+section.card-tag-accent .card > .lat-label:first-child {
+  --card-tag-fill: var(--accent);
+  --card-tag-ink: var(--on-accent, var(--on-bg-inverse));
+}
 section.card-tag-bare li::before,
 section.card-tag-bare .card::before,
 section.card-tag-bare .verdict::before,
@@ -211,8 +217,8 @@ section.card-tag-bare .card > .lat-label:first-child {
 }
 
 /* ── PLACEMENT — the register's third axis: where the tag sits on its card ─────
- * `corner` is every boxed tag's native place, so it needs no rule of its own except on
- * list-steps, whose native tag is `inline` (the bare STEP 01 label). Every other word
+ * `corner` is every boxed tag's native place, list-steps' included, so it needs no rule of its
+ * own except the list-steps one below (its tag is a counter the card flows around). Every other word
  * moves the tag the same way on every host: the corner rule above supplies the box, and
  * each placement re-points a side, the radius and the space the card reserves.
  *
@@ -223,7 +229,6 @@ section.card-tag-bare .card > .lat-label:first-child {
  *           page fill behind bare text, so the card's edge does not strike through it.
  *   band    a full-width strip across the card top — the corner tag stretched to both
  *           sides, with a header strip's padding and line height (the tokens below).
- *           `banner-tag` is the same placement under its old name.
  *   inline  in the text flow above the card's first line, as a chip; the card's top
  *           padding returns to --card-tag-rest. On a flex-row card (cards-grid,
  *           cards-stack) the card's own ::after breaks the line after the chip.
@@ -235,14 +240,20 @@ section.card-tag-bare .card > .lat-label:first-child {
 section.card-tag-foot { --card-tag-radius: 0 var(--radius-sm) 0 var(--radius-card, var(--radius-md)); }
 section.card-tag-notch,
 section.card-tag-inline { --card-tag-radius: var(--radius-sm); }
-section:is(.card-tag-band, .banner-tag:not(.card-tag-corner, .card-tag-foot, .card-tag-notch, .card-tag-inline)) {
+section.card-tag-band {
   --card-tag-lh: var(--card-tag-band-lh);
   --card-tag-pad-y: var(--card-tag-band-pad-y);
   --card-tag-pad-x: var(--sp-md);   /* a header strip lines up with the body text */
 }
 
-/* list-steps leaves its inline label for a box: the corner recipe, on its step cards. */
-section:is(.card-tag-corner, .card-tag-foot, .card-tag-notch, .card-tag-band, .banner-tag:not(.card-tag-inline)).list-steps:not(.timeline, .chevron, .converge, .ghost) ol:where(.cell-stage > *):where(:not([data-ordered="false"])) > li::before {
+/* list-steps' step cards take the corner recipe: natively (no placement word), or under any
+ * boxed placement. Two forms keep their own place: `card-tag-inline` (the bare STEP 01 label
+ * above the title, the native tag until 2026-12-07) and `capsule` (its centered pill), unless
+ * a boxed placement word moves the pill. The capsule exclusion sits in :where() so the rule stays
+ * at (0,2,4): it ties capsule's own pill rule and wins on bundle order, and it loses to the
+ * foot / notch / band rules below (0,3,4), which move the tag. A bare :not() here counted
+ * (0,2,0) and stretched a foot tag down the whole card (checker, 2026-12-07). */
+section.list-steps:not(.timeline, .chevron, .converge, .ghost, .card-tag-inline):where(:not(.capsule:not(.card-tag-corner, .card-tag-foot, .card-tag-notch, .card-tag-band))) ol:where(.cell-stage > *):where(:not([data-ordered="false"])) > li::before {
   position: absolute;
   top: 0;
   left: 0;
@@ -258,7 +269,7 @@ section:is(.card-tag-corner, .card-tag-foot, .card-tag-notch, .card-tag-band, .b
   color: var(--card-tag-ink, var(--on-accent, var(--on-bg-inverse)));
   box-shadow: var(--card-tag-edge);
 }
-section:is(.card-tag-corner, .card-tag-band, .banner-tag:not(.card-tag-foot, .card-tag-notch, .card-tag-inline)).list-steps:not(.timeline, .chevron, .converge, .ghost) ol:where(.cell-stage > *):where(:not([data-ordered="false"])) > li {
+section.list-steps:not(.timeline, .chevron, .converge, .ghost, .card-tag-inline, .card-tag-foot, .card-tag-notch):where(:not(.capsule:not(.card-tag-corner, .card-tag-band))) ol:where(.cell-stage > *):where(:not([data-ordered="false"])) > li {
   padding-top: calc(max(var(--card-tag-h), var(--card-tag-block)) + var(--card-tag-gap));
 }
 
@@ -337,16 +348,16 @@ section.card-tag-notch.card-tag-bare .card > .lat-label:first-child {
 }
 
 /* band */
-section:is(.card-tag-band, .banner-tag:not(.card-tag-corner, .card-tag-foot, .card-tag-notch, .card-tag-inline)).cards-grid > .cell-stage > ol > li::before,
-section:is(.card-tag-band, .banner-tag:not(.card-tag-corner, .card-tag-foot, .card-tag-notch, .card-tag-inline)).cards-grid .cards-grid-inner--ordered > .card::before,
-section:is(.card-tag-band, .banner-tag:not(.card-tag-corner, .card-tag-foot, .card-tag-notch, .card-tag-inline)).cards-grid:not(:has(.cards-grid-inner)) > .cell-stage > ol > li::before,
-section:is(.card-tag-band, .banner-tag:not(.card-tag-corner, .card-tag-foot, .card-tag-notch, .card-tag-inline)).cards-stack > .cell-stage > ol > li::before,
-section:is(.card-tag-band, .banner-tag:not(.card-tag-corner, .card-tag-foot, .card-tag-notch, .card-tag-inline)).cards-stack .cards-stack-inner--ordered > .card::before,
-section:is(.card-tag-band, .banner-tag:not(.card-tag-corner, .card-tag-foot, .card-tag-notch, .card-tag-inline)).decision > .cell-stage > :is(ul, ol) > li:has(> .lat-label:first-child) > .lat-label:first-child,
-section:is(.card-tag-band, .banner-tag:not(.card-tag-corner, .card-tag-foot, .card-tag-notch, .card-tag-inline)).compare-prose:not(.axis):not(:has(.compare-prose-inner)) > .cell-stage > :is(ul, ol) > li:has(> .lat-label:first-child) > .lat-label:first-child,
-section:is(.card-tag-band, .banner-tag:not(.card-tag-corner, .card-tag-foot, .card-tag-notch, .card-tag-inline)).compare-prose:not(.axis) .compare-prose-inner .card:has(> .lat-label:first-child) > .lat-label:first-child,
-section:is(.card-tag-band, .banner-tag:not(.card-tag-corner, .card-tag-foot, .card-tag-notch, .card-tag-inline)).split-compare .verdict::before,
-section:is(.card-tag-band, .banner-tag:not(.card-tag-corner, .card-tag-foot, .card-tag-notch, .card-tag-inline)).list-steps:not(.timeline, .chevron, .converge, .ghost) ol:where(.cell-stage > *):where(:not([data-ordered="false"])) > li::before {
+section.card-tag-band.cards-grid > .cell-stage > ol > li::before,
+section.card-tag-band.cards-grid .cards-grid-inner--ordered > .card::before,
+section.card-tag-band.cards-grid:not(:has(.cards-grid-inner)) > .cell-stage > ol > li::before,
+section.card-tag-band.cards-stack > .cell-stage > ol > li::before,
+section.card-tag-band.cards-stack .cards-stack-inner--ordered > .card::before,
+section.card-tag-band.decision > .cell-stage > :is(ul, ol) > li:has(> .lat-label:first-child) > .lat-label:first-child,
+section.card-tag-band.compare-prose:not(.axis):not(:has(.compare-prose-inner)) > .cell-stage > :is(ul, ol) > li:has(> .lat-label:first-child) > .lat-label:first-child,
+section.card-tag-band.compare-prose:not(.axis) .compare-prose-inner .card:has(> .lat-label:first-child) > .lat-label:first-child,
+section.card-tag-band.split-compare .verdict::before,
+section.card-tag-band.list-steps:not(.timeline, .chevron, .converge, .ghost) ol:where(.cell-stage > *):where(:not([data-ordered="false"])) > li::before {
   right: 0;
   border-radius: var(--radius-card, var(--radius-md)) var(--radius-card, var(--radius-md)) 0 0;
 }

@@ -1,7 +1,7 @@
 import type { BrowserContext } from '@playwright/test';
 import { fakeKey } from '../src/test/fake-key';
 import { fakeKokoroModule, unblockKokoroWorker } from './fake-kokoro';
-import { expect, gotoStudio, isPhone, openChatAtWidth, setEditorContent, test } from './studio-fixture';
+import { expect, expectNotice, gotoStudio, isPhone, openChatAtWidth, setEditorContent, test } from './studio-fixture';
 
 // THE MODEL SPINE on the real Studio (engineering/decisions/2026-11-07-studio-model-spine.md).
 //
@@ -444,7 +444,7 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko saving a Gemini key fills 
 	// The chat model was not set, so the key fills it, and the Studio says so.
 	await expect(ws.chat).toContainText('Gemini · your own key');
 	await expect(ws.chat.getByTestId('chat-model-card-state')).toHaveText('Ready');
-	await expect(page.getByText(/Nothing was set, so chat \(and Image reader\) now run on your Gemini key/)).toBeVisible();
+	await expectNotice(page, /Nothing was set, so chat \(and Image reader\) now run on your Gemini key/);
 	// The voice WAS set (on OpenRouter, with no key): connecting never moves a set selection.
 	expect(await stored(page, 'lattice-studio-voice-selection')).toMatchObject({ source: 'cloud', provider: 'openrouter', voice: 'af_bella' });
 	await expect(ws.voice).toContainText('Add a key or choose on-device');
@@ -506,7 +506,7 @@ test('@webkit-tablet @gecko a voice model Gemini retired turns read-aloud off an
 	const voice = dialog.getByRole('button', { name: /^Narration (on|off)/ });
 	if ((await voice.getAttribute('aria-pressed')) !== 'true') await voice.click();
 	await dialog.getByRole('button', { name: 'Play the presentation' }).click();
-	await expect(page.getByText('Gemini retired the voice model you chose. Read-aloud is off: pick another in Workspace › AI.')).toBeVisible({ timeout: 30_000 });
+	await expectNotice(page, 'Gemini retired your voice model, so read-aloud is off.', { timeout: 30_000 });
 	// Gemini was asked once; nothing was sent to OpenRouter in its place.
 	expect(speak).toHaveLength(1);
 	expect(seen.speech).toEqual([]);
@@ -539,7 +539,7 @@ async function playFirstRead(page: Page, context: BrowserContext, { holdSpeechCa
 		});
 	}
 	// THE TIER IS PINNED FULL. A LITE device does not offer the on-device voice (voice-model.js `kokoroSupported`), so Present
-	// reads captions, as it should. Every context starts with the stored choice LITE (playwright.config.ts `tierPin`), which
+	// reads captions, as it should. Every context starts with the stored choice LITE (e2e/storage-pin.ts `storagePin`), which
 	// device-tier.ts applies only after the first slide shows, so on a loaded machine LITE landed before Play: 3 in 24 runs at
 	// 4 workers read "Captions" instead of "Loading voice… 42%". A `?tier=` pin applies before first paint and outranks it.
 	// The page clock is ours (installed running, so the Studio boots normally), and it is paused before Play below.

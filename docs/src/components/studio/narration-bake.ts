@@ -632,14 +632,14 @@ export async function bakeNarration(
 		const track = tracks[i];
 		return sentences.map((_s, j) => {
 			const cue = track?.cues[j];
-			const words = (cue?.words ?? []).map((w) => ({ display: w.display, startMs: Math.round(w.startMs), endMs: Math.round(w.endMs) }));
+			const words = (cue?.words ?? []).map((w) => ({ display: w.display, startMs: Math.round(w.start), endMs: Math.round(w.end) }));
 			// The breath after this sentence. Keyed off the cue's last DISPLAY word, not the
 			// spoken join: `toSpoken` softens a trailing `:`/`;` to `,`, so the two terminators
 			// disagree by 40–105 ms, and the live reader keys off the display word.
 			const lastDisplay = words[words.length - 1]?.display ?? '';
 			return {
 				text: cue?.display ?? '',
-				estimateMs: cue ? Math.max(0, Math.round(cue.endMs - cue.startMs)) : 0,
+				estimateMs: cue ? Math.max(0, Math.round(cue.end - cue.start)) : 0,
 				// Same three arguments as buildTrack and the live reader — `cue.weight` included, or a baked
 				// deck would lose the emphasis holds the estimate and the live path both carry.
 				gapMs: cue ? Math.max(0, Math.round(interCueGapMs(lastDisplay, !!cue.endsParagraph, cue.weight))) : 0,

@@ -1,5 +1,6 @@
 import { isLiteDevice } from '@/lib/device-lite.js';
 import { ensureDeviceTier } from '@/lib/device-tier';
+import { pluginLibraryUrls } from '@/lib/ensure-plugin-libraries';
 import typographyCore from '../../../../lib/core/resolve-typography.js';
 import emojiFacesCore from '../../../../lib/fonts/emoji-faces.js';
 import iconFacesCore from '../../../../lib/fonts/icon-faces.js';
@@ -41,8 +42,8 @@ import type { Warmable } from './lazy-panel';
 // (`cors`) and credentials (`same-origin`) as the srcdoc frame's font request, so the frame's later request is a cache
 // hit, measured with a real Chromium in #3076. A `<link rel=preload as=font>` without `crossorigin` is a no-cors
 // request, and the browser does not reuse it for a font load, which is the likely cause of the miss the #3074 spike saw.
-// KaTeX's faces are left out: the sheet carries them only once a deck has math, and
-// `ensureKatexFaces` loads them then. Never under Save-Data: it is about 2.7MB, 2.2MB of it the emoji slices.
+// A plugin's faces (the math plugin's) are left out: the sheet carries them only once a deck uses the plugin, and
+// the theme fetcher's `ensurePluginFaces` loads them then. Never under Save-Data: it is about 2.7MB, 2.2MB of it the emoji slices.
 // Where the service worker controls the page (`docs/public/sw.js` serves `/playground/v/<hash>/` cache-first), these
 // fetches land in its Cache Storage instead, and the frame's request is answered from there: the 2.7MB is then kept on
 // the device until the next deploy renames the folder, and the fonts work offline. The worker's own network fetch on a
@@ -87,14 +88,15 @@ const composeWarm = warmable(() => import('./ComposeView'));
 const presentWarm = warmable(() => Promise.all([import('./PresentOverlay'), import('./narration-projection').then((m) => m.warmNarrationProjection())]));
 const readArticleWarm = warmable(() => Promise.all([import('./ReadArticle'), import('./article-projection').then((m) => m.warmArticleProjection())]));
 const foundryWarm = warmable(() => Promise.all([import('./Foundry'), import('./library/gallery-gate')]));
-let katexWarm: Warmable | null = null;
+// One warm per plugin library script (the math plugin's typesetter today), by URL.
+const libraryWarms = new Map<string, Warmable>();
 let fontWarms: { base: string; queue: Warmable[] } | null = null;
 
 type FaceList = ReadonlyArray<{ file: string; family?: string }>;
 // The `typography:` sets' own faces are left out: a deck that picks a set fetches them when it renders,
 // and warming them would cost every Studio session about 0.45 MB for a set most decks never name.
 const SET_ONLY = new Set((typographyCore as { SET_ONLY_FAMILIES: readonly string[] }).SET_ONLY_FAMILIES);
-/** Every face file the base sheet declares outside KaTeX and the type sets, smallest-use-first: text, symbols, icons, then the emoji slices. */
+/** Every face file the base sheet declares outside the plugins' fonts and the type sets, smallest-use-first: text, symbols, icons, then the emoji slices. */
 export const WARM_FONT_FILES: ReadonlyArray<string> = [
 	...(textFacesCore as { TEXT_FACES: FaceList }).TEXT_FACES.filter((f) => !SET_ONLY.has(f.family ?? '')),
 	...(symbolFacesCore as { SYMBOL_SLICES: FaceList }).SYMBOL_SLICES,
@@ -149,8 +151,9 @@ function articleThemeWarmFor(themeBase: string, after: Promise<unknown>, quiet: 
 export type WarmUpInputs = {
 	/** `lazy-panel.tsx` › warmPanels: the idle scheduling. */
 	warmPanels: (queue: ReadonlyArray<Warmable>) => () => void;
-	/** The KaTeX provider's URL when the deck on screen has math, else null. */
-	katexUrl: string | null;
+	/** The deck on screen: the browser libraries its plugins use outside code warm from it
+	 *  (`ensure-plugin-libraries.ts` › pluginLibraryUrls), so this chunk, not the startup one, asks the plugins. */
+	source: string;
 	/** The runtime's URL when this browser has shown a diagram or opened Foundry, else null: the
 	 *  diagram library (the Mermaid plugin's payload) is staged beside it, and this warms that file. */
 	diagramRuntimeUrl: string | null;
@@ -177,7 +180,7 @@ function startTier(): void {
 	} catch {}
 }
 
-export function startStudioWarmUp({ warmPanels, katexUrl, diagramRuntimeUrl, foundryUsed, themeBase = null, firstSlide = Promise.resolve(), quiet = () => Promise.resolve(), lite: isLite = isLiteDevice }: WarmUpInputs): () => void {
+export function startStudioWarmUp({ warmPanels, source, diagramRuntimeUrl, foundryUsed, themeBase = null, firstSlide = Promise.resolve(), quiet = () => Promise.resolve(), lite: isLite = isLiteDevice }: WarmUpInputs): () => void {
 	startTier();
 	// A LITE device prefetches nothing on a guess (device-capability-tiers §4): Compose, Present, the reading view, Foundry
 	// and the font faces load when first opened. That is Save-Data's list plus Foundry, which Save-Data keeps for a browser
@@ -185,14 +188,19 @@ export function startStudioWarmUp({ warmPanels, katexUrl, diagramRuntimeUrl, fou
 	// stay: they are small, and a first edit needs them.
 	const lite = isLite();
 	const saveData = lite || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
-	if (katexUrl) katexWarm ??= warmable(() => fetch(katexUrl));
+	// Every plugin library the deck uses outside code (the math plugin's typesetter), beside the engine, so its first
+	// render reads the script from cache. A deck that only quotes the syntax in code warms none.
+	const libraries = pluginLibraryUrls(source, { outsideCode: true }).map((u) => {
+		if (!libraryWarms.has(u)) libraryWarms.set(u, warmable(() => fetch(u)));
+		return libraryWarms.get(u) as Warmable;
+	});
 	// Every runtime-drawn plugin's library (Mermaid's today), beside the runtime — the files the
 	// preview frames' plugin host loads, so the first diagram reads them from cache.
 	const diagramLibs = diagramRuntimeUrl ? drawnLibraryUrls(diagramRuntimeUrl) : [];
 	if (diagramLibs.length) diagramLibWarm ??= warmable(() => Promise.all(diagramLibs.map((u) => fetch(u))));
 	const surfaces = saveData
 		? []
-		: [composeWarm, presentWarm, readArticleWarm, ...(katexUrl && katexWarm ? [katexWarm] : []), ...(diagramLibs.length && diagramLibWarm ? [diagramLibWarm] : [])];
+		: [composeWarm, presentWarm, readArticleWarm, ...libraries, ...(diagramLibs.length && diagramLibWarm ? [diagramLibWarm] : [])];
 	// The theme step waits for a quiet moment, as the fonts do, so it goes with them at the end: anywhere earlier it
 	// would hold back every warm-up queued behind it while the author keeps typing.
 	const theme = !saveData && themeBase ? [articleThemeWarmFor(themeBase, firstSlide, quiet)] : [];

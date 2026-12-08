@@ -67,49 +67,49 @@ describe('slide-variants — variant looks are class tokens', () => {
 	it('applyVariant swaps within an EXCLUSIVE axis the component declares', () => {
 		const cur = kwith(['kpi', 'ops']);
 		// Reshaping to another kpi form REPLACES the current one — never `kpi ops lead`.
-		expect(toks(applyVariant(cur, 'lead', {}, KPI, KPI_AXES))).toEqual(['kpi', 'lead']);
+		expect(toks(applyVariant(cur, 'lead', {}, KPI, KPI_AXES, {}))).toEqual(['kpi', 'lead']);
 	});
 
 	it('applyVariant keeps INDEPENDENT axes independent — the #1281 over-strip trap', () => {
 		// `map world highlight robinson` ships in examples/global-south.md. Changing the
 		// basemap must not eat the modifiers, and adding a modifier must not eat the basemap.
 		const cur = mwith(['map', 'world', 'highlight', 'robinson']);
-		expect(toks(applyVariant(cur, 'us', {}, MAP, MAP_AXES))).toEqual(['map', 'highlight', 'robinson', 'us']);
-		expect(toks(applyVariant(cur, 'grouped', {}, MAP, MAP_AXES))).toEqual(['map', 'world', 'highlight', 'robinson', 'grouped']);
+		expect(toks(applyVariant(cur, 'us', {}, MAP, MAP_AXES, {}))).toEqual(['map', 'highlight', 'robinson', 'us']);
+		expect(toks(applyVariant(cur, 'grouped', {}, MAP, MAP_AXES, {}))).toEqual(['map', 'world', 'highlight', 'robinson', 'grouped']);
 	});
 
 	it('applyVariant TOGGLES an unclassified look, so it can never stack forever', () => {
 		// No manifest axes → we do not know the grouping. Adding is safe, and clicking the
 		// same tile again takes it back off. What must NOT happen is silent stripping.
 		let cur = kwith(['kpi', 'ops']);
-		cur = applyVariant(cur, 'lead', {}, KPI, []);
+		cur = applyVariant(cur, 'lead', {}, KPI, [], {});
 		expect(toks(cur)).toEqual(['kpi', 'ops', 'lead']);
-		expect(toks(applyVariant(cur, 'lead', {}, KPI, []))).toEqual(['kpi', 'ops']);
+		expect(toks(applyVariant(cur, 'lead', {}, KPI, [], {}))).toEqual(['kpi', 'ops']);
 	});
 
 	it('applyVariant Default restores an exclusive axis\'s declared default', () => {
 		// A map with no basemap is not a base form, it is a broken slide.
 		const cur = mwith(['map', 'us', 'highlight', 'grouped']);
-		expect(toks(applyVariant(cur, '', {}, MAP, MAP_AXES))).toEqual(['map', 'world']);
+		expect(toks(applyVariant(cur, '', {}, MAP, MAP_AXES, {}))).toEqual(['map', 'world']);
 	});
 
 	it('applyVariant keeps non-variant tokens (universal config from slide settings) untouched', () => {
 		const cur = kwith(['kpi', 'ops', 'dark', 'no-footer']);
 		// dark / no-footer are not the component's variants → they survive a reshape.
-		expect(toks(applyVariant(cur, 'lead', {}, KPI, KPI_AXES))).toEqual(['kpi', 'dark', 'no-footer', 'lead']);
+		expect(toks(applyVariant(cur, 'lead', {}, KPI, KPI_AXES, {}))).toEqual(['kpi', 'dark', 'no-footer', 'lead']);
 	});
 
 	it('applyVariant treats a multi-token look as one unit, on and back off', () => {
-		const once = applyVariant(BASE, 'tint-corner at-tl', {}, [], []);
+		const once = applyVariant(BASE, 'tint-corner at-tl', {}, [], [], {});
 		expect(toks(once)).toEqual(['quote', 'tint-corner', 'at-tl']);
 		// Never a double-add; a second pick clears BOTH sub-tokens together.
-		expect(toks(applyVariant(once, 'tint-corner at-tl', {}, [], []))).toEqual(['quote']);
+		expect(toks(applyVariant(once, 'tint-corner at-tl', {}, [], [], {}))).toEqual(['quote']);
 	});
 
 	it('applyVariant default (empty token) strips every declared variant, keeps the rest', () => {
 		const cur = kwith(['kpi', 'ops', 'dark']);
 		// Back to the base kpi form; dark (universal config) stays — it's not a kpi variant.
-		expect(toks(applyVariant(cur, '', {}, KPI, KPI_AXES))).toEqual(['kpi', 'dark']);
+		expect(toks(applyVariant(cur, '', {}, KPI, KPI_AXES, {}))).toEqual(['kpi', 'dark']);
 	});
 
 	it('applyVariant never stacks across repeated reshapes (#1281)', () => {
@@ -118,10 +118,10 @@ describe('slide-variants — variant looks are class tokens', () => {
 		// survives at every step, then that Default returns the slide to the base form.
 		let cur = KBASE;
 		for (const look of ['ops', 'lead', 'trajectory', 'attention']) {
-			cur = applyVariant(cur, look, {}, KPI, KPI_AXES);
+			cur = applyVariant(cur, look, {}, KPI, KPI_AXES, {});
 			expect(toks(cur)).toEqual(['kpi', look]);
 		}
-		expect(toks(applyVariant(cur, '', {}, KPI, KPI_AXES))).toEqual(['kpi']);
+		expect(toks(applyVariant(cur, '', {}, KPI, KPI_AXES, {}))).toEqual(['kpi']);
 	});
 
 	it('applyVariant Default keeps the author\'s UNIVERSAL slide settings', () => {
@@ -130,7 +130,7 @@ describe('slide-variants — variant looks are class tokens', () => {
 		// because there is no tile to get it back from.
 		const VOCAB = { scale: ['scale-s', 'scale-xl'], period: ['no-period'], tone: ['tone-warn'] };
 		const cur = kwith(['kpi', 'ops', 'scale-xl', 'no-period', 'dark']);
-		expect(toks(applyVariant(cur, '', VOCAB, KPI, KPI_AXES))).toEqual(['kpi', 'scale-xl', 'no-period', 'dark']);
+		expect(toks(applyVariant(cur, '', VOCAB, KPI, KPI_AXES, {}))).toEqual(['kpi', 'scale-xl', 'no-period', 'dark']);
 	});
 
 	it('applyVariant re-picking the ACTIVE exclusive look changes nothing at all', () => {
@@ -138,7 +138,7 @@ describe('slide-variants — variant looks are class tokens', () => {
 		// (`map world highlight` → `map highlight world`): no visual change, but it dirties
 		// the deck and burns an undo checkpoint on a click that did nothing.
 		const cur = mwith(['map', 'world', 'highlight']);
-		expect(applyVariant(cur, 'world', {}, MAP, MAP_AXES)).toBe(cur);
+		expect(applyVariant(cur, 'world', {}, MAP, MAP_AXES, {})).toBe(cur);
 	});
 
 	it('applyVariant Default is byte-identical when it has nothing to change', () => {
@@ -146,21 +146,21 @@ describe('slide-variants — variant looks are class tokens', () => {
 		// `map world dark` → `map dark world` (strip, then append the axis default AFTER the
 		// surviving `dark`). Same tokens, new bytes, an undo step spent on nothing.
 		const cur = mwith(['map', 'world', 'dark']);
-		expect(applyVariant(cur, '', {}, MAP, MAP_AXES)).toBe(cur);
+		expect(applyVariant(cur, '', {}, MAP, MAP_AXES, {})).toBe(cur);
 		// Protecting the universal tokens created MORE of these, not fewer: before the fix
 		// these were real edits (the vocab token got stripped), now they change nothing.
 		const withVocab = mwith(['map', 'world', 'scale-xl']);
-		expect(applyVariant(withVocab, '', { scale: ['scale-xl'] }, MAP, MAP_AXES)).toBe(withVocab);
+		expect(applyVariant(withVocab, '', { scale: ['scale-xl'] }, MAP, MAP_AXES, {})).toBe(withVocab);
 	});
 
 	it('variantNoop tells the Default tile whether clicking would really change nothing', () => {
 		// The bug this closes: a bare `map` has no look active, so the Default tile badged
 		// itself "Current" and previewed the slide unchanged — then clicking it wrote
 		// `map world`, because Default restores the axis default.
-		expect(variantNoop(MBASE, '', {}, MAP, MAP_AXES)).toBe(false);
-		expect(toks(applyVariant(MBASE, '', {}, MAP, MAP_AXES))).toEqual(['map', 'world']);
+		expect(variantNoop(MBASE, '', {}, MAP, MAP_AXES, {})).toBe(false);
+		expect(toks(applyVariant(MBASE, '', {}, MAP, MAP_AXES, {}))).toEqual(['map', 'world']);
 		// Once the default IS present, Default really is a no-op.
-		expect(variantNoop(mwith(['map', 'world']), '', {}, MAP, MAP_AXES)).toBe(true);
+		expect(variantNoop(mwith(['map', 'world']), '', {}, MAP, MAP_AXES, {})).toBe(true);
 	});
 
 	it('variantActive requires ALL sub-tokens of a look to be present', () => {

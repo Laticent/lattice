@@ -188,5 +188,23 @@
     "waterfall",
     "wifi",
     "word-cloud"
+  ],
+  "plugins": [
+    "anima",
+    "avatars",
+    "callout",
+    "chart-family",
+    "checks",
+    "code",
+    "function-plot",
+    "icons",
+    "image",
+    "legend",
+    "math",
+    "mermaid",
+    "meta",
+    "pills",
+    "sparks",
+    "video"
   ]
 }

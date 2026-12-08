@@ -114,7 +114,7 @@ The $64M federal formula match expires at the close of FY2028. A state appropria
 
 ---
 
-<!-- @meta{layout=kpi, class=compact} -->
+<!-- @meta{layout=kpi, class=compact attention} -->
 <!-- tier: full -->
 
 ## The network through FY30 without this appropriation.
@@ -124,10 +124,10 @@ The $64M federal formula match expires at the close of FY2028. A state appropria
    - continued degradation `{At risk}`
 2. $1.8B
    - Backlog
-   - +$400M vs today `{At risk}`
+   - +$400M vs today
 3. $0
    - Federal match captured
-   - window closes FY28 `{At risk}`
+   - window closes FY28
 
 ---
 

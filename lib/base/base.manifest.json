@@ -57,10 +57,10 @@
     { "name": "chrome", "label": "Chrome", "tokens": [{ "source": "universal:chrome" }], "summary": "The running frame: header, footer, page number, rail, logo." },
     { "name": "picture", "label": "Picture", "tokens": ["bleed"], "summary": "The one picture alone on its line becomes the slide's background, cropped to fill it (lib/core/placed-picture.mjs). `collage` also lists `bleed`, for its own tiles." },
     { "name": "section-mark", "label": "Section watermark", "tokens": ["watermark"], "summary": "The section number as a large ghost behind the slide, inside a deck with dividers (lib/forms/tile/watermark). `split-panel` also lists `watermark`, for its own panel letterform." },
-    { "name": "switches", "label": "Switches", "tokens": ["no-spine", "with-spine", "no-finish", "with-finish", "no-backdrop", "with-backdrop", "with-treatment"], "summary": "The switches no other group holds: the pane spine, the finish, its backdrop, and the treatments back on." },
+    { "name": "switches", "label": "Switches", "tokens": ["no-spine", "with-spine", "no-finish", "with-finish", "with-treatment"], "summary": "The switches no other group holds: the pane spine, the finish, its backdrop, and the treatments back on." },
     { "name": "social", "label": "Social", "tokens": [{ "source": "universal:social" }], "summary": "The safe area for a vertical feed." },
     { "name": "motion", "label": "Motion", "tokens": ["chart-anima", "with-motion", "no-motion", "motion-build", "motion-together", "motion-rise", "motion-auto", "motion-slow", "motion-normal", "motion-fast"], "axes": [["with-motion", "no-motion"], ["motion-build", "motion-together", "motion-rise"], ["motion-auto", "motion-slow", "motion-normal", "motion-fast"]], "surface": "chart-marks", "summary": "Whether a chart plays, how it builds, and how fast. `chart-anima` is the old `with-motion motion-build`." },
-    { "name": "aliases", "label": "Aliases", "tokens": ["mirror", "left", "numbered", "overflow", "briefing", "horizontal", "banner-tag"], "offer": false, "summary": "Component-scoped words lint accepts on any slide: the components that own them list them as variants. `banner-tag` is the old name of `card-tag-band`." }
+    { "name": "aliases", "label": "Aliases", "tokens": ["mirror", "left", "numbered", "overflow", "briefing", "horizontal"], "offer": false, "summary": "Component-scoped words lint accepts on any slide: the components that own them list them as variants." }
   ],
   "registers": [
     { "key": "drawing", "groups": ["drawing"] },

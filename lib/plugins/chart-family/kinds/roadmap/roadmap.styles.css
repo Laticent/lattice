@@ -184,9 +184,12 @@
   z-index:1;
 }
 :is(section.roadmap, figure.roadmap) thead th:not(:first-child) > .lat-pill:not([data-c]) {
-  --lat-pill-ink:var(--on-cat-edge);     /* white on the saturated light-canvas mark, near-black on the pale dark-canvas mark */
-  --lat-pill-bg:var(--phase-accent, var(--accent));
-  --lat-pill-edge:var(--phase-accent, var(--accent));
+  /* A solid pill: the chart's categorical solid and its ink (`--cat-N` / `--on-cat`, via --phase-fill),
+   * saturated on both canvases. --phase-accent's -edge tier is a pale tint on dark: it stays the stripe.
+   * A chart finish that draws one hue (tone) sets --finish-phase-fill, read first. */
+  --lat-pill-ink:var(--on-cat);
+  --lat-pill-bg:var(--finish-phase-fill, var(--phase-fill, var(--accent)));
+  --lat-pill-edge:var(--finish-phase-fill, var(--phase-fill, var(--accent)));
 }
 /* Categorical rotation across phase columns and workstream rows.
    The workstream column reads `--phase-accent` for its lane stripe
@@ -199,21 +202,21 @@
  * --cat-N-text is the shared on-canvas tier that clears the floor while keeping the
  * hue; see lib/base/base.tokens.css. Stroke keeps the mark, text takes the ink. */
 :is(section.roadmap, figure.roadmap) thead th:nth-child(8n+2),
-:is(section.roadmap, figure.roadmap) tbody tr:nth-child(8n+1) > td:first-child { --phase-accent:var(--cat-1-edge); --phase-ink:var(--cat-1-text, var(--cat-1-edge)); }
+:is(section.roadmap, figure.roadmap) tbody tr:nth-child(8n+1) > td:first-child { --phase-accent:var(--cat-1-edge); --phase-fill:var(--cat-1); --phase-ink:var(--cat-1-text, var(--cat-1-edge)); }
 :is(section.roadmap, figure.roadmap) thead th:nth-child(8n+3),
-:is(section.roadmap, figure.roadmap) tbody tr:nth-child(8n+2) > td:first-child { --phase-accent:var(--cat-2-edge); --phase-ink:var(--cat-2-text, var(--cat-2-edge)); }
+:is(section.roadmap, figure.roadmap) tbody tr:nth-child(8n+2) > td:first-child { --phase-accent:var(--cat-2-edge); --phase-fill:var(--cat-2); --phase-ink:var(--cat-2-text, var(--cat-2-edge)); }
 :is(section.roadmap, figure.roadmap) thead th:nth-child(8n+4),
-:is(section.roadmap, figure.roadmap) tbody tr:nth-child(8n+3) > td:first-child { --phase-accent:var(--cat-3-edge); --phase-ink:var(--cat-3-text, var(--cat-3-edge)); }
+:is(section.roadmap, figure.roadmap) tbody tr:nth-child(8n+3) > td:first-child { --phase-accent:var(--cat-3-edge); --phase-fill:var(--cat-3); --phase-ink:var(--cat-3-text, var(--cat-3-edge)); }
 :is(section.roadmap, figure.roadmap) thead th:nth-child(8n+5),
-:is(section.roadmap, figure.roadmap) tbody tr:nth-child(8n+4) > td:first-child { --phase-accent:var(--cat-4-edge); --phase-ink:var(--cat-4-text, var(--cat-4-edge)); }
+:is(section.roadmap, figure.roadmap) tbody tr:nth-child(8n+4) > td:first-child { --phase-accent:var(--cat-4-edge); --phase-fill:var(--cat-4); --phase-ink:var(--cat-4-text, var(--cat-4-edge)); }
 :is(section.roadmap, figure.roadmap) thead th:nth-child(8n+6),
-:is(section.roadmap, figure.roadmap) tbody tr:nth-child(8n+5) > td:first-child { --phase-accent:var(--cat-5-edge); --phase-ink:var(--cat-5-text, var(--cat-5-edge)); }
+:is(section.roadmap, figure.roadmap) tbody tr:nth-child(8n+5) > td:first-child { --phase-accent:var(--cat-5-edge); --phase-fill:var(--cat-5); --phase-ink:var(--cat-5-text, var(--cat-5-edge)); }
 :is(section.roadmap, figure.roadmap) thead th:nth-child(8n+7),
-:is(section.roadmap, figure.roadmap) tbody tr:nth-child(8n+6) > td:first-child { --phase-accent:var(--cat-6-edge); --phase-ink:var(--cat-6-text, var(--cat-6-edge)); }
+:is(section.roadmap, figure.roadmap) tbody tr:nth-child(8n+6) > td:first-child { --phase-accent:var(--cat-6-edge); --phase-fill:var(--cat-6); --phase-ink:var(--cat-6-text, var(--cat-6-edge)); }
 :is(section.roadmap, figure.roadmap) thead th:nth-child(8n),
-:is(section.roadmap, figure.roadmap) tbody tr:nth-child(8n+7) > td:first-child { --phase-accent:var(--cat-7-edge); --phase-ink:var(--cat-7-text, var(--cat-7-edge)); }
+:is(section.roadmap, figure.roadmap) tbody tr:nth-child(8n+7) > td:first-child { --phase-accent:var(--cat-7-edge); --phase-fill:var(--cat-7); --phase-ink:var(--cat-7-text, var(--cat-7-edge)); }
 :is(section.roadmap, figure.roadmap) thead th:nth-child(8n+1),
-:is(section.roadmap, figure.roadmap) tbody tr:nth-child(8n)   > td:first-child { --phase-accent:var(--cat-8-edge); --phase-ink:var(--cat-8-text, var(--cat-8-edge)); }
+:is(section.roadmap, figure.roadmap) tbody tr:nth-child(8n)   > td:first-child { --phase-accent:var(--cat-8-edge); --phase-fill:var(--cat-8); --phase-ink:var(--cat-8-text, var(--cat-8-edge)); }
 
 :is(section.roadmap, figure.roadmap) td {
   padding:var(--sp-xs) var(--sp-md);
@@ -621,9 +624,9 @@
   z-index:1;
 }
 :is(section.roadmap, figure.roadmap).horizons .horizon-head > .lat-pill:not([data-c]) {
-  --lat-pill-ink:var(--on-cat-edge);
-  --lat-pill-bg:var(--phase-accent, var(--accent));
-  --lat-pill-edge:var(--phase-accent, var(--accent));
+  --lat-pill-ink:var(--on-cat);
+  --lat-pill-bg:var(--finish-phase-fill, var(--phase-fill, var(--accent)));
+  --lat-pill-edge:var(--finish-phase-fill, var(--phase-fill, var(--accent)));
 }
 :is(section.roadmap, figure.roadmap).horizons .horizon-eyebrow {
   font-family:var(--font-label);

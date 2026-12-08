@@ -860,7 +860,28 @@ function clearActiveDeckIf(deckId: string): void {
  * resolution EXACTLY (last-active id → index[0].id → DECKS[0].id) so the pre-paint
  * instant-shell and the hydrated app never disagree on which deck leads.
  */
+let queryDeck: StudioDeck | null | undefined;
+/**
+ * The deck `?new=1` asks for (the home page's "Start a deck" and the installed app's "New deck"), made ONCE per page load
+ * and before the Studio's first render, so the Studio boots on the new, empty deck. Made in an effect after mount, it
+ * booted on the last deck and then switched: a phone showed that deck in Preview, then flipped to the new one in Compose
+ * (the owner's iPhone recording, 2026-12-07). Module-cached because StrictMode runs state initializers twice; the shell
+ * scrubs the query from the URL after mount, so a reload does not make another.
+ */
+export function newDeckFromQuery(): StudioDeck | null {
+	if (queryDeck !== undefined) return queryDeck;
+	queryDeck = null;
+	try {
+		if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('new')) queryDeck = createDeck(undefined, undefined, { blank: true });
+	} catch {
+		queryDeck = null;
+	}
+	return queryDeck;
+}
+
 export function loadBootDeck(): StudioDeck {
+	const fresh = newDeckFromQuery();
+	if (fresh) return fresh;
 	const list = loadDeckList();
 	const active = loadActiveDeck();
 	if (active) {

@@ -1,4 +1,4 @@
-import { addedNote, expect, gotoStudio, openAddSlide, openInspector, railButtons, slideCount, test, toastText } from '../studio-fixture';
+import { addedNote, expect, expectNotice, gotoStudio, openAddSlide, openInspector, railButtons, slideCount, test } from '../studio-fixture';
 
 // Persona: a power user extending the system. Goal: make an artifact in the Foundry, save
 // it, and USE it afterward — the saved thing must round-trip into authoring, not
@@ -27,7 +27,7 @@ test('a Foundry component saves and inserts into the deck as a new slide', async
 	await expect(page.getByRole('textbox', { name: 'Component name' })).toHaveValue('callout');
 	await expect(page.getByText(/Palette-blind and scoped|ready to save/)).toBeVisible();
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
-	await expect(toastText(page)).toContainText('component library');
+	await expectNotice(page, 'component library');
 
 	// Round-trip: back in Compose, the saved component is a first-class catalog
 	// entry — searchable (the local bucket leads the palette), insertable, and the
@@ -52,7 +52,7 @@ test('a Foundry theme saves and is selectable from Look afterward', async ({ pag
 	await page.getByRole('textbox', { name: 'Theme name' }).fill('boardroom-teal');
 	await expect(page.getByText(/Contract . \d+ roles/)).toBeVisible();
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
-	await expect(toastText(page)).toContainText('theme library');
+	await expectNotice(page, 'theme library');
 
 	// Round-trip: the saved theme is offered in the Inspector's Look → Theme picker
 	// and picking it makes it the ACTIVE look (the trigger reflects the choice).

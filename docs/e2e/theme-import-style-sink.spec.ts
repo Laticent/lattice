@@ -1,4 +1,4 @@
-import { CHROME, expect, gotoStudio, openInspector, test } from './studio-fixture';
+import { CHROME, expect, expectNotice, gotoStudio, openInspector, test } from './studio-fixture';
 
 // ── #1458 channel 1: an IMPORTED theme's CSS reaches the preview's `<style>` ───────────
 //
@@ -235,8 +235,8 @@ test('an imported theme whose CSS reaches off the device is refused, and a clean
 	// Refused, and the author is told WHY rather than left with a silent no-op — the
 	// gate's message names the construct, not just "invalid". One pill since #2202, the
 	// refusals listed under a count (`refusedDetail`, Library.tsx): "Refused 1:\nBeaconing — …".
-	await expect(page.getByText(/Refused 1:\s*Beaconing — /)).toBeVisible({ timeout: 20_000 });
-	await expect(page.getByText(/fetches a remote resource/)).toBeVisible();
+	const refused = await expectNotice(page, /Refused 1:\s*Beaconing — /, { timeout: 20_000 });
+	expect(`${refused.message}\n${refused.description ?? ''}`).toMatch(/fetches a remote resource/);
 
 	// PER ITEM: the clean theme in the same bundle still imported. The whole import
 	// used to sit in one try/catch, so one hostile asset silently dropped every asset

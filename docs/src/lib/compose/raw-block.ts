@@ -1,15 +1,9 @@
 import { tolerateRawtextClose } from '@laticent/ordito';
 import MarkdownIt from 'markdown-it';
 import type { NodeSpec, Node as PMNode } from 'prosemirror-model';
-import { PLUGIN_GRAMMAR } from '../../../../lib/plugins/grammar.generated.mjs';
+import { installGrammar } from '../../../../lib/plugins/host-grammar.mjs';
 import { CLIP_ORIGIN } from './clip-origin';
 import { commentBlockRule } from './comment-block';
-
-// The math plugin's own rules, read from the generated grammar table (never by importing its folder).
-// Picked by the kind each rule declares, not by its token name: the plugin owns its token names.
-const MATH_RULES = Object.values(PLUGIN_GRAMMAR.find((p) => p.name === 'math')?.syntax ?? {}) as { kind: string; run: (...args: never[]) => boolean }[];
-const mathBlockRule = MATH_RULES.find((r) => r.kind === 'block')?.run as (state: unknown, startLine: number, endLine: number, silent: boolean) => boolean;
-const mathInlineRule = MATH_RULES.find((r) => r.kind === 'inline')?.run as (state: unknown, silent: boolean) => boolean;
 
 // RAW BLOCKS and MATH — the three things a slide can hold that Compose draws as ONE unit and writes back byte for byte.
 //
@@ -23,9 +17,11 @@ const mathInlineRule = MATH_RULES.find((r) => r.kind === 'inline')?.run as (stat
 // (engineering/decisions/2026-10-21-compose-point-and-click.md §7). A prose editor cannot round-trip them (it escapes `_`
 // and `*` in `a_1`, and turns `<div>` into literal text), so the node is an atom: nothing inside it is prose.
 //
-// THE GRAMMAR IS THE ENGINE'S. The math rules are the math plugin's own (math.syntax.mjs, through the grammar table), installed at the same places the
-// math plugin installs them (inline after `escape`, block before `fence`), so Compose and the render draw the same boundary
-// (HARD RULE #1). The HTML rule is markdown-it's own `html_block` rule, called with `html` on for that one call.
+// THE GRAMMAR IS THE ENGINE'S. Every rule a plugin declares `atomic` (math's `$…$` and `$$…$$`; spec/LPM.md §3.5) is installed
+// by the HOST (lib/plugins/host-grammar.mjs `installGrammar`), at each rule's declared anchor and in the host's order, so
+// Compose and the render draw the same boundary (HARD RULE #1) and this file names no plugin. Compose wraps each rule only to
+// keep the source bytes and to retype the token: `lattice_typed_block` / `lattice_typed_inline`, with the plugin in
+// `meta.plugin`. The HTML rule is markdown-it's own `html_block` rule, called with `html` on for that one call.
 //
 // TOP LEVEL ONLY for the two block rules (`blkIndent` 0), for the reason `comment-block.ts` gives: inside a list item, modeling a
 // block changes the render (a tight list turns loose). That includes a quote's own top level, which is modeled; a block inside a list
@@ -86,27 +82,38 @@ export function rawBlockRules(md: MarkdownIt): void {
 		{ alt: ['paragraph', 'reference', 'blockquote'] },
 	);
 
-	// Display math: the engine's rule, with the SOURCE BYTES (delimiters and all) kept instead of the stripped TeX.
-	md.block.ruler.before(
-		'fence',
-		'lattice_math_block',
-		(state: State, startLine: number, endLine: number, silent: boolean) => {
-			if (!topLevel(state, startLine)) return false;
-			const ok = mathBlockRule(state, startLine, endLine, silent);
-			if (!ok || silent) return ok;
-			const token = state.tokens[state.tokens.length - 1];
-			token.type = 'lattice_math_block';
-			token.content = state.getLines(startLine, state.line, state.blkIndent, false);
-			return true;
-		},
-		// No `alt`: the engine installs `math_block` without one (lib/plugins/host-grammar.mjs), so `$$` never interrupts a paragraph there.
-	);
-
-	// Inline math: the engine's rule at the engine's place. The token's `content` is the TeX between the dollars.
-	md.inline.ruler.after('escape', 'lattice_math_inline', (state: State, silent: boolean) => {
-		const ok = mathInlineRule(state, silent);
-		if (ok && !silent) state.tokens[state.tokens.length - 1].type = 'lattice_math_inline';
-		return ok;
+	// Every ATOMIC typed rule, installed by the host. A block keeps its SOURCE BYTES (delimiters and all) instead of the
+	// plugin's stripped body; an inline span's `content` is the body the plugin's rule read (the TeX between the dollars).
+	// No `alt` on a block: the engine installs it without one, so `$$` never interrupts a paragraph there.
+	installGrammar(md, {
+		only: (rule: { atomic?: boolean }) => rule.atomic === true,
+		wrap: (run: Function, { plugin, kind }: { plugin: string; token: string; kind: string }) =>
+			kind === 'block'
+				? {
+						name: `lattice_typed_block_${plugin}`,
+						run: ((state: State, startLine: number, endLine: number, silent: boolean) => {
+							if (!topLevel(state, startLine)) return false;
+							const ok = (run as unknown as (s: State, a: number, b: number, c: boolean) => boolean)(state, startLine, endLine, silent);
+							if (!ok || silent) return ok;
+							const token = state.tokens[state.tokens.length - 1];
+							token.type = 'lattice_typed_block';
+							token.meta = { plugin };
+							token.content = state.getLines(startLine, state.line, state.blkIndent, false);
+							return true;
+						}) as Function,
+					}
+				: {
+						name: `lattice_typed_inline_${plugin}`,
+						run: ((state: State, silent: boolean) => {
+							const ok = (run as unknown as (s: State, q: boolean) => boolean)(state, silent);
+							if (ok && !silent) {
+								const token = state.tokens[state.tokens.length - 1];
+								token.type = 'lattice_typed_inline';
+								token.meta = { plugin };
+							}
+							return ok;
+						}) as Function,
+					},
 	});
 }
 
@@ -131,7 +138,7 @@ export function withoutModeledBlocks(prose: string): string {
 		return prose;
 	}
 	for (const t of tokens) {
-		if ((t.type === 'lattice_html' || t.type === 'lattice_math_block') && t.map) {
+		if ((t.type === 'lattice_html' || t.type === 'lattice_typed_block') && t.map) {
 			for (let i = t.map[0]; i < t.map[1]; i++) lines[i] = '';
 		}
 	}

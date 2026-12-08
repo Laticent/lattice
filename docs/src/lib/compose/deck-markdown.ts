@@ -242,8 +242,9 @@ export const latticeMarkdownParser = new MarkdownParser(proseSchema, tableTokeni
 	lattice_comment: { node: 'comment', getAttrs: (tok) => ({ text: tok.content }) },
 	// A block of HTML or a `$$` display block, and an inline `$tex$` (raw-block.ts). Each carries its source bytes.
 	lattice_html: { node: 'raw_block', getAttrs: (tok) => ({ kind: 'html', text: tok.content }) },
-	lattice_math_block: { node: 'raw_block', getAttrs: (tok) => ({ kind: 'math', text: tok.content }) },
-	lattice_math_inline: { node: 'inline_math', getAttrs: (tok) => ({ tex: tok.content }) },
+	// An atomic typed block's kind is the plugin that owns it (raw-block.ts puts it in `meta.plugin`).
+	lattice_typed_block: { node: 'raw_block', getAttrs: (tok) => ({ kind: tok.meta?.plugin, text: tok.content }) },
+	lattice_typed_inline: { node: 'inline_math', getAttrs: (tok) => ({ tex: tok.content }) },
 	thead: { ignore: true },
 	tbody: { ignore: true },
 	tr: { block: 'table_row' },

@@ -15,7 +15,7 @@ import type { Browser, BrowserContext, Page, TestInfo } from '@playwright/test';
 import { fakeKey } from '../src/test/fake-key';
 import { savedDeck } from './compose-insert';
 import { localRelay } from './live-relay';
-import { editorFocusSettled, expect, gotoStudio, pressSettled, setEditorContent, studioUndo, test, toSourceIfCompose } from './studio-fixture';
+import { editorFocusSettled, expect, expectNotice, gotoStudio, isPhone, pressSettled, setEditorContent, studioUndo, test, toSourceIfCompose } from './studio-fixture';
 
 const DECK = ['<!-- @meta{layout=content} -->\n\n# Live deck\n\nBody one.', '<!-- @meta{layout=content} -->\n\n# Two\n\nBody two.', '<!-- @meta{layout=content} -->\n\n# Three\n\nBody three.'].join('\n\n---\n\n');
 
@@ -187,13 +187,13 @@ function failFirstOffers(n: number) {
 	} as typeof proto.setLocalDescription;
 }
 
-/** Two browsers in one live session: the host starts it with DECK, the guest knocks, the host admits.
+/** Two browsers in one live session: the host starts it with DECK (or `fault.deck`), the guest knocks, the host admits.
  *  `offerFailures` makes each page's first offers fail (`failFirstOffers`): which side offers depends on the two
  *  peers' random ids, so both sides carry it. */
 async function liveSession(
 	browser: Browser,
 	info: TestInfo,
-	fault: { offerFailures?: number } = {},
+	fault: { offerFailures?: number; deck?: string } = {},
 	setup?: (ctx: BrowserContext, role: 'host' | 'guest') => Promise<void>,
 ): Promise<Pair> {
 	const relay = localRelay();
@@ -224,8 +224,9 @@ async function liveSession(
 	const guest = await gctx.newPage();
 
 	await gotoStudio(host);
-	await setEditorContent(host, DECK);
-	await expect.poll(() => sourceOf(host)).toBe(DECK);
+	const deck = fault.deck ?? DECK;
+	await setEditorContent(host, deck);
+	await expect.poll(() => sourceOf(host)).toBe(deck);
 	await host.locator('nav[aria-label="Studio panels"] button[aria-label="Toggle Live"]').last().click();
 	await host.locator('#live-start-name').fill('Host');
 	await host.getByRole('button', { name: 'Start live session' }).click();
@@ -248,7 +249,7 @@ async function liveSession(
 	await guest.getByRole('button', { name: 'Ask to join' }).click();
 	await host.locator('button[aria-label="Admit Guest"]').click({ timeout: 30_000 });
 	await guest.locator('[data-live-pill]').waitFor({ timeout: 30_000 });
-	await expect.poll(() => sourceOf(guest), { message: 'the guest never received the deck', timeout: 30_000 }).toBe(DECK);
+	await expect.poll(() => sourceOf(guest), { message: 'the guest never received the deck', timeout: 30_000 }).toBe(deck);
 	return { host, guest, relayed: () => relay.events };
 }
 
@@ -256,8 +257,9 @@ async function liveSession(
  * Put the caret at the end of slide `i`'s body in Compose, the way an author clicks there. The click focuses the editor,
  * and ProseMirror's focus handler then writes its own selection back over a native one it has not read yet: under load
  * that 20 ms timer ran 52 ms late, after End and Shift+Home, so "Gone" went in at the end of the paragraph instead of
- * replacing it (nightly run 43712760849). `editorFocusSettled` waits for that timer, `pressSettled` for each key's
- * `selectionchange` (studio-fixture.ts; engineering/gotchas/studio-playground.md, the Compose e2e entry).
+ * replacing it (nightly run 43712760849). `editorFocusSettled` waits out that timer and ProseMirror's 200 ms
+ * focus-reset check, `pressSettled` for each key's `selectionchange` (studio-fixture.ts;
+ * engineering/gotchas/studio-playground.md, the Compose e2e entry).
  */
 async function caretInCompose(page: Page, i: number): Promise<void> {
 	await page.locator('.cs-host .cs-slide').nth(i).locator('p').last().click();
@@ -400,7 +402,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo in a live se
 		await bothHold(pair, (s) => s.includes('# Live deck\n\nGone') && !s.includes('Body one'), 'the host replaced the paragraph');
 		await ime.send('Input.imeSetComposition', { text: 'ニ', selectionStart: 1, selectionEnd: 1 });
 		await ime.send('Input.insertText', { text: 'ニ' });
-		await expect(guest.getByText('Someone edited that part at the same moment', { exact: false }).first(), 'the guest is told').toBeVisible({ timeout: 20_000 });
+		await expectNotice(guest, 'Your change clashed with another edit', { timeout: 20_000 });
 		await bothHold(pair, (s) => s.includes('# Live deck\n\nGone') && !s.includes('ニ') && !s.includes('Body one'), "the host's change did not survive the refused edit");
 		await expect(guest.locator('.cs-host .cs-slide').first(), "the guest's Compose shows the host's change").toContainText('Gone');
 	});
@@ -432,7 +434,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo in a live se
 		// The guest's IME turns its character into another: an edit to text the host has removed, refused.
 		await ime.send('Input.imeSetComposition', { text: 'ニ', selectionStart: 1, selectionEnd: 1 });
 		await ime.send('Input.insertText', { text: 'ニ' });
-		await expect(guest.getByText('Someone edited that part at the same moment', { exact: false }).first(), 'the guest is told').toBeVisible({ timeout: 20_000 });
+		await expectNotice(guest, 'Your change clashed with another edit', { timeout: 20_000 });
 		// Settled: the guest's editor now shows the host's empty deck, so the start grid is up and the slide bar is not.
 		// (The guest's saved deck was already empty above, so it proves nothing here.)
 		await expect(guest.getByRole('region', { name: 'Start your deck' }), 'the start grid did not come back with the empty deck').toBeVisible({ timeout: 20_000 });
@@ -553,5 +555,85 @@ test.describe('Present in a live session', () => {
 		releaseCatalog();
 		await expect.poll(labels, { timeout: 30_000 }).toMatch(/Presenter$/);
 		expect(await labels(), "the pill never named the member's own voice").not.toMatch(/Bella/);
+	});
+});
+
+// A STEP PRESS COMPOSES, IN A LIVE FOLLOW AND FROM THE STAGE (#3860). A move steps from the step Present last ASKED for
+// (present/step-from.ts `stepFrom`), and each move writes that ask to a ref at once (PresentOverlay.tsx `askedRef`), so
+// two presses that land before Present re-renders reveal two steps. Before #3860 a move read the step the frame last
+// REPORTED, which reaches Present a render after the frame paints: the second press asked for the same step again and
+// was lost. `burst` sends its keys inside ONE task, so both land before any re-render: on the old code that drops a press
+// every time, not one run in eight (present-steps.spec's two awaited presses).
+const STEP_DECK = ['# Steps', '<!-- @meta{build} -->\n\n## Built in place\n\n- First\n- Second\n- Third', '# End'].join('\n\n---\n\n');
+
+/** The step a page's presented frame paints, and each item's visibility (v shown, h hidden). */
+const builtPaint = (page: Page) =>
+	page
+		.frameLocator('[aria-label="Presented slide"] iframe.live')
+		.locator('section')
+		.first()
+		.evaluate((s) => ({ h: s.querySelector('h1, h2')?.textContent ?? '', at: s.getAttribute('data-step-at'), items: [...s.querySelectorAll('li')].map((li) => (getComputedStyle(li).visibility === 'visible' ? 'v' : 'h')).join('') }));
+
+/** Press `keys` in one task: every keydown reaches the page's listeners before React renders again. */
+const burst = (page: Page, keys: string[]) =>
+	page.evaluate((ks) => {
+		for (const key of ks) window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+	}, keys);
+
+const BUILT = 'Built in place';
+
+for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a Live follow walks every step ${tag}`, () => {
+	test.describe.configure({ timeout: 180_000 });
+	test.skip(({ browserName }) => browserName === 'firefox' && !!process.env.CI && !process.env.FILO_FIREFOX_WEBRTC, 'Firefox on CI runs in the firefox-webrtc job (followups.d/2959-p3-firefox-live-e2e-on-the-bare-runner.md)');
+
+	/** A session on STEP_DECK, the host presenting to everyone from the first slide, the guest's Present following it. */
+	async function presenting(browser: Browser, info: TestInfo) {
+		const pair = await liveSession(await sessionBrowser(browser), info, { deck: STEP_DECK });
+		const { host, guest } = pair;
+		await host.getByRole('button', { name: 'Session options' }).click();
+		await host.locator('[data-live-present-all]').click();
+		await expect(host.getByRole('dialog', { name: 'Present' })).toBeVisible();
+		await expect(guest.getByRole('dialog', { name: 'Present' }), "the host's Present reached the guest").toBeVisible({ timeout: 30_000 });
+		// Present opens where the host's editor is (the caret ends on the last slide); Home starts from the first.
+		await host.keyboard.press('Home');
+		await expect.poll(() => builtPaint(host).then((p) => p.h)).toBe('Steps');
+		await expect.poll(() => builtPaint(guest).then((p) => p.h), { timeout: 30_000 }).toBe('Steps');
+		// Opened by the room, the guest's Present ignores keys until a click (PresentOverlay.tsx `inertRef`): this is that
+		// click, without landing on a control.
+		await guest.evaluate(() => window.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
+		// The host enters the build: it lands with nothing revealed, here and on the follower.
+		await host.keyboard.press('ArrowRight');
+		await expect.poll(() => builtPaint(host)).toEqual({ h: BUILT, at: '0', items: 'hhh' });
+		await expect.poll(() => builtPaint(guest), { timeout: 30_000 }).toEqual({ h: BUILT, at: '0', items: 'hhh' });
+		return pair;
+	}
+
+	test("the presenter's two quick presses reveal two items, here and on the follower; the follower's own two step back two", async ({ browser }, info) => {
+		const { host, guest } = await presenting(browser, info);
+		await burst(host, ['ArrowRight', 'ArrowRight']);
+		await expect.poll(() => builtPaint(host), { message: "a presenter's second press was lost" }).toEqual({ h: BUILT, at: '2', items: 'vvh' });
+		await expect.poll(() => builtPaint(guest), { timeout: 30_000, message: "the follower did not reach the presenter's step" }).toEqual({ h: BUILT, at: '2', items: 'vvh' });
+		// The follower moves on its own from the step it was following (it was ASKED for 2 by the follow, so a press steps
+		// from there), two presses back to back: both count, and the presenter stays where it is.
+		await burst(guest, ['ArrowLeft', 'ArrowLeft']);
+		await expect.poll(() => builtPaint(guest), { message: "a follower's second press was lost" }).toEqual({ h: BUILT, at: '0', items: 'hhh' });
+		expect(await builtPaint(host), 'the follower moving on its own moved the presenter').toEqual({ h: BUILT, at: '2', items: 'vvh' });
+	});
+
+	test("a burst of presses on the presenter's Stage reveals one item each, on the console and the follower", async ({ browser }, info) => {
+		const { host, guest } = await presenting(browser, info);
+		test.skip(isPhone(host), 'the Stage is not offered on a phone');
+		const launcher = host.getByRole('dialog', { name: 'Present' }).getByRole('button', { name: 'Stage' });
+		test.skip((await launcher.count()) === 0, 'the Stage is not offered below the md breakpoint');
+		const popup = host.context().waitForEvent('page');
+		await launcher.click();
+		const stage = await popup;
+		// `#latt-count` reading the real count is the signal the Stage's own script, and so its key handler, has run
+		// (present-steps.spec.ts, stage-window.spec.ts `openStage`).
+		await expect(stage.locator('#latt-count')).toHaveText(/^2 \/ 3$/);
+		// Three keys in one task on the Stage: each reaches the console as its own message, all before it renders again.
+		await burst(stage, ['ArrowRight', 'ArrowRight', 'ArrowRight']);
+		await expect.poll(() => builtPaint(host), { message: 'a Stage press in the burst was lost' }).toEqual({ h: BUILT, at: '3', items: 'vvv' });
+		await expect.poll(() => builtPaint(guest), { timeout: 30_000 }).toEqual({ h: BUILT, at: '3', items: 'vvv' });
 	});
 });

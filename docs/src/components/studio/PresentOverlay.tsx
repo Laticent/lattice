@@ -9,6 +9,7 @@ import { buildPlanFromMetas, metasFromSource } from '@/components/studio/present
 import { SMOKE_CSS } from '@/components/studio/present/smoke.js';
 import { STAGE_CHROME_CSS } from '@/components/studio/present/stage-chrome.js';
 import { createStageController } from '@/components/studio/present/stage-window.js';
+import { stepFrom } from '@/components/studio/present/step-from';
 import { voicePillLabel } from '@/components/studio/present/voice-pill-label';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Tip } from '@/components/ui/tooltip';
@@ -601,8 +602,15 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			if (moved) setStepAt({ idx: clamped, slide: cur, step: null });
 		} else if (dir && (moved || dir === 'jump')) setStepAt({ idx: clamped, slide: cur, step: { enter: dir } });
 	});
-	const stepNext = curWalk ? stepMove(curWalk.kind, curWalk.count, curWalk.at, 'next') : false;
-	const stepPrev = curWalk ? stepMove(curWalk.kind, curWalk.count, curWalk.at, 'prev') : false;
+	// A move steps from the step this slide was last ASKED for, clamped to its walk (present/step-from.ts says why the
+	// frame's report lags a render). `askedRef` carries that ask between moves: each step move writes it at once, and every
+	// render resets it to the committed state, so two moves before a re-render (a Stage key burst, a replayed queue)
+	// compose instead of asking for the same step twice.
+	const askedRef = React.useRef(stepAt);
+	askedRef.current = stepAt;
+	const askedStep = React.useCallback((): StepAsk => (askedRef.current.idx === clamped && askedRef.current.slide === cur ? askedRef.current.step : null), [clamped, cur]);
+	const stepNext = curWalk ? stepMove(curWalk.kind, curWalk.count, stepFrom(shownStep, curWalk), 'next') : false;
+	const stepPrev = curWalk ? stepMove(curWalk.kind, curWalk.count, stepFrom(shownStep, curWalk), 'prev') : false;
 	const onSteps = React.useCallback(
 		(r: { slide: number | null; kind: string; count: number; at: number | null } | null) => {
 			// A report about another slide (a render still landing) is not this slide's walk.
@@ -2273,7 +2281,11 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		if (walkPending) return void queuedNavRef.current.push('next');
 		// A stepping slide walks its steps before anything else moves.
 		// While the deck PLAYS, slides are shown at rest and narrated whole, so a press moves the slide, never a step.
-		if (stepNext !== false && !autoplayRef.current) return setStepAt({ idx: clamped, slide: cur, step: stepNext });
+		const nextStep = curWalk ? stepMove(curWalk.kind, curWalk.count, stepFrom(askedStep(), curWalk), 'next') : false;
+		if (nextStep !== false && !autoplayRef.current) {
+			askedRef.current = { idx: clamped, slide: cur, step: nextStep };
+			return setStepAt(askedRef.current);
+		}
 		if (page < pages - 1) {
 			// Each page of a split slide carries its own walk (lib/core/step-rescope.js), entered like a slide's.
 			setWalk(null);
@@ -2286,12 +2298,16 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		// step is set once the new slide is known, in the layout effect below, before it paints.
 		enterRef.current = 'next';
 		setIdx((i) => Math.min(i + 1, count - 1));
-	}, [count, dismissHint, detach, page, pages, clamped, cur, setIdx, stepNext, walkPending]);
+	}, [count, dismissHint, detach, page, pages, clamped, cur, setIdx, curWalk, askedStep, walkPending]);
 	const goPrev = React.useCallback(() => {
 		dismissHint();
 		detach();
 		if (walkPending) return void queuedNavRef.current.push('prev');
-		if (stepPrev !== false && !autoplayRef.current) return setStepAt({ idx: clamped, slide: cur, step: stepPrev });
+		const prevStep = curWalk ? stepMove(curWalk.kind, curWalk.count, stepFrom(askedStep(), curWalk), 'prev') : false;
+		if (prevStep !== false && !autoplayRef.current) {
+			askedRef.current = { idx: clamped, slide: cur, step: prevStep };
+			return setStepAt(askedRef.current);
+		}
 		if (page > 0) {
 			setWalk(null);
 			setStepAt({ idx: clamped, slide: cur, step: { enter: 'prev' } });
@@ -2305,7 +2321,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		setIdxRaw(to);
 		setPageAt({ idx: to, page: carried ? 0 : Math.max(1, paneCounts?.[to] ?? 1) - 1, slide: set[to] ?? '' });
 		setStepAt({ idx: to, slide: set[to] ?? '', step: carried ? null : { enter: 'prev' } });
-	}, [dismissHint, detach, page, clamped, cur, paneCounts, set, stepPrev, walkPending]);
+	}, [dismissHint, detach, page, clamped, cur, paneCounts, set, curWalk, askedStep, walkPending]);
 	const goFirst = React.useCallback(() => { dismissHint(); setIdx(0); }, [dismissHint, setIdx]);
 	const goLast = React.useCallback(() => { dismissHint(); setIdx(Math.max(count - 1, 0)); }, [count, dismissHint, setIdx]);
 	// The kernel's action names → this overlay's movers, so the shared keymap drives
@@ -2545,7 +2561,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			// Either way the reader still gets the next best thing: Present hides its own chrome (immersive). iPhone
 			// Safari is the real case — it reports the API and then throws from inside it.
 			setFocusMode(true);
-			notify(fatal ? 'This browser can’t go full screen, so Present hides its controls instead. Tap the slide to bring them back.' : `${reason ? `Full screen unavailable — ${reason}.` : 'Your browser would not switch to full screen.'} Present hides its controls instead; tap the slide to bring them back.`);
+			notify(fatal ? 'This browser can’t go full screen, so the controls hid.' : reason ? `Full screen unavailable (${reason}), so the controls hid.` : 'Your browser refused full screen, so the controls hid.', { description: 'Tap the slide to bring them back.' });
 		});
 	}, []);
 	// The Fullscreen control is offered EVERYWHERE now: real fullscreen where the browser grants it, immersive where it

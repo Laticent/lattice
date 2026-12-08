@@ -43,15 +43,15 @@ test('makeCursor survives being inlined into an empty scope, and still works', (
 
 	// And it must still answer the two questions the player asks.
 	const firstWord = track.cues[0].words[0];
-	assert.deepEqual(cursor.at(firstWord.startMs), { cueIndex: 0, wordIndex: 0 }, 'at() finds the active word');
+	assert.deepEqual(cursor.at(firstWord.start), { cueIndex: 0, wordIndex: 0 }, 'at() finds the active word');
 	assert.equal(cursor.at(-1), null, 'before the timeline there is no active word');
 
 	// align() re-anchors a cue to a MEASURED clip span — the call the exported player makes on
 	// each clip's `loadedmetadata`, and the one Present makes from Suono's measured onset.
-	const before = track.cues[0].endMs;
+	const before = track.cues[0].end;
 	cursor.align(0, 0, before * 2);
-	assert.equal(cursor.track().cues[0].endMs, before * 2, 'the measured span replaces the estimate');
-	assert.ok(cursor.track().cues[1].startMs > track.cues[1].startMs, 'the un-anchored tail shifts to stay monotonic');
+	assert.equal(cursor.track().cues[0].end, before * 2, 'the measured span replaces the estimate');
+	assert.ok(cursor.track().cues[1].start > track.cues[1].start, 'the un-anchored tail shifts to stay monotonic');
 });
 
 test('makeCursor does not mutate the track it was handed', () => {
@@ -59,9 +59,9 @@ test('makeCursor does not mutate the track it was handed', () => {
 	// keeps a second play from compounding the first play's measurements.
 	const inlined = inlineIntoEmptyScope(makeCursor, 'makeCursor');
 	const track = buildTrack('One sentence here. And another.');
-	const originalEnd = track.cues[0].endMs;
+	const originalEnd = track.cues[0].end;
 	inlined(track).align(0, 0, originalEnd * 3);
-	assert.equal(track.cues[0].endMs, originalEnd, "the caller's track is untouched");
+	assert.equal(track.cues[0].end, originalEnd, "the caller's track is untouched");
 });
 
 test('the present-transport kernels the player already inlines are still self-contained', () => {

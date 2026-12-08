@@ -222,6 +222,22 @@ describe('findingsToDiagnostics', () => {
 		expect(calls).toHaveLength(1);
 	});
 
+	it('offers "Fix all N in this deck" when the rule has two or more line fixes, and runs that rule', () => {
+		const rules: string[] = [];
+		const two = doc('# One\n\n<!-- say: a -->\n\n<!-- say: b -->\n\n<!-- say: c -->\n');
+		const say = (line: string) => ({ slide: 1, rule: 'note-key-retired', severity: 'error', line, message: 'm', autofixable: true });
+		const opts = { onFix: () => {}, onFixRule: (_v: unknown, rule: string) => rules.push(rule) };
+		const diags = findingsToDiagnostics(two, [say('<!-- say: a -->'), say('<!-- say: b -->'), say('<!-- say: c -->')], opts);
+		expect(diags.map((x) => x.actions?.map((a) => a.name))).toEqual(Array(3).fill(['Quick fix', 'Fix all 3 in this deck']));
+		diags[1].actions?.[1].apply({} as never, diags[1].from, diags[1].to);
+		expect(rules).toEqual(['note-key-retired']);
+		// One finding: the Quick fix is the whole job. A whole-deck rewrite: its one Quick fix already fixes the deck.
+		expect(findingsToDiagnostics(two, [say('<!-- say: a -->')], opts)[0].actions).toHaveLength(1);
+		const meta = { slide: 1, rule: 'legacy-directive-comment', severity: 'error', message: 'm', autofixable: true, rewrite: 'migrate-meta' };
+		const whole = findingsToDiagnostics(two, [{ ...meta, line: '<!-- say: a -->' }, { ...meta, line: '<!-- say: b -->' }], opts);
+		expect(whole.every((x) => x.actions?.length === 1)).toBe(true);
+	});
+
 	it('names the button after what it will do, and drops the prose fix it replaces', () => {
 		// #1658: a tooltip that prints "Fix: set it to one of: …" underneath a button that
 		// already does it reads as the tool knowing the answer and making you type it.

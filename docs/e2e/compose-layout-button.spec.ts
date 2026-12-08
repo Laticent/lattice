@@ -3,7 +3,7 @@
 // on every slide, a look applied live, a layout that keeps the text, one that asks before replacing
 // it, one Undo for the whole visit, and nothing on the page moving when a slide is focused.
 import type { Page } from '@playwright/test';
-import { expect, gotoStudio, persistedSource, setEditorContent, test } from './studio-fixture';
+import { expect, gotoStudio, persistedSource, pressNotice, setEditorContent, test } from './studio-fixture';
 
 const COMPOSE = 'Compose — rich editor';
 
@@ -78,7 +78,7 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko a look applies at once, th
 	await expect(menu(page)).toBeHidden();
 	await expect(pillButton(page)).toBeFocused();
 	// Undo gives the slide back exactly as the author wrote it, old comment included.
-	await page.locator('[data-sonner-toast]').getByRole('button', { name: 'Undo' }).click();
+	await pressNotice(page, /^Slide \d+ is now /);
 	await expect.poll(() => deckSource(page)).toContain('<!-- @meta{layout=cards-grid, class=three} -->');
 });
 
@@ -111,7 +111,7 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko a layout that reads the te
 	await page.keyboard.press('Escape');
 	await expect(menu(page)).toBeHidden();
 	// One Undo takes back the whole visit, however many picks it held.
-	await page.locator('[data-sonner-toast]').getByRole('button', { name: 'Undo' }).click();
+	await pressNotice(page, /^Slide \d+ is now /);
 	await expect.poll(() => deckSource(page)).toContain('<!-- @meta{layout=stats} -->\n\n## By the numbers.\n\n1. 80\n   - components');
 });
 

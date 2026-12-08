@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { CHROME, expect, gotoStudio, openInspectorTab, openSection, openSlideSettings, persistedSource, setEditorContent, test } from './studio-fixture';
+import { CHROME, expect, gotoStudio, notices, openInspectorTab, openSection, openSlideSettings, persistedSource, pressNotice, setEditorContent, test } from './studio-fixture';
 
 // The `image-card:` register's two Studio surfaces: the deck Image tab in deck settings, and the
 // per-slide Image tab in Slide settings on an image slide. Asserted on the persisted source,
@@ -128,7 +128,10 @@ for (const tag of ['', ' @webkit-tablet']) {
 		await slider(page, 'Slide card backing').fill('35');
 		await expect.poll(() => persistedSource(page)).toContain('image-card-35');
 		await expect.poll(() => persistedSource(page)).toContain('image-card-light');
-		await page.locator('[data-sonner-toast]').getByRole('button', { name: 'Undo', exact: true }).click();
+		// Press the Undo on offer, as a click on the notice's button would.
+		let offer: string | undefined;
+		await expect.poll(async () => (offer = (await notices(page)).findLast((n) => n.open && n.actions.includes('Undo'))?.message), { message: 'an Undo should be on offer' }).toBeTruthy();
+		await pressNotice(page, offer as string, 'Undo');
 		await expect.poll(() => persistedSource(page), { message: 'one Undo should take the backing AND the ink back' }).not.toContain('image-card-35');
 		expect(await persistedSource(page)).not.toMatch(/image-card-(light|dark)\b/);
 	});

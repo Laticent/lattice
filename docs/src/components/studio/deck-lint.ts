@@ -136,7 +136,7 @@ async function fixAllComposeOnce(read: () => string, lintVocab: LintVocab, extra
 	const sets = studioVocabSets(lintVocab, extras);
 	const res = sets ? await fixAllText(read, sets) : null;
 	if (!res) {
-		notify('The checker could not load, so nothing was fixed. Try again in a moment.');
+		notify('The checker could not load, so nothing was fixed.');
 		return;
 	}
 	// The author may have typed while the passes ran: write only onto the text they were computed from, and say so

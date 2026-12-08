@@ -364,7 +364,7 @@ export const CLOSE_DECKS: [string, string][] = [
 // The screens are a live island passed in as children (CloseScreensLive, close-slides.ts).
 // Reduced motion, or no script, shows the finished frame; only opacity and transform move, so
 // nothing shifts.
-export function Close({ url, newDeckHref, children }: { url: (p: string) => string; newDeckHref: string; children?: React.ReactNode }) {
+export function Close({ url, studioHref, children }: { url: (p: string) => string; studioHref: string; children?: React.ReactNode }) {
 	return (
 		<div id="cl" className="cl st-closebox lx-ui">
 			<p className="st-line cl-clock">
@@ -394,7 +394,7 @@ export function Close({ url, newDeckHref, children }: { url: (p: string) => stri
 				))}
 			</p>
 			<Button asChild size="lg" className="cl-cta">
-				<a href={newDeckHref}>
+				<a href={studioHref}>
 					Start a deck, free <ArrowRight aria-hidden="true" className="cl-arrow" />
 				</a>
 			</Button>
@@ -406,7 +406,7 @@ export function Close({ url, newDeckHref, children }: { url: (p: string) => stri
 // ── Footer doors ──────────────────────────────────────────────────────────────
 // What the main scroll no longer answers in passing: three FAQ answers, the developer door (the
 // command line, the comparison, and the agent entry the discovery gate requires on this page,
-// home-agent-entry.mjs), and the Laticent waitlist.
+// home-agent-entry.mjs), and the Lattice Studio Desktop waitlist.
 export function FooterDoors({ url }: { url: (p: string) => string }) {
 	return (
 		<div className="wrap st-footdoors lx-ui">
@@ -429,7 +429,7 @@ export function FooterDoors({ url }: { url: (p: string) => string }) {
 	);
 }
 
-// ── Waitlist form (Laticent desktop app) ─────────────────────────────────
+// ── Waitlist form (Lattice Studio Desktop) ───────────────────────────────
 // A plain HTML form that POSTs to Buttondown — no client JS. `target="_blank"`
 // opens Buttondown's confirmation page in a new tab, so the landing page stays
 // put. The hidden `embed=1` field is Buttondown's embeddable-form marker. The
@@ -444,8 +444,7 @@ export function WaitlistForm() {
 			className="st-form"
 		>
 			<p className="m-0 mb-2 text-[13.5px] text-foreground">
-				Get an email when <span className="font-semibold text-[var(--text-heading)]">Laticent</span>, the desktop app,
-				ships.
+				Get an email when <span className="font-semibold text-[var(--text-heading)]">Lattice Studio Desktop</span> ships.
 			</p>
 			<div className="flex gap-2">
 				<label htmlFor="bd-email" className="sr-only">

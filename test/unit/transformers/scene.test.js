@@ -240,13 +240,13 @@ describe('scene applyToDom (runtime path)', () => {
     assert.equal(portrait._attrs['data-img-composition'], 'split');
   });
 
-  test('mirror is a modifier, not a composition; legacy aliases resolve', () => {
+  test('mirror is a modifier, not a composition; a pre-1.0 mode is none either', () => {
     const mir = makeScene('<h2>T</h2>' + POSTER.wide + '<p>B</p>', 'scene mirror');
     scene.applyToDom(rootOf([mir]));
     assert.equal(mir._attrs['data-img-composition'], 'clean'); // resolved from aspect, mirror ignored as a composition
-    const legacy = makeScene('<h2>T</h2>' + POSTER.wide + '<p>B</p>', 'scene full');
-    scene.applyToDom(rootOf([legacy]));
-    assert.equal(legacy._attrs['data-img-composition'], 'full-bleed'); // full → full-bleed
+    const old = makeScene('<h2>T</h2>' + POSTER.wide + '<p>B</p>', 'scene full');
+    scene.applyToDom(rootOf([old]));
+    assert.equal(old._attrs['data-img-composition'], 'clean'); // `full` is pre-1.0: resolved from aspect; lint rewrites it
   });
 
   test('idempotent — an already-stamped section is skipped', () => {

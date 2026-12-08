@@ -187,8 +187,9 @@ the `typography:` set (§ Type sets below).
 - **Using `--fs-hero` for a row of metrics.** Hero is the ONE big
   number. Three or four comparable numbers (kpi.ops/compliance/
   trajectory, stats) use `--fs-h1`; a stack of supports beside a hero
-  (kpi.briefing) uses a layout-local 38 pt. Hero on every cell overflows
-  the grid.
+  (kpi.briefing) uses `--fs-h2`, so the hero stands 3x over them
+  (since 2026-12-06, #3876; it was a layout-local 34 pt). Hero on every
+  cell overflows the grid.
 - **Using an h-tag for the display tier.** `--fs-hero` is class-driven
   (`<div class="hero">…</div>`), never bound to `<h1>`. h1 is the
   *title* of the slide; hero is *the slide is this one number*.
@@ -202,10 +203,12 @@ the `typography:` set (§ Type sets below).
   system. A few layouts legitimately need a size *between* tokens and
   use an explicit cqi value with a comment explaining why — the
   half-canvas pull-quote (split-panel pullquote, 3.9583cqi = 38 pt, between h2
-  and h1), the split-panel decorative watermark (11.46cqi = 110 pt, above
-  hero), and the kpi.briefing supports (3.9583cqi = 38 pt, between h2 and
-  h1). These are documented exceptions, not the norm. Undocumented
-  sub-token rawness in tokens.css is a bug. Each of the three wraps its
+  and h1) and the split-panel decorative watermark (11.46cqi = 110 pt, above
+  hero). The kpi.briefing supports were a third until 2026-12-06 (#3876):
+  their raw cqi size never took the tall scale (§1.4), so on a phone story a
+  support number read smaller than its own label; they are `--fs-h2` now
+  (`--fs-h3` linearized). These are documented exceptions, not the norm.
+  Undocumented sub-token rawness in tokens.css is a bug. Each of the two wraps its
   literal in `calc(<n>cqi * var(--fs-scale))` so it tracks the global font
   scale (§7) — the *only* reason a raw cqi value should mention
   `--fs-scale`.
@@ -241,8 +244,8 @@ the 11-token system shipped with, producing today's 12-token contract:
    from the first rethink are kept; only the values moved.
 
 A handful of layouts use explicit cqi sizes *between* tokens (see §4):
-the half-canvas pull-quote and kpi.briefing supports at 38 pt (between
-h2 and h1), and the split-panel watermark at 110 pt (above hero). These
+the half-canvas pull-quote at 38 pt (between h2 and h1) and the
+split-panel watermark at 110 pt (above hero). These
 are documented in their component CSS.
 
 ## 6 — Cross-references

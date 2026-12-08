@@ -3,12 +3,10 @@
 The canonical, hand-written specs: LFM (Lattice-Flavored Markdown), the Diagnostic Protocol and
 the Lattice Timing Track (LTT):
 
-- `LFM-1.0.md` — the consolidated LFM 1.0 for the Lattice 1.0 release: a core and four profiles, the
-  `@meta` record and the four notes. It replaces the 2026-10-08 text and the 1.1 and 2.0 drafts, and
-  is a **draft** for the owner's sign-off. Its shared test cases are in `conformance/lfm/`.
+- `LFM-1.0.md` — LFM 1.0 for the Lattice 1.0 release: a core and four profiles, the `@meta` record
+  and the four notes. A **draft** for the owner's sign-off. Its shared test cases are in `conformance/lfm/`.
 - `diagnostics.md`
-- `LTT-1.0.md` — the Lattice Timing Track, ratified. It moved here from `engineering/ltt.md` on
-  2026-10-08; its conformance fixtures stay beside its reference implementation, in
+- `LTT-1.0.md` — the Lattice Timing Track, ratified. Its conformance fixtures stay beside its reference implementation, in
   `docs/src/lib/battuta/conformance/`.
 - `THEME-1.0.md` — the theme contract: what a theme file holds, the 118 tokens, the manifest and what a
   reader refuses. A **draft** for the owner's sign-off; its cases are in `conformance/theme/`.
@@ -21,8 +19,11 @@ the Lattice Timing Track (LTT):
 - `SEGNO-1.0.md` — Segno notation, the curly-brace syntax pills, sparks, icons and `@meta` records
   are written in: its grammar, its tree, its refusals and its versioning rule. A **draft** for the
   owner's sign-off; its cases are in `conformance/segno/`.
-- `LPM.md` — the Lattice Plugin Model, a **draft** (0.x) until Mermaid and the chart family run on
-  it. Not projected into the docs site while it is a draft.
+- `LPM-1.0.md` — the Lattice Plugin Model 1.0, ratified: the contract a plugin from outside the host is held to (its
+  package and manifest, loading, the sandbox, consent, and the zip and npm doors). Its cases are in `conformance/plugin/`.
+- `LPM.md` — the Lattice Plugin Model's working draft (0.x), which `LPM-1.0.md` replaces. The code still cites its sections
+  until they are repointed (`followups.d/3666-p2-retire-lpm-draft.md`); the host's own plugin API is in
+  `lib/plugins/README.md`.
 
 These are the source of truth. `npm run docs:spec` projects them into the
 docs site; `docs:spec:check` fails CI if the generated pages drift. Edit

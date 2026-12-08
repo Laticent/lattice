@@ -126,7 +126,7 @@ stay the same.
 
 | Option | What the HTML becomes |
 |---|---|
-| (none) | The rendered slide stack |
+| (none) | The rendered slide stack, with only the styles the deck uses: rules no slide matches are left out, after a check that every element looks the same, so the file is smaller and opens faster |
 | `--player` | A self-contained, offline player with Present, Read Slides and Read Article views, and the deck source inside for re-import. Same as `player: true` |
 | `--read` | The deck as a web article: headings, paragraphs, lists, and charts as figures. Same as `read: true` |
 | `--fluid` | A viewer where each slide fills the screen and reflows on a phone. Same as `fluid: true` |
@@ -264,6 +264,11 @@ Rewrites a deck's notes in the form Lattice reads, in place:
 Directives, a record's other fields and anything in code stay as written. Line
 endings and a byte-order mark stay as the file had them.
 
+To change only the old keyed comments and the `say:` map, and leave plain comments
+as they are, run the linter's fix instead: `lattice lint --fix --rule note-key-retired`,
+or the Studio lint card's **Fix all N in this deck**. It writes the same text, one
+comment at a time.
+
 | Option | What it does |
 |---|---|
 | `--check` | Write nothing; exit 1 when a file would change (for CI) |
@@ -380,6 +385,7 @@ serves the candidates. cmd.exe has no programmable completion.
 - `LATTICE_PALETTE`: the palette, below the command line and above the deck's `theme:`.
 - `LATTICE_OVERFLOW_MARKER`: the standing `--overflow-marker` level (`reader` or `author`; `off` is per render only).
 - `LATTICE_KEEP_HTML`: `1` keeps the `<output>.html` sidecar beside a non-HTML export, same as `--keep-html`.
+- `LATTICE_CSS_TRIM`: `off` keeps the whole stylesheet in a plain `.html` export, for tools that read or swap the full sheet.
 - `LATTICE_HOME`: the folder that holds the package store, `<dir>/packages`.
 - `CHROME_PATH`: the Chrome or Chromium binary to render with. `PUPPETEER_EXECUTABLE_PATH` wins when both are set.
 - `LATTICE_RENDER_WATCHDOG_MS`: how long one render step may take before it is stopped. Default `90000`.

@@ -117,7 +117,7 @@ export function photoMatches(ref: string | null, url: string): boolean {
 }
 
 /** The slide's classes that decide what its card looks like; the preview must already carry them. */
-export const CARD_CLASS = /^(full-bleed|statement|clean|split|gallery|full|contain|museum|mirror|image-card-.+)$/;
+export const CARD_CLASS = /^(full-bleed|statement|clean|split|gallery|mirror|image-card-.+)$/;
 
 /**
  * The mean color of the photo behind the full-bleed card on slide `slideNumber` (1-based), or null

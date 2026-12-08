@@ -292,7 +292,7 @@ export function FinishStudio({
 		// real identity, and `custom` is not a reserved name, so it collides with any finish
 		// actually named "Custom". Measured on the built site before this guard.
 		if (!nameOk) {
-			notify(nameReason || 'Name the finish before exporting — the file is named after it.');
+			notify(nameReason || 'Name the finish before you export it.');
 			return;
 		}
 		const cls = `finish finish-${slug}`;
@@ -328,7 +328,7 @@ export function FinishStudio({
 			// lets this finish be saved again under the same name without letting a new
 			// name rename it. See `findNameClash`.
 			own(f.id);
-			notify(`Saved "${f.label}" to your library — pick it from the Finish menu in the Inspector.`);
+			notify(`Saved "${f.label}" to your library.`);
 			onSaved?.();
 		} catch (e) {
 			// The store REFUSES a save that would put two live records under one name, and
@@ -337,7 +337,7 @@ export function FinishStudio({
 			// failure would send them to check private mode for a name clash. Anything
 			// without a message is a genuine storage failure and keeps the old wording.
 			const why = (e as Error)?.message;
-			notify(why?.startsWith(REFUSAL_PREFIX) ? why : 'Could not save — your browser may block storage (private mode?).');
+			notify(why?.startsWith(REFUSAL_PREFIX) ? why : "Couldn't save: this browser may block storage.", { tone: 'error' });
 		} finally {
 			setSaving(false);
 		}
@@ -354,16 +354,16 @@ export function FinishStudio({
 				setRecipe(coerceRecipe(out.recipe));
 				if (out.name && !name.trim()) setName(safeFinishSlug(out.name));
 				setPrompt('');
-				notify('Generated a finish recipe — tune any layer, then Save or Export.');
+				notify('Generated a finish recipe.');
 			} else if (out.status === 'offline') {
-				notify('No model connected — open Workspace to connect OpenRouter or load an on-device model.');
+				notify('Connect a model in Workspace to use this.');
 			} else if (out.status === 'blocked') {
 				notify(out.note);
 			} else {
 				notify(out.note || 'No finish proposed.');
 			}
 		} catch {
-			notify('Finish generation failed — please try again.');
+			notify('Finish generation failed — please try again.', { tone: 'error' });
 		} finally {
 			setGen('idle');
 		}
@@ -430,7 +430,7 @@ export function FinishStudio({
 								<button type="button" aria-label="Connect a model" className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-[var(--accent)] px-2.5 py-1 text-[12px] font-semibold text-[var(--on-accent,#fff)]"><Cloud className="size-3.5" />Connect</button>
 							</DropdownMenuTrigger>
 							<DropdownMenuContent align="end" className="w-60">
-								<DropdownMenuItem onSelect={() => { connectOpenRouter().catch(() => notify('Could not start the OpenRouter connect flow — try Workspace.')); }}><Cloud className="size-4" /><div><div className="font-semibold text-[var(--text-heading)]">Connect cloud</div><div className="text-[11px] text-muted-foreground">OpenRouter — best quality</div></div></DropdownMenuItem>
+								<DropdownMenuItem onSelect={() => { connectOpenRouter().catch(() => notify('Could not start the OpenRouter connect flow — try Workspace.', { tone: 'error' })); }}><Cloud className="size-4" /><div><div className="font-semibold text-[var(--text-heading)]">Connect cloud</div><div className="text-[11px] text-muted-foreground">OpenRouter — best quality</div></div></DropdownMenuItem>
 								<DropdownMenuItem onSelect={() => onOpenWorkspace?.()}><Sparkles className="size-4" /><div><div className="font-semibold text-[var(--text-heading)]">Use on-device</div><div className="text-[11px] text-muted-foreground">Runs locally, free — via Workspace</div></div></DropdownMenuItem>
 								<DropdownMenuSeparator />
 								<DropdownMenuItem onSelect={() => onOpenWorkspace?.()}>Open Workspace…</DropdownMenuItem>
@@ -515,7 +515,7 @@ export function FinishStudio({
 							</CollapsibleTrigger>
 							<button
 								type="button"
-								onClick={() => { navigator.clipboard?.writeText(exportedCss).then(() => notify('Copied the finish CSS.'), () => notify('Could not copy — use Export instead.')); }}
+								onClick={() => { navigator.clipboard?.writeText(exportedCss).then(() => notify('Copied the finish CSS.'), () => notify('Could not copy — use Export instead.', { tone: 'error' })); }}
 								aria-label="Copy the generated CSS"
 								className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-[11.5px] font-semibold text-muted-foreground"
 							>

@@ -19,7 +19,7 @@ const isSpace = (c) => c === ' ' || c === '\t' || c === '\n' || c === '\r';
  * boundary. Forms: [<] shaft [label shaft] [> | shaft], shaft `-` (normal) or `=` (heavy).
  * Mermaid's doubled shaft (`-->`, `==>`, `<--`, `<-->`, `---`) reads as the house form.
  *
- * Returns { end, heavy, label, dir, mermaid } with dir 'out' | 'in' | 'both' | 'none'.
+ * Returns { end, heavy, label, dir, foreignArrow } with dir 'out' | 'in' | 'both' | 'none'.
  */
 function readArrow(s, p) {
   let i = p;
@@ -29,23 +29,23 @@ function readArrow(s, p) {
   if (c !== '-' && c !== '=') return null;
   i++;
   const boundary = (k) => k >= s.length || isSpace(s[k]);
-  let mermaid = false;
+  let foreignArrow = false;
   // Mermaid doubled / tripled shaft: `-->`, `---`, `<-->`, `==>`.
   if (s[i] === c) {
     let k = i;
     while (s[k] === c && k - i < 2) k++;
-    if (s[k] === '>' && boundary(k + 1)) return { end: k + 1, heavy: c === '=', label: '', dir: left ? 'both' : 'out', mermaid: true };
+    if (s[k] === '>' && boundary(k + 1)) return { end: k + 1, heavy: c === '=', label: '', dir: left ? 'both' : 'out', foreignArrow: true };
     if (boundary(k)) {
       // `--` / `==` is the house none-arrow; `---` is Mermaid's.
-      mermaid = k - i >= 2;
-      if (left) return { end: k, heavy: c === '=', label: '', dir: 'in', mermaid: true };
-      return { end: k, heavy: c === '=', label: '', dir: 'none', mermaid };
+      foreignArrow = k - i >= 2;
+      if (left) return { end: k, heavy: c === '=', label: '', dir: 'in', foreignArrow: true };
+      return { end: k, heavy: c === '=', label: '', dir: 'none', foreignArrow };
     }
     return null;
   }
   // Unlabeled: `->` `=>` `<-` `<=` `<->` `<=>`.
-  if (s[i] === '>') return boundary(i + 1) ? { end: i + 1, heavy: c === '=', label: '', dir: left ? 'both' : 'out', mermaid: false } : null;
-  if (boundary(i)) return left ? { end: i, heavy: c === '=', label: '', dir: 'in', mermaid: false } : null;
+  if (s[i] === '>') return boundary(i + 1) ? { end: i + 1, heavy: c === '=', label: '', dir: left ? 'both' : 'out', foreignArrow: false } : null;
+  if (boundary(i)) return left ? { end: i, heavy: c === '=', label: '', dir: 'in', foreignArrow: false } : null;
   // Labeled: the label runs to the next closing shaft that ends the word (`-label->`,
   // `-label-`). It may hold spaces; it may not hold `<`, `>` or a newline, and it is capped.
   if (isSpace(s[i])) return null;
@@ -55,8 +55,8 @@ function readArrow(s, p) {
     if (ch !== c) continue;
     if (isSpace(s[j - 1])) continue; // the label ends on a non-space
     const label = s.slice(i, j);
-    if (s[j + 1] === '>' && boundary(j + 2)) return { end: j + 2, heavy: c === '=', label, dir: left ? 'both' : 'out', mermaid: false };
-    if (boundary(j + 1)) return { end: j + 1, heavy: c === '=', label, dir: left ? 'in' : 'none', mermaid: false };
+    if (s[j + 1] === '>' && boundary(j + 2)) return { end: j + 2, heavy: c === '=', label, dir: left ? 'both' : 'out', foreignArrow: false };
+    if (boundary(j + 1)) return { end: j + 1, heavy: c === '=', label, dir: left ? 'in' : 'none', foreignArrow: false };
   }
   return null;
 }

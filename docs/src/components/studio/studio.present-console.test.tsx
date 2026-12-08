@@ -1,7 +1,7 @@
 import { act as act2, render, screen, within } from '@testing-library/react';
-import { toast } from 'sonner';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadAuthoring } from '@/playground/authoring-door.js';
+import { noticeTexts } from '@/test/notices';
 import { PresentOverlay } from './PresentOverlay';
 import { buildStageDocument } from './studio-stage';
 
@@ -335,8 +335,8 @@ describe('Present — with no Stage, Present is exactly Present', () => {
 		expect(state.closed).toBe(false);
 		expect(screen.getByRole('button', { name: 'Stage' })).toHaveAttribute('aria-pressed', 'true');
 		expect(screen.getByRole('group', { name: /Deck progress/ })).toBeInTheDocument();
-		// The notice goes through the app's notify kernel to sonner; its history is what a presenter is shown.
-		expect(toast.getHistory().map((n) => ('title' in n ? n.title : ''))).toContain('The Stage has not started this deck, so its captions and progress rail are back here. Press S twice to try again.');
+		// The notice goes through the app's notify kernel, whose log is what a presenter is shown.
+		expect(noticeTexts()).toContain('The Stage has not started this deck, so its captions and progress rail are back here. Press S twice to try again.');
 
 		// The deck says `ready` after all: the rail moves to the Stage, and the console lets go of it again.
 		stageDoc.body.innerHTML = '<div id="latt-chrome"><div id="latt-cc"></div><div id="latt-rail"></div></div><div id="latt-stage"></div>';

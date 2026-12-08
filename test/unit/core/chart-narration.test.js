@@ -12,8 +12,10 @@ const {
   narrateStateChart,
   narrateStateChartInference,
   __stripMdLinksForTest,
-  __stripMermaidDirectivesForTest,
+  __narratorsForTest,
 } = require('../../../lib/core/chart-narration.js');
+// The Mermaid plugin's narrator (lib/plugins/mermaid/mermaid.narrate.js), as the host builds it.
+const MERMAID_NARRATOR = __narratorsForTest().find((n) => n.plugin === 'mermaid');
 const { assertLinearRegexes } = require('../../helpers/regex-trace');
 const { mulberry32 } = require('../../helpers/regex-differential');
 
@@ -949,7 +951,7 @@ test('the narration\'s link and directive readers answer as the regexes they rep
     const len = Math.floor(rand() * 13);
     for (let j = 0; j < len; j++) s += PIECES[Math.floor(rand() * PIECES.length)];
     assert.equal(__stripMdLinksForTest(s), s.replace(OLD_LINK, '$1'), `links ${JSON.stringify(s)}`);
-    assert.equal(__stripMermaidDirectivesForTest(s), s.replace(OLD_DIRECTIVE, ''), `directives ${JSON.stringify(s)}`);
+    assert.equal(MERMAID_NARRATOR.stripDirectives(s), s.replace(OLD_DIRECTIVE, ''), `directives ${JSON.stringify(s)}`);
   }
   // Mutation arm: the guard above fails a narration that still runs either old pattern.
   assert.throws(() => assertLinearRegexes(() => 'x'.replace(OLD_LINK, '$1')), /polynomial|unknown|does not hold/);

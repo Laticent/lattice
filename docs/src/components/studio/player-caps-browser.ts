@@ -11,7 +11,7 @@ export type PlayerCaps = {
 	sanitize: (html: string) => string;
 	sha256: (s: string) => Promise<string>;
 	inlineAssets: (html: string) => { html: string; count: number; missing: string[] };
-	katexCss?: () => string | null;
+	pluginSheetCss?: () => string | null;
 	subsetFonts?: (html: string, fonts?: { text: string; emoji: string }) => Promise<{ html: string; applied: boolean; saved: number }>;
 	encodeImage?: (bytes: Uint8Array, mime: string, plan: { width: number; height: number; quality: number; checkAlpha: boolean }) => Promise<Uint8Array | null>;
 };
@@ -40,7 +40,7 @@ export async function sha256Base64(s: string): Promise<string> {
 export function browserPlayerCaps(p: {
 	sanitize: (html: string) => string;
 	media?: { count: number; missing: string[] };
-	katexCss?: () => string | null;
+	pluginSheetCss?: () => string | null;
 	subsetFonts?: PlayerCaps['subsetFonts'];
 }): PlayerCaps {
 	const media = p.media ?? { count: 0, missing: [] };
@@ -49,7 +49,7 @@ export function browserPlayerCaps(p: {
 		sanitize: p.sanitize,
 		sha256: sha256Base64,
 		inlineAssets: (html: string) => ({ html, count: media.count, missing: media.missing }),
-		katexCss: p.katexCss ?? (() => null),
+		pluginSheetCss: p.pluginSheetCss ?? (() => null),
 		// The shared image policy's encoder: this tab's canvas, the same function the CLI runs in its Chrome.
 		encodeImage: encodeJpegInPage,
 		...(p.subsetFonts ? { subsetFonts: p.subsetFonts } : {}),

@@ -1310,7 +1310,8 @@ function renderGrammarJson(manifests) {
     // The registry's version (EXTENDING §3); test/unit/tools/registry-names.test.js holds 1.0's names.
     version: '1.0',
     specHref: 'https://github.com/Laticent/lattice/blob/main/spec/LFM-1.0.md',
-    classDirective: '<!-- @meta{<name>, class="<modifier …>"} -->',
+    // The slide record (LFM §2.3): how a slide names its component and modifiers.
+    slideRecord: '<!-- @meta{<name>, class="<modifier …>"} -->',
     stateMarkers: STATE_MARKERS,
     stateMarkersNote: STATE_MARKERS_NOTE,
     stateMarkerComponents: [...STATE_MARKER_COMPONENTS].sort(),

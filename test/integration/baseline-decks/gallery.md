@@ -217,7 +217,7 @@ The shift from equal weights to calibrated weights takes two retrospective cycle
 
 ---
 
-<!-- @meta{layout=list, footer=Numbered list · list} -->
+<!-- @meta{layout=list, footer=Written with 1. · list · the same pills as -} -->
 
 
 ## Four things that must be true before you begin.
@@ -339,7 +339,7 @@ _Source: pilot retrospective — six months, four teams, one deck, this one._
 
 ---
 
-<!-- @meta{layout=list, class=takeaway, footer=Numbered criteria · list takeaway over 1.} -->
+<!-- @meta{layout=list, class=takeaway, footer=Criteria · list takeaway · lead over gloss} -->
 
 
 ## Four requirements every decision system must meet.
@@ -1063,7 +1063,7 @@ The architecture change is the calibration loop — logged, weighted, time-bound
 
 ---
 
-<!-- @meta{layout=list, class=takeaway, footer="List variant — list takeaway · list takeaway over 1."} -->
+<!-- @meta{layout=list, class=takeaway, footer="List variant — list takeaway"} -->
 
 
 `Section 03 · Recap`

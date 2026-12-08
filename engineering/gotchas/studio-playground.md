@@ -1906,8 +1906,8 @@ never turn "passed in headless" into "works on iOS."
 ## A Compose e2e spec types on the wrong line, misses a pill, or reads an element that is not drawn yet, only under load
 
 - **Symptom** — a Compose spec passes alone and fails about one run in four to ten under the full suite: typed text lands on the line the caret left (`Line four` before `Line three`), a counted ArrowRight walk ends on text instead of a pill (`.ProseMirror-selectednode` count 0), or `getComputedStyle` gets `null` right after the deck opens. Seen on `compose-soft-break.spec.ts`, `compose-pill-editor.spec.ts` and `compose-spark-editor.spec.ts`, on `main` and PR branches alike; and on `filo-live.spec.ts`, where the host's click, End and Shift+Home before typing "Gone" lost the selection and the word went in at the end of the paragraph instead of replacing it (nightly run 43712760849: ProseMirror's 20 ms focus timer ran 52 ms after the click, behind Compose's repaint of the slide pill).
-- **Cause** — the spec acted before the state it needed existed (F3 in `engineering/decisions/2026-11-06-flaky-tests.md`). ProseMirror learns where a click, a DOM `setBaseAndExtent` or a native arrow put the caret only from `selectionchange`, a queued task, so a key sent before it lands at the old caret. And for 20 ms after the editor GAINS focus, ProseMirror's `focus` handler may write its own selection back to the DOM: a native caret key pressed in that window, before its `selectionchange` is read, is undone (the first ArrowRight after a click and Home was lost in 6 of 24 runs without a wait, 0 of 24 with one; no person types that fast after a click). And the pills, sparks and preview are drawn on their own schedules after the deck opens.
-- **Fix** — wait for the signal, then act: `caretSettled(page)` after any click or `setBaseAndExtent` that a key press follows, and `pressSettled` for native caret keys (`docs/e2e/studio-fixture.ts`; it compares the caret's NODES, because two lines of equal length at the same offset read alike to any description of them); `editorFocusSettled` after the click that focuses the editor and before native caret keys (a 20 ms timer started after the focus runs after ProseMirror's: same-delay timers run in start order); check the caret after each press (`walkOntoFirstPill` in `compose-pill-editor.spec.ts`); poll until the element exists before reading it; and read a menu's state from its trigger's `aria-expanded` (`openStripMenu`), never from its visibility, which an exit animation or a lazy chunk misreports. A Radix menu that fades out stays mounted, and its press-outside watcher can close the next menu a press opens: give such a menu `data-[state=closed]:animate-none!` (the strip menu and the Insert menu do). Never a retry or a sleep (HARD RULE #32).
+- **Cause** — the spec acted before the state it needed existed (F3 in `engineering/decisions/2026-11-06-flaky-tests.md`). ProseMirror learns where a click, a DOM `setBaseAndExtent` or a native arrow put the caret only from `selectionchange`, a queued task, so a key sent before it lands at the old caret. And for 20 ms after the editor GAINS focus, ProseMirror's `focus` handler may write its own selection back to the DOM: a native caret key pressed in that window, before its `selectionchange` is read, is undone (the first ArrowRight after a click and Home was lost in 6 of 24 runs without a wait, 0 of 24 with one; no person types that fast after a click). And for 200 ms after focus, `DOMObserver.flush` treats a caret at the document's start as the browser resetting the selection and restores the old one; since prosemirror-view 1.44.0 a recent click no longer exempts it, so Home on the first line was undone in every desktop run of `one-side-pane.spec.ts` (PR #3945). And the pills, sparks and preview are drawn on their own schedules after the deck opens.
+- **Fix** — wait for the signal, then act: `caretSettled(page)` after any click or `setBaseAndExtent` that a key press follows, and `pressSettled` for native caret keys (`docs/e2e/studio-fixture.ts`; it compares the caret's NODES, because two lines of equal length at the same offset read alike to any description of them); `editorFocusSettled` after the click that focuses the editor and before native caret keys (it resolves once `Date.now()` is more than 200 ms past a start that follows the focus: that is false-by-construction for prosemirror-view 1.44.0's `DOMObserver.flush` check `lastFocus > Date.now() - 200`, which since 1.44.0 also reverts a Home that lands at the document's start after a click, PR #3945; its timer also runs after the 20 ms focus timer; ProseMirror exposes no signal for either, so re-check the helper on a prosemirror-view bump); check the caret after each press (`walkOntoFirstPill` in `compose-pill-editor.spec.ts`); poll until the element exists before reading it; and read a menu's state from its trigger's `aria-expanded` (`openStripMenu`), never from its visibility, which an exit animation or a lazy chunk misreports. A Radix menu that fades out stays mounted, and its press-outside watcher can close the next menu a press opens: give such a menu `data-[state=closed]:animate-none!` (the strip menu and the Insert menu do). Never a retry or a sleep (HARD RULE #32).
 - **Triggered by** — any e2e spec that types or presses keys in Compose, or reads a drawn inline object.
 - **Removable when** — never: it is how a test talks to an editor that hears the caret asynchronously.
 - **Commits** — PR #3150, `claude/compose-e2e-flakes` (seven tests in four spec files; measured before and after in the PR).
@@ -1943,6 +1943,23 @@ never turn "passed in headless" into "works on iOS."
   later opens Present is already mounted and nothing did.
 - **Mitigation** — `PresentOverlay.tsx` attaches the listener in `useLayoutEffect`, inside the commit that shows the
   dialog. A surface whose keys must work the instant it appears binds them in a layout effect.
+
+## A guest's IME composition in a live session drops the host's edit, or its own composed text, under load
+
+- **Symptom** — `filo-live.spec.ts` "a guest composing with an IME in Compose keeps the host's edit that arrived
+  meanwhile" fails at `bothHold`: either the host's ` HOSTMID` is gone from both decks and the guest's mid-composition
+  text (`にほ`) went out instead, or `HOSTMID` stays and the guest's composed `にほん` is gone. 15 of 32 runs at 4 workers
+  with 4 CPU burners; rare without load.
+- **Cause** — Compose applied an outside source change (a co-editor's edit, through the session) in a passive effect,
+  and decided there whether to hold it for an open composition. A passive effect runs after the commit that brought
+  the new `source`, and under load the IME's composition events landed in between: the editor emitted its text with no
+  hold in place, so the session rebased it over the co-editor's change and deleted it; or the late effect, finding the
+  composition just ended, rebuilt the editor from the co-editor's text and dropped the composed one.
+- **Fix** — the source sync is a layout effect (`ComposeView.tsx`): it runs inside the commit, before the browser can
+  dispatch an input event to the editor. 0 of 32 under the same load.
+- **Triggered by** — any effect that reconciles outside state into an editor that can also be changed by input events:
+  a passive effect leaves a window in which input sees the old state.
+- **Removable when** — never.
 
 ## Escape does nothing while Present is open, under load, and the next click times out on Present's toolbar
 
@@ -2299,3 +2316,18 @@ never turn "passed in headless" into "works on iOS."
   screenshots closed #3484), and keep the in-browser half (`:has(input:focus)`, `--kb`, `--vvh`) under Playwright with
   the keyboard height set by hand, as `docs/e2e/slide-picker-fit.spec.ts` does. Do not spend another harness round
   trying: the probe is in #3484's history (`ef8c977` to `a3df11e`) if a future runner can raise the keyboard.
+
+## A click on a row near the end of a long Studio select chooses nothing, on Gecko
+
+- **Symptom** — `stroke-options.spec.ts:14` [gecko] timed out on `stamp-shape: stroke`. At the failure the stamp-shape
+  list was still open with "Stroke" in it, and nothing was chosen (2 of 15 on #3562's branch, 2026-12-05).
+- **Cause** — flaky shape F10: a list that moves after the input that caused it. Radix lays an item-aligned Select out
+  from its bottom edge and turns a scroll into growth. Its scroll arrows were in the flow, so the frame after a scroll
+  that ended the overflow, the down arrow unmounted and every row dropped 24px. Playwright scrolls the row to the
+  middle, aims, then presses; when the drop lands between the press and the release, they hit different rows and Radix
+  selects neither. It moved on Chromium and WebKit too; only Gecko's timing put the click in the gap.
+- **Fix** — the arrows sit over the list (`absolute`, `docs/src/components/ui/select.tsx`), so their mounting moves no
+  row. `select-in-screen.spec.ts` "a list's rows hold still" reads a row's top on each of 30 frames after a centered
+  scroll; it was 797 then 821 at 1440 wide before the fix.
+- **Triggered by** — anything in a positioned popup that mounts or unmounts in the flow after a scroll.
+- **Removable when** — never.

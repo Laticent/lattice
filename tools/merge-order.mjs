@@ -74,7 +74,10 @@ function main() {
   }
   const ref = (head) => `origin/${head}`;
   try {
-    if (fetch) execFileSync('git', ['fetch', '-q', 'origin', 'main', ...prs.map((p) => p.head)], { stdio: 'inherit' });
+    // Each ref names its destination: a clone whose refspec covers only its own branch would update
+    // FETCH_HEAD alone, leaving origin/main old and origin/<head> missing (#3957).
+    const into = (b) => `+refs/heads/${b}:refs/remotes/origin/${b}`;
+    if (fetch) execFileSync('git', ['fetch', '-q', 'origin', into('main'), ...prs.map((p) => into(p.head))], { stdio: 'inherit' });
     // One PR git cannot measure (no merge base in a shallow clone, a deleted branch)
     // is set apart with its reason; the rest are still ordered.
     const unmeasured = [];

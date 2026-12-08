@@ -2,12 +2,12 @@
 	"bar.light": {
 		"src": "lib/plugins/chart-family/kinds/bar/bar.gallery.light.pdf",
 		"page": 2,
-		"srcSha256": "e274863b3588544b019ad279473c2c131b1f9b8d187289a351ca3f07898b3b45"
+		"srcSha256": "e898911a3b2302f36ca36ce7653d91e2f92c0a302916c71d68a5baba3dd28acf"
 	},
 	"bar.dark": {
 		"src": "lib/plugins/chart-family/kinds/bar/bar.gallery.dark.pdf",
 		"page": 2,
-		"srcSha256": "6bf8e0d6f5b377a9d5f9d1f75988f69c0fdf34bc18fe13e5bff20d7bb4c55891"
+		"srcSha256": "eed7f26988233bc3164d81a732043288f4264dfb32b481c43f0b9f50836de4c5"
 	},
 	"big-number.light": {
 		"src": "lib/components/statement/big-number/big-number.gallery.light.pdf",
@@ -52,12 +52,12 @@
 	"diagram.light": {
 		"src": "lib/components/diagram/diagram/diagram.gallery.light.pdf",
 		"page": 4,
-		"srcSha256": "7f5b4e9c8269a401da2a96e86b671e327cc0f52fcdce8517d1c115e9e64a3101"
+		"srcSha256": "f62b5352a73f2ffff6477f5ff572a2454fb73e7cf5b82efad8221b3bb06554ef"
 	},
 	"diagram.dark": {
 		"src": "lib/components/diagram/diagram/diagram.gallery.dark.pdf",
 		"page": 4,
-		"srcSha256": "8673156790801dde558b84a34c932134a55c0f33983338de1d215231b2a6b30d"
+		"srcSha256": "6c31f3e1fec8d01f1728ccf7a52de19b391126907ec18d86b8328680addeee38"
 	},
 	"divider.light": {
 		"src": "lib/components/anchor/divider/divider.gallery.light.pdf",
@@ -92,22 +92,22 @@
 	"inventory.light": {
 		"src": "lib/components/inventory/inventory/inventory.gallery.light.pdf",
 		"page": 2,
-		"srcSha256": "ce8273668ee59a303613fecc59eaad1fd6afd3e432eda713a110262ccf0b8a19"
+		"srcSha256": "6e93d8bfc5e3fe7848591651b90450bb6b2b99ca4e4cc0dbb73278319f0b1f7f"
 	},
 	"inventory.dark": {
 		"src": "lib/components/inventory/inventory/inventory.gallery.dark.pdf",
 		"page": 2,
-		"srcSha256": "a6929325029ad19fc29c161eb98b337e9cc96082653f2eab8b0f8f592d1cefb5"
+		"srcSha256": "71e9ab695c5b970d58dbb636c2b953791d647e7925ffe6241ff0ccbbbd3ff8be"
 	},
 	"kpi.light": {
 		"src": "lib/components/evidence/kpi/kpi.gallery.light.pdf",
 		"page": 2,
-		"srcSha256": "0408b7ff0fdd1121eaa399bb07432009b7c8ba0397fc5a81c0f230b03dadfd7a"
+		"srcSha256": "40182ed258b0b4154e41e35e58a9f123c996fe5dc869659aba475a3edf31e00a"
 	},
 	"kpi.dark": {
 		"src": "lib/components/evidence/kpi/kpi.gallery.dark.pdf",
 		"page": 2,
-		"srcSha256": "ee2dad9f01f51e97459bac1e52188e3130ea8db8a7ed3b4eb13b5c4832c3dd93"
+		"srcSha256": "974347acf88518776241df79260ff4ffb31654fa7a83f31f3d3823ae8d3ef217"
 	},
 	"pricing.light": {
 		"src": "lib/components/comparison/pricing/pricing.gallery.light.pdf",
@@ -142,12 +142,12 @@
 	"roadmap.light": {
 		"src": "lib/plugins/chart-family/kinds/roadmap/roadmap.gallery.light.pdf",
 		"page": 2,
-		"srcSha256": "c3275fe6f3fefcd49bd89e5b5b7477857d18222031c9dcfa660ca3e2931879ca"
+		"srcSha256": "3d3e2118618e0f07da85797d831f2af0b422452a1252003ed5e82e80ff7cd3ca"
 	},
 	"roadmap.dark": {
 		"src": "lib/plugins/chart-family/kinds/roadmap/roadmap.gallery.dark.pdf",
 		"page": 2,
-		"srcSha256": "f851708d7a245a6e7c530d75462e4553e9e6d709135aa239a005f90053964f6b"
+		"srcSha256": "3cd412eee6471df5bff6e685233421e33d120792d641e729513ada3c174696f5"
 	},
 	"topic.light": {
 		"src": "lib/components/anchor/topic/topic.gallery.light.pdf",

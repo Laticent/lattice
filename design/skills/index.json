@@ -11,6 +11,15 @@
       "tokens": 3635
     },
     {
+      "name": "before-after",
+      "file": "design/skills/before-after.md",
+      "title": "Show exactly what a change moved",
+      "description": "Use when proving what a change did to a deck: render the old and new versions, diff them page by page, and look at only the slides that moved, old above new.",
+      "kind": "operate",
+      "studio": false,
+      "tokens": 1337
+    },
+    {
       "name": "chart-component",
       "file": "design/skills/chart-component.md",
       "title": "Create a chart component",
@@ -83,6 +92,15 @@
       "tokens": 3382
     },
     {
+      "name": "fact-check",
+      "file": "design/skills/fact-check.md",
+      "title": "Fact-check every claim on a deck",
+      "description": "Use when a deck's numbers, names, dates and claims must hold up in the room: list every checkable claim, check each against its source, and mark it confirmed, wrong or unverifiable.",
+      "kind": "operate",
+      "studio": true,
+      "tokens": 1370
+    },
+    {
       "name": "finish",
       "file": "design/skills/finish.md",
       "title": "Create a finish",
@@ -128,13 +146,31 @@
       "tokens": 2833
     },
     {
+      "name": "red-team-deck",
+      "file": "design/skills/red-team-deck.md",
+      "title": "Red-team a deck's argument before the room does",
+      "description": "Use when a deck is about to meet its audience: attack its argument as the toughest person in the room would, then invert it (how does this deck fail?), and strengthen the slides that do not hold.",
+      "kind": "operate",
+      "studio": true,
+      "tokens": 1516
+    },
+    {
       "name": "restyle-deck",
       "file": "design/skills/restyle-deck.md",
       "title": "Restyle a deck",
       "description": "Use when changing how a deck looks without changing what it says: theme, color mode, preset, finish, mode, registers, per-slide modifiers, or a better-fitting layout.",
       "kind": "operate",
       "studio": true,
-      "tokens": 3278
+      "tokens": 3271
+    },
+    {
+      "name": "review-slides",
+      "file": "design/skills/review-slides.md",
+      "title": "Look at every slide before you say it is done",
+      "description": "Use when checking how a deck actually looks: render every slide to an image, open each one, score it against the boardroom bar in light and dark, fix what falls short and look again.",
+      "kind": "operate",
+      "studio": true,
+      "tokens": 1434
     },
     {
       "name": "speaker-notes",
@@ -143,7 +179,7 @@
       "description": "Use when writing a slide's notes (@note, @say, @alt, @handout) or review comments, or when reviewing a deck against the notes rubric.",
       "kind": "make",
       "studio": true,
-      "tokens": 4696
+      "tokens": 4739
     },
     {
       "name": "studio",

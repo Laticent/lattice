@@ -6,7 +6,7 @@
 // (engineering/decisions/2026-11-13-studio-autocomplete-audit.md, slice 1.)
 //
 //   • directive names    — `<!-- _hea…` → `_header`, `_focus`, …, the pane keys (`panes:`) and the four notes (`@say{`)
-//   • directive values   — `<!-- _paginate: ` → its register's words (the deck's register lists, passed in)
+//   • directive values   — `<!-- _logo: ` → its register's words (the deck's register lists, passed in)
 //   • fence language     — after ``` : the plugin fences (from the registry, loaded on first use), then code languages
 //   • `_focusStyle:`     — its enum values
 //   • `_focus:` axis     — narrowed by the slide's layout (`focusAxes`)
@@ -27,7 +27,8 @@
 
 import { insertCompletionText, pickedCompletion, startCompletion } from '@codemirror/autocomplete';
 import { KNOWN_KEYS } from '../../../lib/core/meta-keys.mjs';
-import { FOCUS_AXIS_VALUES, FOCUS_STYLE_VALUES, loadFenceLanguages, MERMAID_KEYWORDS, NOTE_KEYS } from './grammar-vocab.js';
+import { EDITOR_GRAMMARS } from '../../../lib/plugins/editor-grammars.generated.mjs';
+import { FOCUS_AXIS_VALUES, FOCUS_STYLE_VALUES, loadFenceLanguages, NOTE_KEYS } from './grammar-vocab.js';
 import {
 	backdropAxisPosition,
 	blankBodyPartial,
@@ -75,26 +76,25 @@ export const DIRECTIVE_OPTIONS = [
 ];
 const FOCUS_STYLE_OPTIONS = FOCUS_STYLE_VALUES.map((v) => ({ label: v, type: 'constant', detail: 'focus style' }));
 
-// Mermaid keyword options (declaration openers + flow/block keywords), the
-// in-fence completion vocabulary. CodeMirror prefix-filters against the typed
-// word, so a node id that matches no keyword shows nothing — low noise.
-const MERMAID_OPTIONS = [...MERMAID_KEYWORDS.declare, ...MERMAID_KEYWORDS.flow].map((k) => ({
-	label: k,
-	type: 'keyword',
-	detail: 'mermaid',
-}));
+// Keyword options inside a plugin's fence: each plugin's editor grammar (its `editor.mjs`, spec/LPM.md §4.11) brings
+// its declaration openers and flow/block keywords. CodeMirror prefix-filters against the typed word, so a node id that
+// matches no keyword shows nothing — low noise.
+const FENCE_KEYWORDS = new Map(
+	EDITOR_GRAMMARS.map((g) => [g.fence, [...g.keywords.declare, ...g.keywords.flow].map((k) => ({ label: k, type: 'keyword', detail: g.fence }))]),
+);
 
-// Completes Mermaid keywords inside a ```mermaid fence — the diagram component's
-// authoring surface. Walks up to confirm the enclosing fence is mermaid.
-function mermaidSource(context) {
+// Completes a plugin's keywords inside its fence — the authoring surface of the component it draws. Walks up to the
+// enclosing fence and reads its language.
+function fenceKeywordSource(context) {
 	const doc = context.state.doc;
 	const line = doc.lineAt(context.pos);
-	if (inFencedLang((n) => doc.line(n).text, line.number, ['mermaid']) !== 'mermaid') return null;
+	const options = FENCE_KEYWORDS.get(inFencedLang((n) => doc.line(n).text, line.number, [...FENCE_KEYWORDS.keys()]));
+	if (!options) return null;
 	const before = context.state.sliceDoc(line.from, context.pos);
 	const spot = identifierBefore(before);
 	if (!spot) return null;
 	if (!spot.typed && !context.explicit) return null;
-	return { from: line.from + spot.from, options: MERMAID_OPTIONS, validFor: /^[\w-]*$/ };
+	return { from: line.from + spot.from, options, validFor: /^[\w-]*$/ };
 }
 
 // A line-local source: `detect(before)` returns `{ from, typed } | null`,
@@ -203,7 +203,7 @@ function focusAxisSource(catalog) {
 	};
 }
 
-// The value of a slide directive that is also a front-matter register (`<!-- _paginate: fa|`), from the same value
+// The value of a slide directive that is also a front-matter register (`<!-- _logo: br|`), from the same value
 // lists the front-matter completion reads (lib/front-matter-values.ts `registerValueLists`), so a slide's directive
 // and the deck's key offer the same words. Only a key the engine reads as a slide directive (meta-keys.mjs KNOWN_KEYS):
 // any other `<!-- key: … -->` is a speaker note, so offering words there would mislead. `class` has its own positional
@@ -487,7 +487,7 @@ export function contextSources({ catalog, dataSources = [], registers, loadFlowc
 		lineLocalSource(focusStyleValuePosition, FOCUS_STYLE_OPTIONS),
 		focusAxisSource(catalog),
 		backdropAxisSource(),
-		mermaidSource,
+		fenceKeywordSource,
 		flowchartSource(loadFlowchart),
 		mathSource,
 		skeletonSource(catalog),

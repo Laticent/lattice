@@ -1,4 +1,4 @@
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # inventory
 
@@ -9,7 +9,7 @@ Inventory — parallel sets of related items.
 
 ---
 
-<!-- @meta{layout=actors, footer=actors · inventory survey} -->
+<!-- @meta{actors, footer=actors · inventory survey} -->
 
 ## The actors ledger names who owns what.
 
@@ -24,7 +24,7 @@ Inventory — parallel sets of related items.
 
 ---
 
-<!-- @meta{layout=agenda, footer=agenda · inventory survey} -->
+<!-- @meta{agenda, footer=agenda · inventory survey} -->
 
 ## The agenda numbers the deck's stops and pages.
 
@@ -37,7 +37,7 @@ Inventory — parallel sets of related items.
 
 ---
 
-<!-- @meta{layout=cards-grid, footer=cards-grid · inventory survey} -->
+<!-- @meta{cards-grid, footer=cards-grid · inventory survey} -->
 
 ## A cards grid gives equal weight to peers.
 
@@ -52,7 +52,7 @@ Inventory — parallel sets of related items.
 
 ---
 
-<!-- @meta{layout=cards-stack, footer=cards-stack · inventory survey} -->
+<!-- @meta{cards-stack, footer=cards-stack · inventory survey} -->
 
 ## The stack ranks three cards top to bottom.
 
@@ -65,7 +65,7 @@ Inventory — parallel sets of related items.
 
 ---
 
-<!-- @meta{layout=checklist, footer=checklist · inventory survey} -->
+<!-- @meta{checklist, footer=checklist · inventory survey} -->
 
 ## The checklist tracks readiness in six answers.
 
@@ -78,7 +78,7 @@ Inventory — parallel sets of related items.
 
 ---
 
-<!-- @meta{layout=glossary, footer=glossary · inventory survey} -->
+<!-- @meta{glossary, footer=glossary · inventory survey} -->
 
 ## Glossary
 
@@ -93,7 +93,7 @@ Inventory — parallel sets of related items.
 
 ---
 
-<!-- @meta{layout=inventory, footer=inventory · inventory survey} -->
+<!-- @meta{inventory, footer=inventory · inventory survey} -->
 
 `inventory · the parts ledger`
 
@@ -110,7 +110,7 @@ Inventory — parallel sets of related items.
 
 ---
 
-<!-- @meta{layout=list, footer=list · inventory survey} -->
+<!-- @meta{list, footer=list · inventory survey} -->
 
 ## The list states one point per line.
 
@@ -122,7 +122,7 @@ Inventory — parallel sets of related items.
 
 ---
 
-<!-- @meta{layout=list-tabular, footer=list-tabular · inventory survey} -->
+<!-- @meta{list-tabular, footer=list-tabular · inventory survey} -->
 
 ## The tabular list rules rows into a register.
 
@@ -138,7 +138,7 @@ Inventory — parallel sets of related items.
 
 ---
 
-<!-- @meta{layout=logo-wall, footer=logo-wall · inventory survey} -->
+<!-- @meta{logo-wall, footer=logo-wall · inventory survey} -->
 
 `inventory · logo-wall`
 
@@ -171,7 +171,7 @@ Inventory — parallel sets of related items.
 
 ---
 
-<!-- @meta{layout=q-and-a, footer=q-and-a · inventory survey} -->
+<!-- @meta{q-and-a, footer=q-and-a · inventory survey} -->
 
 ## The Q&A pairs questions with short answers.
 
@@ -186,7 +186,7 @@ Inventory — parallel sets of related items.
 
 ---
 
-<!-- @meta{layout=team-profile, footer=team-profile · inventory survey} -->
+<!-- @meta{team-profile, footer=team-profile · inventory survey} -->
 
 `inventory · team-profile`
 

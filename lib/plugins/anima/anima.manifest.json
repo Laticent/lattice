@@ -15,6 +15,7 @@
       }
     }
   },
+  "live": { "module": "@laticent/anima/live" },
   "render": {
     "surfaces": { "engine": "placeholder", "preview": "figure", "pdf": "none", "player": "figure", "marp": "source" },
     "parity": "progressive",

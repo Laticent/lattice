@@ -1,0 +1,41 @@
+{
+  "spec": "LPM-1.0",
+  "title": "A zip plugin may declare the values its renderer hands back",
+  "section": "7.4",
+  "manifest": {
+    "type": "plugin",
+    "format": 1,
+    "name": "gantt",
+    "api": 1,
+    "title": "Gantt",
+    "description": "Draws a gantt chart from a fence.",
+    "contributes": {
+      "fences": {
+        "gantt": {
+          "body": "text"
+        }
+      },
+      "returns": {
+        "fields": {
+          "tasks": {
+            "type": "number",
+            "min": 0,
+            "max": 500
+          }
+        }
+      }
+    },
+    "render": {
+      "parity": "equivalent",
+      "degradesTo": "code-block"
+    }
+  },
+  "files": {
+    "render.js": "function render(input) {\n  return '<div class=\"lp-gantt\">' + input.body.length + '</div>';\n}\nexport { render as default };\n"
+  },
+  "expect": {
+    "valid": true,
+    "door": "admit",
+    "consent": "f8cebf2612a46a02ab13f83a3740780dbfac7b315604e92b03b339d3080e2155"
+  }
+}

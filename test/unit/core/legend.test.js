@@ -49,7 +49,7 @@ describe('readEntry: entry first, keyed pair on refusal (§ 13 spike 2)', () => 
 
 describe('readLegend', () => {
   test('one entry record with for= is anchored', () => {
-    const r = readLegend('@legend{{Month 2 drop-off, tag, c4, for=14}}');
+    const r = readLegend('@callout{{Month 2 drop-off, tag, c4, for=14}}');
     assert.equal(r.ok, true);
     assert.equal(r.legend.layout, 'anchored');
     assert.deepEqual(r.legend.entries, [{ text: 'Month 2 drop-off', plate: 'tag', color: 4, for: '14' }]);
@@ -74,7 +74,7 @@ describe('readLegend', () => {
     assert.deepEqual(readLegend('@legend{{Poor, c1}}').diagnostics, []);
   });
   test('an anchored label with no for= is flagged', () => {
-    assert.equal(readLegend('@legend{{Peak}, anchored}').diagnostics[0].code, 'legend/no-target');
+    assert.equal(readLegend('@callout{{Peak}, anchored}').diagnostics[0].code, 'legend/no-target');
   });
   test('an unknown layout word and a non-record item are reported', () => {
     assert.equal(readLegend('@legend{{A}, layout=sideways}').diagnostics[0].code, 'legend/layout');
@@ -108,10 +108,14 @@ describe('the split: @callout is a callout, @legend is the key (2026-10-20-callo
     assert.deepEqual(r.diagnostics, []);
   });
 
-  test('a pinned @legend span still reads as a callout: the pre-split spelling', () => {
+  test('a @legend span is a key: a target pins nothing, and `anchored` is not a legend layout', () => {
     const r = readLegend('@legend{{Dip, row=Feb, col=M2}}');
-    assert.equal(r.legend.layout, 'anchored');
+    assert.equal(r.legend.layout, 'key');
     assert.equal(r.kind, 'legend');
+    const w = readLegend('@legend{{Dip, row=Feb, col=M2}, anchored}');
+    assert.equal(w.legend.layout, 'key');
+    assert.ok(w.diagnostics.some((d) => d.code === 'legend/layout' && d.args.word === 'anchored'));
+    assert.equal(readLegend('@callout{{Dip, row=Feb, col=M2}}').legend.layout, 'anchored');
   });
   test('callouts are off by the callout switches, and the pre-split legend ones are not read', () => {
     assert.equal(calloutsOff(), false);
@@ -254,11 +258,11 @@ describe('legend-messages: every code the reader emits has words', () => {
     ['@legend{', 'legend/syntax', /is not a callout or a legend: write/],
     ['@legend{{A}, layout=sideways}', 'legend/layout', /`sideways` is not a legend layout/],
     ['@legend{x}', 'legend/item', /`x` is not a legend entry/],
-    ['@legend{{Peak}, anchored}', 'legend/no-target', /"Peak" is a callout with nothing to point at: add `row=` and `col=`/],
-    ['@legend{{Peak, row=Jan}}', 'legend/half-target', /"Peak" names only its row: add `col=` too/],
-    ['@legend{{Peak, col=M2}}', 'legend/half-target', /"Peak" names only its column: add `row=` too/],
-    ['@legend{{Peak, row=Jan, col=M2, for=3}}', 'legend/two-targets', /"Peak" names its cell twice.*pair is the one drawn/],
-    ['@legend{{Peak, col=M2, for=3}}', 'legend/two-targets', /half a `row=`\/`col=` pair: keep one\. `for=` is the one drawn/],
+    ['@callout{{Peak}, anchored}', 'legend/no-target', /"Peak" is a callout with nothing to point at: add `row=` and `col=`/],
+    ['@callout{{Peak, row=Jan}}', 'legend/half-target', /"Peak" names only its row: add `col=` too/],
+    ['@callout{{Peak, col=M2}}', 'legend/half-target', /"Peak" names only its column: add `row=` too/],
+    ['@callout{{Peak, row=Jan, col=M2, for=3}}', 'legend/two-targets', /"Peak" names its cell twice.*pair is the one drawn/],
+    ['@callout{{Peak, col=M2, for=3}}', 'legend/two-targets', /half a `row=`\/`col=` pair: keep one\. `for=` is the one drawn/],
   ];
   for (const [src, code, words] of cases) {
     test(code, () => {

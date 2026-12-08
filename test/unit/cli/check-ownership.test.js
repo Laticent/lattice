@@ -1109,29 +1109,36 @@ describe('check-ownership', () => {
     });
 
     test('the gate bites: an `@layer … {` wrapper in a CSS-authoring skill is flagged', () => {
-      // Drive the REAL gate, not just its regex: temporarily poison chart-component.md
-      // on disk, confirm checkSkillFreshness populates `errors` for it, then restore in
-      // a finally. checkSkillFreshness reads SKILLS_DIR directly and exports no pure
-      // predicate, so a faithful "the gate bites" test must exercise the file loop.
-      const target = path.join(ROOT, 'design', 'skills', 'chart-component.md');
-      const original = fs.readFileSync(target, 'utf8');
-      for (const wrapper of ['@layer components { section.x { color: red } }', '@layer { section.x { color: red } }']) {
-        try {
+      // Drive the REAL gate, not just its regex, on a COPY of design/skills: poison the copy's
+      // chart-component.md and confirm checkSkillFreshness flags it. Poisoning the real file
+      // raced every test process that reads the skills (writeFileSync truncates first, so a
+      // concurrent reader saw an empty file: "chart-component.md: no front matter", #32).
+      const real = path.join(ROOT, 'design', 'skills');
+      const realFile = path.join(real, 'chart-component.md');
+      const before = { bytes: fs.readFileSync(realFile), mtime: fs.statSync(realFile).mtimeMs };
+      const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'skills-'));
+      try {
+        fs.cpSync(real, copy, { recursive: true });
+        const target = path.join(copy, 'chart-component.md');
+        const original = fs.readFileSync(target, 'utf8');
+        const clean = [];
+        checkSkillFreshness(clean, copy);
+        assert.deepEqual(clean, [], `the unpoisoned copy is clean:\n${clean.join('\n')}`);
+        for (const wrapper of ['@layer components { section.x { color: red } }', '@layer { section.x { color: red } }']) {
           fs.writeFileSync(target, `${original}\n\n\`\`\`css\n${wrapper}\n\`\`\`\n`);
           const errors = [];
-          checkSkillFreshness(errors);
+          checkSkillFreshness(errors, copy);
           assert.ok(
             errors.some((e) => e.includes('chart-component.md') && /@layer/.test(e)),
             `poisoning chart-component.md with "${wrapper}" must make checkSkillFreshness flag it; got:\n${errors.join('\n')}`,
           );
-        } finally {
-          fs.writeFileSync(target, original);
         }
+      } finally {
+        fs.rmSync(copy, { recursive: true, force: true });
       }
-      // The restored tree is clean again (guards against a botched restore).
-      const errors = [];
-      checkSkillFreshness(errors);
-      assert.deepEqual(errors, [], errors.join('\n'));
+      // The real skill was never written: same bytes, same modification time.
+      assert.ok(fs.readFileSync(realFile).equals(before.bytes), 'the real chart-component.md changed');
+      assert.equal(fs.statSync(realFile).mtimeMs, before.mtime, 'the real chart-component.md was rewritten');
     });
   });
 
@@ -1688,6 +1695,7 @@ describe('check-ownership', () => {
         'tools/tts-bench.mjs', // S0 of the voice synthesis spine: TTS latency, 429 onset, packed cuts; opt-in, refuses a plan over --max-usd, prints spend first
         'tools/agent-pack-eval.mjs', // nightly agent-pack eval: a model writes decks from start.md alone; opt-in, prints spend (2026-11-17-agent-pack.md §4.5)
         'tools/stop-billing-probe.mjs', // how OpenRouter bills a stopped chat request (#3533); opt-in, --cap 0.10, dispatch-only via agent-pack-eval-nightly.yml's stop_probe
+        'tools/design-kit-eval.mjs', // do the design kit's skills improve a model's work; opt-in, on demand, --max-usd, prints its ceiling first (2026-12-02-design-kit.md)
       ]);
       for (const rel of SANCTIONED_OPENROUTER_SPENDERS) assert.ok(fs.existsSync(path.join(REPO, rel)), `${rel} is sanctioned but missing`);
       // A sanctioned spender must actually CARRY the opt-in guard, not merely be listed.
@@ -4383,5 +4391,119 @@ describe('listRepoTextFiles skips transient render sources', () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe('check-ownership: checkNoticeCopy (a notice in one short sentence)', () => {
+  const { checkNoticeCopy, noticeCopyCensus, NOTICE_COPY_LIMIT } = require('../../../tools/check-ownership');
+  const mkTree = (files) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'notice-copy-'));
+    for (const [name, body] of Object.entries(files)) {
+      const full = path.join(dir, name);
+      fs.mkdirSync(path.dirname(full), { recursive: true });
+      fs.writeFileSync(full, body);
+    }
+    return dir;
+  };
+  const long = 'x'.repeat(NOTICE_COPY_LIMIT + 1);
+
+  test('the live tree says every notice in 60 characters or fewer', () => {
+    const errors = [];
+    checkNoticeCopy(errors);
+    assert.deepEqual(errors, []);
+  });
+
+  test('fails a literal notice over the limit, for each raiser, and names the file and line', () => {
+    const dir = mkTree({
+      'a.tsx': [`notify('${long}');`, `host.notifyAction("${long}", { label: 'Undo', onClick });`, `notifySticky(\`${long}\`, {});`].join('\n'),
+    });
+    const errors = [];
+    checkNoticeCopy(errors, dir);
+    assert.equal(errors.length, 3);
+    assert.match(errors[0], /a\.tsx:1 notify\(\) says 61 characters/);
+    assert.match(errors[1], /a\.tsx:2 notifyAction\(\)/);
+    assert.match(errors[2], /a\.tsx:3 notifySticky\(\)/);
+  });
+
+  test('passes a message at the limit, and counts a template by its fixed words; a nested literal is its own row', () => {
+    const fixed = 'y'.repeat(NOTICE_COPY_LIMIT - 4);
+    const rows = noticeCopyCensus([
+      `notify('${'z'.repeat(NOTICE_COPY_LIMIT)}');`,
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: the source text the census reads, not a template
+      'notify(`Attached ${n === 1 ? `“${names[0]}”` : `${n} files`} ok.`);',
+      `notify(\`\${a({ b: 1 })}${fixed}\`);`,
+    ].join('\n'));
+    assert.deepEqual(rows.map((r) => r.message), ['z'.repeat(NOTICE_COPY_LIMIT), 'Attached  ok.', '“”', ' files', fixed]);
+    const errors = [];
+    checkNoticeCopy(errors, mkTree({ 'b.ts': `notify('${'z'.repeat(NOTICE_COPY_LIMIT)}');` }));
+    assert.deepEqual(errors, []);
+  });
+
+  test('reads every literal in the first argument: a conditional, an `||`, and nothing from the second argument', () => {
+    const rows = noticeCopyCensus("notify(ok ? 'Saved.' : 'Not saved.', { description: 'a long description' });\nnotify(note || 'No change.');");
+    assert.deepEqual(rows.map((r) => r.message), ['Saved.', 'Not saved.', 'No change.']);
+  });
+
+  test('matches `?.(`, a type argument and voiceNotice; skips a comment, a string, a regex and a declaration', () => {
+    const rows = noticeCopyCensus([
+      "opts.notify?.('one');",
+      "notify<string>('two');",
+      'voiceNotice(`three`, model);',
+      "// notify('in a line comment')",
+      "/* notify('in a block comment') */",
+      `const s = "notify('in a string')";`,
+      "const r = /notify\\('in a regex'\\)/;",
+      'function notify(message) {}',
+      // A quote inside a regex must not open a string that swallows the next call.
+      "const q = /'/; notify('four');",
+    ].join('\n'));
+    assert.deepEqual(rows.map((r) => `${r.fn}:${r.message}`), ['notify:one', 'notify:two', 'voiceNotice:three', 'notify:four']);
+  });
+
+  test('a comment inside the argument is not a literal, a JSX closing tag is not a regex, and `return /x/` is', () => {
+    const rows = noticeCopyCensus([
+      "notify(ok /* 'not this' */ ? 'yes' : // 'nor this'\n  'no');",
+      "const el = <p>a</p>; const b = <b onClick={() => notify('in jsx')} />;",
+      "function f(x) { return /'/.test(x); } notify('after return');",
+      "notify(pick(function () { return /'/; }) || 'inside the argument');",
+    ].join('\n'));
+    assert.deepEqual(rows.map((r) => r.message), ['yes', 'no', 'in jsx', 'after return', 'inside the argument']);
+  });
+
+  test('counts code points: an astral character is one, so sixty emoji pass and sixty-one fail', () => {
+    const at = (n) => mkTree({ 'd.ts': `notify('${'\\u{1F600}'.repeat(n)}');` });
+    const ok = [];
+    checkNoticeCopy(ok, at(NOTICE_COPY_LIMIT));
+    assert.deepEqual(ok, []);
+    const over = [];
+    checkNoticeCopy(over, at(NOTICE_COPY_LIMIT + 1));
+    assert.equal(over.length, 1);
+  });
+
+  test('a brace or a quote inside an interpolation does not end the template early', () => {
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: the source text the census reads, not a template
+    const rows = noticeCopyCensus("notify(`${x ? `a}` : ''}${'}'}BBBB`);");
+    assert.ok(rows.some((r) => r.message === 'BBBB'), JSON.stringify(rows));
+  });
+
+  test('reads every escape as one character, and skips a message passed as a variable', () => {
+    const rows = noticeCopyCensus(["notify('It\\'s done.');", "notify('a\\u2014b\\u{1F600}\\x41');", 'notify(out.note);'].join('\n'));
+    assert.deepEqual(rows.map((r) => r.message), ["It's done.", 'a—b😀A']);
+    const errors = [];
+    checkNoticeCopy(errors, mkTree({ 'c.ts': `notify('${'\\u2014'.repeat(NOTICE_COPY_LIMIT)}');` }));
+    assert.deepEqual(errors, [], 'sixty escaped dashes are sixty characters');
+  });
+
+  test('leaves tests, specs, generated and dist files alone', () => {
+    const dir = mkTree({
+      'a.test.ts': `notify('${long}');`,
+      'b.spec.ts': `notify('${long}');`,
+      'c.generated.js': `notify('${long}');`,
+      'dist/d.js': `notify('${long}');`,
+      'test/e.ts': `notify('${long}');`,
+    });
+    const errors = [];
+    checkNoticeCopy(errors, dir);
+    assert.deepEqual(errors, []);
   });
 });

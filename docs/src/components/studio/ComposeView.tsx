@@ -1935,7 +1935,7 @@ function buildCommentPanel(view: EditorView, node: PMNode, pos: number, locked: 
 		remove.textContent = 'Edit in Source to remove';
 		remove.title = 'This slide carries a construct Compose cannot round-trip, so it is read-only here.';
 	} else {
-		remove.textContent = 'Remove';
+		remove.textContent = 'Delete note';
 		// Pressing Remove keeps the caret where it is: the field blurring first would write the words and rebuild the panel under the click.
 		remove.addEventListener('mousedown', (e) => e.preventDefault());
 		remove.addEventListener('click', () => {
@@ -1983,15 +1983,33 @@ function buildCommentPanel(view: EditorView, node: PMNode, pos: number, locked: 
 	why.className = 'cs-comment-why';
 	why.setAttribute('role', 'alert');
 	why.hidden = true;
+	// SAVE AND CANCEL (owner, 2026-12-07: "unfamiliar semantics with remove. It should have save, cancel"). The words still write when the author
+	// leaves the field, so nothing typed is lost; Save writes them and closes the panel, Cancel puts the words back and closes it, and Delete note is
+	// the one destructive control, set apart. Each keeps focus in the field until it acts (its mousedown is cancelled), so the field's blur, which
+	// writes, never runs ahead of Cancel. A note the notes row just made that Cancel leaves empty is taken back by the same commit path.
+	const save = document.createElement('button');
+	save.type = 'button';
+	save.className = 'cs-comment-save';
+	save.textContent = 'Save';
+	const cancel = document.createElement('button');
+	cancel.type = 'button';
+	cancel.className = 'cs-comment-cancel';
+	cancel.textContent = 'Cancel';
 	if (!locked) {
 		const commit = () => {
 			const open = isCurrent() ? openNote(view) : null;
+			// A note the notes row just made, left with no words: leaving the field takes it back and closes the panel, so a stray
+			// tap on "+ say" writes nothing to the deck. An empty note the author wrote is not the row's to remove.
+			if (open && !field.value.trim() && isEmptyNote(open.node) && notesRowKey.getState(view.state)?.includes(open.at)) {
+				view.dispatch(view.state.tr.delete(open.at, open.at + open.node.nodeSize).setMeta(commentOpenKey, { open: null }));
+				return;
+			}
 			if (!open || field.value === original) return;
 			// A comment inside a quote or a list item is written with that container's prefix on every line, so a note there stays one line.
 			const nested = view.state.doc.resolve(open.at).depth >= 2;
 			const next = nested && field.value.trim().includes('\n') ? null : writeNote(open.node.attrs.text as string, field.value);
 			if (next === null) {
-				why.textContent = field.value.trim() ? 'These words cannot end the comment early, open with a directive word such as footer: or _class:, change what kind of note it is (a note\'s braces must balance), or run to a second line inside a quote or list. Your words are kept here.' : 'A note cannot be empty. Use Remove to delete it.';
+				why.textContent = field.value.trim() ? 'These words cannot end the comment early, open with a directive word such as footer: or _class:, change what kind of note it is (a note\'s braces must balance), or run to a second line inside a quote or list. Your words are kept here.' : 'A note cannot be empty. Use Delete note to delete it.';
 				why.hidden = false;
 				return;
 			}
@@ -2012,6 +2030,30 @@ function buildCommentPanel(view: EditorView, node: PMNode, pos: number, locked: 
 				field.setSelectionRange(at, at);
 			}
 		};
+		const close = () => {
+			const open = isCurrent() ? openNote(view) : null;
+			if (!open) return;
+			const caret = caretAfterNote(view, open.at, open.node);
+			const tr = view.state.tr.setMeta(commentOpenKey, { open: null });
+			if (caret) tr.setSelection(caret);
+			view.dispatch(tr);
+			if (caret) view.focus();
+			left();
+		};
+		for (const b of [save, cancel]) b.addEventListener('mousedown', (e) => e.preventDefault());
+		save.addEventListener('click', () => {
+			commit();
+			// Words the note refuses keep the panel open, with the reason showing.
+			if (why.hidden) close();
+		});
+		cancel.addEventListener('click', () => {
+			field.value = original;
+			typed = original;
+			why.hidden = true;
+			// An empty note the row made goes (commit takes it back and closes); any other note just closes with its words as they were.
+			commit();
+			close();
+		});
 		field.addEventListener('cs-note-commit', (e) => {
 			commit();
 			(e as CustomEvent<{ dirty: boolean }>).detail.dirty = field.value.trim() !== original.trim();
@@ -2081,9 +2123,18 @@ function buildCommentPanel(view: EditorView, node: PMNode, pos: number, locked: 
 			field.setSelectionRange(field.value.length, field.value.length);
 		});
 	}
+	if (!locked) actions.append(save, cancel);
 	actions.append(remove);
 	wrap.append(why, actions);
 	return wrap;
+}
+
+/** The caret to put back in the slide when a note's panel closes: just after the note, unless its slide is folded (the browser cannot hold a caret
+ *  in hidden text) or has no text. */
+function caretAfterNote(view: EditorView, at: number, node: PMNode): Selection | null {
+	const anchor = view.domAtPos(at).node;
+	const folded = Boolean((anchor instanceof Element ? anchor : anchor?.parentElement)?.closest('.cs-collapsed'));
+	return folded ? null : caretNear(view.state.doc, at + node.nodeSize);
 }
 
 /** The pill row + shared panel. Node decorations carry each pill's label and open state; one
@@ -2183,7 +2234,8 @@ export function commentRunPlugin() {
 						// `side: 1` keeps the panel after the run even when content is inserted at `to`.
 						decos.push(
 							Decoration.widget(run.to, (view) => buildCommentPanel(view, node, pos, Boolean(slideOfPos(view.state, pos)?.attrs.locked), panelId), {
-								side: 1,
+								// After the notes row's adders (side 1) when the run ends the slide, so the panel opens under the whole row.
+								side: 2,
 								key: `cs-panel-${openSeq}`,
 								// Keys and clicks inside the panel are the panel's, not the document's (Enter in the field would split a block, Mod-z would undo the deck, Enter on Remove would be cancelled).
 								stopEvent: (e: Event) => e.target instanceof Element && e.target.closest('.cs-comment-panel') !== null,
@@ -2327,11 +2379,120 @@ function offscreenChip(view: EditorView, spec: FlashSpec): { dir: 'above' | 'bel
 	return null;
 }
 
+// THE NOTES ROW (owner, 2026-12-07: "the say, handout, alt, note pill should always be present at the bottom and one click away so a
+// user can edit or create them easily"). Every slide Compose can write ends in a quiet row: the note chips the slide already has
+// (when they close it, as they usually do: they are the comment run drawn above), then "+ say", "+ handout", "+ alt" and
+// "+ note" for each kind it does not have. A click on an adder writes that note at the slide's end and opens its panel with the
+// field focused, so creating a note is one click and editing one is one click. The chips stay where the notes are: a note that is
+// not drawn is one Backspace from deletion with nothing on screen (`commentNodeSpec`), so the row adds doors, it hides nothing.
+//
+// A note the row made and the author left empty is taken back when its panel closes (`freshNotes`), so a stray tap writes
+// nothing to the deck. Only notes the row made: an empty note an author wrote keeps its bytes.
+const NOTE_ORDER = ['say', 'handout', 'alt', 'note'] as const;
+const notesRowKey = new PluginKey<number[]>('cs-notes-row');
+const isEmptyNote = (n: PMNode | null | undefined) => n?.type.name === 'comment' && commentKind(n.attrs.text as string) !== 'comment' && !editableNote(n.attrs.text as string).trim();
+
+function notesRowButtons(view: EditorView, getPos: () => number | undefined, missing: readonly NoteKind[]): HTMLElement {
+	const row = document.createElement('span');
+	row.className = 'cs-notes-add';
+	row.contentEditable = 'false';
+	for (const kind of missing) {
+		const b = document.createElement('button');
+		b.type = 'button';
+		b.className = 'cs-notes-add-btn';
+		b.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${KIND_GLYPH[kind]}</svg>`;
+		// The word is drawn from an attribute, not written as text: the row sits inside the slide's content, and text there would read as the slide's
+		// own words to anything that reads them (a copy of the slide's text, a test that the slide is empty: studio-smoke on #3965).
+		b.dataset.label = `+ ${KIND_LABEL[kind]}`;
+		b.setAttribute('aria-label', ADD_NAME[kind]);
+		b.title = NOTE_HINT[kind];
+		b.addEventListener('mousedown', (e) => e.preventDefault());
+		b.addEventListener('click', () => {
+			const at = getPos();
+			if (at === undefined || view.isDestroyed) return;
+			// The open note's words are written first, as a click on another chip does; words the note refuses keep it open.
+			if (commentOpenKey.getState(view.state) != null) {
+				const state = { dirty: false };
+				view.dom.querySelector('.cs-comment-field')?.dispatchEvent(new CustomEvent('cs-note-commit', { detail: state }));
+				if (state.dirty) return;
+			}
+			const pos = getPos() ?? at;
+			const node = view.state.schema.nodes.comment.create({ text: `<!-- @${kind}{} -->` });
+			openSeq++;
+			view.dispatch(view.state.tr.insert(pos, node).setMeta(commentOpenKey, { open: pos }).setMeta(notesRowKey, { add: pos }));
+			requestAnimationFrame(() => (view.dom.querySelector('.cs-comment-field') as HTMLTextAreaElement | null)?.focus());
+		});
+		row.append(b);
+	}
+	return row;
+}
+
+/** Each adder's accessible name: it holds the visible word, so a speech user can say what they see (WCAG 2.5.3). */
+const ADD_NAME: Record<NoteKind, string> = { say: 'Add a say note', handout: 'Add a handout note', alt: 'Add an alt note', note: 'Add a speaker note' };
+/** What each note is for, on its adder's hover (engineering/decisions/2026-11-20-four-notes.md). */
+const NOTE_HINT: Record<NoteKind, string> = {
+	say: 'Add what the narrator says on this slide',
+	handout: 'Add words for the printed handout',
+	alt: 'Add what a reader who cannot see the slide is told',
+	note: 'Add a speaker note for you',
+};
+type NoteKind = (typeof NOTE_ORDER)[number];
+
+export function notesRowPlugin() {
+	return new Plugin<number[]>({
+		key: notesRowKey,
+		state: {
+			init: () => [],
+			apply(tr, fresh) {
+				const meta = tr.getMeta(notesRowKey) as { add?: number; keep?: number[] } | undefined;
+				let next = (meta?.keep ?? fresh).flatMap((p) => {
+					const m = tr.mapping.mapResult(p, 1);
+					return m.deleted ? [] : [m.pos];
+				});
+				if (meta?.add != null) next = [...next, meta.add];
+				return next;
+			},
+		},
+		// A note the row made, left empty when its panel closed, is taken back in the same step.
+		appendTransaction(_trs, _old, state) {
+			const fresh = notesRowKey.getState(state) ?? [];
+			const open = commentOpenKey.getState(state);
+			const closed = fresh.filter((p) => p !== open);
+			if (!closed.length) return null;
+			const tr = state.tr;
+			for (const p of [...closed].sort((a, b) => b - a)) {
+				const n = state.doc.nodeAt(p);
+				if (isEmptyNote(n) && n) tr.delete(p, p + n.nodeSize);
+			}
+			return tr.setMeta(notesRowKey, { keep: fresh.filter((p) => p === open) });
+		},
+		props: {
+			decorations(state) {
+				const decos: Decoration[] = [];
+				state.doc.forEach((slide, offset) => {
+					if (slide.type.name !== 'slide' || slide.attrs.locked) return;
+					const have = new Set<string>();
+					slide.descendants((n) => {
+						if (n.type.name === 'comment') have.add(commentKind(n.attrs.text as string));
+						return n.isBlock && !n.isAtom;
+					});
+					const missing = NOTE_ORDER.filter((k) => !have.has(k));
+					if (!missing.length) return;
+					const end = offset + slide.nodeSize - 1;
+					decos.push(Decoration.widget(end, (view, getPos) => notesRowButtons(view, getPos, missing), { side: 1, key: `cs-notes-add-${missing.join('-')}`, stopEvent: () => true, ignoreSelection: true }));
+				});
+				return DecorationSet.create(state.doc, decos);
+			},
+		},
+	});
+}
+
 type PaneOpen = (getPos: () => number | undefined, paneIndex: number) => void;
 function buildPlugins(getDefaultTag: () => string, getPaneOpen: () => PaneOpen | undefined = () => undefined, notation?: ObjectsPluginOptions, onFlashClear?: () => void, pointers?: ComposePointers) {
 	return [
 		structuralGuard(),
 		commentRunPlugin(),
+		notesRowPlugin(),
 		// A refused pane-merging edit says why, as one status pill (lib/notify.ts), rather than doing nothing.
 		paneMarkerGuard((reason) => notify(reason)),
 		panePlugin(getPaneOpen),
@@ -2572,6 +2733,9 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	const onEmptyRef = React.useRef(onEmpty);
 	onEmptyRef.current = onEmpty;
 	const lastEmpty = React.useRef<EmptyState | null>(null);
+	// The measure below, while one is live: the view is built in a passive effect, after the layout effect measured a host
+	// with no line in it, so the view's construction measures again rather than waiting for a resize to say the line came.
+	const measureEmptyRef = React.useRef<(() => void) | null>(null);
 	const report = React.useCallback((e: EmptyState) => {
 		const was = lastEmpty.current;
 		if (was && was.blank === e.blank && was.lineBottom === e.lineBottom) return;
@@ -2585,17 +2749,27 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			report({ blank, lineBottom: null });
 			return;
 		}
+		// The slide too: its bar changes height when the slide turns active on a tap, and the host does not resize then. The
+		// slide may not exist yet (the view comes later), so each measure observes the slide it finds.
+		let watched: Element | null = null;
+		const ro = new ResizeObserver(() => measure());
 		const measure = () => {
+			const slide = host.querySelector('.cs-slide');
+			if (slide && slide !== watched) {
+				if (watched) ro.unobserve(watched);
+				watched = slide;
+				ro.observe(slide);
+			}
 			const line = host.querySelector('.cs-slide-content');
 			report({ blank: true, lineBottom: line ? Math.ceil(line.getBoundingClientRect().bottom) : null });
 		};
-		measure();
-		const ro = new ResizeObserver(measure);
 		ro.observe(host);
-		// The slide too: its bar changes height when the slide turns active on a tap, and the host does not resize then.
-		const slide = host.querySelector('.cs-slide');
-		if (slide) ro.observe(slide);
-		return () => ro.disconnect();
+		measure();
+		measureEmptyRef.current = measure;
+		return () => {
+			ro.disconnect();
+			if (measureEmptyRef.current === measure) measureEmptyRef.current = null;
+		};
 	}, [blank, emptyStart, resetKey, report]);
 	// The floating selection bar (inline marks over a text selection) on DESKTOP, or null when there
 	// is no non-empty selection — Bold / Italic / Code on the selected run. The block registers now
@@ -3078,6 +3252,11 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	focusAtMountRef.current = focusAtMount;
 	const liveRef = React.useRef(live);
 	liveRef.current = live;
+	// The deck (`resetKey`) the current view was built for, and the deck this render shows: they differ for one commit on
+	// a deck switch, while the old view waits for its passive teardown.
+	const viewKeyRef = React.useRef<string | null>(null);
+	const resetKeyNowRef = React.useRef(resetKey);
+	resetKeyNowRef.current = resetKey;
 	// A hold belongs to the session: once it ends, the held change is an ordinary parked change (flushed on blur).
 	if (!live) liveHoldRef.current = null;
 	const sourceNowRef = React.useRef(source);
@@ -3514,7 +3693,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 						if (hold && held != null) {
 							const merged = applyOnto(hold.base, src, held);
 							if (merged == null) {
-								if (!hold.refused) notify('Someone edited that part at the same moment, so your change was not applied. Try it again.');
+								if (!hold.refused) notify("Your change clashed with another edit and wasn't applied.", { tone: 'error' });
 								hold.refused = true;
 							} else {
 								hold.base = src;
@@ -3620,6 +3799,8 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			return;
 		}
 		viewRef.current = view;
+		viewKeyRef.current = resetKey;
+		measureEmptyRef.current?.();
 		onViewRef.current?.();
 		// Frame the focused slide the way `revealSlide` does: its node at the top of the scroller, 8px of room. A pane with no
 		// size yet (a desktop split collapsed to the preview hides it with `display: none`) is framed the first time it gets
@@ -3700,9 +3881,18 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	// focused we never clobber the caret mid-type: the change is PARKED and flushed on
 	// blur (D2), so a concurrent actor (Inspector stamping `_class`, an AI apply, undo)
 	// can't be silently lost. One document → one clean re-baseline.
-	React.useEffect(() => {
+	// A LAYOUT effect, not a passive one: it runs inside the commit that brings the new `source`, so no input event can
+	// reach the editor between the two. A passive effect runs later, and under load an IME's composition events landed
+	// in that gap: the editor emitted its text with no hold in place, which deleted a co-editor's change the session had
+	// already shown, or this effect then rebuilt the editor over a composition that had just ended and lost the composed
+	// text (filo-live.spec.ts, the IME test: 15 of 32 runs at 4 workers with 4 CPU burners).
+	React.useLayoutEffect(() => {
 		const view = viewRef.current;
 		if (!view) return;
+		// A deck switch: this view is the OLD deck's, torn down by the passive effect above, and the new deck's view is built
+		// from `source`. Syncing the new deck into the old view first was wasted work before paint, and in a live session it
+		// reset the old view's note panel before the teardown could write a note still being typed (the checker's finding).
+		if (viewKeyRef.current !== resetKeyNowRef.current) return;
 		// `lastEmittedRef` is the exact string this editor last emitted, so this skips our
 		// OWN echo without the old `docToDeck(doc) === source` guard — which compared through
 		// the LOSSY serializer and so never matched a rich deck (dead code, per the trio).
@@ -4005,12 +4195,20 @@ function ComposeStyles() {
 			   control: the pills sit on a single row, exactly one is open, and its words appear in a
 			   shared panel below. Three stacked NOTE boxes with three Remove buttons is what this
 			   replaces. Faint at rest, LIT when open — the register gutter's posture. */
-			.cs-host .cs-comment{display:inline-flex;align-items:center;gap:5px;max-width:100%;margin:0 4px .25em 0;padding:2px 9px 2px 7px;border:1px dashed var(--border,#e4eaf2);border-radius:999px;background:transparent;color:var(--text-muted,#6b7f9a);font-family:var(--font-mono,ui-monospace,monospace);font-size:9.5px;letter-spacing:.09em;text-transform:uppercase;line-height:1.5;vertical-align:middle;cursor:pointer;user-select:none;transition:color .12s,border-color .12s,background .12s}
-			.cs-host .cs-comment svg{flex:none;width:11px;height:11px;opacity:.8}
-			.cs-host .cs-comment:hover{color:var(--text-heading,#0a1628);border-color:var(--accent,#006fa8);background:var(--accent-soft,#eff6fc)}
+			.cs-host .cs-comment,.cs-host .cs-notes-add-btn{display:inline-flex;align-items:center;gap:5px;max-width:100%;margin:0 4px .25em 0;padding:2px 9px 2px 7px;border:1px dashed var(--border,#e4eaf2);border-radius:999px;background:transparent;color:var(--text-muted,#6b7f9a);font-family:var(--font-mono,ui-monospace,monospace);font-size:9.5px;letter-spacing:.09em;text-transform:uppercase;line-height:1.5;vertical-align:middle;cursor:pointer;user-select:none;transition:color .12s,border-color .12s,background .12s}
+			.cs-host .cs-comment svg,.cs-host .cs-notes-add-btn svg{flex:none;width:11px;height:11px;opacity:.8}
+			.cs-host .cs-comment:hover,.cs-host .cs-notes-add-btn:hover{color:var(--text-heading,#0a1628);border-color:var(--accent,#006fa8);background:var(--accent-soft,#eff6fc)}
 			/* the open pill is the selected tab — solid, accent, and visually joined to its panel */
 			.cs-host .cs-comment-open,.cs-host .cs-comment-open:hover{color:var(--on-accent,#fff);background:var(--accent,#006fa8);border-style:solid;border-color:var(--accent,#006fa8)}
 			.cs-host .cs-comment-open svg{opacity:1}
+			/* THE NOTES ROW's adders (notesRowPlugin): the plain comment chip's look (shared rules above), its dashed outline saying it is a door, not a note,
+			   quieter still until the pointer or focus is on the slide. The row sits on the slide's last line, after its note chips. */
+			/* Display contents, so each adder flows and wraps beside the note chips one by one, rather than the four wrapping as one block. */
+			.cs-host .cs-notes-add{display:contents;user-select:none}
+			.cs-host .cs-notes-add > .cs-notes-add-btn{opacity:.6}
+			.cs-host .cs-notes-add-btn::after{content:attr(data-label)}
+			.cs-host .cs-slide-active .cs-notes-add > .cs-notes-add-btn,.cs-host .cs-notes-add > .cs-notes-add-btn:hover,.cs-host .cs-notes-add > .cs-notes-add-btn:focus-visible{opacity:1}
+			.cs-host .cs-collapsed .cs-notes-add{display:none}
 			/* KIND, not decoration: a note reaches a reader (the presenter, the voice, a screen reader, the
 			   handout) and a plain comment reaches nobody, so the four notes read differently at rest. */
 			.cs-host .cs-comment-note:not(.cs-comment-open),.cs-host .cs-comment-say:not(.cs-comment-open),.cs-host .cs-comment-alt:not(.cs-comment-open),.cs-host .cs-comment-handout:not(.cs-comment-open){border-style:solid;color:color-mix(in oklab,var(--text-muted,#6b7f9a),var(--accent,#006fa8) 45%)}
@@ -4021,10 +4219,16 @@ function ComposeStyles() {
 			.cs-host .cs-comment-actions{display:flex;gap:6px;margin-top:8px}
 			.cs-host .cs-comment-field{display:block;box-sizing:border-box;width:100%;resize:vertical;padding:6px 8px;border:1px solid var(--border,#e4eaf2);border-radius:5px;background:var(--bg,#fff);color:var(--text-body,#16243b);font:inherit;line-height:1.45}
 			.cs-host .cs-comment-why{margin:6px 0 0;font-size:11.5px;color:var(--fail,#b3261e)}
-			.cs-host .cs-comment-remove{margin-top:0;padding:2px 8px;border:1px solid var(--border,#e4eaf2);border-radius:5px;background:var(--bg,#fff);color:var(--text-muted,#6b7f9a);font-family:var(--font-mono,ui-monospace,monospace);font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:color .12s,border-color .12s,background .12s}
+			.cs-host .cs-comment-save,.cs-host .cs-comment-cancel{padding:2px 10px;border:1px solid var(--border,#e4eaf2);border-radius:5px;background:var(--bg,#fff);color:var(--text-body,#16243b);font:inherit;font-size:12px;font-weight:600;cursor:pointer;transition:color .12s,border-color .12s,background .12s}
+			.cs-host .cs-comment-save{border-color:var(--accent,#006fa8);background:var(--accent,#006fa8);color:var(--on-accent,#fff)}
+			.cs-host .cs-comment-save:hover{background:color-mix(in oklab,var(--accent,#006fa8) 86%,var(--text-heading,#0a1628))}
+			.cs-host .cs-comment-cancel:hover{border-color:var(--accent,#006fa8);color:var(--accent,#006fa8)}
+			.cs-host .cs-comment-save:focus-visible,.cs-host .cs-comment-cancel:focus-visible{outline:2px solid var(--accent,#006fa8);outline-offset:1px}
+			/* Delete note stands apart, at the far end, so the destructive control is never next to Save. */
+			.cs-host .cs-comment-remove{margin-inline-start:auto;margin-top:0;padding:2px 10px;border:1px solid var(--border,#e4eaf2);border-radius:5px;background:var(--bg,#fff);color:var(--text-muted,#6b7f9a);font:inherit;font-size:12px;font-weight:600;cursor:pointer;transition:color .12s,border-color .12s,background .12s}
 			.cs-host .cs-comment-remove:hover:not(:disabled){color:var(--fail,#b3261e);border-color:var(--fail,#b3261e);background:color-mix(in oklab,var(--fail,#b3261e) 10%,var(--bg,#fff))}
 			/* A locked slide takes no edits, so the control says why instead of doing nothing. */
-			.cs-host .cs-comment-remove:disabled{cursor:default;opacity:.7;text-transform:none;letter-spacing:.02em}
+			.cs-host .cs-comment-remove:disabled{cursor:default;opacity:.7}
 			.cs-host h1{font-family:inherit;font-size:1.95rem;font-weight:700;line-height:1.12;margin:.1em 0 .35em;color:var(--text-heading,#14243a);letter-spacing:-.01em}
 			.cs-host h2{font-family:inherit;font-size:1.45rem;font-weight:700;line-height:1.18;margin:.5em 0 .32em;color:var(--text-heading,#14243a);letter-spacing:-.005em}
 			.cs-host h3{font-family:inherit;font-size:1.15rem;font-weight:600;margin:.5em 0 .25em;color:var(--text-heading,#14243a)}
@@ -4065,7 +4269,7 @@ function ComposeStyles() {
 			   Compose had no pre rule at all, so the INLINE-code chip (the rule above:
 			   background, 1px border, padding, radius) applied to the <code> inside a
 			   <pre>. An inline box that spans several lines FRAGMENTS, one box per line —
-			   which is precisely what a mermaid fence looked like on the reported phone:
+			   which is precisely what a diagram fence looked like on the reported phone:
 			   graph LR in its own bordered chip, then each arrow line in another. The
 			   :where reset costs no specificity and cannot be what a later rule fights. */
 			.cs-host pre.cs-code :where(code){background:none;border:none;padding:0;border-radius:0;font-size:inherit;color:inherit;white-space:pre}
@@ -4096,6 +4300,7 @@ function ComposeStyles() {
 			.cs-img{display:inline-block;max-width:100%;vertical-align:top;user-select:none;-webkit-user-select:none}
 			.cs-img-btn{all:unset;position:relative;display:inline-block;max-width:100%;cursor:pointer;border-radius:8px;-webkit-tap-highlight-color:transparent}
 			.cs-img-btn:focus-visible{outline:2px solid var(--accent,#1e5f96);outline-offset:2px}
+			.cs-img-btn>*{pointer-events:none}/* a press targets the button itself: paint() replaces its children when the photo arrives, and a press that began on a removed child never becomes a click */
 			.cs-img-btn img{display:block;max-width:100%;max-height:220px;border-radius:8px;border:1px solid var(--border,#e4eaf2);background:var(--bg-alt,#f2f5fa)}
 			.cs-img-stand{display:flex;align-items:center;justify-content:center;min-width:160px;min-height:96px;max-width:100%;padding:12px 14px;border:1px dashed var(--border,#e4eaf2);border-radius:8px;background:var(--bg-alt,#f2f5fa);color:var(--text-muted,#5b6b7f);font-size:.8em;text-align:center;line-height:1.35}
 			.cs-img-missing{border-color:var(--warn,#b45309);color:var(--warn,#b45309)}
@@ -4114,6 +4319,7 @@ function ComposeStyles() {
 			.cs-raw-btn:focus-visible{outline:2px solid var(--accent,#1e5f96);outline-offset:2px}
 			.cs-raw-tag{display:block;font-family:var(--font-mono,ui-monospace,monospace);font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted,#5b6b7f);padding-bottom:4px}
 			.cs-raw-body{overflow-x:auto;text-align:center;font-size:1.15em}
+			.cs-raw-body>p{margin:0}
 			.cs-raw-source{text-align:left;white-space:pre;font-family:var(--font-mono,ui-monospace,monospace);font-size:.8em;line-height:1.4;color:var(--text-muted,#5b6b7f)}
 			.ProseMirror-selectednode .cs-raw-btn{outline:2px solid var(--accent,#1e5f96);outline-offset:2px}
 			.cs-code-chip{position:absolute;top:5px;right:6px;z-index:1;display:inline-flex;align-items:center;min-height:17px;padding:1px 7px;border:1px solid var(--border,#e4eaf2);border-radius:999px;background:var(--bg,#fff);color:var(--text-muted,#6b7f9a);font-family:var(--font-mono,ui-monospace,monospace);font-size:9px;letter-spacing:.08em;text-transform:uppercase;line-height:1.5;cursor:pointer;user-select:none;transition:color .12s,border-color .12s,background .12s}
@@ -4251,10 +4457,10 @@ function ComposeStyles() {
 				.cs-tblc-mark svg{width:15px;height:15px}
 				/* the pills are tap targets here, not just labels — 28px like the other caps. They
 				   still share a row and wrap onto a second only when the slide really has that many. */
-				.cs-host .cs-comment{min-height:28px;padding:2px 11px 2px 9px;font-size:10px}
-				.cs-host .cs-comment svg{width:13px;height:13px}
+				.cs-host .cs-comment,.cs-host .cs-notes-add-btn{min-height:28px;padding:2px 11px 2px 9px;font-size:10px}
+				.cs-host .cs-comment svg,.cs-host .cs-notes-add-btn svg{width:13px;height:13px}
 				.cs-host .cs-comment-body{font-size:12px}
-				.cs-host .cs-comment-remove{min-height:28px;font-size:10px}
+				.cs-host .cs-comment-remove,.cs-host .cs-comment-save,.cs-host .cs-comment-cancel{min-height:32px;font-size:13px}
 				/* the chip is a tap target here, not just a label */
 				.cs-code-chip{top:4px;right:5px;min-height:24px;padding:2px 10px;font-size:10px}
 				.cs-host pre.cs-code{padding-top:32px;font-size:13px}

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { CHROME, expect, gotoStudio, openInspector, openSection, persistedCheckpoints, persistedSource, setEditorContent, test, toastText } from './studio-fixture';
+import { CHROME, expect, expectNotice, gotoStudio, openInspector, openSection, persistedCheckpoints, persistedSource, setEditorContent, test } from './studio-fixture';
 
 // The Deck inspector's front-matter controls, speaker notes, and version history.
 // Front-matter writes are asserted both on the immediate outer-DOM signal
@@ -69,7 +69,7 @@ test('saving a version records a checkpoint', async ({ page }) => {
 	// Version history moved out of the inspector into its own top-bar sheet.
 	await page.getByRole('button', { name: 'Version history' }).click();
 	await page.getByRole('button', { name: 'Save a version' }).click();
-	await expect(toastText(page)).toContainText('Version saved');
+	await expectNotice(page, 'Version saved');
 
 	// Checkpoints persist to IndexedDB, not localStorage (checkpoint-store.ts).
 	await expect.poll(async () => Object.values(await persistedCheckpoints(page)).reduce((a, b) => a + b, 0)).toBeGreaterThan(0);

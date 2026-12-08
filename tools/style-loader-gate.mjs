@@ -28,7 +28,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
-import { fingerprints, pageFingerprint } from './style-gate-lib.mjs';
+import { compareLive, fingerprints, pageFingerprint, pageKeys, pageSettleAnimations } from './style-gate-lib.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
@@ -65,15 +65,18 @@ async function session(browser, md, mode) {
   });
   const t0 = Date.now();
   await page.goto(`${base}/playground/${mode === 'full' ? '' : '?styles=modules'}`, { waitUntil: 'domcontentloaded' });
-  const frameOf = () => page.frames().find((f) => f !== page.mainFrame() && f.url().startsWith('about:srcdoc'));
+  // The preview frame, by its id. The page also builds short-lived srcdoc frames of its own; under load one can be
+  // the first srcdoc frame when the gate looks, and then be removed mid-read ("Frame was detached"), leaving the gate
+  // with another document's sheet and no live slides.
+  const frameOf = async () => (await page.$('iframe#preview'))?.contentFrame() ?? null;
   // First slide in the frame, then the sheet stops changing (a second render pass lands late).
-  await page.waitForFunction(() => [...document.querySelectorAll('iframe')].some((f) => f.contentDocument?.querySelector('section')), null, { timeout: 60000 });
+  await page.waitForFunction(() => !!document.querySelector('iframe#preview')?.contentDocument?.querySelector('section'), null, { timeout: 60000 });
   const firstSlideMs = Date.now() - t0;
   let css = '';
   let same = 0;
   for (let i = 0; i < 80 && same < 5; i++) {
     await page.waitForTimeout(250);
-    const f = frameOf();
+    const f = await frameOf();
     const now = f ? await f.evaluate(() => document.getElementById('lattice-doc')?.textContent || '').catch(() => '') : '';
     same = now && now === css ? same + 1 : 0;
     css = now;
@@ -81,23 +84,29 @@ async function session(browser, md, mode) {
   // The LIVE frame: the slides it really holds, after the host's split, the web-image block and the runtime
   // have all run. The static comparison below cannot see anything those add; this can (the red team found three
   // breaks that way). Only the mounted slides, which are the same window in every session of one deck.
-  const frame = frameOf();
+  const frame = await frameOf();
   // Fingerprinted until two readings in a row agree. A reading taken while a web font is still arriving, or while
   // an animated scene moves, differs from the next one; the first stable pair is the page's settled state. (An
   // earlier version froze animations with an injected style tag; the injection forced a relayout at an unlucky moment
-  // and made the two modes disagree about a paragraph's line count, so animations are now paused through the Web
-  // Animations API instead.) A scene that
+  // and made the two modes disagree about a paragraph's line count, so animations are now settled through the Web
+  // Animations API instead: `pageSettleAnimations`.) A scene that
   // never settles falls through to its last reading, and the second whole-sheet session is its noise floor.
   let live = [];
+  let keys = [];
   if (frame) {
     let prev = null;
     for (let i = 0; i < 10; i++) {
-      // Pin every running animation and transition at its start (Web Animations API: no style tag, so no relayout),
-      // so an animated control read at two phases in two sessions does not look like a missing rule.
-      await frame.evaluate(() => document.getAnimations().forEach((a) => { try { a.pause(); a.currentTime = 0; } catch { /* a finished or detached animation */ } })).catch(() => {});
-      live = await frame.evaluate(pageFingerprint).catch(() => []);
-      // Pausing at the start can hide a missing @keyframes (the first frame equals the base style), so also compare WHICH
-      // animations exist: a loader session that lacks a keyframes module has none of them.
+      // Settle every running animation and transition (finite ones finished, endless ones at their start), so an
+      // animated control read at two phases in two sessions does not look like a missing rule (`pageSettleAnimations`).
+      await frame.evaluate(`(${pageSettleAnimations})()`).catch(() => {});
+      // Keys and hashes in ONE read, so a redraw between two reads cannot put them out of step.
+      const read = await frame.evaluate(`({ live: (${pageFingerprint})(), keys: (${pageKeys})() })`).catch(() => ({ live: [], keys: [] }));
+      live = read.live;
+      keys = read.keys;
+      // Pausing an endless animation at its start can hide a missing @keyframes (the first frame equals the base style), so
+      // also compare WHICH animations exist: a loader session that lacks a keyframes module has none of them. A finished
+      // transition, and a finished animation with no fill (one iteration or several), leaves the list and lands on its base
+      // or end value either way; that was only ever caught when a read landed mid-run, which is the race this settle removes.
       const names = await frame.evaluate(() => document.getAnimations().map((a) => a.animationName || a.transitionProperty || '').sort().join('|')).catch(() => '');
       live = [...live, names];
       if (prev && prev.length === live.length && prev.every((h, k) => h === live[k])) break;
@@ -106,7 +115,7 @@ async function session(browser, md, mode) {
     }
   }
   await ctx.close();
-  return { css, firstSlideMs, assets, live };
+  return { css, firstSlideMs, assets, live, keys };
 }
 
 async function staticPage(browser, html, css) {
@@ -134,6 +143,11 @@ async function gateDeck(browser, deck) {
     r.error = 'no sheet from the frame';
     return r;
   }
+  // A session that read no slides compared nothing; that is a failed read, never a pass.
+  if (![full, full2, mod].every((x) => x.keys.length)) {
+    r.error = 'no live slides read from the preview';
+    return r;
+  }
   const sum = (xs, k) => xs.reduce((a, x) => a + x[k], 0);
   const a1 = await staticPage(browser, html, full.css);
   const fp1 = await fingerprints(a1);
@@ -157,11 +171,13 @@ async function gateDeck(browser, deck) {
     r.gate[k] = { elements: fp1[k].length, noise, differing: diff };
   }
   // Live frame: elements that differ between two whole-sheet loads are noise; any other difference is the loader's.
-  const n = Math.min(full.live.length, mod.live.length);
-  let liveDiff = full.live.length === mod.live.length ? 0 : Math.abs(full.live.length - mod.live.length);
-  for (let i = 0; i < n; i++) if (full.live[i] === full2.live[i] && full.live[i] !== mod.live[i]) liveDiff++;
-  r.liveElements = n;
-  r.liveDiff = liveDiff;
+  // Matched by key, and a figure that drew a different element set is one named difference (`compareLive`).
+  const live = compareLive(full, full2, mod);
+  r.liveElements = live.elements;
+  r.liveDiff = live.differing;
+  r.liveStructural = live.structural;
+  r.liveNoisy = live.noisy;
+  r.liveWhere = live.where;
   Object.assign(r, {
     ok: true,
     fullCssBytes: full.css.length,
@@ -191,7 +207,7 @@ const worker = async () => {
     }
     results.push(r);
     const g = r.gate ? Object.values(r.gate).reduce((a, x) => a + x.differing, 0) : '-';
-    console.error(`[${results.length}/${decks.length}] ${r.deck} ${r.ok ? `gate-diff ${g} live-diff ${r.liveDiff}/${r.liveElements}  styles ${(r.modFetchGz / 1024).toFixed(0)}/${(r.fullFetchGz / 1024).toFixed(0)} KB gz` : `SKIP ${r.error}`}`);
+    console.error(`[${results.length}/${decks.length}] ${r.deck} ${r.ok ? `gate-diff ${g} live-diff ${r.liveDiff}/${r.liveElements}${r.liveStructural?.length ? ` (${r.liveStructural.join('; ')})` : ''}${r.liveNoisy?.length ? ` [noise: ${r.liveNoisy.join('; ')}]` : ''}${Object.keys(r.liveWhere || {}).length ? ` {${Object.entries(r.liveWhere).map(([g, n]) => `${g}: ${n}`).join(', ')}}` : ''}  styles ${(r.modFetchGz / 1024).toFixed(0)}/${(r.fullFetchGz / 1024).toFixed(0)} KB gz` : `SKIP ${r.error}`}`);
   }
 };
 await Promise.all(Array.from({ length: jobs }, worker));
@@ -206,9 +222,11 @@ console.log(`\n${engineName}: ${ok.length} decks gated on the Playground, ${resu
 for (const r of results.filter((x) => !x.ok)) console.log(`  skipped ${r.deck}: ${r.error}`);
 const bad = ok.filter((r) => Object.values(r.gate).some((x) => x.differing > 0) || r.liveDiff > 0);
 console.log(`computed-style gate (screen, print, dark; every element + ::before/::after): ${ok.length - bad.length} of ${ok.length} identical`);
-for (const r of bad) console.log(`  DIFFERS ${r.deck}: ${Object.entries(r.gate).map(([k, x]) => `${k} ${x.differing}/${x.elements}`).join(', ')}, live frame ${r.liveDiff}/${r.liveElements}`);
+for (const r of bad) console.log(`  DIFFERS ${r.deck}: ${Object.entries(r.gate).map(([k, x]) => `${k} ${x.differing}/${x.elements}`).join(', ')}, live frame ${r.liveDiff}/${r.liveElements}${r.liveStructural?.length ? ` (${r.liveStructural.join('; ')})` : ''}`);
 console.log(`sheet in the frame   whole ${kb(med(ok.map((r) => r.fullCssBytes)))}, loader ${kb(med(ok.map((r) => r.modulesCssBytes)))} (median)`);
 console.log(`fetched, raw         whole ${kb(med(ok.map((r) => r.fullFetchRaw)))}, loader ${kb(med(ok.map((r) => r.modFetchRaw)))} in ${med(ok.map((r) => r.modRequests))} requests`);
 console.log(`fetched, gzipped     whole ${kb(med(ok.map((r) => r.fullFetchGz)))}, loader ${kb(med(ok.map((r) => r.modFetchGz)))}`);
 console.log(`first slide, cold    whole ${med(ok.map((r) => r.fullFirstSlideMs))} ms, loader ${med(ok.map((r) => r.modFirstSlideMs))} ms (median)`);
-process.exit(bad.length || ok.length === 0 ? 1 : 0);
+// A deck the engine cannot render is skipped; a session the gate could not read is a failure, never a pass.
+const unread = results.filter((r) => !r.ok && !String(r.error).startsWith('render:'));
+process.exit(bad.length || unread.length || ok.length === 0 ? 1 : 0);

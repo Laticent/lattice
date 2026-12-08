@@ -41,7 +41,7 @@ describe('the vocabulary is derived from the meta manifest', () => {
     // The set the engine kept by hand before the manifest owned it. A change here is a decision.
     assert.deepEqual([...keys.KNOWN_KEYS].sort(), [
       'backgroundColor', 'backgroundImage', 'backgroundPosition', 'backgroundRepeat', 'backgroundSize', 'build', 'class',
-      'color', 'debug', 'focus', 'focusStyle', 'focusSteps', 'footer', 'header', 'hide', 'lang', 'lens', 'logo', 'marp', 'paginate', 'pagination', 'size',
+      'color', 'debug', 'focus', 'focusStyle', 'focusSteps', 'footer', 'header', 'hide', 'lang', 'lens', 'logo', 'marp', 'pagination', 'size',
       'style', 'theme', 'track',
     ].sort());
     assert.deepEqual([...keys.FLAG_KEYS].sort(), ['build', 'debug', 'hide', 'lens']);
@@ -60,7 +60,7 @@ describe('the vocabulary is derived from the meta manifest', () => {
 
   test('an enum field lists its words; others list none', () => {
     assert.deepEqual(keys.enumValues('focusStyle'), ['spotlight', 'blur', 'ring', 'list-fill', 'highlight']);
-    assert.deepEqual(keys.enumValues('paginate'), ['true', 'false', 'skip', 'hold']);
+    assert.deepEqual(keys.enumValues('pagination'), ['true', 'false', 'skip', 'hold']);
     assert.deepEqual(keys.enumValues('footer'), []);
     assert.equal(keys.fieldOf('nope'), null);
     assert.equal(keys.fieldOf('toString'), null, 'a prototype name is not a field');
@@ -94,16 +94,16 @@ describe('the readers that kept a list now read the registry', () => {
 });
 
 describe('a sixth hand-kept key list fails', () => {
-  // A list is five or more directive names as consecutive quoted elements: `'theme', 'paginate', …`
-  // (or `'_class', '_paginate', …`). An object row (`{ key: 'footer', kind: 'text' }`) is catalog
+  // A list is five or more directive names as consecutive quoted elements: `'theme', 'color', …`
+  // (or `'_class', '_color', …`). An object row (`{ key: 'footer', kind: 'text' }`) is catalog
   // metadata, not the vocabulary, and a CSS property read (`cs.backgroundRepeat`) is not quoted.
   const MIN_RUN = 5;
   const names = [...keys.KNOWN_KEYS].join('|');
-  // Single and double quotes only: a backtick run is prose in a comment (`size`, `paginate`, …).
+  // Single and double quotes only: a backtick run is prose in a comment (`size`, `color`, …).
   const element = `(?:'_?(?:${names})'|"_?(?:${names})")`;
   const RUN = new RegExp(`${element}(?:\\s*,\\s*(?:\\/\\/[^\\n]*\\n\\s*)?${element}){${MIN_RUN - 1},}`);
 
-  // Also an alternation (`/^_?(theme|paginate|header|footer|class)/`, `'theme' | 'paginate' | …`).
+  // Also an alternation (`/^_?(theme|color|header|footer|class)/`, `'theme' | 'color' | …`).
   const bare = `(?:${names})`;
   const ALT = new RegExp(`${bare}['"]?(?:\\s*[|]\\s*['"]?${bare}['"]?){4,}`);
   // lint-core's `rowsDeck` test lists the FRONT-MATTER keys that carry no claim about a deck's rows
@@ -122,13 +122,13 @@ describe('a sixth hand-kept key list fails', () => {
   const hasList = (text) => RUN.test(text) || ALT.test(text);
 
   test('the detector sees a list, and does not see a catalog row or a CSS read', () => {
-    assert.ok(hasList("const X = new Set(['theme', 'paginate', 'header', 'footer', 'class']);"));
-    assert.ok(hasList("const X = ['_class', '_paginate',\n  '_header', // the header\n  '_footer', '_color'];"));
+    assert.ok(hasList("const X = new Set(['theme', 'color', 'header', 'footer', 'class']);"));
+    assert.ok(hasList("const X = ['_class', '_color',\n  '_header', // the header\n  '_footer', '_size'];"));
     assert.ok(!hasList("{ key: 'footer', kind: 'text' }, { key: 'header', kind: 'text' }"));
     assert.ok(!hasList('el.style.backgroundRepeat = x; cs.backgroundPosition; cs.backgroundSize;'));
-    assert.ok(!hasList("['theme', 'paginate', 'header', 'footer']"), 'four is a coincidence, not the vocabulary');
-    assert.ok(hasList("type K = 'theme' | 'paginate' | 'header' | 'footer' | 'class';"));
-    assert.ok(hasList('const re = /^_?(theme|paginate|header|footer|class)/;'));
+    assert.ok(!hasList("['theme', 'color', 'header', 'footer']"), 'four is a coincidence, not the vocabulary');
+    assert.ok(hasList("type K = 'theme' | 'color' | 'header' | 'footer' | 'class';"));
+    assert.ok(hasList('const re = /^_?(theme|color|header|footer|class)/;'));
   });
 
   test('no source file outside the registry keeps one', () => {

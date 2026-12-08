@@ -28,8 +28,6 @@ const SANCTIONED = new Map([
   ['test/benchmark/fixtures/inline-spans.json', 'the pre-registered inline-span benchmark corpus'],
   ['test/unit/tools/fixtures/list-text.frozen.json', 'the frozen list-text reader corpus the grammar is diffed against'],
   ['tools/frame-lab/bakeoff/corpus.json', 'the frame-lab bake-off corpus, sampled from the tree when it was measured'],
-  ['spec/LFM-1.0.md', 'ratified LFM 1.0 specifies the 1.x note semantics'],
-  ['docs/src/content/docs/spec/lfm.md', 'the docs projection of ratified LFM 1.0'],
   // The machinery that retires them must name them.
   ['lib/authoring/lint-core.js', 'the `note-key-retired` rule matches the old keys'],
   ['lib/authoring/notes-core.js', '`--strip-say` still scrubs a retired `say:` comment and map from shipped source'],
@@ -37,14 +35,15 @@ const SANCTIONED = new Map([
   ['lib/cli/migrate-notes.mjs', 'the migration help shows the old forms it rewrites'],
   ['docs/src/content/docs/reference/cli.md', 'the `lattice migrate notes` reference shows what it rewrites'],
   ['design/skills/', 'skills name the retired keys so an author knows what replaced them'],
-  ['spec/diagnostics.md', 'the diagnostics table names what `note-key-retired` reports'],
-  ['docs/src/content/docs/spec/diagnostics.md', 'the docs copy of the diagnostics table'],
   ['test/unit/tools/no-old-note-forms.test.js', 'this test'],
   ['test/unit/authoring/notes-migrate.test.js', 'the migration test feeds it the old forms'],
   ['test/unit/components/lint-core.test.js', 'the `note-key-retired` rule test feeds it the old keys'],
   ['test/unit/authoring/notes-core.test.js', 'the retired-scrub and not-a-note tests feed it the old forms'],
   ['test/unit/core/meta-door.test.js', 'the `meta-note-field` and retired-field scrub tests feed records the old fields'],
   ['docs/e2e/editor-lint.spec.ts', 'the Studio Fix-all e2e types an LFM 1.x deck and migrates it'],
+  ['docs/e2e/lint-fix-rule.spec.ts', 'the lint card e2e fixes old `say:` comments with Quick fix and Fix all N'],
+  ['test/unit/authoring/note-key-fix.test.js', 'the `note-key-retired` quick-fix test feeds it the old keys'],
+  ['docs/src/lib/editor-diagnostics.test.ts', 'the "Fix all N in this deck" card test underlines old `say:` comments'],
   ['test/unit/export/marp-directives.test.js', 'the Marp bridge test proves a retired `note=` field is reported and dropped'],
 ]);
 

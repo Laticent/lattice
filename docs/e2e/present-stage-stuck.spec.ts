@@ -1,4 +1,4 @@
-import { expect, gotoStudio, test } from './studio-fixture';
+import { expect, expectNotice, gotoStudio, test } from './studio-fixture';
 
 // A STAGE WHOSE DECK HAS NOT SAID `ready` GIVES THE CONSOLE ITS CAPTIONS AND RAIL BACK. The console lets go of the
 // caption band and the progress rail on the Stage press, and only the Stage document's `ready` hands them to the Stage.
@@ -37,9 +37,10 @@ test('a Stage whose deck has not said ready gives the rail back to the console @
 	await expect(launcher).toHaveAttribute('aria-pressed', 'true');
 
 	await page.clock.runFor(21_000);
-	// The rail is back on the console, and the Stage is still open and still pressed: a late `ready` could still land.
-	// The notice that goes with it is a status toast on its own timer, so the console's unit test checks its words.
+	// The rail is back on the console, the console says why, and the Stage is still open and still pressed: a late
+	// `ready` could still land.
 	await expect(rail).toBeVisible();
+	await expectNotice(page, 'The Stage has not started this deck');
 	await expect(launcher).toHaveAttribute('aria-pressed', 'true');
 	expect(stage.isClosed()).toBe(false);
 });

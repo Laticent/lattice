@@ -68,7 +68,7 @@ export function MotionFrames({ art, spec, beats, selected, onSelect }: { art: st
 				setFrames(out);
 			} catch {
 				// A spec that validates but throws in compile or mount leaves the strip empty rather
-				// than blanking the whole tab — the posture `anima-scenes.ts` takes for the same class.
+				// than blanking the whole tab — the posture `scene-host.ts` takes for the same class.
 				setFrames([]);
 			}
 		}, 300);

@@ -9,7 +9,7 @@ const NOTE = 'Revenue grew to $4.2M. We beat plan by eight points.';
 
 function midOf(track: ReturnType<typeof buildTrack>, cueIndex: number, wordIndex: number) {
   const w = track.cues[cueIndex].words[wordIndex];
-  return (w.startMs + w.endMs) / 2;
+  return (w.start + w.end) / 2;
 }
 
 describe('makeReader.sync', () => {
@@ -34,7 +34,7 @@ describe('makeReader.sync', () => {
     const reader = makeReader({ track, onWord });
 
     reader.sync(midOf(track, 0, 0)); // a word → emit active
-    reader.sync(track.durationMs + 5000); // past the end → emit null
+    reader.sync(track.duration + 5000); // past the end → emit null
     expect(onWord).toHaveBeenLastCalledWith(null);
   });
 
@@ -44,8 +44,8 @@ describe('makeReader.sync', () => {
     const reader = makeReader({ track, onEnd });
 
     reader.sync(0);
-    reader.sync(track.durationMs + 1);
-    reader.sync(track.durationMs + 100);
+    reader.sync(track.duration + 1);
+    reader.sync(track.duration + 100);
     expect(onEnd).toHaveBeenCalledTimes(1);
   });
 });
@@ -57,7 +57,7 @@ describe('makeReader.align + reset', () => {
     reader.align(0, 10_000, 4_000);
     expect(reader.sync(10_050)).toEqual({ cueIndex: 0, wordIndex: 0 });
     // The tail shifted, so the whole timeline is now longer than the estimate.
-    expect(reader.durationMs()).toBeGreaterThan(track.durationMs);
+    expect(reader.durationMs()).toBeGreaterThan(track.duration);
   });
 
   it('reset re-arms onWord and onEnd for replay', () => {
@@ -67,10 +67,10 @@ describe('makeReader.align + reset', () => {
     const reader = makeReader({ track, onWord, onEnd });
 
     reader.sync(midOf(track, 0, 0));
-    reader.sync(track.durationMs + 1);
+    reader.sync(track.duration + 1);
     reader.reset();
     reader.sync(midOf(track, 0, 0)); // same word again, but reset cleared `last`
-    reader.sync(track.durationMs + 1);
+    reader.sync(track.duration + 1);
 
     expect(onWord).toHaveBeenCalledWith({ cueIndex: 0, wordIndex: 0 });
     expect(onEnd).toHaveBeenCalledTimes(2);

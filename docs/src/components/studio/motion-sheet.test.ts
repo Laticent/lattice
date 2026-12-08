@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { resolveMotion } from '@/playground/anima-host-sel';
+import { resolveMotion } from '@/lib/anima/motion';
 import { deckClassTokens, deckMotionOf, judge, markCount, readTargets, tally } from './motion-sheet';
 
 const deck = (fm: string, ...slides: string[]) => `---\n${fm}\n---\n\n${slides.join('\n\n---\n\n')}`;
@@ -179,7 +179,7 @@ describe('the documented deck-wide alias switches motion on', () => {
 });
 
 describe('a sector chart is not nagged about a synchronization the engine forces', () => {
-	// chart-anima.ts:286 synchronizes sectors under EVERY style, so `together` changes nothing.
+	// anima/chart.ts:286 synchronizes sectors under EVERY style, so `together` changes nothing.
 	it('together on a pie does not review', () => {
 		expect(judge({ component: 'piechart', play: true, style: 'together', marks: 5 }).verdict).toBe('carries');
 	});

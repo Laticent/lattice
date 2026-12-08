@@ -1,0 +1,32 @@
+{
+  "spec": "LPM-1.0",
+  "title": "A zip plugin with one fence and its renderer is admitted",
+  "section": "7.2",
+  "manifest": {
+    "type": "plugin",
+    "format": 1,
+    "name": "gantt",
+    "api": 1,
+    "title": "Gantt",
+    "description": "Draws a gantt chart from a fence.",
+    "contributes": {
+      "fences": {
+        "gantt": {
+          "body": "text"
+        }
+      }
+    },
+    "render": {
+      "parity": "equivalent",
+      "degradesTo": "code-block"
+    }
+  },
+  "files": {
+    "render.js": "function render(input) {\n  return '<div class=\"lp-gantt\">' + input.body.length + '</div>';\n}\nexport { render as default };\n"
+  },
+  "expect": {
+    "valid": true,
+    "door": "admit",
+    "consent": "12609bd688b52c3506190088064c6b7a3f3a1e69a550fdb63e69cf047a3947a7"
+  }
+}

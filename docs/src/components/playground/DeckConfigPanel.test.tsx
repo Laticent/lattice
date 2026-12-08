@@ -207,10 +207,10 @@ describe('DeckConfigPanel — Auto names a preset recommendation (P0)', () => {
 			expect(screen.getByRole('combobox', { name: 'Choose color mode' })).toHaveTextContent('Auto — Dark (preset)');
 		});
 	});
-	it('control: a scheme pinned in class: takes the color-mode label back, and leaves the theme label', () => {
+	it('a pre-1.0 class: light pins nothing, so the color-mode label still names the preset', () => {
 		withPresetTable({ ...PRESETS, probe: PROBE }, () => {
 			mount('---\nmarp: true\npreset: probe\nclass: light\n---\n\n# Hi\n');
-			expect(screen.getByRole('combobox', { name: 'Choose color mode' })).not.toHaveTextContent('(preset)');
+			expect(screen.getByRole('combobox', { name: 'Choose color mode' })).toHaveTextContent('Auto — Dark (preset)');
 			expect(screen.getByRole('combobox', { name: 'Choose theme' })).toHaveTextContent('Auto — Cuoio (preset)');
 		});
 	});

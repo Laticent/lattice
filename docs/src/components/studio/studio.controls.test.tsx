@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { notices, pressNotice, waitForNotice } from '@/test/notices';
 import { loadFoundry, loadStudioPanels, waitForPanels } from '@/test/panels';
 import { findPopup, findRegion, findSection, REGION } from '@/test/regions';
 import { SEL } from './lessons/lesson-kit';
@@ -67,7 +68,7 @@ afterEach(() => {
 // 6 s and the New slide door's "Added before/after" note (`addedNote`) after 1.8 s, both on real timers. A test that
 // reads a note, or its Undo, a few clicks after the op that wrote it then passed or failed on the machine's speed: a
 // loaded run spent the 1.8 s and found no note, and an "the Undo is gone" check could pass because the timer, not the
-// rule it tests, removed it (HARD RULE #32, followups.d/3367-p1 G4). With those two timers dropped, a note stays until
+// rule it tests, removed it (HARD RULE #32, engineering/decisions/2026-12-06-studio-unit-tests-under-load.md, G4). With those two timers dropped, a note stays until
 // the next action replaces it, which is the behavior these tests are about. The filter matches the delay AND the
 // caller, so every other timer runs. No test here checks the fade itself.
 const NOTE_FADE_MS = new Set([6000, 1800]);
@@ -737,7 +738,7 @@ describe('Studio — Foundry + Present dock respond', () => {
 		expect(await screen.findByPlaceholderText(/Describe a look/i)).toBeInTheDocument();
 		// The shared header Export (theme tab) confirms via toast.
 		await user.click(screen.getByRole('button', { name: /Export/ }));
-		expect(await screen.findByText(/Exported/)).toBeInTheDocument();
+		await waitForNotice(/Exported/);
 		// Switch to the Component tab — the REAL component studio appears (the shared
 		// header now reads the component Name + the live gate), the theme studio leaves.
 		await user.click(screen.getByRole('button', { name: /Component/ }));
@@ -957,17 +958,9 @@ describe('Studio — Inspector controls respond', () => {
 		expect(screen.getByLabelText('Deck source').textContent).not.toMatch(/paginat/);
 	});
 
-	// The toast's Undo, found inside the toast: the edit bar has its own Undo (it acts on the deck's history, not this change).
-	const toastUndo = () => {
-		const b = [...document.querySelectorAll('[data-sonner-toast] button')].find((e) => e.textContent === 'Undo');
-		return (b as HTMLElement | undefined) ?? undefined;
-	};
-	const findToastUndo = () =>
-		waitFor(() => {
-			const b = toastUndo();
-			if (!b) throw new Error('no Undo toast yet');
-			return b;
-		});
+	// The notice's Undo, read from the notice log (src/test/notices.ts): the edit bar has its own Undo, which acts on the
+	// deck's history, not this change.
+	const undoOpen = () => notices().some((n) => n.open && n.actions.includes('Undo'));
 
 	it('a settings change raises a one-click Undo toast that reverts it', async () => {
 		const user = await setup();
@@ -977,14 +970,11 @@ describe('Studio — Inspector controls respond', () => {
 		await user.click(sw);
 		expect(screen.getByLabelText('Deck source').textContent).toMatch(/pagination:\s*false/);
 		// The change surfaces a one-click Undo, labeled by what changed.
-		const undo = await findToastUndo();
-		expect(screen.getByText('Pagination off')).toBeInTheDocument();
-		// One click reverts the source to before the change and dismisses the toast.
-		await user.click(undo);
+		expect((await waitForNotice('Pagination off')).actions).toEqual(['Undo']);
+		// One press reverts the source to before the change and closes the notice.
+		pressNotice('Pagination off', 'Undo');
 		await waitFor(() => expect(screen.getByLabelText('Deck source').textContent).not.toMatch(/paginat/));
-		// Sonner dismisses the toast through an exit animation, so the button leaves the
-		// DOM a beat after the click (the hand-rolled pill removed it synchronously).
-		await waitFor(() => expect(toastUndo()).toBeUndefined());
+		expect(undoOpen()).toBe(false);
 	});
 
 	it('the Undo toast steps aside once you edit after the change (never swallows your edits)', async () => {
@@ -992,13 +982,14 @@ describe('Studio — Inspector controls respond', () => {
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
 		await clickSection(user, 'Chrome');
 		await user.click(await within(await findSection('Chrome')).findByRole('switch', { name: 'Pagination' }));
-		expect(await findToastUndo()).toBeInTheDocument();
+		await waitForNotice('Pagination off');
+		expect(undoOpen()).toBe(true);
 		// Edit the source AFTER the settings change — the pending Undo must bow out so it
 		// can never revert (clobber) this edit. A whole-document restore would lose it.
 		const editor = screen.getByLabelText('Deck source');
 		await user.click(editor);
 		await user.paste('<!-- keep-me-marker -->\n\n');
-		await waitFor(() => expect(toastUndo()).toBeUndefined());
+		await waitFor(() => expect(undoOpen()).toBe(false));
 		expect(screen.getByLabelText('Deck source').textContent).toMatch(/keep-me-marker/);
 	});
 

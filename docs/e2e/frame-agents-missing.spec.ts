@@ -1,4 +1,4 @@
-import { expect, gotoStudio, recordToasts, test } from './studio-fixture';
+import { expect, expectNotice, gotoStudio, noNotice, test } from './studio-fixture';
 
 // The preview frames' agents ride in one fetched file (lib/core/frame-agents.mjs). Before it, they
 // were inline and ran whatever else failed to load; a file that 404s after a deploy, or a load the
@@ -21,8 +21,6 @@ test('a Stage whose agents file is missing shows the deck and tells the presente
 	await page.clock.install();
 	await gotoStudio(page);
 	await missing(context);
-	// Accumulated, not sampled: a toast leaves the DOM after a few seconds (stage-window.spec.ts, §12).
-	const toasts = await recordToasts(page);
 	await page.getByRole('button', { name: 'Present', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'Present' });
 	await expect(dialog).toBeVisible();
@@ -34,12 +32,11 @@ test('a Stage whose agents file is missing shows the deck and tells the presente
 	// Chromium stops parsing the written document at the failed script and never fires `load`, so there
 	// the opener's deadline (stage-window.js AGENTS_DEADLINE_MS, 10 s) is what answers.
 	await expect(stage.locator('#latt-stage')).toBeVisible({ timeout: 20_000 });
-	await expect
-		.poll(toasts, { timeout: 20_000 })
-		.toContainEqual(expect.stringMatching(/could not load its player/));
+	// The notice is raised in the Studio, the Stage's opener, so it is in this page's log.
+	await expectNotice(page, /could not load its player/, { timeout: 20_000 });
 	// The Stage stays open on the unfitted deck, so the console shows the captions and the rail again (#3465).
 	await expect(dialog.getByRole('group', { name: /Deck progress/ })).toBeVisible();
 	// And says one thing: past the ready deadline, no second notice contradicts the advice to reload.
 	await page.clock.runFor(25_000);
-	expect(await toasts()).not.toContainEqual(expect.stringMatching(/has not started/));
+	expect(await noNotice(page, /has not started/)).toBe(true);
 });

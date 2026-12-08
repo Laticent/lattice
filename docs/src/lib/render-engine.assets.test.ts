@@ -10,7 +10,7 @@ import { LIBRARY_SCOPE, saveMedia } from '@/components/studio/media-store';
 import { resetAssetUrlsForTests } from '@/components/studio/media-urls';
 import { renderMarkdown, setRenderOptsHook } from './render-engine';
 
-vi.mock('./ensure-katex', () => ({ deriveKatexProviderUrl: vi.fn(), ensureKatexProvider: vi.fn() }));
+vi.mock('./ensure-plugin-libraries', () => ({ ensurePluginLibraries: vi.fn() }));
 
 const PGWith = () => {
 	const render = vi.fn().mockReturnValue({ html: '', css: '' });

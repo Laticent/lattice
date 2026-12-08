@@ -4,7 +4,7 @@ import http from 'node:http';
 import { WORKER_NETWORK } from '../../lib/core/code-shape.mjs';
 import { witnessLanded } from './net-witness';
 import { ganttZip } from './plugin-fence-fixture';
-import { expect, gotoStudio, livePreview, setEditorContent, shareExport, test, toastText } from './studio-fixture';
+import { expect, expectNotice, gotoStudio, livePreview, setEditorContent, shareExport, test } from './studio-fixture';
 
 // ── A zip plugin draws its fence in the Studio only after the deck lists it AND the user approves its code,
 //    sandboxed, and reaches nothing (plugin-system §9 decisions 10 to 15; HARD RULE #23) ──
@@ -92,7 +92,7 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 			await gotoStudio(page);
 			await openLibrary(page);
 			await page.locator('[data-testid="library-import-input"]').setInputFiles({ name: 'gantt-plugin.zip', mimeType: 'application/zip', buffer: await ganttZip(RENDERER(origin, udpPort)) });
-			await expect(page.locator('[data-sonner-toast]').first()).toContainText('1 plugin(s)');
+			await expectNotice(page, '1 plugin(s)');
 			await page.keyboard.press('Escape');
 			const preview = livePreview(page);
 			const notice = page.locator('[data-slot="code-packages"]');
@@ -158,7 +158,7 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 			await shareExport(page, 'pdf');
 			const d = await download;
 			expect(d.suggestedFilename()).toMatch(/\.pdf$/);
-			await expect(toastText(page)).toContainText(/PDF ready( \([^)]+\))?\./);
+			await expectNotice(page, /PDF ready( \([^)]+\))?\./);
 			const pdfPath = (await d.path()) as string;
 			expect(fs.statSync(pdfPath).size).toBeGreaterThan(1000);
 			if (evidence) fs.copyFileSync(pdfPath, `${evidence}/plugin-fence-share-${browserName}.pdf`);

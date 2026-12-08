@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import JSZip from 'jszip';
-import { expect, gotoStudio, openSection, test } from './studio-fixture';
+import type { Notice } from './notices';
+import { expect, expectNotice, gotoStudio, openSection, pressNotice, test } from './studio-fixture';
 
 // A WORKSPACE BACKUP FROM SOMEONE ELSE MEETS THE SAME GATES AS A LIBRARY ZIP (HARD RULE #22 +
 // #23; followups.d/2336-p3-packages-trio-followups.md item 12).
@@ -72,29 +73,34 @@ test('a hostile workspace backup restores everything else and names what it refu
 	await page.getByRole('button', { name: 'Workspace settings', exact: true }).first().click();
 	await expect(page.getByRole('dialog', { name: /Workspace/ })).toBeVisible();
 	await openSection(page, 'Data');
-	// The restore reloads the Studio 1.1 s after its toast (WorkspaceSheet.tsx `restoreBackup`), so
-	// the wait for that reload is armed BEFORE the restore starts. Armed after the toast reads
-	// below, it missed the reload under load and hung (3 red in 40 at --workers=4 with CPU burners
-	// on main 2ead5e1d; the failure's page already showed the restored Studio's toast). The test's
+	// The restore reloads the Studio 1.1 s after its notice (BackupRestore.tsx), so the wait for
+	// that reload is armed BEFORE the restore starts. Armed after the notice reads below, it missed
+	// the reload under load and hung (3 red in 40 at --workers=4 with CPU burners on main 2ead5e1d). The test's
 	// own timeout is the deadline: the restore itself takes most of it on a slow runner.
 	const reloaded = page.waitForEvent('load', { timeout: 0 });
 	reloaded.catch(() => {}); // An earlier failure closes the page; that rejection is not this test's.
 	await page.getByLabel('Restore a workspace backup').setInputFiles({ name: 'lattice-workspace.zip', mimeType: 'application/zip', buffer: await hostileBackup() });
 
-	const toast = page.locator('[data-sonner-toast]').filter({ hasText: 'Workspace restored' }).first();
-	await expect(toast).toContainText('Not restored', { timeout: 30_000 });
-	await expect(toast).toContainText('Probe beacon theme');
-	await expect(toast).toContainText('probe-beacon');
-	const toastText = await toast.innerText();
-	expect(toastText).not.toContain('Probe clean theme');
-	expect(toastText).toMatch(/1 deck \+ 2 library assets in/);
+	// The reload starts a new notice log, so read this one in the page, every frame, before it lands.
+	const restoredHandle = await page.waitForFunction(
+		() => (window as unknown as { __latticeNotices?: Notice[] }).__latticeNotices?.find((n) => n.message.startsWith('Workspace restored')),
+		undefined,
+		{ timeout: 30_000 },
+	);
+	const restored = (await restoredHandle.jsonValue()) as Notice;
+	const restoredText = `${restored.message}\n${restored.description ?? ''}`;
+	expect(restored.description).toContain('Not restored');
+	expect(restored.description).toContain('Probe beacon theme');
+	expect(restored.description).toContain('probe-beacon');
+	expect(restoredText).not.toContain('Probe clean theme');
+	expect(restored.message).toMatch(/1 deck \+ 2 library assets in/);
 
 	// What the restore refused rides the reload and is shown again on the restored Studio, until
 	// dismissed. The Library read afterwards is what is really stored.
 	await reloaded;
-	const after = page.locator('[data-sonner-toast]').filter({ hasText: 'Some items were not restored' }).first();
-	await expect(after).toContainText('Probe beacon theme', { timeout: 15_000 });
-	await after.getByRole('button', { name: 'OK' }).click();
+	const after = await expectNotice(page, 'Some items were not restored', { timeout: 15_000 });
+	expect(after.description).toContain('Probe beacon theme');
+	await pressNotice(page, 'Some items were not restored', 'Close');
 	const shelf = await page.evaluate(async () => {
 		const open = indexedDB.open('lattice-workbench');
 		const db: IDBDatabase = await new Promise((res, rej) => {
@@ -119,6 +125,6 @@ test('a hostile workspace backup restores everything else and names what it refu
 
 	const evidence = process.env.LATTICE_EVIDENCE_DIR;
 	if (evidence) {
-		fs.writeFileSync(`${evidence}/workspace-restore.network.json`, JSON.stringify({ beacon: BEACON, control, requests: hits, toast: toastText, shelf }, null, 2));
+		fs.writeFileSync(`${evidence}/workspace-restore.network.json`, JSON.stringify({ beacon: BEACON, control, requests: hits, notice: restoredText, shelf }, null, 2));
 	}
 });

@@ -1,4 +1,4 @@
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{title, class=silent} -->
 
 # evidence
 
@@ -9,7 +9,7 @@ Evidence — data that supports the argument.
 
 ---
 
-<!-- @meta{layout=kpi, footer=kpi · evidence survey} -->
+<!-- @meta{kpi, footer=kpi · evidence survey} -->
 
 ## Four tiles the eye sweeps in one pass.
 
@@ -28,7 +28,7 @@ Evidence — data that supports the argument.
 
 ---
 
-<!-- @meta{layout=stats, footer=stats · evidence survey} -->
+<!-- @meta{stats, footer=stats · evidence survey} -->
 
 `evidence · stats`
 

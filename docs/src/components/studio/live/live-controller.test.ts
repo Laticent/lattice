@@ -299,7 +299,7 @@ describe('LiveController (second-round trio)', () => {
 		await eventually(() => net.leaves.includes(hostPeer));
 		expect(notes.filter((n) => n.includes('ended'))).toEqual(['Live session ended. The deck stays as it is.']);
 		await until(() => g.view().status === 'idle', g);
-		expect(gNotes).toContain('The host ended the session. Your copy of the deck stays.');
+		expect(gNotes).toContain('The host ended the session, but your copy of the deck stays.');
 	});
 
 	it('resume() called twice at once (StrictMode) opens one session, not two', async () => {
@@ -1117,7 +1117,7 @@ describe('LiveController: Library records', () => {
 		h.update(deps('host-deck', withRecords([{ name: 'private-brand', css: ':root{}' }], [linen])));
 		expect(h.view().unshared.map((u) => u.key)).toEqual(['t:private-brand', 'f:linen']);
 		expect(asks.filter((a) => a.includes('private-brand'))).toHaveLength(1);
-		expect(asks[0]).toMatch(/^Someone in the session changed the deck/);
+		expect(asks[0]).toMatch(/^Someone in the session added /);
 	});
 
 	it('a shared site theme stays the look and stays sent after the host changes its site palette', async () => {

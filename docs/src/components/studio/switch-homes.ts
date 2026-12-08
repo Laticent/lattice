@@ -23,10 +23,6 @@ export const SWITCH_HOMES: Readonly<Record<string, { deck: SwitchHome; slide: Sw
 	spectrum: { deck: { tab: 'Accent', label: 'Spectrum' }, slide: { tab: 'Accent', label: 'Spectrum' } },
 	'card-spectrum': { deck: { tab: 'Accent', label: 'Card Spectrum' }, slide: { tab: 'Accent', label: 'Card spectrum' } },
 	finish: { deck: { tab: 'Look', label: 'Finish' }, slide: { tab: 'Look', label: 'Finish' } },
-	backdrop: {
-		deck: { none: '`no-backdrop` is the old spelling of `no-finish` (both clear the finish): Look ▸ Finish ▸ None writes `no-finish`.' },
-		slide: { none: '`no-backdrop` is the old spelling of `no-finish` (both clear the finish): Look ▸ Finish ▸ None writes `no-finish`.' },
-	},
 	treatment: {
 		deck: { none: 'A tint or a mark is set slide by slide in Marks; a deck that stamps one in `class:` edits it in General ▸ Class.' },
 		slide: { tab: 'Marks', label: "Hide the deck's tints" },

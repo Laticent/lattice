@@ -199,7 +199,7 @@ cycle.
 | | `foot` | Flush into the bottom-left corner |
 | | `notch` | A tab inset from the corner that straddles the card's top edge, half outside it |
 | | `band` | A full-width band across the card top, in flow (today's `banner-tag`) |
-| | `inline` | In the text flow above the title, like an eyebrow. **The default for list-steps** |
+| | `inline` | In the text flow above the title, like an eyebrow. **The default for list-steps** until 2026-12-07 (§9) |
 | **Text alignment** (inside the tag) | `start` `center` `end` | Only visible where the tag is wider than its text: `band`, and any row whose tags are equalized in width. **Default `start`** |
 | **Size** | `small` `regular` `large` | `--card-tag-scale` at 0.85, 1 or 1.2, with padding following because it is in em. **Default `regular`** |
 
@@ -366,6 +366,29 @@ Settled 2026-09-28, after the owner saw three decision tags at three widths, one
    2 labels that really wrap.
 9. **Equal size ships in phase 2's PR**, not as phase 3's first commit, so the demo that showed
    the mismatch does not merge without the fix.
+
+## 9. Amendment, 2026-12-07: list-steps moves to the corner, in categorical colors
+
+The owner asked for list-steps' `STEP 01` label, which read as an eyebrow inside the card, to
+become a corner tag like every other numbered card, in the categorical colors and ink the charts
+use, with a word to keep one primary color. What changed:
+
+- **Placement.** list-steps' native placement is `corner` (`lib/base/base.card-tag.css`), so §3.3's
+  "the default for list-steps" row no longer holds. `card-tag-inline` returns the old label.
+  `capsule` keeps its centered pill. Measured at 1280×720 on a three-card `vertical` stack, the
+  corner tag is 14px shorter than the inline label (498px of content against 512px), because the
+  title no longer sits under a label line, so no capacity figure moves.
+- **Color.** Every list-steps tag wears the categorical cycle that `capsule` already wore: the
+  solid `--cat-N` fill with `--on-cat` ink, the pair the chart family draws a series in and
+  the theme gate pins at 4.5:1 in both modes. Not the bare `--cat-N-edge` mark, a pale tint on a
+  dark canvas that washed tags out (PR #3937). The pair is gated by `test/unit/palette/chart-solids.test.js`. A list that starts past 1 (`ol[start]`, a
+  page of a split run or an author's `4.`) rotates the cycle, so a step keeps its color across
+  pages. The rotation keys on `start`, not on the `--lat-split-offset` inline style: a `:` or `;`
+  inside a quoted attribute selector is mangled by the slide scoper (`lib/engine/css.js`), which
+  dropped the rest of the sheet when this was first built.
+- **A new color word, `accent`** (`card-tag: accent`, `card-tag-accent`): `--accent` with
+  `--on-accent` on every tag, whatever the component's own pair. It also lets a decision deck
+  drop its categorical cycle.
 
 ## 8. How this note was checked
 

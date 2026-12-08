@@ -1,36 +1,4 @@
 {
-  "$comment": "Names a registry retired (EXTENDING-1.0 §3). No later entry, plugin or host key may take one. This list only grows; never regenerate it from the live registries.",
-  "frontMatterKeys": [
-    "acronyms",
-    "autosplit",
-    "captions",
-    "corners",
-    "cover",
-    "fonts",
-    "form",
-    "guards",
-    "headline",
-    "lexicon",
-    "lift",
-    "logo-finish",
-    "logo-on",
-    "logo-scale",
-    "logo-style",
-    "logo-x",
-    "logo-y",
-    "marks",
-    "mode",
-    "overflow-marker",
-    "paginate",
-    "progress-rail",
-    "rule",
-    "say",
-    "spectrum-card",
-    "spectrum-card-edge",
-    "spectrum-edge",
-    "spectrum-trim",
-    "stamp",
-    "tag",
-    "tone"
-  ]
+  "$comment": "Names a registry retired (EXTENDING-1.0 \u00a73). No later entry, plugin or host key may take one. Once a 1.x release adds a name, it stays; never regenerate this list from the live registries. Lattice 1.0 has retired nothing, so the list starts empty.",
+  "frontMatterKeys": []
 }

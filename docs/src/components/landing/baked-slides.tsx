@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { createFrameMotion, type FrameMotion } from '@/components/DeckPreview';
+import { createFrameHosts, type FrameHosts } from '@/lib/frame-hosts';
 import { type SlideFrameLift, slideFrameStyle } from '@/lib/slide-frame';
 import { timeoutSignal } from '@/lib/timeout-signal';
 import { sanitizeStyleText } from '../../../../lib/core/sanitize-style-text.mjs';
@@ -16,7 +16,7 @@ import { slideEdgeK } from '../../../../lib/core/slide-frame.mjs';
 // The page shows a baked slide in an iframe sandboxed WITHOUT scripts: the document is our own build's
 // output, and nothing in it needs to run. The reader's palette and mode are two style blocks the page
 // rewrites in place (the frame never reloads, so motion never replays). Motion is DeckPreview's own host
-// (`createFrameMotion`), run from this page over the baked document.
+// (`createFrameHosts`, lib/frame-hosts.ts), run from this page over the baked document.
 //
 // `?slides=live` shows the live path instead (also the fallback when the bake does not load);
 // `?slides=source` is the live path with motion off: what the bake script draws from.
@@ -194,7 +194,7 @@ export function BakedSlide({
 		ro.observe(box);
 		return () => ro.disconnect();
 	}, [edge]);
-	const motionRef = React.useRef<FrameMotion | null>(null);
+	const motionRef = React.useRef<FrameHosts | null>(null);
 	React.useEffect(() => () => motionRef.current?.dispose(), []);
 	const readyRef = React.useRef(onReady);
 	readyRef.current = onReady;
@@ -203,7 +203,7 @@ export function BakedSlide({
 		if (!d) return;
 		paint(theme.current.palette, theme.current.mode);
 		edge();
-		motionRef.current ??= createFrameMotion(
+		motionRef.current ??= createFrameHosts(
 			() => frameRef.current,
 			() => deck,
 		);

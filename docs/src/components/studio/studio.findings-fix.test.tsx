@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import * as React from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { waitForNotice } from '@/test/notices';
 import { loadStudioPanels } from '@/test/panels';
 import StudioShell from './StudioShell';
 
@@ -118,7 +119,7 @@ function setup() {
 // role query inside the card reads a few dozen nodes. Measured on the wait from render to "Draft all": idle, 2.1-2.3 s
 // before and 1.0-1.4 s after; on one core starved about 3x, about 3 s either way, because the render dominates there.
 // So this is a MITIGATION of "Unable to find role=button Draft all" (merge-queue run 47538269089), not a proven fix:
-// that failure never reproduced locally, and it stays open under followups.d/3367 (G1).
+// that failure never reproduced locally, and the rate is watched on #2035 (engineering/decisions/2026-12-06-studio-unit-tests-under-load.md).
 async function findingsCard(): Promise<HTMLElement> {
 	const title = await screen.findByText(/^\d+ to address$/);
 	return title.parentElement as HTMLElement;
@@ -141,7 +142,7 @@ describe('Studio — per-finding AI fix', () => {
 		expect(screen.getByText(/new tightened line/)).toBeInTheDocument();
 		await user.click(apply);
 		expect(applySpy).toHaveBeenCalled();
-		expect(await screen.findByText(/Fix applied/)).toBeInTheDocument();
+		await waitForNotice(/Fix applied/);
 	});
 
 	it('cycles progress in the pill while drafting, then splits into Apply / Discard', async () => {
@@ -192,7 +193,7 @@ describe('Studio — batch fix (Draft all / Apply all)', () => {
 		expect(fixSpy).toHaveBeenCalledTimes(2);
 		await user.click(applyAll);
 		expect(applySpy).toHaveBeenCalledTimes(2);
-		expect(await screen.findByText(/2 fixes applied/)).toBeInTheDocument();
+		await waitForNotice(/2 fixes applied/);
 	});
 
 	it('Apply all leaves a superseded same-slide proposal visibly stale instead of clobbering', async () => {
@@ -208,7 +209,7 @@ describe('Studio — batch fix (Draft all / Apply all)', () => {
 		await user.click(applyAll);
 		// One applied, one kept as a visible "re-draft" card (not silently dropped).
 		expect(applySpy).toHaveBeenCalledTimes(1);
-		expect(await screen.findByText(/need a re-draft/)).toBeInTheDocument();
+		await waitForNotice(/need a re-draft/);
 		expect(await screen.findByText(/Slide changed — the draft is out of date/)).toBeInTheDocument();
 		expect(screen.getByRole('button', { name: 'Re-draft' })).toBeInTheDocument();
 	});

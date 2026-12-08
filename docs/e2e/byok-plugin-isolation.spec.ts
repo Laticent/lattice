@@ -1,7 +1,7 @@
 import JSZip from 'jszip';
 import { fakeKey } from '../src/test/fake-key';
 import { storedOpenRouterKey } from './openrouter-key-helper';
-import { expect, gotoStudio, livePreview, setEditorContent, test } from './studio-fixture';
+import { expect, expectNotice, gotoStudio, livePreview, setEditorContent, test } from './studio-fixture';
 
 // A THIRD-PARTY PLUGIN CANNOT READ THE AUTHOR'S OPENROUTER KEY.
 //
@@ -98,7 +98,7 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 
 		await openLibrary(page);
 		await page.locator('[data-testid="library-import-input"]').setInputFiles({ name: 'keyprobe.zip', mimeType: 'application/zip', buffer: await keyprobeZip() });
-		await expect(page.locator('[data-sonner-toast]').first()).toContainText('1 component(s)');
+		await expectNotice(page, '1 component(s)');
 		await page.keyboard.press('Escape');
 		await setEditorContent(page, '<!-- @meta{class=keyprobe} -->\n\n## Probe\n');
 		const notice = page.locator('[data-slot="code-packages"]');

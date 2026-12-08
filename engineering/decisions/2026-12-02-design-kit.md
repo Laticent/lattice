@@ -68,6 +68,108 @@ titles compress on phones) or strict (each display role fixed at its 1280px rem;
 exactly). A maker-checker review of the reshape caught the first draft's claim that 1.4.4 protects only
 reading text.
 
+## Measured: the skills on real models (2026-12-07)
+
+The owner asked whether the kit was tested on a model, and on Sonnet and Haiku. It had not been: the
+gates above check the files, not what a model does with them. `tools/design-kit-eval.mjs` now measures
+two things through OpenRouter (HARD RULE #24: opt-in, on demand, capped; the owner approved USD 2, then about 70 cents more for a 20-run rerun):
+
+- **Route.** The model sees the 14 descriptions and a short task in a user's words, and names the
+  skills it would load, or NONE. 16 design tasks and 6 that are not design work (SQL, git, CI).
+- **Apply.** Eight tasks, each run without and with its skills on the same model and seed. Only
+  complete pairs are scored: a run whose partner errored or was never made is left out. Code scores
+  every reply, never a model: WCAG contrast ratios, color literals, `margin`, undefined `var()`, token
+  names, a 44px target, seeded defects found in an HTML page. Each task has a reply that scores 100%,
+  and careless replies that between them fail every check (`test/unit/tools/design-kit-eval.test.js`).
+  Temperature 0.7 reached Haiku and Sonnet's `low` run. With the default reasoning budget the call
+  sends no temperature to a Claude model (`complete` in `tools/agent-pack-eval.mjs`), so Sonnet's other
+  runs used the provider's default. Whether the provider honors the seed is UNVERIFIED. `design-taste`, `review-screen` and `review-learn-taste`
+  have no apply task: no check in code can score them. Route covers them.
+
+**Route, Haiku 5.5 (3 runs) and Sonnet 5.5 (1 run):**
+
+| Measure | Haiku | Sonnet |
+|---|---|---|
+| Design tasks where it picked a fitting skill | 48 of 48 | 16 of 16 |
+| …and nothing that does not fit | 35 of 48 | 14 of 16 |
+| Other tasks where it loaded nothing | 18 of 18 | 6 of 6 |
+
+The extra picks were neighbors, not wrong skills: `review-a11y` on copy tasks, `web-layout` on fluid type,
+`review-jank` on a dashboard review. They cost context, not correctness.
+
+**Apply: share of checks passed, without → with the skills (3 paired runs per task unless noted):**
+
+| Task | Skills | Haiku | Sonnet |
+|---|---|---|---|
+| dark-mode | `web-tokens`, `design-tokens` | 17% → 89% | 50% → 100% |
+| type-scale | `design-type`, `web-type` | 42% → 88% | 29% → 100% |
+| jank-review | `review-jank` | 96% → 96% | 74% → 100% |
+| voice-rewrite | `design-voice` | 86% → 100% | 86% → 100% |
+| pricing-css | `web-layout`, `web-tokens`, `design-space` | 85% → 96% | 89% → 100%¹ |
+| break-it | `review-break-it` | 81% → 94% | 92% → 100% (2 pairs²) |
+| text-contrast | `design-color`, `design-tokens` | 93% → 100% | 100% → 100% |
+| a11y-review | `review-a11y` | 94% → 97% | 100% → 100% |
+| **All eight** | | **74% → 95%** | **77% → 100%** |
+
+¹ At reasoning `low`. At the default 1,500-token reasoning budget two of Sonnet's three WITH runs spent
+all 6,000 output tokens and returned no text; Sonnet 5.5 refuses reasoning `none` ("Reasoning is
+mandatory"). The one complete pair scored 89% → 100%.
+² The run's cap stopped the third WITH call.
+
+What the numbers say:
+
+- **The skills carry the house rules a model does not know.** Without them neither model used
+  `light-dark()`, named size tokens by role, wrote fluid `clamp()` sizes, avoided `margin` or kept
+  American spelling in a rewrite, and Sonnet never kept body at `1rem` (Haiku did in 2 of 3). With
+  them, nearly always.
+- **Where a model already knows the field, the skill adds little.** Contrast picks and the accessibility
+  review were near 100% without the skill on both models. Haiku's quiet text was the exception: without
+  `design-color` it failed 4.5:1 on the card surface in 2 of 3 runs, with it in none.
+- **Haiku follows the skills less fully than Sonnet**, and its misses are real (each reply was read):
+  it defined `--measure: 65ch` and never applied it (0 of 3), used `margin-inline: auto` once, and once
+  built a second token set under `[data-theme="dark"]` instead of `light-dark()`.
+- **Scorer mistakes were found by reading real replies** and fixed before the numbers above: a
+  decorative accent dot owes no ink, a `:hover` rule keeps its base rule's ink, `max(var(--sp-sm), …)`
+  reads the scale, "two seconds" is a number, "a fourth tag" is more items. A `checker` review then
+  found loose patterns ("translated" read as "late"), a vacuous test, and a cap that four parallel
+  calls of different sizes could overrun (USD 1.42 booked on a 1.40 cap with stubbed calls; no real run
+  crossed its cap). Each call now reserves its ceiling before it starts, and a test fails the old
+  check. `--rescore <run dir>` scores saved replies again, so a scorer fix needs no paid rerun.
+
+**Round two: tightening the skills for Haiku (2026-12-08).** The owner asked to close Haiku's gaps and
+re-measure. Old and new skill text ran side by side on Haiku, 5 runs per task:
+
+| Task | Old text | Rules added | Exact snippets |
+|---|---|---|---|
+| type-scale | 88% | 88% | 95% |
+| pricing-css | 93% | 93% | 98% |
+| dark-mode | 93% | 93% | — |
+| break-it | 97% | 93% | — |
+
+Rules phrased as prose moved nothing on Haiku: "apply the measure", "center with the layout, not
+margin", "the toggle declares nothing else", "test past the stated limit". Exact code did. Haiku applied
+the measure in 3 of 5 runs, up from 0, once `web-type`'s example read `p, li, .prose { max-inline-size:
+var(--measure); }`. It used `margin` in 1 of 5, down from 3, once `web-layout` gave the padding that
+centers a section: `padding-inline: max(var(--sp-md), (100% - 72rem) / 2)`. Both misses also come from
+the task: its prompt names only `body` and headings, and centering with `margin-inline: auto` is the
+web's default habit. The prose rules stay because they are true and short; five runs cannot show a
+small effect either way. Sonnet scored 100% with the new text on both tasks (one pair each, where the
+cap's worst-case reservation stopped it). Round two cost USD 0.17.
+
+**Round two at 20 runs (2026-12-08).** Five runs could not tell the snippets from noise, so the owner
+approved a rerun: old and new text on Haiku, 20 runs per task, both arms. With the skills loaded,
+type-scale went from 88% to 93% and pricing-css from 92% to 96%. The two checks the snippets target
+moved clearly. Reading lines were capped in 1 of 20 runs with the old text and 10 of 20 with the new
+(Fisher's exact test, p = 0.003). Pricing CSS used no `margin` in 6 of 20 old runs and 14 of 20 new
+(p = 0.03). The without-skills arm, which the edit cannot reach, read 37% and 43% on type-scale: that
+gap is the noise floor. The measure still misses in half the runs, because the task names only `body`
+and headings. The rerun cost USD 0.13 (`--arm apply --model haiku --repeat 20 --only type-scale,pricing-css`, the old text from a `main` worktree).
+
+Spend: USD 1.31 at OpenRouter's figures (Haiku 0.03, Sonnet 1.28), plus 0.17 for round two and 0.13 for its 20-run rerun: USD 1.61 in all. The tool also booked USD 0.34 for five
+calls OpenRouter rejected before running them (the `none` attempt), at their worst case, so its cap held.
+Limits: three runs per cell tell a 70-point lift from noise, not a 5-point one; route measures the
+descriptions in a plain list, not Claude Code's own skill loader.
+
 ## How the Studio chat reads it
 
 The chat's `read_guide` serves `design/kit/skills/*/SKILL.md`, the files the kit ships. It offers the

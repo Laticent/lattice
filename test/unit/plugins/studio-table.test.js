@@ -16,7 +16,7 @@ describe('the Studio table', () => {
     assert.deepEqual(Object.keys(byTag).sort(), ['anima', 'functionplot', 'math', 'mermaid']);
     for (const f of STUDIO_FENCES) assert.ok(f.label, `${f.tag} has a label`);
     assert.deepEqual(STUDIO_FENCES.filter((f) => f.insert).map((f) => [f.tag, f.insert.order]).sort((a, b) => a[1] - b[1]), [['mermaid', 1], ['math', 2], ['functionplot', 3]]);
-    assert.deepEqual(byTag.functionplot.aliases, ['latticeplot']);
+    assert.deepEqual(byTag.functionplot.aliases ?? [], []);
     assert.deepEqual(STUDIO_FENCES.filter((f) => f.drawn).map((f) => f.tag).sort(), ['functionplot', 'mermaid']);
     assert.deepEqual([...STUDIO_INLINE_INSERTS].sort((a, b) => a.order - b.order).map((k) => k.kind), ['pill', 'spark', 'avatar', 'icon', 'check']);
     assert.ok(Object.isFrozen(STUDIO_FENCES) && Object.isFrozen(STUDIO_FENCES[0]) && Object.isFrozen(STUDIO_INLINE_INSERTS));
@@ -59,7 +59,7 @@ describe('the Studio table', () => {
 
   test('projects each asset at its vendor path less `vendor/`, the address the site serves', async () => {
     const { STUDIO_ASSETS } = await import('../../../lib/plugins/assets.generated.mjs');
-    assert.deepEqual(STUDIO_ASSETS.map((a) => ({ ...a, styles: [...a.styles], marks: [...a.marks] })), [{ plugin: 'math', styles: ['katex/katex.min.css'], fonts: 'katex/fonts/', when: 'used', marks: ['katex'] }]);
+    assert.deepEqual(STUDIO_ASSETS.map((a) => ({ ...a, styles: [...a.styles], marks: [...a.marks] })), [{ plugin: 'math', styles: ['katex/katex.min.css'], fonts: 'katex/fonts/', faces: 'KaTeX_', when: 'used', marks: ['katex'], library: 'katex', script: 'lattice-katex.js' }]);
   });
 
   test('the shipped plugins pass those checks', async () => {
