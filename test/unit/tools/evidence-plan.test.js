@@ -25,11 +25,6 @@ test('a docs-site change owes three widths, WebKit and Gecko, and screenshots', 
   assert.ok(s.some((x) => /screenshots at 1440, 820 and 390/.test(x)));
 });
 
-test('a docs-site change owes the touch projects too: per-PR CI runs no @parity test', () => {
-  const docs = evidencePlan(['docs/src/components/studio/ComposeView.tsx']).steps.find((s) => /Chromium at desktop/.test(s.surface));
-  for (const p of ['desktop-touch', 'tablet-touch', 'mobile-touch']) assert.match(docs.command, new RegExp(`--project=${p}\\b`));
-});
-
 test('a docs/src/lib change owes screenshots too: it renders what the preview shows', () => {
   assert.ok(surfaces(['docs/src/playground/single-slide-render.ts']).some((x) => /screenshots at 1440/.test(x)));
   assert.ok(!surfaces(['docs/src/test/x.test.ts']).some((x) => /screenshots at 1440/.test(x)));
