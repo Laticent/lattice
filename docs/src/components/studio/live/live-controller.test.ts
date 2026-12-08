@@ -299,7 +299,7 @@ describe('LiveController (second-round trio)', () => {
 		await eventually(() => net.leaves.includes(hostPeer));
 		expect(notes.filter((n) => n.includes('ended'))).toEqual(['Live session ended. The deck stays as it is.']);
 		await until(() => g.view().status === 'idle', g);
-		expect(gNotes).toContain('The host ended the session. Your copy of the deck stays.');
+		expect(gNotes).toContain('The host ended the session, but your copy of the deck stays.');
 	});
 
 	it('resume() called twice at once (StrictMode) opens one session, not two', async () => {

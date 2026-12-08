@@ -6851,7 +6851,8 @@ function checkE2ESleeps(errors, e2eDir = path.join(ROOT, 'docs', 'e2e'), sanctio
 // never one in a comment, a string or a regex. A template's `${…}` parts are not counted (a name or a number is
 // the reader's own content); a literal inside one is checked on its own. OUT OF REACH, and so discipline: text
 // held in a variable or constant (`notify(out.note)`, `STALE_NOTICE`), a raiser under another name or an event
-// (`lattice:notify-action`), and the `description` line under a message.
+// (`lattice:notify-action`), and the `description` line under a message. One known blind spot of the scanner: an
+// apostrophe or backtick in JSX TEXT (`<p>Don't</p>`) reads as a string opening, which can hide a later call on that line.
 const NOTICE_COPY_LIMIT = 60;
 // The raisers a literal is checked under: lib/notify.ts's three, and read-aloud's `voiceNotice`, which forwards to them.
 const NOTICE_RAISERS = new Set(['notify', 'notifyAction', 'notifySticky', 'voiceNotice']);
@@ -6901,7 +6902,10 @@ function readTemplate(src, i) {
   return { end: src.length, text, inner };
 }
 // A regex literal can start only where an expression can: after one of these, or at the start.
-const REGEX_PREV = new Set(['', '(', ',', '=', ':', '[', '!', '&', '|', '?', '{', '}', ';', '+', '-', '*', '%', '<', '>', '~', '^']);
+// Not `<` or `>`: in a .tsx file they are JSX far more often than a comparison, and `</p>` must not open a regex.
+const REGEX_PREV = new Set(['', '(', ',', '=', ':', '[', '!', '&', '|', '?', '{', '}', ';', '+', '-', '*', '%', '~', '^']);
+// A keyword an expression can follow: `return /x/.test(s)` starts a regex where `a / b` divides.
+const EXPR_KEYWORDS = new Set(['return', 'typeof', 'case', 'in', 'of', 'delete', 'void', 'throw', 'new', 'yield', 'await', 'else', 'do']);
 function readRegex(src, i) {
   let cls = false;
   for (let j = i + 1; j < src.length; j++) {
@@ -6932,6 +6936,13 @@ function readCode(src, i, stop) {
       if (depth === 0 && (stop === '}' ? c === '}' : c === ')')) return { end: stop === '}' ? j + 1 : j, literals };
       depth--;
     } else if (c === ',' && depth === 0 && stop !== '}') return { end: j, literals };
+    if (/[A-Za-z_$]/.test(c) && !/[\w$]/.test(src[j - 1] || '')) {
+      let k = j;
+      while (/[\w$]/.test(src[k] || '')) k++;
+      prev = EXPR_KEYWORDS.has(src.slice(j, k)) ? '' : 'x';
+      j = k - 1;
+      continue;
+    }
     if (!/\s/.test(c)) prev = /[\w$]/.test(c) ? 'x' : c;
   }
   return { end: src.length, literals };
@@ -6968,7 +6979,7 @@ function noticeCopyCensus(src) {
         }
       }
       i = k - 1;
-      prev = 'x';
+      prev = EXPR_KEYWORDS.has(name) ? '' : 'x';
       continue;
     }
     if (!/\s/.test(c)) prev = c;

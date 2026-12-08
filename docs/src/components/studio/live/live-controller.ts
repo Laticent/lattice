@@ -1692,12 +1692,12 @@ export class LiveController {
 		}
 		if (from === 'live' && (s.stage === 'denied' || s.stage === 'full')) {
 			// Our link dropped and, by the time it was back, our seat was gone (Tavola, round 2).
-			this.host.notify(s.stage === 'full' ? 'You dropped out, and the session filled up meanwhile.' : "You dropped out, and the host didn't let you back in.");
+			this.host.notify(s.stage === 'full' ? 'The session filled up while you were out; your copy stays.' : "The host didn't let you back in, but your copy stays.");
 			this.teardown('leave');
 			return;
 		}
 		if (s.stage === 'removed' || s.stage === 'ended') {
-			if (from === 'live' || this.bound) this.host.notify(s.stage === 'removed' ? 'The host removed you from the session.' : 'The host ended the session. Your copy of the deck stays.');
+			if (from === 'live' || this.bound) this.host.notify(s.stage === 'removed' ? 'The host removed you, but your copy of the deck stays.' : 'The host ended the session, but your copy of the deck stays.');
 			this.teardown('leave');
 			return;
 		}
@@ -2169,13 +2169,13 @@ export class LiveController {
 	private offer(item: LiveUnshared) {
 		if (this.asked.has(item.key)) return;
 		this.asked.add(item.key);
-		// Who and the name; the record's kind is in the Live panel's list.
+		// Who, the kind and the name; the Live panel lists the record until it is shared.
 		const who = this.rt && this.rt.session.now() - this.myEditAt < 2000 ? 'You' : 'Someone in the session';
 		if (item.tooLarge) {
 			this.host.notify(`"${item.name}" is too large to share, so the others see a fallback.`);
 			return;
 		}
-		this.host.notifyAction(`${who} added "${item.name}", which the others don't have.`, { label: 'Share', onClick: () => this.shareRecord(item.key) });
+		this.host.notifyAction(`${who} added the ${item.kind} "${item.name}", which the others don't have.`, { label: 'Share', onClick: () => this.shareRecord(item.key) });
 	}
 	/** Host, on starting: a saved site palette is not shared without a yes (§5.1). The panel lists it; this
 	 *  says so once. Without the theme's record at hand (the Library still loading) it can only say why. */

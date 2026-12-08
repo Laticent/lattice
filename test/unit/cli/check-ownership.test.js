@@ -4459,6 +4459,26 @@ describe('check-ownership: checkNoticeCopy (a notice in one short sentence)', ()
     assert.deepEqual(rows.map((r) => `${r.fn}:${r.message}`), ['notify:one', 'notify:two', 'voiceNotice:three', 'notify:four']);
   });
 
+  test('a comment inside the argument is not a literal, a JSX closing tag is not a regex, and `return /x/` is', () => {
+    const rows = noticeCopyCensus([
+      "notify(ok /* 'not this' */ ? 'yes' : // 'nor this'\n  'no');",
+      "const el = <p>a</p>; const b = <b onClick={() => notify('in jsx')} />;",
+      "function f(x) { return /'/.test(x); } notify('after return');",
+      "notify(pick(function () { return /'/; }) || 'inside the argument');",
+    ].join('\n'));
+    assert.deepEqual(rows.map((r) => r.message), ['yes', 'no', 'in jsx', 'after return', 'inside the argument']);
+  });
+
+  test('counts code points: an astral character is one, so sixty emoji pass and sixty-one fail', () => {
+    const at = (n) => mkTree({ 'd.ts': `notify('${'\\u{1F600}'.repeat(n)}');` });
+    const ok = [];
+    checkNoticeCopy(ok, at(NOTICE_COPY_LIMIT));
+    assert.deepEqual(ok, []);
+    const over = [];
+    checkNoticeCopy(over, at(NOTICE_COPY_LIMIT + 1));
+    assert.equal(over.length, 1);
+  });
+
   test('a brace or a quote inside an interpolation does not end the template early', () => {
     // biome-ignore lint/suspicious/noTemplateCurlyInString: the source text the census reads, not a template
     const rows = noticeCopyCensus("notify(`${x ? `a}` : ''}${'}'}BBBB`);");
