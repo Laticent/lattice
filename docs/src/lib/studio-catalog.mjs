@@ -38,15 +38,28 @@ export function buildStudioCatalog(root = join(process.cwd(), '..')) {
 		// TELL the model to match a variant's own skeleton when one is shown, so shipping the
 		// primer without these instructs it to look for content that is never there.
 		let variantSkeletonsByName = {};
+		// Each variant's OWN documented slide (`variantDocs[v].sample`), and the variants it acts only
+		// beside (`variantKinds[v].requires`). The add-slide gallery inserts the sample, never "skeleton
+		// + token": `list roman` on the base `-` skeleton is inert and lints (the add-slide census,
+		// 2026-12-07), while every documented sample is lint-clean (slot-contract.test.js). Reshape adds
+		// a variant's `requires`, so picking `roman` on a list slide writes `principles roman`.
+		let variantSamplesByName = {};
+		let variantRequiresByName = {};
 		try {
 			const req = createRequire(import.meta.url);
 			const { loadAll } = req(join(root, 'lib/components', 'index.js'));
 			for (const m of loadAll()) {
 				const picked = pickGrammarVariants(m);
 				if (picked?.length) variantSkeletonsByName[m.name] = picked;
+				const samples = Object.fromEntries((m.variants || []).flatMap((v) => (m.variantDocs?.[v]?.sample ? [[v, String(m.variantDocs[v].sample)]] : [])));
+				if (Object.keys(samples).length) variantSamplesByName[m.name] = samples;
+				const requires = Object.fromEntries(Object.entries(m.variantKinds || {}).flatMap(([v, k]) => (k?.kind === 'requires' && k.requires?.length ? [[v, [...k.requires]]] : [])));
+				if (Object.keys(requires).length) variantRequiresByName[m.name] = requires;
 			}
 		} catch {
 			variantSkeletonsByName = {};
+			variantSamplesByName = {};
+			variantRequiresByName = {};
 		}
 		return (catalog.components || [])
 			.map((c) => ({
@@ -94,6 +107,8 @@ export function buildStudioCatalog(root = join(process.cwd(), '..')) {
 				// resolve at render time (never a disabled graveyard).
 				variants: Array.isArray(c.variants) ? c.variants : [],
 				...(Array.isArray(c.variantAxes) && c.variantAxes.length ? { variantAxes: c.variantAxes } : {}),
+				...(variantSamplesByName[c.name] ? { variantSamples: variantSamplesByName[c.name] } : {}),
+				...(variantRequiresByName[c.name] ? { variantRequires: variantRequiresByName[c.name] } : {}),
 				effectiveVariants: Array.isArray(c.effectiveVariants) ? c.effectiveVariants : [],
 				familyModifiers: Array.isArray(c.familyModifiers) ? c.familyModifiers : [],
 				// `_class:` completion data (tools/build-docs-portal.js): the slide parts this

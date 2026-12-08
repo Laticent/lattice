@@ -2914,8 +2914,9 @@ describe('lint-core: list-modifier-inert', () => {
     }
   });
 
-  test('a principles counter format without principles', () => {
-    assert.deepEqual(li('list takeaway roman', UL).map((f) => f.classToken), ['roman']);
+  test('a principles counter format without principles moved to variant-inert, so it is reported once', () => {
+    // list.manifest.json `variantKinds` declares it; test/unit/authoring/slot-contract.test.js holds the warning.
+    assert.deepEqual(li('list takeaway roman', UL), []);
   });
 
   test('the marker arms retired with their defects: principles over `-`, takeaway over `1.`', () => {

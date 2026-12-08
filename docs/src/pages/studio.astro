@@ -88,7 +88,7 @@ const options = {
 // Built by the SHARED builder (src/lib/studio-catalog.mjs), which also backs the
 // static `/studio/component-catalog.json` endpoint the island fetches. Only the NAME
 // list is inlined here — the editor's lint needs it from the first frame, and it is
-// ~1KB against the full payload's ~180KB (2026-08-17 loading audit §5, §9.3).
+// ~1KB against the full payload's ~400KB (2026-08-17 loading audit §5, §9.3).
 const components = buildStudioCatalog();
 const componentNames = components.map((c) => c.name);
 
