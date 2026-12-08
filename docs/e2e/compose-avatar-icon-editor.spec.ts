@@ -86,6 +86,37 @@ test.describe('compose avatar and icon editors', () => {
 		await expect.poll(() => savedDeck(page)).toBe(DECK);
 	});
 
+	// EVERY PICK SHOWS IN THE PREVIEW. The panel's preview drew the icon at Large and the avatar at Extra large whatever was written,
+	// so a size pick changed the slide and not the preview (owner, 2026-12-08). Both drawings grow with each size, and the preview's
+	// box keeps one height, so the panel does not jump.
+	for (const o of [
+		{ name: 'icon', open: iconButton, drawn: '.lat-icon', sizes: ['Small', 'Standard', 'Large'] },
+		{ name: 'avatar', open: avatarButton, drawn: '.lat-avatar', sizes: ['Small', 'Standard', 'Large', 'Extra large'] },
+	])
+		test(`@crosswidth @webkit-phone @gecko an ${o.name}'s size shows in its preview and on the slide`, async ({ page }) => {
+			await openDeckInCompose(page, DECK);
+			await o.open(page).click();
+			// A popover on a wide screen, a sheet on a phone.
+			const panel = page.locator('[data-slot="popover-content"], [data-slot="sheet-content"]').first();
+			const preview = panel.locator(o.drawn).first();
+			const inline = page.locator(`.cs-npill ${o.drawn}`).first();
+			const box = panel.locator(`div:has(> article > section > ${o.drawn})`).first();
+			const widths: { preview: number; inline: number; box: number }[] = [];
+			for (const size of o.sizes) {
+				await panel.getByRole('radio', { name: `Size: ${size}` }).click();
+				await expect(panel.getByRole('radio', { name: `Size: ${size}` })).toHaveAttribute('aria-checked', 'true');
+				const w = (l: typeof preview) => l.evaluate((e) => e.getBoundingClientRect().width);
+				const prev = widths.at(-1);
+				if (prev) await expect.poll(() => w(preview), `the preview at ${size}`).toBeGreaterThan(prev.preview);
+				widths.push({ preview: await w(preview), inline: await w(inline), box: await box.evaluate((e) => e.getBoundingClientRect().height) });
+			}
+			for (let i = 1; i < widths.length; i++) expect(widths[i].inline, `the slide at ${o.sizes[i]}`).toBeGreaterThan(widths[i - 1].inline);
+			expect(new Set(widths.map((x) => Math.round(x.box))).size, `the preview's box height: ${widths.map((x) => x.box).join(', ')}`).toBe(1);
+			const frame = await panel.boundingBox();
+			const last = await preview.boundingBox();
+			expect(last && frame && last.x >= frame.x && last.x + last.width <= frame.x + frame.width, 'the largest size fits the panel').toBe(true);
+		});
+
 	test('an icon: its options write one word each, and Change icon picks from the grid', async ({ page }) => {
 		await openDeckInCompose(page, DECK);
 		await iconButton(page).click();
