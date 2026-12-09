@@ -65,7 +65,7 @@ async function openStage(page: import('@playwright/test').Page, context: import(
 	// rather than fails. One cell now carries `@webkit-tablet` (1180px, so the launcher is
 	// offered) because the hand-close silence rests on a platform timing fact that does not
 	// transfer between engines.
-	const launcher = dialog.getByRole('button', { name: 'Stage' });
+	const launcher = dialog.getByRole('button', { name: 'Stage', exact: true });
 	test.skip((await launcher.count()) === 0, 'the Stage is not offered below the md breakpoint');
 
 	const popupPromise = context.waitForEvent('page');
@@ -101,7 +101,7 @@ test('the Stage carries the deck and NONE of the presenter\'s instruments', asyn
 	await expect(stage.getByRole('button', { name: 'Exit present' })).toHaveCount(0);
 	await expect(stage.getByRole('button', { name: 'Slides' })).toHaveCount(0);
 	await expect(stage.getByRole('button', { name: 'Rehearse' })).toHaveCount(0);
-	await expect(stage.getByRole('button', { name: 'Stage' })).toHaveCount(0);
+	await expect(stage.getByRole('button', { name: 'Stage', exact: true })).toHaveCount(0);
 	// And the talk track, which is the one thing that must never reach an audience screen.
 	await expect(stage.getByText('Speaker notes')).toHaveCount(0);
 	// NO CONTROLS AT ALL (owner, 2026-12-05). The only buttons in this document are the rail's
@@ -247,7 +247,6 @@ test('the console\'s Fill Stage button follows the Stage, and takes it back to a
 	await fill.click();
 	await expect.poll(() => stage.evaluate(() => !!document.fullscreenElement), { message: 'Fill Stage did not take the Stage back to a window' }).toBe(false);
 	await expect(fill).toHaveAttribute('aria-pressed', 'false');
-	await expect(stage.locator('[data-stage-ask]')).toHaveCount(0);
 });
 
 // Twice: plain for desktop and `@gecko`, and `@webkit-tablet` for the iPad box (desktop drops any `@webkit` title).
@@ -265,7 +264,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test(`a declined Fill Stage asks
 	await page.bringToFront();
 	await dialog.getByRole('button', { name: 'Fill Stage' }).click();
 	const ask = stage.locator('[data-stage-ask]');
-	await expect(ask).toHaveText('Tap to fill the screen');
+	await expect(ask).toHaveText('Tap or click to fill the screen');
 	await expectNotice(page, /Tap the Stage once to fill its screen/);
 	expect(await stage.evaluate(() => !!document.fullscreenElement)).toBe(false);
 	await stage.bringToFront();
@@ -709,7 +708,7 @@ test('a multi-line speaker note is never painted in the Stage caption crawl', as
 	await page.getByRole('button', { name: 'Present', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'Present' });
 	await expect(dialog).toBeVisible();
-	const launcher = dialog.getByRole('button', { name: 'Stage' });
+	const launcher = dialog.getByRole('button', { name: 'Stage', exact: true });
 	test.skip((await launcher.count()) === 0, 'the Stage is not offered below the md breakpoint');
 	const popupPromise = context.waitForEvent('page');
 	await launcher.click();

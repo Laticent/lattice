@@ -133,7 +133,7 @@ async function openStage(page: import('@playwright/test').Page, context: import(
 	await page.getByRole('button', { name: 'Present', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'Present' });
 	await expect(dialog).toBeVisible();
-	const launcher = dialog.getByRole('button', { name: 'Stage' });
+	const launcher = dialog.getByRole('button', { name: 'Stage', exact: true });
 	test.skip((await launcher.count()) === 0, 'the Stage is not offered below the md breakpoint');
 	const popupPromise = context.waitForEvent('page');
 	await launcher.click();

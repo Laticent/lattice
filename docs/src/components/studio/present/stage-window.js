@@ -944,11 +944,12 @@ export function createStageController({ getDoc, getIndex, getStep = /** @type {(
 	}
 	/**
 	 * The console's "Fill Stage" button: put the Stage window full screen, or take it out.
-	 * Call it from the click itself. The request runs before the first `await`, so it still
-	 * carries the click's activation, which is what lets Chromium and Firefox fill the other
-	 * window from here. A browser that wants the gesture in the Stage's own window (iPad
-	 * Safari) declines; then the Stage is asked to take its next tap as the request, and
-	 * shows a one-line hint saying so (the `{full:"ask"}` handler in frame-agents.mjs).
+	 * Call it from the click itself: the request runs before the first `await`, so it carries
+	 * the click's activation as far as the browser lets it reach another window. Headless
+	 * Chromium declines it (measured); headed desktop browsers and iPad Safari are not yet
+	 * measured. When it is declined, the Stage is asked to take its next tap or click as the
+	 * request, and shows a one-line hint saying so (the `{full:"ask"}` handler in
+	 * frame-agents.mjs).
 	 * The truth comes back on the Stage's `fullscreenchange` beat (`onFull`), not from here.
 	 * @returns {Promise<'none'|'window'|'full'|'asked'>}
 	 */
@@ -970,7 +971,7 @@ export function createStageController({ getDoc, getIndex, getStep = /** @type {(
 			return 'window';
 		}
 		if (await fillExternalScreen(w)) return 'full';
-		if (w !== stageWin || !alive()) return 'none';
+		if (w !== stageWin || !ready || !alive()) return 'none'; // a rewrite's new document has no listener until `ready`
 		try {
 			w.postMessage({ full: 'ask' }, location.origin);
 		} catch {

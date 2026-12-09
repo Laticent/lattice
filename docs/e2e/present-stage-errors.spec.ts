@@ -31,7 +31,7 @@ async function openPresent(page: Page) {
 	await page.getByRole('button', { name: 'Present', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'Present' });
 	await expect(dialog).toBeVisible();
-	const launcher = dialog.getByRole('button', { name: 'Stage' });
+	const launcher = dialog.getByRole('button', { name: 'Stage', exact: true });
 	return { dialog, launcher };
 }
 

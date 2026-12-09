@@ -138,10 +138,11 @@ describe('stage-window — buildStageDoc({ standalone })', () => {
 	});
 	it('takes a declined Fill Stage as one tap, and only from its own origin', () => {
 		const doc = solo();
-		expect(doc).toContain('e.origin!==OR||!e.data||e.data.full!=="ask"');
+		expect(doc).toContain('e.origin!==OR||e.source!==OP||!e.data||e.data.full!=="ask"');
 		expect(doc).toContain('data-stage-ask');
-		// The hint never stays: full screen or 8 s removes it.
-		expect(doc).toContain('setTimeout(unask,8000)');
+		// A tap may reach the page only as `touchend` (iOS), so both arm it; the hint never stays: full screen or 20 s removes it.
+		expect(doc).toContain('addEventListener("touchend",go,true)');
+		expect(doc).toContain('setTimeout(unask,20000)');
 	});
 	it('drives the deck with the SHARED input kernel, not a hand-rolled twin', () => {
 		// REVERSED, deliberately. The first cut bound exactly one key on the theory that

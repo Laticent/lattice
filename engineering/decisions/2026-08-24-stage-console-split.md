@@ -1036,3 +1036,25 @@ controls."* Three changes follow from it, and §8's auto-hiding control bar is r
 
 Still open: whether the rail reads on a light slide's bottom edge on a real projector. It was
 designed against the dark letterbox. Measured in the sandbox on the welcome deck only.
+
+## 15. Fill Stage: full screen from the console (owner, 2026-12-09)
+
+On iPad the Stage had no way to go full screen: it has no keyboard for `f`, and a double-tap
+zooms instead of firing `dblclick`. The owner asked for a control and picked one on the console,
+not on the Stage, so §14 still holds.
+
+- **The button.** Present shows **Fill Stage** next to Stage while a Stage is open. It is disabled
+  until the Stage reports in. It disappears once the Stage reports that its browser has no full
+  screen (iPhone). Its pressed state comes from the Stage's `fullscreenchange`, not from the
+  click: every Stage beat carries `fs` (`document.fullscreenEnabled`) and `full`.
+- **The request.** `fullscreen()` in `stage-window.js` asks the Stage window for full screen from
+  inside the click. Headless Chromium declines a request that crosses windows (measured).
+  Headed desktop browsers and iPad Safari are not measured yet.
+- **The fallback.** On a decline, the console posts `{full:"ask"}`. The Stage then shows one line,
+  "Tap or click to fill the screen", for up to 20 s, and fills the screen on the next `touchend`
+  or `click` there. This is the one exception to §14's "the slide and nothing else", and it
+  appears only right after the presenter asks. It accepts the message only from its opener
+  (origin and source).
+- **Unverified:** whether the console's own request fills the Stage on headed Chrome, Firefox or
+  iPad Safari, and whether a real iPad tap reaches the `touchend` listener. Both need a real
+  device. The e2e cells prove the mechanism on Chromium, Gecko and WebKit, with the decline forced.

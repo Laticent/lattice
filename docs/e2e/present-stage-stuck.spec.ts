@@ -13,7 +13,7 @@ test('a Stage whose deck has not said ready gives the rail back to the console @
 	await page.getByRole('button', { name: 'Present', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'Present' });
 	await expect(dialog).toBeVisible();
-	const launcher = dialog.getByRole('button', { name: 'Stage' });
+	const launcher = dialog.getByRole('button', { name: 'Stage', exact: true });
 	test.skip((await launcher.count()) === 0, 'the Stage is not offered below the md breakpoint');
 	const rail = dialog.getByRole('group', { name: /Deck progress/ });
 	await expect(rail).toBeVisible();

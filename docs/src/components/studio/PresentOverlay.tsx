@@ -868,7 +868,9 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	const [stageWanted, setStageWanted] = React.useState(false);
 	// What the Stage window last said about full screen (`onFull`): `can` is false where the browser has no full
 	// screen for a page (iPhone), and the console's "Fill Stage" button only shows where it can work.
-	const [stageFull, setStageFull] = React.useState<{ can: boolean; full: boolean }>({ can: false, full: false });
+	// `known` is false until the first beat: the button shows (disabled) from the Stage press, so it never pops in
+	// later with no input to answer, and it holds its state through a rewrite (keyed on `stageOn`, like the pill).
+	const [stageFull, setStageFull] = React.useState<{ can: boolean; full: boolean; known: boolean }>({ can: false, full: false, known: false });
 	const stageOffered = useMinWidth('(min-width: 768px)');
 	// THE CONSOLE CHANGES ON THE PRESS, NOT A SECOND LATER. `stageWanted` is set inside the Stage press itself (true only
 	// when a window really opened) and cleared by the teardown, so the presenter view, the pressed pill and the talk clock
@@ -1029,7 +1031,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			onPlaced: ({ placed, full }: { placed: boolean; full: boolean }) => {
 				if (placed && !full) notifyRef.current('Stage moved to your second screen. Press Fill Stage here, or F on the Stage, to fill it.');
 			},
-			onFull: (state: { can: boolean; full: boolean }) => setStageFull(state),
+			onFull: (state: { can: boolean; full: boolean }) => setStageFull({ ...state, known: true }),
 			// THE STAGE DRIVES, and it drives through the SAME four verbs the console's own
 			// keymap resolves to. It sends an action, never an index: `idx` has exactly one
 			// writer, so a gesture on the projected window and a keypress on the console
@@ -1073,7 +1075,10 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			notify('Allow pop-ups to open the Stage on your second screen.');
 			return;
 		}
-		if (!wasOpen && nowOpen) window.focus();
+		if (!wasOpen && nowOpen) {
+			setStageFull({ can: false, full: false, known: false }); // a new window says its own state
+			window.focus();
+		}
 	}, []);
 
 	// "Fill Stage": the request has to run inside this click, so nothing awaits before it (stage-window.js `fullscreen`).
@@ -3048,11 +3053,11 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 						    toggle on this bar. */}
 						<span className="hidden md:inline">Stage</span></button></Tip>
 				{/* FILL STAGE — full screen for the Stage window, from here (owner, 2026-12-09: the Stage
-				    itself draws no controls). Shown only while a live Stage says its browser can go full
-				    screen. Where the browser wants the tap in the Stage's own window (iPad Safari), the
+				    itself draws no controls). Shown with the Stage, and gone once the Stage says its browser
+				    has no full screen (iPhone). Disabled while the Stage document is (re)starting. Where the browser wants the tap in the Stage's own window (iPad Safari), the
 				    Stage shows a one-line hint and its next tap fills the screen. */}
-				{stageHost && stageFull.can && (
-					<Tip label={stageFull.full ? 'Show the Stage in a window again' : 'Fill the Stage’s screen (F on the Stage)'}><button type="button" onClick={fillStage} aria-pressed={stageFull.full} aria-label="Fill Stage" className={cn('hidden shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[12px] font-semibold sm:text-[13px] md:inline-flex', stageFull.full ? ON_PILL : 'border-border text-muted-foreground hover:text-foreground')}>{stageFull.full ? <Minimize className="size-4" /> : <Maximize className="size-4" />}<span className="hidden md:inline">Fill Stage</span></button></Tip>
+				{stageOn && (stageFull.can || !stageFull.known) && (
+					<Tip label={stageFull.full ? 'Show the Stage in a window again' : 'Fill the Stage’s screen (F on the Stage)'}><button type="button" onClick={fillStage} disabled={!stageHost || !stageFull.can} aria-pressed={stageFull.full} aria-label="Fill Stage" className={cn('hidden shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[12px] font-semibold sm:text-[13px] md:inline-flex', stageFull.full ? ON_PILL : 'border-border text-muted-foreground hover:text-foreground')}>{stageFull.full ? <Minimize className="size-4" /> : <Maximize className="size-4" />}<span className="hidden md:inline">Fill Stage</span></button></Tip>
 				)}
 				<span aria-hidden="true" data-smoke="sep" className="mx-1 h-5 w-px shrink-0 flex-1 bg-transparent" />
 				<button type="button" onClick={toggleRehearse} aria-pressed={rehearse} className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[12px] font-semibold sm:text-[13px]', rehearse ? ON_PILL : 'border-border text-muted-foreground hover:text-foreground')}><Timer className="size-4" /><span className="hidden md:inline">Rehearse</span></button>
