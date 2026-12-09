@@ -1,11 +1,11 @@
 ---
-status: proposed
+status: in-progress
 summary: Audit of Lattice's agentic engineering process (command center, ship pipeline, verification, knowledge) and the plan to publish its best parts as a project-agnostic Claude Code plugin in Laticent/skills, tiered solo to fleet and measured on real models.
 ---
 
 # The agentic process kit: audit and plan
 
-**Status:** proposed (2026-12-09). The owner asked for Lattice's workflow (the command center, the
+**Status:** in-progress (2026-12-09; plan approved the same day). The owner asked for Lattice's workflow (the command center, the
 ship flow, the verification process) as one comprehensive skill plugin that works on any project.
 The test the owner set: "if I were to start Lattice from scratch, would I have all the skills I need
 to ensure an excellent outcome?" This note is the audit that answers "what is genuinely good", and
@@ -90,9 +90,18 @@ drops the prose mass, gates what is now self-attested, and adds the missing laye
 | A per-task cost estimate and an actual-vs-estimate log | Medium |
 | A one-page onboarding path and a glossary of process terms | Medium |
 
+## The owner's answers (2026-12-09)
+
+- **Plan:** approved as written below.
+- **Source:** in Lattice, published to Laticent/skills by CI, like the design kit.
+- **Name:** `command-center`, installed as `command-center@laticent`.
+- **Evals:** run here, as subagents on Haiku, Sonnet and Opus; no OpenRouter spend. This is the
+  owner's explicit exception to the Opus-only rule (#27), and it holds for these evals only: measuring
+  the skills across model tiers is the point.
+
 ## The plugin
 
-One plugin, published beside `design` in Laticent/skills. Every skill is small, rule-dense,
+One plugin, `command-center`, published beside `design` in Laticent/skills. Every skill is small, rule-dense,
 self-contained (no Lattice paths, no rule numbers) and names its adoption level. A project uses one
 skill or all of them.
 
@@ -124,6 +133,8 @@ platform tools it has.
 1. **Build gate.** `tools/build-process-kit.mjs`, modeled on `tools/build-design-kit.mjs`: fails on a
    Lattice path or rule number in a skill, a missing cited file, a description over 200 characters or a
    skill over its token budget.
+Evals 2 and 3 run as subagents on Haiku, Sonnet and Opus, each scored by code from its saved reply.
+
 2. **Route eval.** Given the skill descriptions and a task, does a model load the right skill?
 3. **Replay eval.** Lattice's incident history is the test corpus: for each recorded incident (the
    quadruple merge summary, the drift rebases, the self-graded card), does a model with the skill avoid
@@ -138,10 +149,10 @@ platform tools it has.
 1. This note and the audit.
 2. Build and publish pipeline: `engineering/kit/src` → `dist/process-kit/` → `plugins/<name>` in
    Laticent/skills; extends `publish-kits.yml` and `tools/build-kit-repos.mjs` (a CI change: owner's
-   word). Eval harness skeleton, no paid calls.
+   word, given 2026-12-09 with the plan). Eval harness: tasks, scorers and a runner brief for subagents.
 3. L0: foundation, work loop, verification skills, the agents and the adapter.
 4. Tools with tests, then L1/L2 coordination skills and `retro`.
-5. Evals on real models (a capped spend on the owner's word) and the from-scratch proof; publish.
+5. Evals as subagents on three model tiers, and the from-scratch proof; publish.
 
 Later and separate: Lattice adopts the kit for itself, with its own rules as the Lattice adapter, which
 would cut its own process prose by most of the 113k tokens.
