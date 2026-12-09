@@ -117,6 +117,9 @@ const STEPS = [
   // layout's shape (lib/core/image-dimensions.js, which the transformer registry loads) requires `@laticent/lastra`,
   // and the PDF writer, player-core and CLI bundles inline it through the export spine.
   { label: 'Lastra library dist (ESM + .d.ts)', script: 'build-lastra-lib.js', uncommitted: true },
+  // Cartiglio, built from source for the engine (address reader), the runtime pass and the export page
+  // (2026-12-09-image-callouts.md). FOREGROUND and early: the engine kernel and the runtime require what it writes.
+  { label: 'Cartiglio bundles (engine, runtime, export page)', script: 'build-cartiglio-bundle.js', uncommitted: true },
   // Fluido, the fit-policy core (2026-10-27-fluid-layout-library.md). FOREGROUND and early for the
   // same reason: the split kernels require `@laticent/fluido` at load time.
   { label: 'Fluido library dist (ESM + .d.ts)', script: 'build-fluido-lib.js', uncommitted: true },

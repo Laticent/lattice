@@ -41,8 +41,9 @@ callout and its label must look refined on all of them.
 
 ## 3. The author's contract
 
-The callout record does not change. Only the target is new: on a slide whose figure is a picture, `for=`
-names a spot on the picture.
+The callout is the same `@callout{…}` line. On a slide whose figure is a picture, each entry reads through its own
+Segno slot, `picture-callout` (`lib/core/segno-slots.js`), not the charts' `legend-entry`: a picture's target is a
+spot, and `x=` and `y=` must stay errors on a chart.
 
 ```markdown
 <!-- @meta{image, class=gallery} -->
@@ -70,7 +71,7 @@ New words in the callout record, for pictures only:
 - `style=leader`, `style=chip`, `style=pin`: overrides the style the composition picks (§ 4).
 - `spotlight`: dims everything except this callout's region. One per slide.
 - `snap`: fits a span's ring to the subject's edges, read from the pixels. The ring never grows past the span
-  the author wrote, and a snap that finds no edge keeps the rectangle and says so in lint (`callout-snap-missed`).
+  the author wrote, and a snap that finds no edge keeps the rectangle and the export says so (lint has no pixels to read).
 
 ## 4. The design
 
@@ -79,8 +80,9 @@ New words in the callout record, for pictures only:
 `for=` is resolved in the picture's own coordinates, then mapped through the composition's fit (`cover`
 with its `focus=`, or `contain`) to the slide. Two consequences:
 
-1. **A crop can hide a callout.** A callout whose spot falls outside the visible part is not drawn. The
-   figure's description says so, `lattice lint` names it (`callout-cropped`), and the Studio rings it.
+1. **A crop can hide a callout.** A callout whose spot falls outside the visible part is not drawn, and its
+   label is hidden with it. Only the page knows the crop, so `lattice lint` cannot name it; the placer reports
+   it (`dropped` in Cartiglio's layout), for the Studio's ring.
 2. **Callouts steer the crop.** With no `focus=`, the crop keeps the smallest box that holds every callout in
    view. An explicit `focus=` wins, and rule 1 reports what it hides.
 
@@ -90,8 +92,11 @@ One mark, drawn so it reads on any photo:
 
 - **A point** is a ring with a center dot. **A span** is a rounded rectangle.
 - **Two strokes**: a thin ink stroke over a wider, translucent halo of the opposite lightness. Light ink
-  goes on a dark area and dark ink on a light one. The engine reads the picture's brightness under each mark
-  (lastra, the same read the Studio uses to pick card ink) and picks per callout, not per slide.
+  goes on a dark area and dark ink on a light one. Each mark's ink is picked from the picture's brightness under
+  it, per callout, not per slide. The CLI reads the file through the deck's confiner and draws it small in a
+  scratch page before the export page loads, the read a `bleed` slide's ink already makes
+  (`lib/export/picture-callouts-stamp.js`); the runtime draws it into a canvas (`lib/transformers/picture-callouts.js`).
+  A picture whose pixels cannot be read gets light ink over a dark halo, which reads on either.
 - **The number** rides on a badge in `--accent` with `--on-accent` digits, set on the ring's edge (a point)
   or the span's top-left corner. It never sits on the subject.
 
@@ -112,7 +117,8 @@ Rules that hold the look:
 - **A leader's run over the picture stays under a quarter of its width.** If any leader would run further,
   the slide falls back to pin + key (§ 5, finding 2).
 - **Labels never cover the text card or a face.** Ringing a person is fine; covering their face is not.
-- **At most 5 callouts per picture.** Past that, lint suggests pin + key (`callout-crowded`).
+- **At most 5 callouts per picture.** Past that, the picture takes pin + key and lint says so (`callout-crowded`).
+  The key sits beside or under the picture where it covers nothing, else in the corner that covers fewest marks.
 
 ### 4.4 Spotlight
 
@@ -160,6 +166,22 @@ The dual-stroke marker held on every picture in both modes: dark sky, pale moon,
 | P3 | Leader, chip and pin + key, and the rule that picks one. | `pixel-check`; gallery slides graduate in a separate commit (#8). |
 | P4 | `spotlight`, and the Studio grid toggle and `--grid`. | Screenshots at 1440, 820 and 390 px. |
 
+**As built (2026-12-09).** P1 to P3 and `spotlight` ship together, in three parts that share one kernel each:
+
+- **Engine** (`lib/core/picture-callouts.js`), called by both render paths before `wrapImageText`: lifts the
+  paragraph, reads each address, and writes the labels as `<ol class="picture-callouts">` beside the panel,
+  the author's words escaped there and nowhere else, with the model on `data-cartiglio` (numbers and closed
+  words only).
+- **Page** (`lib/transformers/picture-callouts-place.js`): rebuilds the model from its guards (HARD RULE #22),
+  measures the panel's content box, steers the crop, lays out with Cartiglio, positions the real labels and
+  draws the marks. The runtime runs it after reading the picture; the CLI embeds it as an inline script only
+  in a deck that has picture callouts, and runs it once more after media settle, before capture.
+- **Lint** (`lib/authoring/lint-core.js` `pictureCalloutFindings`): reads with the engine's reader and names an
+  address with no spot (`callout-address`), a span that does not read, and a crowded picture.
+
+Cartiglio is not on npm yet, so nothing under `lib/` requires it by name: `tools/build-cartiglio-bundle.js`
+builds the three pieces Lattice needs from its source, uncommitted, as the flowchart's callout placer is built.
+
 ## 7. Open questions
 
 1. Should `focus=` take a grid cell, so one vocabulary positions both crop and callout?
@@ -189,7 +211,9 @@ dimension `2x2` 32 times and `2×2` 15 times.
 
 *Cartiglio* is Italian for the painted label inside a Renaissance picture, often a scroll, that names what
 you see. The library places those labels. It follows the house recipe (`2026-11-16-cenno-popover-library.md`
-§ 3): no dependencies, no DOM, one package shape, private until released, Lattice its first user.
+§ 3): no dependencies, no DOM, one package shape, Lattice its first user. It is public with a demo page, like the other
+libraries with a page, and waits in the changeset ignore list (`tools/release-packages.js` `IGNORED`) until the
+owner puts it in a release.
 
 Its refusal: **Cartiglio never draws a callout it cannot place truthfully.** A spot the crop hid, a leader that
 would cross the subject, a label with no room: each is reported, never drawn somewhere else.

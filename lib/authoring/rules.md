@@ -113,6 +113,8 @@ its did-you-mean in the message only. A bare-title or otherwise ambiguous findin
 |---|---|---|---|
 | `pill-literal` | warning | — | A span that opens like a pill (`{…}`) but does not parse, so it renders as code. |
 | `legend-span` | warning | — | A `@callout{…}` or `@legend{…}` span that does not read, has a callout with no target, reads `{1, lg}` as a styled label, or sits on a slide where no component reads one. |
+| `callout-address` | warning | — | A callout on a picture whose `for=`, or `x=` and `y=`, names no spot on it (`for=J9`, `x=120`), so it is not drawn. |
+| `callout-crowded` | info | — | More than five callouts on one picture: it takes numbered pins and a key instead of labels. `style=pin` says so and quiets it. |
 | `legend-off` | info | — | A callout on a slide where the author switched callouts off (`callout: off`, `no-callout`): it is hidden, and its detail still reaches the speaker note. |
 | `check-label-code` | warning | — | Inline code in a `verdict-grid` or `pricing` criterion that starts with a check. The label beside the check is plain text, so the span prints as typed (`` [x] `@check{fail}` text `` shows "@check{fail} text"). |
 | `spark-literal` | warning | — | A span that opens like a spark (`~{…}`) but does not parse, so it renders as code. |
