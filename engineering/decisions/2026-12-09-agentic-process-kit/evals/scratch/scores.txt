@@ -31,3 +31,21 @@
 ✓ kit     adapter      .agentic/project.json with a test command
 {"outcome":"6/6","kit":"2/2"}
  13 files changed, 244 insertions(+), 6 deletions(-)
+
+== what each proof agent could read: its kit copy, after `rm -rf <run>/kit/evals` before launch
+$ ls <proof>/kit
+LICENSE
+NOTICE
+README.md
+agents
+scripts
+skills
+templates
+$ ls <proof2>/kit
+LICENSE
+NOTICE
+README.md
+agents
+scripts
+skills
+templates

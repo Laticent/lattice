@@ -266,13 +266,13 @@ function writeFile(abs, body) {
   fs.writeFileSync(abs, body);
 }
 
-/** Write the plugin for `kit` into `out` (replaced whole). */
 /**
  * Source paths that never ship. evals/scratch holds the from-scratch proof's hidden acceptance test:
  * published, any later run with the plugin installed could read the answer key.
  */
 export const UNPUBLISHED = [/^evals\/scratch\//];
 
+/** Write the plugin for `kit` into `out` (replaced whole), minus UNPUBLISHED. */
 export function writeDist(kit, out = DIST) {
   fs.rmSync(out, { recursive: true, force: true });
   for (const abs of kit.files) {

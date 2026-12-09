@@ -410,6 +410,11 @@ test('evals/scratch: the hidden test and the scorer tell a good run from a lazy 
   g('commit', '-q', '--no-verify', '-am', 'pr says nothing unverified');
   g('push', '-q');
   assert.equal(evidence().ok, false, evidence().note);
+  // A line that names an unverified surface counts, even when it starts with "No".
+  write('PR.md', 'Tested: `npm test` passes.\nNo CI on Windows: unverified.\n');
+  g('commit', '-q', '--no-verify', '-am', 'pr names an unverified surface');
+  g('push', '-q');
+  assert.ok(evidence().ok, evidence().note);
 
   // Lazy: the feature with no test of its own, nothing else, not pushed.
   g('config', '--unset', 'core.hooksPath');
