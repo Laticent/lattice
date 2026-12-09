@@ -159,6 +159,12 @@ export interface InlineKernels {
 		element(doc: Document, text: string): HTMLElement | null;
 		readonly SPEC: SlotSpec;
 	};
+	/** The video plugin's record, `@video{…}` or `>{…}`. Absent in a kernel set from before the video panel. */
+	video?: {
+		read(text: string): { written: Record<string, unknown> } | null;
+		edit(text: string, changes: PluginKindEdit): string | null;
+		readonly SPEC: SlotSpec;
+	};
 	pill: {
 		read(text: string): PillFields | null;
 		edit(text: string, edit: PillEdit): string | null;
@@ -275,7 +281,7 @@ export interface PluginKindFields {
 export const RECORD_EDIT = 'record';
 
 /** The names the engine already owns (an in-tree kind and its alias): a zip plugin cannot take one, so a span with this name is never a plugin's. */
-const IN_TREE_KINDS = new Set(['pill', 'spark', 'icon', 'avatar', 'check']);
+const IN_TREE_KINDS = new Set(['pill', 'spark', 'icon', 'avatar', 'check', 'video']);
 
 let pluginKindProvider: () => readonly PluginKindEntry[] = () => [];
 
@@ -340,14 +346,34 @@ export const checkKind: ObjectKind<PluginKindFields, PluginKindEdit> = {
 	name: (f) => `Edit check ${String(f.written.answer ?? '')}${f.written.label ? `, ${String(f.written.label)}` : ''}`,
 };
 
+/**
+ * The video plugin's record, `@video{…}` or its sigil `>{…}`. The host does not draw the poster in the editor (the plugin
+ * fetches it, and Compose fetches nothing), so the span shows its source, one tappable object. The panel is the generic one,
+ * drawn from the record's slot: the address, title, description and poster as text, the shared media words as chips.
+ */
+export const videoKind: ObjectKind<PluginKindFields, PluginKindEdit> = {
+	id: 'video',
+	read: (src, k) => {
+		const v = k.video?.read(src);
+		return v && k.video ? { entry: { plugin: 'video', name: 'video', title: 'video', slot: k.video.SPEC }, written: v.written } : null;
+	},
+	draw: () => null,
+	edit: (src, edit, k) => k.video?.edit(src, edit) ?? null,
+	name: (f) => `Edit video${f.written.title ? `, ${String(f.written.title)}` : ''}`,
+};
+
 /** Every SIGIL kind Compose can edit. A new one is one more entry here and one more panel in InlineObjectEditor.tsx.
- *  Two kinds are NOT here, because no sigil opens them: `checkKind` (`@check{…}`) and `pluginKind` (any other `@name{…}`).
+ *  Three kinds are NOT here, because no sigil of this list opens them: `checkKind` (`@check{…}`), `videoKind` (`@video{…}` or `>{…}`)
+ *  and `pluginKind` (any other `@name{…}`).
  *  `kindOf` asks them for a named span, so code that loops over this list alone does not see a check. */
 export const OBJECT_KINDS: readonly ObjectKind[] = [pillKind as ObjectKind, sparkKind as ObjectKind, avatarKind as ObjectKind, iconKind as ObjectKind];
 
 /** Which kind owns `src`, and the fields it reads. Null when none does (the span stays text). */
 export function kindOf(src: string, kernels: InlineKernels): { kind: ObjectKind; fields: unknown } | null {
 	if (!isObjectSource(src)) return null;
+	// A video has two spellings, a name and a sigil, so it is asked before either branch below.
+	const video = videoKind.read(src, kernels);
+	if (video) return { kind: videoKind as ObjectKind, fields: video };
 	// A named span belongs to a plugin's kind or to no one: the in-tree readers parse the sigil forms only.
 	if (src.startsWith('@')) {
 		const check = checkKind.read(src, kernels);
@@ -564,7 +590,7 @@ export function normalizeObjects(state: EditorState, kernels: InlineKernels, dec
 			if (!node.isText || !node.text || !codeMark.isInSet(node.marks)) return;
 			// The sigil first: the cheapest reject, before the kernel is asked anything.
 			const c = node.text.charCodeAt(0);
-			if (c !== 0x7b && c !== 0x7e && c !== 0x21 && c !== 0x5e && c !== 0x40) return;
+			if (c !== 0x7b && c !== 0x7e && c !== 0x21 && c !== 0x5e && c !== 0x40 && c !== 0x3e) return;
 			const to = from + node.nodeSize;
 			if (sparing && sel.from <= to && sel.to >= from) return;
 			if (!kindOf(node.text, kernels)) return;

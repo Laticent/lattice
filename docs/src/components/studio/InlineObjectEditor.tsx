@@ -12,7 +12,7 @@
 // Lazy: ComposeView loads this with React.lazy, as IconGrid is, so none of it is in the Studio's
 // startup JavaScript.
 
-import { ChartLine, Code, Image as ImageIcon, Puzzle, Shapes, Sigma, Tag, UserRound } from 'lucide-react';
+import { ChartLine, Clapperboard, Code, Image as ImageIcon, Puzzle, Shapes, Sigma, Tag, UserRound } from 'lucide-react';
 import type { EditorView } from 'prosemirror-view';
 import * as React from 'react';
 import { PanelBody, PanelHeader, PanelSheet } from '@/components/ui/panel';
@@ -71,6 +71,10 @@ const PANELS: Record<string, PanelEntry> = {
 		title: 'Edit check',
 		Panel: (p) => <PluginKindPanel {...(p as unknown as React.ComponentProps<typeof PluginKindPanel>)} />,
 	},
+	video: {
+		title: 'Edit video',
+		Panel: (p) => <PluginKindPanel {...(p as unknown as React.ComponentProps<typeof PluginKindPanel>)} />,
+	},
 	plugin: {
 		title: 'Edit plugin object',
 		Panel: (p) => <PluginKindPanel {...(p as unknown as React.ComponentProps<typeof PluginKindPanel>)} />,
@@ -84,7 +88,7 @@ const IMAGE_ENTRY: PanelEntry = {
 };
 
 /** The header icon of each kind's sheet. */
-const KIND_ICON: Record<string, React.ReactNode> = { pill: <Tag />, spark: <ChartLine />, avatar: <UserRound />, icon: <Shapes />, plugin: <Puzzle />, image: <ImageIcon />, 'inline-math': <Sigma />, math: <Sigma />, html: <Code /> };
+const KIND_ICON: Record<string, React.ReactNode> = { pill: <Tag />, spark: <ChartLine />, avatar: <UserRound />, icon: <Shapes />, plugin: <Puzzle />, video: <Clapperboard />, image: <ImageIcon />, 'inline-math': <Sigma />, math: <Sigma />, html: <Code /> };
 
 /** The entry for a math span, a math block and a block of HTML: their panel is `RawPanel`, which the host renders itself. */
 const RAW_ENTRY: Record<RawObjectKind, PanelEntry> = {

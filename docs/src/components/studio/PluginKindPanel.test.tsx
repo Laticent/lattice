@@ -139,3 +139,45 @@ describe('why a record was refused', () => {
 		expect(recordRefusal('a} and {b', 'stamp')).toMatch(/braces and quotes must close/);
 	});
 });
+
+describe('PluginKindPanel — a video record, drawn from its slot', () => {
+	const open = (src: string) => {
+		const fields = kindOf(src, kernels)?.fields as PluginKindFields;
+		const onEdit = vi.fn<(e: PluginKindEdit) => boolean>(() => true);
+		const user = userEvent.setup();
+		render(<PluginKindPanel fields={fields} src={src} kernels={kernels} slotColors={[]} onEdit={onEdit as never} onEditAsText={() => {}} onDone={() => {}} holdOpen={() => {}} />);
+		return { user, onEdit };
+	};
+
+	it('draws the address, the words and the media chips, and nothing left to text', () => {
+		open('@video{"https://youtu.be/aqz-KE-bpKQ", title="Tour"}');
+		expect((screen.getByRole('textbox', { name: 'Address' }) as HTMLInputElement).value).toBe('https://youtu.be/aqz-KE-bpKQ');
+		expect((screen.getByRole('textbox', { name: 'Title' }) as HTMLInputElement).value).toBe('Tour');
+		for (const f of ['Description', 'Poster']) expect(screen.getByRole('textbox', { name: f })).toBeTruthy();
+		for (const g of ['Size', 'Frame', 'Finish', 'Tone', 'Show']) expect(screen.getAllByRole('radio', { name: new RegExp(`^${g}: `) }).length).toBeGreaterThan(1);
+		expect(screen.queryByText(/Not editable here/)).toBeNull();
+	});
+
+	it('shows a strength only for the finish or tone the record picks, under it', () => {
+		open('@video{"https://youtu.be/aqz-KE-bpKQ", nimbus}');
+		expect(screen.getAllByRole('radio', { name: /^Nimbus strength: / }).length).toBeGreaterThan(1);
+		for (const q of ['Halo', 'Meridian', 'Duotone', 'Grayscale']) expect(screen.queryAllByRole('radio', { name: new RegExp(`^${q} strength: `) })).toHaveLength(0);
+		// Its row sits right after the finish's: the radio after the last finish radio is the first strength.
+		const labels = screen.getAllByRole('radio').map((r) => r.getAttribute('aria-label') ?? '');
+		const lastFinish = labels.map((l) => l.startsWith('Finish: ')).lastIndexOf(true);
+		expect(labels[lastFinish + 1]).toMatch(/^Nimbus strength: /);
+	});
+
+	it('a record with no finish lists no strength at all', () => {
+		open('@video{"https://youtu.be/aqz-KE-bpKQ"}');
+		expect(screen.queryAllByRole('radio', { name: / strength: / })).toHaveLength(0);
+	});
+
+	it('changing the finish drops the old finish\'s strength in the same write', async () => {
+		const { user, onEdit } = open('@video{"https://youtu.be/aqz-KE-bpKQ", nimbus, nimbus=40}');
+		await user.click(screen.getByRole('radio', { name: 'Finish: Halo' }));
+		expect(onEdit).toHaveBeenLastCalledWith({ finish: 'halo', nimbus: null });
+		const written = kernels.video?.edit('@video{"https://youtu.be/aqz-KE-bpKQ", nimbus, nimbus=40}', { finish: 'halo', nimbus: null });
+		expect(written).toBe('@video{"https://youtu.be/aqz-KE-bpKQ", halo}');
+	});
+});

@@ -1,0 +1,56 @@
+import type { Page } from '@playwright/test';
+import { openDeckInCompose, savedDeck } from './compose-insert';
+import { expect, test } from './studio-fixture';
+
+// A video record (`@video{…}`, the video plugin) opens a panel in Compose drawn from its slot: the address, the words and
+// the shared media chips. A pick writes only the word it changed, and a strength row shows only for the finish the record
+// picks. engineering/decisions/2026-10-21-compose-point-and-click.md §4.
+
+const VIDEO = '@video{"https://www.youtube.com/watch?v=aqz-KE-bpKQ", title="A guided walkthrough"}';
+const DECK = ['<!-- @meta{video, class=companion} -->', '', '## Watch the 90-second product tour.', '', 'One screen, one story.', '', `\`${VIDEO}\``].join('\n');
+
+const panel = (page: Page) => page.locator('[data-slot="popover-content"], [data-slot="sheet-content"]').last();
+
+test.describe('a video record in Compose', () => {
+	test('@crosswidth @gecko @webkit-tablet @webkit-phone the record opens a panel from its slot, and a pick changes only that word', async ({ page }, info) => {
+		await openDeckInCompose(page, DECK);
+		await page.getByRole('button', { name: 'Edit video, A guided walkthrough' }).click();
+		const address = panel(page).getByRole('textbox', { name: 'Address' });
+		await expect(address).toHaveValue('https://www.youtube.com/watch?v=aqz-KE-bpKQ');
+		// On a phone the panel is a sheet that slides up: pick once the field is on screen, not mid-slide.
+		await expect(address).toBeInViewport();
+		await expect(panel(page).getByRole('textbox', { name: 'Title' })).toHaveValue('A guided walkthrough');
+		// No finish yet, so no strength row.
+		await expect(panel(page).getByRole('radio', { name: /strength: / })).toHaveCount(0);
+
+		await panel(page).getByRole('radio', { name: 'Frame: Mat' }).click();
+		await expect.poll(() => savedDeck(page)).toBe(DECK.replace(VIDEO, VIDEO.replace('}', ', mat}')));
+
+		await panel(page).getByRole('radio', { name: 'Finish: Nimbus' }).click();
+		await expect(panel(page).getByRole('radio', { name: 'Nimbus strength: 40' })).toBeVisible();
+		await panel(page).getByRole('radio', { name: 'Nimbus strength: 40' }).click();
+		await expect.poll(() => savedDeck(page)).toBe(DECK.replace(VIDEO, VIDEO.replace('}', ', mat, nimbus, nimbus=40}')));
+
+		// A new finish takes its strength's word with it, in one write.
+		await panel(page).getByRole('radio', { name: 'Finish: Halo' }).click();
+		await expect.poll(() => savedDeck(page)).toBe(DECK.replace(VIDEO, VIDEO.replace('}', ', mat, halo}')));
+		await expect(panel(page).getByRole('radio', { name: /^Nimbus strength: / })).toHaveCount(0);
+
+		const title = panel(page).getByRole('textbox', { name: 'Title' });
+		// The writer quotes a value only when it must; this one reads back whole without quotes.
+		await title.fill('The launch film');
+		await title.press('Enter');
+		await expect.poll(() => savedDeck(page)).toBe(DECK.replace(VIDEO, '@video{"https://www.youtube.com/watch?v=aqz-KE-bpKQ", title=The launch film, mat, halo}'));
+		await expect(panel(page)).toBeInViewport();
+		await page.screenshot({ path: info.outputPath(`video-panel-${info.project.name}.png`) });
+	});
+
+	test('@crosswidth the sigil spelling opens the same panel and keeps its spelling', async ({ page }) => {
+		const deck = DECK.replace(VIDEO, '>{https://vimeo.com/123456789}');
+		await openDeckInCompose(page, deck);
+		await page.getByRole('button', { name: 'Edit video' }).click();
+		await expect(panel(page).getByRole('textbox', { name: 'Address' })).toBeInViewport();
+		await panel(page).getByRole('radio', { name: 'Size: Lg' }).click();
+		await expect.poll(() => savedDeck(page)).toBe(deck.replace('>{https://vimeo.com/123456789}', '>{https://vimeo.com/123456789, lg}'));
+	});
+});

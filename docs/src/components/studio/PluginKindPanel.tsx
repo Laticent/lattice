@@ -9,6 +9,9 @@
 //     (lib/core/segno-edit.js `editRecord`), which replaces only the word that changed, or writes nothing.
 //   · A parameter whose type the writer does not take (a list, a range, a nested record) is named, not hidden, and
 //     "Edit as text" is the way to it.
+//   · A parameter named after a word of another vocabulary qualifies that word (`nimbus=40` is the nimbus finish's
+//     strength). Its row shows only while that word is picked, under it, so a panel never lists a strength for a
+//     finish the record does not have. The rule reads the spec alone: no kind names its own rows.
 //   · A kind that declares NO slot reads its own record, so the host knows no parameters. The panel then holds one text
 //     field, the record between the braces, and a change writes `@kind{…}` whole (2026-10-14-plugin-inline-door.md §4.5).
 //
@@ -36,7 +39,26 @@ export function recordRefusal(body: string, kind: string): string {
 	return 'That record cannot be written here: its braces and quotes must close, so the record ends where the span does.';
 }
 
-const labelOf = (name: string) => name.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
+/** A field's label. The address a record leads with reads as one. */
+const labelOf = (name: string) => (name === 'url' ? 'Address' : name.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase()));
+
+/**
+ * The vocabulary word each qualifier belongs to: a `oneOf` parameter whose name is a word of another `oneOf` (`nimbus`, a
+ * finish), mapped to that vocabulary's parameter (`finish`). Its row shows only while the record picks that word.
+ */
+export function qualifiersOf(controls: readonly { name: string; type: ParamType }[]): Map<string, string> {
+	const owner = new Map<string, string>();
+	for (const { name, type } of controls) if (type.type === 'oneOf') for (const v of type.values ?? []) if (!owner.has(v)) owner.set(v, name);
+	const out = new Map<string, string>();
+	// A qualifier is a vocabulary of its own (a strength). A text field that shares a word's name (`title`, also a `show`
+	// word) is a field, never a qualifier.
+	for (const { name, type } of controls) {
+		if (type.type !== 'oneOf') continue;
+		const parent = owner.get(name);
+		if (parent && parent !== name) out.set(name, parent);
+	}
+	return out;
+}
 
 export function PluginKindPanel({ fields, onEdit, onEditAsText, onDone }: ObjectPanelProps & { fields: PluginKindFields }) {
 	const [refused, setRefused] = React.useState<string | null>(null);
@@ -47,10 +69,16 @@ export function PluginKindPanel({ fields, onEdit, onEditAsText, onDone }: Object
 		? [...(entry.slot.positional ?? []).map((p) => ({ name: p.name, type: typeOf(p.type) })), ...Object.entries(entry.slot.params ?? {}).map(([name, p]) => ({ name, type: typeOf(p) }))]
 		: [];
 	const left: string[] = [];
+	const qualifiers = qualifiersOf(controls);
+	// A qualifier's row sits right after the row of the vocabulary it qualifies.
+	const ordered = controls.filter((c) => !qualifiers.has(c.name)).flatMap((c) => [c, ...controls.filter((q) => qualifiers.get(q.name) === c.name)]);
 
-	const rows = controls.map(({ name, type }) => {
+	const rows = ordered.map(({ name, type }) => {
 		const id = `${labelId}-${name}`;
 		const word = written[name];
+		const parent = qualifiers.get(name);
+		if (parent && written[parent] !== name) return null;
+		const label = parent ? `${labelOf(name)} strength` : labelOf(name);
 		const nope = `That ${name} cannot be written here. Use Edit as text.`;
 		if (!WRITABLE.has(type.type)) {
 			left.push(name);
@@ -58,16 +86,16 @@ export function PluginKindPanel({ fields, onEdit, onEditAsText, onDone }: Object
 		}
 		if (type.type === 'text' || type.type === 'number') {
 			return (
-				<Field key={name} label={labelOf(name)} id={id}>
-					<TextRow id={`${id}-input`} label={labelOf(name)} value={word === undefined || word === null ? '' : String(word)} onCommit={(v) => send({ [name]: v.trim() === '' ? null : v.trim() }, nope)} />
+				<Field key={name} label={label} id={id}>
+					<TextRow id={`${id}-input`} label={label} value={word === undefined || word === null ? '' : String(word)} onCommit={(v) => send({ [name]: v.trim() === '' ? null : v.trim() }, nope)} />
 				</Field>
 			);
 		}
 		if (type.type === 'flag') {
 			return (
-				<Field key={name} label={labelOf(name)} id={id} inline>
+				<Field key={name} label={label} id={id} inline>
 					<div className="min-w-0 flex-1">
-						<ChoiceRow labeledBy={id} group={labelOf(name)} values={['on']} value={word === true ? 'on' : null} names={{ on: 'On' }} autoLabel="Off" onPick={(v) => send({ [name]: v === 'on' ? true : null }, nope)} />
+						<ChoiceRow labeledBy={id} group={label} values={['on']} value={word === true ? 'on' : null} names={{ on: 'On' }} autoLabel="Off" onPick={(v) => send({ [name]: v === 'on' ? true : null }, nope)} />
 					</div>
 				</Field>
 			);
@@ -77,14 +105,16 @@ export function PluginKindPanel({ fields, onEdit, onEditAsText, onDone }: Object
 			const max = Math.min(type.max ?? 12, MAX_INDEXED);
 			const values = Array.from({ length: max }, (_, i) => `${prefix}${i + 1}`);
 			return (
-				<Field key={name} label={labelOf(name)} id={id}>
-					<ChoiceRow labeledBy={id} group={labelOf(name)} values={values} value={typeof word === 'number' ? `${prefix}${word}` : null} names={Object.fromEntries(values.map((v) => [v, v.slice(prefix.length)]))} onPick={(v) => send({ [name]: v }, nope)} />
+				<Field key={name} label={label} id={id}>
+					<ChoiceRow labeledBy={id} group={label} values={values} value={typeof word === 'number' ? `${prefix}${word}` : null} names={Object.fromEntries(values.map((v) => [v, v.slice(prefix.length)]))} onPick={(v) => send({ [name]: v }, nope)} />
 				</Field>
 			);
 		}
+		// Leaving a word drops its qualifier too (`nimbus=40` once the finish is no longer nimbus), so no stray word is left behind.
+		const dropped = typeof word === 'string' && qualifiers.get(word) === name && written[word] !== undefined ? { [word]: null } : {};
 		return (
-			<Field key={name} label={labelOf(name)} id={id}>
-				<ChoiceRow labeledBy={id} group={labelOf(name)} values={type.values ?? []} value={typeof word === 'string' ? word : null} onPick={(v) => send({ [name]: v }, nope)} />
+			<Field key={name} label={label} id={id}>
+				<ChoiceRow labeledBy={id} group={label} values={type.values ?? []} value={typeof word === 'string' ? word : null} onPick={(v) => send(v === word ? { [name]: v } : { [name]: v, ...dropped }, nope)} />
 			</Field>
 		);
 	});

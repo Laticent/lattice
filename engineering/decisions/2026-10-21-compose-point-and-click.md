@@ -333,6 +333,26 @@ are all readable on the dark canvas.
 
 **Not verified.** An AI apply with a live model: the mocked one exercises every step after the reply, and HARD RULE #24 keeps our key out of per-PR tests.
 
+## 8e. Video: a panel drawn from the record's slot (2026-12-09)
+
+A `@video{…}` record (or its sigil spelling `>{…}`) was plain code in Compose: no kind owned it, because the generic
+`pluginKind` reads only zip plugins installed in the browser, and the built-in video plugin is not one of them.
+
+- **The kernel.** `lib/authoring/inline-editors.js` exports `video`, the record's `read`, `edit` and `SPEC`. The spec is the
+  plugin's own `specFor(media)` over the shared media words (`lib/core/media-display.js`), so the Studio runs no drawing code.
+  The writer is `editRecord`, as for a check, and a write keeps the author's spelling (`@video{` or `>{`).
+- **The kind.** `videoKind` (`docs/src/lib/compose/inline-objects.ts`) is asked first in `kindOf`, because a video has a
+  name and a sigil. It does not draw the poster in the editor (the plugin fetches it, and Compose fetches nothing), so the span
+  shows its source as one tappable object.
+- **The panel.** The generic `PluginKindPanel`, drawn from the spec. One rule was added, read from the spec alone: a `oneOf`
+  parameter named after a word of another vocabulary qualifies that word (`nimbus=40` is the nimbus finish's strength). Its
+  row shows only while that word is picked, right under it, and choosing a different word removes the old qualifier in the
+  same write. Without the rule the panel listed five strength rows on every video.
+- **One writer behavior shows.** `editRecord` quotes a new text value only when it must, so retyping a quoted title writes it
+  bare (`title=The launch film`). It reads back the same.
+- **Pinned by** `inline-objects.test.ts` (both spellings, a byte-for-byte deck), `PluginKindPanel.test.tsx` (the fields, the
+  strength rule, the dropped qualifier) and `e2e/compose-video-panel.spec.ts` on Chromium at three widths, WebKit and Gecko.
+
 ## 9. Decisions put to the owner
 
 Taken on a reversible default, because the owner was away; each is one commit to undo.

@@ -174,6 +174,29 @@ describe('the inline object node', () => {
 		expect(view.state.doc.textContent).toContain('{SHIPPED, c2}');
 	});
 
+	it('a video record, in either spelling, is one object the video panel edits in the author\'s spelling', () => {
+		const full = '@video{"https://youtu.be/aqz-KE-bpKQ", title="Tour", mat}';
+		expect(kindOf(full, kernels)?.kind.id).toBe('video');
+		expect(kindOf('>{https://vimeo.com/123456}', kernels)?.kind.id).toBe('video');
+		const owner = kindOf(full, kernels);
+		expect((owner?.fields as { written: Record<string, unknown> }).written).toEqual({ url: 'https://youtu.be/aqz-KE-bpKQ', title: 'Tour', frame: 'mat' });
+		expect(owner?.kind.edit(full, { frame: 'keyline' }, kernels)).toBe('@video{"https://youtu.be/aqz-KE-bpKQ", title="Tour", keyline}');
+		expect(kindOf('>{https://vimeo.com/123456}', kernels)?.kind.edit('>{https://vimeo.com/123456}', { size: 'lg' }, kernels)).toBe('>{https://vimeo.com/123456, lg}');
+		// A word outside the vocabulary is refused, not guessed.
+		expect(owner?.kind.edit(full, { frame: 'polaroid' }, kernels)).toBeNull();
+	});
+
+	it('a video record in a deck becomes an object and the deck writes back byte for byte', () => {
+		const deck = '## Watch\n\n`@video{"https://youtu.be/aqz-KE-bpKQ", title="Tour"}`\n\nAnd `>{https://vimeo.com/123456}` here.';
+		const view = mount(deck);
+		const srcs: string[] = [];
+		view.state.doc.descendants((n) => {
+			if (n.type.name === 'inline_object') srcs.push(n.attrs.src as string);
+		});
+		expect(srcs).toEqual(['@video{"https://youtu.be/aqz-KE-bpKQ", title="Tour"}', '>{https://vimeo.com/123456}']);
+		expect(docToDeck(view.state.doc)).toBe(deck);
+	});
+
 	it('the document and the slide both ask the kernel, never a second parser', () => {
 		expect(kindOf('{SHIPPED, c2}', kernels)?.kind.id).toBe('pill');
 		expect(kindOf('{x}', kernels)).toBeNull();
