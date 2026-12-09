@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { slideClassDirectives } from '../../lib/core/class-directive-scan.mjs';
+import paneSpec from '../../lib/core/pane-spec.js';
 import { usedComponents } from '../src/lib/deck-lint';
 import { buildDeckIndex } from '../src/lib/deck-outline/deck-outline';
 import { partOfFlat, partStart, partText } from '../src/lib/fuoco/outline';
@@ -1104,15 +1105,15 @@ test('a randomized walk over the markdown-pane ops holds the structural invarian
 					if (chunk === undefined) return 'ok'; // the deck moved under us; the next step re-checks
 					if (headingsIn(chunk) > 1) return 'ok'; // the chunk holds more than one engine slide — see above
 					const names = usedComponents(chunk);
-					// A PANE LAYOUT (`columns`, `rows`) names no component: its panes do (deck-lint `componentOf`,
-					// lib/core/pane-spec.js `classLayout`). The engine paints it as a pane host when its panes form,
-					// and as the layout word itself (`columns ratio-40-60 content`) when an edit leaves none, as a
-					// dropped separator does. Either is the slide's own directive. Since #3893 the Welcome deck this
-					// walk starts from has one, and reading it as "no directive" expected `content`.
-					const layout = String(slideClassDirectives(chunk)[0]?.payload ?? '').trim().split(/\s+/)[0];
-					const paneLayout = layout === 'columns' || layout === 'rows';
+					// A PANE LAYOUT names no component: its panes do (deck-lint `componentOf`). Which classes are
+					// pane layouts is the engine's own rule, `classLayout` (lib/core/pane-spec.js), read here so a
+					// new pane layout needs no edit. The engine paints such a slide as a pane host when its panes
+					// form, and as the layout word itself (`columns ratio-40-60 content`) when an edit leaves none, as
+					// a dropped separator does. Either is the slide's own directive. Since #3893 the Welcome deck
+					// this walk starts from has one, and reading it as "no directive" expected `content`.
+					const pane = paneSpec.classLayout(slideClassDirectives(chunk)[0]?.payload ?? '');
 					// No honored directive → the engine's own default, which it spells `content`.
-					const allowed = names.length ? names : paneLayout ? ['lat-pane-host', layout] : ['content'];
+					const allowed = names.length ? names : pane ? ['lat-pane-host', pane.layout] : ['content'];
 					const painted = await paintedClasses(page);
 					if (!painted.length) return 'ok'; // nothing painted yet
 					invariant2Ran++;
