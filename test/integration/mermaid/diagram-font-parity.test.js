@@ -180,7 +180,8 @@ describe('the per-diagram font keys cover every one mermaid ships', () => {
     // which is neither answer: before #1674 a pinned diagram got no engine config at all.
     const pinned = engineInitConfig({ fontFamily: 'HAND' }, { omitPalette: true });
     assert.equal('themeVariables' in pinned, false, 'the palette must be stood down');
-    assert.equal(pinned.journey, undefined, 'journey font keys must go with it');
+    assert.equal(pinned.journey.taskFontFamily, undefined, 'journey font keys must go with it');
+    assert.equal(pinned.journey.titleFontFamily, undefined, 'journey font keys must go with it');
     assert.equal(pinned.sequence, undefined, 'sequence font keys must go with it');
     assert.equal(pinned.timeline, undefined, 'timeline font keys must go with it');
     assert.equal(pinned.usecase, undefined, 'usecase font keys must go with it');
@@ -188,6 +189,8 @@ describe('the per-diagram font keys cover every one mermaid ships', () => {
     assert.equal(pinned.fontFamily, undefined, 'and the top-level font key must go with it');
     // …but the NON-palette c4 layout keys stay, exactly as the rest of the config does.
     assert.equal(pinned.c4.c4ShapeInRow, 3, 'opting out of the palette is not opting out of the layout');
+    // The journey box layout stays too, at Mermaid's own sizes: a pin sends no label size to scale them by.
+    assert.equal(pinned.journey.width, 150, 'a pinned journey keeps Mermaid\'s box width');
   });
 
   test('the C4 kind list matches the shapes mermaid actually ships', () => {

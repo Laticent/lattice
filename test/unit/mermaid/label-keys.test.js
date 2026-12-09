@@ -80,6 +80,15 @@ test('gantt, xychart and quadrant boxes grow with the label size, so every shape
   }
 });
 
+test('with no host label size, the slide-unit boxes are Mermaid\'s own', () => {
+  // An author who pins a Mermaid theme sends no size; scaling by the 14 px fallback shrank every box (journey 117 of 150).
+  const bare = engineInitConfig({});
+  assert.equal(bare.journey.width, 150);
+  assert.equal(bare.gantt.useWidth, 1152);
+  assert.equal(bare.xyChart.width, 900);
+  assert.equal(bare.packet.rowHeight, 32);
+});
+
 test('sequence reads the top-level fontSize, so the label size goes there, and only when the host sent one', () => {
   // Mermaid's sequence renderer copies the top-level `fontSize` (default 16) over its actor, message and note sizes
   // on every draw, so `sequence.actorFontSize` never reached the page (the bake printed 16 px).

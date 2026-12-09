@@ -291,15 +291,18 @@ describe('--read — the deck as prose, and nothing else moves', () => {
       // defect: 0 foreignObject, 0 `<text>`. The LABELS above are the whole test.
       assert.ok(labels.length >= 3, `expected the diagram's own labels, got ${labels.length} text nodes`);
       // THE FLOOR, on real mmdc output rather than a hand-written svg: a 3-node LR chart is
-      // well past 2:1, so its figure must carry the kernel's inline size, a 12/14 floor and a
-      // tab stop. If mmdc ever stops writing a viewBox, this is the arm that notices.
+      // well past 2:1, so its figure must carry the kernel's inline size, a floor of 12 px a label
+      // (its `--mmd-labels-w` stamp x 12; lib/transformers/prose-projection.mjs DIAGRAM_FLOOR_PX) and
+      // a tab stop. If mmdc ever stops writing a viewBox or the stamp, this is the arm that notices.
       const svg = article.querySelector('svg[aria-roledescription]');
       const fig = svg.closest('figure');
       assert.ok(fig.classList.contains('lp-diagram'), `the diagram's figure must be tagged; got class="${fig.className}"`);
       assert.equal(fig.getAttribute('tabindex'), '0', 'a wide floored figure scrolls, so it must take focus');
       const vbW = Number(svg.getAttribute('viewBox').trim().split(/[\s,]+/)[2]);
       const minW = parseFloat(fig.style.getPropertyValue('--lp-fig-min-w'));
-      assert.ok(Math.abs(minW - (vbW * 12) / 14) < 0.1, `floor ${minW}px should be 12/14 of the ${vbW}px viewBox`);
+      const labelsW = parseFloat(svg.style.getPropertyValue('--mmd-labels-w'));
+      assert.ok(labelsW > 0, 'the drawn diagram carries its natural width in labels');
+      assert.ok(Math.abs(minW - labelsW * 12) < 0.1, `floor ${minW}px should be 12 px a label, ${labelsW} labels across the ${vbW}px viewBox`);
     } finally {
       fs.rmSync(dir5, { recursive: true, force: true });
     }
