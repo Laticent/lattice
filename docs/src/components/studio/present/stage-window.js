@@ -382,7 +382,7 @@ function stageToken() {
  * gesture (popup-blocker-safe). The manager owns its own `message` listener
  * lifecycle and trusts only its held handle (`e.source`).
  */
-export function createStageController({ getDoc, getIndex, getStep = /** @type {(() => number|null|'next'|'prev'|'jump') | null} */ (null), onChange, onLost, onRecovered = /** @type {(() => void) | null} */ (null), onPlaced, onStuck = /** @type {(() => void) | null} */ (null), onNav = /** @type {((action: string) => void) | null} */ (null) }) {
+export function createStageController({ getDoc, getIndex, getStep = /** @type {(() => number|null|'next'|'prev'|'jump') | null} */ (null), onChange, onLost, onRecovered = /** @type {(() => void) | null} */ (null), onPlaced, onStuck = /** @type {(() => void) | null} */ (null), onNav = /** @type {((action: string) => void) | null} */ (null), onFull = /** @type {((state: { can: boolean, full: boolean }) => void) | null} */ (null) }) {
 	let stageWin = null;
 	/** Has THIS document announced itself? Reset on every (re)write, because a
 	 *  rewrite replaces the listener that answered last time. */
@@ -750,6 +750,8 @@ export function createStageController({ getDoc, getIndex, getStep = /** @type {(
 		// handle.
 		const ours = e.source === stageWin;
 		if (!ours && d.tok !== token) return;
+		// Every beat from our own window says whether it can go full screen and whether it is.
+		if (ours && alive() && typeof d.fs === 'boolean') onFull?.({ can: d.fs, full: !!d.full });
 		if (d.stage === 'ready') {
 			if (!ours) return; // a `ready` is only meaningful from the handle we hold
 			ready = true;
@@ -940,6 +942,42 @@ export function createStageController({ getDoc, getIndex, getStep = /** @type {(
 	function isOpen() {
 		return alive();
 	}
+	/**
+	 * The console's "Fill Stage" button: put the Stage window full screen, or take it out.
+	 * Call it from the click itself. The request runs before the first `await`, so it still
+	 * carries the click's activation, which is what lets Chromium and Firefox fill the other
+	 * window from here. A browser that wants the gesture in the Stage's own window (iPad
+	 * Safari) declines; then the Stage is asked to take its next tap as the request, and
+	 * shows a one-line hint saying so (the `{full:"ask"}` handler in frame-agents.mjs).
+	 * The truth comes back on the Stage's `fullscreenchange` beat (`onFull`), not from here.
+	 * @returns {Promise<'none'|'window'|'full'|'asked'>}
+	 */
+	async function fullscreen() {
+		const w = stageWin;
+		if (!w || !ready || !alive()) return 'none';
+		let isFull = false;
+		try {
+			isFull = !!w.document.fullscreenElement;
+		} catch {
+			return 'none';
+		}
+		if (isFull) {
+			try {
+				await w.document.exitFullscreen();
+			} catch {
+				/* already out */
+			}
+			return 'window';
+		}
+		if (await fillExternalScreen(w)) return 'full';
+		if (w !== stageWin || !alive()) return 'none';
+		try {
+			w.postMessage({ full: 'ask' }, location.origin);
+		} catch {
+			return 'none';
+		}
+		return 'asked';
+	}
 	// `token` is read by the caller so the document it builds can echo it back.
-	return { toggle, write, show, close, isOpen, token };
+	return { toggle, write, show, close, isOpen, fullscreen, token };
 }

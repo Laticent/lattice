@@ -230,6 +230,52 @@ test('the Stage slide meets the window edges, and `f` fills the screen', async (
 	}
 });
 
+test('the console\'s Fill Stage button follows the Stage, and takes it back to a window', async ({ page, context }) => {
+	const { stage, dialog } = await openStage(page, context);
+	const fill = dialog.getByRole('button', { name: 'Fill Stage' });
+	// Shown because the Stage said its browser can go full screen (`fs` on its ready beat).
+	await expect(fill).toHaveAttribute('aria-pressed', 'false');
+	// Full screen started ON THE STAGE (its `f`, as in the cell above) still reaches the console: the state comes
+	// from the Stage's `fullscreenchange` beat, not from the console's own click.
+	await stage.bringToFront();
+	await stage.locator('body').click({ position: { x: 5, y: 5 } });
+	await stage.keyboard.press('f');
+	await expect.poll(() => stage.evaluate(() => !!document.fullscreenElement), { message: '`f` did not fill the screen' }).toBe(true);
+	await expect(fill).toHaveAttribute('aria-pressed', 'true');
+	// Leaving full screen needs no gesture in the Stage window, so the console's press always works.
+	await page.bringToFront();
+	await fill.click();
+	await expect.poll(() => stage.evaluate(() => !!document.fullscreenElement), { message: 'Fill Stage did not take the Stage back to a window' }).toBe(false);
+	await expect(fill).toHaveAttribute('aria-pressed', 'false');
+	await expect(stage.locator('[data-stage-ask]')).toHaveCount(0);
+});
+
+// Twice: plain for desktop and `@gecko`, and `@webkit-tablet` for the iPad box (desktop drops any `@webkit` title).
+for (const tag of ['@gecko', '@webkit-tablet']) test(`a declined Fill Stage asks for one tap on the Stage, and that tap fills it ${tag}`, async ({ page, context }) => {
+	const { stage, dialog } = await openStage(page, context);
+	// iPad Safari declines a full-screen request made from another window. Stand that in with a one-shot refusal
+	// on the Stage root: the console's request is refused, and the Stage's own tap afterwards is not.
+	await stage.evaluate(() => {
+		const root = document.documentElement;
+		root.requestFullscreen = function () {
+			delete (root as { requestFullscreen?: unknown }).requestFullscreen;
+			return Promise.reject(new TypeError('declined'));
+		};
+	});
+	await page.bringToFront();
+	await dialog.getByRole('button', { name: 'Fill Stage' }).click();
+	const ask = stage.locator('[data-stage-ask]');
+	await expect(ask).toHaveText('Tap to fill the screen');
+	await expectNotice(page, /Tap the Stage once to fill its screen/);
+	expect(await stage.evaluate(() => !!document.fullscreenElement)).toBe(false);
+	await stage.bringToFront();
+	await stage.locator('body').click({ position: { x: 40, y: 40 } });
+	await expect.poll(() => stage.evaluate(() => !!document.fullscreenElement), { message: 'the tap did not fill the Stage' }).toBe(true);
+	// The hint goes the moment full screen starts, and the console shows the state.
+	await expect(ask).toHaveCount(0);
+	await expect(dialog.getByRole('button', { name: 'Fill Stage' })).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('the progress rail lives on whichever surface the room is watching', async ({ page, context }) => {
 	// §3's rule, as an observable: the rail is audience furniture, so it follows the deck
 	// to the Stage and comes back to the console when there is no Stage — and is never on

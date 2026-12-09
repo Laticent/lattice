@@ -127,12 +127,21 @@ describe('stage-window — buildStageDoc({ standalone })', () => {
 		const doc = solo();
 		expect(doc).toContain('tell("ready")');
 		expect(doc).toContain('tell("closed")');
-		expect(doc).toContain('{stage:k,tok:TOK}');
+		// Every beat also says whether this browser can go full screen and whether it is, for the console's Fill Stage.
+		expect(doc).toContain('{stage:k,tok:TOK,fs:!!document.fullscreenEnabled,full:!!document.fullscreenElement}');
+		expect(doc).toContain('"fullscreenchange"');
 		// pagehide AS WELL AS unload: `unload` is on Chrome's deprecation path and does not
 		// fire for a discarded tab, and neither alone covers every way a window goes away.
 		expect(doc).toContain('"pagehide"');
 		// And it posts to a TARGETED origin, never `'*'` — the window may not be ours by then.
-		expect(doc).toContain('OP.postMessage({stage:k,tok:TOK},OR)');
+		expect(doc).toContain('OP.postMessage({stage:k,tok:TOK,fs:!!document.fullscreenEnabled,full:!!document.fullscreenElement},OR)');
+	});
+	it('takes a declined Fill Stage as one tap, and only from its own origin', () => {
+		const doc = solo();
+		expect(doc).toContain('e.origin!==OR||!e.data||e.data.full!=="ask"');
+		expect(doc).toContain('data-stage-ask');
+		// The hint never stays: full screen or 8 s removes it.
+		expect(doc).toContain('setTimeout(unask,8000)');
 	});
 	it('drives the deck with the SHARED input kernel, not a hand-rolled twin', () => {
 		// REVERSED, deliberately. The first cut bound exactly one key on the theory that
