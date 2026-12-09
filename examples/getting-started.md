@@ -26,11 +26,11 @@ A walk through the Studio, from the first open to a shared deck, and the keys th
 
 Open, write, add, style, check, present, share. Every picture in this deck is the real Studio.
 
-- ![The layout menu open on a slide](media/getting-started/layout.jpg) `hero`
-- ![The palette menu](media/getting-started/theme.jpg)
-- ![The Coach panel](media/getting-started/coach.jpg)
-- ![The Share sheet](media/getting-started/share.jpg)
-- ![The New slide gallery](media/getting-started/newslide.jpg)
+- ![The layout menu open on a slide](media/getting-started/layout-menu.jpg) `hero`
+- ![The palette menu](media/getting-started/palette-menu.jpg)
+- ![The Coach panel](media/getting-started/coach-panel.jpg)
+- ![The Share sheet](media/getting-started/share-sheet.jpg)
+- ![The keyboard shortcuts list](media/getting-started/keys-dialog.jpg)
 
 ---
 
@@ -54,11 +54,11 @@ No account and nothing to install. The editor sits on the left, the live slide o
 
 Click the layout name above a slide. Its looks and the layouts that fit the same words open in place, and your text stays put.
 
-![The layout menu open on a list-steps slide, with its looks and alternative layouts](media/getting-started/layout.jpg)
+![The layout menu open on a list-steps slide, with its looks and alternative layouts](media/getting-started/layout-menu.jpg)
 
 ---
 
-<!-- @meta{image, class=mirror} -->
+<!-- @meta{image, class=full-bleed image-card-bottom-right image-card-sm} -->
 
 `Step 3 · Add`
 
@@ -70,7 +70,7 @@ Search by name or by what you want to say. The slide lands after the one you are
 
 ---
 
-<!-- @meta{image} -->
+<!-- @meta{image, class=mirror} -->
 
 `Step 4 · Style`
 
@@ -78,7 +78,7 @@ Search by name or by what you want to say. The slide lands after the one you are
 
 Fourteen palettes, four more tuned for color-blind viewers, and the moon beside it for dark mode.
 
-![The palette menu open over the deck, listing the curated, accessible and other palettes](media/getting-started/theme.jpg)
+![The palette menu open over the deck, listing the curated, accessible and other palettes](media/getting-started/palette-menu.jpg)
 
 ---
 
@@ -90,7 +90,7 @@ Fourteen palettes, four more tuned for color-blind viewers, and the moon beside 
 
 <!-- @meta{pane=content} -->
 
-![The Coach panel in the Craft view, with the deck's craft and style grades](media/getting-started/coach.jpg)
+![The Coach panel in the Craft view, with the deck's craft and style grades](media/getting-started/coach-panel.jpg)
 
 <!-- @meta{pane=cards-stack} -->
 
@@ -115,7 +115,7 @@ The arrows move. F fills the screen, and S opens the Stage, the window the room 
 
 ---
 
-<!-- @meta{image, class=mirror} -->
+<!-- @meta{image, class=full-bleed image-card-bottom-left image-card-sm} -->
 
 `Step 7 · Share`
 
