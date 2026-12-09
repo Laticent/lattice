@@ -253,8 +253,8 @@ describe('diagram theme parity — both render paths, one map', () => {
 });
 
 describe('the map itself', () => {
-  test('carries the full inventory — 201 resolved variables', () => {
-    // 189 top-level keys plus the 12 nested xyChart slots. Pinned so a key
+  test('carries the full inventory — 203 resolved variables', () => {
+    // 191 top-level keys plus the 12 nested xyChart slots. Pinned so a key
     // silently disappearing — the #511 failure mode — fails rather than passes
     // quietly.
     //
@@ -267,10 +267,11 @@ describe('the map itself', () => {
     // `xyChart.dataLabelColor`. Left unstated, Mermaid derived each from
     // `primaryColor`/`background` by its own color maths — which is the whole of
     // the "mermaid invents off-brand colors" complaint. Raising this number means
-    // stating MORE, and that is the direction it should move.
+    // stating MORE, and that is the direction it should move. 2026-12-08: +2, gitGraph's
+    // `commitLabelFontSize` / `tagLabelFontSize` (Mermaid's 10 px default printed under the label size).
     const flat = flatten(buildDiagramTheme(fakeReadToken, bakeVoice(fakeReadToken)));
-    assert.equal(Object.keys(MERMAID_VAR_MAP).length, 190);
-    assert.equal(Object.keys(flat).length, 201);
+    assert.equal(Object.keys(MERMAID_VAR_MAP).length, 192);
+    assert.equal(Object.keys(flat).length, 203);
   });
 
   test('every entry is exactly one of literal / var / joinVars / face / size / nested', () => {

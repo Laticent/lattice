@@ -8359,6 +8359,12 @@ const PLUGIN_MIGRATION_BUDGET = Object.freeze({ fenceWrappers: 0, pluginTokenNam
  * is not a library adapter; its face comes from the voice too (shared/chart-phone.js), outside this count.
  */
 const SANCTIONED_VOICE_READS = Object.freeze({
+  'lib/plugins/mermaid/shared/baked-figure.js': {
+    count: 1,
+    why: 'not voice: `stampNaturalSize` WRITES the diagram\'s own viewBox size, in labels, onto its root as `--mmd-labels-w/-h`, '
+      + 'a layout number the read article floors a re-hosted diagram from (12 px a label). It reads no token and '
+      + 'sets no type or color; the one hit is the guard that skips an svg already stamped',
+  },
   'lib/plugins/mermaid/mermaid.draw-shim.mjs': {
     count: 5,
     why: 'not voice: four `getPropertyValue` reads of @font-face DESCRIPTORS (family, weight, style, src), to ship the files a '
