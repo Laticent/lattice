@@ -553,7 +553,12 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			// worker revalidating, without hammering a genuinely offline device.
 			timer = window.setTimeout(() => alive && setCatalogAttempt((n) => n + 1), 1000 * 2 ** catalogAttempt);
 		};
-		fetch(catalogUrl)
+		// The FIRST attempt waits for the first slide (first-slide.ts, with its 6 s backstop): 93 KB of catalog on the wire
+		// raced the slide's own boot for the same pipe, and a first visit on Fast 4G painted its slide about 0.5 s later for
+		// it (median 7153 against 6650 ms, 48 and 36 loads). Nothing the first slide shows reads the catalog. A retry
+		// does not wait.
+		(catalogAttempt === 0 ? firstSlideShown : Promise.resolve())
+			.then(() => fetch(catalogUrl))
 			.then((r) => (r.ok ? r.json() : null))
 			.then((rows) => {
 				if (!alive) return;
