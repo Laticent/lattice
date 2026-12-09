@@ -163,7 +163,13 @@ one PR per line of work, one commit per item), not as five PRs.
    `publish-kits.yml` and `tools/build-kit-repos.mjs` (a CI change: owner's word, given 2026-12-09 with
    the plan). **Done.**
 5. Evals as subagents on three model tiers (route and replay, scored by code), and the from-scratch
-   proof on an empty repository; then publish. **Next.**
+   proof on an empty repository; then publish. **In progress.**
+   - *Route eval, 2026-12-09:* 50 cases (2 per skill, 4 that need none), subagents on Haiku, Sonnet
+     and Opus. First run 50/50 on all three, but the cases sat in menu order, so position gave the
+     answer away; the prompt now shows them seeded-shuffled under neutral ids. Shuffled: 49/50 on all
+     three, the same miss everywhere: a plain bug fix routed to no skill (or `branch-and-pr`), not
+     `operating-mode`. A description defect, not a model one; the description now names ordinary
+     coding tasks. Rerun: 50/50 on all three.
 
 Later and separate: Lattice adopts the kit for itself, with its own rules as the Lattice adapter, which
 would cut its own process prose by most of the 113k tokens.

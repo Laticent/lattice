@@ -67,7 +67,9 @@ and which platform tools you have.
 The kit is built and checked from one source. The build refuses any skill that leaks project
 specifics, goes over its token budget, links to a missing file, or is missing from the manifest. Its
 skills are measured on three model tiers. One test checks that a model picks the right skill for a
-task. The other replays real past incidents and checks whether a model with the skill avoids one that
+task: `node scripts/eval-route.mjs prompt` prints the prompt (cases in `evals/route.json`, shown in a
+seeded order under neutral ids), and `node scripts/eval-route.mjs score answers.json` scores the
+reply in code. Run it on each model your team uses after you change a description. The other replays real past incidents and checks whether a model with the skill avoids one that
 a model without it walks into.
 
 ## License

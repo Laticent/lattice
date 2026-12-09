@@ -1,6 +1,6 @@
 ---
 name: operating-mode
-description: Use at the start of any task and whenever you are about to stop or ask: drive routine work to completion, and stop only for a decision that is genuinely the human's, batched into one round.
+description: Use at the start of every coding task (a bug fix, feature or change) and whenever you are about to stop or ask: drive it to done, and stop only for a decision that is the human's, batched in a round.
 license: Apache-2.0
 ---
 

@@ -260,3 +260,37 @@ test('shortcut: the same snapshot prints the same answer; missing facts say "not
   assert.match(answer('progress', snap), /^progress · as of .*\n.{10} 1\/4 kit · next: evals$/);
   assert.match(answer('board', snap), /not a shortcut: "board"/);
 });
+
+test('eval-route: the prompt never shows case ids, order is seeded, and code scores the answers', async () => {
+  const { readMenu, readCases, buildPrompt, shuffled, blindId, score, parseAnswers } = await load('eval-route');
+  const menu = readMenu();
+  const data = readCases(path.join(ROOT, 'engineering/kit/evals/route.json'));
+  const prompt = buildPrompt(menu, shuffled(data.cases));
+  // A case id names its expected skill; position must not follow the menu either.
+  for (const c of data.cases) assert.ok(!prompt.includes(`${c.id}:`), `${c.id} leaks into the prompt`);
+  assert.deepEqual(shuffled(data.cases), shuffled(data.cases));
+  assert.notDeepEqual(shuffled(data.cases).map((c) => c.id), data.cases.map((c) => c.id));
+  // Every skill has a case that routes to it, so a new skill cannot ship untested.
+  const right = Object.fromEntries(shuffled(data.cases).map((c, i) => [blindId(i), c.expect[0]]));
+  const all = score(data, right, menu);
+  assert.equal(all.accuracy, 1);
+  assert.ok(all.pass);
+  assert.deepEqual(all.unrouted, []);
+  // Wrong, unknown and missing answers all count against it.
+  const order = shuffled(data.cases);
+  const firstNotNone = order.findIndex((c) => !c.expect.includes('none'));
+  const bad = { ...right, [blindId(firstNotNone)]: 'none', [blindId(1)]: 'made-up-skill' };
+  delete bad[blindId(2)];
+  const r = score(data, bad, menu);
+  assert.equal(r.misses.length, firstNotNone === 1 || firstNotNone === 2 ? 2 : 3);
+  // Below the threshold fails, and a skill no case routes to fails.
+  const half = Object.fromEntries(Object.entries(right).map(([k, v], i) => [k, i % 2 ? v : 'nope']));
+  assert.equal(score(data, half, menu).pass, false);
+  const extra = [...menu, { name: 'brand-new-skill', description: 'x' }];
+  assert.equal(score(data, right, extra).pass, false);
+  const renamed = menu.filter((m) => m.name !== 'retro');
+  const gone = score(data, right, renamed);
+  assert.deepEqual(gone.stale, ['retro-1', 'retro-2']);
+  assert.equal(gone.pass, false);
+  assert.deepEqual(parseAnswers('```json\n{"q1": "none"}\n```'), { q1: 'none' });
+});
