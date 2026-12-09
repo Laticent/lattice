@@ -6345,9 +6345,11 @@ const SANCTIONED_RUNTIME_MARKUP_SINKS = [
       'OURS, SANITIZED — `videoKind.draw`: the video plugin\'s own figure (`figureHtml`, lib/plugins/video/video.inline.js, the markup ' +
       'the engine draws, every author string escaped), run through `sanitizeSlideHtml` in the same statement, then parsed into a ' +
       'DETACHED <template> in the Studio page and put in Compose\'s node view with its links\' `href` removed. Its input is a record ' +
-      'Segno read from the deck\'s Markdown and the poster URL `pictureUrlNow` resolves (a Library photo, a sample, a data URL; ' +
-      'never a web address). Pinned by docs/src/lib/compose/inline-objects.test.ts "a video draws the slide\'s own figure" (a title ' +
-      '`<img src=x onerror=…>` stays text) and docs/e2e/plugin-video-attack.spec.ts.',
+      'Segno read from the deck\'s Markdown and the poster URL `pictureUrlNow` resolves (a Library photo, a same-origin sample, a ' +
+      'data URL; never an address the author chose). Pinned by docs/src/lib/compose/inline-objects.test.ts "a video\'s figure passes ' +
+      'the slide sanitizer before it is parsed (HARD RULE #22)", which hands `draw` hostile markup and fails if the sanitizer is ' +
+      'dropped (this census counts the write but cannot read the call), and "a video draws the slide\'s own figure" (a title ' +
+      '`<img src=x onerror=…>` stays text).',
   },
   {
     file: 'lib/plugins/video/shared/video-marp-dom.js',
