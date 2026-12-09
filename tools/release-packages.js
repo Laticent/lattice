@@ -31,12 +31,13 @@ const ROOT = path.resolve(__dirname, '..');
 const CONFIG_PATH = path.join(ROOT, '.changeset', 'config.json');
 const ENGINE = '@laticent/lattice';
 
-/** The owner's 1.0.0 list: the engine and twelve libraries (2026-11-23). */
+/** The owner's 1.0.0 list: the engine and twelve libraries (2026-11-23), then Cartiglio (2026-12-09, PR #4011). */
 const PUBLISH_SET = Object.freeze([
   ENGINE,
   '@laticent/battuta',
   '@laticent/cadenza',
   '@laticent/calco',
+  '@laticent/cartiglio',
   '@laticent/fluido',
   '@laticent/lastra',
   '@laticent/lente',
@@ -50,7 +51,6 @@ const PUBLISH_SET = Object.freeze([
 
 /** Public libraries that wait for a later weekly release. Must equal `.changeset/config.json` `ignore`. */
 const IGNORED = Object.freeze([
-  '@laticent/cartiglio',
   '@laticent/filo',
   '@laticent/fuoco',
   '@laticent/suono',

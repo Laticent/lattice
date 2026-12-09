@@ -179,8 +179,9 @@ The dual-stroke marker held on every picture in both modes: dark sky, pale moon,
 - **Lint** (`lib/authoring/lint-core.js` `pictureCalloutFindings`): reads with the engine's reader and names an
   address with no spot (`callout-address`), a span that does not read, and a crowded picture.
 
-Cartiglio is not on npm yet, so nothing under `lib/` requires it by name: `tools/build-cartiglio-bundle.js`
-builds the three pieces Lattice needs from its source, uncommitted, as the flowchart's callout placer is built.
+The engine requires `@laticent/cartiglio/address` (the 3 KB reader) and the runtime `@laticent/cartiglio`, as they
+require Lastra. The export page has no modules, so `tools/build-cartiglio-bundle.js` bundles the placer and the
+library into one IIFE string, uncommitted, as the flowchart's callout placer is built.
 
 ## 7. Open questions
 
@@ -212,8 +213,9 @@ dimension `2x2` 32 times and `2×2` 15 times.
 *Cartiglio* is Italian for the painted label inside a Renaissance picture, often a scroll, that names what
 you see. The library places those labels. It follows the house recipe (`2026-11-16-cenno-popover-library.md`
 § 3): no dependencies, no DOM, one package shape, Lattice its first user. It is public with a demo page, like the other
-libraries with a page, and waits in the changeset ignore list (`tools/release-packages.js` `IGNORED`) until the
-owner puts it in a release.
+libraries with a page, and publishes with the engine: the owner moved it into the release set on 2026-12-09
+(`tools/release-packages.js` `PUBLISH_SET`), Apache-2.0 like Lastra. The engine depends on it by name, and the
+export page carries the placer as one IIFE string (`tools/build-cartiglio-bundle.js`).
 
 Its refusal: **Cartiglio never draws a callout it cannot place truthfully.** A spot the crop hid, a leader that
 would cross the subject, a label with no room: each is reported, never drawn somewhere else.
