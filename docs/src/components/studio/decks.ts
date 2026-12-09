@@ -33,7 +33,7 @@ export const DECKS: StudioDeck[] = [
 			// rung of the venue ladder (engineering/typography.md § Venue) so labels and captions
 			// read at showcase size. It opens the first slide, so deckSource starts with it.
 			//
-			// THE BACKDROP RULE the three sample decks share (base.registers.docs.md § Restraining a
+			// THE BACKDROP RULE the three original sample decks share (base.registers.docs.md § Restraining a
 			// finish), found by rendering every finish with every mask: a WASH finish (soft blooms,
 			// no lines: nimbus) runs `open` behind everything, because nothing in it competes with
 			// type or a chart. A PATTERN finish (ruled lines, a grid, dots: ledger, atrium) runs
@@ -96,6 +96,35 @@ export const DECKS: StudioDeck[] = [
 			`<!-- @meta{verdict-grid} -->\n\n## We stop two things to fund activation.\n\n- On-prem edition\n  - [!] Activation\n  - [-] Revenue\n  - [!] Low cost\n  - Stop: six customers, and a full team to maintain.\n- Custom report builder\n  - [!] Activation\n  - [-] Revenue\n  - [!] Low cost\n  - Stop: 4% of accounts use it.\n- Guided setup\n  - [x] Activation\n  - [x] Revenue\n  - [-] Low cost\n  - Funded: $2.4M plus two freed teams.`,
 			`<!-- @meta{roadmap} -->\n\n## Guided setup reaches every new trial by June.\n\n| Workstream | Q1 \`{Jan–Mar}\` | Q2 \`{Apr–Jun}\` | Q3 \`{Jul–Sep}\` | Q4 \`{Oct–Dec}\` |\n| --- | --- | --- | --- | --- |\n| Guided setup | [ ] Pilot with checklist | [ ] Every new trial | [ ] Team setup | [ ] 50% activation |\n| Starter templates | [ ] Ten templates | [ ] Thirty, by industry | [ ] Team library | [ ] Most trials start from one |\n| Data import | [ ] Design | [ ] Spreadsheets | [ ] Live sources | [ ] Half of new accounts |`,
 			`<!-- @meta{closing, class=backdrop-open} -->\n\n## Activation first. Then growth.\n\n\`Next checkpoint · April 2027\``,
+		],
+	},
+	{
+		// A guided tour of the Studio for a first-time author: seven stops with real screenshots
+		// (open, write, add, style, check, present, share), then the keyboard shortcuts as the `?`
+		// list has them, for Mac and for Windows and Linux. The owner's design (2026-12-09): a Studio
+		// walkthrough with real images that ends on the shortcuts, in cuoio, and designed, so it
+		// varies the image compositions (collage, full-bleed with a band card, split, mirror,
+		// columns) and the card treatments. The screenshots live beside the example deck
+		// (examples/media/getting-started/) and sync-portal stages them at /studio-samples/. The
+		// slides are examples/getting-started.md with that one path changed, and decks.test.ts
+		// fails if the two drift, so edit the example and copy it here.
+		id: 'getting-started',
+		title: 'Your first deck, in the Studio.',
+		slides: [
+			`---\ntheme: cuoio\nfinish: gallery\ncover-layout: poster\nvenue: huddle\npagination: true\nprofile: teaching\nheader: "Getting started · Lattice Studio"\n---\n\n<!-- @meta{title} -->\n\n# Your first deck, in the Studio.\n\n\`Getting started\`\n\nA walk through the Studio, from the first open to a shared deck, and the keys that make it quick.`,
+			`<!-- @meta{collage} -->\n\n\`The tour\`\n\n## Seven stops take you from a blank page to the room.\n\nOpen, write, add, style, check, present, share. Every picture in this deck is the real Studio.\n\n- ![The layout menu open on a slide](/studio-samples/getting-started/layout.jpg) \`hero\`\n- ![The palette menu](/studio-samples/getting-started/theme.jpg)\n- ![The Coach panel](/studio-samples/getting-started/coach.jpg)\n- ![The Share sheet](/studio-samples/getting-started/share.jpg)\n- ![The New slide gallery](/studio-samples/getting-started/newslide.jpg)`,
+			`<!-- @meta{image, class=full-bleed image-card-bottom image-card-band} -->\n\n\`Step 1 · Open\`\n\n## A deck is waiting the moment you open the Studio.\n\nNo account and nothing to install. The editor sits on the left, the live slide on the right.\n\n![The Studio on first open: the editor beside the live preview of the Welcome deck](/studio-samples/getting-started/write.jpg)`,
+			`<!-- @meta{image} -->\n\n\`Step 2 · Write\`\n\n## Each slide's layout is one click away.\n\nClick the layout name above a slide. Its looks and the layouts that fit the same words open in place, and your text stays put.\n\n![The layout menu open on a list-steps slide, with its looks and alternative layouts](/studio-samples/getting-started/layout.jpg)`,
+			`<!-- @meta{image, class=mirror} -->\n\n\`Step 3 · Add\`\n\n## New slide opens every layout, grouped by its job.\n\nSearch by name or by what you want to say. The slide lands after the one you are on.\n\n![The New slide gallery: a search field, the seven jobs, and a picture of each layout](/studio-samples/getting-started/newslide.jpg)`,
+			`<!-- @meta{image} -->\n\n\`Step 4 · Style\`\n\n## The palette button restyles every slide at once.\n\nFourteen palettes, four more tuned for color-blind viewers, and the moon beside it for dark mode.\n\n![The palette menu open over the deck, listing the curated, accessible and other palettes](/studio-samples/getting-started/theme.jpg)`,
+			`<!-- @meta{columns, class=ratio-45-55 no-spine} -->\n\n\`Step 5 · Check\`\n\n## You see a too-full slide before the room does.\n\n<!-- @meta{pane=content} -->\n\n![The Coach panel in the Craft view, with the deck's craft and style grades](/studio-samples/getting-started/coach.jpg)\n\n<!-- @meta{pane=cards-stack} -->\n\n- The Coach\n  - Grades the deck and lists every finding with its fix.\n- A red ring\n  - Marks a slide that runs over, in the preview.\n- Fix all\n  - Applies every mechanical fix in one step.`,
+			`<!-- @meta{image, class=split} -->\n\n\`Step 6 · Present\`\n\n## Present plays the deck from the same tab.\n\nThe arrows move. F fills the screen, and S opens the Stage, the window the room watches.\n\n![Present mode showing the Welcome deck's cover, with its controls along the bottom](/studio-samples/getting-started/present.jpg)`,
+			`<!-- @meta{image, class=mirror} -->\n\n\`Step 7 · Share\`\n\n## Share hands the deck off in the format they open.\n\nA present link, PDF, PowerPoint, a webpage or images. Or a live link, to edit it together.\n\n![The Share sheet: collaborate live, then present link, PDF, PowerPoint and more](/studio-samples/getting-started/share.jpg)`,
+			`<!-- @meta{split-panel} -->\n\n\`Keyboard shortcuts\`\n\n## Press ? anywhere for the full list.\n\nOutside a text field, the question mark opens it. The next three slides carry the same keys.\n\n- Everywhere\n  - Search, undo and redo, from any panel.\n- Present\n  - Move, fill the screen, and open the Stage.\n- Slide strip\n  - Add, duplicate and reorder slides.`,
+			`<!-- @meta{table} -->\n\n\`Keyboard shortcuts · Everywhere\`\n\n## Six keys work anywhere in the Studio.\n\n| Does | Mac | Windows and Linux |\n| --- | --- | --- |\n| Search and run a command | Cmd+K | Ctrl+K |\n| Undo, from anywhere | Cmd+Z | Ctrl+Z |\n| Redo | Shift+Cmd+Z | Ctrl+Shift+Z |\n| Quiet the screen to Write | Cmd+. | Ctrl+. |\n| Show suggestions in the editor | Option+Esc | Ctrl+Space |\n| The shortcuts list | ? | ? |`,
+			`<!-- @meta{cards-grid, class=four} -->\n\n\`Keyboard shortcuts · Present\`\n\n## Present runs on seven keys.\n\n- Move \`{Right · Left · Space}\`\n  - Next or previous slide. Page Down and Page Up work too.\n- Jump \`{Home · End}\`\n  - The first or the last slide.\n- View \`{F · G}\`\n  - F fills the screen; G shows every slide at once.\n- Hand off \`{S · Esc}\`\n  - S opens the Stage for the room; Esc leaves.`,
+			`<!-- @meta{table} -->\n\n\`Keyboard shortcuts · Slide strip\`\n\n## The slide strip has its own keys for order.\n\n| Does | Mac | Windows and Linux |\n| --- | --- | --- |\n| New slide after | Cmd+Return | Ctrl+Enter |\n| New slide before | Shift+Cmd+Return | Ctrl+Shift+Enter |\n| Duplicate | Cmd+D | Ctrl+D |\n| Move left or right | Shift+Cmd+Left, Right | Ctrl+Shift+Left, Right |\n| Delete | Delete | Delete |\n| Open the slide menu | Shift+F10 | Shift+F10 |\n\n— Tab to a slide in the strip first; the arrows then move between slides.`,
+			`<!-- @meta{closing, class=qr} -->\n\n## Open the Studio and write your first slide.\n\n- https://lattice.style/studio/\n- Scan to open the Studio \`caption\``,
 		],
 	},
 ];

@@ -38,3 +38,16 @@ describe('deckSource', () => {
 		}
 	});
 });
+
+describe('the getting-started deck', () => {
+	it('is examples/getting-started.md, with its screenshots at the path the site serves them from', async () => {
+		const { readFileSync } = await import('node:fs');
+		const { resolve } = await import('node:path');
+		const example = readFileSync(resolve(__dirname, '../../../../examples/getting-started.md'), 'utf8')
+			.trimEnd()
+			.replaceAll('media/getting-started/', '/studio-samples/getting-started/');
+		const deck = DECKS.find((d) => d.id === 'getting-started');
+		expect(deck, 'the Studio ships the getting-started deck').toBeTruthy();
+		expect(deckSource(deck as (typeof DECKS)[number])).toBe(example);
+	});
+});
