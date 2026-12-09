@@ -17,6 +17,7 @@ const { createEngine } = require('../../../lib/engine/index.js');
 const ROOT = path.join(__dirname, '..', '..', '..');
 const BASE = fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8');
 const CUOIO = fs.readFileSync(path.join(ROOT, 'dist', 'themes', 'cuoio-min.css'), 'utf8');
+const CUOIO_DARK = fs.readFileSync(path.join(ROOT, 'dist', 'themes', 'cuoio-dark-min.css'), 'utf8');
 const DECK = '---\ntheme: cuoio\n---\n\n# Quarterly review\n\nRevenue grew in every region.\n';
 const PANES = '---\ntheme: cuoio\n---\n\n<!-- @meta{layout=columns} -->\n\n## Two sides\n\n### Left\n\nOne.\n\n### Right\n\nTwo.\n';
 const SENTINEL = '/* precomposed */section{color:red}';
@@ -72,5 +73,56 @@ describe('preparedPreviewCss', () => {
     e.render(DECK, undefined, { preview: true, preparedPreviewCss: { css: SENTINEL } });
     assert.equal(e.hasTheme('cuoio'), false);
     assert.notEqual(e.render(DECK, undefined, { preview: true }).css, SENTINEL);
+  });
+});
+
+// THE DARK TWIN (lib/engine/index.js "THE DARK TWIN"): `cuoio-dark` is `@import 'cuoio'; :root{color-scheme:dark}`, so the
+// prepared Cuoio sheet serves it with that one rule packed and appended. The Studio's dark first slide then loads the one
+// sheet a light one does. What must hold: the same html as a registered engine, and the same sheet once the mode rule is
+// set aside, on real decks; the rule is the last `color-scheme` in both sheets, so the cascade is the same.
+const DARK_RULE = /article\.lattice > :where\(section\):not\(\[\\20 root\]\)\s*\{\s*color-scheme\s*:\s*dark\s*;?\s*\}/g;
+const withoutDark = (css) => css.replace(DARK_RULE, '').replace(/\n{2,}/g, '\n');
+const registeredDark = () => {
+  const e = createEngine();
+  e.addThemes([{ name: 'lattice', css: BASE }, { name: 'cuoio', css: CUOIO }, { name: 'cuoio-dark', css: CUOIO_DARK }]);
+  return e;
+};
+
+describe('preparedPreviewCss for the dark twin', () => {
+  test('a cuoio-dark preview renders from the prepared sheet plus the dark rule, with the html a registered engine renders', () => {
+    const light = composed();
+    const fresh = createEngine().render(DECK, 'cuoio-dark', { preview: true, preparedPreviewCss: { css: light } });
+    assert.ok(fresh.css.startsWith(light), 'the prepared sheet, as it came');
+    assert.equal(fresh.css.slice(light.length), 'article.lattice > :where(section):not([\\20 root]){color-scheme:dark}');
+    assert.equal(fresh.html, registeredDark().render(DECK, 'cuoio-dark', { preview: true }).html);
+  });
+
+  test('on every baseline and example deck without panes: the same html, and the same sheet with the mode rule set aside', () => {
+    const light = composed();
+    const reg = registeredDark();
+    const decks = ['test/integration/baseline-decks', 'examples'].flatMap((d) =>
+      fs.readdirSync(path.join(ROOT, d)).filter((n) => n.endsWith('.md')).map((n) => path.join(d, n)));
+    let served = 0;
+    for (const f of decks) {
+      const md = fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/^(---\n[\s\S]*?)^(theme|size):.*\n/gm, '$1');
+      const fresh = createEngine().render(md, 'cuoio-dark', { preview: true, preparedPreviewCss: { css: light } });
+      if (!fresh.css.startsWith(light)) continue; // a deck with panes composes its own sheet: declined, as for light
+      served++;
+      const want = reg.render(md, 'cuoio-dark', { preview: true });
+      assert.equal(fresh.html, want.html, `${f}: html`);
+      assert.equal(withoutDark(fresh.css), withoutDark(want.css), `${f}: the sheet without the mode rule`);
+      for (const [name, css] of [['prepared', fresh.css], ['composed', want.css]]) {
+        const rules = [...css.matchAll(DARK_RULE)];
+        assert.equal(rules.length, 1, `${f}: one dark rule in the ${name} sheet`);
+        assert.ok(!css.includes('color-scheme', rules[0].index + rules[0][0].length), `${f}: the dark rule is the last color-scheme in the ${name} sheet`);
+      }
+    }
+    assert.ok(served >= 100, `at least 100 decks were served from the prepared sheet (${served})`);
+  });
+
+  test('declined once a host has registered cuoio-dark itself', () => {
+    const e = createEngine();
+    e.addThemes([{ name: 'cuoio-dark', css: CUOIO_DARK }]);
+    assert.notEqual(e.render(DECK, 'cuoio-dark', { preview: true, preparedPreviewCss: { css: SENTINEL } }).css.slice(0, SENTINEL.length), SENTINEL);
   });
 });

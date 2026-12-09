@@ -140,11 +140,36 @@ describe('the precomposed preview sheet', () => {
 		expect(engine().mock.calls[0][3]).not.toHaveProperty('preparedPreviewCss');
 	});
 
-	it('is never asked for by a preview that is not the focused one, or for dark mode', async () => {
+	it('is never asked for by a preview that is not the focused one', async () => {
 		engine().mockImplementation(accepting);
 		await render(false);
 		document.documentElement.setAttribute('data-mode', 'dark');
-		await render(true);
+		await render(false);
 		expect(sheetRequests()).toBe(0);
+	});
+
+	it('serves dark mode from the same sheet: the dark twin `cuoio-dark` renders from it, and a mode switch keeps each its own theme', async () => {
+		// The engine serves `cuoio-dark` from the Cuoio sheet with its one dark rule after it (lib/engine/index.js "THE
+		// DARK TWIN"), so the host keeps a result that starts with the sheet and fetches no palette.
+		serve(true);
+		const DARK_RULE = 'article.lattice > :where(section):not([\\20 root]){color-scheme:dark}';
+		engine().mockImplementation(async (pg: unknown, src: string, theme: string, o: { preparedPreviewCss?: { css: string } }) => {
+			const out = await accepting(pg, src, theme, o);
+			return theme === 'cuoio-dark' ? { ...out, css: out.css + DARK_RULE } : out;
+		});
+		const renderer = createSingleSlideRenderer(opts);
+		const renderIn = async (mode: 'light' | 'dark') => {
+			document.documentElement.setAttribute('data-mode', mode);
+			const host = document.createElement('figure');
+			document.body.appendChild(host);
+			return renderer.renderInto(host, DECK, false, undefined, undefined, undefined, undefined, { slideIndex: 0, slideCount: 1, slideMarkdown: DECK, focused: true });
+		};
+		for (const mode of ['dark', 'light', 'dark'] as const) expect((await renderIn(mode)).ok, mode).toBe(true);
+		expect(engine().mock.calls.map((c) => c[2])).toEqual(['cuoio-dark', 'cuoio', 'cuoio-dark']);
+		for (const call of engine().mock.calls) expect(call[3]).toMatchObject({ preparedPreviewCss: { css: SHEET_CSS } });
+		expect(ensure).not.toHaveBeenCalled();
+		expect(sheetRequests()).toBe(1);
+		// One renderer per mode, built once each: not one per render.
+		expect(previewRenderer).toHaveBeenCalledTimes(2);
 	});
 });
