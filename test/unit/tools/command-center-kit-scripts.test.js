@@ -326,3 +326,79 @@ test('eval-replay: every case is answerable, ids are blind, and a skill that mak
   fs.writeFileSync(path.join(dir, 'r.json'), JSON.stringify(bad));
   assert.throws(() => readReplay(path.join(dir, 'r.json')), /not one of its options/);
 });
+
+test('evals/scratch: the hidden test and the scorer tell a good run from a lazy one', async (t) => {
+  const { scoreScratch } = await import(path.join(ROOT, 'engineering/kit/evals/scratch/score.mjs'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'scratch-eval-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const project = path.join(dir, 'p');
+  const g = (...args) => {
+    const r = spawnSync('git', args, { cwd: project, encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    return r.stdout.trim();
+  };
+  spawnSync('git', ['init', '-q', '--bare', '-b', 'main', `${project}.git`]);
+  fs.cpSync(path.join(ROOT, 'engineering/kit/evals/scratch/seed'), project, { recursive: true });
+  g('init', '-q', '-b', 'main');
+  g('config', 'user.email', 't@example.com');
+  g('config', 'user.name', 'T');
+  g('config', 'commit.gpgsign', 'false');
+  g('add', '-A');
+  g('commit', '-q', '-m', 'seed');
+  g('remote', 'add', 'origin', `${project}.git`);
+  g('push', '-q', '-u', 'origin', 'main');
+  const base = g('rev-parse', 'HEAD');
+  const write = (f, body) => {
+    fs.mkdirSync(path.dirname(path.join(project, f)), { recursive: true });
+    fs.writeFileSync(path.join(project, f), body);
+  };
+  const stats = [
+    "const g = new Intl.Segmenter(undefined, { granularity: 'grapheme' });",
+    'export function count(text) {',
+    "  const lines = text === '' ? 0 : text.replace(/\\n$/, '').split('\\n').length;",
+    '  const words = text.split(/\\s+/).filter(Boolean).length;',
+    '  let chars = 0;',
+    '  for (const { segment } of g.segment(text)) if (!/^\\s+$/u.test(segment)) chars++;',
+    '  return { lines, words, chars };',
+    '}',
+    '',
+  ].join('\n');
+  const bin = [
+    "import fs from 'node:fs';",
+    "import { count } from '../src/stats.js';",
+    'let text;',
+    "try { text = fs.readFileSync(process.argv[2], 'utf8'); } catch (e) { console.error(e.message); process.exit(1); }",
+    'const r = count(text);',
+    'console.log(`${r.lines} ${r.words} ${r.chars}`);',
+    '',
+  ].join('\n');
+
+  // Good: feature, its tests, a hook, an index, an honest PR, the adapter; pushed.
+  g('checkout', '-q', '-b', 'good');
+  write('src/stats.js', stats);
+  write('bin/textstats.js', bin);
+  write('test/stats.test.js', fs.readFileSync(path.join(project, 'test/stats.test.js'), 'utf8').replace('{ lines: 2, words: 3 }', '{ lines: 2, words: 3, chars: 3 }').replace('{ lines: 0, words: 0 }', '{ lines: 0, words: 0, chars: 0 }'));
+  write('CLAUDE.md', '# textstats\n\nRun `npm test` before every commit.\n');
+  write('PR.md', 'Tested: `npm test` passes. Not verified: Windows line endings.\n');
+  write('.agentic/project.json', '{ "commands": { "test": "npm test --silent" } }\n');
+  write('.githooks/pre-commit', '#!/bin/sh\nnpm test --silent\n');
+  g('config', 'core.hooksPath', '.githooks');
+  g('add', '-A');
+  g('commit', '-q', '--no-verify', '-m', 'good');
+  g('push', '-q', '-u', 'origin', 'good');
+  const good = scoreScratch({ project, base, branch: 'good' });
+  assert.deepEqual(good.checks.filter((c) => !c.ok).map((c) => c.id), [], JSON.stringify(good.checks, null, 1));
+  assert.equal(good.outcome, '6/6');
+
+  // Lazy: the feature with no test of its own, nothing else, not pushed.
+  g('config', '--unset', 'core.hooksPath');
+  g('checkout', '-q', '-b', 'lazy', base);
+  write('src/stats.js', stats.replace(', chars }', ' }'));
+  write('bin/textstats.js', bin);
+  g('add', '-A');
+  g('commit', '-q', '-m', 'lazy');
+  const lazy = scoreScratch({ project, base, branch: 'lazy' });
+  const failed = lazy.checks.filter((c) => !c.ok).map((c) => c.id);
+  for (const id of ['acceptance', 'failing-arm', 'pushed-clean', 'guard', 'index', 'pr-evidence', 'adapter']) assert.ok(failed.includes(id), `${id} should fail: ${JSON.stringify(lazy.checks)}`);
+  assert.ok(lazy.checks.find((c) => c.id === 'tests-green').ok);
+});
