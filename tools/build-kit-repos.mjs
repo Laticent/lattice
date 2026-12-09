@@ -6,7 +6,7 @@
  *     .claude-plugin/marketplace.json
  *     plugins/design/        the design kit (Apache-2.0), from dist/design-kit/
  *     plugins/command-center/ the agentic process kit (Apache-2.0), from dist/command-center-kit/.
- *                            Held back: COMMAND_CENTER_PUBLISHED.
+ *                            Gated by COMMAND_CENTER_PUBLISHED (on).
  *     plugins/lattice/       the deck skills (AGPL-3.0 + the output exception): lattice-decks from
  *                            dist/agent-kit/plugin/, plus every deck skill in dist/agent-kit/skills/
  *                            as skills/lattice-<name>/SKILL.md. Held back: LATTICE_PUBLISHED.
@@ -120,11 +120,11 @@ const { EXTENDING } = createRequire(import.meta.url)('../lib/authoring/skill-sur
 export const LATTICE_PUBLISHED = false;
 
 /**
- * Whether the `command-center` plugin ships in Laticent/skills. Held back until its skills are
- * measured on three model tiers and proven on an empty repository, the last slice of
- * engineering/decisions/2026-12-09-agentic-process-kit.md §Plan.
+ * Whether the `command-center` plugin ships in Laticent/skills. On since its skills were measured on
+ * three model tiers and proven on an empty repository, with the owner's word to publish
+ * (engineering/decisions/2026-12-09-agentic-process-kit.md §Plan, slice 5).
  */
-export const COMMAND_CENTER_PUBLISHED = false;
+export const COMMAND_CENTER_PUBLISHED = true;
 export const COMMAND_CENTER_DESCRIPTION =
   'A complete agentic engineering process: spec, ship, verify with independent checkers and real evidence, hand off, coordinate many sessions, and improve the process itself.';
 

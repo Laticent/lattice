@@ -12,7 +12,7 @@ name: Publish kits
 # and, through tools/build-kit-repos.mjs, two public repositories:
 #
 #   Laticent/skills   a Claude Code plugin marketplace: plugins/design (the design kit), plugins/
-#                     command-center (the agentic process kit, once published); the deck
+#                     command-center (the agentic process kit); the deck
 #                     skills join as plugins/lattice once they work outside this repo
 #   Laticent/kits     ai/ (the agent kit, renamed) and marp/ (the Marp kit)
 #
@@ -136,7 +136,7 @@ on:
       # in the same PR. The starter tokens.css reads themes/** and lib/** (above).
       - 'design/kit/**'
       - 'tools/build-design-kit.mjs'
-      # The command-center kit (plugins/command-center in Laticent/skills, held back until
+      # The command-center kit (plugins/command-center in Laticent/skills, gated by
       # COMMAND_CENTER_PUBLISHED): its source tree and its validator-builder.
       - 'engineering/kit/**'
       - 'tools/build-command-center-kit.mjs'

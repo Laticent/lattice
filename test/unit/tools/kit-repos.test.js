@@ -11,7 +11,7 @@ const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '../../..');
 const load = () => import(path.join(ROOT, 'tools/build-kit-repos.mjs'));
-const built = ['design-kit', 'agent-kit', 'marp-kit'].every((d) => fs.existsSync(path.join(ROOT, 'dist', d)));
+const built = ['design-kit', 'agent-kit', 'marp-kit', 'command-center-kit'].every((d) => fs.existsSync(path.join(ROOT, 'dist', d)));
 const skip = built ? false : 'dist/ kits not built — run `npm run build`';
 
 test('a deck skill becomes lattice-<name>: name rewritten, Lattice-only keys dropped, body byte for byte', async () => {
@@ -27,11 +27,12 @@ test('a deck skill becomes lattice-<name>: name rewritten, Lattice-only keys dro
   assert.throws(() => deckSkill('---\nname: x\ndescription: >\n  Use when.\n---\nbody', 'x.md'), /one line/);
 });
 
-test('the published skills repo carries design only while LATTICE_PUBLISHED is off', { skip }, async () => {
+test('the published skills repo carries design and command-center, and lattice only once LATTICE_PUBLISHED is on', { skip }, async () => {
   const { skillsRepo, LATTICE_PUBLISHED } = await load();
   const { text, copy } = skillsRepo();
   const names = JSON.parse(text['.claude-plugin/marketplace.json']).plugins.map((p) => p.name);
-  assert.deepEqual(names, LATTICE_PUBLISHED ? ['design', 'lattice'] : ['design']);
+  assert.deepEqual(names, LATTICE_PUBLISHED ? ['design', 'command-center', 'lattice'] : ['design', 'command-center']);
+  assert.match(text['README.md'], /command-center@laticent/);
   if (!LATTICE_PUBLISHED) {
     const files = [...Object.keys(text), ...Object.keys(copy)];
     assert.ok(!files.some((f) => f.startsWith('plugins/lattice/')), 'plugins/lattice ships while held back');
@@ -46,7 +47,7 @@ test('the skills repo is a `laticent` marketplace whose plugins exist and carry 
   const files = new Set([...Object.keys(text), ...Object.keys(copy)]);
   const market = JSON.parse(text['.claude-plugin/marketplace.json']);
   assert.equal(market.name, MARKETPLACE);
-  assert.deepEqual(market.plugins.map((p) => p.name), ['design', 'lattice']);
+  assert.deepEqual(market.plugins.map((p) => p.name), ['design', 'command-center', 'lattice']);
   for (const p of market.plugins) {
     const manifest = JSON.parse(text[`${p.source.replace(/^\.\//, '')}/.claude-plugin/plugin.json`]);
     assert.equal(manifest.name, p.name, `${p.source}: plugin.json names ${manifest.name}, the marketplace ${p.name}`);
@@ -119,7 +120,7 @@ test('the kits repo is ai/ and marp/, file for file the agent and Marp kits', { 
 });
 
 
-test('the command-center plugin is held back by default, and carries every skill and agent', async (t) => {
+test('the command-center plugin is published, and carries every skill and agent', async (t) => {
   // Built into a fresh temp folder rather than skipped when dist/ is absent, and never into the shared
   // dist/command-center-kit: two runs rebuilding one folder race (rm while the other reads, F7).
   const out = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'cc-kit-dist-'));
@@ -127,7 +128,7 @@ test('the command-center plugin is held back by default, and carries every skill
   const { assembleKit, writeDist } = await import(path.join(ROOT, 'tools/build-command-center-kit.mjs'));
   writeDist(assembleKit(), out);
   const { commandCenterPlugin, COMMAND_CENTER_PUBLISHED } = await load();
-  assert.equal(COMMAND_CENTER_PUBLISHED, false, 'published before its evals and the from-scratch proof (decision 2026-12-09 §Plan)');
+  assert.equal(COMMAND_CENTER_PUBLISHED, true, 'published after its evals and the from-scratch proof, on the owner\'s word (decision 2026-12-09 §Plan)');
   const { text, copy, entry } = commandCenterPlugin(out);
   const files = new Set([...Object.keys(text), ...Object.keys(copy)]);
   assert.equal(entry.name, 'command-center');
