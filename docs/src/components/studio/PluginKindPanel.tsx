@@ -19,7 +19,7 @@
 
 import * as React from 'react';
 import { INLINE_OBJECT_MAX } from '@/lib/compose/inline-object';
-import { inSlideScope, isMediaFigure, kindOf, mediaStage, onObjectsRepaint, type PluginKindEdit, type PluginKindFields, RECORD_EDIT, slideScale } from '@/lib/compose/inline-objects';
+import { figureSize, fitStage, inSlideScope, isMediaFigure, kindOf, mediaStage, onObjectsRepaint, type PluginKindEdit, type PluginKindFields, RECORD_EDIT, slideScale } from '@/lib/compose/inline-objects';
 import { PILL_SCOPE } from '@/lib/compose/pill-sheet';
 import type { ObjectPanelProps } from './InlineObjectEditor';
 import { ChoiceRow, Field, PanelFooter, STICKY_PREVIEW, TextRow } from './object-controls';
@@ -82,16 +82,14 @@ function Preview({ src, kernels }: { src: string; kernels: ObjectPanelProps['ker
 		const owner = kernels ? kindOf(src, kernels) : null;
 		const real = owner && kernels ? owner.kind.draw(document, src, kernels) : null;
 		if (real && isMediaFigure(real)) {
-			// A video: drawn on a slide-wide stage, then zoomed so the figure fills the preview, no taller than PREVIEW_MAX_H.
-			const stage = mediaStage(real, 1);
-			host.style.display = 'block'; // the stage is measured from the box's start, not centered by flex
-			host.append(inSlideScope(stage));
+			// A video: drawn on a slide-wide stage, scaled so the figure fills the preview, no taller than PREVIEW_MAX_H, centered.
+			const box = mediaStage(real);
+			host.style.display = 'block';
+			host.append(inSlideScope(box));
 			const room = host.clientWidth;
-			const box = real.getBoundingClientRect();
-			const zoom = box.width > 0 ? Math.min(room / box.width, PREVIEW_MAX_H / box.height) : slideScale(room);
-			stage.style.zoom = String(zoom);
-			// Centered: the figure sits at the stage's start, and a margin on a zoomed box is zoomed with it.
-			if (box.width > 0) stage.style.marginInlineStart = `${Math.max(0, (room - box.width * zoom) / 2 / zoom)}px`;
+			const fig = figureSize(box);
+			const scale = fig ? Math.min(room / fig.w, PREVIEW_MAX_H / fig.h) : slideScale(room);
+			fitStage(box, room, scale, fig ? Math.max(0, (room - fig.w * scale) / 2) : 0);
 		} else if (real) {
 			host.style.display = '';
 			host.append(inSlideScope(real));

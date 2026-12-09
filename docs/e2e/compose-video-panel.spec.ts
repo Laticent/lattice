@@ -27,6 +27,21 @@ test.describe('a video record in Compose', () => {
 
 		// Drawn as the slide draws it, in the text and pinned in the panel; a pick redraws both.
 		await expect(page.locator('.cs-host figure.video-embed')).toBeVisible();
+		// At the slide's proportions on every engine: a share of the column, never a sliver of it (WebKit's `zoom` drew a
+		// sixth of it), and the provider label inside the poster, below the play badge, never across it.
+		const sizes = await page.locator('.cs-host .ProseMirror figure.video-embed').evaluate((fig) => {
+			const col = (fig.closest('p') as HTMLElement).getBoundingClientRect().width;
+			const r = (sel: string) => (fig.querySelector(sel) as HTMLElement).getBoundingClientRect();
+			return { col, fig: fig.getBoundingClientRect().width, play: r('.video-play'), label: r('.video-provider') };
+		});
+		expect(sizes.fig / sizes.col, `the figure is ${sizes.fig}px in a ${sizes.col}px column`).toBeGreaterThan(0.4);
+		expect(sizes.fig).toBeLessThanOrEqual(sizes.col + 1);
+		expect(sizes.label.top, 'the provider label sits below the play badge').toBeGreaterThanOrEqual(sizes.play.bottom);
+		const previewFig = panel(page).getByTestId('object-preview').locator('figure.video-embed');
+		const pv = await previewFig.evaluate((fig) => ({ fig: fig.getBoundingClientRect(), host: (fig.closest('[data-testid="object-preview"]') as HTMLElement).getBoundingClientRect() }));
+		expect(pv.fig.width / pv.host.width > 0.5 || pv.fig.height > 100, `the preview figure is ${pv.fig.width}x${pv.fig.height} in ${pv.host.width}px`).toBe(true);
+		expect(pv.fig.left).toBeGreaterThanOrEqual(pv.host.left - 1);
+		expect(pv.fig.right).toBeLessThanOrEqual(pv.host.right + 1);
 		await panel(page).getByRole('radio', { name: 'Frame: Mat' }).click();
 		await expect.poll(() => savedDeck(page)).toBe(DECK.replace(VIDEO, withWords('mat')));
 		await expect(page.locator('.cs-host .ProseMirror figure.video-embed')).toHaveAttribute('data-frame', 'mat');

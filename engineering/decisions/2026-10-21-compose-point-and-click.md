@@ -349,8 +349,13 @@ A `@video{…}` record (or its sigil spelling `>{…}`) was plain code in Compos
   photo, a sample, a data URL; `pictureUrlNow` in `image-node-view.ts`); a web poster draws the stand-in, because Compose
   fetches nothing. The media and `video-` rules join the copied pill sheet. A figure's widths are a share of the slide and its
   badge and caption are in `rem`, so drawn at the page's size they came out far larger than on the slide: it is drawn on a
-  1280px stage zoomed to the column (`mediaStage`), so every part keeps the slide's proportions. The panel pins the same
-  drawing above its fields, zoomed to fill the panel's width under a 150px cap, so every pick shows there too.
+  1280px stage scaled to the column (`mediaStage`, `fitStage`), so every part keeps the slide's proportions. The scale is a
+  `transform`, not `zoom`: in WebKit, `zoom` on a `container-type` stage compounded on the `cqi` widths, so the poster drew
+  at a sixth of its size with the provider label across the play badge (the card grader, in Playwright WebKit). A transform
+  does not move layout, so the box takes its width from the column and its height from the stage's layout height
+  (`offsetHeight`), which every engine reports unscaled. The panel pins the same drawing above its fields, scaled to fill
+  the panel's width under a 150px cap, so every pick shows there too. The e2e checks the drawn geometry on WebKit and Gecko:
+  the figure a share of its column and the label below the badge (the old `zoom` fails it on both WebKit projects).
 - **The panel.** The generic `PluginKindPanel`, drawn from the spec. One rule was added, read from the spec alone: a `oneOf`
   parameter named after a word of another vocabulary qualifies that word (`nimbus=40` is the nimbus finish's strength). Its
   row shows only while that word is picked, right under it, and choosing a different word removes the old qualifier in the

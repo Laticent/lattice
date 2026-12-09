@@ -1022,18 +1022,49 @@ export function inSlideScope(drawn: HTMLElement): HTMLElement {
 const SLIDE_W = 1280;
 
 /**
- * A media figure (a video) on a stage as wide as a slide, zoomed to `scale`. The figure's widths are a share of the slide
+ * A media figure (a video) on a stage as wide as a slide, scaled into a box. The figure's widths are a share of the slide
  * and its badge and words are in `rem`, so drawn at the page's own size they came out far larger than the slide draws them
- * (the owner's iPhone, 2026-12-09). On the stage every part keeps the slide's proportions.
+ * (the owner's iPhone, 2026-12-09). On the stage every part keeps the slide's proportions. The stage is scaled with a
+ * transform, never `zoom`: WebKit's `zoom` compounds on the stage's `cqi` widths and drew the figure a sixth of its size.
+ * A transform does not move layout, so `fitStage` sizes the box from the stage's layout size (`offsetHeight`), which a
+ * transform leaves alone on every engine.
  */
-export function mediaStage(drawn: HTMLElement, scale: number): HTMLElement {
+export function mediaStage(drawn: HTMLElement): HTMLElement {
+	const box = document.createElement('div');
+	box.className = 'cs-media-box';
+	box.style.position = 'relative';
+	box.style.overflow = 'hidden';
 	const stage = document.createElement('div');
 	stage.className = 'cs-media-stage';
 	stage.style.inlineSize = `${SLIDE_W}px`;
 	stage.style.containerType = 'inline-size';
-	stage.style.zoom = String(Math.max(0.05, scale));
+	stage.style.position = 'absolute';
+	stage.style.insetBlockStart = '0';
+	stage.style.insetInlineStart = '0';
+	stage.style.transformOrigin = '0 0';
 	stage.append(drawn);
-	return stage;
+	box.append(stage);
+	return box;
+}
+
+/**
+ * Scale a `mediaStage` box's stage by `scale`, shifted `dx` px from the box's start, in a box `width` wide and as tall as the
+ * scaled stage. The
+ * stage's layout height is read, not its drawn one, so the box is right on every engine.
+ */
+export function fitStage(box: HTMLElement, width: number, scale: number, dx = 0): void {
+	const stage = box.firstElementChild as HTMLElement | null;
+	if (!stage) return;
+	stage.style.transform = `translateX(${dx}px) scale(${scale})`;
+	// The stage is out of flow, so the box takes both sizes from here: nothing inside it gives it one.
+	box.style.inlineSize = `${width}px`;
+	box.style.blockSize = `${Math.ceil(stage.offsetHeight * scale)}px`;
+}
+
+/** The figure's layout size on its stage (unscaled), or null before it is laid out. */
+export function figureSize(box: HTMLElement): { w: number; h: number } | null {
+	const fig = box.querySelector('.lat-media') as HTMLElement | null;
+	return fig && fig.offsetWidth > 0 ? { w: fig.offsetWidth, h: fig.offsetHeight } : null;
 }
 
 /** Is `el` a media figure, which is drawn on a stage (`mediaStage`)? */
@@ -1089,7 +1120,9 @@ class ObjectView implements NodeView {
 	}
 
 	private refit(): void {
-		if (this.stage) this.stage.style.zoom = String(slideScale(this.columnWidth()));
+		if (!this.stage?.isConnected) return;
+		const w = this.columnWidth();
+		fitStage(this.stage, w, slideScale(w));
 	}
 
 	paint(): void {
@@ -1097,6 +1130,7 @@ class ObjectView implements NodeView {
 		const kernels = this.deps.getKernels();
 		const owner = kernels ? kindOf(src, kernels) : null;
 		this.btn.replaceChildren();
+		this.stage = null;
 		this.btn.setAttribute('aria-label', owner ? owner.kind.name(owner.fields) : 'Edit inline object');
 		this.btn.title = 'Edit this one';
 		this.dom.className = 'cs-npill';
@@ -1114,8 +1148,10 @@ class ObjectView implements NodeView {
 		this.dom.classList.add(PILL_SCOPE);
 		if (isMediaFigure(real)) {
 			this.dom.classList.add('cs-npill-media');
-			this.stage = mediaStage(real, slideScale(this.columnWidth()));
+			this.stage = mediaStage(real);
 			this.btn.append(inSlideScope(this.stage));
+			const w = this.columnWidth();
+			fitStage(this.stage, w, slideScale(w));
 			// The first paint runs before the node is in its paragraph: fit again once it is, and on every width change.
 			requestAnimationFrame(() => this.refit());
 			if (!this.resize && typeof ResizeObserver !== 'undefined') {
@@ -1124,7 +1160,6 @@ class ObjectView implements NodeView {
 			}
 			return;
 		}
-		this.stage = null;
 		this.btn.append(inSlideScope(real));
 	}
 
