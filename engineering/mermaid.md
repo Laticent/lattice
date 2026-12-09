@@ -852,6 +852,10 @@ Four changes, all measured on the 25-type audit deck at 1280 px:
   monthly ticks (checker, 2026-12-08), so it was replaced.
 - **gitGraph commit ids** take `dominant-baseline: central`: Mermaid writes the text's baseline at its box's
   vertical center, so the id rode in the box's top half and, tilted 45°, read as beside its box.
+- **Journey, kanban and architecture boxes in slide units** (2026-12-09). Their boxes are fixed in Mermaid units
+  (journey tasks 150 x 50, kanban columns 200, architecture icons 80), so at `venue: hall` (30.6 px labels) a journey task
+  cut "Export PDF" to "Export", a kanban card cut "Audit Mermaid" and an architecture label broke "Database"
+  mid-word (the last two on main too). They take `unit()`, like gantt and packet; a 1280 deck is unchanged.
 - **Class cardinality labels** (`#id .edgeTerminals { font-size: 11px }`) take 0.75 em and overflow their 11 px boxes,
   so a portrait class diagram drawn 1:1 no longer prints them at 11 px under its 13.5 px floor.
 - **The read article's floor** is 12 px a label (`--mmd-labels-w × 12`), not 12/14 of the viewBox, so a slide-wide

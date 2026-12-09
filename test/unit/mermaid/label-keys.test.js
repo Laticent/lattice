@@ -69,7 +69,12 @@ test('gantt, xychart and quadrant boxes grow with the label size, so every shape
   assert.equal(laptop.gantt.useWidth, 1152);
   assert.equal(laptop.xyChart.width, 900);
   assert.equal(laptop.quadrantChart.chartWidth, 460);
-  for (const [k, get] of [['gantt', (c) => c.gantt.useWidth], ['xychart', (c) => c.xyChart.width], ['quadrant', (c) => c.quadrantChart.chartWidth], ['packet', (c) => c.packet.rowHeight * 10]]) {
+  // Mermaid's own defaults at 1280, so a landscape deck is unchanged; a hall venue's 30.6 px labels clipped in them.
+  assert.equal(laptop.journey.width, 150);
+  assert.equal(laptop.kanban.sectionWidth, 200);
+  assert.equal(laptop.architecture.iconSize, 80);
+  assert.equal(laptop.journey.taskFontFamily, 'Body', 'journey keeps its font family');
+  for (const [k, get] of [['gantt', (c) => c.gantt.useWidth], ['xychart', (c) => c.xyChart.width], ['quadrant', (c) => c.quadrantChart.chartWidth], ['packet', (c) => c.packet.rowHeight * 10], ['journey', (c) => c.journey.width], ['kanban', (c) => c.kanban.sectionWidth], ['architecture', (c) => c.architecture.iconSize]]) {
     const ratio = get(square) / get(laptop);
     assert.ok(Math.abs(ratio - 41.4 / 17.9) < 0.01, `${k}: box grew ${ratio.toFixed(3)}x for a 2.313x label`);
   }
