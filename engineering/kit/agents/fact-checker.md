@@ -1,6 +1,6 @@
 ---
 name: fact-checker
-description: Verifies load-bearing factual claims (paths, names, counts, mechanisms, "X already does Y") against the actual repository. Classifies each confirmed, refuted, forward-proposal or unverifiable with evidence. Use on plans, reports and agent output.
+description: Checks load-bearing factual claims (paths, names, counts, mechanisms) against the repository: confirmed, refuted, forward-proposal or unverifiable, with evidence. Never edits.
 tools: Read, Grep, Glob, Bash
 model: inherit
 ---

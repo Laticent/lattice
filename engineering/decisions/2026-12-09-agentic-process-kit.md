@@ -130,9 +130,11 @@ platform tools it has.
 
 ## How it is verified
 
-1. **Build gate.** `tools/build-process-kit.mjs`, modeled on `tools/build-design-kit.mjs`: fails on a
-   Lattice path or rule number in a skill, a missing cited file, a description over 200 characters or a
-   skill over its token budget.
+1. **Build gate.** `tools/build-command-center-kit.mjs`, modeled on `tools/build-design-kit.mjs`,
+   validates `engineering/kit/` in `build:check` and writes `dist/command-center-kit/`. It fails on a
+   Lattice name, path, script, rule number or product word in any kit file, a link that leaves the plugin
+   or resolves to nothing, a skill or agent description over 200 characters, a SKILL.md over 3,000
+   tokens, a manifest that disagrees with the folders, or a CR or BOM.
 Evals 2 and 3 run as subagents on Haiku, Sonnet and Opus, each scored by code from its saved reply.
 
 2. **Route eval.** Given the skill descriptions and a task, does a model load the right skill?
@@ -144,15 +146,22 @@ Evals 2 and 3 run as subagents on Haiku, Sonnet and Opus, each scored by code fr
 5. **Tool tests.** Every script ships a failing arm, a wiring test and a null run, as the kit itself
    demands.
 
-## Plan (one line of work, 5 PRs, one session at a time)
+## Plan (one line of work, five slices, one session at a time)
 
-1. This note and the audit.
-2. Build and publish pipeline: `engineering/kit/src` → `dist/process-kit/` → `plugins/<name>` in
-   Laticent/skills; extends `publish-kits.yml` and `tools/build-kit-repos.mjs` (a CI change: owner's
-   word, given 2026-12-09 with the plan). Eval harness: tasks, scorers and a runner brief for subagents.
-3. L0: foundation, work loop, verification skills, the agents and the adapter.
-4. Tools with tests, then L1/L2 coordination skills and `retro`.
-5. Evals as subagents on three model tiers, and the from-scratch proof; publish.
+The slices land as commits in one PR (this session may push only its own branch, and the house rule is
+one PR per line of work, one commit per item), not as five PRs.
+
+1. This note and the audit. **Done.**
+2. The kit's source, `engineering/kit/`: 23 skills (L0 to L2 and `retro`), 15 agents, templates, the
+   adapter. **Done.**
+3. Six scripts with tests on scratch repositories: `evidence-plan`, `precheck`, `done-check`, `card`,
+   `baton`, `shortcut`. **Done.**
+4. Build and publish pipeline: `engineering/kit/` → `dist/command-center-kit/` →
+   `plugins/command-center` in Laticent/skills, held back by `COMMAND_CENTER_PUBLISHED`; extends
+   `publish-kits.yml` and `tools/build-kit-repos.mjs` (a CI change: owner's word, given 2026-12-09 with
+   the plan). **Done.**
+5. Evals as subagents on three model tiers (route and replay, scored by code), and the from-scratch
+   proof on an empty repository; then publish. **Next.**
 
 Later and separate: Lattice adopts the kit for itself, with its own rules as the Lattice adapter, which
 would cut its own process prose by most of the 113k tokens.

@@ -1,6 +1,6 @@
 ---
 name: test-quality-checker
-description: Checks that new or changed tests can fail and hold under load: a failing arm, repeat runs, runs in parallel, no sleeps, no retries, no live network, seeded randomness. Reproduces what it can; never edits.
+description: Proves new or changed tests can fail and hold under load: failing arm, repeats, parallel runs, and the flake shapes (sleeps, retries, network, seeds). Never edits.
 tools: Read, Grep, Glob, Bash
 model: inherit
 ---

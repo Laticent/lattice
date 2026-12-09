@@ -91,6 +91,13 @@ test('precheck: exit 0 on drift without conflict, exit 1 naming the file on a re
   r = script(repo, 'precheck', '--no-fetch');
   assert.equal(r.status, 1, r.stdout + r.stderr);
   assert.match(r.stdout, /CONFLICT[\s\S]*a\.txt/);
+  // modify/delete: git's message says "a.txt deleted in HEAD and modified in ..."; the path still comes out clean.
+  repo.git('checkout', '-q', '-b', 'deleter', 'main~1');
+  repo.git('rm', '-q', 'a.txt');
+  commit(repo, 'chore: drop a');
+  r = script(repo, 'precheck', '--no-fetch');
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.deepEqual(r.stdout.trim().split('\n').slice(1).map((l) => l.trim()), ['a.txt']);
 });
 
 test('done-check: clean is clean; each leftover is named', async (t) => {
@@ -113,6 +120,17 @@ test('done-check: clean is clean; each leftover is named', async (t) => {
   r = script(repo, 'done-check', '--no-fetch');
   assert.match(r.stdout, /stashed work/);
   assert.match(r.stdout, /branch local-only has 1 commit\(s\) on no remote/);
+  // Work on a detached HEAD, then left behind in the reflog: both are lost work, not clean.
+  const fresh = project(t);
+  fresh.git('checkout', '-q', '--detach');
+  commit(fresh, 'detached work');
+  r = script(fresh, 'done-check', '--no-fetch');
+  assert.equal(r.status, 1, r.stdout);
+  assert.match(r.stdout, /detached HEAD has 1 commit/);
+  fresh.git('checkout', '-q', 'main');
+  r = script(fresh, 'done-check', '--no-fetch');
+  assert.equal(r.status, 1, r.stdout);
+  assert.match(r.stdout, /only in the reflog/);
 });
 
 test('card: a well-formed card passes; each shortcut through it is refused', async () => {
@@ -127,7 +145,10 @@ test('card: a well-formed card passes; each shortcut through it is refused', asy
   const bad = (patch, want) => assert.ok(problems({ ...good, ...patch }).some((p) => want.test(p)), `${JSON.stringify(patch)} not refused`);
   bad({ confidence: 'medium-high' }, /not one of/);
   bad({ graded_by: 'self' }, /maker never grades/);
-  bad({ graded_by: 'Bob' }, /identify the checker run/);
+  for (const name of ['Bob', 'checker', 'claude', 'agent-1']) bad({ graded_by: name }, /identify the checker run/);
+  bad({ graded_by: 'me (author)' }, /maker never grades/);
+  bad({ confidence: 'very high', limited_by: undefined }, /very high card has no ceiling/);
+  assert.deepEqual(problems({ ...good, graded_by: 'https://example.com/runs/me/42' }), []);
   bad({ raised: 'none' }, /run the raise loop/);
   bad({ raised: '3 rounds: ...' }, /stops at 2/);
   bad({ limited_by: 'vibes' }, /name one axis/);
@@ -163,12 +184,21 @@ test('baton: state from first-parent commits; one taker wins; release frees it',
   assert.match(r.stderr, /HELD by A/);
   r = script(a, 'baton', 'release', '--session', 'A', '--reason', 'paused');
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  b.git('pull', '-q');
+  // B's clone is behind (no pull): the claim is built on the remote tip, so it still wins cleanly.
   r = script(b, 'baton', 'take', '--session', 'B');
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  // A's stale clone tries to take back: its push is not a fast-forward, so it is refused.
+  assert.equal(b.git('log', '-1', '--format=%s', 'origin/feature'), 'relay: take');
+  assert.equal(b.git('rev-parse', 'HEAD'), b.git('rev-parse', 'origin/feature'), 'the behind clone fast-forwarded to its claim');
+  // A takes back while B holds it: refused.
   r = script(a, 'baton', 'take', '--session', 'A');
   assert.equal(r.status, 1);
+  assert.match(r.stderr, /HELD by B/);
+  // Released at the merge gate: nobody may take it, since a push would void the card.
+  r = script(b, 'baton', 'release', '--session', 'B', '--reason', 'at gate');
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  r = script(a, 'baton', 'take', '--session', 'A');
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /parked at the merge gate/);
 });
 
 test('shortcut: the same snapshot prints the same answer; missing facts say "not read"', async () => {

@@ -1,6 +1,6 @@
 ---
 name: docs-auditor
-description: Documentation-honesty audit: builds what the project actually ships and what every doc claims, then diffs them. Finds undocumented features, stale claims, drifted counts and docs that disagree. Reports a ranked backlog; never edits.
+description: Docs honesty audit: inventories what ships and what every doc claims, then diffs them for phantom, undocumented, stale and contradictory claims. Ranked backlog; never edits.
 tools: Read, Grep, Glob, Bash
 model: inherit
 ---

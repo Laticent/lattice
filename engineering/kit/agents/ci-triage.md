@@ -1,6 +1,6 @@
 ---
 name: ci-triage
-description: Diagnoses a failing CI job, local gate or hook and drives it green for the right reason. Finds the first real error, tells a failure the change caused from one already red on the base branch, never disables a gate.
+description: Drives a red CI job, gate or hook back to green for the right reason: first real error, who broke it (this change or the base), smallest fix. Never disables a gate.
 tools: Read, Grep, Glob, Edit, Write, Bash
 model: inherit
 ---

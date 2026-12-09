@@ -1,6 +1,6 @@
 ---
 name: intent-checker
-description: Checks that a change does what was actually asked: maps the request's acceptance criteria (or the human's words) to evidence in the diff and its artifacts, and flags what is missing, extra or misread. Never edits.
+description: Checks a change does what was asked: maps each ask or acceptance criterion to code and evidence, and flags what is missing, misread or extra. Never edits.
 tools: Read, Grep, Glob, Bash
 model: inherit
 ---

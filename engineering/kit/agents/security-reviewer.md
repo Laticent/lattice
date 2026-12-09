@@ -1,6 +1,6 @@
 ---
 name: security-reviewer
-description: Security lens for a diff or design: untrusted input reaching a sink, authn and authz, secrets, injection, unsafe defaults, supply chain. Reports exploitable findings with repro and severity; never edits, never dismisses.
+description: Security lens for a diff or design: untrusted input to sinks, authn and authz, secrets, unsafe defaults, supply chain. Exploitable findings with repro and severity. Never edits.
 tools: Read, Grep, Glob, Bash
 model: inherit
 ---

@@ -59,7 +59,8 @@ export function changedFiles(root, base) {
   const committed = git(['diff', '--name-only', `${base}...HEAD`], root, { allowFail: true });
   if (committed === null) throw new Error(`cannot diff against ${base}: fetch it first (git fetch origin)`);
   const working = git(['diff', '--name-only', 'HEAD'], root);
-  return [...new Set([...committed.split('\n'), ...working.split('\n')].filter(Boolean))].sort();
+  const untracked = git(['ls-files', '--others', '--exclude-standard'], root);
+  return [...new Set([...committed.split('\n'), ...working.split('\n'), ...untracked.split('\n')].filter(Boolean))].sort();
 }
 
 /** The base ref to compare against: --base, else origin/<project.baseBranch>, else origin/main. */

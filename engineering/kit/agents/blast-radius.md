@@ -1,6 +1,6 @@
 ---
 name: blast-radius
-description: Delete one thing — what dies? Lens 2 of the ADDITIVE trio — a discovery instrument, NOT a rung on the verification ladder and NOT part of the adversarial trio. Walks real require/import/dynamic-import edges, computes reverse-dependency closures, and ranks pieces by the user-visible capabilities lost on removal. Use to find what is load-bearing when per-item scoring cannot see it. Reports a ranked closure with a kill list; it never edits.
+description: Discovery lens: delete one thing, what dies? Walks real import edges, computes reverse-dependency closures, and ranks pieces by user-visible capability lost. Never edits.
 tools: Read, Grep, Glob, Bash
 model: inherit
 ---

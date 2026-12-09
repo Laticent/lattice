@@ -1,6 +1,6 @@
 ---
 name: inventory
-description: Mechanical enumeration over a repository: list files matching a pattern, count occurrences, extract a field from many files, dedup a set. Give it the exact question and output shape. Not for judgment calls.
+description: Mechanical enumeration: list files, count occurrences, extract a field from many files, dedup a set. Exact question in, exact shape out; never silently partial. No judgment calls.
 tools: Read, Grep, Glob, Bash
 model: inherit
 ---

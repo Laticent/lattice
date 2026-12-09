@@ -88,8 +88,11 @@ left behind  <follow-ups with links, or none>
 fence        <protected paths touched, and the human's approval line, or none>
 ```
 
-`node <plugin>/scripts/card.mjs` renders and validates this from a YAML file: it refuses an invented
-level, a self-grade, `raised: none` below `very high`, and a fence without an approval line.
+`node <plugin>/scripts/card.mjs card.json` renders and validates this from a JSON file of the facts
+(`pr`, `title`, `confidence`, `limited_by`, `graded_by`, `raise_it`, `raised`, `ceiling`, `verified`,
+`tested_by`, `unverified`, `left_behind`, `fence_ask`). It refuses an invented level, a self-grade, a
+grader that is a bare name, `raised: none` below `very high`, more than two rounds, a ceiling on a
+`very high` card, and a protected path touched without an approval line.
 
 ## Calibration
 

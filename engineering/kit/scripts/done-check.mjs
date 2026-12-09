@@ -30,7 +30,18 @@ export function leftovers(root) {
     } else if (/gone/.test(track)) {
       const unique = git(['rev-list', '--count', name, '--not', '--remotes'], root);
       if (unique !== '0') out.push(`branch ${name}: its upstream is gone and ${unique} commit(s) are on no remote`);
-    } else if (/ahead/.test(track)) out.push(`branch ${name} is ${track.replace(/[[\]]/g, '')} of ${upstream}: push it`);
+    } else if (/ahead/.test(track) && /behind/.test(track)) out.push(`branch ${name} has diverged from ${upstream} (${track.replace(/[[\]]/g, '')}): merge the remote in, then push`);
+    else if (/ahead/.test(track)) out.push(`branch ${name} is ${track.replace(/[[\]]/g, '')} of ${upstream}: push it`);
+  }
+  // Commits on a detached HEAD, or left behind in the reflog after leaving one, are on no branch.
+  if (git(['symbolic-ref', '-q', 'HEAD'], root, { allowFail: true }) === null) {
+    const n = git(['rev-list', '--count', 'HEAD', '--not', '--branches', '--remotes', '--tags'], root);
+    if (n !== '0') out.push(`detached HEAD has ${n} commit(s) on no branch or remote: make a branch and push it`);
+  }
+  const reflog = (git(['log', '-g', '--format=%H', '-n', '200', 'HEAD'], root, { allowFail: true }) || '').split('\n').filter(Boolean);
+  if (reflog.length) {
+    const orphaned = git(['rev-list', '--count', ...new Set(reflog), '--not', '--branches', '--remotes', '--tags', 'HEAD'], root);
+    if (orphaned !== '0') out.push(`${orphaned} recent commit(s) are only in the reflog (left on a detached HEAD or reset away): recover them or confirm they are unwanted`);
   }
   const worktrees = git(['worktree', 'list', '--porcelain'], root).split('\n').filter((l) => l.startsWith('worktree ')).length;
   if (worktrees > 1) out.push(`${worktrees - 1} extra worktree(s): finish or remove them`);

@@ -1,6 +1,6 @@
 ---
 name: contradictions
-description: Which forced tradeoffs does the system refuse, by what mechanism, at what cost? Lens 3 of the ADDITIVE trio — a discovery instrument, NOT a rung on the verification ladder and NOT part of the adversarial trio. Enumerates the tradeoffs the field treats as unavoidable, says which this system resolves and how it pays for each — then enumerates the ones it does NOT resolve, which is the more valuable half. Reports mechanisms, prices and a kill list; it never edits.
+description: Discovery lens: which forced tradeoffs does the system refuse, by what mechanism, at what cost, and which does it not resolve. Mechanisms and a kill list; never edits.
 tools: Read, Grep, Glob, Bash
 model: inherit
 ---
@@ -31,16 +31,16 @@ marketing claim.
 
 **And the second list is the more valuable half.** The tradeoffs this system does
 NOT resolve is the output people actually need — it is the honest edge of the
-product, and it is what the first list will be read against.
+system, and it is what the first list will be read against.
 
 ## Where to look
 
-- **The tension itself, stated in the field's terms.** "Authored-in-markdown or
-  designed-to-boardroom-quality." "Deterministic render or flexible layout."
+- **The tension itself, stated in the field's terms.** "Simple to author or powerful to
+  configure." "Strongly consistent or always available." "Fast to build or fast to run."
   Write it as a tradeoff a practitioner would recognize before you say anything
-  about this repo.
+  about this system.
 - **The mechanism, named in code.** Which file, which transform, which gate,
-  which token system does the dissolving? A resolution without a file:line is a
+  which data structure does the dissolving? A resolution without a file:line is a
   hypothesis.
 - **The price.** What the system gives up, constrains, or forces to make it work.
   Say it plainly; a resolution reported without its cost reads as a free lunch and

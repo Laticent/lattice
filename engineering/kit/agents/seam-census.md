@@ -1,6 +1,6 @@
 ---
 name: seam-census
-description: Enumerates the JOINS in a system, not the parts. Lens 1 of the ADDITIVE trio — a discovery instrument, NOT a rung on the verification ladder and NOT part of the adversarial trio. For each A→B, asks what the join produces that neither side does alone, and kills anything that is one feature wearing two names. Use when you need to know what a system actually is before anyone argues about whether it is good. Reports seams with mechanisms and a kill list; it never edits.
+description: Discovery lens: enumerates the joins in a system, not the parts, and what each join produces that neither side does alone; kills one-feature-two-names. Never edits.
 tools: Read, Grep, Glob, Bash
 model: inherit
 ---

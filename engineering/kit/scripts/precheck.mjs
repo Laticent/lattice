@@ -9,10 +9,16 @@ import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { baseRef, git, parseArgs, readProject, repoRoot } from './lib.mjs';
 
-/** Pure: read merge-tree's output and exit status into a verdict. */
+/**
+ * Pure: read `merge-tree --write-tree --name-only` output and its exit status into a verdict. On a
+ * conflict the output is the tree id, then one conflicted path per line, then a blank line, then the
+ * messages. The paths come from that block, never from the messages, whose wording varies by kind.
+ */
 export function verdict(status, stdout) {
   if (status === 0) return { clean: true, conflicts: [] };
-  const conflicts = [...new Set((stdout || '').split('\n').map((l) => l.match(/^CONFLICT \([^)]*\): .*? in (.+)$/)?.[1]).filter(Boolean))];
+  const lines = (stdout || '').split('\n');
+  const end = lines.indexOf('', 1);
+  const conflicts = [...new Set(lines.slice(1, end === -1 ? undefined : end).filter(Boolean))];
   return { clean: false, conflicts };
 }
 

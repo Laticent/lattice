@@ -1,6 +1,6 @@
 ---
 name: inversion
-description: Inversion lens of the adversarial trio. Asks "how would we guarantee this fails?" and steelmans the case that the design is wrong entirely. Catches wrong-problem and wrong-frame errors that bug hunts miss. Reports an argument; never edits.
+description: Adversarial trio, lens 2: "how would we guarantee this fails?" and the steelman that the design is wrong entirely. Catches wrong-problem and wrong-frame errors. Never edits.
 tools: Read, Grep, Glob, Bash
 model: inherit
 ---

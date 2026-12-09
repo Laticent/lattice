@@ -8,7 +8,7 @@
 //
 // The holder is the newest commit on the branch's first-parent line, beyond the base, that carries a
 // `Session:` trailer. A tip commit "relay: release" frees it. No clock ever frees a baton.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { git, parseArgs, readProject, repoRoot } from './lib.mjs';
 
@@ -38,8 +38,23 @@ function commitsBeyondBase(root, ref, base) {
     });
 }
 
-function push(root, branch) {
-  execFileSync('git', ['push', 'origin', `HEAD:refs/heads/${branch}`], { cwd: root, stdio: 'inherit' });
+/**
+ * An empty claim commit built on the REMOTE tip (its own tree, the tip as parent), never on the local
+ * HEAD: a clone that is behind, or a different branch checked out, still claims exactly what it saw.
+ * Pushed without force, so it lands only if the tip has not moved: git's fast-forward rule is the lock.
+ */
+function claim(root, branch, remoteTip, message) {
+  const sha = git(['commit-tree', `${remoteTip}^{tree}`, '-p', remoteTip, ...message], root);
+  const r = spawnSync('git', ['push', '--quiet', 'origin', `${sha}:refs/heads/${branch}`], { cwd: root, encoding: 'utf8' });
+  return { sha, ok: r.status === 0, stderr: r.stderr };
+}
+
+/** Bring the local branch up to the claim when that is a fast-forward; otherwise say what to do. */
+function follow(root, branch, sha) {
+  const current = git(['rev-parse', '--abbrev-ref', 'HEAD'], root);
+  if (current !== branch) return `(${branch} is not checked out here; fetch it when you switch)`;
+  const ff = spawnSync('git', ['merge', '--ff-only', '--quiet', sha], { cwd: root, encoding: 'utf8' });
+  return ff.status === 0 ? '' : '(your local branch has commits the remote does not: merge the remote in before you push them)';
 }
 
 function main() {
@@ -61,6 +76,7 @@ function main() {
   }
   if (!session) throw new Error('pass --session <id> or set AGENTIC_SESSION');
   const trailer = ['-m', `${TRAILER}: ${session}`];
+  const remoteTip = git(['rev-parse', '--verify', '--quiet', remote], root, { allowFail: true });
   if (verb === 'take') {
     if (s.state === 'HELD' && s.holder !== session) {
       console.error(`HELD by ${s.holder}. Do not push. Ask the coordinator or the human.`);
@@ -70,21 +86,28 @@ function main() {
       console.log(`you already hold ${branch}`);
       return;
     }
-    git(['commit', '--allow-empty', '-m', 'relay: take', ...trailer], root);
-    try {
-      push(root, branch);
-    } catch {
-      console.error('push rejected: another session took the baton first. You have done no work on it; stop and read.');
+    if (s.state === 'RELEASED' && /^at gate\b/i.test(s.reason || '')) {
+      console.error(`${branch} is parked at the merge gate: a push would void the card under review. Ask the human.`);
       process.exit(1);
     }
-    console.log(`took ${branch}`);
+    if (!remoteTip) throw new Error(`${remote} does not exist: push the branch first`);
+    const c = claim(root, branch, remoteTip, ['-m', 'relay: take', ...trailer]);
+    if (!c.ok) {
+      console.error('push rejected: the branch moved since you fetched (another session took it, or pushed). Nothing of yours was lost; fetch and read the baton again.');
+      process.exit(1);
+    }
+    console.log(`took ${branch} ${follow(root, branch, c.sha)}`.trim());
     return;
   }
   if (verb === 'release') {
-    if (s.holder !== session) throw new Error(`you do not hold ${branch} (holder: ${s.holder ?? 'none'})`);
-    git(['commit', '--allow-empty', '-m', `relay: release ${args.reason || ''}`.trim(), ...trailer], root);
-    push(root, branch);
-    console.log(`released ${branch}. Note it in the PR's handoff comment too.`);
+    if (s.state !== 'HELD' || s.holder !== session) throw new Error(`you do not hold ${branch} (${s.state}${s.holder ? `, holder: ${s.holder}` : ''})`);
+    const ahead = git(['rev-list', '--count', `${remote}..HEAD`], root, { allowFail: true });
+    if (git(['rev-parse', '--abbrev-ref', 'HEAD'], root) === branch && ahead && ahead !== '0') {
+      throw new Error(`push your ${ahead} local commit(s) before releasing: a release must cover your work`);
+    }
+    const c = claim(root, branch, remoteTip, ['-m', `relay: release ${args.reason || ''}`.trim(), ...trailer]);
+    if (!c.ok) throw new Error(`release rejected: the branch moved since you fetched (${c.stderr.trim()})`);
+    console.log(`released ${branch} ${follow(root, branch, c.sha)}. Note it in the PR's handoff comment too.`.replace('  ', ' '));
     return;
   }
   if (verb === 'rescue') {

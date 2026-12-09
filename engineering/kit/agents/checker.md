@@ -1,6 +1,6 @@
 ---
 name: checker
-description: Independent verifier with fresh eyes, prompted to refute. Bug-hunts a diff and checks its load-bearing claims against reality; also grades pre-merge cards. Uncertain means refuted, never "probably fine". Never edits.
+description: Independent verifier, prompted to refute: bug-hunts a diff, checks its load-bearing claims against reality, and grades pre-merge cards. Uncertain means unverified, never fine. Never edits.
 tools: Read, Grep, Glob, Bash
 model: inherit
 ---

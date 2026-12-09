@@ -11,7 +11,9 @@ import { baseRef, changedFiles, matchesAny, parseArgs, readProject, repoRoot } f
 
 export const LEVELS = ['low', 'medium', 'high', 'very high'];
 export const AXES = ['evidence', 'blast radius', 'reversibility', 'unknowns', 'independent eyes'];
-const SELF = /^(self|maker|me|i|myself|author)$/i;
+const SELF = /\b(self|maker|me|myself|author)\b/i;
+// A checker run: a link, or an id of 8+ characters mixing letters and digits (agent ids, hashes).
+const RUN_ID = /https?:\/\/\S+|\b(?=[\w-]*\d)(?=[\w-]*[a-z])[\w-]{8,}\b/i;
 
 /** Pure: every problem with a card's facts, given the protected paths its diff touches. */
 export function problems(card, fenced = []) {
@@ -22,13 +24,14 @@ export function problems(card, fenced = []) {
   if (!top && !AXES.includes(String(card.limited_by ?? '').toLowerCase())) p.push(`limited_by must name one axis: ${AXES.join(', ')}`);
   const grader = String(card.graded_by ?? '').trim();
   if (!grader) p.push('graded_by is missing: a checker grades the card');
-  else if (SELF.test(grader)) p.push(`graded_by "${grader}": the maker never grades its own change`);
-  else if (!/[\w-]{6,}|https?:\/\//.test(grader)) p.push('graded_by must identify the checker run (an agent id or a transcript link), not just a name');
+  else if (SELF.test(grader.replace(/https?:\/\/\S+/g, ''))) p.push(`graded_by "${grader}": the maker never grades its own change`);
+  else if (!RUN_ID.test(grader)) p.push('graded_by must identify the checker run (an agent id or a transcript link), not just a name');
   if (!card.raise_it) p.push('raise_it is missing: name the one step that would raise the level, or "nothing reachable"');
   const raised = String(card.raised ?? '').trim();
   if (!top && (!raised || /^none$/i.test(raised))) p.push('raised is missing or "none" below very high: run the raise loop first');
   const rounds = Number(raised.match(/^(\d+)\s+rounds?/i)?.[1] ?? 0);
   if (rounds > 2) p.push(`raised says ${rounds} rounds: the raise loop stops at 2`);
+  if (top && card.ceiling) p.push('a very high card has no ceiling: drop it, or lower the level');
   if (!top) {
     const c = card.ceiling ?? {};
     for (const k of ['why', 'takes', 'who']) if (!c[k]) p.push(`ceiling.${k} is missing below very high`);

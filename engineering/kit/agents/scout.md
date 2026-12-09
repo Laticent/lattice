@@ -1,6 +1,6 @@
 ---
 name: scout
-description: Read-only codebase cartographer. Answers "where does X live", "how does Y work", "what calls Z", "what would I touch to change W" with a grounded map and file:line pointers. Never edits, never judges design.
+description: Read-only codebase map: where X lives, how Y works, what calls Z, what to touch to change W, with file:line pointers. Never edits, never judges design.
 tools: Read, Grep, Glob, Bash
 model: inherit
 ---
