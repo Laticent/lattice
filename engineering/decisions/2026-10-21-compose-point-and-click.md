@@ -348,6 +348,13 @@ A `@video{…}` record (or its sigil spelling `>{…}`) was plain code in Compos
   parameter named after a word of another vocabulary qualifies that word (`nimbus=40` is the nimbus finish's strength). Its
   row shows only while that word is picked, right under it, and choosing a different word removes the old qualifier in the
   same write. Without the rule the panel listed five strength rows on every video.
+- **A strength alone picks its finish.** `nimbus=60` with no bare `nimbus` is the nimbus finish at 60 (`readRecordDisplay`;
+  the shipped demo writes it). The panel shows that finish picked and its strength, and a new pick drops every strength of
+  that vocabulary. The rule is the video's alone (`qualified` on its fields): an installed plugin whose field shares a word
+  with another vocabulary keeps both rows.
+- **The kernel refuses a write that would stop a drawing video from drawing.** The slot checks each word alone; the plugin's
+  `diagnose` also checks they agree (one finish, one tone). `video.edit` returns null when its result diagnoses and the old
+  record did not, and the panel names a record the slide will not draw (an address no provider owns).
 - **One writer behavior shows.** `editRecord` quotes a new text value only when it must, so retyping a quoted title writes it
   bare (`title=The launch film`). It reads back the same.
 - **Pinned by** `inline-objects.test.ts` (both spellings, a byte-for-byte deck), `PluginKindPanel.test.tsx` (the fields, the

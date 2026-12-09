@@ -7,6 +7,8 @@ import { expect, test } from './studio-fixture';
 // picks. engineering/decisions/2026-10-21-compose-point-and-click.md §4.
 
 const VIDEO = '@video{"https://www.youtube.com/watch?v=aqz-KE-bpKQ", title="A guided walkthrough"}';
+/** The record with `words` added before its closing brace. */
+const withWords = (words: string) => `${VIDEO.slice(0, -1)}, ${words}}`;
 const DECK = ['<!-- @meta{video, class=companion} -->', '', '## Watch the 90-second product tour.', '', 'One screen, one story.', '', `\`${VIDEO}\``].join('\n');
 
 const panel = (page: Page) => page.locator('[data-slot="popover-content"], [data-slot="sheet-content"]').last();
@@ -24,16 +26,16 @@ test.describe('a video record in Compose', () => {
 		await expect(panel(page).getByRole('radio', { name: /strength: / })).toHaveCount(0);
 
 		await panel(page).getByRole('radio', { name: 'Frame: Mat' }).click();
-		await expect.poll(() => savedDeck(page)).toBe(DECK.replace(VIDEO, VIDEO.replace('}', ', mat}')));
+		await expect.poll(() => savedDeck(page)).toBe(DECK.replace(VIDEO, withWords('mat')));
 
 		await panel(page).getByRole('radio', { name: 'Finish: Nimbus' }).click();
 		await expect(panel(page).getByRole('radio', { name: 'Nimbus strength: 40' })).toBeVisible();
 		await panel(page).getByRole('radio', { name: 'Nimbus strength: 40' }).click();
-		await expect.poll(() => savedDeck(page)).toBe(DECK.replace(VIDEO, VIDEO.replace('}', ', mat, nimbus, nimbus=40}')));
+		await expect.poll(() => savedDeck(page)).toBe(DECK.replace(VIDEO, withWords('mat, nimbus, nimbus=40')));
 
 		// A new finish takes its strength's word with it, in one write.
 		await panel(page).getByRole('radio', { name: 'Finish: Halo' }).click();
-		await expect.poll(() => savedDeck(page)).toBe(DECK.replace(VIDEO, VIDEO.replace('}', ', mat, halo}')));
+		await expect.poll(() => savedDeck(page)).toBe(DECK.replace(VIDEO, withWords('mat, halo')));
 		await expect(panel(page).getByRole('radio', { name: /^Nimbus strength: / })).toHaveCount(0);
 
 		const title = panel(page).getByRole('textbox', { name: 'Title' });
@@ -52,5 +54,19 @@ test.describe('a video record in Compose', () => {
 		await expect(panel(page).getByRole('textbox', { name: 'Address' })).toBeInViewport();
 		await panel(page).getByRole('radio', { name: 'Size: Lg' }).click();
 		await expect.poll(() => savedDeck(page)).toBe(deck.replace('>{https://vimeo.com/123456789}', '>{https://vimeo.com/123456789, lg}'));
+	});
+
+	test('@crosswidth @webkit-phone a strength written alone picks its finish, and a new finish keeps the video drawing', async ({ page }) => {
+		// The shipped demo's spelling (examples/video-plugin.md): `nimbus=60` alone is the nimbus finish at 60.
+		const rec = '>{"https://youtu.be/dQw4w9WgXcQ", frame=device, nimbus=60, sm}';
+		const deck = DECK.replace(`\`${VIDEO}\``, `\`${rec}\``).replace('<!-- @meta{video, class=companion} -->', '<!-- @meta{content} -->');
+		await openDeckInCompose(page, deck);
+		await page.getByRole('button', { name: 'Edit video' }).click();
+		await expect(panel(page).getByRole('textbox', { name: 'Address' })).toBeInViewport();
+		await expect(panel(page).getByRole('radio', { name: 'Finish: Nimbus' })).toHaveAttribute('aria-checked', 'true');
+		await expect(panel(page).getByRole('radio', { name: 'Nimbus strength: 60' })).toHaveAttribute('aria-checked', 'true');
+		await panel(page).getByRole('radio', { name: 'Finish: Halo' }).click();
+		await expect.poll(() => savedDeck(page)).toBe(deck.replace(rec, '>{"https://youtu.be/dQw4w9WgXcQ", frame=device, sm, halo}'));
+		await expect(panel(page).getByRole('status')).toHaveCount(0);
 	});
 });

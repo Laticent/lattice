@@ -69,7 +69,16 @@ export function PluginKindPanel({ fields, onEdit, onEditAsText, onDone }: Object
 		? [...(entry.slot.positional ?? []).map((p) => ({ name: p.name, type: typeOf(p.type) })), ...Object.entries(entry.slot.params ?? {}).map(([name, p]) => ({ name, type: typeOf(p) }))]
 		: [];
 	const left: string[] = [];
-	const qualifiers = qualifiersOf(controls);
+	// Only a kind that says its spec has that shape gets the rule (a video): an installed plugin's vocabulary that happens to
+	// share a word with another parameter's name is two plain fields, never a hidden row.
+	const qualifiers = fields.qualified ? qualifiersOf(controls) : new Map<string, string>();
+	const qualifiersOfWord = (parent: string) => [...qualifiers].filter(([, p]) => p === parent).map(([q]) => q);
+	// The word a vocabulary picks: written, or implied by its one written strength (`nimbus=60` alone is the nimbus finish).
+	const picked = (parent: string): string | null => {
+		if (typeof written[parent] === 'string') return written[parent] as string;
+		const implied = qualifiersOfWord(parent).filter((q) => written[q] !== undefined);
+		return implied.length === 1 ? implied[0] : null;
+	};
 	// A qualifier's row sits right after the row of the vocabulary it qualifies.
 	const ordered = controls.filter((c) => !qualifiers.has(c.name)).flatMap((c) => [c, ...controls.filter((q) => qualifiers.get(q.name) === c.name)]);
 
@@ -77,7 +86,7 @@ export function PluginKindPanel({ fields, onEdit, onEditAsText, onDone }: Object
 		const id = `${labelId}-${name}`;
 		const word = written[name];
 		const parent = qualifiers.get(name);
-		if (parent && written[parent] !== name) return null;
+		if (parent && picked(parent) !== name) return null;
 		const label = parent ? `${labelOf(name)} strength` : labelOf(name);
 		const nope = `That ${name} cannot be written here. Use Edit as text.`;
 		if (!WRITABLE.has(type.type)) {
@@ -110,11 +119,12 @@ export function PluginKindPanel({ fields, onEdit, onEditAsText, onDone }: Object
 				</Field>
 			);
 		}
-		// Leaving a word drops its qualifier too (`nimbus=40` once the finish is no longer nimbus), so no stray word is left behind.
-		const dropped = typeof word === 'string' && qualifiers.get(word) === name && written[word] !== undefined ? { [word]: null } : {};
+		// A new word drops every strength written for another one (`nimbus=40` once the finish is halo), in the same write, so
+		// the record never holds two finishes.
+		const dropped = (v: string | null) => Object.fromEntries(qualifiersOfWord(name).filter((q) => q !== v && written[q] !== undefined).map((q) => [q, null]));
 		return (
 			<Field key={name} label={label} id={id}>
-				<ChoiceRow labeledBy={id} group={label} values={type.values ?? []} value={typeof word === 'string' ? word : null} onPick={(v) => send(v === word ? { [name]: v } : { [name]: v, ...dropped }, nope)} />
+				<ChoiceRow labeledBy={id} group={label} values={type.values ?? []} value={picked(name)} onPick={(v) => send({ [name]: v, ...dropped(v) }, nope)} />
 			</Field>
 		);
 	});
@@ -125,6 +135,11 @@ export function PluginKindPanel({ fields, onEdit, onEditAsText, onDone }: Object
 				<p className="text-[12px] text-muted-foreground">
 					<span className="font-mono">@{entry.name}</span> comes from the {entry.plugin} plugin. The preview shows it as written; the slide draws it.
 				</p>
+				{fields.problem ? (
+					<p role="status" className="text-[12px] text-[var(--warn)]">
+						The slide does not draw this yet: {fields.problem}.
+					</p>
+				) : null}
 				{entry.slot ? null : (
 					<Field label="Record" id={`${labelId}-record`}>
 						<TextRow id={`${labelId}-record-input`} label="Record" value={fields.record ?? ''} placeholder="What goes between the braces" onCommit={(v) => send({ [RECORD_EDIT]: v }, recordRefusal(v, entry.name))} />

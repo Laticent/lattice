@@ -163,6 +163,8 @@ export interface InlineKernels {
 	video?: {
 		read(text: string): { written: Record<string, unknown> } | null;
 		edit(text: string, changes: PluginKindEdit): string | null;
+		/** Why the slide will not draw this record, in the plugin's words, or null when it draws. */
+		problem(text: string): string | null;
 		readonly SPEC: SlotSpec;
 	};
 	pill: {
@@ -275,6 +277,13 @@ export interface PluginKindFields {
 	readonly written: Readonly<Record<string, unknown>>;
 	/** A kind with no slot: its record between the braces, as written (`Launch, hot` for `@k{Launch, hot}`). The panel edits it as one line. */
 	readonly record?: string;
+	/** Why the slide will not draw the record (a video whose address no provider owns), or absent when it draws. */
+	readonly problem?: string;
+	/**
+	 * The kind's strengths qualify its vocabulary words (`nimbus=40` is the nimbus finish's strength), so the panel shows one
+	 * under the word the record picks. Set by a built-in kind that knows its spec has that shape; an installed plugin's never.
+	 */
+	readonly qualified?: boolean;
 }
 
 /** The edit a slot-less kind takes: the whole record between its braces. A kind with a slot has named parameters instead, so the key cannot collide. */
@@ -355,7 +364,9 @@ export const videoKind: ObjectKind<PluginKindFields, PluginKindEdit> = {
 	id: 'video',
 	read: (src, k) => {
 		const v = k.video?.read(src);
-		return v && k.video ? { entry: { plugin: 'video', name: 'video', title: 'video', slot: k.video.SPEC }, written: v.written } : null;
+		if (!v || !k.video) return null;
+		const problem = k.video.problem(src);
+		return { entry: { plugin: 'video', name: 'video', title: 'video', slot: k.video.SPEC }, written: v.written, qualified: true, ...(problem ? { problem } : {}) };
 	},
 	draw: () => null,
 	edit: (src, edit, k) => k.video?.edit(src, edit) ?? null,

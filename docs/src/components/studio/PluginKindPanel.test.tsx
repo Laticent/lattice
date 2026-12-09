@@ -180,4 +180,44 @@ describe('PluginKindPanel — a video record, drawn from its slot', () => {
 		const written = kernels.video?.edit('@video{"https://youtu.be/aqz-KE-bpKQ", nimbus, nimbus=40}', { finish: 'halo', nimbus: null });
 		expect(written).toBe('@video{"https://youtu.be/aqz-KE-bpKQ", halo}');
 	});
+
+	// The shipped demo's spelling (examples/video-plugin.md): a strength alone names its finish.
+	const STRENGTH_ONLY = '>{"https://youtu.be/dQw4w9WgXcQ", frame=device, nimbus=60, sm}';
+
+	it('a strength written alone picks its finish and shows its row', () => {
+		open(STRENGTH_ONLY);
+		expect(screen.getByRole('radio', { name: 'Finish: Nimbus' }).getAttribute('aria-checked')).toBe('true');
+		expect(screen.getByRole('radio', { name: 'Nimbus strength: 60' }).getAttribute('aria-checked')).toBe('true');
+	});
+
+	it('a new finish on a strength-only record drops the strength, and the video still draws', async () => {
+		const { user, onEdit } = open(STRENGTH_ONLY);
+		await user.click(screen.getByRole('radio', { name: 'Finish: Halo' }));
+		expect(onEdit).toHaveBeenLastCalledWith({ finish: 'halo', nimbus: null });
+		const out = kernels.video?.edit(STRENGTH_ONLY, { finish: 'halo', nimbus: null });
+		expect(out).toBe('>{"https://youtu.be/dQw4w9WgXcQ", frame=device, sm, halo}');
+		expect(kernels.video?.problem(out as string)).toBeNull();
+	});
+
+	it('the kernel refuses a write that would stop a drawing video from drawing', () => {
+		expect(kernels.video?.problem(STRENGTH_ONLY)).toBeNull();
+		expect(kernels.video?.edit(STRENGTH_ONLY, { finish: 'halo' })).toBeNull();
+	});
+
+	it('says when the slide will not draw the address', () => {
+		open('>{https://example.com/clip}');
+		expect(screen.getByRole('status').textContent).toMatch(/does not draw this yet: not an address Lattice can show as a video/);
+	});
+});
+
+describe('PluginKindPanel — the strength rule is the video\'s alone', () => {
+	it('an installed plugin whose field shares a word with another vocabulary keeps both rows', () => {
+		const shaped: PluginKindEntry = { plugin: 'paint', name: 'swatch', slot: { params: { mode: { type: 'oneOf', values: ['color', 'mono'] }, color: { type: 'oneOf', values: ['red', 'blue'], named: true } } } as never };
+		setPluginKindProvider(() => [shaped]);
+		const fields = kindOf('@swatch{color=red}', kernels)?.fields as PluginKindFields;
+		render(<PluginKindPanel fields={fields} src="@swatch{color=red}" kernels={kernels} slotColors={[]} onEdit={(() => true) as never} onEditAsText={() => {}} onDone={() => {}} holdOpen={() => {}} />);
+		expect(screen.getByRole('radio', { name: 'Color: Red' }).getAttribute('aria-checked')).toBe('true');
+		expect(screen.getAllByRole('radio', { name: /^Mode: / }).length).toBeGreaterThan(1);
+		expect(screen.queryAllByRole('radio', { name: / strength: / })).toHaveLength(0);
+	});
 });
