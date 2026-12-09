@@ -1,146 +1,146 @@
 ---
-size: 4k
-theme: indaco
-profile: teaching
+theme: cuoio
+finish: gallery
+cover-layout: poster
+venue: huddle
 pagination: true
+profile: teaching
 header: "Getting started · Lattice Studio"
 ---
 
-<!-- @meta{title, class=silent} -->
+<!-- @meta{title} -->
 
 # Your first deck, in the Studio.
 
-`Getting started · Lattice Studio`
+`Getting started`
 
-A walk through the Studio, from the first open to a shared deck, then the keys that make it quick.
+A walk through the Studio, from the first open to a shared deck, and the keys that make it quick.
 
 ---
 
-<!-- @meta{columns, class=ratio-35-65 no-spine} -->
+<!-- @meta{collage} -->
+
+`The tour`
+
+## Seven stops take you from a blank page to the room.
+
+Open, write, add, style, check, present, share. Every picture in this deck is the real Studio.
+
+- ![The layout menu open on a slide](media/getting-started/layout.jpg) `hero`
+- ![The palette menu](media/getting-started/theme.jpg)
+- ![The Coach panel](media/getting-started/coach.jpg)
+- ![The Share sheet](media/getting-started/share.jpg)
+- ![The New slide gallery](media/getting-started/newslide.jpg)
+
+---
+
+<!-- @meta{image, class=full-bleed image-card-bottom image-card-band} -->
 
 `Step 1 · Open`
 
 ## A deck is waiting the moment you open the Studio.
 
-<!-- @meta{pane=content} -->
-
-Go to lattice.style/studio: no account, nothing to install. A sample deck opens with the editor on the left and the live slide on the right.
-
-<!-- @meta{pane=content} -->
+No account and nothing to install. The editor sits on the left, the live slide on the right.
 
 ![The Studio on first open: the editor beside the live preview of the Welcome deck](media/getting-started/write.jpg)
 
 ---
 
-<!-- @meta{columns, class=ratio-35-65 no-spine} -->
+<!-- @meta{image} -->
 
 `Step 2 · Write`
 
 ## Each slide's layout is one click away.
 
-<!-- @meta{pane=content} -->
-
 Click the layout name above a slide. Its looks and the layouts that fit the same words open in place, and your text stays put.
-
-<!-- @meta{pane=content} -->
 
 ![The layout menu open on a list-steps slide, with its looks and alternative layouts](media/getting-started/layout.jpg)
 
 ---
 
-<!-- @meta{columns, class=ratio-35-65 no-spine} -->
+<!-- @meta{image, class=mirror} -->
 
 `Step 3 · Add`
 
 ## New slide opens every layout, grouped by its job.
 
-<!-- @meta{pane=content} -->
-
-Pick a slide, or search by name or by what you want to say. It lands after the slide you are on.
-
-<!-- @meta{pane=content} -->
+Search by name or by what you want to say. The slide lands after the one you are on.
 
 ![The New slide gallery: a search field, the seven jobs, and a picture of each layout](media/getting-started/newslide.jpg)
 
 ---
 
-<!-- @meta{columns, class=ratio-35-65 no-spine} -->
+<!-- @meta{image} -->
 
 `Step 4 · Style`
 
 ## The palette button restyles every slide at once.
 
-<!-- @meta{pane=content} -->
-
 Fourteen palettes, four more tuned for color-blind viewers, and the moon beside it for dark mode.
-
-<!-- @meta{pane=content} -->
 
 ![The palette menu open over the deck, listing the curated, accessible and other palettes](media/getting-started/theme.jpg)
 
 ---
 
-<!-- @meta{columns, class=ratio-35-65 no-spine} -->
+<!-- @meta{columns, class=ratio-45-55 no-spine} -->
 
 `Step 5 · Check`
 
-## The Coach grades the deck and lists every fix.
-
-<!-- @meta{pane=content} -->
-
-Switch to Craft and open the Coach. A slide that runs over also gets a red ring in the preview.
+## You see a too-full slide before the room does.
 
 <!-- @meta{pane=content} -->
 
 ![The Coach panel in the Craft view, with the deck's craft and style grades](media/getting-started/coach.jpg)
 
+<!-- @meta{pane=cards-stack} -->
+
+- The Coach
+  - Grades the deck and lists every finding with its fix.
+- A red ring
+  - Marks a slide that runs over, in the preview.
+- Fix all
+  - Applies every mechanical fix in one step.
+
 ---
 
-<!-- @meta{columns, class=ratio-35-65 no-spine} -->
+<!-- @meta{image, class=split} -->
 
 `Step 6 · Present`
 
 ## Present plays the deck from the same tab.
 
-<!-- @meta{pane=content} -->
-
 The arrows move. F fills the screen, and S opens the Stage, the window the room watches.
-
-<!-- @meta{pane=content} -->
 
 ![Present mode showing the Welcome deck's cover, with its controls along the bottom](media/getting-started/present.jpg)
 
 ---
 
-<!-- @meta{columns, class=ratio-35-65 no-spine} -->
+<!-- @meta{image, class=mirror} -->
 
 `Step 7 · Share`
 
 ## Share hands the deck off in the format they open.
 
-<!-- @meta{pane=content} -->
-
 A present link, PDF, PowerPoint, a webpage or images. Or a live link, to edit it together.
-
-<!-- @meta{pane=content} -->
 
 ![The Share sheet: collaborate live, then present link, PDF, PowerPoint and more](media/getting-started/share.jpg)
 
 ---
 
-<!-- @meta{columns, class=ratio-35-65 no-spine} -->
+<!-- @meta{split-panel} -->
 
 `Keyboard shortcuts`
 
-## Press ? anywhere for the full list of keys.
+## Press ? anywhere for the full list.
 
-<!-- @meta{pane=content} -->
+Outside a text field, the question mark opens it. The next three slides carry the same keys.
 
-Outside a text field, the question mark opens it. The next three slides carry the same list.
-
-<!-- @meta{pane=content} -->
-
-![The Keyboard shortcuts dialog over the Studio](media/getting-started/keys.jpg)
+- Everywhere
+  - Search, undo and redo, from any panel.
+- Present
+  - Move, fill the screen, and open the Stage.
+- Slide strip
+  - Add, duplicate and reorder slides.
 
 ---
 
@@ -161,21 +161,20 @@ Outside a text field, the question mark opens it. The next three slides carry th
 
 ---
 
-<!-- @meta{table} -->
+<!-- @meta{cards-grid, class=four} -->
 
 `Keyboard shortcuts · Present`
 
 ## Present runs on seven keys.
 
-| Does | Keys |
-| --- | --- |
-| Next slide | Right, Space, Page Down |
-| Previous slide | Left, Page Up |
-| First or last slide | Home, End |
-| Full screen | F |
-| Slide overview | G |
-| Open the Stage for the room | S |
-| Leave Present | Esc |
+- Move `{Right · Left · Space}`
+  - Next or previous slide. Page Down and Page Up work too.
+- Jump `{Home · End}`
+  - The first or the last slide.
+- View `{F · G}`
+  - F fills the screen; G shows every slide at once.
+- Hand off `{S · Esc}`
+  - S opens the Stage for the room; Esc leaves.
 
 ---
 
@@ -198,7 +197,7 @@ Outside a text field, the question mark opens it. The next three slides carry th
 
 ---
 
-<!-- @meta{closing, class=silent qr} -->
+<!-- @meta{closing, class=qr} -->
 
 ## Open the Studio and write your first slide.
 
