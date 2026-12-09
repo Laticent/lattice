@@ -1,0 +1,159 @@
+---
+status: proposed
+summary: >
+  `@callout` learns to pin a note to a spot on a picture. `for=` takes an 8×8 cell (`C3`), a span of cells
+  (`C3:E4`), one of nine named points (`top-left` … `bottom-right`, short forms `TL` … `BR`) or a percentage
+  (`62%/38%`, and `a%/b%:c%/d%` for a region). Positions are in the picture's own space, so a crop can hide a
+  callout (reported, never silently dropped) and the callouts steer the crop. The label style follows the
+  composition: leader into the margin, chip on a full-bleed photo, pin + key for portraits and dense images.
+builds-on:
+  - 2026-10-20-callout-placement.md
+  - 2026-10-16-media-plugins.md
+---
+
+# Callouts on images
+
+**2026-12-09.** Status: proposed. The owner's rulings are in § 2. The mockups in § 5 settle the look;
+nothing is built yet.
+
+## 1. The ask
+
+The `image` component cannot point at anything in its picture. The owner asked for callouts on images,
+reusing `@callout`: divide the picture into an 8×8 grid and name a cell, plus coarse named points. The
+pictures range from screenshots (the getting-started guide) to scenery, a person's face and an object. The
+callout and its label must look refined on all of them.
+
+## 2. The owner's rulings (2026-12-09)
+
+| # | Question | Ruling |
+|---|---|---|
+| 1 | How a callout names a spot | All four forms: grid cell, span of cells, named point, percentage. (The owner saw the percentage as `62%,38%`; this note proposes `62%/38%`, § 7.) |
+| 2 | Named points | Nine, in the `image-card-*` words: `top-left`, `top`, `top-right`, `left`, `center`, `right`, `bottom-left`, `bottom`, `bottom-right`. `TL` `TC` `TR` `L` `C` `R` `BL` `BC` `BR` are accepted as short forms. |
+| 3 | Label style | Picked from the composition; the author can override it. |
+| 4 | Next step | This note and a mockup sheet before any engine work. |
+
+## 3. The author's contract
+
+The callout record does not change. Only the target is new: on a slide whose figure is a picture, `for=`
+names a spot on the picture.
+
+```markdown
+<!-- @meta{image, class=gallery} -->
+
+## Three controls run the whole Studio.
+
+![The Lattice Studio, writing a deck](studio.png)
+
+`@callout{[{Compose or Source, for=5.5%/8.5%}, {Present, for=83.5%/3%}, {The live preview, for=E3:H6, detail="Every keystroke redraws the slide."}]}`
+```
+
+| `for=` | Meaning |
+|---|---|
+| `C3` | Grid cell: columns `A`–`H` left to right, rows `1`–`8` top to bottom. The marker sits at the cell's center. |
+| `C3:E4` | Span: the rectangle from the first cell through the second. Draws a rounded ring around the region. |
+| `top-left` … `bottom-right` (or `TL` … `BR`) | Named point: the center of one ninth of the picture. |
+| `62%/38%` | Point by percentage of width, then height. The slash matches the existing `for=Row/Column` form and keeps a comma out of the record, which would otherwise need quotes. |
+| `47.5%/28%:98.6%/74%` | Region by percentages. A screenshot needs this one (§ 5, finding 1). |
+
+Matching is case-blind, like every `for=`. A `for=` that names no spot (`J9`, `120%/4%`) is not drawn, and
+the figure's description lists it under "Not drawn".
+
+New words in the callout record, for pictures only:
+
+- `style=leader`, `style=chip`, `style=pin`: overrides the style the composition picks (§ 4).
+- `spotlight`: dims everything except this callout's region. One per slide.
+
+## 4. The design
+
+### 4.1 Positions belong to the picture
+
+`for=` is resolved in the picture's own coordinates, then mapped through the composition's fit (`cover`
+with its `focus=`, or `contain`) to the slide. Two consequences:
+
+1. **A crop can hide a callout.** A callout whose spot falls outside the visible part is not drawn. The
+   figure's description says so, `lattice lint` names it (`callout-cropped`), and the Studio rings it.
+2. **Callouts steer the crop.** With no `focus=`, the crop keeps the smallest box that holds every callout in
+   view. An explicit `focus=` wins, and rule 1 reports what it hides.
+
+### 4.2 The marker
+
+One mark, drawn so it reads on any photo:
+
+- **A point** is a ring with a center dot. **A span** is a rounded rectangle.
+- **Two strokes**: a thin ink stroke over a wider, translucent halo of the opposite lightness. Light ink
+  goes on a dark area and dark ink on a light one. The engine reads the picture's brightness under each mark
+  (lastra, the same read the Studio uses to pick card ink) and picks per callout, not per slide.
+- **The number** rides on a badge in `--accent` with `--on-accent` digits, set on the ring's edge (a point)
+  or the span's top-left corner. It never sits on the subject.
+
+Charts give each callout its own shape and color. A picture already has every color in it, so its markers
+are told apart by number, and the label repeats the number.
+
+### 4.3 Three label styles, picked from the composition
+
+| Style | Look | Picked for |
+|---|---|---|
+| **Leader** | A hairline from the marker to a label in the margin, ending in a small dot. Labels sit on the side nearest their marker, level with it where they can. | `gallery`, `clean`, `split`: compositions with margin |
+| **Chip** | A frosted pill on the picture (`--bg` at 84%, blurred), number badge first, with a short tie line to the marker. | `full-bleed`, `statement` |
+| **Pin + key** | Markers on the picture; the notes under or beside it as a numbered list, as on charts. | Portraits, more than 5 callouts, or a leader that would run too far |
+
+Rules that hold the look:
+
+- **One style per slide.** Mixing leaders and chips reads as an accident.
+- **A leader's run over the picture stays under a quarter of its width.** If any leader would run further,
+  the slide falls back to pin + key (§ 5, finding 2).
+- **Labels never cover the text card or a face.** Ringing a person is fine; covering their face is not.
+- **At most 5 callouts per picture.** Past that, lint suggests pin + key (`callout-crowded`).
+
+### 4.4 Spotlight
+
+`spotlight` dims the picture outside the callout's region to about 58% black and rings the region. This is
+the strongest treatment for screenshots, where the reader must find one control among many.
+
+### 4.5 Accessibility
+
+Each drawn callout joins the picture's description, in reading order: "Callout 1, upper left: Compose or
+Source." `detail=` joins the hover card and the speaker note, as on charts. The number on the badge, the
+number in the label and the reading order are the same.
+
+### 4.6 Finding a cell
+
+Authors cannot guess which cell is `C3`. The Studio gets a **Show callout grid** toggle that lays the A1–H8
+grid over the picture, and the preview takes `--grid`.
+
+### 4.7 Scope
+
+First slice: the `image` component and the `@image` record on any slide. Later, only if asked: `collage`
+tiles and `scene` stills.
+
+## 5. Mockups and what they showed
+
+A mockup sheet (Laguna theme, light and dark) put each style on four kinds of picture: a Studio screenshot,
+scenery, a portrait and an object. The mockups are HTML, not engine renders. Three findings changed the design:
+
+1. **A cell is too coarse for a screenshot.** On a 1440 px screenshot a cell is 180 × 112 px, so `A1` and
+   `G1` missed the Compose and Present buttons. A span of cells also missed the preview pane's edges.
+   Percentages hit them, which is why a percentage region joined the grammar. On a UI control, a span that
+   hugs the control reads better than a point ring, which covers the control's label.
+2. **Long leaders across the photo look like an accident.** A leader from a mark on the photo's far side
+   crossed the subject. Hence the quarter-width cap in § 4.3.
+3. **Leaders must go to the nearest side.** All labels on one side forced leaders across the screenshot.
+   Labels on both sides, each level with its marker, read like an annotated magazine plate.
+
+The dual-stroke marker held on every picture in both modes: dark sky, pale moon, light UI and dark UI.
+
+## 6. Work plan
+
+| Slice | What | Evidence |
+|---|---|---|
+| P1 | The `for=` parser for pictures, and its lint (unknown spot, cropped, crowded). | Unit tests for every form and every error; the failing arm first (#34). |
+| P2 | Mapping through the fit, crop steering, and the marker with ink picked per callout. | Demo deck `examples/image-callouts.md`; dark and light renders to the owner (export change: sign-off). |
+| P3 | Leader, chip and pin + key, and the rule that picks one. | `pixel-check`; gallery slides graduate in a separate commit (#8). |
+| P4 | `spotlight`, and the Studio grid toggle and `--grid`. | Screenshots at 1440, 820 and 390 px. |
+
+## 7. Open questions
+
+1. The percentage separator: `62%/38%` (proposed: matches `for=Row/Column`, no quotes) or `"62%,38%"` (as first shown, quotes required).
+2. Should the grid snap a span to the subject's edges (by reading the picture), or stay a plain rectangle?
+   This note keeps the rectangle; snapping guesses.
+3. Should `focus=` take a callout grid cell, so one vocabulary positions both crop and callout?
