@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { usedComponents } from '../src/lib/deck-lint';
 import { buildDeckIndex } from '../src/lib/deck-outline/deck-outline';
 import { partOfFlat, partStart, partText } from '../src/lib/fuoco/outline';
-import { expect, gotoStudio, persistedSource, railButtons, test, waitForStudioPaint } from './studio-fixture';
+import { expect, FIRST_PAINT_TIMEOUT, gotoStudio, persistedSource, railButtons, test, waitForStudioPaint } from './studio-fixture';
 
 /**
  * THE MARKDOWN PANE — the stress tier.
@@ -540,18 +540,18 @@ async function railClick(page: Page, index: number): Promise<void> {
 async function revealEditor(page: Page): Promise<void> {
 	const editor = page.locator(EDITOR).first();
 	if (await editor.isVisible().catch(() => false)) return;
-	// NOT-YET-PAINTED IS NOT HIDDEN. This runs after a reload as well as after the first
-	// navigation, and at desktop the pane is briefly absent while the island hydrates — read
-	// too eagerly, that looks exactly like a narrow layout keeping it behind its toggle. Wait
-	// for it before concluding anything; the guard below is about a pane that never arrives.
-	// (Caught by the guard itself, on its first run: two reload-based oracles went red.)
-	if (
-		await editor
-			.waitFor({ state: 'visible', timeout: 5_000 })
-			.then(() => true)
-			.catch(() => false)
-	)
+	// NOT-YET-LOADED IS NOT HIDDEN. After a reload the Source editor is a lazy chunk (`StudioShell` `React.lazy`), and
+	// under four workers it took longer than the 5 s this helper used to give it, which read exactly like a narrow
+	// layout keeping it behind its toggle (Flake Desk, 2026-12-09: "the deck source is not on screen at 1440px").
+	// Measured: an Editor chunk held 7 s reproduces that message every time. So the decision waits for the PANE, not
+	// for its contents: `#studio-pane-editor` mounts with the island and shows a skeleton while the chunk loads. A
+	// visible pane means this layout shows the source here, and the only question left is when it arrives.
+	const pane = page.locator('#studio-pane-editor');
+	await pane.waitFor({ state: 'attached', timeout: FIRST_PAINT_TIMEOUT });
+	if (await pane.isVisible()) {
+		await expect(editor, 'the editor pane is on screen, but the deck source never loaded into it').toBeVisible({ timeout: FIRST_PAINT_TIMEOUT });
 		return;
+	}
 	// A HIDDEN PANE IS ONLY EXPECTED WHERE THE STUDIO ACTUALLY HIDES ONE. Anywhere else,
 	// reaching this line means something hid the editor — and quietly clicking it back would
 	// REPAIR a regression and let every oracle in this file pass over the top. That is the
