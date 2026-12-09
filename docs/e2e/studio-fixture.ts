@@ -1253,6 +1253,38 @@ export async function setCodeEditorContent(page: Page, label: string, text: stri
 			requestAnimationFrame(() => inputs.push(`${at} ${kind} lenAfter=${view ? view.state.doc.length : host instanceof HTMLTextAreaElement ? host.value.length : '-'}`));
 		};
 		host?.addEventListener('input', onInput, true);
+		// Every view update and measure from here on, and whether DOM mutations were still undelivered when it ran. An update
+		// that finds mutations waiting and no deferred read (`observer.clear()` in `EditorView.update`) throws them away and
+		// redraws, which is one way typed text that reached the DOM never reaches the state. `pendingRecords()` only moves the
+		// observer's records into CodeMirror's own queue, which the call it precedes then reads exactly as it would have.
+		// biome-ignore lint/suspicious/noExplicitAny: wrapping CodeMirror's update and measure on this one view, for the report only.
+		const cm = (host as any)?.cmTile?.root?.view ?? (host as any)?.cmView?.rootView?.view ?? null;
+		const updates: string[] = [];
+		(w as unknown as { __latticeEditorUpdates?: string[] }).__latticeEditorUpdates = updates;
+		if (cm) {
+			const pending = () => {
+				try {
+					return `${cm.observer.pendingRecords().length}${cm.observer.delayedFlush >= 0 ? '+deferred' : ''}`;
+				} catch {
+					return '?';
+				}
+			};
+			const update = cm.update;
+			const measure = cm.measure;
+			cm.update = (...args: [{ docChanged: boolean; selection?: unknown; effects: readonly unknown[] }[]]) => {
+				const trs = args[0];
+				if (updates.length < 30) updates.push(`${Math.round(performance.now())} update trs=${trs.length} doc=${trs.some((t) => t.docChanged)} sel=${trs.some((t) => t.selection)} effects=${trs.reduce((n, t) => n + t.effects.length, 0)} pending=${pending()}`);
+				return update.apply(cm, args);
+			};
+			cm.measure = (...args: unknown[]) => {
+				if (updates.length < 30) updates.push(`${Math.round(performance.now())} measure pending=${pending()}`);
+				return measure.apply(cm, args);
+			};
+			setTimeout(() => {
+				delete cm.update;
+				delete cm.measure;
+			}, 60_000); // flaky-ok: restores the wrapped methods; nothing waits on it
+		}
 		setTimeout(() => host?.removeEventListener('input', onInput, true), 60_000); // flaky-ok: detaches the diagnostic listener; nothing waits on it
 		return /iP(?:hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 2);
 	}, label);
@@ -1306,8 +1338,8 @@ async function expectEditorIs(page: Page, label: string, text: string): Promise<
 	} catch (e) {
 		const report = await page
 			.evaluate((label) => {
-				const w = window as unknown as { __latticeSetContentBefore?: unknown; __latticeEditorSnap?: (label: string) => unknown; __latticeEditorInputs?: string[] };
-				return JSON.stringify({ before: w.__latticeSetContentBefore ?? null, inputs: w.__latticeEditorInputs ?? null, after: w.__latticeEditorSnap?.(label) ?? null });
+				const w = window as unknown as { __latticeSetContentBefore?: unknown; __latticeEditorSnap?: (label: string) => unknown; __latticeEditorInputs?: string[]; __latticeEditorUpdates?: string[] };
+				return JSON.stringify({ before: w.__latticeSetContentBefore ?? null, inputs: w.__latticeEditorInputs ?? null, updates: w.__latticeEditorUpdates ?? null, after: w.__latticeEditorSnap?.(label) ?? null });
 			}, label)
 			.catch((err: unknown) => `(the report could not be read: ${String(err)})`);
 		if (e instanceof Error) e.message += `\n\nsetCodeEditorContent (${label}) report (wanted length ${fingerprint(text).length}): ${report}`;
