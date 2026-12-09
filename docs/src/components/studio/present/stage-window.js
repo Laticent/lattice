@@ -305,15 +305,17 @@ async function fillExternalScreen(win) {
 	try {
 		const doc = win.document;
 		const root = doc.documentElement;
-		// BOTH SPELLINGS, as `docs/src/lib/fullscreen.ts`: iPad Safari may offer only `webkitRequestFullscreen`, which
-		// returns nothing rather than a promise, so its answer is read from the change event, briefly.
+		// BOTH SPELLINGS, as `docs/src/lib/fullscreen.ts`: an older WebKit offers only `webkitRequestFullscreen`, which
+		// returns nothing rather than a promise, so its answer is read from its change or error event, briefly.
 		const req = root.requestFullscreen || root.webkitRequestFullscreen;
 		if (!req) return false;
 		const p = req.call(root);
 		if (p && typeof p.then === 'function') await p;
 		else await new Promise((done) => {
 			const t = win.setTimeout(done, 600);
-			doc.addEventListener('webkitfullscreenchange', () => { win.clearTimeout(t); done(); }, { once: true });
+			const settle = () => { win.clearTimeout(t); done(); };
+			doc.addEventListener('webkitfullscreenchange', settle, { once: true });
+			doc.addEventListener('webkitfullscreenerror', settle, { once: true });
 		});
 		return !!(doc.fullscreenElement || doc.webkitFullscreenElement);
 	} catch {

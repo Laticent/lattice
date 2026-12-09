@@ -284,8 +284,9 @@ for (const tag of ['@gecko', '@webkit-tablet', '@parity']) test(`a declined Fill
 	await expect(dialog.getByRole('button', { name: 'Fill Stage' })).toHaveAttribute('aria-pressed', 'true');
 });
 
-// iPad Safari may offer ONLY the `webkit`-prefixed Fullscreen API. The Stage read the unprefixed names alone, so on
-// the owner's iPad it reported "no full screen" and the console hid Fill Stage (2026-12-09). This cell takes the
+// A WebKit before 16.4 offers ONLY the `webkit`-prefixed Fullscreen API, and a Stage that read the unprefixed names
+// alone would report "no full screen" there (defensive; not the confirmed cause of the owner's 2026-12-09 iPad
+// report, decision note §15). This cell takes the
 // unprefixed API away in every page of the context and maps the prefixed one onto it, with WebKit's shape:
 // `webkitRequestFullscreen` returns nothing, not a promise. Chromium still fires its own `fullscreenchange`, so this
 // proves the reads and the request, not the `webkitfullscreenchange` listener.
@@ -330,6 +331,20 @@ test('a browser with only the webkit-prefixed Fullscreen API still gets Fill Sta
 	await fill.click();
 	await expect.poll(prefixedFull, { message: 'Fill Stage did not exit through the prefixed API' }).toBe(false);
 	await expect(fill).toHaveAttribute('aria-pressed', 'false');
+});
+
+// A browser that will not put the Stage full screen gets a DISABLED Fill Stage, never a missing one: a hidden button
+// told nobody why it was gone (the owner's first iPad check, 2026-12-09), and a disabled one says the browser refused.
+test('where the browser will not go full screen, Fill Stage stays on the bar, disabled, and says why', async ({ page, context }) => {
+	// BOTH spellings refuse: Chromium also implements the `webkit`-prefixed alias, and the Stage reads either.
+	await context.addInitScript(() => {
+		for (const name of ['fullscreenEnabled', 'webkitFullscreenEnabled']) Object.defineProperty(Document.prototype, name, { configurable: true, get: () => false });
+	});
+	const { dialog } = await openStage(page, context);
+	const fill = dialog.getByRole('button', { name: 'Fill Stage' });
+	await expect(fill).toHaveAttribute('data-stage-fill', 'cannot');
+	await expect(fill).toBeVisible();
+	await expect(fill).toBeDisabled();
 });
 
 test('the progress rail lives on whichever surface the room is watching', async ({ page, context }) => {

@@ -1055,12 +1055,15 @@ not on the Stage, so §14 still holds.
   or `click` there. This is the one exception to §14's "the slide and nothing else", and it
   appears only right after the presenter asks. It accepts the message only from its opener
   (origin and source).
-- **Both spellings of the API.** The owner's first iPad check (2026-12-09) found no Fill Stage button.
-  The Stage had read only the unprefixed `document.fullscreenEnabled`, and iPad Safari offered only the
-  `webkit`-prefixed API, so the Stage reported "no full screen" and the console hid the button. `f` and
-  double-click were dead there for the same reason. The Stage agent and the controller now read both
-  spellings and listen for both change events, as `docs/src/lib/fullscreen.ts` always has. An e2e cell
-  takes the unprefixed API away to hold this.
+- **The owner's first iPad check (2026-12-09) found no Fill Stage button.** The cause is NOT confirmed.
+  The button then hid itself whenever the Stage reported "no full screen", so a hidden button looked the
+  same whatever the reason: a stale cached build, a width under `md`, or the browser refusing full screen
+  for this window. Two changes followed:
+  - The button is now never hidden while a Stage is open. It is disabled, labeled "This browser will not
+    put the Stage full screen", when the Stage reports that, so the next look says which cause it is.
+  - The Stage agent and the controller read both spellings of the API and listen for both change
+    events, as `docs/src/lib/fullscreen.ts` always has. This is defensive: WebKit before 16.4 offers only
+    the prefixed form. It is not the confirmed cause, because 16.4 is the browser floor.
 - **Unverified:** whether the console's own request fills the Stage on headed Chrome, Firefox or
   iPad Safari, and whether a real iPad tap reaches the `touchend` listener. Both need a real
   device. The e2e cells prove the mechanism on Chromium, Gecko and WebKit, with the decline forced.
