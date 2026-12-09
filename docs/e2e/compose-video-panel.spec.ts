@@ -37,6 +37,10 @@ test.describe('a video record in Compose', () => {
 		expect(sizes.fig / sizes.col, `the figure is ${sizes.fig}px in a ${sizes.col}px column`).toBeGreaterThan(0.4);
 		expect(sizes.fig).toBeLessThanOrEqual(sizes.col + 1);
 		expect(sizes.label.top, 'the provider label sits below the play badge').toBeGreaterThanOrEqual(sizes.play.bottom);
+		// In the deck's scheme, not its first slide's: a light deck draws a light mat (a dark title slide in the preview
+		// frame turned it black on a phone).
+		const schemes = await page.locator('.cs-host .ProseMirror .cs-pill-scope').first().evaluate((el) => ({ obj: getComputedStyle(el).colorScheme, page: getComputedStyle(document.documentElement).colorScheme }));
+		expect(schemes.obj, 'the video takes the deck\'s scheme').toBe(schemes.page);
 		const previewFig = panel(page).getByTestId('object-preview').locator('figure.video-embed');
 		const pv = await previewFig.evaluate((fig) => ({ fig: fig.getBoundingClientRect(), host: (fig.closest('[data-testid="object-preview"]') as HTMLElement).getBoundingClientRect() }));
 		expect(pv.fig.width / pv.host.width > 0.5 || pv.fig.height > 100, `the preview figure is ${pv.fig.width}x${pv.fig.height} in ${pv.host.width}px`).toBe(true);

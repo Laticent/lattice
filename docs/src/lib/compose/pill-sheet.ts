@@ -115,7 +115,11 @@ export function syncPillSheet(onChange?: () => void): boolean {
 			const v = cs.getPropertyValue(name).trim();
 			if (v) tokens[name] = v;
 		}
-		const text = buildSheetText(rules, tokens, cs.colorScheme.trim());
+		// The DECK's scheme, not its first slide's: a dark title slide (`section.dark`, a finish that declares dark) turned
+		// every object in Compose dark in a light deck, a black mat and a caption unreadable on the page (the card grader,
+		// WebKit phone, 2026-12-09). Compose draws objects from every slide at once, so it follows the deck.
+		const deckScheme = win.getComputedStyle(section.closest('article') ?? doc.documentElement).colorScheme.trim();
+		const text = buildSheetText(rules, tokens, deckScheme);
 		// The text IS the key: a theme, mode or engine change alters a token or a rule, and nothing else does.
 		if (text === builtKey && adopted) return true;
 		const sheet = new CSSStyleSheet();
