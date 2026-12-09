@@ -303,8 +303,19 @@ async function autoPlaceStage(win) {
  */
 async function fillExternalScreen(win) {
 	try {
-		await win.document.documentElement.requestFullscreen();
-		return !!win.document.fullscreenElement;
+		const doc = win.document;
+		const root = doc.documentElement;
+		// BOTH SPELLINGS, as `docs/src/lib/fullscreen.ts`: iPad Safari may offer only `webkitRequestFullscreen`, which
+		// returns nothing rather than a promise, so its answer is read from the change event, briefly.
+		const req = root.requestFullscreen || root.webkitRequestFullscreen;
+		if (!req) return false;
+		const p = req.call(root);
+		if (p && typeof p.then === 'function') await p;
+		else await new Promise((done) => {
+			const t = win.setTimeout(done, 600);
+			doc.addEventListener('webkitfullscreenchange', () => { win.clearTimeout(t); done(); }, { once: true });
+		});
+		return !!(doc.fullscreenElement || doc.webkitFullscreenElement);
 	} catch {
 		return false; // declined — the Stage's own `f` key is the fallback
 	}
@@ -958,13 +969,14 @@ export function createStageController({ getDoc, getIndex, getStep = /** @type {(
 		if (!w || !ready || !alive()) return 'none';
 		let isFull = false;
 		try {
-			isFull = !!w.document.fullscreenElement;
+			isFull = !!(w.document.fullscreenElement || w.document.webkitFullscreenElement);
 		} catch {
 			return 'none';
 		}
 		if (isFull) {
 			try {
-				await w.document.exitFullscreen();
+				const d = w.document;
+				await (d.exitFullscreen || d.webkitExitFullscreen).call(d);
 			} catch {
 				/* already out */
 			}

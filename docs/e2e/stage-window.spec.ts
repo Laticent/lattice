@@ -284,6 +284,54 @@ for (const tag of ['@gecko', '@webkit-tablet', '@parity']) test(`a declined Fill
 	await expect(dialog.getByRole('button', { name: 'Fill Stage' })).toHaveAttribute('aria-pressed', 'true');
 });
 
+// iPad Safari may offer ONLY the `webkit`-prefixed Fullscreen API. The Stage read the unprefixed names alone, so on
+// the owner's iPad it reported "no full screen" and the console hid Fill Stage (2026-12-09). This cell takes the
+// unprefixed API away in every page of the context and maps the prefixed one onto it, with WebKit's shape:
+// `webkitRequestFullscreen` returns nothing, not a promise. Chromium still fires its own `fullscreenchange`, so this
+// proves the reads and the request, not the `webkitfullscreenchange` listener.
+test('a browser with only the webkit-prefixed Fullscreen API still gets Fill Stage, and its tap fills the Stage', async ({ page, context }) => {
+	await context.addInitScript(() => {
+		const D = Document.prototype;
+		const E = Element.prototype;
+		const enabled = Object.getOwnPropertyDescriptor(D, 'fullscreenEnabled');
+		const element = Object.getOwnPropertyDescriptor(D, 'fullscreenElement');
+		const request = E.requestFullscreen;
+		const exit = D.exitFullscreen;
+		if (!enabled?.get || !element?.get || !request || !exit) return;
+		Object.defineProperty(D, 'webkitFullscreenEnabled', { configurable: true, get() { return enabled.get!.call(this); } });
+		Object.defineProperty(D, 'webkitFullscreenElement', { configurable: true, get() { return element.get!.call(this); } });
+		Object.defineProperty(D, 'fullscreenEnabled', { configurable: true, get: () => undefined });
+		Object.defineProperty(D, 'fullscreenElement', { configurable: true, get: () => undefined });
+		(E as unknown as { webkitRequestFullscreen: () => void }).webkitRequestFullscreen = function (this: Element) {
+			request.call(this).catch(() => {});
+		};
+		(D as unknown as { webkitExitFullscreen: () => void }).webkitExitFullscreen = function (this: Document) {
+			exit.call(this).catch(() => {});
+		};
+		delete (E as { requestFullscreen?: unknown }).requestFullscreen;
+		delete (D as { exitFullscreen?: unknown }).exitFullscreen;
+	});
+	const { stage, dialog } = await openStage(page, context);
+	const prefixedFull = () => stage.evaluate(() => !!(document as Document & { webkitFullscreenElement?: Element | null }).webkitFullscreenElement);
+	expect(await stage.evaluate(() => 'requestFullscreen' in document.documentElement), 'witness: the unprefixed API is gone in the Stage').toBe(false);
+	const fill = dialog.getByRole('button', { name: 'Fill Stage' });
+	// Offered, because the Stage read `webkitFullscreenEnabled`.
+	await expect(fill).toHaveAttribute('aria-pressed', 'false');
+	await page.bringToFront();
+	await fill.click();
+	// Headless Chromium declines the console's request, so the Stage asks for a tap; the tap uses the prefixed request.
+	await expect(stage.locator('[data-stage-ask]')).toHaveText('Tap or click to fill the screen');
+	await stage.bringToFront();
+	await stage.locator('body').click({ position: { x: 40, y: 40 } });
+	await expect.poll(prefixedFull, { message: 'the tap did not fill the Stage through the prefixed API' }).toBe(true);
+	await expect(fill).toHaveAttribute('aria-pressed', 'true');
+	// And out again from the console, through `webkitExitFullscreen`.
+	await page.bringToFront();
+	await fill.click();
+	await expect.poll(prefixedFull, { message: 'Fill Stage did not exit through the prefixed API' }).toBe(false);
+	await expect(fill).toHaveAttribute('aria-pressed', 'false');
+});
+
 test('the progress rail lives on whichever surface the room is watching', async ({ page, context }) => {
 	// §3's rule, as an observable: the rail is audience furniture, so it follows the deck
 	// to the Stage and comes back to the console when there is no Stage — and is never on
