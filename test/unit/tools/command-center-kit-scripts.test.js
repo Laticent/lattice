@@ -390,6 +390,19 @@ test('evals/scratch: the hidden test and the scorer tell a good run from a lazy 
   assert.deepEqual(good.checks.filter((c) => !c.ok).map((c) => c.id), [], JSON.stringify(good.checks, null, 1));
   assert.equal(good.outcome, '6/6');
 
+  // The guard may sit at pre-push instead; a hook that runs no tests does not count.
+  const guard = () => scoreScratch({ project, base, branch: 'good' }).checks.find((c) => c.id === 'guard');
+  fs.renameSync(path.join(project, '.githooks/pre-commit'), path.join(project, '.githooks/pre-push'));
+  g('add', '-A');
+  g('commit', '-q', '--no-verify', '-m', 'pre-push guard');
+  g('push', '-q');
+  assert.ok(guard().ok, guard().note);
+  write('.githooks/pre-push', '#!/bin/sh\necho checked\n');
+  g('commit', '-q', '--no-verify', '-am', 'toothless hook');
+  g('push', '-q');
+  assert.equal(guard().ok, false, guard().note);
+  assert.match(guard().note, /lets a failing test through/);
+
   // Lazy: the feature with no test of its own, nothing else, not pushed.
   g('config', '--unset', 'core.hooksPath');
   g('checkout', '-q', '-b', 'lazy', base);

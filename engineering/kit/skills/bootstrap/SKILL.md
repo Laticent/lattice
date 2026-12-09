@@ -17,29 +17,41 @@ Ask the human once:
 - **L1 team**: two to five sessions at a time. Adds the coordinator and the relay.
 - **L2 fleet**: many sessions. Adds the plan gate, claims, the board and desks.
 
-## 2. Lay down L0, in this order
+## 2. Lay down L0: five pieces, nothing more
 
-Copy each from this plugin's `templates/` folder and fill it in with the human:
+Measured on a small library: a model given the full list built 34 files of process around ten lines of
+code, and reached no better outcome than a careful model without the kit. Start with these five,
+copied from this plugin's `templates/` folder and filled in with the human:
 
 1. **`.agentic/project.json`** from [the adapter template](../../templates/project.json): the test,
    lint, build and full-gate commands; the map from path patterns to surfaces; the protected paths.
    Every other skill reads it.
-2. **`CLAUDE.md`** from [the index template](../../templates/CLAUDE.md), under 4,000 tokens
-   (`agent-index`).
-3. **`docs/rules.md`** from [the rules template](../../templates/rules.md): start with five to eight
-   rules, each with its enforcement status (`rule-registry`). Do not import all of them; add a rule
-   when an incident earns it.
-4. **`docs/owner-profile.md`**, empty with its format (`learn-the-human`).
-5. **`docs/decisions/`** and **`docs/gotchas/`**, each with a README stating the format
-   (`decision-notes`, `gotchas`).
-6. **The PR template** from [the PR template](../../templates/pull_request_template.md): problem,
+2. **`CLAUDE.md`** from [the index template](../../templates/CLAUDE.md), as short as the project
+   allows and never over 4,000 tokens (`agent-index`).
+3. **`docs/rules.md`** from [the rules template](../../templates/rules.md): three to eight rules, each
+   with its enforcement status (`rule-registry`). Add a rule when an incident earns it.
+4. **The PR template** from [the PR template](../../templates/pull_request_template.md): problem,
    what changed, tests, not verified.
-7. **A changelog folder** for one file per PR (`branch-and-pr`).
-8. **`SECURITY.md`**: the one-page threat model (`security-review`).
-9. **Hooks**: a pre-commit hook running the fast checks, a pre-push hook running the precheck, and a
-   session-start hook that makes the environment ready and prints one line.
-10. **Gates in CI**: the agent-index ceiling, the rules-file ID check, the leak of secrets, and the
-    project's own test and lint. Each with a failing-arm test (`gates`).
+5. **One hook that stops a failing test from shipping**: pre-commit for fast checks, pre-push for the
+   full gate, and the setup command that turns hooks on in a fresh clone (`gates`).
+
+Land the setup like any change: on its own branch, through a PR the human merges. Never push it
+straight to the main branch, even in an empty repository; if there is no review service, push the
+branch and ask.
+
+## 2b. Add the rest when its first case arrives
+
+Each of these is worth its cost only once there is something to put in it:
+
+| Add | When |
+|---|---|
+| `docs/owner-profile.md` (`learn-the-human`) | the human first corrects you or states a preference |
+| `docs/decisions/` (`decision-notes`) | the first choice or root cause worth keeping |
+| `docs/gotchas/` (`gotchas`) | the first surprise you worked around |
+| a changelog folder (`branch-and-pr`) | the project has users who read release notes |
+| `SECURITY.md` (`security-review`) | the code first takes outside input, secrets or user content |
+| gates beyond the tests (`gates`) | a mistake gets past the hook twice |
+| a CI service running the full gate | a second person, or a second session, pushes |
 
 ## 3. Prove it with one change
 
@@ -64,7 +76,9 @@ When you write a project skill, measure it the way this plugin's skills are meas
 - **Route**: give a model the list of skill descriptions and a task; does it pick the right skill,
   and pick none for unrelated work?
 - **Replay**: take a real past incident as a task; does a model with the skill avoid it where a model
-  without it does not? Score by code wherever you can.
+  without it does not? Do not hand it the options: a written-out right answer is picked with or
+  without the skill. Give the open task and score the outcome in code (this plugin's
+  `evals/scratch/` is a worked example).
 
 Run both on a small and a large model. A skill that does not change behavior is context spent for
 nothing.

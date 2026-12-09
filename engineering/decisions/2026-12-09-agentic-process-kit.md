@@ -177,6 +177,21 @@ one PR per line of work, one commit per item), not as five PRs.
      saturated.** Spelled-out options let any capable model pick the right move, so it cannot show
      what a skill adds; it stays as a guard against a skill that makes a model worse. The value test
      is the from-scratch proof, where no one hands the model the options.
+   - *From-scratch proof, 2026-12-09 (owner's scope: Sonnet, with and without the kit):* a seed
+     library, a feature spec, a hidden acceptance test, scored by `evals/scratch/score.mjs`. Both runs
+     scored 6/6 on outcomes (pushed and clean, tests green, hidden acceptance, failing arm, a hook that
+     blocks a failing test, a short index). The kit won only its own conventions (PR evidence with an
+     UNVERIFIED line, the adapter: 2/2 against 0/2), at 116k tokens and 3 minutes against 75k and 44
+     seconds, and 34 files (+1,049 lines) of setup. **Findings, fixed:** bootstrap's L0 list had ten
+     items and the agent built all ten around ten lines of code; L0 is now five pieces, the rest added
+     when its first case arrives. It also pushed the setup straight to `main`; bootstrap now lands
+     setup through a PR. The index template pointed at files L0 no longer makes; it now lists only
+     what exists. Scorer fairness fixes found on the way: run hooks instead of reading them, accept a
+     pre-push guard, revert only the feature's own code for the arm, count CLAUDE.md and AGENTS.md
+     together. **What this does not show:** the kit's claim is over many sessions and months
+     (handoffs, relay, verification honesty under pressure); a one-shot small task cannot measure
+     that. UNVERIFIED: the skills loaded through Claude Code's plugin loader (the run read them by
+     path).
 
 Later and separate: Lattice adopts the kit for itself, with its own rules as the Lattice adapter, which
 would cut its own process prose by most of the 113k tokens.

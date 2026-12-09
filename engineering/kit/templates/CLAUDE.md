@@ -26,17 +26,17 @@ gave, a rule's meaning, anything irreversible or external. Batch questions into 
 - **R3** — A test proves it can fail (failing arm, repeat, load) before it lands; no retries.
 - **R4** — The maker never grades its own change; a checker does.
 - **R5** — Rebase an open PR only when it conflicts with the base.
-- **R6** — One changelog file per PR; never edit a shared changelog.
+<!-- Add R6 "one changelog file per PR" once the project keeps a changelog. -->
 
 ## Read first
 
 | Working on | Read |
 |---|---|
-| Any session, at start | docs/owner-profile.md |
-| Tests | docs/testing.md |
-| Something behaving strangely | docs/gotchas.md (grep by symptom) |
-| Why something is the way it is | docs/decisions/ (grep the index) |
-| Security-relevant code | SECURITY.md |
+| A project rule | docs/rules.md |
+
+<!-- Add a row only once its file exists; an index that points at nothing teaches agents to ignore
+it. Later rows: any session at start, docs/owner-profile.md; something behaving strangely,
+docs/gotchas/; why something is the way it is, docs/decisions/; security-relevant code, SECURITY.md. -->
 
 ## Commands
 
