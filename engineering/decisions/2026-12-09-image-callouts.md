@@ -1,11 +1,12 @@
 ---
-status: proposed
+status: in-progress
 summary: >
-  `@callout` learns to pin a note to a spot on a picture. `for=` takes an 8×8 cell (`C3`), a span of cells
-  (`C3:E4`), one of nine named points (`top-left` … `bottom-right`, short forms `TL` … `BR`) or a percentage
-  (`62%/38%`, and `a%/b%:c%/d%` for a region). Positions are in the picture's own space, so a crop can hide a
-  callout (reported, never silently dropped) and the callouts steer the crop. The label style follows the
-  composition: leader into the margin, chip on a full-bleed photo, pin + key for portraits and dense images.
+  `@callout` learns to pin a note to a spot on a picture, through a new zero-dependency library, Cartiglio.
+  `for=` takes an 8×8 cell (`C3`), a span of cells (`C3-E4`) or one of nine named points (`top-left` …
+  `bottom-right`, short forms `TL` … `BR`); `x=62, y=38` (and `x=48-99, y=28-74`) is the percentage long form,
+  spelled by the house notation this note also writes down. Positions are in the picture's own space, so a crop
+  can hide a callout (reported) and the callouts steer the crop. The label style follows the composition: leader,
+  chip, or pin + key. `snap` fits a ring to the subject's edges.
 builds-on:
   - 2026-10-20-callout-placement.md
   - 2026-10-16-media-plugins.md
@@ -13,8 +14,8 @@ builds-on:
 
 # Callouts on images
 
-**2026-12-09.** Status: proposed. The owner's rulings are in § 2. The mockups in § 5 settle the look;
-nothing is built yet.
+**2026-12-09.** Status: in progress. The owner's rulings are in § 2; the look in § 5 is locked. The notation
+audit is § 8, the library § 9.
 
 ## 1. The ask
 
@@ -27,10 +28,16 @@ callout and its label must look refined on all of them.
 
 | # | Question | Ruling |
 |---|---|---|
-| 1 | How a callout names a spot | All four forms: grid cell, span of cells, named point, percentage. (The owner saw the percentage as `62%,38%`; this note proposes `62%/38%`, § 7.) |
+| 1 | How a callout names a spot | All four forms: grid cell, span of cells, named point, percentage. (Spelled per ruling 6.) |
 | 2 | Named points | Nine, in the `image-card-*` words: `top-left`, `top`, `top-right`, `left`, `center`, `right`, `bottom-left`, `bottom`, `bottom-right`. `TL` `TC` `TR` `L` `C` `R` `BL` `BC` `BR` are accepted as short forms. |
 | 3 | Label style | Picked from the composition; the author can override it. |
 | 4 | Next step | This note and a mockup sheet before any engine work. |
+| 5 | The mockups | Build it as locked. |
+| 6 | Percentage spelling | Audit the house notation first (§ 8), then follow it: `x=62, y=38`, ranges with `-`. |
+| 7 | Span rings | Both: a plain rectangle by default, `snap` fits it to the subject. |
+| 8 | Write the notation down | Yes, in `engineering/house-style.md` § Notation; the two drifts go to `followups.d/`. |
+| 9 | Where it lives | A library, `@laticent/cartiglio`, with its own docs page; Lattice is its first user. |
+| 10 | Shape | One branch, one PR, one commit per slice, as Cenno shipped. |
 
 ## 3. The author's contract
 
@@ -44,24 +51,26 @@ names a spot on the picture.
 
 ![The Lattice Studio, writing a deck](studio.png)
 
-`@callout{[{Compose or Source, for=5.5%/8.5%}, {Present, for=83.5%/3%}, {The live preview, for=E3:H6, detail="Every keystroke redraws the slide."}]}`
+`@callout{[{Compose or Source, x=5.5, y=8.5}, {Present, x=83.5, y=3}, {The live preview, for=E3-H6, detail="Every keystroke redraws the slide."}]}`
 ```
 
 | `for=` | Meaning |
 |---|---|
 | `C3` | Grid cell: columns `A`–`H` left to right, rows `1`–`8` top to bottom. The marker sits at the cell's center. |
-| `C3:E4` | Span: the rectangle from the first cell through the second. Draws a rounded ring around the region. |
+| `C3-E4` | Span: the rectangle from the first cell through the second. Draws a rounded ring around the region. |
 | `top-left` … `bottom-right` (or `TL` … `BR`) | Named point: the center of one ninth of the picture. |
-| `62%/38%` | Point by percentage of width, then height. The slash matches the existing `for=Row/Column` form and keeps a comma out of the record, which would otherwise need quotes. |
-| `47.5%/28%:98.6%/74%` | Region by percentages. A screenshot needs this one (§ 5, finding 1). |
+| `x=62, y=38` | Point by percentage of width and of height: two words, bare numbers, like `row=`/`col=` and `nimbus=40`. Decimals are allowed. |
+| `x=47.5-98.6, y=28-74` | Region by percentages, each a range. A screenshot needs this one (§ 5, finding 1). |
 
-Matching is case-blind, like every `for=`. A `for=` that names no spot (`J9`, `120%/4%`) is not drawn, and
+Matching is case-blind, like every `for=`. A `for=` that names no spot (`J9`, `x=120`) is not drawn, and
 the figure's description lists it under "Not drawn".
 
 New words in the callout record, for pictures only:
 
 - `style=leader`, `style=chip`, `style=pin`: overrides the style the composition picks (§ 4).
 - `spotlight`: dims everything except this callout's region. One per slide.
+- `snap`: fits a span's ring to the subject's edges, read from the pixels. The ring never grows past the span
+  the author wrote, and a snap that finds no edge keeps the rectangle and says so in lint (`callout-snap-missed`).
 
 ## 4. The design
 
@@ -153,7 +162,43 @@ The dual-stroke marker held on every picture in both modes: dark sky, pale moon,
 
 ## 7. Open questions
 
-1. The percentage separator: `62%/38%` (proposed: matches `for=Row/Column`, no quotes) or `"62%,38%"` (as first shown, quotes required).
-2. Should the grid snap a span to the subject's edges (by reading the picture), or stay a plain rectangle?
-   This note keeps the rectangle; snapping guesses.
-3. Should `focus=` take a callout grid cell, so one vocabulary positions both crop and callout?
+1. Should `focus=` take a grid cell, so one vocabulary positions both crop and callout?
+
+## 8. The notation audit (2026-12-09)
+
+The owner asked for the house notation to be audited before choosing a spelling. No doc wrote it down:
+`engineering/house-style.md` covered prose only. A census of every record in `lib/` and `design/` found one
+habit per character, now written into `house-style.md` § Notation:
+
+| Job | Habit | Examples |
+|---|---|---|
+| Separate record words | `,` | every record |
+| Walk into a member | `/` | `for=Q2/North`, `for=Feb 2026/M2` (row, then column) |
+| A range | `-` | `focus=3-5`, `ratio-60-40` |
+| A list | a space | `focus=3-5 9` |
+| A percentage | a bare number | `nimbus=40`, `duotone=60`, `image-card-65` |
+| A two-axis long form | two words | heatmap `row=`, `col=` |
+| A scheme, a ratio | `:` | `sample:…`, `16:9` |
+
+Both first-draft spellings broke it: `C3:E4` gave `:` a range, and `62%/38%` gave `/` an x-then-y pair that
+reads opposite to the heatmap's row-then-column. Two drifts were found and logged, not fixed here: a register
+writes a percentage with `%` (`image-card: 65%`) where a record writes a bare number, and prose spells a
+dimension `2x2` 32 times and `2×2` 15 times.
+
+## 9. Cartiglio
+
+*Cartiglio* is Italian for the painted label inside a Renaissance picture, often a scroll, that names what
+you see. The library places those labels. It follows the house recipe (`2026-11-16-cenno-popover-library.md`
+§ 3): no dependencies, no DOM, one package shape, private until released, Lattice its first user.
+
+Its refusal: **Cartiglio never draws a callout it cannot place truthfully.** A spot the crop hid, a leader that
+would cross the subject, a label with no room: each is reported, never drawn somewhere else.
+
+| Module | Job |
+|---|---|
+| `address` | Read `for=`, `x=`, `y=` into a point or a region in the picture's own space, or a reason it cannot. |
+| `fit` | Map the picture into its box (`cover` with a focus, or `contain`), report what the crop hides, and steer the focus so every callout stays in view. |
+| `ink` | Pick light or dark ink per callout from the brightness under it, given a sampler the caller supplies. |
+| `snap` | Fit a region to the subject's edges from a grayscale buffer, never past the region the author wrote. |
+| `layout` | Pick the style for the composition, place leaders, chips or pins without collisions, apply the quarter-width rule. |
+| `svg` | Draw the overlay as SVG markup with `var(--token)` colors. |
