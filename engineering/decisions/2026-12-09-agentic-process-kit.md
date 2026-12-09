@@ -93,6 +93,8 @@ drops the prose mass, gates what is now self-attested, and adds the missing laye
 ## The owner's answers (2026-12-09)
 
 - **Plan:** approved as written below.
+  *Amended 2026-12-09, owner's word "5 commits in PR #4013":* the five approved PRs ship as five
+  slices, one commit each, in PR #4013.
 - **Source:** in Lattice, published to Laticent/skills by CI, like the design kit.
 - **Name:** `command-center`, installed as `command-center@laticent`.
 - **Evals:** run here, as subagents on Haiku, Sonnet and Opus; no OpenRouter spend. This is the
