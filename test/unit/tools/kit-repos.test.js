@@ -139,4 +139,7 @@ test('the command-center plugin is published, and carries every skill and agent'
   for (const s of kit.skills) assert.ok(files.has(`plugins/command-center/skills/${s.name}/SKILL.md`), `lacks skill ${s.name}`);
   for (const a of kit.agents) assert.ok(files.has(`plugins/command-center/agents/${a.name}.md`), `lacks agent ${a.name}`);
   for (const f of ['LICENSE', 'NOTICE', 'README.md']) assert.ok(files.has(`plugins/command-center/${f}`), `lacks ${f}`);
+  // The from-scratch proof's answer key never ships, or any run with the plugin installed could read it.
+  assert.ok(![...files].some((f) => f.includes('/evals/scratch/')), 'evals/scratch ships in the plugin');
+  assert.ok(files.has('plugins/command-center/evals/route.json'), 'the routing eval should ship');
 });

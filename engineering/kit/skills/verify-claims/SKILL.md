@@ -70,3 +70,6 @@ the previous version when one exists, old above new. A visual claim with no imag
 - "Works on mobile" from a desktop browser with a narrow window.
 - A clean report that hides an unexamined surface because nobody wrote the "not covered" section.
 - Asking the human to "try it" on a surface a runner here could have reached.
+
+`<plugin>` is this plugin's own folder: two levels up from this skill's base directory
+(`skills/<name>/`), the path Claude Code shows when it loads the skill.

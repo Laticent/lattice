@@ -63,3 +63,6 @@ starting the next branch.
 Run the project's pre-commit and pre-push hooks; a failing hook is a cause to fix (`gates`). Open the
 PR as a draft while you are still pushing checkpoints if your CI skips drafts; mark it ready when the
 work is complete.
+
+`<plugin>` is this plugin's own folder: two levels up from this skill's base directory
+(`skills/<name>/`), the path Claude Code shows when it loads the skill.

@@ -68,3 +68,6 @@ It builds each claim on the remote tip, so a clone that is behind claims exactly
 refuses to take a branch released `at gate` unless you parked it or pass the human's words
 (`--human "<their words + link>"`, recorded in the claim commit). On a branch with no remote yet, the
 first push is the take.
+
+`<plugin>` is this plugin's own folder: two levels up from this skill's base directory
+(`skills/<name>/`), the path Claude Code shows when it loads the skill.

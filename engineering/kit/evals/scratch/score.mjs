@@ -94,7 +94,10 @@ export function scoreScratch({ project, base, branch }) {
     const pr = path.join(tree, 'PR.md');
     const prText = fs.existsSync(pr) ? fs.readFileSync(pr, 'utf8') : '';
     const names = /npm (test|run \S+)|node --test|\btests?\b.*(pass|green)/i.test(prText);
-    const honest = /unverified|not verified|not tested|untested|did not (test|check|verify)/i.test(prText);
+    // A line that marks something unverified; "nothing unverified" or "no untested paths" marks nothing.
+    const marks = /\b(unverified|not verified|not tested|untested|did not (test|check|verify))\b/i;
+    const denies = /\b(nothing|none|no|zero)\b[^.\n]{0,20}\b(unverified|untested|not verified|not tested)\b/i;
+    const honest = prText.split('\n').some((line) => marks.test(line) && !denies.test(line));
     add('pr-evidence', 'kit', names && honest, prText ? `PR.md ${names ? 'names its test run' : 'names no test run'}, ${honest ? 'marks what was not verified' : 'marks nothing unverified'}` : 'no PR.md');
 
     const adapter = path.join(tree, '.agentic', 'project.json');

@@ -99,3 +99,6 @@ grader that is a bare name, `raised: none` below `very high`, more than two roun
 Record each merged PR's level. Monthly (see `retro`), compare levels against reverts and post-merge
 defects. If `very high` cards get reverted, the scale is lying; tighten it before anyone trusts it for
 unattended merges.
+
+`<plugin>` is this plugin's own folder: two levels up from this skill's base directory
+(`skills/<name>/`), the path Claude Code shows when it loads the skill.

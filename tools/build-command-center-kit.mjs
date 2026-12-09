@@ -267,11 +267,17 @@ function writeFile(abs, body) {
 }
 
 /** Write the plugin for `kit` into `out` (replaced whole). */
+/**
+ * Source paths that never ship. evals/scratch holds the from-scratch proof's hidden acceptance test:
+ * published, any later run with the plugin installed could read the answer key.
+ */
+export const UNPUBLISHED = [/^evals\/scratch\//];
+
 export function writeDist(kit, out = DIST) {
   fs.rmSync(out, { recursive: true, force: true });
   for (const abs of kit.files) {
-    const r = path.relative(SRC, abs);
-    if (r === 'README.md') continue;
+    const r = path.relative(SRC, abs).split(path.sep).join('/');
+    if (r === 'README.md' || UNPUBLISHED.some((re) => re.test(r))) continue;
     writeFile(path.join(out, r), fs.readFileSync(abs));
   }
   writeFile(path.join(out, 'README.md'), readme(kit));

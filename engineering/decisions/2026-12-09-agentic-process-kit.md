@@ -198,6 +198,19 @@ one PR per line of work, one commit per item), not as five PRs.
      then the change): 6/6 outcomes, 2/2 kit. One gap: both branches edited the README, the merge
      conflicted, and the PR named the merge order but not the overlap; bootstrap now says to run the
      conflict check against the open setup branch and name any overlap.
+   - *Card checker, 2026-12-09 (MEDIUM), raised:* every model reply and scorer output is now in
+     [`evals/`](2026-12-09-agentic-process-kit/evals/) and re-scores by code (`scores.txt` in each
+     folder; the first, unshuffled routing run is not kept: its ids no longer map). The plugin
+     install is verified, not assumed: `claude plugin validate`, marketplace add, install and a live
+     Haiku session that loaded the handoff skill and ran its script through `<plugin>`
+     ([`evals/install.txt`](2026-12-09-agentic-process-kit/evals/install.txt)). `<plugin>` is now
+     defined in each skill that uses it. `evals/scratch/` (the answer key) no longer ships in the
+     plugin; both proof runs had `evals/` removed from their copy of the kit, so neither could read
+     it. The "nothing unverified" loophole in the PR check is closed. Corrected: the run without the
+     kit changed 13 files (+174), about the size of the fixed kit's 13 (+244); the first kit run's 34
+     files (+1,049) was the outlier. Declined: a `version` in `plugin.json`, which the validator
+     suggests: a pinned version freezes installed copies (`kit-repos.test.js` keeps it out for every
+     plugin).
 
 Later and separate: Lattice adopts the kit for itself, with its own rules as the Lattice adapter, which
 would cut its own process prose by most of the 113k tokens.

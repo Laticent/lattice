@@ -52,3 +52,6 @@ word is a function in the script, with golden tests: a fixed snapshot in, the ex
 | `board` | Every session, loudest first, with the action each needs |
 | `confidence` | One row per PR: card level, what limits it, whether the card is on the current head |
 | `usage` | Spend so far, burn rate, projected at reset |
+
+`<plugin>` is this plugin's own folder: two levels up from this skill's base directory
+(`skills/<name>/`), the path Claude Code shows when it loads the skill.

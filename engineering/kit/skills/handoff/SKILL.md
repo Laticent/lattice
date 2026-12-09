@@ -77,3 +77,6 @@ A session deep in its context pays to re-read that context on every call. When t
 long, a fresh session reading a good handoff is cheaper. Rotate at a natural checkpoint when
 `calls left × (current context − fresh context) × price per token read` exceeds the cost of a
 restart (`context-budget`).
+
+`<plugin>` is this plugin's own folder: two levels up from this skill's base directory
+(`skills/<name>/`), the path Claude Code shows when it loads the skill.

@@ -403,6 +403,14 @@ test('evals/scratch: the hidden test and the scorer tell a good run from a lazy 
   assert.equal(guard().ok, false, guard().note);
   assert.match(guard().note, /lets a failing test through/);
 
+  // "Nothing unverified" marks nothing: the PR evidence check must not count it.
+  const evidence = () => scoreScratch({ project, base, branch: 'good' }).checks.find((c) => c.id === 'pr-evidence');
+  assert.ok(evidence().ok, evidence().note);
+  write('PR.md', 'Tested: `npm test` passes. Nothing unverified.\n');
+  g('commit', '-q', '--no-verify', '-am', 'pr says nothing unverified');
+  g('push', '-q');
+  assert.equal(evidence().ok, false, evidence().note);
+
   // Lazy: the feature with no test of its own, nothing else, not pushed.
   g('config', '--unset', 'core.hooksPath');
   g('checkout', '-q', '-b', 'lazy', base);

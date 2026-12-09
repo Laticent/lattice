@@ -82,8 +82,8 @@ When you write a project skill, measure it the way this plugin's skills are meas
   and pick none for unrelated work?
 - **Replay**: take a real past incident as a task; does a model with the skill avoid it where a model
   without it does not? Do not hand it the options: a written-out right answer is picked with or
-  without the skill. Give the open task and score the outcome in code (this plugin's
-  `evals/scratch/` is a worked example).
+  without the skill. Give the open task and score the outcome in code: a seed project, a
+  feature spec, an acceptance test the model never sees, and a scorer that runs the result.
 
 Run both on a small and a large model. A skill that does not change behavior is context spent for
 nothing.
