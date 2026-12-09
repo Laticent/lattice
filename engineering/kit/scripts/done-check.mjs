@@ -38,11 +38,8 @@ export function leftovers(root) {
     const n = git(['rev-list', '--count', 'HEAD', '--not', '--branches', '--remotes', '--tags'], root);
     if (n !== '0') out.push(`detached HEAD has ${n} commit(s) on no branch or remote: make a branch and push it`);
   }
-  const reflog = (git(['log', '-g', '--format=%H', '-n', '200', 'HEAD'], root, { allowFail: true }) || '').split('\n').filter(Boolean);
-  if (reflog.length) {
-    const orphaned = git(['rev-list', '--count', ...new Set(reflog), '--not', '--branches', '--remotes', '--tags', 'HEAD'], root);
-    if (orphaned !== '0') out.push(`${orphaned} recent commit(s) are only in the reflog (left on a detached HEAD or reset away): recover them or confirm they are unwanted`);
-  }
+  // Not the reflog: squash merges and amends leave every replaced commit there, so a reflog scan
+  // would report "not clean" after the normal workflow and teach everyone to ignore this check.
   const worktrees = git(['worktree', 'list', '--porcelain'], root).split('\n').filter((l) => l.startsWith('worktree ')).length;
   if (worktrees > 1) out.push(`${worktrees - 1} extra worktree(s): finish or remove them`);
   return out;

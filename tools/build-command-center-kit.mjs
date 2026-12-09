@@ -63,7 +63,8 @@ export const LEAKS = [
   [/\b(lib|tools|themes|followups\.d)\/[\w.-]/, 'points at a path in this repository'],
   [/npm run (card|evidence|baton|queue:precheck|done-check|build:check|lint:deck)/, 'calls a script only this repository has'],
   [/LATTICE_|OPEN_ROUTER/, 'names an environment variable of this repository'],
-  [/\b(design|examples|exemplars|\.claude)\/[\w.-]/, 'points at a path in this repository'],
+  // Not `.claude/`: it is Claude Code's own folder for agents and skills, so a generic skill may name it.
+  [/\b(design|examples|exemplars)\/[\w.-]/, 'points at a path in this repository'],
   [/Claude-Session|Relay-Actor|npm run relay/, 'names this repository\'s commit trailers or scripts'],
   [/\bboardroom\b|\b(slides?|decks?|palettes?|galler(y|ies))\b|\bstudio\b/i, 'uses this repository\'s product vocabulary as if it were general'],
 ];

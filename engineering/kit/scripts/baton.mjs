@@ -2,7 +2,7 @@
 // baton: who may push this branch? One holder; taking it is an empty commit pushed without force.
 //
 //   node baton.mjs status  [--branch <name>] [--base origin/main]
-//   node baton.mjs take    --session <id>          (or AGENTIC_SESSION)
+//   node baton.mjs take    --session <id> [--human "<words + link>"]   (or AGENTIC_SESSION)
 //   node baton.mjs release --session <id> --reason "paused | at gate | handed over"
 //   node baton.mjs rescue  --session <id>          (after a rejected push: save your commits)
 //
@@ -86,17 +86,22 @@ function main() {
       console.log(`you already hold ${branch}`);
       return;
     }
-    if (s.state === 'RELEASED' && /^at gate\b/i.test(s.reason || '')) {
-      console.error(`${branch} is parked at the merge gate: a push would void the card under review. Ask the human.`);
+    // Parked at the merge gate: a push would void the card under review. The session that parked it
+    // may take it back (the human answered "hold, fix X"); anyone else needs the human's word, quoted.
+    const human = typeof args.human === 'string' ? args.human.trim() : '';
+    if (s.state === 'RELEASED' && /^at gate\b/i.test(s.reason || '') && s.holder !== session && !human) {
+      console.error(`${branch} is parked at the merge gate by ${s.holder}: a push would void the card under review. Ask the human, then pass --human "<their words + link>".`);
       process.exit(1);
     }
-    if (!remoteTip) throw new Error(`${remote} does not exist: push the branch first`);
-    const c = claim(root, branch, remoteTip, ['-m', 'relay: take', ...trailer]);
+    const message = ['-m', 'relay: take', ...trailer, ...(human ? ['-m', `Human-Word: ${human}`] : [])];
+    // A branch with no remote yet: the first push is the take, built on the local HEAD.
+    const c = claim(root, branch, remoteTip || 'HEAD', message);
     if (!c.ok) {
       console.error('push rejected: the branch moved since you fetched (another session took it, or pushed). Nothing of yours was lost; fetch and read the baton again.');
       process.exit(1);
     }
-    console.log(`took ${branch} ${follow(root, branch, c.sha)}`.trim());
+    const note = follow(root, branch, c.sha);
+    console.log(`took ${branch}${note ? ` ${note}` : ''}`);
     return;
   }
   if (verb === 'release') {
@@ -107,7 +112,8 @@ function main() {
     }
     const c = claim(root, branch, remoteTip, ['-m', `relay: release ${args.reason || ''}`.trim(), ...trailer]);
     if (!c.ok) throw new Error(`release rejected: the branch moved since you fetched (${c.stderr.trim()})`);
-    console.log(`released ${branch} ${follow(root, branch, c.sha)}. Note it in the PR's handoff comment too.`.replace('  ', ' '));
+    const note = follow(root, branch, c.sha);
+    console.log(`released ${branch}${note ? ` ${note}` : ''}. Note it in the PR's handoff comment too.`);
     return;
   }
   if (verb === 'rescue') {

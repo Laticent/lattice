@@ -127,10 +127,22 @@ test('done-check: clean is clean; each leftover is named', async (t) => {
   r = script(fresh, 'done-check', '--no-fetch');
   assert.equal(r.status, 1, r.stdout);
   assert.match(r.stdout, /detached HEAD has 1 commit/);
-  fresh.git('checkout', '-q', 'main');
-  r = script(fresh, 'done-check', '--no-fetch');
-  assert.equal(r.status, 1, r.stdout);
-  assert.match(r.stdout, /only in the reflog/);
+  // The normal workflow leaves replaced commits in the reflog (amend, squash merge): still clean.
+  const flow = project(t);
+  write(flow, 'f.txt', 'one\n');
+  commit(flow, 'feat: f');
+  flow.git('commit', '-q', '--amend', '-m', 'feat: f, amended');
+  flow.git('push', '-q');
+  flow.git('checkout', '-q', '-b', 'topic');
+  write(flow, 'g.txt', 'two\n');
+  commit(flow, 'feat: g');
+  flow.git('checkout', '-q', 'main');
+  flow.git('merge', '-q', '--squash', 'topic');
+  commit(flow, 'feat: g (squashed)');
+  flow.git('push', '-q');
+  flow.git('branch', '-q', '-D', 'topic');
+  r = script(flow, 'done-check', '--no-fetch');
+  assert.equal(r.status, 0, r.stdout);
 });
 
 test('card: a well-formed card passes; each shortcut through it is refused', async () => {
@@ -199,6 +211,22 @@ test('baton: state from first-parent commits; one taker wins; release frees it',
   r = script(a, 'baton', 'take', '--session', 'A');
   assert.equal(r.status, 1);
   assert.match(r.stderr, /parked at the merge gate/);
+  // The session that parked it takes it back; anyone else may with the human's quoted word.
+  r = script(b, 'baton', 'take', '--session', 'B');
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /^took feature$/m);
+  r = script(b, 'baton', 'release', '--session', 'B', '--reason', 'at gate');
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.doesNotMatch(r.stdout, / \./);
+  a.git('pull', '-q');
+  r = script(a, 'baton', 'take', '--session', 'A', '--human', 'hold, A finishes it (PR comment link)');
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(a.git('log', '-1', '--format=%B', 'origin/feature'), /Human-Word: hold, A finishes it/);
+  // A new branch with no remote: the first push is the take.
+  a.git('checkout', '-q', '-b', 'fresh');
+  r = script(a, 'baton', 'take', '--session', 'A');
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(script(a, 'baton', 'status').stdout, /HELD \(holder: A\)/);
 });
 
 test('shortcut: the same snapshot prints the same answer; missing facts say "not read"', async () => {

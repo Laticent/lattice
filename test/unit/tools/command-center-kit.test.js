@@ -83,6 +83,8 @@ test('the plugin install coordinates are not leaks, but other mentions of the ow
   const { findLeaks } = await load();
   assert.deepEqual(findLeaks('/plugin marketplace add Laticent/skills\n/plugin install command-center@laticent\n'), []);
   assert.equal(findLeaks('Built at Laticent.').length, 1);
+  // Claude Code's own folder is fair game in a generic skill.
+  assert.deepEqual(findLeaks('Put agents in `.claude/agents/` and skills in (.claude/skills).'), []);
 });
 
 test('the kit is a build step, so build:check validates it (wiring)', () => {
