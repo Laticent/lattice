@@ -3,125 +3,198 @@ size: 4k
 theme: indaco
 profile: teaching
 pagination: true
-header: "Getting started"
+header: "Getting started · Lattice Studio"
 ---
 
 <!-- @meta{title, class=silent} -->
 
-# Your first deck, tonight.
+# Your first deck, in the Studio.
 
-`Getting started · Lattice`
+`Getting started · Lattice Studio`
 
-You have something to say and a room to say it to. This is the whole path, from a blank page to a shared deck.
+A walk through the Studio, from the first open to a shared deck, then the keys that make it quick.
 
 ---
 
-<!-- @meta{split-panel} -->
+<!-- @meta{columns, class=ratio-35-65 no-spine} -->
 
 `Step 1 · Open`
 
-## You need a browser, and nothing else.
+## A deck is waiting the moment you open the Studio.
 
-Open the Studio at lattice.style/studio.
+<!-- @meta{pane=content} -->
 
-- No account
-  - Nothing to sign up for before your first slide.
-- No install
-  - It runs in any browser from 2023 or later.
-- Three sample decks
-  - Finished decks wait on first open, to read or take apart.
+Go to lattice.style/studio: no account, nothing to install. A sample deck opens with the editor on the left and the live slide on the right.
+
+<!-- @meta{pane=content} -->
+
+![The Studio on first open: the editor beside the live preview of the Welcome deck](media/getting-started/write.jpg)
 
 ---
 
-<!-- @meta{columns} -->
+<!-- @meta{columns, class=ratio-35-65 no-spine} -->
 
 `Step 2 · Write`
 
-## You write the slide the way you write a memo.
+## Each slide's layout is one click away.
 
-### What you type
+<!-- @meta{pane=content} -->
 
-```markdown
-<!-- @meta{big-number} -->
+Click the layout name above a slide. Its looks and the layouts that fit the same words open in place, and your text stays put.
 
-`Q3 · Churn`
+<!-- @meta{pane=content} -->
 
-- 4.1%
-  - of customers left, down from 6.3%.
-```
-
-<!-- @meta{pane=big-number} -->
-
-### What the room sees
-
-`Q3 · Churn`
-
-- 4.1%
-  - of customers left, down from 6.3%.
+![The layout menu open on a list-steps slide, with its looks and alternative layouts](media/getting-started/layout.jpg)
 
 ---
 
-<!-- @meta{cards-grid} -->
+<!-- @meta{columns, class=ratio-35-65 no-spine} -->
 
-`Step 3 · Choose`
+`Step 3 · Add`
 
-## You pick the slide's job, and the layout follows.
+## New slide opens every layout, grouped by its job.
 
-- One claim `{big-number}`
-  - A single number or line the room must remember.
-- A set `{cards-grid}`
-  - Three or four parallel points, read at a glance.
-- A comparison `{decision}`
-  - Two options weighed, then the decision.
-- The evidence `{bar}`
-  - A chart drawn from the numbers you type.
+<!-- @meta{pane=content} -->
 
-> Eighty layouts, each named for the job it does.
+Pick a slide, or search by name or by what you want to say. It lands after the slide you are on.
+
+<!-- @meta{pane=content} -->
+
+![The New slide gallery: a search field, the seven jobs, and a picture of each layout](media/getting-started/newslide.jpg)
 
 ---
 
-<!-- @meta{cards-stack} -->
+<!-- @meta{columns, class=ratio-35-65 no-spine} -->
 
-`Step 4 · Check`
+`Step 4 · Style`
 
-## You see a too-full slide before the room does.
+## The palette button restyles every slide at once.
 
-- A red ring
-  - A slide that runs over gets a red ring and an Overflows flag.
-- A wavy underline
-  - Marked as you type; hover it for the fix, often one click.
-- The Coach
-  - One panel checks the whole deck and lists every finding with its fix.
+<!-- @meta{pane=content} -->
 
----
+Fourteen palettes, four more tuned for color-blind viewers, and the moon beside it for dark mode.
 
-<!-- @meta{big-number} -->
+<!-- @meta{pane=content} -->
 
-`Step 5 · Style`
-
-- 28
-  - looks from one deck: 14 palettes, each in light and dark.
+![The palette menu open over the deck, listing the curated, accessible and other palettes](media/getting-started/theme.jpg)
 
 ---
 
-<!-- @meta{list-tabular} -->
+<!-- @meta{columns, class=ratio-35-65 no-spine} -->
 
-`Step 6 · Share`
+`Step 5 · Check`
 
-## You hand off the deck in the format they open.
+## The Coach grades the deck and lists every fix.
 
-1. Present link
-   - A live link that opens your deck, ready to present.
-2. PDF
-   - One slide per page, to email or print.
-3. PowerPoint
-   - As pictures, or as text they can edit.
-4. Webpage
-   - One file that opens in any browser, offline.
-5. Images
-   - One picture per slide, for a chat or a document.
+<!-- @meta{pane=content} -->
 
-— On your own machine, the command line renders the same deck: `lattice deck.md deck.pdf`.
+Switch to Craft and open the Coach. A slide that runs over also gets a red ring in the preview.
+
+<!-- @meta{pane=content} -->
+
+![The Coach panel in the Craft view, with the deck's craft and style grades](media/getting-started/coach.jpg)
+
+---
+
+<!-- @meta{columns, class=ratio-35-65 no-spine} -->
+
+`Step 6 · Present`
+
+## Present plays the deck from the same tab.
+
+<!-- @meta{pane=content} -->
+
+The arrows move. F fills the screen, and S opens the Stage, the window the room watches.
+
+<!-- @meta{pane=content} -->
+
+![Present mode showing the Welcome deck's cover, with its controls along the bottom](media/getting-started/present.jpg)
+
+---
+
+<!-- @meta{columns, class=ratio-35-65 no-spine} -->
+
+`Step 7 · Share`
+
+## Share hands the deck off in the format they open.
+
+<!-- @meta{pane=content} -->
+
+A present link, PDF, PowerPoint, a webpage or images. Or a live link, to edit it together.
+
+<!-- @meta{pane=content} -->
+
+![The Share sheet: collaborate live, then present link, PDF, PowerPoint and more](media/getting-started/share.jpg)
+
+---
+
+<!-- @meta{columns, class=ratio-35-65 no-spine} -->
+
+`Keyboard shortcuts`
+
+## Press ? anywhere for the full list of keys.
+
+<!-- @meta{pane=content} -->
+
+Outside a text field, the question mark opens it. The next three slides carry the same list.
+
+<!-- @meta{pane=content} -->
+
+![The Keyboard shortcuts dialog over the Studio](media/getting-started/keys.jpg)
+
+---
+
+<!-- @meta{table} -->
+
+`Keyboard shortcuts · Everywhere`
+
+## Six keys work anywhere in the Studio.
+
+| Does | Mac | Windows and Linux |
+| --- | --- | --- |
+| Search and run a command | Cmd+K | Ctrl+K |
+| Undo, from anywhere | Cmd+Z | Ctrl+Z |
+| Redo | Shift+Cmd+Z | Ctrl+Shift+Z |
+| Quiet the screen to Write | Cmd+. | Ctrl+. |
+| Show suggestions in the editor | Option+Esc | Ctrl+Space |
+| The shortcuts list | ? | ? |
+
+---
+
+<!-- @meta{table} -->
+
+`Keyboard shortcuts · Present`
+
+## Present runs on seven keys.
+
+| Does | Keys |
+| --- | --- |
+| Next slide | Right, Space, Page Down |
+| Previous slide | Left, Page Up |
+| First or last slide | Home, End |
+| Full screen | F |
+| Slide overview | G |
+| Open the Stage for the room | S |
+| Leave Present | Esc |
+
+---
+
+<!-- @meta{table} -->
+
+`Keyboard shortcuts · Slide strip`
+
+## The slide strip has its own keys for order.
+
+| Does | Mac | Windows and Linux |
+| --- | --- | --- |
+| New slide after | Cmd+Return | Ctrl+Enter |
+| New slide before | Shift+Cmd+Return | Ctrl+Shift+Enter |
+| Duplicate | Cmd+D | Ctrl+D |
+| Move left or right | Shift+Cmd+Left, Right | Ctrl+Shift+Left, Right |
+| Delete | Delete | Delete |
+| Open the slide menu | Shift+F10 | Shift+F10 |
+
+— Tab to a slide in the strip first; the arrows then move between slides.
 
 ---
 
