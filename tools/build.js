@@ -278,6 +278,8 @@ const STEPS = [
   { label: 'Fuoco library dist (ESM + .d.ts)', script: 'build-fuoco-lib.js', uncommitted: true },
   { label: 'Veduta library dist (ESM + .d.ts)', script: 'build-veduta-lib.js', uncommitted: true },
   // Cenno is a browser library (popovers; the player's chart detail cards); it publishes ./dist like its siblings.
+  // Cartiglio places callouts on pictures (engineering/decisions/2026-12-09-image-callouts.md §9).
+  { label: 'Cartiglio library dist (ESM + .d.ts)', script: 'build-cartiglio-lib.js', uncommitted: true },
   { label: 'Cenno library dist (ESM + .d.ts)', script: 'build-cenno-lib.js', uncommitted: true },
   // Cenno has no byte budget; its README carries a per-module size table instead, kept current here.
   { label: 'Cenno size table (README)', script: 'build-cenno-sizes.js' },

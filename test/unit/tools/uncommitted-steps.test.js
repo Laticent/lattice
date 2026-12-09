@@ -95,6 +95,9 @@ const EXPECTED_UNCOMMITTED = new Set([
   'build-veduta-lib.js',
   // Its whole write set is docs/src/lib/cenno/dist/, covered by docs/.gitignore's `dist/`.
   'build-cenno-lib.js',
+  // Measured 2026-12-09 against a timestamped tree: its whole write set is docs/src/lib/cartiglio/dist/,
+  // covered by docs/.gitignore's `dist/`.
+  'build-cartiglio-lib.js',
   // Its whole write set is docs/src/lib/filo/dist/, covered by docs/.gitignore's `dist/`.
   'build-filo-lib.js',
   // Its whole write set is docs/src/lib/mosaico/dist/, covered by docs/.gitignore's `dist/`.

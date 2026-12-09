@@ -19,6 +19,7 @@
     "csp": "node scripts/csp.mjs --check",
     "md-twins": "node scripts/md-twins.mjs --check",
     "check:vetrina": "tsc -p tsconfig.vetrina.json",
+    "check:cartiglio": "tsc -p tsconfig.cartiglio.json",
     "check:cenno": "tsc -p tsconfig.cenno.json",
     "check:fuoco": "tsc -p tsconfig.fuoco.json",
     "check:filo": "tsc -p tsconfig.filo.json",

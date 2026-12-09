@@ -11858,6 +11858,23 @@ function checkCennoBoundary(errors, dir = CENNO_DIR) {
   }
 }
 
+// ── Cartiglio (docs/src/lib/cartiglio) — callouts on pictures ───────────────
+// Cartiglio reads callout addresses, maps them through a crop, picks ink and lays labels out, and
+// knows nothing about Lattice: the engine's glue (lifting the callout paragraph, decoding pixels,
+// the page's draw pass) lives OUTSIDE the folder (engineering/decisions/2026-12-09-image-callouts.md
+// §9). So the core imports nothing outside it, not even `node:`.
+const CARTIGLIO_DIR = path.join(ROOT, 'docs', 'src', 'lib', 'cartiglio');
+function checkCartiglioBoundary(errors, dir = CARTIGLIO_DIR) {
+  checkStrictPackageImports(errors, dir, {
+    allowNode: false,
+    allowBare: new Set(),
+    describe: (rel, spec) =>
+      `${rel} imports '${spec}', which escapes the Cartiglio folder. Cartiglio has no dependencies and knows ` +
+      `nothing about Lattice, so every import must resolve inside docs/src/lib/cartiglio/; the engine's glue ` +
+      `lives outside it (engineering/decisions/2026-12-09-image-callouts.md §9).`,
+  });
+}
+
 // ── Filo (docs/src/lib/filo) — one undo history per document ────────────────
 // Filo records every change to a document as an invertible patch and knows nothing about what
 // the document is or which views edit it: the Studio's glue (the commit path, the root keymap,
@@ -16900,6 +16917,7 @@ function run() {
   checkTavolaBoundary(errors);
   checkFuocoBoundary(errors);
   checkVedutaBoundary(errors);
+  checkCartiglioBoundary(errors);
   checkCennoBoundary(errors);
   checkFiloBoundary(errors);
   checkOrditoBoundary(errors);
@@ -16990,6 +17008,7 @@ module.exports = {
   checkTavolaBoundary,
   checkFuocoBoundary,
   checkVedutaBoundary,
+  checkCartiglioBoundary,
   checkCennoBoundary,
   checkFiloBoundary,
   checkOrditoBoundary,
