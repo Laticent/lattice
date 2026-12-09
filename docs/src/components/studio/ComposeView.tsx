@@ -2915,9 +2915,27 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		},
 		caretColumn() {
 			const v = viewRef.current;
-			const sel = v?.state.selection;
-			if (!v || !(sel instanceof TextSelection) || !sel.$head.parent.isTextblock) return null;
-			const $h = sel.$head;
+			if (!v || v.isDestroyed) return null;
+			const sel = v.state.selection;
+			if (!(sel instanceof TextSelection)) return null;
+			let $h: ResolvedPos = sel.$head;
+			// The page's own caret, when it is a move ProseMirror has not read yet (as `selectedText` does): ProseMirror reads
+			// a caret the browser moved (an arrow key) into its state on a short delay, and a reload in that gap saved the
+			// column from before the move (studio-pane-sync:148, under load). Only while Compose HAS FOCUS: unfocused,
+			// ProseMirror does not write its selection to the page, so the page's caret can be stale (a phone: Preview, Next
+			// slide, Compose left it in the slide before; the checker on #4008). And only on the SAME line as ProseMirror's
+			// head: the caller saves the line from the focus hub, which follows ProseMirror, so a column from another line
+			// would pair with the wrong text.
+			const dom = typeof window === 'undefined' ? null : window.getSelection();
+			if (v.hasFocus() && dom?.isCollapsed && dom.focusNode && v.dom.contains(dom.focusNode)) {
+				try {
+					const $dom = v.state.doc.resolve(v.posAtDOM(dom.focusNode, dom.focusOffset));
+					if ($dom.parent === $h.parent && $dom.start() === $h.start()) $h = $dom;
+				} catch {
+					/* a node ProseMirror does not map (a widget): keep its own state */
+				}
+			}
+			if (!$h.parent.isTextblock) return null;
 			// Measured as `textContent` measures (each leaf's own `leafText`: inline math is its `$tex$`, a hard break is
 			// nothing), so the count lines up with `plainColumnOf`; a ' ' per leaf put a caret after math inside the formula.
 			return { col: plainColumnOf($h.parent.textContent, $h.parent.textBetween(0, $h.parentOffset).length) };
