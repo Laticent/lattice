@@ -9,6 +9,7 @@
   "updateInternalDependencies": "patch",
   "privatePackages": { "version": true, "tag": false },
   "ignore": [
+    "@laticent/cartiglio",
     "@laticent/filo",
     "@laticent/fuoco",
     "@laticent/suono",

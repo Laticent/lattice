@@ -50,6 +50,7 @@ const PUBLISH_SET = Object.freeze([
 
 /** Public libraries that wait for a later weekly release. Must equal `.changeset/config.json` `ignore`. */
 const IGNORED = Object.freeze([
+  '@laticent/cartiglio',
   '@laticent/filo',
   '@laticent/fuoco',
   '@laticent/suono',
