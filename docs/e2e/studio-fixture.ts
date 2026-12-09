@@ -660,8 +660,9 @@ export async function gotoStudio(page: Page, { query = '' }: { query?: string } 
 				// - `domText`: the characters CodeMirror has drawn, which is only the lines in view, never the whole document.
 				//   Read it against the "before" snapshot: it holds the typed text when CodeMirror never read the mutation
 				//   (`observing` false, or a selection in a widget, whose mutations `readMutation` skips), and it is back to
-				//   the old lines when CodeMirror read the change and redrew it away. The f09d4d4 shape on main (12-08,
-				//   chat-tool-args-validated:76): observer on, nothing queued, no gate set, the same view, and the old lines.
+				//   the old lines when a redraw erased it. The f09d4d4 red was that: observer on, no gate set, the same view, the
+				//   old lines. Its cause was a hover's layout read measuring without a flush over a typed paragraph whose read
+				//   iOS had deferred a frame, fixed in docs/patches (`latticeDOMWaiting`).
 				// - `observing`, `queued`, `flushPending`: its MutationObserver connected, records waiting, a read deferred
 				//   to the next frame (`flushSoon`, which iOS uses for an inserted block).
 				// - `iosKey`, `composing`, `readOnly`, `editable`: the other gates that hold or discard a DOM change.
@@ -1253,38 +1254,6 @@ export async function setCodeEditorContent(page: Page, label: string, text: stri
 			requestAnimationFrame(() => inputs.push(`${at} ${kind} lenAfter=${view ? view.state.doc.length : host instanceof HTMLTextAreaElement ? host.value.length : '-'}`));
 		};
 		host?.addEventListener('input', onInput, true);
-		// Every view update and measure from here on, and whether DOM mutations were still undelivered when it ran. An update
-		// that finds mutations waiting and no deferred read (`observer.clear()` in `EditorView.update`) throws them away and
-		// redraws, which is one way typed text that reached the DOM never reaches the state. `pendingRecords()` only moves the
-		// observer's records into CodeMirror's own queue, which the call it precedes then reads exactly as it would have.
-		// biome-ignore lint/suspicious/noExplicitAny: wrapping CodeMirror's update and measure on this one view, for the report only.
-		const cm = (host as any)?.cmTile?.root?.view ?? (host as any)?.cmView?.rootView?.view ?? null;
-		const updates: string[] = [];
-		(w as unknown as { __latticeEditorUpdates?: string[] }).__latticeEditorUpdates = updates;
-		if (cm) {
-			const pending = () => {
-				try {
-					return `${cm.observer.pendingRecords().length}${cm.observer.delayedFlush >= 0 ? '+deferred' : ''}`;
-				} catch {
-					return '?';
-				}
-			};
-			const update = cm.update;
-			const measure = cm.measure;
-			cm.update = (...args: [{ docChanged: boolean; selection?: unknown; effects: readonly unknown[] }[]]) => {
-				const trs = args[0];
-				if (updates.length < 30) updates.push(`${Math.round(performance.now())} update trs=${trs.length} doc=${trs.some((t) => t.docChanged)} sel=${trs.some((t) => t.selection)} effects=${trs.reduce((n, t) => n + t.effects.length, 0)} pending=${pending()}`);
-				return update.apply(cm, args);
-			};
-			cm.measure = (...args: unknown[]) => {
-				if (updates.length < 30) updates.push(`${Math.round(performance.now())} measure pending=${pending()}`);
-				return measure.apply(cm, args);
-			};
-			setTimeout(() => {
-				delete cm.update;
-				delete cm.measure;
-			}, 60_000); // flaky-ok: restores the wrapped methods; nothing waits on it
-		}
 		setTimeout(() => host?.removeEventListener('input', onInput, true), 60_000); // flaky-ok: detaches the diagnostic listener; nothing waits on it
 		return /iP(?:hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 2);
 	}, label);
@@ -1323,12 +1292,13 @@ export async function setCodeEditorContent(page: Page, label: string, text: stri
  *
  * `compose-image.spec.ts:171` failed once on webkit-phone at 6 workers here: the editor held 1665 characters, EXACTLY the
  * welcome deck, after an 88-character deck was typed over it. So the typing either never landed or something put the old
- * deck back. 60 runs under load did not repeat it, and probes ruled out focus leaving the editor and CodeMirror's iOS
- * deferred read. A mismatch now reports the editor before the typing (snapshotted in the page call the helper already
+ * deck back. 60 runs under load did not repeat it, and probes ruled out focus leaving the editor. A mismatch now reports the editor before the typing (snapshotted in the page call the helper already
  * makes) and after: where focus is, CodeMirror's length and selection, whether it has focus, and, for the deck editor
  * only, the shell's own source length (`__latticeFiloProbe`). That names which of the two happened. Every editor this
  * helper fills gets the same report; another editor's leaves out the deck shell's fields, which do not describe it.
- * Passing runs pay nothing extra. The test stays open under HARD RULE #33 until a report names the cause.
+ * Passing runs pay nothing extra. A report with CodeMirror's own state (the `cm` fields) named that cause of the
+ * welcome-deck red: CodeMirror's hover ran a layout read that measured without reading a typed paragraph iOS had
+ * deferred, and the measure's redraw erased it. The fix is in docs/patches (`latticeDOMWaiting`), not here.
  */
 async function expectEditorIs(page: Page, label: string, text: string): Promise<void> {
 	try {
@@ -1338,8 +1308,8 @@ async function expectEditorIs(page: Page, label: string, text: string): Promise<
 	} catch (e) {
 		const report = await page
 			.evaluate((label) => {
-				const w = window as unknown as { __latticeSetContentBefore?: unknown; __latticeEditorSnap?: (label: string) => unknown; __latticeEditorInputs?: string[]; __latticeEditorUpdates?: string[] };
-				return JSON.stringify({ before: w.__latticeSetContentBefore ?? null, inputs: w.__latticeEditorInputs ?? null, updates: w.__latticeEditorUpdates ?? null, after: w.__latticeEditorSnap?.(label) ?? null });
+				const w = window as unknown as { __latticeSetContentBefore?: unknown; __latticeEditorSnap?: (label: string) => unknown; __latticeEditorInputs?: string[] };
+				return JSON.stringify({ before: w.__latticeSetContentBefore ?? null, inputs: w.__latticeEditorInputs ?? null, after: w.__latticeEditorSnap?.(label) ?? null });
 			}, label)
 			.catch((err: unknown) => `(the report could not be read: ${String(err)})`);
 		if (e instanceof Error) e.message += `\n\nsetCodeEditorContent (${label}) report (wanted length ${fingerprint(text).length}): ${report}`;
