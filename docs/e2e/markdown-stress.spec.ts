@@ -540,22 +540,8 @@ async function railClick(page: Page, index: number): Promise<void> {
 async function revealEditor(page: Page): Promise<void> {
 	const editor = page.locator(EDITOR).first();
 	if (await editor.isVisible().catch(() => false)) return;
-	// NOT-YET-LOADED IS NOT HIDDEN. After a reload the Source editor is a lazy chunk (`StudioShell` `React.lazy`), and
-	// under four workers it took longer than the 5 s this helper used to give it, which read exactly like a narrow
-	// layout keeping it behind its toggle (Flake Desk, 2026-12-09: "the deck source is not on screen at 1440px").
-	// Measured: an Editor chunk held 7 s reproduces that message every time. So the decision waits for the PANE, not
-	// for its contents: `#studio-pane-editor` mounts with the island and shows a skeleton while the chunk loads. A
-	// visible pane means this layout shows the source here, and the only question left is when it arrives.
-	const pane = page.locator('#studio-pane-editor');
-	await pane.waitFor({ state: 'attached', timeout: FIRST_PAINT_TIMEOUT });
-	if (await pane.isVisible()) {
-		await expect(editor, 'the editor pane is on screen, but the deck source never loaded into it').toBeVisible({ timeout: FIRST_PAINT_TIMEOUT });
-		return;
-	}
-	// A HIDDEN PANE IS ONLY EXPECTED WHERE THE STUDIO ACTUALLY HIDES ONE. Anywhere else,
-	// reaching this line means something hid the editor — and quietly clicking it back would
-	// REPAIR a regression and let every oracle in this file pass over the top. That is the
-	// hazard this whole helper introduces, so it fails loudly instead.
+	// WHERE DOES THIS LAYOUT PUT THE SOURCE? Decided first, from the same triad `use-breakpoint.ts` uses, because the two
+	// answers need different waits.
 	//
 	// THE THRESHOLD IS 700, NOT 1100, and getting that wrong is how this guard shipped inert
 	// across its most important width. `use-breakpoint.ts` puts the single swappable pane at
@@ -565,16 +551,36 @@ async function revealEditor(page: Page): Promise<void> {
 	// repaired it — 820 being exactly the width this file now claims 10/10 for.
 	//
 	// A LANDSCAPE PHONE is the other legitimate case, and it is not width-based: wide (667–932)
-	// but short, where the Studio locks to a full-bleed preview with no editor at all so the
-	// software keyboard has nowhere to bury the caret. Same triad `use-breakpoint.ts` uses.
+	// but short, where the Studio locks to a full-bleed preview with no editor at all (the editor
+	// pane UNMOUNTS), so the software keyboard has nowhere to bury the caret.
 	const width = page.viewportSize()?.width ?? 0;
 	const landscapePhone = await page.evaluate(() =>
 		window.matchMedia('(orientation: landscape) and (max-height: 500px) and (pointer: coarse)').matches,
 	);
-	expect(
-		width < 700 || landscapePhone,
-		`the deck source is not on screen at ${width}px, a width where the Studio shows it`,
-	).toBe(true);
+	if (width >= 700 && !landscapePhone) {
+		// THE STUDIO SHOWS THE SOURCE HERE, so the only question is when it arrives. After a reload the Source editor is
+		// a lazy chunk (`StudioShell` `React.lazy`), and under four workers it took longer than the 5 s this helper used to
+		// give it, which read exactly like a hidden pane (Flake Desk, 2026-12-09: "the deck source is not on screen at
+		// 1440px"). Measured: an Editor chunk held 7 s reproduces that message every time. So the wait is on the PANE:
+		// `#studio-pane-editor` mounts with the island and shows a skeleton while the chunk loads.
+		//
+		// A HIDDEN PANE HERE IS A REGRESSION. Quietly clicking it back would REPAIR it and let every oracle in this file
+		// pass over the top, so it fails loudly instead.
+		const pane = page.locator('#studio-pane-editor');
+		await pane.waitFor({ state: 'attached', timeout: FIRST_PAINT_TIMEOUT });
+		expect(await pane.isVisible(), `the deck source is not on screen at ${width}px, a width where the Studio shows it`).toBe(true);
+		await expect(editor, 'the editor pane is on screen, but the deck source never loaded into it').toBeVisible({ timeout: FIRST_PAINT_TIMEOUT });
+		return;
+	}
+	// A NARROW LAYOUT may keep the source behind its toggle, but not-yet-painted is still not hidden: wait a beat for a
+	// pane that is already the one shown before reaching for the toggle. (Unchanged from before the desktop fix above.)
+	if (
+		await editor
+			.waitFor({ state: 'visible', timeout: 5_000 })
+			.then(() => true)
+			.catch(() => false)
+	)
+		return;
 	const toggle = page.getByRole('button', { name: 'Markdown source', exact: true }).first();
 	if (!(await toggle.count())) return;
 	await toggle.click();
