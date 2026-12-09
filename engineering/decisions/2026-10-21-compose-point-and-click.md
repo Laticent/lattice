@@ -333,6 +333,47 @@ are all readable on the dark canvas.
 
 **Not verified.** An AI apply with a live model: the mocked one exercises every step after the reply, and HARD RULE #24 keeps our key out of per-PR tests.
 
+## 8e. Video: a panel drawn from the record's slot (2026-12-09)
+
+A `@video{…}` record (or its sigil spelling `>{…}`) was plain code in Compose: no kind owned it, because the generic
+`pluginKind` reads only zip plugins installed in the browser, and the built-in video plugin is not one of them.
+
+- **The kernel.** `lib/authoring/inline-editors.js` exports `video`, the record's `read`, `edit` and `SPEC`. The spec is the
+  plugin's own `specFor(media)` over the shared media words (`lib/core/media-display.js`), so the Studio runs no drawing code.
+  The writer is `editRecord`, as for a check, and a write keeps the author's spelling (`@video{` or `>{`).
+- **The kind.** `videoKind` (`docs/src/lib/compose/inline-objects.ts`) is asked first in `kindOf`, because a video has a
+  name and a sigil.
+- **Drawn as the slide draws it** (the owner, 2026-12-09: "we preview images why not videos"). The kernel hands over the
+  plugin's own `figureHtml`; Compose runs it through `sanitizeSlideHtml` (HARD RULE #22) into a detached template and takes
+  the poster link's `href` off, so a tap opens the panel. The poster shows when it is a picture this page holds (a Library
+  photo, a sample, a data URL; `pictureUrlNow` in `image-node-view.ts`); a web poster draws the stand-in, because Compose
+  fetches nothing. The media and `video-` rules join the copied pill sheet. A figure's widths are a share of the slide and its
+  badge and caption are in `rem`, so drawn at the page's size they came out far larger than on the slide: it is drawn on a
+  1280px stage scaled to the column (`mediaStage`, `fitStage`), so every part keeps the slide's proportions. The scale is a
+  `transform`, not `zoom`: in WebKit, `zoom` on a `container-type` stage compounded on the `cqi` widths, so the poster drew
+  at a sixth of its size with the provider label across the play badge (the card grader, in Playwright WebKit). A transform
+  does not move layout, so the box takes its width from the column and its height from the stage's layout height
+  (`offsetHeight`), which every engine reports unscaled. The panel pins the same drawing above its fields, scaled to fill
+  the panel's width under a 150px cap, so every pick shows there too. The e2e checks the drawn geometry on WebKit and Gecko:
+  the figure a share of its column and the label below the badge (the old `zoom` fails it on both WebKit projects).
+- **The panel.** The generic `PluginKindPanel`, drawn from the spec. One rule was added, read from the spec alone: a `oneOf`
+  parameter named after a word of another vocabulary qualifies that word (`nimbus=40` is the nimbus finish's strength). Its
+  row shows only while that word is picked, right under it, and choosing a different word removes the old qualifier in the
+  same write. Without the rule the panel listed five strength rows on every video.
+- **A strength alone picks its finish.** `nimbus=60` with no bare `nimbus` is the nimbus finish at 60 (`readRecordDisplay`;
+  the shipped demo writes it). The panel shows that finish picked and its strength, and a new pick drops every strength of
+  that vocabulary. The rule is the video's alone (`qualified` on its fields): an installed plugin whose field shares a word
+  with another vocabulary keeps both rows.
+- **The kernel refuses a write whose display words disagree.** The slot checks each word alone; the media layer also checks
+  they agree (one finish, one tone). `video.edit` returns null when its result disagrees and the old record did not. A new
+  address is written even when no provider owns it, and the panel names why the slide will not draw it, so the author fixes
+  it there. A strength's Default on a record whose finish only that strength named writes the bare finish word, so the
+  finish stays.
+- **One writer behavior shows.** `editRecord` quotes a new text value only when it must, so retyping a quoted title writes it
+  bare (`title=The launch film`). It reads back the same.
+- **Pinned by** `inline-objects.test.ts` (both spellings, a byte-for-byte deck), `PluginKindPanel.test.tsx` (the fields, the
+  strength rule, the dropped qualifier) and `e2e/compose-video-panel.spec.ts` on Chromium at three widths, WebKit and Gecko.
+
 ## 9. Decisions put to the owner
 
 Taken on a reversible default, because the owner was away; each is one commit to undo.

@@ -174,6 +174,46 @@ describe('the inline object node', () => {
 		expect(view.state.doc.textContent).toContain('{SHIPPED, c2}');
 	});
 
+	it('a video record, in either spelling, is one object the video panel edits in the author\'s spelling', () => {
+		const full = '@video{"https://youtu.be/aqz-KE-bpKQ", title="Tour", mat}';
+		expect(kindOf(full, kernels)?.kind.id).toBe('video');
+		expect(kindOf('>{https://vimeo.com/123456}', kernels)?.kind.id).toBe('video');
+		const owner = kindOf(full, kernels);
+		expect((owner?.fields as { written: Record<string, unknown> }).written).toEqual({ url: 'https://youtu.be/aqz-KE-bpKQ', title: 'Tour', frame: 'mat' });
+		expect(owner?.kind.edit(full, { frame: 'keyline' }, kernels)).toBe('@video{"https://youtu.be/aqz-KE-bpKQ", title="Tour", keyline}');
+		expect(kindOf('>{https://vimeo.com/123456}', kernels)?.kind.edit('>{https://vimeo.com/123456}', { size: 'lg' }, kernels)).toBe('>{https://vimeo.com/123456, lg}');
+		// A word outside the vocabulary is refused, not guessed.
+		expect(owner?.kind.edit(full, { frame: 'polaroid' }, kernels)).toBeNull();
+	});
+
+	it('a video draws the slide\'s own figure, with its link disarmed and the author\'s words as text', () => {
+		const src = '@video{"https://youtu.be/aqz-KE-bpKQ", title="<img src=x onerror=alert(1)>", mat, nimbus=40}';
+		const fig = kindOf(src, kernels)?.kind.draw(document, src, kernels) as HTMLElement;
+		expect(fig.matches('figure.video-embed.lat-media')).toBe(true);
+		expect(fig.getAttribute('data-frame')).toBe('mat');
+		expect(fig.getAttribute('data-finish')).toBe('nimbus');
+		expect(fig.querySelector('.video-play')).toBeTruthy();
+		expect(fig.querySelector('.video-provider')?.textContent).toBe('Watch on YouTube');
+		const a = fig.querySelector('a') as HTMLAnchorElement;
+		expect(a.hasAttribute('href')).toBe(false);
+		expect(a.hasAttribute('target')).toBe(false);
+		expect(fig.querySelector('img')).toBeNull();
+		expect(fig.querySelector('.lat-media-title')?.textContent).toBe('<img src=x onerror=alert(1)>');
+		// An address the slide cannot draw draws nothing here either: the span shows its source.
+		expect(kindOf('>{https://example.com/clip}', kernels)?.kind.draw(document, '>{https://example.com/clip}', kernels)).toBeNull();
+	});
+
+	it('a video record in a deck becomes an object and the deck writes back byte for byte', () => {
+		const deck = '## Watch\n\n`@video{"https://youtu.be/aqz-KE-bpKQ", title="Tour"}`\n\nAnd `>{https://vimeo.com/123456}` here.';
+		const view = mount(deck);
+		const srcs: string[] = [];
+		view.state.doc.descendants((n) => {
+			if (n.type.name === 'inline_object') srcs.push(n.attrs.src as string);
+		});
+		expect(srcs).toEqual(['@video{"https://youtu.be/aqz-KE-bpKQ", title="Tour"}', '>{https://vimeo.com/123456}']);
+		expect(docToDeck(view.state.doc)).toBe(deck);
+	});
+
 	it('the document and the slide both ask the kernel, never a second parser', () => {
 		expect(kindOf('{SHIPPED, c2}', kernels)?.kind.id).toBe('pill');
 		expect(kindOf('{x}', kernels)).toBeNull();
