@@ -5,7 +5,7 @@ recorded: 2026-12-09
 area: docs
 severity: low
 swimlane: engineering/house-style.md §Notation
-deferred: small — a prose sweep, off the image-callouts path
+deferred: off-path — a prose sweep across docs image callouts never touch
 source: https://github.com/Laticent/lattice/pull/4011
 ---
 

@@ -2,10 +2,10 @@
 origin: 4011
 priority: P4
 recorded: 2026-12-09
-area: authoring
+area: docs
 severity: low
 swimlane: engineering/house-style.md §Notation
-deferred: small — off the image-callouts path; a register spelling is the owner's call
+deferred: off-path — a register spelling is outside image callouts, and the owner rules on it
 source: https://github.com/Laticent/lattice/pull/4011
 ---
 
