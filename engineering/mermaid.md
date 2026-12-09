@@ -855,7 +855,10 @@ Four changes, all measured on the 25-type audit deck at 1280 px:
 - **Journey, kanban and architecture boxes in slide units** (2026-12-09). Their boxes are fixed in Mermaid units
   (journey tasks 150 x 50, kanban columns 200, architecture icons 80), so at `venue: hall` (30.6 px labels) a journey task
   cut "Export PDF" to "Export", a kanban card cut "Audit Mermaid" and an architecture label broke "Database"
-  mid-word (the last two on main too). They take `unit()`, like gantt and packet; a 1280 deck is unchanged.
+  mid-word (the last two on main too). The boxes that hold text take `unit()` (journey width, height and
+  `maxLabelWidth`, kanban `sectionWidth`, architecture `iconSize`); margins and gaps stay at Mermaid's, so a hall deck
+  keeps part of its lift (journey 21.2 px, architecture 19.8, kanban 33.4 at hall, scaled to 1280; growing the margins
+  too gave 18.8 / 16.9 / 33.4; owner, 2026-12-09). A 1280 deck is unchanged.
 - **Class cardinality labels** (`#id .edgeTerminals { font-size: 11px }`) take 0.75 em and overflow their 11 px boxes,
   so a portrait class diagram drawn 1:1 no longer prints them at 11 px under its 13.5 px floor.
 - **The read article's floor** is 12 px a label (`--mmd-labels-w × 12`), not 12/14 of the viewBox, so a slide-wide
