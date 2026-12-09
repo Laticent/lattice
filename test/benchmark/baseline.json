@@ -404,7 +404,7 @@
       "p95": 0.18
     },
     "filo · AI apply (two distant slides)": {
-      "storedChars": 213482,
+      "storedChars": 213420,
       "ms": 0.03,
       "p95": 0.07
     },
@@ -415,7 +415,7 @@
     },
     "filo · snapshot (100 steps)": {
       "steps": 90,
-      "bytes": 2209676,
+      "bytes": 2209050,
       "ms": 0.25,
       "p95": 0.31
     },
@@ -435,22 +435,22 @@
       "p95": 31.09
     },
     "filo · narrow broad steps (worker)": {
-      "bytes": 2209676,
-      "narrowedBytes": 282938,
+      "bytes": 2209050,
+      "narrowedBytes": 282870,
       "ms": 31.51,
       "p95": 103.86
     },
     "filo · compose undo + redo (an early slide)": {
       "slidesReplaced": 2,
       "scannedChars": 3743,
-      "deckChars": 136081,
+      "deckChars": 136047,
       "ms": 3.85,
       "p95": 4.37
     },
     "filo · compose undo + redo (the middle slide)": {
       "slidesReplaced": 2,
       "scannedChars": 4453,
-      "deckChars": 136081,
+      "deckChars": 136047,
       "ms": 2.82,
       "p95": 3.98
     },
@@ -465,7 +465,7 @@
       "p95": 0.12
     },
     "filo · studio commit: whole-deck replace": {
-      "storedChars": 136106,
+      "storedChars": 136072,
       "ms": 0,
       "p95": 0
     }
@@ -528,12 +528,12 @@
   },
   "cssCheckDatasets": {
     "css · gateCss · chart-family": {
-      "findings": 410,
+      "findings": 435,
       "ms": 35.58,
       "p95": 47.84
     },
     "css · untrusted · chart-family": {
-      "findings": 387,
+      "findings": 396,
       "ms": 32.67,
       "p95": 45.77
     },
@@ -547,15 +547,15 @@
       "ms": 3.73,
       "p95": 6.68
     },
-    "css · untrusted · 168 sheets": {
-      "findings": 120,
-      "ms": 515.39,
-      "p95": 593.45
+    "css · untrusted · 169 sheets": {
+      "findings": 121,
+      "ms": 393.16,
+      "p95": 442.85
     },
-    "css · trusted · 168 sheets": {
+    "css · trusted · 169 sheets": {
       "findings": 0,
-      "ms": 149.17,
-      "p95": 162.73
+      "ms": 120.6,
+      "p95": 147.28
     },
     "css · untrusted · :is( x 20,000": {
       "findings": 2,
