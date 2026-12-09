@@ -170,6 +170,13 @@ one PR per line of work, one commit per item), not as five PRs.
      three, the same miss everywhere: a plain bug fix routed to no skill (or `branch-and-pr`), not
      `operating-mode`. A description defect, not a model one; the description now names ordinary
      coding tasks. Rerun: 50/50 on all three.
+   - *Replay eval, 2026-12-09:* 8 incidents as four-way choices (right option never the longest),
+     without and with the skills, on all three models. Without: 8/8 on all three. With: Sonnet and
+     Opus 8/8; Haiku 7/8, choosing a "lazy import" option that my rewrite had left legitimate (a case
+     defect, fixed: the option now plainly dodges the gate); rerun 8/8. **Finding: the format is
+     saturated.** Spelled-out options let any capable model pick the right move, so it cannot show
+     what a skill adds; it stays as a guard against a skill that makes a model worse. The value test
+     is the from-scratch proof, where no one hands the model the options.
 
 Later and separate: Lattice adopts the kit for itself, with its own rules as the Lattice adapter, which
 would cut its own process prose by most of the 113k tokens.

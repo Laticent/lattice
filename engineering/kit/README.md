@@ -69,8 +69,13 @@ specifics, goes over its token budget, links to a missing file, or is missing fr
 skills are measured on three model tiers. One test checks that a model picks the right skill for a
 task: `node scripts/eval-route.mjs prompt` prints the prompt (cases in `evals/route.json`, shown in a
 seeded order under neutral ids), and `node scripts/eval-route.mjs score answers.json` scores the
-reply in code. Run it on each model your team uses after you change a description. The other replays real past incidents and checks whether a model with the skill avoids one that
-a model without it walks into.
+reply in code. Run it on each model your team uses after you change a description.
+
+The other, `scripts/eval-replay.mjs` with `evals/replay.json`, replays past incidents as choices,
+once without the skills and once with them. It guards against a skill that makes a model worse. It
+does not show what a skill adds: when the right move is written out as an option, capable models pick
+it without help. What a skill adds shows up when nobody hands the model the options, so the kit is
+also proved end to end, by bootstrapping an empty project and shipping a change through it.
 
 ## License
 

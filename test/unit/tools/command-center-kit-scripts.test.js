@@ -7,6 +7,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { scratchRepo } = require('../../helpers/scratch-git.js');
@@ -293,4 +294,35 @@ test('eval-route: the prompt never shows case ids, order is seeded, and code sco
   assert.deepEqual(gone.stale, ['retro-1', 'retro-2']);
   assert.equal(gone.pass, false);
   assert.deepEqual(parseAnswers('```json\n{"q1": "none"}\n```'), { q1: 'none' });
+});
+
+test('eval-replay: every case is answerable, ids are blind, and a skill that makes a model worse fails', async (t) => {
+  const { readReplay, buildReplayPrompt, scoreReplay, verdict } = await load('eval-replay');
+  const { shuffled, blindId } = await load('eval-route');
+  const data = readReplay();
+  const without = buildReplayPrompt(data.cases, { withSkills: false });
+  const withSkills = buildReplayPrompt(data.cases, { withSkills: true });
+  assert.doesNotMatch(without, /=== SKILL:/);
+  for (const c of data.cases) {
+    assert.ok(!without.includes(c.id) && !withSkills.includes(c.id), `${c.id} leaks into a prompt`);
+    assert.match(withSkills, new RegExp(`=== SKILL: ${c.skill} ===`));
+    // Length must not give the answer away.
+    const lengths = Object.values(c.options).map((o) => o.length);
+    assert.ok(c.options[c.answer].length < Math.max(...lengths), `${c.id}: the right option is the longest`);
+  }
+  const right = Object.fromEntries(shuffled(data.cases).map((c, i) => [blindId(i), c.answer]));
+  assert.equal(scoreReplay(data.cases, right).accuracy, 1);
+  assert.ok(verdict(data, right, right).pass);
+  // One wrong answer with the skills, none without: the skills made it worse, so it fails.
+  const worse = { ...right, q1: right.q1 === 'a' ? 'b' : 'a' };
+  // A low floor, so only the gain rule can fail it.
+  const v = verdict({ ...data, threshold: { with: 0.5, gain: 0 } }, right, worse);
+  assert.ok(v.gain < 0);
+  assert.equal(v.pass, false);
+  // A case whose answer is not one of its options is refused at load.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'replay-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const bad = { ...data, cases: [{ ...data.cases[0], answer: 'z' }] };
+  fs.writeFileSync(path.join(dir, 'r.json'), JSON.stringify(bad));
+  assert.throws(() => readReplay(path.join(dir, 'r.json')), /not one of its options/);
 });
