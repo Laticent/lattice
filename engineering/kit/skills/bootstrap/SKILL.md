@@ -59,6 +59,11 @@ Ship one small, real change through the whole L0 loop: a spec line, a branch, th
 failing-arm test, verified surfaces, a checker-graded card on the PR, and the human's merge. The PR is
 the evidence the process works here. Fix whatever got in the way before adding more.
 
+If the setup PR is still open when you start the change, cut the change from the main branch (never
+stack it on the setup branch), run the conflict check (`scripts/precheck.mjs`) against the setup
+branch, and name any overlap in the PR with the merge order. Measured: setup and change both edited
+the README, and only the human found out, at merge.
+
 ## 4. Add L1 or L2 only when needed
 
 L1 when you run a second session in parallel: `relay`, `command-center`, `shortcuts`. L2 when

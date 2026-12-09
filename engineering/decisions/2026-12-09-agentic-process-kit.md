@@ -192,6 +192,12 @@ one PR per line of work, one commit per item), not as five PRs.
      (handoffs, relay, verification honesty under pressure); a one-shot small task cannot measure
      that. UNVERIFIED: the skills loaded through Claude Code's plugin loader (the run read them by
      path).
+   - *Rerun with the fixed kit, 2026-12-09 (owner's word: "Rerun, then publish"):* setup on its own
+     branch (13 files, +244 lines, against 34 and +1,049), the change cut from `main`, `main`
+     untouched; 90k tokens and 72 seconds. Scored on the end state the human gets (setup merged,
+     then the change): 6/6 outcomes, 2/2 kit. One gap: both branches edited the README, the merge
+     conflicted, and the PR named the merge order but not the overlap; bootstrap now says to run the
+     conflict check against the open setup branch and name any overlap.
 
 Later and separate: Lattice adopts the kit for itself, with its own rules as the Lattice adapter, which
 would cut its own process prose by most of the 113k tokens.
