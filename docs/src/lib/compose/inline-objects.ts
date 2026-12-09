@@ -23,6 +23,7 @@ import { Mark, type Node as PMNode, type ResolvedPos } from 'prosemirror-model';
 import { type Command, type EditorState, NodeSelection, Plugin, PluginKey, TextSelection, type Transaction } from 'prosemirror-state';
 import type { EditorView, NodeView } from 'prosemirror-view';
 import { namedCall } from '../../../../lib/core/named-span.mjs';
+import { sanitizeSlideHtml } from '../sanitize-slide-html.js';
 import { deckSchema } from './deck-doc';
 import { closeFiloGroup, isFiloHistory } from './filo-history';
 import { isObjectSource } from './inline-object';
@@ -165,6 +166,8 @@ export interface InlineKernels {
 		edit(text: string, changes: PluginKindEdit): string | null;
 		/** Why the slide will not draw this record, in the plugin's words, or null when it draws. */
 		problem(text: string): string | null;
+		/** The figure the slide draws, as the plugin's own markup, or null. `resolve` turns `poster=` into a URL this page can show. */
+		figureHtml(text: string, resolve?: (poster: string) => string | null): string | null;
 		readonly SPEC: SlotSpec;
 	};
 	pill: {
@@ -355,10 +358,17 @@ export const checkKind: ObjectKind<PluginKindFields, PluginKindEdit> = {
 	name: (f) => `Edit check ${String(f.written.answer ?? '')}${f.written.label ? `, ${String(f.written.label)}` : ''}`,
 };
 
+let posterResolver: (poster: string) => string | null = () => null;
+
+/** The Studio hands Compose how to show a `poster=` (a Library photo, a sample, a data URL). Compose fetches nothing from the web. */
+export function setPosterResolver(fn: (poster: string) => string | null): void {
+	posterResolver = fn;
+}
+
 /**
- * The video plugin's record, `@video{…}` or its sigil `>{…}`. The host does not draw the poster in the editor (the plugin
- * fetches it, and Compose fetches nothing), so the span shows its source, one tappable object. The panel is the generic one,
- * drawn from the record's slot: the address, title, description and poster as text, the shared media words as chips.
+ * The video plugin's record, `@video{…}` or its sigil `>{…}`. It is drawn as the slide draws it: the plugin's own figure, with
+ * its frame, finish, tone, play badge and provider label, and the poster when it is a picture this page holds (a Library photo,
+ * a sample); otherwise the stand-in a slide draws. The panel is the generic one, drawn from the record's slot.
  */
 export const videoKind: ObjectKind<PluginKindFields, PluginKindEdit> = {
 	id: 'video',
@@ -368,7 +378,21 @@ export const videoKind: ObjectKind<PluginKindFields, PluginKindEdit> = {
 		const problem = k.video.problem(src);
 		return { entry: { plugin: 'video', name: 'video', title: 'video', slot: k.video.SPEC }, written: v.written, qualified: true, ...(problem ? { problem } : {}) };
 	},
-	draw: () => null,
+	draw: (doc, src, k) => {
+		const html = k.video?.figureHtml(src, (poster) => posterResolver(poster));
+		if (!html) return null;
+		// The plugin's own figure, through the slide sanitizer before it is parsed (HARD RULE #22), into a detached template.
+		const tpl = doc.createElement('template');
+		tpl.innerHTML = sanitizeSlideHtml(html);
+		const fig = tpl.content.firstElementChild;
+		if (!(fig instanceof HTMLElement)) return null;
+		// In the editor a tap opens the panel: the poster's link goes nowhere and takes no focus.
+		for (const a of fig.querySelectorAll('a')) {
+			a.removeAttribute('href');
+			a.tabIndex = -1;
+		}
+		return fig;
+	},
 	edit: (src, edit, k) => k.video?.edit(src, edit) ?? null,
 	name: (f) => `Edit video${f.written.title ? `, ${String(f.written.title)}` : ''}`,
 };
@@ -994,6 +1018,30 @@ export function inSlideScope(drawn: HTMLElement): HTMLElement {
 	return article;
 }
 
+/** The width a slide is drawn at: a media figure's widths (`cqi`) and its badge and caption (`rem`) are sized against it. */
+const SLIDE_W = 1280;
+
+/**
+ * A media figure (a video) on a stage as wide as a slide, zoomed to `scale`. The figure's widths are a share of the slide
+ * and its badge and words are in `rem`, so drawn at the page's own size they came out far larger than the slide draws them
+ * (the owner's iPhone, 2026-12-09). On the stage every part keeps the slide's proportions.
+ */
+export function mediaStage(drawn: HTMLElement, scale: number): HTMLElement {
+	const stage = document.createElement('div');
+	stage.className = 'cs-media-stage';
+	stage.style.inlineSize = `${SLIDE_W}px`;
+	stage.style.containerType = 'inline-size';
+	stage.style.zoom = String(Math.max(0.05, scale));
+	stage.append(drawn);
+	return stage;
+}
+
+/** Is `el` a media figure, which is drawn on a stage (`mediaStage`)? */
+export const isMediaFigure = (el: Element): boolean => el.classList.contains('lat-media');
+
+/** The zoom that draws a slide as wide as `width`. */
+export const slideScale = (width: number): number => width / SLIDE_W;
+
 /**
  * The node view: the object drawn as the slide draws it, inside one button. A tap selects the node
  * and opens its editor. Until the pill sheet is ready the button shows the source text, so the
@@ -1029,6 +1077,21 @@ class ObjectView implements NodeView {
 		this.paint();
 	}
 
+	/** Keeps a media figure's stage as wide as the editor's text, as the window or the pane changes width. */
+	private resize: ResizeObserver | null = null;
+	private stage: HTMLElement | null = null;
+
+	/** The width text runs in: the block that holds the video (its paragraph), so a stage never pushes the column sideways. */
+	private columnWidth(): number {
+		const block = this.dom.parentElement;
+		const w = block?.clientWidth || this.view.dom.clientWidth;
+		return w > 0 ? w : SLIDE_W / 2;
+	}
+
+	private refit(): void {
+		if (this.stage) this.stage.style.zoom = String(slideScale(this.columnWidth()));
+	}
+
 	paint(): void {
 		const src = this.node.attrs.src as string;
 		const kernels = this.deps.getKernels();
@@ -1049,6 +1112,19 @@ class ObjectView implements NodeView {
 			return;
 		}
 		this.dom.classList.add(PILL_SCOPE);
+		if (isMediaFigure(real)) {
+			this.dom.classList.add('cs-npill-media');
+			this.stage = mediaStage(real, slideScale(this.columnWidth()));
+			this.btn.append(inSlideScope(this.stage));
+			// The first paint runs before the node is in its paragraph: fit again once it is, and on every width change.
+			requestAnimationFrame(() => this.refit());
+			if (!this.resize && typeof ResizeObserver !== 'undefined') {
+				this.resize = new ResizeObserver(() => this.refit());
+				this.resize.observe(this.view.dom);
+			}
+			return;
+		}
+		this.stage = null;
 		this.btn.append(inSlideScope(real));
 	}
 
@@ -1072,6 +1148,7 @@ class ObjectView implements NodeView {
 
 	destroy(): void {
 		liveViews.delete(this);
+		this.resize?.disconnect();
 	}
 }
 

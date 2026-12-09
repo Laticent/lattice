@@ -22,7 +22,7 @@
 import type { Node as PMNode } from 'prosemirror-model';
 import type { EditorView, NodeView } from 'prosemirror-view';
 import { assetNameOf, bgKeywords, imageSourceKind, placementAt, sampleNameOf } from '@/lib/compose/image-objects';
-import { openObjectEditor } from '@/lib/compose/inline-objects';
+import { openObjectEditor, repaintObjects } from '@/lib/compose/inline-objects';
 import { ensureAssetUrlsFor, hasAssetName, onAssetUrlsChanged, studioSamplesBase } from './media-urls';
 
 /** The Library's name → URL map, as of the last read. Empty until the first read finishes. */
@@ -45,6 +45,7 @@ function ensureMap(): void {
 			urls = m;
 			loaded = true;
 			for (const v of live) v.paint();
+			repaintObjects(); // a video's poster is a picture too
 		});
 	};
 	onAssetUrlsChanged(refresh);
@@ -69,8 +70,30 @@ function requestPhoto(key: string, fresh = false): void {
 			urls = m;
 			if (!m[key] && asked === generation) unread.add(key);
 			for (const v of live) v.paint();
+			repaintObjects();
 		})
 		.finally(() => requested.delete(key));
+}
+
+/**
+ * The URL this page shows for a picture reference, the way an image node shows it: a Library photo (read on first ask, and
+ * every object repaints when it lands), a sample, or a data URL. Null for a web address, which Compose never fetches, and for
+ * a photo still loading. A video's `poster=` is drawn through it, so the editor shows the poster the slide shows.
+ */
+export function pictureUrlNow(src: string): string | null {
+	ensureMap();
+	const kind = imageSourceKind(src);
+	const name = assetNameOf(src);
+	if (kind === 'asset' && name) {
+		const key = name.toLowerCase();
+		if (Object.hasOwn(urls, key)) return urls[key];
+		if (loaded && hasAssetName(key)) requestPhoto(key);
+		return null;
+	}
+	if (kind === 'data') return src;
+	const sample = kind === 'sample' ? sampleNameOf(src) : null;
+	const samples = sample ? studioSamplesBase() : null;
+	return sample && samples ? new URL(sample, samples).href : null;
 }
 
 /** What a stand-in says for an image the editor does not fetch. */

@@ -186,6 +186,23 @@ describe('the inline object node', () => {
 		expect(owner?.kind.edit(full, { frame: 'polaroid' }, kernels)).toBeNull();
 	});
 
+	it('a video draws the slide\'s own figure, with its link disarmed and the author\'s words as text', () => {
+		const src = '@video{"https://youtu.be/aqz-KE-bpKQ", title="<img src=x onerror=alert(1)>", mat, nimbus=40}';
+		const fig = kindOf(src, kernels)?.kind.draw(document, src, kernels) as HTMLElement;
+		expect(fig.matches('figure.video-embed.lat-media')).toBe(true);
+		expect(fig.getAttribute('data-frame')).toBe('mat');
+		expect(fig.getAttribute('data-finish')).toBe('nimbus');
+		expect(fig.querySelector('.video-play')).toBeTruthy();
+		expect(fig.querySelector('.video-provider')?.textContent).toBe('Watch on YouTube');
+		const a = fig.querySelector('a') as HTMLAnchorElement;
+		expect(a.hasAttribute('href')).toBe(false);
+		expect(a.hasAttribute('target')).toBe(false);
+		expect(fig.querySelector('img')).toBeNull();
+		expect(fig.querySelector('.lat-media-title')?.textContent).toBe('<img src=x onerror=alert(1)>');
+		// An address the slide cannot draw draws nothing here either: the span shows its source.
+		expect(kindOf('>{https://example.com/clip}', kernels)?.kind.draw(document, '>{https://example.com/clip}', kernels)).toBeNull();
+	});
+
 	it('a video record in a deck becomes an object and the deck writes back byte for byte', () => {
 		const deck = '## Watch\n\n`@video{"https://youtu.be/aqz-KE-bpKQ", title="Tour"}`\n\nAnd `>{https://vimeo.com/123456}` here.';
 		const view = mount(deck);

@@ -25,8 +25,12 @@ test.describe('a video record in Compose', () => {
 		// No finish yet, so no strength row.
 		await expect(panel(page).getByRole('radio', { name: /strength: / })).toHaveCount(0);
 
+		// Drawn as the slide draws it, in the text and pinned in the panel; a pick redraws both.
+		await expect(page.locator('.cs-host figure.video-embed')).toBeVisible();
 		await panel(page).getByRole('radio', { name: 'Frame: Mat' }).click();
 		await expect.poll(() => savedDeck(page)).toBe(DECK.replace(VIDEO, withWords('mat')));
+		await expect(page.locator('.cs-host .ProseMirror figure.video-embed')).toHaveAttribute('data-frame', 'mat');
+		await expect(panel(page).getByTestId('object-preview').locator('figure.video-embed')).toHaveAttribute('data-frame', 'mat');
 
 		await panel(page).getByRole('radio', { name: 'Finish: Nimbus' }).click();
 		await expect(panel(page).getByRole('radio', { name: 'Nimbus strength: 40' })).toBeVisible();

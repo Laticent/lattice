@@ -199,9 +199,30 @@ describe('PluginKindPanel — a video record, drawn from its slot', () => {
 		expect(kernels.video?.problem(out as string)).toBeNull();
 	});
 
+	it('Default strength on a strength-only record keeps its finish, at the default strength', async () => {
+		const { user, onEdit } = open(STRENGTH_ONLY);
+		await user.click(screen.getByRole('radio', { name: 'Nimbus strength: Default' }));
+		expect(onEdit).toHaveBeenLastCalledWith({ nimbus: null, finish: 'nimbus' });
+		expect(kernels.video?.edit(STRENGTH_ONLY, { nimbus: null, finish: 'nimbus' })).toBe('>{"https://youtu.be/dQw4w9WgXcQ", frame=device, sm, nimbus}');
+	});
+
+	it('a new address is written even when no provider owns it, and the panel then says why it will not draw', () => {
+		expect(kernels.video?.edit(STRENGTH_ONLY, { url: 'https://example.com/clip' })).toBe('>{https://example.com/clip, frame=device, nimbus=60, sm}');
+		expect(kernels.video?.problem('>{https://example.com/clip, frame=device, nimbus=60, sm}')).toMatch(/not an address/);
+	});
+
 	it('the kernel refuses a write that would stop a drawing video from drawing', () => {
 		expect(kernels.video?.problem(STRENGTH_ONLY)).toBeNull();
 		expect(kernels.video?.edit(STRENGTH_ONLY, { finish: 'halo' })).toBeNull();
+		// Also on a record whose address the slide cannot draw: the words must still agree.
+		expect(kernels.video?.edit('>{https://example.com/clip, halo}', { nimbus: '40' })).toBeNull();
+	});
+
+	it('pins the video, as the slide draws it, above the fields', () => {
+		open('@video{"https://youtu.be/aqz-KE-bpKQ", keyline}');
+		const preview = screen.getByTestId('object-preview');
+		expect(preview.querySelector('figure.video-embed[data-frame="keyline"]')).toBeTruthy();
+		expect(preview.parentElement?.hidden).toBe(false);
 	});
 
 	it('says when the slide will not draw the address', () => {
@@ -219,5 +240,7 @@ describe('PluginKindPanel — the strength rule is the video\'s alone', () => {
 		expect(screen.getByRole('radio', { name: 'Color: Red' }).getAttribute('aria-checked')).toBe('true');
 		expect(screen.getAllByRole('radio', { name: /^Mode: / }).length).toBeGreaterThan(1);
 		expect(screen.queryAllByRole('radio', { name: / strength: / })).toHaveLength(0);
+		// The host cannot draw an installed plugin's kind, so its panel has no preview.
+		expect(screen.getByTestId('object-preview').parentElement?.hidden).toBe(true);
 	});
 });

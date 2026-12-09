@@ -342,8 +342,15 @@ A `@video{…}` record (or its sigil spelling `>{…}`) was plain code in Compos
   plugin's own `specFor(media)` over the shared media words (`lib/core/media-display.js`), so the Studio runs no drawing code.
   The writer is `editRecord`, as for a check, and a write keeps the author's spelling (`@video{` or `>{`).
 - **The kind.** `videoKind` (`docs/src/lib/compose/inline-objects.ts`) is asked first in `kindOf`, because a video has a
-  name and a sigil. It does not draw the poster in the editor (the plugin fetches it, and Compose fetches nothing), so the span
-  shows its source as one tappable object.
+  name and a sigil.
+- **Drawn as the slide draws it** (the owner, 2026-12-09: "we preview images why not videos"). The kernel hands over the
+  plugin's own `figureHtml`; Compose runs it through `sanitizeSlideHtml` (HARD RULE #22) into a detached template and takes
+  the poster link's `href` off, so a tap opens the panel. The poster shows when it is a picture this page holds (a Library
+  photo, a sample, a data URL; `pictureUrlNow` in `image-node-view.ts`); a web poster draws the stand-in, because Compose
+  fetches nothing. The media and `video-` rules join the copied pill sheet. A figure's widths are a share of the slide and its
+  badge and caption are in `rem`, so drawn at the page's size they came out far larger than on the slide: it is drawn on a
+  1280px stage zoomed to the column (`mediaStage`), so every part keeps the slide's proportions. The panel pins the same
+  drawing above its fields, zoomed to fill the panel's width under a 150px cap, so every pick shows there too.
 - **The panel.** The generic `PluginKindPanel`, drawn from the spec. One rule was added, read from the spec alone: a `oneOf`
   parameter named after a word of another vocabulary qualifies that word (`nimbus=40` is the nimbus finish's strength). Its
   row shows only while that word is picked, right under it, and choosing a different word removes the old qualifier in the
@@ -352,9 +359,11 @@ A `@video{…}` record (or its sigil spelling `>{…}`) was plain code in Compos
   the shipped demo writes it). The panel shows that finish picked and its strength, and a new pick drops every strength of
   that vocabulary. The rule is the video's alone (`qualified` on its fields): an installed plugin whose field shares a word
   with another vocabulary keeps both rows.
-- **The kernel refuses a write that would stop a drawing video from drawing.** The slot checks each word alone; the plugin's
-  `diagnose` also checks they agree (one finish, one tone). `video.edit` returns null when its result diagnoses and the old
-  record did not, and the panel names a record the slide will not draw (an address no provider owns).
+- **The kernel refuses a write whose display words disagree.** The slot checks each word alone; the media layer also checks
+  they agree (one finish, one tone). `video.edit` returns null when its result disagrees and the old record did not. A new
+  address is written even when no provider owns it, and the panel names why the slide will not draw it, so the author fixes
+  it there. A strength's Default on a record whose finish only that strength named writes the bare finish word, so the
+  finish stays.
 - **One writer behavior shows.** `editRecord` quotes a new text value only when it must, so retyping a quoted title writes it
   bare (`title=The launch film`). It reads back the same.
 - **Pinned by** `inline-objects.test.ts` (both spellings, a byte-for-byte deck), `PluginKindPanel.test.tsx` (the fields, the

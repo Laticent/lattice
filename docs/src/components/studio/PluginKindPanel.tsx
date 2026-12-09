@@ -19,9 +19,10 @@
 
 import * as React from 'react';
 import { INLINE_OBJECT_MAX } from '@/lib/compose/inline-object';
-import { type PluginKindEdit, type PluginKindFields, RECORD_EDIT } from '@/lib/compose/inline-objects';
+import { inSlideScope, isMediaFigure, kindOf, mediaStage, onObjectsRepaint, type PluginKindEdit, type PluginKindFields, RECORD_EDIT, slideScale } from '@/lib/compose/inline-objects';
+import { PILL_SCOPE } from '@/lib/compose/pill-sheet';
 import type { ObjectPanelProps } from './InlineObjectEditor';
-import { ChoiceRow, Field, PanelFooter, TextRow } from './object-controls';
+import { ChoiceRow, Field, PanelFooter, STICKY_PREVIEW, TextRow } from './object-controls';
 
 type ParamType = { type: string; values?: readonly string[]; prefix?: string; max?: number };
 const typeOf = (p: unknown): ParamType => (typeof p === 'string' ? { type: p } : (p as ParamType));
@@ -60,7 +61,51 @@ export function qualifiersOf(controls: readonly { name: string; type: ParamType 
 	return out;
 }
 
-export function PluginKindPanel({ fields, onEdit, onEditAsText, onDone }: ObjectPanelProps & { fields: PluginKindFields }) {
+/**
+ * The object as the slide draws it, pinned above the fields, so every pick shows here (a video's frame, finish and poster).
+ * A kind the host cannot draw (an installed plugin's) has no preview: its span shows its source.
+ */
+/** The tallest a media preview draws, so the fields stay in view under it. */
+const PREVIEW_MAX_H = 150;
+
+function Preview({ src, kernels }: { src: string; kernels: ObjectPanelProps['kernels'] }) {
+	const ref = React.useRef<HTMLDivElement>(null);
+	const [drawn, setDrawn] = React.useState(true);
+	// Redraws on a new source, and when the sheet or a poster arrives (`repaintObjects`).
+	const [tick, setTick] = React.useState(0);
+	React.useEffect(() => onObjectsRepaint(() => setTick((n) => n + 1)), []);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: `tick` is the repaint signal; the effect reads no value from it.
+	React.useLayoutEffect(() => {
+		const host = ref.current;
+		if (!host) return;
+		host.replaceChildren();
+		const owner = kernels ? kindOf(src, kernels) : null;
+		const real = owner && kernels ? owner.kind.draw(document, src, kernels) : null;
+		if (real && isMediaFigure(real)) {
+			// A video: drawn on a slide-wide stage, then zoomed so the figure fills the preview, no taller than PREVIEW_MAX_H.
+			const stage = mediaStage(real, 1);
+			host.style.display = 'block'; // the stage is measured from the box's start, not centered by flex
+			host.append(inSlideScope(stage));
+			const room = host.clientWidth;
+			const box = real.getBoundingClientRect();
+			const zoom = box.width > 0 ? Math.min(room / box.width, PREVIEW_MAX_H / box.height) : slideScale(room);
+			stage.style.zoom = String(zoom);
+			// Centered: the figure sits at the stage's start, and a margin on a zoomed box is zoomed with it.
+			if (box.width > 0) stage.style.marginInlineStart = `${Math.max(0, (room - box.width * zoom) / 2 / zoom)}px`;
+		} else if (real) {
+			host.style.display = '';
+			host.append(inSlideScope(real));
+		}
+		setDrawn(Boolean(real));
+	}, [src, kernels, tick]);
+	return (
+		<div aria-hidden="true" className={STICKY_PREVIEW} hidden={!drawn}>
+			<div ref={ref} data-testid="object-preview" className={`${PILL_SCOPE} cs-object-preview flex items-center justify-center overflow-hidden`} />
+		</div>
+	);
+}
+
+export function PluginKindPanel({ fields, src, kernels, onEdit, onEditAsText, onDone }: ObjectPanelProps & { fields: PluginKindFields }) {
 	const [refused, setRefused] = React.useState<string | null>(null);
 	const labelId = React.useId();
 	const { entry, written } = fields;
@@ -121,10 +166,13 @@ export function PluginKindPanel({ fields, onEdit, onEditAsText, onDone }: Object
 		}
 		// A new word drops every strength written for another one (`nimbus=40` once the finish is halo), in the same write, so
 		// the record never holds two finishes.
+		// A strength's Default on a record whose finish only its strength named (`nimbus=60`) keeps that finish: it writes the
+		// bare word, so the author gets nimbus at its default strength, not no finish at all.
+		const keepImplied = (v: string | null) => (parent && v === null && written[parent] !== name ? { [parent]: name } : {});
 		const dropped = (v: string | null) => Object.fromEntries(qualifiersOfWord(name).filter((q) => q !== v && written[q] !== undefined).map((q) => [q, null]));
 		return (
 			<Field key={name} label={label} id={id}>
-				<ChoiceRow labeledBy={id} group={label} values={type.values ?? []} value={picked(name)} onPick={(v) => send({ [name]: v, ...dropped(v) }, nope)} />
+				<ChoiceRow labeledBy={id} group={label} values={type.values ?? []} value={picked(name)} onPick={(v) => send({ [name]: v, ...dropped(v), ...keepImplied(v) }, nope)} />
 			</Field>
 		);
 	});
@@ -132,8 +180,10 @@ export function PluginKindPanel({ fields, onEdit, onEditAsText, onDone }: Object
 	return (
 		<div className="flex min-h-0 flex-1 flex-col gap-3 text-[13px]">
 			<div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-0.5">
+				<Preview src={src} kernels={kernels} />
 				<p className="text-[12px] text-muted-foreground">
-					<span className="font-mono">@{entry.name}</span> comes from the {entry.plugin} plugin. The preview shows it as written; the slide draws it.
+					<span className="font-mono">@{entry.name}</span> comes from the {entry.plugin} plugin.
+					{kindOf(src, kernels)?.kind.id === 'plugin' ? ' The preview shows it as written; the slide draws it.' : null}
 				</p>
 				{fields.problem ? (
 					<p role="status" className="text-[12px] text-[var(--warn)]">

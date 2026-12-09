@@ -22,7 +22,7 @@ import { deckFenceTags, highlightLanguageFor, isEngineFence } from '@/lib/compos
 import { closeFiloGroup, closesFiloGroup, historyTransaction, isFiloHistory } from '@/lib/compose/filo-history';
 import { composeFindTarget } from '@/lib/compose/find-target';
 import { descriptionAsAlt, insertImage, insertImageBlocker } from '@/lib/compose/image-objects';
-import { type InlineKernels, inlineObjectsPlugin, isSilentPass, normalizeDeck, type ObjectsPluginOptions, type OpenObject, objectNodeView, type PluginKindEntry, repaintObjects, setPluginKindProvider } from '@/lib/compose/inline-objects';
+import { type InlineKernels, inlineObjectsPlugin, isSilentPass, normalizeDeck, type ObjectsPluginOptions, type OpenObject, objectNodeView, type PluginKindEntry, repaintObjects, setPluginKindProvider, setPosterResolver } from '@/lib/compose/inline-objects';
 import { insertLineBreak } from '@/lib/compose/line-break-command';
 import { linkAt, linkBlocker, selectedLink, startLink } from '@/lib/compose/link-commands';
 import { markdownClipboardPlugin } from '@/lib/compose/markdown-clipboard';
@@ -50,7 +50,7 @@ import { CodeControls, FencePicker } from './code-controls';
 import { registerValue } from './deck-preset';
 import { FormatMoreMenu } from './FormatMoreMenu';
 import { InsertControls } from './InsertControls';
-import { imageNodeView } from './image-node-view';
+import { imageNodeView, pictureUrlNow } from './image-node-view';
 import type { LinkEdit } from './LinkPanel';
 import { applyOnto } from './live/text-rebase';
 import { type MarkerEdit, MarkerPicker } from './MarkerPicker';
@@ -758,7 +758,6 @@ class SlideView {
 	// The six style buttons, built once per activation and only toggled after (`syncChips`), and the More menu's slot.
 	private chips: HTMLElement | null = null;
 	readonly moreSlot: HTMLElement;
-	private pill: HTMLElement;
 	private dangerGroup: HTMLElement;
 	private deleteBtn: HTMLButtonElement;
 	private confirmTimer = 0;
@@ -848,7 +847,6 @@ class SlideView {
 		// context-sensitive Format group, a divider (grouping), then insert · settings. Rounded-rect
 		// shape marks it as the content register; the active slide's pill blooms a soft accent halo.
 		const pill = document.createElement('div');
-		this.pill = pill;
 		pill.className = 'cs-sb-pill';
 		pill.setAttribute('role', 'toolbar');
 		pill.setAttribute('aria-label', 'Slide formatting');
@@ -1366,7 +1364,7 @@ export type ChipAnchor = { getBoundingClientRect: () => DOMRect; contextElement?
 function liveChip(view: EditorView | null, pos: number | undefined): HTMLElement | null {
 	if (!view || typeof pos !== 'number') return null;
 	const node = view.state.doc.nodeAt(pos);
-	if (!node || node.type.name !== 'code_block') return null;
+	if (node?.type.name !== 'code_block') return null;
 	const dom = view.nodeDOM(pos) as HTMLElement | null;
 	return (dom?.querySelector?.('.cs-code-chip') as HTMLElement | null) ?? null;
 }
@@ -3355,6 +3353,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	const pluginKindsRef = React.useRef<readonly PluginKindEntry[]>([]);
 	pluginKindsRef.current = pluginKinds ?? [];
 	setPluginKindProvider(() => pluginKindsRef.current);
+	setPosterResolver(pictureUrlNow);
 	React.useEffect(() => {
 		const v = viewRef.current;
 		const k = kernelsRef.current;
@@ -4281,6 +4280,9 @@ function ComposeStyles() {
 			   (lib/compose/pill-sheet.ts). One atom: a tap selects it and opens its editor. Until the
 			   pill sheet is ready it shows its source in the code face, still one tappable thing. */
 			.cs-npill{display:inline-block;vertical-align:baseline;user-select:none;-webkit-user-select:none}
+			/* A video is a block on the slide: its figure sits on its own line, on a stage zoomed to the column (mediaStage). */
+			.cs-npill.cs-npill-media,.cs-npill-media .cs-npill-btn{display:block}
+			.cs-npill-media .cs-npill-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 			.cs-npill-btn{all:unset;display:inline-block;cursor:pointer;vertical-align:baseline;border-radius:6px;-webkit-tap-highlight-color:transparent}
 			.cs-npill-btn:focus-visible{outline:2px solid var(--accent,#1e5f96);outline-offset:2px}
 			.cs-npill-text code{padding:0 .3em;border:1px solid var(--border,#e4eaf2);border-radius:5px;background:var(--bg-alt,#f2f5fa);font-size:.9em}
