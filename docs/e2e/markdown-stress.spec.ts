@@ -1104,13 +1104,15 @@ test('a randomized walk over the markdown-pane ops holds the structural invarian
 					if (chunk === undefined) return 'ok'; // the deck moved under us; the next step re-checks
 					if (headingsIn(chunk) > 1) return 'ok'; // the chunk holds more than one engine slide — see above
 					const names = usedComponents(chunk);
-					// A PANE LAYOUT (`columns`, `rows`) names no component: its panes do, and the engine paints the
-					// slide as a pane host (deck-lint `componentOf`, lib/core/pane-spec.js `classLayout`). Since #3893
-					// the Welcome deck this walk starts from has one, and reading it as "no directive" expected `content`.
+					// A PANE LAYOUT (`columns`, `rows`) names no component: its panes do (deck-lint `componentOf`,
+					// lib/core/pane-spec.js `classLayout`). The engine paints it as a pane host when its panes form,
+					// and as the layout word itself (`columns ratio-40-60 content`) when an edit leaves none, as a
+					// dropped separator does. Either is the slide's own directive. Since #3893 the Welcome deck this
+					// walk starts from has one, and reading it as "no directive" expected `content`.
 					const layout = String(slideClassDirectives(chunk)[0]?.payload ?? '').trim().split(/\s+/)[0];
-					const paneHost = layout === 'columns' || layout === 'rows';
+					const paneLayout = layout === 'columns' || layout === 'rows';
 					// No honored directive → the engine's own default, which it spells `content`.
-					const allowed = names.length ? names : paneHost ? ['lat-pane-host'] : ['content'];
+					const allowed = names.length ? names : paneLayout ? ['lat-pane-host', layout] : ['content'];
 					const painted = await paintedClasses(page);
 					if (!painted.length) return 'ok'; // nothing painted yet
 					invariant2Ran++;
