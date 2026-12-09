@@ -1,0 +1,147 @@
+---
+status: proposed
+summary: Audit of Lattice's agentic engineering process (command center, ship pipeline, verification, knowledge) and the plan to publish its best parts as a project-agnostic Claude Code plugin in Laticent/skills, tiered solo to fleet and measured on real models.
+---
+
+# The agentic process kit: audit and plan
+
+**Status:** proposed (2026-12-09). The owner asked for Lattice's workflow (the command center, the
+ship flow, the verification process) as one comprehensive skill plugin that works on any project.
+The test the owner set: "if I were to start Lattice from scratch, would I have all the skills I need
+to ensure an excellent outcome?" This note is the audit that answers "what is genuinely good", and
+the plan that answers the owner's test.
+
+Evidence: four independent audits, one per area, in
+[`2026-12-09-agentic-process-kit/`](./2026-12-09-agentic-process-kit/). Each grades every practice
+GREAT / GOOD / MIXED / CRUFT with evidence (incidents, 910 real 🚦 cards, decision notes, measured
+token counts) and rates its portability. The clone was shallow, so churn evidence comes from the
+GitHub API and the decision notes, not `git log`.
+
+## The verdict in one paragraph
+
+The process's best ideas are small, generic and proven by incident: a verification claim names its
+surface and carries an artifact; the weakest axis sets a change's confidence; a checker grades and the
+maker never does; a test proves it can fail before it lands; a fast-forward push is a lock that needs
+no server; the record lives on the PR and messages are one-line pointers; code prints the answer the
+model pastes. Its main weakness is shape, not substance: about 113k tokens of prose (36k to ship one
+PR), rules restated in 4 to 6 places, a 17k-line gate file, 773 follow-ups, and rules that only
+grow. The strongest verification steps (#23, #34, `graded_by`) are self-attested. Everything assumes a
+fleet of 25 sessions; nothing says what one person with one session needs. The plugin keeps the ideas,
+drops the prose mass, gates what is now self-attested, and adds the missing layers.
+
+## What is GREAT (keep, generalize)
+
+| Area | Practice | Why it earns its cost |
+|---|---|---|
+| Verification | A claim names its surface and carries an artifact; UNVERIFIED and NOT TRACED are honest labels (#23) | The core of what the owner loves; fully generic |
+| Verification | Pre-merge card: five axes, the lowest sets the level, a checker grades, a raise loop of at most 2 rounds | 367 of 910 cards rose inside the loop |
+| Verification | Adversarial trio (red-team, inversion, checker), run on the winner only; refute-by-default checker | 211 decision notes record a real defect it caught |
+| Verification | `fact-checker`'s four classes, with `forward-proposal` so new ideas are not marked false | Novel; transferable verbatim |
+| Verification | A test proves it can fail: failing arm, repeat, under load, retries 0 (#34); flaky taxonomy F1 to F10; ratchet baselines that only shrink | Manual mutation testing at the point of authorship |
+| Verification | Gate hygiene: a gate has a failing-arm test, a wiring test and a null run; skip or cancel reads as fail | Buried in a 101 KB gotchas file today |
+| Verification | FENCE: an edit to an oracle, baseline, gate or allowlist needs the human's line | Cheap anti-goalpost-moving; fired on 96 of 910 cards |
+| Verification | Evidence plan from the diff: changed path → real surface → command | Removes "which surface" from the agent's memory |
+| Ship flow | Trigger table ("act without being asked") and the decision filter + SECOND FILTER | The biggest lever for autonomy; reach, not difficulty, decides who decides |
+| Ship flow | Rebase only on a real conflict, decided by a precheck (#16) | Needless rebases 50 → 3; about 857 → 78 CI minutes |
+| Ship flow | ❓ decision card with measured options, a recommendation and a default if silent | Work continues while the human stays in control |
+| Ship flow | One changelog file per PR; never commit an artifact generated from "everything" | Ended a conflict class that ejected 7 PRs in one evening |
+| Ship flow | The human is asked "merge or hold", never to check by hand; approval binds to the head SHA; a push disarms | Spends human attention only on judgment |
+| Coordination | One human-facing session (command center); workers send it only gate lines; the record lives on the PR | Built after a 400k-token command center posted one summary four times |
+| Coordination | Baton: the newest session trailer holds the branch; take = an empty fast-forward push; no clock frees it; rescue refs | Proven in two real races; removed 7 "take over?" asks a day |
+| Coordination | Living handoff comment, checkpoint before and after any wait on the human, read-back, `done-check` | A handoff written at the end fails exactly when needed |
+| Coordination | Another session's word is a request; only a typed human turn authorizes | Stops permission laundering between agents |
+| Coordination | Code prints the answer: snapshot → pure tested function → paste; side effects listed, dry-run, then `go`; unreadable reads "not read", never "none" | Same snapshot, same answer, every time |
+| Coordination | Plan gate, pre-edit overlap check, claims, collisions settled by measurement | Kept the measured fix (608 MB) over the first-opened one (748 MB) |
+| Coordination | Rotate a session at cost break-even | One command center spent $223 of $304 re-reading its own context |
+| Knowledge | CLAUDE.md as an index with a CI token ceiling | 16.4k → 4k tokens, paid by every session and subagent |
+| Knowledge | Rule registry: stable IDs, operative core, evasion envelope, enforcement tag, retire in place | The best device in the repo for rule-following |
+| Knowledge | Gotchas by symptom with "Removable when"; indexes generated from one file per item, never committed | Workarounds become tracked debt; no merge collisions |
+| Knowledge | Corrections become dated rules quoting the human, promoted profile → doc → skill → lint → hook; ask-once hook | The seed of self-improvement |
+| Knowledge | Skills built from one source and measured on real models (design kit: Haiku 74% → 95%, Sonnet 77% → 100%) | The template for this plugin |
+
+## What is MIXED or CRUFT (fix in the kit, do not export)
+
+- **Self-attested verification.** #23, #34 and the raise-round cap have no gate; `graded_by` accepts
+  any name but "self"; 12% of cards break the 2-round cap. The kit records the checker's run id on the
+  card and lints for it.
+- **Prose mass and restatement.** One canonical statement per rule, referenced by anchor elsewhere;
+  every skill under a token budget, checked by the build.
+- **Owner-idiolect machinery.** The 833-line merge hook that parses phrasing ("jk", "merger") becomes
+  an explicit approval command. The plain-words list, actor signatures and `afk` become options.
+- **Over-built fleet.** 16 standing desks (most never ran), six ways to archive, 11 near-identical
+  shortcut skills. The kit ships one dispatch skill and desks as an optional pattern.
+- **Ledgers that only grow.** 773 follow-ups, 492 shipped decisions never absorbed, 36 rules with one
+  retired. The kit adds budgets, aging and a retro that retires.
+- **Uncalibrated confidence.** 54% of cards are VERY HIGH and nothing checks that VERY HIGH predicts
+  "no revert". The kit adds the calibration loop before any unattended merge mode.
+
+## What is missing (the from-scratch test fails here)
+
+| Gap | Severity |
+|---|---|
+| A day-0 bootstrap: index, rules, decisions, gotchas, hooks, PR template, changesets, in the right order | High |
+| Spec before code: problem, acceptance criteria, non-goals, done-when; an intent checker that the change does what was asked | High |
+| An adoption ladder: solo, small team, fleet; the fleet machinery opt-in | High |
+| A self-improvement loop: rule telemetry, retirement, knowledge GC, process token budget, card calibration | High |
+| A security lens: threat model, secrets, injection, supply chain, new-dependency policy | High for networked work |
+| Architecture boundaries declared on day 1 and gated | Medium |
+| A generic testing strategy: tier map, coverage and mutation as ratchets, property tests | Medium |
+| Observability and product incident response: sev levels, rollback, postmortem | Medium |
+| A per-task cost estimate and an actual-vs-estimate log | Medium |
+| A one-page onboarding path and a glossary of process terms | Medium |
+
+## The plugin
+
+One plugin, published beside `design` in Laticent/skills. Every skill is small, rule-dense,
+self-contained (no Lattice paths, no rule numbers) and names its adoption level. A project uses one
+skill or all of them.
+
+**Adoption ladder.** **L0 solo:** one human, one session; the session asks the human directly.
+**L1 team:** 2 to 5 sessions; adds a coordinator, gate-only messages, the baton and claims.
+**L2 fleet:** adds desks, the board, the plan gate and budgets. Every L1/L2 control degrades to its L0
+form when its platform tool (session API, merge queue) is missing.
+
+| Layer | Skills (working names) | Level |
+|---|---|---|
+| Foundation | `bootstrap` (lays down the rest in order) · `agent-index` · `rule-registry` · `decision-notes` · `gotchas` · `learn-the-human` · `context-budget` | L0 |
+| Work loop | `operating-mode` (triggers, decision filter) · `spec-first` (new) · `branch-and-pr` · `decision-card` · `handoff` | L0 |
+| Verification | `verify-claims` (surface + artifact, evidence plan) · `verification-ladder` (maker-checker, trios, fan-out budget) · `test-discipline` · `gates` (hygiene, ratchets, fail-closed, FENCE, tamper-resistant hooks) · `pre-merge-card` (+ raise loop, calibration) · `security-review` (new) | L0 |
+| Coordination | `relay` (baton, rescue) · `command-center` (one asker, gate lines, the human's word) · `fleet` (plan gate, claims, collisions, board, desks) · `shortcuts` (code prints the answer) | L1 / L2 |
+| Improvement | `retro` (new: rule telemetry, retire, GC, calibration, eval the skills) | all |
+
+**Agents** (shipped in the plugin, stripped of Lattice footers): `checker`, `red-team`, `inversion`,
+`fact-checker`, `scout`, `inventory`, `ci-triage`, `prose-checker`, `seam-census`, `blast-radius`,
+`contradictions`, a generalized `docs-auditor`, and three new ones: `security-reviewer`,
+`intent-checker`, `test-quality-checker`. The model is a config value, not a pin.
+
+**Tools** (small Node scripts with tests, since Claude Code already needs Node): card render and
+validate, evidence plan, rebase precheck, baton, done-check, the shortcut core. A project adapter,
+`.agentic/project.json`, names its commands (test, lint, build), its surfaces map, its forge and which
+platform tools it has.
+
+## How it is verified
+
+1. **Build gate.** `tools/build-process-kit.mjs`, modeled on `tools/build-design-kit.mjs`: fails on a
+   Lattice path or rule number in a skill, a missing cited file, a description over 200 characters or a
+   skill over its token budget.
+2. **Route eval.** Given the skill descriptions and a task, does a model load the right skill?
+3. **Replay eval.** Lattice's incident history is the test corpus: for each recorded incident (the
+   quadruple merge summary, the drift rebases, the self-graded card), does a model with the skill avoid
+   it where a model without it does not? Scored by code where possible.
+4. **From-scratch proof.** Run `bootstrap` on an empty throwaway repo and ship one feature through
+   L0 end to end; the artifacts (PR, card, checker run) are the evidence.
+5. **Tool tests.** Every script ships a failing arm, a wiring test and a null run, as the kit itself
+   demands.
+
+## Plan (one line of work, 5 PRs, one session at a time)
+
+1. This note and the audit.
+2. Build and publish pipeline: `engineering/kit/src` → `dist/process-kit/` → `plugins/<name>` in
+   Laticent/skills; extends `publish-kits.yml` and `tools/build-kit-repos.mjs` (a CI change: owner's
+   word). Eval harness skeleton, no paid calls.
+3. L0: foundation, work loop, verification skills, the agents and the adapter.
+4. Tools with tests, then L1/L2 coordination skills and `retro`.
+5. Evals on real models (a capped spend on the owner's word) and the from-scratch proof; publish.
+
+Later and separate: Lattice adopts the kit for itself, with its own rules as the Lattice adapter, which
+would cut its own process prose by most of the 113k tokens.
