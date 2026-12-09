@@ -5,6 +5,8 @@
  *   dist/kit-repos/skills/   → Laticent/skills, a Claude Code plugin marketplace named `laticent`:
  *     .claude-plugin/marketplace.json
  *     plugins/design/        the design kit (Apache-2.0), from dist/design-kit/
+ *     plugins/command-center/ the agentic process kit (Apache-2.0), from dist/command-center-kit/.
+ *                            Held back: COMMAND_CENTER_PUBLISHED.
  *     plugins/lattice/       the deck skills (AGPL-3.0 + the output exception): lattice-decks from
  *                            dist/agent-kit/plugin/, plus every deck skill in dist/agent-kit/skills/
  *                            as skills/lattice-<name>/SKILL.md. Held back: LATTICE_PUBLISHED.
@@ -117,6 +119,38 @@ const { EXTENDING } = createRequire(import.meta.url)('../lib/authoring/skill-sur
  */
 export const LATTICE_PUBLISHED = false;
 
+/**
+ * Whether the `command-center` plugin ships in Laticent/skills. Held back until its skills are
+ * measured on three model tiers and proven on an empty repository, the last slice of
+ * engineering/decisions/2026-12-09-agentic-process-kit.md §Plan.
+ */
+export const COMMAND_CENTER_PUBLISHED = false;
+export const COMMAND_CENTER_DESCRIPTION =
+  'A complete agentic engineering process: spec, ship, verify with independent checkers and real evidence, hand off, coordinate many sessions, and improve the process itself.';
+
+/** plugins/command-center: the command-center kit, minus its own plugin manifest (rewritten here). */
+export function commandCenterPlugin(kit = requireKit('command-center-kit')) {
+  const text = {};
+  const copy = {};
+  for (const f of listFiles(kit)) {
+    if (f.startsWith('.claude-plugin/')) continue;
+    copy[`plugins/command-center/${f}`] = path.join(kit, f);
+  }
+  text['plugins/command-center/.claude-plugin/plugin.json'] = json({
+    name: 'command-center',
+    description: COMMAND_CENTER_DESCRIPTION,
+    author: OWNER,
+    homepage: HOMEPAGE,
+    license: 'Apache-2.0',
+  });
+  return {
+    text,
+    copy,
+    entry: { name: 'command-center', source: './plugins/command-center', description: COMMAND_CENTER_DESCRIPTION },
+    row: `| [\`command-center\`](./plugins/command-center) | ${cell(COMMAND_CENTER_DESCRIPTION)} Solo to fleet. | Apache-2.0 |`,
+  };
+}
+
 /** plugins/design: the design kit, minus its own marketplace manifest (the repo root has one). */
 export function designPlugin() {
   const design = requireKit('design-kit');
@@ -195,10 +229,11 @@ export function latticePlugin() {
 
 /**
  * The skills repository as { path: contents } (text) plus { path: absolute source } (files copied
- * as bytes). Pure apart from reading dist/. `lattice` defaults to LATTICE_PUBLISHED.
+ * as bytes). Pure apart from reading dist/. `lattice` defaults to LATTICE_PUBLISHED, `commandCenter`
+ * to COMMAND_CENTER_PUBLISHED.
  */
-export function skillsRepo({ lattice = LATTICE_PUBLISHED } = {}) {
-  const plugins = [designPlugin(), ...(lattice ? [latticePlugin()] : [])];
+export function skillsRepo({ lattice = LATTICE_PUBLISHED, commandCenter = COMMAND_CENTER_PUBLISHED } = {}) {
+  const plugins = [designPlugin(), ...(commandCenter ? [commandCenterPlugin()] : []), ...(lattice ? [latticePlugin()] : [])];
   const text = Object.assign({}, ...plugins.map((p) => p.text));
   const copy = Object.assign({}, ...plugins.map((p) => p.copy));
   text['.claude-plugin/marketplace.json'] = json({

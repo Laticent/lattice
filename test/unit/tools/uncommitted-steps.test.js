@@ -166,6 +166,10 @@ const EXPECTED_PR_OWNED = new Set([
   // Writes committed design/kit/skills + design/kit/index.json (the Studio chat imports them) AND
   // the built-not-committed dist/design-kit; --check gates only the committed half, so it is PR-owned.
   'build-design-kit.mjs', // design/kit
+  // Measured 2026-12-09 (touch a marker, run it alone, `find -newer`): its whole write set is the ignored
+  // dist/command-center-kit/. But its --check validates the committed engineering/kit/ sources (leaks,
+  // budgets, links, manifest), so tagging it uncommitted would drop that gate from build:check: PR-owned.
+  'build-command-center-kit.mjs', // engineering/kit (validated), dist/command-center-kit (written)
   'build-chart-registry.js', // lib/plugins/chart-family/shared/chart-registry.generated.js
   'build-chart-finish-css.js', // lib/plugins/chart-family/chart-family.styles.generated.css
   // Measured 2026-09-27: writes exactly lib/plugins/grammar.generated.mjs and

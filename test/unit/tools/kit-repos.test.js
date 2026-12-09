@@ -118,3 +118,24 @@ test('the kits repo is ai/ and marp/, file for file the agent and Marp kits', { 
   assert.ok(!files.some((f) => f.startsWith('agent/')), 'the AI kit is ai/, not agent/');
 });
 
+
+test('the command-center plugin is held back by default, and carries every skill and agent', async (t) => {
+  // Built into a fresh temp folder rather than skipped when dist/ is absent, and never into the shared
+  // dist/command-center-kit: two runs rebuilding one folder race (rm while the other reads, F7).
+  const out = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'cc-kit-dist-'));
+  t.after(() => fs.rmSync(out, { recursive: true, force: true }));
+  const { assembleKit, writeDist } = await import(path.join(ROOT, 'tools/build-command-center-kit.mjs'));
+  writeDist(assembleKit(), out);
+  const { commandCenterPlugin, COMMAND_CENTER_PUBLISHED } = await load();
+  assert.equal(COMMAND_CENTER_PUBLISHED, false, 'published before its evals and the from-scratch proof (decision 2026-12-09 §Plan)');
+  const { text, copy, entry } = commandCenterPlugin(out);
+  const files = new Set([...Object.keys(text), ...Object.keys(copy)]);
+  assert.equal(entry.name, 'command-center');
+  const manifest = JSON.parse(text['plugins/command-center/.claude-plugin/plugin.json']);
+  assert.equal(manifest.name, 'command-center');
+  assert.equal(manifest.version, undefined, 'a pinned version freezes installed copies');
+  const kit = JSON.parse(fs.readFileSync(path.join(ROOT, 'engineering/kit/kit.json'), 'utf8'));
+  for (const s of kit.skills) assert.ok(files.has(`plugins/command-center/skills/${s.name}/SKILL.md`), `lacks skill ${s.name}`);
+  for (const a of kit.agents) assert.ok(files.has(`plugins/command-center/agents/${a.name}.md`), `lacks agent ${a.name}`);
+  for (const f of ['LICENSE', 'NOTICE', 'README.md']) assert.ok(files.has(`plugins/command-center/${f}`), `lacks ${f}`);
+});

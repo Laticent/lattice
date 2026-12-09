@@ -7624,6 +7624,13 @@ const SANCTIONED_EOL_NON_BOUNDARIES = [
        + 'very bytes it reports. `parseChangeset` also strips both before anchoring on `^---`, for its other callers.',
   },
   {
+    file: 'tools/build-command-center-kit.mjs',
+    why: 'reads `engineering/kit/**`, committed text (LF by .gitattributes), and is itself the gate for it: '
+       + '`assembleKit` REJECTS a CR or a BOM in every kit file by name, the same shape as tools/changesets.js; the kit '
+       + 'ships to other projects verbatim, so it must not publish bytes it folded. `parseFrontMatter` also strips both '
+       + 'before anchoring on `^---`, for its other callers.',
+  },
+  {
     file: 'tools/platform-harness.js',
     why: 'folds a PR COMMENT the warm harness reads as a command (`/harness sh` and its bash fence): a comment typed on '
        + 'Windows arrives CRLF, and a CR left in the script makes bash read `ls\\r`. It reads no markdown source and '
