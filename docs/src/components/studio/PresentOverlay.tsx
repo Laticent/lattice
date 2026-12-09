@@ -1084,7 +1084,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// "Fill Stage": the request has to run inside this click, so nothing awaits before it (stage-window.js `fullscreen`).
 	const fillStage = React.useCallback(() => {
 		void stageRef.current?.fullscreen().then((r) => {
-			if (r === 'asked') notifyRef.current('Tap the Stage once to fill its screen.');
+			if (r === 'asked') notifyRef.current('Tap or click the Stage once to fill its screen.');
 		});
 	}, []);
 

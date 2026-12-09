@@ -249,8 +249,14 @@ test('the console\'s Fill Stage button follows the Stage, and takes it back to a
 	await expect(fill).toHaveAttribute('aria-pressed', 'false');
 });
 
-// Twice: plain for desktop and `@gecko`, and `@webkit-tablet` for the iPad box (desktop drops any `@webkit` title).
-for (const tag of ['@gecko', '@webkit-tablet']) test(`a declined Fill Stage asks for one tap on the Stage, and that tap fills it ${tag}`, async ({ page, context }) => {
+// Three times: plain for desktop and `@gecko`; `@webkit-tablet`, WebKit at an iPad-landscape viewport (no touch
+// emulation, so its click is a mouse click); and `@parity`, a real touch tap in `tablet-touch` (Chromium, 820x1180,
+// `hasTouch`). The touch cell BLOCKS every click on the Stage first: iOS can drop the click a tap synthesizes, so
+// there only `touchend` can fill the screen, and that is the path the cell proves.
+for (const tag of ['@gecko', '@webkit-tablet', '@parity']) test(`a declined Fill Stage asks for one tap on the Stage, and that tap fills it ${tag}`, async ({ page, context }, info) => {
+	const touch = tag === '@parity';
+	// `@parity` also reaches `desktop`, which has no touchscreen; the touch cell belongs to the touch projects.
+	test.skip(touch && !info.project.use.hasTouch, 'this project models a device with no touchscreen');
 	const { stage, dialog } = await openStage(page, context);
 	// iPad Safari declines a full-screen request made from another window. Stand that in with a one-shot refusal
 	// on the Stage root: the console's request is refused, and the Stage's own tap afterwards is not.
@@ -261,14 +267,17 @@ for (const tag of ['@gecko', '@webkit-tablet']) test(`a declined Fill Stage asks
 			return Promise.reject(new TypeError('declined'));
 		};
 	});
+	// Registered before the ask arms its own capture listener, so it runs first and the click never reaches it.
+	if (touch) await stage.evaluate(() => window.addEventListener('click', (e) => e.stopImmediatePropagation(), true));
 	await page.bringToFront();
 	await dialog.getByRole('button', { name: 'Fill Stage' }).click();
 	const ask = stage.locator('[data-stage-ask]');
 	await expect(ask).toHaveText('Tap or click to fill the screen');
-	await expectNotice(page, /Tap the Stage once to fill its screen/);
+	await expectNotice(page, /Tap or click the Stage once to fill its screen/);
 	expect(await stage.evaluate(() => !!document.fullscreenElement)).toBe(false);
 	await stage.bringToFront();
-	await stage.locator('body').click({ position: { x: 40, y: 40 } });
+	if (touch) await stage.locator('body').tap({ position: { x: 40, y: 40 } });
+	else await stage.locator('body').click({ position: { x: 40, y: 40 } });
 	await expect.poll(() => stage.evaluate(() => !!document.fullscreenElement), { message: 'the tap did not fill the Stage' }).toBe(true);
 	// The hint goes the moment full screen starts, and the console shows the state.
 	await expect(ask).toHaveCount(0);
