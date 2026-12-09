@@ -2916,22 +2916,24 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		caretColumn() {
 			const v = viewRef.current;
 			if (!v || v.isDestroyed) return null;
-			// The page's own caret first, when it is inside Compose (as `selectedText` does): ProseMirror reads a caret the
-			// browser moved (an arrow key, a tap) into its state on a short delay, and a reload in that gap saved the caret
-			// where it had been before the move, so the reload put it back there (studio-pane-sync:148, under load).
-			let $h: ResolvedPos | null = null;
+			const sel = v.state.selection;
+			if (!(sel instanceof TextSelection)) return null;
+			let $h: ResolvedPos = sel.$head;
+			// The page's own caret, when it is a move ProseMirror has not read yet (as `selectedText` does): ProseMirror reads
+			// a caret the browser moved (an arrow key) into its state on a short delay, and a reload in that gap saved the
+			// column from before the move (studio-pane-sync:148, under load). Only while Compose HAS FOCUS: unfocused,
+			// ProseMirror does not write its selection to the page, so the page's caret can be stale (a phone: Preview, Next
+			// slide, Compose left it in the slide before; the checker on #4008). And only on the SAME line as ProseMirror's
+			// head: the caller saves the line from the focus hub, which follows ProseMirror, so a column from another line
+			// would pair with the wrong text.
 			const dom = typeof window === 'undefined' ? null : window.getSelection();
-			if (dom?.isCollapsed && dom.focusNode && v.dom.contains(dom.focusNode)) {
+			if (v.hasFocus() && dom?.isCollapsed && dom.focusNode && v.dom.contains(dom.focusNode)) {
 				try {
-					$h = v.state.doc.resolve(v.posAtDOM(dom.focusNode, dom.focusOffset));
+					const $dom = v.state.doc.resolve(v.posAtDOM(dom.focusNode, dom.focusOffset));
+					if ($dom.parent === $h.parent && $dom.start() === $h.start()) $h = $dom;
 				} catch {
-					$h = null; // a node ProseMirror does not map (a widget): fall back to its own state
+					/* a node ProseMirror does not map (a widget): keep its own state */
 				}
-			}
-			if (!$h) {
-				const sel = v.state.selection;
-				if (!(sel instanceof TextSelection)) return null;
-				$h = sel.$head;
 			}
 			if (!$h.parent.isTextblock) return null;
 			// Measured as `textContent` measures (each leaf's own `leafText`: inline math is its `$tex$`, a hard break is
