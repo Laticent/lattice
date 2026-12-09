@@ -2915,9 +2915,25 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		},
 		caretColumn() {
 			const v = viewRef.current;
-			const sel = v?.state.selection;
-			if (!v || !(sel instanceof TextSelection) || !sel.$head.parent.isTextblock) return null;
-			const $h = sel.$head;
+			if (!v || v.isDestroyed) return null;
+			// The page's own caret first, when it is inside Compose (as `selectedText` does): ProseMirror reads a caret the
+			// browser moved (an arrow key, a tap) into its state on a short delay, and a reload in that gap saved the caret
+			// where it had been before the move, so the reload put it back there (studio-pane-sync:148, under load).
+			let $h: ResolvedPos | null = null;
+			const dom = typeof window === 'undefined' ? null : window.getSelection();
+			if (dom?.isCollapsed && dom.focusNode && v.dom.contains(dom.focusNode)) {
+				try {
+					$h = v.state.doc.resolve(v.posAtDOM(dom.focusNode, dom.focusOffset));
+				} catch {
+					$h = null; // a node ProseMirror does not map (a widget): fall back to its own state
+				}
+			}
+			if (!$h) {
+				const sel = v.state.selection;
+				if (!(sel instanceof TextSelection)) return null;
+				$h = sel.$head;
+			}
+			if (!$h.parent.isTextblock) return null;
 			// Measured as `textContent` measures (each leaf's own `leafText`: inline math is its `$tex$`, a hard break is
 			// nothing), so the count lines up with `plainColumnOf`; a ' ' per leaf put a caret after math inside the formula.
 			return { col: plainColumnOf($h.parent.textContent, $h.parent.textBetween(0, $h.parentOffset).length) };
