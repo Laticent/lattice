@@ -1,0 +1,204 @@
+/**
+ * engineering/kit/scripts: the command-center plugin's scripts, on throwaway repositories. Each pure
+ * function is checked directly; each script is also run as a child process, the way a project runs it.
+ * engineering/decisions/2026-12-09-agentic-process-kit.md.
+ */
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+const { scratchRepo } = require('../../helpers/scratch-git.js');
+
+const ROOT = path.resolve(__dirname, '../../..');
+const SCRIPTS = path.join(ROOT, 'engineering/kit/scripts');
+const load = (name) => import(path.join(SCRIPTS, `${name}.mjs`));
+
+/** origin (bare) plus a clone with one commit on main, pushed. */
+function project(t, files = { 'README.md': 'hello\n' }) {
+  const origin = scratchRepo('cc-origin-', { t, bare: true });
+  const work = scratchRepo('cc-work-', { t });
+  for (const [rel, body] of Object.entries(files)) {
+    fs.mkdirSync(path.dirname(path.join(work.dir, rel)), { recursive: true });
+    fs.writeFileSync(path.join(work.dir, rel), body);
+  }
+  work.git('add', '-A');
+  work.git('commit', '-q', '-m', 'init');
+  work.git('remote', 'add', 'origin', origin.dir);
+  work.git('push', '-q', '-u', 'origin', 'main');
+  return work;
+}
+const write = (repo, rel, body) => {
+  fs.mkdirSync(path.dirname(path.join(repo.dir, rel)), { recursive: true });
+  fs.writeFileSync(path.join(repo.dir, rel), body);
+};
+const commit = (repo, msg, ...extra) => {
+  repo.git('add', '-A');
+  repo.git('commit', '-q', '--allow-empty', '-m', msg, ...extra);
+};
+const script = (repo, name, ...args) => spawnSync(process.execPath, [path.join(SCRIPTS, `${name}.mjs`), ...args], { cwd: repo.dir, env: repo.env, encoding: 'utf8' });
+
+test('glob matching: ** spans folders, * stays inside one, a bare name matches anywhere', async () => {
+  const { matchesAny } = await load('lib');
+  assert.ok(matchesAny('src/ui/a/b.ts', ['src/ui/**']));
+  assert.ok(!matchesAny('src/api/a.ts', ['src/ui/**']));
+  assert.ok(matchesAny('lib/x/y.css', ['*.css']));
+  assert.ok(matchesAny('a/b/__snapshots__/c.snap', ['**/__snapshots__/**']));
+  assert.ok(!matchesAny('src/a/b.ts', ['src/*.ts']));
+});
+
+test('evidence plan maps changed files to surfaces and lists the unmapped ones', async (t) => {
+  const { plan } = await load('evidence-plan');
+  const p = plan(['src/ui/x.tsx', 'src/api/y.ts', 'docs/z.md'], [
+    { paths: ['src/ui/**'], surface: 'Browser', command: 'pw', kind: 'local' },
+    { paths: ['src/**'], surface: 'Unit', command: 'test', kind: 'local' },
+  ]);
+  assert.deepEqual(p.rows.map((r) => [r.surface, r.files]), [['Browser', ['src/ui/x.tsx']], ['Unit', ['src/ui/x.tsx', 'src/api/y.ts']]]);
+  assert.deepEqual(p.unmapped, ['docs/z.md']);
+
+  const repo = project(t, { '.agentic/project.json': JSON.stringify({ surfaces: [{ paths: ['src/**'], surface: 'Unit suite', command: 'npm test' }] }) });
+  repo.git('checkout', '-q', '-b', 'feature');
+  write(repo, 'src/a.js', 'x\n');
+  write(repo, 'notes.txt', 'y\n');
+  commit(repo, 'feat: a');
+  const r = script(repo, 'evidence-plan');
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /Unit suite[\s\S]*run: npm test[\s\S]*because: src\/a\.js/);
+  assert.match(r.stdout, /NO SURFACE MAPPED[\s\S]*notes\.txt/);
+});
+
+test('precheck: exit 0 on drift without conflict, exit 1 naming the file on a real conflict', async (t) => {
+  const repo = project(t, { 'a.txt': 'one\n', 'b.txt': 'one\n' });
+  repo.git('checkout', '-q', '-b', 'feature');
+  write(repo, 'a.txt', 'feature\n');
+  commit(repo, 'feat: a');
+  // main moves on a different file: drift, not a conflict.
+  repo.git('checkout', '-q', 'main');
+  write(repo, 'b.txt', 'main\n');
+  commit(repo, 'chore: b');
+  repo.git('push', '-q', 'origin', 'main');
+  repo.git('checkout', '-q', 'feature');
+  let r = script(repo, 'precheck', '--no-fetch');
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /clean: .*Do not rebase/);
+  // main now changes the same lines: a real conflict.
+  repo.git('checkout', '-q', 'main');
+  write(repo, 'a.txt', 'main\n');
+  commit(repo, 'chore: a');
+  repo.git('push', '-q', 'origin', 'main');
+  repo.git('checkout', '-q', 'feature');
+  r = script(repo, 'precheck', '--no-fetch');
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.match(r.stdout, /CONFLICT[\s\S]*a\.txt/);
+});
+
+test('done-check: clean is clean; each leftover is named', async (t) => {
+  const repo = project(t);
+  let r = script(repo, 'done-check', '--no-fetch');
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  write(repo, 'README.md', 'changed\n');
+  r = script(repo, 'done-check', '--no-fetch');
+  assert.equal(r.status, 1);
+  assert.match(r.stdout, /uncommitted changes/);
+  commit(repo, 'docs: change');
+  r = script(repo, 'done-check', '--no-fetch');
+  assert.match(r.stdout, /main is ahead 1 of origin\/main: push it/);
+  repo.git('push', '-q');
+  write(repo, 'x.txt', 'stash me\n');
+  repo.git('add', 'x.txt');
+  repo.git('stash', '-q');
+  repo.git('checkout', '-q', '-b', 'local-only');
+  commit(repo, 'wip');
+  r = script(repo, 'done-check', '--no-fetch');
+  assert.match(r.stdout, /stashed work/);
+  assert.match(r.stdout, /branch local-only has 1 commit\(s\) on no remote/);
+});
+
+test('card: a well-formed card passes; each shortcut through it is refused', async () => {
+  const { problems, render } = await load('card');
+  const good = {
+    pr: 7, title: 'feat: x', confidence: 'high', limited_by: 'evidence', graded_by: 'agent a1b2c3d4',
+    raise_it: 'drive Safari', raised: '1 round: MEDIUM to HIGH (drove WebKit)', ceiling: { why: 'no device', takes: 'an iPhone', who: 'human' },
+    verified: ['Chromium 390px: link'], unverified: ['Safari on iPhone: no device'],
+  };
+  assert.deepEqual(problems(good), []);
+  assert.match(render(good), /confidence {3}HIGH, limited by: evidence/);
+  const bad = (patch, want) => assert.ok(problems({ ...good, ...patch }).some((p) => want.test(p)), `${JSON.stringify(patch)} not refused`);
+  bad({ confidence: 'medium-high' }, /not one of/);
+  bad({ graded_by: 'self' }, /maker never grades/);
+  bad({ graded_by: 'Bob' }, /identify the checker run/);
+  bad({ raised: 'none' }, /run the raise loop/);
+  bad({ raised: '3 rounds: ...' }, /stops at 2/);
+  bad({ limited_by: 'vibes' }, /name one axis/);
+  bad({ ceiling: undefined }, /ceiling\.why/);
+  bad({ verified: [], unverified: [] }, /what was and was not reached/);
+  assert.ok(problems(good, ['test/__snapshots__/a.snap']).some((p) => /fence_ask/.test(p)));
+  assert.deepEqual(problems({ ...good, fence_ask: 'approve the new snapshot' }, ['test/__snapshots__/a.snap']), []);
+  assert.deepEqual(problems({ ...good, confidence: 'very high', limited_by: undefined, raised: undefined, ceiling: undefined }), []);
+});
+
+test('baton: state from first-parent commits; one taker wins; release frees it', async (t) => {
+  const { batonState } = await load('baton');
+  assert.equal(batonState([]).state, 'FREE');
+  assert.deepEqual(batonState([{ subject: 'fix', session: null }, { subject: 'feat', session: 'A' }]), { state: 'HELD', holder: 'A' });
+  assert.equal(batonState([{ subject: 'relay: release paused', session: 'A' }]).state, 'RELEASED');
+
+  const a = project(t);
+  a.git('checkout', '-q', '-b', 'feature');
+  a.git('push', '-q', '-u', 'origin', 'feature');
+  let r = script(a, 'baton', 'take', '--session', 'A');
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  r = script(a, 'baton', 'status');
+  assert.match(r.stdout, /HELD \(holder: A\)/);
+  // A second session, in its own clone, is refused while A holds it.
+  const origin = a.git('remote', 'get-url', 'origin');
+  const b = scratchRepo('cc-b-', { t, init: false });
+  spawnSync('git', ['clone', '-q', origin, b.dir], { env: b.env });
+  b.git('config', 'user.name', 'b');
+  b.git('config', 'user.email', 'b@example.invalid');
+  b.git('checkout', '-q', 'feature');
+  r = script(b, 'baton', 'take', '--session', 'B');
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /HELD by A/);
+  r = script(a, 'baton', 'release', '--session', 'A', '--reason', 'paused');
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  b.git('pull', '-q');
+  r = script(b, 'baton', 'take', '--session', 'B');
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  // A's stale clone tries to take back: its push is not a fast-forward, so it is refused.
+  r = script(a, 'baton', 'take', '--session', 'A');
+  assert.equal(r.status, 1);
+});
+
+test('shortcut: the same snapshot prints the same answer; missing facts say "not read"', async () => {
+  const { answer } = await load('shortcut');
+  const snap = {
+    as_of: '2026-12-09T10:00Z',
+    prs: [
+      { number: 3, title: 'b', head: 'bbbbbbb1', ready: true, card: { level: 'high', limited_by: 'evidence', sha: 'bbbbbbb1' } },
+      { number: 2, title: 'a', head: 'aaaaaaa1', ready: true, card: { level: 'very high', sha: 'aaaaaaa1' } },
+      { number: 4, title: 'c', head: 'e2222222', ready: true, card: { level: 'high', limited_by: 'unknowns', sha: 'd1111111' } },
+    ],
+    decisions: [],
+    lines: [{ name: 'kit', planned: 4, merged: 1, next: 'evals' }],
+  };
+  assert.equal(
+    answer('queue', snap),
+    [
+      'queue · as of 2026-12-09T10:00Z',
+      'WAITING ON YOU',
+      '  merge #2 (VERY HIGH) a',
+      '  merge #3 (HIGH: evidence) b',
+      '  #4: card is on d111111, head is e222222: regrade before asking',
+      '',
+      'DECISIONS',
+      '  none open',
+    ].join('\n'),
+  );
+  assert.equal(answer('queue', snap), answer('queue', structuredClone(snap)));
+  assert.match(answer('queue', { ...snap, decisions: undefined }), /not read: decisions/);
+  assert.match(answer('confidence', { as_of: 'x' }), /not read: prs/);
+  assert.match(answer('progress', snap), /^progress · as of .*\n.{10} 1\/4 kit · next: evals$/);
+  assert.match(answer('board', snap), /not a shortcut: "board"/);
+});
