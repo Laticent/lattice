@@ -177,7 +177,27 @@ const datasets = [
   // and the token expansion cost against the comments they replace. The claim is "no slower than comments, within the
   // variance band" (HARD RULE #19); the jargon row above is the comment arm, rendered from the same source.
   { name: 'records (jargon, every directive a record)', src: migrateMetaSource(jargon, { kit: META_KIT }).source, theme: 'crepuscolo' },
+  // THE STUDIO'S DARK FIRST SLIDE (lib/engine/index.js "THE DARK TWIN"): the default deck in Cuoio dark, as the Studio's
+  // focused preview renders it. The prepared row is served from the build-composed Cuoio sheet plus the dark rule, on an
+  // engine with no theme registered; the composed row is what that render cost before, the sheet composed from
+  // lattice.css, cuoio and cuoio-dark. Each carries its own engine and options, so neither touches the rows above.
+  { name: 'preview: cuoio-dark, prepared sheet', src: jargon.replace(/^(theme|size):.*\n/gm, ''), theme: 'cuoio-dark', engine: 'prepared-dark' },
+  { name: 'preview: cuoio-dark, composed', src: jargon.replace(/^(theme|size):.*\n/gm, ''), theme: 'cuoio-dark', engine: 'composed-dark' },
 ];
+
+// The two engines the dark-preview pair renders on (datasets above): one with nothing registered, handed the sheet the
+// docs build composes (docs/scripts/sync-playground-assets.mjs), and one with the three themes that sheet stands in for.
+const DARK_THEMES = [['lattice', 'dist/lattice.css'], ['cuoio', 'dist/themes/cuoio-min.css'], ['cuoio-dark', 'dist/themes/cuoio-dark-min.css']].map(([name, rel]) => ({ name, css: readFileSync(join(ROOT, rel), 'utf8') }));
+const darkEngines = {
+  'prepared-dark': { engine: latticeEngine.createEngine(), opts: { preview: true, preparedPreviewCss: { css: (() => {
+    const e = latticeEngine.createEngine();
+    e.addThemes(DARK_THEMES.slice(0, 2));
+    return e.render('# x\n', 'cuoio', { preview: true }).css;
+  })() } } },
+  'composed-dark': { engine: (() => { const e = latticeEngine.createEngine(); e.addThemes(DARK_THEMES); return e; })(), opts: { preview: true } },
+};
+/** The engine and options a dataset renders with: its own pair, or the shared engine with none. */
+const renderOf = (d) => (d.engine ? darkEngines[d.engine] : { engine: rawEngine, opts: undefined });
 // The datasets the BROWSER tiers (export, print) skip.
 //
 // `stress` because it is the same body six times — 348 slides of rasterize tells
@@ -193,18 +213,23 @@ const datasets = [
 // `hub-spoke` for the same reason as math: its cost is the engine-side solve, which the
 // render and edit tiers measure; the rasterizer would only add minutes to a print bless.
 // `unclosed html` because its cost is the markup walk, an engine-side pass the render tier measures.
-const EXCLUDED_FROM_BROWSER_TIERS = new Set(['stress (jargon x6)', 'math', 'hub-spoke (gallery + tiered x3)', 'unclosed html (div x8000)']);
+// The dark-preview pair because it measures one preview render path, not a deck the rasterizer would add to.
+const EXCLUDED_FROM_BROWSER_TIERS = new Set(['stress (jargon x6)', 'math', 'hub-spoke (gallery + tiered x3)', 'unclosed html (div x8000)', 'preview: cuoio-dark, prepared sheet', 'preview: cuoio-dark, composed']);
 
 // The edit tier's own exclusion, NAMED rather than a second `startsWith('stress')`
 // scan. Two different mechanisms answering "which datasets does this tier skip?" in
 // one file is how they drift: a future stress-shaped dataset would have been skipped
 // by one and not the other, silently. `math` is deliberately NOT here — it is the
 // dataset this tier exists for.
-const EXCLUDED_FROM_EDIT_TIER = new Set(['stress (jargon x6)']);
+const EXCLUDED_FROM_EDIT_TIER = new Set(['stress (jargon x6)', 'preview: cuoio-dark, prepared sheet', 'preview: cuoio-dark, composed']);
 
 for (const d of datasets) {
-  registerTheme(d.theme);
-  d.slides = (rawEngine.render(d.src, d.theme).html.match(/<\/section>/g) || []).length;
+  if (!d.engine) registerTheme(d.theme);
+  const { engine, opts } = renderOf(d);
+  const out = engine.render(d.src, d.theme, opts);
+  // The prepared row must be served from the sheet, or it times a declined render that composes nothing.
+  if (opts?.preparedPreviewCss && !out.css.startsWith(opts.preparedPreviewCss.css)) throw new Error(`bench: ${d.name} was not served from the prepared sheet`);
+  d.slides = (out.html.match(/<\/section>/g) || []).length;
 }
 
 // ── the fit-sweep tier's own datasets ────────────────────────────────────────
@@ -373,15 +398,16 @@ async function renderTier() {
     // optimization (repeated renders of the same theme in the live preview); its win
     // is measured browser-side by `npm run perf:frame`, not here, where a warm loop
     // would otherwise report cache-hit speed and hide any cold-compose regression.
+    const { engine, opts } = renderOf(d);
     main.add(d.name, () => {
-      engineThemes(rawEngine)._cssCache.clear();
+      engineThemes(engine)._cssCache.clear();
       // The math typeset memo (lib/plugins/math/math.render.js) is cleared for the SAME reason
       // and it matters most on the `math` row: leaving it warm would report
       // cache-hit speed on ~90% of that deck's cost and hide any cold regression
       // in KaTeX or in the markup the pipeline carries. Its warm win is the
       // subject of the EDIT tier below, which is where it belongs.
       resetMathMemo();
-      return rawEngine.render(d.src, d.theme);
+      return engine.render(d.src, d.theme, opts);
     });
   }
   await main.run();

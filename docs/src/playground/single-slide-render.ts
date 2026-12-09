@@ -264,8 +264,8 @@ export type NewcomerBake = {
 	flags: string;
 	runtimeUrl: string;
 	/** Present when `write.css` was left out because it is the build-composed preview sheet under this theme base
-	 *  (preview-sheet.ts). `takeNewcomerBake` fills it back in; `adoptBake` never sees a bake that still names it. */
-	sheet?: { themeBase: string };
+	 *  (preview-sheet.ts), followed by `tail` (the dark twin's one rule). `takeNewcomerBake` fills it back in. */
+	sheet?: { themeBase: string; tail?: string };
 	write: BakedWrite;
 	host: { frameSig: string; restyleSig: string; frameCss: { extraCss: string; themeCss: string }; shownSlide: { index: number; key: string | null } };
 };
@@ -1366,11 +1366,12 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 	// takes this path, not only the first. Re-issuing the dynamic import and building a new renderer per render made
 	// each one wait before the engine started: 20 to 60 ms per rail click at 4x CPU, against a 6 ms engine render,
 	// measured with timing probes (studio-preview-perf.spec.ts, prose deck navigation; the regression bisected to
-	// PR #3645). What the first render captures is fixed by the `primary` gate (Cuoio, light, no saved theme, so
-	// `ensureTheme` is `themes.ensure('cuoio', 'light')`), and the engine is the page's one LatticePlayground.
-	let preparedRenderer:
-		| Promise<((source: string, o: Parameters<typeof renderMarkdown>[3]) => Promise<Awaited<ReturnType<typeof renderMarkdown>> & { absoluteCss?: string }>) | undefined>
-		| undefined;
+	// PR #3645). One per MODE: the `primary` gate fixes the rest (Cuoio, no saved theme), so what a render captures is
+	// its mode's theme (`cuoio` or the dark twin `cuoio-dark`, which the engine serves from the same sheet) and
+	// `themes.ensure('cuoio', mode)`; the engine is the page's one LatticePlayground.
+	const preparedRenderers: Partial<
+		Record<'light' | 'dark', Promise<((source: string, o: Parameters<typeof renderMarkdown>[3]) => Promise<Awaited<ReturnType<typeof renderMarkdown>> & { absoluteCss?: string }>) | undefined>>
+	> = {};
 
 	// Teardown bookkeeping — everything THIS renderer instance creates that would
 	// otherwise outlive it: the per-host ResizeObservers, the hosts it registered
@@ -1914,9 +1915,9 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 	 */
 	function prefetchTheme(paletteOverride?: string, modeOverride?: 'light' | 'dark', focused?: boolean): void {
 		const { palette, mode } = currentPaletteMode(paletteOverride);
-		// The focused preview of a default deck renders from the build-precomposed sheet (renderInto
-		// below), so warm that one file instead of lattice.css and the palette.
-		if (focused && palette === 'cuoio' && (modeOverride ?? mode) === 'light') {
+		// The focused preview of a default deck, light or dark, renders from the build-precomposed sheet
+		// (renderInto below), so warm that one file instead of lattice.css and the palette.
+		if (focused && palette === 'cuoio') {
 			void sheetModule().then((m) => m.preparePreviewCss(themeBase)).catch(() => {});
 			return;
 		}
@@ -2114,7 +2115,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 		// fallback-font flash.
 		const facedUsed = pluginsUsed(scan, FACED_PLUGINS, { outsideCode: true });
 		const facesReady = facedUsed.length ? themes.ensurePluginFaces(facedUsed) : Promise.resolve();
-		// THE PRECOMPOSED PREVIEW SHEET (#3644): the focused preview of a default deck (Cuoio, light, no
+		// THE PRECOMPOSED PREVIEW SHEET (#3644): the focused preview of a default deck (Cuoio, light or dark, no
 		// saved theme, no plugin faces to add) renders from one build-composed file instead of
 		// fetching, registering and composing lattice.css plus the palette. The engine decides whether the
 		// deck qualifies (lib/engine/index.js); a render it declines runs again the normal way below.
@@ -2123,7 +2124,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 		// Author CSS (`extraCss`: saved components, a finish, the photo and code stamps) does not bar it: it is
 		// appended after the theme as its own sheet and never changes the theme CSS the engine composes, so a deck
 		// with one photo or one code block keeps the fast path (measured on the full-profile harness, #3645).
-		const primary = !!(opts?.focused && palette === 'cuoio' && mode === 'light' && !extra && !facedUsed.length && !PG.hasTheme('lattice') && !PG.hasTheme('cuoio'));
+		const primary = !!(opts?.focused && palette === 'cuoio' && !extra && !facedUsed.length && !PG.hasTheme('lattice') && !PG.hasTheme('cuoio') && !PG.hasTheme('cuoio-dark'));
 		const ensureTheme = () => extra
 			? themes.ensureBase().then(() => {
 					// ALWAYS (re-)register — addThemes overwrites by name, so an edited
@@ -2133,8 +2134,8 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				})
 			: themes.ensure(palette, mode);
 		const preparedReady = primary
-			? (preparedRenderer ??= sheetModule()
-					.then((m) => m.previewRenderer(themeBase, (src: string, o: Parameters<typeof renderMarkdown>[3]) => renderMarkdown(PG, src, palette, o), ensureTheme))
+			? (preparedRenderers[mode] ??= sheetModule()
+					.then((m) => m.previewRenderer(themeBase, (src: string, o: Parameters<typeof renderMarkdown>[3]) => renderMarkdown(PG, src, mode === 'dark' ? `${palette}-dark` : palette, o), ensureTheme))
 					.catch(() => undefined))
 			: undefined;
 		return Promise.all([primary ? undefined : ensureTheme(), facesReady, preparedReady])
