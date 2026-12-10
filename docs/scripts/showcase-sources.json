@@ -52,12 +52,12 @@
 	"diagram.light": {
 		"src": "lib/components/diagram/diagram/diagram.gallery.light.pdf",
 		"page": 4,
-		"srcSha256": "bbb7d77eac28084f8dcf617dfb81df830be6eee1a84037043efbfea1d11269c5"
+		"srcSha256": "4ee19a10081c76dd50473efea806d41abc01c3e998e4a358432376e436da835d"
 	},
 	"diagram.dark": {
 		"src": "lib/components/diagram/diagram/diagram.gallery.dark.pdf",
 		"page": 4,
-		"srcSha256": "161f0785f9f2b843e0ecb0cd25a8c2e9716a72ff699646809799bedb8322a03c"
+		"srcSha256": "2665bd28eea2f432a3c9093af751a073fc0f57959365eaa989dd2db318daa88f"
 	},
 	"divider.light": {
 		"src": "lib/components/anchor/divider/divider.gallery.light.pdf",
