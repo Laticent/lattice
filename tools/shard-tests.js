@@ -18,7 +18,10 @@
  *   node tools/shard-tests.js --weights W.json [--shard K/N] <glob>...   run shard K of N (all if omitted)
  *   node tools/shard-tests.js --weights W.json --shard K/N --list <glob>... print the plan, run nothing
  *   node tools/shard-tests.js --weights W.json --bless TIMES.tsv       rewrite W.json from "file<TAB>seconds" lines
- *   --reporter NAME   pass `--test-reporter=NAME` to node (the unit suite runs `dot`, as `npm test` does)
+ *   --reporter NAME   pass `--test-reporter=NAME` to node (the unit suite runs `dot`, as `npm test` does). With none,
+ *                     node picks its own default, and that changed: TAP to a pipe on node 22, spec everywhere from
+ *                     node 23. Nothing parses this output but people, so the tool passes the default through rather
+ *                     than overriding a local terminal's spec; a caller that reads the summary passes `--reporter tap`.
  *   --idle-timeout S  fail when node prints nothing for S seconds, naming the test files still running (below)
  *   --file-timeout F,FLOOR,UNWEIGHTED   with --idle-timeout, also fail when one test file has run longer than
  *                     max(FLOOR, F x its weight) seconds, or UNWEIGHTED seconds when it has no weight (below)
