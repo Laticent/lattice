@@ -685,7 +685,7 @@ comment #3287 quotes ("the index spaces STILL do not line up") is gone.
 | F14 | a lens; then a plain slide inserted ahead of its members; then a slide with `carry`; then one with `<style>` | the first keeps the lens approved; the other two drift it |
 | F15 | an old-approved lens, then `compose:` added by an `fm.*` op | the lens is unavailable until approved again (§4.2) |
 
-Each row of these tables is deleted by exactly one slice (§14).
+Each row of these tables but `chat-figures`, which keeps its cut, is deleted by exactly one slice (§14).
 
 ## 12. #2053, said plainly
 
@@ -713,7 +713,7 @@ definitions or as contents?
 
 | | Design | For | Against |
 |---|---|---|---|
-| **A** | **Pure functions over text**, as Lente is today | simplest; nothing to keep in step | a lens check costs 12.8 ms at 1,000 slides (§7), for every caller; ids cannot be carried by ops, because nothing holds them between calls; each caller re-cuts the deck, which is how the census's dozen cutters arose |
+| **A** | **Pure functions over text**, as Lente is today | simplest; nothing to keep in step | a lens check costs 12.8 ms at 1,000 slides (§7), for every caller; ids cannot be carried by ops, because nothing holds them between calls; each caller re-cuts the deck, which is how the census's twenty cutters arose |
 | **B** | **One `Doc` per open deck**: immutable per revision, incremental, one writer, a pure core with an injected adapter; lenses projected lazily and memoized | meets the budgets; carries ids exactly; one cut for every caller; runs in the CLI with no DOM | a stateful object each host must keep with one writer; the old pure functions stay as wrappers |
 | **C** | **Merge Lente into Fuoco's hub** | one library | Fuoco is per tab and "knows nothing about your document" by design (`fuoco.md:48`); the CLI runs no hub; structure would inherit a UI library's lifetime |
 
