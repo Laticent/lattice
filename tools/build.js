@@ -117,6 +117,11 @@ const STEPS = [
   // layout's shape (lib/core/image-dimensions.js, which the transformer registry loads) requires `@laticent/lastra`,
   // and the PDF writer, player-core and CLI bundles inline it through the export spine.
   { label: 'Lastra library dist (ESM + .d.ts)', script: 'build-lastra-lib.js', uncommitted: true },
+  // Cartiglio, callouts on pictures (2026-12-09-image-callouts.md §9). FOREGROUND and early for the same reason: the
+  // picture-callouts kernel requires `@laticent/cartiglio/address` and the runtime pass `@laticent/cartiglio`. The
+  // export page has no modules, so the placer is then bundled as an IIFE string from that dist.
+  { label: 'Cartiglio library dist (ESM + .d.ts)', script: 'build-cartiglio-lib.js', uncommitted: true },
+  { label: 'Cartiglio export-page bundle', script: 'build-cartiglio-bundle.js', uncommitted: true },
   // Fluido, the fit-policy core (2026-10-27-fluid-layout-library.md). FOREGROUND and early for the
   // same reason: the split kernels require `@laticent/fluido` at load time.
   { label: 'Fluido library dist (ESM + .d.ts)', script: 'build-fluido-lib.js', uncommitted: true },
@@ -519,6 +524,9 @@ async function main(argv) {
     'docs/src/lib/mosaico/dist/index.mjs',
     // …and the image layout's shape reads picture headers through `@laticent/lastra` (2026-11-13-image-library.md).
     'docs/src/lib/lastra/dist/index.mjs',
+    // …and picture callouts read addresses through `@laticent/cartiglio/address` (2026-12-09-image-callouts.md).
+    'docs/src/lib/cartiglio/dist/index.mjs',
+    'docs/src/lib/cartiglio/dist/address.mjs',
     // …and the split kernels require `@laticent/fluido` (2026-10-27-fluid-layout-library.md).
     'docs/src/lib/fluido/dist/index.mjs',
     // …and lint-core's fix path requires `@laticent/squadra/driver` (2026-10-26-squadra-lint-library.md).

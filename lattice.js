@@ -227,6 +227,11 @@ OPTIONS
                           narration source, so neither flag can leak the other's channel
       --notes-icon        Show a clickable sticky-note icon on each slide with
                           a note (default: notes are embedded but hidden)
+      --grid              Draw the A1-H8 grid over every picture, the cells
+                          @callout{for=...} names, so a render shows which cell
+                          is C3. Every output rendered with it carries the grid
+                          (PDF, images, PowerPoint, the player): leave it off for
+                          a deck you ship
       --fluid             Emit the .html as the opt-in fluid-box VIEWER: each
                           slide fills the viewport and reflows to portrait on a
                           phone (swipe between slides), with a toggle back to the
@@ -989,6 +994,9 @@ const {
 // false-positive warning on every deck that uses that feature.
 const ENGINE_SCRIPT_OPEN = `<script ${ENGINE_SCRIPT_ATTR}>`;
 const NOTES_ICON = !!flags['notes-icon'];
+// --grid: the A1–H8 grid `@callout{for=…}` names, drawn over every picture (picture-callouts-place.js drawGrids), so an
+// author can read a cell's name off a render. An authoring aid: never on by default.
+const CALLOUT_GRID = !!flags.grid;
 const EMBED_SOURCE = !!flags['embed-source'];
 // `--reopenable`: carry the deck's `.lattice` inside the PDF / PPTX, the payload the Studio's
 // "Re-openable in Lattice" switch embeds, so the file imports through the Studio's Import deck
@@ -1406,6 +1414,17 @@ const { bakeDeck } = require('./lib/plugins/host-bake');
 const { SETTLE_FONTS_SRC } = require('./lib/core/font-settle');
 const { EQUALIZE_CARD_TAGS_SRC } = require('./lib/core/card-tag-equalize');
 const { SETTLE_RUN_PLACEMENT_SRC } = require('./lib/core/run-placement');
+// The picture callouts the page has not placed yet, placed now: the count of lists that changed, as the passes beside it
+// count (the inline script usually got there first, and then this writes nothing).
+const PLACE_PICTURE_CALLOUTS_SRC = `function (doc) {
+  var P = globalThis.__latticePictureCallouts;
+  if (!P) return 0;
+  var q = 'ol.picture-callouts:not([data-placed])';
+  var before = doc.querySelectorAll(q).length;
+  if (!before) return 0;
+  P.placeAll(doc);
+  return before - doc.querySelectorAll(q).length;
+}`;
 const { LIFT_COVER_TEXT_SRC } = require('./lib/core/cover-lift');
 const { ROUGH_INK_STRUCTURES, pathsForPlan } = require('./lib/core/rough-ink');
 const { MEASURE_ROUGH_INK_SRC, PAINT_ROUGH_INK_SRC } = require('./lib/core/rough-ink-dom');
@@ -2606,6 +2625,7 @@ const AUTOSPLIT_APPLIES = AUTOSPLIT && require('./lib/engine/structural-split').
 // Markdown shortcut; Marp's `![bg]` is not read since 2026-11-13) + wrapImageText (HTML post-pass) to fold the prose into
 // `.image-text` beside it. See engineSlides().
 const bgImage            = require('./lib/core/bg-image');
+const pictureCallouts    = require('./lib/core/picture-callouts');
 const collageStamp       = require('./lib/transformers/collage-stamp');
 const logoWallPack       = require('./lib/core/logo-wall-pack');
 
@@ -2786,7 +2806,9 @@ function engineSlides(deckSource = rawMd) {
     // engine's basic-mode render doesn't: wrap half-canvas prose in
     // `.image-text`, and inject the contrast scrim for full/contain image
     // layouts (after the lattice-bg so it darkens the image, not the text).
-    let s = bgImage.wrapImageText(sec.replace(/^<section\b/i, `<section data-lattice-slide="${i + 1}"`));
+    // A picture's callouts lift first (lib/core/picture-callouts.js), the same kernel the engine's applyImageStructure
+    // calls; it is idempotent, so a section the engine already lifted is left alone.
+    let s = bgImage.wrapImageText(pictureCallouts.applyPictureCallouts(sec.replace(/^<section\b/i, `<section data-lattice-slide="${i + 1}"`)));
     // Adaptive image: stamp the photo's intrinsic aspect bucket, then resolve the
     // composition (bucket × data-orientation, or an explicit author class) so CSS
     // keys the whole layout off a single `[data-img-composition]` attribute.
@@ -3473,6 +3495,22 @@ if (hasFlowchart) {
   }
 }
 
+// A picture's callouts (lib/core/picture-callouts.js): the page's placer, embedded only when a slide has some, so every
+// other export stays the size it was. It places once fonts are ready, and again on `resize`: a reader's resize (a trusted
+// event) places once, from an animation frame callback in the same rendering update, after the frame's other resize
+// listeners have moved things; a resize this file
+// dispatches (equalizeCardTagsInPage) places at once, so the PDF capture never races it. The size, ink and snapped rings
+// were stamped into each model from the file before the page loaded (stampPictureCalloutsForExport).
+let pictureCalloutsScript = '';
+if (CALLOUT_GRID || highlightedSlides.some((s) => s.includes('class="picture-callouts"'))) {
+  try {
+    const { PICTURE_CALLOUTS_IIFE } = require('./lib/export/picture-callouts-page.generated.js');
+    pictureCalloutsScript = `${ENGINE_SCRIPT_OPEN}\n${PICTURE_CALLOUTS_IIFE}\n(function(){var P=globalThis.__latticePictureCallouts;if(!P)return;var f=0;function go(){P.placeAll(document)${CALLOUT_GRID ? ';P.drawGrids(document)' : ''}}function onResize(e){if(!e.isTrusted)return go();if(!f)f=requestAnimationFrame(function(){f=0;go()})}if(document.fonts&&document.fonts.ready)document.fonts.ready.then(go);else go();addEventListener('resize',onResize)})();\n</script>`;
+  } catch (_e) {
+    console.warn('  ⚠ the picture-callout placer is not built (run npm run build) — callouts on pictures export as a list a reader hears but cannot see.');
+  }
+}
+
 // ── Document accessibility metadata (WCAG 2.4.2 title, 3.1.1 language) ─────────
 // An exported HTML/PDF shell with no <title> and no lang is a tracked a11y gap
 // (semantic-html-accessibility.md G1/G2): a screen reader can't announce the deck's
@@ -3560,6 +3598,7 @@ ${deckSlidesHtml}
 ${pluginHydrateScript}
 ${stateChartScript}
 ${flowchartScript}
+${pictureCalloutsScript}
 ${ENGINE_SCRIPT_OPEN}
 /* Overflow watcher — tags any section whose content exceeds the slide
    frame with class "overflow" so lattice.css can draw the red warning ring.
@@ -3947,49 +3986,81 @@ const CAPTURE_TYPES = {
  * capture page loads, because the export page carries no runtime: the photo is read through the deck's confiner and drawn as a
  * `data:` image in a scratch page, so its pixels are readable, and the winning ink's class is written into the document.
  */
-async function stampBleedInkForExport(browser, g, html) {
+/** A photo the deck may read, through the deck's confiner, for a pass that samples its pixels; null for a web address or a refused path. */
+function readConfinedPhoto(url) {
+  const local = imageDimensions.urlToLocalPath(String(url));
+  if (!local) return null; // a web address: the export is offline
+  let real;
+  try { real = fs.realpathSync(path.resolve(local)); } catch { return null; }
+  if (!DECK_CONFINE.allows(real)) return null;
+  const mime = CAPTURE_TYPES[path.extname(real).toLowerCase()];
+  const dims = mime?.startsWith('image/') ? imageDimensions.readDimensions(real) : null;
+  return dims ? { bytes: fs.readFileSync(real), mime, width: dims.w, height: dims.h } : null;
+}
+
+/**
+ * A pixel sampler over one scratch page, opened on first use: draws `rect` of a `data:` image at `w` × `h` and returns its
+ * RGBA. `close()` releases the page. Shared by the bleed ink and the picture callouts, so a deck with both opens one page.
+ */
+function scratchSampler(browser, g) {
+  let scratch = null;
+  return {
+    sample: async (dataUri, rect, w, h) => {
+      scratch ??= await g(() => browser.newPage(), 'pixel scratch page');
+      return g(() => scratch.evaluate(async (src, r, cw, ch) => {
+        const img = new Image();
+        img.src = src;
+        try { await img.decode(); } catch { return null; }
+        const canvas = document.createElement('canvas');
+        canvas.width = cw;
+        canvas.height = ch;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, r.x, r.y, r.w, r.h, 0, 0, cw, ch);
+        return Array.from(ctx.getImageData(0, 0, cw, ch).data);
+      }, dataUri, rect, w, h), 'sample a photo');
+    },
+    close: async () => { if (scratch) await scratch.close().catch(() => {}); },
+  };
+}
+
+async function stampBleedInkForExport(sampler, html) {
   if (!/\bbleed\b/.test(html)) return html;
   const { stampBleedInk } = require('./lib/export/bleed-ink-stamp.js');
-  let scratch = null;
   try {
     return await stampBleedInk(html, {
       slideW: parseFloat(_geom.width),
       slideH: parseFloat(_geom.height),
-      readPhoto: (url) => {
-        const local = imageDimensions.urlToLocalPath(String(url));
-        if (!local) return null; // a web address: the export is offline
-        let real;
-        try { real = fs.realpathSync(path.resolve(local)); } catch { return null; }
-        if (!DECK_CONFINE.allows(real)) return null;
-        const mime = CAPTURE_TYPES[path.extname(real).toLowerCase()];
-        const dims = mime?.startsWith('image/') ? imageDimensions.readDimensions(real) : null;
-        return dims ? { bytes: fs.readFileSync(real), mime, width: dims.w, height: dims.h } : null;
-      },
-      samplePixels: async (dataUri, rect, w, h) => {
-        scratch ??= await g(() => browser.newPage(), 'bleed-ink scratch page');
-        return g(() => scratch.evaluate(async (src, r, cw, ch) => {
-          const img = new Image();
-          img.src = src;
-          try { await img.decode(); } catch { return null; }
-          const canvas = document.createElement('canvas');
-          canvas.width = cw;
-          canvas.height = ch;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, r.x, r.y, r.w, r.h, 0, 0, cw, ch);
-          return Array.from(ctx.getImageData(0, 0, cw, ch).data);
-        }, dataUri, rect, w, h), 'sample a bleed photo');
-      },
+      readPhoto: readConfinedPhoto,
+      samplePixels: sampler.sample,
     });
   } catch {
     return html; // the slide keeps the ink its author gave it
-  } finally {
-    if (scratch) await scratch.close().catch(() => {});
+  }
+}
+
+/**
+ * A picture's callouts, from its pixels (lib/export/picture-callouts-stamp.js): the picture's size, each callout's ink and
+ * each snapped ring go into the model before the page loads, so the page's placer runs without waiting on a decode.
+ */
+async function stampPictureCalloutsForExport(sampler, html) {
+  if (html.indexOf('class="picture-callouts"') === -1) return html;
+  const { stampPictureCallouts } = require('./lib/export/picture-callouts-stamp.js');
+  try {
+    return await stampPictureCallouts(html, { readPhoto: readConfinedPhoto, samplePixels: sampler.sample, warn: (m) => { if (!QUIET) console.warn(`  ⚠ ${m}`); } });
+  } catch {
+    return html; // the placer draws with light ink, or leaves the list unplaced without a size
   }
 }
 
 async function renderBody(browser, g, closeBrowser) {
   // A `bleed` slide's ink, decided from its photo before the page loads (stampBleedInkForExport, above).
-  cleanDocHtml = await stampBleedInkForExport(browser, g, cleanDocHtml);
+  const sampler = scratchSampler(browser, g);
+  try {
+    cleanDocHtml = await stampBleedInkForExport(sampler, cleanDocHtml);
+    cleanDocHtml = await stampPictureCalloutsForExport(sampler, cleanDocHtml);
+  } finally {
+    await sampler.close();
+  }
   fs.writeFileSync(outHtml, cleanDocHtml);
   // THE CLI'S DRAW HOST: one locked page per host-drawn plugin, opened WHILE the capture page loads, so a figure's draw
   // pays almost nothing for its setup (lib/export/locked-figures.js `openExportDrawHost`). A page that cannot open is
@@ -4174,6 +4245,7 @@ async function renderBody(browser, g, closeBrowser) {
       console.warn(`  ⚠ ${timedOut} deferred resource(s) did not settle within 10s — exported without them.`);
     }
     await equalizeCardTagsInPage(label);
+    await drawCalloutGridInPage(label);
   };
   // Every boxed card tag on a slide takes one size (lib/core/card-tag-equalize.js — the
   // runtime runs the same kernel, but this export strips the runtime). Run after every
@@ -4193,8 +4265,13 @@ async function renderBody(browser, g, closeBrowser) {
   // PDF (examples/team-profile.md at square, fit-everywhere-model.md §25). So when any pass wrote,
   // the watcher is asked to look again, as after the reflow hold below. The passes write only on a
   // real change, so a settled page dispatches nothing.
+  // --grid: the author grid over every picture, drawn after the placement passes so it reads the steered crop, and
+  // awaited, so the capture holds it (it reads each picture's size from the browser, asynchronously).
+  const drawCalloutGridInPage = (label) => (CALLOUT_GRID
+    ? g(() => page.evaluate('(globalThis.__latticePictureCallouts ? globalThis.__latticePictureCallouts.drawGrids(document) : 0)'), `draw the callout grid${label}`)
+    : Promise.resolve(0));
   const equalizeCardTagsInPage = (label) => (TAGS_REACH_DELIVERABLE
-    ? g(() => page.evaluate(`(() => { const n = (${EQUALIZE_CARD_TAGS_SRC})(document) + (${LIFT_COVER_TEXT_SRC})(document) + (${SETTLE_RUN_PLACEMENT_SRC})(document); if (n) window.dispatchEvent(new Event('resize')); return n; })()`), `equalize card tags and place split runs${label}`)
+    ? g(() => page.evaluate(`(() => { const n = (${EQUALIZE_CARD_TAGS_SRC})(document) + (${LIFT_COVER_TEXT_SRC})(document) + (${SETTLE_RUN_PLACEMENT_SRC})(document) + (${PLACE_PICTURE_CALLOUTS_SRC})(document); if (n) window.dispatchEvent(new Event('resize')); return n; })()`), `equalize card tags and place split runs${label}`)
     : Promise.resolve(0));
 
   // THE SETTLE BARRIER (lib/plugins/hydrate-script.js). A plugin figure drawn in the browser is
@@ -4657,6 +4734,7 @@ async function renderBody(browser, g, closeBrowser) {
   // A trim clamps body text, not tags, so this is normally a no-op; it keeps the reserve true
   // for the overflow measurement if a trim ever does reach a tag.
   await equalizeCardTagsInPage(' (after trim)');
+  await drawCalloutGridInPage(' (after trim)');
   // Where the equalize pass does NOT reach the file (a plain `.html`: no script), a card tag that
   // wraps keeps its own height against a one-line reserve and covers the top of its card body.
   // Measure it here, write nothing, and name the slides — a PDF of the same deck is fine, so the
