@@ -20,6 +20,15 @@ const MERMAID = /^\/playground\/v\/[0-9a-f]+\/mermaid\.min\.js$/;
 // A deck with math OUTSIDE code. The starter deck's only math sits in inline code, and since the Studio stopped reading
 // that as math (`sourceHasMathOutsideCode`), the warm-up rightly skips KaTeX for it, so the KaTeX case needs its own deck.
 const MATH_DECK = '# Offline math\n\nEuler: $e^{i\\pi} + 1 = 0$\n\n---\n\n## Second slide\n\n- one\n- two\n';
+// The sweep's own deck, never the starter deck, so rewriting the sample decks cannot move it (#3893). Its chart sits past the
+// first slide, where the preview never draws it online: only the warm-up puts the kernel in the cache, and the reading view
+// renders the whole deck in the page, so offline it needs that kernel (studio-warm.ts › chartKernelWarmFor).
+const CHART_DECK = [
+	'# Offline charts\n\nThe chart is on the last slide.',
+	...['Two', 'Three', 'Four', 'Five'].map((n) => `## Slide ${n}\n\n- one\n- two`),
+	'<!-- @meta{bar} -->\n\n## Sales by region\n\n- North `4`\n- South `3`\n- East `2`\n',
+].join('\n\n---\n\n');
+const CHART_BAR = /^\/playground\/v\/[0-9a-f]+\/esm\/chart-bar\.js$/;
 
 async function cachedPaths(page: Page): Promise<string[]> {
 	return page.evaluate(async () => {
@@ -35,10 +44,10 @@ async function warmOnline(
 	page: Page,
 	origin: string,
 	names: Array<string | RegExp>,
-	{ foundryUsed = false, legacyFoundryUsed = false, diagramsUsed = false, saveData = false, mathDeck = false, tier = 'full' as 'full' | 'lite' } = {},
+	{ foundryUsed = false, legacyFoundryUsed = false, diagramsUsed = false, saveData = false, deck = null as string | null, tier = 'full' as 'full' | 'lite' } = {},
 ): Promise<void> {
 	await page.addInitScript(
-		([used, legacy, diagrams, save, math, mathSource, perf]) => {
+		([used, legacy, diagrams, save, deckSource, perf]) => {
 			try {
 				localStorage.setItem('lattice-studio-settings', JSON.stringify({ posture: 'craft', editMode: 'source' }));
 				// The device tier, set through Performance mode (the person's own setting). The warm-up is FULL behavior: a
@@ -49,12 +58,12 @@ async function warmOnline(
 				// The key's name before the Fabricate → Foundry rename (2026-12-02): a browser that opened the view then.
 				if (legacy) localStorage.setItem('lattice-studio-fabricate-used', '1');
 				if (diagrams) localStorage.setItem('lattice-studio-diagrams-used', '1');
-				// The starter deck's stored source (studio-store.ts SRC_PREFIX), as a JSON string.
-				if (math) localStorage.setItem('lattice-studio-src-welcome', JSON.stringify(mathSource));
+				// A test's own deck, stored as the starter deck's source (studio-store.ts SRC_PREFIX), as a JSON string.
+				if (deckSource !== null) localStorage.setItem('lattice-studio-src-welcome', JSON.stringify(deckSource));
 			} catch {}
 			if (save) Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true });
 		},
-		[foundryUsed, legacyFoundryUsed, diagramsUsed, saveData, mathDeck, MATH_DECK, tier] as const,
+		[foundryUsed, legacyFoundryUsed, diagramsUsed, saveData, deck, tier] as const,
 	);
 	await page.goto(`${origin}/studio/`, { waitUntil: 'domcontentloaded' });
 	await page.evaluate(() => navigator.serviceWorker.ready);
@@ -127,7 +136,7 @@ const presentAndReadOffline = async ({ page }: { page: Page }) => {
 	try {
 		// Each surface's whole on-demand path, not just its own chunk: Present's narration and the
 		// reading view import player-core and player-prune once open.
-		await warmOnline(page, origin, ['PresentOverlay', 'ReadArticle', 'narration-projection', 'player-core\\.generated', 'player-prune\\.generated', KATEX], { mathDeck: true });
+		await warmOnline(page, origin, ['PresentOverlay', 'ReadArticle', 'narration-projection', 'player-core\\.generated', 'player-prune\\.generated', KATEX], { deck: MATH_DECK });
 		expect(hits.filter((p) => chunk('Foundry').test(p)), 'Foundry warmed for a browser that never opened it').toEqual([]);
 		expect(hits.filter((p) => MERMAID.test(p)), 'Mermaid warmed for a browser that never showed a diagram').toEqual([]);
 
@@ -283,7 +292,7 @@ const everySurfaceOffline = async ({ page }: { page: Page }) => {
 	const { server, origin } = await serveDist();
 	try {
 		const panels = ['ShareSheet', 'WorkspaceSheet', 'SlideContext', 'MastroChat', 'Library', 'LensesPanel'];
-		await warmOnline(page, origin, [...panels, 'Editor', 'ClipNotice', 'ComposeView', 'PresentOverlay', 'ReadArticle', 'Foundry'], { foundryUsed: true });
+		await warmOnline(page, origin, [...panels, 'Editor', 'ClipNotice', 'ComposeView', 'PresentOverlay', 'ReadArticle', 'Foundry', CHART_BAR], { foundryUsed: true, deck: CHART_DECK });
 		await goOffline(page, server);
 		await expect(page.locator('.cm-editor').first(), 'the Editor did not load offline').toBeVisible({ timeout: 30_000 });
 
