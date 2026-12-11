@@ -9,7 +9,8 @@ summary: >
   are, Fuoco owns where a reader is. Hardened by the adversarial trio and a fact-check, which retracted a claimed fix
   for #2053, closed a fail-open approval migration, and corrected a lens benchmark that had measured an empty lens.
   Recommends one Doc object (B) over pure functions (A) or a merge into Fuoco (C), spine-first slices with `--lens`
-  early, no build before 1.0, and puts nine questions to the owner, each with a recommendation.
+  right after the spine's page functions, no Lente build before 1.0 (only Fuoco's lens filter moving from indices to
+  ids before Fuoco publishes), and puts nine questions to the owner, each with a recommendation.
 companion:
   - ./2026-11-28-slide-spine-on-segno.md
   - ./2026-07-13-lente-reader-lenses.md
@@ -51,8 +52,8 @@ uses it, and its relationship with Fuoco. This note answers all three. It builds
    own pages (measured split, auto-split) map back through `pageOf` and are shown as the render's (§6).
 6. Approval binds everything a reader of the lens would see, including what other slides pass into it (carried
    settings, deck styles, link definitions), and stays cheap by hashing each slide once (§4).
-7. Budgets: a keystroke costs no more than today's outline plus 25%, and a lens check drops from **12.8 ms to ≤ 1 ms**
-   on a 1,000-slide deck (§7, measured).
+7. Budgets: a keystroke stays within today's outline cost (gated above its measured noise), and a lens check drops
+   from **12.8 ms to ≤ 1 ms** on a 1,000-slide deck (§7, measured).
 8. **Lente owns what the document and its lenses are; Fuoco owns where a reader is.** The hub follows Lente's outline,
    with Lente's ids, and a lens reaches it as a list of ids, never indices (§10).
 9. #2053 is **not** fixed by materializing; it is fixed by approving on the reader's actual render and checking it
@@ -312,7 +313,9 @@ A deck approved today carries `sha256:` over the old pre-image. The read path ac
 none of the new fields** (`select`, `layout`, `compose`), recomputed with the unchanged legacy function. A record that
 gains a new field needs a `sha256v2:` approval. Otherwise an `fm.*` op could add `compose:` to an old-approved lens and
 keep it eligible on the old hash (red team, B2). Approve always writes v2. The legacy form is accepted until the next
-major version.
+major version, **with today's guarantees only**: it binds no context, so a `carry` or a `<style>` added outside an
+old-approved lens leaves it eligible until someone approves it again, exactly as today. The Lenses panel marks such
+lenses "approved under the old rule" and offers a re-approve.
 
 **No 1.0 API breaks.** `approvalHash` stays exported and unchanged (`index.ts:17`); v2 belongs to the `Doc`. The global
 `setLensTagCarrier` stays, and a `Doc`'s adapter carrier takes precedence over it (`tags.ts:122`). Both changes are
@@ -398,20 +401,22 @@ the median of three runs. Script: Appendix A.
 | Deck | Characters | Outline update per key, p95 (middle / top) | `lensPairs` p50 | `approvalHash` p50 | `lensEligibility` p50 |
 |---|---:|---:|---:|---:|---:|
 | 10 slides | 5.0 K | 0.14 / 0.10 ms | 0.03 ms | 0.57 ms | 0.59 ms |
-| 100 slides (99 units) | 51 K | 0.64 / 0.16 ms | 0.19 ms | 0.90 ms | 1.09 ms |
-| 1,000 slides | 507 K | 2.57 / 2.58 ms | 1.82 ms | 11.0 ms | 12.8 ms |
+| 100 slides (99 units) | 51 K | 0.64 / 0.16 ms (range across runs 0.57 to 1.92) | 0.19 ms | 0.90 ms | 1.09 ms |
+| 1,000 slides | 507 K | 2.57 / 2.58 ms (range 2.55 to 4.21) | 1.82 ms | 11.0 ms | 12.8 ms |
 
-The outline's p95 at 100 slides ranged 0.57 to 0.96 ms across runs; the fact-checker and the checker measured 0.82 to
-0.98 ms. The parse is incremental (`parses` 1, `deckParses` 0, `test/benchmark/baseline.json`), but the update still
+The outline's p95 is noisy: across this desk's, the fact-checker's and the checker's runs it ranged 0.57 to 1.92 ms at
+100 slides and 2.55 to 4.21 ms at 1,000, on one shared container. The lens columns reproduce within 10%. The parse is incremental (`parses` 1, `deckParses` 0, `test/benchmark/baseline.json`), but the update still
 grows with the deck: it rebuilds the unit array and shifts every offset. The lens check is linear in its members and
 pays a synchronous SHA-256 over every member's text on each call.
 
-**Budgets.** A new `lente` group in `npm run bench` holds them (HARD RULE #19). The **gate** is the ship bar; the
-**target** is what the design aims at, and the slice that reaches it reports it.
+**Budgets.** A new `lente` group in `npm run bench` holds them (HARD RULE #19). The **gate** is the ship bar, set
+above today's observed spread so it fails on a regression and never on noise (HARD RULES #32, #34): it reads the
+median of five runs' p95, 1,000 samples each. The **target** is what the design aims at; the slice that reaches it
+reports it.
 
 | Operation | Gate: 100 / 1,000 slides | Target | How |
 |---|---:|---:|---|
-| `type()` per key, p95: model, slides, sections, change record, Fuoco outline | ≤ 1.2 / ≤ 3.5 ms (today's outline + 25%) | ≤ 0.5 / ≤ 1.5 ms | shared slide records; offsets relative to a block base, so a key shifts one number per block |
+| `type()` per key, p95: model, slides, sections, change record, Fuoco outline | ≤ 2 / ≤ 4.5 ms (above today's outline at its worst run) | ≤ 0.5 / ≤ 1.5 ms | shared slide records; offsets relative to a block base, so a key shifts one number per block |
 | `eligible(lens)` after a key | ≤ 0.2 / ≤ 1 ms | same | §4.1's cached slide hashes: one rehash, then one hash over the cached digests |
 | `lens(id)` after a key | ≤ 0.2 / ≤ 0.5 ms | same | memo per revision; a key inside one slide re-tests that slide, unless it flips a divider, a `carry`, a range end or a `single` lens, which re-tests that lens |
 | `pages(lens)` | ≤ 0.2 / ≤ 1 ms | same | parts and panes are per-slide facts already held |
@@ -501,8 +506,10 @@ into a `Doc` opened on the given slides. Lente publishes with 1.0 as reader lens
 
 1. Opens Present on `brief`: `doc.eligible('brief')`, then `doc.lens('brief')`. A drifted lens does not open, so a
    presenter cannot show an unapproved cut.
-2. The stage, notes, next-page strip and outline drawer follow the document's one Fuoco hub, stepping only through
-   `brief`'s ids (§10). The drawer reads `doc.outline('brief')`.
+2. The stage renders `doc.materialize('brief')`, the same bytes the author approved (§4.3), so positional CSS resolves
+   as approved. The stage, notes, next-page strip and outline drawer follow the document's one Fuoco hub, stepping only
+   through `brief`'s ids (§10); the stage maps the focused id to its page in the materialized deck with `doc.pages`. The
+   drawer reads `doc.outline('brief')`.
 3. "Where am I?": the focus names a slide id and a part; the render's page report and `doc.pageOf` give "page 4 of 9".
 4. Jumps to a backup slide outside `brief`: switches to `full`. The focus stays on its slide id; switching back lands on
    `doc.nearestIn('brief', id)` if the slide is not in `brief`.
@@ -597,7 +604,7 @@ and its modes work inside any lens. A one-lens player is a materialized lens wit
 | `Outline`, `Outliner` (`outline.ts:42-67`) | unchanged; the glue in `lente-host.mjs` produces them, so Lente's core never imports Fuoco | **stays** |
 | `nextUnitId`, `carryIds` (`outline.ts:78`, `:225`) | stay for Fuoco's text outliner; decks do not use them | **stays** |
 | `StepOptions.view`, author **indices** (`hub.ts:123`, `StudioShell.tsx:2364`) | becomes `only`: the lens's slide **ids** | **changes** (Fuoco API, before it publishes) |
-| `indexOf` maps in rail and minimap picks (`StudioShell.tsx:3903-3904`) | the pick carries a slide id: `go({ unit: id })` | **goes** |
+| `indexOf` maps in rail and minimap picks (`StudioShell.tsx:3903-3904`) | the pick carries a slide id: `go('rail', { unit: n })` (`hub.ts:156`), `n` the hub's number for it | **goes** |
 | the hub's same-index fallback for a deleted unit (`hub.ts:463-471`) | `update(text, { land })` from Lente's change record, so the hub publishes once, to the right slide; the fallback stays for hosts that do not say | **changes** (Fuoco API, additive) |
 | part counting in the outliner and in pane maps (`pane-pages.ts`) | one: `doc.pages()`; Fuoco's `partBase` comes from Lente's parts | **merges** |
 | the hub, lanes, stamps, the `pages` report, `go({ after })` | unchanged | **stays** |
@@ -616,7 +623,12 @@ and its modes work inside any lens. A one-lens player is a materialized lens wit
 
 **Switching lens** does not change the outline. The editor shows the whole document, so the hub follows the whole
 outline, and a lens is a filter on stepping (`only`). If the focused slide is not in the new lens, the host calls
-`go({ unit: doc.nearestIn(lens, id) })`.
+`go('present', { unit: n })` for `doc.nearestIn(lens, id)`.
+
+**Ids at the seam.** Lente's public id is a string, `s<n>~<nonce>`; the hub's `UnitId` is the number `n`
+(`outline.ts:16`). The glue converts both ways (`numberOf(id)`, `idOf(n)`): `only`, `land` and every `go` carry `n`,
+and nothing else crosses. `update`'s options today are `span`, `by` and `duringRender` (`hub.ts:142`); `land` is one
+more.
 
 **What the hub costs.** The glue builds a Fuoco `Outline` with absolute offsets and a `partBase` prefix sum
 (`outline.ts:49`), linear in the deck. That cost is inside `type()`'s budget (§7), as the outliner's is today.
@@ -682,10 +694,12 @@ comment #3287 quotes ("the index spaces STILL do not line up") is gone.
 | F11 | the §6 deck at `wide` and `portrait`, plus a pair that fits neither way at `wide` | every count agrees with `pages(lens, layout)`; the share sheet stops claiming the export's count |
 | F12 | a deck with `***` and a fenced `---` | the editor's lint underlines and the gallery count agree with the kernel |
 | F13 | two dividers, one hidden, a divider class set by `carry`, slides before the first | `outline()` gives three sections; the hidden divider opens one, untitled for readers |
-| F14 | a lens; then a plain slide inserted ahead of its members; then a slide with `carry`; then one with `<style>` | the first keeps the lens approved; the other two drift it |
+| F14 | a v2-approved lens; then a plain slide inserted ahead of its members; then a slide with `carry`; then one with `<style>` | the first keeps the lens approved; the other two drift it. A legacy-approved lens keeps today's behavior (§4.2) |
 | F15 | an old-approved lens, then `compose:` added by an `fm.*` op | the lens is unavailable until approved again (§4.2) |
 
-Each row of these tables but `chat-figures`, which keeps its cut, is deleted by exactly one slice (§14).
+Each row of these tables but `chat-figures`, which keeps its cut, is deleted by exactly one slice: the spine's, as
+spine §9 lists them (`galleries.slideCount` in spine slice 2), plus `chunkStartLines`, `tier-filter` and `close-slides`
+in spine slice 3, and `pane-pages.ts` with `paneCounts` in spine slice 6 (§14).
 
 ## 12. #2053, said plainly
 
@@ -700,7 +714,9 @@ So the design fixes it in two places:
    so what they saw is what ships.
 2. **#2053's check runs on every lens export**: the computed style of each kept slide in the full deck against the same
    slide in the materialized deck, the comparison the issue asks for (about 5.2 s per export, its own measurement). A
-   difference is shown at Approve, and `--lens` export refuses it unless the author approved with it shown.
+   difference is shown at Approve. Approving with differences shown binds their digest (the slides and properties that
+   differ) into the v2 pre-image as one more field; `--lens` export re-runs the check and refuses when its digest is
+   not the approved one.
 
 Each lens inside a hand-over is a materialized document (§5.1), so the player gets the same check. The guard does not
 exist on `main` (`lib/core/lens-export.mjs` and `crossSlideDrift` are absent). #2053 stays open until the `--lens` slice
@@ -723,15 +739,15 @@ Fuoco the small, document-blind library it was built to be. On the axes: (1) hel
 
 ## 14. Slices
 
-Spine-first, with the owner's named export asks early. Each slice is its own branch and PR, deletes what it replaces,
+Spine-first, then the owner's named export ask as soon as the page functions it needs exist. Each slice is its own branch and PR, deletes what it replaces,
 and carries its bench numbers.
 
 | Order | Slice | Replaces | Proof it owes |
 |---|---|---|---|
 | 1 | **Spine slice 1, building the `Doc` shape** (`openDoc`, `type`, the change record, the adapter's carrier), so it is built once (question 9) | as spine §9 slice 1, plus the global carrier's role | spine slice 1's proofs; the course adapter passes with no Lattice code; §7's `type()` gate |
 | 2 | **Spine slice 5**: `applyOps` | as spine §9 slice 5 | as spine §9 slice 5 |
-| 3 | **`materialize` and `--lens`** for today's tag lenses (#1853), with #2053's check | nothing (new) | each refusal reason; §9.5's page rule; #2053's two cases against the full deck; **export bytes change**: dark and light renders for the owner's sign-off |
-| 4 | **Spine slices 2, 3, 4, 6** | as spine §9, plus the own-regex cutters of §11 (`chunkStartLines`, `galleries.slideCount`, `tier-filter`, `close-slides`) in spine slice 3 | as spine §9; F11, F12 |
+| 3 | **Spine slices 2, 3, 4, 6**: `pages` and `pageOf` land here | as spine §9, plus the own-regex cutters and pane maps of §11 | as spine §9; F11, F12 |
+| 4 | **`materialize` and `--lens`** for today's tag lenses (#1853): the adapter's `inputs(u)` (to fold carried settings), the strip rules, #2053's check, and the Lenses panel's preview on the materialized deck (§4.3) | nothing (new) | each refusal reason; §9.5's page rule; #2053's two cases against the full deck; **export bytes change**: dark and light renders for the owner's sign-off |
 | 5 | **Sections, the outline, section and pane ops** | nothing (new) | F13; the outline equals the rail. **Visible**: a demo deck and screenshots (#9) |
 | 6 | **Select and layout, approval v2 and its migration** | today's pre-image, for new approvals | F14, F15; every old approval still reads approved (failing arm: a tampered old hash) |
 | 7 | **Fuoco follows Lente**: the outliner glue, `step({ only })`, `update({ land })`, the renames of §10.4 | `StepOptions.view`, the `indexOf` maps | Fuoco's hub suite green; the Studio's 123-slide interaction table (`fuoco.md:120`) no slower |
@@ -757,7 +773,7 @@ found and what changed:
 | Inversion | Changing `approvalHash` or removing the global carrier would break the 1.0 API | §4.2: both stay; v2 and the instance carrier are additive |
 | Inversion, fact-checker | At `wide` a pane pair that fits neither way still splits | §3.3: the adapter uses the engine's `arrangePanes`; §6 and F11 |
 | Inversion | The measured split is on by default, so a source count alone keeps the owner's trouble on screen | §6: "page N of M" uses the render's count once one exists, and says "more if a slide overflows" before |
-| Inversion, checker | The slices duplicated the spine's (the chip, `foldPaneSplits`, id minting) and put `--lens` tenth | §14: spine-first, `--lens` third, each deletion in one slice; the `Doc` shape built inside spine slice 1 |
+| Inversion, checker | The slices duplicated the spine's (the chip, `foldPaneSplits`, id minting) and put `--lens` tenth | §14: spine-first, `--lens` right after the spine's page functions, each deletion in one slice; the `Doc` shape built inside spine slice 1 |
 | Inversion | Set algebra, persona targeting, and a "general" claim the book test could not back | §3.2 drops them; §8.2 uses a course and states the one-group limit |
 | Inversion | An absent layout bound nothing, so a `size:` change drifted nothing | §4.1 binds the resolved layout |
 | Inversion | Composed slides split off `wide`; §5.1 and §12 disagreed about the player | §3.4 says so; §5.1 and §12 now both use a materialized document per lens |
@@ -766,6 +782,14 @@ found and what changed:
 | Checker | §9 used calls §8 lacked (`eligible`, `outline(lens)`, `nearestIn`); "GATED" misdescribed a de-approving move; no section or pane edits; no player walk-through; the 2026-08-25 rules were missing | all added or corrected (§2.3, §3.4, §3.5, §8.1, §9.6, §9.7) |
 | Red team | "Surface" collides with product surfaces | §10.4 recommends "display" |
 | Fact-checker | 52 claims confirmed, 7 refuted: the bench (above), `lattice.js:2243-2249` (now `:2779-2786`), `types.ts:33-60` (now `:25-44`), panes at `wide`, ids "by offset" (by text, then offset), the census's "every splitter" (five exceptions), `mastro-edits.js:20` (now `:19`), and two cross-references | all corrected |
+
+**Second round** (the checker and the fact-checker on `0e857c0` and `e82edb0`): the fact-checker confirmed 50 claims
+and refuted none about today's code (two internal slips fixed). The checker found: the `type()` gate sat inside today's
+noise (now set above the observed spread, read as a median of five runs); `--lens` came before the `pages` and `pageOf`
+it needs (now after the spine's slices, with `inputs` and the materialized preview in its slice); legacy approvals keep
+today's weaker guarantee (§4.2 and F14 now say so); Present filtered the full deck, against §12 (the stage now renders
+the materialized lens); "approved with it shown" was undefined (now a bound digest); question 8 contradicted itself
+(option D); and slice ownership and the seam's id types were loose (§11, §10.3).
 
 **Not verified.** No count in §6 was rendered; each is traced from code and confirmed by the fact-checker's trace. The
 budgets are measured on Node in a container, not in a browser. #2053's 5.2 s and its two failures are the issue's own
@@ -784,7 +808,7 @@ Each has a recommendation. #3528's questions 1 to 3 are answered by the spine no
 | 5 | **Approval v2**: bind everything a reader sees (member order and text, what other slides pass in, deck styles, the resolved layout), drop the author index, and accept old approvals only on lenses that gained no new field? | A. Yes. B. Keep today's hash | **A.** A plain unrelated insert stops de-approving; a `carry` or a style on another slide starts de-approving, as it should; no old approval lapses |
 | 6 | **Built-in lenses**: only `full`, `author` and `chat`, with every audience lens authored and approved? | A. Yes. B. Also built-in audience lenses | **A.** A built-in audience lens is a machine choosing what a reader sees |
 | 7 | **"View" means three things.** Lente says `lens`, Fuoco's prose says "display" (and `step({ view })` becomes `only`), the player's choices are "modes"? | A. Yes. B. Another word for Fuoco. C. Leave all three | **A.** It follows your 2026-08-25 ruling; Fuoco is not published yet, so the change is cheap now and a major version later |
-| 8 | **Build before 1.0?** `followups.d/3456` deferred it | A. None before 1.0. B. `--lens` export (#1853) before 1.0. C. Start the `Doc` shape now | **A.** 1.0 (#3449) ships Lente as reader lenses; `--lens` changes exported bytes and needs your sign-off in the release window; the `Doc` shape waits on spine slice 1. The only pre-1.0 change worth making is Fuoco's `step({ view })` becoming `only` with ids (question 7), because it is cheap before Fuoco publishes |
+| 8 | **Build before 1.0?** `followups.d/3456` deferred it | A. Nothing before 1.0. B. `--lens` export (#1853) before 1.0. C. Start the `Doc` shape now. D. Nothing of Lente before 1.0, but change Fuoco's `step({ view })` to `only` with ids before Fuoco publishes | **D.** 1.0 (#3449) ships Lente as reader lenses; `--lens` changes exported bytes and needs your sign-off in the release window; the `Doc` shape waits on spine slice 1. Fuoco's parameter is the one change that is cheap now and a major version after 1.0 |
 | 9 | **Spine slice 1 builds the `Doc` shape**, so the object is built once? Slice 1 belongs to the agent-native desk, under E3 (spine §8) | A. Yes, and this desk agrees the shape with that desk. B. Spine slice 1 as written, then a reshaping slice | **A.** B builds the core twice |
 
 ## Appendix A. The benchmark
