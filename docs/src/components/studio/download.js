@@ -1,4 +1,5 @@
-// The ONE way the Studio hands a file to the browser (HARD RULE #15). Plain JS with JSDoc
+// The ONE way the Studio hands a file to the browser, or in the desktop app to the OS save
+// dialog through lib/platform.js (HARD RULE #15). Plain JS with JSDoc
 // types, not TS: deck-export.js imports it, and Node's own test runner loads deck-export.js
 // directly, where an extensionless `.ts` import does not resolve. Every export —
 // PDF, PPTX, HTML, Markdown, zips, the workspace backup, the Library — saves through here.
@@ -17,6 +18,8 @@
 // WHY THE DEFERRED REVOKE. Revoking in the same tick as the click relies on the browser
 // having read the URL already. A save dialog can hold the download open, so the URL
 // lives for a minute instead; a minute of one export's bytes is cheap.
+
+import { isDesktop, saveFile } from '../../lib/platform.js';
 
 const REVOKE_AFTER_MS = 60_000;
 
@@ -47,7 +50,8 @@ export function revokeLater(url) {
 
 /** Point an existing link at `blob`, named `filename` — for a link the user clicks
  *  themselves rather than one we click for them. Returns the URL so the caller can
- *  revoke it when the link is re-armed. */
+ *  revoke it when the link is re-armed. BROWSER ONLY: a desktop webview ignores the link,
+ *  so nothing inside the Studio uses this; its one caller is the Vetrina demo page. */
 /** @param {HTMLAnchorElement} a @param {string} filename @param {Blob} blob @returns {string} */
 export function armDownloadLink(a, filename, blob) {
 	const url = namedFileUrl(blob, filename);
@@ -121,8 +125,25 @@ export function needsPdfToPrint(ua = nav()?.userAgent || '', platform = nav()?.p
 }
 
 /** Save an already-made URL (from `namedFileUrl`) as `filename`. The caller owns the URL.
+ *  In the desktop app a link click is dropped, so the bytes are read back from the URL and
+ *  saved through `downloadBlob`, which hands them to the native dialog.
  *  @param {string} url @param {string} filename */
 export function downloadUrl(url, filename) {
+	if (isDesktop()) {
+		void fetch(url)
+			.then((r) => r.blob())
+			.then(
+				(blob) => downloadBlob(filename, blob),
+				() => reportSaveFailure(filename, () => downloadUrl(url, filename)),
+			);
+		return;
+	}
+	clickLink(url, filename);
+}
+
+/** Click a link to `url` as `filename`. BROWSER ONLY: every caller checks for the app first.
+ *  @param {string} url @param {string} filename */
+function clickLink(url, filename) {
 	if (typeof document === 'undefined') return;
 	const a = document.createElement('a');
 	a.href = url;
@@ -135,7 +156,7 @@ export function downloadUrl(url, filename) {
 /** @param {string} filename @param {Blob} blob */
 function saveWithAnchor(filename, blob) {
 	const url = namedFileUrl(blob, filename);
-	downloadUrl(url, filename);
+	clickLink(url, filename);
 	revokeLater(url);
 }
 
@@ -154,6 +175,24 @@ export function lastDownloadBytes() {
 
 export function downloadBlob(filename, blob, opts = {}) {
 	lastBytes = blob?.size ?? 0;
+	// THE DESKTOP APP (Lattice Studio): the native save dialog, through the platform seam. A
+	// desktop webview has no download manager behind a link click (WebKitGTK and WKWebView
+	// drop it), so this is checked first. `onSaved` runs only for a file that was written:
+	// the dialog can be dismissed. A STATIC import of the seam, not `import()`: a dynamic one
+	// brings Vite's preload helper, which marks this module as having side effects, and the
+	// Studio's first-paint importers would then load all of download.js at startup (#2354
+	// measured +2.1KB gz on the studio route).
+	if (isDesktop()) {
+		const retry = () => downloadBlob(filename, blob, opts);
+		saveFile(filename, blob).then(
+			(result) => {
+				if (result === 'saved') opts.onSaved?.();
+				else if (result === 'failed') reportSaveFailure(filename, retry);
+			},
+			() => reportSaveFailure(filename, retry),
+		);
+		return;
+	}
 	if (typeof document === 'undefined' || typeof URL === 'undefined' || !URL.createObjectURL) return;
 	if (isIOSLike()) {
 		import('./download-ios.js').then(
@@ -168,6 +207,18 @@ export function downloadBlob(filename, blob, opts = {}) {
 	}
 	saveWithAnchor(filename, blob);
 	opts.onSaved?.();
+}
+
+/** The one toast for a save that did not happen (a disk error, a denied write), with a
+ *  Try again button. A dismissed dialog is a choice, not a failure, and says nothing.
+ *  Raised through notify.ts's NOTIFY_ACTION_EVENT by its string, as download-ios.js does:
+ *  importing notify here would split it into a first-paint chunk of its own (#2354
+ *  measured +575 B gz on the Playground). The desktop host has already logged the reason.
+ *  @param {string} filename @param {() => void} retry */
+function reportSaveFailure(filename, retry) {
+	if (typeof window === 'undefined') return;
+	const detail = { message: `Could not save ${filename}.`, opts: { label: 'Try again', onClick: retry } };
+	window.dispatchEvent(new CustomEvent('lattice:notify-action', { cancelable: true, detail }));
 }
 
 // Trigger a client-side file download for a text blob (the Share "hand off the
