@@ -138,7 +138,11 @@ describe('overlaySvg marks', () => {
 		});
 		expect(lead.style).toBe('leader');
 		const svg = overlaySvg(lead, { width: 1600, height: 900 });
-		expect(svg).toMatch(/<g opacity="0.5"><path class="cartiglio-halo[^"]*cartiglio-line"[\s\S]*?class="cartiglio-leader-end"[^>]*\/><\/g>/);
+		expect(svg).toMatch(/<g opacity="0.5"><path class="cartiglio-halo[^"]*cartiglio-line"[\s\S]*?class="cartiglio-leader" d="[^"]*"\/><\/g>/);
+		// The line runs into the label's badge: no end cap left hanging beside it.
+		expect(svg).not.toContain('cartiglio-leader-end');
+		const end = lead.leaders[0].offPicture.at(-1);
+		expect(end?.[0]).toBe(lead.labels[0].x);
 		const pin = overlaySvg(layout({ placement: gallery, composition: 'clean', callouts: [{ id: 'a', n: 1, spot: point, ink: 'light', label: { w: 9, h: 9 }, opacity: 0.5 }] }), { width: 1600, height: 900 });
 		expect(pin).toMatch(/<\/g><circle class="cartiglio-badge-rim"/);
 	});

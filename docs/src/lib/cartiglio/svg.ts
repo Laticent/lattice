@@ -106,8 +106,6 @@ export function overlaySvg(layout: Layout, options: SvgOptions): string {
       line += `<path class="cartiglio-ink cartiglio-ink--${l.ink} cartiglio-line" d="${d}"/>`;
     }
     line += `<path class="cartiglio-leader" d="${path(l.offPicture)}"/>`;
-    const end = l.offPicture[l.offPicture.length - 1];
-    line += `<circle class="cartiglio-leader-end" cx="${f(end[0])}" cy="${f(end[1])}" r="3"/>`;
     parts.push(faded(l.opacity ?? 1, line, l.tone));
   }
 

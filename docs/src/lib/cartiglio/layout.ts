@@ -601,7 +601,8 @@ function leaders(
       // A lane beside the picture may hold the slide's own words (a split slide's text column): a label never covers them.
       if (obstacles.some((o) => overlaps(label, o, 4))) blocked = true;
       labels.push(label);
-      const endX = right ? lx - 6 : lx + c.label.w + 6;
+      // The line runs into the label's number badge: no gap, no end cap for it to leave hanging.
+      const endX = right ? lx : lx + c.label.w;
       const level = edgeToward(marks[i], lane.side, cy);
       const short = exits.get(i);
       let onPicture: Pt[];

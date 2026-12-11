@@ -26,7 +26,7 @@ export const CARTIGLIO_CSS = `
 :where(.cartiglio .cartiglio-dot--light){fill:var(--cartiglio-ink-light);stroke:var(--cartiglio-halo-light);stroke-width:2px}
 :where(.cartiglio .cartiglio-dot--dark){fill:var(--cartiglio-ink-dark);stroke:var(--cartiglio-halo-dark);stroke-width:2px}
 :where(.cartiglio .cartiglio-leader){fill:none;stroke:var(--cartiglio-leader);stroke-width:var(--cartiglio-line-width)}
-:where(.cartiglio .cartiglio-leader-end){fill:var(--cartiglio-leader)}
+
 :where(.cartiglio .cartiglio-badge-rim){fill:var(--cartiglio-badge-rim)}
 :where(.cartiglio .cartiglio-badge){fill:var(--cartiglio-accent)}
 :where(.cartiglio .cartiglio-badge-n){fill:var(--cartiglio-on-accent);font-weight:700;font-family:inherit}
@@ -34,7 +34,7 @@ export const CARTIGLIO_CSS = `
 :where(.cartiglio .cartiglio-tone .cartiglio-ink,.cartiglio .cartiglio-tone .cartiglio-leader){stroke:var(--cartiglio-tone)}
 :where(.cartiglio .cartiglio-tone .cartiglio-halo){stroke:var(--cartiglio-tone-halo)}
 :where(.cartiglio .cartiglio-tone .cartiglio-dot){fill:var(--cartiglio-tone);stroke:var(--cartiglio-tone-halo)}
-:where(.cartiglio .cartiglio-tone .cartiglio-leader-end,.cartiglio .cartiglio-tone .cartiglio-badge){fill:var(--cartiglio-tone)}
+:where(.cartiglio .cartiglio-tone .cartiglio-badge){fill:var(--cartiglio-tone)}
 :where(.cartiglio .cartiglio-tone .cartiglio-badge-n){fill:var(--cartiglio-on-tone)}
 :where(.cartiglio .cartiglio-grid-line){stroke-width:var(--cartiglio-grid-line-width);opacity:.85}
 :where(.cartiglio .cartiglio-grid-name){fill:var(--cartiglio-ink-light);stroke:var(--cartiglio-halo-light);stroke-width:.22em;paint-order:stroke;font-weight:700;font-size:min(var(--cartiglio-grid-size),var(--cartiglio-grid-cap,999px));font-family:inherit}
