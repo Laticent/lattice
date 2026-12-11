@@ -354,7 +354,7 @@ const PREAMBLE = [
 ];
 
 // One page holds about this many bytes of rows (~4k tokens), so reading a page whole stays
-// cheap. A group over it is cut into even runs of its A–Z order; the root page names each
+// cheap. A group over it is cut into runs of its A–Z order, each at most that size; the root page names each
 // run's first and last slug, so a reader browsing for `chart-…` knows which page to open.
 const PAGE_CAP = 16000;
 
@@ -395,13 +395,13 @@ function render(notes) {
   return { root, parts };
 }
 
-// `out` is injectable ONLY so the tests can drive the real CLI path against a temp file.
-function main(argv, { out = OUT } = {}) {
+// `out` and `rootCap` are injectable ONLY so the tests can drive the real CLI path against a temp file.
+function main(argv, { out = OUT, rootCap } = {}) {
   const check = argv.includes('--check');
   const { notes, errors } = collect();
   const oversize = rowCostProblems(notes);
   const rendered = render(notes);
-  const problems = [...errors, ...oversize, ...rootProblems('decisions', rendered.root)];
+  const problems = [...errors, ...oversize, ...rootProblems('decisions', rendered.root, rootCap)];
 
   if (check) {
     if (!problems.length) {
@@ -410,9 +410,11 @@ function main(argv, { out = OUT } = {}) {
     }
     process.stderr.write(`decisions-index: ${problems.length} problem(s) in engineering/decisions/:\n`);
     for (const p of problems) process.stderr.write(`  ✗ ${p}\n`);
-    process.stderr.write(
-      `A row over ${ROW_CAP} characters: shorten the note's filename slug. A malformed note: fix its front-matter.\n`,
-    );
+    if (errors.length || oversize.length) {
+      process.stderr.write(
+        `A row over ${ROW_CAP} characters: shorten the note's filename slug. A malformed note: fix its front-matter.\n`,
+      );
+    }
     return 1;
   }
 

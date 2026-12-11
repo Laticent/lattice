@@ -13,13 +13,16 @@ describe('split-index', () => {
     test('keeps a list under the cap as one run', () => {
       assert.deepEqual(runs(['a', 'b'], 100), [['a', 'b']]);
     });
-    test('cuts a list over the cap into even runs, in order, losing nothing', () => {
+    test('cuts a list over the cap into runs of at most the cap, in order, losing nothing', () => {
       const rows = Array.from({ length: 30 }, (_, i) => `row-${String(i).padStart(2, '0')}-${'x'.repeat(40)}`);
       const cut = runs(rows, 500);
       assert.ok(cut.length >= 3, `expected 3+ runs, got ${cut.length}`);
       assert.deepEqual(cut.flat(), rows);
-      const sizes = cut.map((r) => r.length);
-      assert.ok(Math.max(...sizes) - Math.min(...sizes) <= Math.max(...sizes) / 2, `uneven runs: ${sizes}`);
+      for (const r of cut) assert.ok(r.reduce((n, x) => n + x.length + 1, 0) <= 500, `a run is over the cap: ${r.length} rows`);
+    });
+    test('a single row over the cap gets a run of its own', () => {
+      assert.deepEqual(runs(['a', 'x'.repeat(50), 'b'], 10), [['a'], ['x'.repeat(50)], ['b']]);
+      assert.deepEqual(runs([], 10), []);
     });
   });
 
@@ -64,8 +67,16 @@ describe('split-index', () => {
       assert.deepEqual(rootProblems('capabilities', root), []);
       for (const p of parts) assert.ok(root.includes(`(capabilities/${p.slug}.md)`), p.slug);
     });
-    test('no page is far over the page cap, so reading one whole stays cheap', () => {
-      for (const p of parts) assert.ok(Buffer.byteLength(p.body) < PAGE_CAP * 1.5, `${p.slug}: ${p.body.length} bytes`);
+    // Rows only (a page adds a fixed header): a row over the cap gets a page of its own, so a row is the limit.
+    test('no page carries more rows than the page cap, unless one row alone is over it', () => {
+      for (const p of parts) {
+        const rows = p.body.split('\n').filter((l) => /^\| [`*]/.test(l));
+        const bytes = rows.reduce((n, l) => n + Buffer.byteLength(l) + 1, 0);
+        assert.ok(bytes <= PAGE_CAP || rows.length === 1, `${p.slug}: ${bytes} bytes of rows`);
+      }
+    });
+    test('--check refuses a root page over its cap', () => {
+      assert.match(render({ rootCap: 100 }).rootProblems.join(), /capabilities root page is \d+ bytes, over the 100-byte cap/);
     });
     test('every catalog row lands on exactly one page', () => {
       const rows = parts.flatMap((p) => p.body.split('\n').filter((l) => /^\| `/.test(l)));

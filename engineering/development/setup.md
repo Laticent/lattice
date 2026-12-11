@@ -65,7 +65,7 @@ a consumer needs Node 18 or 20, they pin to Lattice 1.x.
 ## npm scripts
 
 **The full, always-current catalog of every script, tool, and framework is
-`dist/engineering/capabilities.md`** — generated from `package.json` + the
+`dist/engineering/capabilities/`, listed by `dist/engineering/capabilities.md`** — generated from `package.json` + the
 `tools/` headers by `npm install` (not committed) and gated by
 `capabilities:check`, so it can't drift. `npm run` lists every script live. **Before building any tool or
 harness, look there first** (we already have a benchmark, a parity harness,
@@ -87,7 +87,7 @@ scaffolders, …). This section calls out only the daily inner-loop:
 | `build:check:all` | The same gate WITHOUT `--exclude-uncommitted`: every generator, dist/ bundles included |
 
 Everything else — the `*:build` / `*:check` generators, `new:*` scaffolders,
-gallery builds, release and docs-portal scripts — lives in `dist/engineering/capabilities.md`.
+gallery builds, release and docs-portal scripts — lives in `dist/engineering/capabilities/`.
 
 ### What `build:check` does and does not cover
 

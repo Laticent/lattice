@@ -13,8 +13,9 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-// The root page is the one an agent is routed to, so it has to stay one screen. Its rows grow
-// with the number of areas, not with the number of entries, so this holds as the corpus grows.
+// The root page is the one an agent is routed to, so it has to stay one screen. It holds one row
+// per page, so it grows with the corpus by about one row per 16 KB of entries; this cap is what
+// notices when it needs a bigger page or a shorter preamble.
 const ROOT_CAP = 6000;
 
 /** Rough token cost, the same bytes ÷ 4 the context-cost table in development.md uses. */
@@ -38,29 +39,39 @@ function areaTable(dirName, parts) {
 }
 
 /**
- * Cut an ordered list of rows into the fewest runs of about `cap` bytes each: the run count comes
- * from the total size, then the rows are shared out evenly by count. Order is kept, so a reader
- * browsing an A–Z run knows which page holds a name.
+ * Cut an ordered list of rows into runs of at most `cap` bytes each, filling each run in order before
+ * starting the next; only a single row bigger than `cap` makes a run over it. Order is kept, so a
+ * reader browsing an A–Z run knows which page holds a name.
  * @param {string[]} rows
  * @param {number} cap
  * @returns {string[][]}
  */
 function runs(rows, cap) {
-  const bytes = rows.reduce((sum, r) => sum + Buffer.byteLength(r, 'utf8') + 1, 0);
-  const pages = Math.max(1, Math.ceil(bytes / cap));
-  const size = Math.ceil(rows.length / pages);
   const out = [];
-  for (let i = 0; i < rows.length; i += size) out.push(rows.slice(i, i + size));
+  let run = [];
+  let size = 0;
+  for (const r of rows) {
+    const n = Buffer.byteLength(r, 'utf8') + 1;
+    if (run.length && size + n > cap) {
+      out.push(run);
+      run = [];
+      size = 0;
+    }
+    run.push(r);
+    size += n;
+  }
+  if (run.length) out.push(run);
   return out;
 }
 
 /** Problems with a rendered root page: today, only its size. */
-function rootProblems(name, root) {
+function rootProblems(name, root, cap = ROOT_CAP) {
   const size = Buffer.byteLength(root, 'utf8');
-  if (size <= ROOT_CAP) return [];
+  if (size <= cap) return [];
   return [
-    `the ${name} root page is ${size} bytes, over the ${ROOT_CAP}-byte cap: it is the page agents are ` +
-      'routed to, so it must stay one screen. Shorten its preamble or merge small areas.',
+    `the ${name} root page is ${size} bytes, over the ${cap}-byte cap: it is the page agents are ` +
+      'routed to, so it must stay one screen. Shorten its preamble, merge small areas, or raise the page cap ' +
+      'in its generator so fewer pages are listed.',
   ];
 }
 

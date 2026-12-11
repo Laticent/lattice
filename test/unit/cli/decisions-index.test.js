@@ -194,6 +194,8 @@ describe('decisions-index', () => {
       for (const p of parts) assert.ok(Buffer.byteLength(p.body) < PAGE_CAP * 1.2, `${p.slug} is ${p.body.length} bytes`);
       assert.match(root, /Shipped · topic-000 … topic-\d{3}/);
       assert.equal(parts.reduce((n, p) => n + p.rows, 0), 400);
+      const rowBytes = (p) => p.body.split('\n').filter((l) => l.startsWith('- ')).reduce((n, l) => n + Buffer.byteLength(l) + 1, 0);
+      for (const p of parts) assert.ok(rowBytes(p) <= PAGE_CAP, `${p.slug}: ${rowBytes(p)} bytes of rows`);
     });
     // A–Z by topic slug, NOT newest-first: date order put every new note at the top of
     // its group, so two PRs adding a note always inserted at the same line and GitHub
@@ -253,6 +255,19 @@ describe('decisions-index', () => {
     const path = require('node:path');
     test('--check passes on the live notes without any output on disk', () => {
       assert.equal(main(['--check'], { out: path.join(os.tmpdir(), 'does-not-exist', 'decisions.md') }), 0);
+    });
+    // The root page is the one agents are routed to: --check (so build:check) refuses one over its cap.
+    test('--check refuses a root page over its cap, and says so without blaming a row', () => {
+      const err = [];
+      const w = process.stderr.write.bind(process.stderr);
+      process.stderr.write = (c) => { err.push(String(c)); return true; };
+      try {
+        assert.equal(main(['--check'], { out: path.join(os.tmpdir(), 'none', 'decisions.md'), rootCap: 100 }), 1);
+      } finally {
+        process.stderr.write = w;
+      }
+      assert.match(err.join(''), /decisions root page is \d+ bytes, over the 100-byte cap/);
+      assert.doesNotMatch(err.join(''), /shorten the note's filename slug/);
     });
     test('write creates the root page, its page folder and one row per note', () => {
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'decisions-out-'));

@@ -203,6 +203,27 @@ describe('gotchas-index', () => {
 
     // Check reads the SOURCES only. With no committed output, a check that read the
     // output would fail every fresh checkout.
+    test('check refuses a root page over its cap', () => {
+      const { dir, out, guide } = fixture(['A short symptom']);
+      const { code, err } = capture(() => main(['--check'], { dir, out, guide, rootCap: 100 }));
+      assert.equal(code, 1);
+      assert.match(err, /gotchas root page is \d+ bytes, over the 100-byte cap/);
+    });
+
+    test('a topic over the page cap is cut into pages in its own order, each listed on the root', () => {
+      const many = Array.from({ length: 120 }, (_, i) => `Symptom ${String(i).padStart(3, '0')} ${'word '.repeat(30)}`);
+      const { dir, out, guide } = fixture(many);
+      assert.equal(main([], { dir, out, guide }), 0);
+      const pages = fsx.readdirSync(pathx.join(pathx.dirname(out), 'gotchas')).sort();
+      assert.ok(pages.length > 1 && pages.every((p) => /^ci-\d+\.md$/.test(p)), pages.join());
+      const root = fsx.readFileSync(out, 'utf8');
+      for (const p of pages) assert.ok(root.includes(`(gotchas/${p})`), p);
+      const rows = pages.flatMap((p) => fsx.readFileSync(pathx.join(pathx.dirname(out), 'gotchas', p), 'utf8').split('\n').filter((l) => l.startsWith('- ')));
+      assert.equal(rows.length, 120);
+      assert.match(rows[0], /Symptom 000/);
+      assert.match(rows[119], /Symptom 119/);
+    });
+
     test('check never reads the output, so a missing output is fine', () => {
       const { dir, out, guide } = fixture(['A short symptom']);
       assert.ok(!fsx.existsSync(out));

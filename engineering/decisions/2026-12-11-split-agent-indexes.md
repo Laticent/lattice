@@ -33,10 +33,11 @@ to look something up, one row per page with its row count and token cost) and it
 `dist/engineering/<name>/<page>.md`. The shared writer is `tools/lib/split-index.js`; it also
 deletes pages a generator no longer produces, so grep never finds a stale copy.
 
-- **gotchas**: one page per topic file. Its largest topic, the Studio, is ~5k.
+- **gotchas**: one page per topic file; a topic over 16 KB of rows (the Studio's) is cut into pages
+  in its own order.
 - **decisions**: notes have no area field, and a keyword map over slugs came out lopsided (one
-  area held 168 notes, about 10k tokens). So pages are each status group cut into even A–Z runs
-  of about 16 KB, and the root names each run's first and last slug.
+  area held 168 notes, about 10k tokens). So pages are each status group cut into A–Z runs of at
+  most 16 KB of rows, and the root names each run's first and last slug.
 - **capabilities**: one page per purpose group; a group over 16 KB is cut into A–Z runs the same way.
 
 The root page is gated: over 6,000 bytes, `--check` fails (`rootProblems`), and `build:check`
@@ -59,6 +60,13 @@ At 41,946 B (~10k) it is the smallest of the five, every rule is already a `### 
 CLAUDE.md tells the reader to fetch by `grep -n '^### #'` plus `sed`, and gates parse it. One rule
 costs a few hundred tokens that way. Splitting it into 36 files would churn a gated canonical doc
 to save a read the routing already prevents.
+
+## dist-kits (open: the owner's call)
+
+`.github/workflows/publish-kits.yml` copies only `dist/engineering/*.md` to the `dist-kits` branch and
+rewrites `](../../` links to `main`. After this split that publishes the root pages without their
+page folders, and a page's `../../../` links would not be rewritten either. Fixing it edits a CI
+workflow, which is the owner's call (CLAUDE.md, SECOND FILTER), so it is put to the owner with this PR.
 
 ## What this does not fix
 
