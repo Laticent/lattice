@@ -618,8 +618,9 @@ nothing.
   (`test/integration/invariants/palette-sweep.suite.js`). Run one leg locally with
   `SHARD=2/4 npm run test:integration:shard`; unset, it runs every file. A new test gets
   the median weight until the weights are re-blessed: time each file alone **with the
-  render cache off**, as CI runs it (`CI=true LATTICE_TEST_NO_CACHE=1 node --test <file>`),
-  write `file<TAB>seconds` lines, then `node tools/shard-tests.js --weights
+  render cache off**, as CI runs it (`CI=true LATTICE_TEST_NO_CACHE=1 node --test <file>`;
+  `code-package-door` test 7 fails that way in a sandbox whose browser gets the OS
+  sandbox, and its time still counts), write `file<TAB>seconds` lines, then `node tools/shard-tests.js --weights
   test/integration/shard-weights.json --bless TIMES.tsv`. Re-bless when the legs drift
   past ~1.2x of their mean. **Install what CI has before you time**, or a file whose
   tests skip here times at 0.2 s and its leg is overloaded in CI: the pinned marp-cli
