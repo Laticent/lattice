@@ -482,9 +482,9 @@ is the check.
   6. **`release all` answered a digest that named this PR.** Read the command center's events before it
      (`list_events` with `before_id` set to the event, `kinds: ["assistant"]`) and take the newest
      assistant turn, by `created_at`, that starts with `🔓 Release digest`; a line of its list opens with this PR. The
-     list is the digest's lines up to the first blank line, and each line's subject is the `#N` that opens it:
-     a PR named after the list (a merge ask, a close list) or in a line's prose ("Same session as #4016") was
-     never put to the owner for release (the real digest of 2026-12-11 03:17Z went on to name #3927 for merging). Other turns may come between
+     list is the digest's lines up to the first blank line, and each line's subject is the `#N` that opens a
+     top-level `- ` line: a PR named after the list (a merge ask, a close list), in a line's prose ("Same
+     session as #4016"), on an indented sub-bullet or at the start of a wrapped line was never put to the owner for release (the real digest of 2026-12-11 03:17Z went on to name #3927 for merging). Other turns may come between
      the digest and the owner's word (owner, 2026-12-11, event `c313aa05`: desk reports landing in
      between made the command center repost the digest three times), but a newer digest replaces an
      older one. The digest is dated before the word and at most 7 days before it (owner, 2026-12-11,
@@ -499,7 +499,7 @@ is the check.
   merge gate, `finish #N`, `raise #N` or `go #N` too): frees each
   one's baton for `take --relay`. Before the owner types it, the command center posts a list starting `🔓 Release digest`,
   one line per PR with its branch, its holder session and why that holder cannot release (stopped,
-  crashed, out of credits), so the owner frees nothing blind. Each line opens with its PR (`- [#N](url): …`); the
+  crashed, out of credits), so the owner frees nothing blind. Each line is a top-level bullet that opens with its PR (`- [#N](url): …`); the
   list has no blank line inside it, and ends at the first one: anything after it frees nothing. `release all` answers that digest only.
   (2) The owner's answer to a ❓ decision card (`engineering/workflow/decision-card.md` §❓ Decision card, "Where it goes").
 - **What a relay never carries.** A merge: the owner's merge word stays in the command center, where

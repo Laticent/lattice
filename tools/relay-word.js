@@ -42,16 +42,17 @@ const DIGEST_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const ARCHIVED = 'SESSION_STATUS_ARCHIVED';
 
 /**
- * The PRs a release digest puts to the owner: the PR that opens each list line (`- [#N](url): …`, `- #N …` or `#N …`), read
+ * The PRs a release digest puts to the owner: the PR that opens each top-level list line (`- [#N](url): …` or
+ * `- #N …`, the bullet at the start of the line), read
  * from the mark up to the first blank line. The command center opens later messages with the digest and adds
  * other content after it (a decision list, a merge ask), and a list line's prose may name another PR ("Same
- * session as #4016"); neither was put to the owner for release. The real digest of 2026-12-11 03:17Z went on to
+ * session as #4016"), as may an indented sub-bullet or a wrapped line; none was put to the owner for release. The real digest of 2026-12-11 03:17Z went on to
  * name #3927 and #3949 for merging and 24 more PRs, and its 03:16Z posts cross-referenced #4016 from #3903's line.
  * @returns {number[]}
  */
 function digestPrs(text) {
   const list = String(text).split(/\r?\n[ \t]*\r?\n/)[0];
-  return [...list.matchAll(/^[ \t]*(?:[-*][ \t]+)?\[?#(\d+)\b/gm)].map((m) => Number(m[1]));
+  return [...list.matchAll(/^[-*][ \t]+\[?#(\d+)\b/gm)].map((m) => Number(m[1]));
 }
 
 /** `{ccSession, eventId, words}` from a relay line, or null when it is not one. */

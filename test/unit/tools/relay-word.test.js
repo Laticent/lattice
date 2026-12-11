@@ -55,20 +55,20 @@ describe('checkRelay: accepts the owner\'s own typed word', () => {
   test('"release #N, #M" names this PR among others', () => assert.equal(check({ line: line('release #12, #3427'), event: typedEvent('release #12, #3427') }).ok, true));
   test('a branch with no commits beyond main has no tip to protect', () => assert.equal(check({ tipAt: null, sinceAt: null }).ok, true));
   test('"release all" right after a release digest that lists the PR', () => {
-    const digest = { data: [assistant('thinking aloud'), assistant('🔓 Release digest\n#3427 — claude/x — session_TH02 stopped (out of credits)')] };
+    const digest = { data: [assistant('thinking aloud'), assistant('🔓 Release digest\n- #3427 — claude/x — session_TH02 stopped (out of credits)')] };
     const r = check({ line: line('release all'), event: typedEvent('release all'), digest });
     assert.equal(r.ok, true, problems(r));
   });
   // Owner, 2026-12-11 (event c313aa05): desk reports land between the digest and the owner's reply, and
   // the command center had to repost the digest three times. A digest BEFORE the word is enough.
   test('"release all" after a digest that other turns followed', () => {
-    const digest = { data: [assistant('🔓 Release digest\n#3427 — claude/x — session_TH02 stopped'), assistant('📋 a desk report'), assistant('another report')] };
+    const digest = { data: [assistant('🔓 Release digest\n- #3427 — claude/x — session_TH02 stopped'), assistant('📋 a desk report'), assistant('another report')] };
     const r = check({ line: line('release all'), event: typedEvent('release all'), digest });
     assert.equal(r.ok, true, problems(r));
   });
   // Owner, 2026-12-11 (command center event 092db921, "7 days is safe"): a digest answers for 7 days.
   test('"release all" exactly 7 days after its digest still counts', () => {
-    const digest = { data: [{ ...assistant('🔓 Release digest\n#3427 — claude/x'), created_at: new Date(T_TYPED - word.DIGEST_MAX_AGE_MS).toISOString() }] };
+    const digest = { data: [{ ...assistant('🔓 Release digest\n- #3427 — claude/x'), created_at: new Date(T_TYPED - word.DIGEST_MAX_AGE_MS).toISOString() }] };
     const r = check({ line: line('release all'), event: typedEvent('release all'), digest, tipAt: T_TYPED - 8 * 24 * 60 * MIN, sinceAt: T_TYPED - 8 * 24 * 60 * MIN });
     assert.equal(r.ok, true, problems(r));
   });
@@ -225,18 +225,18 @@ describe('checkRelay: fails closed on everything else (the failing arms)', () =>
     const w = { line: line('release all'), event: typedEvent('release all') };
     refuses(w, /needs --digest/);
     refuses({ ...w, digest: { data: [assistant('A desk report'), assistant('Something else since')] } }, /hold no 🔓 Release digest/);
-    refuses({ ...w, digest: { data: [assistant('🔓 Release digest\n#34270 — other')] } }, /does not list #3427/);
+    refuses({ ...w, digest: { data: [assistant('🔓 Release digest\n- #34270 — other')] } }, /does not list #3427/);
     // a digest older than 7 days, or dated after the word, answers nothing (owner, 092db921)
-    const aged = (ms) => ({ data: [{ ...assistant('🔓 Release digest\n#3427 — claude/x'), created_at: new Date(T_TYPED - ms).toISOString() }] });
+    const aged = (ms) => ({ data: [{ ...assistant('🔓 Release digest\n- #3427 — claude/x'), created_at: new Date(T_TYPED - ms).toISOString() }] });
     refuses({ ...w, digest: aged(word.DIGEST_MAX_AGE_MS + 1000) }, /more than 7 days older/);
     refuses({ ...w, digest: aged(-MIN) }, /dated after "release all"/);
     assert.equal(word.DIGEST_MAX_AGE_MS, 7 * 24 * 60 * MIN);
     // the NEWEST digest counts: an older one that listed the PR was superseded by one that does not
     const at = (iso, text) => ({ ...assistant(text), created_at: iso });
-    refuses({ ...w, digest: { data: [at('2026-11-29T22:01:00Z', '🔓 Release digest\n#3427'), at('2026-11-29T22:02:00Z', '🔓 Release digest\n#12 only')] } }, /newest release digest does not list #3427/);
+    refuses({ ...w, digest: { data: [at('2026-11-29T22:01:00Z', '🔓 Release digest\n- #3427'), at('2026-11-29T22:02:00Z', '🔓 Release digest\n- #12 only')] } }, /newest release digest does not list #3427/);
     // newest by created_at, whatever order the page lists them in
-    refuses({ ...w, digest: { data: [at('2026-11-29T22:02:00Z', '🔓 Release digest\n#12 only'), at('2026-11-29T22:01:00Z', '🔓 Release digest\n#3427')] } }, /newest release digest does not list #3427/);
-    refuses({ ...w, digest: { data: [{ ...assistant('🔓 Release digest\n#3427'), created_at: undefined }] } }, /no created_at/);
+    refuses({ ...w, digest: { data: [at('2026-11-29T22:02:00Z', '🔓 Release digest\n- #12 only'), at('2026-11-29T22:01:00Z', '🔓 Release digest\n- #3427')] } }, /newest release digest does not list #3427/);
+    refuses({ ...w, digest: { data: [{ ...assistant('🔓 Release digest\n- #3427'), created_at: undefined }] } }, /no created_at/);
   });
   // The real digest of 2026-12-11 03:17Z (command center list_events): the list, a blank line, then other
   // content that names PRs for merging or closing. Only the list is put to the owner for release.
@@ -262,6 +262,14 @@ describe('checkRelay: fails closed on everything else (the failing arms)', () =>
     const crossRef = real.replace('I can\'t reach it.', 'Same session as #3927, so I can\'t reach it either.');
     refuses({ ...w, pr: 3927, digest: { data: [assistant(crossRef)] } }, /newest release digest does not list #3927/);
     assert.deepEqual(word.digestPrs('🔓 Release digest\r\n- #12 x\r\n\r\n- #13 after'), [12], 'CRLF ends the list too');
+    // only a top-level bullet is a subject: an indented sub-bullet or a hard-wrapped line that starts with #N
+    // is prose (checker, 2026-12-11; owner, event 9c50a339: "raise #4037")
+    const subBullet = real.replace("I can't reach that session.", "I can't reach that session.\n  - #3927 is the same session");
+    const wrapped = real.replace("I can't reach that session.", "I can't reach that session, same\n#3927 session.");
+    assert.deepEqual(word.digestPrs(subBullet), [4016, 3427]);
+    assert.deepEqual(word.digestPrs(wrapped), [4016, 3427]);
+    refuses({ ...w, pr: 3927, digest: { data: [assistant(subBullet)] } }, /newest release digest does not list #3927/);
+    refuses({ ...w, pr: 3927, digest: { data: [assistant(wrapped)] } }, /newest release digest does not list #3927/);
   });
   test('an event file holding a different event, or more than one record', () => {
     refuses({ event: typedEvent('take over claude/x', { uuid: '00000000-0000-0000-0000-000000000000' }) }, /not e3a7dbaf/);
