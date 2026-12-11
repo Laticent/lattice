@@ -347,6 +347,10 @@ test('where the browser will not go full screen, Fill Stage stays on the bar, di
 	await expect(fill).toBeDisabled();
 	// It LOOKS off, too: a touch screen never shows the hint, so the dimmed pill is the only sign it will not act.
 	await expect(fill).toHaveCSS('opacity', '0.3');
+	// Nor does it answer a hover as a live pill would.
+	const ink = await fill.evaluate((e) => getComputedStyle(e).color);
+	await fill.hover({ force: true });
+	await expect(fill).toHaveCSS('color', ink);
 	// The hint opens only on keyboard focus, so a press is how a mouse or a touch learns why: it posts the reason.
 	await fill.click({ force: true });
 	await expectNotice(page, 'This browser will not put the Stage full screen.');
