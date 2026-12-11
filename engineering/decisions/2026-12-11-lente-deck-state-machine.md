@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: decided
 summary: >
   Lente becomes the deck's state machine: one incremental object per open deck that holds its outline (sections,
   written slides, parts, panes), its source pages and every lens cut from them, and hands out either the deck with its
@@ -583,7 +583,7 @@ and its modes work inside any lens. A one-lens player is a materialized lens wit
                  │ report / go / step({only: ids}) / pages / pick     subscribe(sync|frame|idle)│
                  └───────┬──────────────┬──────────────┬──────────────┬───────────────────────┘
                          ▼              ▼              ▼              ▼
-                      editor          rail         preview        minimap      ← displays
+                      editor          rail         preview        minimap      ← panels
 ```
 
 | Question | Owner | Why |
@@ -610,14 +610,14 @@ and its modes work inside any lens. A one-lens player is a materialized lens wit
 | the hub, lanes, stamps, the `pages` report, `go({ after })` | unchanged | **stays** |
 | `deck-frame.ts`, `caret-line.ts` | stay with the Studio: they are about the editor | **stays** |
 
-### 10.3 How a structural edit reaches the displays
+### 10.3 How a structural edit reaches the panels
 
 1. The rail drags slide 7: the Studio calls `doc.apply(ops, { base })`.
 2. Lente returns the next `Doc` and a change record in which slide 7 kept its id.
 3. The Studio's source setter, the `Doc`'s one writer, adopts it and calls `hub.update(text, { by: 'rail' })`.
 4. The hub calls its outliner, the glue over the `Doc`. The glue checks the text is the `Doc`'s and returns its outline
    (if another writer changed the text, it calls `doc.type` first). No outline is re-derived.
-5. The hub keeps the focus by id (`hub.ts:463-466`): slide 7 kept its id, so the focus follows it. Every display hears
+5. The hub keeps the focus by id (`hub.ts:463-466`): slide 7 kept its id, so the focus follows it. Every panel hears
    one change, stamped with the new revision.
 6. If the focused slide was **deleted**, the host passes `land: change.land`, and the hub publishes once, to that slide.
 
@@ -647,8 +647,10 @@ more.
 **Recommendation** (question 7):
 
 - **Lente says `lens`** in every name, as the 2026-08-25 ruling requires (`:101`). Readers and the Studio say **view**.
-- **Fuoco's prose says "display"** for a widget. "Surface" already names product surfaces (this note, CLAUDE.md), and
-  "viewer" names a person in the catalog (`docs/src/content/catalog/libraries/lente.md:114`). Fuoco's type is already
+- **Fuoco's prose says "panel"** for a widget: the editor, rail and preview already are panels in the Studio, and the
+  promise reads "Every panel showing a document agrees on where the reader is." "Display" is too generic, "surface"
+  already names product surfaces (this note, CLAUDE.md), and "viewer" names a person in the catalog
+  (`docs/src/content/catalog/libraries/lente.md:114`). Fuoco's type is already
   `Origin`, so only docs, parameter names and `step({ view })` (which becomes `only`, §10.2) change, before Fuoco
   publishes with 1.0.
 - **The player's `data-lp-view` stays**: it is in exported bytes, and no reader sees it. Its docs call the three choices
@@ -784,7 +786,7 @@ found and what changed:
 | Checker | API names said "view", against the 2026-08-25 ruling | every name says `lens` |
 | Checker | The budgets did not reproduce within their margin; the hostile row cited a render scenario | §7: gate at today + 25%, a separate target; a new Lente hostile scenario |
 | Checker | §9 used calls §8 lacked (`eligible`, `outline(lens)`, `nearestIn`); "GATED" misdescribed a de-approving move; no section or pane edits; no player walk-through; the 2026-08-25 rules were missing | all added or corrected (§2.3, §3.4, §3.5, §8.1, §9.6, §9.7) |
-| Red team | "Surface" collides with product surfaces | §10.4 recommends "display" |
+| Red team | "Surface" collides with product surfaces | §10.4: "panel" (the owner judged "display" too generic) |
 | Fact-checker | 52 claims confirmed, 7 refuted: the bench (above), `lattice.js:2243-2249` (now `:2779-2786`), `types.ts:33-60` (now `:25-44`), panes at `wide`, ids "by offset" (by text, then offset), the census's "every splitter" (five exceptions), `mastro-edits.js:20` (now `:19`), and two cross-references | all corrected |
 
 **Second round** (the checker and the fact-checker on `0e857c0` and `e82edb0`): the fact-checker confirmed 50 claims
@@ -801,6 +803,22 @@ measurements.
 
 ## 16. Questions for the owner
 
+**Answered (the owner, 2026-12-11, in this desk's session, by the question tool):**
+
+| # | Answer |
+|---|---|
+| 1 | The owner did not follow the question and left it to the desk: **A** ("section" is a run of slides, "part" a heading split inside a slide) |
+| 2 | **A**, a divider slide opens a section |
+| 3 | **A**, layout is part of a lens |
+| 4 | Left to the desk: **A**, an author name, `@meta{name=…}` |
+| 5 | **A**, approval binds what readers see |
+| 6 | **A**, built in: `full`, `author`, `chat` |
+| 7 | Rename two, "but let's consider the names and see if there is a better name. display is very generic right?"; then **"panel"** for Fuoco's widgets, and "modes" for the player's choices |
+| 8 | **D**: nothing of Lente before 1.0; Fuoco takes Lente's slide ids (opaque ids, `step({ only })`) before it publishes |
+| 9 | **A**, spine slice 1 builds the `Doc` shape, once |
+
+The table below is the round as it was put.
+
 Each has a recommendation. #3528's questions 1 to 3 are answered by the spine note (top of this note).
 
 | # | Question | Options | Recommendation |
@@ -811,7 +829,7 @@ Each has a recommendation. #3528's questions 1 to 3 are answered by the spine no
 | 4 | **How does a lens record name a slide** (a composed pane's source, a section, a range end)? | A. An author name, `@meta{name=…}`, unique, never rendered. B. A fingerprint. C. A number | **A.** It survives edits and reloads, and ids stay memory-only; B breaks on the first edit, C re-points silently |
 | 5 | **Approval v2**: bind everything a reader sees (member order and text, what other slides pass in, deck styles, the resolved layout), drop the author index, and accept old approvals only on lenses that gained no new field? | A. Yes. B. Keep today's hash | **A.** A plain unrelated insert stops de-approving; a `carry` or a style on another slide starts de-approving, as it should; no old approval lapses |
 | 6 | **Built-in lenses**: only `full`, `author` and `chat`, with every audience lens authored and approved? | A. Yes. B. Also built-in audience lenses | **A.** A built-in audience lens is a machine choosing what a reader sees |
-| 7 | **"View" means three things.** Lente says `lens`, Fuoco's prose says "display" (and `step({ view })` becomes `only`), the player's choices are "modes"? | A. Yes. B. Another word for Fuoco. C. Leave all three | **A.** It follows your 2026-08-25 ruling; Fuoco is not published yet, so the change is cheap now and a major version later |
+| 7 | **"View" means three things.** Lente says `lens`, Fuoco's prose says "panel" (and `step({ view })` becomes `only`), the player's choices are "modes"? | A. Yes. B. Another word for Fuoco. C. Leave all three | **A.** It follows your 2026-08-25 ruling; Fuoco is not published yet, so the change is cheap now and a major version later |
 | 8 | **Build before 1.0?** `followups.d/3456` deferred it | A. Nothing before 1.0. B. `--lens` export (#1853) before 1.0. C. Start the `Doc` shape now. D. Nothing of Lente before 1.0, but make Fuoco's ids opaque and change `step({ view })` to `only` with ids before Fuoco publishes | **D.** 1.0 (#3449) ships Lente as reader lenses; `--lens` changes exported bytes and needs your sign-off in the release window; the `Doc` shape waits on spine slice 1. Fuoco's two API changes are cheap now and a major version after 1.0 |
 | 9 | **Spine slice 1 builds the `Doc` shape**, so the object is built once? Slice 1 belongs to the agent-native desk, under E3 (spine §8) | A. Yes, and this desk agrees the shape with that desk. B. Spine slice 1 as written, then a reshaping slice | **A.** B builds the core twice |
 
