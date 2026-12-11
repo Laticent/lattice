@@ -1,7 +1,6 @@
 /**
  * A function-plot formula is math, or it is refused (lib/plugins/function-plot/function-plot.hydrate.js
- * `assertMathOnly`): the library compiles each formula into a function, so the hydrate every surface runs holds the
- * formulas to a math-only grammar before the library sees the config. Every formula shape the docs, examples and
+ * `assertMathOnly`): the hydrate every surface runs holds the formulas to a math-only grammar before the library sees the config. Every formula shape the docs, examples and
  * galleries write must still draw; anything else shows `functionplot error` on the slide and never reaches the library.
  */
 const test = require('node:test');
@@ -37,10 +36,11 @@ function draw(cfg) {
 }
 
 test('every formula shape the docs and galleries write still draws', () => {
-	for (const fn of ['x^2', 'x', '1 / (1 + exp(-x))', 'exp(-x^2 / 2) / sqrt(2 * PI)', 'log(1 + exp(x))', 'max(0, x)', 'tanh(x)', 'x / (1 + abs(x))', 'sqrt(x)', '1.5e3 * x - .5', 'x >= 0', 'nthRoot(x, 3)']) {
+	for (const fn of ['x^2', 'x', '1 / (1 + exp(-x))', 'exp(-x^2 / 2) / sqrt(2 * PI)', 'log(1 + exp(x))', 'max(0, x)', 'tanh(x)', 'x / (1 + abs(x))', 'sqrt(x)', '1.5e3 * x - .5', 'x >= 0', 'nthRoot(x, 3)', 'log1p(x)', 'expm1(x)', 'x * SQRT1_2', 'log10(x) + atan2(x, 1)']) {
 		assert.equal(draw({ data: [{ fn }] }), 'drawn', fn);
 	}
 	assert.equal(draw({ data: [{ fn: 'a * x', scope: { a: 2 } }] }), 'drawn');
+	assert.equal(draw({ data: [{ fn: 'k1 * x + k_2', scope: { k1: 2, k_2: 1 } }] }), 'drawn');
 	assert.equal(draw({ data: [{ fnType: 'parametric', x: 'cos(t)', y: 'sin(t)', graphType: 'polyline' }] }), 'drawn');
 	assert.equal(draw({ data: [{ fnType: 'polar', r: '2 * sin(4 * theta)', graphType: 'polyline' }] }), 'drawn');
 	assert.equal(draw({ data: [{ fn: 'x^2', derivative: { fn: '2 * x', updateOnMouseMove: true } }] }), 'drawn');
@@ -48,8 +48,8 @@ test('every formula shape the docs and galleries write still draws', () => {
 
 test('a formula outside the math grammar never reaches the library', () => {
 	const refused = {
-		'a name that is not math': { data: [{ fn: 'foo(x)' }] },
-		'a name every object answers to': { data: [{ fn: 'toString(x)' }] },
+		'a name outside the math list': { data: [{ fn: 'foo(x)' }] },
+		'another name outside the math list': { data: [{ fn: 'toString(x)' }] },
 		'the same, in a derivative': { data: [{ fn: 'x', derivative: { fn: 'valueOf' } }] },
 		'the same, in a parametric y': { data: [{ fnType: 'parametric', x: 't', y: 'hasOwnProperty(t)' }] },
 		'an assignment': { data: [{ fn: 'a = 1' }] },
@@ -57,7 +57,7 @@ test('a formula outside the math grammar never reaches the library', () => {
 		'a member': { data: [{ fn: 'x.y' }] },
 		'a bracket': { data: [{ fn: 'x[0]' }] },
 		'a quote': { data: [{ fn: "'x'" }] },
-		'a scope name every object answers to': { data: [{ fn: 'x', scope: { toString: 1 } }] },
+		'a scope name outside the variable rules': { data: [{ fn: 'x', scope: { toString: 1 } }] },
 		'a scope name that is not a name': { data: [{ fn: 'x', scope: { 'a b': 1 } }] },
 	};
 	for (const [why, cfg] of Object.entries(refused)) {
