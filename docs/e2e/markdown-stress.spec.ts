@@ -406,7 +406,7 @@ async function persistedActiveDeck(page: Page): Promise<string> {
 
 /** Deck `id`'s saved source, decoded, or `null` when it has no saved row. A test that knows the deck it means asks
  *  for it by id: `persistedActiveDeck` follows `lattice-studio-active`, which a new EMPTY deck does not move (it is saved
- *  only once the deck has a slide, `StudioShell` `saveActiveDeck`; followups.d/3853-p2-empty-new-deck-lost-on-reload.md),
+ *  only once the deck has a slide, `StudioShell` `saveActiveDeck`; followups 3853-p2, done and closed 2026-12-11),
  *  and it reads a missing row as `''`, which is also what an empty deck stores. */
 async function deckRow(page: Page, id: string): Promise<string | null> {
 	const raw = await page.evaluate((deckId) => window.localStorage.getItem(`lattice-studio-src-${deckId}`), id);
