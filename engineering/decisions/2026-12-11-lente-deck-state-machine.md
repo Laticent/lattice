@@ -264,13 +264,29 @@ address = [section title ›] slide title [› pane title]
 unique. **Position is never part of an address**: left, right, top and bottom change with size, because panes
 re-orient and stack at narrow sizes (`panes.js:39-49`).
 
-**How the author fixes a missing title.** A title is words only a person can choose, so neither the machine nor "Fix
-all" (`StudioShell.tsx:6703`, `:8043`) writes one; the finding is left out of "Fix all".
+**How the author fixes a missing title.** The field comes prefilled with a guess from the slide's own words, and a
+person confirms it: nothing is written until they press Done, and the finding is left out of "Fix all"
+(`StudioShell.tsx:6703`, `:8043`).
+
+**The guess** is deterministic, needs no AI, and runs inside the lint (pure and fs-free, HARD RULE #7), so `lattice lint`
+prints it too. It takes the first of these that exists, for a slide or a pane:
+
+| Order | Source | Example |
+|---|---|---|
+| 1 | the eyebrow line (`` `Net revenue retention · FY26` ``) | `Net revenue retention · FY26` |
+| 2 | the layout's own label: a contact card's `name`, a big number's figure and caption, a quote's attribution | `Ada Slide`; `128% · Up from 112%`; `Mara Okafor, artistic director` |
+| 3 | the opening words of the main text, cut to six | `The signal was always there. We…` |
+
+A guess is offered only if it is **good**: one to eight words, markup removed, and not already another title in the
+deck. Otherwise the field is empty, with a placeholder. On the decks we ship, every one of the 64 untitled slides gets a
+guess: 27 from the eyebrow, 21 from an attribution, 9 from a quote's opening and 7 from a contact name. The rough ones
+(a clipped quote) are why a person still confirms each.
 
 - **In Compose**, the slide editor shows the slide's title at its top, editable, where the author also picks the
-  slide's variant. Editing it writes the heading when the slide shows one, and the `title` field when it does not.
-- **In the source editor**, the `title-missing` finding carries a text field and a **Done** button in place of a fix
-  button. Done writes the `title` field into the slide's or pane's metadata record, through the one metadata writer
+  slide's variant; an untitled slide shows the guess there, marked as a guess. Editing it writes the heading when the
+  slide shows one, and the `title` field when it does not.
+- **In the source editor**, the `title-missing` finding carries a text field, prefilled with the guess, and a **Done**
+  button in place of a fix button. Done writes the `title` field into the slide's or pane's metadata record, through the one metadata writer
   (`lib/core/meta-edit.mjs`, `writeMeta`).
 
 **Why a derived pointer is safe even when it is wrong.** The approval hash binds the content each address resolved to
@@ -792,7 +808,7 @@ and carries its bench numbers.
 | 2 | **Spine slice 5**: `applyOps` | as spine §9 slice 5 | as spine §9 slice 5 |
 | 3 | **Spine slices 2, 3, 4, 6**: `pages` and `pageOf` land here | as spine §9, plus the own-regex cutters and pane maps of §11 | as spine §9; F11, F12 |
 | 4 | **`materialize` and `--lens`** for today's tag lenses (#1853): the adapter's `inputs(u)` (to fold carried settings), the strip rules, #2053's check, and the Lenses panel's preview on the materialized deck (§4.3) | nothing (new) | each refusal reason; §9.5's page rule; #2053's two cases against the full deck; **export bytes change**: dark and light renders for the owner's sign-off |
-| 5 | **Sections, the outline, titles, section and pane ops**: the `title` field on slides and panes, the `title-missing` lint rule, the Compose title field and the source editor's text field with Done | nothing (new) | F13; the outline equals the rail; the four untitled layouts warn and a title clears the warning; Fix all skips the finding. **Visible**: a demo deck and screenshots at 1440, 820 and 390 px (#9) |
+| 5 | **Sections, the outline, titles, section and pane ops**: the `title` field on slides and panes, the `title-missing` lint rule and its guess, the Compose title field and the source editor's prefilled text field with Done | nothing (new) | F13; the outline equals the rail; the four untitled layouts warn and a title clears the warning; each of the 64 gets the guess the table predicts; Fix all skips the finding. **Visible**: a demo deck and screenshots at 1440, 820 and 390 px (#9) |
 | 6 | **Select and layout, approval v2 and its migration** | today's pre-image, for new approvals | F14, F15; every old approval still reads approved (failing arm: a tampered old hash) |
 | 7 | **Fuoco follows Lente**: the outliner glue, `step({ only })`, `update({ land })`, the renames of §10.4 | `StepOptions.view`, the `indexOf` maps | Fuoco's hub suite green; the Studio's 123-slide interaction table (`fuoco.md:120`) no slower |
 | 8 | **`handOver` and the player's lens picker** (#1854) | nothing (new) | #2053's two cases in every lens of a player; file size measured |
@@ -850,7 +866,7 @@ measurements.
 | 1 | The owner did not follow the question and left it to the desk: **A** ("section" is a run of slides, "part" a heading split inside a slide) |
 | 2 | **A**, a divider slide opens a section |
 | 3 | **A**, layout is part of a lens |
-| 4 | First left to the desk (an author name); then the owner asked "why do we have to give anything a name?", reasoned that "a slide has a title, which essentially is the name of the slide in conjunction with a layout name", and chose **derived pointers**. Then the rule for the rare untitled case: "if there is a title on a slide default to using it, if a pane has a title, use it, if title is missing allow pane and meta tags to have an optional title and have the linter warn about the absence of a title", fixed in Compose "in the layout editor where the title is show and editable at the top of the slide editor where one could choose slide variants", and in the source editor by "an input field with done button in lieu of fix it button" (§3.4) |
+| 4 | First left to the desk (an author name); then the owner asked "why do we have to give anything a name?", reasoned that "a slide has a title, which essentially is the name of the slide in conjunction with a layout name", and chose **derived pointers**. Then the rule for the rare untitled case: "if there is a title on a slide default to using it, if a pane has a title, use it, if title is missing allow pane and meta tags to have an optional title and have the linter warn about the absence of a title", fixed in Compose "in the layout editor where the title is show and editable at the top of the slide editor where one could choose slide variants", and in the source editor by "an input field with done button in lieu of fix it button"; and "we should have a guess if the guess is good and use it to prefill the inputs" (§3.4) |
 | 5 | **A**, approval binds what readers see |
 | 6 | **A**, built in: `full`, `author`, `chat` |
 | 7 | Rename two, "but let's consider the names and see if there is a better name. display is very generic right?"; then **"panel"** for Fuoco's widgets, and "modes" for the player's choices |
