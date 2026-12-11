@@ -88,17 +88,51 @@ with its `focus=`, or `contain`) to the slide. Two consequences:
 
 ### 4.2 The marker
 
-One mark, drawn so it reads on any photo:
+One mark per callout, drawn so it reads on any photo and never hides what it names.
 
-- **A point** is a ring with a center dot. **A span** is a rounded rectangle.
+**Amended 2026-12-11 (the owner's markers).** The first build drew a point as a ring with a filled center dot, and
+the dot and the ring's halo hid a small control under its own mark (followup 4006-p2). The owner asked for a choice
+of markers, an opacity and a color. `mark=`, `opacity=` and `color=` go on one callout or on the record, where they
+are the default for every callout that names none; the callout's own word wins.
+
+| `mark=` | On a span | On a point (r is 3% of the box's shorter side, 12 to 28px) |
+|---|---|---|
+| `box` (a span's default) | a rounded frame, its stroke inside the region's edge | a square of side 2r around the spot |
+| `ring` (a point's default) | the ellipse inscribed in the region | a circle of radius r, **no center dot** |
+| `brackets` | four viewfinder corners, sides open; each arm 22% of the shorter side, 6 to 40px | the same, around the 2r square |
+| `underline` | one stroke 5px under the region's bottom edge, its width | 2r wide, under the spot |
+| `dot` | a small solid dot at the region's center | a dot on the spot: the one mark that covers it |
+
+- **The spot stays in view.** Every mark but `dot` keeps its ink at least r from a point's spot
+  (`test/integration/export/picture-callouts-marks.test.js` reads the pixels).
+- **A line leaves the mark's edge, on the side facing its label, and never crosses the target.** A leader's run over
+  the picture is level, so it leaves where a level line clears the target: a frame's or brackets' facing side at the
+  label's height, a ring's widest point, an underline's end, a dot's rim. A chip's tie leaves the edge point nearest
+  the chip, and a candidate whose tie would cross the target is refused (Cartiglio `edgeNearest`, `crosses`). A dot
+  marks the middle of what it names, so its line alone ends inside it.
+- **`opacity=`** is a whole percent, 10 to 100, as in `image-card-65`. It fades the mark and its line as one layer
+  (an SVG group's `opacity`); labels, chips and badges stay opaque.
+- **`color=`** is `accent` (also `primary`; the default) or `cat-1` to `cat-12`. It paints the mark, its line (the
+  leader over and beside the picture, a chip's tie) and its number badge. The primary is `--accent` with
+  `--on-accent` digits. A categorical color is the strong solid `--cat-N` with `--on-cat` digits: the tier made to
+  carry a line or a box under white ink in both modes. The `-edge` tier is not used: it flips to a pale tint on a
+  dark canvas, and a photograph does not flip with the canvas. Each stroke keeps its halo, now the color's own ink
+  at 85% (`--on-accent` or `--on-cat`), so a colored mark stands off a busy photo.
+
+The first build's rules, as amended:
+
+- **A point** is a ring; **a span** is a rounded rectangle, unless `mark=` says otherwise.
 - **Two strokes**: a thin ink stroke over a wider, translucent halo of the opposite lightness. Light ink
   goes on a dark area and dark ink on a light one. Each mark's ink is picked from the picture's brightness under
   it, per callout, not per slide. The CLI reads the file through the deck's confiner and draws it small in a
   scratch page before the export page loads, the read a `bleed` slide's ink already makes
   (`lib/export/picture-callouts-stamp.js`); the runtime draws it into a canvas (`lib/transformers/picture-callouts.js`).
   A picture whose pixels cannot be read gets light ink over a dark halo, which reads on either.
-- **The number** rides on a badge in `--accent` with `--on-accent` digits, set on the ring's edge (a point)
-  or the span's top-left corner. It never sits on the subject.
+- **The number** rides on a badge in the callout's color (`--accent` with `--on-accent` digits by default), set
+  on the ring's edge (a point), the frame's top-right corner, an underline's end or beside a dot. It never sits on
+  the subject.
+- **Ink, amended:** the light or dark pick from the pixels still chooses Cartiglio's ink for a host that sets no
+  tone. Lattice always sets one, so its marks draw in the callout's color over that color's halo.
 
 Charts give each callout its own shape and color. A picture already has every color in it, so its markers
 are told apart by number, and the label repeats the number.
@@ -119,6 +153,14 @@ Rules that hold the look:
 - **Labels never cover the text card or a face.** Ringing a person is fine; covering their face is not.
 - **At most 5 callouts per picture.** Past that, the picture takes pin + key and lint says so (`callout-crowded`).
   The key sits beside or under the picture where it covers nothing, else in the corner that covers fewest marks.
+- **Amended 2026-12-11: labels cover nothing either.** A leader's label never sits on the slide's own words in its
+  lane (a split slide's text column); where it would, the slide takes pins. The key looks beside, under or over the
+  picture first, moved in from the slide's edge as far as it must and never onto the mat, and uses the empty part of
+  a text column with no backing. Only then a corner on the picture, the flattest first. A chip goes to the flattest
+  spot that fits, read from the picture's texture (Cartiglio `textureOf`, a 32-column grid of digits the export
+  stamps into the model), and may sit inside its own region where that region is empty. A chip keeps a near-opaque
+  plate ringed with `--border` on every composition, so it reads on a light screenshot and in a PDF, which draws no
+  backdrop blur.
 
 ### 4.4 Spotlight
 

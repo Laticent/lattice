@@ -17,6 +17,10 @@ where everything goes.
 - **Ink.** Pick light or dark ink per callout from the brightness under its mark. Each mark is a thin
   ink stroke over a wider halo of the opposite lightness, so it reads on a night sky and a white wall.
 - **Snap.** Fit a region's ring to the subject inside it, never past the region the author wrote.
+- **Mark.** Five marks, one per callout: a `box` frame, a `ring` (a circle on a point, the inscribed ellipse on a
+  span, no center dot), viewfinder `brackets`, an `underline`, or a `dot`. A span takes a box and a point a ring
+  unless the callout names another. Every mark but the dot leaves the spot it names in view. `opacity` (0.1 to 1)
+  fades a mark and its line; `tone` names a host color class that paints the mark, its line and its badge.
 - **Layout.** Three styles: a **leader** to a label in a lane beside the picture, a **chip** on the
   picture near its mark, or numbered **pins** with a key. The composition picks one; the author may
   override it.
@@ -59,6 +63,11 @@ overlay.innerHTML = overlaySvg(result, { width: 1600, height: 900 });
 // Set each label's words yourself, in result.chips (or result.labels, or a key from result.key).
 ```
 
+A callout may also carry `mark` (`'box' | 'ring' | 'brackets' | 'underline' | 'dot'`), `opacity` and `tone`. A line
+to a label leaves the mark's edge on the side facing the label and never crosses what the mark names. A toned callout
+(`tone: 'cat-3'`) draws in the class `cartiglio-tone--cat-3`: set `--cartiglio-tone`, `--cartiglio-tone-halo` and
+`--cartiglio-on-tone` on it.
+
 Inject `CARTIGLIO_CSS` once. It paints nothing of its own color: every property reads a
 `--cartiglio-*` token, declared inside `:where()`, so the host's values win.
 
@@ -90,8 +99,10 @@ bare number, a two-axis position takes two words. `for=C3-E4`, never `C3:E4`; `x
 | `visibility(placement, spot)` | `whole`, `partial` or `hidden` |
 | `lumaOf(rgba, w, h)` · `sampler(luma)` | relative luminance, and a constant-time rectangle mean over it |
 | `pickInk(sampler, spot)` | `light` or `dark` |
+| `textureOf(luma, cols?)` · `busyness(texture, placement, rect)` | how busy each cell of the picture is, 0 to 9; the mean under a rectangle. Pass the texture to `layout` and a chip goes to the flattest spot that fits |
 | `snap(luma, region)` | the region fitted to its subject, or the region kept with a reason |
 | `pickStyle(composition, count, hasLanes)` · `layout(input)` | marks, leaders, labels, chips, badges, a spotlight, what was dropped and any fallback |
+| `markBounds(mark)` · `edgeNearest(mark, point)` · `crosses(a, b, rect)` | a mark's ink box; the point on its edge a line toward `point` leaves from; whether a segment passes through a rectangle |
 | `overlaySvg(layout, { width, height })` | the overlay as one `<svg>`, colored by classes only |
 | `gridSvg(placement, { width, height })` | the A1–H8 author grid over a placed picture, as the crop shows it: lines clipped to the box, a name for every column and row in view |
 
