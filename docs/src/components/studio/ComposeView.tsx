@@ -1698,7 +1698,12 @@ function ghostCaretPlugin(): Plugin {
 			// standing where the text had been, and nothing clipped it to the editor (owner, 2026-11-15). Inside the host it
 			// scrolls with the text natively, is clipped by the host's overflow, and a ResizeObserver re-measures it whenever
 			// the column's width or the text's flow changes, after layout and before paint, so it never trails a frame.
+			// A frame asked for just before the editor goes away still runs; it must find the editor gone, not read a page that may be
+			// gone with it (`view.hasFocus` reads the document: a torn-down test page threw "Cannot read properties of undefined").
+			let gone = false;
+			let frame = 0;
 			const place = () => {
+				if (gone) return;
 				const sel = view.state.selection;
 				if (!host || view.hasFocus() || !(sel instanceof TextSelection) || !sel.empty) {
 					el.style.display = 'none';
@@ -1719,7 +1724,10 @@ function ghostCaretPlugin(): Plugin {
 					el.style.display = 'none';
 				}
 			};
-			const later = () => requestAnimationFrame(place);
+			const later = () => {
+				cancelAnimationFrame(frame);
+				frame = requestAnimationFrame(place);
+			};
 			view.dom.addEventListener('focus', place);
 			view.dom.addEventListener('blur', later);
 			const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place);
@@ -1732,6 +1740,8 @@ function ghostCaretPlugin(): Plugin {
 			return {
 				update: place,
 				destroy() {
+					gone = true;
+					cancelAnimationFrame(frame);
 					view.dom.removeEventListener('focus', place);
 					view.dom.removeEventListener('blur', later);
 					ro?.disconnect();
@@ -2342,22 +2352,31 @@ const CARET_HOLD_MS = 700;
  * the words, or the start of an empty note. The author's own selection is never touched: their first pointer or key in the field ends it.
  */
 function holdCaret(field: HTMLTextAreaElement, at: number): void {
+	// The field's own document, not the global one: the hold can outlive the editor that opened it, and its last step must not reach a
+	// page that is gone (a test torn down inside the hold threw from this timer: "document is not defined", docs-test on #4038).
+	const doc = field.ownerDocument;
 	const until = Date.now() + CARET_HOLD_MS;
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	let held = true;
 	const restore = () => {
 		if (Date.now() > until) return stop();
-		if (document.activeElement === field && field.selectionStart !== field.selectionEnd) field.setSelectionRange(at, at);
+		if (doc.activeElement === field && field.selectionStart !== field.selectionEnd) field.setSelectionRange(at, at);
 	};
+	// Ends the hold once, whichever comes first: the author's pointer or key, or the time running out.
 	const stop = () => {
-		document.removeEventListener('selectionchange', restore);
+		if (!held) return;
+		held = false;
+		clearTimeout(timer);
+		doc.removeEventListener('selectionchange', restore);
 		field.removeEventListener('select', restore);
 		field.removeEventListener('pointerdown', stop);
 		field.removeEventListener('keydown', stop);
 	};
-	document.addEventListener('selectionchange', restore);
+	doc.addEventListener('selectionchange', restore);
 	field.addEventListener('select', restore);
 	field.addEventListener('pointerdown', stop);
 	field.addEventListener('keydown', stop);
-	setTimeout(stop, CARET_HOLD_MS);
+	timer = setTimeout(stop, CARET_HOLD_MS);
 }
 
 function notesRowButtons(view: EditorView, getPos: () => number | undefined, missing: readonly NoteKind[]): HTMLElement {
