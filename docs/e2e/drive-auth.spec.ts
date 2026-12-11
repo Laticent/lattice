@@ -9,7 +9,7 @@ import { CHROME, expect, gotoStudio, test } from './studio-fixture';
 //
 // What it proves, on desktop Chromium, `webkit-phone` and `gecko`: Connect asks with consent through the stub; the
 // token worker (not the page) calls about.get with the token; the name and photo show and are kept without the token;
-// a reload starts paused and only a storage click renews, quietly; a different account asks first; Disconnect revokes
+// a fresh tab starts paused and only a storage click renews, quietly; a different account asks first; Disconnect revokes
 // at Google and deletes what was kept. A real Google sign-in is UNVERIFIED (HARD RULE #23) until the owner runs one.
 // `webkit-phone` is Linux WebKit at a phone's size, NOT iOS. Every wait is on a signal, never a duration (#32).
 
@@ -56,7 +56,8 @@ async function setup(page: Page, { flag = true }: { flag?: boolean } = {}) {
 	drive.setProfile('me', { displayName: 'Ada Lovelace', photoLink: PHOTO_LINK });
 	drive.setProfile('other', { displayName: 'Grace Hopper' });
 	const google = await stubGoogle(page.context(), drive);
-	await page.addInitScript(
+	// On the context, so every tab it opens (`freshTab`) has the same flag and client.
+	await page.context().addInitScript(
 		({ flag, client }) => {
 			if (flag) localStorage.setItem('lattice:drive', 'on');
 			localStorage.setItem('lattice:drive-client-id', client);
@@ -65,6 +66,19 @@ async function setup(page: Page, { flag = true }: { flag?: boolean } = {}) {
 	);
 	await gotoStudio(page);
 	return { drive, google };
+}
+
+/**
+ * A new tab of the Studio in the same browser, the old one closed: what "a fresh tab" means to a person. Not
+ * `page.reload()`: on WebKit under load, a reload that lands while the idle warm-up is still fetching chunks
+ * left the new document's Library imports pending for good (2 of 120 runs, 2026-12-11; the trace showed the
+ * Library chunk at 200 and its warm-up deps never answered). A new tab lets the old document's fetches finish.
+ */
+async function freshTab(page: Page): Promise<Page> {
+	const next = await page.context().newPage();
+	await gotoStudio(next);
+	await page.close();
+	return next;
 }
 
 async function openLibrary(page: Page) {
@@ -130,10 +144,10 @@ test.describe('Google Drive sign-in @crosswidth @webkit-phone @gecko', () => {
 		await page.screenshot({ path: testInfo.outputPath('drive-chip-menu.png') });
 	});
 
-	test('a reload starts paused; only a storage click renews, quietly, and a different account asks first', async ({ page }) => {
-		const { drive, google } = await setup(page);
-		await connect(page);
-		await page.reload();
+	test('a fresh tab starts paused; only a storage click renews, quietly, and a different account asks first', async ({ page: first }) => {
+		const { drive, google } = await setup(first);
+		await connect(first);
+		let page = await freshTab(first);
 		await openLibrary(page);
 		// Opening the Library renews only once Google's script is here (it was not, on this load): no late window.
 		await expect(chip(page)).toHaveAttribute('data-drive-phase', 'paused');
@@ -147,7 +161,7 @@ test.describe('Google Drive sign-in @crosswidth @webkit-phone @gecko', () => {
 		await page.keyboard.press('Escape');
 
 		// Google signs in someone else: nothing is replaced until the person picks.
-		await page.reload();
+		page = await freshTab(page);
 		await openLibrary(page);
 		google.account = 'other';
 		await chip(page).click();
