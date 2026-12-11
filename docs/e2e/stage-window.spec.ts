@@ -340,13 +340,17 @@ test('where the browser will not go full screen, Fill Stage stays on the bar, di
 	await context.addInitScript(() => {
 		for (const name of ['fullscreenEnabled', 'webkitFullscreenEnabled']) Object.defineProperty(Document.prototype, name, { configurable: true, get: () => false });
 	});
-	const { dialog } = await openStage(page, context);
+	const { dialog, stage } = await openStage(page, context);
 	const fill = dialog.getByRole('button', { name: 'Fill Stage' });
 	await expect(fill).toHaveAttribute('data-stage-fill', 'cannot');
 	await expect(fill).toBeVisible();
 	await expect(fill).toBeDisabled();
 	// It LOOKS off, too: a touch screen never shows the hint, so the dimmed pill is the only sign it will not act.
 	await expect(fill).toHaveCSS('opacity', '0.3');
+	// The hint opens only on keyboard focus, so a press is how a mouse or a touch learns why: it posts the reason.
+	await fill.click({ force: true });
+	await expectNotice(page, 'This browser will not put the Stage full screen.');
+	await expect.poll(() => stage.evaluate(() => !!document.fullscreenElement)).toBe(false);
 });
 
 test('the progress rail lives on whichever surface the room is watching', async ({ page, context }) => {
