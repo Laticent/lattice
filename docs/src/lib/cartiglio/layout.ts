@@ -988,7 +988,7 @@ function readRoute(
     if (Math.abs(pts[last][0] - endX) > 1 || Math.abs(pts[last][1] - cy) > BADGE_SLACK + 0.5) return null;
     // A line that turns meets the badge's very middle (its last turn moves to that height); a straight one stays level
     // with where it left the mark, within BADGE_SLACK of it (the router's rounding, under half a pixel, is not a reason).
-    const endY = last === 1 && Math.abs(pts[0][1] - cy) > 0.5 ? pts[0][1] : cy;
+    const endY = last === 1 ? pts[0][1] : cy; // straight: never move its start off the ink to meet the badge's middle
     pts[last] = [endX, endY];
     pts[last - 1][1] = endY;
     // Square, on the slide, and clear of every box but its own two (a dot's line starts inside what it names).

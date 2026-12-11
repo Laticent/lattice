@@ -282,3 +282,34 @@ test('a phone screenshot’s texture fits the shape the page reads', async () =>
   const t = textureOf({ w, h, data: new Float32Array(w * h).fill(0.5) }, 32);
   assert.ok(readTexture(writeTexture(t)), `${t.cols}x${t.rows} must read back`);
 });
+
+// A list waiting on the router carries `data-routing`, and the CLI waits for it to clear before any capture. A list no
+// answer is coming for must leave that state, or every capture waits out the full deadline and the list is never placed
+// (checker finding, PR #4053). FALSIFIABLE: without `unroute`, both lists below keep `data-routing`.
+test('a list no routing answer is coming for leaves the routing state', () => {
+  const { _routing } = require('../../../lib/transformers/picture-callouts-place.js');
+  const fakeList = () => {
+    const attrs = new Map([['data-routing', '']]);
+    return {
+      isConnected: true,
+      ownerDocument: { defaultView: null }, // no window, so no worker: the answer is null at once
+      __pcAsked: null,
+      __pcGiven: {},
+      setAttribute: (k, v) => attrs.set(k, String(v)),
+      removeAttribute: (k) => attrs.delete(k),
+      hasAttribute: (k) => attrs.has(k),
+      getAttribute: (k) => (attrs.has(k) ? attrs.get(k) : null),
+    };
+  };
+  // The worker's answer lands, and placing the list again throws (this stand-in is no element).
+  const asked = fakeList();
+  _routing.ask(asked, [{ shapes: [], edges: [] }, {}, {}, { probe: 'unroute' }]);
+  assert.equal(asked.hasAttribute('data-routing'), false, 'a failed re-place after the answer leaves the list routing');
+  assert.equal(asked.__pcAsked, null);
+  // A placing pass that measured nothing, or threw.
+  const job = { list: fakeList(), art: null, items: [], prior: [], priorStyle: null };
+  job.list.__pcAsked = 'k';
+  _routing.abandon(job);
+  assert.equal(job.list.hasAttribute('data-routing'), false, 'an abandoned pass leaves the list routing');
+  assert.equal(job.list.__pcAsked, null);
+});
