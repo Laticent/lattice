@@ -203,14 +203,14 @@ function printHtmlDoc(doc: string, runtimeUrl: string, slot: { current: PrintFra
 	const loaded = () => { entry.loaded = true; entry.onLoaded(); };
 	// On a page with a policy the document goes into the capture shell, as the export capture frame's does: as `srcdoc` it
 	// would inherit the page's policy and print every function plot as its source (lib/capture-shell-open.js).
-	const shell = captureShellFor(runtimeUrl);
-	if (shell) {
-		writeIntoCaptureShell(frame, shell, doc, loaded, signal);
-	} else {
+	const srcdoc = () => {
 		frame.onload = loaded;
 		// writeSrcdoc: a kept frame is rewritten, and Firefox gives a rewritten frame no service worker (lib/srcdoc-write.js).
 		writeSrcdoc(frame, doc);
-	}
+	};
+	const shell = captureShellFor(runtimeUrl);
+	if (shell) writeIntoCaptureShell(frame, shell, doc, loaded, srcdoc);
+	else srcdoc();
 	slot.current = entry;
 	if (!kept) document.body.appendChild(frame);
 	// Safety: if load never fires, release the caller's loading state.

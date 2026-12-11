@@ -108,9 +108,16 @@ runs under the shell's policy and its own (`lib/core/subresource-csp.mjs`, which
 function-plot). The shell's policy is stricter than what these frames ran under before the Studio had a policy at all:
 scripts from the site only, no inline script (the capture document has none: `buildSrcdoc` writes every script as `src`,
 pinned by `test/unit/export/capture-frame-shell.test.js`), nothing beyond the site, `data:` and `blob:`, and no frame.
-`'unsafe-eval'` lets a script that already runs evaluate a string; it does not let markup run, and the markup is
-sanitized before it reaches the frame (HARD RULE #22). The page's own policy stays without it. `document.open()` gives the
+`'unsafe-eval'` lets a script that already runs evaluate a string. The strings evaluated here are function-plot's
+compiled formulas, which reach the library only through the plugin's math-only grammar
+(`lib/plugins/function-plot/function-plot.hydrate.js`); the markup itself is sanitized before it reaches the frame
+(HARD RULE #22). The page's own policy stays without it. `document.open()` gives the
 written document the Studio's URL, so relative URLs resolve as they did in the `srcdoc`.
+
+**The offline first load (found by the checker's round 3).** A frame navigation is served network-first and cached only once loaded,
+so offline, before the shell was ever fetched, the worker answers with the offline page. `writeIntoCaptureShell` now
+writes only into a document whose policy is exactly the shell's and otherwise falls back to `srcdoc` (a plot then
+settles as source, which the export reports), and the Studio's warm-up fetches both export shells (`studio-warm.ts`).
 
 ## 4. NETWORK: the on-device runtimes' hosts, measured
 

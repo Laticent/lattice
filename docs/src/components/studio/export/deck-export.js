@@ -602,13 +602,13 @@ function withTimeout(p, ms) {
  */
 function openCaptureDocument(frame, doc, host, runtimeUrl) {
 	const shell = captureShellFor(runtimeUrl);
-	return new Promise((res, rej) => {
-		if (!shell) {
+	return new Promise((res) => {
+		const srcdoc = () => {
 			frame.addEventListener('load', () => res(), { once: true });
 			writeSrcdoc(frame, doc, host);
-			return;
-		}
-		writeIntoCaptureShell(frame, shell, doc, res, rej);
+		};
+		if (!shell) return srcdoc();
+		writeIntoCaptureShell(frame, shell, doc, res, srcdoc);
 		host.appendChild(frame);
 	});
 }

@@ -6,7 +6,7 @@
 // function-plot compiles each formula with `new Function`: every plot exported, and printed, as its source. So on a page
 // with a policy the frame loads the capture shell from beside the runtime and the document is written into it
 // (lib/export/capture-frame-shell.mjs has the policy and the reasoning). A page with no policy keeps `srcdoc`.
-import { CAPTURE_FRAME_FILE } from '../../../lib/export/capture-frame-shell.mjs';
+import { CAPTURE_FRAME_CSP, CAPTURE_FRAME_FILE } from '../../../lib/export/capture-frame-shell.mjs';
 
 /**
  * The capture shell beside `runtimeUrl`, or null when this page has no policy for a srcdoc to inherit, or the shell would
@@ -29,18 +29,25 @@ export function captureShellFor(runtimeUrl) {
  * the frame in the page (setting `src` first, then inserting, is the order either way). `document.open()` drops the
  * document's listeners and the frame fires no second `load` for a written document (measured in all three engines;
  * player-prune-browser.ts), so readiness is the written document's own `readyState`. Replaces `frame.onload`.
+ *
+ * What loaded must BE the shell: offline, before the shell was ever cached, the service worker answers the frame's
+ * navigation with the offline page (docs/public/sw.js `networkFirst`), which carries the site's own policy, and a
+ * document written into it would lose its plots without a word (found by the slice's checker). So unless the loaded
+ * document's policy is exactly the shell's, nothing is written and `fallback` runs: the caller writes `srcdoc`, where a
+ * plot settles as source and the export says so. The Studio's warm-up caches the shell (studio-warm.ts).
  * @param {HTMLIFrameElement} frame
  * @param {string} shell
  * @param {string} doc
  * @param {() => void} ready
- * @param {(err: Error) => void} [failed]
+ * @param {() => void} fallback
  */
-export function writeIntoCaptureShell(frame, shell, doc, ready, failed) {
+export function writeIntoCaptureShell(frame, shell, doc, ready, fallback) {
 	frame.onload = () => {
 		frame.onload = null;
 		const written = frame.contentDocument;
-		if (!written) {
-			failed?.(new Error('Could not prepare the export render.'));
+		const policy = written?.querySelector('meta[http-equiv="Content-Security-Policy" i]')?.getAttribute('content');
+		if (!written || policy !== CAPTURE_FRAME_CSP) {
+			fallback();
 			return;
 		}
 		let done = false;
