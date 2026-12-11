@@ -124,7 +124,7 @@ export function createDriveAccount(deps: AccountDeps) {
 		}
 		const kept = state.account;
 		// The worker is told which account it may work for (ruling 10): a different one gets only about.get.
-		let status = await deps.context.adopt(token, Number(reply.expires_in), reply.scope ?? '', kept?.permissionId ?? null);
+		await deps.context.adopt(token, Number(reply.expires_in), reply.scope ?? '', kept?.permissionId ?? null);
 		let profile: DriveProfile;
 		try {
 			// The photo is fetched on a first connect only; a renewal keeps the copy already here.
@@ -138,7 +138,7 @@ export function createDriveAccount(deps: AccountDeps) {
 			if (state.phase === 'disconnected') await deps.context.signOut();
 			return;
 		}
-		status = await deps.context.status();
+		const status = await deps.context.status();
 		if (kept && kept.permissionId !== profile.permissionId) {
 			set({ phase: 'mismatch', other: { name: profile.name, photo: null, permissionId: profile.permissionId }, error: null });
 			return;
