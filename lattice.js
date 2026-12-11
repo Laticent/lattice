@@ -3322,10 +3322,16 @@ const extraFontCss = katexFacesCss + emojiCss + iconCss;
 // rules whose classes this deck's slides carry count (sheetGlyphText), so a deck without them pays nothing.
 // The theme's sheet counts as well (an a11y theme draws the chip's ✓): the same flat sheet the deck sheet below is cut from.
 const deckThemeCss = CLI_THEMES.cssFor(paletteName, deckSizeName, { flat: true, panes: DECK_PANE_CLASSES, paneComponents: DECK_PANE_COMPONENTS });
-const sheetGlyphs = require('./lib/fonts/symbol-faces.js').sheetGlyphText(`${layoutCSSLinked}\n${require('./lib/export/unwrap-flat-sheet.mjs').unwrapFlatSheet(deckThemeCss)}`, deckSlidesHtml);
 // The deck's own words and CSS, then the linked sheet through the same filter whether it is ours or the author's (`-c`): a
 // sheet's comments and unused rules never pull a slice, so `-c <copy of the shipped sheet>` renders byte for byte the same.
-const symbolText = `${highlightedSlides.join('\n')}\n${frontMatterValue(fm, 'title') || ''}\n${exportGlobalCss(fm, '')}\n${sheetGlyphs}`;
+// One function for both hosts: the Studio's Webpage export builds the same text (lib/fonts/symbol-faces.js `exportSymbolText`).
+const symbolText = require('./lib/fonts/symbol-faces.js').exportSymbolText({
+  slidesHtml: highlightedSlides.join('\n'),
+  title: frontMatterValue(fm, 'title') || '',
+  globalCss: exportGlobalCss(fm, ''),
+  sheetCss: `${layoutCSSLinked}\n${require('./lib/export/unwrap-flat-sheet.mjs').unwrapFlatSheet(deckThemeCss)}`,
+  classHtml: deckSlidesHtml,
+});
 const symbolCss = FONT_POLICY.text === 'system' && FILE_IS_HTML ? '' : symbolFaceCss(PKG_ROOT, symbolText, { all: FONT_POLICY.text === 'full' });
 const textFonts = FONT_POLICY.text === 'system' && FILE_IS_HTML ? '' : embeddedFonts.replace(/<\/style>$/, () => `${symbolCss}</style>`);
 const docFonts = !extraFontCss
