@@ -36,6 +36,9 @@ const TAKE_LIST = /^take over\s+([#\w./-]+(?:(?:\s*,\s*|\s*&\s*|\s+and\s+)[#\w./
 const RELEASE_FORM = new RegExp(String.raw`^(release|finish|raise|go)\s+(${PR_LIST})$`, 'i');
 const RELEASE_ALL = /^release all$/i;
 const DIGEST_MARK = '🔓 Release digest';
+// A digest answers `release all` for 7 days; past that the command center posts a fresh one (owner,
+// 2026-12-11, command center event 092db921: "7 days is safe").
+const DIGEST_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const ARCHIVED = 'SESSION_STATUS_ARCHIVED';
 
 /** `{ccSession, eventId, words}` from a relay line, or null when it is not one. */
@@ -253,10 +256,13 @@ function checkRelay({ line, event, sessions, digest = null, ask = null, branch, 
       // Newest by created_at, not by the page's order, which list_events does not promise.
       const rows = Array.isArray(digest?.data) ? digest.data : null;
       const dated = (rows || []).map((r) => ({ at: Date.parse(r?.created_at), text: assistantText(r).replace(/^```\w*\n/, '') }));
-      const latest = dated.filter((d) => d.text.startsWith(DIGEST_MARK)).sort((x, y) => x.at - y.at).pop()?.text;
+      const newest = dated.filter((d) => d.text.startsWith(DIGEST_MARK)).sort((x, y) => x.at - y.at).pop();
+      const latest = newest?.text;
       if (!rows) problems.push('"release all" needs --digest: the command center\'s assistant turns before the event');
       else if (dated.some((d) => !Number.isFinite(d.at))) problems.push('a --digest turn has no created_at, so the newest digest cannot be told');
       else if (!latest) problems.push(`the command center's messages before "release all" hold no ${DIGEST_MARK}`);
+      else if (!(newest.at <= turn.at)) problems.push('the newest release digest is dated after "release all": it cannot be what the owner answered');
+      else if (!(turn.at - newest.at <= DIGEST_MAX_AGE_MS)) problems.push('the newest release digest is more than 7 days older than "release all": the command center posts a fresh digest first');
       else if (!pr || !new RegExp(String.raw`#${pr}\b`).test(latest)) problems.push(`the newest release digest does not list ${pr ? `#${pr}` : 'this branch\'s PR'}`);
     } else if (viaMenu) {
       problems.push(`the picked option "${turn.text}" is not, as the whole label, "take over <branches or #PRs>" or "release #N" (or "finish", "raise", "go #N")`);
@@ -270,4 +276,4 @@ function checkRelay({ line, event, sessions, digest = null, ask = null, branch, 
   return problems.length ? { ok: false, problems } : { ok: true, words: relay.words, ccSession: relay.ccSession, eventId: relay.eventId, at: turn.at };
 }
 
-module.exports = { parseRelayLine, extractJson, typedTurn, menuAnswer, assistantText, checkRelay, DIGEST_MARK };
+module.exports = { parseRelayLine, extractJson, typedTurn, menuAnswer, assistantText, checkRelay, DIGEST_MARK, DIGEST_MAX_AGE_MS };

@@ -66,6 +66,12 @@ describe('checkRelay: accepts the owner\'s own typed word', () => {
     const r = check({ line: line('release all'), event: typedEvent('release all'), digest });
     assert.equal(r.ok, true, problems(r));
   });
+  // Owner, 2026-12-11 (command center event 092db921, "7 days is safe"): a digest answers for 7 days.
+  test('"release all" exactly 7 days after its digest still counts', () => {
+    const digest = { data: [{ ...assistant('🔓 Release digest\n#3427 — claude/x'), created_at: new Date(T_TYPED - word.DIGEST_MAX_AGE_MS).toISOString() }] };
+    const r = check({ line: line('release all'), event: typedEvent('release all'), digest, tipAt: T_TYPED - 8 * 24 * 60 * MIN, sinceAt: T_TYPED - 8 * 24 * 60 * MIN });
+    assert.equal(r.ok, true, problems(r));
+  });
   test('extractJson reads the raw tool output, wrapper and all', () => {
     assert.deepEqual(word.extractJson(wrap(SESSIONS)), SESSIONS);
     assert.equal(word.extractJson('no json here'), null);
@@ -220,6 +226,11 @@ describe('checkRelay: fails closed on everything else (the failing arms)', () =>
     refuses(w, /needs --digest/);
     refuses({ ...w, digest: { data: [assistant('A desk report'), assistant('Something else since')] } }, /hold no 🔓 Release digest/);
     refuses({ ...w, digest: { data: [assistant('🔓 Release digest\n#34270 — other')] } }, /does not list #3427/);
+    // a digest older than 7 days, or dated after the word, answers nothing (owner, 092db921)
+    const aged = (ms) => ({ data: [{ ...assistant('🔓 Release digest\n#3427 — claude/x'), created_at: new Date(T_TYPED - ms).toISOString() }] });
+    refuses({ ...w, digest: aged(word.DIGEST_MAX_AGE_MS + 1000) }, /more than 7 days older/);
+    refuses({ ...w, digest: aged(-MIN) }, /dated after "release all"/);
+    assert.equal(word.DIGEST_MAX_AGE_MS, 7 * 24 * 60 * MIN);
     // the NEWEST digest counts: an older one that listed the PR was superseded by one that does not
     const at = (iso, text) => ({ ...assistant(text), created_at: iso });
     refuses({ ...w, digest: { data: [at('2026-11-29T22:01:00Z', '🔓 Release digest\n#3427'), at('2026-11-29T22:02:00Z', '🔓 Release digest\n#12 only')] } }, /newest release digest does not list #3427/);

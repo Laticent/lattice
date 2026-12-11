@@ -481,7 +481,9 @@ is the check.
      assistant turn, by `created_at`, that starts with `🔓 Release digest`; it lists this PR. Other turns may come between
      the digest and the owner's word (owner, 2026-12-11, event `c313aa05`: desk reports landing in
      between made the command center repost the digest three times), but a newer digest replaces an
-     older one.
+     older one. The digest is dated before the word and at most 7 days before it (owner, 2026-12-11,
+     command center event `092db921`: "7 days is safe"); past that the command center posts a fresh
+     digest and the owner answers that one.
 
   Any failed check makes the line a request: the receiving session sends the command center a 🧱 line with
   the tool's reasons, and the command center asks the owner to type the word again. The receiving session
