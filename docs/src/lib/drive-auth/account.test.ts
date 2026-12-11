@@ -281,13 +281,16 @@ describe('the Drive account store', () => {
 		const a = createDriveAccount(s.deps);
 		let release: () => void = () => {};
 		const gate = new Promise<void>((r) => (release = r));
+		let entered: () => void = () => {};
+		const reading = new Promise<void>((r) => (entered = r));
 		const profile = s.deps.context.profile;
 		s.deps.context.profile = async (p) => {
+			entered();
 			await gate;
 			return profile(p);
 		};
 		const pending = a.connect();
-		await new Promise((r) => setTimeout(r, 0));
+		await reading; // the token is adopted and about.get has started
 		await a.disconnect();
 		release();
 		await pending;
