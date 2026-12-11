@@ -669,6 +669,125 @@ export function archive(snap, args = []) {
   return { text: out.join('\n'), calls };
 }
 
+// ── Boot: the command center's cold start ─────────────────────────────────────────────────
+
+/**
+ * Stale claims a cold start must not act on (#4058 S1): a 🚦 card that does not name the PR's head, a
+ * card whose `ran` line claims a run with no artifact (no commit, URL or file: HARD RULE #23), and an
+ * approval the head or the clock has outrun (an owner word in `snap.approvals` at an older head, an
+ * arm made before the last push, or an `afk` window past its end). Each finding says what to do instead.
+ * @returns {{kind: 'stale card'|'no artifact'|'expired approval', n: number|null, text: string}[]}
+ */
+export function staleClaims(snap) {
+  const out = [];
+  const now = Date.parse(snap.now);
+  for (const { n, pr, card } of cardsOf(snap)) {
+    if (pr.state !== 'open' || !card) continue;
+    if (!card.current) out.push({ kind: 'stale card', n, text: `#${n} card does not name head ${short(pr.head)}: ask its session to re-grade; never merge on it` });
+    const ran = cardField(pr.card.body, 'ran');
+    if (ran && !ARTIFACT.test(ran)) out.push({ kind: 'no artifact', n, text: `#${n} card says "${clip(ran, 40)}" with no commit, link or file: treat it as UNVERIFIED (#23)` });
+  }
+  for (const a of snap.approvals || []) {
+    const pr = snap.prs?.[a.pr];
+    if (pr?.state === 'open' && a.head && pr.head && !pr.head.startsWith(a.head) && !a.head.startsWith(pr.head)) {
+      out.push({ kind: 'expired approval', n: Number(a.pr), text: `#${a.pr} approved at ${short(a.head)}${a.event ? ` (event ${a.event})` : ''}, head is now ${short(pr.head)}: ask again, never arm on it` });
+    }
+  }
+  for (const { n, pr } of cardsOf(snap)) {
+    if (pr.state === 'open' && (pr.armed || pr.queued) && pr.armed_at && pr.pushed_at && Date.parse(pr.pushed_at) > Date.parse(pr.armed_at)) {
+      out.push({ kind: 'expired approval', n, text: `#${n} was armed or queued before its last push: node tools/stop-merges.mjs ${n}, then ask again` });
+    }
+  }
+  if (snap.afk?.until && Date.parse(snap.afk.until) <= now) out.push({ kind: 'expired approval', n: null, text: `afk ended at ${snap.afk.until}: arm nothing more under it; one line to the owner on what merged` });
+  return out;
+}
+
+/** A `ran` line names its artifact: a commit, a URL or a file. */
+const ARTIFACT = /\b[0-9a-f]{7,40}\b|https?:\/\/|\b[\w./-]+\.(png|pdf|txt|json|log|html|md|webm|mp4)\b/i;
+
+/** The board's order, loudest first (the /fleet skill's buckets). */
+const BUCKETS = [
+  ['needs you', (s) => tagsOf(s).needsOwner || summaryOf(s).status_category === 'need_input' || /BLOCKED/.test(s.status_bucket || '')],
+  ['failed', (s) => /FAILED/.test(s.status_bucket || '') || summaryOf(s).status_category === 'failed'],
+  ['working', (s) => isWorking(s)],
+  ['review-ready', (s) => /REVIEW_READY/.test(s.status_bucket || '') || tagsOf(s).prs.some((n) => s._open?.has(n))],
+  ['idle', () => true],
+];
+const BOARD_MAX = 24;
+
+/** The UTC day of an ISO time, for "started today". */
+const dayOf = (iso) => String(iso || '').slice(0, 10);
+
+/**
+ * `npm run cc:boot`: the command center's live state in about 2k tokens, from the same snapshot as the
+ * shortcut words. It replaces reading the board, the queue and the budgets from prose at a cold start;
+ * the rules stay in engineering/roles/command-center.md and the docs it links. Ends with NEXT: the one
+ * action to take first.
+ */
+export function boot(snap) {
+  const live = (snap.sessions || []).filter(isLive);
+  const open = new Set(Object.entries(snap.prs || {}).filter(([, p]) => p.state === 'open').map(([n]) => Number(n)));
+  const out = [`BOOT · command center · ${snap.now}`];
+
+  // Board
+  const rows = live.filter((s) => !tagsOf(s).commandCenter).map((s) => {
+    const bucket = BUCKETS.find(([, test]) => test({ ...s, _open: open }))[0];
+    const prs = tagsOf(s).prs.filter((n) => open.has(n)).map((n) => `#${n}`).join(' ');
+    const sum = summaryOf(s);
+    const detail = sum.needs_action || sum.status_detail || sum.recent_action || '';
+    return { bucket, line: `  ${bucket.padEnd(12)} ${clip(nameOf(s), 34)}${prs ? ` ${prs}` : ''}${detail ? `: ${clip(detail, 48)}` : ''} [${s.id}]` };
+  });
+  rows.sort((a, b) => BUCKETS.findIndex(([k]) => k === a.bucket) - BUCKETS.findIndex(([k]) => k === b.bucket));
+  out.push(`BOARD (${rows.length} live)`, ...(rows.length ? rows.slice(0, BOARD_MAX).map((r) => r.line) : ['  none']));
+  if (rows.length > BOARD_MAX) out.push(`  … ${rows.length - BOARD_MAX} more idle: /fleet for all`);
+
+  // Owner questions
+  const asks = live
+    .filter((s) => tagsOf(s).needsOwner || summaryOf(s).status_category === 'need_input')
+    .map((s) => `  ${clip(nameOf(s), 34)}: ${clip(summaryOf(s).needs_action || summaryOf(s).status_detail || 'waits on you', 60)}`);
+  out.push(`OWNER QUESTIONS (${asks.length})`, ...(asks.length ? asks : ['  none']));
+
+  // Ready merges, then armed and queued
+  const all = cardsOf(snap).filter((r) => r.pr.state === 'open');
+  const rank = (r) => LEVELS.indexOf(r.card.level);
+  // A PR whose card claims a run with no artifact is not ready: its level rests on an unchecked claim.
+  const stale = staleClaims(snap);
+  const unproven = new Set(stale.filter((c) => c.kind === 'no artifact').map((c) => c.n));
+  const ready = all.filter((r) => !notReady(r.pr, r.card) && !unproven.has(r.n)).sort((a, b) => rank(a) - rank(b));
+  out.push(`READY MERGES (${ready.length})`, ...(ready.length ? ready.map((r) => `  ${r.card.level.padEnd(9)} #${r.n} ${clip(r.pr.title)} @ ${short(r.pr.head)}`) : ['  none']));
+  const held = all.filter((r) => r.pr.queued || r.pr.armed);
+  out.push(`ARMED OR QUEUED (${held.length})`, ...(held.length ? held.map((r) => `  #${r.n} ${r.pr.queued ? 'in the merge queue' : 'auto-merge armed'} @ ${short(r.pr.head)}`) : ['  none']));
+
+  // Stale claims
+  out.push(`STALE CLAIMS (${stale.length})`, ...(stale.length ? stale.map((c) => `  ${c.kind}: ${c.text}`) : ['  none']));
+
+  // Scheduled tasks
+  const tasks = (snap.triggers || []).filter((t) => t.enabled !== false);
+  out.push(`SCHEDULED TASKS (${tasks.length})`, ...(tasks.length ? tasks.map((t) => `  ${clip(t.name || t.id, 40)}: next ${t.next_run_at || 'never'}`) : ['  none: the check-in is not running (.claude/skills/fleet/SKILL.md, "Auto-archive")']));
+
+  // Budgets: sessions started today, the command center's own and each desk's (fleet.md §Desks)
+  const today = dayOf(snap.now);
+  const started = (snap.sessions || []).filter((s) => dayOf(s.created_at) === today);
+  const desks = new Map();
+  for (const s of started) {
+    const m = (s.tags || []).map((t) => /^origin:desk-([a-z0-9-]+)$/.exec(t)).find(Boolean);
+    if (m) desks.set(m[1], (desks.get(m[1]) || 0) + 1);
+  }
+  const cc = snap.budget ? `${snap.budget.started}/${snap.budget.cap}` : `${started.filter((s) => (s.tags || []).includes('origin:command-center')).length}/2`;
+  out.push(`BUDGETS today: command center ${cc}${[...desks].sort().map(([d, k]) => ` · ${d} ${k}/4`).join('')}`);
+  if (snap.usage && Number.isFinite(snap.usage.utilization)) out.push(`USAGE ${Math.round(snap.usage.utilization * 100)}% of the week, resets ${snap.usage.resets_at || '?'}`);
+
+  // Next: the first action, in the order a stale claim, an owner question, a merge would cost most if missed
+  let next;
+  if (stale.length) next = `act on none of the ${stale.length} stale claim(s) above; route each as its line says, then look again`;
+  else if (asks.length) next = 'put the open owner questions to the owner in ONE AskUserQuestion round (command-center.md, "a blocker or a ❓ card arrives")';
+  else if (ready.length) next = `run /queue and send its merge question as built (${ready.length} ready)`;
+  else if (!tasks.length) next = 'create the check-in (.claude/skills/fleet/SKILL.md, "Auto-archive"), then wait for the owner';
+  else next = 'nothing waits on you: wait for the owner or the next check-in';
+  out.push(`NEXT ${next}`);
+  return out.join('\n');
+}
+
 // ── Dispatch ───────────────────────────────────────────────────────────────────────────────
 
 const HANDLERS = {

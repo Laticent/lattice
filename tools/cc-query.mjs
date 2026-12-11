@@ -6,6 +6,10 @@
  * half it read with the session tools, and pastes the output verbatim, then makes exactly the calls
  * under `CALLS`. Contract: engineering/workflow/communication.md §Shortcut words.
  *
+ *   --boot                print the command center's cold-start state (`npm run cc:boot`: board, owner
+ *                         questions, ready, armed and queued PRs, stale claims, scheduled tasks, budgets,
+ *                         NEXT) instead of a word; the snapshot may add `triggers` (list_triggers),
+ *                         `approvals` ([{pr, head, event}], owner words not yet armed) and `afk` ({until})
  *   --snapshot <file|->   the session/usage JSON (`Snapshot` in tools/cc-query-core.mjs); `-` is stdin
  *   --no-github           answer from the snapshot alone (its `prs` as given): tests and dry runs
  *   --no-cache            ignore and do not write the cache
@@ -27,7 +31,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { answer, inMergeQueue, keptSamples, notReady, readCard, render, resolveWord } from './cc-query-core.mjs';
+import { answer, boot, inMergeQueue, keptSamples, notReady, readCard, render, resolveWord } from './cc-query-core.mjs';
 import { createReader, pool } from './gh-pr-reader.mjs';
 import { filterAsked } from './merge-question.mjs';
 import { planClaims, planRefs, prNumbers, raiseLinks } from './oracle-core.mjs';
@@ -45,13 +49,14 @@ const CACHE_VERSION = 2; // 2: each PR carries its tip `holder` (2026-12-01)
 const CONCURRENCY = 6;
 
 function parseArgs(argv) {
-  const o = { words: [], snapshot: null, github: true, cache: true, repo: 'Laticent/lattice' };
+  const o = { words: [], snapshot: null, github: true, cache: true, boot: false, repo: 'Laticent/lattice' };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--snapshot' || a === '--repo') {
       if (!argv[i + 1]) throw new Error(`${a} needs a value`);
       o[a.slice(2)] = argv[++i];
     } else if (a === '--no-github') o.github = false;
+    else if (a === '--boot') o.boot = true;
     else if (a === '--no-cache') o.cache = false;
     else if (a.startsWith('--')) throw new Error(`unknown argument ${a}`);
     else o.words.push(a);
@@ -146,6 +151,8 @@ async function fillPrs(snap, o, reader) {
     f.mergeable_state = now.mergeable_state;
     f.armed = Boolean(now.auto_merge);
     f.queued = inMergeQueue(events);
+    // When it was last armed or queued: an arm older than the last push is an approval the head outran (cc:boot).
+    f.armed_at = f.armed || f.queued ? (events || []).filter((e) => /^(auto_(merge|squash|rebase)_enabled|added_to_merge_queue)$/.test(e?.event || '')).pop()?.created_at || null : null;
   });
   // Keep open PRs and the closed ones a live session still names; drop the rest.
   for (const k of Object.keys(prs)) if (!openSet.has(Number(k)) && !tagged.has(Number(k))) delete prs[k];
@@ -266,7 +273,7 @@ async function main() {
   if (resolveWord(o.words.join(' ').split(/\s+/)[0] || '') === 'oracle' && o.github) await withOracle(snap, o, reader);
   // The owner's deadline, a project value like the repo URL (engineering/fleet/project.json).
   if (!snap.deadline) snap.deadline = loadProject().deadline || null;
-  console.log(render(answer(o.words.join(' '), snap)));
+  console.log(o.boot ? boot(snap) : render(answer(o.words.join(' '), snap)));
 }
 
 main().catch((err) => {
