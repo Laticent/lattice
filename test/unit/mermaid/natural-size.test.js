@@ -17,8 +17,26 @@ const svg = (open, font = 17.9) => `<svg ${open}><style>#m{font-family:x;font-si
 
 test('the viewBox size, in labels, lands on the root ahead of Mermaid\'s own style', () => {
 	const out = stampNaturalSize(svg('id="m" viewBox="0 0 264 95" style="max-width: 264px;"'));
-	assert.match(out, /^<svg id="m" viewBox="0 0 264 95" style="--mmd-labels-w:14\.749;--mmd-labels-h:5\.307;max-width: 264px;">/);
-	assert.match(stampNaturalSize(svg('id="m" viewBox="-8 -8 1.6e+3 32"', 16)), /--mmd-labels-w:100;--mmd-labels-h:2;/);
+	assert.match(out, /^<svg id="m" viewBox="0 0 264 95" style="--mmd-labels-w: 14\.749; --mmd-labels-h: 5\.307; max-width: 264px;">/);
+	assert.match(stampNaturalSize(svg('id="m" viewBox="-8 -8 1.6e+3 32"', 16)), /style="--mmd-labels-w: 100; --mmd-labels-h: 2;"/);
+});
+
+// The two hosts set the root's background on either side of the stamp (the CLI before, the Studio's export after), and a
+// style write makes the browser re-serialize the attribute: `name: value;`, joined by one space. A stamp already in that
+// form survives the re-write byte for byte, so both hosts emit one stream (docs/e2e/player-host-parity.spec.ts).
+test('the stamp is in the browser\'s own serialization, so a later style write leaves its bytes alone', () => {
+	const out = stampNaturalSize(svg('id="m" viewBox="0 0 264 95" style="max-width: 264px;"'));
+	const style = /\sstyle="([^"]*)"/.exec(out)[1];
+	// The CSSOM's serialization of a declaration block, applied to what the stamp wrote.
+	const reserialized = style.split(';').map((d) => d.trim()).filter(Boolean)
+		.map((d) => `${d.slice(0, d.indexOf(':')).trim()}: ${d.slice(d.indexOf(':') + 1).trim()};`).join(' ');
+	assert.equal(style, reserialized);
+	// The failing arm: the compact form #3981 wrote is NOT stable under that re-write.
+	const compact = '--mmd-labels-w:14.749;--mmd-labels-h:5.307;max-width: 264px;';
+	assert.notEqual(compact.split(';').map((d) => d.trim()).filter(Boolean)
+		.map((d) => `${d.slice(0, d.indexOf(':')).trim()}: ${d.slice(d.indexOf(':') + 1).trim()};`).join(' '), compact);
+	// An empty style takes the stamp alone, with no stray space.
+	assert.match(stampNaturalSize(svg('id="m" viewBox="0 0 264 95" style=""')), /style="--mmd-labels-w: 14\.749; --mmd-labels-h: 5\.307;"/);
 });
 
 test('an svg without an id, a usable viewBox or a root font size, or already stamped, comes back byte for byte', () => {
