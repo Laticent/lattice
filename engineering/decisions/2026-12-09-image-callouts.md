@@ -176,6 +176,13 @@ The dual-stroke marker held on every picture in both modes: dark sky, pale moon,
   measures the panel's content box, steers the crop, lays out with Cartiglio, positions the real labels and
   draws the marks. The runtime runs it after reading the picture; the CLI embeds it as an inline script only
   in a deck that has picture callouts, and runs it once more after media settle, before capture.
+  **Phased (2026-12-11):** a pass does every list's writes, then every list's reads, so it lays the page out
+  3 times (first measure, chip measure, key measure) however many lists it carries; one list at a time cost
+  about 3 a list. On the demo deck at 1440×900 a pass went from 4.4 ms and 13 layouts to 2.9 ms and 3, with
+  identical output at 1440, 1280, 820 and 390 px. A reader's `resize` places once, from an animation frame
+  callback in the same rendering update, after the frame's other resize listeners; a resize the CLI
+  dispatches before capture places at once, so the PDF path is unchanged. A list whose panel has no box, or
+  whose layout throws, is left as the last pass left it; the others still place, and the error is rethrown.
 - **Lint** (`lib/authoring/lint-core.js` `pictureCalloutFindings`): reads with the engine's reader and names an
   address with no spot (`callout-address`), a span that does not read, and a crowded picture.
 

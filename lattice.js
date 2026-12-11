@@ -3488,14 +3488,16 @@ if (hasFlowchart) {
 }
 
 // A picture's callouts (lib/core/picture-callouts.js): the page's placer, embedded only when a slide has some, so every
-// other export stays the size it was. It places once fonts are ready, and again on `resize`; the PDF capture also runs it
-// synchronously after media settle (equalizeCardTagsInPage), so a capture never races it. The size, ink and snapped rings
+// other export stays the size it was. It places once fonts are ready, and again on `resize`: a reader's resize (a trusted
+// event) places once, from an animation frame callback in the same rendering update, after the frame's other resize
+// listeners have moved things; a resize this file
+// dispatches (equalizeCardTagsInPage) places at once, so the PDF capture never races it. The size, ink and snapped rings
 // were stamped into each model from the file before the page loaded (stampPictureCalloutsForExport).
 let pictureCalloutsScript = '';
 if (highlightedSlides.some((s) => s.includes('class="picture-callouts"'))) {
   try {
     const { PICTURE_CALLOUTS_IIFE } = require('./lib/export/picture-callouts-page.generated.js');
-    pictureCalloutsScript = `${ENGINE_SCRIPT_OPEN}\n${PICTURE_CALLOUTS_IIFE}\n(function(){var P=globalThis.__latticePictureCallouts;if(!P)return;function go(){P.placeAll(document)}if(document.fonts&&document.fonts.ready)document.fonts.ready.then(go);else go();addEventListener('resize',go)})();\n</script>`;
+    pictureCalloutsScript = `${ENGINE_SCRIPT_OPEN}\n${PICTURE_CALLOUTS_IIFE}\n(function(){var P=globalThis.__latticePictureCallouts;if(!P)return;var f=0;function go(){P.placeAll(document)}function onResize(e){if(!e.isTrusted)return go();if(!f)f=requestAnimationFrame(function(){f=0;go()})}if(document.fonts&&document.fonts.ready)document.fonts.ready.then(go);else go();addEventListener('resize',onResize)})();\n</script>`;
   } catch (_e) {
     console.warn('  ⚠ the picture-callout placer is not built (run npm run build) — callouts on pictures export as a list a reader hears but cannot see.');
   }

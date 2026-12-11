@@ -129,6 +129,7 @@ expensive for anything scheduled to pass it:
 | `--sweep` | fit-sweep — overflow/legibility probes over laid-out DOM | ~30s | `sweepDatasets` |
 | `--diagrams` | Mermaid render worker, 1 fence vs N | ~30s | *(report-only, by design)* |
 | `--cli` | whole `lattice.js` render — node boot, browser launch, `page.goto`, PDF encode | ~25s | `cliDatasets` |
+| `--callouts` | picture callouts — layout flushes of one export-page placement pass, and of the same lists one at a time (gates on the count; `ms` is commentary) | ~10s | `calloutDatasets` |
 
 The **flowchart layout tier** replays every `graphLayoutKernel().layout()` call one
 Chromium render of `examples/flowchart.md` made (`test/benchmark/fixtures/flowchart-deck-layouts.json`),
@@ -264,9 +265,9 @@ list exists to close: drop the whole block and the stale name makes the check pr
 A *partly* blessed tier still drifts normally, so one newly added row among three
 blessed ones stays red until someone blesses it.
 
-So a full re-bless is `npm run bench:bless -- --export --print --sweep --cli`, and
+So a full re-bless is `npm run bench:bless -- --export --print --sweep --cli --callouts`, and
 `bench:bless` **alone preserves** any existing `exportDatasets` / `printDatasets` /
-`sweepDatasets` / `cliDatasets` rather than dropping them. One caveat that bites: the render tier always runs, so ANY
+`sweepDatasets` / `cliDatasets` / `calloutDatasets` rather than dropping them. One caveat that bites: the render tier always runs, so ANY
 bless restamps `blessedOn` and `calibration` to the blessing machine — bless the
 browser tiers together with it, or their preserved rows end up filed under a machine
 they were never measured on.
