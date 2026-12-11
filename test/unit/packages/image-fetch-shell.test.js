@@ -20,7 +20,8 @@ test('the shell runs exactly its own script, pinned by hash', async () => {
 	const policy = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)">/)[1];
 	assert.match(policy, /^default-src 'none'; /);
 	assert.equal(policy.match(/script-src ([^;]*)/)[1], sha(FETCH_SCRIPT));
-	assert.equal((html.match(/<script>/g) || []).length, 1);
+	// Every opening script tag, in any case and with any attributes: the shell carries exactly one.
+	assert.equal((html.match(/<script\b/gi) || []).length, 1);
 	assert.ok(html.includes(`<script>${FETCH_SCRIPT}</script>`), 'the hashed text is the text that runs');
 	// The policy comes before the script, or the script would run under no policy at all.
 	assert.ok(html.indexOf('Content-Security-Policy') < html.indexOf('<script>'));
