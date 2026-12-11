@@ -244,3 +244,12 @@ test('the model carries the picture’s texture as digits only, and the page ref
     assert.equal(sanitizeModel(JSON.stringify({ v: 1, texture, callouts: [{ n: 1, spot: { kind: 'point', x: 0.5, y: 0.5 } }] })).texture, undefined, String(texture));
   }
 });
+
+test('a phone screenshot’s texture fits the shape the page reads', async () => {
+  const { textureOf } = await import('@laticent/cartiglio');
+  const { writeTexture, readTexture } = require('../../../lib/transformers/picture-callouts-place.js');
+  const w = 118;
+  const h = 256; // 390x844, sampled to a 256px long side, as the export reads it
+  const t = textureOf({ w, h, data: new Float32Array(w * h).fill(0.5) }, 32);
+  assert.ok(readTexture(writeTexture(t)), `${t.cols}x${t.rows} must read back`);
+});

@@ -110,10 +110,13 @@ export interface Texture {
   readonly cells: readonly number[];
 }
 
+/** The most cells a texture has along either axis: a phone screenshot keeps its full width and fewer, taller cells. */
+export const TEXTURE_MAX = 64;
+
 export function textureOf(luma: Luma, cols = 32): Texture {
   const { w, h, data } = luma;
-  const c = Math.max(1, Math.min(cols, w));
-  const rows = Math.max(1, Math.min(h, Math.round((c * h) / w)));
+  const c = Math.max(1, Math.min(cols, w, TEXTURE_MAX));
+  const rows = Math.max(1, Math.min(h, TEXTURE_MAX, Math.round((c * h) / w)));
   const cells: number[] = [];
   for (let r = 0; r < rows; r++) {
     const y0 = Math.floor((r * h) / rows);

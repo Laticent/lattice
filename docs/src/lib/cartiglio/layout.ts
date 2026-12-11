@@ -86,6 +86,8 @@ export interface LayoutInput {
    * fit, and may sit inside its own region where the region is empty; a leader's labels and a pin's key are unchanged.
    */
   readonly texture?: Texture;
+  /** Where a line may run: the slide. A leader that would turn outside it takes the level route instead. */
+  readonly bounds?: Rect;
 }
 
 /** The texture under a rectangle in box coordinates, 0 (flat) to 9 (busy): the mean of the cells it covers. */
@@ -276,7 +278,7 @@ export function layout(input: LayoutInput): Layout {
   if (wanted !== 'pin') {
     if (drawn.length > MAX_DRAWN_LABELS) return pin(base, drawn, ring, { from: wanted, reason: 'crowded' });
     const busy = input.texture ? (r: Rect) => busyness(input.texture as Texture, placement, r) : null;
-    const tried = wanted === 'leader' ? leaders(drawn, marks, box, lanes, obstacles) : chips(drawn, marks, box, obstacles, ring, busy);
+    const tried = wanted === 'leader' ? leaders(drawn, marks, box, lanes, obstacles, input.bounds ?? null) : chips(drawn, marks, box, obstacles, ring, busy);
     if ('reason' in tried) return pin(base, drawn, ring, { from: wanted, reason: tried.reason });
     return {
       ...base,
@@ -365,6 +367,25 @@ function markOf(c: CalloutInput, p: Placement, ring: number): Mark {
   }
 }
 
+/** The length a bracket's arm is drawn at: its own, or half the side when the side is shorter (svg.ts draws the same). */
+function armOf(m: BracketsMark): number {
+  return Math.max(0, Math.min(m.arm, (m.w - 3) / 2, (m.h - 3) / 2));
+}
+
+/**
+ * Brackets draw only their corners: a point on their rectangle's side, moved along that side onto the nearest arm, so
+ * a line ends on ink and never in the open middle of a side.
+ */
+function ontoArm(m: BracketsMark, p: Pt): Pt {
+  const a = armOf(m);
+  const along = (v: number, lo: number, hi: number) => {
+    const near = v - lo <= hi - v ? lo : hi;
+    return near === lo ? Math.min(Math.max(v, lo + 1.5), lo + 1.5 + Math.max(1, a - 1)) : Math.max(Math.min(v, hi - 1.5), hi - 1.5 - Math.max(1, a - 1));
+  };
+  const onSide = Math.abs(p[0] - m.x) < 0.01 || Math.abs(p[0] - (m.x + m.w)) < 0.01;
+  return onSide ? [p[0], along(p[1], m.y, m.y + m.h)] : [along(p[0], m.x, m.x + m.w), p[1]];
+}
+
 /** The rectangle a mark's ink covers. */
 export function markBounds(m: Mark): Rect {
   switch (m.shape) {
@@ -402,11 +423,17 @@ export function edgeNearest(m: Mark, to: Pt): Pt {
   if (m.shape === 'underline') return [clamp(to[0], m.x0, m.x1), m.y];
   const px = clamp(to[0], m.x, m.x + m.w);
   const py = clamp(to[1], m.y, m.y + m.h);
-  if (px !== to[0] || py !== to[1]) return [px, py];
-  // Inside: out through the nearest side.
-  const d = [px - m.x, m.x + m.w - px, py - m.y, m.y + m.h - py];
-  const i = d.indexOf(Math.min(...d));
-  return i === 0 ? [m.x, py] : i === 1 ? [m.x + m.w, py] : i === 2 ? [px, m.y] : [px, m.y + m.h];
+  let edge: Pt;
+  if (px !== to[0] || py !== to[1]) {
+    // Outside: the rectangle's nearest point.
+    edge = [px, py];
+  } else {
+    // Inside: out through the nearest side.
+    const d = [px - m.x, m.x + m.w - px, py - m.y, m.y + m.h - py];
+    const i = d.indexOf(Math.min(...d));
+    edge = i === 0 ? [m.x, py] : i === 1 ? [m.x + m.w, py] : i === 2 ? [px, m.y] : [px, m.y + m.h];
+  }
+  return m.shape === 'brackets' ? ontoArm(m, edge) : edge;
 }
 
 function spotlightOf(drawn: readonly CalloutInput[], marks: readonly Mark[], ring: number): Spotlight | null {
@@ -442,8 +469,11 @@ function edgeToward(m: Mark, side: 'left' | 'right', y: number): Pt {
       return [right ? m.cx + m.r : m.cx - m.r, m.cy];
     case 'underline':
       return [right ? m.x1 : m.x0, m.y];
+    case 'brackets':
+      // On the facing side's arm nearest the label's height: brackets draw nothing in the middle of a side.
+      return ontoArm(m, [right ? m.x + m.w : m.x, clamp(y, m.y, m.y + m.h)]);
     default: {
-      const inset = Math.min((m.shape === 'box' ? m.radius : 0) + 4, m.h / 2);
+      const inset = Math.min(m.radius + 4, m.h / 2);
       const yy = Math.min(m.y + m.h - inset, Math.max(m.y + inset, y));
       return [right ? m.x + m.w : m.x, yy];
     }
@@ -456,20 +486,35 @@ function edgeToward(m: Mark, side: 'left' | 'right', y: number): Pt {
  * run is at most half the level one and short (a toolbar's control, a status bar's), and the level run is neither too
  * short to cross anything nor too long to go round. Null otherwise.
  */
-function shortExit(m: Mark, box: Rect, sideRun: number): { start: Pt; edgeY: number; run: number } | null {
+/** Room a leader needs beyond the picture's edge to turn toward its lane. */
+const TURN_ROOM = 8;
+
+function shortExit(
+  m: Mark,
+  box: Rect,
+  sideRun: number,
+  side: 'left' | 'right',
+  bounds: Rect | null,
+): { start: Pt; edgeY: number; run: number; room: number } | null {
   const t = m.target;
-  const cx = t.x + t.w / 2;
+  // A frame leaves from the middle of its top or bottom side; brackets from the arm on the corner nearest the lane.
+  const cx = m.shape === 'brackets' ? (side === 'right' ? m.x + m.w - armOf(m) / 2 : m.x + armOf(m) / 2) : t.x + t.w / 2;
   const top: Pt | null =
     m.shape === 'underline' ? null : m.shape === 'ring' ? [m.cx, m.cy - m.ry] : m.shape === 'dot' ? [m.cx, m.cy - m.r] : [cx, m.y];
   const bottom: Pt =
     m.shape === 'underline' ? [cx, m.y] : m.shape === 'ring' ? [m.cx, m.cy + m.ry] : m.shape === 'dot' ? [m.cx, m.cy + m.r] : [cx, m.y + m.h];
-  const up = top ? top[1] - box.y : Infinity;
-  const down = box.y + box.h - bottom[1];
+  // The turn runs outside the picture: an edge flush with the slide's (a split panel's) has no room for one.
+  const roomUp = bounds ? box.y - bounds.y : Infinity;
+  const roomDown = bounds ? bounds.y + bounds.h - (box.y + box.h) : Infinity;
+  const up = top && roomUp >= TURN_ROOM ? top[1] - box.y : Infinity;
+  const down = roomDown >= TURN_ROOM ? box.y + box.h - bottom[1] : Infinity;
   const run = Math.min(up, down);
   // Worth it only when the level run is long enough to cross a neighbor (8% of the width), and not so long that the way
   // round, in the margin along the picture's edge, reads as a loop rather than a leader (35%).
   if (!(run <= sideRun / 2 && run <= box.h * 0.12 && sideRun >= box.w * 0.08 && sideRun <= box.w * 0.35)) return null;
-  return up <= down ? { start: top as Pt, edgeY: box.y, run } : { start: bottom, edgeY: box.y + box.h, run };
+  return up <= down
+    ? { start: top as Pt, edgeY: box.y, run, room: roomUp }
+    : { start: bottom, edgeY: box.y + box.h, run, room: roomDown };
 }
 
 function leaders(
@@ -478,6 +523,7 @@ function leaders(
   box: Rect,
   lanes: readonly Lane[],
   obstacles: readonly Rect[] = [],
+  bounds: Rect | null = null,
 ): Placed {
   if (!lanes.length) return { reason: 'no-lane' };
   const center = (m: Mark) => m.target.x + m.target.w / 2;
@@ -499,7 +545,7 @@ function leaders(
     const l = laneOf(m);
     const edgeX = l.side === 'right' ? box.x + box.w : box.x;
     const sideRun = Math.abs(edgeX - edgeToward(m, l.side, middle(m))[0]);
-    if (sideRun > MAX_LEADER_RUN * box.w && !shortExit(m, box, sideRun)) return { reason: 'long-leader' };
+    if (sideRun > MAX_LEADER_RUN * box.w && !shortExit(m, box, sideRun, l.side, bounds)) return { reason: 'long-leader' };
     if (drawn[i].label.w > l.w - 2 * GAP) return { reason: 'no-room' };
     byLane.set(l, [...(byLane.get(l) ?? []), i]);
   }
@@ -529,7 +575,7 @@ function leaders(
     const exits = new Map<number, ReturnType<typeof shortExit>>();
     for (const i of order) {
       const level = edgeToward(marks[i], lane.side, middle(marks[i]));
-      exits.set(i, shortExit(marks[i], box, Math.abs(edgeX - level[0])));
+      exits.set(i, shortExit(marks[i], box, Math.abs(edgeX - level[0]), lane.side, bounds));
     }
     let blocked = false;
     const rank = new Map<number, number>();
@@ -556,10 +602,11 @@ function leaders(
       let onPicture: Pt[];
       let offPicture: Pt[];
       if (short) {
-        const { start, edgeY } = short;
+        const { start, edgeY, room } = short;
         const sign = edgeY === box.y ? -1 : 1;
         const r = rank.get(i) ?? 0;
-        const band = edgeY + sign * (10 + 7 * r);
+        // Each a step further out, but never past the slide's edge.
+        const band = edgeY + sign * Math.min(10 + 7 * r, room - 3);
         const elbowX = edgeX + dir * (20 + 7 * r);
         onPicture = Math.abs(edgeY - start[1]) > 1 ? [start, [start[0], edgeY]] : [];
         offPicture = [[start[0], edgeY], [start[0], band], [elbowX, band], [elbowX + dir * 14, cy], [endX, cy]];

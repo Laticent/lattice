@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFor, type Spot } from './address.js';
 import { place, type Rect } from './fit.js';
-import { textureOf } from './ink.js';
+import { TEXTURE_MAX, textureOf } from './ink.js';
 import {
 	busyness,
 	type CalloutInput,
@@ -367,5 +367,75 @@ describe('busy pictures', () => {
 		expect(out.fallback).toEqual({ from: 'leader', reason: 'no-room' });
 		// FALSIFIABLE: with the words elsewhere, the same callout takes its leader.
 		expect(layout({ placement: gallery, composition: 'gallery', lanes, obstacles: [{ ...words, y: 700 }], callouts: [callout('a', 1, 'A4')] }).style).toBe('leader');
+	});
+});
+
+describe('checker fixes', () => {
+	it('never turns a leader off the slide: a picture flush with its top and bottom keeps the level route', () => {
+		// A split panel: the picture runs the slide's full height, edge to edge; the lane is the text column on the left.
+		const split = place({ w: 525, h: 720 }, { x: 755, y: 0, w: 525, h: 720 }, { mode: 'cover' });
+		const lane: Lane = { side: 'left', x: 0, y: 0, w: 740, h: 720 };
+		const bounds = { x: 0, y: 0, w: 1280, h: 720 };
+		const toolbar = { kind: 'region', x0: 0.2, y0: 0.005, x1: 0.35, y1: 0.05 } as const;
+		const out = layout({ placement: split, composition: 'split', lanes: [lane], bounds, callouts: [callout('a', 1, toolbar, 200, 40)] });
+		expect(out.style).toBe('leader');
+		for (const [x, y] of [...out.leaders[0].onPicture, ...out.leaders[0].offPicture]) {
+			expect(y, `y ${y}`).toBeGreaterThanOrEqual(0);
+			expect(y).toBeLessThanOrEqual(720);
+			expect(x).toBeGreaterThanOrEqual(0);
+		}
+		// FALSIFIABLE: with no bounds, the same leader turns above the slide.
+		const loose = layout({ placement: split, composition: 'split', lanes: [lane], callouts: [callout('a', 1, toolbar, 200, 40)] });
+		expect(Math.min(...loose.leaders[0].offPicture.map((p) => p[1]))).toBeLessThan(0);
+	});
+
+	it('clamps the turn to the room the slide leaves above the picture', () => {
+		// 9px above the picture: room to turn (8), not the 10 the turn takes unclamped.
+		const near = place({ w: 880, h: 550 }, { x: 400, y: 9, w: 880, h: 550 }, { mode: 'contain' });
+		const out = layout({
+			placement: near,
+			composition: 'gallery',
+			lanes: [{ side: 'right', x: 1300, y: 9, w: 280, h: 550 }],
+			bounds: { x: 0, y: 0, w: 1600, h: 900 },
+			callouts: [callout('a', 1, { kind: 'region', x0: 0.7, y0: 0.01, x1: 0.78, y1: 0.05 }, 200, 40)],
+		});
+		const ys = out.leaders[0].offPicture.map((p) => p[1]);
+		expect(Math.min(...ys)).toBeGreaterThanOrEqual(0);
+		expect(Math.min(...ys)).toBeLessThan(9);
+	});
+
+	it('starts a leader and a chip tie on a bracket arm, never in the open middle of a side', () => {
+		const onArm = (m: Mark, p: Pt) => {
+			if (m.shape !== 'brackets') throw new Error('brackets');
+			const a = Math.min(m.arm, (m.w - 3) / 2, (m.h - 3) / 2);
+			const sideX = Math.abs(p[0] - m.x) < 0.01 || Math.abs(p[0] - m.x - m.w) < 0.01;
+			const v = sideX ? p[1] - m.y : p[0] - m.x;
+			const len = sideX ? m.h : m.w;
+			return v <= a + 1.5 || v >= len - a - 1.5;
+		};
+		// A tall, wide region: its arms are 40px on sides of hundreds, so a side's middle is far from any ink.
+		const big = { kind: 'region', x0: 0.6, y0: 0.2, x1: 0.9, y1: 0.8 } as const;
+		const lead = layout({ placement: gallery, composition: 'gallery', lanes, callouts: [{ ...callout('a', 1, big), mark: 'brackets' }] });
+		const run = lead.leaders[0].onPicture.length ? lead.leaders[0].onPicture : lead.leaders[0].offPicture;
+		expect(onArm(lead.marks[0], run[0]), `leader at ${run[0]}`).toBe(true);
+		const toolbar = { kind: 'region', x0: 0.7, y0: 0.01, x1: 0.82, y1: 0.05 } as const;
+		const short = layout({ placement: gallery, composition: 'gallery', lanes: [lanes[1]], callouts: [{ ...callout('a', 1, toolbar), mark: 'brackets' }] });
+		expect(onArm(short.marks[0], short.leaders[0].onPicture[0] ?? short.leaders[0].offPicture[0])).toBe(true);
+		const bleed = place({ w: 3200, h: 2000 }, { x: 0, y: 0, w: 1600, h: 900 }, { mode: 'cover' });
+		const chip = layout({ placement: bleed, composition: 'full-bleed', callouts: [{ ...callout('a', 1, { kind: 'region', x0: 0.3, y0: 0.2, x1: 0.6, y1: 0.5 }), mark: 'brackets' }] });
+		expect(chip.style).toBe('chip');
+		expect(onArm(chip.marks[0], chip.chips[0].tie[0]), `tie at ${chip.chips[0].tie[0]}`).toBe(true);
+		// FALSIFIABLE: the same middle-of-side point is not on an arm.
+		const m = lead.marks[0];
+		if (m.shape === 'brackets') expect(onArm(m, [m.x, m.y + m.h / 2])).toBe(false);
+	});
+
+	it('keeps a phone screenshot’s texture inside the cap the page reads', () => {
+		const w = 195;
+		const h = 422; // a 390x844 phone screenshot, sampled at half size
+		const t = textureOf({ w, h, data: new Float32Array(w * h).fill(1) }, 32);
+		expect(t.rows).toBeLessThanOrEqual(TEXTURE_MAX);
+		expect(t.cols).toBeLessThanOrEqual(TEXTURE_MAX);
+		expect(t.cells).toHaveLength(t.cols * t.rows);
 	});
 });

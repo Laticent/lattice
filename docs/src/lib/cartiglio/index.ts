@@ -11,7 +11,7 @@ export { boundsOf, cellName, GRID, NAMED_POINTS, readAddress, readFor, readXY } 
 export type { FitMode, FitOptions, Placement, Rect, Size, Steer, Visibility } from './fit.js';
 export { POINT_CLEARANCE, place, steer, toBox, visibility } from './fit.js';
 export type { Ink, Luma, Sampler, Texture } from './ink.js';
-export { contrast, lumaOf, pickInk, RING_SAMPLE, sampler, textureOf } from './ink.js';
+export { contrast, lumaOf, pickInk, RING_SAMPLE, sampler, TEXTURE_MAX, textureOf } from './ink.js';
 export type {
   Badge,
   BoxMark,
