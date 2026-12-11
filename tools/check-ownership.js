@@ -2933,6 +2933,7 @@ const SANCTIONED_READING_ROLE = [
   { file: 'lib/components/anchor/topic/topic.styles.css', role: 'message', count: 2, why: 'E1 display component (lead line; `topic fact` headline)' },
   { file: 'lib/components/anchor/topic/topic.styles.css', role: 'body-compact', count: 1, why: 'E1 display component: a tile track past six tiles steps its labels down' },
   { file: 'lib/plugins/chart-family/kinds/flowchart/flowchart.styles.css', role: 'body-compact', count: 1, why: 'E4 chart text' },
+  { file: 'lib/base/base.media.css', role: 'body-compact', count: 1, why: 'E4 callout labels on a picture, the chart callouts\' size (2026-12-09-image-callouts.md)' },
   { file: 'lib/plugins/chart-family/kinds/journey/journey.styles.css', role: 'body-compact', count: 3, why: 'E4 chart keys (legends)' },
   { file: 'lib/plugins/chart-family/kinds/matrix-grid/matrix-grid.styles.css', role: 'body-compact', count: 3, why: 'E4 chart text (grid cells are a chart, not a table)' },
   { file: 'lib/plugins/chart-family/kinds/roadmap/roadmap.styles.css', role: 'body-compact', count: 1, why: 'E4 chart key (the legend)' },
@@ -11882,6 +11883,23 @@ function checkCennoBoundary(errors, dir = CENNO_DIR) {
   }
 }
 
+// ── Cartiglio (docs/src/lib/cartiglio) — callouts on pictures ───────────────
+// Cartiglio reads callout addresses, maps them through a crop, picks ink and lays labels out, and
+// knows nothing about Lattice: the engine's glue (lifting the callout paragraph, decoding pixels,
+// the page's draw pass) lives OUTSIDE the folder (engineering/decisions/2026-12-09-image-callouts.md
+// §9). So the core imports nothing outside it, not even `node:`.
+const CARTIGLIO_DIR = path.join(ROOT, 'docs', 'src', 'lib', 'cartiglio');
+function checkCartiglioBoundary(errors, dir = CARTIGLIO_DIR) {
+  checkStrictPackageImports(errors, dir, {
+    allowNode: false,
+    allowBare: new Set(),
+    describe: (rel, spec) =>
+      `${rel} imports '${spec}', which escapes the Cartiglio folder. Cartiglio has no dependencies and knows ` +
+      `nothing about Lattice, so every import must resolve inside docs/src/lib/cartiglio/; the engine's glue ` +
+      `lives outside it (engineering/decisions/2026-12-09-image-callouts.md §9).`,
+  });
+}
+
 // ── Filo (docs/src/lib/filo) — one undo history per document ────────────────
 // Filo records every change to a document as an invertible patch and knows nothing about what
 // the document is or which views edit it: the Studio's glue (the commit path, the root keymap,
@@ -16924,6 +16942,7 @@ function run() {
   checkTavolaBoundary(errors);
   checkFuocoBoundary(errors);
   checkVedutaBoundary(errors);
+  checkCartiglioBoundary(errors);
   checkCennoBoundary(errors);
   checkFiloBoundary(errors);
   checkOrditoBoundary(errors);
@@ -17014,6 +17033,7 @@ module.exports = {
   checkTavolaBoundary,
   checkFuocoBoundary,
   checkVedutaBoundary,
+  checkCartiglioBoundary,
   checkCennoBoundary,
   checkFiloBoundary,
   checkOrditoBoundary,

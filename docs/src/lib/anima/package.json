@@ -33,7 +33,7 @@
     "prepack": "node ../../../../tools/library-prepack.js"
   },
   "devDependencies": {
-    "animejs": "^4.5.0",
+    "animejs": "^5.0.0",
     "zdog": "^1.1.3"
   }
 }
