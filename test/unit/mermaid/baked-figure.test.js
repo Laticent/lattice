@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const {
-  mermaidKindLabel, labelDiagramSvg, finishSankeySvg, DIAGRAM_STAGE_WIDTH, STAGE_TEXT_RESET,
+  mermaidKindLabel, labelDiagramSvg, finishSankeySvg, DIAGRAM_STAGE_WIDTH, DIAGRAM_STAGE_OFFSET, STAGE_TEXT_RESET,
 } = require('../../../lib/plugins/mermaid/shared/baked-figure.js');
 const { bakedFigureOpenTag, stampFigureIndex } = require('../../../lib/plugins/mermaid/shared/baked-figure-tag.mjs');
 
@@ -69,19 +69,22 @@ test('every path takes these pieces from the one module', () => {
   assert.match(bake, /svg = stampNaturalSize\(labelDiagramSvg\(svg, definition\)\);/);
   assert.match(bake, /bakedFigureOpenTag\(\{ name: ctx\.name/);
   assert.doesNotMatch(bake, /const MERMAID_KINDS/, 'the kind table lives in baked-figure.js only');
-  assert.match(read('lib/plugins/mermaid/shared/render-worker.js'), /#container\{width:\$\{DIAGRAM_STAGE_WIDTH\}px\}/);
+  assert.match(read('lib/plugins/mermaid/shared/render-worker.js'), /body\{margin:\$\{DIAGRAM_STAGE_OFFSET\}px\}#container\{width:\$\{DIAGRAM_STAGE_WIDTH\}px\}/);
   // The Studio's export takes the wrapper through the plugin's `figure` (lib/plugins/figures.generated.mjs), never by name.
   assert.match(read('lib/plugins/mermaid/mermaid.figure.mjs'), /openTag: \(\{ source, idx \}\) => bakedFigureOpenTag\(\{ name: 'mermaid'/);
   assert.match(read('lib/plugins/figures.generated.mjs'), /import \{ figure as figure\d+ \} from '\.\/mermaid\/mermaid\.figure\.mjs';/);
   assert.match(read('docs/src/components/studio/export/deck-export.js'), /plugin\.openTag\(\{ source: pre\.textContent \|\| '', idx \}\)/);
   assert.equal(DIAGRAM_STAGE_WIDTH, 784, 'the box the CLI has always drawn in: 800 px viewport less 8 px margins');
+  // Where it sits, too: an xychart measures its labels in page coordinates, so a box at the corner rounded them a few
+  // millionths off the CLI's (player-host-parity, `xychart-narration`).
+  assert.equal(DIAGRAM_STAGE_OFFSET, 8, 'the CLI page\'s default body margin');
 });
 
 test('the export stage starts from a bare page\'s text styles, and keeps its own box (followups.d/2739-p9)', () => {
   // `all` leaves `direction` out by spec, so it is named; `display` goes back to the stage's block box.
   assert.equal(STAGE_TEXT_RESET, 'all:initial;direction:ltr;display:block;');
   const hydrate = fs.readFileSync(path.join(ROOT, 'lib/plugins/mermaid/mermaid.hydrate.js'), 'utf8');
-  assert.match(hydrate, /cssText = `\$\{STAGE_TEXT_RESET\}position:absolute;left:0;top:0;width:\$\{DIAGRAM_STAGE_WIDTH\}px;visibility:hidden;pointer-events:none;`/, 'the reset comes first, so the stage\'s own box and hiding win');
+  assert.match(hydrate, /cssText = `\$\{STAGE_TEXT_RESET\}position:absolute;left:\$\{DIAGRAM_STAGE_OFFSET\}px;top:\$\{DIAGRAM_STAGE_OFFSET\}px;width:\$\{DIAGRAM_STAGE_WIDTH\}px;visibility:hidden;pointer-events:none;`/, 'the reset comes first, so the stage\'s own box and hiding win');
 });
 
 test.describe('spacePieLegend: a pie\'s key rows fit the text the design voice hands it (#3829)', () => {
