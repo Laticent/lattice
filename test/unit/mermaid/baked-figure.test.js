@@ -94,6 +94,20 @@ test.describe('spacePieLegend: a pie\'s key rows fit the text the design voice h
     Array.from({ length: n }, (_, i) => `<g class="legend" transform="translate(${layout(i)})"><rect width="18" height="18" style="fill: red;"/><text x="22" y="14">K${i}</text></g>`).join('')}</svg>`;
   const rowsOf = (svg) => [...svg.matchAll(/translate\(([-\d.]+),([-\d.]+)\)"><rect width="([\d.]+)"/g)].map((m) => ({ y: Number(m[2]), swatch: Number(m[3]) }));
 
+  // THE TWO HOSTS SERIALIZE THE KEY DIFFERENTLY. The CLI worker's XMLSerializer writes the empty swatch `<rect …/>`; Mermaid's
+  // own string, which the Studio's export passes on, writes `<rect …></rect>`. Both must be re-spaced the same, each keeping
+  // its own closer: the pattern read only `/>`, so the Studio's a11y key kept the 22-unit rows (player-host-parity, `a11y`).
+  test('a key in Mermaid\'s HTML form is re-spaced exactly as the XML form, each keeping its own closer', () => {
+    const xml = pie(21.4, 5);
+    const html = xml.replaceAll('style="fill: red;"/>', 'style="fill: red;"></rect>');
+    assert.notEqual(html, xml);
+    const outXml = spacePieLegend(xml);
+    const outHtml = spacePieLegend(html);
+    assert.notEqual(outHtml, html, 'the HTML form is re-spaced, not passed through');
+    assert.equal(outHtml.replaceAll('></rect>', '/>'), outXml);
+    assert.match(outXml, /style="fill: red;"\/><text/);
+    assert.match(outHtml, /style="fill: red;"><\/rect><text/);
+  });
   test('a key that fits Mermaid\'s row is left byte for byte', () => {
     for (const px of [14, 16, 18]) assert.equal(spacePieLegend(pie(px)), pie(px), `${px}px`);
   });
