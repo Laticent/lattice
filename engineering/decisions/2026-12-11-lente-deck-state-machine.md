@@ -54,8 +54,8 @@ uses it, and its relationship with Fuoco. This note answers all three. It builds
    settings, deck styles, link definitions), and stays cheap by hashing each slide once (§4).
 7. Budgets: a keystroke stays within today's outline cost (gated above its measured noise), and a lens check drops
    from **12.8 ms to ≤ 1 ms** on a 1,000-slide deck (§7, measured).
-8. **Lente owns what the document and its lenses are; Fuoco owns where a reader is.** The hub follows Lente's outline,
-   with Lente's ids, and a lens reaches it as a list of ids, never indices (§10).
+8. **Lente owns what the document and its lenses are, ids included; Fuoco owns where a reader is.** The hub holds
+   Lente's ids as opaque keys, and a lens reaches it as a list of ids, never indices (§10).
 9. #2053 is **not** fixed by materializing; it is fixed by approving on the reader's actual render and checking it
    against the full deck (§12).
 
@@ -600,12 +600,12 @@ and its modes work inside any lens. A one-lens player is a materialized lens wit
 | Today | After | Kind |
 |---|---|---|
 | `deckOutliner` builds the deck outline and guesses ids (`deck-outline.ts:247`, `:492`) | spine slice 1 makes it an adapter over Lente; the hub's outliner reads the one `Doc` (§10.3) | **moves** to Lente (spine slice 1) |
-| Fuoco's numeric `UnitId` (`outline.ts:16`) | unchanged: Lente keeps Fuoco's number inside each id, `s<n>~<nonce>` (spine §1, §2), and hands the hub `n`. No translation table | **stays** |
+| Fuoco's numeric `UnitId` (`outline.ts:16`) | **opaque**: Fuoco stores and compares the id Lente hands it, and never mints, carries or reads one for a deck. Lente's `s<n>~<nonce>` crosses as is; no translation | **changes** (Fuoco type, before it publishes) |
 | `Outline`, `Outliner` (`outline.ts:42-67`) | unchanged; the glue in `lente-host.mjs` produces them, so Lente's core never imports Fuoco | **stays** |
 | `nextUnitId`, `carryIds` (`outline.ts:78`, `:225`) | stay for Fuoco's text outliner; decks do not use them | **stays** |
 | `StepOptions.view`, author **indices** (`hub.ts:123`, `StudioShell.tsx:2364`) | becomes `only`: the lens's slide **ids** | **changes** (Fuoco API, before it publishes) |
-| `indexOf` maps in rail and minimap picks (`StudioShell.tsx:3903-3904`) | the pick carries a slide id: `go('rail', { unit: n })` (`hub.ts:156`), `n` the hub's number for it | **goes** |
-| the hub's same-index fallback for a deleted unit (`hub.ts:463-471`) | `update(text, { land })` from Lente's change record, so the hub publishes once, to the right slide; the fallback stays for hosts that do not say | **changes** (Fuoco API, additive) |
+| `indexOf` maps in rail and minimap picks (`StudioShell.tsx:3903-3904`) | the pick carries a slide id: `go('rail', { unit: id })` (`hub.ts:156`) | **goes** |
+| the hub's same-index fallback for a deleted unit (`hub.ts:463-471`): Fuoco guessing structure | `update(text, { land })` from Lente's change record: Lente decides where a reader lands, the hub applies it and publishes once. The fallback stays only for hosts with no state machine (Fuoco's text outliner) | **changes** (Fuoco API, additive) |
 | part counting in the outliner and in pane maps (`pane-pages.ts`) | one: `doc.pages()`; Fuoco's `partBase` comes from Lente's parts | **merges** |
 | the hub, lanes, stamps, the `pages` report, `go({ after })` | unchanged | **stays** |
 | `deck-frame.ts`, `caret-line.ts` | stay with the Studio: they are about the editor | **stays** |
@@ -623,11 +623,14 @@ and its modes work inside any lens. A one-lens player is a materialized lens wit
 
 **Switching lens** does not change the outline. The editor shows the whole document, so the hub follows the whole
 outline, and a lens is a filter on stepping (`only`). If the focused slide is not in the new lens, the host calls
-`go('present', { unit: n })` for `doc.nearestIn(lens, id)`.
+`go('present', { unit: doc.nearestIn(lens, id) })`.
 
-**Ids at the seam.** Lente's public id is a string, `s<n>~<nonce>`; the hub's `UnitId` is the number `n`
-(`outline.ts:16`). The glue converts both ways (`numberOf(id)`, `idOf(n)`): `only`, `land` and every `go` carry `n`,
-and nothing else crosses. `update`'s options today are `span`, `by` and `duringRender` (`hub.ts:142`); `land` is one
+**Who owns ids.** Lente, alone: it mints them, carries them through every edit, retires them, and decides where a
+reader lands when one goes. Fuoco only **holds** one, as a cursor holds a row key, so that the focus stays on a slide
+when slides move. So Fuoco's `UnitId` becomes opaque (today it is a `number`, `outline.ts:16`): the hub stores and
+compares whatever id the outline carries, and `only`, `land` and `go` pass Lente's ids through untouched. Fuoco's own
+id minting (`nextUnitId`, `carryIds`, `outline.ts:78`, `:225`) stays only for its plain-text outliner, which serves
+hosts with no state machine. `update`'s options today are `span`, `by` and `duringRender` (`hub.ts:142`); `land` is one
 more.
 
 **What the hub costs.** The glue builds a Fuoco `Outline` with absolute offsets and a `partBase` prefix sum
@@ -766,7 +769,8 @@ found and what changed:
 | Red team | "Unrelated slides are free" let `carry`, `<style>` and link definitions on other slides change a lens unseen (shown on `lib/engine`) | §4.1: each member's hash covers its inherited inputs, and deck styles are bound; F14 |
 | Red team, fact-checker | The lens bench measured an **empty** lens: it never installed Lattice's carrier | re-measured with the carrier, median of three runs: a lens check is 12.8 ms at 1,000 slides, not 1.1; §7, Appendix A |
 | Red team | Selects in front matter pointed at memory-only ids | §3.2: sections and ranges are named by `@meta{name=…}` |
-| Red team, inversion, checker | Fuoco could not follow a lens as drawn: a hub's outliner is fixed at creation, `update` returns early on unchanged text, `UnitId` is a number, and a sparse outline sends the editor's caret to the wrong slide | §10: one hub over the whole document; the lens is `step({ only: ids })`; Lente hands the hub its numeric `n`; `land` for deletions |
+| Red team, inversion, checker | Fuoco could not follow a lens as drawn: a hub's outliner is fixed at creation, `update` returns early on unchanged text, `UnitId` is a number, and a sparse outline sends the editor's caret to the wrong slide | §10: one hub over the whole document; the lens is `step({ only: ids })`; Fuoco's id becomes opaque; `land` for deletions |
+| Owner (2026-12-11, in this session) | "why does fuoco [work] on ids? shouldn't that be owned by the state machine?" | §10.3 "Who owns ids": Lente mints, carries, retires and lands; Fuoco only holds an opaque id; no number translation; the same-index guess is for hosts with no state machine only |
 | Red team | The room's sync rested on a transport that does not exist | §9.3 marks it new and unbuilt; followers hold a frozen hand-over |
 | Red team | The strip list missed carried settings, used link definitions, other front-matter keys, `@say`, and `name` becoming `data-name` | §5.2's table; §3.4's rules |
 | Inversion | Lente's core importing Filo and Fuoco types breaks `checkLenteBoundary` | §8.2: undo stays with the host; the Fuoco glue lives in `lente-host.mjs` |
@@ -808,7 +812,7 @@ Each has a recommendation. #3528's questions 1 to 3 are answered by the spine no
 | 5 | **Approval v2**: bind everything a reader sees (member order and text, what other slides pass in, deck styles, the resolved layout), drop the author index, and accept old approvals only on lenses that gained no new field? | A. Yes. B. Keep today's hash | **A.** A plain unrelated insert stops de-approving; a `carry` or a style on another slide starts de-approving, as it should; no old approval lapses |
 | 6 | **Built-in lenses**: only `full`, `author` and `chat`, with every audience lens authored and approved? | A. Yes. B. Also built-in audience lenses | **A.** A built-in audience lens is a machine choosing what a reader sees |
 | 7 | **"View" means three things.** Lente says `lens`, Fuoco's prose says "display" (and `step({ view })` becomes `only`), the player's choices are "modes"? | A. Yes. B. Another word for Fuoco. C. Leave all three | **A.** It follows your 2026-08-25 ruling; Fuoco is not published yet, so the change is cheap now and a major version later |
-| 8 | **Build before 1.0?** `followups.d/3456` deferred it | A. Nothing before 1.0. B. `--lens` export (#1853) before 1.0. C. Start the `Doc` shape now. D. Nothing of Lente before 1.0, but change Fuoco's `step({ view })` to `only` with ids before Fuoco publishes | **D.** 1.0 (#3449) ships Lente as reader lenses; `--lens` changes exported bytes and needs your sign-off in the release window; the `Doc` shape waits on spine slice 1. Fuoco's parameter is the one change that is cheap now and a major version after 1.0 |
+| 8 | **Build before 1.0?** `followups.d/3456` deferred it | A. Nothing before 1.0. B. `--lens` export (#1853) before 1.0. C. Start the `Doc` shape now. D. Nothing of Lente before 1.0, but make Fuoco's ids opaque and change `step({ view })` to `only` with ids before Fuoco publishes | **D.** 1.0 (#3449) ships Lente as reader lenses; `--lens` changes exported bytes and needs your sign-off in the release window; the `Doc` shape waits on spine slice 1. Fuoco's two API changes are cheap now and a major version after 1.0 |
 | 9 | **Spine slice 1 builds the `Doc` shape**, so the object is built once? Slice 1 belongs to the agent-native desk, under E3 (spine §8) | A. Yes, and this desk agrees the shape with that desk. B. Spine slice 1 as written, then a reshaping slice | **A.** B builds the core twice |
 
 ## Appendix A. The benchmark
