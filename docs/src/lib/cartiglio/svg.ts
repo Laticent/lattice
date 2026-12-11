@@ -5,6 +5,7 @@
  * the layout returns, where its own type and wrapping apply.
  */
 
+import type { Placement } from './fit.js';
 import type { Layout, Mark, Pt } from './layout.js';
 
 export interface SvgOptions {
@@ -86,5 +87,77 @@ export function overlaySvg(layout: Layout, options: SvgOptions): string {
   return (
     `<svg class="cartiglio" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${f(width)} ${f(height)}" ` +
     `width="${f(width)}" height="${f(height)}"${hidden} focusable="false">${parts.join('')}</svg>`
+  );
+}
+
+export interface GridSvgOptions {
+  /** The overlay's size, as for `overlaySvg`. */
+  readonly width: number;
+  readonly height: number;
+  /** Prefix for the clip path's id, unique per overlay on a page. */
+  readonly idPrefix?: string;
+}
+
+const COLUMN_NAMES = 'ABCDEFGH';
+
+/**
+ * The author grid over a placed picture: the 8×8 cells `for=` names (`A1`…`H8`), drawn on the picture as
+ * the crop shows it, so the cell an author reads is the cell the address means. Lines are clipped to the
+ * box; a column or row whose middle the crop hides gets no name. Marks only: letters and digits from a
+ * fixed set, never the host's words.
+ */
+export function gridSvg(p: Placement, options: GridSvgOptions): string {
+  const { box, drawn } = p;
+  const id = `${options.idPrefix ?? 'cartiglio'}-grid`;
+  const step = { x: drawn.w / 8, y: drawn.h / 8 };
+  const lines: string[] = [];
+  for (let i = 1; i < 8; i++) {
+    const x = drawn.x + i * step.x;
+    const y = drawn.y + i * step.y;
+    if (x > box.x && x < box.x + box.w) lines.push(`M${f(x)} ${f(box.y)}V${f(box.y + box.h)}`);
+    if (y > box.y && y < box.y + box.h) lines.push(`M${f(box.x)} ${f(y)}H${f(box.x + box.w)}`);
+  }
+  const d = lines.join('');
+  const names: string[] = [];
+  // A name is at most 40% of a cell (the font cap below), sits a little in from the edge, and goes in the middle of the
+  // part of its column or row the crop leaves in view, so a cut edge cell keeps its name while it has room for one.
+  const cell = Math.min(step.x, step.y);
+  const cap = cell * 0.4;
+  const inset = Math.min(6, cell * 0.06);
+  const span = (from: number, size: number, lo: number, hi: number) => [Math.max(from, lo), Math.min(from + size, hi)];
+  const cols: { x: number; name: string }[] = [];
+  const rows: { y: number; top: number; bottom: number; name: string }[] = [];
+  for (let i = 0; i < 8; i++) {
+    const [x0, x1] = span(drawn.x + i * step.x, step.x, box.x, box.x + box.w);
+    if (x1 - x0 >= cap) cols.push({ x: (x0 + x1) / 2, name: COLUMN_NAMES[i] });
+    const [y0, y1] = span(drawn.y + i * step.y, step.y, box.y, box.y + box.h);
+    if (y1 - y0 >= cap) rows.push({ y: (y0 + y1) / 2, top: y0, bottom: y1, name: String(i + 1) });
+  }
+  // The one place two names can meet is the top-left corner: the first column's letter (about 0.7 of the cap wide,
+  // centered) over the first row's digit (about 0.6 wide, from the inset). When they would, the digit moves down its
+  // row, below the letters, or goes unnamed if the row cannot hold it there.
+  const band = box.y + inset + cap;
+  const letterLeft = cols.length ? cols[0].x - cap * 0.35 : Infinity;
+  const digitRight = box.x + inset + cap * 0.6;
+  for (const r of rows) {
+    if (letterLeft > digitRight || r.y - cap / 2 >= band) continue;
+    const below = band + cap / 2 + 1;
+    r.y = below + cap / 2 <= r.bottom ? below : Number.NaN;
+  }
+  for (const c of cols) {
+    names.push(`<text class="cartiglio-grid-name" x="${f(c.x)}" y="${f(box.y + inset)}" text-anchor="middle" dominant-baseline="hanging">${c.name}</text>`);
+  }
+  for (const r of rows) {
+    if (Number.isNaN(r.y)) continue;
+    names.push(`<text class="cartiglio-grid-name" x="${f(box.x + inset)}" y="${f(r.y)}" dominant-baseline="central">${r.name}</text>`);
+  }
+  return (
+    `<svg class="cartiglio cartiglio-grid" xmlns="http://www.w3.org/2000/svg" width="${f(options.width)}" height="${f(options.height)}" viewBox="0 0 ${f(options.width)} ${f(options.height)}" style="--cartiglio-grid-cap:${f(cell * 0.4)}px" aria-hidden="true">` +
+    `<defs><clipPath id="${id}"><rect x="${f(box.x)}" y="${f(box.y)}" width="${f(box.w)}" height="${f(box.h)}"/></clipPath></defs>` +
+    `<g clip-path="url(#${id})">` +
+    `<path class="cartiglio-halo cartiglio-halo--light cartiglio-line" d="${d}"/>` +
+    `<path class="cartiglio-ink cartiglio-ink--light cartiglio-grid-line" d="${d}"/>` +
+    names.join('') +
+    `</g></svg>`
   );
 }

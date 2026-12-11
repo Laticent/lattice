@@ -401,6 +401,9 @@ npx lattice deck.md deck.pdf --notes
 # Show a clickable note icon on every slide that has one
 npx lattice deck.md deck.pdf --notes-icon
 
+# Draw the A1–H8 grid over every picture, to read the cell a callout names (for=C3)
+npx lattice deck.md draft.pdf --grid
+
 # Remove every @note, and every plain comment, from every copy:
 # the PDF, the HTML and any embedded source
 npx lattice deck.md deck.pdf --strip-notes

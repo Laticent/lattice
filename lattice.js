@@ -227,6 +227,11 @@ OPTIONS
                           narration source, so neither flag can leak the other's channel
       --notes-icon        Show a clickable sticky-note icon on each slide with
                           a note (default: notes are embedded but hidden)
+      --grid              Draw the A1-H8 grid over every picture, the cells
+                          @callout{for=...} names, so a render shows which cell
+                          is C3. Every output rendered with it carries the grid
+                          (PDF, images, PowerPoint, the player): leave it off for
+                          a deck you ship
       --fluid             Emit the .html as the opt-in fluid-box VIEWER: each
                           slide fills the viewport and reflows to portrait on a
                           phone (swipe between slides), with a toggle back to the
@@ -989,6 +994,9 @@ const {
 // false-positive warning on every deck that uses that feature.
 const ENGINE_SCRIPT_OPEN = `<script ${ENGINE_SCRIPT_ATTR}>`;
 const NOTES_ICON = !!flags['notes-icon'];
+// --grid: the A1–H8 grid `@callout{for=…}` names, drawn over every picture (picture-callouts-place.js drawGrids), so an
+// author can read a cell's name off a render. An authoring aid: never on by default.
+const CALLOUT_GRID = !!flags.grid;
 const EMBED_SOURCE = !!flags['embed-source'];
 // `--reopenable`: carry the deck's `.lattice` inside the PDF / PPTX, the payload the Studio's
 // "Re-openable in Lattice" switch embeds, so the file imports through the Studio's Import deck
@@ -3494,10 +3502,10 @@ if (hasFlowchart) {
 // dispatches (equalizeCardTagsInPage) places at once, so the PDF capture never races it. The size, ink and snapped rings
 // were stamped into each model from the file before the page loaded (stampPictureCalloutsForExport).
 let pictureCalloutsScript = '';
-if (highlightedSlides.some((s) => s.includes('class="picture-callouts"'))) {
+if (CALLOUT_GRID || highlightedSlides.some((s) => s.includes('class="picture-callouts"'))) {
   try {
     const { PICTURE_CALLOUTS_IIFE } = require('./lib/export/picture-callouts-page.generated.js');
-    pictureCalloutsScript = `${ENGINE_SCRIPT_OPEN}\n${PICTURE_CALLOUTS_IIFE}\n(function(){var P=globalThis.__latticePictureCallouts;if(!P)return;var f=0;function go(){P.placeAll(document)}function onResize(e){if(!e.isTrusted)return go();if(!f)f=requestAnimationFrame(function(){f=0;go()})}if(document.fonts&&document.fonts.ready)document.fonts.ready.then(go);else go();addEventListener('resize',onResize)})();\n</script>`;
+    pictureCalloutsScript = `${ENGINE_SCRIPT_OPEN}\n${PICTURE_CALLOUTS_IIFE}\n(function(){var P=globalThis.__latticePictureCallouts;if(!P)return;var f=0;function go(){P.placeAll(document)${CALLOUT_GRID ? ';P.drawGrids(document)' : ''}}function onResize(e){if(!e.isTrusted)return go();if(!f)f=requestAnimationFrame(function(){f=0;go()})}if(document.fonts&&document.fonts.ready)document.fonts.ready.then(go);else go();addEventListener('resize',onResize)})();\n</script>`;
   } catch (_e) {
     console.warn('  ⚠ the picture-callout placer is not built (run npm run build) — callouts on pictures export as a list a reader hears but cannot see.');
   }
@@ -4237,6 +4245,7 @@ async function renderBody(browser, g, closeBrowser) {
       console.warn(`  ⚠ ${timedOut} deferred resource(s) did not settle within 10s — exported without them.`);
     }
     await equalizeCardTagsInPage(label);
+    await drawCalloutGridInPage(label);
   };
   // Every boxed card tag on a slide takes one size (lib/core/card-tag-equalize.js — the
   // runtime runs the same kernel, but this export strips the runtime). Run after every
@@ -4256,6 +4265,11 @@ async function renderBody(browser, g, closeBrowser) {
   // PDF (examples/team-profile.md at square, fit-everywhere-model.md §25). So when any pass wrote,
   // the watcher is asked to look again, as after the reflow hold below. The passes write only on a
   // real change, so a settled page dispatches nothing.
+  // --grid: the author grid over every picture, drawn after the placement passes so it reads the steered crop, and
+  // awaited, so the capture holds it (it reads each picture's size from the browser, asynchronously).
+  const drawCalloutGridInPage = (label) => (CALLOUT_GRID
+    ? g(() => page.evaluate('(globalThis.__latticePictureCallouts ? globalThis.__latticePictureCallouts.drawGrids(document) : 0)'), `draw the callout grid${label}`)
+    : Promise.resolve(0));
   const equalizeCardTagsInPage = (label) => (TAGS_REACH_DELIVERABLE
     ? g(() => page.evaluate(`(() => { const n = (${EQUALIZE_CARD_TAGS_SRC})(document) + (${LIFT_COVER_TEXT_SRC})(document) + (${SETTLE_RUN_PLACEMENT_SRC})(document) + (${PLACE_PICTURE_CALLOUTS_SRC})(document); if (n) window.dispatchEvent(new Event('resize')); return n; })()`), `equalize card tags and place split runs${label}`)
     : Promise.resolve(0));
@@ -4720,6 +4734,7 @@ async function renderBody(browser, g, closeBrowser) {
   // A trim clamps body text, not tags, so this is normally a no-op; it keeps the reserve true
   // for the overflow measurement if a trim ever does reach a tag.
   await equalizeCardTagsInPage(' (after trim)');
+  await drawCalloutGridInPage(' (after trim)');
   // Where the equalize pass does NOT reach the file (a plain `.html`: no script), a card tag that
   // wraps keeps its own height against a one-line reserve and covers the top of its card body.
   // Measure it here, write nothing, and name the slides — a PDF of the same deck is fine, so the

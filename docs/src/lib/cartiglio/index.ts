@@ -35,5 +35,5 @@ export { layout, MAX_DRAWN_LABELS, MAX_LEADER_RUN, pickStyle } from './layout.js
 export type { SnapResult } from './snap.js';
 export { snap } from './snap.js';
 export { CARTIGLIO_CSS } from './styles.js';
-export type { SvgOptions } from './svg.js';
-export { overlaySvg } from './svg.js';
+export type { GridSvgOptions, SvgOptions } from './svg.js';
+export { gridSvg, overlaySvg } from './svg.js';

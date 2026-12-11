@@ -1532,8 +1532,8 @@ export const LEGACY_ONBOARDED_POSTURE: Posture = 'craft';
  */
 export type EditMode = 'compose' | 'source';
 export const asEditMode = (v: unknown): EditMode => (v === 'source' ? 'source' : 'compose');
-export type StudioSettings = { validation: boolean; pageNumbers: boolean; headerFooter: boolean; language: string; posture: Posture; readHintSeen: boolean; handleStyle: HandleStyle; pdfPages: PdfPages; pdfWriter: PdfWriter; overflowMarker: StandingOverflowMarker; lensDefaults: boolean; intentSearch: boolean; crashReports: boolean; imageModel: string; imageLook: ImageLook; editMode: EditMode };
-const DEFAULT_SETTINGS: StudioSettings = { validation: true, pageNumbers: true, headerFooter: false, language: DEFAULT_LANGUAGE, posture: BOOT_POSTURE, readHintSeen: false, handleStyle: 'knob', pdfPages: 'png', pdfWriter: 'text', overflowMarker: 'reader', lensDefaults: true, intentSearch: true, crashReports: false, imageModel: DEFAULT_IMAGE_MODEL, imageLook: DEFAULT_IMAGE_LOOK, editMode: 'compose' };
+export type StudioSettings = { validation: boolean; pageNumbers: boolean; headerFooter: boolean; language: string; posture: Posture; readHintSeen: boolean; handleStyle: HandleStyle; pdfPages: PdfPages; pdfWriter: PdfWriter; overflowMarker: StandingOverflowMarker; lensDefaults: boolean; intentSearch: boolean; crashReports: boolean; imageModel: string; imageLook: ImageLook; editMode: EditMode; calloutGrid: boolean };
+const DEFAULT_SETTINGS: StudioSettings = { validation: true, pageNumbers: true, headerFooter: false, language: DEFAULT_LANGUAGE, posture: BOOT_POSTURE, readHintSeen: false, handleStyle: 'knob', pdfPages: 'png', pdfWriter: 'text', overflowMarker: 'reader', lensDefaults: true, intentSearch: true, crashReports: false, imageModel: DEFAULT_IMAGE_MODEL, imageLook: DEFAULT_IMAGE_LOOK, editMode: 'compose', calloutGrid: false };
 
 // Derive the boot stop for a browser with no explicitly-stored posture — the
 // hardened three-population form (R4/R6, prior-use-first so an actively-editing
@@ -1593,11 +1593,13 @@ export function loadSettings(): StudioSettings {
 	// `crashRecordingEnabled` in lib/crash-sentinel.ts, pinned against this line by
 	// a unit test) — both must agree that anything other than `true` means no.
 	const crashReports = saved.crashReports === true;
+	// The author grid over every picture (`@callout{for=C3}`): an authoring aid, off unless the author turns it on.
+	const calloutGrid = saved.calloutGrid === true;
 	// Only an explicit 'photo' opts out of the shared writer; anything else is the default.
 	const pdfWriter: PdfWriter = saved.pdfWriter === 'photo' ? 'photo' : 'text';
 	// The photo-looking model is an OpenRouter id (`vendor/name`, or the `~vendor/name-latest` alias); anything else reads as the default.
 	const imageModel = typeof saved.imageModel === 'string' && /^~?[\w.-]+\/[\w.:-]+$/.test(saved.imageModel) ? saved.imageModel : DEFAULT_IMAGE_MODEL;
-	return { ...DEFAULT_SETTINGS, ...saved, language, posture, intentSearch, crashReports, pdfWriter, imageModel, imageLook: asImageLook(saved.imageLook), editMode: asEditMode(saved.editMode) };
+	return { ...DEFAULT_SETTINGS, ...saved, language, posture, intentSearch, crashReports, calloutGrid, pdfWriter, imageModel, imageLook: asImageLook(saved.imageLook), editMode: asEditMode(saved.editMode) };
 }
 // Notify same-tab listeners a setting changed (the native `storage` event only fires in
 // OTHER tabs). The Foundry designer listens so a handle-style switch in the Workspace

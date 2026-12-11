@@ -183,6 +183,12 @@ The dual-stroke marker held on every picture in both modes: dark sky, pale moon,
   callback in the same rendering update, after the frame's other resize listeners; a resize the CLI
   dispatches before capture places at once, so the PDF path is unchanged. A list whose panel has no box, or
   whose layout throws, is left as the last pass left it; the others still place, and the error is rethrown.
+- **Author grid (P4, 2026-12-11):** Cartiglio's `gridSvg(placement)` draws the A1–H8 cells over a placed picture as
+  the crop shows it. The page's `drawGrids` reads each panel through the same geometry the callouts use
+  (`panelGeometry`), so a cell's name is the cell its address means, on any picture, callouts or not. The Studio's
+  **Show callout grid** (Workspace → General) sets `data-callout-grid` on each preview frame's root through
+  `window.__latticeCalloutGrid`; the CLI's `--grid` (and `npm run preview -- --grid`) draws it before capture. The grid
+  positions itself inline: the export trims rules for classes its page has not drawn yet.
 - **Lint** (`lib/authoring/lint-core.js` `pictureCalloutFindings`): reads with the engine's reader and names an
   address with no spot (`callout-address`), a span that does not read, and a crowded picture.
 

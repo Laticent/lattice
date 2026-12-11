@@ -93,6 +93,7 @@ bare number, a two-axis position takes two words. `for=C3-E4`, never `C3:E4`; `x
 | `snap(luma, region)` | the region fitted to its subject, or the region kept with a reason |
 | `pickStyle(composition, count, hasLanes)` · `layout(input)` | marks, leaders, labels, chips, badges, a spotlight, what was dropped and any fallback |
 | `overlaySvg(layout, { width, height })` | the overlay as one `<svg>`, colored by classes only |
+| `gridSvg(placement, { width, height })` | the A1–H8 author grid over a placed picture, as the crop shows it: lines clipped to the box, a name for every column and row in view |
 
 ## First user: Lattice
 

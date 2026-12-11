@@ -63,7 +63,7 @@ import { type Breakpoint, hasFinePointer, readBreakpoint, readLandscapePhone, us
 import { cn } from '@/lib/utils';
 import { hashString } from '@/playground/deck-preview-attrs.js';
 import { applyReadAloudDebugParam } from '@/playground/readaloud-overlay-prefs';
-import { type SingleSlideOptions, suspendScaleObservers } from '@/playground/single-slide-render';
+import { type SingleSlideOptions, setCalloutGrid, suspendScaleObservers } from '@/playground/single-slide-render';
 import { onToursEnabledChange, toursEnabled } from '@/playground/tour-prefs.js';
 import { collageDragged } from '../../../../lib/core/collage-tap.mjs';
 import { paginateOn } from '../../../../lib/core/meta-keys.mjs';
@@ -2022,7 +2022,12 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// panel immediately (the sheet writes via saveSettings, which fires SETTINGS_EVENT; we re-read here).
 	const [lensDefaults, setLensDefaults] = React.useState(() => loadSettings().lensDefaults);
 	React.useEffect(() => {
-		const sync = () => setLensDefaults(loadSettings().lensDefaults);
+		// The callout grid (Workspace → General) reaches every live preview frame through the renderer's one switch.
+		setCalloutGrid(loadSettings().calloutGrid);
+		const sync = () => {
+			setLensDefaults(loadSettings().lensDefaults);
+			setCalloutGrid(loadSettings().calloutGrid);
+		};
 		window.addEventListener(SETTINGS_EVENT, sync);
 		return () => window.removeEventListener(SETTINGS_EVENT, sync);
 	}, []);

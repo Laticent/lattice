@@ -10,7 +10,7 @@ export const CARTIGLIO_CSS = `
 --cartiglio-halo-light:rgb(0 0 0/.45);--cartiglio-halo-dark:rgb(255 255 255/.7);
 --cartiglio-ink-width:2.5px;--cartiglio-halo-width:6px;--cartiglio-line-width:1.6px;--cartiglio-line-halo-width:4.5px;
 --cartiglio-leader:GrayText;--cartiglio-accent:Highlight;--cartiglio-on-accent:HighlightText;
---cartiglio-badge-rim:rgb(255 255 255/.9);--cartiglio-dim:rgb(10 14 18/.58)}
+--cartiglio-badge-rim:rgb(255 255 255/.9);--cartiglio-dim:rgb(10 14 18/.58);--cartiglio-grid-size:13px;--cartiglio-grid-line-width:1px}
 :where(svg.cartiglio){position:absolute;inset:0;overflow:visible;pointer-events:none}
 :where(.cartiglio .cartiglio-halo,.cartiglio .cartiglio-ink){fill:none;stroke-linejoin:round;stroke-linecap:round}
 :where(.cartiglio .cartiglio-halo){stroke-width:var(--cartiglio-halo-width)}
@@ -29,4 +29,6 @@ export const CARTIGLIO_CSS = `
 :where(.cartiglio .cartiglio-badge){fill:var(--cartiglio-accent)}
 :where(.cartiglio .cartiglio-badge-n){fill:var(--cartiglio-on-accent);font-weight:700;font-family:inherit}
 :where(.cartiglio .cartiglio-dim){fill:var(--cartiglio-dim)}
+:where(.cartiglio .cartiglio-grid-line){stroke-width:var(--cartiglio-grid-line-width);opacity:.85}
+:where(.cartiglio .cartiglio-grid-name){fill:var(--cartiglio-ink-light);stroke:var(--cartiglio-halo-light);stroke-width:.22em;paint-order:stroke;font-weight:700;font-size:min(var(--cartiglio-grid-size),var(--cartiglio-grid-cap,999px));font-family:inherit}
 `;
