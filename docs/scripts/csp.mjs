@@ -59,6 +59,7 @@ import { fileURLToPath } from 'node:url';
 import { fromHtml } from 'hast-util-from-html';
 import { selectAll } from 'hast-util-select';
 import { PLAYER_FRAME_FILE } from '../../lib/export/player-frame-shell.mjs';
+import { IMAGE_FETCH_FILE } from '../../lib/packages/image-fetch-shell.mjs';
 import { SANDBOX_SHELL_FILE } from '../../lib/packages/sandbox-shell.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -82,8 +83,9 @@ export const sha256 = (text) => `'sha256-${createHash('sha256').update(text, 'ut
 // trusts a script from a preview branch. `--self-origin=<origin>` (repeatable) adds the origin a
 // local build is served from: `build:e2e` names http://localhost:4321, so the e2e runs the policy as
 // a deploy does.
-// A port may be `*`: the e2e build names `http://127.0.0.1:*` for the specs that serve the build from their own
-// throwaway server on an ephemeral port (e2e/serve-dist.ts), which Gecko must see named like any other origin.
+// A port may be `*`: the e2e build names `http://localhost:*` for the preview and for the specs that serve the build
+// from their own throwaway server on an ephemeral port (e2e/serve-dist.ts), which Gecko must see named like any other
+// origin. Never 127.0.0.1: the specs stand up OTHER sites there, which must stay foreign to the policy.
 const SELF_ORIGIN_RE = /^https?:\/\/(?:\*\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*(?::(?:\d{1,5}|\*))?$/;
 export const PREVIEW_ORIGIN = 'https://*.lattice-docs-5ji.pages.dev';
 export function selfOrigins(argv = process.argv, env = process.env) {
@@ -414,7 +416,7 @@ export function chunkTraits(file, code) {
 		frame: writes && !shellFramed,
 		shellFramed,
 		evals: evaluatesCode(code) || INDIRECT_EVAL_CHUNKS.some((re) => re.test(file)),
-		shell: code.includes(SANDBOX_SHELL_FILE) || code.includes(PLAYER_FRAME_FILE),
+		shell: code.includes(SANDBOX_SHELL_FILE) || code.includes(PLAYER_FRAME_FILE) || code.includes(IMAGE_FETCH_FILE),
 		origins: [...code.matchAll(ORIGIN_RE)].map(([, o]) => o),
 		runtimes: Object.keys(IMPORTED_RUNTIMES).filter((url) => code.includes(url)),
 	};
@@ -490,7 +492,8 @@ export function classify(html, reach) {
 	const allow = {};
 	// The shells are same-origin FILES a frame loads: the sandbox shell, for the code-package runner and the draw host
 	// (lib/packages/sandbox-shell.mjs), and the player frame shell, for the Studio's Webpage export
-	// (lib/export/player-frame-shell.mjs). A page that can open one needs `frame-src 'self'`; a srcdoc preview is not
+	// (lib/export/player-frame-shell.mjs), and the sealed frame that fetches another site's picture
+	// (lib/packages/image-fetch-shell.mjs). A page that can open one needs `frame-src 'self'`; a srcdoc preview is not
 	// fetched and needs nothing. Every other page keeps `'none'`.
 	if (sandbox) allow['frame-src'] = ["'self'"];
 	const add = (d, source) => {

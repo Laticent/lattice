@@ -15,7 +15,7 @@ import { expect, expectNotice, gotoStudio, livePreview, setEditorContent, test }
 // section it returns names a local server seven ways and forges a speaker note. A REAL loopback
 // HTTP + WebSocket server and a UDP socket count what reaches them (HARD RULE #23: a network log,
 // not a claim about a string). The CONTROLS show the log can see: the same Studio page reaches the
-// HTTP server (an authored image, after "Load them") and the UDP socket (WebRTC from the page).
+// HTTP server (an authored image, after "Import them") and the UDP socket (WebRTC from the page).
 //
 //   1. UNAPPROVED — the slide shows the engine's own content and a note; the notice offers the
 //      code; the log is empty.
@@ -189,7 +189,7 @@ test(`a code package runs in the Studio only after consent, sandboxed, and reach
 			await setEditorContent(page, `<!-- @meta{class=tally} -->\n\n## Three wins\n\n- 3\n\n![control](${origin}/control.png)\n`);
 			const web = page.locator('[data-slot="web-images"]');
 			await expect(web).toHaveAttribute('data-state', 'blocked', { timeout: 30_000 });
-			await web.getByRole('button', { name: /^Load \d+ images? from/ }).click();
+			await web.getByRole('button', { name: /^Import \d+ pictures? from/ }).click();
 			await expect.poll(() => hits.filter((h) => h === '/control.png').length, { timeout: 30_000 }).toBeGreaterThan(0);
 			expect(hits.filter((h) => h !== '/control.png'), 'only the control reached the server').toEqual([]);
 		} finally {

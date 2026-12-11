@@ -38,10 +38,10 @@ done when — VOICE: e2e/site-csp.spec.ts drives each demo's on-device voice and
             OFFLINE: a function-plot frame opens offline in Chrome and Firefox (the sandbox needs no
             navigation, or one the browser serves offline), and OFFLINE_SHELL_MESSAGE goes.
 known     — the limits the review lenses found, each for the stage that meets it:
-limits      STUDIO IMAGES: a static policy fixes img-src when the page loads, and every preview
-            frame inherits it; the Reading view draws a deck's consented web images in the Studio's
-            own page. So a consented web image stays blocked on /studio/ under this policy. With the
-            owner (2026-12-11-studio-csp.md §6); the answer lands in csp.mjs PAGE_SOURCES.
+limits      STUDIO IMAGES: closed by the owner's ruling (#3581, 2026-12-11): the Studio's img-src
+            stays strict and a consented web picture is imported once through the sealed picture
+            frame (lib/packages/image-fetch-shell.mjs) into the Library; a site without CORS gets
+            "download and drop" (2026-12-11-studio-csp.md §6).
             SCRIPT HOSTS: closed for the Studio: the runtimes are pinned and admitted by package
             path (csp.mjs IMPORTED_RUNTIMES); one path floats (onnxruntime-common, no version).
             Self-hosting them is followups.d/3581-p2-self-host-on-device-runtimes.md.

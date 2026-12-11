@@ -137,19 +137,62 @@ with `fetch` on its `data:` URL, the policy refused it, and every slide quietly 
 font. `connect-src` now admits `data:` and `blob:`, on every page: both are payloads already in the document and reach
 no network.
 
-## 6. Open
+## 6. Pictures from other sites: the sealed picture frame (the owner's ruling)
 
-- **Consented web images (the follow-up's STUDIO IMAGES limit).** The Reading view draws a deck's consented web images
-  in the Studio's own page, which a static `img-src` cannot widen per deck, and every preview frame inherits the page's.
-  Under this policy they are blocked. The options (widen `img-src` and `media-src` to `https:` on `/studio/`, or move
-  every surface that shows them behind a shell) are with the Storage Desk and the security desk.
-- **Where an answer lands.** `csp.mjs` `PAGE_SOURCES` holds sources one page names on top of what its code reaches;
-  option A is one `studio/index.html` entry (`img-src` and `media-src`), and the Drive sign-in's Google hosts (storage
-  slice 5) go there too.
+The Reading view draws a deck's web pictures in the Studio's own page, and every preview frame inherits the page's
+`img-src`, so under this policy a web picture the author consented to stayed blocked (the follow-up's STUDIO IMAGES
+limit). The owner ruled on 2026-12-11 (#3581, relay comment 7620773332: "i want now new infrastructure and i want things
+to be safe", then "Image import: Yes, hidden frame"): the Studio's `img-src` stays strict, nothing new is hosted, and a
+picture from another site is IMPORTED once through a sealed frame.
+
+- **The frame** (`lib/packages/image-fetch-shell.mjs`, served as `lattice-image-fetch.html` beside the runtime) is
+  zero-size and `sandbox="allow-scripts"`, so it runs in an opaque origin: no storage, no cookies, no reach into the
+  Studio, and no token. Its own policy runs one script, by hash, and admits no picture, style, font, frame or form;
+  `connect-src` names any https site because a deck may name any site, and the script admits only the origins the
+  page sends with each request. It fetches with CORS, no credentials and no referrer, refuses a non-image and anything
+  over 8 MB, decodes the bytes and re-encodes the pixels on a canvas (PNG, or JPEG for a JPEG), and posts the fresh bytes
+  to the site's origin alone. It acts only in an opaque frame, and only on its parent's message from the site's origin.
+- **Not a worker.** A `blob:` worker inherits the page's policy, and a worker loaded from the site's URL runs in the
+  site's origin, beside the token the Drive sign-in will hold.
+- **The page's side** (`docs/src/lib/web-image-fetch.ts`) opens the frame on the first request and closes it after
+  30 s of quiet.
+- **The Studio's strip** (`WebImagesNotice.tsx`) offers "Import them". Each picture lands in the Library through the
+  usual importer, tagged with the address it came from (`MediaRecord.webSource`, carried by backups), and the deck is
+  rewritten to `asset:<name>` as one undoable step (`web-image-import.ts`). From then on the deck contacts no site. The
+  per-deck consent is still recorded, because a diagram's link is not a picture to import: it draws once its site is
+  allowed and fetches nothing until clicked.
+- **Where the site does not share its pictures** (no CORS), nothing in a page can read them without a server in
+  between, so the author is told to download each one and drop it into the Library. A video, an audio clip or a
+  stylesheet background is named the same way: `asset:` resolves in a picture and an inline style, not in those.
+- **The Webpage export's "Embed pictures from other sites"** fetches another site's picture through the same frame
+  (`framedFetch`, injected into `browserFetchDataUri`), so the export's file carries the re-encoded copy. That changes
+  the bytes an opted-in export embeds, which goes into the owner's export sign-off.
+
+**What the adversarial review found** (the slice's checker, resumed on the frame at the owner's request, 2026-12-11):
+
+- **Held, demonstrated in Chromium, WebKit and Gecko.** A sandboxed frame reads `self.origin` as `"null"` and
+  `location.origin` as the URL's origin. A hostile page on another origin that framed the shell got no hello, no
+  answer and no fetch. The Studio's own page got `not-allowed` for an origin it did not name.
+- **Fixed: a decompression bomb.** A 420 KB PNG declaring 12000×12000 decoded and came back re-encoded (Chromium,
+  Gecko); the page would then decode it again. The frame now reads the size from the picture's header
+  (`pictureSize`: PNG, JPEG, GIF, WebP) and refuses anything past 16,384 px a side or 40 megapixels, or a format it
+  cannot measure, BEFORE it decodes; the page holds the same line on the answer.
+- **Fixed: the rewrite replaced substrings.** `x.png` also rewrote `x.png?v=2` and mentions in prose. It now replaces
+  an address only where it stands whole as a reference: `(…)`, a quoted attribute, `url(…)`.
+- **Accepted, and said here: the export follows redirects.** With "Embed pictures from other sites" on, a picture's
+  address may redirect to another site, which the frame follows (no credentials, CORS required). That switch is
+  consent to other sites in general; the import itself refuses every redirect.
+- **Confirmed: `connect-src https:` only.** An `http:` fetch from the https site is mixed content, refused in all three
+  engines; naming `http:` would only have let a deck aim the visitor's browser at their own loopback services. Only the
+  e2e build adds it (`LATTICE_E2E_HTTP_FETCH=1`), for its plain-http stand-in sites.
+
+`csp.mjs` `PAGE_SOURCES` stays the one place a page-wide source would go (the Drive sign-in's Google hosts, storage
+slice 5); nothing uses it yet.
 
 ## 7. What was not checked
 
 - web-llm generating on a real GPU (SwiftShader has no f16); its hosts were all reached before the shader failed.
 - A visitor outside the US: the `*.hf.co` source covers the regional host, unmeasured.
+- The sealed frame against a real third-party site: the e2e stands one in on a loopback origin, with and without CORS.
 - iOS Safari on a device: `webkit-phone` is Linux WebKit (UNVERIFIED on iOS, HARD RULE #23).
 - Offline: the follow-up's OFFLINE part is out of this slice's scope.

@@ -66,10 +66,10 @@ describe('policyFor', () => {
 		expect(selfOrigins([], { GITHUB_HEAD_REF: '' })).toEqual(['https://lattice.style']);
 	});
 	it('takes a local origin with any port for the e2e build, and nothing looser', () => {
-		expect(selfOrigins(['--self-origin=http://127.0.0.1:*'], {})).toEqual(['https://lattice.style', 'http://127.0.0.1:*']);
+		expect(selfOrigins(['--self-origin=http://localhost:*'], {})).toEqual(['https://lattice.style', 'http://localhost:*']);
 		for (const bad of ['http://*', 'http://127.0.0.1:*/x', '*', 'http://127.0.0.1:**', 'javascript:1']) expect(() => selfOrigins([`--self-origin=${bad}`], {}), bad).toThrow(/self-origin/);
-		const p = policyFor(page(''), {}, ['https://lattice.style', 'http://127.0.0.1:*']);
-		expect(ownOriginsIn(`<meta content="${p}">`)).toEqual(['https://lattice.style', 'http://127.0.0.1:*']);
+		const p = policyFor(page(''), {}, ['https://lattice.style', 'http://localhost:*']);
+		expect(ownOriginsIn(`<meta content="${p}">`)).toEqual(['https://lattice.style', 'http://localhost:*']);
 	});
 	// --check rebuilds the policy with this run's origins; a page built with --self-origin (build:e2e)
 	// differs only there, and reading the page's own origins back is what tells that from a rewrite.
@@ -300,6 +300,7 @@ describe('chunkTraits', () => {
 	it('marks a chunk that names either shell file, so its page may frame its own origin', () => {
 		expect(chunkTraits('a.js', 'u("lattice-sandbox.html")').shell).toBe(true);
 		expect(chunkTraits('a.js', 'u("lattice-player-frame.html")').shell).toBe(true);
+		expect(chunkTraits('a.js', 'u("lattice-image-fetch.html")').shell).toBe(true);
 		expect(chunkTraits('a.js', 'u("lattice-runtime.js")').shell).toBe(false);
 	});
 	it('reads evaluation, by text and by chunk name, and outside origins', () => {
