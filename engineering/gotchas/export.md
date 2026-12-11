@@ -12,11 +12,27 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   with the slice's `fill` implied, and html-to-image copies every listed property onto the clone, so the ribbon's
   gradient border image paints the middle of the box too. WebKit's clone path copies `cssText` instead. The export
   never meets it: `withCaptureFixups` writes the live (offscreen) node, whose computed alias then reads `none` as well.
-- **Fix:** when a capture styles the CLONE rather than the node, override `webkitBorderImage: 'none'` before the ribbon
-  strip (`docs/src/components/studio/pool-capture.ts`, with `ribbonCaptureStyle` from `export/capture-ribbon.js`).
+- **Fix:** take the picture with the shared slide camera (`lib/core/slide-camera.mjs`), which copies no style. The map's
+  posters did so on 2026-12-11; until then they overrode `webkitBorderImage: 'none'` and repainted the ribbon as a strip
+  (`export/capture-ribbon.js`, removed with that change). An html-to-image capture that styles a clone still needs both.
 - **Triggered by:** the poster capture's right-slide e2e (`docs/e2e/studio-map-posters.spec.ts`), which samples each
   poster's pixels; the first capture draft passed only an existence check.
 - **Removable when:** html-to-image stops copying vendor-prefixed shorthand aliases.
+
+## An html-to-image capture draws every chart black, with overlapping labels
+
+- **Symptom:** A capture of a chart slide shows the plot's bars, wedges and areas filled black and its axis labels at the
+  browser's default size, overlapping. The live slide draws the chart in color. Slides without an `<svg>` look right.
+- **Cause:** html-to-image copies computed style onto each HTML element of its clone, but it clones an `<svg>` whole
+  (`node.cloneNode(true)`) and skips its children (`cloneChildren` returns early for `svg`). A chart's marks and labels
+  take their fill and type from the deck's stylesheet by class, so in the clone they get the SVG defaults: black fill and
+  16px text.
+- **Fix:** take the picture with the shared slide camera (`lib/core/slide-camera.mjs`), which lays the slide out again
+  with the page's own stylesheet. The exports moved on 2026-10-25 (`deck-export.js`, the note above `slideGeom`); the
+  Studio map's posters on 2026-12-11 (`docs/src/components/studio/pool-capture.ts`).
+- **Triggered by:** black chart tiles in the Studio's slide map; guarded by the chart test in
+  `docs/e2e/studio-map-posters.spec.ts`, which compares each chart poster with its live frame.
+- **Removable when:** no capture runs through html-to-image.
 
 ## A Studio PowerPoint export from WebKit has no pictures and says "PowerPoint ready."
 

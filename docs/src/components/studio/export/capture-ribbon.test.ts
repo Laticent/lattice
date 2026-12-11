@@ -6,7 +6,8 @@ import { withCaptureFixups } from './deck-export.js';
 // it as a top background strip for the duration of the capture. The export now takes its picture with the shared slide
 // camera (lib/core/slide-camera.mjs), which lays the slide out natively: the real border-image draws as it does on
 // screen, and the CLI takes the same picture. So `withCaptureFixups` must leave the ribbon, and every background layer
-// the slide owns, exactly as it is. (`ribbonCaptureStyle` itself still serves the slide map's poster capture.)
+// the slide owns, exactly as it is. (The slide map's posters moved to the same camera on 2026-12-11, and the repaint went
+// with them.)
 function ribbonSection() {
 	const s = document.createElement('section');
 	s.style.borderTop = '4px solid transparent';
