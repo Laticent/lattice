@@ -98,9 +98,11 @@ export function clearPendingSave() {
 	pendingSave = null;
 }
 
-/** iPhone, iPod or iPad — iPadOS 13+ reports as a Mac, so touch points disambiguate. */
+/** iPhone, iPod or iPad. iPadOS 13+ reports as a Mac, so touch points disambiguate. A desktop mode
+ *  can rewrite the user agent to a Mac's but leave `platform` as the device's own: Firefox for iOS
+ *  (161, desktop site on) sends `Macintosh` with platform `iPhone`, measured on the owner's iPhone. */
 export function isIOSLike(ua = nav()?.userAgent || '', platform = nav()?.platform || '', touchPoints = nav()?.maxTouchPoints || 0) {
-	return /iPad|iPhone|iPod/.test(ua) || (platform === 'MacIntel' && touchPoints > 1);
+	return /iPad|iPhone|iPod/.test(ua) || /^(iPhone|iPad|iPod)/.test(platform) || (platform === 'MacIntel' && touchPoints > 1);
 }
 
 /**
