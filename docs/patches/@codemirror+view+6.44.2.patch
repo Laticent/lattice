@@ -1,8 +1,8 @@
 diff --git a/node_modules/@codemirror/view/dist/index.cjs b/node_modules/@codemirror/view/dist/index.cjs
-index a16387f..1e7b666 100644
+index a16387f..76110cb 100644
 --- a/node_modules/@codemirror/view/dist/index.cjs
 +++ b/node_modules/@codemirror/view/dist/index.cjs
-@@ -4104,6 +4104,12 @@ class InlineCoordsScan {
+@@ -4104,6 +4104,17 @@ class InlineCoordsScan {
      }
  }
  
@@ -12,10 +12,15 @@ index a16387f..1e7b666 100644
 +    let parentTile = Tile.get(el.parentNode);
 +    return !end && !el.nextSibling && !!parentTile && !parentTile.parent;
 +}
++// Lattice patch (docs/patches/README.md): whether the observer holds DOM changes it has not applied yet (records
++// waiting, or a read deferred to the next frame), which a measure must read before it redraws.
++function latticeDOMWaiting(observer) {
++    return observer.delayedFlush >= 0 || observer.pendingRecords().length > 0;
++}
  const LineBreakPlaceholder = "\uffff";
  class DOMReader {
      constructor(points, view) {
-@@ -4131,7 +4137,9 @@ class DOMReader {
+@@ -4131,7 +4142,9 @@ class DOMReader {
                      if (tile && !tile.parent)
                          break;
                      this.findPointAtEnd(cur);
@@ -26,7 +31,7 @@ index a16387f..1e7b666 100644
                          this.lineBreak();
                      }
                  }
-@@ -4172,7 +4180,7 @@ class DOMReader {
+@@ -4172,7 +4185,7 @@ class DOMReader {
                          cur = child;
                          continue;
                      }
@@ -35,11 +40,23 @@ index a16387f..1e7b666 100644
                          this.lineBreak();
                      }
                  }
+@@ -8511,7 +8524,10 @@ class EditorView {
+         if (this.updateState == 2 /* UpdateState.Updating */)
+             throw new Error("Reading the editor layout isn't allowed during an update");
+         if (this.updateState == 0 /* UpdateState.Idle */ && this.measureScheduled > -1)
+-            this.measure(false);
++            // Lattice patch (docs/patches/README.md): flush when DOM changes are waiting. Unflushed, this measure's
++            // redraw drops them: on iOS a typed paragraph's read is deferred a frame, and a hover's `posAtCoords` in
++            // that frame erased the typing (setCodeEditorContent on webkit-phone).
++            this.measure(latticeDOMWaiting(this.observer));
+     }
+     /**
+     Schedule a layout measurement, optionally providing callbacks to
 diff --git a/node_modules/@codemirror/view/dist/index.js b/node_modules/@codemirror/view/dist/index.js
-index 66dd7d5..a1b9c92 100644
+index 66dd7d5..314aabe 100644
 --- a/node_modules/@codemirror/view/dist/index.js
 +++ b/node_modules/@codemirror/view/dist/index.js
-@@ -4100,6 +4100,12 @@ class InlineCoordsScan {
+@@ -4100,6 +4100,17 @@ class InlineCoordsScan {
      }
  }
  
@@ -49,10 +66,15 @@ index 66dd7d5..a1b9c92 100644
 +    let parentTile = Tile.get(el.parentNode);
 +    return !end && !el.nextSibling && !!parentTile && !parentTile.parent;
 +}
++// Lattice patch (docs/patches/README.md): whether the observer holds DOM changes it has not applied yet (records
++// waiting, or a read deferred to the next frame), which a measure must read before it redraws.
++function latticeDOMWaiting(observer) {
++    return observer.delayedFlush >= 0 || observer.pendingRecords().length > 0;
++}
  const LineBreakPlaceholder = "\uffff";
  class DOMReader {
      constructor(points, view) {
-@@ -4127,7 +4133,9 @@ class DOMReader {
+@@ -4127,7 +4138,9 @@ class DOMReader {
                      if (tile && !tile.parent)
                          break;
                      this.findPointAtEnd(cur);
@@ -63,7 +85,7 @@ index 66dd7d5..a1b9c92 100644
                          this.lineBreak();
                      }
                  }
-@@ -4168,7 +4176,7 @@ class DOMReader {
+@@ -4168,7 +4181,7 @@ class DOMReader {
                          cur = child;
                          continue;
                      }
@@ -72,3 +94,15 @@ index 66dd7d5..a1b9c92 100644
                          this.lineBreak();
                      }
                  }
+@@ -8506,7 +8519,10 @@ class EditorView {
+         if (this.updateState == 2 /* UpdateState.Updating */)
+             throw new Error("Reading the editor layout isn't allowed during an update");
+         if (this.updateState == 0 /* UpdateState.Idle */ && this.measureScheduled > -1)
+-            this.measure(false);
++            // Lattice patch (docs/patches/README.md): flush when DOM changes are waiting. Unflushed, this measure's
++            // redraw drops them: on iOS a typed paragraph's read is deferred a frame, and a hover's `posAtCoords` in
++            // that frame erased the typing (setCodeEditorContent on webkit-phone).
++            this.measure(latticeDOMWaiting(this.observer));
+     }
+     /**
+     Schedule a layout measurement, optionally providing callbacks to

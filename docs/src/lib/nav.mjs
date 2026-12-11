@@ -112,6 +112,7 @@ export function librariesNav(url) {
 		lib(url, 'Ordito', '@laticent/ordito', 'HTML read as a string, ended where a browser would'),
 		lib(url, 'Lastra', '@laticent/lastra', 'Read, clean, resize and re-encode a picture'),
 		lib(url, 'Segno Languages', '@laticent/segno-languages', "A deck's structure, read again only where it changed", 'segno-languages'),
+		lib(url, 'Cartiglio', '@laticent/cartiglio', 'Labels set into a picture, placed where they are true'),
 	];
 }
 

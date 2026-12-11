@@ -23,6 +23,15 @@ const composeSlide = (page: Page) =>
 		return all.indexOf(document.querySelector('#studio-pane-editor .cs-slide-active') as Element) + 1;
 	});
 
+/** The deck's slide total, read from the Studio's own `n / m` counter, so a change to the welcome deck (#3893 took it from 7
+ *  slides to 6) does not break a spec about where the caret is. `atLeast` is the furthest slide the spec visits. */
+async function deckTotal(page: Page, atLeast: number): Promise<number> {
+	await expect.poll(() => counter(page)).toMatch(/^\d+\s*\/\s*\d+$/);
+	const total = Number((await counter(page)).split('/')[1]);
+	expect(total, `the welcome deck needs at least ${atLeast} slides for this spec`).toBeGreaterThanOrEqual(atLeast);
+	return total;
+}
+
 async function openFresh(page: Page): Promise<void> {
 	await page.goto('/studio/', { waitUntil: 'domcontentloaded' });
 	await waitForStudioPaint(page);
@@ -92,6 +101,7 @@ const liveCaretIn = (page: Page) =>
 test('@mobile @webkit-phone a phone keeps the slide and the caret line from Compose through Source and back', async ({ page }) => {
 	test.skip(!isPhone(page), 'the phone swaps one pane at a time; a wider box shows editor and preview together');
 	await openFresh(page);
+	const total = await deckTotal(page, 5);
 	const line = page.locator('#studio-pane-editor .ProseMirror > .cs-slide').nth(4).locator('p').last();
 	const text = ((await line.textContent()) ?? '').trim();
 	const head = text.slice(0, 24);
@@ -101,10 +111,10 @@ test('@mobile @webkit-phone a phone keeps the slide and the caret line from Comp
 	await caretBeforeEnd(page, line, 6);
 	const tail = text.slice(-6);
 	await expect.poll(() => afterCaret(page)).toBe(tail);
-	await expect.poll(() => counter(page)).toBe('5 / 7');
+	await expect.poll(() => counter(page)).toBe(`5 / ${total}`);
 
 	await page.getByRole('button', { name: 'Preview', exact: true }).first().click();
-	await expect.poll(() => counter(page)).toBe('5 / 7');
+	await expect.poll(() => counter(page)).toBe(`5 / ${total}`);
 
 	// From the preview: no keyboard, a drawn caret on the paragraph's line.
 	await page.getByRole('button', { name: 'Markdown source', exact: true }).first().click();
@@ -120,7 +130,7 @@ test('@mobile @webkit-phone a phone keeps the slide and the caret line from Comp
 		.toContain(head);
 	expect(await focused(page)).toBe('');
 	await expect.poll(() => drawnCaretIn(page)).toContain(head);
-	expect(await counter(page)).toBe('5 / 7');
+	expect(await counter(page)).toBe(`5 / ${total}`);
 
 	// Straight from Source to Compose: the keyboard comes up with the caret in the paragraph.
 	await page.getByRole('button', { name: COMPOSE, exact: true }).first().click();
@@ -134,11 +144,13 @@ test('@mobile @webkit-phone a phone keeps the slide and the caret line from Comp
 	await page.getByRole('button', { name: 'Markdown source', exact: true }).first().click();
 	await expect.poll(() => focused(page)).toBe('source');
 	await expect.poll(() => liveCaretIn(page)).toContain(head);
-	await expect.poll(() => afterCaret(page)).toBe(tail);
+	// Source shows the Markdown: the rendered tail, then any closing marks the line ends with (the welcome deck's
+	// fifth slide ends on inline code since #3893, so Source reads the tail and a backtick).
+	await expect.poll(() => afterCaret(page)).toMatch(new RegExp(`^${tail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[\`*_~]*$`));
 
 	// Via the preview: Compose shows the drawn caret, no keyboard.
 	await page.getByRole('button', { name: 'Preview', exact: true }).first().click();
-	await expect.poll(() => counter(page)).toBe('5 / 7');
+	await expect.poll(() => counter(page)).toBe(`5 / ${total}`);
 	await page.getByRole('button', { name: COMPOSE, exact: true }).first().click();
 	await expect.poll(() => composeSlide(page)).toBe(5);
 	await expect.poll(() => drawnCaretIn(page)).toBe(text);
@@ -147,6 +159,7 @@ test('@mobile @webkit-phone a phone keeps the slide and the caret line from Comp
 
 test('@crosswidth @gecko @webkit-tablet @webkit-phone a reload comes back on the slide and the caret line you left', async ({ page }) => {
 	await openFresh(page);
+	const total = await deckTotal(page, 3);
 	const heading = page.locator('#studio-pane-editor .ProseMirror > .cs-slide').nth(2).locator('h1, h2').first();
 	const text = ((await heading.textContent()) ?? '').trim();
 	await heading.scrollIntoViewIfNeeded();
@@ -154,7 +167,7 @@ test('@crosswidth @gecko @webkit-tablet @webkit-phone a reload comes back on the
 	await caretBeforeEnd(page, heading, 4);
 	const tail = text.slice(-4);
 	await expect.poll(() => afterCaret(page)).toBe(tail);
-	await expect.poll(() => counter(page)).toBe('3 / 7');
+	await expect.poll(() => counter(page)).toBe(`3 / ${total}`);
 
 	await page.reload({ waitUntil: 'domcontentloaded' });
 	await waitForStudioPaint(page);
@@ -163,18 +176,25 @@ test('@crosswidth @gecko @webkit-tablet @webkit-phone a reload comes back on the
 	// `networkidle` never came (a Firefox run timed out at 40 s, HARD RULE #32).
 	if (isPhone(page)) {
 		// The author left this deck in Compose, so the reload comes back to Compose, no tap (owner's "B",
-		// 2026-12-07-studio-first-pane.md). A phone cannot raise the keyboard without a tap: Compose shows the drawn caret.
+		// 2026-12-07-studio-first-pane.md). Then the same rule as the wide branch below: a pointer that hovers is a
+		// keyboard to hand, so Compose takes focus with the live caret on the line (the `mobile` project, Chromium at
+		// phone width with a mouse); a touch phone cannot raise the keyboard without a tap, so Compose draws the caret.
 		await expect(page.locator('[inert] > #studio-pane-preview')).toBeAttached();
 		await expect(page.locator('#studio-pane-editor .cs-host[data-compose-kernels]')).toBeAttached();
 		await expect.poll(() => composeSlide(page)).toBe(3);
-		await expect.poll(() => drawnCaretIn(page)).toBe(text);
+		if (await page.evaluate(() => matchMedia('(hover: hover) and (pointer: fine)').matches)) {
+			await expect.poll(() => focused(page)).toBe('compose');
+			await expect.poll(() => liveCaretIn(page)).toBe(text);
+		} else {
+			await expect.poll(() => drawnCaretIn(page)).toBe(text);
+		}
 		await page.getByRole('button', { name: 'Preview', exact: true }).first().click();
-		await expect.poll(() => counter(page)).toBe('3 / 7');
+		await expect.poll(() => counter(page)).toBe(`3 / ${total}`);
 		return;
 	}
 	await expect(page.locator('#studio-pane-editor .cs-host[data-compose-kernels]')).toBeAttached();
 	await expect.poll(() => composeSlide(page)).toBe(3);
-	expect(await counter(page)).toBe('3 / 7');
+	expect(await counter(page)).toBe(`3 / ${total}`);
 	// A pointer that hovers is a real keyboard to hand: Compose has focus again, caret on the line.
 	const fine = await page.evaluate(() => matchMedia('(hover: hover) and (pointer: fine)').matches);
 	if (fine) {

@@ -63,7 +63,7 @@ import { type Breakpoint, hasFinePointer, readBreakpoint, readLandscapePhone, us
 import { cn } from '@/lib/utils';
 import { hashString } from '@/playground/deck-preview-attrs.js';
 import { applyReadAloudDebugParam } from '@/playground/readaloud-overlay-prefs';
-import { type SingleSlideOptions, suspendScaleObservers } from '@/playground/single-slide-render';
+import { type SingleSlideOptions, setCalloutGrid, suspendScaleObservers } from '@/playground/single-slide-render';
 import { onToursEnabledChange, toursEnabled } from '@/playground/tour-prefs.js';
 import { collageDragged } from '../../../../lib/core/collage-tap.mjs';
 import { paginateOn } from '../../../../lib/core/meta-keys.mjs';
@@ -553,7 +553,12 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			// worker revalidating, without hammering a genuinely offline device.
 			timer = window.setTimeout(() => alive && setCatalogAttempt((n) => n + 1), 1000 * 2 ** catalogAttempt);
 		};
-		fetch(catalogUrl)
+		// The fetch waits for the first slide (first-slide.ts, with its 6 s backstop): 93 KB of catalog on the wire raced the
+		// slide's own boot for the same pipe, and a first visit on Fast 4G painted its slide about 0.5 s later for it
+		// (median 7153 against 6650 ms, 48 and 36 loads). Nothing the first slide shows reads the catalog. A retry comes after
+		// the first slide, so the promise is already settled and it does not wait.
+		firstSlideShown
+			.then(() => fetch(catalogUrl))
 			.then((r) => (r.ok ? r.json() : null))
 			.then((rows) => {
 				if (!alive) return;
@@ -2022,7 +2027,12 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// panel immediately (the sheet writes via saveSettings, which fires SETTINGS_EVENT; we re-read here).
 	const [lensDefaults, setLensDefaults] = React.useState(() => loadSettings().lensDefaults);
 	React.useEffect(() => {
-		const sync = () => setLensDefaults(loadSettings().lensDefaults);
+		// The callout grid (Workspace → General) reaches every live preview frame through the renderer's one switch.
+		setCalloutGrid(loadSettings().calloutGrid);
+		const sync = () => {
+			setLensDefaults(loadSettings().lensDefaults);
+			setCalloutGrid(loadSettings().calloutGrid);
+		};
 		window.addEventListener(SETTINGS_EVENT, sync);
 		return () => window.removeEventListener(SETTINGS_EVENT, sync);
 	}, []);

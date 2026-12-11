@@ -460,6 +460,16 @@ The `image` slide makes its one picture the photo panel and picks the compositio
 
 The words themselves (the address, `title`, `description`) are always the author's: a layout may hide or restyle them, never change them. Hidden words still reach a screen reader, the tooltip, the print notes and narration. Design: `engineering/decisions/2026-10-16-media-plugins.md` §4.7.
 
+### Callouts on the picture
+
+A `@callout{…}` line on the slide points into the picture. Each callout names its spot in the house notation: a cell of an 8×8 grid (`for=C3`, columns `A`–`H` left to right, rows `1`–`8` top to bottom), a span of cells (`for=C3-E4`), one of nine named points (`for=top-left` … `for=bottom-right`, or `TL` … `BR`), or percentages of the width and height (`x=62, y=38`; a range draws a region, `x=48-99, y=28-74`). The crop keeps every callout in view unless the slide sets `focus=`, and each mark takes light or dark ink from the pixels under it.
+
+```markdown
+`@callout{[{Present, x=83, y=3}, {"The live preview", x=49-99, y=29-73, detail="Every keystroke redraws the slide."}]}`
+```
+
+The labels sit beside the picture with a leader where there is margin, as chips on a full-bleed picture, and as numbered pins with a key past five callouts; `style=leader`, `style=chip` or `style=pin` on the record chooses. `spotlight` on one callout dims the rest of the picture; `snap` fits a span's ring to its subject. Quote a label that holds a comma. Demo: `examples/image-callouts.md`. Design: `engineering/decisions/2026-12-09-image-callouts.md`.
+
 ## Universal modifiers
 
 Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.

@@ -1,0 +1,26 @@
+{
+  "//": "Isolated STANDALONE typecheck for the Cartiglio library: the core alone, `types: []`, no repo tsconfig. If the core ever reaches for the host or the DOM, this fails. Run: `npm run check:cartiglio`.",
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "customConditions": [
+      "@laticent/source"
+    ],
+    "lib": [
+      "ES2022"
+    ],
+    "types": [],
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true
+  },
+  "include": [
+    "src/lib/cartiglio/**/*.ts"
+  ],
+  "exclude": [
+    "src/lib/cartiglio/**/*.test.ts"
+  ]
+}
