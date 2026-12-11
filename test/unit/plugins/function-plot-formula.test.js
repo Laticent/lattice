@@ -59,6 +59,8 @@ test('a formula outside the math grammar never reaches the library', () => {
 		'a quote': { data: [{ fn: "'x'" }] },
 		'a scope name outside the variable rules': { data: [{ fn: 'x', scope: { toString: 1 } }] },
 		'a scope name that is not a name': { data: [{ fn: 'x', scope: { 'a b': 1 } }] },
+		'a scope value that is text': { data: [{ fn: 'a * x', scope: { a: 'two' } }] },
+		'a scope value that is an object': { data: [{ fn: 'a * x', scope: { a: { b: 1 } } }] },
 	};
 	for (const [why, cfg] of Object.entries(refused)) {
 		assert.match(draw(cfg), /^functionplot error: /, why);
