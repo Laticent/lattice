@@ -2219,13 +2219,26 @@ export async function mastroAccount(): Promise<ORAccount | null> {
 	}
 }
 
-/** Start the OpenRouter one-click OAuth (PKCE) — navigates to the auth page. */
+/** The event a sign-in that finished WITHOUT a page load reports on (the desktop app's sign-in
+ *  window); its detail is the `AuthResume`. A web sign-in reports through the next page load
+ *  instead (`resumePendingAuth`), and StudioShell answers both the same way. */
+export const AUTH_RESULT_EVENT = 'lattice:openrouter-auth';
+
+/** Start the OpenRouter one-click OAuth (PKCE). On the web this navigates to the auth page. In
+ *  the desktop app the sign-in runs in its own window (lib/sign-in.js) and this resolves once it
+ *  has finished, with the result on `AUTH_RESULT_EVENT`. */
 export async function connectOpenRouter(): Promise<void> {
 	const m = await mastroModel();
 	if (!m) throw new Error('AI model unavailable in this environment.');
-	const callback = location.href.split('?')[0];
-	const url = await m.beginOpenRouterAuth(callback);
-	if (url) location.href = url;
+	const { signIn } = await import('@/lib/sign-in.js');
+	const done = await signIn((cb) => m.beginOpenRouterAuth(cb), location.href.split('?')[0]);
+	if (done.kind === 'navigated') return;
+	let result: AuthResume = { status: 'none' };
+	if (done.kind === 'returned') result = await finishAuthReturn(new URL(done.url).searchParams, false);
+	// Closed before the callback: drop the PKCE verifier, so a later page load cannot mistake
+	// a stray ?code= for this sign-in.
+	else m.clearPendingOpenRouterAuth?.();
+	window.dispatchEvent(new CustomEvent(AUTH_RESULT_EVENT, { detail: result }));
 }
 
 /**
@@ -2260,6 +2273,15 @@ export function resumePendingAuth(): Promise<AuthResume> {
 
 async function resumeOnce(): Promise<AuthResume> {
 	const params = new URLSearchParams(location.search);
+	if (!params.get('code') && !params.get('error')) return { status: 'none' };
+	return finishAuthReturn(params, true);
+}
+
+/** Finish a sign-in from the parameters the service sent back. `inPage` is true for the web's
+ *  return (the code is in THIS page's URL, which is scrubbed and can be reloaded) and false for
+ *  the desktop sign-in window (the code never touched this page's URL, so a reload cannot
+ *  replay it and the only retry is a new sign-in). */
+async function finishAuthReturn(params: URLSearchParams, inPage: boolean): Promise<AuthResume> {
 	const code = params.get('code');
 	const error = params.get('error');
 	if (!code && !error) return { status: 'none' };
@@ -2281,10 +2303,13 @@ async function resumeOnce(): Promise<AuthResume> {
 		const refused = !!status || /returned no key/.test(errorText(e));
 		// OpenRouter never answered: the code is unspent and the adapter kept the verifier, so
 		// leave the code in the URL and let a reload finish the sign-in.
-		if (!refused) return { status: 'failed', note: 'Could not reach OpenRouter to finish signing in — check the connection, then reload.', retry: 'reload' };
+		if (!refused) {
+			if (!inPage) return { status: 'failed', note: 'Could not reach OpenRouter to finish signing in — check the connection, then try again.', retry: 'connect' };
+			return { status: 'failed', note: 'Could not reach OpenRouter to finish signing in — check the connection, then reload.', retry: 'reload' };
+		}
 		// OpenRouter refused: the code is single-use and the adapter already dropped the
 		// verifier, so scrub the code too, and a reload cannot replay a dead exchange.
-		history.replaceState(history.state, '', scrubOAuthCode(location.pathname, location.search, location.hash));
+		if (inPage) history.replaceState(history.state, '', scrubOAuthCode(location.pathname, location.search, location.hash));
 		return { status: 'failed', note: `OpenRouter did not connect${status ? ` (error ${status})` : ''} — the sign-in came back without a key.`, retry: 'connect' };
 	}
 	// Scrub ONLY the OAuth code, and carry `history.state` through.
@@ -2303,7 +2328,7 @@ async function resumeOnce(): Promise<AuthResume> {
 	// `location.href.split('?')[0]`, so the query is gone before the redirect and `?code=…` is
 	// all that ever comes back. Rebuilding from URLSearchParams costs nothing and stops the
 	// next parameter anyone adds from being collateral, but it fixes no observed bug today.
-	history.replaceState(history.state, '', scrubOAuthCode(location.pathname, location.search, location.hash));
+	if (inPage) history.replaceState(history.state, '', scrubOAuthCode(location.pathname, location.search, location.hash));
 	return { status: 'connected' };
 }
 

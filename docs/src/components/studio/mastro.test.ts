@@ -1,10 +1,10 @@
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readOpenRouterKey } from '@/lib/openrouter-key.js';
 import { deckCanon } from '@/playground/authoring-core.generated.js';
 import { selectChat } from '../../lib/model-selection.js';
 import { saveOpenRouterKey } from './api-key';
 import { suggestFor } from './Editor';
-import { agentTurnUsd, applyDeckEdit, applyProposedEditsChecked, buildChatSystem, CANON_TOKENS_EST, CHAT_MAX_TOKENS, CHAT_OUTPUT_EST, chatSystemTokens, cloudBudgetBlock, deckSystem, estimateUsd, estTokens, generateComponent, generateFinish, generateTheme, loadChatAgent, loadMastroAuthoring, mastroModel, mastroSpend, normalizeGeneration, refineComponent, refineSelection, requestFindingFix, resumePendingAuth, runMastro, setBudget, withStudioVoice } from './mastro';
+import { AUTH_RESULT_EVENT, agentTurnUsd, applyDeckEdit, applyProposedEditsChecked, buildChatSystem, CANON_TOKENS_EST, CHAT_MAX_TOKENS, CHAT_OUTPUT_EST, chatSystemTokens, cloudBudgetBlock, connectOpenRouter, deckSystem, estimateUsd, estTokens, generateComponent, generateFinish, generateTheme, loadChatAgent, loadMastroAuthoring, mastroModel, mastroSpend, normalizeGeneration, refineComponent, refineSelection, requestFindingFix, resumePendingAuth, runMastro, setBudget, withStudioVoice } from './mastro';
 import { saveInstructions, saveOnDeviceInstructions, saveSettings } from './studio-store';
 
 afterEach(() => {
@@ -1073,5 +1073,66 @@ describe('saveOpenRouterKey — a pasted key is checked before it is stored', ()
 		if (!locked.ok) expect(locked.note).toMatch(/locked with a PIN/);
 		expect(fetchSpy).not.toHaveBeenCalled();
 		expect(localStorage.getItem(KEY)).toBeNull();
+	});
+});
+
+// The desktop app (Lattice Studio, Tauri) signs in through its own window (lib/sign-in.js →
+// the `sign_in` command), so the Studio page never navigates: connectOpenRouter finishes the
+// exchange itself and reports on AUTH_RESULT_EVENT. The window is stubbed; the exchange is real.
+describe('connectOpenRouter — in the desktop app', () => {
+	const VERIFIER = 'lattice-db-or-verifier';
+	const KEY = 'lattice-db-or-key';
+	const CALLBACK = 'http://localhost:3000/lattice-studio/oauth';
+	type W = Window & { __TAURI_INTERNALS__?: unknown };
+	const invoke = vi.fn();
+	const results: { status: string; retry?: string }[] = [];
+	const listen = (e: Event) => results.push((e as CustomEvent).detail);
+	beforeEach(() => {
+		invoke.mockReset();
+		results.length = 0;
+		(window as W).__TAURI_INTERNALS__ = { invoke };
+		window.addEventListener(AUTH_RESULT_EVENT, listen);
+		history.replaceState(null, '', '/studio/?deck=d1');
+	});
+	afterEach(() => {
+		delete (window as W).__TAURI_INTERNALS__;
+		window.removeEventListener(AUTH_RESULT_EVENT, listen);
+		vi.unstubAllGlobals();
+		localStorage.removeItem(VERIFIER);
+		localStorage.removeItem(KEY);
+		history.replaceState(null, '', '/');
+	});
+
+	it('opens the sign-in window on the localhost callback, stores the key and reports connected, without leaving the page', async () => {
+		invoke.mockImplementation(async (_cmd: string, args: { url: string; callback: string }) => `${args.callback}?code=good`);
+		vi.stubGlobal('fetch', vi.fn(async (url: string) => (String(url).includes('/auth/keys') ? new Response('{"key":"sk-or-desk"}', { status: 200 }) : new Response('{"data":[]}', { status: 200 }))));
+		await connectOpenRouter();
+		const [cmd, args] = invoke.mock.calls[0];
+		expect(cmd).toBe('sign_in');
+		expect(args.callback).toBe(CALLBACK);
+		expect(new URL(args.url).origin).toBe('https://openrouter.ai');
+		expect(new URL(args.url).searchParams.get('callback_url')).toBe(CALLBACK);
+		expect(results).toEqual([{ status: 'connected' }]);
+		expect(readOpenRouterKey()).toBe('sk-or-desk');
+		expect(location.search).toBe('?deck=d1');
+		expect(localStorage.getItem(VERIFIER)).toBeNull();
+	});
+
+	it('a window closed before the callback reports nothing to resume and drops the verifier', async () => {
+		invoke.mockResolvedValue(null);
+		await connectOpenRouter();
+		expect(invoke).toHaveBeenCalledTimes(1);
+		expect(results).toEqual([{ status: 'none' }]);
+		expect(localStorage.getItem(VERIFIER)).toBeNull();
+	});
+
+	it('a network failure after the window offers a new sign-in, never a reload (the code is not in this page)', async () => {
+		invoke.mockImplementation(async (_cmd: string, args: { callback: string }) => `${args.callback}?code=unspent`);
+		vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
+		await connectOpenRouter();
+		expect(results).toHaveLength(1);
+		expect(results[0].status).toBe('failed');
+		expect(results[0].retry).toBe('connect');
+		expect(location.search).toBe('?deck=d1');
 	});
 });

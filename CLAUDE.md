@@ -1,8 +1,8 @@
 # Lattice — agent orientation
 
 Lattice is a Marp-based slide-deck engine that renders boardroom-quality PDFs from Markdown, the
-engine layer of **Lattice Style**, a **Laticent** product. The desktop app, **Lattice Studio Desktop** (Tauri, not
-built yet), will live **in this repository**; it has no repository other than this one.
+engine layer of **Lattice Style**, a **Laticent** product. The desktop app, **Lattice Studio Desktop** (Tauri, `desktop/`), lives
+**in this repository**; it has no repository other than this one.
 
 **We DEVELOP Lattice here; we never CONSUME it.** Measure, test, render and audit only on this repo's
 own install and `npm run build`: never a published package, CDN copy, foreign `dist/` or a stub. If

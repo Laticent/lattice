@@ -488,7 +488,8 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 	const connect = async () => {
 		setConnecting(true);
 		try {
-			await connectOpenRouter(); // navigates away to the OAuth page
+			await connectOpenRouter(); // the web navigates away to the OAuth page; the desktop app's sign-in window returns here
+			setConnecting(false);
 		} catch (e) {
 			notify(`Connect failed: ${(e as Error)?.message || 'unavailable here'}`, { tone: 'error' });
 			setConnecting(false);
