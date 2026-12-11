@@ -32,7 +32,7 @@ export type EditorAdapter = {
 	getCaret: () => { head: number; anchor: number };
 };
 
-/** An editor's measurements for the section alignment: see `ViewLayout` in lib/fuoco/align.ts. */
+/** An editor's measurements for the section alignment: see `PanelLayout` in lib/fuoco/align.ts. */
 export type EditorLayout = { tops: number[]; bottoms: number[]; viewport: number; content: number; scroll: number };
 
 /** The editor's own account of one edit: the span it replaced, in the old and the new text. */

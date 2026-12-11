@@ -203,6 +203,18 @@ describe('the inline object node', () => {
 		expect(kindOf('>{https://example.com/clip}', kernels)?.kind.draw(document, '>{https://example.com/clip}', kernels)).toBeNull();
 	});
 
+	it('a video\'s figure passes the slide sanitizer before it is parsed (HARD RULE #22)', () => {
+		// A kernel that hands back hostile markup: what reaches the document must be the sanitizer's output. This pins the
+		// sanitizer at the parse itself, which the #22 census (tools/check-ownership.js) counts but cannot read.
+		const hostile = { ...kernels, video: { ...kernels.video, figureHtml: () => '<figure class="video-embed lat-media"><img src="x" onerror="alert(1)"><script>alert(2)</script><a href="javascript:alert(3)">x</a></figure>' } } as InlineKernels;
+		const src = '@video{"https://youtu.be/aqz-KE-bpKQ"}';
+		const fig = kindOf(src, hostile)?.kind.draw(document, src, hostile) as HTMLElement;
+		expect(fig).toBeTruthy();
+		expect(fig.querySelector('script')).toBeNull();
+		expect(fig.querySelector('img')?.hasAttribute('onerror') ?? false).toBe(false);
+		expect(fig.outerHTML).not.toMatch(/javascript:|onerror|<script/i);
+	});
+
 	it('a video record in a deck becomes an object and the deck writes back byte for byte', () => {
 		const deck = '## Watch\n\n`@video{"https://youtu.be/aqz-KE-bpKQ", title="Tour"}`\n\nAnd `>{https://vimeo.com/123456}` here.';
 		const view = mount(deck);

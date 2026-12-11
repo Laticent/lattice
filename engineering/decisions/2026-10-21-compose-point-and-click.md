@@ -364,6 +364,10 @@ A `@video{…}` record (or its sigil spelling `>{…}`) was plain code in Compos
   the shipped demo writes it). The panel shows that finish picked and its strength, and a new pick drops every strength of
   that vocabulary. The rule is the video's alone (`qualified` on its fields): an installed plugin whose field shares a word
   with another vocabulary keeps both rows.
+- **The parse is on the #22 census** (the owner, 2026-12-09: "we should sanatize"). `docs/src/lib/compose/inline-objects.ts` is in
+  `RUNTIME_MARKUP_EXTRA_FILES` with one sanctioned `tpl.innerHTML` (`tools/check-ownership.js`), so a second markup write in
+  the file fails `build:check`; the census counts sinks but cannot read the call, so a unit test hands `draw` hostile markup
+  through a stub kernel and fails if the sanitizer is dropped.
 - **The kernel refuses a write whose display words disagree.** The slot checks each word alone; the media layer also checks
   they agree (one finish, one tone). `video.edit` returns null when its result disagrees and the old record did not. A new
   address is written even when no provider owns it, and the panel names why the slide will not draw it, so the author fixes

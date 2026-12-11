@@ -71,6 +71,9 @@ cost the most (one session per branch, forever).
    `npm run baton -- take <branch>`. Exit 0 means yours (it pushed a claim commit if the baton was free; a branch that does not exist yet is taken by your first push), exit 1 means another session holds it or its claim landed first (stop
    and read its living comment), exit 3 means the check could not run or the claim push failed (not a pass;
    run `npm run baton -- status` to see whether a claim landed, fix the cause and run it again).
+   `status` reads the line from GitHub's compare API, about 2 s; `take` fetches, because it pushes
+   from the local ref (a fetch in a shallow clone took 123.6 s on 2026-12-11). `status --git` reads
+   it the way `take` does.
 3. **The baton is free only by an explicit act**: the living handoff comment says `baton: released` **and**
    the branch tip is still the `head:` that comment names (any push after a release re-takes it), or a
    person typed "take over `<branch>`" in this session (`npm run baton -- take <branch> --override`) or in the

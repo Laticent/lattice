@@ -1,0 +1,326 @@
+---
+import LibraryTheme from '../../../components/LibraryTheme.astro';
+// Cartiglio — a standalone showcase driven by the REAL library (docs/src/lib/cartiglio, the
+// `@laticent/cartiglio` workspace). Pick a picture and a composition, write where each callout points,
+// and the page runs the same calls Lattice's image slides run: readAddress, steer, place, pickInk, snap,
+// layout and overlaySvg. The page decodes the picture with a canvas (Cartiglio itself never touches the
+// DOM) and sets each label's words as HTML. Reached at /libraries/cartiglio/; its Learn page is
+// /libraries/cartiglio/learn/.
+import DemoBar from '../../../components/catalog/DemoBar.astro';
+import wide from '../../../../../lib/samples/photo-wide.jpg?url';
+import square from '../../../../../lib/samples/photo-square.jpg?url';
+
+const PICTURES = [
+	{ url: wide, label: 'A landscape', callouts: [['Our surveyor, for scale', 'x=22, y=40'], ['Moonrise', 'for=G3'], ['The far ridge', 'for=E5-H6']] },
+	{ url: square, label: 'A square photo', callouts: [['Backlit figure', 'x=22, y=37'], ['The light source', 'x=72, y=30'], ['A long shadow', 'for=B7-D8']] },
+];
+const MODES = [
+	{ id: 'gallery', label: 'Gallery: leaders' },
+	{ id: 'full-bleed', label: 'Full-bleed: chips' },
+	{ id: 'pin', label: 'Pins and a key' },
+];
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<meta name="robots" content="noindex, nofollow" />
+		<title>Cartiglio — labels set into a picture</title>
+		<link rel="icon" href="/cartiglio-mark-min.svg" type="image/svg+xml" />
+		<LibraryTheme lib="cartiglio" />
+		<style is:global>
+			* { box-sizing: border-box; }
+			body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); line-height: 1.5;
+				-webkit-font-smoothing: antialiased; padding: clamp(16px, 4vw, 48px); }
+			.wrap { max-width: 1080px; margin: 0 auto; }
+			.brand { display: flex; align-items: center; gap: 13px; margin-top: 14px; }
+			.brand img { width: 46px; height: 46px; }
+			h1 { font-family: var(--stage-serif); font-size: clamp(28px, 5vw, 40px); font-weight: 600; margin: 0; letter-spacing: -.01em; }
+			h2 { font-family: var(--stage-serif); font-size: 21px; font-weight: 600; margin: 0; }
+			.promise { font-family: var(--stage-serif); font-size: clamp(21px, 3vw, 27px); line-height: 1.3; max-width: 34ch; margin: 14px 0 0; text-wrap: balance; }
+			.sub { color: var(--muted); font-size: 15px; max-width: 72ch; margin: 10px 0 0; }
+			code { font-family: var(--mono); font-size: .92em; }
+			.row { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+			.chip { border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 600;
+				border-radius: 999px; padding: 8px 15px; cursor: pointer; }
+			.chip:hover { border-color: var(--accent); }
+			.chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+			.chip:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+			.toggle { display: inline-flex; gap: 6px; align-items: center; font-size: 13.5px; color: var(--muted); padding: 0 6px; }
+			.toggle input { accent-color: var(--accent); }
+			.spacer { flex: 1; }
+
+			.stagebox { margin-top: 14px; background: var(--stage); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow);
+				padding: clamp(10px, 2vw, 18px); }
+			.stage { position: relative; width: 100%; aspect-ratio: 16 / 9; background: var(--panel); border-radius: 10px; overflow: hidden;
+				container-type: inline-size; }
+			.stage img.pic { position: absolute; display: block; cursor: crosshair; user-select: none; }
+			.stage .mat { position: absolute; background: var(--tile); border-radius: 6px; }
+			.lbl { position: absolute; font-size: clamp(11px, 1.5cqi, 16px); line-height: 1.25; color: var(--ink); display: flex; gap: .5em; align-items: center; }
+			.lbl.end { justify-content: flex-end; text-align: right; }
+			.badge { flex: none; width: 1.7em; height: 1.7em; border-radius: 50%; background: var(--accent); color: var(--accent-ink);
+				font-weight: 700; font-size: .85em; display: inline-grid; place-items: center; }
+			.chipl { position: absolute; display: flex; gap: .55em; align-items: center; padding: .35em .9em .35em .35em; border-radius: 999px;
+				font-size: clamp(11px, 1.45cqi, 16px); font-weight: 600; white-space: nowrap; color: var(--ink);
+				background: color-mix(in oklab, var(--paper) 86%, transparent); backdrop-filter: blur(8px);
+				box-shadow: 0 4px 18px rgb(0 0 0 / .22); }
+			.grid { position: absolute; pointer-events: none; display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr); }
+			.grid span { border: 1px solid rgb(255 255 255 / .5); outline: 1px solid rgb(0 0 0 / .3); outline-offset: -2px;
+				font: 600 10px var(--mono); color: white; padding: 2px 4px; text-shadow: 0 1px 2px rgb(0 0 0 / .8); }
+			.key { margin-top: 12px; display: grid; gap: 6px; font-size: 14px; }
+			.key div { display: flex; gap: 10px; align-items: center; }
+
+			.callouts { margin-top: 14px; display: grid; gap: 8px; }
+			.callout { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: center; }
+			.callout input { font: inherit; font-size: 14px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); min-width: 0; }
+			.callout input.addr { font-family: var(--mono); font-size: 13px; }
+			.callout input[aria-invalid="true"] { border-color: var(--glow); }
+			.status { margin-top: 10px; color: var(--muted); font-size: 13.5px; min-height: 1.5em; }
+			.status b { color: var(--ink); font-family: var(--mono); font-weight: 600; }
+			.note { color: var(--muted); font-size: 13.5px; max-width: 78ch; }
+			@media (max-width: 640px) { .callout { grid-template-columns: 2.2em minmax(0, 1fr); } .callout .addr { grid-column: 2; } }
+		</style>
+	</head>
+	<body>
+		<div class="wrap">
+			<DemoBar slug="cartiglio" />
+			<div class="brand">
+				<img src="/cartiglio-mark.svg" alt="" />
+				<h1>Cartiglio</h1>
+			</div>
+			<p class="promise">Labels set into a picture, placed where they are true or not at all.</p>
+			<p class="sub">
+				Everything below runs on the real <code>@laticent/cartiglio</code>, in this tab. Write where each callout points, click the
+				picture to read a spot's cell, and switch the composition to see the same callouts as leaders, chips or pins.
+			</p>
+
+			<div class="row" id="pics" data-pictures={JSON.stringify(PICTURES)}>
+				{PICTURES.map((p, i) => (
+					<button class="chip" type="button" data-i={i} aria-pressed={i === 0 ? 'true' : 'false'}>{p.label}</button>
+				))}
+				<span class="spacer"></span>
+				{MODES.map((m, i) => (
+					<button class="chip mode" type="button" data-mode={m.id} aria-pressed={i === 0 ? 'true' : 'false'}>{m.label}</button>
+				))}
+			</div>
+			<div class="row">
+				<label class="toggle"><input type="checkbox" id="grid" /> Show the grid</label>
+				<label class="toggle"><input type="checkbox" id="snap" /> Snap spans to their subject</label>
+				<label class="toggle"><input type="checkbox" id="spot" /> Spotlight the first callout</label>
+			</div>
+
+			<div class="stagebox">
+				<div class="stage" id="stage" role="img" aria-label="The picture with its callouts"></div>
+				<div class="key" id="key" hidden></div>
+				<div class="status" id="status" aria-live="polite"></div>
+			</div>
+
+			<div class="callouts" id="callouts">
+				{[0, 1, 2].map((i) => (
+					<div class="callout">
+						<span class="badge">{i + 1}</span>
+						<input class="text" aria-label={`Callout ${i + 1} words`} value={PICTURES[0].callouts[i][0]} />
+						<input class="addr" aria-label={`Callout ${i + 1} address`} value={PICTURES[0].callouts[i][1]} spellcheck="false" />
+					</div>
+				))}
+			</div>
+			<p class="note">
+				An address is <code>for=C3</code> (a cell), <code>for=C3-E4</code> (a span), <code>for=top-left</code> (one of nine points),
+				or <code>x=62, y=38</code> (percentages; ranges for a region). Click the picture to fill the address you last edited.
+			</p>
+		</div>
+
+		<script>
+			import { CARTIGLIO_CSS, cellName, layout, lumaOf, overlaySvg, pickInk, place, readAddress, sampler, snap, steer } from '@laticent/cartiglio';
+
+			const PICTURES = JSON.parse(document.getElementById('pics').dataset.pictures);
+			const $ = (id) => document.getElementById(id);
+			const style = document.createElement('style');
+			style.textContent = CARTIGLIO_CSS + ':root{--cartiglio-accent:var(--accent);--cartiglio-on-accent:var(--accent-ink);--cartiglio-leader:var(--muted)}';
+			document.head.append(style);
+
+			const stage = $('stage');
+			const rows = [...document.querySelectorAll('#callouts .callout')];
+			let pic = 0;
+			let mode = 'gallery';
+			let natural = { w: 1, h: 1 };
+			let luma = null;
+			let img = null;
+			let lastAddr = rows[0].querySelector('.addr');
+
+			// Read an address the way a record writes it: `for=…`, or `x=…, y=…`.
+			function words(text) {
+				const out = {};
+				for (const part of text.split(',')) {
+					const m = /^\s*(for|x|y)\s*=\s*(.*?)\s*$/i.exec(part);
+					if (m) out[m[1].toLowerCase()] = m[2];
+				}
+				return out;
+			}
+
+			async function load(i) {
+				pic = i;
+				const p = PICTURES[i];
+				rows.forEach((r, k) => {
+					r.querySelector('.text').value = p.callouts[k][0];
+					r.querySelector('.addr').value = p.callouts[k][1];
+				});
+				img = new Image();
+				img.src = p.url;
+				img.className = 'pic';
+				img.alt = '';
+				await img.decode();
+				natural = { w: img.naturalWidth, h: img.naturalHeight };
+				const scale = Math.min(1, 480 / Math.max(natural.w, natural.h));
+				const c = document.createElement('canvas');
+				c.width = Math.round(natural.w * scale);
+				c.height = Math.round(natural.h * scale);
+				const g = c.getContext('2d', { willReadFrequently: true });
+				g.drawImage(img, 0, 0, c.width, c.height);
+				luma = lumaOf(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
+				img.addEventListener('click', pick);
+				draw();
+			}
+
+			function pick(e) {
+				const r = img.getBoundingClientRect();
+				const v = img.dataset;
+				const x = (Number(v.vx0) + ((e.clientX - r.left) / r.width) * (Number(v.vx1) - Number(v.vx0)));
+				const y = (Number(v.vy0) + ((e.clientY - r.top) / r.height) * (Number(v.vy1) - Number(v.vy0)));
+				const px = Math.round(x * 1000) / 10;
+				const py = Math.round(y * 1000) / 10;
+				$('status').innerHTML = '';
+				$('status').append('You clicked ', Object.assign(document.createElement('b'), { textContent: cellName(x, y) }), ' · ', Object.assign(document.createElement('b'), { textContent: `x=${px}, y=${py}` }));
+				lastAddr.value = `x=${px}, y=${py}`;
+				draw();
+			}
+
+			function draw() {
+				if (!luma) return;
+				const W = stage.clientWidth;
+				const H = stage.clientHeight;
+				const sample = sampler(luma);
+				const callouts = [];
+				const problems = [];
+				rows.forEach((r, k) => {
+					const addr = r.querySelector('.addr');
+					const text = r.querySelector('.text').value.trim();
+					const at = readAddress(words(addr.value));
+					addr.setAttribute('aria-invalid', String(!at.ok));
+					if (!at.ok) return problems.push(`Callout ${k + 1}: ${at.detail}`);
+					if (!text) return;
+					let spot = at.spot;
+					if ($('snap').checked && spot.kind === 'region') spot = snap(luma, spot).region;
+					callouts.push({ id: String(k), n: k + 1, text, spot, ink: pickInk(sample, spot), spotlight: k === 0 && $('spot').checked });
+				});
+
+				const bleed = mode === 'full-bleed';
+				const box = bleed ? { x: 0, y: 0, w: W, h: H } : { x: W * 0.24, y: H * 0.08, w: W * 0.52, h: H * 0.84 };
+				const focus = bleed ? steer(natural, box, callouts.map((c) => c.spot)) : { focusX: 0.5, focusY: 0.5 };
+				const placement = place(natural, box, { mode: bleed ? 'cover' : 'contain', focusX: focus.focusX, focusY: focus.focusY });
+
+				// Measure each label as the page will set it.
+				const measure = document.createElement('div');
+				measure.style.cssText = 'position:absolute;visibility:hidden;left:0;top:0';
+				stage.replaceChildren(measure);
+				const sized = callouts.map((c) => {
+					const el = document.createElement('div');
+					el.className = bleed ? 'chipl' : 'lbl';
+					// Leave the lane its gaps on both sides, so a long label wraps instead of losing its leader.
+					el.style.maxWidth = `${Math.max(60, W * 0.21 - 24)}px`;
+					// The label is absolutely placed, so in a zero-width measuring box it would shrink to its longest word.
+					el.style.width = 'max-content';
+					el.innerHTML = '<span class="badge"></span><span></span>';
+					el.lastChild.textContent = c.text;
+					el.firstChild.textContent = String(c.n);
+					measure.append(el);
+					const r = el.getBoundingClientRect();
+					return { ...c, label: { w: Math.ceil(r.width) + 2, h: Math.ceil(r.height) } };
+				});
+				const lanes = bleed ? [] : [
+					{ side: 'left', x: W * 0.02, y: H * 0.08, w: W * 0.21, h: H * 0.84 },
+					{ side: 'right', x: W * 0.77, y: H * 0.08, w: W * 0.21, h: H * 0.84 },
+				];
+				const out = layout({
+					placement,
+					composition: bleed ? 'full-bleed' : 'gallery',
+					style: mode === 'pin' ? 'pin' : undefined,
+					lanes,
+					callouts: sized,
+				});
+
+				const d = placement.drawn;
+				const v = placement.visible;
+				stage.replaceChildren();
+				if (!bleed) {
+					const mat = document.createElement('div');
+					mat.className = 'mat';
+					Object.assign(mat.style, { left: `${d.x - 8}px`, top: `${d.y - 8}px`, width: `${d.w + 16}px`, height: `${d.h + 16}px` });
+					stage.append(mat);
+				}
+				Object.assign(img.style, bleed
+					? { left: '0', top: '0', width: `${W}px`, height: `${H}px`, objectFit: 'cover', objectPosition: `${focus.focusX * 100}% ${focus.focusY * 100}%` }
+					: { left: `${d.x}px`, top: `${d.y}px`, width: `${d.w}px`, height: `${d.h}px`, objectFit: 'fill', objectPosition: '' });
+				Object.assign(img.dataset, { vx0: v.x0, vx1: v.x1, vy0: v.y0, vy1: v.y1 });
+				stage.append(img);
+				if ($('grid').checked) {
+					const g = document.createElement('div');
+					g.className = 'grid';
+					Object.assign(g.style, { left: `${d.x}px`, top: `${d.y}px`, width: `${d.w}px`, height: `${d.h}px` });
+					for (let r = 1; r <= 8; r++) for (let c = 0; c < 8; c++) g.append(Object.assign(document.createElement('span'), { textContent: 'ABCDEFGH'[c] + r }));
+					stage.append(g);
+				}
+				const holder = document.createElement('div');
+				holder.innerHTML = overlaySvg(out, { width: W, height: H, idPrefix: 'demo' });
+				stage.append(holder.firstChild);
+				const byId = new Map(sized.map((c) => [c.id, c]));
+				for (const l of [...out.labels, ...out.chips]) {
+					const el = document.createElement('div');
+					el.className = out.style === 'chip' ? 'chipl' : `lbl${l.align === 'end' ? ' end' : ''}`;
+					Object.assign(el.style, { left: `${l.x}px`, top: `${l.y}px`, width: `${l.w}px` });
+					el.innerHTML = '<span class="badge"></span><span></span>';
+					el.firstChild.textContent = String(l.n);
+					el.lastChild.textContent = byId.get(l.id).text;
+					if (l.align === 'end') el.append(el.firstChild);
+					stage.append(el);
+				}
+				const key = $('key');
+				key.hidden = out.style !== 'pin';
+				key.replaceChildren(...out.key.map((id) => {
+					const row = document.createElement('div');
+					row.innerHTML = '<span class="badge"></span><span></span>';
+					row.firstChild.textContent = String(byId.get(id).n);
+					row.lastChild.textContent = byId.get(id).text;
+					return row;
+				}));
+				const said = [...problems];
+				for (const dr of out.dropped) said.push(`Callout ${Number(dr.id) + 1} is not drawn: the crop hides it.`);
+				if (out.fallback) {
+					const why = { crowded: 'there are more than five callouts', 'long-leader': 'a leader would run too far across the picture', 'no-lane': 'there is no margin beside the picture', 'no-room': 'the labels do not fit beside the picture' }[out.fallback.reason];
+					said.push(`${out.fallback.from === 'leader' ? 'Leaders' : 'Chips'} would not fit: ${why}. The picture took numbered pins and a key.`);
+				}
+				if (said.length) $('status').textContent = said.join(' ');
+			}
+
+			document.querySelectorAll('#pics .chip:not(.mode)').forEach((b) => b.addEventListener('click', () => {
+				document.querySelectorAll('#pics .chip:not(.mode)').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+				load(Number(b.dataset.i));
+			}));
+			document.querySelectorAll('#pics .mode').forEach((b) => b.addEventListener('click', () => {
+				document.querySelectorAll('#pics .mode').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+				mode = b.dataset.mode;
+				$('status').textContent = '';
+				draw();
+			}));
+			for (const r of rows) {
+				r.querySelector('.addr').addEventListener('focus', (e) => { lastAddr = e.target; });
+				r.addEventListener('input', () => { $('status').textContent = ''; draw(); });
+			}
+			for (const id of ['grid', 'snap', 'spot']) $(id).addEventListener('change', draw);
+			new ResizeObserver(() => draw()).observe(stage);
+			load(0);
+		</script>
+	</body>
+</html>

@@ -161,6 +161,7 @@
 /libraries/battuta/learn/
 /libraries/cadenza/learn/
 /libraries/calco/learn/
+/libraries/cartiglio/learn/
 /libraries/filo/learn/
 /libraries/fluido/learn/
 /libraries/fuoco/learn/

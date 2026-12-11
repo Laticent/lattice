@@ -33,7 +33,9 @@
  *                                                       --pause marks a stop for usage (90%)
  *   npm run baton -- rescue  [branch]                   after a lost race: push your rejected commits to
  *                                                       `relay-rescue/<branch>/<session>` so they outlive the sandbox
- * Options: --no-fetch (trust local origin/<branch>).
+ * Options: --no-fetch (trust local origin/<branch>). --git (status: read the line with git fetch + git log,
+ *   as take does, instead of GitHub's compare API; the API read takes ~2 s, a fetch in a shallow clone
+ *   took 123.6 s on 2026-12-11).
  * branch defaults to the current branch. Your session id comes from LATTICE_SESSION or the cloud
  * harness's CLAUDE_CODE_REMOTE_SESSION_ID.
  *
@@ -58,7 +60,7 @@ const fleet = require('./fleet-meta');
 const VERBS = new Set(['status', 'take', 'release', 'rescue']);
 
 function parseArgs(argv) {
-  const o = { verb: null, branch: null, pr: null, fetch: true, override: false, gate: false, pause: false, relay: null, event: null, sessions: null, digest: null };
+  const o = { verb: null, branch: null, pr: null, fetch: true, git: false, override: false, gate: false, pause: false, relay: null, event: null, sessions: null, digest: null };
   const value = (flag, v) => {
     if (typeof v !== 'string' || !v || v.startsWith('--')) throw new relay.RelayError(`${flag} needs a value`, 64);
     return v;
@@ -69,6 +71,7 @@ function parseArgs(argv) {
       o.pr = Number(argv[++i]);
       if (!Number.isInteger(o.pr) || o.pr <= 0) throw new relay.RelayError('--pr needs a pull request number', 64);
     } else if (a === '--no-fetch') o.fetch = false;
+    else if (a === '--git') o.git = true;
     else if (a === '--override') o.override = true;
     else if (a === '--gate') o.gate = true;
     else if (a === '--pause') o.pause = true;
@@ -279,7 +282,8 @@ function run(argv, { env = process.env, git = relay.readHead, gitRun = realGit, 
     if (o.verb === 'rescue') return rescue(branch, me, { gitRun, fetch: o.fetch, out, api, now: at });
 
     const archived = o.sessions ? archivedFrom(o.sessions, readFile) : undefined;
-    const baton = relay.readBaton({ branch, pr: o.pr, me, override: o.override, fetch: o.fetch, api, git, archived });
+    const read = relay.headReader(o, git, api);
+    const baton = relay.readBaton({ branch, pr: o.pr, me, override: o.override, fetch: o.fetch, api, git: read, archived });
     const { exists, head, pr, open, ready, comment, parsed } = baton;
     let v = baton.verdict;
     const where = `${branch}${pr ? ` (PR #${pr})` : ''}`;

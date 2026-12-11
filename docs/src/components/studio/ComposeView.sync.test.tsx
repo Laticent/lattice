@@ -216,6 +216,28 @@ describe('ComposeView: an outside change while a note is being written', () => {
 	const NOTE_DECK = '<!-- @meta{layout=content} -->\n\n# One\n\nbody one\n\n<!-- a plain note. -->';
 	const CHANGED = '<!-- @meta{layout=content} -->\n\n# One changed\n\nbody one\n\n<!-- a plain note. -->';
 
+	// THE EDITOR'S TIMERS OUTLIVE IT. Opening a note holds its caret for a moment (`holdCaret`, ended by a timer), and the editor
+	// asks for a frame to place its ghost caret (`ghostCaretPlugin`). A page torn down inside that moment (a test's jsdom, a closed
+	// tab) met both reading the global `document` after it was gone: "document is not defined", vitest's one unhandled error on
+	// #4038's docs-test. The hold now reaches only the field's own document, and the editor cancels its frame when it goes away.
+	it('a note opened just before the page goes away leaves no timer that reads the global document', () => {
+		vi.useFakeTimers();
+		const realDocument = globalThis.document;
+		try {
+			const v = render(<ComposeView source={NOTE_DECK} onChange={() => {}} />);
+			(v.container.querySelector('.cs-comment') as HTMLElement).click();
+			expect(v.container.querySelector('.cs-comment-field'), 'the note opened, so its caret is held').not.toBeNull();
+			v.unmount();
+			// The page is gone; the hold's timer and the editor's frame have not run yet.
+			vi.stubGlobal('document', undefined);
+			expect(() => vi.advanceTimersByTime(1000)).not.toThrow();
+		} finally {
+			vi.unstubAllGlobals();
+			globalThis.document = realDocument;
+			vi.useRealTimers();
+		}
+	});
+
 	it('waits until the caret leaves the note field, then lands', async () => {
 		const { view } = (() => {
 			const v = render(<ComposeView source={NOTE_DECK} onChange={() => {}} />);

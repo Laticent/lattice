@@ -138,6 +138,7 @@ npx @laticent/lattice deck.md slides.zip --image-mode dark --svg-background prin
 # Notes and captions
 npx @laticent/lattice deck.md deck.pdf --notes                # + deck.notes.txt
 npx @laticent/lattice deck.md deck.pdf --notes-icon           # visible note icons
+npx @laticent/lattice deck.md draft.pdf --grid                # A1–H8 grid over every picture, for @callout{for=…}
 npx @laticent/lattice deck.md deck.pdf --captions             # + deck.vtt and deck.NN.vtt
 
 # Checking

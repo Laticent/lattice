@@ -2933,6 +2933,7 @@ const SANCTIONED_READING_ROLE = [
   { file: 'lib/components/anchor/topic/topic.styles.css', role: 'message', count: 2, why: 'E1 display component (lead line; `topic fact` headline)' },
   { file: 'lib/components/anchor/topic/topic.styles.css', role: 'body-compact', count: 1, why: 'E1 display component: a tile track past six tiles steps its labels down' },
   { file: 'lib/plugins/chart-family/kinds/flowchart/flowchart.styles.css', role: 'body-compact', count: 1, why: 'E4 chart text' },
+  { file: 'lib/base/base.media.css', role: 'body-compact', count: 1, why: 'E4 callout labels on a picture, the chart callouts\' size (2026-12-09-image-callouts.md)' },
   { file: 'lib/plugins/chart-family/kinds/journey/journey.styles.css', role: 'body-compact', count: 3, why: 'E4 chart keys (legends)' },
   { file: 'lib/plugins/chart-family/kinds/matrix-grid/matrix-grid.styles.css', role: 'body-compact', count: 3, why: 'E4 chart text (grid cells are a chart, not a table)' },
   { file: 'lib/plugins/chart-family/kinds/roadmap/roadmap.styles.css', role: 'body-compact', count: 1, why: 'E4 chart key (the legend)' },
@@ -6331,8 +6332,26 @@ const RUNTIME_MARKUP_EXTRA_FILES = [
   // caught (engineering/decisions/2026-10-15-code-plugin.md §9.7).
   'docs/src/playground/code-copy-host.js',
   'lib/core/code-copy.mjs',
+  // Compose draws a video record as the slide draws it: the plugin's own figure, parsed into a detached template in the
+  // Studio page (2026-10-21-compose-point-and-click.md §8e). Listed so the sanitizer on that parse cannot be dropped
+  // unseen, and so a second markup write in the file is caught (the owner, 2026-12-09: "we should sanatize").
+  'docs/src/lib/compose/inline-objects.ts',
 ];
 const SANCTIONED_RUNTIME_MARKUP_SINKS = [
+  {
+    file: 'docs/src/lib/compose/inline-objects.ts',
+    sink: 'tpl.innerHTML',
+    count: 1,
+    provenance:
+      'OURS, SANITIZED — `videoKind.draw`: the video plugin\'s own figure (`figureHtml`, lib/plugins/video/video.inline.js, the markup ' +
+      'the engine draws, every author string escaped), run through `sanitizeSlideHtml` in the same statement, then parsed into a ' +
+      'DETACHED <template> in the Studio page and put in Compose\'s node view with its links\' `href` removed. Its input is a record ' +
+      'Segno read from the deck\'s Markdown and the poster URL `pictureUrlNow` resolves (a Library photo, a same-origin sample, a ' +
+      'data URL; never an address the author chose). Pinned by docs/src/lib/compose/inline-objects.test.ts "a video\'s figure passes ' +
+      'the slide sanitizer before it is parsed (HARD RULE #22)", which hands `draw` hostile markup and fails if the sanitizer is ' +
+      'dropped (this census counts the write but cannot read the call), and "a video draws the slide\'s own figure" (a title ' +
+      '`<img src=x onerror=…>` stays text).',
+  },
   {
     file: 'lib/plugins/video/shared/video-marp-dom.js',
     sink: 'tpl.innerHTML',
@@ -11864,6 +11883,23 @@ function checkCennoBoundary(errors, dir = CENNO_DIR) {
   }
 }
 
+// ── Cartiglio (docs/src/lib/cartiglio) — callouts on pictures ───────────────
+// Cartiglio reads callout addresses, maps them through a crop, picks ink and lays labels out, and
+// knows nothing about Lattice: the engine's glue (lifting the callout paragraph, decoding pixels,
+// the page's draw pass) lives OUTSIDE the folder (engineering/decisions/2026-12-09-image-callouts.md
+// §9). So the core imports nothing outside it, not even `node:`.
+const CARTIGLIO_DIR = path.join(ROOT, 'docs', 'src', 'lib', 'cartiglio');
+function checkCartiglioBoundary(errors, dir = CARTIGLIO_DIR) {
+  checkStrictPackageImports(errors, dir, {
+    allowNode: false,
+    allowBare: new Set(),
+    describe: (rel, spec) =>
+      `${rel} imports '${spec}', which escapes the Cartiglio folder. Cartiglio has no dependencies and knows ` +
+      `nothing about Lattice, so every import must resolve inside docs/src/lib/cartiglio/; the engine's glue ` +
+      `lives outside it (engineering/decisions/2026-12-09-image-callouts.md §9).`,
+  });
+}
+
 // ── Filo (docs/src/lib/filo) — one undo history per document ────────────────
 // Filo records every change to a document as an invertible patch and knows nothing about what
 // the document is or which views edit it: the Studio's glue (the commit path, the root keymap,
@@ -16906,6 +16942,7 @@ function run() {
   checkTavolaBoundary(errors);
   checkFuocoBoundary(errors);
   checkVedutaBoundary(errors);
+  checkCartiglioBoundary(errors);
   checkCennoBoundary(errors);
   checkFiloBoundary(errors);
   checkOrditoBoundary(errors);
@@ -16996,6 +17033,7 @@ module.exports = {
   checkTavolaBoundary,
   checkFuocoBoundary,
   checkVedutaBoundary,
+  checkCartiglioBoundary,
   checkCennoBoundary,
   checkFiloBoundary,
   checkOrditoBoundary,

@@ -1,4 +1,4 @@
-import type { ViewLayout } from '@/lib/fuoco/align';
+import type { PanelLayout } from '@/lib/fuoco/align';
 
 // THE PREVIEW FRAME, AS THE FOCUS SYNC SEES IT: its pages' geometry for the section alignment, and the mark
 // on the slide in focus. (This file used to hold `readingPage`, the slide with most of itself in view; the
@@ -28,7 +28,7 @@ const geometry = new WeakMap<HTMLIFrameElement, PageGeometry>();
  * It runs on every scroll frame of either pane, and a scroll moves none of those numbers, so the geometry is
  * measured once per size of the frame, of its content and of its page count, and a scroll reads only `scrollY`.
  */
-export function previewLayout(frame: HTMLIFrameElement | null, groups: readonly (readonly number[])[]): (ViewLayout & { scroll: number }) | null {
+export function previewLayout(frame: HTMLIFrameElement | null, groups: readonly (readonly number[])[]): (PanelLayout & { scroll: number }) | null {
 	const win = frame?.contentWindow;
 	const doc = frame?.contentDocument;
 	const lattice = doc?.querySelector('.lattice');
