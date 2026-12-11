@@ -70,8 +70,9 @@ part of §2's "no door" claim have drifted. A fact-check against `main` at `ad12
 - **The default palette.** #3800 made `cuoio` the default through `lib/core/default-palette.js`,
   which every path its header names now reads: the CLI chain, deck settings, the default bundle,
   the Marp kit, Studio export and the Playground. Only the docs chrome
-  (`docs/src/lib/site-chrome.ts`) keeps its own literal. The sibling note `2026-08-26-one-default-palette.md` the summary cites never reached
-  `main`; #3800 replaced it.
+  (`docs/src/lib/site-chrome.ts`) keeps its own literal. The sibling note
+  `2026-08-26-one-default-palette.md` that the summary cites never reached `main`; #3800
+  replaced it.
 - **Renames.** The package is `@laticent/lattice`, not `@workwel/lattice`. The Studio imports
   `gateThemeCss` in `docs/src/components/studio/Foundry.tsx` and `import-gate.ts`;
   `Fabricate.tsx` is gone. Line numbers moved: `THEME_IMPORT_RE` and `composeCss` are at
