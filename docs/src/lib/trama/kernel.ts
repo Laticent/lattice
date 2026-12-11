@@ -28,7 +28,7 @@
  * reversed, so dagre's own cycle breaker never chooses. Sizes are quantized to half a
  * unit before layout. dagre itself has no randomness.
  */
-import type { Box, DagreLike, Geometry, GraphEdge, GraphGroup, GraphKernel, GraphModel, KernelStats, LayoutOptions, Point, Quality, Rect, Route, Size, SizeMap } from './types.js';
+import type { Box, DagreLike, Geometry, GraphEdge, GraphGroup, GraphKernel, GraphModel, KernelStats, LayoutOptions, Point, PortSpans, Quality, Rect, Route, Size, SizeMap } from './types.js';
 
 // Local shapes. Types are erased, so none of these reaches the serialized kernel.
 
@@ -60,6 +60,13 @@ interface SolveCtx {
   tips: Set<string>;
   titleSizes: Record<string, Size>;
   titleInset: number;
+  /** The shapes that say where a line may meet them (`GraphShape.ports`), by id. */
+  ports: Record<string, PortSpans>;
+  /** The fixed-positions router's `bounds` and `fields` (see LayoutOptions). */
+  bounds: Rect | null;
+  fields: Rect[];
+  /** The shortest run between two turns that is not a stutter (12, or the fixed-positions router's `jog`). */
+  jog: number;
 }
 /** What dagre's graphlib hands back for a node once laid out (it mutates these in place). */
 interface DagreNode { x: number; y: number; width: number; height: number }
@@ -534,7 +541,7 @@ export function graphLayoutKernel(): GraphKernel {
     stats.routed++;
     // The solver routes every line and seats every label as one cost (solveRoutes).
     for (const r of routes) r.points = simplify(r.points.map((p) => ({ x: R1(p.x), y: R1(p.y) })));
-    solveRoutes(routes, { nodes, gboxes, lineageOf, groups, lr, tips: new Set(shapes.filter((x) => x.shape === 'diamond').map((x) => x.id)), titleSizes: opts.groupTitleSizes || {}, titleInset: sp.titleInset != null ? sp.titleInset : 10 });
+    solveRoutes(routes, { nodes, gboxes, lineageOf, groups, lr, tips: new Set(shapes.filter((x) => x.shape === 'diamond').map((x) => x.id)), titleSizes: opts.groupTitleSizes || {}, titleInset: sp.titleInset != null ? sp.titleInset : 10, ports: Object.fromEntries(shapes.filter((x) => x.ports).map((x) => [x.id, x.ports as PortSpans])), bounds: (opts.positions && opts.bounds) || null, fields: (opts.positions && opts.fields) || [], jog: (opts.positions && opts.jog) || 12 });
 
     // Bounds.
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
@@ -731,13 +738,14 @@ export function graphLayoutKernel(): GraphKernel {
    * Each candidate is scored by ONE cost (the weights are `W`), in the owner's order
    * (#2385):
    *  - never: through any box (a stranger's box grown by HALO, so no graze either), back
-   *    into its own box, or along another line's run;
+   *    into its own box, or along another line's run; an end where its shape's `ports` do
+   *    not allow one, or a point past the fixed-positions router's `bounds`;
    *  - then crossings and a label with no clean seat (1000 each), a run along a title
-   *    band, foreign group borders, a jog shorter than 12, a label struck by a line;
+   *    band, foreign group borders, a jog shorter than 12 (`jog`), a label struck by a line;
    *  - then balance: ports off a side's middle (a diamond's tips most of all), crowded
    *    sides, a fan drawn lopsided;
-   *  - then turns, then length, and growing the drawing past what it already spans (which
-   *    shrinks the whole chart's type).
+   *  - then turns (a turn inside a `field` costs more), then length, and growing the
+   *    drawing past what it already spans (which shrinks the whole chart's type).
    * The phases, each keeping only what lowers the cost:
    *  1. SWEEPS. Lines are routed heaviest first, then any line still paying for a collision
    *     is ripped up and rerouted against all the others, up to four sweeps or until one
@@ -751,7 +759,7 @@ export function graphLayoutKernel(): GraphKernel {
    *     search, and otherwise keeps the route it had.
    *  3. SETTLE and RELAX. An end whose neighbors have since left its side is freed again;
    *     a line that still detours is routed again against the finished drawing.
-   *  4. STRAIGHTEN. A jog shorter than 12 is removed by sliding one end, or a whole side's
+   *  4. STRAIGHTEN. A jog shorter than 12 (`jog`) is removed by sliding one end, or a whole side's
    *     ends together, when that loses turns and costs no more.
    *  5. SYMMETRY. A fan whose far ends sit mirrored about its parent is drawn mirrored.
    *  6. LABELS. Every label is seated again against the finished drawing.
@@ -762,7 +770,7 @@ export function graphLayoutKernel(): GraphKernel {
   function solveRoutes(rs: Route[], ctx: SolveCtx): void {
     const { nodes, gboxes, lineageOf, groups } = ctx;
     const STUB = 14, SLOT = 14, HALO = 6, NEAR = 6;
-    const W = { cross: 1000, label: 1000, thru: 300, foreign: 400, band: 2500, arrive: 120, load: 20, bend: 40, kink: 300, cramped: 300, offMid: 2, sym: 120, inside: 100, hug: 40, out: 6, tipOff: 20, tipLoad: 600 };
+    const W = { cross: 1000, label: 1000, thru: 300, foreign: 400, band: 2500, arrive: 120, load: 20, bend: 40, kink: 300, cramped: 300, offMid: 2, sym: 120, inside: 100, hug: 40, out: 6, tipOff: 20, tipLoad: 600, field: 10 };
     const lr = ctx.lr;
     const aLo = (b: Box) => (lr ? b.x : b.y), aHi = (b: Box) => (lr ? b.x + b.w : b.y + b.h), aMid = (b: Box) => (lr ? b.cx : b.cy);
     // A line arrives on the side of its target that faces its source along the flow, when
@@ -785,6 +793,53 @@ export function graphLayoutKernel(): GraphKernel {
     const sideOf = (q: Point, b: Box): Side => {
       const d: Record<Side, number> = { L: Math.abs(q.x - b.x), R: Math.abs(q.x - b.x - b.w), T: Math.abs(q.y - b.y), B: Math.abs(q.y - b.y - b.h) };
       return (Object.keys(d) as Side[]).reduce((m, k) => (d[k] < d[m] ? k : m));
+    };
+    // WHERE A LINE MAY END, AND RUN. A shape may name the offsets on each side where a line may meet it
+    // (`GraphShape.ports`), and the fixed-positions router may hold every line inside `bounds`. Both are never-rules,
+    // tested on the candidate's own points in `cheap` and `costOf`, so no phase can place an end where it is not
+    // allowed; and the search starts each port at the allowed offset nearest the side's middle (`home`).
+    const { bounds, fields } = ctx;
+    const portOk = (id: string, q: Point): boolean => {
+      const spans = ctx.ports[id];
+      if (!spans) return true;
+      const b = boxFor(id), side = sideOf(q, b), on = spans[side];
+      if (!on) return false;
+      const gap = side === 'L' ? q.x - b.x : side === 'R' ? q.x - b.x - b.w : side === 'T' ? q.y - b.y : q.y - b.y - b.h;
+      if (Math.abs(gap) > 0.5) return false;
+      const off = onVertical(side) ? q.y - b.cy : q.x - b.cx;
+      return on.some(([lo, hi]) => off >= lo - 0.5 && off <= hi + 0.5);
+    };
+    /** The allowed offset on a side nearest `want`; null when the side takes no end. */
+    const home = (id: string, side: Side, want: number): number | null => {
+      const spans = ctx.ports[id];
+      if (!spans) return want;
+      const on = spans[side];
+      if (!on?.length) return null;
+      let best = Infinity;
+      for (const [lo, hi] of on) { const v = Math.min(Math.max(want, lo), hi); if (Math.abs(v - want) < Math.abs(best - want)) best = v; }
+      return R1(best);
+    };
+    const fieldTurns = (pts: Point[]) => {
+      let n = 0;
+      for (const f of fields) for (let j = 1; j < pts.length - 1; j++) if (pts[j].x > f.x + 0.5 && pts[j].x < f.x + f.w - 0.5 && pts[j].y > f.y + 0.5 && pts[j].y < f.y + f.h - 0.5) n++;
+      return n;
+    };
+    // The stub point `q` (heading `n`) moved on to the lane just outside the field it ends in, when that lane is
+    // within FIELD_REACH; null when it ends in no field, or the edge is too far.
+    const FIELD_REACH = 48;
+    const outOfField = (q: Point, n: Point): Point | null => {
+      for (const f of fields) {
+        if (!(q.x > f.x + 0.5 && q.x < f.x + f.w - 0.5 && q.y > f.y + 0.5 && q.y < f.y + f.h - 0.5)) continue;
+        const v = n.x ? (n.x > 0 ? f.x + f.w + HALO + 8 : f.x - HALO - 8) : n.y > 0 ? f.y + f.h + HALO + 8 : f.y - HALO - 8;
+        if ((n.x ? (v - q.x) * n.x : (v - q.y) * n.y) > FIELD_REACH) return null;
+        return n.x ? { x: R1(v), y: q.y } : { x: q.x, y: R1(v) };
+      }
+      return null;
+    };
+    const allowed = (pts: Point[], r: Route) => {
+      if (!portOk(r.from, pts[0]) || !portOk(r.to, pts[pts.length - 1])) return false;
+      if (bounds) for (const q of pts) if (q.x < bounds.x - 0.05 || q.x > bounds.x + bounds.w + 0.05 || q.y < bounds.y - 0.05 || q.y > bounds.y + bounds.h + 0.05) return false;
+      return true;
     };
     const len = (pts: Point[]) => pts.slice(1).reduce((a, q, j) => a + Math.abs(q.x - pts[j].x) + Math.abs(q.y - pts[j].y), 0);
     const grown = (b: Rect, m: number): Rect => ({ x: b.x - m, y: b.y - m, w: b.w + 2 * m, h: b.h + 2 * m });
@@ -838,7 +893,8 @@ export function graphLayoutKernel(): GraphKernel {
       const u = [...new Set(out.map((v) => Math.round(v * 2) / 2))].sort((a, b) => a - b);
       return u.filter((v, i) => i === 0 || v - u[i - 1] >= 3);
     };
-    const allBoxes = [...Object.values(nodes), ...Object.values(gboxes)];
+    // A field's edges are lanes too: a line that must turn near one turns just outside it.
+    const allBoxes: Rect[] = [...Object.values(nodes), ...Object.values(gboxes), ...ctx.fields];
     const xs = allBoxes.flatMap((b) => [b.x, b.x + b.w]), ys = allBoxes.flatMap((b) => [b.y, b.y + b.h]);
     const LX = lanes(xs, Math.min(...xs), Math.max(...xs)), LY = lanes(ys, Math.min(...ys), Math.max(...ys));
 
@@ -969,8 +1025,12 @@ export function graphLayoutKernel(): GraphKernel {
     let env = null as BBox | null;
     const cap = (b: Box, side: Side) => Math.max(1, Math.floor((sideLen(b, side) - 16) / 10) + 1);
     const cheap = (pts: Point[], r: Route, sS: Side, sT: Side, offS: number, offT: number) => {
+      if (!allowed(pts, r)) return Infinity;
       const S = boxFor(r.from), T = boxFor(r.to);
       let c = 0;
+      // A turn inside a field (a picture under the lines) costs a little: where the turn's place costs nothing else
+      // (a Z's jog), it moves just outside; it never buys a detour longer than W.field.
+      c += W.field * fieldTurns(pts);
       const face = facing(S, T);
       if (face && sT !== face) c += W.arrive;
       loadPair(r);
@@ -992,7 +1052,7 @@ export function graphLayoutKernel(): GraphKernel {
         c += W.out * (Math.max(0, env.x0 - x0) + Math.max(0, x1 - env.x1) + Math.max(0, env.y0 - y0) + Math.max(0, y1 - env.y1));
       }
       c += W.bend * (pts.length - 2) + len(pts);
-      for (let j = 2; j < pts.length - 1; j++) if (Math.abs(pts[j].x - pts[j - 1].x) + Math.abs(pts[j].y - pts[j - 1].y) < 12) c += W.kink;
+      for (let j = 2; j < pts.length - 1; j++) if (Math.abs(pts[j].x - pts[j - 1].x) + Math.abs(pts[j].y - pts[j - 1].y) < ctx.jog) c += W.kink;
       if (r.labelSize) {
         const need = Math.max(r.labelSize.w, r.labelSize.h) + 12;
         if (!pts.slice(1).some((q, j) => Math.abs(q.x - pts[j].x) + Math.abs(q.y - pts[j].y) >= need)) c += W.cramped;
@@ -1109,6 +1169,7 @@ export function graphLayoutKernel(): GraphKernel {
         const a = pts[j - 1], b = pts[j];
         if (Math.abs(a.x - b.x) > 0.05 && Math.abs(a.y - b.y) > 0.05) return Infinity;
       }
+      if (!allowed(pts, r)) return Infinity;
       // Every box's halo contains the box, so a halo the path's bounding box misses rules
       // out both tests for that box: skip it (the result is the same, far fewer tests).
       // (A candidate is evaluated once, so its box is computed here, not cached.)
@@ -1245,6 +1306,8 @@ export function graphLayoutKernel(): GraphKernel {
       const face = facing(S, T);
       const pairs: { sS: Side; sT: Side; bound: number }[] = [];
       for (const sS of sides) for (const sT of sides) {
+        // A side the shape closes to lines is never a candidate.
+        if (home(r.from, sS, 0) == null || home(r.to, sT, 0) == null) continue;
         const a = portAt(S, sS, 0), b = portAt(T, sT, 0);
         const turns = sS === sT || (onVertical(sS) !== onVertical(sT) ? 1 : 0);
         const bound = Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + (face && sT !== face ? W.arrive : 0) + W.load * ((load.get(`${r.from}|${sS}`) || 0) + (load.get(`${r.to}|${sT}`) || 0)) + W.bend * (turns as number);
@@ -1257,8 +1320,8 @@ export function graphLayoutKernel(): GraphKernel {
         if (bound >= bestCost) break;
         // A spread line keeps both its sides: only its offsets moved, so the passes converge.
         if (held && (sS !== held.start.side || sT !== held.end.side)) continue;
-        const offS = fixed && fixed.start.side === sS ? fixed.start.off : 0;
-        const offT = fixed && fixed.end.side === sT ? fixed.end.off : 0;
+        const offS = fixed && fixed.start.side === sS ? fixed.start.off : (home(r.from, sS, 0) as number);
+        const offT = fixed && fixed.end.side === sT ? fixed.end.off : (home(r.to, sT, 0) as number);
         const pS = portAt(S, sS, offS), pT = portAt(T, sT, offT);
         const nS = NORMAL[sS], nT = NORMAL[sT];
         const qS = { x: pS.x + nS.x * STUB, y: pS.y + nS.y * STUB }, qT = { x: pT.x + nT.x * STUB, y: pT.y + nT.y * STUB };
@@ -1281,7 +1344,12 @@ export function graphLayoutKernel(): GraphKernel {
             const mids: number[] = [];
             // Both ends free: the run halfway between the two middles, or at either middle
             // (a diamond wants its tip); one end held: the run where that end is.
-            if (freeS && freeT) { if (lo <= hi) for (const v of [(center(S, hS) + center(T, hT)) / 2, center(S, hS), center(T, hT)]) mids.push(Math.min(Math.max(v, lo), hi)); }
+            if (freeS && freeT) {
+              if (lo <= hi) for (const v of [(center(S, hS) + center(T, hT)) / 2, center(S, hS), center(T, hT)]) mids.push(Math.min(Math.max(v, lo), hi));
+              // A shape that names its ports may allow no middle: the run at either end's own port, where the other
+              // end can meet it too (cheap() turns away any end its ports do not allow).
+              if (ctx.ports[r.from] || ctx.ports[r.to]) mids.push(hS ? pS.y : pS.x, hT ? pT.y : pT.x);
+            }
             else if (freeT) { const v = hS ? pS.y : pS.x; if (inT(v)) mids.push(v); }
             else { const v = hT ? pT.y : pT.x; if (inS(v)) mids.push(v); }
             for (const mid of new Set(mids.map(R1))) {
@@ -1336,8 +1404,14 @@ export function graphLayoutKernel(): GraphKernel {
         // it is the whole base: counting two more would skip lanes that collapse to an L.
         const zBase = bound;
         const detour = (v: number, a: number, b: number) => Math.abs(a - v) + Math.abs(v - b) - Math.abs(a - b);
-        for (const x of pick(lx1, qS.x, qT.x)) if (ahead(x, qS, nS, 'x') && ahead(x, qT, nT, 'x') && zBase + detour(x, qS.x, qT.x) < bestCost) tryOne(build(pS, nS, pT, nT, [qS, { x, y: qS.y }, { x, y: qT.y }, qT]), sS, sT, offS, offT);
-        for (const y of pick(ly1, qS.y, qT.y)) if (ahead(y, qS, nS, 'y') && ahead(y, qT, nT, 'y') && zBase + detour(y, qS.y, qT.y) < bestCost) tryOne(build(pS, nS, pT, nT, [qS, { x: qS.x, y }, { x: qT.x, y }, qT]), sS, sT, offS, offT);
+        // A stub that ends inside a field may run on to the lane just outside its edge, when that is near: the line
+        // then turns off the field rather than on it. Each pair of stub points is searched as the first pair is.
+        const stubsS = [qS, outOfField(qS, nS)].filter((q): q is Point => !!q), stubsT = [qT, outOfField(qT, nT)].filter((q): q is Point => !!q);
+        for (const aS of stubsS) for (const aT of stubsT) {
+          if (aS !== qS || aT !== qT) tryOne(build(pS, nS, pT, nT, [aS, aT]), sS, sT, offS, offT);
+          for (const x of pick(lx1, aS.x, aT.x)) if (ahead(x, aS, nS, 'x') && ahead(x, aT, nT, 'x') && zBase + detour(x, aS.x, aT.x) < bestCost) tryOne(build(pS, nS, pT, nT, [aS, { x, y: aS.y }, { x, y: aT.y }, aT]), sS, sT, offS, offT);
+          for (const y of pick(ly1, aS.y, aT.y)) if (ahead(y, aS, nS, 'y') && ahead(y, aT, nT, 'y') && zBase + detour(y, aS.y, aT.y) < bestCost) tryOne(build(pS, nS, pT, nT, [aS, { x: aS.x, y }, { x: aT.x, y }, aT]), sS, sT, offS, offT);
+        }
         settle();
       }
       // Two lanes only when one lane found nothing clean.
@@ -1351,8 +1425,8 @@ export function graphLayoutKernel(): GraphKernel {
         for (const { sS, sT, bound } of (hold || wide ? pairs : pairs.slice(0, 6))) {
           if (bound >= bestCost) break;
           if (held && (sS !== held.start.side || sT !== held.end.side)) continue;
-          const offS = fixed && fixed.start.side === sS ? fixed.start.off : 0;
-          const offT = fixed && fixed.end.side === sT ? fixed.end.off : 0;
+          const offS = fixed && fixed.start.side === sS ? fixed.start.off : (home(r.from, sS, 0) as number);
+          const offT = fixed && fixed.end.side === sT ? fixed.end.off : (home(r.to, sT, 0) as number);
           const pS = portAt(S, sS, offS), pT = portAt(T, sT, offT);
           const nS = NORMAL[sS], nT = NORMAL[sT];
           const qS = { x: pS.x + nS.x * STUB, y: pS.y + nS.y * STUB }, qT = { x: pT.x + nT.x * STUB, y: pT.y + nT.y * STUB };
@@ -1698,7 +1772,7 @@ export function graphLayoutKernel(): GraphKernel {
       const jogs: { d: number; vert: boolean }[] = [];
       for (let j = 2; j < pts.length - 1; j++) {
         const l = Math.abs(pts[j].x - pts[j - 1].x) + Math.abs(pts[j].y - pts[j - 1].y);
-        if (l < 12) jogs.push({ d: pts[j].x - pts[j - 1].x + pts[j].y - pts[j - 1].y, vert: Math.abs(pts[j].x - pts[j - 1].x) < 0.05 });
+        if (l < ctx.jog) jogs.push({ d: pts[j].x - pts[j - 1].x + pts[j].y - pts[j - 1].y, vert: Math.abs(pts[j].x - pts[j - 1].x) < 0.05 });
       }
       if (!jogs.length) continue;
       const c0 = evalFull(pts, r, had.start.side, had.end.side, had.start.off, had.end.off);

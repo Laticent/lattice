@@ -73,7 +73,18 @@ are cached per kernel.
   other: the drawing comes back moved so its top-left sits at the margin, so read the
   offset from any one box (`positions.a.x - geo.nodes.a.cx`). A shape with two or more
   self-loops gets room for them and can shift a few units. Positions must be finite
-  numbers.
+  numbers. Three more inputs fit a picture's callout lines (Cartiglio's leaders):
+  - a shape's **`ports`** say where a line may meet it: per side (`L` `R` `T` `B`), the
+    offsets from that side's middle, as inclusive ranges (`{ L: [[0, 0]] }` is the left
+    side's middle only). A side not named takes no end, and `ports: {}` makes the shape an
+    obstacle the lines go round;
+  - **`opts.bounds`** is a rectangle no line leaves (a slide's edge), in the positions' own
+    coordinates;
+  - **`opts.fields`** are rectangles a line may cross but should not turn in (the picture
+    under the lines): a turn inside one costs extra, and a stub that ends in one may run on
+    to the lane just outside its edge.
+  Ports and bounds are never-rules and fields a cost, all inside the one solver, so every
+  phase keeps them.
 - Shape kinds **`start`** and **`end`** (a filled dot; a ring around a dot) are ordinary
   small boxes to the kernel; the pipeline's `outline` draws them. On the grid they hug the
   shape they lead into or out of.
