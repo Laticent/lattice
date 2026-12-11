@@ -2370,6 +2370,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const viewSlides = React.useMemo(() => (composeLens === 'full' ? slides : viewChunks.map((i) => slides[i])), [slides, composeLens, viewChunks]);
 	const viewChunksRef = React.useRef(viewChunks);
 	viewChunksRef.current = viewChunks;
+	// The outline `viewChunks` was computed from: its positions are positions in THIS snapshot, so they turn into ids here.
+	const lensOutlineRef = React.useRef(deckIndex);
+	lensOutlineRef.current = deckIndex;
 	// THE FOCUSED SLIDE, as the hub has it. Selected narrowly: this shell re-renders when the
 	// focused chunk, heading section or page run changes, and never for the caret alone.
 	const liveChunk = useFocus(hub, (f) => f.unitIndex);
@@ -4941,7 +4944,11 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// which a render report releases, rather than here on a 1.5 s clock.
 	function stepDeck(action: string, opts: { focus?: boolean } = {}) {
 		if (action !== 'next' && action !== 'prev' && action !== 'first' && action !== 'last') return; // an action this surface does not implement
-		hub.step('keys', action, { view: viewChunksRef.current, pages: previewShownRef.current, grab: opts.focus ?? hasFinePointer() });
+		// The lens's slides go to the hub as IDS, read off the outline the lens was computed from: the hub may hold this
+		// step until a render lands, and an id still names the same slide after an edit in between, where a position may not.
+		const units = lensOutlineRef.current.units;
+		const only = composeLens === 'full' ? null : viewChunksRef.current.flatMap((i) => (units[i] ? [units[i].id] : []));
+		hub.step('keys', action, { only, pages: previewShownRef.current, grab: opts.focus ?? hasFinePointer() });
 	}
 	const stepDeckRef = React.useRef(stepDeck);
 	stepDeckRef.current = stepDeck;
