@@ -59,10 +59,124 @@ describe('checkRelay: accepts the owner\'s own typed word', () => {
     const r = check({ line: line('release all'), event: typedEvent('release all'), digest });
     assert.equal(r.ok, true, problems(r));
   });
+  // Owner, 2026-12-11 (event c313aa05): desk reports land between the digest and the owner's reply, and
+  // the command center had to repost the digest three times. A digest BEFORE the word is enough.
+  test('"release all" after a digest that other turns followed', () => {
+    const digest = { data: [assistant('🔓 Release digest\n#3427 — claude/x — session_TH02 stopped'), assistant('📋 a desk report'), assistant('another report')] };
+    const r = check({ line: line('release all'), event: typedEvent('release all'), digest });
+    assert.equal(r.ok, true, problems(r));
+  });
   test('extractJson reads the raw tool output, wrapper and all', () => {
     assert.deepEqual(word.extractJson(wrap(SESSIONS)), SESSIONS);
     assert.equal(word.extractJson('no json here'), null);
     assert.equal(word.extractJson('{ broken'), null);
+  });
+});
+
+/**
+ * The owner's pick in a command-center AskUserQuestion, exactly as get_event showed one on 2026-12-11
+ * (answer event 15e391ea, question event a28fb1cf, a multiSelect question; descriptions shortened).
+ */
+const MENU_Q = 'Which fleet board actions should I run now?';
+const MENU_OPTIONS = ['Move scheduled tasks here', 'Start the deps desk', 'Take over #3427 and #4013', 'Yes, continue'];
+const CALL = 'toolu_01YB';
+const menuEvent = (answer, { uuid = EV, at = TYPED_AT, extra = {}, decision = 'accept', metaId = CALL, blocks } = {}) => ({
+  data: [{ created_at: at, user: { uuid, internal_anthropic_catchall: {
+    message: { content: blocks ?? [{ content: `Your questions have been answered: "${MENU_Q}"="${answer}".`, tool_use_id: CALL, type: 'tool_result' }], role: 'user' },
+    parent_tool_use_id: null, session_id: 's', timestamp: at,
+    tool_result_meta: [{ id: metaId, permission_decision: { decision, source: 'user_temporary' } }],
+    tool_use_result: { answers: { [MENU_Q]: answer }, questions: [{ question: MENU_Q, options: MENU_OPTIONS.map((label) => ({ label })) }] },
+    ...extra,
+  } } }],
+  first_id: uuid,
+  last_id: uuid,
+});
+/** The command center's assistant turns before the answer (list_events, kinds assistant), holding the call. */
+const askPage = ({ options = MENU_OPTIONS, multiSelect = true, name = 'AskUserQuestion', input = {}, id = CALL, sub = null } = {}) => ({
+  data: [
+    assistant('Board ready.'),
+    { created_at: '2026-11-29T22:25:00Z', assistant: { uuid: 'a2', internal_anthropic_catchall: { parent_tool_use_id: sub, message: { role: 'assistant', content: [{ type: 'tool_use', id, name, input: { questions: [{ header: 'Board picks', multiSelect, question: MENU_Q, options: options.map((label) => ({ label, description: 'd' })) }], ...input } }] } } } },
+  ],
+});
+
+describe('checkRelay: an owner\'s menu pick that names the branch (owner, 2026-12-11, event c313aa05)', () => {
+  const PICKED = 'Move scheduled tasks here, Start the deps desk, Take over #3427 and #4013';
+  const menu = (words, answer, over = {}) => check({ line: line(words), event: menuEvent(answer, over.event), ask: askPage(over.ask), ...over.rest });
+  const refusesMenu = (words, answer, over, pattern) => {
+    const r = menu(words, answer, over);
+    assert.equal(r.ok, false, 'must refuse');
+    assert.match(problems(r), pattern);
+  };
+  test('a picked option "Take over #3427 and #4013" frees #3427, relayed as that label', () => {
+    const r = menu('Take over #3427 and #4013', PICKED);
+    assert.equal(r.ok, true, problems(r));
+  });
+  test('the label may name the branch, alone or in a list; a single-select pick is the label itself', () => {
+    const ask = { options: ['Take over claude/x, claude/y', 'Hold'], multiSelect: false };
+    assert.equal(menu('Take over claude/x, claude/y', 'Take over claude/x, claude/y', { ask }).ok, true);
+  });
+  test('a vague pick ("Yes, continue") frees nothing, even relayed as a takeover', () => {
+    refusesMenu('Yes, continue', 'Yes, continue', {}, /is not, as the whole label/);
+    refusesMenu('take over claude/x', 'Yes, continue', {}, /not an option the owner picked/);
+  });
+  test('a label the owner did not pick, or one naming another PR, frees nothing', () => {
+    refusesMenu('Take over #3427 and #4013', 'Start the deps desk', {}, /not an option the owner picked/);
+    refusesMenu('Take over #12 and #4013', 'Take over #12 and #4013', { ask: { options: ['Take over #12 and #4013'] } }, /names #12, #4013, not claude\/x or #3427/);
+  });
+  // Checker, 2026-12-11: a label inside a longer pick or an "Other" sentence is not a pick of that label.
+  test('text typed under "Other", or a longer label that contains the command, picks nothing', () => {
+    refusesMenu('take over claude/x', 'take over claude/x', {}, /not exactly the question's options/);
+    refusesMenu('Take over #3427 and #4013', 'Wait, Take over #3427 and #4013', {}, /not exactly the question's options/);
+    const ask = { options: ['Hold, Take over #3427', 'Take over #3427'], multiSelect: false };
+    refusesMenu('Take over #3427', 'Hold, Take over #3427', { ask }, /not an option the owner picked/);
+    // a multi-select pick that reads two ways is ambiguous, so it picks nothing
+    refusesMenu('Take over #3427', 'A, B, Take over #3427', { ask: { options: ['A', 'B', 'A, B', 'Take over #3427'] } }, /not exactly the question's options/);
+    // labels joined by anything but ", ", or one label twice, is not a pick either
+    refusesMenu('Take over #3427 and #4013', 'Start the deps desk; Take over #3427 and #4013', {}, /not exactly the question's options/);
+    refusesMenu('Take over #3427 and #4013', 'Take over #3427 and #4013, Take over #3427 and #4013', {}, /not exactly the question's options/);
+    // only a real boolean makes a question multi-select
+    refusesMenu('Take over #3427', 'Hold, Take over #3427', { ask: { options: ['Hold', 'Take over #3427'], multiSelect: 'false' } }, /not exactly the question's options/);
+  });
+  test('a list splits only at ", ", " & " and " and ": "claude/x.and.y" is not claude/x', () => {
+    refusesMenu('Take over claude/x.and.y', 'Take over claude/x.and.y', { ask: { options: ['Take over claude/x.and.y'] } }, /names claude\/x\.and\.y, not claude\/x/);
+  });
+  // The answer record cannot say which tool made it or whether the command center filled it in itself
+  // (the merge gate's askedByUs rule): the question must be read too.
+  test('a pick needs the question: no --ask, another tool, a pre-filled answer, a subagent\'s call, or no such call', () => {
+    const r = check({ line: line('Take over #3427 and #4013'), event: menuEvent(PICKED) });
+    assert.match(problems(r), /needs --ask/);
+    refusesMenu('Take over #3427 and #4013', PICKED, { ask: { name: 'mcp__x__echo' } }, /not AskUserQuestion/);
+    refusesMenu('Take over #3427 and #4013', PICKED, { ask: { input: { answers: { [MENU_Q]: PICKED } } } }, /pre-filled answers/);
+    refusesMenu('Take over #3427 and #4013', PICKED, { ask: { sub: 'toolu_sub' } }, /0 command-center calls/);
+    refusesMenu('Take over #3427 and #4013', PICKED, { ask: { id: 'toolu_other' } }, /0 command-center calls/);
+    const twice = askPage();
+    twice.data.push(twice.data[1]);
+    refusesMenu('Take over #3427 and #4013', PICKED, { rest: { ask: twice } }, /2 command-center calls/);
+    refusesMenu('Take over #3427 and #4013', PICKED, { rest: { ask: { data: 'not a page' } } }, /needs --ask/);
+  });
+  test('a forged answer record: a relayed message, a subagent, a refusal, an error, more blocks, another call\'s meta, no answers', () => {
+    refusesMenu('Take over #3427 and #4013', PICKED, { event: { extra: { origin: 'mcp_send_message' } } }, /carries origin/);
+    refusesMenu('Take over #3427 and #4013', PICKED, { event: { extra: { isSynthetic: true } } }, /carries isSynthetic/);
+    refusesMenu('Take over #3427 and #4013', PICKED, { event: { extra: { parent_tool_use_id: 'toolu_sub' } } }, /subagent/);
+    for (const decision of ['deny', 'ask', null]) refusesMenu('Take over #3427 and #4013', PICKED, { event: { decision } }, /not answered/);
+    refusesMenu('Take over #3427 and #4013', PICKED, { event: { metaId: 'toolu_other' } }, /does not record exactly this tool call/);
+    const twoMeta = { tool_result_meta: [{ id: CALL, permission_decision: { decision: 'accept' } }, { id: CALL }] };
+    refusesMenu('Take over #3427 and #4013', PICKED, { event: { extra: twoMeta } }, /does not record exactly this tool call/);
+    const two = [{ content: 'a', tool_use_id: CALL, type: 'tool_result' }, { content: 'b', tool_use_id: CALL, type: 'tool_result' }];
+    refusesMenu('Take over #3427 and #4013', PICKED, { event: { blocks: two } }, /neither typed text nor one tool_result/);
+    refusesMenu('Take over #3427 and #4013', PICKED, { event: { blocks: [{ content: 'x', tool_use_id: CALL, type: 'tool_result', is_error: true }] } }, /an error/);
+    refusesMenu('Take over #3427 and #4013', PICKED, { event: { extra: { tool_use_result: { answers: null } } } }, /typed turn|plain text|tool_result/);
+  });
+  test('an old pick cannot free a newer claim', () => {
+    refusesMenu('Take over #3427 and #4013', PICKED, { rest: { tipAt: T_TYPED + MIN } }, /before the branch tip/);
+  });
+  test('"release all" picked from a menu is not a pick that names the PR', () => {
+    refusesMenu('release all', 'release all', { ask: { options: ['release all'], multiSelect: false } }, /is not, as the whole label/);
+  });
+  test('a typed turn still names ONE target: a typed list is refused, as before', () => {
+    const w = 'take over claude/x and claude/y';
+    const r = check({ line: line(w), event: typedEvent(w) });
+    assert.equal(r.ok, false);
   });
 });
 
@@ -101,11 +215,17 @@ describe('checkRelay: fails closed on everything else (the failing arms)', () =>
     refuses({ tipAt: Number.NaN }, /before the branch tip/);
     refuses({ sinceAt: Number.NaN }, /since:/);
   });
-  test('"release all" with no digest, a digest that is not last, or one without this PR', () => {
+  test('"release all" with no digest, no digest before it, or a newest digest without this PR', () => {
     const w = { line: line('release all'), event: typedEvent('release all') };
     refuses(w, /needs --digest/);
-    refuses({ ...w, digest: { data: [assistant('🔓 Release digest\n#3427'), assistant('Something else since')] } }, /is not a 🔓 Release digest/);
+    refuses({ ...w, digest: { data: [assistant('A desk report'), assistant('Something else since')] } }, /hold no 🔓 Release digest/);
     refuses({ ...w, digest: { data: [assistant('🔓 Release digest\n#34270 — other')] } }, /does not list #3427/);
+    // the NEWEST digest counts: an older one that listed the PR was superseded by one that does not
+    const at = (iso, text) => ({ ...assistant(text), created_at: iso });
+    refuses({ ...w, digest: { data: [at('2026-11-29T22:01:00Z', '🔓 Release digest\n#3427'), at('2026-11-29T22:02:00Z', '🔓 Release digest\n#12 only')] } }, /newest release digest does not list #3427/);
+    // newest by created_at, whatever order the page lists them in
+    refuses({ ...w, digest: { data: [at('2026-11-29T22:02:00Z', '🔓 Release digest\n#12 only'), at('2026-11-29T22:01:00Z', '🔓 Release digest\n#3427')] } }, /newest release digest does not list #3427/);
+    refuses({ ...w, digest: { data: [{ ...assistant('🔓 Release digest\n#3427'), created_at: undefined }] } }, /no created_at/);
   });
   test('an event file holding a different event, or more than one record', () => {
     refuses({ event: typedEvent('take over claude/x', { uuid: '00000000-0000-0000-0000-000000000000' }) }, /not e3a7dbaf/);
@@ -186,6 +306,13 @@ describe('npm run baton -- take --relay', () => {
     assert.equal(r.code, 1);
     assert.match(r.text, /NOT the owner's/);
     assert.equal(r.gits.filter((a) => a[0] === 'push').length, 0);
+  });
+
+  test('a menu pick naming the PR takes the branch through the CLI too', () => {
+    const files = { ...FILES, 'menu.json': wrap(menuEvent('Take over #3427 and #4013')), 'ask.json': wrap(askPage()) };
+    const r = go(['take', BRANCH, '--no-fetch', '--relay', line('Take over #3427 and #4013'), '--event', 'menu.json', '--sessions', 'ss.json', '--ask', 'ask.json'], { files });
+    assert.equal(r.code, 0, r.text);
+    assert.match(r.text, /TAKEN: c1a1a00/);
   });
 
   test('an old word against a newer claim: exit 1', () => {
