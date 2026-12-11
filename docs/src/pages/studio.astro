@@ -254,8 +254,14 @@ const firstDeck = DECKS[0];
 // 16:9 — so the instant shell's fallback box matches the deck the visitor actually boots
 // into. Injected into the seed below (with the size map, for resolving a user-edited deck's
 // size pre-paint). DEFAULT_RATIO is the newcomer's deck (DECKS[0]).
-const DECK_RATIOS: Record<string, [number, number]> = Object.fromEntries(DECKS.map((d) => [d.id, deckRatio(deckSource(d))]));
-const DEFAULT_RATIO = DECK_RATIOS[firstDeck.id] ?? [16, 9];
+// Only the decks whose ratio DIFFERS from DEFAULT_RATIO get an entry: the seed starts from
+// DEFAULT_RATIO and reads DECK_RATIOS only to override it, so a matching entry is dead bytes in
+// every Studio page (all four built-in decks are 16:9 today, 85 bytes against a full htmlRaw
+// ceiling; #4006).
+const DEFAULT_RATIO = deckRatio(deckSource(firstDeck));
+const DECK_RATIOS: Record<string, [number, number]> = Object.fromEntries(
+	DECKS.map((d) => [d.id, deckRatio(deckSource(d))] as const).filter(([, r]) => r[0] !== DEFAULT_RATIO[0] || r[1] !== DEFAULT_RATIO[1]),
+);
 // Built-in deckId → title, so the seed can best-effort correct the shell topbar title to the
 // LAST-ACTIVE deck (not just DECKS[0]) for a returning visitor — a title, never slide content.
 const DECK_TITLES: Record<string, string> = Object.fromEntries(DECKS.map((d) => [d.id, d.title]));
