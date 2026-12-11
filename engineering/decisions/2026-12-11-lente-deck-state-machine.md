@@ -242,38 +242,56 @@ lenses:
 (owner, question 4):
 
 ```
-address = [section title ›] slide title [› pane title | pane component [(first | second)]]
+address = [section title ›] slide title [› pane title]
 ```
 
-- **The slide title** is its first heading. An untitled slide uses its component and its order among untitled slides of
-  that component in its section (`Appendix › image (2)`).
-- **The section title** is the opener divider's heading; it is written only when the slide title alone is not unique.
-- **A pane** adds its own title when it has one (its `###`; the docs ask authors to write one, "each pane names what it
-  holds", `lib/base/base.docs.md:144-147`, and `no-title` keeps it in the document while hiding it from the eye,
-  `:151-152`); otherwise its component, from `@meta{pane=…}` (`chart`, `list`), with `first` or `second` only when both
-  panes hold the same one. **Never its position**: left, right, top and bottom change with size, because panes
-  re-orient and stack at narrow sizes (`panes.js:39-49`). Order in the source does not.
+**Every slide and every pane has a title** (the owner's rule, question 4):
+
+1. **A slide's title is its heading**, when it has one.
+2. **A pane's title is its `###`**, when it has one. The docs already ask authors to write one ("each pane names what it
+   holds", `lib/base/base.docs.md:144-147`), and `no-title` keeps it in the document while hiding it from the eye
+   (`:151-152`).
+3. **Otherwise the author gives one in the metadata**: `<!-- @meta{layout=quote, title=Customer voice} -->` on a slide,
+   `<!-- @meta{pane=chart, title=Revenue by line} -->` on a pane. A metadata title is not drawn on the slide. It is the
+   slide's or pane's name for the outline, the table of contents, the chat's read and a lens's address. `title` is not
+   a meta field today (`lib/plugins/meta/meta.manifest.json` has none), so it joins `lens` as a known field the engine
+   strips and never writes as a `data-title` attribute (`lib/plugins/meta/meta.docs.md:50`).
+4. **The lint warns when a slide or a pane has neither** (a new rule, `title-missing`, through `lib/authoring/lint-core.js`,
+   HARD RULE #7). Today that is 64 of the 3,798 slides in the decks we ship, all from four layouts: quote (27), big-number
+   (21), split-panel (9) and contact (7).
+
+**The section title** is the opener divider's heading; the address carries it only when the slide title alone is not
+unique. **Position is never part of an address**: left, right, top and bottom change with size, because panes
+re-orient and stack at narrow sizes (`panes.js:39-49`).
+
+**How the author fixes a missing title.** A title is words only a person can choose, so neither the machine nor "Fix
+all" (`StudioShell.tsx:6703`, `:8043`) writes one; the finding is left out of "Fix all".
+
+- **In Compose**, the slide editor shows the slide's title at its top, editable, where the author also picks the
+  slide's variant. Editing it writes the heading when the slide shows one, and the `title` field when it does not.
+- **In the source editor**, the `title-missing` finding carries a text field and a **Done** button in place of a fix
+  button. Done writes the `title` field into the slide's or pane's metadata record, through the one metadata writer
+  (`lib/core/meta-edit.mjs`, `writeMeta`).
 
 **Why a derived pointer is safe even when it is wrong.** The approval hash binds the content each address resolved to
 (§4.1). If an edit makes an address land on a different slide or pane, the content differs, the lens drifts, and it fails
 closed until a person approves again. A pointer can go stale; it can never show a reader something unapproved.
 
 **How often a title is enough**, measured on the 438 decks in `examples/` and `test/integration/baseline-decks/`
-(3,798 slides): 1.7% of slides have no heading, and 1.2% share a title with another slide of the same deck, every one a
-gallery showing a slide twice to compare a variant. So the address is unique on about 97% of slides as written, and the
-rest resolve with the section title, the tie-break or the untitled rule.
+(3,798 slides): 1.7% of slides have no heading (the four layouts above, which the lint now names), and 1.2% share a
+title with another slide of the same deck, every one a gallery showing a slide twice to compare a variant. The section
+title separates those; a pair that is still identical is resolved at Approve.
 
 **Rules:**
 
-- **Never guessed.** If an address matches two slides when the author approves, Lente asks which, and writes the
-  section title or the tie-break in. At read time an address that matches two slides, or none, makes the lens
+- **Never guessed.** If an address matches two slides when the author approves, Lente asks which and writes the section
+  title in; if they share a section too, it asks the author to retitle one. A slide with no title cannot be pointed at
+  until it has one. At read time an address that matches two slides, or none, makes the lens
   unavailable with reason `broken`.
 - **A retitle breaks the pointer only where approval already breaks.** A new title changes what readers see, so the lens
   drifts and needs approving again (§4). Within a session Lente follows the slide by its id, so the Approve that follows
   rewrites the address to the new title. After a hand edit outside the Studio, the lens is `broken` until the author
   points it again.
-- **Nothing new in the file, nothing new to strip.** No field is added to slides, so nothing can leak as a `data-*`
-  attribute (`lib/plugins/meta/meta.docs.md:50`).
 - **Composed from anywhere the author chooses**, hidden slides included: the approval render shows it.
 - **Two panes, and it splits off `wide`.** Lente writes the composed slide as an ordinary panes slide, into the
   projection, never the source. A panes slide holds two (`panes.js:213`), and at every size but `wide` it becomes two
@@ -463,7 +481,7 @@ interface DocAdapter {
   rules: SlideRules & {                   // spine §1: parts, pieces, hidden …
     opensGroup(u): boolean;               // Lattice: an effective divider
     tags: LensTagCarrier;                 // replaces the global carrier
-    address(u): string;                   // Lattice: section title › slide title (› pane component), §3.4
+    address(u): string | null;            // Lattice: section title › slide title (› pane title); null when untitled, §3.4
     inputs(u): string;                    // what other units pass into u (carried settings, link definitions)
     context(text): string;                // deck-wide inputs (front matter minus lenses, styles)
     pages(u, layout): number;             // Lattice: parts × pane split at that size (arrangePanes)
@@ -774,7 +792,7 @@ and carries its bench numbers.
 | 2 | **Spine slice 5**: `applyOps` | as spine §9 slice 5 | as spine §9 slice 5 |
 | 3 | **Spine slices 2, 3, 4, 6**: `pages` and `pageOf` land here | as spine §9, plus the own-regex cutters and pane maps of §11 | as spine §9; F11, F12 |
 | 4 | **`materialize` and `--lens`** for today's tag lenses (#1853): the adapter's `inputs(u)` (to fold carried settings), the strip rules, #2053's check, and the Lenses panel's preview on the materialized deck (§4.3) | nothing (new) | each refusal reason; §9.5's page rule; #2053's two cases against the full deck; **export bytes change**: dark and light renders for the owner's sign-off |
-| 5 | **Sections, the outline, section and pane ops** | nothing (new) | F13; the outline equals the rail. **Visible**: a demo deck and screenshots (#9) |
+| 5 | **Sections, the outline, titles, section and pane ops**: the `title` field on slides and panes, the `title-missing` lint rule, the Compose title field and the source editor's text field with Done | nothing (new) | F13; the outline equals the rail; the four untitled layouts warn and a title clears the warning; Fix all skips the finding. **Visible**: a demo deck and screenshots at 1440, 820 and 390 px (#9) |
 | 6 | **Select and layout, approval v2 and its migration** | today's pre-image, for new approvals | F14, F15; every old approval still reads approved (failing arm: a tampered old hash) |
 | 7 | **Fuoco follows Lente**: the outliner glue, `step({ only })`, `update({ land })`, the renames of §10.4 | `StepOptions.view`, the `indexOf` maps | Fuoco's hub suite green; the Studio's 123-slide interaction table (`fuoco.md:120`) no slower |
 | 8 | **`handOver` and the player's lens picker** (#1854) | nothing (new) | #2053's two cases in every lens of a player; file size measured |
@@ -793,6 +811,7 @@ found and what changed:
 | Red team, fact-checker | The lens bench measured an **empty** lens: it never installed Lattice's carrier | re-measured with the carrier, median of three runs: a lens check is 12.8 ms at 1,000 slides, not 1.1; §7, Appendix A |
 | Red team | Selects in front matter pointed at memory-only ids | §3.2, §3.4: derived addresses (the owner's question 4 answer); ranges dropped |
 | Red team, inversion, checker | Fuoco could not follow a lens as drawn: a hub's outliner is fixed at creation, `update` returns early on unchanged text, `UnitId` is a number, and a sparse outline sends the editor's caret to the wrong slide | §10: one hub over the whole document; the lens is `step({ only: ids })`; Fuoco's id becomes opaque; `land` for deletions |
+| Owner (2026-12-11, in this session) | "why do we have to give anything a name?", then the title rule (question 4) | §3.4: derived addresses from titles; an optional `title` field on slides and panes; a `title-missing` warning; a title field in Compose and a text field with Done in the source editor |
 | Owner (2026-12-11, in this session) | "why does fuoco [work] on ids? shouldn't that be owned by the state machine?" | §10.3 "Who owns ids": Lente mints, carries, retires and lands; Fuoco only holds an opaque id; no number translation; the same-index guess is for hosts with no state machine only |
 | Red team | The room's sync rested on a transport that does not exist | §9.3 marks it new and unbuilt; followers hold a frozen hand-over |
 | Red team | The strip list missed carried settings, used link definitions, other front-matter keys, `@say`, and `name` becoming `data-name` | §5.2's table; the owner's question 4 answer then removed `name` altogether |
@@ -831,7 +850,7 @@ measurements.
 | 1 | The owner did not follow the question and left it to the desk: **A** ("section" is a run of slides, "part" a heading split inside a slide) |
 | 2 | **A**, a divider slide opens a section |
 | 3 | **A**, layout is part of a lens |
-| 4 | First left to the desk (an author name); then the owner asked "why do we have to give anything a name?" and, after reasoning that "a slide has a title, which essentially is the name of the slide in conjunction with a layout name", chose **derived pointers**: section title › slide title › pane component, no authored names (§3.4) |
+| 4 | First left to the desk (an author name); then the owner asked "why do we have to give anything a name?", reasoned that "a slide has a title, which essentially is the name of the slide in conjunction with a layout name", and chose **derived pointers**. Then the rule for the rare untitled case: "if there is a title on a slide default to using it, if a pane has a title, use it, if title is missing allow pane and meta tags to have an optional title and have the linter warn about the absence of a title", fixed in Compose "in the layout editor where the title is show and editable at the top of the slide editor where one could choose slide variants", and in the source editor by "an input field with done button in lieu of fix it button" (§3.4) |
 | 5 | **A**, approval binds what readers see |
 | 6 | **A**, built in: `full`, `author`, `chat` |
 | 7 | Rename two, "but let's consider the names and see if there is a better name. display is very generic right?"; then **"panel"** for Fuoco's widgets, and "modes" for the player's choices |
