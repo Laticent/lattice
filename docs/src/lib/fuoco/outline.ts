@@ -15,7 +15,7 @@
 
 /** A unit's identity, OPAQUE to Fuoco: the outliner mints and carries it, and the hub only stores it and
  *  compares it with `===`. Fuoco's own text outliner mints numbers (`nextUnitId`); a host with a document
- *  model of its own (Lattice's deck state machine, Lente) hands its own ids through unchanged. */
+ *  model of its own (a document store, a collaborative editor's model) hands its own ids through unchanged. */
 export type UnitId = string | number;
 
 /** One unit of the document. Offsets are absolute in `Outline.source`. */
