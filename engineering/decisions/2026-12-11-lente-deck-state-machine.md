@@ -233,7 +233,7 @@ lenses:
     base: none
     compose:
       - title: Where we landed
-        panes: [ "Results › Q3 revenue › Revenue by line", "Risks › Churn by cohort › table" ]
+        panes: [ "Results › Q3 revenue › Revenue by line", "Risks › Churn by cohort › Retention by month" ]
         at: end            # or: { after: "Results › Q3 revenue" }
     approved: sha256v2:…
 ```
@@ -257,8 +257,10 @@ address = [section title ›] slide title [› pane title]
    a meta field today (`lib/plugins/meta/meta.manifest.json` has none), so it joins `lens` as a known field the engine
    strips and never writes as a `data-title` attribute (`lib/plugins/meta/meta.docs.md:50`).
 4. **The lint warns when a slide or a pane has neither** (a new rule, `title-missing`, through `lib/authoring/lint-core.js`,
-   HARD RULE #7). Today that is 64 of the 3,798 slides in the decks we ship, all from four layouts: quote (27), big-number
-   (21), split-panel (9) and contact (7).
+   HARD RULE #7), the owner's reason for panes: "so context is understood when you are not in the room". In the decks
+   we ship that is **64 of 3,798 slides**, all from four layouts (quote 27, big-number 21, split-panel 9, contact 7), and
+   **76 of 106 panes**, in 15 decks (list 22, content 15, table 6, image 5, and 12 other components). Pane titles are
+   optional today, so most panes have none; the warning is how they get one.
 
 **The section title** is the opener divider's heading; the address carries it only when the slide title alone is not
 unique. **Position is never part of an address**: left, right, top and bottom change with size, because panes
@@ -279,8 +281,10 @@ prints it too. It takes the first of these that exists, for a slide or a pane:
 
 A guess is offered only if it is **good**: one to eight words, markup removed, and not already another title in the
 deck. Otherwise the field is empty, with a placeholder. On the decks we ship, every one of the 64 untitled slides gets a
-guess: 27 from the eyebrow, 21 from an attribution, 9 from a quote's opening and 7 from a contact name. The rough ones
-(a clipped quote) are why a person still confirms each.
+guess: 27 from the eyebrow, 21 from an attribution, 9 from a quote's opening and 7 from a contact name. For the 76
+untitled panes the guess comes mostly from the pane's opening words (71), which reads well for a chart's caption
+("Revenue by line, $M.") and an image's alt text, and less well for a list's first item; one comes from an eyebrow, and
+four have no text to guess from. The rough ones are why a person still confirms each.
 
 - **In Compose**, the slide editor shows the slide's title at its top, editable, where the author also picks the
   slide's variant; an untitled slide shows the guess there, marked as a guess. Editing it writes the heading when the
@@ -345,7 +349,8 @@ Today's pre-image is `[lensId, base, [[authorIndex, slide]…]]` (`project.ts:67
   record:   every reader-affecting field (base, single, select, compose), and the layout RESOLVED to the deck's size and split,
   context:  hash(front matter without `lenses:`, every <style> block in the deck),
   members:  [ slideHash… ]   in author order,
-  composed: [ hash of each composed slide as written ] ]
+  composed: [ hash of each composed slide as written ],
+  styles:   digest of the computed-style differences the author approved with them shown, or none (§12) ]
 
 slideHash = hash(normalized slide text, the carried settings it inherits, the link definitions it uses)
 ```
@@ -497,7 +502,7 @@ interface DocAdapter {
   rules: SlideRules & {                   // spine §1: parts, pieces, hidden …
     opensGroup(u): boolean;               // Lattice: an effective divider
     tags: LensTagCarrier;                 // replaces the global carrier
-    address(u): string | null;            // Lattice: section title › slide title (› pane title); null when untitled, §3.4
+    address(u): string | null;            // Lattice: [section title ›] slide title [› pane title]; null when untitled, §3.4
     inputs(u): string;                    // what other units pass into u (carried settings, link definitions)
     context(text): string;                // deck-wide inputs (front matter minus lenses, styles)
     pages(u, layout): number;             // Lattice: parts × pane split at that size (arrangePanes)
@@ -550,7 +555,8 @@ into a `Doc` opened on the given slides. Lente publishes with 1.0 as reader lens
 3. Drags slide 7 above the "Results" section: `doc.apply([{ op: 'slide.move', slide: id7, after: idBefore }], { base })`.
    The move lands; `change.lenses.deapproved` lists `brief`, which holds slide 7. The Lenses panel marks `brief` drifted.
 4. Moves the whole "Appendix" section to the end: one `section.move`, one undo step.
-5. Builds a recap: picks the chart pane of "Q3 revenue" and the table pane of "Churn by cohort"; the Studio writes their
+5. Builds a recap: picks the pane "Revenue by line" on "Q3 revenue" and the pane "Retention by month" on "Churn by
+   cohort"; the Studio writes their
    addresses into a `recap` lens's `compose` entry (the author types none of them),
    previews the materialized recap with `doc.lens('recap', { author: true })`, and clicks Approve. Approve writes the
    hash the read path computes; no edit path can write it (spine §5's gate).
@@ -808,7 +814,7 @@ and carries its bench numbers.
 | 2 | **Spine slice 5**: `applyOps` | as spine §9 slice 5 | as spine §9 slice 5 |
 | 3 | **Spine slices 2, 3, 4, 6**: `pages` and `pageOf` land here | as spine §9, plus the own-regex cutters and pane maps of §11 | as spine §9; F11, F12 |
 | 4 | **`materialize` and `--lens`** for today's tag lenses (#1853): the adapter's `inputs(u)` (to fold carried settings), the strip rules, #2053's check, and the Lenses panel's preview on the materialized deck (§4.3) | nothing (new) | each refusal reason; §9.5's page rule; #2053's two cases against the full deck; **export bytes change**: dark and light renders for the owner's sign-off |
-| 5 | **Sections, the outline, titles, section and pane ops**: the `title` field on slides and panes, the `title-missing` lint rule and its guess, the Compose title field and the source editor's prefilled text field with Done | nothing (new) | F13; the outline equals the rail; the four untitled layouts warn and a title clears the warning; each of the 64 gets the guess the table predicts; Fix all skips the finding. **Visible**: a demo deck and screenshots at 1440, 820 and 390 px (#9) |
+| 5 | **Sections, the outline, titles, section and pane ops**: the `title` field on slides and panes, the `title-missing` lint rule and its guess, the Compose title field and the source editor's prefilled text field with Done | nothing (new) | F13; the outline equals the rail; the 64 untitled slides and 76 untitled panes warn and a title clears each warning; the slides get the guesses the table predicts; Fix all skips the finding. **Visible**: a demo deck and screenshots at 1440, 820 and 390 px (#9) |
 | 6 | **Select and layout, approval v2 and its migration** | today's pre-image, for new approvals | F14, F15; every old approval still reads approved (failing arm: a tampered old hash) |
 | 7 | **Fuoco follows Lente**: the outliner glue, `step({ only })`, `update({ land })`, the renames of §10.4 | `StepOptions.view`, the `indexOf` maps | Fuoco's hub suite green; the Studio's 123-slide interaction table (`fuoco.md:120`) no slower |
 | 8 | **`handOver` and the player's lens picker** (#1854) | nothing (new) | #2053's two cases in every lens of a player; file size measured |
@@ -845,6 +851,12 @@ found and what changed:
 | Red team | "Surface" collides with product surfaces | §10.4: "panel" (the owner judged "display" too generic) |
 | Fact-checker | 52 claims confirmed, 7 refuted: the bench (above), `lattice.js:2243-2249` (now `:2779-2786`), `types.ts:33-60` (now `:25-44`), panes at `wide`, ids "by offset" (by text, then offset), the census's "every splitter" (five exceptions), `mastro-edits.js:20` (now `:19`), and two cross-references | all corrected |
 
+**Raise loop, round 1** (the card's checker graded HIGH at `294250e`; the fact-checker read the changes since
+`e82edb0`): the title census had never counted panes (now 76 of 106 untitled, and the owner chose to warn on each);
+§12's style digest was missing from §4.1's pre-image (added); §8.1's address marked the section title required (now
+optional); an example pointed at a pane by its component (now by its title); §16's as-put question 7 had been edited
+(restored).
+
 **Second round** (the checker and the fact-checker on `0e857c0` and `e82edb0`): the fact-checker confirmed 50 claims
 and refuted none about today's code (two internal slips fixed). The checker found: the `type()` gate sat inside today's
 noise (now set above the observed spread, read as a median of five runs); `--lens` came before the `pages` and `pageOf`
@@ -866,7 +878,7 @@ measurements.
 | 1 | The owner did not follow the question and left it to the desk: **A** ("section" is a run of slides, "part" a heading split inside a slide) |
 | 2 | **A**, a divider slide opens a section |
 | 3 | **A**, layout is part of a lens |
-| 4 | First left to the desk (an author name); then the owner asked "why do we have to give anything a name?", reasoned that "a slide has a title, which essentially is the name of the slide in conjunction with a layout name", and chose **derived pointers**. Then the rule for the rare untitled case: "if there is a title on a slide default to using it, if a pane has a title, use it, if title is missing allow pane and meta tags to have an optional title and have the linter warn about the absence of a title", fixed in Compose "in the layout editor where the title is show and editable at the top of the slide editor where one could choose slide variants", and in the source editor by "an input field with done button in lieu of fix it button"; and "we should have a guess if the guess is good and use it to prefill the inputs" (§3.4) |
+| 4 | First left to the desk (an author name); then the owner asked "why do we have to give anything a name?", reasoned that "a slide has a title, which essentially is the name of the slide in conjunction with a layout name", and chose **derived pointers**. Then the rule for the rare untitled case: "if there is a title on a slide default to using it, if a pane has a title, use it, if title is missing allow pane and meta tags to have an optional title and have the linter warn about the absence of a title", fixed in Compose "in the layout editor where the title is show and editable at the top of the slide editor where one could choose slide variants", and in the source editor by "an input field with done button in lieu of fix it button"; and "we should have a guess if the guess is good and use it to prefill the inputs". Asked whether panes (72% untitled) should warn too: "warn. they are optional today so the warning should be about giving them a title so context is understood when you are not in the room" (§3.4) |
 | 5 | **A**, approval binds what readers see |
 | 6 | **A**, built in: `full`, `author`, `chat` |
 | 7 | Rename two, "but let's consider the names and see if there is a better name. display is very generic right?"; then **"panel"** for Fuoco's widgets, and "modes" for the player's choices |
@@ -885,7 +897,7 @@ Each has a recommendation. #3528's questions 1 to 3 are answered by the spine no
 | 4 | **How does a lens record name a slide** (a composed pane's source, a section, a range end)? | A. An author name, `@meta{name=…}`, unique, never rendered. B. A fingerprint. C. A number | **A.** It survives edits and reloads, and ids stay memory-only; B breaks on the first edit, C re-points silently |
 | 5 | **Approval v2**: bind everything a reader sees (member order and text, what other slides pass in, deck styles, the resolved layout), drop the author index, and accept old approvals only on lenses that gained no new field? | A. Yes. B. Keep today's hash | **A.** A plain unrelated insert stops de-approving; a `carry` or a style on another slide starts de-approving, as it should; no old approval lapses |
 | 6 | **Built-in lenses**: only `full`, `author` and `chat`, with every audience lens authored and approved? | A. Yes. B. Also built-in audience lenses | **A.** A built-in audience lens is a machine choosing what a reader sees |
-| 7 | **"View" means three things.** Lente says `lens`, Fuoco's prose says "panel" (and `step({ view })` becomes `only`), the player's choices are "modes"? | A. Yes. B. Another word for Fuoco. C. Leave all three | **A.** It follows your 2026-08-25 ruling; Fuoco is not published yet, so the change is cheap now and a major version later |
+| 7 | **"View" means three things.** Lente says `lens`, Fuoco's prose says "display" (and `step({ view })` becomes `only`), the player's choices are "modes"? | A. Yes. B. Another word for Fuoco. C. Leave all three | **A.** It follows your 2026-08-25 ruling; Fuoco is not published yet, so the change is cheap now and a major version later |
 | 8 | **Build before 1.0?** `followups.d/3456` deferred it | A. Nothing before 1.0. B. `--lens` export (#1853) before 1.0. C. Start the `Doc` shape now. D. Nothing of Lente before 1.0, but make Fuoco's ids opaque and change `step({ view })` to `only` with ids before Fuoco publishes | **D.** 1.0 (#3449) ships Lente as reader lenses; `--lens` changes exported bytes and needs your sign-off in the release window; the `Doc` shape waits on spine slice 1. Fuoco's two API changes are cheap now and a major version after 1.0 |
 | 9 | **Spine slice 1 builds the `Doc` shape**, so the object is built once? Slice 1 belongs to the agent-native desk, under E3 (spine §8) | A. Yes, and this desk agrees the shape with that desk. B. Spine slice 1 as written, then a reshaping slice | **A.** B builds the core twice |
 
