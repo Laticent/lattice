@@ -64,6 +64,16 @@ export interface CalloutInput {
    * anything else is ignored. Unset, the mark takes light or dark ink from the picture.
    */
   readonly tone?: string;
+  /**
+   * How heavy every stroke of the callout draws (its mark, the mark's edge, its leader): a multiple of the
+   * stylesheet's widths, 0.5 to 2. Lattice's `weight=fine|regular|bold` passes 0.7, 1 and 1.4. Default 1.
+   */
+  readonly weight?: number;
+}
+
+/** A stroke weight, 0.5 to 2, or 1 when it is not a number. */
+export function weightOf(v: unknown): number {
+  return typeof v === 'number' && Number.isFinite(v) ? Math.min(2, Math.max(0.5, v)) : 1;
 }
 
 /** A tone name, or undefined when it is not one: it becomes a class, so it is a closed shape. */
@@ -164,8 +174,10 @@ interface MarkCommon {
   readonly ink: Ink;
   /** 0.1 to 1: the mark's and its line's opacity. */
   readonly opacity: number;
-  /** The host's color name for the mark, its line and its badge; unset, the light or dark ink. */
+  /** The host's color name for the mark, its leader and its number; unset, the light or dark ink. */
   readonly tone?: string;
+  /** The multiple every stroke of the callout draws at (`CalloutInput.weight`); unset is 1. */
+  readonly weight?: number;
   /** What the callout points at: a region, or a point's square of side 2r. */
   readonly on: 'point' | 'region';
   /**
@@ -222,7 +234,7 @@ export interface Leader {
   /** The mark's opacity, which its leader shares. */
   readonly opacity: number;
   readonly tone?: string;
-  /** The run over the picture, drawn in the mark's ink with a halo. Empty when the mark sits on the edge. */
+  /** The run over the picture, drawn in the mark's ink over its edge. Empty when the mark sits on the edge. */
   readonly onPicture: readonly Pt[];
   /** The run beside the picture, drawn as a plain hairline into the label's number badge. */
   readonly offPicture: readonly Pt[];
@@ -382,7 +394,7 @@ function badgeAt(m: Mark, r: number): Pt {
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
-/** An underline's distance below its target: the halo's half-width and a hair of air. */
+/** An underline's distance below its target: the edge's half-width and a hair of air. */
 const UNDER_GAP = 5;
 
 function markOf(c: CalloutInput, p: Placement, ring: number): Mark {
@@ -403,7 +415,8 @@ function markOf(c: CalloutInput, p: Placement, ring: number): Mark {
   const shape: MarkStyle = c.mark ?? (on === 'point' ? 'ring' : 'box');
   const opacity = clamp(Number.isFinite(c.opacity) ? (c.opacity as number) : 1, MIN_OPACITY, 1);
   const tone = toneOf(c.tone);
-  const common = { id: c.id, n: c.n, ink: c.ink, opacity, on, target, ...(tone ? { tone } : {}) };
+  const weight = weightOf(c.weight);
+  const common = { id: c.id, n: c.n, ink: c.ink, opacity, on, target, ...(tone ? { tone } : {}), ...(weight !== 1 ? { weight } : {}) };
   const { x, y, w, h } = target;
   const cx = x + w / 2;
   const cy = y + h / 2;
@@ -995,7 +1008,7 @@ function readRoute(
 }
 
 /**
- * Split a leader where it leaves the picture: the run over it takes a halo, the run beside it is a plain hairline.
+ * Split a leader where it leaves the picture: the run over it takes an edge, the run beside it is a plain hairline.
  * Null when the line ends on the picture or comes back onto it: the hairline would be lost on the pixels.
  */
 function offThePicture(pts: readonly Pt[], box: Rect): { onPicture: Pt[]; offPicture: Pt[] } | null {

@@ -283,3 +283,32 @@ would cross the subject, a label with no room: each is reported, never drawn som
 | `snap` | Fit a region to the subject's edges from a grayscale buffer, never past the region the author wrote. |
 | `layout` | Pick the style for the composition, place leaders, chips or pins without collisions, apply the quarter-width rule. |
 | `svg` | Draw the overlay as SVG markup with `var(--token)` colors. |
+
+## 10. Parts of a callout, and what came after (2026-12-11)
+
+**One name per part.** The owner fixed the words used in the docs, lint, the demo deck and, where the rename was
+contained, the code. Older sections above keep their wording as written; read them through this table.
+
+| Part | What it is | Earlier words | In code |
+|---|---|---|---|
+| **callout** | one annotation | | `CalloutInput` |
+| **target** | the spot on the picture it is about, a point or an area | spot | `Spot`, `Mark.target` |
+| **mark** | the shape drawn on the target: box, ring, brackets, underline, dot | marker | `.cartiglio-ink` |
+| **label** | the callout's words | | `.picture-callout-text` |
+| **number** | the numbered circle | badge | `.cartiglio-number`, `.picture-callout-n`; Cartiglio's layout field stays `badges` |
+| **leader** | the line from the mark to its label | line, tie | `.cartiglio-line`, `.cartiglio-leader`, `--cartiglio-leader-width` |
+| **key** | the numbered list of labels beside the picture, in the pin style | | `Layout.key` |
+| **plate** | the backing behind a label | | `data-look="plate"` |
+| **edge** | the thin outline of the opposite lightness under every stroke | halo | `.cartiglio-edge`, `--cartiglio-edge-*` |
+
+The placement styles are **leader**, **pin** and **chip**. No repo theme or deck set a `--cartiglio-halo-*`,
+`--cartiglio-line-*` or `--cartiglio-badge-*` token, so the renamed tokens carry no alias.
+
+**Routing.** Leaders keep their fixed templates when those read clean. When two cross or share a run, or one runs
+through another mark or a label, Trama's fixed-positions router draws them all, in a worker (`routeWorker`), and the
+page holds `data-placed` until its answer is drawn; no answer means pins.
+
+**Weight and labels.** Strokes are lighter by default (a mark 1.75 over a 3.5 edge, a leader 1.25 over a 3, at HD),
+set against the slide in container units. `weight=fine|regular|bold` multiplies every stroke by 0.7, 1 or 1.4.
+`label=plate|plain|tag` sets a lane label or a key entry on a backing, alone with an edge of the slide's background,
+or on a pill of the callout's color; a chip keeps its plate, since it sits on the picture.

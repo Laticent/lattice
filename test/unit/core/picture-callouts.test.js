@@ -235,6 +235,35 @@ test('lint names a color= the theme does not have, with a fix', () => {
   assert.deepEqual(rules(deck('`@callout{[{A, for=C3, color=cat-1}, {B, for=D4, color=primary}], color=accent}`')), []);
 });
 
+// ── weight= (how heavy every stroke draws) and label= (how a lane label or a key entry sets its words) ───────────────
+test('weight= and label= read per callout and per record, and only a word off the default reaches the model', () => {
+  const r = readPictureCallouts('@callout{[{A, for=C3, weight=Bold}, {B, for=D4, label=tag}, {C, for=E5}], weight=fine, label=plain}');
+  assert.equal(r.diagnostics.length, 0, JSON.stringify(r.diagnostics));
+  assert.deepEqual(r.callouts.map((c) => [c.weight, c.label]), [['bold', 'plain'], ['fine', 'tag'], ['fine', 'plain']]);
+  const html = applyPictureCallouts(slide('@callout{[{A, for=C3, weight=bold, label=tag}, {B, for=D4, weight=regular, label=plate}]}'));
+  assert.deepEqual(modelOf(html).callouts.map((c) => [c.weight, c.label]), [['bold', 'tag'], [undefined, undefined]], 'the defaults write nothing');
+});
+
+test('the page keeps a weight= and a label= only from their sets', () => {
+  const m = sanitizeModel(JSON.stringify({ v: 1, callouts: [
+    { n: 1, spot: { kind: 'point', x: 0.5, y: 0.5 }, weight: 'bold', label: 'tag' },
+    { n: 2, spot: { kind: 'point', x: 0.5, y: 0.5 }, weight: 9, label: '"><b>' },
+    { n: 3, spot: { kind: 'point', x: 0.5, y: 0.5 }, weight: 'fine', label: 'plain' },
+  ] }));
+  assert.deepEqual(m.callouts.map((c) => [c.weight, c.label]), [['bold', 'tag'], [undefined, undefined], ['fine', 'plain']]);
+});
+
+test('lint names a weight= or a label= the render cannot draw, with a fix', () => {
+  const found = findLegendSpans(deck('`@callout{[{A, for=C3, weight=heavy}, {B, for=D4, label=bubble}], weight=2}`'));
+  assert.equal(found.length, 3);
+  assert.match(found[0].message, /`weight=heavy` is not a callout weight, so "A" draws its mark and leader at the regular weight/);
+  assert.match(found[0].fix, /weight=bold/);
+  assert.match(found[1].message, /`label=bubble` is not a label look, so "B" sets its label on a plate/);
+  assert.match(found[1].fix, /label=tag/);
+  assert.match(found[2].message, /`weight=2`.*each callout/);
+  assert.deepEqual(rules(deck('`@callout{[{A, for=C3, weight=fine, label=plain}, {B, for=D4, label=tag}], weight=bold, label=plate}`')), []);
+});
+
 test('the model carries the picture’s texture as digits only, and the page refuses any other shape', async () => {
   const stamped = modelOf(await stampPictureCallouts(exportDoc(), host(128)));
   assert.match(stamped.texture, /^32:16:[0-9]{512}$/);

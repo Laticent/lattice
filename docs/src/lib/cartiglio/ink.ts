@@ -1,9 +1,9 @@
 /**
  * Ink: light or dark, per callout, from the brightness of the picture under its mark.
  *
- * A mark is two strokes: a thin ink stroke over a wider, translucent halo of the opposite
+ * A mark is two strokes: a thin ink stroke over a wider, translucent edge of the opposite
  * lightness. The ink is the one with more contrast against the picture where the mark sits, so a
- * ring on a night sky is white and a ring on a pale wall is black. The halo carries it across any
+ * ring on a night sky is white and a ring on a pale wall is black. The edge carries it across any
  * detail the average hides.
  */
 

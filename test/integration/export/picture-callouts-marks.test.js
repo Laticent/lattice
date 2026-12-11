@@ -113,8 +113,8 @@ before(async () => {
         dotFill: paint('.picture-callouts-art .cartiglio-dot', 'fill'),
         line: paint('.picture-callouts-art .cartiglio-ink.cartiglio-line', 'stroke'),
         leader: paint('.picture-callouts-art .cartiglio-leader', 'stroke'),
-        badge: paint('.picture-callouts-art .cartiglio-badge', 'fill'),
-        badgeN: paint('.picture-callouts-art .cartiglio-badge-n', 'fill'),
+        badge: paint('.picture-callouts-art .cartiglio-number', 'fill'),
+        badgeN: paint('.picture-callouts-art .cartiglio-number-digit', 'fill'),
         head: paint('.picture-callout-n', 'backgroundColor'),
         headN: paint('.picture-callout-n', 'color'),
         x: r.left + window.scrollX + ox + spot.x * natural.w * k,
@@ -127,7 +127,7 @@ before(async () => {
     css.textContent = `section > :not(.lattice-bg):not(.picture-callouts-art){visibility:hidden!important}
       section::before,section::after{display:none!important}
       .lattice-bg{background:rgb(${flatRgb.join(' ')})!important}.lattice-bg *{visibility:hidden!important}
-      .cartiglio-badge,.cartiglio-badge-rim,.cartiglio-badge-n{display:none}`;
+      .cartiglio-number,.cartiglio-number-rim,.cartiglio-number-digit{display:none}`;
     document.head.appendChild(css);
     return read;
   }, FLAT);

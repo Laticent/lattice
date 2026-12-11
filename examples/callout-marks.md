@@ -11,11 +11,35 @@ header: "Lattice · callout marks"
 
 `image · callout marks`
 
-A callout on a picture now picks its mark: a frame, a ring, corners, an underline or a dot. It can fade, and it can take any of the theme's categorical colors.
+A callout on a picture now picks its mark: a frame, a ring, corners, an underline or a dot. It can fade, take any of the theme's categorical colors, draw finer or bolder, and set its label three ways.
 
 ---
 
-<!-- @meta{image, class=gallery, footer="mark=box: a rounded frame inside the span's edge, a span's default"} -->
+<!-- @meta{image, class=gallery, footer="A callout: its target on the picture, a mark drawn on it, a leader to its label, which starts with its number"} -->
+
+`Parts of a callout`
+
+## Each label names the part it shows.
+
+![The Lattice Studio, writing a deck](media/studio-craft.png)
+
+`@callout{[{"Mark, drawn on its target", x=79-87, y=0.3-5.7}, {"Leader, from mark to label", x=80-94, y=6-11}, {"Number, then the label", x=90-99.4, y=83.8-90.4}], mark=box}`
+
+---
+
+<!-- @meta{image, class=gallery, footer="style=pin: a number on each mark, and the labels in a key beside the picture"} -->
+
+`Parts of a callout`
+
+## The key lists each number's label.
+
+![The Lattice Studio, writing a deck](media/studio-craft.png)
+
+`@callout{[{"Number, on the mark", x=79-87, y=0.3-5.7}, {"Key, the numbered labels", x=3.6-47.6, y=12.5-99}], style=pin}`
+
+---
+
+<!-- @meta{image, class=gallery, footer="mark=box: a rounded frame just inside the span, a span's default"} -->
 
 `mark=box`
 
@@ -63,7 +87,7 @@ A callout on a picture now picks its mark: a frame, a ring, corners, an underlin
 
 ---
 
-<!-- @meta{image, class=gallery, footer="mark=dot: a small solid dot, the one mark that covers its spot"} -->
+<!-- @meta{image, class=gallery, footer="mark=dot: a small solid dot, the one mark that covers its target"} -->
 
 `mark=dot`
 
@@ -96,3 +120,27 @@ A callout on a picture now picks its mark: a frame, a ring, corners, an underlin
 ![The Lattice Studio, writing a deck](media/studio-craft.png)
 
 `@callout{[{"Present, primary", x=79-87, y=0.3-5.7}, {"Pager, cat-2", x=80-94, y=6-11, color=cat-2}, {"Tabs, cat-3", x=3.8-16.8, y=6-11, color=cat-3}, {"New slide, cat-5", x=90-99.4, y=83.8-90.4, color=cat-5}], mark=brackets}`
+
+---
+
+<!-- @meta{image, class=gallery, footer="weight=: fine, regular or bold; every stroke of the mark, its edge and its leader"} -->
+
+`weight=`
+
+## A finer mark suits a busy screen.
+
+![The Lattice Studio, writing a deck](media/studio-craft.png)
+
+`@callout{[{"Present, fine", x=79-87, y=0.3-5.7, weight=fine}, {"Pager, regular", x=80-94, y=6-11}, {"New slide, bold", x=90-99.4, y=83.8-90.4, weight=bold}], mark=box}`
+
+---
+
+<!-- @meta{image, class=gallery, footer="label=: plate on a backing, plain words with an edge, or tag on a pill of the callout's color"} -->
+
+`label=`
+
+## Set each label the way the slide needs.
+
+![The Lattice Studio, writing a deck](media/studio-craft.png)
+
+`@callout{[{"Present, plate", x=79-87, y=0.3-5.7}, {"Pager, plain", x=80-94, y=6-11, label=plain}, {"New slide, tag", x=90-99.4, y=83.8-90.4, label=tag, color=cat-5}], mark=box}`

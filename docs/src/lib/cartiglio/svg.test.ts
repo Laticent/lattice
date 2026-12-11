@@ -91,19 +91,19 @@ describe('overlaySvg marks', () => {
 		overlaySvg(
 			layout({ placement: full, composition: 'clean', style: 'pin', callouts: [{ id: 'a', n: 1, spot, ink: 'light', label: { w: 100, h: 30 }, ...extra }] }),
 			{ width: 1600, height: 900 },
-		).replace(/<circle class="cartiglio-badge[\s\S]*$/, ''); // the pin's badge is not the mark
+		).replace(/<circle class="cartiglio-number[\s\S]*$/, ''); // the pin's badge is not the mark
 	const shapes = (svg: string) => [...svg.matchAll(/<(circle|ellipse|rect|path) class="([^"]+)"/g)].map((m) => `${m[1]}.${m[2].split(' ')[0]}`);
 
 	it('draws a point as a ring with no center dot, by default', () => {
 		const svg = draw(point);
-		expect(shapes(svg)).toEqual(['circle.cartiglio-halo', 'circle.cartiglio-ink']);
+		expect(shapes(svg)).toEqual(['circle.cartiglio-edge', 'circle.cartiglio-ink']);
 		expect(svg).toContain('cx="800" cy="450" r="27"');
 		expect(svg).not.toContain('cartiglio-dot');
 	});
 
 	it('draws a span as a frame, its stroke inside the edge, by default', () => {
 		const svg = draw(region);
-		expect(shapes(svg)).toEqual(['rect.cartiglio-halo', 'rect.cartiglio-ink']);
+		expect(shapes(svg)).toEqual(['rect.cartiglio-edge', 'rect.cartiglio-ink']);
 		expect(svg).toContain('x="401.5" y="226.5" width="397" height="222"');
 	});
 
@@ -114,7 +114,7 @@ describe('overlaySvg marks', () => {
 		expect(draw(region, { mark: 'ring' })).toContain('<ellipse class="cartiglio-ink cartiglio-ink--light" cx="600" cy="337.5" rx="198.5" ry="111"');
 		// brackets: four L-shaped corners, sides open; the arm is 22% of the shorter side (225), 40 at most.
 		const b = draw(region, { mark: 'brackets' });
-		expect(shapes(b)).toEqual(['path.cartiglio-halo', 'path.cartiglio-ink']);
+		expect(shapes(b)).toEqual(['path.cartiglio-edge', 'path.cartiglio-ink']);
 		expect(b).toContain('d="M401.5 266.5V226.5H441.5M758.5 226.5H798.5V266.5M798.5 408.5V448.5H758.5M441.5 448.5H401.5V408.5"');
 		// underline: one stroke just under the region, its width; on a point, 2r wide under the spot.
 		expect(draw(region, { mark: 'underline' })).toContain('d="M400 455H800"');
@@ -126,7 +126,7 @@ describe('overlaySvg marks', () => {
 	});
 
 	it('fades the mark at its opacity, and leaves full strength ungrouped', () => {
-		expect(draw(point, { opacity: 0.4 })).toMatch(/<g opacity="0.4"><circle class="cartiglio-halo[^>]*\/><circle class="cartiglio-ink[^>]*\/><\/g>/);
+		expect(draw(point, { opacity: 0.4 })).toMatch(/<g opacity="0.4"><circle class="cartiglio-edge[^>]*\/><circle class="cartiglio-ink[^>]*\/><\/g>/);
 		expect(draw(point)).not.toContain('opacity');
 		// Clamped to 10%: fainter than that stops reading.
 		expect(draw(point, { opacity: 0.01 })).toContain('<g opacity="0.1">');
@@ -142,13 +142,13 @@ describe('overlaySvg marks', () => {
 		});
 		expect(lead.style).toBe('leader');
 		const svg = overlaySvg(lead, { width: 1600, height: 900 });
-		expect(svg).toMatch(/<g opacity="0.5"><path class="cartiglio-halo[^"]*cartiglio-line"[\s\S]*?class="cartiglio-leader" d="[^"]*"\/><\/g>/);
+		expect(svg).toMatch(/<g opacity="0.5"><path class="cartiglio-edge[^"]*cartiglio-line"[\s\S]*?class="cartiglio-leader" d="[^"]*"\/><\/g>/);
 		// The line runs into the label's badge: no end cap left hanging beside it.
 		expect(svg).not.toContain('cartiglio-leader-end');
 		const end = lead.leaders[0].offPicture.at(-1);
 		expect(end?.[0]).toBe(lead.labels[0].x);
 		const pin = overlaySvg(layout({ placement: gallery, composition: 'clean', callouts: [{ id: 'a', n: 1, spot: point, ink: 'light', label: { w: 9, h: 9 }, opacity: 0.5 }] }), { width: 1600, height: 900 });
-		expect(pin).toMatch(/<\/g><circle class="cartiglio-badge-rim"/);
+		expect(pin).toMatch(/<\/g><circle class="cartiglio-number-rim"/);
 	});
 });
 
@@ -174,7 +174,7 @@ describe('overlaySvg tones', () => {
 			expect(lead.some((g) => /cartiglio-(ink|dot)/.test(g) && !g.includes('cartiglio-leader')), mark).toBe(true);
 		}
 		expect(toned(one('chip', { tone: 'accent' }), 'accent').some((g) => g.includes('cartiglio-line'))).toBe(true);
-		expect(toned(one('pin', { tone: 'cat-12' }), 'cat-12').some((g) => g.includes('cartiglio-badge-n'))).toBe(true);
+		expect(toned(one('pin', { tone: 'cat-12' }), 'cat-12').some((g) => g.includes('cartiglio-number-digit'))).toBe(true);
 	});
 
 	it('keeps opacity on a toned mark, and a name that is not a closed word never reaches the markup', () => {
@@ -186,6 +186,35 @@ describe('overlaySvg tones', () => {
 
 	it('colors a toned part only through tokens the host sets', () => {
 		expect(CARTIGLIO_CSS).toContain(':where(.cartiglio .cartiglio-tone .cartiglio-ink,.cartiglio .cartiglio-tone .cartiglio-leader){stroke:var(--cartiglio-tone)}');
-		expect(CARTIGLIO_CSS).toContain(':where(.cartiglio .cartiglio-tone .cartiglio-badge-n){fill:var(--cartiglio-on-tone)}');
+		expect(CARTIGLIO_CSS).toContain(':where(.cartiglio .cartiglio-tone .cartiglio-number-digit){fill:var(--cartiglio-on-tone)}');
+	});
+});
+
+describe('overlaySvg weight and widths', () => {
+	const gallery = place({ w: 1440, h: 900 }, { x: 400, y: 200, w: 880, h: 550 }, { mode: 'contain' });
+	const lead = (extra: Partial<CalloutInput>) =>
+		overlaySvg(
+			layout({
+				placement: gallery,
+				composition: 'gallery',
+				lanes: [{ side: 'right', x: 1300, y: 200, w: 280, h: 550 }],
+				callouts: [{ id: 'a', n: 1, spot: { kind: 'point', x: 0.9, y: 0.3 }, ink: 'light', label: { w: 200, h: 40 }, ...extra }],
+			}),
+			{ width: 1600, height: 900 },
+		);
+
+	it('draws a weighted callout’s mark and leader at its weight, as one number the stylesheet multiplies by', () => {
+		const bold = lead({ weight: 1.4 });
+		expect(bold.match(/style="--cartiglio-weight:1.4"/g)).toHaveLength(2);
+		expect(lead({})).not.toContain('--cartiglio-weight');
+		// A weight off the scale is clamped, and a word never reaches the markup.
+		expect(lead({ weight: 9 })).toContain('style="--cartiglio-weight:2"');
+		expect(lead({ weight: 'bold' as unknown as number })).not.toContain('--cartiglio-weight');
+	});
+
+	it('takes the lighter default widths, every stroke times the weight', () => {
+		for (const t of ['--cartiglio-ink-width:1.75px', '--cartiglio-edge-width:3.5px', '--cartiglio-leader-width:1.25px', '--cartiglio-leader-edge-width:3px']) expect(CARTIGLIO_CSS).toContain(t);
+		expect(CARTIGLIO_CSS).toContain(':where(.cartiglio .cartiglio-ink){stroke-width:calc(var(--cartiglio-ink-width) * var(--cartiglio-weight))}');
+		expect(CARTIGLIO_CSS).toContain(':where(.cartiglio .cartiglio-leader){fill:none;stroke:var(--cartiglio-leader);stroke-width:calc(var(--cartiglio-leader-width) * var(--cartiglio-weight))}');
 	});
 });

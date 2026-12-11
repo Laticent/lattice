@@ -366,14 +366,23 @@ section > .picture-callouts-art {
   --cartiglio-on-accent: var(--on-accent);
   --cartiglio-leader: var(--text-muted);
 }
-/* A callout's color (`color=`): the mark, its line and its badge. The theme's primary by default; a categorical color
+/* Stroke widths against the slide, not raw pixels: the overlay's units are the section's CSS pixels, so a px width
+ * would draw thinner on a larger slide size (4K, a portrait). Each is its HD width (a 720px short side) in container
+ * units: a mark 1.75 over a 3.5 edge, a leader 1.25 over a 3. `weight=` multiplies all four (`--cartiglio-weight`). */
+section > .picture-callouts-art {
+  --cartiglio-ink-width: calc(100cqmin * 1.75 / 720);
+  --cartiglio-edge-width: calc(100cqmin * 3.5 / 720);
+  --cartiglio-leader-width: calc(100cqmin * 1.25 / 720);
+  --cartiglio-leader-edge-width: calc(100cqmin * 3 / 720);
+}
+/* A callout's color (`color=`): the mark, its leader and its number. The theme's primary by default; a categorical color
  * takes the strong solid `--cat-N`, the tier made to carry a line or a box under white `--on-cat` in both modes (the
- * `-edge` tier flips to a pale tint on a dark canvas, and a photograph does not flip with the canvas). The halo under
+ * `-edge` tier flips to a pale tint on a dark canvas, and a photograph does not flip with the canvas). The edge under
  * each stroke is the color's own ink, so a colored mark still stands off a busy photo. Every theme sets all twelve. */
 section > .picture-callouts-art .cartiglio-tone {
   --cartiglio-tone: var(--accent);
   --cartiglio-on-tone: var(--on-accent);
-  --cartiglio-tone-halo: color-mix(in oklab, var(--cartiglio-on-tone) 85%, transparent);
+  --cartiglio-tone-edge: color-mix(in oklab, var(--cartiglio-on-tone) 85%, transparent);
 }
 section > .picture-callouts-art .cartiglio-tone--cat-1 { --cartiglio-tone: var(--cat-1); }
 section > .picture-callouts-art .cartiglio-tone--cat-2 { --cartiglio-tone: var(--cat-2); }
@@ -466,3 +475,55 @@ section > .picture-callouts[data-style="pin"] {
   backdrop-filter: blur(6px);
 }
 section > .picture-callouts[data-style="pin"] > .picture-callout { position: static; inline-size: auto; }
+/* `label=`: how a lane label or a key sets its words. `plate` (the default) sets a label on a backing, the number at
+ * its rounded end, so a leader runs into the number at the plate's edge; `plain` drops the backing and keeps the words
+ * legible with an edge of the slide's own background; `tag` sets the words on a pill of the callout's color, in its
+ * paired ink, the number reversed out of it. A chip keeps its plate whatever `label=` says: it sits on the picture. */
+/* The padding holds in the measuring state too (`data-placing`), so the lane is sized for the plate. */
+section > .picture-callouts:is([data-style="leader"], [data-placing]) > .picture-callout:is([data-look="plate"], [data-look="tag"]) {
+  padding-block: 0;
+  padding-inline: 0 0.7em;
+  border-radius: 0.8em;
+}
+section > .picture-callouts:is([data-style="leader"], [data-placing]) > .picture-callout[data-align="end"]:is([data-look="plate"], [data-look="tag"]) {
+  padding-inline: 0.7em 0;
+}
+section > .picture-callouts[data-style="leader"] > .picture-callout[data-look="plate"] {
+  background: color-mix(in oklab, var(--bg) 92%, transparent);
+  box-shadow: 0 0 0 1px var(--border);
+}
+section > .picture-callouts:is([data-style="leader"], [data-style="pin"]) > .picture-callout[data-look="plain"] {
+  text-shadow: 0 0 0.15em var(--bg), 0 0 0.15em var(--bg), 0 0 0.3em var(--bg);
+}
+section > .picture-callouts:is([data-style="leader"], [data-style="pin"]) > .picture-callout[data-look="plain"] > .picture-callout-n { text-shadow: none; }
+section > .picture-callouts[data-style="pin"][data-look="plain"] { background: none; backdrop-filter: none; }
+section > .picture-callouts[data-style="pin"] > .picture-callout[data-look="tag"] {
+  justify-self: start;
+  padding-inline: 0 0.7em;
+  border-radius: 0.8em;
+}
+section > .picture-callouts:is([data-style="leader"], [data-style="pin"], [data-placing]) > .picture-callout[data-look="tag"] {
+  --picture-callout-tone: var(--accent);
+  --picture-callout-on-tone: var(--on-accent);
+  background: var(--picture-callout-tone);
+  color: var(--picture-callout-on-tone);
+  font-weight: 600;
+}
+section > .picture-callouts:is([data-style="leader"], [data-style="pin"]) > .picture-callout[data-look="tag"] > .picture-callout-n {
+  background: var(--picture-callout-on-tone);
+  color: var(--picture-callout-tone);
+}
+/* A categorical tag: the strong solid under white `--on-cat`, the pair the number already uses (AA in both modes). */
+section > .picture-callouts > .picture-callout[data-look="tag"][data-color] { --picture-callout-on-tone: var(--on-cat); }
+section > .picture-callouts > .picture-callout[data-look="tag"][data-color="cat-1"] { --picture-callout-tone: var(--cat-1); }
+section > .picture-callouts > .picture-callout[data-look="tag"][data-color="cat-2"] { --picture-callout-tone: var(--cat-2); }
+section > .picture-callouts > .picture-callout[data-look="tag"][data-color="cat-3"] { --picture-callout-tone: var(--cat-3); }
+section > .picture-callouts > .picture-callout[data-look="tag"][data-color="cat-4"] { --picture-callout-tone: var(--cat-4); }
+section > .picture-callouts > .picture-callout[data-look="tag"][data-color="cat-5"] { --picture-callout-tone: var(--cat-5); }
+section > .picture-callouts > .picture-callout[data-look="tag"][data-color="cat-6"] { --picture-callout-tone: var(--cat-6); }
+section > .picture-callouts > .picture-callout[data-look="tag"][data-color="cat-7"] { --picture-callout-tone: var(--cat-7); }
+section > .picture-callouts > .picture-callout[data-look="tag"][data-color="cat-8"] { --picture-callout-tone: var(--cat-8); }
+section > .picture-callouts > .picture-callout[data-look="tag"][data-color="cat-9"] { --picture-callout-tone: var(--cat-9); }
+section > .picture-callouts > .picture-callout[data-look="tag"][data-color="cat-10"] { --picture-callout-tone: var(--cat-10); }
+section > .picture-callouts > .picture-callout[data-look="tag"][data-color="cat-11"] { --picture-callout-tone: var(--cat-11); }
+section > .picture-callouts > .picture-callout[data-look="tag"][data-color="cat-12"] { --picture-callout-tone: var(--cat-12); }

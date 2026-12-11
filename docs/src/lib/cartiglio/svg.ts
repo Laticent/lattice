@@ -7,7 +7,7 @@
 
 import type { Placement } from './fit.js';
 import type { Layout, Mark, Pt } from './layout.js';
-import { toneOf } from './layout.js';
+import { toneOf, weightOf } from './layout.js';
 
 export interface SvgOptions {
   /** The overlay's size: the box the layout's coordinates are in, usually the slide or the figure. */
@@ -26,20 +26,23 @@ const path = (pts: readonly Pt[]) => `M${pts.map((p) => `${f(p[0])} ${f(p[1])}`)
 const IN = 1.5;
 
 /**
- * Wrap a callout's ink in a group: at its opacity, so halo and ink fade as one layer, and in its tone's class, whose
+ * Wrap a callout's ink in a group: at its opacity, so edge and ink fade as one layer, and in its tone's class, whose
  * `--cartiglio-tone` the host sets. At full opacity and no tone, no group.
  */
-const faded = (opacity: number, markup: string, tone?: string) => {
+const faded = (opacity: number, markup: string, tone?: string, weight = 1) => {
   const t = toneOf(tone);
-  if (opacity >= 1 && !t) return markup;
+  const w = weightOf(weight);
+  if (opacity >= 1 && !t && w === 1) return markup;
   const cls = t ? ` class="cartiglio-tone cartiglio-tone--${t}"` : '';
   const op = opacity < 1 ? ` opacity="${f(opacity)}"` : '';
-  return `<g${cls}${op}>${markup}</g>`;
+  // A number, clamped: the stylesheet multiplies every stroke width by it.
+  const st = w !== 1 ? ` style="--cartiglio-weight:${f(w)}"` : '';
+  return `<g${cls}${op}${st}>${markup}</g>`;
 };
 
-/** The same geometry twice: a wide halo under, the thin ink over. */
+/** The same geometry twice: the wide edge under, the thin ink over. */
 const inked = (ink: string, el: (cls: string) => string) =>
-  el(`cartiglio-halo cartiglio-halo--${ink}`) + el(`cartiglio-ink cartiglio-ink--${ink}`);
+  el(`cartiglio-edge cartiglio-edge--${ink}`) + el(`cartiglio-ink cartiglio-ink--${ink}`);
 
 function markSvg(m: Mark): string {
   switch (m.shape) {
@@ -98,15 +101,16 @@ export function overlaySvg(layout: Layout, options: SvgOptions): string {
     );
   }
 
+  const heavy = new Map(layout.marks.map((m) => [m.id, m.weight ?? 1]));
   for (const l of layout.leaders) {
     let line = '';
     if (l.onPicture.length) {
       const d = path(l.onPicture);
-      line += `<path class="cartiglio-halo cartiglio-halo--${l.ink} cartiglio-line" d="${d}"/>`;
+      line += `<path class="cartiglio-edge cartiglio-edge--${l.ink} cartiglio-line" d="${d}"/>`;
       line += `<path class="cartiglio-ink cartiglio-ink--${l.ink} cartiglio-line" d="${d}"/>`;
     }
     line += `<path class="cartiglio-leader" d="${path(l.offPicture)}"/>`;
-    parts.push(faded(l.opacity ?? 1, line, l.tone));
+    parts.push(faded(l.opacity ?? 1, line, l.tone, heavy.get(l.id)));
   }
 
   for (const c of layout.chips) {
@@ -116,23 +120,24 @@ export function overlaySvg(layout: Layout, options: SvgOptions): string {
     parts.push(
       faded(
         c.opacity ?? 1,
-        `<path class="cartiglio-halo cartiglio-halo--${c.ink} cartiglio-line" d="${d}"/>` +
+        `<path class="cartiglio-edge cartiglio-edge--${c.ink} cartiglio-line" d="${d}"/>` +
           `<path class="cartiglio-ink cartiglio-ink--${c.ink} cartiglio-line" d="${d}"/>`,
         c.tone,
+        heavy.get(c.id),
       ),
     );
   }
 
-  for (const m of layout.marks) parts.push(faded(m.opacity ?? 1, markSvg(m), m.tone));
+  for (const m of layout.marks) parts.push(faded(m.opacity ?? 1, markSvg(m), m.tone, m.weight));
 
   for (const b of layout.badges) {
     const c = `cx="${f(b.x)}" cy="${f(b.y)}"`;
     parts.push(
       faded(
         1,
-        `<circle class="cartiglio-badge-rim" ${c} r="${f(b.r + 2.5)}"/>` +
-          `<circle class="cartiglio-badge" ${c} r="${f(b.r)}"/>` +
-          `<text class="cartiglio-badge-n" x="${f(b.x)}" y="${f(b.y)}" font-size="${f(b.r * 1.15)}" text-anchor="middle" dominant-baseline="central">${b.n | 0}</text>`,
+        `<circle class="cartiglio-number-rim" ${c} r="${f(b.r + 1.5)}"/>` +
+          `<circle class="cartiglio-number" ${c} r="${f(b.r)}"/>` +
+          `<text class="cartiglio-number-digit" x="${f(b.x)}" y="${f(b.y)}" font-size="${f(b.r * 1.15)}" text-anchor="middle" dominant-baseline="central">${b.n | 0}</text>`,
         b.tone,
       ),
     );
@@ -210,7 +215,7 @@ export function gridSvg(p: Placement, options: GridSvgOptions): string {
     `<svg class="cartiglio cartiglio-grid" xmlns="http://www.w3.org/2000/svg" width="${f(options.width)}" height="${f(options.height)}" viewBox="0 0 ${f(options.width)} ${f(options.height)}" style="--cartiglio-grid-cap:${f(cell * 0.4)}px" aria-hidden="true">` +
     `<defs><clipPath id="${id}"><rect x="${f(box.x)}" y="${f(box.y)}" width="${f(box.w)}" height="${f(box.h)}"/></clipPath></defs>` +
     `<g clip-path="url(#${id})">` +
-    `<path class="cartiglio-halo cartiglio-halo--light cartiglio-line" d="${d}"/>` +
+    `<path class="cartiglio-edge cartiglio-edge--light cartiglio-line" d="${d}"/>` +
     `<path class="cartiglio-ink cartiglio-ink--light cartiglio-grid-line" d="${d}"/>` +
     names.join('') +
     `</g></svg>`

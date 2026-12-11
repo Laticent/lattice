@@ -462,23 +462,41 @@ The words themselves (the address, `title`, `description`) are always the author
 
 ### Callouts on the picture
 
-A `@callout{…}` line on the slide points into the picture. Each callout names its spot in the house notation: a cell of an 8×8 grid (`for=C3`, columns `A`–`H` left to right, rows `1`–`8` top to bottom), a span of cells (`for=C3-E4`), one of nine named points (`for=top-left` … `for=bottom-right`, or `TL` … `BR`), or percentages of the width and height (`x=62, y=38`; a range draws a region, `x=48-99, y=28-74`). The crop keeps every callout in view unless the slide sets `focus=`.
+A `@callout{…}` line on the slide points into the picture. Each callout names its target in the house notation: a cell of an 8×8 grid (`for=C3`, columns `A`–`H` left to right, rows `1`–`8` top to bottom), a span of cells (`for=C3-E4`), one of nine named points (`for=top-left` … `for=bottom-right`, or `TL` … `BR`), or percentages of the width and height (`x=62, y=38`; a range draws a region, `x=48-99, y=28-74`). The crop keeps every target in view unless the slide sets `focus=`.
 
 ```markdown
 `@callout{[{Present, x=83, y=3}, {"The live preview", x=49-99, y=29-73, detail="Every keystroke redraws the slide."}]}`
 ```
 
-The labels sit beside the picture with a leader where there is margin, as chips on a full-bleed picture, and as numbered pins with a key past five callouts; `style=leader`, `style=chip` or `style=pin` on the record chooses. `spotlight` on one callout dims the rest of the picture; `snap` fits a span's ring to its subject. Quote a label that holds a comma. Demo: `examples/image-callouts.md`. Design: `engineering/decisions/2026-12-09-image-callouts.md`.
+The labels sit beside the picture, each joined to its mark by a leader, where there is margin (`leader`); on a full-bleed picture, each label sits on the picture near its mark (`chip`); past five callouts, each mark carries a number and the labels form a key (`pin`). `style=leader`, `style=chip` or `style=pin` on the record chooses. `spotlight` on one callout dims the rest of the picture; `snap` fits a span's ring to its subject. Quote a label that holds a comma. Demo: `examples/image-callouts.md`. Design: `engineering/decisions/2026-12-09-image-callouts.md`.
 
-Three more words go on one callout, or on the record as the default for every callout that names none:
+#### Parts of a callout
+
+One name for each part, used the same way here, in lint, in the demo deck and in the code (`examples/callout-marks.md` draws them on a slide):
+
+| Part | What it is |
+|---|---|
+| **callout** | one annotation: one entry of `@callout{…}` |
+| **target** | the spot on the picture it is about: a point or an area |
+| **mark** | the shape drawn on the target: `box`, `ring`, `brackets`, `underline` or `dot` |
+| **label** | the callout's words |
+| **number** | the numbered circle beside a label, or on the picture in the pin style |
+| **leader** | the line from the mark to its label |
+| **key** | the numbered list of labels beside the picture, in the pin style |
+| **plate** | the backing behind a label |
+| **edge** | the thin outline of the opposite lightness under every stroke, so it reads on any picture |
+
+Five more words go on one callout, or on the record as the default for every callout that names none:
 
 | Word | Values | Default |
 |---|---|---|
-| `mark=` | `box` a rounded frame inside the region's edge · `ring` a circle, or the ellipse inside a span, with no center dot · `brackets` four viewfinder corners · `underline` one stroke under the region · `dot` a small solid dot on the spot | `box` on a span, `ring` on a point |
-| `opacity=` | a whole percent, `10` to `100`: fades the mark and its line, never the label | `100` |
-| `color=` | `accent` (also `primary`), the theme's primary, or a categorical color, `cat-1` to `cat-12`: the mark, its line and its number badge | `accent` |
+| `mark=` | `box` a rounded frame just inside the region · `ring` a circle, or the ellipse inside a span, with no center dot · `brackets` four viewfinder corners · `underline` one stroke under the region · `dot` a small solid dot on the target | `box` on a span, `ring` on a point |
+| `opacity=` | a whole percent, `10` to `100`: fades the mark and its leader, never the label | `100` |
+| `color=` | `accent` (also `primary`), the theme's primary, or a categorical color, `cat-1` to `cat-12`: the mark, its leader and its number | `accent` |
+| `weight=` | `fine`, `regular` or `bold`: every stroke of the mark, its edge and its leader at 0.7, 1 or 1.4 times the regular width, which is set against the slide, so a larger slide size draws the same weight | `regular` |
+| `label=` | `plate` the label on a backing, its number at the rounded end · `plain` the words alone, with an edge of the slide's background so they stay legible · `tag` the words on a pill in the callout's color, its number reversed out. For lane labels and the key; a chip keeps its plate, since it sits on the picture | `plate` |
 
-Every mark but `dot` leaves the spot it names in view: a small control stays readable inside its ring, frame or corners. A line to a label leaves the mark's edge on the side facing the label, so it never crosses what it points at. Each stroke sits on a halo of its color's own ink, so a colored mark still reads on a busy photo. Lint names a word outside these sets. Demo: `examples/callout-marks.md`.
+Every mark but `dot` leaves its target in view: a small control stays readable inside its ring, frame or corners. A leader leaves the mark's outline, never from the side away from its label, never across the target, and runs into the label's number. Leaders that would cross, run along each other, or run through another mark or a label are routed around them, in square turns beside the picture; a slide where that cannot be done takes the pin style. Each stroke sits on an edge of its color's own ink, so a colored mark still reads on a busy photo. Lint names a word outside these sets. Demo: `examples/callout-marks.md`.
 
 ```markdown
 `@callout{[{Present, x=80-86, y=1-5, mark=brackets}, {"The live preview", x=49-99, y=29-73, color=cat-2}], opacity=80}`
