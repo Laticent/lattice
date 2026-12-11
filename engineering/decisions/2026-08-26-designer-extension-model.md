@@ -66,10 +66,11 @@ part of §2's "no door" claim have drifted. A fact-check against `main` at `ad12
 - **Not shipped:** `--style`, `--palette <path>`, the `!important` overlay warning, and a path
   argument for `contrast-audit`. `lib/cli/options.js` still offers only `--palette NAME` and
   `--css PATH`. `checkHljsContrast` is now `checkSyntaxContrast` in `tools/check-ownership.js`;
-  it takes a `themesDir` that no caller passes.
+  it takes a `themesDir` that only its unit test passes, so no command takes a path.
 - **The default palette.** #3800 made `cuoio` the default through `lib/core/default-palette.js`,
-  which six sites now read. Only the docs chrome (`docs/src/lib/site-chrome.ts`) keeps its own
-  literal. The sibling note `2026-08-26-one-default-palette.md` the summary cites never reached
+  which every path its header names now reads: the CLI chain, deck settings, the default bundle,
+  the Marp kit, Studio export and the Playground. Only the docs chrome
+  (`docs/src/lib/site-chrome.ts`) keeps its own literal. The sibling note `2026-08-26-one-default-palette.md` the summary cites never reached
   `main`; #3800 replaced it.
 - **Renames.** The package is `@laticent/lattice`, not `@workwel/lattice`. The Studio imports
   `gateThemeCss` in `docs/src/components/studio/Foundry.tsx` and `import-gate.ts`;
