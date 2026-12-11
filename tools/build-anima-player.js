@@ -98,8 +98,49 @@ window.__latticeAnimaCharts = {
 };
 `;
 
+// The third-party libraries the bundles embed. Each one resolves from the ROOT install, never
+// from a nearer node_modules. Without the pin, esbuild takes the copy nearest the importing file
+// (docs/src/lib/anima → docs/node_modules first), so the bytes depended on whether docs deps were
+// installed: CI's root-only install bundled one anime.js and a dev machine another, and
+// build:check failed on every pre-push after #3913. The root lockfile is the one CI installs, so
+// it is the one source. `pinnedVersionDrift` (tested) keeps the docs copy on the same version.
+const PINNED_PACKAGES = ['animejs', 'zdog'];
+const PINNED_RE = new RegExp(`^(?:${PINNED_PACKAGES.join('|')})(?:/|$)`);
+
+const pinToRoot = {
+  name: 'pin-to-root-install',
+  setup(build) {
+    build.onResolve({ filter: PINNED_RE }, (args) => {
+      if (args.pluginData?.pinned) return undefined;
+      return build.resolve(args.path, { kind: args.kind, resolveDir: ROOT, pluginData: { pinned: true } });
+    });
+  },
+};
+
+/**
+ * Every place that declares or locks a pinned package must name the same version, so the
+ * docs site (docs/node_modules) runs the same library the export embeds (root node_modules).
+ * Pure: takes the parsed manifests and lockfiles, returns one line per disagreement.
+ */
+function pinnedVersionDrift({ manifests, lockfiles }, packages = PINNED_PACKAGES) {
+  const problems = [];
+  for (const name of packages) {
+    const declared = Object.entries(manifests).map(([where, m]) => [
+      where,
+      m.dependencies?.[name] ?? m.devDependencies?.[name] ?? null,
+    ]);
+    const ranges = new Set(declared.map(([, v]) => v));
+    if (ranges.size > 1) problems.push(`${name}: declared ranges differ: ${declared.map(([w, v]) => `${w}=${v}`).join(', ')}`);
+    const locked = Object.entries(lockfiles).map(([where, l]) => [where, l.packages?.[`node_modules/${name}`]?.version ?? null]);
+    const versions = new Set(locked.map(([, v]) => v));
+    if (versions.size > 1 || versions.has(null)) problems.push(`${name}: locked versions differ: ${locked.map(([w, v]) => `${w}=${v}`).join(', ')}`);
+  }
+  return problems;
+}
+
 const BUILD_OPTIONS = {
   stdin: { contents: ENTRY_CONTENTS, resolveDir: ANIMA_DIR, loader: 'ts', sourcefile: 'anima-player.entry.ts' },
+  plugins: [pinToRoot],
   bundle: true,
   format: 'iife',
   platform: 'browser',
@@ -148,7 +189,11 @@ async function main() {
   if (!silent) console.log(`[build-anima-player] wrote ${path.relative(ROOT, OUT_FILE)} (${(iife.length / 1024).toFixed(1)} KB IIFE).`);
 }
 
-main().catch((err) => {
-  console.error('[build-anima-player]', err);
-  process.exit(1);
-});
+if (require.main === module) {
+  main().catch((err) => {
+    console.error('[build-anima-player]', err);
+    process.exit(1);
+  });
+}
+
+module.exports = { PINNED_PACKAGES, pinToRoot, pinnedVersionDrift };
