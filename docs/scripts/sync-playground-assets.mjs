@@ -380,6 +380,10 @@ generated.push([FRAME_AGENTS_FILE, frameAgentsSource()]);
 // (lib/packages/sandbox-shell.mjs).
 const { SANDBOX_SHELL_FILE, sandboxShellHtml } = await import('../../lib/packages/sandbox-shell.mjs');
 generated.push([SANDBOX_SHELL_FILE, sandboxShellHtml()]);
+// …and the shell the Webpage export's prune opens the assembled player in: a srcdoc would inherit the page's policy and
+// refuse the player's own per-deck script (lib/export/player-frame-shell.mjs).
+const { PLAYER_FRAME_FILE, playerFrameShellHtml } = await import('../../lib/export/player-frame-shell.mjs');
+generated.push([PLAYER_FRAME_FILE, playerFrameShellHtml()]);
 generated.push(['styles/needs.json', JSON.stringify({ ...styleIndex, floorFile: 'floor.css', bundleBase: 'bundle?m=' })]);
 
 // The Galleries sheet's "All examples" list: one static deck per examples/*.md plus a

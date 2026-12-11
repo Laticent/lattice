@@ -2349,13 +2349,13 @@ async function writePdfOffThread(input) {
 }
 
 async function buildPdfBlobShared(sections, fontEmbedCSS, name, onStatus, meta, annotations, log, images, fonts) {
-	const [{ composeDeckPdf, canvasCamera }, { default: hbUrl }, pdfLib, { stickyNotePlacements }] = await Promise.all([
+	const [{ composeDeckPdf, canvasCamera }, { subsetFace }, pdfLib, { stickyNotePlacements }] = await Promise.all([
 		import('../../../../../lib/core/pdf-compose/compose.mjs'),
-		import('harfbuzzjs/hb-subset.wasm?url'),
+		// The glyph subsetter runs in a worker: its woff2 decoder builds functions from strings, which the page's policy refuses.
+		import('./font-subset-pool.js'),
 		import('pdf-lib'),
 		import('../../../playground/pdf-sticky-notes.js'),
 	]);
-	const wasm = await (await fetch(hbUrl)).arrayBuffer();
 	const list = [...sections];
 	// The writer asks for PNG, and for JPEG too on a busy slide (compose.mjs pngIsFlat); the
 	// canvas camera captures each slide once for both. toJpeg was this same canvas encoded at
@@ -2435,7 +2435,7 @@ async function buildPdfBlobShared(sections, fontEmbedCSS, name, onStatus, meta, 
 	// `betweenSlides` gives input and paint a turn after each slide is read, and `writePdf` writes the file in a worker:
 	// at 4x CPU the read was one 5.5 s task and the write one 3.8 s task (2026-10-29-studio-activity-audit.md).
 	const betweenSlides = () => new Promise((r) => setTimeout(r));
-	const { bytes } = await composeDeckPdf(list, { camera, withSlide, fetchAsset, images: images || undefined, fetchBytes: fetchAsset, harfbuzzWasm: wasm, onProgress, date: new Date(), fonts: fontPolicyCore.resolveFontPolicy(fonts), photoLookahead: 1, betweenSlides, writePdf: writePdfOffThread });
+	const { bytes } = await composeDeckPdf(list, { camera, withSlide, fetchAsset, images: images || undefined, fetchBytes: fetchAsset, subsetter: async () => subsetFace, onProgress, date: new Date(), fonts: fontPolicyCore.resolveFontPolicy(fonts), photoLookahead: 1, betweenSlides, writePdf: writePdfOffThread });
 	// Document properties and review comments, exactly as the photo lanes write them.
 	const { PDFDocument, PDFHexString, PDFName } = pdfLib;
 	const doc = await PDFDocument.load(bytes, { updateMetadata: false });
