@@ -346,6 +346,7 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 	const [overflowMarker, setOverflowMarker] = React.useState<StandingOverflowMarker>(() => loadSettings().overflowMarker);
 	// Whether decks inherit the workspace default reader views (the curated two — Bottom line + The evidence).
 	const [lensDefaults, setLensDefaults] = React.useState(() => loadSettings().lensDefaults);
+	const [calloutGrid, setCalloutGrid] = React.useState(() => loadSettings().calloutGrid);
 	// Whether the add-slide gallery answers a described intent, not just a remembered name.
 	const [intentSearch, setIntentSearch] = React.useState(() => loadSettings().intentSearch);
 	const [storeInCloud, setStoreInCloud] = React.useState(false);
@@ -540,6 +541,22 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 									<span className="flex flex-col gap-0.5">
 										<span className="text-[13px] font-semibold text-[var(--text-heading)]">Start every deck with two reader views</span>
 										<span className="text-[11px] leading-snug text-muted-foreground"><strong className="font-semibold text-foreground">Bottom line</strong> (the answer) and <strong className="font-semibold text-foreground">The evidence</strong> (the proof) appear in the Reader views panel as <em>Starter</em> views you fill in and approve — nothing is written to a deck until you tag or approve one. Turn this off and any starter you haven’t touched is hidden across your decks; views you’ve tagged or approved stay put.</span>
+									</span>
+								</div>
+							</div>
+
+							<div className="mt-6">
+								<GroupLabel icon={<ImageIcon className="size-3.5" />}>Callout grid</GroupLabel>
+								<div className="flex items-start gap-3 rounded-xl border border-border bg-background p-3">
+									<Switch
+										checked={calloutGrid}
+										onCheckedChange={(v) => { setCalloutGrid(v); saveSettings({ calloutGrid: v }); notify(v ? 'Callout grid on.' : 'Callout grid off.'); }}
+										aria-label="Show callout grid"
+										className="mt-0.5"
+									/>
+									<span className="flex flex-col gap-0.5">
+										<span className="text-[13px] font-semibold text-[var(--text-heading)]">Show callout grid</span>
+										<span className="text-[11px] leading-snug text-muted-foreground">Lays the A1–H8 grid over every picture in the preview, so you can read the cell a callout names: <code>@callout{'{'}[{'{'}Moonrise, for=F3{'}'}]{'}'}</code>. Only you see it; exports leave it out.</span>
 									</span>
 								</div>
 							</div>

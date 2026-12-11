@@ -149,6 +149,9 @@ lib/core/dagre-bundle.generated.js
 # The callout placer as an IIFE string for the export's flowchart and state-chart passes. Same contract.
 # See tools/build-callout-browser.js.
 lib/core/callout-browser-bundle.generated.js
+# Cartiglio, built from source for the engine (address reader), the runtime and the export page. Same contract.
+# See tools/build-cartiglio-bundle.js.
+lib/export/picture-callouts-page.generated.js
 docs/src/lib/*/dist/
 # The hidden staging tree a library builder writes and renames into place. Named per pid so
 # two concurrent builds cannot corrupt each other, and swept on the next run when its pid is
