@@ -9,7 +9,7 @@
 // An OUTLINER turns text into an outline and keeps it current as the text changes. Fuoco ships
 // one for plain text (./text-outline.ts: split by a pattern, a function or Markdown headings);
 // a host with its own parser writes its own (Lattice's slide outliner re-parses only the region
-// an edit touched — docs/src/lib/deck-outline). The hub (./hub.ts) speaks only this interface.
+// an edit touched). The hub (./hub.ts) speaks only this interface.
 //
 // Every lookup here is pure, allocation-free where it can be, and O(log n) or better.
 
