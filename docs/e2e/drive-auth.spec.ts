@@ -1,4 +1,4 @@
-import type { BrowserContext, Page } from '@playwright/test';
+import type { BrowserContext, Page, TestInfo } from '@playwright/test';
 import { type FakeDrive, fakeDrive } from '../src/lib/vault/fake-drive.test-helper';
 import { CHROME, expect, gotoStudio, test } from './studio-fixture';
 
@@ -27,8 +27,7 @@ const GIS_STUB = `window.google = { accounts: { oauth2: { initTokenClient(cfg) {
 
 type Google = { account: string; asks: Array<{ prompt: string; client: string; scope: string }>; issued: string[]; revoked: string[]; gisLoads: number };
 
-async function stubGoogle(ctx: BrowserContext, drive: FakeDrive): Promise<Google> {
-	const g: Google = { account: 'me', asks: [], issued: [], revoked: [], gisLoads: 0 };
+async function stubGoogle(ctx: BrowserContext, drive: FakeDrive, g: Google = { account: 'me', asks: [], issued: [], revoked: [], gisLoads: 0 }): Promise<Google> {
 	await ctx.route('https://accounts.google.com/gsi/client', (r) => {
 		g.gisLoads++;
 		return r.fulfill({ status: 200, contentType: 'text/javascript', body: GIS_STUB });
@@ -69,15 +68,31 @@ async function setup(page: Page, { flag = true }: { flag?: boolean } = {}) {
 }
 
 /**
- * A reload, after the page's network has gone quiet. A reload that landed while the idle warm-up was still
- * fetching chunks left the new document's Library imports pending for good on WebKit under load (2 of 120
- * runs, 2026-12-11: the trace showed the Library chunk at 200 and its warm-up deps never answered). Opening a
- * second tab instead broke the phone's Menu path in 10 of 120. `networkidle` is the signal that no fetch
- * is in flight; it is not a duration.
+ * The Studio loaded again with this browser's storage: what a reload or a fresh tab is to the account store.
+ * A new context carrying the same storage, not `page.reload()`: on WebKit under load, a reload that landed while
+ * the idle warm-up was still fetching chunks left the new document's Library imports pending for good (2 of 120
+ * runs, 2026-12-11: the trace showed the Library chunk at 200 and its warm-up deps never answered). A second page
+ * in the same context broke the phone's Menu path (10 of 120), and waiting for `networkidle` never ended on Gecko,
+ * whose Studio keeps a request open. A separate context shares no in-flight fetch with the old document.
  */
-async function reloadSettled(page: Page): Promise<void> {
-	await page.waitForLoadState('networkidle');
-	await page.reload();
+const opened: BrowserContext[] = [];
+test.afterEach(async () => {
+	for (const c of opened.splice(0)) await c.close();
+});
+
+async function reopen(page: Page, drive: FakeDrive, google: Google, testInfo: TestInfo): Promise<Page> {
+	const state = await page.context().storageState();
+	const browser = page.context().browser();
+	if (!browser) throw new Error('reopen: no browser');
+	// The project's device (viewport, touch, user agent, base URL), as the fixture's context has it.
+	const u = testInfo.project.use;
+	const ctx = await browser.newContext({ baseURL: u.baseURL, viewport: u.viewport, userAgent: u.userAgent, deviceScaleFactor: u.deviceScaleFactor, isMobile: u.isMobile, hasTouch: u.hasTouch, serviceWorkers: u.serviceWorkers, locale: u.locale, colorScheme: u.colorScheme, storageState: state });
+	opened.push(ctx);
+	await stubGoogle(ctx, drive, google);
+	await page.close();
+	const next = await ctx.newPage();
+	await gotoStudio(next);
+	return next;
 }
 
 async function openLibrary(page: Page) {
@@ -143,10 +158,10 @@ test.describe('Google Drive sign-in @crosswidth @webkit-phone @gecko', () => {
 		await page.screenshot({ path: testInfo.outputPath('drive-chip-menu.png') });
 	});
 
-	test('a reload starts paused; only a storage click renews, quietly, and a different account asks first', async ({ page }) => {
-		const { drive, google } = await setup(page);
-		await connect(page);
-		await reloadSettled(page);
+	test('a reload starts paused; only a storage click renews, quietly, and a different account asks first', async ({ page: first }, testInfo) => {
+		const { drive, google } = await setup(first);
+		await connect(first);
+		let page = await reopen(first, drive, google, testInfo);
 		await openLibrary(page);
 		// Opening the Library renews only once Google's script is here (it was not, on this load): no late window.
 		await expect(chip(page)).toHaveAttribute('data-drive-phase', 'paused');
@@ -160,7 +175,7 @@ test.describe('Google Drive sign-in @crosswidth @webkit-phone @gecko', () => {
 		await page.keyboard.press('Escape');
 
 		// Google signs in someone else: nothing is replaced until the person picks.
-		await reloadSettled(page);
+		page = await reopen(page, drive, google, testInfo);
 		await openLibrary(page);
 		google.account = 'other';
 		await chip(page).click();
