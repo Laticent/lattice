@@ -120,3 +120,13 @@ test('a package missing from a lockfile is drift, not a pass', () => {
   state.lockfiles['docs/package-lock.json'] = { packages: {} };
   assert.ok(pinnedVersionDrift(state).some((p) => p.startsWith('animejs: locked versions differ')));
 });
+
+test('a nested copy at another version is drift, even when the top-level entries agree', () => {
+  const state = CURRENT();
+  const lock = structuredClone(state.lockfiles['package-lock.json']);
+  lock.packages['docs/src/lib/anima/node_modules/animejs'] = { version: '4.5.0' };
+  state.lockfiles['package-lock.json'] = lock;
+  const problems = pinnedVersionDrift(state);
+  assert.equal(problems.length, 1, problems.join('\n'));
+  assert.match(problems[0], /package-lock\.json:docs\/src\/lib\/anima\/node_modules\/animejs=4\.5\.0/);
+});

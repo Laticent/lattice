@@ -131,7 +131,12 @@ function pinnedVersionDrift({ manifests, lockfiles }, packages = PINNED_PACKAGES
     ]);
     const ranges = new Set(declared.map(([, v]) => v));
     if (ranges.size > 1) problems.push(`${name}: declared ranges differ: ${declared.map(([w, v]) => `${w}=${v}`).join(', ')}`);
-    const locked = Object.entries(lockfiles).map(([where, l]) => [where, l.packages?.[`node_modules/${name}`]?.version ?? null]);
+    // Every copy a lockfile installs, nested ones included (a workspace's own node_modules), so a
+    // second copy at another version cannot hide behind a matching top-level entry.
+    const locked = Object.entries(lockfiles).flatMap(([where, l]) => {
+      const copies = Object.entries(l.packages ?? {}).filter(([key]) => key === `node_modules/${name}` || key.endsWith(`/node_modules/${name}`));
+      return copies.length ? copies.map(([key, entry]) => [key === `node_modules/${name}` ? where : `${where}:${key}`, entry.version ?? null]) : [[where, null]];
+    });
     const versions = new Set(locked.map(([, v]) => v));
     if (versions.size > 1 || versions.has(null)) problems.push(`${name}: locked versions differ: ${locked.map(([w, v]) => `${w}=${v}`).join(', ')}`);
   }
