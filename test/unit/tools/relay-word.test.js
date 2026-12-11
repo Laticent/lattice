@@ -256,7 +256,12 @@ describe('checkRelay: fails closed on everything else (the failing arms)', () =>
     assert.equal(r.ok, true, problems(r));
     refuses({ ...w, pr: 3927 }, /newest release digest does not list #3927/);
     refuses({ ...w, pr: 3949 }, /newest release digest does not list #3949/);
-    assert.equal(word.digestList(real).split('\n').length, 3);
+    assert.deepEqual(word.digestPrs(real), [4016, 3427]);
+    // a list line's prose may name another PR (the real 03:16Z digests: "Same session as #4016"); only the
+    // line's subject is put to the owner (checker, 2026-12-11)
+    const crossRef = real.replace('I can\'t reach it.', 'Same session as #3927, so I can\'t reach it either.');
+    refuses({ ...w, pr: 3927, digest: { data: [assistant(crossRef)] } }, /newest release digest does not list #3927/);
+    assert.deepEqual(word.digestPrs('🔓 Release digest\r\n- #12 x\r\n\r\n- #13 after'), [12], 'CRLF ends the list too');
   });
   test('an event file holding a different event, or more than one record', () => {
     refuses({ event: typedEvent('take over claude/x', { uuid: '00000000-0000-0000-0000-000000000000' }) }, /not e3a7dbaf/);

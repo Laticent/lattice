@@ -42,13 +42,16 @@ const DIGEST_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const ARCHIVED = 'SESSION_STATUS_ARCHIVED';
 
 /**
- * The digest's own list: its lines from the mark up to the first blank line. The command center opens later
- * messages with the digest and adds other content after it (a decision list, a merge ask), and a PR named
- * there was never put to the owner for release (the real digest of 2026-12-11 03:17Z went on to name
- * #3927 and #3949 for merging, and 24 more PRs).
+ * The PRs a release digest puts to the owner: the PR that opens each list line (`- [#N](url): …`, `- #N …` or `#N …`), read
+ * from the mark up to the first blank line. The command center opens later messages with the digest and adds
+ * other content after it (a decision list, a merge ask), and a list line's prose may name another PR ("Same
+ * session as #4016"); neither was put to the owner for release. The real digest of 2026-12-11 03:17Z went on to
+ * name #3927 and #3949 for merging and 24 more PRs, and its 03:16Z posts cross-referenced #4016 from #3903's line.
+ * @returns {number[]}
  */
-function digestList(text) {
-  return String(text).split(/\n[ \t]*\n/)[0];
+function digestPrs(text) {
+  const list = String(text).split(/\r?\n[ \t]*\r?\n/)[0];
+  return [...list.matchAll(/^[ \t]*(?:[-*][ \t]+)?\[?#(\d+)\b/gm)].map((m) => Number(m[1]));
 }
 
 /** `{ccSession, eventId, words}` from a relay line, or null when it is not one. */
@@ -273,7 +276,7 @@ function checkRelay({ line, event, sessions, digest = null, ask = null, branch, 
       else if (!latest) problems.push(`the command center's messages before "release all" hold no ${DIGEST_MARK}`);
       else if (!(newest.at <= turn.at)) problems.push('the newest release digest is dated after "release all": it cannot be what the owner answered');
       else if (!(turn.at - newest.at <= DIGEST_MAX_AGE_MS)) problems.push('the newest release digest is more than 7 days older than "release all": the command center posts a fresh digest first');
-      else if (!pr || !new RegExp(String.raw`#${pr}\b`).test(digestList(latest))) problems.push(`the newest release digest does not list ${pr ? `#${pr}` : 'this branch\'s PR'}`);
+      else if (!pr || !digestPrs(latest).includes(pr)) problems.push(`the newest release digest does not list ${pr ? `#${pr}` : 'this branch\'s PR'}`);
     } else if (viaMenu) {
       problems.push(`the picked option "${turn.text}" is not, as the whole label, "take over <branches or #PRs>" or "release #N" (or "finish", "raise", "go #N")`);
     } else {
@@ -286,4 +289,4 @@ function checkRelay({ line, event, sessions, digest = null, ask = null, branch, 
   return problems.length ? { ok: false, problems } : { ok: true, words: relay.words, ccSession: relay.ccSession, eventId: relay.eventId, at: turn.at };
 }
 
-module.exports = { parseRelayLine, extractJson, typedTurn, menuAnswer, assistantText, checkRelay, digestList, DIGEST_MARK, DIGEST_MAX_AGE_MS };
+module.exports = { parseRelayLine, extractJson, typedTurn, menuAnswer, assistantText, checkRelay, digestPrs, DIGEST_MARK, DIGEST_MAX_AGE_MS };
