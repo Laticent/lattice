@@ -143,7 +143,9 @@ at 8 workers with every core busy). Holding the photo read made it reproduce 10 
 - **Fixed: the message reserves room for the measured words.** When the words can still change while the tooltip is open (the slide is on
   screen and not yet measured), `reserveMessage` makes the message one grid cell. The cell holds the words shown, plus unseen, `aria-hidden`
   copies of lint's words and of the longest message the kernel's `describe` can produce for each fix it can name. The swap changes words,
-  not height. The cost is blank space under shorter words while that tooltip stays open; the next open is measured and sized to its words.
+  not height. The copies are CSS generated content (`.cm-ink-sizer::before`, `lint-theme.js`), not text: as text nodes they joined the
+  tooltip's `textContent`, so a wait for the measured words passed on a hidden copy before the words landed (the desktop test "a tooltip
+  opened before the measurement takes the Coach words" caught it). The cost is blank space under shorter words while that tooltip stays open; the next open is measured and sized to its words.
 - **The e2e now always takes this path.** It holds the photo read, opens the tooltip on lint's words and the "Checking" pill, releases the
   read, waits for the Coach's words, and requires one box. Before the fix it failed 10 of 10 with CI's boxes.
 

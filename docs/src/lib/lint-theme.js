@@ -292,6 +292,9 @@ export const lintTheme = {
 		// as a separate move rather than a third line of the sentence.
 		paddingBottom: '2px',
 	},
+	// The ink tooltip's reserved room (thin-card-fix.ts `reserveMessage`): an unseen copy of words the message may take, drawn
+	// as generated content so it holds height without joining the tooltip's text (what a reader copies or a test reads).
+	'.cm-tooltip-lint .cm-ink-sizer::before': { content: 'attr(data-words)' },
 	// A backticked span in a lint message (`@say{…}`), drawn as code rather than with
 	// its backticks showing (editor-diagnostics.js `messageNode`).
 	'.cm-tooltip-lint .cm-diagnosticText code': {

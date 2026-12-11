@@ -108,7 +108,7 @@ const LONGEST_MEASURED: readonly string[] = (['image-card-light', 'image-card-da
 );
 
 /**
- * Make `text` one grid cell that holds `message` and, unseen, every message the measured verdict can swap in, so the
+ * Make `text` one grid cell that holds `message` and room for every message the measured verdict can swap in, so the
  * swap never changes its height. Before this the message opened as lint's words, the verdict's shorter words replaced
  * them, the tooltip shrank by a line and CodeMirror moved it 21 px under the reader's finger (F10, the webkit-phone
  * flake on photo-contrast-coach.spec.ts). The cost is blank space under shorter words while this tooltip stays open;
@@ -121,11 +121,14 @@ function reserveMessage(text: HTMLElement, message: string): HTMLElement {
 	shown.style.gridArea = '1 / 1';
 	shown.textContent = message;
 	for (const words of [message, ...LONGEST_MEASURED]) {
+		// The words ride in an attribute and the theme draws them (lint-theme.js `.cm-ink-sizer`), so they hold room without
+		// joining the tooltip's text: a reader's copy, a screen reader and a test read only the words shown.
 		const sizer = document.createElement('div');
+		sizer.className = 'cm-ink-sizer';
 		sizer.style.gridArea = '1 / 1';
 		sizer.style.visibility = 'hidden';
 		sizer.setAttribute('aria-hidden', 'true');
-		sizer.textContent = words;
+		sizer.dataset.words = words;
 		text.append(sizer);
 	}
 	text.append(shown);

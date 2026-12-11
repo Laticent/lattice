@@ -117,13 +117,16 @@ describe('inkFixNode: the measured words land in room already reserved for them'
 			expect(cells().every((c) => c.style.gridArea.startsWith('1 / 1'))).toBe(true);
 			expect(shown().map((c) => c.textContent)).toEqual(['Lint says the card is thin.']);
 			const sizers = cells().filter((c) => c.style.visibility === 'hidden');
-			expect(sizers.every((c) => c.getAttribute('aria-hidden') === 'true')).toBe(true);
-			// Room for lint's words and for each fix the verdict can name, at its widest numbers.
-			expect(sizers.map((c) => c.textContent)).toContain('Lint says the card is thin.');
-			expect(sizers.some((c) => c.textContent?.startsWith('The text on this photo reads at most 88.8:1') && c.textContent.includes('No fix here clears it'))).toBe(true);
+			expect(sizers.every((c) => c.getAttribute('aria-hidden') === 'true' && c.classList.contains('cm-ink-sizer'))).toBe(true);
+			// Room for lint's words and for each fix the verdict can name, at its widest numbers; held in an attribute the theme
+			// draws, so the tooltip's text is only the words shown.
+			expect(sizers.map((c) => c.dataset.words)).toContain('Lint says the card is thin.');
+			expect(sizers.some((c) => c.dataset.words?.startsWith('The text on this photo reads at most 88.8:1') && c.dataset.words.includes('No fix here clears it'))).toBe(true);
+			expect(text.textContent).toBe('Lint says the card is thin.');
 			measured = { slideIndex: 0, verdict };
 			vi.advanceTimersByTime(250);
 			expect(shown().map((c) => c.textContent)).toEqual([verdict.message]);
+			expect(text.textContent).toBe(verdict.message);
 			expect(cells().filter((c) => c.style.visibility === 'hidden')).toEqual(sizers);
 			node.remove();
 		} finally {
