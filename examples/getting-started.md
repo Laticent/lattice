@@ -44,7 +44,7 @@ No account and nothing to install. The editor sits on the left, the live slide o
 
 ![The Studio on first open: the editor beside the live preview of the Welcome deck](media/getting-started/write.jpg)
 
-`@callout{[{The editor, x=40, y=27}, {The live slide, x=52, y=31}]}`
+`@callout{[{The editor, x=1-45.5, y=12-60}, {The live slide, x=47-99, y=25-77}]}`
 
 ---
 
@@ -58,7 +58,7 @@ Click the layout name above a slide. Its looks and the layouts that fit the same
 
 ![The layout menu open on a list-steps slide, with its looks and alternative layouts](media/getting-started/layout-menu.jpg)
 
-`@callout{[{The layout name, x=50, y=7}, {Its looks, x=6-87, y=33-72}]}`
+`@callout{[{The layout name, x=34-67, y=4-10.5}, {Its looks, x=5-88, y=32-72}]}`
 
 ---
 
@@ -72,7 +72,7 @@ Search by name or by what you want to say. The slide lands after the one you are
 
 ![The New slide gallery: a search field, the seven jobs, and a picture of each layout](media/getting-started/newslide.jpg)
 
-`@callout{[{Search, x=50, y=17}, {The seven jobs, x=24-62, y=20-24}]}`
+`@callout{[{Search, x=15.5-84.5, y=13.5-19.8}, {The seven jobs, x=15.5-62.5, y=20.2-24.6}]}`
 
 ---
 
@@ -121,7 +121,7 @@ The arrows move. F fills the screen, and S opens the Stage, the window the roomÂ
 
 ![Present mode showing the Welcome deck's cover, with its controls along the bottom](media/getting-started/present.jpg)
 
-`@callout{[{Fullscreen, x=8, y=3}, {Stage, x=15, y=3}]}`
+`@callout{[{Fullscreen, x=4.2-12.1, y=1-6}, {Stage, x=12.3-18.2, y=1-6}]}`
 
 ---
 
@@ -135,7 +135,7 @@ A present link, PDF, PowerPoint, a webpage or images. Or a live link, to edit it
 
 ![The Share sheet: collaborate live, then present link, PDF, PowerPoint and more](media/getting-started/share.jpg)
 
-`@callout{[{Edit it together, x=75.5, y=16}, {Present link, x=75.5, y=31}]}`
+`@callout{[{Edit it together, x=73.5-99, y=12.3-20.3}, {"Present link, PDF and more", x=73.5-99, y=26.5-83}]}`
 
 ---
 
