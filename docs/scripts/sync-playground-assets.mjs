@@ -384,6 +384,10 @@ generated.push([SANDBOX_SHELL_FILE, sandboxShellHtml()]);
 // refuse the player's own per-deck script (lib/export/player-frame-shell.mjs).
 const { PLAYER_FRAME_FILE, playerFrameShellHtml } = await import('../../lib/export/player-frame-shell.mjs');
 generated.push([PLAYER_FRAME_FILE, playerFrameShellHtml()]);
+// …and the shell the Studio's export capture frame opens in: a srcdoc would inherit the page's policy and refuse the
+// `new Function` function-plot compiles each formula with (lib/export/capture-frame-shell.mjs).
+const { CAPTURE_FRAME_FILE, captureFrameShellHtml } = await import('../../lib/export/capture-frame-shell.mjs');
+generated.push([CAPTURE_FRAME_FILE, captureFrameShellHtml()]);
 // …and the sealed frame that fetches a picture from another site for the Studio, whose own policy admits none
 // (lib/packages/image-fetch-shell.mjs; the owner's ruling on #3581, 2026-12-11).
 const { IMAGE_FETCH_FILE, imageFetchShellHtml } = await import('../../lib/packages/image-fetch-shell.mjs');

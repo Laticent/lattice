@@ -63,6 +63,7 @@ import { STUDIO_FIGURES } from '../../../../../lib/plugins/figures.generated.mjs
 import { PENDING_FIGURES, releaseFigure } from '../../../../../lib/plugins/host-browser.mjs';
 import { themeChain } from '../../../../../lib/theme/chain.mjs';
 import { THEME_EDGES } from '../../../../../lib/theme/edges.generated.mjs';
+import { captureShellFor, writeIntoCaptureShell } from '../../../lib/capture-shell-open.js';
 import { exportInFlight } from '../../../lib/device-lite.js';
 import { writeSrcdoc } from '../../../lib/srcdoc-write.js';
 import { buildSrcdoc, handoutRegions, nUpCells } from '../../../playground/deck-preview.js';
@@ -588,6 +589,30 @@ function withTimeout(p, ms) {
 // — in the .pdf, the .pptx, the .png set and the shared player, all seven exports
 // below. Not a blank chart; a plausible wrong one, in bytes handed to someone
 // else.
+/**
+ * Open the capture document in `frame`, appended to `host`. On a page with a policy it goes into the capture shell
+ * (lib/capture-shell-open.js): as `srcdoc` it would inherit the page's policy, which refuses the `new Function`
+ * function-plot compiles each formula with, and every plot would export as its source. A page with no policy keeps
+ * `srcdoc`, which inherits nothing.
+ * @param {HTMLIFrameElement} frame
+ * @param {string} doc
+ * @param {HTMLElement} host
+ * @param {string} runtimeUrl
+ * @returns {Promise<void>}
+ */
+function openCaptureDocument(frame, doc, host, runtimeUrl) {
+	const shell = captureShellFor(runtimeUrl);
+	return new Promise((res, rej) => {
+		if (!shell) {
+			frame.addEventListener('load', () => res(), { once: true });
+			writeSrcdoc(frame, doc, host);
+			return;
+		}
+		writeIntoCaptureShell(frame, shell, doc, res, rej);
+		host.appendChild(frame);
+	});
+}
+
 async function createCaptureFrame({ html, css, mode, geom, runtimeUrl, fontCss, dagreUrl, webOrigins, overflowMarker, framePadding, playerBake, steps }, { releaseDiagrams = true, previewFonts = false } = {}) {
 	const gw = geom?.w || 1280;
 	const gh = geom?.h || 720;
@@ -652,7 +677,7 @@ async function createCaptureFrame({ html, css, mode, geom, runtimeUrl, fontCss, 
 		// stalls on a slow/failed face), leaving the mobile progress card stuck with
 		// no error and no Retry. A slightly-early capture is safe: sectionsOf →
 		// ensureFontsLoaded re-waits afterward with the embedded data-URI faces.
-		await withTimeout(new Promise((res) => { frame.addEventListener('load', () => res(), { once: true }); writeSrcdoc(frame, frameDoc, host); }), 10000);
+		await withTimeout(openCaptureDocument(frame, frameDoc, host, runtimeUrl), 10000);
 		const win = frame.contentWindow;
 		const doc = frame.contentDocument;
 		if (!doc) throw new Error('Could not prepare the export render.');

@@ -58,6 +58,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fromHtml } from 'hast-util-from-html';
 import { selectAll } from 'hast-util-select';
+import { CAPTURE_FRAME_FILE } from '../../lib/export/capture-frame-shell.mjs';
 import { PLAYER_FRAME_FILE } from '../../lib/export/player-frame-shell.mjs';
 import { IMAGE_FETCH_FILE } from '../../lib/packages/image-fetch-shell.mjs';
 import { SANDBOX_SHELL_FILE } from '../../lib/packages/sandbox-shell.mjs';
@@ -416,7 +417,7 @@ export function chunkTraits(file, code) {
 		frame: writes && !shellFramed,
 		shellFramed,
 		evals: evaluatesCode(code) || INDIRECT_EVAL_CHUNKS.some((re) => re.test(file)),
-		shell: code.includes(SANDBOX_SHELL_FILE) || code.includes(PLAYER_FRAME_FILE) || code.includes(IMAGE_FETCH_FILE),
+		shell: [SANDBOX_SHELL_FILE, PLAYER_FRAME_FILE, CAPTURE_FRAME_FILE, IMAGE_FETCH_FILE].some((f) => code.includes(f)),
 		origins: [...code.matchAll(ORIGIN_RE)].map(([, o]) => o),
 		runtimes: Object.keys(IMPORTED_RUNTIMES).filter((url) => code.includes(url)),
 	};

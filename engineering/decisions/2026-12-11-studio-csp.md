@@ -91,6 +91,27 @@ A face that will not subset fails that face alone: the worker answers `failed`, 
 an `error` and every later face would have lost its subset (found by the slice's checker, pinned by
 `font-subset-pool.test.ts`).
 
+### 3.1 Function plots: the capture and Print frames open in a capture shell
+
+The raise loop found a second evaluation the census missed, because it lives in a static asset, not a chunk:
+function-plot (`function-plot.js`, staged beside the runtime) compiles each formula with `new Function`. The live
+preview draws figures in the sandboxed draw host, whose own policy grants `'unsafe-eval'` to the plugin that declares it
+(`lib/packages/draw-frame-core.mjs`). The Studio's export capture frame (PDF, PNG, PPTX, Webpage, and the Read pane's
+article, `deck-export.js` `createCaptureFrame`) and its vector Print frame (`PrintOptionsPanel.tsx`) draw in-page, as the
+CLI does, and as `srcdoc` they inherited the page's refusal: every function plot settled `error` and exported, read and
+printed as its source (`e2e/studio-function-plot.spec.ts`, measured red on the branch and green with the page's policy
+removed).
+
+Both frames now load a capture shell (`lib/export/capture-frame-shell.mjs`, `lattice-capture-frame.html`) and the page
+writes the document into it (`docs/src/lib/capture-shell-open.js`), as the player prune does (§2). The written document
+runs under the shell's policy and its own (`lib/core/subresource-csp.mjs`, which already allows `'unsafe-eval'` for
+function-plot). The shell's policy is stricter than what these frames ran under before the Studio had a policy at all:
+scripts from the site only, no inline script (the capture document has none: `buildSrcdoc` writes every script as `src`,
+pinned by `test/unit/export/capture-frame-shell.test.js`), nothing beyond the site, `data:` and `blob:`, and no frame.
+`'unsafe-eval'` lets a script that already runs evaluate a string; it does not let markup run, and the markup is
+sanitized before it reaches the frame (HARD RULE #22). The page's own policy stays without it. `document.open()` gives the
+written document the Studio's URL, so relative URLs resolve as they did in the `srcdoc`.
+
 ## 4. NETWORK: the on-device runtimes' hosts, measured
 
 Each runtime loaded in headless Chromium the way the Studio loads it, with every request logged, workers included
