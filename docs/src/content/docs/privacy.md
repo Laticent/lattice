@@ -1,11 +1,35 @@
 ---
 title: Privacy
-description: Who can see what when you use Lattice. Today this page covers Live sessions in the Studio, and who sees your IP address there.
+description: Who can see what when you use Lattice. This page covers the site's analytics, and Live sessions in the Studio, where other people can see your IP address.
 ---
 
-This page says who can see what when you use Lattice. It covers **Live sessions** in the Studio
-today, because that is where your device talks to other people's devices. The last section lists
-where each answer comes from.
+This page says who can see what when you use Lattice. It covers the site's **analytics**, and
+**Live sessions** in the Studio, where your device talks to other people's devices. The last
+section lists where each answer comes from.
+
+## Analytics: what Google sees
+
+This site uses **Google Analytics** to count visits, in a mode that sets **no cookies**. In our
+tests it stored nothing on your device. Every page loads it, the Studio and the Playground included.
+
+**Why we use it:** to learn which pages people read, which features they open, and where they
+leave, so we know what to fix and what to build next. We don't use it to show you ads, and we
+don't sell what it collects.
+
+**Google sees:** the address and title of the page you opened, without anything after a `#`; the
+page you came from; how far you scroll; the address of a link you follow to another site; and what
+any website sees on a visit: your IP address, your browser and your screen size. When you return
+to the Studio from signing in to OpenRouter, the address carries a one-time sign-in code, so that
+page sends Google nothing, and neither does the next page while its link still shows the code.
+The links that send feedback or a crash report to GitHub carry what you typed, so a click on them
+is never reported to Google.
+
+**We don't send Google your decks.** Analytics counts page views and the events above, and your
+decks stay in your browser. Google's script does run on every page, the Studio included, so we
+trust Google's code the way any site that uses it does.
+
+**Nothing is shared for advertising.** Ad storage and ad personalization are switched off, and no
+cookie links one visit to the next.
 
 ## Live sessions: who sees your IP address
 
@@ -44,6 +68,10 @@ someone else's server instead.
 - If your IP address must stay private, use a VPN, or stay out of Live sessions.
 
 ## Where this comes from
+
+- The analytics tag and its settings: `docs/src/lib/analytics.es5.js` and
+  `docs/src/plugins/analytics.mjs`; the Google hosts the site may contact: `docs/scripts/csp.mjs`
+  (`TAG_ORIGINS`).
 
 - The wording on the Live start card and the lobby, which link here:
   `docs/src/components/studio/live/LivePanel.tsx` and `LiveLobby.tsx`.

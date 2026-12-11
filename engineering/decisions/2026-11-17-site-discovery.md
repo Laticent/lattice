@@ -219,6 +219,9 @@ Measured on `docs/dist` from `main` (`5c4be2f`), 220 HTML files:
     `frame-src`, TikTok's oEmbed lookup and OpenRouter and Gemini in `connect-src`. A page whose code
     can open the sandbox shell gets `frame-src 'self'`; every other page keeps `'none'`. Style adds
     `blob:`: the single-slide preview shares its engine sheet as a blob URL, and WebKit checks it.
+  - **Tag origins** (`TAG_ORIGINS`, added 2026-12-06). A third-party tag whose script calls hosts of its own keeps the
+    page's policy when those hosts are named: Google Analytics, on every page, widens `script-src`, `connect-src` and
+    `img-src` by Google's GA4 hosts. Decision: `2026-12-06-site-analytics.md`.
   - **Evaluation that never runs is not counted**, each by its exact shape: the `function-bind`
     polyfill, JSZip's `setImmediate` string callback, and CodeMirror's Pug syntax probe (inside a
     `try`; under the policy the attribute keeps plain highlighting).

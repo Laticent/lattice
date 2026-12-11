@@ -12,6 +12,7 @@ import { defineConfig } from 'astro/config';
 import { isIndexable, MOVED_ROUTES } from './src/lib/discovery.mjs';
 import { makeLastmod } from './src/lib/lastmod.mjs';
 import { assetVersion } from './src/playground/asset-version.mjs';
+import { analytics } from './src/plugins/analytics.mjs';
 import { oldBrowserCheck } from './src/plugins/old-browser-check.mjs';
 import rehypeScrollableTables from './src/plugins/rehype-scrollable-tables.mjs';
 import viteCjsLibDev from './src/plugins/vite-cjs-lib-dev.mjs';
@@ -200,6 +201,8 @@ export default defineConfig({
 	integrations: [
 		// The old-browser check in the <head> of every page (src/plugins/old-browser-check.mjs).
 		oldBrowserCheck(),
+		// Google Analytics, cookieless, on the production host only, in the <head> of every page (src/plugins/analytics.mjs).
+		analytics(),
 		// Our own sitemap, declared so Starlight does not add its unfiltered one (it adds
 		// @astrojs/sitemap only when no integration of that name is present). The filter drops
 		// every page that also says `noindex`, so the site never asks a crawler to index a page

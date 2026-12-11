@@ -35,14 +35,16 @@
 // reaches its frame through the shell; it is not counted.
 //
 // THE POLICY. Scripts: our origin plus the exact hash of each inline script, and nothing else
-// (no inline event handlers, no eval). Styles: our origin and inline. Inline styles have to stay
+// (no inline event handlers, no eval), except what a TAG_ORIGINS entry admits: for Google Analytics, any
+// script Google serves under /gtag/, a Tag Manager container included (see its PRICE). Styles: our origin and inline. Inline styles have to stay
 // allowed: Radix's dialog scroll lock (react-remove-scroll) injects a <style> carrying the
 // visitor's measured scrollbar width, which no build-time hash can match, and blocking it lets
 // the page scroll behind every open dialog (Gecko and Chromium both reported it; measured
 // 2026-11-17). A nonce cannot help a static site: it would be the same public string on every
 // load. What an injected style could do is read the page through attribute selectors and leak
 // it in a url() — and every channel for that is closed here: images, fonts, media and fetches
-// are our origin (plus data:/blob:) only. Everything else is our origin only. `frame-ancestors`
+// are our origin (plus data:/blob:) only, except the Google Analytics hosts TAG_ORIGINS names (see
+// its PRICE). Everything else is our origin only. `frame-ancestors`
 // is absent because a <meta> policy cannot carry it (browsers ignore it there).
 //
 // Also run with `--check` (by the build, after writing): re-reads every page and fails when a
@@ -130,7 +132,7 @@ export function policyFor(html, allow = {}, own = selfOrigins()) {
 		// (single-slide-render.ts `sharedSheetHref`), and WebKit checks a srcdoc frame's <link> against
 		// the inherited policy. A blob is a same-document payload; it reaches no network.
 		`style-src ${self} 'unsafe-inline' blob:`,
-		`img-src ${self} data: blob:`,
+		`img-src ${self} data: blob:${plus('img-src')}`,
 		`font-src ${self} data:`,
 		`media-src ${self} data: blob:`,
 		`connect-src ${self}${plus('connect-src')}`,
@@ -193,8 +195,30 @@ export const ORIGIN_DIRECTIVES = Object.freeze({
 export const OPEN_ORIGINS = Object.freeze([
 	'esm.run', // voice-model.js imports kokoro-js; the Studio's on-device models import web-llm and transformers.js
 ]);
+// TAG_ORIGINS: an origin whose script, once loaded, calls hosts of its own, like OPEN_ORIGINS, except those hosts
+// are measured and named here, so a page that reaches one KEEPS its policy, widened by exactly these sources.
+// Google's analytics tag (src/plugins/analytics.mjs, on every page) loads from googletagmanager.com and sends its
+// cookieless pings to a regional host, which is why the Google Analytics hosts and googletagmanager.com's image hosts
+// below are wildcards (the script source is one host and one path).
+// THE PRICE, two parts. (1) An image or a fetch may now reach Google Analytics, so a style or markup injected into a
+// policy page could send what it reads there, to a property of the injector's own. (2) An injected `<script>` may load
+// ANY Google tag through `/gtag/js?id=…`, a Tag Manager container (`GTM-…`) of the injector's own included: Google
+// serves whole containers on that path (measured: `gtag/js?id=GTM-…` loads on a policy page in Chromium), and a
+// policy never reads the query, so no source tells our ID from theirs. Both need an injection first, which the
+// sanitizers stand in front of (HARD RULE #22); allowing the tag at all opens both. The decision note records it (engineering/decisions/2026-12-06-site-analytics.md §5). The list is
+// Google's own for GA4 (developers.google.com/tag-platform/security/guides/csp), and
+// engineering/decisions/2026-12-06-site-analytics.md §6 records the hosts the tag reached when measured.
+export const TAG_ORIGINS = Object.freeze({
+	'www.googletagmanager.com': Object.freeze({
+		// A path, not the host: the host's other paths (`gtm.js`, `ns.html`) stay refused. This does NOT keep out
+		// another tag or container: `/gtag/js?id=GTM-…` serves one too (THE PRICE, part 2).
+		'script-src': ['https://www.googletagmanager.com/gtag/'],
+		'connect-src': ['https://*.google-analytics.com', 'https://*.analytics.google.com', 'https://www.googletagmanager.com'],
+		'img-src': ['https://*.google-analytics.com', 'https://*.googletagmanager.com'],
+	}),
+});
 /** Every origin a page's code may call at run time (stage 1's name for the union). */
-export const RUNTIME_ORIGINS = Object.freeze([...Object.keys(ORIGIN_DIRECTIVES), ...OPEN_ORIGINS]);
+export const RUNTIME_ORIGINS = Object.freeze([...Object.keys(ORIGIN_DIRECTIVES), ...Object.keys(TAG_ORIGINS), ...OPEN_ORIGINS]);
 export const LINK_ONLY_ORIGINS = Object.freeze([
 	'github.com', // repository and issue links
 	'react.dev', // React's own error-message links
@@ -376,7 +400,7 @@ export function classify(html, reach) {
 	// the change that gives it one.
 	if (frame || evals) return { exempt: frame ? 'frame' : 'eval', allow: {} };
 	const unknown = [...origins].filter((o) => !RUNTIME_ORIGINS.includes(o) && !LINK_ONLY_ORIGINS.includes(o));
-	if (unknown.length) throw new Error(`code on this page names ${unknown.join(', ')}: add each to ORIGIN_DIRECTIVES, OPEN_ORIGINS or LINK_ONLY_ORIGINS in scripts/csp.mjs`);
+	if (unknown.length) throw new Error(`code on this page names ${unknown.join(', ')}: add each to ORIGIN_DIRECTIVES, TAG_ORIGINS, OPEN_ORIGINS or LINK_ONLY_ORIGINS in scripts/csp.mjs`);
 	/** @type {Record<string, string[]>} */
 	const allow = {};
 	// The sandbox shell is a same-origin FILE the code-package runner and the draw host load into a
@@ -384,6 +408,7 @@ export function classify(html, reach) {
 	// 'self'`; a srcdoc preview is not fetched and needs nothing. Every other page keeps `'none'`.
 	if (sandbox) allow['frame-src'] = ["'self'"];
 	for (const o of [...origins].sort()) for (const d of ORIGIN_DIRECTIVES[o] ?? []) (allow[d] ??= []).push(`https://${o}`);
+	for (const o of [...origins].sort()) for (const [d, sources] of Object.entries(TAG_ORIGINS[o] ?? {})) (allow[d] ??= []).push(...sources);
 	const exempt = [...origins].some((o) => OPEN_ORIGINS.includes(o)) ? 'network' : null;
 	return { exempt, allow };
 }

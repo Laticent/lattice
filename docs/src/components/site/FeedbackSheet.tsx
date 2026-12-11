@@ -10,6 +10,7 @@ import {
 	FEEDBACK_CATEGORIES,
 	type FeedbackCategory,
 	feedbackCategoryLabel,
+	keepFromAnalytics,
 } from '@/lib/feedback-issue';
 
 const CATEGORY_ICON: Record<FeedbackCategory, React.ComponentType<{ className?: string }>> = {
@@ -156,7 +157,16 @@ export function FeedbackSheet({
 					{canSubmit ? (
 						<div className="space-y-2">
 							<Button asChild className="w-full">
-								<a href={feedbackUrl} target="_blank" rel="noreferrer noopener" onClick={() => onOpenChange(false)}>
+								<a
+									href={feedbackUrl}
+									target="_blank"
+									rel="noreferrer noopener"
+									onClick={(e) => {
+										keepFromAnalytics(e);
+										onOpenChange(false);
+									}}
+									onAuxClick={keepFromAnalytics}
+								>
 									Continue on GitHub
 								</a>
 							</Button>

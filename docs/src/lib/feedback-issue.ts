@@ -108,3 +108,14 @@ export function buildFeedbackIssueUrl(opts: {
 	if (url.length > URL_BUDGET) return build(NOTE.trim());
 	return url;
 }
+
+/**
+ * The click handler for a link to a feedback or crash-report issue. That link's query carries text the user typed (and
+ * the crash report), and Google Analytics' enhanced measurement sends the full address of every outbound link it sees
+ * clicked (`link_url`; measured 2026-12-06). It listens on `document`, so stopping the click (and a middle click) at
+ * the link keeps that text from Google; the browser still opens the link.
+ * engineering/decisions/2026-12-06-site-analytics.md §4.
+ */
+export function keepFromAnalytics(event: { stopPropagation: () => void }): void {
+	event.stopPropagation();
+}
