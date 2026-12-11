@@ -404,6 +404,26 @@ describe('checker fixes', () => {
 		expect(Math.min(...ys)).toBeLessThan(9);
 	});
 
+	it('keeps two turns in a tight room on separate lines', () => {
+		// 9px above the picture and two toolbar marks leaving through the top: the turns share 6px, so they split it.
+		const near = place({ w: 880, h: 550 }, { x: 400, y: 9, w: 880, h: 550 }, { mode: 'contain' });
+		const out = layout({
+			placement: near,
+			composition: 'gallery',
+			lanes: [{ side: 'right', x: 1300, y: 9, w: 280, h: 550 }],
+			bounds: { x: 0, y: 0, w: 1600, h: 900 },
+			callouts: [
+				callout('a', 1, { kind: 'region', x0: 0.7, y0: 0.01, x1: 0.78, y1: 0.05 }, 200, 40),
+				callout('b', 2, { kind: 'region', x0: 0.66, y0: 0.01, x1: 0.69, y1: 0.05 }, 200, 40),
+			],
+		});
+		const bands = out.leaders.map((l) => Math.min(...l.offPicture.map((p) => p[1])));
+		expect(bands).toHaveLength(2);
+		for (const b of bands) expect(b).toBeGreaterThanOrEqual(0);
+		// FALSIFIABLE: the plain clamp put both on y=3.
+		expect(Math.abs(bands[0] - bands[1])).toBeGreaterThanOrEqual(3);
+	});
+
 	it('starts a leader and a chip tie on a bracket arm, never in the open middle of a side', () => {
 		const onArm = (m: Mark, p: Pt) => {
 			if (m.shape !== 'brackets') throw new Error('brackets');

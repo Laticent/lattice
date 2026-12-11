@@ -579,9 +579,14 @@ function leaders(
     }
     let blocked = false;
     const rank = new Map<number, number>();
+    const across = new Map<number, number>();
     for (const edge of [box.y, box.y + box.h]) {
-      order
-        .filter((i) => exits.get(i)?.edgeY === edge)
+      const on = order.filter((i) => exits.get(i)?.edgeY === edge);
+      // Tight room above or below spreads the turns evenly; too tight to keep them 3px apart sends the slide to `pin`.
+      const room = on.length ? (exits.get(on[0]) as { room: number }).room : Infinity;
+      if (on.length && (room - 3) / on.length < 3) return { reason: 'no-room' };
+      for (const i of on) across.set(i, on.length);
+      on
         .sort((a, b) => Math.abs(edgeX - (exits.get(a) as { start: Pt }).start[0]) - Math.abs(edgeX - (exits.get(b) as { start: Pt }).start[0]))
         .forEach((i, r) => {
           rank.set(i, r);
@@ -605,8 +610,9 @@ function leaders(
         const { start, edgeY, room } = short;
         const sign = edgeY === box.y ? -1 : 1;
         const r = rank.get(i) ?? 0;
-        // Each a step further out, but never past the slide's edge.
-        const band = edgeY + sign * Math.min(10 + 7 * r, room - 3);
+        // Each a step further out, but never past the slide's edge, and never two on one line.
+        const n = across.get(i) ?? 1;
+        const band = edgeY + sign * Math.min(10 + 7 * r, ((room - 3) * (r + 1)) / n);
         const elbowX = edgeX + dir * (20 + 7 * r);
         onPicture = Math.abs(edgeY - start[1]) > 1 ? [start, [start[0], edgeY]] : [];
         offPicture = [[start[0], edgeY], [start[0], band], [elbowX, band], [elbowX + dir * 14, cy], [endX, cy]];
