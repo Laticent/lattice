@@ -18,19 +18,22 @@ export type DriveProfile = {
 	photo: { type: string; bytes: ArrayBuffer } | null;
 };
 
-export type TokenStatus = { valid: boolean; expiresAt: number | null };
+/** `account`: the permission id the token belongs to, once about.get has read it. `matches`: Drive work is allowed (ruling 10). */
+export type TokenStatus = { valid: boolean; expiresAt: number | null; account: string | null; matches: boolean };
 
 export type Request =
-	| { id: number; op: 'adopt'; token: string; expiresIn: number; scope: string }
+	| { id: number; op: 'adopt'; token: string; expiresIn: number; scope: string; expect: string | null }
+	| { id: number; op: 'confirm'; permissionId: string }
+	| { id: number; op: 'discard'; token: string }
 	| { id: number; op: 'status' }
-	| { id: number; op: 'profile' }
+	| { id: number; op: 'profile'; photo: boolean }
 	| { id: number; op: 'signout' }
 	| { id: number; op: 'drop' };
 
 export type Op = Request['op'];
 
 /** Why a call failed. `expired` and `revoked` mean "renew on the next storage click". */
-export type TokenErrorCode = 'no-token' | 'expired' | 'revoked' | 'scope' | 'network' | 'http' | 'bad-request';
+export type TokenErrorCode = 'no-token' | 'expired' | 'revoked' | 'scope' | 'mismatch' | 'context' | 'network' | 'http' | 'bad-request';
 
 export type Response = { id: number; ok: true; value: unknown } | { id: number; ok: false; code: TokenErrorCode; message: string };
 

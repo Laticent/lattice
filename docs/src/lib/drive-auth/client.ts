@@ -37,7 +37,8 @@ function open(): Port {
 	p.onerror = () => {
 		if (port === p) port = null;
 		p.terminate();
-		failAll('expired', 'The sign-in context stopped');
+		// Most often a deploy removed this tab's worker chunk: the person must reload, which the code says.
+		failAll('context', 'The sign-in context could not start');
 	};
 	port = p;
 	return p;
@@ -51,13 +52,19 @@ function call<T>(op: Op, extra: Record<string, unknown> = {}): Promise<T> {
 	});
 }
 
+const NONE: TokenStatus = { valid: false, expiresAt: null, account: null, matches: false };
+
 export const tokenContext = {
 	/** Hands Google's token to the worker. The caller drops its own reference right after. */
-	adopt: (token: string, expiresIn: number, scope: string) => call<TokenStatus>('adopt', { token, expiresIn, scope }),
-	status: () => (port ? call<TokenStatus>('status') : Promise.resolve<TokenStatus>({ valid: false, expiresAt: null })),
-	profile: () => call<DriveProfile>('profile'),
+	adopt: (token: string, expiresIn: number, scope: string, expect: string | null) => call<TokenStatus>('adopt', { token, expiresIn, scope, expect }),
+	status: () => (port ? call<TokenStatus>('status') : Promise.resolve<TokenStatus>(NONE)),
+	profile: (photo: boolean) => call<DriveProfile>('profile', { photo }),
+	/** Mismatch answered "use this account": the worker takes the token's own account as the expected one. */
+	confirm: (permissionId: string) => call<TokenStatus>('confirm', { permissionId }),
+	/** Revokes a reply the page no longer wants, without adopting it. */
+	discard: (token: string) => call<boolean>('discard', { token }),
 	signOut: () => (port ? call<boolean>('signout') : Promise.resolve(true)),
-	drop: () => (port ? call<TokenStatus>('drop') : Promise.resolve<TokenStatus>({ valid: false, expiresAt: null })),
+	drop: () => (port ? call<TokenStatus>('drop') : Promise.resolve<TokenStatus>(NONE)),
 };
 
 /** Tests only: run the context over another transport (a MessageChannel to an in-process core). */

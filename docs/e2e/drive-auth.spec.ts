@@ -117,7 +117,9 @@ test.describe('Google Drive sign-in @crosswidth @webkit-phone @gecko', () => {
 		const account = JSON.parse((await kept(page)) ?? '{}');
 		expect(account.name).toBe('Ada Lovelace');
 		expect(account.permissionId).toBe(drive.permissionId('me'));
-		expect(Object.keys(account).sort()).toEqual(['connectedAt', 'name', 'permissionId', 'photo', 'v']);
+		expect(Object.keys(account).sort()).toEqual(['connectedAt', 'name', 'permissionId', 'v']);
+		// The photo is kept apart from the identity record.
+		expect(await page.evaluate(() => localStorage.getItem('lattice:drive-photo'))).toMatch(/^data:image\/png;base64,/);
 		// The token is in no storage, and no email is kept.
 		const stored = await storages(page);
 		for (const t of google.issued) expect(stored).not.toContain(t);
@@ -154,23 +156,25 @@ test.describe('Google Drive sign-in @crosswidth @webkit-phone @gecko', () => {
 		await page.locator('[data-drive-keep]').click();
 		await expect(chip(page)).toHaveAttribute('data-drive-phase', 'paused');
 		expect(JSON.parse((await kept(page)) ?? '{}').name).toBe('Ada Lovelace');
-		// The other account's token was revoked at Google, not left live.
-		await expect.poll(() => google.revoked).toContain(google.issued.at(-1));
-		expect(drive.calls.filter((c) => c.kind === 'about').length).toBeGreaterThan(0);
+		// The other account's token is forgotten, not revoked: a revoke would end its sign-in on other devices.
+		expect(google.revoked).not.toContain(google.issued.at(-1));
+		// Nothing but about.get ever ran with it: no Drive work for an account the person had not picked.
+		expect(drive.calls.filter((c) => c.account === 'other').every((c) => c.kind === 'about')).toBe(true);
 	});
 
 	test('Disconnect revokes at Google and deletes the name and photo; local work stays', async ({ page }) => {
 		const { google } = await setup(page);
 		await connect(page);
-		const local = () => page.evaluate(() => Object.keys(localStorage).filter((k) => k !== 'lattice:drive-account').sort());
+		const local = () => page.evaluate(() => Object.keys(localStorage).filter((k) => k !== 'lattice:drive-account' && k !== 'lattice:drive-photo').sort());
 		const before = await local();
 		await chip(page).click();
 		await page.locator('[data-drive-disconnect]').click();
 		await expect(page.locator('[data-drive-connect]:visible')).toBeVisible();
 		expect(await kept(page)).toBeNull();
+		expect(await page.evaluate(() => localStorage.getItem('lattice:drive-photo'))).toBeNull();
 		await expect.poll(() => google.revoked).toEqual([google.issued[0]]);
-		// Disconnect touches nothing else kept here: the decks, the settings and the rest stay.
-		expect(await local()).toEqual(before);
+		// Disconnect removes nothing else kept here: the decks, the settings and the rest stay (the Studio may add its own).
+		expect(await local()).toEqual(expect.arrayContaining(before));
 	});
 
 	test('with the Drive flag off there is no chip and Google is never asked for anything', async ({ page }) => {

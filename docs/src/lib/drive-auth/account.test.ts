@@ -16,24 +16,35 @@ import { REVOKE_URL, TokenCore } from './token-core';
 function setup(opts: { clientId?: string; gisReady?: boolean } = {}) {
 	const drive = fakeDrive();
 	const dev = drive.device('a');
+	const net = { photos: 0, revokes: [] as string[], revokeDown: false };
 	const core = new TokenCore(async (u, i) => {
 		if (u === REVOKE_URL) {
-			drive.revoke(new URLSearchParams(String(i?.body)).get('token') ?? '');
+			if (net.revokeDown) throw new TypeError('Failed to fetch');
+			const t = new URLSearchParams(String(i?.body)).get('token') ?? '';
+			net.revokes.push(t);
+			drive.revoke(t);
 			return new Response('');
+		}
+		if (u.startsWith('https://lh3.')) {
+			net.photos++;
+			return new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'image/png' } });
 		}
 		return dev.fetch(u, i);
 	}, () => drive.now());
 	let kept: string | null = null;
 	const timers: { fn: () => void; at: number }[] = [];
 	const requests: Array<{ prompt: string }> = [];
+	const issued: string[] = [];
 	let gisLoaded = opts.gisReady ?? true;
 	let preloads = 0;
 	/** Who Google signs in next, and how it answers. */
 	const google = { account: 'me', fail: null as string | null };
 	const deps: AccountDeps = {
 		context: {
-			adopt: async (t, e, s) => core.adopt(t, e, s),
-			profile: () => core.profile(),
+			adopt: async (t, e, sc, x) => core.adopt(t, e, sc, x),
+			profile: (photo) => core.profile({ photo }),
+			confirm: async (p) => core.confirm(p),
+			discard: (t) => core.discard(t),
 			signOut: () => core.signOut(),
 			drop: async () => {
 				core.drop();
@@ -50,7 +61,9 @@ function setup(opts: { clientId?: string; gisReady?: boolean } = {}) {
 			request: async (_id, prompt): Promise<TokenReply> => {
 				requests.push({ prompt });
 				if (google.fail) throw google.fail;
-				return { access_token: drive.token(google.account), expires_in: 3599, scope: DRIVE_FILE_SCOPE };
+				const t = drive.token(google.account);
+				issued.push(t);
+				return { access_token: t, expires_in: 3599, scope: DRIVE_FILE_SCOPE };
 			},
 		},
 		clientId: opts.clientId ?? 'client.apps.googleusercontent.com',
@@ -79,7 +92,13 @@ function setup(opts: { clientId?: string; gisReady?: boolean } = {}) {
 			t.fn();
 		}
 	};
-	return { drive, core, deps, requests, google, advance, kept: () => kept, setKept: (v: string | null) => (kept = v), preloads: () => preloads };
+	/** Whether Google still accepts `token`. */
+	const live = async (token: string) => {
+		const probe = new TokenCore((u, i) => drive.device('probe').fetch(u, i), () => drive.now());
+		probe.adopt(token, 3599, DRIVE_FILE_SCOPE);
+		return probe.profile({ photo: false }).then(() => true, () => false);
+	};
+	return { drive, core, deps, requests, issued, net, live, google, advance, kept: () => kept, setKept: (v: string | null) => (kept = v), preloads: () => preloads };
 }
 
 describe('the Drive account store', () => {
@@ -159,14 +178,19 @@ describe('the Drive account store', () => {
 		expect(a.get().phase).toBe('mismatch');
 		expect(a.get().other?.name).toBe('Grace Hopper');
 		expect(a.get().account?.permissionId).toBe(s.drive.permissionId('me')); // nothing replaced yet
+		// The worker already refuses Drive work for the other account before anyone answers.
+		expect(s.core.status()).toMatchObject({ valid: true, matches: false });
 		await a.keepMine();
 		expect(a.get().phase).toBe('paused');
 		expect(s.core.status().valid).toBe(false);
+		// Forgotten, not revoked: a revoke would end that account's Lattice sign-in on its other devices.
+		expect(await s.live(s.issued.at(-1) ?? '')).toBe(true);
 
 		await a.renew();
 		expect(a.get().phase).toBe('mismatch');
 		await a.switchToOther();
 		expect(a.get().phase).toBe('connected');
+		expect(s.core.status().matches).toBe(true);
 		expect(parseAccount(s.kept())?.name).toBe('Grace Hopper');
 	});
 
@@ -199,7 +223,7 @@ describe('the Drive account store', () => {
 		for (const [fail, words] of [
 			['blocked', /blocked/],
 			['closed', /closed/],
-			['denied', /cancelled/],
+			['denied', /canceled/],
 			['unavailable', /could not load/],
 		] as const) {
 			s.google.fail = fail;
@@ -246,6 +270,108 @@ describe('the Drive account store', () => {
 		await pending;
 		expect(a.get().phase).toBe('disconnected');
 		expect(s.kept()).toBeNull();
+		// The late token is revoked, never adopted, and no Drive call was made with it.
+		expect(s.core.status().valid).toBe(false);
+		expect(await s.live(s.issued[0])).toBe(false);
+		expect(s.drive.calls.filter((c) => c.kind === 'about' && c.device === 'a')).toHaveLength(0);
+	});
+
+	it('a Disconnect while the profile is being read revokes the token that just landed', async () => {
+		const s = setup();
+		const a = createDriveAccount(s.deps);
+		let release: () => void = () => {};
+		const gate = new Promise<void>((r) => (release = r));
+		const profile = s.deps.context.profile;
+		s.deps.context.profile = async (p) => {
+			await gate;
+			return profile(p);
+		};
+		const pending = a.connect();
+		await new Promise((r) => setTimeout(r, 0));
+		await a.disconnect();
+		release();
+		await pending;
+		expect(a.get().phase).toBe('disconnected');
+		expect(s.core.status().valid).toBe(false);
+		expect(await s.live(s.issued[0])).toBe(false);
+	});
+
+	it('a failed about.get forgets the token it adopted', async () => {
+		const s = setup();
+		s.drive.fault({ path: '/drive/v3/about', status: 500 });
+		const a = createDriveAccount(s.deps);
+		await a.connect();
+		expect(a.get().phase).toBe('disconnected');
+		expect(s.core.status().valid).toBe(false);
+	});
+
+	it('renewal keeps the photo already kept and does not fetch it again', async () => {
+		const s = setup();
+		s.drive.setProfile('me', { photoLink: 'https://lh3.googleusercontent.com/a/x=s64' });
+		const a = createDriveAccount(s.deps);
+		await a.connect();
+		expect(s.net.photos).toBe(1);
+		const photo = a.get().account?.photo;
+		expect(photo).toMatch(/^data:image\/png;base64,/);
+		a.lost('expired');
+		await a.renew();
+		a.lost('expired');
+		await a.renew();
+		expect(s.net.photos).toBe(1);
+		expect(a.get().account?.photo).toBe(photo);
+	});
+
+	it('a laptop that slept past the timer reads paused, and the chip renews it', async () => {
+		const s = setup();
+		const a = createDriveAccount(s.deps);
+		await a.connect();
+		s.drive.advance(3600_000); // the clock moved; the timer did not fire
+		expect(a.get().phase).toBe('connected');
+		a.settle();
+		expect(a.get().phase).toBe('paused');
+		await a.renew();
+		expect(a.get().phase).toBe('connected');
+	});
+
+	it('a quiet renewal needs a live user activation, and never follows a revoke', async () => {
+		const s = setup();
+		const a = createDriveAccount(s.deps);
+		await a.connect();
+		a.lost('expired');
+		await a.renew({ quiet: true, activated: false }); // a Live peer opened this Library
+		expect(s.requests).toHaveLength(1);
+		await a.renew({ quiet: true, activated: true });
+		expect(s.requests).toHaveLength(2);
+		a.lost('revoked');
+		await a.renew({ quiet: true, activated: true });
+		expect(s.requests).toHaveLength(2);
+		await a.renew(); // the chip still renews
+		expect(s.requests).toHaveLength(3);
+	});
+
+	it('a Disconnect that cannot reach Google says the sign-in ends within the hour', async () => {
+		const s = setup();
+		const a = createDriveAccount(s.deps);
+		await a.connect();
+		s.net.revokeDown = true;
+		await a.disconnect();
+		expect(a.get().phase).toBe('disconnected');
+		expect(a.get().error).toMatch(/within the hour/);
+	});
+
+	it('choosing the other account while another tab disconnects does not bring an account back', async () => {
+		const s = setup();
+		await createDriveAccount(s.deps).connect();
+		const a = createDriveAccount(s.deps);
+		s.google.account = 'other';
+		await a.renew();
+		expect(a.get().phase).toBe('mismatch');
+		const switching = a.switchToOther();
+		s.setKept(null);
+		a.storageChanged();
+		await switching;
+		expect(a.get().phase).toBe('disconnected');
+		expect(s.kept()).toBeNull();
 	});
 
 	it('follows another tab: a disconnect there signs this tab out, a switch there drops this tab’s token', async () => {
@@ -272,6 +398,9 @@ describe('the kept account', () => {
 	it('rejects anything malformed, and any photo that is not a small image data URL', () => {
 		const good = { v: 1, name: 'Ada', photo: 'data:image/png;base64,iVBORw0KGgo=', permissionId: 'p1', connectedAt: 1 };
 		expect(parseAccount(JSON.stringify(good))).toEqual(good);
+		// The photo kept apart wins, and a tampered name is cleaned on the way out.
+		expect(parseAccount(JSON.stringify({ ...good, photo: undefined }), good.photo)).toEqual(good);
+		expect(parseAccount(JSON.stringify({ ...good, name: '\u202eevil\u0000\n' }))?.name).toBe('evil');
 		for (const photo of ['https://evil.example/a.png', 'javascript:alert(1)', 'data:image/svg+xml;base64,PHN2Zz4=', `data:image/png;base64,${'A'.repeat(100_000)}`]) {
 			expect(parseAccount(JSON.stringify({ ...good, photo }))?.photo).toBeNull();
 		}

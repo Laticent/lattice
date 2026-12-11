@@ -116,8 +116,11 @@ export function driveAccountName(): string {
 /** The name this person last used in a Live session. Never used one: the connected Google account's name
  *  (ruling 14 of the local-first storage design), which the start card and the lobby still let them edit. */
 export const storedLiveName = (): string => read(localStorage, NAME_KEY) ?? driveAccountName();
+/** Saves a name the person chose. The account's own name is not saved: it stays a default, so Disconnect,
+ *  which deletes the account's name, leaves no copy of it behind (and a change of account changes it). */
 export const saveName = (name: string) => {
 	try {
+		if (name && name === driveAccountName() && read(localStorage, NAME_KEY) === null) return;
 		localStorage.setItem(NAME_KEY, name);
 	} catch {}
 };

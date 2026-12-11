@@ -7,8 +7,9 @@
  */
 import { describe, expect, it } from 'vitest';
 import { fakeDrive } from '../vault/fake-drive.test-helper';
+import { cleanName } from './account-store';
 import { DRIVE_FILE_SCOPE, TokenError } from './protocol';
-import { cleanName, EXPIRY_MARGIN_MS, PHOTO_MAX_BYTES, photoUrl, REVOKE_URL, TokenCore } from './token-core';
+import { EXPIRY_MARGIN_MS, PHOTO_MAX_BYTES, photoUrl, REVOKE_URL, TokenCore } from './token-core';
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3, 4]);
 const PHOTO = 'https://lh3.googleusercontent.com/a/abc=s64';
@@ -64,7 +65,7 @@ describe('TokenCore', () => {
 		expect(photo?.auth).toBeNull();
 	});
 
-	it('sends the token to www.googleapis.com only', async () => {
+	it('sends the token in a header to www.googleapis.com only, and in the revoke body to Google’s revoke endpoint', async () => {
 		const { drive, core, seen } = setup();
 		drive.setProfile('me', { photoLink: PHOTO });
 		const token = drive.token();
@@ -74,7 +75,10 @@ describe('TokenCore', () => {
 		for (const s of seen) {
 			const host = new URL(s.url).host;
 			if (s.auth) expect(host).toBe('www.googleapis.com');
+			expect(s.url, 'never in a URL').not.toContain(token);
 		}
+		// Every host this context reached is Google's.
+		expect(new Set(seen.map((x) => new URL(x.url).host))).toEqual(new Set(['www.googleapis.com', 'lh3.googleusercontent.com', 'oauth2.googleapis.com']));
 		// The revoke carries the token in its body, to Google's revoke endpoint, as Google documents.
 		expect(seen.some((s) => s.url === REVOKE_URL)).toBe(true);
 	});
@@ -121,7 +125,7 @@ describe('TokenCore', () => {
 		drive.advance(3_600_000 - EXPIRY_MARGIN_MS - 1);
 		expect(core.status().valid).toBe(true);
 		drive.advance(1);
-		expect(core.status()).toEqual({ valid: false, expiresAt: null });
+		expect(core.status()).toEqual({ valid: false, expiresAt: null, account: null, matches: false });
 		expect(await code(core.profile())).toBe('expired');
 	});
 
@@ -161,11 +165,57 @@ describe('TokenCore', () => {
 		expect(offline.status().valid).toBe(false);
 	});
 
-	it('refuses a path outside the Drive API', async () => {
+	it('passes only the Drive operations sync uses: never sharing, shared drives or anything outside Drive', async () => {
 		const { drive, core } = setup();
 		core.adopt(drive.token(), 3599, DRIVE_FILE_SCOPE);
-		expect(await code(core.drive('/oauth2/v3/userinfo'))).toBe('bad-request');
-		expect(await code(core.drive('//evil.example/drive/v3/about'))).toBe('bad-request');
+		await core.profile({ photo: false });
+		for (const bad of ['/oauth2/v3/userinfo', '//evil.example/drive/v3/about', '/drive/v3/files/abc/permissions', '/drive/v3/permissions', '/drive/v3/drives', '/drive/v3/files/abc/copy', '/drive/v3/files/abc/export?mimeType=x', '/drive/v3/about/../files/x/permissions']) {
+			expect(await code(core.drive(bad)), bad).toBe('bad-request');
+		}
+		for (const ok of ['/drive/v3/files?q=x', '/drive/v3/files/abc?fields=id', '/drive/v3/files/abc/revisions', '/drive/v3/files/abc/revisions/r1?alt=media', '/drive/v3/files/generateIds?count=2', '/drive/v3/changes?pageToken=1', '/drive/v3/changes/startPageToken', '/upload/drive/v3/files?uploadType=multipart']) {
+			expect(await code(core.drive(ok)), ok).not.toBe('bad-request');
+		}
+	});
+
+	it('ruling 10 in the worker: a token for another account gets about.get and nothing else until confirmed', async () => {
+		const { drive, core } = setup();
+		const me = drive.permissionId('me');
+		core.adopt(drive.token('other'), 3599, DRIVE_FILE_SCOPE, me);
+		// Before about.get, and after it shows another account: every other call is refused.
+		expect(await code(core.drive('/drive/v3/files?q=x'))).toBe('mismatch');
+		const p = await core.profile({ photo: false });
+		expect(p.permissionId).toBe(drive.permissionId('other'));
+		expect(core.status()).toMatchObject({ valid: true, account: p.permissionId, matches: false });
+		expect(await code(core.drive('/drive/v3/files?q=x'))).toBe('mismatch');
+		expect(() => core.confirm(me)).toThrow(TokenError);
+		core.confirm(p.permissionId);
+		expect(core.status().matches).toBe(true);
+		expect(await code(core.drive('/drive/v3/files?q=x'))).toBe('resolved');
+		// The expected account itself matches at once after about.get.
+		core.adopt(drive.token('me'), 3599, DRIVE_FILE_SCOPE, me);
+		await core.profile({ photo: false });
+		expect(core.status().matches).toBe(true);
+	});
+
+	it('the photo is fetched only when asked for', async () => {
+		const { drive, core, seen } = setup();
+		drive.setProfile('me', { photoLink: PHOTO });
+		core.adopt(drive.token(), 3599, DRIVE_FILE_SCOPE);
+		expect((await core.profile({ photo: false })).photo).toBeNull();
+		expect(seen.some((s) => s.url.startsWith('https://lh3.'))).toBe(false);
+	});
+
+	it('discard revokes a token it never adopted, and leaves its own alone', async () => {
+		const { drive, core } = setup();
+		const mine = drive.token();
+		const late = drive.token();
+		core.adopt(mine, 3599, DRIVE_FILE_SCOPE);
+		expect(await core.discard(late)).toBe(true);
+		const probe = new TokenCore((u, i) => drive.device('b').fetch(u, i), () => drive.now());
+		probe.adopt(late, 3599, DRIVE_FILE_SCOPE);
+		expect(await code(probe.profile())).toBe('revoked');
+		expect(await core.discard(mine)).toBe(false);
+		expect((await core.profile({ photo: false })).permissionId).toBe(drive.permissionId('me'));
 	});
 });
 

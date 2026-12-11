@@ -18,8 +18,9 @@ export const LOCAL_CLIENT_ID_KEY = 'lattice:drive-client-id';
 export function clientId(): string {
 	if (GOOGLE_CLIENT_ID) return GOOGLE_CLIENT_ID;
 	try {
-		const host = globalThis.location?.hostname;
-		if (host !== 'localhost' && host !== '127.0.0.1') return '';
+		const loc = globalThis.location;
+		// http: as well: the desktop app's `tauri://localhost` has the same hostname and must never read the key.
+		if (loc?.protocol !== 'http:' || (loc.hostname !== 'localhost' && loc.hostname !== '127.0.0.1')) return '';
 		const id = globalThis.localStorage?.getItem(LOCAL_CLIENT_ID_KEY) ?? '';
 		return /^[\w.-]{1,200}$/.test(id) ? id : '';
 	} catch {

@@ -11,7 +11,7 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
-const at = (hostname: string) => vi.stubGlobal('location', { hostname });
+const at = (hostname: string, protocol = 'http:') => vi.stubGlobal('location', { hostname, protocol });
 
 describe('clientId', () => {
 	it.skipIf(GOOGLE_CLIENT_ID !== '')('reads the local key on localhost only, and only a plausible ID', () => {
@@ -24,6 +24,10 @@ describe('clientId', () => {
 			at(host);
 			expect(clientId(), host).toBe('');
 		}
+		at('localhost', 'tauri:');
+		expect(clientId(), 'the desktop app').toBe('');
+		at('localhost', 'https:');
+		expect(clientId()).toBe('');
 		at('localhost');
 		localStorage.setItem(LOCAL_CLIENT_ID_KEY, 'x" onload="alert(1)');
 		expect(clientId()).toBe('');

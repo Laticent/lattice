@@ -16,11 +16,15 @@ const core = new TokenCore((input, init) => fetch(input, init));
 async function run(m: Request): Promise<{ value: unknown; transfer: Transferable[] }> {
 	switch (m.op) {
 		case 'adopt':
-			return { value: core.adopt(m.token, m.expiresIn, m.scope), transfer: [] };
+			return { value: core.adopt(m.token, m.expiresIn, m.scope, m.expect ?? null), transfer: [] };
+		case 'confirm':
+			return { value: core.confirm(m.permissionId), transfer: [] };
+		case 'discard':
+			return { value: await core.discard(m.token), transfer: [] };
 		case 'status':
 			return { value: core.status(), transfer: [] };
 		case 'profile': {
-			const p = await core.profile();
+			const p = await core.profile({ photo: m.photo !== false });
 			return { value: p, transfer: p.photo ? [p.photo.bytes] : [] };
 		}
 		case 'signout':

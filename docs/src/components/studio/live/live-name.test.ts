@@ -41,6 +41,18 @@ describe('the Live name default', () => {
 		}
 	});
 
+	it('never saves the account’s own name, so Disconnect leaves no copy of it', () => {
+		localStorage.setItem(DRIVE_FLAG_KEY, 'on');
+		localStorage.setItem(ACCOUNT_KEY, account('Ada Lovelace'));
+		saveName(storedLiveName()); // starting a session with the default untouched
+		expect(localStorage.getItem('lattice-live-name')).toBeNull();
+		localStorage.removeItem(ACCOUNT_KEY); // Disconnect
+		expect(storedLiveName()).toBe('');
+		// A name the person typed is still kept.
+		saveName('Ada');
+		expect(localStorage.getItem('lattice-live-name')).toBe('Ada');
+	});
+
 	it('ignores the account with the Drive flag off', () => {
 		localStorage.setItem(ACCOUNT_KEY, account('Ada Lovelace'));
 		expect(storedLiveName()).toBe('');

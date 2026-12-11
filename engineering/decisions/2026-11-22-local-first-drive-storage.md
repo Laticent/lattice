@@ -541,10 +541,15 @@ false claim we created). When the broker (§4.2) ships, the copy names it honest
 renews your Google sign-in; it never sees your files." Slice 5 adds a privacy-policy page, which Google's consent screen requires anyway.
 
 **What the browser keeps about the account (slice 5, ruling 14).** The display name, a copy of the photo of at most
-64 KB, and the `permissionId`, in localStorage under `lattice:drive-account`, until Disconnect deletes them. No
+64 KB, and the `permissionId`, in localStorage under `lattice:drive-account` (the photo apart, under
+`lattice:drive-photo`, so a full storage that refuses it keeps the account), until Disconnect deletes them. No
 email, never the token, and no backup carries them. The Connect dialog says this before Google's window opens, and
 the Privacy page's "Google Drive: what Lattice keeps" section says it in full. The name is a default the person can
-change: the Live "Your name" field uses it only when the person never typed a name of their own.
+change: the Live "Your name" field uses it only when the person never typed a name of their own, and the account's
+own name is never saved as a typed one, so Disconnect leaves no copy. **Not yet met:** "wherever the Studio names
+the author" beyond Live. Slide comments are written as "You", and exported files name no author but the deck's
+`author:`. Putting the account name in exported files is an export change and a privacy choice, so it is put to the
+owner, not assumed.
 
 ### 9.2 Threat model (detail stays with the owner and the security desk)
 
@@ -553,11 +558,16 @@ change: the Live "Your name" field uses it only when the person never typed a na
 - **Requirement: an isolated context for the token.** The Drive access token and every Drive call live in an isolated
   context that page script and preview frames cannot reach (a dedicated worker, or a cross-origin sandboxed frame).
   The page talks to it through a narrow message API.
-  **As built (slice 5):** a dedicated worker (`docs/src/lib/drive-auth/token.worker.ts`), whose `Worker` handle stays
-  in one module's closure. No message returns the token. The token model cannot avoid one moment on the page: Google
-  Identity Services hands the token to a page callback, which posts it to the worker at once and drops its
-  reference. A script already running in the page at that moment could read it; the site CSP is what keeps such a
-  script out, and the broker (slice 9) removes the moment, because the worker then fetches tokens itself.
+  **As built (slice 5):** a dedicated worker (`docs/src/lib/drive-auth/token.worker.ts`). No message returns the
+  token. The worker also holds ruling 10: `adopt` names the account it may work for, and until about.get shows that
+  account, it refuses every Drive call but about.get. It passes only the Drive operations sync uses (files, changes,
+  revisions, uploads), never `permissions`. **What the worker is, measured honestly by the slice 5 trio:** defense in
+  depth, not a wall against same-origin script. Script that runs in the page before Connect can patch `Worker` or
+  `google` and see the token as GIS hands it over, and the broker's `Origin` check does not stop such a script
+  either. What keeps that script out is the Studio CSP (slice C, which slice 5 merges after) and the #22
+  sanitizers. A page `<meta>` policy does not govern the worker (measured 2026-12-11 on Chromium, WebKit and Gecko:
+  a module worker's `fetch` passes a `connect-src 'self'` that blocks the page's), so the worker's Google hosts need
+  no page directive.
 - **Requirement: a site CSP on the Studio.** The Studio page gets a site CSP (`followups.d/3277-p1-csp-frame-pages.md`,
   or a Studio-specific policy) that restricts `connect-src`, `img-src`, `media-src` and `frame-src`. The existing
   sanitizers (HARD RULE #22) stay.

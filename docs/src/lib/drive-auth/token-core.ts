@@ -10,6 +10,7 @@
  * - A 401 from Drive drops the token (`revoked`): the person revoked access, or it expired early.
  * - The token is sent to Google's API hosts only. The photo is fetched without it.
  */
+import { cleanName } from './account-store';
 import { DRIVE_FILE_SCOPE, type DriveProfile, TokenError, type TokenStatus } from './protocol';
 
 export const DRIVE_API = 'https://www.googleapis.com';
@@ -21,20 +22,15 @@ export const EXPIRY_MARGIN_MS = 60_000;
 export const PHOTO_MAX_BYTES = 64 * 1024;
 /** The size the chip draws at 2x: Google's photo URLs take a `=s<px>` suffix. */
 const PHOTO_PX = 96;
-const NAME_MAX = 80;
+
+const ABOUT = /^\/drive\/v3\/about\?/;
+/** The Drive operations sync uses: files, changes and revisions, plus uploads. Nothing else gets the token. */
+const DRIVE_OPS = /^\/(?:upload\/)?drive\/v3\/(?:files(?:\/generateIds|\/[\w-]+(?:\/revisions(?:\/[\w-]+)?)?)?|changes(?:\/startPageToken)?)(?:\?|$)/;
 
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 
 /** Google's user-content host and its numbered siblings (lh3, lh4, …). Nothing else is fetched as a photo. */
 const PHOTO_HOST = /^lh\d+\.googleusercontent\.com$/;
-
-/** A person's display name as the Studio shows it: no control characters, collapsed spaces, capped. */
-export function cleanName(raw: unknown): string {
-	if (typeof raw !== 'string') return '';
-	// biome-ignore lint/suspicious/noControlCharactersInRegex: stripping control characters is the point.
-	const s = raw.replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩]/g, '').replace(/\s+/g, ' ').trim();
-	return Array.from(s).slice(0, NAME_MAX).join('');
-}
 
 /** The URL to fetch for a photo link, sized for the chip, or null when it is not Google's photo host. */
 export function photoUrl(link: unknown): string | null {
@@ -56,24 +52,47 @@ export class TokenCore {
 	private expiresAt: number | null = null;
 	/** Whether this context ever held a token, so a lapsed one reads `expired`, not `no-token`. */
 	private everHad = false;
+	/**
+	 * Ruling 10, held HERE and not only in the page: the account this context may work for (`expect`), and
+	 * the one the token belongs to (`actual`, from about.get). Until they match, every Drive call but
+	 * about.get is refused (`mismatch`), so no caller can upload to a different account by skipping the
+	 * page's phase. `expect` null means a first connect: the token's own account is the one.
+	 */
+	private expected: string | null = null;
+	private actual: string | null = null;
 	constructor(
 		private readonly fetch: Fetch,
 		private readonly now: () => number = Date.now,
 	) {}
 
 	/** Takes the token Google Identity Services gave the page. Refuses one without `drive.file`. */
-	adopt(token: unknown, expiresIn: unknown, scope: unknown): TokenStatus {
+	adopt(token: unknown, expiresIn: unknown, scope: unknown, expect: unknown = null): TokenStatus {
 		if (typeof token !== 'string' || !token || typeof expiresIn !== 'number' || !(expiresIn > 0)) throw new TokenError('bad-request', 'adopt: a token and a positive expires_in are required');
 		// Google's granular consent lets a person untick a scope; without drive.file the token is useless here.
 		if (typeof scope !== 'string' || !scope.split(' ').includes(DRIVE_FILE_SCOPE)) throw new TokenError('scope', 'Google did not grant access to Lattice’s Drive files');
+		if (expect !== null && (typeof expect !== 'string' || !expect)) throw new TokenError('bad-request', 'adopt: expect is a permission id or null');
 		this.token = token;
 		this.everHad = true;
+		this.expected = expect;
+		this.actual = null;
 		this.expiresAt = this.now() + expiresIn * 1000 - EXPIRY_MARGIN_MS;
 		return this.status();
 	}
 
 	status(): TokenStatus {
-		return { valid: this.validToken() !== null, expiresAt: this.token ? this.expiresAt : null };
+		const valid = this.validToken() !== null;
+		return { valid, expiresAt: this.token ? this.expiresAt : null, account: valid ? this.actual : null, matches: valid && this.authorized() };
+	}
+
+	private authorized(): boolean {
+		return this.actual !== null && (this.expected === null || this.expected === this.actual);
+	}
+
+	/** Mismatch answered "use this account" (ruling 10): the token's own account becomes the expected one. */
+	confirm(permissionId: unknown): TokenStatus {
+		if (typeof permissionId !== 'string' || permissionId !== this.actual) throw new TokenError('mismatch', 'confirm: that is not the account this sign-in belongs to');
+		this.expected = permissionId;
+		return this.status();
 	}
 
 	private validToken(): string | null {
@@ -95,9 +114,15 @@ export class TokenCore {
 		throw new TokenError(this.everHad ? 'expired' : 'no-token', this.everHad ? 'The Google sign-in expired' : 'Not connected to Google Drive');
 	}
 
-	/** A Drive v3 call. `path` is under https://www.googleapis.com; the token goes nowhere else. */
+	/**
+	 * A Drive v3 call. `path` is under https://www.googleapis.com; the token goes nowhere else. Only the
+	 * operations sync needs pass (`DRIVE_OPS`): never `permissions` (sharing), `drives` or anything that
+	 * reaches beyond the files Lattice keeps. Anything but about.get waits for the right account.
+	 */
 	async drive(path: string, init: RequestInit = {}): Promise<Response> {
-		if (!path.startsWith('/drive/v3/') && !path.startsWith('/upload/drive/v3/')) throw new TokenError('bad-request', `not a Drive path: ${path}`);
+		const about = ABOUT.test(path);
+		if (!about && !DRIVE_OPS.test(path)) throw new TokenError('bad-request', `not a Drive operation Lattice uses: ${path.split('?')[0]}`);
+		if (!about && this.validToken() && !this.authorized()) throw new TokenError('mismatch', 'This sign-in is for a different Google account');
 		const token = await this.getAccessToken();
 		const headers = new Headers(init.headers);
 		headers.set('Authorization', `Bearer ${token}`);
@@ -115,14 +140,18 @@ export class TokenCore {
 		return res;
 	}
 
-	/** Name, permission id and photo, from about.get under drive.file alone (ruling 14). */
-	async profile(): Promise<DriveProfile> {
+	/**
+	 * Name, permission id and, with `photo`, the photo, from about.get under drive.file alone (ruling 14).
+	 * The photo is fetched on connect and on a switch of account, not on every renewal.
+	 */
+	async profile({ photo = true }: { photo?: boolean } = {}): Promise<DriveProfile> {
 		const res = await this.drive('/drive/v3/about?fields=user(displayName%2CphotoLink%2CpermissionId)');
 		if (!res.ok) throw new TokenError('http', `about.get answered ${res.status}`);
 		const body = (await res.json()) as { user?: { displayName?: unknown; photoLink?: unknown; permissionId?: unknown } };
 		const user = body.user ?? {};
 		if (typeof user.permissionId !== 'string' || !user.permissionId) throw new TokenError('http', 'about.get gave no permissionId');
-		return { name: cleanName(user.displayName), permissionId: user.permissionId, photo: await this.photo(user.photoLink) };
+		this.actual = user.permissionId;
+		return { name: cleanName(user.displayName), permissionId: user.permissionId, photo: photo ? await this.photo(user.photoLink) : null };
 	}
 
 	/** The photo's bytes, fetched once, WITHOUT the token. Any failure means initials, never an error. */
@@ -151,6 +180,10 @@ export class TokenCore {
 		const token = this.token;
 		this.drop();
 		if (!token) return true;
+		return this.revoke(token);
+	}
+
+	private async revoke(token: string): Promise<boolean> {
 		try {
 			const res = await this.fetch(REVOKE_URL, {
 				method: 'POST',
@@ -166,8 +199,20 @@ export class TokenCore {
 		}
 	}
 
+	/**
+	 * Revokes a token this context never adopted: Google's reply to a request the page no longer wants (it
+	 * landed after Disconnect, or after a newer request). Revoked, not just ignored, so it cannot outlive
+	 * the person's Disconnect for the rest of its hour.
+	 */
+	async discard(token: unknown): Promise<boolean> {
+		if (typeof token !== 'string' || !token || token === this.token) return false;
+		return this.revoke(token);
+	}
+
 	drop(): void {
 		this.token = null;
 		this.expiresAt = null;
+		this.expected = null;
+		this.actual = null;
 	}
 }

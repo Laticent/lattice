@@ -3,11 +3,12 @@
  * name, a small copy of the photo, and the permission id that tells one account from another (§6.3,
  * Account). No email, no token, no server. Disconnect deletes it.
  *
- * This module has no imports, so eager code (the Live lobby's default name) can read the name without
- * loading anything from the sign-in path.
+ * This module has no imports, so it stays small for the Library's chunk.
  */
 
 export const ACCOUNT_KEY = 'lattice:drive-account';
+/** The photo, apart from the identity record: a full storage that refuses the photo must not lose the account. */
+export const PHOTO_KEY = 'lattice:drive-photo';
 /** The Drive flag: the Library shows Connect only when this is `on` (design §10, slices 5 and 6). */
 export const DRIVE_FLAG_KEY = 'lattice:drive';
 
@@ -15,7 +16,7 @@ export type StoredAccount = {
 	v: 1;
 	/** Drive's displayName, cleaned (`token-core.ts` `cleanName`); may be ''. */
 	name: string;
-	/** A `data:` URL of the photo, at most 64 KB of image, or null for initials. */
+	/** A `data:` URL of the photo, at most 64 KB of image, or null for initials. Kept under `PHOTO_KEY`. */
 	photo: string | null;
 	permissionId: string;
 	connectedAt: number;
@@ -40,8 +41,25 @@ export function driveFlagOn(): boolean {
 	}
 }
 
+const NAME_MAX = 80;
+
+/**
+ * A person's display name as the Studio shows it: no control, format, private-use or blank-looking
+ * characters (a name of Hangul fillers looks empty), collapsed spaces, at most 80 characters, cut on
+ * a whole character. Run on the way in from Google and again on every read from storage.
+ */
+export function cleanName(raw: unknown): string {
+	if (typeof raw !== 'string') return '';
+	const s = raw
+		.replace(/[\p{Cc}\p{Cf}\p{Co}\p{Cs}\u115F\u1160\u3164\uFFA0\u2800\u180E]/gu, '')
+		.replace(/\p{M}{3,}/gu, (m) => m.slice(0, 2))
+		.replace(/\s+/g, ' ')
+		.trim();
+	return Array.from(s).slice(0, NAME_MAX).join('').trim();
+}
+
 /** Reads and checks the stored account. Anything malformed reads as no account. */
-export function parseAccount(raw: string | null): StoredAccount | null {
+export function parseAccount(raw: string | null, rawPhoto: string | null = null): StoredAccount | null {
 	if (!raw) return null;
 	let o: unknown;
 	try {
@@ -51,29 +69,41 @@ export function parseAccount(raw: string | null): StoredAccount | null {
 	}
 	const a = o as Partial<StoredAccount>;
 	if (a?.v !== 1 || typeof a.name !== 'string' || a.name.length > 200 || typeof a.permissionId !== 'string' || !a.permissionId || a.permissionId.length > 200 || typeof a.connectedAt !== 'number') return null;
-	const photo = typeof a.photo === 'string' && a.photo.length <= PHOTO_URL_MAX && PHOTO_DATA_URL.test(a.photo) ? a.photo : null;
-	return { v: 1, name: a.name, photo, permissionId: a.permissionId, connectedAt: a.connectedAt };
+	const p = rawPhoto ?? (typeof a.photo === 'string' ? a.photo : null);
+	const photo = typeof p === 'string' && p.length <= PHOTO_URL_MAX && PHOTO_DATA_URL.test(p) ? p : null;
+	return { v: 1, name: cleanName(a.name), photo, permissionId: a.permissionId, connectedAt: a.connectedAt };
 }
 
 export function readAccount(): StoredAccount | null {
 	try {
-		return parseAccount(storage()?.getItem(ACCOUNT_KEY) ?? null);
+		const st = storage();
+		return parseAccount(st?.getItem(ACCOUNT_KEY) ?? null, st?.getItem(PHOTO_KEY) ?? null);
 	} catch {
 		return null;
 	}
 }
 
 export function writeAccount(a: StoredAccount): void {
+	const st = storage();
 	try {
-		storage()?.setItem(ACCOUNT_KEY, JSON.stringify(a));
+		// The identity record first, small, without the photo.
+		st?.setItem(ACCOUNT_KEY, JSON.stringify({ v: 1, name: a.name, permissionId: a.permissionId, connectedAt: a.connectedAt }));
 	} catch {
 		// A full or refused localStorage: the chip still shows this tab's account; the next tab asks again.
+		return;
+	}
+	try {
+		if (a.photo) st?.setItem(PHOTO_KEY, a.photo);
+		else st?.removeItem(PHOTO_KEY);
+	} catch {
+		// No room for the photo: initials, and the account stays.
 	}
 }
 
 export function clearAccount(): void {
 	try {
 		storage()?.removeItem(ACCOUNT_KEY);
+		storage()?.removeItem(PHOTO_KEY);
 	} catch {}
 }
 

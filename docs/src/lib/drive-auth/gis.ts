@@ -23,7 +23,9 @@ export type GisFailure = 'blocked' | 'closed' | 'denied' | 'unavailable' | 'erro
 let loading: Promise<Gis> | null = null;
 let ready: Gis | null = null;
 
+/** GIS as Google's own script defined it: a `google` global with no script of ours behind it is not trusted. */
 function present(): Gis | null {
+	if (typeof document !== 'undefined' && !document.querySelector(`script[src="${GIS_SRC}"]`)) return null;
 	const g = (globalThis as { google?: Gis }).google;
 	return g?.accounts?.oauth2?.initTokenClient ? g : null;
 }

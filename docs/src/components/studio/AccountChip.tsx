@@ -62,7 +62,7 @@ function ConnectDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
 					<li>Lattice sees only the files it creates in your Drive, never the rest of it.</li>
 					<li>Your name and photo come from your Google account. Lattice keeps them in this browser to show who is signed in and to fill in your name for Live sessions. Disconnect deletes them.</li>
 					<li>Your browser talks to Google directly. Lattice has no server that sees your files or your sign-in.</li>
-					<li>The sign-in lasts about an hour and is never saved. After that, Lattice asks again the next time you open the Library.</li>
+					<li>The sign-in lasts about an hour and is never saved. After that, the Drive button asks Google again when you click it.</li>
 				</ul>
 				<p className="text-[12px] text-muted-foreground">
 					<a className="underline underline-offset-2 hover:text-foreground" href={DRIVE_PRIVACY_HREF} target="_blank" rel="noopener noreferrer" data-drive-privacy-link>
@@ -133,9 +133,11 @@ export function AccountChip({ open, labelClass }: { open: boolean; labelClass: s
 	React.useEffect(() => {
 		if (!open) return;
 		a.preload();
-		// Opening the Library renews a lapsed sign-in, but only when Google's script is already here, so a
-		// window never opens long after the click (`renew({ quiet })`).
-		void a.renew({ quiet: true });
+		// Opening the Library renews a lapsed sign-in, but only when Google's script is already here and the
+		// page has a live user activation: a Live peer you follow can open your Library, and that is not your
+		// click (ruling 9). `renew({ quiet })` holds the rest of the rule.
+		const activation = (navigator as { userActivation?: { isActive: boolean } }).userActivation;
+		void a.renew({ quiet: true, activated: activation ? activation.isActive : undefined });
 	}, [open, a]);
 
 	const account = state.account;
