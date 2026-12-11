@@ -45,11 +45,11 @@ try {
 		link.setAttribute('href', runtimeUrl);
 		document.head.appendChild(link);
 	}
-	// The default deck (Cuoio, light) renders its first slide from one build-composed sheet instead
+	// The default deck (Cuoio, light or dark) renders its first slide from one build-composed sheet instead
 	// (single-slide-render.ts, theme-font-urls.mjs `PREPARED_PREVIEW_FILE`), so that file is the one to warm.
 	if (themeBase) {
 		const root = document.documentElement;
-		if (root.dataset.palette === 'cuoio' && root.dataset.mode !== 'dark') void preparePreviewCss(themeBase);
+		if (root.dataset.palette === 'cuoio') void preparePreviewCss(themeBase);
 		else void createThemeFetcher(themeBase).fetch('lattice').catch(() => {});
 	}
 } catch {

@@ -68,13 +68,22 @@ describe('the light newcomer bake and its seeded sheet', () => {
 		expect(fetchSpy).not.toHaveBeenCalled();
 	});
 
+	it('puts back the sheet and its tail (the one rule of the dark twin) for a dark bake', async () => {
+		const RULE = 'article.lattice > :where(section):not([\\20 root]){color-scheme:dark}';
+		window.__studioPreparedSheet = Promise.resolve(TEMPLATE);
+		window.__studioBake = Promise.resolve(bake({ sheet: { themeBase: THEME_BASE, tail: RULE }, write: { ...bake().write, mode: 'dark' } as NewcomerBake['write'] }));
+		const got = await (await take());
+		expect(got?.write.css).toBe(SHEET + RULE);
+		expect(fetchSpy).not.toHaveBeenCalled();
+	});
+
 	it('adopts nothing when the named sheet will not load', async () => {
 		window.__studioPreparedSheet = Promise.resolve(null);
 		window.__studioBake = Promise.resolve(bake({ sheet: { themeBase: THEME_BASE } }));
 		expect(await (await take())).toBeNull();
 	});
 
-	it('passes a bake that carries its own sheet (dark) through untouched', async () => {
+	it('passes a bake that carries its own sheet through untouched', async () => {
 		const dark = bake({ write: { ...bake().write, css: 'inline', mode: 'dark' } as NewcomerBake['write'] });
 		window.__studioBake = Promise.resolve(dark);
 		expect(await (await take())).toBe(dark);

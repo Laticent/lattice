@@ -18,6 +18,9 @@ beforeAll(loadStudioPanels);
 // reports a BETTER grade than the truth. Offline is a supported state (this is an installed
 // PWA), so "failed once, degraded forever" is not acceptable.
 
+// The first fetch waits for the first slide (StudioShell). With DeckPreview mocked no slide ever paints, so the gate is
+// opened here: this file is about the fetch and its retries; the wait is pinned in studio.catalog-after-first-slide.test.tsx.
+vi.mock('./first-slide', async (importOriginal) => ({ ...(await importOriginal<typeof import('./first-slide')>()), firstSlideShown: Promise.resolve() }));
 vi.mock('@/components/DeckPreview', () => ({
 	default: ({ 'aria-label': label }: { 'aria-label'?: string }) => <div data-testid="deck-preview">{label}</div>,
 }));

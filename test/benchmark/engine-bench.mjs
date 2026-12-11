@@ -181,7 +181,27 @@ const datasets = [
   // and the token expansion cost against the comments they replace. The claim is "no slower than comments, within the
   // variance band" (HARD RULE #19); the jargon row above is the comment arm, rendered from the same source.
   { name: 'records (jargon, every directive a record)', src: migrateMetaSource(jargon, { kit: META_KIT }).source, theme: 'crepuscolo' },
+  // THE STUDIO'S DARK FIRST SLIDE (lib/engine/index.js "THE DARK TWIN"): the default deck in Cuoio dark, as the Studio's
+  // focused preview renders it. The prepared row is served from the build-composed Cuoio sheet plus the dark rule, on an
+  // engine with no theme registered; the composed row is what that render cost before, the sheet composed from
+  // lattice.css, cuoio and cuoio-dark. Each carries its own engine and options, so neither touches the rows above.
+  { name: 'preview: cuoio-dark, prepared sheet', src: jargon.replace(/^(theme|size):.*\n/gm, ''), theme: 'cuoio-dark', engine: 'prepared-dark' },
+  { name: 'preview: cuoio-dark, composed', src: jargon.replace(/^(theme|size):.*\n/gm, ''), theme: 'cuoio-dark', engine: 'composed-dark' },
 ];
+
+// The two engines the dark-preview pair renders on (datasets above): one with nothing registered, handed the sheet the
+// docs build composes (docs/scripts/sync-playground-assets.mjs), and one with the three themes that sheet stands in for.
+const DARK_THEMES = [['lattice', 'dist/lattice.css'], ['cuoio', 'dist/themes/cuoio-min.css'], ['cuoio-dark', 'dist/themes/cuoio-dark-min.css']].map(([name, rel]) => ({ name, css: readFileSync(join(ROOT, rel), 'utf8') }));
+const darkEngines = {
+  'prepared-dark': { engine: latticeEngine.createEngine(), opts: { preview: true, preparedPreviewCss: { css: (() => {
+    const e = latticeEngine.createEngine();
+    e.addThemes(DARK_THEMES.slice(0, 2));
+    return e.render('# x\n', 'cuoio', { preview: true }).css;
+  })() } } },
+  'composed-dark': { engine: (() => { const e = latticeEngine.createEngine(); e.addThemes(DARK_THEMES); return e; })(), opts: { preview: true } },
+};
+/** The engine and options a dataset renders with: its own pair, or the shared engine with none. */
+const renderOf = (d) => (d.engine ? darkEngines[d.engine] : { engine: rawEngine, opts: undefined });
 // The datasets the BROWSER tiers (export, print) skip.
 //
 // `stress` because it is the same body six times — 348 slides of rasterize tells
@@ -197,18 +217,23 @@ const datasets = [
 // `hub-spoke` for the same reason as math: its cost is the engine-side solve, which the
 // render and edit tiers measure; the rasterizer would only add minutes to a print bless.
 // `unclosed html` because its cost is the markup walk, an engine-side pass the render tier measures.
-const EXCLUDED_FROM_BROWSER_TIERS = new Set(['stress (jargon x6)', 'math', 'hub-spoke (gallery + tiered x3)', 'unclosed html (div x8000)']);
+// The dark-preview pair because it measures one preview render path, not a deck the rasterizer would add to.
+const EXCLUDED_FROM_BROWSER_TIERS = new Set(['stress (jargon x6)', 'math', 'hub-spoke (gallery + tiered x3)', 'unclosed html (div x8000)', 'preview: cuoio-dark, prepared sheet', 'preview: cuoio-dark, composed']);
 
 // The edit tier's own exclusion, NAMED rather than a second `startsWith('stress')`
 // scan. Two different mechanisms answering "which datasets does this tier skip?" in
 // one file is how they drift: a future stress-shaped dataset would have been skipped
 // by one and not the other, silently. `math` is deliberately NOT here — it is the
 // dataset this tier exists for.
-const EXCLUDED_FROM_EDIT_TIER = new Set(['stress (jargon x6)']);
+const EXCLUDED_FROM_EDIT_TIER = new Set(['stress (jargon x6)', 'preview: cuoio-dark, prepared sheet', 'preview: cuoio-dark, composed']);
 
 for (const d of datasets) {
-  registerTheme(d.theme);
-  d.slides = (rawEngine.render(d.src, d.theme).html.match(/<\/section>/g) || []).length;
+  if (!d.engine) registerTheme(d.theme);
+  const { engine, opts } = renderOf(d);
+  const out = engine.render(d.src, d.theme, opts);
+  // The prepared row must be served from the sheet, or it times a declined render that composes nothing.
+  if (opts?.preparedPreviewCss && !out.css.startsWith(opts.preparedPreviewCss.css)) throw new Error(`bench: ${d.name} was not served from the prepared sheet`);
+  d.slides = (out.html.match(/<\/section>/g) || []).length;
 }
 
 // ── the fit-sweep tier's own datasets ────────────────────────────────────────
@@ -377,15 +402,16 @@ async function renderTier() {
     // optimization (repeated renders of the same theme in the live preview); its win
     // is measured browser-side by `npm run perf:frame`, not here, where a warm loop
     // would otherwise report cache-hit speed and hide any cold-compose regression.
+    const { engine, opts } = renderOf(d);
     main.add(d.name, () => {
-      engineThemes(rawEngine)._cssCache.clear();
+      engineThemes(engine)._cssCache.clear();
       // The math typeset memo (lib/plugins/math/math.render.js) is cleared for the SAME reason
       // and it matters most on the `math` row: leaving it warm would report
       // cache-hit speed on ~90% of that deck's cost and hide any cold regression
       // in KaTeX or in the markup the pipeline carries. Its warm win is the
       // subject of the EDIT tier below, which is where it belongs.
       resetMathMemo();
-      return rawEngine.render(d.src, d.theme);
+      return engine.render(d.src, d.theme, opts);
     });
   }
   await main.run();
@@ -915,6 +941,63 @@ async function splitTier() {
   console.log(`${'dataset'.padEnd(30)}${'slides'.padStart(8)}${'split'.padStart(7)}${'pages'.padStart(7)}${'median ms'.padStart(11)}${'p95 ms'.padStart(9)}${'ms/page'.padStart(9)}`);
   for (const r of summary) {
     console.log(`${r.dataset.padEnd(30)}${String(r.slides).padStart(8)}${String(r.split).padStart(7)}${String(r.pages).padStart(7)}${r.ms.toFixed(2).padStart(11)}${r.p95.toFixed(2).padStart(9)}${(r.ms / r.pages).toFixed(3).padStart(9)}`);
+  }
+  return { summary };
+}
+
+// ── THEME TIER (deriveTheme: the Foundry's theme maker and every derived palette) ──────
+//
+// `deriveTheme` turns a theme's ten essential colors into its full token set, and the Studio's Foundry runs it on
+// every color change. #3562's ramps made it about 5x slower, most of it solving the diverging inks on lifts the
+// search then threw away; the fix solves them once. IT GATES ON WORK, like the split tier: `colors` (the
+// `oklchToHex` calls the theme modules make; color.js's own helpers convert inside and are not counted) and `tokens` (tokens out) are the same on every machine, so a moved one is a behavior
+// change to re-bless with the PR saying why. `ms` (median of 7) and `p95` are the cost record, reported, not gated.
+const THEME_ESSENTIALS = {
+  light: { bg: '#FBFAF7', bgAlt: '#F1EEE7', textHeading: '#1B1D22', textBody: '#3A3F47', textMuted: '#6B7280', accent: '#2F5D9E', accentSoft: '#E3ECF8', pass: '#1F7A4D', warn: '#B26A00', fail: '#C0392B' },
+  dark: { bg: '#14171C', bgAlt: '#1C2027', textHeading: '#F2F4F7', textBody: '#D3D8DF', textMuted: '#9AA3AF', accent: '#7FA8E8', accentSoft: '#22324A', pass: '#5FBF8A', warn: '#E0A040', fail: '#E57368' },
+};
+async function themeTier() {
+  const color = requireHere('../../lib/core/color.js');
+  // Count the conversions: wrap the export BEFORE the theme modules load, so their destructured import takes the
+  // counted one. Clear any cached theme module first, so a module another tier loaded cannot keep the bare one.
+  for (const k of Object.keys(requireHere.cache)) if (/[\\/]lib[\\/]theme[\\/]/.test(k)) delete requireHere.cache[k];
+  const bare = color.oklchToHex;
+  let colors = 0;
+  color.oklchToHex = (...a) => { colors += 1; return bare(...a); };
+  let derive;
+  try {
+    derive = requireHere('../../lib/theme/derive.js');
+  } finally {
+    color.oklchToHex = bare;
+  }
+  const { deriveTheme, RAMP_STRATEGIES } = derive;
+  const summary = [];
+  try {
+    for (const [face, essentials] of Object.entries(THEME_ESSENTIALS)) {
+      for (const strategy of RAMP_STRATEGIES) {
+        colors = 0;
+        const out = deriveTheme(essentials, { rampStrategy: strategy });
+        const work = colors;
+        const tokens = Object.keys(out).length;
+        for (let i = 0; i < 2; i++) deriveTheme(essentials, { rampStrategy: strategy }); // warm
+        const ms = [];
+        for (let i = 0; i < 7; i++) {
+          const t0 = process.hrtime.bigint();
+          deriveTheme(essentials, { rampStrategy: strategy });
+          ms.push(Number(process.hrtime.bigint() - t0) / 1e6);
+        }
+        ms.sort((a, b) => a - b);
+        summary.push({ dataset: `theme · ${face} · ${strategy}`, colors: work, tokens, ms: ms[ms.length >> 1], p95: ms[ms.length - 1] });
+      }
+    }
+  } finally {
+    // The theme modules loaded here hold the counting wrapper. Drop them, so a later tier loads clean ones.
+    for (const k of Object.keys(requireHere.cache)) if (/[\\/]lib[\\/]theme[\\/]/.test(k)) delete requireHere.cache[k];
+  }
+  console.log('\n=== THEME · deriveTheme, ten essentials to the full token set ===');
+  console.log(`${'dataset'.padEnd(34)}${'colors'.padStart(9)}${'tokens'.padStart(8)}${'median ms'.padStart(11)}${'p95 ms'.padStart(9)}`);
+  for (const r of summary) {
+    console.log(`${r.dataset.padEnd(34)}${String(r.colors).padStart(9)}${String(r.tokens).padStart(8)}${r.ms.toFixed(1).padStart(11)}${r.p95.toFixed(1).padStart(9)}`);
   }
   return { summary };
 }
@@ -2211,7 +2294,7 @@ function comparableMachine(base, here, probeNow) {
  *   transposition away from blessing the sweep rows into `printDatasets`.
  */
 function blessBaseline(summary, render, opts = {}) {
-  const { printSummary = null, sweepSummary = null, cliSummary = null, exportSummary = null, editSummary = null, flowchartSummary = null, calloutsSummary = null, collageSummary = null, splitSummary = null, filoSummary = null, memoSummary = null, squadraSummary = null, cssCheckSummary = null, inlineSummary = null, inlineSkipped = null } = opts;
+  const { printSummary = null, sweepSummary = null, cliSummary = null, exportSummary = null, editSummary = null, flowchartSummary = null, calloutsSummary = null, collageSummary = null, splitSummary = null, themeSummary = null, filoSummary = null, memoSummary = null, squadraSummary = null, cssCheckSummary = null, inlineSummary = null, inlineSkipped = null } = opts;
   // A bless restamps `blessedOn` (the render tier always runs), and `tierRows` would carry the prior
   // inline rows forward under that new stamp. `checkInlineRows` gates on the fingerprint alone, so
   // those rows would then gate a machine they were never measured on. Refuse instead.
@@ -2319,6 +2402,10 @@ function blessBaseline(summary, render, opts = {}) {
   const splitOut = tierRows(splitSummary?.length ? splitSummary : null, 'splitDatasets', (s) => ({
     slides: s.slides, split: s.split, pages: s.pages, ms: round2(s.ms), p95: round2(s.p95),
   }));
+  // THE THEME TIER BLESSES ITS WORK COUNTS; `ms` and `p95` are the cost record, as in the split tier.
+  const themeOut = tierRows(themeSummary?.length ? themeSummary : null, 'themeDatasets', (s) => ({
+    colors: s.colors, tokens: s.tokens, ms: round2(s.ms), p95: round2(s.p95),
+  }));
   // THE FILO TIER BLESSES ITS WORK COUNTS; `ms` and `p95` are the cost record, as in the split tier.
   const filoOut = tierRows(filoSummary?.length ? filoSummary : null, 'filoDatasets', (s) => ({ ...s.work, ms: round2(s.ms), p95: round2(s.p95) }));
   // THE META-MEMO TIER BLESSES ITS WORK COUNT; `ms` is commentary.
@@ -2401,6 +2488,8 @@ function blessBaseline(summary, render, opts = {}) {
     ...(collageOut ? { collageDatasets: collageOut } : {}),
     // The structural split over the gallery: slides split and pages emitted. Blessed on every bless.
     ...(splitOut ? { splitDatasets: splitOut } : {}),
+    // deriveTheme on a light and a dark essential set, every ramp strategy: work gated, timings recorded.
+    ...(themeOut ? { themeDatasets: themeOut } : {}),
     // The undo history on the 134 KB deck: work counts gated, timings recorded. Blessed on every bless.
     ...(filoOut ? { filoDatasets: filoOut } : {}),
     // The slide-metadata memo on a deck of phone photos: characters copied per keystroke gated. Blessed on every bless.
@@ -2424,6 +2513,7 @@ function blessBaseline(summary, render, opts = {}) {
   if (calloutsSummary?.length) wrote.push(`${calloutsSummary.length} picture callouts`);
   if (collageSummary?.length) wrote.push(`${collageSummary.length} collage`);
   if (splitSummary?.length) wrote.push(`${splitSummary.length} split`);
+  if (themeSummary?.length) wrote.push(`${themeSummary.length} theme`);
   if (filoSummary?.length) wrote.push(`${filoSummary.length} filo`);
   if (memoSummary?.length) wrote.push(`${memoSummary.length} meta-memo`);
   if (squadraSummary?.length) wrote.push(`${squadraSummary.length} squadra`);
@@ -2506,6 +2596,7 @@ function checkBaseline(summary, render, opts = {}) {
   const calloutsSummary = opts.calloutsSummary ?? null;
   const collageSummary = opts.collageSummary ?? null;
   const splitSummary = opts.splitSummary ?? null;
+  const themeSummary = opts.themeSummary ?? null;
   const filoSummary = opts.filoSummary ?? null;
   const memoSummary = opts.memoSummary ?? null;
   const squadraSummary = opts.squadraSummary ?? null;
@@ -2884,6 +2975,29 @@ function checkBaseline(summary, render, opts = {}) {
     }
   }
 
+  // THE THEME TIER. Gates on WORK, like the split tier: a moved color or token count is a behavior change of the
+  // derivation. Re-bless with the PR saying why.
+  if (themeSummary?.length) {
+    console.log('\n=== THEME CHECK \u00b7 colors converted and tokens out vs committed baseline ===');
+    for (const s2 of themeSummary) {
+      const b = base.themeDatasets?.[s2.dataset];
+      if (!b) {
+        drift = true;
+        console.log(`${s2.dataset.padEnd(34)}  NEW (re-bless)`);
+        continue;
+      }
+      const moved = b.colors !== s2.colors || b.tokens !== s2.tokens;
+      if (moved) drift = true;
+      console.log(`${s2.dataset.padEnd(34)}  colors ${b.colors} \u2192 ${s2.colors}, tokens ${b.tokens} \u2192 ${s2.tokens}  ${moved ? 'MOVED (re-bless, and say why)' : 'ok'}`);
+    }
+    for (const name of Object.keys(base.themeDatasets ?? {})) {
+      if (!themeSummary.some((s2) => s2.dataset === name)) {
+        drift = true;
+        console.log(`${name.padEnd(34)}  MISSING (re-bless)`);
+      }
+    }
+  }
+
   // THE FILO TIER. Gates on WORK, like the split tier: a moved count is a behavior change of the
   // history (what a step stores, what a stored history weighs, what narrowing saves). Re-bless with
   // the PR saying why.
@@ -3229,6 +3343,8 @@ async function main() {
   const split = await splitTier();
   // In-process (~3s), REPORTED only: the code door's HTML reader on hostile slides (its gate is the unit test's work count).
   const slideFactsT = await slideFactsTier();
+  // In-process (~15s), and blessed on its work counts: deriveTheme's HARD RULE #19 record.
+  const themeT = await themeTier();
   // In-process (~3s), and blessed on its work counts: the undo history's HARD RULE #19 record.
   const filoT = await filoTier();
   // In-process (~1s), and blessed on its work count: the slide-metadata memo's HARD RULE #19 record.
@@ -3247,7 +3363,7 @@ async function main() {
   const cli = wantCli ? await cliTier() : null;
   if (wantBless) {
     blessBaseline(render.summary, render, {
-      printSummary: print?.summary, sweepSummary: sweep?.summary, cliSummary: cli?.summary, exportSummary: exp?.summary, editSummary: edit?.summary, flowchartSummary: flow?.summary, calloutsSummary: callouts?.summary, collageSummary: collage?.summary, splitSummary: split?.summary, filoSummary: filoT?.summary, memoSummary: memoT?.summary, squadraSummary: squadra?.summary, cssCheckSummary: cssCheck?.summary, inlineSummary: inline.summary, inlineSkipped: inline.skipped,
+      printSummary: print?.summary, sweepSummary: sweep?.summary, cliSummary: cli?.summary, exportSummary: exp?.summary, editSummary: edit?.summary, flowchartSummary: flow?.summary, calloutsSummary: callouts?.summary, collageSummary: collage?.summary, splitSummary: split?.summary, themeSummary: themeT?.summary, filoSummary: filoT?.summary, memoSummary: memoT?.summary, squadraSummary: squadra?.summary, cssCheckSummary: cssCheck?.summary, inlineSummary: inline.summary, inlineSkipped: inline.skipped,
     });
   }
   if (wantCheck && wantBless) {
@@ -3271,7 +3387,7 @@ async function main() {
     // Cost is paid only when something already looks red, so a green run is
     // unchanged. Noise is not correlated across passes; a real regression is.
     const pass1 = checkBaseline(render.summary, render, {
-      printSummary: print?.summary, sweepSummary: sweep?.summary, cliSummary: cli?.summary, exportSummary: exp?.summary, editSummary: edit?.summary, flowchartSummary: flow?.summary, calloutsSummary: callouts?.summary, collageSummary: collage?.summary, splitSummary: split?.summary, filoSummary: filoT?.summary, memoSummary: memoT?.summary, squadraSummary: squadra?.summary, cssCheckSummary: cssCheck?.summary, inlineSummary: inline.summary, inlineSkipped: inline.skipped,
+      printSummary: print?.summary, sweepSummary: sweep?.summary, cliSummary: cli?.summary, exportSummary: exp?.summary, editSummary: edit?.summary, flowchartSummary: flow?.summary, calloutsSummary: callouts?.summary, collageSummary: collage?.summary, splitSummary: split?.summary, themeSummary: themeT?.summary, filoSummary: filoT?.summary, memoSummary: memoT?.summary, squadraSummary: squadra?.summary, cssCheckSummary: cssCheck?.summary, inlineSummary: inline.summary, inlineSkipped: inline.skipped,
     });
     if (pass1.regressedDatasets.length) {
       // ONLY THE RENDER TIER IS RE-MEASURED. `renderTier()` is what pass 2 runs, and it is
@@ -3363,7 +3479,7 @@ async function main() {
   // result, leaving the memo's regression guard reachable only when a human typed
   // `npm run bench:check`. The comparator does not read it yet; shipping the data
   // is the half that belongs to this file.
-  if (asJson) console.log('\n' + JSON.stringify({ render, edit, flowchart: flow, callouts, collage, split, slideFacts: slideFactsT, squadra, inline, export: exp, print, diagrams, cli }, null, 2));
+  if (asJson) console.log('\n' + JSON.stringify({ render, edit, flowchart: flow, callouts, collage, split, slideFacts: slideFactsT, theme: themeT, squadra, inline, export: exp, print, diagrams, cli }, null, 2));
   const missing = [
     !wantExport && '--export (rasterize tier, ~2 min)',
     !wantPrint && '--print (print re-place tier, ~11 min)',

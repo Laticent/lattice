@@ -153,7 +153,9 @@ test('the Studio lint warns on a slide past its venue budget, and names the fix'
 	await expect(tip).toContainText('At conference size', { timeout: 10_000 });
 	await expect(tip).toContainText(/runs about \d+% too long/);
 	await expect(tip).toContainText('Fix:');
-	await expect(tip).toContainText(/set `venue: (huddle|laptop)`/);
+	// The fix names the front-matter line to write. The card draws a message's backtick pairs as <code> (#3983,
+	// editor-diagnostics.js `messageNode`), so the line is a code element and the card's text carries no backticks.
+	await expect(tip.locator('code').filter({ hasText: /^venue: (huddle|laptop)$/ })).toBeVisible();
 
 	// The same deck with no venue: no budget to be past, so no warning.
 	await setEditorContent(page, deck(5, ''));

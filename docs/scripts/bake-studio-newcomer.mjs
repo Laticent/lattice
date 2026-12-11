@@ -94,23 +94,25 @@ async function main() {
 			host.remove();
 			if (!r.ok || r.writePath !== 'write' || !write) throw new Error(`bake-studio: render failed (${mode}): ${r.error || r.writePath}`);
 			if (write.html.includes(ORIGIN) || write.css.includes(ORIGIN)) throw new Error(`bake-studio: the write names the build's stand-in origin (${ORIGIN}) — a relative asset was resolved against it`);
-			// THE SHEET, ONCE ON THE WIRE. Where the write's sheet is exactly the build-composed preview sheet the renderer
-			// fetches anyway (preview-sheet.ts, Cuoio light), the bake names that file instead of carrying a second copy of
-			// it: 1.4 MB of JSON, 160 KB gzipped. The head seed fetches the file beside the bake, and `takeNewcomerBake`
-			// puts the text back before the renderer sees the bake. Any other sheet (dark) stays inline.
-			const prepared = fs.readFileSync(path.join(DIST, new URL(options.themeBase + PREPARED_PREVIEW_FILE, `${ORIGIN}/`).pathname), 'utf8');
-			const sheet = write.css === materializeThemeFontUrls(prepared, options.themeBase) ? { themeBase: options.themeBase } : undefined;
-			// Light is the prepared sheet's own mode: a mismatch there means the renderer's prepared path is off too.
-			if (mode === 'light' && !sheet) throw new Error(`bake-studio: the light write's sheet is not ${PREPARED_PREVIEW_FILE} — the preview sheet and the renderer disagree`);
+			// THE SHEET, ONCE ON THE WIRE. The write's sheet is the build-composed preview sheet the renderer fetches anyway
+			// (preview-sheet.ts): exactly that file in light, and that file with the engine's one dark rule after it in
+			// dark (lib/engine/index.js "THE DARK TWIN"). So the bake names the file and keeps only what follows it (`tail`)
+			// instead of carrying a 1.4 MB copy. The head seed fetches the file beside the bake, and `takeNewcomerBake` puts
+			// the text back before the renderer sees the bake. A write whose sheet is not that file FAILS THE BUILD: the
+			// renderer's prepared path would be off too.
+			const prepared = materializeThemeFontUrls(fs.readFileSync(path.join(DIST, new URL(options.themeBase + PREPARED_PREVIEW_FILE, `${ORIGIN}/`).pathname), 'utf8'), options.themeBase);
+			if (!write.css.startsWith(prepared)) throw new Error(`bake-studio: the ${mode} write's sheet is not ${PREPARED_PREVIEW_FILE} — the preview sheet and the renderer disagree`);
+			const tail = write.css.slice(prepared.length);
+			const sheet = { themeBase: options.themeBase, ...(tail ? { tail } : {}) };
 			const bake = {
 				v: 1,
-				...(sheet ? { sheet } : {}),
+				sheet,
 				src: bakeSourceKey(sample),
 				slideIndex,
 				palette: PALETTE,
 				flags: 'LI',
 				runtimeUrl: options.runtimeUrl,
-				write: sheet ? { ...write, css: '' } : write,
+				write: { ...write, css: '' },
 				host: { frameSig: host.__latticeFrameSig, restyleSig: host.__latticeRestyleSig, frameCss: host.__latticeFrameCss, shownSlide: host.__latticeShownSlide },
 			};
 			if (!bake.host.frameSig || !bake.host.restyleSig || !bake.host.frameCss || !bake.host.shownSlide) throw new Error(`bake-studio: the renderer kept no host state (${mode})`);
@@ -120,7 +122,7 @@ async function main() {
 			fs.mkdirSync(path.dirname(out), { recursive: true });
 			const text = JSON.stringify(bake);
 			fs.writeFileSync(out, text);
-			console.log(`bake-studio-newcomer: ${path.relative(DOCS, out)} — ${deck.id} slide ${slideIndex + 1}, ${(text.length / 1024).toFixed(1)}KB (css ${sheet ? `in ${PREPARED_PREVIEW_FILE}` : `${(write.css.length / 1024).toFixed(1)}KB`})`);
+			console.log(`bake-studio-newcomer: ${path.relative(DOCS, out)} — ${deck.id} slide ${slideIndex + 1}, ${(text.length / 1024).toFixed(1)}KB (css in ${PREPARED_PREVIEW_FILE}${tail ? ` + ${tail.length} B` : ''})`);
 		}
 	} finally {
 		URL.createObjectURL = createObjectURL;

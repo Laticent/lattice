@@ -41,13 +41,14 @@ describe('text roles are --fs-* roles, sized by the scale and the venue', () => 
   test('at laptop each role lands within a pixel of the literal it replaced (Mermaid 14, 18, 22, 20)', () => {
     assert.equal(textPx('label'), 15);
     assert.equal(textPx('title'), 17.9);
+    assert.equal(textPx('node'), 17.9);
     assert.equal(textPx('value'), 21.4);
     assert.equal(textPx('key'), 21.4);
     for (const [role, was] of [['label', 14], ['title', 18], ['value', 22], ['key', 20]]) assert.ok(Math.abs(textPx(role) - was) <= 1.6, `${role}`);
   });
 
   test('the px is the product the role\'s --fs-* token computes: coefficient × reference width × --fs-scale × its lift', () => {
-    const lift = { label: 'metaLift', title: 'compactLift', key: null, value: null };
+    const lift = { label: 'metaLift', node: 'compactLift', title: 'compactLift', key: null, value: null };
     for (const [family, venues] of Object.entries(VENUE_TYPE)) {
       const cat = FAMILY_TO_ORIENTATION[family];
       for (const [venue, step] of Object.entries(venues)) {

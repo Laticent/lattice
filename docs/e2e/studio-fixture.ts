@@ -608,6 +608,38 @@ export async function gotoStudio(page: Page, { query = '' }: { query?: string } 
 	// A code editor's state (the deck editor by default), for `setCodeEditorContent`'s failure report (expectEditorIs).
 	// Defined here, called only by the helper: once to snapshot before typing, and again only when the text does not match.
 	await page.addInitScript(() => {
+		// The view each label's previous snapshot read: the "after" snapshot says whether the typing's view survived.
+		const lastView = new Map<string, unknown>();
+		// biome-ignore lint/suspicious/noExplicitAny: CodeMirror's private observer and input state, read for the report only.
+		const cmSnap = (view: any, label: string) => {
+			const read = <T>(f: () => T): T | string => {
+				try {
+					return f();
+				} catch (err) {
+					return `(${String(err)})`;
+				}
+			};
+			const sameView = lastView.has(label) ? lastView.get(label) === view : null;
+			lastView.set(label, view);
+			const inWidget = (n: Node | null) => {
+				const el = n instanceof Element ? n : n?.parentElement;
+				const frozen = el?.closest('[contenteditable="false"]');
+				return !!frozen && view.contentDOM.contains(frozen);
+			};
+			const sel = document.getSelection();
+			return {
+				domText: read(() => view.contentDOM.textContent.length),
+				observing: read(() => view.observer.active),
+				queued: read(() => view.observer.queue.length),
+				flushPending: read(() => view.observer.delayedFlush >= 0),
+				iosKey: read(() => view.inputState.pendingIOSKey?.key ?? null),
+				composing: read(() => view.composing),
+				readOnly: read(() => view.state.readOnly),
+				editable: read(() => view.contentDOM.contentEditable),
+				selectionInWidget: read(() => (sel ? inWidget(sel.anchorNode) || inWidget(sel.focusNode) : null)),
+				sameView,
+			};
+		};
 		(window as unknown as { __latticeEditorSnap: (label?: string) => unknown }).__latticeEditorSnap = (label = 'Deck source') => {
 			// Never throws: the snapshot rides a call every `setEditorContent` makes, so an error here would fail passing runs.
 			try {
@@ -623,6 +655,20 @@ export async function gotoStudio(page: Page, { query = '' }: { query?: string } 
 				editorLength: view ? view.state.doc.length : el instanceof HTMLTextAreaElement ? el.value.length : null,
 				selection: view ? `${view.state.selection.main.from}-${view.state.selection.main.to}` : null,
 				hasFocus: view ? view.hasFocus : null,
+				// WHICH GATE DROPPED THE TYPING (the f09d4d4 red: 22 input events reached the editor's DOM and CodeMirror's
+				// state never moved). CodeMirror's own bookkeeping, read off private fields, every read guarded:
+				// - `domText`: the characters CodeMirror has drawn, which is only the lines in view, never the whole document.
+				//   Read it against the "before" snapshot: it holds the typed text when CodeMirror never read the mutation
+				//   (`observing` false, or a selection in a widget, whose mutations `readMutation` skips), and it is back to
+				//   the old lines when a redraw erased it. The f09d4d4 red was that: observer on, no gate set, the same view, the
+				//   old lines. Its cause was a hover's layout read measuring without a flush over a typed paragraph whose read
+				//   iOS had deferred a frame, fixed in docs/patches (`latticeDOMWaiting`).
+				// - `observing`, `queued`, `flushPending`: its MutationObserver connected, records waiting, a read deferred
+				//   to the next frame (`flushSoon`, which iOS uses for an inserted block).
+				// - `iosKey`, `composing`, `readOnly`, `editable`: the other gates that hold or discard a DOM change.
+				// - `selectionInWidget`: the DOM selection's ends inside a `contenteditable=false` node of the content.
+				// - `sameView`: the "after" view is the one the "before" snapshot read (false: the view was rebuilt in between).
+				cm: view ? cmSnap(view, label) : null,
 			};
 			// The shell's probe describes the DECK's source, so only the deck editor's report carries it: next to a Foundry
 			// editor's length, the deck's length would read as a desync that never happened.
@@ -1246,12 +1292,13 @@ export async function setCodeEditorContent(page: Page, label: string, text: stri
  *
  * `compose-image.spec.ts:171` failed once on webkit-phone at 6 workers here: the editor held 1665 characters, EXACTLY the
  * welcome deck, after an 88-character deck was typed over it. So the typing either never landed or something put the old
- * deck back. 60 runs under load did not repeat it, and probes ruled out focus leaving the editor and CodeMirror's iOS
- * deferred read. A mismatch now reports the editor before the typing (snapshotted in the page call the helper already
+ * deck back. 60 runs under load did not repeat it, and probes ruled out focus leaving the editor. A mismatch now reports the editor before the typing (snapshotted in the page call the helper already
  * makes) and after: where focus is, CodeMirror's length and selection, whether it has focus, and, for the deck editor
  * only, the shell's own source length (`__latticeFiloProbe`). That names which of the two happened. Every editor this
  * helper fills gets the same report; another editor's leaves out the deck shell's fields, which do not describe it.
- * Passing runs pay nothing extra. The test stays open under HARD RULE #33 until a report names the cause.
+ * Passing runs pay nothing extra. A report with CodeMirror's own state (the `cm` fields) named that cause of the
+ * welcome-deck red: CodeMirror's hover ran a layout read that measured without reading a typed paragraph iOS had
+ * deferred, and the measure's redraw erased it. The fix is in docs/patches (`latticeDOMWaiting`), not here.
  */
 async function expectEditorIs(page: Page, label: string, text: string): Promise<void> {
 	try {

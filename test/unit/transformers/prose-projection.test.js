@@ -426,6 +426,10 @@ test('a LONG re-hosted diagram carries its floor and takes focus; a square one, 
 			<div class="masthead-lede"><h2>Down</h2></div>
 			<svg id="m4" aria-roledescription="flowchart-v2" viewBox="0 0 113 976"><g><text>D</text></g></svg>
 		</div></section>`,
+		`<section data-lattice-slide class="content" data-class="content"><div class="cell-stage">
+			<div class="masthead-lede"><h2>Plan</h2></div>
+			<svg id="m5" aria-roledescription="gantt" viewBox="0 0 1152 300" style="--mmd-labels-w:64.358;--mmd-labels-h:16.76;"><g><text>E</text></g></svg>
+		</div></section>`,
 	);
 	const { articleHtml } = project(secs);
 	assert.match(
@@ -447,6 +451,9 @@ test('a LONG re-hosted diagram carries its floor and takes focus; a square one, 
 		/<figure class="lp-figure lp-diagram" style="--lp-fig-w:113px;--lp-fig-min-w:96.9px;--lp-fig-ratio:0.1158"><svg id="m4/,
 		'a tall diagram is floored but not focusable',
 	);
+	// Stamped: the floor is 12 px a label, exact. A slide-wide gantt laid out at 17.9 px is 64.358 labels wide, so its
+	// floor is 772.3 px and it fits an 820 px tablet's column; the 12/14 ratio floored it at 987.4 px and it scrolled.
+	assert.match(articleHtml, /--lp-fig-min-w:772\.3px;--lp-fig-ratio:3\.84"><svg id="m5/, 'a stamped diagram floors at 12 px a label');
 	assert.match(articleHtml, /<figure class="lp-figure"><svg id="m2/, 'a zero-width viewBox gets no floor, not a NaN');
 	assert.doesNotMatch(articleHtml, /NaN/);
 	// A chart is token-driven and fills its band — it never carries aria-roledescription,

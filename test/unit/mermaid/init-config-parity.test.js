@@ -181,8 +181,9 @@ describe('mermaid init-config parity — one non-palette config, both paths', ()
     // The reasoning for disabling markdown auto-wrap reads the same fence on both
     // paths, so it was never preview-only.
     assert.equal(cfg.markdownAutoWrap, false);
-    // Preview-only until #1347, in opposite directions.
-    assert.equal(cfg.quadrantChart.titleFontSize, 24);
+    // Preview-only until #1347, in opposite directions. 24 at the 1280 slide's label size; the quadrant's sizes grow
+    // with the label size since 2026-12-08 (init-directive.js LAPTOP_NODE_PX).
+    assert.equal(engineInitConfig({ ...THEME_VARS, fontSize: '17.9px' }).quadrantChart.titleFontSize, 24);
     assert.equal(cfg.c4.c4ShapeInRow, 3);
   });
 

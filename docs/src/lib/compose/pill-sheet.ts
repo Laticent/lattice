@@ -5,8 +5,9 @@
 // the text instead of its grammar (owner, 2026-10-13), this module copies out of that frame, at
 // runtime, exactly two things, so there is no second copy of the pill's look to drift:
 //
-//   1. every rule whose selector names `.lat-pill`, `.lat-spark`, `.lat-avatar` or `.lat-icon` (shape
-//      geometry, sizes, the icon slot, a spark's frame, marks and dots, an avatar's tile, an icon's frame), and
+//   1. every rule whose selector names `.lat-pill`, `.lat-spark`, `.lat-avatar`, `.lat-icon`, `.lat-media` or a video part (`.video-embed`, `-poster`, `-play`, `-provider`, `-aside`)
+//      (shape geometry, sizes, the icon slot, a spark's frame, marks and dots, an avatar's tile, an icon's frame, a video's
+//      poster, frame, finish, tone and play badge), and
 //   2. the current value of every custom property those rules read (`--pill-*`, `--cat-N-pale`,
 //      `--text-body`, ...), taken from the first slide's computed style.
 //
@@ -23,7 +24,7 @@ export const PILL_SCOPE = 'cs-pill-scope';
 const VAR = /var\(\s*(--[\w-]+)/g;
 
 /** The class names whose rules Compose copies: the inline objects it draws. */
-const OBJECT_CLASSES = ['lat-pill', 'lat-spark', 'lat-avatar', 'lat-icon'];
+const OBJECT_CLASSES = ['lat-pill', 'lat-spark', 'lat-avatar', 'lat-icon', 'lat-media', 'video-embed', 'video-poster', 'video-play', 'video-provider', 'video-aside'];
 
 /** The rules of `sheets` that style a pill, spark, avatar or icon, as CSS text, with their `@media`-style wrappers kept. */
 export function collectPillRules(sheets: Iterable<CSSStyleSheet>): string[] {
@@ -114,7 +115,11 @@ export function syncPillSheet(onChange?: () => void): boolean {
 			const v = cs.getPropertyValue(name).trim();
 			if (v) tokens[name] = v;
 		}
-		const text = buildSheetText(rules, tokens, cs.colorScheme.trim());
+		// The DECK's scheme, not its first slide's: a dark title slide (`section.dark`, a finish that declares dark) turned
+		// every object in Compose dark in a light deck, a black mat and a caption unreadable on the page (the card grader,
+		// WebKit phone, 2026-12-09). Compose draws objects from every slide at once, so it follows the deck.
+		const deckScheme = win.getComputedStyle(section.closest('article') ?? doc.documentElement).colorScheme.trim();
+		const text = buildSheetText(rules, tokens, deckScheme);
 		// The text IS the key: a theme, mode or engine change alters a token or a rule, and nothing else does.
 		if (text === builtKey && adopted) return true;
 		const sheet = new CSSStyleSheet();

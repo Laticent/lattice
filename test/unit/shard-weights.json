@@ -558,6 +558,7 @@
   "test/unit/palette/palette-resolution.test.js": 0.2,
   "test/unit/palette/palette.test.js": 0.6,
   "test/unit/palette/portal-color-scheme.test.js": 1.8,
+  "test/unit/palette/ramps.test.js": 3.7,
   "test/unit/palette/spectrum-shorthand-safety.test.js": 1.5,
   "test/unit/palette/structural-text-contrast.test.js": 1.5,
   "test/unit/palette/surface-boundary-contrast.test.js": 1.9,

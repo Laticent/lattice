@@ -123,6 +123,7 @@ expensive for anything scheduled to pass it:
 | *(none)* | render — markdown → HTML+CSS | ~10s | `datasets` |
 | *(none)* | edit — warm re-render per keystroke, single char and 12-char burst | ~2s | `editDatasets` |
 | *(none)* | flowchart layout — the demo deck's browser `layout()` calls, replayed with and without the kernel's cache | ~5s | `flowchartDatasets` |
+| *(none)* | theme — `deriveTheme` on a light and a dark essential set, every ramp strategy; gates on conversions and tokens out | ~15s | `themeDatasets` |
 | *(none)* | inline span — the inline-code dispatcher per span, paired against the retired pre-Segno kernel | ~5s | `inlineDatasets` |
 | `--export` | rasterize — screenshot every slide | ~3 min | `exportDatasets` |
 | `--print` | print re-place — rasterize + jsPDF assemble | ~11 min | `printDatasets` |
