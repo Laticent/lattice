@@ -3,7 +3,7 @@ import { isDesktop, saveFile } from './platform';
 
 // The platform seam's two hosts. The web half pins the property the whole design rests
 // on: the download link is clicked SYNCHRONOUSLY, inside the caller's user gesture. The
-// desktop half pins the IPC contract `desktop/src-tauri/src/lib.rs` implements: raw
+// desktop half pins the IPC contract `desktop/src-tauri/src/lib.rs` will implement (the Tauri app arrives in slice S2 of #4024): raw
 // bytes as the body, the file name URI-encoded in a header, a boolean back.
 
 type W = Window & { __TAURI_INTERNALS__?: unknown };
@@ -20,6 +20,11 @@ describe('saveFile — outside the desktop app', () => {
 
 	it('is not the desktop', () => {
 		expect(isDesktop()).toBe(false);
+	});
+
+	it('a plain browser download leaves the "ready" toast to its caller', async () => {
+		const { saveReportsItself } = await import('@/components/studio/download');
+		expect(saveReportsItself()).toBe(false);
 	});
 });
 
@@ -138,7 +143,9 @@ describe('download.js in the desktop app', () => {
 	});
 
 	it('saves through the native dialog, clicks no link, and calls onSaved only for a written file', async () => {
-		const { downloadBlob } = await import('@/components/studio/download');
+		const { downloadBlob, saveReportsItself } = await import('@/components/studio/download');
+		// The dialog reports the outcome, so the Share sheet must not toast "ready" first.
+		expect(saveReportsItself()).toBe(true);
 		const click = vi.spyOn(HTMLAnchorElement.prototype, 'click');
 		const onDismissedSaved = vi.fn();
 		const onSaved = vi.fn();
@@ -182,6 +189,52 @@ describe('download.js in the desktop app', () => {
 		await vi.waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
 		expect(invoke).toHaveBeenCalledTimes(2);
 		window.removeEventListener('lattice:notify-action', listen);
+	});
+
+	it('desktop wins over iOS: an iPad-like webview still saves through the dialog, not the share sheet', async () => {
+		const { downloadBlob, saveReportsItself } = await import('@/components/studio/download');
+		const ua = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)');
+		try {
+			invoke.mockResolvedValueOnce(true);
+			const onSaved = vi.fn();
+			downloadBlob('deck.pdf', new Blob(['%PDF']), { onSaved });
+			await vi.waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+			expect(invoke.mock.calls[0][0]).toBe('save_file');
+			expect(saveReportsItself()).toBe(true);
+		} finally {
+			ua.mockRestore();
+		}
+	});
+
+	it('a downloadUrl whose URL cannot be read says so once, with no Try again to loop on', async () => {
+		const { downloadUrl } = await import('@/components/studio/download');
+		const raised: { message: string; opts: { label?: string } }[] = [];
+		const listen = (e: Event) => { raised.push((e as CustomEvent).detail); e.preventDefault(); };
+		window.addEventListener('lattice:notify-action', listen);
+		const realFetch = globalThis.fetch;
+		globalThis.fetch = vi.fn(async () => { throw new TypeError('revoked'); }) as unknown as typeof fetch;
+		try {
+			downloadUrl('blob:lattice/gone', 'Q3.pdf');
+			await vi.waitFor(() => expect(raised).toHaveLength(1));
+			expect(raised[0].message).toBe('Could not save Q3.pdf.');
+			expect(raised[0].opts.label).toBeUndefined();
+			expect(invoke).not.toHaveBeenCalled();
+		} finally {
+			globalThis.fetch = realFetch;
+			window.removeEventListener('lattice:notify-action', listen);
+		}
+	});
+
+	it('a failed save with no toast listener is logged, not lost', async () => {
+		const { downloadBlob } = await import('@/components/studio/download');
+		const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+		try {
+			invoke.mockRejectedValueOnce(new Error('disk full'));
+			downloadBlob('deck.pdf', new Blob(['x']));
+			await vi.waitFor(() => expect(err).toHaveBeenCalledWith('[download] Could not save deck.pdf. (no toast listener to say so)'));
+		} finally {
+			err.mockRestore();
+		}
 	});
 
 	it('downloadUrl reads the bytes back from the URL and saves them through the dialog', async () => {

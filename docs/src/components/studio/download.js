@@ -102,6 +102,15 @@ export function clearPendingSave() {
 	pendingSave = null;
 }
 
+/** Does the save itself tell the author how it went, so the caller must not toast "ready"?
+ *  True where a sheet or dialog stands between the click and the file: the iOS share sheet
+ *  (download-ios.js) and the desktop app's native save dialog, where the author may still
+ *  cancel, and where a failure raises its own toast. A plain browser download is handed over
+ *  at once, so the caller's "ready" toast is the confirmation there. */
+export function saveReportsItself() {
+	return isDesktop() || iosNeedsShareSheet();
+}
+
 /** iPhone, iPod or iPad — iPadOS 13+ reports as a Mac, so touch points disambiguate. */
 export function isIOSLike(ua = nav()?.userAgent || '', platform = nav()?.platform || '', touchPoints = nav()?.maxTouchPoints || 0) {
 	return /iPad|iPhone|iPod/.test(ua) || (platform === 'MacIntel' && touchPoints > 1);
@@ -134,7 +143,9 @@ export function downloadUrl(url, filename) {
 			.then((r) => r.blob())
 			.then(
 				(blob) => downloadBlob(filename, blob),
-				() => reportSaveFailure(filename, () => downloadUrl(url, filename)),
+				// No Try again: the caller owns the URL and may have revoked it, so a retry would
+				// fetch the same dead URL forever. The author saves again from the same button.
+				() => reportSaveFailure(filename),
 			);
 		return;
 	}
@@ -210,15 +221,18 @@ export function downloadBlob(filename, blob, opts = {}) {
 }
 
 /** The one toast for a save that did not happen (a disk error, a denied write), with a
- *  Try again button. A dismissed dialog is a choice, not a failure, and says nothing.
- *  Raised through notify.ts's NOTIFY_ACTION_EVENT by its string, as download-ios.js does:
- *  importing notify here would split it into a first-paint chunk of its own (#2354
- *  measured +575 B gz on the Playground). The desktop host has already logged the reason.
- *  @param {string} filename @param {() => void} retry */
+ *  Try again button when there is something to retry. A dismissed dialog is a choice, not a
+ *  failure, and says nothing. Raised through notify.ts's NOTIFY_ACTION_EVENT by its string, as
+ *  download-ios.js does: importing notify here would split it into a first-paint chunk of its
+ *  own (#2354 measured +575 B gz on the Playground). The listener cancels the event when it
+ *  shows the toast; uncancelled, nobody showed it, so the failure is at least logged.
+ *  @param {string} filename @param {() => void} [retry] */
 function reportSaveFailure(filename, retry) {
 	if (typeof window === 'undefined') return;
-	const detail = { message: `Could not save ${filename}.`, opts: { label: 'Try again', onClick: retry } };
-	window.dispatchEvent(new CustomEvent('lattice:notify-action', { cancelable: true, detail }));
+	const message = `Could not save ${filename}.`;
+	const detail = { message, opts: retry ? { label: 'Try again', onClick: retry } : {} };
+	const shown = !window.dispatchEvent(new CustomEvent('lattice:notify-action', { cancelable: true, detail }));
+	if (!shown) console.error(`[download] ${message} (no toast listener to say so)`);
 }
 
 // Trigger a client-side file download for a text blob (the Share "hand off the

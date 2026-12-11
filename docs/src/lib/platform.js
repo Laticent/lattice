@@ -1,6 +1,6 @@
 // The platform seam: the one place the Studio asks its HOST for something only the
 // operating system can do. Today the host is either a browser tab (the website and
-// the installed PWA) or the Lattice Studio desktop app (Tauri, `desktop/`).
+// the installed PWA) or the Lattice Studio desktop app (Tauri, `desktop/`, arriving in slice S2 of #4024).
 //
 // THE RULE THIS FILE ENFORCES (the Studio desktop line, issue #4024; the reference build is #2354):
 // everything drawn inside the window is the Studio's own UI on every host; a seam
