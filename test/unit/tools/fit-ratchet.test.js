@@ -146,3 +146,69 @@ test('the join tool writes no joined baseline when a named venue has no leg, and
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('the join tool writes no joined baseline when a shard leg is missing, though its venue has another shard', () => {
+  const { execFileSync } = require('node:child_process');
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const path = require('node:path');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fit-join-'));
+  const put = (name, obj) => { const f = path.join(dir, name); fs.writeFileSync(f, JSON.stringify(obj)); return f; };
+  // Shard legs: each venue's cells split by source, a.md in shard 1 and b.md in shard 2.
+  const shard = (venue, src) => ({ [src]: leg(venue)[src] });
+  const base = put('base.json', all);
+  const out = path.join(dir, 'joined.json');
+  const run = (extra, files) => {
+    try {
+      return { code: 0, text: execFileSync(process.execPath, [path.join(__dirname, '../../../tools/fit-ratchet-join.js'), '--ratchet', base, '--venues', 'laptop,hall,phone', ...extra, '--out', out, ...files], { encoding: 'utf8' }) };
+    } catch (e) {
+      return { code: e.status, text: e.stdout };
+    }
+  };
+  try {
+    const six = ['laptop', 'hall', 'phone'].flatMap((v) => [put(`${v}1.json`, shard(v, 'a.md')), put(`${v}2.json`, shard(v, 'b.md'))]);
+    // hall's second shard died: every venue is still carried, so only the leg count can see it.
+    const five = six.filter((f) => !f.endsWith('hall2.json'));
+    // FALSIFIABLE: without --legs the venue check passes and the partial join is written.
+    const blind = run([], five);
+    assert.equal(blind.code, 3);
+    assert.equal(fs.existsSync(out), true);
+    fs.rmSync(out);
+    const partial = run(['--legs', '6'], five);
+    assert.equal(partial.code, 3);
+    assert.match(partial.text, /1 of 6 legs have no baseline/);
+    assert.equal(fs.existsSync(out), false);
+    const whole = run(['--legs', '6'], six);
+    assert.equal(whole.code, 0);
+    assert.deepEqual(JSON.parse(fs.readFileSync(out, 'utf8')), all);
+    assert.equal(run(['--legs', '0'], six).code, 2);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the harness shards split the sources with no deck twice and none left out', () => {
+  const path = require('node:path');
+  const { fitSources } = require('../../../tools/lib/fit-harness/sources');
+  const root = path.join(__dirname, '../../..');
+  const every = fitSources(root);
+  const shards = [1, 2, 3].map((i) => fitSources(root, { shard: { i, n: 3 } }));
+  assert.ok(shards.every((s) => s.length >= Math.floor(every.length / 3)), shards.map((s) => s.length).join(','));
+  assert.deepEqual(shards.flat().sort(), every);
+  assert.deepEqual(fitSources(root, { shard: { i: 1, n: 1 } }), every);
+});
+
+test("fit-report's LEGS names every venue x shard the fit matrix runs, and nothing else", () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const YAML = require('yaml');
+  const wf = YAML.parse(fs.readFileSync(path.join(__dirname, '../../../.github/workflows/fit-nightly.yml'), 'utf8'));
+  const { venue, shard } = wf.jobs.fit.strategy.matrix;
+  const matrix = venue.flatMap((v) => shard.map((s) => `${v}-${s}`)).sort();
+  // A leg the matrix runs but LEGS omits is never joined; one LEGS names but the matrix drops reads NO BASELINE forever.
+  assert.deepEqual(wf.jobs['fit-report'].env.LEGS.split(/\s+/).filter(Boolean).sort(), matrix);
+  assert.deepEqual(wf.jobs['fit-report'].env.VENUES.split(/\s+/).filter(Boolean).sort(), [...venue].sort());
+  // Every leg's sweep passes its own shard of the matrix's count.
+  const sweep = wf.jobs.fit.steps.find((s) => /fit:harness/.test(s.run || ''));
+  assert.match(sweep.run, new RegExp(`--shard "\\$SHARD/${shard.length}"`));
+});
