@@ -3,7 +3,7 @@
 //   fit      where the picture lands in its box, what the crop hides, how to steer it
 //   ink      light or dark ink from the brightness under a mark
 //   snap     a region's ring fitted to the subject inside it
-//   layout   leaders, chips or pins, placed without collisions, or a fallback with its reason
+//   layout   leaders (routed by the host's router), chips or pins, placed without collisions, or a fallback with its reason
 //   svg      the overlay markup; styles the stylesheet it reads
 
 export type { AddressProblem, AddressResult, AddressWords, Point, Region, Spot } from './address.js';
@@ -27,10 +27,13 @@ export type {
   Layout,
   LayoutInput,
   Leader,
+  LeaderRouter,
   Mark,
   MarkStyle,
   Pt,
   RingMark,
+  RoutedLines,
+  RouteSide,
   Spotlight,
   Style,
   UnderlineMark,

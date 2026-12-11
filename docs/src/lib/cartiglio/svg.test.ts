@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest';
+import { graphLayoutKernel } from '../trama/index.js';
 import type { Spot } from './address.js';
 import { place } from './fit.js';
-import { type CalloutInput, layout, MARK_STYLES } from './layout.js';
+import { type CalloutInput, type LayoutInput, layout as layoutOf, MARK_STYLES } from './layout.js';
 import { CARTIGLIO_CSS } from './styles.js';
 import { gridSvg, overlaySvg } from './svg.js';
 
 const box = { x: 100, y: 50, w: 800, h: 400 };
 const names = (svg: string) => [...svg.matchAll(/<text[^>]*>([A-H1-8])<\/text>/g)].map((m) => m[1]);
 const verticals = (svg: string) => [...svg.matchAll(/M([\d.]+) [\d.]+V/g)].map((m) => Number(m[1]));
+// Leaders are routed by Trama's fixed-positions router, as the page's placer routes them.
+const router = graphLayoutKernel();
+const layout = (input: LayoutInput) => layoutOf({ router, ...input });
 
 describe('gridSvg', () => {
   it('cuts a picture that fills its box into 8 columns and 8 rows, named A–H and 1–8', () => {
