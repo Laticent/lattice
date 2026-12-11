@@ -18,10 +18,10 @@ corpus, and a session that "skims the index", as some pointers said to, pays all
 
 | File | Before | After: root page | After: largest page |
 |---|---:|---:|---:|
-| `dist/engineering/decisions.md` | 56,769 | 881 | 4,364 (`decisions/shipped-4.md`) |
+| `dist/engineering/decisions.md` | 56,769 | 888 | 4,546 (`decisions/shipped-7.md`) |
 | `engineering/development.md` | 41,557 | 669 | 11,510 (`development/docs-site.md`, one `##` section) |
-| `dist/engineering/capabilities.md` | 35,083 | 1,279 | 4,645 (`capabilities/scripts-test-verify-1.md`) |
-| `dist/engineering/gotchas.md` | 18,000 | 664 | 4,991 (`gotchas/studio-playground.md`) |
+| `dist/engineering/capabilities.md` | 35,083 | 1,276 | 4,300 (`capabilities/tools-misc-2.md`) |
+| `dist/engineering/gotchas.md` | 18,000 | 723 | 3,972 (`gotchas/studio-playground-1.md`) |
 
 Tokens are o200k (`engineering/development/context-cost.md` §Re-measuring), measured 2026-12-11
 on `ad129cb`: "before" by running `main`'s generators, "after" on this branch's `npm run build`.
