@@ -231,17 +231,20 @@ the 📦 deps desk). A content item goes straight to the worker who builds it.
    about 2 minutes.** The `prompt` is dropped when the new session starts as a warm spare (three times
    on 2026-11-29, three of four on 2026-12-06; `engineering/gotchas/ci.md`), while every brief resent
    by message landed. So call `create_session` with no `prompt`, wait until `get_session` on the id it
-   returns reads `connection_status: "connected"`, then `send_message` the brief: one path, so a worker
-   never gets its brief twice. A brief sent while the new session still reads `PENDING` and
+   returns reads `connection_status: "connected"`, then `send_message` the brief: one path, not a `prompt` and a
+   message both. A brief sent while the new session still reads `PENDING` and
    `disconnected` is lost the same way (the Workflow Desk's start probe, 2026-12-06: sent seconds
    after the create, it never became a turn; resent once connected, it landed, and a dry-run push
    from its checkout succeeded). **The brief confirms itself:** its last line is
    `First act: send_message @parent "ack"`, so a brief that became a turn reports back in one
-   inbound line, which names its sender. No ack about 3 minutes after the send: read `get_session`
+   inbound line, which names its sender. No ack about 2 minutes after the send: read `get_session`
    on it (one record, under 1k tokens). Only a non-empty `task_summary` means it has a turn and
    only the ack is missing. A working `status_bucket` alone proves nothing: a warm spare whose
-   brief was dropped can still read as running. With no `task_summary`, send the brief again; a
-   worker that already had it only acks twice. Report the session started only once it has acked or shows a turn. Never confirm with
+   brief was dropped can still read as running. With no `task_summary`, send the brief again, opening with
+   this line: `If you already have this brief, reply "ack" and keep working; do not restart.` A
+   worker mid-turn can show an empty `task_summary` (seen 2026-12-11), so the resend must be safe
+   to receive twice. Report the session started only once it has acked or shows a non-empty
+   `task_summary`. Never confirm with
    `list_events(kinds: ["user"], limit: 100)`: the filter runs after the page is read and a tool
    result counts as a `user` event, so one such read cost 40k–370k characters (the command center,
    2026-12-10). This holds for the command center and for a desk. The

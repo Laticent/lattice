@@ -1047,12 +1047,13 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   (warm spare)", and the `prompt` passed to `create_session` is dropped. Seen three times on
   2026-11-29, for both workers of one line of work and once more after, and three of four starts
   on 2026-12-06.
-- **How to tell:** no `ack` from it about 3 minutes after the brief, and `get_session` on it shows
+- **How to tell:** no `ack` from it about 2 minutes after the brief, and `get_session` on it shows
   no `task_summary`, whatever its bucket says: a warm spare can read as running
   (`engineering/workflow/communication.md` §Briefs, rule 3). Do
   not read its transcript with `list_events(kinds: ["user"])`: that page is billed in full.
-- **Fix:** send the brief with `send_message`, then wait for its ack again. Report the
-  worker started only once it acks or shows a turn. To prevent it, never pass the brief as `prompt`: call
+- **Fix:** send the brief again with `send_message`, opening with `If you already have this brief,
+  reply "ack" and keep working; do not restart.`, then wait for its ack. Report the worker started
+  only once it acks or `get_session` shows a non-empty `task_summary`. To prevent it, never pass the brief as `prompt`: call
   `create_session` without one, wait until `get_session` reads it `connected`, and only then send the
   brief by `send_message` (one sent while it still reads `PENDING` and `disconnected` is lost too)
   (`engineering/workflow/communication.md` §Briefs, rule 3).
