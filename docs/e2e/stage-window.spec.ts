@@ -262,7 +262,7 @@ for (const tag of ['@gecko', '@webkit-tablet', '@parity']) test(`a declined Fill
 	// on the Stage root: the console's request is refused, and the Stage's own tap afterwards is not.
 	await stage.evaluate(() => {
 		const root = document.documentElement;
-		root.requestFullscreen = function () {
+		root.requestFullscreen = () => {
 			delete (root as { requestFullscreen?: unknown }).requestFullscreen;
 			return Promise.reject(new TypeError('declined'));
 		};
