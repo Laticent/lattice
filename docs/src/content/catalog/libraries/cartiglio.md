@@ -10,10 +10,10 @@ useWhen: Your app annotates screenshots, photos or product shots, and the annota
 mark: /cartiglio-mark.svg
 facts:
   - { k: Package, v: '@laticent/cartiglio' }
-  - { k: Status, v: In the Lattice repository; not on npm yet }
+  - { k: Status, v: Coming to npm with Lattice 1.0 }
   - { k: Runs in, v: 'The browser, a worker and Node' }
   - { k: Dependencies, v: None }
-  - { k: License, v: AGPL-3.0-only }
+  - { k: License, v: Apache-2.0 }
 reference:
   - label: The README
     href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/cartiglio/README.md
@@ -51,7 +51,7 @@ Pointing at something in a picture sounds simple. On a real slide it goes wrong 
 npm install @laticent/cartiglio
 ```
 
-> Cartiglio lives in the Lattice repository at `docs/src/lib/cartiglio` and is not on npm yet.
+> Cartiglio publishes to npm with Lattice 1.0. Until then it lives in the Lattice repository at `docs/src/lib/cartiglio`.
 
 ```ts
 import { layout, overlaySvg, pickInk, place, readAddress, sampler, lumaOf, steer } from '@laticent/cartiglio';

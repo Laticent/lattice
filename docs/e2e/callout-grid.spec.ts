@@ -45,9 +45,14 @@ async function flipGrid(page: import('@playwright/test').Page) {
 	await expect(sheet).toBeHidden();
 }
 
-test('the callout grid switch lays A1–H8 over the picture, agrees with for=, persists, and clears', async ({ page }) => {
+test('the callout grid switch lays A1–H8 over the picture, agrees with for=, persists, and clears @crosswidth @webkit-phone @webkit-tablet @gecko', async ({ page }) => {
 	await gotoStudio(page);
+	// A phone shows one pane at a time and opens on the preview: write the deck at desktop width, as the cross-width specs
+	// do, then go back to the project's own size, where the switch and the preview are driven.
+	const own = page.viewportSize();
+	await page.setViewportSize({ width: 1440, height: 900 });
 	await setEditorContent(page, DECK);
+	if (own) await page.setViewportSize(own);
 	const frame = livePreview(page);
 	await expect(frame.locator('ol.picture-callouts[data-placed]')).toHaveCount(1, { timeout: 45_000 });
 	await expect(frame.locator('.picture-callouts-grid')).toHaveCount(0);
