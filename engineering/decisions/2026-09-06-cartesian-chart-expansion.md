@@ -351,6 +351,8 @@ unrelated regenerated binaries into a chart PR is exactly what HARD RULES #8 and
 #17 exist to prevent. Recorded here so the next person does not have to
 re-derive which commit made them stale.
 
+Resolved 2026-12-11: all four were re-rendered on 2026-12-08 (list and q-and-a by the nightly bless #3990; split-compare and glossary in #3943), and the nightly golden bless (2026-10-06-goldens-bot-blessed.md) replaced the freshness watcher. Not a worklist.
+
 ## 7. Surfaces driven, and what each one showed
 
 HARD RULE #23 asks a verification claim to name its surface and carry an
