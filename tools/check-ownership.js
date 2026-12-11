@@ -6331,8 +6331,26 @@ const RUNTIME_MARKUP_EXTRA_FILES = [
   // caught (engineering/decisions/2026-10-15-code-plugin.md §9.7).
   'docs/src/playground/code-copy-host.js',
   'lib/core/code-copy.mjs',
+  // Compose draws a video record as the slide draws it: the plugin's own figure, parsed into a detached template in the
+  // Studio page (2026-10-21-compose-point-and-click.md §8e). Listed so the sanitizer on that parse cannot be dropped
+  // unseen, and so a second markup write in the file is caught (the owner, 2026-12-09: "we should sanatize").
+  'docs/src/lib/compose/inline-objects.ts',
 ];
 const SANCTIONED_RUNTIME_MARKUP_SINKS = [
+  {
+    file: 'docs/src/lib/compose/inline-objects.ts',
+    sink: 'tpl.innerHTML',
+    count: 1,
+    provenance:
+      'OURS, SANITIZED — `videoKind.draw`: the video plugin\'s own figure (`figureHtml`, lib/plugins/video/video.inline.js, the markup ' +
+      'the engine draws, every author string escaped), run through `sanitizeSlideHtml` in the same statement, then parsed into a ' +
+      'DETACHED <template> in the Studio page and put in Compose\'s node view with its links\' `href` removed. Its input is a record ' +
+      'Segno read from the deck\'s Markdown and the poster URL `pictureUrlNow` resolves (a Library photo, a same-origin sample, a ' +
+      'data URL; never an address the author chose). Pinned by docs/src/lib/compose/inline-objects.test.ts "a video\'s figure passes ' +
+      'the slide sanitizer before it is parsed (HARD RULE #22)", which hands `draw` hostile markup and fails if the sanitizer is ' +
+      'dropped (this census counts the write but cannot read the call), and "a video draws the slide\'s own figure" (a title ' +
+      '`<img src=x onerror=…>` stays text).',
+  },
   {
     file: 'lib/plugins/video/shared/video-marp-dom.js',
     sink: 'tpl.innerHTML',
