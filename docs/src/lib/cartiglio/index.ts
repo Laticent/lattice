@@ -10,8 +10,8 @@ export type { AddressProblem, AddressResult, AddressWords, Point, Region, Spot }
 export { boundsOf, cellName, GRID, NAMED_POINTS, readAddress, readFor, readXY } from './address.js';
 export type { FitMode, FitOptions, Placement, Rect, Size, Steer, Visibility } from './fit.js';
 export { POINT_CLEARANCE, place, steer, toBox, visibility } from './fit.js';
-export type { Ink, Luma, Sampler } from './ink.js';
-export { contrast, lumaOf, pickInk, RING_SAMPLE, sampler } from './ink.js';
+export type { Ink, Luma, Sampler, Texture } from './ink.js';
+export { contrast, lumaOf, pickInk, RING_SAMPLE, sampler, textureOf } from './ink.js';
 export type {
   Badge,
   BoxMark,
@@ -35,7 +35,7 @@ export type {
   Style,
   UnderlineMark,
 } from './layout.js';
-export { crosses, edgeNearest, layout, MARK_STYLES, MAX_DRAWN_LABELS, MAX_LEADER_RUN, MIN_OPACITY, markBounds, pickStyle, toneOf } from './layout.js';
+export { busyness, crosses, edgeNearest, FLAT, layout, MARK_STYLES, MAX_DRAWN_LABELS, MAX_LEADER_RUN, MIN_OPACITY, markBounds, pickStyle, toneOf } from './layout.js';
 export type { SnapResult } from './snap.js';
 export { snap } from './snap.js';
 export { CARTIGLIO_CSS } from './styles.js';

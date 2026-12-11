@@ -112,6 +112,8 @@ export function overlaySvg(layout: Layout, options: SvgOptions): string {
   }
 
   for (const c of layout.chips) {
+    // A chip set inside its own region has no tie to draw.
+    if (c.tie[0][0] === c.tie[1][0] && c.tie[0][1] === c.tie[1][1]) continue;
     const d = path(c.tie);
     parts.push(
       faded(

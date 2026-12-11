@@ -4,10 +4,13 @@
 import { describe, expect, it } from 'vitest';
 import { readFor, type Spot } from './address.js';
 import { place, type Rect } from './fit.js';
+import { textureOf } from './ink.js';
 import {
+	busyness,
 	type CalloutInput,
 	crosses,
 	edgeNearest,
+	FLAT,
 	type Label,
 	type Lane,
 	layout,
@@ -315,5 +318,54 @@ describe('marks and their lines', () => {
 		expect(crosses([0, 10], [40, 10], r)).toBe(false);
 		expect(crosses([0, 0], [8, 40], r)).toBe(false);
 		expect(edgeNearest({ shape: 'box', ...r, radius: 0, id: 'a', n: 1, ink: 'light', opacity: 1, on: 'region', target: r }, [0, 15])).toEqual([10, 15]);
+	});
+});
+
+describe('busy pictures', () => {
+	// A 1600x900 screenshot, full-bleed: a toolbar of words along the top (rows 0-2 of 18), an editor of text down the left
+	// half (busy), and an empty preview on the right (flat).
+	const bleed = place({ w: 1600, h: 900 }, { x: 0, y: 0, w: 1600, h: 900 }, { mode: 'cover' });
+	const cols = 32;
+	const rows = 18;
+	const cells = Array.from({ length: cols * rows }, (_, i) => {
+		const c = i % cols;
+		const r = Math.floor(i / cols);
+		if (r < 2) return 7; // the toolbar
+		if (c < 15 && r < 13 && (r % 2 === 0 || c < 10)) return 6; // the editor's lines of text
+		return 0;
+	});
+	const texture = { cols, rows, cells };
+	const editor = { kind: 'region', x0: 0.01, y0: 0.12, x1: 0.455, y1: 0.6 } as const;
+	const card = { x: 64, y: 700, w: 1472, h: 170 };
+
+	it('sets a chip on a flat spot, not on the toolbar or the words, when it knows the texture', () => {
+		const without = layout({ placement: bleed, composition: 'full-bleed', obstacles: [card], callouts: [callout('ed', 1, editor, 200, 44)] });
+		const withT = layout({ placement: bleed, composition: 'full-bleed', obstacles: [card], texture, callouts: [callout('ed', 1, editor, 200, 44)] });
+		expect(without.style).toBe('chip');
+		expect(withT.style).toBe('chip');
+		// FALSIFIABLE: without the texture the chip takes the first spot that fits, above the region, on the toolbar.
+		expect(busyness(texture, bleed, without.chips[0])).toBeGreaterThan(FLAT);
+		expect(busyness(texture, bleed, withT.chips[0])).toBeLessThanOrEqual(FLAT);
+		expect(overlap(withT.chips[0], card)).toBe(false);
+	});
+
+	it('reads a texture from pixels: flat is 0, text-like stripes are busy', () => {
+		const w = 64;
+		const h = 32;
+		const data = new Float32Array(w * h);
+		for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) data[y * w + x] = x < 32 ? (y % 2 ? 0.02 : 1) : 1;
+		const t = textureOf({ w, h, data }, 8);
+		expect(t.cols).toBe(8);
+		expect(t.rows).toBe(4);
+		expect(t.cells.slice(0, 4).every((v) => v >= 5)).toBe(true);
+		expect(t.cells.slice(4, 8)).toEqual([0, 0, 0, 0]);
+	});
+
+	it('never sets a leader label over the slide’s own words in its lane: the slide takes pins instead', () => {
+		const words = { x: 60, y: 420, w: 300, h: 120 };
+		const out = layout({ placement: gallery, composition: 'gallery', lanes, obstacles: [words], callouts: [callout('a', 1, 'A4')] });
+		expect(out.fallback).toEqual({ from: 'leader', reason: 'no-room' });
+		// FALSIFIABLE: with the words elsewhere, the same callout takes its leader.
+		expect(layout({ placement: gallery, composition: 'gallery', lanes, obstacles: [{ ...words, y: 700 }], callouts: [callout('a', 1, 'A4')] }).style).toBe('leader');
 	});
 });

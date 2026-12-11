@@ -234,3 +234,13 @@ test('lint names a color= the theme does not have, with a fix', () => {
   assert.match(found[1].message, /`color=cat-13`/);
   assert.deepEqual(rules(deck('`@callout{[{A, for=C3, color=cat-1}, {B, for=D4, color=primary}], color=accent}`')), []);
 });
+
+test('the model carries the picture’s texture as digits only, and the page refuses any other shape', async () => {
+  const stamped = modelOf(await stampPictureCallouts(exportDoc(), host(128)));
+  assert.match(stamped.texture, /^32:16:[0-9]{512}$/);
+  const keep = sanitizeModel(JSON.stringify({ v: 1, texture: '2:1:09', callouts: [{ n: 1, spot: { kind: 'point', x: 0.5, y: 0.5 } }] }));
+  assert.deepEqual(keep.texture, { cols: 2, rows: 1, cells: [0, 9] });
+  for (const texture of ['2:1:0x', '2:2:09', '<b>', 99, '1:1:9:9']) {
+    assert.equal(sanitizeModel(JSON.stringify({ v: 1, texture, callouts: [{ n: 1, spot: { kind: 'point', x: 0.5, y: 0.5 } }] })).texture, undefined, String(texture));
+  }
+});

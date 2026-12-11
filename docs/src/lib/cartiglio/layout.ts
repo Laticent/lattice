@@ -19,7 +19,7 @@
 import type { Spot } from './address.js';
 import type { Placement, Rect, Size } from './fit.js';
 import { toBox, visibility } from './fit.js';
-import type { Ink } from './ink.js';
+import type { Ink, Texture } from './ink.js';
 
 export type Style = 'leader' | 'chip' | 'pin';
 
@@ -81,7 +81,33 @@ export interface LayoutInput {
   readonly obstacles?: readonly Rect[];
   /** The ring's radius. Default: 3% of the box's shorter side, between 12 and 28. */
   readonly ring?: number;
+  /**
+   * How busy the picture is (`textureOf`). With it, a chip goes where the picture is flattest among the spots that
+   * fit, and may sit inside its own region where the region is empty; a leader's labels and a pin's key are unchanged.
+   */
+  readonly texture?: Texture;
 }
+
+/** The texture under a rectangle in box coordinates, 0 (flat) to 9 (busy): the mean of the cells it covers. */
+export function busyness(t: Texture, p: Placement, r: Rect): number {
+  const { drawn } = p;
+  const c0 = Math.max(0, Math.floor(((r.x - drawn.x) / drawn.w) * t.cols));
+  const c1 = Math.min(t.cols - 1, Math.floor(((r.x + r.w - drawn.x) / drawn.w) * t.cols));
+  const r0 = Math.max(0, Math.floor(((r.y - drawn.y) / drawn.h) * t.rows));
+  const r1 = Math.min(t.rows - 1, Math.floor(((r.y + r.h - drawn.y) / drawn.h) * t.rows));
+  let s = 0;
+  let n = 0;
+  for (let y = r0; y <= r1; y++) {
+    for (let x = c0; x <= c1; x++) {
+      s += t.cells[y * t.cols + x] ?? 0;
+      n++;
+    }
+  }
+  return n ? s / n : 0;
+}
+
+/** A spot this flat (on the 0..9 scale) covers nothing a reader needs: a chip may sit there inside its own region. */
+export const FLAT = 1;
 
 interface MarkCommon {
   readonly id: string;
@@ -249,7 +275,8 @@ export function layout(input: LayoutInput): Layout {
 
   if (wanted !== 'pin') {
     if (drawn.length > MAX_DRAWN_LABELS) return pin(base, drawn, ring, { from: wanted, reason: 'crowded' });
-    const tried = wanted === 'leader' ? leaders(drawn, marks, box, lanes) : chips(drawn, marks, box, obstacles, ring);
+    const busy = input.texture ? (r: Rect) => busyness(input.texture as Texture, placement, r) : null;
+    const tried = wanted === 'leader' ? leaders(drawn, marks, box, lanes, obstacles) : chips(drawn, marks, box, obstacles, ring, busy);
     if ('reason' in tried) return pin(base, drawn, ring, { from: wanted, reason: tried.reason });
     return {
       ...base,
@@ -445,7 +472,13 @@ function shortExit(m: Mark, box: Rect, sideRun: number): { start: Pt; edgeY: num
   return up <= down ? { start: top as Pt, edgeY: box.y, run } : { start: bottom, edgeY: box.y + box.h, run };
 }
 
-function leaders(drawn: readonly CalloutInput[], marks: readonly Mark[], box: Rect, lanes: readonly Lane[]): Placed {
+function leaders(
+  drawn: readonly CalloutInput[],
+  marks: readonly Mark[],
+  box: Rect,
+  lanes: readonly Lane[],
+  obstacles: readonly Rect[] = [],
+): Placed {
   if (!lanes.length) return { reason: 'no-lane' };
   const center = (m: Mark) => m.target.x + m.target.w / 2;
   const middle = (m: Mark) => m.target.y + m.target.h / 2;
@@ -498,6 +531,7 @@ function leaders(drawn: readonly CalloutInput[], marks: readonly Mark[], box: Re
       const level = edgeToward(marks[i], lane.side, middle(marks[i]));
       exits.set(i, shortExit(marks[i], box, Math.abs(edgeX - level[0])));
     }
+    let blocked = false;
     const rank = new Map<number, number>();
     for (const edge of [box.y, box.y + box.h]) {
       order
@@ -512,7 +546,10 @@ function leaders(drawn: readonly CalloutInput[], marks: readonly Mark[], box: Re
       const lx = right ? lane.x + GAP + 6 : lane.x + lane.w - GAP - 6 - c.label.w;
       const ly = ys[k];
       const cy = ly + c.label.h / 2;
-      labels.push({ id: c.id, n: c.n, x: lx, y: ly, w: c.label.w, h: c.label.h, align: right ? 'start' : 'end' });
+      const label: Label = { id: c.id, n: c.n, x: lx, y: ly, w: c.label.w, h: c.label.h, align: right ? 'start' : 'end' };
+      // A lane beside the picture may hold the slide's own words (a split slide's text column): a label never covers them.
+      if (obstacles.some((o) => overlaps(label, o, 4))) blocked = true;
+      labels.push(label);
       const endX = right ? lx - 6 : lx + c.label.w + 6;
       const level = edgeToward(marks[i], lane.side, cy);
       const short = exits.get(i);
@@ -538,6 +575,7 @@ function leaders(drawn: readonly CalloutInput[], marks: readonly Mark[], box: Re
       const tone = marks[i].tone;
       out.push({ id: c.id, ink: c.ink, opacity: marks[i].opacity, ...(tone ? { tone } : {}), onPicture, offPicture });
     });
+    if (blocked) return { reason: 'no-room' };
   }
   return { leaders: out, labels, chips: [] };
 }
@@ -551,6 +589,7 @@ function chips(
   box: Rect,
   obstacles: readonly Rect[],
   ring: number,
+  busy: ((r: Rect) => number) | null = null,
 ): Placed {
   const inset = 12;
   const tie = ring * 2.4;
@@ -564,7 +603,7 @@ function chips(
     // Candidates, in preference. Round on a point, beside and a little above the mark, right then left, then below;
     // otherwise below, above, then below on the right. Every tie leaves the mark's edge nearest its chip.
     const round = m.on === 'point' && (m.shape === 'dot' || m.shape === 'ring');
-    const cands: { rect: Rect; from: Pt; to: Pt }[] = [];
+    const cands: { rect: Rect; from: Pt; to: Pt; within?: boolean }[] = [];
     if (round) {
       const rr = m.shape === 'dot' ? m.r : m.rx;
       const d = tie * Math.SQRT1_2;
@@ -587,19 +626,51 @@ function chips(
         tied({ x: left, y: above - h, w, h }, [left + 16, above]),
         tied({ x: right - w, y: below, w, h }, [right - 16, below]),
       );
+      if (busy) {
+        // Beside the region, level with its top, right then left.
+        const top = r.y + Math.min(12, r.h / 4);
+        cands.push(
+          tied({ x: r.x + r.w + GAP + 4, y: top, w, h }, [r.x + r.w + GAP + 4, top + h / 2]),
+          tied({ x: r.x - GAP - 4 - w, y: top, w, h }, [r.x - GAP - 4, top + h / 2]),
+        );
+        // Inside its own region, where the region is empty: a screenshot's blank margin covers nothing it names. A
+        // coarse grid, top-left first; only a flat spot is kept (below).
+        const t = m.target;
+        const step = Math.max(h, 24);
+        for (let y = t.y + inset; y + h <= t.y + t.h - inset; y += step) {
+          for (let x = t.x + inset; x + w <= t.x + t.w - inset; x += step) {
+            const at: Pt = [x, y];
+            cands.push({ rect: { x, y, w, h }, from: at, to: at, within: true });
+          }
+        }
+      }
     }
     const inside = (q: Rect) =>
       q.x >= box.x + inset && q.y >= box.y + inset && q.x + q.w <= box.x + box.w - inset && q.y + q.h <= box.y + box.h - inset;
-    // A chip never covers a mark or what it names, its own included, and a tie never crosses its own target.
-    const fit = cands.find(
-      (k) =>
-        inside(k.rect) &&
-        // A round mark's tie runs straight out from its center, so it cannot; a frame's might, from an underline. A dot
-        // marks the middle of what it names, so its tie starts inside it.
-        (round || m.shape === 'dot' || !crosses(k.from, k.to, m.target)) &&
-        !taken.some((t) => overlaps(k.rect, t, 6)) &&
-        !placed.some((p) => overlaps(k.rect, p, 8)),
-    );
+    // A chip never covers a mark or what it names, its own included, unless it sits on an empty part of its own region;
+    // and a tie never crosses its own target.
+    const ownAt = obstacles.length + i;
+    const ok = (k: (typeof cands)[number]) =>
+      inside(k.rect) &&
+      // A round mark's tie runs straight out from its center, so it cannot; a frame's might, from an underline. A dot
+      // marks the middle of what it names, so its tie starts inside it.
+      (round || m.shape === 'dot' || k.within || !crosses(k.from, k.to, m.target)) &&
+      !taken.some((t, j) => !(k.within && j === ownAt) && overlaps(k.rect, t, 6)) &&
+      !placed.some((p) => overlaps(k.rect, p, 8)) &&
+      (!k.within || (busy !== null && busy(k.rect) <= FLAT));
+    let fit: (typeof cands)[number] | undefined;
+    if (busy) {
+      // The flattest spot that fits wins; the order above breaks a near tie, and a spot inside the region pays a little.
+      let best = Infinity;
+      cands.forEach((k, j) => {
+        if (!ok(k)) return;
+        const score = busy(k.rect) + (k.within ? 0.5 : 0) + 0.05 * j;
+        if (score < best) {
+          best = score;
+          fit = k;
+        }
+      });
+    } else fit = cands.find(ok);
     if (!fit) return { reason: 'no-room' };
     placed.push({ id: c.id, n: c.n, ink: c.ink, opacity: m.opacity, ...(m.tone ? { tone: m.tone } : {}), ...fit.rect, tie: [fit.from, fit.to] });
   }
