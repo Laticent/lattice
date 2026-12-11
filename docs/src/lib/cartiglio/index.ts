@@ -15,9 +15,11 @@ export { contrast, lumaOf, pickInk, RING_SAMPLE, sampler } from './ink.js';
 export type {
   Badge,
   BoxMark,
+  BracketsMark,
   CalloutInput,
   Chip,
   Composition,
+  DotMark,
   DropReason,
   FallbackReason,
   Label,
@@ -26,12 +28,14 @@ export type {
   LayoutInput,
   Leader,
   Mark,
+  MarkStyle,
   Pt,
   RingMark,
   Spotlight,
   Style,
+  UnderlineMark,
 } from './layout.js';
-export { layout, MAX_DRAWN_LABELS, MAX_LEADER_RUN, pickStyle } from './layout.js';
+export { crosses, edgeNearest, layout, MARK_STYLES, MAX_DRAWN_LABELS, MAX_LEADER_RUN, MIN_OPACITY, markBounds, pickStyle, toneOf } from './layout.js';
 export type { SnapResult } from './snap.js';
 export { snap } from './snap.js';
 export { CARTIGLIO_CSS } from './styles.js';

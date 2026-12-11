@@ -9,6 +9,11 @@
  * The refusal: a style that cannot be laid out truthfully is not bent until it fits. A leader that
  * would cross more than a quarter of the picture, a chip with no clear spot, a lane too short for its
  * labels: each falls the whole slide back to `pin`, with the reason, and the host can report it.
+ *
+ * Five marks, one per callout: a `box` frame, a `ring`, viewfinder `brackets`, an `underline`, or a
+ * `dot`. A span takes a box and a point a ring unless the callout names another. Every mark but the
+ * dot leaves the spot it names clear, and a line to a label leaves from the mark's edge, on the side
+ * facing the label, so it never crosses what it points at.
  */
 
 import type { Spot } from './address.js';
@@ -17,6 +22,12 @@ import { toBox, visibility } from './fit.js';
 import type { Ink } from './ink.js';
 
 export type Style = 'leader' | 'chip' | 'pin';
+
+/** How a callout marks its spot. */
+export type MarkStyle = 'box' | 'ring' | 'brackets' | 'underline' | 'dot';
+export const MARK_STYLES: readonly MarkStyle[] = ['box', 'ring', 'brackets', 'underline', 'dot'];
+/** The faintest a mark may be drawn: below this it stops reading on a busy picture. */
+export const MIN_OPACITY = 0.1;
 
 /** A composition, named as the host lays the picture out. */
 export type Composition = 'clean' | 'split' | 'full-bleed' | 'gallery' | 'statement';
@@ -36,6 +47,21 @@ export interface CalloutInput {
   /** The label's measured size, as the host will set it (a chip includes its padding and badge). */
   readonly label: Size;
   readonly spotlight?: boolean;
+  /** The mark. Default: `box` on a region, `ring` on a point. */
+  readonly mark?: MarkStyle;
+  /** The mark's and its line's opacity, 0.1 to 1. Labels and chips stay opaque. Default 1. */
+  readonly opacity?: number;
+  /**
+   * A color name the host defines (`accent`, `cat-3`): the mark, its line and its badge draw in it, as the class
+   * `cartiglio-tone--<name>` whose `--cartiglio-tone` the host sets. Lowercase letters, digits and hyphens, up to 24;
+   * anything else is ignored. Unset, the mark takes light or dark ink from the picture.
+   */
+  readonly tone?: string;
+}
+
+/** A tone name, or undefined when it is not one: it becomes a class, so it is a closed shape. */
+export function toneOf(v: unknown): string | undefined {
+  return typeof v === 'string' && /^[a-z][a-z0-9-]{0,23}$/.test(v) ? v : undefined;
 }
 
 /** A free rectangle beside the picture where leader labels may sit. */
@@ -57,31 +83,70 @@ export interface LayoutInput {
   readonly ring?: number;
 }
 
-export interface RingMark {
-  readonly shape: 'ring';
+interface MarkCommon {
   readonly id: string;
   readonly n: number;
   readonly ink: Ink;
+  /** 0.1 to 1: the mark's and its line's opacity. */
+  readonly opacity: number;
+  /** The host's color name for the mark, its line and its badge; unset, the light or dark ink. */
+  readonly tone?: string;
+  /** What the callout points at: a region, or a point's square of side 2r. */
+  readonly on: 'point' | 'region';
+  /**
+   * The rectangle the mark names: a region, or a point's square of side 2r. No line to a label crosses it, and only
+   * a `dot` covers any of it: a dot marks the middle, so its line ends at the dot's rim, inside.
+   */
+  readonly target: Rect;
+}
+
+/** A circle on a point (rx = ry = r), or the ellipse inscribed in a region. No center dot. */
+export interface RingMark extends MarkCommon {
+  readonly shape: 'ring';
+  readonly cx: number;
+  readonly cy: number;
+  readonly rx: number;
+  readonly ry: number;
+}
+
+/** A rounded frame, its stroke inside the edge. */
+export interface BoxMark extends MarkCommon, Rect {
+  readonly shape: 'box';
+  readonly radius: number;
+}
+
+/** Four viewfinder corners, the sides open. */
+export interface BracketsMark extends MarkCommon, Rect {
+  readonly shape: 'brackets';
+  readonly arm: number;
+}
+
+/** One stroke just under the target, its width. */
+export interface UnderlineMark extends MarkCommon {
+  readonly shape: 'underline';
+  readonly x0: number;
+  readonly x1: number;
+  readonly y: number;
+}
+
+/** A small solid dot on the spot, or at a region's center. The one mark that covers what it names. */
+export interface DotMark extends MarkCommon {
+  readonly shape: 'dot';
   readonly cx: number;
   readonly cy: number;
   readonly r: number;
 }
 
-export interface BoxMark extends Rect {
-  readonly shape: 'box';
-  readonly id: string;
-  readonly n: number;
-  readonly ink: Ink;
-  readonly radius: number;
-}
-
-export type Mark = RingMark | BoxMark;
+export type Mark = RingMark | BoxMark | BracketsMark | UnderlineMark | DotMark;
 
 export type Pt = readonly [number, number];
 
 export interface Leader {
   readonly id: string;
   readonly ink: Ink;
+  /** The mark's opacity, which its leader shares. */
+  readonly opacity: number;
+  readonly tone?: string;
   /** The run over the picture, drawn in the mark's ink with a halo. Empty when the mark sits on the edge. */
   readonly onPicture: readonly Pt[];
   /** The run beside the picture, drawn as a plain hairline; its last point carries a small dot. */
@@ -99,6 +164,9 @@ export interface Chip extends Rect {
   readonly id: string;
   readonly n: number;
   readonly ink: Ink;
+  /** The mark's opacity, which the tie shares; the chip itself stays opaque. */
+  readonly opacity: number;
+  readonly tone?: string;
   /** The tie from the mark's edge to the chip's near edge. */
   readonly tie: readonly [Pt, Pt];
 }
@@ -106,6 +174,7 @@ export interface Chip extends Rect {
 export interface Badge {
   readonly id: string;
   readonly n: number;
+  readonly tone?: string;
   readonly x: number;
   readonly y: number;
   readonly r: number;
@@ -200,11 +269,10 @@ type Base = Pick<Layout, 'marks' | 'dropped' | 'clipped' | 'spotlight'>;
 
 function pin(base: Base, drawn: readonly CalloutInput[], ring: number, fallback: Layout['fallback']): Layout {
   const r = Math.max(9, ring * 0.62);
-  const badges = base.marks.map((m) =>
-    m.shape === 'ring'
-      ? { id: m.id, n: m.n, x: m.cx + m.r * Math.SQRT1_2, y: m.cy - m.r * Math.SQRT1_2, r }
-      : { id: m.id, n: m.n, x: m.x + m.w, y: m.y, r },
-  );
+  const badges = base.marks.map((m) => {
+    const [x, y] = badgeAt(m, r);
+    return { id: m.id, n: m.n, x, y, r, ...(m.tone ? { tone: m.tone } : {}) };
+  });
   const key = drawn
     .slice()
     .sort((a, b) => a.n - b.n)
@@ -212,49 +280,153 @@ function pin(base: Base, drawn: readonly CalloutInput[], ring: number, fallback:
   return { ...base, style: 'pin', badges, key, leaders: [], labels: [], chips: [], fallback };
 }
 
+/** Where a pin's badge sits: on a ring's upper right, a frame's top-right corner, an underline's end, beside a dot. */
+function badgeAt(m: Mark, r: number): Pt {
+  switch (m.shape) {
+    case 'ring':
+      return [m.cx + m.rx * Math.SQRT1_2, m.cy - m.ry * Math.SQRT1_2];
+    case 'underline':
+      return [m.x1, m.y];
+    case 'dot': {
+      const d = (m.r + r + 2) * Math.SQRT1_2;
+      return [m.cx + d, m.cy - d];
+    }
+    default:
+      return [m.x + m.w, m.y];
+  }
+}
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+/** An underline's distance below its target: the halo's half-width and a hair of air. */
+const UNDER_GAP = 5;
+
 function markOf(c: CalloutInput, p: Placement, ring: number): Mark {
+  const b = p.box;
+  let target: Rect;
   if (c.spot.kind === 'point') {
     const [cx, cy] = toBox(p, c.spot.x, c.spot.y);
-    return { shape: 'ring', id: c.id, n: c.n, ink: c.ink, cx, cy, r: ring };
+    target = { x: cx - ring, y: cy - ring, w: 2 * ring, h: 2 * ring };
+  } else {
+    const [x0, y0] = toBox(p, c.spot.x0, c.spot.y0);
+    const [x1, y1] = toBox(p, c.spot.x1, c.spot.y1);
+    // A region the crop cuts is marked where it is visible.
+    const cx0 = Math.max(x0, b.x);
+    const cy0 = Math.max(y0, b.y);
+    target = { x: cx0, y: cy0, w: Math.min(x1, b.x + b.w) - cx0, h: Math.min(y1, b.y + b.h) - cy0 };
   }
-  const [x0, y0] = toBox(p, c.spot.x0, c.spot.y0);
-  const [x1, y1] = toBox(p, c.spot.x1, c.spot.y1);
-  const b = p.box;
-  // A region the crop cuts is ringed where it is visible.
-  const cx0 = Math.max(x0, b.x);
-  const cy0 = Math.max(y0, b.y);
-  const cx1 = Math.min(x1, b.x + b.w);
-  const cy1 = Math.min(y1, b.y + b.h);
-  const w = cx1 - cx0;
-  const h = cy1 - cy0;
-  return { shape: 'box', id: c.id, n: c.n, ink: c.ink, x: cx0, y: cy0, w, h, radius: Math.min(ring * 0.45, w / 4, h / 4) };
+  const on = c.spot.kind;
+  const shape: MarkStyle = c.mark ?? (on === 'point' ? 'ring' : 'box');
+  const opacity = clamp(Number.isFinite(c.opacity) ? (c.opacity as number) : 1, MIN_OPACITY, 1);
+  const tone = toneOf(c.tone);
+  const common = { id: c.id, n: c.n, ink: c.ink, opacity, on, target, ...(tone ? { tone } : {}) };
+  const { x, y, w, h } = target;
+  const cx = x + w / 2;
+  const cy = y + h / 2;
+  switch (shape) {
+    case 'ring':
+      return { ...common, shape, cx, cy, rx: w / 2, ry: h / 2 };
+    case 'brackets':
+      return { ...common, shape, x, y, w, h, arm: clamp(Math.min(w, h) * 0.22, 6, 40) };
+    case 'underline':
+      return { ...common, shape, x0: x, x1: x + w, y: Math.min(y + h + UNDER_GAP, b.y + b.h - 2) };
+    case 'dot': {
+      const r = Math.max(4, ring * 0.3);
+      return { ...common, shape, cx, cy, r };
+    }
+    default:
+      return { ...common, shape: 'box', x, y, w, h, radius: Math.min(ring * 0.45, w / 4, h / 4) };
+  }
+}
+
+/** The rectangle a mark's ink covers. */
+export function markBounds(m: Mark): Rect {
+  switch (m.shape) {
+    case 'ring':
+      return { x: m.cx - m.rx, y: m.cy - m.ry, w: 2 * m.rx, h: 2 * m.ry };
+    case 'dot':
+      return { x: m.cx - m.r, y: m.cy - m.r, w: 2 * m.r, h: 2 * m.r };
+    case 'underline':
+      return { x: m.x0, y: m.y - 2, w: m.x1 - m.x0, h: 4 };
+    default:
+      return { x: m.x, y: m.y, w: m.w, h: m.h };
+  }
+}
+
+/** The mark and what it names together: what another callout's chip must keep clear of. */
+function markRect(m: Mark): Rect {
+  const a = markBounds(m);
+  const t = m.target;
+  const x = Math.min(a.x, t.x);
+  const y = Math.min(a.y, t.y);
+  return { x, y, w: Math.max(a.x + a.w, t.x + t.w) - x, h: Math.max(a.y + a.h, t.y + t.h) - y };
+}
+
+/**
+ * The point on a mark's edge nearest `to`: where a line toward `to` leaves the mark. A frame's or corners' edge is
+ * their rectangle, a ring's its circumference, an underline's its stroke, a dot's its rim.
+ */
+export function edgeNearest(m: Mark, to: Pt): Pt {
+  if (m.shape === 'ring' || m.shape === 'dot') {
+    const rx = m.shape === 'ring' ? m.rx : m.r;
+    const ry = m.shape === 'ring' ? m.ry : m.r;
+    const a = Math.atan2((to[1] - m.cy) / (ry || 1), (to[0] - m.cx) / (rx || 1));
+    return [m.cx + rx * Math.cos(a), m.cy + ry * Math.sin(a)];
+  }
+  if (m.shape === 'underline') return [clamp(to[0], m.x0, m.x1), m.y];
+  const px = clamp(to[0], m.x, m.x + m.w);
+  const py = clamp(to[1], m.y, m.y + m.h);
+  if (px !== to[0] || py !== to[1]) return [px, py];
+  // Inside: out through the nearest side.
+  const d = [px - m.x, m.x + m.w - px, py - m.y, m.y + m.h - py];
+  const i = d.indexOf(Math.min(...d));
+  return i === 0 ? [m.x, py] : i === 1 ? [m.x + m.w, py] : i === 2 ? [px, m.y] : [px, m.y + m.h];
 }
 
 function spotlightOf(drawn: readonly CalloutInput[], marks: readonly Mark[], ring: number): Spotlight | null {
   const i = drawn.findIndex((c) => c.spotlight);
   if (i < 0) return null;
   const m = marks[i];
-  if (m.shape === 'box') return { id: m.id, shape: 'box', x: m.x, y: m.y, w: m.w, h: m.h, radius: m.radius };
+  const t = m.target;
+  if (m.on === 'region') {
+    const radius = m.shape === 'box' ? m.radius : Math.min(ring * 0.45, t.w / 4, t.h / 4);
+    return { id: m.id, shape: 'box', x: t.x, y: t.y, w: t.w, h: t.h, radius };
+  }
   const r = ring * 3;
-  return { id: m.id, shape: 'ring', x: m.cx - r, y: m.cy - r, w: 2 * r, h: 2 * r, radius: r };
+  const cx = t.x + t.w / 2;
+  const cy = t.y + t.h / 2;
+  return { id: m.id, shape: 'ring', x: cx - r, y: cy - r, w: 2 * r, h: 2 * r, radius: r };
 }
 
 type Placed =
   | { readonly leaders: Leader[]; readonly labels: Label[]; readonly chips: Chip[] }
   | { readonly reason: FallbackReason };
 
-/** The point on a mark's edge a line leaves from, toward `side`, at height `y` where a box allows. */
+/**
+ * The point on a mark's edge a leader leaves from, toward a label in the lane on `side` at height `y`. The run over the
+ * picture is level from here to the picture's edge, so it starts where a level line clears the target: a ring's or a
+ * dot's widest point, an underline's end, a frame's facing side at the label's height where the frame allows.
+ */
 function edgeToward(m: Mark, side: 'left' | 'right', y: number): Pt {
-  if (m.shape === 'ring') return [side === 'right' ? m.cx + m.r : m.cx - m.r, m.cy];
-  const inset = Math.min(m.radius + 4, m.h / 2);
-  const yy = Math.min(m.y + m.h - inset, Math.max(m.y + inset, y));
-  return [side === 'right' ? m.x + m.w : m.x, yy];
+  const right = side === 'right';
+  switch (m.shape) {
+    case 'ring':
+      return [right ? m.cx + m.rx : m.cx - m.rx, m.cy];
+    case 'dot':
+      return [right ? m.cx + m.r : m.cx - m.r, m.cy];
+    case 'underline':
+      return [right ? m.x1 : m.x0, m.y];
+    default: {
+      const inset = Math.min((m.shape === 'box' ? m.radius : 0) + 4, m.h / 2);
+      const yy = Math.min(m.y + m.h - inset, Math.max(m.y + inset, y));
+      return [right ? m.x + m.w : m.x, yy];
+    }
+  }
 }
 
 function leaders(drawn: readonly CalloutInput[], marks: readonly Mark[], box: Rect, lanes: readonly Lane[]): Placed {
   if (!lanes.length) return { reason: 'no-lane' };
-  const center = (m: Mark) => (m.shape === 'ring' ? m.cx : m.x + m.w / 2);
-  const middle = (m: Mark) => (m.shape === 'ring' ? m.cy : m.y + m.h / 2);
+  const center = (m: Mark) => m.target.x + m.target.w / 2;
+  const middle = (m: Mark) => m.target.y + m.target.h / 2;
   const laneOf = (m: Mark): Lane => {
     const c = center(m);
     let best = lanes[0];
@@ -310,7 +482,8 @@ function leaders(drawn: readonly CalloutInput[], marks: readonly Mark[], box: Re
         Math.abs(cy - start[1]) < 2
           ? [[edgeX, start[1]], [endX, start[1]]]
           : [[edgeX, start[1]], elbow, [elbow[0] + dir * 14, cy], [endX, cy]];
-      out.push({ id: c.id, ink: c.ink, onPicture, offPicture });
+      const tone = marks[i].tone;
+      out.push({ id: c.id, ink: c.ink, opacity: marks[i].opacity, ...(tone ? { tone } : {}), onPicture, offPicture });
     });
   }
   return { leaders: out, labels, chips: [] };
@@ -318,10 +491,6 @@ function leaders(drawn: readonly CalloutInput[], marks: readonly Mark[], box: Re
 
 const overlaps = (a: Rect, b: Rect, pad = 0) =>
   a.x < b.x + b.w + pad && b.x < a.x + a.w + pad && a.y < b.y + b.h + pad && b.y < a.y + a.h + pad;
-
-function markRect(m: Mark): Rect {
-  return m.shape === 'ring' ? { x: m.cx - m.r, y: m.cy - m.r, w: 2 * m.r, h: 2 * m.r } : m;
-}
 
 function chips(
   drawn: readonly CalloutInput[],
@@ -339,35 +508,80 @@ function chips(
     const m = marks[i];
     const r = markRect(m);
     const { w, h } = c.label;
-    // Candidates, in preference: beside and a little above the mark, right then left; then below.
-    const d = m.shape === 'ring' ? tie * Math.SQRT1_2 : 0;
-    const cands: { rect: Rect; from: Pt; to: Pt }[] =
-      m.shape === 'ring'
-        ? [
-            chipAt(m.cx + m.r * Math.SQRT1_2, m.cy - m.r * Math.SQRT1_2, d, -d, w, h, 'right'),
-            chipAt(m.cx - m.r * Math.SQRT1_2, m.cy - m.r * Math.SQRT1_2, -d, -d, w, h, 'left'),
-            chipAt(m.cx + m.r * Math.SQRT1_2, m.cy + m.r * Math.SQRT1_2, d, d, w, h, 'right'),
-            chipAt(m.cx - m.r * Math.SQRT1_2, m.cy + m.r * Math.SQRT1_2, -d, d, w, h, 'left'),
-          ]
-        : [
-            { rect: { x: r.x, y: r.y + r.h + GAP + 4, w, h }, from: [r.x + 16, r.y + r.h], to: [r.x + 16, r.y + r.h + GAP + 4] },
-            { rect: { x: r.x, y: r.y - GAP - 4 - h, w, h }, from: [r.x + 16, r.y], to: [r.x + 16, r.y - GAP - 4] },
-            { rect: { x: r.x + r.w - w, y: r.y + r.h + GAP + 4, w, h }, from: [r.x + r.w - 16, r.y + r.h], to: [r.x + r.w - 16, r.y + r.h + GAP + 4] },
-            { rect: { x: r.x + 12, y: r.y + 12, w, h }, from: [r.x + 12, r.y + 12], to: [r.x + 12, r.y + 12] },
-          ];
+    // Candidates, in preference. Round on a point, beside and a little above the mark, right then left, then below;
+    // otherwise below, above, then below on the right. Every tie leaves the mark's edge nearest its chip.
+    const round = m.on === 'point' && (m.shape === 'dot' || m.shape === 'ring');
+    const cands: { rect: Rect; from: Pt; to: Pt }[] = [];
+    if (round) {
+      const rr = m.shape === 'dot' ? m.r : m.rx;
+      const d = tie * Math.SQRT1_2;
+      const e = rr * Math.SQRT1_2;
+      cands.push(
+        chipAt(m.cx + e, m.cy - e, d, -d, w, h, 'right'),
+        chipAt(m.cx - e, m.cy - e, -d, -d, w, h, 'left'),
+        chipAt(m.cx + e, m.cy + e, d, d, w, h, 'right'),
+        chipAt(m.cx - e, m.cy + e, -d, d, w, h, 'left'),
+      );
+    } else {
+      const tied = (rect: Rect, to: Pt) => ({ rect, from: edgeNearest(m, to), to });
+      // A frame is tied near its corner; an ellipse at its lowest or highest point, the only part on the region's edge.
+      const left = m.shape === 'ring' ? m.cx - 16 : r.x;
+      const right = m.shape === 'ring' ? m.cx + 16 : r.x + r.w;
+      const below = r.y + r.h + GAP + 4;
+      const above = r.y - GAP - 4;
+      cands.push(
+        tied({ x: left, y: below, w, h }, [left + 16, below]),
+        tied({ x: left, y: above - h, w, h }, [left + 16, above]),
+        tied({ x: right - w, y: below, w, h }, [right - 16, below]),
+      );
+    }
     const inside = (q: Rect) =>
       q.x >= box.x + inset && q.y >= box.y + inset && q.x + q.w <= box.x + box.w - inset && q.y + q.h <= box.y + box.h - inset;
-    const own = markRect(m);
+    // A chip never covers a mark or what it names, its own included, and a tie never crosses its own target.
     const fit = cands.find(
       (k) =>
         inside(k.rect) &&
-        !taken.some((t) => t !== own && overlaps(k.rect, t, 6)) &&
+        // A round mark's tie runs straight out from its center, so it cannot; a frame's might, from an underline. A dot
+        // marks the middle of what it names, so its tie starts inside it.
+        (round || m.shape === 'dot' || !crosses(k.from, k.to, m.target)) &&
+        !taken.some((t) => overlaps(k.rect, t, 6)) &&
         !placed.some((p) => overlaps(k.rect, p, 8)),
     );
     if (!fit) return { reason: 'no-room' };
-    placed.push({ id: c.id, n: c.n, ink: c.ink, ...fit.rect, tie: [fit.from, fit.to] });
+    placed.push({ id: c.id, n: c.n, ink: c.ink, opacity: m.opacity, ...(m.tone ? { tone: m.tone } : {}), ...fit.rect, tie: [fit.from, fit.to] });
   }
   return { leaders: [], labels: [], chips: placed };
+}
+
+/** Whether the segment a→b passes through the inside of `r` (its edge, and a pixel in from it, do not count). */
+export function crosses(a: Pt, b: Pt, r: Rect): boolean {
+  const x0 = r.x + 1;
+  const y0 = r.y + 1;
+  const x1 = r.x + r.w - 1;
+  const y1 = r.y + r.h - 1;
+  if (x1 <= x0 || y1 <= y0) return false;
+  // Liang-Barsky: clip the segment to the shrunk rectangle; anything left is inside.
+  let t0 = 0;
+  let t1 = 1;
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const sides: [number, number][] = [
+    [-dx, a[0] - x0],
+    [dx, x1 - a[0]],
+    [-dy, a[1] - y0],
+    [dy, y1 - a[1]],
+  ];
+  for (const [p, q] of sides) {
+    if (p === 0) {
+      if (q < 0) return false;
+      continue;
+    }
+    const t = q / p;
+    if (p < 0) t0 = Math.max(t0, t);
+    else t1 = Math.min(t1, t);
+    if (t0 > t1) return false;
+  }
+  return t1 - t0 > 1e-9;
 }
 
 /** A chip tied from `(sx, sy)` on the ring's edge, offset by `(dx, dy)`, set to the given side of the tie's end. */

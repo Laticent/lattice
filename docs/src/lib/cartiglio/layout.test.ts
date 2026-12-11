@@ -4,7 +4,20 @@
 import { describe, expect, it } from 'vitest';
 import { readFor, type Spot } from './address.js';
 import { place, type Rect } from './fit.js';
-import { type CalloutInput, type Lane, layout, MAX_LEADER_RUN, pickStyle } from './layout.js';
+import {
+	type CalloutInput,
+	crosses,
+	edgeNearest,
+	type Label,
+	type Lane,
+	layout,
+	MARK_STYLES,
+	MAX_LEADER_RUN,
+	type Mark,
+	markBounds,
+	type Pt,
+	pickStyle,
+} from './layout.js';
 import { overlaySvg } from './svg.js';
 
 const at = (s: string): Spot => {
@@ -171,5 +184,116 @@ describe('spotlight and svg', () => {
 	it('numbers a pin badge with the callout number only', () => {
 		const out = layout({ placement: gallery, composition: 'clean', callouts: [callout('a', 7, 'D4')] });
 		expect(overlaySvg(out, { width: 1600, height: 900 })).toMatch(/>7<\/text>/);
+	});
+});
+
+describe('marks and their lines', () => {
+	const near = (a: number, b: number) => Math.abs(a - b) < 0.01;
+	/** Whether `p` lies on the mark's drawn edge. */
+	const onEdge = (m: Mark, p: Pt): boolean => {
+		switch (m.shape) {
+			case 'ring':
+				return near(((p[0] - m.cx) / m.rx) ** 2 + ((p[1] - m.cy) / m.ry) ** 2, 1);
+			case 'dot':
+				return near(Math.hypot(p[0] - m.cx, p[1] - m.cy), m.r);
+			case 'underline':
+				return near(p[1], m.y) && p[0] >= m.x0 - 0.01 && p[0] <= m.x1 + 0.01;
+			default: {
+				const inX = p[0] >= m.x - 0.01 && p[0] <= m.x + m.w + 0.01;
+				const inY = p[1] >= m.y - 0.01 && p[1] <= m.y + m.h + 0.01;
+				return (inY && (near(p[0], m.x) || near(p[0], m.x + m.w))) || (inX && (near(p[1], m.y) || near(p[1], m.y + m.h)));
+			}
+		}
+	};
+	const segments = (pts: readonly Pt[]) => pts.slice(1).map((p, i) => [pts[i], p] as const);
+	// Spans and points near each side, so the left lane takes some and the right lane the rest.
+	const spots: Spot[] = [
+		{ kind: 'region', x0: 0.05, y0: 0.1, x1: 0.2, y1: 0.18 },
+		{ kind: 'point', x: 0.12, y: 0.6 },
+		{ kind: 'region', x0: 0.78, y0: 0.4, x1: 0.95, y1: 0.47 },
+		{ kind: 'point', x: 0.88, y: 0.85 },
+	];
+
+	for (const mark of MARK_STYLES) {
+		it(`ends every leader on a ${mark}'s edge, on the side facing the label, and never crosses what it names`, () => {
+			const out = layout({
+				placement: gallery,
+				composition: 'gallery',
+				lanes,
+				callouts: spots.map((spot, i) => ({ ...callout(String(i), i + 1, spot, 200, 40), mark })),
+			});
+			expect(out.style).toBe('leader');
+			expect(out.marks.every((m) => m.shape === mark)).toBe(true);
+			for (const l of out.leaders) {
+				const m = out.marks.find((x) => x.id === l.id) as Mark;
+				const label = out.labels.find((x) => x.id === l.id) as Label;
+				const run = l.onPicture.length ? l.onPicture : l.offPicture;
+				expect(onEdge(m, run[0]), `${mark} ${l.id} starts at ${run[0]}`).toBe(true);
+				// The side facing the label.
+				const mid = m.target.x + m.target.w / 2;
+				expect(Math.sign(run[0][0] - mid) || Math.sign(label.x - mid)).toBe(Math.sign(label.x - mid));
+				// A dot marks the middle of what it names, so only a dot's line ends inside it.
+				if (mark !== 'dot') for (const [a, b] of segments([...l.onPicture, ...l.offPicture])) expect(crosses(a, b, m.target), `${mark} ${l.id}`).toBe(false);
+			}
+		});
+
+		it(`ties every chip to a ${mark}'s edge, and never across what it names`, () => {
+			const bleed = place({ w: 3200, h: 2000 }, { x: 0, y: 0, w: 1600, h: 900 }, { mode: 'cover' });
+			const out = layout({
+				placement: bleed,
+				composition: 'full-bleed',
+				callouts: [
+					{ ...callout('a', 1, { kind: 'region', x0: 0.3, y0: 0.3, x1: 0.45, y1: 0.4 }, 200, 40), mark },
+					{ ...callout('b', 2, { kind: 'point', x: 0.7, y: 0.6 }, 200, 40), mark },
+				],
+			});
+			expect(out.style).toBe('chip');
+			for (const c of out.chips) {
+				const m = out.marks.find((x) => x.id === c.id) as Mark;
+				expect(onEdge(m, c.tie[0]), `${mark} ${c.id} tie at ${c.tie[0]}`).toBe(true);
+				if (mark !== 'dot' && !(m.shape === 'ring' && m.on === 'point')) expect(crosses(c.tie[0], c.tie[1], m.target)).toBe(false);
+				expect(overlap(c, m.target)).toBe(false);
+			}
+		});
+	}
+
+	it('leaves the spot a point names clear: every mark but the dot keeps its ink off the middle', () => {
+		const p = { kind: 'point', x: 0.5, y: 0.5 } as const;
+		for (const mark of MARK_STYLES) {
+			const out = layout({ placement: gallery, composition: 'clean', callouts: [{ ...callout('a', 1, p), mark }] });
+			const m = out.marks[0];
+			const b = markBounds(m);
+			const cx = m.target.x + m.target.w / 2;
+			const cy = m.target.y + m.target.h / 2;
+			// The ink's nearest reach to the spot: a ring's or a frame's is r away, an underline's below it.
+			const reach = m.shape === 'dot' ? 0 : m.shape === 'underline' ? m.y - cy : m.shape === 'ring' ? m.rx : Math.min(cx - b.x, cy - b.y);
+			if (mark === 'dot') expect(reach).toBe(0);
+			else expect(reach, mark).toBeGreaterThanOrEqual(12);
+		}
+	});
+
+	it('takes a box on a span and a ring on a point unless told, and clamps opacity to 10%..100%', () => {
+		const out = layout({
+			placement: gallery,
+			composition: 'clean',
+			callouts: [
+				{ ...callout('a', 1, 'C3-D4'), opacity: 0.6 },
+				{ ...callout('b', 2, 'F6'), opacity: 0 },
+				{ ...callout('c', 3, 'G7'), opacity: 7 },
+			],
+		});
+		expect(out.marks.map((m) => [m.shape, m.opacity])).toEqual([
+			['box', 0.6],
+			['ring', 0.1],
+			['ring', 1],
+		]);
+	});
+
+	it('crosses: a segment through a rectangle crosses it; one along its edge or outside does not', () => {
+		const r = { x: 10, y: 10, w: 20, h: 20 };
+		expect(crosses([0, 20], [40, 20], r)).toBe(true);
+		expect(crosses([0, 10], [40, 10], r)).toBe(false);
+		expect(crosses([0, 0], [8, 40], r)).toBe(false);
+		expect(edgeNearest({ shape: 'box', ...r, radius: 0, id: 'a', n: 1, ink: 'light', opacity: 1, on: 'region', target: r }, [0, 15])).toEqual([10, 15]);
 	});
 });
