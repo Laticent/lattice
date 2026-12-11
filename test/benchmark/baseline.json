@@ -615,5 +615,17 @@
       "shippedNs": 1420.52,
       "kernelNs": 37.13
     }
+  },
+  "calloutDatasets": {
+    "picture callouts · demo deck page (4 lists)": {
+      "lists": 4,
+      "flushes": 3,
+      "ms": 2.5
+    },
+    "picture callouts · same lists, one at a time": {
+      "lists": 4,
+      "flushes": 7,
+      "ms": 4
+    }
   }
 }
