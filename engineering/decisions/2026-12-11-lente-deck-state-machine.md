@@ -98,7 +98,7 @@ Where they fall short:
 | Level | What it is | Identity | Derived from (Lattice adapter) |
 |---|---|---|---|
 | **Deck** | the document | its revision (spine §4) | the text |
-| **Section** | a run of written slides from one section opener to the next; the run before the first opener is the **lead section** | the opener's slide id (memory); its `@meta{name=…}` when a lens record must name it (§3.4) | a slide whose **effective** component is `divider` in any variant but `light` ("a narrower re-focus within a section", `divider.docs.md:26`). Effective means after `carry` and the deck's `class:`, resolved as the renderer resolves them |
+| **Section** | a run of written slides from one section opener to the next; the run before the first opener is the **lead section** | the opener's slide id (memory); its title when a lens record points at it (§3.4) | a slide whose **effective** component is `divider` in any variant but `light` ("a narrower re-focus within a section", `divider.docs.md:26`). Effective means after `carry` and the deck's `class:`, resolved as the renderer resolves them |
 | **Slide** | one written slide, the unit an author moves | session id `s<n>~<nonce>` (spine §2) | Segno's deck model boundaries (spine §1) |
 | **Part** | one heading split of a slide under `split: headings` (the default, `lib/core/resolve-split.mjs:49`) | `(slide id, k)` | `headingSplitPoints` over the slide's model tokens (spine §1) |
 | **Pane** | one of a panes slide's two panes | `(slide id, n)`, `n` 0 or 1 | the `<!-- pane: … -->` markers (`lib/core/panes.js:9-16`) |
@@ -123,7 +123,7 @@ lens is shown untitled ("Part 2"), because its title is text the author chose no
 Doc (immutable per revision) = {
   text, revision                       the source and its hash (spine §4)
   model                                Segno's DeckModel, updated per edit (lib/core/deck-model.mjs:87)
-  slides[]   { id, from, end, hidden, parts[], panes[], name?, inputs?, hash? }   inputs and hash lazy
+  slides[]   { id, from, end, hidden, parts[], panes[], address, inputs?, hash? }   address derived; inputs, hash lazy
   sections[] { opener, first, last }
   registry                             the deck's lenses (the `lenses:` block Lente already owns)
   caches                               per revision: each lens's projection and pages
@@ -171,7 +171,7 @@ A part has no ops of its own: it is a heading inside a slide, edited with `slide
                   │ type(text, span)                         │ apply(ops, {base})
                   ▼                                          ▼
         ┌───────────────────────────────── Lente: Doc ───────────────────────────────────────┐
-        │  Segno DeckModel ─► slides (ids, parts, panes, hidden, names) ─► sections           │
+        │  Segno DeckModel ─► slides (ids, parts, panes, hidden, address) ─► sections         │
         │                    registry ─► lenses: select ∘ layout ∘ compose   (memo per rev)  │
         └──────┬──────────────────────┬──────────────────────┬──────────────────────┬────────┘
                │ outline()            │ lens(id), pages()     │ handOver(ids)        │ materialize(id)
@@ -203,13 +203,12 @@ interface LensDef {                     // today's record (docs/src/lib/lente/ty
 | Select | Meaning |
 |---|---|
 | tags (the default) | a slide is in when its tag says so, against the lens's base (`memberOf`, `project.ts:12`) |
-| `{ sections: [name…] }` | every slide of the named sections, each section named by its opener's `@meta{name=…}` |
-| `{ range: [name, name] }` | written slides from one named slide to another, inclusive |
+| `{ sections: [title…] }` | every slide of the sections those divider titles open (a derived pointer, §3.4) |
 
 The result is always a **predicate filter over the author order** (`2026-07-13-lente-reader-lenses.md` §8, "`lensPairs`
 MUST be a predicate-filter"). Hidden slides leave every reader lens first, as today (`lib/engine/slides.js:321-333`).
-Front matter holds names, never ids, because ids are memory-only (fork 2). Set algebra (union, minus) and persona
-targeting are left out until a deck needs them.
+Front matter holds derived pointers, never ids, because ids are memory-only (fork 2). Ranges, set algebra (union,
+minus) and persona targeting are left out: tags and sections cover the decks we have.
 
 **The chat's read is a lens too.** The chat's tools read `lens('chat')`, and may address only the ids and fingerprints
 it shows (spine §3, "Views bound what a caller can see").
@@ -234,26 +233,47 @@ lenses:
     base: none
     compose:
       - title: Where we landed
-        panes: [ { from: q3-revenue, pane: 0 }, { from: churn, pane: 1 } ]
-        at: end            # or: { after: <name> }
+        panes: [ "Results › Q3 revenue › Revenue by line", "Risks › Churn by cohort › table" ]
+        at: end            # or: { after: "Results › Q3 revenue" }
     approved: sha256v2:…
 ```
 
-**A composed slide names its source by an author name**, `@meta{name=…}` on the source slide (question 4):
+**A lens points at a slide with an address derived from what the slide already has**, never a name the author adds
+(owner, question 4):
 
-| | Reference by | Holds across | Cost |
-|---|---|---|---|
-| **A** | an author name on the source slide | edits, moves, reloads, `git merge` | one optional field, written only on slides something names |
-| B | the source's fingerprint | nothing: any edit breaks it | none, and useless after the first edit |
-| C | the source's number | nothing: an insert above re-points it | none, and wrong without warning |
+```
+address = [section title ›] slide title [› pane title | pane component [(first | second)]]
+```
 
-A name is not an id: the author writes it, as they write a heading, and the spine still keys every slide by its session
-id. The same names serve sections and ranges (§3.2). Rules:
+- **The slide title** is its first heading. An untitled slide uses its component and its order among untitled slides of
+  that component in its section (`Appendix › image (2)`).
+- **The section title** is the opener divider's heading; it is written only when the slide title alone is not unique.
+- **A pane** adds its own title when it has one (its `###`; the docs ask authors to write one, "each pane names what it
+  holds", `lib/base/base.docs.md:144-147`, and `no-title` keeps it in the document while hiding it from the eye,
+  `:151-152`); otherwise its component, from `@meta{pane=…}` (`chart`, `list`), with `first` or `second` only when both
+  panes hold the same one. **Never its position**: left, right, top and bottom change with size, because panes
+  re-orient and stack at narrow sizes (`panes.js:39-49`). Order in the source does not.
 
-- **Unique, enforced by Lente**, not only by the lint: a duplicate (a pasted slide) makes every lens that uses the name
-  unavailable with reason `broken`. `slide.copy` drops the name from the copy.
-- **Never rendered.** `name` joins `lens` as a known meta field the engine strips, so it never becomes a `data-name`
-  attribute (`lib/plugins/meta/meta.docs.md:50`: other fields become `data-*`).
+**Why a derived pointer is safe even when it is wrong.** The approval hash binds the content each address resolved to
+(§4.1). If an edit makes an address land on a different slide or pane, the content differs, the lens drifts, and it fails
+closed until a person approves again. A pointer can go stale; it can never show a reader something unapproved.
+
+**How often a title is enough**, measured on the 438 decks in `examples/` and `test/integration/baseline-decks/`
+(3,798 slides): 1.7% of slides have no heading, and 1.2% share a title with another slide of the same deck, every one a
+gallery showing a slide twice to compare a variant. So the address is unique on about 97% of slides as written, and the
+rest resolve with the section title, the tie-break or the untitled rule.
+
+**Rules:**
+
+- **Never guessed.** If an address matches two slides when the author approves, Lente asks which, and writes the
+  section title or the tie-break in. At read time an address that matches two slides, or none, makes the lens
+  unavailable with reason `broken`.
+- **A retitle breaks the pointer only where approval already breaks.** A new title changes what readers see, so the lens
+  drifts and needs approving again (§4). Within a session Lente follows the slide by its id, so the Approve that follows
+  rewrites the address to the new title. After a hand edit outside the Studio, the lens is `broken` until the author
+  points it again.
+- **Nothing new in the file, nothing new to strip.** No field is added to slides, so nothing can leak as a `data-*`
+  attribute (`lib/plugins/meta/meta.docs.md:50`).
 - **Composed from anywhere the author chooses**, hidden slides included: the approval render shows it.
 - **Two panes, and it splits off `wide`.** Lente writes the composed slide as an ordinary panes slide, into the
   projection, never the source. A panes slide holds two (`panes.js:213`), and at every size but `wide` it becomes two
@@ -352,7 +372,7 @@ the new `broken` (§3.4).
 | slides not in the lens | removed; settings they **carry** into kept slides are written onto the first kept slide that inherits them, so kept slides render as approved |
 | link definitions | a definition a kept slide uses is kept, wherever it was; the rest are removed |
 | `<style>` blocks in removed slides | removed; their effect on kept slides is caught by the approval render (§4.3) and by #2053's check (§12) |
-| the `lenses:` block, lens tags, `name` fields | removed: they describe other lenses |
+| the `lenses:` block and lens tags | removed: they describe other lenses |
 | speaker notes, `@say` narration, private comments | removed unless the lens is exported for a presenter (`stripNotesFromSource`, `lib/authoring/notes-core.js:1208`; `stripChannelsFromSource`, `:1741`) |
 | other front-matter keys (title, author, custom keys) | kept only if the engine reads them to render, from an allowlist in the adapter; the author can keep more per lens |
 | the result | re-parsed; it must hold exactly the lens's slides, or `materialize` refuses |
@@ -418,7 +438,7 @@ reports it.
 |---|---:|---:|---|
 | `type()` per key, p95: model, slides, sections, change record, Fuoco outline | ≤ 2 / ≤ 4.5 ms (above today's outline at its worst run) | ≤ 0.5 / ≤ 1.5 ms | shared slide records; offsets relative to a block base, so a key shifts one number per block |
 | `eligible(lens)` after a key | ≤ 0.2 / ≤ 1 ms | same | §4.1's cached slide hashes: one rehash, then one hash over the cached digests |
-| `lens(id)` after a key | ≤ 0.2 / ≤ 0.5 ms | same | memo per revision; a key inside one slide re-tests that slide, unless it flips a divider, a `carry`, a range end or a `single` lens, which re-tests that lens |
+| `lens(id)` after a key | ≤ 0.2 / ≤ 0.5 ms | same | memo per revision; a key inside one slide re-tests that slide, unless it flips a divider, a `carry`, a title a lens points at, or a `single` lens, which re-tests that lens |
 | `pages(lens)` | ≤ 0.2 / ≤ 1 ms | same | parts and panes are per-slide facts already held |
 | `apply()`, one op | ≤ 2 / ≤ 8 ms | same | one region re-read; ids carried |
 | `materialize(id)`, render excluded | ≤ 5 / ≤ 30 ms | same | linear, once per export |
@@ -443,7 +463,7 @@ interface DocAdapter {
   rules: SlideRules & {                   // spine §1: parts, pieces, hidden …
     opensGroup(u): boolean;               // Lattice: an effective divider
     tags: LensTagCarrier;                 // replaces the global carrier
-    name(u): string | null;               // Lattice: @meta{name=…}
+    address(u): string;                   // Lattice: section title › slide title (› pane component), §3.4
     inputs(u): string;                    // what other units pass into u (carried settings, link definitions)
     context(text): string;                // deck-wide inputs (front matter minus lenses, styles)
     pages(u, layout): number;             // Lattice: parts × pane split at that size (arrangePanes)
@@ -458,7 +478,7 @@ interface Doc {
   readonly revision: string;
   type(text: string, span?: EditSpan): { doc: Doc; change: Change };
   apply(ops: Op[], o: { base: string }): { doc: Doc; change: Change; receipts: OpReceipt[] } | Refusal;
-  outline(lensId?: LensId): OutlineTree;            // sections → slides → parts, panes; ids, names, titles
+  outline(lensId?: LensId): OutlineTree;            // sections → slides → parts, panes; ids, addresses, titles
   lenses(): LensDef[];                              // built-ins first
   lens(id: LensId, o?: { author?: boolean }): Projection;   // reader path fails closed; author path previews
   eligible(id: LensId): { ok: true } | { ok: false; reason: Reason };
@@ -496,7 +516,8 @@ into a `Doc` opened on the given slides. Lente publishes with 1.0 as reader lens
 3. Drags slide 7 above the "Results" section: `doc.apply([{ op: 'slide.move', slide: id7, after: idBefore }], { base })`.
    The move lands; `change.lenses.deapproved` lists `brief`, which holds slide 7. The Lenses panel marks `brief` drifted.
 4. Moves the whole "Appendix" section to the end: one `section.move`, one undo step.
-5. Builds a recap: names two slides (`name=q3-revenue`, `name=churn`), adds a `recap` lens with a `compose` entry,
+5. Builds a recap: picks the chart pane of "Q3 revenue" and the table pane of "Churn by cohort"; the Studio writes their
+   addresses into a `recap` lens's `compose` entry (the author types none of them),
    previews the materialized recap with `doc.lens('recap', { author: true })`, and clicks Approve. Approve writes the
    hash the read path computes; no edit path can write it (spine §5's gate).
 6. Asks how many pages at `portrait`: `doc.pages('full', { size: 'portrait' })`. The chip shows "6 pages, more if a
@@ -545,7 +566,7 @@ lattice deck.md --lens brief out.pdf
 
 ### 9.6 The chat and agents
 
-1. Reads: `doc.outline('chat')`: ids, fingerprints, names, titles, sections and page numbers of what the chat may see.
+1. Reads: `doc.outline('chat')`: ids, fingerprints, addresses, titles, sections and page numbers of what the chat may see.
 2. Edits: `doc.apply(ops, { base: revision })`, addressed by id or by fingerprint and ordinal (spine §3). A stale base is
    `STALE`; a change to an `approved` value is `GATED` (spine §5). An edit that de-approves a lens succeeds and says so.
 3. Reports back with the receipts: what moved, which lenses went unavailable, what page each slide is now.
@@ -757,7 +778,7 @@ and carries its bench numbers.
 | 6 | **Select and layout, approval v2 and its migration** | today's pre-image, for new approvals | F14, F15; every old approval still reads approved (failing arm: a tampered old hash) |
 | 7 | **Fuoco follows Lente**: the outliner glue, `step({ only })`, `update({ land })`, the renames of §10.4 | `StepOptions.view`, the `indexOf` maps | Fuoco's hub suite green; the Studio's 123-slide interaction table (`fuoco.md:120`) no slower |
 | 8 | **`handOver` and the player's lens picker** (#1854) | nothing (new) | #2053's two cases in every lens of a player; file size measured |
-| 9 | **Compose**, and `@meta{name=…}` | nothing (new) | drift on a source pane edit; `broken` on a deleted or duplicated name; the output re-parse holds. **Visible**: a demo deck |
+| 9 | **Compose**, with derived addresses | nothing (new) | drift on a source pane edit; `broken` on an address that matches no slide or two; the address survives a move and is rewritten at re-approve after a retitle; the output re-parse holds. **Visible**: a demo deck |
 
 ## 15. Adversarial review (2026-12-11)
 
@@ -770,11 +791,11 @@ found and what changed:
 | Red team | The old-hash migration failed open: an old-approved lens could gain `compose:` and stay eligible | §4.2: the old form counts only on a record with no new fields; v2 binds every reader-affecting field; F15 |
 | Red team | "Unrelated slides are free" let `carry`, `<style>` and link definitions on other slides change a lens unseen (shown on `lib/engine`) | §4.1: each member's hash covers its inherited inputs, and deck styles are bound; F14 |
 | Red team, fact-checker | The lens bench measured an **empty** lens: it never installed Lattice's carrier | re-measured with the carrier, median of three runs: a lens check is 12.8 ms at 1,000 slides, not 1.1; §7, Appendix A |
-| Red team | Selects in front matter pointed at memory-only ids | §3.2: sections and ranges are named by `@meta{name=…}` |
+| Red team | Selects in front matter pointed at memory-only ids | §3.2, §3.4: derived addresses (the owner's question 4 answer); ranges dropped |
 | Red team, inversion, checker | Fuoco could not follow a lens as drawn: a hub's outliner is fixed at creation, `update` returns early on unchanged text, `UnitId` is a number, and a sparse outline sends the editor's caret to the wrong slide | §10: one hub over the whole document; the lens is `step({ only: ids })`; Fuoco's id becomes opaque; `land` for deletions |
 | Owner (2026-12-11, in this session) | "why does fuoco [work] on ids? shouldn't that be owned by the state machine?" | §10.3 "Who owns ids": Lente mints, carries, retires and lands; Fuoco only holds an opaque id; no number translation; the same-index guess is for hosts with no state machine only |
 | Red team | The room's sync rested on a transport that does not exist | §9.3 marks it new and unbuilt; followers hold a frozen hand-over |
-| Red team | The strip list missed carried settings, used link definitions, other front-matter keys, `@say`, and `name` becoming `data-name` | §5.2's table; §3.4's rules |
+| Red team | The strip list missed carried settings, used link definitions, other front-matter keys, `@say`, and `name` becoming `data-name` | §5.2's table; the owner's question 4 answer then removed `name` altogether |
 | Inversion | Lente's core importing Filo and Fuoco types breaks `checkLenteBoundary` | §8.2: undo stays with the host; the Fuoco glue lives in `lente-host.mjs` |
 | Inversion | Changing `approvalHash` or removing the global carrier would break the 1.0 API | §4.2: both stay; v2 and the instance carrier are additive |
 | Inversion, fact-checker | At `wide` a pane pair that fits neither way still splits | §3.3: the adapter uses the engine's `arrangePanes`; §6 and F11 |
@@ -810,7 +831,7 @@ measurements.
 | 1 | The owner did not follow the question and left it to the desk: **A** ("section" is a run of slides, "part" a heading split inside a slide) |
 | 2 | **A**, a divider slide opens a section |
 | 3 | **A**, layout is part of a lens |
-| 4 | Left to the desk: **A**, an author name, `@meta{name=…}` |
+| 4 | First left to the desk (an author name); then the owner asked "why do we have to give anything a name?" and, after reasoning that "a slide has a title, which essentially is the name of the slide in conjunction with a layout name", chose **derived pointers**: section title › slide title › pane component, no authored names (§3.4) |
 | 5 | **A**, approval binds what readers see |
 | 6 | **A**, built in: `full`, `author`, `chat` |
 | 7 | Rename two, "but let's consider the names and see if there is a better name. display is very generic right?"; then **"panel"** for Fuoco's widgets, and "modes" for the player's choices |
