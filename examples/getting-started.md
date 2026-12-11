@@ -46,7 +46,7 @@ No account and nothing to install. The editor sits on the left, the live slide o
 
 ---
 
-<!-- @meta{image} -->
+<!-- @meta{image, class=split} -->
 
 `Step 2 · Write`
 
@@ -109,7 +109,7 @@ Fourteen palettes, four more tuned for color-blind viewers, and the moon beside 
 
 ## Present plays the deck from the same tab.
 
-The arrows move. F fills the screen, and S opens the Stage, the window the room watches.
+The arrows move. F fills the screen, and S opens the Stage, the window the room watches.
 
 ![Present mode showing the Welcome deck's cover, with its controls along the bottom](media/getting-started/present.jpg)
 
@@ -165,7 +165,7 @@ Outside a text field, the question mark opens it. The next three slides carry th
 
 `Keyboard shortcuts · Present`
 
-## Present runs on seven keys.
+## Present runs on nine keys.
 
 - Move `{Right · Left · Space}`
   - Next or previous slide. Page Down and Page Up work too.
