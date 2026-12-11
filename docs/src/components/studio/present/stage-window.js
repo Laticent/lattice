@@ -958,11 +958,11 @@ export function createStageController({ getDoc, getIndex, getStep = /** @type {(
 	/**
 	 * The console's "Fill Stage" button: put the Stage window full screen, or take it out.
 	 * Call it from the click itself: the request runs before the first `await`, so it carries
-	 * the click's activation as far as the browser lets it reach another window. Headless
-	 * Chromium declines it (measured); headed desktop browsers and iPad Safari are not yet
-	 * measured. When it is declined, the Stage is asked to take its next tap or click as the
-	 * request, and shows a one-line hint saying so (the `{full:"ask"}` handler in
-	 * frame-agents.mjs).
+	 * the click's activation as far as the browser lets it reach another window. Chromium
+	 * declines the console's own request (measured), so the click is then DELEGATED to the
+	 * Stage, which asks for itself and fills in Chrome and Edge. Where that is refused too
+	 * (Safari, Firefox), the Stage takes its next tap or click as the request, and shows a
+	 * one-line hint saying so (the `{full:"ask"}` handler in frame-agents.mjs).
 	 * The truth comes back on the Stage's `fullscreenchange` beat (`onFull`), not from here.
 	 * @returns {Promise<'none'|'window'|'full'|'asked'>}
 	 */
@@ -986,12 +986,34 @@ export function createStageController({ getDoc, getIndex, getStep = /** @type {(
 		}
 		if (await fillExternalScreen(w)) return 'full';
 		if (w !== stageWin || !ready || !alive()) return 'none'; // a rewrite's new document has no listener until `ready`
+		// The Stage answers `{full:"ask"}` by asking for full screen itself, and only when that is refused shows the
+		// tap hint and beats `ask`. The message DELEGATES this click's activation (Capability Delegation): Chrome and
+		// Edge then let the Stage fill in one press, with no hint (measured in Chromium: refused without `delegate`,
+		// filled with it). Safari and Firefox ignore `delegate`, refuse the Stage's request, and get the hint.
+		const answer = new Promise((done) => {
+			const t = setTimeout(() => finish('none'), 1500);
+			function finish(/** @type {'full'|'asked'|'none'} */ r) {
+				clearTimeout(t);
+				window.removeEventListener('message', hear);
+				done(r);
+			}
+			function hear(/** @type {MessageEvent} */ e) {
+				if (e.source !== w || e.origin !== location.origin || !e.data) return;
+				if (e.data.stage === 'full') finish('full');
+				else if (e.data.stage === 'ask') finish('asked');
+			}
+			window.addEventListener('message', hear);
+		});
 		try {
-			w.postMessage({ full: 'ask' }, location.origin);
+			w.postMessage({ full: 'ask' }, { targetOrigin: location.origin, delegate: 'fullscreen' });
 		} catch {
-			return 'none';
+			try {
+				w.postMessage({ full: 'ask' }, location.origin); // a browser without the options form
+			} catch {
+				return 'none';
+			}
 		}
-		return 'asked';
+		return answer;
 	}
 	// `token` is read by the caller so the document it builds can echo it back.
 	return { toggle, write, show, close, isOpen, fullscreen, token };

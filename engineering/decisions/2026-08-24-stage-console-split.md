@@ -1067,3 +1067,18 @@ not on the Stage, so §14 still holds.
 - **Unverified:** whether the console's own request fills the Stage on headed Chrome, Firefox or
   iPad Safari, and whether a real iPad tap reaches the `touchend` listener. Both need a real
   device. The e2e cells prove the mechanism on Chromium, Gecko and WebKit, with the decline forced.
+
+### 15.1 One press on Chrome and Edge: the console delegates its click (owner, 2026-12-11)
+
+The owner tried Fill Stage on a Windows desktop: the press only drew the "Tap or click to fill the screen" hint. That
+was the designed fallback, but a desktop browser can do better. A page goes full screen only on a gesture in its own
+window; a message from the console carries none, so the Stage's request was refused ("Permissions check failed",
+measured in Chromium). Chromium's Capability Delegation lets a click travel with a message:
+`postMessage(msg, { targetOrigin, delegate: 'fullscreen' })`. Measured in Chromium with a popup: the same request is
+refused without `delegate` and fills with it.
+
+So the console now sends `{full:"ask"}` with its click delegated, and the Stage first asks for full screen itself.
+Chrome and Edge fill in one press; the hint shows only when that request is refused (Safari and Firefox ignore
+`delegate`), and the Stage beats `ask` so the console's notice appears only then. Proof:
+`docs/e2e/stage-window.spec.ts` "in Chromium one press of Fill Stage fills the Stage, with no hint" (red without
+`delegate`; 5 repeats at 4 workers green). Real Chrome or Edge on Windows: UNVERIFIED until the owner's next try.

@@ -249,6 +249,20 @@ test('the console\'s Fill Stage button follows the Stage, and takes it back to a
 	await expect(fill).toHaveAttribute('aria-pressed', 'false');
 });
 
+// Chrome and Edge: the console's click is DELEGATED to the Stage window (Capability Delegation), so one press fills
+// the Stage, with no hint on the slide and no notice on the console. FALSIFIABLE: without `delegate` on the console's
+// message the Stage's request is refused ("Permissions check failed", measured) and the hint shows.
+test('in Chromium one press of Fill Stage fills the Stage, with no hint', async ({ page, context }) => {
+	const { stage, dialog } = await openStage(page, context);
+	const fill = dialog.getByRole('button', { name: 'Fill Stage' });
+	await page.bringToFront();
+	await fill.click();
+	await expect.poll(() => stage.evaluate(() => !!document.fullscreenElement), { message: 'one press did not fill the Stage' }).toBe(true);
+	await expect(stage.locator('[data-stage-ask]')).toHaveCount(0);
+	await expect(fill).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.getByText(/Tap or click the Stage once/)).toHaveCount(0);
+});
+
 // Three times: plain for desktop and `@gecko`; `@webkit-tablet`, WebKit at an iPad-landscape viewport (no touch
 // emulation, so its click is a mouse click); and `@parity`, a real touch tap in `tablet-touch` (Chromium, 820x1180,
 // `hasTouch`). The touch cell BLOCKS every click on the Stage first: iOS can drop the click a tap synthesizes, so
@@ -258,12 +272,14 @@ for (const tag of ['@gecko', '@webkit-tablet', '@parity']) test(`a declined Fill
 	// `@parity` also reaches `desktop`, which has no touchscreen; the touch cell belongs to the touch projects.
 	test.skip(touch && !info.project.use.hasTouch, 'this project models a device with no touchscreen');
 	const { stage, dialog } = await openStage(page, context);
-	// iPad Safari declines a full-screen request made from another window. Stand that in with a one-shot refusal
-	// on the Stage root: the console's request is refused, and the Stage's own tap afterwards is not.
+	// iPad Safari declines a full-screen request made from another window, and ignores the console's delegated click.
+	// Stand that in with two refusals on the Stage root: the console's own request, then the Stage's attempt on the
+	// console's (delegated) click. The Stage's own tap afterwards is not refused.
 	await stage.evaluate(() => {
 		const root = document.documentElement;
+		let refusals = 2;
 		root.requestFullscreen = () => {
-			delete (root as { requestFullscreen?: unknown }).requestFullscreen;
+			if (--refusals <= 0) delete (root as { requestFullscreen?: unknown }).requestFullscreen;
 			return Promise.reject(new TypeError('declined'));
 		};
 	});
@@ -290,7 +306,7 @@ for (const tag of ['@gecko', '@webkit-tablet', '@parity']) test(`a declined Fill
 // unprefixed API away in every page of the context and maps the prefixed one onto it, with WebKit's shape:
 // `webkitRequestFullscreen` returns nothing, not a promise. Chromium still fires its own `fullscreenchange`, so this
 // proves the reads and the request, not the `webkitfullscreenchange` listener.
-test('a browser with only the webkit-prefixed Fullscreen API still gets Fill Stage, and its tap fills the Stage', async ({ page, context }) => {
+test('a browser with only the webkit-prefixed Fullscreen API still gets Fill Stage, and one press fills the Stage', async ({ page, context }) => {
 	await context.addInitScript(() => {
 		const D = Document.prototype;
 		const E = Element.prototype;
@@ -320,11 +336,9 @@ test('a browser with only the webkit-prefixed Fullscreen API still gets Fill Sta
 	await expect(fill).toHaveAttribute('aria-pressed', 'false');
 	await page.bringToFront();
 	await fill.click();
-	// Headless Chromium declines the console's request, so the Stage asks for a tap; the tap uses the prefixed request.
-	await expect(stage.locator('[data-stage-ask]')).toHaveText('Tap or click to fill the screen');
-	await stage.bringToFront();
-	await stage.locator('body').click({ position: { x: 40, y: 40 } });
-	await expect.poll(prefixedFull, { message: 'the tap did not fill the Stage through the prefixed API' }).toBe(true);
+	// The console's click is delegated to the Stage, whose prefixed request (no promise; read from its change) fills it.
+	await expect.poll(prefixedFull, { message: 'Fill Stage did not fill the Stage through the prefixed API' }).toBe(true);
+	await expect(stage.locator('[data-stage-ask]')).toHaveCount(0);
 	await expect(fill).toHaveAttribute('aria-pressed', 'true');
 	// And out again from the console, through `webkitExitFullscreen`.
 	await page.bringToFront();
