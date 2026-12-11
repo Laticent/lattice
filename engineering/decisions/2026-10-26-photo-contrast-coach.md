@@ -132,6 +132,21 @@ The owner reported jank on the phone. A per-frame trace of the tooltip's box on 
   hover transaction). A finger cannot cause it, and WebKit's iPhone profile never showed it in 12 runs, so the "tooltip never removed" check
   is held on WebKit and at desktop width, not in Chromium at 390.
 
+## Jank, measured again: the words shrank (2026-12-11)
+
+The nightly's webkit-phone shard caught the tooltip moving again, intermittently: `46,374 340x161`, then `340x140`, then `46,395`. The
+tooltip opened before the preview had measured the slide, so it showed lint's words. When the measured verdict landed, the open tooltip
+took the Coach's words, as this note asks; they were one line shorter, the tooltip shrank, and CodeMirror moved it 21 px down (F10 in
+`2026-11-06-flaky-tests.md`). It reproduced only when the hover beat the measure, under load in CI, and in none of 70 local runs (30 at 4 workers, 40
+at 8 workers with every core busy). Holding the photo read made it reproduce 10 of 10.
+
+- **Fixed: the message reserves room for the measured words.** When the words can still change while the tooltip is open (the slide is on
+  screen and not yet measured), `reserveMessage` makes the message one grid cell. The cell holds the words shown, plus unseen, `aria-hidden`
+  copies of lint's words and of the longest message the kernel's `describe` can produce for each fix it can name. The swap changes words,
+  not height. The cost is blank space under shorter words while that tooltip stays open; the next open is measured and sized to its words.
+- **The e2e now always takes this path.** It holds the photo read, opens the tooltip on lint's words and the "Checking" pill, releases the
+  read, waits for the Coach's words, and requires one box. Before the fix it failed 10 of 10 with CI's boxes.
+
 ## Second independent check (2026-10-27)
 
 A second checker read only what changed after the first one. Two real defects, both in this round's code, fixed:

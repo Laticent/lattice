@@ -17,6 +17,31 @@ const BRIGHT_PHOTO_DECK = `---\ntitle: Photos\n---\n\n<!-- @meta{layout=image, c
 // A solid card carries the theme's own contrast, whatever the photo is.
 const SOLID_CARD_DECK = '---\ntitle: Photos\n---\n\n<!-- @meta{layout=image, class=full-bleed} -->\n\n## A quiet harbor.\n\nThe words sit on a card.\n\n![A harbor](sample:photo-wide.svg)\n';
 
+/** HOLD every photo read the Studio page makes, from the first script on, until the test calls `__releasePhotos()`: each
+ *  image `onload` waits for it, so the measured verdict for the slide on screen is not ready when a tooltip opens. A held
+ *  read cannot finish first, as a fixed delay could; a network delay would not do, since the preview already loaded the
+ *  photo and the read is a memory-cache hit. */
+async function holdPhotoReads(page: import('@playwright/test').Page): Promise<void> {
+	await page.addInitScript(() => {
+		const held: (() => void)[] = [];
+		let open = false;
+		(window as unknown as { __releasePhotos: () => void }).__releasePhotos = () => {
+			open = true;
+			for (const run of held.splice(0)) run();
+		};
+		Object.defineProperty(HTMLImageElement.prototype, 'onload', {
+			configurable: true,
+			set(fn: (e: Event) => void) {
+				this.addEventListener('load', (e: Event) => {
+					const run = () => fn.call(this, e);
+					if (open) run();
+					else held.push(run);
+				});
+			},
+		});
+	});
+}
+
 async function openCoach(page: import('@playwright/test').Page): Promise<void> {
 	const coach = page.getByRole('button', { name: CHROME.coach }).filter({ visible: true });
 	if (await coach.count()) await coach.first().click();
@@ -321,30 +346,11 @@ for (const width of [1440, 390]) {
 // tooltip must say so, then offer the one ink, and never fall back to both on the way.
 test('a slow photo read shows "Checking the photo…" and still lands on the single ink @webkit-phone @crosswidth', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
-	// HOLD every photo read the Studio page makes, from the first script on, until the test releases it: each image `onload`
-	// waits for `__releasePhotos()`. The measured verdict for the slide on screen (which the tooltip shows at once when it has
-	// it) is then not ready when the tooltip opens, so this exercises the slow path. It used to delay each read a fixed
-	// 3.5 s, which raced the test's own steps: on Playwright 1.65.1's WebKit under four workers the hover came after the
-	// 3.5 s, the verdict was already in, and "Checking" never showed (2 of 5, 0 of 10 on 1.56.1). A held read cannot finish
-	// first. (A network delay would not do: the preview already loaded this photo, so the read is a memory-cache hit.)
-	await page.addInitScript(() => {
-		const held: (() => void)[] = [];
-		let open = false;
-		(window as unknown as { __releasePhotos: () => void }).__releasePhotos = () => {
-			open = true;
-			for (const run of held.splice(0)) run();
-		};
-		Object.defineProperty(HTMLImageElement.prototype, 'onload', {
-			configurable: true,
-			set(fn: (e: Event) => void) {
-				this.addEventListener('load', (e: Event) => {
-					const run = () => fn.call(this, e);
-					if (open) run();
-					else held.push(run);
-				});
-			},
-		});
-	});
+	// Photo reads are held (`holdPhotoReads`): the measured verdict for the slide on screen (which the tooltip shows at once
+	// when it has it) is then not ready when the tooltip opens, so this exercises the slow path. It used to delay each read a
+	// fixed 3.5 s, which raced the test's own steps: on Playwright 1.65.1's WebKit under four workers the hover came after
+	// the 3.5 s, the verdict was already in, and "Checking" never showed (2 of 5, 0 of 10 on 1.56.1).
+	await holdPhotoReads(page);
 	await gotoStudio(page);
 	await typeDeck(page, DARK_PHOTO_DECK);
 	await page.getByRole('button', { name: 'Markdown source', exact: true }).first().click();
@@ -363,11 +369,17 @@ test('a slow photo read shows "Checking the photo…" and still lands on the sin
 	expect(await page.evaluate(() => (window as unknown as { __jank: unknown }).__jank)).toEqual({ dark: false });
 });
 
-// Jank, measured: the tooltip must open at its final size and place. Before the fix it opened without buttons, grew 44 px
-// when the ink arrived, then CodeMirror moved it up 44 px to fit. Trace its box every frame from the moment it appears until
-// the button has arrived, and require one box.
+// Jank, measured: the tooltip must open at its final size and place. Trace its box every frame from the moment it appears
+// until the measured words have arrived, and require one box. Two fixes hold it:
+//   - the button row is one line from the first frame. It used to open without buttons, grow 44 px when the ink arrived,
+//     then CodeMirror moved it up 44 px to fit;
+//   - the message reserves room for the measured words. It used to open with lint's words, shrink a line when the
+//     Coach's words replaced them, then move 21 px down (F10; 1 in ~40 nightly runs on webkit-phone, when the hover
+//     beat the preview's measure). The photo read is held so the tooltip ALWAYS opens before the measure: this path
+//     runs every time, not when a loaded runner happens to be slow.
 test('the ink tooltip opens at its final size and never moves @webkit-phone @crosswidth', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
+	await holdPhotoReads(page);
 	await gotoStudio(page);
 	await typeDeck(page, `${DARK_PHOTO_DECK}\n---\n\n${DARK_PHOTO_DECK.replace('A quiet harbor.', 'A second harbor.').split('---\n\n').pop()}`);
 	await page.getByRole('button', { name: 'Markdown source', exact: true }).first().click();
@@ -386,10 +398,16 @@ test('the ink tooltip opens at its final size and never moves @webkit-phone @cro
 		};
 		requestAnimationFrame(tick);
 	});
-	// The second slide's warning: the caret is not there yet, so the tooltip has to wait for the preview to draw it.
+	// The second slide's warning, the slide the caret left on screen; its photo read is held, so the tooltip opens on lint's
+	// words and the "Checking" pill.
 	await page.locator('.cm-lintRange-warning').nth(1).hover();
-	await expect(page.locator('.cm-diagnosticAction', { hasText: 'Set card ink light' })).toBeVisible({ timeout: 20_000 });
+	const tip = page.locator('.cm-tooltip-lint');
+	await expect(tip.getByText('Checking the photo…')).toBeVisible({ timeout: 20_000 });
 	await expect.poll(() => page.evaluate(() => (window as unknown as { __boxes: string[] }).__boxes.length), { timeout: 2000 }).toBeGreaterThan(0);
+	await page.evaluate(() => (window as unknown as { __releasePhotos: () => void }).__releasePhotos());
+	await expect(tip.locator('.cm-diagnosticAction', { hasText: 'Set card ink light' })).toBeVisible({ timeout: 20_000 });
+	// The measured verdict replaces lint's words in the open tooltip: the Coach's words, in place.
+	await expect(tip).toContainText('The text on this photo reads at', { timeout: 20_000 });
 	// A frame or two for any late re-position to land in the trace.
 	await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 	expect(await page.evaluate(() => (window as unknown as { __boxes: string[] }).__boxes)).toHaveLength(1);
