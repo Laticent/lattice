@@ -13,7 +13,7 @@
 // It re-runs the splitter on every change, which is linear in the text and fine into the
 // hundreds of kilobytes. Ids survive edits through the edit span (`carryIds`). A host with a
 // heavier parser, or a document too large to rescan per keystroke, writes its own outliner
-// against ./outline.ts, as Lattice does for slides (docs/src/lib/deck-outline).
+// against ./outline.ts, as Lattice does for slides.
 
 import { carryIds, diffSpan, type EditSpan, type Kinds, nextRevision, type Outline, type Outliner, partBaseOf, spanHolds, type Unit } from './outline.js';
 
