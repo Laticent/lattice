@@ -156,3 +156,81 @@ test('a snap that finds no subject says so, and a picture it cannot read leaves 
   const doc = exportDoc();
   assert.equal(await stampPictureCallouts(doc, { readPhoto: () => null, samplePixels: async () => null }), doc);
 });
+
+// ── mark= and opacity= (the marker styles, 2026-12-11) ────────────────────────────────────────────────────────────────
+const { MARKS } = require('../../../lib/core/picture-callouts.js');
+
+test('mark= and opacity= read per callout and per record, and a callout’s own value wins', () => {
+  const r = readPictureCallouts('@callout{[{A, for=C3, mark=dot, opacity=40}, {B, for=C3-E4}, {C, x=50, y=50, mark=Underline}], mark=brackets, opacity=60}');
+  assert.equal(r.ok, true, JSON.stringify(r.diagnostics));
+  assert.equal(r.diagnostics.length, 0);
+  assert.deepEqual(r.callouts.map((c) => [c.mark, c.opacity]), [['dot', 40], ['brackets', 60], ['underline', 60]]);
+  const model = modelOf(applyPictureCallouts(slide('@callout{[{A, for=C3, mark=ring, opacity=55}, {B, for=D4, opacity=100}]}')));
+  assert.deepEqual(model.callouts.map((c) => [c.mark, c.opacity]), [['ring', 55], [undefined, undefined]], 'full strength writes nothing');
+  // An existing deck, with neither word, writes the same model as before.
+  assert.deepEqual(Object.keys(modelOf(applyPictureCallouts(slide('@callout{{A, for=C3}}'))).callouts[0]), ['n', 'spot']);
+});
+
+test('a bad mark= or opacity= is a diagnostic, and the callout still draws with the default', () => {
+  const r = readPictureCallouts('@callout{[{A, for=C3, mark=star}, {B, for=D4, opacity=5}, {C, for=E5, opacity=60.5}], mark=circle, opacity=120}');
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.diagnostics.map((d) => [d.code, d.args.word]), [
+    ['picture-callout/mark', 'star'],
+    ['picture-callout/opacity', '5'],
+    ['picture-callout/opacity', '60.5'],
+    ['picture-callout/mark', 'circle'],
+    ['picture-callout/opacity', '120'],
+  ]);
+  assert.deepEqual(r.callouts.map((c) => [c.mark, c.opacity]), [[undefined, undefined], [undefined, undefined], [undefined, undefined]]);
+});
+
+test('the engine’s marks are Cartiglio’s, and the page keeps a mark and an opacity only from their sets', async () => {
+  const { MARK_STYLES } = await import('@laticent/cartiglio');
+  assert.deepEqual([...MARKS], [...MARK_STYLES]);
+  const m = sanitizeModel(JSON.stringify({
+    v: 1,
+    callouts: [
+      { n: 1, spot: { kind: 'point', x: 0.5, y: 0.5 }, mark: 'brackets', opacity: 40 },
+      { n: 2, spot: { kind: 'point', x: 0.5, y: 0.5 }, mark: 'star', opacity: 4 },
+      { n: 3, spot: { kind: 'point', x: 0.5, y: 0.5 }, mark: '<script>', opacity: '50' },
+      { n: 4, spot: { kind: 'point', x: 0.5, y: 0.5 }, opacity: 100 },
+    ],
+  }));
+  assert.deepEqual(m.callouts.map((c) => [c.mark, c.opacity]), [['brackets', 40], [undefined, undefined], [undefined, undefined], [undefined, undefined]]);
+});
+
+test('lint names a mark= or an opacity= the render cannot draw, with a fix', () => {
+  const found = findLegendSpans(deck('`@callout{[{A, for=C3, mark=star}, {B, for=D4, opacity=5}], opacity=101}`'));
+  assert.equal(found.length, 3);
+  assert.match(found[0].message, /`mark=star` is not a callout mark/);
+  assert.match(found[0].fix, /mark=brackets/);
+  assert.match(found[1].message, /`opacity=5` is not a percent from 10 to 100/);
+  assert.match(found[2].message, /`opacity=101`.*each callout/);
+  assert.match(found[2].fix, /opacity=60/);
+  assert.deepEqual(rules(deck('`@callout{[{A, for=C3, mark=underline, opacity=10}, {B, for=D4-E5, mark=ring}], mark=brackets, opacity=100}`')), []);
+});
+
+// ── color= (the theme's primary, or a categorical color) ─────────────────────────────────────────────────────────────
+test('color= reads per callout and per record, primary is accent, and the badge and model carry it', () => {
+  const r = readPictureCallouts('@callout{[{A, for=C3, color=cat-2}, {B, for=D4, color=Primary}, {C, for=E5}], color=cat-12}');
+  assert.equal(r.diagnostics.length, 0, JSON.stringify(r.diagnostics));
+  assert.deepEqual(r.callouts.map((c) => c.color), ['cat-2', 'accent', 'cat-12']);
+  const html = applyPictureCallouts(slide('@callout{[{A, for=C3, color=cat-5}, {B, for=D4}, {C, for=E5, color=accent}]}'));
+  assert.deepEqual(modelOf(html).callouts.map((c) => c.color), ['cat-5', undefined, undefined], 'the primary is the default and writes nothing');
+  assert.deepEqual([...html.matchAll(/<li class="picture-callout" data-n="(\d)"( data-color="[^"]+")?/g)].map((m) => m[2] || ''), [' data-color="cat-5"', '', '']);
+  const m = sanitizeModel(JSON.stringify({ v: 1, callouts: [
+    { n: 1, spot: { kind: 'point', x: 0.5, y: 0.5 }, color: 'cat-7' },
+    { n: 2, spot: { kind: 'point', x: 0.5, y: 0.5 }, color: 'cat-13' },
+    { n: 3, spot: { kind: 'point', x: 0.5, y: 0.5 }, color: 'red' },
+  ] }));
+  assert.deepEqual(m.callouts.map((c) => c.color), ['cat-7', undefined, undefined]);
+});
+
+test('lint names a color= the theme does not have, with a fix', () => {
+  const found = findLegendSpans(deck('`@callout{[{A, for=C3, color=red}, {B, for=D4}], color=cat-13}`'));
+  assert.equal(found.length, 2);
+  assert.match(found[0].message, /`color=red` is not a callout color, so "A" draws in the theme's primary color/);
+  assert.match(found[0].fix, /color=cat-1/);
+  assert.match(found[1].message, /`color=cat-13`/);
+  assert.deepEqual(rules(deck('`@callout{[{A, for=C3, color=cat-1}, {B, for=D4, color=primary}], color=accent}`')), []);
+});

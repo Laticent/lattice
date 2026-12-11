@@ -366,6 +366,41 @@ section > .picture-callouts-art {
   --cartiglio-on-accent: var(--on-accent);
   --cartiglio-leader: var(--text-muted);
 }
+/* A callout's color (`color=`): the mark, its line and its badge. The theme's primary by default; a categorical color
+ * takes the strong solid `--cat-N`, the tier made to carry a line or a box under white `--on-cat` in both modes (the
+ * `-edge` tier flips to a pale tint on a dark canvas, and a photograph does not flip with the canvas). The halo under
+ * each stroke is the color's own ink, so a colored mark still stands off a busy photo. Every theme sets all twelve. */
+section > .picture-callouts-art .cartiglio-tone {
+  --cartiglio-tone: var(--accent);
+  --cartiglio-on-tone: var(--on-accent);
+  --cartiglio-tone-halo: color-mix(in oklab, var(--cartiglio-on-tone) 85%, transparent);
+}
+section > .picture-callouts-art .cartiglio-tone--cat-1 { --cartiglio-tone: var(--cat-1); }
+section > .picture-callouts-art .cartiglio-tone--cat-2 { --cartiglio-tone: var(--cat-2); }
+section > .picture-callouts-art .cartiglio-tone--cat-3 { --cartiglio-tone: var(--cat-3); }
+section > .picture-callouts-art .cartiglio-tone--cat-4 { --cartiglio-tone: var(--cat-4); }
+section > .picture-callouts-art .cartiglio-tone--cat-5 { --cartiglio-tone: var(--cat-5); }
+section > .picture-callouts-art .cartiglio-tone--cat-6 { --cartiglio-tone: var(--cat-6); }
+section > .picture-callouts-art .cartiglio-tone--cat-7 { --cartiglio-tone: var(--cat-7); }
+section > .picture-callouts-art .cartiglio-tone--cat-8 { --cartiglio-tone: var(--cat-8); }
+section > .picture-callouts-art .cartiglio-tone--cat-9 { --cartiglio-tone: var(--cat-9); }
+section > .picture-callouts-art .cartiglio-tone--cat-10 { --cartiglio-tone: var(--cat-10); }
+section > .picture-callouts-art .cartiglio-tone--cat-11 { --cartiglio-tone: var(--cat-11); }
+section > .picture-callouts-art .cartiglio-tone--cat-12 { --cartiglio-tone: var(--cat-12); }
+section > .picture-callouts-art [class*="cartiglio-tone--cat-"] { --cartiglio-on-tone: var(--on-cat); }
+section > .picture-callouts > .picture-callout[data-color="cat-1"] > .picture-callout-n { background: var(--cat-1); }
+section > .picture-callouts > .picture-callout[data-color="cat-2"] > .picture-callout-n { background: var(--cat-2); }
+section > .picture-callouts > .picture-callout[data-color="cat-3"] > .picture-callout-n { background: var(--cat-3); }
+section > .picture-callouts > .picture-callout[data-color="cat-4"] > .picture-callout-n { background: var(--cat-4); }
+section > .picture-callouts > .picture-callout[data-color="cat-5"] > .picture-callout-n { background: var(--cat-5); }
+section > .picture-callouts > .picture-callout[data-color="cat-6"] > .picture-callout-n { background: var(--cat-6); }
+section > .picture-callouts > .picture-callout[data-color="cat-7"] > .picture-callout-n { background: var(--cat-7); }
+section > .picture-callouts > .picture-callout[data-color="cat-8"] > .picture-callout-n { background: var(--cat-8); }
+section > .picture-callouts > .picture-callout[data-color="cat-9"] > .picture-callout-n { background: var(--cat-9); }
+section > .picture-callouts > .picture-callout[data-color="cat-10"] > .picture-callout-n { background: var(--cat-10); }
+section > .picture-callouts > .picture-callout[data-color="cat-11"] > .picture-callout-n { background: var(--cat-11); }
+section > .picture-callouts > .picture-callout[data-color="cat-12"] > .picture-callout-n { background: var(--cat-12); }
+section > .picture-callouts > .picture-callout[data-color] > .picture-callout-n { color: var(--on-cat); }
 section > .picture-callouts {
   list-style: none;
   padding: 0;
