@@ -58,7 +58,7 @@ Click the layout name above a slide. Its looks and the layouts that fit the same
 
 ![The layout menu open on a list-steps slide, with its looks and alternative layouts](media/getting-started/layout-menu.jpg)
 
-`@callout{[{The layout name, x=34-67, y=4-10.5}, {Its looks, x=5-88, y=32-72}]}`
+`@callout{[{The layout name, x=34.7-66.9, y=4.4-10.3}, {Its looks, x=3-90, y=33.3-75.5, snap}]}`
 
 ---
 
@@ -70,9 +70,9 @@ Click the layout name above a slide. Its looks and the layouts that fit the same
 
 Search by name or by what you want to say. The slide lands after the one you are on.
 
-![The New slide gallery: a search field, the seven jobs, and a picture of each layout](media/getting-started/newslide.jpg)
+![The New slide gallery: a search field, the job filters, and a picture of each layout](media/getting-started/newslide.jpg)
 
-`@callout{[{Search, x=15.5-84.5, y=13.5-19.8}, {The seven jobs, x=15.5-62.5, y=20.2-24.6}]}`
+`@callout{[{Search, x=15-85, y=13.3-19.9, snap}, {Its jobs, x=15.5-63, y=20-25, snap}]}`
 
 ---
 
@@ -86,7 +86,7 @@ Fourteen palettes, four more tuned for color-blind viewers, and the moon beside 
 
 ![The palette menu open over the deck, listing the curated, accessible and other palettes](media/getting-started/palette-menu.jpg)
 
-`@callout{[{"Palette, dark mode", x=73-95, y=2-12}, {Color-blind safe, x=5-82, y=63-99}]}`
+`@callout{[{"Palette, dark mode", x=71-96, y=1.5-13, snap}, {Color-blind safe, x=3-84, y=62-100, snap}]}`
 
 ---
 
@@ -121,7 +121,7 @@ The arrows move. F fills the screen, and S opens the Stage, the window the roomÂ
 
 ![Present mode showing the Welcome deck's cover, with its controls along the bottom](media/getting-started/present.jpg)
 
-`@callout{[{Fullscreen, x=4.2-12.1, y=1-6}, {Stage, x=12.3-18.2, y=1-6}]}`
+`@callout{[{Fullscreen and Stage, x=3.95-18.4, y=0.55-6.4}], style=pin}`
 
 ---
 
@@ -135,7 +135,7 @@ A present link, PDF, PowerPoint, a webpage or images. Or a live link, to edit it
 
 ![The Share sheet: collaborate live, then present link, PDF, PowerPoint and more](media/getting-started/share.jpg)
 
-`@callout{[{Edit it together, x=73.5-99, y=12.3-20.3}, {"Present link, PDF and more", x=73.5-99, y=26.5-83}]}`
+`@callout{[{Edit it together, x=73-99.5, y=12-20.6, snap}, {"Present link, PDF and more", x=73-99.5, y=26-83, snap}]}`
 
 ---
 
