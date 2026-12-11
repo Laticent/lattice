@@ -374,7 +374,7 @@ goes to the owner as an action on the next board.
 - read anything: sessions, transcripts, PRs, runs, issues;
 - `send_message` a session about its lane's kind of problem;
 - `create_session` from `main` to fix one, within budget, with `source_url` set, and call it
-  started only once it acks its brief or `get_session` shows a non-empty `task_summary` (`engineering/workflow/communication.md`
+  started only once it acks its brief (`engineering/workflow/communication.md`
   §Briefs, rules 3 and 4);
 - set tags on its own session and on the sessions it started;
 - spawn subagents (Opus, HARD RULE #27), within budget;

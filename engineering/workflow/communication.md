@@ -237,14 +237,13 @@ the 📦 deps desk). A content item goes straight to the worker who builds it.
    after the create, it never became a turn; resent once connected, it landed, and a dry-run push
    from its checkout succeeded). **The brief confirms itself:** its last line is
    `First act: send_message @parent "ack"`, so a brief that became a turn reports back in one
-   inbound line, which names its sender. No ack about 2 minutes after the send: read `get_session`
-   on it (one record, under 1k tokens). Only a non-empty `task_summary` means it has a turn and
-   only the ack is missing. A working `status_bucket` alone proves nothing: a warm spare whose
-   brief was dropped can still read as running. With no `task_summary`, send the brief again, opening with
-   this line: `If you already have this brief, reply "ack" and keep working; do not restart.` A
-   worker mid-turn can show an empty `task_summary` (seen 2026-12-11), so the resend must be safe
-   to receive twice. Report the session started only once it has acked or shows a non-empty
-   `task_summary`. Never confirm with
+   inbound line, which names its sender. **Only the ack confirms it.** No ack about 2 minutes after
+   the send: send the brief once more, opening with this line: `If you already have this brief, reply
+   "ack" and keep working; do not restart.` A second copy is harmless (probe for #4036, 2026-12-11:
+   a worker that got the brief twice acked once, ran the task once and did not restart). Do not read
+   `get_session` for a turn: a new session reads `status_bucket` WORKING before any brief, and
+   `task_summary` was absent or empty on every session read that day. No ack about 2 minutes after
+   the resend: report the session stuck. Report it started only once it has acked. Never confirm with
    `list_events(kinds: ["user"], limit: 100)`: the filter runs after the page is read and a tool
    result counts as a `user` event, so one such read cost 40k–370k characters (the command center,
    2026-12-10). This holds for the command center and for a desk. The

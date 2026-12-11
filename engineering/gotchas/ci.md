@@ -1042,18 +1042,18 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 ## A session started with `create_session` sits idle and never gets its brief
 
 - **Symptom:** `create_session` returns a session id and its status reads running, but the new
-  session never starts the work: it sends no `ack`, and `get_session` shows no `task_summary`.
+  session never starts the work: it sends no `ack`.
 - **Cause:** the new session started as a warm spare: its log reads "Claude Code process started
   (warm spare)", and the `prompt` passed to `create_session` is dropped. Seen three times on
   2026-11-29, for both workers of one line of work and once more after, and three of four starts
   on 2026-12-06.
-- **How to tell:** no `ack` from it about 2 minutes after the brief, and `get_session` on it shows
-  no `task_summary`, whatever its bucket says: a warm spare can read as running
+- **How to tell:** no `ack` from it about 2 minutes after the brief. `get_session` cannot tell you:
+  a warm spare reads running, and `task_summary` stays absent or empty even on a worker with a turn
   (`engineering/workflow/communication.md` §Briefs, rule 3). Do
   not read its transcript with `list_events(kinds: ["user"])`: that page is billed in full.
 - **Fix:** send the brief again with `send_message`, opening with `If you already have this brief,
   reply "ack" and keep working; do not restart.`, then wait for its ack. Report the worker started
-  only once it acks or `get_session` shows a non-empty `task_summary`. To prevent it, never pass the brief as `prompt`: call
+  only once it acks; no ack after the resend either means it is stuck. To prevent it, never pass the brief as `prompt`: call
   `create_session` without one, wait until `get_session` reads it `connected`, and only then send the
   brief by `send_message` (one sent while it still reads `PENDING` and `disconnected` is lost too)
   (`engineering/workflow/communication.md` §Briefs, rule 3).

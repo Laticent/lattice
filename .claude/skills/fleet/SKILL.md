@@ -226,8 +226,8 @@ owner about a notification that needs nothing from them. Ask the owner each ques
 list, no "still open" line; `/queue` holds what waits, and a re-ask opens with `changed: <what>`
 (§Questions to the owner, "Asked once"). Start a worker with `create_session` and no `prompt`, wait until
 `get_session` reads it `connected`, then `send_message` its brief, ending `First act: send_message @parent "ack"`; its ack is
-the confirmation. No ack in about 2 minutes: `get_session` on it (only a non-empty `task_summary` means it has a turn; a working bucket alone does not), send it
-again if it has none, opening with the "already have this brief" line, and only then call the worker started (`workflow/communication.md` §Briefs, rule 3; never `list_events` for this). At a checkpoint where this session's
+the confirmation. No ack in about 2 minutes: send it
+again once, opening with the "already have this brief" line (no `get_session` check: it cannot show a turn), call the worker started only on its ack, and report it stuck if the resend gets none (`workflow/communication.md` §Briefs, rule 3; never `list_events` for this). At a checkpoint where this session's
 `context_usage.used_tokens` and calls left pass the break-even in `workflow/relay.md` §Relay, "Session
 rotation", rotate whatever the usage percentage: brief, a new session tagged `command-center` and
 `ui:pinned`, and one line to the owner, `new cc live — type /fleet`; the new command center moves
