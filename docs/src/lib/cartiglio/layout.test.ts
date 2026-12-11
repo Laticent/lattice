@@ -259,8 +259,8 @@ describe('marks and their lines', () => {
 
 	it('takes a control on a toolbar out through the near edge, so its leader crosses no neighbor', () => {
 		// Two pills on the picture's top row; the lane is on the right, and the second pill sits between the first and it.
-		const target = { kind: 'region', x0: 0.55, y0: 0.01, x1: 0.62, y1: 0.05 } as const;
-		const neighbor = { kind: 'region', x0: 0.66, y0: 0.01, x1: 0.74, y1: 0.05 } as const;
+		const target = { kind: 'region', x0: 0.66, y0: 0.01, x1: 0.72, y1: 0.05 } as const;
+		const neighbor = { kind: 'region', x0: 0.76, y0: 0.01, x1: 0.84, y1: 0.05 } as const;
 		// An underline sits under its words, so it cannot leave upward without crossing them: it keeps the level run.
 		for (const mark of MARK_STYLES.filter((m) => m !== 'underline')) {
 			const out = layout({ placement: gallery, composition: 'gallery', lanes: [lanes[1]], callouts: [{ ...callout('a', 1, target, 200, 40), mark }] });

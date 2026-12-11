@@ -426,7 +426,8 @@ function edgeToward(m: Mark, side: 'left' | 'right', y: number): Pt {
 /**
  * A mark that hugs the picture's top or bottom edge leaves it the short way: straight out through that edge, then
  * round to its lane beside the picture, so its run over the picture crosses no neighbor on the way. Taken when that
- * run is at most half the level one, and short (a toolbar's control, a status bar's). Null otherwise.
+ * run is at most half the level one and short (a toolbar's control, a status bar's), and the level run is neither too
+ * short to cross anything nor too long to go round. Null otherwise.
  */
 function shortExit(m: Mark, box: Rect, sideRun: number): { start: Pt; edgeY: number; run: number } | null {
   const t = m.target;
@@ -438,7 +439,9 @@ function shortExit(m: Mark, box: Rect, sideRun: number): { start: Pt; edgeY: num
   const up = top ? top[1] - box.y : Infinity;
   const down = box.y + box.h - bottom[1];
   const run = Math.min(up, down);
-  if (!(run <= sideRun / 2 && run <= box.h * 0.12)) return null;
+  // Worth it only when the level run is long enough to cross a neighbor (8% of the width), and not so long that the way
+  // round, in the margin along the picture's edge, reads as a loop rather than a leader (35%).
+  if (!(run <= sideRun / 2 && run <= box.h * 0.12 && sideRun >= box.w * 0.08 && sideRun <= box.w * 0.35)) return null;
   return up <= down ? { start: top as Pt, edgeY: box.y, run } : { start: bottom, edgeY: box.y + box.h, run };
 }
 
