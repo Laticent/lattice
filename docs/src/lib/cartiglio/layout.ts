@@ -423,6 +423,25 @@ function edgeToward(m: Mark, side: 'left' | 'right', y: number): Pt {
   }
 }
 
+/**
+ * A mark that hugs the picture's top or bottom edge leaves it the short way: straight out through that edge, then
+ * round to its lane beside the picture, so its run over the picture crosses no neighbor on the way. Taken when that
+ * run is at most half the level one, and short (a toolbar's control, a status bar's). Null otherwise.
+ */
+function shortExit(m: Mark, box: Rect, sideRun: number): { start: Pt; edgeY: number; run: number } | null {
+  const t = m.target;
+  const cx = t.x + t.w / 2;
+  const top: Pt | null =
+    m.shape === 'underline' ? null : m.shape === 'ring' ? [m.cx, m.cy - m.ry] : m.shape === 'dot' ? [m.cx, m.cy - m.r] : [cx, m.y];
+  const bottom: Pt =
+    m.shape === 'underline' ? [cx, m.y] : m.shape === 'ring' ? [m.cx, m.cy + m.ry] : m.shape === 'dot' ? [m.cx, m.cy + m.r] : [cx, m.y + m.h];
+  const up = top ? top[1] - box.y : Infinity;
+  const down = box.y + box.h - bottom[1];
+  const run = Math.min(up, down);
+  if (!(run <= sideRun / 2 && run <= box.h * 0.12)) return null;
+  return up <= down ? { start: top as Pt, edgeY: box.y, run } : { start: bottom, edgeY: box.y + box.h, run };
+}
+
 function leaders(drawn: readonly CalloutInput[], marks: readonly Mark[], box: Rect, lanes: readonly Lane[]): Placed {
   if (!lanes.length) return { reason: 'no-lane' };
   const center = (m: Mark) => m.target.x + m.target.w / 2;
@@ -443,7 +462,8 @@ function leaders(drawn: readonly CalloutInput[], marks: readonly Mark[], box: Re
     const m = marks[i];
     const l = laneOf(m);
     const edgeX = l.side === 'right' ? box.x + box.w : box.x;
-    if (Math.abs(edgeX - edgeToward(m, l.side, middle(m))[0]) > MAX_LEADER_RUN * box.w) return { reason: 'long-leader' };
+    const sideRun = Math.abs(edgeX - edgeToward(m, l.side, middle(m))[0]);
+    if (sideRun > MAX_LEADER_RUN * box.w && !shortExit(m, box, sideRun)) return { reason: 'long-leader' };
     if (drawn[i].label.w > l.w - 2 * GAP) return { reason: 'no-room' };
     byLane.set(l, [...(byLane.get(l) ?? []), i]);
   }
@@ -468,20 +488,50 @@ function leaders(drawn: readonly CalloutInput[], marks: readonly Mark[], box: Re
     const right = lane.side === 'right';
     const dir = right ? 1 : -1;
     const edgeX = right ? box.x + box.w : box.x;
+    // Leaders that leave through the top or bottom edge run round in the margin, each a step further out, so two never
+    // share a line; the one nearest the lane runs innermost.
+    const exits = new Map<number, ReturnType<typeof shortExit>>();
+    for (const i of order) {
+      const level = edgeToward(marks[i], lane.side, middle(marks[i]));
+      exits.set(i, shortExit(marks[i], box, Math.abs(edgeX - level[0])));
+    }
+    const rank = new Map<number, number>();
+    for (const edge of [box.y, box.y + box.h]) {
+      order
+        .filter((i) => exits.get(i)?.edgeY === edge)
+        .sort((a, b) => Math.abs(edgeX - (exits.get(a) as { start: Pt }).start[0]) - Math.abs(edgeX - (exits.get(b) as { start: Pt }).start[0]))
+        .forEach((i, r) => {
+          rank.set(i, r);
+        });
+    }
     order.forEach((i, k) => {
       const c = drawn[i];
       const lx = right ? lane.x + GAP + 6 : lane.x + lane.w - GAP - 6 - c.label.w;
       const ly = ys[k];
       const cy = ly + c.label.h / 2;
       labels.push({ id: c.id, n: c.n, x: lx, y: ly, w: c.label.w, h: c.label.h, align: right ? 'start' : 'end' });
-      const start = edgeToward(marks[i], lane.side, cy);
-      const onPicture: Pt[] = Math.abs(edgeX - start[0]) > 1 ? [start, [edgeX, start[1]]] : [];
-      const elbow: Pt = [edgeX + dir * 20, start[1]];
       const endX = right ? lx - 6 : lx + c.label.w + 6;
-      const offPicture: Pt[] =
-        Math.abs(cy - start[1]) < 2
-          ? [[edgeX, start[1]], [endX, start[1]]]
-          : [[edgeX, start[1]], elbow, [elbow[0] + dir * 14, cy], [endX, cy]];
+      const level = edgeToward(marks[i], lane.side, cy);
+      const short = exits.get(i);
+      let onPicture: Pt[];
+      let offPicture: Pt[];
+      if (short) {
+        const { start, edgeY } = short;
+        const sign = edgeY === box.y ? -1 : 1;
+        const r = rank.get(i) ?? 0;
+        const band = edgeY + sign * (10 + 7 * r);
+        const elbowX = edgeX + dir * (20 + 7 * r);
+        onPicture = Math.abs(edgeY - start[1]) > 1 ? [start, [start[0], edgeY]] : [];
+        offPicture = [[start[0], edgeY], [start[0], band], [elbowX, band], [elbowX + dir * 14, cy], [endX, cy]];
+      } else {
+        const start = level;
+        const elbow: Pt = [edgeX + dir * 20, start[1]];
+        onPicture = Math.abs(edgeX - start[0]) > 1 ? [start, [edgeX, start[1]]] : [];
+        offPicture =
+          Math.abs(cy - start[1]) < 2
+            ? [[edgeX, start[1]], [endX, start[1]]]
+            : [[edgeX, start[1]], elbow, [elbow[0] + dir * 14, cy], [endX, cy]];
+      }
       const tone = marks[i].tone;
       out.push({ id: c.id, ink: c.ink, opacity: marks[i].opacity, ...(tone ? { tone } : {}), onPicture, offPicture });
     });

@@ -257,6 +257,26 @@ describe('marks and their lines', () => {
 		});
 	}
 
+	it('takes a control on a toolbar out through the near edge, so its leader crosses no neighbor', () => {
+		// Two pills on the picture's top row; the lane is on the right, and the second pill sits between the first and it.
+		const target = { kind: 'region', x0: 0.55, y0: 0.01, x1: 0.62, y1: 0.05 } as const;
+		const neighbor = { kind: 'region', x0: 0.66, y0: 0.01, x1: 0.74, y1: 0.05 } as const;
+		// An underline sits under its words, so it cannot leave upward without crossing them: it keeps the level run.
+		for (const mark of MARK_STYLES.filter((m) => m !== 'underline')) {
+			const out = layout({ placement: gallery, composition: 'gallery', lanes: [lanes[1]], callouts: [{ ...callout('a', 1, target, 200, 40), mark }] });
+			expect(out.style, mark).toBe('leader');
+			const l = out.leaders[0];
+			const [x0, y0] = [gallery.box.x + neighbor.x0 * 880, gallery.box.y + neighbor.y0 * 550];
+			const pill = { x: x0, y: y0, w: 0.08 * 880, h: 0.04 * 550 };
+			for (const [a, b] of segments([...l.onPicture, ...l.offPicture])) expect(crosses(a, b, pill), mark).toBe(false);
+			// It leaves the mark's top edge and goes straight up, out of the picture.
+			expect(l.onPicture.length === 0 || l.onPicture[1][1] === gallery.box.y, mark).toBe(true);
+		}
+		// FALSIFIABLE: the same pill in the middle of the picture leaves sideways, level, as before.
+		const mid = layout({ placement: gallery, composition: 'gallery', lanes: [lanes[1]], callouts: [callout('a', 1, { kind: 'region', x0: 0.8, y0: 0.45, x1: 0.87, y1: 0.49 })] });
+		expect(mid.leaders[0].onPicture[0][1]).toBe(mid.leaders[0].onPicture[1][1]);
+	});
+
 	it('leaves the spot a point names clear: every mark but the dot keeps its ink off the middle', () => {
 		const p = { kind: 'point', x: 0.5, y: 0.5 } as const;
 		for (const mark of MARK_STYLES) {
