@@ -54,7 +54,7 @@
     "check:preview": "node scripts/check-preview-render.mjs",
     "check:modulepreload-coverage": "node scripts/check-modulepreload-coverage.mjs",
     "check:search-index": "node scripts/check-search-index.mjs",
-    "build:e2e": "npm run sync:portal && npm run sync:playground && astro build && node scripts/bake-newcomer-frame.mjs && node scripts/bake-studio-newcomer.mjs && node scripts/bake-home-slides.mjs && node scripts/csp.mjs --self-origin=http://localhost:4321",
+    "build:e2e": "npm run sync:portal && npm run sync:playground && astro build && node scripts/bake-newcomer-frame.mjs && node scripts/bake-studio-newcomer.mjs && node scripts/bake-home-slides.mjs && node scripts/csp.mjs --self-origin=http://localhost:4321 --self-origin=http://127.0.0.1:*",
     "preview:e2e": "node scripts/preview-e2e.mjs",
     "test:e2e": "playwright test",
     "test:e2e:smoke": "playwright test --project=desktop --grep @smoke",

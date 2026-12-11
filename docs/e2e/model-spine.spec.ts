@@ -534,7 +534,7 @@ const FAKE_KOKORO = fakeKokoroModule({ progress: 42, listVoices: true });
  *  held the voice is ready and the read has not chosen, the order that made the pill read "Captions" (#3823). */
 async function playFirstRead(page: Page, context: BrowserContext, { holdSpeechCatalog = false } = {}) {
 	await seed(page, { 'lattice-studio-voice-selection': SEL({ source: 'device', provider: 'kokoro', model: '', voice: 'af_heart' }) }, { promptApi: false });
-	await context.route('https://esm.run/kokoro-js', (route) => route.fulfill({ status: 200, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: FAKE_KOKORO }));
+	await context.route('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm', (route) => route.fulfill({ status: 200, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: FAKE_KOKORO }));
 	await mockOpenRouter(page);
 	let release = () => {};
 	if (holdSpeechCatalog) {
