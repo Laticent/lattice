@@ -238,6 +238,26 @@ describe('checkRelay: fails closed on everything else (the failing arms)', () =>
     refuses({ ...w, digest: { data: [at('2026-11-29T22:02:00Z', '🔓 Release digest\n#12 only'), at('2026-11-29T22:01:00Z', '🔓 Release digest\n#3427')] } }, /newest release digest does not list #3427/);
     refuses({ ...w, digest: { data: [{ ...assistant('🔓 Release digest\n#3427'), created_at: undefined }] } }, /no created_at/);
   });
+  // The real digest of 2026-12-11 03:17Z (command center list_events): the list, a blank line, then other
+  // content that names PRs for merging or closing. Only the list is put to the owner for release.
+  test('"release all" frees only a PR in the digest\'s own list, not one named after it', () => {
+    const real = [
+      '🔓 Release digest',
+      '- [#4016](https://github.com/Laticent/lattice/pull/4016): branch `claude/stage-fullscreen-console`, held by Picard `session_01X`. I can\'t reach that session.',
+      '- [#3427](https://github.com/Laticent/lattice/pull/3427): branch `claude/x`, held by Picard `session_TH02`. I can\'t reach it.',
+      '',
+      'To free all six, type `release all` as a message on its own. Answer everything below in a separate message.',
+      '',
+      '7. **A security fix with no owner:** [#3927](https://github.com/Laticent/lattice/pull/3927) is green. **Put it in the merge question.**',
+      'Type `merge #3949 #3913 #3927` to queue those three.',
+    ].join('\n');
+    const w = { line: line('release all'), event: typedEvent('release all'), digest: { data: [assistant(real)] } };
+    const r = check(w);
+    assert.equal(r.ok, true, problems(r));
+    refuses({ ...w, pr: 3927 }, /newest release digest does not list #3927/);
+    refuses({ ...w, pr: 3949 }, /newest release digest does not list #3949/);
+    assert.equal(word.digestList(real).split('\n').length, 3);
+  });
   test('an event file holding a different event, or more than one record', () => {
     refuses({ event: typedEvent('take over claude/x', { uuid: '00000000-0000-0000-0000-000000000000' }) }, /not e3a7dbaf/);
     refuses({ event: { data: [...typedEvent('take over claude/x').data, ...typedEvent('take over claude/x').data] } }, /not one get_event record/);
