@@ -1,4 +1,4 @@
 ---
 ---
 
-Present gains a **Fill Stage** button next to Stage, for putting the Stage window full screen from the presenter view; a second press takes it back to a window. Where the browser will not fill the Stage from the presenter view, the Stage shows "Tap or click to fill the screen" for up to 20 seconds, and the next tap or click there fills it. The button is not offered where the browser has no full screen (iPhone).
+Present gains a **Fill Stage** button next to Stage, for putting the Stage window full screen from the presenter view; a second press takes it back to a window. Where the browser will not fill the Stage from the presenter view, the Stage shows "Tap or click to fill the screen" for up to 20 seconds, and the next tap or click there fills it. Where the browser will not put the Stage full screen, the button stays on the bar, dimmed and disabled.
