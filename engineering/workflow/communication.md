@@ -238,9 +238,10 @@ the 📦 deps desk). A content item goes straight to the worker who builds it.
    from its checkout succeeded). **The brief confirms itself:** its last line is
    `First act: send_message @parent "ack"`, so a brief that became a turn reports back in one
    inbound line, which names its sender. No ack about 3 minutes after the send: read `get_session`
-   on it (one record, under 1k tokens). A `task_summary`, or a working `status_bucket`, means it has
-   a turn and only the ack is missing; idle with neither means the brief did not land, so send it
-   again. Report the session started only once it has acked or shows a turn. Never confirm with
+   on it (one record, under 1k tokens). Only a non-empty `task_summary` means it has a turn and
+   only the ack is missing. A working `status_bucket` alone proves nothing: a warm spare whose
+   brief was dropped can still read as running. With no `task_summary`, send the brief again; a
+   worker that already had it only acks twice. Report the session started only once it has acked or shows a turn. Never confirm with
    `list_events(kinds: ["user"], limit: 100)`: the filter runs after the page is read and a tool
    result counts as a `user` event, so one such read cost 40k–370k characters (the command center,
    2026-12-10). This holds for the command center and for a desk. The

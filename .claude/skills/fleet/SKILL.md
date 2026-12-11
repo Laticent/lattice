@@ -226,7 +226,7 @@ owner about a notification that needs nothing from them. Ask the owner each ques
 list, no "still open" line; `/queue` holds what waits, and a re-ask opens with `changed: <what>`
 (§Questions to the owner, "Asked once"). Start a worker with `create_session` and no `prompt`, wait until
 `get_session` reads it `connected`, then `send_message` its brief, ending `First act: send_message @parent "ack"`; its ack is
-the confirmation. No ack in about 3 minutes: `get_session` on it (a `task_summary` or a working bucket means it has a turn), send it
+the confirmation. No ack in about 3 minutes: `get_session` on it (only a non-empty `task_summary` means it has a turn; a working bucket alone does not), send it
 again if it has none, and only then call the worker started (`workflow/communication.md` §Briefs, rule 3; never `list_events` for this). At a checkpoint where this session's
 `context_usage.used_tokens` and calls left pass the break-even in `workflow/relay.md` §Relay, "Session
 rotation", rotate whatever the usage percentage: brief, a new session tagged `command-center` and
