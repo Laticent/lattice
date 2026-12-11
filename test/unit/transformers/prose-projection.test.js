@@ -428,7 +428,7 @@ test('a LONG re-hosted diagram carries its floor and takes focus; a square one, 
 		</div></section>`,
 		`<section data-lattice-slide class="content" data-class="content"><div class="cell-stage">
 			<div class="masthead-lede"><h2>Plan</h2></div>
-			<svg id="m5" aria-roledescription="gantt" viewBox="0 0 1152 300" style="--mmd-labels-w:64.358;--mmd-labels-h:16.76;"><g><text>E</text></g></svg>
+			<svg id="m5" aria-roledescription="gantt" viewBox="0 0 1152 300" style="--mmd-labels-w: 64.358; --mmd-labels-h: 16.76;"><g><text>E</text></g></svg>
 		</div></section>`,
 	);
 	const { articleHtml } = project(secs);
