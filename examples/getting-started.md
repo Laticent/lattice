@@ -103,7 +103,7 @@ Fourteen palettes, four more tuned for color-blind viewers, and the moon beside 
 
 ---
 
-<!-- @meta{image, class=split} -->
+<!-- @meta{image, class=gallery} -->
 
 `Step 6 · Present`
 
