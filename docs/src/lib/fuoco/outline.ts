@@ -13,7 +13,10 @@
 //
 // Every lookup here is pure, allocation-free where it can be, and O(log n) or better.
 
-export type UnitId = number;
+/** A unit's identity, OPAQUE to Fuoco: the outliner mints and carries it, and the hub only stores it and
+ *  compares it with `===`. Fuoco's own text outliner mints numbers (`nextUnitId`); a host with a document
+ *  model of its own (Lattice's deck state machine, Lente) hands its own ids through unchanged. */
+export type UnitId = string | number;
 
 /** One unit of the document. Offsets are absolute in `Outline.source`. */
 export interface Unit {
