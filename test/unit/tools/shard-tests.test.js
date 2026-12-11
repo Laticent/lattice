@@ -86,6 +86,10 @@ describe('shard-tests CLI guards', () => {
   // NODE_TEST_CONTEXT marks a process as a child of an outer `node --test`; inherited, it would make
   // the inner run report to the parent instead of exiting non-zero on a red test.
   const cleanEnv = () => { const e = { ...process.env, SHARD: '' }; delete e.NODE_TEST_CONTEXT; return e; };
+  // A test that reads the inner run's summary pins its reporter with the tool's own `--reporter tap`. Node's default is
+  // not stable: node 22 prints TAP (`# pass 1`) to a pipe, node 23 and later print spec (`ℹ pass 1`) everywhere, so an
+  // unpinned `# pass` assertion passed on node 22 and failed on node 24 (unit nightly, run 48600395856).
+  const TAP = ['--reporter', 'tap'];
   const run = (cwd, args, env = {}) =>
     spawnSync(process.execPath, [tool, '--weights', 'w.json', ...args], { cwd, encoding: 'utf8', env: { ...cleanEnv(), ...env } });
   const withDir = (fn) => {
@@ -100,7 +104,7 @@ describe('shard-tests CLI guards', () => {
 
   it('an empty leg runs nothing instead of letting node discover every test under the cwd', () => {
     withDir((dir) => {
-      const r = run(dir, ['x.test.js'], { SHARD: '2/2' });
+      const r = run(dir, [...TAP, 'x.test.js'], { SHARD: '2/2' });
       assert.equal(r.status, 0);
       assert.match(r.stdout, /nothing to run/);
       assert.doesNotMatch(r.stdout, /# tests/);
@@ -244,7 +248,7 @@ describe('shard-tests CLI guards', () => {
     // directory name appears in the red test's stack trace), so the count is exact.
     fs.writeFileSync(path.join(dir, 'noisy.test.js'), "const { test } = require('node:test');\nfor (let i = 0; i < 100; i++) test('noisy ' + i, () => { console.log('~'.repeat(20000)); });\ntest('red', () => { throw new Error('DIAGNOSTIC-MARKER'); });\n");
     try {
-      const leg = spawn(process.execPath, [tool, '--weights', 'w.json', '--idle-timeout', '30', 'noisy.test.js'],
+      const leg = spawn(process.execPath, [tool, '--weights', 'w.json', ...TAP, '--idle-timeout', '30', 'noisy.test.js'],
         { cwd: dir, env: cleanEnv(), stdio: ['ignore', 'pipe', 'pipe'] });
       leg.stdout.pause();
       const chunks = [];
@@ -306,7 +310,7 @@ describe('shard-tests CLI guards', () => {
         + "  if (r.status !== 0) throw new Error('the nested process was killed: ' + r.signal);\n"
         + "});\n");
       fs.writeFileSync(path.join(dir, 'w.json'), JSON.stringify({ 'outer.test.js': 10 }));
-      const r = spawnSync(process.execPath, [tool, '--weights', 'w.json', '--idle-timeout', '30', '--file-timeout', '6,1,1', 'outer.test.js'],
+      const r = spawnSync(process.execPath, [tool, '--weights', 'w.json', ...TAP, '--idle-timeout', '30', '--file-timeout', '6,1,1', 'outer.test.js'],
         { cwd: dir, encoding: 'utf8', env: cleanEnv(), timeout: 60_000 });
       assert.doesNotMatch(r.stderr, /past its limit/, 'the nested process was judged a test file');
       assert.equal(r.status, 0, r.stderr);
@@ -316,7 +320,7 @@ describe('shard-tests CLI guards', () => {
 
   it('--idle-timeout lets a leg that keeps printing run to its own result', () => {
     withDir((dir) => {
-      const r = spawnSync(process.execPath, [tool, '--weights', 'w.json', '--idle-timeout', '30', 'x.test.js'],
+      const r = spawnSync(process.execPath, [tool, '--weights', 'w.json', ...TAP, '--idle-timeout', '30', 'x.test.js'],
         { cwd: dir, encoding: 'utf8', env: cleanEnv(), timeout: 60_000 });
       assert.equal(r.status, 0, r.stderr);
       assert.match(r.stdout, /# pass 1/, 'the test output passes through unchanged');
