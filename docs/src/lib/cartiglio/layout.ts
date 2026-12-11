@@ -11,9 +11,11 @@
  * labels, leaders no router can draw clean: each falls the whole slide back to `pin`, with the reason,
  * and the host can report it.
  *
- * Leaders are routed, not templated: the host passes a line router (`LayoutInput.router`, Trama's
- * fixed-positions router), and every mark, label and obstacle goes to it as a fixed box. A leader then
- * never runs through a mark or a label, never along another leader, and crosses as few as it can.
+ * Leaders take fixed templates first, in microseconds. When those tangle (two cross or share a run, or
+ * one runs through another mark or a label), the host's line router (`LayoutInput.router`, Trama's
+ * fixed-positions router) draws them all, every mark, label and obstacle a fixed box: none then runs
+ * through a mark or a label or along another, and they cross as few as they can. A router may defer
+ * (`Layout.routing`), so a page can route in a worker and lay out again with the answer.
  *
  * Five marks, one per callout: a `box` frame, a `ring`, viewfinder `brackets`, an `underline`, or a
  * `dot`. A span takes a box and a point a ring unless the callout names another. Every mark but the
@@ -107,7 +109,9 @@ export type RouteSide = 'L' | 'R' | 'T' | 'B';
  * A line router: boxes at fixed centers in, one elbow line per edge out, never through a box or along another line,
  * fewest crossings first. Trama's fixed-positions router (`graphLayoutKernel().route`) is one; this is the part of it
  * Cartiglio calls. A shape's `ports` name, per side, the offsets from the side's middle where a line may end; `{}`
- * makes it an obstacle only. The drawing may come back shifted: Cartiglio reads the shift from a node.
+ * makes it an obstacle only. The drawing may come back shifted: Cartiglio reads the shift from a node. A router that
+ * returns `undefined` defers: the layout keeps the templates' lines and names the call in `Layout.routing`, for the
+ * host to answer off the page's thread (Trama's `routeWorker`) and lay out again.
  */
 export interface LeaderRouter {
   route(
@@ -118,7 +122,7 @@ export interface LeaderRouter {
     sizes: Record<string, { w: number; h: number }>,
     positions: Record<string, { x: number; y: number }>,
     opts?: { bounds?: Rect; fields?: Rect[]; jog?: number },
-  ): RoutedLines | null;
+  ): RoutedLines | null | undefined;
 }
 
 /** What Cartiglio reads back from a router. */
@@ -280,6 +284,13 @@ export interface Layout {
   readonly clipped: readonly string[];
   /** Set when the slide asked for (or its composition picked) another style that could not be laid out. */
   readonly fallback: { readonly from: Style; readonly reason: FallbackReason } | null;
+  /**
+   * Set when the router deferred (`route` returned undefined): the arguments it was asked with. The leaders shown are
+   * the fixed templates' stand-ins; run the router on these (in a worker), and lay out again once it can answer.
+   */
+  readonly routing?: RouteArgs;
+  /** True when the router drew the leaders (the templates tangled them); unset when the templates' lines stood. */
+  readonly routed?: boolean;
 }
 
 /** The style a composition picks before any override: a margin takes leaders, a full-bleed picture takes chips. */
@@ -332,6 +343,8 @@ export function layout(input: LayoutInput): Layout {
       labels: tried.labels,
       chips: tried.chips,
       fallback: null,
+      ...('routing' in tried && tried.routing ? { routing: tried.routing } : {}),
+      ...('routed' in tried && tried.routed ? { routed: true } : {}),
     };
   }
   return pin(base, drawn, ring, null);
@@ -495,7 +508,7 @@ function spotlightOf(drawn: readonly CalloutInput[], marks: readonly Mark[], rin
 }
 
 type Placed =
-  | { readonly leaders: Leader[]; readonly labels: Label[]; readonly chips: Chip[] }
+  | { readonly leaders: Leader[]; readonly labels: Label[]; readonly chips: Chip[]; readonly routing?: RouteArgs; readonly routed?: boolean }
   | { readonly reason: FallbackReason };
 
 /**
@@ -527,26 +540,152 @@ function edgeToward(m: Mark, side: 'left' | 'right', y: number): Pt {
 const TURN_ROOM = 8;
 
 /**
- * The short way out for a mark that hugs the picture's top or bottom edge: straight through that edge (`T` or `B`),
- * then round to its lane beside the picture, so its run over the picture crosses no neighbor the picture shows (a
- * toolbar's other controls, which are pixels, not marks). Its leader leaves only that way, and it is not a long leader
- * however far its level run would be. Taken when that run is at most half the level one and short (a toolbar's
- * control, a status bar's), the slide leaves room to turn beyond the edge, and the level run is neither too short to
- * cross anything nor too long to go round. Null otherwise.
+ * The short way out for a mark that hugs the picture's top or bottom edge: straight through that edge, then round to
+ * its lane beside the picture, so its run over the picture crosses no neighbor the picture shows (a toolbar's other
+ * controls, which are pixels, not marks). Its leader leaves only that way (the template's, and the router's first try),
+ * and it is not a long leader however far its level run would be. Taken when that run is at most half the level one
+ * and short (a toolbar's control, a status bar's), the slide leaves room to turn beyond the edge, and the level run is
+ * neither too short to cross anything nor too long to go round. Null otherwise.
  */
-function shortExit(m: Mark, box: Rect, sideRun: number, bounds: Rect | null): 'T' | 'B' | null {
-  const top = m.shape === 'underline' ? null : m.shape === 'ring' ? m.cy - m.ry : m.shape === 'dot' ? m.cy - m.r : m.y;
-  const bottom = m.shape === 'underline' ? m.y : m.shape === 'ring' ? m.cy + m.ry : m.shape === 'dot' ? m.cy + m.r : m.y + m.h;
+function shortExit(
+  m: Mark,
+  box: Rect,
+  sideRun: number,
+  side: 'left' | 'right',
+  bounds: Rect | null,
+): { start: Pt; edgeY: number; run: number; room: number } | null {
+  const t = m.target;
+  // A frame leaves from the middle of its top or bottom side; brackets from the arm on the corner nearest the lane.
+  const cx = m.shape === 'brackets' ? (side === 'right' ? m.x + m.w - armOf(m) / 2 : m.x + armOf(m) / 2) : t.x + t.w / 2;
+  const top: Pt | null =
+    m.shape === 'underline' ? null : m.shape === 'ring' ? [m.cx, m.cy - m.ry] : m.shape === 'dot' ? [m.cx, m.cy - m.r] : [cx, m.y];
+  const bottom: Pt =
+    m.shape === 'underline' ? [cx, m.y] : m.shape === 'ring' ? [m.cx, m.cy + m.ry] : m.shape === 'dot' ? [m.cx, m.cy + m.r] : [cx, m.y + m.h];
   // The turn runs outside the picture: an edge flush with the slide's (a split panel's) has no room for one.
   const roomUp = bounds ? box.y - bounds.y : Infinity;
   const roomDown = bounds ? bounds.y + bounds.h - (box.y + box.h) : Infinity;
-  const up = top !== null && roomUp >= TURN_ROOM ? top - box.y : Infinity;
-  const down = roomDown >= TURN_ROOM ? box.y + box.h - bottom : Infinity;
+  const up = top && roomUp >= TURN_ROOM ? top[1] - box.y : Infinity;
+  const down = roomDown >= TURN_ROOM ? box.y + box.h - bottom[1] : Infinity;
   const run = Math.min(up, down);
   // Worth it only when the level run is long enough to cross a neighbor (8% of the width), and not so long that the way
   // round, in the margin along the picture's edge, reads as a loop rather than a leader (35%).
   if (!(run <= sideRun / 2 && run <= box.h * 0.12 && sideRun >= box.w * 0.08 && sideRun <= box.w * 0.35)) return null;
-  return up <= down ? 'T' : 'B';
+  return up <= down
+    ? { start: top as Pt, edgeY: box.y, run, room: roomUp }
+    : { start: bottom, edgeY: box.y + box.h, run, room: roomDown };
+}
+
+/**
+ * The fixed templates: per lane, a level run from the mark to the picture's edge, an elbow 20px out, a short diagonal
+ * to the label's height and a level run into its badge; a mark with a short way out goes straight out through the
+ * edge and round in the margin, each a step further out. Null when tight room above or below cannot keep those turns
+ * 3px apart (the router then takes over).
+ */
+function templateLines(
+  drawn: readonly CalloutInput[],
+  marks: readonly Mark[],
+  labels: readonly Label[],
+  sides: readonly ('left' | 'right')[],
+  box: Rect,
+  bounds: Rect | null,
+): { onPicture: Pt[]; offPicture: Pt[] }[] | null {
+  const out: { onPicture: Pt[]; offPicture: Pt[] }[] = [];
+  for (const side of ['left', 'right'] as const) {
+    const order = marks.map((_, i) => i).filter((i) => sides[i] === side);
+    if (!order.length) continue;
+    const right = side === 'right';
+    const dir = right ? 1 : -1;
+    const edgeX = right ? box.x + box.w : box.x;
+    const middle = (i: number) => marks[i].target.y + marks[i].target.h / 2;
+    // Leaders that leave through the top or bottom edge run round in the margin, each a step further out, so two never
+    // share a line; the one nearest the lane runs innermost.
+    const exits = new Map<number, ReturnType<typeof shortExit>>();
+    for (const i of order) {
+      const level = edgeToward(marks[i], side, middle(i));
+      exits.set(i, shortExit(marks[i], box, Math.abs(edgeX - level[0]), side, bounds));
+    }
+    const rank = new Map<number, number>();
+    const across = new Map<number, number>();
+    for (const edge of [box.y, box.y + box.h]) {
+      const on = order.filter((i) => exits.get(i)?.edgeY === edge);
+      // Tight room above or below spreads the turns evenly; too tight to keep them 3px apart is the router's.
+      const room = on.length ? (exits.get(on[0]) as { room: number }).room : Infinity;
+      if (on.length && (room - 3) / on.length < 3) return null;
+      for (const i of on) across.set(i, on.length);
+      on.sort((a, b) => Math.abs(edgeX - (exits.get(a) as { start: Pt }).start[0]) - Math.abs(edgeX - (exits.get(b) as { start: Pt }).start[0])).forEach((i, r) => {
+        rank.set(i, r);
+      });
+    }
+    for (const i of order) {
+      const l = labels[i];
+      const cy = l.y + l.h / 2;
+      // The line runs into the label's number badge: no gap, no end cap for it to leave hanging.
+      const endX = right ? l.x : l.x + l.w;
+      const short = exits.get(i);
+      if (short) {
+        const { start, edgeY, room } = short;
+        const sign = edgeY === box.y ? -1 : 1;
+        const r = rank.get(i) ?? 0;
+        // Each a step further out, but never past the slide's edge, and never two on one line.
+        const n = across.get(i) ?? 1;
+        const band = edgeY + sign * Math.min(10 + 7 * r, ((room - 3) * (r + 1)) / n);
+        const elbowX = edgeX + dir * (20 + 7 * r);
+        out[i] = {
+          onPicture: Math.abs(edgeY - start[1]) > 1 ? [start, [start[0], edgeY]] : [],
+          offPicture: [[start[0], edgeY], [start[0], band], [elbowX, band], [elbowX + dir * 14, cy], [endX, cy]],
+        };
+      } else {
+        const start = edgeToward(marks[i], side, cy);
+        const elbow: Pt = [edgeX + dir * 20, start[1]];
+        out[i] = {
+          onPicture: Math.abs(edgeX - start[0]) > 1 ? [start, [edgeX, start[1]]] : [],
+          offPicture: Math.abs(cy - start[1]) < 2 ? [[edgeX, start[1]], [endX, start[1]]] : [[edgeX, start[1]], elbow, [elbow[0] + dir * 14, cy], [endX, cy]],
+        };
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Whether drafted leaders read badly enough to route: two that cross, two that run along each other, or one that runs
+ * through another callout's mark or another label. Pure geometry over a handful of segments: microseconds.
+ */
+function tangled(lines: readonly { onPicture: Pt[]; offPicture: Pt[] }[], marks: readonly Mark[], labels: readonly Label[]): boolean {
+  const segs = lines.map((l) => {
+    const pts = [...l.onPicture, ...l.offPicture];
+    const out: [Pt, Pt][] = [];
+    for (let j = 1; j < pts.length; j++) if (pts[j][0] !== pts[j - 1][0] || pts[j][1] !== pts[j - 1][1]) out.push([pts[j - 1], pts[j]]);
+    return out;
+  });
+  const boxes = marks.map(routeBox);
+  for (let i = 0; i < segs.length; i++) {
+    for (const [a, b] of segs[i]) {
+      for (let k = 0; k < marks.length; k++) if (k !== i && (crosses(a, b, boxes[k]) || crosses(a, b, labels[k]))) return true;
+      for (let k = i + 1; k < segs.length; k++) for (const [c, d] of segs[k]) if (meet(a, b, c, d)) return true;
+    }
+  }
+  return false;
+}
+
+/** Two segments that cross through both their insides, or lie on one line within 2px and overlap by more than 1px. */
+function meet(a: Pt, b: Pt, c: Pt, d: Pt): boolean {
+  const o = (p: Pt, q: Pt, r: Pt) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+  const d1 = o(c, d, a);
+  const d2 = o(c, d, b);
+  const d3 = o(a, b, c);
+  const d4 = o(a, b, d);
+  if (((d1 > 1e-6 && d2 < -1e-6) || (d1 < -1e-6 && d2 > 1e-6)) && ((d3 > 1e-6 && d4 < -1e-6) || (d3 < -1e-6 && d4 > 1e-6))) return true;
+  // A shared run: parallel, within 2px of each other, overlapping along their length.
+  const ux = b[0] - a[0];
+  const uy = b[1] - a[1];
+  const len = Math.hypot(ux, uy);
+  if (len < 1e-6 || Math.abs(ux * (d[1] - c[1]) - uy * (d[0] - c[0])) > 1e-6 * len * Math.hypot(d[0] - c[0], d[1] - c[1]) + 1e-9) return false;
+  if (Math.abs(d1) / len > 2) return false;
+  const t = (p: Pt) => ((p[0] - a[0]) * ux + (p[1] - a[1]) * uy) / len;
+  const lo = Math.max(0, Math.min(t(c), t(d)));
+  const hi = Math.min(len, Math.max(t(c), t(d)));
+  return hi - lo > 1;
 }
 
 function leaders(
@@ -579,8 +718,9 @@ function leaders(
     const l = laneOf(m);
     const edgeX = l.side === 'right' ? box.x + box.w : box.x;
     const sideRun = Math.abs(edgeX - edgeToward(m, l.side, middle(m))[0]);
-    exits[i] = shortExit(m, box, sideRun, bounds);
-    if (sideRun > MAX_LEADER_RUN * box.w && !exits[i]) return { reason: 'long-leader' };
+    const short = shortExit(m, box, sideRun, l.side, bounds);
+    exits[i] = short ? (short.edgeY === box.y ? 'T' : 'B') : null;
+    if (sideRun > MAX_LEADER_RUN * box.w && !short) return { reason: 'long-leader' };
     if (drawn[i].label.w > l.w - 2 * GAP) return { reason: 'no-room' };
     byLane.set(l, [...(byLane.get(l) ?? []), i]);
   }
@@ -615,20 +755,41 @@ function leaders(
   const labels: Label[] = [];
   for (const [, idx] of byLane) for (const i of idx.slice().sort((a, b) => labelAt[a].y - labelAt[b].y)) labels.push(labelAt[i]);
 
+  const leadersOf = (lines: readonly { onPicture: Pt[]; offPicture: Pt[] }[]): Leader[] =>
+    labels
+      .map((l) => drawn.findIndex((c) => c.id === l.id))
+      .map((i) => {
+        const c = drawn[i];
+        const tone = marks[i].tone;
+        return { id: c.id, ink: c.ink, opacity: marks[i].opacity, ...(tone ? { tone } : {}), ...lines[i] };
+      });
+
+  // THE FAST PATH. The fixed templates draw in microseconds; most slides' leaders come out clean, and those stay as
+  // drawn. Only leaders the templates tangle (two that cross or share a run, one through another mark or a label, or
+  // turns with no room to keep apart) go to the router, which costs milliseconds.
+  const drafted = templateLines(drawn, marks, labelAt, sideAt, box, bounds);
+  if (drafted && !tangled(drafted, marks, labelAt)) return { leaders: leadersOf(drafted), labels, chips: [] };
   if (!router) return { reason: 'no-route' };
   // The short ways out first; when they cannot all be drawn clean (two toolbar marks under a thin strip of slide), any
   // way the router finds.
-  const lines =
-    routeLeaders(router, marks, labelAt, sideAt, exits, box, obstacles, bounds) ??
-    (exits.some(Boolean) ? routeLeaders(router, marks, labelAt, sideAt, exits.map(() => null), box, obstacles, bounds) : null);
-  if (!lines) return { reason: 'no-route' };
-  const out: Leader[] = [];
-  for (const i of labels.map((l) => drawn.findIndex((c) => c.id === l.id))) {
-    const c = drawn[i];
-    const tone = marks[i].tone;
-    out.push({ id: c.id, ink: c.ink, opacity: marks[i].opacity, ...(tone ? { tone } : {}), ...lines[i] });
+  const tries = exits.some(Boolean) ? [exits, exits.map(() => null)] : [exits];
+  for (const attempt of tries) {
+    const req = routeRequest(marks, labelAt, sideAt, attempt, box, obstacles, bounds);
+    let geo: RoutedLines | null | undefined;
+    try {
+      geo = router.route(...req.args);
+    } catch {
+      geo = null;
+    }
+    if (geo === undefined) {
+      // The router answers later (a worker): the drafted lines stand in, and the host lays out again with the answer.
+      const standIn = drafted ?? labelAt.map((l, i) => ({ onPicture: [], offPicture: [[sideAt[i] === 'right' ? l.x : l.x + l.w, l.y + l.h / 2] as Pt] }));
+      return { leaders: leadersOf(standIn), labels, chips: [], routing: req.args };
+    }
+    const lines = readRoute(geo, req, marks, labelAt, sideAt, box, bounds);
+    if (lines) return { leaders: leadersOf(lines), labels, chips: [], routed: true };
   }
-  return { leaders: out, labels, chips: [] };
+  return { reason: 'no-route' };
 }
 
 /** The box a mark stands for when lines are routed round it: what it names and its ink, or a dot's own rim. */
@@ -724,13 +885,17 @@ function startOn(m: Mark, q: Pt): { at: Pt; level: boolean } | null {
   }
 }
 
-/**
- * Route every leader through the host's router, with every mark, label and obstacle as a fixed box, and check what
- * comes back: each line leaves its mark's ink, ends on its label's number badge, keeps off every other box and inside
- * the bounds, and leaves the picture once. Null, and the slide takes pins, when any line falls short.
- */
-function routeLeaders(
-  router: LeaderRouter,
+/** The arguments a router is called with (`LeaderRouter.route`): plain data, so a host can post them to a worker. */
+export type RouteArgs = Parameters<LeaderRouter['route']>;
+
+/** One routing of every leader: the router's arguments, and the boxes its answer is checked against. */
+interface RouteRequest {
+  readonly args: RouteArgs;
+  readonly rects: Map<string, Rect>;
+}
+
+/** Every mark, label and obstacle as a fixed box, one edge per callout: what the router is asked to draw. */
+function routeRequest(
   marks: readonly Mark[],
   labels: readonly Label[],
   sides: readonly ('left' | 'right')[],
@@ -738,7 +903,7 @@ function routeLeaders(
   box: Rect,
   obstacles: readonly Rect[],
   bounds: Rect | null,
-): { onPicture: Pt[]; offPicture: Pt[] }[] | null {
+): RouteRequest {
   type Shape = { id: string; ports: Partial<Record<RouteSide, [number, number][]>> };
   const shapes: Shape[] = [];
   const rects = new Map<string, Rect>();
@@ -766,19 +931,32 @@ function routeLeaders(
     positions[id] = { x: r.x + r.w / 2, y: r.y + r.h / 2 };
   }
   const edges = marks.map((_, i) => ({ from: `m${i}`, to: `l${i}` }));
-  let geo: RoutedLines | null;
-  try {
-    geo = router.route({ shapes, edges }, sizes, positions, { ...(bounds ? { bounds } : {}), fields: [box], jog: LEADER_JOG });
-  } catch {
-    return null;
-  }
+  const opts = { ...(bounds ? { bounds } : {}), fields: [box], jog: LEADER_JOG };
+  return { args: [{ shapes, edges }, sizes, positions, opts], rects };
+}
+
+/**
+ * Check what a router drew: each line leaves its mark's ink, ends on its label's number badge, keeps off every other
+ * box and inside the bounds, and leaves the picture once. The lines, snapped onto the ink and the badge; null when any
+ * falls short (the slide then takes pins).
+ */
+function readRoute(
+  geo: RoutedLines | null,
+  req: RouteRequest,
+  marks: readonly Mark[],
+  labels: readonly Label[],
+  sides: readonly ('left' | 'right')[],
+  box: Rect,
+  bounds: Rect | null,
+): { onPicture: Pt[]; offPicture: Pt[] }[] | null {
   if (!geo) return null;
   const q = geo.quality;
   if (q.linesThroughShapes || q.linesThroughEnds || q.sharedRuns || q.endsOffBox) return null;
   const n0 = geo.nodes.m0;
-  if (!n0) return null;
-  const dx = positions.m0.x - n0.cx;
-  const dy = positions.m0.y - n0.cy;
+  const p0 = req.args[2].m0;
+  if (!n0 || !p0) return null;
+  const dx = p0.x - n0.cx;
+  const dy = p0.y - n0.cy;
   const out: { onPicture: Pt[]; offPicture: Pt[] }[] = [];
   for (let i = 0; i < marks.length; i++) {
     const r = geo.routes.find((x) => x.index === i);
@@ -804,7 +982,7 @@ function routeLeaders(
     for (let j = 1; j <= last; j++) {
       const [a, b] = [pts[j - 1], pts[j]];
       if (Math.abs(a[0] - b[0]) > 0.01 && Math.abs(a[1] - b[1]) > 0.01) return null;
-      for (const [id, rect] of rects) if (id !== `m${i}` && id !== `l${i}` && crosses(a, b, rect)) return null;
+      for (const [id, rect] of req.rects) if (id !== `m${i}` && id !== `l${i}` && crosses(a, b, rect)) return null;
       if (marks[i].shape !== 'dot' && crosses(a, b, marks[i].target)) return null;
       if (crosses(a, b, l)) return null;
     }

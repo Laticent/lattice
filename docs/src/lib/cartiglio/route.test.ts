@@ -1,11 +1,12 @@
-// Leaders, routed: Trama's fixed-positions router draws every leader between fixed boxes (each mark, each label, the
-// slide's own words), so a leader never runs through a mark or a label, never along another leader, and crosses as
-// few as it can. Each case here is one the fixed templates got wrong, kept as the proof.
+// Leaders, routed: the fixed templates draw first, and when their lines tangle (cross, share a run, or run through
+// another mark or a label) Trama's fixed-positions router draws every leader between fixed boxes, so none runs through
+// a mark or a label or along another, and they cross as few as they can. Each case here is one the templates alone got
+// wrong, kept as the proof; the last two cover the router deferring to a worker.
 import { describe, expect, it } from 'vitest';
 import { graphLayoutKernel } from '../trama/index.js';
 import type { Spot } from './address.js';
 import { place, type Rect } from './fit.js';
-import { type CalloutInput, crosses, type Lane, type Layout, type LayoutInput, layout as layoutOf, type Mark, markBounds, type Pt } from './layout.js';
+import { type CalloutInput, crosses, type Lane, type Layout, type LayoutInput, type LeaderRouter, layout as layoutOf, type Mark, markBounds, type Pt, type RouteArgs } from './layout.js';
 
 const router = graphLayoutKernel();
 const layout = (input: LayoutInput) => layoutOf({ router, ...input });
@@ -81,20 +82,22 @@ describe('routed leaders', () => {
 		}
 	});
 
-	it('draws every leader in square runs, into its label’s number badge, in both lanes', () => {
-		// The left lane's badge is a label's right edge, the right lane's its left edge; both at the label's middle.
+	it('draws routed leaders in square runs, into each label’s number badge, in both lanes', () => {
+		// A tangle on each side, so the router draws them all. The left lane's badge is a label's right edge, the right
+		// lane's its left edge; both at the label's middle.
 		const out = layout({
 			placement: gallery,
 			composition: 'gallery',
 			lanes,
 			callouts: [
-				callout('a', 1, region(0.05, 0.3, 0.15, 0.4)),
-				callout('b', 2, { kind: 'point', x: 0.12, y: 0.45 }),
-				callout('c', 3, region(0.8, 0.45, 0.9, 0.55)),
-				callout('d', 4, { kind: 'point', x: 0.95, y: 0.56 }),
+				callout('a', 1, region(0.073, 0.513, 0.115, 0.553)),
+				callout('b', 2, region(0.241, 0.514, 0.282, 0.554)),
+				callout('c', 3, region(0.885, 0.513, 0.927, 0.553)),
+				callout('d', 4, region(0.718, 0.514, 0.759, 0.554)),
 			],
 		});
 		expect(out.style).toBe('leader');
+		expect(out.routed).toBe(true);
 		for (const l of out.leaders) {
 			const pts = lineOf(out, l.id);
 			const label = out.labels.find((x) => x.id === l.id) as Rect & { align: string };
@@ -150,16 +153,53 @@ describe('routed leaders', () => {
 		for (const [p, q] of segments(lineOf(out, 'b'))) expect(crosses(p, q, markBounds(out.marks[0]))).toBe(false);
 	});
 
-	it('takes pins when no leader can be drawn clean, or no router is given', () => {
+	it('takes pins when no leader can be drawn clean, or tangled leaders have no router', () => {
 		// A frame inside another: the inner one's leader cannot leave without crossing the outer one's ink.
 		const nested = [callout('a', 1, region(0.6, 0.3, 0.9, 0.7)), callout('b', 2, region(0.7, 0.45, 0.8, 0.55))];
 		const out = layout({ placement: gallery, composition: 'gallery', lanes, callouts: nested });
 		expect(out.style).toBe('pin');
 		expect(out.fallback).toEqual({ from: 'leader', reason: 'no-route' });
 		expect(out.badges).toHaveLength(2);
-		const none = layoutOf({ placement: gallery, composition: 'gallery', lanes, callouts: [callout('a', 1, region(0.8, 0.4, 0.9, 0.5))] });
+		const none = layoutOf({ placement: gallery, composition: 'gallery', lanes, callouts: nested });
 		expect(none.fallback).toEqual({ from: 'leader', reason: 'no-route' });
-		// FALSIFIABLE: the same callout alone, with the router, takes its leader.
-		expect(layout({ placement: gallery, composition: 'gallery', lanes, callouts: [callout('a', 1, region(0.8, 0.4, 0.9, 0.5))] }).style).toBe('leader');
+		// FALSIFIABLE: one callout alone needs no router: the template's leader stands.
+		const alone = layoutOf({ placement: gallery, composition: 'gallery', lanes, callouts: [callout('a', 1, region(0.8, 0.4, 0.9, 0.5))] });
+		expect(alone.style).toBe('leader');
+		expect(alone.routed).toBeUndefined();
+	});
+
+	it('defers to a router that answers later: the templates stand in, then the answer lands', () => {
+		const input: LayoutInput = {
+			placement: gallery,
+			composition: 'gallery',
+			lanes,
+			callouts: [callout('a', 1, region(0.885, 0.513, 0.927, 0.553)), callout('b', 2, region(0.718, 0.514, 0.759, 0.554))],
+		};
+		const answers = new Map<string, ReturnType<typeof router.route>>();
+		const later: LeaderRouter = { route: (...args) => answers.get(JSON.stringify(args)) };
+		const first = layoutOf({ ...input, router: later });
+		expect(first.style).toBe('leader');
+		expect(first.routing).toBeTruthy();
+		expect(first.leaders).toHaveLength(2);
+		// The worker's answer, as a host caches it; laid out again, the routed lines land: the same as routing at once.
+		const args = first.routing as RouteArgs;
+		answers.set(JSON.stringify(args), router.route(...args));
+		const second = layoutOf({ ...input, router: later });
+		expect(second.routing).toBeUndefined();
+		expect(second.routed).toBe(true);
+		expect(second.leaders).toEqual(layout(input).leaders);
+	});
+
+	it('never asks the router about leaders the templates draw clean', () => {
+		let asked = 0;
+		const counting: LeaderRouter = {
+			route: (...args) => {
+				asked++;
+				return router.route(...args);
+			},
+		};
+		const out = layoutOf({ placement: gallery, composition: 'gallery', lanes, router: counting, callouts: [callout('a', 1, region(0.8, 0.4, 0.9, 0.5)), callout('b', 2, region(0.1, 0.6, 0.2, 0.7))] });
+		expect(out.style).toBe('leader');
+		expect(asked).toBe(0);
 	});
 });

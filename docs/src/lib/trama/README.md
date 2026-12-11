@@ -84,7 +84,12 @@ are cached per kernel.
     under the lines): a turn inside one costs extra, and a stub that ends in one may run on
     to the lane just outside its edge.
   Ports and bounds are never-rules and fields a cost, all inside the one solver, so every
-  phase keeps them.
+  phase keeps them. `opts.jog` lowers the shortest step between turns (default 12), for lines
+  into small fixed ends.
+- **`routeWorker(window, graphLayoutKernel)`** runs `route` in a worker built from the
+  kernel's source, the way live layout does: `w.route([model, sizes, positions, opts])`
+  resolves the drawing. A host that blocks blob workers gets null; a worker that errors or
+  misses its deadline (3 s) resolves every call null from then on.
 - Shape kinds **`start`** and **`end`** (a filled dot; a ring around a dot) are ordinary
   small boxes to the kernel; the pipeline's `outline` draws them. On the grid they hug the
   shape they lead into or out of.

@@ -25,7 +25,7 @@ import {
 } from './layout.js';
 import { overlaySvg } from './svg.js';
 
-// Leaders are routed by Trama's fixed-positions router, as the page's placer routes them.
+// Leaders the templates tangle are routed by Trama's fixed-positions router, as the page's placer routes them.
 const router = graphLayoutKernel();
 const layout = (input: LayoutInput) => layoutOf({ router, ...input });
 
@@ -410,9 +410,8 @@ describe('checker fixes', () => {
 		expect(Math.min(...ys)).toBeLessThan(9);
 	});
 
-	it('keeps two leaders in a tight room on separate lines', () => {
-		// 9px above the picture and two toolbar marks: both cannot go out the top 6px apart, so the router takes one
-		// another way rather than run them on one line.
+	it('keeps two turns in a tight room on separate lines', () => {
+		// 9px above the picture and two toolbar marks leaving through the top: the turns share 6px, so they split it.
 		const near = place({ w: 880, h: 550 }, { x: 400, y: 9, w: 880, h: 550 }, { mode: 'contain' });
 		const out = layout({
 			placement: near,
@@ -427,7 +426,7 @@ describe('checker fixes', () => {
 		const bands = out.leaders.map((l) => Math.min(...l.offPicture.map((p) => p[1])));
 		expect(bands).toHaveLength(2);
 		for (const b of bands) expect(b).toBeGreaterThanOrEqual(0);
-		// FALSIFIABLE: a plain clamp put both on y=3.
+		// FALSIFIABLE: the plain clamp put both on y=3.
 		expect(Math.abs(bands[0] - bands[1])).toBeGreaterThanOrEqual(3);
 	});
 

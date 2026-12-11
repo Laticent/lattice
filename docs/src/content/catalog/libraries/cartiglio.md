@@ -43,7 +43,7 @@ Pointing at something in a picture sounds simple. On a real slide it goes wrong 
 - **Follow the crop.** `place` and `steer` are the arithmetic of `object-fit` and `object-position`: Cartiglio reports a spot the crop hides and moves the crop to keep every callout in view.
 - **Read the pixels.** Each mark is a thin ink stroke over a halo of the opposite lightness, and the ink is picked from the brightness under it, so it reads on any picture.
 - **Fit the ring.** `snap` hugs the subject inside a span, and never grows past what the author wrote.
-- **Lay out, or say why not.** Leaders to a lane beside the picture, chips on it, or numbered pins with a key. Leaders are routed by Trama's fixed-positions router, so none runs through a mark or a label, or along another leader, and they cross as little as they can. A leader that would cross more than a quarter of the picture, leaders no route can draw clean, or a chip with no clear spot, falls the whole picture back to pins, with the reason.
+- **Lay out, or say why not.** Leaders to a lane beside the picture, chips on it, or numbered pins with a key. Leaders take quick fixed shapes, and when those tangle, Trama's fixed-positions router draws them, so none runs through a mark or a label, or along another leader, and they cross as little as they can. A leader that would cross more than a quarter of the picture, leaders no route can draw clean, or a chip with no clear spot, falls the whole picture back to pins, with the reason.
 
 ## How to use it
 
@@ -71,7 +71,7 @@ overlay.innerHTML = overlaySvg(result, { width: box.w, height: box.h });
 | `place` · `steer` · `visibility` | Where the picture lands, the crop that keeps every callout, and what the crop hides |
 | `lumaOf` · `sampler` · `pickInk` | Light or dark ink from the pixels under a mark |
 | `snap` | A span's ring fitted to its subject |
-| `layout` | Marks, leaders, labels, chips, badges and a spotlight, or a fallback with its reason; leaders need a `router` (Trama's `graphLayoutKernel()`) |
+| `layout` | Marks, leaders, labels, chips, badges and a spotlight, or a fallback with its reason; tangled leaders need a `router` (Trama's `graphLayoutKernel()`) |
 | `overlaySvg` · `CARTIGLIO_CSS` | The overlay, colored by `--cartiglio-*` tokens |
 
 ## Where else it fits

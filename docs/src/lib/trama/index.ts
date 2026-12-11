@@ -11,3 +11,5 @@ export { installGraphPass } from './pipeline.js';
 export type { CenterRung, LabelBox, LabelItem, LabelStage, PlacedLabel, RadialKernel, RadialObstacle, RadialPoint, RadialRadius, RadialRect, StarResult, StarSpec, TwoRingGeometry, TwoRingNode, TwoRingSpec } from './radial.js';
 export { radialLayoutKernel } from './radial.js';
 export type * from './types.js';
+export type { RouteCall, RouteWorker } from './worker.js';
+export { routeWorker } from './worker.js';

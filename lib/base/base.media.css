@@ -410,8 +410,9 @@ section > .picture-callouts {
 }
 /* Until the page places the list, it is read but not seen: a number with nothing to point at would mislead. The
  * measuring state lets each label take its own width (an absolutely placed box in a zero-width parent would shrink to
- * its longest word). */
-section > .picture-callouts:not([data-placed]):not([data-placing]) { clip-path: inset(50%); }
+ * its longest word). A list whose leaders a worker is routing (`data-routing`) is placed already, its drafted lines
+ * standing in, so it stays seen. */
+section > .picture-callouts:not([data-placed]):not([data-placing]):not([data-routing]) { clip-path: inset(50%); }
 section > .picture-callouts[data-placing] { visibility: hidden; }
 section > .picture-callouts > .picture-callout {
   position: absolute;

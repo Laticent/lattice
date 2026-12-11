@@ -24,9 +24,10 @@ where everything goes.
 - **Layout.** Three styles: a **leader** to a label in a lane beside the picture, a **chip** on the
   picture near its mark, or numbered **pins** with a key. The composition picks one; the author may
   override it.
-- **Routing.** Leaders are drawn by a line router you pass in (`router`), as Trama's fixed-positions
-  router: every mark, label and obstacle is a fixed box, so a leader never runs through a mark or a
-  label, never along another leader, and crosses as few others as it can. Cartiglio imports none.
+- **Routing.** Leaders first take fixed templates, in microseconds. When those tangle (two leaders
+  cross or share a run, or one runs through another mark or a label), a line router you pass in
+  (`router`, Trama's fixed-positions router) draws them all between fixed boxes, so none runs through
+  a mark or a label or along another, and they cross as few as they can. Cartiglio imports none.
 
 **The refusal: Cartiglio never draws a callout it cannot place truthfully.** A spot the crop hid, a
 leader that would cross more than a quarter of the picture, leaders no router can draw clean, a chip
@@ -72,8 +73,8 @@ to a label leaves the mark's ink (a ring's rim at a side's middle, a frame's edg
 stroke), never from the side away from the label, never across what the mark names, and runs into the label's number
 badge.
 
-Leaders need a router. Pass Trama's (`npm install @laticent/trama`); without one, a slide that would take leaders
-takes pins, with the reason `no-route`:
+Tangled leaders need a router. Pass Trama's (`npm install @laticent/trama`); without one, a slide whose template
+leaders tangle takes pins, with the reason `no-route`:
 
 ```ts
 import { graphLayoutKernel } from '@laticent/trama';
@@ -82,9 +83,12 @@ const router = graphLayoutKernel(); // keep one: it is pure, and reusable
 const result = layout({ placement, composition: 'gallery', lanes, callouts, bounds: slide, router });
 ```
 
-Any object with Trama's `route(model, sizes, positions, { bounds, fields })` shape will do (`LeaderRouter`): a shape's
-`ports` say where a line may end on each side, `bounds` holds every line inside the slide, and `fields: [picture]` keeps
-a line's turns off the picture. A toned callout
+Any object with Trama's `route(model, sizes, positions, { bounds, fields, jog })` shape will do (`LeaderRouter`): a
+shape's `ports` say where a leader may end on each side, `bounds` holds every leader inside the slide, and `fields: [picture]`
+keeps a leader's turns off the picture. Routing costs milliseconds, so a page can keep it off its thread: a router whose
+`route` returns `undefined` defers, the layout keeps the template leaders and names the call in `result.routing`, and the
+host runs it in a worker (Trama's `routeWorker(window, graphLayoutKernel)`) and lays out again with the answer. Lattice's
+placer does this, and holds `data-placed` until the routed leaders are drawn. A toned callout
 (`tone: 'cat-3'`) draws in the class `cartiglio-tone--cat-3`: set `--cartiglio-tone`, `--cartiglio-tone-halo` and
 `--cartiglio-on-tone` on it.
 
@@ -121,7 +125,7 @@ bare number, a two-axis position takes two words. `for=C3-E4`, never `C3:E4`; `x
 | `pickInk(sampler, spot)` | `light` or `dark` |
 | `textureOf(luma, cols?)` · `busyness(texture, placement, rect)` | how busy each cell of the picture is, 0 to 9; the mean under a rectangle. Pass the texture to `layout` and a chip goes to the flattest spot that fits |
 | `snap(luma, region)` | the region fitted to its subject, or the region kept with a reason |
-| `pickStyle(composition, count, hasLanes)` · `layout(input)` | marks, leaders, labels, chips, badges, a spotlight, what was dropped and any fallback; leaders are routed by `input.router` |
+| `pickStyle(composition, count, hasLanes)` · `layout(input)` | marks, leaders, labels, chips, badges, a spotlight, what was dropped and any fallback; tangled leaders are routed by `input.router` |
 | `markBounds(mark)` · `edgeNearest(mark, point)` · `crosses(a, b, rect)` | a mark's ink box; the point on its edge a line toward `point` leaves from; whether a segment passes through a rectangle |
 | `overlaySvg(layout, { width, height })` | the overlay as one `<svg>`, colored by classes only |
 | `gridSvg(placement, { width, height })` | the A1–H8 author grid over a placed picture, as the crop shows it: lines clipped to the box, a name for every column and row in view |

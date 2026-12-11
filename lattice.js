@@ -1415,11 +1415,12 @@ const { SETTLE_FONTS_SRC } = require('./lib/core/font-settle');
 const { EQUALIZE_CARD_TAGS_SRC } = require('./lib/core/card-tag-equalize');
 const { SETTLE_RUN_PLACEMENT_SRC } = require('./lib/core/run-placement');
 // The picture callouts the page has not placed yet, placed now: the count of lists that changed, as the passes beside it
-// count (the inline script usually got there first, and then this writes nothing).
+// count (the inline script usually got there first, and then this writes nothing). A list whose leaders a worker is
+// routing (`data-routing`) is placed again by its answer, so it is left to it (awaitPictureRouting waits for it).
 const PLACE_PICTURE_CALLOUTS_SRC = `function (doc) {
   var P = globalThis.__latticePictureCallouts;
   if (!P) return 0;
-  var q = 'ol.picture-callouts:not([data-placed])';
+  var q = 'ol.picture-callouts:not([data-placed]):not([data-routing])';
   var before = doc.querySelectorAll(q).length;
   if (!before) return 0;
   P.placeAll(doc);
@@ -3502,7 +3503,8 @@ if (hasFlowchart) {
 // dispatches (equalizeCardTagsInPage) places at once, so the PDF capture never races it. The size, ink and snapped rings
 // were stamped into each model from the file before the page loaded (stampPictureCalloutsForExport).
 let pictureCalloutsScript = '';
-if (CALLOUT_GRID || highlightedSlides.some((s) => s.includes('class="picture-callouts"'))) {
+const HAS_PICTURE_CALLOUTS = highlightedSlides.some((s) => s.includes('class="picture-callouts"'));
+if (CALLOUT_GRID || HAS_PICTURE_CALLOUTS) {
   try {
     const { PICTURE_CALLOUTS_IIFE } = require('./lib/export/picture-callouts-page.generated.js');
     pictureCalloutsScript = `${ENGINE_SCRIPT_OPEN}\n${PICTURE_CALLOUTS_IIFE}\n(function(){var P=globalThis.__latticePictureCallouts;if(!P)return;var f=0;function go(){P.placeAll(document)${CALLOUT_GRID ? ';P.drawGrids(document)' : ''}}function onResize(e){if(!e.isTrusted)return go();if(!f)f=requestAnimationFrame(function(){f=0;go()})}if(document.fonts&&document.fonts.ready)document.fonts.ready.then(go);else go();addEventListener('resize',onResize)})();\n</script>`;
@@ -4245,6 +4247,7 @@ async function renderBody(browser, g, closeBrowser) {
       console.warn(`  ⚠ ${timedOut} deferred resource(s) did not settle within 10s — exported without them.`);
     }
     await equalizeCardTagsInPage(label);
+    await awaitPictureRouting(label);
     await drawCalloutGridInPage(label);
   };
   // Every boxed card tag on a slide takes one size (lib/core/card-tag-equalize.js — the
@@ -4273,6 +4276,14 @@ async function renderBody(browser, g, closeBrowser) {
   const equalizeCardTagsInPage = (label) => (TAGS_REACH_DELIVERABLE
     ? g(() => page.evaluate(`(() => { const n = (${EQUALIZE_CARD_TAGS_SRC})(document) + (${LIFT_COVER_TEXT_SRC})(document) + (${SETTLE_RUN_PLACEMENT_SRC})(document) + (${PLACE_PICTURE_CALLOUTS_SRC})(document); if (n) window.dispatchEvent(new Event('resize')); return n; })()`), `equalize card tags and place split runs${label}`)
     : Promise.resolve(0));
+
+  // A picture whose callout leaders tangle is routed in a worker (lib/transformers/picture-callouts-place.js): its list
+  // reads `data-routing`, without `data-placed`, until the answer is placed. No capture may take the stand-in lines, so
+  // wait for every answer. The worker's own deadline (3 s) turns a missing answer into pins, so this bound is a backstop.
+  const awaitPictureRouting = (label) => (HAS_PICTURE_CALLOUTS
+    ? g(() => page.waitForFunction(() => !document.querySelector('ol.picture-callouts[data-routing]'), { timeout: 8000, polling: 50 }).then(() => true, () => false), `route picture callout leaders${label}`)
+        .then((ok) => { if (ok === false && !QUIET) console.warn(`  ⚠ picture callout leaders were still routing after 8s${label} — exported with the drafted lines.`); })
+    : Promise.resolve());
 
   // THE SETTLE BARRIER (lib/plugins/hydrate-script.js). A plugin figure drawn in the browser is
   // captured only once no placeholder reads `data-lattice-settle="pending"`. This used to hold by
@@ -4563,7 +4574,6 @@ async function renderBody(browser, g, closeBrowser) {
       // exactly what the file holds, so the split never measures a layout the deliverable does not have.
       cleanDocHtml = head + body;
       fs.writeFileSync(outHtml, cleanDocHtml);
-      {
         await g(() => page.goto(pathToFileURL(path.resolve(outHtml)).href, { waitUntil: 'load', timeout: 60000 }), 'navigate (tables)');
         await g(() => page.evaluate(async () => {
           try { await Promise.all([...document.fonts].map((f) => f.load().catch(() => {}))); await document.fonts.ready; } catch (_e) { /* fonts API unavailable */ }
@@ -4571,7 +4581,6 @@ async function renderBody(browser, g, closeBrowser) {
         }), 'load fonts (tables)');
         await settleDeferredMedia(' (tables)');
         await awaitPluginFigures(' (tables)');
-      }
     }
   }
 
@@ -4734,6 +4743,7 @@ async function renderBody(browser, g, closeBrowser) {
   // A trim clamps body text, not tags, so this is normally a no-op; it keeps the reserve true
   // for the overflow measurement if a trim ever does reach a tag.
   await equalizeCardTagsInPage(' (after trim)');
+  await awaitPictureRouting(' (after trim)');
   await drawCalloutGridInPage(' (after trim)');
   // Where the equalize pass does NOT reach the file (a plain `.html`: no script), a card tag that
   // wraps keeps its own height against a one-line reserve and covers the top of its card body.
