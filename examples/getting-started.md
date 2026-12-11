@@ -44,6 +44,8 @@ No account and nothing to install. The editor sits on the left, the live slide o
 
 ![The Studio on first open: the editor beside the live preview of the Welcome deck](media/getting-started/write.jpg)
 
+`@callout{[{The editor, x=40, y=27}, {The live slide, x=52, y=31}]}`
+
 ---
 
 <!-- @meta{image, class=split} -->
@@ -55,6 +57,8 @@ No account and nothing to install. The editor sits on the left, the live slide o
 Click the layout name above a slide. Its looks and the layouts that fit the same words open in place, and your text stays put.
 
 ![The layout menu open on a list-steps slide, with its looks and alternative layouts](media/getting-started/layout-menu.jpg)
+
+`@callout{[{The layout name, x=50, y=7}, {Its looks, x=6-87, y=33-72}]}`
 
 ---
 
@@ -68,6 +72,8 @@ Search by name or by what you want to say. The slide lands after the one you are
 
 ![The New slide gallery: a search field, the seven jobs, and a picture of each layout](media/getting-started/newslide.jpg)
 
+`@callout{[{Search, x=50, y=17}, {The seven jobs, x=24-62, y=20-24}]}`
+
 ---
 
 <!-- @meta{image, class=mirror} -->
@@ -79,6 +85,8 @@ Search by name or by what you want to say. The slide lands after the one you are
 Fourteen palettes, four more tuned for color-blind viewers, and the moon beside it for dark mode.
 
 ![The palette menu open over the deck, listing the curated, accessible and other palettes](media/getting-started/palette-menu.jpg)
+
+`@callout{[{"Palette, dark mode", x=73-95, y=2-12}, {Color-blind safe, x=5-82, y=63-99}]}`
 
 ---
 
@@ -113,6 +121,8 @@ The arrows move. F fills the screen, and S opens the Stage, the window the roomÂ
 
 ![Present mode showing the Welcome deck's cover, with its controls along the bottom](media/getting-started/present.jpg)
 
+`@callout{[{Fullscreen, x=8, y=3}, {Stage, x=15, y=3}]}`
+
 ---
 
 <!-- @meta{image, class=full-bleed image-card-bottom-left image-card-sm} -->
@@ -124,6 +134,8 @@ The arrows move. F fills the screen, and S opens the Stage, the window the roomÂ
 A present link, PDF, PowerPoint, a webpage or images. Or a live link, to edit it together.
 
 ![The Share sheet: collaborate live, then present link, PDF, PowerPoint and more](media/getting-started/share.jpg)
+
+`@callout{[{Edit it together, x=75.5, y=16}, {Present link, x=75.5, y=31}]}`
 
 ---
 
