@@ -1042,15 +1042,16 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 ## A session started with `create_session` sits idle and never gets its brief
 
 - **Symptom:** `create_session` returns a session id and its status reads running, but the new
-  session never starts the work. `list_events` on it shows no user turn.
+  session never starts the work: it sends no `ack`, and `get_session` shows no `task_summary`.
 - **Cause:** the new session started as a warm spare: its log reads "Claude Code process started
   (warm spare)", and the `prompt` passed to `create_session` is dropped. Seen three times on
   2026-11-29, for both workers of one line of work and once more after, and three of four starts
   on 2026-12-06.
-- **How to tell:** `list_events(kinds: ["user"])` on the new session about 2 minutes after
-  `create_session`. No user turn means the brief never arrived.
-- **Fix:** send the brief with `send_message`, then check for the user turn again. Report the
-  worker started only once it has one. To prevent it, never pass the brief as `prompt`: call
+- **How to tell:** no `ack` from it about 3 minutes after the brief, and `get_session` on it shows
+  no `task_summary` and an idle bucket (`engineering/workflow/communication.md` §Briefs, rule 3). Do
+  not read its transcript with `list_events(kinds: ["user"])`: that page is billed in full.
+- **Fix:** send the brief with `send_message`, then wait for its ack again. Report the
+  worker started only once it acks or shows a turn. To prevent it, never pass the brief as `prompt`: call
   `create_session` without one, wait until `get_session` reads it `connected`, and only then send the
   brief by `send_message` (one sent while it still reads `PENDING` and `disconnected` is lost too)
   (`engineering/workflow/communication.md` §Briefs, rule 3).

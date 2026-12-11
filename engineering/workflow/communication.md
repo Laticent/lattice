@@ -235,9 +235,15 @@ the 📦 deps desk). A content item goes straight to the worker who builds it.
    never gets its brief twice. A brief sent while the new session still reads `PENDING` and
    `disconnected` is lost the same way (the Workflow Desk's start probe, 2026-12-06: sent seconds
    after the create, it never became a turn; resent once connected, it landed, and a dry-run push
-   from its checkout succeeded). About 2 minutes later, read
-   `list_events(kinds: ["user"])` on the new session; with no brief there, send it again, and report
-   the session started only once it has one. This holds for the command center and for a desk. The
+   from its checkout succeeded). **The brief confirms itself:** its last line is
+   `First act: send_message @parent "ack"`, so a brief that became a turn reports back in one
+   inbound line, which names its sender. No ack about 3 minutes after the send: read `get_session`
+   on it (one record, under 1k tokens). A `task_summary`, or a working `status_bucket`, means it has
+   a turn and only the ack is missing; idle with neither means the brief did not land, so send it
+   again. Report the session started only once it has acked or shows a turn. Never confirm with
+   `list_events(kinds: ["user"], limit: 100)`: the filter runs after the page is read and a tool
+   result counts as a `user` event, so one such read cost 40k–370k characters (the command center,
+   2026-12-10). This holds for the command center and for a desk. The
    owner's decision, 2026-12-06: "only by send_message" (event `2bb740c8-eef3-4a65-8f96-1f18472a3a9b`).
 4. **Every `create_session` names the repository**: `source_url: https://github.com/Laticent/lattice`,
    plus `source_revision: <branch>` for a session that continues a pushed branch (a rotation, a
