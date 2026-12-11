@@ -247,6 +247,12 @@ Lattice, because Lattice did not create it and the user did not open it with Lat
 The Library says so in one line. A user who uses Drive for desktop to put files on disk works with the desktop app's
 local folder, so the desktop app does not have this gap.
 
+**Name and photo come from the same scope (ruling 14).** Drive's `about.get` returns the user's `displayName`,
+`photoLink` and `permissionId` under `drive.file`, so the account chip needs no `openid` or `profile` scope and no
+second consent line. Lattice never asks for `emailAddress`. The photo is fetched once, without the token, from
+Google's photo host, and kept as a small copy in the browser (§9.1). If a real sign-in shows the name or photo
+missing, adding `openid profile` is the owner's call, asked first.
+
 ## 6. The model (axes C, D, E)
 
 ### 6.1 One folder layout, on every host
@@ -534,6 +540,12 @@ that ships Drive, not after it (HARD RULE #18: shipping sync while the copy says
 false claim we created). When the broker (§4.2) ships, the copy names it honestly: "a small Lattice service
 renews your Google sign-in; it never sees your files." Slice 5 adds a privacy-policy page, which Google's consent screen requires anyway.
 
+**What the browser keeps about the account (slice 5, ruling 14).** The display name, a copy of the photo of at most
+64 KB, and the `permissionId`, in localStorage under `lattice:drive-account`, until Disconnect deletes them. No
+email, never the token, and no backup carries them. The Connect dialog says this before Google's window opens, and
+the Privacy page's "Google Drive: what Lattice keeps" section says it in full. The name is a default the person can
+change: the Live "Your name" field uses it only when the person never typed a name of their own.
+
 ### 9.2 Threat model (detail stays with the owner and the security desk)
 
 - **The token never touches storage.** The access token lives in memory for up to an hour and is never written to
@@ -541,6 +553,11 @@ renews your Google sign-in; it never sees your files." Slice 5 adds a privacy-po
 - **Requirement: an isolated context for the token.** The Drive access token and every Drive call live in an isolated
   context that page script and preview frames cannot reach (a dedicated worker, or a cross-origin sandboxed frame).
   The page talks to it through a narrow message API.
+  **As built (slice 5):** a dedicated worker (`docs/src/lib/drive-auth/token.worker.ts`), whose `Worker` handle stays
+  in one module's closure. No message returns the token. The token model cannot avoid one moment on the page: Google
+  Identity Services hands the token to a page callback, which posts it to the worker at once and drops its
+  reference. A script already running in the page at that moment could read it; the site CSP is what keeps such a
+  script out, and the broker (slice 9) removes the moment, because the worker then fetches tokens itself.
 - **Requirement: a site CSP on the Studio.** The Studio page gets a site CSP (`followups.d/3277-p1-csp-frame-pages.md`,
   or a Studio-specific policy) that restricts `connect-src`, `img-src`, `media-src` and `frame-src`. The existing
   sanitizers (HARD RULE #22) stay.
@@ -613,6 +630,15 @@ Slices 4 and 6 absorb the former 4b and 7, so there is no slice 7.
     in slice 6 (§6.3, Quotas and cost). The Cloud-console guardrails (billing left unlinked, quota alerts that are not
     email) are the owner's, tracked in `followups.d/3432-p1-drive-project-billing-off.md` and
     `followups.d/3432-p2-drive-quota-alerts.md`.
+
+**Third ruling (2026-12-11, events `68d0b349-fcf0-4e18-9250-4d3859bafea5` and
+`753e46e1-ed55-473d-968a-52b12650ed47`, relayed on #3581):**
+
+14. **Name and photo:** the Studio shows the signed-in person's name and photo. They come from Drive's `about.get`
+    (`fields=user(displayName,photoLink,permissionId)`) under `drive.file` alone; no scope is added. `openid profile`
+    is the fallback only if a real sign-in shows them missing, and only with the owner's OK. They appear on the
+    account chip, as the default name in Live sessions (the "Your name" field stays editable), and wherever the
+    Studio names the author. Everything stays local: no accounts, no database. Email is not used (§5, §9).
 
 ## 12. What was not checked
 

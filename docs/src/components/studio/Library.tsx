@@ -6,6 +6,7 @@ import { PanelDock, PanelEmpty, PanelHeader, PanelSearch, PanelSection, PanelShe
 import { PanelSearchButton, PanelSearchRow } from '@/components/ui/panel-actions';
 import { PillTabs } from '@/components/ui/pill-tabs';
 import { Tip } from '@/components/ui/tooltip';
+import { driveFlagOn } from '@/lib/drive-auth/account-store';
 import { notify } from '@/lib/notify';
 import { useBreakpoint, useLandscapePhone } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';
@@ -45,6 +46,8 @@ import { deleteStudioTheme, listStudioThemes, type StudioTheme } from './theme-l
 // The detail dialog (and the shadcn parts only it uses) loads the first time a photo is opened, not with the Library: most visits never open one.
 // Backup and restore (design §7) loads the first time it is opened, for the same reason.
 const BackupRestoreDialog = React.lazy(() => import('./BackupRestoreDialog').then((m) => ({ default: m.BackupRestoreDialog })));
+// The Google Drive account chip (slice 5): loaded only when the Drive flag is on (`driveFlagOn`).
+const AccountChip = React.lazy(() => import('./AccountChip').then((m) => ({ default: m.AccountChip })));
 const MediaDetailDialog = React.lazy(() => import('./MediaDetailDialog').then((m) => ({ default: m.MediaDetailDialog })));
 
 // The unified Library — one shelf for every saved theme + component + finish + the
@@ -294,6 +297,8 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 	const [finishes, setFinishes] = React.useState<StudioFinish[]>([]);
 	const [docs, setDocs] = React.useState<RefDocRecord[]>([]);
 	const [backupOpen, setBackupOpen] = React.useState(false);
+	// Read once per mount: the flag is a tester's switch (localStorage `lattice:drive` = `on`), not a setting.
+	const [driveOn] = React.useState(driveFlagOn);
 	// Mounted from the first open on (as `dialogWanted` below), so closing it animates out instead of unmounting.
 	const [backupWanted, setBackupWanted] = React.useState(false);
 	React.useEffect(() => {
@@ -1124,6 +1129,12 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 	const headerControls = (
 		<>
 			{phone || searchShown ? null : <PanelSearchButton label="Search library" onClick={() => setSearchOpen(true)} />}
+					{/* The Google Drive account (design §7, slice 5): behind the Drive flag until sync ships. */}
+					{driveOn && (
+						<React.Suspense fallback={null}>
+							<AccountChip open={open} labelClass={cn('hidden', docked ? '@[20rem]:inline' : 'sm:inline')} />
+						</React.Suspense>
+					)}
 					{/* Backup and Restore, the escape hatch, one tap from where your things are kept (design §7). The same
 					    controls as Workspace settings (BackupRestore.tsx), in a Dialog. */}
 					<Tip label="Back up or restore your whole workspace"><Button variant="outline" size="icon-sm" className="shrink-0" onClick={() => setBackupOpen(true)} aria-label="Backup and restore"><LifeBuoy className="size-3.5" /></Button></Tip>

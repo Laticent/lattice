@@ -1,0 +1,195 @@
+import type { BrowserContext, Page } from '@playwright/test';
+import { type FakeDrive, fakeDrive } from '../src/lib/vault/fake-drive.test-helper';
+import { CHROME, expect, gotoStudio, test } from './studio-fixture';
+
+// SIGN-IN TO GOOGLE DRIVE, ON THE REAL STUDIO (slice 5 of engineering/decisions/2026-11-22-local-first-drive-storage.md:
+// §4.2, §9.2 and rulings 9, 10 and 14). Google is never reached: Google Identity Services is a stub this spec serves at
+// its real URL, Drive is the fake Drive server (src/lib/vault/fake-drive.test-helper.ts) routed to the browser context,
+// so the TOKEN WORKER's own requests reach it, and the revoke endpoint and the photo host are stubbed beside it.
+//
+// What it proves, on desktop Chromium, `webkit-phone` and `gecko`: Connect asks with consent through the stub; the
+// token worker (not the page) calls about.get with the token; the name and photo show and are kept without the token;
+// a reload starts paused and only a storage click renews, quietly; a different account asks first; Disconnect revokes
+// at Google and deletes what was kept. A real Google sign-in is UNVERIFIED (HARD RULE #23) until the owner runs one.
+// `webkit-phone` is Linux WebKit at a phone's size, NOT iOS. Every wait is on a signal, never a duration (#32).
+
+const DRIVE_FILE = 'https://www.googleapis.com/auth/drive.file';
+const CLIENT = 'e2e-client.apps.googleusercontent.com';
+const PHOTO_LINK = 'https://lh3.googleusercontent.com/a/e2e-photo=s64';
+// A real 2x2 PNG, so the chip's <img> decodes and does not fall back to initials.
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP4z8DAwMDAxMDAwMDAAAANHQEDasKb6QAAAABJRU5ErkJggg==', 'base64');
+
+// The stub Google Identity Services: the token client asks this spec's token route, which issues a fake Drive token.
+const GIS_STUB = `window.google = { accounts: { oauth2: { initTokenClient(cfg) { return { requestAccessToken(o) {
+	const q = new URLSearchParams({ prompt: (o && o.prompt) || '', client: cfg.client_id, scope: cfg.scope });
+	fetch('https://accounts.google.com/e2e/token?' + q).then((r) => r.json()).then((j) => j.error_type ? cfg.error_callback && cfg.error_callback({ type: j.error_type }) : cfg.callback(j));
+} }; } } } };`;
+
+type Google = { account: string; asks: Array<{ prompt: string; client: string; scope: string }>; issued: string[]; revoked: string[]; gisLoads: number };
+
+async function stubGoogle(ctx: BrowserContext, drive: FakeDrive): Promise<Google> {
+	const g: Google = { account: 'me', asks: [], issued: [], revoked: [], gisLoads: 0 };
+	await ctx.route('https://accounts.google.com/gsi/client', (r) => {
+		g.gisLoads++;
+		return r.fulfill({ status: 200, contentType: 'text/javascript', body: GIS_STUB });
+	});
+	await ctx.route('https://accounts.google.com/e2e/token?*', (r) => {
+		const q = new URL(r.request().url()).searchParams;
+		g.asks.push({ prompt: q.get('prompt') ?? '', client: q.get('client') ?? '', scope: q.get('scope') ?? '' });
+		const token = drive.token(g.account);
+		g.issued.push(token);
+		return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ access_token: token, expires_in: 3599, scope: DRIVE_FILE, token_type: 'Bearer' }) });
+	});
+	await ctx.route('https://oauth2.googleapis.com/revoke', (r) => {
+		const token = new URLSearchParams(r.request().postData() ?? '').get('token') ?? '';
+		g.revoked.push(token);
+		drive.revoke(token);
+		return r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, body: '' });
+	});
+	await ctx.route('https://lh3.googleusercontent.com/**', (r) => r.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: PNG }));
+	await drive.device('a').route(ctx);
+	return g;
+}
+
+async function setup(page: Page, { flag = true }: { flag?: boolean } = {}) {
+	const drive = fakeDrive();
+	drive.setProfile('me', { displayName: 'Ada Lovelace', photoLink: PHOTO_LINK });
+	drive.setProfile('other', { displayName: 'Grace Hopper' });
+	const google = await stubGoogle(page.context(), drive);
+	await page.addInitScript(
+		({ flag, client }) => {
+			if (flag) localStorage.setItem('lattice:drive', 'on');
+			localStorage.setItem('lattice:drive-client-id', client);
+		},
+		{ flag, client: CLIENT },
+	);
+	await gotoStudio(page);
+	return { drive, google };
+}
+
+async function openLibrary(page: Page) {
+	const width = page.viewportSize()?.width ?? 1440;
+	if (width >= 1100) await page.getByRole('button', { name: CHROME.library }).click();
+	else {
+		await page.getByRole('button', { name: CHROME.moreControls, exact: true }).click();
+		await page.getByRole('button', { name: /^Library/ }).click();
+	}
+	// The REAL Library has mounted (its file input exists only there), not its loading shell.
+	await expect(page.getByTestId('library-import-input')).toBeAttached();
+}
+
+const chip = (page: Page) => page.locator('[data-drive-chip]:visible');
+const kept = (page: Page) => page.evaluate(() => localStorage.getItem('lattice:drive-account'));
+
+/** Every string this page's storage holds, to show the token is in none of them. */
+const storages = (page: Page) =>
+	page.evaluate(() => {
+		const out: string[] = [];
+		for (const s of [localStorage, sessionStorage]) for (let i = 0; i < s.length; i++) out.push(`${s.key(i)}=${s.getItem(s.key(i) ?? '')}`);
+		return out.join('\n');
+	});
+
+async function connect(page: Page) {
+	await openLibrary(page);
+	await page.locator('[data-drive-connect]:visible').click();
+	const dialog = page.locator('[data-drive-consent]');
+	await expect(dialog).toBeVisible();
+	await expect(dialog).toContainText('Lattice sees only the files it creates in your Drive');
+	await expect(dialog).toContainText('Your name and photo come from your Google account');
+	await expect(dialog.locator('[data-drive-privacy-link]')).toHaveAttribute('href', /privacy\/#google-drive-what-lattice-keeps$/);
+	await page.locator('[data-drive-continue]').click();
+	await expect(chip(page)).toHaveAttribute('data-drive-phase', 'connected');
+}
+
+test.describe('Google Drive sign-in @crosswidth @webkit-phone @gecko', () => {
+	test('Connect: consent, the token worker reads the name and photo, and only those are kept', async ({ page }, testInfo) => {
+		const { drive, google } = await setup(page);
+		expect(google.gisLoads, 'Google’s script loads only once a storage surface opens').toBe(0);
+		await connect(page);
+		expect(google.asks).toEqual([{ prompt: 'consent', client: CLIENT, scope: DRIVE_FILE }]);
+		// The worker made the Drive call, with the token, asking for exactly the profile fields.
+		const about = drive.calls.filter((c) => c.kind === 'about');
+		expect(about).toHaveLength(1);
+		expect(page.workers().some((w) => w.url().includes('token.worker'))).toBe(true);
+		// The photo shows, from the copy kept here.
+		await expect(chip(page).locator('img[data-account-photo]')).toHaveAttribute('src', /^data:image\/png;base64,/);
+		await expect.poll(() => chip(page).locator('img').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+		const account = JSON.parse((await kept(page)) ?? '{}');
+		expect(account.name).toBe('Ada Lovelace');
+		expect(account.permissionId).toBe(drive.permissionId('me'));
+		expect(Object.keys(account).sort()).toEqual(['connectedAt', 'name', 'permissionId', 'photo', 'v']);
+		// The token is in no storage, and no email is kept.
+		const stored = await storages(page);
+		for (const t of google.issued) expect(stored).not.toContain(t);
+		expect(stored).not.toContain('@example.test');
+		await chip(page).click();
+		await expect(page.locator('[data-drive-name]')).toHaveText('Ada Lovelace');
+		await expect(page.locator('[data-drive-status]')).toHaveText('Connected to Google Drive');
+		await page.screenshot({ path: testInfo.outputPath('drive-chip-menu.png') });
+	});
+
+	test('a reload starts paused; only a storage click renews, quietly, and a different account asks first', async ({ page }) => {
+		const { drive, google } = await setup(page);
+		await connect(page);
+		await page.reload();
+		await openLibrary(page);
+		// Opening the Library renews only once Google's script is here (it was not, on this load): no late window.
+		await expect(chip(page)).toHaveAttribute('data-drive-phase', 'paused');
+		await expect(chip(page).locator('[data-drive-dot]')).toBeVisible();
+		await expect.poll(() => google.gisLoads).toBe(2);
+		expect(google.asks).toHaveLength(1);
+		// The chip is a storage click: it renews, without the consent screen.
+		await chip(page).click();
+		await expect(chip(page)).toHaveAttribute('data-drive-phase', 'connected');
+		expect(google.asks.at(-1)?.prompt).toBe('');
+		await page.keyboard.press('Escape');
+
+		// Google signs in someone else: nothing is replaced until the person picks.
+		await page.reload();
+		await openLibrary(page);
+		google.account = 'other';
+		await chip(page).click();
+		const ask = page.locator('[data-drive-mismatch]');
+		await expect(ask).toContainText('Grace Hopper');
+		await page.locator('[data-drive-keep]').click();
+		await expect(chip(page)).toHaveAttribute('data-drive-phase', 'paused');
+		expect(JSON.parse((await kept(page)) ?? '{}').name).toBe('Ada Lovelace');
+		// The other account's token was revoked at Google, not left live.
+		await expect.poll(() => google.revoked).toContain(google.issued.at(-1));
+		expect(drive.calls.filter((c) => c.kind === 'about').length).toBeGreaterThan(0);
+	});
+
+	test('Disconnect revokes at Google and deletes the name and photo; local work stays', async ({ page }) => {
+		const { google } = await setup(page);
+		await connect(page);
+		const local = () => page.evaluate(() => Object.keys(localStorage).filter((k) => k !== 'lattice:drive-account').sort());
+		const before = await local();
+		await chip(page).click();
+		await page.locator('[data-drive-disconnect]').click();
+		await expect(page.locator('[data-drive-connect]:visible')).toBeVisible();
+		expect(await kept(page)).toBeNull();
+		await expect.poll(() => google.revoked).toEqual([google.issued[0]]);
+		// Disconnect touches nothing else kept here: the decks, the settings and the rest stay.
+		expect(await local()).toEqual(before);
+	});
+
+	test('with the Drive flag off there is no chip and Google is never asked for anything', async ({ page }) => {
+		const { google } = await setup(page, { flag: false });
+		await openLibrary(page);
+		await expect(page.getByRole('button', { name: 'Search library', exact: true }).or(page.getByRole('button', { name: 'Import files', exact: true })).first()).toBeVisible();
+		await expect(page.locator('[data-drive-connect], [data-drive-chip]')).toHaveCount(0);
+		expect(google.gisLoads).toBe(0);
+	});
+});
+
+test('@crosswidth the Live start card fills in the connected account’s name, and it stays editable', async ({ page }, testInfo) => {
+	test.skip((page.viewportSize()?.width ?? 0) < 1100, 'the Live toggle is in the activity bar at desktop width');
+	await setup(page);
+	await connect(page);
+	await page.getByRole('button', { name: CHROME.live }).click();
+	const field = page.getByRole('textbox', { name: 'Your name' });
+	await expect(field).toHaveValue('Ada Lovelace');
+	await field.fill('Ada');
+	await expect(field).toHaveValue('Ada');
+	await page.screenshot({ path: testInfo.outputPath('live-start-name.png') });
+});

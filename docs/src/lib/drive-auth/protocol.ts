@@ -1,0 +1,45 @@
+/**
+ * The token context's message API (design §9.2 of
+ * engineering/decisions/2026-11-22-local-first-drive-storage.md). The page and the token worker speak
+ * only these messages. There is deliberately no message that returns the access token: once the page
+ * hands it over (`adopt`), it never comes back out of the worker.
+ */
+
+/** The one scope Lattice asks for (design §5, ruling 2). */
+export const DRIVE_FILE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+
+/** What about.get tells us about the signed-in person, cleaned. Email is never asked for (ruling 14). */
+export type DriveProfile = {
+	/** Drive's `user.displayName`, trimmed and capped; '' when Google gives none. */
+	name: string;
+	/** Drive's `user.permissionId`: the account's stable id, compared on every new token (§6.3, Account). */
+	permissionId: string;
+	/** The photo's bytes, fetched once without the token, or null when there is none or it failed. */
+	photo: { type: string; bytes: ArrayBuffer } | null;
+};
+
+export type TokenStatus = { valid: boolean; expiresAt: number | null };
+
+export type Request =
+	| { id: number; op: 'adopt'; token: string; expiresIn: number; scope: string }
+	| { id: number; op: 'status' }
+	| { id: number; op: 'profile' }
+	| { id: number; op: 'signout' }
+	| { id: number; op: 'drop' };
+
+export type Op = Request['op'];
+
+/** Why a call failed. `expired` and `revoked` mean "renew on the next storage click". */
+export type TokenErrorCode = 'no-token' | 'expired' | 'revoked' | 'scope' | 'network' | 'http' | 'bad-request';
+
+export type Response = { id: number; ok: true; value: unknown } | { id: number; ok: false; code: TokenErrorCode; message: string };
+
+export class TokenError extends Error {
+	constructor(
+		readonly code: TokenErrorCode,
+		message: string,
+	) {
+		super(message);
+		this.name = 'TokenError';
+	}
+}
