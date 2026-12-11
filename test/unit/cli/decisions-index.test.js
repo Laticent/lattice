@@ -3,7 +3,10 @@
 
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
-const { frontMatter, render, rowFor, gistFor, rowCostProblems, main, collect, STATUS, GIST_CAP, ROW_CAP, LINK_BASE } = require('../../../tools/build-decisions-index');
+const { frontMatter, render, rowFor, gistFor, rowCostProblems, main, collect, STATUS, GIST_CAP, ROW_CAP, LINK_BASE, PAGE_LINK_BASE, PAGE_CAP } = require('../../../tools/build-decisions-index');
+
+// The root page and every page, as one text, for assertions about what the index says at all.
+const flat = ({ root, parts }) => [root, ...parts.map((p) => p.body)].join('\n');
 
 describe('decisions-index', () => {
   describe('frontMatter', () => {
@@ -111,7 +114,7 @@ describe('decisions-index', () => {
     });
     test('a truncated row still renders as exactly one line', () => {
       const note = { file: '2026-06-01-x.md', created: '2026-06-01', status: 'shipped', summary: `${'long '.repeat(80)}tail.` };
-      const rows = render([note]).split('\n').filter((l) => l.startsWith('- '));
+      const rows = flat(render([note])).split('\n').filter((l) => l.startsWith('- '));
       assert.equal(rows.length, 1);
       assert.ok(rows[0].endsWith('…'));
     });
@@ -168,12 +171,29 @@ describe('decisions-index', () => {
       { file: '2026-05-01-s.md', created: '2026-05-01', status: 'shipped', summary: 'a shipped one' },
       { file: '2026-04-01-h.md', created: '2026-04-01', status: 'superseded', summary: 'gone', supersededBy: '2026-06-17-b.md' },
     ];
-    const out = render(notes);
+    const rendered = render(notes);
+    const out = flat(rendered);
 
-    test('groups by status into Active / Shipped / Historical', () => {
-      assert.match(out, /### Active/);
-      assert.match(out, /### Shipped/);
-      assert.match(out, /### Historical/);
+    test('groups by status into Active / Shipped / Historical pages', () => {
+      assert.deepEqual(rendered.parts.map((p) => p.slug), ['active', 'shipped', 'historical']);
+      assert.match(rendered.parts[0].body, /^# Decision notes — Active/m);
+      assert.match(rendered.parts[2].body, /^# Decision notes — Historical/m);
+    });
+    // The root page is the one agents are routed to: it lists pages, never rows, so its
+    // cost grows with the number of pages and stays one screen.
+    test('the root page lists each page and carries no rows', () => {
+      assert.ok(!rendered.root.split('\n').some((l) => l.startsWith('- ')));
+      for (const p of rendered.parts) assert.ok(rendered.root.includes(`(decisions/${p.slug}.md)`), p.slug);
+    });
+    test('a group over PAGE_CAP is cut into A–Z runs whose ranges the root names', () => {
+      const many = Array.from({ length: 400 }, (_, i) => ({
+        file: `2026-06-01-topic-${String(i).padStart(3, '0')}.md`, created: '2026-06-01', status: 'shipped', summary: 'x '.repeat(60),
+      }));
+      const { root, parts } = render(many);
+      assert.ok(parts.length > 1, 'sanity: the group really is over one page');
+      for (const p of parts) assert.ok(Buffer.byteLength(p.body) < PAGE_CAP * 1.2, `${p.slug} is ${p.body.length} bytes`);
+      assert.match(root, /Shipped · topic-000 … topic-\d{3}/);
+      assert.equal(parts.reduce((n, p) => n + p.rows, 0), 400);
     });
     // A–Z by topic slug, NOT newest-first: date order put every new note at the top of
     // its group, so two PRs adding a note always inserted at the same line and GitHub
@@ -182,29 +202,29 @@ describe('decisions-index', () => {
       assert.ok(out.indexOf('2026-06-10-a.md') < out.indexOf('2026-06-17-b.md'));
     });
     test('breaks a slug tie newest-first, and ignores the date otherwise', () => {
-      const tied = render([
+      const tied = flat(render([
         { file: '2025-01-01-same.md', created: '2025-01-01', status: 'shipped', summary: 'old' },
         { file: '2026-01-01-same.md', created: '2026-01-01', status: 'shipped', summary: 'new' },
         { file: '2026-09-29-aardvark.md', created: '2026-09-29', status: 'shipped', summary: 'x' },
-      ]);
+      ]));
       const at = (f) => tied.indexOf(`[${f}]`);
       assert.ok(at('2026-09-29-aardvark.md') < at('2026-01-01-same.md'));
       assert.ok(at('2026-01-01-same.md') < at('2025-01-01-same.md'));
     });
     test('uses the status glyph and links superseded-by', () => {
       assert.match(out, new RegExp(`${STATUS.proposed.glyph} \\[2026-06-17-b\\.md\\]`));
-      assert.match(out, /gone → \[2026-06-17-b\.md\]\(\.\.\/\.\.\/engineering\/decisions\/2026-06-17-b\.md\)/);
+      assert.match(out, /gone → \[2026-06-17-b\.md\]\(\.\.\/\.\.\/\.\.\/engineering\/decisions\/2026-06-17-b\.md\)/);
     });
-    // The output lives in dist/engineering/, two levels below the repo root, so every
-    // link must climb back out to the notes. A bare `2026-…md` target would resolve to
-    // dist/engineering/2026-…md, which does not exist.
-    test('links point from dist/engineering/ back to the notes', () => {
-      assert.equal(LINK_BASE, '../../engineering/decisions/');
+    // The pages live in dist/engineering/decisions/, three levels below the repo root, so
+    // every link must climb back out to the notes. A bare `2026-…md` target would resolve
+    // to dist/engineering/decisions/2026-…md, which does not exist.
+    test('links point from dist/engineering/decisions/ back to the notes', () => {
+      assert.equal(PAGE_LINK_BASE, '../../../engineering/decisions/');
       const path = require('node:path');
-      const out = path.join('dist', 'engineering');
-      assert.equal(path.normalize(path.join(out, LINK_BASE)), path.join('engineering', 'decisions') + path.sep);
-      for (const line of render(notes).split('\n').filter((l) => l.startsWith('- '))) {
-        for (const [, target] of line.matchAll(/\]\(([^)]+)\)/g)) assert.ok(target.startsWith(LINK_BASE), line);
+      const pageDir = path.join('dist', 'engineering', 'decisions');
+      assert.equal(path.normalize(path.join(pageDir, PAGE_LINK_BASE)), path.join('engineering', 'decisions') + path.sep);
+      for (const line of flat(render(notes)).split('\n').filter((l) => l.startsWith('- '))) {
+        for (const [, target] of line.matchAll(/\]\(([^)]+)\)/g)) assert.ok(target.startsWith(PAGE_LINK_BASE), line);
       }
     });
     // The cap governs what the author controls. The link prefix is constant and added at
@@ -234,12 +254,17 @@ describe('decisions-index', () => {
     test('--check passes on the live notes without any output on disk', () => {
       assert.equal(main(['--check'], { out: path.join(os.tmpdir(), 'does-not-exist', 'decisions.md') }), 0);
     });
-    test('write creates the output folder and one row per note', () => {
+    test('write creates the root page, its page folder and one row per note', () => {
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'decisions-out-'));
       try {
         const out = path.join(dir, 'nested', 'decisions.md');
+        const pages = path.join(dir, 'nested', 'decisions');
+        fs.mkdirSync(pages, { recursive: true });
+        fs.writeFileSync(path.join(pages, 'stale-page.md'), '- a row from a page no longer produced\n');
         assert.equal(main([], { out }), 0);
-        const rows = fs.readFileSync(out, 'utf8').split('\n').filter((l) => l.startsWith('- '));
+        assert.ok(fs.readFileSync(out, 'utf8').includes('(decisions/'), 'the root page lists its pages');
+        assert.ok(!fs.existsSync(path.join(pages, 'stale-page.md')), 'a stale page was left for grep to find');
+        const rows = fs.readdirSync(pages).flatMap((f) => fs.readFileSync(path.join(pages, f), 'utf8').split('\n')).filter((l) => l.startsWith('- '));
         assert.equal(rows.length, collect().notes.length);
       } finally {
         fs.rmSync(dir, { recursive: true, force: true });

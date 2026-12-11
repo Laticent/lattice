@@ -73,7 +73,7 @@ Spawn the makers (then the checkers) **concurrently**: one message, multiple
   slide. Needs `CHROME_PATH` for the render; see `engineering/development.md`
   (cloud-sandbox tooling) and `engineering/gotchas.md` (the "no browser" symptom).
 - **Web UI:** `tools/screenshot.js <url> <png> --width …` at the three
-  breakpoints. See `engineering/development.md` § Previewing the docs site.
+  breakpoints. See `engineering/development/docs-site.md` § Previewing the docs site.
 - **Drift:** `tools/pixel-check.js`, to catch unintended changes vs. the last
   commit.
 

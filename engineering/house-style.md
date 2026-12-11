@@ -148,7 +148,7 @@ stopping point moves.
 There is a cost argument underneath, and it points the same way. Measured on this
 repo's own sessions, a turn is billed for what ENTERS the conversation plus what the
 model writes, at roughly the same weight for each — the prefix re-sent every turn is
-close to free (`engineering/development.md` §Context cost). So a padded reply is paid
+close to free (`engineering/development/context-cost.md` §Context cost). So a padded reply is paid
 once, in full, on the turn that writes it, and a doc is paid once by whoever opens it.
 That is a reason to cut filler from a reply, never a reason to under-answer: a gate you
 skipped, a caveat you dropped, or a surface you did not verify (HARD RULE #23) is not

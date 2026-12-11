@@ -126,8 +126,9 @@ const EXPECTED_UNCOMMITTED = new Set([
   // dist/lattice-pdf-compose-min.js (the shared PDF writer the CLI injects), which
   // .gitignore's dist/ covers. Its esbuild entry is a temp file it deletes before exiting.
   'build-pdf-compose.js',
-  // Measured 2026-10-09 against a timestamped tree: each one's whole write set is one file
-  // under dist/engineering/ (capabilities.md, decisions.md, gotchas.md). They are the
+  // Measured 2026-10-09 against a timestamped tree, re-measured 2026-12-11 after the split:
+  // each one's whole write set is a root page under dist/engineering/ (capabilities.md,
+  // decisions.md, gotchas.md) and its page folder beside it. They are the
   // three generated INDEXES, and they are also `validates` — see the test below.
   'build-capabilities.js',
   'build-decisions-index.js',

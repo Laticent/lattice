@@ -4,7 +4,7 @@
  *
  * This is how an agent (or a dev) VISUALLY VERIFIES the docs site / Drawing
  * Board / Workbench in a headless cloud sandbox — yes, that works here. See
- * engineering/development.md § "Previewing the docs site (Astro) + screenshots"
+ * engineering/development/docs-site.md § "Previewing the docs site (Astro) + screenshots"
  * and CLAUDE.md § "Screenshotting the live docs site" for the full loop
  * (start the dev server, then run this), and gotchas.md for the traps.
  *

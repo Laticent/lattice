@@ -10734,7 +10734,7 @@ function checkMediaSourceCensus(errors, rows = require('../lib/core/media-source
   }
 }
 
-// ── Platform suites: the registry the macOS / Windows workflow runs (engineering/development.md § Platform suites) ──
+// ── Platform suites: the registry the macOS / Windows workflow runs (engineering/development/platform-suites.md § Platform suites) ──
 // `.github/platform-suites.json` lists checks that need a real macOS or Windows runner. A malformed entry would make the
 // planner drop a suite silently, and a `run` that names a deleted file fails only on the runner, a day later, so the gate reads
 // the registry on every build: each suite has a unique kebab-case name, a non-empty `os` from the runner labels we allow, a
