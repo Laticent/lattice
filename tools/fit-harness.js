@@ -30,6 +30,7 @@
  *   node tools/fit-harness.js --sizes hd,square,portrait,story --venues laptop,conference,hall
  *   node tools/fit-harness.js --corpus all           # galleries + examples
  *   node tools/fit-harness.js --only inventory       # source decks whose path contains this
+ *   node tools/fit-harness.js --shard 1/2            # every 2nd source from the 1st (the nightly's legs)
  *   node tools/fit-harness.js --edits none           # authored slides only (the nightly ratchet)
  *   node tools/fit-harness.js --jobs 4 --out .scratch/fit-harness
  *
@@ -64,6 +65,17 @@ const JOBS = Number(flag('jobs', '4'));
 const EDITS_ON = flag('edits', 'all') !== 'none';
 const OUT = path.resolve(ROOT, flag('out', '.scratch/fit-harness'));
 const ONLY = flag('only', '');
+// --shard i/n: every n-th source deck from the i-th, so n runs split one sweep with no deck twice (fit-nightly.yml's legs).
+const SHARD = (() => {
+  const v = flag('shard', '');
+  if (!v) return null;
+  const m = /^(\d+)\/(\d+)$/.exec(v);
+  if (!m || +m[1] < 1 || +m[1] > +m[2]) {
+    console.error(`fit-harness: --shard takes i/n with 1 <= i <= n, e.g. 1/2 (got ${v})`);
+    process.exit(2);
+  }
+  return { i: +m[1], n: +m[2] };
+})();
 const CORPUS = flag('corpus', 'galleries');
 // Spare room, as a share of the content area, for the margin and hysteresis arms.
 const MARGINS = [0.1, 0.2, 0.3];
@@ -95,7 +107,7 @@ const FIT_ARMS = [
 ];
 
 // Every component gallery, the plugins' kinds included (tools/lib/fit-harness/sources.js).
-const sources = () => fitSources(ROOT, { corpus: CORPUS, only: ONLY });
+const sources = () => fitSources(ROOT, { corpus: CORPUS, only: ONLY, shard: SHARD });
 
 const squash = (s) => s.replace(/\s+/g, ' ').trim();
 
@@ -578,13 +590,14 @@ function applyRatchet(rows) {
   const now = ratchet.tally(rows.filter((r) => SIZES.includes(r.size) && VENUES.includes(r.venue)), expected);
   if (BLESS) {
     // Sorted, so a re-bless diffs only the counts that moved, never the order rows arrived in.
-    const sorted = Object.fromEntries(Object.keys(now).sort().map((src) => [src, Object.fromEntries(Object.keys(now[src]).sort().map((c) => [c, now[src][c]]))]));
-    fs.writeFileSync(BLESS, `${JSON.stringify(sorted, null, 2)}\n`);
+    fs.writeFileSync(BLESS, `${JSON.stringify(ratchet.sortBaseline(now), null, 2)}\n`);
     console.log(`fit ratchet: blessed ${Object.keys(now).length} sources into ${BLESS}`);
   }
   if (RATCHET) {
-    // The baseline cells this run was asked for: a baseline source it never walked is NOT SCORED.
-    const inScope = (src, cell) => (!ONLY || src.includes(ONLY)) && SIZES.includes(cell.split('@')[0]) && VENUES.includes(cell.split('@')[1]);
+    // The baseline cells this run was asked for: a baseline source it never walked is NOT SCORED. A source the
+    // other shard owns was not asked for (--shard), so it is out of scope, not missing.
+    const walked = SHARD ? new Set(sources().map((s) => path.relative(ROOT, s))) : null;
+    const inScope = (src, cell) => (!ONLY || src.includes(ONLY)) && (!walked || walked.has(src)) && SIZES.includes(cell.split('@')[0]) && VENUES.includes(cell.split('@')[1]);
     const result = ratchet.compare(JSON.parse(fs.readFileSync(RATCHET, 'utf8')), now, { inScope });
     console.log(ratchet.format(result));
     const code = ratchet.exitCode(result);

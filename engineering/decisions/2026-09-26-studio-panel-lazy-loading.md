@@ -458,6 +458,23 @@ failed load would have replaced the whole Studio. It is 1.7KB gz and warms for e
 included. Against a build without this change, the first two tests fail
 at the warm-up step ("the warm-up never cached PresentOverlay, ReadArticle, …").
 
+### The chart kernels of the deck on screen (2026-12-11)
+
+The docs site's ESM engine carries no chart kernels; `render-engine.ts` loads the ones a deck names before it renders
+(`ensure-charts.ts`). The preview renders only the slide on screen, so a chart further on is never fetched online. The
+reading view renders the whole deck in the Studio's own page, and offline it threw a ChunkLoadError on that kernel:
+"This deck could not be turned into an article". #3893 put a bar chart on the Welcome deck's third slide, and the
+nightly sweep went red (run 48636639299).
+
+The warm-up now loads the kernels the deck on screen names, and the callout layer when it writes a callout, through the
+same loader the render uses (`chartKernelWarmFor` in `studio-warm.ts`). It runs after the first slide, which has loaded the
+engine, and on the same rules as the reading view: never under Save-Data or on a LITE device. Like the plugin libraries,
+it covers the deck on screen only; a deck opened later loads its own kernels online. A bar chart costs 43KB gz beyond
+the engine's own chunks (`chart-bar.js` and the 13 static chunks it does not share with `engine.js`).
+
+The desktop sweep now runs on its own deck, with a bar chart on slide 6, and waits for `esm/chart-bar.js` in the cache.
+Against a build without the warm step it fails at "the warm-up never cached … chart-bar.js".
+
 ## Warming Mermaid for diagrams met offline (2026-09-27)
 
 The follow-up logged by the section above. The Mermaid bundle

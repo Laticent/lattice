@@ -13,14 +13,19 @@ const { componentCorpusRoots } = require('../../../lib/packages/fs.js');
 
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
 
-/** @returns {string[]} absolute paths, sorted */
-function fitSources(root, { corpus = 'galleries', only = '' } = {}) {
+/**
+ * `shard: {i, n}` keeps every n-th source from the i-th (1-based) of the sorted list, so the n shards are disjoint, their
+ * union is the whole list, and the big and small galleries spread evenly (the nightly's legs, fit-nightly.yml).
+ * @returns {string[]} absolute paths, sorted
+ */
+function fitSources(root, { corpus = 'galleries', only = '', shard = null } = {}) {
   let list = [
     path.join(root, 'test/integration/baseline-decks/gallery.md'),
     ...componentCorpusRoots(path.join(root, 'lib/components')).flatMap(walk).filter((f) => f.endsWith('.gallery.md')),
   ];
   if (corpus === 'all') list = list.concat(fs.readdirSync(path.join(root, 'examples')).filter((f) => f.endsWith('.md')).map((f) => path.join(root, 'examples', f)));
-  return list.filter((f) => !only || f.includes(only)).sort();
+  const sorted = list.filter((f) => !only || f.includes(only)).sort();
+  return shard ? sorted.filter((_, k) => k % shard.n === shard.i - 1) : sorted;
 }
 
 module.exports = { fitSources };
