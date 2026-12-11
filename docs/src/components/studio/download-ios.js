@@ -24,7 +24,24 @@ const SAVE_TOAST_MS = 30_000;
 const batch = new Map();
 let batchAt = 0;
 
-/** Offer `blob` through the share sheet, behind a "Save" toast the user taps. */
+// THE DIRECT TRY (the owner's call, 2026-12-11: three taps was friction). iOS opens the share sheet
+// only while the tap that started the export still counts as a user action. A small export (a
+// Foundry component's three text files) is ready well inside that window, so the sheet opens
+// straight from the Export tap: two taps, Export then Save to Files. Saves that land in the same
+// moment (Foundry saves its files in one loop) share in ONE sheet. When the browser does not say
+// whether the tap still counts (`navigator.userActivation`, Safari 16.4+), or iOS refuses
+// (NotAllowedError: the export took too long), the files go behind the Save toast as before.
+/** @type {{ file: File, onSaved?: () => void, blob: Blob }[]} */
+let direct = [];
+
+/** Does the tap that started this save still let the page open the share sheet? */
+function tapStillCounts() {
+	const ua = /** @type {Navigator & { userActivation?: { isActive: boolean } }} */ (navigator).userActivation;
+	return !!ua?.isActive;
+}
+
+/** Offer `blob` through the share sheet: directly while the tap still counts, else behind a "Save"
+ *  toast the user taps. */
 function offerShareSheet(filename, blob, saveWithAnchor, onSaved) {
 	const file = new File([blob], filename, { type: blob.type });
 	const sharer = /** @type {Navigator & { canShare?: (d: { files?: File[] }) => boolean }} */ (navigator);
@@ -33,6 +50,40 @@ function offerShareSheet(filename, blob, saveWithAnchor, onSaved) {
 		onSaved?.();
 		return;
 	}
+	if (direct.length || (!hasPendingSave() && tapStillCounts())) {
+		// Same file name in the same moment: the later bytes win, as in the toast's batch.
+		direct = direct.filter((d) => d.file.name !== filename);
+		direct.push({ file, onSaved, blob });
+		// A task later, not a microtask: each save reaches here from its own `import()` callback,
+		// and a loop's saves all land before the next task runs.
+		if (direct.length === 1) setTimeout(() => shareDirect(sharer, saveWithAnchor), 0);
+		return;
+	}
+	offerBehindToast(file, blob, saveWithAnchor, onSaved);
+}
+
+/** Open the share sheet for every save that landed with the tap. */
+function shareDirect(sharer, saveWithAnchor) {
+	const items = direct;
+	direct = [];
+	// Files only (see the toast's onClick for why no title).
+	sharer.share({ files: items.map((i) => i.file) }).then(
+		() => {
+			for (const i of items) i.onSaved?.();
+		},
+		(err) => {
+			// The author closed the sheet: a choice, nothing to do.
+			if (err?.name === 'AbortError') return;
+			// iOS refused (the tap no longer counts, or a sheet is already open): wait for a tap.
+			for (const i of items) offerBehindToast(i.file, i.blob, saveWithAnchor, i.onSaved);
+		},
+	);
+}
+
+/** Offer `file` behind a "Save" toast the user taps. */
+function offerBehindToast(file, blob, saveWithAnchor, onSaved) {
+	const filename = file.name;
+	const sharer = /** @type {Navigator} */ (navigator);
 	if (!hasPendingSave() || Date.now() - batchAt > SAVE_TOAST_MS) batch.clear();
 	batch.set(filename, { file, onSaved });
 	batchAt = Date.now();
