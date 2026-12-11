@@ -1,31 +1,33 @@
 import type { BrowserContext, Page, TestInfo } from '@playwright/test';
+import { GOOGLE_CLIENT_ID } from '../src/lib/drive-auth/config';
 import { type FakeDrive, fakeDrive } from '../src/lib/vault/fake-drive.test-helper';
 import { CHROME, expect, gotoStudio, test } from './studio-fixture';
 
 // SIGN-IN TO GOOGLE DRIVE, ON THE REAL STUDIO (slice 5 of engineering/decisions/2026-11-22-local-first-drive-storage.md:
-// §4.2, §9.2 and rulings 9, 10 and 14). Google is never reached: Google Identity Services is a stub this spec serves at
+// §4.2, §9.2 and rulings 9, 10 and 14, with 9 and 14 as amended 2026-12-11). Google is never reached: Google Identity Services is a stub this spec serves at
 // its real URL, Drive is the fake Drive server (src/lib/vault/fake-drive.test-helper.ts) routed to the browser context,
 // so the TOKEN WORKER's own requests reach it, and the revoke endpoint and the photo host are stubbed beside it.
 //
 // What it proves, on desktop Chromium, `webkit-phone` and `gecko`: Connect asks with consent through the stub; the
 // token worker (not the page) calls about.get with the token; the name and photo show and are kept without the token;
-// a reload starts paused and only a storage click renews, quietly; a different account asks first; Disconnect revokes
+// a reload starts paused and opening the Library opens no window (the quiet pause); the chip's tap renews with the kept
+// email as Google's login hint; 7 days unused forgets the sign-in; a different account asks first; Disconnect revokes
 // at Google and deletes what was kept. A real Google sign-in is UNVERIFIED (HARD RULE #23) until the owner runs one.
 // `webkit-phone` is Linux WebKit at a phone's size, NOT iOS. Every wait is on a signal, never a duration (#32).
 
 const DRIVE_FILE = 'https://www.googleapis.com/auth/drive.file';
-const CLIENT = 'e2e-client.apps.googleusercontent.com';
+const CLIENT = GOOGLE_CLIENT_ID;
 const PHOTO_LINK = 'https://lh3.googleusercontent.com/a/e2e-photo=s64';
-// A real 2x2 PNG, so the chip's <img> decodes and does not fall back to initials.
-const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP4z8DAwMDAxMDAwMDAAAANHQEDasKb6QAAAABJRU5ErkJggg==', 'base64');
+// A valid 2x2 PNG (checked CRCs: WebKit paints a corrupt one transparent), so the chip's <img> shows a photo.
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAE0lEQVR4nGPYEsypJS/CAMRAFgAVhgLbF/d9zQAAAABJRU5ErkJggg==', 'base64');
 
 // The stub Google Identity Services: the token client asks this spec's token route, which issues a fake Drive token.
 const GIS_STUB = `window.google = { accounts: { oauth2: { initTokenClient(cfg) { return { requestAccessToken(o) {
-	const q = new URLSearchParams({ prompt: (o && o.prompt) || '', client: cfg.client_id, scope: cfg.scope });
+	const q = new URLSearchParams({ prompt: (o && o.prompt) || '', hint: (o && o.login_hint) || '', client: cfg.client_id, scope: cfg.scope });
 	fetch('https://accounts.google.com/e2e/token?' + q).then((r) => r.json()).then((j) => j.error_type ? cfg.error_callback && cfg.error_callback({ type: j.error_type }) : cfg.callback(j));
 } }; } } } };`;
 
-type Google = { account: string; asks: Array<{ prompt: string; client: string; scope: string }>; issued: string[]; revoked: string[]; gisLoads: number };
+type Google = { account: string; asks: Array<{ prompt: string; hint: string; client: string; scope: string }>; issued: string[]; revoked: string[]; gisLoads: number };
 
 async function stubGoogle(ctx: BrowserContext, drive: FakeDrive, g: Google = { account: 'me', asks: [], issued: [], revoked: [], gisLoads: 0 }): Promise<Google> {
 	await ctx.route('https://accounts.google.com/gsi/client', (r) => {
@@ -34,7 +36,7 @@ async function stubGoogle(ctx: BrowserContext, drive: FakeDrive, g: Google = { a
 	});
 	await ctx.route('https://accounts.google.com/e2e/token?*', (r) => {
 		const q = new URL(r.request().url()).searchParams;
-		g.asks.push({ prompt: q.get('prompt') ?? '', client: q.get('client') ?? '', scope: q.get('scope') ?? '' });
+		g.asks.push({ prompt: q.get('prompt') ?? '', hint: q.get('hint') ?? '', client: q.get('client') ?? '', scope: q.get('scope') ?? '' });
 		const token = drive.token(g.account);
 		g.issued.push(token);
 		return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ access_token: token, expires_in: 3599, scope: DRIVE_FILE, token_type: 'Bearer' }) });
@@ -55,14 +57,8 @@ async function setup(page: Page, { flag = true }: { flag?: boolean } = {}) {
 	drive.setProfile('me', { displayName: 'Ada Lovelace', photoLink: PHOTO_LINK });
 	drive.setProfile('other', { displayName: 'Grace Hopper' });
 	const google = await stubGoogle(page.context(), drive);
-	// On the context, so the page keeps the flag and the client across reloads.
-	await page.context().addInitScript(
-		({ flag, client }) => {
-			if (flag) localStorage.setItem('lattice:drive', 'on');
-			localStorage.setItem('lattice:drive-client-id', client);
-		},
-		{ flag, client: CLIENT },
-	);
+	// On the context, so the page keeps the flag across reloads.
+	if (flag) await page.context().addInitScript(() => localStorage.setItem('lattice:drive', 'on'));
 	await gotoStudio(page);
 	return { drive, google };
 }
@@ -134,7 +130,8 @@ test.describe('Google Drive sign-in @crosswidth @webkit-phone @gecko', () => {
 		const { drive, google } = await setup(page);
 		expect(google.gisLoads, 'Google’s script loads only once a storage surface opens').toBe(0);
 		await connect(page);
-		expect(google.asks).toEqual([{ prompt: 'consent', client: CLIENT, scope: DRIVE_FILE }]);
+		// A first connect has no account to hint: Google's chooser.
+		expect(google.asks).toEqual([{ prompt: 'consent', hint: '', client: CLIENT, scope: DRIVE_FILE }]);
 		// The worker made the Drive call, with the token, asking for exactly the profile fields.
 		const about = drive.calls.filter((c) => c.kind === 'about');
 		expect(about).toHaveLength(1);
@@ -145,33 +142,40 @@ test.describe('Google Drive sign-in @crosswidth @webkit-phone @gecko', () => {
 		const account = JSON.parse((await kept(page)) ?? '{}');
 		expect(account.name).toBe('Ada Lovelace');
 		expect(account.permissionId).toBe(drive.permissionId('me'));
-		expect(Object.keys(account).sort()).toEqual(['connectedAt', 'name', 'permissionId', 'v']);
+		expect(Object.keys(account).sort()).toEqual(['connectedAt', 'hint', 'name', 'permissionId', 'usedAt', 'v']);
+		// The email is kept only as Google's login hint: never on the page.
+		expect(account.hint).toBe('me@example.test');
 		// The photo is kept apart from the identity record.
 		expect(await page.evaluate(() => localStorage.getItem('lattice:drive-photo'))).toMatch(/^data:image\/png;base64,/);
-		// The token is in no storage, and no email is kept.
+		// The token is in no storage.
 		const stored = await storages(page);
 		for (const t of google.issued) expect(stored).not.toContain(t);
-		expect(stored).not.toContain('@example.test');
 		await chip(page).click();
 		await expect(page.locator('[data-drive-name]')).toHaveText('Ada Lovelace');
 		await expect(page.locator('[data-drive-status]')).toHaveText('Connected to Google Drive');
+		expect(await page.evaluate(() => document.documentElement.outerHTML)).not.toContain('@example.test');
 		await page.screenshot({ path: testInfo.outputPath('drive-chip-menu.png') });
 	});
 
-	test('a reload starts paused; only a storage click renews, quietly, and a different account asks first', async ({ page: first }, testInfo) => {
+	test('the quiet pause: a reload starts paused, the chip’s tap renews with the login hint, and a different account asks first', async ({ page: first }, testInfo) => {
 		const { drive, google } = await setup(first);
 		await connect(first);
 		let page = await reopen(first, drive, google, testInfo);
 		await openLibrary(page);
-		// Opening the Library renews only once Google's script is here (it was not, on this load): no late window.
+		// Opening the Library loads Google's script for the tap, and opens no window.
 		await expect(chip(page)).toHaveAttribute('data-drive-phase', 'paused');
+		await expect(chip(page)).toHaveAttribute('aria-label', 'Ada Lovelace: Sync paused · tap to resume');
 		await expect(chip(page).locator('[data-drive-dot]')).toBeVisible();
 		await expect.poll(() => google.gisLoads).toBe(2);
 		expect(google.asks).toHaveLength(1);
-		// The chip is a storage click: it renews, without the consent screen.
+		await expect.poll(() => chip(page).locator('img').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+		// Two frames, so WebKit has painted the decoded photo before the picture is taken.
+		await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+		await page.screenshot({ path: testInfo.outputPath('drive-chip-paused.png') });
+		// The chip is a storage action: it renews, without the consent screen, naming the kept account.
 		await chip(page).click();
 		await expect(chip(page)).toHaveAttribute('data-drive-phase', 'connected');
-		expect(google.asks.at(-1)?.prompt).toBe('');
+		expect(google.asks.at(-1)).toMatchObject({ prompt: '', hint: 'me@example.test' });
 		await page.keyboard.press('Escape');
 
 		// Google signs in someone else: nothing is replaced until the person picks.
@@ -188,6 +192,23 @@ test.describe('Google Drive sign-in @crosswidth @webkit-phone @gecko', () => {
 		expect(google.revoked).not.toContain(google.issued.at(-1));
 		// Nothing but about.get ever ran with it: no Drive work for an account the person had not picked.
 		expect(drive.calls.filter((c) => c.account === 'other').every((c) => c.kind === 'about')).toBe(true);
+	});
+
+	test('a sign-in unused for 7 days is forgotten: the next visit offers Connect, and Google is asked nothing', async ({ page: first }, testInfo) => {
+		const { drive, google } = await setup(first);
+		await connect(first);
+		// Seven days and a minute since the last use, as the next visit's clock reads it.
+		await first.evaluate(() => {
+			const a = JSON.parse(localStorage.getItem('lattice:drive-account') ?? '{}');
+			a.usedAt = Date.now() - 7 * 24 * 3600_000 - 60_000;
+			localStorage.setItem('lattice:drive-account', JSON.stringify(a));
+		});
+		const page = await reopen(first, drive, google, testInfo);
+		await openLibrary(page);
+		await expect(page.locator('[data-drive-connect]:visible')).toBeVisible();
+		expect(await kept(page)).toBeNull();
+		expect(await page.evaluate(() => localStorage.getItem('lattice:drive-photo'))).toBeNull();
+		expect(google.asks).toHaveLength(1);
 	});
 
 	test('Disconnect revokes at Google and deletes the name and photo; local work stays', async ({ page }) => {

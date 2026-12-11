@@ -11,8 +11,9 @@ import { initials } from './live/live-model';
 
 // The Library's account chip (design §7 and §4.2 of engineering/decisions/2026-11-22-local-first-drive-storage.md;
 // slice 5). Its own module, loaded only when the Drive flag is on, so no one else pays for it. It shows who is
-// signed in with a name and photo kept in this browser (ruling 14), renews the sign-in on a storage click
-// (ruling 9), asks before switching to a different Google account (ruling 10), and disconnects.
+// signed in with a name and photo kept in this browser (ruling 14), pauses quietly when the sign-in lapses and
+// renews only when the person taps it (ruling 9, amended 2026-12-11: the quiet pause), asks before switching to a
+// different Google account (ruling 10), and disconnects.
 
 export const DRIVE_PRIVACY_HREF = joinBase(import.meta.env.BASE_URL || '/', 'privacy/#google-drive-what-lattice-keeps');
 
@@ -38,7 +39,7 @@ const PHASE_WORDS: Record<AccountState['phase'], string> = {
 	disconnected: 'Not connected',
 	connecting: 'Connecting to Google Drive…',
 	connected: 'Connected to Google Drive',
-	paused: 'Sign-in paused. Your work stays on this device.',
+	paused: 'Sync paused · tap to resume',
 	mismatch: 'Choose an account',
 };
 
@@ -61,8 +62,9 @@ function ConnectDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
 				<ul className="flex list-disc flex-col gap-2 pl-5 text-[13px] leading-relaxed text-foreground">
 					<li>Lattice sees only the files it creates in your Drive, never the rest of it.</li>
 					<li>Your name and photo come from your Google account. Lattice keeps them in this browser to show who is signed in and to fill in your name for Live sessions. Disconnect deletes them.</li>
+					<li>Lattice also keeps your Google email in this browser, only so Google picks the same account next time. Lattice never shows it or puts it in a file.</li>
 					<li>Your browser talks to Google directly. Lattice has no server that sees your files or your sign-in.</li>
-					<li>The sign-in lasts about an hour and is never saved. After that, the Drive button asks Google again when you click it.</li>
+					<li>The sign-in lasts about an hour and is never saved. After that, sync pauses until you tap the Drive button. After 7 days without use, this browser forgets the sign-in.</li>
 				</ul>
 				<p className="text-[12px] text-muted-foreground">
 					<a className="underline underline-offset-2 hover:text-foreground" href={DRIVE_PRIVACY_HREF} target="_blank" rel="noopener noreferrer" data-drive-privacy-link>
@@ -124,7 +126,7 @@ function MismatchDialog({ state }: { state: AccountState }) {
 	);
 }
 
-/** The chip itself, for the Library header. `open`: the Library is open, which is a storage click (ruling 9). */
+/** The chip itself, for the Library header. `open`: the Library is open, so Google's script loads ahead of a tap. */
 /** `labelClass`: when the button's word shows, the header's own rule (the Import button's). */
 export function AccountChip({ open, labelClass }: { open: boolean; labelClass: string }) {
 	const a = driveAccount();
@@ -132,12 +134,10 @@ export function AccountChip({ open, labelClass }: { open: boolean; labelClass: s
 	const [consent, setConsent] = React.useState(false);
 	React.useEffect(() => {
 		if (!open) return;
+		// Opening the Library never renews (the quiet pause): it only loads Google's script, so the tap on the
+		// chip can open Google's window inside the tap, and re-reads the clock for a sign-in unused 7 days.
 		a.preload();
-		// Opening the Library renews a lapsed sign-in, but only when Google's script is already here and the
-		// page has a live user activation: a Live peer you follow can open your Library, and that is not your
-		// click (ruling 9). `renew({ quiet })` holds the rest of the rule.
-		const activation = (navigator as { userActivation?: { isActive: boolean } }).userActivation;
-		void a.renew({ quiet: true, activated: activation ? activation.isActive : undefined });
+		a.settle();
 	}, [open, a]);
 
 	const account = state.account;
@@ -169,18 +169,27 @@ export function AccountChip({ open, labelClass }: { open: boolean; labelClass: s
 			<DropdownMenu modal={false}>
 				<DropdownMenuTrigger asChild>
 					<Button
-						variant="ghost"
+						variant={paused ? 'outline' : 'ghost'}
 						size="icon-sm"
-						className="relative shrink-0 rounded-full"
+						// Paused, the label widens the chip only where the header shows button words; elsewhere it
+						// stays the 32px circle, the dot and the outline saying "paused".
+						className={cn('shrink-0 rounded-full', paused && 'w-auto min-w-8 gap-1.5 px-1')}
 						aria-label={`${account.name || 'Google account'}: ${PHASE_WORDS[state.phase]}`}
 						data-drive-chip
 						data-drive-phase={state.phase}
-						// The account chip is a storage click (ruling 9): a lapsed sign-in renews here.
+						// The chip is a storage action (ruling 9, amended): a paused sign-in renews here, and only on a tap.
 						onClick={() => void a.renew()}
 					>
-						<AccountAvatar person={account} size={24} />
-						{(paused || state.phase === 'connecting') && (
-							<span aria-hidden className={cn('absolute right-0 bottom-0 size-2.5 rounded-full border-2 border-[var(--bg)]', paused ? 'bg-[var(--warn)]' : 'bg-[var(--accent)]')} data-drive-dot />
+						<span className="relative shrink-0">
+							<AccountAvatar person={account} size={paused ? 20 : 24} />
+							{(paused || state.phase === 'connecting') && (
+								<span aria-hidden className={cn('absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 border-[var(--bg)]', paused ? 'bg-[var(--warn)]' : 'bg-[var(--accent)]')} data-drive-dot />
+							)}
+						</span>
+						{paused && (
+							<span className={cn(labelClass, 'pr-1.5')} data-drive-paused-label>
+								Sync paused
+							</span>
 						)}
 					</Button>
 				</DropdownMenuTrigger>
@@ -197,7 +206,11 @@ export function AccountChip({ open, labelClass }: { open: boolean; labelClass: s
 						</span>
 					</DropdownMenuLabel>
 					<DropdownMenuSeparator />
-					{paused && <DropdownMenuItem onSelect={() => void a.renew()}>Reconnect</DropdownMenuItem>}
+					{paused && (
+						<DropdownMenuItem onSelect={() => void a.renew()} data-drive-resume>
+							Resume sync
+						</DropdownMenuItem>
+					)}
 					<DropdownMenuItem asChild>
 						<a href={DRIVE_PRIVACY_HREF} target="_blank" rel="noopener noreferrer">
 							What Lattice keeps

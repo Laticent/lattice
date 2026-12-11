@@ -1,7 +1,9 @@
 /**
- * What the Studio keeps about a connected Google account, in this browser only (ruling 14): the display
- * name, a small copy of the photo, and the permission id that tells one account from another (§6.3,
- * Account). No email, no token, no server. Disconnect deletes it.
+ * What the Studio keeps about a connected Google account, in this browser only (ruling 14, amended
+ * 2026-12-11): the display name, a small copy of the photo, the permission id that tells one account from
+ * another (§6.3, Account), the email Google's next sign-in gets as its `login_hint` (never shown, never
+ * exported), and when the sign-in was last used. No token, no server. Disconnect deletes it, and so does
+ * 7 days without use (`FORGET_AFTER_MS`).
  *
  * This module has no imports, so it stays small for the Library's chunk.
  */
@@ -11,6 +13,8 @@ export const ACCOUNT_KEY = 'lattice:drive-account';
 export const PHOTO_KEY = 'lattice:drive-photo';
 /** The Drive flag: the Library shows Connect only when this is `on` (design §10, slices 5 and 6). */
 export const DRIVE_FLAG_KEY = 'lattice:drive';
+/** A sign-in unused this long is forgotten: the account record, its hint and its photo (the quiet pause, 2026-12-11). */
+export const FORGET_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
 
 export type StoredAccount = {
 	v: 1;
@@ -19,7 +23,11 @@ export type StoredAccount = {
 	/** A `data:` URL of the photo, at most 64 KB of image, or null for initials. Kept under `PHOTO_KEY`. */
 	photo: string | null;
 	permissionId: string;
+	/** The account's email, used only as Google's `login_hint`; null sends Google's chooser. */
+	hint: string | null;
 	connectedAt: number;
+	/** The last successful sign-in or renewal. A record written before this field reads `connectedAt`. */
+	usedAt: number;
 };
 
 const PHOTO_DATA_URL = /^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/;
@@ -58,6 +66,19 @@ export function cleanName(raw: unknown): string {
 	return Array.from(s).slice(0, NAME_MAX).join('').trim();
 }
 
+const HINT_MAX = 254;
+
+/** An email fit to be a `login_hint`: one `@`, no spaces, quotes or angle brackets, at most 254 characters. Else null. */
+export function cleanHint(raw: unknown): string | null {
+	if (typeof raw !== 'string' || raw.length > HINT_MAX) return null;
+	return /^[^\s@<>"'`]+@[^\s@<>"'`]+\.[^\s@<>"'`]+$/.test(raw) ? raw : null;
+}
+
+/** Whether a kept sign-in has gone unused past `FORGET_AFTER_MS` at `now`. */
+export function stale(a: StoredAccount, now: number): boolean {
+	return now - a.usedAt >= FORGET_AFTER_MS;
+}
+
 /** Reads and checks the stored account. Anything malformed reads as no account. */
 export function parseAccount(raw: string | null, rawPhoto: string | null = null): StoredAccount | null {
 	if (!raw) return null;
@@ -71,7 +92,8 @@ export function parseAccount(raw: string | null, rawPhoto: string | null = null)
 	if (a?.v !== 1 || typeof a.name !== 'string' || a.name.length > 200 || typeof a.permissionId !== 'string' || !a.permissionId || a.permissionId.length > 200 || typeof a.connectedAt !== 'number') return null;
 	const p = rawPhoto ?? (typeof a.photo === 'string' ? a.photo : null);
 	const photo = typeof p === 'string' && p.length <= PHOTO_URL_MAX && PHOTO_DATA_URL.test(p) ? p : null;
-	return { v: 1, name: cleanName(a.name), photo, permissionId: a.permissionId, connectedAt: a.connectedAt };
+	const usedAt = typeof a.usedAt === 'number' && Number.isFinite(a.usedAt) ? a.usedAt : a.connectedAt;
+	return { v: 1, name: cleanName(a.name), photo, permissionId: a.permissionId, hint: cleanHint(a.hint), connectedAt: a.connectedAt, usedAt };
 }
 
 export function readAccount(): StoredAccount | null {
@@ -87,7 +109,7 @@ export function writeAccount(a: StoredAccount): void {
 	const st = storage();
 	try {
 		// The identity record first, small, without the photo.
-		st?.setItem(ACCOUNT_KEY, JSON.stringify({ v: 1, name: a.name, permissionId: a.permissionId, connectedAt: a.connectedAt }));
+		st?.setItem(ACCOUNT_KEY, JSON.stringify({ v: 1, name: a.name, permissionId: a.permissionId, hint: a.hint, connectedAt: a.connectedAt, usedAt: a.usedAt }));
 	} catch {
 		// A full or refused localStorage: the chip still shows this tab's account; the next tab asks again.
 		return;

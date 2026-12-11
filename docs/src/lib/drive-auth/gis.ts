@@ -14,7 +14,7 @@ export const GIS_SRC = 'https://accounts.google.com/gsi/client';
 
 export type TokenReply = { access_token?: string; expires_in?: number | string; scope?: string; error?: string; error_description?: string };
 type ErrorReply = { type?: string; message?: string };
-type TokenClient = { requestAccessToken(o?: { prompt?: string }): void };
+type TokenClient = { requestAccessToken(o?: { prompt?: string; login_hint?: string }): void };
 export type Gis = { accounts: { oauth2: { initTokenClient(c: { client_id: string; scope: string; callback: (r: TokenReply) => void; error_callback?: (e: ErrorReply) => void }): TokenClient } } };
 
 /** Why a token request ended without a token. `blocked`: the browser refused the popup. */
@@ -67,8 +67,10 @@ let waiter: { resolve: (r: TokenReply) => void; reject: (f: GisFailure) => void 
 /**
  * Asks Google for a drive.file token. Call it synchronously inside a click. `prompt: ''` renews quietly
  * when the person already agreed (the window opens and closes on its own); `'consent'` shows the screen.
+ * `hint`: the kept account's email, so Google picks that account instead of showing its chooser (ruling 14,
+ * amended 2026-12-11). Without one, Google's chooser appears.
  */
-export function requestToken(clientId: string, prompt: '' | 'consent'): Promise<TokenReply> {
+export function requestToken(clientId: string, prompt: '' | 'consent', hint?: string | null): Promise<TokenReply> {
 	const g = ready ?? present();
 	if (!g) return Promise.reject<TokenReply>('unavailable' satisfies GisFailure);
 	if (!client || client.id !== clientId) {
@@ -95,7 +97,7 @@ export function requestToken(clientId: string, prompt: '' | 'consent'): Promise<
 	const p = new Promise<TokenReply>((resolve, reject) => {
 		waiter = { resolve, reject };
 	});
-	client.tc.requestAccessToken({ prompt });
+	client.tc.requestAccessToken(hint ? { prompt, login_hint: hint } : { prompt });
 	return p;
 }
 

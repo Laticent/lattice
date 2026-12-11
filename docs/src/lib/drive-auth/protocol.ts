@@ -8,12 +8,18 @@
 /** The one scope Lattice asks for (design §5, ruling 2). */
 export const DRIVE_FILE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 
-/** What about.get tells us about the signed-in person, cleaned. Email is never asked for (ruling 14). */
+/**
+ * What about.get tells us about the signed-in person, cleaned. The email is read only to become Google's
+ * `login_hint` on the next sign-in (ruling 14, amended 2026-12-11): it stays in this browser and is never shown
+ * or exported.
+ */
 export type DriveProfile = {
 	/** Drive's `user.displayName`, trimmed and capped; '' when Google gives none. */
 	name: string;
 	/** Drive's `user.permissionId`: the account's stable id, compared on every new token (§6.3, Account). */
 	permissionId: string;
+	/** Drive's `user.emailAddress`, checked (`cleanHint`), or null: the GIS `login_hint` and nothing else. */
+	hint: string | null;
 	/** The photo's bytes, fetched once without the token, or null when there is none or it failed. */
 	photo: { type: string; bytes: ArrayBuffer } | null;
 };

@@ -49,8 +49,7 @@ Connecting Google Drive is something you choose, from the Library. Until you do,
 section happens. Lattice has no server here either: your browser talks to Google directly.
 
 **Lattice sees only the files it creates in your Drive.** Google calls this access `drive.file`.
-Lattice cannot list, open or change anything else in your Drive. Lattice never asks Google for your
-email address.
+Lattice cannot list, open or change anything else in your Drive.
 
 **What Lattice keeps, and where:**
 
@@ -59,7 +58,17 @@ email address.
 | Your name, as your Google account shows it | This browser's storage, on this device | Until you disconnect |
 | A small copy of your Google profile photo | This browser's storage, on this device | Until you disconnect |
 | Your account's Drive id, so Lattice can tell your account from another | This browser's storage, on this device | Until you disconnect |
+| Your Google email address, only so Google picks the same account when you sign in again | This browser's storage, on this device. Never shown, and never put in a file | Until you disconnect |
+| When you last signed in | This browser's storage, on this device | Until you disconnect |
 | Your sign-in (Google's access token) | The Studio tab's memory, held by a separate background worker. Never saved | About an hour, or until you disconnect or close the tab |
+
+If you don't use Google Drive in Lattice for 7 days, this browser forgets all of the above, as if you
+had disconnected. Connecting again asks Google from the start.
+
+**When the sign-in runs out.** Google's sign-in lasts about an hour. When it runs out, sync pauses:
+the account button reads "Sync paused · tap to resume", and nothing pops up on its own. Tap the
+button, or use any Drive action, and Google's window opens and closes by itself. Your work saves on
+this device the whole time.
 
 Your name shows on the Library's account button. It also fills in the "Your name" field when you
 start or join a Live session, and you can change it there. Lattice keeps a name you type there, but
@@ -74,10 +83,11 @@ device: Lattice shows it on the account button and its menu, and nowhere else.
 - **Google's photo server** gets one request for your photo when you connect (or switch accounts),
   without your sign-in. After that, Lattice shows the copy it keeps here.
 - **Lattice** sees nothing: there is no Lattice server in the way.
-- **Backups** you download from the Studio do not include your sign-in, your name or your photo.
+- **Backups** you download from the Studio do not include your sign-in, your name, your photo or
+  your email address.
 
 **Disconnecting.** Disconnect, in the Library's account menu, tells Google to cancel the sign-in and
-deletes your name, photo and Drive id from this browser. Your decks and files stay where they are.
+deletes your name, photo, email address and Drive id from this browser. Your decks and files stay where they are.
 Google ends Lattice's access to that account, so a sign-in on your other devices ends too. If Lattice
 can't reach Google at that moment, it says so, and the sign-in ends on its own within the hour.
 You can also remove Lattice from your Google Account's list of connected apps; the Studio then asks

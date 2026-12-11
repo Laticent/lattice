@@ -10,7 +10,7 @@
  * - A 401 from Drive drops the token (`revoked`): the person revoked access, or it expired early.
  * - The token is sent to Google's API hosts only. The photo is fetched without it.
  */
-import { cleanName } from './account-store';
+import { cleanHint, cleanName } from './account-store';
 import { DRIVE_FILE_SCOPE, type DriveProfile, TokenError, type TokenStatus } from './protocol';
 
 export const DRIVE_API = 'https://www.googleapis.com';
@@ -141,17 +141,18 @@ export class TokenCore {
 	}
 
 	/**
-	 * Name, permission id and, with `photo`, the photo, from about.get under drive.file alone (ruling 14).
-	 * The photo is fetched on connect and on a switch of account, not on every renewal.
+	 * Name, permission id, the email for Google's login hint and, with `photo`, the photo, from about.get under
+	 * drive.file alone (ruling 14, amended 2026-12-11). The photo is fetched on connect and on a switch of
+	 * account, not on every renewal.
 	 */
 	async profile({ photo = true }: { photo?: boolean } = {}): Promise<DriveProfile> {
-		const res = await this.drive('/drive/v3/about?fields=user(displayName%2CphotoLink%2CpermissionId)');
+		const res = await this.drive('/drive/v3/about?fields=user(displayName%2CphotoLink%2CpermissionId%2CemailAddress)');
 		if (!res.ok) throw new TokenError('http', `about.get answered ${res.status}`);
-		const body = (await res.json()) as { user?: { displayName?: unknown; photoLink?: unknown; permissionId?: unknown } };
+		const body = (await res.json()) as { user?: { displayName?: unknown; photoLink?: unknown; permissionId?: unknown; emailAddress?: unknown } };
 		const user = body.user ?? {};
 		if (typeof user.permissionId !== 'string' || !user.permissionId) throw new TokenError('http', 'about.get gave no permissionId');
 		this.actual = user.permissionId;
-		return { name: cleanName(user.displayName), permissionId: user.permissionId, photo: photo ? await this.photo(user.photoLink) : null };
+		return { name: cleanName(user.displayName), permissionId: user.permissionId, hint: cleanHint(user.emailAddress), photo: photo ? await this.photo(user.photoLink) : null };
 	}
 
 	/** The photo's bytes, fetched once, WITHOUT the token. Any failure means initials, never an error. */

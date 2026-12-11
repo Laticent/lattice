@@ -55,10 +55,10 @@ describe('TokenCore', () => {
 		expect(p.permissionId).toBe(drive.permissionId('me'));
 		expect(new Uint8Array(p.photo?.bytes ?? new ArrayBuffer(0))).toEqual(PNG);
 		expect(p.photo?.type).toBe('image/png');
-		// about.get asks for exactly these fields: never emailAddress.
+		// about.get asks for exactly these fields; the email is only Google's login hint (ruling 14, amended).
 		const about = seen.find((s) => s.url.includes('/drive/v3/about'));
-		expect(decodeURIComponent(about?.url ?? '')).toContain('fields=user(displayName,photoLink,permissionId)');
-		expect(about?.url).not.toMatch(/email/i);
+		expect(decodeURIComponent(about?.url ?? '')).toContain('fields=user(displayName,photoLink,permissionId,emailAddress)');
+		expect(p.hint).toBe('me@example.test');
 		// The photo is sized for the chip and fetched WITHOUT the token.
 		const photo = seen.find((s) => s.url.startsWith('https://lh3.'));
 		expect(photo?.url).toBe('https://lh3.googleusercontent.com/a/abc=s96-c');

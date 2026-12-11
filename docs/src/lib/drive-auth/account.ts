@@ -1,23 +1,25 @@
 /**
  * The connected Google account as the Studio sees it: one small store the account chip, the Library and
  * (slice 6) the sync engine read. Design §4.2, §9.2 and rulings 9, 10 and 14 of
- * engineering/decisions/2026-11-22-local-first-drive-storage.md.
+ * engineering/decisions/2026-11-22-local-first-drive-storage.md, with rulings 9 and 14 as amended on 2026-12-11.
  *
  * Phases:
  * - `disconnected`: no account kept here.
  * - `connecting`: Google's window is open, or the profile is being read.
  * - `connected`: an account is kept here and this tab's token context holds a valid token.
  * - `paused`: an account is kept here but this tab holds no valid token (a fresh tab, an expiry, a revoke).
- *   Local work never waits on it. Only a storage click renews (ruling 9): `renew()`.
+ *   The quiet pause (ruling 9, amended): no window opens on its own; the chip reads "Sync paused · tap to
+ *   resume", and only a storage action the person takes renews (`renew()`). Local work never waits on it.
+ *   A sign-in unused for 7 days is forgotten (`FORGET_AFTER_MS`), and the phase reads `disconnected`.
  * - `mismatch`: Google signed in a different account from the one kept here. Nothing uses the new token
  *   until the person chooses (ruling 10): `switchToOther()` or `keepMine()`.
  *
  * The token itself never enters this store: `connect` and `renew` hand Google's reply straight to the
  * token context (`client.ts`) and drop it.
  */
-import { ACCOUNT_KEY, clearAccount, readAccount, type StoredAccount, writeAccount } from './account-store';
+import { ACCOUNT_KEY, clearAccount, readAccount, type StoredAccount, stale, writeAccount } from './account-store';
 import { tokenContext } from './client';
-import { clientId } from './config';
+import { GOOGLE_CLIENT_ID } from './config';
 import { type GisFailure, gisReady, preloadGis, requestToken, type TokenReply } from './gis';
 import { type DriveProfile, TokenError, type TokenStatus } from './protocol';
 
@@ -38,7 +40,7 @@ export type AccountState = {
 
 export type AccountDeps = {
 	context: Pick<typeof tokenContext, 'adopt' | 'profile' | 'signOut' | 'drop' | 'status' | 'confirm' | 'discard'>;
-	gis: { ready(): boolean; preload(): Promise<unknown>; request(clientId: string, prompt: '' | 'consent'): Promise<TokenReply> };
+	gis: { ready(): boolean; preload(): Promise<unknown>; request(clientId: string, prompt: '' | 'consent', hint: string | null): Promise<TokenReply> };
 	clientId: string;
 	now(): number;
 	read(): StoredAccount | null;
@@ -67,7 +69,12 @@ export function photoDataUrl(photo: DriveProfile['photo']): string | null {
 }
 
 export function createDriveAccount(deps: AccountDeps) {
-	const stored = deps.read();
+	let stored = deps.read();
+	if (stored && stale(stored, deps.now())) {
+		// Unused for 7 days: forget it before anything shows it. Its token lapsed long ago, so there is nothing to revoke.
+		deps.clear();
+		stored = null;
+	}
 	let state: AccountState = { phase: stored ? 'paused' : 'disconnected', account: stored, other: null, error: null, pausedBy: stored ? 'fresh' : null };
 	const listeners = new Set<() => void>();
 	let expiry: unknown = null;
@@ -92,9 +99,19 @@ export function createDriveAccount(deps: AccountDeps) {
 		}, Math.max(0, expiresAt - deps.now()));
 	};
 
-	/** A connected phase whose token has lapsed (a laptop that slept past the timer) reads as paused. */
+	/**
+	 * A connected phase whose token has lapsed (a laptop that slept past the timer) reads as paused, and a paused
+	 * sign-in unused for 7 days (a tab left open that long) is forgotten.
+	 */
 	const settle = () => {
 		if (state.phase === 'connected' && expiresAt !== null && deps.now() >= expiresAt) set({ phase: 'paused', pausedBy: 'expired' });
+		if (state.phase === 'paused' && state.account && stale(state.account, deps.now())) {
+			++generation;
+			expiresAt = null;
+			deps.clear();
+			set({ phase: 'disconnected', account: null, other: null, error: null, pausedBy: null });
+			void deps.context.drop();
+		}
 	};
 
 	const words = (err: unknown): string => {
@@ -143,7 +160,7 @@ export function createDriveAccount(deps: AccountDeps) {
 			set({ phase: 'mismatch', other: { name: profile.name, photo: null, permissionId: profile.permissionId }, error: null });
 			return;
 		}
-		const account: StoredAccount = { v: 1, name: profile.name, photo: kept ? kept.photo : photoDataUrl(profile.photo), permissionId: profile.permissionId, connectedAt: kept?.connectedAt ?? deps.now() };
+		const account: StoredAccount = { v: 1, name: profile.name, photo: kept ? kept.photo : photoDataUrl(profile.photo), permissionId: profile.permissionId, hint: profile.hint, connectedAt: kept?.connectedAt ?? deps.now(), usedAt: deps.now() };
 		deps.write(account);
 		armExpiry(status);
 		set({ phase: 'connected', account, other: null, error: null, pausedBy: null });
@@ -156,9 +173,11 @@ export function createDriveAccount(deps: AccountDeps) {
 			return Promise.resolve();
 		}
 		set({ phase: 'connecting', error: null });
+		// The kept account's email as Google's login hint, so Google signs in that account rather than asking which.
+		const hint = state.account?.hint ?? null;
 		// Synchronously inside the click when GIS is loaded; otherwise load it first, and a browser that then
 		// blocks the window gets `blocked` and a second click.
-		const reply = deps.gis.ready() ? deps.gis.request(deps.clientId, prompt) : deps.gis.preload().then(() => deps.gis.request(deps.clientId, prompt));
+		const reply = deps.gis.ready() ? deps.gis.request(deps.clientId, prompt, hint) : deps.gis.preload().then(() => deps.gis.request(deps.clientId, prompt, hint));
 		return reply.then((r) => take(r, gen)).catch((err) => fail(err, gen));
 	};
 
@@ -185,24 +204,14 @@ export function createDriveAccount(deps: AccountDeps) {
 		/** The consent dialog's "Continue with Google". Call inside the click. */
 		connect: () => ask('consent'),
 		/**
-		 * A storage click (ruling 9): the account chip, Resume, Sync now, Add from Drive, Review, or opening
-		 * the Library. Renews only when an account is kept here and this tab has no valid token.
-		 * `quiet` (opening the Library) renews only when all of these hold, so a window never opens that the
-		 * person did not just ask for: Google's script is already loaded (never loaded on this path), the
-		 * page has a live user activation (`activated`: a Live peer moving your panes is not your click),
-		 * and the sign-in lapsed rather than being revoked (a revoke needs the chip, not a surprise consent
-		 * screen).
+		 * A storage action the person takes (ruling 9, amended 2026-12-11): the account chip, Resume, Sync now,
+		 * Add from Drive, Review. Call it inside the click. Renews only when an account is kept here and this
+		 * tab has no valid token; Google's window opens and closes on its own (the self-closing flash).
+		 * Opening the Library is NOT one: the quiet pause opens no window the person did not ask for.
 		 */
-		renew(opts: { quiet?: boolean; activated?: boolean } = {}) {
+		renew() {
 			settle();
 			if (state.phase !== 'paused' || !state.account) return Promise.resolve();
-			if (opts.quiet) {
-				if (!deps.gis.ready()) {
-					this.preload();
-					return Promise.resolve();
-				}
-				if (opts.activated === false || state.pausedBy === 'revoked') return Promise.resolve();
-			}
 			return ask('');
 		},
 		/** Mismatch: use the account Google just signed in, in place of the one kept here. */
@@ -214,7 +223,7 @@ export function createDriveAccount(deps: AccountDeps) {
 			// The other account's photo is fetched now that it is the one kept here.
 			const profile = await deps.context.profile(true).catch(() => null);
 			if (gen !== generation || state.phase !== 'mismatch') return;
-			const account: StoredAccount = { v: 1, name: other.name, photo: photoDataUrl(profile?.photo ?? null), permissionId: other.permissionId, connectedAt: deps.now() };
+			const account: StoredAccount = { v: 1, name: other.name, photo: photoDataUrl(profile?.photo ?? null), permissionId: other.permissionId, hint: profile?.hint ?? null, connectedAt: deps.now(), usedAt: deps.now() };
 			deps.write(account);
 			armExpiry(status);
 			set({ phase: status.valid ? 'connected' : 'paused', account, other: null, error: null, pausedBy: status.valid ? null : 'expired' });
@@ -281,7 +290,7 @@ export function driveAccount(): DriveAccount {
 	const a = createDriveAccount({
 		context: tokenContext,
 		gis: { ready: gisReady, preload: preloadGis, request: requestToken },
-		clientId: clientId(),
+		clientId: GOOGLE_CLIENT_ID,
 		now: Date.now,
 		read: readAccount,
 		write: writeAccount,
