@@ -639,7 +639,10 @@ function paneBar(view: EditorView, getPos: () => number | undefined, info: { dir
 	const verb = document.createElement('span');
 	verb.className = 'cs-pane-verb';
 	verb.textContent = 'Change';
-	change.append(name, verb);
+	// A space between the two words. Without it the button's text reads "barChange", which no accessible name can
+	// contain, so a speech user who says what they see is not understood (axe `label-content-name-mismatch`, WCAG 2.5.3).
+	// The flex gap draws the space; the text node is for the accessibility tree and is not rendered in a flex box.
+	change.append(name, ' ', verb);
 	change.addEventListener('mousedown', (e) => e.preventDefault());
 	change.addEventListener('click', (e) => {
 		e.preventDefault();
@@ -4241,7 +4244,7 @@ function ComposeStyles() {
 			/* Pane slides (panePlugin): a bar opens each pane, and its title reads as a labeled field. */
 			.cs-host .cs-pane-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:1.1em 0 .45em;padding:7px 0 0;border-top:1px solid var(--border,#e4eaf2);user-select:none}
 			.cs-host .cs-pane-where{display:inline-flex;align-items:baseline;gap:7px;font-family:var(--font-mono,ui-monospace,monospace);font-size:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--text-muted,#6b7f9a)}
-			.cs-host .cs-pane-share{font-weight:400;letter-spacing:.04em;opacity:.8}
+			.cs-host .cs-pane-share{font-weight:400;letter-spacing:.04em}
 			.cs-host .cs-pane-change{display:inline-flex;align-items:center;gap:8px;max-width:100%;min-height:26px;padding:2px 10px 2px 9px;border:1px solid var(--border,#e4eaf2);border-radius:6px;background:var(--bg,#fff);color:var(--text-heading,#14243a);cursor:pointer;transition:border-color .12s,background .12s}
 			.cs-host .cs-pane-change:hover:not(:disabled){border-color:var(--accent,#006fa8);background:var(--accent-soft,#eff6fc)}
 			.cs-host .cs-pane-change:focus-visible{outline:2px solid var(--accent,#006fa8);outline-offset:1px}
