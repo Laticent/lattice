@@ -1,5 +1,5 @@
 ---
-status: decided
+status: in-progress
 summary: >
   Lente becomes the deck's state machine: one incremental object per open deck that holds its outline (sections,
   written slides, parts, panes), its source pages and every lens cut from them, and hands out either the deck with its
