@@ -1312,8 +1312,8 @@ Recommended VS Code extensions:
 
 The docs site under `docs/` (Astro + Starlight) hosts the landing page, the
 **Studio**, the **Playground**, and the component pages. **You can build, run, AND screenshot it in the cloud sandbox** — this
-is the visual-verification path for any web-UI change (the counterpart to
-`tools/rasterize-for-review.sh` for PDFs). Don't claim a web-UI change is
+is the visual-verification path for any web-UI change. `npm run look -- <url>` captures it
+(`engineering/visual-review.md` §Start here, which covers decks and PDFs too). Don't claim a web-UI change is
 unverifiable here; run the site and look.
 
 > Reviewing something *large* — every gallery, a whole-bucket audit, a
@@ -1350,15 +1350,17 @@ cd docs && npm run dev > /tmp/astro.log 2>&1 &
 # 3. Screenshot any route, then VIEW the PNG with the Read tool (renders
 #    inline) or SendUserFile.
 cd ..   # back to repo root (puppeteer lives in the ROOT node_modules)
+npm run look -- http://127.0.0.1:4321/studio/      # 1440/820/390 × light/dark
 node tools/screenshot.js http://127.0.0.1:4321/studio/ \
-  .scratch/shots/studio.png --width 1440 --height 900
+  .scratch/shots/studio.png --width 1440 --height 900   # one width, one file
 ```
 
-`tools/screenshot.js` drives the puppeteer-cached Chromium
-(`--no-sandbox`; resolves the binary from `CHROME_PATH` or the puppeteer
-cache). Flags: `--width`/`--height`, `--full` (full-page), `--wait <css>`
-(wait for a selector — useful for the Studio's hydrated panels),
-`--delay <ms>`. Write PNGs under `.scratch/` (gitignored, 14-day GC).
+Both run the design kit's capture script (`design/kit/src/review-screen/scripts/capture.mjs`) on
+Playwright's Chromium, or `CHROME_PATH`. `npm run look` takes every width and mode at once and
+passes capture's flags through; `tools/screenshot.js` writes one file at one width. Shared flags:
+`--width`/`--height` (screenshot.js) or `--widths`/`--height` (look), `--full` (the whole page),
+`--wait <css>` (wait for a selector — useful for the Studio's hydrated panels), `--delay <ms>`,
+`--storage k=v`. Write PNGs under `.scratch/` (gitignored, 14-day GC).
 
 ### Routes
 

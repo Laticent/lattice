@@ -244,6 +244,7 @@
     "build:showcase-galleries:check": "node tools/build-showcase-galleries.js --check",
     "build:exemplar-pdfs": "node tools/build-exemplar-pdfs.js",
     "preview": "node tools/preview.js",
+    "look": "node tools/look.mjs",
     "preview:watch": "node tools/preview.js --watch",
     "preview:component": "node tools/preview-component.js",
     "test": "node --test --test-reporter=dot 'test/unit/**/*.test.js'",
