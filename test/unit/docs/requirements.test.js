@@ -339,3 +339,32 @@ test('a lane error names the command in words, not a regex', () => {
   const ci = CI.replace('      - run: npm run lint:deck:all\n', '');
   assert.match(problems({ files: { '.github/workflows/ci.yml': ci } }), /job "lint" no longer runs `npm run lint:deck:all`/);
 });
+
+// ---------------------------------------------------------------- round three (owner: fix them here)
+
+test('a fixme test, or one skipped with a reason string, is skipped', () => {
+  assert.equal(live("test.fixme('renders the thing', () => {});"), 'skipped');
+  assert.equal(live("test.describe.fixme('group', () => {\n  test('renders the thing', () => {});\n});"), 'skipped');
+  assert.equal(live("test('renders the thing', { skip: 'waits on #12' }, () => {});"), 'skipped');
+  assert.equal(live("test('renders the thing', { todo: 'later' }, () => {});"), 'skipped');
+  // A skip decided at run time stays live: CI decides.
+  assert.equal(live("test('renders the thing', { skip: skipUnlessCI('x') }, () => {});"), 'ok');
+});
+
+test('a tag on an enclosing describe moves the spec to the nightly that runs it', () => {
+  const files = {
+    'docs/e2e/d.spec.ts': "test.describe('@perf typing', () => {\n  test('stays fast', () => {});\n});",
+    'docs/e2e/t.spec.ts': "test.describe('typing', { tag: '@perf' }, () => {\n  test('keeps up', () => {});\n});",
+  };
+  const { io } = fixture({ files });
+  assert.equal(laneFor('docs/e2e/d.spec.ts', lanes(io), io, 'stays fast').id, 'perf-nightly');
+  assert.equal(laneFor('docs/e2e/t.spec.ts', lanes(io), io, 'keeps up').id, 'perf-nightly');
+});
+
+test('a bare --out exits 2 with a usage line, not a stack trace', () => {
+  const tool = path.join(__dirname, '../../../tools/build-requirements.js');
+  const r = spawnSync(process.execPath, [tool, '--check', '--out'], { encoding: 'utf8' });
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /--out needs a file path/);
+  assert.doesNotMatch(r.stderr, /TypeError|at /);
+});

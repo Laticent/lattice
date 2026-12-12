@@ -156,7 +156,7 @@ function laneFor(file, ls, io = realFs, name = '') {
   const tagged = () => {
     if (!io.exists(file)) return '';
     const hit = findNamed(io.read(file), name, 'test', file);
-    return hit.found === 'ok' ? `${hit.title} ${hit.options}` : '';
+    return hit.found === 'ok' ? `${hit.title} ${hit.options} ${hit.context}` : '';
   };
   for (const l of ls) {
     if (l.files?.includes(file)) return l;
@@ -254,17 +254,18 @@ function closeParen(text, kinds, open) {
 
 /** Every live test-like call in a JS or TS file: its title, modifiers, start and options text. */
 function testCalls(text, kinds) {
-  const call = /(?<![.\w])(?:test|it|describe)((?:\.\w+)*)\(\s*(['"`])/g;
+  const call = /(?<![.\w])(test|it|describe)((?:\.\w+)*)\(\s*(['"`])/g;
   const out = [];
   for (let m = call.exec(text); m; m = call.exec(text)) {
     if (kinds[m.index] !== 0) continue; // inside a comment or a string
-    const q = m[2];
+    const q = m[3];
     let i = call.lastIndex;
     let title = '';
     while (i < text.length && text[i] !== q) title += text[i++] === '\\' ? text[i++] || '' : text[i - 1];
     const open = text.indexOf('(', m.index);
     const arrow = text.slice(i, i + 400).search(/=>|\bfunction\b|\basync\b/);
-    out.push({ title, mods: m[1], start: m.index, open, options: text.slice(i, arrow < 0 ? i + 400 : i + arrow) });
+    const describe = m[1] === 'describe' || /\.describe\b/.test(m[2]);
+    out.push({ title, mods: m[2], describe, start: m.index, open, options: text.slice(i, arrow < 0 ? i + 400 : i + arrow) });
   }
   return out;
 }
@@ -284,7 +285,11 @@ function findNamed(text, name, kind, file) {
     return { found: 'missing' };
   }
   const calls = testCalls(text, kinds);
-  const skippedSpans = calls.filter((c) => /\.(skip|todo)\b/.test(c.mods)).map((c) => [c.start, closeParen(text, kinds, c.open)]);
+  const OFF_MOD = /\.(skip|todo|fixme)\b/; // Playwright's fixme never runs either
+  const OFF_OPT = /\b(skip|todo):\s*(true\b|['"`])/; // node:test skips on true or on a reason string
+  const span = (c) => [c.start, closeParen(text, kinds, c.open)];
+  const skippedSpans = calls.filter((c) => OFF_MOD.test(c.mods)).map(span);
+  const describes = calls.filter((c) => c.describe).map((c) => ({ c, at: span(c) }));
   const lines = text.split('\n');
   let skipped = null;
   for (const c of calls) {
@@ -293,11 +298,16 @@ function findNamed(text, name, kind, file) {
     const above = [];
     for (let j = lineNo - 1; j >= 0 && /^\s*(\/\/|\/\*|\*)/.test(lines[j]); j--) above.push(lines[j]);
     const off =
-      /\.(skip|todo)\b/.test(c.mods) ||
-      /\b(skip|todo):\s*true\b/.test(c.options) ||
+      OFF_MOD.test(c.mods) ||
+      OFF_OPT.test(c.options) ||
       above.some((l) => /disabled:/.test(l)) ||
       skippedSpans.some(([a, b]) => c.start > a && c.start < b);
-    if (!off) return { found: 'ok', title: c.title, options: c.options };
+    // A Playwright grep matches the whole title path, so the enclosing describes' titles and tags count too.
+    const context = describes
+      .filter(({ c: d, at: [a, b] }) => d !== c && c.start > a && c.start < b)
+      .map(({ c: d }) => `${d.title} ${d.options}`)
+      .join(' ');
+    if (!off) return { found: 'ok', title: c.title, options: c.options, context };
     skipped = c;
   }
   return { found: skipped ? 'skipped' : 'missing' };
@@ -488,6 +498,10 @@ if (require.main === module) {
   // touching the real one. An argument, not an environment variable, so no shell setting can redirect
   // a real build away from the committed page.
   const outAt = argv.indexOf('--out');
+  if (outAt >= 0 && (!argv[outAt + 1] || argv[outAt + 1].startsWith('--'))) {
+    console.error('[build-requirements] usage: --out needs a file path, e.g. --out /tmp/requirements.md');
+    process.exit(2);
+  }
   const OUT_PATH = outAt >= 0 ? path.resolve(argv[outAt + 1]) : OUT;
   const errors = validate(load());
   if (errors.length) {
