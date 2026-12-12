@@ -37,12 +37,12 @@
 // A DEFAULT import: it is a CommonJS leaf (docs/src/plugins/vite-cjs-lib-dev.mjs).
 import base64Utf8 from '../../../../../lib/core/base64-utf8.js';
 import { captureStyleProperties } from '../../../../../lib/core/capture-style-properties.mjs';
-import cardTagEqualizeCore from '../../../../../lib/core/card-tag-equalize.js';
 import contentPolicy from '../../../../../lib/core/content-policy.js';
 import { cornerSurvivesExport } from '../../../../../lib/core/corner-export-capability.mjs';
 import cssTokensLib from '../../../../../lib/core/css-tokens.js';
 import dataBlockCore from '../../../../../lib/core/data-block.js';
 import defaultPaletteCore from '../../../../../lib/core/default-palette.js';
+import exportLayoutCore from '../../../../../lib/core/export-layout-passes.js';
 import fontPolicyCore from '../../../../../lib/core/font-policy.js';
 import frontMatterKeyCore from '../../../../../lib/core/front-matter-key.js';
 import imagePolicyCore from '../../../../../lib/core/image-policy.js';
@@ -73,9 +73,10 @@ import { applyFontsOverride, applyImagesOverride } from './images-override.js';
 import { collectSlideTextRuns } from './pdf-text-extract.js';
 import { sharedPictureEncoder } from './picture-encoder-pool.js';
 import { settleSlideDraw } from './settled-canvas.js';
+import { blobToDataUri, clearDataUriMemo, studioDataUri } from './studio-data-uri.js';
 
 const { resolveOverflowMarker, stripMarkerForLevel } = overflowMarkerCore;
-const { equalizeCardTags } = cardTagEqualizeCore;
+const { runExportLayoutPasses } = exportLayoutCore;
 
 /** The type lib/core/export-settings.js writes and the runtime reads (`EXPORT_SETTINGS_TYPE`). */
 const EXPORT_SETTINGS_BLOCK = dataBlockCore.dataBlock('application/lattice-export-settings');
@@ -1133,12 +1134,13 @@ function finishBake(doc, { authoredAttrs, bakeSvg, win, freezeTokens, playerBake
 			else sec.removeAttribute('style');
 		});
 	}
-	// …and the card-tag equalizer's section stamp put back, by the same kernel the CLI injects into
-	// its page (lattice.js `equalizeCardTagsInPage`). `--card-tag-block` is a measured LAYOUT input
-	// (base.card-tag.css reserves the tag's height from it), not frame chrome, and the restore above
-	// dropped it with the rest, so a tagged card's body lost its reserve under the tag. Run after the
-	// restore, so it writes the property the way the CLI's page does.
-	if (playerBake) equalizeCardTags(doc);
+	// …and the layout passes the CLI bakes into its page put back, by the same ordered list it injects
+	// (lib/core/export-layout-passes.js; lattice.js `equalizeCardTagsInPage`): the card-tag equalizer, the split cover's
+	// lift and the split run's shared placement. Each writes a measured LAYOUT input onto a section (`--card-tag-block`,
+	// `--run-offset`, `--run-pad`), not frame chrome, and the restore above dropped them with the rest. Run after the
+	// restore, so they write the properties the way the CLI's page does. Running only the equalizer left every split
+	// page without its run placement, and the Studio's file differed from the CLI's on each split deck.
+	if (playerBake) runExportLayoutPasses(doc);
 	// Bake each drawn figure's svg into a SELF-STYLED one with native <text> labels. The player
 	// sanitizes its slide DOM and that sanitizer bars both things a Mermaid svg leans on — its own
 	// injected `<style>` (all of mermaid's type + paint) and `<foreignObject>` (EVERY label: HTML
@@ -1537,41 +1539,7 @@ export { captureStyleProperties };
 // out again with the page's own stylesheet instead of copying computed styles, so there is no style to drift: against a
 // native Chrome screenshot, at most 0.0065% of pixels differ by more than 8 levels (html-to-image: 4.3% on average).
 // `face` is 'export' for the PDF's photo layer and 'screen' for the picture formats (PowerPoint, LibreOffice, PNG).
-const dataUriMemo = new Map();
-// Bounded by size, not by count: an iPhone photo is megabytes of base64, and the keys are one-off blob: URLs that never hit again after the export.
-const MEMO_MAX_CHARS = 24_000_000;
-let memoChars = 0;
-function clearDataUriMemo() {
-	dataUriMemo.clear();
-	memoChars = 0;
-}
-function blobToDataUri(blob) {
-	return new Promise((resolve, reject) => {
-		const r = new FileReader();
-		r.onload = () => resolve(r.result);
-		r.onerror = () => reject(r.error);
-		r.readAsDataURL(blob);
-	});
-}
-/** A picture's address to a data: URI: same-origin, blob: and data: only. A web image outside the deck's allow-list is never fetched from the author's machine (sweepWebRefsForCapture has already swapped it for a placeholder). */
-async function studioDataUri(url) {
-	if (url.startsWith('data:')) return url;
-	if (!/^blob:/.test(url) && new URL(url, location.href).origin !== location.origin) throw new Error('web asset: not fetched');
-	if (dataUriMemo.has(url)) return dataUriMemo.get(url);
-	const r = await fetch(url);
-	if (!r.ok) throw new Error(`image fetch ${r.status}`);
-	const uri = await blobToDataUri(await r.blob());
-	while (dataUriMemo.size && memoChars + uri.length > MEMO_MAX_CHARS) {
-		const [oldest, value] = dataUriMemo.entries().next().value;
-		dataUriMemo.delete(oldest);
-		memoChars -= value.length;
-	}
-	if (uri.length <= MEMO_MAX_CHARS) {
-		dataUriMemo.set(url, uri);
-		memoChars += uri.length;
-	}
-	return uri;
-}
+// Pictures are read by `studioDataUri` (studio-data-uri.js), whose reader the slide map's posters share.
 function shootSection(section, pixelRatio, fontEmbedCSS, log, face, { hostFamilies = null } = {}) {
 	return captureSlideCanvas(section, {
 		// Only the one-slide look sets it (`rasterizeSlidePreview`): its sheet carries every face the slide draws. Exports leave it unset.

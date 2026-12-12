@@ -149,6 +149,61 @@ test.describe('Present — the between-slide beat', () => {
 		expect(await position(), 'and the deck did not advance past the slide it was paused on').toBe(held);
 	});
 
+	test('a tap in the hand-off, after the leave beat moves the deck and before the arrival beat arms, pauses it', async ({ page }) => {
+		// THE HAND-OFF between the two beats. The leave beat's timer moves the deck on; the next slide's arrival beat arms
+		// in the effect that move's commit runs. Between the two, no timer is pending and no reader is playing, yet the
+		// deck is mid-delivery and the transport reads Pause. A tap there took the Play branch and started a slide early
+		// (flake desk, 2026-12-12). On a real clock the span is a few milliseconds and widens under load.
+		//
+		// The tap lands inside it on purpose: the page's `setTimeout` is wrapped so that, the moment the leave beat's
+		// timer has run, the page clicks the transport, before React has committed the move. The leave beat is the
+		// `natural` preset's 700 ms (lib/core/resolve-pace.mjs PACE_BEATS); `__tapped.counter` proves the tap came
+		// before the slide changed on screen.
+		await page.getByRole('button', { name: 'Present', exact: true }).click();
+		const dialog = page.getByRole('dialog', { name: 'Present' });
+		await expect(dialog).toBeVisible();
+		const transport = dialog.getByRole('button', { name: /^(Pause|Play the presentation)$/ });
+		const counter = dialog.locator('span.font-mono').first();
+		const position = async () => (await counter.textContent())?.trim() ?? '';
+		const start = await position();
+
+		await pauseFrames(page);
+		await page.evaluate(
+			([counterEl, transportEl]) => {
+				const w = window as unknown as { __tapped?: { counter: string; label: string } | null };
+				w.__tapped = null;
+				const LEAVE_MS = 700;
+				const set = window.setTimeout;
+				window.setTimeout = ((fn: TimerHandler, ms?: number, ...rest: unknown[]) =>
+					set(
+						(...args: unknown[]) => {
+							if (typeof fn === 'function') fn(...args);
+							if (ms !== LEAVE_MS || w.__tapped) return;
+							w.__tapped = { counter: counterEl?.textContent?.trim() ?? '', label: transportEl?.getAttribute('aria-label') ?? '' };
+							(transportEl as HTMLButtonElement | null)?.click();
+						},
+						ms,
+						...rest,
+					)) as typeof window.setTimeout;
+			},
+			[await counter.elementHandle(), await transport.elementHandle()],
+		);
+		await transport.click(); // Play: narrate this slide, then chain
+
+		const tapped = () => page.evaluate(() => (window as unknown as { __tapped?: { counter: string; label: string } | null }).__tapped ?? null);
+		await runChunksUntil(page, async () => (await tapped()) !== null, 45_000);
+		const at = await tapped();
+		expect(at, 'the leave beat never fired inside 45 s of virtual time').not.toBeNull();
+		expect(at?.counter, 'the tap came before the move reached the screen').toBe(start);
+		expect(at?.label, 'and the transport read Pause when it was tapped').toBe('Pause');
+
+		// Past the 4000 ms arrival beat: a beat that survived the tap has fired, and a slide the tap started is speaking.
+		for (let t = 0; t < 4_500; t += CHUNK_MS) await runAndCommit(page, CHUNK_MS);
+		expect(await transport.getAttribute('aria-label'), 'a tap in the hand-off pauses the deck').toBe('Play the presentation');
+		// The move the leave beat made still lands: proof the tap came after THAT timer, not some other 700 ms one mid-slide.
+		expect(await position(), 'the leave beat had moved the deck on when the tap came').not.toBe(start);
+	});
+
 	test('the rail marks the current slide at rest and advances its progress fill during playback', async ({ page }) => {
 		// Two things reported broken on the real surface, neither reachable from a unit test.
 		//

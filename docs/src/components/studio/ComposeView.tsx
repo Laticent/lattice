@@ -18,6 +18,7 @@ import { codeEdgePlugin, stepIntoCode, stepOutOfCode } from '@/lib/compose/code-
 import { type CommentKind, commentInner, commentKind, editableNote, stripChannelPrefix, writeNote } from '@/lib/compose/comment-block';
 import { deckSchema, deckToDoc, type EmitBaseline, emitDeck, initBaseline, rebaselineSlides, serializeSlideNode } from '@/lib/compose/deck-doc';
 import { slideClassOf } from '@/lib/compose/deck-source';
+import { doubleClickCaretPlugin } from '@/lib/compose/double-click-caret';
 import { deckFenceTags, highlightLanguageFor, isEngineFence } from '@/lib/compose/fence-catalog';
 import { closeFiloGroup, closesFiloGroup, historyTransaction, isFiloHistory } from '@/lib/compose/filo-history';
 import { composeFindTarget } from '@/lib/compose/find-target';
@@ -2618,6 +2619,9 @@ function buildPlugins(getDefaultTag: () => string, getPaneOpen: () => PaneOpen |
 		changeFlashPlugin({ onClear: onFlashClear }),
 		stateMarkerPlugin(pointers?.onMarker),
 		...(pointers ? [linkClickPlugin(pointers.onLink)] : []),
+		// A second click within 500 ms at the same screen spot is a double click to prosemirror-view, and where no word is
+		// it selected nothing, so the caret stayed in the slide the first click chose (lib/compose/double-click-caret.ts).
+		doubleClickCaretPlugin(),
 		...(notation ? [inlineObjectsPlugin(notation)] : []),
 		codeHighlightPlugin(),
 		formatSyncPlugin(),

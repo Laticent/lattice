@@ -1,3 +1,4 @@
+import { pastWindow } from './barriers';
 import { stubMermaidRuntime } from './mermaid-stub';
 import { expect, gotoStudio, livePreview, setEditorContent, test } from './studio-fixture';
 
@@ -271,10 +272,11 @@ test('a tap on the backdrop closes the player, and a tap on the player does not'
 	await expect(modal.locator('iframe')).toBeVisible();
 	await modal.locator('iframe').click({ position: { x: 20, y: 20 } });
 	await expect(modal).toBeVisible();
-	await expect(async () => {
-		await modal.click({ position: { x: 4, y: 200 } });
-		await expect(modal).toBeHidden({ timeout: 250 });
-	}).toPass({ timeout: 10_000 });
+	// The modal ignores a backdrop close for 400 ms after it opens (the opening gesture's ghost click,
+	// docs/src/playground/video-overlay.js). Past that window, ONE click closes it.
+	await pastWindow(page, 400);
+	await modal.click({ position: { x: 4, y: 200 } });
+	await expect(modal).toBeHidden();
 });
 
 // On a short screen (a phone turned sideways) the notice and the link used to run over the bottom of the player.

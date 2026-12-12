@@ -35,19 +35,25 @@ test(`a full-bleed frame draws its bar as two strips on the Studio preview${tag}
 test(`choosing a different placement does not move a border frame's heading on the Studio preview${tag}`, async ({ page }) => {
 	await gotoStudio(page);
 	const frame = page.frameLocator(LIVE_PREVIEW);
-	const heading = async () => {
-		await expect(frame.locator('section h2').first()).toBeVisible({ timeout: 20_000 });
-		return frame.locator('section').first().evaluate((sec) => {
+	// Both measurements wait for the same signals: the frame shows THIS deck at THIS placement, then its faces have
+	// landed and laid out. Measured on a visible h2 alone, the top read could land on the deck the Studio opened with:
+	// 4 of 30 loaded webkit-tablet runs read top.y 227 against 92 (HARD RULE #32; the Playground twin below, followups.d/3087).
+	const heading = async (edge: string) => {
+		await expect(frame.locator('section h2').first()).toHaveText('A plain heading', { timeout: 20_000 });
+		// Top is the default placement and stamps no class; the heading's text already tells this deck from the opening one.
+		if (edge !== 'top') await expect.poll(() => frame.locator('section').first().evaluate((s) => s.className)).toContain(`spectrum-${edge}`);
+		return frame.locator('section').first().evaluate(async (sec) => {
+			await sec.ownerDocument.fonts.ready;
+			await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 			const h = sec.querySelector('h2')!.getBoundingClientRect();
 			const b = sec.getBoundingClientRect();
 			return { x: h.left - b.left, y: h.top - b.top };
 		});
 	};
 	await setEditorContent(page, CONTENT('top'));
-	const top = await heading();
+	const top = await heading('top');
 	await setEditorContent(page, CONTENT('left'));
-	await expect.poll(() => frame.locator('section').first().evaluate((s) => s.className)).toContain('spectrum-left');
-	const left = await heading();
+	const left = await heading('left');
 	expect(left.x).toBeCloseTo(top.x, 0);
 	expect(left.y).toBeCloseTo(top.y, 0);
 });

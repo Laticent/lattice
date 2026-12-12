@@ -48,3 +48,23 @@ update    — 2026-11-28 (🧪 fix session for #3588's reds). The fourth stall, 
             skips loader hosts on purpose (#1164), and the Studio's preview is one. Showing a card for a hung render
             changes that contract; the owner decided it (D4, 2026-11-28: card + Retry at 30 s), and it ships on its own
             branch as #3617.
+update    — 2026-12-12 (🧪 fix session for the iOS notes). Two notes named this same stall and are folded in here:
+            `3004-p2-ios-live-preview-frame-never-mounts` (the photo probe's first preview render: "preview box present;
+            iframes none" at deca0cb and 3c72050 on the iPhone, 1b3b32b on the iPad; last seen in nightly 42367507014,
+            2026-11-07) and `3304-p2-ios-sim-flakes`'s panes item (run 45033643193, "iframes none"). Read across every
+            iOS Studio and photo job from 11-20 to 11-28: the engine-loaded shape (box present, engine loaded, no
+            iframe, no render) failed 4 of 256 Studio jobs (44850293408, 44978598831, 45033643193, 46081960658),
+            all on branches; the earlier engine-NOT-loaded shape 4 more (44880480869, 45514047286, 45944358843,
+            46108750060). None
+            ran after #3615, so no failure has named its gate yet. No iOS suite has run since 11-28 (the nightly is
+            paused), and main has changed since (#4009 moves the component catalog fetch after the first slide).
+            Next: dispatch the iPad and iPhone Studio suites on main until one stalls with `data-lattice-gate` in its
+            message, or 10 pass per device.
+            A lead to test first, from a code read the same day (not yet shown on a run): with `active` false,
+            `DeckPreview.tsx:717` returns before any gate, so no frame, no sample, no gate attribute and no 30 s
+            card, which is exactly the engine-loaded shape. `active` is `editorSlotVisible` (`StudioShell.tsx:5996`):
+            on a phone it needs the preview pane, which boots from the pane remembered per deck
+            (`readPhonePane`, `StudioShell.tsx:1481`); on the iPad, `split.collapsed !== 'b'`. An earlier probe in the
+            same Safari session can leave either set. A failure that also prints those two stored values settles it.
+            If it is not that, a theme or sheet fetch that hangs is cached forever (`single-slide-render.ts:2171`,
+            `preview-sheet.ts:32-44`, `theme-fetch.ts:69-91`); on current code #3617's card would then show.

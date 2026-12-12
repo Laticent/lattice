@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { gotoStudio, setEditorContent } from './studio-fixture';
+import { gotoStudio, LIVE_PREVIEW, setEditorContent } from './studio-fixture';
 
 /**
  * The Studio map's POSTER tier (studio/StudioMap.tsx over map-rail/poster-cache.ts and the pool's capture,
@@ -227,3 +227,155 @@ async function postersShowTheirSlide(page: Page) {
 }
 test('every poster shows its own slide, through slow and fast scrolls across two frame shapes', async ({ page }) => postersShowTheirSlide(page));
 test('@webkit-tablet on WebKit, every poster shows its own slide', async ({ page }) => postersShowTheirSlide(page));
+
+// ── CHARTS LOOK LIKE THE SLIDE ───────────────────────────────────────────────────────────────────────────────────
+// A chart draws its marks and labels inside one `<svg>`, styled by class from the deck's stylesheet. html-to-image
+// clones an `<svg>` whole and copies no style onto its children, so every chart poster came out with black fills and
+// oversized, overlapping labels while the slide itself was right (engineering/gotchas/export.md). The oracle is the
+// slide as the Studio's live preview draws it, so it is palette-blind. Two checks per poster, each against the preview's
+// picture of the same slide brought to the poster's size:
+//   · CELLS: both averaged onto a coarse grid, where a black fill or an oversized label moves a cell and text antialiasing
+//     at two sizes does not. Measured at 1440, 390 and in WebKit at the iPhone 15 Pro descriptor, at 4 workers: 0.015 to 0.048 of cells off
+//     with the camera, the same on every repeat; html-to-image 0.080 (WebKit's line chart) to 0.173 in light. In dark a
+//     black mark on a dark slide moves few cells (0.018 to 0.098), so the color check carries dark.
+//   · COLOR, for the filled charts: the share of strongly colored pixels. html-to-image: none at all, in every mode; the
+//     camera: 0.8 to 1.05 times the preview's. A line's strokes are thinner than a pixel at a tile's size, so its color
+//     washes out in both pictures, and only the cells check, in light, holds the line chart.
+// The three charts are the shipped Q3 Board Review's (studio/decks.ts), where it was seen.
+const CHARTS = [
+	'<!-- @meta{line} -->\n\n`Monthly revenue · $M`\n\n## Revenue has beaten plan every month since March.\n\n- Jan\n  - Plan `$3.2M`\n  - Actual `$3.1M`\n- Feb\n  - Plan `$3.2M`\n  - Actual `$3.2M`\n- Mar\n  - Plan `$3.2M`\n  - Actual `$3.3M`\n- Apr\n  - Plan `$3.3M`\n  - Actual `$3.4M`',
+	'<!-- @meta{waterfall, class=zoom} -->\n\n`ARR bridge · Q2 to Q3`\n\n## Expansion added more ARR than new customers did.\n\n- Q2 close `$43.1M`\n- New customers `+$3.2M`\n- Expansion `+$3.6M`\n- Contraction `-$0.6M`\n- Churn `-$1.1M`\n- Q3 close `$48.2M`',
+	'<!-- @meta{funnel} -->\n\n`Q3 trial cohort`\n\n## Activation is where trials leak.\n\n- Trials started `4,200`\n- Activated in 14 days `1,640`\n- Converted to paid `610`',
+];
+const CHART_TITLES = ['Revenue has beaten plan', 'Expansion added more ARR', 'Activation is where trials leak'];
+const FILLED = [false, true, true];
+const chartDeck = (mode: 'light' | 'dark') => `---\ntheme: ardesia\ncolor-mode: ${mode}\n---\n\n${CHARTS.join('\n\n---\n\n')}`;
+/** The cells grid and how far apart (summed over RGB) a cell may be; how colored a pixel must be (max minus min channel). */
+const CHECK = { w: 24, h: 14, levels: 80, chroma: 30 };
+/** The share of cells a poster may have off: midway between the camera's worst (0.048) and html-to-image's best in light
+ *  (0.080, WebKit's line chart). */
+const CELLS_OFF = 0.064;
+
+type Likeness = { cells: number; color: number; previewColor: number };
+
+/** How a tile's poster compares with the preview's picture of the same slide (see the note above). */
+async function posterVersusPreview(page: Page, unit: number): Promise<Likeness> {
+	const chart = ['line', 'waterfall', 'funnel'][unit];
+	const slide = page.frameLocator(LIVE_PREVIEW).locator('.lattice > section').first();
+	await page.locator(`${RAIL} button[data-unit="${unit}"]`).click();
+	await expect(slide.locator('h2')).toContainText(CHART_TITLES[unit]);
+	const shot = await slide.screenshot({ animations: 'disabled' });
+	const got = await page.evaluate(
+		async ({ b64, unit, check }) => {
+			const img = document.querySelector<HTMLImageElement>(`[data-map-rail] button[data-unit="${unit}"] img`);
+			if (!img) return null;
+			const preview = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());
+			const pixels = (src: CanvasImageSource, w: number, h: number) => {
+				const c = document.createElement('canvas');
+				c.width = w;
+				c.height = h;
+				const g = c.getContext('2d') as CanvasRenderingContext2D;
+				g.imageSmoothingQuality = 'high';
+				g.drawImage(src, 0, 0, w, h);
+				return g.getImageData(0, 0, w, h).data;
+			};
+			const p = pixels(img, check.w, check.h);
+			const q = pixels(preview, check.w, check.h);
+			let off = 0;
+			for (let i = 0; i < p.length; i += 4) if (Math.abs(p[i] - q[i]) + Math.abs(p[i + 1] - q[i + 1]) + Math.abs(p[i + 2] - q[i + 2]) > check.levels) off++;
+			const colored = (d: Uint8ClampedArray) => {
+				let n = 0;
+				for (let i = 0; i < d.length; i += 4) if (Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) > check.chroma) n++;
+				return n / (d.length / 4);
+			};
+			const w = img.naturalWidth;
+			const h = img.naturalHeight;
+			return { cells: off / (check.w * check.h), color: colored(pixels(img, w, h)), previewColor: colored(pixels(preview, w, h)) };
+		},
+		{ b64: shot.toString('base64'), unit, check: CHECK },
+	);
+	expect(got, `the ${chart} tile lost its poster before it was compared`).not.toBeNull();
+	return got as Likeness;
+}
+
+async function chartPostersLookLikeTheSlide(page: Page, mode: 'light' | 'dark') {
+	test.setTimeout(120_000);
+	await page.addInitScript(() => window.localStorage.setItem('lattice-studio-map-slots', '3'));
+	await gotoStudio(page);
+	// A phone shows one pane at a time: the source to type the deck, then the preview the map sits under.
+	const phone = (page.viewportSize()?.width ?? 1440) < 600;
+	if (phone) await page.getByRole('button', { name: 'Markdown source' }).first().click();
+	await setEditorContent(page, chartDeck(mode));
+	if (phone) await page.getByRole('button', { name: 'Preview', exact: true }).first().click();
+	await page.getByRole('button', { name: 'Slide map' }).click();
+	// Every chart tile has a decoded poster. Three tiles and three slots: each was live, and was captured.
+	await expect
+		.poll(() => page.evaluate(() => [0, 1, 2].every((u) => { const i = document.querySelector<HTMLImageElement>(`[data-map-rail] button[data-unit="${u}"] img`); return !!i && i.complete && i.naturalWidth > 0; })), { timeout: 40_000 })
+		.toBe(true);
+	const got: Likeness[] = [];
+	for (const unit of [0, 1, 2]) got.push(await posterVersusPreview(page, unit));
+	const said = got.map((g, i) => `${['line', 'waterfall', 'funnel'][i]} cells ${g.cells.toFixed(3)} color ${g.color.toFixed(3)}/${g.previewColor.toFixed(3)}`).join('; ');
+	test.info().annotations.push({ type: 'chart-posters', description: `${mode}: ${said}` });
+	// Each check has its own line, so a failure says which chart and which check.
+	const verdict = got.map((g, i) => ({ chart: ['line', 'waterfall', 'funnel'][i], cells: g.cells <= CELLS_OFF, color: !FILLED[i] || (g.previewColor > 0.01 && g.color >= 0.5 * g.previewColor) }));
+	expect(verdict, `chart posters that do not look like their slide (${mode}: ${said})`).toEqual(verdict.map((v) => ({ chart: v.chart, cells: true, color: true })));
+}
+// @crosswidth: the desktop rail at 1440 and the phone strip at 390. On WebKit, Playwright's iPhone 15 Pro descriptor (an
+// emulation, not a device), where it was reported; in light too, where the cells check holds the line chart.
+test('@crosswidth chart posters look like their slide, in light', async ({ page }) => chartPostersLookLikeTheSlide(page, 'light'));
+test('@crosswidth chart posters look like their slide, in dark', async ({ page }) => chartPostersLookLikeTheSlide(page, 'dark'));
+test('@webkit-phone on WebKit, chart posters look like their slide, in light', async ({ page }) => chartPostersLookLikeTheSlide(page, 'light'));
+test('@webkit-phone on WebKit, chart posters look like their slide, in dark', async ({ page }) => chartPostersLookLikeTheSlide(page, 'dark'));
+
+// ── NO POSTER WITHOUT THE SLIDE'S PICTURES ──────────────────────────────────────────────────────────────────────────
+// The camera reads a picture through the Studio's reader, which takes same-origin, `blob:` and `data:` addresses only
+// (export/studio-data-uri.js). A live tile can still show a web picture once the reader loads the deck's web images, and a
+// poster drawn without that picture would be kept for good (StudioMap.tsx), so a slide that shows a picture the camera
+// cannot read gets no poster and keeps its live tile (pool-capture.ts `captureSlot`, `drawnBySlide`). The control is a
+// slide with a same-origin library photo (`sample:`), which does get its poster: the empty answer above is a refusal,
+// not a capture that never ran. A real local server stands in for the web host, as in web-images.spec.ts.
+const PNG_1X1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+
+async function noPosterWithoutTheSlidesPictures(page: Page) {
+	test.setTimeout(120_000);
+	const http = await import('node:http');
+	const server = http.createServer((_req, res) => {
+		res.writeHead(200, { 'Content-Type': 'image/png', 'Access-Control-Allow-Origin': '*' });
+		res.end(PNG_1X1);
+	});
+	await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()));
+	const { port } = server.address() as { port: number };
+	const origin = `http://127.0.0.1:${port}`;
+	const deck = [
+		`# A photo from the web\n\n![team photo](${origin}/team.png)`,
+		'# A library photo\n\n![A figure by a lake under a low sun](sample:photo-wide.svg)',
+		'# Words only\n\nNo picture here.',
+	].join('\n\n---\n\n');
+	try {
+		await page.addInitScript(() => window.localStorage.setItem('lattice-studio-map-slots', '3'));
+		await gotoStudio(page);
+		const phone = (page.viewportSize()?.width ?? 1440) < 600;
+		if (phone) await page.getByRole('button', { name: 'Markdown source' }).first().click();
+		await setEditorContent(page, deck);
+		if (phone) await page.getByRole('button', { name: 'Preview', exact: true }).first().click();
+		// Load the deck's web images, as a reader does, so the live tile draws the picture the camera cannot read.
+		const notice = page.locator('[data-slot="web-images"]');
+		await expect(notice).toHaveAttribute('data-state', 'blocked', { timeout: 30_000 });
+		await notice.getByRole('button', { name: /^Load \d+ images? from/ }).click();
+		await expect(notice).toHaveAttribute('data-state', 'loaded');
+		await page.getByRole('button', { name: 'Slide map' }).click();
+		await expect(page.locator(`${RAIL} button[data-unit]`).first()).toBeVisible({ timeout: 40_000 });
+		// The two slides the camera can read get their posters; that is when every capture of this map has run.
+		await expect
+			.poll(() => page.evaluate(() => [1, 2].every((u) => { const i = document.querySelector<HTMLImageElement>(`[data-map-rail] button[data-unit="${u}"] img`); return !!i && i.complete && i.naturalWidth > 0; })), { timeout: 40_000 })
+			.toBe(true);
+		// And the web picture's slide was captured too (a capture ran for each of the three), but kept no poster.
+		await expect.poll(() => captures(page).then((c) => c.length), { timeout: 20_000 }).toBeGreaterThanOrEqual(3);
+		expect(await page.locator(`${RAIL} button[data-unit="0"] img`).count(), 'a poster of the web-picture slide, drawn without its picture').toBe(0);
+		await expect(page.locator(`${RAIL} button[data-unit="0"]`)).toHaveAttribute('data-tier', 'live');
+	} finally {
+		server.close();
+	}
+}
+test('a slide showing a picture the camera cannot read gets no poster, and keeps its live tile', async ({ page }) => noPosterWithoutTheSlidesPictures(page));
+test('@webkit-phone on WebKit, a slide showing a picture the camera cannot read gets no poster', async ({ page }) => noPosterWithoutTheSlidesPictures(page));

@@ -39,6 +39,10 @@ const DECK = [
 test.describe('Present — greeting and closing', () => {
 	test.use({ timezoneId: 'Asia/Tokyo' });
 	test.beforeEach(async ({ page }) => {
+		// The greeting follows the viewer's hour, so pin the hour (F8). Read off the live clock, the expected
+		// salutation flipped whenever the run crossed 04:00, 12:00 or 17:00 between the read and the Play. 00:30 UTC
+		// is 09:30 in Tokyo: a greeting picked by the UTC hour (evening) or the runner's own zone differs from it.
+		await page.clock.setSystemTime(new Date('2026-03-02T00:30:00Z'));
 		await page.addInitScript(() => {
 			try {
 				localStorage.setItem('lattice-present-slide-beat', '0');
@@ -58,9 +62,9 @@ test.describe('Present — greeting and closing', () => {
 		const transport = dialog.getByRole('button', { name: /^(Pause|Play the presentation)$/ });
 		const counter = dialog.locator('span.font-mono').first();
 
-		// The salutation the page's own clock (Asia/Tokyo here) should produce.
-		const hour = await page.evaluate(() => new Date().getHours());
-		const want = hour >= 4 && hour < 12 ? 'Good morning' : hour >= 12 && hour < 17 ? 'Good afternoon' : 'Good evening';
+		// The salutation the page's own clock (09:30 in Asia/Tokyo, pinned above) should produce.
+		expect(await page.evaluate(() => new Date().getHours()), 'witness: the page reads the pinned Tokyo hour').toBe(9);
+		const want = 'Good morning';
 
 		// Present opens on the editor's slide (the caret sits on the last one after typing).
 		await page.keyboard.press('Home');
