@@ -56,6 +56,29 @@ const TAKE = `window.compareSheets = async (el) => {
     if (d > 8) off++;
   }
   return { off, page: page.ms, slide: slide.ms, less };
+};
+// The page sheet's SVG text for one shot, for the linked arm's cache check.
+window.pageSvgText = async (el) => {
+  let text = null;
+  const encode = FileReader.prototype.readAsDataURL;
+  FileReader.prototype.readAsDataURL = function (blob) { if (blob.type === 'image/svg+xml') text = blob.text(); return encode.call(this, blob); };
+  try {
+    await globalThis.LatticePdfCompose.captureSlideCanvas(el, { scale: 1, sheet: 'page' });
+  } finally {
+    FileReader.prototype.readAsDataURL = encode;
+  }
+  return text;
+};
+// THE LINKED ARM: the page's head <style> text moved into one blob: <link>, the way a Studio frame links the engine sheet,
+// so the camera reads it through the CSSOM (linkedSheetText) and cuts the slide sheet from that text.
+window.linkTheSheet = async () => {
+  const styles = [...document.head.querySelectorAll('style')];
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = URL.createObjectURL(new Blob([styles.map((st) => st.textContent).join('\\n')], { type: 'text/css' }));
+  await new Promise((resolve, reject) => { link.onload = resolve; link.onerror = () => reject(new Error('the linked sheet did not load')); document.head.append(link); });
+  for (const st of styles) st.parentNode.removeChild(st);
+  await document.fonts.ready;
 };`;
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-slide-sheet-'));
@@ -75,9 +98,18 @@ function render(deck, mode) {
 	return out;
 }
 
-for (const deck of DECKS) {
-	for (const mode of ['light', 'dark']) {
-		test(`the slide's own sheet draws what the page's sheet draws: ${deck}, ${mode}`, { timeout: 600_000 }, async () => {
+// Each deck in light and dark as the CLI page inlines its sheet, and in light once more with the sheet linked, as a Studio
+// frame links it: there the camera reads the sheet through the CSSOM, once per sheet (`linkedSheetText`), and the linked arm
+// also checks that the cached read gives the same SVG, byte for byte, as the first, uncached one.
+const ARMS = DECKS.flatMap((deck) => [
+	{ deck, mode: 'light', linked: false },
+	{ deck, mode: 'dark', linked: false },
+	{ deck, mode: 'light', linked: true },
+]);
+
+for (const { deck, mode, linked } of ARMS) {
+	{
+		test(`the slide's own sheet draws what the page's sheet draws: ${deck}, ${mode}${linked ? ', linked sheet' : ''}`, { timeout: 600_000 }, async () => {
 			assert.ok(fs.existsSync(BUNDLE), 'run `npm run build` first (dist/lattice-pdf-compose-min.js)');
 			const puppeteer = require('puppeteer');
 			const html = render(deck, mode);
@@ -86,14 +118,19 @@ for (const deck of DECKS) {
 			const browser = await puppeteer.launch(launch);
 			try {
 				const page = await browser.newPage();
+				// The CLI page's own CSP refuses a blob: stylesheet; a Studio frame's allows one. Bypassed for the linked arm only.
+				if (linked) await page.setBypassCSP(true);
 				await page.setViewport({ width: 1280, height: 720, deviceScaleFactor: 1 });
 				const settled = await trackPageWork(page);
 				await page.goto(pathToFileURL(html).href);
 				await settled({ frames: 3, images: true });
 				await page.addScriptTag({ content: fs.readFileSync(BUNDLE, 'utf8') });
 				await page.addScriptTag({ content: TAKE });
+				if (linked) await page.evaluate(() => linkTheSheet());
 				const handles = await page.$$('section[data-lattice-slide]');
 				assert.ok(handles.length > 20, `the deck rendered its slides (${handles.length})`);
+				// The first shot reads the linked sheet; every later one is served from the read-once cache.
+				const first = linked ? await handles[0].evaluate((el) => pageSvgText(el)) : null;
 				const wrong = [];
 				const fellBack = [];
 				const ms = { page: 0, slide: 0 };
@@ -105,7 +142,12 @@ for (const deck of DECKS) {
 					if (got.off !== 0) wrong.push(`slide ${i + 1}: ${got.off < 0 ? 'a different size' : `${got.off} pixels`}`);
 					if (!got.less.swapped && !(got.less.slide < got.less.page)) fellBack.push(`slide ${i + 1}: ${got.less.slide} bytes, page ${got.less.page}`);
 				}
-				console.log(`# ${deck} ${mode}: ${handles.length} slides; ms per shot, page sheet ${(ms.page / handles.length).toFixed(1)}, slide sheet ${(ms.slide / handles.length).toFixed(1)}`);
+				if (linked) {
+					const again = await handles[0].evaluate((el) => pageSvgText(el));
+					assert.ok(first && first.length > 1000, 'the first shot of the linked page was read');
+					assert.equal(again, first, "the cached read of the linked sheet gives the first, uncached read's SVG, byte for byte");
+				}
+				console.log(`# ${deck} ${mode}${linked ? ' linked' : ''}: ${handles.length} slides; ms per shot, page sheet ${(ms.page / handles.length).toFixed(1)}, slide sheet ${(ms.slide / handles.length).toFixed(1)}`);
 				assert.deepEqual(wrong, [], `${deck} (${mode}): slides whose picture changed with the slide's own sheet`);
 				assert.deepEqual(fellBack, [], `${deck} (${mode}): slides whose shot carried no less than the page sheet (the slide sheet was not used)`);
 			} finally {
