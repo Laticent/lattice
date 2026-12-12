@@ -244,6 +244,9 @@ const STEPS = [
   { label: 'concepts catalog (dist/docs/concepts.json)', script: 'build-concepts.js', uncommitted: true },
   { label: 'landing tokens (docs site)', script: 'build-landing-tokens.js' },
   { label: 'spec pages (docs site)', script: 'build-spec-docs.js' },
+  // The requirements page, from engineering/requirements/requirements.yml (issue #4109). `--check`
+  // also validates every cited path, test name, gate script and baseline key, so it can't drift.
+  { label: 'requirements page (docs site)', script: 'build-requirements.js' },
   { label: 'playground bundle (docs site)', script: 'build-playground.js', uncommitted: true },
   { label: 'katex-provider bundle (docs site)', script: 'build-katex-provider.js', uncommitted: true },
   // Each plugin's data as its own on-demand script (lattice-plugin-<name>.js), split out of the
