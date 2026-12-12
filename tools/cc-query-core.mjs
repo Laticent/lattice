@@ -18,6 +18,8 @@
  * @typedef {object} Snapshot
  * @property {string} now ISO time the snapshot was taken (the only clock this module reads)
  * @property {string} [me] this session's `session_<id>` (cc:boot's ROLE line; the CLI fills it)
+ * @property {object[]} [triggers] list_triggers rows (cc:boot); absent means not read, never none
+ * @property {(string|{from?: string, ask: string})[]} [asks] ❓ items sent to the command center (cc:boot); absent means not read
  * @property {object[]} sessions get_session / list_sessions records: id, title, tags,
  *   session_status, external_metadata (context_usage, unpushed_work, current_branches,
  *   post_turn_summary), post_turn_summary
@@ -793,11 +795,22 @@ export function boot(snap) {
   out.push(`BOARD (${rows.length} live)`, ...(rows.length ? rows.slice(0, BOARD_MAX).map((r) => r.line) : ['  none']));
   if (rows.length > BOARD_MAX) out.push(`  … ${rows.length - BOARD_MAX} more idle: /fleet for all`);
 
-  // Owner questions
-  const asks = live
-    .filter((s) => tagsOf(s).needsOwner || summaryOf(s).status_category === 'need_input')
-    .map((s) => `  ${clip(nameOf(s), 34)}: ${clip(summaryOf(s).needs_action || summaryOf(s).status_detail || 'waits on you', 60)}`);
-  out.push(`OWNER QUESTIONS (${asks.length})`, ...(asks.length ? asks : ['  none']));
+  // Owner questions. Fail closed: what was not read prints "not read", never "none" (the command
+  // center's live run, 2026-12-12: 0 shown, at least 5 open). A session row with no post_turn_summary
+  // was not read, and the ❓ items the command center holds come only from `snap.asks`.
+  const others = live.filter((s) => !tagsOf(s).commandCenter);
+  const asks = [
+    ...others
+      .filter((s) => tagsOf(s).needsOwner || summaryOf(s).status_category === 'need_input' || summaryOf(s).needs_action)
+      .map((s) => `  ${clip(nameOf(s), 34)}: ${clip(summaryOf(s).needs_action || summaryOf(s).status_detail || 'waits on you', 60)}`),
+    ...(snap.asks || []).map((a) => `  ${clip(typeof a === 'string' ? a : `${a.from || '❓'}: ${a.ask || ''}`, 96)}`),
+  ];
+  const unreadRows = others.filter((s) => !s.post_turn_summary && !s.external_metadata?.post_turn_summary);
+  const unread = [
+    ...(unreadRows.length ? [`  not read for ${unreadRows.length} session(s): their rows carry no post_turn_summary; read each with get_session`] : []),
+    ...(snap.asks ? [] : ['  not read: the ❓ items sent to the command center; add them to the snapshot as `asks`']),
+  ];
+  out.push(`OWNER QUESTIONS (${asks.length}${unread.length ? ' found, more not read' : ''})`, ...asks, ...unread, ...(asks.length || unread.length ? [] : ['  none']));
 
   // Ready merges, then armed and queued
   const all = cardsOf(snap).filter((r) => r.pr.state === 'open');
@@ -815,7 +828,8 @@ export function boot(snap) {
 
   // Scheduled tasks
   const tasks = (snap.triggers || []).filter((t) => t.enabled !== false);
-  out.push(`SCHEDULED TASKS (${tasks.length})`, ...(tasks.length ? tasks.map((t) => `  ${clip(t.name || t.id, 40)}: next ${t.next_run_at || 'never'}`) : ['  none: the check-in is not running (.claude/skills/fleet/SKILL.md, "Auto-archive")']));
+  if (!Array.isArray(snap.triggers)) out.push('SCHEDULED TASKS not read: add list_triggers to the snapshot as `triggers` before you create any');
+  else out.push(`SCHEDULED TASKS (${tasks.length})`, ...(tasks.length ? tasks.map((t) => `  ${clip(t.name || t.id, 40)}: next ${t.next_run_at || 'never'}`) : ['  none: the check-in is not running (.claude/skills/fleet/SKILL.md, "Auto-archive")']));
 
   // Budgets: sessions started today, the command center's own and each desk's (fleet.md §Desks)
   const today = dayOf(snap.now);
@@ -835,6 +849,8 @@ export function boot(snap) {
   else if (stale.length) next = `act on none of the ${stale.length} stale claim(s) above; route each as its line says, then look again`;
   else if (asks.length) next = 'put the open owner questions to the owner in ONE AskUserQuestion round (command-center.md, "a blocker or a ❓ card arrives")';
   else if (ready.length) next = `run /queue and send its merge question as built (${ready.length} ready)`;
+  else if (unread.length) next = 'read what OWNER QUESTIONS marks not read before you decide nothing waits on the owner';
+  else if (!Array.isArray(snap.triggers)) next = 'read list_triggers before you create any scheduled task';
   else if (!tasks.length) next = 'create the check-in (.claude/skills/fleet/SKILL.md, "Auto-archive"), then wait for the owner';
   else next = 'nothing waits on you: wait for the owner or the next check-in';
   out.push(`NEXT ${next}`);

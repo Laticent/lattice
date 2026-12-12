@@ -103,16 +103,47 @@ describe('cc:boot', () => {
     assert.deepEqual(core.staleClaims(snap), [], 'neither armed nor queued: nothing to stop');
   });
 
-  test('NEXT follows the order: stale claims, owner questions, ready merges, the check-in', () => {
+  test('NEXT follows the order: stale claims, owner questions, ready merges, unread data, the check-in', () => {
     const snap = planted();
     assert.match(core.boot(snap), /^NEXT act on none of the 4 stale claim/m);
     snap.prs = { 3690: snap.prs['3690'] };
     assert.match(core.boot(snap), /^NEXT put the open owner questions/m);
     snap.sessions = snap.sessions.filter((s) => s.id !== 'session_W1');
+    snap.asks = [];
     assert.match(core.boot(snap), /^NEXT run \/queue/m);
     snap.prs = {};
+    assert.match(core.boot(snap), /^NEXT read what OWNER QUESTIONS marks not read/m, 'session_DESK has no post_turn_summary');
+    snap.sessions = snap.sessions.filter((s) => s.id !== 'session_DESK');
     snap.triggers = [];
     assert.match(core.boot(snap), /^NEXT create the check-in/m);
+  });
+
+  test('fail closed: data the snapshot does not carry prints "not read", never "none" (the live run, 2026-12-12)', () => {
+    const snap = planted();
+    snap.prs = {};
+    delete snap.triggers;
+    delete snap.asks;
+    for (const s of snap.sessions) {
+      delete s.post_turn_summary;
+      if (s.external_metadata) delete s.external_metadata.post_turn_summary;
+    }
+    const text = core.boot(snap);
+    assert.match(text, /^SCHEDULED TASKS not read: add list_triggers/m);
+    assert.doesNotMatch(text, /the check-in is not running/);
+    assert.match(text, /^OWNER QUESTIONS \(0 found, more not read\)$/m);
+    assert.match(text, /not read for 5 session\(s\)/);
+    assert.match(text, /not read: the ❓ items sent to the command center/);
+    assert.doesNotMatch(text.slice(text.indexOf('OWNER QUESTIONS'), text.indexOf('READY MERGES')), /^ {2}none$/m);
+    assert.match(text, /^NEXT read what OWNER QUESTIONS marks not read/m);
+    assert.doesNotMatch(text, /create the check-in/);
+  });
+
+  test('owner questions come from needs_action and from the asks the command center holds', () => {
+    const snap = planted();
+    snap.sessions.find((s) => s.id === 'session_W3').post_turn_summary = { status_category: 'completed', needs_action: 'sign off the export renders' };
+    const text = core.boot(snap);
+    assert.match(text, /^ {2}✏️ Renames · Q4: sign off the export renders$/m);
+    assert.match(text, /^ {2}🧹 Stale Desk: close #3523\? superseded by #3990$/m);
   });
 
   test('ROLE: another live holder makes NEXT read-only, ahead of everything else', () => {
