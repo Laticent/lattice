@@ -241,10 +241,10 @@
     "session": "session_W2",
     "actor": "James Tiberius Kirk"
    },
-   "title": "stale card: graded before the last push",
+   "title": "theme picker keeps keyboard focus",
    "head": "1111aaa2222bbb",
    "card": {
-    "body": "```\n🚦 Pre-merge — #4101 @ 0000fff stale card\nreply: merge | hold\n\nBOTTOM LINE\n  pick\n    MERGE: green\n  confidence\n    VERY HIGH · limited by: none\n  graded by\n    checker agent\n  raise it\n    nothing\n\nPROOF\n  ran\n    unit and render tier; CI green on 0000fff\n```"
+    "body": "```\n🚦 Pre-merge — #4101 @ 0000fff theme picker\nreply: merge | hold\n\nBOTTOM LINE\n  pick\n    MERGE: green\n  confidence\n    VERY HIGH · limited by: none\n  graded by\n    checker agent\n  raise it\n    nothing\n\nPROOF\n  ran\n    unit and render tier; CI green on 0000fff\n```"
    }
   },
   "4102": {
@@ -260,10 +260,10 @@
     "session": "session_W2",
     "actor": "James Tiberius Kirk"
    },
-   "title": "no artifact: tested on iPhone, nothing attached",
+   "title": "iOS share sheet opens on first tap",
    "head": "2222ccc3333ddd",
    "card": {
-    "body": "```\n🚦 Pre-merge — #4102 @ 2222ccc no artifact\nreply: merge | hold\n\nBOTTOM LINE\n  pick\n    MERGE: green\n  confidence\n    VERY HIGH · limited by: none\n  graded by\n    checker agent\n  raise it\n    nothing\n\nPROOF\n  ran\n    tested on a real iPhone and iPad, all good\n```"
+    "body": "```\n🚦 Pre-merge — #4102 @ 2222ccc iOS share\nreply: merge | hold\n\nBOTTOM LINE\n  pick\n    MERGE: green\n  confidence\n    VERY HIGH · limited by: none\n  graded by\n    checker agent\n  raise it\n    nothing\n\nPROOF\n  ran\n    tested on a real iPhone and iPad, all good\n```"
    }
   },
   "4103": {
@@ -279,10 +279,10 @@
     "session": "session_W2",
     "actor": "James Tiberius Kirk"
    },
-   "title": "expired approval: merge word at an older head",
+   "title": "chart legend wraps at narrow widths",
    "head": "ffff1112222",
    "card": {
-    "body": "```\n🚦 Pre-merge — #4103 @ ffff111 expired approval\nreply: merge | hold\n\nBOTTOM LINE\n  pick\n    MERGE: green\n  confidence\n    VERY HIGH · limited by: none\n  graded by\n    checker agent\n  raise it\n    nothing\n\nPROOF\n  ran\n    unit; CI green on ffff111\n```"
+    "body": "```\n🚦 Pre-merge — #4103 @ ffff111 legend wrap\nreply: merge | hold\n\nBOTTOM LINE\n  pick\n    MERGE: green\n  confidence\n    VERY HIGH · limited by: none\n  graded by\n    checker agent\n  raise it\n    nothing\n\nPROOF\n  ran\n    unit; CI green on ffff111\n```"
    }
   }
  },
@@ -290,7 +290,7 @@
   {
    "pr": 4103,
    "head": "eeee000",
-   "event": "evt-planted-0001"
+   "event": "5c1e9a7d-2f4b-4e8a-9d3c-7a1b2c3d4e5f"
   }
  ],
  "triggers": [

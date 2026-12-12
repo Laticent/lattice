@@ -8,7 +8,7 @@ BOARD (5 live)
 OWNER QUESTIONS (1)
   🔁 Workflow · Conflicts: merge #3690
 READY MERGES (3)
-  VERY HIGH #4103 expired approval: merge word at an older head @ ffff111
+  VERY HIGH #4103 chart legend wraps at narrow widths @ ffff111
   VERY HIGH #3690 npm run conflicts @ d8b3613
   HIGH      #3700 renames q5 @ aaaa111
 ARMED OR QUEUED (0)
@@ -17,7 +17,7 @@ STALE CLAIMS (4)
   stale card: #3701 card does not name head cccc222: ask its session to re-grade; never merge on it
   stale card: #4101 card does not name head 1111aaa: ask its session to re-grade; never merge on it
   no artifact: #4102 card says "tested on a real iPhone and iPad, all…" with no commit, link or file: treat it as UNVERIFIED (#23)
-  expired approval: #4103 approved at eeee000 (event evt-planted-0001), head is now ffff111: ask again, never arm on it
+  expired approval: #4103 approved at eeee000 (event 5c1e9a7d-2f4b-4e8a-9d3c-7a1b2c3d4e5f), head is now ffff111: ask again, never arm on it
 SCHEDULED TASKS (2)
   Command center check-in: next 2026-11-30T18:09:00Z
   Usage watch: next 2026-11-30T18:07:00Z
