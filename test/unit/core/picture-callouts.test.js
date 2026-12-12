@@ -240,7 +240,7 @@ test('weight= and label= read per callout and per record, and only a word off th
   const r = readPictureCallouts('@callout{[{A, for=C3, weight=Bold}, {B, for=D4, label=tag}, {C, for=E5}], weight=fine, label=plain}');
   assert.equal(r.diagnostics.length, 0, JSON.stringify(r.diagnostics));
   assert.deepEqual(r.callouts.map((c) => [c.weight, c.label]), [['bold', 'plain'], ['fine', 'tag'], ['fine', 'plain']]);
-  const html = applyPictureCallouts(slide('@callout{[{A, for=C3, weight=bold, label=tag}, {B, for=D4, weight=regular, label=plain}]}'));
+  const html = applyPictureCallouts(slide('@callout{[{A, for=C3, weight=bold, label=tag}, {B, for=D4, weight=regular}]}'));
   assert.deepEqual(modelOf(html).callouts.map((c) => [c.weight, c.label]), [['bold', 'tag'], [undefined, undefined]], 'the defaults write nothing');
 });
 
@@ -312,4 +312,14 @@ test('a list no routing answer is coming for leaves the routing state', () => {
   _routing.abandon(job);
   assert.equal(job.list.hasAttribute('data-routing'), false, 'an abandoned pass leaves the list routing');
   assert.equal(job.list.__pcAsked, null);
+});
+
+// Every label look an author asks for reaches the page, and an all-plain record is told apart from an unset one, so the
+// key can drop its plate (grader finding, PR #4053). FALSIFIABLE: the page's label set lacked `plate`, and the engine
+// wrote nothing for `plain`, so `plate` drew plain and an all-plain key kept its plate.
+test('each label look the author asks for reaches the page', () => {
+  const look = (rec) => sanitizeModel(JSON.stringify(modelOf(applyPictureCallouts(slide(rec))))).callouts.map((c) => c.label);
+  assert.deepEqual(look('@callout{[{A, for=C3}, {B, for=D4}], label=plate}'), ['plate', 'plate']);
+  assert.deepEqual(look('@callout{[{A, for=C3}, {B, for=D4}], label=plain}'), ['plain', 'plain']);
+  assert.deepEqual(look('@callout{[{A, for=C3}, {B, for=D4, label=tag}]}'), [undefined, 'tag'], 'unset writes nothing');
 });
