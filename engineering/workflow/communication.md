@@ -122,7 +122,7 @@ Nothing else: **no FYIs, progress or "merged" confirmations** (merges are read f
 rounds, merges, the 📋 standup and the 🎯 brief go on the PR and its living comment.
 
 - **A reply is not a gate**: a question from the command center or a desk gets one `send_message` back. A
-  desk's end-of-pass report is its only report (the 🌙 night desk's morning report is one).
+  desk's end-of-pass report is its only report.
 - **The board reads for free** (session metadata, PR state); an idle session is never woken to ask.
 - **A desk learns its workers' state from their PRs and records**, not messages.
 
