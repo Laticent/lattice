@@ -16,6 +16,21 @@
  * A result may be the raw tool output ({ccr: {data, has_more, …}}) or {data, has_more}; `has_more` must
  * be there, true or false, on every page and on the triggers, or the list may have been cut short.
  *
+ * Or, the cheap way, one `digest.txt` the command center writes from what it read: a line per live
+ * session, about 51 tokens each (owner, 2026-12-12: the command center showed that retyping the raw
+ * results costs tens of thousands of output tokens per cold start). Four sections, each header stating
+ * its count so a dropped line is caught (DIGEST below):
+ *   ## sessions pages=2 has_more=false rows=25
+ *   session_…|title|tag tag …|IDLE|BLOCKED|2026-12-12|what it needs, or empty, or ?
+ *   ## triggers has_more=false rows=2
+ *   name|persistent session_…|next run ISO
+ *   ## asks rows=1
+ *   the ❓ item, one per line
+ *   ## summaries rows=0
+ *   session_…|IDLE|REVIEW_READY|what it needs, or empty
+ * The last session field is the row's post_turn_summary.needs_action; empty means the row had a summary
+ * that needs nothing; `?` means the row carried no summary (the builder then asks for a summaries line).
+ *
  *   node tools/cc-snapshot.mjs [--in dir] [--out file] [--now ISO] [--me session_…] [--max-age-min N]
  *   npm run cc:boot                        builds .scratch/cc-snapshot.json from .scratch/cc-in/, then boots
  *
@@ -49,6 +64,75 @@ const numbered = (files, stem) =>
     .map((n) => ({ n, i: Number((new RegExp(`^${stem}-(\\d+)\\.json$`).exec(n) || [])[1]) }))
     .filter((x) => Number.isInteger(x.i))
     .sort((a, b) => a.i - b.i);
+
+/** The digest's sections, in order, with the fields of one line. */
+export const DIGEST = {
+  sessions: ['id', 'title', 'tags', 'status', 'bucket', 'created', 'needs'],
+  triggers: ['name', 'session', 'next'],
+  asks: ['ask'],
+  summaries: ['id', 'status', 'bucket', 'needs'],
+};
+const statusOf = (v) => (/^SESSION_STATUS_/.test(v) ? v : `SESSION_STATUS_${v}`);
+const bucketOf = (v) => (/^SESSION_STATUS_BUCKET_/.test(v) ? v : `SESSION_STATUS_BUCKET_${v}`);
+const summaryOf = (needs) => (needs === '?' ? undefined : needs ? { needs_action: needs } : {});
+
+/**
+ * A digest.txt (above) as the same `files` the JSON path reads, or what is wrong with it. PURE. Each
+ * header's count must match its lines, the sessions header must say has_more=false, and every section
+ * must be there (a section with nothing in it says rows=0).
+ * @returns {{files: Record<string, unknown>, missing: string[]}}
+ */
+export function parseDigest(text) {
+  const missing = [];
+  const sections = {};
+  let cur = null;
+  for (const raw of String(text).split('\n')) {
+    const line = raw.trimEnd();
+    const h = /^## (\w+)(.*)$/.exec(line);
+    if (h) {
+      const attrs = Object.fromEntries([...h[2].matchAll(/(\w+)=(\S+)/g)].map((m) => [m[1], m[2]]));
+      if (!DIGEST[h[1]]) missing.push(`digest.txt: unknown section "${h[1]}"`);
+      cur = sections[h[1]] = { attrs, lines: [] };
+    } else if (line && cur) cur.lines.push(line);
+    else if (line) missing.push(`digest.txt: a line before any section header: "${line.slice(0, 40)}"`);
+  }
+  const rows = {};
+  for (const [name, fields] of Object.entries(DIGEST)) {
+    const sec = sections[name];
+    if (!sec) {
+      missing.push(`digest.txt: no "## ${name}" section (write it with rows=0 when there is nothing)`);
+      continue;
+    }
+    if (String(sec.lines.length) !== sec.attrs.rows) missing.push(`digest.txt: "## ${name}" says rows=${sec.attrs.rows ?? '?'} but has ${sec.lines.length} line(s)`);
+    rows[name] = sec.lines.map((l) => {
+      const parts = name === 'asks' ? [l] : l.split('|');
+      if (parts.length !== fields.length) missing.push(`digest.txt: a ${name} line has ${parts.length} field(s), not ${fields.length}: "${l.slice(0, 50)}"`);
+      return Object.fromEntries(fields.map((f, i) => [f, (parts[i] ?? '').trim()]));
+    });
+  }
+  const ses = sections.sessions?.attrs || {};
+  if (sections.sessions && ses.has_more !== 'false') missing.push('digest.txt: "## sessions" must say has_more=false (read every page first)');
+  if (sections.sessions && !(Number(ses.pages) >= 1)) missing.push('digest.txt: "## sessions" must say pages=N, the list_sessions pages read');
+  if (sections.triggers && sections.triggers.attrs.has_more !== 'false') missing.push('digest.txt: "## triggers" must say has_more=false');
+  const files = {
+    'sessions-1.json': {
+      data: (rows.sessions || []).map((r) => ({
+        id: r.id,
+        title: r.title,
+        tags: r.tags ? r.tags.split(/\s+/) : [],
+        session_status: statusOf(r.status),
+        status_bucket: bucketOf(r.bucket),
+        created_at: r.created,
+        ...(summaryOf(r.needs) ? { post_turn_summary: summaryOf(r.needs) } : {}),
+      })),
+      has_more: ses.has_more === 'false' ? false : null,
+    },
+    'triggers.json': { data: (rows.triggers || []).map((r) => ({ name: r.name, enabled: true, persistent_session_id: r.session, next_run_at: r.next })), has_more: sections.triggers?.attrs.has_more === 'false' ? false : null },
+    'asks.json': (rows.asks || []).map((r) => r.ask),
+    ...(rows.summaries?.length ? { 'summaries-1.json': rows.summaries.map((r) => ({ id: r.id, session_status: statusOf(r.status), status_bucket: bucketOf(r.bucket), post_turn_summary: summaryOf(r.needs) ?? {} })) } : {}),
+  };
+  return { files, missing };
+}
 
 /**
  * The snapshot from the saved tool results, or the parts missing. PURE: `files` maps a file name to
@@ -143,7 +227,7 @@ export function main(argv, { now = Date.now(), err = console.error } = {}) {
   const files = {};
   const mtimes = {};
   for (const n of fs.existsSync(o.in) ? fs.readdirSync(o.in) : []) {
-    if (!n.endsWith('.json')) continue;
+    if (!n.endsWith('.json')) continue; // digest.txt is read below
     const file = path.join(o.in, n);
     mtimes[n] = fs.statSync(file).mtimeMs;
     try {
@@ -153,8 +237,19 @@ export function main(argv, { now = Date.now(), err = console.error } = {}) {
     }
   }
   const nowIso = o.now || new Date(now).toISOString();
-  const built = buildSnapshot(files, { now: nowIso, me: o.me });
-  const missing = [...staleInputs(mtimes, now, Number(o['max-age-min'])), ...built.missing];
+  // A digest replaces the saved results: the command center writes one or the other.
+  const digestPath = path.join(o.in, 'digest.txt');
+  let input = files;
+  let digestMissing = [];
+  if (fs.existsSync(digestPath)) {
+    mtimes['digest.txt'] = fs.statSync(digestPath).mtimeMs;
+    for (const n of Object.keys(mtimes)) if (n !== 'digest.txt') delete mtimes[n];
+    ({ files: input, missing: digestMissing } = parseDigest(fs.readFileSync(digestPath, 'utf8')));
+  }
+  const built = buildSnapshot(input, { now: nowIso, me: o.me });
+  // With a digest, a missing get_session read goes in its summaries section, not a file.
+  const asked = digestMissing.length ? [] : built.missing.map((m) => (fs.existsSync(digestPath) ? m.replace(/^summaries-\d+\.json: (get_session\(\S+\))/, 'digest.txt: add a "## summaries" line from $1') : m));
+  const missing = [...staleInputs(mtimes, now, Number(o['max-age-min'])), ...digestMissing, ...asked];
   if (missing.length) {
     fs.rmSync(o.out, { force: true });
     err(`cc-snapshot: not written. Missing, stale or malformed in ${path.relative(ROOT, o.in) || o.in}/:`);

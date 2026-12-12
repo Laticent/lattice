@@ -15,9 +15,32 @@ const ROOT = path.join(__dirname, '..', '..', '..');
 let buildSnapshot;
 let staleInputs;
 let main;
+let parseDigest;
 before(async () => {
-  ({ buildSnapshot, staleInputs, main } = await import(path.join(ROOT, 'tools', 'cc-snapshot.mjs')));
+  ({ buildSnapshot, staleInputs, main, parseDigest } = await import(path.join(ROOT, 'tools', 'cc-snapshot.mjs')));
 });
+
+/** A digest in the role card's format; the asks are the command center's real open list of 2026-12-12. */
+const DIGEST = [
+  '## sessions pages=2 has_more=false rows=3',
+  'session_CC|🛰️ Command Center|command-center|RUNNING|WORKING|2026-12-11|',
+  'session_DESK|🧹 Stale Desk|desk:stale origin:command-center|IDLE|BLOCKED|2026-12-11|close #3523 and send the devices desk a line',
+  'session_DEPS|📦 Deps + Nightly Desk|desk:deps-nightly|IDLE|REVIEW_READY|2026-12-11|?',
+  '## triggers has_more=false rows=1',
+  'Command center check-in + auto-archive|session_CC|2026-12-12T12:09:00Z',
+  '## asks rows=9',
+  'flake +1',
+  'lente 15',
+  'the cc repo question',
+  '5B (the 2950-p3 bar)',
+  'backlog epics yes/no',
+  'export fix now/later (thumbnails)',
+  'studio-ia plan approve',
+  'the #4013 publish call',
+  '@dependabot recreate #1478',
+  '## summaries rows=1',
+  'session_DEPS|IDLE|REVIEW_READY|',
+].join('\n');
 
 const row = (id, bucket, extra = {}) => ({ id: `session_${id}`, title: id, session_status: 'SESSION_STATUS_IDLE', status_bucket: `SESSION_STATUS_BUCKET_${bucket}`, tags: [], ...extra });
 const whole = () => ({
@@ -173,6 +196,42 @@ describe('cc-snapshot', () => {
     const { snapshot, missing } = buildSnapshot(f, { now: NOW });
     assert.deepEqual(missing, []);
     assert.equal(snapshot.sessions.find((s) => s.id === 'session_DEPS').post_turn_summary.status_category, 'review_ready');
+  });
+
+  test('digest: the role card format builds the same snapshot shape, and boots', async () => {
+    const { boot } = await import(path.join(ROOT, 'tools', 'cc-query-core.mjs'));
+    const d = parseDigest(DIGEST);
+    assert.deepEqual(d.missing, []);
+    const { snapshot, missing } = buildSnapshot(d.files, { now: NOW, me: 'session_CC' });
+    assert.deepEqual(missing, []);
+    assert.equal(snapshot.asks.length, 9);
+    const desk = snapshot.sessions.find((s) => s.id === 'session_DESK');
+    assert.equal(desk.status_bucket, 'SESSION_STATUS_BUCKET_BLOCKED');
+    assert.deepEqual(desk.post_turn_summary, { needs_action: 'close #3523 and send the devices desk a line' });
+    const text = boot({ ...snapshot, prs: {} });
+    assert.match(text, /^OWNER QUESTIONS \(10\)$/m, 'the blocked desk plus the nine asks');
+    assert.doesNotMatch(text, /not read/);
+  });
+
+  test('digest: a dropped or extra line, a missing section, has_more, and a short line are each refused', () => {
+    const bad = (from, to) => parseDigest(DIGEST.replace(from, to)).missing.join();
+    assert.match(bad('rows=9', 'rows=10'), /"## asks" says rows=10 but has 9 line/);
+    assert.match(bad('## summaries rows=1\nsession_DEPS|IDLE|REVIEW_READY|', ''), /no "## summaries" section/);
+    assert.match(bad('has_more=false rows=3', 'rows=3'), /"## sessions" must say has_more=false/);
+    assert.match(bad('pages=2 ', ''), /must say pages=N/);
+    assert.match(bad('## triggers has_more=false', '## triggers'), /"## triggers" must say has_more=false/);
+    assert.match(bad('session_DEPS|IDLE|REVIEW_READY|\n', 'session_DEPS|IDLE|\n').concat(bad('|2026-12-11|?', '|2026-12-11')), /line has 6 field\(s\), not 7/);
+    assert.match(bad('## asks', 'stray\n## asks'), /a line before|says rows=/);
+  });
+
+  test('digest: a row marked ? with no summaries line is asked for in the digest', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cc-digest-'));
+    fs.writeFileSync(path.join(dir, 'digest.txt'), DIGEST.replace('## summaries rows=1\nsession_DEPS|IDLE|REVIEW_READY|', '## summaries rows=0'));
+    const errs = [];
+    const code = main(['--in', dir, '--out', path.join(dir, 'snap.json')], { now: fs.statSync(path.join(dir, 'digest.txt')).mtimeMs, err: (m) => errs.push(m) });
+    assert.equal(code, 2);
+    assert.match(errs.join('\n'), /digest\.txt: add a "## summaries" line from get_session\(session_DEPS\)/);
+    fs.rmSync(dir, { recursive: true, force: true });
   });
 
   test('staleInputs names each file over the limit', () => {
