@@ -1664,6 +1664,29 @@ describe('StudioShell — Send feedback, tours, theme and light/dark live in the
 		await waitFor(() => expect(document.documentElement.getAttribute('data-mode')).toBe('light'));
 	});
 
+	it('desktop at Write: the menu\'s Library row reveals the Craft dock, where the Library lives', async () => {
+		localStorage.setItem('lattice-studio-settings', JSON.stringify({ validation: true, pageNumbers: true, headerFooter: false, posture: 'write', lensDefaults: false }));
+		setViewport('desktop');
+		const user = setup();
+		expect(screen.queryByRole('button', { name: 'Open Library' })).not.toBeInTheDocument();
+		await user.click(screen.getByRole('button', { name: 'More controls' }));
+		await user.click(within(await findPopup('menu')).getByRole('menuitem', { name: 'Library' }));
+		// The rail's Library button only exists at Craft; its pressed state proves the panel opened there.
+		await waitFor(() => expect(screen.getByRole('button', { name: 'Open Library' })).toHaveAttribute('aria-pressed', 'true'));
+	});
+
+	it('the phone drawer\'s Settings row opens Settings and the drawer stays closed under it', async () => {
+		setViewport('mobile');
+		const user = setup();
+		await user.click(screen.getByRole('button', { name: 'Menu' }));
+		await user.click(await within(await findPopup('dialog')).findByRole('button', { name: /^Settings/ }));
+		await waitForPanels();
+		expect(await findPopup('dialog', { name: /Settings/ })).toBeInTheDocument();
+		// A surface the drawer return does not count re-springs the drawer in the same commit that opens
+		// it, so by the time Settings is up the effect has run: the drawer must not be back.
+		expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument();
+	});
+
 	it('the phone header is mark, deck, undo, redo and ☰; the drawer holds the rest, Settings last', async () => {
 		setViewport('mobile');
 		const user = setup();

@@ -191,8 +191,8 @@ const CYCLES = {
 	// ── studio surface ──
 	async present(page) { if (await clickIn(page, '[aria-label="Present"]')) { await wait(page, 500); await page.keyboard.press('ArrowRight').catch(() => {}); await wait(page, 200); await page.keyboard.press('Escape'); await wait(page, 400); } },
 	async overview(page) { if (await clickIn(page, '[aria-label="Present"]')) { await wait(page, 500); await page.keyboard.press('g').catch(() => {}); await wait(page, 900); await page.keyboard.press('Escape'); await wait(page, 300); await page.keyboard.press('Escape'); await wait(page, 400); } },
-	async palette(page) { await page.evaluate(() => { const r = document.documentElement; r.setAttribute('data-mode', r.getAttribute('data-mode') === 'dark' ? 'light' : 'dark'); }); await wait(page, 500); await clickIn(page, '[data-demo="mode"]'); await wait(page, 400); },
-	async fullwrite(page) { await page.evaluate(() => { const r = document.documentElement; r.setAttribute('data-mode', r.getAttribute('data-mode') === 'dark' ? 'light' : 'dark'); }); await wait(page, 350); await clickIn(page, '[data-demo="mode"]'); await wait(page, 350); },
+	async palette(page) { await page.evaluate(() => { const r = document.documentElement; r.setAttribute('data-mode', r.getAttribute('data-mode') === 'dark' ? 'light' : 'dark'); }); await wait(page, 500); await page.evaluate(() => { const r = document.documentElement; r.setAttribute('data-mode', r.getAttribute('data-mode') === 'dark' ? 'light' : 'dark'); }); await wait(page, 400); }, // flip back: the header mode toggle moved into ☰ (2026-12-12)
+	async fullwrite(page) { await page.evaluate(() => { const r = document.documentElement; r.setAttribute('data-mode', r.getAttribute('data-mode') === 'dark' ? 'light' : 'dark'); }); await wait(page, 350); await page.evaluate(() => { const r = document.documentElement; r.setAttribute('data-mode', r.getAttribute('data-mode') === 'dark' ? 'light' : 'dark'); }); await wait(page, 350); },
 	async compose(page) { await COMPOSE(page); },
 	async slidenav(page) { await SLIDENAV(page); },
 	async insert(page) { await INSERT(page); },

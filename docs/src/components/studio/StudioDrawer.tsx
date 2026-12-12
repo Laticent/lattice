@@ -1,8 +1,9 @@
 // The mobile "···" overflow — "Two Doors" (2026-07-27, the third design competition
 // on this surface; see 2026-07-26-studio-mobile-eight-cell-bar.md for the full history).
 //
-// THE ONE IDEA. The top level is a complete, flat index of nine tappable rows, and
-// exactly TWO of them are DOORS that push a second level inside this same Sheet.
+// THE ONE IDEA. The top level is a complete, flat index of tappable rows, grouped as the ☰ menu
+// is at every width (studio-menu.ts, 2026-12-12), and THREE of them are DOORS (Theme, Light /
+// dark, Show me) that push a second level inside this same Sheet.
 // Everything you *do* is a leaf you tap once; everything you *browse* — 18 themes,
 // the tours — lives behind a door, where it finally has room to be legible instead of
 // crushed into a sideways rail. Nothing leaves the drawer: the product owner's
@@ -28,9 +29,9 @@
 //      is the least legible combination available, and it was being used to shout
 //      section names at a user about to read those same words, larger, 20px below.
 //
-// None of the six protected controls (Present, Share, Coach, Chat, Settings, the pane
-// toggle) are here — they stay one tap on the Eight-Cell Bar. Neither is Slide settings
-// (the toolbar's Settings cell owns it) nor Workspace settings (promoted to the header).
+// None of the six protected controls (Present, Share, Coach, Chat, Slide & deck, the pane
+// toggle) are here — they stay one tap on the Eight-Cell Bar. Settings (the app's settings
+// window) is the last row, as it is in the ☰ menu at every width.
 import { Check, ChevronRight, FileBox, History as HistoryIcon, ListChecks, Menu as MenuIcon, MonitorPlay, Moon, Palette, Search, Settings as SettingsCog, Sun, SunMoon, TextSearch, UsersRound } from 'lucide-react';
 import * as React from 'react';
 import { MOBILE_HEIGHT, MOBILE_OFFSET, PanelBack, useKeyboardInset, useSheetTapHold } from '@/components/ui/panel';

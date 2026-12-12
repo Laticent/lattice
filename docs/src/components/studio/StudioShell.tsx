@@ -1418,7 +1418,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const [iconsOpen, setIconsOpen] = React.useState(false);
 	// Every surface a StudioDrawer row can launch. The drawer comes back when the LAST of
 	// them closes — see `drawerPendingReturn` above for why this is a set, not a wrapper.
-	const drawerChildOpen = lensesOpen || libraryOpen || feedbackOpen || historyOpen || cmdOpen || insertOpen || iconsOpen;
+	// Settings and Live count too: the drawer's rows open them (studio-menu.ts), and a surface missing here
+	// re-springs the drawer on top of it the moment it opens.
+	const drawerChildOpen = lensesOpen || libraryOpen || feedbackOpen || historyOpen || cmdOpen || insertOpen || iconsOpen || workspaceOpen || liveOpen;
 	React.useEffect(() => {
 		if (!drawerPendingReturn || drawerChildOpen) return;
 		setDrawerPendingReturn(false);
@@ -8744,8 +8746,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		coach: () => setActiveAssistant((p) => (p === 'coach' ? null : 'coach')),
 		chat: () => setActiveAssistant((p) => (p === 'chat' ? null : 'chat')),
 		inspector: () => setActiveSettings((p) => (p ? null : 'deck')),
-		library: () => setLibraryOpen(true),
-		lenses: () => setLensesOpen(true),
+		// The desktop dock renders only at Craft, so reveal it first, as the palette and openLive do.
+		library: () => { if (desktop) revealCraftDock(); setLibraryOpen(true); },
+		lenses: () => { if (desktop) revealCraftDock(); setLensesOpen(true); },
 		history: () => setHistoryOpen(true),
 		live: openLive,
 		shortcuts: () => setShortcutsOpen(true),
@@ -9286,16 +9289,10 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				{/* Mastro + Settings openers — TABLET only. Desktop launches both from the
 				    left activity bar; mobile from the pane bar below. (A landscape phone renders
 				    no header at all — the cinema morph — so no leak here.) */}
-				{/* No trailing separator on desktop: it would separate the feedback button from
-				    nothing — every control after it is compact-only. */}
-
-				{/* Compact (≤1099): the mode toggle stands alone (1-tap). The Menu
-				    trigger below it is SHARED by tablet and mobile (same position, same
-				    accessible name, exactly one exists per breakpoint) but opens a different
-				    surface per tier: tablet keeps the flat DropdownMenu; mobile gets the
-				    StudioDrawer (2026-07-26-studio-mobile-eight-cell-bar.md) — five fixed named
-				    zones instead of one 30-item scroll, and none of the six protected controls
-				    (Present/Share/Coach/Chat/Settings/pane toggle) are anywhere in it. */}
+				{/* The phone tail: undo, redo and the Menu, which opens the StudioDrawer. The tablet and
+				    desktop ☰ ("More controls") is `overflowMenu`; both draw the same groups from
+				    studio-menu.ts (2026-12-12-studio-settings-ia.md §4). Light / dark, Settings, feedback and
+				    tours live there now; the six protected controls stay one tap on the phone bar. */}
 				{/* A phone has no ⌘Z: Undo and Redo for the deck's one history (Filo note §3.5). They show
 				    in every pane, Compose included, because the pre-paint skeleton (StudioChromeSkeleton)
 				    draws them before it can know the stored pane, and the two must match at hand-off. Below 360 px
