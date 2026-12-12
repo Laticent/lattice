@@ -1,0 +1,2 @@
+playground: +88
+The texture kernel the playground's deck preview bundles (lib/core/accessibility-textures.js) gains the a11y palettes' dark-side sets: the scheme-aware category set, the scheme-aware chart set and the dark-pinned chart set, plus the mirrored chart grays. They are three table entries over the existing pattern builders, so nothing is left to give back without dropping the a11y dark side.

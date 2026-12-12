@@ -3,7 +3,7 @@
 // is REPORTED instead of vanishing (checkpoint-store.ts; slice 0 of
 // engineering/decisions/2026-10-27-filo-undo-history.md). Runs in all three engines:
 // WebKit is the engine whose localStorage quota made the old silent loss common.
-import { appendToEditor, expect, expectNotice, gotoStudio, noNotice, persistedCheckpoints, test } from './studio-fixture';
+import { appendToEditor, expect, expectNotice, gotoStudio, noNotice, persistedCheckpoints, test, waitForStudioPaint } from './studio-fixture';
 
 const SNAP = 'lattice-studio-snap-';
 const legacy = (id: string, label: string, ts: number) => ({ id, ts, label, source: `# ${label}\n` });
@@ -26,6 +26,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`version history s
 		await expect.poll(() => persistedCheckpoints(page)).toEqual(expect.objectContaining({ welcome: 2 }));
 		await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), `${SNAP}welcome`)).toBeNull();
 		await page.reload();
+		await waitForStudioPaint(page); // `reload` returns at the load event, before the Studio hydrates (F3)
 		await page.getByRole('button', { name: 'Version history' }).click();
 		await expect(page.getByText('Old version two')).toBeVisible();
 		await expect(page.getByText('Old version one')).toBeVisible();
@@ -38,6 +39,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`version history s
 		await expectNotice(page, 'Version saved');
 		await expect.poll(async () => Object.values(await persistedCheckpoints(page)).reduce((a, b) => a + b, 0)).toBeGreaterThan(0);
 		await page.reload();
+		await waitForStudioPaint(page); // `reload` returns at the load event, before the Studio hydrates (F3)
 		await page.getByRole('button', { name: 'Version history' }).click();
 		await expect(page.getByText('Saved version').first()).toBeVisible();
 	});
@@ -113,6 +115,7 @@ test('two tabs on one deck keep both of their versions', async ({ page, context 
 	await expect.poll(async () => Object.values(await persistedCheckpoints(page)).reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(2);
 	await second.close();
 	await page.reload();
+	await waitForStudioPaint(page); // `reload` returns at the load event, before the Studio hydrates (F3)
 	await page.getByRole('button', { name: 'Version history' }).click();
 	await expect(page.getByText('Saved version')).toHaveCount(2);
 });

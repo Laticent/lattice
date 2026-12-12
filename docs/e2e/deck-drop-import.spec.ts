@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import type { Locator, Page } from '@playwright/test';
 import { pauseFrames } from './frame-clock';
 import { nativeDrag } from './native-drag';
-import { expect, expectNotice, gotoStudio, railButtons, setEditorContent, test } from './studio-fixture';
+import { expect, expectNotice, gotoStudio, railButtons, setEditorContent, test, waitForStudioPaint } from './studio-fixture';
 
 // Drop a deck file on the Studio to open it (deck-drop.ts; owner's model, 2026-10-07: the
 // whole shell, except the zones that own a drop). The drops are NATIVE: CDP
@@ -301,6 +301,8 @@ test.describe('native drags (Chromium CDP)', () => {
 				// The site's own mode switch (the key its pre-paint script reads), then a reload.
 				await page.evaluate(() => localStorage.setItem('lattice-docs-mode', 'dark'));
 				await page.reload();
+				// `data-mode` comes from the pre-paint script, before the Studio hydrates: wait for the Studio itself (F3).
+				await waitForStudioPaint(page);
 				await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark');
 			}
 			await pauseFrames(page);

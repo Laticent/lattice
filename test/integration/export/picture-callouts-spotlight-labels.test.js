@@ -58,7 +58,8 @@ test('the drawing paints under the labels, and a chip outside the spotlight is n
     const list = sec.querySelector(':scope > ol.picture-callouts');
     return {
       placed: list.getAttribute('data-placed'),
-      holes: art.querySelectorAll('mask [fill="black"]').length,
+      // An opening is a black shape in the dim's mask; a picture dim's mask also has a black ground (no x), not an opening.
+      holes: [...art.querySelectorAll('mask [fill="black"]')].filter((e) => e.hasAttribute('x') || e.hasAttribute('cx')).length,
       before: !!(art.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING),
     };
   });

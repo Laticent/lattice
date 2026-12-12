@@ -258,7 +258,13 @@ test('lint names a weight= or a label= the render cannot draw, with a fix', () =
   assert.equal(found.length, 3);
   assert.match(found[0].message, /`weight=heavy` is not a callout weight, so "A" draws its mark and leader at the regular weight/);
   assert.match(found[0].fix, /weight=bold/);
-  assert.match(found[1].message, /`label=bubble` is not a label look, so "B" sets its label on a plate/);
+  assert.match(found[1].message, /`label=bubble` is not a label look, so "B" sets its label plain, its words alone/);
+  // dim= is a record setting: a word outside its set names itself and says what draws instead.
+  const dim = findLegendSpans(deck('`@callout{[{A, for=C3, spotlight}], dim=stage}`'));
+  assert.equal(dim.length, 1);
+  assert.match(dim[0].message, /`dim=stage` is not a spotlight dim, so a spotlight dims the picture alone/);
+  assert.match(dim[0].fix, /dim=slide/);
+  assert.deepEqual(rules(deck('`@callout{[{A, for=C3, spotlight}], dim=slide}`')), []);
   assert.match(found[1].fix, /label=tag/);
   assert.match(found[2].message, /`weight=2`.*each callout/);
   assert.deepEqual(rules(deck('`@callout{[{A, for=C3, weight=fine, label=plain}, {B, for=D4, label=tag}], weight=bold, label=plate}`')), []);
@@ -322,6 +328,21 @@ test('each label look the author asks for reaches the page', () => {
   assert.deepEqual(look('@callout{[{A, for=C3}, {B, for=D4}], label=plate}'), ['plate', 'plate']);
   assert.deepEqual(look('@callout{[{A, for=C3}, {B, for=D4}], label=plain}'), ['plain', 'plain']);
   assert.deepEqual(look('@callout{[{A, for=C3}, {B, for=D4, label=tag}]}'), [undefined, 'tag'], 'unset writes nothing');
+});
+
+// What a spotlight dims (owner, 2026-12-12: "power to the people"): `dim=picture`, the default, writes nothing, so a page
+// that never asked keeps its bytes; `dim=slide` reaches the page and survives its guard; anything else is a diagnostic.
+// FALSIFIABLE: with `dim` dropped by the model or by sanitizeModel, the slide-wide dim never reaches the drawing.
+test('dim= reaches the page for slide, writes nothing for picture, and names a bad word', () => {
+  const dimOf = (rec) => sanitizeModel(JSON.stringify(modelOf(applyPictureCallouts(slide(rec))))).dim;
+  assert.equal(dimOf('@callout{[{A, for=C3, spotlight}], dim=slide}'), 'slide');
+  assert.equal(dimOf('@callout{[{A, for=C3, spotlight}], dim=picture}'), undefined);
+  assert.equal(dimOf('@callout{[{A, for=C3, spotlight}]}'), undefined);
+  assert.equal(modelOf(applyPictureCallouts(slide('@callout{[{A, for=C3, spotlight}], dim=picture}'))).dim, undefined, 'the default writes no key');
+  const bad = readPictureCallouts('@callout{[{A, for=C3, spotlight}], dim=stage}');
+  assert.deepEqual(bad.diagnostics.map((d) => d.code), ['picture-callout/dim']);
+  assert.equal(bad.dim, undefined);
+  assert.equal(sanitizeModel(JSON.stringify({ v: 1, callouts: [{ n: 1, spot: { kind: 'point', x: 0.5, y: 0.5 } }], dim: '<x>' }))?.dim, undefined, 'the guard keeps slide only');
 });
 
 // A callout reads in the deck's chart voice (owner, 2026-12-12): its words in `--chart-text-face`, its numbers in

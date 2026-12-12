@@ -203,14 +203,40 @@ function SheetContent({
   // One ref callback for the sheet's life, not a new one each render (React 19 detaches and reattaches a new callback, and
   // Radix's composed refs re-run). A caller's own ref (a prop in React 19) still gets the element.
   const callerRef = (props as { ref?: React.Ref<HTMLDivElement> }).ref
+  const [contentNode, setContentNode] = React.useState<HTMLDivElement | null>(null)
   const setContent = React.useCallback(
     (el: HTMLDivElement | null) => {
       contentRef.current = el
+      setContentNode(el)
       if (typeof callerRef === "function") callerRef(el)
       else if (callerRef) (callerRef as React.MutableRefObject<HTMLDivElement | null>).current = el
     },
     [callerRef]
   )
+  // THE SETTLED SIGNAL: `data-settled` is on the panel once it is open AND its own slide-in has finished, and off from the
+  // moment it starts to close. A press made while the panel still moves can land where a control used to be; a caller or a
+  // test that waits for `data-settled` presses once, on a control that has stopped moving (the F10 rule).
+  React.useEffect(() => {
+    const el = contentNode
+    if (!el) return
+    let gen = 0
+    const sync = () => {
+      const g = ++gen
+      delete el.dataset.settled
+      if (el.getAttribute("data-state") !== "open") return
+      const moving = el.getAnimations?.() ?? []
+      void Promise.all(moving.map((a) => a.finished.catch(() => undefined))).then(() => {
+        if (g === gen && el.getAttribute("data-state") === "open") el.dataset.settled = ""
+      })
+    }
+    sync()
+    const watch = new MutationObserver(sync)
+    watch.observe(el, { attributes: true, attributeFilter: ["data-state"] })
+    return () => {
+      gen++
+      watch.disconnect()
+    }
+  }, [contentNode])
   // KNOWN LIMITS of the scrim path, found in review (#3418); no caller in the tree meets any today:
   //  - The close below is a real click on the hidden Close, and React bubbles it through this sheet's
   //    React parents. A parent `onClick` around a <Sheet> hears it, and in a real browser it can also

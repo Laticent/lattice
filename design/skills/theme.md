@@ -319,9 +319,10 @@ The **dark variant in full** — this is the whole file:
       They clear 4.5:1 on `--bg` **and** `--bg-alt` in both modes AND on the print
       band — same gate. Hand-tune a slot only if you must, and expect
       `derive-cat-ink --check` to flag it: the recipe is the curve of record.
-- [ ] A palette that pins its categorical tier mode-invariant (the a11y family)
-      must also pin `--on-cat-edge`: an inherited `light-dark()` ink flips under a
-      per-slide `<!-- @meta{class=dark} -->` while the pinned chips stay put.
+- [ ] A palette that pins its categorical tier to one scheme must also pin
+      `--on-cat-edge`: an inherited `light-dark()` ink flips under a per-slide
+      `<!-- @meta{class=dark} -->` while the pinned chips stay put. (No shipped
+      palette does this now; the a11y family flips like the rest since 2026-12-12.)
 - [ ] `<name>-dark.css` is the 3-line wrapper.
 - [ ] Gallery + mermaid gallery rendered in light AND dark and looked at.
 - [ ] Full 122-token contract defined directly (not just the 11 core) — all 12

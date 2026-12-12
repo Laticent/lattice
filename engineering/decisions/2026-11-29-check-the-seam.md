@@ -174,7 +174,7 @@ below says what it **deletes**.
      `lib/theme/contract.js` (a commented module, so the rationale moved with the table), and
      contrast-audit's output byte-identical. The new gate also scores the dark face contrast-audit
      never scored. That found 45 a11y dark-face misses, frozen as a ratchet baseline
-     (`followups.d/3655-p2-a11y-dark-cat-marks.md`).
+     (`followups.d/3655-p2-a11y-dark-cat-marks.md`; retired 2026-12-12, when the a11y palettes got a dark side).
 2. **T2 🚦 seam gate, blocking from day one as a ratchet** (a frozen baseline; new violations and
    stale entries fail).
    - The bar comes from **how a token is used**: text means 4.5:1, never the contract row's

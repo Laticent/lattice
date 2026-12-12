@@ -453,19 +453,23 @@ describe('runtime texture <defs> — narrowed to the sets the document reference
   });
 
   test('an unreadable stylesheet falls back to EVERY set, never to none', async () => {
+    // EVERY set is whatever the kernel emits with no filter, so the count comes from the kernel and
+    // a new set (the a11y dual sets, PR 4083) cannot break the test while the fallback still holds.
+    const { texturePatternDefs } = require('../../../lib/core/accessibility-textures.js');
+    const ALL = (texturePatternDefs().match(/<pattern id="/g) || []).length;
     // A <link> theme: its text is not in the DOM, so the narrow answer cannot be
     // proved. Emitting everything is waste; emitting nothing is a black fill.
     const { document: linked } = await bootTextures(
       '<!DOCTYPE html><html><head><link rel="stylesheet" href="/theme.css"></head>'
       + `<body>${RAW_SECTION}</body></html>`,
     );
-    assert.equal(emitted(linked).patterns, 92, 'a linked sheet must fall back to every set');
+    assert.equal(emitted(linked).patterns, ALL, 'a linked sheet must fall back to every set');
 
     // And a document with no engine sheet at all — the sentinel is absent, so the
     // runtime is not looking at a real Lattice stylesheet.
     const { document: bare } = await bootTextures(
       `<!DOCTYPE html><html><head><style>body{color:red}</style></head><body>${RAW_SECTION}</body></html>`,
     );
-    assert.equal(emitted(bare).patterns, 92, 'no print sentinel means "cannot tell", not "needs none"');
+    assert.equal(emitted(bare).patterns, ALL, 'no print sentinel means "cannot tell", not "needs none"');
   });
 });

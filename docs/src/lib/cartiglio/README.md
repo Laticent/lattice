@@ -155,7 +155,7 @@ bare number, a two-axis position takes two words. `for=C3-E4`, never `C3:E4`; `x
 | `snap(luma, region)` | the region fitted to its subject, or the region kept with a reason |
 | `pickStyle(composition, count, hasLanes)` · `layout(input)` | marks, leaders, labels, chips, numbers (`badges`), the spotlights (one lit opening per spotlit callout), what was dropped and any fallback; tangled leaders are routed by `input.router` |
 | `markBounds(mark)` · `edgeNearest(mark, point)` · `crosses(a, b, rect)` | a mark's ink box; the point on its outline a leader toward `point` leaves from; whether a segment passes through a rectangle |
-| `overlaySvg(layout, { width, height })` | the overlay as one `<svg>`, colored by classes only |
+| `overlaySvg(layout, { width, height, dim? })` | the overlay as one `<svg>`, colored by classes only; `dim` is the box a spotlight darkens (the picture's), the whole overlay when left out |
 | `gridSvg(placement, { width, height })` | the A1–H8 author grid over a placed picture, as the crop shows it: lines clipped to the box, a name for every column and row in view |
 
 ## First user: Lattice

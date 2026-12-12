@@ -28,6 +28,7 @@
     { "lane": "discovery", "emoji": "🔎", "title": "Discovery", "kind": "line", "skill": null },
     { "lane": "plugins", "emoji": "🔌", "title": "Plugin Contract", "kind": "line", "skill": null },
     { "lane": "raise", "emoji": "⬆️", "title": "Raise", "kind": "line", "skill": null },
-    { "lane": "lente", "emoji": "🔭", "title": "Lente", "kind": "line", "skill": null }
+    { "lane": "lente", "emoji": "🔭", "title": "Lente", "kind": "line", "skill": null },
+    { "lane": "search", "emoji": "🔍", "title": "Search", "kind": "line", "skill": null }
   ]
 }

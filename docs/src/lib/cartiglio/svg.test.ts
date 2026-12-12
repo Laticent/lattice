@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { graphLayoutKernel } from '../trama/index.js';
-import type { Spot } from './address.js';
+import { readFor, type Spot } from './address.js';
 import { place } from './fit.js';
 import { type CalloutInput, type LayoutInput, layout as layoutOf, MARK_STYLES } from './layout.js';
 import { CARTIGLIO_CSS } from './styles.js';
@@ -230,4 +230,27 @@ describe('fonts are input, with a sensible default', () => {
 		expect(CARTIGLIO_CSS).toMatch(/cartiglio-grid-name\)\{[^}]*font-family:var\(--cartiglio-font\)/);
 		expect(CARTIGLIO_CSS).not.toContain('font-family:inherit');
 	});
+});
+
+describe('overlaySvg dim', () => {
+  // The host names what a spotlight dims (lib/transformers/picture-callouts-place.js passes the picture's box unless the
+  // author wrote `dim=slide`). FALSIFIABLE: the dim ignored the option and filled the overlay.
+  const lit = layout({
+    placement: place({ w: 1440, h: 900 }, { x: 0, y: 0, w: 1000, h: 500 }, { mode: 'cover' }),
+    composition: 'full-bleed',
+    callouts: [{ id: 'a', n: 1, spot: (readFor('C3-D4') as { ok: true; spot: Spot }).spot, ink: 'light', label: { w: 220, h: 44 }, spotlight: true }],
+  } as LayoutInput);
+  // The mask's white is where the dim shows: the box the host names (with its corner), else the whole overlay. The dim
+  // rect itself is the overlay's size, so an opening past the box is black on black and paints nothing outside it.
+  const white = (svg: string) => [...(svg.match(/<mask[^>]*>(.*?)<\/mask>/)?.[1] ?? '').matchAll(/<rect([^>]*)fill="white"/g)].map((m) => m[1].trim());
+  it('shows only over the box it is given, with its corner', () => {
+    const svg = overlaySvg(lit, { width: 1000, height: 500, dim: { x: 100, y: 50, w: 800, h: 400, r: 12 } });
+    expect(white(svg)).toEqual(['x="100" y="50" width="800" height="400" rx="12"']);
+    expect(svg).toMatch(/<mask[^>]*><rect width="1000" height="500" fill="black"\/>/);
+    expect(svg).toMatch(/<rect class="cartiglio-dim" width="1000" height="500" mask=/);
+  });
+  it('shows over the whole overlay without one, as before', () => {
+    const svg = overlaySvg(lit, { width: 1000, height: 500 });
+    expect(white(svg)).toEqual(['width="1000" height="500"']);
+  });
 });

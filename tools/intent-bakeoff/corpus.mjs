@@ -19,7 +19,7 @@ import { join } from 'node:path';
 import { slideClassValue } from '../../lib/core/class-entries.mjs';
 
 /** Strip markdown/HTML noise down to the words a person would read aloud. */
-function clean(text) {
+export function clean(text) {
 	return text
 		.replace(/<!--[\s\S]*?-->/g, ' ')
 		.replace(/```[\s\S]*?```/g, ' ')

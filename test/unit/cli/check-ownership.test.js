@@ -3543,6 +3543,14 @@ describe('no-safe-default token gate (#1457)', () => {
     assert.ok(isUnconditionalRoot(':is(:root)'));
   });
 
+  // A top-level `@import 'x';` ends at its `;`. The scanner once glued it onto the next
+  // prelude, read `@import 'onyx'; :root` as an at-rule and skipped the whole block: the
+  // a11y palettes went unscanned the moment their first rule stopped being a throwaway pin.
+  test('a top-level @import does not swallow the :root rule after it', () => {
+    assert.deepEqual([...rootScopedTokens("@import 'onyx';\n\n:root { --a: 1 }")], ['a']);
+    assert.deepEqual([...rootScopedTokens("@charset 'utf-8'; @import 'b'; :root { --c: 1 } :root { --d: 2 }")], ['c', 'd']);
+  });
+
   test('a declaration in a NESTED rule is not harvested as the outer block\'s', () => {
     assert.deepEqual([...rootScopedTokens(':root { --a: 1; .x { --b: 2 } }')], ['a']);
     assert.deepEqual([...slideScopedTokens('section { --a: 1; &.dark { --b: 2 } }')], ['a']);
@@ -4316,26 +4324,18 @@ describe('check-ownership: checkPackedRootReach (#1797 / the single-root trio)',
     assert.deepEqual([...overSpecific.keys()], []);
   });
 
-  test('`color-scheme` is out of scope because its COMPETITOR differs, and a11y-base needs BOTH halves', () => {
-    // Not "the one legitimate use of the shape". The exemption is a statement about what
-    // the pin has to outrank, and the two surfaces defeat it in opposite ways:
-    //   · unpacked CLI export — the rival is the deck's own `style:` directive, emitted
-    //     LAST by construction, so no concat order helps and specificity is the only lever;
-    //   · packed paths — the rival is the preview frame's injected `:root{color-scheme}`,
-    //     and the PLAIN half wins by landing directly on the <section>, which beats an
-    //     inherited value whatever its specificity.
-    // Measured on a real component reference page (a `single-slide-render.ts` frame, which
-    // injects its own `:root{color-scheme:MODE}`): with `:root:root` alone all four a11y
-    // palettes followed that injected dark scheme and painted rgb(0,0,0) where their fixed
-    // canvas should be white. NOT the Playground — its frame injects nothing and its dark
-    // mode swaps to a `-dark` theme the a11y palettes do not have.
+  test('`color-scheme` is out of scope because its COMPETITOR differs, and the a11y palettes no longer pin it', () => {
+    // The exemption is a statement about what a scheme pin has to outrank: on the unpacked CLI
+    // export the rival is the deck's own `style:` directive, emitted LAST by construction, so
+    // only specificity helps. The a11y palettes used to pin `color-scheme: light` both ways
+    // (`:root` and `:root:root`); they now follow the viewer's scheme like every other palette
+    // (owner's call, 2026-12-12: engineering/decisions/2026-12-12-a11y-dark-side.md), so the
+    // pin is gone and must not come back unannounced.
     const { overSpecific } = rootDeclSites(':root:root { color-scheme: light; }');
     assert.deepEqual([...overSpecific.keys()], [], 'the gate must not judge color-scheme');
     const src = fsx.readFileSync(pathx.join(__dirname, '..', '..', '..', 'themes', 'a11y-base', 'a11y-base.css'), 'utf8');
-    assert.match(src, /^:root \{ color-scheme: light; \}$/m,
-      'the PLAIN half is what reaches a packed render — without it the a11y palettes follow the dark toggle');
-    assert.match(src, /^:root:root \{ color-scheme: light; \}$/m,
-      'the DOUBLED half is what outranks an author style: directive on the unpacked export');
+    assert.doesNotMatch(src, /^:root(?::root)? \{ color-scheme: light; \}$/m,
+      'a11y-base has a dark side now; a scheme pin would freeze it light again');
   });
 
   test('a docblock naming the selector in prose is not mistaken for a rule', () => {

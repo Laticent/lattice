@@ -144,3 +144,27 @@ A callout on a picture now picks its mark: a frame, a ring, corners, an underlin
 ![The Lattice Studio, writing a deck](media/studio-craft.png)
 
 `@callout{[{"Present, plate", x=79-87, y=0.3-5.7, label=plate}, {"Pager, plain", x=80-94, y=6-11}, {"New slide, tag", x=90-99.4, y=83.8-90.4, label=tag, color=cat-5}], mark=box}`
+
+---
+
+<!-- @meta{image, class=gallery, footer="dim=picture, the default: a spotlight dims the photo alone"} -->
+
+`dim=picture`
+
+## A spotlight dims the picture alone.
+
+![The Lattice Studio, writing a deck](media/studio-craft.png)
+
+`@callout{[{Present, x=79-87, y=0.3-5.7, spotlight}, {New slide, x=90-99.4, y=83.8-90.4, spotlight}], mark=box}`
+
+---
+
+<!-- @meta{image, class=gallery, footer="dim=slide: the whole slide dims, a stronger theater effect"} -->
+
+`dim=slide`
+
+## Or the whole slide, when the moment needs it.
+
+![The Lattice Studio, writing a deck](media/studio-craft.png)
+
+`@callout{[{Present, x=79-87, y=0.3-5.7, spotlight}, {New slide, x=90-99.4, y=83.8-90.4, spotlight}], mark=box, dim=slide}`

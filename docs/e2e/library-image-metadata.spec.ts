@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
-import { CHROME, expect, expectNotice, gotoStudio, livePreview, noNotice, noticeTexts, setEditorContent, settingsSection, shareExport, test } from './studio-fixture';
+import { CHROME, expect, expectNotice, gotoStudio, livePreview, noNotice, noticeTexts, setEditorContent, settingsSection, shareExport, test, waitForStudioPaint } from './studio-fixture';
 
 // The Library's photo detail dialog, driven on the real Studio: open a card, edit description, credit,
 // date and name, and prove the record, the reopened dialog and the fit of the dialog at 1440 / 820 / 390.
@@ -864,6 +864,7 @@ test('@smoke an edit, a rename and a reload leave the stored picture readable an
 
 	// A fresh load reads the record from storage again: still a picture, never the placeholder.
 	await page.reload();
+	await waitForStudioPaint(page); // `reload` returns at the load event, before the Studio hydrates (F3)
 	await openLibraryImages(page, page.viewportSize()?.width ?? 1440);
 	await expect(page.locator('[data-media-card="brown-loafers"]')).toBeVisible();
 	await expect.poll(() => drawn('[data-media-card="brown-loafers"] img'), { message: 'drawn after a reload' }).toBe(true);
@@ -895,6 +896,7 @@ test('@smoke a photo the browser cannot draw shows our placeholder, not the brow
 		});
 	});
 	await page.reload();
+	await waitForStudioPaint(page); // `reload` returns at the load event, before the Studio hydrates (F3)
 	await openLibraryImages(page, 1440);
 	const card = page.locator('[data-media-card="ruined"]');
 	await expect(card.locator('[data-photo-placeholder]')).toBeVisible({ timeout: 15_000 });
