@@ -9,21 +9,26 @@
  */
 
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import { describe, it } from 'node:test';
+import { pages } from '@laticent/lente';
 import { deckBodyStart, latticeDocAdapter, openDeck } from '../../../lib/core/lente-host.mjs';
 import { frontMatterBlockOf, splitSlideChunks } from '../../../lib/core/slide-boundaries.mjs';
 
 // The spine's fixture decks (engineering/decisions/2026-11-28-slide-spine-on-segno.md §10), F1 to F8. They live here, not
 // as committed Markdown: each encodes a disagreement later slices settle, so the corpus gates that sweep every committed
-// deck (the lint's bake, the directive scan, the meta-record migration) would flag them on purpose.
+// deck (the lint's bake, the directive scan, the meta-record migration) would flag them on purpose. Since the record cut
+// (record note §15) the engine reads a hide and a pane marker only as `<!-- @meta{…} -->` records, so F1, F4 and F7 are
+// written that way (until 2026-12-12 they used `<!-- hide -->` and `<!-- pane: … -->`, which the engine no longer
+// reads), and F4 is a portrait deck: `tall` is no size, so its panes never split.
 const FIXTURES = {
-  "F1-split-and-hidden.md": "# One\n\nOpening.\n\n---\n\n## Two, part A\n\nFirst half.\n\n## Two, part B\n\nSecond half.\n\n---\n\n# Three\n\nMiddle.\n\n---\n\n<!-- hide -->\n\n# Four\n\nHidden.\n\n---\n\n# Five\n\nClose.\n",
+  "F1-split-and-hidden.md": "# One\n\nOpening.\n\n---\n\n## Two, part A\n\nFirst half.\n\n## Two, part B\n\nSecond half.\n\n---\n\n# Three\n\nMiddle.\n\n---\n\n<!-- @meta{hide} -->\n\n# Four\n\nHidden.\n\n---\n\n# Five\n\nClose.\n",
   "F2-leading-link-definition.md": "[a]: https://example.com\n\n---\n\n# One\n\nSee [the site][a].\n\n---\n\n# Two\n\nAgain, [the site][a].\n",
   "F3-empty-slide.md": "# One\n\n---\n\n---\n\n# Three\n",
-  "F4-tall-panes.md": "---\nsize: tall\n---\n\n## Q3 pipeline by region\n\n<!-- pane: list -->\n\n- EMEA leads the quarter\n- APAC holds steady\n\n<!-- pane: table -->\n\n| Region | Q2 | Q3 |\n|---|---|---|\n| EMEA | 4.1 | 4.8 |\n| APAC | 3.0 | 3.1 |\n",
+  "F4-tall-panes.md": "---\nsize: portrait\n---\n\n## Q3 pipeline by region\n\n<!-- @meta{pane=list} -->\n\n- EMEA leads the quarter\n- APAC holds steady\n\n<!-- @meta{pane=table} -->\n\n| Region | Q2 | Q3 |\n|---|---|---|\n| EMEA | 4.1 | 4.8 |\n| APAC | 3.0 | 3.1 |\n",
   "F5-bom-front-matter.md": "\ufeff---\ntitle: BOM\n---   \n\n# One\n\n---\n\n# Two\n",
   "F6-identical-slides.md": "# Same\n\nBody.\n\n---\n\n# Same\n\nBody.\n\n---\n\n# Other\n",
-  "F7-hidden-split.md": "# One\n\n---\n\n<!-- hide -->\n\n## Two, part A\n\nx\n\n## Two, part B\n\ny\n\n---\n\n# Three\n",
+  "F7-hidden-split.md": "# One\n\n---\n\n<!-- @meta{hide} -->\n\n## Two, part A\n\nx\n\n## Two, part B\n\ny\n\n---\n\n# Three\n",
   "F8-delete-and-edit.md": "# A\n\nalpha\n\n---\n\n# B\n\nbravo\n\n---\n\n# C\n\ncharlie\n\n---\n\n# D\n\ndelta\n",
 };
 const fixture = (name) => FIXTURES[name];
@@ -123,5 +128,35 @@ describe('lente-host: the Lattice deck as a Doc', () => {
     assert.deepEqual(change.slides.edited, [doc.units[150].id]);
     // Records before the edit are shared, not copied.
     assert.equal(after.units[10], doc.units[10]);
+  });
+});
+
+// The `pages` view against the engine (spine §7, §9 slice 2): where nothing auto-splits, the pages Lente counts from the
+// source are the pages the engine renders and numbers, hidden ones left out. F4's panes split on a tall deck, through
+// the lint core's reading of the engine's own `arrangePanes` call, the rule the Studio and the CLI pass as `pieces`.
+describe('lente-host: pages equal the engine`s shown pages', () => {
+  const require = createRequire(import.meta.url);
+  const { createEngine } = require('../../../lib/engine/index.js');
+  const lintCore = require('../../../lib/authoring/lint-core.js');
+  const shown = (text) => (createEngine().render(text, 'lattice').html.match(/<section\b[^>]*>/g) || []).filter((s) => !/\sdata-lattice-hidden\b/.test(s)).length;
+  const piecesFor = (text) => (unit) => (lintCore.paneSplitLine(unit, text) >= 0 ? 2 : 1);
+  for (const [name, want] of [['F1-split-and-hidden.md', 5], ['F2-leading-link-definition.md', 2], ['F3-empty-slide.md', 3], ['F4-tall-panes.md', 2], ['F7-hidden-split.md', 2]]) {
+    it(`${name}: ${want} pages, as the engine shows`, () => {
+      const text = fixture(name);
+      const doc = openDeck(text);
+      const ps = pages(doc, { pieces: piecesFor(text) });
+      assert.equal(ps.length, want);
+      assert.equal(shown(text), want);
+      assert.deepEqual(ps.map((p) => p.number), ps.map((_, i) => i + 1));
+    });
+  }
+  it('F1: the written view keeps all five slides, the hidden one marked', () => {
+    const doc = openDeck(fixture('F1-split-and-hidden.md'));
+    assert.equal(doc.units.length, 5);
+    assert.deepEqual(doc.units.map((_, i) => doc.hidden(i)), [false, false, false, true, false]);
+  });
+  it('the failing arm: with no pane rule, F4 counts its panes slide whole, one page short of the engine', () => {
+    const text = fixture('F4-tall-panes.md');
+    assert.equal(pages(openDeck(text)).length, shown(text) - 1);
   });
 });

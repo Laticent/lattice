@@ -5,8 +5,8 @@ import { chunkLoadMessage, isChunkLoadError } from '@/lib/chunk-load';
 import { deckColorMode } from '@/lib/deck-theme';
 import { notify } from '@/lib/notify';
 import type { SingleSlideOptions } from '@/playground/single-slide-render';
-import { splitSlides } from '../../lib/deck-lint';
-import { mergeClassTokens, stripFrontMatter } from '../../lib/front-matter';
+import { buildDeckIndex } from '../../lib/deck-outline';
+import { mergeClassTokens } from '../../lib/front-matter';
 import { deckFilename } from './decks';
 import { dismissPendingSave, lastDownloadBytes, saveReportsItself } from './download';
 import { ExportOptionsPanel } from './ExportOptionsPanel';
@@ -199,10 +199,10 @@ export function ShareSheet({ open, onOpenChange, deckTitle, source, deckId, fini
 
 	const name = deckFilename(deckTitle).replace(/\.md$/, '');
 
-	// The deck's rendered slide count — the rail's basis (front matter stripped), so a
-	// comment's anchor can be bounded to a slide that still exists (the panel count then
-	// matches exactly what the export embeds).
-	const slideCount = React.useMemo(() => splitSlides(stripFrontMatter(source)).length, [source]);
+	// The deck's WRITTEN slides (Lente's `written` view: the Doc's units, hidden ones included), the space a comment is
+	// anchored in (slide-comments.ts, by written-slide number), so an anchor is bounded to a slide that still exists. Not
+	// the page count: a heading split or a hidden slide moves that, and a comment's number does not move with it.
+	const slideCount = React.useMemo(() => buildDeckIndex(source).units.length, [source]);
 
 	// PDF export from the options step: build the comment sticky-note payload from
 	// the chosen scope (only when the author opted in), then run the shared export.

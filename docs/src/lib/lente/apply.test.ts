@@ -5,7 +5,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { type DocEdit, type DocWriter, lensRegistryUnchanged, type Op } from './apply.js';
-import { type Applied, applyOps, type Doc, type DocAdapter, normalizeUnit, openDoc, type UnitSpan } from './doc.js';
+import { type Applied, applyOps, type Doc, type DocAdapter, normalizeUnit, openDoc, pages, type UnitSpan } from './doc.js';
 import { parseLensRegistry } from './registry.js';
 import type { LensTagCarrier } from './tags.js';
 
@@ -23,7 +23,10 @@ function cut(text: string): UnitSpan[] {
 		const s = text.slice(a, b);
 		const lead = s.length - s.trimStart().length;
 		if (lead === s.length && a === body && b === text.length) return;
-		out.push({ from: a, start: a + lead, end: b, parts: [lead] });
+		const parts = [lead];
+		const re = /^## /gm;
+		for (let m = re.exec(s); m; m = re.exec(s)) if (m.index > lead) parts.push(m.index);
+		out.push({ from: a, start: a + lead, end: b, parts });
 	};
 	SEP.lastIndex = body;
 	for (let m = SEP.exec(text); m; m = SEP.exec(text)) {
@@ -344,5 +347,37 @@ describe('lensRegistryUnchanged: the gate reads the registry as the reader does'
 			expect(reg(e).lenses[1].approved, e).toBeUndefined();
 			expect(lensRegistryUnchanged(base, reg(e)), e).toBe(true);
 		}
+	});
+});
+
+describe('pages: the source-side view (spine §7)', () => {
+	const paged = (text: string, rules: Partial<{ hidden: (t: string) => boolean }> = {}, renders?: (i: number) => boolean) =>
+		openDoc({ ...course(), rules: { tags: lensLine, ...rules }, source: { ...course().source, ...(renders ? { renders: (_s: null, i: number) => renders(i) } : {}) } }, text);
+	it('one page per unit with no rules: the written view and the pages view agree', () => {
+		const d = paged(lessons('A', 'B', 'C'));
+		expect(pages(d).map((p) => [p.number, p.slide])).toEqual(d.units.map((u, i) => [i + 1, u.id]));
+	});
+	it('a hidden unit takes no page and keeps its place in the written view; numbers run on with no gap', () => {
+		const d = paged(lessons('A', 'HIDDEN\nB', 'C'), { hidden: (t) => /^HIDDEN$/m.test(t) });
+		expect(d.units).toHaveLength(3);
+		expect(pages(d).map((p) => [p.slide, p.number])).toEqual([[d.units[0].id, 1], [d.units[2].id, 2]]);
+		expect(d.hidden(1)).toBe(true);
+	});
+	it('a unit the source says renders nothing takes no page', () => {
+		const d = paged(lessons('defs only', 'A', 'B'), {}, (i) => i !== 0);
+		expect(pages(d).map((p) => p.slide)).toEqual([d.units[1].id, d.units[2].id]);
+	});
+	it('pieces split a unit at the size the caller renders; parts each take a page', () => {
+		const text = lessons('A', 'Two\n## second part', 'PANES');
+		const d = paged(text);
+		expect(d.units[1].parts).toHaveLength(2);
+		const ps = pages(d, { pieces: (t) => (t.includes('PANES') ? 2 : 1) });
+		expect(ps.map((p) => [p.part, p.piece])).toEqual([[0, 0], [0, 0], [1, 0], [0, 0], [0, 1]]);
+		expect(ps.at(-1)?.number).toBe(5);
+	});
+	it('a lens takes its members only; an unknown lens has no pages', () => {
+		const d = paged(`+++\nlenses:\n  brief: { label: Brief, base: none }\n+++\n${lessons('lens: brief\nA', 'B', 'lens: brief\nC')}`);
+		expect(pages(d, { lens: 'brief' }).map((p) => p.slide)).toEqual([d.units[0].id, d.units[2].id]);
+		expect(pages(d, { lens: 'nope' })).toEqual([]);
 	});
 });

@@ -87,6 +87,9 @@ export interface DeckSource<S> {
 	/** Where the first unit may begin: past the settings block (Lattice: the front matter and a BOM). `apply` holds every
 	 *  byte before it, and reads a body whose cut starts past its own BOM as one carrying settings. Absent: 0. */
 	bodyStart?(state: S): number;
+	/** False when unit `i` renders no page although it is source an edit must keep (Lattice: a leading chunk holding only a
+	 *  link reference definition, which the engine drops). Absent: every unit renders. */
+	renders?(state: S, i: number): boolean;
 }
 
 /** The host's rules for one unit's facts. */
@@ -102,6 +105,8 @@ export interface DocRules {
 	 *  answer on all three, so an edit recomputes the units whose text or inputs it changed, and a context edit all of
 	 *  them. Absent: every unit's facts are `{}`. */
 	facts?(unitText: string, from: { context: string; inputs: string }): Readonly<Record<string, unknown>>;
+	/** Whether a unit is hidden: it stays in the document, and takes no page (`pages`). Absent: no unit is. */
+	hidden?(unitText: string): boolean;
 	/** The host's facts about the deck itself (size, color mode, title), from its context alone, cached on it. */
 	deckFacts?(context: string): Readonly<Record<string, unknown>>;
 }
@@ -156,6 +161,8 @@ export interface Doc<S = unknown> {
 	fingerprint(i: number): string;
 	/** The unit's lens tags, through the adapter's carrier. */
 	tags(i: number): SlideTags;
+	/** Whether the unit is hidden (`rules.hidden`), read once per unit record. */
+	hidden(i: number): boolean;
 	/** The deck's facts (`rules.deckFacts`) and each unit's (`rules.facts`), in order, for the whole document or one
 	 *  lens's members. No fold: how facts combine waits for the facts design note. */
 	facts(lensId?: LensId): { deck: Readonly<Record<string, unknown>>; units: { id: SlideId; facts: Readonly<Record<string, unknown>> }[] };
@@ -366,6 +373,8 @@ interface Internals<S> {
 }
 
 const fingerprints = new WeakMap<DocUnit, string>();
+/** Each unit record's hidden state (`rules.hidden`), read once: a record is shared until an edit touches its unit. */
+const hiddenOf = new WeakMap<DocUnit, boolean>();
 /** For each `slides` record a transition made, the touched units' texts before and after it. */
 const touchedTexts = new WeakMap<Change['slides'], { before: Map<SlideId, string>; after: Map<SlideId, string> }>();
 const EMPTY: Change['slides'] = Object.freeze({ added: [], removed: [], moved: [], edited: [] }) as Change['slides'];
@@ -458,6 +467,18 @@ class DocImpl<S> implements Doc<S> {
 		return parseTagsWith(this.adapter.rules.tags, this.unitText(i));
 	}
 
+	hidden(i: number): boolean {
+		const u = this.units[i];
+		const rule = this.adapter.rules.hidden;
+		if (!u || !rule) return false;
+		let h = hiddenOf.get(u);
+		if (h === undefined) {
+			h = rule(this.unitText(i));
+			hiddenOf.set(u, h);
+		}
+		return h;
+	}
+
 	facts(lensId?: LensId): { deck: Readonly<Record<string, unknown>>; units: { id: SlideId; facts: Readonly<Record<string, unknown>> }[] } {
 		const { facts: read, deckFacts, inputs } = this.adapter.rules;
 		const memo = this.#factsMemo;
@@ -533,6 +554,8 @@ class DocImpl<S> implements Doc<S> {
 					const moved: DocUnit = { id: u.id, from: u.from + d, start: u.start + d, end: u.end + d, parts: u.parts, opens: u.opens };
 					const f = fingerprints.get(u); // same text, same fingerprint: carried, never re-hashed
 					if (f !== undefined) fingerprints.set(moved, f);
+					const h = hiddenOf.get(u);
+					if (h !== undefined) hiddenOf.set(moved, h);
 					units[w++] = moved;
 				}
 			}
@@ -632,6 +655,8 @@ export function applyOps<S>(doc: Doc<S>, ops: readonly Op[], o: ApplyOptions<S> 
 		if (old && u !== old) {
 			const f = fingerprints.get(old);
 			if (f !== undefined) fingerprints.set(u, f);
+			const h = hiddenOf.get(old);
+			if (h !== undefined) hiddenOf.set(u, h);
 		}
 		units[j] = u;
 	}
@@ -842,6 +867,51 @@ function changeOf<S>(a: DocImpl<S>, b: DocImpl<S>, slides: Change['slides'], typ
 		...(land !== undefined ? { land } : {}),
 	};
 	return change;
+}
+
+// ── Pages (the state machine note §6; spine §7) ───────────────────────────────
+
+/** One page a document makes: part `part` of unit `slide`, piece `piece` of that part (a pane the host splits off at this
+ *  size, else 0), and its 1-based place among the pages. A position in a view, never an address for an edit (spine §2). */
+export type Page = { readonly slide: SlideId; readonly part: number; readonly piece: number; readonly number: number };
+
+export interface PagesOptions {
+	/** Only this lens's members, in author order (a `single` lens: its first). Absent or `full`: every unit. */
+	lens?: LensId;
+	/** How many pieces a unit's last part splits into at the size the caller renders (Lattice: a panes slide the engine
+	 *  splits on a square, tall, story or mobile deck, or one whose panes do not fit). Absent: 1, every unit whole. The
+	 *  host passes it per call, because its rule may load on demand (the Studio's pane rule lives in the lint core). */
+	pieces?(unitText: string): number;
+}
+
+/**
+ * THE `pages` VIEW (spine §7): the pages the document renders from its source alone. Every part of every unit that
+ * renders, pieces split as `o.pieces` says; a hidden unit, and one the source says renders nothing, take none. What only
+ * a render knows (Lattice: the measured split and the structural auto-split) is not here: a render's own pages map back
+ * through `pageOf`. Its sibling, the `written` view, is `doc.units` itself.
+ */
+export function pages<S>(doc: Doc<S>, o: PagesOptions = {}): Page[] {
+	const out: Page[] = [];
+	const lensId = o.lens;
+	const lens = lensId && lensId !== FULL_LENS_ID ? doc.registry.lenses.find((l) => l.id === lensId) : undefined;
+	if (lensId && lensId !== FULL_LENS_ID && !lens) return out;
+	const renders = doc.adapter.source.renders;
+	for (let i = 0; i < doc.units.length; i++) {
+		if (lens && !memberWith(doc.adapter.rules.tags, doc.unitText(i), lens)) continue;
+		const u = doc.units[i];
+		if (renders && !renders(doc.state, i)) continue;
+		if (doc.hidden(i)) {
+			if (lens?.single) break;
+			continue;
+		}
+		const k = o.pieces ? Math.max(1, Math.trunc(o.pieces(doc.unitText(i))) || 1) : 1;
+		for (let p = 0; p < u.parts.length; p++) {
+			const n = p === u.parts.length - 1 ? k : 1;
+			for (let q = 0; q < n; q++) out.push({ slide: u.id, part: p, piece: q, number: out.length + 1 });
+		}
+		if (lens?.single) break;
+	}
+	return out;
 }
 
 /** Open a Doc on `text` with this host's adapter. Every Doc in this process shares one session nonce, minted at load, and

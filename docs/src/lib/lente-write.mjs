@@ -19,21 +19,14 @@
 
 import { applyOps } from '@laticent/lente';
 import { boundaryParser } from '../../../lib/core/boundary-parser.mjs';
-import { hideOfComment, tokensHide } from '../../../lib/core/hide-directive.mjs';
+import { hideOfComment } from '../../../lib/core/hide-directive.mjs';
 import { setCommentField } from '../../../lib/core/meta-edit.mjs';
+import { slideHidden } from '../../../lib/core/slide-hidden.mjs';
 import { bodyOf, deckEdit } from './deck-slots.mjs';
 
-// ── Hidden slides (engineering/decisions/2026-11-06-hidden-slides.md) ─────────────────────────────────────────────────
+export { slideHidden };
 
-/**
- * Is one written slide hidden, as the engine decides (`data-lattice-hidden`)? The shared boundary parser's tokens, read
- * by the one reader (lib/core/hide-directive.mjs), so a `<!-- hide -->` shown in a fence does not hide.
- * @param {string} text
- */
-export function slideHidden(text) {
-  const t = String(text ?? '');
-  return /hide/.test(t) && tokensHide(boundaryParser.parse(t, {}));
-}
+// ── Hidden slides (engineering/decisions/2026-11-06-hidden-slides.md) ─────────────────────────────────────────────────
 
 // Both directions first remove every line that IS a hide directive, found the way the engine finds one: the shared
 // boundary parser's TOP-LEVEL comment blocks that are only a comment, read by the one reader as on or off. So a note

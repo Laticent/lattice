@@ -15,8 +15,8 @@ export type { LensView } from './builder.js';
 // Fluent READ-PATH front door — sugar over ./project (collect (slides, registry, lensId) once, pick
 // a terminal). Read-only by construction: no `.approve()`/`.suggest()`, never imports the suggester.
 export { lens } from './builder.js';
-export type { Applied, Change, DeckSource, Doc, DocAdapter, DocGroup, DocRules, DocUnit, EditSpan, LensId, SlideId, SourceUpdate, UnitSpan } from './doc.js';
-export { applyOps, openDoc } from './doc.js';
+export type { Applied, Change, DeckSource, Doc, DocAdapter, DocGroup, DocRules, DocUnit, EditSpan, LensId, Page, PagesOptions, SlideId, SourceUpdate, UnitSpan } from './doc.js';
+export { applyOps, openDoc, pages } from './doc.js';
 // Content-hash primitive (exposed for host-side approval flows + tests).
 export { sha256Hex } from './hash.js';
 // Read path — pure, deterministic, never reaches the suggester.

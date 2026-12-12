@@ -175,6 +175,14 @@ next.revision;   // SHA-256 of the normalized text, 128 bits, hashed when read
   an edit deleted hands its id to no one, so its neighbor keeps its own.
 - **Lens tags come through the adapter's carrier**, not the module-level one, so two hosts in one process can differ.
 
+### Pages: `pages`
+
+`doc.units` is the **written** view: every unit, hidden ones included. `pages(doc, { lens?, pieces? })` is the **pages**
+view: each part of each unit that renders, a hidden unit (`rules.hidden`) and one the source says renders nothing
+(`source.renders`) left out, numbered 1 to N with no gap. `pieces(unitText)` says how many pages a unit's last part
+splits into at the size the caller renders (Lattice: a panes slide); absent, every unit is whole. What only a render
+knows (a measured split) is the render's.
+
 ### Structural edits: `applyOps`
 
 Typing guesses ids. An op knows them, so `applyOps` carries every id by construction: a move or a replace keeps its

@@ -38,7 +38,7 @@ import { forgetWaits, waitKey, waitMarkup, withWaits } from '@/lib/code-packages
 
 import { type CrashReport, collectCrashReports, breadcrumb as crashCrumb, noteError as noteCrashError, OPEN_CRASH_REPORT_EVENT, setCrashContext } from '@/lib/crash-sentinel';
 import { isTypingTarget, shellKeyAction, zoomKeyAction } from '@/lib/deck-nav';
-import { type DeckIndex, deckOutliner } from '@/lib/deck-outline';
+import { type DeckIndex, deckOutliner, deckPageCount } from '@/lib/deck-outline';
 import type { CarriedColumn } from '@/lib/deck-outline/caret-line';
 import { pinnedMode, resolveDeckTheme } from '@/lib/deck-theme';
 import { DEFAULT_DELIVERY, DELIVERY_NAMES, frontMatterDelivery } from '@/lib/delivery-names';
@@ -2414,6 +2414,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		return n + viewSection;
 	}, [deckIndex, viewChunks, viewIndex, viewSection]);
 	const viewFlatTotal = React.useMemo(() => viewChunks.reduce((n, c) => n + (deckIndex.units[c]?.parts.length ?? 1), 0), [deckIndex, viewChunks]);
+	// The status strip's caption counts PAGES in view, as the deck chip does (Lente's `pages`: hidden slides out); the
+	// navigator above it counts every slide the editor can step to, hidden ones included.
+	const viewPageTotal = React.useMemo(() => viewChunks.reduce((n, c) => n + (deckIndex.doc.hidden(c) ? 0 : (deckIndex.units[c]?.parts.length ?? 1)), 0), [deckIndex, viewChunks]);
 	/** Move the focus to FULL-deck chunk `chunkIndex` — once the hub holds `after`, when given: the
 	 *  text a deck switch or a slide operation is about to put in place. No frame to wait for. */
 	const goToChunk = React.useCallback(
@@ -8501,7 +8504,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				    DECK_CAPTIONS). Keep the two on deckCaption: Lighthouse takes this span as the
 				    page's largest paint on a phone when the shell's copy is missing, and that moved
 				    mobile LCP from about 5 s to 14 s (issue #2085). */}
-				<span className="flex-1" /><span className="hidden shrink-0 @[20rem]:inline">{deckCaption(previewRatio, viewFlatTotal)}</span>
+				<span className="flex-1" /><span className="hidden shrink-0 @[20rem]:inline">{deckCaption(previewRatio, viewPageTotal)}</span>
 			</div>
 			)}
 		</section>
@@ -8818,7 +8821,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					    2.64:1 measured here at 11px, where 1.4.3 wants 4.5:1. Found while
 					    verifying the other two; same root cause, same header, so it is fixed
 					    here rather than logged. */}
-					<span data-shell-unknowable="deck-meta" className={cn('hidden font-mono text-[11px] text-[var(--text-body)] xl:inline', DECK_META_SLOT)}>{slideCountLabel(deckIndex.partBase.at(-1) ?? 0)}</span>
+					<span data-shell-unknowable="deck-meta" className={cn('hidden font-mono text-[11px] text-[var(--text-body)] xl:inline', DECK_META_SLOT)}>{slideCountLabel(deckPageCount(deckIndex))}</span>
 					<ChevronDown className="size-4 shrink-0 text-muted-foreground" />
 				</button>
 			</DropdownMenuTrigger>
@@ -8834,7 +8837,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 						    it a long deck name squeezes the meta until `7 slides` wraps to two lines
 						    and the row grows — visible the moment a deck is named by a long heading. */}
 						<span className="ml-auto flex shrink-0 items-center gap-1.5">
-							<span className="font-mono text-[11px] text-muted-foreground group-hover:hidden">{d.id === deck.id ? slideCountLabel(deckIndex.partBase.at(-1) ?? 0) : <DeckSwitcherMeta id={d.id} />}</span>
+							<span className="font-mono text-[11px] text-muted-foreground group-hover:hidden">{d.id === deck.id ? slideCountLabel(deckPageCount(deckIndex)) : <DeckSwitcherMeta id={d.id} />}</span>
 							{decks.length > 1 && (
 								<button type="button" aria-label={`Delete ${d.title}`} className="hidden rounded p-0.5 text-muted-foreground hover:text-[var(--fail,#b3261e)] group-hover:block" onClick={(e) => { e.preventDefault(); e.stopPropagation(); removeDeck(d.id); }}><Trash2 className="size-3.5" /></button>
 							)}

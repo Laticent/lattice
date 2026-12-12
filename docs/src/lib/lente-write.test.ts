@@ -138,7 +138,7 @@ describe('applyDeck: hide and show', () => {
     assert.equal(s.doc.text, src);
   });
   it('Hide on a hidden slide is INVALID; a hide shown in a fence does not hide', () => {
-    const doc = openDeck('<!-- hide -->\n\n# A\n\n---\n\n```\n<!-- hide -->\n```\n');
+    const doc = openDeck('<!-- @meta{hide} -->\n\n# A\n\n---\n\n```\n<!-- @meta{hide} -->\n```\n');
     assert.equal(code(applyDeck(doc, [{ kind: 'slide.hide', target: { slide: doc.units[0].id } }])), 'INVALID');
     assert.equal(slideHidden(doc.unitText(1)), false);
     assert.equal(withHidden('# A', false), '# A');
