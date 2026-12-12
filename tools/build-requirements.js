@@ -33,7 +33,7 @@ const OUT = path.join(ROOT, 'docs/src/content/docs/reference/requirements.md');
 const REPO = 'https://github.com/Laticent/lattice/blob/main/';
 
 const LABEL = { gated: 'Gated', nightly: 'Nightly', documented: 'Documented', unverified: 'Unverified' };
-const NIGHTLY_GAP = 'Runs nightly and reports. A break does not block a merge.';
+const NIGHTLY_GAP = 'Runs nightly and reports. A failure does not block a merge.';
 const RANK = { gated: 3, nightly: 2, documented: 1 };
 const ID_RE = /^(N?FR)-([A-Z0-9]+)-(\d{3})$/;
 const VALUE_RE = /\{\{([^#}]+)#([^}]+)\}\}/g;
@@ -69,6 +69,13 @@ function scriptFiles(pkgText, name, prefix = '') {
   return [...cmd.matchAll(/node ((?:tools|scripts)\/[\w./-]+)/g)].map((m) => prefix + m[1]);
 }
 
+/** The files a workflow runs: by `npm run <script>` (read from package.json) or by `node <file>` directly. */
+function workflowScriptFiles(pkgText, wf) {
+  const names = new Set([...wf.matchAll(/npm run (?:--silent )?([\w:.-]+)/g)].map((m) => m[1]));
+  const direct = [...wf.matchAll(/node ((?:tools|scripts)\/[\w./-]+)/g)].map((m) => m[1]);
+  return [...new Set([...[...names].flatMap((n) => scriptFiles(pkgText, n)), ...direct])];
+}
+
 /**
  * Every CI lane that runs tests or checks, with the globs or file it covers. Globs are read from the
  * same strings CI runs, so a test moved out of a lane's reach loses its label.
@@ -96,7 +103,8 @@ function lanes(io) {
       script: 'build',
       files: scriptFiles(docsPkg, 'build', 'docs/'),
     },
-    { id: 'regress', cls: 'nightly', workflow: 'integration-nightly.yml', script: 'regress', files: scriptFiles(pkg, 'regress') },
+    // Every root script the integration nightly runs (`npm run regress`, `npm run contrast:player`, …), by the files they run.
+    { id: 'nightly-scripts', cls: 'nightly', workflow: 'integration-nightly.yml', script: 'regress', files: workflowScriptFiles(pkg, io.read('.github/workflows/integration-nightly.yml')) },
     { id: 'integration-nightly', cls: 'nightly', workflow: 'integration-nightly.yml', script: 'test:integration:nightly', globs: scriptGlobs(pkg, 'test:integration:nightly') },
     { id: 'e2e-nightly', cls: 'nightly', workflow: 'studio-e2e-nightly.yml', script: 'test:e2e', globs: ['docs/e2e/**/*.spec.ts'] },
   ];
@@ -236,7 +244,10 @@ const anchor = (c) => `${c.id}-${c.title}`.toLowerCase().replace(/[^a-z0-9]+/g, 
 
 function evidenceCell(r, ls) {
   const out = [];
+  const seen = new Set();
   for (const e of evidenceOf(r, ls)) {
+    if (seen.has(e.file)) continue; // one link per file; the YAML names each test it relies on
+    seen.add(e.file);
     const where = e.lane ? (e.lane.cls === 'gated' ? `\`${e.lane.job}\` job` : 'nightly') : 'not in CI';
     out.push(`${e.kind === 'test' ? 'Test' : 'Check'} (${where}): ${fileLink(e.file)}`);
   }

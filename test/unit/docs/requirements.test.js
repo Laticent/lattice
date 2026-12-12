@@ -1,4 +1,3 @@
-'use strict';
 // The requirements page's drift check (tools/build-requirements.js, issue #4109). The live YAML must
 // validate clean and the committed page must be fresh; each check below is then shown to FAIL on a
 // fixture repo that breaks exactly one thing (HARD RULE #34: a test proves it can fail).
