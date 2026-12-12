@@ -125,7 +125,11 @@ async function captureLive(browser, base, palette, mode) {
 	page.on('framenavigated', (f) => {
 		if (f === page.mainFrame() && !f.url().startsWith(`${base}/?slides=source`)) trouble.push(`the page navigated to ${f.url().replace(base, '')}`);
 	});
-	page.on('error', (e) => trouble.push(`the page crashed: ${String(e?.message ?? e).split('\n')[0]}`));
+	// A crashed renderer answers no wait and no evaluate, so a later step would throw a bare protocol error: stop here instead.
+	page.on('error', (e) => {
+		trouble.push(`the page crashed: ${String(e?.message ?? e).split('\n')[0]}`);
+		fail(`${palette} ${mode}: the page's renderer crashed${why()}`);
+	});
 	// An HTTP error is a finished response, so `requestfailed` does not always name it, and Chrome reports a module that got
 	// one as `net::ERR_ABORTED`. Name its status, which serveDist sets apart: 404 for a missing file, 500 for a failed read.
 	page.on('response', (r) => {
@@ -169,7 +173,11 @@ async function captureLive(browser, base, palette, mode) {
 	// The demos mount as they come near the viewport, and only once their island has hydrated: a scroll
 	// that runs ahead of the hydration passes them by (measured, under load). So wait for the islands,
 	// then bring each demo still loading into view until every slide host the bake keeps is there.
-	await page.waitForFunction(() => [...document.querySelectorAll('astro-island[component-url*="LiveDemos"]')].every((el) => !el.hasAttribute('ssr')), { timeout: 60000, polling: 100 });
+	// A wait that runs out says what happened on the page, like the two below: a crashed renderer never hydrates, and a bare
+	// TimeoutError here used to hide the crash line.
+	await page
+		.waitForFunction(() => [...document.querySelectorAll('astro-island[component-url*="LiveDemos"]')].every((el) => !el.hasAttribute('ssr')), { timeout: 60000, polling: 100 })
+		.catch(() => fail(`${palette} ${mode}: the demo islands never hydrated${why()}`));
 	const hostsBy = Date.now() + 60000;
 	for (;;) {
 		const missing = await page.evaluate(async (ids) => {
