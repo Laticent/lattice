@@ -281,11 +281,16 @@ function partOf(file) {
 // A `createRequire(<repo root>)` specifier (`./lib/…` in a tool) resolves from the root, not the file.
 const rootRelative = (spec) => spec.startsWith('./') && ['', '.js', '.mjs', '.cjs', '.json'].some((ext) => fs.existsSync(path.join(ROOT, spec + ext)));
 
-function cruise() {
+function cruise(fresh = false) {
   const bin = path.join(ROOT, 'node_modules', '.bin', 'depcruise');
   // The cache makes a repeat run about 1.3s instead of about 6.5s (measured on a 4-core sandbox);
   // dependency-cruiser re-reads any file whose content changed, committed or not.
   const cache = path.join(ROOT, 'node_modules', '.cache', 'dependency-cruiser-structure');
+  // It does NOT notice a file that appears where an import used to resolve to nothing: a cached "could not resolve"
+  // outlives the build that writes the file (measured: remove a docs/src/playground bundle, check, rebuild it with its
+  // own builder, check again; the second check still failed, with either cache strategy). So a cached run that reports
+  // an unresolved local import runs once more from an empty cache. A passing run never pays for it.
+  if (fresh) fs.rmSync(cache, { recursive: true, force: true });
   const r = spawnSync(bin, ['--config', 'tools/structure.cruise.cjs', '--cache', cache, '--output-type', 'json', 'lib', 'lattice.js', 'docs/src', 'tools'], {
     cwd: ROOT,
     encoding: 'utf8',
@@ -294,6 +299,9 @@ function cruise() {
   if (r.error) throw r.error;
   if (!r.stdout) throw new Error(`dependency-cruiser produced no output:\n${r.stderr}`);
   const graph = JSON.parse(r.stdout);
+  // The same test `analyze` applies to `unresolved`, so the tolerated root-relative specifiers in tools/ never trigger it.
+  const unresolvedLocal = graph.modules.some((m) => partOf(m.source) && !/\/dist\//.test(m.source) && m.dependencies.some((d) => d.couldNotResolve && /^(\.{1,2}|@)\//.test(d.module || '') && !d.module.includes('node_modules') && !rootRelative(d.module)));
+  if (unresolvedLocal && !fresh) return cruise(true);
   graph.unread = unreadModules(graph);
   graph.excludedImports = excludedImports(graph);
   graph.modules.push(...astroModules());
@@ -762,14 +770,18 @@ function insideParts(edges, files) {
 }
 
 /** Everything --check fails on, as one message per problem; [] when the structure holds. */
-// An unresolved import into a build-made bundle (the `site/bundles` part: docs/src/playground/*.generated.*) is a checkout
-// that has not been built since the bundle was added, not a moved file. It still fails, and says what to do: a vague
+// An unresolved import into a file the build makes and git never saves (a `*.generated.*` path .gitignore covers: the
+// site's docs/src/playground bundles, and lib/'s dagre, callout-browser and picture-callouts-page bundles) is a checkout
+// that has not been built since the file was added, not a moved file. It still fails, and says what to do: a vague
 // "moved or misspelled" sent a session chasing an import path that was right (owner, 2026-12-12, command center event
-// ca3ab2e7). `u` is `importer -> specifier`, the specifier relative to the importer or `@/` (docs/src/).
+// ca3ab2e7). A committed generated file (lib/core/axis-catalog.generated.js) keeps the old message: if it is missing,
+// it moved. `u` is `importer -> specifier`, the specifier relative to the importer or `@/` (docs/src/). git runs only
+// here, on a check that is already failing; without git the old message stands.
 function unresolvedProblem(u) {
   const [from, spec] = u.split(' -> ');
   const target = spec?.startsWith('@/') ? path.posix.join('docs/src', spec.slice(2)) : spec ? path.posix.normalize(path.posix.join(path.posix.dirname(from), spec)) : '';
-  if (partOf(target)?.name === 'site/bundles') return `import resolves to a file the build creates, and this checkout has not built it yet: ${u}\n      run \`npm run build\`, then push again`;
+  const buildMade = /\.generated\./.test(target) && spawnSync('git', ['check-ignore', '-q', target], { cwd: ROOT }).status === 0;
+  if (buildMade) return `import resolves to a file the build creates, and this checkout has not built it yet: ${u}\n      run \`npm run build\`, then push again`;
   return `import resolves to no file (moved or misspelled): ${u}`;
 }
 
