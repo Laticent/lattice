@@ -30,7 +30,8 @@
   rules:
   1. **The owner's word.** The owner approves #N by typing `merge #N` or `merge N` anywhere in a
      message in the session that runs arm-batch, normally the command center (`merge #N, #M and N`
-     names several; the typo `merger` counts), or by
+     names several; the typo `merger` counts, a stray `#` between numbers on the same line, as
+     in `merge #4083 # #4116`, does not end the list, and a line break does), or by
      picking an option that reads "merge #N" in a question the session asked. `ship #N` and
      `land #N` count the same. It does not lapse; only a later stop (below) takes it back.
      **Group words** cover the PRs of the latest merge question asked before them, bound to the
