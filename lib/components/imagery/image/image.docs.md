@@ -468,7 +468,7 @@ A `@callout{…}` line on the slide points into the picture. Each callout names 
 `@callout{[{Present, x=83, y=3}, {"The live preview", x=49-99, y=29-73, detail="Every keystroke redraws the slide."}]}`
 ```
 
-The labels sit beside the picture, each joined to its mark by a leader, where there is margin (`leader`); on a full-bleed picture, each label sits on the picture near its mark (`chip`); past five callouts, each mark carries a number and the labels form a key (`pin`). `style=leader`, `style=chip` or `style=pin` on the record chooses. `spotlight` on a callout dims the rest of the picture and leaves that callout's target lit; mark several and each is lit; `snap` fits a span's ring to its subject. Quote a label that holds a comma. Demo: `examples/image-callouts.md`. Design: `engineering/decisions/2026-12-09-image-callouts.md`.
+The labels sit beside the picture, each joined to its mark by a leader, where there is margin (`leader`); on a full-bleed picture, each label sits on the picture near its mark (`chip`); past five callouts, each mark carries a number and the labels form a key (`pin`). `style=leader`, `style=chip` or `style=pin` on the record chooses. `spotlight` on a callout dims the rest of the picture and leaves that callout's target lit; mark several and each is lit; `dim=slide` on the record dims the whole slide instead; `snap` fits a span's ring to its subject. Quote a label that holds a comma. Demo: `examples/image-callouts.md`. Design: `engineering/decisions/2026-12-09-image-callouts.md`.
 
 #### Parts of a callout
 
@@ -486,7 +486,7 @@ One name for each part, used the same way here, in lint, in the demo deck and in
 | **plate** | the backing behind a label |
 | **edge** | the thin outline of the opposite lightness under every stroke, so it reads on any picture |
 
-Five more words go on one callout, or on the record as the default for every callout that names none:
+Five more words go on one callout, or on the record as the default for every callout that names none; `dim=` goes on the record only, since a picture has one dim:
 
 | Word | Values | Default |
 |---|---|---|
@@ -494,6 +494,7 @@ Five more words go on one callout, or on the record as the default for every cal
 | `opacity=` | a whole percent, `10` to `100`: fades the mark and its leader, never the label | `100` |
 | `color=` | `accent` (also `primary`), the theme's primary, or a categorical color, `cat-1` to `cat-12`: the mark, its leader and its number | `accent` |
 | `weight=` | `fine`, `regular` or `bold`: every stroke of the mark, its edge and its leader at 0.7, 1 or 1.4 times the regular width, which is set against the slide, so a larger slide size draws the same weight | `regular` |
+| `dim=` | `picture` a spotlight dims the photo alone, so the slide's words keep their strength · `slide` it dims the whole slide. On the record only | `picture` |
 | `label=` | `plate` the label on a pill-shaped backing, its number inside and centered · `plain` the words alone, with an edge of the slide's background so they stay legible · `tag` the words on a pill in the callout's color, its number reversed out. For lane labels and the key; a chip keeps its plate, since it sits on the picture | `plain` |
 
 Every mark but `dot` leaves its target in view: a small control stays readable inside its ring, frame or corners. A leader leaves the mark's outline, never from the side away from its label, never across the target, and runs into the label's number. Leaders that would cross, run along each other, or run through another mark or a label are routed around them, in square turns beside the picture; a slide where that cannot be done takes the pin style. Each stroke sits on an edge of its color's own ink, so a colored mark still reads on a busy photo. Lint names a word outside these sets. Demo: `examples/callout-marks.md`.
