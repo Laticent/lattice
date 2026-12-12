@@ -10,7 +10,7 @@
 // Two layers, one rule:
 //   - `onceAll(actions)`: the actions of ONE diagnostic share one shot. Whatever presses them (a mouse, a finger, Enter,
 //     the lint panel's access keys), the first apply wins and the rest are no-ops. THIS is the guarantee, and every
-//     producer of lint actions must use it: CodeMirror runs an action on a press's mousedown AND its click, so one press
+//     linter returns through `onceDiagnostics`, which applies it to every card: CodeMirror runs an action on a press's mousedown AND its click, so one press
 //     held past 100 ms reaches the action twice, and only `onceAll` turns the second into a no-op.
 //   - `guardFireOnce(doc)`: one capture-phase listener on the document for every `.cm-diagnosticAction` (CodeMirror's
 //     buttons and ours, in any editor) and every `[data-fire-once]` element. It shows the button spent: the first press
@@ -37,6 +37,21 @@ export function onceAll(actions) {
 			return a.apply.apply(this, args);
 		},
 	}));
+}
+
+/**
+ * Give every diagnostic's actions their one shot (`onceAll`), in place, and return the list. A linter returns through
+ * this, so no producer of lint actions can forget it: the Studio's editor and the Playground's both do.
+ * @template {object} D
+ * @param {D[]} diagnostics
+ * @returns {D[]}
+ */
+export function onceDiagnostics(diagnostics) {
+	for (const d of diagnostics) {
+		const card = /** @type {{ actions?: Array<{ apply: (...args: any[]) => unknown }> }} */ (d);
+		if (card.actions?.length) card.actions = onceAll([...card.actions]);
+	}
+	return diagnostics;
 }
 
 /** Show a button as spent. `aria-disabled` too, for a screen reader that reads the state rather than the attribute. */

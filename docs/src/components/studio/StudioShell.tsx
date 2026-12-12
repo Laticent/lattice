@@ -19,7 +19,6 @@ import {
 	DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 	DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { FireOnceButton } from '@/components/ui/fire-once-button';
 import { HelpTip } from '@/components/ui/help-tip';
 import { Input } from '@/components/ui/input';
 import { Frozen, ScrollTopOnMount, useEverTrue, useShowCount } from '@/components/ui/keep-mounted';
@@ -104,7 +103,7 @@ import { useDeckFileDrop } from './deck-drop';
 import { addAfterAt, addBeforeAt, deleteAt, deleteTargetName, duplicateAt, flatOfSlide, isHiddenAt, moveAt, moveToAt, renderedCount, replaceSlide, SLIDE_SEP, type SlideAt } from './deck-ops';
 import { applyPreset, clearPresetOverrides, deckScalar, PRESET_ENTRIES, presetAutoLabel, presetBaseline, presetChanges, presetOf, presetRecommendation, registerValue, writeRegister, writeSpectrumAxis } from './deck-preset';
 import { keysDiffer, revertKeys, touchedKeys } from './deck-reset';
-import { DECKS, type StudioDeck } from './decks';
+import { DECKS, deckSource, type StudioDeck } from './decks';
 import { DOCK, idealDockLayout } from './dock-layout';
 import { DRAWER_LABEL } from './drawer-label';
 import type { EditorChange, EditorHandle } from './Editor';
@@ -3182,11 +3181,13 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			if (idle && typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(idle);
 		};
 	}, [editMode, source, validation, lintVocab, lintExtras]);
-	// Resolves when the run has ended, so the Coach's Fix all button comes back then (ui/fire-once-button.tsx `rearm`).
-	const fixAllIssues = React.useCallback((): Promise<void> => {
+	const fixAllIssues = React.useCallback(() => {
 		const ed = editorRef.current;
-		if (ed) return ed.fixAll();
-		return import('./deck-lint')
+		if (ed) {
+			ed.fixAll();
+			return;
+		}
+		void import('./deck-lint')
 			.then((m) =>
 				m.fixAllCompose(
 					() => sourceRef.current,
@@ -4681,7 +4682,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const applyFixKey = React.useCallback(
 		(key: string): boolean => {
 			const st = fixStates[key];
-			if (st?.phase !== 'proposed') return false;
+			if (!st || st.phase !== 'proposed') return false;
 			if (st.slide && st.proposedSlice != null && sliceSlide(source, st.slide).trim() !== st.proposedSlice.trim()) {
 				notify(`Slide ${st.slide} changed since this fix was drafted.`);
 				setFixStates((m) => (key in m ? { ...m, [key]: { phase: 'stale', slide: st.slide } } : m));
@@ -6711,8 +6712,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				<div className="mx-2.5 mt-2.5 flex items-center gap-2 rounded-[10px] border border-[color-mix(in_srgb,var(--warn)_28%,transparent)] bg-[color-mix(in_srgb,var(--warn)_7%,transparent)] px-3 py-2">
 					<AlertTriangle className="size-4 text-[var(--warn)]" />
 					<span className="text-xs font-semibold text-[var(--text-heading)]">{issues} inline issue{issues > 1 ? 's' : ''}<span className="font-normal text-muted-foreground"> — {issueHint}</span></span>
-					{/* Fires once per run, and comes back when the run ends, even one that fixed nothing (ui/fire-once-button.tsx). */}
-					{fixableIssues > 0 && <FireOnceButton rearm="settled" onClick={fixAllIssues} className="ml-auto rounded-md disabled:opacity-60 border border-border px-2 py-1 text-[11px] font-semibold text-[var(--accent)]">Fix all</FireOnceButton>}
+					{fixableIssues > 0 && <button type="button" onClick={fixAllIssues} className="ml-auto rounded-md border border-border px-2 py-1 text-[11px] font-semibold text-[var(--accent)]">Fix all</button>}
 				</div>
 			)}
 			{/* Deck-level assessment — the REAL engine scorecard. TWO grades, not one: Craft is
@@ -6900,16 +6900,16 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					{ai.ready && (batchFixable > 1 || proposedCount > 1) && (
 						<div className="mt-2 flex flex-wrap items-center gap-1.5">
 							{batchFixable > 1 && (
-								<FireOnceButton rearm="settled" onClick={fixAll} disabled={fixingAll} className="inline-flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--accent)_22%,transparent)] bg-[var(--accent-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent)] disabled:opacity-60">
+								<button type="button" onClick={fixAll} disabled={fixingAll} className="inline-flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--accent)_22%,transparent)] bg-[var(--accent-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent)] disabled:opacity-60">
 									{fixingAll ? <Sparkles className="size-3 animate-pulse" /> : null}
 									{fixingAll ? 'Drafting…' : draftAllLabel}
-								</FireOnceButton>
+								</button>
 							)}
 							{proposedCount > 1 && (
-								<FireOnceButton key={`apply-all-${proposedCount}`} onClick={applyAll} className="disabled:opacity-60 inline-flex items-center gap-1 rounded-full bg-[var(--accent)] px-2.5 py-1 text-[11px] font-semibold text-[var(--on-accent)]">
+								<button type="button" onClick={applyAll} className="inline-flex items-center gap-1 rounded-full bg-[var(--accent)] px-2.5 py-1 text-[11px] font-semibold text-[var(--on-accent)]">
 									<Check className="size-3" />
 									Apply all ({proposedCount})
-								</FireOnceButton>
+								</button>
 							)}
 						</div>
 					)}
@@ -8052,7 +8052,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				    boot slide's component against the catalog. `disabled` is what "Fix all issues"
 				    two lines down already does. */}
 				<ReshapePicker chunk={activeChunk} variants={reshapeVariants} axes={reshapeAxes} variantAxes={reshapeVariantAxes} variantRequires={reshapeVariantRequires} options={deckOptions} frontMatter={previewFm} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} extraCss={previewExtraCss} onReshape={onReshape} disabled={reshapeVariants.length === 0} data-out={EDIT_FIT.b} open={reshapeFromMore ? true : undefined} anchor={reshapeFromMore} onOpenChange={(o) => !o && setReshapeFromMore(null)} />
-				<Tip label="Fix all issues"><FireOnceButton rearm="settled" onClick={fixAllIssues} className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 font-sans text-[12px] font-semibold normal-case tracking-normal text-[var(--accent)] disabled:opacity-40" data-out={EDIT_FIT.b} disabled={!fixableIssues} aria-label="Fix all issues"><ListChecks className="size-3" /><span className="hidden @[36rem]:inline">Fix all</span></FireOnceButton></Tip>
+				<Tip label="Fix all issues"><button type="button" onClick={fixAllIssues} className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 font-sans text-[12px] font-semibold normal-case tracking-normal text-[var(--accent)] disabled:opacity-40" data-out={EDIT_FIT.b} disabled={!fixableIssues} aria-label="Fix all issues"><ListChecks className="size-3" /><span className="hidden @[36rem]:inline">Fix all</span></button></Tip>
 				{/* Version history — deck-level recovery, docked in the editor header at every
 				    width (an action, not a panel; not in the top nav). */}
 				<Tip label="Version history — save & restore snapshots"><Button variant="ghost" size="icon-sm" onClick={() => setHistoryOpen(true)} aria-label="Version history" data-out={EDIT_FIT.a}><History className="size-[18px]" /></Button></Tip>

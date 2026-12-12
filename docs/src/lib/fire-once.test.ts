@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { guardFireOnce, onceAll } from './fire-once.js';
+import { guardFireOnce, onceAll, onceDiagnostics } from './fire-once.js';
 
 // The fire-once rule (fire-once.js): a fix button runs once, and shows it is spent after the first press.
 // jsdom dispatches the events a press makes in order (mousedown, mouseup, click), which is what the guard reads.
@@ -128,5 +128,17 @@ describe('onceAll', () => {
 		expect(a.apply()).toBeUndefined();
 		b.apply();
 		expect([one.mock.calls.length, two.mock.calls.length, a.name]).toEqual([1, 0, 'a']);
+	});
+});
+
+describe('onceDiagnostics', () => {
+	it('gives every card in a linter\'s result its own one shot, and leaves a card with no actions alone', () => {
+		const a = vi.fn();
+		const b = vi.fn();
+		const out = onceDiagnostics([{ actions: [{ name: 'Quick fix', apply: a }] }, { actions: [{ name: 'Quick fix', apply: b }] }, { message: 'no fix' }]);
+		out[0].actions?.[0].apply();
+		out[0].actions?.[0].apply();
+		out[1].actions?.[0].apply();
+		expect([a.mock.calls.length, b.mock.calls.length, 'actions' in out[2]]).toEqual([1, 1, false]);
 	});
 });

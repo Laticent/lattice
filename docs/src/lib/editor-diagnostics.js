@@ -11,8 +11,6 @@
 // objects, returns plain diagnostic objects) so it unit-tests without a DOM and
 // without the authoring-core bundle.
 
-import { onceAll } from './fire-once.js';
-
 // THE PLUGINS A DECK LEAVES OFF, from a host's admission (`LatticePlayground.pluginAdmission`, the
 // plugins a whole deck loads under the host's defaults; null on the shipped default set) and every
 // installed plugin's name. Sorted, so a caller can key a cache on it. The one copy: the Studio's
@@ -369,11 +367,9 @@ export function findingsToDiagnostics(doc, findings, opts = {}) {
 			// tells you a fix exists; `Fix: use “kpi”` tells you what you are about to get,
 			// which is what makes it safe to press without reading the message first.
 			const name = f.didYouMean ? `Fix: use “${f.didYouMean}”` : 'Quick fix';
-			const actions = [{ name, apply: (view) => onFix(view, f) }];
+			d.actions = [{ name, apply: (view) => onFix(view, f) }];
 			const n = f.rewrite ? 0 : perRule.get(f.rule) || 0;
-			if (n > 1) actions.push({ name: `Fix all ${n} in this deck`, apply: (view) => onFixRule(view, f.rule) });
-			// One shot for the card: a second press, of either button, by any means, does nothing (fire-once.js).
-			d.actions = onceAll(actions);
+			if (n > 1) d.actions.push({ name: `Fix all ${n} in this deck`, apply: (view) => onFixRule(view, f.rule) });
 		}
 		out.push(d);
 	}

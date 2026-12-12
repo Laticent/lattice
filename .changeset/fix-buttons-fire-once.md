@@ -1,4 +1,4 @@
 ---
 ---
 
-In the Studio and the Playground, a button that applies a fix now works once per press: a double tap or double click no longer runs it twice. This covers the editor's lint fix buttons, the toolbar's Fix all issues, and the Coach's Fix, Pin, Apply, Fix all, Draft all and Apply all. The button dims and disables after the first press; a toolbar button such as Fix all comes back when its run ends.
+In the Studio and the Playground, a lint fix button now works once per press: a double tap or double click no longer runs the fix twice, and the button dims and disables after the first press. This covers every fix button in the editor's lint tooltips and panel, and the Coach card's Fix, Re-draft, Pin and Apply.

@@ -27,7 +27,7 @@ import { tags as t } from '@lezer/highlight';
 import { EDITOR_GRAMMARS } from '../../../lib/plugins/editor-grammars.generated.mjs';
 import { activeLineTheme, activeLineVars, editorChrome, editorChromeCoarse } from '../lib/editor-chrome.js';
 import { buildVocabSets, deckPluginsOffFor, findingsToDiagnostics } from '../lib/editor-diagnostics.js';
-import { guardFireOnce } from '../lib/fire-once.js';
+import { guardFireOnce, onceDiagnostics } from '../lib/fire-once.js';
 import { lintTheme, lintThemeCoarse, tooltipShell } from '../lib/lint-theme.js';
 import { latticeAutocomplete } from './complete.js';
 import { readFrontMatter } from './deck-config.js';
@@ -530,7 +530,8 @@ export function createEditor({ parent, doc = '', onChange, onCursor, onSelection
 		} catch {
 			return [];
 		}
-		return findingsToDiagnostics(view.state.doc, findings, {
+		// Every card's fix fires once, however it is pressed (lib/fire-once.js).
+		return onceDiagnostics(findingsToDiagnostics(view.state.doc, findings, {
 			// Quick fix for the autofixable footguns — lint-core computes the rewrite,
 			// applied as one undoable change (which re-renders + re-lints).
 			onFix: (v, f) => {
@@ -554,7 +555,7 @@ export function createEditor({ parent, doc = '', onChange, onCursor, onSelection
 						if (res.text !== cur && v.state.doc === doc) v.dispatch({ changes: { from: 0, to: doc.length, insert: res.text } });
 					});
 			},
-		});
+		}));
 	};
 	// Fix-all command (Alt-Shift-F) — apply every autofixable finding in the deck
 	// in one undoable pass, via the SAME lint-core the panel's "Fix all" uses.

@@ -94,3 +94,62 @@ test('@crosswidth @webkit-phone a lint card fixes one old say: comment, or all o
 	await page.keyboard.press(undo);
 	await expect.poll(() => storedDeck(page)).toBe(DECK);
 });
+
+// FIX BUTTONS FIRE ONCE (docs/src/lib/fire-once.js). The owner, 2026-12-12: "we should absolutely not allow double
+// tap/click … the button needs to be disabled after touch or click … this type of guard needs to be global". The editor's
+// lint Quick fix for a retired note key is a whole-deck fix: it loads the fix driver first, so its tooltip stays open with
+// the button on screen while the fix is on its way. That is the window a second press used to land in. The button must be
+// disabled from the first press, before the fix lands, and the double press must fix the deck once.
+//
+// "Disabled before the fix landed" is read by an observer in the page, not by polling: it records the attribute the
+// moment it is set, with whether the deck still held the retired key then (HARD RULE #32: a signal, not a moment).
+
+const ONE_NOTE = '---\ntitle: Notes\n---\n\n# One\n\n<!-- say: first -->\n';
+
+for (const [label, w, h, touch] of [
+	['by mouse at 1440', 1440, 900, false],
+	['by touch at 390 @webkit-phone', 390, 844, true],
+] as const) {
+	test(`a lint Quick fix is disabled from its first press, and a double press fixes once, ${label}`, async ({ page }) => {
+		test.setTimeout(90_000);
+		// Load the deck where the source editor is on screen (a phone hides it), then take the width under test.
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await gotoStudio(page);
+		await setEditorContent(page, ONE_NOTE);
+		await expect.poll(() => persistedSource(page)).toContain('say: first');
+		await page.setViewportSize({ width: w, height: h });
+		if (touch) await page.getByRole('button', { name: 'Markdown source', exact: true }).first().click();
+		await page.evaluate(() => {
+			const win = window as unknown as { __spent: boolean };
+			win.__spent = false;
+			new MutationObserver((records) => {
+				for (const r of records) {
+					const b = r.target as HTMLButtonElement;
+					if (!b.matches('.cm-diagnosticAction') || !b.disabled) continue;
+					if (document.querySelector('.cm-content')?.textContent?.includes('say:')) win.__spent = true;
+				}
+			}).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['disabled'] });
+		});
+		const mark = page.locator('.cm-lintRange').first();
+		await expect(mark).toBeVisible({ timeout: 30_000 });
+		if (touch) await mark.tap();
+		else await mark.hover();
+		const fix = page.locator('.cm-tooltip-lint .cm-diagnosticAction', { hasText: 'Quick fix' }).first();
+		await expect(fix).toBeVisible({ timeout: 20_000 });
+		// Two presses at the button's place, by the raw device: a locator would wait for the button to be enabled again,
+		// which is exactly what the fix stops.
+		const b = (await fix.boundingBox())!;
+		const x = b.x + b.width / 2;
+		const y = b.y + b.height / 2;
+		if (touch) {
+			await page.touchscreen.tap(x, y);
+			await page.touchscreen.tap(x, y);
+		} else {
+			await page.mouse.dblclick(x, y);
+		}
+		await expect.poll(() => persistedSource(page), { timeout: 30_000 }).not.toContain('say:');
+		expect(await page.evaluate(() => (window as unknown as { __spent: boolean }).__spent), 'the Quick fix stayed pressable after its first press, until the fix landed').toBe(true);
+		const src = await persistedSource(page);
+		expect(src.split('first').length - 1, 'the note appears once').toBe(1);
+	});
+}
