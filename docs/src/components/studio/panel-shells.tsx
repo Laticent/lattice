@@ -257,20 +257,28 @@ export function WorkspaceAiSection({ children }: { children: React.ReactNode }) 
 
 export function WorkspaceShell({ open, onOpenChange, children }: { open: boolean; onOpenChange: (v: boolean) => void; children?: React.ReactNode }) {
 	const phone = useIsPhone();
+	const status = { openrouter: storedCloudKeys().openrouter ? { text: 'Connected' } : ({ text: 'Not connected', tone: 'warn' } as const) };
 	return (
 		<PanelSheet open={open} onOpenChange={onOpenChange} side="right" width="lg">
 			<PanelHeader icon={WORKSPACE_HEADER.icon} title={WORKSPACE_HEADER.title} />
-			{/* The frame the real sheet draws, inert, with the section area loading. On a phone the list
-			    IS the first screen, so it shows whole; on a pointer surface the section pane loads. */}
-			<SettingsFrame
-				section={phone ? null : (askedSettingsSection() ?? firstSettingsSection())}
-				onSelect={() => {}}
-				phone={phone}
-				status={{ openrouter: storedCloudKeys().openrouter ? { text: 'Connected' } : { text: 'Not connected', tone: 'warn' } }}
-				inert
-			>
-				{children ?? <Loading what="Settings" />}
-			</SettingsFrame>
+			{/* The frame the real sheet draws, inert. On a pointer surface the section pane loads beside
+			    the sidebar. On a phone the list IS the first screen, so it shows whole, with the loading
+			    line beside it (screen-reader only) — and a body the loader hands in (the reload card when
+			    the code failed to load) takes the screen, since the list cannot hold it. */}
+			{phone ? (
+				children ? (
+					<PanelBody padded={false} className="p-5">{children}</PanelBody>
+				) : (
+					<>
+						<SettingsFrame section={null} onSelect={() => {}} phone status={status} inert />
+						<Loading what="Settings" />
+					</>
+				)
+			) : (
+				<SettingsFrame section={askedSettingsSection() ?? firstSettingsSection()} onSelect={() => {}} phone={false} status={status} inert>
+					{children ?? <Loading what="Settings" />}
+				</SettingsFrame>
+			)}
 		</PanelSheet>
 	);
 }
