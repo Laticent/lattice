@@ -24,7 +24,14 @@ Each OS builds only its own installers; Tauri does not cross-compile them.
 
 Every OS also needs what the Studio build needs: Node, `npm ci` at the repo root, in `docs/`
 and in `desktop/`, and Chrome (the docs build bakes slide images; set `CHROME_PATH` if it is
-not found). So far that build has run only on Linux. `npm run build:deb` builds only the
+not found). That build passes on Linux and macOS. **On Windows it fails today** (an npm script
+sets a variable POSIX-style, and a bake step cannot load a CommonJS kernel), so
+`npm run build:windows` stops before Rust: see
+`followups.d/4024-p2-docs-build-fails-on-windows.md`. Until that lands, build the Studio with
+Git Bash as npm's shell (`npm_config_script_shell=<path to bash.exe>`), add its policy with
+`node docs/scripts/csp.mjs`, then run
+`npx tauri build --bundles nsis,msi --config '{"build":{"beforeBuildCommand":""}}'`: that is how
+the Windows runner built the installers. `npm run build:deb` builds only the
 `.deb`. `npm run build:windows:cross` builds the Windows NSIS installer from Linux with
 `cargo-xwin` (`pip install cargo-xwin`, plus `nsis`, `lld` and `clang`; the MSI needs WiX,
 which runs only on Windows).
@@ -74,7 +81,8 @@ default browser, because YouTube and Vimeo players refuse to play inside the app
 (`playsEmbeddedVideo` in `docs/src/playground/video-overlay.js`). The main window never navigates away from the
 Studio, and the engine's right-click menu keeps only the editing actions. WebKitGTK binds no
 browser shortcuts of its own, so the Studio's Ctrl+F and Ctrl+P are the only ones. The Windows
-build carries the same trim for WebView2, plus its browser shortcuts off; it compiles, and runs
-first on D3's Windows runner. On macOS the menu bar keeps only the app menu, Edit (WKWebView
+build carries the same trim for WebView2, plus its browser shortcuts off (checked on a
+`windows-2025` runner: the right-click menu keeps editing actions, Ctrl+F opens no find bar).
+Save As opens owned by the app window, in front of it. On macOS the menu bar keeps only the app menu, Edit (WKWebView
 takes Cmd+C, Cmd+V and Cmd+Z through it) and Window. The first window opens at 1440 × 900, or
 smaller on a smaller screen, so its edges never start off-screen.
