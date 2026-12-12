@@ -29,10 +29,12 @@ export const DIST = path.join(HERE, '..', 'dist');
 export const entryPath = (dist = DIST) => path.join(dist, 'pagefind', 'pagefind-entry.json');
 
 // The attribute on a tag, not the words in prose: a code sample shows `&lt;main data-pagefind-body>`.
+// Script bodies and comments go first: a tag written there is text to Pagefind, not an element.
 const PAGEFIND_BODY = /<[a-zA-Z][^>]*\sdata-pagefind-body(?=[\s=/>])/;
+const NOT_MARKUP = /<!--[\s\S]*?-->|(<script\b[^>]*>)[\s\S]*?<\/script\s*>/gi;
 
 /** True when one page's HTML marks an element `data-pagefind-body`. Pure. */
-export const hasPagefindBody = (html) => PAGEFIND_BODY.test(html);
+export const hasPagefindBody = (html) => PAGEFIND_BODY.test(html.replace(NOT_MARKUP, '$1'));
 
 /** Counts the built pages Pagefind must index: every .html under `dist` that carries the attribute. */
 export function countIndexablePages(dist = DIST) {

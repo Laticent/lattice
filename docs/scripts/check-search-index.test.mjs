@@ -59,6 +59,12 @@ describe('hasPagefindBody', () => {
 		expect(hasPagefindBody('<code>&lt;main data-pagefind-body&gt;</code>')).toBe(false);
 		expect(hasPagefindBody('<main data-pagefind-body-x>')).toBe(false);
 	});
+
+	it('ignores a tag written inside a script or a comment', () => {
+		expect(hasPagefindBody('<script>const t = "<main data-pagefind-body>";</script><main>x</main>')).toBe(false);
+		expect(hasPagefindBody('<!-- <main data-pagefind-body> --><main>x</main>')).toBe(false);
+		expect(hasPagefindBody('<script type="module">1</script><main data-pagefind-body>x</main>')).toBe(true);
+	});
 });
 
 describe('the built site', () => {
