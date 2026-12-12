@@ -636,3 +636,10 @@ test('the real "Need to see them first" answer holds the #4083 its question name
   const q = rows[1].toolUseResult.questions.find((x) => x.header === '#4083');
   assert.deepEqual([...g.answerStop(q, rows[1].toolUseResult.answers[q.question]).prs], [4083]);
 });
+
+test('a typed "don\'t" stops only next to a merge word or a PR; angry or conversational speech holds nothing (2026-12-12)', () => {
+  const at = (m) => `2026-12-12T13:${String(m).padStart(2, '0')}:00.000Z`;
+  const after = (text) => approved([typed('merge #4110', at(0)), typed(text, at(1))], 4110);
+  for (const t of ["you dropped the question for what reason? i don't fucking work like that", "don't come to me with this shit mindset again", 'do not do that again']) assert.equal(after(t), true, t);
+  for (const t of ["don't merge it", "don't merge anything", "don't merge #4110", 'stop', 'hold', 'wait', 'no', 'not yet', 'hang on', 'scratch that', 'nvm', 'stop all merges', 'hold everything', 'looks good. wait.', 'I said stop']) assert.equal(after(t), false, t);
+});
