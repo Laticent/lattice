@@ -83,3 +83,9 @@ update    — 2026-12-12, later (same session). One cause that fits the iPhone s
             green on the iPhone and the iPad). Its compose red is #4074's (that branch predates it); its iPad
             sheet-focus red is a separate cause (the opener's tooltip takes the Escape), fixed on its own branch. Left
             for done: the iPad Studio suite 10 times without this stall.
+            Repeat dispatches 48938388320 and 48938394291 (owner's yes, event 2048848e; throwaway branch
+            diag/first-render-repeat on this fix): the iPhone looped the leak's two pages for 12 minutes each, 31 pairs
+            in all, 0 stalls. The page that switches to the editor and back left "preview" stored all 31 times, so no
+            real run was seen storing "edit": the inherited pane stays a reproduced cause, not an observed one, and on
+            this evidence an uncommon one. (Their "booted" field read the store after the Studio had booted and written
+            it again, so it cannot show what the seed cleared.)
