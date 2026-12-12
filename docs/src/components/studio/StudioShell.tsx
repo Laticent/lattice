@@ -3182,7 +3182,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			if (idle && typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(idle);
 		};
 	}, [editMode, source, validation, lintVocab, lintExtras]);
-	// Resolves when the run has ended, so a Fix all button comes back then (ui/button.tsx `FireOnceButton`, `rearm`).
+	// Resolves when the run has ended, so a Fix all button comes back then (ui/fire-once-button.tsx, `rearm`).
 	const fixAllIssues = React.useCallback((): Promise<void> => {
 		const ed = editorRef.current;
 		if (ed) return ed.fixAll();
