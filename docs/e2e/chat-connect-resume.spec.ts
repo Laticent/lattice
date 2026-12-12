@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, gotoStudio, openChatAtWidth, test } from './studio-fixture';
+import { expect, gotoStudio, openChatAtWidth, test, waitForStudioPaint } from './studio-fixture';
 
 // A MESSAGE SENT BEFORE A MODEL IS CONNECTED IS ANSWERED ONCE ONE IS (the answer-after-connect mark in docs/src/components/studio/studio-store.ts).
 // Seen by the owner on an iPhone (PR #3317): "hi" with no model connected sent them to connect one; OpenRouter's
@@ -54,6 +54,10 @@ for (const [w, h] of [
 			localStorage.setItem('lattice-db-dedup', 'off');
 		});
 		await page.reload();
+		// Wait for the Studio to boot again before touching it, as `gotoStudio` does. `reload` returns at the load event,
+		// seconds before the island hydrates; under load the Chat click landed mid-boot, never completed, and timed out
+		// at 15 s with the chat still "Loading Chat…" (webkit-phone, 1 in 40 at 5 workers; F3 in the flaky-tests note).
+		await waitForStudioPaint(page);
 		await openChatAtWidth(page, w);
 		// The waiting "hi" is answered without being asked again, and the thread holds it once.
 		await expect(page.getByText(REPLY)).toBeVisible({ timeout: 30_000 });
