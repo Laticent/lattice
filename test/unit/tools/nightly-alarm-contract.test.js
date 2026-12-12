@@ -129,8 +129,8 @@ const COMMENTS_ONLY = {
     'absolute per run, but the cause it guards is the runner\'s network, which can pass one night ' +
     'and fail the next on the same image',
   'studio-e2e-nightly.yml::player-parity':
-    'absolute per run, but the gap it guards depends on the deck: three decks matching tonight do ' +
-    'not prove a new runtime stamp is absent from a fourth',
+    'absolute per run, but the gap it guards depends on the deck: the 27 corpus decks matching tonight ' +
+    'do not prove a new runtime stamp is absent from a deck outside it',
   'webkit-baselines-nightly.yml::audit':
     'absolute per run, but its tolerance lives in the workflow and the tool, and widening it ' +
     'turns a night green without moving a label — the same shape as a re-bless',
