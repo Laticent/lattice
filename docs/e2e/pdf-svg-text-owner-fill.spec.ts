@@ -1,7 +1,5 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { expect, gotoStudio, railButtons, setEditorContent, test } from './studio-fixture';
 
 // Share → PDF on the REAL Studio: a sequence diagram's participant names are INK in the PDF, not
@@ -48,7 +46,7 @@ type Raster = { w: number; h: number; px: Buffer };
 
 /** One page of the PDF as RGB bytes (pdftoppm, 96 dpi). */
 function raster(pdf: string, pageNo: number): Raster {
-	const base = join(tmpdir(), `owner-fill-${Date.now()}-p${pageNo}`);
+	const base = test.info().outputPath(`owner-fill-p${pageNo}`);
 	execFileSync('pdftoppm', ['-r', '96', '-f', String(pageNo), '-l', String(pageNo), '-singlefile', pdf, base]);
 	const buf = readFileSync(`${base}.ppm`);
 	const head = buf.toString('latin1', 0, 64).match(/^P6\s+(\d+)\s+(\d+)\s+(\d+)\s/);
@@ -112,7 +110,7 @@ test('Share → PDF draws a sequence diagram’s participant names as ink, in li
 	const bytes = await exportPdf(page);
 	expect(warnings, 'the shared writer must run, not fall back to photos').toEqual([]);
 
-	const file = join(tmpdir(), `owner-fill-${Date.now()}.pdf`);
+	const file = test.info().outputPath('owner-fill.pdf');
 	writeFileSync(file, bytes);
 	for (const [pageNo, mode] of [[1, 'light'], [2, 'dark']] as const) {
 		const text = execFileSync('pdftotext', ['-f', String(pageNo), '-l', String(pageNo), file, '-'], { encoding: 'utf8' });
