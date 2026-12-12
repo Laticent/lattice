@@ -8,7 +8,7 @@
 import { FETCH_READY, FETCH_REQUEST, FETCH_RESULT, IMAGE_FETCH_FILE, MAX_PICTURE_PIXELS, MAX_PICTURE_SIDE } from '../../../lib/packages/image-fetch-shell.mjs';
 import { engineBase, sameOriginAsset } from './engine-base';
 
-export type FetchFailure = 'not-allowed' | 'refused' | 'timeout' | 'http' | 'not-image' | 'too-large' | 'undecodable' | 'unavailable';
+export type FetchFailure = 'not-allowed' | 'refused' | 'timeout' | 'http' | 'not-image' | 'too-large' | 'undecodable' | 'animated' | 'unavailable';
 export type FetchedPicture = { ok: true; bytes: Uint8Array<ArrayBuffer>; type: string; width: number; height: number } | { ok: false; reason: FetchFailure; detail: string };
 
 /** How long the frame may take to say hello, and how long a quiet frame stays open. */

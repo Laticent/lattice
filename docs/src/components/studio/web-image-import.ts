@@ -100,6 +100,9 @@ export function describeImport({ imported, failed }: WebImportResult): { title: 
 	if (count(shut)) parts.push(`${count(shut)} from ${sites(shut).join(', ')}: that site doesn't share its pictures. Download each one and drop it into the Library.`);
 	const odd: ImportFailure[] = ['not-image', 'too-large', 'undecodable', 'not-a-picture'];
 	if (count(odd)) parts.push(`${count(odd)} from ${sites(odd).join(', ')} isn't a picture the Library can keep (a video, a stylesheet background, an unusual format, or too large). Download it and drop it in.`);
+	// An animated GIF or WebP is refused, not cut to its first frame (the owner's call, 2026-12-12).
+	const moving: ImportFailure[] = ['animated'];
+	if (count(moving)) parts.push(`${count(moving)} from ${sites(moving).join(', ')} is animated, and an import keeps only still pictures. Download it and drop it into the Library to keep the animation.`);
 	const lost: ImportFailure[] = ['not-saved', 'not-allowed'];
 	if (count(lost)) parts.push(`${count(lost)} couldn't be saved in this browser.`);
 	return { title, detail: parts.join(' ') };
