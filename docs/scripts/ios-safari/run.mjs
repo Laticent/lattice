@@ -166,7 +166,7 @@ try {
 	console.log(`${LABEL}: session on ${caps.platformName} ${caps.platformVersion || ''}, Safari ${caps.browserVersion || '?'}`);
 	// The script limit must outlast a probe's own cold-start waits (150 s each since 2026-11-04, D3 on #3034) plus its steps.
 	await wd('POST', `/session/${id}/timeouts`, { script: 360000, pageLoad: 180000 });
-	const result = PROBE === 'jpeg' ? await runJpegProbe(id) : PROBE === 'focus-sync' ? await runFocusSyncProbe(id) : PROBE === 'playground-scroll' ? await runPlaygroundScrollProbe(id) : PROBE === 'photo' ? await runPhotoProbe(id) : PROBE === 'undo' ? await runUndoProbe(id) : PROBE === 'chat-storage' ? await runChatStorageProbe(id) : PROBE === 'photo-memory' ? await runPhotoMemoryProbe(id) : PROBE === 'present-keepalive' ? await runPresentKeepaliveProbe(id) : PROBE === 'present-memory' ? await runPresentMemoryProbe(id) : PROBE === 'present-landscape' ? await runPresentLandscapeProbe(id) : PROBE === 'present-narration' ? await runPresentNarrationProbe(id) : PROBE === 'codec-support' ? await runCodecProbe(id) : PROBE === 'font-cache' ? await runFontCacheProbe(id) : PROBE === 'player-charts' ? await runPlayerChartsProbe(id) : PROBE === 'vault' ? await runVaultProbe(id) : PROBE === 'media-vault' ? await runMediaVaultProbe(id) : PROBE === 'gallery-memory' ? await runGalleryMemoryProbe(id) : await runStudioProbe(id);
+	const result = PROBE === 'jpeg' ? await runJpegProbe(id) : PROBE === 'focus-sync' ? await runFocusSyncProbe(id) : PROBE === 'playground-scroll' ? await runPlaygroundScrollProbe(id) : PROBE === 'photo' ? await runPhotoProbe(id) : PROBE === 'undo' ? await runUndoProbe(id) : PROBE === 'chat-storage' ? await runChatStorageProbe(id) : PROBE === 'photo-memory' ? await runPhotoMemoryProbe(id) : PROBE === 'present-keepalive' ? await runPresentKeepaliveProbe(id) : PROBE === 'present-memory' ? await runPresentMemoryProbe(id) : PROBE === 'present-landscape' ? await runPresentLandscapeProbe(id) : PROBE === 'present-narration' ? await runPresentNarrationProbe(id) : PROBE === 'codec-support' ? await runCodecProbe(id) : PROBE === 'font-cache' ? await runFontCacheProbe(id) : PROBE === 'player-charts' ? await runPlayerChartsProbe(id) : PROBE === 'vault' ? await runVaultProbe(id) : PROBE === 'media-vault' ? await runMediaVaultProbe(id) : PROBE === 'gallery-memory' ? await runGalleryMemoryProbe(id) : PROBE === 'narrated-export' ? await runNarratedExportProbe(id) : await runStudioProbe(id);
 	result.session = { platformName: caps.platformName, platformVersion: caps.platformVersion, browserVersion: caps.browserVersion, label: LABEL };
 	console.log(`${LABEL}: ${result.ok ? 'PASS' : `FAIL (${result.error})`} at ${result.width}px — ${result.ua}`);
 	for (const s of result.steps) console.log(`  ${s.pass ? 'ok  ' : 'FAIL'} ${s.name}${s.detail ? ` (${s.detail})` : ''}`);
@@ -1619,6 +1619,34 @@ async function runChatStorageProbe(id) {
 	});
 	const steps = [...first.steps, ...(second.steps || []).map((s) => ({ ...s, name: `after reload · ${s.name}` }))];
 	return { ok: !!second.ok, error: second.error, ua: second.ua ?? first.ua, width: first.width, steps };
+}
+
+/**
+ * The narrated Webpage export on real Mobile Safari (PROBE=narrated-export, narrated-export-probe.js, PR 4085): store a
+ * fake OpenRouter key and the cloud voice, reload for real, then export a 30-slide deck as a narrated Webpage three times
+ * under busy workers, against a fake voice in the page (HARD RULE #24). One WebDriver call per export, so none outlives
+ * the 360 s script timeout. Run it with the warm harness or by hand; it has no suite entry.
+ */
+async function runNarratedExportProbe(id) {
+	const source = withEditorHelper(fs.readFileSync(path.join(here, 'narrated-export-probe.js'), 'utf8'));
+	const call = (expr) =>
+		wd('POST', `/session/${id}/execute/async`, {
+			script: `${source}\nconst done = arguments[arguments.length - 1];\nPromise.resolve(${expr}).then(done, (e) => done({ ok: false, error: String(e), steps: [] }));`,
+			args: [],
+		});
+	const first = await studioPage(id, 'narrated-export-probe.js', 'latticeNarratedExportSeed');
+	if (!first.ok) return { ok: false, error: first.error, ua: first.ua, width: first.width, steps: first.steps || [] };
+	await wd('POST', `/session/${id}/refresh`, {});
+	const parts = [await call('latticeNarratedExportSetup()')];
+	if (parts[0].ok) for (let n = 1; n <= 3; n++) {
+		const r = await call(`latticeNarratedExportRound(${n})`);
+		parts.push(r);
+		if (!r.ok) break;
+	}
+	parts.push(await call('latticeNarratedExportFinish()'));
+	const steps = [...first.steps, ...parts.flatMap((p) => p.steps || [])];
+	const ok = parts.every((p) => p.ok);
+	return { ok, error: ok ? undefined : parts.filter((p) => !p.ok).map((p) => p.error).join('; '), ua: parts[0].ua ?? first.ua, width: first.width, steps };
 }
 
 /**

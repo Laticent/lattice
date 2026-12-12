@@ -15,6 +15,8 @@
 # exports two decks to HTML players and taps their chart detail cards open and shut (player-charts.mjs). PROBE=office opens each one-slide editable .pptx that
 # tools/office-quicklook.mjs cut in QLProbe, a test app around Apple's Quick Look viewer (what Preview in Files uses),
 # and captures the device screen (office-capture.mjs). Run from the repo root after `npm ci` and `npm run build` (the
+# PROBE=narrated-export exports a 30-slide deck as a narrated Webpage three times under busy workers, against a fake voice in
+# the page, never OpenRouter (narrated-export-probe.js, PR 4085; run through the warm harness, not a registered suite).
 # platform-suites job does both).
 #
 # The simulator recipe is the one that is known to work on hosted runners (aletheia-works/formicarium#129):
