@@ -7,12 +7,16 @@
  */
 const { test, describe, before } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 let buildSnapshot;
+let staleInputs;
+let main;
 before(async () => {
-  ({ buildSnapshot } = await import(path.join(ROOT, 'tools', 'cc-snapshot.mjs')));
+  ({ buildSnapshot, staleInputs, main } = await import(path.join(ROOT, 'tools', 'cc-snapshot.mjs')));
 });
 
 const row = (id, bucket, extra = {}) => ({ id: `session_${id}`, title: id, session_status: 'SESSION_STATUS_IDLE', status_bucket: `SESSION_STATUS_BUCKET_${bucket}`, tags: [], ...extra });
@@ -58,14 +62,14 @@ describe('cc-snapshot', () => {
     const f = whole();
     f['sessions-2.json'].data.push(row('REVIEW', 'REVIEW_READY'));
     const r = buildSnapshot(f, { now: NOW });
-    assert.deepEqual(r.missing, ['summaries.json: get_session(session_REVIEW) (REVIEW: SESSION_STATUS_BUCKET_REVIEW_READY, no summary on its row)']);
+    assert.equal(r.missing.length, 1);
+    assert.match(r.missing[0], /get_session\(session_REVIEW\) \(REVIEW: SESSION_STATUS_BUCKET_REVIEW_READY, no summary on its row\)$/);
     // get_session fills it, and its newer status wins (live: a review-ready row had been archived since).
     f['summaries.json'] = [{ ccr: { id: 'session_REVIEW', session_status: 'SESSION_STATUS_ARCHIVED', status_bucket: 'SESSION_STATUS_BUCKET_COMPLETED', post_turn_summary: { status_category: 'completed' } } }];
     const ok = buildSnapshot(f, { now: NOW });
     assert.deepEqual(ok.missing, []);
     const s = ok.snapshot.sessions.find((x) => x.id === 'session_REVIEW');
-    assert.equal(s.session_status, 'SESSION_STATUS_ARCHIVED');
-    assert.deepEqual(s.post_turn_summary, { status_category: 'completed' });
+    assert.equal(s.session_status, 'SESSION_STATUS_ARCHIVED', 'the newer read wins; an archived session needs no summary');
   });
 
   test('a session read with get_session and holding no summary counts as read', () => {
@@ -79,11 +83,76 @@ describe('cc-snapshot', () => {
 
   test('pages are read in number order and a row on two pages is kept once', () => {
     const f = whole();
-    f['sessions-10.json'] = f['sessions-2.json'];
+    f['sessions-3.json'] = f['sessions-2.json'];
     f['sessions-2.json'] = { data: [row('W1', 'WORKING')], has_more: true };
     const { snapshot, missing } = buildSnapshot(f, { now: NOW });
     assert.deepEqual(missing, []);
     assert.equal(snapshot.sessions.filter((s) => s.id === 'session_W1').length, 1);
+  });
+
+  test('checker findings: a BLOCKED row read with no summary stays an owner question', async () => {
+    const { boot } = await import(path.join(ROOT, 'tools', 'cc-query-core.mjs'));
+    const f = whole();
+    f['sessions-2.json'].data.push(row('STUCK', 'BLOCKED'));
+    f['summaries-1.json'] = { ccr: { id: 'session_STUCK', session_status: 'SESSION_STATUS_IDLE', status_bucket: 'SESSION_STATUS_BUCKET_BLOCKED' } };
+    const { snapshot, missing } = buildSnapshot(f, { now: NOW, me: 'session_CC' });
+    assert.deepEqual(missing, []);
+    const text = boot({ ...snapshot, prs: {} });
+    assert.match(text, /^ {2}STUCK: blocked, and its get_session holds no summary: ask it/m);
+    // And a BLOCKED row whose own summary has only status_detail is an owner question too.
+    const g = whole();
+    g['sessions-2.json'].data.push(row('WAIT', 'BLOCKED', { post_turn_summary: { status_detail: 'waiting on owner decision' } }));
+    assert.match(boot({ ...buildSnapshot(g, { now: NOW }).snapshot, prs: {} }), /^ {2}WAIT: waiting on owner decision$/m);
+  });
+
+  test('checker findings: has_more must be there, true or false, on every page and on the triggers', () => {
+    const f = whole();
+    delete f['sessions-2.json'].has_more;
+    assert.match(buildSnapshot(f, { now: NOW }).missing.join(), /sessions-2\.json: no has_more field/);
+    const g = whole();
+    delete g['triggers.json'].has_more;
+    assert.match(buildSnapshot(g, { now: NOW }).missing.join(), /triggers\.json: no has_more field/);
+  });
+
+  test('checker findings: page numbers run 1..N, and the next-page hint never names a saved page', () => {
+    const f = whole();
+    f['sessions-3.json'] = f['sessions-2.json'];
+    delete f['sessions-2.json'];
+    assert.match(buildSnapshot(f, { now: NOW }).missing.join(), /sessions-2\.json: a page is missing before sessions-3\.json/);
+    f['sessions-2.json'] = { data: [], has_more: true };
+    f['sessions-3.json'] = { data: [], has_more: true };
+    assert.match(buildSnapshot(f, { now: NOW }).missing.join(), /sessions-4\.json: list_sessions/);
+  });
+
+  test('checker findings: the input is not changed', () => {
+    const f = whole();
+    f['sessions-2.json'].data.push(row('REVIEW', 'REVIEW_READY'));
+    f['summaries.json'] = [{ id: 'session_REVIEW', session_status: 'SESSION_STATUS_ARCHIVED', post_turn_summary: { status_category: 'completed' } }];
+    const before = JSON.stringify(f);
+    buildSnapshot(f, { now: NOW });
+    assert.equal(JSON.stringify(f), before);
+  });
+
+  test('the CLI refuses old inputs and removes an earlier snapshot; it writes on a fresh, whole set', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cc-snapshot-'));
+    const inDir = path.join(dir, 'in');
+    const out = path.join(dir, 'snap.json');
+    fs.mkdirSync(inDir);
+    for (const [n, v] of Object.entries(whole())) fs.writeFileSync(path.join(inDir, n), JSON.stringify(v));
+    const errs = [];
+    const run = (now) => main(['--in', inDir, '--out', out, '--me', 'session_CC'], { now, err: (m) => errs.push(m) });
+    const t0 = fs.statSync(path.join(inDir, 'asks.json')).mtimeMs;
+    assert.equal(run(t0 + 60_000), 0);
+    assert.equal(JSON.parse(fs.readFileSync(out, 'utf8')).sessions.length, 4);
+    assert.equal(run(t0 + 31 * 60_000), 2, 'inputs over 30 minutes old');
+    assert.equal(fs.existsSync(out), false, 'a refusal leaves no snapshot behind for other words to read');
+    assert.match(errs.join('\n'), /asks\.json: saved 31 min ago/);
+    assert.equal(main(['--max-age-min'], { err: () => {} }), 64);
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  test('staleInputs names each file over the limit', () => {
+    assert.deepEqual(staleInputs({ 'a.json': 0, 'b.json': 50 * 60_000 }, 60 * 60_000, 30), ['a.json: saved 60 min ago (over 30); empty cc-in/ and read it again']);
   });
 
   test('the snapshot it builds boots with nothing marked not read', async () => {

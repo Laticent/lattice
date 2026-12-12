@@ -6,128 +6,162 @@
  * scheduled tasks, no ❓ items, and each came out as "none". This makes the snapshot one fixed step
  * whose gaps are named, never guessed.
  *
- * The command center saves each tool result as returned, into one folder (default .scratch/cc-in/):
+ * The command center empties .scratch/cc-in/, then saves each tool result there as returned:
  *   sessions-1.json, sessions-2.json, …  every list_sessions(mine: true, limit: 100) page, following
- *                                         after_id until has_more is false
+ *                                         after_id until has_more is false; numbered 1..N, no gaps
  *   triggers.json                         list_triggers (limit 100)
  *   asks.json                             the ❓ items sent to it that have no card on a PR: [] when none
- *   summaries.json  (when asked for)      get_session for each session this tool names as unread
- * A page may be the raw tool result ({ccr: {data, has_more, …}}) or {data, has_more}.
+ *   summaries-1.json, summaries-2.json, … (when asked for) one get_session result per file, or several in
+ *                                         a JSON array; `summaries.json` works too
+ * A result may be the raw tool output ({ccr: {data, has_more, …}}) or {data, has_more}; `has_more` must
+ * be there, true or false, on every page and on the triggers, or the list may have been cut short.
  *
- *   node tools/cc-snapshot.mjs [--in dir] [--out file] [--now ISO] [--me session_…]
+ *   node tools/cc-snapshot.mjs [--in dir] [--out file] [--now ISO] [--me session_…] [--max-age-min N]
  *   npm run cc:boot                        builds .scratch/cc-snapshot.json from .scratch/cc-in/, then boots
  *
- * Exit: 0 written · 2 a part is missing (each named, with the call that fills it; nothing written) ·
- * 64 bad arguments.
+ * Exit: 0 written · 2 a part is missing, stale or malformed (each named, with the call that fills it;
+ * nothing written, and an earlier snapshot at --out is removed so no other word reads it) · 64 bad
+ * arguments.
  */
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isLive, isWorking } from './cc-query-core.mjs';
 
 const require = createRequire(import.meta.url);
 const { sessionId } = require('./relay-core.js');
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-/** The rows and paging of one saved tool result, raw or unwrapped. */
+/** Input files older than this many minutes are refused: a rotated command center must not boot on old reads. */
+export const MAX_AGE_MIN = 30;
+
+/** The rows and paging of one saved tool result, raw or unwrapped. `hasMore` is null when the field is missing. */
 function page(json) {
   const p = json?.ccr ?? json;
-  return { data: Array.isArray(p?.data) ? p.data : null, hasMore: p?.has_more === true };
+  return { data: Array.isArray(p?.data) ? p.data : null, hasMore: typeof p?.has_more === 'boolean' ? p.has_more : null };
 }
 
-const isLive = (s) => !/ARCHIVED/.test(s.session_status || '');
-const isWorking = (s) => /RUNNING|WORKING/.test(s.session_status || '') || /WORKING/.test(s.status_bucket || '');
 const hasSummary = (s) => Boolean(s.post_turn_summary || s.external_metadata?.post_turn_summary);
+const numbered = (files, stem) =>
+  Object.keys(files)
+    .map((n) => ({ n, i: Number((new RegExp(`^${stem}-(\\d+)\\.json$`).exec(n) || [])[1]) }))
+    .filter((x) => Number.isInteger(x.i))
+    .sort((a, b) => a.i - b.i);
 
 /**
  * The snapshot from the saved tool results, or the parts missing. PURE: `files` maps a file name to
- * its parsed JSON (or undefined when absent). A live session that is not working and carries no
- * summary must be filled from `summaries.json` (get_session), since only a summary says whether it
- * waits on the owner.
+ * its parsed JSON, and nothing in it is changed. A live session that is not working and carries no
+ * summary must be filled from a get_session read, since only a summary says whether it waits on the
+ * owner; a BLOCKED one stays an owner question even when the read holds no summary.
  * @returns {{snapshot: object|null, missing: string[]}}
  */
 export function buildSnapshot(files, { now, me = null } = {}) {
   const missing = [];
-  const names = Object.keys(files).filter((n) => /^sessions-\d+\.json$/.test(n)).sort((a, b) => Number(a.match(/\d+/)[0]) - Number(b.match(/\d+/)[0]));
-  const pages = names.map((n) => ({ n, ...page(files[n]) }));
+  const pages = numbered(files, 'sessions').map(({ n, i }) => ({ n, i, ...page(files[n]) }));
   if (!pages.length) missing.push('sessions-1.json: list_sessions(mine: true, limit: 100)');
-  for (const p of pages) if (!p.data) missing.push(`${p.n}: not a list_sessions result (no data array)`);
+  pages.forEach((p, k) => {
+    if (p.i !== k + 1) missing.push(`sessions-${k + 1}.json: a page is missing before ${p.n}; pages run 1..N with no gaps`);
+  });
+  for (const p of pages) {
+    if (!p.data) missing.push(`${p.n}: not a list_sessions result (no data array)`);
+    else if (p.hasMore === null) missing.push(`${p.n}: no has_more field, so the list may be cut short; save the tool result as returned`);
+  }
   const last = pages[pages.length - 1];
-  if (last?.data && last.hasMore) missing.push(`sessions-${pages.length + 1}.json: list_sessions(mine: true, limit: 100, after_id: the last_id of ${last.n}); has_more is still true`);
-  for (const p of pages.slice(0, -1)) if (p.data && !p.hasMore) missing.push(`${p.n} says has_more: false, but a later page follows: remove the extra page or re-read the list`);
+  if (last?.data && last.hasMore) missing.push(`sessions-${last.i + 1}.json: list_sessions(mine: true, limit: 100, after_id: the last_id of ${last.n}); has_more is still true`);
+  for (const p of pages.slice(0, -1)) if (p.data && p.hasMore === false) missing.push(`${p.n} says has_more: false, but a later page follows: remove the extra page or re-read the list`);
 
   const seen = new Map();
-  for (const p of pages) for (const s of p.data || []) if (s?.id && !seen.has(s.id)) seen.set(s.id, s);
+  for (const p of pages) for (const s of p.data || []) if (s?.id && !seen.has(s.id)) seen.set(s.id, structuredClone(s));
   const sessions = [...seen.values()];
 
   const t = page(files['triggers.json']);
   if (!files['triggers.json'] || !t.data) missing.push('triggers.json: list_triggers(limit: 100)');
+  else if (t.hasMore === null) missing.push('triggers.json: no has_more field; save the list_triggers result as returned');
   else if (t.hasMore) missing.push('triggers.json has has_more: true: page list_triggers with its cursor and merge the rows');
 
   const asks = files['asks.json'];
   if (!Array.isArray(asks)) missing.push('asks.json: the ❓ items sent to you with no card on a PR, as a JSON array ([] when none)');
 
-  // A summary fills a row the list did not carry it on.
+  // get_session reads, from summaries.json and summaries-N.json, one result or an array each.
   const filled = new Map();
-  for (const g of [].concat(files['summaries.json'] || [])) {
-    const s = g?.ccr ?? g;
-    if (s?.id) filled.set(s.id, s);
+  for (const n of ['summaries.json', ...numbered(files, 'summaries').map((x) => x.n)]) {
+    for (const g of [].concat(files[n] ?? [])) {
+      const s = g?.ccr ?? g;
+      if (s?.id) filled.set(s.id, s);
+    }
   }
   for (const s of sessions) {
-    if (!isLive(s) || isWorking(s) || hasSummary(s)) continue;
     const g = filled.get(s.id);
     // get_session is newer than the list row: its status wins (live, 2026-12-12: a row read as review-ready
     // had been archived since).
     if (g?.session_status) s.session_status = g.session_status;
     if (g?.status_bucket) s.status_bucket = g.status_bucket;
+    if (!isLive(s) || isWorking(s) || hasSummary(s)) continue;
     const summary = g?.post_turn_summary ?? g?.external_metadata?.post_turn_summary;
     if (summary) s.post_turn_summary = summary;
-    else if (g) s.post_turn_summary = {}; // read, and it holds no summary: nothing waits there
-    else missing.push(`summaries.json: get_session(${s.id}) (${s.title || 'untitled'}: ${s.status_bucket || s.session_status || '?'}, no summary on its row)`);
+    else if (g && /BLOCKED/.test(s.status_bucket || '')) s.post_turn_summary = { needs_action: 'blocked, and its get_session holds no summary: ask it what it needs' };
+    else if (g) s.post_turn_summary = {}; // read, not blocked, and it holds no summary: nothing waits there
+    else missing.push(`summaries-${filled.size + 1}.json (or any summaries-N.json): get_session(${s.id}) (${s.title || 'untitled'}: ${s.status_bucket || s.session_status || '?'}, no summary on its row)`);
   }
 
   if (missing.length) return { snapshot: null, missing };
   return { snapshot: { now, ...(me ? { me } : {}), sessions, triggers: t.data, asks }, missing: [] };
 }
 
+/** The input files older than `maxAgeMin` minutes at `nowMs`, by modification time. PURE given `mtimes`. */
+export function staleInputs(mtimes, nowMs, maxAgeMin = MAX_AGE_MIN) {
+  return Object.entries(mtimes)
+    .filter(([, ms]) => nowMs - ms > maxAgeMin * 60_000)
+    .map(([n, ms]) => `${n}: saved ${Math.round((nowMs - ms) / 60_000)} min ago (over ${maxAgeMin}); empty cc-in/ and read it again`);
+}
+
 function parseArgs(argv) {
-  const o = { in: path.join(ROOT, '.scratch', 'cc-in'), out: path.join(ROOT, '.scratch', 'cc-snapshot.json'), now: new Date().toISOString(), me: sessionId(process.env) };
+  const o = { in: path.join(ROOT, '.scratch', 'cc-in'), out: path.join(ROOT, '.scratch', 'cc-snapshot.json'), now: null, me: sessionId(process.env), 'max-age-min': String(MAX_AGE_MIN) };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i];
-    if (!['--in', '--out', '--now', '--me'].includes(k) || !argv[i + 1]) throw new Error(`unknown or incomplete argument ${k}`);
+    if (!['--in', '--out', '--now', '--me', '--max-age-min'].includes(k) || !argv[i + 1]) throw new Error(`unknown or incomplete argument ${k}`);
     o[k.slice(2)] = argv[++i];
   }
-  if (!Number.isFinite(Date.parse(o.now))) throw new Error('--now needs an ISO time');
+  if (o.now !== null && !Number.isFinite(Date.parse(o.now))) throw new Error('--now needs an ISO time');
+  if (!(Number(o['max-age-min']) > 0)) throw new Error('--max-age-min needs a positive number');
   return o;
 }
 
-function main(argv) {
+export function main(argv, { now = Date.now(), err = console.error } = {}) {
   let o;
   try {
     o = parseArgs(argv);
-  } catch (err) {
-    console.error(`cc-snapshot: ${err.message}\nusage: node tools/cc-snapshot.mjs [--in dir] [--out file] [--now ISO] [--me session_…]`);
+  } catch (e) {
+    err(`cc-snapshot: ${e.message}\nusage: node tools/cc-snapshot.mjs [--in dir] [--out file] [--now ISO] [--me session_…] [--max-age-min N]`);
     return 64;
   }
   const files = {};
+  const mtimes = {};
   for (const n of fs.existsSync(o.in) ? fs.readdirSync(o.in) : []) {
     if (!n.endsWith('.json')) continue;
+    const file = path.join(o.in, n);
+    mtimes[n] = fs.statSync(file).mtimeMs;
     try {
-      files[n] = JSON.parse(fs.readFileSync(path.join(o.in, n), 'utf8'));
-    } catch (err) {
-      files[n] = { unreadable: err.message };
+      files[n] = JSON.parse(fs.readFileSync(file, 'utf8'));
+    } catch (e) {
+      files[n] = { unreadable: e.message };
     }
   }
-  const { snapshot, missing } = buildSnapshot(files, { now: o.now, me: o.me });
-  if (!snapshot) {
-    console.error(`cc-snapshot: not written. Missing from ${path.relative(ROOT, o.in) || o.in}/:`);
-    for (const m of missing) console.error(`  - ${m}`);
+  const nowIso = o.now || new Date(now).toISOString();
+  const built = buildSnapshot(files, { now: nowIso, me: o.me });
+  const missing = [...staleInputs(mtimes, now, Number(o['max-age-min'])), ...built.missing];
+  if (missing.length) {
+    fs.rmSync(o.out, { force: true });
+    err(`cc-snapshot: not written. Missing, stale or malformed in ${path.relative(ROOT, o.in) || o.in}/:`);
+    for (const m of missing) err(`  - ${m}`);
     return 2;
   }
+  const { snapshot } = built;
   fs.mkdirSync(path.dirname(o.out), { recursive: true });
   fs.writeFileSync(o.out, `${JSON.stringify(snapshot)}\n`);
-  console.error(`cc-snapshot: ${snapshot.sessions.length} sessions, ${snapshot.triggers.length} scheduled tasks, ${snapshot.asks.length} asks → ${path.relative(ROOT, o.out)}`);
+  err(`cc-snapshot: ${snapshot.sessions.length} sessions, ${snapshot.triggers.length} scheduled tasks, ${snapshot.asks.length} asks → ${path.relative(ROOT, o.out)}`);
   return 0;
 }
 

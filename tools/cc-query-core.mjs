@@ -102,8 +102,8 @@ export function unknownWord(input) {
 
 const LEVELS = ['VERY HIGH', 'HIGH', 'MEDIUM', 'LOW'];
 const short = (sha) => String(sha || '').slice(0, 7);
-const isLive = (s) => !/ARCHIVED/.test(s.session_status || '');
-const isWorking = (s) => /RUNNING|WORKING/.test(s.session_status || '') || s.status_bucket === 'SESSION_STATUS_BUCKET_WORKING';
+export const isLive = (s) => !/ARCHIVED/.test(s.session_status || '');
+export const isWorking = (s) => /RUNNING|WORKING/.test(s.session_status || '') || s.status_bucket === 'SESSION_STATUS_BUCKET_WORKING';
 const summaryOf = (s) => s.post_turn_summary ?? s.external_metadata?.post_turn_summary ?? {};
 const tagsOf = (s) => parseTags(Array.isArray(s.tags) ? s.tags : []);
 const nameOf = (s) => s.title || s.id;
@@ -822,9 +822,9 @@ export function boot(snap) {
   const answeredCards = cardRows.filter((c) => c.answered).map((c) => `${c.line.replace(/^ {2}❓/, '  answered?')}: its living comment, edited after the card, lists owner answers; read it before asking`);
   const asks = [
     ...others
-      // A list_sessions row says it waits on the owner by `status_bucket: BLOCKED` and `needs_action`, with no
-      // `status_category` (the live run, 2026-12-12: 7 desks blocked on the owner, 0 counted).
-      .filter((s) => tagsOf(s).needsOwner || summaryOf(s).status_category === 'need_input' || (/BLOCKED/.test(s.status_bucket || '') && summaryOf(s).needs_action))
+      // A list_sessions row says it waits on the owner by `status_bucket: BLOCKED`, with no `status_category`
+      // (the live run, 2026-12-12: 7 desks blocked on the owner, 0 counted). The BOARD's "needs you" agrees.
+      .filter((s) => tagsOf(s).needsOwner || summaryOf(s).status_category === 'need_input' || /BLOCKED/.test(s.status_bucket || ''))
       .map((s) => `  ${clip(nameOf(s), 34)}: ${clip(summaryOf(s).needs_action || summaryOf(s).status_detail || 'waits on you', 60)}`),
     ...cards,
     ...(snap.asks || []).map((a) => `  ${clip(typeof a === 'string' ? a : `${a.from || '❓'}: ${a.ask || ''}`, 96)}`),
