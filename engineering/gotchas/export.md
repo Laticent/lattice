@@ -30,7 +30,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   `lib/core/slide-camera.mjs` `pageSource` and `readLinkedSources` do; cut a subset from the source text, as `slideCss`
   does. The Studio links the engine sheet as a `blob:`, so its captures carry the source since 2026-12-12 (on 96 Studio
   slides the PNGs were byte-identical either way: no engine rule depended on a dropped shorthand). The camera fetches the
-  blob with its own page's `fetch`: the Studio frame (opaque origin, CSP `connect-src 'self'`) is refused even its own blob.
+  blob with its own page's `fetch`: the Studio frame's CSP `connect-src 'self'` never matches a `blob:`, so the frame is refused even its own blob.
   A linked sheet the camera cannot read as source (not a `blob:`, revoked, or edited so its rule count no longer matches
   the source's) still falls back to its rules' text.
 - **Triggered by:** the slide camera's per-slide sheet (`sheet: 'slide'`), whose first cut was built from the CSSOM and

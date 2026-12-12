@@ -11,7 +11,7 @@
  * is in Chrome's own screenshot (the oracle). A second test edits a linked sheet with `insertRule` and `deleteRule`, before
  * the first shot and between shots: each picture must show the sheet as it stands, not the cached source. Needs Chromium and
  * the camera bundle (`npm run build`). A third test builds the Studio's own shape: the camera runs in the page, the slide in
- * an opaque-origin `srcdoc` frame whose CSP says `connect-src 'self'`, and the frame links a `blob:` the page made. The frame
+ * a `srcdoc` frame whose CSP says `connect-src 'self'` (which never matches `blob:`), and the frame links a `blob:` the page made. The frame
  * may not fetch that blob; the camera must read it from the page.
  */
 const { test, after } = require('node:test');
@@ -168,7 +168,7 @@ test("the slide camera reads a Studio-shaped frame's blob: sheet from the page, 
 		await page.addScriptTag({ content: fs.readFileSync(BUNDLE, 'utf8') });
 		const frameFetch = await page.evaluate(async (css) => {
 			const ifr = document.createElement('iframe');
-			// The Studio frame's shape: srcdoc (an opaque origin here, as there) and a CSP that refuses to connect anywhere else.
+			// The Studio frame's shape: a same-origin srcdoc, as there, whose CSP `connect-src 'self'` does not match a `blob:`.
 			ifr.setAttribute('sandbox', 'allow-same-origin allow-scripts');
 			ifr.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="connect-src 'self'"><style>body{margin:0} section{width:1280px;height:720px;position:relative;background:#f4f1ea}</style></head><body><main><section data-lattice-slide="1"><div class="bar"></div></section></main></body></html>`;
 			await new Promise((resolve) => { ifr.onload = resolve; document.body.append(ifr); });
