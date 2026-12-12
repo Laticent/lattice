@@ -21,6 +21,9 @@ explained — 2026-11-09, on main 978728bb (88 cells, none `fires -> inert`): th
             (`lattice.js <gallery> --size square`, 46 + 24 + 63 pages) show no clipped or crowded page.
             Square reflow for them now comes from a class the register resolves, and the splitter, which
             this instrument does not measure. The other 85 cells still need their look.
+also      — from 2899-p2 (2026-10-25, folded here 2026-12-12): the record (`test/oracle/family-conformance.json`) has no
+            rows for `contact` and `wifi`, two components added after its last bless, and still lists `state-chart`
+            (rechecked on main 0cf9ce4). The bless must add both rows, not only re-read the drifted cells.
 where     — tools/check-family-tiers.js `--conformance` and its recorded baseline; the components it names.
 done when — each drifted cell is explained (a gallery that grew, a real lost reflow) and `npm run check:family-conformance:bless` records the result with a reason per component; `npm run check:family-conformance` exits 0.
 evidence  — the tool's output before and after, per component.
