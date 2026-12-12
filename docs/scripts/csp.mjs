@@ -133,7 +133,13 @@ export function policyFor(html, allow = {}, own = selfOrigins()) {
 		`img-src ${self} data: blob:`,
 		`font-src ${self} data:`,
 		`media-src ${self} data: blob:`,
-		`connect-src ${self}${plus('connect-src')}`,
+		// `ipc:`: the Lattice Studio desktop app (desktop/, Tauri) saves a file by sending its bytes
+		// to `ipc://localhost/save_file` with fetch (docs/src/lib/platform.js). Without it a save on a
+		// policy page fails in the app: Tauri falls back to a JSON message, which the raw-byte save
+		// refuses. A browser cannot fetch an `ipc:` address, so on the website it allows nothing.
+		// Windows' address (`http://ipc.localhost`) waits for the Windows build: on the web it would
+		// name the visitor's own machine. The owner's call, 2026-12-12: "allow saving from those pages".
+		`connect-src ${self}${plus('connect-src')} ipc:`,
 		`worker-src ${self} blob:`,
 		"manifest-src 'self'",
 		allow['frame-src']?.length ? `frame-src${plus('frame-src')}` : "frame-src 'none'",

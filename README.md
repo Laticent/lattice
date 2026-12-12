@@ -32,7 +32,7 @@ Lattice Style is the first product of **Laticent**, the project born
 from a refusal to keep fighting the slide tools we all use, one that
 builds deck-quality documents with the discipline of a design system.
 ([Read the story](#why-laticent-exists).) Laticent is also the name of the
-desktop app (under development), which runs this same engine, so a deck
+desktop app (a Linux preview so far, in `desktop/`), which runs this same engine, so a deck
 authored from the command line or in the app renders
 identically.
 
@@ -466,10 +466,11 @@ publishes tools for crafting deck-quality documents. The repositories
 [github.com/Laticent](https://github.com/Laticent):
 
 - **lattice** — this repo. The deck rendering engine + default palette,
-  and the home of **Lattice Studio Desktop** (Tauri), which will wrap
-  the engine with a markdown editor, live preview, theme picker, and PDF
-  export, for people who don't run `node` from a terminal. The app is not
-  built yet, and it does not get a repository of its own.
+  and the home of **Lattice Studio Desktop** (Tauri, `desktop/`), which
+  wraps the Studio (markdown editor, live preview, theme picker, and PDF,
+  PowerPoint and HTML export) for people who don't run `node` from a
+  terminal. Linux ships first, as a preview; it does not get a repository
+  of its own. Build steps: `desktop/README.md`.
 - **themes** — additional palette packs that can drop into Lattice.
   (Future.)
 
