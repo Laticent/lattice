@@ -63,7 +63,7 @@ test('@webkit-phone a sideways phone gives Present the whole screen, with chrome
 	// The chrome folds back 2.8 s after the last touch (PresentOverlay `wake`) and the captions drop with it, so on a loaded
 	// machine the steps since the Play tap can outlast it: 381 against a dock top of 324 once in a loaded webkit-phone run.
 	// So a claim about the chrome "while it shows" first makes sure it shows: one read of the dock's state (its class flips
-	// in the same commit as the caption lift) and, when it has folded, a tap on the slide to bring it back (HARD RULE #32).
+	// in the same task as the caption lift, before paint) and, when it has folded, a tap on the slide to bring it back (HARD RULE #32).
 	const slideCenter = async () => {
 		const f = await frame.boundingBox();
 		return { x: (f?.x ?? 0) + (f?.width ?? 0) / 2, y: (f?.y ?? 0) + (f?.height ?? 0) / 2 };
