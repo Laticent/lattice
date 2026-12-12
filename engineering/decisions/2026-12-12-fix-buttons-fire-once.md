@@ -65,10 +65,16 @@ WebKit's iPhone profile: the button must turn disabled after the first press and
 the page records it), and the fix must land once. `fire-once.test.ts` holds the DOM rules against a button wired the way
 CodeMirror wires its own.
 
+**A button that turns into its opposite.** The chat change card's Apply becomes Undo in the same place (and Apply all
+becomes Undo all), so disabling the pressed button cannot help: the second tap of a double tap lands on a new button.
+The card holds the pending state instead (`ChangeCard.tsx` `act`): every action on the card disables the card's action
+buttons from the press until the action has run and the double-tap interval has passed (`SETTLE_MS`, 500 ms), and a
+press meanwhile does nothing. Focus moves to the row's next button once they are back. Preview and Show source change
+nothing and stay live. `docs/e2e/chat-change-card.spec.ts` double-presses a row's Apply and the card's Apply remaining,
+by mouse and by touch, and requires both to end applied.
+
 **Not covered yet.**
 
-- The chat change card's rows swap Apply for Undo in place, so the second tap of a double tap lands on a different
-  button. Disabling the pressed button cannot catch that; it waits on the owner's choice of pattern.
 - The proposal diff's Apply (`diff-card.tsx`) has no caller today, so it stays a plain button.
 - A spent button in the lint panel (`.cm-panel-lint`) keeps the browser's own disabled look; only the tooltip's is
   styled.
