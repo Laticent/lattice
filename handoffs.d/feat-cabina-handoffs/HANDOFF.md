@@ -15,7 +15,7 @@ line: cabina-core
 state: handed off
 reason: person
 taker: a colleague, by npm run handoff -- restore
-updated: 2026-12-12T18:26:19Z
+updated: 2026-12-12T18:44:05Z
 budget: 8 of 11 agent runs (Opus)
 goal: a colleague restores every session by name
 waits_on: none
@@ -25,7 +25,7 @@ read_first: issue 4058, the plan and its three H amendments
 ---
 
 ## Where it stands
-H is committed at ebeed6c on PR 4126: the tool, the gate, the desk guard, restore and the docs. One checker graded it and all 14 findings are fixed.
+H is committed at ebeed6c on PR 4126: the tool, the gate, the desk guard, restore and the docs. One checker graded it and all 14 findings are fixed. Restore now also skips a handoff whose baton was taken again (c89505d); the freshness gate caught that commit before this handoff, as designed.
 
 Terms: the record is the PR's living comment, generated from this file. A person handoff is one a colleague restores in their own account.
 
