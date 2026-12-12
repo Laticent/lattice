@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { graphLayoutKernel } from '../trama/index.js';
-import type { Spot } from './address.js';
+import { readFor, type Spot } from './address.js';
 import { place } from './fit.js';
 import { type CalloutInput, type LayoutInput, layout as layoutOf, MARK_STYLES } from './layout.js';
 import { CARTIGLIO_CSS } from './styles.js';
@@ -230,4 +230,29 @@ describe('fonts are input, with a sensible default', () => {
 		expect(CARTIGLIO_CSS).toMatch(/cartiglio-grid-name\)\{[^}]*font-family:var\(--cartiglio-font\)/);
 		expect(CARTIGLIO_CSS).not.toContain('font-family:inherit');
 	});
+});
+
+describe('overlaySvg dim', () => {
+  // The host names what a spotlight dims (lib/transformers/picture-callouts-place.js passes the picture's box unless the
+  // author wrote `dim=slide`). FALSIFIABLE: the dim ignored the option and filled the overlay.
+  const lit = layout({
+    placement: place({ w: 1440, h: 900 }, { x: 0, y: 0, w: 1000, h: 500 }, { mode: 'cover' }),
+    composition: 'full-bleed',
+    callouts: [{ id: 'a', n: 1, spot: (readFor('C3-D4') as { ok: true; spot: Spot }).spot, ink: 'light', label: { w: 220, h: 44 }, spotlight: true }],
+  } as LayoutInput);
+  // A picture dim is one even-odd path: the box, then one cut per opening; no mask (the PDF composer leaves a masked shape
+  // in its captured photo, under the picture).
+  const dimPath = (svg: string) => svg.match(/<path class="cartiglio-dim" fill-rule="evenodd" d="([^"]*)"/)?.[1];
+  it('cuts the openings out of the box it is given', () => {
+    const svg = overlaySvg(lit, { width: 1000, height: 500, dim: { x: 100, y: 50, w: 800, h: 400 } });
+    const d = dimPath(svg) ?? '';
+    expect(d.startsWith('M100 50H900V450H100Z')).toBe(true);
+    expect(d.match(/Z/g)).toHaveLength(2);
+    expect(svg).not.toContain('<mask');
+  });
+  it('masks the whole overlay without one, as before', () => {
+    const svg = overlaySvg(lit, { width: 1000, height: 500 });
+    expect(dimPath(svg)).toBeUndefined();
+    expect(svg).toMatch(/<rect class="cartiglio-dim" width="1000" height="500" mask=/);
+  });
 });

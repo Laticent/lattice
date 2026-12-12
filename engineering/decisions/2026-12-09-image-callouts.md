@@ -69,7 +69,7 @@ the figure's description lists it under "Not drawn".
 New words in the callout record, for pictures only:
 
 - `style=leader`, `style=chip`, `style=pin`: overrides the style the composition picks (§ 4).
-- `spotlight`: dims everything except this callout's region. Several may be marked; each is lit (owner, 2026-12-12).
+- `spotlight`: dims the picture except this callout's region (`dim=slide` on the record dims the whole slide). Several may be marked; each is lit (owner, 2026-12-12).
 - `snap`: fits a span's ring to the subject's edges, read from the pixels. The ring never grows past the span
   the author wrote, and a snap that finds no edge keeps the rectangle and the export says so (lint has no pixels to read).
 
@@ -170,6 +170,16 @@ the strongest treatment for screenshots, where the reader must find one control 
 **Several (owner, 2026-12-12).** The first build kept one spotlight per slide and linted a second. The owner asked
 for more: every callout marked `spotlight` now gets its own lit opening, under one dim. Authors still choose which;
 marking every callout lights the whole slide's set, which is rarely what a slide needs.
+
+**What it dims: `dim=` (owner, 2026-12-12).** The first build sized the dim to the slide, so it also darkened the
+slide's ground, its title and its page number, and gave plain labels a bright fringe. Shown both on one slide, the
+owner asked for a setting rather than a choice: "we should have a parameter in callout so an author can choose the look
+they want". `dim=picture`, the default, dims the photo alone (the picture's content box, inside any mat); `dim=slide`
+dims the whole slide, a stronger theater effect. It goes on the record only, since the dim is one layer per picture.
+The picture dim is one even-odd path (the box, each opening cut out), because the PDF composer draws a plain path as
+vector but leaves a masked shape in its captured photo, under the picture: a masked picture dim never showed in a PDF.
+The slide-wide dim keeps its mask, so in a PDF it still skips the photo, as on `main`; the composer fix is
+`followups.d/4053-p3-pdf-slide-dim-skips-photo.md`.
 
 ### 4.5 Accessibility
 

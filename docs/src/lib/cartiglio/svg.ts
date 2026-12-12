@@ -17,6 +17,11 @@ export interface SvgOptions {
   readonly idPrefix?: string;
   /** The accessible description is the host's; the overlay itself is decoration. Default true. */
   readonly ariaHidden?: boolean;
+  /**
+   * What a spotlight dims, in the overlay's coordinates: usually the picture's box, so the host's words around it keep
+   * their strength. Left out, the dim covers the whole overlay.
+   */
+  readonly dim?: { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 }
 
 const f = (n: number) => (Math.round(n * 100) / 100).toString();
@@ -86,22 +91,44 @@ function markSvg(m: Mark): string {
 /** The overlay for a layout, as one `<svg>` element's markup. */
 export function overlaySvg(layout: Layout, options: SvgOptions): string {
   const { width, height } = options;
-  const id = `${options.idPrefix ?? 'cartiglio'}-spot`;
   const parts: string[] = [];
 
-  // One dim over the whole picture, with a lit opening for every spotlit callout.
+  // One dim, with a lit opening per spotlit callout.
+  //  - Over a box the host names (`dim`, the picture): ONE even-odd path, the box with each opening cut out. The PDF
+  //    composer draws a plain path as vector; it leaves a masked shape in its captured photo, under the picture, so a
+  //    masked picture-sized dim never showed in a PDF. Two openings that overlap re-dim their shared part.
+  //  - Over the whole overlay: the mask, as before (a slide-sized vector path ran over the plain labels in the composed PDF;
+  //    followups.d/4053-p3-pdf-slide-dim-skips-photo.md).
   if (layout.spotlights.length) {
-    const hole = layout.spotlights
-      .map((s) =>
-        s.shape === 'ring'
-          ? `<circle cx="${f(s.x + s.w / 2)}" cy="${f(s.y + s.h / 2)}" r="${f(s.w / 2)}" fill="black"/>`
-          : `<rect x="${f(s.x)}" y="${f(s.y)}" width="${f(s.w)}" height="${f(s.h)}" rx="${f(s.radius)}" fill="black"/>`,
-      )
-      .join('');
-    parts.push(
-      `<defs><mask id="${id}"><rect width="${f(width)}" height="${f(height)}" fill="white"/>${hole}</mask></defs>`,
-      `<rect class="cartiglio-dim" width="${f(width)}" height="${f(height)}" mask="url(#${id})"/>`,
-    );
+    if (options.dim) {
+      const { x, y, w, h } = options.dim;
+      const cuts = layout.spotlights
+        .map((s) => {
+          if (s.shape === 'ring') {
+            const r = s.w / 2;
+            const cx = s.x + r;
+            const cy = s.y + s.h / 2;
+            return `M${f(cx - r)} ${f(cy)}a${f(r)} ${f(r)} 0 1 0 ${f(2 * r)} 0a${f(r)} ${f(r)} 0 1 0 ${f(-2 * r)} 0Z`;
+          }
+          const r = Math.min(s.radius, s.w / 2, s.h / 2);
+          return `M${f(s.x + r)} ${f(s.y)}H${f(s.x + s.w - r)}a${f(r)} ${f(r)} 0 0 1 ${f(r)} ${f(r)}V${f(s.y + s.h - r)}a${f(r)} ${f(r)} 0 0 1 ${f(-r)} ${f(r)}H${f(s.x + r)}a${f(r)} ${f(r)} 0 0 1 ${f(-r)} ${f(-r)}V${f(s.y + r)}a${f(r)} ${f(r)} 0 0 1 ${f(r)} ${f(-r)}Z`;
+        })
+        .join('');
+      parts.push(`<path class="cartiglio-dim" fill-rule="evenodd" d="M${f(x)} ${f(y)}H${f(x + w)}V${f(y + h)}H${f(x)}Z${cuts}"/>`);
+    } else {
+      const id = `${options.idPrefix ?? 'cartiglio'}-spot`;
+      const hole = layout.spotlights
+        .map((s) =>
+          s.shape === 'ring'
+            ? `<circle cx="${f(s.x + s.w / 2)}" cy="${f(s.y + s.h / 2)}" r="${f(s.w / 2)}" fill="black"/>`
+            : `<rect x="${f(s.x)}" y="${f(s.y)}" width="${f(s.w)}" height="${f(s.h)}" rx="${f(s.radius)}" fill="black"/>`,
+        )
+        .join('');
+      parts.push(
+        `<defs><mask id="${id}"><rect width="${f(width)}" height="${f(height)}" fill="white"/>${hole}</mask></defs>`,
+        `<rect class="cartiglio-dim" width="${f(width)}" height="${f(height)}" mask="url(#${id})"/>`,
+      );
+    }
   }
 
   const heavy = new Map(layout.marks.map((m) => [m.id, m.weight ?? 1]));
