@@ -834,7 +834,7 @@ jobs:
           exit 1
 
   # THE TWO HOSTS' PLAYER FILES, BYTE FOR BYTE (engineering/decisions/2026-10-16-player-as-library-audit.md
-  # §11.9). docs/e2e/player-host-parity.spec.ts exports three decks through the Studio's Share →
+  # §11.9). docs/e2e/player-host-parity.spec.ts exports the 27-deck corpus through the Studio's Share →
   # Webpage flow and through the CLI's `--player`, and fails on a one-byte difference. It used to run
   # inside the `e2e` job, whose run step overran its 45 minutes on most recent nights, so the guard
   # was the first thing cut off. Its own job (owner's pick, 2026-10-17; followups.d/2739-p9) means
