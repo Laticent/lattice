@@ -120,7 +120,7 @@ async function prFacts(reader, repo, n) {
     // The newest `ci` run on the head starts when the head is pushed: the closest free reading of "last push".
     pushed_at: ci?.started_at || null,
     card: card ? { body: card.body } : null,
-    living: living ? { body: living.body } : null,
+    living: living ? { body: living.body, at: living.updated_at } : null,
     plan: plan ? { body: plan.body, at: plan.updated_at } : null,
     decision: decision ? { body: decision.body, at: decision.updated_at } : null,
     // The baton's holder, as `npm run baton` reads it: /archive judges a held baton by the verdict, not the comment's text.

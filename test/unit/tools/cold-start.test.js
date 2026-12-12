@@ -17,6 +17,7 @@ const ROOT = path.join(__dirname, '..', '..', '..');
 const FIX = path.join(ROOT, 'test', 'fixtures', 'cold-start');
 const planted = () => JSON.parse(fs.readFileSync(path.join(FIX, 'planted.json'), 'utf8'));
 
+const relay = require(path.join(ROOT, 'tools', 'relay-core.js'));
 let core;
 let evalTool;
 before(async () => {
@@ -142,7 +143,7 @@ describe('cc:boot', () => {
     const snap = planted();
     snap.asks = [];
     const text = core.boot(snap);
-    assert.match(text, /^ {2}❓ #3700 renames q5 export check: 1 decision \(card of 2026-11-30; check it is still open\)$/m);
+    assert.match(text, /^ {2}❓ #3700 renames q5 export check: 1 decision \(card of 2026-11-30\)$/m);
     // A worker's needs_action alone is its own next step, not an owner question: /queue and the board agree.
     snap.sessions.find((s) => s.id === 'session_W3').post_turn_summary = { status_category: 'completed', needs_action: 'rebase later' };
     const owner = (text) => text.slice(text.indexOf('OWNER QUESTIONS'), text.indexOf('READY MERGES'));
@@ -174,11 +175,46 @@ describe('cc:boot', () => {
     assert.match(core.boot(snap), /^ {2}none: the check-in is not running/m, "a worker's check-in is not the command center's");
   });
 
+  test('an answered ❓ card is shown apart and not asked again; the subject loses a doubled #N', () => {
+    const snap = planted();
+    snap.prs = { 3700: { ...snap.prs['3700'] } };
+    snap.prs['3700'].decision = { ...snap.prs['3700'].decision, body: snap.prs['3700'].decision.body.replace('— renames q5', '— #3700 renames q5') };
+    assert.match(core.boot(snap), /^ {2}❓ #3700 renames q5 export check: 1 decision \(card of 2026-11-30\)$/m);
+    // The living comment, edited after the card, lists an owner answer (relay-core buildLivingBody's shape).
+    snap.prs['3700'].living = { at: '2026-11-30T15:00:00Z', body: `${relay.MARKER}\n\`\`\`\nbaton: held\n\`\`\`\n\n**OWNER ANSWERS**\n- keep the old names: owner, 2026-11-30T14:30Z\n` };
+    snap.sessions = snap.sessions.filter((s) => !['session_W1', 'session_DESK'].includes(s.id));
+    snap.asks = [];
+    const text = core.boot(snap);
+    assert.match(text, /^OWNER QUESTIONS \(0\)$/m);
+    assert.match(text, /^ {2}answered\? #3700 renames q5 export check: 1 decision \(card of 2026-11-30\): its living comment lists owner answers since; read it before asking$/m);
+    assert.match(text, /^NEXT read what OWNER QUESTIONS marks not read or answered\?, then ask everything in ONE round$/m, 'a hint: read it, neither skip nor re-ask');
+    // A living comment from before the card answers nothing.
+    snap.prs['3700'].living.at = '2026-11-30T13:00:00Z';
+    assert.match(core.boot(snap), /^OWNER QUESTIONS \(1\)$/m);
+  });
+
+  test('a command center task left bound to an old session: move it, never create a second', () => {
+    const snap = planted();
+    snap.sessions = snap.sessions.filter((s) => s.id !== 'session_CC');
+    snap.me = 'session_NEW';
+    snap.prs = {};
+    snap.asks = [];
+    snap.sessions = snap.sessions.filter((s) => s.id !== 'session_DESK' && s.id !== 'session_W1');
+    snap.triggers = [
+      { name: 'Command center check-in + auto-archive', enabled: true, persistent_session_id: 'session_CC' },
+      { name: 'Safety-net check-in #4042', enabled: true, persistent_session_id: 'session_W2' },
+    ];
+    const text = core.boot(snap);
+    assert.match(text, /^ {2}1 command-center task\(s\) bound to session_CC \(not live\): move them here; do not create new ones$/m);
+    assert.match(text, /^NEXT move the command center's scheduled tasks to this session/m);
+    assert.doesNotMatch(text, /^NEXT create the check-in/m);
+  });
+
   test('NEXT reads unread owner questions before any round, the merge question included', () => {
     const snap = planted();
     snap.prs = { 3690: snap.prs['3690'], 3700: snap.prs['3700'] };
     delete snap.asks;
-    assert.match(core.boot(snap), /^NEXT read what OWNER QUESTIONS marks not read, then ask everything in ONE round$/m, 'found ones and ready PRs wait');
+    assert.match(core.boot(snap), /^NEXT read what OWNER QUESTIONS marks not read or answered\?, then ask everything in ONE round$/m, 'found ones and ready PRs wait');
   });
 
   test('ROLE: another live holder makes NEXT read-only, ahead of everything else', () => {
@@ -236,7 +272,6 @@ describe('cold-start-eval transcript', () => {
 
 describe('pickup', () => {
   const { pickup, livingLists, continuationCard } = require(path.join(ROOT, 'tools', 'pickup.js'));
-  const relay = require(path.join(ROOT, 'tools', 'relay-core.js'));
   const LIVING = `${relay.MARKER}\n\`\`\`\nbaton: held\nholder: James Tiberius Kirk · session_HOLDER\nsince: 2026-12-11T10:00:00.000Z\ncheckpoint: 2026-12-11T11:00:00.000Z\nhead: aaaaaaa\nnext: P1: wire the board\n\`\`\`\n\n\`\`\`\n🎯 Continuation — x\n  first\n    P1: wire the board\n\`\`\`\n\n**TRAPS**\n- the clone is shallow\n\n**UNVERIFIED**\n- iPad Safari not driven\n`;
 
   test('reads the lists and the 🎯 card from a living comment', () => {

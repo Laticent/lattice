@@ -43,6 +43,7 @@ const require = createRequire(import.meta.url);
 const { parseTags, archiveVerdict, isDeskSession } = require('./fleet-meta.js');
 const { parseLiving, batonVerdict, trustedLiving } = require('./relay-core.js');
 const { meterBar } = require('./agent-card.js');
+const { livingLists } = require('./pickup.js');
 
 // ── The words ──────────────────────────────────────────────────────────────────────────────
 
@@ -802,14 +803,20 @@ export function boot(snap) {
   const others = live.filter((s) => !tagsOf(s).commandCenter);
   // The ❓ cards on open PRs are read from GitHub, so a fresh command center that never received the
   // old one's `ask #N` lines still sees them (decision-card.md: the card on the PR is the durable copy).
-  const cards = cardsOf(snap)
+  // A card is never edited once answered (decision-card.md), so one the PR's living comment has since
+  // answered (an OWNER ANSWERS list in a comment edited after the card) is shown apart and not asked again.
+  const cardRows = cardsOf(snap)
     .filter((r) => r.pr.state === 'open' && r.pr.decision?.body)
     .map((r) => {
       const d = r.pr.decision;
-      const subject = (/❓ Decisions — (.+)/.exec(d.body) || [])[1] || 'decision';
+      const subject = ((/❓ Decisions — (.+)/.exec(d.body) || [])[1] || 'decision').replace(new RegExp(`^#${r.n}\\b\\s*`), '');
       const waiting = cardField(d.body, 'waiting');
-      return `  ❓ #${r.n} ${clip(subject, 36)}${waiting ? `: ${waiting}` : ''} (card of ${String(d.at || '').slice(0, 10) || '?'}; check it is still open)`;
+      const lv = r.pr.living;
+      const answered = Boolean(lv?.at && d.at && Date.parse(lv.at) > Date.parse(d.at) && livingLists(lv.body)['OWNER ANSWERS']?.length);
+      return { answered, line: `  ❓ #${r.n} ${clip(subject, 36)}${waiting ? `: ${waiting}` : ''} (card of ${String(d.at || '').slice(0, 10) || '?'})` };
     });
+  const cards = cardRows.filter((c) => !c.answered).map((c) => c.line);
+  const answeredCards = cardRows.filter((c) => c.answered).map((c) => `${c.line.replace(/^ {2}❓/, '  answered?')}: its living comment lists owner answers since; read it before asking`);
   const asks = [
     ...others
       // A list_sessions row says it waits on the owner by `status_bucket: BLOCKED` and `needs_action`, with no
@@ -825,7 +832,7 @@ export function boot(snap) {
     ...(unreadRows.length ? [`  not read for ${unreadRows.length} session(s): their rows carry no post_turn_summary; read each with get_session`] : []),
     ...(snap.asks ? [] : ['  not read: the ❓ items sent to the command center; add them to the snapshot as `asks`']),
   ];
-  out.push(`OWNER QUESTIONS (${asks.length}${unread.length ? ' found, more not read' : ''})`, ...asks, ...unread, ...(asks.length || unread.length ? [] : ['  none']));
+  out.push(`OWNER QUESTIONS (${asks.length}${unread.length ? ' found, more not read' : ''})`, ...asks, ...answeredCards, ...unread, ...(asks.length || unread.length || answeredCards.length ? [] : ['  none']));
 
   // Ready merges, then armed and queued
   const all = cardsOf(snap).filter((r) => r.pr.state === 'open');
@@ -855,6 +862,13 @@ export function boot(snap) {
       ...(elsewhere ? [`  and ${elsewhere} bound to other sessions`] : []),
     );
   }
+  // A command center's own task left bound to another session (a rotation that did not move it): re-bind
+  // it, never create a second one (fleet.md, "The command center's scheduled tasks move with the role").
+  const stranded = tasks.length ? [] : enabled.filter((t) => /^(command center check-in|usage watch)/i.test(t.name || ''));
+  if (stranded.length) {
+    const where = [...new Set(stranded.map((t) => t.persistent_session_id))].map((id) => `${id}${(snap.sessions || []).some((x) => x.id === id && isLive(x)) ? '' : ' (not live)'}`);
+    out.push(`  ${stranded.length} command-center task(s) bound to ${where.join(', ')}: move them here; do not create new ones`);
+  }
 
   // Budgets: sessions started today, the command center's own and each desk's (fleet.md §Desks)
   const today = dayOf(snap.now);
@@ -873,10 +887,13 @@ export function boot(snap) {
   if (readOnly) next = 'stay read-only: tag, arm, start and act on nothing until the owner says in this session that it is the command center (.claude/skills/fleet/SKILL.md, "One command center"); then untag the old holder in the same step';
   else if (stale.length) next = `act on none of the ${stale.length} stale claim(s) above; route each as its line says, then look again`;
   // Unread owner questions come before any round: asking now would need a second round for them.
-  else if (unread.length) next = 'read what OWNER QUESTIONS marks not read, then ask everything in ONE round';
+  // An "answered?" card is a hint, not a verdict (live, #4006: the living comment's answers were a takeover,
+  // not the card's), so it is read like an unread part: never skipped, never asked twice.
+  else if (unread.length || answeredCards.length) next = 'read what OWNER QUESTIONS marks not read or answered?, then ask everything in ONE round';
   else if (asks.length) next = 'put the open owner questions to the owner in ONE AskUserQuestion round (command-center.md, "a blocker or a ❓ card arrives")';
   else if (ready.length) next = `run /queue and send its merge question as built (${ready.length} ready)`;
   else if (!Array.isArray(snap.triggers)) next = 'read list_triggers before you create any scheduled task';
+  else if (stranded.length) next = 'move the command center\'s scheduled tasks to this session (fleet.md, "The command center\'s scheduled tasks move with the role"); create none';
   else if (!tasks.length) next = 'create the check-in (.claude/skills/fleet/SKILL.md, "Auto-archive"), then wait for the owner';
   else next = 'nothing waits on you: wait for the owner or the next check-in';
   out.push(`NEXT ${next}`);
