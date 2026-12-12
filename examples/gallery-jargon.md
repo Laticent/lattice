@@ -52,7 +52,7 @@ Commoditized infrastructure, compressed release cycles, and rising switching cos
 
 ---
 
-<!-- @meta{layout=quote, footer=Pull quote · quote} -->
+<!-- @meta{layout=quote, footer=Pull quote · quote, title="The signal was always there. We…"} -->
 
 
 > The signal was always there. We just didn't have a system that forced us to look at it before we'd already decided.
@@ -81,7 +81,7 @@ Commoditized infrastructure, compressed release cycles, and rising switching cos
 
 ---
 
-<!-- @meta{layout=big-number, footer=Hero stat · big-number} -->
+<!-- @meta{layout=big-number, footer=Hero stat · big-number, title=Calibration Result · 6-Month Pilot} -->
 
 
 `Calibration Result · 6-Month Pilot`

@@ -98,7 +98,7 @@ Where they fall short:
 | Level | What it is | Identity | Derived from (Lattice adapter) |
 |---|---|---|---|
 | **Deck** | the document | its revision (spine §4) | the text |
-| **Section** | a run of written slides from one section opener to the next; the run before the first opener is the **lead section** | the opener's slide id (memory); its title when a lens record points at it (§3.4) | a slide whose **effective** component is `divider` in any variant but `light` ("a narrower re-focus within a section", `divider.docs.md:26`). Effective means after `carry` and the deck's `class:`, resolved as the renderer resolves them |
+| **Section** | a run of written slides from one section opener to the next; the run before the first opener is the **lead section** | the opener's slide id (memory); its title when a lens record points at it (§3.4) | a slide whose **effective** component is `divider` in any variant but `light` ("a narrower re-focus within a section", `divider.docs.md:26`). Effective means after `carry` and the deck's `class:`, resolved as the renderer resolves them. One known limit, since a unit is a slide: on a slide that splits on headings the engine resolves the class per part, so a divider record after the first heading makes only a later part a divider, while the section opens at the slide |
 | **Slide** | one written slide, the unit an author moves | session id `s<n>~<nonce>` (spine §2) | Segno's deck model boundaries (spine §1) |
 | **Part** | one heading split of a slide under `split: headings` (the default, `lib/core/resolve-split.mjs:49`) | `(slide id, k)` | `headingSplitPoints` over the slide's model tokens (spine §1) |
 | **Pane** | one of a panes slide's two panes | `(slide id, n)`, `n` 0 or 1 | the `<!-- pane: … -->` markers (`lib/core/panes.js:9-16`) |
@@ -518,7 +518,8 @@ interface Doc {
   readonly revision: string;
   type(text: string, span?: EditSpan): { doc: Doc; change: Change };
   apply(ops: Op[], o: { base: string }): { doc: Doc; change: Change; receipts: OpReceipt[] } | Refusal;
-  outline(lensId?: LensId): OutlineTree;            // sections → slides → parts, panes; ids, addresses, titles
+  outline(o?: { reader?: boolean }): Outline;      // sections → slides → parts, panes; ids, titles (built, slice 5);
+                                                    // per lens and with addresses when select (slice 6) and Compose (slice 9) land
   lenses(): LensDef[];                              // built-ins first
   lens(id: LensId, o?: { author?: boolean }): Projection;   // reader path fails closed; author path previews
   eligible(id: LensId): { ok: true } | { ok: false; reason: Reason };
@@ -748,10 +749,10 @@ comment #3287 quotes ("the index spaces STILL do not line up") is gone.
 
 | Function | Where | Rule | Effect |
 |---|---|---|---|
-| `chunkStartLines` | `docs/src/lib/editor-diagnostics.js:41`, `:52` | `lines[i] === '---'` | a deck with `***`, `--- ` or a fenced `---` gets lint underlines on the wrong slide |
+| `chunkStartLines` | `docs/src/lib/editor-diagnostics.js:41`, `:52` | `lines[i] === '---'` | a deck with `***`, `--- ` or a fenced `---` gets lint underlines on the wrong slide (gone 2026-12-12: reads the kernel's `chunkBoundaryLines`) |
 | `slideCount` (galleries) | `docs/src/playground/galleries.mjs:98-101` | `/^---[ \t]*$/gm` | miscounts a gallery with a fenced `---` or `***` |
-| `splitDeck` (tier filter, build time) | `lib/exemplars/tier-filter.js:65` | `split(/\n-{3}\n/)` | as above |
-| `close-slides` | `docs/src/components/landing/close-slides.ts:30` | `split(/\n---\n/)` | landing-page decks only |
+| `splitDeck` (tier filter, build time) | `lib/exemplars/tier-filter.js:65` | `split(/\n-{3}\n/)` | as above (keeps its cut: it runs in the 4 KB `exemplar-core` browser bundle on our own LF exemplars; spine §9 slice 3) |
+| `close-slides` | `docs/src/components/landing/close-slides.ts:30` | `split(/\n---\n/)` | landing-page decks only (gone 2026-12-12: the kernel's `deckFrontMatter` and `splitSlideChunks`) |
 | `chat-figures` | `docs/src/components/studio/chat-figures.ts:52` | first chunk only | reads a model's code sample, not a deck; keeps its cut (spine §9 slice 6) |
 
 **Fixtures**, one per disagreement. The spine's F1 to F10 (spine §10) stay. This note adds:
@@ -815,7 +816,7 @@ and carries its bench numbers.
 | 2 | **Spine slice 5**: `applyOps` | as spine §9 slice 5 | as spine §9 slice 5 |
 | 3 | **Spine slices 2, 3, 4, 6**: `pages` and `pageOf` land here | as spine §9, plus the own-regex cutters and pane maps of §11 | as spine §9; F11, F12 |
 | 4 | **`materialize` and `--lens`** for today's tag lenses (#1853): the adapter's `inputs(u)` (to fold carried settings), the strip rules, #2053's check, and the Lenses panel's preview on the materialized deck (§4.3) | nothing (new) | each refusal reason; §9.5's page rule; #2053's two cases against the full deck; **export bytes change**: dark and light renders for the owner's sign-off |
-| 5 | **Sections, the outline, titles, section and pane ops**: the `title` field on slides and panes, the `title-missing` lint rule and its guess, the Compose title field and the source editor's prefilled text field with Done | nothing (new) | F13; the outline equals the rail; the 64 untitled slides and 76 untitled panes warn and a title clears each warning; the slides get the guesses the table predicts; Fix all skips the finding. **Visible**: a demo deck and screenshots at 1440, 820 and 390 px (#9) |
+| 5 | **Sections, the outline, titles, section and pane ops** (titles and the outline built 2026-12-12, `feat/lente-titles`; section and pane ops wait on slice 2's `applyOps`): the `title` field on slides and panes, the `title-missing` lint rule and its guess, the Compose title field and the source editor's prefilled text field with Done | nothing (new) | F13; the outline equals the rail; the 64 untitled slides and 76 untitled panes warn and a title clears each warning; the slides get the guesses the table predicts; Fix all skips the finding. **Visible**: a demo deck and screenshots at 1440, 820 and 390 px (#9) |
 | 6 | **Select and layout, approval v2 and its migration** | today's pre-image, for new approvals | F14, F15; every old approval still reads approved (failing arm: a tampered old hash) |
 | 7 | **Fuoco follows Lente**: the outliner glue, `step({ only })`, `update({ land })`, the renames of §10.4 | `StepOptions.view`, the `indexOf` maps | Fuoco's hub suite green; the Studio's 123-slide interaction table (`fuoco.md:120`) no slower |
 | 8 | **`handOver` and the player's lens picker** (#1854) | nothing (new) | #2053's two cases in every lens of a player; file size measured |

@@ -25,7 +25,7 @@ Open this deck on the phone, then open the same text again with `?styles=modules
 
 ---
 
-<!-- @meta{layout=big-number, footer=Hero stat · big-number} -->
+<!-- @meta{layout=big-number, footer=Hero stat · big-number, title=Calibration Result · 6-Month Pilot} -->
 
 
 `Calibration Result · 6-Month Pilot`
@@ -97,7 +97,7 @@ $$ \hat\beta = (X^\top X)^{-1} X^\top y $$
 
 ---
 
-<!-- @meta{layout=quote, footer=Pull quote · quote} -->
+<!-- @meta{layout=quote, footer=Pull quote · quote, title="Head of Product, Pilot Team 3"} -->
 
 
 > The signal was always there. We just didn't have a system that forced us to look at it before we'd already decided.

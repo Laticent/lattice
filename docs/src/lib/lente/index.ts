@@ -13,7 +13,7 @@ export type { LensView } from './builder.js';
 export { lens } from './builder.js';
 // The Doc — one open document, immutable per revision, advanced by `type` (engineering/decisions/
 // 2026-12-11-lente-deck-state-machine.md §2.2, §8.1). A host plugs in a `DocAdapter`; Lattice's is lib/core/lente-host.mjs.
-export type { Change, DeckSource, Doc, DocAdapter, DocGroup, DocRules, DocUnit, EditSpan, LensId, SlideId, SourceUpdate, UnitSpan } from './doc.js';
+export type { Change, DeckSource, Doc, DocAdapter, DocGroup, DocRules, DocUnit, EditSpan, LensId, Outline, OutlineGroup, OutlineUnit, SlideId, SourceUpdate, UnitOutline, UnitSpan } from './doc.js';
 export { openDoc } from './doc.js';
 // Content-hash primitive (exposed for host-side approval flows + tests).
 export { sha256Hex } from './hash.js';

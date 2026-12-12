@@ -18,7 +18,7 @@
 // it rides its own grounding channel, under the plugin's `title`. See engineering/decisions/2026-08-04-chat-edit-protocol.md
 // and 2026-11-29-studio-reaches-plugins-through-the-contract.md §3.3.
 
-import { splitTopLevel } from '@/components/studio/ai/mastro-edits.js';
+import { fmChunks, splitTopLevel } from '../../../../lib/core/slide-boundaries.mjs';
 import { PLUGIN_CHECKS } from '../../../../lib/plugins/checks.generated.mjs';
 
 // THE CHECK HALF LIVES IN `plugin-checks-run.ts`, loaded on demand. This file (the fence extraction the Studio's
@@ -52,7 +52,6 @@ export function uncheckedTitles(blocks: readonly CheckedBlock[], checks: readonl
 	return [...new Set(blocks.map((b) => b.plugin))].filter((p) => !answered.has(p)).map((p) => CHECK_TITLES.get(p) ?? p);
 }
 
-const FRONT_MATTER = /^---\r?\n[\s\S]*?\r?\n---[ \t]*(\r?\n|$)/;
 
 const FENCE_LINE = /^[ \t]{0,3}(`+|~+)[ \t]*$/;
 
@@ -74,7 +73,7 @@ function closesFence(line: string, opener: string): boolean {
 export function checkedBlocks(source: string): CheckedBlock[] {
 	const src = String(source || '');
 	const chunks = splitTopLevel(src);
-	const real = FRONT_MATTER.test(src) ? chunks.slice(2) : chunks;
+	const real = chunks.slice(fmChunks(src));
 	const out: CheckedBlock[] = [];
 	real.forEach((chunk, i) => {
 		const lines = String(chunk).split('\n');

@@ -78,7 +78,7 @@ Nearly half came from subscriptions this year.
 
 ---
 
-<!-- @meta{layout=big-number, class=claim-hero} -->
+<!-- @meta{layout=big-number, class=claim-hero, title=Recall} -->
 
 `Recall`
 
@@ -102,7 +102,7 @@ app.post('/api/v2/auth', async (req, res) => {
 
 ---
 
-<!-- @meta{layout=big-number, class=claim-bleed} -->
+<!-- @meta{layout=big-number, class=claim-bleed, title=bleed} -->
 
 `bleed`
 

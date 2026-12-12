@@ -19,7 +19,7 @@ A level-guided journey for software engineers.
 
 ---
 
-<!-- @meta{layout=quote, class=bare, footer=Hook · quote bare} -->
+<!-- @meta{layout=quote, class=bare, footer=Hook · quote bare, title="The difference between a senior engineer…"} -->
 
 
 > The difference between a senior engineer and a staff engineer isn't what they ship — it's how they think about what to ship.

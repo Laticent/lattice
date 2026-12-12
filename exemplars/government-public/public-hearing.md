@@ -137,7 +137,7 @@ Construction-phase traffic on the residential approach is the most-cited objecti
 
 ---
 
-<!-- @meta{layout=quote} -->
+<!-- @meta{layout=quote, title="Chair, Riverside Neighbourhood Council"} -->
 <!-- tier: standard -->
 
 > We have waited eleven years for something to happen on that land. Build the homes, keep the river public, and fix the intersection. That is a fair trade.

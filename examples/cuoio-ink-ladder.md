@@ -41,7 +41,7 @@ Body text, secondary text and the frame used to share one ink. Now each reads a 
 
 ---
 
-<!-- @meta{layout=quote} -->
+<!-- @meta{layout=quote, title="Mara Okafor, artistic director"} -->
 
 > We do not light the city. We ask it to be dark for long enough that people look up.
 

@@ -82,7 +82,7 @@ Adoption is blocked on the data-sharing agreement, not on engineering.
 ## A pane keeps its second paragraph too.
 
 <!-- @meta{layout=columns, class=ratio-55-45} -->
-<!-- @meta{pane=bar} -->
+<!-- @meta{pane=bar, title=Revenue by line} -->
 
 Revenue by line, $M.
 
@@ -92,7 +92,7 @@ Bookings, not billings.
 - Services `47`
 - Support `18`
 
-<!-- @meta{pane=list} -->
+<!-- @meta{pane=list, title=What moved} -->
 
 - Services crossed licenses in March
 - Support margin is the steadiest line

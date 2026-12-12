@@ -95,7 +95,7 @@ flowchart LR
 
 ---
 
-<!-- @meta{layout=quote} -->
+<!-- @meta{layout=quote, title="Devon Reyes, 2025 graduate, GreenRoots Youth Corps"} -->
 <!-- tier: standard -->
 
 > I'd been kicked out of two schools before this. Out here I learned I could lead a crew. Now I run a parks team and I'm back in night classes.
@@ -104,7 +104,7 @@ flowchart LR
 
 ---
 
-<!-- @meta{layout=big-number} -->
+<!-- @meta{layout=big-number, title=The earnings story behind a placement} -->
 <!-- tier: standard -->
 
 `The earnings story behind a placement`

@@ -41,7 +41,7 @@ Marisol Reyes brought her son Diego to our bus clinic with a toothache he'd had 
 
 ---
 
-<!-- @meta{layout=big-number} -->
+<!-- @meta{layout=big-number, title="The need, in one number"} -->
 <!-- tier: short -->
 
 `The need, in one number`
@@ -71,7 +71,7 @@ Marisol Reyes brought her son Diego to our bus clinic with a toothache he'd had 
 
 ---
 
-<!-- @meta{layout=quote} -->
+<!-- @meta{layout=quote, title="Marisol Reyes, Eastside resident"} -->
 <!-- tier: short -->
 
 > I shouldn't have to choose between my son's tooth and a day's pay. A clinic down the street changes everything for us.
@@ -80,7 +80,7 @@ Marisol Reyes brought her son Diego to our bus clinic with a toothache he'd had 
 
 ---
 
-<!-- @meta{layout=big-number} -->
+<!-- @meta{layout=big-number, title=The campaign} -->
 <!-- tier: short -->
 
 `The campaign`
@@ -131,7 +131,7 @@ We hold a 99-year lease on the old Eastside firehouse lot, the architectural pla
 
 ---
 
-<!-- @meta{layout=big-number} -->
+<!-- @meta{layout=big-number, title=Momentum} -->
 <!-- tier: standard -->
 
 `Momentum`

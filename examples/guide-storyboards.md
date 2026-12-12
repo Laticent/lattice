@@ -7,7 +7,7 @@ pace: brisk
 footer: "Laticent · the Guide plays every structure its own way"
 ---
 
-<!-- @meta{layout=big-number} -->
+<!-- @meta{layout=big-number, title=Net dollar retention} -->
 
 `Net dollar retention`
 

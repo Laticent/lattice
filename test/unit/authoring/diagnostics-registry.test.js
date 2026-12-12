@@ -36,6 +36,7 @@ const MIGRATION_HEADING = '\n## Pre-1.0 migration rules';
 const EMITTERS = [
   'lib/authoring/lint-core.js',
   'lib/authoring/bare-row-pill.js',
+  'lib/authoring/slide-titles.js',
   'lib/authoring/review-core.js',
   'lib/core/flowchart-grammar.js',
   'lib/core/hub-spoke-model.js',

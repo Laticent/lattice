@@ -42,8 +42,10 @@ describe('the vocabulary is derived from the meta manifest', () => {
     assert.deepEqual([...keys.KNOWN_KEYS].sort(), [
       'backgroundColor', 'backgroundImage', 'backgroundPosition', 'backgroundRepeat', 'backgroundSize', 'build', 'class',
       'color', 'debug', 'focus', 'focusStyle', 'focusSteps', 'footer', 'header', 'hide', 'lang', 'lens', 'logo', 'marp', 'pagination', 'size',
-      'style', 'theme', 'track',
+      'style', 'theme', 'title', 'track',
     ].sort());
+    // `title` joined on 2026-12-12: a slide's or pane's name when it has no heading, never drawn
+    // (engineering/decisions/2026-12-11-lente-deck-state-machine.md §3.4).
     assert.deepEqual([...keys.FLAG_KEYS].sort(), ['build', 'debug', 'hide', 'lens']);
     assert.deepEqual([...keys.GLOBAL_ONLY_KEYS].sort(), ['lang', 'marp', 'size', 'theme']);
     // `focusSteps` became an applied attribute on 2026-11-09: one slide walked live, not a parse-time copy

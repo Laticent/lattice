@@ -19,13 +19,13 @@ footer: "Panes under a sketch finish"
 ## EMEA carried the quarter while APAC held flat.
 
 <!-- @meta{layout=columns, class=ratio-40-60} -->
-<!-- @meta{pane=list} -->
+<!-- @meta{pane=list, title=Findings by region} -->
 
 - EMEA closed three late deals
 - APAC renewals slipped a quarter
 - Americas held its run rate
 
-<!-- @meta{pane=table} -->
+<!-- @meta{pane=table, title=Pipeline by region} -->
 
 | Region | Q2 | Q3 | Δ |
 |---|---|---|---|
@@ -52,7 +52,7 @@ footer: "Panes under a sketch finish"
 ## Each signal is scored before it is ranked.
 
 <!-- @meta{layout=columns, class=ratio-55-45} -->
-<!-- @meta{pane=list-tabular} -->
+<!-- @meta{pane=list-tabular, title=Signals} -->
 
 1. Confidence
    - Independent sources behind the signal
@@ -64,7 +64,7 @@ footer: "Panes under a sketch finish"
    - Customers or segments affected
    - _1–5 · Auto_
 
-<!-- @meta{pane=table} -->
+<!-- @meta{pane=table, title=Weights} -->
 
 | Signal | Weight |
 |---|---|
@@ -79,11 +79,11 @@ footer: "Panes under a sketch finish"
 ## A stacked pane gets the same hand.
 
 <!-- @meta{layout=rows, class=ratio-60-40} -->
-<!-- @meta{pane=list} -->
+<!-- @meta{pane=list, title=Findings} -->
 
 - Three regions, two quarters, one outlier
 
-<!-- @meta{pane=table} -->
+<!-- @meta{pane=table, title=Pipeline by region} -->
 
 | Region | Q2 | Q3 |
 |---|---|---|

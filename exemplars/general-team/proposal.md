@@ -38,7 +38,7 @@ Accounts over $50K have no dedicated owner after the sale. They onboard themselv
 
 ---
 
-<!-- @meta{layout=big-number} -->
+<!-- @meta{layout=big-number, title=The cost of doing nothing} -->
 <!-- tier: standard -->
 
 `The cost of doing nothing`

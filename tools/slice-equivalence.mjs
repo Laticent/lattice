@@ -118,6 +118,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import lintCore from '../lib/authoring/lint-core.js';
+import { splitSlideChunks } from '../lib/core/slide-boundaries.mjs';
 import {
 	classifyDivergence,
 	frontMatterOf,
@@ -125,7 +126,6 @@ import {
 	normalizeSection,
 	RESIDUAL_NEUTRALIZERS,
 	sectionsOf,
-	splitSlides,
 	supplyablePosition,
 	synthesizePrelude,
 } from '../lib/diagnostics/slice-equivalence-core.mjs';
@@ -223,7 +223,7 @@ export function measure() {
 	for (const file of files) {
 		const src = fs.readFileSync(file, 'utf8');
 		const fm = frontMatterOf(src);
-		const chunks = splitSlides(src.slice(fm.length));
+		const { chunks } = splitSlideChunks(src.slice(fm.length));
 		let full;
 		try {
 			full = sectionsOf(eng.render(src, 'lattice').html);

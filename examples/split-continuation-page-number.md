@@ -41,7 +41,7 @@ Six cognitive verbs map the questions an engineer learns to ask. Your level is t
 
 ---
 
-<!-- @meta{layout=split-panel, class=pullquote, footer="pullquote · no cover"} -->
+<!-- @meta{layout=split-panel, class=pullquote, footer="pullquote · no cover", title="split-panel pullquote · the layout, quoted"} -->
 
 > Half the slide goes to one voice, and the other half to what it means.
 

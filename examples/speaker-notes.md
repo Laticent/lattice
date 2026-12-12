@@ -74,7 +74,7 @@ plain slides sit side by side with no change to either.
 
 ---
 
-<!-- @meta{layout=quote} -->
+<!-- @meta{layout=quote, title=The Lattice speaker-notes model} -->
 <!-- @note{Thank the room. This is the last note — let the silence do the work.} -->
 
 > The slide is for them. The note is for you.

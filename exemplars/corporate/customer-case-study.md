@@ -41,7 +41,7 @@ Orders were up 40% post-pandemic, but the finishing line — sanding, staining, 
 
 ---
 
-<!-- @meta{layout=big-number} -->
+<!-- @meta{layout=big-number, title=The constraint that capped the business} -->
 <!-- tier: standard -->
 
 `The constraint that capped the business`
@@ -141,7 +141,7 @@ Pinewood didn't lay anyone off. The finishers who couldn't be fully staffed beca
 
 ---
 
-<!-- @meta{layout=quote} -->
+<!-- @meta{layout=quote, title="Daniel Pinewood, Owner & CEO, Pinewood Furniture"} -->
 <!-- tier: short -->
 
 > We didn't lose a single person — we doubled what we make and moved our best people to the work that matters. Atlas paid for itself before the year was out.

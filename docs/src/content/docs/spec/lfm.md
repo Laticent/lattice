@@ -143,8 +143,8 @@ item, a blockquote or another HTML block), whose body starts `@meta{`:
   component registry, §4.1) is the record's `layout`: `@meta{title}` reads as `@meta{layout=title}`, and
   `@meta{title, class=dark}` as `@meta{layout=title, class=dark}`. A reader MUST accept both forms and MUST resolve
   them to the same slide. A writer SHOULD emit the short form. Every other bare word keeps its meaning (a flag such as
-  `build` or `hide`, `carry`, a marker), and a reader MUST read a `name=value` item as a field, never as the layout: `title="Q3"` names the
-  `title` field (a deck-wide key, so a slide record reports it), not the `title` layout.
+  `build` or `hide`, `carry`, a marker), and a reader MUST read a `name=value` item as a field, never as the layout: `closing="Q3"` names the
+  `closing` field (a deck-wide key, so a slide record reports it), not the `closing` layout.
 - **One layout.** A record that names its layout twice (two layout words, or a layout word and `layout=`) is an error:
   a conformant L2 tool MUST report it, and a renderer MUST apply the last one, as for any repeated
   field.
@@ -153,6 +153,9 @@ item, a blockquote or another HTML block), whose body starts `@meta{`:
   both: a registry MUST NOT add a layout that shares its name with a record field or flag, or a field or flag that
   shares its name with a layout.
 - A record sets its own slide. `carry` makes it run on to every later slide.
+- `title` is the slide's name when it has no heading, and in a pane's record (`@meta{pane=chart, title=Revenue by line}`) that
+  pane's name when it has no `###`. A renderer MUST NOT draw it or write it on the slide; an outline, a table of contents
+  or a lens reads it. The front matter's `title:` stays the deck's title.
 - `lens` is the slide's reader-lens tag, with the Lens profile's value (§6.1). Two records that set one field on a slide resolve as
   any repeated field does: a renderer MUST apply the last one, and an L2 tool SHOULD report the repeat.
 - **Only a record sets a slide.** A comment whose body does not start `@meta{` sets nothing, and a conformant renderer

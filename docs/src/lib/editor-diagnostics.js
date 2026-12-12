@@ -10,6 +10,10 @@
 // Kept dependency-free (it takes a CodeMirror `Text` doc and plain finding
 // objects, returns plain diagnostic objects) so it unit-tests without a DOM and
 // without the authoring-core bundle.
+//
+// Its one import is the slide-boundary kernel, which every editor already loads
+// (through the deck outline): slide starts come from the same cut as the lint's.
+import { chunkBoundaryLines, fmChunks } from '../../../lib/core/slide-boundaries.mjs';
 
 // THE PLUGINS A DECK LEAVES OFF, from a host's admission (`LatticePlayground.pluginAdmission`, the
 // plugins a whole deck loads under the host's defaults; null on the shipped default set) and every
@@ -31,26 +35,16 @@ export function deckPluginsOffFor(deck, admission, names) {
 // matching lint-core / review-core's numbering. `starts[0]` = 1 (deck top) for
 // deck-level findings (slide 0). This is the SINGLE copy: the Coach imports
 // it from here so the panel's "Reveal" and the editor's underline land on the
-// same line.
-// KNOWN EDGE (pre-existing, low-frequency): a malformed front-matter CLOSE fence
-// with trailing whitespace (`--- `) is tolerated by lint-core's `fmChunks` regex
-// but NOT by its `source.split(/^---$/m)`, so a finding on slide 1 can be numbered
-// `slide: 0`; here that anchors the underline to the deck top rather than the real
-// line. The root cause is lint-core's slide numbering, not this mapper — left as
-// is rather than reshaping the shared kernel for a rare malformed fence.
+// same line. The lines are the kernel's (`chunkBoundaryLines`, the line model of
+// `splitTopLevel`, spine slice 3): a deck written with `***`, `--- ` or a fenced
+// `---` gets its underlines on the slide the lint numbered (Lente F12). This used
+// to cut on `lines[i] === '---'` of its own.
 export function chunkStartLines(src) {
-	const text = String(src || '');
-	const lines = text.split('\n');
-	let i = 0;
-	if (/^---\r?\n/.test(text) && lines[0].trim() === '---') {
-		i = 1;
-		while (i < lines.length && lines[i].trim() !== '---') i++;
-		i++; // step past the closing front-matter delimiter
-	}
-	const starts = [1, i + 1]; // [deck top, slide 1]
-	for (; i < lines.length; i++) {
-		if (lines[i] === '---') starts.push(i + 2);
-	}
+	const cuts = chunkBoundaryLines(String(src || ''));
+	const fm = fmChunks(String(src || ''));
+	// With front matter, the first two cuts are its fences, so slide 1 starts after the closer; without, at line 1.
+	const starts = [1, fm ? cuts[1] + 2 : 1];
+	for (let k = fm ? 2 : 0; k < cuts.length; k++) starts.push(cuts[k] + 2);
 	return starts;
 }
 
@@ -255,6 +249,9 @@ function clamp(n, lo, hi) {
 //   opts.onFix(view, finding) — wired by the editor for autofixable findings; it
 //              runs lint-core's applyFix and writes the result back. Omitted
 //              (e.g. in tests) → no quick-fix action is attached.
+//   opts.onTitle(view, finding, title) — wired by the editor: writes a confirmed title
+//              (`title-missing`) into the slide's or pane's record. The card draws a
+//              prefilled text field and Done instead of a fix button.
 //   opts.onFixRule(view, rule) — wired by the editor: every fix of one rule, as one
 //              undoable edit (lint-core `fixAllDetailed` with `only`). Offered on a
 //              card whose rule has two or more fixable findings.
@@ -275,6 +272,63 @@ function clamp(n, lo, hi) {
  * @property {Array<{ name: string; apply: (view: unknown, from: number, to: number) => void }>} [actions]
  * @property {(view: { dom: { ownerDocument: Document } }) => Node} [renderMessage] — set when the message has backticks: it draws each pair as <code> (`messageNode`)
  */
+
+/**
+ * The `title-missing` card's body: the message, then a text field prefilled with the guess (marked as one) and Done.
+ * Done, or Enter, hands the trimmed title to `done`; an empty field does nothing. Built from text nodes only.
+ * @param {{ message: string, guess?: string | null, pane?: number }} f
+ * @param {Document} doc
+ * @param {(title: string) => void} done
+ */
+export function titleFieldNode(f, doc, done) {
+	const root = doc.createElement('div');
+	const text = doc.createElement('div');
+	text.append(messageNode(f.message, doc));
+	const row = doc.createElement('form');
+	row.className = 'cm-titleField';
+	row.style.display = 'flex';
+	row.style.alignItems = 'center';
+	row.style.gap = '0.5em';
+	row.style.marginTop = '0.5em';
+	row.style.minWidth = '0';
+	const input = doc.createElement('input');
+	input.type = 'text';
+	input.value = f.guess || '';
+	input.placeholder = f.pane == null ? 'Name this slide' : 'Name this pane';
+	input.setAttribute('aria-label', f.pane == null ? 'Slide title' : 'Pane title');
+	input.style.flex = '1 1 auto';
+	input.style.minWidth = '0';
+	input.style.font = 'inherit';
+	input.style.padding = '0.2em 0.45em';
+	input.style.border = '1px solid var(--border, currentColor)';
+	input.style.borderRadius = '4px';
+	input.style.background = 'transparent';
+	input.style.color = 'inherit';
+	const button = doc.createElement('button');
+	button.type = 'submit';
+	button.className = 'cm-diagnosticAction';
+	button.textContent = 'Done';
+	button.setAttribute('aria-label', 'Action: Done');
+	button.disabled = !input.value.trim();
+	input.addEventListener('input', () => {
+		button.disabled = !input.value.trim();
+	});
+	row.addEventListener('submit', (e) => {
+		e.preventDefault();
+		const title = input.value.trim();
+		if (title) done(title);
+	});
+	row.append(input, button);
+	root.append(text, row);
+	if (f.guess) {
+		const note = doc.createElement('div');
+		note.textContent = 'A guess from its own words. Check it, then press Done.';
+		note.style.opacity = '0.7';
+		note.style.marginTop = '0.35em';
+		root.append(note);
+	}
+	return root;
+}
 
 /** @returns {EditorDiagnostic[]} */
 export function findingsToDiagnostics(doc, findings, opts = {}) {
@@ -362,6 +416,12 @@ export function findingsToDiagnostics(doc, findings, opts = {}) {
 		// Lint messages mark code with backticks (`@say{…}`); the card would print them raw. Draw each pair as <code>,
 		// from text nodes only, so a message can never become markup (HARD RULE #22).
 		if (message.includes('`')) d.renderMessage = (view) => messageNode(message, view.dom.ownerDocument);
+		// A TITLE IS CONFIRMED, NEVER FIXED (`title-missing`, lib/authoring/slide-titles.js): a text field prefilled with the
+		// rule's guess and a Done button in place of a fix button, and nothing is written until Done (the owner, 2026-12-11).
+		if (f.input === 'title' && opts.onTitle) {
+			const onTitle = opts.onTitle;
+			d.renderMessage = (view) => titleFieldNode(f, view.dom.ownerDocument, (title) => onTitle(view, f, title));
+		}
 		if (canApply) {
 			// Name the button after what pressing it DOES. "Quick fix" on every finding
 			// tells you a fix exists; `Fix: use “kpi”` tells you what you are about to get,

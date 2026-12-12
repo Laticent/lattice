@@ -38,7 +38,7 @@ A $200M manufacturer processes 40,000 invoices a year across email, EDI, and pap
 
 ---
 
-<!-- @meta{layout=big-number} -->
+<!-- @meta{layout=big-number, title=The cost of manual AP} -->
 <!-- tier: short -->
 
 `The cost of manual AP`
@@ -105,7 +105,7 @@ Saffron connects to the ERP a manufacturer already runs, learns its approval pol
 
 ---
 
-<!-- @meta{layout=big-number} -->
+<!-- @meta{layout=big-number, title="$18B market · growing 12% a year"} -->
 <!-- tier: standard -->
 
 `$18B market · growing 12% a year`
@@ -132,7 +132,7 @@ Saffron connects to the ERP a manufacturer already runs, learns its approval pol
 
 ---
 
-<!-- @meta{layout=quote} -->
+<!-- @meta{layout=quote, title="Controller, Atlas Precision Components"} -->
 <!-- tier: standard -->
 
 > We cut invoice processing time by 80% and moved two full-time clerks to higher-value work. Saffron paid for itself in the first quarter.

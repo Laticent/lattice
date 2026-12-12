@@ -20,7 +20,7 @@ On a 9:16 deck two panes do not fit side by side, so each becomes its own page. 
 
 ## The site, then the plan
 
-<!-- @meta{pane=image} -->
+<!-- @meta{pane=image, title=The site} -->
 ![A figure by a lake under a low sun](sample:photo-wide.jpg)
 
 <!-- @meta{pane=list} -->
@@ -35,7 +35,7 @@ On a 9:16 deck two panes do not fit side by side, so each becomes its own page. 
 
 ## A tall photo, then the numbers
 
-<!-- @meta{pane=image} -->
+<!-- @meta{pane=image, title=The tall photo} -->
 ![A figure before violet hills and a pale sun](sample:photo-tall.jpg)
 
 <!-- @meta{pane=list} -->
@@ -57,7 +57,7 @@ On a 9:16 deck two panes do not fit side by side, so each becomes its own page. 
 - The text pane comes first here
 - The image page follows it
 
-<!-- @meta{pane=image} -->
+<!-- @meta{pane=image, title=The square photo} -->
 ![A figure on a green shore under a pale sun](sample:photo-square.jpg)
 
 ---
