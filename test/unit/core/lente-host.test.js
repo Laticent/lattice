@@ -240,4 +240,29 @@ describe('lente-host: the Lattice deck as a Doc', () => {
       setBoundaryPluginsOff([]);
     }
   });
+
+  it('a key that turns a line into a link definition re-reads the slide: the definition lets a tag swallow a record', () => {
+    // The S7 checker's repro on #4071: with `[a] /u` a paragraph, `<x-y>` continues it and the record is its own block;
+    // typing `:` makes `[a]: /u` a definition, `<x-y>` opens an HTML block, and the record inside it applies nothing.
+    for (const record of ['@meta{class=divider}', '@meta{hide}']) {
+      const text = `# A\n\n---\n\n[a] /u\n<x-y>\n<!-- ${record} -->\n\n# B\n`;
+      const doc = openDeck(text);
+      const at = text.indexOf('] /u') + 1;
+      const next = `${text.slice(0, at)}:${text.slice(at)}`;
+      const { doc: after } = doc.type(next, { from: at, toA: at, toB: at + 1 });
+      const fresh = openDeck(next);
+      assert.deepEqual(
+        after.units.map((u) => u.opens),
+        fresh.units.map((u) => u.opens),
+      );
+      assert.deepEqual(
+        after.outline().groups.flatMap((g) => g.units.map((u) => u.hidden)),
+        fresh.outline().groups.flatMap((g) => g.units.map((u) => u.hidden)),
+      );
+      assert.deepEqual(
+        fresh.units.map((u) => u.opens),
+        [false, false],
+      );
+    }
+  });
 });
