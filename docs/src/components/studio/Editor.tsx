@@ -1,4 +1,4 @@
-import { autocompletion } from '@codemirror/autocomplete';
+import { autocompletion, completionStatus, startCompletion } from '@codemirror/autocomplete';
 import { defaultKeymap } from '@codemirror/commands';
 import { syntaxHighlighting } from '@codemirror/language';
 import { type Diagnostic, linter, lintGutter } from '@codemirror/lint';
@@ -1365,7 +1365,22 @@ export const Editor = React.forwardRef<EditorHandle, {
 	// a local component is added) — so it offers the fresh set without a remount.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: compsKey/finishKey/classKey/paletteKey/modifierKey/registersKey are the stable content-proxies (completionVocab is set once, after its fetch; completionLoading flips once, when the catalog lands); buildAutocomplete reads the live props.
 	React.useEffect(() => {
-		viewRef.current?.dispatch({ effects: acComp.current.reconfigure(buildAutocomplete()) });
+		const view = viewRef.current;
+		if (!view) return;
+		// A reconfigure builds the completion sources anew, and CodeMirror drops an open or pending menu whose source it no
+		// longer finds. The modifier vocabulary lands just after the catalog (StudioShell `loadCompletionVocab`), so a menu
+		// the author had just opened vanished under them, with no note (#4120). An open menu is asked again, from the new
+		// sources.
+		const open = completionStatus(view.state) !== null;
+		view.dispatch({ effects: acComp.current.reconfigure(buildAutocomplete()) });
+		if (open) startCompletion(view);
+		// The ready signal: the host says whether Ctrl-Space still waits on the component catalog. "ready" means "no longer
+		// loading": the catalog arrived, or the shell stopped retrying it (StudioShell `catalogLoading`).
+		if (hostRef.current) {
+			hostRef.current.dataset.completion = completionLoading ? 'loading' : 'ready';
+			// And whether the modifier vocabulary has reached it (it lands after the catalog).
+			hostRef.current.dataset.completionVocab = completionVocab ? 'ready' : 'loading';
+		}
 	}, [compsKey, finishKey, classKey, paletteKey, modifierKey, registersKey, completionVocab, completionLoading]);
 
 	// Reconfigure the linter when the vocab set changes, so a freshly-saved finish
