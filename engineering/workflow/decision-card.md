@@ -4,22 +4,12 @@
 
 The ❓ card is **one fenced card that holds only the choices waiting on the owner,
 written so a junior engineer or a product owner can answer without opening
-anything.** In this section "the owner" is the human, and "you" is the agent
-writing the card. On the card itself, "I" is the agent.
-
-It is the fourth card, next to 🚦, 📋 and 🎯, and does a job none of them does:
-
-- 🚦 pre-merge: whether to merge this PR.
-- 📋 standup: where the thread stands now.
-- 🎯 continuation brief: what the *next session* should do.
-- ❓ decision: what only the owner can answer.
-
-Why it exists: the owner kept having to ask "what are the remaining open items?"
-because the answer never arrived as one thing. In a sampled session the decision
-was item five of a CI status list, the choices had a cost but no recommendation,
-the undo path sat mid-sentence, and the words were `P3`, "the SIZES line" and a
-`followups.d/` path. The reader had to dig the choice out, decode it, and guess
-what happens if they said nothing.
+anything** ("the owner" is the human, "you" the agent; on the card, "I" is the
+agent). Beside 🚦 (whether to merge), 📋 (where the thread stands) and 🎯 (what the
+next session does), it holds what only the owner can answer. It exists because
+"what are the remaining open items?" never got one answer: in a sampled session the
+decision was item five of a CI list, with no recommendation, the undo path
+mid-sentence, and codes (`P3`, "the SIZES line", a `followups.d/` path).
 
 **Every ask carries its own context, in the question tool where there is one (the
 owner's standing rule, 2026-11-27).** The owner said: "you have to give me more context
@@ -44,12 +34,10 @@ owner (the command center relaying a desk's card included):
   each option's description name the PR or session in words (what it is, not only `#N`),
   say what was found, and never point elsewhere: no "see above", "the card", "as
   discussed" or "the raise failed" without saying why;
-- **is the command center.** Only the command center calls `AskUserQuestion`. A desk or a
-  worker puts its question in a ❓ card on its PR and sends the command center the one
-  line `ask #N` (`engineering/workflow/communication.md` §Status); the command center
-  reads the card there and asks it, batched with the rest. A question in a desk's or worker's own
-  chat waits unseen: the owner reads the command center. The exceptions are a session the
-  owner is talking to directly (they typed in it this turn) and the 🗺️ plan gate's one
+- **is the command center.** Only it calls `AskUserQuestion`; a desk or worker puts its
+  question in a ❓ card on its PR and sends `ask #N` (`communication.md` §Status), and the
+  command center asks it, batched. A question in a desk's or worker's own chat waits
+  unseen. Exceptions: a session the owner typed in this turn, and the 🗺️ plan gate's one
   question in such a session.
 
 When the owner answers a choice with "I don't understand", ask it again from the
@@ -109,13 +97,12 @@ question is too big, so split it into two items.
 
 ### Writing it so anyone can act on it
 
-The audience is a junior engineer or a product owner reading on a phone. The test:
-*could they answer from the card alone?* Define a term of art on first use, or use
-the plain word (HARD RULE #30, `engineering/house-style.md`). Use active voice with
-a named actor ("I added a size check", not "a size check was added") and US English
-(#21). Keep it short: a few lines per item, never a page per decision. `npm run card` refuses
-shorthand, unexplained short codes and unknown capitals on this card too
-(`engineering/workflow/pre-merge-card.md` §Plain words).
+The test: *could a junior engineer or product owner on a phone answer from the card
+alone?* Define a term of art on first use or use the plain word (#30,
+`engineering/house-style.md`); active voice with a named actor ("I added a size
+check"); US English (#21); a few lines per item, never a page. `npm run card` refuses
+shorthand, unexplained short codes and unknown capitals here too (`pre-merge-card.md`
+§Plain words).
 
 **Replying.** The owner answers in their own words ("use the generator", "keep
 it", "undo the reword") or through the question tool, whose options are the
@@ -155,20 +142,19 @@ A section with no items is left out, not printed empty.
 
 ### Where it goes, and how it stays alive
 
-- **Same surface rule as the other cards.** The PR is where a later reader looks,
-  and the transcript is not durable (HARD RULE #28 makes the same argument for
-  🚦). Post one fenced comment on the PR **and** the same wording in chat. If a
-  standup or a brief is posted at the same moment, they go in the same comment
-  with ❓ **first**, because it is the only one that needs action from the owner.
-  No PR: comment on the ticket; with neither, chat only, and say so on the card.
-- **And to the command center** (owner, 2026-11-24), so the owner can answer every open decision in one
-  place: `send_message` the live command center the one line `ask #N` (a desk with no PR: `ask desk:<lane>`),
-  and it reads the card on the PR or plan issue (`engineering/workflow/communication.md` §Status). The owner may answer in either
-  session. An answer typed in the command center comes back as a relay (`engineering/workflow/relay.md` §Relay, "The owner's word, relayed
-  from the command center"), and the session checks it before acting. The command center batches the cards
-  it holds into one round.
-- **Fenced, always**, with no language tag, for the reasons in `engineering/workflow/post-merge.md` §Both cards are
-  always fenced (above). If it runs long, cut content, never the fence.
+- **Same surface rule as the other cards** (the transcript is not durable, as #28
+  argues for 🚦): one fenced comment on the PR **and** the same wording in chat. A
+  standup or brief posted at the same moment shares the comment, with ❓ **first**
+  (the only one needing the owner's action). No PR: the ticket; neither: chat only,
+  said on the card.
+- **And to the command center** (owner, 2026-11-24), so every open decision is
+  answered in one place: send it `ask #N` (no PR: `ask desk:<lane>`); it reads the
+  card on the PR or plan issue (`communication.md` §Status) and batches the cards it
+  holds into one round. The owner may answer in either session; an answer from the
+  command center arrives as a relay, checked before acting (`relay.md` §The owner's
+  word, relayed from the command center).
+- **Fenced, always**, with no language tag (`post-merge.md` §Both cards are always
+  fenced). If it runs long, cut content, never the fence.
 - **An unanswered item outlives the session.** When a session ends, every NEED YOU
   and CAN WAIT item without an answer goes to `followups.d/` (one file per item;
   contract in `followups.d/README.md`), and the 🎯 brief lists it on its
@@ -177,10 +163,8 @@ A section with no items is left out, not printed empty.
   owner answers. An unanswered TO VETO item stands, because silence is consent
   there. An unanswered QUESTION goes to `followups.d/` too, since only the owner
   can close it.
-- **Live use.** When the owner is at the keyboard, the same items can go out
-  through one `AskUserQuestion` round (CLAUDE.md's decision filter). The card is
-  the durable copy and the form for when the owner is away. The wording is the
-  same either way.
+- **Live use.** With the owner at the keyboard, the same items go out in one
+  `AskUserQuestion` round, same wording; the card is the durable copy.
 
 *(discipline, with no automated gate. The test is whether a reader who was not in
 the session can answer every NEED YOU item without a follow-up question. Born from
