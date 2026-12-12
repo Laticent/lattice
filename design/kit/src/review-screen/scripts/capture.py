@@ -35,6 +35,8 @@ import shutil
 import struct
 import subprocess
 import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 DEFAULTS = {"max_edge": 1920, "widths": [1440, 820, 390], "modes": ["light", "dark"], "zoom": [1], "delay": 0}
@@ -126,6 +128,22 @@ def file_url(absolute):
 def wrote_line(file, width, height):
     """The line printed for each image written."""
     return f"wrote {file} {width}x{height}"
+
+
+def poppler_batches(pages, workers):
+    """Pages split for pdftoppm: `workers` contiguous shares of the page list, each a list of [first, last]
+    runs (a gap in the pages starts a new run, since one call renders one range)."""
+    share = math.ceil(len(pages) / max(1, min(workers, len(pages))))
+    batches = []
+    for i in range(0, len(pages), share):
+        runs = []
+        for p in pages[i:i + share]:
+            if runs and p == runs[-1][1] + 1:
+                runs[-1][1] = p
+            else:
+                runs.append([p, p])
+        batches.append(runs)
+    return batches
 
 
 def shot_name(stem, width, mode, zoom):
@@ -240,13 +258,30 @@ def wrote(file):
 # ── PDF ───────────────────────────────────────────────────────────────────────
 
 def pdf_poppler(file, opts, stem):
+    """pdftoppm parses the whole PDF on every start, so pages go out in runs: each worker renders a
+    contiguous range in one call, and up to `workers` run at once."""
     info = subprocess.run(["pdfinfo", file], capture_output=True, text=True, check=True).stdout
     count = int(re.search(r"^Pages:\s+(\d+)", info, re.M).group(1))
-    for p in parse_pages(opts["pages"], count):
-        base = os.path.join(opts["out"], f"{stem}-p{p:03d}")
-        subprocess.run(["pdftoppm", "-f", str(p), "-l", str(p), "-png", "-scale-to", str(opts["max_edge"]),
-                        "-singlefile", file, base], check=True)
-        wrote(f"{base}.png")
+    pages = parse_pages(opts["pages"], count)
+    workers = min(4, os.cpu_count() or 1)
+    tmp = tempfile.mkdtemp(prefix=".capture-", dir=opts["out"])
+    try:
+        def worker(i, runs):
+            for first, last in runs:
+                subprocess.run(["pdftoppm", "-f", str(first), "-l", str(last), "-png", "-scale-to",
+                                str(opts["max_edge"]), file, os.path.join(tmp, f"w{i}")],
+                               check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        batches = poppler_batches(pages, workers)
+        with ThreadPoolExecutor(max_workers=len(batches)) as pool:
+            list(pool.map(lambda job: worker(*job), enumerate(batches)))  # list() re-raises a worker's error
+        # pdftoppm names its files <prefix>-<page>, zero-padded to its own width; rename to ours, in page order.
+        made = {int(re.search(r"-(\d+)\.png$", f).group(1)): f for f in os.listdir(tmp)}
+        for p in pages:
+            out = os.path.join(opts["out"], f"{stem}-p{p:03d}.png")
+            os.replace(os.path.join(tmp, made[p]), out)
+            wrote(out)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 def pdf_mupdf(file, opts, stem):

@@ -58,6 +58,10 @@ const CASES = [
   ['tiles', [1916, 1920, 1]],
   ['tiles', [5000, 1920, 2]],
   ['tiles', [3841, 1920, 1]],
+  ['batches', [[1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 4]],
+  ['batches', [[1, 2, 3, 7, 8, 12], 2]],
+  ['batches', [[5], 4]],
+  ['batches', [[1, 2, 3], 8]],
   ['fileUrl', ['/tmp/dir #1/a é?.html']],
   ['wrote', ['shots/app-390-dark.png', 390, 844]],
   ['args', [['web', 'u', '--widths', '1440,390', '--modes', 'dark', '--zoom', '1,2', '--full', '--wait', '#app']]],
@@ -116,6 +120,7 @@ async function nodeAnswers() {
     viewport: m.viewportFor,
     tiles: m.tiles,
     fileUrl: m.fileUrl,
+    batches: m.popplerBatches,
     wrote: m.wroteLine,
     args: (a) => argsView(m.parseArgs(a)),
   };
@@ -134,7 +139,7 @@ import json, sys
 sys.path.insert(0, ${JSON.stringify(DIR)})
 import capture as c
 fn = {"pages": c.parse_pages, "height": c.default_height, "isUrl": c.is_url, "stem": c.stem_of,
-      "shot": c.shot_name, "viewport": c.viewport_for, "tiles": c.tiles, "fileUrl": c.file_url,
+      "shot": c.shot_name, "viewport": c.viewport_for, "tiles": c.tiles, "fileUrl": c.file_url, "batches": c.poppler_batches,
       "wrote": c.wrote_line, "args": c.parse_args}
 out = []
 for name, args in json.loads(sys.stdin.read()):

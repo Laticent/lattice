@@ -29,9 +29,10 @@
  * `engine <name>`. Exit 0 on success, 1 on a capture error, 2 on bad usage or a missing dependency.
  */
 
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -112,6 +113,25 @@ export function fileUrl(absolute) {
 /** The line printed for each image written. */
 export function wroteLine(file, width, height) {
   return `wrote ${file} ${width}x${height}`;
+}
+
+/**
+ * Pages split for pdftoppm: `workers` contiguous shares of the page list, each a list of [first, last]
+ * runs (a gap in the pages starts a new run, since one call renders one range).
+ */
+export function popplerBatches(pages, workers) {
+  const share = Math.ceil(pages.length / Math.max(1, Math.min(workers, pages.length)));
+  const batches = [];
+  for (let i = 0; i < pages.length; i += share) {
+    const runs = [];
+    for (const p of pages.slice(i, i + share)) {
+      const run = runs[runs.length - 1];
+      if (run && p === run[1] + 1) run[1] = p;
+      else runs.push([p, p]);
+    }
+    batches.push(runs);
+  }
+  return batches;
 }
 
 /** The name of one web capture, before `.png`. */
@@ -230,12 +250,43 @@ function pdfPopplerCount(file) {
   return Number(/^Pages:\s+(\d+)/m.exec(out)[1]);
 }
 
-function pdfPoppler(file, opts, stem) {
+/** Run one pdftoppm; resolves on exit 0, rejects with its stderr otherwise. */
+function pdftoppm(args) {
+  return new Promise((resolve, reject) => {
+    const child = spawn('pdftoppm', args, { stdio: ['ignore', 'ignore', 'pipe'] });
+    let err = '';
+    child.stderr.on('data', (d) => (err += d));
+    child.on('error', reject);
+    child.on('close', (code) => (code === 0 ? resolve() : reject(new Error(err.trim() || `pdftoppm exited ${code}`))));
+  });
+}
+
+/**
+ * pdftoppm parses the whole PDF on every start, so pages go out in runs: each worker renders a
+ * contiguous range in one call, and up to `workers` run at once.
+ */
+async function pdfPoppler(file, opts, stem) {
   const pages = parsePages(opts.pages, pdfPopplerCount(file));
-  for (const p of pages) {
-    const base = path.join(opts.out, `${stem}-p${String(p).padStart(3, '0')}`);
-    execFileSync('pdftoppm', ['-f', String(p), '-l', String(p), '-png', '-scale-to', String(opts.maxEdge), '-singlefile', file, base]);
-    wrote(`${base}.png`);
+  const workers = Math.min(4, os.availableParallelism?.() ?? os.cpus().length);
+  const tmp = fs.mkdtempSync(path.join(opts.out, '.capture-'));
+  try {
+    const batches = popplerBatches(pages, workers);
+    await Promise.all(
+      batches.map(async (runs, i) => {
+        for (const [first, last] of runs) {
+          await pdftoppm(['-f', String(first), '-l', String(last), '-png', '-scale-to', String(opts.maxEdge), file, path.join(tmp, `w${i}`)]);
+        }
+      }),
+    );
+    // pdftoppm names its files <prefix>-<page>, zero-padded to its own width; rename to ours, in page order.
+    const made = new Map(fs.readdirSync(tmp).map((f) => [Number(/-(\d+)\.png$/.exec(f)[1]), f]));
+    for (const p of pages) {
+      const out = path.join(opts.out, `${stem}-p${String(p).padStart(3, '0')}.png`);
+      fs.renameSync(path.join(tmp, made.get(p)), out);
+      wrote(out);
+    }
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
   }
 }
 
@@ -296,7 +347,7 @@ async function capturePdf(opts) {
   const engine = opts.engine === 'auto' ? (poppler ? 'poppler' : 'pdfjs') : opts.engine;
   if (engine === 'poppler' && !poppler) throw new UsageError('the poppler engine needs pdftoppm and pdfinfo (poppler-utils)');
   if (engine === 'mupdf') throw new UsageError('the mupdf engine is in capture.py; here use poppler or pdfjs');
-  if (engine === 'poppler') pdfPoppler(file, opts, stem);
+  if (engine === 'poppler') await pdfPoppler(file, opts, stem);
   else await pdfPdfjs(file, opts, stem);
   console.log(`engine ${engine}`);
 }
