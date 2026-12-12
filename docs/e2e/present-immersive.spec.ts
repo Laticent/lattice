@@ -97,11 +97,19 @@ test('@webkit-phone a sideways phone gives Present the whole screen, with chrome
 	expect(small).toBeLessThan(0.03);
 	await page.setViewportSize({ width: 932, height: 430 });
 	await expect.poll(ratio).toBeCloseTo(small, 3);
-	// A second tap on the slide hides it again at once. It must be showing for that to mean anything: a tap on folded
-	// chrome brings it back, and the timer would then fade it and pass this for the wrong reason.
-	await whileShown(() => 'shown').toBe('shown');
+	// A second tap on the slide hides it again at once. The 2.8 s fold timer must not be what hides it, so start from a fresh
+	// reveal: let the chrome fold, tap it back (a new timer), then tap again and require it gone well inside that timer.
+	const dockShown = () => dialog.evaluate((d) => (d.querySelector('[data-present-chrome="dock"]') as HTMLElement).classList.contains('pointer-events-auto'));
+	// Playwright's WebKit leaves focus on the Pause button the Play tap pressed, and a tap that moves focus off the dock
+	// wakes the chrome on blur just before the tap is read, so that one tap shows and hides it at once. Measured 5 of 5 on
+	// webkit-phone, 0 of 5 on mobile-touch; iOS Safari does not focus a tapped button. Start with focus off the dock.
+	await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur?.());
+	await expect.poll(dockShown, { timeout: 8000 }).toBe(false);
 	const c = await slideCenter();
 	await page.touchscreen.tap(c.x, c.y);
+	await expect.poll(dockShown, 'a tap on folded chrome brings it back').toBe(true);
+	await page.touchscreen.tap(c.x, c.y);
+	await expect.poll(dockShown, { message: 'and the next tap hides it at once, not the fold timer', timeout: 1000 }).toBe(false);
 	await expect(top).toHaveCSS('opacity', '0');
 	await page.screenshot({ path: test.info().outputPath('immersive-captions-faded.png') });
 	// Turning back to portrait restores the docked layout.
