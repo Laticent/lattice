@@ -109,6 +109,64 @@ describe('openDoc on a course', () => {
 		]);
 	});
 
+	it('outlines modules, lessons, sections and exercises through the adapter, with no Lattice code', () => {
+		const withOutline: DocAdapter<null> = {
+			...course(),
+			rules: {
+				tags: lensLine,
+				outline: (src) => ({
+					title: /^# (.*)$/m.exec(src)?.[1] ?? null,
+					hidden: /^HIDE$/m.test(src),
+					pieces: [...src.matchAll(/^EXERCISE: (.*)$/gm)].map((m) => m[1] || null),
+				}),
+			},
+		};
+		const d = openDoc(withOutline, lessons('# Preface', 'MODULE: One\nHIDE\n# Backstage', '# A\nEXERCISE: Try it\nEXERCISE: ', 'MODULE: Two\n# Deep', 'HIDE\n# Gone'));
+		const author = d.outline();
+		expect(author.groups.map((g) => [g.opener, g.title, g.units.map((u) => [u.title, u.hidden, u.parts])])).toEqual([
+			[null, null, [['Preface', false, 1]]],
+			[d.units[1].id, 'Backstage', [['Backstage', true, 1], ['A', false, 1]]],
+			[d.units[3].id, 'Deep', [['Deep', false, 1], ['Gone', true, 1]]],
+		]);
+		expect(author.groups[1].units[1].pieces).toEqual(['Try it', null]);
+		// A reader sees no hidden lesson, and a module whose opener is hidden stays, untitled.
+		const reader = d.outline({ reader: true });
+		expect(reader.groups.map((g) => [g.opener, g.title, g.units.map((u) => u.title)])).toEqual([
+			[null, null, ['Preface']],
+			[d.units[1].id, null, ['A']],
+			[d.units[3].id, 'Deep', ['Deep']],
+		]);
+		// Memoized per revision; an edit re-reads only the lesson it touched.
+		expect(d.outline()).toBe(author);
+		let reads = 0;
+		const readOutline = withOutline.rules.outline;
+		const counted: DocAdapter<null> = {
+			...withOutline,
+			rules: {
+				...withOutline.rules,
+				outline: (src) => {
+					reads++;
+					return readOutline ? readOutline(src) : { title: null, hidden: false, pieces: [] };
+				},
+			},
+		};
+		const c = openDoc(counted, d.text);
+		c.outline();
+		expect(reads).toBe(5);
+		const i = c.text.indexOf('# Deep') + 2;
+		const { doc: e } = c.type(`${c.text.slice(0, i)}Deeper${c.text.slice(i + 4)}`);
+		expect(e.outline().groups[2].title).toBe('Deeper');
+		expect(reads).toBe(6);
+	});
+
+	it('outlines one lead group of untitled, shown units when the adapter reads no outline', () => {
+		const o = doc.outline();
+		expect(o.groups.map((g) => g.units.map((u) => [u.title, u.hidden, u.pieces]))).toEqual([
+			[[null, false, []], [null, false, []]],
+			[[null, false, []]],
+		]);
+	});
+
 	it('reads tags through the adapter carrier, never the module-level one', () => {
 		setLensTagCarrier({ read: () => 'hijacked', write: (s) => s });
 		expect([...doc.tags(1).include]).toEqual(['brief']);

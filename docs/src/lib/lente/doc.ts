@@ -100,6 +100,35 @@ export interface DocRules {
 	facts?(unitText: string, from: { context: string; inputs: string }): Readonly<Record<string, unknown>>;
 	/** The host's facts about the deck itself (size, color mode, title), from its context alone, cached on it. */
 	deckFacts?(context: string): Readonly<Record<string, unknown>>;
+	/** What the outline shows of one unit, from its text alone: its title, whether it is hidden, and each piece's title
+	 *  (§2.1). Read once per unit record, when `doc.outline()` first asks. Absent: every unit untitled, shown, no pieces. */
+	outline?(unitText: string): UnitOutline;
+}
+
+/** One unit as the outline reads it (Lattice: the slide's heading or record `title`, `<!-- hide -->`, each pane's). */
+export interface UnitOutline {
+	readonly title: string | null;
+	readonly hidden: boolean;
+	readonly pieces: readonly (string | null)[];
+}
+
+/** A unit in the outline: its id, what the adapter read off it, and how many parts it renders as. */
+export interface OutlineUnit extends UnitOutline {
+	readonly id: SlideId;
+	readonly parts: number;
+}
+
+/** A group in the outline: its opener (null for the lead group), its title, and its units in author order. */
+export interface OutlineGroup {
+	readonly opener: SlideId | null;
+	/** The opener's title. Null for the lead group, an untitled opener, and, for readers, an opener they do not see. */
+	readonly title: string | null;
+	readonly units: readonly OutlineUnit[];
+}
+
+/** The document as groups of units (Lattice: sections of slides, §2.1). */
+export interface Outline {
+	readonly groups: readonly OutlineGroup[];
 }
 
 /** Everything Lente needs from a host (§8.1). */
@@ -153,6 +182,9 @@ export interface Doc<S = unknown> {
 	/** The deck's facts (`rules.deckFacts`) and each unit's (`rules.facts`), in order, for the whole document or one
 	 *  lens's members. No fold: how facts combine waits for the facts design note. */
 	facts(lensId?: LensId): { deck: Readonly<Record<string, unknown>>; units: { id: SlideId; facts: Readonly<Record<string, unknown>> }[] };
+	/** Groups, units, parts and pieces, with titles (§2.1, §9.1). `reader`: what a reader sees, so hidden units are left
+	 *  out and a group whose opener is hidden stays, untitled (2026-12-11 §16 question 2); a group left empty goes. */
+	outline(o?: { reader?: boolean }): Outline;
 }
 
 // ── Identity ──────────────────────────────────────────────────────────────────
@@ -337,6 +369,9 @@ interface Internals<S> {
 }
 
 const fingerprints = new WeakMap<DocUnit, string>();
+/** Each unit record's outline entry, read once (`rules.outline`) and carried with the record when an edit shifts it. */
+const unitOutlines = new WeakMap<DocUnit, UnitOutline>();
+const NO_OUTLINE: UnitOutline = Object.freeze({ title: null, hidden: false, pieces: Object.freeze([]) as readonly (string | null)[] });
 /** For each `slides` record a transition made, the touched units' texts before and after it. */
 const touchedTexts = new WeakMap<Change['slides'], { before: Map<SlideId, string>; after: Map<SlideId, string> }>();
 const EMPTY: Change['slides'] = Object.freeze({ added: [], removed: [], moved: [], edited: [] }) as Change['slides'];
@@ -372,6 +407,8 @@ class DocImpl<S> implements Doc<S> {
 	#fm?: { text: string; registry: LensRegistry };
 	readonly #factsMemo: Map<string, Readonly<Record<string, unknown>>>;
 	#index?: Map<SlideId, number>;
+	#outline?: Outline;
+	#readerOutline?: Outline;
 
 	constructor(x: Internals<S>) {
 		this.adapter = x.adapter;
@@ -465,6 +502,39 @@ class DocImpl<S> implements Doc<S> {
 		return { deck, units };
 	}
 
+	outline(o?: { reader?: boolean }): Outline {
+		const reader = o?.reader === true;
+		const held = reader ? this.#readerOutline : this.#outline;
+		if (held) return held;
+		const read = this.adapter.rules.outline;
+		const entry = (i: number): UnitOutline => {
+			const u = this.units[i];
+			let e = unitOutlines.get(u);
+			if (e === undefined) {
+				e = read ? Object.freeze({ ...read(this.unitText(i)) }) : NO_OUTLINE;
+				unitOutlines.set(u, e);
+			}
+			return e;
+		};
+		const groups: OutlineGroup[] = [];
+		for (const g of this.groups) {
+			const units: OutlineUnit[] = [];
+			for (let i = g.first; i <= g.last; i++) {
+				const e = entry(i);
+				if (reader && e.hidden) continue;
+				units.push(Object.freeze({ id: this.units[i].id, title: e.title, hidden: e.hidden, parts: this.units[i].parts.length, pieces: e.pieces }));
+			}
+			if (reader && !units.length) continue;
+			const opener = g.opener === null ? null : entry(g.first);
+			const title = opener && !(reader && opener.hidden) ? opener.title : null;
+			groups.push(Object.freeze({ opener: g.opener, title, units: Object.freeze(units) }));
+		}
+		const out: Outline = Object.freeze({ groups: Object.freeze(groups) });
+		if (reader) this.#readerOutline = out;
+		else this.#outline = out;
+		return out;
+	}
+
 	type(text: string, span?: EditSpan): { doc: Doc<S>; change: Change } {
 		const next = String(text ?? '');
 		const src = this.adapter.source;
@@ -499,6 +569,8 @@ class DocImpl<S> implements Doc<S> {
 					const moved: DocUnit = { id: u.id, from: u.from + d, start: u.start + d, end: u.end + d, parts: u.parts, opens: u.opens };
 					const f = fingerprints.get(u); // same text, same fingerprint: carried, never re-hashed
 					if (f !== undefined) fingerprints.set(moved, f);
+					const o = unitOutlines.get(u); // same text, same outline entry
+					if (o !== undefined) unitOutlines.set(moved, o);
 					units[w++] = moved;
 				}
 			}
