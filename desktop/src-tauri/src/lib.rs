@@ -339,8 +339,55 @@ fn hide_the_engine(window: &tauri::WebviewWindow) {
     });
 }
 
-// Windows (WebView2) and macOS (WKWebView) get their own trim when their slices land (#4024).
-#[cfg(not(target_os = "linux"))]
+/// The same trim on WebView2 (Windows). Its items carry names, not stock actions.
+#[cfg(windows)]
+const MENU_KEEP_WEBVIEW2: &[&str] = &[
+    "cut", "copy", "paste", "pasteAndMatchStyle", "selectAll", "undo", "redo", "emoji", "spellCheck",
+];
+
+/// WebView2 (Windows) answers Ctrl+F, Ctrl+P, F5, Ctrl+R and friends with Edge's own UI.
+/// The Studio owns those keys, so the engine's are switched off, and the right-click menu
+/// is trimmed (see `MENU_KEEP_WEBVIEW2`). WebKitGTK binds none of those keys.
+#[cfg(windows)]
+fn hide_the_engine(window: &tauri::WebviewWindow) {
+    let _ = window.with_webview(|webview| unsafe {
+        use webview2_com::ContextMenuRequestedEventHandler;
+        use webview2_com::Microsoft::Web::WebView2::Win32::{ICoreWebView2Settings3, ICoreWebView2_11};
+        use windows::core::{Interface, PWSTR};
+        let Ok(core) = webview.controller().CoreWebView2() else { return };
+        if let Ok(settings) = core.Settings() {
+            if let Ok(settings3) = settings.cast::<ICoreWebView2Settings3>() {
+                let _ = settings3.SetAreBrowserAcceleratorKeysEnabled(false);
+            }
+        }
+        let Ok(core11) = core.cast::<ICoreWebView2_11>() else { return };
+        let handler = ContextMenuRequestedEventHandler::create(Box::new(|_, args| {
+            let Some(args) = args else { return Ok(()) };
+            let items = args.MenuItems()?;
+            let mut count = 0u32;
+            items.Count(&mut count)?;
+            for i in (0..count).rev() {
+                let item = items.GetValueAtIndex(i)?;
+                let mut name = PWSTR::null();
+                item.Name(&mut name)?;
+                let name = webview2_com::take_pwstr(name);
+                if !MENU_KEEP_WEBVIEW2.contains(&name.as_str()) {
+                    items.RemoveValueAtIndex(i)?;
+                }
+            }
+            items.Count(&mut count)?;
+            if count == 0 {
+                args.SetHandled(true)?;
+            }
+            Ok(())
+        }));
+        let mut token = 0i64;
+        let _ = core11.add_ContextMenuRequested(&handler, &mut token);
+    });
+}
+
+// macOS (WKWebView) gets its own trim once the app has run on a Mac (#4024).
+#[cfg(not(any(windows, target_os = "linux")))]
 fn hide_the_engine(_window: &tauri::WebviewWindow) {}
 
 #[cfg(test)]
