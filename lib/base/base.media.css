@@ -475,10 +475,10 @@ section > .picture-callouts[data-style="pin"] {
   backdrop-filter: blur(6px);
 }
 section > .picture-callouts[data-style="pin"] > .picture-callout { position: static; inline-size: auto; }
-/* `label=`: how a lane label or a key sets its words. `plate` (the default) sets a label on a backing, the number at
- * its rounded end, so a leader runs into the number at the plate's edge; `plain` drops the backing and keeps the words
- * legible with an edge of the slide's own background; `tag` sets the words on a pill of the callout's color, in its
- * paired ink, the number reversed out of it. A chip keeps its plate whatever `label=` says: it sits on the picture. */
+/* `label=`: how a lane label or a key sets its words. `plain` (the default) is the number and the words with no
+ * backing, legible by an edge of the slide's own background; `plate` sets them on a pill-shaped backing, the number
+ * inside it; `tag` sets them on a pill of the callout's color, in its paired ink, the number reversed out of it. A
+ * leader runs into the pill's edge. A chip keeps its plate whatever `label=` says: it sits on the picture. */
 /* The padding holds in the measuring state too (`data-placing`), so the lane is sized for the plate. */
 /* A pill: the number sits inside it, inset by the same space on every side, both centered on one line (owner,
  * 2026-12-12). The end padding is a little wider than the number's inset so the words breathe. */
@@ -486,7 +486,7 @@ section > .picture-callouts:is([data-style="leader"], [data-placing]) > .picture
   gap: 0.45em;
   padding-block: 0.3em;
   padding-inline: 0.3em 0.95em;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
 }
 section > .picture-callouts:is([data-style="leader"], [data-placing]) > .picture-callout[data-align="end"]:is([data-look="plate"], [data-look="tag"]) {
   padding-inline: 0.95em 0.3em;
@@ -505,7 +505,7 @@ section > .picture-callouts[data-style="pin"] > .picture-callout[data-look="tag"
   gap: 0.45em;
   padding-block: 0.3em;
   padding-inline: 0.3em 0.95em;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
 }
 section > .picture-callouts:is([data-style="leader"], [data-style="pin"], [data-placing]) > .picture-callout[data-look="tag"] {
   --picture-callout-tone: var(--accent);
