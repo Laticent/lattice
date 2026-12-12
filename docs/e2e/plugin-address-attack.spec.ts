@@ -217,14 +217,18 @@ async function logAttacker(context: BrowserContext, browserName: string): Promis
 	return log;
 }
 
-/** CONTROL: the log sees a request the page itself makes to the same host, so an empty log is a refusal. */
+/** CONTROL: the log sees a request to the same host, so an empty log is a refusal. It fires from a blank page in the
+ *  same context: the Studio page carries the site's strict policy (#4042), and WebKit refuses the request there before
+ *  the context ever sees it. */
 async function logSeesControl(page: Page, log: string[]): Promise<void> {
-	await page.evaluate((a) => {
+	const probe = await page.context().newPage();
+	await probe.evaluate((a) => {
 		const i = new Image();
 		i.src = `https://${a}/control.png`;
 		document.body.appendChild(i);
 	}, ATTACKER);
 	await expect.poll(() => log.some((u) => u.includes(`${ATTACKER}/control.png`))).toBe(true);
+	await probe.close();
 }
 
 /** Import the plugin through the real Library, write the deck, and approve its code from the notice, at `own`. */
