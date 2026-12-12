@@ -67,18 +67,34 @@ export function slideTextOf(section: HTMLElement, pseudoText: (root: Element) =>
 
 /**
  * The font sheet for one slide: the text faces it draws, plus the icon faces and emoji slices it draws
- * (font-embed.js `buildFamilyFontCss`, which encodes each face once a page). NULL WHEN A FACE CANNOT BE HAD: a poster
- * stays on screen and in storage (StudioMap.tsx), so one drawn in a fallback face after a failed fetch would be the
+ * (font-embed.js `buildFamilyFontCss`, which encodes each face once a page), and which font addresses are files we ship
+ * (`vendored`, the camera's `hostFamilies`). NULL WHEN A FACE CANNOT BE HAD: a
+ * poster stays on screen and in storage (StudioMap.tsx), so one drawn in a fallback face after a failed fetch would be the
  * re-wrapped, overlapping picture this sheet exists to prevent, kept for good. No poster is the better answer: the
  * tile's live frame keeps drawing it, and a later capture tries again.
  */
-async function embedCssFor(section: HTMLElement): Promise<string | null> {
+async function embedCssFor(section: HTMLElement): Promise<{ css: string; vendored: (url: string) => boolean } | null> {
 	try {
-		const [{ buildFamilyFontCss }, { pseudoContentText }] = await Promise.all([import('../../playground/font-embed.js'), import('../../../../lib/core/slide-camera.mjs')]);
-		return await buildFamilyFontCss(facesOf(section), slideTextOf(section, pseudoContentText));
+		const [{ buildFamilyFontCss, isVendoredFontUrl }, { pseudoContentText }] = await Promise.all([import('../../playground/font-embed.js'), import('../../../../lib/core/slide-camera.mjs')]);
+		const css = await buildFamilyFontCss(facesOf(section), slideTextOf(section, pseudoContentText));
+		const base = section.ownerDocument.baseURI;
+		return { css, vendored: (url: string) => isVendoredFontUrl(url, base) };
 	} catch {
 		return null;
 	}
+}
+
+/** Whether the slide itself draws `url`: an `<img>` or SVG `<image>` in it, or its inline styles (a Marp background,
+ *  an author's `style`). Exported for pool-capture.test.ts. */
+export function drawnBySlide(section: HTMLElement, url: string): boolean {
+	for (const img of section.querySelectorAll('img')) if (img.currentSrc === url || img.src === url) return true;
+	const base = section.ownerDocument.baseURI;
+	for (const el of section.querySelectorAll('image')) {
+		const href = el.getAttribute('href') || el.getAttribute('xlink:href');
+		if (href && new URL(href, base).href === url) return true;
+	}
+	for (const el of [section, ...section.querySelectorAll<HTMLElement>('[style]')]) if ((el.getAttribute('style') || '').includes(url)) return true;
+	return false;
 }
 
 /** `captureSlot`'s answer when the reader scrolled while its code loaded: nothing was captured; queue it again. */
@@ -87,15 +103,29 @@ export const SCROLLED = 'scrolled' as const;
 /**
  * Rasterize the slide a slot's frame shows, at the slot's own size (times the device's pixel ratio), as a JPEG.
  * `still` is asked again once the picture is drawn: a slot re-pointed mid-capture yields null, never another slide's
- * picture. THE SLIDE'S OWN FONTS ARE EMBEDDED: the faces it draws (family, weight, style), out of the export's vendored faces
- * (playground/font-embed.js), plus its icon faces and emoji slices, so a capture carries a few faces, not the whole
- * block; and a slide whose faces cannot be had gets no poster (`embedCssFor`). A poster
- * stays on screen once it exists (StudioMap.tsx), so it must match the live tile: drawn in a fallback face it
- * re-wrapped titles and overlapped dense columns.
+ * picture.
  *
- * `quiet` is asked once more right before the clone starts, after the capture code has loaded. The pool checked that
+ * THE SHARED SLIDE CAMERA (lib/core/slide-camera.mjs), the one every export and the CLI use: it lays the slide out again
+ * with the page's own stylesheet, so nothing is copied and nothing can drift. The poster used html-to-image until
+ * 2026-12-11, which copies computed styles onto HTML elements only: it clones an `<svg>` whole and never styles its
+ * children, so every chart drew with black fills and oversized, overlapping labels (engineering/gotchas/charts.md). The
+ * export already took its pictures with this camera. It never writes the live tile: the camera draws a clone.
+ *
+ * A PICTURE THE SLIDE SHOWS AND THE CAMERA CANNOT READ MEANS NO POSTER, as a missing face does. The reader takes
+ * same-origin, `blob:` and `data:` addresses only (export/studio-data-uri.js), and a live tile can show an allowed web
+ * picture, so a poster drawn without it would be a different slide, kept for good. The live frame keeps drawing the slide.
+ * Only the slide's own pictures count (`drawnBySlide`): the camera also reports every address the page's stylesheet
+ * names, most of which this slide never draws.
+ *
+ * THE SLIDE'S OWN FONTS ARE EMBEDDED: the faces it draws (family, weight, style), out of the export's vendored faces
+ * (playground/font-embed.js), plus its icon faces and emoji slices, so a capture carries a few faces, not the whole
+ * block; and a slide whose faces cannot be had gets no poster (`embedCssFor`). A poster stays on screen once it exists
+ * (StudioMap.tsx), so it must match the live tile: drawn in a fallback face it re-wrapped titles and overlapped dense
+ * columns.
+ *
+ * `quiet` is asked once more right before the camera starts, after the capture code has loaded. The pool checked that
  * the scroller was still before it ran this, but the imports below are awaits, and a scroll that landed during them
- * started a capture mid-scroll (studio-map-posters.spec.ts, #3045). Not quiet: nothing is cloned, and the answer is
+ * started a capture mid-scroll (studio-map-posters.spec.ts, #3045). Not quiet: nothing is drawn, and the answer is
  * `SCROLLED`.
  */
 export async function captureSlot(slot: HTMLDivElement | undefined, still: () => boolean, quiet: () => boolean = () => true): Promise<Blob | null | typeof SCROLLED> {
@@ -108,32 +138,38 @@ export async function captureSlot(slot: HTMLDivElement | undefined, still: () =>
 	const h = section.offsetHeight;
 	if (!w || !h) return null;
 	try {
-		// THE SHARED CAPTURE RULES, not a second set: the ribbon repaint (export/capture-ribbon.js) as the CLONE's style,
-		// because this section is a live tile the reader can see and the export's fixups write the node itself; and the
-		// one property list every html-to-image capture on the page must pass (lib/core/capture-style-properties.mjs), or a
-		// poster captured first would leave every later export's CSS counters at 0. A real-browser test found the first
-		// draft, which passed neither, filling Chromium posters with the ribbon's rainbow (e2e/studio-map-posters.spec.ts).
-		const [{ toCanvas }, { ribbonCaptureStyle }, { captureStyleProperties }] = await Promise.all([
-			import('html-to-image'),
-			import('./export/capture-ribbon.js'),
-			import('../../../../lib/core/capture-style-properties.mjs'),
+		const [{ captureSlideCanvas }, { readDataUri }, { settleSlideDraw }] = await Promise.all([
+			import('../../../../lib/core/slide-camera.mjs'),
+			import('./export/studio-data-uri.js'),
+			import('./export/settled-canvas.js'),
 		]);
-		const fontEmbedCSS = await embedCssFor(section);
-		if (fontEmbedCSS === null) return null;
+		const fonts = await embedCssFor(section);
+		if (fonts === null) return null;
 		if (!quiet()) return SCROLLED;
-		// A `performance` entry per capture: its WALL time, from the clone to the JPEG, across awaits (image inlining and the
-		// encode may run off the main thread). It bounds the main-thread cost; a long-task reading is what pins it down.
+		// A `performance` entry per capture: its WALL time, from the clone to the JPEG, across awaits (picture inlining and
+		// the encode may run off the main thread). It bounds the main-thread cost; a long-task reading is what pins it down.
 		const t0 = performance.now();
 		const dpr = Math.min(2, typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1);
-		const ribbon = ribbonCaptureStyle((section.ownerDocument.defaultView ?? window).getComputedStyle(section));
-		// `webkitBorderImage` FIRST, whenever the ribbon is repainted. Chromium lists `-webkit-border-image` among a node's
-		// computed properties, and its value is the shorthand alias with the slice's `fill` implied, so html-to-image copies
-		// it onto the clone and the ribbon's gradient paints the WHOLE slide (measured: every Chromium poster a rainbow; the
-		// `borderImageSource` override alone changed nothing). The export never meets it because it writes the live node,
-		// whose computed alias then reads `none` too. WebKit copies `cssText` instead and was right all along.
-		const style = { transform: 'none', margin: '0', outline: 'none', ...(ribbon.borderImageSource ? { webkitBorderImage: 'none' } : {}), ...ribbon };
-		const canvas = await toCanvas(section, { width: w, height: h, pixelRatio: (box.width * dpr) / w, ...(fontEmbedCSS ? { fontEmbedCSS } : { skipFonts: true }), includeStyleProperties: captureStyleProperties(), style });
-		const blob = still() ? await new Promise<Blob | null>((resolve) => canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.82)) : null;
+		// `face: 'screen'`: the picture the live tile shows. `hostFamilies`: the sheet carries every face this slide draws,
+		// so the camera leaves out the page's vendored rules for those families, as the chat's one-slide look does
+		// (deck-export.js `rasterizeSlidePreview`). `settle`: WebKit decodes a picture nested in the slide's SVG only
+		// after the first draw (settled-canvas.js). `sheet: 'slide'`: only the rules that can reach this slide, not the
+		// frame's whole engine sheet (about 1.5 MB): a poster took 172 to 180 ms in Chromium with the whole sheet and
+		// 35 to 43 ms with this, against 47 ms with html-to-image (#4067; the same picture on every gallery slide).
+		let missing = false;
+		const canvas = await captureSlideCanvas(section, {
+			scale: (box.width * dpr) / w,
+			face: 'screen',
+			sheet: 'slide',
+			fontCss: fonts.css,
+			hostFamilies: fonts.vendored,
+			toDataUri: readDataUri,
+			onImageError: (url: string) => {
+				if (drawnBySlide(section, url)) missing = true;
+			},
+			settle: (svg, drawSlide) => settleSlideDraw(svg, drawSlide),
+		});
+		const blob = still() && !missing ? await new Promise<Blob | null>((resolve) => canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.82)) : null;
 		performance.measure('lattice-poster-capture', { start: t0, end: performance.now(), detail: { kept: !!blob, bytes: blob?.size ?? 0 } });
 		return blob;
 	} catch {

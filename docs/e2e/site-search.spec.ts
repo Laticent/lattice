@@ -10,8 +10,8 @@ import { SEARCH_INDEX_FLOOR } from '../scripts/check-search-index.mjs';
 // plugin demos (CatalogLayout), Features and Comparison now mark their <main> too. The 18 library
 // demos stay out: each stands alone by design.
 //
-// SEARCH_INDEX_FLOOR (186) = 61 docs + 81 layout pages + 42 catalog pages + Features + Comparison, as the audit counted. studio-smoke checks
-// the same floor on the built file (scripts/check-search-index.mjs), before any test runs.
+// SEARCH_INDEX_FLOOR (186) = 61 docs + 81 layout pages + 42 catalog pages + Features + Comparison, as the audit counted. studio-smoke and the
+// docs deploy check the built file (scripts/check-search-index.mjs): every built page that carries the attribute, and this floor.
 
 type Hit = { url: string };
 

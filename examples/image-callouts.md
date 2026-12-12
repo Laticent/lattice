@@ -33,7 +33,7 @@ A screenshot, a view or a face carries more than one thing worth naming. `@callo
 
 ![The Lattice Studio, writing a deck](media/studio-craft.png)
 
-`@callout{[{The live preview, x=49.4-98.6, y=29-73, spotlight}, {Slide strip, x=48.8-98.6, y=92-96}], style=chip}`
+`@callout{[{The live preview, x=49.4-98.6, y=29-73, spotlight}, {Slide strip, x=48.8-98.6, y=92-96, spotlight}], style=chip}`
 
 ---
 

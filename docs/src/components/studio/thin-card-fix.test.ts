@@ -1,7 +1,7 @@
 import { Text } from '@codemirror/state';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { cardPolicy } from './photo-verdict';
-import { addCardInk, applyFixAt, photoDiagnostic } from './thin-card-fix';
+import { addCardInk, applyFixAt, inkFixNode, type MeasuredPhoto, photoDiagnostic } from './thin-card-fix';
 
 const DECK = '---\ntitle: T\n---\n\n<!-- @meta{layout=image, class=full-bleed image-card-clear} -->\n\n## One\n\n![A lake](sample:photo-wide.svg)\n\n---\n\n<!-- @meta{layout=image, class=full-bleed image-card-clear} -->\n\n## Two\n\n![A lake](sample:photo-wide.svg)\n';
 
@@ -101,3 +101,76 @@ describe('a `---` slide split on its headings: the fix and the underline are the
 	});
 });
 
+
+describe('inkFixNode: the measured words land in room already reserved for them', () => {
+	const verdict = { low: true, ratio: 1.8, floor: 4.5, fix: 'image-card-light', fixRatio: 9.1, message: 'The text on this photo reads at 1.8:1 (needs 4.5:1). Setting the card ink light lifts it to 9.1:1.', label: 'Set card ink light', src: 'live' } as const;
+	it('opens on lint\'s words beside unseen copies of the longest measured words, then swaps only the words', () => {
+		vi.useFakeTimers();
+		try {
+			let measured: MeasuredPhoto = null;
+			const node = inkFixNode('Lint says the card is thin.', { slideOf: () => 0, partOf: () => 0, source: () => DECK, onApply: () => {}, onScreen: () => true, measured: () => measured });
+			document.body.append(node);
+			const text = node.firstElementChild as HTMLElement;
+			const cells = () => Array.from(text.children) as HTMLElement[];
+			const shown = () => cells().filter((c) => c.style.visibility !== 'hidden');
+			expect(text.style.display).toBe('grid');
+			expect(cells().every((c) => c.style.gridArea.startsWith('1 / 1'))).toBe(true);
+			expect(shown().map((c) => c.textContent)).toEqual(['Lint says the card is thin.']);
+			const sizers = cells().filter((c) => c.style.visibility === 'hidden');
+			expect(sizers.every((c) => c.getAttribute('aria-hidden') === 'true' && c.classList.contains('cm-ink-sizer'))).toBe(true);
+			// Room for lint's words and for each fix the verdict can name, at its widest numbers; held in an attribute the theme
+			// draws, so the tooltip's text is only the words shown.
+			expect(sizers.map((c) => c.dataset.words)).toContain('Lint says the card is thin.');
+			expect(sizers.some((c) => c.dataset.words?.startsWith('The text on this photo reads at most 88.8:1') && c.dataset.words.includes('No fix here clears it'))).toBe(true);
+			expect(text.textContent).toBe('Lint says the card is thin.');
+			measured = { slideIndex: 0, verdict };
+			vi.advanceTimersByTime(250);
+			expect(shown().map((c) => c.textContent)).toEqual([verdict.message]);
+			expect(text.textContent).toBe(verdict.message);
+			expect(cells().filter((c) => c.style.visibility === 'hidden')).toEqual(sizers);
+			node.remove();
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+	it('takes the measured words however late they land while the tooltip is open (a phone reads the photo slowly)', () => {
+		vi.useFakeTimers();
+		try {
+			let measured: MeasuredPhoto = null;
+			const node = inkFixNode('Lint says the card is thin.', { slideOf: () => 0, partOf: () => 0, source: () => DECK, onApply: () => {}, onScreen: () => true, measured: () => measured });
+			document.body.append(node);
+			const text = node.firstElementChild as HTMLElement;
+			// Twelve seconds and no measure: on the owner's iPhone the words never changed, and the watch had given up at ten.
+			vi.advanceTimersByTime(12_000);
+			expect(text.textContent).toBe('Lint says the card is thin.');
+			measured = { slideIndex: 0, verdict };
+			vi.advanceTimersByTime(250);
+			expect(text.textContent).toBe(verdict.message);
+			node.remove();
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+	it('a tooltip opened while its slide is off screen still takes the measured words when the slide is measured', () => {
+		vi.useFakeTimers();
+		try {
+			let measured: MeasuredPhoto = null;
+			// The owner's iPhone: a tap on another slide's warning opens its tooltip before the caret's move reaches the preview.
+			const node = inkFixNode('Lint says the card is thin.', { slideOf: () => 0, partOf: () => 0, source: () => DECK, onApply: () => {}, onScreen: () => false, measured: () => measured });
+			document.body.append(node);
+			const text = node.firstElementChild as HTMLElement;
+			measured = { slideIndex: 0, verdict };
+			vi.advanceTimersByTime(250);
+			expect(text.textContent).toBe(verdict.message);
+			node.remove();
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+	it('reserves nothing when the measured words are there on the first frame', () => {
+		const node = inkFixNode('Lint says the card is thin.', { slideOf: () => 0, partOf: () => 0, source: () => DECK, onApply: () => {}, onScreen: () => true, measured: () => ({ slideIndex: 0, verdict }) });
+		const text = node.firstElementChild as HTMLElement;
+		expect(text.style.display).toBe('');
+		expect(text.textContent).toBe(verdict.message);
+	});
+});

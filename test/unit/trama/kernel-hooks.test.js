@@ -105,6 +105,61 @@ describe('trama — the fixed-positions router', () => {
     assert.equal(geo.routes.length, 3);
   });
 
+  /** A routed drawing moved back into the caller's coordinates (route shifts it to the margin). */
+  const placed = (geo, positions, id) => {
+    const dx = positions[id].x - geo.nodes[id].cx, dy = positions[id].y - geo.nodes[id].cy;
+    return geo.routes.map((r) => r.points.map((p) => ({ x: p.x + dx, y: p.y + dy })));
+  };
+
+  test('a line meets a shape only where its ports allow, and a shape with none is an obstacle only', () => {
+    const shapes = [{ id: 'a', ports: { B: [[0, 0]] } }, { id: 'b', ports: { T: [[20, 20]] } }, { id: 'wall', ports: {} }];
+    const positions = { a: { x: 100, y: 100 }, b: { x: 400, y: 100 }, wall: { x: 250, y: 100 } };
+    const sizes = { a: { w: 100, h: 40 }, b: { w: 100, h: 40 }, wall: { w: 40, h: 40 } };
+    const geo = graphLayoutKernel().route({ shapes, edges: [{ from: 'a', to: 'b' }] }, sizes, positions);
+    assert.ok(geo);
+    assert.equal(hard(geo.quality), 0, JSON.stringify(geo.quality));
+    const [pts] = placed(geo, positions, 'a');
+    // It leaves a's bottom at its middle and reaches b's top 20 right of its middle: nowhere else.
+    assert.deepEqual(pts[0], { x: 100, y: 120 });
+    assert.deepEqual(pts.at(-1), { x: 420, y: 80 });
+    // FALSIFIABLE: with no ports the line runs level, side to side, round the wall.
+    const free = graphLayoutKernel().route({ shapes: shapes.map(({ id }) => ({ id })), edges: [{ from: 'a', to: 'b' }] }, sizes, positions);
+    assert.notDeepEqual(placed(free, positions, 'a')[0].at(-1), { x: 420, y: 80 });
+  });
+
+  test('no line leaves the bounds: it goes round the long way instead', () => {
+    // A wall between two boxes, nearer the top: the short way round is over it, which the bounds forbid.
+    const shapes = [{ id: 'a' }, { id: 'b' }, { id: 'wall', ports: {} }];
+    const positions = { a: { x: 100, y: 100 }, b: { x: 500, y: 100 }, wall: { x: 300, y: 110 } };
+    const sizes = { a: { w: 100, h: 40 }, b: { w: 100, h: 40 }, wall: { w: 40, h: 80 } };
+    const bounds = { x: 0, y: 60, w: 700, h: 400 };
+    const model = { shapes, edges: [{ from: 'a', to: 'b' }] };
+    const geo = graphLayoutKernel().route(model, sizes, positions, { bounds });
+    assert.ok(geo);
+    assert.equal(hard(geo.quality), 0, JSON.stringify(geo.quality));
+    for (const p of placed(geo, positions, 'a')[0]) assert.ok(p.y >= 60 && p.y <= 460 && p.x >= 0 && p.x <= 700, JSON.stringify(p));
+    // FALSIFIABLE: unbounded, the same line goes over the wall, past the top.
+    const loose = graphLayoutKernel().route(model, sizes, positions);
+    assert.ok(Math.min(...placed(loose, positions, 'a')[0].map((p) => p.y)) < 60);
+  });
+
+  test('a line turns outside a field, not on it', () => {
+    // A picture under the source: the line crosses it, but its jog sits beyond the picture's edge, where it costs
+    // nothing more (a Z's jog may sit anywhere between its ends).
+    const shapes = [{ id: 'a', ports: { R: [[-15, 15]] } }, { id: 'b', ports: { L: [[-15, 15]] } }];
+    const positions = { a: { x: 100, y: 100 }, b: { x: 460, y: 220 } };
+    const sizes = { a: { w: 60, h: 30 }, b: { w: 60, h: 30 } };
+    const field = { x: 0, y: 0, w: 300, h: 300 };
+    const model = { shapes, edges: [{ from: 'a', to: 'b' }] };
+    const inside = (p) => p.x > field.x + 0.5 && p.x < field.x + field.w - 0.5 && p.y > field.y + 0.5 && p.y < field.y + field.h - 0.5;
+    const turns = (geo) => placed(geo, positions, 'a')[0].slice(1, -1);
+    const geo = graphLayoutKernel().route(model, sizes, positions, { fields: [field] });
+    assert.ok(geo);
+    assert.ok(turns(geo).length > 0 && !turns(geo).some(inside), JSON.stringify(turns(geo)));
+    // FALSIFIABLE: with no field, the line turns on what would be the picture.
+    assert.ok(turns(graphLayoutKernel().route(model, sizes, positions)).some(inside));
+  });
+
   test('a shape with no position is not guessed at', () => {
     const shapes = [{ id: 'a' }, { id: 'b' }];
     assert.equal(graphLayoutKernel().route({ shapes, edges: [] }, { a: { w: 90, h: 40 }, b: { w: 90, h: 40 } }, { a: { x: 0, y: 0 } }), null);

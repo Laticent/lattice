@@ -1,7 +1,10 @@
 // Unit tests for the pure halves of scripts/csp.mjs. No build, no dist.
 
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { classify, evaluatesCode, exemption, LINK_ONLY_ORIGINS, OPEN_ORIGINS, ORIGIN_DIRECTIVES, ownOriginsIn, PREVIEW_ORIGIN, policyFor, RUNTIME_ORIGINS, selfOrigins, sha256, withPolicy, writesInlineFrameScript } from './csp.mjs';
+import { chunkTraits, classify, evaluatesCode, exemption, IMPORTED_RUNTIMES, LINK_ONLY_ORIGINS, OPEN_ORIGINS, ORIGIN_DIRECTIVES, ownOriginsIn, PREVIEW_ORIGIN, policyFor, RUNTIME_ORIGINS, SHELL_FRAMED_CHUNKS, selfOrigins, sha256, withPageSources, withPolicy, writesInlineFrameScript } from './csp.mjs';
 
 // The site's own origins, which every 'self' directive names beside it, as this run's environment builds them.
 const OWN = selfOrigins([]).join(' '); // as this run's environment builds it (a PR run in CI adds the preview project)
@@ -62,6 +65,12 @@ describe('policyFor', () => {
 		expect(selfOrigins([], { GITHUB_HEAD_REF: 'claude/x' })).toEqual(['https://lattice.style', PREVIEW_ORIGIN]);
 		expect(selfOrigins([], { GITHUB_HEAD_REF: '' })).toEqual(['https://lattice.style']);
 	});
+	it('takes a local origin with any port for the e2e build, and nothing looser', () => {
+		expect(selfOrigins(['--self-origin=http://localhost:*'], {})).toEqual(['https://lattice.style', 'http://localhost:*']);
+		for (const bad of ['http://*', 'http://127.0.0.1:*/x', '*', 'http://127.0.0.1:**', 'javascript:1']) expect(() => selfOrigins([`--self-origin=${bad}`], {}), bad).toThrow(/self-origin/);
+		const p = policyFor(page(''), {}, ['https://lattice.style', 'http://localhost:*']);
+		expect(ownOriginsIn(`<meta content="${p}">`)).toEqual(['https://lattice.style', 'http://localhost:*']);
+	});
 	// --check rebuilds the policy with this run's origins; a page built with --self-origin (build:e2e)
 	// differs only there, and reading the page's own origins back is what tells that from a rewrite.
 	it('does not count a `<script>` code span inside a template literal as a frame script', () => {
@@ -114,6 +123,7 @@ describe('exemption', () => {
 	// A fake module graph: each entry chunk maps to what everything it can load contains.
 	const reach = (graph) => (roots) => {
 		const origins = new Set();
+		const runtimes = new Set();
 		let frame = false;
 		let evals = false;
 		let sandbox = false;
@@ -122,8 +132,9 @@ describe('exemption', () => {
 			evals ||= Boolean(graph[r]?.evals);
 			sandbox ||= Boolean(graph[r]?.sandbox);
 			for (const o of graph[r]?.origins ?? []) origins.add(o);
+			for (const u of graph[r]?.runtimes ?? []) runtimes.add(u);
 		}
-		return { frame, evals, sandbox, origins };
+		return { frame, evals, sandbox, origins, runtimes };
 	};
 	const withApp = page('<script type="module" src="/_astro/app.js"></script>');
 
@@ -189,7 +200,7 @@ describe('exemption', () => {
 		expect(exempt).toBeNull();
 		expect(allow).toEqual({ 'frame-src': ['https://www.tiktok.com'], 'connect-src': ['https://openrouter.ai', 'https://www.tiktok.com'] });
 		const p = policyFor(page(''), allow);
-		expect(p).toContain(`connect-src 'self' ${OWN} https://openrouter.ai https://www.tiktok.com`);
+		expect(p).toContain(`connect-src 'self' ${OWN} data: blob: https://openrouter.ai https://www.tiktok.com`);
 		expect(p).toContain('frame-src https://www.tiktok.com');
 		expect(p).not.toContain("frame-src 'none'");
 		expect(p).not.toContain('github.com');
@@ -198,8 +209,27 @@ describe('exemption', () => {
 		expect(classify(withApp, reach({ 'app.js': { sandbox: true } })).allow).toEqual({ 'frame-src': ["'self'"] });
 		expect(policyFor(page(''), classify(withApp, reach({ 'app.js': {} })).allow)).toContain("frame-src 'none'");
 	});
-	it('exempts a page that imports code from an open origin', () => {
-		expect(exemption(withApp, reach({ 'app.js': { origins: ['esm.run', 'openrouter.ai'] } }))).toBe('network');
+	it('gives a page that imports a pinned runtime every source it was measured to reach, and nothing for the host alone', () => {
+		const kokoro = 'https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm';
+		const { exempt, allow } = classify(withApp, reach({ 'app.js': { origins: ['cdn.jsdelivr.net', 'openrouter.ai'], runtimes: [kokoro] } }));
+		expect(exempt).toBeNull();
+		expect(allow['script-src']).toEqual(IMPORTED_RUNTIMES[kokoro]['script-src']);
+		expect(allow['connect-src']).toEqual(['https://openrouter.ai', ...IMPORTED_RUNTIMES[kokoro]['connect-src']]);
+		// Paths, never the CDN's host: jsDelivr serves any package.
+		for (const src of allow['script-src']) expect(src).toMatch(/^https:\/\/cdn\.jsdelivr\.net\/npm\/[^/]+(?:\/[^/]+)?\//);
+		expect(policyFor(page(''), allow)).not.toMatch(/https:\/\/cdn\.jsdelivr\.net[ ;]/);
+		// Naming the host (a map's provenance link) grants nothing.
+		expect(policyFor(page(''), classify(withApp, reach({ 'app.js': { origins: ['cdn.jsdelivr.net'] } })).allow)).not.toMatch(/jsdelivr|hf\.co/);
+	});
+	it('holds every pinned import URL in the code to the table, so a bump without a re-measure fails', () => {
+		const read = (f) => fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', f), 'utf8');
+		const inCode = [read('components/studio/ai/mastro-model.js'), read('playground/voice-model.js')].flatMap((c) => c.match(/https:\/\/cdn\.jsdelivr\.net\/npm\/[^'"`\s]+\/\+esm/g) ?? []);
+		expect(new Set(inCode)).toEqual(new Set(Object.keys(IMPORTED_RUNTIMES)));
+		for (const url of Object.keys(IMPORTED_RUNTIMES)) expect(url).toMatch(/@\d[^/]*\/\+esm$/);
+	});
+	it('names one source once in a directive, however many origins ask for it', () => {
+		const { allow } = classify(withApp, reach({ 'app.js': { origins: ['www.tiktok.com'], runtimes: Object.keys(IMPORTED_RUNTIMES) } }));
+		for (const list of Object.values(allow)) expect(new Set(list).size).toBe(list.length);
 	});
 	it('gives a policy to a page whose code only names link-only origins', () => {
 		expect(exemption(withApp, reach({ 'app.js': { origins: ['github.com', 'react.dev'] } }))).toBeNull();
@@ -214,7 +244,7 @@ describe('exemption', () => {
 		expect(() => classify(inline('fetch("https://tracker.example/x")'), reach({ 'app.js': {} }))).toThrow(/tracker\.example.*ORIGIN_DIRECTIVES/);
 		expect(exemption(inline('eval("1")'), reach({ 'app.js': {} }))).toBe('eval');
 		expect(classify(inline('fetch("https://openrouter.ai/api")'), reach({ 'app.js': {} })).allow).toEqual({ 'connect-src': ['https://openrouter.ai'] });
-		expect(exemption(inline('import("https://esm.run/x")'), reach({ 'app.js': {} }))).toBe('network');
+		expect(classify(inline('import("https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm")'), reach({ 'app.js': {} })).allow['script-src']).toContain('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/');
 		// A data block and a script loaded from a file are not inline code.
 		expect(exemption(page('<script type="application/ld+json">{"u":"https://tracker.example"}</script>'), reach({}))).toBeNull();
 		expect(exemption(page('<script src="/x.js">eval("1")</script>'), reach({}))).toBeNull();
@@ -235,5 +265,49 @@ describe('the policy', () => {
 	it('names only directives the policy writes, so an allowance cannot silently miss', () => {
 		const written = policyFor(page('')).split('; ').map((d) => d.split(' ')[0]);
 		for (const ds of Object.values(ORIGIN_DIRECTIVES)) for (const d of ds) expect(written).toContain(d);
+		for (const r of Object.values(IMPORTED_RUNTIMES)) for (const d of Object.keys(r)) expect(written).toContain(d);
+	});
+	it('writes every measured runtime host as a full https source', () => {
+		for (const r of Object.values(IMPORTED_RUNTIMES)) for (const list of Object.values(r)) for (const src of list) expect(src).toMatch(/^https:\/\/(?:\*\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:\/\S*)?$/);
+	});
+	it("adds a page's own sources (PAGE_SOURCES) to exactly the directives named, once each", () => {
+		const allow = withPageSources({ 'connect-src': ['https://a.example'] }, { 'img-src': ['https:'], 'connect-src': ['https://a.example', 'https://b.example'] });
+		expect(allow).toEqual({ 'connect-src': ['https://a.example', 'https://b.example'], 'img-src': ['https:'] });
+		const p = policyFor(page(''), allow);
+		expect(p).toContain(`img-src 'self' ${OWN} data: blob: https:`);
+		expect(p).toContain(`media-src 'self' ${OWN} data: blob:;`);
+		// The site's own origins still read back from img-src (ownOriginsIn), extra sources and all.
+		expect(ownOriginsIn(`<meta content="${p}">`)).toEqual(OWN.split(' '));
+	});
+});
+
+describe('chunkTraits', () => {
+	// The shape the player's bundle has: an inline script whose document's policy is written in later, at a slot.
+	const player = 'const out=`<!DOCTYPE html><html><head>${SLOT}</head><body><p>x</p><script>${js}</script></body></html>`;';
+	it('excuses an inline-script document only in a chunk SHELL_FRAMED_CHUNKS names', () => {
+		expect(SHELL_FRAMED_CHUNKS.some((re) => re.test('player-core.generated.Ab12.js'))).toBe(true);
+		const named = chunkTraits('player-core.generated.Ab12.js', player);
+		expect(named.frame).toBe(false);
+		expect(named.shellFramed).toBe(true);
+		// The same code in any other chunk still makes its page a frame page.
+		const other = chunkTraits('deck-export.Cd34.js', player);
+		expect(other.frame).toBe(true);
+		expect(other.shellFramed).toBe(false);
+	});
+	it('excuses nothing in a named chunk that writes no inline-script document', () => {
+		expect(chunkTraits('player-core.generated.Ab12.js', 'export const x = 1;')).toMatchObject({ frame: false, shellFramed: false });
+	});
+	it('marks a chunk that names either shell file, so its page may frame its own origin', () => {
+		expect(chunkTraits('a.js', 'u("lattice-sandbox.html")').shell).toBe(true);
+		expect(chunkTraits('a.js', 'u("lattice-player-frame.html")').shell).toBe(true);
+		expect(chunkTraits('a.js', 'u("lattice-image-fetch.html")').shell).toBe(true);
+		expect(chunkTraits('a.js', 'u("lattice-runtime.js")').shell).toBe(false);
+	});
+	it('reads evaluation, by text and by chunk name, and outside origins', () => {
+		expect(chunkTraits('a.js', 'new Function("x")').evals).toBe(true);
+		expect(chunkTraits('font-subset.Zz.js', 'export {}').evals).toBe(true);
+		expect(chunkTraits('a.js', 'fetch("https://openrouter.ai/x")').origins).toEqual(['openrouter.ai']);
+		expect(chunkTraits('a.js', 'import("https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm")').runtimes).toEqual(['https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm']);
+		expect(chunkTraits('a.js', 'import("https://cdn.jsdelivr.net/npm/kokoro-js@1.3.0/+esm")').runtimes).toEqual([]);
 	});
 });

@@ -150,6 +150,8 @@ export interface FakeDrive {
 	permissionId(account?: string): string;
 	/** Bytes the account's quota allows; uploads that would pass it get `storageQuotaExceeded`. */
 	setQuota(account: string, bytes: number): void;
+	/** What `about.get` reports as the account's `displayName` (default: the account's name) and `photoLink` (default: none, as Drive omits it). */
+	setProfile(account: string, profile: { displayName?: string; photoLink?: string | null }): void;
 }
 
 export interface FakeDriveOptions {
@@ -195,6 +197,8 @@ interface Account {
 	changes: { seq: number; fileId: string; time: number }[];
 	quota: number;
 	generated: Set<string>;
+	displayName: string;
+	photoLink: string | null;
 }
 interface Upload {
 	account: Account;
@@ -252,6 +256,8 @@ export function fakeDrive(options: FakeDriveOptions = {}): FakeDrive {
 				changes: [],
 				quota: quotaDefault,
 				generated: new Set(),
+				displayName: name,
+				photoLink: null,
 			};
 			accounts.set(name, a);
 		}
@@ -519,7 +525,7 @@ export function fakeDrive(options: FakeDriveOptions = {}): FakeDrive {
 			const used = usage(a);
 			return masked(200, {
 				kind: 'drive#about',
-				user: { kind: 'drive#user', displayName: a.name, emailAddress: `${a.name}@example.test`, permissionId: a.permissionId, me: true },
+				user: { kind: 'drive#user', displayName: a.displayName, ...(a.photoLink ? { photoLink: a.photoLink } : {}), emailAddress: `${a.name}@example.test`, permissionId: a.permissionId, me: true },
 				storageQuota: { limit: String(a.quota), usage: String(used), usageInDrive: String(used) },
 			}, params, '');
 		}
@@ -928,6 +934,11 @@ export function fakeDrive(options: FakeDriveOptions = {}): FakeDrive {
 				.sort((x, y) => (x.path < y.path ? -1 : x.path > y.path ? 1 : x.id < y.id ? -1 : 1));
 		},
 		permissionId: (name = 'me') => account(name).permissionId,
+		setProfile(name, profile) {
+			const a = account(name);
+			if (profile.displayName !== undefined) a.displayName = profile.displayName;
+			if (profile.photoLink !== undefined) a.photoLink = profile.photoLink;
+		},
 		setQuota(name, bytes) {
 			account(name).quota = bytes;
 		},

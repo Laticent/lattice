@@ -11,6 +11,11 @@
  *                                                     tokens read in the first N API calls, the first
  *                                                     action, and the context and process tokens paid
  *                                                     before it
+ *   node tools/cold-start-eval.mjs corpus [--json]  tokens of the whole process corpus (the workflow docs,
+ *                                                     role cards, hard rules, operating mode, orchestration,
+ *                                                     owner profile and process skills) and the lines of the
+ *                                                     process tools: the weight a slice of the cabina-core
+ *                                                     plan (#4058) must cut, measured before and after
  *   node tools/cold-start-eval.mjs planted [<snapshot.json>]
  *                                                     run cc:boot on the planted snapshot
  *                                                     (test/fixtures/cold-start/planted.json): each of
@@ -93,6 +98,38 @@ function reading(outputs) {
     }
   }
   return out.join('\n');
+}
+
+// ── The whole process corpus ──────────────────────────────────────────────────────────────
+
+/** The process docs and tools, by glob-free lists (a new file joins by being added here). */
+export const CORPUS = {
+  docs: [
+    'engineering/workflow.md',
+    ...fs.readdirSync(path.join(ROOT, 'engineering/workflow')).filter((n) => n.endsWith('.md')).sort().map((n) => `engineering/workflow/${n}`),
+    ...fs.readdirSync(path.join(ROOT, 'engineering/roles')).filter((n) => n.endsWith('.md')).sort().map((n) => `engineering/roles/${n}`),
+    'engineering/hard-rules.md',
+    'engineering/operating-mode.md',
+    'engineering/orchestration.md',
+    'engineering/owner-profile.md',
+    ...['fleet', 'queue', 'merge', 'meter', 'progress', 'confidence', 'raise', 'checkpoint', 'rotate', 'archive', 'oracle'].map((w) => `.claude/skills/${w}/SKILL.md`),
+  ],
+  tools: [
+    '.claude/hooks/owner-merge-gate.mjs',
+    ...['arm-batch.mjs', 'arm-batch-core.mjs', 'merge-question.mjs', 'merge-eligible.mjs', 'stop-merges.mjs', 'revert.mjs', 'baton.js', 'relay-core.js', 'relay.js', 'card.js', 'agent-card.js', 'cc-query.mjs', 'cc-query-core.mjs', 'oracle-core.mjs', 'fleet-meta.js', 'pickup.js'].map((n) => `tools/${n}`),
+  ],
+};
+
+export function corpus() {
+  const read = (f) => (fs.existsSync(path.join(ROOT, f)) ? fs.readFileSync(path.join(ROOT, f), 'utf8') : null);
+  const docs = CORPUS.docs.map((f) => ({ f, tokens: read(f) === null ? null : count(read(f)) }));
+  const tools = CORPUS.tools.map((f) => ({ f, lines: read(f) === null ? null : read(f).split('\n').length }));
+  return {
+    docTokens: docs.reduce((n, d) => n + (d.tokens || 0), 0),
+    toolLines: tools.reduce((n, t) => n + (t.lines || 0), 0),
+    docs: docs.sort((a, b) => (b.tokens || 0) - (a.tokens || 0)),
+    tools,
+  };
 }
 
 // ── Transcripts ────────────────────────────────────────────────────────────────────────────
@@ -224,6 +261,15 @@ function main(argv) {
     console.log(transcript(file, { turns: ti >= 0 ? Number(rest[ti + 1]) : 20, json: rest.includes('--json') }));
     return 0;
   }
+  if (cmd === 'corpus') {
+    const c = corpus();
+    if (rest.includes('--json')) console.log(JSON.stringify(c, null, 1));
+    else {
+      console.log(`process docs: ${c.docTokens} tokens in ${c.docs.length} files · process tools: ${c.toolLines} lines in ${c.tools.length} files`);
+      for (const d of c.docs.slice(0, 12)) console.log(`  ${String(d.tokens ?? 'missing').padStart(7)}  ${d.f}`);
+    }
+    return 0;
+  }
   if (cmd === 'planted') {
     const file = rest[0] || path.join(ROOT, 'test/fixtures/cold-start/planted.json');
     const r = checkPlanted(JSON.parse(fs.readFileSync(file, 'utf8')));
@@ -234,7 +280,7 @@ function main(argv) {
 }
 
 function usage() {
-  console.error('usage: node tools/cold-start-eval.mjs reading | transcript <jsonl> [--turns N] [--json] | planted [<snapshot>]');
+  console.error('usage: node tools/cold-start-eval.mjs reading | corpus [--json] | transcript <jsonl> [--turns N] [--json] | planted [<snapshot>]');
   return 2;
 }
 

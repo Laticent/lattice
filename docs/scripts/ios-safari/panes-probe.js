@@ -148,6 +148,21 @@ async function latticePanesProbe() {
 			// is set once its ESM import settles; the bake attribute says whether the head seed's frame was offered. A resource
 			// entry is written only when its response ENDS, so an engine or theme file that never finished (each goes through the
 			// service worker) is one missing here.
+			// WHETHER THE PREVIEW WAS EVER ASKED TO RENDER. A hidden preview owes no render (DeckPreview.tsx `render`, the
+			// `active` guard): a phone that booted on the editor pane, or a split with the preview side collapsed, shows exactly
+			// this stall with no gate at all. The stored pane is what the phone booted from (boot-pane.ts `readPhonePane`).
+			`shown: ${(() => {
+				const pressed = [...document.querySelectorAll('button[aria-label="Preview"]')].filter((b) => !b.closest('[inert]')).map((b) => b.getAttribute('aria-pressed'));
+				let pane = 'unreadable';
+				let collapsed = 'unreadable';
+				try {
+					pane = localStorage.getItem('lattice-studio-phone-pane') ?? 'none';
+					collapsed = sessionStorage.getItem('lattice-docs-split-studio-collapsed') ?? 'none';
+				} catch {
+					// a blocked store: say so
+				}
+				return `Preview pressed ${pressed.join(',') || 'n/a'}, stored phone pane ${pane}, split collapsed ${collapsed}`;
+			})()}`,
 			`engine ${window.LatticePlayground ? 'loaded' : 'NOT loaded'}`,
 			`bake ${box?.getAttribute('data-lattice-bake') ?? 'none'}`,
 			// The step the newest render is waiting on (docs/src/playground/single-slide-render.ts `markGate`). Anything short of

@@ -63,6 +63,30 @@ for (const path of [
 	copyFileSync(pdf, join(publicDir, 'examples', `${path.split('/').pop()}.pdf`));
 	copied++;
 }
+// Stage the Studio's getting-started screenshots at /studio-samples/getting-started/, for the sample deck
+// of that name (docs/src/components/studio/decks.ts). The committed copy lives beside its example deck,
+// examples/media/getting-started/, so the CLI and the Studio draw the same files; this is a staged,
+// gitignored copy.
+const studioShots = join(here, '..', '..', 'examples', 'media', 'getting-started');
+if (!existsSync(studioShots)) {
+	console.error(`sync-portal: missing ${studioShots} — the getting-started deck's screenshots are gone.`);
+	process.exit(1);
+}
+rmSync(join(publicDir, 'studio-samples', 'getting-started'), { recursive: true, force: true });
+cpSync(studioShots, join(publicDir, 'studio-samples', 'getting-started'), { recursive: true });
+copied++;
+// Stage the docs' own example decks (the getting-started page's "See it as a deck"). The nightly
+// bless is the one writer of examples/*.pdf, so a deck merged today has its PDF from the next bless
+// on; until then the build warns rather than fails, and the link waits for that night.
+for (const name of ['getting-started']) {
+	const pdf = join(here, '..', '..', 'examples', `${name}.pdf`);
+	if (!existsSync(pdf)) {
+		console.warn(`sync-portal: ${pdf} is not blessed yet — /examples/${name}.pdf serves after the next nightly bless.`);
+		continue;
+	}
+	copyFileSync(pdf, join(publicDir, 'examples', `${name}.pdf`));
+	copied++;
+}
 // Stage the agent pack (tools/build-agent-kit.mjs → dist/agent-kit/) at /agents/, so an agent
 // that starts at /llms.txt never leaves the domain: /agents/start.md, one file per layout under
 // /agents/components/, the craft guides under /agents/skills/, the checker at

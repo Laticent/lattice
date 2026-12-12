@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CAPTURE_FRAME_FILE } from '../../../../lib/export/capture-frame-shell.mjs';
+import { PLAYER_FRAME_FILE } from '../../../../lib/export/player-frame-shell.mjs';
 import { STUDIO_ASSETS } from '../../../../lib/plugins/assets.generated.mjs';
 import { recordEngineUrl, resetEngineBase } from '../../lib/engine-base';
 import { PREPARED_THEME_FILE } from '../../lib/theme-font-urls.mjs';
@@ -101,9 +103,9 @@ describe('startStudioWarmUp', () => {
 		expect(queueFor({ foundryUsed: true })).toHaveLength(3);
 	});
 
-	it('on a LITE device keeps only the clip notice and Hide/Show: no surfaces, no Foundry, no fonts (device-capability-tiers §4)', () => {
-		expect(queueFor({ lite: true, source: '$x$', diagramRuntimeUrl: '/lattice-runtime.js', foundryUsed: true, themeBase: '/themes/' })).toHaveLength(2);
-		expect(queueFor({ lite: false, foundryUsed: true, themeBase: '/themes/' }).length).toBeGreaterThan(6);
+	it('on a LITE device keeps only the clip notice, Hide/Show and the export shells: no surfaces, no Foundry, no fonts (device-capability-tiers §4)', () => {
+		expect(queueFor({ lite: true, source: '$x$', diagramRuntimeUrl: '/lattice-runtime.js', foundryUsed: true, themeBase: '/themes/' })).toHaveLength(3);
+		expect(queueFor({ lite: false, foundryUsed: true, themeBase: '/themes/' }).length).toBeGreaterThan(7);
 	});
 });
 
@@ -130,8 +132,8 @@ describe('startStudioWarmUp — fonts', () => {
 	it('appends one step per font, after every other warm-up, fetching the frame\'s own URL at low priority', async () => {
 		const fetch = fetchStub();
 		const queue = queueFor({ themeBase: '/playground/v/f1/themes/' });
-		expect(queue).toHaveLength(7 + WARM_FONT_FILES.length);
-		await queue[7].load();
+		expect(queue).toHaveLength(8 + WARM_FONT_FILES.length);
+		await queue[8].load();
 		expect(fetch).toHaveBeenCalledTimes(1);
 		expect(fetch.mock.calls[0][0]).toBe(`/playground/v/f1/themes/fonts/${WARM_FONT_FILES[0]}.woff2`);
 		expect(fetch.mock.calls[0][1]).toMatchObject({ priority: 'low' });
@@ -144,7 +146,7 @@ describe('startStudioWarmUp — fonts', () => {
 			show = r;
 		});
 		const queue = queueFor({ themeBase: '/playground/v/f2/themes/', firstSlide });
-		const loading = Promise.all(queue.slice(7).map((w) => w.load()));
+		const loading = Promise.all(queue.slice(8).map((w) => w.load()));
 		// Drain the microtasks the loaders queued: none may reach fetch while the slide is still pending.
 		for (let i = 0; i < 10; i++) await Promise.resolve();
 		expect(fetch).not.toHaveBeenCalled();
@@ -175,7 +177,7 @@ describe('startStudioWarmUp — fonts', () => {
 			quiet,
 			lite: () => false,
 		});
-		const loading = queue[7].load();
+		const loading = queue[8].load();
 		for (let i = 0; i < 10; i++) await Promise.resolve();
 		expect(quiet).toHaveBeenCalledTimes(1);
 		expect(fetch).not.toHaveBeenCalled();
@@ -194,7 +196,7 @@ describe('startStudioWarmUp — fonts', () => {
 				show = r;
 			});
 			const queue = queueFor({ themeBase: '/playground/v/s1/themes/', firstSlide });
-			const loading = queue[6].load();
+			const loading = queue[7].load();
 			for (let i = 0; i < 10; i++) await Promise.resolve();
 			expect(fetch).not.toHaveBeenCalled();
 			show();
@@ -213,15 +215,15 @@ describe('startStudioWarmUp — fonts', () => {
 		const fetch = fetchStub();
 		recordEngineUrl('/playground/v/s2/lattice-playground.js');
 		const queue = queueFor({ themeBase: '/playground/v/s2/themes/', source: '$x$', foundryUsed: true });
-		// clip, hide, compose, present, read, the chart kernels, the plugin library, Foundry, then the theme, then one step per font.
-		expect(queue).toHaveLength(9 + WARM_FONT_FILES.length);
-		await queue[8].load();
+		// clip, hide, the shells, compose, present, read, the chart kernels, the plugin library, Foundry, then the theme, then one step per font.
+		expect(queue).toHaveLength(10 + WARM_FONT_FILES.length);
+		await queue[9].load();
 		expect(fetch.mock.calls.map(([u]) => u)).toContain(`/playground/v/s2/themes/${PREPARED_THEME_FILE}`);
 	});
 
 	it('warms no font under Save-Data', () => {
 		Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true });
-		expect(queueFor({ themeBase: '/playground/v/f3/themes/' })).toHaveLength(2);
+		expect(queueFor({ themeBase: '/playground/v/f3/themes/' })).toHaveLength(3);
 	});
 
 	it('warms no font without a themeBase', () => {
@@ -241,4 +243,15 @@ describe('warmable', () => {
 		expect(failing).toHaveBeenCalledTimes(1);
 		expect(after).toHaveBeenCalledTimes(1);
 	});
+
+	it('warms the export shells beside the engine, even under Save-Data, so an offline export finds them cached', async () => {
+		const fetch = vi.fn(async (_url: string | URL) => new Response('<!doctype html>'));
+		vi.stubGlobal('fetch', fetch);
+		Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true });
+		const queue = queueFor({ themeBase: '/playground/v/sh1/themes/' });
+		await queue[2].load();
+		const urls = fetch.mock.calls.map(([u]) => String(u));
+		expect(urls).toEqual([`${location.origin}/playground/v/sh1/${CAPTURE_FRAME_FILE}`, `${location.origin}/playground/v/sh1/${PLAYER_FRAME_FILE}`]);
+	});
 });
+
