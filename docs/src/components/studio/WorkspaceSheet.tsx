@@ -1,17 +1,18 @@
-import { Archive, BookOpen, Cpu, Database, Download, ExternalLink, FileBox, FolderTree, Image as ImageIcon, KeyRound, Languages, LifeBuoy, MessageSquareText, MonitorDown, MousePointer2, PencilLine, PencilRuler, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Trash2, TriangleAlert, Type, Volume2, Wallet, Zap } from 'lucide-react';
+import { Archive, BookOpen, Cpu, Database, Download, ExternalLink, FileBox, FolderTree, Image as ImageIcon, KeyRound, Languages, LifeBuoy, MessageSquareText, MonitorDown, MousePointer2, Palette, PencilLine, PencilRuler, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Trash2, TriangleAlert, Type, Volume2, Zap } from 'lucide-react';
 import * as React from 'react';
 import { orSupportsCache } from '@/components/studio/ai/or-cache.js';
 import { fmtPrice, fmtTokens, fmtUSD } from '@/components/studio/ai/or-catalog.js';
 import { readCachingEnabled, readDedupEnabled, readSpendByUse, writeCachingEnabled, writeDedupEnabled } from '@/components/studio/ai/spend.js';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { PanelBody, PanelHeader, PanelSheet } from '@/components/ui/panel';
-import { PillTabs } from '@/components/ui/pill-tabs';
+import { PanelDrillBack, PanelHeader, PanelSheet } from '@/components/ui/panel';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { clearCrashReports, collectCrashReports, crashReportStats, OPEN_CRASH_REPORT_EVENT, startCrashSentinel, stopCrashSentinel } from '@/lib/crash-sentinel';
 import { OVERRIDE_KEY } from '@/lib/device-tier-keys';
 import { notify } from '@/lib/notify';
+import { openRouterKeyHint, providerKeyHint } from '@/lib/openrouter-key.js';
+import { useIsPhone } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';
 import { FIDELITY_OVERLAY_AVAILABLE, fidelityOverlayEnabled, onFidelityOverlayEnabledChange, setFidelityOverlayEnabled } from '@/playground/fidelity-overlay-prefs';
 import { cheapestVoiceEnabled, DEFAULT_BITRATE_KBPS, lookaheadPref, MAX_PARALLEL, narrationBitrate, narrationCacheEnabled, pacePref, parallelPref, setCheapestVoiceEnabled, setLookaheadPref, setNarrationBitrate, setNarrationCacheEnabled, setPacePref, setParallelPref } from '@/playground/narration-prefs.js';
@@ -23,6 +24,7 @@ import { onToursEnabledChange, setToursEnabled, toursEnabled } from '@/playgroun
 import { onViewportDebugEnabledChange, setViewportDebugEnabled, VIEWPORT_DEBUG_AVAILABLE, viewportDebugEnabled } from '@/playground/viewport-debug-prefs';
 import { onVizOverlayEnabledChange, setVizOverlayEnabled, VIZ_OVERLAY_AVAILABLE, vizOverlayEnabled } from '@/playground/viz-overlay-prefs';
 import { ChatModelSection, ImageReaderSection, ProvidersSection, VoiceModelSection } from './AiModelSections';
+import { KEY_PROVIDERS, OtherProviders } from './ApiKeyPanel';
 import { disconnectAllProviders, } from './api-key';
 import { packBundle } from './asset-bundle';
 import { type BackupBusy, BackupRestore } from './BackupRestore';
@@ -36,7 +38,7 @@ import { LanguageSelect } from './LanguageSelect';
 import { useViewKey } from './live/follow-bus';
 import { describeLocalUse } from './local-quota';
 import { connectOpenRouter, mastroSpend, setBudget, useMastroStatus } from './mastro';
-import { AI_CONNECTIONS_LEAD, AI_MODELS_LEAD, AI_USED_BY, WORKSPACE_DEFAULT_TAB, WORKSPACE_HEADER, WORKSPACE_TABS, WorkspaceAiSection, WorkspaceGroupLabel, WorkspaceLead, WorkspaceSelectionLabel, type WorkspaceTab } from './panel-shells';
+import { AI_MODELS_LEAD, AI_USED_BY, SETTINGS_SECTION_EVENT, SETTINGS_SECTIONS, SettingsFrame, type SettingsSectionId, SettingsSectionTitle, WORKSPACE_HEADER, WorkspaceGroupLabel, WorkspaceSelectionLabel } from './panel-shells';
 import { listStoredScenes } from './scene-library';
 import { languageFor } from './studio-language';
 import {
@@ -54,39 +56,24 @@ import {
 	saveSettings,
 	truncateCodePoints,
 } from './studio-store';
+import { type SavedTheme, themeSelectGroups } from './ThemePicker';
 import { downloadBlob } from './workspace-backup-meta';
 
 
 const pct = (used: number, total: number) => (total > 0 ? Math.min(100, Math.max(0, (used / total) * 100)) : 0);
 
-// Workspace Settings — "your setup", distinct from the deck Inspector's "deck-wide".
-// Two tabs: General holds the non-AI workspace prefs — the workspace LANGUAGE (the
-// default every deck inherits and both AI tiers write in; a deck overrides it from
-// its Inspector), placement-handle style, PDF page format, and where decks live; AI
-// holds everything about the model, in stacked sections:
-//   · Model — the GENERATION switch (Cloud / On-device) that picks the ACTIVE tier.
-//     Connection ≠ active (Studio Policy B): the cloud stays connected but dormant while
-//     you run on-device, and one tap resumes it.
-//   · Spend — the authoritative OpenRouter account balance beside the live session tally
-//     and your client-side cap.
-//   · Instructions — the standing voice + generation prefs.
-// Language is a GENERAL workspace default, not an AI knob: it describes the deck's own
-// language (its `lang`, carried into every export + read-aloud), which the AI merely
-// inherits — so it lives under General, and cloud/on-device share it rather than each
-// carrying their own. Spend + Instructions used to be their own tabs; they're facets of
-// the AI model, so they live as sections under AI rather than as sibling tabs.
-const TABS = WORKSPACE_TABS;
-type Tab = WorkspaceTab;
+// Settings — "your setup", distinct from the deck Inspector's "deck-wide". A sidebar of
+// sections grouped by what a person is trying to do (engineering/decisions/
+// 2026-12-12-studio-settings-ia.md): AI first, OpenRouter at its head; then the Studio itself,
+// present and export, your data, help, and Advanced last. On a phone the list opens one section.
+// The map and the frame live in panel-shells.tsx, shared with the loading frame. Every control
+// below keeps its behavior and its stored key; only where it lives changed.
 // Was a hand-rolled mono-11px-uppercase row — one of four near-identical subhead
 // treatments across the drawers. Now a thin shim over `PanelSection`'s head so this
 // surface shares the one grammar; kept as a named component because ~20 call sites
 // pass `{icon}` + children rather than a `label` string.
 const GroupLabel = WorkspaceGroupLabel;
 
-// A secondary section inside the AI tab (Spend, Instructions) — each sits below the Model
-// section behind a hairline divider + top space, so the long scroll reads as distinct
-// regions rather than one undifferentiated column.
-const AiSection = WorkspaceAiSection;
 
 // A single Data-tab row — one storage category, its stat line, and the same
 // two-tap DeleteBtn the Library uses (HARD RULE #15: one delete affordance,
@@ -182,10 +169,66 @@ function HandlePreview({ kind }: { kind: HandleStyle }) {
 	);
 }
 
-export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
-	const [tab, setTab] = React.useState<Tab>(WORKSPACE_DEFAULT_TAB);
-	// Live: others see that Setup is open, and which tab. Never the values, and never moved here (it holds this person's own keys and data).
-	useViewKey('setupTab', open ? tab : null);
+/** What the Appearance section reads and writes; the Studio owns the theme and the mode. */
+export type SettingsAppearance = { palette: string; mode: string; saved: SavedTheme[]; onPalette: (name: string) => void; onMode: () => void };
+
+/** Any cloud route has a key in this browser (read from storage, so it is right on the first frame). */
+function anyCloudKey(): boolean {
+	return !!openRouterKeyHint() || KEY_PROVIDERS.some((p) => !!providerKeyHint(p));
+}
+
+export function WorkspaceSheet({
+	open,
+	onOpenChange,
+	appearance,
+	onOpenShortcuts,
+	onOpenFeedback,
+}: {
+	open: boolean;
+	onOpenChange: (v: boolean) => void;
+	appearance?: SettingsAppearance;
+	onOpenShortcuts?: () => void;
+	onOpenFeedback?: () => void;
+}) {
+	const phone = useIsPhone();
+	const [section, setSection] = React.useState<SettingsSectionId>('openrouter');
+	// On a phone the list is the first screen; a section is a level below it.
+	const [phoneSection, setPhoneSection] = React.useState<SettingsSectionId | null>(null);
+	// Each open starts where a person needs to be: OpenRouter until a cloud route is connected,
+	// otherwise Models. A caller that names a section (the needs-key cards) wins over both.
+	const asked = React.useRef<SettingsSectionId | null>(null);
+	React.useEffect(() => {
+		const onAsk = (e: Event) => {
+			const id = (e as CustomEvent<SettingsSectionId>).detail;
+			if (!SETTINGS_SECTIONS.some((s) => s.id === id)) return;
+			asked.current = id;
+			setSection(id);
+			setPhoneSection(id);
+		};
+		addEventListener(SETTINGS_SECTION_EVENT, onAsk);
+		return () => removeEventListener(SETTINGS_SECTION_EVENT, onAsk);
+	}, []);
+	// Crossing into phone width with a section open keeps you in it, rather than dropping you back
+	// on the list (and closing whatever chooser was open inside it).
+	const wasPhone = React.useRef(phone);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: reacts to the breakpoint only
+	React.useEffect(() => {
+		if (phone && !wasPhone.current) setPhoneSection(section);
+		wasPhone.current = phone;
+	}, [phone]);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: decided once per open, from the stored chat selection painted on the first frame
+	React.useEffect(() => {
+		if (!open) {
+			asked.current = null;
+			return;
+		}
+		if (asked.current) return;
+		const first: SettingsSectionId = anyCloudKey() || chatSource === 'device' ? 'models' : 'openrouter';
+		setSection(first);
+		setPhoneSection(null);
+	}, [open]);
+	// Live: others see that Settings is open, and which section. Never the values, and never moved here (it holds this person's own keys and data).
+	useViewKey('setupTab', open ? section : null);
 	const [dedup, setDedup] = React.useState(true);
 	React.useEffect(() => { setDedup(readDedupEnabled()); }, []);
 	const [caching, setCaching] = React.useState(true);
@@ -389,16 +432,16 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 	const [deletingAll, setDeletingAll] = React.useState(false);
 	const refreshGov = React.useCallback(() => { loadGovernanceStats().then(setGov).catch(() => {}); }, []);
 	React.useEffect(() => {
-		if (open && tab === 'Data') { refreshGov(); return; }
+		if (open && section === 'storage') { refreshGov(); return; }
 		// Disarm every two-tap delete the moment the sheet closes OR the user
-		// navigates to another tab (mirrors Library.tsx's `else { setArmed(null) }`
+		// navigates to another section (mirrors Library.tsx's `else { setArmed(null) }`
 		// on !open) — WorkspaceSheet is mounted unconditionally by StudioShell, so
 		// its state otherwise survives both, and a stale "armed" button would fire
 		// a destructive clear on the NEXT single, unrelated click.
 		setGovArmed(null);
 		setDeleteAllOpen(false);
 		setDeleteAllText('');
-	}, [open, tab, refreshGov]);
+	}, [open, section, refreshGov]);
 	const clearCategory = async (key: string, fn: () => void | Promise<void>, msg: string) => {
 		setGovBusy(key);
 		try {
@@ -498,579 +541,72 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 
 
 
+	// Which section a person needs first: OpenRouter until a cloud route is connected (nothing
+	// works before a model is), otherwise the models in use.
+	const status: Partial<Record<SettingsSectionId, { text: string; tone?: 'warn' }>> = {
+		openrouter: openRouterKeyHint() ? { text: 'Connected' } : { text: 'Not connected', tone: 'warn' },
+	};
+	const go = (id: SettingsSectionId) => {
+		setSection(id);
+		setPhoneSection(id);
+	};
+	const title = (id: SettingsSectionId, lead?: React.ReactNode) => <SettingsSectionTitle id={id} lead={lead} />;
+
 	return (
-		<PanelSheet open={open} onOpenChange={onOpenChange} side="right" width="md">
-			{/* A plain title. This carried an inline `your setup` in 10px mono uppercase —
-			    the app's only eyebrow, hand-rolled TRAILING the title, in the one position
-			    `PanelHeader`'s own (never-used) `eyebrow` slot did not support. The panel is
-			    launched from a control labeled "Workspace settings"; the title does not need
-			    to re-explain itself in a treatment no other header uses. */}
-			<PanelHeader icon={WORKSPACE_HEADER.icon} title={WORKSPACE_HEADER.title} />
-			<PanelBody padded={false} className="p-5">
-					<PillTabs
-						className="mb-4"
-						ariaLabel="Workspace settings"
-						value={tab}
-						onValueChange={(v) => setTab(v as Tab)}
-						tabs={TABS.map((t) => ({ value: t, label: t }))}
-					/>
-
-					{tab === 'General' && (
+		<PanelSheet open={open} onOpenChange={onOpenChange} side="right" width="lg">
+			<PanelDrillBack to={phone && phoneSection !== null ? { label: 'Settings', onBack: () => setPhoneSection(null) } : null}>
+				<PanelHeader icon={WORKSPACE_HEADER.icon} title={WORKSPACE_HEADER.title} />
+			</PanelDrillBack>
+			<SettingsFrame section={phone ? phoneSection : section} onSelect={go} phone={phone} status={status}>
+				<div key={section} className="[&>div>*:nth-child(2)]:mt-0">
+					{section === 'openrouter' && (
 						<div>
-							{/* ── LANGUAGE — the workspace-wide default every deck inherits and both AI
-							    tiers write in. A deck overrides it from its Inspector (`lang:` front
-							    matter). English only for now; the picker widens as data later. ── */}
-							<GroupLabel icon={<Languages className="size-3.5" />}>Language</GroupLabel>
-							<p className="mb-3 text-xs text-muted-foreground">The default language for this workspace. Every deck inherits it — its document language and the language the AI writes content in (slides, refine, chat) — unless a deck sets its own in the Inspector. English only for now.</p>
-							<LanguageSelect
-								value={language}
-								ariaLabel="Workspace language"
-								onValueChange={(v) => { setLanguage(v); saveSettings({ language: v }); notify(`Workspace language: ${languageFor(v).label}.`); }}
-							/>
-							<p className="mt-3 flex items-center gap-1.5 text-[11px] text-muted-foreground"><SlidersHorizontal className="size-3" /> Both AI tiers — cloud and on-device — write in this language; component and theme names stay in English.</p>
-
-							<div className="mt-6">
-								<GroupLabel icon={<LensIcon className="size-3.5" />}>Default reader views</GroupLabel>
-								<div className="flex items-start gap-3 rounded-xl border border-border bg-background p-3">
-									<Switch
-										checked={lensDefaults}
-										onCheckedChange={(v) => { setLensDefaults(v); saveSettings({ lensDefaults: v }); notify(v ? 'Default reader views on.' : 'Default reader views off.'); }}
-										aria-label="Default reader views"
-										className="mt-0.5"
-									/>
-									<span className="flex flex-col gap-0.5">
-										<span className="text-[13px] font-semibold text-[var(--text-heading)]">Start every deck with two reader views</span>
-										<span className="text-[11px] leading-snug text-muted-foreground"><strong className="font-semibold text-foreground">Bottom line</strong> (the answer) and <strong className="font-semibold text-foreground">The evidence</strong> (the proof) appear in the Reader views panel as <em>Starter</em> views you fill in and approve — nothing is written to a deck until you tag or approve one. Turn this off and any starter you haven’t touched is hidden across your decks; views you’ve tagged or approved stay put.</span>
-									</span>
-								</div>
+							{title('openrouter', 'One account for every model. Sign in once and the Studio can write, read your pictures and speak, billed in one place.')}
+							<ProvidersSection status={ai} onConnect={connect} connecting={connecting} />
+							<div className="mt-5 rounded-xl border border-border bg-card px-3.5 py-1">
+								<div className="text-[11px] font-semibold text-muted-foreground pt-2.5">What it powers</div>
+								<div className="flex items-start justify-between gap-3 border-b border-border py-2.5 text-[12.5px]"><span className="shrink-0 font-semibold text-[var(--text-heading)]">Chat model</span><span className="min-w-0 text-right text-[11.5px] text-muted-foreground">{AI_USED_BY.chat}</span></div>
+								<div className="flex items-start justify-between gap-3 border-b border-border py-2.5 text-[12.5px]"><span className="shrink-0 font-semibold text-[var(--text-heading)]">Image reader</span><span className="min-w-0 text-right text-[11.5px] text-muted-foreground">{AI_USED_BY.image}</span></div>
+								<div className="flex items-start justify-between gap-3 py-2.5 text-[12.5px]"><span className="shrink-0 font-semibold text-[var(--text-heading)]">Voice</span><span className="min-w-0 text-right text-[11.5px] text-muted-foreground">{AI_USED_BY.voice}</span></div>
 							</div>
-
-							<div className="mt-6">
-								<GroupLabel icon={<ImageIcon className="size-3.5" />}>Callout grid</GroupLabel>
-								<div className="flex items-start gap-3 rounded-xl border border-border bg-background p-3">
-									<Switch
-										checked={calloutGrid}
-										onCheckedChange={(v) => { setCalloutGrid(v); saveSettings({ calloutGrid: v }); notify(v ? 'Callout grid on.' : 'Callout grid off.'); }}
-										aria-label="Show callout grid"
-										className="mt-0.5"
-									/>
-									<span className="flex flex-col gap-0.5">
-										<span className="text-[13px] font-semibold text-[var(--text-heading)]">Show callout grid</span>
-										<span className="text-[11px] leading-snug text-muted-foreground">Lays the A1–H8 grid over every picture in the preview, so you can read the cell a callout names: <code>@callout{'{'}[{'{'}Moonrise, for=F3{'}'}]{'}'}</code>. Only you see it; exports leave it out.</span>
-									</span>
-								</div>
-							</div>
-
-							<div className="mt-6">
-							<GroupLabel icon={<PencilLine className="size-3.5" />}>Starting mode</GroupLabel>
-							<p className="mb-3 text-xs text-muted-foreground">Which surface the Studio opens on. You can always move between them with the mode dial in the header — this is only where you start.</p>
-							<div className="grid grid-cols-3 gap-2.5">
-								{POSTURE_CHOICES.map((c) => {
-									const active = posture === c.value;
-									return (
-										<label
-											key={c.value}
-											className={cn('flex cursor-pointer flex-col items-center gap-2 rounded-xl border p-3 text-center transition-colors focus-within:ring-2 focus-within:ring-[var(--accent)]', active ? 'border-[var(--accent)] bg-[color-mix(in_srgb,var(--accent)_10%,transparent)]' : 'border-border bg-background hover:border-[color-mix(in_srgb,var(--accent)_40%,var(--border))]')}
-										>
-											<input
-												type="radio"
-												name="starting-posture"
-												value={c.value}
-												checked={active}
-												onChange={() => { setPostureState(c.value); saveSettings({ posture: c.value }); notify(`Studio opens on ${c.title}.`); }}
-												className="sr-only"
-											/>
-											<span className="text-[var(--accent)]" aria-hidden>{c.icon}</span>
-											<span className="flex flex-col gap-0.5">
-												<span className="text-[13px] font-semibold text-[var(--text-heading)]">{c.title}</span>
-												<span className="text-[11px] leading-snug text-muted-foreground">{c.blurb}</span>
-											</span>
-										</label>
-									);
-								})}
-							</div>
-							</div>
-
-							<div className="mt-6">
-							<GroupLabel icon={<MousePointer2 className="size-3.5" />}>Placement handles</GroupLabel>
-							<p className="mb-3 text-xs text-muted-foreground">How the finish designer draws the drag handles you place a wash, mark, or spotlight with — on the canvas over your specimen.</p>
-							<div className="grid grid-cols-2 gap-2.5">
-								{HANDLE_CHOICES.map((c) => {
-									const active = handleStyle === c.value;
-									return (
-										<label
-											key={c.value}
-											className={cn('flex cursor-pointer flex-col items-center gap-2 rounded-xl border p-3 text-center transition-colors focus-within:ring-2 focus-within:ring-[var(--accent)]', active ? 'border-[var(--accent)] bg-[color-mix(in_srgb,var(--accent)_10%,transparent)]' : 'border-border bg-background hover:border-[color-mix(in_srgb,var(--accent)_40%,var(--border))]')}
-										>
-											<input
-												type="radio"
-												name="handle-style"
-												value={c.value}
-												checked={active}
-												onChange={() => { setHandleStyle(c.value); saveSettings({ handleStyle: c.value }); notify(`Placement handles: ${c.title.toLowerCase()}.`); }}
-												className="sr-only"
-											/>
-											<HandlePreview kind={c.value} />
-											<span className="flex flex-col gap-0.5">
-												<span className="text-[13px] font-semibold text-[var(--text-heading)]">{c.title}</span>
-												<span className="text-[11px] leading-snug text-muted-foreground">{c.blurb}</span>
-											</span>
-										</label>
-									);
-								})}
-							</div>
-							<p className="mt-3 flex items-center gap-1.5 text-[11px] text-muted-foreground"><SlidersHorizontal className="size-3" /> Applies to every finish handle; changes take effect live in the designer.</p>
-							</div>
-
-							<div className="mt-6">
-								<GroupLabel icon={<Download className="size-3.5" />}>PDF export</GroupLabel>
-								<p className="mb-3 text-xs text-muted-foreground">How Share → PDF builds the file. Text &amp; vectors is the same writer the command line uses: words, charts and images stay real, over one picture of each slide's background.</p>
-								<div className="grid grid-cols-2 gap-2.5">
-									{PDF_WRITER_CHOICES.map((c) => {
-										const active = pdfWriter === c.value;
-										return (
-											<label
-												key={c.value}
-												className={cn('flex cursor-pointer flex-col items-center gap-2 rounded-xl border p-3 text-center transition-colors focus-within:ring-2 focus-within:ring-[var(--accent)]', active ? 'border-[var(--accent)] bg-[color-mix(in_srgb,var(--accent)_10%,transparent)]' : 'border-border bg-background hover:border-[color-mix(in_srgb,var(--accent)_40%,var(--border))]')}
-											>
-												<input
-													type="radio"
-													name="pdf-writer"
-													value={c.value}
-													checked={active}
-													onChange={() => { setPdfWriter(c.value); saveSettings({ pdfWriter: c.value }); notify(`PDF export: ${c.title.toLowerCase()}.`); }}
-													className="sr-only"
-												/>
-												<span className="grid size-8 place-items-center">
-													{c.value === 'text'
-														? <Type className="size-5" style={{ color: 'var(--accent)' }} />
-														: <ImageIcon className="size-5" style={{ color: 'var(--accent)' }} />}
-												</span>
-												<span className="flex flex-col gap-0.5">
-													<span className="text-[13px] font-semibold text-[var(--text-heading)]">{c.title}</span>
-													<span className="text-[11px] leading-snug text-muted-foreground">{c.blurb}</span>
-												</span>
-											</label>
-										);
-									})}
-								</div>
-								<p className="mt-3 flex items-center gap-1.5 text-[11px] text-muted-foreground"><SlidersHorizontal className="size-3" /> Applies to Share → PDF in this Studio; PowerPoint and Print are unaffected.</p>
-							</div>
-
-							{pdfWriter === 'photo' && (
-							<div className="mt-6">
-								<GroupLabel icon={<ImageIcon className="size-3.5" />}>Photo page format</GroupLabel>
-								<p className="mb-3 text-xs text-muted-foreground">How a photo-per-page PDF embeds each slide's picture. Lossless is pixel-perfect and, on a typical slide deck, also the smaller file. Photographic accepts slight JPEG compression (rarely visible), which pays off when your slides are mostly photos.</p>
-								<div className="grid grid-cols-2 gap-2.5">
-									{PDF_PAGE_CHOICES.map((c) => {
-										const active = pdfPages === c.value;
-										return (
-											<label
-												key={c.value}
-												className={cn('flex cursor-pointer flex-col items-center gap-2 rounded-xl border p-3 text-center transition-colors focus-within:ring-2 focus-within:ring-[var(--accent)]', active ? 'border-[var(--accent)] bg-[color-mix(in_srgb,var(--accent)_10%,transparent)]' : 'border-border bg-background hover:border-[color-mix(in_srgb,var(--accent)_40%,var(--border))]')}
-											>
-												<input
-													type="radio"
-													name="pdf-pages"
-													value={c.value}
-													checked={active}
-													onChange={() => { setPdfPages(c.value); saveSettings({ pdfPages: c.value }); notify(`PDF pages: ${c.title.toLowerCase()} (${c.value.toUpperCase()}).`); }}
-													className="sr-only"
-												/>
-												<span className="grid size-8 place-items-center">
-													{c.value === 'png'
-														? <span className="grid size-6 place-items-center rounded-md border-[1.5px] font-mono text-[9px] font-bold" style={{ borderColor: 'var(--accent)', color: 'var(--accent)' }}>1:1</span>
-														: <ImageIcon className="size-5" style={{ color: 'var(--accent)' }} />}
-												</span>
-												<span className="flex flex-col gap-0.5">
-													<span className="text-[13px] font-semibold text-[var(--text-heading)]">{c.title}</span>
-													<span className="text-[11px] leading-snug text-muted-foreground">{c.blurb}</span>
-												</span>
-											</label>
-										);
-									})}
-								</div>
-							</div>
-							)}
-
-							<div className="mt-6">
-								<GroupLabel icon={<Download className="size-3.5" />}>Overflow marker on export</GroupLabel>
-								<p className="mb-3 text-xs text-muted-foreground">A slide with more content than fits is <strong>clipped</strong> — the overflow is not scrollable and does not print. Exported decks say so rather than losing it quietly. This is who the marker speaks to, not whether it appears.</p>
-								<div className="grid gap-2.5">
-									{OVERFLOW_MARKER_CHOICES.map((c) => {
-										const active = overflowMarker === c.value;
-										return (
-											<label
-												key={c.value}
-												className={cn('flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition-colors focus-within:ring-2 focus-within:ring-[var(--accent)]', active ? 'border-[var(--accent)] bg-[color-mix(in_srgb,var(--accent)_10%,transparent)]' : 'border-border bg-background hover:border-[color-mix(in_srgb,var(--accent)_40%,var(--border))]')}
-											>
-												<input
-													type="radio"
-													name="overflow-marker"
-													value={c.value}
-													checked={active}
-													onChange={() => { setOverflowMarker(c.value); saveSettings({ overflowMarker: c.value }); notify(`Overflow marker on export: ${c.title.toLowerCase()}.`); }}
-													className="sr-only"
-												/>
-												<span className="flex flex-col gap-0.5">
-													<span className="text-[13px] font-semibold text-[var(--text-heading)]">{c.title}</span>
-													<span className="text-[11px] leading-snug text-muted-foreground">{c.blurb}</span>
-												</span>
-											</label>
-										);
-									})}
-								</div>
-								<p className="mt-3 flex items-center gap-1.5 text-[11px] text-muted-foreground"><SlidersHorizontal className="size-3" /> Applies to Share → Marp bundle in this Studio; the other formats are unaffected. You can change it for one export in that step, and while editing here you always see the full signal.</p>
-							</div>
-
-							{/* Install the app — the Studio IS the app (the manifest launches here).
-							    Four honest states; never a dead button. */}
-							<div className="mt-6">
-								<GroupLabel icon={<MonitorDown className="size-3.5" />}>Install the app</GroupLabel>
-								{install === 'installed' ? (
-									<p className="text-xs text-muted-foreground"><span className="font-semibold text-[var(--text-heading)]">Installed on this device</span> — the icon launches straight into the Studio, and it works offline.</p>
-								) : install === 'promptable' ? (
-									<div>
-										<p className="mb-2.5 text-xs text-muted-foreground">Put the Studio on your home screen or dock: its own window, its own icon, works offline.</p>
-										<button type="button" onClick={doInstall} className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-3 py-2.5 text-[13px] font-semibold text-primary-foreground"><MonitorDown className="size-4" />Install app</button>
-									</div>
-								) : install === 'ios-manual' ? (
-									<div className="rounded-xl border border-border bg-card p-3">
-										<p className="text-[12.5px] font-semibold text-[var(--text-heading)]">Add to your home screen</p>
-										<p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">iPhone/iPad installs by hand: tap <span className="font-semibold text-[var(--text-heading)]">Share</span> (the square with the arrow), then <span className="font-semibold text-[var(--text-heading)]">Add to Home Screen</span>. The icon launches straight into the Studio and works offline.</p>
-									</div>
-								) : (
-									<p className="text-[11px] leading-relaxed text-muted-foreground">Your browser installs from its own menu — look for “Install app” or “Add to Home Screen”.</p>
-								)}
-							</div>
-
-							{/* Guided tours — a shared cross-surface flag the PLAYGROUND's tour reads
-							    (playground-tour.js → guided-tour.js). Its only switch used to live in the
-							    Drawing Board's settings panel, so when that route was deleted anyone who
-							    had turned tours off could never turn them back on. It lives here now. */}
-							<div className="mt-6">
-								<GroupLabel icon={<LifeBuoy className="size-3.5" />}>Guided tours</GroupLabel>
-								<label htmlFor="ws-tours" className="flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
-									<Switch id="ws-tours" aria-label="Guided tours" checked={tours} onCheckedChange={(next) => { setTours(next); setToursEnabled(next); }} />
-									<span className="min-w-0">
-										<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Guided tours</span>
-										<span className="block text-[11px] text-muted-foreground">First-visit walkthroughs and the “Tour” button on the Playground. Turn off to hide them everywhere.</span>
-									</span>
-								</label>
-							</div>
-
-							{/* Diagnostics — the live performance overlay. Off by default; the
-							    switch drives the shared cross-surface pref, so it also governs
-							    the Playground and mirrors the ?perf URL param. */}
-							{PERF_OVERLAY_AVAILABLE && (
-								<div className="mt-6">
-									<GroupLabel icon={<Cpu className="size-3.5" />}>Diagnostics</GroupLabel>
-									<label htmlFor="ws-perf-overlay" className="flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
-										<Switch id="ws-perf-overlay" aria-label="Performance overlay" checked={perfOverlay} onCheckedChange={(next) => { setPerfOverlay(next); setPerfOverlayEnabled(next); notify(next ? 'Performance overlay on — live render, vitals & runtime.' : 'Performance overlay off.'); }} />
-										<span className="min-w-0">
-											<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Performance overlay</span>
-											<span className="block text-[11px] text-muted-foreground">A live on-screen readout: render-pipeline timings (engine, sanitize, frame, fit), Core Web Vitals, and runtime FPS/memory. Drag to reposition; measured by your own browser.</span>
-										</span>
-									</label>
-									{READALOUD_OVERLAY_AVAILABLE && (
-										<label htmlFor="ws-readaloud-overlay" className="mt-2 flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
-											<Switch id="ws-readaloud-overlay" aria-label="Read-aloud diagnostics" checked={readAloudOverlay} onCheckedChange={(next) => { setReadAloudOverlay(next); setReadAloudOverlayEnabled(next); notify(next ? 'Read-aloud diagnostics on.' : 'Read-aloud diagnostics off.'); }} />
-											<span className="min-w-0">
-												<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Read-aloud diagnostics</span>
-												<span className="block text-[11px] text-muted-foreground">A live readout in Present while narrating: active voice/model, AudioContext state, sync (spoken vs. cues), cadence drift, and a per-sentence trace. Drag to reposition; also via <code>?readaloud-debug=1</code>.</span>
-											</span>
-										</label>
-									)}
-									{VIZ_OVERLAY_AVAILABLE && (
-										<label htmlFor="ws-viz-overlay" className="mt-2 flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
-											<Switch id="ws-viz-overlay" aria-label="Viz diagnostics" checked={vizOverlay} onCheckedChange={(next) => { setVizOverlay(next); setVizOverlayEnabled(next); notify(next ? 'Viz diagnostics on.' : 'Viz diagnostics off.'); }} />
-											<span className="min-w-0">
-												<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Viz diagnostics</span>
-												<span className="block text-[11px] text-muted-foreground">A live readout on the slide you're editing: SVG chart paint (map/quadrant/radar/…) that resolved to black because a themed color dropped — a scoping or token break. The on-device twin of the <code>check:render</code> CI guard; also via <code>?viz</code>.</span>
-											</span>
-										</label>
-									)}
-									{FIDELITY_OVERLAY_AVAILABLE && (
-										<label htmlFor="ws-fidelity-overlay" className="mt-2 flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
-											<Switch id="ws-fidelity-overlay" aria-label="Preview fidelity" checked={fidelityOverlay} onCheckedChange={(next) => { setFidelityOverlay(next); setFidelityOverlayEnabled(next); notify(next ? 'Preview fidelity on.' : 'Preview fidelity off.'); }} />
-											<span className="min-w-0">
-												<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Preview fidelity</span>
-												<span className="block text-[11px] text-muted-foreground">A live readout of how the slide you're editing was rendered: which route ran (that slide alone, or the whole deck), which deck-wide fact forced it, and the page/section position it was handed — plus an on-demand diff against the full-deck render. Reach for it when a page number, a progress rail, or a panel color looks wrong. The on-device twin of <code>npm run equiv</code>; drag to reposition, also via <code>?fidelity</code>.</span>
-											</span>
-										</label>
-									)}
-									{VIEWPORT_DEBUG_AVAILABLE && (
-										<label htmlFor="ws-viewport-debug" className="mt-2 flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
-											<Switch id="ws-viewport-debug" aria-label="Viewport debug" checked={viewportDebug} onCheckedChange={(next) => { setViewportDebug(next); setViewportDebugEnabled(next); notify(next ? 'Viewport debug on — live layout/visual-viewport geometry.' : 'Viewport debug off.'); }} />
-											<span className="min-w-0">
-												<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Viewport debug</span>
-												<span className="block text-[11px] text-muted-foreground">A live readout of the geometry headless CI can't see: layout viewport, visual viewport (size + offset), what <code>svh</code>/<code>dvh</code>/<code>lvh</code> resolve to on this device, the cinema stage height, and the preview frame's rect. Drag to reposition; also via <code>?vvdebug</code>.</span>
-											</span>
-										</label>
-									)}
-									{STORAGE_OVERLAY_AVAILABLE && (
-										<label htmlFor="ws-storage-overlay" className="mt-2 flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
-											<Switch id="ws-storage-overlay" aria-label="Storage overlay" checked={storageOverlay} onCheckedChange={(next) => { setStorageOverlay(next); setStorageOverlayEnabled(next); notify(next ? 'Storage overlay on.' : 'Storage overlay off.'); }} />
-											<span className="min-w-0">
-												<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Storage overlay</span>
-												<span className="block text-[11px] text-muted-foreground">A live readout of the client-side state that accumulates in a normal profile but not in private browsing: storage-quota usage, your localStorage footprint by category (decks, checkpoints, chats, snapshots), the service-worker cache entry counts, and the O(n) boot scan cost that slows reloads as it fills. Drag to reposition; also via <code>?storage</code>.</span>
-											</span>
-										</label>
-									)}
-									{SYSTEM_OVERLAY_AVAILABLE && (
-										<label htmlFor="ws-system-overlay" className="mt-2 flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
-											<Switch id="ws-system-overlay" aria-label="System panel" checked={systemOverlay} onCheckedChange={(next) => { setSystemOverlay(next); setSystemOverlayEnabled(next); notify(next ? 'System panel on — what Lattice sees of this device.' : 'System panel off.'); }} />
-											<span className="min-w-0">
-												<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">System panel</span>
-												<span className="block text-[11px] text-muted-foreground">What Lattice sees of this device: browser, graphics, memory, CPU cores, storage and network, the tier it runs in (Full or Lite) and why, a speed test, and a report you can copy into a bug report. Drag to reposition; also via <code>?system</code>.</span>
-											</span>
-										</label>
-									)}
-								</div>
-							)}
-							{/* Performance mode — the person's own say over the device tier. Not behind the
-							    diagnostics gate: it changes how the app runs, it is not a developer overlay. */}
-							<div className="mt-6">
-								<GroupLabel icon={<Cpu className="size-3.5" />}>Performance mode</GroupLabel>
-								<fieldset aria-label="Performance mode" className="m-0 grid min-w-0 grid-cols-3 gap-1 rounded-xl border border-border bg-background p-1">
-									{(
-										[
-											['auto', 'Auto'],
-											['full', 'Full'],
-											['lite', 'Lite'],
-										] as const
-									).map(([value, label]) => (
-										<button key={value} type="button" aria-pressed={tierChoice === value} onClick={() => chooseTier(value)} className={cn('rounded-lg px-2 py-1.5 text-[12.5px] font-semibold', tierChoice === value ? 'bg-primary text-primary-foreground' : 'text-[var(--text-heading)] hover:bg-[var(--accent-soft)]')}>
-											{label}
-										</button>
-									))}
-								</fieldset>
-								<p className="mt-1.5 text-[11px] text-muted-foreground">Auto picks from this device. Lite keeps every feature but uses less graphics and memory: a simpler loading screen, no blur, smaller previews, and no downloaded on-device models. A browser missing something Lattice needs is declined either way.</p>
-							</div>
-							{/* Crash reports — its OWN group, not a row inside Diagnostics above,
-							    because that whole block sits behind PERF_OVERLAY_AVAILABLE (a GA
-							    gate that is expected to go false one day). A crash report is not a
-							    developer overlay; it is how an author finds out why their work
-							    vanished, and it has to outlive that gate.
-							    A SWITCH, and off by default. The module used to argue the opposite in
-							    its own comments — "a crash you must opt into recording is a crash you
-							    never catch" — and that was a real cost honestly stated, but it was the
-							    wrong trade for what this records: a rolling diary of the session on
-							    this device, including whatever a third-party library chose to pass to
-							    `console.error`. Diagnostics you did not ask for should not be the
-							    default, however careful they are. The cost is named in the off copy
-							    rather than hidden, so turning it on is an informed choice and the
-							    first crash after a fresh install is genuinely not caught.
-							    Since the boot toast was removed this group is also the ONLY way in —
-							    the sentinel never interrupts anyone, because the endings it can see
-							    are mostly the browser unloading an idle tab, and a notice that is
-							    usually a false alarm spends the credibility the true one needs.
-							    ALWAYS PRESENT, including at zero. The first cut hid the whole group
-							    when there was nothing to report — "don't show a permanently-empty
-							    row" — and that was wrong for a DIAGNOSTIC. It was reported from a real
-							    phone as "I don't see it": a hidden row is indistinguishable from a
-							    feature that never shipped, or one that has silently broken.
-							    The reports row and the destructive control still appear only when
-							    there is something to show or destroy. */}
-							<div className="mt-6">
-								<GroupLabel icon={<ShieldAlert className="size-3.5" />}>Crash reports</GroupLabel>
-								<label htmlFor="ws-crash-reports" className="mt-2 flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
-									<Switch
-										id="ws-crash-reports"
-										aria-label="Record what the Studio was doing before a crash"
-										checked={crashOn}
-										onCheckedChange={(next) => {
-											setCrashOn(next);
-											saveSettings({ crashReports: next });
-											// TAKE EFFECT NOW, not on the next load. Turning it on mid-session
-											// starts the recorder (idempotent); turning it off stops it AND drops
-											// the half-written record of the session you were in the middle of —
-											// consent withdrawn is not the same as a clean exit. Past reports are
-											// left alone; the two-tap control below is how those go.
-											if (next) {
-												startCrashSentinel();
-												notify('Recording crash reports on this device.');
-											} else {
-												stopCrashSentinel();
-												setCrashCount(collectCrashReports(Date.now()).length);
-												setCrashStored(crashReportStats().count);
-												notify('Stopped recording crash reports.');
-											}
-										}}
-										className="mt-0.5"
-									/>
-									<span className="min-w-0">
-										<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Record what the Studio was doing before a crash</span>
-										<span className="block text-[11px] leading-snug text-muted-foreground">
-											{crashOn
-												? 'Keeps a rolling record on this device — what you were doing, how memory was trending, and every error it saw, including the ones only the console showed. Nothing is sent anywhere: reporting one opens a pre-filled GitHub issue you read over and submit yourself. Kept for seven days, then dropped.'
-												: 'Off. Nothing is recorded, so a crash that happens now leaves no trail to read. Turn it on and the Studio keeps a rolling record on this device — what you were doing, memory, and the errors it saw — so the NEXT one is diagnosable. It never sends anything anywhere, and it never interrupts you.'}
-										</span>
-									</span>
-								</label>
-								{crashStored > 0 && (
-									<div className="mt-2 flex items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
-										<span className="min-w-0 flex-1">
-											<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">
-												{crashCount === 0
-													? crashStored === 1
-														? '1 recorded session'
-														: `${crashStored} recorded sessions`
-													: crashCount === 1
-														? '1 session ended unexpectedly'
-														: `${crashCount} sessions ended unexpectedly`}
-											</span>
-											<span className="block text-[11px] text-muted-foreground">
-												{crashCount === 0
-													? 'Nothing in these ended unexpectedly, or they are too recent to tell yet. Kept on this device for seven days.'
-													: 'What the Studio was doing, how memory was trending, and every error it saw. Recorded on this device.'}
-											</span>
-										</span>
-										<span className="flex shrink-0 items-center gap-1.5">
-											{crashCount > 0 && (
-											<Button
-												size="sm"
-												variant="outline"
-												onClick={() => {
-													// The report sheet lives in StudioShell (it owns the collected
-													// reports and their dismissal state); this panel is a sibling, so
-													// the hand-off is an event rather than a prop drilled through the
-													// whole shell. Close this one first — two stacked bottom sheets on
-													// a phone is exactly the pile-up panel.tsx exists to prevent.
-													onOpenChange(false);
-													dispatchEvent(new CustomEvent(OPEN_CRASH_REPORT_EVENT));
-												}}
-											>
-												View
-											</Button>
-											)}
-											{/* The SAME two-tap delete the Library and the Data tab use — HARD
-											    RULE #15: one delete affordance, not a bespoke one per surface. */}
-											<DeleteBtn
-												armed={crashArmed}
-												onArm={() => setCrashArmed(true)}
-												onCancel={() => setCrashArmed(false)}
-												onConfirm={() => {
-													clearCrashReports();
-													setCrashArmed(false);
-													setCrashCount(0);
-													setCrashStored(crashReportStats().count);
-													notify('Crash reports cleared.');
-												}}
-												label="crash reports"
-											/>
-										</span>
-									</div>
-								)}
-							</div>
+							<p className="mt-3 text-[12px] leading-relaxed text-muted-foreground">
+								Choose which model does each job in{' '}
+								<button type="button" onClick={() => go('models')} className="font-semibold text-[var(--accent)]">Models</button>. Using Gemini, Anthropic, OpenAI or this device instead? See{' '}
+								<button type="button" onClick={() => go('providers')} className="font-semibold text-[var(--accent)]">Other providers</button>.
+							</p>
 						</div>
 					)}
 
-					{tab === 'AI' && (
+					{section === 'models' && (
 						<div>
-							{/* ── MODELS IN USE — the three selections, each naming its route and what uses it
-							    (2026-11-08-studio-ai-routes-ux.md). The chat chip writes the chat selection. ── */}
-							<GroupLabel icon={<Sparkles className="size-3.5" />}>Models in use</GroupLabel>
-							<WorkspaceLead>{AI_MODELS_LEAD}</WorkspaceLead>
+							{title('models', AI_MODELS_LEAD)}
 							<WorkspaceSelectionLabel first>Chat model</WorkspaceSelectionLabel>
 							<ChatModelSection status={ai} usedBy={AI_USED_BY.chat} />
 							<WorkspaceSelectionLabel>Image reader</WorkspaceSelectionLabel>
 							<ImageReaderSection status={ai} usedBy={AI_USED_BY.image} />
 							<WorkspaceSelectionLabel>Voice model</WorkspaceSelectionLabel>
-							<div>
-								<VoiceModelSection
-									usedBy={AI_USED_BY.voice}
-									more={
-									<div>
-										<p className="mb-3 text-xs text-muted-foreground">How narrated delivery is paced, how far ahead Present fetches its audio, and whether what it fetched is kept for next time.</p>
-										<div className="mb-2 rounded-xl border border-border bg-background px-3 py-2.5">
-									<label htmlFor="ws-pace" className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Pace</label>
-									<p className="mb-2 mt-0.5 text-[11px] leading-relaxed text-muted-foreground">How long Present holds on a new slide before it starts speaking. The slide appears first and the beat gives the room time to read it — the order every presentation coach prescribes. A <strong>divider</strong> slide opens a section and gets a longer beat, the way a chapter break does.</p>
-									<Select value={pace} onValueChange={(v) => { setPaceState(v); setPacePref(v); notify(`Pace: ${v}.`); }}>
-										<SelectTrigger id="ws-pace" className="w-full"><SelectValue /></SelectTrigger>
-										<SelectContent>
-											<SelectItem value="brisk">Brisk — 0.8s between slides, 1.6s between sections</SelectItem>
-											<SelectItem value="natural">Natural — 1.4s / 2.6s (recommended)</SelectItem>
-											<SelectItem value="deliberate">Deliberate — 2.2s / 4.0s</SelectItem>
-										</SelectContent>
-									</Select>
-									<p className="mt-1.5 text-[11px] text-muted-foreground">Deliberate suits a technical or non-native audience; Brisk suits a demo or a room that already knows the material.</p>
-								</div>
-								<div className="rounded-xl border border-border bg-background px-3 py-2.5">
-									<label htmlFor="ws-lookahead" className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Fetch ahead</label>
-									<p className="mb-2 mt-0.5 text-[11px] leading-relaxed text-muted-foreground">How many upcoming slides to synthesize in the background while you present. <strong>Automatic</strong> sizes it from how fast your voice has actually been responding on this network — deeper on a slow link, shallower on a fast one — so you shouldn't normally need to change it. <strong>The whole deck</strong> fetches everything up front, so delivery never touches the network — worth it before a room that matters.</p>
-									<Select value={String(lookahead)} onValueChange={(v) => { setLookaheadState(v); setLookaheadPref(v === 'auto' || v === 'all' ? v : Number(v)); notify(v === 'auto' ? 'Fetch ahead: automatic.' : v === 'all' ? 'Fetch ahead: the whole deck, ready to present offline.' : `Fetch ahead: ${v} slide${v === '1' ? '' : 's'}.`); }}>
-										<SelectTrigger id="ws-lookahead" className="w-full"><SelectValue /></SelectTrigger>
-										<SelectContent>
-											<SelectItem value="auto">Automatic (recommended)</SelectItem>
-											<SelectItem value="0">Off — only the current slide</SelectItem>
-											<SelectItem value="1">1 slide ahead</SelectItem>
-											<SelectItem value="2">2 slides ahead</SelectItem>
-											<SelectItem value="3">3 slides ahead</SelectItem>
-											<SelectItem value="4">4 slides ahead</SelectItem>
-											<SelectItem value="all">The whole deck</SelectItem>
-										</SelectContent>
-									</Select>
-								</div>
-								<div className="mt-2 rounded-xl border border-border bg-background px-3 py-2.5">
-									<label htmlFor="ws-voice-parallel" className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Parallel requests</label>
-									<p className="mb-2 mt-0.5 text-[11px] leading-relaxed text-muted-foreground">How many sentences a cloud voice may speak at once while you present or export. <strong>Automatic</strong> starts from what this voice handled well when we measured it, slows itself down the moment the provider says it is busy, and speeds back up when it clears, so you shouldn't normally need to change it. Choose a number only if your account's rate limit is higher or lower than most. The on-device voice always speaks one sentence at a time.</p>
-									<Select value={parallel} onValueChange={(v) => { setParallelState(v); setParallelPref(v === 'auto' ? 'auto' : Number(v)); notify(v === 'auto' ? 'Parallel requests: automatic.' : `Parallel requests: at most ${v} at once.`); }}>
-										<SelectTrigger id="ws-voice-parallel" className="w-full"><SelectValue /></SelectTrigger>
-										<SelectContent>
-											<SelectItem value="auto">Automatic (recommended)</SelectItem>
-											{Array.from({ length: MAX_PARALLEL }, (_, i) => String(i + 1)).map((n) => (
-												<SelectItem key={n} value={n}>{n === '1' ? '1 at a time' : `Up to ${n} at once`}</SelectItem>
-											))}
-										</SelectContent>
-									</Select>
-								</div>
-								<div className="mt-2 rounded-xl border border-border bg-background px-3 py-2.5">
-									<label htmlFor="ws-narration-bitrate" className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Audio quality</label>
-									<p className="mb-2 mt-0.5 text-[11px] leading-relaxed text-muted-foreground">How much detail to keep in the audio of a deck you <strong>share</strong>. This is the single biggest lever on its size — a 300-sentence deck is about 22 MB at 64 kbps and 44 MB at 128. It applies when the file is built, so it never affects how narration sounds while you are reading here, and it only reaches the two voices that produce uncompressed audio (<strong>on-device</strong> and <strong>Gemini</strong>); every other voice arrives already compressed and is passed through untouched. Speech carries almost nothing above 8 kHz, so the higher settings mostly buy bytes rather than clarity.</p>
-									<Select value={String(narrationBitrateState)} onValueChange={(v) => { setNarrationBitrateState(Number(v)); setNarrationBitrate(Number(v)); notify(`Audio quality: ${v} kbps for shared decks.`); }}>
-										<SelectTrigger id="ws-narration-bitrate" className="w-full"><SelectValue /></SelectTrigger>
-										<SelectContent>
-											<SelectItem value="48">48 kbps — smallest file</SelectItem>
-											<SelectItem value="64">64 kbps — recommended</SelectItem>
-											<SelectItem value="96">96 kbps</SelectItem>
-											<SelectItem value="128">128 kbps — largest file</SelectItem>
-										</SelectContent>
-									</Select>
-									<p className="mt-1.5 text-[11px] text-muted-foreground">Applies to every export, including decks you rehearsed before changing it — nothing is re-synthesized and nothing is re-billed. Narration kept on this device is always stored exactly as the voice made it.</p>
-								</div>
-								<label htmlFor="ws-narration-cache" className="mt-2 flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
-									<Switch id="ws-narration-cache" aria-label="Keep narration on this device" checked={narrationCache} onCheckedChange={(next) => { setNarrationCacheState(next); setNarrationCacheEnabled(next); notify(next ? 'Narration is kept on this device.' : 'Narration is no longer kept between sessions.'); }} />
-									<span className="min-w-0">
-										<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Keep narration on this device</span>
-										<span className="block text-[11px] text-muted-foreground">Store spoken lines in this browser so a deck you've already rehearsed presents instantly, offline, and without paying to synthesize the same words again. Held under a size budget, oldest dropped first; see and clear it under Data → Narration audio.</span>
-									</span>
-								</label>
-								<label htmlFor="ws-cheapest-voice" className="mt-2 flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
-									<Switch id="ws-cheapest-voice" aria-label="Always use the cheapest voice" checked={cheapestVoice} onCheckedChange={(next) => { setCheapestVoiceState(next); setCheapestVoiceEnabled(next); notify(next ? 'Cloud narration now uses the cheapest voice.' : 'Cloud narration is back on the default voice.'); }} />
-									<span className="min-w-0">
-										<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Always use the cheapest voice</span>
-										<span className="block text-[11px] text-muted-foreground">Narrate with the lowest-cost paid cloud voice, counting what it charges for the audio it produces as well as the text you send. When two voices cost within 10% of each other, the better one wins. Free voices are skipped because their rate limits stall long decks. A voice model you pick yourself on the AI tab always wins over this.</span>
-									</span>
-								</label>
-									</div>
-									}
-								/>
-							</div>
+							<VoiceModelSection usedBy={AI_USED_BY.voice} />
+							<p className="mt-4 text-[12px] text-muted-foreground">
+								Pace, fetch ahead and audio kept on this device are in{' '}
+								<button type="button" onClick={() => go('narration')} className="font-semibold text-[var(--accent)]">Narration</button>.
+							</p>
+						</div>
+					)}
 
-							{/* ── CONNECTIONS — where the Studio can reach models. Connecting fills only a
-							    selection that is not set; it never changes one that is. ── */}
-							<AiSection>
-								<GroupLabel icon={<KeyRound className="size-3.5" />}>Connections</GroupLabel>
-								<WorkspaceLead>{AI_CONNECTIONS_LEAD}</WorkspaceLead>
-								<ProvidersSection status={ai} onConnect={connect} connecting={connecting} />
-							</AiSection>
+					{section === 'providers' && (
+						<div>
+							{title('providers', 'Your own provider keys, and models that run in this browser. Connecting adds models; it changes what is in use only when nothing was set.')}
+							<OtherProviders status={ai} />
+						</div>
+					)}
 
+					{section === 'spend' && (
+						<div>
+							{title('spend')}
 							{/* ── SPEND — a facet of the model, not its own tab. Cloud only — */}
 							{/* on-device is unconditionally free, so a cap/gauge don't apply. */}
 							{chatSource === 'cloud' ? (
-							<AiSection>
-								<GroupLabel icon={<Wallet className="size-3.5" />}>Spend</GroupLabel>
+							<div>
 
 								{/* 1 · WALLET — the real account money (/credits). Authoritative. */}
 								{ai.wallet || walletPending ? (
@@ -1092,7 +628,7 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 												</a>
 											</p>
 										) : (
-											<p className="mt-1 text-[11px] text-muted-foreground">{keyed ? "This key can't read your account balance." : 'Add a key in Providers & keys below to see your real balance — or run On-device, free.'}</p>
+											<p className="mt-1 text-[11px] text-muted-foreground">{keyed ? "This key can't read your account balance." : 'Connect OpenRouter or add a key under Other providers to see your real balance, or run on this device for free.'}</p>
 										)}
 									</div>
 								)}
@@ -1156,20 +692,40 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 										<span className="min-w-0 flex-1"><span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Active model{ai.modelName ? ` · ${ai.modelName}` : ''}</span><span className="block font-mono text-[11px] text-muted-foreground">{ai.price && ai.price.promptPerM != null ? `${fmtPrice(ai.price.promptPerM)}/M in · ${fmtPrice(ai.price.completionPerM)}/M out` : 'price loads with the catalog'}</span></span>
 									</div>
 								)}
-							</AiSection>
+							</div>
 							) : (
-							<AiSection>
-								<GroupLabel icon={<Wallet className="size-3.5" />}>Spend</GroupLabel>
+							<div>
 								<p className="text-[11px] leading-relaxed text-muted-foreground">On-device runs free &amp; private, on this device — nothing to configure here.</p>
-							</AiSection>
+							</div>
 							)}
+							<div className="mt-6">
+								<GroupLabel icon={<Zap className="size-3.5" />}>Prompt caching</GroupLabel>
+									{/* Honesty gate: the switch only does something on a model that takes an
+									    explicit cache breakpoint. The panel this replaced disabled it otherwise;
+									    losing that turned `orSupportsCache` into dead code and left the control
+									    promising a saving it could not deliver on most of the catalog. */}
+									<label htmlFor="ws-caching" className={cn('mt-2 flex items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5', cacheUsable ? 'cursor-pointer' : 'opacity-60')}>
+										<Switch id="ws-caching" aria-label="Reuse the cached prompt" disabled={!cacheUsable} checked={caching} onCheckedChange={(next) => { setCaching(next); writeCachingEnabled(next); }} />
+										<span className="min-w-0">
+											<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Reuse the cached prompt</span>
+											<span className="block text-[11px] text-muted-foreground">
+												{cacheUsable
+													? 'Chat re-sends a large, unchanging preamble every turn. Caching it bills that part at about a tenth on later turns, for a small surcharge the first time — worth leaving on for any real conversation.'
+													: ai.openRouterReady
+														? 'This model caches on its own, so the setting has no effect on it. Only Anthropic models take a cache breakpoint.'
+														: 'Choose a cloud chat model under Models and this applies to it.'}
+											</span>
+										</span>
+									</label>
+							</div>
+						</div>
+					)}
 
-							{/* Output language used to live here as its own AI knob. It's now a GENERAL
-							    workspace default (General tab) that both tiers inherit — it describes the
-							    deck's language, not the model — with a per-deck override in the Inspector. */}
-
+					{section === 'writing' && (
+						<div>
+							{title('writing')}
 							{/* ── STANDING INSTRUCTIONS — separate cloud/on-device fields, not one shared+truncated field ── */}
-							<AiSection>
+							<div>
 								<GroupLabel icon={<MessageSquareText className="size-3.5" />}>Standing instructions{chatSource === 'device' ? ' · on-device' : ''}</GroupLabel>
 								{chatSource === 'cloud' ? (
 									<div>
@@ -1206,13 +762,164 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 										<div className="mt-1 text-right font-mono text-[11px] text-muted-foreground">{odInstructions.length}/{ON_DEVICE_INSTRUCTIONS_MAX} chars · saved</div>
 									</div>
 								)}
-							</AiSection>
+							</div>
+							<div className="mt-6">
+								<GroupLabel icon={<Sparkles className="size-3.5" />}>Similar components</GroupLabel>
+									<label htmlFor="ws-dedup" className="mt-2 flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
+										<Switch id="ws-dedup" aria-label="Suggest similar components" checked={dedup} onCheckedChange={(next) => { setDedup(next); writeDedupEnabled(next); }} />
+										<span className="min-w-0">
+											<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Suggest similar components</span>
+											<span className="block text-[11px] text-muted-foreground">Before generating, surface near-duplicate components so you can reuse instead of adding another.</span>
+										</span>
+									</label>
+							</div>
+						</div>
+					)}
 
-							{/* ── ON-DEVICE — what runs locally that is NOT the generation tier. The Model
-							    switch above chooses where GENERATION happens; this section is for the
-							    local work that happens regardless, with no model and no download. ── */}
-							<AiSection>
-								<GroupLabel icon={<Cpu className="size-3.5" />}>On-device</GroupLabel>
+					{section === 'appearance' && (
+						<div>
+							{title('appearance', 'How the Studio looks on this device.')}
+							<GroupLabel icon={<SlidersHorizontal className="size-3.5" />}>Light or dark</GroupLabel>
+							<fieldset aria-label="Light or dark" className="m-0 grid min-w-0 grid-cols-2 gap-1 rounded-xl border border-border bg-background p-1">
+								{(['light', 'dark'] as const).map((m) => (
+									<button key={m} type="button" aria-pressed={appearance?.mode === m} disabled={!appearance} onClick={() => { if (appearance && appearance.mode !== m) appearance.onMode(); }} className={cn('rounded-lg px-2 py-1.5 text-[12.5px] font-semibold', appearance?.mode === m ? 'bg-primary text-primary-foreground' : 'text-[var(--text-heading)] hover:bg-[var(--accent-soft)]')}>
+										{m === 'light' ? 'Light' : 'Dark'}
+									</button>
+								))}
+							</fieldset>
+							<div className="mt-6">
+								<GroupLabel icon={<Palette className="size-3.5" />}>Theme</GroupLabel>
+								{themeSelectGroups(appearance?.saved ?? []).map((g) => (
+									<div key={g.label} className="mb-3">
+										<div className="mb-1.5 text-[11px] font-semibold text-muted-foreground">{g.label}</div>
+										<div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+											{g.options.map((o) => {
+												const active = appearance?.palette === o.value;
+												return (
+													<button key={o.value} type="button" aria-pressed={active} disabled={!appearance} onClick={() => appearance?.onPalette(o.value)} className={cn('flex min-w-0 items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-[12.5px] font-medium text-[var(--text-heading)]', active ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-border bg-background hover:border-[color-mix(in_srgb,var(--accent)_40%,var(--border))]')}>
+														<span aria-hidden="true" className="size-3 shrink-0 rounded-full" style={o.swatch} />
+														<span className="min-w-0 truncate">{o.label}</span>
+													</button>
+												);
+											})}
+										</div>
+									</div>
+								))}
+							</div>
+						</div>
+					)}
+
+					{section === 'language' && (
+						<div>
+							{title('language')}
+							{/* ── LANGUAGE — the workspace-wide default every deck inherits and both AI
+							    tiers write in. A deck overrides it from its Inspector (`lang:` front
+							    matter). English only for now; the picker widens as data later. ── */}
+							<GroupLabel icon={<Languages className="size-3.5" />}>Language</GroupLabel>
+							<p className="mb-3 text-xs text-muted-foreground">The default language for this workspace. Every deck inherits it — its document language and the language the AI writes content in (slides, refine, chat) — unless a deck sets its own in the Inspector. English only for now.</p>
+							<LanguageSelect
+								value={language}
+								ariaLabel="Workspace language"
+								onValueChange={(v) => { setLanguage(v); saveSettings({ language: v }); notify(`Workspace language: ${languageFor(v).label}.`); }}
+							/>
+							<p className="mt-3 flex items-center gap-1.5 text-[11px] text-muted-foreground"><SlidersHorizontal className="size-3" /> Both AI tiers — cloud and on-device — write in this language; component and theme names stay in English.</p>
+							<div className="mt-6">
+							<GroupLabel icon={<PencilLine className="size-3.5" />}>Starting mode</GroupLabel>
+							<p className="mb-3 text-xs text-muted-foreground">Which surface the Studio opens on. You can always move between them with the mode dial in the header — this is only where you start.</p>
+							<div className="grid grid-cols-3 gap-2.5">
+								{POSTURE_CHOICES.map((c) => {
+									const active = posture === c.value;
+									return (
+										<label
+											key={c.value}
+											className={cn('flex cursor-pointer flex-col items-center gap-2 rounded-xl border p-3 text-center transition-colors focus-within:ring-2 focus-within:ring-[var(--accent)]', active ? 'border-[var(--accent)] bg-[color-mix(in_srgb,var(--accent)_10%,transparent)]' : 'border-border bg-background hover:border-[color-mix(in_srgb,var(--accent)_40%,var(--border))]')}
+										>
+											<input
+												type="radio"
+												name="starting-posture"
+												value={c.value}
+												checked={active}
+												onChange={() => { setPostureState(c.value); saveSettings({ posture: c.value }); notify(`Studio opens on ${c.title}.`); }}
+												className="sr-only"
+											/>
+											<span className="text-[var(--accent)]" aria-hidden>{c.icon}</span>
+											<span className="flex flex-col gap-0.5">
+												<span className="text-[13px] font-semibold text-[var(--text-heading)]">{c.title}</span>
+												<span className="text-[11px] leading-snug text-muted-foreground">{c.blurb}</span>
+											</span>
+										</label>
+									);
+								})}
+							</div>
+							</div>
+						</div>
+					)}
+
+					{section === 'editing' && (
+						<div>
+							{title('editing')}
+							<div className="mt-6">
+							<GroupLabel icon={<MousePointer2 className="size-3.5" />}>Placement handles</GroupLabel>
+							<p className="mb-3 text-xs text-muted-foreground">How the finish designer draws the drag handles you place a wash, mark, or spotlight with — on the canvas over your specimen.</p>
+							<div className="grid grid-cols-2 gap-2.5">
+								{HANDLE_CHOICES.map((c) => {
+									const active = handleStyle === c.value;
+									return (
+										<label
+											key={c.value}
+											className={cn('flex cursor-pointer flex-col items-center gap-2 rounded-xl border p-3 text-center transition-colors focus-within:ring-2 focus-within:ring-[var(--accent)]', active ? 'border-[var(--accent)] bg-[color-mix(in_srgb,var(--accent)_10%,transparent)]' : 'border-border bg-background hover:border-[color-mix(in_srgb,var(--accent)_40%,var(--border))]')}
+										>
+											<input
+												type="radio"
+												name="handle-style"
+												value={c.value}
+												checked={active}
+												onChange={() => { setHandleStyle(c.value); saveSettings({ handleStyle: c.value }); notify(`Placement handles: ${c.title.toLowerCase()}.`); }}
+												className="sr-only"
+											/>
+											<HandlePreview kind={c.value} />
+											<span className="flex flex-col gap-0.5">
+												<span className="text-[13px] font-semibold text-[var(--text-heading)]">{c.title}</span>
+												<span className="text-[11px] leading-snug text-muted-foreground">{c.blurb}</span>
+											</span>
+										</label>
+									);
+								})}
+							</div>
+							<p className="mt-3 flex items-center gap-1.5 text-[11px] text-muted-foreground"><SlidersHorizontal className="size-3" /> Applies to every finish handle; changes take effect live in the designer.</p>
+							</div>
+							<div className="mt-6">
+								<GroupLabel icon={<ImageIcon className="size-3.5" />}>Callout grid</GroupLabel>
+								<div className="flex items-start gap-3 rounded-xl border border-border bg-background p-3">
+									<Switch
+										checked={calloutGrid}
+										onCheckedChange={(v) => { setCalloutGrid(v); saveSettings({ calloutGrid: v }); notify(v ? 'Callout grid on.' : 'Callout grid off.'); }}
+										aria-label="Show callout grid"
+										className="mt-0.5"
+									/>
+									<span className="flex flex-col gap-0.5">
+										<span className="text-[13px] font-semibold text-[var(--text-heading)]">Show callout grid</span>
+										<span className="text-[11px] leading-snug text-muted-foreground">Lays the A1–H8 grid over every picture in the preview, so you can read the cell a callout names: <code>@callout{'{'}[{'{'}Moonrise, for=F3{'}'}]{'}'}</code>. Only you see it; exports leave it out.</span>
+									</span>
+								</div>
+							</div>
+							<div className="mt-6">
+								<GroupLabel icon={<LensIcon className="size-3.5" />}>Default reader views</GroupLabel>
+								<div className="flex items-start gap-3 rounded-xl border border-border bg-background p-3">
+									<Switch
+										checked={lensDefaults}
+										onCheckedChange={(v) => { setLensDefaults(v); saveSettings({ lensDefaults: v }); notify(v ? 'Default reader views on.' : 'Default reader views off.'); }}
+										aria-label="Default reader views"
+										className="mt-0.5"
+									/>
+									<span className="flex flex-col gap-0.5">
+										<span className="text-[13px] font-semibold text-[var(--text-heading)]">Start every deck with two reader views</span>
+										<span className="text-[11px] leading-snug text-muted-foreground"><strong className="font-semibold text-foreground">Bottom line</strong> (the answer) and <strong className="font-semibold text-foreground">The evidence</strong> (the proof) appear in the Reader views panel as <em>Starter</em> views you fill in and approve — nothing is written to a deck until you tag or approve one. Turn this off and any starter you haven’t touched is hidden across your decks; views you’ve tagged or approved stay put.</span>
+									</span>
+								</div>
+							</div>
+							<div className="mt-6">
+								<GroupLabel icon={<Cpu className="size-3.5" />}>Slide search</GroupLabel>
 								<label htmlFor="ws-intent-search" className="mt-2 flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
 									<Switch
 										id="ws-intent-search"
@@ -1232,44 +939,199 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 										</span>
 									</span>
 								</label>
-							</AiSection>
-
-							<AiSection>
-								<GroupLabel icon={<Sparkles className="size-3.5" />}>Component generation</GroupLabel>
-									<label htmlFor="ws-dedup" className="mt-2 flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
-										<Switch id="ws-dedup" aria-label="Suggest similar components" checked={dedup} onCheckedChange={(next) => { setDedup(next); writeDedupEnabled(next); }} />
-										<span className="min-w-0">
-											<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Suggest similar components</span>
-											<span className="block text-[11px] text-muted-foreground">Before generating, surface near-duplicate components so you can reuse instead of adding another.</span>
-										</span>
-									</label>
-							</AiSection>
-
-							<AiSection>
-								<GroupLabel icon={<Zap className="size-3.5" />}>Prompt caching</GroupLabel>
-									{/* Honesty gate: the switch only does something on a model that takes an
-									    explicit cache breakpoint. The panel this replaced disabled it otherwise;
-									    losing that turned `orSupportsCache` into dead code and left the control
-									    promising a saving it could not deliver on most of the catalog. */}
-									<label htmlFor="ws-caching" className={cn('mt-2 flex items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5', cacheUsable ? 'cursor-pointer' : 'opacity-60')}>
-										<Switch id="ws-caching" aria-label="Reuse the cached prompt" disabled={!cacheUsable} checked={caching} onCheckedChange={(next) => { setCaching(next); writeCachingEnabled(next); }} />
-										<span className="min-w-0">
-											<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Reuse the cached prompt</span>
-											<span className="block text-[11px] text-muted-foreground">
-												{cacheUsable
-													? 'Chat re-sends a large, unchanging preamble every turn. Caching it bills that part at about a tenth on later turns, for a small surcharge the first time — worth leaving on for any real conversation.'
-													: ai.openRouterReady
-														? 'This model caches on its own, so the setting has no effect on it. Only Anthropic models take a cache breakpoint.'
-														: 'Connect a cloud model in Model above and this applies to it.'}
-											</span>
-										</span>
-									</label>
-							</AiSection>
+							</div>
 						</div>
 					)}
 
-					{tab === 'Data' && (
+					{section === 'narration' && (
 						<div>
+							{title('narration')}
+									<div>
+										<p className="mb-3 text-xs text-muted-foreground">How narrated delivery is paced, how far ahead Present fetches its audio, and whether what it fetched is kept for next time.</p>
+										<div className="mb-2 rounded-xl border border-border bg-background px-3 py-2.5">
+									<label htmlFor="ws-pace" className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Pace</label>
+									<p className="mb-2 mt-0.5 text-[11px] leading-relaxed text-muted-foreground">How long Present holds on a new slide before it starts speaking. The slide appears first and the beat gives the room time to read it — the order every presentation coach prescribes. A <strong>divider</strong> slide opens a section and gets a longer beat, the way a chapter break does.</p>
+									<Select value={pace} onValueChange={(v) => { setPaceState(v); setPacePref(v); notify(`Pace: ${v}.`); }}>
+										<SelectTrigger id="ws-pace" className="w-full"><SelectValue /></SelectTrigger>
+										<SelectContent>
+											<SelectItem value="brisk">Brisk — 0.8s between slides, 1.6s between sections</SelectItem>
+											<SelectItem value="natural">Natural — 1.4s / 2.6s (recommended)</SelectItem>
+											<SelectItem value="deliberate">Deliberate — 2.2s / 4.0s</SelectItem>
+										</SelectContent>
+									</Select>
+									<p className="mt-1.5 text-[11px] text-muted-foreground">Deliberate suits a technical or non-native audience; Brisk suits a demo or a room that already knows the material.</p>
+								</div>
+								<div className="rounded-xl border border-border bg-background px-3 py-2.5">
+									<label htmlFor="ws-lookahead" className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Fetch ahead</label>
+									<p className="mb-2 mt-0.5 text-[11px] leading-relaxed text-muted-foreground">How many upcoming slides to synthesize in the background while you present. <strong>Automatic</strong> sizes it from how fast your voice has actually been responding on this network — deeper on a slow link, shallower on a fast one — so you shouldn't normally need to change it. <strong>The whole deck</strong> fetches everything up front, so delivery never touches the network — worth it before a room that matters.</p>
+									<Select value={String(lookahead)} onValueChange={(v) => { setLookaheadState(v); setLookaheadPref(v === 'auto' || v === 'all' ? v : Number(v)); notify(v === 'auto' ? 'Fetch ahead: automatic.' : v === 'all' ? 'Fetch ahead: the whole deck, ready to present offline.' : `Fetch ahead: ${v} slide${v === '1' ? '' : 's'}.`); }}>
+										<SelectTrigger id="ws-lookahead" className="w-full"><SelectValue /></SelectTrigger>
+										<SelectContent>
+											<SelectItem value="auto">Automatic (recommended)</SelectItem>
+											<SelectItem value="0">Off — only the current slide</SelectItem>
+											<SelectItem value="1">1 slide ahead</SelectItem>
+											<SelectItem value="2">2 slides ahead</SelectItem>
+											<SelectItem value="3">3 slides ahead</SelectItem>
+											<SelectItem value="4">4 slides ahead</SelectItem>
+											<SelectItem value="all">The whole deck</SelectItem>
+										</SelectContent>
+									</Select>
+								</div>
+								<div className="mt-2 rounded-xl border border-border bg-background px-3 py-2.5">
+									<label htmlFor="ws-voice-parallel" className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Parallel requests</label>
+									<p className="mb-2 mt-0.5 text-[11px] leading-relaxed text-muted-foreground">How many sentences a cloud voice may speak at once while you present or export. <strong>Automatic</strong> starts from what this voice handled well when we measured it, slows itself down the moment the provider says it is busy, and speeds back up when it clears, so you shouldn't normally need to change it. Choose a number only if your account's rate limit is higher or lower than most. The on-device voice always speaks one sentence at a time.</p>
+									<Select value={parallel} onValueChange={(v) => { setParallelState(v); setParallelPref(v === 'auto' ? 'auto' : Number(v)); notify(v === 'auto' ? 'Parallel requests: automatic.' : `Parallel requests: at most ${v} at once.`); }}>
+										<SelectTrigger id="ws-voice-parallel" className="w-full"><SelectValue /></SelectTrigger>
+										<SelectContent>
+											<SelectItem value="auto">Automatic (recommended)</SelectItem>
+											{Array.from({ length: MAX_PARALLEL }, (_, i) => String(i + 1)).map((n) => (
+												<SelectItem key={n} value={n}>{n === '1' ? '1 at a time' : `Up to ${n} at once`}</SelectItem>
+											))}
+										</SelectContent>
+									</Select>
+								</div>
+								<label htmlFor="ws-narration-cache" className="mt-2 flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
+									<Switch id="ws-narration-cache" aria-label="Keep narration on this device" checked={narrationCache} onCheckedChange={(next) => { setNarrationCacheState(next); setNarrationCacheEnabled(next); notify(next ? 'Narration is kept on this device.' : 'Narration is no longer kept between sessions.'); }} />
+									<span className="min-w-0">
+										<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Keep narration on this device</span>
+										<span className="block text-[11px] text-muted-foreground">Store spoken lines in this browser so a deck you've already rehearsed presents instantly, offline, and without paying to synthesize the same words again. Held under a size budget, oldest dropped first; see and clear it under Data → Narration audio.</span>
+									</span>
+								</label>
+								<label htmlFor="ws-cheapest-voice" className="mt-2 flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
+									<Switch id="ws-cheapest-voice" aria-label="Always use the cheapest voice" checked={cheapestVoice} onCheckedChange={(next) => { setCheapestVoiceState(next); setCheapestVoiceEnabled(next); notify(next ? 'Cloud narration now uses the cheapest voice.' : 'Cloud narration is back on the default voice.'); }} />
+									<span className="min-w-0">
+										<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Always use the cheapest voice</span>
+										<span className="block text-[11px] text-muted-foreground">Narrate with the lowest-cost paid cloud voice, counting what it charges for the audio it produces as well as the text you send. When two voices cost within 10% of each other, the better one wins. Free voices are skipped because their rate limits stall long decks. A voice model you pick yourself on the AI tab always wins over this.</span>
+									</span>
+								</label>
+									</div>
+						</div>
+					)}
+
+					{section === 'export' && (
+						<div>
+							{title('export')}
+							<div className="mt-6">
+								<GroupLabel icon={<Download className="size-3.5" />}>PDF export</GroupLabel>
+								<p className="mb-3 text-xs text-muted-foreground">How Share → PDF builds the file. Text &amp; vectors is the same writer the command line uses: words, charts and images stay real, over one picture of each slide's background.</p>
+								<div className="grid grid-cols-2 gap-2.5">
+									{PDF_WRITER_CHOICES.map((c) => {
+										const active = pdfWriter === c.value;
+										return (
+											<label
+												key={c.value}
+												className={cn('flex cursor-pointer flex-col items-center gap-2 rounded-xl border p-3 text-center transition-colors focus-within:ring-2 focus-within:ring-[var(--accent)]', active ? 'border-[var(--accent)] bg-[color-mix(in_srgb,var(--accent)_10%,transparent)]' : 'border-border bg-background hover:border-[color-mix(in_srgb,var(--accent)_40%,var(--border))]')}
+											>
+												<input
+													type="radio"
+													name="pdf-writer"
+													value={c.value}
+													checked={active}
+													onChange={() => { setPdfWriter(c.value); saveSettings({ pdfWriter: c.value }); notify(`PDF export: ${c.title.toLowerCase()}.`); }}
+													className="sr-only"
+												/>
+												<span className="grid size-8 place-items-center">
+													{c.value === 'text'
+														? <Type className="size-5" style={{ color: 'var(--accent)' }} />
+														: <ImageIcon className="size-5" style={{ color: 'var(--accent)' }} />}
+												</span>
+												<span className="flex flex-col gap-0.5">
+													<span className="text-[13px] font-semibold text-[var(--text-heading)]">{c.title}</span>
+													<span className="text-[11px] leading-snug text-muted-foreground">{c.blurb}</span>
+												</span>
+											</label>
+										);
+									})}
+								</div>
+								<p className="mt-3 flex items-center gap-1.5 text-[11px] text-muted-foreground"><SlidersHorizontal className="size-3" /> Applies to Share → PDF in this Studio; PowerPoint and Print are unaffected.</p>
+							</div>
+							{pdfWriter === 'photo' && (
+							<div className="mt-6">
+								<GroupLabel icon={<ImageIcon className="size-3.5" />}>Photo page format</GroupLabel>
+								<p className="mb-3 text-xs text-muted-foreground">How a photo-per-page PDF embeds each slide's picture. Lossless is pixel-perfect and, on a typical slide deck, also the smaller file. Photographic accepts slight JPEG compression (rarely visible), which pays off when your slides are mostly photos.</p>
+								<div className="grid grid-cols-2 gap-2.5">
+									{PDF_PAGE_CHOICES.map((c) => {
+										const active = pdfPages === c.value;
+										return (
+											<label
+												key={c.value}
+												className={cn('flex cursor-pointer flex-col items-center gap-2 rounded-xl border p-3 text-center transition-colors focus-within:ring-2 focus-within:ring-[var(--accent)]', active ? 'border-[var(--accent)] bg-[color-mix(in_srgb,var(--accent)_10%,transparent)]' : 'border-border bg-background hover:border-[color-mix(in_srgb,var(--accent)_40%,var(--border))]')}
+											>
+												<input
+													type="radio"
+													name="pdf-pages"
+													value={c.value}
+													checked={active}
+													onChange={() => { setPdfPages(c.value); saveSettings({ pdfPages: c.value }); notify(`PDF pages: ${c.title.toLowerCase()} (${c.value.toUpperCase()}).`); }}
+													className="sr-only"
+												/>
+												<span className="grid size-8 place-items-center">
+													{c.value === 'png'
+														? <span className="grid size-6 place-items-center rounded-md border-[1.5px] font-mono text-[9px] font-bold" style={{ borderColor: 'var(--accent)', color: 'var(--accent)' }}>1:1</span>
+														: <ImageIcon className="size-5" style={{ color: 'var(--accent)' }} />}
+												</span>
+												<span className="flex flex-col gap-0.5">
+													<span className="text-[13px] font-semibold text-[var(--text-heading)]">{c.title}</span>
+													<span className="text-[11px] leading-snug text-muted-foreground">{c.blurb}</span>
+												</span>
+											</label>
+										);
+									})}
+								</div>
+							</div>
+							)}
+							<div className="mt-6">
+								<GroupLabel icon={<Download className="size-3.5" />}>Overflow marker on export</GroupLabel>
+								<p className="mb-3 text-xs text-muted-foreground">A slide with more content than fits is <strong>clipped</strong> — the overflow is not scrollable and does not print. Exported decks say so rather than losing it quietly. This is who the marker speaks to, not whether it appears.</p>
+								<div className="grid gap-2.5">
+									{OVERFLOW_MARKER_CHOICES.map((c) => {
+										const active = overflowMarker === c.value;
+										return (
+											<label
+												key={c.value}
+												className={cn('flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition-colors focus-within:ring-2 focus-within:ring-[var(--accent)]', active ? 'border-[var(--accent)] bg-[color-mix(in_srgb,var(--accent)_10%,transparent)]' : 'border-border bg-background hover:border-[color-mix(in_srgb,var(--accent)_40%,var(--border))]')}
+											>
+												<input
+													type="radio"
+													name="overflow-marker"
+													value={c.value}
+													checked={active}
+													onChange={() => { setOverflowMarker(c.value); saveSettings({ overflowMarker: c.value }); notify(`Overflow marker on export: ${c.title.toLowerCase()}.`); }}
+													className="sr-only"
+												/>
+												<span className="flex flex-col gap-0.5">
+													<span className="text-[13px] font-semibold text-[var(--text-heading)]">{c.title}</span>
+													<span className="text-[11px] leading-snug text-muted-foreground">{c.blurb}</span>
+												</span>
+											</label>
+										);
+									})}
+								</div>
+								<p className="mt-3 flex items-center gap-1.5 text-[11px] text-muted-foreground"><SlidersHorizontal className="size-3" /> Applies to Share → Marp bundle in this Studio; the other formats are unaffected. You can change it for one export in that step, and while editing here you always see the full signal.</p>
+							</div>
+							<div className="mt-6">
+								<GroupLabel icon={<Volume2 className="size-3.5" />}>Narrated audio</GroupLabel>
+<div className="mt-2 rounded-xl border border-border bg-background px-3 py-2.5">
+									<label htmlFor="ws-narration-bitrate" className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Audio quality</label>
+									<p className="mb-2 mt-0.5 text-[11px] leading-relaxed text-muted-foreground">How much detail to keep in the audio of a deck you <strong>share</strong>. This is the single biggest lever on its size — a 300-sentence deck is about 22 MB at 64 kbps and 44 MB at 128. It applies when the file is built, so it never affects how narration sounds while you are reading here, and it only reaches the two voices that produce uncompressed audio (<strong>on-device</strong> and <strong>Gemini</strong>); every other voice arrives already compressed and is passed through untouched. Speech carries almost nothing above 8 kHz, so the higher settings mostly buy bytes rather than clarity.</p>
+									<Select value={String(narrationBitrateState)} onValueChange={(v) => { setNarrationBitrateState(Number(v)); setNarrationBitrate(Number(v)); notify(`Audio quality: ${v} kbps for shared decks.`); }}>
+										<SelectTrigger id="ws-narration-bitrate" className="w-full"><SelectValue /></SelectTrigger>
+										<SelectContent>
+											<SelectItem value="48">48 kbps — smallest file</SelectItem>
+											<SelectItem value="64">64 kbps — recommended</SelectItem>
+											<SelectItem value="96">96 kbps</SelectItem>
+											<SelectItem value="128">128 kbps — largest file</SelectItem>
+										</SelectContent>
+									</Select>
+									<p className="mt-1.5 text-[11px] text-muted-foreground">Applies to every export, including decks you rehearsed before changing it — nothing is re-synthesized and nothing is re-billed. Narration kept on this device is always stored exactly as the voice made it.</p>
+								</div>
+							</div>
+						</div>
+					)}
+
+					{section === 'storage' && (
+						<div>
+							{title('storage')}
 						<div className="mt-1">
 							<GroupLabel icon={<FolderTree className="size-3.5" />}>Where decks live</GroupLabel>
 							<button type="button" onClick={() => { setStoreInCloud(false); notify('Decks are stored on this device, in this browser.'); }} className={cn('my-2 flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left', !storeInCloud ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-border')}>
@@ -1300,7 +1162,7 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 							</BackupRestore>
 						</div>
 							<div className="mb-2 flex items-center justify-between gap-2">
-								<GroupLabel icon={<ShieldCheck className="size-3.5" />}>Your data</GroupLabel>
+								<GroupLabel icon={<ShieldCheck className="size-3.5" />}>Stored in this browser</GroupLabel>
 								{gov && gov.totalBytes > 0 && <span className="rounded-full border border-border bg-card px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--text-heading)]">{fmtBytes(gov.totalBytes)} total</span>}
 							</div>
 							<p className="mb-3 text-xs text-muted-foreground">Everything the Studio has stored in this browser — clear one thing, or start over completely. Nothing here reaches a server; it's all local to this device. Your preferences (language, placement handles, etc.) are never touched here.</p>
@@ -1441,7 +1303,263 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 						</div>
 					)}
 
-			</PanelBody>
+					{section === 'help' && (
+						<div>
+							{title('help')}
+							{/* Guided tours — a shared cross-surface flag the PLAYGROUND's tour reads
+							    (playground-tour.js → guided-tour.js). Its only switch used to live in the
+							    Drawing Board's settings panel, so when that route was deleted anyone who
+							    had turned tours off could never turn them back on. It lives here now. */}
+							<div className="mt-6">
+								<GroupLabel icon={<LifeBuoy className="size-3.5" />}>Guided tours</GroupLabel>
+								<label htmlFor="ws-tours" className="flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
+									<Switch id="ws-tours" aria-label="Guided tours" checked={tours} onCheckedChange={(next) => { setTours(next); setToursEnabled(next); }} />
+									<span className="min-w-0">
+										<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Guided tours</span>
+										<span className="block text-[11px] text-muted-foreground">First-visit walkthroughs and the “Tour” button on the Playground. Turn off to hide them everywhere.</span>
+									</span>
+								</label>
+							</div>
+							{/* Install the app — the Studio IS the app (the manifest launches here).
+							    Four honest states; never a dead button. */}
+							<div className="mt-6">
+								<GroupLabel icon={<MonitorDown className="size-3.5" />}>Install the app</GroupLabel>
+								{install === 'installed' ? (
+									<p className="text-xs text-muted-foreground"><span className="font-semibold text-[var(--text-heading)]">Installed on this device</span> — the icon launches straight into the Studio, and it works offline.</p>
+								) : install === 'promptable' ? (
+									<div>
+										<p className="mb-2.5 text-xs text-muted-foreground">Put the Studio on your home screen or dock: its own window, its own icon, works offline.</p>
+										<button type="button" onClick={doInstall} className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-3 py-2.5 text-[13px] font-semibold text-primary-foreground"><MonitorDown className="size-4" />Install app</button>
+									</div>
+								) : install === 'ios-manual' ? (
+									<div className="rounded-xl border border-border bg-card p-3">
+										<p className="text-[12.5px] font-semibold text-[var(--text-heading)]">Add to your home screen</p>
+										<p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">iPhone/iPad installs by hand: tap <span className="font-semibold text-[var(--text-heading)]">Share</span> (the square with the arrow), then <span className="font-semibold text-[var(--text-heading)]">Add to Home Screen</span>. The icon launches straight into the Studio and works offline.</p>
+									</div>
+								) : (
+									<p className="text-[11px] leading-relaxed text-muted-foreground">Your browser installs from its own menu — look for “Install app” or “Add to Home Screen”.</p>
+								)}
+							</div>
+							{onOpenShortcuts || onOpenFeedback ? (
+								<div className="mt-6 flex flex-wrap gap-2">
+									{onOpenShortcuts ? <Button size="sm" variant="outline" onClick={() => { onOpenChange(false); onOpenShortcuts(); }}>Keyboard shortcuts</Button> : null}
+									{onOpenFeedback ? <Button size="sm" variant="outline" onClick={() => { onOpenChange(false); onOpenFeedback(); }}>Send feedback</Button> : null}
+								</div>
+							) : null}
+						</div>
+					)}
+
+					{section === 'advanced' && (
+						<div>
+							{title('advanced', 'For finding out why something went wrong. The defaults suit almost everyone.')}
+							{/* Performance mode — the person's own say over the device tier. Not behind the
+							    diagnostics gate: it changes how the app runs, it is not a developer overlay. */}
+							<div className="mt-6">
+								<GroupLabel icon={<Cpu className="size-3.5" />}>Performance mode</GroupLabel>
+								<fieldset aria-label="Performance mode" className="m-0 grid min-w-0 grid-cols-3 gap-1 rounded-xl border border-border bg-background p-1">
+									{(
+										[
+											['auto', 'Auto'],
+											['full', 'Full'],
+											['lite', 'Lite'],
+										] as const
+									).map(([value, label]) => (
+										<button key={value} type="button" aria-pressed={tierChoice === value} onClick={() => chooseTier(value)} className={cn('rounded-lg px-2 py-1.5 text-[12.5px] font-semibold', tierChoice === value ? 'bg-primary text-primary-foreground' : 'text-[var(--text-heading)] hover:bg-[var(--accent-soft)]')}>
+											{label}
+										</button>
+									))}
+								</fieldset>
+								<p className="mt-1.5 text-[11px] text-muted-foreground">Auto picks from this device. Lite keeps every feature but uses less graphics and memory: a simpler loading screen, no blur, smaller previews, and no downloaded on-device models. A browser missing something Lattice needs is declined either way.</p>
+							</div>
+							{/* Crash reports — its OWN group, not a row inside Diagnostics above,
+							    because that whole block sits behind PERF_OVERLAY_AVAILABLE (a GA
+							    gate that is expected to go false one day). A crash report is not a
+							    developer overlay; it is how an author finds out why their work
+							    vanished, and it has to outlive that gate.
+							    A SWITCH, and off by default. The module used to argue the opposite in
+							    its own comments — "a crash you must opt into recording is a crash you
+							    never catch" — and that was a real cost honestly stated, but it was the
+							    wrong trade for what this records: a rolling diary of the session on
+							    this device, including whatever a third-party library chose to pass to
+							    `console.error`. Diagnostics you did not ask for should not be the
+							    default, however careful they are. The cost is named in the off copy
+							    rather than hidden, so turning it on is an informed choice and the
+							    first crash after a fresh install is genuinely not caught.
+							    Since the boot toast was removed this group is also the ONLY way in —
+							    the sentinel never interrupts anyone, because the endings it can see
+							    are mostly the browser unloading an idle tab, and a notice that is
+							    usually a false alarm spends the credibility the true one needs.
+							    ALWAYS PRESENT, including at zero. The first cut hid the whole group
+							    when there was nothing to report — "don't show a permanently-empty
+							    row" — and that was wrong for a DIAGNOSTIC. It was reported from a real
+							    phone as "I don't see it": a hidden row is indistinguishable from a
+							    feature that never shipped, or one that has silently broken.
+							    The reports row and the destructive control still appear only when
+							    there is something to show or destroy. */}
+							<div className="mt-6">
+								<GroupLabel icon={<ShieldAlert className="size-3.5" />}>Crash reports</GroupLabel>
+								<label htmlFor="ws-crash-reports" className="mt-2 flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
+									<Switch
+										id="ws-crash-reports"
+										aria-label="Record what the Studio was doing before a crash"
+										checked={crashOn}
+										onCheckedChange={(next) => {
+											setCrashOn(next);
+											saveSettings({ crashReports: next });
+											// TAKE EFFECT NOW, not on the next load. Turning it on mid-session
+											// starts the recorder (idempotent); turning it off stops it AND drops
+											// the half-written record of the session you were in the middle of —
+											// consent withdrawn is not the same as a clean exit. Past reports are
+											// left alone; the two-tap control below is how those go.
+											if (next) {
+												startCrashSentinel();
+												notify('Recording crash reports on this device.');
+											} else {
+												stopCrashSentinel();
+												setCrashCount(collectCrashReports(Date.now()).length);
+												setCrashStored(crashReportStats().count);
+												notify('Stopped recording crash reports.');
+											}
+										}}
+										className="mt-0.5"
+									/>
+									<span className="min-w-0">
+										<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Record what the Studio was doing before a crash</span>
+										<span className="block text-[11px] leading-snug text-muted-foreground">
+											{crashOn
+												? 'Keeps a rolling record on this device — what you were doing, how memory was trending, and every error it saw, including the ones only the console showed. Nothing is sent anywhere: reporting one opens a pre-filled GitHub issue you read over and submit yourself. Kept for seven days, then dropped.'
+												: 'Off. Nothing is recorded, so a crash that happens now leaves no trail to read. Turn it on and the Studio keeps a rolling record on this device — what you were doing, memory, and the errors it saw — so the NEXT one is diagnosable. It never sends anything anywhere, and it never interrupts you.'}
+										</span>
+									</span>
+								</label>
+								{crashStored > 0 && (
+									<div className="mt-2 flex items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
+										<span className="min-w-0 flex-1">
+											<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">
+												{crashCount === 0
+													? crashStored === 1
+														? '1 recorded session'
+														: `${crashStored} recorded sessions`
+													: crashCount === 1
+														? '1 session ended unexpectedly'
+														: `${crashCount} sessions ended unexpectedly`}
+											</span>
+											<span className="block text-[11px] text-muted-foreground">
+												{crashCount === 0
+													? 'Nothing in these ended unexpectedly, or they are too recent to tell yet. Kept on this device for seven days.'
+													: 'What the Studio was doing, how memory was trending, and every error it saw. Recorded on this device.'}
+											</span>
+										</span>
+										<span className="flex shrink-0 items-center gap-1.5">
+											{crashCount > 0 && (
+											<Button
+												size="sm"
+												variant="outline"
+												onClick={() => {
+													// The report sheet lives in StudioShell (it owns the collected
+													// reports and their dismissal state); this panel is a sibling, so
+													// the hand-off is an event rather than a prop drilled through the
+													// whole shell. Close this one first — two stacked bottom sheets on
+													// a phone is exactly the pile-up panel.tsx exists to prevent.
+													onOpenChange(false);
+													dispatchEvent(new CustomEvent(OPEN_CRASH_REPORT_EVENT));
+												}}
+											>
+												View
+											</Button>
+											)}
+											{/* The SAME two-tap delete the Library and the Data tab use — HARD
+											    RULE #15: one delete affordance, not a bespoke one per surface. */}
+											<DeleteBtn
+												armed={crashArmed}
+												onArm={() => setCrashArmed(true)}
+												onCancel={() => setCrashArmed(false)}
+												onConfirm={() => {
+													clearCrashReports();
+													setCrashArmed(false);
+													setCrashCount(0);
+													setCrashStored(crashReportStats().count);
+													notify('Crash reports cleared.');
+												}}
+												label="crash reports"
+											/>
+										</span>
+									</div>
+								)}
+							</div>
+							{/* Diagnostics — the live performance overlay. Off by default; the
+							    switch drives the shared cross-surface pref, so it also governs
+							    the Playground and mirrors the ?perf URL param. */}
+							{PERF_OVERLAY_AVAILABLE && (
+								<div className="mt-6">
+									<GroupLabel icon={<Cpu className="size-3.5" />}>Diagnostics</GroupLabel>
+									<label htmlFor="ws-perf-overlay" className="flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
+										<Switch id="ws-perf-overlay" aria-label="Performance overlay" checked={perfOverlay} onCheckedChange={(next) => { setPerfOverlay(next); setPerfOverlayEnabled(next); notify(next ? 'Performance overlay on — live render, vitals & runtime.' : 'Performance overlay off.'); }} />
+										<span className="min-w-0">
+											<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Performance overlay</span>
+											<span className="block text-[11px] text-muted-foreground">A live on-screen readout: render-pipeline timings (engine, sanitize, frame, fit), Core Web Vitals, and runtime FPS/memory. Drag to reposition; measured by your own browser.</span>
+										</span>
+									</label>
+									{READALOUD_OVERLAY_AVAILABLE && (
+										<label htmlFor="ws-readaloud-overlay" className="mt-2 flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
+											<Switch id="ws-readaloud-overlay" aria-label="Read-aloud diagnostics" checked={readAloudOverlay} onCheckedChange={(next) => { setReadAloudOverlay(next); setReadAloudOverlayEnabled(next); notify(next ? 'Read-aloud diagnostics on.' : 'Read-aloud diagnostics off.'); }} />
+											<span className="min-w-0">
+												<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Read-aloud diagnostics</span>
+												<span className="block text-[11px] text-muted-foreground">A live readout in Present while narrating: active voice/model, AudioContext state, sync (spoken vs. cues), cadence drift, and a per-sentence trace. Drag to reposition; also via <code>?readaloud-debug=1</code>.</span>
+											</span>
+										</label>
+									)}
+									{VIZ_OVERLAY_AVAILABLE && (
+										<label htmlFor="ws-viz-overlay" className="mt-2 flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
+											<Switch id="ws-viz-overlay" aria-label="Viz diagnostics" checked={vizOverlay} onCheckedChange={(next) => { setVizOverlay(next); setVizOverlayEnabled(next); notify(next ? 'Viz diagnostics on.' : 'Viz diagnostics off.'); }} />
+											<span className="min-w-0">
+												<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Viz diagnostics</span>
+												<span className="block text-[11px] text-muted-foreground">A live readout on the slide you're editing: SVG chart paint (map/quadrant/radar/…) that resolved to black because a themed color dropped — a scoping or token break. The on-device twin of the <code>check:render</code> CI guard; also via <code>?viz</code>.</span>
+											</span>
+										</label>
+									)}
+									{FIDELITY_OVERLAY_AVAILABLE && (
+										<label htmlFor="ws-fidelity-overlay" className="mt-2 flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
+											<Switch id="ws-fidelity-overlay" aria-label="Preview fidelity" checked={fidelityOverlay} onCheckedChange={(next) => { setFidelityOverlay(next); setFidelityOverlayEnabled(next); notify(next ? 'Preview fidelity on.' : 'Preview fidelity off.'); }} />
+											<span className="min-w-0">
+												<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Preview fidelity</span>
+												<span className="block text-[11px] text-muted-foreground">A live readout of how the slide you're editing was rendered: which route ran (that slide alone, or the whole deck), which deck-wide fact forced it, and the page/section position it was handed — plus an on-demand diff against the full-deck render. Reach for it when a page number, a progress rail, or a panel color looks wrong. The on-device twin of <code>npm run equiv</code>; drag to reposition, also via <code>?fidelity</code>.</span>
+											</span>
+										</label>
+									)}
+									{VIEWPORT_DEBUG_AVAILABLE && (
+										<label htmlFor="ws-viewport-debug" className="mt-2 flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
+											<Switch id="ws-viewport-debug" aria-label="Viewport debug" checked={viewportDebug} onCheckedChange={(next) => { setViewportDebug(next); setViewportDebugEnabled(next); notify(next ? 'Viewport debug on — live layout/visual-viewport geometry.' : 'Viewport debug off.'); }} />
+											<span className="min-w-0">
+												<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Viewport debug</span>
+												<span className="block text-[11px] text-muted-foreground">A live readout of the geometry headless CI can't see: layout viewport, visual viewport (size + offset), what <code>svh</code>/<code>dvh</code>/<code>lvh</code> resolve to on this device, the cinema stage height, and the preview frame's rect. Drag to reposition; also via <code>?vvdebug</code>.</span>
+											</span>
+										</label>
+									)}
+									{STORAGE_OVERLAY_AVAILABLE && (
+										<label htmlFor="ws-storage-overlay" className="mt-2 flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
+											<Switch id="ws-storage-overlay" aria-label="Storage overlay" checked={storageOverlay} onCheckedChange={(next) => { setStorageOverlay(next); setStorageOverlayEnabled(next); notify(next ? 'Storage overlay on.' : 'Storage overlay off.'); }} />
+											<span className="min-w-0">
+												<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Storage overlay</span>
+												<span className="block text-[11px] text-muted-foreground">A live readout of the client-side state that accumulates in a normal profile but not in private browsing: storage-quota usage, your localStorage footprint by category (decks, checkpoints, chats, snapshots), the service-worker cache entry counts, and the O(n) boot scan cost that slows reloads as it fills. Drag to reposition; also via <code>?storage</code>.</span>
+											</span>
+										</label>
+									)}
+									{SYSTEM_OVERLAY_AVAILABLE && (
+										<label htmlFor="ws-system-overlay" className="mt-2 flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
+											<Switch id="ws-system-overlay" aria-label="System panel" checked={systemOverlay} onCheckedChange={(next) => { setSystemOverlay(next); setSystemOverlayEnabled(next); notify(next ? 'System panel on — what Lattice sees of this device.' : 'System panel off.'); }} />
+											<span className="min-w-0">
+												<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">System panel</span>
+												<span className="block text-[11px] text-muted-foreground">What Lattice sees of this device: browser, graphics, memory, CPU cores, storage and network, the tier it runs in (Full or Lite) and why, a speed test, and a report you can copy into a bug report. Drag to reposition; also via <code>?system</code>.</span>
+											</span>
+										</label>
+									)}
+								</div>
+							)}
+						</div>
+					)}
+				</div>
+			</SettingsFrame>
 		</PanelSheet>
 	);
 }

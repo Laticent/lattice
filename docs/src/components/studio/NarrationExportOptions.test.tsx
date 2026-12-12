@@ -163,7 +163,7 @@ describe('the narrator follows the voice selection', () => {
 	it('has no narrator picker of its own, and says where the voice is chosen', async () => {
 		panel();
 		const line = await screen.findByText(/Narrated by your voice model/i);
-		expect(line.textContent).toMatch(/Change it in Workspace › AI/);
+		expect(line.textContent).toMatch(/Change it in Settings › Models/);
 		expect(screen.queryByLabelText('Narration voice')).toBeNull();
 		expect(screen.queryByRole('button', { name: /Cloud voice|This device/i })).toBeNull();
 	});

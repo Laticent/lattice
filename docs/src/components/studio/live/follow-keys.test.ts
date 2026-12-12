@@ -125,7 +125,7 @@ describe('settings rows that can be marked', () => {
 			section: 'comments',
 			focus: 'hide-the-deck-s-tints',
 			shown: 'setup',
-			setupTab: 'General',
+			setupTab: 'models',
 			changed: { what: 'card-spectrum-weight', n: 1_000_000 },
 			present: { idx: 10_000, page: 10_000, lens: 'a'.repeat(128), hash: 'abcdef12' },
 		};
@@ -141,7 +141,7 @@ describe('words for where someone is', () => {
 	it('name the settings panel and section, or Setup and its tab, or nothing', () => {
 		expect(placeWords({ inspector: 'deck', section: 'brand' })).toBe('in Deck · Brand');
 		expect(placeWords({ inspector: 'slide' })).toBe('in Slide');
-		expect(placeWords({ shown: 'setup', setupTab: 'AI' })).toBe('in Setup · AI');
+		expect(placeWords({ shown: 'setup', setupTab: 'models' })).toBe('in Settings · Models');
 		expect(placeWords({ inspector: 'none' })).toBeNull();
 	});
 	it('name the row someone changed, never its value', () => {

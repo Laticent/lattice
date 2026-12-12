@@ -17,7 +17,7 @@ import { IMAGE_LOOKS, type ImageLook, lookTokens } from './image-look';
 import { ModelList, ModelPicker, useModelCatalog } from './ModelPicker';
 import { type ChatReadiness, type CloudProvider, listRouteModels, type MastroStatus } from './mastro';
 import { OnDeviceTier } from './OnDeviceTier';
-import { WorkspaceUsedBy } from './panel-shells';
+import { openSettingsSection, WorkspaceUsedBy } from './panel-shells';
 import { type VoiceAvailability, voiceAvailability } from './read-aloud';
 import { loadSettings, saveSettings } from './studio-store';
 import { TtsSettings } from './TtsSettings';
@@ -33,9 +33,9 @@ import { TtsSettings } from './TtsSettings';
 /** The id the Providers & keys section carries, for the "Add a key" links to scroll to. */
 export const PROVIDERS_SECTION_ID = 'ws-providers-keys';
 
-/** Scroll the Providers & keys section into view (the needs-key cards' action). */
+/** Open Settings › Other providers (the needs-key cards' action). The sheet listens for the event. */
 export function scrollToProviders() {
-	document.getElementById(PROVIDERS_SECTION_ID)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+	openSettingsSection('providers');
 }
 
 type State = ChatReadiness['state'] | 'ready';
@@ -170,7 +170,7 @@ function routeMeta(p: string, meta: string): string {
  *  route says it, not only the chat card (owner report, 2026-11-08). */
 function rejectedAlert(p: string): string | null {
 	if (!['openrouter', 'gemini', 'anthropic', 'openai'].includes(p) || providerKeyState(p) !== 'rejected') return null;
-	return `${providerLabel(p)} rejected the key (revoked or expired) — ${p === 'openrouter' ? 'sign in again' : 'replace it'} below.`;
+	return `${providerLabel(p)} rejected the key (revoked or expired). ${p === 'openrouter' ? 'Sign in again under OpenRouter.' : 'Replace it under Other providers.'}`;
 }
 
 const KEYED: CloudProvider[] = ['openrouter', 'gemini', 'anthropic', 'openai'];
@@ -217,7 +217,7 @@ export function ChatModelSection({ status, usedBy }: { status: MastroStatus; use
 				meta={source === 'cloud' ? routeMeta(provider, meta) : meta}
 				state={r?.state}
 				progress={r?.progress}
-				alert={source === 'cloud' && status.openRouterKeyInvalid ? `${providerLabel(provider)} rejected the key (revoked or expired) — ${provider === 'openrouter' ? 'sign in again' : 'replace it'} below.` : null}
+				alert={source === 'cloud' && status.openRouterKeyInvalid ? `${providerLabel(provider)} rejected the key (revoked or expired). ${provider === 'openrouter' ? 'Sign in again under OpenRouter.' : 'Replace it under Other providers.'}` : null}
 				open={open}
 			/>
 			{usedBy ? <WorkspaceUsedBy>{usedBy}</WorkspaceUsedBy> : null}
@@ -336,10 +336,11 @@ export function VoiceModelSection({ more, usedBy }: { more?: React.ReactNode; us
 }
 
 /** Providers & keys: one row per provider, each with its key status; OpenRouter's row carries the one-click sign-in. */
+/** Settings › OpenRouter: the one connection that serves chat, image and voice. */
 export function ProvidersSection({ status, onConnect, connecting }: { status: MastroStatus; onConnect: () => void; connecting: boolean }) {
 	return (
 		<div id={PROVIDERS_SECTION_ID} className="scroll-mt-4">
-			<ApiKeyPanel status={status} onConnect={onConnect} connecting={connecting} />
+			<ApiKeyPanel status={status} onConnect={onConnect} connecting={connecting} providers={['openrouter']} device={false} />
 		</div>
 	);
 }

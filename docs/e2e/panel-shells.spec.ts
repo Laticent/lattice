@@ -30,10 +30,10 @@ const PANELS: Panel[] = [
 		sheet: true,
 	},
 	{
-		name: 'Workspace',
+		name: 'Settings',
 		chunk: chunkRe('WorkspaceSheet'),
 		open: (page) => page.getByRole('button', { name: CHROME.workspaceSettings, exact: true }).first().click(),
-		frame: (page) => [topDialog(page), topDialog(page).getByRole('heading', { name: 'Workspace' }), topDialog(page).getByRole('tablist', { name: 'Workspace settings' })],
+		frame: (page) => [topDialog(page), topDialog(page).getByRole('heading', { name: 'Settings' }), topDialog(page).getByRole('navigation', { name: 'Settings sections' })],
 		sheet: true,
 	},
 	{

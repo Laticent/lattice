@@ -43,7 +43,7 @@ for (const [w, h] of [
 		// Wait for the turn to END, on its own visible signal: the chat's notice naming what to connect. (Waiting for "a
 		// dialog that mentions a model" matched the phone's chat sheet itself, so the test stored the key and reloaded
 		// before the turn had finished, and the waiting message was never marked: a race in the test, not the Studio.)
-		await expect(page.getByText(/Connect a model in Workspace|Choose a chat model in Workspace/).first()).toBeVisible({ timeout: 30_000 });
+		await expect(page.getByText(/Connect a model in Settings|Choose a chat model in Settings/).first()).toBeVisible({ timeout: 30_000 });
 		expect(calls()).toBe(0);
 		// The waiting message says it waits, so it does not look stuck (the owner asked again when it did).
 		await expect(page.getByText(/Waiting for a model/)).toBeVisible();

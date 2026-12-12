@@ -357,7 +357,7 @@ export function FinishStudio({
 				setPrompt('');
 				notify('Generated a finish recipe.');
 			} else if (out.status === 'offline') {
-				notify('Connect a model in Workspace to use this.');
+				notify('Connect a model in Settings to use this.');
 			} else if (out.status === 'blocked') {
 				notify(out.note);
 			} else {

@@ -531,7 +531,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 				if (out.description && !themeDesc.trim()) setThemeDesc(out.description);
 				notify(out.audit.ok ? 'Generated a palette; every pair passes AA.' : 'Generated a palette; the audit flags pairs to review.');
 			} else if (out.status === 'offline') {
-				notify('Connect a model in Workspace to use this.');
+				notify('Connect a model in Settings to use this.');
 			} else if (out.status === 'blocked') {
 				notify(out.note);
 			} else {
@@ -615,7 +615,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 				setCompSimilar(out.similar);
 				notify(`That needs ${out.route === 'dsl' ? 'a first-party build' : `the ${out.route} path`} — ${out.reason}${out.suggestion ? ` (try: ${out.suggestion})` : ''}.`);
 			} else if (out.status === 'offline') {
-				notify('Connect a model in Workspace to use this.');
+				notify('Connect a model in Settings to use this.');
 			} else if (out.status === 'blocked') {
 				notify(out.note);
 			} else {

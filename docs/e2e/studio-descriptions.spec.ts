@@ -1,5 +1,5 @@
 import type { CDPSession, Page } from '@playwright/test';
-import { expect, gotoStudio, test } from './studio-fixture';
+import { expect, gotoStudio, settingsSection, test } from './studio-fixture';
 
 // EVERY DESCRIPTION SAYS SOMETHING, AND EVERY DIALOG HAS A NAME.
 //
@@ -151,10 +151,10 @@ test.describe('descriptions a screen reader hears', () => {
 
 	test('@crosswidth a destructive confirm is an alertdialog that reads its warning', async ({ page }) => {
 		// The exemption from "named, not described": a confirmation's text IS the question, and only its
-		// buttons follow (ui/dialog.tsx `alert`). Workspace › Data › Delete everything is the costliest one.
+		// buttons follow (ui/dialog.tsx `alert`). Settings › Storage and backup › Delete everything is the costliest one.
 		await gotoStudio(page);
 		await page.getByRole('button', { name: 'Workspace settings', exact: true }).filter({ visible: true }).first().click();
-		await page.getByRole('tab', { name: 'Data', exact: true }).click();
+		await settingsSection(page, 'Storage and backup');
 		await page.getByRole('button', { name: /^Delete everything/ }).click();
 		await expect(page.getByRole('alertdialog')).toBeVisible();
 		const cdp = await page.context().newCDPSession(page);

@@ -1,14 +1,16 @@
-import { ArrowUp, Cloud, FileBox, FileText, Images, KeyRound, LayoutGrid, LifeBuoy, Palette, PanelLeftClose, Paperclip, Plug, Presentation, Sparkles, Unlock, Upload } from 'lucide-react';
+import { ArrowUp, ChevronRight, Cloud, FileBox, FileText, Images, LayoutGrid, LifeBuoy, Palette, PanelLeftClose, Paperclip, Plug, Presentation, Search, Sparkles, Unlock, Upload } from 'lucide-react';
 import * as React from 'react';
 import { Button } from '@/components/ui/button';
-import { PanelBody, PanelDock, PanelHeader, PanelSearch, PanelSection, PanelSheet, SETTING_SCOPE } from '@/components/ui/panel';
+import { PANEL_SEARCH_BOX, PanelBody, PanelDock, PanelHeader, PanelSearch, PanelSection, PanelSheet, SETTING_SCOPE } from '@/components/ui/panel';
 import { PanelSearchButton } from '@/components/ui/panel-actions';
 import { PillTabs } from '@/components/ui/pill-tabs';
 import { SettingsTierSwitch } from '@/components/ui/settings-view';
 import { Textarea } from '@/components/ui/textarea';
-import { useBreakpoint, useLandscapePhone } from '@/lib/use-breakpoint';
+import { settingsMatch } from '@/lib/settings-search';
+import { useBreakpoint, useIsPhone, useLandscapePhone } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';
 import { hydrateChat } from './chat-store';
+import { SETTINGS_GROUPS, type SettingsSectionId, settingsSectionLabel } from './settings-map';
 import { SHARE_HEADER, SHARE_MENU, ShareRow } from './share-menu';
 import { loadChat } from './studio-store';
 
@@ -87,15 +89,121 @@ export function ShareShell({ open, onOpenChange, deckTitle, children }: { open: 
 	);
 }
 
-// ── Workspace ────────────────────────────────────────────────────────────────
+// ── Settings (the Workspace sheet) ─────────────────────────────────────────────
+//
+// engineering/decisions/2026-12-12-studio-settings-ia.md. One map, grouped by what a person is
+// trying to do: a sidebar of sections on a pointer surface, a list that opens one section on a
+// phone. The map lives here, beside the loading frame, so the frame and the real sheet draw the
+// same list and the sheet does not move when it loads. Text only: no icons, so this eager module
+// stays small (the route budget measures it).
 
-export const WORKSPACE_TABS = ['General', 'AI', 'Data'] as const;
-export type WorkspaceTab = (typeof WORKSPACE_TABS)[number];
-export const WORKSPACE_DEFAULT_TAB: WorkspaceTab = 'AI';
+export { openSettingsSection, SETTINGS_GROUPS, SETTINGS_SECTION_EVENT, SETTINGS_SECTIONS, type SettingsSectionId, settingsSectionLabel } from './settings-map';
+
 export const WORKSPACE_HEADER = {
 	icon: <Cloud />,
-	title: 'Workspace',
+	title: 'Settings',
 } as const;
+
+const navRow =
+	'flex min-h-9 w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] font-medium text-[var(--text-heading)] transition-colors hover:bg-[color-mix(in_srgb,var(--text-heading)_7%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)]';
+
+/**
+ * The frame both the loading shell and the real sheet draw: on a pointer surface a sidebar beside
+ * the section; on a phone the list, or one section with the header's back chevron reading
+ * "Settings" (`PanelDrillBack`). `section === null` on a phone means the list is showing.
+ */
+export function SettingsFrame({
+	section,
+	onSelect,
+	phone,
+	status,
+	inert = false,
+	children,
+}: {
+	section: SettingsSectionId | null;
+	onSelect: (id: SettingsSectionId) => void;
+	phone: boolean;
+	/** A short state shown beside a section's name ("Not connected"), and the tone it takes. */
+	status?: Partial<Record<SettingsSectionId, { text: string; tone?: 'warn' }>>;
+	inert?: boolean;
+	children?: React.ReactNode;
+}) {
+	const [query, setQuery] = React.useState('');
+	const groups = query
+		? SETTINGS_GROUPS.map((g) => ({ ...g, sections: g.sections.filter((s) => settingsMatch(query, s.label, s.keywords, g.label)) })).filter((g) => g.sections.length)
+		: SETTINGS_GROUPS;
+	const search = (
+		<label className={cn(PANEL_SEARCH_BOX, 'mb-2 py-1.5')}>
+			<Search aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
+			<input
+				type="search"
+				value={query}
+				onChange={(e) => setQuery(e.target.value)}
+				placeholder="Search settings"
+				aria-label="Search settings"
+				disabled={inert}
+				className="min-w-0 flex-1 bg-transparent text-[13px] text-[var(--text-heading)] outline-none placeholder:text-muted-foreground"
+			/>
+		</label>
+	);
+	const list = (
+		<nav aria-label="Settings sections" className={inert ? 'pointer-events-none' : undefined}>
+			{search}
+			{groups.map((g) => (
+				<div key={g.label} className={phone ? 'mb-4' : 'mb-2'}>
+					{/* A group of one whose name is its section's ("Advanced") needs no heading: it would say the word twice. */}
+					{g.sections.length === 1 && g.sections[0].label === g.label ? <div className="pt-2" /> : <div className="px-2.5 pt-2 pb-1 text-[11px] font-semibold text-muted-foreground">{g.label}</div>}
+					<ul className={phone ? 'overflow-hidden rounded-xl border border-border bg-card' : undefined}>
+						{g.sections.map((s) => {
+							const active = !phone && s.id === section;
+							const st = status?.[s.id];
+							return (
+								<li key={s.id} className={phone ? 'border-b border-border last:border-b-0' : undefined}>
+									<button
+										type="button"
+										tabIndex={inert ? -1 : undefined}
+										aria-current={active ? 'page' : undefined}
+										onClick={() => onSelect(s.id)}
+										data-settings-nav={s.id}
+										className={cn(navRow, phone && 'min-h-11 rounded-none px-3.5', active && 'bg-[var(--accent)] text-[var(--bg)] hover:bg-[var(--accent)]')}
+									>
+										<span className="min-w-0 flex-1 truncate">{s.label}</span>
+										{st ? <span className={cn('shrink-0 text-[11.5px]', active ? 'text-[var(--bg)]' : st.tone === 'warn' ? 'font-semibold text-[var(--accent)]' : 'text-muted-foreground')}>{st.text}</span> : null}
+										{phone ? <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" /> : null}
+									</button>
+								</li>
+							);
+						})}
+					</ul>
+				</div>
+			))}
+			{!groups.length ? <p className="px-2.5 py-6 text-center text-[12px] text-muted-foreground">No section matches “{query}”.</p> : null}
+		</nav>
+	);
+	// ONE tree at every width, so crossing the breakpoint (a phone rotated, an iPad in Split View, a
+	// window dragged narrow) keeps the open section and whatever is open inside it, a chooser
+	// included. On a phone the list and the section take turns; the section's body never remounts.
+	const showList = !phone || section === null;
+	const showSection = !phone || section !== null;
+	return (
+		<div className="flex min-h-0 flex-1">
+			{showList ? (
+				<div className={phone ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain p-4' : 'w-[212px] shrink-0 overflow-y-auto overscroll-contain border-r border-border bg-[color-mix(in_srgb,var(--text-heading)_3%,transparent)] p-2.5'}>{list}</div>
+			) : null}
+			{showSection ? <PanelBody padded={false} className={phone ? 'p-5' : 'p-6'}>{children}</PanelBody> : null}
+		</div>
+	);
+}
+
+/** A section's title at the top of the right pane (the pane's own name; the sidebar names it too). */
+export function SettingsSectionTitle({ id, lead }: { id: SettingsSectionId; lead?: React.ReactNode }) {
+	return (
+		<div className="mb-4">
+			<h3 className="text-[19px] font-semibold leading-tight text-[var(--text-heading)]">{settingsSectionLabel(id)}</h3>
+			{lead ? <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">{lead}</p> : null}
+		</div>
+	);
+}
 
 /** A Workspace group heading, shared with `WorkspaceSheet.tsx`. */
 export function WorkspaceGroupLabel({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
@@ -142,40 +250,15 @@ export function WorkspaceAiSection({ children }: { children: React.ReactNode }) 
 }
 
 export function WorkspaceShell({ open, onOpenChange, children }: { open: boolean; onOpenChange: (v: boolean) => void; children?: React.ReactNode }) {
+	const phone = useIsPhone();
 	return (
-		<PanelSheet open={open} onOpenChange={onOpenChange} side="right" width="md">
+		<PanelSheet open={open} onOpenChange={onOpenChange} side="right" width="lg">
 			<PanelHeader icon={WORKSPACE_HEADER.icon} title={WORKSPACE_HEADER.title} />
-			<PanelBody padded={false} className="p-5">
-				<Inert>
-					<PillTabs className="mb-4" ariaLabel="Workspace settings" value={WORKSPACE_DEFAULT_TAB} onValueChange={() => {}} tabs={WORKSPACE_TABS.map((t) => ({ value: t, label: t }))} />
-				</Inert>
-				{children ?? (
-					<>
-						{/* The AI tab, where the sheet opens, in the real tab's SHAPE: each section's heading and
-						    a card of the real card's fixed height (AiModelSections.tsx SelectionCard, 68px), so
-						    the sheet does not move when the real content arrives. */}
-						<Inert className="block">
-							<WorkspaceGroupLabel icon={<Sparkles />}>Models in use</WorkspaceGroupLabel>
-							<WorkspaceLead>{AI_MODELS_LEAD}</WorkspaceLead>
-							<WorkspaceSelectionLabel first>Chat model</WorkspaceSelectionLabel>
-							<Block className="rounded-xl" h={68} />
-							<WorkspaceUsedBy>{AI_USED_BY.chat}</WorkspaceUsedBy>
-							<WorkspaceSelectionLabel>Image reader</WorkspaceSelectionLabel>
-							<Block className="rounded-xl" h={68} />
-							<WorkspaceUsedBy>{AI_USED_BY.image}</WorkspaceUsedBy>
-							<WorkspaceSelectionLabel>Voice model</WorkspaceSelectionLabel>
-							<Block className="rounded-xl" h={68} />
-							<WorkspaceUsedBy>{AI_USED_BY.voice}</WorkspaceUsedBy>
-							<WorkspaceAiSection>
-								<WorkspaceGroupLabel icon={<KeyRound />}>Connections</WorkspaceGroupLabel>
-								<WorkspaceLead>{AI_CONNECTIONS_LEAD}</WorkspaceLead>
-								<Block className="rounded-xl" h={122} />
-							</WorkspaceAiSection>
-						</Inert>
-						<Loading what="Workspace settings" />
-					</>
-				)}
-			</PanelBody>
+			{/* The frame the real sheet draws, inert, with the section area loading. On a phone the list
+			    IS the first screen, so it shows whole; on a pointer surface the section pane loads. */}
+			<SettingsFrame section={phone ? null : 'openrouter'} onSelect={() => {}} phone={phone} inert>
+				{children ?? <Loading what="Settings" />}
+			</SettingsFrame>
 		</PanelSheet>
 	);
 }
@@ -342,7 +425,7 @@ export function ChatEmptyCard({ aiReady, mode = 'review' }: { aiReady: boolean; 
 		<div className="rounded-xl border border-dashed border-border px-3 py-4 text-center text-[12px] leading-relaxed text-muted-foreground">
 			<Sparkles className="mx-auto mb-1.5 size-4 text-[var(--accent)]" />
 			Ask Mastro to tighten a slide, reshape the deck, or answer a question. {EMPTY_CARD_TAIL[mode]}
-			{!aiReady && <span className="mt-1.5 block text-[var(--text-muted)]">Connect a model in Workspace to start.</span>}
+			{!aiReady && <span className="mt-1.5 block text-[var(--text-muted)]">Connect a model in Settings to start.</span>}
 		</div>
 	);
 }

@@ -5,7 +5,7 @@
 // space passes 80% (local-quota.ts). Run in Chromium, Firefox and WebKit: the allowance and how
 // WebKit counts non-Latin-1 text differ by engine.
 import type { Page } from '@playwright/test';
-import { expect, gotoStudio, openChatAtWidth, test } from './studio-fixture';
+import { expect, gotoStudio, openChatAtWidth, settingsSection, test } from './studio-fixture';
 
 const MODELS = [{ id: 'test/model', name: 'Test Model', context_length: 200000, pricing: { prompt: '0.000003', completion: '0.000015' }, architecture: { input_modalities: ['text'] }, top_provider: { max_completion_tokens: 8000 } }];
 const sse = (frames: unknown[]) => `${frames.map((f) => `data: ${JSON.stringify(f)}\n\n`).join('')}data: [DONE]\n\n`;
@@ -223,10 +223,10 @@ for (const tag of ['', ' @gecko', ' @webkit-tablet']) test.describe(`chat storag
 		await gotoStudio(page);
 		const openData = async () => {
 			await page.getByRole('button', { name: 'Workspace settings' }).first().click();
-			await page.getByRole('tab', { name: 'Data' }).click();
+			await settingsSection(page, 'Storage and backup');
 		};
 		await openData();
-		await expect(page.getByText('Your data')).toBeVisible();
+		await expect(page.getByText('Stored in this browser', { exact: true })).toBeVisible();
 		await expect(page.getByTestId('local-quota-warning')).toHaveCount(0);
 		await page.keyboard.press('Escape');
 		// Top localStorage up to 85% of the measured allowance (local-quota.ts), as Latin-1 text so
@@ -243,7 +243,7 @@ for (const tag of ['', ' @gecko', ' @webkit-tablet']) test.describe(`chat storag
 		const warning = page.getByTestId('local-quota-warning');
 		// Vault slice 3: no deck text lives in localStorage, so a full localStorage no longer stops deck saves, and the
 		// warning, which says it does, stays away.
-		await expect(page.getByText('Your data')).toBeVisible();
+		await expect(page.getByText('Stored in this browser', { exact: true })).toBeVisible();
 		await expect(warning).toHaveCount(0);
 		await page.keyboard.press('Escape');
 		// A deck still stored the old way (the move has not taken it in yet): now a full localStorage matters.

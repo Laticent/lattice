@@ -820,13 +820,13 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 			case 'ok':
 				return { text: r.text, ...(r.name ? { name: r.name } : {}) };
 			case 'offline':
-				return { note: 'Set an image reader in Workspace › AI to get suggestions (it follows your chat model unless you chose one). Until then you can type them.' };
+				return { note: 'Set an image reader in Settings › Models to get suggestions (it follows your chat model unless you chose one). Until then you can type them.' };
 			case 'novision':
-				return { note: "Your image reader can't read images. Choose another in Workspace › AI › Image reader, or type a description." };
+				return { note: "Your image reader can't read images. Choose another in Settings › Models, or type a description." };
 			case 'blocked':
 				return { note: r.note };
 			case 'short':
-				return { note: 'The image reader ran out of room before it answered. Try Quick under Image reader in Workspace › AI, or choose another image reader.' };
+				return { note: 'The image reader ran out of room before it answered. Try Quick under Image reader in Settings › Models, or choose another image reader.' };
 			default:
 				return { note: 'No suggestion came back. Try again, or type one.' };
 		}

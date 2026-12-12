@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import type { Page } from '@playwright/test';
 import JSZip from 'jszip';
 import { confirmPhotoFormat } from './photo-format';
-import { CHROME, expect, expectNotice, gotoStudio, keepNotices, keptNotices, openSection, setEditorContent, test } from './studio-fixture';
+import { CHROME, expect, expectNotice, gotoStudio, keepNotices, keptNotices, setEditorContent, settingsSection, test } from './studio-fixture';
 
 // A Library photo has to SURVIVE: a backup carries it, a restore puts it back where it was, the storage
 // line counts it, and deleting a deck takes its private photos with it
@@ -97,8 +97,8 @@ function deckSwitcher(page: Page) {
 
 async function closeWorkspace(page: Page) {
 	// Focus is already inside the dialog (we just used it), so Escape closes the dialog and nothing else.
-	await page.getByRole('dialog', { name: /Workspace/ }).press('Escape');
-	await expect(page.getByRole('dialog', { name: /Workspace/ })).toBeHidden();
+	await page.getByRole('dialog', { name: 'Settings' }).press('Escape');
+	await expect(page.getByRole('dialog', { name: 'Settings' })).toBeHidden();
 }
 
 async function shelf(page: Page): Promise<{ name: string; scope: string; bytes: number; caption: string | null }[]> {
@@ -151,8 +151,8 @@ async function captionPhoto(page: Page, name: string, caption: string) {
 
 async function openWorkspaceData(page: Page) {
 	await page.getByRole('button', { name: 'Workspace settings', exact: true }).first().click();
-	await expect(page.getByRole('dialog', { name: /Workspace/ })).toBeVisible();
-	await openSection(page, 'Data');
+	await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+	await settingsSection(page, 'Storage and backup');
 }
 
 test('a backup carries the photos and a restore puts them back where they were @crosswidth @webkit-tablet @gecko', async ({ page }) => {
@@ -247,7 +247,7 @@ test('the storage line counts a photo by its bytes, not as nothing @crosswidth @
 
 	await openWorkspaceData(page);
 	// The Library row of the Data list reads "1 asset · 1.4 MB": a photo counted by its bytes.
-	await expect(page.getByRole('dialog', { name: /Workspace/ })).toContainText(/1 asset · ~\d(\.\d+)? MB/, { timeout: 15_000 });
+	await expect(page.getByRole('dialog', { name: 'Settings' })).toContainText(/1 asset · ~\d(\.\d+)? MB/, { timeout: 15_000 });
 });
 
 test('deleting a deck takes the photos kept to that deck, and only those @crosswidth', async ({ page }) => {
@@ -375,7 +375,7 @@ test('a photo saved before the vault moves into it on the next start, behind one
 	expect(await cardDecoded(page, 'older')).toBe(200);
 	await closeLibrary(page);
 	await openWorkspaceData(page);
-	const dialog = page.getByRole('dialog', { name: /Workspace/ });
+	const dialog = page.getByRole('dialog', { name: 'Settings' });
 	await expect(dialog.getByText('Backup from the storage move')).toBeVisible({ timeout: 15_000 });
 	const download = page.waitForEvent('download');
 	await dialog.getByRole('button', { name: 'Download the backup from the storage move' }).click();

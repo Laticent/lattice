@@ -5,7 +5,7 @@ import { CHROME, expect, gotoStudio, openChat, openCoach, persistedSource, setEd
 // the old catch-all "Connect a model in Workspace → AI and I can answer and edit your deck.", which these tests still
 // waited for: four reds, and the absence check below passed against a wording that could no longer appear. The cases
 // here are about WHERE the notice goes, so the wording lives in one place.
-const NO_MODEL_NOTICE = /Choose a chat model in Workspace → AI/;
+const NO_MODEL_NOTICE = /Choose a chat model in Settings › Models/;
 
 // The Coach and Chat panels. They are SEPARATE panels now (own toolbar icon, own
 // drawer) — the Coach score card is deterministic (no model); Chat degrades honestly
@@ -210,7 +210,7 @@ test('a turn ending offline paints on the deck that asked, not the one on screen
 	// turn ended) — otherwise "no notice yet" is indistinguishable from "no notice ever".
 	await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeVisible();
 	await expect(page.getByText(NO_MODEL_NOTICE), "deck-1's notice is showing in deck-2's transcript").toHaveCount(0);
-	await expect(page.getByRole('dialog').filter({ hasText: 'Workspace' }), 'the Workspace sheet opened over a deck whose author asked for nothing').toHaveCount(0);
+	await expect(page.getByRole('dialog', { name: 'Settings', exact: true }), 'the Settings sheet opened over a deck whose author asked for nothing').toHaveCount(0);
 
 	// Not swallowed, though — waiting on the deck that asked.
 	await goToDeck(DECK_ONE);
@@ -269,7 +269,7 @@ test('a turn that fails while the panel is CLOSED is waiting when it reopens (#1
 	// ONLY NOW the absence check. Asserted straight after `release()` it resolved ~7ms in,
 	// against an outcome that was not observable for ~88ms — an absence assertion evaluated
 	// before the thing it denies could exist (checker N3). The line above is the gate.
-	await expect(page.getByRole('dialog').filter({ hasText: 'Workspace' }), 'a sheet opened over a shell whose chat panel was shut').toHaveCount(0);
+	await expect(page.getByRole('dialog', { name: 'Settings', exact: true }), 'a sheet opened over a shell whose chat panel was shut').toHaveCount(0);
 });
 
 // AND THE HARDER HALF: closed and REOPENED before the turn lands (checker N1). Parking the
@@ -311,5 +311,5 @@ test('a turn that fails after the panel closes AND reopens is not lost (#1813)',
 
 	// It has to arrive at the panel that is ALREADY OPEN — nothing will sample for it.
 	await expect(page.getByText(NO_MODEL_NOTICE), 'the notice was parked but never reached the panel that was already open').toBeVisible();
-	await expect(page.getByRole('dialog').filter({ hasText: 'Workspace' })).toHaveCount(0);
+	await expect(page.getByRole('dialog', { name: 'Settings', exact: true })).toHaveCount(0);
 });

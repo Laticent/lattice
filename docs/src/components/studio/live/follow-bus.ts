@@ -69,7 +69,7 @@ export type LocalValues = {
 	present: PresentPlace;
 	/** The settings row with focus. A place, never a value: what is typed or picked there stays private. */
 	focus: string;
-	/** The workspace settings sheet ("Setup") is open, and its tab. Shown to others, never applied (it holds a person's own keys and data). */
+	/** The Settings sheet is open, and its section. Shown to others, never applied (it holds a person's own keys and data). */
 	shown: 'setup';
 	setupTab: string;
 	/** The last settings row this person changed, with a counter so each change is seen. Row name only, never the value. */

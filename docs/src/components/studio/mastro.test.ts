@@ -854,7 +854,7 @@ describe('theme + component AI — a failed model call names its cause', () => {
 		try { await run(); } finally { m.__setBackend(null); }
 	}
 	const CASES: [string, string, RegExp][] = [
-		['401', 'OpenRouter error 401: {"error":{"message":"User not found.","code":401}}', /reconnect in Workspace/],
+		['401', 'OpenRouter error 401: {"error":{"message":"User not found.","code":401}}', /reconnect in Settings › OpenRouter/],
 		['402', 'OpenRouter error 402: {"error":{"message":"Insufficient credits","code":402}}', /out of credits/],
 		['429', 'OpenRouter error 429: {"error":{"message":"Rate limit exceeded","code":429}}', /rate-limiting/],
 		['offline', 'TypeError: Failed to fetch', /never reached OpenRouter/],

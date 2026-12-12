@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
-import { CHROME, expect, expectNotice, gotoStudio, livePreview, noNotice, noticeTexts, setEditorContent, shareExport, test } from './studio-fixture';
+import { CHROME, expect, expectNotice, gotoStudio, livePreview, noNotice, noticeTexts, setEditorContent, settingsSection, shareExport, test } from './studio-fixture';
 
 // The Library's photo detail dialog, driven on the real Studio: open a card, edit description, credit,
 // date and name, and prove the record, the reopened dialog and the fit of the dialog at 1440 / 820 / 390.
@@ -566,13 +566,13 @@ test('@smoke Suggest says plainly when the model cannot read images, and when no
 	await expect(dialog.getByLabel('Description', { exact: true })).toHaveValue('');
 });
 
-test('@smoke Suggest with no model connected points to Workspace › AI and sends nothing', async ({ page }) => {
+test('@smoke Suggest with no model connected points to Settings › Models and sends nothing', async ({ page }) => {
 	test.slow();
 	const seen = await mockOpenRouter(page, { key: false, vision: true });
 	await gotoStudio(page);
 	const dialog = await openPhotoDialog(page, 'no-key');
 	await dialog.getByRole('button', { name: 'Suggest a name and description' }).click();
-	await expect(dialog.getByText(/Set an image reader in Workspace › AI/)).toBeVisible({ timeout: 30_000 });
+	await expect(dialog.getByText(/Set an image reader in Settings › Models/)).toBeVisible({ timeout: 30_000 });
 	expect(seen.bodies, 'no photo left the browser').toHaveLength(0);
 });
 
@@ -719,13 +719,13 @@ test('@smoke Suggest says plainly when the chosen image model cannot read images
 	await expect(dialog.getByText(/image reader can't read images/)).toBeVisible({ timeout: 30_000 });
 });
 
-test('@smoke Workspace › AI has an Image reader: same as chat by default, a model of its own lists only vision models, and a look dial', async ({ page }) => {
+test('@smoke Settings › Models has an Image reader: same as chat by default, a model of its own lists only vision models, and a look dial', async ({ page }) => {
 	test.slow();
 	await mockOpenRouter(page, { key: true, vision: true });
 	await gotoStudio(page);
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await page.getByRole('button', { name: CHROME.workspaceSettings, exact: true }).first().click();
-	await page.getByRole('tab', { name: 'AI' }).click();
+	await settingsSection(page, 'Models');
 	const card = page.getByTestId('image-reader-card');
 	await card.scrollIntoViewIfNeeded();
 	await expect(card.getByTestId('image-reader-card-name')).toHaveText(/^Same as chat · /, { timeout: 30_000 });

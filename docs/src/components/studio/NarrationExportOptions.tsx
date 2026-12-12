@@ -304,7 +304,7 @@ export function NarrationExportOptions({
 									// Rendering the prop means this line cannot go stale again.
 									blockedReason
 								: narratorReady === false
-									? 'Your voice model cannot speak right now. Set one in Workspace › AI (or download the on-device voice there): the audio ships inside the file, because the recipient has no key of their own.'
+									? 'Your voice model cannot speak right now. Set one in Settings › Models (or download the on-device voice there): the audio ships inside the file, because the recipient has no key of their own.'
 									: fullyOnDevice
 										? 'Every sentence is already recorded on this device, so this ships with no cloud connection at all — nothing is synthesized and nothing is billed.'
 										: 'The deck speaks for itself — the voice ships inside the file, so it plays with no key and no network, on a machine with no Lattice.'}
@@ -355,7 +355,7 @@ export function NarrationExportOptions({
 							    the rehearsal follows it, so the bill below is for the voice the deck was rehearsed in. */}
 							<p className="text-[11.5px] leading-snug text-muted-foreground">
 								Narrated by your voice model, <span className="font-semibold text-[var(--text-heading)]">{narratorName}</span>.
-								{useOnDevice ? ' Nothing leaves this machine and nothing is billed, whatever the deck still needs.' : ''} Change it in Workspace › AI.
+								{useOnDevice ? ' Nothing leaves this machine and nothing is billed, whatever the deck still needs.' : ''} Change it in Settings › Models.
 							</p>
 
 							{/* The voice is the language control, so a mismatch is stated beside the narrator. */}
@@ -485,7 +485,7 @@ export function NarrationExportOptions({
 					{value.audio && narratorReady === false && (
 						<p className="flex items-center gap-1.5 text-[11.5px] text-muted-foreground">
 							<PlugZap className="size-3.5" />
-							Your voice model cannot speak right now, so the sentences this device has not prepared cannot be made. Fix it in Workspace › AI.
+							Your voice model cannot speak right now, so the sentences this device has not prepared cannot be made. Fix it in Settings › Models.
 						</p>
 					)}
 				</div>

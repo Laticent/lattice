@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import JSZip from 'jszip';
 import type { Notice } from './notices';
-import { expect, expectNotice, gotoStudio, openSection, pressNotice, test } from './studio-fixture';
+import { expect, expectNotice, gotoStudio, pressNotice, settingsSection, test } from './studio-fixture';
 
 // A WORKSPACE BACKUP FROM SOMEONE ELSE MEETS THE SAME GATES AS A LIBRARY ZIP (HARD RULE #22 +
 // #23; followups.d/2336-p3-packages-trio-followups.md item 12).
@@ -71,8 +71,8 @@ test('a hostile workspace backup restores everything else and names what it refu
 	const control = hits.splice(0);
 
 	await page.getByRole('button', { name: 'Workspace settings', exact: true }).first().click();
-	await expect(page.getByRole('dialog', { name: /Workspace/ })).toBeVisible();
-	await openSection(page, 'Data');
+	await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+	await settingsSection(page, 'Storage and backup');
 	// The restore reloads the Studio 1.1 s after its notice (BackupRestore.tsx), so the wait for
 	// that reload is armed BEFORE the restore starts. Armed after the notice reads below, it missed
 	// the reload under load and hung (3 red in 40 at --workers=4 with CPU burners on main 2ead5e1d). The test's
