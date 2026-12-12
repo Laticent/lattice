@@ -121,7 +121,7 @@ The arrows move. F fills the screen, and S opens the Stage, the window the roomÂ
 
 ![Present mode showing the Welcome deck's cover, with its controls along the bottom](media/getting-started/present.jpg)
 
-`@callout{[{Fullscreen and Stage, x=3.95-18.4, y=0.55-6.4}], style=pin}`
+`@callout{[{Fullscreen and Stage, x=3.95-18.4, y=0.55-6.4}]}`
 
 ---
 
@@ -135,7 +135,7 @@ A present link, PDF, PowerPoint, a webpage or images. Or a live link, to edit it
 
 ![The Share sheet: collaborate live, then present link, PDF, PowerPoint and more](media/getting-started/share.jpg)
 
-`@callout{[{Edit it together, x=73-99.5, y=12-20.6, snap}, {"Present link, PDF and more", x=73-99.5, y=26-83, snap}]}`
+`@callout{[{Edit it together, x=73-99.5, y=12-20.6, snap}, {"Present link, PDF and more", x=73-99.5, y=26-91.5, snap}]}`
 
 ---
 
