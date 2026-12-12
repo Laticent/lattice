@@ -28,7 +28,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   rules) serializes 314 empty declarations, and 29 rules change in a round trip, the slide's own section rule among them.
 - **Mitigation:** read a `<style>` by its `textContent`, never by its rules, as `lib/core/slide-camera.mjs` `pageSource`
   does, and cut a subset from the source text, as `slideCss` does. A `<link>`ed sheet is still read through `cssText`
-  there, which is why the Studio's captures carry the lossy text (`followups.d/`, the camera's linked-sheet entry).
+  there, which is why the Studio's captures carry the lossy text (`followups.d/4067-p1-camera-linked-sheet-lossy.md`).
 - **Triggered by:** the slide camera's per-slide sheet (`sheet: 'slide'`), whose first cut was built from the CSSOM and
   failed `test/integration/export/slide-camera-slide-sheet.test.js` on every gallery slide.
 - **Removable when:** Chrome serializes pending-substitution shorthands losslessly.

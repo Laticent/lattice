@@ -719,10 +719,13 @@ async function calloutsTier() {
 // records the SVG bytes of each shot (read off the blob the camera encodes) and the median ms. Both rows are measured in the
 // same run, so the gap is the slide sheet's share (HARD RULE #19).
 //
+// Twice: as the CLI page inlines its sheet, and with that sheet moved into a `blob:` <link>, as a Studio frame links the
+// engine's, so the camera reads it through the CSSOM there too (`linkedSheetText`, read once per sheet).
+//
 // IT GATES ON BYTES, a work count a machine cannot move: more KB for the same slides is a regression. `ms` is commentary. On
-// this CLI page the rules are about 330 KB and the faces are filtered either way, so the ms barely move; in a Studio frame,
-// which links the whole engine (about 1.5 MB of rules), the slide sheet took a map poster from about 175 ms to about 40 ms
-// (docs e2e long-task probe, PR notes).
+// this CLI page the rules are about 330 KB and the faces are filtered either way, so the ms barely move. A Studio frame links
+// the whole engine (about 1.5 MB of rules); there a map poster took 172 to 180 ms with the page sheet and 35 to 43 ms with
+// the slide's (docs e2e long-task probe, PR #4067).
 async function cameraTier() {
   const deck = join(ROOT, 'examples/data-viz-gallery.md');
   const bundle = join(ROOT, 'dist/lattice-pdf-compose-min.js');
@@ -736,10 +739,31 @@ async function cameraTier() {
   const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox', '--disable-dev-shm-usage', '--allow-file-access-from-files'] });
   const summary = [];
   try {
+   for (const linked of [false, true]) {
     const page = await browser.newPage();
     await page.setViewport({ width: 1280, height: 720 });
+    // The CLI page's own CSP refuses a `blob:` stylesheet; a Studio frame's allows it. Bypassed for the linked arm only.
+    if (linked) await page.setBypassCSP(true);
     await page.goto(`file://${out}`, { waitUntil: 'load' });
     await page.evaluate(() => document.fonts.ready);
+    // THE LINKED ARM: the page's head <style> text moved into one `blob:` <link>, the way a Studio frame links the engine sheet,
+    // so the camera reads it through the CSSOM (`linkedSheetText`) as it does in the Studio.
+    if (linked) {
+      await page.evaluate(async () => {
+        const styles = [...document.head.querySelectorAll('style')];
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = URL.createObjectURL(new Blob([styles.map((st) => st.textContent).join('\n')], { type: 'text/css' }));
+        const loaded = new Promise((r, j) => {
+          link.onload = r;
+          link.onerror = () => j(new Error('the linked sheet did not load'));
+        });
+        document.head.append(link);
+        await loaded;
+        for (const st of styles) st.remove();
+        await document.fonts.ready;
+      });
+    }
     await page.addScriptTag({ content: readFileSync(bundle, 'utf8') });
     for (const sheet of ['page', 'slide']) {
       const row = await page.evaluate(async (sheet) => {
@@ -764,8 +788,10 @@ async function cameraTier() {
         ms.sort((a, b) => a - b);
         return { slides: slides.length, kb: Math.round(bytes / 1024), ms: ms[Math.floor(ms.length / 2)] };
       }, sheet);
-      summary.push({ dataset: `slide camera · data-viz gallery, ${sheet} sheet`, ...row });
+      summary.push({ dataset: `slide camera · data-viz gallery, ${linked ? 'linked, ' : ''}${sheet} sheet`, ...row });
     }
+    await page.close();
+   }
   } finally {
     await browser.close();
     rmSync(tmp, { recursive: true, force: true });

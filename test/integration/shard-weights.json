@@ -94,6 +94,7 @@
   "test/integration/export/retired-form-warning.test.js": 6.6,
   "test/integration/export/slide-bar-pdf.test.js": 16.3,
   "test/integration/export/slide-camera-pseudo-content.test.js": 9.4,
+  "test/integration/export/slide-camera-slide-sheet.test.js": 151,
   "test/integration/export/slide-camera.test.js": 39.7,
   "test/integration/export/spawn-progress-chromium.test.js": 15.4,
   "test/integration/export/steps-export.test.js": 22.5,

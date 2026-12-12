@@ -100,3 +100,20 @@ test('the class key skips only a part that names a class no element carries', as
 	assert.ok(out.includes('.no-such-class, section.cards li{color:green}'));
 	assert.ok(out.includes(':not(.no-such-class) li{color:gold}'));
 });
+
+test('a class name with a letter outside ASCII gets no key, so its rule is matched and kept', async () => {
+	const out = await cut('section.cards .café h2{color:red}\nsection.résumé h2{color:blue}', '<div class="café"><h2>T</h2></div>');
+	assert.ok(out.includes('.café h2{color:red}'), 'not keyed as `caf`, which no element carries');
+	assert.ok(!out.includes('section.résumé'), 'no element is `résumé`: matched, and left out by the match');
+});
+
+test('a pseudo-element spelled inside a string is not stripped', async () => {
+	const out = await cut('section.cards h2[title="a::before"]{color:red}\nsection.cards h2[title="b"]{color:blue}', '<h2 title="a::before">T</h2>');
+	assert.ok(out.includes('[title="a::before"]{color:red}'));
+	assert.ok(!out.includes('[title="b"]'));
+});
+
+test('keeps a last rule left open at the end of the text, as the browser does', async () => {
+	const out = await cut('section.cards ul{gap:2px}\nsection.cards li{color:red');
+	assert.ok(out.includes('section.cards li{color:red'));
+});

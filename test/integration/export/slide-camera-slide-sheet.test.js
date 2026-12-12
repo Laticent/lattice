@@ -28,34 +28,50 @@ const DECKS = ['test/integration/baseline-decks/gallery.md', 'examples/data-viz-
 // never leave it). Answers how many pixels are more than 8 levels apart, and how long each shot took.
 const TAKE = `window.compareSheets = async (el) => {
   const read = async (u) => { const b = await (await fetch(u)).blob(); return await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); }); };
-  const shot = async (sheet) => { const t0 = performance.now(); const c = await globalThis.LatticePdfCompose.captureSlideCanvas(el, { scale: 1, sheet, toDataUri: read }); const ms = performance.now() - t0; const px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; c.width = 0; return { px, ms }; };
+  // The SVG's bytes, read off the blob the camera encodes: the slide sheet must carry less than the page sheet, or the shot
+  // fell back to the page sheet and this compared it with itself.
+  const shot = async (sheet) => {
+    let bytes = 0;
+    const encode = FileReader.prototype.readAsDataURL;
+    FileReader.prototype.readAsDataURL = function (blob) { if (blob.type === 'image/svg+xml') bytes += blob.size; return encode.call(this, blob); };
+    const t0 = performance.now();
+    try {
+      const c = await globalThis.LatticePdfCompose.captureSlideCanvas(el, { scale: 1, sheet, toDataUri: read });
+      const ms = performance.now() - t0;
+      const px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      c.width = 0;
+      return { px, ms, bytes };
+    } finally {
+      FileReader.prototype.readAsDataURL = encode;
+    }
+  };
   const page = await shot('page');
   const slide = await shot('slide');
-  if (page.px.length !== slide.px.length) return { off: -1, page: page.ms, slide: slide.ms };
+  const swapped = !!el.querySelector('canvas, video'); // the camera takes the page sheet for these, by design
+  const less = { page: page.bytes, slide: slide.bytes, swapped };
+  if (page.px.length !== slide.px.length) return { off: -1, page: page.ms, slide: slide.ms, less };
   let off = 0;
   for (let i = 0; i < page.px.length; i += 4) {
     const d = Math.max(Math.abs(page.px[i] - slide.px[i]), Math.abs(page.px[i + 1] - slide.px[i + 1]), Math.abs(page.px[i + 2] - slide.px[i + 2]), Math.abs(page.px[i + 3] - slide.px[i + 3]));
     if (d > 8) off++;
   }
-  return { off, page: page.ms, slide: slide.ms };
+  return { off, page: page.ms, slide: slide.ms, less };
 };`;
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-slide-sheet-'));
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
-// The deck as HTML, in `mode`: dark is the deck with `color-mode: dark` added to its front matter (or given one).
+// The deck as HTML, in `mode`: dark is the deck with `color-mode: dark` added to its front matter (or given one). The copy is
+// written to this test's own temporary folder, never beside the deck, where the deck walkers would race it (#32,
+// engineering/testing.md). Neither gallery names a picture by a relative path, and both shots read the same page either way.
 function render(deck, mode) {
 	const src = fs.readFileSync(path.join(ROOT, deck), 'utf8');
 	const text = mode === 'light' ? src : src.startsWith('---\n') ? src.replace('---\n', '---\ncolor-mode: dark\n') : `---\ncolor-mode: dark\n---\n\n${src}`;
-	const md = path.join(path.dirname(path.join(ROOT, deck)), `.slide-sheet-${process.pid}-${mode}-${path.basename(deck)}`);
+	const md = path.join(tmp, `${path.basename(deck, '.md')}-${mode}.md`);
 	fs.writeFileSync(md, text);
 	const out = path.join(tmp, `${path.basename(deck, '.md')}-${mode}.html`);
-	try {
-		const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), md, out, '--quiet'], { cwd: ROOT, encoding: 'utf8' });
-		assert.equal(r.status, 0, r.stderr);
-	} finally {
-		fs.rmSync(md, { force: true });
-	}
+	const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), md, out, '--quiet'], { cwd: ROOT, encoding: 'utf8' });
+	assert.equal(r.status, 0, r.stderr);
 	return out;
 }
 
@@ -79,6 +95,7 @@ for (const deck of DECKS) {
 				const handles = await page.$$('section[data-lattice-slide]');
 				assert.ok(handles.length > 20, `the deck rendered its slides (${handles.length})`);
 				const wrong = [];
+				const fellBack = [];
 				const ms = { page: 0, slide: 0 };
 				for (const [i, h] of handles.entries()) {
 					await h.evaluate((el) => el.scrollIntoView());
@@ -86,9 +103,11 @@ for (const deck of DECKS) {
 					ms.page += got.page;
 					ms.slide += got.slide;
 					if (got.off !== 0) wrong.push(`slide ${i + 1}: ${got.off < 0 ? 'a different size' : `${got.off} pixels`}`);
+					if (!got.less.swapped && !(got.less.slide < got.less.page)) fellBack.push(`slide ${i + 1}: ${got.less.slide} bytes, page ${got.less.page}`);
 				}
 				console.log(`# ${deck} ${mode}: ${handles.length} slides; ms per shot, page sheet ${(ms.page / handles.length).toFixed(1)}, slide sheet ${(ms.slide / handles.length).toFixed(1)}`);
 				assert.deepEqual(wrong, [], `${deck} (${mode}): slides whose picture changed with the slide's own sheet`);
+				assert.deepEqual(fellBack, [], `${deck} (${mode}): slides whose shot carried no less than the page sheet (the slide sheet was not used)`);
 			} finally {
 				await browser.close();
 			}
