@@ -43,7 +43,10 @@ test('the script guards its origin, its sender and its answers, and fetches with
 	assert.match(FETCH_SCRIPT, /parent\.postMessage\(msg, SITE,/, 'answers only the site');
 	assert.match(FETCH_SCRIPT, /credentials: 'omit', referrerPolicy: 'no-referrer'/);
 	assert.match(FETCH_SCRIPT, /origins\.indexOf\(u\.origin\) !== -1/, 'only an origin the page names');
-	assert.match(FETCH_SCRIPT, /canvas\.toBlob/, 're-encodes the pixels');
+	// One picture policy (the owner's call, 2026-12-12): the frame proves the bytes decode and posts them as they came,
+	// so a web picture meets the importer and the export policy exactly as a dropped file does.
+	assert.doesNotMatch(FETCH_SCRIPT, /toBlob|getContext|createElement\('canvas'\)/, 'never re-encodes');
+	assert.match(FETCH_SCRIPT, /bitmap = await createImageBitmap/, 'proves the bytes decode');
 });
 
 test('the frame reads a picture’s size from its header, so it can refuse a bomb before decoding it', async () => {
@@ -56,10 +59,10 @@ test('the frame reads a picture’s size from its header, so it can refuse a bom
 	// SOI, an APP0 segment to step over, then SOF0 (height before width).
 	const jpeg = (w, h) => new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16, ...new Array(14).fill(0), 0xff, 0xc0, 0, 17, 8, (h >> 8) & 255, h & 255, (w >> 8) & 255, w & 255, 3, 0, 0, 0, 0]);
 	const webpX = (w, h) => new Uint8Array([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x58, 10, 0, 0, 0, 0, 0, 0, 0, ...le24(w - 1), ...le24(h - 1), 0, 0, 0, 0]);
-	assert.deepEqual(pictureSize(png(1920, 1080)), { w: 1920, h: 1080 });
-	assert.deepEqual(pictureSize(gif(320, 200)), { w: 320, h: 200 });
-	assert.deepEqual(pictureSize(jpeg(4032, 3024)), { w: 4032, h: 3024 });
-	assert.deepEqual(pictureSize(webpX(2000, 1500)), { w: 2000, h: 1500 });
+	assert.deepEqual(pictureSize(png(1920, 1080)), { w: 1920, h: 1080, format: 'png' });
+	assert.deepEqual(pictureSize(gif(320, 200)), { w: 320, h: 200, format: 'gif' });
+	assert.deepEqual(pictureSize(jpeg(4032, 3024)), { w: 4032, h: 3024, format: 'jpeg' });
+	assert.deepEqual(pictureSize(webpX(2000, 1500)), { w: 2000, h: 1500, format: 'webp' });
 	// What the frame cannot measure it does not decode: an SVG, an AVIF, junk.
 	assert.equal(pictureSize(new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg" width="10"/>')), null);
 	assert.equal(pictureSize(new Uint8Array([0, 0, 0, 0x1c, 0x66, 0x74, 0x79, 0x70, 0x61, 0x76, 0x69, 0x66])), null);
@@ -69,4 +72,13 @@ test('the frame reads a picture’s size from its header, so it can refuse a bom
 	assert.ok(MAX_PICTURE_SIDE < 12001 * 2);
 	// And the script really checks it before it decodes.
 	assert.ok(FETCH_SCRIPT.indexOf('size.w * size.h > MAX_PIXELS') > 0 && FETCH_SCRIPT.indexOf('size.w * size.h > MAX_PIXELS') < FETCH_SCRIPT.indexOf('createImageBitmap(new Blob'), 'the size check comes before the decode');
+});
+
+test('a GIF is refused before anything decodes it, from the bytes, whatever the site calls it', async () => {
+	const { FETCH_SCRIPT, FETCH_FAILURES } = await load();
+	assert.ok(FETCH_FAILURES.includes('gif'));
+	const refuse = FETCH_SCRIPT.indexOf("if (size.format === 'gif') return fail('gif');");
+	assert.ok(refuse > 0 && refuse < FETCH_SCRIPT.indexOf('createImageBitmap(new Blob'), 'the GIF refusal comes before the decode');
+	// The type it answers with is the one the bytes name, never the response header.
+	assert.match(FETCH_SCRIPT, /let mime = size\.format === 'png' \? 'image\/png' : size\.format === 'webp' \? 'image\/webp' : 'image\/jpeg';/);
 });

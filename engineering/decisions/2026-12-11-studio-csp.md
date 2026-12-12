@@ -178,7 +178,7 @@ picture from another site is IMPORTED once through a sealed frame.
   Studio, and no token. Its own policy runs one script, by hash, and admits no picture, style, font, frame or form;
   `connect-src` names any https site because a deck may name any site, and the script admits only the origins the
   page sends with each request. It fetches with CORS, no credentials and no referrer, refuses a non-image and anything
-  over 8 MB, decodes the bytes and re-encodes the pixels on a canvas (PNG, or JPEG for a JPEG), and posts the fresh bytes
+  over 8 MB, refuses a GIF, proves the bytes decode, and posts the ORIGINAL bytes (no re-encode: the owner's call, 2026-12-12, one picture policy rather than a second encoder in front of it; the Library importer cuts metadata with lastra's keep-list cleaner, so no metadata or polyglot payload survives, and exports apply `lib/core/image-policy.js`)
   to the site's origin alone. It acts only in an opaque frame, and only on its parent's message from the site's origin.
 - **Not a worker.** A `blob:` worker inherits the page's policy, and a worker loaded from the site's URL runs in the
   site's origin, beside the token the Drive sign-in will hold.
@@ -193,7 +193,7 @@ picture from another site is IMPORTED once through a sealed frame.
   between, so the author is told to download each one and drop it into the Library. A video, an audio clip or a
   stylesheet background is named the same way: `asset:` resolves in a picture and an inline style, not in those.
 - **The Webpage export's "Embed pictures from other sites"** fetches another site's picture through the same frame
-  (`framedFetch`, injected into `browserFetchDataUri`), so the export's file carries the re-encoded copy. That changes
+  (`framedFetch`, injected into `browserFetchDataUri`), so the export's file carries the original picture, cleaned and sized by the deck's `images:` policy like any other. That changes
   the bytes an opted-in export embeds, which goes into the owner's export sign-off.
 
 **What the adversarial review found** (the slice's checker, resumed on the frame at the owner's request, 2026-12-11):
@@ -201,7 +201,7 @@ picture from another site is IMPORTED once through a sealed frame.
 - **Held, demonstrated in Chromium, WebKit and Gecko.** A sandboxed frame reads `self.origin` as `"null"` and
   `location.origin` as the URL's origin. A hostile page on another origin that framed the shell got no hello, no
   answer and no fetch. The Studio's own page got `not-allowed` for an origin it did not name.
-- **Fixed: a decompression bomb.** A 420 KB PNG declaring 12000×12000 decoded and came back re-encoded (Chromium,
+- **Fixed: a decompression bomb.** A 420 KB PNG declaring 12000×12000 decoded and came back (Chromium,
   Gecko); the page would then decode it again. The frame now reads the size from the picture's header
   (`pictureSize`: PNG, JPEG, GIF, WebP) and refuses anything past 16,384 px a side or 40 megapixels, or a format it
   cannot measure, BEFORE it decodes; the page holds the same line on the answer.

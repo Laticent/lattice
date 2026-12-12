@@ -1,7 +1,7 @@
 // Bring a deck's pictures from other sites into the Library, by the owner's ruling (#3581, 2026-12-11: "Image import:
 // Yes, hidden frame"). The Studio's own policy admits no other site's picture (docs/scripts/csp.mjs), so "load them"
 // can no longer mean "let the preview fetch them". It means: fetch each one ONCE, through the sealed picture frame
-// (lib/packages/image-fetch-shell.mjs), keep the re-encoded copy in the Library tagged with where it came from
+// (lib/packages/image-fetch-shell.mjs), keep the original picture in the Library tagged with where it came from
 // (MediaRecord `webSource`), and point the deck at the copy (`asset:<name>`). From then on the deck contacts no site.
 //
 // Where the site does not share its pictures with other sites (no CORS), nothing can read them from a page without a
@@ -10,7 +10,7 @@
 // an `asset:` name resolves in a picture and an inline style, not in those, so those are named the same way.
 
 import { type FetchFailure, fetchWebPicture } from '@/lib/web-image-fetch';
-// The importer's own checks (decode, re-encode, name, save), as a photo the person picked; kept as the frame encoded it.
+// The importer's own checks (decode, metadata cut, name, save), exactly as a photo the person dropped.
 import { importPhotoBatch } from './media-import-batch';
 import { LIBRARY_SCOPE } from './media-store';
 import { refreshAssetUrls } from './media-urls';
@@ -39,7 +39,7 @@ export function fileNameFor(url: string, type: string): string {
 }
 
 /**
- * Fetch, re-encode and keep each picture from the `origins` the author chose. One at a time: a deck rarely names
+ * Fetch, check and keep each picture from the `origins` the author chose. One at a time: a deck rarely names
  * more than a few, and the frame is one thread. Never throws; each address ends imported or failed.
  */
 export async function importWebPictures(refs: WebPictureRef[], origins: string[]): Promise<WebImportResult> {
@@ -100,9 +100,9 @@ export function describeImport({ imported, failed }: WebImportResult): { title: 
 	if (count(shut)) parts.push(`${count(shut)} from ${sites(shut).join(', ')}: that site doesn't share its pictures. Download each one and drop it into the Library.`);
 	const odd: ImportFailure[] = ['not-image', 'too-large', 'undecodable', 'not-a-picture'];
 	if (count(odd)) parts.push(`${count(odd)} from ${sites(odd).join(', ')} isn't a picture the Library can keep (a video, a stylesheet background, an unusual format, or too large). Download it and drop it in.`);
-	// An animated GIF or WebP is refused, not cut to its first frame (the owner's call, 2026-12-12).
-	const moving: ImportFailure[] = ['animated'];
-	if (count(moving)) parts.push(`${count(moving)} from ${sites(moving).join(', ')} is animated, and an import keeps only still pictures. Download it and drop it into the Library to keep the animation.`);
+	// GIF is refused from every source (the owner's call, 2026-12-12).
+	const gifs: ImportFailure[] = ['gif'];
+	if (count(gifs)) parts.push(`${count(gifs)} from ${sites(gifs).join(', ')} is a GIF, which Lattice doesn't use. Save it as a PNG, JPEG or WebP and drop it into the Library.`);
 	const lost: ImportFailure[] = ['not-saved', 'not-allowed'];
 	if (count(lost)) parts.push(`${count(lost)} couldn't be saved in this browser.`);
 	return { title, detail: parts.join(' ') };
