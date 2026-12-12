@@ -6,6 +6,16 @@ A PR may add up to 2KB of eager JS per route over `main` while the route stays a
 
 <!-- resets: newest first, below this line -->
 
+### 2026-12-12 — the owner raised one ceiling by hand, for PR 4077: studio htmlRaw to 248 KB
+
+Owner OK 2026-12-12 in the 🔭 Lente A session (session_015KSkL65sZfPDnH5uwLTGvf), by the question tool: "Raise htmlRaw +512 B", chosen over giving 66 B back from Studio markup this PR does not own and over reshaping imports until the bundler emits no extra chunk.
+
+Measured locally with the docs build: `main` at dceab5e builds the Studio page at 253,397 B, 43 B under the ceiling, and PR 4077 (lente-build S1, Lente's Doc) at 253,463 B, 23 B over. The PR adds one `<link rel="modulepreload">` (66 B): the lens-tag carrier is now imported by both the Studio's Lente host and Lente's Lattice adapter, so the bundler emits it as a chunk of its own. The ceiling rises 253440 -> 253952 (248 KB), room for this chunk and the next. The soft target is unchanged. Set by hand, as the entries below are.
+
+| Route | Metric | Soft before | Soft after | Change | Ceiling after |
+|---|---|---|---|---|---|
+| studio | htmlRaw | 226628 | 226628 | +0 | 253952 |
+
 ### 2026-12-04 — measured on the built tree at 683489f3
 
 The home story (#3783) takes six sections off the home page (the rooms, the restyle carousel, the slide-jobs picker, the Studio panel, the quality layers, the next steps): its HTML falls from about 113 KB to 71 KB and its eager JS from about 286 KB to 145 KB gzipped. Lowered in the same PR, as #2937 lowered the Playground's.
