@@ -197,8 +197,8 @@ test.describe('compose avatar and icon editors', () => {
 		await expect.poll(async () => (await pin()).pos, 'the row is pinned while typing').toBe('fixed');
 		// The claim is about where the row rests, so wait for it to rest there (HARD RULE #32): one read right after the pin
 		// once caught it 8.73px above the line in an 843-test run. Not reproduced (0 of 80 loaded runs) and not `--kb`, which is
-		// whole pixels; whatever moved it settles. The read after the wait checks the line again, so a row that only passes
-		// through it still fails.
+		// whole pixels; whatever moved it settles. The read after the wait checks the line once more, so a row still moving at
+		// that moment fails; a row that leaves the line later is not checked.
 		await expect.poll(async () => Math.abs((await pin()).bottomGap), 'the row sits on the keyboard line (the screen bottom here)').toBeLessThanOrEqual(1);
 		const p = await pin();
 		expect(Math.abs(p.bottomGap), 'and stays there').toBeLessThanOrEqual(1);
