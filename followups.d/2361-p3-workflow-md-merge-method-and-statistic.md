@@ -18,10 +18,11 @@ why now   — §Batch a session's slices calls a batched PR "the sanctioned `reb
             practice diverges").
 where     — `engineering/workflow/branches.md` §Batch a session's slices;
             `engineering/workflow/merging.md` §Merging.
-progress  — 2026-12-11: the "48 of 50 merges on two days" statistic is gone from `main`
-            (03580ff2a); the method contradiction remains.
+progress  — narrowed 2026-12-12 (backlog pass 2): the "48 of 50 merges on two days" statistic is gone
+            (`grep -rn "48 of 50" engineering/` finds nothing on main 0cf9ce4; the 03580ff2a cited on
+            2026-12-11 touches neither doc, so the removing commit is not named here). The method
+            contradiction remains: branches.md:69 and merging.md:191 still allow rebase-and-merge.
 done when — both docs name squash as the only merge method a PR lands with, or the queue's method
             changes to match them.
-evidence  — the doc diff, and `git rev-list --count --merges --since=2026-06-30 origin/main` at a
-            quoted sha.
+evidence  — the doc diff.
 verify    — tier 0 self-review.

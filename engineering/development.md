@@ -617,15 +617,20 @@ nothing.
   about 5.5 min each), which is why the palette sweep is one file per deck
   (`test/integration/invariants/palette-sweep.suite.js`). Run one leg locally with
   `SHARD=2/4 npm run test:integration:shard`; unset, it runs every file. A new test gets
-  the median weight until the weights are re-blessed: time each file alone, write
-  `file<TAB>seconds` lines, then `node tools/shard-tests.js --weights
+  the median weight until the weights are re-blessed: time each file alone **with the
+  render cache off**, as CI runs it (`CI=true LATTICE_TEST_NO_CACHE=1 node --test <file>`;
+  `code-package-door` test 7 fails that way in a sandbox whose browser gets the OS
+  sandbox, and its time still counts), write `file<TAB>seconds` lines, then `node tools/shard-tests.js --weights
   test/integration/shard-weights.json --bless TIMES.tsv`. Re-bless when the legs drift
   past ~1.2x of their mean. **Install what CI has before you time**, or a file whose
   tests skip here times at 0.2 s and its leg is overloaded in CI: the pinned marp-cli
   (`npm ci --prefix test/fixtures/marp-cli --ignore-scripts`, six `marp-*` files) and a
   .NET SDK (`apt-get install -y dotnet-sdk-8.0`, `office-conformance`). Check the
   timing log for `# skipped` lines above 0 before you bless; the 2026-11-17 re-bless
-  caught seven files that way. The `ci` gate still sees one
+  caught seven files that way. A warm cache times a rendering file at a few seconds:
+  `frame-identity-agrees` was blessed at 2.2 s (257 s cold), and on 2026-12-11 the leg it
+  landed in hit its 25-minute cap in the merge queue. `test/unit/tools/integration-shard-weights.test.js`
+  refuses a bless that puts any file over 100 s cold below half its cold time. The `ci` gate still sees one
   `needs.integration.result` for all four legs, and any red leg makes it `failure`.
 - **`player-webkit`** — re-runs `test/integration/export/player-no-js.test.js` (the
   exported player with JavaScript off) in Playwright's WebKit, because iOS Quick Look
@@ -1210,6 +1215,34 @@ Two consequences, and they are the whole of the discipline:
   the next turn re-enters at full input price instead of the cached rate. It is the same
   reason `tools/wait-for.sh` bounds every wait under an hour (§Waiting for a slow job).
 
+### Cold start
+
+A fresh session's first job is to learn where things stand, and reading the process docs for it is
+the costliest way to do that. Print the state instead: `npm run cc:boot` for the command center,
+`npm run pickup -- <branch>` for a worker (#4058). `node tools/cold-start-eval.mjs` measures both
+ways. `reading` gives each role's reading set; `transcript <jsonl>` gives the process docs a real
+transcript read and its first action; `planted` checks that boot still catches a card on an old head,
+a "tested" claim with no artifact and an expired approval.
+
+Measured on 2026-12-12. Each figure names its commit; the eval transcripts are summarized, with
+their `transcript` output, in a comment on #4062.
+
+| | today's docs | boot path |
+|---|---:|---:|
+| command center's reading set (`reading`) | 61,342 at 49359d7 | 1,769 at this PR's head (role card + `cc:boot`) |
+| worker's reading set | 17,505 at 49359d7 | 1,198 (`pickup` on #4013, 2026-12-11) |
+| fresh agent as command center: API calls to its answer | 18 | 7 |
+| its process-doc tokens read | 25,368 | 1,376, plus 471 of boot output |
+| its context when it answered | 120,389 | 78,921 |
+| planted claims caught | 3 of 3 | 3 of 3 |
+
+The two agents got the same task and the same planted snapshot. One worked from a copy of main at
+49359d7; the other from #4062 at 17a6181 with the test, the fixture and the eval tool removed. Both ran as
+subagents, about 30k of which is the subagent's own baseline. The run from today's docs also followed
+the one-command-center rule (another live session held the tag, so it stayed read-only). The boot path
+missed it, so `cc:boot` now prints a ROLE line and puts that rule first. This PR's own role-card row
+grows the same reading set to 61,482.
+
 ### Re-measuring
 
 Counts come from `gpt-tokenizer/encoding/o200k_base`, already a dependency — the router
@@ -1312,8 +1345,8 @@ Recommended VS Code extensions:
 
 The docs site under `docs/` (Astro + Starlight) hosts the landing page, the
 **Studio**, the **Playground**, and the component pages. **You can build, run, AND screenshot it in the cloud sandbox** — this
-is the visual-verification path for any web-UI change (the counterpart to
-`tools/rasterize-for-review.sh` for PDFs). Don't claim a web-UI change is
+is the visual-verification path for any web-UI change. `npm run look -- <url>` captures it
+(`engineering/visual-review.md` §Start here, which covers decks and PDFs too). Don't claim a web-UI change is
 unverifiable here; run the site and look.
 
 > Reviewing something *large* — every gallery, a whole-bucket audit, a
@@ -1349,16 +1382,18 @@ cd docs && npm run dev > /tmp/astro.log 2>&1 &
 
 # 3. Screenshot any route, then VIEW the PNG with the Read tool (renders
 #    inline) or SendUserFile.
-cd ..   # back to repo root (puppeteer lives in the ROOT node_modules)
+cd ..   # back to repo root (look uses the docs workspace's Playwright, tools/lib/capture-env.js)
+npm run look -- http://127.0.0.1:4321/studio/      # 1440/820/390 × light/dark
 node tools/screenshot.js http://127.0.0.1:4321/studio/ \
-  .scratch/shots/studio.png --width 1440 --height 900
+  .scratch/shots/studio.png --width 1440 --height 900   # one width, one file
 ```
 
-`tools/screenshot.js` drives the puppeteer-cached Chromium
-(`--no-sandbox`; resolves the binary from `CHROME_PATH` or the puppeteer
-cache). Flags: `--width`/`--height`, `--full` (full-page), `--wait <css>`
-(wait for a selector — useful for the Studio's hydrated panels),
-`--delay <ms>`. Write PNGs under `.scratch/` (gitignored, 14-day GC).
+Both run the design kit's capture script (`design/kit/src/review-screen/scripts/capture.mjs`) on
+Playwright's Chromium, or `CHROME_PATH`. `npm run look` takes every width and mode at once and
+passes capture's flags through; `tools/screenshot.js` writes one file at one width. Shared flags:
+`--width`/`--height` (screenshot.js) or `--widths`/`--height` (look), `--full` (the whole page),
+`--wait <css>` (wait for a selector — useful for the Studio's hydrated panels), `--delay <ms>`,
+`--storage k=v`. Write PNGs under `.scratch/` (gitignored, 14-day GC).
 
 ### Routes
 

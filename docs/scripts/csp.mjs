@@ -41,8 +41,9 @@
 // the page scroll behind every open dialog (Gecko and Chromium both reported it; measured
 // 2026-11-17). A nonce cannot help a static site: it would be the same public string on every
 // load. What an injected style could do is read the page through attribute selectors and leak
-// it in a url() — and every channel for that is closed here: images, fonts, media and fetches
-// are our origin (plus data:/blob:) only. Everything else is our origin only. `frame-ancestors`
+// it in a url() — and every channel for that is closed here: images, fonts and media are our
+// origin (plus data:/blob:) only, and fetches are our origin plus `ipc:`, the desktop app's save
+// channel, which no browser can fetch. Everything else is our origin only. `frame-ancestors`
 // is absent because a <meta> policy cannot carry it (browsers ignore it there).
 //
 // Also run with `--check` (by the build, after writing): re-reads every page and fails when a
@@ -133,7 +134,13 @@ export function policyFor(html, allow = {}, own = selfOrigins()) {
 		`img-src ${self} data: blob:`,
 		`font-src ${self} data:`,
 		`media-src ${self} data: blob:`,
-		`connect-src ${self}${plus('connect-src')}`,
+		// `ipc:`: the Lattice Studio desktop app (desktop/, Tauri) saves a file by sending its bytes
+		// to `ipc://localhost/save_file` with fetch (docs/src/lib/platform.js). Without it a save on a
+		// policy page fails in the app: Tauri falls back to a JSON message, which the raw-byte save
+		// refuses. A browser cannot fetch an `ipc:` address, so on the website it allows nothing.
+		// Windows' address (`http://ipc.localhost`) waits for the Windows build: on the web it would
+		// name the visitor's own machine. The owner's call, 2026-12-12: "allow saving from those pages".
+		`connect-src ${self}${plus('connect-src')} ipc:`,
 		`worker-src ${self} blob:`,
 		"manifest-src 'self'",
 		allow['frame-src']?.length ? `frame-src${plus('frame-src')}` : "frame-src 'none'",

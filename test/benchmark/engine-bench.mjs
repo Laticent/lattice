@@ -15,6 +15,7 @@
 //   node test/benchmark/engine-bench.mjs --export   # + rasterize/export tier
 //   node test/benchmark/engine-bench.mjs --diagrams # + Mermaid diagram-render tier
 //   node test/benchmark/engine-bench.mjs --callouts # + picture-callouts placement tier
+//   node test/benchmark/engine-bench.mjs --camera   # + slide camera tier (page sheet vs the slide's own)
 //   node test/benchmark/engine-bench.mjs --json     # machine-readable dump
 //   node test/benchmark/engine-bench.mjs --bless     # write the committed baseline
 //   node test/benchmark/engine-bench.mjs --check     # compare vs baseline (variance-aware)
@@ -106,6 +107,10 @@ const wantSweep = process.argv.includes('--sweep');
 // --callouts  picture-callouts placement tier (browser). The export page places a picture's callouts after layout and on
 //             resize; only a real layout can count what that costs. ~10s. Blessed into `calloutDatasets`.
 const wantCallouts = process.argv.includes('--callouts');
+// --camera  slide camera tier (browser). The bytes of stylesheet each shot carries into its SVG, with the page's whole sheet
+//           and with the slide's own rules (`sheet: 'slide'`, lib/core/slide-camera.mjs `slideCss`). ~40 s. Blessed into
+//           `cameraDatasets`.
+const wantCamera = process.argv.includes('--camera');
 const asJson = process.argv.includes('--json');
 // `--inline-runs N`: run the inline-span timer N times and keep, per row, the run with the median
 // ratio. The nightly passes 5. One run has fat tails (a checker read 1.42 and 3.52 among 66 runs of
@@ -703,6 +708,97 @@ async function calloutsTier() {
   console.log('\n=== PICTURE CALLOUTS · layout flushes per placement pass (demo deck, 1440x900) ===');
   console.log(`${'dataset'.padEnd(52)}${'lists'.padStart(6)}${'flushes'.padStart(9)}${'ms'.padStart(9)}`);
   for (const r of summary) console.log(`${r.dataset.padEnd(52)}${String(r.lists).padStart(6)}${String(r.flushes).padStart(9)}${r.ms.toFixed(2).padStart(9)}`);
+  return { summary };
+}
+
+// ── SLIDE CAMERA TIER (lazy puppeteer) ──────────────────────────────────────
+//
+// The slide camera (lib/core/slide-camera.mjs) carries a stylesheet into every shot's SVG, and the browser encodes and parses
+// it again for each one. With `sheet: 'page'` it is the page's whole sheet; with `sheet: 'slide'` only the rules that can
+// reach the slide (`slideCss`). This tier renders the data-viz gallery through the CLI, takes every slide both ways and
+// records the SVG bytes of each shot (read off the blob the camera encodes) and the median ms. Both rows are measured in the
+// same run, so the gap is the slide sheet's share (HARD RULE #19).
+//
+// Twice: as the CLI page inlines its sheet, and with that sheet moved into a `blob:` <link>, as a Studio frame links the
+// engine's, so the camera reads it through the CSSOM there too (`linkedSheetText`, read once per sheet).
+//
+// IT GATES ON BYTES, a work count a machine cannot move: more KB for the same slides is a regression. `ms` is commentary. On
+// this CLI page the rules are about 330 KB and the faces are filtered either way, so the ms barely move. A Studio frame links
+// the whole engine (about 1.5 MB of rules); there a map poster took 172 to 180 ms with the page sheet and 35 to 43 ms with
+// the slide's (docs e2e long-task probe, PR #4067).
+async function cameraTier() {
+  const deck = join(ROOT, 'examples/data-viz-gallery.md');
+  const bundle = join(ROOT, 'dist/lattice-pdf-compose-min.js');
+  if (!existsSync(deck) || !existsSync(bundle)) return { summary: [] };
+  const { default: puppeteer } = await import('puppeteer');
+  const { execFileSync } = await import('node:child_process');
+  const { mkdtempSync, rmSync } = await import('node:fs');
+  const tmp = mkdtempSync(join(os.tmpdir(), 'lat-bench-camera-'));
+  const out = join(tmp, 'deck.html');
+  execFileSync(process.execPath, [join(ROOT, 'lattice.js'), deck, out, '--quiet'], { cwd: ROOT, stdio: 'ignore' });
+  const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox', '--disable-dev-shm-usage', '--allow-file-access-from-files'] });
+  const summary = [];
+  try {
+   for (const linked of [false, true]) {
+    const page = await browser.newPage();
+    await page.setViewport({ width: 1280, height: 720 });
+    // The CLI page's own CSP refuses a `blob:` stylesheet; a Studio frame's allows it. Bypassed for the linked arm only.
+    if (linked) await page.setBypassCSP(true);
+    await page.goto(`file://${out}`, { waitUntil: 'load' });
+    await page.evaluate(() => document.fonts.ready);
+    // THE LINKED ARM: the page's head <style> text moved into one `blob:` <link>, the way a Studio frame links the engine sheet,
+    // so the camera reads it through the CSSOM (`linkedSheetText`) as it does in the Studio.
+    if (linked) {
+      await page.evaluate(async () => {
+        const styles = [...document.head.querySelectorAll('style')];
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = URL.createObjectURL(new Blob([styles.map((st) => st.textContent).join('\n')], { type: 'text/css' }));
+        const loaded = new Promise((r, j) => {
+          link.onload = r;
+          link.onerror = () => j(new Error('the linked sheet did not load'));
+        });
+        document.head.append(link);
+        await loaded;
+        for (const st of styles) st.remove();
+        await document.fonts.ready;
+      });
+    }
+    await page.addScriptTag({ content: readFileSync(bundle, 'utf8') });
+    for (const sheet of ['page', 'slide']) {
+      const row = await page.evaluate(async (sheet) => {
+        let bytes = 0;
+        const read = FileReader.prototype.readAsDataURL;
+        FileReader.prototype.readAsDataURL = function (blob) {
+          if (blob.type === 'image/svg+xml') bytes += blob.size;
+          return read.call(this, blob);
+        };
+        const slides = [...document.querySelectorAll('section[data-lattice-slide]')];
+        const ms = [];
+        // One warm-up shot first: the first shot of each sheet reads the page source and builds its rule tree.
+        await globalThis.LatticePdfCompose.captureSlideCanvas(slides[0], { scale: 0.25, sheet });
+        bytes = 0;
+        for (const el of slides) {
+          const t0 = performance.now();
+          const c = await globalThis.LatticePdfCompose.captureSlideCanvas(el, { scale: 0.25, sheet });
+          ms.push(performance.now() - t0);
+          c.width = 0;
+        }
+        FileReader.prototype.readAsDataURL = read;
+        ms.sort((a, b) => a - b);
+        return { slides: slides.length, kb: Math.round(bytes / 1024), ms: ms[Math.floor(ms.length / 2)] };
+      }, sheet);
+      summary.push({ dataset: `slide camera · data-viz gallery, ${linked ? 'linked, ' : ''}${sheet} sheet`, ...row });
+    }
+    await page.close();
+   }
+  } finally {
+    await browser.close();
+    rmSync(tmp, { recursive: true, force: true });
+  }
+  console.log('\n=== SLIDE CAMERA · stylesheet carried per shot (data-viz gallery, CLI page) ===');
+  console.log(`${'dataset'.padEnd(52)}${'slides'.padStart(7)}${'SVG KB'.padStart(9)}${'ms'.padStart(9)}`);
+  for (const r of summary) console.log(`${r.dataset.padEnd(52)}${String(r.slides).padStart(7)}${String(r.kb).padStart(9)}${r.ms.toFixed(1).padStart(9)}`);
   return { summary };
 }
 
@@ -2294,7 +2390,7 @@ function comparableMachine(base, here, probeNow) {
  *   transposition away from blessing the sweep rows into `printDatasets`.
  */
 function blessBaseline(summary, render, opts = {}) {
-  const { printSummary = null, sweepSummary = null, cliSummary = null, exportSummary = null, editSummary = null, flowchartSummary = null, calloutsSummary = null, collageSummary = null, splitSummary = null, themeSummary = null, filoSummary = null, memoSummary = null, squadraSummary = null, cssCheckSummary = null, inlineSummary = null, inlineSkipped = null } = opts;
+  const { printSummary = null, sweepSummary = null, cliSummary = null, exportSummary = null, editSummary = null, flowchartSummary = null, calloutsSummary = null, cameraSummary = null, collageSummary = null, splitSummary = null, themeSummary = null, filoSummary = null, memoSummary = null, squadraSummary = null, cssCheckSummary = null, inlineSummary = null, inlineSkipped = null } = opts;
   // A bless restamps `blessedOn` (the render tier always runs), and `tierRows` would carry the prior
   // inline rows forward under that new stamp. `checkInlineRows` gates on the fingerprint alone, so
   // those rows would then gate a machine they were never measured on. Refuse instead.
@@ -2394,6 +2490,10 @@ function blessBaseline(summary, render, opts = {}) {
   const calloutsOut = tierRows(calloutsSummary?.length ? calloutsSummary : null, 'calloutDatasets', (s) => ({
     lists: s.lists, flushes: s.flushes, ms: round2(s.ms),
   }));
+  // THE SLIDE CAMERA TIER BLESSES ITS BYTES; `ms` is commentary, as in the flowchart tier.
+  const cameraOut = tierRows(cameraSummary?.length ? cameraSummary : null, 'cameraDatasets', (s) => ({
+    slides: s.slides, kb: s.kb, ms: round2(s.ms),
+  }));
   // THE COLLAGE PACK TIER BLESSES ITS WORK COUNTS; `ms` is commentary, as in the flowchart tier.
   const collageOut = tierRows(collageSummary?.length ? collageSummary : null, 'collageDatasets', (s) => ({
     photos: s.photos, arrangements: s.arrangements, scored: s.scored, ms: round2(s.ms), p95: round2(s.p95),
@@ -2484,6 +2584,7 @@ function blessBaseline(summary, render, opts = {}) {
     // ruled out by dagre alone, and cache hits, per page. Blessed on every bless.
     ...(flowchartOut ? { flowchartDatasets: flowchartOut } : {}),
     ...(calloutsOut ? { calloutDatasets: calloutsOut } : {}),
+    ...(cameraOut ? { cameraDatasets: cameraOut } : {}),
     // The collage packer per photo set: arrangements kept and roots scored. Blessed on every bless.
     ...(collageOut ? { collageDatasets: collageOut } : {}),
     // The structural split over the gallery: slides split and pages emitted. Blessed on every bless.
@@ -2511,6 +2612,7 @@ function blessBaseline(summary, render, opts = {}) {
   if (editSummary?.length) wrote.push(`${editSummary.length} edit`);
   if (flowchartSummary?.length) wrote.push(`${flowchartSummary.length} flowchart`);
   if (calloutsSummary?.length) wrote.push(`${calloutsSummary.length} picture callouts`);
+  if (cameraSummary?.length) wrote.push(`${cameraSummary.length} slide camera`);
   if (collageSummary?.length) wrote.push(`${collageSummary.length} collage`);
   if (splitSummary?.length) wrote.push(`${splitSummary.length} split`);
   if (themeSummary?.length) wrote.push(`${themeSummary.length} theme`);
@@ -2594,6 +2696,7 @@ function checkBaseline(summary, render, opts = {}) {
   const editSummary = opts.editSummary ?? null;
   const flowchartSummary = opts.flowchartSummary ?? null;
   const calloutsSummary = opts.calloutsSummary ?? null;
+  const cameraSummary = opts.cameraSummary ?? null;
   const collageSummary = opts.collageSummary ?? null;
   const splitSummary = opts.splitSummary ?? null;
   const themeSummary = opts.themeSummary ?? null;
@@ -2920,6 +3023,32 @@ function checkBaseline(summary, render, opts = {}) {
       if (!calloutsSummary.some((s2) => s2.dataset === name)) {
         drift = true;
         console.log(`${name.padEnd(52)}${'—'.padStart(6)}${'absent'.padStart(6)}  MISSING (re-bless)`);
+      }
+    }
+  }
+
+  // THE SLIDE CAMERA TIER. Gates on BYTES, like the callouts tier gates on flushes: more stylesheet carried for the same
+  // slides is a regression on any machine; `ms` is printed, never compared. Only compared when THIS run produced it (`--camera`).
+  if (cameraSummary?.length) {
+    console.log('\n=== SLIDE CAMERA CHECK · SVG KB per run vs committed baseline ===');
+    console.log(`${'dataset'.padEnd(52)}${'base'.padStart(7)}${'now'.padStart(7)}  verdict`);
+    for (const s2 of cameraSummary) {
+      const b = base.cameraDatasets?.[s2.dataset];
+      if (!b || b.slides !== s2.slides) {
+        drift = true;
+        console.log(`${s2.dataset.padEnd(52)}${(b ? String(b.kb) : '—').padStart(7)}${String(s2.kb).padStart(7)}  ${b ? 'SLIDE COUNT CHANGED' : 'NEW'} (re-bless)`);
+        continue;
+      }
+      // 1 KB of slack: a picture's encoding can move a few bytes between Chrome builds.
+      const verdict = s2.kb > b.kb + 1 ? 'REGRESSION (more stylesheet per shot)' : s2.kb < b.kb - 1 ? 'less work — re-bless to ratchet' : 'ok';
+      if (s2.kb > b.kb + 1) regressedDatasets.push(s2.dataset);
+      if (s2.kb < b.kb - 1) won = true;
+      console.log(`${s2.dataset.padEnd(52)}${String(b.kb).padStart(7)}${String(s2.kb).padStart(7)}  ${verdict}`);
+    }
+    for (const name of Object.keys(base.cameraDatasets ?? {})) {
+      if (!cameraSummary.some((s2) => s2.dataset === name)) {
+        drift = true;
+        console.log(`${name.padEnd(52)}${'—'.padStart(7)}${'absent'.padStart(7)}  MISSING (re-bless)`);
       }
     }
   }
@@ -3361,12 +3490,13 @@ async function main() {
   const exp = wantExport ? await exportTier() : null;
   const sweep = wantSweep ? await sweepTier() : null;
   const callouts = wantCallouts ? await calloutsTier() : null;
+  const camera = wantCamera ? await cameraTier() : null;
   const print = wantPrint ? await printTier() : null;
   const diagrams = wantDiagrams ? await diagramTier() : null;
   const cli = wantCli ? await cliTier() : null;
   if (wantBless) {
     blessBaseline(render.summary, render, {
-      printSummary: print?.summary, sweepSummary: sweep?.summary, cliSummary: cli?.summary, exportSummary: exp?.summary, editSummary: edit?.summary, flowchartSummary: flow?.summary, calloutsSummary: callouts?.summary, collageSummary: collage?.summary, splitSummary: split?.summary, themeSummary: themeT?.summary, filoSummary: filoT?.summary, memoSummary: memoT?.summary, squadraSummary: squadra?.summary, cssCheckSummary: cssCheck?.summary, inlineSummary: inline.summary, inlineSkipped: inline.skipped,
+      printSummary: print?.summary, sweepSummary: sweep?.summary, cliSummary: cli?.summary, exportSummary: exp?.summary, editSummary: edit?.summary, flowchartSummary: flow?.summary, calloutsSummary: callouts?.summary, cameraSummary: camera?.summary, collageSummary: collage?.summary, splitSummary: split?.summary, themeSummary: themeT?.summary, filoSummary: filoT?.summary, memoSummary: memoT?.summary, squadraSummary: squadra?.summary, cssCheckSummary: cssCheck?.summary, inlineSummary: inline.summary, inlineSkipped: inline.skipped,
     });
   }
   if (wantCheck && lente?.t.skipped) {
@@ -3400,7 +3530,7 @@ async function main() {
     // Cost is paid only when something already looks red, so a green run is
     // unchanged. Noise is not correlated across passes; a real regression is.
     const pass1 = checkBaseline(render.summary, render, {
-      printSummary: print?.summary, sweepSummary: sweep?.summary, cliSummary: cli?.summary, exportSummary: exp?.summary, editSummary: edit?.summary, flowchartSummary: flow?.summary, calloutsSummary: callouts?.summary, collageSummary: collage?.summary, splitSummary: split?.summary, themeSummary: themeT?.summary, filoSummary: filoT?.summary, memoSummary: memoT?.summary, squadraSummary: squadra?.summary, cssCheckSummary: cssCheck?.summary, inlineSummary: inline.summary, inlineSkipped: inline.skipped,
+      printSummary: print?.summary, sweepSummary: sweep?.summary, cliSummary: cli?.summary, exportSummary: exp?.summary, editSummary: edit?.summary, flowchartSummary: flow?.summary, calloutsSummary: callouts?.summary, cameraSummary: camera?.summary, collageSummary: collage?.summary, splitSummary: split?.summary, themeSummary: themeT?.summary, filoSummary: filoT?.summary, memoSummary: memoT?.summary, squadraSummary: squadra?.summary, cssCheckSummary: cssCheck?.summary, inlineSummary: inline.summary, inlineSkipped: inline.skipped,
     });
     if (pass1.regressedDatasets.length) {
       // ONLY THE RENDER TIER IS RE-MEASURED. `renderTier()` is what pass 2 runs, and it is
@@ -3492,13 +3622,14 @@ async function main() {
   // result, leaving the memo's regression guard reachable only when a human typed
   // `npm run bench:check`. The comparator does not read it yet; shipping the data
   // is the half that belongs to this file.
-  if (asJson) console.log('\n' + JSON.stringify({ render, edit, flowchart: flow, callouts, collage, split, slideFacts: slideFactsT, theme: themeT, squadra, inline, lente: lente?.t ?? null, export: exp, print, diagrams, cli }, null, 2));
+  if (asJson) console.log('\n' + JSON.stringify({ render, edit, flowchart: flow, callouts, camera, collage, split, slideFacts: slideFactsT, theme: themeT, squadra, inline, lente: lente?.t ?? null, export: exp, print, diagrams, cli }, null, 2));
   const missing = [
     !wantExport && '--export (rasterize tier, ~2 min)',
     !wantPrint && '--print (print re-place tier, ~11 min)',
     !wantDiagrams && '--diagrams (Mermaid render worker, ~30 s)',
     !wantCli && '--cli (whole-emulator render, ~25 s)',
     !wantCallouts && '--callouts (picture callouts placement, ~10 s)',
+    !wantCamera && '--camera (slide camera, page sheet vs the slide\'s own, ~40 s)',
   ].filter(Boolean);
   console.log('\nDone.' + (missing.length ? ` (pass ${missing.join(' and ')} to time them too.)` : ''));
 }

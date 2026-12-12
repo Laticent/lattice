@@ -4274,6 +4274,12 @@ function listRepoTextFiles(dir = ROOT, out = []) {
       // chunks. Their words are third-party identifiers (a formatter's own option
       // names, a DOM property), which no one here can rename.
       if (rel === 'docs/public/playground/fmt') continue;
+      // The desktop app's Rust build output (desktop/.gitignore). Cargo and Tauri write
+      // thousands of generated files here, including a copy of every docs/dist asset
+      // (`tauri-codegen-assets`), so one local desktop build turned this walk red on
+      // minified vendor code while a clean checkout and CI stayed green (#2354). `gen/` is
+      // Tauri's generated schema folder, also gitignored.
+      if (rel === 'desktop/src-tauri/target' || rel === 'desktop/src-tauri/gen') continue;
       // Same class, different producer: `release/` is the gitignored output of
       // a release run (tools/release.js). `notes-v<x.y.z>.md` is a verbatim
       // copy of a CHANGELOG section, so counting it double-charges a source that is
@@ -14614,6 +14620,8 @@ const NUL_TEXT_EXTENSIONS = [
   '.ignore',
   // Peggy grammar source (tools/parser-bakeoff/grammars/peggy/) — plain text.
   '.peggy',
+  // The desktop app (desktop/src-tauri): Rust source, and Cargo.lock, which is TOML.
+  '.rs', '.lock',
   // A vendored library's license text, beside its copy (lib/plugins/<name>/vendor/*.LICENSE).
   '.license',
   // The Open XML SDK checker (tools/office-conformance/openxml-check) and the vendored Office schemas
@@ -14639,6 +14647,7 @@ const NUL_BINARY_EXTENSIONS = [
   // Compressed audio containers: the narration codec bake-off's fixtures (docs/scripts/ios-safari/codec-fixtures/),
   // one 2 s sentence in every codec and container the iOS probe decodes.
   '.aac', '.caf', '.flac', '.m4a', '.ogg', '.webm',
+  '.icns', // the desktop app's macOS icon (desktop/src-tauri/icons)
 ];
 
 // Binary extensions that hold only inside one folder: a corpus whose files take a name no other part of
