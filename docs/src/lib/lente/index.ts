@@ -11,6 +11,10 @@ export type { LensView } from './builder.js';
 // Fluent READ-PATH front door — sugar over ./project (collect (slides, registry, lensId) once, pick
 // a terminal). Read-only by construction: no `.approve()`/`.suggest()`, never imports the suggester.
 export { lens } from './builder.js';
+// The Doc — one open document, immutable per revision, advanced by `type` (engineering/decisions/
+// 2026-12-11-lente-deck-state-machine.md §2.2, §8.1). A host plugs in a `DocAdapter`; Lattice's is lib/core/lente-host.mjs.
+export type { Change, DeckSource, Doc, DocAdapter, DocGroup, DocRules, DocUnit, EditSpan, LensId, SlideId, SourceUpdate, UnitSpan } from './doc.js';
+export { openDoc } from './doc.js';
 // Content-hash primitive (exposed for host-side approval flows + tests).
 export { sha256Hex } from './hash.js';
 // Read path — pure, deterministic, never reaches the suggester.
@@ -20,7 +24,7 @@ export { emitRegistry, emitRegistryDelta, isPristineInherited, parseLensRegistry
 // Suggest path — a SEPARATE module; pure, no AI, proposes membership, writes nothing.
 export { catalogFromComponents, commentClassReader, type SlideClassReader, suggestMembership } from './suggest.js';
 // Tags — the per-slide membership carrier.
-export { applyTag, commentLensCarrier, type LensTagCarrier, parseSlideTags, setLensTagCarrier, taggedLensIds } from './tags.js';
+export { applyTag, commentLensCarrier, type LensTagCarrier, parseSlideTags, parseTagsWith, setLensTagCarrier, taggedLensIds } from './tags.js';
 export type {
 	ComponentCatalog,
 	ComponentInfo,

@@ -48,7 +48,7 @@ vi.mock('./narration-bake', async (importOriginal) => ({
 	// `shippedBytes` applies. The real figure is 127_223, so the fixture was 25% low on the one
 	// number this module's own comment calls load-bearing, and every assertion above it passed
 	// (#1462 item 7). Computing it through the real function means it cannot drift again.
-	measureNarration: async (_s: string, _p: unknown, voice: { model: string }) => ({
+	measureNarration: async (_s: string, _p: unknown, voice: { model: string }) => (await measureGate, {
 		total: 4, cached: 0, cachedBytes: 0, missing: 4, missingChars: 200, totalChars: 200,
 		missingBytes: (await importOriginal<typeof import('./narration-bake')>()).estimateSynthBytes(200, voice?.model),
 		estCostUsd: null, estSeconds: 3,
@@ -62,6 +62,8 @@ vi.mock('./narration-bake', async (importOriginal) => ({
  *  fully-rehearsed deck, a voice we do not encode) rather than about the voice picker. Reset in
  *  `beforeEach` so a test cannot leak its shape into the next one. */
 let measureOverride: Record<string, unknown> | null = null;
+/** Holds the measurement until a test releases it; resolved by default. Reset in `beforeEach`. */
+let measureGate: Promise<void> = Promise.resolve();
 
 const { NarrationExportOptions } = await import('./NarrationExportOptions');
 type NarrationChoice = Parameters<typeof NarrationExportOptions>[0]['value'];
@@ -72,6 +74,7 @@ const CHOICE = { captions: false, audio: true, voice: VOICE, allowPartial: false
 beforeEach(() => {
 	vi.clearAllMocks();
 	measureOverride = null;
+	measureGate = Promise.resolve();
 	defaultBakeVoice.mockResolvedValue(VOICE);
 	voiceAvailability.mockResolvedValue({ rung: 'openrouter-tts', openRouterReady: true, kokoroReady: false, kokoroCached: false, kokoroSupported: false, webgpu: false, speechAllowed: false });
 	onDeviceBakeVoice.mockResolvedValue(null);
@@ -480,5 +483,48 @@ describe('availability dropping under a switch that is on', () => {
 		expect(emitted[emitted.length - 1].audio).toBe(false);
 		// And once off, it cannot be turned back on — nothing can speak.
 		await waitFor(() => expect((screen.getByLabelText('Include narration audio') as HTMLButtonElement).disabled).toBe(true));
+	});
+});
+
+// THE BILL COMES BEFORE THE BUTTON (2026-12-12). The bill lands after the measurement, seconds after
+// the switch on a busy machine, and pushes the export button about 270 px down: a press that began
+// on the button ended beside it, and no export ran. The panel reports PENDING until the bill is on
+// screen, so its parent can hold the button; it must never report ready before the bill renders.
+describe('pending, while the bill is measured', () => {
+	it('reports pending until the bill is on screen, then ready in the same render', async () => {
+		listTtsCatalog.mockResolvedValue({ models: [], reachable: false });
+		let release: () => void = () => {};
+		measureGate = new Promise<void>((r) => { release = r; });
+		const seen: { pending: boolean; bill: boolean }[] = [];
+		render(
+			<NarrationExportOptions
+				source={'---\ntheme: indaco\n---\n\n# One\n\nA sentence.\n'}
+				project={async () => ['A sentence.']}
+				value={CHOICE}
+				onChange={() => {}}
+				onPendingChange={(pending) => seen.push({ pending, bill: !!screen.queryByText(/Already prepared/i) })}
+			/>,
+		);
+		await waitFor(() => expect(seen.length).toBeGreaterThan(0));
+		expect(seen.at(-1), 'held while the measurement is in flight').toEqual({ pending: true, bill: false });
+		await act(async () => release());
+		await screen.findByText(/Already prepared/i);
+		await waitFor(() => expect(seen.at(-1)?.pending).toBe(false));
+		expect(seen.filter((s) => !s.pending).every((s) => s.bill), 'never ready before the bill is on screen').toBe(true);
+	});
+
+	it('is not pending with narration off', async () => {
+		const seen: boolean[] = [];
+		render(
+			<NarrationExportOptions
+				source={'---\ntheme: indaco\n---\n\n# One\n\nA sentence.\n'}
+				project={async () => ['A sentence.']}
+				value={{ ...CHOICE, audio: false, captions: false }}
+				onChange={() => {}}
+				onPendingChange={(p) => seen.push(p)}
+			/>,
+		);
+		await waitFor(() => expect(seen.length).toBeGreaterThan(0));
+		expect(seen.every((p) => !p)).toBe(true);
 	});
 });

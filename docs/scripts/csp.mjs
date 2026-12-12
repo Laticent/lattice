@@ -10,14 +10,16 @@
 // page, where the browser ignores the whole policy. Hashing the final file avoids all three.
 //
 // WHICH PAGES. Every page, except the kinds a strict policy would still break:
-//   frame    — it can write a same-origin document whose scripts are inline (the export player's
-//              capture and prune frames, in the Studio);
-//   eval     — its code can evaluate a string as script (HarfBuzz's font subsetter, through woff2);
-//   network  — its code imports a runtime from an origin whose own requests no scan of ours can list
-//              (esm.run: the on-device voice and model runtimes).
+//   frame    — it can write a same-origin document whose scripts are inline, into a srcdoc frame;
+//   eval     — its code can evaluate a string as script (a WOFF2 decoder's Emscripten bindings);
+//   network  — its code imports a runtime from an origin whose own requests have not been measured
+//              (OPEN_ORIGINS, empty since the Studio's slice).
 // A page whose code calls a KNOWN outside origin gets the policy with that origin added to exactly
-// the directive the call needs (ORIGIN_DIRECTIVES), rather than losing the policy.
-// Measured 2026-11-17: stage 1 covered 75 of 203 routes, stage 2 covers 199 of 204 (MIN_POLICY_PAGES).
+// the directive the call needs (ORIGIN_DIRECTIVES), and a page that imports a MEASURED runtime gets
+// every host that runtime reaches (IMPORTED_RUNTIMES), rather than losing the policy.
+// Measured 2026-11-17: stage 1 covered 75 of 203 routes, stage 2 covers 199 of 204. The Studio's
+// slice (2026-12-11, engineering/decisions/2026-12-11-studio-csp.md) covers 217 of 219, with the two
+// voice demos held by name (HELD_ROUTES): MIN_POLICY_PAGES.
 // What is left, and how each closes: followups.d/3277-p1-csp-remaining-pages.md.
 //
 // PREVIEW FRAMES ARE COVERED (stage 2, engineering/decisions/2026-11-17-site-discovery.md §2). A slide preview is a
@@ -57,6 +59,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fromHtml } from 'hast-util-from-html';
 import { selectAll } from 'hast-util-select';
+import { CAPTURE_FRAME_FILE } from '../../lib/export/capture-frame-shell.mjs';
+import { PLAYER_FRAME_FILE } from '../../lib/export/player-frame-shell.mjs';
+import { IMAGE_FETCH_FILE } from '../../lib/packages/image-fetch-shell.mjs';
 import { SANDBOX_SHELL_FILE } from '../../lib/packages/sandbox-shell.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -80,7 +85,10 @@ export const sha256 = (text) => `'sha256-${createHash('sha256').update(text, 'ut
 // trusts a script from a preview branch. `--self-origin=<origin>` (repeatable) adds the origin a
 // local build is served from: `build:e2e` names http://localhost:4321, so the e2e runs the policy as
 // a deploy does.
-const SELF_ORIGIN_RE = /^https?:\/\/(?:\*\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*(?::\d{1,5})?$/;
+// A port may be `*`: the e2e build names `http://localhost:*` for the preview and for the specs that serve the build
+// from their own throwaway server on an ephemeral port (e2e/serve-dist.ts), which Gecko must see named like any other
+// origin. Never 127.0.0.1: the specs stand up OTHER sites there, which must stay foreign to the policy.
+const SELF_ORIGIN_RE = /^https?:\/\/(?:\*\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*(?::(?:\d{1,5}|\*))?$/;
 export const PREVIEW_ORIGIN = 'https://*.lattice-docs-5ji.pages.dev';
 export function selfOrigins(argv = process.argv, env = process.env) {
 	const extra = argv.filter((a) => a.startsWith('--self-origin=')).map((a) => a.slice('--self-origin='.length));
@@ -132,18 +140,22 @@ export function policyFor(html, allow = {}, own = selfOrigins()) {
 		// (single-slide-render.ts `sharedSheetHref`), and WebKit checks a srcdoc frame's <link> against
 		// the inherited policy. A blob is a same-document payload; it reaches no network.
 		`style-src ${self} 'unsafe-inline' blob:`,
-		`img-src ${self} data: blob:`,
+		`img-src ${self} data: blob:${plus('img-src')}`,
 		`font-src ${self} data:`,
-		`media-src ${self} data: blob:`,
+		`media-src ${self} data: blob:${plus('media-src')}`,
+		// `data:` and `blob:`: the Studio reads its own pictures back with `fetch` (a slide's capture, a Library photo's
+		// `blob:` URL), and the editable PowerPoint export fetched each capture's `data:` URL; refused, every slide quietly
+		// fell back to one picture (measured 2026-12-11, the Studio's first run under the policy). Both are payloads
+		// already in the document; neither reaches the network.
 		// `ipc:` and `http://ipc.localhost`: the Lattice Studio desktop app (desktop/, Tauri) saves a
 		// file by sending its bytes with fetch (docs/src/lib/platform.js) to `ipc://localhost/save_file`
 		// on Linux and macOS, and to `http://ipc.localhost/save_file` on Windows (WebView2). Without
 		// them a save on a policy page fails in the app: Tauri falls back to a JSON message, which the
 		// raw-byte save refuses. A browser cannot fetch an `ipc:` address. On the website the Windows
 		// address names the visitor's own machine, but only this site's own scripts run on these pages
-		// (script-src), and none of them calls it outside the app. The owner's call, 2026-12-12: "allow
-		// saving from those pages"; the Windows half shipped with the Windows build (plan #4024, D1).
-		`connect-src ${self}${plus('connect-src')} ipc: http://ipc.localhost`,
+		// (script-src), and none of them calls it outside the app. The owner's calls, 2026-12-12: "allow
+		// saving from those pages", and for the Windows address "Keep it" (plan #4024, D1).
+		`connect-src ${self} data: blob:${plus('connect-src')} ipc: http://ipc.localhost`,
 		`worker-src ${self} blob:`,
 		"manifest-src 'self'",
 		allow['frame-src']?.length ? `frame-src${plus('frame-src')}` : "frame-src 'none'",
@@ -187,7 +199,10 @@ export function withPolicy(html, allow = {}, own = selfOrigins()) {
 // directives; a page that does not reach it gets none of them.
 export const ORIGIN_DIRECTIVES = Object.freeze({
 	'openrouter.ai': ['connect-src'], // voice-model.js and the Studio's AI: speech, chat and the model catalog, on the visitor's key
-	'generativelanguage.googleapis.com': ['connect-src'], // voice-model.js: Gemini speech, on the visitor's key
+	'generativelanguage.googleapis.com': ['connect-src'], // voice-model.js: Gemini speech, and the Studio's Gemini chat (ai/direct-providers.js), on the visitor's key
+	// The Studio's direct providers (docs/src/components/studio/ai/direct-providers.js): chat and model lists, on the visitor's own key.
+	'api.openai.com': ['connect-src'],
+	'api.anthropic.com': ['connect-src'],
 	// The video plugin's players (lib/plugins/providers.generated.mjs `embed`), mounted by
 	// docs/src/playground/video-overlay.js in the PAGE when a reader taps a poster.
 	'www.youtube-nocookie.com': ['frame-src'],
@@ -196,13 +211,44 @@ export const ORIGIN_DIRECTIVES = Object.freeze({
 	// TikTok's player, and its oEmbed lookup (video-overlay.js resolves a share link to a video id).
 	'www.tiktok.com': ['frame-src', 'connect-src'],
 });
-// OPEN_ORIGINS: an origin the page imports CODE from, which then makes requests of its own to
-// hosts no scan of our bundle can list (esm.run serves from jsDelivr, and the runtimes it serves
-// fetch their models and wasm from elsewhere). A page that reaches one keeps no policy ('network')
-// until those hosts are measured.
-export const OPEN_ORIGINS = Object.freeze([
-	'esm.run', // voice-model.js imports kokoro-js; the Studio's on-device models import web-llm and transformers.js
-]);
+// IMPORTED_RUNTIMES: a runtime a page imports as CODE from a CDN, keyed by its exact, PINNED import URL, with every
+// source that code was MEASURED to reach on a real load, per directive. A page whose code names the URL gets all of
+// them, and no page gets any of them for naming the CDN's host: jsDelivr serves any npm or GitHub package, so the
+// policy names package PATHS, and an injected <script src> from any other package is refused. The URLs are written in
+// the code that imports them (studio/ai/mastro-model.js, playground/voice-model.js), which `csp.test.mjs` holds to
+// this table. A RUNTIME BUMP RE-MEASURES ITS PATHS: each pinned bundle imports its dependencies at versions of its own.
+// Measured 2026-12-11 in Chromium, each runtime loaded the way the Studio loads it and run, every request logged,
+// workers included (engineering/decisions/2026-12-11-studio-csp.md §4; web-llm fetched everything, then stopped at the
+// f16 shader SwiftShader lacks):
+//   - both transformers bundles import onnxruntime-common WITHOUT a version (`/npm/onnxruntime-common/+esm`): its path
+//     is admitted exactly, and what it serves follows that package's latest release;
+//   - every model's files come from huggingface.co, which redirects each weight file to a CDN host under hf.co chosen
+//     by the visitor's region (us.aws.cdn.hf.co from the sandbox), so `*.hf.co`;
+//   - web-llm fetches the model's compiled library from mlc-ai/binary-mlc-llm-libs on GitHub.
+const JSD = 'https://cdn.jsdelivr.net/npm/';
+const HF = ['https://huggingface.co', 'https://*.hf.co'];
+const ORT_COMMON = `${JSD}onnxruntime-common/+esm`;
+export const IMPORTED_RUNTIMES = Object.freeze({
+	// transformers.js: the Studio's universal chat tier and its embedder (mastro-model.js).
+	[`${JSD}@huggingface/transformers@4.3.2/+esm`]: Object.freeze({
+		'script-src': [`${JSD}@huggingface/transformers@4.3.2/`, `${JSD}onnxruntime-web@1.31.0-dev.20260914-8d85527a0/`, ORT_COMMON],
+		'connect-src': [`${JSD}onnxruntime-web@1.31.0-dev.20260914-8d85527a0/`, ...HF],
+	}),
+	// web-llm: the Studio's WebGPU chat tier (mastro-model.js). Its bundle imports nothing.
+	[`${JSD}@mlc-ai/web-llm@0.2.89/+esm`]: Object.freeze({
+		'script-src': [`${JSD}@mlc-ai/web-llm@0.2.89/`],
+		'connect-src': [...HF, 'https://raw.githubusercontent.com/mlc-ai/binary-mlc-llm-libs/'],
+	}),
+	// kokoro-js: the on-device voice (voice-model.js, kokoro-worker.js), on transformers.js 3.5.1 and phonemizer.
+	[`${JSD}kokoro-js@1.2.1/+esm`]: Object.freeze({
+		'script-src': [`${JSD}kokoro-js@1.2.1/`, `${JSD}@huggingface/transformers@3.5.1/`, `${JSD}onnxruntime-web@1.22.0-dev.20250409-89f8206ba4/`, `${JSD}phonemizer@1.2.1/`, ORT_COMMON],
+		'connect-src': [`${JSD}@huggingface/transformers@3.5.1/`, `${JSD}onnxruntime-web@1.22.0-dev.20250409-89f8206ba4/`, ...HF],
+	}),
+});
+// OPEN_ORIGINS: an origin the page imports code from whose hosts are NOT measured yet. A page that reaches one keeps no
+// policy ('network') until they are, and its imports move to IMPORTED_RUNTIMES, pinned. Empty since the Studio's slice
+// pinned the three runtimes it imported from esm.run.
+export const OPEN_ORIGINS = Object.freeze([]);
 /** Every origin a page's code may call at run time (stage 1's name for the union). */
 export const RUNTIME_ORIGINS = Object.freeze([...Object.keys(ORIGIN_DIRECTIVES), ...OPEN_ORIGINS]);
 export const LINK_ONLY_ORIGINS = Object.freeze([
@@ -230,6 +276,22 @@ export const LINK_ONLY_ORIGINS = Object.freeze([
 	'support.mozilla.org',
 	'support.apple.com',
 	'help.opera.com',
+	// The Studio's key and billing links, one pair per direct provider (studio/key-providers.ts, ai/direct-providers.js).
+	'platform.openai.com',
+	'aistudio.google.com',
+	'console.anthropic.com',
+	// A JSON Schema's `$schema` identifier: a name, never fetched (the layout and timing-track schemas).
+	'json-schema.org',
+	// jsPDF's `pdfobjectnewwindow` output loads PDFObject from here into a NEW window; no caller asks for that output.
+	'cdnjs.cloudflare.com',
+	// Links in bundled docs and library error messages: the base modifiers' rough.js note, the math guide's KaTeX
+	// reference, ProseMirror's schema error, and the QR samples' payload URLs.
+	'roughjs.com',
+	'katex.org',
+	'prosemirror.net',
+	'laticent.io',
+	// The link panel's placeholder text.
+	'example.com',
 ]);
 
 // CODE THAT EVALUATES A STRING needs 'unsafe-eval', which this policy never grants, so a page
@@ -333,13 +395,44 @@ export function writesInlineFrameScript(code) {
 	return false;
 }
 
+// A DOCUMENT WHOSE POLICY IS WRITTEN IN AFTER IT IS ASSEMBLED. The export player (lib/export/player-core.mjs
+// `assemblePlayer`) writes its document with a slot where its own policy goes, and player-seal.mjs fills the slot with
+// a policy that pins the player's one inline script by hash. So the text check above cannot see a policy in front of
+// that script, and would count every page that can load the player as a frame page. The Studio opens the player in a
+// frame only through the player frame shell (lib/export/player-frame-shell.mjs, docs/src/components/studio/
+// player-prune-browser.ts), which escapes the inheritance the way the sandbox shell does; e2e/site-csp.spec.ts drives the
+// Studio's Webpage export under the policy and reads refusals out of every frame, which is the guard for a new caller
+// that writes the player into a srcdoc. Named by chunk, and checked: an entry that no longer writes an inline-script
+// document, or that matches no chunk, fails the build.
+export const SHELL_FRAMED_CHUNKS = Object.freeze([/^player-core\.generated\./]);
+
+/**
+ * What one bundled chunk does that bears on the policy: writes an inline-script frame document (`frame`), evaluates a
+ * string as code (`evals`), opens a frame through one of the site's shells (`shell`, which needs `frame-src 'self'`), and
+ * the outside origins it names. `shellFramed` is set when SHELL_FRAMED_CHUNKS excused an inline-script document.
+ * @param {string} file the chunk's file name in `_astro/`
+ * @param {string} code
+ */
+export function chunkTraits(file, code) {
+	const writes = writesInlineFrameScript(code);
+	const shellFramed = writes && SHELL_FRAMED_CHUNKS.some((re) => re.test(file));
+	return {
+		frame: writes && !shellFramed,
+		shellFramed,
+		evals: evaluatesCode(code) || INDIRECT_EVAL_CHUNKS.some((re) => re.test(file)),
+		shell: [SANDBOX_SHELL_FILE, PLAYER_FRAME_FILE, CAPTURE_FRAME_FILE, IMAGE_FETCH_FILE].some((f) => code.includes(f)),
+		origins: [...code.matchAll(ORIGIN_RE)].map(([, o]) => o),
+		runtimes: Object.keys(IMPORTED_RUNTIMES).filter((url) => code.includes(url)),
+	};
+}
+
 function moduleGraph(dist) {
 	const dir = path.join(dist, '_astro');
 	const src = new Map();
 	for (const f of fs.readdirSync(dir)) if (f.endsWith('.js')) src.set(f, fs.readFileSync(path.join(dir, f), 'utf8'));
 	const deps = (code) => [...code.matchAll(/(?:from\s*|import\s*\(\s*|import\s*)["'`]\.\/([^"'`]+\.js)["'`]/g)].map((m) => m[1]);
 	/** Everything a page can load from these entry chunks, statically or dynamically. */
-	return (roots) => {
+	const reach = (roots) => {
 		const seen = new Set();
 		const stack = [...roots];
 		while (stack.length) {
@@ -352,15 +445,25 @@ function moduleGraph(dist) {
 		let evals = false;
 		let sandbox = false;
 		const origins = new Set();
+		const runtimes = new Set();
 		for (const f of seen) {
-			const code = src.get(f);
-			if (code.includes(SANDBOX_SHELL_FILE)) sandbox = true;
-			if (writesInlineFrameScript(code)) frame = true;
-			if (evaluatesCode(code) || INDIRECT_EVAL_CHUNKS.some((re) => re.test(f))) evals = true;
-			for (const [, o] of code.matchAll(ORIGIN_RE)) origins.add(o);
+			const t = traits(f);
+			if (t.shell) sandbox = true;
+			if (t.frame) frame = true;
+			if (t.evals) evals = true;
+			for (const o of t.origins) origins.add(o);
+			for (const r of t.runtimes) runtimes.add(r);
 		}
-		return { frame, evals, sandbox, origins };
+		return { frame, evals, sandbox, origins, runtimes };
 	};
+	const cache = new Map();
+	const traits = (f) => {
+		if (!cache.has(f)) cache.set(f, chunkTraits(f, src.get(f)));
+		return cache.get(f);
+	};
+	/** SHELL_FRAMED_CHUNKS entries that excuse nothing in this build: each one names no chunk, or a chunk with no inline-script document. */
+	reach.staleShellFramed = () => SHELL_FRAMED_CHUNKS.filter((re) => ![...src.keys()].some((f) => re.test(f) && traits(f).shellFramed));
+	return reach;
 }
 
 /**
@@ -378,9 +481,11 @@ export function classify(html, reach) {
 	// `is:inline` fetch to an unlisted origin shipped a strict policy that refused it, build green).
 	let evals = loaded.evals;
 	const origins = new Set(loaded.origins);
+	const runtimes = new Set(loaded.runtimes ?? []);
 	for (const code of inlineScripts(html)) {
 		if (evaluatesCode(code)) evals = true;
 		for (const [, o] of code.matchAll(ORIGIN_RE)) origins.add(o);
+		for (const url of Object.keys(IMPORTED_RUNTIMES)) if (code.includes(url)) runtimes.add(url);
 	}
 	// A page that gets no policy anyway has no allowance to compute: its origins are a decision for
 	// the change that gives it one.
@@ -389,13 +494,27 @@ export function classify(html, reach) {
 	if (unknown.length) throw new Error(`code on this page names ${unknown.join(', ')}: add each to ORIGIN_DIRECTIVES, OPEN_ORIGINS or LINK_ONLY_ORIGINS in scripts/csp.mjs`);
 	/** @type {Record<string, string[]>} */
 	const allow = {};
-	// The sandbox shell is a same-origin FILE the code-package runner and the draw host load into a
-	// sandboxed frame (lib/packages/sandbox-shell.mjs), so a page that can open one needs `frame-src
-	// 'self'`; a srcdoc preview is not fetched and needs nothing. Every other page keeps `'none'`.
+	// The shells are same-origin FILES a frame loads: the sandbox shell, for the code-package runner and the draw host
+	// (lib/packages/sandbox-shell.mjs), and the player frame shell, for the Studio's Webpage export
+	// (lib/export/player-frame-shell.mjs), and the sealed frame that fetches another site's picture
+	// (lib/packages/image-fetch-shell.mjs). A page that can open one needs `frame-src 'self'`; a srcdoc preview is not
+	// fetched and needs nothing. Every other page keeps `'none'`.
 	if (sandbox) allow['frame-src'] = ["'self'"];
-	for (const o of [...origins].sort()) for (const d of ORIGIN_DIRECTIVES[o] ?? []) (allow[d] ??= []).push(`https://${o}`);
+	const add = (d, source) => {
+		const list = (allow[d] ??= []);
+		if (!list.includes(source)) list.push(source);
+	};
+	for (const o of [...origins].sort()) for (const d of ORIGIN_DIRECTIVES[o] ?? []) add(d, `https://${o}`);
+	for (const url of [...runtimes].sort()) for (const [d, sources] of Object.entries(IMPORTED_RUNTIMES[url])) for (const source of sources) add(d, source);
 	const exempt = [...origins].some((o) => OPEN_ORIGINS.includes(o)) ? 'network' : null;
 	return { exempt, allow };
+}
+
+/** `allow` with a page's own sources (PAGE_SOURCES) added, each once. */
+export function withPageSources(allow, extra = {}) {
+	const out = Object.fromEntries(Object.entries(allow).map(([d, l]) => [d, [...l]]));
+	for (const [d, sources] of Object.entries(extra)) for (const src of sources) if (!(out[d] ??= []).includes(src)) out[d].push(src);
+	return out;
 }
 
 /** Why a page gets no policy, or null when it gets one (`classify(...).exempt`). */
@@ -421,12 +540,25 @@ function pages(dist) {
  * not get a policy anyway, or that no longer exists, fails the build, so the list cannot rot.
  */
 export const HELD_ROUTES = Object.freeze({
-	// Empty. The landing page was held here until #3363 raised its htmlRaw ceiling by the policy
-	// tag's ~1.5 KB (docs/route-budget.json, route-budget.history.md); it now carries the policy.
+	// The two voice demos reach the same voice runtime as the Studio (docs/src/playground/voice-model.js), whose hosts
+	// IMPORTED_RUNTIMES now names, so they would get the policy with the Studio. Held until the change that drives their
+	// voices under it: the Studio's slice covered the Studio only (followups.d/3277-p1-csp-remaining-pages.md, NETWORK).
+	'libraries/cadenza/index.html': 'its on-device voice is not yet driven under the policy',
+	'libraries/suono/index.html': 'its on-device voice is not yet driven under the policy',
 });
 
+/**
+ * Sources ONE page's policy names on top of what its code reaches, each with why: the place for a choice about a page
+ * rather than about the code it loads, so it widens that page alone. What is queued for /studio/ (2026-12-11):
+ * the owner's call on consented web images (`img-src` and `media-src`; engineering/decisions/2026-12-11-studio-csp.md
+ * §6) and the Drive sign-in's Google hosts (storage slice 5). An entry for a page that gets no policy, or that the build
+ * did not produce, fails the build.
+ * @type {Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>}
+ */
+export const PAGE_SOURCES = Object.freeze({});
+
 /** The fewest pages that must carry the policy (see the check in `main`). */
-export const MIN_POLICY_PAGES = 199;
+export const MIN_POLICY_PAGES = 217;
 
 function main() {
 	const check = process.argv.includes('--check');
@@ -435,6 +567,7 @@ function main() {
 	let applied = 0;
 	const exempt = { frame: 0, eval: 0, network: 0, held: 0 };
 	const held = new Set();
+	const paged = new Set();
 	const named = [];
 	for (const file of pages(DIST)) {
 		const rel = path.relative(DIST, file);
@@ -465,6 +598,10 @@ function main() {
 			continue;
 		}
 		applied++;
+		if (Object.hasOwn(PAGE_SOURCES, key)) {
+			paged.add(key);
+			allow = withPageSources(allow, PAGE_SOURCES[key]);
+		}
 		if (!check) {
 			fs.writeFileSync(file, withPolicy(html, allow));
 			continue;
@@ -482,6 +619,8 @@ function main() {
 			);
 		}
 	}
+	for (const re of reach.staleShellFramed()) errors.push(`SHELL_FRAMED_CHUNKS names ${re}, which matches no chunk that writes an inline-script document; remove the entry`);
+	for (const key of Object.keys(PAGE_SOURCES)) if (!paged.has(key)) errors.push(`${key}: PAGE_SOURCES names a page that gets no policy, or that the build did not produce; remove the entry`);
 	for (const key of Object.keys(HELD_ROUTES)) if (!held.has(key)) errors.push(`${key}: HELD_ROUTES names a page the build did not produce; remove the entry`);
 	// A FLOOR, so a page that silently loses its policy fails the build instead of printing one line
 	// nobody reads (an exemption is computed, not declared: a new import can strip a page). Raise it

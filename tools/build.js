@@ -109,6 +109,10 @@ const STEPS = [
   // lib/core/section-source-split.js read every slide boundary through it, so it builds before anything that
   // loads lib/core.
   { label: 'Segno Languages library dist (ESM + .d.ts)', script: 'build-segno-languages-lib.js', uncommitted: true },
+  // Lente, the deck's state machine (2026-12-11-lente-deck-state-machine.md): lib/core/lente-host.mjs imports
+  // `@laticent/lente`, and the deck outliner reaches it from every editor, so it builds in the FOREGROUND, before anything
+  // that loads lib/core.
+  { label: 'Lente library dist (ESM + .d.ts)', script: 'build-lente-lib.js', uncommitted: true },
   // Mosaico, the box-packing library (2026-10-16-mosaico-layout-library.md). FOREGROUND and this
   // early because the collage transform requires `@laticent/mosaico` at load time, so any step
   // that loads the component transforms (the runtime, the CLI, the docs-site cores) needs its dist/.
@@ -287,9 +291,6 @@ const STEPS = [
   // Cenno has no byte budget; its README carries a per-module size table instead, kept current here.
   { label: 'Cenno size table (README)', script: 'build-cenno-sizes.js' },
   { label: 'Filo library dist (ESM + .d.ts)', script: 'build-filo-lib.js', uncommitted: true },
-  // Lente has no root consumer today, but its package.json promises ./dist/index.mjs
-  // and it is a workspace member, so it must build like its siblings or publish breaks.
-  { label: 'Lente library dist (ESM + .d.ts)', script: 'build-lente-lib.js', uncommitted: true },
   { label: 'Suono library dist (ESM + .d.ts)', script: 'build-suono-lib.js', uncommitted: true },
   // Tavola is a browser library (the Studio's live collaboration); nothing at the root
   // requires it, but it publishes ./dist like its siblings, so it builds like them.
@@ -377,7 +378,6 @@ const BACKGROUND_LABELS = new Set([
   'Battuta library dist (ESM + .d.ts)',
   'Cadenza library dist (ESM + .d.ts)',
   'Vetrina library dist (ESM + .d.ts)',
-  'Lente library dist (ESM + .d.ts)',
   'Suono library dist (ESM + .d.ts)',
 ]);
 
