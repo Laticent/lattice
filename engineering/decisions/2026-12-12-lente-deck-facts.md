@@ -59,7 +59,9 @@ unit's facts may depend on what other units and the front matter pass in, so the
 | `context(text)`, the deck-wide inputs (the front matter minus `lenses:`, deck styles) | the front matter is no unit; deck facts and every resolved slide fact read it |
 | `Change.context: { changed: boolean }` | an edit to the front matter can move every slide's resolved facts while `slides.*` stays empty |
 
-The signatures quoted above are `d75158f`'s. When #4077 pushes the fixed hook, this section quotes it exactly (§9, item 11).
+**Pending:** the signatures quoted above are `d75158f`'s, the hook as it is today, which does **not** yet carry `inputs(u)`,
+`context(text)` or `Change.context`. This quote does not match the hook the design needs; when #4077 pushes the fix, this
+section quotes the fixed hook exactly (§9, item 11).
 
 ## The answer in eight lines
 
@@ -387,6 +389,11 @@ read from the registries at build time, so a new key is answerable with no Lente
 table has no resolver field and its defaults are prose, and presets resolve across keys (the `editorial` preset sets
 `typography: editorial`, `lib/core/front-matter-key.js:99`, while the table's `typography` default reads `classic`). A key
 that needs an effective value earns a named fact and a resolver, one at a time.
+
+**The trade, plainly.** A registry key answered through `setting(key)` gets only `{ declared, raw }`, and **never a permanent
+name**: it is not in the lockfile, and its meaning is whatever the registry says today. Only the hand-named facts carry the
+"never renamed, never reused" promise of §3. So a new key needs no Lente code to be read, and a key that matters enough to be
+relied on over time is promoted to a named fact, with its resolver, in its own change.
 
 **`deck.raw`** keeps every front-matter line as written, keys this catalog does not know included, in an object with a null
 prototype, so a key named `__proto__` or `constructor` is plain data.
