@@ -1,6 +1,6 @@
 ---
 title: 🧊 Cabina core K1b · H (rotated from K1)
-owner: James Tiberius Kirk · session_015KSkL7HwNkdcMtaD7eKaU8
+owner: James Tiberius Kirk · session_015KSkL7j6iZqPDd1NTAJ6d2
 branch: feat/cabina-handoffs
 pr: 4126
 role: worker
@@ -12,10 +12,8 @@ tags:
   - plan:issue-4058
   - pr:4126
 line: cabina-core
-state: handed off
-reason: person
-taker: Kirk, session_015KSkL7j6iZqPDd1NTAJ6d2
-updated: 2026-12-12T19:15:10Z
+state: working
+updated: 2026-12-12T19:32:59Z
 budget: 8 of 11 agent runs (Opus)
 goal: a colleague restores every session by name
 waits_on: none
@@ -27,7 +25,7 @@ read_first: issue 4058, the plan and its three H amendments
 ## Where it stands
 H is committed at ebeed6c on PR 4126: the tool, the gate, the desk guard, restore and the docs. One checker graded it and all 14 findings are fixed. Restore now also skips a handoff whose baton was taken again (c89505d); the freshness gate caught that commit before this handoff, as designed.
 
-The cold pickup (session_015KSkL7HwNkdcMtaD7eKaU8, a person restore) took the baton at eaef3fd, checkpointed at f2d9a66 and pushed P1 at d1d660b: the header reads Living record and names npm run checkpoint, and the baton TAKEN line names npm run checkpoint too. Those commits are the evidence P2 attaches.
+The cold pickup (session_015KSkL7HwNkdcMtaD7eKaU8, a person restore) took the baton at eaef3fd, checkpointed at f2d9a66 and pushed P1 at d1d660b: the header reads Living record and names npm run checkpoint, and the baton TAKEN line names npm run checkpoint too. Those commits are the evidence P2 attaches. Kirk took the baton back at e94910f and fixed the colleague's restore finding: restore reads only sessions-N.json and session_<id>.json, so a plan.json in the same folder no longer breaks it.
 
 Terms: the record is the PR's living comment, generated from this file. A person handoff is one a colleague restores in their own account.
 
