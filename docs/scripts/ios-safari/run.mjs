@@ -225,6 +225,21 @@ async function runStudioProbe(id) {
 		}
 		return r;
 	};
+	// DIAGNOSTIC ONLY (diag/first-render-repeat, never merged): repeat the pane leak's two pages for 12 minutes, then stop.
+	{
+		const until = Date.now() + 12 * 60 * 1000;
+		let n = 0;
+		let stalls = 0;
+		while (Date.now() < until) {
+			n++;
+			const a = await studioPage(id, 'repeat-a.js', 'latticeRepeatA').catch((e) => ({ ok: false, error: String(e) }));
+			const b = await studioPage(id, 'repeat-b.js', 'latticeRepeatB').catch((e) => ({ ok: false, error: String(e) }));
+			if (!b.ok) stalls++;
+			console.log(`${LABEL}: REPEAT ${n}: A pane ${a.pane ?? a.error}; B ${b.ok ? `first render ${b.ms} ms, booted ${b.booted}` : b.error}`);
+		}
+		console.log(`${LABEL}: REPEAT SUMMARY: ${n} pairs, ${stalls} stalls`);
+		process.exit(stalls ? 1 : 0);
+	}
 	const preview = await shotIfFailed('preview', await studioPage(id, 'studio-probe.js', 'latticeStudioProbe'));
 	const panes = await shotIfFailed('panes', await studioPage(id, 'panes-probe.js', 'latticePanesProbe'));
 	// A logo wall's first paint in the editing preview (logo-wall-probe.js, #3492): never the unpacked grid, then packed.
