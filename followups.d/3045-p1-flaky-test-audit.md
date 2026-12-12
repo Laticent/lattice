@@ -36,6 +36,11 @@ how       — one slice per PR, each from `main`; owner of the line: the 🧪 fl
                editor-lint-stale-pass:37 (bar re-fit), markdown-stress:837 and :861 (lint tooltip), quick-scroll:202
                (hover state), compose-fenced-code:238 (Compose editor settled). Each wants a ready attribute or event
                the page exposes, the F10 rule: fix the product, not the test. One PR, one docs rebuild for its arms.
+               Done on #4115 for 8 of the 9, plus F3 after reloads (24 sites in 19 specs wait for the Studio to paint).
+               CARRIED: compose-fenced-code:238. Its flake needs a COLD build (about 1 cold run in 5) and its cause
+               (what drops the caret while Compose settles: the skeleton swap, the catalog landing, or a resync) is not
+               found yet; it wants a cold-build reproduction first. Also open: one Ctrl-Space after the completion's
+               `data-completion="ready"` showed nothing on mobile (1 in about 145 runs, not reproduced since).
             S3: `docs/e2e` F4, the two heavy files: collage-lightbox (16 positive waits at 5 s) and playground-stress (8).
             S4: `docs/e2e` F4, the other ~58 positive waits under the floor in ~40 files (list: run the census in
                #4069's body). Drop the override and inherit the 15 s floor; where the short deadline IS the claim
