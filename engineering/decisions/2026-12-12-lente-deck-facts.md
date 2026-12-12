@@ -29,13 +29,29 @@ to register listeners for specific facts? we want people to get notified and rea
 **Docs only.** This note builds nothing. It comes back to the owner for approval before any slice starts. Plan: the revised
 `lente-build` plan, approved 2026-12-12 (#4063, comment 7643347200), slice S6f.
 
-**What it builds on.** Spine slice 1 (Lente A's PR 1, S1) gives the `Doc` an empty, lazy, generic hook: `DocAdapter.rules.facts?(u)`,
-cached on the unit fingerprint, and `doc.facts(lensId?)`. The core calls it only when asked. This note says what goes behind
-that hook, how it stays stable, and how a host listens to it.
+**What it builds on.** Spine slice 1 (Lente A's PR 1, S1, commit `592fbff` on `feat/lente-doc-shape`, not yet on the remote:
+it waits on the owner's answer about the `lib/core` single-consumer ceiling) gives the `Doc` an empty, lazy, generic hook. The
+signatures, as Lente A reported them (`docs/src/lib/lente/doc.ts`):
+
+```ts
+interface DocRules {
+  tags: LensTagCarrier;                                          // per adapter, not the global carrier
+  facts?(unitText: string): Readonly<Record<string, unknown>>;   // optional; Lattice supplies none yet
+}
+// On Doc:
+fingerprint(i: number): string;   // 'sha256:' + the unit's normalized text; cached per unit record, never re-hashed unchanged
+facts(lensId?: LensId): { id: SlideId; facts: Readonly<Record<string, unknown>> }[];
+//   unit order; a lens filters to its members; lazy, frozen, cached by fingerprint down one line of Docs; no fold
+// Change, returned by doc.type: { revision, base, slides: { added, removed, moved, edited }, sections, lenses, land? }
+```
+
+An edit changes exactly the units in `slides.added` and `slides.edited`; a shifted unit keeps its fingerprint. This note says
+what goes behind `facts?`, the folds and the stable names above it, and how a host listens to it. Panes are not units: a pane's
+facts live inside its slide's record (`panes: [...]`).
 
 ## The answer in eight lines
 
-1. **Yes.** Every question in today's code (§1) is a fact of one deck, one slide or one pane, or a fold of those per lens.
+1. **Yes.** Every question in today's code (§1, about 230 readers) is a fact of one deck, one slide or one pane, or a fold of those per lens.
    Lente can answer all of them from the `Doc` it already holds, with no second parse.
 2. **Four tiers** (§2): deck facts (front matter, declared and effective), slide and pane facts (component, variant,
    modifiers, title, words, media, notes, plugins, fences, tokens), derived answers folded on request, and render-only answers
@@ -55,7 +71,276 @@ that hook, how it stays stable, and how a host listens to it.
 
 ## 1. The census: what code asks of a deck today
 
-**Pending.** A read-only census of `lib/`, `docs/src` and `tools/` is running; this section lists each reader with its file:line, the question it answers, and whether it re-parses. The fact-checker verifies it before the card.
+A read-only census of `main` at `0cf9ce4` (2026-12-12), walked the way the spine census was (2026-11-28 §0): every place in
+`lib/`, `docs/src` (tests and generated bundles left out) and the deck-reading `tools/` that works out a fact about a deck
+from its text. About 230 readers, grouped by the question they answer. Line numbers are from the files as opened; "approx"
+marks the few that are not exact. The per-slide rules inside `lib/authoring/lint-core.js` (12,800 lines) are left out except
+where they read the front matter or the whole deck.
+
+**How** codes: **FMF** the shared front-matter fence (`lib/core/front-matter-fence.mjs`); **FMK** the shared key reader
+(`front-matter-key.js`, `front-matter-keys.mjs`); **SDM** the Segno deck model behind an LRU memo (`deck-model.mjs`,
+`slideBoundaryModel`); **MS** `meta-scan.mjs` `scanMetaSource`; **MD-IT** a fresh markdown-it parse; **RX** the reader's own
+regex or line scan; **DOM** rendered HTML or the DOM.
+
+### 1.1 What the census found
+
+- **Every question the owner named is asked today, most of them several times.** Where the front matter ends: one canonical
+  fence and about 14 regex copies. Splitting into slides: 7 readers, with 3 different rules for an empty slide. Slide count:
+  10. Component per slide: about 10. `size:`: 7, two of them both named `deckSizeOf`. Theme: 7. Color mode: 4. Title: 4
+  deck-title readers, and the two in `lattice.js` disagree about hidden slides, plus 6 "first heading" heuristics. Word count:
+  4 source tokenizers and 1 DOM reader. Sections: 4 source readers and 3 DOM readers, which disagree on `divider light`.
+  Hidden: 3 source spellings and 1 DOM reader. Asset references: 5. CSS modules: 4.
+- **Some re-read the whole deck on every call.** `scanMetaSource` has no memo of its own, and everything built on it without
+  one (`slideClassDirectives` in `class-directive-scan.mjs`, `classEntries`, `slideClassValue`, `slidesStep`) re-walks every
+  comment; the Studio reaches it from `reviewText`, the scorecard, `usedComponents` and `unknownComponents` (twice, at
+  `StudioShell.tsx:2469` and `:2470`). `slideSourceHidden` runs a markdown-it parse per slide per call. `agenda-autofill`
+  `readDeck` and `pluginFences` each parse the whole body per call. `deckWebImages` and `galleryRemoteRefs` render the whole
+  deck to answer one question. `deck-ops` `read`, `slideCount`, `renderedCount` and `isHiddenAt` rebuild the deck index per call.
+- **A shared base exists and is memoized**: `slideBoundaries` (LRU), `splitSlideChunks`, lint-core's `metaScan`, `readMetaField`
+  (LRU), `studio-store.slideCount` (64 entries). The facts catalog sits on that base, so the readers above can become reads of
+  one cached answer (F2, F3).
+- **Declared vs effective is already a distinction in code**, spelled several ways: `ownFrontMatterValue` / `frontMatterValue`
+  (`lib/core/front-matter-key.js:267`, `:279`), `ownValue` / `registerValue` (`docs/src/components/studio/deck-preset.ts:143`,
+  `:159`), `ownThemeName` / `deckThemeName` (`docs/src/lib/deck-theme.ts:57`, `:52`). Tier 1 names it once.
+
+### 1.2 The readers
+
+#### The shared parse layer
+| Where | Function | Question | Input | How | Callers | Also answered by |
+|---|---|---|---|---|---|---|
+| lib/core/deck-model.mjs:70 | deckModel | block structure of the whole deck | whole deck | SDM | meta-record.mjs:107/313, meta-migrate.mjs:119, squadra/lattice-deck.js:75 | docs/src/lib/segno-languages/deck.ts:517 |
+| lib/core/deck-model.mjs:79 | bodyModel | the same, front matter removed | body | SDM | slide-boundaries, meta-scan hasMarker | — |
+| lib/core/deck-model.mjs:107 | deriveFromNearest | the model from the nearest memo entry, one slide re-read | deck + memo | SDM, incremental | deck-outline | — |
+| lib/core/slide-boundaries.mjs:226 | slideBoundaries | separator lines, leading empty chunk | body | SDM, LRU | chunkBoundaryLines:451, mastro-edits.js:125, golden-bless:88 | parseSlideBoundaries:307 (no memo) |
+| lib/core/meta-scan.mjs:144 | scanMetaSource | every record per slide and the winning value per key | whole deck | MS, **no memo** | class-directive-scan, class-entries, meta-edit, export-options, lint-core:177 | lint-core metaScan (memoized wrapper) |
+| lib/core/meta-scan.mjs:27 | hasMarker | does this slide carry marker X | one slide | substring, then bodyModel | lint-core:6076/6398/6443/6736 | pagination.transform.js:108 (DOM) |
+| lib/authoring/lint-core.js:175 | metaScan | the same scan, cached per source | whole deck | MS, one-entry memo | ~20 lint rules | — |
+| lib/authoring/squadra/lattice-deck.js:75 | (memo) | the deck model for Squadra | whole deck | SDM, one-entry memo | Squadra rules | — |
+| lib/core/meta-edit.mjs:47 | readMetaField | one slide's record field | one slide | record reader, LRU | lens-carrier, present-sections | readSettingEntries, readDirectiveComment |
+
+#### Where the front matter ends
+| Where | Function | Question | Input | How | Callers | Also answered by |
+|---|---|---|---|---|---|---|
+| lib/core/front-matter-fence.mjs:117 | frontMatterFence | where the front matter starts and ends (LF, CRLF, CR) | whole deck | the canonical char scan | deck-plugins:57, frontMatterBlockOf, engine parseFrontMatter, fit-grace:61 | ~14 regex copies below |
+| lib/core/slide-boundaries.mjs:107 | frontMatterBlockOf | the front-matter text | whole deck | FMF | chunkBoundaryLines, meta-scan, rehearsal, golden-bless | — |
+| docs/src/lib/front-matter.ts:52/61/67 | frontMatterBlock / innerFrontMatter / stripFrontMatter | block, body of the block, deck body | whole deck | RX (fmExec:38) | StudioShell:2257, deck-ops, coach, deck-empty, motion-sheet | FMF |
+| lib/authoring/review-core.js:72 | firstSlideIndex | are the first two chunks front matter | whole deck | RX | reviewText | lint-core fmChunks:3427; scorecard:252 (looser) |
+| lib/authoring/lint-core.js:3427 | fmChunks | the same | whole deck | RX | most lint rules | review-core:72, mastro-edits |
+| lib/core/resolve-motion.mjs:34 | frontMatterBody | the block's body | whole deck | RX | deckMotionScalars | resolve-narration:37, deck-theme.ts:42, resolve-color-mode:222, glossary-auto:40, resolve-pace:107, lint-core:10126 and :12573 |
+| docs/src/lib/deck-empty.ts:13 | isBlankDeck | nothing after the front matter | whole deck | stripFrontMatter | Compose, Preview, Present | coach hasContent:50 |
+
+#### The authored slides
+| Where | Function | Question | Input | How | Callers | Also answered by |
+|---|---|---|---|---|---|---|
+| lib/core/slide-boundaries.mjs:364 | splitSlideChunks | each slide's text | body | SDM + chunk memo | splitTopLevel, rehearsal, share-export:223, lattice.js:3537 | — |
+| lib/core/slide-boundaries.mjs:440 | chunkBoundaryLines | chunk boundary lines | whole deck | FMF + slideBoundaries | meta-scan, slide-split separatorLines | — |
+| lib/authoring/slide-split.js:64 | splitTopLevel | `['', yaml, ...slides]` | whole deck | RX + splitSlideChunks | review-core, scorecard, lint-core, fit-grace:49 | **verbatim copy** docs/src/components/studio/ai/mastro-edits.js:78 |
+| docs/src/lib/deck-lint.ts:46 | splitSlides | trimmed slides, blank first chunk dropped | body | kernel separators | coach:143, motion-sheet, library-deck-ref:234 | splitSlideChunks (another leading-empty rule) |
+| docs/src/lib/deck-outline/deck-outline.ts:287 | buildDeckIndex | written slides and heading-split parts | whole deck | slideBoundaryModel + MD-IT per chunk | deck-ops, studio-store, the focus hub | updateDeckIndex:349 (incremental) |
+| docs/src/components/studio/deck-ops.ts:38 | read | slots and separators | whole deck | buildDeckIndex | every deck op | — |
+| docs/src/components/studio/present/rehearsal.js:68 | parseSlides | non-empty slides | whole deck | splitSlideChunks, empties dropped | rehearsal | splitSlides keeps them |
+| docs/src/components/studio/mastro-agent.ts:136 | deckSlides | slides 1..n | whole deck | splitTopLevel | deckBrief:352 | — |
+
+#### Slide count: written slides and rendered pages
+| Where | Function | Question | Input | How | Callers | Also answered by |
+|---|---|---|---|---|---|---|
+| docs/src/components/studio/deck-ops.ts:340 | slideCount | written slides | whole deck | a full buildDeckIndex | Studio ops | mastro-edits:339, coach:145 |
+| docs/src/components/studio/deck-ops.ts:258 | renderedCount | pages, heading splits included | whole deck | buildDeckIndex | Studio | studio-store:267 |
+| docs/src/components/studio/studio-store.ts:267 | slideCount | the PDF's count | whole deck | buildDeckIndex, 64-entry memo | deck chips | deck-ops renderedCount |
+| docs/src/components/studio/ai/mastro-edits.js:339 | slideCount | written slides | whole deck | splitTopLevel − fmChunks | mastro-agent | deck-ops:340 |
+| docs/src/components/studio/coach/coach-core.ts:145 | countSlides | slides, for pacing | whole deck | splitSlides | pacing:179 | the three above |
+| lib/authoring/scorecard.js:245 | parseDeckShape | non-empty slides | whole deck | splitTopLevel + a looser fence regex | scoreDeck:490 | review-core:212 |
+| lib/authoring/review-core.js:212 | reviewText | the same | whole deck | splitTopLevel | lint-deck, Coach | scorecard:245 |
+| tools/golden-bless.mjs:86 | slideCount | separators + 1 | whole deck | slideBoundaries | pageAndSlideCounts | — |
+| docs/src/components/studio/PresentOverlay.tsx:212 | presentedStart | slides shown, hidden left out | slide list | slideSourceHidden twice per slide | Present | — |
+| lib/core/glossary-auto.mjs:213 | autoGlossarySections | pages `glossary: auto` adds | whole deck | appendAutoGlossary | lattice.js:7570 | — |
+| lattice.js:2683 | engineSlides | rendered sections | rendered HTML | DOM | export | — |
+
+#### Components and layouts, per slide and per deck
+| Where | Function | Question | Input | How | Callers | Also answered by |
+|---|---|---|---|---|---|---|
+| lib/core/class-directive-scan.mjs:109 | slideClassDirectives | the class in force on each slide | whole deck | MS, **no memo** | review-core:236, scorecard:247, deck-lint, fit-grace:75 | lint-core:188 (memoized copy) |
+| lib/authoring/lint-core.js:188 | slideClassDirectives | the same, plus `spot` | whole deck | MS via metaScan | lint rules, deckViewFor, classSlides | class-directive-scan:109 |
+| lib/core/class-directive-scan.mjs:87/128 | metaAt / classDirectiveAt | the class above the caret | lines 1..n | MS | editor | — |
+| lib/core/class-entries.mjs:27 | classEntries | every class and its slide | whole deck | MS | coach setsClass:43, style-needs-audit:93 | — |
+| lib/core/class-entries.mjs:48 | slideClassValue | one slide's class | one slide | MS | rehearsal:74, mastro-agent:157, chart-authoring-census:128 | lente commentClassReader |
+| docs/src/lib/deck-lint.ts:121 | usedComponents | component names written | whole deck | slideClassDirectives | StudioShell:2014, :2466 | deckClassTokens |
+| docs/src/lib/deck-lint.ts:134 | unknownComponents | names not known | whole deck | usedComponents | StudioShell:2469 **and** :2470 | — |
+| docs/src/lib/deck-lint.ts:157 | slideClass | one slide's chip label | one slide | slideClassDirectives + paneMarkerLines | rail, map | slideClasses:217 |
+| docs/src/lib/deck-lint.ts:217 | slideClasses | per-slide labels | slide texts | per-text cache | SlideRail, Map | — |
+| lib/core/deck-plugins.mjs:165 | deckClassTokens | every class token anywhere | whole deck | RX + readRecord | host-grammar:96, package-render | motion-sheet.ts:202 (**same name**, front matter only) |
+| lib/cli/package-render.js:20 | embedInstalledComponents | installed components the deck uses | whole deck | referencedComponents | `.lattice` writer | StudioShell:2011 |
+| lib/cli/package-render.js:37 | usedFinishNames | saved finishes used | whole deck | readFrontMatterFinish + deckClassTokens | `.lattice` writer | — |
+| docs/src/components/studio/StudioShell.tsx:2011 | usedLocalComponents | local components used, panes included | whole deck | usedComponents + paneMarkerComponents | usedLocalCss, deckPackages:4920 | package-render:20 |
+| docs/src/lib/lente/suggest.ts:21 | commentClassReader | a slide's class from an old `_class:` comment | one slide | RX (a removed syntax) | suggestMembership default | slideClassValue |
+| docs/src/components/studio/coach/coach-core.ts:43 | setsClass | does a class start with X | whole deck | classEntries | theAsk, structureCheck, hasContent | — |
+| lib/authoring/lint-core.js:7930 | classSlides | slides of one chart class | whole deck | slideClassDirectives | chart rules | — |
+| lib/authoring/lint-core.js:5482 | deckViewFor | the deck view a plugin's lint reads | whole deck | splitTopLevel + slideClassDirectives | findPluginLint:5511 | — |
+| lib/cli/fit-grace.js:75/81/88 | classInForce / slideClasses / hasSpotClass | a slide's class; spot or carried | one slide | slideClassDirectives + readRecord | fit-grace | — |
+| lib/core/slide-facts.mjs:456 | slideFacts | classes, directives, title, blocks, text for a code package | rendered section | DOM (own tag scanner) | code-door-core.mjs:101 | — |
+
+#### The deck-wide `class:`
+| Where | Function | Question | Input | How | Callers | Also answered by |
+|---|---|---|---|---|---|---|
+| lib/core/deck-class-register.js:161 | deckClassTokensFromFrontMatter | front-matter class tokens | front matter | FMK | engine plugins.js:1132, panes.js:494, picture-placement.js:47 | the five below |
+| docs/src/components/studio/motion-sheet.ts:202 | deckClassTokens | the same | whole deck | getFrontMatter | readTargets:218 | above |
+| docs/src/components/studio/slide-provenance.ts:40 | deckDefaults | class, finish, drawing | whole deck | getFrontMatter + registerValue | SlideContext | — |
+| lib/core/legend.js:274 | (inline) | deck class | front matter | FMK | legend | — |
+| tools/chart-authoring-census.mjs:125 | deckClass | front-matter class | whole deck | RX, **first** match | census | last match everywhere else |
+| tools/style-needs-audit.mjs:96 | markdownTokens (part) | the same | whole deck | RX, first match | audit | — |
+
+#### Plugins needed and admitted
+| Where | Function | Question | Input | How | Callers | Also answered by |
+|---|---|---|---|---|---|---|
+| lib/core/deck-plugins.mjs:141 | deckPluginList | the `plugins:` list | whole deck | FMF + span scan | host-grammar:90, lint-core:5007/5015/9847/9882, lattice.js:2117, a dozen Studio panels | — |
+| lib/plugins/host-grammar.mjs:70 | admitPlugins | which plugins load; unknown and external ones | whole deck | deckPluginList + deckClassTokens + usesPlugin | engine admit:440, playground, host-bake:236, lattice.js:1303, export-marp:448 | — |
+| lib/plugins/host-grammar.mjs:210 | usesPlugin | does the deck write this plugin's syntax | whole deck | each plugin's `detect` + RX | admitPlugins:114, host-bake:244 | docs/src/lib/code-packages/door.ts:276 |
+| lib/plugins/*/*.syntax.mjs (checks, code, image, pills, icons, avatars, sparks, video) | detect | per-plugin usage probe | whole deck | RX / indexOf | usesPlugin | — |
+| docs/src/lib/plugin-admission.ts:33 | deckPluginsOff | plugins off for this deck | whole deck | the playground's admitPlugins | followDeckAdmission | editor-diagnostics:24 |
+| lib/authoring/lint-core.js:9878 / 9844 / 5005 | findUnknownPlugins / findPluginFenceAttributes / findUnknownInlineKinds | unknown plugins, bad attributes | whole deck | deckPluginList | lint | — |
+
+#### CSS modules a deck needs
+| Where | Function | Question | Input | How | Callers | Also answered by |
+|---|---|---|---|---|---|---|
+| lib/core/style-needs-scan.mjs:57 | neededModules | which modules could change this document | token sets (+ DOM) | index match + querySelector | style-loader:118, :300; style-needs-audit:192, style-predict-eval:63, style-needs-lattice:198 | — |
+| lib/core/style-needs-scan.mjs:23 | scanDocument | the tokens a rendered document carries | DOM | DOM walk | style-loader ensureFor:288 | — |
+| lib/core/style-markdown-scan.mjs:35 | scanMarkdown | a guess at those tokens from the source | whole deck | RX + readRecord | style-loader guessFromSource | warm, markdownTokens |
+| docs/src/lib/style-loader.ts:114 / 281 / 319 | guessFromSource / ensureFor / warm | modules before render; after render; to prefetch | deck / HTML | scanMarkdown / DOM / RX | playground, Studio | three readers of one question |
+| tools/style-needs-audit.mjs:90 | markdownTokens | class tokens the deck sets | whole deck | classEntries + RX | audit | scanMarkdown |
+| lattice.js:3309 | usesMath | is the KaTeX sheet needed | rendered slides | DOM | export CSS | math.syntax sourceHasMath |
+| lattice.js:2851/2855 | DECK_PANE_CLASSES / DECK_HAS_PANES | which pane CSS to inline | rendered HTML | DOM | widenDeckCss | — |
+| lib/export/player-core.mjs:3758–3861 | hasScene / hasChart / hasCollage / … | which player features and CSS to ship | rendered HTML + deck | DOM regex | HTML player | — |
+
+#### Size, format and family
+| Where | Function | Question | Input | How | Callers | Also answered by |
+|---|---|---|---|---|---|---|
+| lib/authoring/lint-core.js:717 / 743 | deckSizeName / deckFamily | `size:`; wide, square, tall or strip | whole deck | RX + sizeFor | capacity rules | the five below, and a hand mirror in docs/src/pages/studio.astro |
+| lib/core/screen-canvas.mjs:46 | deckSizeOf | `size:` | whole deck | RX | slide-size.ts:44, the live renderer | images-override.js:47 (**same name**) |
+| docs/src/components/studio/slide-size.ts:49 | deckRatio | aspect ratio | whole deck | deckSizeOf | status strip | — |
+| docs/src/components/studio/export/images-override.js:47 | deckSizeOf | `size:` | whole deck | RX + FMK | export canvas | screen-canvas:46 |
+| lattice.js:1255/1268, :1759/1778 | exportCanvas; explicitSize | the export canvas; an unknown `size:` | whole deck | RX, twice in one file | export | — |
+| lib/core/glossary-auto.mjs:158 | isWideDeck | is the slide wide | whole deck | RX + its own list | glossaryPages | deckFamily |
+
+#### Color mode, theme, palette and preset
+| Where | Function | Question | Input | How | Callers | Also answered by |
+|---|---|---|---|---|---|---|
+| lib/core/resolve-color-mode.js:84 / 149 / 227 | deckColorModeValue / colorModeClassFromSource / deckPrintBand | effective mode; its class; the print band | front matter | FMK | player-core:3748, print | deck-theme:100, deck-config:180 |
+| docs/src/lib/deck-theme.ts:100 | deckColorMode | effective mode, a mirror | whole deck | RX | ShareSheet:311 | resolve-color-mode:84 |
+| docs/src/playground/deck-config.js:180 | readFrontMatter | the form view's values | whole deck | its own split | DeckSetupSheet | deck-theme, deck-preset |
+| lib/authoring/lint-core.js:10288 | findUnknownColorMode | the **declared** mode | whole deck | RX (a parity test pins it to the resolver) | lint | — |
+| lib/core/resolve-palette.js:32 | readFrontMatterTheme | effective theme | whole deck | RX + FMK | resolvePalette:85 | six readers |
+| lib/engine/directives.js:61; lib/engine/index.js:80 | parseFrontMatter; deckDirectives | every directive; theme from the preset | whole deck | FMF + frontMatterKeys | engine, lattice.js:2327/3530 | docs getFrontMatter |
+| docs/src/lib/deck-theme.ts:52 / 57 | deckThemeName / ownThemeName | effective / **declared** theme | whole deck | RX | Studio | resolve-palette |
+| tools/export-marp.js:148 | readTheme | theme | whole deck | RX + FMK | export-marp | — |
+| docs/src/components/studio/deck-preset.ts:143 / 159 / 119 / 69 | ownValue / registerValue / deckScalar / presetOf | declared vs effective of any register; the preset | whole deck | span + scalar rule + preset table | deck panel, typography | front-matter-key |
+| lib/core/resolve-preset.js:73 | readFrontMatterPreset | `preset:` | whole deck | RX | presets | presetOf |
+
+#### Front-matter keys in general, and the other registers
+| Where | Function | Question | Input | How | Callers | Also answered by |
+|---|---|---|---|---|---|---|
+| lib/core/front-matter-key.js:267 / 279 / 326 / 360 / 390 | ownFrontMatterValue / frontMatterValue / topLevelRegisterValue / topLevelFrontMatterValue / frontMatterName | declared, effective, top-level, bare name | front matter | FMK | lib, lattice.js | docs getFrontMatter |
+| lib/core/front-matter-keys.mjs:490 | frontMatterKeys | the key lines | front matter | PEG grammar | parseFrontMatter | — |
+| lib/core/front-matter-line.mjs:11; glossary-auto.mjs:49 | frontMatterLine; readFrontMatterScalar | one key's line; a flat scalar (mirrors) | front matter | RX | resolve-pace, glossary, venue | front-matter-key |
+| docs/src/lib/front-matter.ts:166 / 196 / 229 | getFrontMatter / getFrontMatterName / frontMatterKeySpan | raw value, name, span | whole deck | its own parser | most Studio panels | front-matter-key (CJS, not importable there) |
+| lib/authoring/front-matter-scans.js:68; lint-core.js:9196 / 11425 | lastFrontMatterMatch; engineFrontMatterKey / findUnknownSettingKeys | a key, last wins; keys written, repeated, unknown | front matter | RX | lint | — |
+| lib/core/resolve-venue.js:191; lint-core.js:1874; docs/src/components/studio/venue.ts:69 | readFrontMatterVenue; venueClassFromFrontMatter; deckVenue | `venue:` | deck | RX / FMK | three hosts | each other |
+| docs/src/components/studio/typography.ts:29 | deckTypography | the type set | deck | registerValue | panel | — |
+| lib/core/resolve-split.mjs:52 / 74; lint-core.js:7498 | readFrontMatterSplit / resolveSplitMode; splitsOnHeadings | split mode | deck | RX (lint takes the **first** match) | buildDeckIndex, engine; lint | each other |
+| lib/core/resolve-motion.mjs:46 / 94 / 109; motion-sheet.ts:189 | deckMotionScalars / deckPlaysMotion / sourceHasSlideOptIn; deckMotionOf | motion keys; plays; a slide opts in | deck | RX | export, Studio | each other |
+| docs/src/components/studio/export/images-override.js:38; deck-export.js:2331/2337; lattice.js:2402/2406 | deckPolicyOf; deckFontSetting / deckImageSetting; IMAGE_SETTING / FONT_SETTING | image and font policy | deck | RX + FMK | Studio export; CLI export | four readers, plus lint:11508/11528 |
+| lattice.js:1261 | (lfm block) | an LFM version the CLI reads | deck | FMK + readLfmVersion | CLI refusal | lfm-version.js:59, lint findLfmVersion |
+| docs/src/components/studio/export-options.ts:48 / 54 | slidesStep / deckSteps | does any slide step | deck | MS | ImageSetOptionsPanel:101 | — |
+| docs/src/playground/debug-overlay.js:68 | deckDebugOn | debug on | deck | RX | overlay | — |
+| docs/src/lib/front-matter.ts:519 | parseFinishOverride | the finish-override map | deck | its own parser | StudioShell:3231 | — |
+| lib/core/resolve-agenda.js:46 | agendaSettings | `agenda:` | front matter | FMK | agenda-autofill | — |
+| tools/census-pagination-marks.mjs:97 (approx) | population | pagination on | file | RX over the whole file | census | lib/runtime/index.js:2542 |
+| lib/core/resolve-narration.mjs:279; lattice.js:3531; docs/src/components/studio/studio-language.ts:89 | frontMatterLang; deckLang; deckOutputLang | `lang:` (`ai-lang` first in the Studio) | deck | RX / FMK | share-export, Present, mastro-agent; export | each other |
+| lib/core/resolve-pace.mjs:106 / 83; lint-core.js:10085 | paceLine / frontMatterPace; findUnknownPace | `pace:` | deck | RX (a parity test pins the two) | narration, Present; lint | each other |
+
+#### Title
+| Where | Function | Question | Input | How | Callers | Also answered by |
+|---|---|---|---|---|---|---|
+| docs/src/components/studio/studio-store.ts:166 / 185 | resolveTitle / titleFromSource | `title:`, else the first heading | deck | span + scanFirstHeading:94 | StudioShell:2563 | the rows below |
+| lattice.js:3540 | deckTitle | `title:`, else the first h1–h3 of the first **shown** slide | deck | parseFrontMatter + RX | `<title>`, PDF, manifest | lattice.js:2328 |
+| lattice.js:2328 | (`.lattice` title) | `title:`, else the first h1–h3 of the whole deck, hidden slides counted | deck | parseFrontMatter + RX | `.lattice` writer | **disagrees with :3540** |
+| docs/src/playground/galleries.mjs:178 | deckTitle | `title:`, else the first `# ` | deck | RX | gallery index | — |
+| docs/src/lib/deck-lint.ts:239 | slideTitle | a slide's first heading | one slide | RX | Read stop, mastro-agent | present-sections:33, rehearsal:84, motion-sheet:122, review-core:78 (`##` only), review-core:178 |
+
+#### Words, pacing and timing
+| Where | Function | Question | Input | How | Callers | Also answered by |
+|---|---|---|---|---|---|---|
+| lib/authoring/review-core.js:135 / 163 | proseWordCount / wordCount | words on a slide | one slide | RX | reviewText | mastro-agent.ts:147 (Unicode), rehearsal.js:77 (a third rule), prose-budgets.js:91/122, drill-down.js:164 (DOM) |
+| lib/authoring/review-core.js:189 | pacingVerdict | seconds per slide | count + minutes | arithmetic | coach:179, scorecard | — |
+| docs/src/components/studio/coach/coach-core.ts:179 | pacing | is the pace right | deck | countSlides + pacingVerdict | Coach | scorecard:448 |
+| docs/src/components/studio/mastro-agent.ts:352 | deckBrief | slides, words, over-budget slides, outline | deck | deckSlides + slideWords + slideClass + slideTitle | chat prompt | — |
+
+#### Structure: title, closing, agenda, ask, dividers, sections
+| Where | Function | Question | Input | How | Callers | Also answered by |
+|---|---|---|---|---|---|---|
+| docs/src/components/studio/coach/coach-core.ts:187 / 171 / 50 | structureCheck / theAsk / hasContent | a title slide, an ask, a closing slide; any classed slide | deck | classEntries + RX | Coach | review-core |
+| lib/authoring/review-core.js:212 | reviewText (hasAsk, hasAgenda) | an ask, an agenda | deck | splitTopLevel + slideClassDirectives | lint-deck, Coach | scorecard |
+| lib/authoring/scorecard.js:245 | parseDeckShape `has()` | has a component, a data slide | deck | the same | scoreDeck | review-core |
+| lib/authoring/lint-core.js:9660 | agendaLintPlan | agenda slides without a list; divider count | deck | MS + RX | findAgendaIssues | agenda-autofill |
+| lib/core/agenda-autofill.js:74 / 171 / 163 | readDeck / autoAgendaPlan / sectionsOf | per slide: divider, agenda, hidden, heading; sections | deck | **MD-IT `md.parse(body)` per call** | fillAutoAgenda | lint agendaLintPlan |
+| docs/src/playground/single-slide-render.ts:818 | deckDerivedFactsFor | expander, carried records, divider count, auto agenda, auto glossary | deck | RX probes | needsDeckContext | — |
+| lib/core/resolve-bookends.mjs:139 / 223 | resolveBookends / withoutRedundantBookends | greeting and closing lines; a slide that already thanks | deck | RX | lattice.js:7587, ltt-deck:156 | coach closing regex |
+| docs/src/components/studio/present-sections.ts:22 / 61 | isSectionBoundary / sectionsFromSlides | section starts (dark divider only) and names | slides | readMetaField | Present rail | agenda-autofill and lint count `divider light` too |
+| lib/diagnostics/slice-equivalence-core.mjs:448 / 582 | dividerDerivation / deckSectionFor | divider flags; a slide's section | deck | RX, one-entry memo | single-slide-render | progress.transform (DOM) |
+| lib/transformers/topic-track.js:320; section-index.js:106; progress.transform.js:84/132 | withSectionEyebrowHtml; applyToHtml; railWanted / dotPlan | sections and names | rendered HTML | DOM | engine | the source readers above |
+
+#### Hidden slides
+| Where | Function | Question | Input | How | Callers | Also answered by |
+|---|---|---|---|---|---|---|
+| lib/diagnostics/slice-equivalence-core.mjs:405 | slideSourceHidden | is this slide hidden | one slide | **MD-IT parse per call** | share-export, PresentOverlay (twice per slide), SlideRail (cached), PrintOptionsPanel, hide-ops, lattice.js:3537, fit-grace:264 | agenda-autofill tokensHide, lint hideOfComment |
+| lib/diagnostics/slice-equivalence-core.mjs:413 | everySlideHidden | are all slides hidden | deck | callerChunks | CLI and Marp export refusal | — |
+| docs/src/components/studio/share-export.ts:222 | hiddenAuthoredSlides | indexes of hidden slides | deck | splitSlideChunks + slideSourceHidden | Share | — |
+| docs/src/components/studio/deck-ops.ts:352 | isHiddenAt | is page s hidden | deck + index | buildDeckIndex per call | strip, map | — |
+| lib/core/hidden-slides.mjs:36 / 52 | isHiddenSection / withoutHiddenSlides | the hidden mark | rendered HTML | DOM | section-index, topic-track, lattice.js | — |
+
+#### Lens tags and the registry
+| Where | Function | Question | Input | How | Callers | Also answered by |
+|---|---|---|---|---|---|---|
+| lib/core/lens-carrier.mjs:19 | recordLensCarrier.read | a slide's lens tokens | one slide | readMetaField | lente-host.ts:16 | lente commentLensCarrier |
+| docs/src/lib/lente/tags.ts:114 / 59 / 82 | commentLensCarrier / findDirectiveComment / allDirectiveBodies | old `_lens:` / `_class:` comment bodies | one slide | RX + fenceRanges:28 | Lente's default (Lattice replaces it) | recordLensCarrier |
+| docs/src/lib/lente/tags.ts:128 / 148 | parseSlideTags / taggedLensIds | include and exclude tokens; lenses tagged | slides | the carrier | memberOf, StudioShell | — |
+| docs/src/lib/lente/project.ts:12 / 30 / 42 / 74 | memberOf / lensPairs / lensIndices / lensEligibility | which slides a lens holds; approved and eligible | slides + registry | parseSlideTags | StudioShell:2303, LensesPanel, PresentOverlay | — |
+| docs/src/lib/lente/registry.ts:148 | parseLensRegistry | the `lenses:` registry | front matter | RX line parser | StudioShell:2292/2343/2359 | — |
+| docs/src/lib/lente/validate.ts:15 / 30 | unknownLensTokens / validateRegistry | unknown tokens; registry errors | slides + registry | parseSlideTags | LensesPanel | — |
+
+#### Notes, media, fences, panes, terms
+| Where | Function | Question | Input | How | Callers | Also answered by |
+|---|---|---|---|---|---|---|
+| lib/authoring/notes-core.js:1046 / 1035 / 1015 / 995 | extractSlideNotes / SayLines / Descriptions / Handouts | each slide's note, say line, alt, handout | rendered sections | DOM comment scan | lattice.js:3076, share-export:1606, PrintOptionsPanel:368 | slide-notes.ts:24 (source) |
+| docs/src/components/studio/slide-notes.ts:24 | getSlideNote | a slide's named note | one slide | comment scan + readNote | SlideContext | notes-core |
+| lib/authoring/lint-core.js:984 / 1011 | findPlainCommentNotes / findMalformedNotes | plain or malformed notes | deck | comment walk | lint, lattice.js:3056 | — |
+| lib/export/deck-assets.js:73 / 141 | assetRefs / assetNamesIn | `asset:` references | deck | RX (its own fence and `---` rules) / indexOf | lint-deck:254; lattice.js:2324 | media-urls.ts:268 (**same name**), asset-refs.ts:155, StudioShell:3278 |
+| lib/authoring/lint-core.js:9105 / 4809 | findWebImages / slideHasPicture | web images; a picture on a slide | deck / slide | MD-IT / RX | lint | web-images.ts:45 |
+| docs/src/components/studio/web-images.ts:45; lib/cli/gallery-gate.js:37 | deckWebImages; galleryRemoteRefs | web image origins; remote references | deck | **a full engine render per call** | WebImagesNotice; gallery gate | lint findWebImages |
+| lib/export/marp-bundle.js:51; lib/core/reference-targets.js:17 | hasPictures; referenceTargets | any picture; link targets | deck | indexOf; RX | withImageMarkdown; gallery-gate | — |
+| lib/core/fence-languages.js:99 / 139 / 161 | scanFences / fenceLanguages / missingLanguages | fences, their languages, languages missing | deck | RX | engine:237, fence-catalog:201 | plugin-fences, lint codeFences |
+| lib/core/plugin-fences.mjs:56 / 104 / 125 | pluginFences / fencesOfPlugin / foldedFenceLines | a plugin's fences | deck | **MD-IT parse per call** | host-bake:249, gallery-gate.ts:64 | — |
+| lib/plugins/drawn-probe.mjs:71; math/math.syntax.mjs:164–217 | sourceHasDrawnFence; hasDisplayMath / … / sourceHasMath | a drawn fence; math | slide / deck | RX | slide-thumb, PrintOptionsPanel; math detect | lattice.js:3309 (DOM) |
+| lib/authoring/lint-core.js:2581 / 9428 / 9480 | codeFences / findLatticeplotFences / findShellFenceTags | code fences per slide | slide / deck | RX | lint | scanFences |
+| docs/src/lib/lente/tags.ts:28 | fenceRanges | fenced line ranges | slide | RX | findDirectiveComment | lib/core/fence-ranges.mjs:30 |
+| lib/core/pane-spec.js:183; docs/src/components/studio/pane-probe.ts:20 | mayHavePanes; mayHavePaneSlides | might any slide have panes | text | RX over-match | review-core, engine; StudioShell:1999 | each other |
+| lib/core/meta-door.mjs:409 / 385; docs/src/components/studio/pane-pages.ts:113; docs/src/lib/deck-lint.ts:141 | hasPaneMarker / parsePaneMarker; paneMarkerComponents; paneMarkerLines | a pane marker; pane components; marker lines | comment / deck / slide | record reader / line scan | deck-plugins, StudioShell:2014, slideClass | lattice.js paneComponents (DOM) |
+| lib/diagnostics/slice-equivalence-core.mjs:285; lib/core/pane-css.js:235/242/211 | needsPaneMap; paneClasses / paneComponents / hasPanes | does the map need pane counts; panes that rendered | deck; HTML | RX; DOM | positionIsTrustworthy; lattice.js:2851 | — |
+| lib/core/resolve-narration.mjs:252 / 260 / 243 | termEntries / termsSpokenMap / termsIssues | the `terms:` registry | deck | RX block parser | glossary, lint, StudioShell:3367, PresentOverlay:1168, share-export:1611, mastro-agent:693 | — |
+| lib/core/glossary-auto.mjs:73 / 84 / 170 / 196 | resolveGlossaryMode / glossaryEntries / glossaryPages / appendAutoGlossary | `glossary: auto`; terms; pages | deck | readFrontMatterScalar + termEntries | lattice.js:2379/2384, share-export:1111 | single-slide-render probe (whole deck, unscoped) |
+| tools/lint-deck.js:80 | narrationText | spoken text, for acronyms | deck | RX strip | lib/cli/lint-deck.js:287/319 | — |
+
+#### Facts read back from a rendered document
+| Where | Function | Question | Input | How | Callers |
+|---|---|---|---|---|---|
+| lib/runtime/index.js:791 | deckFrontMatterSource | the front matter, from the settings block or baked YAML | DOM | DOM | runtime classes and pagination (:2542) |
+| lib/core/deck-front-matter.js:146 | readBakedFrontMatter | baked front matter | DOM | BLOCK.read | runtime |
+| lib/core/deck-slides.js:33 | deckSlideSections | the slide sections | DOM | DOM | export |
+
+### 1.3 What the catalog replaces
+
+Every source-side question above maps to a tier-1 or tier-2 fact, or to a tier-3 fold of them. The DOM readers are tier 4:
+they stay, as the render's own answers, and their source-side estimates come from the same facts. F2 and F3 (§7) retire the
+re-parsing readers first, then the duplicates, each against today's answers on the corpus.
 
 ## 2. The catalog
 
@@ -79,8 +364,8 @@ resolver has `effective === declared`, or the table's `default` when absent. Dec
 
 ### 2.2 Tier 2: slide and pane facts
 
-One record per written slide, and one per pane, computed by the adapter's `facts(u)` from the slide's text and its Segno
-model, cached on the slide's fingerprint (S1). Fields:
+One record per written slide, computed by the adapter's `facts(unitText)` from the slide's text, cached on the slide's
+fingerprint (S1); each pane's facts sit inside it under `panes`. Fields:
 
 | Fact | Slide | Pane | From |
 |---|---|---|---|
@@ -216,6 +501,9 @@ type FactMove = { fact: string; lens?: LensId; before: Answer; after: Answer };
   paste, an op batch) is one revision. A host that wants fewer calls debounces in its callback; Lente does not guess a delay.
 - **`Change` lists what moved.** The change record gains `facts: string[]`: the watched facts whose answer moved in this
   revision. Unwatched facts stay lazy and are never listed, so watching costs nothing for a fact nobody watches.
+- **No rehash to find them.** Only the units in `slides.added` and `slides.edited` can change a slide fact, and `removed` and
+  `moved` can change a fold. So a revision whose four lists are empty moves no fact, and otherwise the host recomputes those
+  units' facts (cache hits for the rest) and re-folds only the watched derived facts.
 - **Hosts.** The Studio (a panel that shows "this deck needs the `chart` styles", a badge on a closing-slide check), the CLI's
   `lattice facts --watch deck.md` (a line per move, for scripts), and an MCP server's resource subscription (use-case layer §6).
 
