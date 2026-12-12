@@ -136,9 +136,12 @@ if (process.env.PROBE === 'narrated-export') {
 			const setup = await page.evaluate(() => globalThis.latticeNarratedExportSetup());
 			report(label, 'narrated-export setup', setup);
 			if (setup.ok) for (let n = 1; n <= 3; n++) {
-				const r = await page.evaluate((k) => globalThis.latticeNarratedExportRound(k), n);
-				report(label, `narrated-export round ${n}`, r);
-				if (!r.ok) break;
+				const started = await page.evaluate((k) => globalThis.latticeNarratedExportRound(k), n);
+				report(label, `narrated-export round ${n}`, started);
+				if (!started.ok) break;
+				const done = await page.evaluate(() => globalThis.latticeNarratedExportAwait());
+				report(label, `narrated-export round ${n} file`, done);
+				if (!done.ok) break;
 			}
 			report(label, 'narrated-export finish', await page.evaluate(() => globalThis.latticeNarratedExportFinish()));
 		}

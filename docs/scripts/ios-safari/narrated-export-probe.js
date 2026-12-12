@@ -67,7 +67,7 @@ globalThis.latticeNarratedExportSeed = async function latticeNarratedExportSeed(
 /**
  * The second half, after the reload, in three kinds of call so no single WebDriver script outlives run.mjs's 360 s
  * script timeout: `latticeNarratedExportSetup()` (the fake voice, the download hook, the load, the deck), then
- * `latticeNarratedExportRound(n)` once per export, then `latticeNarratedExportFinish()` (the totals, and everything put
+ * `latticeNarratedExportRound(n)` and `latticeNarratedExportAwait()` once per export, then `latticeNarratedExportFinish()` (the totals, and everything put
  * back). The state between calls lives on `globalThis.__latticeNE`.
  */
 const neVisible = (el) => !!el && !el.closest('[inert]') && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
@@ -144,15 +144,6 @@ globalThis.latticeNarratedExportSetup = async function latticeNarratedExportSetu
 		console.error = consoleError0;
 	});
 
-	// THE LOAD. Busy workers, so the export shares the CPU the way it did when it failed.
-	try {
-		const src = URL.createObjectURL(new Blob(['for(;;){}'], { type: 'text/javascript' }));
-		for (let i = 0; i < NE_WORKERS; i++) st.workers.push(new Worker(src));
-		step(`${NE_WORKERS} busy workers started`, st.workers.length === NE_WORKERS);
-	} catch (e) {
-		step(`${NE_WORKERS} busy workers started`, false, String(e));
-	}
-
 	try {
 		// The deck, pasted into the Markdown editor the way a person pastes (logo-wall-probe.js `setDeck`).
 		const editor = await latticeShowDeckEditor();
@@ -167,7 +158,7 @@ globalThis.latticeNarratedExportSetup = async function latticeNarratedExportSetu
 	return neResult(steps);
 }
 
-/** One narrated Webpage export: open Share, Webpage, turn narration on, wait for the bill, download, check the file. */
+/** Start one narrated Webpage export: open Share, Webpage, turn narration on, wait for the bill, press Download. */
 // A global on purpose: run.mjs and probe.selftest.mjs call it by name from the page.
 globalThis.latticeNarratedExportRound = async function latticeNarratedExportRound(round) {
 	const st = globalThis.__latticeNE;
@@ -178,10 +169,22 @@ globalThis.latticeNarratedExportRound = async function latticeNarratedExportRoun
 		const errorsBefore = st.errors.length;
 		const t0 = Date.now();
 		if (!neByText('button', /^(Download webpage|Measuring narration…)$/)) {
-			(await neUntil(() => neByLabel('Share'), 30000, 'the Share button')).click();
-			(await neUntil(() => neByText('button', /Webpage/), 30000, 'the Webpage row')).click();
+			// Tap Share, and again every 5 s until its Webpage row shows: on an overloaded runner the sheet's code can take a
+			// long while to load, and a tap that lands while the page is busy can be lost. Fail on what the page shows, not a clock.
+			let tapped = 0;
+			const row = await neUntil(() => {
+				const r = neByText('button', /Webpage/);
+				if (r) return r;
+				const share = neByLabel('Share');
+				if (share && Date.now() - tapped > 5000) {
+					tapped = Date.now();
+					share.click();
+				}
+				return null;
+			}, 150000, 'the Share sheet and its Webpage row');
+			row.click();
 		}
-		const audio = await neUntil(() => neByLabel('Include narration audio'), 30000, 'the narration switch');
+		const audio = await neUntil(() => neByLabel('Include narration audio'), 60000, 'the narration switch');
 		if (audio.getAttribute('aria-checked') !== 'true') audio.click();
 		// Wait for the switch to read on and the bill to be up before looking at the button: checked in the same task as the
 		// switch's click, the button is still the one rendered before it, enabled and about to change (a click no person
@@ -190,24 +193,47 @@ globalThis.latticeNarratedExportRound = async function latticeNarratedExportRoun
 		const download = await neUntil(() => {
 			const b = neByText('button', /^Download webpage$/);
 			return b && !b.disabled ? b : null;
-		}, 60000, 'Download webpage to be ready');
-		download.click();
-		const got = await neUntil(() => st.saved[before] || (st.errors.length > errorsBefore ? 'error' : null), NE_EXPORT_MS, `export ${round} to finish`).catch((e) => e);
-		const secs = Math.round((Date.now() - t0) / 1000);
-		if (!(got instanceof Blob)) {
-			step(`export ${round} finished`, false, got === 'error' ? st.errors.slice(errorsBefore).join(' | ') : String(got?.message || got));
-			return neResult(steps);
+		}, 30000, 'Download webpage to be ready');
+		// THE LOAD, started now so it falls on the export itself: busy workers that keep the CPU loaded, as it was when the
+		// export failed. Started once, kept until latticeNarratedExportFinish.
+		if (!st.workers.length) {
+			try {
+				const src = URL.createObjectURL(new Blob(['for(;;){}'], { type: 'text/javascript' }));
+				for (let i = 0; i < NE_WORKERS; i++) st.workers.push(new Worker(src));
+				step(`${NE_WORKERS} busy workers started`, st.workers.length === NE_WORKERS);
+			} catch (e) {
+				step(`${NE_WORKERS} busy workers started`, false, String(e));
+			}
 		}
-		const html = await got.text();
-		const clips = (html.match(/data:audio\/mpeg;base64,/g) || []).length;
-		const sentences = new Set(st.asked).size;
-		step(`export ${round} finished in ${secs} s`, true);
-		step(`export ${round}: ${clips} clips for ${sentences} sentences`, sentences >= NE_SLIDES * NE_PER_SLIDE && clips >= sentences, `${html.length} bytes`);
+		download.click();
+		st.pending = { round, before, errorsBefore, t0 };
+		step(`export ${round} started`, true);
 	} catch (e) {
 		step(`export ${round}`, false, String(e?.message || e));
 	}
 	return neResult(steps);
 }
+
+/** Wait for the export `latticeNarratedExportRound` started, then check the file: its own call, for the script timeout. */
+// A global on purpose: run.mjs and probe.selftest.mjs call it by name from the page.
+globalThis.latticeNarratedExportAwait = async function latticeNarratedExportAwait() {
+	const st = globalThis.__latticeNE;
+	const { round, before, errorsBefore, t0 } = st.pending;
+	const steps = [];
+	const step = (name, pass, detail) => steps.push(detail === undefined ? { name, pass: !!pass } : { name, pass: !!pass, detail });
+	const got = await neUntil(() => st.saved[before] || (st.errors.length > errorsBefore ? 'error' : null), NE_EXPORT_MS, `export ${round} to finish`).catch((e) => e);
+	const secs = Math.round((Date.now() - t0) / 1000);
+	if (!(got instanceof Blob)) {
+		step(`export ${round} finished`, false, got === 'error' ? st.errors.slice(errorsBefore).join(' | ') : String(got?.message || got));
+		return neResult(steps);
+	}
+	const html = await got.text();
+	const clips = (html.match(/data:audio\/mpeg;base64,/g) || []).length;
+	const sentences = new Set(st.asked).size;
+	step(`export ${round} finished in ${secs} s`, true);
+	step(`export ${round}: ${clips} clips for ${sentences} sentences`, sentences >= NE_SLIDES * NE_PER_SLIDE && clips >= sentences, `${html.length} bytes`);
+	return neResult(steps);
+};
 
 /** The totals, then the page put back: the workers stopped, the hooks removed. */
 // A global on purpose: run.mjs and probe.selftest.mjs call it by name from the page.

@@ -1624,8 +1624,8 @@ async function runChatStorageProbe(id) {
 /**
  * The narrated Webpage export on real Mobile Safari (PROBE=narrated-export, narrated-export-probe.js, PR 4085): store a
  * fake OpenRouter key and the cloud voice, reload for real, then export a 30-slide deck as a narrated Webpage three times
- * under busy workers, against a fake voice in the page (HARD RULE #24). One WebDriver call per export, so none outlives
- * the 360 s script timeout. Run it with the warm harness or by hand; it has no suite entry.
+ * under busy workers, against a fake voice in the page (HARD RULE #24). Two WebDriver calls per export (start it, then wait
+ * for its file), so none outlives the 360 s script timeout. Run it with the warm harness or by hand; it has no suite entry.
  */
 async function runNarratedExportProbe(id) {
 	const source = withEditorHelper(fs.readFileSync(path.join(here, 'narrated-export-probe.js'), 'utf8'));
@@ -1639,9 +1639,12 @@ async function runNarratedExportProbe(id) {
 	await wd('POST', `/session/${id}/refresh`, {});
 	const parts = [await call('latticeNarratedExportSetup()')];
 	if (parts[0].ok) for (let n = 1; n <= 3; n++) {
-		const r = await call(`latticeNarratedExportRound(${n})`);
-		parts.push(r);
-		if (!r.ok) break;
+		const started = await call(`latticeNarratedExportRound(${n})`);
+		parts.push(started);
+		if (!started.ok) break;
+		const done = await call('latticeNarratedExportAwait()');
+		parts.push(done);
+		if (!done.ok) break;
 	}
 	parts.push(await call('latticeNarratedExportFinish()'));
 	const steps = [...first.steps, ...parts.flatMap((p) => p.steps || [])];
