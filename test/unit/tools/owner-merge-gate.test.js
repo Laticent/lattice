@@ -528,7 +528,7 @@ test('an answer stops only the PRs its question or it names (owner, 2026-12-12, 
   assert.equal(approved(run(q4060, 'stop all merges except #4055'), 4055), true, 'except keeps it');
   assert.equal(approved([typed('merge #4060', at(0)), ...run(q4060, 'stop all merges except #4055').slice(1)], 4060), false);
   // An answer that is not a stop stops nothing, unless it names a PR next to a stop.
-  for (const t of ["i don't understand", 'Need to see them first', 'Keep it (Recommended)']) {
+  for (const t of ["i don't understand", 'Keep it (Recommended)']) {
     assert.equal(approved(run(q4060, t), 4055), true, `not a stop: ${t}`);
   }
   assert.equal(approved(run(q4060, 'looks fine. skip #4055 for now'), 4055), false, 'names #4055 next to a stop');
@@ -546,6 +546,11 @@ test('an answer stops only the PRs its question or it names (owner, 2026-12-12, 
   const mqDone = { type: 'user', timestamp: at(0), toolUseResult: { answers: { 'Which PRs should merge?': 'see chat' }, questions: [] }, message: { content: [{ type: 'tool_result', tool_use_id: 'mq' }] } };
   assert.equal(approved([mq, mqDone, ...run(q4060, "don't merge them")], 4055), false, 'them reaches the merge question');
   assert.equal(approved(run(q4060, 'hold, but merge #4055'), 4055), true, 'a kept PR stays approved');
+  // A deferral holds the question's PR (card grader, 2026-12-12, on the real "Need to see them first").
+  for (const t of ['Need to see them first', 'let me check on my phone', 'after I look at the renders']) {
+    assert.equal(approved([typed('merge #4060', at(0)), ...run(q4060, t).slice(1)], 4060), false, `defers #4060: ${t}`);
+    assert.equal(approved(run(q4060, t), 4055), true, `scoped to #4060: ${t}`);
+  }
   // "No" or "don't" to a question that is not about a merge, and "don't know", hold nothing.
   const side = '#4060: keep ipc.localhost in the policy? Dropping it breaks Windows saving.';
   for (const t of ['No, drop it', 'Nope, drop it', "Don't know", 'No idea', "Don't drop it"]) {
@@ -580,4 +585,10 @@ test('a hold answer about one PR keeps afk on and stops that PR under afk; a hol
   assert.match(g.afkRefusal('Laticent/lattice', 4060, rows('Hold for iPhone check'), () => ({ comments: [] })), /stopped by the owner/);
   assert.doesNotMatch(g.afkRefusal('Laticent/lattice', 4055, rows('Hold for iPhone check'), () => ({ comments: [] })), /stopped by the owner/);
   assert.equal(g.afkSince(rows('hold everything'), now), null);
+});
+
+test('the real "Need to see them first" answer holds the #4083 its question names', () => {
+  const { rows } = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'fixtures', 'merge-gate-free-text-answers-4114.json'), 'utf8'));
+  const q = rows[1].toolUseResult.questions.find((x) => x.header === '#4083');
+  assert.deepEqual([...g.answerStop(q, rows[1].toolUseResult.answers[q.question]).prs], [4083]);
 });

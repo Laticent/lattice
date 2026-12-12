@@ -105,7 +105,7 @@
      An answer to a question is the owner's answer to that question only (owner, 2026-12-12, event
      `50f93592`: "the goal is to stop only the prs i say hold. everything else have their own answer").
      An answer that says hold anywhere ("Hold for iPhone check", "Not now", "Yes, hold", "…, so not
-     yet"), or says "no" / "don't" to a question that asks for a merge in any words ("Merge it?", "Good
+     yet"), defers ("Need to see them first", "let me check", "after I look"), or says "no" / "don't" to a question that asks for a merge in any words ("Merge it?", "Good
      to go?", "Ready to land?"), stops the `#N` PRs its question names
      (in its text, header or option labels) and any it names itself, less any it keeps ("hold, but
      merge #N"). So it never takes back a `merge #N` given for another PR in the same round or before

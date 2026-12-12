@@ -363,7 +363,7 @@ function askedByUs(rows) {
  * What an answer to a question stops, as `revocations` shapes it: { all, group, prs, keep } (owner,
  * 2026-12-12, event 50f93592: "the goal is to stop only the prs i say hold. everything else have their own
  * answer ... the question too provides you all the answers i have"). An answer that says hold
- * (`ANSWER_HOLD` anywhere: "Hold for iPhone check", "Not now", "Yes, hold", "I want to check first, so not
+ * (`ANSWER_HOLD` or a deferral, `ANSWER_LATER`, anywhere: "Hold for iPhone check", "Not now", "Yes, hold", "I want to check first, so not
  * yet"; or `ANSWER_NO`, "no" / "don't", when the question is about a merge) stops the PRs its question
  * names (`#N` in the question, its header or its option labels) and any it names itself, less any it
  * keeps ("hold, but merge #4055"). It stops every PR when it says so ("hold everything") or when no PR is
@@ -373,6 +373,8 @@ function askedByUs(rows) {
  * ({ question, header, options }) or its text alone. PURE.
  */
 const ANSWER_HOLD = /\b(?:stop|hold|wait|pause|halt|cancel|abort|freeze|not\s+(?:yet|ready|now|today)|hang\s+on|scratch\s+that|nvm|never\s*mind)\b/i;
+/** A deferral is a hold too: "Need to see them first", "let me check first", "after I look". */
+const ANSWER_LATER = /\b(?:need|want|have|got|going)\s+to\s+(?:see|check|look|review|test|try|read|verify)\b[^.!?\n]*\bfirst\b|\b(?:let\s+me|i'?ll|i\s+will|i'?d\s+like\s+to)\s+(?:see|check|look|review|test|try|read|verify)\b|\b(?:after|once|when)\s+i\s+(?:see|check|look|review|test|try|read|verify|am\s+back)\b/i;
 const ANSWER_NO = /\b(?:no|nope|nah|do\s*n[o']?t|don'?t|dont)\b/i;
 /** Words with a stop in them that hold nothing: "don't understand", "don't know", "no idea". */
 const NOT_A_HOLD = /\b(?:do\s*n[o']?t|don'?t|dont)\s+(?:understand|know|see|get|follow|care|mind)\b|\bno\s+(?:idea|clue|problem|worries)\b/gi;
@@ -387,7 +389,7 @@ export function answerStop(q, answer) {
   const qo = typeof q === 'string' ? { question: q } : q || {};
   const said = unquoted(clean([qo.question, qo.header, ...(qo.options || []).map((o) => o?.label)].filter(Boolean).join('\n')));
   const plain = a.replace(NOT_A_HOLD, ' ');
-  const holds = ANSWER_HOLD.test(plain) || (ANSWER_NO.test(plain) && MERGE_ASK.test(said));
+  const holds = ANSWER_HOLD.test(plain) || ANSWER_LATER.test(plain) || (ANSWER_NO.test(plain) && MERGE_ASK.test(said));
   if (!holds) return { ...none, prs: r.prs };
   const keep = KEEP.exec(a);
   const kept = new Set(keep ? PR_NUMBERS(keep[1]) : []);
