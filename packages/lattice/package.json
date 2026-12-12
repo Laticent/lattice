@@ -94,7 +94,7 @@
     "mediabunny": "1.60.0",
     "parse5": "^8.1.1",
     "pdf-lib": "^1.17.1",
-    "puppeteer": "^25.18.1",
+    "puppeteer": "^26.0.0",
     "qrcode": "^1.5.4",
     "quickjs-emscripten-core": "0.31.0",
     "roughjs": "^4.6.6",
