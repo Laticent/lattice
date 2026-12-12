@@ -1,10 +1,10 @@
 # Fuoco
 
-**One focus for every view of a document.**
+**One focus for every panel showing a document.**
 
-An editor, an outline, a preview and a minimap are four views of one document, and each needs
-to know where the reader is. Wire them to each other and every new view multiplies the echo
-loops. Fuoco gives them one focus hub instead: views **report** facts, **ask** for moves, and
+An editor, an outline, a preview and a minimap are four panels of one document, and each needs
+to know where the reader is. Wire them to each other and every new panel multiplies the echo
+loops. Fuoco gives them one focus hub instead: panels **report** facts, **ask** for moves, and
 **hear** only the changes they care about.
 
 *Fuoco* is Italian for "focus". It knows nothing about what a document is. You hand it an
@@ -34,7 +34,7 @@ const hub = createFocusHub({ outliner: createTextOutliner(byHeadings({ unit: 1, 
 editor.onChange((text, span) => hub.update(text, { span, by: 'editor' }));
 editor.onCaret((head) => hub.report('editor', { head }));
 
-// …and moves when another view navigates. It never hears its own moves.
+// …and moves when another panel navigates. It never hears its own moves.
 hub.subscribe(
   (f) => f,
   (f) => { if (f.cause === 'nav' || f.cause === 'pick') editor.reveal(revealOffset(hub.outline()!, f)); },
@@ -85,7 +85,7 @@ It must return `prev` itself when the text is unchanged. Fuoco ships one for pla
 A host with its own parser writes its own outliner. The exported helpers do the bookkeeping:
 `carryIds` keeps ids through an edit, `diffSpan` finds the edit when the editor does not say,
 `nextUnitId`, `nextRevision` and `partBaseOf` finish the outline. Lattice's slide outliner
-(`docs/src/lib/deck-outline`) is one of these. It re-parses only the slides an edit touched and
+is one of these. It re-parses only the slides an edit touched and
 matches ids inside that region itself, drawing them from the shared `nextUnitId`.
 
 ## The hub
@@ -93,11 +93,11 @@ matches ids inside that region itself, drawing them from the shared `nextUnitId`
 | Call | What it does |
 |---|---|
 | `update(text, { span?, by?, duringRender? })` | Feed the text. Returns the outline revision; equal text is a no-op. |
-| `report(origin, { head, anchor?, line?, rev?, quiet? })` | A view's caret moved. A report against an older `rev` is dropped. `quiet` marks the caret move a reveal made. |
-| `reportUnit(origin, { unitIndex, part?, line?, rev?, quiet? })` | A view without offsets (a form, a card editor, a scrolled preview) says which unit it is on. `quiet` is for a view that moved itself to follow the focus (a programmatic scroll and the reflow after it): it never publishes and never cancels a pending move, so a view that cannot centre the focused unit cannot pull the focus away. |
+| `report(origin, { head, anchor?, line?, rev?, quiet? })` | A panel's caret moved. A report against an older `rev` is dropped. `quiet` marks the caret move a reveal made. |
+| `reportUnit(origin, { unitIndex, part?, line?, rev?, quiet? })` | A panel without offsets (a form, a card editor, a scrolled preview) says which unit it is on. `quiet` is for a panel that moved itself to follow the focus (a programmatic scroll and the reflow after it): it never publishes and never cancels a pending move, so a panel that cannot centre the focused unit cannot pull the focus away. |
 | `go(origin, target, { after? })` | Navigate to `{ unit }`, `{ unitIndex, part }` or `{ flat }`, optionally a `page`. With `after`, wait for exactly that text. |
-| `step(origin, 'next' \| 'prev' \| 'first' \| 'last', { view?, pages? })` | Pages of the rendering first, then parts, then units. `view` limits it to the units a filtered view shows. |
-| `pages(origin, { unit, part, count, shown, canSplit? })` | The rendering view reports how many pages the focused part has. |
+| `step(origin, 'next' \| 'prev' \| 'first' \| 'last', { only?, pages? })` | Pages of the rendering first, then parts, then units. `only` (unit ids) limits it to the units a reader lens shows. |
+| `pages(origin, { unit, part, count, shown, canSplit? })` | The rendering panel reports how many pages the focused part has. |
 | `pick(origin, { unit, start, end, kind })` | A rendered element was picked; its source span becomes the selection. |
 | `subscribe(select, listener, { lane?, ignoreOrigin?, equals? })` | Hear changes to `select(focus)`, on a lane. Returns an unsubscribe. |
 | `get()` · `outline()` · `stats` · `flush()` · `cancelWaiting()` | Read the focus and outline, count publications, drain lanes (tests), drop a waiting step. |
@@ -107,7 +107,7 @@ An editor reveals on `nav` and `pick`, and leaves its own caret alone on the res
 
 **Lanes.** `sync` delivers at once, for state. `frame` (the default) delivers the latest focus
 once per animation frame, for DOM work: a held key that crosses three parts in a frame moves a
-view once. `idle` delivers when the browser is idle, for saving and presence. Pass a
+panel once. `idle` delivers when the browser is idle, for saving and presence. Pass a
 `scheduler` to `createFocusHub` to run the lanes somewhere other than a browser.
 
 ## Lines, columns and section names
@@ -120,27 +120,27 @@ per outline snapshot (lines split on `\n`; 1-based lines, 0-based columns):
 | `lineAt(outline, offset)` · `offsetAt(outline, line, col?)` · `lineEnd(outline, line)` · `lineCount(outline)` | Offset ↔ line and column, clamped into the text. |
 | `placeAt(outline, offset)` | `{ offset, line, col, unit, part, flat, kinds }`, or null for an empty outline. |
 | `rangeOf(outline, unit, part?)` · `extentOf(outline, from, to)` | A section's `{ from, to, fromLine, toLine }`; `toLine` is the last line that holds text. |
-| `focusPlace(hub)` | The focus as a `Place`: the caret when a view reported one, else the start of the focused part. A function, not a hub method, so a host that never asks for lines does not carry the line table. |
+| `focusPlace(hub)` | The focus as a `Place`: the caret when a panel reported one, else the start of the focused part. A function, not a hub method, so a host that never asks for lines does not carry the line table. |
 
 `Outline.kinds` is the host's name for its two levels (`{ unit: 'slide', part: 'page' }`; pass `kinds` to
 `createTextOutliner` for `'chapter'` and `'paragraph'`). Without it a place says `unit` and `part`.
 
-## Aligning two views
+## Aligning two panels
 
 An editor and a preview show the same sections at different sizes, so a ratio of their scroll positions
 drifts and a jump at each section boundary is jarring. `align.ts` is a map between the two scroll positions
 that keeps the **sections** level: the first at the top, the last at the bottom, every one between centered in
-both. That is one rule: each section's centered scroll position, clamped into the view's scroll range (the first
+both. That is one rule: each section's centered scroll position, clamped into the panel's scroll range (the first
 and last cannot be centered, so they clamp to the ends). The pairs are anchors, joined by straight lines, so
 the map is continuous, monotone and exact at both ends. Text and picture are level section for section, never
 line for line.
 
 | Call | What it does |
 |---|---|
-| `ViewLayout` | One view: `tops` and `bottoms` of each section in its scroll coordinates, its `viewport` and `content` size. Both views describe the same sections in the same order. |
+| `PanelLayout` | One panel: `tops` and `bottoms` of each section in its scroll coordinates, its `viewport` and `content` size. Both panels describe the same sections in the same order. |
 | `createScrollMap(a, b)` | `{ toB(scrollA), toA(scrollB) }`. |
-| `sectionAt(layout, scroll)` | The section a view is on: the one centered nearest, the first at the top, the last at the end. |
-| `anchorsOf(a, b)` · `centeredAt(layout, i)` · `maxScroll(layout)` | The pairs, a section's centered position, the furthest a view scrolls. |
+| `sectionAt(layout, scroll)` | The section a panel is on: the one centered nearest, the first at the top, the last at the end. |
+| `anchorsOf(a, b)` · `centeredAt(layout, i)` · `maxScroll(layout)` | The pairs, a section's centered position, the furthest a panel scrolls. |
 
 A host that scrolls two panes with it also needs an echo guard: setting a pane's scroll makes that pane
 scroll, so remember where the move landed and drop the event that arrives there.
@@ -151,7 +151,7 @@ scroll, so remember where the move landed and drop the event that arrives there.
 |---|---|
 | A report never cancels a move it does not replace | A report clears a pending `go(…, { after })` or waiting `step` only when it publishes. A report that agrees with the focus is not a new request. |
 | A report is judged against the focus the earlier ones left | `report` and `reportUnit` run through the same guarded queue as publications, and each carries the focus sequence it was made against: if a different origin has published since, the hub drops it, the way `rev` drops a stale text report. |
-| A view never hears its own move | Each publication names its `origin`; subscribe with `ignoreOrigin`. A reveal's caret is reported `quiet`, so the hub agrees and publishes nothing. |
+| A panel never hears its own move | Each publication names its `origin`; subscribe with `ignoreOrigin`. A reveal's caret is reported `quiet`, so the hub agrees and publishes nothing. |
 | A late answer never moves anyone | A report carries the `rev` it was computed against; an older one is dropped. |
 | Nothing re-enters | A publication made during a delivery is queued until the delivery ends. |
 | No timers | "Insert a unit, then go to it" waits for that exact text (`go(…, { after })`). |

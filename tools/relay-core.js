@@ -208,7 +208,8 @@ function parseRescueRefs(lsRemote, branch) {
   return String(lsRemote)
     .split('\n')
     .map((l) => l.split('\t'))
-    .filter(([sha, ref]) => sha && ref?.startsWith(prefix))
+    // A session id holds no '/', so a deeper ref is another branch's rescue (`claude` vs `claude/x`).
+    .filter(([sha, ref]) => sha && ref?.startsWith(prefix) && ref.length > prefix.length && !ref.slice(prefix.length).includes('/'))
     .map(([sha, ref]) => ({ ref: ref.replace(/^refs\/heads\//, ''), sha }));
 }
 
@@ -353,6 +354,66 @@ function readHead(branch, { fetch }) {
   if (!commits.length) return { exists: true, head: null };
   // committedAt: when the tip was committed, so a relayed owner's word older than the tip frees nothing.
   return { exists: true, head: { sha: commits[0].sha, committedAt: commits[0].committedAt, ...holderOf(commits) } };
+}
+
+/**
+ * The same read as `readHead`, from GitHub's compare API instead of a fetch: one call, a few seconds,
+ * and no git objects. `git fetch origin <branch> main` in a shallow clone took 123.6 s (a depth-1
+ * clone, 2026-12-11), past the 120 s a tool call may run. `compare/main...<branch>` lists the commits
+ * on the branch that are not on main, oldest first, with their parents, which is what `tipHolder`
+ * walks. It lists at most 250; a longer line cannot be read here, so it fails closed (exit 3) and
+ * names `--git`. `status` uses it; `take` keeps `readHead`, because a claim is pushed from a local ref.
+ */
+function readHeadApi(branch, { api = ghApi, refFormat = gitRefFormat } = {}) {
+  if (!refFormat(branch)) throw new RelayError(`'${branch}' is not a valid branch name`, 64);
+  const ref = encodeURIComponent(branch);
+  let cmp;
+  try {
+    cmp = api('GET', `repos/${REPO}/compare/main...${ref}?per_page=250`);
+  } catch (e) {
+    if (!/HTTP 404|Not Found/.test(e.message)) throw e;
+    // compare also answers 404 for a branch that shares no history with main (`dist-kits`), which
+    // `readHead` reads as held. Absent only when the ref itself is absent; anything else is unread.
+    try {
+      api('GET', `repos/${REPO}/git/ref/heads/${ref}`);
+    } catch (e2) {
+      if (/HTTP 404|Not Found/.test(e2.message)) return { exists: false, head: null };
+      throw e2;
+    }
+    throw new RelayError(`${branch} exists but compare against main cannot read it (no common history?); run with --git`);
+  }
+  // Read it whole or not at all: a reply without a commit list and a total is never "no commits".
+  const commits = cmp?.commits;
+  if (!Array.isArray(commits) || !Number.isInteger(cmp?.total_commits)) throw new RelayError(`the compare API's reply for ${branch} has no commit list; run with --git`);
+  if (cmp.total_commits > commits.length) {
+    throw new RelayError(`${branch} is ${cmp.total_commits} commits beyond main, more than the compare API lists; run with --git`);
+  }
+  if (cmp.total_commits === 0) return { exists: true, head: null };
+  // The tip is the one listed commit no other listed commit has as a parent: by the graph, not by the
+  // list's order, which GitHub documents only as chronological.
+  const parents = new Set(commits.flatMap((c) => (c.parents || []).map((p) => p.sha)));
+  const tips = commits.filter((c) => !parents.has(c.sha));
+  if (tips.length !== 1) throw new RelayError(`the compare API's commits for ${branch} have ${tips.length} tips, not one; run with --git`);
+  const tip = tips[0];
+  const holder = tipHolder(commits, tip.sha);
+  if (!holder) throw new RelayError(`could not walk ${branch}'s first-parent line from the compare API; run with --git`);
+  return { exists: true, head: { ...holder, committedAt: Date.parse(tip.commit?.committer?.date) } };
+}
+
+/** git's own branch-name rule (`git check-ref-format --branch`), which `readHead` applies too. */
+function gitRefFormat(branch) {
+  const { spawnSync } = require('node:child_process');
+  return spawnSync('git', ['check-ref-format', '--branch', branch], { encoding: 'utf8', timeout: 10000 }).status === 0;
+}
+
+/**
+ * Which reader `npm run baton` uses. `status` reads from the compare API (seconds); `take` and
+ * `release` keep `readHead`, because a claim is pushed from the local ref the fetch updates; `--git`
+ * and `--no-fetch` keep it for status too. An injected reader (tests) always wins.
+ */
+function headReader({ verb, fetch, git: useGit }, injected, api) {
+  if (injected !== readHead) return injected;
+  return verb === 'status' && fetch && !useGit ? (b) => readHeadApi(b, { api }) : readHead;
 }
 
 /**
@@ -523,7 +584,7 @@ function postLiving({ pr, card, extra, cardText, signatureLine, holderName, env,
 module.exports = {
   ROSTER_PATH, loadRoster, resolveActor, sessionId, signature, HOW_TO_SET,
   MARKER, REPO, RelayError, parseTrailers, parseLiving, batonVerdict, setLivingLine, livingHeader, ago, rescueRef, parseRescueRefs, trustedLiving,
-  ghApi, authLogin, prForBranch, livingComment, holderOf, readHead, readBaton, applyGate, ejectedAt, tipHolder, isParked,
+  ghApi, authLogin, prForBranch, livingComment, holderOf, readHead, readHeadApi, headReader, readBaton, applyGate, ejectedAt, tipHolder, isParked,
   FOOTER, nextStep, buildLivingBody, postLiving,
 };
 

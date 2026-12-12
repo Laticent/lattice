@@ -1,29 +1,29 @@
-// ALIGNMENT — two views of one document that scroll together.
+// ALIGNMENT — two panels of one document that scroll together.
 //
 // An editor and a preview show the same sections (slides, chapters, cues) at different sizes: a slide's
 // source is 260 px of text and its picture is 400 px. A ratio of the two scroll positions drifts by a
 // section or more in the middle; a jump at every section boundary is jarring. Alignment here is a map
 // between the two scroll positions that keeps the SECTIONS level instead:
 //
-//   · the first section is aligned at the TOP: both views at scroll 0;
-//   · the last section is aligned at the BOTTOM: both views at their end;
+//   · the first section is aligned at the TOP: both panels at scroll 0;
+//   · the last section is aligned at the BOTTOM: both panels at their end;
 //   · every section between is CENTERED: the scroll position that puts its middle at the middle of the
-//     view in one is paired with the one that does the same in the other.
+//     panel in one is paired with the one that does the same in the other.
 //
-// That is one rule, not three: a section's centered scroll position is clamped into the view's scroll
+// That is one rule, not three: a section's centered scroll position is clamped into the panel's scroll
 // range, and the first and last sections cannot be centered (there is not enough document above or below
 // them), so they clamp to the top and to the bottom. The pairs are anchors, and the map joins them with
 // straight lines, so it is continuous (no jump at a boundary), monotone (scrolling down in one never
 // scrolls up in the other), and exact at both ends. Text and picture are never level line for line, only
 // section for section, and only an anchor is exactly level.
 //
-// A view is described by a `ViewLayout`: where each section starts and ends in the view's own scroll
-// coordinates, the size of its window, and the size of its content. Both views must describe the SAME
+// Each panel is described by a `PanelLayout`: where each section starts and ends in the panel's own scroll
+// coordinates, the size of its window, and the size of its content. Both panels must describe the SAME
 // sections in the SAME order. Everything here is pure arithmetic on those snapshots, so it works for any
-// two views a host can measure, and a test can hold it to its properties without a browser.
+// two panels a host can measure, and a test can hold it to its properties without a browser.
 
-/** One view's measurements, in its own scroll coordinates (pixels, or any unit both ends use consistently). */
-export interface ViewLayout {
+/** One panel's measurements, in its own scroll coordinates (pixels, or any unit both ends use consistently). */
+export interface PanelLayout {
 	/** Where each section starts. Ascending, one per section. */
 	readonly tops: readonly number[];
 	/** Where each section ends. One per section, each at or after its top. */
@@ -34,15 +34,15 @@ export interface ViewLayout {
 	readonly content: number;
 }
 
-/** The furthest a view can scroll. */
-export function maxScroll(l: ViewLayout): number {
+/** The furthest a panel can scroll. */
+export function maxScroll(l: PanelLayout): number {
 	return Math.max(0, l.content - l.viewport);
 }
 
 const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
 
 /** The scroll position that centers section `i`, before the clamp into the scroll range. */
-export function centeredAt(l: ViewLayout, i: number): number {
+export function centeredAt(l: PanelLayout, i: number): number {
 	return (l.tops[i] + l.bottoms[i]) / 2 - l.viewport / 2;
 }
 
@@ -55,7 +55,7 @@ export interface ScrollMap {
 }
 
 /** The anchors: (A scroll, B scroll) pairs, strictly ascending in A, never descending in B. */
-export function anchorsOf(a: ViewLayout, b: ViewLayout): Array<[number, number]> {
+export function anchorsOf(a: PanelLayout, b: PanelLayout): Array<[number, number]> {
 	const n = Math.min(a.tops.length, b.tops.length);
 	const maxA = maxScroll(a);
 	const maxB = maxScroll(b);
@@ -75,7 +75,7 @@ export function anchorsOf(a: ViewLayout, b: ViewLayout): Array<[number, number]>
 }
 
 /** The map between two layouts of the same sections. */
-export function createScrollMap(a: ViewLayout, b: ViewLayout): ScrollMap {
+export function createScrollMap(a: PanelLayout, b: PanelLayout): ScrollMap {
 	const pts = anchorsOf(a, b);
 	const through = (from: 0 | 1, to: 0 | 1) => (x: number): number => {
 		const first = pts[0][from];
@@ -106,12 +106,12 @@ export function createScrollMap(a: ViewLayout, b: ViewLayout): ScrollMap {
 }
 
 /**
- * The section a view is "on" at scroll position `scroll`: the one whose centered position is nearest. That is
- * the same anchor the map pairs, so a section centered in one view is current in the other too. The ends are
+ * The section a panel is "on" at scroll position `scroll`: the one whose centered position is nearest. That is
+ * the same anchor the map pairs, so a section centered in one panel is current in the other too. The ends are
  * the exceptions the alignment makes: at the top (scroll 0) the first section is current whatever follows it on
- * screen, and at the end the last. -1 for a view with no sections.
+ * screen, and at the end the last. -1 for a panel with no sections.
  */
-export function sectionAt(l: ViewLayout, scroll: number): number {
+export function sectionAt(l: PanelLayout, scroll: number): number {
 	const n = l.tops.length;
 	if (!n) return -1;
 	const max = maxScroll(l);

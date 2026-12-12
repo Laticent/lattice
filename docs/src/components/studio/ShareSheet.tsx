@@ -8,7 +8,7 @@ import type { SingleSlideOptions } from '@/playground/single-slide-render';
 import { splitSlides } from '../../lib/deck-lint';
 import { mergeClassTokens, stripFrontMatter } from '../../lib/front-matter';
 import { deckFilename } from './decks';
-import { dismissPendingSave, iosNeedsShareSheet, lastDownloadBytes } from './download';
+import { dismissPendingSave, lastDownloadBytes, saveReportsItself } from './download';
 import { ExportOptionsPanel } from './ExportOptionsPanel';
 import { buildCommentAnnotations, type ExportOptions } from './export-options';
 import { ImageSetOptionsPanel } from './ImageSetOptionsPanel';
@@ -175,7 +175,7 @@ export function ShareSheet({ open, onOpenChange, deckTitle, source, deckId, fini
 					}
 				}
 				if (degraded) notify(`${label} ready — but ${degraded}.`, { duration: DEGRADED_TOAST_MS });
-				else if (!iosNeedsShareSheet()) notify(lastDownloadBytes() ? `${label} ready (${fileSize(lastDownloadBytes())}).` : `${label} ready.`);
+				else if (!saveReportsItself()) notify(lastDownloadBytes() ? `${label} ready (${fileSize(lastDownloadBytes())}).` : `${label} ready.`);
 			} catch (e) {
 				// Every share row funnels through here, and each one lazy-imports its exporter.
 				// A stale tab or a dropped connection failed BEFORE the export began, so echoing

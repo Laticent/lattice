@@ -1,9 +1,9 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { anchorsOf, centeredAt, createScrollMap, maxScroll, sectionAt, type ViewLayout } from './align';
+import { anchorsOf, centeredAt, createScrollMap, maxScroll, type PanelLayout, sectionAt } from './align';
 
 /** A view of `n` sections of the given heights, laid end to end after `lead` and followed by `tail`. */
-function view(heights: number[], viewport: number, lead = 0, tail = 0): ViewLayout {
+function view(heights: number[], viewport: number, lead = 0, tail = 0): PanelLayout {
 	const tops: number[] = [];
 	const bottoms: number[] = [];
 	let y = lead;

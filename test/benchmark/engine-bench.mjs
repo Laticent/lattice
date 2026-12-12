@@ -14,6 +14,7 @@
 //   node test/benchmark/engine-bench.mjs            # render tiers
 //   node test/benchmark/engine-bench.mjs --export   # + rasterize/export tier
 //   node test/benchmark/engine-bench.mjs --diagrams # + Mermaid diagram-render tier
+//   node test/benchmark/engine-bench.mjs --callouts # + picture-callouts placement tier
 //   node test/benchmark/engine-bench.mjs --json     # machine-readable dump
 //   node test/benchmark/engine-bench.mjs --bless     # write the committed baseline
 //   node test/benchmark/engine-bench.mjs --check     # compare vs baseline (variance-aware)
@@ -102,6 +103,9 @@ const wantCli = process.argv.includes('--cli');
 //          DOM, so neither the in-process render tier nor the whole-cycle export tier
 //          can see them; this is the only thing that measures them. ~30s.
 const wantSweep = process.argv.includes('--sweep');
+// --callouts  picture-callouts placement tier (browser). The export page places a picture's callouts after layout and on
+//             resize; only a real layout can count what that costs. ~10s. Blessed into `calloutDatasets`.
+const wantCallouts = process.argv.includes('--callouts');
 const asJson = process.argv.includes('--json');
 // `--inline-runs N`: run the inline-span timer N times and keep, per row, the run with the median
 // ratio. The nightly passes 5. One run has fat tails (a checker read 1.42 and 3.52 among 66 runs of
@@ -641,6 +645,64 @@ async function editTier() {
       `${r.dataset.padEnd(28)}${r.ms.toFixed(2).padStart(9)}${r.scanMs.toFixed(2).padStart(13)}${tps.padStart(14)}${r.burstMs.toFixed(1).padStart(13)}${burst.padStart(16)}${parses.padStart(12)}${pms.padStart(15)}${mms.padStart(13)}${dms.padStart(15)}${(r.deckParses == null ? 'n/a' : r.deckParses.toFixed(1)).padStart(17)}${(r.extraLines == null ? 'n/a' : r.extraLines.toFixed(1)).padStart(17)}`,
     );
   }
+  return { summary };
+}
+
+// ── PICTURE CALLOUTS TIER (lazy puppeteer) ──────────────────────────────────
+//
+// The export page places a picture's callouts once its fonts are ready, and again on a resize
+// (lib/transformers/picture-callouts-place.js, embedded by lattice.js). Each label's size and each
+// panel's box come from layout, so a read after a write costs a layout flush. This tier renders
+// examples/image-callouts.md through the CLI, opens it at 1440x900, and counts the flushes of one
+// page pass (`placeAll`) and of the same lists placed one at a time, the shape before the pass
+// was phased (test/helpers/picture-callouts-flushes.js). The second row is re-measured in the
+// same run, so the gap is the phasing's share (HARD RULE #19).
+//
+// IT GATES ON WORK COUNTS, like the flowchart tier: `flushes` is an integer a machine cannot
+// move. `ms` (the median of 21 passes) is commentary.
+async function calloutsTier() {
+  const deck = join(ROOT, 'examples/image-callouts.md');
+  if (!existsSync(deck)) return { summary: [] };
+  const { default: puppeteer } = await import('puppeteer');
+  const { execFileSync } = await import('node:child_process');
+  const { mkdtempSync, rmSync } = await import('node:fs');
+  const { PICTURE_CALLOUTS_FLUSHES_SRC } = createRequire(import.meta.url)('../helpers/picture-callouts-flushes.js');
+  const tmp = mkdtempSync(join(os.tmpdir(), 'lat-bench-callouts-'));
+  const out = join(tmp, 'deck.html');
+  execFileSync(process.execPath, [join(ROOT, 'lattice.js'), deck, out, '--quiet'], { cwd: ROOT, stdio: 'ignore' });
+  const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+  const summary = [];
+  try {
+    const page = await browser.newPage();
+    await page.setViewport({ width: 1440, height: 900 });
+    await page.goto(`file://${out}`, { waitUntil: 'load' });
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForFunction(() => document.querySelectorAll('ol.picture-callouts[data-placed]').length === document.querySelectorAll('ol.picture-callouts').length);
+    const lists = await page.evaluate(() => document.querySelectorAll('ol.picture-callouts').length);
+    const ms = (how) => page.evaluate((h) => {
+      const P = globalThis.__latticePictureCallouts;
+      const ls = [...document.querySelectorAll('ol.picture-callouts')];
+      const t = [];
+      for (let i = 0; i < 22; i++) {
+        const t0 = performance.now();
+        if (h === 'all') P.placeAll(document);
+        else for (const l of ls) P.placeList(l);
+        if (i) t.push(performance.now() - t0); // the first is the warm-up
+      }
+      t.sort((a, b) => a - b);
+      return t[Math.floor(t.length / 2)];
+    }, how);
+    for (const [how, dataset] of [['all', `picture callouts · demo deck page (${lists} lists)`], ['each', 'picture callouts · same lists, one at a time']]) {
+      const flushes = await page.evaluate(`(${PICTURE_CALLOUTS_FLUSHES_SRC})(${JSON.stringify(how)})`);
+      summary.push({ dataset, lists, flushes, ms: await ms(how) });
+    }
+  } finally {
+    await browser.close();
+    rmSync(tmp, { recursive: true, force: true });
+  }
+  console.log('\n=== PICTURE CALLOUTS · layout flushes per placement pass (demo deck, 1440x900) ===');
+  console.log(`${'dataset'.padEnd(52)}${'lists'.padStart(6)}${'flushes'.padStart(9)}${'ms'.padStart(9)}`);
+  for (const r of summary) console.log(`${r.dataset.padEnd(52)}${String(r.lists).padStart(6)}${String(r.flushes).padStart(9)}${r.ms.toFixed(2).padStart(9)}`);
   return { summary };
 }
 
@@ -2232,7 +2294,7 @@ function comparableMachine(base, here, probeNow) {
  *   transposition away from blessing the sweep rows into `printDatasets`.
  */
 function blessBaseline(summary, render, opts = {}) {
-  const { printSummary = null, sweepSummary = null, cliSummary = null, exportSummary = null, editSummary = null, flowchartSummary = null, collageSummary = null, splitSummary = null, themeSummary = null, filoSummary = null, memoSummary = null, squadraSummary = null, cssCheckSummary = null, inlineSummary = null, inlineSkipped = null } = opts;
+  const { printSummary = null, sweepSummary = null, cliSummary = null, exportSummary = null, editSummary = null, flowchartSummary = null, calloutsSummary = null, collageSummary = null, splitSummary = null, themeSummary = null, filoSummary = null, memoSummary = null, squadraSummary = null, cssCheckSummary = null, inlineSummary = null, inlineSkipped = null } = opts;
   // A bless restamps `blessedOn` (the render tier always runs), and `tierRows` would carry the prior
   // inline rows forward under that new stamp. `checkInlineRows` gates on the fingerprint alone, so
   // those rows would then gate a machine they were never measured on. Refuse instead.
@@ -2328,6 +2390,10 @@ function blessBaseline(summary, render, opts = {}) {
   const flowchartOut = tierRows(flowchartSummary?.length ? flowchartSummary : null, 'flowchartDatasets', (s) => ({
     calls: s.calls, routed: s.routed, bounded: s.bounded, hits: s.hits, ms: round2(s.ms),
   }));
+  // THE PICTURE CALLOUTS TIER BLESSES ITS WORK COUNTS; `ms` is commentary, as in the flowchart tier.
+  const calloutsOut = tierRows(calloutsSummary?.length ? calloutsSummary : null, 'calloutDatasets', (s) => ({
+    lists: s.lists, flushes: s.flushes, ms: round2(s.ms),
+  }));
   // THE COLLAGE PACK TIER BLESSES ITS WORK COUNTS; `ms` is commentary, as in the flowchart tier.
   const collageOut = tierRows(collageSummary?.length ? collageSummary : null, 'collageDatasets', (s) => ({
     photos: s.photos, arrangements: s.arrangements, scored: s.scored, ms: round2(s.ms), p95: round2(s.p95),
@@ -2417,6 +2483,7 @@ function blessBaseline(summary, render, opts = {}) {
     // The flowchart layout's replayed browser calls: full layouts routed, directions
     // ruled out by dagre alone, and cache hits, per page. Blessed on every bless.
     ...(flowchartOut ? { flowchartDatasets: flowchartOut } : {}),
+    ...(calloutsOut ? { calloutDatasets: calloutsOut } : {}),
     // The collage packer per photo set: arrangements kept and roots scored. Blessed on every bless.
     ...(collageOut ? { collageDatasets: collageOut } : {}),
     // The structural split over the gallery: slides split and pages emitted. Blessed on every bless.
@@ -2443,6 +2510,7 @@ function blessBaseline(summary, render, opts = {}) {
   if (exportSummary?.length) wrote.push(`${exportSummary.length} export`);
   if (editSummary?.length) wrote.push(`${editSummary.length} edit`);
   if (flowchartSummary?.length) wrote.push(`${flowchartSummary.length} flowchart`);
+  if (calloutsSummary?.length) wrote.push(`${calloutsSummary.length} picture callouts`);
   if (collageSummary?.length) wrote.push(`${collageSummary.length} collage`);
   if (splitSummary?.length) wrote.push(`${splitSummary.length} split`);
   if (themeSummary?.length) wrote.push(`${themeSummary.length} theme`);
@@ -2525,6 +2593,7 @@ function checkBaseline(summary, render, opts = {}) {
   const exportSummary = opts.exportSummary ?? null;
   const editSummary = opts.editSummary ?? null;
   const flowchartSummary = opts.flowchartSummary ?? null;
+  const calloutsSummary = opts.calloutsSummary ?? null;
   const collageSummary = opts.collageSummary ?? null;
   const splitSummary = opts.splitSummary ?? null;
   const themeSummary = opts.themeSummary ?? null;
@@ -2825,6 +2894,32 @@ function checkBaseline(summary, render, opts = {}) {
       if (!flowchartSummary.some((s2) => s2.dataset === name)) {
         drift = true;
         console.log(`${name.padEnd(40)}${'—'.padStart(12)}${'absent'.padStart(6)}${'—'.padStart(11)}${'—'.padStart(6)}  MISSING (re-bless)`);
+      }
+    }
+  }
+
+  // THE PICTURE CALLOUTS TIER. Gates on WORK, like the flowchart tier: more layout flushes for the
+  // same lists is a regression on any machine; `ms` is printed, never compared. Only compared when
+  // THIS run produced it (`--callouts`).
+  if (calloutsSummary?.length) {
+    console.log('\n=== PICTURE CALLOUTS CHECK \u00b7 layout flushes per pass vs committed baseline ===');
+    console.log(`${'dataset'.padEnd(52)}${'base'.padStart(6)}${'now'.padStart(6)}  verdict`);
+    for (const s2 of calloutsSummary) {
+      const b = base.calloutDatasets?.[s2.dataset];
+      if (!b || b.lists !== s2.lists) {
+        drift = true;
+        console.log(`${s2.dataset.padEnd(52)}${(b ? String(b.flushes) : '—').padStart(6)}${String(s2.flushes).padStart(6)}  ${b ? 'LIST COUNT CHANGED' : 'NEW'} (re-bless)`);
+        continue;
+      }
+      const verdict = s2.flushes > b.flushes ? 'REGRESSION (more layout flushes)' : s2.flushes < b.flushes ? 'less work — re-bless to ratchet' : 'ok';
+      if (s2.flushes > b.flushes) regressedDatasets.push(s2.dataset);
+      if (s2.flushes < b.flushes) won = true;
+      console.log(`${s2.dataset.padEnd(52)}${String(b.flushes).padStart(6)}${String(s2.flushes).padStart(6)}  ${verdict}`);
+    }
+    for (const name of Object.keys(base.calloutDatasets ?? {})) {
+      if (!calloutsSummary.some((s2) => s2.dataset === name)) {
+        drift = true;
+        console.log(`${name.padEnd(52)}${'—'.padStart(6)}${'absent'.padStart(6)}  MISSING (re-bless)`);
       }
     }
   }
@@ -3262,12 +3357,13 @@ async function main() {
   const inline = await inlineSpanTier(inlineRuns);
   const exp = wantExport ? await exportTier() : null;
   const sweep = wantSweep ? await sweepTier() : null;
+  const callouts = wantCallouts ? await calloutsTier() : null;
   const print = wantPrint ? await printTier() : null;
   const diagrams = wantDiagrams ? await diagramTier() : null;
   const cli = wantCli ? await cliTier() : null;
   if (wantBless) {
     blessBaseline(render.summary, render, {
-      printSummary: print?.summary, sweepSummary: sweep?.summary, cliSummary: cli?.summary, exportSummary: exp?.summary, editSummary: edit?.summary, flowchartSummary: flow?.summary, collageSummary: collage?.summary, splitSummary: split?.summary, themeSummary: themeT?.summary, filoSummary: filoT?.summary, memoSummary: memoT?.summary, squadraSummary: squadra?.summary, cssCheckSummary: cssCheck?.summary, inlineSummary: inline.summary, inlineSkipped: inline.skipped,
+      printSummary: print?.summary, sweepSummary: sweep?.summary, cliSummary: cli?.summary, exportSummary: exp?.summary, editSummary: edit?.summary, flowchartSummary: flow?.summary, calloutsSummary: callouts?.summary, collageSummary: collage?.summary, splitSummary: split?.summary, themeSummary: themeT?.summary, filoSummary: filoT?.summary, memoSummary: memoT?.summary, squadraSummary: squadra?.summary, cssCheckSummary: cssCheck?.summary, inlineSummary: inline.summary, inlineSkipped: inline.skipped,
     });
   }
   if (wantCheck && wantBless) {
@@ -3291,7 +3387,7 @@ async function main() {
     // Cost is paid only when something already looks red, so a green run is
     // unchanged. Noise is not correlated across passes; a real regression is.
     const pass1 = checkBaseline(render.summary, render, {
-      printSummary: print?.summary, sweepSummary: sweep?.summary, cliSummary: cli?.summary, exportSummary: exp?.summary, editSummary: edit?.summary, flowchartSummary: flow?.summary, collageSummary: collage?.summary, splitSummary: split?.summary, themeSummary: themeT?.summary, filoSummary: filoT?.summary, memoSummary: memoT?.summary, squadraSummary: squadra?.summary, cssCheckSummary: cssCheck?.summary, inlineSummary: inline.summary, inlineSkipped: inline.skipped,
+      printSummary: print?.summary, sweepSummary: sweep?.summary, cliSummary: cli?.summary, exportSummary: exp?.summary, editSummary: edit?.summary, flowchartSummary: flow?.summary, calloutsSummary: callouts?.summary, collageSummary: collage?.summary, splitSummary: split?.summary, themeSummary: themeT?.summary, filoSummary: filoT?.summary, memoSummary: memoT?.summary, squadraSummary: squadra?.summary, cssCheckSummary: cssCheck?.summary, inlineSummary: inline.summary, inlineSkipped: inline.skipped,
     });
     if (pass1.regressedDatasets.length) {
       // ONLY THE RENDER TIER IS RE-MEASURED. `renderTier()` is what pass 2 runs, and it is
@@ -3383,12 +3479,13 @@ async function main() {
   // result, leaving the memo's regression guard reachable only when a human typed
   // `npm run bench:check`. The comparator does not read it yet; shipping the data
   // is the half that belongs to this file.
-  if (asJson) console.log('\n' + JSON.stringify({ render, edit, flowchart: flow, collage, split, slideFacts: slideFactsT, theme: themeT, squadra, inline, export: exp, print, diagrams, cli }, null, 2));
+  if (asJson) console.log('\n' + JSON.stringify({ render, edit, flowchart: flow, callouts, collage, split, slideFacts: slideFactsT, theme: themeT, squadra, inline, export: exp, print, diagrams, cli }, null, 2));
   const missing = [
     !wantExport && '--export (rasterize tier, ~2 min)',
     !wantPrint && '--print (print re-place tier, ~11 min)',
     !wantDiagrams && '--diagrams (Mermaid render worker, ~30 s)',
     !wantCli && '--cli (whole-emulator render, ~25 s)',
+    !wantCallouts && '--callouts (picture callouts placement, ~10 s)',
   ].filter(Boolean);
   console.log('\nDone.' + (missing.length ? ` (pass ${missing.join(' and ')} to time them too.)` : ''));
 }

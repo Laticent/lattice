@@ -55,7 +55,9 @@ const learnDescription = `${plainText(d.useWhen)} How to use it, step by step.`;
 				{d.facts.map((f) => (
 					<div>
 						<dt>{f.k}</dt>
-						<dd>{f.v}</dd>
+						{/* A scoped package name breaks after its scope (`@laticent/` · `cartiglio`), not mid-word: the card's
+						    `overflow-wrap: anywhere` takes the first break it is offered. */}
+						<dd>{f.k === 'Package' && f.v.includes('/') ? <>{f.v.slice(0, f.v.indexOf('/') + 1)}<wbr />{f.v.slice(f.v.indexOf('/') + 1)}</> : f.v}</dd>
 					</div>
 				))}
 			</dl>

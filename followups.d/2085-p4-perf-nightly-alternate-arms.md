@@ -22,7 +22,10 @@ verify    — tier 1: maker-checker (it changes a nightly job's shape, so bring 
 
 2026-11-08 — built: `perf-collect.mjs --base-docs` serves both builds and alternates per URL, flipping the order each
 round; `perf-nightly.yml` builds base in its own step first. Both arms now use head's configs. What is left is the
-evidence clause: a week of nightly runs. Read them with 3034-p5's week, then delete both files.
+evidence clause: a week of nightly runs. Read them with 3034-p5's week, then delete both files. (3034-p5 was
+retired on 2026-12-11 in #4041 after that week was read: 11-09 to 11-15 filed only drops past the noise band
+(11-10 and 11-14), none inside it.
+The job-time before and after is still to record here.)
 
 2026-11-09, 13:14 UTC — no night read yet. The 11-09 scheduled run had not started (the 05:37 UTC cron has fired
 between 11:53 and 13:27 UTC this week). #2085 is already closed (the owner, 2026-11-08 20:22 UTC), so the alarm can no

@@ -921,7 +921,8 @@ it is the record of what was wrong.
   - **Closed since (2026-10-07):** the theme schema's `type` and `format`, and the shipped motion
     library. See the next entry.
 - **Phase 5, the rest: done (2026-10-07).** Phase 5 is complete.
-  - **The theme schema takes `type` and `format`.** `themes/theme.schema.json` declares
+  - **The theme schema takes `type` and `format`** (trio follow-up 7, done; ticked 2026-12-11).
+    `themes/theme.schema.json` declares
     `"type": "theme"` and `"format": 1`, optional as in the component schema, and all 33 shipped
     manifests carry both (`new:theme` writes them). A theme the Studio or `lattice packages export`
     writes is now a valid `themes/` manifest as written; `packages-spine.test.js` round-trips

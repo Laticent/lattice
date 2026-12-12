@@ -56,7 +56,7 @@ author reads it. In the queue nobody does, and it still ran there, because the q
 `workflow.md` already said it never ran in the queue; that is now true. **It does not move to the nightly**, which
 the first cut proposed: `studio-e2e-nightly` failed all 10 of its scheduled runs to 2026-10-28, so a selector drift
 caught only there would land in a rolling red issue nobody can tell apart from the rest. Until that nightly is
-green (followup `2971-p1`), the PR run is the Studio's only working e2e signal.
+green (followup `2971-p1`, retired 2026-12-11 into the rolling issue #2035), the PR run is the Studio's only working e2e signal.
 
 **The iOS Simulator suites → nightly and dispatch.** In the 100 platform-suites PR runs from 2026-10-28T10:50Z to
 2026-10-29T02:25Z they ran 49 jobs for about 820 macOS minutes, 27 of the jobs not green (failed or cancelled), and

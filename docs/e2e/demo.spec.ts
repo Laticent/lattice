@@ -1,3 +1,4 @@
+import { DECKS } from '../src/components/studio/decks';
 import { expect, expectNotice, gotoStudio, railButtons, readStorage, test } from './studio-fixture';
 
 // The "Show Me" tour. One tour remains — `first-look`, the showcase; the other four became Studio
@@ -175,7 +176,7 @@ test('a tour puts the visitor’s layout back when it ends', async ({ page }) =>
 	await coach.click();
 	await expect(coach).toHaveAttribute('aria-pressed', 'true');
 	await page.locator('[aria-label^="Slide 3"]').first().click();
-	await expect(page.getByText('Slide 3 / 7')).toBeVisible();
+	await expect(page.getByText(`Slide 3 / ${DECKS[0].slides.length}`)).toBeVisible();
 
 	await page.locator(SHOW_ME).click();
 	await page.locator('[data-tour="present"]').click();
@@ -188,5 +189,5 @@ test('a tour puts the visitor’s layout back when it ends', async ({ page }) =>
 	await page.getByRole('button', { name: 'Start building' }).click();
 	await expect(page.getByRole('button', { name: /Craft — every panel/ })).toHaveAttribute('aria-pressed', 'true');
 	await expect(coach).toHaveAttribute('aria-pressed', 'true');
-	await expect(page.getByText('Slide 3 / 7')).toBeVisible();
+	await expect(page.getByText(`Slide 3 / ${DECKS[0].slides.length}`)).toBeVisible();
 });
