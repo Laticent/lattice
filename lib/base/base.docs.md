@@ -1950,10 +1950,11 @@ They're selectable in the Drawing Board theme picker too (grouped under
 directive, or override resolver — an accessibility need is met by **choosing the
 theme**.
 
-The four are **mode-invariant**: each is a fixed palette that ignores the
-light/dark toggle, so an accessibility render reads identically for every viewer.
-They share `themes/a11y-base/a11y-base.css` (the texture wiring + grayscale categorical
-ramp + the forced light scheme); each theme file adds only its **status trio**
+The four follow the light/dark toggle like any theme: the light side is the
+original palette, value for value, and the dark side flips the grayscale ramp the
+way onyx's does (deep-gray chips under pale marks), with the status trio paired
+and CVD-tuned on both canvases. They share `themes/a11y-base/a11y-base.css` (the
+texture wiring + grayscale categorical ramp); each theme file adds only its **status trio**
 (`pass`/`warn`/`fail`, moved off that deficiency's confusion axis). The texture
 `<pattern>` `<defs>` the fills reference are emitted by the engine on every
 render (`lib/core/accessibility-textures.js`).

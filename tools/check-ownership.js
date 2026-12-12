@@ -664,8 +664,8 @@ const FACE_TOKENS = ['bg', 'bg-alt', 'text-body', 'text-heading', 'border', 'acc
  *   `:where(:root) { color-scheme: light }`  a zero-specificity DEFAULT. Every base
  *                                           palette ships one; an author override wins.
  *   `:root { color-scheme: dark }`           a PIN. The `-dark` wrappers use this.
- *   `:root { … }` + `:root:root { … }`       a HARD pin, declared at BOTH (a11y-base: color-vision
- *                                           separation is tuned for one canvas).
+ *   `:root { … }` + `:root:root { … }`       a HARD pin, declared at BOTH. No shipped palette has one
+ *                                           now (a11y-base did until 2026-12-12).
  *
  * A pin narrows the palette to one face. A default does not — carbone ships a `dark`
  * default and is dark-only for a different reason: it declares FLAT surface hexes and
@@ -1608,8 +1608,8 @@ const RETIRED_TOKEN_NAMES = new Set(TOKEN_CROSSWALK.map((p) => `--${p.old}`));
  * If a theme ever needs either, this needs a real parser rather than a wider regex.
  *
  * SCOPED TO `--*` PROPERTIES, and the reason is not "custom properties are what we care
- * about". It is that `color-scheme` has a DIFFERENT competitor. `a11y-base` declares its
- * `color-scheme: light` pin at BOTH forms and that pair is permanent: at the document root
+ * about". It is that `color-scheme` has a DIFFERENT competitor. `a11y-base` USED TO declare a
+ * `color-scheme: light` pin at BOTH forms (until 2026-12-12, when it got a dark side): at the document root
  * the thing it must outrank is the deck's own `style:` directive, which the CLI shell emits
  * LAST by construction, so no concat order can help and specificity is the only lever (the
  * CLI's flat sheet keeps `:root:root` as written, and copies only an author's `--*` tokens
@@ -4751,6 +4751,11 @@ function cssRuleBlocks(css, { _depth = 0 } = {}) {
     if (ch === '{') {
       if (depth === 0) { prelude = s.slice(start, i).trim().replace(/\s+/g, ' '); start = i + 1; }
       depth++;
+    } else if (ch === ';' && depth === 0) {
+      // A top-level statement ends at `;` (`@import 'onyx';`), so the next rule's prelude
+      // starts after it. Without this, `@import 'onyx'; :root` read as one at-rule and the
+      // whole :root block went unscanned.
+      start = i + 1;
     } else if (ch === '}') {
       depth--;
       if (depth === 0) {
@@ -4848,6 +4853,8 @@ function ruleRanges(css, from = 0, out = [], depth = 0) {
     if (ch === '{') {
       if (d === 0) { prelude = css.slice(start, i).trim().replace(/\s+/g, ' '); start = i + 1; }
       d++;
+    } else if (ch === ';' && d === 0) {
+      start = i + 1; // a top-level statement (`@import …;`) ends here; see cssRuleBlocks
     } else if (ch === '}') {
       d--;
       if (d === 0) {
@@ -15406,9 +15413,10 @@ function checkSyntaxSeparation(errors, themesDir = THEMES_DIR) {
     // The EMITTED file, flattened through its @import chain — the same reader
     // checkSyntaxContrast uses, so the two cannot disagree about what a palette says.
     const map = catParseTokens(catPaletteSource(theme, new Set(), themesDir));
-    // These palettes are mode-invariant (a11y-base pins color-scheme: light), so
-    // 'light' is the only mode that renders. Asking for it explicitly rather than
-    // looping both keeps the gate honest about what it measured.
+    // One mode is enough: the syntax roles and the panel they sit on (`--code-bg` =
+    // `--bg-inverse`, #000000 from onyx) are flat hex in both schemes, so both modes
+    // measure the same pairs. Asking for 'light' explicitly keeps the gate honest
+    // about what it measured.
     const mode = 'light';
 
     // EVERY ROLE THE PALETTE MUST DECLARE ITSELF. Before #1715 these resolved

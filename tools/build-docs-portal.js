@@ -420,8 +420,10 @@ function flattenThemeVars(name) {
   return merged;
 }
 
-/** Mode-invariant palettes (a11y-*) force `color-scheme: light`, so their site
- *  tokens must be the LIGHT resolution in BOTH modes (the dark toggle is inert). */
+/** The a11y palettes stay LIGHT on the docs site in both modes. The palettes themselves have
+ *  had a dark side since 2026-12-12 (engineering/decisions/2026-12-12-a11y-dark-side.md) and the
+ *  player follows its toggle; the site and the Studio preview have not been moved to it yet
+ *  (followups.d/4083-p2-a11y-dark-on-site-and-studio.md), so the site keeps the light resolution. */
 function isModeInvariant(name) {
   return name.startsWith('a11y-');
 }
