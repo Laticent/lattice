@@ -17,7 +17,7 @@ A $6.2M investment to retire the mainframe — and stop paying $9M a year to kee
 
 ---
 
-<!-- @meta{layout=big-number} -->
+<!-- @meta{layout=big-number, title=The ask} -->
 <!-- tier: short -->
 
 `The ask`
@@ -83,7 +83,7 @@ Beyond the run cost, the platform throttles every product launch and depends on 
 
 ---
 
-<!-- @meta{layout=big-number} -->
+<!-- @meta{layout=big-number, title=The recurring prize} -->
 <!-- tier: standard -->
 
 `The recurring prize`

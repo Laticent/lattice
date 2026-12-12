@@ -113,7 +113,7 @@ card floats without ever changing its fill.
 
 ---
 
-<!-- @meta{layout=quote, footer=Pull quote · quote} -->
+<!-- @meta{layout=quote, footer=Pull quote · quote, title="Design review, boardroom template"} -->
 
 
 > The dark deck used to look flat — every card melted into the background. Now they sit up off the page, and nobody had to touch a single color.

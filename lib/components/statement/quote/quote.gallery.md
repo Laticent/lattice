@@ -15,7 +15,7 @@ A pulled quotation, centered, with attribution.
 
 ---
 
-<!-- @meta{quote, footer=Default · quote} -->
+<!-- @meta{quote, title="the quote layout, stating its own rule", footer=Default · quote} -->
 
 > A quotation earns the whole slide, or it does not belong on one.
 
@@ -24,7 +24,7 @@ A pulled quotation, centered, with attribution.
 
 ---
 
-<!-- @meta{quote, class=bare, footer="bare · quote bare — No card, no quotation marks — a plain display-scale line."} -->
+<!-- @meta{quote, class=bare, title="The difference between a senior engineer…", footer="bare · quote bare — No card, no quotation marks — a plain display-scale line."} -->
 
 > The difference between a senior engineer and a staff engineer isn't what they ship — it's how they think about what to ship.
 
@@ -33,7 +33,7 @@ A pulled quotation, centered, with attribution.
 
 ---
 
-<!-- @meta{quote, class=venue-laptop, footer="Stress test · quote — Forty words; the type steps down once."} -->
+<!-- @meta{quote, class=venue-laptop, title="quote · stress, at the forty-word ceiling", footer="Stress test · quote — Forty words; the type steps down once."} -->
 <!-- @meta{stress-slide} -->
 
 > This is the longest quotation the layout will treat kindly: about forty words, three lines at the reduced scale, enough for one complete thought with a turn in the middle — and not one clause more than a listener can hold.
@@ -43,7 +43,7 @@ A pulled quotation, centered, with attribution.
 
 ---
 
-<!-- @meta{quote, class=dark, footer=Composition: dark · quote dark} -->
+<!-- @meta{quote, title="the quote layout, stating its own rule", class=dark, footer=Composition: dark · quote dark} -->
 
 > A quotation earns the whole slide, or it does not belong on one.
 
@@ -52,7 +52,7 @@ A pulled quotation, centered, with attribution.
 
 ---
 
-<!-- @meta{quote, class=compact, footer=Composition: compact · quote compact} -->
+<!-- @meta{quote, title="the quote layout, stating its own rule", class=compact, footer=Composition: compact · quote compact} -->
 
 > A quotation earns the whole slide, or it does not belong on one.
 
@@ -61,7 +61,7 @@ A pulled quotation, centered, with attribution.
 
 ---
 
-<!-- @meta{quote, class=accent, footer=Composition: accent · quote accent} -->
+<!-- @meta{quote, title="the quote layout, stating its own rule", class=accent, footer=Composition: accent · quote accent} -->
 
 > A quotation earns the whole slide, or it does not belong on one.
 

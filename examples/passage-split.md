@@ -59,7 +59,7 @@ On a phone, a quote that does not fit moves its notes to the next page. A quote 
 
 ---
 
-<!-- @meta{layout=quote, footer=Quote continues · quote} -->
+<!-- @meta{layout=quote, footer=Quote continues · quote, title="Chief Executive, opening the planning offsite"} -->
 
 
 > We did not lose the market in a quarter. We lost it one renewal at a time, over three years. Each account that left told us why. We wrote the reasons down. We read them at the offsite. Then we went back to the roadmap we already had, because changing it felt like admitting the last one was wrong. That is the habit this plan exists to break.

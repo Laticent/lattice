@@ -20,12 +20,12 @@ footer: "Panes — two components, one slide"
 `Regional pipeline, $M — list beside table, 35/65`
 
 <!-- @meta{layout=columns, class=ratio-35-65} -->
-<!-- @meta{pane=list} -->
+<!-- @meta{pane=list, title=Findings by region} -->
 
 - EMEA closed three late deals
 - APAC renewals slipped
 
-<!-- @meta{pane=table} -->
+<!-- @meta{pane=table, title=Pipeline by region} -->
 
 | Region | Q2 | Q3 | Δ |
 |---|---|---|---|
@@ -42,14 +42,14 @@ footer: "Panes — two components, one slide"
 ## Services outgrew licenses for the first time.
 
 <!-- @meta{layout=columns, class=ratio-55-45} -->
-<!-- @meta{pane=bar} -->
+<!-- @meta{pane=bar, title=Revenue by line} -->
 
 - Licenses `42`
 - Services `47`
 - Support `18`
 - Training `6`
 
-<!-- @meta{pane=list} -->
+<!-- @meta{pane=list, title=What moved} -->
 
 - Services crossed licenses in March
 - Support margin is the steadiest line
@@ -64,11 +64,11 @@ footer: "Panes — two components, one slide"
 ## The new office opened on time and under budget.
 
 <!-- @meta{layout=columns, class=no-spine} -->
-<!-- @meta{pane=image} -->
+<!-- @meta{pane=image, title=The Lisbon office} -->
 
 ![Office](sample:photo-tall.svg)
 
-<!-- @meta{pane=content} -->
+<!-- @meta{pane=content, title=The opening} -->
 
 Forty desks, two studios and a roof terrace, fitted out in eleven weeks.
 
@@ -85,7 +85,7 @@ Forty desks, two studios and a roof terrace, fitted out in eleven weeks.
 ## Payback shortened in every segment.
 
 <!-- @meta{layout=columns, class=ratio-70-30} -->
-<!-- @meta{pane=table} -->
+<!-- @meta{pane=table, title=Payback by segment} -->
 
 | Segment | CAC | Margin | Payback |
 |---|---|---|---|
@@ -94,7 +94,7 @@ Forty desks, two studios and a roof terrace, fitted out in eleven weeks.
 | SMB | $2.1k | 71% | 5 mo |
 | Self-serve | $310 | 88% | 2 mo |
 
-<!-- @meta{pane=big-number} -->
+<!-- @meta{pane=big-number, title=Blended payback} -->
 
 - 9 mo
   - blended payback, down from 13
@@ -106,7 +106,7 @@ Forty desks, two studios and a roof terrace, fitted out in eleven weeks.
 ## Engineering hiring ran ahead of plan every month.
 
 <!-- @meta{layout=columns, class=ratio-35-65} -->
-<!-- @meta{pane=line} -->
+<!-- @meta{pane=line, title=Hires by month} -->
 
 - Jul `5`
 - Aug `10`
@@ -114,7 +114,7 @@ Forty desks, two studios and a roof terrace, fitted out in eleven weeks.
 - Oct `19`
 - Nov `24`
 
-<!-- @meta{pane=stats} -->
+<!-- @meta{pane=stats, title=Against plan} -->
 
 1. 24
    - hires vs plan of 20
@@ -130,13 +130,13 @@ Forty desks, two studios and a roof terrace, fitted out in eleven weeks.
 ## Three segments now carry most of the revenue.
 
 <!-- @meta{layout=columns, class=ratio-45-55} -->
-<!-- @meta{pane=piechart} -->
+<!-- @meta{pane=piechart, title=Revenue by segment} -->
 
 - Enterprise `46%`
 - Mid-market `31%`
 - SMB `23%`
 
-<!-- @meta{pane=list} -->
+<!-- @meta{pane=list, title=Findings} -->
 
 - Enterprise grew fastest
 - Mid-market is steadiest
@@ -149,7 +149,7 @@ Forty desks, two studios and a roof terrace, fitted out in eleven weeks.
 ## Q3 carried the year.
 
 <!-- @meta{layout=rows} -->
-<!-- @meta{pane=table} -->
+<!-- @meta{pane=table, title=Quarterly detail} -->
 
 | Quarter | Revenue | Margin | Headcount |
 |---|---|---|---|
@@ -157,7 +157,7 @@ Forty desks, two studios and a roof terrace, fitted out in eleven weeks.
 | Q2 | $18M | 40% | 224 |
 | Q3 | $26M | 44% | 231 |
 
-<!-- @meta{pane=bar} -->
+<!-- @meta{pane=bar, title=Revenue by quarter} -->
 
 - Q1 `12`
 - Q2 `18`

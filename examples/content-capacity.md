@@ -103,7 +103,7 @@ footer: "Pick the layout by content shape"
 
 ---
 
-<!-- @meta{layout=quote} -->
+<!-- @meta{layout=quote, title=The content-capacity contract} -->
 
 > Pick the layout by shape, not by vibe — the number of elements decides it as much as the topic does.
 

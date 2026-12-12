@@ -125,7 +125,7 @@ Two-thirds of trials that reach the first generated report convert to paid; the 
 
 ---
 
-<!-- @meta{layout=big-number, footer=Hall holds 12 words of caption} -->
+<!-- @meta{layout=big-number, footer=Hall holds 12 words of caption, title="big-number · one number, the whole canvas"} -->
 
 
 `big-number · one number, the whole canvas`

@@ -68,7 +68,7 @@ Body text at full strength for comparison. The eyebrow above and the subtitle li
 
 ---
 
-<!-- @meta{layout=quote} -->
+<!-- @meta{layout=quote, title="Head of Product, Pilot Team 3"} -->
 
 > The signal was always there. We just didn't have a system that forced us to look at it before we'd already decided.
 
@@ -76,7 +76,7 @@ Body text at full strength for comparison. The eyebrow above and the subtitle li
 
 ---
 
-<!-- @meta{layout=split-panel, class=pullquote} -->
+<!-- @meta{layout=split-panel, class=pullquote, title=Morgan Chase · Head of Product} -->
 
 > The best product does not win. The most understood product does.
 
@@ -158,7 +158,7 @@ Body text at full strength for comparison. On the dark canvas the eyebrow and su
 
 ---
 
-<!-- @meta{layout=quote, class=dark} -->
+<!-- @meta{layout=quote, class=dark, title="Head of Product, Pilot Team 3"} -->
 
 > The signal was always there. We just didn't have a system that forced us to look at it before we'd already decided.
 

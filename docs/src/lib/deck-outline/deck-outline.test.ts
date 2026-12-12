@@ -7,7 +7,9 @@ import { makeLatticeDocAdapter } from '../../../../lib/core/lente-host.mjs';
 import { scanMetaSource } from '../../../../lib/core/meta-scan.mjs';
 import sectionSplit from '../../../../lib/core/section-source-split.js';
 import { frontMatterBlockOf, slideBoundaries, splitSlideChunks } from '../../../../lib/core/slide-boundaries.mjs';
+import { slideSourceHidden } from '../../../../lib/diagnostics/slice-equivalence-core.mjs';
 import { addSlideAfter, deleteSlide, duplicateSlide, moveSlide } from '../../components/studio/deck-ops';
+import { sectionsFromSlides } from '../../components/studio/present-sections';
 import { splitSlides } from '../deck-lint';
 import { createFocusHub } from '../fuoco/hub';
 import { flatPart, partAt, partOfFlat, partText, unitText } from '../fuoco/outline';
@@ -16,6 +18,9 @@ import { buildDeckIndex, type DeckIndex, deckOutliner, indexStats, updateDeckInd
 // The adapter's two test switches (lib/core/lente-host.mjs `makeLatticeDocAdapter`): the failing arm, and the rebuild path.
 const SKIP_CLOSING_CHECK = makeLatticeDocAdapter({ skipClosingCheck: true });
 const REBUILD = makeLatticeDocAdapter({ rebuild: true });
+const SKIP_CARRY_WALK = makeLatticeDocAdapter({ skipCarryWalk: true });
+const PARSE_SLIDES = makeLatticeDocAdapter({ parseSlides: true });
+const TRUST_EVERY_KEY = makeLatticeDocAdapter({ trustEveryKey: true });
 
 const { splitSourceToSections } = sectionSplit as { splitSourceToSections: (s: string) => string[] };
 const ROOT = path.resolve(__dirname, '../../../..');
@@ -29,7 +34,7 @@ function corpus(): Array<[string, string]> {
 }
 
 // The shape two snapshots must agree on; ids are compared separately.
-const shape = (ix: DeckIndex) => ({ bodyStart: ix.bodyStart, mode: ix.mode, seps: ix.seps, chunks: ix.units.map((c) => [c.from, c.start, c.end, [...c.parts]]) });
+const shape = (ix: DeckIndex) => ({ bodyStart: ix.bodyStart, mode: ix.mode, seps: ix.seps, chunks: ix.doc.units.map((c) => [c.from, c.start, c.end, [...c.parts], c.opens]) });
 
 describe('DeckIndex — agrees with the derivations it replaces', () => {
 	const decks = corpus();
@@ -60,6 +65,56 @@ describe('DeckIndex — agrees with the derivations it replaces', () => {
 		}
 		// The property means something only if some committed deck actually splits on headings.
 		expect(headingSplitDecks).toBeGreaterThan(0);
+	});
+
+	// The outline equals the rail (Lente §14 row 5). The slide rail marks a slide hidden with `slideSourceHidden`; the
+	// Present rail groups the shown slides by dark divider (present-sections.ts). On every committed deck the outline's
+	// slides, parts and hide marks are the slide rail's, and its reader sections are the Present rail's, with ONE named
+	// difference: a hidden divider opens a section, untitled for readers (Lente §16 question 2), where the Present rail
+	// folds its slides into the section before. examples/hidden-slides.md is the corpus's one such deck, pinned below.
+	it('the outline equals the rail, on every committed deck', () => {
+		let checked = 0;
+		for (const [name, src] of decks) {
+			const ix = buildDeckIndex(src);
+			const outline = ix.doc.outline();
+			const slides = outline.groups.flatMap((g) => g.units);
+			expect(slides.map((u) => [u.id, u.parts, u.hidden]), name).toEqual(ix.units.map((u, i) => [u.id, u.parts.length, slideSourceHidden(unitText(ix, i))]));
+			const shown = ix.units.map((_, i) => i).filter((i) => !slides[i].hidden);
+			const rail = sectionsFromSlides(shown.map((i) => unitText(ix, i))).map((s) => [s.count, s.name || null]);
+			const reader = ix.doc.outline({ reader: true }).groups.map((g) => [g.units.length, g.title]);
+			if (name === 'examples/hidden-slides.md') {
+				expect(rail).toEqual([
+					[1, null],
+					[5, 'How hiding works'],
+				]);
+				expect(reader).toEqual([
+					[1, null],
+					[3, 'How hiding works'],
+					[2, null],
+				]);
+				continue;
+			}
+			expect(reader, name).toEqual(rail);
+			checked++;
+		}
+		expect(checked).toBeGreaterThan(400);
+	});
+
+	// Opening a deck reads every slide's settings off the deck model; a keystroke re-reads the edited slide with its own
+	// parse. The two readers agree on every committed deck: the same section openers and the same hide marks.
+	it("the model's settings equal each slide's own parse, on every committed deck", () => {
+		let openers = 0;
+		for (const [name, src] of decks) {
+			// The model's side is read in full before the parse side is built: both share the settings memo, and the parse
+			// side overwrites it with what it parsed.
+			const a = buildDeckIndex(src);
+			const hiddenA = a.doc.outline().groups.flatMap((g) => g.units.map((u) => u.hidden));
+			const b = buildDeckIndex(src, PARSE_SLIDES);
+			expect(a.doc.units.map((u) => u.opens), name).toEqual(b.doc.units.map((u) => u.opens));
+			expect(hiddenA, name).toEqual(b.doc.outline().groups.flatMap((g) => g.units.map((u) => u.hidden)));
+			openers += a.doc.units.filter((u) => u.opens).length;
+		}
+		expect(openers).toBeGreaterThan(50);
 	});
 
 	it('an outline-style deck is three slides, not one (#1570)', () => {
@@ -112,9 +167,9 @@ describe('DeckIndex — agrees with the derivations it replaces', () => {
 
 // ── Incremental updates equal a full build ──────────────────────────────────────
 
-const LINES = ['# Head', '## Sub', 'text line', '', '---', '***', '```', '~~~', '$$', '<div>', '</div>', 'Setext', '===', '- item', '> quote', '<!-- @meta{layout=kpi} -->', '`EYEBROW`', '| a | b |', '|---|---|', '    code', '- - -'];
+const LINES = ['# Head', '## Sub', 'text line', '', '---', '***', '```', '~~~', '$$', '<div>', '</div>', 'Setext', '===', '- item', '> quote', '<!-- @meta{layout=kpi} -->', '`EYEBROW`', '| a | b |', '|---|---|', '    code', '- - -', '<!-- @meta{layout=divider} -->', '<!-- @meta{class=divider, carry} -->', '<!-- @meta{class=content, carry} -->', '<!-- @meta{layout=divider, variant=light} -->', '<!-- @meta{hide} -->'];
 const deckArb = fc.tuple(fc.boolean(), fc.boolean(), fc.array(fc.constantFrom(...LINES), { minLength: 0, maxLength: 40 })).map(([fm, rule, lines]) => `${fm ? `---\ntheme: indaco\n${rule ? 'split: rule\n' : ''}---\n\n` : ''}${lines.join('\n')}\n`);
-const editArb = fc.record({ at: fc.nat(), del: fc.nat({ max: 12 }), ins: fc.oneof(fc.constantFrom('\n---\n', '```\n', '# X\n', '\n', 'x', '\n\n', '=', '-', '<div>\n', '## Y\n'), fc.string({ maxLength: 6 })) });
+const editArb = fc.record({ at: fc.nat(), del: fc.nat({ max: 12 }), ins: fc.oneof(fc.constantFrom('\n---\n', '```\n', '# X\n', '\n', 'x', '\n\n', '=', '-', '<div>\n', '## Y\n', '<!-- @meta{class=divider, carry} -->\n', ', carry'), fc.string({ maxLength: 6 })) });
 function apply(src: string, e: { at: number; del: number; ins: string }): string {
 	const at = e.at % (src.length + 1);
 	return src.slice(0, at) + e.ins + src.slice(Math.min(src.length, at + e.del));
@@ -158,6 +213,58 @@ describe('DeckIndex — incremental update', () => {
 			fc.assert(
 				fc.property(deckArb, fc.array(editArb, { minLength: 1, maxLength: 12 }), (deck, edits) => {
 					let ix = buildDeckIndex(deck, SKIP_CLOSING_CHECK);
+					let src = deck;
+					for (const e of edits) {
+						src = apply(src, e);
+						ix = updateDeckIndex(ix, src);
+						expect(shape(ix)).toEqual(shape(buildDeckIndex(src)));
+					}
+				}),
+				{ numRuns: Number(process.env.FUOCO_RUNS || 400) },
+			);
+		expect(run).toThrow();
+	});
+
+	it('FAILING ARM: trusting every one-slide key to keep its settings makes sections go wrong', () => {
+		const run = () =>
+			fc.assert(
+				fc.property(deckArb, fc.array(editArb, { minLength: 1, maxLength: 12 }), (deck, edits) => {
+					let ix = buildDeckIndex(deck, TRUST_EVERY_KEY);
+					let src = deck;
+					for (const e of edits) {
+						src = apply(src, e);
+						ix = updateDeckIndex(ix, src);
+						expect(shape(ix)).toEqual(shape(buildDeckIndex(src)));
+					}
+				}),
+				{ numRuns: Number(process.env.FUOCO_RUNS || 400) },
+			);
+		expect(run).toThrow();
+	});
+
+	it('typing prose in a slide with records parses nothing for its sections; typing in a record does', () => {
+		const src = '<!-- @meta{class=divider, carry} -->\n\n# Results\n\nRevenue grew in every region.\n\n---\n\n# Next\n';
+		let ix = buildDeckIndex(src);
+		const before = indexStats.settingsParses;
+		let at = ix.source.indexOf('every') + 2;
+		for (const ch of 'quickly ') {
+			const next = `${ix.source.slice(0, at)}${ch}${ix.source.slice(at)}`;
+			ix = updateDeckIndex(ix, next, { span: { from: at, toA: at, toB: at + 1 } });
+			at++;
+		}
+		expect(indexStats.settingsParses).toBe(before);
+		at = ix.source.indexOf('carry');
+		const next = `${ix.source.slice(0, at)}x${ix.source.slice(at)}`;
+		ix = updateDeckIndex(ix, next, { span: { from: at, toA: at, toB: at + 1 } });
+		expect(indexStats.settingsParses).toBe(before + 1);
+		expect(shape(ix)).toEqual(shape(buildDeckIndex(ix.source)));
+	});
+
+	it('FAILING ARM: without re-reading the slides a carried class reaches, sections go wrong', () => {
+		const run = () =>
+			fc.assert(
+				fc.property(deckArb, fc.array(editArb, { minLength: 1, maxLength: 12 }), (deck, edits) => {
+					let ix = buildDeckIndex(deck, SKIP_CARRY_WALK);
 					let src = deck;
 					for (const e of edits) {
 						src = apply(src, e);

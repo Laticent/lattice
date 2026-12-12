@@ -174,6 +174,16 @@ next.revision;   // SHA-256 of the normalized text, 128 bits, hashed when read
 - **Typing guesses ids; a deleted unit's id is retired.** A unit retyped in place keeps its id. A unit whose whole content
   an edit deleted hands its id to no one, so its neighbor keeps its own.
 - **Lens tags come through the adapter's carrier**, not the module-level one, so two hosts in one process can differ.
+- **Groups come from the units that open them.** The adapter marks each unit that opens a group (Lattice: a divider
+  slide, any variant but `light`, after carried classes); the run before the first opener is the lead group.
+
+```ts
+doc.outline();                    // { groups: [{ opener, title, units: [{ id, title, hidden, parts, pieces }] }] }
+doc.outline({ reader: true });    // hidden units left out; a group whose opener is hidden stays, untitled
+```
+
+The adapter's `rules.outline(unitText)` reads each unit's title, hide mark and pieces' titles. It is read once per unit
+record and carried while an edit leaves the unit alone.
 
 Lattice's adapter is `lib/core/lente-host.mjs` (a section, a slide, a heading split, a pane). The package's own tests
 hold a second adapter with no Lattice code: a course of modules, lessons, sections and exercises. Design:
@@ -184,7 +194,7 @@ hold a second adapter with no Lattice code: a course of modules, lessons, sectio
 | File | Role |
 |---|---|
 | `types.ts` | the shared type surface |
-| `doc.ts` | the `Doc`: `openDoc`, `type`, the `Change` record, unit ids with retirement, lazy revision and fingerprints |
+| `doc.ts` | the `Doc`: `openDoc`, `type`, the `Change` record, unit ids with retirement, lazy revision and fingerprints, the outline |
 | `tags.ts` | per-slide tag parse + `applyTag` writer, over a `LensTagCarrier` (where a tag lives). The default reads and writes a `<!-- _lens: … -->` comment; a host installs its own with `setLensTagCarrier` (Lattice: the slide's `<!-- @meta{lens=…} -->` record, `docs/src/lib/lente-host.ts`) |
 | `registry.ts` | the front-matter `lenses:` block parse / emit / upsert (Lente is the sole writer) |
 | `project.ts` | the read path — `lensPairs`/`lensSlides`/`lensIndices`, `readerLenses`, `approvalHash`, eligibility, and the ladder (`lensKind`, `ladderRungs`, `lensEscapees`, `deeperLens`) |

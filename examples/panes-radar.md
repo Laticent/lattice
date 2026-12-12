@@ -44,7 +44,7 @@ footer: "Radar in a pane — it lays out for the pane's box"
 ## In a narrow pane the key drops below the web.
 
 <!-- @meta{layout=columns, class=ratio-35-65} -->
-<!-- @meta{pane=radar} -->
+<!-- @meta{pane=radar, title=Northwind by axis} -->
 
 - Northwind
   - Coverage `8`
@@ -53,7 +53,7 @@ footer: "Radar in a pane — it lays out for the pane's box"
   - Support `9`
   - Speed `7`
 
-<!-- @meta{pane=list} -->
+<!-- @meta{pane=list, title=Findings} -->
 
 - Northwind leads on support and speed
 - Cost is its weakest axis
@@ -67,7 +67,7 @@ footer: "Radar in a pane — it lays out for the pane's box"
 ## A half-width pane grows its type as far as the web allows.
 
 <!-- @meta{layout=columns} -->
-<!-- @meta{pane=radar} -->
+<!-- @meta{pane=radar, title=Northwind by axis} -->
 
 - Northwind
   - Coverage `8`
@@ -82,7 +82,7 @@ footer: "Radar in a pane — it lays out for the pane's box"
   - Support `5`
   - Speed `6`
 
-<!-- @meta{pane=list} -->
+<!-- @meta{pane=list, title=Findings} -->
 
 - Northwind wins on support and speed
 - Contoso wins on cost and integration
@@ -96,7 +96,7 @@ footer: "Radar in a pane — it lays out for the pane's box"
 ## A wide pane reads at the slide's size.
 
 <!-- @meta{layout=columns, class=ratio-65-35} -->
-<!-- @meta{pane=radar} -->
+<!-- @meta{pane=radar, title=Northwind by axis} -->
 
 - Northwind
   - Coverage `8`
@@ -111,7 +111,7 @@ footer: "Radar in a pane — it lays out for the pane's box"
   - Support `5`
   - Speed `6`
 
-<!-- @meta{pane=list} -->
+<!-- @meta{pane=list, title=Findings} -->
 
 - Support decides it
 - Cost is the tie-break
@@ -125,7 +125,7 @@ footer: "Radar in a pane — it lays out for the pane's box"
 ## Resilience is the axis that still lags.
 
 <!-- @meta{layout=columns} -->
-<!-- @meta{pane=radar} -->
+<!-- @meta{pane=radar, title=This year by axis} -->
 
 - This year
   - Operational resilience `5`
@@ -140,7 +140,7 @@ footer: "Radar in a pane — it lays out for the pane's box"
   - Release cadence `6`
   - Security posture `6`
 
-<!-- @meta{pane=list} -->
+<!-- @meta{pane=list, title=Findings} -->
 
 - Resilience moved one point in a year
 - Onboarding moved two

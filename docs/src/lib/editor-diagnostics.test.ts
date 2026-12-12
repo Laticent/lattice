@@ -4,8 +4,9 @@
 import { createRequire } from 'node:module';
 import { Text } from '@codemirror/state';
 import { describe, expect, it } from 'vitest';
+import { splitTopLevel } from '../../../lib/core/slide-boundaries.mjs';
 import { packVocabNames, withUnpackedNames } from '../components/studio/lint-vocab-names';
-import { buildVocabSets, chunkStartLines, externalPluginsVersion, findingsToDiagnostics, inlineCodeRuns, setExternalPlugins, subscribeExternalPlugins } from './editor-diagnostics.js';
+import { buildVocabSets, chunkStartLines, externalPluginsVersion, findingsToDiagnostics, inlineCodeRuns, setExternalPlugins, subscribeExternalPlugins, } from './editor-diagnostics.js';
 
 const require = createRequire(import.meta.url);
 
@@ -27,6 +28,14 @@ describe('chunkStartLines', () => {
 		const starts = chunkStartLines(src);
 		expect(starts[1]).toBe(4); // first content line after the closing `---`
 		expect(starts[2]).toBe(8); // line after the slide separator
+	});
+
+	it("F12: `***`, `--- ` and a fenced `---` land the underline on the slide the lint numbered", () => {
+		// Lines: 1 # A · 3 *** · 5 # B · 7-9 a fence holding `---` · 11 `--- ` · 13 # C
+		const src = '# A\n\n***\n\n# B\n\n```\n---\n```\n\n--- \n\n# C\n';
+		expect(chunkStartLines(src)).toEqual([1, 1, 4, 12]);
+		// One start per written slide the kernel cuts (lib/core/slide-boundaries.mjs `splitTopLevel`).
+		expect(chunkStartLines(src).length - 1).toBe(splitTopLevel(src).length);
 	});
 });
 
@@ -391,5 +400,18 @@ describe('a lint card draws backticked spans as code', () => {
 		const doc = Text.of(['# A']);
 		const [d] = findingsToDiagnostics(doc, [{ slide: 1, rule: 'x', severity: 'info', line: '# A', message: 'plain' }], [0]);
 		expect(d.renderMessage).toBeUndefined();
+	});
+});
+
+describe('title-missing: a text field with Done in place of a fix button', () => {
+	const finding = { slide: 1, rule: 'title-missing', severity: 'warning', line: '> A quote.', message: 'This slide has no title.', fix: 'Write a title.', input: 'title', guess: 'Ada Slide' };
+	it('draws the field only when the editor wires onTitle, and never a fix action', () => {
+		const d = doc('> A quote.\n\n— Ada Slide');
+		const [plain] = findingsToDiagnostics(d, [finding]);
+		expect(plain.renderMessage).toBeUndefined();
+		const got: string[] = [];
+		const [wired] = findingsToDiagnostics(d, [finding], { onTitle: (_v: unknown, _f: unknown, t: string) => got.push(t), onFix: () => {} });
+		expect(wired.actions).toBeUndefined();
+		expect(typeof wired.renderMessage).toBe('function');
 	});
 });

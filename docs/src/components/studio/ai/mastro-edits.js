@@ -14,12 +14,11 @@
 // body); fmChunks() translates a human slide number to the raw chunk index the
 // splice machinery below works in, so that machinery stays untouched.
 
-import { slideBoundaries, splitSlideChunks } from '../../../../../lib/core/slide-boundaries.mjs';
+// The written slides, their front matter and their separator lines come from the kernel (spine slice 3): one
+// definition shared with the authoring cores (lib/authoring/slide-split.js), so this file keeps no copy of its own.
+import { chunkBoundaryLines, fmChunks, splitTopLevel } from '../../../../../lib/core/slide-boundaries.mjs';
 
-const FRONT_MATTER = /^---\r?\n[\s\S]*?\r?\n---[ \t]*(\r?\n|$)/;
-function fmChunks(source) {
-  return FRONT_MATTER.test(String(source || '')) ? 2 : 0;
-}
+export { splitTopLevel };
 
 // ── Slide boundaries ──────────────────────────────────────────────────────────
 // WHERE A SLIDE ENDS, asked of the module that knows — `lib/core/slide-boundaries.mjs`,
@@ -65,23 +64,6 @@ export function fenceOpen(text) {
   return marker !== null;
 }
 
-/**
- * The deck's chunks in the shape this module's index math expects: front matter occupies
- * the first two, real slides follow.
- *
- * The two front-matter chunks are RECONSTRUCTED rather than derived, because the boundary
- * scanner is not allowed to look inside front matter — a YAML block's closing `---` is a
- * thematic break to anything that reads it, and its opening `---` makes the first key a
- * setext heading. `fmChunks()` translates a human slide number into this list, exactly as
- * it always did, so every caller below is untouched.
- */
-export function splitTopLevel(source) {
-  const src = String(source || '');
-  const fm = FRONT_MATTER.exec(src);
-  if (!fm) return splitSlideChunks(src).chunks;
-  // The `['', <yaml>]` prefix `source.split(/^---$/m)` produced for a front-matter block.
-  return ['', fm[0].replace(/^---\r?\n/, '').replace(/\r?\n---[ \t]*(\r?\n|$)/, ''), ...splitSlideChunks(src.slice(fm[0].length)).chunks];
-}
 
 // (`bodySplitsSlides` lived here: one predicate covering both "the body smuggles a
 // top-level `---`" and "the body's fence never closes". It was split into the two
@@ -101,31 +83,7 @@ export function splitTopLevel(source) {
  * front-matter lines.
  */
 export function separatorLines(lines) {
-  const all = Array.isArray(lines) ? lines : [];
-  const src = all.join('\n');
-  const fm = FRONT_MATTER.exec(src);
-  const set = new Set();
-  let skip = 0;
-  if (fm) {
-    // The front matter's OWN two `---` lines stay in the set. They are not slide boundaries —
-    // nothing renders between them — but they are what produces the leading `['', <yaml>]`
-    // chunks that `fmChunks()` counts past, and every index calculation in this file is
-    // written against that shape. Dropping them silently shifted every real slide by two.
-    skip = fm[0].replace(/\n$/, '').split('\n').length;
-    set.add(0);
-    set.add(skip - 1);
-  }
-  // The SAME leading-empty rule `splitSlideChunks` applies, so a line walk and a chunk split
-  // cannot land on different slide numbers. They diverged here once: the chunk side dropped a
-  // body-leading empty chunk and this side kept it, so a replace on a deck whose body opens
-  // with a separator INSERTED instead of replacing and duplicated slide one — a regression
-  // against `main`, found by the red team.
-  const body = fm ? src.slice(fm[0].length) : src;
-  const bodyLines = body.split('\n');
-  let seps = slideBoundaries(body).lines;
-  if (seps.length && bodyLines.slice(0, seps[0]).join('\n').trim() === '') seps = seps.slice(1);
-  for (const ln of seps) set.add(ln + skip);
-  return set;
+  return new Set(chunkBoundaryLines((Array.isArray(lines) ? lines : []).join('\n')));
 }
 
 // ── The prompt half ──────────────────────────────────────────────────────────

@@ -134,7 +134,7 @@ describe('new-slide CLI', () => {
     test('returns 0 and emits skeleton on a single valid name', () => {
       const { result, stdout } = captureStdio(() => main(['quote']));
       assert.equal(result, 0);
-      assert.match(stdout, /<!-- @meta\{quote\} -->/);
+      assert.match(stdout, /<!-- @meta\{quote, title=Customer voice\} -->/);
     });
 
     test('returns 1 on unknown component name', () => {

@@ -10,6 +10,7 @@
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { setBoundaryPluginsOff } from '../../../lib/core/boundary-parser.mjs';
 import { deckBodyStart, latticeDocAdapter, openDeck } from '../../../lib/core/lente-host.mjs';
 import { frontMatterBlockOf, splitSlideChunks } from '../../../lib/core/slide-boundaries.mjs';
 
@@ -25,6 +26,9 @@ const FIXTURES = {
   "F6-identical-slides.md": "# Same\n\nBody.\n\n---\n\n# Same\n\nBody.\n\n---\n\n# Other\n",
   "F7-hidden-split.md": "# One\n\n---\n\n<!-- hide -->\n\n## Two, part A\n\nx\n\n## Two, part B\n\ny\n\n---\n\n# Three\n",
   "F8-delete-and-edit.md": "# A\n\nalpha\n\n---\n\n# B\n\nbravo\n\n---\n\n# C\n\ncharlie\n\n---\n\n# D\n\ndelta\n",
+  // Lente's F13 (engineering/decisions/2026-12-11-lente-deck-state-machine.md §11): two dividers, one hidden, a divider
+  // class set by `carry`, and slides before the first. A `light` divider and a carried class that ends the run close it.
+  "F13-sections.md": "---\ntheme: lattice\n---\n\n# Cover\n\n---\n\n# Agenda\n\n---\n\n<!-- @meta{layout=divider, hide} -->\n\n# Backstage\n\n---\n\n# Rehearsal notes\n\n---\n\n<!-- @meta{class=divider, carry} -->\n\n# Results\n\n---\n\n<!-- @meta{class=content, carry} -->\n\n# Revenue\n\n---\n\n<!-- @meta{layout=divider, variant=light} -->\n\n# A closer look\n\n---\n\n```md\n<!-- @meta{layout=divider} -->\n```\n\n# Code, not a divider\n",
 };
 const fixture = (name) => FIXTURES[name];
 const texts = (doc) => doc.units.map((_, i) => doc.unitText(i).trim());
@@ -123,5 +127,148 @@ describe('lente-host: the Lattice deck as a Doc', () => {
     assert.deepEqual(change.slides.edited, [doc.units[150].id]);
     // Records before the edit are shared, not copied.
     assert.equal(after.units[10], doc.units[10]);
+  });
+
+  it('F13: the outline gives three sections; the hidden divider opens one, untitled for readers', () => {
+    const doc = openDeck(fixture('F13-sections.md'));
+    const author = doc.outline();
+    assert.deepEqual(
+      author.groups.map((g) => [g.title, g.units.map((u) => u.title)]),
+      [
+        [null, ['Cover', 'Agenda']],
+        ['Backstage', ['Backstage', 'Rehearsal notes']],
+        ['Results', ['Results', 'Revenue', 'A closer look', 'Code, not a divider']],
+      ],
+    );
+    assert.equal(author.groups[1].units[0].hidden, true);
+    const reader = doc.outline({ reader: true });
+    assert.deepEqual(
+      reader.groups.map((g) => [g.opener, g.title, g.units.map((u) => u.title)]),
+      [
+        [null, null, ['Cover', 'Agenda']],
+        [doc.units[2].id, null, ['Rehearsal notes']],
+        [doc.units[4].id, 'Results', ['Results', 'Revenue', 'A closer look', 'Code, not a divider']],
+      ],
+    );
+  });
+
+  it('a carried divider class opens a section on every slide it reaches, as the engine draws each one a divider', () => {
+    const text = '# Cover\n\n---\n\n<!-- @meta{class=divider, carry} -->\n\n# One\n\n---\n\n# Two\n\n---\n\n<!-- @meta{layout=content} -->\n\n# Own class\n';
+    assert.deepEqual(
+      openDeck(text).units.map((u) => u.opens),
+      [false, true, true, false],
+    );
+  });
+
+  it('an edit to what a slide carries re-reads the slides after it, and only until they inherit what they did', () => {
+    const slides = ['# Cover', '<!-- @meta{class=divider, carry} -->\n\n# One', '# Two', '# Three', '<!-- @meta{class=content, carry} -->\n\n# Four', '# Five'];
+    const text = slides.join('\n\n---\n\n');
+    const doc = openDeck(text);
+    assert.deepEqual(
+      doc.units.map((u) => u.opens),
+      [false, true, true, true, false, false],
+    );
+    const at = text.indexOf(', carry');
+    const next = text.slice(0, at) + text.slice(at + ', carry'.length);
+    const { doc: after, change } = doc.type(next, { from: at, toA: at + ', carry'.length, toB: at });
+    assert.deepEqual(
+      after.units.map((u) => u.opens),
+      openDeck(next).units.map((u) => u.opens),
+    );
+    assert.deepEqual(
+      after.units.map((u) => u.opens),
+      [false, true, false, false, false, false],
+    );
+    assert.equal(change.sections.changed, true);
+    assert.deepEqual(change.slides.edited, [doc.units[1].id]);
+    assert.deepEqual(
+      after.units.map((u) => u.id),
+      doc.units.map((u) => u.id),
+    );
+    // Slide four carries its own class, so what slide five inherits did not change. A same-length edit shifts nothing,
+    // so its record is shared, not re-read; slides two and three, which inherited the edit, are new records.
+    const k = text.indexOf('divider, carry') + 'divide'.length;
+    const same = `${text.slice(0, k)}x${text.slice(k + 1)}`;
+    const { doc: x } = doc.type(same, { from: k, toA: k + 1, toB: k + 1 });
+    assert.deepEqual(
+      x.units.map((u) => u.opens),
+      [false, false, false, false, false, false],
+    );
+    assert.notEqual(x.units[3], doc.units[3]);
+    assert.equal(x.units[5], doc.units[5]);
+  });
+
+  it("outlines each pane's title: its `###`, else its record's title", () => {
+    const text = '## Q3 at a glance\n\n<!-- @meta{pane=list, title=Pipeline by region} -->\n\n- EMEA leads\n\n<!-- @meta{pane=table} -->\n\n### Bookings\n\n| a | b |\n|---|---|\n| 1 | 2 |\n';
+    const [unit] = openDeck(text).outline().groups[0].units;
+    assert.equal(unit.title, 'Q3 at a glance');
+    assert.deepEqual(unit.pieces, ['Pipeline by region', 'Bookings']);
+  });
+
+  it('reads settings as the engine does: a bare <!-- hide --> hides nothing, and two records on one line apply nothing', () => {
+    const bare = openDeck('# A\n\n---\n\n<!-- hide -->\n\n# B\n').outline();
+    assert.deepEqual(
+      bare.groups[0].units.map((u) => u.hidden),
+      [false, false],
+    );
+    // A block shorter than a comment, or one whose first `-->` is not its end, is no record (CodeQL's suffix check).
+    const short = openDeck('# A\n\n---\n\n<!-- @meta{class=divider} --> x\n\n# B\n');
+    assert.deepEqual(
+      short.units.map((u) => u.opens),
+      [false, false],
+    );
+    const pair = openDeck('# A\n\n---\n\n<!-- @meta{class=divider} --><!-- @meta{class=content} -->\n\n# B\n');
+    assert.deepEqual(
+      pair.units.map((u) => u.opens),
+      [false, false],
+    );
+  });
+
+  it('a change of plugin rules re-reads every slide: a record inside a $$ block is text only while math is off', () => {
+    const text = '# A\n\n---\n\n$$\n<!-- @meta{class=divider, hide} -->\n$$\n\n# B\n\n---\n\n# C\n';
+    try {
+      setBoundaryPluginsOff(['math']);
+      assert.deepEqual(
+        openDeck(text).outline().groups.flatMap((g) => g.units.map((u) => u.hidden)),
+        [false, true, false],
+      );
+      setBoundaryPluginsOff([]);
+      const doc = openDeck(text);
+      assert.deepEqual(
+        doc.units.map((u) => u.opens),
+        [false, false, false],
+      );
+      assert.deepEqual(
+        doc.outline().groups.flatMap((g) => g.units.map((u) => u.hidden)),
+        [false, false, false],
+      );
+    } finally {
+      setBoundaryPluginsOff([]);
+    }
+  });
+
+  it('a key that turns a line into a link definition re-reads the slide: the definition lets a tag swallow a record', () => {
+    // The S7 checker's repro on #4071: with `[a] /u` a paragraph, `<x-y>` continues it and the record is its own block;
+    // typing `:` makes `[a]: /u` a definition, `<x-y>` opens an HTML block, and the record inside it applies nothing.
+    for (const record of ['@meta{class=divider}', '@meta{hide}']) {
+      const text = `# A\n\n---\n\n[a] /u\n<x-y>\n<!-- ${record} -->\n\n# B\n`;
+      const doc = openDeck(text);
+      const at = text.indexOf('] /u') + 1;
+      const next = `${text.slice(0, at)}:${text.slice(at)}`;
+      const { doc: after } = doc.type(next, { from: at, toA: at, toB: at + 1 });
+      const fresh = openDeck(next);
+      assert.deepEqual(
+        after.units.map((u) => u.opens),
+        fresh.units.map((u) => u.opens),
+      );
+      assert.deepEqual(
+        after.outline().groups.flatMap((g) => g.units.map((u) => u.hidden)),
+        fresh.outline().groups.flatMap((g) => g.units.map((u) => u.hidden)),
+      );
+      assert.deepEqual(
+        fresh.units.map((u) => u.opens),
+        [false, false],
+      );
+    }
   });
 });

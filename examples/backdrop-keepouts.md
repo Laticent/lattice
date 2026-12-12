@@ -41,7 +41,7 @@ The keep-outs exist for that edge.
 
 ---
 
-<!-- @meta{layout=big-number} -->
+<!-- @meta{layout=big-number, title=Net revenue retention · FY26} -->
 
 `Net revenue retention · FY26`
 
@@ -50,7 +50,7 @@ The keep-outs exist for that edge.
 
 ---
 
-<!-- @meta{layout=big-number, class=backdrop-clear-footer} -->
+<!-- @meta{layout=big-number, class=backdrop-clear-footer, title=clear-footer · for contrast} -->
 
 `clear-footer · for contrast`
 

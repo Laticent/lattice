@@ -93,7 +93,7 @@ A shelter running this full has no slack for a cold snap or a family arriving at
 
 ---
 
-<!-- @meta{layout=big-number} -->
+<!-- @meta{layout=big-number, title=The gap we are carrying} -->
 <!-- tier: standard -->
 
 `The gap we are carrying`
@@ -103,7 +103,7 @@ A shelter running this full has no slack for a cold snap or a family arriving at
 
 ---
 
-<!-- @meta{layout=quote} -->
+<!-- @meta{layout=quote, title="Renata D., guest referred during an April waitlist"} -->
 <!-- tier: standard -->
 
 > They had no bed, but someone sat with me, made the calls, and found me a couch for the night. That call kept me going.

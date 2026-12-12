@@ -96,11 +96,11 @@ Fourteen palettes, four more tuned for color-blind viewers, and the moon beside 
 
 ## You see a too-full slide before the room does.
 
-<!-- @meta{pane=content} -->
+<!-- @meta{pane=content, title=The Coach panel} -->
 
 ![The Coach panel in the Craft view, with the deck's craft and style grades](media/getting-started/coach-panel.jpg)
 
-<!-- @meta{pane=cards-stack} -->
+<!-- @meta{pane=cards-stack, title=What the Coach flags} -->
 
 - The Coach
   - Grades the deck and lists every finding with its fix.

@@ -19,7 +19,7 @@ A pane is the one narrow box a wide deck has; the read-across grid now stacks th
 ## A short amendment, beside its context.
 
 <!-- @meta{layout=columns, class=ratio-50-50} -->
-<!-- @meta{pane=redline three-col} -->
+<!-- @meta{pane=redline three-col, title=The amendment} -->
 
 > Two or more designated methods.
 
@@ -27,7 +27,7 @@ A pane is the one narrow box a wide deck has; the read-across grid now stacks th
 
 - **Floor.** One now suffices.
 
-<!-- @meta{pane=list} -->
+<!-- @meta{pane=list, title=What it changes} -->
 
 - The floor drops to one method
 - The homepage link becomes mandatory
@@ -39,7 +39,7 @@ A pane is the one narrow box a wide deck has; the read-across grid now stacks th
 ## The same stack on a dark slide.
 
 <!-- @meta{layout=columns, class=ratio-50-50 dark} -->
-<!-- @meta{pane=redline three-col} -->
+<!-- @meta{pane=redline three-col, title=The amendment} -->
 
 > Reports are due within thirty days.
 
@@ -47,7 +47,7 @@ A pane is the one narrow box a wide deck has; the read-across grid now stacks th
 
 - **Window.** The deadline roughly halves.
 
-<!-- @meta{pane=list} -->
+<!-- @meta{pane=list, title=What it changes} -->
 
 - Finance owns the new deadline
 - The first report under it lands in March
@@ -59,13 +59,13 @@ A pane is the one narrow box a wide deck has; the read-across grid now stacks th
 ## A split redline in a half pane.
 
 <!-- @meta{layout=columns, class=ratio-50-50} -->
-<!-- @meta{pane=redline split} -->
+<!-- @meta{pane=redline split, title=The amendment} -->
 
 > Two or more designated methods for submitting requests.
 
 > At least one designated method, including a homepage link.
 
-<!-- @meta{pane=list} -->
+<!-- @meta{pane=list, title=What it changes} -->
 
 - The floor drops to one method
 - The homepage link becomes mandatory

@@ -28,6 +28,7 @@ import { firstSlideShown } from './first-slide';
 import { iconPreviewOption } from './icon-preview';
 import { blurToDoorbell } from './studio-filo';
 import type { MeasuredPhoto } from './thin-card-fix';
+import { loadTitleWriter } from './title-writer';
 import { tourChromeMargin } from './tour-chrome';
 
 // The ink tooltip's `hideOn` (lint-tooltip-keep.ts), set when the thin-card module loads. It lives in that lazy chunk because
@@ -830,6 +831,17 @@ export const Editor = React.forwardRef<EditorHandle, {
 							const doc = v.state.doc;
 							void core.applyFixWhenReady(docString(doc), f, vocabSets).then((out: string | null) => {
 								if (out != null && v.state.doc === doc) v.dispatch({ changes: { from: 0, to: doc.length, insert: out }, annotations: editAs.of({ label: 'Quick fix', origin: 'lint' }) });
+							});
+						},
+						// Done on a `title-missing` card: the confirmed title into the slide's or pane's record, one undo step. The
+						// writer (docs/src/components/studio/slide-title-edit.mjs) loads on the first Done, not with the lint core; a keystroke typed
+						// meanwhile wins, and the title is dropped, as a fix is.
+						// biome-ignore lint/suspicious/noExplicitAny: lint-core finding + CM view.
+						onTitle: (v: any, f: any, title: string) => {
+							const doc = v.state.doc;
+							void loadTitleWriter().then((w) => {
+								const out = w ? w.applyTitle(docString(doc), f, title, { specs: core.PANE_SPEC }) : null;
+								if (out != null && v.state.doc === doc) v.dispatch({ changes: { from: 0, to: doc.length, insert: out }, annotations: editAs.of({ label: 'Title', origin: 'lint' }) });
 							});
 						},
 						// "Fix all N in this deck" on a lint card: that rule's fixes, every one, as one undoable edit.
