@@ -3,7 +3,7 @@ import { defaultKeymap } from '@codemirror/commands';
 import { syntaxHighlighting } from '@codemirror/language';
 import { type Diagnostic, linter, lintGutter } from '@codemirror/lint';
 import { Annotation, ChangeSet, EditorSelection as CmSelection, Compartment, EditorState, type Extension, StateEffect, type Text, Transaction } from '@codemirror/state';
-import { closeHoverTooltips, EditorView, hasHoverTooltips, highlightActiveLine, highlightActiveLineGutter, hoverTooltip, keymap, layer, lineNumbers, RectangleMarker, scrollPastEnd, ViewPlugin, type ViewUpdate } from '@codemirror/view';
+import { closeHoverTooltips, EditorView, hasHoverTooltips, highlightActiveLine, highlightActiveLineGutter, hoverTooltip, keymap, layer, lineNumbers, RectangleMarker, scrollPastEnd, tooltips, ViewPlugin, type ViewUpdate } from '@codemirror/view';
 import * as React from 'react';
 import { QuickScroll } from '@/components/ui/quick-scroll';
 import { deckMarkdown } from '@/lib/deck-language/deck-language';
@@ -91,6 +91,18 @@ const wantsRelint = (u: ViewUpdate) => u.transactions.some((tr) => tr.effects.so
 // `EditorView.domEventHandlers` — those attach to `contentDOM`, which is the text and
 // excludes the gutters, so a handler registered that way never sees the marker hover at
 // all (it looks correct, does nothing, and the two popups stay).
+// THE ROOM A TOOLTIP HAS IS THE EDITOR'S, NOT THE WINDOW'S. CodeMirror decides whether a tooltip fits above its line by
+// measuring against the window, but the Studio's own bars sit over the top of the window: on a phone the photo verdict's
+// tooltip opened above the deck's first slide and its header slid under the tab bar (the owner's iPhone, 2026-12-12).
+// Measured against the editor's visible box, a tooltip with no room above opens below its line instead.
+const editorTooltips = tooltips({
+	tooltipSpace: (view) => {
+		const r = view.scrollDOM.getBoundingClientRect();
+		const win = view.dom.ownerDocument.defaultView;
+		return { top: Math.max(r.top, 0), left: Math.max(r.left, 0), bottom: Math.min(r.bottom, win?.innerHeight ?? r.bottom), right: Math.min(r.right, win?.innerWidth ?? r.right) };
+	},
+});
+
 const oneLintTooltip = ViewPlugin.define((view: EditorView) => {
 	const onMouseOver = (event: Event) => {
 		const target = event.target as HTMLElement | null;
@@ -1185,6 +1197,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 						lintComp.current.of(buildLint()),
 						lintGutter(),
 						oneLintTooltip,
+						editorTooltips,
 						editorTheme,
 						// Room to breathe past the last line — the give Monaco has by default
 						// (`scrollBeyondLastLine`) and CodeMirror ships as a one-line extension.

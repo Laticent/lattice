@@ -638,3 +638,25 @@ for (const width of [1440, 390]) {
 		expect((await deckText(page)).match(/image-card-light/g)).toHaveLength(2);
 	});
 }
+
+// The owner's iPhone (2026-12-12): the deck's first slide's warning, tapped on the Source tab with the keyboard taking half
+// the screen. CodeMirror measured the room above the line against the window, so the tooltip opened above and its header
+// slid under the Studio's tab bar. Measured against the editor's own visible box (Editor.tsx `editorTooltips`), it opens
+// where it fits. The tooltip must sit wholly inside the editor's visible box. 664 px tall is a 390-wide phone with its
+// keyboard up.
+test('the ink tooltip opens inside the editor, not under the Studio bars @webkit-phone', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await gotoStudio(page);
+	await typeDeck(page, `${DARK_PHOTO_DECK}\n---\n\n${DARK_PHOTO_DECK.replace('A quiet harbor.', 'A second harbor.').split('---\n\n').pop()}`);
+	await page.setViewportSize({ width: 390, height: 664 });
+	await page.getByRole('button', { name: 'Markdown source', exact: true }).first().click();
+	await page.locator('.cm-lintRange-warning').first().tap();
+	const tip = page.locator('.cm-tooltip-lint');
+	await expect(tip.locator('.cm-diagnosticAction').first()).toBeVisible({ timeout: 20_000 });
+	// A frame for CodeMirror's measure to place it.
+	await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+	const [t, s] = await Promise.all([tip.boundingBox(), page.locator('.cm-scroller').first().boundingBox()]);
+	expect(t && s, 'the tooltip and the editor have boxes').toBeTruthy();
+	expect(t!.y, `the tooltip's top (${Math.round(t!.y)}) is hidden above the editor's top (${Math.round(s!.y)})`).toBeGreaterThanOrEqual(s!.y - 1);
+	expect(t!.y + t!.height, 'the tooltip runs past the editor\'s bottom').toBeLessThanOrEqual(s!.y + s!.height + 1);
+});
