@@ -182,6 +182,7 @@ export function ShareSheet({ open, onOpenChange, deckTitle, source, deckId, fini
 				// the engine's raw text ("Failed to fetch dynamically imported module: /_astro/…")
 				// blames the deck and leaks a hashed asset URL into boardroom-facing copy (#1242).
 				// A cancel the author asked for is not a failure, and must not be reported as one.
+				console.error('[share] export failed', key, e, (e as Error)?.stack);
 				if ((e as Error)?.name === 'AbortError') notify(`${label} canceled.`);
 				// AT THE TOP. A failure tells the author to try again, and the button to try again with
 				// is this sheet's action row, at the bottom at every width. The toaster's bottom place
