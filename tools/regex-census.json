@@ -775,7 +775,7 @@
     "/<footer\\b[\\s\\S]*?<\\/footer>/i": "polynomial",
     "/<footer\\b[^>]*>[\\s\\S]*?<\\/footer>/": "polynomial",
     "/<footer\\b[^>]*>[\\s\\S]*?<\\/footer>/g": "polynomial",
-    "/<g class=\"legend\" transform=\"translate\\(([-\\d.]+),\\s*([-\\d.]+)\\)\"><rect width=\"18\" height=\"18\"([^>]*)\\/><text x=\"22\" y=\"14\">/g": "safe",
+    "/<g class=\"legend\" transform=\"translate\\(([-\\d.]+),\\s*([-\\d.]+)\\)\"><rect width=\"18\" height=\"18\"([^>]*?)(\\/>|><\\/rect>)<text x=\"22\" y=\"14\">/g": "safe",
     "/<h2[^>]*>([\\s\\S]*?)<\\/h2>/": "polynomial",
     "/<h2[^>]*>/": "polynomial",
     "/<h2\\b[^>]*>[\\s\\S]*?<\\/h2>/i": "polynomial",

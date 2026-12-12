@@ -1139,7 +1139,17 @@ behavior. So the player bake:
 - draws in a stage `DIAGRAM_STAGE_WIDTH` (784 px) wide outside the slide, the box the CLI's worker
   draws in (Puppeteer's 800 px viewport less the body margins; `render-worker.js` now states it).
   Mermaid sizes a Gantt from that box and measures an xychart's labels inside an svg scaled to it,
-  so drawing in the slide gave a 1280-wide Gantt where the PDF has a 784-wide one.
+  so drawing in the slide gave a 1280-wide Gantt where the PDF has a 784-wide one;
+- places that stage where the worker's box sits, `DIAGRAM_STAGE_OFFSET` (8 px) from the page's corner:
+  the worker's bare page puts its `#container` behind an 8 px body margin, and an xychart measures its
+  labels with `getBoundingClientRect`, in page coordinates, so a stage at (0, 0) rounded every label a
+  few millionths apart and moved each position in the chart (`render-worker.js` states the margin).
+
+The finishing string passes (`spacePieLegend`, `finishSankeySvg`, `finishGanttAxis`, `labelDiagramSvg`,
+`stampNaturalSize`) run in both hosts on differently serialized markup: the worker hands them
+`XMLSerializer` output, where an empty element is written `<rect …/>`, and the Studio hands them
+Mermaid's own HTML-serialized string, `<rect …></rect>`. A pattern in them must read both forms
+(`spacePieLegend` read only `/>`, so the Studio's pie key kept Mermaid's 22-unit rows).
 
 The live preview keeps its own config and Mermaid's own temporary box. Two changes reach every
 browser render, the preview included, because they change no pixel: the token reader hands Mermaid
