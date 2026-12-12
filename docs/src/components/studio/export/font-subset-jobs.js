@@ -22,7 +22,7 @@ export function faceSubsetter() {
 
 function playerFonts() {
 	player ||= (async () => {
-		const [mod, { default: url }] = await Promise.all([import('../../../playground/player-fonts.generated.js'), import('harfbuzzjs/hb-subset.wasm?url')]);
+		const [mod, { default: url }] = await Promise.all([import('@/playground/player-fonts.generated.js'), import('harfbuzzjs/hb-subset.wasm?url')]);
 		mod.setSubsetWasm(await wasmBytes(url, 'hb-subset.wasm'));
 		return mod;
 	})();
