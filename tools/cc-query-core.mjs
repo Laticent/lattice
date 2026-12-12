@@ -867,6 +867,10 @@ export function boot(snap) {
 
   // Stale claims
   out.push(`STALE CLAIMS (${stale.length})`, ...(stale.length ? stale.map((c) => `  ${c.kind}: ${c.text}`) : ['  none']));
+  // A baton holder get_session reported gone (below the stop): the PR has no session to drive it.
+  const gone = new Set(snap.gone || []);
+  const orphaned = Object.entries(snap.prs || {}).filter(([, p]) => p.state === 'open' && gone.has(p.holder?.session));
+  if (orphaned.length) out.push(`HOLDER GONE (${orphaned.length})`, ...orphaned.map(([n, p]) => `  #${n} ${clip(p.title || '')}: its session ${p.holder.session} is gone; hand it over or close it`));
 
   // Scheduled tasks
   // The command center's own tasks: those bound to the role's holder (or this session). Workers' check-ins are theirs.

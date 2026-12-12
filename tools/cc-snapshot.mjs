@@ -39,7 +39,8 @@
  * The last session field is the row's post_turn_summary.needs_action, or its status_detail when its
  * status_category is need_input; empty means the row had a summary that needs nothing; `?` means the
  * row carried no summary (the builder then asks for a summaries line). A summaries line may name a
- * session no page listed: that is a get_session read from below the stop. A `|` inside a field is written
+ * session no page listed: that is a get_session read from below the stop, `id|ARCHIVED|COMPLETED|` for an
+ * archived row a page showed, or `id|GONE||` when get_session answered "not found". A `|` inside a field is written
  * as `/`. The counts are the writer's own: they catch a line dropped between header and body, not a row
  * left out of both, so the digest is only as complete as the command center's reading of its pages.
  *
@@ -99,6 +100,8 @@ export const DIGEST = {
   summaries: ['id', 'status', 'bucket', 'needs'],
 };
 const statusOf = (v) => (/^SESSION_STATUS_/.test(v) ? v : `SESSION_STATUS_${v}`);
+/** A get_session read that answered "not found": the digest's GONE, or `{id, gone: true}` saved by hand. */
+const isGone = (g) => g?.gone === true || /GONE$/.test(g?.session_status || '');
 const bucketOf = (v) => (/^SESSION_STATUS_BUCKET_/.test(v) ? v : `SESSION_STATUS_BUCKET_${v}`);
 const summaryOf = (needs) => (needs === '?' ? undefined : needs ? { needs_action: needs } : {});
 
@@ -211,6 +214,7 @@ export function buildSnapshot(files, { now, me = null } = {}) {
   for (const n of ['summaries.json', ...summaryFiles.map((x) => x.n)]) {
     if (files[n] === undefined) continue;
     const reads = [].concat(files[n]).map((g) => g?.ccr ?? g);
+    for (const r of reads) if (r?.id && isGone(r)) r.gone = true;
     if (!reads.some((r) => r?.id)) missing.push(`${n}: not a get_session result (no id); save each result as returned`);
     for (const r of reads) if (r?.id) filled.set(r.id, r);
   }
@@ -220,7 +224,7 @@ export function buildSnapshot(files, { now, me = null } = {}) {
     const g = filled.get(s.id);
     // get_session is newer than the list row: its status wins (live, 2026-12-12: a row read as review-ready
     // had been archived since).
-    if (g?.session_status) s.session_status = g.session_status;
+    if (g?.session_status) s.session_status = g.gone ? 'SESSION_STATUS_ARCHIVED' : g.session_status;
     if (g?.status_bucket) s.status_bucket = g.status_bucket;
     if (!isLive(s) || isWorking(s) || hasSummary(s)) continue;
     const summary = g?.post_turn_summary ?? g?.external_metadata?.post_turn_summary;
@@ -240,13 +244,13 @@ export function buildSnapshot(files, { now, me = null } = {}) {
       if (seen.has(id)) continue;
       const g = filled.get(id);
       if (!g) missing.push(`summaries-${nextSummary++}.json: get_session(${id}) (${why}: below the stop, on no page read)`);
-      else if (isLive({ session_status: g.session_status })) sessions.push(structuredClone({ ...g, post_turn_summary: g.post_turn_summary ?? g.external_metadata?.post_turn_summary ?? {} }));
+      else if (!g.gone && isLive({ session_status: g.session_status })) sessions.push(structuredClone({ ...g, post_turn_summary: g.post_turn_summary ?? g.external_metadata?.post_turn_summary ?? {} }));
     }
-    for (const [id, g] of filled) if (!seen.has(id) && !known.has(id) && isLive({ session_status: g.session_status })) sessions.push(structuredClone({ ...g, post_turn_summary: g.post_turn_summary ?? g.external_metadata?.post_turn_summary ?? {} }));
+    for (const [id, g] of filled) if (!seen.has(id) && !known.has(id) && !g.gone && isLive({ session_status: g.session_status })) sessions.push(structuredClone({ ...g, post_turn_summary: g.post_turn_summary ?? g.external_metadata?.post_turn_summary ?? {} }));
   }
 
   if (missing.length) return { snapshot: null, missing };
-  return { snapshot: { now, ...(me ? { me } : {}), ...(stop ? { sessions_stop: stop, read_below_stop: [...filled.keys()].filter((id) => !seen.has(id)) } : {}), sessions, triggers: t.data, asks }, missing: [] };
+  return { snapshot: { now, ...(me ? { me } : {}), ...(stop ? { sessions_stop: stop, read_below_stop: [...filled.keys()].filter((id) => !seen.has(id)), gone: [...filled.values()].filter((g) => g.gone).map((g) => g.id) } : {}), sessions, triggers: t.data, asks }, missing: [] };
 }
 
 /** The input files older than `maxAgeMin` minutes at `nowMs`, by modification time. PURE given `mtimes`. */

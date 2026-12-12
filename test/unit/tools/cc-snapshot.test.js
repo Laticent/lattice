@@ -329,4 +329,25 @@ describe('cc-snapshot', () => {
     assert.match(parseDigest(DIGEST.replace('has_more=false rows=3', 'stop=page3 rows=3')).missing.join(), /the only stop is stop=all-archived/);
     assert.match(parseDigest(DIGEST.replace('has_more=false rows=3', 'stop=all-archived has_more=false rows=3')).missing.join(), /both stop= and has_more=/);
   });
+  test('stop, cold start round 2: a holder get_session finds gone counts as read and shows as gone; one never read still refuses', async () => {
+    const { unseenHolders, boot } = await import(path.join(ROOT, 'tools', 'cc-query-core.mjs'));
+    const d = DIGEST.replace('has_more=false rows=3', 'stop=all-archived rows=3').replace('## summaries rows=1\nsession_DEPS|IDLE|REVIEW_READY|', '## summaries rows=3\nsession_DEPS|IDLE|REVIEW_READY|\nsession_OLD2058|GONE||\nsession_ARCH3856|ARCHIVED|COMPLETED|');
+    const { files, missing } = parseDigest(d);
+    assert.deepEqual(missing, []);
+    const { snapshot } = buildSnapshot(files, { now: NOW, me: 'session_CC' });
+    assert.deepEqual(snapshot.gone, ['session_OLD2058']);
+    assert.ok(!snapshot.sessions.some((s) => s.id === 'session_OLD2058' || s.id === 'session_ARCH3856'), 'neither joins the board');
+    const prs = {
+      2058: { state: 'open', title: 'parked until 1.0', holder: { session: 'session_OLD2058' } },
+      3856: { state: 'open', title: 'archived holder', holder: { session: 'session_ARCH3856' } },
+      4200: { state: 'open', title: 'never read', holder: { session: 'session_NEVER' } },
+    };
+    assert.deepEqual(unseenHolders({ ...snapshot, prs }), [{ pr: 4200, session: 'session_NEVER' }]);
+    delete prs[4200];
+    assert.deepEqual(unseenHolders({ ...snapshot, prs }), []);
+    assert.match(boot({ ...snapshot, prs }), /^HOLDER GONE \(1\)\n {2}#2058 parked until 1\.0: its session session_OLD2058 is gone; hand it over or close it$/m);
+    // A gone read saved as JSON by hand works the same way.
+    const json = { ...stopped(), 'summaries-1.json': { id: 'session_X', gone: true } };
+    assert.deepEqual(buildSnapshot(json, { now: NOW, me: 'session_CC' }).snapshot.gone, ['session_X']);
+  });
 });

@@ -295,7 +295,7 @@ async function main() {
   const unseen = o.boot ? unseenHolders(snap) : [];
   if (unseen.length) {
     console.error('cc:boot: not booted. The session read stopped at an all-archived page, and these baton holders are on no page read:');
-    for (const u of unseen) console.error(`  - #${u.pr}: get_session(${u.session}), then add it to summaries and run cc:boot again`);
+    for (const u of unseen) console.error(`  - #${u.pr}: get_session(${u.session}) and add its summaries line (\`id|ARCHIVED|COMPLETED|\` if a page read showed it archived; \`id|GONE||\` if get_session says not found), then run cc:boot again`);
     process.exit(2);
   }
   withAsked(snap, o);
