@@ -155,4 +155,26 @@ describe('Tip', () => {
 		});
 		expect(document.querySelector('[data-slot="tooltip-content"]')).toBeNull();
 	});
+	it('lets a hint that is already fading finish, when a press comes during the fade', async () => {
+		// Escape (or a blur) starts a hint's fade; a press inside that fade must not switch the fade off mid-way, or its
+		// `animationend` never comes and the hint stays mounted (the checker's second round on #4079).
+		stubFocusVisible(true);
+		stubFade();
+		render(<Tip label="Version history — save & restore snapshots"><button type="button">Version history</button></Tip>);
+		const button = screen.getByRole('button', { name: 'Version history' });
+		await act(async () => button.focus());
+		await screen.findByRole('tooltip');
+		await act(async () => fireEvent.keyDown(button, { key: 'Escape' }));
+		const fading = document.querySelector('[data-slot="tooltip-content"]');
+		expect(fading?.getAttribute('data-state')).toBe('closed');
+		await act(async () => {
+			fireEvent.pointerDown(button, { pointerType: 'touch', button: 0 });
+			fireEvent.click(button);
+		});
+		expect(document.querySelector('[data-slot="tooltip-content"]')?.className ?? '').not.toContain('animate-none!');
+		// Presence ends a fade only on an `animationend` named like the running animation.
+		const end = Object.assign(new Event('animationend', { bubbles: true }), { animationName: 'exit' });
+		await act(async () => fading?.dispatchEvent(end));
+		expect(document.querySelector('[data-slot="tooltip-content"]')).toBeNull();
+	});
 });

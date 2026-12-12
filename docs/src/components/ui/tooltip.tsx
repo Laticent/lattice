@@ -221,9 +221,13 @@ function KeyboardFocusTip({
   // marked on its `pointerdown`, the event Radix closes an open hint on (before the click); marked only on the click, the
   // fade had already started, and turning it off mid-way meant its `animationend` never came, so the hint stayed mounted.
   // The capture phase runs before Radix's handler, so the mark and the close land in one commit. The click covers a
-  // keyboard press (Enter or Space), which sends no pointerdown.
+  // keyboard press (Enter or Space), which sends no pointerdown. Only a press on an OPEN hint is marked: a hint already
+  // fading (Escape or a blur closed it) finishes its fade, because switching the fade off mid-way strands it the same way.
   const [pressed, setPressed] = React.useState(false)
-  const onPress = React.useCallback(() => setPressed(true), [])
+  const openRef = React.useRef(false)
+  const onPress = React.useCallback(() => {
+    if (openRef.current) setPressed(true)
+  }, [])
   const onFocusCapture = React.useCallback((e: React.FocusEvent) => {
     let keyboard = true
     try {
@@ -252,6 +256,7 @@ function KeyboardFocusTip({
   const onOpenChange = React.useCallback((next: boolean) => {
     if (next && dropOpen.current) return
     if (next) setPressed(false)
+    openRef.current = next
     // NOT reset on close: a closing hint stays on screen through its fade-out, and clearing the flag then
     // gave it its hit box back mid-fade. The tap that moved focus off the launcher went down on Workspace
     // settings and came up on the fading hint, so no click fired (model-spine on `mobile`, 20 of 20). Every
