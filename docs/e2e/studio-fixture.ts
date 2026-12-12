@@ -1159,52 +1159,29 @@ async function selectAllInEditor(page: Page, label = 'Deck source'): Promise<voi
 }
 
 /**
- * Open the current slide's Slide settings, at any width. There are three doors, and the layout picks one:
- *  - the editor bar's Slide settings button, while the bar has room for it;
- *  - the same item in the bar's ⋯ menu, once the bar has moved it out to fit its pane (StudioShell `EDIT_FIT`). At
- *    820px the editor pane is about 375px wide, so this is the tablet door;
- *  - at phone width, the bottom bar's Settings, which opens both scopes behind a Slide | Deck switch.
+ * Open the current slide's Slide settings, at any width, through ONE door that does not move: the command palette's
+ * "Slide settings" command (StudioShell `slide-settings`). It runs the same action as the editor bar's button, its ⋯ menu
+ * item and the phone's bottom-bar Settings (`setInspectorScope('slide')`, then open), so it lands in the SLIDE scope on
+ * every layout.
  *
- * Which door exists is decided after a resize by React's re-render and the bar's fit, so the helper waits for both
- * (`layoutSettled`) before it looks. A copy of this in image-card-register counted the bar button the moment it had
- * resized 390 → 820px: it saw the button while the fit had not yet run, and passed; under load the fit had run, it saw
- * 0, took the phone route, and waited for a bottom bar 820px never draws (a nightly shard, 2026-11-17).
+ * The bar's doors were the old route, and they move: the bar re-fits whenever the issue count, the selection or the fonts
+ * change (StudioShell `useRowFit`), and that moves Slide settings between the bar and the ⋯ menu between a read and a
+ * press. The old helper read the door, pressed, and retried when it had moved (F9). Those doors keep their own tests
+ * (inspector.spec, one-side-pane.spec); this helper only needs to get there.
  */
 export async function openSlideSettings(page: Page): Promise<void> {
 	await layoutSettled(page);
-	const direct = page.getByRole('button', { name: CHROME.slideSettings }).filter({ visible: true });
-	const more = page.getByRole('button', { name: CHROME.editorMore, exact: true }).filter({ visible: true });
-	// Every door must land in the SLIDE scope, not merely open the panel: the same panel holds the Deck scope. The
-	// slide's own section strip (SlideContext `Slide settings sections`) is drawn only there, whichever door opened it;
-	// the Slide | Deck switch is not on every layout (desktop's rail opens the slide scope directly).
+	// The slide's own section strip (SlideContext `Slide settings sections`) is drawn only in the SLIDE scope, whichever
+	// door opened the panel: it is the proof the right scope is open.
 	const slideScope = page.getByRole('tablist', { name: 'Slide settings sections' }).filter({ visible: true }).first();
-	// The bar can still re-fit after the settle: its fit re-runs when the issue count, the selection or the fonts change
-	// (StudioShell `useRowFit` key), and that moves Slide settings between the bar and the ⋯ menu. So the door read is
-	// not trusted on its own: the strip is the signal that the door was right. A door that moved between the read and
-	// the click fails its short attempt, and the next attempt reads the bar again. Nothing is clicked once the strip
-	// shows, so no attempt can close what an earlier one opened.
-	await expect(async () => {
-		if (await slideScope.isVisible()) return;
-		const menu = page.getByRole('menu').filter({ visible: true });
-		if (await menu.count()) await page.keyboard.press('Escape');
-		if (await direct.count()) await direct.first().click({ timeout: 2_000 });
-		else if (await more.count()) {
-			await more.first().click({ timeout: 2_000 });
-			await page.getByRole('menuitem', { name: CHROME.slideSettings }).click({ timeout: 2_000 });
-		} else {
-			// The phone door is two steps, and an attempt can end between them: the sheet is open but its Slide | Deck switch
-			// is not ready yet (a nightly, webkit-phone, 2026-11-17). Pressing Settings again then fails, because the open
-			// sheet covers the bottom bar ("sheet-title … intercepts pointer events"). So the attempt asks whether the SHEET
-			// is open, by its title, the element that intercepts the press, and presses Settings only when it is not. Asking
-			// whether the switch is on screen instead still pressed Settings in that window and spent the attempt on it
-			// (checker, #3298). The switch sets the scope rather than toggling it (StudioShell `setInspectorScope`), so
-			// pressing Slide again is harmless.
-			const sheetOpen = page.locator('[data-slot="sheet-title"]').filter({ hasText: /^Settings$/, visible: true });
-			if (!(await sheetOpen.count())) await page.getByRole('button', { name: CHROME.deckSettingsAt.mobileButton, exact: true }).first().click({ timeout: 2_000 });
-			await page.getByRole('button', { name: 'Slide scope', exact: true }).filter({ visible: true }).first().click({ timeout: 2_000 });
-		}
-		await expect(slideScope).toBeVisible({ timeout: 2_000 });
-	}).toPass({ timeout: 15_000 });
+	if (await slideScope.isVisible()) return;
+	if (await page.getByRole('menu').filter({ visible: true }).count()) await page.keyboard.press('Escape');
+	await page.keyboard.press('ControlOrMeta+k');
+	const search = page.getByPlaceholder('Search or run a command…');
+	await expect(search).toBeVisible();
+	await search.fill('Slide settings');
+	await page.getByRole('option', { name: /^Slide settings/ }).click();
+	await expect(slideScope).toBeVisible();
 }
 
 /** Open the current slide's Slide settings at its Look section, at any width (see `openSlideSettings`). */

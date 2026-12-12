@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { insertVia } from './compose-insert';
-import { caretSettled, editorFocusSettled, expect, gotoStudio, persistedSource, pressSettled, setEditorContent, studioRedo, studioUndo, test } from './studio-fixture';
+import { caretSettled, editorFocusSettled, expect, gotoStudio, persistedSource, pressSettled, setEditorContent, studioRedo, studioUndo, test, waitForStudioPaint } from './studio-fixture';
 
 /** The saved deck text. The store keeps it JSON-encoded, so decode it before comparing bytes. */
 async function savedDeck(page: Page): Promise<string> {
@@ -313,6 +313,7 @@ test.describe('compose pill editor', () => {
 		await expect.poll(() => savedDeck(page)).toContain('`{SHIPPED, c2}` `{Status}`');
 		await editor(page).getByRole('button', { name: 'Done' }).click();
 		await page.reload();
+		await waitForStudioPaint(page); // `reload` returns at the load event, before the Studio hydrates (F3)
 		await page.getByRole('button', { name: COMPOSE, exact: true }).first().click();
 		await page.locator('.cs-host .ProseMirror').waitFor();
 		await expect(chip(page, 'Status')).toHaveCount(1);

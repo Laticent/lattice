@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import type { Page } from '@playwright/test';
 import JSZip from 'jszip';
 import { confirmPhotoFormat } from './photo-format';
-import { CHROME, expect, expectNotice, gotoStudio, keepNotices, keptNotices, setEditorContent, settingsSection, test } from './studio-fixture';
+import { CHROME, expect, expectNotice, gotoStudio, keepNotices, keptNotices, setEditorContent, settingsSection, test, waitForStudioPaint } from './studio-fixture';
 
 // A Library photo has to SURVIVE: a backup carries it, a restore puts it back where it was, the storage
 // line counts it, and deleting a deck takes its private photos with it
@@ -330,6 +330,7 @@ test('a new photo keeps its bytes in the storage vault, and shows after a reload
 	expect(row?.vault, 'the row names its vault file').toMatch(/^Library\/Images\/m_[a-z0-9_]+\.png$/);
 	expect(row, 'and holds no bytes of its own').toMatchObject({ hasBlob: false, hasData: false });
 	await page.reload();
+	await waitForStudioPaint(page); // `reload` returns at the load event, before the Studio hydrates (F3)
 	await openLibraryImages(page);
 	expect(await cardDecoded(page, 'door')).toBe(240);
 });

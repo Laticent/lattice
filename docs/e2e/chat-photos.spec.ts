@@ -1,5 +1,5 @@
 import { deflateSync } from 'node:zlib';
-import { CHROME, expect, expectNotice, gotoStudio, noNotice, openChatAtWidth, test } from './studio-fixture';
+import { CHROME, expect, expectNotice, gotoStudio, noNotice, openChatAtWidth, test, waitForStudioPaint } from './studio-fixture';
 
 // A PHOTO IN THE STUDIO CHAT, ON THE REAL SURFACE.
 //
@@ -304,6 +304,7 @@ test('a sent clip lives in Library → Videos, survives a reload, and Regenerate
 
 	// A reload empties every in-memory copy: what is left is what the shelf and the thread kept.
 	await page.reload();
+	await waitForStudioPaint(page); // `reload` returns at the load event, before the Studio hydrates (F3)
 	await openChatAtWidth(page, 1440);
 	const playBtn = page.getByTestId('chat-message-photos').getByRole('button', { name: /^Play video walkthrough-[a-z0-9]+, 0:0\d$/ });
 	const poster = playBtn.locator('img');

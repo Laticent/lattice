@@ -1,5 +1,5 @@
 import { storedOpenRouterKey, storedOpenRouterRaw } from './openrouter-key-helper';
-import { expect, gotoStudio, settingsSection, test } from './studio-fixture';
+import { expect, gotoStudio, settingsSection, test, waitForStudioPaint } from './studio-fixture';
 
 // WORKSPACE → AI → PROVIDERS & KEYS: paste an OpenRouter key instead of the one-click sign-in.
 //
@@ -58,6 +58,7 @@ test('@smoke @crosswidth @webkit-phone a pasted OpenRouter key is checked, saved
 
 	// A reload opens the sealed key again: the Workspace still shows it.
 	await page.reload();
+	await waitForStudioPaint(page); // `reload` returns at the load event, before the Studio hydrates (F3)
 	const header = page.locator('button[aria-label="Workspace settings"]:visible');
 	if (await header.count()) await header.first().click();
 	else {

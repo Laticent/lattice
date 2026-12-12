@@ -62,11 +62,11 @@ async function presentFunnel(page: Page) {
 	await expect
 		.poll(() => page.evaluate(() => typeof (document.querySelector('[role="dialog"][aria-label="Present"] iframe.live') as HTMLIFrameElement | null)?.contentWindow?.['__collageOpen' as keyof Window]), { timeout: 30_000 })
 		.toBe('function');
-	// Chart-detail is bound after the first paint; a digit pressed earlier is dropped.
-	await expect(async () => {
-		await page.keyboard.press('1');
-		await expect(popover(page)).toBeVisible({ timeout: 1000 });
-	}).toPass({ timeout: 20_000 });
+	// Chart-detail binds after the first paint, and a digit pressed before it falls through. The stage says when it has
+	// bound (chart-interact.js `data-chart-detail="ready"`), so ONE press opens the first mark's detail.
+	await expect(dialog(page).locator('[data-chart-detail="ready"]')).toBeAttached({ timeout: 20_000 });
+	await page.keyboard.press('1');
+	await expect(popover(page)).toBeVisible();
 	await page.keyboard.press('0');
 	await expect(popover(page)).toHaveCount(0);
 }
