@@ -818,6 +818,9 @@ export const Editor = React.forwardRef<EditorHandle, {
 					try {
 						if ('threw' in off) throw new Error(off.threw);
 						findings = 'fallback' in off ? core.lintTextWith(doc, vocabSets) : off.findings;
+						// A title to confirm is on screen: fetch the writer now, so Done finds it here and a keystroke cannot
+						// land in the module's load and drop the confirmed title (the checker's note on #4071).
+						if (findings.some((f) => (f as { rule?: string }).rule === 'title-missing')) void loadTitleWriter();
 					} catch {
 						// The lint threw, so this pass knows NOTHING. Say so rather than reporting
 						// zero, which would read as "clean" and disable Fix all over a real issue.

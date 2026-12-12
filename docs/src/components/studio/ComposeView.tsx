@@ -1303,6 +1303,8 @@ class SlideView {
 		this.titleSig = sig;
 		this.titleRow.hidden = heading;
 		if (heading) return;
+		// The row is on screen: fetch the writer now, so Done writes at once (./title-writer).
+		if (!titleWriter) void loadTitleWriter().then((w) => (titleWriter ??= w));
 		// The guess comes from the lint core (lib/authoring/slide-titles.js), the same one `lattice lint` prints. Until it has
 		// loaded the field shows the record's title or stays empty, and it fills in once the core arrives.
 		const core = titleCore;
