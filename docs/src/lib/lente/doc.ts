@@ -89,10 +89,17 @@ export interface DeckSource<S> {
 export interface DocRules {
 	/** Where a unit's lens tag lives (replaces the module-level carrier for Doc users, §8.1). */
 	tags: LensTagCarrier;
+	/** What earlier units pass into unit `i` (Lattice: a carried class; the note's `inputs(u)`, §8.1), as text the Doc
+	 *  hashes. Read only when `doc.facts()` asks. Absent: nothing passes in. */
+	inputs?(i: number, unitText: (j: number) => string): string;
 	/** The host's facts about one unit, a plain object (the facts seam: which facts, and how they fold, wait for their
-	 *  design note). Called only when `doc.facts()` asks, and once per distinct unit text: the Doc caches the answer on
-	 *  the unit's fingerprint, so an edit recomputes the edited unit alone. Absent: every unit's facts are `{}`. */
-	facts?(unitText: string): Readonly<Record<string, unknown>>;
+	 *  design note). `from.context` is the deck's own settings (the front matter), `from.inputs` what earlier units pass
+	 *  in. Called only when `doc.facts()` asks, and once per distinct (unit text, context, inputs): the Doc caches the
+	 *  answer on all three, so an edit recomputes the units whose text or inputs it changed, and a context edit all of
+	 *  them. Absent: every unit's facts are `{}`. */
+	facts?(unitText: string, from: { context: string; inputs: string }): Readonly<Record<string, unknown>>;
+	/** The host's facts about the deck itself (size, color mode, title), from its context alone, cached on it. */
+	deckFacts?(context: string): Readonly<Record<string, unknown>>;
 }
 
 /** Everything Lente needs from a host (§8.1). */
@@ -110,6 +117,9 @@ export interface Change {
 	readonly base: string;
 	readonly slides: { readonly added: SlideId[]; readonly removed: SlideId[]; readonly moved: SlideId[]; readonly edited: SlideId[] };
 	readonly sections: { readonly changed: boolean };
+	/** True when the deck's own settings (the front matter, `context` to the facts hook) changed: a host dirties deck-level
+	 *  facts on it. A settings edit changes no unit, so `slides` alone would read as nothing happened. */
+	readonly context: { readonly changed: boolean };
 	/** `invalidated`: lenses whose projection may differ. `deapproved` (advisory, spine §6): approved lenses whose
 	 *  approval hash the change moved, under today's hash, which binds each member's text and author index. */
 	readonly lenses: { readonly invalidated: LensId[]; readonly deapproved: LensId[] };
@@ -140,9 +150,9 @@ export interface Doc<S = unknown> {
 	fingerprint(i: number): string;
 	/** The unit's lens tags, through the adapter's carrier. */
 	tags(i: number): SlideTags;
-	/** Each unit's facts (the adapter's `rules.facts`), in order, for the whole document or one lens's members. No fold:
-	 *  how facts combine waits for the facts design note. */
-	facts(lensId?: LensId): { id: SlideId; facts: Readonly<Record<string, unknown>> }[];
+	/** The deck's facts (`rules.deckFacts`) and each unit's (`rules.facts`), in order, for the whole document or one
+	 *  lens's members. No fold: how facts combine waits for the facts design note. */
+	facts(lensId?: LensId): { deck: Readonly<Record<string, unknown>>; units: { id: SlideId; facts: Readonly<Record<string, unknown>> }[] };
 }
 
 // ── Identity ──────────────────────────────────────────────────────────────────
@@ -419,29 +429,40 @@ class DocImpl<S> implements Doc<S> {
 		return parseTagsWith(this.adapter.rules.tags, this.unitText(i));
 	}
 
-	facts(lensId?: LensId): { id: SlideId; facts: Readonly<Record<string, unknown>> }[] {
-		const read = this.adapter.rules.facts;
+	facts(lensId?: LensId): { deck: Readonly<Record<string, unknown>>; units: { id: SlideId; facts: Readonly<Record<string, unknown>> }[] } {
+		const { facts: read, deckFacts, inputs } = this.adapter.rules;
+		const memo = this.#factsMemo;
+		const context = this.frontMatter().text;
+		const ctx = read || deckFacts ? sha256Hex(context).slice(0, 16) : '';
+		let deck: Readonly<Record<string, unknown>> = EMPTY_FACTS;
+		if (deckFacts) {
+			const key = `deck|${ctx}`;
+			deck = memo.get(key) ?? Object.freeze({ ...deckFacts(context) });
+			memo.set(key, deck);
+		}
 		const lens = lensId && lensId !== FULL_LENS_ID ? this.registry.lenses.find((l) => l.id === lensId) : undefined;
-		const out: { id: SlideId; facts: Readonly<Record<string, unknown>> }[] = [];
-		const seen = new Set<string>();
+		const units: { id: SlideId; facts: Readonly<Record<string, unknown>> }[] = [];
+		const textOf = (j: number) => this.unitText(j);
 		for (let i = 0; i < this.units.length; i++) {
 			if (lens && !memberWith(this.adapter.rules.tags, this.unitText(i), lens)) continue;
 			let facts: Readonly<Record<string, unknown>> = EMPTY_FACTS;
 			if (read) {
-				const key = this.fingerprint(i);
-				seen.add(key);
-				let f = this.#factsMemo.get(key);
+				const passed = inputs ? inputs(i, textOf) : '';
+				const key = `${this.fingerprint(i)}|${ctx}${passed ? `|${sha256Hex(passed).slice(0, 16)}` : ''}`;
+				let f = memo.get(key);
 				if (f === undefined) {
-					f = Object.freeze({ ...read(this.unitText(i)) });
-					this.#factsMemo.set(key, f);
+					f = Object.freeze({ ...read(this.unitText(i), { context, inputs: passed }) });
+					memo.set(key, f);
 				}
 				facts = f;
 			}
-			out.push({ id: this.units[i].id, facts });
+			units.push({ id: this.units[i].id, facts });
 			if (lens?.single) break;
 		}
-		if (!lens) for (const key of this.#factsMemo.keys()) if (!seen.has(key)) this.#factsMemo.delete(key);
-		return out;
+		// Bounded for every caller, a per-lens one included: past twice the units (and a margin), start over. The next
+		// call recomputes only what it asks for.
+		if (memo.size > 2 * this.units.length + 64) memo.clear();
+		return { deck, units };
 	}
 
 	type(text: string, span?: EditSpan): { doc: Doc<S>; change: Change } {
@@ -631,6 +652,7 @@ function changeOf<S>(a: DocImpl<S>, b: DocImpl<S>, slides: Change['slides'], typ
 		},
 		slides,
 		sections: { changed: typed && !same && !sameGroups(a.groups, b.groups) },
+		context: { changed: !same && (a.adapter.source.frontMatter?.(a.state, a.text) ?? '') !== (b.adapter.source.frontMatter?.(b.state, b.text) ?? '') },
 		get lenses() {
 			lenses ??= same ? { invalidated: [], deapproved: [] } : lensesChanged(a, b, slides, lo);
 			return lenses;

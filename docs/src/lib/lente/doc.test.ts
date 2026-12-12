@@ -383,7 +383,7 @@ describe('the facts hook (owner, 2026-12-12: an empty, generic hook only)', () =
 		const p = d.text.indexOf('bravo');
 		d = d.type(`${d.text.slice(0, p)}x${d.text.slice(p)}`).doc;
 		expect(calls).toHaveLength(0);
-		expect(d.facts().map((f) => f.facts.chars)).toEqual([9, 10, 11]);
+		expect(d.facts().units.map((f) => f.facts.chars)).toEqual([9, 10, 11]);
 		expect(calls).toHaveLength(3);
 		const q = d.text.indexOf('charlie');
 		d = d.type(`${d.text.slice(0, q)}y${d.text.slice(q)}`).doc;
@@ -396,8 +396,80 @@ describe('the facts hook (owner, 2026-12-12: an empty, generic hook only)', () =
 		const { adapter } = counted();
 		const fm = '+++\nlenses:\n  brief: { label: Brief, base: none }\n+++\n';
 		const d = openDoc(adapter, fm + lessons('# A', '# M\nlens: brief', '# B'));
-		expect(d.facts('brief').map((f) => f.id)).toEqual([d.units[1].id]);
-		expect(openDoc(course(), lessons('# A')).facts()).toEqual([{ id: expect.any(String), facts: {} }]);
+		expect(d.facts('brief').units.map((f) => f.id)).toEqual([d.units[1].id]);
+		expect(openDoc(course(), lessons('# A')).facts()).toEqual({ deck: {}, units: [{ id: expect.any(String), facts: {} }] });
+	});
+});
+
+describe('the facts hook keys on context and inputs (the desk\'s trio findings)', () => {
+	// A course's `carry: X` line passes X to every later lesson, as a carried class does in a deck.
+	const carrying = () => {
+		const calls: string[] = [];
+		const base = course();
+		const adapter: DocAdapter<null> = {
+			...base,
+			rules: {
+				...base.rules,
+				inputs: (i, text) => {
+					let carried = '';
+					for (let j = 0; j < i; j++) carried = /^carry: (.*)$/m.exec(text(j))?.[1] ?? carried;
+					return carried;
+				},
+				facts: (t, from) => {
+					calls.push(t);
+					return { look: /^carry: (.*)$/m.exec(t)?.[1] ?? from.inputs, deck: /theme: (\w+)/.exec(from.context)?.[1] ?? '' };
+				},
+				deckFacts: (context) => ({ theme: /theme: (\w+)/.exec(context)?.[1] ?? '' }),
+			},
+		};
+		return { adapter, calls };
+	};
+	const fm = (theme: string) => `+++\ntheme: ${theme}\n+++\n`;
+
+	it('FAILING ARM: an edited carry recomputes every later unit, though their text is unchanged', () => {
+		const { adapter } = carrying();
+		let d = openDoc(adapter, fm('dark') + lessons('# A', '# B\ncarry: cards', '# C', '# D'));
+		expect(d.facts().units.map((u) => u.facts.look)).toEqual(['', 'cards', 'cards', 'cards']);
+		const t = d.text;
+		d = d.type(t.replace('carry: cards', 'carry: kpi')).doc;
+		expect(d.facts().units.map((u) => u.facts.look)).toEqual(['', 'kpi', 'kpi', 'kpi']);
+	});
+
+	it('the change record says when the context changed, and only then', () => {
+		const { adapter } = carrying();
+		const d = openDoc(adapter, fm('dark') + lessons('# A', '# B'));
+		const set = d.type(d.text.replace('theme: dark', 'theme: light')).change;
+		expect(set.context.changed).toBe(true);
+		expect(set.slides).toEqual({ added: [], removed: [], moved: [], edited: [] });
+		expect(d.type(d.text.replace('# B', '# Bx')).change.context.changed).toBe(false);
+	});
+
+	it('a context edit recomputes every unit and the deck facts', () => {
+		const { adapter, calls } = carrying();
+		let d = openDoc(adapter, fm('dark') + lessons('# A', '# B'));
+		expect(d.facts().deck).toEqual({ theme: 'dark' });
+		const before = calls.length;
+		d = d.type(d.text.replace('theme: dark', 'theme: light')).doc;
+		const after = d.facts();
+		expect(after.deck).toEqual({ theme: 'light' });
+		expect(after.units.map((u) => u.facts.deck)).toEqual(['light', 'light']);
+		expect(calls.length - before).toBe(2);
+	});
+
+	it('stays bounded for a caller that only asks per lens', () => {
+		const { adapter, calls } = carrying();
+		const lensFm = '+++\nlenses:\n  brief: { label: Brief, base: all }\n+++\n';
+		let d = openDoc(adapter, lensFm + lessons('# A', '# B', '# C'));
+		d.facts('brief');
+		for (let k = 0; k < 200; k++) {
+			const p = d.text.indexOf('# B') + 3;
+			d = d.type(`${d.text.slice(0, p)}x${d.text.slice(p)}`).doc;
+			d.facts('brief');
+		}
+		// Unbounded, 200 keystrokes cost exactly 3 + 200 calls (one per edit) and keep every old key. The bound clears the
+		// memo when it passes twice the units plus 64, and each clear costs a recompute of the two untouched units.
+		expect(calls.length).toBeGreaterThan(203);
+		expect(d.facts('brief').units).toHaveLength(3);
 	});
 });
 
