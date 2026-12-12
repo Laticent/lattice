@@ -28,7 +28,7 @@
  * itself tiles a tall page so no image passes 1920px; this wrapper lifts that cap to match.
  *
  * Then view the PNG with the Read tool (it renders inline) or SendUserFile.
- * Chromium: Playwright's own, else CHROME_PATH (capture.mjs resolves it).
+ * Playwright: the docs workspace's (tools/lib/capture-env.js). Chromium: Playwright's own, else CHROME_PATH.
  */
 
 const fs = require('node:fs');
@@ -36,7 +36,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
-const CAPTURE = path.join(__dirname, '..', 'design', 'kit', 'src', 'review-screen', 'scripts', 'capture.mjs');
+const { CAPTURE, captureEnv } = require('./lib/capture-env');
 // Large enough that one viewport, or one --full page, is never refused or tiled.
 const NO_CAP = '100000';
 
@@ -66,7 +66,7 @@ function main() {
   }
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'screenshot-'));
   try {
-    const r = spawnSync(process.execPath, [CAPTURE, ...a.args, '--out', tmp], { encoding: 'utf8' });
+    const r = spawnSync(process.execPath, [CAPTURE, ...a.args, '--out', tmp], { encoding: 'utf8', env: captureEnv() });
     if (r.status !== 0) {
       process.stderr.write(r.stderr || r.stdout);
       console.error('screenshot failed');

@@ -27,12 +27,17 @@
 
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { frontMatterFence } from '../lib/core/front-matter-fence.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const CAPTURE = path.join(ROOT, 'design/kit/src/review-screen/scripts/capture.mjs');
+// The capture script's path, and the environment that finds the docs workspace's Playwright.
+const { CAPTURE, captureEnv } = createRequire(import.meta.url)('./lib/capture-env.js');
+
+export { CAPTURE };
+
 const ENGINE = path.join(ROOT, 'dist/lattice.js');
 
 /** What the target is: a deck to render, a PDF to rasterize, or a page to screenshot. */
@@ -60,7 +65,7 @@ export function takeFlag(args, flag) {
 }
 
 function run(cmd, args) {
-  const r = spawnSync(cmd, args, { stdio: 'inherit' });
+  const r = spawnSync(cmd, args, { stdio: 'inherit', env: captureEnv() });
   if (r.error) throw r.error;
   return r.status ?? 1;
 }
@@ -80,13 +85,17 @@ function lookDeck(deck, out, rest) {
   for (const mode of modes) {
     const pdf = path.join(out, `${stem}-${mode}.pdf`);
     // Light is the deck as written; any other mode renders a sibling copy with that color-mode.
-    const copy = mode === 'light' ? null : path.join(path.dirname(deck), `.${stem}.look-${mode}.md`);
+    // The pid keeps two runs on one deck apart; Ctrl-C still removes the copy.
+    const copy = mode === 'light' ? null : path.join(path.dirname(deck), `.${stem}.look-${mode}-${process.pid}.md`);
+    const cleanup = () => copy && fs.rmSync(copy, { force: true });
+    process.once('SIGINT', cleanup);
     try {
       if (copy) fs.writeFileSync(copy, withColorMode(fs.readFileSync(deck, 'utf8'), mode));
       const status = run(process.execPath, [ENGINE, copy ?? deck, pdf]);
       if (status !== 0) return status;
     } finally {
-      if (copy) fs.rmSync(copy, { force: true });
+      cleanup();
+      process.removeListener('SIGINT', cleanup);
     }
     const status = run(process.execPath, captureArgs('pdf', pdf, out, passOn));
     if (status !== 0) return status;
@@ -107,7 +116,9 @@ export function main(argv) {
     return 2;
   }
   const [outArg, passOn] = takeFlag(rest, '--out');
-  const name = kind === 'web' && /^[a-z]+:\/\//i.test(target) ? new URL(target).hostname : path.basename(target).replace(/\.[a-z]+$/i, '');
+  // A page is named by its host; a file (or a file:// URL, which has no host) by its file name.
+  const host = /^[a-z][a-z0-9+.-]*:\/\//i.test(target) ? new URL(target).hostname : '';
+  const name = host || path.basename(target.replace(/[?#].*$/, '')).replace(/\.[a-z]+$/i, '') || 'page';
   const out = outArg ?? path.join(ROOT, '.scratch', 'look', name.replace(/[^a-z0-9.-]+/gi, '-'));
   fs.mkdirSync(out, { recursive: true });
   const status = kind === 'deck' ? lookDeck(target, out, passOn) : run(process.execPath, captureArgs(kind, target, out, passOn));

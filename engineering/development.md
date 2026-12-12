@@ -1349,7 +1349,7 @@ cd docs && npm run dev > /tmp/astro.log 2>&1 &
 
 # 3. Screenshot any route, then VIEW the PNG with the Read tool (renders
 #    inline) or SendUserFile.
-cd ..   # back to repo root (puppeteer lives in the ROOT node_modules)
+cd ..   # back to repo root (look uses the docs workspace's Playwright, tools/lib/capture-env.js)
 npm run look -- http://127.0.0.1:4321/studio/      # 1440/820/390 × light/dark
 node tools/screenshot.js http://127.0.0.1:4321/studio/ \
   .scratch/shots/studio.png --width 1440 --height 900   # one width, one file

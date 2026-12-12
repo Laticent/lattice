@@ -58,6 +58,8 @@ const CASES = [
   ['tiles', [1916, 1920, 1]],
   ['tiles', [5000, 1920, 2]],
   ['tiles', [3841, 1920, 1]],
+  ['fileUrl', ['/tmp/dir #1/a é?.html']],
+  ['wrote', ['shots/app-390-dark.png', 390, 844]],
   ['args', [['web', 'u', '--widths', '1440,390', '--modes', 'dark', '--zoom', '1,2', '--full', '--wait', '#app']]],
   ['args', [['web', 'u', '--storage', 'theme=dark', '--storage', 'k=a=b', '--delay', '250', '--height', '700']]],
   ['args', [['pdf', 'a.pdf', '--pages', '1-2', '--max-edge', '1600', '--out', 'o']]],
@@ -113,6 +115,8 @@ async function nodeAnswers() {
     shot: m.shotName,
     viewport: m.viewportFor,
     tiles: m.tiles,
+    fileUrl: m.fileUrl,
+    wrote: m.wroteLine,
     args: (a) => argsView(m.parseArgs(a)),
   };
   return CASES.map(([name, args]) => {
@@ -130,7 +134,8 @@ import json, sys
 sys.path.insert(0, ${JSON.stringify(DIR)})
 import capture as c
 fn = {"pages": c.parse_pages, "height": c.default_height, "isUrl": c.is_url, "stem": c.stem_of,
-      "shot": c.shot_name, "viewport": c.viewport_for, "tiles": c.tiles, "args": c.parse_args}
+      "shot": c.shot_name, "viewport": c.viewport_for, "tiles": c.tiles, "fileUrl": c.file_url,
+      "wrote": c.wrote_line, "args": c.parse_args}
 out = []
 for name, args in json.loads(sys.stdin.read()):
     try:
@@ -159,7 +164,7 @@ test('the shared cases hold what the skill promises', async () => {
   assert.equal(at('stem', 'file:///tmp/site/index.html'), 'tmp-site-index-html');
   assert.equal(at('stem', 'C:\\decks\\Q3 board.pdf'), 'Q3-board', 'a Windows path is a file name too');
   assert.equal(at('shot', 'app', 390, 'dark', 1.125), 'app-390-dark-zoom113', 'half rounds up, in both');
-  assert.deepEqual(at('viewport', 1441, 900, 2), { width: 721, height: 450 });
+  assert.deepEqual(at('viewport', 1441, 900, 2), { width: 720, height: 450 }, 'rounded down: the image is never wider than asked');
   assert.deepEqual(at('tiles', 5000, 1920, 2), [[0, 960], [960, 960], [1920, 960], [2880, 960], [3840, 960], [4800, 200]], 'each tile is at most 1920 device pixels');
   // A bad value is bad usage (exit 2), never an empty run that exits 0.
   for (const bad of [['--widths', 'abc'], ['--widths', ''], ['--modes', ''], ['--zoom', 'abc'], ['--delay', 'abc'], ['--height', '0']]) {
@@ -170,6 +175,29 @@ test('the shared cases hold what the skill promises', async () => {
   const m = await loadNode();
   assert.deepEqual(m.DEFAULTS.widths, [1440, 820, 390], 'the three widths review-screen names');
   assert.equal(m.DEFAULTS.maxEdge, 1920, 'the long edge review-screen names');
+});
+
+// The scripts as processes, on argument lists that never reach a browser: --help, no arguments, and
+// usage errors. Same stdout, same stderr, same exit code.
+const RUNS = [[], ['--help'], ['pdf'], ['pdf', 'missing.pdf'], ['web', 'missing.html'], ['web', 'localhost:3000'], ['web', 'http://x', '--widths', '2560'], ['web', 'http://x', '--zoom', ''], ['pdf', 'a.pdf', '--engine', 'gs'], ['bogus', 'x']];
+
+function runBoth(args) {
+  const opts = { encoding: 'utf8', cwd: DIR };
+  const node = spawnSync(process.execPath, [NODE, ...args], opts);
+  const py = spawnSync('python3', ['-I', '-B', PY, ...args], opts);
+  return [node, py].map((r) => ({ status: r.status, stdout: r.stdout, stderr: r.stderr }));
+}
+
+test('both scripts, run as commands, print the same text and exit the same way', () => {
+  for (const args of RUNS) {
+    const [node, py] = runBoth(args);
+    assert.deepEqual(py, node, `capture ${args.join(' ')}`);
+  }
+  const [help] = runBoth(['--help']);
+  assert.equal(help.status, 0);
+  const [bad] = runBoth(['web', 'missing.html']);
+  assert.equal(bad.status, 2, 'a missing file is bad usage, exit 2');
+  assert.match(bad.stderr, /^capture: no such file: missing\.html/);
 });
 
 /** The flags a script's usage text names. */

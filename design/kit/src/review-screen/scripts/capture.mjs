@@ -37,7 +37,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const DEFAULTS = { maxEdge: 1920, widths: [1440, 820, 390], modes: ['light', 'dark'], zoom: [1], delay: 0 };
 const USAGE = `usage:
-  capture pdf <file.pdf> [--out DIR] [--pages 1,3-5] [--max-edge N] [--engine auto|poppler|pdfjs]
+  capture pdf <file.pdf> [--out DIR] [--pages 1,3-5] [--max-edge N] [--engine auto|poppler|pdfjs|mupdf]
   capture web <url|file> [--out DIR] [--widths 1440,820,390] [--modes light,dark] [--zoom 1,2]
                          [--height N] [--full] [--wait SELECTOR] [--delay MS] [--storage KEY=VALUE] [--max-edge N]
   capture doctor
@@ -104,14 +104,27 @@ export function stemOf(target) {
   return text.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'page';
 }
 
+/** A local file as the file: URL the browser opens, percent-encoded (spaces, #, non-ASCII). */
+export function fileUrl(absolute) {
+  return pathToFileURL(absolute).href;
+}
+
+/** The line printed for each image written. */
+export function wroteLine(file, width, height) {
+  return `wrote ${file} ${width}x${height}`;
+}
+
 /** The name of one web capture, before `.png`. */
 export function shotName(stem, width, mode, zoom) {
   return `${stem}-${width}-${mode}${zoom === 1 ? '' : `-zoom${roundHalfUp(zoom * 100)}`}`;
 }
 
-/** Browser zoom at Z: the page lays out in width/Z × height/Z CSS pixels, drawn at Z device pixels each. */
+/**
+ * Browser zoom at Z: the page lays out in width/Z × height/Z CSS pixels, drawn at Z device pixels
+ * each. Rounded down, so the image is never wider or taller than asked.
+ */
 export function viewportFor(width, height, zoom) {
-  return { width: roundHalfUp(width / zoom), height: roundHalfUp(height / zoom) };
+  return { width: Math.floor(width / zoom), height: Math.floor(height / zoom) };
 }
 
 /** The tiles of a page `total` CSS pixels tall, as [top, height] pairs of at most maxEdge device pixels. */
@@ -161,7 +174,8 @@ export function parseArgs(argv) {
   if (command === 'web') {
     for (const w of opts.widths ?? DEFAULTS.widths) {
       const h = opts.height ?? defaultHeight(w);
-      if (Math.max(w, h) > opts.maxEdge) throw new UsageError(`a ${w}x${h} viewport is over --max-edge ${opts.maxEdge}; use --full to capture a tall page in tiles`);
+      if (w > opts.maxEdge) throw new UsageError(`a ${w}px width is over --max-edge ${opts.maxEdge}`);
+      if (h > opts.maxEdge) throw new UsageError(`a ${h}px height is over --max-edge ${opts.maxEdge}; use --full to capture a tall page in tiles`);
     }
   }
   return opts;
@@ -203,13 +217,11 @@ async function launch(opts) {
   }
 }
 
-/** A PNG's width and height, from its IHDR chunk. */
-function pngSize(file) {
+/** Print the line for an image written, with its width and height read from the PNG's IHDR chunk. */
+function wrote(file) {
   const b = fs.readFileSync(file);
-  return `${b.readUInt32BE(16)}x${b.readUInt32BE(20)}`;
+  console.log(wroteLine(file, b.readUInt32BE(16), b.readUInt32BE(20)));
 }
-
-const wrote = (file) => console.log(`wrote ${file} ${pngSize(file)}`);
 
 // ── PDF ──────────────────────────────────────────────────────────────────────
 
@@ -293,7 +305,7 @@ async function capturePdf(opts) {
 
 async function captureWeb(opts) {
   if (!isUrl(opts.target) && !fs.existsSync(opts.target)) throw new UsageError(`no such file: ${opts.target} (a URL needs its scheme, such as http://)`);
-  const target = isUrl(opts.target) ? opts.target : pathToFileURL(path.resolve(opts.target)).href;
+  const target = isUrl(opts.target) ? opts.target : fileUrl(path.resolve(opts.target));
   const stem = stemOf(opts.target);
   const browser = await launch(opts);
   try {
@@ -311,7 +323,7 @@ async function captureWeb(opts) {
             }, opts.storage);
           }
           const page = await context.newPage();
-          await page.goto(target, { waitUntil: 'networkidle' });
+          await page.goto(target, { waitUntil: 'networkidle', timeout: 60000 });
           if (opts.wait) await page.waitForSelector(opts.wait);
           await page.evaluate(() => document.fonts?.ready.then(() => true));
           if (opts.delay) await page.waitForTimeout(opts.delay);

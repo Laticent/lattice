@@ -39,7 +39,7 @@ from pathlib import Path
 
 DEFAULTS = {"max_edge": 1920, "widths": [1440, 820, 390], "modes": ["light", "dark"], "zoom": [1], "delay": 0}
 USAGE = """usage:
-  capture pdf <file.pdf> [--out DIR] [--pages 1,3-5] [--max-edge N] [--engine auto|poppler|mupdf]
+  capture pdf <file.pdf> [--out DIR] [--pages 1,3-5] [--max-edge N] [--engine auto|poppler|pdfjs|mupdf]
   capture web <url|file> [--out DIR] [--widths 1440,820,390] [--modes light,dark] [--zoom 1,2]
                          [--height N] [--full] [--wait SELECTOR] [--delay MS] [--storage KEY=VALUE] [--max-edge N]
   capture doctor
@@ -118,14 +118,25 @@ def stem_of(target):
     return re.sub(r"[^A-Za-z0-9]+", "-", text).strip("-") or "page"
 
 
+def file_url(absolute):
+    """A local file as the file: URL the browser opens, percent-encoded (spaces, #, non-ASCII)."""
+    return Path(absolute).as_uri()
+
+
+def wrote_line(file, width, height):
+    """The line printed for each image written."""
+    return f"wrote {file} {width}x{height}"
+
+
 def shot_name(stem, width, mode, zoom):
     """The name of one web capture, before `.png`."""
     return f"{stem}-{num(width)}-{mode}" + ("" if zoom == 1 else f"-zoom{round_half_up(zoom * 100)}")
 
 
 def viewport_for(width, height, zoom):
-    """Browser zoom at Z: the page lays out in width/Z x height/Z CSS pixels, drawn at Z device pixels each."""
-    return {"width": round_half_up(width / zoom), "height": round_half_up(height / zoom)}
+    """Browser zoom at Z: the page lays out in width/Z x height/Z CSS pixels, drawn at Z device pixels
+    each. Rounded down, so the image is never wider or taller than asked."""
+    return {"width": int(math.floor(width / zoom)), "height": int(math.floor(height / zoom))}
 
 
 def tiles(total, max_edge, zoom):
@@ -187,8 +198,10 @@ def parse_args(argv):
     if command == "web":
         for w in opts["widths"] or DEFAULTS["widths"]:
             h = opts["height"] if opts["height"] is not None else default_height(w)
-            if max(w, h) > opts["max_edge"]:
-                raise UsageError(f"a {num(w)}x{num(h)} viewport is over --max-edge {num(opts['max_edge'])}; use --full to capture a tall page in tiles")
+            if w > opts["max_edge"]:
+                raise UsageError(f"a {num(w)}px width is over --max-edge {num(opts['max_edge'])}")
+            if h > opts["max_edge"]:
+                raise UsageError(f"a {num(h)}px height is over --max-edge {num(opts['max_edge'])}; use --full to capture a tall page in tiles")
     return opts
 
 
@@ -216,16 +229,12 @@ def launch(pw, opts):
         raise UsageError(f"cannot start Chromium ({first}). Run: playwright install chromium, or pass --chrome PATH")
 
 
-def png_size(file):
-    """A PNG's width and height, from its IHDR chunk."""
+def wrote(file):
+    """Print the line for an image written, with its width and height read from the PNG's IHDR chunk."""
     with open(file, "rb") as f:
         head = f.read(24)
     w, h = struct.unpack(">II", head[16:24])
-    return f"{w}x{h}"
-
-
-def wrote(file):
-    print(f"wrote {file} {png_size(file)}", flush=True)
+    print(wrote_line(file, w, h), flush=True)
 
 
 # ── PDF ───────────────────────────────────────────────────────────────────────
@@ -282,7 +291,7 @@ def capture_web(opts):
         from playwright.sync_api import sync_playwright
     except ImportError:
         raise UsageError("needs Playwright: pip install playwright && playwright install chromium")
-    target = opts["target"] if is_url(opts["target"]) else Path(opts["target"]).resolve().as_uri()
+    target = opts["target"] if is_url(opts["target"]) else file_url(Path(opts["target"]).resolve())
     stem = stem_of(opts["target"])
     with sync_playwright() as pw:
         browser = launch(pw, opts)
@@ -298,7 +307,7 @@ def capture_web(opts):
                             import json
                             context.add_init_script(f"({STORAGE_SEED})({json.dumps(opts['storage'])})")
                         page = context.new_page()
-                        page.goto(target, wait_until="networkidle")
+                        page.goto(target, wait_until="networkidle", timeout=60000)
                         if opts["wait"]:
                             page.wait_for_selector(opts["wait"])
                         page.evaluate("() => document.fonts?.ready.then(() => true)")
