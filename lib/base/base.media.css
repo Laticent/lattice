@@ -480,13 +480,16 @@ section > .picture-callouts[data-style="pin"] > .picture-callout { position: sta
  * legible with an edge of the slide's own background; `tag` sets the words on a pill of the callout's color, in its
  * paired ink, the number reversed out of it. A chip keeps its plate whatever `label=` says: it sits on the picture. */
 /* The padding holds in the measuring state too (`data-placing`), so the lane is sized for the plate. */
+/* A pill: the number sits inside it, inset by the same space on every side, both centered on one line (owner,
+ * 2026-12-12). The end padding is a little wider than the number's inset so the words breathe. */
 section > .picture-callouts:is([data-style="leader"], [data-placing]) > .picture-callout:is([data-look="plate"], [data-look="tag"]) {
-  padding-block: 0;
-  padding-inline: 0 0.7em;
-  border-radius: 0.8em;
+  gap: 0.45em;
+  padding-block: 0.3em;
+  padding-inline: 0.3em 0.95em;
+  border-radius: 999px;
 }
 section > .picture-callouts:is([data-style="leader"], [data-placing]) > .picture-callout[data-align="end"]:is([data-look="plate"], [data-look="tag"]) {
-  padding-inline: 0.7em 0;
+  padding-inline: 0.95em 0.3em;
 }
 section > .picture-callouts[data-style="leader"] > .picture-callout[data-look="plate"] {
   background: color-mix(in oklab, var(--bg) 92%, transparent);
@@ -499,8 +502,10 @@ section > .picture-callouts:is([data-style="leader"], [data-style="pin"]) > .pic
 section > .picture-callouts[data-style="pin"][data-look="plain"] { background: none; backdrop-filter: none; }
 section > .picture-callouts[data-style="pin"] > .picture-callout[data-look="tag"] {
   justify-self: start;
-  padding-inline: 0 0.7em;
-  border-radius: 0.8em;
+  gap: 0.45em;
+  padding-block: 0.3em;
+  padding-inline: 0.3em 0.95em;
+  border-radius: 999px;
 }
 section > .picture-callouts:is([data-style="leader"], [data-style="pin"], [data-placing]) > .picture-callout[data-look="tag"] {
   --picture-callout-tone: var(--accent);
