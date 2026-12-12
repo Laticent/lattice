@@ -127,7 +127,16 @@ export async function hydrate(): Promise<void> {
 		if (live) onChange(id);
 		else heardEarly.add(id);
 	});
-	const { texts, unreadable } = await dv.readAll();
+	let read: Awaited<ReturnType<typeof dv.readAll>>;
+	try {
+		read = await dv.readAll();
+	} catch (err) {
+		// No shelf was built, so nothing will drain `heardEarly`: stop the watch rather than leave it buffering.
+		stopWatch?.();
+		stopWatch = null;
+		throw err;
+	}
+	const { texts, unreadable } = read;
 	const index = S.loadIndex();
 	let changed = false;
 	for (const [id, text] of texts) {

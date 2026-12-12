@@ -5,7 +5,7 @@
 import 'fake-indexeddb/auto';
 import JSZip from 'jszip';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { memoryBlobs, memoryIndex, openMemoryVault, type VaultHandle } from '@/lib/vault';
+import { memoryBlobs, memoryIndex, memoryLocks, openMemoryVault, openVault, type VaultHandle } from '@/lib/vault';
 import { DeckVault, deckPath } from './deck-vault';
 import { DECK_BACKUP_KEY, moveDecksIntoVault, moveDecksOutOfVault } from './deck-vault-move';
 import { LIBRARY_SCOPE, type NewMedia, saveMedia } from './media-store';
@@ -96,6 +96,51 @@ describe('the move', () => {
 		expect(takeDeckIntoVault('deck-c', JSON.stringify('# C\n'), back as string)).toBe(false);
 		expect(mem.get(SRC_PREFIX + 'deck-c')).toBe(JSON.stringify('# C typed\n'));
 		expect(loadSource('deck-c')).toBe('# C typed\n'); // the key still wins
+	});
+});
+
+describe('another tab saves while this tab reads the vault (#33, deck-vault.spec.ts "two tabs")', () => {
+	it('this tab ends on that save, not the text it read before it', async () => {
+		// Two tabs: two handles on one store, joined by a BroadcastChannel as the browser's are, so tab B's write
+		// reaches tab A as a `remote` change.
+		const shared = { blobs: memoryBlobs(), index: memoryIndex(), locks: memoryLocks() };
+		const name = `deck-vault-two-tabs-${Math.trunc(performance.timeOrigin)}`;
+		const a = await openVault({ ...shared, channel: new BroadcastChannel(name) });
+		const b = await openVault({ ...shared, channel: new BroadcastChannel(name) });
+		const tabB = new DeckVault({ vault: b, slot: 1 });
+		await tabB.save('d', '', '# D\n\n- one\n');
+		pinStudioVault(a as never);
+		reload();
+		// Tab A's read of every deck finishes, then is held open: tab B saves in that moment.
+		let release!: () => void;
+		const gate = new Promise<void>((r) => {
+			release = r;
+		});
+		let read!: () => void;
+		const readDone = new Promise<void>((r) => {
+			read = r;
+		});
+		const readAll = DeckVault.prototype.readAll;
+		const spy = vi.spyOn(DeckVault.prototype, 'readAll').mockImplementation(async function (this: DeckVault) {
+			const out = await readAll.call(this);
+			read();
+			await gate;
+			return out;
+		});
+		try {
+			const ready = decksReady();
+			await readDone;
+			const heard = new Promise<void>((r) => a.watch((cs) => cs.some((c) => c.origin === 'remote') && r()));
+			await tabB.save('d', '# D\n\n- one\n', '# D\n\n- one\n- from tab B\n');
+			await heard; // tab A's vault has the remote change, before its read returns
+			release();
+			await ready;
+			await vi.waitFor(() => expect(loadSource('d')).toBe('# D\n\n- one\n- from tab B\n'));
+		} finally {
+			spy.mockRestore();
+			await a.close?.();
+			await b.close?.();
+		}
 	});
 });
 
