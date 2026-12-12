@@ -114,7 +114,7 @@ Source: measured on the real emulator render, in Chromium, across all sixty-one 
 
 ---
 
-<!-- @meta{layout=quote, footer="quote · claims both, and says so"} -->
+<!-- @meta{layout=quote, footer="quote · claims both, and says so", title="A layout that uses the trailing…"} -->
 
 
 > A layout that uses the trailing element for its own anatomy declares it, and the

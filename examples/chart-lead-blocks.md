@@ -99,7 +99,7 @@ Percent of exit criteria met.
 ## A pane keeps its code block too.
 
 <!-- @meta{layout=columns, class=ratio-55-45} -->
-<!-- @meta{pane=bar} -->
+<!-- @meta{pane=bar, title="Query time, before and after"} -->
 
 p95 milliseconds.
 
@@ -111,7 +111,7 @@ CREATE INDEX ON orders (region);
 - After `190`
 - Budget `250`
 
-<!-- @meta{pane=list} -->
+<!-- @meta{pane=list, title=What changed} -->
 
 - The report query was a full scan
 - One composite index fixed it

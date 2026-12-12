@@ -255,6 +255,9 @@ function clamp(n, lo, hi) {
 //   opts.onFix(view, finding) — wired by the editor for autofixable findings; it
 //              runs lint-core's applyFix and writes the result back. Omitted
 //              (e.g. in tests) → no quick-fix action is attached.
+//   opts.onTitle(view, finding, title) — wired by the editor: writes a confirmed title
+//              (`title-missing`) into the slide's or pane's record. The card draws a
+//              prefilled text field and Done instead of a fix button.
 //   opts.onFixRule(view, rule) — wired by the editor: every fix of one rule, as one
 //              undoable edit (lint-core `fixAllDetailed` with `only`). Offered on a
 //              card whose rule has two or more fixable findings.
@@ -275,6 +278,63 @@ function clamp(n, lo, hi) {
  * @property {Array<{ name: string; apply: (view: unknown, from: number, to: number) => void }>} [actions]
  * @property {(view: { dom: { ownerDocument: Document } }) => Node} [renderMessage] — set when the message has backticks: it draws each pair as <code> (`messageNode`)
  */
+
+/**
+ * The `title-missing` card's body: the message, then a text field prefilled with the guess (marked as one) and Done.
+ * Done, or Enter, hands the trimmed title to `done`; an empty field does nothing. Built from text nodes only.
+ * @param {{ message: string, guess?: string | null, pane?: number }} f
+ * @param {Document} doc
+ * @param {(title: string) => void} done
+ */
+export function titleFieldNode(f, doc, done) {
+	const root = doc.createElement('div');
+	const text = doc.createElement('div');
+	text.append(messageNode(f.message, doc));
+	const row = doc.createElement('form');
+	row.className = 'cm-titleField';
+	row.style.display = 'flex';
+	row.style.alignItems = 'center';
+	row.style.gap = '0.5em';
+	row.style.marginTop = '0.5em';
+	row.style.minWidth = '0';
+	const input = doc.createElement('input');
+	input.type = 'text';
+	input.value = f.guess || '';
+	input.placeholder = f.pane == null ? 'Name this slide' : 'Name this pane';
+	input.setAttribute('aria-label', f.pane == null ? 'Slide title' : 'Pane title');
+	input.style.flex = '1 1 auto';
+	input.style.minWidth = '0';
+	input.style.font = 'inherit';
+	input.style.padding = '0.2em 0.45em';
+	input.style.border = '1px solid var(--border, currentColor)';
+	input.style.borderRadius = '4px';
+	input.style.background = 'transparent';
+	input.style.color = 'inherit';
+	const button = doc.createElement('button');
+	button.type = 'submit';
+	button.className = 'cm-diagnosticAction';
+	button.textContent = 'Done';
+	button.setAttribute('aria-label', 'Action: Done');
+	button.disabled = !input.value.trim();
+	input.addEventListener('input', () => {
+		button.disabled = !input.value.trim();
+	});
+	row.addEventListener('submit', (e) => {
+		e.preventDefault();
+		const title = input.value.trim();
+		if (title) done(title);
+	});
+	row.append(input, button);
+	root.append(text, row);
+	if (f.guess) {
+		const note = doc.createElement('div');
+		note.textContent = 'A guess from its own words. Check it, then press Done.';
+		note.style.opacity = '0.7';
+		note.style.marginTop = '0.35em';
+		root.append(note);
+	}
+	return root;
+}
 
 /** @returns {EditorDiagnostic[]} */
 export function findingsToDiagnostics(doc, findings, opts = {}) {
@@ -362,6 +422,12 @@ export function findingsToDiagnostics(doc, findings, opts = {}) {
 		// Lint messages mark code with backticks (`@say{…}`); the card would print them raw. Draw each pair as <code>,
 		// from text nodes only, so a message can never become markup (HARD RULE #22).
 		if (message.includes('`')) d.renderMessage = (view) => messageNode(message, view.dom.ownerDocument);
+		// A TITLE IS CONFIRMED, NEVER FIXED (`title-missing`, lib/authoring/slide-titles.js): a text field prefilled with the
+		// rule's guess and a Done button in place of a fix button, and nothing is written until Done (the owner, 2026-12-11).
+		if (f.input === 'title' && opts.onTitle) {
+			const onTitle = opts.onTitle;
+			d.renderMessage = (view) => titleFieldNode(f, view.dom.ownerDocument, (title) => onTitle(view, f, title));
+		}
 		if (canApply) {
 			// Name the button after what pressing it DOES. "Quick fix" on every finding
 			// tells you a fix exists; `Fix: use “kpi”` tells you what you are about to get,

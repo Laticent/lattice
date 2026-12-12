@@ -44,7 +44,7 @@ Five ideas that make every slide easy to read
 
 ---
 
-<!-- @meta{layout=big-number} -->
+<!-- @meta{layout=big-number, title=Role} -->
 `Role`
 
 - 12
@@ -52,7 +52,7 @@ Five ideas that make every slide easy to read
 
 ---
 
-<!-- @meta{layout=quote} -->
+<!-- @meta{layout=quote, title="Line length is how many characters…"} -->
 > Line length is how many characters fit on a line. Keep reading text to 45 to 75 of them.
 
 How we think about type

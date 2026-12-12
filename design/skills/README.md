@@ -57,7 +57,7 @@ skill. The others are authorable end-to-end from the file.
 | [`diagram`](./diagram.md) | Use when a slide needs a diagram: a Mermaid flowchart, sequence or state diagram, or a native flowchart; when it helps, size limits, theming and what breaks. | 3.0k |
 | [`edit-deck`](./edit-deck.md) | Use when editing or restructuring a deck that already exists: find its argument, reorder, split or merge slides, keep the author's voice and change only what was asked. | 3.4k |
 | [`fact-check`](./fact-check.md) | Use when a deck's numbers, names, dates and claims must hold up in the room: list every checkable claim, check each against its source, and mark it confirmed, wrong or unverifiable. | 1.4k |
-| [`fix-findings`](./fix-findings.md) | Use when turning lint, Coach or overflow findings into fixes: reading `lattice lint` output, the common rule ids and their fixes, and fitting a slide without shrinking type. | 3.8k |
+| [`fix-findings`](./fix-findings.md) | Use when turning lint, Coach or overflow findings into fixes: reading `lattice lint` output, the common rule ids and their fixes, and fitting a slide without shrinking type. | 3.9k |
 | [`import`](./import.md) | Use when bringing outside content into Lattice: pasted Markdown, a Marp deck, a PowerPoint or PDF, then cleaning the result into the house deck shape. | 3.7k |
 | [`math`](./math.md) | Use when a slide carries math: inline $x$ or a display equation, the math layout and its variants, legends for symbols, and when prose beats an equation. | 2.8k |
 | [`red-team-deck`](./red-team-deck.md) | Use when a deck is about to meet its audience: attack its argument as the toughest person in the room would, then invert it (how does this deck fail?), and strengthen the slides that do not hold. | 1.5k |

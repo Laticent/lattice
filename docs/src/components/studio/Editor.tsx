@@ -817,6 +817,14 @@ export const Editor = React.forwardRef<EditorHandle, {
 								if (out != null && v.state.doc === doc) v.dispatch({ changes: { from: 0, to: doc.length, insert: out }, annotations: editAs.of({ label: 'Quick fix', origin: 'lint' }) });
 							});
 						},
+						// Done on a `title-missing` card: the confirmed title into the slide's or pane's record, one undo step
+						// (lib/authoring/slide-titles.js `applyTitle`, in the lint core this pass already holds).
+						// biome-ignore lint/suspicious/noExplicitAny: lint-core finding + CM view.
+						onTitle: (v: any, f: any, title: string) => {
+							const doc = v.state.doc;
+							const out = core.applyTitle?.(docString(doc), f, title);
+							if (out != null && v.state.doc === doc) v.dispatch({ changes: { from: 0, to: doc.length, insert: out }, annotations: editAs.of({ label: 'Title', origin: 'lint' }) });
+						},
 						// "Fix all N in this deck" on a lint card: that rule's fixes, every one, as one undoable edit.
 						// biome-ignore lint/suspicious/noExplicitAny: CM view.
 						onFixRule: (v: any, rule: string) => runFixAll(v, vocabSets, [rule]),

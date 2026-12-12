@@ -41,7 +41,7 @@ The median production incident takes 47 minutes to diagnose — most of it spent
 
 ---
 
-<!-- @meta{layout=big-number} -->
+<!-- @meta{layout=big-number, title=Where the outage clock runs} -->
 <!-- tier: standard -->
 
 `Where the outage clock runs`

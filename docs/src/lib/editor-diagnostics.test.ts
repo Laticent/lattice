@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { Text } from '@codemirror/state';
 import { describe, expect, it } from 'vitest';
 import { packVocabNames, withUnpackedNames } from '../components/studio/lint-vocab-names';
-import { buildVocabSets, chunkStartLines, externalPluginsVersion, findingsToDiagnostics, inlineCodeRuns, setExternalPlugins, subscribeExternalPlugins } from './editor-diagnostics.js';
+import { buildVocabSets, chunkStartLines, externalPluginsVersion, findingsToDiagnostics, inlineCodeRuns, setExternalPlugins, subscribeExternalPlugins, } from './editor-diagnostics.js';
 
 const require = createRequire(import.meta.url);
 
@@ -391,5 +391,18 @@ describe('a lint card draws backticked spans as code', () => {
 		const doc = Text.of(['# A']);
 		const [d] = findingsToDiagnostics(doc, [{ slide: 1, rule: 'x', severity: 'info', line: '# A', message: 'plain' }], [0]);
 		expect(d.renderMessage).toBeUndefined();
+	});
+});
+
+describe('title-missing: a text field with Done in place of a fix button', () => {
+	const finding = { slide: 1, rule: 'title-missing', severity: 'warning', line: '> A quote.', message: 'This slide has no title.', fix: 'Write a title.', input: 'title', guess: 'Ada Slide' };
+	it('draws the field only when the editor wires onTitle, and never a fix action', () => {
+		const d = doc('> A quote.\n\n— Ada Slide');
+		const [plain] = findingsToDiagnostics(d, [finding]);
+		expect(plain.renderMessage).toBeUndefined();
+		const got: string[] = [];
+		const [wired] = findingsToDiagnostics(d, [finding], { onTitle: (_v: unknown, _f: unknown, t: string) => got.push(t), onFix: () => {} });
+		expect(wired.actions).toBeUndefined();
+		expect(typeof wired.renderMessage).toBe('function');
 	});
 });

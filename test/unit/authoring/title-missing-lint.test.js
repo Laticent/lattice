@@ -1,0 +1,157 @@
+/**
+ * `title-missing` (lib/authoring/slide-titles.js, run through lib/authoring/lint-core.js): every slide and every pane
+ * has a title (engineering/decisions/2026-12-11-lente-deck-state-machine.md §3.4). A slide's is its heading, a pane's
+ * its `###`; with neither, a `title` in the record. The rule warns on a slide or pane with neither, offers a guess a
+ * person confirms (never autofixable, so Fix all skips it), and `applyTitle` writes the confirmed title.
+ */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const core = require('../../../lib/authoring/lint-core.js');
+const { buildVocab } = require('../../../lib/authoring/lint');
+const { loadAll } = require('../../../lib/components');
+
+const { findTitleMissing, titleGuess, lintTextWith, fixAllDetailed } = core;
+const { applyTitle, setTitleField } = core;
+const vocab = buildVocab(loadAll(path.join(__dirname, '../../../lib/components')));
+const deck = (...slides) => `---\ntheme: indaco\n---\n\n${slides.join('\n\n---\n\n')}\n`;
+const lint = (src) => lintTextWith(src, vocab).filter((f) => f.rule === 'title-missing');
+
+const QUOTE = '<!-- @meta{layout=quote} -->\n\n> The signal was always there. We just did not look.\n\n— Mara Okafor, artistic director';
+const PANES = '<!-- @meta{layout=columns} -->\n\n## Two panes\n\n<!-- @meta{pane=list} -->\n\n- Services crossed licenses in March\n- Support held flat\n\n<!-- @meta{pane=table} -->\n\n### By region\n\n| Region | Q3 |\n| --- | --- |\n| EMEA | 5.3 |';
+
+test('a slide with no heading and no record title warns, with a guess', () => {
+  const f = lint(deck('## A titled slide\n\nBody.', QUOTE));
+  assert.equal(f.length, 1);
+  assert.equal(f[0].slide, 2);
+  assert.equal(f[0].severity, 'warning');
+  assert.equal(f[0].input, 'title');
+  assert.equal(f[0].guess, 'Mara Okafor, artistic director');
+  assert.equal(f[0].pane, undefined);
+  assert.match(f[0].fix, /title=Mara Okafor, artistic director/);
+});
+
+test('a heading or a record title clears it, and a heading inside a fence or a comment does not', () => {
+  assert.equal(lint(deck('## Heading\n\nBody.')).length, 0);
+  assert.equal(lint(deck(QUOTE.replace('layout=quote', 'layout=quote, title=Customer voice'))).length, 0);
+  assert.equal(lint(deck('```md\n## Not a heading\n```\n\nBody.')).length, 1);
+  assert.equal(lint(deck('<!--\n## Not a heading\n-->\n\nBody.')).length, 1);
+  // An empty title is no title.
+  assert.equal(lint(deck(QUOTE.replace('layout=quote', 'layout=quote, title=""'))).length, 1);
+});
+
+test('a pane with no ### and no record title warns; a pane titled either way does not', () => {
+  const f = lint(deck(PANES));
+  assert.equal(f.length, 1);
+  assert.equal(f[0].pane, 0);
+  assert.equal(f[0].classToken, 'list');
+  assert.equal(f[0].line, '<!-- @meta{pane=list} -->');
+  assert.equal(f[0].guess, 'Services crossed licenses in March');
+  assert.equal(lint(deck(PANES.replace('pane=list', 'pane=list, title=Revenue mix'))).length, 0);
+});
+
+test("a pane's record title is the pane's, never the slide's", () => {
+  const untitledSlide = '<!-- @meta{layout=columns} -->\n\n<!-- @meta{pane=list, title=Revenue mix} -->\n\n- One\n\n<!-- @meta{pane=content, title=Notes} -->\n\nTwo';
+  const f = lint(deck(untitledSlide));
+  assert.equal(f.length, 1);
+  assert.equal(f[0].pane, undefined);
+});
+
+test('the guess takes the eyebrow, then the layout label, then the opening words cut to six', () => {
+  assert.equal(titleGuess('`Net revenue retention · FY26`\n\n- 128%\n  - Up from 112%', { layout: 'big-number' }), 'Net revenue retention · FY26');
+  assert.equal(titleGuess('- 128%\n  - Up from 112%', { layout: 'big-number' }), '128% · Up from 112%');
+  assert.equal(titleGuess('- Ada Slide `name`\n- Founder `title`', { layout: 'contact' }), 'Ada Slide');
+  assert.equal(titleGuess('> It made us unable to pretend.\n\n`Head of Product · month five`', { layout: 'split-panel' }), 'Head of Product · month five');
+  assert.equal(titleGuess('> The signal was always there. We just did not look.', { layout: 'quote' }), 'The signal was always there. We…');
+  assert.equal(titleGuess('![A figure by a lake](lake.jpg)', { layout: 'image' }), 'A figure by a lake');
+});
+
+test('a guess is offered only when good: one to eight words, not another title in the deck', () => {
+  // An attribution past eight words falls through to the opening words.
+  const long = '> Short quote here.\n\n— Head of Product, Pilot Team 3, in a retrospective where we decided';
+  assert.equal(titleGuess(long, { layout: 'quote' }), 'Short quote here.');
+  assert.equal(titleGuess('Revenue by line', { taken: new Set(['revenue by line']) }), null);
+  assert.equal(titleGuess('```mermaid\nflowchart LR\n  A --> B\n```'), null);
+  // A `— ` note with no quotation above it is the slide's closing note, never a name.
+  assert.equal(titleGuess('- Northwind leads\n\n— Rim labels grew', { layout: 'list' }), 'Northwind leads');
+  // The guess avoids a title the deck already uses.
+  const f = lint(deck('## Mara Okafor, artistic director', QUOTE));
+  assert.equal(f[0].guess, 'The signal was always there. We…');
+});
+
+test('never autofixable, so Fix all leaves it', () => {
+  const src = deck(QUOTE);
+  const f = lint(src);
+  assert.equal(f[0].autofixable, undefined);
+  assert.equal(core.applyFix(src, f[0], vocab), null);
+  const fixed = fixAllDetailed(src, vocab).text ?? src;
+  assert.equal(lint(fixed).length, 1);
+});
+
+test('applyTitle writes the slide record, and the warning clears', () => {
+  const src = deck('## First', QUOTE);
+  const [f] = lint(src);
+  const out = applyTitle(src, f, 'Customer voice');
+  assert.match(out, /<!-- @meta\{layout=quote, title=Customer voice\} -->/);
+  assert.equal(lint(out).length, 0);
+  // Everything else is untouched.
+  assert.equal(out.replace(', title=Customer voice', ''), src);
+});
+
+test('applyTitle adds a record to a slide that has none, and keeps the title on one line', () => {
+  const src = deck('> A quote with no record.\n\n— Ada Slide');
+  const [f] = lint(src);
+  const out = applyTitle(src, f, '  Ada\nSlide  ');
+  assert.match(out, /<!-- @meta\{title=Ada Slide\} -->\n/);
+  assert.equal(lint(out).length, 0);
+  assert.equal(applyTitle(src, f, '   '), null);
+});
+
+test("applyTitle writes a pane's title into the pane's record, never the slide's", () => {
+  const src = deck(PANES);
+  const [f] = lint(src);
+  const out = applyTitle(src, f, 'Revenue mix');
+  assert.match(out, /<!-- @meta\{pane=list, title=Revenue mix\} -->/);
+  assert.match(out, /<!-- @meta\{layout=columns\} -->/);
+  assert.equal(lint(out).length, 0);
+});
+
+test('applyTitle refuses a finding the text no longer holds', () => {
+  const src = deck(PANES);
+  const [f] = lint(src);
+  assert.equal(applyTitle(src, { ...f, slide: 9 }, 'X'), null);
+  assert.equal(applyTitle(deck('## Now titled\n\nNo panes.'), f, 'X'), null);
+});
+
+test('a record title is never drawn and never a section attribute', () => {
+  const { render } = require('../../../lib/engine');
+  const r = render(deck(QUOTE.replace('layout=quote', 'layout=quote, title=Customer voice')));
+  const html = typeof r === 'string' ? r : r.html;
+  assert.doesNotMatch(html, /Customer voice/);
+  assert.doesNotMatch(html, /data-title/);
+});
+
+test('findTitleMissing needs no vocab and runs on text alone', () => {
+  assert.equal(findTitleMissing(deck(QUOTE)).length, 1);
+});
+
+test("two panes' record titles are not a repeated key; two slide record titles still are", () => {
+  const both = deck(PANES.replace('pane=list', 'pane=list, title=Revenue mix').replace('<!-- @meta{pane=table} -->\n\n### By region', '<!-- @meta{pane=table, title=By region} -->'));
+  assert.equal(lintTextWith(both, vocab).filter((f) => f.classToken === 'meta-repeated-key').length, 0);
+  const twice = deck('<!-- @meta{layout=quote, title=A} -->\n<!-- @meta{title=B} -->\n\n> Quote.');
+  assert.equal(lintTextWith(twice, vocab).filter((f) => f.classToken === 'meta-repeated-key').length, 1);
+});
+
+test('setTitleField edits a record in place, replaces an earlier title, and refuses a non-record', () => {
+  assert.equal(setTitleField('<!-- @meta{pane=list} -->', 'Revenue mix'), '<!-- @meta{pane=list, title=Revenue mix} -->');
+  assert.equal(setTitleField('<!-- @meta{layout=quote, title=Old} -->', 'New'), '<!-- @meta{layout=quote, title=New} -->');
+  assert.equal(setTitleField('', 'A, B'), '<!-- @meta{title="A, B"} -->');
+  assert.equal(setTitleField('<!-- just a note -->', 'X'), null);
+  assert.doesNotMatch(setTitleField('', 'ends --> here'), /--> here/);
+});
+
+test('a slide whose heading an unterminated comment swallowed reports the comment, not a missing title', () => {
+  const src = deck('<!-- @meta{layout=content}\n\n## A heading the comment ate\n\nBody.');
+  assert.equal(lint(src).length, 0);
+  assert.ok(lintTextWith(src, vocab).some((f) => f.rule === 'unterminated-comment'));
+});

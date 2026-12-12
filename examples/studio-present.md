@@ -99,7 +99,7 @@ Both show the slide. Only one carries the talk track, the pacing, and a window f
 
 ---
 
-<!-- @meta{layout=quote} -->
+<!-- @meta{layout=quote, title=The design brief} -->
 
 > The best presenter tool disappears in use — it carries your voice, not itself.
 

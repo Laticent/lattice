@@ -77,7 +77,7 @@
     "scope": "markdown",
     "prefix": "lattice-big-number",
     "body": [
-      "<!-- @meta{big-number} -->",
+      "<!-- @meta{big-number, title=The number that matters} -->",
       "",
       "`Optional eyebrow`",
       "",
@@ -952,7 +952,7 @@
     "scope": "markdown",
     "prefix": "lattice-quote",
     "body": [
-      "<!-- @meta{quote} -->",
+      "<!-- @meta{quote, title=Customer voice} -->",
       "",
       "> The quoted sentence sits here, kept short enough to read in one breath.",
       "",

@@ -9,7 +9,7 @@ Statement — one declarative claim per slide.
 
 ---
 
-<!-- @meta{big-number, footer=big-number · statement survey} -->
+<!-- @meta{big-number, footer=big-number · statement survey, title="big-number · one number, the whole canvas"} -->
 
 `big-number · one number, the whole canvas`
 
@@ -55,7 +55,7 @@ Six cognitive verbs map the questions an engineer learns to ask — your level i
 
 ---
 
-<!-- @meta{quote, footer=quote · statement survey} -->
+<!-- @meta{quote, footer=quote · statement survey, title="the quote layout, stating its own rule"} -->
 
 > A quotation earns the whole slide, or it does not belong on one.
 

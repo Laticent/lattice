@@ -41,7 +41,7 @@ When Daniela joined Lincoln Elementary, she scored in the 9th percentile for rea
 
 ---
 
-<!-- @meta{layout=big-number} -->
+<!-- @meta{layout=big-number, title=Daniela's year} -->
 <!-- tier: standard -->
 
 `Daniela's year`
@@ -63,7 +63,7 @@ The research on early literacy is settled: consistent, relationship-based tutori
 
 ---
 
-<!-- @meta{layout=quote} -->
+<!-- @meta{layout=quote, title="Daniela's mother, Lincoln Elementary"} -->
 <!-- tier: short -->
 
 > Marcus didn't just teach my daughter to read. He showed up every single day, so she learned that someone always would.
@@ -92,7 +92,7 @@ The research on early literacy is settled: consistent, relationship-based tutori
 
 ---
 
-<!-- @meta{layout=big-number} -->
+<!-- @meta{layout=big-number, title=The opportunity ahead} -->
 <!-- tier: short -->
 
 `The opportunity ahead`

@@ -98,7 +98,7 @@ One modifier bumps the readable fonts on a slide — or the whole deck — up in
 
 ---
 
-<!-- @meta{layout=big-number, class=scale-xl, footer=The hero scales too · big-number scale-xl} -->
+<!-- @meta{layout=big-number, class=scale-xl, footer=The hero scales too · big-number scale-xl, title=Across the Board} -->
 
 
 `Across the Board`

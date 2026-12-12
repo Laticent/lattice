@@ -78,7 +78,7 @@ Retention didn't slide evenly. Churn is clustered among providers in their first
 
 ---
 
-<!-- @meta{layout=big-number} -->
+<!-- @meta{layout=big-number, title=Where the churn actually lives} -->
 <!-- tier: standard -->
 
 `Where the churn actually lives`

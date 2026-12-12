@@ -102,7 +102,7 @@ The controls did not move because they were untidy. They moved because they were
 
 ---
 
-<!-- @meta{layout=quote} -->
+<!-- @meta{layout=quote, title=Why the rename could not have fixed it} -->
 
 > Backstage is definitionally the part of the theater the audience cannot see.
 

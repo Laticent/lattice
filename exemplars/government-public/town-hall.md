@@ -17,7 +17,7 @@ A plain accounting of the city budget, and what the new street-paving levy is bu
 
 ---
 
-<!-- @meta{layout=big-number} -->
+<!-- @meta{layout=big-number, title=This year's city budget} -->
 <!-- tier: short -->
 
 `This year's city budget`

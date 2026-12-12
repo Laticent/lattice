@@ -50,6 +50,7 @@ that the splitter leaves whole. A marker is tooling's, never a speaker note.
 | every other field above, kebab-case (`focus-style`, `background-color`) | its type | the same `data-*` attribute its directive writes |
 | `note`, `reader`, `say`, `describe` | text; a long one on `key: \|` lines | the note channels |
 | `pane`, `panes` | a pane's component, a pane layout | the pane structure |
+| `title` | text, one line | nothing on the slide: the slide's or pane's name for the outline, a lens's address and the chat's read, when it has no heading (`title-missing` warns on neither). In a pane's record it names that pane. The front-matter `title:` stays the deck's title |
 
 The linter reports what the engine drops from a record (`meta-record`); the editor completes fields after `<!-- @meta{`
 and values after `field=`; the Studio's drawer and note editors edit a record in place.

@@ -99,7 +99,7 @@ The shelter opens at 7 a.m. and closes after the evening clean. Pick the shifts 
 
 ---
 
-<!-- @meta{layout=big-number} -->
+<!-- @meta{layout=big-number, title=Why your hours matter} -->
 <!-- tier: standard -->
 
 `Why your hours matter`
@@ -109,7 +109,7 @@ The shelter opens at 7 a.m. and closes after the evening clean. Pick the shifts 
 
 ---
 
-<!-- @meta{layout=quote} -->
+<!-- @meta{layout=quote, title="Renata Voss, weekend volunteer since 2024"} -->
 <!-- tier: short -->
 
 > I came to walk one dog on a Saturday. Two years later it's the best part of my week, every week.

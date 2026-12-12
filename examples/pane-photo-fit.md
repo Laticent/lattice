@@ -19,11 +19,11 @@ A picture beside text is scaled to fit its pane and centered, at any share and a
 
 ## A wide photo takes most of a wide pane.
 
-<!-- @meta{pane=content} -->
+<!-- @meta{pane=content, title=Wide photo} -->
 
 ![A figure on a hill at sunset](sample:photo-wide.jpg)
 
-<!-- @meta{pane=content} -->
+<!-- @meta{pane=content, title=How it fits} -->
 
 - Fitted to the pane's box
 - Centered in it
@@ -34,11 +34,11 @@ A picture beside text is scaled to fit its pane and centered, at any share and a
 
 ## A tall photo stops at the pane's height.
 
-<!-- @meta{pane=content} -->
+<!-- @meta{pane=content, title=Tall photo} -->
 
 ![A figure on a hill at sunset](sample:photo-tall.jpg)
 
-<!-- @meta{pane=content} -->
+<!-- @meta{pane=content, title=How it fits} -->
 
 - It was cropped here, the sun cut off
 - Now the whole picture shows
@@ -49,11 +49,11 @@ A picture beside text is scaled to fit its pane and centered, at any share and a
 
 ## A square photo fits an even split.
 
-<!-- @meta{pane=content} -->
+<!-- @meta{pane=content, title=Square photo} -->
 
 ![A figure on a hill at sunset](sample:photo-square.jpg)
 
-<!-- @meta{pane=content} -->
+<!-- @meta{pane=content, title=How it fits} -->
 
 - Before: the lower third ran past the pane
 - After: the square sits whole
@@ -64,11 +64,11 @@ A picture beside text is scaled to fit its pane and centered, at any share and a
 
 ## A narrow pane takes a small, whole picture.
 
-<!-- @meta{pane=content} -->
+<!-- @meta{pane=content, title=Panorama} -->
 
 ![A figure on a hill at sunset](sample:photo-pano.jpg)
 
-<!-- @meta{pane=content} -->
+<!-- @meta{pane=content, title=How it fits} -->
 
 - A panorama at 25% is a strip
 - It is never scaled past its own pixels
@@ -79,13 +79,13 @@ A picture beside text is scaled to fit its pane and centered, at any share and a
 
 ## A caption under the photo keeps its place.
 
-<!-- @meta{pane=content} -->
+<!-- @meta{pane=content, title=Photo with caption} -->
 
 ![A figure on a hill at sunset](sample:photo-wide.jpg)
 
 A caption line under the photo.
 
-<!-- @meta{pane=content} -->
+<!-- @meta{pane=content, title=How it fits} -->
 
 - The picture takes the height the caption leaves
 
@@ -95,7 +95,7 @@ A caption line under the photo.
 
 ## An image pane still fills its box and crops.
 
-<!-- @meta{pane=image} -->
+<!-- @meta{pane=image, title=Cropped photo} -->
 
 ![A figure on a hill at sunset](sample:photo-tall.jpg)
 

@@ -38,7 +38,7 @@ Reps maintain the same account in a CRM, a quoting tool, a spreadsheet, and an e
 
 ---
 
-<!-- @meta{layout=big-number} -->
+<!-- @meta{layout=big-number, title=The cost of fragmentation} -->
 <!-- tier: standard -->
 
 `The cost of fragmentation`

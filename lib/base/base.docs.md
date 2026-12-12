@@ -149,7 +149,10 @@ subtitle, Key Insight, below-note, header, footer and page number; only the body
   `lattice lint` suggests writing it that way. Side by side, the two titles share a row, so both
   bodies start on one line even when one title wraps.
   `no-title` hides it from the eye and keeps it in the document, for screen readers, the Read
-  view and the outline: `<!-- @meta{pane=image no-title} -->`.
+  view and the outline: `<!-- @meta{pane=image no-title} -->`. A pane with no `###` can take its
+  name in its record instead, never drawn: `<!-- @meta{pane=chart, title=Revenue by line} -->`.
+  `lattice lint` warns on a pane with neither (`title-missing`), with a guess from its words, so
+  someone who was not in the room can tell what it holds.
 - **A pane brings only its component's content.** A `>` Key Insight or a `— ` note that closes
   a pane — the trailing run, where you write a conclusion — is the slide's, set below both panes.
   A `>` in the middle of a pane is a quotation, part of that pane's argument, and stays. Two Key

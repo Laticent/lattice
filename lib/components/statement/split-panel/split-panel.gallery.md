@@ -49,7 +49,7 @@ Words per item — the budget this layout holds its supporting column to.
 
 ---
 
-<!-- @meta{split-panel, class=pullquote, footer="pullquote · split-panel pullquote — Half the slide to one quotation."} -->
+<!-- @meta{split-panel, class=pullquote, title="split-panel pullquote · the layout, quoted", footer="pullquote · split-panel pullquote — Half the slide to one quotation."} -->
 
 > pullquote gives half the slide to one voice, and the other half to what it means.
 
