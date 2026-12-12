@@ -1,4 +1,4 @@
-import { autocompletion } from '@codemirror/autocomplete';
+import { autocompletion, completionStatus, currentCompletions, startCompletion } from '@codemirror/autocomplete';
 import { defaultKeymap } from '@codemirror/commands';
 import { syntaxHighlighting } from '@codemirror/language';
 import { type Diagnostic, linter, lintGutter } from '@codemirror/lint';
@@ -18,7 +18,7 @@ import { partAt, unitAt } from '@/lib/fuoco/outline';
 import { notify } from '@/lib/notify';
 import { followDeckAdmission } from '@/lib/plugin-admission';
 import type { SparkFitReport } from '@/lib/spark-fit';
-import { completionKeys, completionLoading as completionLoadingFacet } from '@/playground/completion-keys.js';
+import { completionKeys, completionLoading as completionLoadingFacet, hasPendingAsk } from '@/playground/completion-keys.js';
 import { lintCoreNow, loadLintCore, studioVocabSets, type VocabSets } from './deck-lint';
 import { type AssetChoice, type CompletionComponent, type CompletionVocab, frontMatterKeyAt, type InlineNext, makeAssetCompletion, makeStudioCompletion, positionCompletionInfo, registerValueLists, studioCompletionSources, withLazyInlineCore } from './editor-complete';
 import { largeInsert } from './editor-large-insert';
@@ -1365,7 +1365,28 @@ export const Editor = React.forwardRef<EditorHandle, {
 	// a local component is added) — so it offers the fresh set without a remount.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: compsKey/finishKey/classKey/paletteKey/modifierKey/registersKey are the stable content-proxies (completionVocab is set once, after its fetch; completionLoading flips once, when the catalog lands); buildAutocomplete reads the live props.
 	React.useEffect(() => {
-		viewRef.current?.dispatch({ effects: acComp.current.reconfigure(buildAutocomplete()) });
+		const view = viewRef.current;
+		if (view) {
+			// A reconfigure builds the completion sources anew. CodeMirror matches its open query to a source by identity, so it
+			// finds none, keeps the menu disabled, and asks the new sources again about 100 ms later (its typing delay), now as
+			// an IMPLICIT ask. The Studio's source answers an implicit ask at an empty value with nothing, so the menu an author
+			// had opened with Ctrl-Space closed, with no note, when the modifier vocabulary landed just after the catalog
+			// (StudioShell `loadCompletionVocab`, #4120). So an author's ask is asked again explicitly, from the new sources:
+			// a menu on screen, or a Ctrl-Space still waiting for its answer (it waits ~50 ms before it runs, and a vocabulary
+			// landing then lost it too, with a false "No suggestions here"). A query pending from typing is left to answer as
+			// typing does, so a rebuild never opens a menu nobody asked for.
+			const shown = completionStatus(view.state) === 'active' && currentCompletions(view.state).length > 0;
+			const askedByKey = hasPendingAsk(view);
+			view.dispatch({ effects: acComp.current.reconfigure(buildAutocomplete()) });
+			if (shown || askedByKey) startCompletion(view);
+		}
+		// The ready signals, read by tests: whether Ctrl-Space still waits on the component catalog ("ready" means no longer
+		// loading: the catalog arrived, or the shell stopped retrying it, StudioShell `catalogLoading`), and whether the
+		// modifier vocabulary has arrived (it lands after the catalog).
+		if (hostRef.current) {
+			hostRef.current.dataset.completion = completionLoading ? 'loading' : 'ready';
+			hostRef.current.dataset.completionVocab = completionVocab ? 'ready' : 'loading';
+		}
 	}, [compsKey, finishKey, classKey, paletteKey, modifierKey, registersKey, completionVocab, completionLoading]);
 
 	// Reconfigure the linter when the vocab set changes, so a freshly-saved finish
