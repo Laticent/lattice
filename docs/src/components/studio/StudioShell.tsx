@@ -6100,10 +6100,20 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// exact or refused, and its planner and writer stay out of the route's startup JavaScript. The deck is read at the
 	// click: should it change while the code loads (a keystroke, a Live peer), `at` may no longer name the same slide, so
 	// the click does nothing rather than act on the wrong one. Each op is one step of the undo history.
+	// The module is fetched once the Studio has mounted (its chunk, not the startup JavaScript) and held here, so an op runs
+	// synchronously on the deck as it is, exactly as before the ops moved out: a focus change that rewrites the source while
+	// a click waited on the network (Compose regaining focus after the add-slide gallery closes) can no longer drop it. Only
+	// a click that beats the fetch waits, and then the guard above holds.
+	const deckApplyRef = React.useRef<typeof import('./deck-apply') | null>(null);
+	React.useEffect(() => {
+		void import('./deck-apply').then((m) => { deckApplyRef.current = m; }, () => {});
+	}, []);
 	const withDeckApply = (run: (m: typeof import('./deck-apply'), clicked: string) => void) => {
+		if (deckApplyRef.current) { run(deckApplyRef.current, sourceRef.current); return; }
 		const clicked = sourceRef.current;
 		void import('./deck-apply').then(
 			(m) => {
+				deckApplyRef.current = m;
 				if (sourceRef.current !== clicked) { notify('The deck changed while the slide tools loaded. Try again.'); return; }
 				run(m, clicked);
 			},
