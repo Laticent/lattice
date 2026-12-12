@@ -100,8 +100,8 @@ Both count only PRs pushed in the last 7 days (older ones are the stale desk's).
 
 ## 🛰️ Fleet board — every session at a glance, on demand
 
-The 🚦 📋 🎯 ❓ cards each describe one session; the board puts all of them on one screen: who needs the
-owner, what is at risk, what next. The **command center** builds it when asked ("board", "fleet",
+The board puts every session's cards on one screen: who needs the owner, what is at risk, what next. The
+**command center** builds it when asked ("board", "fleet",
 `/fleet`; `/fleet table`, `/fleet loud`, `/fleet <name or #PR>`, and actions typed in words, listed in the
 skill), never on a schedule unless the owner asks.
 
@@ -210,10 +210,9 @@ the session first.)*
 
 ### Desks — sessions that own one kind of problem
 
-A **desk** is a long-lived session that owns one kind of problem and works it without waiting on the
-command center: a session, not a subagent, because only a session can `create_session`, `send_message`
-and outlive a turn (it can still spawn subagents). Each desk is a skill, so any fresh session becomes one
-by running it.
+A **desk** is a long-lived session owning one kind of problem, working it without waiting on the command
+center (a session, since only a session can `create_session`, `send_message` and outlive a turn). Each
+desk is a skill; any fresh session becomes one by running it.
 
 **One registry names every desk: `engineering/fleet/desks.json`** (lane, emoji, title, kind, skill; tags
 `desk:<lane>` and `origin:desk-<lane>` follow from the lane). A **standing** desk owns a kind of problem and
@@ -478,8 +477,8 @@ word in that session, and untags the old holder in the same step (`/fleet`). Bor
 `/fleet table` typed in a worker made a second command center. A desk starting up checks for a live session
 in its lane and, finding one, stops and tells the owner: at most one desk per lane.
 
-**Routing and replies** live in `communication.md`: who sends what (§Status, §What the command center sends a
-desk), the owner's word typed in the wrong session (§The owner's word), the cost rules (§Cost rules).
+**Routing and replies**: `communication.md` (§Status, §What the command center sends a desk, §The owner's
+word, §Cost rules).
 
 **Command-center rotation: at break-even, whatever the usage percentage.** Its turns are the fleet's most
 expensive (its silence and merge question: `communication.md` §Cost rules, §Merges). At a checkpoint where
@@ -504,7 +503,7 @@ that word.
 `[from desk:` opener and the `#N merged at <sha>` rule are in `communication.md` (§Briefs, §Merges).
 
 **When a desk runs.** Only when asked (the owner, or the command center on the owner's pick): one pass, a
-report, end of turn. Never on a timer or in a polling loop; an idle desk costs nothing.
+report, end of turn; never on a timer or a polling loop.
 
 **How a desk shows on the board.** It tags itself `desk:<lane>` (e.g. `desk:flaky`) and every session it
 starts `desk:<lane>` plus `origin:desk-<lane>`, so the board groups them as one line under the registry's
@@ -550,7 +549,6 @@ and `ids`, if the scratchpad still has it), the card prints:
   items over that rate, as a date; `no estimate` with no merges in two days.
 - **Blocking**: items marked `blocking: true`.
 
-0 and 100 (and an empty or full bar) appear only when every item is at 0 or done, so a near-done ledger never
-reads finished. The meter shows in the desk's card and `--table`; a desk may post it alone as `card: meter`
+0 and 100 (empty or full bar) appear only when every item is at 0 or done. The meter shows in the desk's card and `--table`; a desk may post it alone as `card: meter`
 on a PR or in its own chat, never as a message to the command center. Examples:
 `engineering/card-examples/meter.yml`, and the Release desk in `fleet.yml`.

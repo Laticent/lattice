@@ -194,8 +194,7 @@
   (`gh`: *"The merge strategy for main is set by the merge queue."*), so a stored `"merge"` on `main` is a
   stale label, not a breach of "never a merge commit": do **not** disable auto-merge over it. Since the
   queue went live, `git rev-list --count --merges --since=2026-06-30 origin/main` is `0`, #1613 included
-  (keep the `--since` and unshallow first; the counting trap: `engineering/gotchas/ci.md`, "Counting merge
-  commits on `main`"). **It can also read `null` while the PR is queued** (#3410, #3414, #3412 on
+  (keep the `--since` and unshallow first: `engineering/gotchas/ci.md`, the merge-count entry). **It can also read `null` while the PR is queued** (#3410, #3414, #3412 on
   2026-11-22, each confirmed armed), so `null` is not evidence nothing is queued: `git ls-remote origin
   'refs/heads/gh-readonly-queue/*'` shows one `gh-readonly-queue/main/pr-<N>-<sha>` per started entry; an
   armed green PR with no branch has not started (the queue builds at most `max_entries_to_build`, 3, at

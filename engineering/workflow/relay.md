@@ -47,11 +47,10 @@ Each worktree is fully independent — you can run `npm test` in both simultaneo
 ## Relay — a branch belongs to its line of work; the baton holder pushes (HARD RULE #31)
 
 Two people, John Luke Picard and James Tiberius Kirk, work in shifts from their own accounts, often on one
-branch on different days. A session can stop at any moment, so work changes hands **without a human per
-takeover** and **without losing what a session had not written down**. Until 2026-11-22 a branch belonged to
-the session that cut it: that stopped two sessions pushing one branch (PR #2777, which minted #31) but cost
-a "take over?" round per handoff (7 or more that day). The baton keeps one pusher and one line of work per
-branch, and drops one session per branch. Design, decisions and evidence:
+branch. Sessions stop without warning, so work changes hands **without a human per takeover** and
+**without losing what was not written down**. Before 2026-11-22 a branch belonged to its first session: that
+stopped two sessions pushing one branch (PR #2777, which minted #31) but cost a "take over?" round per
+handoff (7 or more that day). The baton keeps one pusher and one line of work per branch. Design, decisions and evidence:
 `engineering/decisions/2026-11-22-two-person-relay.md`. `npm run baton` runs the checks below.
 
 **The rules**
@@ -70,8 +69,9 @@ branch, and drops one session per branch. Design, decisions and evidence:
 3. **The baton is free only by an explicit act**:
    - the living comment says `baton: released` **and** the tip is still its `head:` (a push after release re-takes it);
    - a person typed "take over `<branch>`" here (`take <branch> --override`), or `take over <branch>` /
-     `release #N` in the command center, for any number of branches at once (`--relay`, checked at its
-     source, §The owner's word, relayed from the command center; a refused relay frees nothing);
+     `release #N` in the command center, for any number of branches at once (owner, 2026-11-24: "i don't
+     want to type take over … i would rather handle it all in the command center once"; `--relay`, checked
+     at its source, §The owner's word, relayed from the command center; a refused relay frees nothing);
    - **the holder's session is archived** (owner, 2026-12-01: "locks free themselves"): save your own
      `get_session` of it (or a `list_sessions` page) and run `take <branch> --sessions <file>`. A holder the
      file omits or shows live keeps the lock (fail closed); the other person's sessions are not in your
@@ -170,7 +170,7 @@ after checkpoints?" (event `9144dba8-d0a8-418c-bf8a-ecb9bbc18cf6`), "retired mea
 "should the hand off have a gotchas?" (`cf16655c-20a6-485a-bc57-462fce37faa1`) and "caveats?"
 (`2def2a32-fa5d-4fc6-8caf-810ccc95f258`). Every turn re-sends the whole context (the Segno desk sat at
 775,834 tokens on 2026-11-27); a fresh session starts near 50,000. Fresh eyes catch what the old session
-stopped seeing and can drop what was never written down; the fixed brief below prevents the second.
+missed and can drop what was never written down; the fixed brief prevents the second.
 
 **When: at break-even**, only at a natural checkpoint, never mid-task (PR merged, card parked at the gate, a
 desk between passes), and only when *calls left × (context − a fresh session's context) × the cache-read
@@ -307,8 +307,7 @@ prompts a session's own read, never stops it (#31), and reaches only its own acc
 ### The owner's word, relayed from the command center
 
 The owner types once in the **live command center** (the one session tagged `command-center`, `fleet.md`
-§Desks "Finding each other") instead of in each session (owner, 2026-11-24), and the command center relays
-the words. A relay counts as the owner's word **only after the receiving session reads the source
+§Desks "Finding each other"; owner, 2026-11-24, rule 3), and the command center relays the words. A relay counts as the owner's word **only after the receiving session reads the source
 itself**; the command center's own word is a request (rule 10). Where the owner's word counts:
 `communication.md` §The owner's word. This section is the check; `tools/relay-word.js` runs it.
 
@@ -380,9 +379,8 @@ itself**; the command center's own word is a request (rule 10). Where the owner'
 
 ### What the baton does not do
 
-It is discipline plus a tool, not a gate: nothing blocks a push, and a pre-push hook (or a commit-msg hook
-adding `Relay-Actor:`) would be a CI-contract change that is mine to decide. Git's fast-forward rule still
-stops anyone overwriting commits. A stopped session loses what it had not pushed (uncommitted work, red
-work the hooks refused, commits since its last push); the handoff comment survives. Both people post as one
-GitHub user, so signatures make the record readable, not authenticated. `npm run branch:owner` lists every
-session with commits on a branch; `npm run baton` decides whether you may push.
+Discipline plus a tool, not a gate: nothing blocks a push; a pre-push or `Relay-Actor:` commit-msg hook
+would be a CI-contract change that is mine to decide. Git's fast-forward rule still stops overwrites. A
+stopped session loses what it had not pushed (uncommitted, hook-refused, or committed since its last push);
+the handoff comment survives. One shared GitHub user means signatures make the record readable, not
+authenticated. `npm run branch:owner` lists who committed on a branch; `npm run baton` decides who pushes.
