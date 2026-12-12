@@ -214,6 +214,7 @@
 /reference/cli/
 /reference/components/
 /reference/front-matter/
+/reference/requirements/
 /reference/switches/
 /segno-languages/
 /segno/
