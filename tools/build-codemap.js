@@ -129,6 +129,7 @@ const FOLDERS = {
   'tools/frame-lab/': 'Renders every component gallery in a frame you can narrow, to see whether it reflows well.',
   'tools/icon-font/': 'The Python step that turns the curated icon drawings into the Lattice Icons font (`npm run icons:font`).',
   'tools/intent-bakeoff/': 'Measures the component intent ranker the site ships against its alternatives.',
+  'tools/search-bakeoff/': 'Bakes off search libraries on real decks, docs and the catalog: ranking, typos, speed, bytes.',
   'tools/kit-branch/': 'Files the publish-kits workflow copies to the root of the `dist-kits` branch, kept here so they are reviewed on `main`.',
   'tools/lastra-corpus/': 'Generates the lastra image decoder\'s test pictures and their expected results, and benchmarks its speed.',
   'tools/lib/': 'Shared modules the scripts in `tools/` import, so no script reimplements another.',
