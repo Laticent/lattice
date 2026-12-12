@@ -1,5 +1,5 @@
-studio: +220
-playground: +220
+studio: +230
+playground: +230
 home: +190
 components: +190
 getting-started: +190
