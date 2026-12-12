@@ -1,10 +1,12 @@
 import * as React from 'react';
 
-import { cn } from '@/lib/utils';
-
 // A button that applies a fix fires ONCE: the first press runs `onClick` and disables the button in the same event, so a
 // double tap or a double click cannot run it twice (lib/fire-once.js says why, and holds the same rule for the editor's
 // lint buttons). The check is a ref, not state: two clicks can land before React re-renders, and state would let both by.
+//
+// The spent look is the caller's (`disabled:` classes): the toolbar's Fix all ships in the Studio's first HTML, whose
+// bytes are budgeted (docs/route-budget.json), so the component adds none of its own. A native `disabled` is what a
+// screen reader announces; no `aria-disabled` beside it.
 //
 // `rearm`:
 //   - 'never' (the default): spent until the element is replaced. A card's button goes when its finding changes; give the
@@ -32,8 +34,7 @@ export function FireOnceButton({ onClick, rearm = 'never', disabled, className, 
 			type="button"
 			{...rest}
 			disabled={disabled || off}
-			aria-disabled={disabled || off || undefined}
-			className={cn(className, 'disabled:cursor-default disabled:opacity-60')}
+			className={className}
 			onClick={(e) => {
 				if (spent.current) {
 					e.preventDefault();

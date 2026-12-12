@@ -58,7 +58,7 @@ export function DiffCard({ before, after, rows, onApply, onDiscard }: { before?:
 			{(onApply || onDiscard) && (
 				<div className="flex items-center gap-1.5 border-t border-border px-2 py-1.5">
 					{onApply && (
-						<FireOnceButton onClick={onApply} className="inline-flex items-center gap-1 rounded-md bg-primary px-2 py-1 text-[11px] font-semibold text-primary-foreground">
+						<FireOnceButton onClick={onApply} className="disabled:opacity-60 inline-flex items-center gap-1 rounded-md bg-primary px-2 py-1 text-[11px] font-semibold text-primary-foreground">
 							<Check className="size-3" />
 							Apply
 						</FireOnceButton>

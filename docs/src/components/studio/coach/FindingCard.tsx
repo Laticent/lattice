@@ -85,7 +85,7 @@ export function FindingCard({
 					<div className="mt-2 flex flex-wrap items-center gap-1.5">
 						{/* Spent until the finding changes: a new reading (another ratio, another fix) is a fresh button. Pressing an unchanged
 						    one again would write the same pin, so a dead button there is honest (lib/fire-once.js). */}
-						<FireOnceButton key={`pin-${pin}-${finding.message}`} onClick={() => onPin(pin)} className="inline-flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--accent)_22%,transparent)] bg-[var(--accent-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent)]">
+						<FireOnceButton key={`pin-${pin}-${finding.message}`} onClick={() => onPin(pin)} className="disabled:opacity-60 inline-flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--accent)_22%,transparent)] bg-[var(--accent-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent)]">
 							{pinLabel}
 						</FireOnceButton>
 					</div>
@@ -100,7 +100,7 @@ export function FindingCard({
 							</span>
 						) : proposed ? (
 							<>
-								<FireOnceButton key="apply" onClick={onApply} className="inline-flex items-center gap-1 rounded-full bg-[var(--accent)] px-2.5 py-1 text-[11px] font-semibold text-[var(--on-accent)]">
+								<FireOnceButton key="apply" onClick={onApply} className="disabled:opacity-60 inline-flex items-center gap-1 rounded-full bg-[var(--accent)] px-2.5 py-1 text-[11px] font-semibold text-[var(--on-accent)]">
 									<Check className="size-3" />
 									Apply
 								</FireOnceButton>
@@ -112,12 +112,12 @@ export function FindingCard({
 						) : stale ? (
 							<>
 								<span className="text-[11px] font-medium text-[var(--warn,#9a6a00)]">Slide changed — the draft is out of date.</span>
-								<FireOnceButton key="redraft" onClick={onFix} className="inline-flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--accent)_22%,transparent)] bg-[var(--accent-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent)]">
+								<FireOnceButton key="redraft" onClick={onFix} className="disabled:opacity-60 inline-flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--accent)_22%,transparent)] bg-[var(--accent-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent)]">
 									Re-draft
 								</FireOnceButton>
 							</>
 						) : (
-							<FireOnceButton key="fix" onClick={onFix} className="inline-flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--accent)_22%,transparent)] bg-[var(--accent-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent)]">
+							<FireOnceButton key="fix" onClick={onFix} className="disabled:opacity-60 inline-flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--accent)_22%,transparent)] bg-[var(--accent-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent)]">
 								{costLabel}
 							</FireOnceButton>
 						)}

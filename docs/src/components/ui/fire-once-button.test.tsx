@@ -16,7 +16,6 @@ describe('FireOnceButton', () => {
 		});
 		expect(run).toHaveBeenCalledTimes(1);
 		expect(b).toBeDisabled();
-		expect(b.getAttribute('aria-disabled')).toBe('true');
 	});
 
 	it('a new key is a fresh button', () => {

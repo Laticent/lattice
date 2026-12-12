@@ -6712,7 +6712,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					<AlertTriangle className="size-4 text-[var(--warn)]" />
 					<span className="text-xs font-semibold text-[var(--text-heading)]">{issues} inline issue{issues > 1 ? 's' : ''}<span className="font-normal text-muted-foreground"> — {issueHint}</span></span>
 					{/* Fires once per run, and comes back when the run ends, even one that fixed nothing (ui/fire-once-button.tsx). */}
-					{fixableIssues > 0 && <FireOnceButton rearm="settled" onClick={fixAllIssues} className="ml-auto rounded-md border border-border px-2 py-1 text-[11px] font-semibold text-[var(--accent)]">Fix all</FireOnceButton>}
+					{fixableIssues > 0 && <FireOnceButton rearm="settled" onClick={fixAllIssues} className="ml-auto rounded-md disabled:opacity-60 border border-border px-2 py-1 text-[11px] font-semibold text-[var(--accent)]">Fix all</FireOnceButton>}
 				</div>
 			)}
 			{/* Deck-level assessment — the REAL engine scorecard. TWO grades, not one: Craft is
@@ -6906,7 +6906,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 								</FireOnceButton>
 							)}
 							{proposedCount > 1 && (
-								<FireOnceButton key={`apply-all-${proposedCount}`} onClick={applyAll} className="inline-flex items-center gap-1 rounded-full bg-[var(--accent)] px-2.5 py-1 text-[11px] font-semibold text-[var(--on-accent)]">
+								<FireOnceButton key={`apply-all-${proposedCount}`} onClick={applyAll} className="disabled:opacity-60 inline-flex items-center gap-1 rounded-full bg-[var(--accent)] px-2.5 py-1 text-[11px] font-semibold text-[var(--on-accent)]">
 									<Check className="size-3" />
 									Apply all ({proposedCount})
 								</FireOnceButton>
