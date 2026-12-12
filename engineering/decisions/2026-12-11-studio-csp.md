@@ -212,7 +212,8 @@ picture from another site is IMPORTED once through a sealed frame.
   consent to other sites in general; the import itself refuses every redirect.
 - **Confirmed: `connect-src https:` only.** An `http:` fetch from the https site is mixed content, refused in all three
   engines; naming `http:` would only have let a deck aim the visitor's browser at their own loopback services. Only the
-  e2e build adds it (`LATTICE_E2E_HTTP_FETCH=1`), for its plain-http stand-in sites.
+  e2e build adds it (`sync:playground -- --allow-http`; `LATTICE_E2E_HTTP_FETCH=1` from a shell still works), for its
+  plain-http stand-in sites.
 
 `csp.mjs` `PAGE_SOURCES` stays the one place a page-wide source would go; nothing uses it yet. **As built in storage
 slice 5 (#4035):** the Drive sign-in's Google host did not need it. The sign-in code names `accounts.google.com`, so

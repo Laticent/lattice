@@ -391,8 +391,11 @@ generated.push([CAPTURE_FRAME_FILE, captureFrameShellHtml()]);
 // …and the sealed frame that fetches a picture from another site for the Studio, whose own policy admits none
 // (lib/packages/image-fetch-shell.mjs; the owner's ruling on #3581, 2026-12-11).
 const { IMAGE_FETCH_FILE, imageFetchShellHtml } = await import('../../lib/packages/image-fetch-shell.mjs');
-// `http:` only for the e2e build (package.json build:e2e sets LATTICE_E2E_HTTP_FETCH=1): its stand-in sites are plain http.
-generated.push([IMAGE_FETCH_FILE, imageFetchShellHtml((t) => `'sha256-${createHash('sha256').update(t, 'utf8').digest('base64')}'`, { allowHttp: process.env.LATTICE_E2E_HTTP_FETCH === '1' })]);
+// `http:` only for the e2e build (package.json build:e2e passes `--allow-http`): its stand-in sites are plain http.
+// A flag, not an inline `VAR=1 cmd`: cmd.exe, npm's script shell on Windows, refuses that form (the
+// docs build failed on windows-2025 there, #4114). LATTICE_E2E_HTTP_FETCH=1 still works from a shell.
+const allowHttp = process.argv.includes('--allow-http') || process.env.LATTICE_E2E_HTTP_FETCH === '1';
+generated.push([IMAGE_FETCH_FILE, imageFetchShellHtml((t) => `'sha256-${createHash('sha256').update(t, 'utf8').digest('base64')}'`, { allowHttp })]);
 generated.push(['styles/needs.json', JSON.stringify({ ...styleIndex, floorFile: 'floor.css', bundleBase: 'bundle?m=' })]);
 
 // The Galleries sheet's "All examples" list: one static deck per examples/*.md plus a
