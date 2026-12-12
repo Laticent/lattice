@@ -99,9 +99,7 @@
      - everything before it: a message that opens with a stop and approves nothing (`stop`, `hold`,
        `wait`, `no`, `not yet`, `hang on`, `cancel that`, `scratch that`, `nvm`), or one that says
        all (`stop the merge`, `hold everything`, `stop all merges`, `don't merge anything`), with
-       `except #N` keeping that PR. "don't" stops unless a speech verb follows it ("don't come to me
-       with this again", "i don't know", "don't need to"; owner via the command center, 2026-12-12),
-       so a missing word errs toward stopping;
+       `except #N` keeping that PR;
      - the latest merge question's PRs: `don't merge them`, `hold all of them` (with no question,
        everything).
      An answer to a question is the owner's answer to that question only (owner, 2026-12-12, event

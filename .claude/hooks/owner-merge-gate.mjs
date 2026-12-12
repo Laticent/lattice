@@ -196,11 +196,9 @@ const STOP_WORD = /\b(?:do\s*n[o']?t|don'?t|dont|stop|hold|cancel|wait|pause|hal
 /**
  * A message that opens with a stop: "stop", "not yet", "no wait", "hang on", "hold up", "cancel that",
  * "scratch that", "nvm", "stop, I need to look first". When the message approves nothing, it stops
- * every approval before it. "don't" is a stop unless a speech verb follows it ("don't come to me with
- * this shit mindset again", "i don't fucking work like that", "don't need to"; owner via the command center,
- * 2026-12-12): a missing word errs toward stopping (checker, 2026-12-12).
+ * every approval before it.
  */
-const OPENS_WITH_STOP = /^\s*(?:(?:actually|ok|okay|please|wait|no)[\s,!.]+)?(?:stop|hold|wait|pause|halt|abort|freeze|cancel|no|nope|nah|not\s+yet|(?:don'?t|do\s+not)\b(?!\s+(?:(?:fucking|really|even|ever|always|actually|honestly|seriously)\s+)*(?:come|work|know|think|understand|care|worry|get|see|like|want|need|mind|have|say|tell|talk|give|make|be|feel|believe|remember|agree|follow|bother)\b)|hang\s+on|hold\s+(?:up|on|off|it|everything|all)|scratch\s+that|never\s*mind|nvm)\b/i;
+const OPENS_WITH_STOP = /^\s*(?:(?:actually|ok|okay|please|wait|no)[\s,!.]+)?(?:stop|hold|wait|pause|halt|abort|freeze|cancel|no|nope|nah|not\s+yet|don'?t|do\s+not|hang\s+on|hold\s+(?:up|on|off|it|everything|all)|scratch\s+that|never\s*mind|nvm)\b/i;
 /** "stop all merges", "hold everything", "don't merge anything": every approval, whatever PR it also names. */
 const STOP_ALL = /\b(?:all|everything|anything|every\s+merge)\b/i;
 /** "… except #N" / "… but #N": PRs a stop leaves approved. */
@@ -270,8 +268,8 @@ export function revocations(text) {
   return out;
 }
 
-/** A clear stop anywhere in a sentence (not a bare "not", "no" or "don't", which ordinary speech is full of). */
-const CLEAR_STOP = /\b(?:stop|hold|wait|pause|halt|cancel|abort|freeze|not\s+(?:yet|ready|now)|hang\s+on|scratch\s+that|nvm|never\s*mind|(?:don'?t|do\s+not)\b(?!\s+(?:(?:fucking|really|even|ever|always|actually|honestly|seriously)\s+)*(?:come|work|know|think|understand|care|worry|get|see|like|want|need|mind|have|say|tell|talk|give|make|be|feel|believe|remember|agree|follow|bother)\b))\b/i;
+/** A clear stop anywhere in a sentence (not a bare "not" or "no", which ordinary speech is full of). */
+const CLEAR_STOP = /\b(?:stop|hold|wait|pause|halt|cancel|abort|freeze|not\s+(?:yet|ready|now)|hang\s+on|scratch\s+that|nvm|never\s*mind|don'?t|do\s+not)\b/i;
 
 /** True when the session asked anything between two times: another question, or text ending in "?". PURE. */
 function askedBetween(rows, from, to) {

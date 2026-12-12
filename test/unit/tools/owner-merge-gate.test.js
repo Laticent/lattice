@@ -636,10 +636,3 @@ test('the real "Need to see them first" answer holds the #4083 its question name
   const q = rows[1].toolUseResult.questions.find((x) => x.header === '#4083');
   assert.deepEqual([...g.answerStop(q, rows[1].toolUseResult.answers[q.question]).prs], [4083]);
 });
-
-test('a typed "don\'t" stops unless a speech verb follows it; angry or conversational speech holds nothing (2026-12-12)', () => {
-  const at = (m) => `2026-12-12T13:${String(m).padStart(2, '0')}:00.000Z`;
-  const after = (text) => approved([typed('merge #4110', at(0)), typed(text, at(1))], 4110);
-  for (const t of ["i don't fucking work like that", "don't come to me with this shit mindset again", "we did a lot of rework so tests that don't need to test toast skip it", "i don't really know"]) assert.equal(after(t), true, t);
-  for (const t of ["don't now", "don't for now", "don't today", "don't just yet", "don't please", "don't :)", "don't arm it", "don't arm", "don't enqueue it", "don't approve it", "don't release it", "don't run arm-batch", "don't let it in", "don't continue", 'Do NOT continue', "don't move forward", "don't pull the trigger", "don't you dare", "don't rush it", "don't", "don't!", "please don't", "actually don't", "don't yet", "don't proceed", "don't go ahead", "don't do anything", "don't queue it", "don't push it", "don't, I need to look", "don't do it again", "no, don't", "don't ship it", "don't merge", "don't merge it", "don't merge anything", "don't merge #4110", 'stop', 'hold', 'wait', 'no', 'not yet', 'hang on', 'scratch that', 'nvm', 'stop all merges', 'hold everything', 'looks good. wait.', 'I said stop']) assert.equal(after(t), false, t);
-});
