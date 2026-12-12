@@ -44,8 +44,9 @@
 // 2026-11-17). A nonce cannot help a static site: it would be the same public string on every
 // load. What an injected style could do is read the page through attribute selectors and leak
 // it in a url() — and every channel for that is closed here: images, fonts and media are our
-// origin (plus data:/blob:) only, and fetches are our origin plus `ipc:`, the desktop app's save
-// channel, which no browser can fetch. Everything else is our origin only. `frame-ancestors`
+// origin (plus data:/blob:) only, and fetches are our origin plus the desktop app's save channel
+// (`ipc:`, which no browser can fetch, and Windows' `http://ipc.localhost`, a loopback address
+// only our own scripts could call, and only fetch can reach: a url() is an image or a font). Everything else is our origin only. `frame-ancestors`
 // is absent because a <meta> policy cannot carry it (browsers ignore it there).
 //
 // Also run with `--check` (by the build, after writing): re-reads every page and fails when a
@@ -146,13 +147,15 @@ export function policyFor(html, allow = {}, own = selfOrigins()) {
 		// `blob:` URL), and the editable PowerPoint export fetched each capture's `data:` URL; refused, every slide quietly
 		// fell back to one picture (measured 2026-12-11, the Studio's first run under the policy). Both are payloads
 		// already in the document; neither reaches the network.
-		// `ipc:`: the Lattice Studio desktop app (desktop/, Tauri) saves a file by sending its bytes
-		// to `ipc://localhost/save_file` with fetch (docs/src/lib/platform.js). Without it a save on a
-		// policy page fails in the app: Tauri falls back to a JSON message, which the raw-byte save
-		// refuses. A browser cannot fetch an `ipc:` address, so on the website it allows nothing.
-		// Windows' address (`http://ipc.localhost`) waits for the Windows build: on the web it would
-		// name the visitor's own machine. The owner's call, 2026-12-12: "allow saving from those pages".
-		`connect-src ${self} data: blob:${plus('connect-src')} ipc:`,
+		// `ipc:` and `http://ipc.localhost`: the Lattice Studio desktop app (desktop/, Tauri) saves a
+		// file by sending its bytes with fetch (docs/src/lib/platform.js) to `ipc://localhost/save_file`
+		// on Linux and macOS, and to `http://ipc.localhost/save_file` on Windows (WebView2). Without
+		// them a save on a policy page fails in the app: Tauri falls back to a JSON message, which the
+		// raw-byte save refuses. A browser cannot fetch an `ipc:` address. On the website the Windows
+		// address names the visitor's own machine, but only this site's own scripts run on these pages
+		// (script-src), and none of them calls it outside the app. The owner's calls, 2026-12-12: "allow
+		// saving from those pages", and for the Windows address "Keep it" (plan #4024, D1).
+		`connect-src ${self} data: blob:${plus('connect-src')} ipc: http://ipc.localhost`,
 		`worker-src ${self} blob:`,
 		"manifest-src 'self'",
 		allow['frame-src']?.length ? `frame-src${plus('frame-src')}` : "frame-src 'none'",

@@ -47,7 +47,8 @@ describe('policyFor', () => {
 		expect(p).toContain("frame-src 'none'");
 		expect(p).toContain("img-src 'self' https://lattice.style data: blob:");
 		expect(p).toContain("connect-src 'self' https://lattice.style");
-		expect(p).not.toMatch(/https?:\/\/(?!lattice\.style)/);
+		// The one exception, the desktop app's Windows save channel, has its own test below.
+		expect(p.replace(' http://ipc.localhost;', ';')).not.toMatch(/https?:\/\/(?!lattice\.style)/);
 	});
 
 	// Gecko matches an inherited 'self' wrongly for a subresource the service worker answers to a srcdoc
@@ -100,13 +101,14 @@ describe('policyFor', () => {
 });
 
 describe('the desktop app', () => {
-	it('lets every policy page reach the desktop save channel (ipc:) and nothing else of the app', () => {
+	it('lets every policy page reach the desktop save channel and nothing else of the app', () => {
 		const p = policyFor(page(''));
 		const connect = p.match(/connect-src ([^;]*)/)[1].split(' ');
-		expect(connect).toContain('ipc:');
-		expect(connect).not.toContain('http://ipc.localhost');
-		// connect-src only: no other directive names the scheme.
-		expect(p.split('; ').filter((d) => d.includes('ipc:'))).toEqual([expect.stringMatching(/^connect-src /)]);
+		// Linux and macOS (`ipc:`), Windows (`http://ipc.localhost`, WebView2's address for it).
+		expect(connect.slice(-2)).toEqual(['ipc:', 'http://ipc.localhost']);
+		expect(connect).not.toContain('http://tauri.localhost');
+		// connect-src only: no other directive names either address.
+		expect(p.split('; ').filter((d) => d.includes('ipc:') || d.includes('ipc.localhost'))).toEqual([expect.stringMatching(/^connect-src /)]);
 	});
 });
 

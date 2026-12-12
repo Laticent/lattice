@@ -427,3 +427,67 @@ The costs the owner weighed, measured in this sandbox (4 cores, 15 GB):
 6. **A release pipeline**: signing, AppImage, auto-update.
 
 Each slice has a file in `followups.d/` whose origin is this PR.
+
+## A release-ready app (2026-12-12, plan #4024 slice D1)
+
+The owner asked for releases on Linux, Windows and macOS, with deb, rpm "and whatever other
+packaging systems make sense in Linux", tagged `lattice-studio-desktop-vX.Y.Z`. D1 makes the
+app buildable for all of them. The CI that builds them is D3; the release workflow is D4.
+
+- **The Studio is rebuilt on every app build.** `beforeBuildCommand` runs
+  `desktop/scripts/frontend.mjs`: the root `npm run build` (the docs site copies the engine
+  bundles), then the docs build. It fails if `docs/dist/studio/index.html` is missing or older
+  than the build. Before this, `tauri build` packed whatever `docs/dist` held.
+- **The tag is the version.** `desktop/scripts/version.mjs` writes the tag's version into
+  `desktop/package.json`, which `tauri.conf.json` reads (`"version": "../package.json"`). It
+  takes X.Y.Z only: the MSI caps major and minor at 255 and patch at 65535, and semver, the
+  MSI and macOS each order a pre-release part differently (1.2.3-4 is before 1.2.3 in semver,
+  after it in the MSI, and not a version at all to macOS). The release workflow (D4) calls it. `Cargo.toml` stays at 0.1.0: Tauri stamps every
+  installer, and the Windows file version, from the config, not the crate.
+- **Seven targets in one list:** `deb`, `rpm`, `appimage`, `nsis`, `msi`, `app`, `dmg`. Tauri
+  builds only the ones for the OS it runs on. macOS builds `--target universal-apple-darwin`
+  (`npm run build:mac`), so one `.dmg` serves Apple silicon and Intel.
+- **Windows (the old S4).** The WebView2 code parked on #2354 is in: browser shortcuts off
+  (`AreBrowserAcceleratorKeysEnabled`), and the right-click menu trimmed to editing actions.
+  `webview2-com` 0.38 and `windows` 0.61 are the versions wry already links. The NSIS
+  installer installs for the current user (no admin prompt); the MSI installs per machine,
+  for IT departments. It compiles; it has never run. The menu keep-list uses WebView2's item
+  names as #2354 found them, and a spelling suggestion may carry another name: the first
+  Windows run (D3) checks the menu.
+- **Site policy:** `connect-src` now also names `http://ipc.localhost`, WebView2's address for
+  the save channel, so a policy page can save in the Windows app as it can on Linux. On the web
+  it is a loopback address only the site's own (hash-locked) scripts could fetch, and none does.
+- **macOS, from its first run** (the warm harness on `macos-26`, the owner's go): the universal
+  `.dmg` installed and the Studio ran, and the run showed two gaps, both fixed here. Tauri's
+  default menu bar (File, View, Help) is cut to the app menu, Edit and Window (`studio_menu`):
+  WKWebView takes the clipboard and undo shortcuts only through Edit. And the 1440 × 900 window
+  overflowed the runner's 1024 × 768 screen with its left edge off-screen, so the first window
+  now shrinks to 92% of the screen's work area when the screen is smaller (`fit_to_screen`, on
+  every OS).
+- **Windows, from its first runs** (the warm harness on `windows-2025`): the NSIS and MSI
+  installers build and install (the MSI to `C:\Program Files\Lattice Studio\`), the app
+  launches, and the Studio from the MSI install runs under the strict policy. The run found
+  Save As opening behind the app window: `save_file` gave the dialog no owner. It now passes
+  the calling window as its parent. The docs build itself fails on Windows (follow-up
+  `4024-p2-docs-build-fails-on-windows.md`).
+- **What the Studio build needs:** Node, the root and `docs/` installs, and Chrome. It has run
+  only on Linux. D3 either proves it on the Windows and macOS runners or builds the Studio once
+  on Linux and hands `docs/dist` to them.
+
+**Measured here (4 cores, 15 GB), cold:** the Studio build took 294 s and the release compile
+7m 29s; the whole `tauri build --bundles deb,rpm,appimage` took 13m 49s. The `.deb` and `.rpm`
+are 45 MB each and the AppImage 121 MB (it carries WebKitGTK). The `.deb` was 20.4 MB in
+October; the Studio it carries has grown (`docs/dist` is 153 MB before compression).
+
+**Verified (HARD RULE #23):**
+
+| Surface | What ran | Result |
+|---|---|---|
+| Ubuntu 24.04 container, Xvfb + openbox | `apt install ./*.deb`, launch | Window opens on the Studio; screenshot in PR |
+| Same host | AppImage, launched as built | Same |
+| Fedora 41 container on that X display | `dnf install ./*.rpm` (pulls WebKitGTK), launch | Same; the bare image lacks the editor's serif and a ⌘ glyph font (logged) |
+| Linux, cross-compiled for `x86_64-pc-windows-msvc` | `cargo xwin clippy --locked -- -D warnings` | The Windows code compiles with no warnings |
+| Windows, macOS | nothing | **UNVERIFIED** until D3's hosted runners |
+
+An AppImage build needs `xdg-open` on the build machine (the bundler copies it in): install
+`xdg-utils`.
