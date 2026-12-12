@@ -8,7 +8,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { cell, generated, resolveValue, validate, load, enforcementOf, lanes, OUT } = require('../../../tools/build-requirements.js');
+const { cell, findNamed, generated, resolveValue, validate, load, enforcementOf, lanes, laneFor, OUT } = require('../../../tools/build-requirements.js');
 
 test('the live requirements YAML validates with no problems', () => {
   assert.deepEqual(validate(load()), []);
@@ -276,8 +276,8 @@ test('an e2e spec tagged for a different nightly takes that nightly, not the Stu
   const ls = lanes(io);
   const perf = { id: 'NFR-PERF-001', tests: [{ file: 'docs/e2e/p.spec.ts', name: '@perf preview stays fast' }] };
   const studio = { id: 'NFR-OFFL-001', tests: [{ file: 'docs/e2e/a.spec.ts', name: 'studio opens' }] };
-  assert.equal(require('../../../tools/build-requirements.js').laneFor('docs/e2e/p.spec.ts', ls, io).id, 'perf-nightly');
-  assert.equal(require('../../../tools/build-requirements.js').laneFor('docs/e2e/a.spec.ts', ls, io).id, 'e2e-nightly');
+  assert.equal(laneFor('docs/e2e/p.spec.ts', ls, io, '@perf preview stays fast').id, 'perf-nightly');
+  assert.equal(laneFor('docs/e2e/a.spec.ts', ls, io, 'studio opens').id, 'e2e-nightly');
   assert.equal(enforcementOf(perf, ls, io), 'nightly');
   assert.equal(enforcementOf(studio, ls, io), 'nightly');
 });
@@ -288,13 +288,54 @@ test('the CLI exits 1 on a stale page under --check, and 0 on a fresh one', () =
   const out = path.join(dir, 'requirements.md');
   try {
     fs.writeFileSync(out, `${generated()}stale\n`);
-    const stale = spawnSync(process.execPath, [tool, '--check'], { env: { ...process.env, LATTICE_REQUIREMENTS_OUT: out }, encoding: 'utf8' });
+    const stale = spawnSync(process.execPath, [tool, '--check', '--out', out], { encoding: 'utf8' });
     assert.equal(stale.status, 1);
     assert.match(stale.stderr, /STALE/);
     fs.writeFileSync(out, generated());
-    const fresh = spawnSync(process.execPath, [tool, '--check'], { env: { ...process.env, LATTICE_REQUIREMENTS_OUT: out }, encoding: 'utf8' });
+    const fresh = spawnSync(process.execPath, [tool, '--check', '--out', out], { encoding: 'utf8' });
     assert.equal(fresh.status, 0, fresh.stderr);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+// ---------------------------------------------------------------- the regrade's arms (maker-checker, round two)
+
+const live = (src, name = 'renders the thing') => findNamed(src, name, 'test', 'x.test.js').found;
+
+test('a commented-out test call is not a live test', () => {
+  assert.equal(live("// test('renders the thing', () => {});"), 'missing');
+  assert.equal(live("/*\ntest('renders the thing', () => {});\n*/"), 'missing');
+});
+
+test('a test under a skipped describe, or with skip or todo in multi-line options, is skipped', () => {
+  assert.equal(live("describe.skip('group', () => {\n  test('renders the thing', () => {});\n});"), 'skipped');
+  assert.equal(live("test('renders the thing',\n  { skip: true },\n  () => {});"), 'skipped');
+  assert.equal(live("test('renders the thing', { todo: true }, () => {});"), 'skipped');
+});
+
+test('a disabled note anywhere in the comment run above a test switches it off', () => {
+  assert.equal(live('// disabled: flaky on WebKit\n// owner: the flake desk\n// until: #123\n' + "test('renders the thing', () => {});"), 'skipped');
+});
+
+test('a regex .test() call is not a test, and a quote inside a regex literal does not hide one', () => {
+  assert.equal(live("/x/.test('renders the thing');"), 'missing');
+  assert.equal(live("const q = /'/;\ntest('renders the thing', () => {});"), 'ok');
+});
+
+test('a check name inside a block comment does not count', () => {
+  assert.equal(findNamed('/* checkHexLiterals was here */\nfunction other() {}', 'checkHexLiterals', 'check', 'x.js').found, 'missing');
+  assert.equal(findNamed("const rules = ['checkHexLiterals'];", 'checkHexLiterals', 'check', 'x.js').found, 'ok');
+});
+
+test('an e2e lane reads the cited test title, so a tag in a comment never moves a spec', () => {
+  const files = { 'docs/e2e/c.spec.ts': "// a heavy spec, kept out of @perf on purpose\ntest('compose stays usable', () => {});" };
+  const { io } = fixture({ files });
+  assert.equal(laneFor('docs/e2e/c.spec.ts', lanes(io), io, 'compose stays usable').id, 'e2e-nightly');
+  assert.equal(laneFor('docs/e2e/p.spec.ts', lanes(io), io, '@perf preview stays fast').id, 'perf-nightly');
+});
+
+test('a lane error names the command in words, not a regex', () => {
+  const ci = CI.replace('      - run: npm run lint:deck:all\n', '');
+  assert.match(problems({ files: { '.github/workflows/ci.yml': ci } }), /job "lint" no longer runs `npm run lint:deck:all`/);
 });

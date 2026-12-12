@@ -30,8 +30,6 @@ const ROOT = path.resolve(__dirname, '..');
 const SRC = 'engineering/requirements/requirements.yml';
 const LEDGER = 'engineering/requirements/ids.txt';
 const OUT = path.join(ROOT, 'docs/src/content/docs/reference/requirements.md');
-// Only the unit test sets this, to prove `--check` exits 1 on a stale page without touching the real one.
-const OUT_PATH = process.env.LATTICE_REQUIREMENTS_OUT || OUT;
 const REPO = 'https://github.com/Laticent/lattice/blob/main/';
 
 const LABEL = { gated: 'Gated', nightly: 'Nightly', documented: 'Documented', unverified: 'Unverified' };
@@ -137,7 +135,7 @@ function lanes(io) {
       workflow: 'studio-e2e-nightly.yml',
       script: 'test:e2e',
       globs: ['docs/e2e/**/*.spec.ts'],
-      accept: (text) => !inverted || !new RegExp(inverted).test(text),
+      accept: (title) => !inverted || !new RegExp(inverted).test(title),
     },
     // The perf nightly runs the @perf specs.
     {
@@ -145,17 +143,24 @@ function lanes(io) {
       cls: 'nightly',
       workflow: 'perf-nightly.yml',
       runs: /playwright test [^\n]*--grep @perf/,
+      label: 'playwright test --grep @perf',
       globs: ['docs/e2e/**/*.spec.ts'],
-      accept: (text) => /@perf\b/.test(text),
+      accept: (title) => /@perf\b/.test(title),
     },
-  ].map((l) => ({ ...l, runs: l.runs || npmRuns(l.script) }));
+  ].map((l) => ({ ...l, runs: l.runs || npmRuns(l.script), label: l.label || `npm ${l.script === 'test' ? 'test' : `run ${l.script}`}` }));
 }
 
 /** The lane that runs a test or check file, or null when no CI lane does. */
-function laneFor(file, ls, io = realFs) {
+function laneFor(file, ls, io = realFs, name = '') {
+  // A lane with a tag filter (the two Playwright nightlies) reads the cited test's own title and options.
+  const tagged = () => {
+    if (!io.exists(file)) return '';
+    const hit = findNamed(io.read(file), name, 'test', file);
+    return hit.found === 'ok' ? `${hit.title} ${hit.options}` : '';
+  };
   for (const l of ls) {
     if (l.files?.includes(file)) return l;
-    if (l.globs?.some((g) => path.matchesGlob(file, g)) && (!l.accept || (io.exists(file) && l.accept(io.read(file))))) return l;
+    if (l.globs?.some((g) => path.matchesGlob(file, g)) && (!l.accept || l.accept(tagged()))) return l;
   }
   return null;
 }
@@ -171,7 +176,7 @@ function laneProblems(ls, io) {
     const scope = l.cls === 'gated' ? jobBlock(raw, l.job) : uncommented(raw);
     if (l.cls === 'gated' && !needs.includes(l.job)) errors.push(`lane ${l.id}: job "${l.job}" is not in the ci gate's needs`);
     if (l.cls === 'gated' && !scope) errors.push(`lane ${l.id}: ${l.workflow} has no job "${l.job}"`);
-    else if (!l.runs.test(scope)) errors.push(`lane ${l.id}: ${l.cls === 'gated' ? `job "${l.job}"` : l.workflow} no longer runs ${l.runs}`);
+    else if (!l.runs.test(scope)) errors.push(`lane ${l.id}: ${l.cls === 'gated' ? `job "${l.job}"` : l.workflow} no longer runs \`${l.label}\``);
     if (l.cls === 'nightly' && !/^\s*schedule:/m.test(raw)) errors.push(`lane ${l.id}: ${l.workflow} has no schedule`);
     if (l.globs && !l.globs.length) errors.push(`lane ${l.id}: no globs found`);
   }
@@ -180,36 +185,122 @@ function laneProblems(ls, io) {
 
 /** The evidence items of a requirement, each with its lane. */
 function evidenceOf(r, ls, io = realFs) {
-  return [...(r.tests || []).map((t) => ({ ...t, kind: 'test' })), ...(r.checks || []).map((t) => ({ ...t, kind: 'check' }))].map((e) => ({ ...e, lane: laneFor(e.file, ls, io) }));
+  return [...(r.tests || []).map((t) => ({ ...t, kind: 'test' })), ...(r.checks || []).map((t) => ({ ...t, kind: 'check' }))].map((e) => ({ ...e, lane: laneFor(e.file, ls, io, e.name) }));
 }
 
 /**
- * Whether a file really holds the named test, live: the name inside the first string argument of a
- * `test(` / `it(` / `describe(` call (a Rust `fn` for .rs), not a comment, not `.skip` / `.todo`,
- * not `skip: true`, not under a `// disabled:` note. A check's name must sit on a code line.
- * Returns 'ok', 'skipped' or 'missing'.
+ * Each character's kind: 0 code, 1 comment, 2 string. A small lexer, enough to keep a commented-out
+ * `test(` call or a name inside a block comment from counting (template `${}` nesting is not tracked).
  */
-function findNamed(text, name, kind, file) {
-  const lines = text.split('\n');
-  if (kind === 'check') {
-    return lines.some((l) => l.includes(name) && !/^\s*(\/\/|\*|\/\*|#)/.test(l)) ? 'ok' : 'missing';
+function charKinds(text) {
+  const k = new Uint8Array(text.length);
+  let i = 0;
+  while (i < text.length) {
+    const c = text[i];
+    const n = text[i + 1];
+    if (c === '/' && n === '/') {
+      while (i < text.length && text[i] !== '\n') k[i++] = 1;
+    } else if (c === '/' && n === '*') {
+      const close = text.indexOf('*/', i + 2);
+      const stop = close < 0 ? text.length : close + 2;
+      while (i < stop) k[i++] = 1;
+    } else if (c === '/' && regexCanStart(text, i)) {
+      // A regex literal: its quotes and slashes are not strings or comments. Skip to the closing `/`.
+      k[i++] = 2;
+      let inClass = false;
+      while (i < text.length && text[i] !== '\n') {
+        const d = text[i];
+        k[i++] = 2;
+        if (d === '\\') {
+          if (i < text.length) k[i++] = 2;
+        } else if (d === '[') inClass = true;
+        else if (d === ']') inClass = false;
+        else if (d === '/' && !inClass) break;
+      }
+    } else if (c === "'" || c === '"' || c === '`') {
+      k[i++] = 2;
+      while (i < text.length && text[i] !== c) {
+        if (text[i] === '\\') k[i++] = 2;
+        if (i < text.length) k[i++] = 2;
+        if (c !== '`' && text[i - 1] === '\n') break;
+      }
+      if (i < text.length) k[i++] = 2;
+    } else {
+      i++;
+    }
   }
-  if (file.endsWith('.rs')) return new RegExp(`\\bfn\\s+${name}\\b`).test(text) ? 'ok' : 'missing';
-  const call = /\b(?:test|it|describe)((?:\.\w+)*)\(\s*(['"`])/g;
-  let skipped = false;
+  return k;
+}
+
+/** Whether a `/` at `i` starts a regex literal: after an operator, an opening bracket, or `return`, not after a value. */
+function regexCanStart(text, i) {
+  let j = i - 1;
+  while (j >= 0 && /\s/.test(text[j])) j--;
+  if (j < 0) return true;
+  if (/[(,=:[!&|?{};+\-*%<>~^]/.test(text[j])) return true;
+  return /\b(return|typeof|case|in|of|new|delete|void|throw)$/.test(text.slice(Math.max(0, j - 10), j + 1));
+}
+
+/** The index of the `)` that closes the `(` at `open`, counting code characters only; text.length if none. */
+function closeParen(text, kinds, open) {
+  let depth = 0;
+  for (let i = open; i < text.length; i++) {
+    if (kinds[i] !== 0) continue;
+    if (text[i] === '(') depth++;
+    else if (text[i] === ')' && --depth === 0) return i;
+  }
+  return text.length;
+}
+
+/** Every live test-like call in a JS or TS file: its title, modifiers, start and options text. */
+function testCalls(text, kinds) {
+  const call = /(?<![.\w])(?:test|it|describe)((?:\.\w+)*)\(\s*(['"`])/g;
+  const out = [];
   for (let m = call.exec(text); m; m = call.exec(text)) {
+    if (kinds[m.index] !== 0) continue; // inside a comment or a string
     const q = m[2];
     let i = call.lastIndex;
-    let str = '';
-    while (i < text.length && text[i] !== q) str += text[i++] === '\\' ? text[i++] || '' : text[i - 1];
-    if (!str.includes(name)) continue;
-    const lineNo = text.slice(0, m.index).split('\n').length - 1;
-    const rest = text.slice(i, text.indexOf('\n', i) < 0 ? text.length : text.indexOf('\n', i));
-    const prev = lines.slice(0, lineNo).reverse().find((l) => l.trim()) || '';
-    if (/\.(skip|todo)\b/.test(m[1]) || /\bskip:\s*true\b/.test(rest) || /^\s*\/\/\s*disabled:/.test(prev)) skipped = true;
-    else return 'ok';
+    let title = '';
+    while (i < text.length && text[i] !== q) title += text[i++] === '\\' ? text[i++] || '' : text[i - 1];
+    const open = text.indexOf('(', m.index);
+    const arrow = text.slice(i, i + 400).search(/=>|\bfunction\b|\basync\b/);
+    out.push({ title, mods: m[1], start: m.index, open, options: text.slice(i, arrow < 0 ? i + 400 : i + arrow) });
   }
-  return skipped ? 'skipped' : 'missing';
+  return out;
+}
+
+/**
+ * Whether a file really holds the named test, live: the name inside the title of a `test(` / `it(` /
+ * `describe(` call that is code, not a comment (a Rust `fn` for .rs); not `.skip` / `.todo`, not under a
+ * skipped `describe`, not `skip: true` / `todo: true` in its options, and not under a comment run that
+ * says `disabled:`. A check's name must sit outside a comment. Returns 'ok', 'skipped' or 'missing',
+ * plus the matched title for a test.
+ */
+function findNamed(text, name, kind, file) {
+  if (file.endsWith('.rs')) return { found: new RegExp(`\\bfn\\s+${name}\\b`).test(text) ? 'ok' : 'missing' };
+  const kinds = charKinds(text);
+  if (kind === 'check') {
+    for (let at = text.indexOf(name); at >= 0; at = text.indexOf(name, at + 1)) if (kinds[at] !== 1) return { found: 'ok' };
+    return { found: 'missing' };
+  }
+  const calls = testCalls(text, kinds);
+  const skippedSpans = calls.filter((c) => /\.(skip|todo)\b/.test(c.mods)).map((c) => [c.start, closeParen(text, kinds, c.open)]);
+  const lines = text.split('\n');
+  let skipped = null;
+  for (const c of calls) {
+    if (!c.title.includes(name)) continue;
+    const lineNo = text.slice(0, c.start).split('\n').length - 1;
+    const above = [];
+    for (let j = lineNo - 1; j >= 0 && /^\s*(\/\/|\/\*|\*)/.test(lines[j]); j--) above.push(lines[j]);
+    const off =
+      /\.(skip|todo)\b/.test(c.mods) ||
+      /\b(skip|todo):\s*true\b/.test(c.options) ||
+      above.some((l) => /disabled:/.test(l)) ||
+      skippedSpans.some(([a, b]) => c.start > a && c.start < b);
+    if (!off) return { found: 'ok', title: c.title, options: c.options };
+    skipped = c;
+  }
+  return { found: skipped ? 'skipped' : 'missing' };
 }
 
 /** gated | nightly | documented | unverified, from the evidence alone. */
@@ -296,7 +387,7 @@ function validate({ data, ledger }, io = realFs) {
       if (!io.exists(e.file)) errors.push(`${where}: ${e.kind} file ${e.file} does not exist`);
       else if (!e.name) errors.push(`${where}: ${e.kind} ${e.file} names no ${e.kind === 'test' ? 'test' : 'check'}`);
       else {
-        const found = findNamed(io.read(e.file), e.name, e.kind, e.file);
+        const { found } = findNamed(io.read(e.file), e.name, e.kind, e.file);
         if (found === 'skipped') errors.push(`${where}: ${e.kind} "${e.name}" in ${e.file} is skipped, so it proves nothing`);
         else if (found === 'missing') errors.push(`${where}: ${e.kind} "${e.name}" not found as a live ${e.kind === 'test' ? 'test name' : 'code line'} in ${e.file}`);
       }
@@ -319,10 +410,10 @@ const fileLink = (f) => `[${f.replace(/#.*$/, '').split('/').pop()}](${REPO}${f}
 const sourceLink = (s) => (s.startsWith('/') ? `[${s.replace(/^\/|\/$/g, '')}](${s})` : fileLink(s));
 const anchor = (c) => `${c.id}-${c.title}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, '');
 
-function evidenceLines(r, ls) {
+function evidenceLines(r, ls, io = realFs) {
   const out = [];
   const seen = new Set();
-  for (const e of evidenceOf(r, ls)) {
+  for (const e of evidenceOf(r, ls, io)) {
     if (seen.has(e.file)) continue; // one link per file; the YAML names each test it relies on
     seen.add(e.file);
     const where = e.lane ? (e.lane.cls === 'gated' ? `\`${e.lane.job}\` job` : 'nightly') : 'not in CI';
@@ -335,7 +426,7 @@ function evidenceLines(r, ls) {
 function generated(io = realFs) {
   const { data } = load(io);
   const ls = lanes(io);
-  const reqs = data.requirements.map((r) => ({ ...r, enf: enforcementOf(r, ls) }));
+  const reqs = data.requirements.map((r) => ({ ...r, enf: enforcementOf(r, ls, io) }));
   const byCat = (id) => reqs.filter((r) => r.id.startsWith(`${id}-`));
   const count = (rs, e) => rs.filter((r) => !e || r.enf === e).length;
   const p = data.page;
@@ -368,7 +459,7 @@ function generated(io = realFs) {
         L.push(cell(r.guarantee), '');
         L.push(`- **Value:** ${cell(resolveValue(r.value, io))}`);
         L.push(`- **Enforced:** ${LABEL[r.enf]}`);
-        const ev = evidenceLines(r, ls);
+        const ev = evidenceLines(r, ls, io);
         if (ev.length) L.push(`- **Evidence:** ${ev.join('; ')}`);
         L.push('');
       }
@@ -393,6 +484,11 @@ if (require.main === module) {
   const argv = process.argv.slice(2);
   const check = argv.includes('--check');
   const silent = argv.includes('--silent') || check;
+  // `--out <file>` is for the unit test only: it proves `--check` exits 1 on a stale page without
+  // touching the real one. An argument, not an environment variable, so no shell setting can redirect
+  // a real build away from the committed page.
+  const outAt = argv.indexOf('--out');
+  const OUT_PATH = outAt >= 0 ? path.resolve(argv[outAt + 1]) : OUT;
   const errors = validate(load());
   if (errors.length) {
     console.error(`[build-requirements] ${errors.length} problem(s) in ${SRC}:\n  ${errors.join('\n  ')}`);
