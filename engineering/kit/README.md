@@ -1,4 +1,4 @@
-# command-center
+# Cabina
 
 A complete agentic engineering process as Claude Code skills and agents. It covers writing a spec,
 shipping a change, verifying it with independent checkers and real evidence, handing work between
@@ -8,8 +8,8 @@ Every rule here was paid for by a real incident on a production codebase built a
 agents, then measured. Each skill is small and stands alone: take one, take a layer, or take all of it.
 
 ```text
-/plugin marketplace add Laticent/skills
-/plugin install command-center@laticent
+/plugin marketplace add Laticent/cabina
+/plugin install cabina@cabina
 ```
 
 ## Start here

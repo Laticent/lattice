@@ -81,8 +81,10 @@ test('each defect class fails the build, naming the file (failing arms)', async 
 
 test('the plugin install coordinates are not leaks, but other mentions of the owner are', async () => {
   const { findLeaks } = await load();
-  assert.deepEqual(findLeaks('/plugin marketplace add Laticent/skills\n/plugin install command-center@laticent\n'), []);
+  assert.deepEqual(findLeaks('/plugin marketplace add Laticent/cabina\n/plugin install cabina@cabina\n'), []);
   assert.equal(findLeaks('Built at Laticent.').length, 1);
+  // Cabina moved to its own repository: the old coordinates now name the owner, nothing more.
+  assert.equal(findLeaks('/plugin install command-center@laticent from Laticent/skills').length, 1);
   // Claude Code's own folder is fair game in a generic skill.
   assert.deepEqual(findLeaks('Put agents in `.claude/agents/` and skills in (.claude/skills).'), []);
 });

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * The command-center kit: Lattice's agentic engineering process as a project-agnostic Claude Code
- * plugin, `command-center@laticent`. engineering/decisions/2026-12-09-agentic-process-kit.md is the
- * design and the audit behind it.
+ * plugin, Cabina (`cabina@cabina`). engineering/decisions/2026-12-09-agentic-process-kit.md is the
+ * design and the audit behind it. Inside Lattice the role keeps its name, command center.
  *
  * Source: `engineering/kit/`, laid out as the plugin itself:
  *
@@ -22,7 +22,7 @@
  * agent `model` outside MODELS.
  *
  * Output: dist/command-center-kit/ (uncommitted), which tools/build-kit-repos.mjs publishes as
- * plugins/command-center in Laticent/skills once COMMAND_CENTER_PUBLISHED is on.
+ * plugins/cabina in its own repository, Laticent/cabina, once CABINA_PUBLISHED is on.
  *
  * Usage:
  *   node tools/build-command-center-kit.mjs           validate, then write dist/command-center-kit/
@@ -41,7 +41,9 @@ export const SRC = path.join(ROOT, 'engineering', 'kit');
 const DIST = path.join(ROOT, 'dist', 'command-center-kit');
 const LICENSE_SRC = 'docs/src/lib/battuta/LICENSE'; // the Apache-2.0 text the design kit ships too
 export const LICENSE_ID = 'Apache-2.0';
-export const PLUGIN = 'command-center';
+export const PLUGIN = 'cabina';
+/** The name a person reads: the README heading and the NOTICE. */
+export const DISPLAY_NAME = 'Cabina';
 
 export const DESCRIPTION_MAX = 200;
 export const SKILL_TOKENS = 3000;
@@ -104,7 +106,7 @@ export function countTokens(text) {
 }
 
 /** The plugin's own install coordinates: the one place the owner's name may appear. */
-export const ALLOWED = [/Laticent\/skills/g, /@laticent\b/g];
+export const ALLOWED = [/Laticent\/cabina/g];
 
 /** Every leak in a text, as "line N: reason (match)". Fenced and inline code count: they ship too. */
 export function findLeaks(text) {
@@ -282,7 +284,7 @@ export function writeDist(kit, out = DIST) {
   }
   writeFile(path.join(out, 'README.md'), readme(kit));
   writeFile(path.join(out, 'LICENSE'), fs.readFileSync(path.join(ROOT, LICENSE_SRC), 'utf8'));
-  writeFile(path.join(out, 'NOTICE'), `${PLUGIN}\nCopyright 2026 Laticent.\n\nLicensed under the Apache License, Version 2.0: see LICENSE.\n`);
+  writeFile(path.join(out, 'NOTICE'), `${DISPLAY_NAME}\nCopyright 2026 Laticent.\n\nLicensed under the Apache License, Version 2.0: see LICENSE.\n`);
   const manifest = { name: PLUGIN, description: kit.manifest.description, author: { name: 'Laticent' }, homepage: 'https://lattice.style', license: LICENSE_ID };
   writeFile(path.join(out, '.claude-plugin', 'plugin.json'), `${JSON.stringify(manifest, null, 2)}\n`);
 }

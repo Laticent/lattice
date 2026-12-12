@@ -1,6 +1,6 @@
 ---
 status: in-progress
-summary: Audit of Lattice's agentic engineering process (command center, ship pipeline, verification, knowledge) and the plan to publish its best parts as a project-agnostic Claude Code plugin in Laticent/skills, tiered solo to fleet and measured on real models.
+summary: Audit of Lattice's agentic engineering process (command center, ship pipeline, verification, knowledge) and the plan to publish its best parts as a project-agnostic Claude Code plugin, Cabina, published from Laticent/cabina, tiered solo to fleet and measured on real models.
 ---
 
 # The agentic process kit: audit and plan
@@ -96,14 +96,19 @@ drops the prose mass, gates what is now self-attested, and adds the missing laye
   *Amended 2026-12-09, owner's word "5 commits in PR #4013":* the five approved PRs ship as five
   slices, one commit each, in PR #4013.
 - **Source:** in Lattice, published to Laticent/skills by CI, like the design kit.
+  *Superseded 2026-12-12 (owner, menu answer on #4013, "Retarget to own repo"):* published to its own
+  repository, Laticent/cabina, labeled "measured inside Lattice only". See §Publishing as Cabina.
 - **Name:** `command-center`, installed as `command-center@laticent`.
+  *Superseded 2026-12-12 (owner):* the plugin is **Cabina**, installed as `cabina@cabina`. Inside
+  Lattice the role keeps its name, command center, and so does the `command-center` skill.
 - **Evals:** run here, as subagents on Haiku, Sonnet and Opus; no OpenRouter spend. This is the
   owner's explicit exception to the Opus-only rule (#27), and it holds for these evals only: measuring
   the skills across model tiers is the point.
 
 ## The plugin
 
-One plugin, `command-center`, published beside `design` in Laticent/skills. Every skill is small, rule-dense,
+One plugin, `command-center`, published beside `design` in Laticent/skills. *(Superseded 2026-12-12: the
+plugin is Cabina, in Laticent/cabina; see §Publishing as Cabina.)* Every skill is small, rule-dense,
 self-contained (no Lattice paths, no rule numbers) and names its adoption level. A project uses one
 skill or all of them.
 
@@ -159,11 +164,13 @@ one PR per line of work, one commit per item), not as five PRs.
 3. Six scripts with tests on scratch repositories: `evidence-plan`, `precheck`, `done-check`, `card`,
    `baton`, `shortcut`. **Done.**
 4. Build and publish pipeline: `engineering/kit/` → `dist/command-center-kit/` →
-   `plugins/command-center` in Laticent/skills, held back by `COMMAND_CENTER_PUBLISHED`; extends
+   `plugins/command-center` in Laticent/skills, held back by `COMMAND_CENTER_PUBLISHED` *(superseded
+   2026-12-12: `plugins/cabina` in Laticent/cabina, held back by `CABINA_PUBLISHED`)*; extends
    `publish-kits.yml` and `tools/build-kit-repos.mjs` (a CI change: owner's word, given 2026-12-09 with
    the plan). **Done.**
 5. Evals as subagents on three model tiers (route and replay, scored by code), and the from-scratch
-   proof on an empty repository; then publish. **Done.**
+   proof on an empty repository; then publish. **Done.** *(Superseded 2026-12-12: the publish to
+   Laticent/skills never reached `main`; the kit now waits, held back, as Cabina.)*
    - *Route eval, 2026-12-09:* 50 cases (2 per skill, 4 that need none), subagents on Haiku, Sonnet
      and Opus. First run 50/50 on all three, but the cases sat in menu order, so position gave the
      answer away; the prompt now shows them seeded-shuffled under neutral ids. Shuffled: 49/50 on all
@@ -211,6 +218,31 @@ one PR per line of work, one commit per item), not as five PRs.
      files (+1,049) was the outlier. Declined: a `version` in `plugin.json`, which the validator
      suggests: a pinned version freezes installed copies (`kit-repos.test.js` keeps it out for every
      plugin).
+
+## Publishing as Cabina (2026-12-12)
+
+The owner chose to publish the kit as its own product rather than beside `design` in Laticent/skills,
+and to say plainly where it was measured. Laticent/cabina exists (private, empty) and the kit-repos
+GitHub App can write to it; no new secret.
+
+- **Shape.** `tools/build-kit-repos.mjs` writes `dist/kit-repos/cabina/`: a one-plugin marketplace
+  named `cabina` (`.claude-plugin/marketplace.json`), the plugin at `plugins/cabina/`, and a README that
+  leads with the owner's drafted description and carries the "Measured inside Lattice only" label.
+  Laticent/skills goes back to `design` alone. The kit builder names the plugin `cabina`, and its leak
+  check now allows only `Laticent/cabina`: the old `Laticent/skills` coordinates would be a leak.
+- **The switch.** `CABINA_PUBLISHED`, **off**. While it is off, the assembler writes no `cabina/`
+  folder, and `publish-kits.yml` asks the App for a token to, and pushes to, only the folders the
+  assembler wrote. Turning it on is a one-line change that merges on the owner's word.
+- **Verified 2026-12-12:** `claude plugin validate`, `marketplace add` and `install cabina@cabina` on a
+  generated copy, through Claude Code's own plugin loader; all 23 skills and 15 agents load as
+  `cabina:*` ([`evals/install-cabina.txt`](2026-12-09-agentic-process-kit/evals/install-cabina.txt)).
+  The earlier [`install.txt`](2026-12-09-agentic-process-kit/evals/install.txt) is the same check
+  under the old name.
+- **Before the switch goes on,** every claim in the README and the repository description must hold
+  in the generated kit, each checked against the files that ship: the afk window and its 12-hour
+  lapse; that afk merges only independently graded changes, with CI and security changes excluded;
+  that nothing lands without the human's word, checked by code; that no work is lost when a session
+  dies; that each question is asked once. A claim that does not hold is cut or fixed first.
 
 Later and separate: Lattice adopts the kit for itself, with its own rules as the Lattice adapter, which
 would cut its own process prose by most of the 113k tokens.

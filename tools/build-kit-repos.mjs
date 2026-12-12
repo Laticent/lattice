@@ -1,18 +1,20 @@
 #!/usr/bin/env node
 /**
- * Assemble the two public kit repositories from the built kits in dist/:
+ * Assemble the kit repositories from the built kits in dist/:
  *
  *   dist/kit-repos/skills/   → Laticent/skills, a Claude Code plugin marketplace named `laticent`:
  *     .claude-plugin/marketplace.json
  *     plugins/design/        the design kit (Apache-2.0), from dist/design-kit/
- *     plugins/command-center/ the agentic process kit (Apache-2.0), from dist/command-center-kit/.
- *                            Gated by COMMAND_CENTER_PUBLISHED (on).
  *     plugins/lattice/       the deck skills (AGPL-3.0 + the output exception): lattice-decks from
  *                            dist/agent-kit/plugin/, plus every deck skill in dist/agent-kit/skills/
  *                            as skills/lattice-<name>/SKILL.md. Held back: LATTICE_PUBLISHED.
  *   dist/kit-repos/kits/     → Laticent/kits:
  *     ai/                    dist/agent-kit/, as is (the dist-kits `agent/` folder, renamed)
  *     marp/                  dist/marp-kit/, as is
+ *   dist/kit-repos/cabina/   → Laticent/cabina, its own marketplace named `cabina`, written only while
+ *                            CABINA_PUBLISHED is on (off):
+ *     .claude-plugin/marketplace.json
+ *     plugins/cabina/        the agentic process kit (Apache-2.0), from dist/command-center-kit/
  *
  * It is a lift and shift of what `npm run build` already produced: it copies, renames folders and
  * writes manifests and READMEs. It never edits a kit's own files. Each repository's whole tree is
@@ -120,35 +122,68 @@ const { EXTENDING } = createRequire(import.meta.url)('../lib/authoring/skill-sur
 export const LATTICE_PUBLISHED = false;
 
 /**
- * Whether the `command-center` plugin ships in Laticent/skills. On since its skills were measured on
- * three model tiers and proven on an empty repository, with the owner's word to publish
- * (engineering/decisions/2026-12-09-agentic-process-kit.md §Plan, slice 5).
+ * Whether Laticent/cabina is published. Cabina is the command-center kit under its own name, in its own
+ * repository, labeled "measured inside Lattice only" (owner, 2026-12-12, on #4013). Off until the owner
+ * switches it on; before then, every claim in its README and its repository description must hold in
+ * the generated kit (engineering/decisions/2026-12-09-agentic-process-kit.md §Publishing as Cabina).
  */
-export const COMMAND_CENTER_PUBLISHED = true;
-export const COMMAND_CENTER_DESCRIPTION =
+export const CABINA_PUBLISHED = false;
+export const CABINA_MARKETPLACE = 'cabina';
+export const CABINA_DESCRIPTION =
   'A complete agentic engineering process: spec, ship, verify with independent checkers and real evidence, hand off, coordinate many sessions, and improve the process itself.';
+/** The repository description the owner drafted; the README leads with it. */
+export const CABINA_PITCH =
+  "Run a fleet of AI coding sessions without babysitting them. Step away and come back to merged work you can trust: nothing lands without your word, checked by code, and an afk window merges only independently graded changes. No work is lost when a session dies, and you're asked each question once.";
 
-/** plugins/command-center: the command-center kit, minus its own plugin manifest (rewritten here). */
-export function commandCenterPlugin(kit = requireKit('command-center-kit')) {
+/** plugins/cabina: the command-center kit, minus its own plugin manifest (rewritten here). */
+export function cabinaPlugin(kit = requireKit('command-center-kit')) {
   const text = {};
   const copy = {};
   for (const f of listFiles(kit)) {
     if (f.startsWith('.claude-plugin/')) continue;
-    copy[`plugins/command-center/${f}`] = path.join(kit, f);
+    copy[`plugins/cabina/${f}`] = path.join(kit, f);
   }
-  text['plugins/command-center/.claude-plugin/plugin.json'] = json({
-    name: 'command-center',
-    description: COMMAND_CENTER_DESCRIPTION,
+  text['plugins/cabina/.claude-plugin/plugin.json'] = json({
+    name: 'cabina',
+    description: CABINA_DESCRIPTION,
     author: OWNER,
-    homepage: HOMEPAGE,
+    homepage: 'https://github.com/Laticent/cabina',
     license: 'Apache-2.0',
   });
-  return {
-    text,
-    copy,
-    entry: { name: 'command-center', source: './plugins/command-center', description: COMMAND_CENTER_DESCRIPTION },
-    row: `| [\`command-center\`](./plugins/command-center) | ${cell(COMMAND_CENTER_DESCRIPTION)} Solo to fleet. | Apache-2.0 |`,
-  };
+  return { text, copy, entry: { name: 'cabina', source: './plugins/cabina', description: CABINA_DESCRIPTION } };
+}
+
+/** The cabina repository: a one-plugin marketplace, and a README that says where it was measured. */
+export function cabinaRepo(kit) {
+  const plugin = cabinaPlugin(kit);
+  const text = { ...plugin.text };
+  text['.claude-plugin/marketplace.json'] = json({
+    name: CABINA_MARKETPLACE,
+    owner: OWNER,
+    metadata: { description: CABINA_DESCRIPTION },
+    plugins: [plugin.entry],
+  });
+  text['README.md'] = [
+    '# Cabina',
+    '',
+    CABINA_PITCH,
+    '',
+    '> **Measured inside Lattice only.** Every skill here was built on, and measured against, one',
+    '> production codebase, [Laticent/lattice](https://github.com/Laticent/lattice), run almost entirely',
+    '> by agents. It is written to work on any project; it has not yet been measured on another one.',
+    '',
+    '```text',
+    `/plugin marketplace add Laticent/cabina`,
+    `/plugin install cabina@${CABINA_MARKETPLACE}`,
+    '```',
+    '',
+    'What it holds, the adoption levels and where to start: [`plugins/cabina/README.md`](./plugins/cabina/README.md).',
+    '',
+    'Apache-2.0: see [`plugins/cabina/LICENSE`](./plugins/cabina/LICENSE). Changes land in',
+    '[Laticent/lattice](https://github.com/Laticent/lattice); this repository is published from there.',
+    '',
+  ].join('\n');
+  return { text, copy: plugin.copy };
 }
 
 /** plugins/design: the design kit, minus its own marketplace manifest (the repo root has one). */
@@ -229,11 +264,10 @@ export function latticePlugin() {
 
 /**
  * The skills repository as { path: contents } (text) plus { path: absolute source } (files copied
- * as bytes). Pure apart from reading dist/. `lattice` defaults to LATTICE_PUBLISHED, `commandCenter`
- * to COMMAND_CENTER_PUBLISHED.
+ * as bytes). Pure apart from reading dist/. `lattice` defaults to LATTICE_PUBLISHED.
  */
-export function skillsRepo({ lattice = LATTICE_PUBLISHED, commandCenter = COMMAND_CENTER_PUBLISHED } = {}) {
-  const plugins = [designPlugin(), ...(commandCenter ? [commandCenterPlugin()] : []), ...(lattice ? [latticePlugin()] : [])];
+export function skillsRepo({ lattice = LATTICE_PUBLISHED } = {}) {
+  const plugins = [designPlugin(), ...(lattice ? [latticePlugin()] : [])];
   const text = Object.assign({}, ...plugins.map((p) => p.text));
   const copy = Object.assign({}, ...plugins.map((p) => p.copy));
   text['.claude-plugin/marketplace.json'] = json({
@@ -284,7 +318,7 @@ export function kitsRepo() {
     '| [`ai/`](./ai) | **Lattice for AI**: teach any model to write Lattice decks. Start at [`ai/README.md`](./ai/README.md), which routes you by where you are putting it (a Claude Project, a Custom GPT, a Gemini Gem, a coding agent, a local model, or one paste into a chat). |',
     '| [`marp/`](./marp) | **The Marp kit**: engine CSS, palettes, fonts, a `marp.config.cjs` and a sample deck, for VS Code or `marp-cli`. Open `marp/` as your workspace root. |',
     '',
-    'Claude Code plugins live in [Laticent/skills](https://github.com/Laticent/skills).',
+    `Claude Code plugins live in [Laticent/skills](https://github.com/Laticent/skills)${CABINA_PUBLISHED ? ' and [Laticent/cabina](https://github.com/Laticent/cabina)' : ''}.`,
     '',
     'Each folder carries its own license files. Changes land in',
     '[Laticent/lattice](https://github.com/Laticent/lattice); this repository is published from there.',
@@ -311,7 +345,11 @@ function writeRepo(dir, { text, copy }) {
 function main() {
   const skills = writeRepo(path.join(OUT, 'skills'), skillsRepo());
   const kits = writeRepo(path.join(OUT, 'kits'), kitsRepo());
-  console.log(`[build-kit-repos] dist/kit-repos/skills (${skills} files), dist/kit-repos/kits (${kits} files)`);
+  // The publish pushes each folder dist/kit-repos/ holds, so a held-back repository has no folder.
+  const cabinaDir = path.join(OUT, 'cabina');
+  fs.rmSync(cabinaDir, { recursive: true, force: true });
+  const cabina = CABINA_PUBLISHED ? `, dist/kit-repos/cabina (${writeRepo(cabinaDir, cabinaRepo())} files)` : ' (cabina held back)';
+  console.log(`[build-kit-repos] dist/kit-repos/skills (${skills} files), dist/kit-repos/kits (${kits} files)${cabina}`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

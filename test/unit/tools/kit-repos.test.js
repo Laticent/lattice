@@ -1,7 +1,7 @@
 /**
- * tools/build-kit-repos.mjs: what CI pushes to Laticent/skills and Laticent/kits. The skills repo
- * is a Claude Code marketplace whose two plugins carry every skill they promise; the kits repo is
- * the agent and Marp kits, file for file. engineering/decisions/2026-12-02-design-kit.md.
+ * tools/build-kit-repos.mjs: what CI pushes to Laticent/skills, Laticent/kits and (once switched on)
+ * Laticent/cabina. The skills and cabina repos are Claude Code marketplaces whose plugins carry every
+ * skill they promise; the kits repo is the agent and Marp kits, file for file. engineering/decisions/2026-12-02-design-kit.md.
  */
 
 const test = require('node:test');
@@ -27,12 +27,12 @@ test('a deck skill becomes lattice-<name>: name rewritten, Lattice-only keys dro
   assert.throws(() => deckSkill('---\nname: x\ndescription: >\n  Use when.\n---\nbody', 'x.md'), /one line/);
 });
 
-test('the published skills repo carries design and command-center, and lattice only once LATTICE_PUBLISHED is on', { skip }, async () => {
+test('the published skills repo carries design, and lattice only once LATTICE_PUBLISHED is on; Cabina has its own repo', { skip }, async () => {
   const { skillsRepo, LATTICE_PUBLISHED } = await load();
   const { text, copy } = skillsRepo();
   const names = JSON.parse(text['.claude-plugin/marketplace.json']).plugins.map((p) => p.name);
-  assert.deepEqual(names, LATTICE_PUBLISHED ? ['design', 'command-center', 'lattice'] : ['design', 'command-center']);
-  assert.match(text['README.md'], /command-center@laticent/);
+  assert.deepEqual(names, LATTICE_PUBLISHED ? ['design', 'lattice'] : ['design']);
+  assert.doesNotMatch(text['README.md'], /command-center|cabina/, 'the agentic process kit lives in Laticent/cabina (owner, 2026-12-12)');
   if (!LATTICE_PUBLISHED) {
     const files = [...Object.keys(text), ...Object.keys(copy)];
     assert.ok(!files.some((f) => f.startsWith('plugins/lattice/')), 'plugins/lattice ships while held back');
@@ -47,7 +47,7 @@ test('the skills repo is a `laticent` marketplace whose plugins exist and carry 
   const files = new Set([...Object.keys(text), ...Object.keys(copy)]);
   const market = JSON.parse(text['.claude-plugin/marketplace.json']);
   assert.equal(market.name, MARKETPLACE);
-  assert.deepEqual(market.plugins.map((p) => p.name), ['design', 'command-center', 'lattice']);
+  assert.deepEqual(market.plugins.map((p) => p.name), ['design', 'lattice']);
   for (const p of market.plugins) {
     const manifest = JSON.parse(text[`${p.source.replace(/^\.\//, '')}/.claude-plugin/plugin.json`]);
     assert.equal(manifest.name, p.name, `${p.source}: plugin.json names ${manifest.name}, the marketplace ${p.name}`);
@@ -120,26 +120,36 @@ test('the kits repo is ai/ and marp/, file for file the agent and Marp kits', { 
 });
 
 
-test('the command-center plugin is published, and carries every skill and agent', async (t) => {
+test('Cabina is held back, and its repo is a one-plugin `cabina` marketplace carrying every skill and agent', async (t) => {
   // Built into a fresh temp folder rather than skipped when dist/ is absent, and never into the shared
   // dist/command-center-kit: two runs rebuilding one folder race (rm while the other reads, F7).
   const out = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'cc-kit-dist-'));
   t.after(() => fs.rmSync(out, { recursive: true, force: true }));
   const { assembleKit, writeDist } = await import(path.join(ROOT, 'tools/build-command-center-kit.mjs'));
   writeDist(assembleKit(), out);
-  const { commandCenterPlugin, COMMAND_CENTER_PUBLISHED } = await load();
-  assert.equal(COMMAND_CENTER_PUBLISHED, true, 'published after its evals and the from-scratch proof, on the owner\'s word (decision 2026-12-09 §Plan)');
-  const { text, copy, entry } = commandCenterPlugin(out);
+  const { cabinaRepo, CABINA_PUBLISHED, CABINA_MARKETPLACE, CABINA_PITCH } = await load();
+  // Off until the owner switches it on, once every claim in its README holds (decision 2026-12-09 §Publishing as Cabina).
+  assert.equal(CABINA_PUBLISHED, false, 'Cabina publishes only on the owner\'s word');
+  const { text, copy } = cabinaRepo(out);
   const files = new Set([...Object.keys(text), ...Object.keys(copy)]);
-  assert.equal(entry.name, 'command-center');
-  const manifest = JSON.parse(text['plugins/command-center/.claude-plugin/plugin.json']);
-  assert.equal(manifest.name, 'command-center');
+  const market = JSON.parse(text['.claude-plugin/marketplace.json']);
+  assert.equal(market.name, CABINA_MARKETPLACE);
+  assert.deepEqual(market.plugins, [{ name: 'cabina', source: './plugins/cabina', description: market.plugins[0].description }]);
+  const manifest = JSON.parse(text['plugins/cabina/.claude-plugin/plugin.json']);
+  assert.equal(manifest.name, 'cabina');
+  assert.equal(manifest.license, 'Apache-2.0');
   assert.equal(manifest.version, undefined, 'a pinned version freezes installed copies');
+  // The label the owner asked for, the pitch, and install lines that name this repository.
+  assert.match(text['README.md'], /Measured inside Lattice only/);
+  assert.ok(text['README.md'].includes(CABINA_PITCH));
+  assert.match(text['README.md'], /\/plugin marketplace add Laticent\/cabina\n\/plugin install cabina@cabina/);
   const kit = JSON.parse(fs.readFileSync(path.join(ROOT, 'engineering/kit/kit.json'), 'utf8'));
-  for (const s of kit.skills) assert.ok(files.has(`plugins/command-center/skills/${s.name}/SKILL.md`), `lacks skill ${s.name}`);
-  for (const a of kit.agents) assert.ok(files.has(`plugins/command-center/agents/${a.name}.md`), `lacks agent ${a.name}`);
-  for (const f of ['LICENSE', 'NOTICE', 'README.md']) assert.ok(files.has(`plugins/command-center/${f}`), `lacks ${f}`);
+  for (const s of kit.skills) assert.ok(files.has(`plugins/cabina/skills/${s.name}/SKILL.md`), `lacks skill ${s.name}`);
+  for (const a of kit.agents) assert.ok(files.has(`plugins/cabina/agents/${a.name}.md`), `lacks agent ${a.name}`);
+  for (const f of ['LICENSE', 'NOTICE', 'README.md']) assert.ok(files.has(`plugins/cabina/${f}`), `lacks ${f}`);
+  // The plugin README installs from the same place the repo README does.
+  assert.match(fs.readFileSync(copy['plugins/cabina/README.md'], 'utf8'), /^# Cabina\n[\s\S]*\/plugin install cabina@cabina/);
   // The from-scratch proof's answer key never ships, or any run with the plugin installed could read it.
   assert.ok(![...files].some((f) => f.includes('/evals/scratch/')), 'evals/scratch ships in the plugin');
-  assert.ok(files.has('plugins/command-center/evals/route.json'), 'the routing eval should ship');
+  assert.ok(files.has('plugins/cabina/evals/route.json'), 'the routing eval should ship');
 });
