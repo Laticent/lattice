@@ -27,7 +27,7 @@ import { disconnectAllProviders, } from './api-key';
 import { packBundle } from './asset-bundle';
 import { type BackupBusy, BackupRestore } from './BackupRestore';
 import { DeleteBtn } from './delete-btn';
-import { iosNeedsShareSheet } from './download';
+import { saveReportsItself } from './download';
 import { clearDecksAndTheirPhotos, clearDownloadedModels, clearEverything, clearLibraryAssets, clearNarrationAudio, clearSiteCache, fmtBytes, type GovernanceStats, loadGovernanceStats } from './governance';
 import { LensIcon } from './icons';
 import { CAN_INSTALL_EVENT, type InstallState, installState, promptInstall } from './install-app';
@@ -459,10 +459,10 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 			const valid = rows.filter((r) => r.valid).map((r) => r.scene);
 			const unreadable = rows.length - valid.length;
 			downloadBlob('lattice-motion-scenes.zip', await packBundle([], [], [], valid));
-			// On iOS the Save toast says it; a "Downloaded" beside it would be a second toast claiming
-			// a save that waits on a tap (download.js). What could not be read still speaks.
-			if (unreadable) notify(`${iosNeedsShareSheet() ? 'Ready' : 'Downloaded'}: ${valid.length} scene(s), ${unreadable} unreadable.`, { tone: 'error' });
-			else if (!iosNeedsShareSheet()) notify(`Downloaded ${valid.length} scene(s).`);
+			// On iOS the Save toast says it, and in the desktop app the save dialog does; a "Downloaded"
+			// beside either would claim a save that still waits (download.js `saveReportsItself`). What could not be read still speaks.
+			if (unreadable) notify(`${saveReportsItself() ? 'Ready' : 'Downloaded'}: ${valid.length} scene(s), ${unreadable} unreadable.`, { tone: 'error' });
+			else if (!saveReportsItself()) notify(`Downloaded ${valid.length} scene(s).`);
 		} catch (e) {
 			notify(`Scene export failed: ${(e as Error)?.message || 'unknown error'}`, { tone: 'error' });
 		} finally {
@@ -489,7 +489,9 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 	const connect = async () => {
 		setConnecting(true);
 		try {
-			await connectOpenRouter(); // navigates away to the OAuth page
+			// The web navigates away to the OAuth page (false: keep "Opening…" until it goes); the desktop
+			// app's sign-in window answers here (true).
+			if (await connectOpenRouter()) setConnecting(false);
 		} catch (e) {
 			notify(`Connect failed: ${(e as Error)?.message || 'unavailable here'}`, { tone: 'error' });
 			setConnecting(false);

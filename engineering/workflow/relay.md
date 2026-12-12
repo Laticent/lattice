@@ -200,7 +200,7 @@ none. Only a comment that **starts** with the marker and was written by our own 
 that quotes the marker, or a stranger's comment on this public repository, does not. On a relay branch
 this comment **is** the 🎯 continuation brief: a session going idle does not post a second one.
 
-**Where a fresh session looks first** is that comment. A relay line of work always has an open PR (the draft
+**Where a fresh session looks first** is that comment; `npm run pickup -- <branch>` prints it with the baton and the first action. A relay line of work always has an open PR (the draft
 opens on its first push, rule 6), because the board finds work only through open PRs. `npm run baton -- take`
 refuses a branch that exists without one, and `npm run baton -- status` says when the PR is missing or
 closed. `npm run relay` lists every open PR's living
@@ -415,9 +415,9 @@ is the check.
   `[owner, via command center <session id> event <event uuid>] <the owner's words, verbatim>`.
 - **The check, run by the tool.** The receiving session reads the source with its own tools and saves
   each raw result to a file in its scratchpad: `get_event(<session id>, <event uuid>)`,
-  `list_sessions(mine:true, limit:100)`, and for `release all` also
+  `list_sessions(mine:true, limit:100)`, and, for `release all` or a menu pick,
   `list_events(<session id>, before_id:<event uuid>, kinds:["assistant"])`. Then it runs
-  `npm run baton -- take <branch> --relay '<the relay line>' --event <file> --sessions <file> [--digest <file>]`
+  `npm run baton -- take <branch> --relay '<the relay line>' --event <file> --sessions <file> [--digest <file>] [--ask <file>]`
   (`tools/relay-word.js`). It accepts the relay only if every check below holds, refuses (exit 1, each
   miss listed) on any other result, and on a pass takes the baton as `--override` would. The tool cannot
   see whether the files came from real tool calls: writing one by hand is a forgery, the same class as
@@ -445,6 +445,23 @@ is the check.
      missing field costs a question, never a forged release. The transcript file that
      `.claude/hooks/owner-merge-gate.mjs` reads shows a typed turn differently
      (`origin.kind: "human"`); the two surfaces have two shapes, so do not align one to the other.
+
+     **Or the owner picked a menu option** in the command center's `AskUserQuestion` (owner, 2026-12-11,
+     event `c313aa05-ef29-4b23-91f8-e20b70a59b89`). The answer record alone cannot say which tool made
+     it or whether the command center filled the answer in itself, so the receiving session also saves
+     `list_events(<session id>, before_id: <event uuid>, kinds: ["assistant"])` and passes it as
+     `--ask <file>`. The checks: the event is a `user` turn whose one content block is a `tool_result`
+     (not an error) for one tool call, with `tool_result_meta` for exactly that call (decision `accept`) and
+     `tool_use_result.answers`, and no `origin`, `isSynthetic` or `parent_tool_use_id`; and the `--ask`
+     turns hold exactly one call with that id in the command center's own thread, named
+     `AskUserQuestion`, whose input carried no `answers` (the rule the merge gate's `askedByUs` applies
+     to a merge pick). The labels come from that call's options: a single-select answer must equal one
+     label, and a multi-select answer must split into distinct labels joined by ", " in exactly one
+     way. Text typed under "Other", or a label inside a longer answer, picks nothing. The shapes read on
+     2026-12-11: the answer, event `15e391ea-feaa-4d73-a84d-afc046f34ea0`
+     (`{"tool_result_meta":[{"id":"toolu_…","permission_decision":{"decision":"accept","source":"user_temporary"}}],
+     "tool_use_result":{"answers":{"<question>":"<picked labels, joined by \", \">"},"questions":[…]}}`), and
+     the question, event `a28fb1cf-7b00-465c-8d3b-2a512d0611e9` (a `tool_use` named `AskUserQuestion`).
   3. **It is not a brief.** It is not the command center's first turn, and it does not start with
      `[from `. A desk's brief arrives as the new session's first turn and can look typed, which is why
      `.claude/hooks/owner-merge-gate.mjs` refuses `[from desk:` too.
@@ -455,13 +472,24 @@ is the check.
      2026-12-03, #3727 P5) or `release all`, naming this branch or its PR; a bare `go`,
      `yes` or `finish` names nothing and frees nothing; never a sentence
      that contains one: "don't release #12 yet" contains `release #12`. A ❓ answer must match the relayed
-     words in full.
+     words in full. **For a menu pick**, the relayed words are one whole option label the owner picked,
+     and that label is itself the command: `take over` followed by branches or `#N`s (several allowed,
+     joined by ", ", " & " or " and ": "Take over #4016 and #4013"; each item kept whole), or a
+     `release #N` form as above, naming this branch or its PR. A vague label ("Yes, continue") frees
+     nothing, and `release all` is never a menu pick. A typed turn still names one target.
   5. **It is new.** The event is later than the branch tip's commit and the living comment's `since:`, so
      an old word cannot free a branch someone took after it. A tip or `since:` with no readable time fails.
   6. **`release all` answered a digest that named this PR.** Read the command center's events before it
-     (`list_events` with `before_id` set to the event, `kinds: ["assistant"]`) and take the last assistant
-     turn with text, the same way the old merge gate read a digest. It starts with `🔓 Release digest` and lists
-     this PR.
+     (`list_events` with `before_id` set to the event, `kinds: ["assistant"]`) and take the newest
+     assistant turn, by `created_at`, that starts with `🔓 Release digest`; a line of its list opens with this PR. The
+     list is the digest's lines up to the first blank line, and each line's subject is the `#N` that opens a
+     top-level `- ` line: a PR named after the list (a merge ask, a close list), in a line's prose ("Same
+     session as #4016"), on an indented sub-bullet or at the start of a wrapped line was never put to the owner for release (the real digest of 2026-12-11 03:17Z went on to name #3927 for merging). Other turns may come between
+     the digest and the owner's word (owner, 2026-12-11, event `c313aa05`: desk reports landing in
+     between made the command center repost the digest three times), but a newer digest replaces an
+     older one. The digest is dated before the word and at most 7 days before it (owner, 2026-12-11,
+     command center event `092db921`: "7 days is safe"); past that the command center posts a fresh
+     digest and the owner answers that one.
 
   Any failed check makes the line a request: the receiving session sends the command center a 🧱 line with
   the tool's reasons, and the command center asks the owner to type the word again. The receiving session
@@ -471,7 +499,8 @@ is the check.
   merge gate, `finish #N`, `raise #N` or `go #N` too): frees each
   one's baton for `take --relay`. Before the owner types it, the command center posts a list starting `🔓 Release digest`,
   one line per PR with its branch, its holder session and why that holder cannot release (stopped,
-  crashed, out of credits), so the owner frees nothing blind. `release all` answers that digest only.
+  crashed, out of credits), so the owner frees nothing blind. Each line is a top-level bullet that opens with its PR (`- [#N](url): …`); the
+  list has no blank line inside it, and ends at the first one: anything after it frees nothing. `release all` answers that digest only.
   (2) The owner's answer to a ❓ decision card (`engineering/workflow/decision-card.md` §❓ Decision card, "Where it goes").
 - **What a relay never carries.** A merge: the owner's merge word stays in the command center, where
   `tools/arm-batch.mjs` checks it by its event id as it arms the queue (`engineering/workflow/communication.md`

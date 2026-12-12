@@ -1,8 +1,8 @@
 # Lattice — agent orientation
 
 Lattice is a Marp-based slide-deck engine that renders boardroom-quality PDFs from Markdown, the
-engine layer of **Lattice Style**, a **Laticent** product. The desktop app, **Lattice Studio Desktop** (Tauri, not
-built yet), will live **in this repository**; it has no repository other than this one.
+engine layer of **Lattice Style**, a **Laticent** product. The desktop app, **Lattice Studio Desktop** (Tauri, `desktop/`), lives
+**in this repository**; it has no repository other than this one.
 
 **We DEVELOP Lattice here; we never CONSUME it.** Measure, test, render and audit only on this repo's
 own install and `npm run build`: never a published package, CDN copy, foreign `dist/` or a stub. If
@@ -62,9 +62,9 @@ name a PR as `[#N](url) ([session name](url))`.
 ## QUALITY BAR — 10/10 boardroom, or it isn't done
 
 For anything a human sees, "it renders" is the floor; the rubric is
-`engineering/decisions/2026-06-06-layout-audit/`. Rebuild and **look** (`SendUserFile`,
-`tools/rasterize-for-review.sh`, `tools/screenshot.js`), run `tools/pixel-check.js`, fix what's short.
-Large sweeps fan out reviewers (`engineering/visual-review.md`). Website changes need screenshots at
+`engineering/decisions/2026-06-06-layout-audit/`. Rebuild and **look**
+(`npm run look -- <deck|pdf|url>`, then `SendUserFile`), run `tools/pixel-check.js`, fix what's short.
+Visual QA, sweeps included: `engineering/visual-review.md`. Website changes need screenshots at
 1440, 820 and 390px (`engineering/development.md`). **Export changes STOP for my sign-off**: a change to
 exported bytes ships dark and light renders of a demo deck to me first.
 
@@ -153,7 +153,7 @@ binds. Read the section before working near the rule: `grep -n '^### #' engineer
 | Deck-authoring contract · base modifiers · front-matter registers | `design/skill.md` · `lib/base/base.docs.md` · `lib/base/base.registers.docs.md` |
 | One component · picking one | `lib/components/<bucket>/<name>/<name>.docs.md` · `dist/docs/components.pick.md` (`dist/` is generated: `npm run build`), and `AGENTS.md` |
 | Existing tools · algorithms we ship | `dist/engineering/capabilities.md` (grep it) · `engineering/science.md` |
-| Quality assessment · the 10/10 rubric · visual sweeps | `engineering/quality-assessment.md` · `engineering/decisions/2026-06-06-layout-audit/` · `engineering/visual-review.md` |
+| Visual QA · quality assessment · the 10/10 rubric | `engineering/quality-assessment.md` · `engineering/decisions/2026-06-06-layout-audit/` · `engineering/visual-review.md` |
 | Orchestration · model policy | `engineering/orchestration.md` · `engineering/model-policy.md` |
 | Vetrina tours · release · Studio succession | `docs/src/lib/vetrina/README.md` + `engineering/decisions/2026-07-05-vetrina-walkthrough-library.md` · `RELEASE.md` · `engineering/decisions/2026-07-03-studio-succession.md` |
 | Investigation notes | `dist/engineering/decisions.md` (grep), or `grep -rln <term> engineering/decisions/` |

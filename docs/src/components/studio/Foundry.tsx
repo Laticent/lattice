@@ -25,7 +25,7 @@ import { auditBoth, contrastRatio, deriveTheme, gateThemeCss, parseTheme, rename
 import { auditMeterRows, isUnchecked } from './audit-meter';
 import { CodeField } from './CodeField';
 import { type ComponentMeta, type StudioComponent, saveStudioComponent } from './component-library';
-import { downloadText } from './download';
+import { downloadText, saveReportsItself } from './download';
 import { FinishStudio } from './FinishStudio';
 import type { StudioFinish } from './finish-library';
 import { type Finding, LayoutStudio, STARTER_CSS, STARTER_DESCRIPTION, STARTER_META, STARTER_NAME, STARTER_SKELETON } from './LayoutStudio';
@@ -674,13 +674,14 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 				? renameThemeDirective(derived.css, themeSlug)
 				: serializeTheme(derived.map, { name: themeSlug, label: titleize(themeSlug), description: themeDesc });
 			downloadText(`${themeSlug}.css`, css || '/* theme */', 'text/css');
-			notify(`Exported ${themeSlug}.css — a real theme token set.`);
+			// Where a sheet or dialog stands between the click and the file, it reports the outcome (download.js).
+			if (!saveReportsItself()) notify(`Exported ${themeSlug}.css — a real theme token set.`);
 			return;
 		}
 		const manifest = { name: compName, ...compMeta, ...(compDesc.trim() ? { description: compDesc.trim() } : {}) };
 		const files = scaffoldFiles({ name: compName, css: compCss, skeleton: compSkeleton, manifest }) as Record<string, string>;
 		for (const [fname, text] of Object.entries(files)) downloadText(fname, text, fname.endsWith('.json') ? 'application/json' : fname.endsWith('.css') ? 'text/css' : 'text/markdown');
-		notify(`Exported ${compName}.`);
+		if (!saveReportsItself()) notify(`Exported ${compName}.`);
 	}
 
 	// A NAME ALREADY TAKEN BY A DIFFERENT RECORD, for both tabs. The rule — including the
@@ -1024,7 +1025,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 				{facultyToggle}
 				{previewTag}
 				<div className="flex-1" />
-				<Button variant="outline" size="sm" disabled={!canExport} className="shrink-0 gap-1.5 px-2 sm:px-3" onClick={exportArtifact}><Download className="size-4" /><span className="hidden sm:inline">Export</span></Button>
+				<Button variant="outline" size="sm" disabled={!canExport} className="shrink-0 gap-1.5 px-2 sm:px-3" onClick={exportArtifact} aria-label="Export"><Download className="size-4" aria-hidden="true" /><span className="hidden sm:inline">Export</span></Button>
 				<Tip label={nameTakenBy && tab === 'theme' ? `“${themeSaveName}” is already a saved theme — pick another name.` : compNameTakenBy && tab === 'layout' ? `“.${compSaveName}” is already a saved component — pick another name.` : importedGap.length ? `This component was imported without its ${importedGap.join(', ')} — set ${importedGap.length === 1 ? 'it' : 'them'} in the Manifest panel to save.` : ''}>
 					<span className="inline-flex shrink-0"><Button size="sm" disabled={!canSave} className="shrink-0 gap-1.5 px-2 sm:px-3" onClick={saveToLibrary}><Check className="size-4" /><span className="hidden sm:inline">{saving ? 'Saving…' : 'Save'}</span></Button></span>
 				</Tip>

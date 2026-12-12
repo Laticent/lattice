@@ -208,6 +208,77 @@ describe('saves that land while a Save toast waits', () => {
 	});
 });
 
+// The direct try (download-ios.js): while the Export tap still counts, the share sheet opens
+// straight away, every save from that tap in one sheet, with no Save toast in between.
+describe('the direct share sheet, while the Export tap still counts', () => {
+	type Raise = { message: string; opts: { onClick: () => void } };
+	async function harness(share: (d: ShareData) => Promise<void>) {
+		vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(UA.firefoxIPhone);
+		Object.defineProperty(navigator, 'userActivation', { configurable: true, value: { isActive: true } });
+		const shared: string[][] = [];
+		Object.assign(navigator, {
+			canShare: () => true,
+			share: vi.fn((d: ShareData) => {
+				shared.push((d.files ?? []).map((f) => f.name));
+				return share(d);
+			}),
+		});
+		const { NOTIFY_ACTION_EVENT } = await import('../../lib/notify');
+		dismissPendingSave();
+		const raises: Raise[] = [];
+		const onRaise = (e: Event) => raises.push((e as CustomEvent).detail);
+		window.addEventListener(NOTIFY_ACTION_EVENT, onRaise);
+		const done = () => {
+			window.removeEventListener(NOTIFY_ACTION_EVENT, onRaise);
+			dismissPendingSave();
+			Reflect.deleteProperty(navigator, 'canShare');
+			Reflect.deleteProperty(navigator, 'share');
+			Reflect.deleteProperty(navigator, 'userActivation');
+		};
+		return { raises, shared, done };
+	}
+
+	it('opens ONE sheet for every file of the tap, with no Save toast and no link', async () => {
+		const h = await harness(async () => {});
+		const saved = vi.fn();
+		for (const n of ['callout.manifest.json', 'callout.styles.css', 'callout.skeleton.md']) downloadText(n, 'x', 'text/plain', { onSaved: saved });
+		await vi.waitFor(() => expect(saved).toHaveBeenCalledTimes(3));
+		expect(h.shared).toEqual([['callout.manifest.json', 'callout.styles.css', 'callout.skeleton.md']]);
+		expect(h.raises, 'a Save toast was raised although the sheet opened directly').toEqual([]);
+		expect(clicked).toHaveLength(0);
+		h.done();
+	});
+
+	it('iOS refuses (the tap no longer counts): the files wait behind one Save toast instead', async () => {
+		const refused = Object.assign(new Error('not allowed'), { name: 'NotAllowedError' });
+		const h = await harness(async () => {
+			throw refused;
+		});
+		const saved = vi.fn();
+		for (const n of ['theme.css', 'theme.json']) downloadText(n, 'x', 'text/plain', { onSaved: saved });
+		await vi.waitFor(() => expect(h.raises).toHaveLength(2));
+		expect(h.raises[1].message).toBe('2 files are ready');
+		expect(saved, 'recorded as saved although nothing was handed over').not.toHaveBeenCalled();
+		expect(clicked).toHaveLength(0);
+		h.done();
+	});
+
+	it('the author closes the sheet: no toast, no download, nothing recorded', async () => {
+		const closed = Object.assign(new Error('closed'), { name: 'AbortError' });
+		const h = await harness(async () => {
+			throw closed;
+		});
+		const saved = vi.fn();
+		downloadText('deck.md', '# Hi', 'text/markdown', { onSaved: saved });
+		await vi.waitFor(() => expect(h.shared).toHaveLength(1));
+		await Promise.resolve();
+		expect(h.raises).toEqual([]);
+		expect(clicked).toHaveLength(0);
+		expect(saved).not.toHaveBeenCalled();
+		h.done();
+	});
+});
+
 // The bug lived in five hand-rolled copies of the anchor dance. A sixth would bring it back,
 // so two censuses guard the helper: nothing else names a download, and nothing else makes a
 // `blob:` URL except the known Worker and stylesheet sites, which never reach a download.

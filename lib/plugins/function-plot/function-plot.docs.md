@@ -64,6 +64,13 @@ is drawn at that size, unscaled.
 
 ## Failure behavior
 
+- **A formula that is not math:** every formula (`fn`, `r`, `x`, `y`, a derivative's `fn`) may
+  use numbers, operators, the variables `x`, `y`, `t`, `theta`, `r` and `n`, the names in its own
+  `scope` (numbers only), and the math functions and constants: `sin`, `exp`, `sqrt`, `abs`,
+  `max`, `PI`, `E` and the rest of JavaScript's `Math`, plus `ln`, `fmod`, `mod`, `nthRoot` and
+  `factorial`. Anything else (another name, an assignment `=`, a `;`, a `.` outside a number,
+  brackets, braces, quotes) shows `functionplot error: the formula "…" is not math` or names the
+  word it refused, and settles `error`. The check runs before the library, on every surface.
 - **The config is not JSON, or function-plot rejects it:** the slide shows
   `functionplot error: <message>` in the error ink, and the placeholder settles `error`.
 - **The library never arrives** (offline, blocked): the slide shows the config itself, settled

@@ -21,6 +21,21 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Removable when:** removed: no Studio capture styles an html-to-image clone any more (the posters moved to the camera).
 - **Commits:** the poster tier (#3045); retired by the chart-poster fix (`fix/studio-chart-posters`, 2026-12-11).
 
+## A stylesheet rebuilt from Chrome's `cssText` draws differently from the one it came from
+
+- **Symptom:** CSS read back through the CSSOM (`rule.cssText` for every rule) and used again draws a different slide:
+  backgrounds, borders or paddings go missing. Rebuilding the layout gallery's sheet this way lost every slide's paper.
+- **Cause:** Chrome serializes a shorthand whose value holds a `var()` (a pending substitution) as its longhands with
+  empty values, `background-image: ;` or `border-top-color: ;`, when other declarations in the rule set some of the same
+  longhands. Re-parsed, those are invalid and dropped. Measured on 2026-12-12: the Studio frame's engine sheet (5,763
+  rules) serializes 314 empty declarations, and 29 rules change in a round trip, the slide's own section rule among them.
+- **Mitigation:** read a `<style>` by its `textContent`, never by its rules, as `lib/core/slide-camera.mjs` `pageSource`
+  does, and cut a subset from the source text, as `slideCss` does. A `<link>`ed sheet is still read through `cssText`
+  there, which is why the Studio's captures carry the lossy text (`followups.d/4067-p1-camera-linked-sheet-lossy.md`).
+- **Triggered by:** the slide camera's per-slide sheet (`sheet: 'slide'`), whose first cut was built from the CSSOM and
+  failed `test/integration/export/slide-camera-slide-sheet.test.js` on every gallery slide.
+- **Removable when:** Chrome serializes pending-substitution shorthands losslessly.
+
 ## A Studio PowerPoint export from WebKit has no pictures and says "PowerPoint ready."
 
 - **Symptom:** In WebKit (the engine behind Safari), the Studio's PowerPoint export, and every other capture in
