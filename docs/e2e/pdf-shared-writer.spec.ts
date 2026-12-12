@@ -1,6 +1,5 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PDFDict, PDFDocument, PDFName } from 'pdf-lib';
@@ -66,7 +65,7 @@ test('Share → PDF writes real, tagged text and vector charts over one photo pe
 	}
 
 	// The text reads back as the slide's own words, spaces and order intact.
-	const file = join(tmpdir(), `shared-writer-${Date.now()}.pdf`);
+	const file = test.info().outputPath('shared-writer.pdf');
 	writeFileSync(file, bytes);
 	const pages = MARKERS.map((_, i) => execFileSync('pdftotext', ['-f', String(i + 1), '-l', String(i + 1), file, '-'], { encoding: 'utf8' }));
 	MARKERS.forEach((word, i) => {
@@ -78,7 +77,7 @@ test('Share → PDF writes real, tagged text and vector charts over one photo pe
 	for (const label of ['EMEA', 'Americas', 'APAC']) expect(chart).toContain(label);
 	// The bars are vector paths, not pixels: pdftocairo's SVG of the chart page carries paths
 	// filled in the chart's colors beyond the photo's single <image>.
-	const svg = join(tmpdir(), `shared-writer-${Date.now()}.svg`);
+	const svg = test.info().outputPath('shared-writer.svg');
 	execFileSync('pdftocairo', ['-svg', '-f', '4', '-l', '4', file, svg]);
 	expect((readFileSync(svg, 'utf8').match(/<path /g) || []).length).toBeGreaterThan(3);
 });
@@ -87,7 +86,7 @@ test('Share → PDF keeps the deck’s own section box-shadow (the tone rail), a
 	await gotoStudio(page);
 	await setEditorContent(page, '<!-- @meta{class=tone-warn} -->\n\n## Churn is the risk\n');
 	await expect(railButtons(page)).toHaveCount(1);
-	const file = join(tmpdir(), `shared-writer-rail-${Date.now()}.pdf`);
+	const file = test.info().outputPath('shared-writer-rail.pdf');
 	writeFileSync(file, await exportPdf(page));
 	// The rail is an inset box-shadow down the left edge. The capture once reset every
 	// section's box-shadow to strip a preview shadow that no longer lives there, and erased it.
@@ -112,7 +111,7 @@ test('Share → PDF at 4K draws the slide edge crisp: the dark hairline and the 
 	await gotoStudio(page);
 	await setEditorContent(page, readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'test', 'fixtures', 'pdf-photo-hairline-4k.md'), 'utf8'));
 	await expect(railButtons(page)).toHaveCount(3);
-	const file = join(tmpdir(), `shared-writer-4k-${Date.now()}.pdf`);
+	const file = test.info().outputPath('shared-writer-4k.pdf');
 	writeFileSync(file, await exportPdf(page, { fourK: true }));
 	// One pixel row, across the middle half of the page, at the slide's own 96 dpi.
 	const row = (pageNo: number, y: number) => {

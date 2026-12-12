@@ -151,12 +151,12 @@ for (const [query, question, anchor, words] of [
 
 test('a site search for "pdf" opens the Studio running the PDF lesson @crosswidth', async ({ page }) => {
 	await page.goto('/');
-	// The header is an island: a click before it hydrates does nothing, so click until the dialog opens.
+	// The header is an island: a click before it hydrates does nothing. Astro drops the island's `ssr` attribute when
+	// hydration finishes, so wait for that and click once (a retried click hid any click the island lost; F9).
 	const field = page.getByPlaceholder('Search docs, jump to a page, switch theme…');
-	await expect(async () => {
-		await page.getByRole('button', { name: 'Search the docs, ⌘K' }).filter({ visible: true }).first().click();
-		await expect(field).toBeVisible({ timeout: 1000 });
-	}).toPass({ timeout: 20_000 });
+	await page.locator('astro-island[component-url*="NavActions"]:not([ssr])').first().waitFor({ state: 'attached', timeout: 40_000 });
+	await page.getByRole('button', { name: 'Search the docs, ⌘K' }).filter({ visible: true }).first().click();
+	await expect(field).toBeVisible();
 	await field.fill('pdf');
 	await page.getByRole('option', { name: 'How do I export a PDF?', exact: true }).click();
 	await expect(page).toHaveURL(/\/studio\//);

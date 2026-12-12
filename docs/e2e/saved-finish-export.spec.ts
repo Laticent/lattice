@@ -157,18 +157,18 @@ async function printSlideTwo(page: Page, context: BrowserContext, testInfo: Test
 	await expect(frame).toBeAttached({ timeout: 60_000 });
 	const srcdoc = (await frame.getAttribute('srcdoc')) as string;
 	expect(srcdoc, 'the offscreen print document').toBeTruthy();
-	// The print frame took focus to print, so an Escape must start from the sheet itself; the
-	// Print drawer is a sub-view, so it can take one Escape to leave it and one to close.
-	// Press only while the sheet is still open. Under load the sheet is often already closing (`data-state="closed"`,
-	// animating out) when the 1 s check runs out, and clicking a closing sheet's heading and pressing Escape again
-	// fought its close (2 of 22 loaded runs).
-	await expect(async () => {
-		if ((await dialog.getAttribute('data-state')) !== 'closed') {
-			await dialog.getByRole('heading').first().click();
-			await page.keyboard.press('Escape');
-		}
-		await expect(dialog).toBeHidden({ timeout: 1_000 });
-	}).toPass({ timeout: 15_000 });
+	// The print frame took focus to print, so an Escape must start from the sheet itself. The Print drawer is a sub-view:
+	// the first Escape leaves it (StudioDrawer's `onEscapeKeyDown`, `back()`), the second closes the sheet. Each press
+	// waits for its own effect, so a lost Escape fails here instead of being pressed again (F9). A closing sheet
+	// (`data-state="closed"`, animating out) is never pressed again: that fought its close (2 of 22 loaded runs).
+	await dialog.getByRole('heading').first().click();
+	await page.keyboard.press('Escape');
+	await expect(dialog.getByRole('button', { name: 'Print', exact: true }), 'the first Escape leaves the Print drawer').toHaveCount(0);
+	if (await page.locator('[role="dialog"][data-state="open"]').count()) {
+		await dialog.getByRole('heading').first().click();
+		await page.keyboard.press('Escape');
+	}
+	await expect(dialog).toBeHidden();
 
 	const printer = await context.newPage();
 	await printer.goto('/');
