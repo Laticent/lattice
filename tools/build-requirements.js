@@ -263,9 +263,10 @@ function testCalls(text, kinds) {
     let title = '';
     while (i < text.length && text[i] !== q) title += text[i++] === '\\' ? text[i++] || '' : text[i - 1];
     const open = text.indexOf('(', m.index);
-    const arrow = text.slice(i, i + 400).search(/=>|\bfunction\b|\basync\b/);
+    const end = Math.min(closeParen(text, kinds, open), i + 400);
+    const arrow = text.slice(i, end).search(/=>|\bfunction\b|\basync\b/);
     const describe = m[1] === 'describe' || /\.describe\b/.test(m[2]);
-    out.push({ title, mods: m[2], describe, start: m.index, open, options: text.slice(i, arrow < 0 ? i + 400 : i + arrow) });
+    out.push({ title, mods: m[2], describe, start: m.index, open, options: text.slice(i, arrow < 0 ? end : i + arrow) });
   }
   return out;
 }
@@ -288,7 +289,7 @@ function findNamed(text, name, kind, file) {
   const OFF_MOD = /\.(skip|todo|fixme)\b/; // Playwright's fixme never runs either
   const OFF_OPT = /\b(skip|todo):\s*(true\b|['"`])/; // node:test skips on true or on a reason string
   const span = (c) => [c.start, closeParen(text, kinds, c.open)];
-  const skippedSpans = calls.filter((c) => OFF_MOD.test(c.mods)).map(span);
+  const skippedSpans = calls.filter((c) => OFF_MOD.test(c.mods) || (c.describe && OFF_OPT.test(c.options))).map(span);
   const describes = calls.filter((c) => c.describe).map((c) => ({ c, at: span(c) }));
   const lines = text.split('\n');
   let skipped = null;

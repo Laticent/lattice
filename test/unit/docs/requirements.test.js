@@ -368,3 +368,12 @@ test('a bare --out exits 2 with a usage line, not a stack trace', () => {
   assert.match(r.stderr, /--out needs a file path/);
   assert.doesNotMatch(r.stderr, /TypeError|at /);
 });
+
+test('a describe skipped by its options switches off the tests inside it', () => {
+  assert.equal(live("describe('g', { skip: true }, () => {\n  test('renders the thing', () => {});\n});"), 'skipped');
+  assert.equal(live("describe('g', { skip: 'waits on #12' }, () => {\n  test('renders the thing', () => {});\n});"), 'skipped');
+});
+
+test('a test with a named callback never reads the next call options', () => {
+  assert.equal(live("test('renders the thing', run);\ntest('other', { skip: 'r' }, () => {});"), 'ok');
+});
