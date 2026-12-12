@@ -41,8 +41,9 @@
 // the page scroll behind every open dialog (Gecko and Chromium both reported it; measured
 // 2026-11-17). A nonce cannot help a static site: it would be the same public string on every
 // load. What an injected style could do is read the page through attribute selectors and leak
-// it in a url() — and every channel for that is closed here: images, fonts, media and fetches
-// are our origin (plus data:/blob:) only. Everything else is our origin only. `frame-ancestors`
+// it in a url() — and every channel for that is closed here: images, fonts and media are our
+// origin (plus data:/blob:) only, and fetches are our origin plus `ipc:`, the desktop app's save
+// channel, which no browser can fetch. Everything else is our origin only. `frame-ancestors`
 // is absent because a <meta> policy cannot carry it (browsers ignore it there).
 //
 // Also run with `--check` (by the build, after writing): re-reads every page and fails when a
