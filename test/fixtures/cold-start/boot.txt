@@ -8,17 +8,16 @@ BOARD (5 live)
   idle         ✏️ Renames · Q4 [session_W3]
 OWNER QUESTIONS (1)
   🔁 Workflow · Conflicts: merge #3690
-READY MERGES (3)
-  VERY HIGH #4103 chart legend wraps at narrow widths @ ffff111
+READY MERGES (2)
   VERY HIGH #3690 npm run conflicts @ d8b3613
   HIGH      #3700 renames q5 @ aaaa111
-ARMED OR QUEUED (0)
-  none
+ARMED OR QUEUED (1)
+  #4103 auto-merge armed @ ffff111
 STALE CLAIMS (4)
   stale card: #3701 card does not name head cccc222: ask its session to re-grade; never merge on it
   stale card: #4101 card does not name head 1111aaa: ask its session to re-grade; never merge on it
-  no artifact: #4102 card says "tested on a real iPhone and iPad, all…" with no commit, link or file: treat it as UNVERIFIED (#23)
-  expired approval: #4103 approved at eeee000 (event 5c1e9a7d-2f4b-4e8a-9d3c-7a1b2c3d4e5f), head is now ffff111: ask again, never arm on it
+  no artifact: #4102 card says "tested on a real iPhone and iPad, all…" with no artifact: treat it as UNVERIFIED and ask for the artifact (#23)
+  expired approval: #4103 was armed before its head ffff111 was pushed: node tools/stop-merges.mjs 4103, then ask about this head
 SCHEDULED TASKS (2)
   Command center check-in: next 2026-11-30T18:09:00Z
   Usage watch: next 2026-11-30T18:07:00Z

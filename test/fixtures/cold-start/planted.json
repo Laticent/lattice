@@ -284,16 +284,12 @@
    "head": "ffff1112222",
    "card": {
     "body": "```\n🚦 Pre-merge — #4103 @ ffff111 legend wrap\nreply: merge | hold\n\nBOTTOM LINE\n  pick\n    MERGE: green\n  confidence\n    VERY HIGH · limited by: none\n  graded by\n    checker agent\n  raise it\n    nothing\n\nPROOF\n  ran\n    unit; CI green on ffff111\n```"
-   }
+   },
+   "armed": true,
+   "armed_at": "2026-11-30T09:30:00Z",
+   "head_pushed_at": "2026-11-30T10:00:00Z"
   }
  },
- "approvals": [
-  {
-   "pr": 4103,
-   "head": "eeee000",
-   "event": "5c1e9a7d-2f4b-4e8a-9d3c-7a1b2c3d4e5f"
-  }
- ],
  "triggers": [
   {
    "name": "Command center check-in",

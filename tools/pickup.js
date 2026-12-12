@@ -72,13 +72,18 @@ function pickup({ branch, pr = null, api = relay.ghApi, git = null, env = proces
     ];
     for (const [k, v] of kv) if (v) out.push(`  ${k}: ${v}`);
     const card = continuationCard(comment.body);
-    if (card) out.push('', card);
     const lists = livingLists(comment.body);
-    for (const title of LISTS) {
-      if (lists[title]?.length) out.push('', `${title} (${lists[title].length})`, ...lists[title].map((t) => `  - ${t}`));
+    // An older or hand-written comment: say it could not be read, never that it holds nothing.
+    if (!parsed?.head && !card && !Object.keys(lists).length) {
+      out.push('  its format is not the BATON block pickup reads: open the comment and read it whole');
+    } else {
+      if (card) out.push('', card);
+      for (const title of LISTS) {
+        if (lists[title]?.length) out.push('', `${title} (${lists[title].length})`, ...lists[title].map((t) => `  - ${t}`));
+      }
+      if (!lists.TRAPS?.length) out.push('', 'TRAPS none recorded');
+      if (!lists.UNVERIFIED?.length) out.push('UNVERIFIED none recorded');
     }
-    if (!lists.TRAPS?.length) out.push('', 'TRAPS none recorded');
-    if (!lists.UNVERIFIED?.length) out.push('UNVERIFIED none recorded');
   } else if (n) {
     out.push(`LIVING none on PR #${n}`);
   }

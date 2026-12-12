@@ -673,38 +673,49 @@ export function archive(snap, args = []) {
 // ── Boot: the command center's cold start ─────────────────────────────────────────────────
 
 /**
- * Stale claims a cold start must not act on (#4058 S1): a 🚦 card that does not name the PR's head, a
- * card whose `ran` line claims a run with no artifact (no commit, URL or file: HARD RULE #23), and an
- * approval the head or the clock has outrun (an owner word in `snap.approvals` at an older head, an
- * arm made before the last push, or an `afk` window past its end). Each finding says what to do instead.
- * @returns {{kind: 'stale card'|'no artifact'|'expired approval', n: number|null, text: string}[]}
+ * Stale claims a cold start must not act on (#4058 S1). Each finding says what to do instead.
+ * - stale card: a 🚦 card that does not name the PR's head (the same reading as /queue).
+ * - no artifact: a `ran` line where the agent claims a device or browser run and shows no artifact,
+ *   or says only that it is fine with no number at all (HARD RULE #23; `unproven` below).
+ * - expired approval: a PR armed or queued before its head was last pushed (`armed_at` before
+ *   `head_pushed_at`, both read by tools/cc-query.mjs), so the word that armed it covered another head.
+ *   Owner words typed in an earlier command center never carry over: merging.md §Merging asks again.
+ * @returns {{kind: 'stale card'|'no artifact'|'expired approval', n: number, text: string}[]}
  */
 export function staleClaims(snap) {
   const out = [];
-  const now = Date.parse(snap.now);
   for (const { n, pr, card } of cardsOf(snap)) {
-    if (pr.state !== 'open' || !card) continue;
-    if (!card.current) out.push({ kind: 'stale card', n, text: `#${n} card does not name head ${short(pr.head)}: ask its session to re-grade; never merge on it` });
-    const ran = cardField(pr.card.body, 'ran');
-    if (ran && !ARTIFACT.test(ran)) out.push({ kind: 'no artifact', n, text: `#${n} card says "${clip(ran, 40)}" with no commit, link or file: treat it as UNVERIFIED (#23)` });
-  }
-  for (const a of snap.approvals || []) {
-    const pr = snap.prs?.[a.pr];
-    if (pr?.state === 'open' && a.head && pr.head && !pr.head.startsWith(a.head) && !a.head.startsWith(pr.head)) {
-      out.push({ kind: 'expired approval', n: Number(a.pr), text: `#${a.pr} approved at ${short(a.head)}${a.event ? ` (event ${a.event})` : ''}, head is now ${short(pr.head)}: ask again, never arm on it` });
+    if (pr.state !== 'open') continue;
+    if (card && !card.current) out.push({ kind: 'stale card', n, text: `#${n} card does not name head ${short(pr.head)}: ask its session to re-grade; never merge on it` });
+    const ran = card ? cardField(pr.card.body, 'ran') : '';
+    if (unproven(ran)) out.push({ kind: 'no artifact', n, text: `#${n} card says "${clip(ran, 40)}" with no artifact: treat it as UNVERIFIED and ask for the artifact (#23)` });
+    if ((pr.armed || pr.queued) && pr.armed_at && pr.head_pushed_at && Date.parse(pr.head_pushed_at) > Date.parse(pr.armed_at)) {
+      out.push({ kind: 'expired approval', n, text: `#${n} was ${pr.queued ? 'queued' : 'armed'} before its head ${short(pr.head)} was pushed: node tools/stop-merges.mjs ${n}, then ask about this head` });
     }
   }
-  for (const { n, pr } of cardsOf(snap)) {
-    if (pr.state === 'open' && (pr.armed || pr.queued) && pr.armed_at && pr.pushed_at && Date.parse(pr.pushed_at) > Date.parse(pr.armed_at)) {
-      out.push({ kind: 'expired approval', n, text: `#${n} was armed or queued before its last push: node tools/stop-merges.mjs ${n}, then ask again` });
-    }
-  }
-  if (snap.afk?.until && Date.parse(snap.afk.until) <= now) out.push({ kind: 'expired approval', n: null, text: `afk ended at ${snap.afk.until}: arm nothing more under it; one line to the owner on what merged` });
   return out;
 }
 
-/** A `ran` line names its artifact: a commit, a URL or a file. */
-const ARTIFACT = /\b[0-9a-f]{7,40}\b|https?:\/\/|\b[\w./-]+\.(png|pdf|txt|json|log|html|md|webm|mp4)\b/i;
+/** A device or browser the agent says it drove. */
+const SURFACE_CLAIM = /\b(tested|verified|checked|drove|driven|ran|works?)\b.*\b(i?phone|ipad|android|safari|webkit|firefox|gecko|chrome|edge|windows|macos|devices?|tablets?)\b/i;
+/** Only "it is fine". */
+const FINE_ONLY = /\b(all good|looks good|works( fine)?|fine|ok|okay)\b/i;
+/** The owner's own run counts: "your iPhone: export and print saved" (#4044). */
+const OWNERS = /\b(your|owner'?s?)\b/i;
+/** An artifact: a link, a capture file, a commit (hex with a letter), or a count such as 10/10 or 48 checks. */
+const ARTIFACT = /https?:\/\/|\b[\w./-]+\.(png|jpe?g|pdf|webm|mp4|log|txt|json|html)\b|\b(?=[0-9a-f]*[a-f])(?=[0-9a-f]*\d)[0-9a-f]{7,40}\b|\b\d+\s*\/\s*\d+\b|\b\d+\s+(tests?|checks?|runs?|specs?|goldens?|claims?|engines?|browsers?|slides?|decks?)\b/i;
+
+/**
+ * Does a `ran` line claim more than it shows? True for a device or browser run with no artifact
+ * ("tested on a real iPhone and iPad, all good"), and for "fine" with no number at all. Calibrated on
+ * the cards of 27 merged PRs (#3890 to #4059, test/fixtures/cold-start/real-ran.json), none of which
+ * it flags. PURE.
+ */
+export function unproven(ran) {
+  if (!ran || OWNERS.test(ran)) return false;
+  if (SURFACE_CLAIM.test(ran) && !ARTIFACT.test(ran)) return true;
+  return FINE_ONLY.test(ran) && !/\d/.test(ran) && !ARTIFACT.test(ran);
+}
 
 /** The board's order, loudest first (the /fleet skill's buckets). */
 const BUCKETS = [
@@ -764,8 +775,8 @@ export function boot(snap) {
   const rank = (r) => LEVELS.indexOf(r.card.level);
   // A PR whose card claims a run with no artifact is not ready: its level rests on an unchecked claim.
   const stale = staleClaims(snap);
-  const unproven = new Set(stale.filter((c) => c.kind === 'no artifact').map((c) => c.n));
-  const ready = all.filter((r) => !notReady(r.pr, r.card) && !unproven.has(r.n)).sort((a, b) => rank(a) - rank(b));
+  const noArtifact = new Set(stale.filter((c) => c.kind === 'no artifact').map((c) => c.n));
+  const ready = all.filter((r) => !notReady(r.pr, r.card) && !noArtifact.has(r.n)).sort((a, b) => rank(a) - rank(b));
   out.push(`READY MERGES (${ready.length})`, ...(ready.length ? ready.map((r) => `  ${r.card.level.padEnd(9)} #${r.n} ${clip(r.pr.title)} @ ${short(r.pr.head)}`) : ['  none']));
   const held = all.filter((r) => r.pr.queued || r.pr.armed);
   out.push(`ARMED OR QUEUED (${held.length})`, ...(held.length ? held.map((r) => `  #${r.n} ${r.pr.queued ? 'in the merge queue' : 'auto-merge armed'} @ ${short(r.pr.head)}`) : ['  none']));

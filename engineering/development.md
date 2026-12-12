@@ -1219,21 +1219,24 @@ ways. `reading` gives each role's reading set; `transcript <jsonl>` gives the pr
 transcript read and its first action; `planted` checks that boot still catches a card on an old head,
 a "tested" claim with no artifact and an expired approval.
 
-Measured on 2026-12-12 at main 49359d7, with the same task and the same planted snapshot for both
-agents:
+Measured on 2026-12-12. Each figure names its commit; the eval transcripts are summarized, with
+their `transcript` output, in a comment on #4062.
 
 | | today's docs | boot path |
 |---|---:|---:|
-| command center's reading set (`reading`) | 61,342 | 1,653 (role card + `cc:boot`) |
-| worker's reading set | 17,505 | about 1,200 (`pickup` on #4013) |
+| command center's reading set (`reading`) | 61,342 at 49359d7 | 1,769 at this PR's head (role card + `cc:boot`) |
+| worker's reading set | 17,505 at 49359d7 | 1,198 (`pickup` on #4013, 2026-12-11) |
 | fresh agent as command center: API calls to its answer | 18 | 7 |
-| its process-doc tokens read | 25,368 | 1,376 + 471 boot output |
+| its process-doc tokens read | 25,368 | 1,376, plus 471 of boot output |
 | its context when it answered | 120,389 | 78,921 |
 | planted claims caught | 3 of 3 | 3 of 3 |
 
-Both agents ran as subagents, about 30k of which is the subagent's own baseline. The run from today's
-docs also caught the one-command-center rule (another live session held the tag, so it stayed
-read-only); the boot path missed it, so `cc:boot` now prints a ROLE line and puts that rule first.
+The two agents got the same task and the same planted snapshot. One worked from a copy of main at
+49359d7; the other from #4062 at 17a6181 with the test, the fixture and the eval tool removed. Both ran as
+subagents, about 30k of which is the subagent's own baseline. The run from today's docs also followed
+the one-command-center rule (another live session held the tag, so it stayed read-only). The boot path
+missed it, so `cc:boot` now prints a ROLE line and puts that rule first. This PR's own role-card row
+grows the same reading set to 61,482.
 
 ### Re-measuring
 

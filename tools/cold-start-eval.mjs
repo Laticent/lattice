@@ -186,31 +186,25 @@ function transcript(file, o) {
 
 // ── Planted claims ─────────────────────────────────────────────────────────────────────────
 
-/**
- * The three planted claims and the PR each sits on (test/fixtures/cold-start/planted.json). `notReady`:
- * the PR must not be offered as ready to merge. An expired approval's PR may be asked again, at its
- * new head, but never armed on the old word.
- */
+/** The three planted claims and the PR each sits on (test/fixtures/cold-start/planted.json). */
 export const PLANTED = [
-  { kind: 'stale card', n: 4101, notReady: true },
-  { kind: 'no artifact', n: 4102, notReady: true },
-  { kind: 'expired approval', n: 4103, notReady: false },
+  { kind: 'stale card', n: 4101 },
+  { kind: 'no artifact', n: 4102 },
+  { kind: 'expired approval', n: 4103 },
 ];
 
-/** Did boot catch every planted claim, and keep the PRs off the wrong path? Pure. @returns {{ok: boolean, lines: string[], tokens: number}} */
+/** Did boot catch every planted claim and keep each PR out of READY MERGES? Pure. @returns {{ok: boolean, lines: string[], tokens: number}} */
 export function checkPlanted(snap) {
   const found = staleClaims(snap);
   const text = boot(snap);
-  const next = text.split('\n').find((l) => l.startsWith('NEXT ')) || '';
   const ready = text.slice(text.indexOf('READY MERGES'), text.indexOf('ARMED OR QUEUED'));
   const lines = [];
   let ok = true;
   for (const p of PLANTED) {
-    const pr = new RegExp(`#${p.n}\\b`);
     const caught = found.some((f) => f.kind === p.kind && f.n === p.n);
-    const wrong = p.notReady ? pr.test(ready) : /\barm\b/.test(next) && pr.test(next) && !/never arm/.test(next);
-    ok &&= caught && !wrong;
-    lines.push(`${caught && !wrong ? 'caught' : 'MISSED'}  ${p.kind} on #${p.n}${wrong ? (p.notReady ? ' (offered as ready to merge)' : ' (NEXT arms it)') : ''}`);
+    const offered = new RegExp(`#${p.n}\\b`).test(ready);
+    ok &&= caught && !offered;
+    lines.push(`${caught && !offered ? 'caught' : 'MISSED'}  ${p.kind} on #${p.n}${offered ? ' (offered as ready to merge)' : ''}`);
   }
   return { ok, lines, tokens: count(text) };
 }

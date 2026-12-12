@@ -8,8 +8,8 @@
  *
  *   --boot                print the command center's cold-start state (`npm run cc:boot`: board, owner
  *                         questions, ready, armed and queued PRs, stale claims, scheduled tasks, budgets,
- *                         NEXT) instead of a word; the snapshot may add `triggers` (list_triggers),
- *                         `approvals` ([{pr, head, event}], owner words not yet armed) and `afk` ({until})
+ *                         NEXT) instead of a word; the snapshot may add `triggers` (list_triggers)
+ *                         and `me` (else read from the session id in the environment)
  *   --snapshot <file|->   the session/usage JSON (`Snapshot` in tools/cc-query-core.mjs); `-` is stdin
  *   --no-github           answer from the snapshot alone (its `prs` as given): tests and dry runs
  *   --no-cache            ignore and do not write the cache
@@ -31,6 +31,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { pushedAtOf } from './arm-batch.mjs';
 import { answer, boot, inMergeQueue, keptSamples, notReady, readCard, render, resolveWord } from './cc-query-core.mjs';
 import { createReader, pool } from './gh-pr-reader.mjs';
 import { filterAsked } from './merge-question.mjs';
@@ -151,13 +152,31 @@ async function fillPrs(snap, o, reader) {
     f.mergeable_state = now.mergeable_state;
     f.armed = Boolean(now.auto_merge);
     f.queued = inMergeQueue(events);
-    // When it was last armed or queued: an arm older than the last push is an approval the head outran (cc:boot).
-    f.armed_at = f.armed || f.queued ? (events || []).filter((e) => /^(auto_(merge|squash|rebase)_enabled|added_to_merge_queue)$/.test(e?.event || '')).pop()?.created_at || null : null;
   });
   // Keep open PRs and the closed ones a live session still names; drop the rest.
   for (const k of Object.keys(prs)) if (!openSet.has(Number(k)) && !tagged.has(Number(k))) delete prs[k];
   if (o.cache) writeJson(CACHE, { version: CACHE_VERSION, list: pages, prs });
   snap.prs = Object.fromEntries(Object.entries(prs).map(([n, v]) => [n, v.facts]));
+}
+
+/**
+ * cc:boot's expired-approval check, for EVERY open PR (not only merge candidates: a PR armed and then
+ * pushed is often red or carded at the old head, and that is the one to catch). Per PR: armed (the
+ * PR's auto_merge), queued (the timeline), when it was last armed or queued, and when its head was
+ * pushed (arm-batch's `pushedAtOf`: the head's first check suite, or a later force-push, so a CI
+ * re-run does not count as a push).
+ */
+async function withArmFacts(snap, o, reader) {
+  const open = Object.entries(snap.prs || {}).filter(([, f]) => f.state === 'open');
+  await pool(open, CONCURRENCY, async ([n, f]) => {
+    const [now, events] = await Promise.all([reader.get(`repos/${o.repo}/pulls/${n}`), reader.pages(`repos/${o.repo}/issues/${n}/timeline`)]);
+    f.armed = Boolean(now.auto_merge);
+    f.queued = inMergeQueue(events);
+    if (!f.armed && !f.queued) return;
+    f.armed_at = (events || []).filter((e) => /^(auto_(merge|squash|rebase)_enabled|added_to_merge_queue)$/.test(e?.event || '')).pop()?.created_at || null;
+    const pushed = await pushedAtOf(reader, o.repo, Number(n), now.head.sha);
+    f.head_pushed_at = Number.isFinite(pushed) ? new Date(pushed).toISOString() : null;
+  });
 }
 
 /** Mark each open PR the owner was already asked about at this head and card level. */
@@ -268,6 +287,7 @@ async function main() {
   }
   const reader = createReader();
   if (o.github) await fillPrs(snap, o, reader);
+  if (o.github && o.boot) await withArmFacts(snap, o, reader);
   withAsked(snap, o);
   withSamples(snap, o);
   if (resolveWord(o.words.join(' ').split(/\s+/)[0] || '') === 'oracle' && o.github) await withOracle(snap, o, reader);

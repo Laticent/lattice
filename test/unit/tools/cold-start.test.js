@@ -35,9 +35,8 @@ describe('cc:boot', () => {
     assert.deepEqual(r.lines.map((l) => l.split(' ')[0]), ['caught', 'caught', 'caught']);
   });
 
-  test('a card that names its head and a commit is not stale', () => {
+  test('a card that names its head and an artifact is not stale', () => {
     const snap = planted();
-    snap.approvals = [];
     snap.prs = { 4102: { ...snap.prs['4102'], card: { body: snap.prs['4102'].card.body.replace('tested on a real iPhone and iPad, all good', 'iPhone 15, renders at https://example.test/run/1') } } };
     assert.deepEqual(core.staleClaims(snap), []);
     assert.match(core.boot(snap), /READY MERGES \(1\)\n {2}VERY HIGH #4102/);
@@ -54,23 +53,36 @@ describe('cc:boot', () => {
     assert.deepEqual(one('4103'), ['expired approval']);
   });
 
-  test('an arm older than the last push, and an afk past its end, are expired approvals', () => {
+  test('no artifact: no real merged card is flagged; a device claim or a bare "fine" is', () => {
+    const real = JSON.parse(fs.readFileSync(path.join(FIX, 'real-ran.json'), 'utf8'));
+    assert.ok(Object.keys(real).length >= 25);
+    for (const [pr, ran] of Object.entries(real)) assert.equal(core.unproven(ran), false, `#${pr}: ${ran}`);
+    for (const ran of ['tested on a real iPhone and iPad, all good', 'tested on a real iPad', 'checked in Firefox and WebKit', 'looks good', 'tested per relay.md, all good']) {
+      assert.equal(core.unproven(ran), true, ran);
+    }
+    // The owner's own device run and a run that shows its artifact pass.
+    for (const ran of ['your iPhone: one notice, no toast', 'your iPad: works, no toast', 'iPad Safari: shot.png', 'webkit 12/12 green', 'tested on 3 browsers, all good']) {
+      assert.equal(core.unproven(ran), false, ran);
+    }
+  });
+
+  test('expired approval: armed or queued before the head was pushed; armed after it is fine', () => {
     const snap = planted();
-    snap.approvals = [];
-    snap.prs = { 4103: { ...snap.prs['4103'], queued: true, armed_at: '2026-11-30T09:30:00Z', pushed_at: '2026-11-30T10:00:00Z' } };
-    snap.afk = { until: '2026-11-30T15:00:00Z' };
-    const kinds = core.staleClaims(snap).map((c) => [c.kind, c.n]);
-    assert.deepEqual(kinds, [['expired approval', 4103], ['expired approval', null]]);
+    snap.prs = { 4103: snap.prs['4103'] };
+    assert.equal(core.staleClaims(snap)[0].text, '#4103 was armed before its head ffff111 was pushed: node tools/stop-merges.mjs 4103, then ask about this head');
+    snap.prs['4103'] = { ...snap.prs['4103'], armed: false, queued: true };
+    assert.match(core.staleClaims(snap)[0].text, /was queued before/);
     snap.prs['4103'].armed_at = '2026-11-30T10:30:00Z';
-    snap.afk.until = '2026-11-30T17:00:00Z';
     assert.deepEqual(core.staleClaims(snap), []);
+    snap.prs['4103'].armed_at = '2026-11-30T09:00:00Z';
+    snap.prs['4103'].queued = false;
+    assert.deepEqual(core.staleClaims(snap), [], 'neither armed nor queued: nothing to stop');
   });
 
   test('NEXT follows the order: stale claims, owner questions, ready merges, the check-in', () => {
     const snap = planted();
     assert.match(core.boot(snap), /^NEXT act on none of the 4 stale claim/m);
     snap.prs = { 3690: snap.prs['3690'] };
-    snap.approvals = [];
     assert.match(core.boot(snap), /^NEXT put the open owner questions/m);
     snap.sessions = snap.sessions.filter((s) => s.id !== 'session_W1');
     assert.match(core.boot(snap), /^NEXT run \/queue/m);
@@ -157,6 +169,14 @@ describe('pickup', () => {
     assert.match(text, /^TRAPS \(1\)\n {2}- the clone is shallow/m);
     assert.match(text, /^UNVERIFIED \(1\)/m);
     assert.match(text, /^FIRST stop: /m);
+  });
+
+  test('a comment it cannot read says so, never "none recorded"', () => {
+    const old = `${relay.MARKER}\nhandoff in an older format\n`;
+    const api2 = (_m, p) => (p.includes('/issues/7/comments') ? [{ id: 1, body: old, updated_at: '2026-12-11T11:00:00Z', html_url: 'u', user: { login: 'bot' } }] : api('aaaaaaa1')(_m, p));
+    const text = pickup({ branch: 'feat/x', api: api2, git: git('aaaaaaa1', 'session_HOLDER'), env: { LATTICE_SESSION: 'session_ME' }, now: Date.parse('2026-12-11T12:00:00Z') });
+    assert.match(text, /its format is not the BATON block pickup reads/);
+    assert.doesNotMatch(text, /none recorded/);
   });
 
   test('you hold it and the tip moved past the comment: do next, and say the comment is behind', () => {
