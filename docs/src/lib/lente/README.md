@@ -175,7 +175,38 @@ next.revision;   // SHA-256 of the normalized text, 128 bits, hashed when read
   an edit deleted hands its id to no one, so its neighbor keeps its own.
 - **Lens tags come through the adapter's carrier**, not the module-level one, so two hosts in one process can differ.
 
-Lattice's adapter is `lib/core/lente-host.mjs` (a section, a slide, a heading split, a pane). The package's own tests
+### Structural edits: `applyOps`
+
+Typing guesses ids. An op knows them, so `applyOps` carries every id by construction: a move or a replace keeps its
+unit's id, and an insert or a copy gets a new one.
+
+```ts
+import { applyOps } from '@laticent/lente';
+
+const r = applyOps(doc, [
+  { kind: 'slide.move', target: { slide: id }, after: null },          // null: first
+  { kind: 'slide.replace', target: { number: 3 }, body: '# Three' },   // a number or fingerprint needs `base`
+], { base: doc.revision, writer });
+if (r.ok) { r.doc; r.change; r.receipts; }   // one receipt per op: applied, its target and the unit as it now is
+else { r.code; r.reason; r.receipts; }       // STALE, AMBIGUOUS, NOT_FOUND, GATED or INVALID; the text unchanged
+```
+
+- **Seven ops**: `slide.replace`, `slide.insert`, `slide.delete`, `slide.move`, `slide.copy`, `slide.hide`, `slide.show`.
+- **Resolved once, against the base; atomic.** Every address names a unit of the text the caller read. One refused op
+  refuses them all, and its receipt says why; the others name it in `blocked_by`.
+- **Exact or refused.** Out of range is `NOT_FOUND`; a no-op is `INVALID`; nothing is clamped or trimmed. A body must
+  cut to exactly one unit with no settings block.
+- **The result is checked, not trusted.** The written text is cut again and must hold exactly the planned units with
+  exactly their planned text; the settings bytes must be untouched, and an `approved` lens value a changeset would add
+  or change is `GATED` (`lensRegistryUnchanged`, over the parsed registries).
+- **Anchors.** A host that keeps marks by position passes their units' ids as `anchors`; the result maps each to its
+  id, or `null` when its unit was deleted, and each receipt counts the marks it moved or orphaned.
+- **The writer is the host's.** A `DocWriter` lays the units out again one primitive at a time and says how to hide a
+  unit. Pass it on the adapter, or per call (`writer`) when the host loads it on demand. `applyOps` is a free function,
+  so a host that only types loads none of it.
+
+Lattice's adapter is `lib/core/lente-host.mjs` (a section, a slide, a heading split, a pane), and its writer
+`docs/src/lib/lente-write.mjs`. The package's own tests
 hold a second adapter with no Lattice code: a course of modules, lessons, sections and exercises. Design:
 [`engineering/decisions/2026-12-11-lente-deck-state-machine.md`](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-12-11-lente-deck-state-machine.md).
 
@@ -184,7 +215,8 @@ hold a second adapter with no Lattice code: a course of modules, lessons, sectio
 | File | Role |
 |---|---|
 | `types.ts` | the shared type surface |
-| `doc.ts` | the `Doc`: `openDoc`, `type`, the `Change` record, unit ids with retirement, lazy revision and fingerprints |
+| `doc.ts` | the `Doc`: `openDoc`, `type`, `applyOps`, the `Change` record, unit ids with retirement, lazy revision and fingerprints |
+| `apply.ts` | the op and receipt shapes, the address resolver and the planner `applyOps` runs, and the lens gate `lensRegistryUnchanged` |
 | `tags.ts` | per-slide tag parse + `applyTag` writer, over a `LensTagCarrier` (where a tag lives). The default reads and writes a `<!-- _lens: … -->` comment; a host installs its own with `setLensTagCarrier` (Lattice: the slide's `<!-- @meta{lens=…} -->` record, `docs/src/lib/lente-host.ts`) |
 | `registry.ts` | the front-matter `lenses:` block parse / emit / upsert (Lente is the sole writer) |
 | `project.ts` | the read path — `lensPairs`/`lensSlides`/`lensIndices`, `readerLenses`, `approvalHash`, eligibility, and the ladder (`lensKind`, `ladderRungs`, `lensEscapees`, `deeperLens`) |

@@ -7,7 +7,7 @@ import { makeLatticeDocAdapter } from '../../../../lib/core/lente-host.mjs';
 import { scanMetaSource } from '../../../../lib/core/meta-scan.mjs';
 import sectionSplit from '../../../../lib/core/section-source-split.js';
 import { frontMatterBlockOf, slideBoundaries, splitSlideChunks } from '../../../../lib/core/slide-boundaries.mjs';
-import { addSlideAfter, deleteSlide, duplicateSlide, moveSlide } from '../../components/studio/deck-ops';
+import { addSlideAfter, deleteSlide, duplicateSlide, moveSlide } from '../../components/studio/deck-apply';
 import { splitSlides } from '../deck-lint';
 import { createFocusHub } from '../fuoco/hub';
 import { flatPart, partAt, partOfFlat, partText, unitText } from '../fuoco/outline';

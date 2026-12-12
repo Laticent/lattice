@@ -1,0 +1,215 @@
+/**
+ * Unit: `applyDeck` (docs/src/lib/lente-write.mjs), Lente's `applyOps` through the Lattice writer, in Node as the CLI loads
+ * it (engineering/decisions/2026-11-28-slide-spine-on-segno.md §5, §6, §10; the state machine note, slice 2).
+ *
+ * The generic planner on a host with no Lattice code is held by docs/src/lib/lente/apply.test.ts; the Studio's ops over
+ * this writer by docs/src/components/studio/deck-ops.test.ts. This file holds the writer on the spine's fixture decks
+ * F6, F9 and F10, and the properties the spine names: an op then its inverse is the identity, and a refused changeset
+ * leaves the text as it was.
+ */
+
+import assert from 'node:assert/strict';
+import type { Applied, Op, Refusal } from '@laticent/lente';
+import { describe, it } from 'vitest';
+import { openDeck } from '../../../lib/core/lente-host.mjs';
+import { applyDeck, slideHidden, withHidden } from './lente-write.mjs';
+
+// The spine's fixtures (§10), inline for the reason test/unit/core/lente-host.test.js gives.
+const F6 = '# Same\n\nBody.\n\n---\n\n# Same\n\nBody.\n\n---\n\n# Other\n';
+const F9_DECK = '---\ntitle: Gate\nlenses:\n  brief: { label: Brief, base: none }\n---\n\n# One\n\n---\n\n# Two\n\n---\n\n# Three\n';
+const F9_SMUGGLE = '# Two, again\n\n---\n\n# A slide nobody named\n';
+const F9_FRONT = '---\nlenses:\n  brief: { label: Brief, approved: "deadbeef" }\n---\n\n# Two\n';
+const F10 = '# One\n\n---\n\n# Two\n\n---\n\n# Three\n\n---\n\n# Four\n';
+
+type D = ReturnType<typeof openDeck>;
+const texts = (doc: D) => doc.units.map((_, i) => doc.unitText(i).trim());
+const ids = (doc: D) => doc.units.map((u) => u.id);
+/** The refusal's code, or undefined when the changeset landed. */
+const code = (r: Applied<unknown> | Refusal) => (r.ok ? undefined : r.code);
+function ok<S>(r: Applied<S> | Refusal): Applied<S> {
+  if (!r.ok) assert.fail(`refused ${r.code}: ${r.reason}`);
+  return r;
+}
+
+describe('applyDeck: F6, two byte-identical slides', () => {
+  const doc = openDeck(F6);
+  const fp = doc.fingerprint(0);
+  it('a fingerprint with no ordinal is AMBIGUOUS; with one, it names that slide', () => {
+    assert.equal(doc.fingerprint(1), fp);
+    const r = applyDeck(doc, [{ kind: 'slide.delete', target: { fingerprint: fp } }], { base: doc.revision });
+    assert.equal(r.ok, false);
+    assert.equal(code(r), 'AMBIGUOUS');
+    const d = ok(applyDeck(doc, [{ kind: 'slide.replace', target: { fingerprint: fp, ordinal: 1 }, body: '# Changed\n\nBody.' }], { base: doc.revision }));
+    assert.deepEqual(texts(d.doc), ['# Same\n\nBody.', '# Changed\n\nBody.', '# Other']);
+    assert.equal(d.doc.units[1].id, doc.units[1].id);
+  });
+  it('a copy placed before its source gets a new id; moving one keeps each id', () => {
+    const c = ok(applyDeck(doc, [{ kind: 'slide.copy', target: { slide: doc.units[1].id }, after: null }]));
+    assert.notEqual(c.doc.units[0].id, doc.units[1].id);
+    assert.deepEqual(ids(c.doc).slice(1), ids(doc));
+    const m = ok(applyDeck(doc, [{ kind: 'slide.move', target: { slide: doc.units[1].id }, after: null }]));
+    assert.deepEqual(ids(m.doc), [doc.units[1].id, doc.units[0].id, doc.units[2].id]);
+  });
+});
+
+describe('applyDeck: F9, one slide per body, and the settings held', () => {
+  const doc = openDeck(F9_DECK);
+  const two = doc.units[1].id;
+  it('a body holding a separator and a second slide is INVALID, and so is one holding front matter', () => {
+    for (const body of [F9_SMUGGLE, F9_FRONT]) {
+      for (const op of [{ kind: 'slide.replace', target: { slide: two }, body }, { kind: 'slide.insert', after: { slide: two }, body }] as Op[]) {
+        const r = applyDeck(doc, [op]);
+        assert.equal(r.ok, false, `${op.kind} ${JSON.stringify(body)}`);
+        assert.equal(code(r), 'INVALID');
+      }
+    }
+  });
+  it('every op keeps the front matter byte for byte', () => {
+    const head = F9_DECK.slice(0, F9_DECK.indexOf('# One'));
+    const u = ids(doc);
+    for (const op of [
+      { kind: 'slide.insert', after: null, body: '# Zero' },
+      { kind: 'slide.delete', target: { slide: u[0] } },
+      { kind: 'slide.move', target: { slide: u[2] }, after: null },
+      { kind: 'slide.copy', target: { slide: u[0] }, after: null },
+      { kind: 'slide.replace', target: { slide: u[0] }, body: '# Uno' },
+      { kind: 'slide.hide', target: { slide: u[0] } },
+    ] as Op[]) {
+      const r = ok(applyDeck(doc, [op]));
+      assert.ok(r.doc.text.startsWith(head), op.kind);
+    }
+  });
+  it('a deck whose front matter has no final line end keeps it, and its first slide lands below it', () => {
+    const bare = openDeck('---\ntitle: T\n---');
+    const r = ok(applyDeck(bare, [{ kind: 'slide.insert', after: null, body: '# First' }]));
+    assert.equal(r.doc.text, '---\ntitle: T\n---\n# First');
+    assert.deepEqual(texts(r.doc), ['# First']);
+  });
+});
+
+describe('applyDeck: F10, a comment on slide 3, then slide 3 moved to the front', () => {
+  it('the comment keeps its slide, and the receipt says it moved', () => {
+    const doc = openDeck(F10);
+    const third = doc.units[2].id;
+    const r = ok(applyDeck(doc, [{ kind: 'slide.move', target: { slide: third }, after: null }], { anchors: [third] }));
+    assert.deepEqual(r.anchors, [third]);
+    assert.equal(r.doc.indexOf(third), 0);
+    assert.deepEqual(r.receipts[0].comments, { moved: 1, orphaned: 0 });
+    assert.equal(r.doc.unitText(0).trim(), '# Three');
+  });
+});
+
+describe('applyDeck: exact, and touching only what it names', () => {
+  it('a move keeps every other byte, an author`s `***` and trailing spaces included', () => {
+    const src = '# A  \n\n***\n\n# B\n\n***\n\n# C\n';
+    const doc = openDeck(src);
+    const r = ok(applyDeck(doc, [{ kind: 'slide.move', target: { slide: doc.units[2].id }, after: { slide: doc.units[0].id } }]));
+    assert.equal(r.doc.text, '# A  \n\n***\n\n# C\n\n***\n\n# B\n');
+  });
+  it('an indented first line (a code block) survives a replace and a move: the red team`s trimmed indent', () => {
+    const doc = openDeck('# A\n\n---\n\n    code first\n\n---\n\n# C\n');
+    const rep = ok(applyDeck(doc, [{ kind: 'slide.replace', target: { slide: doc.units[1].id }, body: '    still code\n' }]));
+    assert.equal(rep.doc.unitText(1).replace(/^\n+|\n+$/g, ''), '    still code');
+    const mv = ok(applyDeck(doc, [{ kind: 'slide.move', target: { slide: doc.units[1].id }, after: { slide: doc.units[2].id } }]));
+    assert.equal(mv.doc.unitText(2).replace(/^\n+|\n+$/g, ''), '    code first');
+  });
+  it('the red team`s clamps are refusals: a number past the end, a delete of the only slide', () => {
+    const doc = openDeck('# A\n\n---\n\n# B\n');
+    const past = applyDeck(doc, [{ kind: 'slide.replace', target: { number: 3 }, body: '# X' }], { base: doc.revision });
+    assert.equal(code(past), 'NOT_FOUND');
+    const one = openDeck('# Only\n');
+    assert.equal(code(applyDeck(one, [{ kind: 'slide.delete', target: { slide: one.units[0].id } }])), 'INVALID');
+  });
+  it('a body written under a paragraph never becomes its heading underline', () => {
+    const doc = openDeck('# A\n\ntext\n---\n# B\n');
+    const r = ok(applyDeck(doc, [{ kind: 'slide.insert', after: null, body: 'Plain paragraph' }]));
+    assert.equal(r.doc.units.length, doc.units.length + 1);
+  });
+});
+
+describe('applyDeck: hide and show', () => {
+  it('Hide then Show gives the slide back byte for byte, and keeps its id', () => {
+    const src = '# A\n\n---\n\n# B\n\nBody.\n\n---\n\n# C\n';
+    const doc = openDeck(src);
+    const h = ok(applyDeck(doc, [{ kind: 'slide.hide', target: { slide: doc.units[1].id } }]));
+    assert.ok(slideHidden(h.doc.unitText(1)));
+    assert.equal(h.doc.units[1].id, doc.units[1].id);
+    const s = ok(applyDeck(h.doc, [{ kind: 'slide.show', target: { slide: doc.units[1].id } }]));
+    assert.equal(s.doc.text, src);
+  });
+  it('Hide on a hidden slide is INVALID; a hide shown in a fence does not hide', () => {
+    const doc = openDeck('<!-- hide -->\n\n# A\n\n---\n\n```\n<!-- hide -->\n```\n');
+    assert.equal(code(applyDeck(doc, [{ kind: 'slide.hide', target: { slide: doc.units[0].id } }])), 'INVALID');
+    assert.equal(slideHidden(doc.unitText(1)), false);
+    assert.equal(withHidden('# A', false), '# A');
+  });
+});
+
+// A seeded generator, so a failure names its seed and replays.
+function rng(seed: number) {
+  let s = seed >>> 0 || 1;
+  return (n: number) => {
+    s = (Math.imul(s, 1103515245) + 12345) >>> 0;
+    return s % n;
+  };
+}
+const SEPS = ['\n\n---\n\n', '\n---\n\n', '\n\n***\n\n', '\n\n---   \n\n'];
+const BODIES = ['# Title\n\nA line.', '## Two\n\n- a\n- b', '<!-- @meta{layout=kpi} -->\n\n## KPI', '    indented code', '> quote', 'Plain paragraph', '# Head\n\n## Split'];
+function deck(r: (n: number) => number) {
+  const n = 2 + r(6);
+  const fm = r(2) ? '---\ntitle: P\n---\n\n' : '';
+  const sep = SEPS[r(SEPS.length)];
+  return fm + Array.from({ length: n }, () => BODIES[r(BODIES.length)]).join(sep) + (r(2) ? '\n' : '');
+}
+
+describe('applyDeck: properties (spine §9, slice 5)', () => {
+  // The same TEXT where every separator already sits on its own blank lines; elsewhere the same slides: a slide an op
+  // writes right above a compact separator (`text\n---`) gets a blank line above the `---`, so it can never read as that
+  // text's heading underline, and the inverse does not take the blank line back.
+  it('an op then its inverse gives the deck back: the same text for move, replace and hide on spaced separators; the same slides always', () => {
+    for (let seed = 1; seed <= 400; seed++) {
+      const r = rng(seed);
+      const doc = openDeck(deck(r));
+      const n = doc.units.length;
+      const i = r(n);
+      const j = r(n);
+      const id = doc.units[i].id;
+      const kind = ['move', 'replace', 'hide', 'insert', 'delete'][r(5)];
+      const prev = i === 0 ? null : { slide: doc.units[i - 1].id };
+      let fwd: Op;
+      if (kind === 'move') fwd = { kind: 'slide.move', target: { slide: id }, after: j === i ? null : { slide: doc.units[j].id } };
+      else if (kind === 'replace') fwd = { kind: 'slide.replace', target: { slide: id }, body: `${BODIES[r(BODIES.length)]}\n\nEdited ${seed}.` };
+      else if (kind === 'hide') fwd = { kind: slideHidden(doc.unitText(i)) ? 'slide.show' : 'slide.hide', target: { slide: id } };
+      else if (kind === 'insert') fwd = { kind: 'slide.insert', after: { slide: id }, body: BODIES[r(BODIES.length)] };
+      else fwd = { kind: 'slide.delete', target: { slide: id } };
+      const a = applyDeck(doc, [fwd]);
+      if (!a.ok) {
+        assert.equal(a.code, 'INVALID', `seed ${seed}: ${a.reason}`);
+        continue;
+      }
+      let back: Op;
+      if (kind === 'move') back = { kind: 'slide.move', target: { slide: id }, after: prev };
+      else if (kind === 'replace') back = { kind: 'slide.replace', target: { slide: id }, body: doc.unitText(i) };
+      else if (kind === 'hide') back = { kind: fwd.kind === 'slide.hide' ? 'slide.show' : 'slide.hide', target: { slide: id } };
+      else if (kind === 'insert') back = { kind: 'slide.delete', target: { slide: a.receipts[0].made?.slide as string } };
+      else back = { kind: 'slide.insert', after: prev, body: doc.unitText(i) };
+      const z = ok(applyDeck(a.doc, [back]));
+      assert.deepEqual(texts(z.doc), texts(doc), `seed ${seed} ${kind}`);
+      const spaced = doc.units.slice(0, -1).every((u, k) => /\n[ \t]*\n$/.test(doc.text.slice(doc.units[k].start, u.end)));
+      if (spaced && (kind === 'move' || kind === 'replace' || kind === 'hide')) assert.equal(z.doc.text, doc.text, `seed ${seed} ${kind}`);
+      if (kind !== 'delete') assert.deepEqual(ids(z.doc), ids(doc), `seed ${seed} ${kind}`);
+    }
+  });
+  it('a refused changeset leaves the text as it was, whatever op came before the one that failed', () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const r = rng(seed);
+      const doc = openDeck(deck(r));
+      const text = doc.text;
+      const id = doc.units[r(doc.units.length)].id;
+      const res = applyDeck(doc, [{ kind: 'slide.insert', after: { slide: id }, body: '# New' }, { kind: 'slide.replace', target: { slide: id }, body: F9_SMUGGLE }]);
+      assert.equal(res.ok, false, `seed ${seed}`);
+      assert.equal(res.receipts[0].blocked_by, 1);
+      assert.equal(doc.text, text);
+    }
+  });
+});
