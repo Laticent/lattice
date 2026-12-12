@@ -24,14 +24,10 @@ Each OS builds only its own installers; Tauri does not cross-compile them.
 
 Every OS also needs what the Studio build needs: Node, `npm ci` at the repo root, in `docs/`
 and in `desktop/`, and Chrome (the docs build bakes slide images; set `CHROME_PATH` if it is
-not found). That build passes on Linux and macOS. **On Windows it fails today** (an npm script
-sets a variable POSIX-style, and a bake step cannot load a CommonJS kernel), so
-`npm run build:windows` stops before Rust: see
-`followups.d/4024-p2-docs-build-fails-on-windows.md`. Until that lands, build the Studio with
-Git Bash as npm's shell (`npm_config_script_shell=<path to bash.exe>`), add its policy with
-`node docs/scripts/csp.mjs`, then run
-`npx tauri build --bundles nsis,msi --config '{"build":{"beforeBuildCommand":""}}'`: that is how
-the Windows runner built the installers. `npm run build:deb` builds only the
+not found). The e2e docs build (`build:e2e`) passes on a Windows runner under npm's default
+`cmd.exe` shell since #4131; the release build (`npm --prefix docs run build`, which
+`npm run build:windows` runs first) has not yet run on Windows, and D3 runs it there.
+`npm run build:deb` builds only the
 `.deb`. `npm run build:windows:cross` builds the Windows NSIS installer from Linux with
 `cargo-xwin` (`pip install cargo-xwin`, plus `nsis`, `lld` and `clang`; the MSI needs WiX,
 which runs only on Windows).

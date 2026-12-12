@@ -468,11 +468,14 @@ app buildable for all of them. The CI that builds them is D3; the release workfl
   installers build and install (the MSI to `C:\Program Files\Lattice Studio\`), the app
   launches, and the Studio from the MSI install runs under the strict policy. The run found
   Save As opening behind the app window: `save_file` gave the dialog no owner. It now passes
-  the calling window as its parent. The docs build itself fails on Windows (follow-up
-  `4024-p2-docs-build-fails-on-windows.md`).
-- **What the Studio build needs:** Node, the root and `docs/` installs, and Chrome. It has run
-  only on Linux. D3 either proves it on the Windows and macOS runners or builds the Studio once
-  on Linux and hands `docs/dist` to them.
+  the calling window as its parent. The docs build failed on Windows three ways (an inline
+  `VAR=1` in an npm script, a bake harness matching backslash paths against Vite's ids, and a
+  Chrome finder that knew no Windows cache); #4131 fixed all three, and `build:e2e` now exits 0
+  on `windows-2025`.
+- **What the Studio build needs:** Node, the root and `docs/` installs, and Chrome. The e2e
+  build (`build:e2e`) has passed on Linux, on `macos-26` and, since #4131, on `windows-2025`.
+  The release build (`npm run build`) has run only on Linux so far; D3 runs it on the Windows
+  and macOS runners.
 
 **Measured here (4 cores, 15 GB), cold:** the Studio build took 294 s and the release compile
 7m 29s; the whole `tauri build --bundles deb,rpm,appimage` took 13m 49s. The `.deb` and `.rpm`
