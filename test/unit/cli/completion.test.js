@@ -438,7 +438,18 @@ for c in "\${COMPREPLY[@]}"; do printf '%s\\n' "$c"; done`;
  * drops keys typed while a completion runs, which a loaded CI box makes likely), then wraps
  * whatever the line now holds in a printf (Ctrl-A, Ctrl-E) and reads it back. This is the real
  * completion path end to end: the shell's own word splitting, quoting and insertion.
+ *
+ * Every wait in one drive shares ONE deadline, `budget` (DRIVE_BUDGET_S), and the driver enforces it itself, so a shell
+ * that stops answering fails here with the case, the awaited token and the screen's tail, not with a kill that says
+ * nothing. The spawn's own `timeout` is only a backstop, just above it. Size (F4 in
+ * engineering/decisions/2026-11-06-flaky-tests.md): this whole file weighs 2 s on CI (test/unit/shard-weights.json) and
+ * one drive took at most 2 s here with 12 copies running at once beside 4 CPU burners, so 15 s is many times the
+ * slowest runner seen. CI runs three drives (bash, the failing arm, zsh): at worst 3 x 20 s = 60 s with the backstop,
+ * well inside the 120 s the unit shard gives one file. Before, a drive could take 60 s and the three 180 s, so a
+ * stalled shell outran the shard's watchdog, which stopped the file at 124 s and named nothing (job 150463265701).
  */
+/** One drive's whole budget, in seconds: every wait in it shares this deadline. Sized in the note above. */
+const DRIVE_BUDGET_S = 15;
 const PTY_DRIVER = String.raw`import json, os, pty, re, select, sys, time
 cfg = json.loads(sys.argv[1])
 pid, fd = pty.fork()
@@ -446,26 +457,29 @@ if pid == 0:
     os.chdir(cfg['cwd'])
     os.execvpe(cfg['argv'][0], cfg['argv'], dict(os.environ, TERM='dumb', **cfg.get('env', {})))
 buf = b''
-def until(token, timeout=15):
+deadline = time.time() + cfg['budget']
+step = 'setup'
+def until(token):
     global buf
-    end = time.time() + timeout
-    while time.time() < end:
+    while time.time() < deadline:
         if token in buf:
             i = buf.index(token) + len(token); out = buf[:i]; buf = buf[i:]; return out
         r, _, _ = select.select([fd], [], [], 0.05)
         if r:
             try: buf += os.read(fd, 65536)
             except OSError: break
-    raise SystemExit('timeout waiting for %r; got %r' % (token, buf[-400:]))
+    os.kill(pid, 9)
+    raise SystemExit('the shell did not answer within the %d s drive budget: at %s, waiting for %r; the screen ended %r' % (cfg['budget'], step, token, buf[-400:]))
 def send(s): os.write(fd, s.encode())
 for line in cfg['setup']:
     send(line + '\r')
 send("PS1=READY'> '\r"); until(b'READY> ')
 results = []
 for typed in cfg['cases']:
+    step = 'case %r' % typed
     send(typed + '\t')
     if cfg.get('marker'):
-        until(b'TABDONE', 60)
+        until(b'TABDONE')
     # Wrap whatever the line now holds in a printf, run it, and read it back.
     send("\x01printf '%s%s%s\\n' '@''@' '\x05' '@''@'\r")
     out = until(b'@@\r\n')
@@ -525,8 +539,8 @@ describe('interactive shells, through a pty', () => {
   }
 
   function drive(argv, setup, cases = CASES, marker = true) {
-    const cfg = JSON.stringify({ argv, cwd: dir, setup, marker, env: { HOME: path.join(dir, 'home') }, cases: cases.map(([typed]) => typed) });
-    const r = spawnSync('python3', ['-c', PTY_DRIVER, cfg], { encoding: 'utf8', timeout: 60000 });
+    const cfg = JSON.stringify({ argv, cwd: dir, setup, marker, budget: DRIVE_BUDGET_S, env: { HOME: path.join(dir, 'home') }, cases: cases.map(([typed]) => typed) });
+    const r = spawnSync('python3', ['-c', PTY_DRIVER, cfg], { encoding: 'utf8', timeout: (DRIVE_BUDGET_S + 5) * 1000 });
     assert.equal(r.status, 0, r.stderr || r.stdout);
     return JSON.parse(r.stdout).map((line) => line.replace(/\s+$/, '').replace(/\/$/, ''));
   }
