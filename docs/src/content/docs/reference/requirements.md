@@ -64,7 +64,7 @@ Writing a deck in Markdown.
 
 #### <span id="fr-auth-001">FR-AUTH-001</span> Decks are plain Markdown
 
-A deck is one Markdown file in Lattice Flavored Markdown (LFM). LFM is published as a spec, and conformance cases cover each part of it that a deck can show.
+A deck is one Markdown file in Lattice Flavored Markdown (LFM). LFM is published as a spec, and conformance cases cover ten of its sections (2.1 to 2.4, 3.1 to 3.3, 4.2, 5.1 and 6.1).
 
 - **Value:** 21 conformance case files
 - **Enforced:** Gated
@@ -124,7 +124,7 @@ A deck that names no palette uses the default. When several sources name one, th
 
 #### <span id="fr-rnd-002">FR-RND-002</span> Every brand palette comes in light and dark
 
-Each brand palette ships a light and a dark version. Four more palettes, one for each kind of color blindness, read the same in either mode.
+Each brand palette ships a light and a dark version. Four more palettes, one for each kind of color blindness, fix the light scheme, so a deck's dark setting doesn't change them. The HTML player's light and dark toggle still does.
 
 - **Value:** 14 brand palettes in light and dark, plus 4 color-blind palettes
 - **Enforced:** Gated
@@ -132,7 +132,7 @@ Each brand palette ships a light and a dark version. Four more palettes, one for
 
 #### <span id="fr-rnd-003">FR-RND-003</span> The command line and the Studio pack the same player
 
-The command line and the Studio build the self-contained HTML player with one shared packer, so the same input gives the same bytes from either. The two still render slides separately, and those renders are not byte-identical.
+The command line and the Studio build the self-contained HTML player with one shared packer, so the same input gives the same bytes from either, in Chromium. The two still render slides separately, and those renders are not byte-identical.
 
 - **Value:** Byte-identical player packing.
 - **Enforced:** Gated
@@ -140,7 +140,7 @@ The command line and the Studio build the self-contained HTML player with one sh
 
 #### <span id="fr-rnd-004">FR-RND-004</span> Old decks render the same once migrated
 
-Every shipped deck, written in the older `<!-- @meta -->` comment syntax and migrated with `lattice migrate meta`, renders byte-identical HTML and CSS. Unmigrated, the old syntax no longer sets anything.
+Every shipped deck, written in the older `<!-- @meta -->` comment syntax and migrated with `lattice migrate meta`, renders byte-identical HTML and CSS. Unmigrated, the old syntax renders differently, so migrate first.
 
 - **Value:** Byte-identical HTML and CSS after migration.
 - **Enforced:** Gated
@@ -194,7 +194,7 @@ With `--editable`, each slide gets real text boxes over a picture of the slide w
 
 #### <span id="fr-exp-004">FR-EXP-004</span> A .lattice file carries the whole deck
 
-A `.lattice` file packs a deck with its photos, review comments and packages. The command line reads it and writes it back with nothing lost, except that a camera photo loses its location data.
+A `.lattice` file packs a deck with its photos, review comments and packages. The command line reads it and writes it back with nothing lost, except that a camera photo keeps only its orientation tag: its location and camera details are removed.
 
 - **Value:** Round trip with no package lost.
 - **Enforced:** Gated
@@ -218,7 +218,7 @@ With scripts turned off, the `--player` HTML file still shows one whole slide, m
 
 #### <span id="fr-exp-007">FR-EXP-007</span> Every PDF names its language and title
 
-Every exported PDF names its language and its title, taken from the deck's `lang:` and `title:` settings.
+Every exported PDF names its language and its title, taken from the deck's `lang:` and `title:` settings (by default English and the first heading).
 
 - **Value:** PDF `/Lang` and title (WCAG 2.4.2, 3.1.1)
 - **Enforced:** Gated
@@ -272,7 +272,7 @@ The `lattice` command.
 
 #### <span id="fr-cli-001">FR-CLI-001</span> The CLI reference names every option
 
-Every option the render, packages, video, fmt, migrate, lint and layouts commands accept is in the CLI reference, and the reference lists no option that doesn't exist.
+Every option the render, packages, video, fmt, migrate notes, lint and layouts commands accept is in the CLI reference, and the reference names no option that neither those commands nor the repository scripts it teaches accept.
 
 - **Value:** Every option documented, and nothing extra.
 - **Enforced:** Gated
@@ -339,7 +339,7 @@ Inside the plugin sandbox, `eval`, `Function`, `ShadowRealm` and `setTimeout` wi
 
 #### <span id="fr-plg-003">FR-PLG-003</span> Plugin code can't reach the network
 
-The plugin sandbox blocks every network request. Text layout and measurement still work inside it.
+The command line's plugin sandbox blocks every network request it was tested against. Text layout and measurement still work inside it.
 
 - **Value:** No network from the sandbox.
 - **Enforced:** Gated
@@ -411,7 +411,7 @@ Lattice cleans any HTML or CSS a deck or plugin brings before it reaches a rende
 
 #### <span id="nfr-sec-002">NFR-SEC-002</span> Lattice's own API key stays out of the code
 
-No website code and no file under `test/` reads Lattice's own OpenRouter key. Only two named nightly workflows may use it.
+No website code and no file under `test/` reads Lattice's own OpenRouter key. Of the CI workflows, only two named nightly ones may use it, and a short list of opt-in repository scripts may spend it when run by hand.
 
 - **Value:** Zero references in website code and tests.
 - **Enforced:** Gated
@@ -453,7 +453,7 @@ What leaves your machine, and what doesn't.
 
 #### <span id="nfr-priv-001">NFR-PRIV-001</span> Outside servers are on a reviewed list
 
-On every website page with a content security policy, the code can only contact outside servers on a reviewed list, and a new one fails the build. Pages without a policy, the Studio among them, are not checked.
+On website pages, the code can only contact outside servers on a reviewed list, and a new one fails the build. Pages left without a policy because they build an inline frame or evaluate code, the Studio among them, are not checked.
 
 - **Value:** OpenRouter, Gemini, four video hosts, and one CDN for on-device models.
 - **Enforced:** Gated
@@ -483,7 +483,7 @@ Decks, the Studio and the website for readers with disabilities.
 |---|---|
 | [NFR-A11Y-001](#nfr-a11y-001) Exported HTML passes automated accessibility checks | Gated |
 | [NFR-A11Y-002](#nfr-a11y-002) Palette text meets WCAG AA contrast | Gated |
-| [NFR-A11Y-003](#nfr-a11y-003) Text contrast on rendered slides only gets better | Nightly |
+| [NFR-A11Y-003](#nfr-a11y-003) Text contrast on exported slides is watched | Nightly |
 | [NFR-A11Y-004](#nfr-a11y-004) Screen readers can read every chart | Gated |
 | [NFR-A11Y-005](#nfr-a11y-005) The color audit covers all four kinds of color blindness | Gated |
 | [NFR-A11Y-006](#nfr-a11y-006) Key website pages pass automated accessibility checks | Nightly |
@@ -504,9 +504,9 @@ Every audited text and background pair in every palette meets the WCAG AA contra
 - **Enforced:** Gated
 - **Evidence:** Test (`unit` job): [theme-surface-aa.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/palette/theme-surface-aa.test.js); Source: [guides/themes](/guides/themes/)
 
-#### <span id="nfr-a11y-003">NFR-A11Y-003</span> Text contrast on rendered slides only gets better
+#### <span id="nfr-a11y-003">NFR-A11Y-003</span> Text contrast on exported slides is watched
 
-Text on rendered slides is checked for contrast. Known misses are frozen in a list that may only shrink.
+Text in the exported HTML player is checked for contrast: nightly for the component galleries, weekly for a sample of example decks. Known misses are recorded in a list. A new miss, or a worse ratio, fails the run, and re-recording the list can't lower a ratio without `--allow-loosen`.
 
 - **Value:** 66 known misses frozen
 - **Enforced:** Nightly
@@ -566,7 +566,7 @@ The website and the Studio support these browsers and newer. A browser that lack
 
 Separate suites check specific export and Studio behaviors on macOS, Windows and the iOS Simulator.
 
-- **Value:** 2 entries in the suite list
+- **Value:** 33 suites
 - **Enforced:** Unverified
 - **Evidence:** Source: [platform-suites.json](https://github.com/Laticent/lattice/blob/main/.github/platform-suites.json); Source: [platform-suites.yml](https://github.com/Laticent/lattice/blob/main/.github/workflows/platform-suites.yml)
 
@@ -590,7 +590,7 @@ The website installs as an app. Pages try the network first, then a saved copy, 
 
 #### <span id="nfr-offl-002">NFR-OFFL-002</span> The Studio works offline after one visit
 
-After one online session, the Studio's panels, editor and presenting open offline. On devices set to save data or battery, the panels are still saved, but presenting and the heaviest tools are not.
+After one online session, the Studio's panels, editor and presenting open offline. On a device set to save data, or one the Studio rates as low-powered (or set to Lite), the panels are still saved, but presenting, the reading view and the heaviest tools are not.
 
 - **Value:** Offline after one online session.
 - **Enforced:** Nightly
@@ -632,7 +632,7 @@ Fresh renders of the reference decks are compared, pixel by pixel, with approved
 
 #### <span id="nfr-rel-003">NFR-REL-003</span> Tests never retry
 
-The browser test config and every browser test set `retries: 0`, so a failed test fails instead of passing on a second try.
+The browser test config sets `retries: 0`, and no browser test overrides it, so a failed test fails instead of passing on a second try.
 
 - **Value:** `retries: 0`
 - **Enforced:** Gated

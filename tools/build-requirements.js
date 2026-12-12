@@ -30,6 +30,8 @@ const ROOT = path.resolve(__dirname, '..');
 const SRC = 'engineering/requirements/requirements.yml';
 const LEDGER = 'engineering/requirements/ids.txt';
 const OUT = path.join(ROOT, 'docs/src/content/docs/reference/requirements.md');
+// Only the unit test sets this, to prove `--check` exits 1 on a stale page without touching the real one.
+const OUT_PATH = process.env.LATTICE_REQUIREMENTS_OUT || OUT;
 const REPO = 'https://github.com/Laticent/lattice/blob/main/';
 
 const LABEL = { gated: 'Gated', nightly: 'Nightly', documented: 'Documented', unverified: 'Unverified' };
@@ -69,8 +71,27 @@ function scriptFiles(pkgText, name, prefix = '') {
   return [...cmd.matchAll(/node ((?:tools|scripts)\/[\w./-]+)/g)].map((m) => prefix + m[1]);
 }
 
+/** A workflow's text without its comment lines, so a script named only in a comment never counts as run. */
+function uncommented(yamlText) {
+  return yamlText
+    .split('\n')
+    .filter((l) => !/^\s*#/.test(l))
+    .join('\n');
+}
+
+/** One job's block in a workflow (from `  <job>:` to the next two-space key), or '' when the job is gone. */
+function jobBlock(wf, job) {
+  const lines = uncommented(wf).split('\n');
+  const start = lines.indexOf(`  ${job}:`);
+  if (start < 0) return '';
+  let end = lines.findIndex((l, i) => i > start && /^ {2}[\w-]+:\s*$/.test(l));
+  if (end < 0) end = lines.length;
+  return lines.slice(start, end).join('\n');
+}
+
 /** The files a workflow runs: by `npm run <script>` (read from package.json) or by `node <file>` directly. */
-function workflowScriptFiles(pkgText, wf) {
+function workflowScriptFiles(pkgText, wfRaw) {
+  const wf = uncommented(wfRaw);
   const names = new Set([...wf.matchAll(/npm run (?:--silent )?([\w:.-]+)/g)].map((m) => m[1]));
   const direct = [...wf.matchAll(/node ((?:tools|scripts)\/[\w./-]+)/g)].map((m) => m[1]);
   return [...new Set([...[...names].flatMap((n) => scriptFiles(pkgText, n)), ...direct])];
@@ -85,6 +106,9 @@ function lanes(io) {
   const docsPkg = io.read('docs/package.json');
   const vitest = io.read('docs/vitest.config.ts');
   const vitestInclude = [...(/include:\s*\[([^\]]*)\]/.exec(vitest)?.[1] || '').matchAll(/'([^']+)'/g)].map((m) => `docs/${m[1]}`);
+  const e2e = uncommented(io.read('.github/workflows/studio-e2e-nightly.yml'));
+  const inverted = /--grep-invert "([^"]+)"/.exec(e2e)?.[1];
+  const npmRuns = (script) => new RegExp(`npm (run )?(--silent )?${script.replace(/[.*+?^${}()|[\]\\:]/g, '\\$&')}(\\s|$|"|')`, 'm');
   const expand = (g) => {
     const m = /\{([^}]+)\}/.exec(g);
     return m ? m[1].split(',').map((alt) => g.replace(m[0], alt)) : [g];
@@ -106,15 +130,32 @@ function lanes(io) {
     // Every root script the integration nightly runs (`npm run regress`, `npm run contrast:player`, …), by the files they run.
     { id: 'nightly-scripts', cls: 'nightly', workflow: 'integration-nightly.yml', script: 'regress', files: workflowScriptFiles(pkg, io.read('.github/workflows/integration-nightly.yml')) },
     { id: 'integration-nightly', cls: 'nightly', workflow: 'integration-nightly.yml', script: 'test:integration:nightly', globs: scriptGlobs(pkg, 'test:integration:nightly') },
-    { id: 'e2e-nightly', cls: 'nightly', workflow: 'studio-e2e-nightly.yml', script: 'test:e2e', globs: ['docs/e2e/**/*.spec.ts'] },
-  ];
+    // The Studio e2e nightly runs every spec except the tags its `--grep-invert` names (read from the workflow).
+    {
+      id: 'e2e-nightly',
+      cls: 'nightly',
+      workflow: 'studio-e2e-nightly.yml',
+      script: 'test:e2e',
+      globs: ['docs/e2e/**/*.spec.ts'],
+      accept: (text) => !inverted || !new RegExp(inverted).test(text),
+    },
+    // The perf nightly runs the @perf specs.
+    {
+      id: 'perf-nightly',
+      cls: 'nightly',
+      workflow: 'perf-nightly.yml',
+      runs: /playwright test [^\n]*--grep @perf/,
+      globs: ['docs/e2e/**/*.spec.ts'],
+      accept: (text) => /@perf\b/.test(text),
+    },
+  ].map((l) => ({ ...l, runs: l.runs || npmRuns(l.script) }));
 }
 
 /** The lane that runs a test or check file, or null when no CI lane does. */
-function laneFor(file, ls) {
+function laneFor(file, ls, io = realFs) {
   for (const l of ls) {
     if (l.files?.includes(file)) return l;
-    if (l.globs?.some((g) => path.matchesGlob(file, g))) return l;
+    if (l.globs?.some((g) => path.matchesGlob(file, g)) && (!l.accept || (io.exists(file) && l.accept(io.read(file))))) return l;
   }
   return null;
 }
@@ -125,27 +166,57 @@ function laneProblems(ls, io) {
   const ci = io.read('.github/workflows/ci.yml');
   const needs = (/\n {2}ci:\n(?:[\s\S]*?\n)? {4}needs:\s*\[([^\]]*)\]/.exec(ci)?.[1] || '').split(',').map((s) => s.trim());
   for (const l of ls) {
-    const wf = io.read(`.github/workflows/${l.workflow}`);
+    const raw = io.read(`.github/workflows/${l.workflow}`);
+    // A gated lane's script must run inside ITS job, not anywhere in ci.yml (`npm run build` appears in seven jobs).
+    const scope = l.cls === 'gated' ? jobBlock(raw, l.job) : uncommented(raw);
     if (l.cls === 'gated' && !needs.includes(l.job)) errors.push(`lane ${l.id}: job "${l.job}" is not in the ci gate's needs`);
-    if (!new RegExp(`npm (run )?(--silent )?${l.script.replace(/[.*+?^${}()|[\]\\:]/g, '\\$&')}(\\s|$|"|')`, 'm').test(wf)) {
-      errors.push(`lane ${l.id}: ${l.workflow} no longer runs \`npm ${l.script === 'test' ? 'test' : `run ${l.script}`}\``);
-    }
-    if (l.cls === 'nightly' && !/^\s*schedule:/m.test(wf)) errors.push(`lane ${l.id}: ${l.workflow} has no schedule`);
+    if (l.cls === 'gated' && !scope) errors.push(`lane ${l.id}: ${l.workflow} has no job "${l.job}"`);
+    else if (!l.runs.test(scope)) errors.push(`lane ${l.id}: ${l.cls === 'gated' ? `job "${l.job}"` : l.workflow} no longer runs ${l.runs}`);
+    if (l.cls === 'nightly' && !/^\s*schedule:/m.test(raw)) errors.push(`lane ${l.id}: ${l.workflow} has no schedule`);
     if (l.globs && !l.globs.length) errors.push(`lane ${l.id}: no globs found`);
   }
   return errors;
 }
 
 /** The evidence items of a requirement, each with its lane. */
-function evidenceOf(r, ls) {
-  return [...(r.tests || []).map((t) => ({ ...t, kind: 'test' })), ...(r.checks || []).map((t) => ({ ...t, kind: 'check' }))].map((e) => ({ ...e, lane: laneFor(e.file, ls) }));
+function evidenceOf(r, ls, io = realFs) {
+  return [...(r.tests || []).map((t) => ({ ...t, kind: 'test' })), ...(r.checks || []).map((t) => ({ ...t, kind: 'check' }))].map((e) => ({ ...e, lane: laneFor(e.file, ls, io) }));
+}
+
+/**
+ * Whether a file really holds the named test, live: the name inside the first string argument of a
+ * `test(` / `it(` / `describe(` call (a Rust `fn` for .rs), not a comment, not `.skip` / `.todo`,
+ * not `skip: true`, not under a `// disabled:` note. A check's name must sit on a code line.
+ * Returns 'ok', 'skipped' or 'missing'.
+ */
+function findNamed(text, name, kind, file) {
+  const lines = text.split('\n');
+  if (kind === 'check') {
+    return lines.some((l) => l.includes(name) && !/^\s*(\/\/|\*|\/\*|#)/.test(l)) ? 'ok' : 'missing';
+  }
+  if (file.endsWith('.rs')) return new RegExp(`\\bfn\\s+${name}\\b`).test(text) ? 'ok' : 'missing';
+  const call = /\b(?:test|it|describe)((?:\.\w+)*)\(\s*(['"`])/g;
+  let skipped = false;
+  for (let m = call.exec(text); m; m = call.exec(text)) {
+    const q = m[2];
+    let i = call.lastIndex;
+    let str = '';
+    while (i < text.length && text[i] !== q) str += text[i++] === '\\' ? text[i++] || '' : text[i - 1];
+    if (!str.includes(name)) continue;
+    const lineNo = text.slice(0, m.index).split('\n').length - 1;
+    const rest = text.slice(i, text.indexOf('\n', i) < 0 ? text.length : text.indexOf('\n', i));
+    const prev = lines.slice(0, lineNo).reverse().find((l) => l.trim()) || '';
+    if (/\.(skip|todo)\b/.test(m[1]) || /\bskip:\s*true\b/.test(rest) || /^\s*\/\/\s*disabled:/.test(prev)) skipped = true;
+    else return 'ok';
+  }
+  return skipped ? 'skipped' : 'missing';
 }
 
 /** gated | nightly | documented | unverified, from the evidence alone. */
-function enforcementOf(r, ls) {
+function enforcementOf(r, ls, io = realFs) {
   if (r.unverified) return 'unverified';
   let best = 'documented';
-  for (const e of evidenceOf(r, ls)) if (e.lane && RANK[e.lane.cls] > RANK[best]) best = e.lane.cls;
+  for (const e of evidenceOf(r, ls, io)) if (e.lane && RANK[e.lane.cls] > RANK[best]) best = e.lane.cls;
   return best;
 }
 
@@ -157,7 +228,7 @@ function dig(obj, dotted) {
 
 /**
  * Replace every placeholder with what it reads: `{{file.json#dot.key}}` a value from a JSON file,
- * `{{count:glob}}` how many paths match, `{{count-entries:file.json}}` the entries in a JSON array or object.
+ * `{{count:glob}}` how many paths match, `{{count-entries:file.json[#key]}}` the entries in a JSON array or object (at that key).
  */
 function resolveValue(value, io = realFs) {
   return String(value)
@@ -166,9 +237,10 @@ function resolveValue(value, io = realFs) {
       if (!n) throw new Error(`count:${glob} matches nothing`);
       return String(n);
     })
-    .replace(/\{\{count-entries:([^}]+)\}\}/g, (_, file) => {
-      const v = JSON.parse(io.read(file.trim()));
-      if (!v || typeof v !== 'object') throw new Error(`count-entries:${file} is not a JSON array or object`);
+    .replace(/\{\{count-entries:([^}#]+)(?:#([^}]+))?\}\}/g, (_, file, key) => {
+      const root = JSON.parse(io.read(file.trim()));
+      const v = key ? dig(root, key.trim()) : root;
+      if (!v || typeof v !== 'object') throw new Error(`count-entries:${file}${key ? `#${key}` : ''} is not a JSON array or object`);
       return String(Array.isArray(v) ? v.length : Object.keys(v).length);
     })
     .replace(VALUE_RE, (_, file, key) => {
@@ -220,12 +292,16 @@ function validate({ data, ledger }, io = realFs) {
       errors.push(`${where}: ${e.message}`);
     }
     for (const src of r.sources || []) if (!sourceExists(src, io)) errors.push(`${where}: source ${src} does not exist`);
-    for (const e of evidenceOf(r, ls)) {
+    for (const e of evidenceOf(r, ls, io)) {
       if (!io.exists(e.file)) errors.push(`${where}: ${e.kind} file ${e.file} does not exist`);
       else if (!e.name) errors.push(`${where}: ${e.kind} ${e.file} names no ${e.kind === 'test' ? 'test' : 'check'}`);
-      else if (!io.read(e.file).includes(e.name)) errors.push(`${where}: ${e.kind} "${e.name}" not found in ${e.file}`);
+      else {
+        const found = findNamed(io.read(e.file), e.name, e.kind, e.file);
+        if (found === 'skipped') errors.push(`${where}: ${e.kind} "${e.name}" in ${e.file} is skipped, so it proves nothing`);
+        else if (found === 'missing') errors.push(`${where}: ${e.kind} "${e.name}" not found as a live ${e.kind === 'test' ? 'test name' : 'code line'} in ${e.file}`);
+      }
     }
-    const enf = enforcementOf(r, ls);
+    const enf = enforcementOf(r, ls, io);
     if ((enf === 'documented' || enf === 'unverified') && !r.gap) errors.push(`${where}: ${LABEL[enf].toLowerCase()}, so it must say what is missing in gap`);
     if (enf === 'gated' && r.gap) errors.push(`${where}: gated, so gap must go (or the requirement says more than its gate checks)`);
   }
@@ -323,17 +399,17 @@ if (require.main === module) {
     process.exit(1);
   }
   const source = generated();
-  const rel = path.relative(ROOT, OUT);
-  const fresh = fs.existsSync(OUT) && fs.readFileSync(OUT, 'utf8') === source;
+  const rel = path.relative(ROOT, OUT_PATH);
+  const fresh = fs.existsSync(OUT_PATH) && fs.readFileSync(OUT_PATH, 'utf8') === source;
   if (fresh) {
     if (!silent) console.log(`[build-requirements] ${rel} up to date.`);
   } else if (check) {
     console.error(`[build-requirements] STALE: ${rel} does not match ${SRC}; run \`npm run build\` and commit it.`);
     process.exit(1);
   } else {
-    fs.writeFileSync(OUT, source);
+    fs.writeFileSync(OUT_PATH, source);
     if (!silent) console.log(`[build-requirements] wrote ${rel}`);
   }
 }
 
-module.exports = { cell, generated, validate, load, lanes, laneFor, enforcementOf, resolveValue, realFs, OUT };
+module.exports = { cell, findNamed, generated, validate, load, lanes, laneFor, enforcementOf, resolveValue, realFs, OUT };

@@ -5,8 +5,10 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
-const { cell, generated, validate, load, enforcementOf, lanes, OUT } = require('../../../tools/build-requirements.js');
+const { spawnSync } = require('node:child_process');
+const { cell, generated, resolveValue, validate, load, enforcementOf, lanes, OUT } = require('../../../tools/build-requirements.js');
 
 test('the live requirements YAML validates with no problems', () => {
   assert.deepEqual(validate(load()), []);
@@ -54,7 +56,10 @@ function fixture(over = {}) {
     'docs/vitest.config.ts': "test: { include: ['src/**/*.test.{ts,tsx}'] }",
     '.github/workflows/ci.yml': CI,
     '.github/workflows/integration-nightly.yml': "on:\n  schedule: []\njobs:\n  a:\n    steps:\n      - run: npm run --silent test:integration:nightly\n      - run: npm run --silent regress\n",
-    '.github/workflows/studio-e2e-nightly.yml': 'on:\n  schedule: []\njobs:\n  a:\n    steps:\n      - run: npm run test:e2e -- x\n',
+    '.github/workflows/studio-e2e-nightly.yml': 'on:\n  schedule: []\njobs:\n  a:\n    steps:\n      - run: npm run test:e2e -- --grep-invert "@perf|@player-parity" x\n',
+    '.github/workflows/perf-nightly.yml': 'on:\n  schedule: []\njobs:\n  a:\n    steps:\n      - run: npx playwright test --project=desktop --grep @perf\n',
+    'docs/e2e/a.spec.ts': "test('studio opens', () => {});",
+    'docs/e2e/p.spec.ts': "test('@perf preview stays fast', () => {});",
     'tools/check-ownership.js': 'function checkHexLiterals() {}',
     'test/unit/cli/a.test.js': "test('renders the thing', () => {});",
     'test/integration/components/b.test.js': "test('nightly thing', () => {});",
@@ -84,7 +89,6 @@ function fixture(over = {}) {
     requirements: [req, ...(over.more || [])],
     retired: over.retired || [],
   };
-  if ('ledger' in over) files['engineering/requirements/ids.txt'] = over.ledger.join('\n');
   return { set: { data, ledger: over.ledger || ['FR-AUTH-001'] }, io, req };
 }
 
@@ -182,7 +186,7 @@ test('fails when a gated job leaves the ci gate', () => {
 
 test('fails when a workflow stops running a lane script', () => {
   const ci = CI.replace('npm run lint:deck:all', 'echo skipped');
-  assert.match(problems({ files: { '.github/workflows/ci.yml': ci } }), /lane lint:deck:all: ci\.yml no longer runs/);
+  assert.match(problems({ files: { '.github/workflows/ci.yml': ci } }), /lane lint:deck:all: job "lint" no longer runs/);
 });
 
 test('fails when a nightly workflow loses its schedule', () => {
@@ -197,4 +201,100 @@ test('a table cell escapes backslashes before pipes, so YAML text never splits a
   // A literal backslash-pipe: escaping only the pipe would give `\\|`, which Markdown reads as an
   // escaped backslash followed by a bare pipe, a new column.
   assert.equal(cell('a \\| b'), 'a \\\\\\| b');
+});
+
+// ---------------------------------------------------------------- the checker's arms (maker-checker on #4116)
+
+test('fails on an unknown category', () => {
+  assert.match(problems({ req: { id: 'FR-ZZZ-001' }, ledger: ['FR-ZZZ-001'] }), /unknown category FR-ZZZ/);
+});
+
+test('fails on a missing title, guarantee or value', () => {
+  for (const k of ['title', 'guarantee', 'value']) assert.match(problems({ req: { [k]: '' } }), new RegExp(`missing ${k}`));
+});
+
+test('fails when an evidence file does not exist, or names no test', () => {
+  assert.match(problems({ req: { tests: [{ file: 'test/unit/cli/gone.test.js', name: 'x' }] } }), /test file test\/unit\/cli\/gone\.test\.js does not exist/);
+  assert.match(problems({ req: { tests: [{ file: 'test/unit/cli/a.test.js' }] } }), /names no test/);
+});
+
+test('fails when count-entries reads something that is not an array or object', () => {
+  assert.match(problems({ files: { 'n.json': '7' }, req: { value: '{{count-entries:n.json}} misses' } }), /is not a JSON array or object/);
+});
+
+test('count-entries can count a list under a key, not the top-level keys', () => {
+  const { io } = fixture({ files: { 's.json': JSON.stringify({ $comment: 'x', suites: [1, 2, 3] }) } });
+  assert.equal(resolveValue('{{count-entries:s.json}}', io), '2');
+  assert.equal(resolveValue('{{count-entries:s.json#suites}}', io), '3');
+});
+
+test('fails when a lane finds no globs', () => {
+  const pkg = JSON.parse(fixture().io.read('package.json'));
+  pkg.scripts['test:unit:shard'] = 'node tools/shard-tests.js';
+  assert.match(problems({ files: { 'package.json': JSON.stringify(pkg) } }), /lane unit: no globs found/);
+});
+
+test('fails when an Unverified requirement does not say what is missing', () => {
+  assert.match(problems({ req: { unverified: 'needs a real iPhone.' } }), /unverified, so it must say what is missing in gap/);
+});
+
+test('fails when the gated script runs in another job, not in its own', () => {
+  // `npm run build` runs in several ci.yml jobs; only the docs-build job's copy counts for the docs-build lane.
+  const ci = CI.replace('  docs-build:\n    steps:\n      - run: npm run build\n', '  docs-build:\n    steps:\n      - run: echo skipped\n').replace(
+    '  unit:\n    steps:\n',
+    '  unit:\n    steps:\n      - run: npm run build\n',
+  );
+  assert.match(problems({ files: { '.github/workflows/ci.yml': ci } }), /lane docs-build: job "docs-build" no longer runs/);
+});
+
+test('fails when the script is named only in a comment of its job', () => {
+  const ci = CI.replace('      - run: npm run lint:deck:all\n', '      # npm run lint:deck:all moved out\n');
+  assert.match(problems({ files: { '.github/workflows/ci.yml': ci } }), /lane lint:deck:all: job "lint" no longer runs/);
+});
+
+test('fails when a cited test is skipped', () => {
+  const skipped = { 'test/unit/cli/a.test.js': "test.skip('renders the thing', () => {});" };
+  assert.match(problems({ files: skipped }), /is skipped, so it proves nothing/);
+  const flagged = { 'test/unit/cli/a.test.js': "test('renders the thing', { skip: true }, () => {});" };
+  assert.match(problems({ files: flagged }), /is skipped, so it proves nothing/);
+  const disabled = { 'test/unit/cli/a.test.js': "// disabled: flaky, see #1, owner X\ntest('renders the thing', () => {});" };
+  assert.match(problems({ files: disabled }), /is skipped, so it proves nothing/);
+});
+
+test('fails when a cited test name is only in a comment', () => {
+  const files = { 'test/unit/cli/a.test.js': "// renders the thing\ntest('something else', () => {});" };
+  assert.match(problems({ files }), /not found as a live test name/);
+});
+
+test('fails when a cited check name is only in a comment', () => {
+  const files = { 'tools/check-ownership.js': '// checkHexLiterals was here\nfunction other() {}' };
+  assert.match(problems({ req: { tests: [], checks: [{ file: 'tools/check-ownership.js', name: 'checkHexLiterals' }] }, files }), /not found as a live code line/);
+});
+
+test('an e2e spec tagged for a different nightly takes that nightly, not the Studio one', () => {
+  const { io } = fixture();
+  const ls = lanes(io);
+  const perf = { id: 'NFR-PERF-001', tests: [{ file: 'docs/e2e/p.spec.ts', name: '@perf preview stays fast' }] };
+  const studio = { id: 'NFR-OFFL-001', tests: [{ file: 'docs/e2e/a.spec.ts', name: 'studio opens' }] };
+  assert.equal(require('../../../tools/build-requirements.js').laneFor('docs/e2e/p.spec.ts', ls, io).id, 'perf-nightly');
+  assert.equal(require('../../../tools/build-requirements.js').laneFor('docs/e2e/a.spec.ts', ls, io).id, 'e2e-nightly');
+  assert.equal(enforcementOf(perf, ls, io), 'nightly');
+  assert.equal(enforcementOf(studio, ls, io), 'nightly');
+});
+
+test('the CLI exits 1 on a stale page under --check, and 0 on a fresh one', () => {
+  const tool = path.join(__dirname, '../../../tools/build-requirements.js');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'req-'));
+  const out = path.join(dir, 'requirements.md');
+  try {
+    fs.writeFileSync(out, `${generated()}stale\n`);
+    const stale = spawnSync(process.execPath, [tool, '--check'], { env: { ...process.env, LATTICE_REQUIREMENTS_OUT: out }, encoding: 'utf8' });
+    assert.equal(stale.status, 1);
+    assert.match(stale.stderr, /STALE/);
+    fs.writeFileSync(out, generated());
+    const fresh = spawnSync(process.execPath, [tool, '--check'], { env: { ...process.env, LATTICE_REQUIREMENTS_OUT: out }, encoding: 'utf8' });
+    assert.equal(fresh.status, 0, fresh.stderr);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

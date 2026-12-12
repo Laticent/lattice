@@ -103,7 +103,7 @@ requirements:
   # ------------------------------------------------------------------ FR-AUTH
   - id: FR-AUTH-001
     title: Decks are plain Markdown
-    guarantee: A deck is one Markdown file in Lattice Flavored Markdown (LFM). LFM is published as a spec, and conformance cases cover each part of it that a deck can show.
+    guarantee: A deck is one Markdown file in Lattice Flavored Markdown (LFM). LFM is published as a spec, and conformance cases cover ten of its sections (2.1 to 2.4, 3.1 to 3.3, 4.2, 5.1 and 6.1).
     value: "{{count:spec/conformance/lfm/*.json}} conformance case files"
     tests:
       - file: test/unit/spec/lfm-conformance.test.js
@@ -112,7 +112,7 @@ requirements:
   - id: FR-AUTH-002
     title: Slides use a fixed catalog of layouts
     guarantee: Each slide picks a layout (a component) or a chart type from a fixed catalog. Every sample of every component passes the linter.
-    value: "{{count:lib/components/*/*/*.manifest.json}} components and {{count:lib/plugins/chart-family/kinds/*/}} chart types"
+    value: "{{count:lib/components/*/*/*.manifest.json}} components and {{count:lib/plugins/chart-family/kinds/*/*.manifest.json}} chart types"
     tests:
       - file: test/unit/components/skeletons-lint-clean.test.js
         name: every component skeleton and variant sample lints with no errors or warnings
@@ -131,7 +131,7 @@ requirements:
     value: No error or warning, outside a short list of sanctioned exemptions.
     checks:
       - file: tools/lint-deck.js
-        name: --strict
+        name: "const core = require('../lib/cli/lint-deck')"
     sources: [design/skill.md]
   - id: FR-AUTH-005
     title: Lint fixes keep the file intact
@@ -159,7 +159,7 @@ requirements:
     sources: [lib/core/resolve-palette.js]
   - id: FR-RND-002
     title: Every brand palette comes in light and dark
-    guarantee: Each brand palette ships a light and a dark version. Four more palettes, one for each kind of color blindness, read the same in either mode.
+    guarantee: Each brand palette ships a light and a dark version. Four more palettes, one for each kind of color blindness, fix the light scheme, so a deck's dark setting doesn't change them. The HTML player's light and dark toggle still does.
     value: "{{count:themes/*-dark/*.css}} brand palettes in light and dark, plus 4 color-blind palettes"
     tests:
       - file: test/unit/palette/theme-contract.test.js
@@ -167,7 +167,7 @@ requirements:
     sources: [themes/README.md]
   - id: FR-RND-003
     title: The command line and the Studio pack the same player
-    guarantee: The command line and the Studio build the self-contained HTML player with one shared packer, so the same input gives the same bytes from either. The two still render slides separately, and those renders are not byte-identical.
+    guarantee: The command line and the Studio build the self-contained HTML player with one shared packer, so the same input gives the same bytes from either, in Chromium. The two still render slides separately, and those renders are not byte-identical.
     value: Byte-identical player packing.
     tests:
       - file: test/integration/export/player-host-parity.test.js
@@ -175,7 +175,7 @@ requirements:
     sources: [engineering/architecture.md]
   - id: FR-RND-004
     title: Old decks render the same once migrated
-    guarantee: "Every shipped deck, written in the older `<!-- @meta -->` comment syntax and migrated with `lattice migrate meta`, renders byte-identical HTML and CSS. Unmigrated, the old syntax no longer sets anything."
+    guarantee: "Every shipped deck, written in the older `<!-- @meta -->` comment syntax and migrated with `lattice migrate meta`, renders byte-identical HTML and CSS. Unmigrated, the old syntax renders differently, so migrate first."
     value: Byte-identical HTML and CSS after migration.
     tests:
       - file: test/integration/invariants/meta-record-identity.test.js
@@ -232,7 +232,7 @@ requirements:
     sources: [/reference/cli/]
   - id: FR-EXP-004
     title: A .lattice file carries the whole deck
-    guarantee: "A `.lattice` file packs a deck with its photos, review comments and packages. The command line reads it and writes it back with nothing lost, except that a camera photo loses its location data."
+    guarantee: "A `.lattice` file packs a deck with its photos, review comments and packages. The command line reads it and writes it back with nothing lost, except that a camera photo keeps only its orientation tag: its location and camera details are removed."
     value: Round trip with no package lost.
     tests:
       - file: test/integration/export/lattice-output.test.js
@@ -262,7 +262,7 @@ requirements:
     sources: [/reference/cli/]
   - id: FR-EXP-007
     title: Every PDF names its language and title
-    guarantee: "Every exported PDF names its language and its title, taken from the deck's `lang:` and `title:` settings."
+    guarantee: "Every exported PDF names its language and its title, taken from the deck's `lang:` and `title:` settings (by default English and the first heading)."
     value: "PDF `/Lang` and title (WCAG 2.4.2, 3.1.1)"
     tests:
       - file: test/integration/export/export-formats.test.js
@@ -300,7 +300,7 @@ requirements:
   # ------------------------------------------------------------------ FR-CLI
   - id: FR-CLI-001
     title: The CLI reference names every option
-    guarantee: Every option the render, packages, video, fmt, migrate, lint and layouts commands accept is in the CLI reference, and the reference lists no option that doesn't exist.
+    guarantee: Every option the render, packages, video, fmt, migrate notes, lint and layouts commands accept is in the CLI reference, and the reference names no option that neither those commands nor the repository scripts it teaches accept.
     value: Every option documented, and nothing extra.
     tests:
       - file: test/unit/cli/cli-docs-coverage.test.js
@@ -368,7 +368,7 @@ requirements:
     sources: [/spec/plugins/]
   - id: FR-PLG-003
     title: Plugin code can't reach the network
-    guarantee: The plugin sandbox blocks every network request. Text layout and measurement still work inside it.
+    guarantee: The command line's plugin sandbox blocks every network request it was tested against. Text layout and measurement still work inside it.
     value: No network from the sandbox.
     tests:
       - file: test/integration/export/code-sandbox-network.test.js
@@ -430,7 +430,7 @@ requirements:
     sources: [engineering/hard-rules.md, engineering/decisions/2026-08-17-theme-css-is-a-preview-sink.md]
   - id: NFR-SEC-002
     title: Lattice's own API key stays out of the code
-    guarantee: No website code and no file under `test/` reads Lattice's own OpenRouter key. Only two named nightly workflows may use it.
+    guarantee: No website code and no file under `test/` reads Lattice's own OpenRouter key. Of the CI workflows, only two named nightly ones may use it, and a short list of opt-in repository scripts may spend it when run by hand.
     value: Zero references in website code and tests.
     checks:
       - file: tools/check-ownership.js
@@ -466,7 +466,7 @@ requirements:
   # ------------------------------------------------------------------ NFR-PRIV
   - id: NFR-PRIV-001
     title: Outside servers are on a reviewed list
-    guarantee: On every website page with a content security policy, the code can only contact outside servers on a reviewed list, and a new one fails the build. Pages without a policy, the Studio among them, are not checked.
+    guarantee: On website pages, the code can only contact outside servers on a reviewed list, and a new one fails the build. Pages left without a policy because they build an inline frame or evaluate code, the Studio among them, are not checked.
     value: OpenRouter, Gemini, four video hosts, and one CDN for on-device models.
     checks:
       - file: docs/scripts/csp.mjs
@@ -505,8 +505,8 @@ requirements:
         name: every audited pair clears AA (4.5:1)
     sources: [/guides/themes/]
   - id: NFR-A11Y-003
-    title: Text contrast on rendered slides only gets better
-    guarantee: Text on rendered slides is checked for contrast. Known misses are frozen in a list that may only shrink.
+    title: Text contrast on exported slides is watched
+    guarantee: "Text in the exported HTML player is checked for contrast: nightly for the component galleries, weekly for a sample of example decks. Known misses are recorded in a list. A new miss, or a worse ratio, fails the run, and re-recording the list can't lower a ratio without `--allow-loosen`."
     value: "{{count-entries:test/oracle/player-contrast.json}} known misses frozen"
     checks:
       - file: tools/check-player-contrast.js
@@ -562,7 +562,7 @@ requirements:
   - id: NFR-COMPAT-003
     title: macOS, Windows and iOS have their own suites
     guarantee: Separate suites check specific export and Studio behaviors on macOS, Windows and the iOS Simulator.
-    value: "{{count-entries:.github/platform-suites.json}} entries in the suite list"
+    value: "{{count-entries:.github/platform-suites.json#suites}} suites"
     sources: [.github/platform-suites.json, .github/workflows/platform-suites.yml]
     unverified: The suites run only when someone starts them by hand.
     gap: No scheduled or merge-blocking run on these platforms.
@@ -580,7 +580,7 @@ requirements:
     sources: [docs/public/sw.js, engineering/decisions/2026-07-02-docs-pwa.md]
   - id: NFR-OFFL-002
     title: The Studio works offline after one visit
-    guarantee: After one online session, the Studio's panels, editor and presenting open offline. On devices set to save data or battery, the panels are still saved, but presenting and the heaviest tools are not.
+    guarantee: After one online session, the Studio's panels, editor and presenting open offline. On a device set to save data, or one the Studio rates as low-powered (or set to Lite), the panels are still saved, but presenting, the reading view and the heaviest tools are not.
     value: Offline after one online session.
     tests:
       - file: docs/e2e/studio-warm-offline.spec.ts
@@ -619,7 +619,7 @@ requirements:
     gap: "Runs nightly and reports. It was taken out of merge checks because it was flaky."
   - id: NFR-REL-003
     title: Tests never retry
-    guarantee: "The browser test config and every browser test set `retries: 0`, so a failed test fails instead of passing on a second try."
+    guarantee: "The browser test config sets `retries: 0`, and no browser test overrides it, so a failed test fails instead of passing on a second try."
     value: "`retries: 0`"
     tests:
       - file: test/unit/tools/flaky-test-census.test.js
