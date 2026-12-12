@@ -40,7 +40,8 @@ const { discoverDecks } = require('./lint-deck');
 const { separatorLines } = require('../lib/authoring/slide-split');
 const { fencedLines } = require('../lib/core/shape-glyphs');
 const { deckLanguage: deckLanguageOf } = require('../lib/authoring/squadra/bridge');
-const deckLanguage = deckLanguageOf({ splitTopLevel, fencedLines });
+const { deckFrontMatter } = require('../lib/core/slide-boundaries.mjs');
+const deckLanguage = deckLanguageOf({ splitTopLevel, fencedLines, deckFrontMatter });
 
 const argv = process.argv.slice(2);
 const flag = (name, dflt) => {

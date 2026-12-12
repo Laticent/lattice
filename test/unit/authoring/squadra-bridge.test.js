@@ -16,7 +16,8 @@ const FM = '---\ntheme: indaco\n---\n\n';
 // The `@meta` spelling, so these passes count the fix under test and not the meta migration (record note §15).
 const CARDS = '<!-- @meta{layout=cards-grid} -->\n\n## H\n\n';
 const slides = (t) => splitTopLevel(t).length - core.fmChunks(t);
-const deps = { vocab, lintTextWith: core.lintTextWith, applyFix: core.applyFix, fixLineIndex: core.fixLineIndex, fmChunks: core.fmChunks, separatorLines, splitTopLevel, fencedLines };
+const { deckFrontMatter } = require('../../../lib/core/slide-boundaries.mjs');
+const deps = { vocab, lintTextWith: core.lintTextWith, applyFix: core.applyFix, fixLineIndex: core.fixLineIndex, fmChunks: core.fmChunks, separatorLines, splitTopLevel, fencedLines, deckFrontMatter };
 
 /** The loop applyAllFixes ran before the bridge (the reference tools/squadra-fix-diff.js keeps). */
 function legacy(source) {
