@@ -414,7 +414,12 @@ export function answerStop(q, answer) {
   const a = unquoted(clean(split.rest.join(', ')));
   // Typed "merge #N" that approves (rule 1) is a merge answer too; with a condition or a hedge it is not.
   // A PR the answer approves is never held by it ("merge #4060, hold #4055" holds only #4055).
-  const approved = new Set([...split.picks.map((l) => Number(/#(\d+)/.exec(l)[1])), ...namedPrs(a), ...namedPrs(a, REVERT_WORD)]);
+  // Typed text beside a pick is the owner's own words: when it holds, defers, hedges or sets a condition
+  // and names no other PR ("merge #4060, after CI", "…, wait for the iPhone check", "…, jk"), the pick does
+  // not count and the question's PRs are held (card grader, 2026-12-12).
+  const qualified = a.trim() && !PR_NUMBERS(a).length && (ANSWER_HOLD.test(a) || ANSWER_LATER.test(a) || HOLD_AFTER.test(a) || HEDGE_AFTER.test(a));
+  const pickPrs = qualified ? [] : split.picks.map((l) => Number(/#(\d+)/.exec(l)[1]));
+  const approved = new Set([...pickPrs, ...namedPrs(a), ...namedPrs(a, REVERT_WORD)]);
   const picked = approved.size > 0;
   const r = revocations(a);
   const none = { all: false, group: false, prs: new Set(), keep: new Set() };
@@ -427,7 +432,7 @@ export function answerStop(q, answer) {
   const offers = (qo.options || []).some((o) => /^\s*merge\s+#\d/i.test(String(o?.label || '')));
   const asks = MERGE_QUESTION.test(unquoted(clean(qo.question || '')));
   const mergeQuestion = (offers || asks) && /#\d{3,}(?![\d-])/.test(said);
-  const holds = (mergeQuestion && !picked) || ANSWER_HOLD.test(plain) || ANSWER_LATER.test(plain) || (ANSWER_NO.test(plain) && MERGE_ASK.test(said));
+  const holds = qualified || (mergeQuestion && !picked) || ANSWER_HOLD.test(plain) || ANSWER_LATER.test(plain) || (ANSWER_NO.test(plain) && MERGE_ASK.test(said));
   if (!holds) return { ...none, prs: new Set([...r.prs].filter((n) => !approved.has(n))) };
   const keep = KEEP.exec(a);
   const kept = new Set(keep ? PR_NUMBERS(keep[1]) : []);

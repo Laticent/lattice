@@ -109,8 +109,10 @@
      included, holds that question's PRs (owner, 2026-12-12, event `b1334f9d`: "Yes, any non-merge
      answer holds"). A pick (an answer piece that is exactly an option's label) approves the PR its
      label leads with, and the title after it is never read as a hold or a hedge; typed "merge #N …"
-     is read as typed, so "merge #N once CI is green" approves nothing. An answer never holds a PR it
-     approves ("merge #N, hold #M" holds only #M). On any question, an answer that
+     is read as typed, so "merge #N once CI is green" approves nothing, and typed text beside a pick
+     that holds, defers, hedges or sets a condition without naming another PR ("…, after CI",
+     "…, jk") voids the pick and holds the question's PRs. An answer never holds a PR it approves
+     ("merge #N, hold #M" holds only #M). On any question, an answer that
      says hold anywhere ("Hold for iPhone check", "Not now", "Yes, hold", "…, so not
      yet"), defers ("Need to see them first", "let me check", "after I look"), or says "no" / "don't" to a question that asks for a merge in any words ("Merge it?", "Good
      to go?", "Ready to land?"), stops the `#N` PRs its question names
