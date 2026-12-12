@@ -99,4 +99,37 @@ describe('Tip', () => {
 		await act(async () => button.focus());
 		expect(await screen.findByRole('tooltip')).toBeInTheDocument();
 	});
+	it('closes at once, with no fade, when its trigger is pressed', async () => {
+		// A fading hint is still a Radix dismissable layer, and a portaled one outranks the sheet its trigger opens, so it
+		// took that sheet's first Escape (Version history on the iPad Simulator, sheet-focus-probe.js). jsdom runs no
+		// animations, so the stylesheet's fade is stubbed: Radix's Presence reads `animationName` and keeps a closing
+		// hint mounted while one runs. `animate-none!` is what the press adds.
+		stubFocusVisible(true);
+		const real = window.getComputedStyle;
+		vi.spyOn(window, 'getComputedStyle').mockImplementation((el: Element, pseudo?: string | null) => {
+			const style = real.call(window, el, pseudo);
+			if (el.getAttribute('data-slot') !== 'tooltip-content') return style;
+			return new Proxy(style, {
+				get(target, key) {
+					if (key === 'animationName') {
+						if (String(el.className).includes('animate-none!') && el.getAttribute('data-state') === 'closed') return 'none';
+						return el.getAttribute('data-state') === 'closed' ? 'exit' : 'enter';
+					}
+					const v = Reflect.get(target, key);
+					return typeof v === 'function' ? v.bind(target) : v;
+				},
+			});
+		});
+		render(<Tip label="Version history — save & restore snapshots"><button type="button">Version history</button></Tip>);
+		const button = screen.getByRole('button', { name: 'Version history' });
+		await act(async () => button.focus());
+		await screen.findByRole('tooltip');
+		await act(async () => fireEvent.click(button));
+		expect(document.querySelector('[data-slot="tooltip-content"]')).toBeNull();
+		// The next open fades as usual.
+		await act(async () => button.blur());
+		await act(async () => button.focus());
+		await screen.findByRole('tooltip');
+		expect(document.querySelector('[data-slot="tooltip-content"]')?.className).not.toContain('animate-none!');
+	});
 });

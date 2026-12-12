@@ -1894,6 +1894,15 @@ never turn "passed in headless" into "works on iOS."
 - **Removable when** — never; a hint opened by focus is read, not hovered.
 - **Commits** — the e2e P1/P2 flake PR of 2026-11-13.
 
+## A launcher's fading hint takes its own sheet's first Escape
+
+- **Symptom** — Escape does not close a sheet the first time; the second Escape does. On the iPad Simulator the Studio suite's sheet-focus probe timed out on the Version history sheet's second open ("timed out waiting for the sheet to close"); Playwright WebKit at 1032 px failed 4 runs in 6, and 9 in 16, with eight running at once.
+- **Cause** — the first sheet's Escape hands focus back to the launcher, so its `Tip` opens (a keyboard focus). The press on the launcher closes the hint, but a closing Radix tooltip stays mounted through its fade-out, and while mounted it is still a dismissable layer. Radix gives Escape only to the topmost layer, and the portaled hint outranks the sheet the press opened, so Escape dismissed the fading hint and the sheet's state never changed. Under load the fade outlived the sheet's open; a keyboard user who presses Enter, then Escape, inside the fade meets the same thing.
+- **Fix** — `Tip` (`docs/src/components/ui/tooltip.tsx`) marks the close a press asks for `data-[state=closed]:animate-none!`, so Presence unmounts the hint in the same commit; the next open fades as usual. The `!` is needed: `animate-out` comes later in the sheet at the same specificity, so a plain `animate-none` was on the element and the fade still ran (panel.tsx `NO_ENTER` is the open-side twin). Pinned by `tooltip.test.tsx` ("closes at once, with no fade, when its trigger is pressed").
+- **Triggered by** — a dismissable layer that keeps itself mounted for an exit animation while its trigger opens another layer.
+- **Removable when** — Radix stops counting a closing layer as the topmost one.
+- **Commits** — the sheet-focus fix PR of 2026-12-12.
+
 ## A dialog's description is read after every control inside it
 
 - **Symptom** — on an iPhone, VoiceOver reads each control in a sheet or dialog, its own description, and then the dialog's description again: "Run a command or jump somewhere in the Studio" after every command palette row (owner, PR #3108).
