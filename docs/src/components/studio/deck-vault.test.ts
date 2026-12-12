@@ -4,7 +4,7 @@
 // `fake-indexeddb` for the photo the backup must still hold.
 import 'fake-indexeddb/auto';
 import JSZip from 'jszip';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { memoryBlobs, memoryIndex, openMemoryVault, type VaultHandle } from '@/lib/vault';
 import { DeckVault, deckPath } from './deck-vault';
 import { DECK_BACKUP_KEY, moveDecksIntoVault, moveDecksOutOfVault } from './deck-vault-move';
@@ -96,6 +96,26 @@ describe('the move', () => {
 		expect(takeDeckIntoVault('deck-c', JSON.stringify('# C\n'), back as string)).toBe(false);
 		expect(mem.get(SRC_PREFIX + 'deck-c')).toBe(JSON.stringify('# C typed\n'));
 		expect(loadSource('deck-c')).toBe('# C typed\n'); // the key still wins
+	});
+});
+
+describe('a move that leaves decks behind says why (#33)', () => {
+	it('warns once with the reason when it stops or a deck fails, and stays quiet when every deck moves', async () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		try {
+			seedLegacy();
+			expect((await moveDecksIntoVault({ pack: async () => { throw new Error('out of memory'); } })).stopped).toBe('backup-failed');
+			expect(warn.mock.calls.filter(([m]) => String(m).includes('deck move left decks'))).toEqual([[expect.stringContaining('stopped: backup-failed')]]);
+			warn.mockClear();
+			expect(await moveDecksIntoVault({ pack: pack('today') })).toMatchObject({ moved: 2, failed: 0 });
+			expect(warn.mock.calls.filter(([m]) => String(m).includes('deck move left decks'))).toEqual([]);
+			mem.set(SRC_PREFIX + 'deck-a', '{not json');
+			mem.set(INDEX, JSON.stringify([{ id: 'deck-a', title: 'A', builtin: false }]));
+			expect(await moveDecksIntoVault({ pack: pack('again') })).toMatchObject({ failed: 1 });
+			expect(warn.mock.calls.filter(([m]) => String(m).includes('deck move left decks'))).toEqual([[expect.stringContaining('1 failed, 0 moved')]]);
+		} finally {
+			warn.mockRestore();
+		}
 	});
 });
 

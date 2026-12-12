@@ -88,8 +88,15 @@ async function refreshBackup(vault: NonNullable<Awaited<ReturnType<typeof studio
 	}
 }
 
+/** A move that left any deck in its key says why, once: every such exit is otherwise silent until the next start, so
+ *  a failure (an e2e run under load, a person's console) names its path (#33, deck-vault.spec.ts "pre-slice-3"). */
+function warnIfShort(r: DeckMoveReport): DeckMoveReport {
+	if (r.stopped || r.failed) console.warn(`lattice: the deck move left decks in localStorage (${r.stopped ? `stopped: ${r.stopped}` : `${r.failed} failed, ${r.moved} moved`}); it tries again next start`);
+	return r;
+}
+
 export function moveDecksIntoVault(deps: DeckMoveDeps = {}): Promise<DeckMoveReport> {
-	return withMediaLock('exclusive', async () => {
+	return withMediaLock<DeckMoveReport>('exclusive', async () => {
 		const report: DeckMoveReport = { backup: 'none', moved: 0, failed: 0 };
 		const vault = await studioVault();
 		if (!vault) return { ...report, stopped: 'no-vault' };
@@ -145,7 +152,7 @@ export function moveDecksIntoVault(deps: DeckMoveDeps = {}): Promise<DeckMoveRep
 		} finally {
 			stopForgiving();
 		}
-	});
+	}).then(warnIfShort);
 }
 
 export type DeckMoveBackReport = { movedBack: number; left: number };
