@@ -3,6 +3,7 @@ import path from 'node:path';
 import { deckModelStats } from '@laticent/segno-languages/markdown';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { makeLatticeDocAdapter } from '../../../../lib/core/lente-host.mjs';
 import { scanMetaSource } from '../../../../lib/core/meta-scan.mjs';
 import sectionSplit from '../../../../lib/core/section-source-split.js';
 import { frontMatterBlockOf, slideBoundaries, splitSlideChunks } from '../../../../lib/core/slide-boundaries.mjs';
@@ -11,6 +12,10 @@ import { splitSlides } from '../deck-lint';
 import { createFocusHub } from '../fuoco/hub';
 import { flatPart, partAt, partOfFlat, partText, unitText } from '../fuoco/outline';
 import { buildDeckIndex, type DeckIndex, deckOutliner, indexStats, updateDeckIndex } from './deck-outline';
+
+// The adapter's two test switches (lib/core/lente-host.mjs `makeLatticeDocAdapter`): the failing arm, and the rebuild path.
+const SKIP_CLOSING_CHECK = makeLatticeDocAdapter({ skipClosingCheck: true });
+const REBUILD = makeLatticeDocAdapter({ rebuild: true });
 
 const { splitSourceToSections } = sectionSplit as { splitSourceToSections: (s: string) => string[] };
 const ROOT = path.resolve(__dirname, '../../../..');
@@ -152,11 +157,11 @@ describe('DeckIndex — incremental update', () => {
 		const run = () =>
 			fc.assert(
 				fc.property(deckArb, fc.array(editArb, { minLength: 1, maxLength: 12 }), (deck, edits) => {
-					let ix = buildDeckIndex(deck);
+					let ix = buildDeckIndex(deck, SKIP_CLOSING_CHECK);
 					let src = deck;
 					for (const e of edits) {
 						src = apply(src, e);
-						ix = updateDeckIndex(ix, src, { skipClosingCheck: true });
+						ix = updateDeckIndex(ix, src);
 						expect(shape(ix)).toEqual(shape(buildDeckIndex(src)));
 					}
 				}),
@@ -278,8 +283,8 @@ describe('DeckIndex — stable ids', () => {
 describe('DeckIndex — ids follow the slide through structural edits', () => {
 	const deck = '# A\n\na\n\n---\n\n# B\n\nb\n\n---\n\n# C\n\n## C1\n\nx\n\n## C2\n\ny\n\n---\n\n# D\n\nd\n\n---\n\n# E\n\ne\n';
 	const keeps = (src: string, r: { source: string; moved?: number[] }, path: 'incremental' | 'full') => {
-		const ix = buildDeckIndex(src);
-		const next = path === 'full' ? buildDeckIndex(r.source, ix, () => undefined) : updateDeckIndex(ix, r.source);
+		const ix = buildDeckIndex(src, path === 'full' ? REBUILD : undefined);
+		const next = updateDeckIndex(ix, r.source);
 		(r.moved ?? []).forEach((to, from) => {
 			if (to >= 0) expect(next.units[to].id, `${path}: slide ${from} → ${to}`).toBe(ix.units[from].id);
 		});

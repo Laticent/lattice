@@ -3355,6 +3355,9 @@ async function main() {
   const cssCheck = await cssCheckTier();
   // Its own process (~5s), and blessed: the inline-code dispatcher's HARD RULE #19 record.
   const inline = await inlineSpanTier(inlineRuns);
+  // In-process (~20s), GATED on absolute budgets, not the baseline: Lente's keystroke through the deck's Doc
+  // (2026-12-11-lente-deck-state-machine.md §7). Loaded at run time, so a base tree without it skips the group.
+  const lente = await import('./lente-bench.mjs').then((m) => m.lenteTier().then((t) => ({ t, over: m.lenteOverBudget(t) })), () => null);
   const exp = wantExport ? await exportTier() : null;
   const sweep = wantSweep ? await sweepTier() : null;
   const callouts = wantCallouts ? await calloutsTier() : null;
@@ -3365,6 +3368,16 @@ async function main() {
     blessBaseline(render.summary, render, {
       printSummary: print?.summary, sweepSummary: sweep?.summary, cliSummary: cli?.summary, exportSummary: exp?.summary, editSummary: edit?.summary, flowchartSummary: flow?.summary, calloutsSummary: callouts?.summary, collageSummary: collage?.summary, splitSummary: split?.summary, themeSummary: themeT?.summary, filoSummary: filoT?.summary, memoSummary: memoT?.summary, squadraSummary: squadra?.summary, cssCheckSummary: cssCheck?.summary, inlineSummary: inline.summary, inlineSkipped: inline.skipped,
     });
+  }
+  if (wantCheck && lente?.t.skipped) {
+    // A group that could not load measured nothing: that is not a pass (a tree that predates it has no module, and
+    // `lente` is null then).
+    console.error(`\nLente rows skipped: ${lente.t.skipped}.`);
+    process.exitCode = 1;
+  } else if (wantCheck && lente?.over.length) {
+    // §7's gate is a budget, read as the median of five runs' p95 inside the group, so no second pass is owed here.
+    console.error(`\nLente over its §7 budget: ${lente.over.join(', ')}.`);
+    process.exitCode = 1;
   }
   if (wantCheck && wantBless) {
     console.warn('\n--check skipped: ran with --bless, which would compare the just-written baseline against itself.');
@@ -3479,7 +3492,7 @@ async function main() {
   // result, leaving the memo's regression guard reachable only when a human typed
   // `npm run bench:check`. The comparator does not read it yet; shipping the data
   // is the half that belongs to this file.
-  if (asJson) console.log('\n' + JSON.stringify({ render, edit, flowchart: flow, callouts, collage, split, slideFacts: slideFactsT, theme: themeT, squadra, inline, export: exp, print, diagrams, cli }, null, 2));
+  if (asJson) console.log('\n' + JSON.stringify({ render, edit, flowchart: flow, callouts, collage, split, slideFacts: slideFactsT, theme: themeT, squadra, inline, lente: lente?.t ?? null, export: exp, print, diagrams, cli }, null, 2));
   const missing = [
     !wantExport && '--export (rasterize tier, ~2 min)',
     !wantPrint && '--print (print re-place tier, ~11 min)',
