@@ -667,7 +667,7 @@ test('the ink tooltip opens inside the editor, not under the Studio bars @webkit
 // preview drew and measured that slide the tooltip went on saying "Estimated from the photo file" beside the Coach's
 // finding. Here the same order is made on purpose: the second slide's tooltip opens while the caret is on the first, then
 // the caret moves to the second (the keyboard, so the pointer and the tooltip stay put) and the preview measures it.
-test('a tooltip opened before its slide is on screen takes the measured words when it is', async ({ page }) => {
+test('a tooltip opened before its slide is on screen takes the measured words when it is @webkit-phone @crosswidth', async ({ page }) => {
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await gotoStudio(page);
 	await typeDeck(page, `${DARK_PHOTO_DECK}\n---\n\n${DARK_PHOTO_DECK.replace('A quiet harbor.', 'A second harbor.').split('---\n\n').pop()}`);

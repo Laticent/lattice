@@ -151,6 +151,22 @@ describe('inkFixNode: the measured words land in room already reserved for them'
 			vi.useRealTimers();
 		}
 	});
+	it('a tooltip opened while its slide is off screen still takes the measured words when the slide is measured', () => {
+		vi.useFakeTimers();
+		try {
+			let measured: MeasuredPhoto = null;
+			// The owner's iPhone: a tap on another slide's warning opens its tooltip before the caret's move reaches the preview.
+			const node = inkFixNode('Lint says the card is thin.', { slideOf: () => 0, partOf: () => 0, source: () => DECK, onApply: () => {}, onScreen: () => false, measured: () => measured });
+			document.body.append(node);
+			const text = node.firstElementChild as HTMLElement;
+			measured = { slideIndex: 0, verdict };
+			vi.advanceTimersByTime(250);
+			expect(text.textContent).toBe(verdict.message);
+			node.remove();
+		} finally {
+			vi.useRealTimers();
+		}
+	});
 	it('reserves nothing when the measured words are there on the first frame', () => {
 		const node = inkFixNode('Lint says the card is thin.', { slideOf: () => 0, partOf: () => 0, source: () => DECK, onApply: () => {}, onScreen: () => true, measured: () => ({ slideIndex: 0, verdict }) });
 		const text = node.firstElementChild as HTMLElement;
