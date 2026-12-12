@@ -396,7 +396,8 @@ serves the candidates. cmd.exe has no programmable completion.
 | Code | Meaning |
 |---|---|
 | `0` | Success |
-| `1` | A usage error, a missing file, an unknown palette, a failed render, or `lattice mcp` |
+| `1` | A usage error, a missing file, a palette named by `-p`, the positional argument or `LATTICE_PALETTE` that doesn't exist, a failed render, or `lattice mcp` |
+| `2` | A usage error in `lattice lint`, `fmt`, `migrate` or `layouts`, such as an unknown option or a missing file |
 
 ## Helper scripts in the repository
 
