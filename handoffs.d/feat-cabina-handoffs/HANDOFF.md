@@ -12,8 +12,10 @@ tags:
   - plan:issue-4058
   - pr:4126
 line: cabina-core
-state: working
-updated: 2026-12-12T18:24:43Z
+state: handed off
+reason: person
+taker: a colleague, by npm run handoff -- restore
+updated: 2026-12-12T18:26:19Z
 budget: 8 of 11 agent runs (Opus)
 goal: a colleague restores every session by name
 waits_on: none
@@ -30,20 +32,28 @@ Terms: the record is the PR's living comment, generated from this file. A person
 ## Open questions
 None.
 
+The cold pickup hands back with npm run handoff -- person --taker "Kirk, session_015KSkL7j6iZqPDd1NTAJ6d2" once P1 is pushed.
+
 ## Next steps, in order
-1. **P1 · Evidence for H on the card**
+1. **P1 · Rename the record's header line (cold pickup task)**
+   - why: it still says Relay handoff and names card --living
+   - where: tools/relay-core.js livingHeader, and its tests
+   - done when: it reads Living record and names npm run checkpoint
+   - evidence: relay-living and handoff tests green
+   - verify: node --test test/unit/tools/relay-living.test.js
+2. **P2 · Evidence for H on the card**
    - why: done-when of the H row on 4058
    - where: PR 4126 body, Evidence section
    - done when: one cold pickup and one person restore are attached
    - evidence: the restore plan, the restored session's commit
    - verify: the resumed checker grades the card
-2. **P2 · cc-snapshot adopts judgePages**
+3. **P3 · cc-snapshot adopts judgePages**
    - why: the paging fix from 4084
    - where: tools/cc-snapshot.mjs, after 4084 merges
    - done when: cc-snapshot calls judgePages
    - evidence: cc-snapshot.test.js green
    - verify: node tools/cold-start-eval.mjs corpus
-3. **P3 · K2 trio after the usage reset**
+4. **P4 · K2 trio after the usage reset**
    - why: weekly usage past 75 percent
    - where: after about 2026-12-18 02:00 UTC
    - done when: H merged and usage reset
