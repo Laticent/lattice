@@ -65,11 +65,11 @@ test('while the component catalog is still loading, an empty Ctrl-Space says so,
 	await expect(hint(page)).toHaveText('Loading suggestions…');
 	release();
 	await page.keyboard.press('Escape');
-	// The catalog lands; the same key at the same spot now offers the components.
-	await expect(async () => {
-		await page.keyboard.press('Control+Space');
-		await expect(menu(page).getByRole('option', { name: /^cards-grid/ })).toBeVisible({ timeout: 2000 });
-	}).toPass();
+	// The catalog lands: the editor host says so once the completion holds it (Editor.tsx `data-completion`), and then
+	// ONE press of the same key at the same spot offers the components.
+	await expect(page.locator('[data-filo-owned][data-completion="ready"]').filter({ visible: true })).toHaveCount(1);
+	await page.keyboard.press('Control+Space');
+	await expect(menu(page).getByRole('option', { name: /^cards-grid/ })).toBeVisible();
 });
 
 test('Ctrl-Space where a source answers but nothing matches the word also says so @crosswidth @webkit-phone @gecko', async ({ page }) => {

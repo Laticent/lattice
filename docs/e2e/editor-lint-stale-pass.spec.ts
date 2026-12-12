@@ -18,23 +18,12 @@ import { appendToEditor, CHROME, expect, gotoStudio, openInspector, openSection,
 
 const UNKNOWN_SLIDE = '\n\n---\n\n<!-- @meta{class=kpii} -->\n\n# Stray slide\n';
 
-/** "Fix all issues" is the editor bar's button while the bar has room, and an item in the bar's ⋯ menu once the bar
- *  has moved it out to fit its pane. Assert it is disabled in whichever form the settled layout drew. */
+/** "Fix all issues" is the editor bar's button while the bar has room, and an item in the bar's ⋯ menu once the bar has
+ *  moved it out to fit its pane. Both read ONE state (StudioShell `fixableIssues`), and the bar's button stays in the DOM
+ *  when the fit hides it (`data-out`, CSS only), so its `disabled` is the answer for either form. Reading it needs no
+ *  press: the old version opened the ⋯ menu and retried when the bar re-fit between the read and the press (F9). */
 async function expectFixAllDisabled(page: Page): Promise<void> {
-	const button = page.getByRole('button', { name: 'Fix all issues', exact: true }).filter({ visible: true });
-	const more = page.getByRole('button', { name: CHROME.editorMore, exact: true }).filter({ visible: true });
-	// The bar can re-fit between the read and the assertion (its fit re-runs when the issue count changes), so a form
-	// that moved fails its short attempt and the next attempt reads the bar again (see studio-fixture `openSlideSettings`).
-	await expect(async () => {
-		if (await page.getByRole('menu').filter({ visible: true }).count()) await page.keyboard.press('Escape');
-		if (await button.count()) {
-			await expect(button).toBeDisabled({ timeout: 2_000 });
-			return;
-		}
-		await more.click({ timeout: 2_000 });
-		await expect(page.getByRole('menuitem', { name: 'Fix all issues' })).toBeDisabled({ timeout: 2_000 });
-		await page.keyboard.press('Escape');
-	}).toPass({ timeout: 15_000 });
+	await expect(page.locator('[data-slot="edit-bar"] button[aria-label="Fix all issues"]').first()).toBeDisabled();
 }
 
 test('@webkit-tablet @gecko a lint pass still loading when validation goes off never brings an underline back', async ({ page }) => {
