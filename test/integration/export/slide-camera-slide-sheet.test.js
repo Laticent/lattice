@@ -1,0 +1,97 @@
+/**
+ * Integration: the slide camera's `sheet: 'slide'` (lib/core/slide-camera.mjs `slideCss`) takes the same picture as the
+ * page's whole sheet, on every slide of every component.
+ *
+ * Why this exists. The page's sheet is the whole engine, about 1.5 MB and 6,300 rules, and a shot carries every byte of it
+ * into the slide's SVG, so a Studio map poster cost about 125 ms in Chromium; the slide's own rules are about a tenth of the
+ * work. The rules are chosen by matching selectors on the live slide, and a rule wrongly left out changes the picture. This
+ * holds the choice to the whole sheet as the oracle: the layout gallery (every component, its 120 slides) and the data-viz
+ * gallery (every chart kind), each in light and dark, at scale 1. The bar is no pixel more than 8 levels apart, because the
+ * two pictures come from the same camera, the same browser and the same layout: any difference is a rule that went missing.
+ *
+ * Needs Chromium and the camera bundle (`npm run build`).
+ */
+const { test, after } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+const { pathToFileURL } = require('node:url');
+const { trackPageWork } = require('../../helpers/page-settle');
+
+const ROOT = path.join(__dirname, '..', '..', '..');
+const BUNDLE = path.join(ROOT, 'dist', 'lattice-pdf-compose-min.js');
+const DECKS = ['test/integration/baseline-decks/gallery.md', 'examples/data-viz-gallery.md'];
+
+// Runs in the page: one shot with each sheet, compared in the page (a 4K slide is 33 MB of pixels a shot, so the pictures
+// never leave it). Answers how many pixels are more than 8 levels apart, and how long each shot took.
+const TAKE = `window.compareSheets = async (el) => {
+  const read = async (u) => { const b = await (await fetch(u)).blob(); return await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); }); };
+  const shot = async (sheet) => { const t0 = performance.now(); const c = await globalThis.LatticePdfCompose.captureSlideCanvas(el, { scale: 1, sheet, toDataUri: read }); const ms = performance.now() - t0; const px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; c.width = 0; return { px, ms }; };
+  const page = await shot('page');
+  const slide = await shot('slide');
+  if (page.px.length !== slide.px.length) return { off: -1, page: page.ms, slide: slide.ms };
+  let off = 0;
+  for (let i = 0; i < page.px.length; i += 4) {
+    const d = Math.max(Math.abs(page.px[i] - slide.px[i]), Math.abs(page.px[i + 1] - slide.px[i + 1]), Math.abs(page.px[i + 2] - slide.px[i + 2]), Math.abs(page.px[i + 3] - slide.px[i + 3]));
+    if (d > 8) off++;
+  }
+  return { off, page: page.ms, slide: slide.ms };
+};`;
+
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-slide-sheet-'));
+after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+
+// The deck as HTML, in `mode`: dark is the deck with `color-mode: dark` added to its front matter (or given one).
+function render(deck, mode) {
+	const src = fs.readFileSync(path.join(ROOT, deck), 'utf8');
+	const text = mode === 'light' ? src : src.startsWith('---\n') ? src.replace('---\n', '---\ncolor-mode: dark\n') : `---\ncolor-mode: dark\n---\n\n${src}`;
+	const md = path.join(path.dirname(path.join(ROOT, deck)), `.slide-sheet-${process.pid}-${mode}-${path.basename(deck)}`);
+	fs.writeFileSync(md, text);
+	const out = path.join(tmp, `${path.basename(deck, '.md')}-${mode}.html`);
+	try {
+		const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), md, out, '--quiet'], { cwd: ROOT, encoding: 'utf8' });
+		assert.equal(r.status, 0, r.stderr);
+	} finally {
+		fs.rmSync(md, { force: true });
+	}
+	return out;
+}
+
+for (const deck of DECKS) {
+	for (const mode of ['light', 'dark']) {
+		test(`the slide's own sheet draws what the page's sheet draws: ${deck}, ${mode}`, { timeout: 600_000 }, async () => {
+			assert.ok(fs.existsSync(BUNDLE), 'run `npm run build` first (dist/lattice-pdf-compose-min.js)');
+			const puppeteer = require('puppeteer');
+			const html = render(deck, mode);
+			const launch = { headless: 'new', protocolTimeout: 120_000, args: ['--no-sandbox', '--allow-file-access-from-files'] };
+			if (process.env.CHROME_PATH) launch.executablePath = process.env.CHROME_PATH;
+			const browser = await puppeteer.launch(launch);
+			try {
+				const page = await browser.newPage();
+				await page.setViewport({ width: 1280, height: 720, deviceScaleFactor: 1 });
+				const settled = await trackPageWork(page);
+				await page.goto(pathToFileURL(html).href);
+				await settled({ frames: 3, images: true });
+				await page.addScriptTag({ content: fs.readFileSync(BUNDLE, 'utf8') });
+				await page.addScriptTag({ content: TAKE });
+				const handles = await page.$$('section[data-lattice-slide]');
+				assert.ok(handles.length > 20, `the deck rendered its slides (${handles.length})`);
+				const wrong = [];
+				const ms = { page: 0, slide: 0 };
+				for (const [i, h] of handles.entries()) {
+					await h.evaluate((el) => el.scrollIntoView());
+					const got = await h.evaluate((el) => compareSheets(el));
+					ms.page += got.page;
+					ms.slide += got.slide;
+					if (got.off !== 0) wrong.push(`slide ${i + 1}: ${got.off < 0 ? 'a different size' : `${got.off} pixels`}`);
+				}
+				console.log(`# ${deck} ${mode}: ${handles.length} slides; ms per shot, page sheet ${(ms.page / handles.length).toFixed(1)}, slide sheet ${(ms.slide / handles.length).toFixed(1)}`);
+				assert.deepEqual(wrong, [], `${deck} (${mode}): slides whose picture changed with the slide's own sheet`);
+			} finally {
+				await browser.close();
+			}
+		});
+	}
+}

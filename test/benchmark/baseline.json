@@ -627,5 +627,17 @@
       "flushes": 7,
       "ms": 4
     }
+  },
+  "cameraDatasets": {
+    "slide camera · data-viz gallery, page sheet": {
+      "slides": 29,
+      "kb": 21219,
+      "ms": 52.5
+    },
+    "slide camera · data-viz gallery, slide sheet": {
+      "slides": 29,
+      "kb": 17631,
+      "ms": 57.7
+    }
   }
 }
