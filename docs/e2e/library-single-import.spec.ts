@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
 import JSZip from 'jszip';
-import { CHROME, expect, gotoStudio, test } from './studio-fixture';
+import { CHROME, expect, gotoStudio, test, waitForStudioPaint } from './studio-fixture';
 
 // The Library's ONE Import button, driven on the real Studio. What a file is decides where it goes, and
 // the Library opens on what was just added; a mixed batch opens All with the new items first.
@@ -134,6 +134,7 @@ test('a package .zip opens Design and wears the Imported tag; a photo beside it 
 	await expect(card.getByText('Imported', { exact: true })).toBeVisible();
 	// It survives a reload as imported: the tag is stored on the record, not held in memory.
 	await page.reload();
+	await waitForStudioPaint(page); // `reload` returns at the load event, before the Studio hydrates (F3)
 	await openLibrary(page, 1440);
 	await page.getByRole('tablist', { name: 'Library sections' }).getByRole('tab', { name: 'Design', exact: true }).click();
 	await expect(page.locator('div.rounded-xl', { hasText: '.probe-content' }).first().getByText('Imported', { exact: true })).toBeVisible();

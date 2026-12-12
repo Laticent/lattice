@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { buildDeckIndex } from '../src/lib/deck-outline/deck-outline';
 import { insertEntry, insertVia, openInsertMenu } from './compose-insert';
-import { expect, gotoStudio, openStripMenu, persistedSource, railButtons, slideCount, stripAction, test } from './studio-fixture';
+import { expect, gotoStudio, openStripMenu, persistedSource, railButtons, slideCount, stripAction, test, waitForStudioPaint } from './studio-fixture';
 
 /**
  * COMPOSE — the stress tier.
@@ -606,6 +606,7 @@ for (const release of ['while open', 'after the close'] as const) {
 			await route.continue();
 		});
 		await page.reload();
+		await waitForStudioPaint(page); // `reload` returns at the load event, before the Studio hydrates (F3)
 		await toCompose(page);
 		const fine = await page.evaluate(() => window.matchMedia('(hover: hover) and (pointer: fine)').matches);
 		const press = (l: Locator) => (fine ? l.click() : l.tap());

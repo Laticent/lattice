@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { CHROME, expect, gotoStudio, test } from './studio-fixture';
+import { CHROME, expect, gotoStudio, test, waitForStudioPaint } from './studio-fixture';
 
 // The reference-PDF store, read through the real IndexedDB in real Chromium. A PDF is WRITTEN as a Blob of the
 // file's own size, with no base64 text (`WRITE_PDFS_AS_BINARY`), and a record saved as base64 text by an earlier
@@ -61,6 +61,7 @@ test('a PDF added in the Library is stored as a Blob of its own size, and an old
 		3000,
 	);
 	await page.reload();
+	await waitForStudioPaint(page); // `reload` returns at the load event, before the Studio hydrates (F3)
 	await openFiles(page);
 	await expect(page.getByText('Old Guide.pdf')).toBeVisible({ timeout: 20_000 });
 	await expect(page.getByText('Brand Guide.pdf')).toBeVisible();
