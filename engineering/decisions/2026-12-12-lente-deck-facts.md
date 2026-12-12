@@ -1,14 +1,18 @@
 ---
 status: proposed
 summary: >
-  Lente answers every question about a deck, today's and tomorrow's, from one place: a catalog of facts in four tiers (deck,
-  slide and pane, derived, render-only), generated from the registries Lattice already keeps, read through the empty `facts`
-  hook spine slice 1 built, cached per slide on its fingerprint and folded per lens on request. A contract keeps it readable
-  over time: names are never renamed or reused, changes are additive, every answer is a value, absent, or unknown to this
-  version, and `lattice facts --json` keeps its released outputs as fixtures. `watch(facts, { lens }, cb)` lives on the host's
-  one writer and fires only when a watched fact moves. Facts name the CSS modules a deck or lens needs, as a prediction the
-  rendered scan verifies. Measured: all facts of a 1,000-slide deck in about 23 ms cold, one slide recomputed in about
-  0.04 ms, a fold and a watch dispatch each under 0.07 ms p95. Six build slices, fitted to the two existing sessions.
+  Lente answers every question about a deck, today's and tomorrow's, from one place. Facts come in four tiers (deck, slide
+  and pane, derived, render-only). A slide's facts split into its own (cached on its text) and its resolved ones (cached on
+  its text plus what other slides and the front matter pass in), so a carried class never goes stale. About 15 facts are
+  hand-named with a lockfile, `deck.setting(key)` answers any registry key, and effective values come only through the
+  engine's resolvers. A contract keeps it readable over time: names are never renamed or reused, every answer is a value,
+  absent, unrecognized, or unknown to this catalog, records keep their raw text, and a reader can pin a version. One host
+  API in `lib/core/deck-facts.mjs` gets facts and watches them, with stated listener semantics. The exact CSS for a deck or a
+  lens is the existing per-file prune of its render; a source prediction stays a labeled estimate that fails closed.
+  Measured: all facts of a 1,000-slide deck in about 23 ms cold, one slide recomputed in about 0.04 ms, a fold or a watch
+  dispatch under 0.07 ms p95; `cssModules` costs 68 ms at 1,000 slides and so is never computed on the typing path. Six build
+  slices in one PR on session B, each naming what it deletes; five reader disagreements go to the owner first. Revised
+  after the adversarial trio (#4073 comment 7644501519).
 companion:
   - ./2026-12-11-lente-deck-state-machine.md
   - ./2026-11-28-slide-spine-on-segno.md
@@ -29,51 +33,59 @@ to register listeners for specific facts? we want people to get notified and rea
 **Docs only.** This note builds nothing. It comes back to the owner for approval before any slice starts. Plan: the revised
 `lente-build` plan, approved 2026-12-12 (#4063, comment 7643347200), slice S6f.
 
-**What it builds on.** Spine slice 1 (Lente A's PR 1, S1, commit `592fbff` on `feat/lente-doc-shape`, not yet on the remote:
-it waits on the owner's answer about the `lib/core` single-consumer ceiling) gives the `Doc` an empty, lazy, generic hook. The
-signatures, as Lente A reported them (`docs/src/lib/lente/doc.ts`):
+**Revised after the adversarial trio** the owner asked for (#4073, comment 7644501519, graded MEDIUM at `c83bba1`). Every one
+of its eleven items is answered here; §9 maps each to the section that answers it.
+
+**What it builds on.** Spine slice 1 (Lente A's PR #4077, pushed at `d75158f`) gives the `Doc` a lazy, generic facts hook,
+read here from `docs/src/lib/lente/doc.ts` at that commit:
 
 ```ts
 interface DocRules {
-  tags: LensTagCarrier;                                          // per adapter, not the global carrier
-  facts?(unitText: string): Readonly<Record<string, unknown>>;   // optional; Lattice supplies none yet
+  tags: LensTagCarrier;
+  facts?(unitText: string): Readonly<Record<string, unknown>>;   // called once per distinct unit text, cached on its fingerprint
 }
-// On Doc:
-fingerprint(i: number): string;   // 'sha256:' + the unit's normalized text; cached per unit record, never re-hashed unchanged
-facts(lensId?: LensId): { id: SlideId; facts: Readonly<Record<string, unknown>> }[];
-//   unit order; a lens filters to its members; lazy, frozen, cached by fingerprint down one line of Docs; no fold
-// Change, returned by doc.type: { revision, base, slides: { added, removed, moved, edited }, sections, lenses, land? }
+// Doc
+fingerprint(i: number): string;   // 'sha256:' + the unit's normalized text
+facts(lensId?: LensId): { id: SlideId; facts: Readonly<Record<string, unknown>> }[];   // unit order; no fold
+// Change, from doc.type: { revision, base, slides: { added, removed, moved, edited }, sections, lenses, land? }
 ```
 
-An edit changes exactly the units in `slides.added` and `slides.edited`; a shifted unit keeps its fingerprint. This note says
-what goes behind `facts?`, the folds and the stable names above it, and how a host listens to it. Panes are not units: a pane's
-facts live inside its slide's record (`panes: [...]`).
+**What this design needs from that hook, and Lente A is adding** (the trio's items 1 and 2, sent to #4077's session): a
+unit's facts may depend on what other units and the front matter pass in, so the hook must see them.
+
+| Needed | Why |
+|---|---|
+| `inputs(u)`, a string of what other units pass into unit `u` (carried `class`, `background-*`, link definitions) | `@meta{class=divider, carry}` on slide 1 makes slides 2 and 3 render as `divider`, while their own text says `content` (reproduced by the trio). A cache keyed on the unit's text alone answers wrong |
+| `context(text)`, the deck-wide inputs (the front matter minus `lenses:`, deck styles) | the front matter is no unit; deck facts and every resolved slide fact read it |
+| `Change.context: { changed: boolean }` | an edit to the front matter can move every slide's resolved facts while `slides.*` stays empty |
+
+The signatures quoted above are `d75158f`'s. When #4077 pushes the fixed hook, this section quotes it exactly (§9, item 11).
 
 ## The answer in eight lines
 
-1. **Yes.** Every question in today's code (§1: about 270 functions in 177 rows) is a fact of one deck, one slide or one pane, or a fold of those per lens.
-   Lente can answer all of them from the `Doc` it already holds, with no second parse.
-2. **Four tiers** (§2): deck facts (front matter, declared and effective), slide and pane facts (component, variant,
-   modifiers, title, words, media, notes, plugins, fences, tokens), derived answers folded on request, and render-only answers
-   that stay labeled estimates until a render exists.
-3. **The catalog is generated** from the registries Lattice already keeps (the settings table, the `meta` manifest, the
-   component catalog, the plugin registry), so a new key is a new fact with no Lente code (§3.3).
-4. **The contract** (§3): names are never renamed or reused; changes are additive; a change of meaning bumps a version, by
-   `slide-facts.mjs`'s `FACTS_VERSION` rule; unknown keys pass through raw; every answer is `value`, `absent` or
-   `unknown since V`; the cache key carries the catalog version; `lattice facts --json` keeps released outputs as fixtures.
-5. **Listeners** (§4): `watch(factNames, { lens? }, cb)` on the host's one writer, never in the immutable core. It computes
-   only watched facts, fires only when one moves between revisions, and coalesces per revision. `Change` lists which facts moved.
-6. **CSS** (§5): facts name the deck's style tokens, `neededModules` turns them into modules, the manifest order turns those
-   into a sheet, per deck and per lens, on the fly or as a download. It is a prediction: the rendered scan stays the check.
-7. **Fast** (§6, measured): all facts of a 1,000-slide deck in about 23 ms cold; one slide recomputed in about 0.04 ms p95
-   when its records are read once through the door's memo; a fold or a watch dispatch under 0.07 ms p95. `type()`'s gate holds.
-8. **Six slices** (§7), fitted to the two existing sessions, each with its proof.
+1. **Yes.** Every question in today's code (§1: 159 census rows) is a fact of the deck, of one slide or pane, or a fold of
+   those per lens, and Lente can answer all of them from the `Doc` it already holds, with no second parse.
+2. **Four tiers** (§2): deck facts from `context()`; slide and pane facts, split into **own** (the unit's text) and
+   **resolved** (its text plus `inputs(u)` and the context); derived folds, with `shown` and `written` counts; render-only
+   answers, labeled estimates until a render exists.
+3. **A small named catalog** (§2.1, §3.3): about 15 hand-named facts with fixed meanings and a lockfile, plus
+   `deck.setting(key)` for any key the registries know. Effective values only through the engine's resolvers.
+4. **The contract** (§3): names are never renamed or reused; a change of meaning is a new name; every answer is `value`,
+   `absent`, `unrecognized` or `unknown`; records keep their raw text; a reader can pin a catalog version.
+5. **One host API** (§4) in `lib/core/deck-facts.mjs`: `facts.get`, `facts.setting`, `facts.watch`. The immutable core gains
+   only `inputs` and `context`; `Change` gains only `context.changed`.
+6. **CSS** (§5): exact where a deck leaves the Studio (render, then the existing `player-prune`); a source prediction only as
+   a labeled estimate for a live loader, which fails closed.
+7. **Fast** (§6, measured): all facts of a 1,000-slide deck in about 23 ms cold; one slide in about 0.04 ms; a fold or a
+   dispatch under 0.07 ms p95. `cssModules` is 68 ms at 1,000 slides, so it is computed on request, never while typing.
+8. **Six slices in one PR** (§7), each naming the functions it deletes, with #34 proofs; five reader disagreements go to the
+   owner before the slice that would settle them (§8).
 
 ## 1. The census: what code asks of a deck today
 
 A read-only census of `main` at `0cf9ce4` (2026-12-12), walked the way the spine census was (2026-11-28 §0): every place in
 `lib/`, `docs/src` (tests and generated bundles left out) and the deck-reading `tools/` that works out a fact about a deck
-from its text: 177 table rows naming about 270 functions, grouped by the question they answer. Line numbers are from the files as opened; "approx"
+from its text: 159 table rows naming about 270 functions, grouped by the question they answer. Line numbers are from the files as opened; "approx"
 marks the few that are not exact. The per-slide rules inside `lib/authoring/lint-core.js` (12,800 lines) are left out except
 where they read the front matter or the whole deck.
 
@@ -346,205 +358,241 @@ re-parsing readers first, then the duplicates, each against today's answers on t
 
 ## 2. The catalog
 
-A **fact** is a named answer about a deck, a slide or a pane, with a type, a tier, the version that added it, and the
-registry it came from. Facts are plain data: strings, numbers, booleans, arrays and plain objects, so they cross to a worker
-by structured clone, as `slide.facts` does today (`lib/core/slide-facts.mjs`).
+A **fact** is a named answer about the deck, a slide or a pane. Facts are canonical plain data: strings, numbers, booleans,
+null, **sorted** arrays and plain objects with sorted keys, never a `Set` or a `Map` (a `Set` serializes as `{}`, so a watcher
+comparing JSON would never fire). They cross to a worker by structured clone, as `slide.facts` does today
+(`lib/core/slide-facts.mjs`). **Every string that came from the deck is author text** (HARD RULE #22): a host that puts one
+into a rendered document passes it through `sanitizeSlideHtml` like any other author markup.
 
-### 2.1 Tier 1: deck facts
+### 2.1 Tier 1: deck facts, from `context()`
 
-One per front-matter key the settings table knows (`lib/core/deck-settings.js`, `DECK_SETTINGS`, 86 keys today, plus each
-plugin's registers through `withPluginRegisters`), and two values for each:
+The front matter is no unit, so deck facts come from the adapter's `context(text)`, cached on a hash of that context string.
+An edit that leaves the front matter alone reuses every deck fact.
 
-| Field | Meaning | Example (`size:`) |
-|---|---|---|
-| `declared` | what the author wrote, as written, or `absent` | `"4k"` |
-| `effective` | what the renderer will use: the declared value resolved by the key's own resolver, or the key's default | `{ name: "4k", width: 3840, height: 2160, family: "wide" }` |
+**Named deck facts** (each with a fixed meaning, in the lockfile, §3.3):
 
-`effective` comes from the resolver the engine already calls for that key, never a copy (HARD RULE #1). A key with no
-resolver has `effective === declared`, or the table's `default` when absent. Deck facts include the ones the owner named:
-`title`, `size`, `color-mode`, `theme`, `lang`, `split`, `pagination`, `venue`, `typography`, `lenses`, `pace`.
-
-### 2.2 Tier 2: slide and pane facts
-
-One record per written slide, computed by the adapter's `facts(unitText)` from the slide's text, cached on the slide's
-fingerprint (S1); each pane's facts sit inside it under `panes`. Fields:
-
-| Fact | Slide | Pane | From |
+| Fact | `declared` | `effective` (only these five have one) | Resolved by |
 |---|---|---|---|
-| `component` | the effective layout (after `carry` and the deck's `class:`) | the pane's component | the record's `layout`, the component catalog |
-| `variant`, `modifiers` | class words split by the catalog: the component's variant words, then base and plugin modifiers | same | the component manifest's `variants`, `lib/base` modifiers, plugin registers |
-| `role` | the component's function bucket (anchor, statement, inventory, …) | same | the component manifest |
-| `title` | the heading, else the record's `title`, else `absent` (2026-12-11 §3.4) | the `###`, else the pane record's `title` | S6's `title` field |
-| `words` | words of the slide's visible text, by the linter's own counter | same | the lint's word counter, one copy |
-| `media` | images, video, audio: each `{ kind, src, alt }` | same | the model's image tokens |
-| `notes` | which of `@note`, `@say`, `@alt`, `@handout` the slide carries, and each one's word count | n/a | `lib/core/note-grammar.mjs` |
-| `fences` | each fenced block's language (`mermaid`, `ts`, `functionplot`, …) | same | the model's fence tokens |
-| `plugins` | the plugins the slide's content needs (fence owners, inline kinds, typed triggers) | same | the plugin registry |
-| `tokens` | the style tokens the slide will carry: classes, attributes, tags (the shape `scanDocument` returns) | same | `lib/core/style-markdown-scan.mjs` |
-| `hidden`, `lens` | the hide mark; the lens tags | n/a | the record; Lattice's lens carrier |
-| `section` | the section the slide sits in (2026-12-11 §2.1) | n/a | S7 |
+| `deck.size` | as written | `{ name, width, height, family }` | `lib/core/sizes.js` `sizeFor`, as the engine resolves `size:` |
+| `deck.colorMode` | as written | the mode the engine applies, preset fallback and `-dark` theme included | `lib/core/resolve-color-mode.js` `deckColorModeValue` |
+| `deck.theme` | as written | the theme after the preset | `lib/core/resolve-palette.js` `readFrontMatterTheme` |
+| `deck.title` | `title:` as written | `title:`, else the first heading of the first shown slide | the engine's own rule, after §8 question 1 settles which one |
+| `deck.lang` | as written | `lang:`, the deck default when absent | `lib/core/resolve-narration.mjs` `frontMatterLang` |
+| `deck.lenses` | the `lenses:` registry, parsed | n/a | Lente's `parseLensRegistry` |
+| `deck.plugins` | the `plugins:` list | n/a | `lib/core/deck-plugins.mjs` `deckPluginList` |
+
+**Any other key: `deck.setting(key)`.** It answers `{ declared, raw }` for every key the registries know: every
+`DECK_SETTINGS` row (86 today, `lib/core/deck-settings.js`), every plugin register (`withPluginRegisters`). The key list is
+read from the registries at build time, so a new key is answerable with no Lente code. It has no `effective`: the settings
+table has no resolver field and its defaults are prose, and presets resolve across keys (the `editorial` preset sets
+`typography: editorial`, `lib/core/front-matter-key.js:99`, while the table's `typography` default reads `classic`). A key
+that needs an effective value earns a named fact and a resolver, one at a time.
+
+**`deck.raw`** keeps every front-matter line as written, keys this catalog does not know included, in an object with a null
+prototype, so a key named `__proto__` or `constructor` is plain data.
+
+### 2.2 Tier 2: slide and pane facts, own and resolved
+
+One record per written slide; each pane's facts sit inside it under `panes`. Two parts, cached separately:
+
+| Part | Keyed on | Holds |
+|---|---|---|
+| **own** | the unit's fingerprint (S1) | what the slide's text alone says |
+| **resolved** | (fingerprint, `inputs(u)`, context hash) | what the slide is once carried settings and the deck's `class:` apply |
+
+Two identical slides share one **own** entry, rightly; their **resolved** entries differ when their inputs do.
+
+| Fact | Part | Slide | Pane | From |
+|---|---|---|---|---|
+| `classWords` | own | the record's class words as written | the marker's words | the record, read once through the door's memoized `readRecord` |
+| `title` | own | defined by reference to `slide-facts.mjs`'s `title` (the first h1 or h2), else the record's `title` (S6); §8 question 5 settles slides whose only heading is h3 to h6 | the `###`, else the pane record's `title` | `lib/core/slide-facts.mjs`, S6 |
+| `words` | own | words of the visible text, by the linter's own counter | same | `lib/authoring/review-core.js` `proseWordCount`, one copy |
+| `media` | own | each image, video or audio `{ kind, src, alt }` | same | the model's tokens |
+| `notes` | own | which of `@note`, `@say`, `@alt`, `@handout` it carries, and each one's words | n/a | `lib/core/note-grammar.mjs` |
+| `fences` | own | each fenced block's language, sorted | same | the model's fence tokens |
+| `records` | own | each record's **raw text**, as written | same | the comment text |
+| `component`, `variant`, `modifiers`, `role` | resolved | the effective layout after `carry` and the deck's `class:`; the class words split by the catalog | same | the record, `inputs(u)`, the context, the component catalog |
+| `hidden` | resolved | the hide mark | n/a | the record |
+| `lens` | resolved | the lens tags | n/a | Lattice's lens carrier |
+| `plugins` | resolved | the plugins its content needs | same | the plugin registry |
+| `tokens` | resolved | the style tokens it will carry (the `scanDocument` shape) | same | `lib/core/style-markdown-scan.mjs` |
+
+**Records keep their raw text** because `readRecord` drops a field it does not know, and on a record written in a newer
+grammar it can drop the whole record (`ok: false, d: {}`, reproduced by the trio). A newer deck read by an older Lente keeps
+every record as written, even where this Lente cannot parse it.
 
 ### 2.3 Tier 3: derived answers
 
-Folds over tier 2, computed on request, for the whole deck or one lens (`doc.facts(lensId)`), memoized per revision:
+Folds over tier 2, computed on request, for the whole deck or one lens, memoized per revision. A fold over a lens folds only
+the lens's members, in author order (2026-12-11 §3.2). Position-dependent answers live here, not in tier 2.
 
 | Derived fact | Fold |
 |---|---|
-| `components`, `uses(component)` | the set of slide and pane components |
-| `slides`, `pages` | written slides; pages by `pages(lens, layout)` (2026-12-11 §6) |
-| `words`, `notesWords` | sums |
-| `has.closing`, `has.title`, `has.agenda` | any slide whose component is that one |
-| `sections` | the section list (S7) |
-| `media`, `fences`, `plugins` | unions |
-| `styleTokens`, `cssModules` | the token union, then `neededModules` (§5) |
-| `talkMinutes` | the narration estimate from words and `pace` (labeled an estimate, as the use-case layer's `estimate_talk_time`) |
-
-A fold over a lens folds only the lens's members, in author order, with hidden slides out, the way every reader lens is cut
-(2026-12-11 §3.2).
+| `slides.written`, `slides.shown` | count of written slides; the same with hidden slides left out |
+| `pages.written`, `pages.shown` | pages by `pages(lens, layout)` (2026-12-11 §6), with and without hidden slides |
+| `words.written`, `words.shown` | sums, with and without hidden slides |
+| `components` | the sorted set of slide and pane components |
+| `uses(component)` | `true`, `false`, or `unknown` when a slide carries a class word the catalog does not know (§3.1) |
+| `has.closing`, `has.title`, `has.agenda` | any shown slide of that component |
+| `sections` | the section list and each slide's section (S7) |
+| `media`, `fences`, `plugins` | sorted unions |
+| `cssModules` | §5: an estimate, computed on request only |
+| `talkMinutes` | from shown words and `pace`, labeled an estimate |
 
 ### 2.4 Tier 4: render-only answers
 
-Some answers exist only after a render: measured pages under a structural split (`lib/engine/structural-split.js`), the
-pages a pane split makes at a size, overflow, the exact CSS modules the rendered HTML matches, real talk time. Lente never
-pretends to know them. Each has a source-side **estimate** (pages from `pages()`, modules from `style-markdown-scan`), and the
-answer carries `estimate: true` until the host hands Lente a render's measurement (`pageOf`, 2026-12-11 §6). Then the answer is
-the render's, marked with the render's revision.
+Measured pages under a structural split (`lib/engine/structural-split.js`), pages a pane split makes at a size, overflow, the
+exact CSS modules a render matches, real talk time. Each has a source-side estimate and answers `{ value, estimate: true }`
+until the host hands in a render's measurement; then it is the render's, tagged with that render's revision. After an edit
+the render answer stays, flagged `stale: true`, until the next render replaces it.
 
 ### 2.5 Tomorrow's facts
 
 | From | Facts it adds | Tier |
 |---|---|---|
-| E3, the runtime boundary (#3543) and the use-case layer (2026-11-17 §4) | what `read_outline` returns per slide (word count against the layout's budget, note and say length), `check_deck`'s finding counts, required vs advisory findings | 2, 3 |
+| E3, the runtime boundary (#3543), and the use-case layer (2026-11-17 §4) | what `read_outline` returns per slide (words against the layout's budget, note and say length), `check_deck`'s finding counts, required vs advisory findings | 2, 3 |
 | E4, fidelity (#3544) | the venue's scale, narration and Guide presence, motion, adaptive layout per size | 1, 2 |
 | Compose (S13) | each slide's and pane's derived address | 2 |
 | Narration | say-line words, voice, estimated seconds per slide | 2, 3 |
 | Lenses v2 (S10) | select, layout, compose per lens; approval state | 3 |
 
-Each arrives as an additive fact under the contract below. None needs a Lente change beyond its catalog row.
+Each arrives as a new name under the contract below.
 
 ## 3. The contract that holds over time
 
 The owner's bar: an older Lente reading a newer deck, and a newer Lente reading an older one, must both give right answers or
 say plainly what they do not know.
 
-1. **Names are permanent.** A fact's name is never renamed and never reused for another meaning. A retired name keeps
-   answering, through an alias to its replacement, and the catalog marks it `retired: <version>`.
-2. **Additive only.** A new fact, or a new field on a fact's value, needs no version bump. A change of **meaning** (a field
-   that means something else, a unit that changes, a fact that goes away) bumps the catalog version. This is
-   `slide-facts.mjs`'s rule, reused (#15): "`FACTS_VERSION` moves only when a field changes meaning or goes away; a new field is
-   added without a bump."
-3. **Generated, not hand-kept.** The catalog is built at `npm run build` from the registries (§3.3). A new front-matter key, a
-   new `meta` field, a new component or a new plugin register is a new fact with no Lente code. The core knows only generic
-   folds (union, sum, any, count, first); a fact names which fold it takes.
-4. **Unknown keys pass through raw.** A front-matter key or record field this Lente's catalog does not know still appears in
-   `deck.raw` and `slide.raw`, as written, so a newer deck read by an older Lente loses nothing.
-5. **Three states.** Every answer is one of:
-   - `{ value }`: known, here is the value;
+1. **A name never changes meaning.** It is never renamed and never reused. A change of meaning is a **new name**; the old one
+   is marked `retired` in the catalog and keeps answering its old meaning where it still can, or answers
+   `{ retired: true, use: '<new name>' }` where it cannot. (This settles the trio's point that the first draft's rules 1 and 2
+   contradicted each other: no name survives a change of meaning.)
+2. **Additive.** Adding a name, or a field to a record-valued fact, changes no existing answer.
+3. **The catalog has a version and a content hash.** The version `N` counts additions and retirements (it never goes down);
+   the content hash covers every row. The cache key carries the hash, so a Lente upgrade never serves facts computed under
+   another catalog, even one that kept its number.
+4. **Five answer states:**
+   - `{ value }`: known, here it is;
    - `{ absent: true }`: known, and the deck does not have it;
-   - `{ unknown: true, since: V }`: this Lente's catalog predates the fact (catalog version V added it). An older Lente asked
-     for a newer fact says so; it never answers `false` or `0` for a question it cannot read.
-6. **The cache key carries the catalog version.** A slide's facts are cached on `(fingerprint, catalogVersion)`, so a Lente
-   upgrade never serves facts computed under another catalog.
-7. **`lattice facts --json` is versioned.** Its output names `factsVersion` and `catalogVersion`. Every released version's
-   output on a fixed set of decks is kept as a fixture (`test/fixtures/facts/<version>/`), and a later Lente must produce the
-   same answers for every fact both versions know.
+   - `{ unrecognized: true, raw }`: the deck has it, in a form this Lente does not recognize (`size: 8k-future`, which renders
+     at 1280×720 today with no word; a component word the catalog lacks);
+   - `{ unknown: true, catalog: N }`: this Lente's catalog (version `N`) has no such name. An older reader cannot know which
+     later version added a name, so it says which version it has, not which one it lacks;
+   - `{ retired: true, use }`: rule 1.
+   An answer is never `false` or `0` for a question this Lente cannot read.
+5. **Unknown text passes through raw.** `deck.raw` (§2.1) and each slide's `records` (§2.2) keep the text as written.
+6. **Version pinning.** `facts.get(name, { version: N })` answers as catalog `N` defines the name, and refuses a version this
+   Lente does not have, in plain words, the way `slide-facts.mjs`'s `factsRefusal` refuses a package's declared version
+   (`lib/core/code-shape.mjs:147`).
+7. **`lattice facts --json` is versioned.** Its output names `catalog` and `catalogHash`. Every released version's output on a
+   fixed set of decks is kept as a fixture (`test/fixtures/facts/<version>/`), and every later build must reproduce every
+   answer whose name both versions know.
 
-### 3.1 What a fact's catalog row holds
+### 3.1 Worked: an older reader on a newer deck
+
+A deck written for catalog 4 sets `narration-voice: ana` (not a key today) and uses a component `timeline-v2` that catalog 3
+lacks. Lente on catalog 3 reads it:
+
+- `deck.raw['narration-voice']` is `"ana"` (rule 5);
+- `facts.get('deck.narrationVoice')` is `{ unknown: true, catalog: 3 }` (rule 4);
+- the slide's `component` is `{ unrecognized: true, raw: 'timeline-v2' }`, and `uses('timeline')` is `{ unknown: true, catalog: 3 }`, never `false`;
+- every other answer is catalog 3's.
+
+### 3.2 What a catalog row holds
 
 ```ts
 interface FactDef {
-  name: string;                      // permanent: 'deck.size', 'slide.component', 'derived.components'
+  name: string;                      // permanent: 'deck.size', 'slide.component', 'slides.shown'
   tier: 'deck' | 'slide' | 'pane' | 'derived' | 'render';
+  part?: 'own' | 'resolved';         // slide and pane facts
   type: 'string' | 'number' | 'boolean' | 'list' | 'record';
   since: number;                     // the catalog version that added it
-  retired?: number; alias?: string;  // a retired name answers through its alias
-  source: string;                    // the registry row it was generated from: 'deck-settings:size', 'meta:title', …
-  fold?: 'union' | 'sum' | 'any' | 'count' | 'first';   // derived facts only
-  estimate?: true;                   // render facts: a source-side estimate until a render is handed in
+  retired?: number; use?: string;    // rule 1
+  source: string;                    // the reader it calls, e.g. 'resolve-color-mode:deckColorModeValue'
+  fold?: 'union' | 'sum' | 'any' | 'count' | 'first';
+  estimate?: true;
 }
 ```
 
-### 3.2 Versioning with an older reader, worked
+### 3.3 The lockfile
 
-A deck written for catalog 3 sets `motion-style: drift` (a key catalog 3 added). Lente on catalog 2 reads it:
+`lib/core/deck-facts.lock.json` lists every name with its tier, type and `since`. `npm run build:check` fails when a name in
+the lockfile is missing from the catalog, or changed its tier or type, without a `retired` row; and when the catalog has a
+name the lockfile lacks (add it, with the version bump). It is the "names are permanent" rule, enforced.
 
-- `deck.raw['motion-style']` is `"drift"` (rule 4);
-- `facts.get('deck.motion-style')` is `{ unknown: true, since: 3 }` (rule 5);
-- every other fact is answered as catalog 2 defines it.
+## 4. One API, in the host
 
-### 3.3 The registries it is generated from
-
-| Registry | Gives | Where |
-|---|---|---|
-| The settings table | one deck fact per key, its kind, default and resolver | `lib/core/deck-settings.js` `DECK_SETTINGS`, `withPluginRegisters` |
-| The `meta` manifest | one slide fact per record field (`title`, `lens`, `hide`, `focus`, …) | `lib/plugins/meta/meta.manifest.json` → `meta.generated.mjs` |
-| The component catalog | component names, variants, roles, the modifiers each takes | `lib/components/**/*.manifest.json` → the stage catalog |
-| The plugin registry | fences, inline kinds, typed triggers, registers, the assets each needs | `lib/plugins/*.generated.mjs` |
-| The style manifest | module ids and their triggers, for `cssModules` | `dist/styles-min/manifest.json`, `tools/style-needs-lattice.js` |
-
-## 4. Listeners
+**Where it lives.** The catalog, the versions, the answer states and `watch` live in **`lib/core/deck-facts.mjs`**, a sibling
+of the Lattice adapter `lib/core/lente-host.mjs`, imported by the CLI and the Studio alike (HARD RULE #1). Lente's immutable
+core gains only what the adapter needs to compute facts correctly: `inputs(u)`, `context(text)` and `Change.context.changed`
+(see "What it builds on"). Lente's core stays free of Lattice and of Fuoco (`checkLenteBoundary`).
 
 ```ts
-// On the host's one writer (2026-12-11 §2.2), never on the immutable Doc.
-interface FactWatch {
-  watch(facts: string[], o: { lens?: LensId }, cb: (moved: FactMove[], rev: string) => void): () => void;  // returns unwatch
+// lib/core/deck-facts.mjs — one object per open deck, beside the host's one writer (2026-12-11 §2.2)
+interface DeckFacts {
+  get(name: string, o?: { lens?: LensId; version?: number }): Answer;
+  setting(key: string): Answer;                                  // { value: { declared, raw } } | { absent } | …
+  slide(id: SlideId, o?: { version?: number }): Record<string, Answer>;
+  watch(names: string[], o: { lens?: LensId }, cb: (moved: Moved[], revision: string) => void): () => void;
+  advance(next: Doc, change: Change): { change: Change; moved: Moved[] };   // called by the host's writer, once per revision
 }
-type FactMove = { fact: string; lens?: LensId; before: Answer; after: Answer };
+type Moved = { name: string; lens?: LensId; before: Answer; after: Answer };
 ```
 
-- **Where it lives.** The host keeps one `Doc` and advances it from one place (in the Studio, the source setter every edit
-  passes through). The watch table lives beside that writer. The core stays pure: it computes facts; it never calls anyone.
-- **What it computes.** After each `type()` or `apply()`, the host asks the new `Doc` for the watched facts only, for each
-  watched lens. Slide facts come from the fingerprint cache, so an edit inside one slide recomputes that slide alone, then the
-  folds that read it.
-- **When it fires.** Only when a watched fact's answer differs from the last revision's (deep equality on the canonical JSON).
-  A keystroke that changes no watched fact calls nothing.
-- **Coalescing.** One call per watcher per revision, with every fact that moved. A burst of edits that land in one task (a
-  paste, an op batch) is one revision. A host that wants fewer calls debounces in its callback; Lente does not guess a delay.
-- **`Change` lists what moved.** The change record gains `facts: string[]`: the watched facts whose answer moved in this
-  revision. Unwatched facts stay lazy and are never listed, so watching costs nothing for a fact nobody watches.
-- **No rehash to find them.** Only the units in `slides.added` and `slides.edited` can change a slide fact, and `removed` and
-  `moved` can change a fold. So a revision whose four lists are empty moves no fact, and otherwise the host recomputes those
-  units' facts (cache hits for the rest) and re-folds only the watched derived facts.
-- **Hosts.** The Studio (a panel that shows "this deck needs the `chart` styles", a badge on a closing-slide check), the CLI's
-  `lattice facts --watch deck.md` (a line per move, for scripts), and an MCP server's resource subscription (use-case layer §6).
+One call shape, one naming style: dotted names (`deck.colorMode`, `slides.shown`), one `get`. `Change` gets **no** facts
+field: the writer calls `advance()` after each `type()` or `apply()`, and that returns `{ change, moved }`.
 
-## 5. The CSS bundle path
+### 4.1 Listener semantics
 
-```
-slide facts (tokens, per slide, cached)  ──fold per deck or lens──►  style tokens { c, a, t, i }
-      ──neededModules(index, tokens)──►  module flags  ──manifest order──►  one sheet (on the fly) or a .css (download)
-```
+- **What it computes.** Only watched names, for each watched lens. Own facts come from the fingerprint cache, so an edit inside
+  one slide recomputes that slide; resolved facts recompute where `inputs(u)` or the context moved; then the folds that read
+  them. Unwatched names stay lazy.
+- **When it fires.** Only when a watched answer differs from the last revision's, compared as canonical JSON (§2). One call per
+  watcher per revision, listing every name that moved. A revision whose `slides` lists are empty **and** whose
+  `context.changed` is false moves no slide fact; any other revision is checked.
+- **The baseline.** `watch()` computes the current answers and stores them as the baseline; it does not call back for them.
+  The first call is the first move after registration.
+- **Re-entrancy.** A callback that edits the deck does not re-enter `advance()`: the edit is queued, and its revision is
+  delivered after the current dispatch finishes, in revision order.
+- **A deleted lens** answers `{ absent: true }`, which a watcher of that lens sees as a move.
+- **Render answers** stay until the next render, flagged `stale: true` after an edit (§2.4); the flag flipping is a move.
+- **Not on the typing path**: `cssModules` (68 ms at 1,000 slides, §6) cannot be watched with `typing: true`; a watcher of it
+  is called on the host's idle or save signal, not per keystroke.
+- **Hosts.** The Studio (a "this deck needs the chart styles" note, a closing-slide check), `lattice facts --watch deck.md`
+  (a line per move), and an MCP server's resource subscription (use-case layer §6).
 
-- **Reused, not rebuilt (#15).** `scanMarkdown` (`lib/core/style-markdown-scan.mjs`) already returns the token shape from a
-  deck's source, and `neededModules` (`lib/core/style-needs-scan.mjs:57`) accepts it. A slide's `tokens` fact is
-  `scanMarkdown` run on that slide; the deck's or lens's tokens are their union; the bundle is the modules in
-  `dist/styles-min/manifest.json` order, so the cascade never changes (#26).
-- **Per lens.** A lens's bundle folds only its members' tokens, so a "brief" lens without charts drops the chart modules.
-- **On the fly and as a download.** The Studio asks `facts('derived.cssModules', { lens })` and loads those modules; the
-  CLI writes them: `lattice css deck.md [--lens id] > deck.css`.
+## 5. The CSS path
 
-**The honest caveats, measured:**
+**Exact, where a deck leaves the Studio.** `lattice css deck.md [--lens id]` renders the deck (for a lens, the materialized
+lens, 2026-12-11 §5) and prunes the sheet with the existing exact per-file prune, `lib/export/player-prune.js`, which the HTML
+player already ships. No new matcher: the render decides. **UNVERIFIED:** whether the pruned output carries a non-default
+theme's sheet; F5's first proof checks it.
 
-- **It is a prediction.** The source scan cannot see what the engine's transforms add. In October it named a deck's modules
-  exactly on 49% of decks (2026-12-01 §2); a module it misses is found by the rendered scan, which stays the correctness check,
-  and a module it over-asks for costs bytes only. Slice F5 measures the facts path against the rendered scan on the whole corpus
-  before anything relies on it.
-- **The floor.** On 2026-12-01 the always-needed floor was 335 KB of a 1,213 KB sheet, two thirds of it three modules the
-  scan matched on every deck (2026-12-01 §3.4). Slice 1 of that note (#3722) re-keyed them. **Today the floor is 42 modules,
-  104 KB of the 1,242 KB sheet** (KiB, as 2026-12-01 counts: 106,302 and 1,271,700 bytes), plus 13 always-needed modules
-  (44 KB), from `buildLatticeIndex()` in `tools/style-needs-lattice.js`, recomputed for this note at `0cf9ce4`.
-  A per-deck bundle is that floor plus the deck's modules.
-- **First visit is not where it pays.** That note's slice 3 measured a cut sheet on the Studio's first visit: the slide was
-  clear 0.12 s sooner against a 0.30 s bar, and the first tap 0.59 s slower, so the runtime loader stays opt-in (2026-12-01 §7).
-  The facts path does not change that. It pays where a deck leaves the Studio: a download, a shared HTML player (which already
-  prunes per file, `lib/export/player-prune.js`), a published lens.
+**An estimate, for a live loader only.** The source prediction (`scanMarkdown`, `lib/core/style-markdown-scan.mjs`, then
+`neededModules`, `lib/core/style-needs-scan.mjs:57`) is `derived.cssModules`, always `{ value, estimate: true }`. It
+**fails closed**: a host that uses it loads the floor, the estimate, and then the rest of the sheet when the render's scan
+finds a miss, never a sheet smaller than the render needs. The trio reproduced four ways a per-slide fold under-matches:
+
+| Miss | Example | Fix in the fold |
+|---|---|---|
+| the front matter's classes | 12 of 440 decks lose a `finish-*` | fold the context's tokens in |
+| pane components | `examples/pane-layouts.md` | fold each pane's tokens |
+| a carry from outside a lens | a lens whose member inherits a carried class | resolved tokens, keyed on `inputs(u)` (§2.2) |
+| inline style text (`s`) | `examples/quadrant-label-sizing.md` | carry `s` through the fold |
+
+**The floor.** On 2026-12-01 the always-needed floor was 335 KB of a 1,213 KB sheet, two thirds of it three modules the scan
+matched on every deck (2026-12-01 §3.4); slice 1 of that note (#3722) re-keyed them. **At `0cf9ce4` the floor is 42 modules,
+104 KB of the 1,242 KB sheet** (KiB, as 2026-12-01 counts: 106,302 and 1,271,700 bytes), plus 13 always-needed modules
+(44,565 bytes), from `buildLatticeIndex()` in `tools/style-needs-lattice.js`; the trio counted 11 always-needed modules at
+41 KB on its run, and F5 records the count at its own base. **First visit is not where it pays:** that note's slice 3 cleared
+the Studio's first slide 0.12 s sooner against a 0.30 s bar and slowed the first tap 0.59 s, so the runtime loader stays
+opt-in (2026-12-01 §7). The exact path pays where a deck leaves the Studio: a download, a shared player, a published lens.
 
 ## 6. The bench
 
 Measured on this container, Node 22, the gallery baseline deck (`test/integration/baseline-decks/gallery.md`) tiled to size,
-a third of the slides tagged into a lens, the method of 2026-12-11 Appendix A. A scratch prototype (not committed) computed
-these slide facts: component and modifiers, lens, hide, title, words, images, fences, notes. Three runs each.
+a third of the slides tagged into a lens, the method of 2026-12-11 Appendix A. A scratch prototype (Appendix A) computed own
+slide facts: class words, lens, hide, title, words, images, fences, notes. Three runs each.
 
 The adapter reads a slide's records once, through the door's memoized `readRecord` (`lib/core/meta-door.mjs`). The second
 block is the same prototype with four separate `readMetaField` calls instead, kept to show why.
@@ -562,14 +610,19 @@ block is the same prototype with four separate `readMetaField` calls instead, ke
 | All facts, cold, p50 | 0.37–0.39 ms | 2.59–2.76 ms | 25.5–26.8 ms |
 | One slide recomputed after an edit, p95 | 0.28–0.44 ms | 0.28–0.35 ms | 0.21–0.28 ms |
 
-**Read:** the desk's quick numbers reproduce: all facts 2.4 and 22 ms then, 2.2 to 2.3 and 22.4 to 23.1 ms here; one slide
-0.04 ms p95 then and now. Reading the record field by field costs ten times as much per slide (0.13 ms p50, 0.31 ms p95 for
-four `readMetaField` calls, against 0.02 ms for every text scan together), because each call re-reads the slide's comments;
-the door's `readRecord` is memoized on the comment text, which most edits leave alone (0.001 ms p50). Folds and dispatch stay
-well under a tenth of a millisecond at 1,000 slides. The prototype's word counter is a plain regex, not the linter's; F2 uses
-the linter's one counter and re-measures.
+| `cssModules` over the deck text, p50 (two runs, `.scratch/facts/css.mjs`) | 100 slides | 1,000 slides |
+|---|---:|---:|
+| `scanMarkdown` | 1.1–1.4 ms | 10.4 ms |
+| `neededModules` over those tokens | 7.0–7.1 ms | 68.3–68.8 ms |
 
-**The gates** (a new `lente-facts` group in `npm run bench`, HARD RULE #19; gate above the observed spread, #32, #34):
+**Read:** the desk's quick numbers reproduce: all facts 2.4 and 22 ms then, 2.2 to 2.3 and 22.4 to 23.1 ms here; one slide
+0.04 ms p95 then and now; the trio measured 25 to 45% faster on its machine. Reading the record field by field costs ten
+times as much per slide, because each `readMetaField` re-reads the slide's comments; the door's `readRecord` is memoized on
+the comment text (0.001 ms p50 when it did not change). `cssModules` is the one expensive answer: `neededModules` scans each
+module's `defines` names across the whole text, so it is linear in text × names. It is therefore computed on request, never on
+the typing path (§4.1); F5 may index `defines` per slide so a one-slide edit re-scans one slide, and reports the number.
+
+**The gates** (a `lente-facts` group in `npm run bench`, HARD RULE #19; set above the observed spread, #32, #34):
 
 | Operation | Gate: 100 / 1,000 slides |
 |---|---:|
@@ -577,34 +630,54 @@ the linter's one counter and re-measures.
 | One slide recomputed | ≤ 0.2 / ≤ 0.2 ms p95 |
 | A fold, deck or lens | ≤ 0.1 / ≤ 0.2 ms p95 |
 | A watch dispatch, 20 watchers | ≤ 0.1 / ≤ 0.2 ms p95 |
-| `type()` with four watched facts | inside 2026-12-11 §7's gate (≤ 2 / ≤ 4.5 ms p95): a watched edit adds at most recompute + fold + dispatch, about 0.15 ms at 1,000 slides |
+| `cssModules` on request | ≤ 15 / ≤ 120 ms p50 |
+| `type()` with four watched facts (not `cssModules`) | inside 2026-12-11 §7's gate (≤ 2 / ≤ 4.5 ms p95): a watched edit adds at most recompute + fold + dispatch, about 0.15 ms at 1,000 slides |
 
-With no watcher, facts cost nothing on the typing path: they are computed only when asked.
+With no watcher, facts cost nothing on the typing path.
 
 ## 7. The slices
 
-Each slice is one commit, carries its proofs and bench numbers, and deletes what it replaces. They fit the two existing
-sessions without a third (#25).
+All six go in **one PR on session B** (a 7th PR in the plan, §8 question 6), one commit each, so nothing waits on another
+session's PR. Each names what it deletes, and each proof has a failing arm, a repeat-green run and a run under load (#34).
+A slice that would settle a reader disagreement waits for the owner's answer to it (§8).
 
-| # | Slice | Session, PR | Replaces | Proof |
-|---|---|---|---|---|
-| F1 | **The catalog generator and the contract**: `FactDef`, the build step from the registries, the three answer states, `catalogVersion` | B, a new PR after PR 3 | nothing (new) | a new settings key, `meta` field, component and plugin register each appear as a fact with no Lente code; an unknown key passes through raw; an older catalog answers `unknown since V` |
-| F2 | **Slide and pane facts in the Lattice adapter** behind S1's hook, records read once through the door | B, same PR | the readers §1 marks as re-parsing | every §1 question answered from `doc.facts`, equal to today's reader on the corpus; one-slide recompute ≤ 0.2 ms p95 |
-| F3 | **Derived folds per lens** | B, same PR | the duplicate counters §1 lists | slide count, words, components, `has.closing` equal on the corpus to today's answers; per-lens folds hold only members |
-| F4 | **`watch()` on the host writer and `Change.facts`** | B, PR 5 (Fuoco follows Lente touches the same writer) | nothing (new) | fires only on a move; one call per revision; no work for an unwatched fact; `type()` gate held |
-| F5 | **The CSS path**: `derived.cssModules`, `lattice css --lens` | A, PR 4 (beside `--lens`) | nothing (new) | exactness against the rendered scan on all 296 audit decks, reported; 0 misses after the rendered check; bytes per deck and per lens |
-| F6 | **`lattice facts --json` and its fixtures** | A, PR 4 | nothing (new) | output versioned; released fixtures kept; a later build passes every fixture |
-
-F1 to F3 need a PR the approved plan does not have (a 7th), and agents beyond the 12: one card checker. §8 asks.
+| # | Slice | Deletes (each caller moves to `deck-facts`) | Proof |
+|---|---|---|---|
+| F1 | **The catalog, the lockfile and the answer states**: `FactDef`, the five states, `catalog` and `catalogHash`, `deck.setting(key)` from the registries, version pinning | nothing (new) | a new settings key answers through `setting()` with no Lente code; removing a locked name fails `build:check`; an older catalog answers `{ unknown, catalog }`; `size: 8k-future` answers `unrecognized`; a pinned unknown version is refused |
+| F2 | **Own and resolved slide facts, deck facts from `context()`**, behind #4077's fixed hook | `slideClassDirectives` in `lib/core/class-directive-scan.mjs:109` (the unmemoized copy; lint keeps its memoized one until F3); `commentClassReader` in `docs/src/lib/lente/suggest.ts:21` (a removed syntax) | every own and resolved fact equals today's reader on the 440-deck corpus; the trio's `carry` repro answers `divider` on slides 2 and 3; one-slide recompute ≤ 0.2 ms p95 |
+| F3 | **Derived folds per lens, with `shown` and `written`** | `slideCount` in `docs/src/components/studio/ai/mastro-edits.js:339`; `countSlides` in `docs/src/components/studio/coach/coach-core.ts:145`; `slideWords` in `docs/src/components/studio/mastro-agent.ts:147` and `wordsOf` in `docs/src/components/studio/present/rehearsal.js:77` (to the linter's one counter); after §8's answers, the losing side of each disagreement | each fold equals today's answer where today's readers agree; per-lens folds hold only members; `shown` and `written` differ exactly by the hidden slides |
+| F4 | **The host API and `watch()`** with §4.1's semantics | `slideCount`'s 64-entry memo in `docs/src/components/studio/studio-store.ts:267` (the deck chips read `slides.shown`) | fires only on a move; once per revision; baseline not delivered; a re-entrant edit queued in order; a deleted lens moves to `absent`; no work for an unwatched name; `type()` gate held |
+| F5 | **The CSS path**: `lattice css [--lens]` (render, then `player-prune`); `cssModules` as a fail-closed estimate with the four fold fixes | `warm`'s own class-word scan in `docs/src/lib/style-loader.ts:319` (the estimate replaces it) | the pruned sheet renders every corpus deck pixel-identical to the full sheet; the theme-sheet question answered; estimate misses counted against the render's scan on the 296 audit decks; `cssModules` ≤ 120 ms at 1,000 slides. `--lens` lands once S9's `materialize` is on `main` (a merged dependency, not a session's) |
+| F6 | **`lattice facts --json` and its fixtures** | nothing (new) | output names `catalog` and `catalogHash`; a fixture per released version; a later build passes every fixture |
 
 ## 8. Questions for the owner
 
 | # | Question | Options | Recommendation |
 |---|---|---|---|
-| 1 | Approve this design? | A. Yes, build it as §7. B. Yes, but not before 1.0. C. Revise | **A**, after the slices already planned: none of it changes exported bytes, and S1's hook is already built |
-| 2 | Where do F1 to F3 go? | A. A 7th PR on session B after PR 3, one more card checker (13 agents). B. Fold them into PR 5 (one bigger PR, no new agent) | **A**: PR 5 is already Fuoco's renames and the outliner glue; a facts PR reviews on its own |
-| 3 | Does `lattice css` ship? | A. Yes, as a download only (CLI and the Studio's export). B. Also as the Studio's live loader. C. Not yet | **A**: §5's measurement says a live first-visit cut does not pay today; a download does |
-| 4 | Keep released `facts --json` outputs as fixtures forever? | A. Yes, per released version. B. Only the last two versions | **A**: the fixture is what makes "an older reader" a test rather than a promise |
+| 1 | **Deck title with hidden slides.** `lattice.js:3540` takes the first heading of the first **shown** slide; `lattice.js:2328` takes the first heading anywhere, hidden slides included. Which is the deck's title? | A. First shown slide. B. First slide, hidden or not | **A**: a reader never sees a hidden slide, so its heading should not name the deck |
+| 2 | **Does `divider light` open a section?** `present-sections.ts:22` says no; `agenda-autofill.js:163` and `lint-core.js:9684` count it | A. No (only dark dividers). B. Yes | **A**: `divider.docs.md` calls `light` "a narrower re-focus within a section", and the state-machine note already chose it (2026-12-11 §2.1) |
+| 3 | **Empty slides.** `splitSlides` drops only a blank first chunk; `parseSlides` drops every empty slide; the kernel renders them | A. Count what the engine renders. B. Drop empties | **A**: the count should match the PDF |
+| 4 | **The front matter's `class:` when repeated.** Most readers take the last line; `chart-authoring-census.mjs:125` and `style-needs-audit.mjs:96` take the first, and lint's `splitsOnHeadings` lets any `split: rule` line win | A. The last line wins everywhere, as the engine reads it. B. Leave the tools | **A**: one rule; the tools are wrong today |
+| 5 | **A slide whose only heading is h3 to h6.** `slide-facts.mjs` gives it no title (h1 or h2 only); S6's `title-missing` treats any heading as a title | A. Any heading is a title (S6). B. h1 or h2 only (`slide-facts`) | **A**, and `slide-facts.mjs` follows at its next version: a `### Findings` slide is titled to a reader |
+| 6 | **Where do F1 to F6 go?** | A. A 7th PR on session B, one more card checker (13 agents). B. Fold them into PR 5 | **A**: PR 5 is Fuoco's renames and the outliner glue; a facts PR reviews on its own |
+| 7 | **Does `lattice css` ship?** | A. Yes, exact, as a download (CLI and the Studio's export). B. Also as a live loader. C. Not yet | **A**: §5's measurements say a live first-visit cut does not pay today; an exact download does |
+| 8 | **Approve this design?** | A. Yes, build §7 after the slices already planned. B. Yes, after 1.0. C. Revise | **A**: none of it changes exported bytes; S1's hook is already built |
+
+## 9. The trio's eleven items, answered
+
+| # | Item | Answered in |
+|---|---|---|
+| 1 | Cache key and context: own vs resolved, `section` to derived, a front-matter signal | §2.2, §2.3, "What it builds on" (`Change.context`), §4.1 |
+| 2 | A seam for deck facts | §2.1 (`context()`) |
+| 3 | A small hand-named catalog, `deck.setting(key)`, effective only via resolvers, a lockfile | §2.1, §3.3 |
+| 4 | Forward compatibility: `{unknown, catalog}`, raw records, unrecognized values, pinning, the rule contradiction | §2.1, §2.2, §3 rules 1, 4–6, §3.1 |
+| 5 | Exact CSS where it leaves the Studio; the estimate fails closed; four misses; the theme sheet | §5 |
+| 6 | `cssModules` benched and gated, not on the typing path | §6, §4.1 |
+| 7 | One API, placed; no `Change.facts` | §4 |
+| 8 | Listener semantics | §2 (canonical data), §4.1 |
+| 9 | `shown` and `written` | §2.3 |
+| 10 | All slices in one PR, deletions named, #34 proofs, disagreements to the owner | §7, §8 questions 1–5 |
+| 11 | Counts (159 rows; always-needed modules), `d75158f`, author text and a null-prototype `deck.raw`, the content hash, title by reference, a real future key | §1, §5, "What it builds on", §2, §2.1, §3 rule 3, §2.2, §3.1 |
 
 ## Appendix A. The bench prototype
 
@@ -671,5 +744,27 @@ for (const n of [10, 100, 1000]) {
     for (const w of watchers) if (w.facts.some((f) => moved.includes(f))) w.fired++; prev = next; disp.push(performance.now() - t);
   }
   console.log(JSON.stringify({ n, coldAllFacts_p50: +pct(cold, 0.5).toFixed(2), oneSlide_p95: +pct(one, 0.95).toFixed(3), foldAll_p95: +pct(foldAll, 0.95).toFixed(3), foldLens_p95: +pct(foldLens, 0.95).toFixed(3), watchDispatch_p95: +pct(disp, 0.95).toFixed(3), fired: watchers.reduce((a, w) => a + w.fired, 0) }));
+}
+```
+
+The `cssModules` rows of §6 come from this second script, saved as `.scratch/facts/css.mjs`, two runs:
+
+```js
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { frontMatterBlockOf, splitSlideChunks } from '../../lib/core/slide-boundaries.mjs';
+import { scanMarkdown } from '../../lib/core/style-markdown-scan.mjs';
+import { neededModules } from '../../lib/core/style-needs-scan.mjs';
+const require = createRequire(import.meta.url);
+const ix = require('../../tools/style-needs-lattice.js').buildLatticeIndex();
+const src = readFileSync('test/integration/baseline-decks/gallery.md', 'utf8');
+const fm = frontMatterBlockOf(src);
+const chunks = splitSlideChunks(src.slice(fm.length)).chunks.map((c) => c.trim()).filter(Boolean);
+const pct = (a, p) => [...a].sort((x, y) => x - y)[Math.floor(p * a.length)];
+for (const n of [100, 1000]) {
+  const text = fm + Array.from({ length: n }, (_, i) => chunks[i % chunks.length]).join('\n\n---\n\n');
+  const scan = [], need = [];
+  for (let r = 0; r < 9; r++) { let t = performance.now(); const tok = scanMarkdown(text); scan.push(performance.now() - t); t = performance.now(); neededModules(ix.index, tok); need.push(performance.now() - t); }
+  console.log(n, 'scanMarkdown p50', pct(scan, 0.5).toFixed(1), 'ms; neededModules p50', pct(need, 0.5).toFixed(1), 'ms');
 }
 ```
