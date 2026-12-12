@@ -18,3 +18,7 @@ picture Lattice's old header readers got wrong (engineering/decisions/2026-11-13
 | `mug-exif-after-frame.jpg` | `mug.jpg`, stored a quarter turn anticlockwise | its EXIF Orientation 6 sits after the frame header |
 | `canoe-turned.png` | `canoe.jpg` at 480×300, stored a quarter turn anticlockwise, 128 colors | a PNG `eXIf` chunk with Orientation 6 |
 | `canoe.avif` | `canoe.jpg` | an AVIF |
+
+`getting-started/` holds real screenshots of the Studio for `examples/getting-started.md`, captured from this repo's own
+docs site (`astro dev`) on a fresh browser profile at 1440 × 900, three pixels to the point, then cropped to the part each
+slide is about.
