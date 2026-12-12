@@ -35,7 +35,7 @@ function usageLine(uses: string[]): string | null {
 const clock = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
 /**
- * Workspace › AI › Connections: where the Studio can reach models
+ * Settings › OpenRouter and Other providers: where the Studio can reach models
  * (engineering/decisions/2026-11-08-studio-ai-routes-ux.md §1; key handling:
  * 2026-11-06-studio-byok-key-lifecycle.md §7). OpenRouter first, one connection with two ways in
  * (sign in, or paste a key); then the author's own provider keys; then this device. Each row says

@@ -10,7 +10,7 @@ import { settingsMatch } from '@/lib/settings-search';
 import { useBreakpoint, useIsPhone, useLandscapePhone } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';
 import { hydrateChat } from './chat-store';
-import { SETTINGS_GROUPS, type SettingsSectionId, settingsSectionLabel } from './settings-map';
+import { askedSettingsSection, firstSettingsSection, SETTINGS_GROUPS, type SettingsSectionId, settingsSectionLabel, storedCloudKeys } from './settings-map';
 import { SHARE_HEADER, SHARE_MENU, ShareRow } from './share-menu';
 import { loadChat } from './studio-store';
 
@@ -93,9 +93,9 @@ export function ShareShell({ open, onOpenChange, deckTitle, children }: { open: 
 //
 // engineering/decisions/2026-12-12-studio-settings-ia.md. One map, grouped by what a person is
 // trying to do: a sidebar of sections on a pointer surface, a list that opens one section on a
-// phone. The map lives here, beside the loading frame, so the frame and the real sheet draw the
-// same list and the sheet does not move when it loads. Text only: no icons, so this eager module
-// stays small (the route budget measures it).
+// phone. The map is `settings-map.ts`; the frame lives here, beside the loading shell, so the shell
+// and the real sheet draw the same frame and the sheet does not move when it loads. No icon per
+// section (two glyphs only: search, and the phone row chevron), so this eager module stays small.
 
 export { openSettingsSection, SETTINGS_GROUPS, SETTINGS_SECTION_EVENT, SETTINGS_SECTIONS, type SettingsSectionId, settingsSectionLabel } from './settings-map';
 
@@ -183,6 +183,12 @@ export function SettingsFrame({
 	// ONE tree at every width, so crossing the breakpoint (a phone rotated, an iPad in Split View, a
 	// window dragged narrow) keeps the open section and whatever is open inside it, a chooser
 	// included. On a phone the list and the section take turns; the section's body never remounts.
+	// On a phone the list unmounts when a section opens, and focus would fall to the page: move it to
+	// the section's title, so a screen reader announces where it landed and Tab goes on from there.
+	const bodyRef = React.useRef<HTMLDivElement>(null);
+	React.useEffect(() => {
+		if (phone && section && !inert) bodyRef.current?.querySelector<HTMLElement>('[data-settings-title]')?.focus({ preventScroll: true });
+	}, [phone, section, inert]);
 	const showList = !phone || section === null;
 	const showSection = !phone || section !== null;
 	return (
@@ -190,7 +196,7 @@ export function SettingsFrame({
 			{showList ? (
 				<div className={phone ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain p-4' : 'w-[212px] shrink-0 overflow-y-auto overscroll-contain border-r border-border bg-[color-mix(in_srgb,var(--text-heading)_3%,transparent)] p-2.5'}>{list}</div>
 			) : null}
-			{showSection ? <PanelBody padded={false} className={phone ? 'p-5' : 'p-6'}>{children}</PanelBody> : null}
+			{showSection ? <PanelBody ref={bodyRef} padded={false} className={phone ? 'p-5' : 'p-6'}>{children}</PanelBody> : null}
 		</div>
 	);
 }
@@ -199,7 +205,7 @@ export function SettingsFrame({
 export function SettingsSectionTitle({ id, lead }: { id: SettingsSectionId; lead?: React.ReactNode }) {
 	return (
 		<div className="mb-4">
-			<h3 className="text-[19px] font-semibold leading-tight text-[var(--text-heading)]">{settingsSectionLabel(id)}</h3>
+			<h3 data-settings-title="" tabIndex={-1} className="text-[19px] font-semibold leading-tight text-[var(--text-heading)] outline-none">{settingsSectionLabel(id)}</h3>
 			{lead ? <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">{lead}</p> : null}
 		</div>
 	);
@@ -256,7 +262,13 @@ export function WorkspaceShell({ open, onOpenChange, children }: { open: boolean
 			<PanelHeader icon={WORKSPACE_HEADER.icon} title={WORKSPACE_HEADER.title} />
 			{/* The frame the real sheet draws, inert, with the section area loading. On a phone the list
 			    IS the first screen, so it shows whole; on a pointer surface the section pane loads. */}
-			<SettingsFrame section={phone ? null : 'openrouter'} onSelect={() => {}} phone={phone} inert>
+			<SettingsFrame
+				section={phone ? null : (askedSettingsSection() ?? firstSettingsSection())}
+				onSelect={() => {}}
+				phone={phone}
+				status={{ openrouter: storedCloudKeys().openrouter ? { text: 'Connected' } : { text: 'Not connected', tone: 'warn' } }}
+				inert
+			>
 				{children ?? <Loading what="Settings" />}
 			</SettingsFrame>
 		</PanelSheet>

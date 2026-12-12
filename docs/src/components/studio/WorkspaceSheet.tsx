@@ -10,8 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { clearCrashReports, collectCrashReports, crashReportStats, OPEN_CRASH_REPORT_EVENT, startCrashSentinel, stopCrashSentinel } from '@/lib/crash-sentinel';
 import { OVERRIDE_KEY } from '@/lib/device-tier-keys';
+import { readChatSelection } from '@/lib/model-selection.js';
 import { notify } from '@/lib/notify';
-import { openRouterKeyHint, providerKeyHint } from '@/lib/openrouter-key.js';
 import { useIsPhone } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';
 import { FIDELITY_OVERLAY_AVAILABLE, fidelityOverlayEnabled, onFidelityOverlayEnabledChange, setFidelityOverlayEnabled } from '@/playground/fidelity-overlay-prefs';
@@ -24,7 +24,7 @@ import { onToursEnabledChange, setToursEnabled, toursEnabled } from '@/playgroun
 import { onViewportDebugEnabledChange, setViewportDebugEnabled, VIEWPORT_DEBUG_AVAILABLE, viewportDebugEnabled } from '@/playground/viewport-debug-prefs';
 import { onVizOverlayEnabledChange, setVizOverlayEnabled, VIZ_OVERLAY_AVAILABLE, vizOverlayEnabled } from '@/playground/viz-overlay-prefs';
 import { ChatModelSection, ImageReaderSection, ProvidersSection, VoiceModelSection } from './AiModelSections';
-import { KEY_PROVIDERS, OtherProviders } from './ApiKeyPanel';
+import { OtherProviders } from './ApiKeyPanel';
 import { disconnectAllProviders, } from './api-key';
 import { packBundle } from './asset-bundle';
 import { type BackupBusy, BackupRestore } from './BackupRestore';
@@ -40,6 +40,7 @@ import { describeLocalUse } from './local-quota';
 import { connectOpenRouter, mastroSpend, setBudget, useMastroStatus } from './mastro';
 import { AI_MODELS_LEAD, AI_USED_BY, SETTINGS_SECTION_EVENT, SETTINGS_SECTIONS, SettingsFrame, type SettingsSectionId, SettingsSectionTitle, WORKSPACE_HEADER, WorkspaceGroupLabel, WorkspaceSelectionLabel } from './panel-shells';
 import { listStoredScenes } from './scene-library';
+import { askedSettingsSection, clearAskedSettingsSection, firstSettingsSection, storedCloudKeys } from './settings-map';
 import { languageFor } from './studio-language';
 import {
 	type HandleStyle,
@@ -95,7 +96,7 @@ function GovRow({ icon, title, description, stat, armed, busy, onArm, onConfirm,
 	);
 }
 
-// The two on-canvas placement-handle styles the General tab offers (mirrors the finish
+// The two on-canvas placement-handle styles Settings › Editing offers (mirrors the finish
 // designer's CanvasHandles): a familiar grab-knob, or a precise see-through reticle.
 // The three posture stops, as a WORKSPACE preference — which surface the Studio
 // opens on. Previously the boot stop was only ever DERIVED (first visit → Read)
@@ -112,7 +113,7 @@ const HANDLE_CHOICES: { value: HandleStyle; title: string; blurb: string }[] = [
 	{ value: 'reticle', title: 'Precision', blurb: 'A see-through crosshair for exact placement' },
 ];
 
-// The two Share → PDF page-image formats the General tab offers. PNG is the
+// The two Share → PDF page-image formats Settings › Export offers. PNG is the
 // lossless default; JPEG trades exactness for size on the decks where that trade
 // pays — a call that belongs to the user, so it's a preference.
 //
@@ -172,11 +173,6 @@ function HandlePreview({ kind }: { kind: HandleStyle }) {
 /** What the Appearance section reads and writes; the Studio owns the theme and the mode. */
 export type SettingsAppearance = { palette: string; mode: string; saved: SavedTheme[]; onPalette: (name: string) => void; onMode: () => void };
 
-/** Any cloud route has a key in this browser (read from storage, so it is right on the first frame). */
-function anyCloudKey(): boolean {
-	return !!openRouterKeyHint() || KEY_PROVIDERS.some((p) => !!providerKeyHint(p));
-}
-
 export function WorkspaceSheet({
 	open,
 	onOpenChange,
@@ -191,42 +187,43 @@ export function WorkspaceSheet({
 	onOpenFeedback?: () => void;
 }) {
 	const phone = useIsPhone();
-	const [section, setSection] = React.useState<SettingsSectionId>('openrouter');
-	// On a phone the list is the first screen; a section is a level below it.
-	const [phoneSection, setPhoneSection] = React.useState<SettingsSectionId | null>(null);
-	// Each open starts where a person needs to be: OpenRouter until a cloud route is connected,
-	// otherwise Models. A caller that names a section (the needs-key cards) wins over both.
-	const asked = React.useRef<SettingsSectionId | null>(null);
+	// Where an open starts: the section a caller asked for (`openSettingsSection`), else OpenRouter
+	// until a cloud route is connected, else Models. Decided WHILE RENDERING, not in an effect, so the
+	// first frame already shows it (the loading frame picks the same way, so nothing moves on load).
+	// On a phone the list is the first screen unless a section was asked for; off a phone the phone
+	// section tracks the open one, so narrowing the window keeps you where you are.
+	const startAt = (): [SettingsSectionId, SettingsSectionId | null] => {
+		const asked = askedSettingsSection();
+		const at = asked ?? firstSettingsSection(readChatSelection().source === 'device');
+		return [at, phone && !asked ? null : at];
+	};
+	const [section, setSection] = React.useState<SettingsSectionId>(() => startAt()[0]);
+	const [phoneSection, setPhoneSection] = React.useState<SettingsSectionId | null>(() => startAt()[1]);
+	const [wasOpen, setWasOpen] = React.useState(open);
+	if (open !== wasOpen) {
+		setWasOpen(open);
+		if (open) {
+			const [at, onPhone] = startAt();
+			setSection(at);
+			setPhoneSection(onPhone);
+		}
+	}
+	// The ask is spent once it has been shown.
+	React.useEffect(() => {
+		if (open) clearAskedSettingsSection();
+	}, [open]);
+	// An ask made while the sheet is open moves it there.
 	React.useEffect(() => {
 		const onAsk = (e: Event) => {
 			const id = (e as CustomEvent<SettingsSectionId>).detail;
+			clearAskedSettingsSection();
 			if (!SETTINGS_SECTIONS.some((s) => s.id === id)) return;
-			asked.current = id;
 			setSection(id);
 			setPhoneSection(id);
 		};
 		addEventListener(SETTINGS_SECTION_EVENT, onAsk);
 		return () => removeEventListener(SETTINGS_SECTION_EVENT, onAsk);
 	}, []);
-	// Crossing into phone width with a section open keeps you in it, rather than dropping you back
-	// on the list (and closing whatever chooser was open inside it).
-	const wasPhone = React.useRef(phone);
-	// biome-ignore lint/correctness/useExhaustiveDependencies: reacts to the breakpoint only
-	React.useEffect(() => {
-		if (phone && !wasPhone.current) setPhoneSection(section);
-		wasPhone.current = phone;
-	}, [phone]);
-	// biome-ignore lint/correctness/useExhaustiveDependencies: decided once per open, from the stored chat selection painted on the first frame
-	React.useEffect(() => {
-		if (!open) {
-			asked.current = null;
-			return;
-		}
-		if (asked.current) return;
-		const first: SettingsSectionId = anyCloudKey() || chatSource === 'device' ? 'models' : 'openrouter';
-		setSection(first);
-		setPhoneSection(null);
-	}, [open]);
 	// Live: others see that Settings is open, and which section. Never the values, and never moved here (it holds this person's own keys and data).
 	useViewKey('setupTab', open ? section : null);
 	const [dedup, setDedup] = React.useState(true);
@@ -403,7 +400,7 @@ export function WorkspaceSheet({
 	// sheet's own long job, and each holds the other's buttons while it runs.
 	const [busy, setBusy] = React.useState<'scenes' | null>(null);
 	const [backupBusy, setBackupBusy] = React.useState<BackupBusy>(null);
-	// Install-the-app (General tab): four honest states — see install-app.ts.
+	// Install-the-app (Settings › Tours and help): four honest states — see install-app.ts.
 	// Chromium can park its prompt at any moment, so track the announce event.
 	const [install, setInstall] = React.useState<InstallState>(() => installState());
 	React.useEffect(() => {
@@ -423,7 +420,7 @@ export function WorkspaceSheet({
 		}
 	}, [open]);
 
-	// Data tab (delete cache / decks / Library / OpenRouter / downloaded models).
+	// Storage and backup (delete cache / decks / Library / OpenRouter / downloaded models).
 	const [gov, setGov] = React.useState<GovernanceStats | null>(null);
 	const [govArmed, setGovArmed] = React.useState<string | null>(null);
 	const [govBusy, setGovBusy] = React.useState<string | null>(null);
@@ -432,7 +429,7 @@ export function WorkspaceSheet({
 	const [deletingAll, setDeletingAll] = React.useState(false);
 	const refreshGov = React.useCallback(() => { loadGovernanceStats().then(setGov).catch(() => {}); }, []);
 	React.useEffect(() => {
-		if (open && section === 'storage') { refreshGov(); return; }
+		if (open && section === 'storage' && (!phone || phoneSection !== null)) { refreshGov(); return; }
 		// Disarm every two-tap delete the moment the sheet closes OR the user
 		// navigates to another section (mirrors Library.tsx's `else { setArmed(null) }`
 		// on !open) — WorkspaceSheet is mounted unconditionally by StudioShell, so
@@ -441,7 +438,7 @@ export function WorkspaceSheet({
 		setGovArmed(null);
 		setDeleteAllOpen(false);
 		setDeleteAllText('');
-	}, [open, section, refreshGov]);
+	}, [open, section, phone, phoneSection, refreshGov]);
 	const clearCategory = async (key: string, fn: () => void | Promise<void>, msg: string) => {
 		setGovBusy(key);
 		try {
@@ -451,7 +448,7 @@ export function WorkspaceSheet({
 				// path from this sheet — without a reload, its 400ms debounced
 				// autosave would silently rewrite the just-cleared deck straight
 				// back into localStorage on the next keystroke. Same fix + same
-				// delay as the General tab's restore-backup flow (below), which
+				// delay as the restore-backup flow (below), which
 				// hits the identical problem for the same reason.
 				notify(`${msg} Reloading…`);
 				setTimeout(() => window.location.reload(), 1100);
@@ -541,10 +538,8 @@ export function WorkspaceSheet({
 
 
 
-	// Which section a person needs first: OpenRouter until a cloud route is connected (nothing
-	// works before a model is), otherwise the models in use.
 	const status: Partial<Record<SettingsSectionId, { text: string; tone?: 'warn' }>> = {
-		openrouter: openRouterKeyHint() ? { text: 'Connected' } : { text: 'Not connected', tone: 'warn' },
+		openrouter: storedCloudKeys().openrouter ? { text: 'Connected' } : { text: 'Not connected', tone: 'warn' },
 	};
 	const go = (id: SettingsSectionId) => {
 		setSection(id);
@@ -1001,7 +996,7 @@ export function WorkspaceSheet({
 									<Switch id="ws-cheapest-voice" aria-label="Always use the cheapest voice" checked={cheapestVoice} onCheckedChange={(next) => { setCheapestVoiceState(next); setCheapestVoiceEnabled(next); notify(next ? 'Cloud narration now uses the cheapest voice.' : 'Cloud narration is back on the default voice.'); }} />
 									<span className="min-w-0">
 										<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Always use the cheapest voice</span>
-										<span className="block text-[11px] text-muted-foreground">Narrate with the lowest-cost paid cloud voice, counting what it charges for the audio it produces as well as the text you send. When two voices cost within 10% of each other, the better one wins. Free voices are skipped because their rate limits stall long decks. A voice model you pick yourself on the AI tab always wins over this.</span>
+										<span className="block text-[11px] text-muted-foreground">Narrate with the lowest-cost paid cloud voice, counting what it charges for the audio it produces as well as the text you send. When two voices cost within 10% of each other, the better one wins. Free voices are skipped because their rate limits stall long decks. A voice model you pick yourself in Models always wins over this.</span>
 									</span>
 								</label>
 									</div>
@@ -1340,9 +1335,9 @@ export function WorkspaceSheet({
 									<p className="text-[11px] leading-relaxed text-muted-foreground">Your browser installs from its own menu — look for “Install app” or “Add to Home Screen”.</p>
 								)}
 							</div>
-							{onOpenShortcuts || onOpenFeedback ? (
+							{(onOpenShortcuts && !phone) || onOpenFeedback ? (
 								<div className="mt-6 flex flex-wrap gap-2">
-									{onOpenShortcuts ? <Button size="sm" variant="outline" onClick={() => { onOpenChange(false); onOpenShortcuts(); }}>Keyboard shortcuts</Button> : null}
+									{onOpenShortcuts && !phone ? <Button size="sm" variant="outline" onClick={() => { onOpenChange(false); onOpenShortcuts(); }}>Keyboard shortcuts</Button> : null}
 									{onOpenFeedback ? <Button size="sm" variant="outline" onClick={() => { onOpenChange(false); onOpenFeedback(); }}>Send feedback</Button> : null}
 								</div>
 							) : null}
@@ -1468,7 +1463,7 @@ export function WorkspaceSheet({
 												View
 											</Button>
 											)}
-											{/* The SAME two-tap delete the Library and the Data tab use — HARD
+											{/* The SAME two-tap delete the Library and Storage and backup use — HARD
 											    RULE #15: one delete affordance, not a bespoke one per surface. */}
 											<DeleteBtn
 												armed={crashArmed}

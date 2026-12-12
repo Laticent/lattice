@@ -165,6 +165,7 @@ import { SlideRail } from './SlideRail';
 import { listStudioScenes, type StudioScene } from './scene-library';
 import { ScrollFade } from './scroll-fade';
 import { SettingsDock } from './settings-dock';
+import { SETTINGS_SECTION_EVENT } from './settings-map';
 import { COMMENTS_EVENT, importComments, listComments, mergeSessionComments, setCommentRelay } from './slide-comments';
 import { activeSlideCorners, SLIDE_CORNERS } from './slide-corners-catalog';
 import { deckCaption, sizeRatio } from './slide-size';
@@ -1141,6 +1142,13 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	}, [shareOpen]);
 	const [feedbackOpen, setFeedbackOpen] = React.useState(false);
 	const [workspaceOpen, setWorkspaceOpen] = React.useState(false);
+	// `openSettingsSection(id)` from anywhere opens Settings at that section (settings-map.ts): the
+	// shell opens the sheet; the sheet reads the asked section as it opens.
+	React.useEffect(() => {
+		const open = () => setWorkspaceOpen(true);
+		addEventListener(SETTINGS_SECTION_EVENT, open);
+		return () => removeEventListener(SETTINGS_SECTION_EVENT, open);
+	}, []);
 	const shareMounted = useLatch(shareOpen);
 	// Where Slide settings' loading shell records the slide as it was when the panel opened, so
 	// the pane's reset reverts to that even when the panel's code arrives after an edit (panel-shells.tsx).
@@ -4387,7 +4395,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					label: r.retry === 'reload' ? 'Reload' : 'Try again',
 					onClick: () => {
 						if (r.retry === 'reload') location.reload();
-						else Mastro().then((m) => m.connectOpenRouter()).catch(() => notify('Could not start the OpenRouter connect flow — try Workspace.', { tone: 'error' }));
+						else Mastro().then((m) => m.connectOpenRouter()).catch(() => notify('Could not start the OpenRouter connect flow — try Settings.', { tone: 'error' }));
 					},
 				});
 		});

@@ -1528,7 +1528,7 @@ only** and self-unregisters in dev; Playwright blocks it globally except
 the name "Lattice Studio" (scope stays site-wide so docs open inside the app
 window), tapping the icon focuses a running Studio rather than opening a
 second copy, and the icon carries New deck / Docs shortcuts.
-Install is offered in-app (Settings → Tours and help → Install the app;
+Install is offered in-app (Settings › Tours and help › Install the app;
 `install-app.ts` + the `beforeinstallprompt` capture in `PwaHead.astro`).
 Identity rationale: `engineering/decisions/2026-07-03-pwa-studio-identity.md`.
 

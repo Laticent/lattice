@@ -1,6 +1,8 @@
 // settings-map.ts — the Settings sheet's map: its sections, grouped by what a person is trying to
-// do (engineering/decisions/2026-12-12-studio-settings-ia.md). Pure and React-free, so the loading
-// frame, the sheet, the Live follow keys and the needs-key links all read one list.
+// do (engineering/decisions/2026-12-12-studio-settings-ia.md). React-free, so the loading frame,
+// the sheet, the Live follow keys and `openSettingsSection` callers all read one list.
+
+import { KEY_PROVIDERS, providerKeyState } from '@/lib/openrouter-key.js';
 
 export type SettingsSectionId =
 	| 'openrouter'
@@ -53,8 +55,37 @@ export const SETTINGS_GROUPS: readonly { label: string; sections: readonly { id:
 export const SETTINGS_SECTIONS = SETTINGS_GROUPS.flatMap((g) => g.sections);
 export const settingsSectionLabel = (id: SettingsSectionId) => SETTINGS_SECTIONS.find((s) => s.id === id)?.label ?? id;
 
-/** Open the Settings sheet at a section (the sheet listens; StudioShell opens it). */
+/**
+ * Open Settings at a section, from anywhere. StudioShell listens and opens the sheet; the sheet,
+ * once mounted, listens and moves to the section. The id is also kept until the sheet takes it,
+ * because the sheet's code loads lazily: an ask made before it has loaded is not lost.
+ */
 export const SETTINGS_SECTION_EVENT = 'lattice:settings-section';
+let pending: SettingsSectionId | null = null;
 export function openSettingsSection(id: SettingsSectionId) {
+	pending = id;
 	dispatchEvent(new CustomEvent(SETTINGS_SECTION_EVENT, { detail: id }));
+}
+/** The section asked for and not yet shown. Read it while rendering; clear it once the sheet has shown it. */
+export function askedSettingsSection(): SettingsSectionId | null {
+	return pending;
+}
+export function clearAskedSettingsSection() {
+	pending = null;
+}
+
+/**
+ * Which cloud routes have a key stored in this browser, synchronously, so it is right on the first
+ * frame: a sealed key still opening reads as present. Through the key module, the one reader of
+ * stored keys (BYOK lifecycle note §3); it is already in the Studio's first chunk (mastro-seed).
+ * The loading frame and the sheet both use it, so where they open and the OpenRouter row agree.
+ */
+export function storedCloudKeys(): { openrouter: boolean; any: boolean } {
+	const has = (p: string) => providerKeyState(p) !== 'none';
+	return { openrouter: has('openrouter'), any: KEY_PROVIDERS.some(has) };
+}
+
+/** Where Settings opens: OpenRouter until a cloud route is connected (nothing works before a model is), then Models. */
+export function firstSettingsSection(onDevice = false): SettingsSectionId {
+	return storedCloudKeys().any || onDevice ? 'models' : 'openrouter';
 }

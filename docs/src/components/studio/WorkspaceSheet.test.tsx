@@ -889,6 +889,23 @@ describe('WorkspaceSheet — the Settings map', () => {
 		}
 	});
 
+	it('an ask made before the sheet opens is waiting when it opens (the lazy-load case)', () => {
+		act(() => openSettingsSection('export'));
+		const { sheet } = openPlain();
+		expect(sheet.getByRole('heading', { name: 'Export' })).toBeInTheDocument();
+	});
+
+	it('the first frame already shows the section it opens on (no effect moves it after paint)', () => {
+		localStorage.setItem('lattice-db-gemini-key', 'v1:sealed');
+		try {
+			// render() commits once; a section chosen in an effect would still read OpenRouter here.
+			render(<WorkspaceSheet open onOpenChange={noop} />);
+			expect(within(screen.getByRole('dialog', { name: /Settings/ })).getByRole('heading', { name: 'Models' })).toBeInTheDocument();
+		} finally {
+			localStorage.removeItem('lattice-db-gemini-key');
+		}
+	});
+
 	describe('on a phone', () => {
 		const real = window.matchMedia;
 		beforeEach(() => {
