@@ -1,7 +1,7 @@
 import type { BrowserContext } from '@playwright/test';
 import { fakeKey } from '../src/test/fake-key';
 import { fakeKokoroModule, unblockKokoroWorker } from './fake-kokoro';
-import { expect, expectNotice, gotoStudio, isPhone, openChatAtWidth, setEditorContent, settingsSection, test } from './studio-fixture';
+import { expect, expectNotice, gotoStudio, isPhone, openChatAtWidth, setEditorContent, settingsSection, test, waitForStudioPaint } from './studio-fixture';
 
 // THE MODEL SPINE on the real Studio (engineering/decisions/2026-11-07-studio-model-spine.md).
 //
@@ -144,6 +144,7 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko the chat and voice selecti
 	await expect(ws.voice.getByTestId('voice-model-card-name')).toHaveText(/^Kokoro/);
 
 	await page.reload();
+	await waitForStudioPaint(page); // `reload` returns at the load event, before the Studio hydrates (F3)
 	const again = await openWorkspaceAi(page);
 	await expect(again.chat.getByTestId('chat-model-card-name')).toHaveText('Browser built-in model');
 	await expect(again.chat.getByTestId('chat-model-card-state')).toHaveText('Ready');

@@ -1,6 +1,6 @@
 import { fakeKey } from '../src/test/fake-key';
 import { storedOpenRouterRaw } from './openrouter-key-helper';
-import { expect, gotoStudio, settingsSection, test } from './studio-fixture';
+import { expect, gotoStudio, settingsSection, test, waitForStudioPaint } from './studio-fixture';
 
 // A KEY A SIGN-IN JUST MADE READS "ACTIVATING", NOT "KEY REJECTED".
 //
@@ -110,6 +110,7 @@ test('@smoke @crosswidth @webkit-phone @gecko a pasted key that OpenRouter refus
 	// The sealed copy is written after the memory one: reload only once it is stored.
 	await expect.poll(() => storedOpenRouterRaw(page)).toMatch(/^v1:/);
 	await page.reload();
+	await waitForStudioPaint(page); // `reload` returns at the load event, before the Studio hydrates (F3)
 	await openAiTab(page);
 	await expect(page.getByTestId('provider-row-openrouter-line')).toContainText('rejected by OpenRouter', { timeout: 30_000 });
 	await expect(page.getByTestId('provider-row-openrouter-line')).not.toContainText('activating');

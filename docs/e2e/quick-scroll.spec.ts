@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { pauseFrames } from './frame-clock';
 
 /**
  * Quick scroll — the jump-to-top / jump-to-bottom control (components/ui/quick-scroll.tsx, lib/quick-scroll.ts).
@@ -182,6 +183,9 @@ test('@gecko Studio Compose: a scroll with no DOM event, under a resting pointer
 });
 
 test('Studio Compose: a wheel over a shown button scrolls the pane under it', async ({ page }) => {
+	// On Playwright's clock, paused before the wheel (below): the 1.5 s idle (lib/quick-scroll.ts IDLE_MS) cannot hide the
+	// button between the wheel that shows it and the move onto it, however loaded the runner is.
+	await page.clock.install();
 	const { host, box } = await openCompose(page);
 	// Aim at where the TOP rail button appears (lib/quick-scroll.ts: INSET 8, rail SIZE 28), so the wheel that
 	// reveals it leaves the pointer on it. The precondition is a STATE, not a race against the 1.5s idle: the
@@ -192,14 +196,13 @@ test('Studio Compose: a wheel over a shown button scrolls the pane under it', as
 	const x = box.x + box.width - gutter - 8 - 14;
 	const y = box.y + 8 + 14;
 	const up = control(page, 'top');
-	await expect(async () => {
-		await page.mouse.move(x - 1, y);
-		await page.mouse.wheel(0, 120);
-		await expect(up).toHaveAttribute('data-state', 'shown', { timeout: 2000 });
-		await page.mouse.move(x, y);
-		expect(await up.evaluate((el) => el.matches(':hover'))).toBe(true);
-		await expect(up).toHaveAttribute('data-state', 'shown', { timeout: 500 });
-	}).toPass();
+	await pauseFrames(page);
+	await page.mouse.move(x - 1, y);
+	await page.mouse.wheel(0, 120);
+	await expect(up).toHaveAttribute('data-state', 'shown');
+	await page.mouse.move(x, y);
+	expect(await up.evaluate((el) => el.matches(':hover')), 'the pointer rests on the shown button').toBe(true);
+	await expect(up).toHaveAttribute('data-state', 'shown');
 	const before = await host.evaluate((el) => el.scrollTop);
 	await page.mouse.wheel(0, 300);
 	await expect.poll(() => host.evaluate((el) => el.scrollTop)).toBeGreaterThan(before);

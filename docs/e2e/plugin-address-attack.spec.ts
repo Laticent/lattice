@@ -3,7 +3,7 @@ import path from 'node:path';
 import type { BrowserContext, FrameLocator, Page } from '@playwright/test';
 import { ganttZip } from './plugin-fence-fixture';
 import { logPolicyRefusals } from './policy-refusals';
-import { CHROME, expect, expectNotice, gotoStudio, LIVE_PREVIEW, livePreview, persistedSource, setEditorContent, shareExport, test } from './studio-fixture';
+import { CHROME, expect, expectNotice, gotoStudio, LIVE_PREVIEW, livePreview, persistedSource, setEditorContent, shareExport, test, waitForStudioPaint } from './studio-fixture';
 
 // ── A zip plugin writes addresses onto `qr` and chart slides, in the REAL Studio ─────────────────────────────────
 //
@@ -400,6 +400,7 @@ test(`a plugin's veil, fixed box and wide drawing stay in its box in the Read vi
 		await page.evaluate(read);
 		await page.addInitScript(read);
 		await page.reload();
+		await waitForStudioPaint(page); // `reload` returns at the load event, before the Studio hydrates (F3)
 	}
 	await page.getByRole('button', { name: CHROME.readArticle }).click();
 	const studioRoot = page.locator('.st-read-article [data-lattice-plugin="gantt-plugin"]');

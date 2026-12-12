@@ -5,7 +5,7 @@
 // space passes 80% (local-quota.ts). Run in Chromium, Firefox and WebKit: the allowance and how
 // WebKit counts non-Latin-1 text differ by engine.
 import type { Page } from '@playwright/test';
-import { expect, gotoStudio, openChatAtWidth, settingsSection, test } from './studio-fixture';
+import { expect, gotoStudio, openChatAtWidth, settingsSection, test, waitForStudioPaint } from './studio-fixture';
 
 const MODELS = [{ id: 'test/model', name: 'Test Model', context_length: 200000, pricing: { prompt: '0.000003', completion: '0.000015' }, architecture: { input_modalities: ['text'] }, top_provider: { max_completion_tokens: 8000 } }];
 const sse = (frames: unknown[]) => `${frames.map((f) => `data: ${JSON.stringify(f)}\n\n`).join('')}data: [DONE]\n\n`;
@@ -60,6 +60,7 @@ for (const tag of ['', ' @gecko', ' @webkit-tablet']) test.describe(`chat storag
 		await expect.poll(() => storedThread(page, deckId as string)).toEqual(['where does this chat live?', 'A reply kept in IndexedDB.']);
 		expect(await legacyKeys(page)).toEqual([]);
 		await page.reload();
+		await waitForStudioPaint(page); // `reload` returns at the load event, before the Studio hydrates (F3)
 		await openChatAtWidth(page, page.viewportSize()?.width ?? 1440);
 		await expect(page.getByText('A reply kept in IndexedDB.')).toBeVisible();
 	});
@@ -171,6 +172,7 @@ for (const tag of ['', ' @gecko', ' @webkit-tablet']) test.describe(`chat storag
 			[deckId, MARK],
 		);
 		await page.reload();
+		await waitForStudioPaint(page); // `reload` returns at the load event, before the Studio hydrates (F3)
 		await openChatAtWidth(page, page.viewportSize()?.width ?? 1440);
 		await expect(page.getByRole('button', { name: 'Apply', exact: true })).toBeVisible();
 		await page.getByRole('textbox', { name: 'Message Mastro' }).fill('and one more thing?');
@@ -211,6 +213,7 @@ for (const tag of ['', ' @gecko', ' @webkit-tablet']) test.describe(`chat storag
 			localStorage.setItem('lattice-studio-chat-never-opened', JSON.stringify([{ role: 'user', content: 'another deck' }]));
 		}, deckId as string);
 		await page.reload();
+		await waitForStudioPaint(page); // `reload` returns at the load event, before the Studio hydrates (F3)
 		// The idle migration empties localStorage of chats without the author opening either one.
 		await expect.poll(() => legacyKeys(page), { timeout: 20_000 }).toEqual([]);
 		expect(await storedThread(page, 'never-opened')).toEqual(['another deck']);
