@@ -18,6 +18,7 @@
  *   node tools/shard-tests.js --weights W.json [--shard K/N] <glob>...   run shard K of N (all if omitted)
  *   node tools/shard-tests.js --weights W.json --shard K/N --list <glob>... print the plan, run nothing
  *   node tools/shard-tests.js --weights W.json --bless TIMES.tsv       rewrite W.json from "file<TAB>seconds" lines
+ *                     (time each file alone with the render cache off, as CI runs: CI=true LATTICE_TEST_NO_CACHE=1)
  *   --reporter NAME   pass `--test-reporter=NAME` to node (the unit suite runs `dot`, as `npm test` does). With none,
  *                     node picks its own default, and that changed: TAP to a pipe on node 22, spec everywhere from
  *                     node 23. Nothing parses this output but people, so the tool passes the default through rather

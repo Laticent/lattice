@@ -23,17 +23,20 @@
  *                                                       is this session's own get_session (of the holder) or
  *                                                       list_sessions output: a holder it shows archived has
  *                                                       freed its lock (owner, 2026-12-01)
- *   npm run baton -- take    [branch] --relay '<relay line>' --event <file> --sessions <file> [--digest <file>]
+ *   npm run baton -- take    [branch] --relay '<relay line>' --event <file> --sessions <file> [--digest <file>] [--ask <file>]
  *                                                       the owner's "take over" or "release #N" (parked: finish|raise|go #N), relayed from
  *                                                       the command center: checked at its source (the files
  *                                                       hold this session's own get_event, list_sessions and,
- *                                                       for "release all", list_events output), then --override
+ *                                                       for "release all" (--digest) or a menu pick (--ask),
+ *                                                       list_events output), then --override
  *   npm run baton -- release [branch] [--pr N] [--gate] write `baton: released` in the living comment;
  *                                                       --gate also marks it parked at the merge gate;
  *                                                       --pause marks a stop for usage (90%)
  *   npm run baton -- rescue  [branch]                   after a lost race: push your rejected commits to
  *                                                       `relay-rescue/<branch>/<session>` so they outlive the sandbox
- * Options: --no-fetch (trust local origin/<branch>).
+ * Options: --no-fetch (trust local origin/<branch>). --git (status: read the line with git fetch + git log,
+ *   as take does, instead of GitHub's compare API; the API read takes ~2 s, a fetch in a shallow clone
+ *   took 123.6 s on 2026-12-11).
  * branch defaults to the current branch. Your session id comes from LATTICE_SESSION or the cloud
  * harness's CLAUDE_CODE_REMOTE_SESSION_ID.
  *
@@ -58,7 +61,7 @@ const fleet = require('./fleet-meta');
 const VERBS = new Set(['status', 'take', 'release', 'rescue']);
 
 function parseArgs(argv) {
-  const o = { verb: null, branch: null, pr: null, fetch: true, override: false, gate: false, pause: false, relay: null, event: null, sessions: null, digest: null };
+  const o = { verb: null, branch: null, pr: null, fetch: true, git: false, override: false, gate: false, pause: false, relay: null, event: null, sessions: null, digest: null, ask: null };
   const value = (flag, v) => {
     if (typeof v !== 'string' || !v || v.startsWith('--')) throw new relay.RelayError(`${flag} needs a value`, 64);
     return v;
@@ -69,10 +72,11 @@ function parseArgs(argv) {
       o.pr = Number(argv[++i]);
       if (!Number.isInteger(o.pr) || o.pr <= 0) throw new relay.RelayError('--pr needs a pull request number', 64);
     } else if (a === '--no-fetch') o.fetch = false;
+    else if (a === '--git') o.git = true;
     else if (a === '--override') o.override = true;
     else if (a === '--gate') o.gate = true;
     else if (a === '--pause') o.pause = true;
-    else if (a === '--relay' || a === '--event' || a === '--sessions' || a === '--digest') o[a.slice(2)] = value(a, argv[++i]);
+    else if (a === '--relay' || a === '--event' || a === '--sessions' || a === '--digest' || a === '--ask') o[a.slice(2)] = value(a, argv[++i]);
     else if (a.startsWith('-')) throw new relay.RelayError(`unknown option ${a}`, 64);
     else if (!o.verb) o.verb = a;
     else if (!o.branch) o.branch = a;
@@ -84,7 +88,7 @@ function parseArgs(argv) {
   if (o.pause && o.verb !== 'release') throw new relay.RelayError('--pause goes with release only', 64);
   if (o.sessions && o.verb !== 'status' && o.verb !== 'take') throw new relay.RelayError('--sessions goes with status or take only', 64);
   // --sessions alone is the archive check; with --relay it also serves the relayed word's check.
-  const relayed = o.relay || o.event || o.digest;
+  const relayed = o.relay || o.event || o.digest || o.ask;
   if (relayed && o.verb !== 'take') throw new relay.RelayError('--relay goes with take only', 64);
   if (relayed && (!o.relay || !o.event || !o.sessions)) throw new relay.RelayError('--relay needs --event and --sessions: the raw output of your own get_event and list_sessions calls', 64);
   // --pr names a PR by number, and relay-core never checks its head is this branch: the owner's word
@@ -258,6 +262,7 @@ function checkRelayed(o, { branch, pr, head, parsed, comment, readFile }) {
     event: load('--event', o.event),
     sessions: load('--sessions', o.sessions),
     digest: o.digest ? load('--digest', o.digest) : null,
+    ask: o.ask ? load('--ask', o.ask) : null,
     branch,
     pr,
     // No commits beyond main: nothing older to protect. A tip with no readable time fails closed (NaN).
@@ -279,7 +284,8 @@ function run(argv, { env = process.env, git = relay.readHead, gitRun = realGit, 
     if (o.verb === 'rescue') return rescue(branch, me, { gitRun, fetch: o.fetch, out, api, now: at });
 
     const archived = o.sessions ? archivedFrom(o.sessions, readFile) : undefined;
-    const baton = relay.readBaton({ branch, pr: o.pr, me, override: o.override, fetch: o.fetch, api, git, archived });
+    const read = relay.headReader(o, git, api);
+    const baton = relay.readBaton({ branch, pr: o.pr, me, override: o.override, fetch: o.fetch, api, git: read, archived });
     const { exists, head, pr, open, ready, comment, parsed } = baton;
     let v = baton.verdict;
     const where = `${branch}${pr ? ` (PR #${pr})` : ''}`;

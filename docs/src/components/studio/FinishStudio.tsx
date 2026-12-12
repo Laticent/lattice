@@ -19,7 +19,7 @@ import { cn } from '@/lib/utils';
 import type { SingleSlideOptions } from '@/playground/single-slide-render';
 import { metaClass } from '../../../../lib/core/meta-comment.mjs';
 import { CodeField } from './CodeField';
-import { downloadText } from './download';
+import { downloadText, saveReportsItself } from './download';
 import {
 	coerceRecipe,
 	EDGE_TYPES,
@@ -302,7 +302,8 @@ export function FinishStudio({
 			`/* Lattice finish "${slug}" — apply per slide with ${metaClass(cls)} or deck-wide with class: ${cls} */\n${css}\n`,
 			'text/css',
 		);
-		notify(`Exported ${slug}.finish.css — apply with _class: ${cls}.`);
+		// Where a sheet or dialog stands between the click and the file, it reports the outcome (download.js).
+		if (!saveReportsItself()) notify(`Exported ${slug}.finish.css — apply with _class: ${cls}.`);
 	};
 
 	const save = async () => {

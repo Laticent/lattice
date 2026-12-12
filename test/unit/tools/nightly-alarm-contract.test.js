@@ -113,7 +113,7 @@ const COMMENTS_ONLY = {
   'overflow-nightly.yml::overflow':
     'baseline-scored — the tool calls itself a RATCHET against committed per-deck clip counts, ' +
     'and overflow:bless raises the floor',
-  'fit-nightly.yml::fit':
+  'fit-nightly.yml::fit-report':
     'baseline-scored — a ratchet against committed per-component clip, unreadable and lost counts in ' +
     'test/fit/baseline.json, and --bless raises the floor',
   // The suite runs in `e2e` legs (eight from 2026-10-29, twelve from 2026-12-04); `e2e-report` joins them and owns the issue.

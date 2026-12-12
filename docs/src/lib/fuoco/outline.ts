@@ -9,13 +9,13 @@
 // An OUTLINER turns text into an outline and keeps it current as the text changes. Fuoco ships
 // one for plain text (./text-outline.ts: split by a pattern, a function or Markdown headings);
 // a host with its own parser writes its own (Lattice's slide outliner re-parses only the region
-// an edit touched — docs/src/lib/deck-outline). The hub (./hub.ts) speaks only this interface.
+// an edit touched). The hub (./hub.ts) speaks only this interface.
 //
 // Every lookup here is pure, allocation-free where it can be, and O(log n) or better.
 
 /** A unit's identity, OPAQUE to Fuoco: the outliner mints and carries it, and the hub only stores it and
  *  compares it with `===`. Fuoco's own text outliner mints numbers (`nextUnitId`); a host with a document
- *  model of its own (Lattice's deck state machine, Lente) hands its own ids through unchanged. */
+ *  model of its own (a document store, a collaborative editor's model) hands its own ids through unchanged. */
 export type UnitId = string | number;
 
 /** One unit of the document. Offsets are absolute in `Outline.source`. */
