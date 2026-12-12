@@ -165,6 +165,7 @@ import { SlideRail } from './SlideRail';
 import { listStudioScenes, type StudioScene } from './scene-library';
 import { ScrollFade } from './scroll-fade';
 import { SettingsDock } from './settings-dock';
+import { SETTINGS_SECTION_EVENT } from './settings-map';
 import { COMMENTS_EVENT, importComments, listComments, mergeSessionComments, setCommentRelay } from './slide-comments';
 import { activeSlideCorners, SLIDE_CORNERS } from './slide-corners-catalog';
 import { deckCaption, sizeRatio } from './slide-size';
@@ -816,11 +817,11 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			const who = d.kinds.map((k) => WHAT[k] ?? k);
 			const subject = who.length ? who.join(' and ').replace(/^(.)/, (c) => c.toUpperCase()) : 'The Studio';
 			if (d.to) {
-				notify(`${name(d.model)} was retired. ${subject} now ${who.length > 1 ? 'use' : 'uses'} ${name(d.to)} · ${d.route}.`, { description: 'Same model family, newer version. Change it in Workspace › AI.', duration: 8_000 });
+				notify(`${name(d.model)} was retired. ${subject} now ${who.length > 1 ? 'use' : 'uses'} ${name(d.to)} · ${d.route}.`, { description: 'Same model family, newer version. Change it in Settings › Models.', duration: 8_000 });
 			} else if (d.answeredBy) {
-				notify(`${d.route} answered with ${name(d.answeredBy)} instead of ${name(d.model)}.`, { description: 'That model looks retired. Choose another in Workspace › AI before the next request.', duration: 15_000 });
+				notify(`${d.route} answered with ${name(d.answeredBy)} instead of ${name(d.model)}.`, { description: 'That model looks retired. Choose another in Settings › Models before the next request.', duration: 15_000 });
 			} else {
-				notify(`${name(d.model)} was retired, and ${d.route} has no newer version of it.`, { description: 'Choose another model in Workspace › AI.', duration: 15_000 });
+				notify(`${name(d.model)} was retired, and ${d.route} has no newer version of it.`, { description: 'Choose another model in Settings › Models.', duration: 15_000 });
 			}
 		};
 		// lib/model-retired.js MODEL_RETIRED_EVENT, named as a string so this shell does not pull that module onto the boot path.
@@ -837,7 +838,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			if (!filled.length) return;
 			const parts = filled.map((f) => (f.kind === 'chat' ? `chat (and Image reader) now run on ${label[f.provider] ?? f.provider}` : `voice now uses ${label[f.provider] ?? f.provider}`));
 			const kokoro = filled.some((f) => f.provider === 'kokoro');
-			notify(`Nothing was set, so ${parts.join(', and ')}.`, { description: kokoro ? 'Kokoro downloads about 80 MB on your first read. Change any of these in Workspace › AI.' : 'Change any of these in Workspace › AI.', duration: 8_000 });
+			notify(`Nothing was set, so ${parts.join(', and ')}.`, { description: kokoro ? 'Kokoro downloads about 80 MB on your first read. Change any of these in Settings › Models.' : 'Change any of these in Settings › Models.', duration: 8_000 });
 		};
 		window.addEventListener(SELECTION_FILLED_EVENT, onFilled);
 		fillFromConnections();
@@ -1141,6 +1142,13 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	}, [shareOpen]);
 	const [feedbackOpen, setFeedbackOpen] = React.useState(false);
 	const [workspaceOpen, setWorkspaceOpen] = React.useState(false);
+	// `openSettingsSection(id)` from anywhere opens Settings at that section (settings-map.ts): the
+	// shell opens the sheet; the sheet reads the asked section as it opens.
+	React.useEffect(() => {
+		const open = () => setWorkspaceOpen(true);
+		addEventListener(SETTINGS_SECTION_EVENT, open);
+		return () => removeEventListener(SETTINGS_SECTION_EVENT, open);
+	}, []);
 	const shareMounted = useLatch(shareOpen);
 	// Where Slide settings' loading shell records the slide as it was when the panel opened, so
 	// the pane's reset reverts to that even when the panel's code arrives after an edit (panel-shells.tsx).
@@ -4405,7 +4413,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					label: r.retry === 'reload' ? 'Reload' : 'Try again',
 					onClick: () => {
 						if (r.retry === 'reload') location.reload();
-						else Mastro().then((m) => m.connectOpenRouter()).catch(() => notify('Could not start the OpenRouter connect flow — try Workspace.', { tone: 'error' }));
+						else Mastro().then((m) => m.connectOpenRouter()).catch(() => notify('Could not start the OpenRouter connect flow — try Settings.', { tone: 'error' }));
 					},
 				});
 		};
@@ -4482,7 +4490,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			try {
 				const out = await (await Mastro()).refineSelection(action, sel.text, deckOutputLang(source));
 				if (out.status === 'offline') {
-					notify('Connect a model in Workspace → AI to refine a selection.');
+					notify('Connect a model in Settings › Models to refine a selection.');
 					setWorkspaceOpen(true);
 				} else if (out.status === 'blocked') {
 					notify(out.note);
@@ -4657,7 +4665,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				const out = await (await Mastro()).requestFindingFix(src, finding, components);
 				stopFixTimer(key);
 				if (out.status === 'offline') {
-					notify('Connect a model in Workspace → AI to fix a finding.');
+					notify('Connect a model in Settings › Models to fix a finding.');
 					setWorkspaceOpen(true);
 					clear();
 				} else if (out.status === 'blocked') {
@@ -6358,7 +6366,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			shownAt = Date.now();
 			const full = error instanceof DOMException && error.name === 'QuotaExceededError';
 			notifySticky(full ? "Couldn't save this version: this browser's storage is full." : "Couldn't save this version to this browser.", { tone: 'error',
-				description: 'It stays in Version history until you reload. Free space in Workspace → Privacy & Data, then save again.',
+				description: 'It stays in Version history until you reload. Free space in Settings › Storage and backup, then save again.',
 			});
 		});
 	}, []);
@@ -6404,7 +6412,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			// Worded for every caller of saveSource (the editor's save, an import, a restore, a new deck),
 			// not only the editor's.
 			notifySticky(full ? "Couldn't save a deck: this browser's storage is full." : "Couldn't save a deck to this browser.", { tone: 'error',
-				description: 'Changes that were not saved are lost if you close or reload this tab. Free space in Workspace → Privacy & Data; your next edit saves again.',
+				description: 'Changes that were not saved are lost if you close or reload this tab. Free space in Settings › Storage and backup; your next edit saves again.',
 			});
 		});
 	}, []);
@@ -6915,7 +6923,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			    cycles IN the pill then splits into Apply / Discard, the diff below. */}
 			{shownFindings.length > 0 && (
 				<ArchCard tag={<IntentTag intent={shownFindings.some((f) => f.severity === 'error') ? 'fix' : 'review'} label="FINDINGS" />} title={`${rankedFindings.length + photoFindings.length} to address`}>
-					<p className="text-xs leading-relaxed text-muted-foreground">Ranked by severity. {ai.ready ? 'Fix one with AI — review the diff before it lands (spends on your key; billed to generate, not to apply).' : 'Connect a model in Workspace to fix these with AI.'}</p>
+					<p className="text-xs leading-relaxed text-muted-foreground">Ranked by severity. {ai.ready ? 'Fix one with AI — review the diff before it lands (spends on your key; billed to generate, not to apply).' : 'Connect a model in Settings to fix these with AI.'}</p>
 					{/* Batch actions — DRAFT every fixable finding, or apply the reviewed proposals
 					    at once. Never a blind apply-all: "Draft all" only drafts (each still gets a
 					    reviewable diff); it's named for what it does so draft→review→apply reads off
@@ -9734,7 +9742,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			{crashReports.length > 0 && <PanelLoader panel={crashReportPanel} shell={(body) => <LoadFailedShell open={crashOpen} onOpenChange={setCrashOpen} title="Crash report">{body}</LoadFailedShell>}>{(CrashReportSheet) => <CrashReportSheet open={crashOpen} onOpenChange={setCrashOpen} reports={crashReports} onDismiss={dismissCrash} />}</PanelLoader>}
 			{workspaceMounted && (
 				<PanelLoader panel={workspacePanel} sheet open={workspaceOpen} shell={(body) => <WorkspaceShell open={workspaceOpen} onOpenChange={setWorkspaceOpen}>{body}</WorkspaceShell>}>
-					{(WorkspaceSheet) => <WorkspaceSheet open={workspaceOpen} onOpenChange={setWorkspaceOpen} />}
+					{(WorkspaceSheet) => <WorkspaceSheet open={workspaceOpen} onOpenChange={setWorkspaceOpen} appearance={{ palette, mode, saved: savedMenu, onPalette: applyPalette, onMode: toggleMode }} onOpenShortcuts={() => setShortcutsOpen(true)} onOpenFeedback={() => setFeedbackOpen(true)} />}
 				</PanelLoader>
 			)}
 			{/* Version history — an ACTION (save/restore snapshots), not a deck setting,

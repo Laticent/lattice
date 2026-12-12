@@ -504,7 +504,7 @@ function Empty({ paste, setPaste, busy, replacing, describe, setDescribe, genera
 								<DropdownMenuContent align="end" className="w-60">
 									<DropdownMenuItem
 										onSelect={() => {
-											connectOpenRouter().catch(() => notify('Could not start the OpenRouter connect flow — try Workspace.', { tone: 'error' }));
+											connectOpenRouter().catch(() => notify('Could not start the OpenRouter connect flow — try Settings.', { tone: 'error' }));
 										}}
 									>
 										<Cloud className="size-4" />
@@ -517,11 +517,11 @@ function Empty({ paste, setPaste, busy, replacing, describe, setDescribe, genera
 										<Sparkles className="size-4" />
 										<div>
 											<div className="font-semibold text-[var(--text-heading)]">Use on-device</div>
-											<div className="text-[11px] text-muted-foreground">Runs locally, free — via Workspace</div>
+											<div className="text-[11px] text-muted-foreground">Runs locally, free — via Settings</div>
 										</div>
 									</DropdownMenuItem>
 									<DropdownMenuSeparator />
-									<DropdownMenuItem onSelect={() => onOpenWorkspace?.()}>Open Workspace…</DropdownMenuItem>
+									<DropdownMenuItem onSelect={() => onOpenWorkspace?.()}>Open Settings…</DropdownMenuItem>
 								</DropdownMenuContent>
 							</DropdownMenu>
 						)}

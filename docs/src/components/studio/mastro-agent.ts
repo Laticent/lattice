@@ -545,7 +545,7 @@ export function createToolbox(opts: {
 			out.push(`${wantLook.map((a) => a.name).join(', ')}: not shown — this is your last round and you could not save a caption. Choose from names and shapes, or look next turn.`);
 		} else if (wantLook.length) {
 			if (!(await opts.canSee?.().catch(() => false))) {
-				out.push(`The selected model cannot read images, so ${wantLook.map((a) => a.name).join(', ')} stay unseen. Choose from their names and shapes, or ask the author to pick an image-capable model in Workspace → AI.`);
+				out.push(`The selected model cannot read images, so ${wantLook.map((a) => a.name).join(', ')} stay unseen. Choose from their names and shapes, or ask the author to pick an image-capable model in Settings › Models.`);
 			} else {
 				const room = Math.max(0, MAX_VIEWS_PER_TURN - sent.size);
 				for (const a of wantLook.slice(0, room)) {

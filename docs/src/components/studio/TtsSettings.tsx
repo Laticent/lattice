@@ -359,7 +359,7 @@ export function TtsSettings() {
 				<p className="mt-1.5 text-[11px] text-muted-foreground">
 					{avail.openRouterReady
 						? 'Defaults to hosted Kokoro — by far the cheapest.'
-						: 'Connect OpenRouter above to configure the cloud voice.'}
+						: 'Connect OpenRouter in Settings › OpenRouter to configure the cloud voice.'}
 				</p>
 
 				<div className="mt-3">
@@ -384,7 +384,7 @@ export function TtsSettings() {
 					onClick={() => playPreview('openrouter')}
 					busy={preview.busy}
 					disabled={!avail.openRouterReady}
-					disabledHint="Connect OpenRouter above to hear a sample or use this voice for read-aloud."
+					disabledHint="Connect OpenRouter in Settings › OpenRouter to hear a sample or use this voice for read-aloud."
 					error={preview.error}
 				/>
 			</div>

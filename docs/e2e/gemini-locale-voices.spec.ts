@@ -5,7 +5,7 @@
 // width is a viewport change inside the test (the editor it seeds the deck through is desktop-only).
 import { readFileSync } from 'node:fs';
 import { fakeKey } from '../src/test/fake-key';
-import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';
+import { expect, gotoStudio, setEditorContent, settingsSection, test } from './studio-fixture';
 
 const VOICES = JSON.parse(readFileSync(new URL('../src/playground/gemini-voices.recorded.json', import.meta.url), 'utf8')).voices;
 const GEM = fakeKey('AIza', 'E2eLocaleGeminiKey000a1b2');
@@ -49,7 +49,7 @@ test('@crosswidth @webkit-tablet @gecko the Gemini voice panel starts on the dec
 		await page.getByRole('button', { name: /^(Menu|More controls)$/ }).click();
 		await page.getByRole('menuitem', { name: 'Workspace settings' }).click();
 	}
-	await page.getByRole('tab', { name: 'AI' }).click();
+	await settingsSection(page, 'Models');
 	await page.getByTestId('voice-model-card').getByRole('button', { name: /Change/ }).click();
 
 	const language = page.getByRole('combobox', { name: 'Voice language' });

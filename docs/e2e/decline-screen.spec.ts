@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { storagePin } from './storage-pin';
-import { expect, gotoStudio, openSection, test } from './studio-fixture';
+import { expect, gotoStudio, settingsSection, test } from './studio-fixture';
 
 // A spec about the device tier: no pinned tier (e2e/storage-pin.ts), so the live tier decides; notices stay logged.
 test.use({ storageState: storagePin({ tier: false, deck: false }) });
@@ -96,8 +96,8 @@ test('@crosswidth @gecko the Performance mode setting switches the tier at once 
 	await gotoStudio(page);
 	await runtimeRan(page);
 	await page.getByRole('button', { name: 'Workspace settings', exact: true }).first().click();
-	await expect(page.getByRole('dialog', { name: /Workspace/ })).toBeVisible();
-	await openSection(page, 'General');
+	await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+	await settingsSection(page, 'Advanced');
 	const group = page.getByRole('group', { name: 'Performance mode' });
 	await expect(group.getByRole('button', { name: 'Auto', pressed: true })).toBeVisible();
 	await group.getByRole('button', { name: 'Full' }).click();

@@ -436,6 +436,19 @@ export function railButtons(page: Page): Locator {
 }
 
 /** Read a persisted studio value from localStorage. */
+/**
+ * Settings (the Workspace sheet): open a section by its sidebar name, as a person does
+ * (engineering/decisions/2026-12-12-studio-settings-ia.md). On a phone the list and a section are two
+ * levels, so a section already open goes back to the list first.
+ */
+export async function settingsSection(page: Page, label: string): Promise<void> {
+	const sheet = page.getByRole('dialog', { name: 'Settings' });
+	const back = sheet.getByRole('button', { name: 'Back to Settings' });
+	if (await back.isVisible()) await back.click();
+	await sheet.getByRole('navigation', { name: 'Settings sections' }).getByRole('button', { name: new RegExp(`^${label}`) }).click();
+	await expect(sheet.getByRole('heading', { name: label, exact: true })).toBeVisible();
+}
+
 export function readStorage(page: Page, key: string): Promise<string | null> {
 	return page.evaluate((k) => window.localStorage.getItem(k), key);
 }

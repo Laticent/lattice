@@ -1,18 +1,17 @@
-import { expect, gotoStudio, readStorage, test } from './studio-fixture';
+import { expect, gotoStudio, readStorage, settingsSection, test } from './studio-fixture';
 
-// The Workspace sheet. Standing instructions are the fully-offline persistence
-// oracle (they write localStorage live); the AI tab's Model section shows the
-// honest "no model" floor when nothing is connected.
+// The Settings sheet (opened by the Workspace settings control). Standing instructions are the
+// fully-offline persistence oracle (they write localStorage live); Models shows the honest
+// "no model" floor when nothing is connected.
 
 test.beforeEach(async ({ page }) => {
 	await gotoStudio(page);
 	await page.getByRole('button', { name: 'Workspace settings' }).click();
-	await expect(page.getByRole('dialog', { name: /Workspace/ })).toBeVisible();
+	await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
 });
 
 test('standing instructions persist to localStorage as you type', async ({ page }) => {
-	// Instructions is now a section of the AI tab (folded in from its own tab).
-	await page.getByRole('tab', { name: 'AI' }).click();
+	await settingsSection(page, 'How AI writes');
 	const box = page.getByRole('textbox', { name: 'Standing instructions' });
 	await box.fill('Always lead with the number.');
 
@@ -21,15 +20,16 @@ test('standing instructions persist to localStorage as you type', async ({ page 
 	);
 });
 
-test('the AI tab is honest about running with no model', async ({ page }) => {
-	await page.getByRole('tab', { name: 'AI' }).click();
+test('a new workspace opens on OpenRouter, and Models is honest about running with no model', async ({ page }) => {
+	await expect(page.getByRole('dialog', { name: 'Settings' }).getByRole('heading', { name: 'OpenRouter', exact: true })).toBeVisible();
+	await settingsSection(page, 'Models');
 	// Nothing is set and nothing is connected: the chat model says so, and what to do (2026-11-08-studio-ai-routes-ux.md).
 	await expect(page.getByTestId('chat-model-card-state')).toHaveText('Not set');
 	await expect(page.getByTestId('chat-model-card')).toContainText('Connect a provider or choose on-device');
 });
 
-test('the General tab switches the placement-handle style and persists it', async ({ page }) => {
-	await page.getByRole('tab', { name: 'General' }).click();
+test('Editing switches the placement-handle style and persists it', async ({ page }) => {
+	await settingsSection(page, 'Editing');
 	// The choice cards wrap an sr-only radio (a 1px clipped box), so check()'s
 	// click point can land over ANOTHER card's chrome and be intercepted — the
 	// deterministic red the first nightly with this test surfaced. Click the
@@ -83,7 +83,7 @@ test('a scene this version cannot read still reaches a real backup', async ({ pa
 
 	await page.reload();
 	await page.getByRole('button', { name: 'Workspace settings' }).click();
-	await page.getByRole('tab', { name: 'Data', exact: true }).click();
+	await settingsSection(page, 'Storage and backup');
 	const download = page.waitForEvent('download');
 	await page.getByRole('button', { name: /Download backup/ }).click();
 

@@ -1884,7 +1884,7 @@ export function agentTurnUsd(price: ORPrice | null, grounding: ChatGrounding | u
 // breach the self-cap, so a single large request can't overshoot. Returns a note, or null.
 export async function cloudBudgetBlock(model: MastroModel, promptText: string, extraTokens = 0, maxOut = CHAT_OUTPUT_EST, extraUsd = 0, priceModelId?: string, route?: string): Promise<string | null> {
 	const s = mastroSpend();
-	if (s.status.blocked) return 'Budget cap reached — raise it in Workspace → Spend, or switch tier.';
+	if (s.status.blocked) return 'Budget cap reached — raise it in Settings › Spend and limits, or switch tier.';
 	if (s.mode === 'stop' && s.cap > 0) {
 		// The hard stop prices THIS call's ceiling — its job is to refuse a call that could
 		// overshoot, so it assumes the reply runs to the end. `maxOut` defaults to the shared
@@ -1904,11 +1904,11 @@ export async function cloudBudgetBlock(model: MastroModel, promptText: string, e
 		// cost and can cap the key on its server; a direct key has neither, so our estimate is the
 		// only limit, and a model we cannot price would be recorded as $0 and never trip the cap.
 		if (!price && (route ?? model.activeProvider?.() ?? 'openrouter') !== 'openrouter') {
-			return 'This model has no price we can look up, so your hard-stop cap cannot hold it. Pick a priced model in Workspace → AI, or set the cap to Warn.';
+			return 'This model has no price we can look up, so your hard-stop cap cannot hold it. Pick a priced model in Settings › Models, or set the cap to Warn.';
 		}
 		const est = estimateUsd(promptText, price, maxOut, extraTokens, extraUsd);
 		if (est != null && s.session + est > s.cap) {
-			return `Estimated ~$${est.toFixed(2)} — that would exceed your $${s.cap.toFixed(2)} cap. Raise it in Workspace → Spend, pick a cheaper model, or switch to On-device (free).`;
+			return `Estimated ~$${est.toFixed(2)} — that would exceed your $${s.cap.toFixed(2)} cap. Raise it in Settings › Spend and limits, pick a cheaper model, or switch to On-device (free).`;
 		}
 	}
 	return null;

@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 import type { Page, TestInfo } from '@playwright/test';
 import JSZip from 'jszip';
 import { RENDER_NOTICES } from './storage-pin';
-import { CHROME, expect, expectNotice, gotoStudio, isPhone, openChatAtWidth, openSection, test } from './studio-fixture';
+import { CHROME, expect, expectNotice, gotoStudio, isPhone, openChatAtWidth, settingsSection, test } from './studio-fixture';
 
 // A deck imported through the Library (2026-11-20). On a real iPhone, "Import deck…" showed every
 // `.lattice` grayed out in Files: iOS grays out what an `accept` list does not name and has no type
@@ -227,8 +227,8 @@ async function openBackup(page: Page, via: 'workspace' | 'library') {
 		return;
 	}
 	await page.getByRole('button', { name: 'Workspace settings', exact: true }).first().click();
-	await expect(page.getByRole('dialog', { name: /Workspace/ })).toBeVisible();
-	await openSection(page, 'Data');
+	await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+	await settingsSection(page, 'Storage and backup');
 }
 
 async function backsUpAndRestoresADeck(page: Page, browser: import('@playwright/test').Browser, via: 'workspace' | 'library' = 'workspace') {

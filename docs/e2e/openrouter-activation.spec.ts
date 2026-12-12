@@ -1,6 +1,6 @@
 import { fakeKey } from '../src/test/fake-key';
 import { storedOpenRouterRaw } from './openrouter-key-helper';
-import { expect, gotoStudio, test } from './studio-fixture';
+import { expect, gotoStudio, settingsSection, test } from './studio-fixture';
 
 // A KEY A SIGN-IN JUST MADE READS "ACTIVATING", NOT "KEY REJECTED".
 //
@@ -35,14 +35,14 @@ async function mockOpenRouter(page: Page, state: { accept: boolean }) {
 	});
 }
 
-async function openAiTab(page: Page) {
+async function openAiTab(page: Page, section = 'OpenRouter') {
 	const header = page.locator('button[aria-label="Workspace settings"]:visible');
 	if (await header.count()) await header.first().click();
 	else {
 		await page.getByRole('button', { name: /^(Menu|More controls)$/ }).click();
 		await page.getByRole('menuitem', { name: 'Workspace settings' }).click();
 	}
-	await page.getByRole('tab', { name: 'AI' }).click();
+	await settingsSection(page, section);
 }
 
 test('@smoke @crosswidth @webkit-phone @gecko a fresh sign-in refused at first reads activating, then Ready, never Key rejected', async ({ page }) => {
@@ -70,15 +70,19 @@ test('@smoke @crosswidth @webkit-phone @gecko a fresh sign-in refused at first r
 
 	const row = page.getByTestId('provider-row-openrouter-line');
 	await expect(row).toContainText('OpenRouter is activating the key', { timeout: 30_000 });
-	await expect(page.getByTestId('chat-model-card')).toContainText('OpenRouter is activating the key');
 	await expect(page.getByText('Key rejected')).toHaveCount(0);
 	await expect(row).not.toContainText('rejected');
+	await settingsSection(page, 'Models');
+	await expect(page.getByTestId('chat-model-card')).toContainText('OpenRouter is activating the key');
+	await expect(page.getByText('Key rejected')).toHaveCount(0);
+	await settingsSection(page, 'OpenRouter');
 
 	// OpenRouter starts accepting the key: the next re-check, 15 s on, clears the note by itself.
 	state.accept = true;
 	await page.clock.runFor(16_000);
 	await expect(row).not.toContainText('activating');
 	await expect(row).toContainText(/activated it \d+ s after it was made/);
+	await settingsSection(page, 'Models');
 	await expect(page.getByTestId('chat-model-card-state')).toHaveText('Ready');
 	await expect(page.getByText('Key rejected')).toHaveCount(0);
 });

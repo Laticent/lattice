@@ -1,7 +1,7 @@
 import type { BrowserContext } from '@playwright/test';
 import { fakeKey } from '../src/test/fake-key';
 import { fakeKokoroModule, unblockKokoroWorker } from './fake-kokoro';
-import { expect, expectNotice, gotoStudio, isPhone, openChatAtWidth, setEditorContent, test } from './studio-fixture';
+import { expect, expectNotice, gotoStudio, isPhone, openChatAtWidth, setEditorContent, settingsSection, test } from './studio-fixture';
 
 // THE MODEL SPINE on the real Studio (engineering/decisions/2026-11-07-studio-model-spine.md).
 //
@@ -95,9 +95,9 @@ async function openWorkspaceAi(page: Page) {
 	return showWorkspaceAi(page);
 }
 
-/** The open Workspace's AI tab, and its two model cards. */
+/** The open Settings sheet's Models section, and its two model cards. */
 async function showWorkspaceAi(page: Page) {
-	await page.getByRole('tab', { name: 'AI' }).click();
+	await settingsSection(page, 'Models');
 	return { chat: page.getByTestId('chat-model-card'), voice: page.getByTestId('voice-model-card') };
 }
 
@@ -438,10 +438,14 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko saving a Gemini key fills 
 	const ws = await openWorkspaceAi(page);
 	// Nothing chosen yet: the chat model reads Not set (2026-11-08-studio-ai-routes-ux.md rule 1).
 	await expect(ws.chat.getByTestId('chat-model-card-state')).toHaveText('Not set');
+	// A key provider lives in Settings › Other providers, one provider at a time.
+	await settingsSection(page, 'Other providers');
+	await page.getByTestId('provider-open-gemini').click();
 	await page.getByRole('button', { name: 'Add a Gemini key' }).click();
 	await page.getByLabel('Gemini API key').fill(GEM);
 	await page.getByRole('button', { name: 'Check & save' }).click();
 	// The chat model was not set, so the key fills it, and the Studio says so.
+	await settingsSection(page, 'Models');
 	await expect(ws.chat).toContainText('Gemini · your own key');
 	await expect(ws.chat.getByTestId('chat-model-card-state')).toHaveText('Ready');
 	await expectNotice(page, /Nothing was set, so chat \(and Image reader\) now run on your Gemini key/);
@@ -460,7 +464,7 @@ test('@crosswidth @webkit-tablet @gecko a chat model the config retires stops ch
 	await openChatAtWidth(page, page.viewportSize()?.width ?? 1440);
 	await expect(page.getByTestId('chat-model-chip-name')).toHaveText('Model retired · choose another');
 	await send(page, 'hello');
-	await expect(page.getByText('Your chat model was retired and OpenRouter has no newer version of it. Choose another in Workspace → AI.')).toBeVisible({ timeout: 30_000 });
+	await expect(page.getByText('Your chat model was retired and OpenRouter has no newer version of it. Choose another in Settings › Models.')).toBeVisible({ timeout: 30_000 });
 	expect(seen.chat).toEqual([]);
 	expect(await page.evaluate(() => (window as unknown as { __promptApiUsed: number }).__promptApiUsed)).toBe(0);
 	expect(await stored(page, 'lattice-studio-chat-selection')).toMatchObject({ provider: 'openrouter', model: 'qwen/qwq-32b' });
@@ -471,7 +475,7 @@ test('@crosswidth @webkit-tablet @gecko a chat model the config retires stops ch
 	// until every sheet is gone, then open the Workspace from the header.
 	let ws: Awaited<ReturnType<typeof showWorkspaceAi>>;
 	if (isPhone(page)) {
-		await expect(page.getByRole('dialog', { name: 'Workspace' })).toBeVisible();
+		await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
 		ws = await showWorkspaceAi(page);
 	} else {
 		// One level per press, each press waiting for its own effect, so a lost Escape fails instead of being pressed
@@ -622,7 +626,7 @@ test('while a first read has not chosen yet, a ready voice is named on the pill,
 // they follow input: the tab click is input, and Chromium would otherwise drop the shifts of the
 // next 500 ms, which is exactly when the model and voice modules answer.
 for (const width of [1440, 820, 390]) {
-	test(`nothing moves on Workspace › AI once it is shown — ${width}px`, async ({ page }) => {
+	test(`nothing moves on Settings › Models once it is shown — ${width}px`, async ({ page }) => {
 		await page.setViewportSize({ width, height: width < 640 ? 844 : 900 });
 		await seed(page, { 'lattice-db-or-key': OR_KEY, 'lattice-studio-voice-selection': SEL({ source: 'cloud', provider: 'openrouter', model: 'hexgrad/kokoro-82m', voice: 'af_bella' }) });
 		await mockOpenRouter(page);
