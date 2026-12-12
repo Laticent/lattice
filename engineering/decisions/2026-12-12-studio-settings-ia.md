@@ -1,3 +1,8 @@
+---
+status: in-progress
+summary: The Studio settings panel, toolbar and hamburger menu grew by accretion, so OpenRouter sat below the fold, diagnostics filled the General tab and each screen width had its own menu. The owner picked a sidebar Settings window (macOS and iOS Settings style) grouped by goal with OpenRouter first and diagnostics behind Advanced, one name per panel, a toolbar cut from 12 controls to 8 and one hamburger menu at every width.
+---
+
 # Studio settings, menu and toolbar: one map, one name, one home
 
 **Status:** design chosen by the owner, 2026-12-12 (command center session_015KSkL7fK1LjBYJLf3ic23e,
