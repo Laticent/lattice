@@ -9,6 +9,7 @@
  * CHROME_PATH (the SessionStart hook exports it; on a laptop, `cd docs && npx playwright install chromium`).
  */
 
+const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -21,4 +22,13 @@ function captureEnv(env = process.env) {
   return { ...env, NODE_PATH: [docs, ...rest].join(path.delimiter) };
 }
 
-module.exports = { CAPTURE, captureEnv };
+/**
+ * The setup step to print after a failed capture, or null. A root `npm ci` does not install docs/,
+ * so the repo's one Playwright is missing until `cd docs && npm ci`.
+ */
+function captureHint(root = ROOT) {
+  if (fs.existsSync(path.join(root, 'docs', 'node_modules', 'playwright'))) return null;
+  return 'capture: the repo uses the docs workspace\'s Playwright; run `cd docs && npm ci` once, not a second install at the root.';
+}
+
+module.exports = { CAPTURE, captureEnv, captureHint };

@@ -195,7 +195,7 @@ export function parseArgs(argv) {
     for (const w of opts.widths ?? DEFAULTS.widths) {
       const h = opts.height ?? defaultHeight(w);
       if (w > opts.maxEdge) throw new UsageError(`a ${w}px width is over --max-edge ${opts.maxEdge}`);
-      if (h > opts.maxEdge) throw new UsageError(`a ${h}px height is over --max-edge ${opts.maxEdge}; use --full to capture a tall page in tiles`);
+      if (h > opts.maxEdge && !opts.full) throw new UsageError(`a ${h}px height is over --max-edge ${opts.maxEdge}; use --full to capture a tall page in tiles`);
     }
   }
   return opts;
@@ -251,9 +251,11 @@ function pdfPopplerCount(file) {
 }
 
 /** Run one pdftoppm; resolves on exit 0, rejects with its stderr otherwise. */
-function pdftoppm(args) {
+function pdftoppm(args, children) {
   return new Promise((resolve, reject) => {
     const child = spawn('pdftoppm', args, { stdio: ['ignore', 'ignore', 'pipe'] });
+    children.add(child);
+    child.on('exit', () => children.delete(child));
     let err = '';
     child.stderr.on('data', (d) => (err += d));
     child.on('error', reject);
@@ -269,15 +271,26 @@ async function pdfPoppler(file, opts, stem) {
   const pages = parsePages(opts.pages, pdfPopplerCount(file));
   const workers = Math.min(4, os.availableParallelism?.() ?? os.cpus().length);
   const tmp = fs.mkdtempSync(path.join(opts.out, '.capture-'));
+  // Node skips `finally` on Ctrl-C, so a signal stops the workers and removes the temp folder itself.
+  const children = new Set();
+  const onSignal = (signal) => {
+    for (const child of children) child.kill('SIGKILL');
+    fs.rmSync(tmp, { recursive: true, force: true });
+    process.exit(signal === 'SIGINT' ? 130 : 143);
+  };
+  process.once('SIGINT', onSignal).once('SIGTERM', onSignal);
   try {
     const batches = popplerBatches(pages, workers);
-    await Promise.all(
+    // Wait for every worker before cleanup, so none is still writing into tmp when it goes.
+    const results = await Promise.allSettled(
       batches.map(async (runs, i) => {
         for (const [first, last] of runs) {
-          await pdftoppm(['-f', String(first), '-l', String(last), '-png', '-scale-to', String(opts.maxEdge), file, path.join(tmp, `w${i}`)]);
+          await pdftoppm(['-f', String(first), '-l', String(last), '-png', '-scale-to', String(opts.maxEdge), file, path.join(tmp, `w${i}`)], children);
         }
       }),
     );
+    const failed = results.find((r) => r.status === 'rejected');
+    if (failed) throw failed.reason;
     // pdftoppm names its files <prefix>-<page>, zero-padded to its own width; rename to ours, in page order.
     const made = new Map(fs.readdirSync(tmp).map((f) => [Number(/-(\d+)\.png$/.exec(f)[1]), f]));
     for (const p of pages) {
@@ -286,6 +299,7 @@ async function pdfPoppler(file, opts, stem) {
       wrote(out);
     }
   } finally {
+    process.off('SIGINT', onSignal).off('SIGTERM', onSignal);
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 }

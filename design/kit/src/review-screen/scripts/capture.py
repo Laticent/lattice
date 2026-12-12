@@ -218,7 +218,7 @@ def parse_args(argv):
             h = opts["height"] if opts["height"] is not None else default_height(w)
             if w > opts["max_edge"]:
                 raise UsageError(f"a {num(w)}px width is over --max-edge {num(opts['max_edge'])}")
-            if h > opts["max_edge"]:
+            if h > opts["max_edge"] and not opts["full"]:
                 raise UsageError(f"a {num(h)}px height is over --max-edge {num(opts['max_edge'])}; use --full to capture a tall page in tiles")
     return opts
 
@@ -268,9 +268,11 @@ def pdf_poppler(file, opts, stem):
     try:
         def worker(i, runs):
             for first, last in runs:
-                subprocess.run(["pdftoppm", "-f", str(first), "-l", str(last), "-png", "-scale-to",
-                                str(opts["max_edge"]), file, os.path.join(tmp, f"w{i}")],
-                               check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+                r = subprocess.run(["pdftoppm", "-f", str(first), "-l", str(last), "-png", "-scale-to",
+                                    str(opts["max_edge"]), file, os.path.join(tmp, f"w{i}")],
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+                if r.returncode != 0:  # report pdftoppm's own words, as capture.mjs does
+                    raise RuntimeError(r.stderr.strip() or f"pdftoppm exited {r.returncode}")
         batches = poppler_batches(pages, workers)
         with ThreadPoolExecutor(max_workers=len(batches)) as pool:
             list(pool.map(lambda job: worker(*job), enumerate(batches)))  # list() re-raises a worker's error

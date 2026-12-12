@@ -34,7 +34,7 @@ import { frontMatterFence } from '../lib/core/front-matter-fence.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // The capture script's path, and the environment that finds the docs workspace's Playwright.
-const { CAPTURE, captureEnv } = createRequire(import.meta.url)('./lib/capture-env.js');
+const { CAPTURE, captureEnv, captureHint } = createRequire(import.meta.url)('./lib/capture-env.js');
 
 export { CAPTURE };
 
@@ -67,6 +67,7 @@ export function takeFlag(args, flag) {
 function run(cmd, args) {
   const r = spawnSync(cmd, args, { stdio: 'inherit', env: captureEnv() });
   if (r.error) throw r.error;
+  if (r.status === 2 && args[0] === CAPTURE && captureHint()) console.error(captureHint());
   return r.status ?? 1;
 }
 

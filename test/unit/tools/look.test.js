@@ -48,3 +48,15 @@ test('look drives the published capture script, not a copy of it', async () => {
   assert.equal(path.relative(ROOT, CAPTURE), 'design/kit/src/review-screen/scripts/capture.mjs');
   assert.ok(fs.existsSync(CAPTURE));
 });
+
+test('a failed capture names the docs install only when the repo Playwright is missing', () => {
+  const { captureHint } = require(path.join(ROOT, 'tools/lib/capture-env.js'));
+  assert.match(captureHint(path.join(ROOT, 'no-such-root')), /cd docs && npm ci/);
+  const fake = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'look-hint-'));
+  try {
+    fs.mkdirSync(path.join(fake, 'docs', 'node_modules', 'playwright'), { recursive: true });
+    assert.equal(captureHint(fake), null);
+  } finally {
+    fs.rmSync(fake, { recursive: true, force: true });
+  }
+});

@@ -36,7 +36,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
-const { CAPTURE, captureEnv } = require('./lib/capture-env');
+const { CAPTURE, captureEnv, captureHint } = require('./lib/capture-env');
 // Large enough that one viewport, or one --full page, is never refused or tiled.
 const NO_CAP = '100000';
 
@@ -69,6 +69,7 @@ function main() {
     const r = spawnSync(process.execPath, [CAPTURE, ...a.args, '--out', tmp], { encoding: 'utf8', env: captureEnv() });
     if (r.status !== 0) {
       process.stderr.write(r.stderr || r.stdout);
+      if (r.status === 2 && captureHint()) console.error(captureHint());
       console.error('screenshot failed');
       return r.status ?? 1;
     }

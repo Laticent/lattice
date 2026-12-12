@@ -9,7 +9,8 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { spawnSync } = require('node:child_process');
+const { spawn, spawnSync } = require('node:child_process');
+const os = require('node:os');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -79,6 +80,7 @@ const CASES = [
   ['args', [['web', 'u', '--max-edge', '100']]],
   ['args', [['web', 'u', '--max-edge', '800']]],
   ['args', [['web', 'u', '--height', '2400']]],
+  ['args', [['web', 'u', '--height', '2400', '--full']]],
   ['args', [['web', 'u', '--height', '0']]],
   ['args', [['web', 'u', '--delay', 'abc']]],
   ['args', [['web', 'u', '--storage', '=x']]],
@@ -177,6 +179,7 @@ test('the shared cases hold what the skill promises', async () => {
     assert.equal(r.usage, true, `${bad.join(' ')} → ${JSON.stringify(r)}`);
   }
   assert.match(at('args', ['web', 'u', '--height', '2400']).error, /over --max-edge 1920/, 'a viewport over the cap is refused');
+  assert.equal(at('args', ['web', 'u', '--height', '2400', '--full']).error, undefined, 'with --full the tiles keep under the cap, so a tall viewport is allowed');
   const m = await loadNode();
   assert.deepEqual(m.DEFAULTS.widths, [1440, 820, 390], 'the three widths review-screen names');
   assert.equal(m.DEFAULTS.maxEdge, 1920, 'the long edge review-screen names');
@@ -221,3 +224,68 @@ test('the published kit carries both scripts beside the review-screen skill', as
   assert.deepEqual(bundledFiles('review-screen'), ['scripts/capture.mjs', 'scripts/capture.py']);
   assert.deepEqual(bundledFiles('design-taste'), [], 'a skill with no folder bundles nothing');
 });
+
+// A fake poppler on PATH: pdfinfo reports 8 pages; pdftoppm does what FAKE_PDFTOPPM says.
+function fakePoppler() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'capture-fake-'));
+  const bin = path.join(dir, 'bin');
+  fs.mkdirSync(bin);
+  fs.writeFileSync(path.join(bin, 'pdfinfo'), '#!/bin/sh\necho "Pages:          8"\n', { mode: 0o755 });
+  // fail: print pdftoppm's own error. slow: mark the start in the temp folder, then hang.
+  // Only a render call (-png) acts; the scripts' `pdftoppm -v` probe just succeeds.
+  const toppm = '#!/bin/sh\ncase " $* " in *" -png "*) ;; *) exit 0 ;; esac\nfor a; do prefix=$a; done\nif [ "$FAKE_PDFTOPPM" = fail ]; then echo "Syntax Error: boom" >&2; exit 1; fi\n: > "$prefix-started.png"\nexec sleep 3\n';
+  fs.writeFileSync(path.join(bin, 'pdftoppm'), toppm, { mode: 0o755 });
+  const out = path.join(dir, 'out');
+  fs.mkdirSync(out);
+  fs.writeFileSync(path.join(dir, 'a.pdf'), '%PDF-1.4\n');
+  const env = { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` };
+  const leftovers = () => fs.readdirSync(out).filter((f) => f.startsWith('.capture-'));
+  return { dir, out, env, leftovers };
+}
+
+test('a pdftoppm failure prints its own words from both scripts, exits 1 and leaves no temp folder', () => {
+  const f = fakePoppler();
+  try {
+    const args = ['pdf', path.join(f.dir, 'a.pdf'), '--engine', 'poppler', '--out', f.out];
+    const env = { ...f.env, FAKE_PDFTOPPM: 'fail' };
+    const node = spawnSync(process.execPath, [NODE, ...args], { encoding: 'utf8', env });
+    const py = spawnSync('python3', ['-I', '-B', PY, ...args], { encoding: 'utf8', env });
+    for (const r of [node, py]) {
+      assert.equal(r.status, 1);
+      assert.equal(r.stderr, 'capture: Syntax Error: boom\n');
+    }
+    assert.deepEqual(f.leftovers(), []);
+  } finally {
+    fs.rmSync(f.dir, { recursive: true, force: true });
+  }
+});
+
+/** Resolves once `check()` is true, polling a file-system condition; rejects after `ms`. */
+function until(check, ms = 10000) {
+  const end = Date.now() + ms;
+  return new Promise((resolve, reject) => {
+    const tick = () => (check() ? resolve() : Date.now() > end ? reject(new Error('timed out waiting')) : setTimeout(tick, 20));
+    tick();
+  });
+}
+
+for (const [name, cmd, pre] of [
+  ['capture.mjs', process.execPath, [NODE]],
+  ['capture.py', 'python3', ['-I', '-B', PY]],
+]) {
+  test(`Ctrl-C during a PDF capture leaves no temp folder in the output folder (${name})`, async () => {
+    const f = fakePoppler();
+    try {
+      const child = spawn(cmd, [...pre, 'pdf', path.join(f.dir, 'a.pdf'), '--engine', 'poppler', '--out', f.out], { env: f.env, stdio: 'ignore' });
+      const exited = new Promise((resolve) => child.on('exit', (code, signal) => resolve({ code, signal })));
+      // Wait until a worker is writing into the temp folder, then interrupt the script alone.
+      await until(() => f.leftovers().some((d) => fs.readdirSync(path.join(f.out, d)).length > 0));
+      child.kill('SIGINT');
+      const { code, signal } = await exited;
+      assert.ok(code === 130 || signal === 'SIGINT', `stopped by the interrupt (code ${code}, signal ${signal})`);
+      assert.deepEqual(f.leftovers(), []);
+    } finally {
+      fs.rmSync(f.dir, { recursive: true, force: true });
+    }
+  });
+}
