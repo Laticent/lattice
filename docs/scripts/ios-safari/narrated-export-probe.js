@@ -184,12 +184,30 @@ globalThis.latticeNarratedExportRound = async function latticeNarratedExportRoun
 			}, 150000, 'the Share sheet and its Webpage row');
 			row.click();
 		}
-		const audio = await neUntil(() => neByLabel('Include narration audio'), 60000, 'the narration switch');
-		if (audio.getAttribute('aria-checked') !== 'true') audio.click();
-		// Wait for the switch to read on and the bill to be up before looking at the button: checked in the same task as the
-		// switch's click, the button is still the one rendered before it, enabled and about to change (a click no person
-		// can make). Then the button reads "Measuring narration…" and stays disabled until the bill is up (PR 4085).
-		await neUntil(() => audio.isConnected && audio.getAttribute('aria-checked') === 'true' && /To synthesize|Already prepared/.test(document.body.innerText), 60000, 'narration on, with its bill');
+		// Turn narration on, tapping the switch again every 5 s while it still reads off (a tap that lands while the page is
+		// busy can be lost). Then wait for the bill before looking at the button: checked in the same task as the switch's
+		// click, the button is still the one rendered before it, enabled and about to change (a click no person can make).
+		// Then the button reads "Measuring narration…" and stays disabled until the bill is up (PR 4085).
+		let flipped = 0;
+		const panelState = () => {
+			const sw = neByLabel('Include narration audio');
+			const box = sw?.closest('section, fieldset, [role=group], div[class*=rounded]') || document.body;
+			return `switch ${sw ? `${sw.getAttribute('aria-checked')}${sw.disabled || sw.getAttribute('aria-disabled') === 'true' ? ', disabled' : ''}` : 'absent'}; panel: ${(box.innerText || '').replace(/\s+/g, ' ').slice(0, 400)}`;
+		};
+		await neUntil(() => {
+			const sw = neByLabel('Include narration audio');
+			if (!sw) return null;
+			if (sw.getAttribute('aria-checked') !== 'true') {
+				if (Date.now() - flipped > 5000 && !sw.disabled) {
+					flipped = Date.now();
+					sw.click();
+				}
+				return null;
+			}
+			return /To synthesize|Already prepared/.test(document.body.innerText);
+		}, 120000, 'narration on, with its bill').catch((e) => {
+			throw new Error(`${e.message} (${panelState()})`);
+		});
 		const download = await neUntil(() => {
 			const b = neByText('button', /^Download webpage$/);
 			return b && !b.disabled ? b : null;
