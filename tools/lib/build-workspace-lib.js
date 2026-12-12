@@ -190,12 +190,26 @@ function defineLibraryBuild(spec) {
     }
   }
 
+  // dist/ is never absent. It used to be removed and the staging tree renamed in its place, and an import of the
+  // package in that window failed ERR_MODULE_NOT_FOUND (a prepack rebuild under an `npm pack` while a test imported it:
+  // test/unit/core/lente-host.test.js, 4 rounds in 25 under load). A directory cannot be renamed over a non-empty one,
+  // so each staged file is renamed over its old copy instead: a reader sees either file whole. Files the build no
+  // longer writes go last. During the swap a reader can meet one new file beside an old one, never a missing one.
+  function swapInto(staging, want) {
+    fs.mkdirSync(DIST_DIR, { recursive: true });
+    for (const rel of want.keys()) {
+      const to = path.join(DIST_DIR, rel);
+      fs.mkdirSync(path.dirname(to), { recursive: true });
+      fs.renameSync(path.join(staging, rel), to);
+    }
+    for (const rel of readTree(DIST_DIR).keys()) if (!want.has(rel)) fs.rmSync(path.join(DIST_DIR, rel), { force: true });
+  }
+
   function installStaging(staging) {
     const want = readTree(staging);
     for (let attempt = 0; ; attempt++) {
       try {
-        fs.rmSync(DIST_DIR, { recursive: true, force: true });
-        fs.renameSync(staging, DIST_DIR);
+        swapInto(staging, want);
         return;
       } catch (e) {
         let installed;
