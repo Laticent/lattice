@@ -157,18 +157,17 @@ async function printSlideTwo(page: Page, context: BrowserContext, testInfo: Test
 	await expect(frame).toBeAttached({ timeout: 60_000 });
 	const srcdoc = (await frame.getAttribute('srcdoc')) as string;
 	expect(srcdoc, 'the offscreen print document').toBeTruthy();
-	// The print frame took focus to print, so an Escape must start from the sheet itself. The first Escape leaves the
-	// Print view: the desktop sheet closes from it, and the phone drawer goes back to its index (StudioDrawer's
-	// `onEscapeKeyDown`). Either way its "All formats" back button goes, which is the press's effect: a lost Escape fails
-	// here instead of being pressed again (F9). A closing sheet (`data-state="closed"`, animating out) is never pressed
-	// again: that fought its close (2 of 22 loaded runs).
+	// The print runs once the frame's fonts and measure are ready (PrintOptionsPanel `printWhenReady`, up to 3 s), and it
+	// focuses the frame first. Wait for that focus: under load it landed AFTER the click on the sheet below, so the
+	// Escape went to the print frame and the sheet never heard it (2 of 8 loaded runs, the press the old loop retried).
+	await expect.poll(() => frame.evaluate((f) => f.ownerDocument.activeElement === f), { message: 'the print frame takes focus to print' }).toBe(true);
+	// The print frame took focus to print, so an Escape must start from the sheet itself. On desktop (this spec's one
+	// project) ONE Escape closes the sheet from the Print view; its "All formats" back button going is the press's
+	// effect, so a lost Escape fails here instead of being pressed again (F9). A phone drawer would go back to its
+	// index first (StudioDrawer's `onEscapeKeyDown`); this spec does not run there.
 	await dialog.getByRole('heading').first().click();
 	await page.keyboard.press('Escape');
-	await expect(page.getByRole('button', { name: 'All formats', exact: true }), 'the first Escape leaves the Print view').toHaveCount(0);
-	if (await page.locator('[role="dialog"][data-state="open"]').count()) {
-		await dialog.getByRole('heading').first().click();
-		await page.keyboard.press('Escape');
-	}
+	await expect(page.getByRole('button', { name: 'All formats', exact: true }), 'the Escape leaves the Print view').toHaveCount(0);
 	await expect(dialog).toBeHidden();
 
 	const printer = await context.newPage();
