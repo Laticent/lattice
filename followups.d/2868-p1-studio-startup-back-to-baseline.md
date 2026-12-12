@@ -7,7 +7,12 @@ severity: high
 swimlane: engineering/decisions/2026-10-22-studio-startup-regression.md
 ---
 
-# Get the Studio's startup back to the 2026-09-22 baseline, then make the site Lighthouse-green.
+# The Playground and home Lighthouse bars, and whether a startup budget joins CI
+
+status    — narrowed 2026-12-12 (backlog pass 2). The Studio's startup now lives in open issue #3644 (Studio preview
+            performance), which cites this note; target (1) was MET on 2026-10-23 (progress below), and the owner
+            struck Lighthouse 90 for the Studio and the Playground on 2026-10-26 (decided, below). What #3644 does not
+            cover stays here: the Playground's Lighthouse bar, the home page's, and the owner's call on a CI budget.
 
 why now   — the owner: "performance is critical, especially on initial load". The Studio's first slide on a throttled
             phone profile went from 3.25 s (2026-09-22) to 6.46 s (2026-10-22), requests from 146 to 324, main-thread
@@ -72,8 +77,9 @@ decided   — 2026-10-26 (owner, PR #2913, Q1): Lighthouse 90 is NOT the goal fo
             Preloading the engine from the HTML was tried and made the first slide later (5.97 s -> 6.38-6.52 s); the
             note's §6 has the table. Re-measure it only after a preview-first boot. Hosting (Cloudflare in front of, or
             instead of, GitHub Pages: Brotli, Early Hints, immutable caching) is the owner's call; §6 item 8.
-done when — (1) first slide at or below a build of 2026-09-22 measured the same day (MET, see progress); (2) Lighthouse mobile performance >= 90 on /studio/, /playground/ and / against the
-            deployed site, three runs; (3) the owner has decided whether a time budget (first slide, Lighthouse) joins CI.
+done when — (1) Lighthouse mobile performance >= 60 on /playground/ and >= 90 on / against the deployed site, three
+            runs each (the owner's 2026-10-26 bars); (2) the owner has decided whether a time budget (first slide,
+            Lighthouse) joins CI. Studio startup work goes to #3644, not here.
 evidence  — the note's tables re-run on the new build: first slide, requests, main-thread work before the slide by
             script, typing latency, and Lighthouse score, FCP, LCP, TBT per page.
 verify    — tier 2 trio for the boot-order change; it touches every Studio load.

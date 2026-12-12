@@ -15,9 +15,9 @@
  * control does not reach the listener with, in that engine, is reported as UNVERIFIED for that cell
  * and fails the cell: a zero from a vector that cannot fire proves nothing (HARD RULE #23).
  *
- * TWO TESTS PER CELL. The HARNESS test is a hard failure: the engine started, every vector ran, and the
- * control reached the listener. The EXITS test is `todo`. Marking the whole cell `todo` would let a
- * broken Playwright install pass the nightly in silence (the checker, 2026-10-18).
+ * TWO TESTS PER CELL. The HARNESS test checks the instrument: the engine started, every vector ran, and
+ * the control reached the listener. The EXITS test checks the policy (below). Both are hard failures, so a
+ * broken Playwright install turns the nightly red instead of passing it in silence (the checker, 2026-10-18).
  *
  * THE EXITS TEST NAMES THE FIVE ACCEPTED EXITS (owner, 2026-10-18, threat-model note §5.4). A policy cannot
  * close navigation, `window.open`, WebRTC, meta refresh or a `target=_blank` link, so both exports keep them
