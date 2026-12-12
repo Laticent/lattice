@@ -503,6 +503,11 @@ function restorePlan({ handoffs, pages, all = false, brief = (h) => h.brief, rep
   for (const h of candidates) {
     const r = h.record;
     const name = r.title || h.branch;
+    // A handoff counts only while its release stands: the baton released at the record's head, still the tip.
+    if (r.baton !== 'released' || (h.tip && r.head && !h.tip.startsWith(r.head))) {
+      skip.push(`#${h.pr} ${name}: the baton was taken again after the handoff (released at ${r.head || '?'}, tip ${String(h.tip || '?').slice(0, 7)})`);
+      continue;
+    }
     const holder = /\b(session_[A-Za-z0-9]+)\b/.exec(r.holder || '')?.[1];
     const held = holder && pages.sessions.get(holder);
     if (held && !isArchived(held)) {
@@ -761,7 +766,7 @@ function run(argv, { cwd = ROOT, env = process.env, api = require('./relay-core'
         const rec = c && parseRecord(c.body);
         if (!rec) continue;
         rec.holder = relay.parseLiving(c.body)?.session || '';
-        handoffs.push({ pr: p.number, branch: p.head.ref, url: p.html_url, record: rec });
+        handoffs.push({ pr: p.number, branch: p.head.ref, url: p.html_url, record: rec, tip: p.head.sha });
       }
       const all = args.includes('--all');
       const { pages, reads } = readSessionsDir(dir);

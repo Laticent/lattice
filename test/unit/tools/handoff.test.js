@@ -453,7 +453,7 @@ test('paging: a page with more and nothing archived yet asks for the next page',
 });
 
 function handoff(pr, rec, extra = {}) {
-  return { pr, branch: `feat/b${pr}`, url: `https://github.com/Laticent/lattice/pull/${pr}`, brief: FIXTURE, record: { title: `🧊 T${pr}`, role: 'worker', desk: 'none', tags: ['line:x'], state: 'handed off: person', handedOff: true, reason: 'person', holder: `session_h${pr}`, ...rec }, ...extra };
+  return { pr, branch: `feat/b${pr}`, url: `https://github.com/Laticent/lattice/pull/${pr}`, brief: FIXTURE, record: { title: `🧊 T${pr}`, role: 'worker', desk: 'none', tags: ['line:x'], state: 'handed off: person', handedOff: true, reason: 'person', holder: `session_h${pr}`, baton: 'released', head: 'abc1234', ...rec }, tip: 'abc1234ffff', ...extra };
 }
 
 test('restore: one create_session per person handoff, by exact title, tags and branch, with the brief and a read-back', () => {
@@ -490,6 +490,14 @@ test('restore: skips the command center, working records, other reasons, a runni
   const partial = h.restorePlan({ handoffs: [handoff(1, {})], pages: judgePages([{ data: [row('x', 'SESSION_STATUS_IDLE')], has_more: true, last_id: 'x' }], ['session_h1']) });
   assert.equal(partial.create.length, 0);
   assert.ok(partial.need.length >= 2);
+});
+
+test('restore: a handoff whose baton was taken again (or never released) is skipped', () => {
+  const pages = judgePages([{ data: [], has_more: false }], []);
+  const moved = h.restorePlan({ handoffs: [handoff(1, {}, { tip: '9638c4fffff' })], pages });
+  assert.equal(moved.create.length, 0);
+  assert.ok(moved.skip.some((x) => /taken again after the handoff \(released at abc1234, tip 9638c4f\)/.test(x)), moved.skip.join());
+  assert.equal(h.restorePlan({ handoffs: [handoff(1, { baton: 'held' })], pages }).create.length, 0);
 });
 
 test('restore: a handed-off desk is refused while another live session carries its desk tag', () => {
