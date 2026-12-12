@@ -1173,3 +1173,36 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   - `docs/e2e/plugin-placeholder-cells.spec.ts` (gecko, 1 red in 360 runs): "Target page, context or browser has
     been closed" inside `gotoStudio`'s first-paint wait, with no assertion and no test-timeout line.
 - **Removable when:** the flake desk tracks these claims somewhere a session can read.
+
+## Counting merge commits on `main`
+
+Symptom: `git rev-list --count --merges origin/main` answers `33` (or `0`) and seems to contradict
+`merging.md` §Merging, which says every PR lands as a squash. Moved here from that section on 2026-12-12
+(cabina-core K1).
+
+Count only the history the merge queue governs:
+
+```console
+$ git rev-list --count --merges --since=2026-06-30 origin/main
+0
+```
+
+Zero, including PR #1613, whose `auto_merge.merge_method` read `"merge"` for weeks. **Do not drop the
+`--since`.** Unscoped, the count is `33`, all pre-queue, 2026-05-12 to 2026-05-27 under the old SlideWright
+org, ending at `440cf0ec`: 28 are `Merge pull request` commits (PRs #1–#30 less #10 and #11, which never
+landed as merge commits) and 5 are `main` merged INTO a feature branch, back when that was how a branch
+caught up. They say nothing about `auto_merge.merge_method` today.
+
+**Check the clone's depth first.** The cloud sandbox's shallow clone truncates history, so the unscoped
+count reads `0` there for an unrelated reason. `git rev-parse --is-shallow-repository` says which you
+have; `git fetch --unshallow origin main` makes the counts mean something.
+
+To read the field after anything arms auto-merge:
+
+```console
+$ curl -sS -H "Authorization: Bearer $GITHUB_TOKEN" \
+    https://api.github.com/repos/Laticent/lattice/pulls/<N> \
+  | python3 -c "import json,sys; print(json.load(sys.stdin)['auto_merge'])"
+```
+
+Read it, but do not act on it alone (`merging.md` §Merging, the `auto_merge` note).
