@@ -229,10 +229,12 @@ describe('theme-parse — the shipped corpus', () => {
   });
 
   test('`:root` and `:root:root` stay distinct keys', () => {
-    // Only `color-scheme` still doubles up (#1826 retired the palette-token
-    // duplicates, and checkPackedRootReach now fails them), but the record has to
-    // be able to REPRESENT one name at two selectors or the shape is unavailable.
-    const view = themeRecordView(parseTheme(readTheme('a11y-base.css')));
+    // No shipped palette doubles a name up any more (#1826 retired the palette-token
+    // duplicates; the a11y palettes dropped their `color-scheme` pin on 2026-12-12), but
+    // the record has to be able to REPRESENT one name at two selectors or the shape is
+    // unavailable. So the fixture is synthetic.
+    const css = ":root { color-scheme: light; }\n:root:root { color-scheme: light; }\n:root { --bg: #FFFFFF; }\n";
+    const view = themeRecordView(parseTheme(css));
     const selectors = view.rootOther
       .filter((d) => d.node.property === 'color-scheme')
       .map((d) => d.selector);

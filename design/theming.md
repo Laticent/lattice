@@ -287,10 +287,11 @@ and re-hue it (the `new:theme` scaffold does this for you).
 - `--on-cat-edge` — the ink on every `--cat-N-edge`. Also flips:
   `light-dark(#FFFFFF, <dark>)` (white on the deep light mark, dark on the
   pale dark mark). Warm-palette themes can use a cream off-white for the
-  light-mode value. A palette that pins its categorical tier **mode-invariant**
-  (the a11y family) must pin this ink to a fixed hex too — an inherited
-  `light-dark()` pair flips under a per-slide `@meta{class=dark}` while the pinned
-  chips stay put, which is how the gitgraph branch labels reached 1.55:1.
+  light-mode value. A palette that pins its categorical tier to one scheme must
+  pin this ink to a fixed hex too — an inherited `light-dark()` pair flips under a
+  per-slide `@meta{class=dark}` while the pinned chips stay put, which is how the
+  gitgraph branch labels reached 1.55:1. (The a11y family did this until
+  2026-12-12; it now flips its chips and both inks like every other palette.)
 
 **A solid categorical fill is the chart's pair** (no separate token):
 

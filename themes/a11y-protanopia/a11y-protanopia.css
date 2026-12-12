@@ -2,9 +2,9 @@
  *
  * Lattice · Accessibility — Protanopia (red-green, red-weak)
  * ────────────────────────────────────────────────────────────────────────
- * A first-class, mode-invariant palette: pick `theme: a11y-protanopia` like
+ * A first-class palette, in both light and dark: pick `theme: a11y-protanopia` like
  * any theme. Shared machinery (grayscale categorical ramp, texture wiring,
- * status glyphs, forced light scheme) lives in a11y-base.css.
+ * status glyphs) lives in a11y-base.css.
  *
  * Protanopia and deuteranopia both collapse the red-green axis, so they share
  * the same off-axis status trio — blue / amber / deep-red, luminance-separated
@@ -82,9 +82,9 @@
    * 0.0643) — both are quiet by design and that pair is checkSyntaxContrast's to police.
    *
    * THE PANEL IS AN INVERTED SURFACE, which decides the seeds. --code-bg
-   * resolves to --bg-inverse (#000000, inherited from onyx) while this
-   * palette forces color-scheme:light — so these are built from the DARK side of
-   * its curated status pair, not the light side the rest of the palette renders.
+   * resolves to --bg-inverse (#000000, inherited from onyx) in both schemes, so
+   * these are built from the DARK side of its curated status pair, whichever side
+   * the rest of the palette renders.
    * The light-mode --pass (#004982 on deuteranopia) would be 1.5:1 here.
    *
    * SIX GROUPS, NOT TWELVE. A twelve-way color distinction does not survive a

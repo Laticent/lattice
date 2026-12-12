@@ -167,9 +167,15 @@ layer; keep both:
   The gate now asserts its ABSENCE in both directions, because a half-removal is the
   dangerous state: a theme rule still requiring the attribute is a permanently dead
   selector, which is #1323 again.
-  **a11y is the exception:** those palettes are mode-invariant (fixed hex, chips
-  deliberately light in every scheme), so they re-assert their one literal set under
-  the same selectors and pin `--on-cat-pale` instead of gaining a dark set.
+  **a11y follows the same pattern** (since 2026-12-12): its `:root` channel is the
+  scheme-aware `latt-a11y-dual-tex`; a dark slide inherits onyx's `latt-onyx-tex-dark`
+  pin, which has the same fills and ink as a11y's dark side; and a light slide
+  re-asserts the literal `latt-a11y-tex`, because onyx's light ink is not a11y's.
+  **In the player** the texture `<defs>` are rebuilt from this kernel
+  (`texturePatternDefs(sets, sanitizeStyleText)` in `lib/export/player-core.mjs`), not
+  passed through the slide-HTML guard: that guard drops a `<style>`, and a scheme-aware
+  set keeps its dark arm in one, so before the rebuild every such set stayed light under
+  the player's dark toggle.
 
 ## How a theme adopts texture
 

@@ -16,162 +16,90 @@
  * no workspace axis, no `accessibility:` directive — an accessibility need is
  * expressed by choosing the theme, full stop.
  *
- * MODE-INVARIANT by design. An accessibility palette must read identically
- * regardless of the viewer's light/dark preference, so this base forces
- * `color-scheme: light` (beating the global dark toggle's `:root{...:dark}` on
- * specificity) — every token resolves to its light value and the mode toggle
- * has no effect. Accordingly every color here is a FIXED hex, not a
- * `light-dark()` pair: there is no dark side to flip.
- *
- * TWO EXCEPTIONS BELOW, plus a third that IS a mode: the shipped `--player`
- * export sets `color-scheme` as an INLINE style on <html>, which no selector can outrank,
- * and re-scopes `light-dark()` arms under `[data-lp-scheme=dark]` independently — so the
- * player's toggle DOES flip an a11y deck. Pre-existing and unchanged by the pin (measured
- * both ways); recorded because this block used to say no mode reaches past it. The `:root` pin cannot reach anything
- * that sets color-scheme BELOW it, and two things do:
- *   1. a per-slide `_class: dark`, which sets it on the SECTION (#1323 — the
- *      same seam that forced --on-cat-pale / --on-cat-edge to be pinned below);
- *   2. the status-marker PSEUDO, which base.variants.css pins to
- *      `color-scheme: dark` on every title / closing / non-light divider so the
- *      Confidential / WIP stamp reads on those dark bookends — which means the
- *      dark arm lands on an otherwise LIGHT slide too.
- * An author who darkens ONE slide of an a11y deck is still inside a light-mode
- * deck, so the pin correctly stays; but the status trio has to survive both
- * seams. Each a11y-<type>.css therefore pairs --pass / --warn / --fail, sized so
- * the dark arm holds both AA and the deficiency separation. The CHART spectrum
- * (--cat-1..8) is paired for the same reason and says so at its own block:
- * this comment used to claim "the categorical ramp is fixed grays that read on
- * either canvas", and four of the eight slots measured 1.55-2.86:1 against a
- * dark slide's #000. The 12-slot --cat-N-edge chip tier IS genuinely fixed and
- * stays so: its palest step is #696969, which clears both floors on either
- * canvas, and its ink is pinned above.
+ * BOTH SCHEMES. An a11y deck follows the viewer's light/dark choice like any other
+ * theme: every color is a `light-dark()` pair (owner's call, 2026-12-12; it used to
+ * pin `color-scheme: light`, and the player's toggle flipped it anyway, so Mermaid
+ * labels vanished on dark — engineering/decisions/2026-12-12-a11y-dark-side.md).
+ * The LIGHT side is unchanged, value for value. The DARK side is onyx's: this
+ * palette is onyx's grayscale ramp, so the categorical tier flips exactly as onyx's
+ * does (pale light chips become deep-gray chips, deep marks become pale ones), and
+ * its two inks flip with it. A grayscale ramp separates by lightness alone, which
+ * survives every color-vision deficiency, so the dark side needs no new CVD tuning;
+ * the hued status trio was already paired and measured per deficiency in each
+ * a11y-<type>.css.
  *
  * Redundant encoding (engineering/decisions/2026-06-16-cvd-redundant-encoding.md):
  * color alone separates only ~1–2 categories under dichromacy, so the heavy
  * lifting is the non-color channels below — categorical TEXTURE patterns,
  * status GLYPHS, and per-series LINE-STYLES. The texture <pattern> <defs> these
- * fills reference (`url(#latt-a11y-tex-N)`) are emitted by the engine on every
+ * fills reference (`url(#latt-a11y-dual-tex-N)`, both schemes) are emitted by the engine on every
  * render (lib/core/accessibility-textures.js) — the one engine seam; same-
  * document paint-server refs, so they resolve everywhere including WebKit.
  */
 
 @import 'onyx';
 
-/* Force the light scheme so the light/dark toggle is inert for a11y palettes —
- * declared TWICE, because the two surfaces defeat it in opposite ways and neither
- * form reaches both. Measured on a real render of each, not reasoned:
- *
- *   · `:root:root` (0,2,0) is what the UNPACKED CLI export needs. There the deck's
- *     own `style:` directive is emitted LAST in the shell's single <style>, so an
- *     author's `:root{color-scheme:dark}` wins on source order at equal specificity
- *     — and no concat order can help, because the author's block is always last.
- *     Specificity is the only lever. With plain `:root` alone, an a11y deck exported
- *     with that directive renders `color-scheme: dark`, canvas rgb(0,0,0).
- *   · plain `:root` is what the PACKED paths need — specifically every frame built by
- *     `docs/src/playground/single-slide-render.ts`, which injects its own unpacked
- *     `:root{color-scheme:MODE}` (the component reference pages / Specimen, the Studio,
- *     the landing previews). NOT the Playground: `docs/src/playground/deck-preview.js`
- *     can inject that rule but its `colorScheme` option defaults to null and no
- *     production caller passes it, so the Playground frame resolves `normal` and its
- *     dark mode works by swapping to a `-dark` theme file — which the a11y palettes do
- *     not have. Measured on the real running site; an earlier version of this comment
- *     said "the Playground" and was wrong about the surface.
- *     `lib/engine/css.js` rewrites a plain `:root` onto the slide <section>, and a
- *     DIRECT declaration on the section beats a value inherited from <html> whatever
- *     its specificity. The doubled form gets `…:not([\20 root]):root` instead, whose
- *     trailing `:root` can never match a section — so with `:root:root` alone the pin
- *     is inert there and all four a11y palettes FOLLOW the injected dark scheme, painting
- *     rgb(0,0,0) where their fixed CVD-safe canvas should be white. Measured on a real
- *     component reference page at site-dark: before, rgb(0,0,0); after, rgb(255,255,255).
- *
- * So this is NOT the same case as the status trio, which lost its duplicate when
- * #1527 flipped the engine/palette concat (2026-08-24-status-trio-single-root.md).
- * There the competitor was the engine bundle and an order flip settled it. Here the
- * competitor is the AUTHOR, emitted last by construction, so the pair is permanent.
- * `checkPackedRootReach` is scoped to custom properties and therefore does not judge
- * this; that scoping is the reason, not an oversight. */
-:root { color-scheme: light; }
-:root:root { color-scheme: light; }
-
 :root {
-  /* Categorical INK — pinned, because this palette is mode-invariant and its
-   * chips are FIXED light grays. Inherited from onyx, --on-cat-pale is
-   * `var(--text-heading)`, a light-dark() pair: the deck-wide `color-scheme:
-   * light` pin above keeps that resolving dark, but a per-slide `_class: dark`
-   * sets color-scheme on the SECTION, which the :root pin cannot reach — the ink
-   * flipped to white while the chips stayed light, and node labels vanished
-   * (#1323). A fixed hex has no side to flip, which is what the rest of this
-   * palette already does.
-   *
-   * The value is #000000 — exactly what `var(--text-heading)` already resolved to
-   * under this palette's forced light scheme. Pinning the CURRENT value keeps every
-   * existing a11y deck byte-identical and confines this change to the dark-slide
-   * case it is meant to fix. (CAT_INK, the near-black the textures overlay, was the
-   * tempting choice for consistency and would have silently restyled the label ink
-   * of every a11y deck ever rendered — a change nobody asked for.) Clears AA on the
-   * darkest chip by a wide margin (#868686, 5.77:1). */
-  --on-cat-pale: #000000;
+  /* Categorical INK — flips with the chips. Light: #000000 on the pale chips, the
+   * value this palette always rendered (5.77:1 on the darkest, #868686). Dark: #FFFFFF
+   * on the deep-gray chips (5.49:1 on the palest, #696969). A literal pair, not onyx's
+   * `var(--text-heading)`, so the light side stays exactly #000000 whatever the heading
+   * ink becomes. */
+  --on-cat-pale: light-dark(#000000, #FFFFFF);
 
-  /* Categorical MARK ink — pinned for the same reason, one tier over. Inherited
-   * from onyx, --on-cat-edge is `light-dark(#FFFFFF, #000000)`: white on the deep
-   * light-mode mark, near-black on the pale dark-mode mark. That pairing is right
-   * for a palette whose mark tier FLIPS. This one's does not — the ramp below is
-   * fixed dark grays in both schemes — so under a per-slide `_class: dark` (the
-   * section-level color-scheme the :root pin above cannot reach, #1323) the ink
-   * flipped to #000000 while the chips stayed #2e2e2e..#696969: 1.55:1 at worst,
-   * black on near-black. It reaches the gitgraph branch labels, and the deep
-   * categorical corner tags on `compare-prose` and `roadmap`.
-   *
-   * #FFFFFF is exactly what `light-dark(#FFFFFF, #000000)` already resolved to
-   * under this palette's forced light scheme, so every existing a11y deck stays
-   * byte-identical and this confines the change to the dark-slide case it fixes.
-   * Clears AA on the palest chip by a wide margin (#696969, 5.49:1). */
-  --on-cat-edge: #FFFFFF;
+  /* Categorical MARK ink — flips one tier over. Light: #FFFFFF on the deep marks
+   * (5.49:1 on the palest, #696969). Dark: #000000 on the pale marks (5.77:1 on the
+   * darkest, #868686). It reaches the gitgraph branch labels, and the categorical
+   * corner tags on `compare-prose` and `roadmap`. */
+  --on-cat-edge: light-dark(#FFFFFF, #000000);
 
-  /* Categorical cycle — fixed grayscale value ramp. The approved textures
-   * overlay these to carry the distinction color alone cannot beyond ~6 steps. */
-  --cat-1-pale:  #e8e8e8;
-  --cat-2-pale:  #dedede;
-  --cat-3-pale:  #d5d5d5;
-  --cat-4-pale:  #cccccc;
-  --cat-5-pale:  #c3c3c3;
-  --cat-6-pale:  #bababa;
-  --cat-7-pale:  #b1b1b1;
-  --cat-8-pale:  #a8a8a8;
-  --cat-9-pale:  #a0a0a0;
-  --cat-10-pale: #979797;
-  --cat-11-pale: #8e8e8e;
-  --cat-12-pale: #868686;
-  --cat-1-edge:  #2e2e2e;
-  --cat-2-edge:  #333333;
-  --cat-3-edge:  #383838;
-  --cat-4-edge:  #3d3d3d;
-  --cat-5-edge:  #424242;
-  --cat-6-edge:  #484848;
-  --cat-7-edge:  #4d4d4d;
-  --cat-8-edge:  #525252;
-  --cat-9-edge:  #585858;
-  --cat-10-edge: #5d5d5d;
-  --cat-11-edge: #636363;
-  --cat-12-edge: #696969;
+  /* Categorical cycle — a grayscale value ramp, onyx's, in both schemes: pale
+   * chips under deep marks on light, deep-gray chips under pale marks on dark. Every
+   * dark mark clears the 3:1 graphical floor on #000 (#868686, the darkest, 5.77:1).
+   * The approved textures overlay the chips to carry the distinction lightness
+   * alone cannot beyond ~6 steps. */
+  --cat-1-pale:  light-dark(#e8e8e8, #2e2e2e);
+  --cat-2-pale:  light-dark(#dedede, #333333);
+  --cat-3-pale:  light-dark(#d5d5d5, #383838);
+  --cat-4-pale:  light-dark(#cccccc, #3d3d3d);
+  --cat-5-pale:  light-dark(#c3c3c3, #424242);
+  --cat-6-pale:  light-dark(#bababa, #484848);
+  --cat-7-pale:  light-dark(#b1b1b1, #4d4d4d);
+  --cat-8-pale:  light-dark(#a8a8a8, #525252);
+  --cat-9-pale:  light-dark(#a0a0a0, #585858);
+  --cat-10-pale: light-dark(#979797, #5d5d5d);
+  --cat-11-pale: light-dark(#8e8e8e, #636363);
+  --cat-12-pale: light-dark(#868686, #696969);
+  --cat-1-edge:  light-dark(#2e2e2e, #e8e8e8);
+  --cat-2-edge:  light-dark(#333333, #dedede);
+  --cat-3-edge:  light-dark(#383838, #d5d5d5);
+  --cat-4-edge:  light-dark(#3d3d3d, #cccccc);
+  --cat-5-edge:  light-dark(#424242, #c3c3c3);
+  --cat-6-edge:  light-dark(#484848, #bababa);
+  --cat-7-edge:  light-dark(#4d4d4d, #b1b1b1);
+  --cat-8-edge:  light-dark(#525252, #a8a8a8);
+  --cat-9-edge:  light-dark(#585858, #a0a0a0);
+  --cat-10-edge: light-dark(#5d5d5d, #979797);
+  --cat-11-edge: light-dark(#636363, #8e8e8e);
+  --cat-12-edge: light-dark(#696969, #868686);
 
   /* ── CATEGORICAL ON-CANVAS INK — generated by tools/derive-cat-ink.js ──
    * The categorical hue as TEXT on --bg / --bg-alt, one per slot. Same hue and
    * chroma as --cat-N-edge; lightness solved until it clears AA on both slide
    * surfaces. Do not hand-edit: re-run the generator after re-hueing a mark.
    * Gated by checkCatContrast (layer 4) on light, dark and the print band. */
-  --cat-1-text:   light-dark(#2E2E2E, #848484);
-  --cat-2-text:   light-dark(#333333, #8A8A8A);
-  --cat-3-text:   light-dark(#383838, #919191);
-  --cat-4-text:   light-dark(#3D3D3D, #979797);
-  --cat-5-text:   light-dark(#424242, #9D9D9D);
-  --cat-6-text:   light-dark(#484848, #A5A5A5);
-  --cat-7-text:   light-dark(#4D4D4D, #ABABAB);
-  --cat-8-text:   light-dark(#525252, #B1B1B1);
-  --cat-9-text:   light-dark(#585858, #B8B8B8);
-  --cat-10-text:  light-dark(#5D5D5D, #BFBFBF);
-  --cat-11-text:  light-dark(#636363, #C6C6C6);
-  --cat-12-text:  light-dark(#696969, #CDCDCD);
+  --cat-1-text:   light-dark(#2E2E2E, #E8E8E8);
+  --cat-2-text:   light-dark(#333333, #DEDEDE);
+  --cat-3-text:   light-dark(#383838, #D5D5D5);
+  --cat-4-text:   light-dark(#3D3D3D, #CCCCCC);
+  --cat-5-text:   light-dark(#424242, #C3C3C3);
+  --cat-6-text:   light-dark(#484848, #BABABA);
+  --cat-7-text:   light-dark(#4D4D4D, #B1B1B1);
+  --cat-8-text:   light-dark(#525252, #A8A8A8);
+  --cat-9-text:   light-dark(#585858, #A0A0A0);
+  --cat-10-text:  light-dark(#5D5D5D, #979797);
+  --cat-11-text:  light-dark(#636363, #8E8E8E);
+  --cat-12-text:  light-dark(#696969, #868686);
   /* ── end categorical on-canvas ink ── */
 
 
@@ -180,7 +108,7 @@
    * It used to be eight fixed grays, on the same claim the header made about the
    * categorical ramp: that a fixed value "reads on either canvas". Measured, it
    * does not. A `_class: dark` slide sets color-scheme on the SECTION, which the
-   * `:root` / `:root:root` pin above cannot reach (#1323), so the canvas flips to
+   * `:root` scheme pin this palette had then could not reach (#1323), so the canvas flipped to
    * #000 while a fixed gray stays put — and four of the eight slots then sit under
    * the 3:1 graphical floor against it: 1.55, 1.87, 2.30 and 2.86:1. On a world
    * map that is a basemap nobody can see; on a bar chart it is bars nobody can see.
@@ -321,18 +249,18 @@
    * to mermaid.css on specificity). Chart-family (--chart-cat wedges/funnel/radar)
    * keeps its own wiring below. See
    * engineering/decisions/2026-07-16-universal-texture-channel.md. */
-  --cat-1-texture: url(#latt-a11y-tex-1);
-  --cat-2-texture: url(#latt-a11y-tex-2);
-  --cat-3-texture: url(#latt-a11y-tex-3);
-  --cat-4-texture: url(#latt-a11y-tex-4);
-  --cat-5-texture: url(#latt-a11y-tex-5);
-  --cat-6-texture: url(#latt-a11y-tex-6);
-  --cat-7-texture: url(#latt-a11y-tex-7);
-  --cat-8-texture: url(#latt-a11y-tex-8);
-  --cat-9-texture: url(#latt-a11y-tex-9);
-  --cat-10-texture: url(#latt-a11y-tex-10);
-  --cat-11-texture: url(#latt-a11y-tex-11);
-  --cat-12-texture: url(#latt-a11y-tex-12);
+  --cat-1-texture: url(#latt-a11y-dual-tex-1);
+  --cat-2-texture: url(#latt-a11y-dual-tex-2);
+  --cat-3-texture: url(#latt-a11y-dual-tex-3);
+  --cat-4-texture: url(#latt-a11y-dual-tex-4);
+  --cat-5-texture: url(#latt-a11y-dual-tex-5);
+  --cat-6-texture: url(#latt-a11y-dual-tex-6);
+  --cat-7-texture: url(#latt-a11y-dual-tex-7);
+  --cat-8-texture: url(#latt-a11y-dual-tex-8);
+  --cat-9-texture: url(#latt-a11y-dual-tex-9);
+  --cat-10-texture: url(#latt-a11y-dual-tex-10);
+  --cat-11-texture: url(#latt-a11y-dual-tex-11);
+  --cat-12-texture: url(#latt-a11y-dual-tex-12);
 }
 
 /* (The texture <defs> no longer read any token — they paint LITERAL grayscale
@@ -529,22 +457,20 @@ section.radar .radar-poly[data-series="4"] { stroke-dasharray: 4 3 !important; }
 section.radar .radar-poly[data-series="5"] { stroke-dasharray: 11 4 1 4 !important; }
 
 /* ── TEXTURE CHANNEL UNDER A PINNED SCHEME ──
- * This palette @imports onyx, which points --cat-N-texture at a POLARITY-PINNED
- * set under `section.dark` / `.light` so a per-slide scheme override gets
- * matching chips (#1323). That is right for onyx and wrong here: an a11y palette
- * is MODE-INVARIANT — fixed hex throughout, chips deliberately light in every
- * scheme, ink pinned dark above. Inheriting onyx's DARK chips under a dark slide
- * would put that dark ink on a dark chip and re-break the labels. Re-assert the
- * one literal a11y set.
+ * The :root textures above are scheme-AWARE (`latt-a11y-dual-tex`): they resolve
+ * color-scheme at the page, which a per-slide pin (`_class: dark` / `light`) on the
+ * SECTION cannot reach (#1323). So a pinned slide points the channel at a set with
+ * the polarity baked in. A DARK slide inherits onyx's `section.dark` pin
+ * (`latt-onyx-tex-dark`): the same deep-gray fills under the same #f5f5f5 ink as
+ * this palette's dark side, so it needs no rule here. A LIGHT slide must not take
+ * onyx's light set, whose ink (#8a8a8a) is not this palette's (#1a1a1a), so this
+ * rule re-asserts the literal a11y light set.
  *
  * The selector must MATCH onyx's pins compound-for-compound — same classes, same
  * `:not()`s — or it loses on specificity before source order is ever consulted. That
  * is not hypothetical: when onyx's pins briefly carried an extra `:not()` this rule
- * did not, sat at (0,2,1) against (0,3,2), and a11y dark slides took onyx's DARK
- * chips under this palette's black ink at 1.55:1. Keep the two in lockstep;
- * texture-polarity.test.js resolves the real cascade (specificity first, source order
- * as tie-break) and fails if they drift apart. */
-section.dark:not(.print),
+ * did not, and lost. texture-polarity.test.js resolves the real cascade (specificity
+ * first, source order as tie-break) and fails if they drift apart. */
 section.light:not(.print),
 section.color-light:not(.print) {
   --cat-1-texture: url(#latt-a11y-tex-1);

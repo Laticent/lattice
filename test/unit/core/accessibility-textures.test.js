@@ -86,7 +86,7 @@ test('texturePatternDefs emits all pattern families (12 a11y cat + 8 a11y chart 
 // ─────────────────────────────────────────────────────────────────────────────
 // SELECTIVE EMISSION (#1863)
 //
-// A page used to ship all 92 patterns whatever its theme — 28,490 B of <defs>
+// A page used to ship all 92 patterns (104 since the a11y dual set) whatever its theme — 28,490 B of <defs>
 // that, on a hue-carried palette like indaco, nothing referenced. `only` narrows
 // that to the sets the document actually names. An unreferenced <pattern> paints
 // nothing, so narrowing is provably zero visual change; MISSING one is a blank
@@ -120,7 +120,7 @@ test('a narrowed emission carries only the requested sets, in the canonical orde
 
 test('an omitted / non-array `only` still emits everything — the safe fallback', () => {
   for (const arg of [undefined, null, 'latt-a11y-tex']) {
-    assert.equal(patternIds(texturePatternDefs(arg)).length, 92,
+    assert.equal(patternIds(texturePatternDefs(arg)).length, 104,
       'a caller that cannot read the document must get every set, not none');
   }
 });

@@ -4745,6 +4745,11 @@ function cssRuleBlocks(css, { _depth = 0 } = {}) {
     if (ch === '{') {
       if (depth === 0) { prelude = s.slice(start, i).trim().replace(/\s+/g, ' '); start = i + 1; }
       depth++;
+    } else if (ch === ';' && depth === 0) {
+      // A top-level statement ends at `;` (`@import 'onyx';`), so the next rule's prelude
+      // starts after it. Without this, `@import 'onyx'; :root` read as one at-rule and the
+      // whole :root block went unscanned.
+      start = i + 1;
     } else if (ch === '}') {
       depth--;
       if (depth === 0) {
@@ -4842,6 +4847,8 @@ function ruleRanges(css, from = 0, out = [], depth = 0) {
     if (ch === '{') {
       if (d === 0) { prelude = css.slice(start, i).trim().replace(/\s+/g, ' '); start = i + 1; }
       d++;
+    } else if (ch === ';' && d === 0) {
+      start = i + 1; // a top-level statement (`@import …;`) ends here; see cssRuleBlocks
     } else if (ch === '}') {
       d--;
       if (d === 0) {

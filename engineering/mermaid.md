@@ -1317,9 +1317,11 @@ baked values are what matters wherever our CSS does not ride along.
 
 It used to be one token for the first and third. That is invisible on 27 of the 32 palettes,
 where `--on-cat-pale` is declared as `var(--text-heading)` — and wrong on the
-`a11y-*` family, which **pins** its categorical tier mode-invariant (fixed pale
-chips carrying the CVD textures) while the canvas still flips. In a dark context
-that gives `--on-cat-pale: #000000` on a `#000000` canvas: 1.00:1.
+`a11y-*` family, which **pinned** its categorical tier to the light scheme (fixed
+pale chips carrying the CVD textures) while the canvas still flipped. In a dark
+context that gave `--on-cat-pale: #000000` on a `#000000` canvas: 1.00:1. Since
+2026-12-12 the a11y chips and inks flip like every other palette's; the split
+stays, because it is the right model.
 
 **Flowchart edge labels are the exception, and they need CSS.** Mermaid paints
 node labels and edge labels from a single rule (`.label text, span`), so no
