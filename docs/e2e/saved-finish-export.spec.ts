@@ -162,13 +162,24 @@ async function printSlideTwo(page: Page, context: BrowserContext, testInfo: Test
 		};
 	});
 	const printsBefore = await page.evaluate(() => (window as Window & { __prints?: number }).__prints ?? 0);
+	// Print writes its document into a same-origin capture shell (docs/src/lib/capture-shell-open.js), not `srcdoc`: record
+	// the one `write` the shell receives, which is the exact document `print()` prints.
+	await page.addInitScript(() => {
+		const write = Document.prototype.write;
+		Document.prototype.write = function (this: Document, ...html: string[]) {
+			if (window !== window.top) (window.top as unknown as { __latticePrintDoc?: string }).__latticePrintDoc = html.join('');
+			return write.apply(this, html);
+		};
+	});
+	await page.evaluate(() => { delete (window as unknown as { __latticePrintDoc?: string }).__latticePrintDoc; });
 	await page.getByRole('button', { name: 'Share', exact: true }).click();
 	const dialog = page.getByRole('dialog');
 	await dialog.getByRole('button', { name: SHARE_EXPORTS.print.row }).click();
 	await dialog.getByRole('button', { name: 'Print', exact: true }).click();
 	const frame = page.locator('iframe[style*="-10000px"][style*="width: 1024px"]'); // the print frame, not the draw host's (1200px)
 	await expect(frame).toBeAttached({ timeout: 60_000 });
-	const srcdoc = (await frame.getAttribute('srcdoc')) as string;
+	await expect.poll(() => page.evaluate(() => Boolean((window as unknown as { __latticePrintDoc?: string }).__latticePrintDoc))).toBe(true);
+	const srcdoc = (await page.evaluate(() => (window as unknown as { __latticePrintDoc?: string }).__latticePrintDoc)) as string;
 	expect(srcdoc, 'the offscreen print document').toBeTruthy();
 	// The print runs once the frame's fonts and measure are ready (PrintOptionsPanel `printWhenReady`, up to 3 s), and it
 	// focuses the frame to print. Wait for the print itself (the frame's `print()` has returned, counted below), then

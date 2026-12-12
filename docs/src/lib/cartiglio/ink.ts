@@ -1,9 +1,9 @@
 /**
  * Ink: light or dark, per callout, from the brightness of the picture under its mark.
  *
- * A mark is two strokes: a thin ink stroke over a wider, translucent halo of the opposite
+ * A mark is two strokes: a thin ink stroke over a wider, translucent edge of the opposite
  * lightness. The ink is the one with more contrast against the picture where the mark sits, so a
- * ring on a night sky is white and a ring on a pale wall is black. The halo carries it across any
+ * ring on a night sky is white and a ring on a pale wall is black. The edge carries it across any
  * detail the average hides.
  */
 
@@ -96,4 +96,49 @@ function outline(sample: Sampler, x0: number, y0: number, x1: number, y1: number
   const left = sample(x0, y0, x0 + bx, y1) * (y1 - y0);
   const right = sample(x1 - bx, y0, x1, y1) * (y1 - y0);
   return (top + bottom + left + right) / (2 * (x1 - x0) + 2 * (y1 - y0));
+}
+
+/**
+ * How busy a picture is, cell by cell: the spread of lightness in each cell of a `cols`-wide grid, as a digit 0 (flat)
+ * to 9 (text, edges, detail). Layout reads it to set a label where it covers the least: a chip on a screenshot's empty
+ * margin, not on its toolbar. Small enough to travel with a page as digits.
+ */
+export interface Texture {
+  readonly cols: number;
+  readonly rows: number;
+  /** Row by row, `cols × rows` digits 0..9. */
+  readonly cells: readonly number[];
+}
+
+/** The most cells a texture has along either axis: a phone screenshot keeps its full width and fewer, taller cells. */
+export const TEXTURE_MAX = 64;
+
+export function textureOf(luma: Luma, cols = 32): Texture {
+  const { w, h, data } = luma;
+  const c = Math.max(1, Math.min(cols, w, TEXTURE_MAX));
+  const rows = Math.max(1, Math.min(h, TEXTURE_MAX, Math.round((c * h) / w)));
+  const cells: number[] = [];
+  for (let r = 0; r < rows; r++) {
+    const y0 = Math.floor((r * h) / rows);
+    const y1 = Math.max(y0 + 1, Math.floor(((r + 1) * h) / rows));
+    for (let k = 0; k < c; k++) {
+      const x0 = Math.floor((k * w) / c);
+      const x1 = Math.max(x0 + 1, Math.floor(((k + 1) * w) / c));
+      let s = 0;
+      let s2 = 0;
+      let n = 0;
+      for (let y = y0; y < y1; y++) {
+        for (let x = x0; x < x1; x++) {
+          // Lightness, near enough: the square root of linear luminance, so dark text on white counts as much as light on dark.
+          const v = Math.sqrt(data[y * w + x]);
+          s += v;
+          s2 += v * v;
+          n++;
+        }
+      }
+      const sd = Math.sqrt(Math.max(0, s2 / n - (s / n) ** 2));
+      cells.push(Math.min(9, Math.round(sd * 30)));
+    }
+  }
+  return { cols: c, rows, cells };
 }

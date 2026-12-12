@@ -137,6 +137,7 @@ drive.fault({ path: '/upload/', status: 429, retryAfter: 7 });   // scripted, ne
 drive.fault({ network: 'after' });              // the work is done and the reply is lost
 drive.web().update(id, 'edited in Drive');      // the user, in Drive's own UI: not app-made, not counted
 drive.units((c) => c.device === 'a');           // quota units spent (§6.3)
+drive.setProfile('me', { displayName: 'Ada', photoLink: 'https://lh3.googleusercontent.com/a/x' }); // about.get's user
 ```
 
 **What it answers:** `about.get` (needs `fields`, as Drive does), `files.create` (metadata, `media`, `multipart`,

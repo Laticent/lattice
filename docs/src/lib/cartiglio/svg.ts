@@ -7,6 +7,7 @@
 
 import type { Placement } from './fit.js';
 import type { Layout, Mark, Pt } from './layout.js';
+import { toneOf, weightOf } from './layout.js';
 
 export interface SvgOptions {
   /** The overlay's size: the box the layout's coordinates are in, usually the slide or the figure. */
@@ -21,20 +22,65 @@ export interface SvgOptions {
 const f = (n: number) => (Math.round(n * 100) / 100).toString();
 const path = (pts: readonly Pt[]) => `M${pts.map((p) => `${f(p[0])} ${f(p[1])}`).join('L')}`;
 
+/** A stroke's inset: the ink sits a hair inside the target's edge, so a frame never covers what is outside it. */
+const IN = 1.5;
+
+/**
+ * Wrap a callout's ink in a group: at its opacity, so edge and ink fade as one layer, and in its tone's class, whose
+ * `--cartiglio-tone` the host sets. At full opacity and no tone, no group.
+ */
+const faded = (opacity: number, markup: string, tone?: string, weight = 1) => {
+  const t = toneOf(tone);
+  const w = weightOf(weight);
+  if (opacity >= 1 && !t && w === 1) return markup;
+  const cls = t ? ` class="cartiglio-tone cartiglio-tone--${t}"` : '';
+  const op = opacity < 1 ? ` opacity="${f(opacity)}"` : '';
+  // A number, clamped: the stylesheet multiplies every stroke width by it.
+  const st = w !== 1 ? ` style="--cartiglio-weight:${f(w)}"` : '';
+  return `<g${cls}${op}${st}>${markup}</g>`;
+};
+
+/** The same geometry twice: the wide edge under, the thin ink over. */
+const inked = (ink: string, el: (cls: string) => string) =>
+  el(`cartiglio-edge cartiglio-edge--${ink}`) + el(`cartiglio-ink cartiglio-ink--${ink}`);
+
 function markSvg(m: Mark): string {
-  const ink = `cartiglio-ink cartiglio-ink--${m.ink}`;
-  const halo = `cartiglio-halo cartiglio-halo--${m.ink}`;
-  if (m.shape === 'ring') {
-    const c = `cx="${f(m.cx)}" cy="${f(m.cy)}"`;
-    return (
-      `<circle class="${halo}" ${c} r="${f(m.r)}"/>` +
-      `<circle class="${ink}" ${c} r="${f(m.r)}"/>` +
-      `<circle class="cartiglio-dot cartiglio-dot--${m.ink}" ${c} r="${f(Math.max(3, m.r * 0.2))}"/>`
-    );
+  switch (m.shape) {
+    case 'ring': {
+      // A ring on a span is the ellipse inscribed in it, drawn a hair inside, as a frame is. No center dot.
+      const inset = m.on === 'region' ? IN : 0;
+      const rx = Math.max(0, m.rx - inset);
+      const ry = Math.max(0, m.ry - inset);
+      const c = `cx="${f(m.cx)}" cy="${f(m.cy)}"`;
+      return inked(m.ink, (cls) =>
+        Math.abs(rx - ry) < 0.01 ? `<circle class="${cls}" ${c} r="${f(rx)}"/>` : `<ellipse class="${cls}" ${c} rx="${f(rx)}" ry="${f(ry)}"/>`,
+      );
+    }
+    case 'brackets': {
+      const x0 = m.x + IN;
+      const y0 = m.y + IN;
+      const x1 = m.x + m.w - IN;
+      const y1 = m.y + m.h - IN;
+      const a = Math.min(m.arm, (x1 - x0) / 2, (y1 - y0) / 2);
+      const d =
+        `M${f(x0)} ${f(y0 + a)}V${f(y0)}H${f(x0 + a)}` +
+        `M${f(x1 - a)} ${f(y0)}H${f(x1)}V${f(y0 + a)}` +
+        `M${f(x1)} ${f(y1 - a)}V${f(y1)}H${f(x1 - a)}` +
+        `M${f(x0 + a)} ${f(y1)}H${f(x0)}V${f(y1 - a)}`;
+      return inked(m.ink, (cls) => `<path class="${cls}" d="${d}"/>`);
+    }
+    case 'underline': {
+      const d = `M${f(m.x0)} ${f(m.y)}H${f(m.x1)}`;
+      return inked(m.ink, (cls) => `<path class="${cls}" d="${d}"/>`);
+    }
+    case 'dot':
+      return `<circle class="cartiglio-dot cartiglio-dot--${m.ink}" cx="${f(m.cx)}" cy="${f(m.cy)}" r="${f(m.r)}"/>`;
+    default: {
+      // The stroke sits inside the region so the frame never covers what is outside it.
+      const r = `x="${f(m.x + IN)}" y="${f(m.y + IN)}" width="${f(Math.max(0, m.w - 2 * IN))}" height="${f(Math.max(0, m.h - 2 * IN))}" rx="${f(m.radius)}"`;
+      return inked(m.ink, (cls) => `<rect class="${cls}" ${r}/>`);
+    }
   }
-  // The stroke sits inside the region so the ring never covers what is outside it.
-  const r = `x="${f(m.x + 1.5)}" y="${f(m.y + 1.5)}" width="${f(Math.max(0, m.w - 3))}" height="${f(Math.max(0, m.h - 3))}" rx="${f(m.radius)}"`;
-  return `<rect class="${halo}" ${r}/><rect class="${ink}" ${r}/>`;
 }
 
 /** The overlay for a layout, as one `<svg>` element's markup. */
@@ -43,43 +89,60 @@ export function overlaySvg(layout: Layout, options: SvgOptions): string {
   const id = `${options.idPrefix ?? 'cartiglio'}-spot`;
   const parts: string[] = [];
 
-  const s = layout.spotlight;
-  if (s) {
-    const hole =
-      s.shape === 'ring'
-        ? `<circle cx="${f(s.x + s.w / 2)}" cy="${f(s.y + s.h / 2)}" r="${f(s.w / 2)}" fill="black"/>`
-        : `<rect x="${f(s.x)}" y="${f(s.y)}" width="${f(s.w)}" height="${f(s.h)}" rx="${f(s.radius)}" fill="black"/>`;
+  // One dim over the whole picture, with a lit opening for every spotlit callout.
+  if (layout.spotlights.length) {
+    const hole = layout.spotlights
+      .map((s) =>
+        s.shape === 'ring'
+          ? `<circle cx="${f(s.x + s.w / 2)}" cy="${f(s.y + s.h / 2)}" r="${f(s.w / 2)}" fill="black"/>`
+          : `<rect x="${f(s.x)}" y="${f(s.y)}" width="${f(s.w)}" height="${f(s.h)}" rx="${f(s.radius)}" fill="black"/>`,
+      )
+      .join('');
     parts.push(
       `<defs><mask id="${id}"><rect width="${f(width)}" height="${f(height)}" fill="white"/>${hole}</mask></defs>`,
       `<rect class="cartiglio-dim" width="${f(width)}" height="${f(height)}" mask="url(#${id})"/>`,
     );
   }
 
+  const heavy = new Map(layout.marks.map((m) => [m.id, m.weight ?? 1]));
   for (const l of layout.leaders) {
+    let line = '';
     if (l.onPicture.length) {
       const d = path(l.onPicture);
-      parts.push(`<path class="cartiglio-halo cartiglio-halo--${l.ink} cartiglio-line" d="${d}"/>`);
-      parts.push(`<path class="cartiglio-ink cartiglio-ink--${l.ink} cartiglio-line" d="${d}"/>`);
+      line += `<path class="cartiglio-edge cartiglio-edge--${l.ink} cartiglio-line" d="${d}"/>`;
+      line += `<path class="cartiglio-ink cartiglio-ink--${l.ink} cartiglio-line" d="${d}"/>`;
     }
-    parts.push(`<path class="cartiglio-leader" d="${path(l.offPicture)}"/>`);
-    const end = l.offPicture[l.offPicture.length - 1];
-    parts.push(`<circle class="cartiglio-leader-end" cx="${f(end[0])}" cy="${f(end[1])}" r="3"/>`);
+    line += `<path class="cartiglio-leader" d="${path(l.offPicture)}"/>`;
+    parts.push(faded(l.opacity ?? 1, line, l.tone, heavy.get(l.id)));
   }
 
   for (const c of layout.chips) {
+    // A chip set inside its own region has no tie to draw.
+    if (c.tie[0][0] === c.tie[1][0] && c.tie[0][1] === c.tie[1][1]) continue;
     const d = path(c.tie);
-    parts.push(`<path class="cartiglio-halo cartiglio-halo--${c.ink} cartiglio-line" d="${d}"/>`);
-    parts.push(`<path class="cartiglio-ink cartiglio-ink--${c.ink} cartiglio-line" d="${d}"/>`);
+    parts.push(
+      faded(
+        c.opacity ?? 1,
+        `<path class="cartiglio-edge cartiglio-edge--${c.ink} cartiglio-line" d="${d}"/>` +
+          `<path class="cartiglio-ink cartiglio-ink--${c.ink} cartiglio-line" d="${d}"/>`,
+        c.tone,
+        heavy.get(c.id),
+      ),
+    );
   }
 
-  for (const m of layout.marks) parts.push(markSvg(m));
+  for (const m of layout.marks) parts.push(faded(m.opacity ?? 1, markSvg(m), m.tone, m.weight));
 
   for (const b of layout.badges) {
     const c = `cx="${f(b.x)}" cy="${f(b.y)}"`;
     parts.push(
-      `<circle class="cartiglio-badge-rim" ${c} r="${f(b.r + 2.5)}"/>`,
-      `<circle class="cartiglio-badge" ${c} r="${f(b.r)}"/>`,
-      `<text class="cartiglio-badge-n" x="${f(b.x)}" y="${f(b.y)}" font-size="${f(b.r * 1.15)}" text-anchor="middle" dominant-baseline="central">${b.n | 0}</text>`,
+      faded(
+        1,
+        `<circle class="cartiglio-number-rim" ${c} r="${f(b.r + 1.5)}"/>` +
+          `<circle class="cartiglio-number" ${c} r="${f(b.r)}"/>` +
+          `<text class="cartiglio-number-digit" x="${f(b.x)}" y="${f(b.y)}" font-size="${f(b.r * 1.15)}" text-anchor="middle" dominant-baseline="central">${b.n | 0}</text>`,
+        b.tone,
+      ),
     );
   }
 
@@ -155,7 +218,7 @@ export function gridSvg(p: Placement, options: GridSvgOptions): string {
     `<svg class="cartiglio cartiglio-grid" xmlns="http://www.w3.org/2000/svg" width="${f(options.width)}" height="${f(options.height)}" viewBox="0 0 ${f(options.width)} ${f(options.height)}" style="--cartiglio-grid-cap:${f(cell * 0.4)}px" aria-hidden="true">` +
     `<defs><clipPath id="${id}"><rect x="${f(box.x)}" y="${f(box.y)}" width="${f(box.w)}" height="${f(box.h)}"/></clipPath></defs>` +
     `<g clip-path="url(#${id})">` +
-    `<path class="cartiglio-halo cartiglio-halo--light cartiglio-line" d="${d}"/>` +
+    `<path class="cartiglio-edge cartiglio-edge--light cartiglio-line" d="${d}"/>` +
     `<path class="cartiglio-ink cartiglio-ink--light cartiglio-grid-line" d="${d}"/>` +
     names.join('') +
     `</g></svg>`

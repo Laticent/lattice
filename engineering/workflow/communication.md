@@ -2,77 +2,65 @@
 
 ## Communication protocol — owner, command center, desk, worker
 
-The owner's direction (2026-11-30, typed in the command center: "write the communication protocol").
-Four goals: every message earns its cost; the owner's word counts wherever it is typed; every answer has
-one written home; nobody relays for the sake of relaying. This section is the one source for who talks
-to whom. The mechanics it points to (the relay check, the merge gate, the merge question) live where
-their tools are documented.
+Owner, 2026-11-30, in the command center: "write the communication protocol". Every message earns its
+cost; the owner's word counts wherever typed; every answer has one written home; nobody relays for its own
+sake. This is the one source for who talks to whom; the mechanics (relay check, merge gate, merge
+question) live with their tools.
 
 ### Roles
 
-- **The command center** is the one session tagged `command-center` (`engineering/workflow/fleet.md`
-  §Desks, "Finding each other"). It is the one place the owner is asked anything, and the one place a
-  merge is asked. It routes, relays the owner's words and keeps the board. It holds no line's detail:
-  that lives on the PRs and in their living handoff comments.
-- **A desk** owns one line's plan and memory, or one kind of problem, and starts its workers
-  (`engineering/workflow/fleet.md` §Desks). It is not a hop for questions or status: nothing reaches the
-  owner through a desk.
-- **A worker** owns one PR. It asks and reports straight to the command center.
+- **The command center**, the one session tagged `command-center` (`fleet.md` §Desks, "Finding each
+  other"), is the one place the owner is asked anything, merges included. It routes, relays the owner's
+  words and keeps the board; a line's detail lives on its PRs and living comments.
+- **A desk** owns one line's plan and memory, or one kind of problem, and starts its workers (`fleet.md`
+  §Desks). Nothing reaches the owner through a desk.
+- **A worker** owns one PR and asks and reports straight to the command center.
 
 ### The owner's word
 
-1. **It counts wherever the owner types it**: in the command center, a desk or a worker. The session
-   it is typed in acts on it, if it is about that session's own work.
-2. **It is recorded once, where the line's memory lives.** An answer about one PR goes in that PR's
-   living handoff comment, in the `relay:` block's `answers` list, with the event id and the owner's
-   words verbatim (`engineering/workflow/relay.md` §Relay, "The living handoff comment"). An answer about
-   a line's plan goes in the line's plan issue. That record is how desks and successors learn it.
-   Nobody forwards copies.
+1. **It counts wherever the owner types it** (command center, desk or worker); that session acts on it
+   if it concerns its own work.
+2. **It is recorded once, where the line's memory lives**: about one PR, in its living comment's `relay:`
+   `answers` list with the event id and the words verbatim (`relay.md` §The living handoff comment); about a
+   line's plan, in its plan issue. Desks and successors learn it there; nobody forwards copies.
 3. **To cross sessions, it is relayed verbatim, only to the one session it is for**:
-   `[owner, via <role> <session id> event <uuid>] <the owner's words>`, where `<role>` is
-   `command center`, `desk:<lane>` or `worker`. Never a paraphrase, a summary or a reading of what the
-   owner meant. If the owner types in one session about another session's work, the session it was
-   typed in does not act on it: it relays it to the session it is for and says so in one line. If
-   unsure which session that is, it asks the owner one line in place.
-4. **A word that needs authority counts only where a tool can check it.** A merge counts typed in
-   the session that runs the merge (normally the command center), where `tools/arm-batch.mjs`
-   checks it by its event id; relayed, it counts for nothing
-   (`engineering/workflow/merging.md` §Merging). A takeover, a release or a ❓ answer counts in the
-   session it was typed in, or relayed by the command center and checked at its source with
-   `npm run baton -- take --relay` (`engineering/workflow/relay.md` §Relay, "The owner's word, relayed
-   from the command center"). The tool accepts only a `via command center` line. A relay from a desk
-   or a worker carries information, never authority: the receiver asks the owner to type the word where
-   a tool can read it.
-5. **A desk or a worker tells the command center only when the word reaches beyond its own line**:
-   another desk, a merge, a budget, the release or shared state. One line. Otherwise the command
-   center reads the record.
+   `[owner, via <role> <session id> event <uuid>] <the owner's words>` (`<role>`: `command center`,
+   `desk:<lane>` or `worker`), never a paraphrase, summary or reading. A word about another session's work
+   is not acted on where typed: relay it there and say so in one line; unsure where, ask the owner one line
+   in place.
+4. **A word that needs authority counts only where a tool can check it.** A merge counts typed in the
+   session that runs it (normally the command center), where `tools/arm-batch.mjs` checks its event id;
+   relayed, it counts for nothing (`merging.md` §Merging). A takeover, release or ❓ answer counts where
+   typed, or relayed by the command center and checked at its source with `npm run baton -- take --relay`
+   (`relay.md` §The owner's word, relayed from the command center), which accepts only a
+   `via command center` line. A desk's or worker's relay is information, never authority: ask the owner to
+   type it where a tool can read it.
+5. **A desk or worker tells the command center only when the word reaches beyond its line** (another desk,
+   a merge, a budget, the release, shared state), in one line; otherwise the command center reads the
+   record.
 
 ### Questions to the owner
 
-1. **One path.** A worker asks the command center, the command center asks the owner, and the answer
-   goes back to the worker that asked. A desk asks only about its own plan, also through the command
-   center.
-2. **Self-contained.** The owner may see only the dialog. Write it in plain words, with no codes, each
-   option with its cost, one recommendation, and the default if the owner says nothing.
+1. **One path**: worker → command center → owner, and the answer back to the asker. A desk asks only
+   about its own plan, also through the command center.
+2. **Self-contained**: the owner may see only the dialog. Plain words, no codes, each option with its
+   cost, one recommendation, the default if silent.
 3. **Asked once.** Every question to the owner (a decision, a budget, a merge, a plan) is asked
    exactly once, by any session (owner, 2026-12-01, event `59c998c3-1c5b-4d3a-b0b1-a70d5b4dd3c8`:
-   "You only ask me the same question once!"). No recap list the owner did not ask for, no "still
-   open" reminder, no asking it again in a later message: pending items live in `/queue`, which lists
-   merge-ready PRs and every session waiting on the owner, and the owner asks there for the list. When
-   the owner asks for open items, the ❓ decision card answers (`decision-card.md`). A question is asked again only
-   when its facts changed (a new head, a new card level, new options), and the re-ask opens with one
-   line, `changed: <what>`. A follow-up ("can it be raised?", "what's the confidence?") is answered,
-   never met by asking again. A ❓ decision card left only on a PR is not a question: send the command
-   center the one line `ask #N` as well; a desk with no PR sends `ask desk:<lane>` and keeps the card in
-   its plan issue (`engineering/workflow/decision-card.md` §❓ Decision card).
-   *Gate:* `.claude/hooks/ask-once.mjs` (rule in `tools/ask-once.mjs`) denies an `AskUserQuestion`
-   dialog that repeats an earlier one the owner answered (a dialog lost to a restart never was), options and descriptions included, and blocks a
-   reply once when a line ending in `?` repeats an earlier reply's, unless a `changed:` line says what
-   is new. A `>` quote, a fenced block, and a list right after the owner asks for open items or to be
-   asked again are not repeats. It reads only this session's transcript, so it cannot see a question
-   another session asked; when it cannot read it, it lets the question through and says so.
-4. **Batched.** Questions that are ready together go in one dialog, up to 4. A merge question never
-   shares a dialog with other questions (§Merges).
+   "You only ask me the same question once!"). No unrequested recap, no "still open" reminder, no re-ask
+   later: pending items live in `/queue` (merge-ready PRs and every session waiting on the owner), and
+   asked for open items, the ❓ decision card answers (`decision-card.md`). Re-ask only when the facts
+   changed (new head, card level or options), opening with `changed: <what>`. A follow-up ("can it be
+   raised?") is answered, never re-asked. A ❓ card only on a PR is not a question: also send `ask #N` (a
+   desk with no PR: `ask desk:<lane>`, card in its plan issue; `decision-card.md` §❓ Decision card).
+   *Gate:* `.claude/hooks/ask-once.mjs` (rule in `tools/ask-once.mjs`) denies an `AskUserQuestion` that
+   repeats one the owner answered (options and descriptions included; one lost to a restart never was), and
+   blocks a reply once when a line ending in `?` repeats an earlier reply's, unless a `changed:` line says
+   what is new. A `>` quote, a fenced block, and a list right after the owner asks for open items or to be
+   asked again are not repeats. It reads only this session's transcript; when it cannot, it lets the
+   question through and says so.
+4. **Batched**: questions ready together share one dialog, up to 4; a merge question shares with none
+   (§Merges).
 
 ### Merges
 
@@ -87,46 +75,39 @@ their tools are documented.
    **Below VERY HIGH, ask once: merge it anyway, or raise it?** (owner, 2026-12-05, #3810). If it
    cannot be raised (the agent budget, a constraint), say so in a separate question, with what it
    would take and who could do it.
-   **A look or export sign-off carries two clickable links** (owner, 2026-11-30, relayed by the
-   command center with no event id: "i need to see them first. i would appreciate a link to the
-   session to decide"; again 2026-12-06: "where do i see these. this ask is not useful without
-   session information"; renders on "A. A claude.ai page"):
-   - **the session** where the work lives, as its `https://claude.ai/code/session_…` link;
-   - **the renders on the PR**: the worker publishes them (light and dark) as a claude.ai page with
-     the `Artifact` tool, then posts a PR comment that links that page, so the owner reaches them from
-     GitHub on a phone. The ask links that comment. **Not a per-PR evidence branch**: images pushed to
-     a branch to show inline on GitHub are shared state the owner did not pick (2026-12-06, "A. A
-     claude.ai page"), so a renders branch is never pushed for an ask.
-
-   Never "the renders are in the X session's chat". On a 🚦 or ❓ card the two links are its `see:`
-   block (`session`, `renders`), and `npm run card` refuses a card whose ask is a look without it.
-   **What counts as a look** (the one list; `LOOK` in `tools/agent-card.js`): a sign-off; renders or
+   **A look or export sign-off carries two clickable links** (owner, 2026-11-30, relayed with no event
+   id: "i need to see them first. i would appreciate a link to the session to decide"; 2026-12-06: "where
+   do i see these. this ask is not useful without session information"; renders on "A. A claude.ai
+   page"): **the session** (`https://claude.ai/code/session_…`), and **the renders on the PR**: the
+   worker publishes light and dark as a claude.ai page with the `Artifact` tool and posts a PR comment
+   linking it, so the owner reaches them from GitHub on a phone; the ask links that comment. **Never a
+   per-PR evidence branch**: pushed images are shared state the owner did not pick (2026-12-06), and never
+   "the renders are in the X session's chat". On a 🚦 or ❓ card the links are its `see:` block (`session`,
+   `renders`), printed under the fence where they click; `npm run card` refuses a look ask without it. In
+   the command center they go in the chat line before the dialog.
+   **What counts as a look** (the one list, `LOOK` in `tools/agent-card.js`): a sign-off; renders or
    screenshots; "look at", "look over" or "look right"; light and dark; approving, OK-ing, reviewing or
-   checking an export, a render, a PDF or a deck; export bytes; a hold for another deck. The card reads
-   only what the owner is asked or picks (a 🚦 card's `ask` and ceiling, a ❓ card's questions and option
-   labels), never the evidence or the agent's own `raise_it`. The links print under the card's
-   fence, where they can be clicked. In the command center they go in the chat line before the
-   dialog. **The command center sends back, never relays, a look ask that lacks either link**: one line
-   to the worker, "add the session link and the renders comment, then send it again".
+   checking an export, a render, a PDF or a deck; export bytes; a hold for another deck. The card reads only
+   what the owner is asked or picks (a 🚦 card's `ask` and ceiling, a ❓ card's questions and labels), never
+   the evidence or `raise_it`. **The command center sends back, never relays, a look ask missing a link**:
+   "add the session link and the renders comment, then send it again".
 3. **A raise is reported in one line and never asked again**; the PR then waits for the owner's
    word on its new card.
 4. **A moved head asks once more.** Arm-batch refuses a PR whose head was pushed after the
    owner's word; the command center asks again about the new head.
 5. **After the merge lands on `main`, not while it is queued,** the command center sends the PR's
-   session `#N merged at <sha>`. The worker checks that commit on `main`, then does the post-merge
-   steps. It never reads that line as a request to merge, and an unexpected or missing commit is still
-   its call to raise. "It is queued, watch it" reads exactly like a relayed merge request: workers that
-   got one on 2026-11-22 refused it (correctly), rechecked GitHub, saw `auto_merge: null` (the trap in
-   `engineering/workflow/merging.md` §Merging's `auto_merge` note) and asked the owner again in their own
-   chat, three sessions spending several turns each for nothing.
+   session `#N merged at <sha>`. The worker checks that commit on `main`, then does the post-merge steps;
+   it never reads the line as a merge request, and an unexpected or missing commit is still its to raise.
+   "It is queued, watch it" reads like a relayed merge request: on 2026-11-22 three workers refused one,
+   saw `auto_merge: null` (`merging.md` §Merging's `auto_merge` note) and re-asked the owner, several turns
+   each for nothing.
 
 ### Status — what goes to the command center
 
-Every `send_message` wakes a whole turn of the command center, which carries the whole fleet in its
-context, so a progress note costs a full-context turn and buys nothing the owner acts on (owner,
-2026-11-27, event `21f75ff9-9914-4ace-99c2-e54df8267865`; 2026-11-28: "this burns my fucking tokens… we
-need a proper fix for this. something durable and sustainable"). A worker, a desk's worker included,
-sends the command center only these:
+Every `send_message` wakes a full-context command-center turn, so a progress note buys nothing the owner
+acts on (owner, 2026-11-27, event `21f75ff9-9914-4ace-99c2-e54df8267865`; 2026-11-28: "this burns my
+fucking tokens… we need a proper fix for this. something durable and sustainable"). A worker, a desk's
+included, sends only these:
 
 | Gate | What it sends |
 |---|---|
@@ -136,36 +117,30 @@ sends the command center only these:
 | **Rotate ready** | `rotate ready #N <sha>` (a desk with no PR: `rotate ready desk:<lane>`), once the brief is written and the baton released (`engineering/workflow/relay.md` §Relay, "Session rotation", step 1), so the command center starts the fresh session |
 | **Done** | `done` plus the output of `npm run done-check`, as the last post-merge step or once fully rotated (baton released first), in one message while the cache is warm; then it archives itself only as "Pinned desks, self-archiving workers" (`engineering/workflow/fleet.md` §Desks) allows |
 
-Nothing else goes to the command center: **no FYIs, no progress, no "merged" confirmations** (the
-command center reads merges from GitHub), **no meters** (a desk's ledger lives in its `item:` tags,
-`engineering/workflow/fleet.md` §Desks, "Completion meter"). Progress, a slice pushed, CI going green, a
-checker round, a merge landing, the 📋 standup and the 🎯 brief go on the PR and in its living handoff
-comment, where the command center reads them when it needs them.
+Nothing else: **no FYIs, progress or "merged" confirmations** (merges are read from GitHub), **no meters**
+(a desk's ledger is its `item:` tags, `fleet.md` §Desks, "Completion meter"). Progress, pushes, CI, checker
+rounds, merges, the 📋 standup and the 🎯 brief go on the PR and its living comment.
 
-- **A reply is not a gate.** A question from the command center or a desk gets one `send_message` back.
-  A desk's end-of-pass report answers the pass it was asked for, and is its only report; the 🌙 night
-  desk's morning report is its end-of-pass report.
-- **The board reads for free.** It reads session metadata and PR state; the command center never wakes
-  an idle session to ask.
-- **A desk learns its workers' state from their PRs and records**, not from messages.
+- **A reply is not a gate**: a question from the command center or a desk gets one `send_message` back. A
+  desk's end-of-pass report is its only report.
+- **The board reads for free** (session metadata, PR state); an idle session is never woken to ask.
+- **A desk learns its workers' state from their PRs and records**, not messages.
 
 Born 2026-11-28: the command center held about 400,000 tokens; every desk FYI, "merged" line and meter
 woke it, it answered each one, and it reposted one merge digest four times.
 
 ### Shortcut words
 
-The owner types one word in the command center and gets the same shape back every time, from the same
-sources (owner, 2026-11-30: event `440a6aa7-5d48-4fbc-949f-89af708d76d4` for the first seven, event
-`f39fd1e0-f584-4e0b-8187-6fba10b6f98c` for `/checkpoint`, `/rotate` and `/archive`. Before this, "meter",
-"progress" and "progress meters" got three different improvised answers.
+One word typed in the command center gets the same shape back every time, from the same sources (owner,
+2026-11-30: event `440a6aa7-5d48-4fbc-949f-89af708d76d4` for the first seven,
+`f39fd1e0-f584-4e0b-8187-6fba10b6f98c` for `/checkpoint`, `/rotate` and `/archive`; before, "meter" and
+"progress" got improvised answers).
 
-**Code prints every answer.** Each word has a skill (`.claude/skills/<word>/SKILL.md`; `/fleet` keeps
-its own), and each skill does three things: it saves a snapshot of session and usage data, runs
-`node tools/cc-query.mjs <word> [args] --snapshot <file>`, and pastes the output verbatim. The script
-reads PR state, 🚦 cards and living comments from GitHub itself. The answers come from
-`tools/cc-query-core.mjs`, a pure module with a golden-output test for each word: the same snapshot gives
-the same bytes. (`/meter` also reads the day's earlier usage readings, kept in `.scratch/cc-usage.json`, to
-work out the burn.)
+**Code prints every answer.** Each word's skill (`.claude/skills/<word>/SKILL.md`; `/fleet` its own) saves a
+snapshot of session and usage data, runs `node tools/cc-query.mjs <word> [args] --snapshot <file>` (which
+reads PRs, 🚦 cards and living comments from GitHub itself), and pastes the output verbatim. Answers come
+from the pure `tools/cc-query-core.mjs`, golden-tested per word: same snapshot, same bytes. `/meter` also
+reads the day's earlier readings in `.scratch/cc-usage.json` for the burn.
 
 | Word | Also accepts | Always answers with | Data |
 |---|---|---|---|
@@ -228,31 +203,23 @@ the 📦 deps desk). A content item goes straight to the worker who builds it.
    session, or a takeover relayed from the command center and checked at its source; the desk's word is
    a request. Security briefs add the embargo in `/desk-security`.
 3. **The brief goes by `send_message`, never as `create_session`'s `prompt`, and is confirmed within
-   about 2 minutes.** The `prompt` is dropped when the new session starts as a warm spare (three times
-   on 2026-11-29, three of four on 2026-12-06; `engineering/gotchas/ci.md`), while every brief resent
-   by message landed. So call `create_session` with no `prompt`, wait until `get_session` on the id it
-   returns reads `connection_status: "connected"`, then `send_message` the brief: one path, not a `prompt` and a
-   message both. A brief sent while the new session still reads `PENDING` and
-   `disconnected` is lost the same way (the Workflow Desk's start probe, 2026-12-06: sent seconds
-   after the create, it never became a turn; resent once connected, it landed, and a dry-run push
-   from its checkout succeeded). **The brief confirms itself:** its last line is
-   `First act: send_message @parent "ack"`, so a brief that became a turn reports back in one
-   inbound line, which names its sender. **Only the ack confirms it.** No ack about 2 minutes after
-   the send: send the brief once more, opening with this line: `If you already have this brief, reply
-   "ack" and keep working; do not restart.` A second copy is harmless (probe for #4036, 2026-12-11:
-   a worker that got the brief twice acked once, ran the task once and did not restart). Do not read
-   `get_session` for a turn: a new session reads `status_bucket` WORKING before any brief, and
-   `task_summary` was absent or empty on every session read that day. No ack about 2 minutes after
-   the resend: report the session stuck. Report it started only once it has acked. Never confirm with
-   `list_events(kinds: ["user"], limit: 100)`: the filter runs after the page is read and a tool
-   result counts as a `user` event, so one such read cost 40k–370k characters (the command center,
-   2026-12-10). This holds for the command center and for a desk. The
-   owner's decision, 2026-12-06: "only by send_message" (event `2bb740c8-eef3-4a65-8f96-1f18472a3a9b`).
+   about 2 minutes** (owner, 2026-12-06: "only by send_message", event
+   `2bb740c8-eef3-4a65-8f96-1f18472a3a9b`; command center and desks alike). A warm spare drops the `prompt`
+   (three times on 2026-11-29, three of four on 2026-12-06; `engineering/gotchas/ci.md`), and a brief sent
+   while the session reads `PENDING`/`disconnected` is lost too (the Workflow Desk's probe, 2026-12-06). So:
+   `create_session` with no `prompt`, wait for `get_session` to read `connection_status: "connected"`, then
+   `send_message` the brief, ending `First act: send_message @parent "ack"`. **Only the ack confirms it**:
+   not `get_session` (a new session reads WORKING before any brief, and `task_summary` was empty that day),
+   and never `list_events(kinds: ["user"], limit: 100)` (the filter runs after the page is read and tool
+   results count as `user`: one read cost 40k–370k characters, 2026-12-10). No ack in about 2 minutes:
+   resend once, opening `If you already have this brief, reply "ack" and keep working; do not restart.` (a
+   double copy is harmless, probe for #4036, 2026-12-11). No ack 2 minutes after that: report it stuck.
+   Report it started only once it acked.
 4. **Every `create_session` names the repository**: `source_url: https://github.com/Laticent/lattice`,
-   plus `source_revision: <branch>` for a session that continues a pushed branch (a rotation, a
-   takeover). Without it the new session has no checkout and no push access, and the permission check refuses the
-   `add_repo` push attach it then tries (the first 🔁 Takeover · Near-Merge PRs, 2026-12-06). A session
-   started without one is archived and started again with it; nobody approves its `add_repo`.
+   plus `source_revision: <branch>` to continue a pushed branch (rotation, takeover). Without it the
+   session has no checkout or push access and its `add_repo` push attach is refused (the first 🔁
+   Takeover · Near-Merge PRs, 2026-12-06): archive it and start again with it; nobody approves the
+   `add_repo`.
 
 ### Cost rules
 

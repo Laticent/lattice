@@ -9,15 +9,17 @@ name: Publish kits
 #                                        skills, review, reference)
 #   dist/design-kit/ → dist-kits:design/  the Laticent design kit (design-system skills)
 #
-# and, through tools/build-kit-repos.mjs, two public repositories:
+# and, through tools/build-kit-repos.mjs, these repositories:
 #
 #   Laticent/skills   a Claude Code plugin marketplace: plugins/design (the design kit); the deck
 #                     skills join as plugins/lattice once they work outside this repo
+#   Laticent/cabina   Cabina, the agentic process kit, as its own one-plugin marketplace; only
+#                     while CABINA_PUBLISHED is on (tools/build-kit-repos.mjs)
 #   Laticent/kits     ai/ (the agent kit, renamed) and marp/ (the Marp kit)
 #
-# Those two are NOT orphan branches: people clone and fork them, so each publish is one normal
+# These are NOT orphan branches: people clone and fork them, so each publish is one normal
 # commit on main, and an unchanged tree makes none. They push with a token from the org's GitHub
-# App (vars.KIT_REPOS_APP_ID + secrets.KIT_REPOS_APP_PRIVATE_KEY), installed on those two
+# App (vars.KIT_REPOS_APP_ID + secrets.KIT_REPOS_APP_PRIVATE_KEY), installed on those
 # repositories only: GITHUB_TOKEN cannot push outside this repository. Until both are set, the
 # steps skip with a notice and dist-kits still publishes.
 #
@@ -135,7 +137,11 @@ on:
       # in the same PR. The starter tokens.css reads themes/** and lib/** (above).
       - 'design/kit/**'
       - 'tools/build-design-kit.mjs'
-      # The assembler for Laticent/skills and Laticent/kits (it reads only dist/, built above).
+      # The command-center kit (Laticent/cabina, gated by CABINA_PUBLISHED): its source tree and
+      # its validator-builder.
+      - 'engineering/kit/**'
+      - 'tools/build-command-center-kit.mjs'
+      # The assembler for the kit repositories (it reads only dist/, built above).
       - 'tools/build-kit-repos.mjs'
       # The kit's Apache-2.0 LICENSE is the text the @laticent libraries ship.
       - 'docs/src/lib/battuta/LICENSE'
@@ -162,7 +168,7 @@ permissions:
 # Belt-and-suspenders against overlapping runs — a busy morning can land several
 # pushes to `main` in a row. Safe to cancel: each push is all or nothing, and the
 # next push (or the nightly) republishes. A cancel between pushes can leave
-# dist-kits, Laticent/skills and Laticent/kits one publish apart until that run.
+# dist-kits and the kit repositories one publish apart until that run.
 concurrency:
   group: publish-kits
   cancel-in-progress: true
@@ -250,8 +256,20 @@ jobs:
           git commit -q -m "chore(kits): publish from main @ ${SHA}"
           git push -q --force origin "HEAD:${BRANCH}"
           echo "published $(git ls-files | wc -l) files to ${BRANCH}"
-      - name: Assemble Laticent/skills and Laticent/kits
-        run: node tools/build-kit-repos.mjs
+      - name: Assemble the kit repositories
+        id: assemble
+        # One folder per repository to publish: skills, kits, and cabina only while CABINA_PUBLISHED
+        # is on. The token and the push loop below both read this list, so a held-back repository is
+        # neither asked for nor touched. Cabina goes last: a failed push stops the loop, and the two
+        # established repositories should not wait on the newest one.
+        run: |
+          set -euo pipefail
+          node tools/build-kit-repos.mjs
+          repos=""
+          for r in skills kits cabina; do
+            if [ -d "dist/kit-repos/$r" ]; then repos="${repos:+$repos,}$r"; fi
+          done
+          echo "repos=$repos" >> "$GITHUB_OUTPUT"
       - name: Check for the kit-repos App
         id: kit-repos-app
         # Only main: these repositories never force-push, so a dispatch from a branch would leave
@@ -264,9 +282,9 @@ jobs:
           if [ -n "$APP_ID" ] && [ "$HAS_KEY" = "true" ]; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::notice::Laticent/skills and Laticent/kits not published: set vars.KIT_REPOS_APP_ID and secrets.KIT_REPOS_APP_PRIVATE_KEY (engineering/decisions/2026-12-02-design-kit.md)."
+            echo "::notice::Kit repositories not published: set vars.KIT_REPOS_APP_ID and secrets.KIT_REPOS_APP_PRIVATE_KEY (engineering/decisions/2026-12-02-design-kit.md)."
           fi
-      - name: Token for Laticent/skills and Laticent/kits
+      - name: Token for the kit repositories
         id: kit-repos-token
         if: steps.kit-repos-app.outputs.ready == 'true'
         uses: actions/create-github-app-token@v2
@@ -274,15 +292,16 @@ jobs:
           app-id: ${{ vars.KIT_REPOS_APP_ID }}
           private-key: ${{ secrets.KIT_REPOS_APP_PRIVATE_KEY }}
           owner: Laticent
-          repositories: skills,kits
-      - name: Publish to Laticent/skills and Laticent/kits
+          repositories: ${{ steps.assemble.outputs.repos }}
+      - name: Publish the kit repositories
         if: steps.kit-repos-app.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ steps.kit-repos-token.outputs.token }}
+          REPOS: ${{ steps.assemble.outputs.repos }}
         run: |
           set -euo pipefail
           SHA="${GITHUB_SHA:0:7}"
-          for repo in skills kits; do
+          for repo in ${REPOS//,/ }; do
             work="$(mktemp -d)"
             # A shallow clone is enough: each publish adds one commit on top of main, whatever the
             # default branch is. An empty repository (the first publish) has no main yet. The whole

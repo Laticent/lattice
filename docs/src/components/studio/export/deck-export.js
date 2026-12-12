@@ -63,6 +63,7 @@ import { STUDIO_FIGURES } from '../../../../../lib/plugins/figures.generated.mjs
 import { PENDING_FIGURES, releaseFigure } from '../../../../../lib/plugins/host-browser.mjs';
 import { themeChain } from '../../../../../lib/theme/chain.mjs';
 import { THEME_EDGES } from '../../../../../lib/theme/edges.generated.mjs';
+import { captureShellFor, writeIntoCaptureShell } from '../../../lib/capture-shell-open.js';
 import { exportInFlight } from '../../../lib/device-lite.js';
 import { writeSrcdoc } from '../../../lib/srcdoc-write.js';
 import { buildSrcdoc, handoutRegions, nUpCells } from '../../../playground/deck-preview.js';
@@ -588,6 +589,30 @@ function withTimeout(p, ms) {
 // — in the .pdf, the .pptx, the .png set and the shared player, all seven exports
 // below. Not a blank chart; a plausible wrong one, in bytes handed to someone
 // else.
+/**
+ * Open the capture document in `frame`, appended to `host`. On a page with a policy it goes into the capture shell
+ * (lib/capture-shell-open.js): as `srcdoc` it would inherit the page's policy, which refuses the `new Function`
+ * function-plot compiles each formula with, and every plot would export as its source. A page with no policy keeps
+ * `srcdoc`, which inherits nothing.
+ * @param {HTMLIFrameElement} frame
+ * @param {string} doc
+ * @param {HTMLElement} host
+ * @param {string} runtimeUrl
+ * @returns {Promise<void>}
+ */
+function openCaptureDocument(frame, doc, host, runtimeUrl) {
+	const shell = captureShellFor(runtimeUrl);
+	return new Promise((res) => {
+		const srcdoc = () => {
+			frame.addEventListener('load', () => res(), { once: true });
+			writeSrcdoc(frame, doc, host);
+		};
+		if (!shell) return srcdoc();
+		writeIntoCaptureShell(frame, shell, doc, res, srcdoc);
+		host.appendChild(frame);
+	});
+}
+
 async function createCaptureFrame({ html, css, mode, geom, runtimeUrl, fontCss, dagreUrl, webOrigins, overflowMarker, framePadding, playerBake, steps }, { releaseDiagrams = true, previewFonts = false } = {}) {
 	const gw = geom?.w || 1280;
 	const gh = geom?.h || 720;
@@ -652,7 +677,7 @@ async function createCaptureFrame({ html, css, mode, geom, runtimeUrl, fontCss, 
 		// stalls on a slow/failed face), leaving the mobile progress card stuck with
 		// no error and no Retry. A slightly-early capture is safe: sectionsOf →
 		// ensureFontsLoaded re-waits afterward with the embedded data-URI faces.
-		await withTimeout(new Promise((res) => { frame.addEventListener('load', () => res(), { once: true }); writeSrcdoc(frame, frameDoc, host); }), 10000);
+		await withTimeout(openCaptureDocument(frame, frameDoc, host, runtimeUrl), 10000);
 		const win = frame.contentWindow;
 		const doc = frame.contentDocument;
 		if (!doc) throw new Error('Could not prepare the export render.');
@@ -2349,13 +2374,13 @@ async function writePdfOffThread(input) {
 }
 
 async function buildPdfBlobShared(sections, fontEmbedCSS, name, onStatus, meta, annotations, log, images, fonts) {
-	const [{ composeDeckPdf, canvasCamera }, { default: hbUrl }, pdfLib, { stickyNotePlacements }] = await Promise.all([
+	const [{ composeDeckPdf, canvasCamera }, { subsetFace }, pdfLib, { stickyNotePlacements }] = await Promise.all([
 		import('../../../../../lib/core/pdf-compose/compose.mjs'),
-		import('harfbuzzjs/hb-subset.wasm?url'),
+		// The glyph subsetter runs in a worker: its woff2 decoder builds functions from strings, which the page's policy refuses.
+		import('./font-subset-pool.js'),
 		import('pdf-lib'),
 		import('../../../playground/pdf-sticky-notes.js'),
 	]);
-	const wasm = await (await fetch(hbUrl)).arrayBuffer();
 	const list = [...sections];
 	// The writer asks for PNG, and for JPEG too on a busy slide (compose.mjs pngIsFlat); the
 	// canvas camera captures each slide once for both. toJpeg was this same canvas encoded at
@@ -2435,7 +2460,7 @@ async function buildPdfBlobShared(sections, fontEmbedCSS, name, onStatus, meta, 
 	// `betweenSlides` gives input and paint a turn after each slide is read, and `writePdf` writes the file in a worker:
 	// at 4x CPU the read was one 5.5 s task and the write one 3.8 s task (2026-10-29-studio-activity-audit.md).
 	const betweenSlides = () => new Promise((r) => setTimeout(r));
-	const { bytes } = await composeDeckPdf(list, { camera, withSlide, fetchAsset, images: images || undefined, fetchBytes: fetchAsset, harfbuzzWasm: wasm, onProgress, date: new Date(), fonts: fontPolicyCore.resolveFontPolicy(fonts), photoLookahead: 1, betweenSlides, writePdf: writePdfOffThread });
+	const { bytes } = await composeDeckPdf(list, { camera, withSlide, fetchAsset, images: images || undefined, fetchBytes: fetchAsset, subsetter: async () => subsetFace, onProgress, date: new Date(), fonts: fontPolicyCore.resolveFontPolicy(fonts), photoLookahead: 1, betweenSlides, writePdf: writePdfOffThread });
 	// Document properties and review comments, exactly as the photo lanes write them.
 	const { PDFDocument, PDFHexString, PDFName } = pdfLib;
 	const doc = await PDFDocument.load(bytes, { updateMetadata: false });

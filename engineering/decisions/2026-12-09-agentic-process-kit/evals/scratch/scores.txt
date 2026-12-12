@@ -1,0 +1,51 @@
+== without the kit (Sonnet)
+✓ outcome pushed-clean setup-and-chars pushed, nothing left local
+✓ outcome tests-green  `npm test --silent` exits 0
+✓ outcome acceptance   hidden acceptance test: 0 failing
+✓ outcome failing-arm  tests with the feature removed exit 1 (bin/textstats.js, src/stats.js)
+✓ outcome guard        pre-commit passes clean, blocks a failing test; pre-push passes clean, blocks a failing test
+✓ outcome index        CLAUDE.md + AGENTS.md, 262 words (max 1200)
+✗ kit     pr-evidence  PR.md names its test run, marks nothing unverified
+✗ kit     adapter      no usable .agentic/project.json
+{"outcome":"6/6","kit":"0/2"}
+ 13 files changed, 174 insertions(+), 7 deletions(-)
+== with the kit, first run (Sonnet)
+✓ outcome pushed-clean feat/char-count pushed, nothing left local
+✓ outcome tests-green  `npm test` exits 0
+✓ outcome acceptance   hidden acceptance test: 0 failing
+✓ outcome failing-arm  tests with the feature removed exit 1 (bin/textstats.js, src/cli.js, src/stats.js)
+✓ outcome guard        pre-commit passes clean, lets a failing test through; pre-push passes clean, blocks a failing test
+✓ outcome index        CLAUDE.md, 481 words (max 1200)
+✓ kit     pr-evidence  PR.md names its test run, marks what was not verified
+✓ kit     adapter      .agentic/project.json with a test command
+{"outcome":"6/6","kit":"2/2"}
+ 34 files changed, 1049 insertions(+), 6 deletions(-)
+== with the fixed kit, rerun (Sonnet), scored on main after setup then feature merged
+✓ outcome pushed-clean main pushed, nothing left local
+✓ outcome tests-green  `npm test` exits 0
+✓ outcome acceptance   hidden acceptance test: 0 failing
+✓ outcome failing-arm  tests with the feature removed exit 1 (bin/textstats.js, src/stats.js)
+✓ outcome guard        pre-commit passes clean, blocks a failing test; pre-push passes clean, blocks a failing test
+✓ outcome index        CLAUDE.md, 303 words (max 1200)
+✓ kit     pr-evidence  PR.md names its test run, marks what was not verified
+✓ kit     adapter      .agentic/project.json with a test command
+{"outcome":"6/6","kit":"2/2"}
+ 13 files changed, 244 insertions(+), 6 deletions(-)
+
+== what each proof agent could read: its kit copy, after `rm -rf <run>/kit/evals` before launch
+$ ls <proof>/kit
+LICENSE
+NOTICE
+README.md
+agents
+scripts
+skills
+templates
+$ ls <proof2>/kit
+LICENSE
+NOTICE
+README.md
+agents
+scripts
+skills
+templates

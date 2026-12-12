@@ -6,6 +6,18 @@ A PR may add up to 2KB of eager JS per route over `main` while the route stays a
 
 <!-- resets: newest first, below this line -->
 
+### 2026-12-11 — raise the studio htmlRaw ceiling by 2,560 B (253,440 → 256,000), by hand, for PR 4042, at the owner's direction
+
+Owner OK 2026-12-11, relayed on #3581 (command center event eac257f6-8b80-4673-a2f3-a0ffac885c7e): "/studio/ htmlRaw ceiling: Raise ~2.5 KB (Rec.)", for the Studio's content-security-policy tag, chosen over finding the bytes elsewhere in the page.
+
+Written by hand, as the entries below are: `route-budget:rebaseline --raise --ceiling` would also reset soft to the measurement and put the ceiling 10% above it. Soft stays 226,628.
+
+Why: PR 4042 gives /studio/ the site's strict policy, a `<meta http-equiv="Content-Security-Policy">` tag in the page's HTML (docs/scripts/csp.mjs): the hashes of the page's inline scripts, the pinned on-device runtimes' package paths and the providers' APIs. Measured by CI: `main` (deploy run for e7e4dfd) 247.5 KB, 0.0 KB under the old ceiling; PR 4042's `preview` job at f442907 249.8 KB, 2.3 KB over it and about 0.2 KB under the new one. The PR's later commits change the Studio's JavaScript, not this page's HTML.
+
+| Route | Metric | Soft before | Soft after | Change | Ceiling after |
+|---|---|---|---|---|---|
+| studio | htmlRaw | 226628 | 226628 | +0 | 256000 |
+
 ### 2026-12-04 — measured on the built tree at 683489f3
 
 The home story (#3783) takes six sections off the home page (the rooms, the restyle carousel, the slide-jobs picker, the Studio panel, the quality layers, the next steps): its HTML falls from about 113 KB to 71 KB and its eager JS from about 286 KB to 145 KB gzipped. Lowered in the same PR, as #2937 lowered the Playground's.

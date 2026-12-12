@@ -31,6 +31,7 @@
 // Writes `playground/v/<hash>/home-bake/bake.json` and `home-bake/palettes/<name>.css` under the built
 // site. Needs Chrome (scripts/lib/chrome-path.mjs). Run by `npm run build` and `build:e2e`.
 
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import os from 'node:os';
@@ -100,9 +101,33 @@ function palettes(themes) {
 		.map((f) => f.slice(0, -4));
 }
 
+/** Chrome's resident memory and live renderers, for a failure quote: whether the machine was short of memory when a load died. */
+function chromeMemory(browser) {
+	try {
+		const exe = browser.process()?.spawnfile;
+		if (!exe) return 'not read';
+		let mb = 0;
+		let renderers = 0;
+		for (const line of execFileSync('ps', ['-eo', 'rss=,args='], { encoding: 'utf8' }).split('\n')) {
+			if (!line.includes(exe)) continue;
+			mb += Number.parseInt(line, 10) / 1024 || 0;
+			if (line.includes('--type=renderer')) renderers++;
+		}
+		return `${Math.round(mb)} MB in all, ${renderers} renderer${renderers === 1 ? '' : 's'}`;
+	} catch {
+		return 'not read';
+	}
+}
+
 /** The home page's slides in one palette and mode, drawn live, alarm-checked and kept. */
 async function captureLive(browser, base, palette, mode) {
-	const page = await browser.newPage();
+	// Each capture in its own browser context: a first visit, as a reader's is. Sharing the default context kept every
+	// closed capture's renderer alive (measured: 4 renderers and 1.36 GB of Chrome at capture 1, 10 and 3.27 GB by
+	// capture 10; one context per capture holds 1 renderer and ~790 MB throughout), and handed captures 2 on to the
+	// service worker capture 1 installed (PwaHead registers /sw.js on load), so they loaded the engine from its cache
+	// while capture 1 fetched it. All five nightly aborts (Studio E2E, 2026-12-09 to 12-12) were captures 6 and on.
+	const context = await browser.createBrowserContext();
+	const page = await context.newPage();
 	await page.setViewport({ width: 1440, height: 900 });
 	// Reduced motion: the slides are kept as drawn, before the page's motion host touches them. The
 	// baked page runs that same host over the baked document.
@@ -136,9 +161,20 @@ async function captureLive(browser, base, palette, mode) {
 		if (r.status() >= 400) trouble.push(`HTTP ${r.status()}${r.headers()['x-serve-dist-error'] ? ` ${r.headers()['x-serve-dist-error']}` : ''}: ${r.url().replace(base, '')}`);
 	});
 	// The first lines are the cause and the rest its echoes, so the quote keeps the first and counts the others.
+	// Whether the site's service worker controlled the page at its last check, read by the waits below. It is the one
+	// part of a load that differs between a reader's first visit and a later one.
+	let sw = 'not read';
+	const swRead = () =>
+		page
+			.evaluate(() => (navigator.serviceWorker?.controller ? 'controlled the page' : 'not in control'))
+			.then((v) => {
+				sw = v;
+			})
+			.catch(() => {});
 	const why = () => {
 		const all = [...new Set(trouble)];
-		return all.length ? `\n  on the page:\n    ${all.slice(0, 12).join('\n    ')}${all.length > 12 ? `\n    … and ${all.length - 12} more` : ''}` : '';
+		const list = all.length ? `\n  on the page:\n    ${all.slice(0, 12).join('\n    ')}${all.length > 12 ? `\n    … and ${all.length - 12} more` : ''}` : '';
+		return `${list}\n  the service worker: ${sw}; Chrome: ${chromeMemory(browser)}`;
 	};
 	page.on('console', (msg) => {
 		if (/theme CSS vars not resolved/.test(msg.text())) fallback = msg.text();
@@ -180,6 +216,7 @@ async function captureLive(browser, base, palette, mode) {
 		.catch(() => fail(`${palette} ${mode}: the demo islands never hydrated${why()}`));
 	const hostsBy = Date.now() + 60000;
 	for (;;) {
+		await swRead();
 		const missing = await page.evaluate(async (ids) => {
 			for (const el of document.querySelectorAll('[aria-busy="true"]')) {
 				el.scrollIntoView({ block: 'center' });
@@ -219,6 +256,7 @@ async function captureLive(browser, base, palette, mode) {
 		});
 	const deadline = Date.now() + 120000;
 	for (let left = await page.evaluate(pending, BAKE_IDS); left.length; left = await page.evaluate(pending, BAKE_IDS)) {
+		await swRead();
 		if (Date.now() > deadline) fail(`${palette} ${mode}: these slides never finished drawing:\n  ${left.join('\n  ')}${why()}`);
 		await new Promise((r) => setTimeout(r, 250));
 	}
@@ -281,7 +319,7 @@ async function captureLive(browser, base, palette, mode) {
 	await page
 		.waitForFunction((ids) => ids.every((id) => document.querySelector(`[data-bake-id="${id}"] iframe.live`).contentDocument.querySelector('section.illegible')), { timeout: 30000, polling: 250 }, BAKE_IDS)
 		.catch(() => fail(`${palette} ${mode}: the overflow watcher did not mark the control figure in every frame: "no alarm" would prove nothing`));
-	await page.close();
+	await context.close();
 	return { palette, mode, frames: frames.map((f) => ({ id: f.id, doc: f.html, sheet: f.sheet })) };
 }
 

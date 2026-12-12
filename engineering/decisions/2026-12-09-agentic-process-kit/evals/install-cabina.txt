@@ -1,0 +1,90 @@
+$ claude --version
+2.1.346 (Claude Code)
+
+$ claude plugin validate plugins/cabina
+Validating plugin manifest: ./plugins/cabina/.claude-plugin/plugin.json
+
+‼ Found 1 warning:
+
+  > version: No version specified. Consider adding a version following semver (e.g., "1.0.0")
+
+Provides:
+
+  > skills: cabina:agent-index
+  > skills: cabina:bootstrap
+  > skills: cabina:branch-and-pr
+  > skills: cabina:command-center
+  > skills: cabina:context-budget
+  > skills: cabina:decision-card
+  > skills: cabina:decision-notes
+  > skills: cabina:fleet
+  > skills: cabina:gates
+  > skills: cabina:gotchas
+  > skills: cabina:handoff
+  > skills: cabina:learn-the-human
+  > skills: cabina:operating-mode
+  > skills: cabina:pre-merge-card
+  > skills: cabina:relay
+  > skills: cabina:retro
+  > skills: cabina:rule-registry
+  > skills: cabina:security-review
+  > skills: cabina:shortcuts
+  > skills: cabina:spec-first
+  > skills: cabina:test-discipline
+  > skills: cabina:verification-ladder
+  > skills: cabina:verify-claims
+  > agents: cabina:blast-radius
+  > agents: cabina:checker
+  > agents: cabina:ci-triage
+  > agents: cabina:contradictions
+  > agents: cabina:docs-auditor
+  > agents: cabina:fact-checker
+  > agents: cabina:intent-checker
+  > agents: cabina:inventory
+  > agents: cabina:inversion
+  > agents: cabina:prose-checker
+  > agents: cabina:red-team
+  > agents: cabina:scout
+  > agents: cabina:seam-census
+  > agents: cabina:security-reviewer
+  > agents: cabina:test-quality-checker
+
+Hosts not read for: skills (23)
+
+Plugin directory checks for ./plugins/cabina. The plugin directory is the catalog that plugins are submitted to; this is a subset of what it runs.
+
+‼ Found 1 plugin directory warning:
+
+  > .claude-plugin/plugin.json icon: No icon (ICON_MISSING). No icon found in the plugin. The validator looked for `icon` in plugin.json and for a file at .claude-plugin/icon.png or .svg, assets/icon.png or .svg, or a similar path.
+    Fix: Add a square PNG to the plugin folder at .claude-plugin/icon.png, or set `icon` in plugin.json to the path of a square PNG or JPEG in the plugin: 512 to 2048 px on each side, under 2 MB. SVG and WebP are not accepted. That file may become the listing icon only once: the first time the plugin is saved or submitted in the developer portal. Adding or changing it later does not change the icon.
+
+These plugin directory checks do not change the result below.
+
+The directory also runs a safety scan and a policy review that this command does not.
+
+√ Validation passed with warnings
+
+$ claude plugin validate .
+Validating marketplace manifest: ./.claude-plugin/marketplace.json
+
+‼ Found 1 warning:
+
+  > plugins[0] plugin.json → version: No version specified. Consider adding a version following semver (e.g., "1.0.0")
+
+√ Validation passed with warnings
+
+$ claude plugin marketplace add .
+Adding marketplace…√ Successfully added marketplace: cabina (declared in user settings)
+
+$ claude plugin install cabina@cabina
+Installing plugin "cabina@cabina"...√ Successfully installed plugin: cabina@cabina (scope: user)
+
+$ claude plugin list
+Installed plugins:
+
+  > cabina@cabina
+    Version: unknown
+    Read from: ./plugins/cabina
+    Scope: user
+    Status: √ enabled
+

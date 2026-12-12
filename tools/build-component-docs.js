@@ -526,13 +526,45 @@ function emitDocsVariants(m, lines) {
     if (md.places === 'panel' || md.places === 'background') {
       lines.push('### Callouts on the picture');
       lines.push('');
-      lines.push('A `@callout{…}` line on the slide points into the picture. Each callout names its spot in the house notation: a cell of an 8×8 grid (`for=C3`, columns `A`–`H` left to right, rows `1`–`8` top to bottom), a span of cells (`for=C3-E4`), one of nine named points (`for=top-left` … `for=bottom-right`, or `TL` … `BR`), or percentages of the width and height (`x=62, y=38`; a range draws a region, `x=48-99, y=28-74`). The crop keeps every callout in view unless the slide sets `focus=`, and each mark takes light or dark ink from the pixels under it.');
+      lines.push('A `@callout{…}` line on the slide points into the picture. Each callout names its target in the house notation: a cell of an 8×8 grid (`for=C3`, columns `A`–`H` left to right, rows `1`–`8` top to bottom), a span of cells (`for=C3-E4`), one of nine named points (`for=top-left` … `for=bottom-right`, or `TL` … `BR`), or percentages of the width and height (`x=62, y=38`; a range draws a region, `x=48-99, y=28-74`). The crop keeps every target in view unless the slide sets `focus=`.');
       lines.push('');
       lines.push('```markdown');
       lines.push('`@callout{[{Present, x=83, y=3}, {"The live preview", x=49-99, y=29-73, detail="Every keystroke redraws the slide."}]}`');
       lines.push('```');
       lines.push('');
-      lines.push('The labels sit beside the picture with a leader where there is margin, as chips on a full-bleed picture, and as numbered pins with a key past five callouts; `style=leader`, `style=chip` or `style=pin` on the record chooses. `spotlight` on one callout dims the rest of the picture; `snap` fits a span\'s ring to its subject. Quote a label that holds a comma. Demo: `examples/image-callouts.md`. Design: `engineering/decisions/2026-12-09-image-callouts.md`.');
+      lines.push('The labels sit beside the picture, each joined to its mark by a leader, where there is margin (`leader`); on a full-bleed picture, each label sits on the picture near its mark (`chip`); past five callouts, each mark carries a number and the labels form a key (`pin`). `style=leader`, `style=chip` or `style=pin` on the record chooses. `spotlight` on a callout dims the rest of the picture and leaves that callout\'s target lit; mark several and each is lit; `snap` fits a span\'s ring to its subject. Quote a label that holds a comma. Demo: `examples/image-callouts.md`. Design: `engineering/decisions/2026-12-09-image-callouts.md`.');
+      lines.push('');
+      lines.push('#### Parts of a callout');
+      lines.push('');
+      lines.push('One name for each part, used the same way here, in lint, in the demo deck and in the code (`examples/callout-marks.md` draws them on a slide):');
+      lines.push('');
+      lines.push('| Part | What it is |');
+      lines.push('|---|---|');
+      lines.push('| **callout** | one annotation: one entry of `@callout{…}` |');
+      lines.push('| **target** | the spot on the picture it is about: a point or an area |');
+      lines.push('| **mark** | the shape drawn on the target: `box`, `ring`, `brackets`, `underline` or `dot` |');
+      lines.push('| **label** | the callout\'s words |');
+      lines.push('| **number** | the numbered circle beside a label, or on the picture in the pin style |');
+      lines.push('| **leader** | the line from the mark to its label |');
+      lines.push('| **key** | the numbered list of labels beside the picture, in the pin style |');
+      lines.push('| **plate** | the backing behind a label |');
+      lines.push('| **edge** | the thin outline of the opposite lightness under every stroke, so it reads on any picture |');
+      lines.push('');
+      lines.push('Five more words go on one callout, or on the record as the default for every callout that names none:');
+      lines.push('');
+      lines.push('| Word | Values | Default |');
+      lines.push('|---|---|---|');
+      lines.push('| `mark=` | `box` a rounded frame just inside the region · `ring` a circle, or the ellipse inside a span, with no center dot · `brackets` four viewfinder corners · `underline` one stroke under the region · `dot` a small solid dot on the target | `box` on a span, `ring` on a point |');
+      lines.push('| `opacity=` | a whole percent, `10` to `100`: fades the mark and its leader, never the label | `100` |');
+      lines.push('| `color=` | `accent` (also `primary`), the theme\'s primary, or a categorical color, `cat-1` to `cat-12`: the mark, its leader and its number | `accent` |');
+      lines.push('| `weight=` | `fine`, `regular` or `bold`: every stroke of the mark, its edge and its leader at 0.7, 1 or 1.4 times the regular width, which is set against the slide, so a larger slide size draws the same weight | `regular` |');
+      lines.push('| `label=` | `plate` the label on a pill-shaped backing, its number inside and centered · `plain` the words alone, with an edge of the slide\'s background so they stay legible · `tag` the words on a pill in the callout\'s color, its number reversed out. For lane labels and the key; a chip keeps its plate, since it sits on the picture | `plain` |');
+      lines.push('');
+      lines.push('Every mark but `dot` leaves its target in view: a small control stays readable inside its ring, frame or corners. A leader leaves the mark\'s outline, never from the side away from its label, never across the target, and runs into the label\'s number. Leaders that would cross, run along each other, or run through another mark or a label are routed around them, in square turns beside the picture; a slide where that cannot be done takes the pin style. Each stroke sits on an edge of its color\'s own ink, so a colored mark still reads on a busy photo. Lint names a word outside these sets. Demo: `examples/callout-marks.md`.');
+      lines.push('');
+      lines.push('```markdown');
+      lines.push('`@callout{[{Present, x=80-86, y=1-5, mark=brackets}, {"The live preview", x=49-99, y=29-73, color=cat-2}], opacity=80}`');
+      lines.push('```');
       lines.push('');
     }
   }
