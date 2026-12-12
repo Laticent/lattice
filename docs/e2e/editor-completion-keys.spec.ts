@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { pauseFrames } from './frame-clock';
 import { acceptCompletion, appendToEditor, CM_INTERACTION_DELAY_MS, expect, gotoStudio as gotoStudioPage, isPhone, setEditorContent, test, watchMenuOpen } from './studio-fixture';
 
 // The completion keys and the completions the Studio's deck editor shares with the Playground, in the real Studio
@@ -64,12 +65,41 @@ test('while the component catalog is still loading, an empty Ctrl-Space says so,
 	await page.keyboard.press('Control+Space');
 	await expect(hint(page)).toHaveText('Loading suggestions…');
 	release();
-	await page.keyboard.press('Escape');
-	// The catalog lands; the same key at the same spot now offers the components.
-	await expect(async () => {
-		await page.keyboard.press('Control+Space');
-		await expect(menu(page).getByRole('option', { name: /^cards-grid/ })).toBeVisible({ timeout: 2000 });
-	}).toPass();
+	// The catalog lands: the editor host says so once the completion holds it (Editor.tsx `data-completion`), and then
+	// ONE press of the same key at the same spot offers the components. The modifier vocabulary can land just after that
+	// press; the menu stays open through it (#4120, and the next test).
+	await expect(page.locator('[data-filo-owned][data-completion="ready"]').filter({ visible: true })).toHaveCount(1);
+	await page.keyboard.press('Control+Space');
+	await expect(menu(page).getByRole('option', { name: /^cards-grid/ })).toBeVisible();
+});
+
+test('a suggestion menu that is open when the modifier vocabulary lands stays open @crosswidth @gecko @webkit-phone', async ({ page }) => {
+	// The vocabulary arrives after the catalog (StudioShell `loadCompletionVocab`), and its arrival rebuilds the
+	// completion. CodeMirror dropped the open menu then, with no note: an author's Ctrl-Space just after the catalog landed
+	// showed a menu that vanished (1 in about 150 runs of the test above, #4120). Held here, so the menu is open first.
+	let releaseVocab: () => void = () => {};
+	const heldVocab = new Promise<void>((r) => {
+		releaseVocab = r;
+	});
+	await page.route('**/modifier-vocab.json', async (route) => {
+		await heldVocab;
+		await route.continue();
+	});
+	// On Playwright's clock: CodeMirror drops a menu whose source is gone on its next update pass, on its own timer, about
+	// 100 ms after the rebuild. The clock is paused once the menu is open and stepped past that pass, so the check below
+	// reads the menu after CodeMirror had every chance to drop it, on any runner.
+	await page.clock.install();
+	await gotoStudio(page);
+	await setEditorContent(page, '---\ntitle: Loading\n---\n\n<!-- @meta{class=');
+	const host = page.locator('[data-filo-owned][data-completion="ready"]').filter({ visible: true });
+	await expect(host).toHaveCount(1);
+	await page.keyboard.press('Control+Space');
+	await expect(menu(page).getByRole('option', { name: /^cards-grid/ })).toBeVisible();
+	await pauseFrames(page);
+	releaseVocab();
+	await expect(host).toHaveAttribute('data-completion-vocab', 'ready');
+	await page.clock.runFor(1_000);
+	await expect(menu(page).getByRole('option', { name: /^cards-grid/ }), 'the vocabulary landing keeps the menu open').toBeVisible();
 });
 
 test('Ctrl-Space where a source answers but nothing matches the word also says so @crosswidth @webkit-phone @gecko', async ({ page }) => {
