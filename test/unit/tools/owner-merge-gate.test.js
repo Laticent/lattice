@@ -579,7 +579,7 @@ test('an answer stops only the PRs its question or it names (owner, 2026-12-12, 
   assert.equal(approved(run(Q, 'merge #4060 phone layout, HIGH', qopts), 4060), true, 'the exact label is a pick');
   // A PR the answer approves is never held by it; a label followed by typed text is still a pick (checker).
   // Typed text beside a pick that holds or hedges about the question voids the pick (card grader).
-  for (const t of ['merge #4060 phone layout, HIGH, after CI', 'merge #4060 phone layout, HIGH, wait for the iPhone check', 'merge #4060 phone layout, HIGH, but not yet', 'merge #4060 phone layout, HIGH, jk']) {
+  for (const t of ['merge #4060 phone layout, HIGH, after #4055', 'merge #4060 phone layout, HIGH, not before #4055 lands', 'merge #4060 phone layout, HIGH, once #4055 merges', 'merge #4060 phone layout, HIGH, after CI', 'merge #4060 phone layout, HIGH, wait for the iPhone check', 'merge #4060 phone layout, HIGH, but not yet', 'merge #4060 phone layout, HIGH, jk']) {
     assert.equal(approved(run(Q, t, qopts), 4060), false, `void pick: ${t}`);
     assert.equal(approved([typed('merge #4060', at(0)), ...run(Q, t, qopts).slice(1)], 4060), false, `holds: ${t}`);
   }

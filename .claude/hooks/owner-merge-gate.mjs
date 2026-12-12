@@ -415,9 +415,11 @@ export function answerStop(q, answer) {
   // Typed "merge #N" that approves (rule 1) is a merge answer too; with a condition or a hedge it is not.
   // A PR the answer approves is never held by it ("merge #4060, hold #4055" holds only #4055).
   // Typed text beside a pick is the owner's own words: when it holds, defers, hedges or sets a condition
-  // and names no other PR ("merge #4060, after CI", "…, wait for the iPhone check", "…, jk"), the pick does
+  // ("merge #4060, after CI", "…, wait for the iPhone check", "…, jk"), the pick does
   // not count and the question's PRs are held (card grader, 2026-12-12).
-  const qualified = a.trim() && !PR_NUMBERS(a).length && (ANSWER_HOLD.test(a) || ANSWER_LATER.test(a) || HOLD_AFTER.test(a) || HEDGE_AFTER.test(a));
+  // A condition, a hedge or a deferral voids it whatever it names ("…, after #4055"); a plain hold voids it
+  // only when it names no other PR, since "merge #4060, hold #4055" holds #4055 and merges #4060.
+  const qualified = Boolean(a.trim()) && (HOLD_AFTER.test(a) || HEDGE_AFTER.test(a) || ANSWER_LATER.test(a) || (ANSWER_HOLD.test(a) && !PR_NUMBERS(a).length));
   const pickPrs = qualified ? [] : split.picks.map((l) => Number(/#(\d+)/.exec(l)[1]));
   const approved = new Set([...pickPrs, ...namedPrs(a), ...namedPrs(a, REVERT_WORD)]);
   const picked = approved.size > 0;
