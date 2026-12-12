@@ -148,6 +148,16 @@ at 8 workers with every core busy). Holding the photo read made it reproduce 10 
   opened before the measurement takes the Coach words" caught it). The cost is blank space under shorter words while that tooltip stays open; the next open is measured and sized to its words.
 - **The e2e now always takes this path.** It holds the photo read, opens the tooltip on lint's words and the "Checking" pill, releases the
   read, waits for the Coach's words, and requires one box. Before the fix it failed 10 of 10 with CI's boxes.
+- **Found on the owner's iPhone the same day: the tooltip's top hid under the tab bar.** On the Source tab with the
+  keyboard up, the first slide's tooltip opened above its line, and its header slid under the Studio's tab bar.
+  CodeMirror measures the room above a line against the window, and the Studio's bars cover the top of the window. The
+  editor now hands it its own visible box (`Editor.tsx` `editorTooltips`, `tooltipSpace`), so a tooltip with no room
+  above opens below. An e2e at 390×664 requires the tooltip wholly inside the editor's box; before the fix its top sat
+  at 78 px under a 103 px editor top, 5 of 5.
+- **The words did not change on the owner's iPhone.** There the Coach's measured words never reached the open
+  tooltip, though in WebKit's iPhone profile they land 1.3 s after the tap. The tooltip watches for them for 10 s, and a
+  phone reads the photo far slower, so on a device the swap this fix guards may not happen while the tooltip is open.
+  Not verified on a device.
 
 ## Second independent check (2026-10-27)
 
