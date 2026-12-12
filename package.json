@@ -389,7 +389,7 @@
     "mermaid": "12.3.0",
     "pngjs": "^5.0.0",
     "postcss": "^8.5.33",
-    "puppeteer": "^25.18.1",
+    "puppeteer": "^26.0.0",
     "puppeteer-core": "^25.17.0",
     "tinybench": "^6.2.5",
     "trystero": "0.26.0",
