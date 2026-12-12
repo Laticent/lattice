@@ -4378,12 +4378,12 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		}
 	}, []);
 	React.useEffect(() => () => { for (const t of Object.values(fixTimersRef.current)) clearInterval(t); }, []);
-	// On return from the OpenRouter OAuth redirect (?code=), finish the exchange.
+	// A finished OpenRouter sign-in: on the web, the return from the OAuth redirect (?code=) on
+	// load; in the desktop app, the sign-in window's result (mastro.ts AUTH_RESULT_EVENT, by its
+	// string so this listener does not pull mastro into the startup bundle). Both answer alike.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: once, on load, which is when the sign-in returns; setActiveAssistant is stable.
 	React.useEffect(() => {
-		// Only a return from the redirect carries a result; any other load skips the model layer entirely.
-		if (!/[?&](?:code|error)=/.test(window.location.search)) return;
-		Mastro().then((m) => m.resumePendingAuth()).then((r) => {
+		const answer = (r: { status: string; note?: string; retry?: string } | undefined) => {
 			if (r?.status === 'connected') {
 				notify('OpenRouter connected — Mastro can now edit your deck.');
 				// A message was waiting for this connection: reopen the chat, which answers it (the answer-after-connect mark in studio-store.ts).
@@ -4391,14 +4391,19 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			}
 			// A failed return used to say nothing, so Connect looked like it did nothing.
 			else if (r?.status === 'failed')
-				notifyAction(r.note, {
+				notifyAction(r.note ?? 'OpenRouter did not connect.', {
 					label: r.retry === 'reload' ? 'Reload' : 'Try again',
 					onClick: () => {
 						if (r.retry === 'reload') location.reload();
 						else Mastro().then((m) => m.connectOpenRouter()).catch(() => notify('Could not start the OpenRouter connect flow — try Settings.', { tone: 'error' }));
 					},
 				});
-		});
+		};
+		const onDesktopResult = (e: Event) => answer((e as CustomEvent).detail);
+		window.addEventListener('lattice:openrouter-auth', onDesktopResult);
+		// Only a return from the redirect carries a result; any other load skips the model layer entirely.
+		if (/[?&](?:code|error)=/.test(window.location.search)) Mastro().then((m) => m.resumePendingAuth()).then(answer);
+		return () => window.removeEventListener('lattice:openrouter-auth', onDesktopResult);
 	}, []);
 	// Storage durability — three quiet moves on boot. (1) Ask the browser to mark
 	// this origin's storage persistent, and read its answer (storage-durability.ts):

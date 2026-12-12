@@ -34,10 +34,17 @@ function localSources() {
       return null;
     }
   };
-  for (const file of ['dist/engineering/capabilities.md']) {
+  // The capabilities list is one table per page: each row is its own source, so a hit names one tool.
+  let pages = [];
+  try {
+    pages = fs.readdirSync(path.join(ROOT, 'dist/engineering/capabilities')).filter((n) => n.endsWith('.md'));
+  } catch {
+    // Not built: `prior` still reads the notes below.
+  }
+  for (const page of pages) {
+    const file = `dist/engineering/capabilities/${page}`;
     const text = read(file);
-    // The capabilities list is one table: each row is its own source, so a hit names one tool.
-    if (text) for (const row of text.split('\n').filter((l) => l.startsWith('|'))) out.push({ name: `${file}: ${row.split('|')[1]?.trim()}`, text: row });
+    if (text) for (const row of text.split('\n').filter((l) => /^\| [`*]/.test(l))) out.push({ name: `${file}: ${row.split('|')[1]?.trim()}`, text: row });
   }
   for (const dir of ['engineering/decisions', 'followups.d']) {
     let names = [];

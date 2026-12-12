@@ -38,8 +38,8 @@ is the floor. A claim here names its surface and carries an artifact from it (HA
    starting queue.
 2. **Sweep one surface per pass**, in this order unless the owner names one: the gallery,
    the themes (dark and light), the example decks, the docs site at 1440, 820 and 390 px.
-   Render it (`npm run preview`, `tools/rasterize-for-review.sh` for a PDF,
-   `tools/screenshot.js` for the site) and look at whole slides or pages. A sweep of more
+   Render it (`npm run look -- <deck|pdf|url>`, or `npm run preview` while
+   iterating) and look at whole slides or pages. A sweep of more
    than about 20 slides fans out reviewer agents as `visual-review.md` §When to fan out
    says; that fan-out is mandated by CLAUDE.md's QUALITY BAR and still counts toward the
    lane's budget.

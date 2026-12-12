@@ -210,14 +210,20 @@ jobs:
           cp -r "$GITHUB_WORKSPACE"/dist/design-kit/. design/
           # The contributor indexes (capabilities, codemap, decisions, gotchas) are generated,
           # never committed to main, so this branch is where github.com shows them.
-          # Their links climb out of dist/engineering/ (`../../engineering/…`); here
-          # that path does not exist, so point them at main instead. No push trigger
-          # covers their sources on purpose — a decision note should not cost a full
-          # build — so the nightly run keeps them at most a day behind.
-          # engineering/decisions/2026-10-09-generated-indexes-uncommitted.md.
+          # Their links climb out of dist/engineering/ (`../../engineering/…` from a root
+          # index, `../../../engineering/…` from a page in its area folder); here that
+          # path does not exist, so point them at main instead. Links between a root
+          # index and its own pages stay relative. No push trigger covers their sources
+          # on purpose — a decision note should not cost a full build — so the nightly
+          # run keeps them at most a day behind.
+          # engineering/decisions/2026-10-09-generated-indexes-uncommitted.md,
+          # engineering/decisions/2026-12-11-split-agent-indexes.md.
           mkdir -p engineering
-          for f in "$GITHUB_WORKSPACE"/dist/engineering/*.md; do
-            sed "s#](\.\./\.\./#](https://github.com/${GITHUB_REPOSITORY}/blob/main/#g" "$f" > "engineering/$(basename "$f")"
+          for f in "$GITHUB_WORKSPACE"/dist/engineering/*.md "$GITHUB_WORKSPACE"/dist/engineering/*/*.md; do
+            rel="${f#"$GITHUB_WORKSPACE"/dist/engineering/}"
+            mkdir -p "engineering/$(dirname "$rel")"
+            sed -e "s#](\.\./\.\./\.\./#](https://github.com/${GITHUB_REPOSITORY}/blob/main/#g" \
+                -e "s#](\.\./\.\./#](https://github.com/${GITHUB_REPOSITORY}/blob/main/#g" "$f" > "engineering/$rel"
           done
           # Branch-root README + the .vscode fallback that makes opening the
           # branch root (not just marp/) work in VS Code.

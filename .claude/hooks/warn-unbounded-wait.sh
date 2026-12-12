@@ -14,7 +14,7 @@
 # Why this exists at all, when tools/check-ownership.js could not do it: that
 # gate walks the repo filesystem, and the waits that caused this were never
 # files. They were ad-hoc Bash tool calls. A PreToolUse hook is the only thing
-# in reach that sees one. See engineering/development.md §Waiting for a slow job.
+# in reach that sees one. See engineering/development/ci.md §Waiting for a slow job.
 #
 # Detection is deliberately coarse -- all of while/until, do, sleep and done
 # present, and wait-for.sh absent. It reads the RAW payload rather than parsing
@@ -61,7 +61,7 @@ helper_can_run() {
 }
 
 if { has "while" || has "until"; } && has "do" && has "done" && helper_can_run; then
-  printf '%s\n' '{"systemMessage":"This looks like a hand-rolled wait (a while/until loop around sleep). It has no deadline and no identity, which is how one session ended up with 15 orphaned waiters, 6 on the same job. Use tools/wait-for.sh instead: `tools/wait-for.sh --job NAME -- CMD` runs the job and waits as one task, or `--job NAME --until '\''TEST'\''` polls a predicate, bounded. See engineering/development.md § Waiting for a slow job."}'
+  printf '%s\n' '{"systemMessage":"This looks like a hand-rolled wait (a while/until loop around sleep). It has no deadline and no identity, which is how one session ended up with 15 orphaned waiters, 6 on the same job. Use tools/wait-for.sh instead: `tools/wait-for.sh --job NAME -- CMD` runs the job and waits as one task, or `--job NAME --until '\''TEST'\''` polls a predicate, bounded. See engineering/development/ci.md § Waiting for a slow job."}'
 fi
 
 exit 0
