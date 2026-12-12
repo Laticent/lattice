@@ -1,0 +1,10 @@
+{
+  "name": "laticent-design",
+  "description": "Lattice's design system: medium-neutral taste, tokens, type, color, space and voice, the review loops that hold a surface to 10/10, and a web adapter.",
+  "version": "1.0.0",
+  "author": {
+    "name": "Laticent"
+  },
+  "homepage": "https://lattice.style",
+  "license": "Apache-2.0"
+}
