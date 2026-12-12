@@ -1164,12 +1164,13 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   `compose-layout-button.spec.ts:85` (gecko) and the avatar tap, `compose-avatar-icon-editor.spec.ts:245`
   (mobile-touch).
 - **Mitigation:** on the next red, copy the failing run's trace, screenshot and `error-context.md` before anything
-  reruns the file (a later run overwrites `test-results/`). Two items had no cause when the note closed:
-  - `docs/e2e/slide-bar-studio.spec.ts:35` (webkit-tablet, full-suite load): read the heading 64 px right of its
-    `top` position right after the class became `spectrum-left`. It may be a real jump on screen
-    (`engineering/jank.md`), so it wants a root cause, never a poll that waits it out. **Red again 2026-12-12** under
-    load on webkit-tablet; the flake desk gave it to the home-bake blocker session (`session_015KSkL7qNz7k9hzAnqqAiYx`),
-    which was asked to keep that run's trace.
+  reruns the file (a later run overwrites `test-results/`). Two items had no cause when the note closed; one has
+  been found since:
+  - `docs/e2e/slide-bar-studio.spec.ts:35` (webkit-tablet, full-suite load): **cause found, fixed in #4104.** The test
+    read the heading 64 px right of its `top` position after the class became `spectrum-left`. It was never a jump
+    on screen: settled, the heading sits at `{x: 64, y: 92}` under both placements. The `top` read measured any
+    visible `h2`, and under load it landed on the opening deck (failing reads `top.x = 0` or `top.y = 227`). Both
+    reads now wait for the heading's own text, then fonts and two animation frames.
   - `docs/e2e/plugin-placeholder-cells.spec.ts` (gecko, 1 red in 360 runs): "Target page, context or browser has
     been closed" inside `gotoStudio`'s first-paint wait, with no assertion and no test-timeout line.
 - **Removable when:** the flake desk tracks these claims somewhere a session can read.
