@@ -97,9 +97,30 @@ const read = (s: Storage, k: string): string | null => {
 	}
 };
 
-export const storedLiveName = (): string => read(localStorage, NAME_KEY) ?? '';
+/**
+ * The connected Google account's name, or '' (ruling 14 of the local-first storage design). Read here, not imported
+ * from `@/lib/drive-auth/account-store`: an eager import split that module into a chunk of its own, and its preload
+ * hint put the Studio page over its HTML ceiling. `live-name.test.ts` pins these keys and this reading to that module.
+ */
+export const DRIVE_KEYS = { flag: 'lattice:drive', account: 'lattice:drive-account' } as const;
+export function driveAccountName(): string {
+	try {
+		if (localStorage.getItem(DRIVE_KEYS.flag) !== 'on') return '';
+		const a = JSON.parse(localStorage.getItem(DRIVE_KEYS.account) ?? 'null');
+		return a?.v === 1 && typeof a.name === 'string' && a.name.length <= 200 ? a.name : '';
+	} catch {
+		return '';
+	}
+}
+
+/** The name this person last used in a Live session. Never used one: the connected Google account's name
+ *  (ruling 14 of the local-first storage design), which the start card and the lobby still let them edit. */
+export const storedLiveName = (): string => read(localStorage, NAME_KEY) ?? driveAccountName();
+/** Saves a name the person chose. The account's own name is not saved: it stays a default, so Disconnect,
+ *  which deletes the account's name, leaves no copy of it behind (and a change of account changes it). */
 export const saveName = (name: string) => {
 	try {
+		if (name && name === driveAccountName() && read(localStorage, NAME_KEY) === null) return;
 		localStorage.setItem(NAME_KEY, name);
 	} catch {}
 };

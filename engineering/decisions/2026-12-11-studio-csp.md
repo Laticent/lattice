@@ -214,8 +214,11 @@ picture from another site is IMPORTED once through a sealed frame.
   engines; naming `http:` would only have let a deck aim the visitor's browser at their own loopback services. Only the
   e2e build adds it (`LATTICE_E2E_HTTP_FETCH=1`), for its plain-http stand-in sites.
 
-`csp.mjs` `PAGE_SOURCES` stays the one place a page-wide source would go (the Drive sign-in's Google hosts, storage
-slice 5); nothing uses it yet.
+`csp.mjs` `PAGE_SOURCES` stays the one place a page-wide source would go; nothing uses it yet. **As built in storage
+slice 5 (#4035):** the Drive sign-in's Google host did not need it. The sign-in code names `accounts.google.com`, so
+`ORIGIN_DIRECTIVES` gives `/studio/` `script-src https://accounts.google.com` and nothing else. `www.googleapis.com` is
+link-only on the page (it appears there only in the `drive.file` scope name); the Drive calls run in the token worker,
+which the page policy does not govern. `connect-src` and `img-src` stay as this note set them.
 
 ## 7. What was not checked
 
