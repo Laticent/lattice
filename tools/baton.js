@@ -203,7 +203,7 @@ function claim(branch, me, head, { gitRun, env, out }) {
     out(`  The claim push failed. Do no work yet: run npm run baton -- status to see whether it landed\n  (a dropped connection can fail after GitHub accepted it):\n${text.trim().split('\n').slice(-8).map((l) => `    ${l}`).join('\n')}`);
     return 3;
   }
-  out(`  TAKEN: ${sha.slice(0, 7)} is the tip of ${branch}, carrying your trailers. Say so in the living comment (npm run card -- --living).`);
+  out(`  TAKEN: ${sha.slice(0, 7)} is the tip of ${branch}, carrying your trailers. Say so in the living record: npm run checkpoint.`);
   // Bring a checked-out branch up to the claim, but only by fast-forward from the old tip.
   const here = gitRun(['branch', '--show-current']);
   if (here.status === 0 && here.stdout.trim() === branch) {

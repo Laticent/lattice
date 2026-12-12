@@ -56,6 +56,9 @@ describe('buildLivingBody', () => {
     assert.deepEqual(relay.parseLiving(body), { released: false, gate: null, pause: null, holder: 'John Luke Picard', session: ME, since: 'S', checkpoint: 'C', head: 'abc1234', next: 'P1: wire the board', goal: null, waitsOn: null, unblocks: null });
     assert.match(body, /^next: P1: wire the board$/m);
   });
+  test('its header line names the living record and the command that writes it', () => {
+    assert.equal(body.split('\n')[1], '**🔁 Living record** · one comment, edited in place at every checkpoint (`npm run checkpoint`)');
+  });
   test('lists only non-empty extras, then the signature above the footer', () => {
     assert.match(body, /\*\*TRAPS\*\*\n- ci\.yml skips on draft/);
     assert.doesNotMatch(body, /UNVERIFIED/);

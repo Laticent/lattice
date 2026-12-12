@@ -183,7 +183,7 @@ function livingHeader({ baton, holder, since, checkpoint, head, next, goals = nu
   const goalLines = goals ? [`goal: ${goals.goal}`, `waits on: ${goals.waits_on}`, `unblocks: ${goals.unblocks}`] : [];
   return [
     MARKER,
-    '**🔁 Relay handoff** · one comment, edited in place at every checkpoint (`npm run card -- --living`)',
+    '**🔁 Living record** · one comment, edited in place at every checkpoint (`npm run checkpoint`)',
     '',
     '```',
     `baton: ${baton}`,
