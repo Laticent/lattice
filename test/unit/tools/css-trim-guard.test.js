@@ -58,6 +58,7 @@ const NOT_TRIMMED = {
   'tools/export-marp.js': 'no CLI render',
   'tools/golden-bisect.mjs': 'no CLI render',
   'tools/lib/render-inputs.js': 'no CLI render',
+  'tools/look.mjs': 'pdf (renders a deck to PDF, then captures its pages)',
   'tools/marp-inventory.mjs': 'no CLI render',
   'tools/quality-assessment.js': 'no CLI render',
   'tools/regression-gate.mjs': 'no CLI render (renders through tools/lib/golden-render.mjs)',

@@ -57,7 +57,8 @@ const FRAMEWORKS = [
   ['Benchmarking', '`tinybench` render benchmark — the owned lattice-engine over time, on-demand (NOT in `npm test`). A committed baseline (`test/benchmark/baseline.json`) is the perf ratchet: `bench:bless` writes it, `bench:check` compares within a variance band (HARD RULE #19).', '`npm run bench` (`-- --export` adds rasterize · `-- --json` machine-readable) · `npm run bench:bless` / `bench:check` · `test/benchmark/engine-bench.mjs`'],
   ['Lint / format', 'Biome (linter on, formatter off). The registry `biome` is the WRONG package — always go through npm.', '`npm run lint` / `lint:fix` · never `npx biome`'],
   ['Rendering', 'The owned lattice-engine renders every shipping path (the CLI + the docs playground).', '`node lattice.js deck.md deck.pdf` (set `CHROME_PATH`)'],
-  ['Browser automation', 'puppeteer with the cached Chromium (screenshots, export, DOM checks).', '`tools/screenshot.js` · custom scripts from repo root'],
+  ['Browser automation', 'puppeteer with the cached Chromium (export, DOM checks); Playwright for visual QA captures.', '`npm run look` (screenshots) · custom scripts from repo root'],
+  ['Visual QA', 'Deck, PDF or URL to PNGs at most 1920px, light and dark, three widths: the design kit\'s capture script.', '`npm run look -- <deck|pdf|url>` · `engineering/visual-review.md`'],
   ['Bundling', 'esbuild — every `dist/` JS bundle and docs-site core is an esbuild build.', '`npm run build` (orchestrates all generators behind the ownership gate)'],
   ['Docs site', 'Astro + Starlight + React 19 + Tailwind v4 + shadcn/ui (new-york) + CodeMirror — a SEPARATE npm package under docs/. shadcn maps onto the 14-palette Lattice theme via the token bridge (`docs/src/styles/tailwind.css`); React islands are tested with Vitest + Testing Library. House additions to `docs/src/components/ui/` beyond stock shadcn: `split.tsx` — the pane splitter (pointer-captured drag, rail collapse, ARIA window-splitter, persisted ratio) shared by the Playground and Studio; don\'t hand-roll another.', '`cd docs && npm run dev` (runs the sync steps + astro; see CLAUDE.md § Cloud sandbox)'],
   ['Quality assessment', '`dependency-cruiser` (structural coupling, circular deps, custom architectural-boundary rules — `.dependency-cruiser.cjs`), `jscpd` (duplication — `.jscpd.json`), and `knip` (dead files/exports/packages — `knip.jsonc`, held at 0 by the `dead-code` pre-push job), plus two bespoke scripts (git change-coupling, acorn-based complexity). On-demand diagnostic, NOT a blocking CI gate — mirrors `bench`/`scorecard`\'s baseline-ratchet pattern.', '`npm run quality` · `quality:bless` · `quality:check` · `engineering/quality-assessment.md`'],
@@ -137,7 +138,7 @@ const TOOL_GROUP = {
   'emulator-engine-parity.mjs': 'Render / visual',
   'regression-gate.mjs': 'Render / visual',
   'preview.js': 'Render / visual', 'screenshot.js': 'Render / visual', 'screenshot-slides.js': 'Render / visual',
-  'rasterize-for-review.sh': 'Render / visual',
+  'rasterize-for-review.sh': 'Render / visual', 'look.mjs': 'Render / visual',
   // Release
   'release.js': 'Release', 'build-release-zip.js': 'Release', 'changelog.js': 'Release',
   // Scaffold

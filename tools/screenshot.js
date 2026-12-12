@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
- * Screenshot a URL to a PNG with the puppeteer-cached Chromium.
+ * Screenshot a URL to ONE PNG at ONE width — the single-shot form, kept for the scripts and docs
+ * that call it. For visual QA, use `npm run look -- <url>` (engineering/visual-review.md §Start
+ * here): every width and mode in one run.
  *
- * This is how an agent (or a dev) VISUALLY VERIFIES the docs site / Drawing
- * Board / Workbench in a headless cloud sandbox — yes, that works here. See
- * engineering/development/docs-site.md § "Previewing the docs site (Astro) + screenshots"
- * and CLAUDE.md § "Screenshotting the live docs site" for the full loop
- * (start the dev server, then run this), and gotchas.md for the traps.
+ * A thin wrapper over the design kit's capture script, design/kit/src/review-screen/scripts/
+ * capture.mjs (the same tool the published review-screen skill ships), so there is one screenshot
+ * implementation in the repo, not two.
  *
  * Usage:
  *   node tools/screenshot.js <url> <out.png> [--width N] [--height N]
@@ -23,79 +23,70 @@
  * NON-DEFAULT palette: the palette lives in `lattice-docs-palette` (and the mode in
  * `lattice-docs-mode`), and no route takes it as a query parameter —
  *   --storage lattice-docs-palette=onyx --storage lattice-docs-mode=dark
- * Toggling it after load instead photographs a page that has already painted cuoio,
- * which is a different picture on any surface with a transition.
+ *
+ * `--full` keeps its old meaning here: the whole page as one PNG, however tall. capture.mjs
+ * itself tiles a tall page so no image passes 1920px; this wrapper lifts that cap to match.
  *
  * Then view the PNG with the Read tool (it renders inline) or SendUserFile.
- *
- * Chromium resolution: CHROME_PATH env wins; otherwise the puppeteer cache at
- * ~/.cache/puppeteer/chrome/<platform>/chrome-linux64/chrome (or puppeteer's
- * own default). --no-sandbox is set because the sandbox container runs as root.
+ * Playwright: the docs workspace's (tools/lib/capture-env.js). Chromium: Playwright's own, else CHROME_PATH.
  */
 
-const fs = require('fs');
-const path = require('path');
-const puppeteer = require('puppeteer');
-const { resolveChrome } = require('./lib/resolve-chrome');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
 
-function parseArgs(argv) {
-  const a = { width: 1440, height: 900, full: false, wait: null, delay: 0, storage: [] };
+const { CAPTURE, captureEnv, captureHint } = require('./lib/capture-env');
+// Large enough that one viewport, or one --full page, is never refused or tiled.
+const NO_CAP = '100000';
+
+/** Our flags → capture.mjs's. Returns { url, out, width, height, full, args } or { error }. */
+function translate(argv) {
+  const a = { width: 1440, height: 900, full: false, pass: [] };
   const pos = [];
   for (let i = 0; i < argv.length; i++) {
     const t = argv[i];
     if (t === '--full') a.full = true;
     else if (t === '--width') a.width = Number(argv[++i]);
     else if (t === '--height') a.height = Number(argv[++i]);
-    else if (t === '--wait') a.wait = argv[++i];
-    else if (t === '--delay') a.delay = Number(argv[++i]);
-    else if (t === '--storage') {
-      const pair = argv[++i] ?? '';
-      const eq = pair.indexOf('=');
-      if (eq < 1) { console.error(`--storage wants key=value, got ${JSON.stringify(pair)}`); process.exit(2); }
-      a.storage.push([pair.slice(0, eq), pair.slice(eq + 1)]);
-    }
+    else if (t === '--wait' || t === '--delay' || t === '--storage') a.pass.push(t, argv[++i] ?? '');
     else pos.push(t);
   }
-  a.url = pos[0];
-  a.out = pos[1];
+  [a.url, a.out] = pos;
+  if (!a.url || !a.out) return { error: 'usage: node tools/screenshot.js <url> <out.png> [--width N] [--height N] [--full] [--wait <sel>] [--delay <ms>] [--storage k=v]' };
+  a.args = ['web', a.url, '--widths', String(a.width), '--height', String(a.height), '--modes', 'light', '--max-edge', NO_CAP, ...(a.full ? ['--full'] : []), ...a.pass];
   return a;
 }
 
-async function main() {
-  const a = parseArgs(process.argv.slice(2));
-  if (!a.url || !a.out) {
-    console.error('usage: node tools/screenshot.js <url> <out.png> [--width N] [--height N] [--full] [--wait <sel>] [--delay <ms>] [--storage k=v]');
-    process.exit(2);
+function main() {
+  const a = translate(process.argv.slice(2));
+  if (a.error) {
+    console.error(a.error);
+    return 2;
   }
-  fs.mkdirSync(path.dirname(path.resolve(a.out)), { recursive: true });
-
-  const browser = await puppeteer.launch({
-    executablePath: resolveChrome(),
-    headless: true,
-    args: ['--no-sandbox', '--disable-setuid-sandbox', '--hide-scrollbars'],
-  });
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'screenshot-'));
   try {
-    const page = await browser.newPage();
-    await page.setViewport({ width: a.width, height: a.height, deviceScaleFactor: 1 });
-    // Seeded on EVERY document, before any of its script runs — the page's own
-    // pre-paint seed is what reads these, so writing them after `goto` would be too late.
-    if (a.storage.length) {
-      await page.evaluateOnNewDocument((pairs) => {
-        try { for (const [k, v] of pairs) localStorage.setItem(k, v); } catch { /* storage disabled */ }
-      }, a.storage);
+    const r = spawnSync(process.execPath, [CAPTURE, ...a.args, '--out', tmp], { encoding: 'utf8', env: captureEnv() });
+    if (r.status !== 0) {
+      process.stderr.write(r.stderr || r.stdout);
+      if (r.status === 2 && /needs Playwright/.test(r.stderr) && captureHint()) console.error(captureHint());
+      console.error('screenshot failed');
+      return r.status ?? 1;
     }
-    await page.goto(a.url, { waitUntil: 'networkidle0', timeout: 60000 });
-    if (a.wait) await page.waitForSelector(a.wait, { timeout: 30000 });
-    if (a.delay) await new Promise(r => setTimeout(r, a.delay));
-    await page.screenshot({ path: a.out, fullPage: a.full });
+    const shots = fs.readdirSync(tmp).filter((f) => f.endsWith('.png'));
+    if (shots.length !== 1) {
+      console.error(`screenshot failed: expected one PNG, capture wrote ${shots.length}`);
+      return 1;
+    }
+    fs.mkdirSync(path.dirname(path.resolve(a.out)), { recursive: true });
+    fs.copyFileSync(path.join(tmp, shots[0]), a.out);
     const { size } = fs.statSync(a.out);
     console.log(`screenshot: ${a.out} (${a.width}x${a.height}${a.full ? ', full-page' : ''}, ${size} bytes)`);
+    return 0;
   } finally {
-    await browser.close();
+    fs.rmSync(tmp, { recursive: true, force: true });
   }
 }
 
-main().catch(e => {
-  console.error('screenshot failed:', e.message);
-  process.exit(1);
-});
+if (require.main === module) process.exitCode = main();
+module.exports = { translate };
