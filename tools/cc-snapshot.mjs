@@ -28,8 +28,11 @@
  *   the ❓ item, one per line
  *   ## summaries rows=0
  *   session_…|IDLE|REVIEW_READY|what it needs, or empty
- * The last session field is the row's post_turn_summary.needs_action; empty means the row had a summary
- * that needs nothing; `?` means the row carried no summary (the builder then asks for a summaries line).
+ * The last session field is the row's post_turn_summary.needs_action, or its status_detail when its
+ * status_category is need_input; empty means the row had a summary that needs nothing; `?` means the
+ * row carried no summary (the builder then asks for a summaries line). A `|` inside a field is written
+ * as `/`. The counts are the writer's own: they catch a line dropped between header and body, not a row
+ * left out of both, so the digest is only as complete as the command center's reading of its pages.
  *
  *   node tools/cc-snapshot.mjs [--in dir] [--out file] [--now ISO] [--me session_…] [--max-age-min N]
  *   npm run cc:boot                        builds .scratch/cc-snapshot.json from .scratch/cc-in/, then boots
@@ -86,13 +89,16 @@ export function parseDigest(text) {
   const missing = [];
   const sections = {};
   let cur = null;
-  for (const raw of String(text).split('\n')) {
+  for (const raw of String(text).replace(/^\uFEFF/, '').split('\n')) {
     const line = raw.trimEnd();
     const h = /^## (\w+)(.*)$/.exec(line);
     if (h) {
       const attrs = Object.fromEntries([...h[2].matchAll(/(\w+)=(\S+)/g)].map((m) => [m[1], m[2]]));
       if (!DIGEST[h[1]]) missing.push(`digest.txt: unknown section "${h[1]}"`);
-      cur = sections[h[1]] = { attrs, lines: [] };
+      // One header per section: a second would silently replace the first (checker, 2026-12-12: a
+      // header per page dropped a blocked desk). Every page's lines go under the one header.
+      if (sections[h[1]]) missing.push(`digest.txt: "## ${h[1]}" appears twice; write one header with every line under it`);
+      cur = sections[h[1]] = sections[h[1]] || { attrs, lines: [] };
     } else if (line && cur) cur.lines.push(line);
     else if (line) missing.push(`digest.txt: a line before any section header: "${line.slice(0, 40)}"`);
   }
@@ -248,7 +254,9 @@ export function main(argv, { now = Date.now(), err = console.error } = {}) {
   }
   const built = buildSnapshot(input, { now: nowIso, me: o.me });
   // With a digest, a missing get_session read goes in its summaries section, not a file.
-  const asked = digestMissing.length ? [] : built.missing.map((m) => (fs.existsSync(digestPath) ? m.replace(/^summaries-\d+\.json: (get_session\(\S+\))/, 'digest.txt: add a "## summaries" line from $1') : m));
+  const asked = digestMissing.length
+    ? []
+    : built.missing.map((m) => (fs.existsSync(digestPath) ? m.replace(/^summaries-\d+\.json: (get_session\(\S+\))/, 'digest.txt: add a "## summaries" line from $1').replace(/^summaries-\d+\.json: /, 'digest.txt "## summaries": ') : m));
   const missing = [...staleInputs(mtimes, now, Number(o['max-age-min'])), ...digestMissing, ...asked];
   if (missing.length) {
     fs.rmSync(o.out, { force: true });

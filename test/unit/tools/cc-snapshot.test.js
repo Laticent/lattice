@@ -224,6 +224,16 @@ describe('cc-snapshot', () => {
     assert.match(bad('## asks', 'stray\n## asks'), /a line before|says rows=/);
   });
 
+  test('digest: a section header seen twice is refused, so a page-per-header digest cannot drop rows (checker D1, D4)', () => {
+    const twice = DIGEST.replace('## triggers', 'session_W|W||RUNNING|WORKING|2026-12-12|\n## sessions pages=2 has_more=false rows=1\nsession_X|X||RUNNING|WORKING|2026-12-12|\n## triggers');
+    assert.match(parseDigest(twice).missing.join(), /"## sessions" appears twice/);
+    assert.match(parseDigest(`${DIGEST}\n## asks rows=0`).missing.join(), /"## asks" appears twice/);
+  });
+
+  test('digest: a leading byte-order mark is read, not refused', () => {
+    assert.deepEqual(parseDigest(`\uFEFF${DIGEST}`).missing, []);
+  });
+
   test('digest: a row marked ? with no summaries line is asked for in the digest', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cc-digest-'));
     fs.writeFileSync(path.join(dir, 'digest.txt'), DIGEST.replace('## summaries rows=1\nsession_DEPS|IDLE|REVIEW_READY|', '## summaries rows=0'));
