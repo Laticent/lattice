@@ -240,19 +240,17 @@ describe('overlaySvg dim', () => {
     composition: 'full-bleed',
     callouts: [{ id: 'a', n: 1, spot: (readFor('C3-D4') as { ok: true; spot: Spot }).spot, ink: 'light', label: { w: 220, h: 44 }, spotlight: true }],
   } as LayoutInput);
-  // A picture dim is one even-odd path: the box, then one cut per opening; no mask (the PDF composer leaves a masked shape
-  // in its captured photo, under the picture).
-  const dimPath = (svg: string) => svg.match(/<path class="cartiglio-dim" fill-rule="evenodd" d="([^"]*)"/)?.[1];
-  it('cuts the openings out of the box it is given', () => {
-    const svg = overlaySvg(lit, { width: 1000, height: 500, dim: { x: 100, y: 50, w: 800, h: 400 } });
-    const d = dimPath(svg) ?? '';
-    expect(d.startsWith('M100 50H900V450H100Z')).toBe(true);
-    expect(d.match(/Z/g)).toHaveLength(2);
-    expect(svg).not.toContain('<mask');
-  });
-  it('masks the whole overlay without one, as before', () => {
-    const svg = overlaySvg(lit, { width: 1000, height: 500 });
-    expect(dimPath(svg)).toBeUndefined();
+  // The mask's white is where the dim shows: the box the host names (with its corner), else the whole overlay. The dim
+  // rect itself is the overlay's size, so an opening past the box is black on black and paints nothing outside it.
+  const white = (svg: string) => [...(svg.match(/<mask[^>]*>(.*?)<\/mask>/)?.[1] ?? '').matchAll(/<rect([^>]*)fill="white"/g)].map((m) => m[1].trim());
+  it('shows only over the box it is given, with its corner', () => {
+    const svg = overlaySvg(lit, { width: 1000, height: 500, dim: { x: 100, y: 50, w: 800, h: 400, r: 12 } });
+    expect(white(svg)).toEqual(['x="100" y="50" width="800" height="400" rx="12"']);
+    expect(svg).toMatch(/<mask[^>]*><rect width="1000" height="500" fill="black"\/>/);
     expect(svg).toMatch(/<rect class="cartiglio-dim" width="1000" height="500" mask=/);
+  });
+  it('shows over the whole overlay without one, as before', () => {
+    const svg = overlaySvg(lit, { width: 1000, height: 500 });
+    expect(white(svg)).toEqual(['width="1000" height="500"']);
   });
 });

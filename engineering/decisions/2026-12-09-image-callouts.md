@@ -176,10 +176,11 @@ slide's ground, its title and its page number, and gave plain labels a bright fr
 owner asked for a setting rather than a choice: "we should have a parameter in callout so an author can choose the look
 they want". `dim=picture`, the default, dims the photo alone (the picture's content box, inside any mat); `dim=slide`
 dims the whole slide, a stronger theater effect. It goes on the record only, since the dim is one layer per picture.
-The picture dim is one even-odd path (the box, each opening cut out), because the PDF composer draws a plain path as
-vector but leaves a masked shape in its captured photo, under the picture: a masked picture dim never showed in a PDF.
-The slide-wide dim keeps its mask, so in a PDF it still skips the photo, as on `main`; the composer fix is
-`followups.d/4053-p3-pdf-slide-dim-skips-photo.md`.
+Both are one masked rect: the mask is white over the picture as it paints (the panel's corner radius kept, a contain fit's
+bars left clear) or over the whole slide, and black in each opening, so an opening that runs past the picture paints
+nothing outside it. The PDF composer used to draw a gallery's picture as its own image over its captured photo, so a
+masked dim there never darkened it, on `main` too; it now keeps a picture in the photo when a spotlight dims it, as it
+does for a media tone layer (`lib/core/pdf-compose/read-slide.mjs`, `paintedAboveAt`).
 
 ### 4.5 Accessibility
 

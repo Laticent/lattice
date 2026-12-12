@@ -550,7 +550,7 @@ function emitDocsVariants(m, lines) {
       lines.push('| **plate** | the backing behind a label |');
       lines.push('| **edge** | the thin outline of the opposite lightness under every stroke, so it reads on any picture |');
       lines.push('');
-      lines.push('Five more words go on one callout, or on the record as the default for every callout that names none:');
+      lines.push('Five more words go on one callout, or on the record as the default for every callout that names none; `dim=` goes on the record only, since a picture has one dim:');
       lines.push('');
       lines.push('| Word | Values | Default |');
       lines.push('|---|---|---|');

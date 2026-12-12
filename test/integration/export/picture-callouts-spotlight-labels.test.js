@@ -58,9 +58,8 @@ test('the drawing paints under the labels, and a chip outside the spotlight is n
     const list = sec.querySelector(':scope > ol.picture-callouts');
     return {
       placed: list.getAttribute('data-placed'),
-      // An opening is a black shape in the slide-wide dim's mask, or a cut in the picture dim's path (one Z per subpath,
-      // the first being the picture's box).
-      holes: art.querySelectorAll('mask [fill="black"]').length || Math.max(0, ((art.querySelector('path.cartiglio-dim')?.getAttribute('d') || '').match(/Z/g) || []).length - 1),
+      // An opening is a black shape in the dim's mask; a picture dim's mask also has a black ground (no x), not an opening.
+      holes: [...art.querySelectorAll('mask [fill="black"]')].filter((e) => e.hasAttribute('x') || e.hasAttribute('cx')).length,
       before: !!(art.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING),
     };
   });

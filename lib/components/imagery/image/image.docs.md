@@ -486,7 +486,7 @@ One name for each part, used the same way here, in lint, in the demo deck and in
 | **plate** | the backing behind a label |
 | **edge** | the thin outline of the opposite lightness under every stroke, so it reads on any picture |
 
-Five more words go on one callout, or on the record as the default for every callout that names none:
+Five more words go on one callout, or on the record as the default for every callout that names none; `dim=` goes on the record only, since a picture has one dim:
 
 | Word | Values | Default |
 |---|---|---|
