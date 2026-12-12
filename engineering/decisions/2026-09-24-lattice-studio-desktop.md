@@ -464,6 +464,12 @@ app buildable for all of them. The CI that builds them is D3; the release workfl
   overflowed the runner's 1024 × 768 screen with its left edge off-screen, so the first window
   now shrinks to 92% of the screen's work area when the screen is smaller (`fit_to_screen`, on
   every OS).
+- **Windows, from its first runs** (the warm harness on `windows-2025`): the NSIS and MSI
+  installers build and install (the MSI to `C:\Program Files\Lattice Studio\`), the app
+  launches, and the Studio from the MSI install runs under the strict policy. The run found
+  Save As opening behind the app window: `save_file` gave the dialog no owner. It now passes
+  the calling window as its parent. The docs build itself fails on Windows (follow-up
+  `4024-p2-docs-build-fails-on-windows.md`).
 - **What the Studio build needs:** Node, the root and `docs/` installs, and Chrome. It has run
   only on Linux. D3 either proves it on the Windows and macOS runners or builds the Studio once
   on Linux and hands `docs/dist` to them.

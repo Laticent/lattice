@@ -32,7 +32,7 @@ const FILENAME_HEADER: &str = "x-lattice-filename";
 /// the user answers, and blocking the main thread would freeze the event loop that
 /// has to draw that very dialog.
 #[tauri::command]
-async fn save_file(app: tauri::AppHandle, request: Request<'_>) -> Result<bool, String> {
+async fn save_file(app: tauri::AppHandle, window: tauri::Window, request: Request<'_>) -> Result<bool, String> {
     let InvokeBody::Raw(bytes) = request.body() else {
         return Err("save_file expects a raw byte body".into());
     };
@@ -43,7 +43,9 @@ async fn save_file(app: tauri::AppHandle, request: Request<'_>) -> Result<bool, 
         .map(|v| percent_decode_str(v).decode_utf8_lossy().into_owned())
         .unwrap_or_else(|| "untitled".into());
 
-    let mut dialog = app.dialog().file().set_file_name(safe_file_name(&name));
+    // Owned by the window that asked: without an owner, Windows opened Save As behind the app
+    // window (found on the windows-2025 runner, plan #4024 D1), where a person may never see it.
+    let mut dialog = app.dialog().file().set_parent(&window).set_file_name(safe_file_name(&name));
     if let Some(ext) = extension_of(&name) {
         dialog = dialog.add_filter(ext.to_uppercase(), &[ext.as_str()]);
     }
