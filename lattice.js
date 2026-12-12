@@ -1413,7 +1413,8 @@ const { usedHydrators, hydrateScript, settleBarrierScript, settleBudget, payload
 const { bakeDeck } = require('./lib/plugins/host-bake');
 const { SETTLE_FONTS_SRC } = require('./lib/core/font-settle');
 const { EQUALIZE_CARD_TAGS_SRC } = require('./lib/core/card-tag-equalize');
-const { SETTLE_RUN_PLACEMENT_SRC } = require('./lib/core/run-placement');
+// The layout passes an export bakes, one ordered list with the Studio's Webpage export (lib/core/export-layout-passes.js).
+const { EXPORT_LAYOUT_PASSES_SRC } = require('./lib/core/export-layout-passes');
 // The picture callouts the page has not placed yet, placed now: the count of lists that changed, as the passes beside it
 // count (the inline script usually got there first, and then this writes nothing).
 const PLACE_PICTURE_CALLOUTS_SRC = `function (doc) {
@@ -1425,7 +1426,6 @@ const PLACE_PICTURE_CALLOUTS_SRC = `function (doc) {
   P.placeAll(doc);
   return before - doc.querySelectorAll(q).length;
 }`;
-const { LIFT_COVER_TEXT_SRC } = require('./lib/core/cover-lift');
 const { ROUGH_INK_STRUCTURES, pathsForPlan } = require('./lib/core/rough-ink');
 const { MEASURE_ROUGH_INK_SRC, PAINT_ROUGH_INK_SRC } = require('./lib/core/rough-ink-dom');
 // HARD RULE #22, STYLESHEET channel. Every `<style>` this file writes carries CALLER CSS
@@ -4271,7 +4271,7 @@ async function renderBody(browser, g, closeBrowser) {
     ? g(() => page.evaluate('(globalThis.__latticePictureCallouts ? globalThis.__latticePictureCallouts.drawGrids(document) : 0)'), `draw the callout grid${label}`)
     : Promise.resolve(0));
   const equalizeCardTagsInPage = (label) => (TAGS_REACH_DELIVERABLE
-    ? g(() => page.evaluate(`(() => { const n = (${EQUALIZE_CARD_TAGS_SRC})(document) + (${LIFT_COVER_TEXT_SRC})(document) + (${SETTLE_RUN_PLACEMENT_SRC})(document) + (${PLACE_PICTURE_CALLOUTS_SRC})(document); if (n) window.dispatchEvent(new Event('resize')); return n; })()`), `equalize card tags and place split runs${label}`)
+    ? g(() => page.evaluate(`(() => { const n = ${EXPORT_LAYOUT_PASSES_SRC} + (${PLACE_PICTURE_CALLOUTS_SRC})(document); if (n) window.dispatchEvent(new Event('resize')); return n; })()`), `equalize card tags and place split runs${label}`)
     : Promise.resolve(0));
 
   // THE SETTLE BARRIER (lib/plugins/hydrate-script.js). A plugin figure drawn in the browser is

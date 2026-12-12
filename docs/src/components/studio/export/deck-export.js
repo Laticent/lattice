@@ -37,12 +37,12 @@
 // A DEFAULT import: it is a CommonJS leaf (docs/src/plugins/vite-cjs-lib-dev.mjs).
 import base64Utf8 from '../../../../../lib/core/base64-utf8.js';
 import { captureStyleProperties } from '../../../../../lib/core/capture-style-properties.mjs';
-import cardTagEqualizeCore from '../../../../../lib/core/card-tag-equalize.js';
 import contentPolicy from '../../../../../lib/core/content-policy.js';
 import { cornerSurvivesExport } from '../../../../../lib/core/corner-export-capability.mjs';
 import cssTokensLib from '../../../../../lib/core/css-tokens.js';
 import dataBlockCore from '../../../../../lib/core/data-block.js';
 import defaultPaletteCore from '../../../../../lib/core/default-palette.js';
+import exportLayoutCore from '../../../../../lib/core/export-layout-passes.js';
 import fontPolicyCore from '../../../../../lib/core/font-policy.js';
 import frontMatterKeyCore from '../../../../../lib/core/front-matter-key.js';
 import imagePolicyCore from '../../../../../lib/core/image-policy.js';
@@ -75,7 +75,7 @@ import { sharedPictureEncoder } from './picture-encoder-pool.js';
 import { settleSlideDraw } from './settled-canvas.js';
 
 const { resolveOverflowMarker, stripMarkerForLevel } = overflowMarkerCore;
-const { equalizeCardTags } = cardTagEqualizeCore;
+const { runExportLayoutPasses } = exportLayoutCore;
 
 /** The type lib/core/export-settings.js writes and the runtime reads (`EXPORT_SETTINGS_TYPE`). */
 const EXPORT_SETTINGS_BLOCK = dataBlockCore.dataBlock('application/lattice-export-settings');
@@ -1133,12 +1133,13 @@ function finishBake(doc, { authoredAttrs, bakeSvg, win, freezeTokens, playerBake
 			else sec.removeAttribute('style');
 		});
 	}
-	// …and the card-tag equalizer's section stamp put back, by the same kernel the CLI injects into
-	// its page (lattice.js `equalizeCardTagsInPage`). `--card-tag-block` is a measured LAYOUT input
-	// (base.card-tag.css reserves the tag's height from it), not frame chrome, and the restore above
-	// dropped it with the rest, so a tagged card's body lost its reserve under the tag. Run after the
-	// restore, so it writes the property the way the CLI's page does.
-	if (playerBake) equalizeCardTags(doc);
+	// …and the layout passes the CLI bakes into its page put back, by the same ordered list it injects
+	// (lib/core/export-layout-passes.js; lattice.js `equalizeCardTagsInPage`): the card-tag equalizer, the split cover's
+	// lift and the split run's shared placement. Each writes a measured LAYOUT input onto a section (`--card-tag-block`,
+	// `--run-offset`, `--run-pad`), not frame chrome, and the restore above dropped them with the rest. Run after the
+	// restore, so they write the properties the way the CLI's page does. Running only the equalizer left every split
+	// page without its run placement, and the Studio's file differed from the CLI's on each split deck.
+	if (playerBake) runExportLayoutPasses(doc);
 	// Bake each drawn figure's svg into a SELF-STYLED one with native <text> labels. The player
 	// sanitizes its slide DOM and that sanitizer bars both things a Mermaid svg leans on — its own
 	// injected `<style>` (all of mermaid's type + paint) and `<foreignObject>` (EVERY label: HTML
