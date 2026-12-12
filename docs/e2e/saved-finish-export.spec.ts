@@ -149,6 +149,19 @@ test('a spotlight finish saved in Foundry is painted in the Studio image export'
 // Chromium's own print pipeline (`page.pdf()`, print media), rasterizes page 2 and compares it
 // with the same path on `finish: none`. That is the dialog's engine, not the dialog itself.
 async function printSlideTwo(page: Page, context: BrowserContext, testInfo: TestInfo, tag: string): Promise<string> {
+	// Count each print the frame makes: an init script runs in the srcdoc print frame too, and wraps its `print()`.
+	await page.addInitScript(() => {
+		const w = window as Window & { __printWrapped?: boolean };
+		if (w === w.top || w.__printWrapped) return;
+		w.__printWrapped = true;
+		const real = w.print.bind(w);
+		w.print = () => {
+			real();
+			const top = w.top as Window & { __prints?: number };
+			top.__prints = (top.__prints ?? 0) + 1;
+		};
+	});
+	const printsBefore = await page.evaluate(() => (window as Window & { __prints?: number }).__prints ?? 0);
 	await page.getByRole('button', { name: 'Share', exact: true }).click();
 	const dialog = page.getByRole('dialog');
 	await dialog.getByRole('button', { name: SHARE_EXPORTS.print.row }).click();
@@ -158,14 +171,12 @@ async function printSlideTwo(page: Page, context: BrowserContext, testInfo: Test
 	const srcdoc = (await frame.getAttribute('srcdoc')) as string;
 	expect(srcdoc, 'the offscreen print document').toBeTruthy();
 	// The print runs once the frame's fonts and measure are ready (PrintOptionsPanel `printWhenReady`, up to 3 s), and it
-	// focuses the frame first. Wait for that focus: under load it landed AFTER the click on the sheet below, so the
-	// Escape went to the print frame and the sheet never heard it (2 of 8 loaded runs, the press the old loop retried).
-	await expect.poll(() => frame.evaluate((f) => f.ownerDocument.activeElement === f), { message: 'the print frame takes focus to print' }).toBe(true);
-	// The print frame took focus to print, so an Escape must start from the sheet itself. On desktop (this spec's one
-	// project) ONE Escape closes the sheet from the Print view; its "All formats" back button going is the press's
-	// effect, so a lost Escape fails here instead of being pressed again (F9). A phone drawer would go back to its
-	// index first (StudioDrawer's `onEscapeKeyDown`); this spec does not run there.
-	await dialog.getByRole('heading').first().click();
+	// focuses the frame to print. Wait for the print itself (the frame's `print()` has returned, counted below), then
+	// press Escape as a person would, with no click to bring focus back first: the panel must have given focus back to
+	// the sheet. Before it did, that Escape went to the hidden frame and the sheet stayed open, which the old toPass
+	// loop hid by clicking the sheet and pressing again (F9, F10). On desktop (this spec's one project) ONE Escape closes
+	// the sheet from the Print view, and its "All formats" back button goes.
+	await expect.poll(() => page.evaluate(() => (window as Window & { __prints?: number }).__prints ?? 0), { message: 'the print frame printed' }).toBeGreaterThan(printsBefore);
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('button', { name: 'All formats', exact: true }), 'the Escape leaves the Print view').toHaveCount(0);
 	await expect(dialog).toBeHidden();
