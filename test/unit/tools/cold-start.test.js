@@ -53,17 +53,39 @@ describe('cc:boot', () => {
     assert.deepEqual(one('4103'), ['expired approval']);
   });
 
-  test('no artifact: no real merged card is flagged; a device claim or a bare "fine" is', () => {
+  test('no artifact: of 84 real merged cards it flags only #3938; device claims and a bare "fine" are flagged', () => {
     const real = JSON.parse(fs.readFileSync(path.join(FIX, 'real-ran.json'), 'utf8'));
-    assert.ok(Object.keys(real).length >= 25);
-    for (const [pr, ran] of Object.entries(real)) assert.equal(core.unproven(ran), false, `#${pr}: ${ran}`);
-    for (const ran of ['tested on a real iPhone and iPad, all good', 'tested on a real iPad', 'checked in Firefox and WebKit', 'looks good', 'tested per relay.md, all good']) {
+    assert.ok(Object.keys(real).length >= 80);
+    const flagged = Object.entries(real).filter(([, ran]) => core.unproven(ran)).map(([pr]) => pr);
+    assert.deepEqual(flagged, ['3938'], 'a phone run with nothing shown from it');
+    for (const ran of [
+      'tested on a real iPhone and iPad, all good',
+      'tested on a real iPad',
+      'checked in Firefox and WebKit',
+      'looks good',
+      'tested per relay.md, all good',
+      'tested on a real iPhone and iPad, all good; owner to confirm',
+      'iPhone 15 Safari: all good',
+      'iPad Safari: no issues',
+      'checked in 5 browsers, all good',
+    ]) {
       assert.equal(core.unproven(ran), true, ran);
     }
-    // The owner's own device run and a run that shows its artifact pass.
-    for (const ran of ['your iPhone: one notice, no toast', 'your iPad: works, no toast', 'iPad Safari: shot.png', 'webkit 12/12 green', 'tested on 3 browsers, all good']) {
+    // The owner's own run, named first, and a run that shows its artifact pass.
+    for (const ran of ['your iPhone: one notice, no toast', 'your iPad: works, no toast', 'iPad Safari: shot.png', 'webkit 12/12 green', 'tested on iPhone; screenshot in PR body']) {
       assert.equal(core.unproven(ran), false, ran);
     }
+  });
+
+  test('armedAt: the first arm since the last disarm, not the queue entry that follows it', () => {
+    const ev = (event, at) => ({ event, created_at: `2026-12-11T${at}:00Z` });
+    // Armed on head A, B pushed, B queued: the arm is the 10:00 enable, not the 10:20 queue add.
+    assert.equal(core.armedAt([ev('auto_merge_enabled', '10:00'), ev('committed', '10:05'), ev('added_to_merge_queue', '10:20')]), '2026-12-11T10:00:00Z');
+    assert.equal(core.armedAt([ev('auto_merge_enabled', '09:00'), ev('auto_merge_disabled', '09:30'), ev('auto_squash_enabled', '10:00')]), '2026-12-11T10:00:00Z');
+    assert.equal(core.armedAt([ev('added_to_merge_queue', '09:00'), ev('removed_from_merge_queue', '09:10'), ev('added_to_merge_queue', '10:00')]), '2026-12-11T10:00:00Z');
+    // A second enable with no disarm between keeps the first: the arm that the push outran.
+    assert.equal(core.armedAt([ev('auto_merge_enabled', '09:00'), ev('auto_squash_enabled', '10:00')]), '2026-12-11T09:00:00Z');
+    assert.equal(core.armedAt([ev('labeled', '09:00')]), null);
   });
 
   test('expired approval: armed or queued before the head was pushed; armed after it is fine', () => {
@@ -74,6 +96,8 @@ describe('cc:boot', () => {
     assert.match(core.staleClaims(snap)[0].text, /was queued before/);
     snap.prs['4103'].armed_at = '2026-11-30T10:30:00Z';
     assert.deepEqual(core.staleClaims(snap), []);
+    snap.prs['4103'].armed_at = '2026-11-30T09:59:00Z';
+    assert.deepEqual(core.staleClaims(snap), [], 'a suite created a minute after the arm is within the margin');
     snap.prs['4103'].armed_at = '2026-11-30T09:00:00Z';
     snap.prs['4103'].queued = false;
     assert.deepEqual(core.staleClaims(snap), [], 'neither armed nor queued: nothing to stop');

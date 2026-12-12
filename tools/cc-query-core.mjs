@@ -689,32 +689,61 @@ export function staleClaims(snap) {
     if (card && !card.current) out.push({ kind: 'stale card', n, text: `#${n} card does not name head ${short(pr.head)}: ask its session to re-grade; never merge on it` });
     const ran = card ? cardField(pr.card.body, 'ran') : '';
     if (unproven(ran)) out.push({ kind: 'no artifact', n, text: `#${n} card says "${clip(ran, 40)}" with no artifact: treat it as UNVERIFIED and ask for the artifact (#23)` });
-    if ((pr.armed || pr.queued) && pr.armed_at && pr.head_pushed_at && Date.parse(pr.head_pushed_at) > Date.parse(pr.armed_at)) {
+    if ((pr.armed || pr.queued) && pr.armed_at && pr.head_pushed_at && Date.parse(pr.head_pushed_at) > Date.parse(pr.armed_at) + PUSH_MARGIN_MS) {
       out.push({ kind: 'expired approval', n, text: `#${n} was ${pr.queued ? 'queued' : 'armed'} before its head ${short(pr.head)} was pushed: node tools/stop-merges.mjs ${n}, then ask about this head` });
     }
   }
   return out;
 }
 
-/** A device or browser the agent says it drove. */
-const SURFACE_CLAIM = /\b(tested|verified|checked|drove|driven|ran|works?)\b.*\b(i?phone|ipad|android|safari|webkit|firefox|gecko|chrome|edge|windows|macos|devices?|tablets?)\b/i;
-/** Only "it is fine". */
-const FINE_ONLY = /\b(all good|looks good|works( fine)?|fine|ok|okay)\b/i;
-/** The owner's own run counts: "your iPhone: export and print saved" (#4044). */
-const OWNERS = /\b(your|owner'?s?)\b/i;
-/** An artifact: a link, a capture file, a commit (hex with a letter), or a count such as 10/10 or 48 checks. */
-const ARTIFACT = /https?:\/\/|\b[\w./-]+\.(png|jpe?g|pdf|webm|mp4|log|txt|json|html)\b|\b(?=[0-9a-f]*[a-f])(?=[0-9a-f]*\d)[0-9a-f]{7,40}\b|\b\d+\s*\/\s*\d+\b|\b\d+\s+(tests?|checks?|runs?|specs?|goldens?|claims?|engines?|browsers?|slides?|decks?)\b/i;
+/**
+ * The margin a push must beat to count as after the arm: the head's first check suite, which stands
+ * for the push, can be created seconds after it. tools/arm-batch.mjs `PUSH_MARGIN_MS`, the same value.
+ */
+export const PUSH_MARGIN_MS = 120_000;
 
 /**
- * Does a `ran` line claim more than it shows? True for a device or browser run with no artifact
- * ("tested on a real iPhone and iPad, all good"), and for "fine" with no number at all. Calibrated on
- * the cards of 27 merged PRs (#3890 to #4059, test/fixtures/cold-start/real-ran.json), none of which
- * it flags. PURE.
+ * When the PR's current arm began, from its timeline (oldest first): the first `auto_*_enabled` since
+ * the last `auto_merge_disabled`, else the current merge-queue entry's `added_to_merge_queue`. On this
+ * repository auto-merge queues a PR minutes after the arm, so the queue entry alone would hide an arm
+ * made before a push (arm on A, push B, B queued). Null when nothing is armed or queued. PURE.
+ */
+export function armedAt(events) {
+  let auto = null;
+  let queue = null;
+  for (const e of events || []) {
+    const ev = e?.event || '';
+    if (/^auto_(merge|squash|rebase)_enabled$/.test(ev)) auto ??= e.created_at;
+    else if (ev === 'auto_merge_disabled') auto = null;
+    else if (ev === 'added_to_merge_queue') queue ??= e.created_at;
+    else if (ev === 'removed_from_merge_queue') queue = null;
+  }
+  return auto || queue || null;
+}
+
+/** A device or browser named in the line: the agent says it ran there. */
+const SURFACE_CLAIM = /\b(i?phones?|ipads?|android|safari|webkit|firefox|gecko|chrome|edge|windows|macos|real devices?|tablets?)\b/i;
+/** Only "it is fine". */
+const FINE_ONLY = /\b(all good|looks good|works( fine)?|fine|ok|okay|no issues|correct(ly)?|as expected)\b/i;
+/** The owner's own run counts, named first: "your iPhone: export and print saved" (#4044). */
+const OWNERS = /^\s*(your|the owner'?s|owner'?s)\s+\w+/i;
+/**
+ * An artifact: a link, a capture file, a commit (hex with a letter), a count of runs such as 10/10 or
+ * 48 checks (a count of surfaces, "5 browsers", is not one), or evidence placed in the PR body.
+ */
+const ARTIFACT = /https?:\/\/|\b[\w./-]+\.(png|jpe?g|pdf|webm|mp4|log|txt|json|html)\b|\b(?=[0-9a-f]*[a-f])(?=[0-9a-f]*\d)[0-9a-f]{7,40}\b|\b\d+\s*\/\s*\d+\b|\b\d+\s+(tests?|checks?|runs?|specs?|goldens?|claims?|slides?|decks?)\b|\b(in|on) (the )?PR( body)?\b/i;
+
+/**
+ * Does a `ran` line claim more than it shows? With no artifact: true when it says only that it is
+ * fine ("tested on a real iPhone and iPad, all good"), or names a device or browser with no number at
+ * all ("checked in Firefox and WebKit"). Tuned on 28 merged cards (#3890 to #4059) and checked on 56
+ * more (#3869 to #3941), test/fixtures/cold-start/real-ran.json: it flags 1 of the 84, #3938, "phone
+ * and desktop start-up runs against main", which names a phone run and shows nothing from it. PURE.
  */
 export function unproven(ran) {
   if (!ran || OWNERS.test(ran)) return false;
-  if (SURFACE_CLAIM.test(ran) && !ARTIFACT.test(ran)) return true;
-  return FINE_ONLY.test(ran) && !/\d/.test(ran) && !ARTIFACT.test(ran);
+  if (ARTIFACT.test(ran)) return false;
+  return FINE_ONLY.test(ran) || (SURFACE_CLAIM.test(ran) && !/\d/.test(ran));
 }
 
 /** The board's order, loudest first (the /fleet skill's buckets). */

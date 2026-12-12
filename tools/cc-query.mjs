@@ -32,7 +32,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { pushedAtOf } from './arm-batch.mjs';
-import { answer, boot, inMergeQueue, keptSamples, notReady, readCard, render, resolveWord } from './cc-query-core.mjs';
+import { answer, armedAt, boot, inMergeQueue, keptSamples, notReady, readCard, render, resolveWord } from './cc-query-core.mjs';
 import { createReader, pool } from './gh-pr-reader.mjs';
 import { filterAsked } from './merge-question.mjs';
 import { planClaims, planRefs, prNumbers, raiseLinks } from './oracle-core.mjs';
@@ -173,7 +173,7 @@ async function withArmFacts(snap, o, reader) {
     f.armed = Boolean(now.auto_merge);
     f.queued = inMergeQueue(events);
     if (!f.armed && !f.queued) return;
-    f.armed_at = (events || []).filter((e) => /^(auto_(merge|squash|rebase)_enabled|added_to_merge_queue)$/.test(e?.event || '')).pop()?.created_at || null;
+    f.armed_at = armedAt(events);
     const pushed = await pushedAtOf(reader, o.repo, Number(n), now.head.sha);
     f.head_pushed_at = Number.isFinite(pushed) ? new Date(pushed).toISOString() : null;
   });
