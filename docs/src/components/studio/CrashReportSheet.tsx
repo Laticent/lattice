@@ -217,7 +217,7 @@ export function CrashReportSheet({
 								    cut at "reading 'sli" with the rest behind a horizontal scroll nobody
 								    discovers inside an already-scrolling sheet. `break-words` rather than
 								    `break-all` so a path breaks at its separators instead of mid-token. */}
-								<pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-card p-2 text-[11px] leading-relaxed text-muted-foreground">
+								<pre className="m-0 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-card p-2 text-[11px] leading-relaxed text-muted-foreground">
 									{report.record.lastError.message}
 									{report.record.lastError.stack ? `\n${report.record.lastError.stack}` : ''}
 								</pre>
