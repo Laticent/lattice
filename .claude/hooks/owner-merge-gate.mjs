@@ -59,14 +59,18 @@ import { fileURLToPath } from 'node:url';
 
 /**
  * `merge #N`, `merge N`, `merge PR #N`, `merge: #N`, `merge #N, #M and N`, and the typo `merger`. A
- * PR number has three or more digits and is not part of a date (`merge 2026-12-05` names nothing).
+ * PR number has three or more digits and is not part of a date (`merge 2026-12-05` names nothing). A stray
+ * "#" between numbers on the same line is a typo, not the end of the list (`merge #4083 #4115 # #4116`;
+ * owner, 2026-12-12); a line break ends it, so a heading on the next line names nothing (checker).
  */
 const PR = String.raw`#?\d{3,}(?![\d-])`;
+/** A PR in a list: a stray "#" may sit before one that has its own "#" (`# #4116`), never before a bare count (`# 120`). */
+const LIST_PR = String.raw`(?:(?:#+[^\S\n]+)+#\d{3,}(?![\d-])|${PR})`;
 /** The verbs that approve: merge (and the typo `merger`), ship, land. */
 const VERB = String.raw`\b(?:merg(?:er?)?|ship|land)\b`;
 /** `revert #N`: the owner's word to undo a merged PR (owner, 2026-12-06, Workflow 1.0). */
-export const REVERT_WORD = new RegExp(String.raw`\brevert(?:\s*:)?\s*(?:PRs?\s*)?(${PR}(?:(?:\s*,\s*|\s+and\s+|\s*&\s*|\s+)${PR})*)`, 'gi');
-const MERGE_WORD = new RegExp(String.raw`${VERB}(?:\s*:)?\s*(?:PRs?\s*)?(${PR}(?:(?:\s*,\s*|\s+and\s+|\s*&\s*|\s+)${PR})*)`, 'gi');
+export const REVERT_WORD = new RegExp(String.raw`\brevert(?:\s*:)?\s*(?:PRs?\s*)?(${LIST_PR}(?:(?:[^\S\n]*,[^\S\n]*|[^\S\n]+and[^\S\n]+|[^\S\n]*&[^\S\n]*|[^\S\n]+)${LIST_PR})*)`, 'gi');
+const MERGE_WORD = new RegExp(String.raw`${VERB}(?:\s*:)?\s*(?:PRs?\s*)?(${LIST_PR}(?:(?:[^\S\n]*,[^\S\n]*|[^\S\n]+and[^\S\n]+|[^\S\n]*&[^\S\n]*|[^\S\n]+)${LIST_PR})*)`, 'gi');
 /**
  * Words that hold a `merge #N` when they come before it in the same sentence: a negation or a stop
  * ("don't", "not", "never", "stop", "hold", "cancel", "can't", "won't", "shouldn't", "wait") or a
