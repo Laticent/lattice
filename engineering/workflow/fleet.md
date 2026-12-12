@@ -298,8 +298,8 @@ holds the desk's lane, emoji, title, kind and skill; its session tag is
 `desk:<lane>` and its workers' is `origin:desk-<lane>`, both read from the lane.
 A **standing** desk owns one kind of problem and runs `/desk-<lane>` (the table
 below). A **line** desk owns one line of work and has no skill: today 🧩 Meta,
-🗄️ Storage, 📐 Fit, 🔤 Segno, 🎨 Presets, 🔁 Workflow, 🖼️ Goldens, 🔎 Discovery and
-🔌 Plugin Contract and ⬆️ Raise. `npm run card` names a
+🗄️ Storage, 📐 Fit, 🔤 Segno, 🎨 Presets, 🔁 Workflow, 🖼️ Goldens, 🔎 Discovery,
+🔌 Plugin Contract, ⬆️ Raise and 🔭 Lente. `npm run card` names a
 fleet item from it (`desk: <lane>` prints `🚢 Release Desk`), and
 `test/unit/tools/fleet-meta.test.js` fails when a skill's emoji, heading or tag,
 this table or `/fleet desk <lane>` drifts from it, or when two desks share an
@@ -374,8 +374,8 @@ goes to the owner as an action on the next board.
 - read anything: sessions, transcripts, PRs, runs, issues;
 - `send_message` a session about its lane's kind of problem;
 - `create_session` from `main` to fix one, within budget, with `source_url` set, and call it
-  started only once `list_events` shows its brief (`engineering/workflow/communication.md` §Briefs,
-  rules 3 and 4);
+  started only once it acks its brief (`engineering/workflow/communication.md`
+  §Briefs, rules 3 and 4);
 - set tags on its own session and on the sessions it started;
 - spawn subagents (Opus, HARD RULE #27), within budget;
 - post its ❓ card (below).

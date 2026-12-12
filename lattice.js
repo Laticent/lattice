@@ -1413,19 +1413,20 @@ const { usedHydrators, hydrateScript, settleBarrierScript, settleBudget, payload
 const { bakeDeck } = require('./lib/plugins/host-bake');
 const { SETTLE_FONTS_SRC } = require('./lib/core/font-settle');
 const { EQUALIZE_CARD_TAGS_SRC } = require('./lib/core/card-tag-equalize');
-const { SETTLE_RUN_PLACEMENT_SRC } = require('./lib/core/run-placement');
+// The layout passes an export bakes, one ordered list with the Studio's Webpage export (lib/core/export-layout-passes.js).
+const { EXPORT_LAYOUT_PASSES_SRC } = require('./lib/core/export-layout-passes');
 // The picture callouts the page has not placed yet, placed now: the count of lists that changed, as the passes beside it
-// count (the inline script usually got there first, and then this writes nothing).
+// count (the inline script usually got there first, and then this writes nothing). A list whose leaders a worker is
+// routing (`data-routing`) is placed again by its answer, so it is left to it (awaitPictureRouting waits for it).
 const PLACE_PICTURE_CALLOUTS_SRC = `function (doc) {
   var P = globalThis.__latticePictureCallouts;
   if (!P) return 0;
-  var q = 'ol.picture-callouts:not([data-placed])';
+  var q = 'ol.picture-callouts:not([data-placed]):not([data-routing])';
   var before = doc.querySelectorAll(q).length;
   if (!before) return 0;
   P.placeAll(doc);
   return before - doc.querySelectorAll(q).length;
 }`;
-const { LIFT_COVER_TEXT_SRC } = require('./lib/core/cover-lift');
 const { ROUGH_INK_STRUCTURES, pathsForPlan } = require('./lib/core/rough-ink');
 const { MEASURE_ROUGH_INK_SRC, PAINT_ROUGH_INK_SRC } = require('./lib/core/rough-ink-dom');
 // HARD RULE #22, STYLESHEET channel. Every `<style>` this file writes carries CALLER CSS
@@ -3344,10 +3345,16 @@ const extraFontCss = katexFacesCss + emojiCss + iconCss;
 // rules whose classes this deck's slides carry count (sheetGlyphText), so a deck without them pays nothing.
 // The theme's sheet counts as well (an a11y theme draws the chip's ✓): the same flat sheet the deck sheet below is cut from.
 const deckThemeCss = CLI_THEMES.cssFor(paletteName, deckSizeName, { flat: true, panes: DECK_PANE_CLASSES, paneComponents: DECK_PANE_COMPONENTS });
-const sheetGlyphs = require('./lib/fonts/symbol-faces.js').sheetGlyphText(`${layoutCSSLinked}\n${require('./lib/export/unwrap-flat-sheet.mjs').unwrapFlatSheet(deckThemeCss)}`, deckSlidesHtml);
 // The deck's own words and CSS, then the linked sheet through the same filter whether it is ours or the author's (`-c`): a
 // sheet's comments and unused rules never pull a slice, so `-c <copy of the shipped sheet>` renders byte for byte the same.
-const symbolText = `${highlightedSlides.join('\n')}\n${frontMatterValue(fm, 'title') || ''}\n${exportGlobalCss(fm, '')}\n${sheetGlyphs}`;
+// One function for both hosts: the Studio's Webpage export builds the same text (lib/fonts/symbol-faces.js `exportSymbolText`).
+const symbolText = require('./lib/fonts/symbol-faces.js').exportSymbolText({
+  slidesHtml: highlightedSlides.join('\n'),
+  title: frontMatterValue(fm, 'title') || '',
+  globalCss: exportGlobalCss(fm, ''),
+  sheetCss: `${layoutCSSLinked}\n${require('./lib/export/unwrap-flat-sheet.mjs').unwrapFlatSheet(deckThemeCss)}`,
+  classHtml: deckSlidesHtml,
+});
 const symbolCss = FONT_POLICY.text === 'system' && FILE_IS_HTML ? '' : symbolFaceCss(PKG_ROOT, symbolText, { all: FONT_POLICY.text === 'full' });
 const textFonts = FONT_POLICY.text === 'system' && FILE_IS_HTML ? '' : embeddedFonts.replace(/<\/style>$/, () => `${symbolCss}</style>`);
 const docFonts = !extraFontCss
@@ -3502,7 +3509,8 @@ if (hasFlowchart) {
 // dispatches (equalizeCardTagsInPage) places at once, so the PDF capture never races it. The size, ink and snapped rings
 // were stamped into each model from the file before the page loaded (stampPictureCalloutsForExport).
 let pictureCalloutsScript = '';
-if (CALLOUT_GRID || highlightedSlides.some((s) => s.includes('class="picture-callouts"'))) {
+const HAS_PICTURE_CALLOUTS = highlightedSlides.some((s) => s.includes('class="picture-callouts"'));
+if (CALLOUT_GRID || HAS_PICTURE_CALLOUTS) {
   try {
     const { PICTURE_CALLOUTS_IIFE } = require('./lib/export/picture-callouts-page.generated.js');
     pictureCalloutsScript = `${ENGINE_SCRIPT_OPEN}\n${PICTURE_CALLOUTS_IIFE}\n(function(){var P=globalThis.__latticePictureCallouts;if(!P)return;var f=0;function go(){P.placeAll(document)${CALLOUT_GRID ? ';P.drawGrids(document)' : ''}}function onResize(e){if(!e.isTrusted)return go();if(!f)f=requestAnimationFrame(function(){f=0;go()})}if(document.fonts&&document.fonts.ready)document.fonts.ready.then(go);else go();addEventListener('resize',onResize)})();\n</script>`;
@@ -4245,6 +4253,7 @@ async function renderBody(browser, g, closeBrowser) {
       console.warn(`  ⚠ ${timedOut} deferred resource(s) did not settle within 10s — exported without them.`);
     }
     await equalizeCardTagsInPage(label);
+    await awaitPictureRouting(label);
     await drawCalloutGridInPage(label);
   };
   // Every boxed card tag on a slide takes one size (lib/core/card-tag-equalize.js — the
@@ -4271,8 +4280,16 @@ async function renderBody(browser, g, closeBrowser) {
     ? g(() => page.evaluate('(globalThis.__latticePictureCallouts ? globalThis.__latticePictureCallouts.drawGrids(document) : 0)'), `draw the callout grid${label}`)
     : Promise.resolve(0));
   const equalizeCardTagsInPage = (label) => (TAGS_REACH_DELIVERABLE
-    ? g(() => page.evaluate(`(() => { const n = (${EQUALIZE_CARD_TAGS_SRC})(document) + (${LIFT_COVER_TEXT_SRC})(document) + (${SETTLE_RUN_PLACEMENT_SRC})(document) + (${PLACE_PICTURE_CALLOUTS_SRC})(document); if (n) window.dispatchEvent(new Event('resize')); return n; })()`), `equalize card tags and place split runs${label}`)
+    ? g(() => page.evaluate(`(() => { const n = ${EXPORT_LAYOUT_PASSES_SRC} + (${PLACE_PICTURE_CALLOUTS_SRC})(document); if (n) window.dispatchEvent(new Event('resize')); return n; })()`), `equalize card tags and place split runs${label}`)
     : Promise.resolve(0));
+
+  // A picture whose callout leaders tangle is routed in a worker (lib/transformers/picture-callouts-place.js): its list
+  // reads `data-routing`, without `data-placed`, until the answer is placed. No capture may take the stand-in lines, so
+  // wait for every answer. The worker's own deadline (3 s) turns a missing answer into pins, so this bound is a backstop.
+  const awaitPictureRouting = (label) => (HAS_PICTURE_CALLOUTS
+    ? g(() => page.waitForFunction(() => !document.querySelector('ol.picture-callouts[data-routing]'), { timeout: 8000, polling: 50 }).then(() => true, () => false), `route picture callout leaders${label}`)
+        .then((ok) => { if (ok === false && !QUIET) console.warn(`  ⚠ picture callout leaders were still routing after 8s${label} — exported with the drafted lines.`); })
+    : Promise.resolve());
 
   // THE SETTLE BARRIER (lib/plugins/hydrate-script.js). A plugin figure drawn in the browser is
   // captured only once no placeholder reads `data-lattice-settle="pending"`. This used to hold by
@@ -4563,7 +4580,6 @@ async function renderBody(browser, g, closeBrowser) {
       // exactly what the file holds, so the split never measures a layout the deliverable does not have.
       cleanDocHtml = head + body;
       fs.writeFileSync(outHtml, cleanDocHtml);
-      {
         await g(() => page.goto(pathToFileURL(path.resolve(outHtml)).href, { waitUntil: 'load', timeout: 60000 }), 'navigate (tables)');
         await g(() => page.evaluate(async () => {
           try { await Promise.all([...document.fonts].map((f) => f.load().catch(() => {}))); await document.fonts.ready; } catch (_e) { /* fonts API unavailable */ }
@@ -4571,7 +4587,6 @@ async function renderBody(browser, g, closeBrowser) {
         }), 'load fonts (tables)');
         await settleDeferredMedia(' (tables)');
         await awaitPluginFigures(' (tables)');
-      }
     }
   }
 
@@ -4734,6 +4749,7 @@ async function renderBody(browser, g, closeBrowser) {
   // A trim clamps body text, not tags, so this is normally a no-op; it keeps the reserve true
   // for the overflow measurement if a trim ever does reach a tag.
   await equalizeCardTagsInPage(' (after trim)');
+  await awaitPictureRouting(' (after trim)');
   await drawCalloutGridInPage(' (after trim)');
   // Where the equalize pass does NOT reach the file (a plain `.html`: no script), a card tag that
   // wraps keeps its own height against a one-line reserve and covers the top of its card body.

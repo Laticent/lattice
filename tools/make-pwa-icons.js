@@ -33,7 +33,7 @@
  *
  *   node tools/make-pwa-icons.js
  *
- * Chromium resolution mirrors tools/screenshot.js: CHROME_PATH env wins, then
+ * Chromium resolution mirrors tools/lib/resolve-chrome.js: CHROME_PATH env wins, then
  * the puppeteer cache. --no-sandbox because the sandbox container runs as root.
  */
 

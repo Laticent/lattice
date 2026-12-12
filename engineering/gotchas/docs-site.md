@@ -61,6 +61,38 @@ inheritance. `docs/src/playground/frame-agents.test.ts` fails `buildSrcdoc` or t
 writes an inline script; `e2e/site-csp.spec.ts` reads refusals from every frame and from the
 console, which is what covers the single-slide builder.
 
+## The Studio's on-device chat or voice stops loading after a runtime bump (CSP package paths)
+
+**Symptom.** After a change to `WEBLLM_URL`, `TRANSFORMERS_URL` or `KOKORO_URL`, the Studio's local model or
+on-device voice never finishes loading on the built site; the console shows `Refused to load the script
+'https://cdn.jsdelivr.net/npm/…'` or a refused `connect-src`. `csp.test.mjs` fails first if the URL in the code and
+the table disagree.
+
+**Cause.** A runtime bump re-measures the CSP paths. The Studio's policy admits the on-device runtimes by PINNED
+package path, never by jsDelivr's host (which serves any package): `docs/scripts/csp.mjs` `IMPORTED_RUNTIMES`, keyed by
+the exact import URL. Each pinned bundle imports its dependencies at versions of its own (onnxruntime-web, phonemizer,
+an older transformers.js under kokoro-js), so a new version brings new paths the policy does not name.
+
+**Fix.** Load the new version the way the Studio does with every request logged, workers included, and write the
+script and fetch paths it reached into `IMPORTED_RUNTIMES` (the harness and the 2026-12-11 measurement:
+`engineering/decisions/2026-12-11-studio-csp.md` §4). Update the sanctioned URL in
+`test/unit/docs/no-cdn-runtime.test.js` and the kokoro stubs in the e2e specs (`fake-kokoro.ts`).
+
+## An export quietly loses its live text or fonts on a page with the strict CSP
+
+**Symptom.** Under the policy a Studio export still says "ready", but the PDF draws its words as pictures, the editable
+PowerPoint is one picture per slide with no embedded font, or the Webpage file is ~3 MB instead of ~0.4 MB.
+
+**Cause.** Each fallback is a catch that was written for a bad input and now swallows a refusal: a font the subsetter
+cannot decode goes to the picture (`compose.mjs`), a capture `fetch` that fails exports the slide as a picture, a prune
+frame that cannot open ships the whole player. The policy refuses string evaluation on the page (the WOFF2 decoders),
+`fetch` outside `connect-src`, and inline script in a `srcdoc` frame.
+
+**Fix.** Subsetting runs in the font-subset worker (`studio/export/font-subset-pool.js`), never on the page; the prune
+frame opens through the player frame shell (`lib/export/player-frame-shell.mjs`); `connect-src` admits `data:` and
+`blob:`. `e2e/site-csp.spec.ts` reads the exported FILES (an embedded font program in the PDF, `ppt/fonts/` in the
+PowerPoint, the Webpage's size), because none of these fails with a refusal the page can see.
+
 ## Firefox only: a preview falls back to the default serif on the SECOND page a visitor opens
 
 **Symptom.** In Firefox, a slide preview on a docs page with the strict CSP renders in the default

@@ -182,3 +182,21 @@ export function pageSettler(page: Page): () => Promise<void> {
 		}
 	};
 }
+
+/**
+ * For a product window defined by TIME (a ghost-click guard that ignores a backdrop close for the first 400 ms of an
+ * open, a wheel cooldown), the passing of time IS the state, so a wait on the page's own clock is its signal. Call it
+ * after the window opened: the wait is then a lower bound, and a slow runner only waits longer. It replaces pressing
+ * again until a press lands (F9), which also hid a press the product lost. Pass the product's own constant.
+ */
+export async function pastWindow(target: Page | Frame, ms: number): Promise<void> {
+	await target.evaluate(
+		(ms) =>
+			new Promise<void>((done) => {
+				const t = performance.now();
+				const tick = () => (performance.now() - t >= ms ? done() : requestAnimationFrame(tick));
+				tick();
+			}),
+		ms,
+	);
+}

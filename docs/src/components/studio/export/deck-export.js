@@ -37,12 +37,12 @@
 // A DEFAULT import: it is a CommonJS leaf (docs/src/plugins/vite-cjs-lib-dev.mjs).
 import base64Utf8 from '../../../../../lib/core/base64-utf8.js';
 import { captureStyleProperties } from '../../../../../lib/core/capture-style-properties.mjs';
-import cardTagEqualizeCore from '../../../../../lib/core/card-tag-equalize.js';
 import contentPolicy from '../../../../../lib/core/content-policy.js';
 import { cornerSurvivesExport } from '../../../../../lib/core/corner-export-capability.mjs';
 import cssTokensLib from '../../../../../lib/core/css-tokens.js';
 import dataBlockCore from '../../../../../lib/core/data-block.js';
 import defaultPaletteCore from '../../../../../lib/core/default-palette.js';
+import exportLayoutCore from '../../../../../lib/core/export-layout-passes.js';
 import fontPolicyCore from '../../../../../lib/core/font-policy.js';
 import frontMatterKeyCore from '../../../../../lib/core/front-matter-key.js';
 import imagePolicyCore from '../../../../../lib/core/image-policy.js';
@@ -63,6 +63,7 @@ import { STUDIO_FIGURES } from '../../../../../lib/plugins/figures.generated.mjs
 import { PENDING_FIGURES, releaseFigure } from '../../../../../lib/plugins/host-browser.mjs';
 import { themeChain } from '../../../../../lib/theme/chain.mjs';
 import { THEME_EDGES } from '../../../../../lib/theme/edges.generated.mjs';
+import { captureShellFor, writeIntoCaptureShell } from '../../../lib/capture-shell-open.js';
 import { exportInFlight } from '../../../lib/device-lite.js';
 import { writeSrcdoc } from '../../../lib/srcdoc-write.js';
 import { buildSrcdoc, handoutRegions, nUpCells } from '../../../playground/deck-preview.js';
@@ -73,9 +74,10 @@ import { applyFontsOverride, applyImagesOverride } from './images-override.js';
 import { collectSlideTextRuns } from './pdf-text-extract.js';
 import { sharedPictureEncoder } from './picture-encoder-pool.js';
 import { settleSlideDraw } from './settled-canvas.js';
+import { blobToDataUri, clearDataUriMemo, studioDataUri } from './studio-data-uri.js';
 
 const { resolveOverflowMarker, stripMarkerForLevel } = overflowMarkerCore;
-const { equalizeCardTags } = cardTagEqualizeCore;
+const { runExportLayoutPasses } = exportLayoutCore;
 
 /** The type lib/core/export-settings.js writes and the runtime reads (`EXPORT_SETTINGS_TYPE`). */
 const EXPORT_SETTINGS_BLOCK = dataBlockCore.dataBlock('application/lattice-export-settings');
@@ -587,6 +589,30 @@ function withTimeout(p, ms) {
 // — in the .pdf, the .pptx, the .png set and the shared player, all seven exports
 // below. Not a blank chart; a plausible wrong one, in bytes handed to someone
 // else.
+/**
+ * Open the capture document in `frame`, appended to `host`. On a page with a policy it goes into the capture shell
+ * (lib/capture-shell-open.js): as `srcdoc` it would inherit the page's policy, which refuses the `new Function`
+ * function-plot compiles each formula with, and every plot would export as its source. A page with no policy keeps
+ * `srcdoc`, which inherits nothing.
+ * @param {HTMLIFrameElement} frame
+ * @param {string} doc
+ * @param {HTMLElement} host
+ * @param {string} runtimeUrl
+ * @returns {Promise<void>}
+ */
+function openCaptureDocument(frame, doc, host, runtimeUrl) {
+	const shell = captureShellFor(runtimeUrl);
+	return new Promise((res) => {
+		const srcdoc = () => {
+			frame.addEventListener('load', () => res(), { once: true });
+			writeSrcdoc(frame, doc, host);
+		};
+		if (!shell) return srcdoc();
+		writeIntoCaptureShell(frame, shell, doc, res, srcdoc);
+		host.appendChild(frame);
+	});
+}
+
 async function createCaptureFrame({ html, css, mode, geom, runtimeUrl, fontCss, dagreUrl, webOrigins, overflowMarker, framePadding, playerBake, steps }, { releaseDiagrams = true, previewFonts = false } = {}) {
 	const gw = geom?.w || 1280;
 	const gh = geom?.h || 720;
@@ -651,7 +677,7 @@ async function createCaptureFrame({ html, css, mode, geom, runtimeUrl, fontCss, 
 		// stalls on a slow/failed face), leaving the mobile progress card stuck with
 		// no error and no Retry. A slightly-early capture is safe: sectionsOf →
 		// ensureFontsLoaded re-waits afterward with the embedded data-URI faces.
-		await withTimeout(new Promise((res) => { frame.addEventListener('load', () => res(), { once: true }); writeSrcdoc(frame, frameDoc, host); }), 10000);
+		await withTimeout(openCaptureDocument(frame, frameDoc, host, runtimeUrl), 10000);
 		const win = frame.contentWindow;
 		const doc = frame.contentDocument;
 		if (!doc) throw new Error('Could not prepare the export render.');
@@ -1133,12 +1159,13 @@ function finishBake(doc, { authoredAttrs, bakeSvg, win, freezeTokens, playerBake
 			else sec.removeAttribute('style');
 		});
 	}
-	// …and the card-tag equalizer's section stamp put back, by the same kernel the CLI injects into
-	// its page (lattice.js `equalizeCardTagsInPage`). `--card-tag-block` is a measured LAYOUT input
-	// (base.card-tag.css reserves the tag's height from it), not frame chrome, and the restore above
-	// dropped it with the rest, so a tagged card's body lost its reserve under the tag. Run after the
-	// restore, so it writes the property the way the CLI's page does.
-	if (playerBake) equalizeCardTags(doc);
+	// …and the layout passes the CLI bakes into its page put back, by the same ordered list it injects
+	// (lib/core/export-layout-passes.js; lattice.js `equalizeCardTagsInPage`): the card-tag equalizer, the split cover's
+	// lift and the split run's shared placement. Each writes a measured LAYOUT input onto a section (`--card-tag-block`,
+	// `--run-offset`, `--run-pad`), not frame chrome, and the restore above dropped them with the rest. Run after the
+	// restore, so they write the properties the way the CLI's page does. Running only the equalizer left every split
+	// page without its run placement, and the Studio's file differed from the CLI's on each split deck.
+	if (playerBake) runExportLayoutPasses(doc);
 	// Bake each drawn figure's svg into a SELF-STYLED one with native <text> labels. The player
 	// sanitizes its slide DOM and that sanitizer bars both things a Mermaid svg leans on — its own
 	// injected `<style>` (all of mermaid's type + paint) and `<foreignObject>` (EVERY label: HTML
@@ -1537,41 +1564,7 @@ export { captureStyleProperties };
 // out again with the page's own stylesheet instead of copying computed styles, so there is no style to drift: against a
 // native Chrome screenshot, at most 0.0065% of pixels differ by more than 8 levels (html-to-image: 4.3% on average).
 // `face` is 'export' for the PDF's photo layer and 'screen' for the picture formats (PowerPoint, LibreOffice, PNG).
-const dataUriMemo = new Map();
-// Bounded by size, not by count: an iPhone photo is megabytes of base64, and the keys are one-off blob: URLs that never hit again after the export.
-const MEMO_MAX_CHARS = 24_000_000;
-let memoChars = 0;
-function clearDataUriMemo() {
-	dataUriMemo.clear();
-	memoChars = 0;
-}
-function blobToDataUri(blob) {
-	return new Promise((resolve, reject) => {
-		const r = new FileReader();
-		r.onload = () => resolve(r.result);
-		r.onerror = () => reject(r.error);
-		r.readAsDataURL(blob);
-	});
-}
-/** A picture's address to a data: URI: same-origin, blob: and data: only. A web image outside the deck's allow-list is never fetched from the author's machine (sweepWebRefsForCapture has already swapped it for a placeholder). */
-async function studioDataUri(url) {
-	if (url.startsWith('data:')) return url;
-	if (!/^blob:/.test(url) && new URL(url, location.href).origin !== location.origin) throw new Error('web asset: not fetched');
-	if (dataUriMemo.has(url)) return dataUriMemo.get(url);
-	const r = await fetch(url);
-	if (!r.ok) throw new Error(`image fetch ${r.status}`);
-	const uri = await blobToDataUri(await r.blob());
-	while (dataUriMemo.size && memoChars + uri.length > MEMO_MAX_CHARS) {
-		const [oldest, value] = dataUriMemo.entries().next().value;
-		dataUriMemo.delete(oldest);
-		memoChars -= value.length;
-	}
-	if (uri.length <= MEMO_MAX_CHARS) {
-		dataUriMemo.set(url, uri);
-		memoChars += uri.length;
-	}
-	return uri;
-}
+// Pictures are read by `studioDataUri` (studio-data-uri.js), whose reader the slide map's posters share.
 function shootSection(section, pixelRatio, fontEmbedCSS, log, face, { hostFamilies = null } = {}) {
 	return captureSlideCanvas(section, {
 		// Only the one-slide look sets it (`rasterizeSlidePreview`): its sheet carries every face the slide draws. Exports leave it unset.
@@ -2381,13 +2374,13 @@ async function writePdfOffThread(input) {
 }
 
 async function buildPdfBlobShared(sections, fontEmbedCSS, name, onStatus, meta, annotations, log, images, fonts) {
-	const [{ composeDeckPdf, canvasCamera }, { default: hbUrl }, pdfLib, { stickyNotePlacements }] = await Promise.all([
+	const [{ composeDeckPdf, canvasCamera }, { subsetFace }, pdfLib, { stickyNotePlacements }] = await Promise.all([
 		import('../../../../../lib/core/pdf-compose/compose.mjs'),
-		import('harfbuzzjs/hb-subset.wasm?url'),
+		// The glyph subsetter runs in a worker: its woff2 decoder builds functions from strings, which the page's policy refuses.
+		import('./font-subset-pool.js'),
 		import('pdf-lib'),
 		import('../../../playground/pdf-sticky-notes.js'),
 	]);
-	const wasm = await (await fetch(hbUrl)).arrayBuffer();
 	const list = [...sections];
 	// The writer asks for PNG, and for JPEG too on a busy slide (compose.mjs pngIsFlat); the
 	// canvas camera captures each slide once for both. toJpeg was this same canvas encoded at
@@ -2467,7 +2460,7 @@ async function buildPdfBlobShared(sections, fontEmbedCSS, name, onStatus, meta, 
 	// `betweenSlides` gives input and paint a turn after each slide is read, and `writePdf` writes the file in a worker:
 	// at 4x CPU the read was one 5.5 s task and the write one 3.8 s task (2026-10-29-studio-activity-audit.md).
 	const betweenSlides = () => new Promise((r) => setTimeout(r));
-	const { bytes } = await composeDeckPdf(list, { camera, withSlide, fetchAsset, images: images || undefined, fetchBytes: fetchAsset, harfbuzzWasm: wasm, onProgress, date: new Date(), fonts: fontPolicyCore.resolveFontPolicy(fonts), photoLookahead: 1, betweenSlides, writePdf: writePdfOffThread });
+	const { bytes } = await composeDeckPdf(list, { camera, withSlide, fetchAsset, images: images || undefined, fetchBytes: fetchAsset, subsetter: async () => subsetFace, onProgress, date: new Date(), fonts: fontPolicyCore.resolveFontPolicy(fonts), photoLookahead: 1, betweenSlides, writePdf: writePdfOffThread });
 	// Document properties and review comments, exactly as the photo lanes write them.
 	const { PDFDocument, PDFHexString, PDFName } = pdfLib;
 	const doc = await PDFDocument.load(bytes, { updateMetadata: false });

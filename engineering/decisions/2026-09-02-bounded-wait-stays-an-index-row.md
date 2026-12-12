@@ -17,7 +17,7 @@ summary: >
 
 **The question.** #1978 shipped `tools/wait-for.sh`, a warn-only PreToolUse hook, and a
 row in CLAUDE.md's "Read the canonical doc" table pointing at
-`engineering/development.md` §Waiting for a slow job. It deliberately did *not* mint a
+`engineering/development/ci.md` §Waiting for a slow job. It deliberately did *not* mint a
 numbered HARD RULE. #2021 put the choice to the owner at the merge gate: mint #31, or
 leave the index row. **The answer was to leave it.**
 
@@ -41,7 +41,7 @@ where the four properties, the failure that produced them and the macOS caveat l
 **What the number would have bought.** A stable identifier to cite in a review or a
 decision note — the thing rule numbers are actually for, since CLAUDE.md pins them as
 permanent IDs. That is real but small here: the discipline has one tool, one hook and one
-doc section, all named, and "see `development.md` §Waiting for a slow job" cites it just
+doc section, all named, and "see `development/ci.md` §Waiting for a slow job" cites it just
 as precisely.
 
 **Reversible.** Minting #31 later costs one edit and takes the next free number; nothing

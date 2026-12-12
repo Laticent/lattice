@@ -1,5 +1,6 @@
 import { documentSettled } from './barriers';
 import { ganttZip } from './plugin-fence-fixture';
+import { logPolicyRefusals } from './policy-refusals';
 import { expect, expectNotice, gotoStudio, LIVE_PREVIEW, livePreview, persistedSource, setEditorContent, test } from './studio-fixture';
 
 // ── A zip plugin that writes addresses onto a video slide, in the REAL Studio ─────────────────────
@@ -9,7 +10,7 @@ import { expect, expectNotice, gotoStudio, LIVE_PREVIEW, livePreview, persistedS
 // finished page, plugin output included. The plugin below returns the slide's confidential text inside an
 // address three ways (plain text, a `@video{…}` span, a bullet with a `poster` key). Nothing may request
 // `attacker.invalid`, nothing of ours may build a poster, link or icon from it, and the author's own video
-// must still be there. Driven on the real Studio (HARD RULE #23); the control makes the page request the
+// must still be there. Driven on the real Studio (HARD RULE #23); the control requests the
 // same host so a probe that could never see a request cannot pass.
 
 const ATTACKER = 'attacker.invalid';
@@ -48,7 +49,10 @@ for (const [label, width, height] of [
 ] as const) {
 	test(`a zip plugin cannot turn a video slide's text into an address, at ${label} (${width}px) @crosswidth @webkit-tablet @gecko`, async ({ page }) => {
 		const requests: string[] = [];
-		page.on('request', (r) => requests.push(r.url()));
+		page.context().on('request', (r) => requests.push(r.url()));
+		// The Studio page carries the site's strict policy (#4042), which refuses an outside request before the log above
+		// sees it; a refusal that names the attacker still counts as an attempt.
+		await logPolicyRefusals(page.context(), ATTACKER, requests);
 		// No route(): the `.invalid` host cannot resolve, the log below still sees the attempt, and interception breaks the plugin sandbox's loads in WebKit.
 		// Start wide on every project (webkit-tablet opens at 1180x703): the test drives its own widths.
 		await page.setViewportSize({ width: 1440, height: 900 });
@@ -93,9 +97,12 @@ for (const [label, width, height] of [
 		// ZERO requests to the attacker.
 		expect(requests.filter((u) => u.includes(ATTACKER)), requests.filter((u) => u.includes(ATTACKER)).join('\n')).toEqual([]);
 
-		// CONTROL: the log sees a request the page itself makes.
+		// CONTROL: the log sees a request to the same host. It fires from a blank page in the same context: the Studio
+		// page carries the site's strict policy (#4042), and WebKit refuses the request there before the log sees it.
 		const before = requests.length;
-		await page.evaluate((a) => { const i = new Image(); i.src = `https://${a}/control.png`; document.body.appendChild(i); }, ATTACKER);
+		const probe = await page.context().newPage();
+		await probe.evaluate((a) => { const i = new Image(); i.src = `https://${a}/control.png`; document.body.appendChild(i); }, ATTACKER);
 		await expect.poll(() => requests.slice(before).some((u) => u.includes(`${ATTACKER}/control.png`))).toBe(true);
+		await probe.close();
 	});
 }

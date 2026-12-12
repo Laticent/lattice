@@ -12,7 +12,8 @@ or LLM) will thank you.
 
 The gotchas live one topic per file under `engineering/gotchas/`. The **symptom
 index** — one line per gotcha, grouped by topic, each linking to its entry — is
-generated into **`dist/engineering/gotchas.md`** and is not committed: `npm install`,
+generated as a one-screen root page, **`dist/engineering/gotchas.md`**, plus one page per
+topic under `dist/engineering/gotchas/`, and is not committed: `npm install`,
 the SessionStart hook and `npm run build` write it (no `dist/`? run
 `npm run gotchas:index`). Do not read the topic files top-to-bottom; they are a
 reference, not a narrative.
@@ -20,8 +21,8 @@ reference, not a narrative.
 **Two ways in, and picking the wrong one is how you conclude "gotchas has nothing":**
 
 - **You can describe the SYMPTOM** ("the ring lags an edit", "type falls back in the
-  PDF") — skim or `grep` `dist/engineering/gotchas.md`, then open the ONE file it
-  points at.
+  PDF") — `grep -rni <words> dist/engineering/gotchas/`, or open the ONE topic page the
+  root `dist/engineering/gotchas.md` lists and skim it; then open the entry it points at.
 - **You have a NAME instead** — an API, a CSS property, a selector, a token, an error
   string (`z-index`, `srcdoc`, `container-type`, `getBoundingClientRect`) — then
   **`grep -rn <term> engineering/gotchas/`**. Those words are in the entry BODIES,

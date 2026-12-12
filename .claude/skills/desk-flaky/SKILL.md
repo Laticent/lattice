@@ -43,7 +43,7 @@ center, not this session.
      `desk:flaky`, `origin:desk-flaky`) with a brief that names the test, the run URL, the
      flaky shape if known (F1 to F10), and #33/#34's evidence: failing arm, repeat green
      alone, green under load. Send that brief by `send_message`, not as the `prompt`, and
-     confirm with `list_events` that it arrived; if not, send it again (`workflow/communication.md` §Briefs, rules 3 and 4).
+     end it `First act: send_message @parent "ack"`; no ack in ~2 minutes: send it again once, opening with the "already have this brief" line (`workflow/communication.md` §Briefs, rules 3 and 4).
 3. **Hold the line.** No retries, skips, longer timeouts or `followups.d/` notes for a
    test. Switching one off needs the three-part `// disabled:` reason. Say so to any
    session that tries.

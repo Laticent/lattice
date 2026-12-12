@@ -4,10 +4,10 @@
 //
 //   A `blob:` worker has an opaque origin, and Safari/iOS REFUSES a cross-origin
 //   dynamic `import()` from an opaque-origin worker. The old blob-worker build
-//   therefore always threw on `import('https://esm.run/kokoro-js')`, fell back to
+//   therefore always threw on the cross-origin `import()` of kokoro-js, fell back to
 //   loading onnxruntime-web + the ~80 MB model ON THE MAIN THREAD, and the memory
 //   spike reloaded the phone tab (kicking the user out of Practice). A same-origin
-//   worker is allowed the cross-origin import (esm.run sends permissive CORS), so
+//   worker is allowed the cross-origin import (jsDelivr sends permissive CORS), so
 //   the model loads OFF the main thread and the tab survives.
 //
 // kokoro-js stays CDN-loaded at runtime (no npm dep) — the `/* @vite-ignore */`

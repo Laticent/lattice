@@ -2,7 +2,7 @@
 //
 // An outline speaks in absolute character offsets. An editor also speaks in LINES and columns, and
 // a reader in "slide 7, page 2". `placeAt` answers all three for one offset, and `rangeOf` gives a
-// unit's or part's extent as offsets AND lines, so a view that highlights or frames a section
+// unit's or part's extent as offsets AND lines, so a panel that highlights or frames a section
 // does not re-derive the line table itself.
 //
 // Lines are split on `\n` only: an outline's source is already LF-normalized at the boundary
@@ -64,7 +64,7 @@ export function lineEnd(o: Outline, line: number): number {
 	return i + 1 < starts.length ? starts[i + 1] - 1 : o.source.length;
 }
 
-/** An offset in every unit a view might want. */
+/** An offset in every unit a panel might want. */
 export interface Place {
 	readonly offset: number;
 	readonly line: number;
@@ -113,7 +113,7 @@ export function rangeOf(o: Outline, u: number, k = 0): Extent | null {
 	return extentOf(o, from, partEnd(o, u, k));
 }
 
-/** Where the hub's focus is, as line, column, unit, part and the host's section words: the caret when a view
+/** Where the hub's focus is, as line, column, unit, part and the host's section words: the caret when a panel
  *  with offsets reported one, else the start of the focused part. Null for an empty document. A function and
  *  not a hub method, so a host that never asks for lines (the Studio) does not carry the line table. */
 export function focusPlace(hub: Pick<FocusHub, 'get' | 'outline'>): Place | null {

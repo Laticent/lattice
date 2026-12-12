@@ -131,6 +131,7 @@ expensive for anything scheduled to pass it:
 | `--diagrams` | Mermaid render worker, 1 fence vs N | ~30s | *(report-only, by design)* |
 | `--cli` | whole `lattice.js` render — node boot, browser launch, `page.goto`, PDF encode | ~25s | `cliDatasets` |
 | `--callouts` | picture callouts — layout flushes of one export-page placement pass, and of the same lists one at a time (gates on the count; `ms` is commentary) | ~10s | `calloutDatasets` |
+| `--camera` | slide camera — SVG bytes each shot carries with the page's whole sheet and with the slide's own rules (`sheet: 'slide'`), over the data-viz gallery (gates on the bytes; `ms` is commentary) | ~40s | `cameraDatasets` |
 
 The **flowchart layout tier** replays every `graphLayoutKernel().layout()` call one
 Chromium render of `examples/flowchart.md` made (`test/benchmark/fixtures/flowchart-deck-layouts.json`),

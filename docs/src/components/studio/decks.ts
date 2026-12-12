@@ -53,7 +53,7 @@ export const DECKS: StudioDeck[] = [
 			// while the engine shipped 61, and the landing page points visitors straight at this
 			// deck, so a stale number here is a stale number on the conversion path. If that test
 			// fails, update the number here; don't relax the test.
-			`<!-- @meta{table, class=table-fill} -->\n\n\`Why Lattice\`\n\n## You start with the design done.\n\n| | Slide editor | Lattice |\n| --- | --- | --- |\n| Layout | You place every box | 80 layouts, charts included |\n| Charts | Pasted as pictures | 28 kinds, drawn from your numbers |\n| Restyle | Touch every slide | Change one theme |\n| Next quarter | Rebuild the deck | Change the numbers |\n| Sharing | Email a file around | Send a link that presents anywhere |`,
+			`<!-- @meta{table, class=table-fill} -->\n\n\`Why Lattice\`\n\n## You start with the design done.\n\n| Task | Slide editor | Lattice |\n| --- | --- | --- |\n| Layout | You place every box | 80 layouts, charts included |\n| Charts | Pasted as pictures | 28 kinds, drawn from your numbers |\n| Restyle | Touch every slide | Change one theme |\n| Next quarter | Rebuild the deck | Change the numbers |\n| Sharing | Email a file around | Send a link that presents anywhere |`,
 			// The closing has its own composition (a masthead rule and a next-steps list), so it
 			// never mirrors the framed cover, and it ends on three things a new user can do now.
 			`<!-- @meta{closing, class=index cover-masthead} -->\n\n## Where to start.\n\n\`Your turn\`\n\n- **Edit** — any slide in this deck; the design holds\n- **Read** — Q3 Board Review, a finished board pack\n- **Write** — a blank deck, for the room you have next`,

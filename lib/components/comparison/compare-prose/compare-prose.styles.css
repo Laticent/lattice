@@ -312,16 +312,24 @@ section.compare-prose.axis:not(.vertical):not(:has(.compare-prose-inner)):not(:w
   grid-template-rows: auto auto 1fr;
   gap: 0 var(--sp-md);
 }
-/* A stacked pair (`vertical`) spends its air on height: two numeral-led cards and a lede are
- * taller than the two plain cards the `--sp-lg` gap was set for, and clipped at laptop. */
-section.compare-prose.axis.vertical {
+/* A stacked pair spends its air on height: two numeral-led cards and a lede are taller than the two
+ * plain cards the `--sp-lg` gap was set for, and clipped at laptop. That holds for `vertical` and for
+ * the pair a tall or strip box stacks (the family reflow below). With the side-by-side air, a portrait
+ * card measured 413px instead of 338, the pair no longer packed on one split page, and each card sat
+ * alone on a half-empty page (examples/autosplit-coverage.md, 21 pages to 22). */
+section.compare-prose.axis:is(.vertical, [data-family="tall"], [data-family="strip"]) {
   --_axis-air: 0;
 }
 section.compare-prose.axis.vertical:not(:has(.compare-prose-inner)) > .cell-stage > :is(ul, ol) {
   gap: var(--sp-xs);
 }
 /* `mirror` swaps the cards on the grid as its `row-reverse` does on the flex row (base.modifiers.css):
- * the first card is auto-placed after the second. */
+ * the first card is auto-placed after the second. The second card also moves ahead of the connector
+ * (order 2), so a stacked pair, where the family reflow's column overrides `row-reverse`, reads card,
+ * arrow, card. With the first card's order alone it read arrow, II, I. */
+section.compare-prose.axis.mirror:not(:has(.compare-prose-inner)) > .cell-stage > :is(ul, ol) > li:last-child {
+  order: 1;
+}
 section.compare-prose.axis.mirror:not(:has(.compare-prose-inner)) > .cell-stage > :is(ul, ol) > li:first-child {
   order: 4;
 }

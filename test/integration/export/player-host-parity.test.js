@@ -132,7 +132,7 @@ test('the CLI host packs the stages fixture to the golden bytes, every stage fir
 
 test('the Studio host packs the same input to the same bytes, in Chromium', async (t) => {
 	const esbuild = require('esbuild');
-	const generated = ['player-core.generated.js', 'player-prune.generated.js'].map((f) => path.join(ROOT, 'docs', 'src', 'playground', f));
+	const generated = ['player-core.generated.js', 'player-prune.generated.js', 'player-fonts.generated.js'].map((f) => path.join(ROOT, 'docs', 'src', 'playground', f));
 	if (generated.some((f) => !fs.existsSync(f))) {
 		// Built by `npm run build`, which CI's integration job runs first. Say so rather than pass.
 		assert.fail(`missing ${generated.filter((f) => !fs.existsSync(f)).join(', ')}: run \`npm run build\``);
@@ -146,9 +146,12 @@ test('the Studio host packs the same input to the same bytes, in Chromium', asyn
 		`import * as core from '@/playground/player-core.generated.js';
 import { sanitizeSlideHtml } from '@/lib/sanitize-slide-html.js';
 import { browserPlayerCaps } from '@/components/studio/player-caps-browser';
-import { prunePlayerInBrowser, subsetFontsInBrowser } from '@/components/studio/player-prune-browser';
+import { prunePlayerInBrowser } from '@/components/studio/player-prune-browser';
+// The Studio runs this job in its font-subset worker (a page with the site's policy refuses its woff2 codec); this page
+// has no policy, so the same job runs here, and the worker's message plumbing is the e2e's to drive.
+import { subsetPlayer } from '@/components/studio/export/font-subset-jobs.js';
 export async function pack(data) {
-	const caps = browserPlayerCaps({ sanitize: sanitizeSlideHtml, subsetFonts: subsetFontsInBrowser });
+	const caps = browserPlayerCaps({ sanitize: sanitizeSlideHtml, subsetFonts: subsetPlayer });
 	const { html, report } = await core.assemblePlayer(data, caps);
 	const pr = await prunePlayerInBrowser(html);
 	return { html: pr.applied ? pr.html : html, report, pr: { ...pr, html: undefined } };
