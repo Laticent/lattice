@@ -326,3 +326,56 @@ test('@crosswidth chart posters look like their slide, in light', async ({ page 
 test('@crosswidth chart posters look like their slide, in dark', async ({ page }) => chartPostersLookLikeTheSlide(page, 'dark'));
 test('@webkit-phone on WebKit, chart posters look like their slide, in light', async ({ page }) => chartPostersLookLikeTheSlide(page, 'light'));
 test('@webkit-phone on WebKit, chart posters look like their slide, in dark', async ({ page }) => chartPostersLookLikeTheSlide(page, 'dark'));
+
+// ── NO POSTER WITHOUT THE SLIDE'S PICTURES ──────────────────────────────────────────────────────────────────────────
+// The camera reads a picture through the Studio's reader, which takes same-origin, `blob:` and `data:` addresses only
+// (export/studio-data-uri.js). A live tile can still show a web picture once the reader loads the deck's web images, and a
+// poster drawn without that picture would be kept for good (StudioMap.tsx), so a slide that shows a picture the camera
+// cannot read gets no poster and keeps its live tile (pool-capture.ts `captureSlot`, `drawnBySlide`). The control is a
+// slide with a same-origin library photo (`sample:`), which does get its poster: the empty answer above is a refusal,
+// not a capture that never ran. A real local server stands in for the web host, as in web-images.spec.ts.
+const PNG_1X1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+
+async function noPosterWithoutTheSlidesPictures(page: Page) {
+	test.setTimeout(120_000);
+	const http = await import('node:http');
+	const server = http.createServer((_req, res) => {
+		res.writeHead(200, { 'Content-Type': 'image/png', 'Access-Control-Allow-Origin': '*' });
+		res.end(PNG_1X1);
+	});
+	await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()));
+	const { port } = server.address() as { port: number };
+	const origin = `http://127.0.0.1:${port}`;
+	const deck = [
+		`# A photo from the web\n\n![team photo](${origin}/team.png)`,
+		'# A library photo\n\n![A figure by a lake under a low sun](sample:photo-wide.svg)',
+		'# Words only\n\nNo picture here.',
+	].join('\n\n---\n\n');
+	try {
+		await page.addInitScript(() => window.localStorage.setItem('lattice-studio-map-slots', '3'));
+		await gotoStudio(page);
+		const phone = (page.viewportSize()?.width ?? 1440) < 600;
+		if (phone) await page.getByRole('button', { name: 'Markdown source' }).first().click();
+		await setEditorContent(page, deck);
+		if (phone) await page.getByRole('button', { name: 'Preview', exact: true }).first().click();
+		// Load the deck's web images, as a reader does, so the live tile draws the picture the camera cannot read.
+		const notice = page.locator('[data-slot="web-images"]');
+		await expect(notice).toHaveAttribute('data-state', 'blocked', { timeout: 30_000 });
+		await notice.getByRole('button', { name: /^Load \d+ images? from/ }).click();
+		await expect(notice).toHaveAttribute('data-state', 'loaded');
+		await page.getByRole('button', { name: 'Slide map' }).click();
+		await expect(page.locator(`${RAIL} button[data-unit]`).first()).toBeVisible({ timeout: 40_000 });
+		// The two slides the camera can read get their posters; that is when every capture of this map has run.
+		await expect
+			.poll(() => page.evaluate(() => [1, 2].every((u) => { const i = document.querySelector<HTMLImageElement>(`[data-map-rail] button[data-unit="${u}"] img`); return !!i && i.complete && i.naturalWidth > 0; })), { timeout: 40_000 })
+			.toBe(true);
+		// And the web picture's slide was captured too (a capture ran for each of the three), but kept no poster.
+		await expect.poll(() => captures(page).then((c) => c.length), { timeout: 20_000 }).toBeGreaterThanOrEqual(3);
+		expect(await page.locator(`${RAIL} button[data-unit="0"] img`).count(), 'a poster of the web-picture slide, drawn without its picture').toBe(0);
+		await expect(page.locator(`${RAIL} button[data-unit="0"]`)).toHaveAttribute('data-tier', 'live');
+	} finally {
+		server.close();
+	}
+}
+test('a slide showing a picture the camera cannot read gets no poster, and keeps its live tile', async ({ page }) => noPosterWithoutTheSlidesPictures(page));
+test('@webkit-phone on WebKit, a slide showing a picture the camera cannot read gets no poster', async ({ page }) => noPosterWithoutTheSlidesPictures(page));
