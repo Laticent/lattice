@@ -533,3 +533,11 @@ test('an answer stop still reaches every PR when it, or its question, names none
     ...['hold because production is down', 'pause, since we are in a freeze', 'stop until the incident is over'].map((t) => ['#4060 needs a phone check. Merge it?', t]),
   ]) assert.equal(approved(run(question, text), 4055), false, `${question} / ${text}`);
 });
+
+test('the real 2026-12-12 answer row arms #4055 and still holds #4060 (armDecision, as arm-batch calls it)', () => {
+  const { rows } = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'fixtures', 'merge-gate-hold-answer-4055.json'), 'utf8'));
+  const word = '9257c90d-c7b9-4c97-9bf4-f414dad99749';
+  const pushedAt = () => Date.parse('2026-12-12T11:00:00.000Z');
+  assert.equal(g.armDecision({ rows, pr: 4055, words: [word], pushedAt }), '');
+  assert.notEqual(g.armDecision({ rows, pr: 4060, words: [word], pushedAt }), '');
+});
