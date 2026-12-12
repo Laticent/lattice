@@ -68,3 +68,13 @@ update    — 2026-12-12 (🧪 fix session for the iOS notes). Two notes named t
             same Safari session can leave either set. A failure that also prints those two stored values settles it.
             If it is not that, a theme or sheet fetch that hangs is cached forever (`single-slide-render.ts:2171`,
             `preview-sheet.ts:32-44`, `theme-fetch.ts:69-91`); on current code #3617's card would then show.
+update    — 2026-12-12, later (same session). The iPhone half of the lead is reproduced and fixed. On Playwright WebKit at
+            iPhone size, in run.mjs's page order, a probe page that inherits `{"pane":"edit"}` for its deck boots on the
+            editor and never renders: the panes probe timed out at its first render with the iOS stall's exact fields
+            (box present, no iframe, controlled, engine loaded, bake none, gate none, alert none, last render none). The
+            fix: `seed-settings.js` forgets the remembered phone pane before every probe page, and panes-probe.js
+            `previewState` now prints `shown:` (the Preview button, the stored pane, the split's collapsed side). With
+            main's seed: fails. With the fix: 5/5 alone, 4/4 four at once. Not shown: how a real run came to store
+            "edit" (on desktop, studio-probe leaves "preview" every time). Not explained: the iPad stalls (44598041791,
+            44850293408, 46081960658); a collapsed split does not reproduce them. The next iPad stall prints its gate
+            (#3615) and `shown:`, and a hung render now shows #3617's card after 30 s.
