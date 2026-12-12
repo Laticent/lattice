@@ -726,6 +726,8 @@ export function armedAt(events) {
 
 /** A device or browser named in the line: the agent says it ran there. */
 const SURFACE_CLAIM = /\b(i?phones?|ipads?|android|safari|webkit|firefox|gecko|chrome|edge|windows|macos|real devices?|tablets?)\b/i;
+/** A device, OS or browser name followed by its model or version number. */
+const MODEL_NUMBER = /\b(i?phones?|ipads?( (air|pro|mini))?|ios|ipados|android|macos|windows|safari|chrome|firefox|edge|pixel|galaxy)\s+\d+(\.\d+)*\b/gi;
 /** Only "it is fine". */
 const FINE_ONLY = /\b(all good|looks good|works( fine)?|fine|ok|okay|no issues|correct(ly)?|as expected)\b/i;
 /** The owner's own run counts, named first: "your iPhone: export and print saved" (#4044). */
@@ -746,7 +748,9 @@ const ARTIFACT = /https?:\/\/|\b[\w./-]+\.(png|jpe?g|pdf|webm|mp4|log|txt|json|h
 export function unproven(ran) {
   if (!ran || OWNERS.test(ran)) return false;
   if (ARTIFACT.test(ran)) return false;
-  return FINE_ONLY.test(ran) || (SURFACE_CLAIM.test(ran) && !/\d/.test(ran));
+  // A model or version number ("iPhone 15", "iOS 18") is part of the device's name, not a count.
+  const sansModels = ran.replace(MODEL_NUMBER, '');
+  return FINE_ONLY.test(ran) || (SURFACE_CLAIM.test(ran) && !/\d/.test(sansModels));
 }
 
 /** The board's order, loudest first (the /fleet skill's buckets). */
@@ -815,7 +819,7 @@ export function boot(snap) {
       return { answered, line: `  ❓ #${r.n} ${clip(subject, 36)}${waiting ? `: ${waiting}` : ''} (card of ${String(d.at || '').slice(0, 10) || '?'})` };
     });
   const cards = cardRows.filter((c) => !c.answered).map((c) => c.line);
-  const answeredCards = cardRows.filter((c) => c.answered).map((c) => `${c.line.replace(/^ {2}❓/, '  answered?')}: its living comment lists owner answers since; read it before asking`);
+  const answeredCards = cardRows.filter((c) => c.answered).map((c) => `${c.line.replace(/^ {2}❓/, '  answered?')}: its living comment, edited after the card, lists owner answers; read it before asking`);
   const asks = [
     ...others
       // A list_sessions row says it waits on the owner by `status_bucket: BLOCKED` and `needs_action`, with no

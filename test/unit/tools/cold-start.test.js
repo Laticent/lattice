@@ -69,6 +69,8 @@ describe('cc:boot', () => {
       'iPhone 15 Safari: all good',
       'iPad Safari: no issues',
       'checked in 5 browsers, all good',
+      'tested on a real iPhone 15 and iPad Air 5',
+      'drove it on iOS 18 Safari',
     ]) {
       assert.equal(core.unproven(ran), true, ran);
     }
@@ -186,7 +188,7 @@ describe('cc:boot', () => {
     snap.asks = [];
     const text = core.boot(snap);
     assert.match(text, /^OWNER QUESTIONS \(0 found, more to check\)$/m);
-    assert.match(text, /^ {2}answered\? #3700 renames q5 export check: 1 decision \(card of 2026-11-30\): its living comment lists owner answers since; read it before asking$/m);
+    assert.match(text, /^ {2}answered\? #3700 renames q5 export check: 1 decision \(card of 2026-11-30\): its living comment, edited after the card, lists owner answers; read it before asking$/m);
     assert.match(text, /^NEXT read what OWNER QUESTIONS marks not read or answered\?, then ask everything in ONE round$/m, 'a hint: read it, neither skip nor re-ask');
     // A living comment from before the card answers nothing.
     snap.prs['3700'].living.at = '2026-11-30T13:00:00Z';
