@@ -636,3 +636,15 @@ test('the real "Need to see them first" answer holds the #4083 its question name
   const q = rows[1].toolUseResult.questions.find((x) => x.header === '#4083');
   assert.deepEqual([...g.answerStop(q, rows[1].toolUseResult.answers[q.question]).prs], [4083]);
 });
+
+test('a stray "#" in a typed merge list is a typo, not the end of the list (real, 2026-12-12)', () => {
+  const { rows } = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'fixtures', 'merge-gate-stray-hash-4116.json'), 'utf8'));
+  const word = '20191204-9093-4280-b7cb-91696f78fb27';
+  const pushedAt = () => Date.parse('2026-12-12T19:00:00.000Z');
+  for (const pr of [4083, 4115, 4116, 4108]) assert.equal(g.armDecision({ rows, pr, words: [word], pushedAt }), '', `#${pr}`);
+  assert.deepEqual([...g.namedPrs('merge # #4083')], [4083]);
+  assert.deepEqual([...g.namedPrs('revert #4083 # #4116', g.REVERT_WORD)], [4083, 4116]);
+  for (const t of ["don't merge # #4083", 'the merge # #4083 failed', 'merge #4083 # #4116?']) assert.equal(g.namedPrs(t).size, 0, t);
+  assert.deepEqual([...g.namedPrs('merge #4083 # 120 files changed')], [4083], 'a stray # never makes a count a PR');
+  for (const t of ['merge #4083\n## 4116 notes', 'merge #4083\n# 4116 broke main', 'merge #4083\n4116 broke main']) assert.deepEqual([...g.namedPrs(t)], [4083], `a line break ends the list: ${JSON.stringify(t)}`);
+});
