@@ -37,6 +37,8 @@ export type WebImageSummary = {
 	origins: string[];
 	/** How many distinct addresses each origin has. */
 	byOrigin: Record<string, number>;
+	/** The distinct addresses themselves, with their origins, first seen first: what an import fetches. */
+	urls?: { url: string; origin: string; kind: string }[];
 };
 
 export const NO_WEB_IMAGES: WebImageSummary = Object.freeze({ count: 0, origins: [], byOrigin: {} }) as WebImageSummary;
@@ -48,10 +50,15 @@ export async function deckWebImages(source: string): Promise<WebImageSummary> {
 		const { html } = await renderMarkdown(await engine(), source, SCAN_THEME, { assetUrls: {}, warmDraw: false });
 		// Distinct addresses, not references: a logo repeated on twenty slides is one image.
 		const seen = new Map<string, string>();
-		for (const b of remoteRef.blockWebImages(html, []).blocked as { url: string; origin: string }[]) if (!seen.has(b.url)) seen.set(b.url, b.origin);
+		const kinds = new Map<string, string>();
+		for (const b of remoteRef.blockWebImages(html, []).blocked as { url: string; origin: string; kind: string }[]) {
+			if (seen.has(b.url)) continue;
+			seen.set(b.url, b.origin);
+			kinds.set(b.url, b.kind);
+		}
 		const byOrigin: Record<string, number> = {};
 		for (const origin of seen.values()) byOrigin[origin] = (byOrigin[origin] ?? 0) + 1;
-		return { count: seen.size, origins: [...new Set(seen.values())], byOrigin };
+		return { count: seen.size, origins: [...new Set(seen.values())], byOrigin, urls: [...seen].map(([url, origin]) => ({ url, origin, kind: kinds.get(url) ?? 'image' })) };
 	} catch {
 		return NO_WEB_IMAGES;
 	}

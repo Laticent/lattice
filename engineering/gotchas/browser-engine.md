@@ -448,3 +448,21 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   mounted copy (the Share rows carry `data-demo`). `studio-warm-offline.spec.ts` uses the keyboard on the editor for
   the same reason.
 - **Removable when:** Playwright's Firefox driver follows a re-inserted frame, or the preview stops re-inserting.
+
+## A reload of the Studio on WebKit under load leaves a lazy panel on its loading shell for good
+
+- **Symptom:** after `page.reload()`, a lazy panel (the Library) stays on its inert loading shell and a wait on its
+  real content times out (`getByTestId('library-import-input')`). Only on `webkit-phone` under load
+  (`--workers=4`): 2 of 120 runs of `docs/e2e/drive-auth.spec.ts`, 2026-12-11. The trace shows the panel's chunk
+  answered 200, and several of its static imports never answered at all.
+- **Cause:** the reload lands while the previous document's idle warm-up (`studio-warm.ts`, `warmPanels`) is still
+  fetching chunks, and WebKit hands those in-flight module fetches to the new document, which then never completes
+  them. Two fixes that do not work: a second page in the same context broke the phone's Menu-to-Library path in 10 of
+  120 runs, and `waitForLoadState('networkidle')` before the reload never ended on Gecko, whose Studio keeps a
+  request open.
+- **Fix:** load the Studio again in a new browser context carrying the same storage
+  (`browser.newContext({ ...the project's device options, storageState: await context.storageState() })`, routes
+  re-attached), which shares no in-flight fetch with the old document. `reopen()` in `docs/e2e/drive-auth.spec.ts`:
+  120 of 120 under load afterwards.
+- **Removable when:** WebKit stops handing in-flight module fetches across a reload, or the Studio's warm-up gains a
+  signal a test can wait on before reloading.

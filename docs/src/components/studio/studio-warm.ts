@@ -2,6 +2,8 @@ import { isLiteDevice } from '@/lib/device-lite.js';
 import { ensureDeviceTier } from '@/lib/device-tier';
 import { pluginLibraryUrls } from '@/lib/ensure-plugin-libraries';
 import typographyCore from '../../../../lib/core/resolve-typography.js';
+import { CAPTURE_FRAME_FILE } from '../../../../lib/export/capture-frame-shell.mjs';
+import { PLAYER_FRAME_FILE } from '../../../../lib/export/player-frame-shell.mjs';
 import emojiFacesCore from '../../../../lib/fonts/emoji-faces.js';
 import iconFacesCore from '../../../../lib/fonts/icon-faces.js';
 import symbolFacesCore from '../../../../lib/fonts/symbol-faces.js';
@@ -124,6 +126,20 @@ function fontWarmsFor(themeBase: string, after: Promise<unknown>, quiet: () => P
 }
 let diagramLibWarm: Warmable | null = null;
 
+// The export frames' shells, beside the engine: the capture shell (every export, the Read pane, Print) and the player's
+// (the Webpage export). A frame loads each as a NAVIGATION, which the service worker serves network-first and caches
+// only once loaded, so offline, before an export ever ran, the frame got the offline page instead
+// (lib/export/capture-frame-shell.mjs). A fetch from the page lands them in the worker's cache, where the offline
+// navigation's `caches.match` finds them. Under 1 KB each, so they warm even under Save-Data, like the clip notice.
+let shellWarm: { base: string; warm: Warmable } | null = null;
+function shellWarmFor(themeBase: string): Warmable {
+	if (shellWarm?.base === themeBase) return shellWarm.warm;
+	const engine = new URL('../', new URL(themeBase, window.location.href));
+	const warm = warmable(() => Promise.all([CAPTURE_FRAME_FILE, PLAYER_FRAME_FILE].map((file) => fetch(new URL(file, engine)).then((r) => r.text()))));
+	shellWarm = { base: themeBase, warm };
+	return warm;
+}
+
 // The reading view renders the deck against the base sheet and the palette, fetched whole (share-export.ts
 // `ensureTheme`). The preview of a default Cuoio light deck fetches neither: it draws from the build-precomposed sheet
 // (#3645, single-slide-render.ts `prefetchTheme`). So nothing put them in the service worker's cache, and offline the
@@ -227,7 +243,8 @@ export function startStudioWarmUp({ warmPanels, source, diagramRuntimeUrl, found
 	// would hold back every warm-up queued behind it while the author keeps typing.
 	const theme = !saveData && themeBase ? [articleThemeWarmFor(themeBase, firstSlide, quiet)] : [];
 	const fonts = !saveData && themeBase ? fontWarmsFor(themeBase, firstSlide, quiet) : [];
-	return warmPanels([clipNoticeWarm, deckApplyWarm, ...surfaces, ...(foundryUsed && !lite ? [foundryWarm] : []), ...theme, ...fonts]);
+	const shells = themeBase ? [shellWarmFor(themeBase)] : [];
+	return warmPanels([clipNoticeWarm, deckApplyWarm, ...shells, ...surfaces, ...(foundryUsed && !lite ? [foundryWarm] : []), ...theme, ...fonts]);
 }
 
 /** The key's name before the view was renamed Fabricate → Foundry (2026-12-02). Read once and moved, so a

@@ -259,11 +259,11 @@ const CELLS_OFF = 0.064;
 type Likeness = { cells: number; color: number; previewColor: number };
 
 /** How a tile's poster compares with the preview's picture of the same slide (see the note above). */
-async function posterVersusPreview(page: Page, unit: number): Promise<Likeness> {
-	const chart = ['line', 'waterfall', 'funnel'][unit];
+async function posterVersusPreview(page: Page, unit: number, titles = CHART_TITLES, names = ['line', 'waterfall', 'funnel']): Promise<Likeness> {
+	const chart = names[unit];
 	const slide = page.frameLocator(LIVE_PREVIEW).locator('.lattice > section').first();
 	await page.locator(`${RAIL} button[data-unit="${unit}"]`).click();
-	await expect(slide.locator('h2')).toContainText(CHART_TITLES[unit]);
+	await expect(slide.locator('h2')).toContainText(titles[unit]);
 	const shot = await slide.screenshot({ animations: 'disabled' });
 	const got = await page.evaluate(
 		async ({ b64, unit, check }) => {
@@ -327,19 +327,56 @@ test('@crosswidth chart posters look like their slide, in dark', async ({ page }
 test('@webkit-phone on WebKit, chart posters look like their slide, in light', async ({ page }) => chartPostersLookLikeTheSlide(page, 'light'));
 test('@webkit-phone on WebKit, chart posters look like their slide, in dark', async ({ page }) => chartPostersLookLikeTheSlide(page, 'dark'));
 
-// ── NO POSTER WITHOUT THE SLIDE'S PICTURES ──────────────────────────────────────────────────────────────────────────
+// ── LAYOUT POSTERS KEEP THEIR PAPER ──────────────────────────────────────────────────────────────────────────────
+// The Studio frame links the engine sheet as a `blob:`, and the camera used to rebuild it from Chrome's read-back of its
+// rules. Chrome reads back a shorthand that holds a `var()` and is followed by one of its own longhands as empty longhands,
+// so the slide's own background was lost: a content slide's poster came out black while the slide showed its paper. The
+// chart posters above kept their color, which is why it shipped (engineering/gotchas/export.md). The camera now reads
+// the blob's own text. The oracle is again the live preview, through the cells check: a black poster on a light paper
+// moves nearly every cell. Three content slides of the layout gallery's theme, where it was seen.
+const PROSE_TITLES = ['The window for differentiation is narrowing', 'Switching costs are rising in every segment', 'Release cycles have halved since 2024'];
+const proseSlide = (title: string) =>
+	`<!-- @meta{layout=content} -->\n\n\`Context · Competitive Dynamics\`\n\n## ${title}.\n\nThree converging forces have reduced the average durable advantage window from 36 months to under 14. Teams that cannot split signal from noise inside that window miss the timing.`;
+const proseDeck = (mode: 'light' | 'dark') => `---\ntheme: mustard\ncolor-mode: ${mode}\n---\n\n${PROSE_TITLES.map(proseSlide).join('\n\n---\n\n')}`;
+
+async function layoutPostersKeepTheirPaper(page: Page, mode: 'light' | 'dark') {
+	test.setTimeout(120_000);
+	await page.addInitScript(() => window.localStorage.setItem('lattice-studio-map-slots', '3'));
+	await gotoStudio(page);
+	const phone = (page.viewportSize()?.width ?? 1440) < 600;
+	if (phone) await page.getByRole('button', { name: 'Markdown source' }).first().click();
+	await setEditorContent(page, proseDeck(mode));
+	if (phone) await page.getByRole('button', { name: 'Preview', exact: true }).first().click();
+	await page.getByRole('button', { name: 'Slide map' }).click();
+	await expect
+		.poll(() => page.evaluate(() => [0, 1, 2].every((u) => { const i = document.querySelector<HTMLImageElement>(`[data-map-rail] button[data-unit="${u}"] img`); return !!i && i.complete && i.naturalWidth > 0; })), { timeout: 40_000 })
+		.toBe(true);
+	const names = ['first', 'second', 'third'];
+	const got: Likeness[] = [];
+	for (const unit of [0, 1, 2]) got.push(await posterVersusPreview(page, unit, PROSE_TITLES, names));
+	const said = got.map((g, i) => `${names[i]} cells ${g.cells.toFixed(3)}`).join('; ');
+	test.info().annotations.push({ type: 'layout-posters', description: `${mode}: ${said}` });
+	expect(got.map((g, i) => ({ slide: names[i], like: g.cells <= CELLS_OFF })), `layout posters that do not look like their slide (${mode}: ${said})`).toEqual(names.map((slide) => ({ slide, like: true })));
+}
+test('@crosswidth layout posters keep their slide\'s paper, in light', async ({ page }) => layoutPostersKeepTheirPaper(page, 'light'));
+test('@webkit-phone on WebKit, layout posters keep their slide\'s paper, in light', async ({ page }) => layoutPostersKeepTheirPaper(page, 'light'));
+
+// ── A POSTER SHOWS WHAT THE SLIDE SHOWS ─────────────────────────────────────────────────────────────────────────────
 // The camera reads a picture through the Studio's reader, which takes same-origin, `blob:` and `data:` addresses only
-// (export/studio-data-uri.js). A live tile can still show a web picture once the reader loads the deck's web images, and a
-// poster drawn without that picture would be kept for good (StudioMap.tsx), so a slide that shows a picture the camera
-// cannot read gets no poster and keeps its live tile (pool-capture.ts `captureSlot`, `drawnBySlide`). The control is a
-// slide with a same-origin library photo (`sample:`), which does get its poster: the empty answer above is a refusal,
-// not a capture that never ran. A real local server stands in for the web host, as in web-images.spec.ts.
+// (export/studio-data-uri.js), and a slide showing a picture it cannot read gets no poster (pool-capture.ts
+// `captureSlot`, `drawnBySlide`), since a poster drawn without that picture would be kept for good (StudioMap.tsx).
+// Under the Studio's strict policy (#4042) no slide can show a web picture: the page's `img-src` refuses it, so the
+// slide shows the blocked-picture placeholder until the author imports it into the Library ("Import them"). The camera
+// reads exactly that, so the web-picture slide's poster matches its live tile, beside the same-origin library photo's
+// (`sample:`) and the words-only slide's. A real local server stands in for the web host, as in web-images.spec.ts.
 const PNG_1X1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 
-async function noPosterWithoutTheSlidesPictures(page: Page) {
+async function posterShowsWhatTheSlideShows(page: Page) {
 	test.setTimeout(120_000);
 	const http = await import('node:http');
+	let hits = 0;
 	const server = http.createServer((_req, res) => {
+		hits++;
 		res.writeHead(200, { 'Content-Type': 'image/png', 'Access-Control-Allow-Origin': '*' });
 		res.end(PNG_1X1);
 	});
@@ -358,24 +395,22 @@ async function noPosterWithoutTheSlidesPictures(page: Page) {
 		if (phone) await page.getByRole('button', { name: 'Markdown source' }).first().click();
 		await setEditorContent(page, deck);
 		if (phone) await page.getByRole('button', { name: 'Preview', exact: true }).first().click();
-		// Load the deck's web images, as a reader does, so the live tile draws the picture the camera cannot read.
+		// The web picture stays blocked (the policy refuses it until it is imported), so the slide shows the placeholder.
 		const notice = page.locator('[data-slot="web-images"]');
 		await expect(notice).toHaveAttribute('data-state', 'blocked', { timeout: 30_000 });
-		await notice.getByRole('button', { name: /^Load \d+ images? from/ }).click();
-		await expect(notice).toHaveAttribute('data-state', 'loaded');
 		await page.getByRole('button', { name: 'Slide map' }).click();
 		await expect(page.locator(`${RAIL} button[data-unit]`).first()).toBeVisible({ timeout: 40_000 });
-		// The two slides the camera can read get their posters; that is when every capture of this map has run.
+		// Every slide the camera reads gets its poster, the blocked web picture's included: the camera reads the placeholder
+		// the slide shows, so the poster matches the live tile.
 		await expect
-			.poll(() => page.evaluate(() => [1, 2].every((u) => { const i = document.querySelector<HTMLImageElement>(`[data-map-rail] button[data-unit="${u}"] img`); return !!i && i.complete && i.naturalWidth > 0; })), { timeout: 40_000 })
+			.poll(() => page.evaluate(() => [0, 1, 2].every((u) => { const i = document.querySelector<HTMLImageElement>(`[data-map-rail] button[data-unit="${u}"] img`); return !!i && i.complete && i.naturalWidth > 0; })), { timeout: 40_000 })
 			.toBe(true);
-		// And the web picture's slide was captured too (a capture ran for each of the three), but kept no poster.
 		await expect.poll(() => captures(page).then((c) => c.length), { timeout: 20_000 }).toBeGreaterThanOrEqual(3);
-		expect(await page.locator(`${RAIL} button[data-unit="0"] img`).count(), 'a poster of the web-picture slide, drawn without its picture').toBe(0);
-		await expect(page.locator(`${RAIL} button[data-unit="0"]`)).toHaveAttribute('data-tier', 'live');
+		// The page never asked the web host for the picture: the policy refused it before the network.
+		expect(hits, 'the web host was never asked for the picture').toBe(0);
 	} finally {
 		server.close();
 	}
 }
-test('a slide showing a picture the camera cannot read gets no poster, and keeps its live tile', async ({ page }) => noPosterWithoutTheSlidesPictures(page));
-test('@webkit-phone on WebKit, a slide showing a picture the camera cannot read gets no poster', async ({ page }) => noPosterWithoutTheSlidesPictures(page));
+test('a slide with a blocked web picture gets the poster of what it shows, and the web host is never asked', async ({ page }) => posterShowsWhatTheSlideShows(page));
+test('@webkit-phone on WebKit, a slide with a blocked web picture gets the poster of what it shows', async ({ page }) => posterShowsWhatTheSlideShows(page));

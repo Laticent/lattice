@@ -1,0 +1,36 @@
+{
+  "$comment": "The project adapter every command-center skill reads. Replace each value; delete what you do not have.",
+  "commands": {
+    "test": "npm test",
+    "lint": "npm run lint",
+    "build": "npm run build",
+    "gate": "npm run check",
+    "testOne": "node --test {file}"
+  },
+  "baseBranch": "main",
+  "surfaces": [
+    { "paths": ["src/ui/**", "*.css"], "surface": "Browser at 390px and 1440px, light and dark", "command": "npx playwright test --project=chromium", "kind": "local" },
+    { "paths": ["src/api/**"], "surface": "The API against a local database", "command": "npm run test:integration", "kind": "local" },
+    { "paths": ["src/**"], "surface": "Unit suite", "command": "npm test", "kind": "local" },
+    { "paths": ["ios/**"], "surface": "A real iPhone", "command": "", "kind": "human" }
+  ],
+  "protected": [
+    "test/**/__snapshots__/**",
+    "**/*.baseline.json",
+    ".github/workflows/**",
+    ".agentic/**",
+    "docs/rules.md"
+  ],
+  "rulesFile": "docs/rules.md",
+  "ownerProfile": "docs/owner-profile.md",
+  "decisions": "docs/decisions",
+  "gotchas": "docs/gotchas",
+  "changelogDir": ".changeset",
+  "followups": "followups",
+  "level": "L0",
+  "platform": {
+    "forge": "github",
+    "mergeQueue": false,
+    "sessionApi": false
+  }
+}

@@ -39,6 +39,7 @@ import { authoring } from '@/playground/authoring-door.js';
 import { buildSrcdoc, handoutRegions, nUpCells, resolvePrintSheet, splitSections } from '@/playground/deck-preview.js';
 import type { SingleSlideOptions } from '@/playground/single-slide-render';
 import { slideSourceHidden } from '../../../../lib/diagnostics/slice-equivalence-core.mjs';
+import { captureShellFor, writeIntoCaptureShell } from '../../lib/capture-shell-open.js';
 import { splitSlides } from '../../lib/deck-lint';
 import { frontMatterBlock, stripFrontMatter, withColorModeCanvas } from '../../lib/front-matter';
 import { writeSrcdoc } from '../../lib/srcdoc-write.js';
@@ -133,7 +134,7 @@ const measuringOf = (frame: HTMLIFrameElement): MeasureRegistry | undefined =>
 	(frame.contentDocument as (Document & { __latticeMeasure?: MeasureRegistry }) | null)?.__latticeMeasure;
 
 /** The panel's one print frame and the document it holds (see `printHtmlDoc`). */
-type PrintFrame = { frame: HTMLIFrameElement; doc: string; loaded: boolean };
+type PrintFrame = { frame: HTMLIFrameElement; doc: string; loaded: boolean; onLoaded: () => void };
 
 // ONE PRINT FRAME PER PANEL, REUSED. Each print used to mount a fresh frame and remove it after
 // the dialog. WebKit never frees a destroyed preview document (preview-pool.tsx has the
@@ -147,7 +148,7 @@ type PrintFrame = { frame: HTMLIFrameElement; doc: string; loaded: boolean };
 // And `isLive` is asked before the dialog opens: a print the author walked away from (closed the
 // sheet, or went back to the menu, while the frame was still loading) does not pop a dialog over the
 // Studio, as it could not when closing the sheet unmounted the frame.
-function printHtmlDoc(doc: string, slot: { current: PrintFrame | null }, onDialog?: () => void, isLive: () => boolean = () => true): void {
+function printHtmlDoc(doc: string, runtimeUrl: string, slot: { current: PrintFrame | null }, onDialog?: () => void, isLive: () => boolean = () => true): void {
 	let signaled = false;
 	const signal = () => { if (!signaled) { signaled = true; try { onDialog?.(); } catch { /* noop */ } } };
 	// Clear the caller's loading state right as we open the dialog (print() then blocks).
@@ -181,10 +182,10 @@ function printHtmlDoc(doc: string, slot: { current: PrintFrame | null }, onDialo
 	};
 	const kept = slot.current?.frame.isConnected ? slot.current : null;
 	if (kept && kept.doc === doc) {
-		// Still loading (a load that stalled past the safety timer): take over its `onload`, so the
+		// Still loading (a load that stalled past the safety timer): take over its callback, so the
 		// document prints once, when it lands, and this call's caller is the one released.
 		if (kept.loaded) printWhenReady(kept.frame);
-		else kept.frame.onload = () => { kept.loaded = true; printWhenReady(kept.frame); };
+		else kept.onLoaded = () => printWhenReady(kept.frame);
 		return;
 	}
 	const frame = kept?.frame ?? document.createElement('iframe');
@@ -198,10 +199,18 @@ function printHtmlDoc(doc: string, slot: { current: PrintFrame | null }, onDialo
 		// print; the @media print rules (not the on-screen size) drive the printed output.
 		frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:1024px;height:720px;border:0;';
 	}
-	const entry: PrintFrame = { frame, doc, loaded: false };
-	frame.onload = () => { entry.loaded = true; printWhenReady(frame); };
-	// writeSrcdoc: a kept frame is rewritten, and Firefox gives a rewritten frame no service worker (lib/srcdoc-write.js).
-	writeSrcdoc(frame, doc);
+	const entry: PrintFrame = { frame, doc, loaded: false, onLoaded: () => printWhenReady(frame) };
+	const loaded = () => { entry.loaded = true; entry.onLoaded(); };
+	// On a page with a policy the document goes into the capture shell, as the export capture frame's does: as `srcdoc` it
+	// would inherit the page's policy and print every function plot as its source (lib/capture-shell-open.js).
+	const srcdoc = () => {
+		frame.onload = loaded;
+		// writeSrcdoc: a kept frame is rewritten, and Firefox gives a rewritten frame no service worker (lib/srcdoc-write.js).
+		writeSrcdoc(frame, doc);
+	};
+	const shell = captureShellFor(runtimeUrl);
+	if (shell) writeIntoCaptureShell(frame, shell, doc, loaded, srcdoc);
+	else srcdoc();
 	slot.current = entry;
 	if (!kept) document.body.appendChild(frame);
 	// Safety: if load never fires, release the caller's loading state.
@@ -606,7 +615,7 @@ export function PrintOptionsPanel({
 			if (nup === 1 && !handout) {
 				setBuilding('print');
 				setStatus('Preparing print…');
-				printHtmlDoc(printDoc(), printFrameRef, () => { if (mountedRef.current) { setBuilding(null); setStatus(''); } }, () => activeRef.current);
+				printHtmlDoc(printDoc(), render.runtimeUrl, printFrameRef, () => { if (mountedRef.current) { setBuilding(null); setStatus(''); } }, () => activeRef.current);
 				return;
 			}
 			// Desktop, N-up / handout: the one-slide-per-page vector path can't grid or add a

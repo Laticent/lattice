@@ -281,6 +281,14 @@ describe('cold-start-eval transcript', () => {
     assert.equal(evalTool.isAction({ name: 'AskUserQuestion', input: {} }), true);
   });
 
+  test('corpus: every listed process file exists, and the totals add up', () => {
+    const c = evalTool.corpus();
+    assert.deepEqual(c.docs.filter((d) => d.tokens === null).map((d) => d.f), [], 'a listed doc is missing: update CORPUS');
+    assert.deepEqual(c.tools.filter((x) => x.lines === null).map((x) => x.f), [], 'a listed tool is missing: update CORPUS');
+    assert.equal(c.docTokens, c.docs.reduce((n, d) => n + d.tokens, 0));
+    assert.ok(c.docTokens > 0 && c.toolLines > 0);
+  });
+
   test('section() stops at the next heading of its level', () => {
     assert.equal(evalTool.section('# a\n## One\nx\n### sub\ny\n## Two\nz', '## One'), '## One\nx\n### sub\ny');
   });

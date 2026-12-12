@@ -39,7 +39,9 @@ type CaptureLoad = { url: string; controlled: boolean; failed: string[] };
 
 /**
  * Record every document an export capture frame loads: its URL, whether it had the page's service worker, and which of
- * its requests failed (status 0). Watches the subtree, since the frame may join a host that is already in the page.
+ * its requests failed (status 0). Watches the subtree, since the frame may join a host that is already in the page. The
+ * capture document is a srcdoc, or (under the page's policy) the document written into the capture shell, which takes the
+ * page's URL; the shell's own load is not a capture document.
  */
 async function armCaptureProbe(page: Page): Promise<void> {
 	await page.evaluate(() => {
@@ -49,13 +51,23 @@ async function armCaptureProbe(page: Page): Promise<void> {
 		const watch = (frame: HTMLIFrameElement) => {
 			if (seen.has(frame)) return;
 			seen.add(frame);
-			frame.addEventListener('load', () => {
+			const record = () => {
 				const win = frame.contentWindow;
 				const entries = (win?.performance.getEntriesByType('resource') ?? []) as PerformanceResourceTiming[];
 				w.__captureLoads.push({
 					url: frame.contentDocument?.URL ?? '',
 					controlled: !!win?.navigator.serviceWorker?.controller,
 					failed: entries.filter((e) => e.responseStatus === 0).map((e) => new URL(e.name).pathname),
+				});
+			};
+			// On a page with a policy the capture document is WRITTEN into the capture shell after the shell's own load
+			// (deck-export.js `openCaptureDocument`), so by the time this listener runs the frame may hold that document,
+			// still loading: record it when it completes. A srcdoc capture is complete at its load.
+			frame.addEventListener('load', () => {
+				const doc = frame.contentDocument;
+				if (!doc || doc.readyState === 'complete') return record();
+				doc.addEventListener('readystatechange', () => {
+					if (doc.readyState === 'complete') record();
 				});
 			});
 		};
@@ -73,7 +85,7 @@ async function armCaptureProbe(page: Page): Promise<void> {
 }
 
 const captureLoads = (page: Page) =>
-	page.evaluate(() => (window as unknown as { __captureLoads: CaptureLoad[] }).__captureLoads.filter((l) => l.url === 'about:srcdoc'));
+	page.evaluate(() => (window as unknown as { __captureLoads: CaptureLoad[] }).__captureLoads.filter((l) => l.url === 'about:srcdoc' || !l.url.endsWith('/lattice-capture-frame.html')));
 
 /** Export the image set through the real Share sheet; returns each slide PNG's bytes, by name. */
 async function exportImages(page: Page): Promise<Map<string, Buffer>> {

@@ -35,18 +35,15 @@ weeks for the 🧹 stale desk:
   says `Supersedes #N`, and once it merges, it closes #N with a comment linking
   itself.
 
-That covers only a session's own PRs and the PRs its own PR supersedes. Closing
-any other PR stays the owner's call.
+Closing any other PR stays the owner's call.
 
 ### Batch a session's slices into one PR — the merge cost is per PR, not per commit
 
-The section above settles how a *feature* is shaped. This one settles how a
-**session's output** is shaped, and it is the more expensive question. Measured
-over the fortnight to 2026-08-23: 50 merges, **48 of them on two days** — 25 on
-the 17th, 23 on the 18th. Every one of those cost a human authorization, and
-`engineering/workflow/merging.md` §Merging's own argument applies unchanged at this granularity: *every separate
-merge to `main` is a drift event for every open PR.* A productive night spent as
-25 PRs is 25 interruptions and 25 drift events for the same work.
+This settles how a **session's output** is shaped, the more expensive question.
+Over the fortnight to 2026-08-23: 50 merges, **48 of them on two days** (25 on the
+17th, 23 on the 18th), each a human authorization and, per `merging.md` §Merging,
+a drift event for every open PR. A night spent as 25 PRs is 25 interruptions and
+25 drift events for the same work.
 
 **So the default is one PR per session's line of work, with one commit per
 item** — the shape the continuation brief already hands the next session

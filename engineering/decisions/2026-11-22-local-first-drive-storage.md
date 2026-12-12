@@ -35,12 +35,13 @@ summary: Local-first storage with Google Drive sync, decided by the owner on 202
    as-is. Beside it, each device writes its own small Yjs update files, and every device merges all of them, so two
    devices never conflict (§6.4). Assets never conflict, because a file never changes after it is written. Chats sync
    as Yjs documents (#3147), which merge by design.
-4. **Auth: Google Identity Services now, the broker before launch.** Development and testing use Google Identity
-   Services' token model, which needs no server and no client secret. The access token lasts about an hour and lives
-   in memory only, inside an isolated context (§9.2). Only a storage click renews it: the account chip, Resume, Sync
-   now, Add from Drive, Review, or opening the Library. An editor click never renews. Local saves never wait on this.
-   A stateless broker on a Cloudflare Worker, behind the same `getAccessToken()` seam, is **required before sync is
-   offered to the public** (§4.2).
+4. **Auth: Google Identity Services, with no new infrastructure.** The Studio uses Google Identity Services' token
+   model, which needs no server and no client secret. The access token lasts about an hour and lives in memory only,
+   inside an isolated context (§9.2). When it lapses, sync pauses quietly: no popup unless the person acts, and the
+   chip reads "Sync paused · tap to resume". Only a storage action renews it: the account chip, Resume, Sync now, Add
+   from Drive, Review. Opening the Library and editor clicks never renew. Local saves never wait on this. A stateless
+   broker on a Cloudflare Worker, behind the same `getAccessToken()` seam, is a **later decision, due before public
+   launch, and not built now** (§4.4; rulings 9 and 11 as amended on 2026-12-11).
 5. **Scope: `drive.file`.** Lattice sees only the files it created or the user opened with it. Google classes this
    scope as non-sensitive, so it needs brand verification only, not the restricted-scope security audit.
 6. **The Library becomes the front door.** It gains Decks, Fonts and Audio sections, a sync badge on every item, an
@@ -184,9 +185,9 @@ OAuth client, of the Desktop type, which the owner creates when the desktop slic
 ### 4.2 Decision: (a) for development and testing; (c) required before public launch
 
 **Development and testing run on (a).** The Studio asks Google Identity Services for an access token on the user's
-Connect click and keeps it in memory. When the token expires, sync pauses. **Only a storage click renews it**: the
-account chip, Resume, Sync now, Add from Drive, Review, or opening the Library. An editor click never renews, so a
-Google popup never interrupts writing. When the user asks for a different Google account, the Studio asks before it
+Connect click and keeps it in memory. When the token expires, sync pauses. **Only a storage action renews it**: the
+account chip, Resume, Sync now, Add from Drive, Review. Opening the Library and editor clicks never renew, so a
+Google popup never interrupts writing (the quiet pause, §4.4). When the user asks for a different Google account, the Studio asks before it
 uploads anything (§6.3, Account). Local saves never wait on a token, so nothing local is lost.
 
 **While sync is paused, the warning grows with time.**
@@ -195,7 +196,7 @@ uploads anything (§6.3, Account). Local saves never wait on a token, so nothing
 - A `beforeunload` guard warns when the tab closes with changes waiting and no valid token.
 - On iOS, a backup nudge appears when `navigator.storage.persisted()` is false and changes are waiting.
 
-**(c) is required before sync is offered to the public.** It renews in the background: after a reload, while a tab
+**(c) is a later decision, due before sync is offered to the public (§4.4).** It renews in the background: after a reload, while a tab
 sits open overnight, on a phone. It keeps every property Route B protected: no accounts, no database, no user data on
 any server. It ships behind the same `getAccessToken()` seam, so no caller changes.
 
@@ -220,6 +221,13 @@ cross-site, so the cookie becomes a third-party cookie that Safari blocks, and (
 
 ### 4.3 The secret, and what the owner sets up
 
+**The client ID (2026-12-11).** The owner gave the Web client
+`859215269273-lpdp7gstogrpegodj09p4skpttee68hq.apps.googleusercontent.com`, committed in
+`docs/src/lib/drive-auth/config.ts`. Whether its JavaScript origins hold `https://lattice.style` and
+`http://localhost:4321` is unconfirmed until a real sign-in; Google answers `origin_mismatch` with the page's exact
+origin if not, and that origin goes to the storage desk.
+
+
 - **The client secret is not needed for v1.** (a) uses only the client ID. Keep the secret out of the repo, chat and
   every doc. If the broker ever ships, the secret goes into GitHub Secrets and a deploy job pushes it into the Worker's
   secret store, never into the site build. Adding that deploy job is the owner's call (CLAUDE.md, second filter).
@@ -232,6 +240,35 @@ cross-site, so the cookie becomes a third-party cookie that Safari blocks, and (
 - **Before public launch:** verify `lattice.style` in Search Console, give the consent screen a home page and a
   privacy policy on `lattice.style` (slice 5 writes the policy page), then **publish the app to "In production"**.
   Publishing "In production" is a gate before slice 9 (the broker) or slice 10 (desktop).
+
+### 4.4 Renewal without a server, and the broker as a later decision (2026-12-11)
+
+The owner asked for no new infrastructure, for auth or anything else, and for the safest renewal that adds the least
+friction. Rulings 9 and 11 are amended accordingly (§11, fourth rulings).
+
+**The quiet pause, as built in slice 5.**
+
+- No Google window opens unless the person acts. Opening the Library loads Google's script, so a tap can open the
+  window inside the tap, and does nothing else.
+- When the token lapses, the account chip reads "Sync paused · tap to resume".
+- Any storage action renews: the chip now; Resume, Sync now, Add from Drive and Review once slice 6 adds them. The
+  renewal asks with `prompt: ''` and the kept account's email as `login_hint`, so Google's window opens and closes on
+  its own (the self-closing flash). With no email kept, Google shows its account chooser.
+- Local saves never wait on a token.
+- A sign-in unused for 7 days is forgotten: name, photo, permission id and email, as if Disconnect ran. `usedAt` is
+  set on every successful sign-in or renewal.
+- Desktop (slice 10) renews silently through the keychain and needs none of this.
+
+**The broker, written up and not built.** Option (c) of §4.1, as §4.2 describes it, renews with no window at all:
+after a reload, while a tab sits open overnight, on a phone. Its cost is exactly what the owner ruled out for now:
+
+- a Cloudflare Worker on `auth.lattice.style`, with the zone on Cloudflare;
+- the client secret in GitHub Secrets, plus a deploy job to push it into the Worker (a CI change, the owner's call);
+- an encrypted refresh-token cookie, and a host to keep patched and rate-limited.
+
+**When to decide.** Before sync is offered to the public, with numbers from slice 6's testers: how often the pause
+shows per working hour, and how often a tester taps it. The seam stays: `TokenCore.getAccessToken()` is the one place
+a broker would replace, so no caller changes either way.
 
 ## 5. Scope (axis B)
 
@@ -246,6 +283,13 @@ Lattice, because Lattice did not create it and the user did not open it with Lat
 "Add from Drive…", which opens the Google Picker. Picking a file or folder grants access, and the next sync adopts it.
 The Library says so in one line. A user who uses Drive for desktop to put files on disk works with the desktop app's
 local folder, so the desktop app does not have this gap.
+
+**Name and photo come from the same scope (ruling 14).** Drive's `about.get` returns the user's `displayName`,
+`photoLink` and `permissionId` under `drive.file`, so the account chip needs no `openid` or `profile` scope and no
+second consent line. The same call returns `emailAddress`, which Lattice keeps only as the GIS `login_hint` for the
+next sign-in (ruling 14, amended 2026-12-11): it is never shown and never exported. The photo is fetched once, without the token, from
+Google's photo host, and kept as a small copy in the browser (§9.1). If a real sign-in shows the name or photo
+missing, adding `openid profile` is the owner's call, asked first.
 
 ## 6. The model (axes C, D, E)
 
@@ -534,6 +578,17 @@ that ships Drive, not after it (HARD RULE #18: shipping sync while the copy says
 false claim we created). When the broker (§4.2) ships, the copy names it honestly: "a small Lattice service
 renews your Google sign-in; it never sees your files." Slice 5 adds a privacy-policy page, which Google's consent screen requires anyway.
 
+**What the browser keeps about the account (slice 5, ruling 14).** The display name, a copy of the photo of at most
+64 KB, the `permissionId`, the email as the login hint and `usedAt`, in localStorage under `lattice:drive-account` (the
+photo apart, under `lattice:drive-photo`, so a full storage that refuses it keeps the account), until Disconnect
+deletes them or 7 days pass unused (§4.4). Never the token, and no backup carries them. The Connect dialog says this before Google's window opens, and
+the Privacy page's "Google Drive: what Lattice keeps" section says it in full. The name is a default the person can
+change: the Live "Your name" field uses it only when the person never typed a name of their own, and the account's
+own name is never saved as a typed one, so Disconnect leaves no copy. **Not yet met:** "wherever the Studio names
+the author" beyond Live. Slide comments are written as "You", and exported files name no author but the deck's
+`author:`. Putting the account name in exported files is an export change and a privacy choice, so it is put to the
+owner, not assumed.
+
 ### 9.2 Threat model (detail stays with the owner and the security desk)
 
 - **The token never touches storage.** The access token lives in memory for up to an hour and is never written to
@@ -541,12 +596,22 @@ renews your Google sign-in; it never sees your files." Slice 5 adds a privacy-po
 - **Requirement: an isolated context for the token.** The Drive access token and every Drive call live in an isolated
   context that page script and preview frames cannot reach (a dedicated worker, or a cross-origin sandboxed frame).
   The page talks to it through a narrow message API.
+  **As built (slice 5):** a dedicated worker (`docs/src/lib/drive-auth/token.worker.ts`). No message returns the
+  token. The worker also holds ruling 10: `adopt` names the account it may work for, and until about.get shows that
+  account, it refuses every Drive call but about.get. It passes only the Drive operations sync uses (files, changes,
+  revisions, uploads), never `permissions`. **What the worker is, measured honestly by the slice 5 trio:** defense in
+  depth, not a wall against same-origin script. Script that runs in the page before Connect can patch `Worker` or
+  `google` and see the token as GIS hands it over, and the broker's `Origin` check does not stop such a script
+  either. What keeps that script out is the Studio CSP (slice C, which slice 5 merges after) and the #22
+  sanitizers. A page `<meta>` policy does not govern the worker (measured 2026-12-11 on Chromium, WebKit and Gecko:
+  a module worker's `fetch` passes a `connect-src 'self'` that blocks the page's), so the worker's Google hosts need
+  no page directive.
 - **Requirement: a site CSP on the Studio.** The Studio page gets a site CSP (`followups.d/3277-p1-csp-frame-pages.md`,
   or a Studio-specific policy) that restricts `connect-src`, `img-src`, `media-src` and `frame-src`. The existing
   sanitizers (HARD RULE #22) stay.
 - **Both requirements are prerequisites of slice 5.** Detail is held by the owner and the security desk.
-- **Revocation.** Revoking access from the Google account page makes the next Drive call fail. The Library shows
-  "Reconnect", and local work continues.
+- **Revocation.** Revoking access from the Google account page makes the next Drive call fail. The chip shows
+  "Sync paused · tap to resume", and local work continues.
 - **Sign-out** calls `google.accounts.oauth2.revoke`, drops the in-memory token and the Drive page token, and leaves
   local files in place. Local data has its own action, "Remove this device's data".
 - **Once (c) ships:** the refresh token lives in an httpOnly cookie on the broker's host, which no script can
@@ -570,7 +635,7 @@ Google. Publishing the Google app "In production" is a gate before slice 9 or sl
 | 5 | **Auth.** GIS token client, the `getAccessToken()` seam, Connect and Disconnect in the Library, the privacy page. **Gated on both §9.2 requirements** | The adversarial trio; e2e against a stubbed GIS; a real sign-in on a test Google account, otherwise UNVERIFIED (HARD RULE #23) |
 | 6 | **Sync v1, plus the review and every failure state, behind a flag.** Push and pull; changes polling; journal; retries; per-device update files and compaction; outside-edit adoption; the per-slide review; the copy rewrite (§9.1); the quota guardrails (§6.3, Quotas and cost). The hold and its way out ship together | A fake Drive server covering the API calls the engine uses, driven by e2e on three projects, with two browser contexts as two devices, offline and back; a seeded property test of the merge; the quota units an hour of editing spends; real Drive on a test account, otherwise UNVERIFIED |
 | 8 | **Chats and roaming settings sync**, after #3147 | Two-context e2e; Yjs merge test |
-| 9 | **Broker.** The stateless Worker (§4.2); a gate before sync goes public | The adversarial trio; e2e against a stubbed Google token endpoint; a real renewal on a test account, otherwise UNVERIFIED |
+| 9 | **Broker.** The stateless Worker (§4.2); a later decision before sync goes public, not built now (§4.4) | The adversarial trio; e2e against a stubbed Google token endpoint; a real renewal on a test account, otherwise UNVERIFIED |
 | 10 | **Desktop:** the file-system vault plus loopback PKCE and the keychain. Waits on #2354 landing (5 weeks quiet, no merge base) | The desktop app under Xvfb: a deck edited on disk shows in the app, and the reverse |
 
 Slices 4 and 6 absorb the former 4b and 7, so there is no slice 7.
@@ -613,6 +678,30 @@ Slices 4 and 6 absorb the former 4b and 7, so there is no slice 7.
     in slice 6 (§6.3, Quotas and cost). The Cloud-console guardrails (billing left unlinked, quota alerts that are not
     email) are the owner's, tracked in `followups.d/3432-p1-drive-project-billing-off.md` and
     `followups.d/3432-p2-drive-quota-alerts.md`.
+
+**Third ruling (2026-12-11, events `68d0b349-fcf0-4e18-9250-4d3859bafea5` and
+`753e46e1-ed55-473d-968a-52b12650ed47`, relayed on #3581):**
+
+14. **Name and photo:** the Studio shows the signed-in person's name and photo. They come from Drive's `about.get`
+    (`fields=user(displayName,photoLink,permissionId)`) under `drive.file` alone; no scope is added. `openid profile`
+    is the fallback only if a real sign-in shows them missing, and only with the owner's OK. They appear on the
+    account chip, as the default name in Live sessions (the "Your name" field stays editable), and wherever the
+    Studio names the author. Everything stays local: no accounts, no database. Email is not used (§5, §9).
+    *Amended by ruling 15.*
+
+**Fourth rulings (2026-12-11, events `c13cc0a3-5c1a-464b-929e-4752d2f3916a` and
+`e8f12a77-0c3c-4f6f-aee9-193627a3cbab`, relayed on #3581):**
+
+15. **Email as the login hint.** The Drive account's email (`about.get` `user.emailAddress`) is the GIS `login_hint`
+    and nothing else. It stays in this browser, is never shown and never exported. With no email, Google's chooser
+    appears. This amends ruling 14's "Email is not used".
+16. **The quiet pause.** No popup unless the person acts. On expiry the chip reads "Sync paused · tap to resume". Any
+    storage action renews with a self-closing flash. Local saves never wait. The sign-in is forgotten after 7 days
+    unused. Desktop renews silently. This amends ruling 9: opening the Library no longer renews (§4.4).
+17. **No new infrastructure.** None for auth or image import. The Worker broker is written up as a later decision,
+    due before public launch, and not built now (§4.4). This amends ruling 11's "REQUIRED".
+18. **Author.** A new engine `author:` front-matter key, prefilled from the Google display name, written to PDF
+    `/Author` and the HTML author meta, is its own slice (AU), not slice 5. Slice 5 supplies only the name.
 
 ## 12. What was not checked
 

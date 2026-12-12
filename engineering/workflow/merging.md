@@ -136,205 +136,105 @@
   old `arm-batch … --arm` with no `--word` (a rollout guard, deleted once no open branch predates it).
   Both fail closed: an unreadable record, event or GitHub read, or a crash, refuses.
 - **Below VERY HIGH, ask once.** The command center merges a PR with a VERY HIGH card on the owner's
-  word. For a lower card it asks one question: merge it below VERY HIGH, or raise it first? It offers
-  "raise" only when the card's ceiling says an agent can raise it and the raise loop has rounds left;
-  when only the owner or a device can (`ceiling who: owner` or `device: …`), the choice is merge or
-  hold, asked once, and a device check stays on the devices desk's list as UNVERIFIED (owner,
-  2026-12-06, Workflow 1.0: "raise or merge" was asked again and again about PRs no agent could
-  raise). The owner's answer is final, and their steering is followed.
-- **One merge dialog per check-in, at most every 3 hours** (owner, 2026-12-06, Workflow 1.0; a Monte
-  Carlo on 30 days of real PRs, on the Workflow 1.0 plan page and not in this repository, estimated
-  24 taps a day falling to 15, with the 90th-percentile wait still under today's). A `card ready` line does not open a dialog by itself: the command center asks
-  at a check-in when 3 hours have passed since its last merge dialog, or sooner when 5 PRs are ready
-  or one has waited 4 hours. After the owner answers, it runs `node tools/merge-question.mjs
-  --answered <every PR the dialog asked about, "None yet" ones included>`; a dialog lost to a restart is asked again at the next check-in.
-- **A worker never asks to merge in its own chat** (owner's decision, 2026-11-29). Once the PR is
-  green, `queue:precheck` passes and the card is graded, the session posts its 🚦 card on the PR and
-  sends the command center one line, `card ready #N <sha>` (`engineering/workflow/communication.md`
-  §Status). The command center is the one place a merge is asked; `tools/merge-question.mjs` builds
-  the question, one option per PR reading "merge #N …".
-- **A merge desk feeds the command center; it never asks.** While a `desk:merge` session is live, it
-  orders the ready PRs (`npm run merge:order`) and sends the command center the order. For the PRs
-  the owner approved, the command center runs **`node tools/arm-batch.mjs <N…> --arm --word <event id>`**, never one
-  arm per PR in answer order. Arm-batch reads GitHub fresh and orders the batch: PRs that share no
-  file arm together, and of two that share a file (or one that `waits on:` the other in its living
-  comment) the second is held until the first lands, so the queue never ejects one for the other
-  (owner, 2026-12-01, event `112a5d59-2c12-4678-81a8-947babd98c14`). Only a PR that can land counts
-  as ahead: one in the merge queue, or one armed that GitHub can queue (no conflict, no failed `ci`
-  on its head, at most a check still running, or a green build in its first 10 minutes while
-  `ci-clear-stale` re-runs the head's stale failures). An armed PR that cannot land holds nothing
-  back; arm-batch lists it under "armed but blocked", with the reason (command center, 2026-12-04:
-  Dependabot #3767, armed and blocked for two days, held #3806, #3787 and #3791 over
-  `package-lock.json`). A held PR arms on a later run, after its `#N merged` line or at the
-  check-in; if it then conflicts with `main`, its session merges `main` in (HARD RULE #16). After
-  each merge lands the command center tells that PR's session `#N merged at <sha>`, and the session
-  posts its 📋 standup and 🎯 brief.
-- **A merge question quotes the overlap order.** Before building one, run `npm run conflicts`
-  (about 1 s warm) and list the PRs in its `Merge order` (the order arm-batch arms them in): independent PRs first, then each
-  cluster of PRs that share files, smaller first, so each conflict is met once. Shared files are a
-  lead, not a conflict: within a cluster, `npm run merge:order` checks the real one.
-- **Stale "head not built" failures clear themselves.** `.github/workflows/ci-stale-sweep.yml` runs
-  hourly: on every open PR whose head already has a green `ci`, it re-runs the failed ci.yml runs that
-  built nothing, and they pass (owner, 2026-12-05, #3810: "automated and doesn't involve me"). A real
-  failure is never touched (`tools/ci-stale-sweep.mjs`).
-- **arm-batch checks before and after it arms.** Before, it re-reads each head and when it was pushed
-  (the later of its first check suite and the PR's last force-push): a head that moved, or one pushed
-  in the two minutes before the run (after the gate may have checked the owner's word on the head
-  before it), is not armed. After, a head that moved is disarmed, and drafted when it is already
-  queued. Either way it is reported, so the command center asks about that head (red team,
-  2026-12-06: disarm-on-push acts only on a PR already armed when the push lands).
-- **A push disarms.** A new push to an armed PR turns GitHub's auto-merge off
-  (`.github/workflows/disarm-on-push.yml`), so the PR merges again only after the owner's word on
-  the new head.
-- PRs merge into `main` via **squash-and-merge by default** — across many
-  parallel AI sessions a single PR can carry 20+ noisy commits, and squashing
-  keeps `main` one reviewable, revertable commit per PR. Use rebase-and-merge
-  only for a deliberately curated, atomic commit series (each commit
-  independently meaningful). Never a merge commit. (This is the *merge* method.
-  It has nothing to do with rebasing: a PR need not be rebased on `main` to merge
-  — see §Keeping an open PR mergeable.)
-- **Land a large migration as *one* squash, not N separately-merged commits.**
-  Every separate merge to `main` is a drift event for *every* open PR in the repo
-  — N merges in quick succession is N chances for a committed generated file to
-  conflict with every open PR. One squash (or a tight curated series behind a single
-  merge) is one drift event. See
-  `engineering/decisions/2026-06-14-drift-watch-rebase-thrash.md`.
-- **Merge queue (live since 2026-06-30).** Authorization stays human (above); the
-  queue automates only what happens *after* you approve: you review → approve →
-  **enable auto-merge** → the queue builds your PR on top of current `main` (plus
-  any PRs ahead), re-runs the required `ci` check on that combined state, and
-  merges only if green. A PR does **not** need to be up to date to enter it. The
-  settings and the behavior in one place: §Merge queue — the facts, below.
-- **`auto_merge.merge_method` is NOT the method that will land, and on this repo it
-  reads `merge` on essentially every PR.** That field is what was *requested*; when a
-  merge queue governs the branch, the **queue's own merge method decides**, and
-  GitHub's merge-queue settings expose it as exactly that — *"Merge method: select
-  which method to use when merging queued pull requests"*. `gh` says so at the time:
-  *"The merge strategy for main is set by the merge queue."*
-
-  So a stored `"merge"` is a stale label, not a pending violation of § Merging's
-  *"never a merge commit"*. **The repo's history settles it — but only the history the
-  queue governs.** Count from the day the queue went live:
-
-  ```console
-  $ git rev-list --count --merges --since=2026-06-30 origin/main
-  0
-  ```
-
-  Zero, including PR #1613, whose `auto_merge.merge_method` has read `"merge"` for
-  weeks. Every PR since the queue lands as a squash.
-
-  **Do not drop the `--since`.** Unscoped, that command answers `33`, and a reader who
-  runs it concludes the passage is wrong. The 33 are real and they are all pre-queue,
-  2026-05-12 to 2026-05-27 under the old SlideWright org, ending at `440cf0ec`: **28 are
-  `Merge pull request` commits — PRs #1–#30 less #10 and #11, which never landed as merge
-  commits — and 5 are `main` merged INTO a feature branch** back when that was how a branch caught up. They say nothing about what
-  `auto_merge.merge_method` does today.
-
-  **And check your clone's depth before you trust either number.** A shallow clone —
-  what the cloud sandbox provisions — truncates history, so the unscoped count answers
-  `0` there for a reason that has nothing to do with the merge queue. `git rev-parse
-  --is-shallow-repository` says which you have; `git fetch --unshallow origin main`
-  makes the counts mean something.
-
-  **Read it, but do not act on it alone.** After anything arms auto-merge:
-
-  ```console
-  $ curl -sS -H "Authorization: Bearer $GITHUB_TOKEN" \
-      https://api.github.com/repos/Laticent/lattice/pulls/<N> \
-    | python3 -c "import json,sys; print(json.load(sys.stdin)['auto_merge'])"
-  ```
-
-  On a queue-governed branch (`main`), `"merge"` here is expected and harmless — do
-  **not** disable auto-merge over it. **It can also read `null` while the PR is
-  queued** (seen on #3410, #3414 and #3412 on 2026-11-22, each armed and confirmed
-  by `enable_pr_auto_merge`). So `null` is not evidence that nothing is queued. To
-  see the queue, list its branches: `git ls-remote origin
-  'refs/heads/gh-readonly-queue/*'` shows one `gh-readonly-queue/main/pr-<N>-<sha>`
-  per entry the queue has started (building, or built and waiting to merge). An armed
-  PR with a green `ci` and no branch has not started yet: the queue builds at most
-  `max_entries_to_build` (3) at once. **On a branch the queue does NOT govern, this
-  field IS what lands**, and it defaults to the repository default, which is `merge`
-  because this repo allows all three methods. That is the case worth checking.
-
-  **A narrower claim is unresolved.** #1912 reports that `enable_pr_auto_merge`
-  *ignores* a passed `mergeMethod` — `SQUASH` in, `(method: MERGE)` back. The
-  observable evidence here cannot separate "the argument was ignored" from "the queue
-  governs, so the argument is moot", and the zero-merge-commit history is consistent
-  with the second. Pass the method explicitly anyway; it costs one argument.
-
-  **Do NOT route around any of this by merging directly.** `merge_pull_request` does
-  honor `squash`, which makes it tempting — and it skips the queue's rebase-and-retest
-  against a `main` the PR has never seen, the protection added after #1535/#1547. On
-  #1870 that mattered: `main` moved nine times during the PR, twice touching files it
-  depended on.
-
-- **An ejection CLEARS auto-merge, and nothing tells you** (observed on #1535, #1547).
-  The queue tests your
-  PR on a `main` it has never seen, so a PR that was green on its own head can
-  still go red there and be ejected. Going green again is **not** enough — the
-  ejection turned auto-merge *off*, so the PR then sits green, approved, and
-  un-queued indefinitely with no notification saying "nobody is going to merge
-  you." After any ejection: fix the cause, push, and **re-arm auto-merge**, then
-  confirm it actually re-entered by looking for a fresh
-  `gh-readonly-queue/main/pr-<N>-*` workflow run. A green check is evidence the
-  PR *can* merge, never that it *is* queued.
-- **What ejects a green PR is usually a COMMITTED GENERATED FILE, not a code
-  conflict.** `build:check` byte-diffs every generated artifact, and any artifact
-  generated from *all* of something (the decision index, `dist/`) is stale the
-  moment another PR touching the same input merges ahead of you —
-  which is exactly the state the queue constructs. That is why HARD RULE #16 says
-  resolve those mechanically and force-with-lease silently, and why a generated
-  file's freshness check should assert only what one PR can be responsible for.
-  The decision index was refitted that way in #1547
-  (`engineering/decisions/2026-08-10-decisions-index-merge-queue-race.md`); `CHANGELOG.md`
-  was taken out of the shared-region business entirely in #1593
-  (`engineering/decisions/2026-08-11-changelog-fragments.md`); the rest of the build was swept
-  in #1594, which found five more aggregates and removed them
-  (`engineering/decisions/2026-08-11-generated-artifact-sweep.md` — its §1 has the method:
-  replay the merge, don't read the code). Ask the same question of the next
-  committed artifact that joins the build.
-- **Bind a closing keyword to *every* issue the PR resolves.** GitHub
-  auto-closes only the issues whose number carries its own keyword, so
-  `Closes #1, #2, #3` closes **only #1** and silently leaves the rest open.
-  Write `Closes #1, closes #2, closes #3` (one keyword per number) or one per
-  line. Two workflows enforce this: `pr-closing-keywords.yml` fails the PR when
-  it sees a bare comma-list after a keyword, and `pr-autoclose-issues.yml`
-  re-parses the body on merge and closes the whole list as a backstop. Don't
-  hand-close the stragglers after the fact — fix the keywords.
-- **Reconcile each closing issue with what shipped — before the merge.** A
-  card's title/body is the upstream *request*; implementation routinely narrows,
-  shifts, or splits it. The merge auto-closes the issue and **freezes its text as
-  the permanent record**, so before you merge, make the card read true: tighten a
-  now-misleading title, strike scope that was dropped or split out, and note
-  anything deferred. If the PR body is the fuller account, a one-line pointer
-  (`superseded by the PR — see #N`) is enough; the card need not restate the PR.
-  The bar is **no closed card describes work that didn't happen.** This is the
-  issue-side analog of keeping the PR title/body honest (HARD RULE #13) — and
-  nothing automates it, so it's on the agent driving the merge.
-- **Post-merge teardown.** Once the merge is confirmed:
-  1. `git fetch origin`
-  2. `git reset --hard origin/main` (or cut the next branch straight from
-     `origin/main`).
-  3. Delete the remote branch (usually automatic on merge); remove the worktree if
-     one was used.
-  4. Post-merge standup.
-  There is no background drift watch to stop first — it's retired (see `engineering/workflow/open-pr.md` §"Keeping
-  an open PR mergeable"), which is what made the old teardown a strict,
-  one-at-a-time sequence (a background poller racing a foreground `reset` for a
-  ref lock). Distinguish drift cases: "`main` moved under an OPEN PR" needs nothing
-  unless it conflicts (the queue handles it); "my PR just merged, `main` moved" is expected — just sync, it
-  is not a rebase trigger (it's the local-`main` divergence below).
-- After a squash-merge, your **local `main` has diverged** from the squashed
-  `origin/main` (it still carries the pre-squash commits). Don't rebase onto it
-  or branch from it — `git fetch origin && git reset --hard origin/main`, or cut
-  the next branch straight from `origin/main`. The Stop hook's "N unverified
-  commits / rewrite history" nag is exactly this divergence surfacing
-  (`origin/main..HEAD` enumerating the stale local commits); the fix is to
-  **sync local `main`**, never to force-push or rewrite shared history. GitHub
-  is the verification source of truth — squash merges are committed by GitHub
-  (`noreply@github.com`) and show **Verified** there regardless of the local
-  `%G?` check.
+  word. For a lower card it asks once: merge it below VERY HIGH, or raise it first? It offers "raise" only
+  when the card's ceiling says an agent can and the raise loop has rounds left; when only the owner or a
+  device can (`ceiling who: owner` or `device: …`), the choice is merge or hold, asked once, and a device
+  check stays on the devices desk's list as UNVERIFIED (owner, 2026-12-06, Workflow 1.0: "raise or merge"
+  was asked again and again about PRs no agent could raise). The answer is final; steering is followed.
+- **One merge dialog per check-in, at most every 3 hours** (owner, 2026-12-06, Workflow 1.0; a Monte Carlo
+  on 30 days of real PRs, on the Workflow 1.0 plan page and not in this repository, estimated 24 taps a day
+  falling to 15, the 90th-percentile wait still under today's). A `card ready` line opens no dialog: the
+  command center asks at a check-in 3 hours after its last merge dialog, or sooner when 5 PRs are ready or
+  one has waited 4 hours. After the answer it runs `node tools/merge-question.mjs --answered <every PR the
+  dialog asked about, "None yet" ones included>`; a dialog lost to a restart is asked at the next check-in.
+- **A worker never asks to merge in its own chat** (owner's decision, 2026-11-29). Green, `queue:precheck`
+  passing and the card graded, it posts its 🚦 card on the PR and sends the command center
+  `card ready #N <sha>` (`communication.md` §Status). `tools/merge-question.mjs` builds the one question,
+  one option per PR reading "merge #N …".
+- **A merge desk feeds the command center; it never asks.** A live `desk:merge` orders the ready PRs
+  (`npm run merge:order`) and sends the order. For the approved PRs the command center runs
+  **`node tools/arm-batch.mjs <N…> --arm --word <event id>`**, never one arm per PR in answer order.
+  Arm-batch reads GitHub fresh: PRs sharing no file arm together; of two that share a file (or one that
+  `waits on:` the other in its living comment) the second is held until the first lands, so the queue never
+  ejects one for the other (owner, 2026-12-01, event `112a5d59-2c12-4678-81a8-947babd98c14`). Only a PR that
+  can land counts as ahead: one in the queue, or armed and queueable (no conflict, no failed `ci` on its
+  head, at most a check still running, or a green build in its first 10 minutes while `ci-clear-stale`
+  re-runs stale failures). An armed PR that cannot land holds nothing back and is listed under "armed but
+  blocked" with the reason (2026-12-04: Dependabot #3767, blocked two days, held #3806, #3787 and #3791 over
+  `package-lock.json`). A held PR arms on a later run, after its `#N merged` line or at the check-in; if it
+  then conflicts, its session merges `main` in (#16). After each merge lands the command center tells the
+  session `#N merged at <sha>`, and it posts its 📋 standup and 🎯 brief.
+- **A merge question quotes the overlap order**: run `npm run conflicts` (about 1 s warm) and list PRs in
+  its `Merge order` (arm-batch's order): independent first, then each cluster sharing files, smaller first,
+  so each conflict is met once. Shared files are a lead, not a conflict; `npm run merge:order` checks the
+  real one within a cluster.
+- **Stale "head not built" failures clear themselves**: `.github/workflows/ci-stale-sweep.yml` runs hourly
+  and, on every open PR whose head already has a green `ci`, re-runs the failed ci.yml runs that built
+  nothing (owner, 2026-12-05, #3810: "automated and doesn't involve me"). A real failure is never touched
+  (`tools/ci-stale-sweep.mjs`).
+- **arm-batch checks before and after it arms.** Before, it re-reads each head and its push time (the later
+  of its first check suite and the PR's last force-push): a moved head, or one pushed in the two minutes
+  before the run, is not armed. After, a moved head is disarmed, and drafted if already queued. Either way
+  it is reported so the command center asks about that head (red team, 2026-12-06: disarm-on-push acts only
+  on a PR already armed when the push lands).
+- **A push disarms**: a new push to an armed PR turns auto-merge off (`.github/workflows/disarm-on-push.yml`),
+  so it merges again only on the owner's word on the new head.
+- PRs merge into `main` by **squash-and-merge by default**: one reviewable, revertable commit per PR however
+  noisy the branch. Rebase-and-merge only for a deliberately curated series of independently meaningful
+  commits; never a merge commit. (This is the merge method, unrelated to rebasing: a PR need not be rebased
+  to merge, §Keeping an open PR mergeable.)
+- **Land a large migration as *one* squash, not N separately-merged commits**: each merge to `main` is a
+  drift event for every open PR (`engineering/decisions/2026-06-14-drift-watch-rebase-thrash.md`).
+- **Merge queue (live since 2026-06-30).** Authorization stays human; the queue automates what follows
+  approval: arm auto-merge, and it builds the PR on current `main` plus any PRs ahead, re-runs the required
+  `ci` on that state, and merges only if green. A PR need not be up to date to enter. Settings: §Merge queue
+  — the facts.
+- **`auto_merge.merge_method` is NOT the method that will land, and on this repo it reads `merge` on
+  essentially every PR.** Where a merge queue governs the branch, the queue's own merge method decides
+  (`gh`: *"The merge strategy for main is set by the merge queue."*), so a stored `"merge"` on `main` is a
+  stale label, not a breach of "never a merge commit": do **not** disable auto-merge over it. Since the
+  queue went live, `git rev-list --count --merges --since=2026-06-30 origin/main` is `0`, #1613 included
+  (keep the `--since` and unshallow first: `engineering/gotchas/ci.md`, the merge-count entry). **It can also read `null` while the PR is queued** (#3410, #3414, #3412 on
+  2026-11-22, each confirmed armed), so `null` is not evidence nothing is queued: `git ls-remote origin
+  'refs/heads/gh-readonly-queue/*'` shows one `gh-readonly-queue/main/pr-<N>-<sha>` per started entry; an
+  armed green PR with no branch has not started (the queue builds at most `max_entries_to_build`, 3, at
+  once). **On a branch the queue does NOT govern, this field IS what lands**, and defaults to `merge`
+  (all three methods are allowed): that is the case worth checking. #1912 reports `enable_pr_auto_merge`
+  ignores a passed `mergeMethod`; the evidence cannot tell that from "the queue governs", so pass the method
+  explicitly anyway. **Do NOT route around any of this by merging directly**: `merge_pull_request` honors
+  `squash` but skips the queue's retest against a `main` the PR has never seen, the protection added after
+  #1535/#1547 (on #1870 `main` moved nine times during the PR, twice touching its files).
+- **An ejection CLEARS auto-merge, and nothing tells you** (#1535, #1547). The queue tests the PR on a
+  `main` it has never seen, so a green PR can go red there and be ejected, then sit green and un-queued
+  forever. After any ejection: fix, push, **re-arm auto-merge**, and confirm a fresh
+  `gh-readonly-queue/main/pr-<N>-*` run. A green check says the PR *can* merge, never that it *is* queued.
+- **What ejects a green PR is usually a COMMITTED GENERATED FILE, not a code conflict.** `build:check`
+  byte-diffs every generated artifact, and one built from *all* of something (the decision index, `dist/`)
+  is stale once another PR on the same input merges ahead, exactly the state the queue builds. So #16
+  resolves those mechanically, and a generated file's freshness check should assert only what one PR can be
+  responsible for: the decision index in #1547
+  (`engineering/decisions/2026-08-10-decisions-index-merge-queue-race.md`), `CHANGELOG.md` in #1593
+  (`engineering/decisions/2026-08-11-changelog-fragments.md`), five more aggregates in #1594
+  (`engineering/decisions/2026-08-11-generated-artifact-sweep.md`, §1: replay the merge, don't read the
+  code). Ask the same of the next committed artifact.
+- **Bind a closing keyword to *every* issue the PR resolves**: `Closes #1, #2, #3` closes **only #1**.
+  Write `Closes #1, closes #2, closes #3` or one per line. `pr-closing-keywords.yml` fails a bare
+  comma-list and `pr-autoclose-issues.yml` closes the whole list on merge as a backstop; fix the keywords,
+  don't hand-close stragglers.
+- **Reconcile each closing issue with what shipped — before the merge.** The merge freezes the issue's text
+  as the permanent record, so first make it true: tighten a misleading title, strike dropped or split scope,
+  note what was deferred (a pointer, `superseded by the PR — see #N`, is enough). The bar: **no closed card
+  describes work that didn't happen** (the issue-side of #13); nothing automates it.
+- **Post-merge teardown**, once the merge is confirmed: `git fetch origin`; `git reset --hard origin/main`
+  (or cut the next branch from `origin/main`); delete the remote branch (usually automatic) and any
+  worktree; post the standup. No drift watch needs stopping (retired, `open-pr.md` §"Keeping an open PR
+  mergeable"). "`main` moved under an OPEN PR" needs nothing unless it conflicts; "my PR merged, `main`
+  moved" is just a sync, never a rebase trigger.
+- After a squash-merge your **local `main` has diverged** from `origin/main` (it keeps the pre-squash
+  commits). Never rebase onto or branch from it: `git fetch origin && git reset --hard origin/main`. The Stop
+  hook's "N unverified commits / rewrite history" nag is this divergence (`origin/main..HEAD`); the fix is
+  to **sync local `main`**, never to force-push or rewrite shared history. GitHub is the source of truth:
+  squash merges are committed by `noreply@github.com` and show **Verified** whatever local `%G?` says.
 
 ### Merge queue — the facts
 
@@ -374,51 +274,39 @@ it passes, that exact tree becomes `main`.
 - **Another PR merging does not turn yours red.** Your PR's own `ci` result stays
   what it was. If the PR page shows red after a merge, it is either a real conflict
   (`mergeable_state: dirty` — rebase) or a check that is not `ci`.
-- **A Claude Code hook warns before a needless catch-up.**
-  `.claude/hooks/warn-needless-catchup.sh` fires before an agent's
-  `git rebase|merge|pull … main` when the branch merges cleanly with `main`. It only
-  warns. A rebase is still right on a real conflict, when you need a specific commit
-  from `main` (name it in the commit message), or after a queue ejection. GitHub's
-  "Update branch" costs the same CI run.
-- **Drafting does not stop a merge-group run already in flight.** On 2026-11-21
-  #3386 was converted to draft while its queue run was running; that run held the
-  branch locked, so the fix could not be pushed, and it merged the old head anyway
-  (#3409 restores it). Its session reported disabling auto-merge too (#3409), but
-  GitHub's event log for #3386 records no auto-merge or dequeue event before the merge,
-  so whether that took effect is unknown. #3899 confirmed it on 2026-12-07: drafted
-  7 s after it was queued, it landed 23 min later. **Removing the PR from the queue
-  does stop an in-flight run**: on 2026-12-07 `dequeuePullRequest` took #3931 out while
-  its merge group was building, and its queue branch was deleted (run 47744952894).
-  Stop a queued PR with `node tools/stop-merges.mjs <N>`, never with a draft.
-- **Direct merges are refused.** `merge_pull_request` returns 405 "Changes must be
-  made through the merge queue". After the owner's typed approval and the head
-  check, arm the queue with `node tools/arm-batch.mjs <N…> --arm --word <event id>` (squash) instead.
-- **The queue cannot fix a real conflict.** A textual conflict, most often a
-  committed generated file (a gallery PDF, a showcase WebP, a bundle, a golden),
-  keeps the PR out of the queue or ejects it. That is the one case that needs a
-  rebase. Most of those files are now off the conflict path: pull requests no longer commit
-  PDFs, the indexes are not committed, and the route budget takes a per-PR file. Committed
-  generated JS under `lib/` is the one class left, deferred by the owner. The per-file list
-  is `engineering/decisions/2026-10-06-conflict-reduction.md` §5.
+- **A Claude Code hook warns before a needless catch-up**: `.claude/hooks/warn-needless-catchup.sh`
+  warns (only) before an agent's `git rebase|merge|pull … main` when the branch merges cleanly. A rebase is
+  still right on a real conflict, for a specific commit from `main` (name it in the commit message), or
+  after an ejection. GitHub's "Update branch" costs the same CI run.
+- **Drafting does not stop a merge-group run already in flight.** #3386, drafted mid-run on 2026-11-21,
+  merged its old head anyway (the run held the branch locked; #3409 restores it; its reported auto-merge
+  disable left no event in GitHub's log, so whether it took effect is unknown), and #3899, drafted 7 s
+  after queueing on 2026-12-07, landed 23 min later. **Removing the PR from the queue does stop an
+  in-flight run**: `dequeuePullRequest` took #3931 out mid-build on 2026-12-07 and its queue branch was
+  deleted (run 47744952894). Stop a queued PR with `node tools/stop-merges.mjs <N>`, never a draft.
+- **Direct merges are refused**: `merge_pull_request` returns 405 "Changes must be made through the merge
+  queue". After the owner's typed approval and the head check, arm with
+  `node tools/arm-batch.mjs <N…> --arm --word <event id>` (squash).
+- **The queue cannot fix a real conflict.** A textual conflict, most often a committed generated file (a
+  gallery PDF, a showcase WebP, a bundle, a golden), keeps the PR out or ejects it: the one case that needs
+  a rebase. PRs no longer commit PDFs, indexes are not committed and the route budget takes a per-PR file;
+  committed generated JS under `lib/` is the one class left, deferred by the owner
+  (`engineering/decisions/2026-10-06-conflict-reduction.md` §5).
 - **An ejection clears auto-merge.** Re-arm it after the fix (§Merging, above).
-- **`golden-diff` and `studio-smoke` run only on `pull_request`, never in the
-  queue.** On a behind PR their before/after images compare against the base of
-  your last push, so they can be a few merges old. `ci` still gates correctness.
-  (`studio-smoke` did run in the queue, unread, until 2026-10-29: the queue forces
-  the `docs` tier on, and its `if` did not check the event.)
-- **`unit (node 24)` runs only in the queue, and only when a group changes a dependency or
-  CI path** (any `package.json` or `package-lock.json`, `.nvmrc`, `.github/**`; since
-  2026-11-29, the owner's option 2 on #3656). A pull request runs `unit (node 22)` alone. In 999
-  PR runs and 100 queue runs the node 24 leg caught nothing node 22 did not. A node-24-only break
-  in code that changes no dependency can land on `main`; `unit-node24-nightly.yml` runs the full
-  suite on 24 each night and its red run goes to the deps/nightly desk. The per-job evidence is
-  `engineering/decisions/2026-10-29-ci-job-tiers.md`.
-- **`integration` (the render slice) runs only in the queue** since 2026-11-21 (the
-  owner's D2, `engineering/decisions/2026-11-21-ci-load-plan.md`). It was 40% of PR job-minutes, and
-  the queue already ran it in full. **So before the merge ask, a PR that touches the
-  `code` paths runs the slice locally**, with the venue conformance ratchet, the tier's fifth
-  leg (`integration-venue`): `npm run evidence` lists both as "the PR render slice", and `engineering/workflow/pre-merge-card.md` §The raise
-  loop runs every `local` row. Skip it and a render break
-  first shows as a queue ejection, which re-tests every entry behind it. In the queue
-  the `ci` gate fails a run whose `integration` was skipped, so the tier cannot drop
-  out of the one place it still runs.
+- **`golden-diff` and `studio-smoke` run only on `pull_request`, never in the queue**, so on a behind PR
+  their images compare against your last push's base and can be a few merges old; `ci` still gates
+  correctness. (`studio-smoke` ran in the queue, unread, until 2026-10-29: the queue forces the `docs` tier
+  on and its `if` did not check the event.)
+- **`unit (node 24)` runs only in the queue, and only when a group changes a dependency or CI path** (any
+  `package.json` or `package-lock.json`, `.nvmrc`, `.github/**`; since 2026-11-29, the owner's option 2 on
+  #3656); a PR runs `unit (node 22)` alone. In 999 PR runs and 100 queue runs node 24 caught nothing node 22
+  did not. A node-24-only break in code that changes no dependency can land; `unit-node24-nightly.yml` runs
+  the full suite on 24 nightly and its red goes to the deps/nightly desk
+  (`engineering/decisions/2026-10-29-ci-job-tiers.md`).
+- **`integration` (the render slice) runs only in the queue** since 2026-11-21 (the owner's D2,
+  `engineering/decisions/2026-11-21-ci-load-plan.md`; it was 40% of PR job-minutes). **So before the merge
+  ask, a PR that touches the `code` paths runs the slice locally**, with the venue conformance ratchet
+  (`integration-venue`, the tier's fifth leg): `npm run evidence` lists both as "the PR render slice", and
+  `pre-merge-card.md` §The raise loop runs every `local` row. Skipped, a render break first shows as an
+  ejection that re-tests every entry behind it. In the queue, `ci` fails a run whose `integration` was
+  skipped, so the tier cannot drop out of the one place it runs.
