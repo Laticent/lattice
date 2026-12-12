@@ -436,7 +436,7 @@ const PREVIEW_MIN = PREVIEW_CHROME.splitPreviewMin;
 // theme, incl. the AA color-blind-safe set). BUILTIN_PALETTES = anything we can
 // drive through `data-palette`.
 
-// The model layer (mastro.ts: the AI actions, fuse.js, the reference docs) loads on demand (#3644). Its handlers
+// The model layer (mastro.ts: the AI actions, MiniSearch, the reference docs) loads on demand (#3644). Its handlers
 // import it; the live status comes from a probe the shell mounts once Coach, chat or a selection needs it.
 const Mastro = () => import('./mastro');
 const mastroStatusPanel = lazyPanel('AI status', () => import('./mastro').then((m) => m.MastroStatusProbe));
