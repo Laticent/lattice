@@ -25,9 +25,10 @@ page:
   how_to_read: |
     Each requirement has an **ID** that never changes, so you can cite it. IDs read `FR`
     (functional) or `NFR` (non-functional), then the category, then a number: `NFR-SEC-003`.
-    The **Requirement** says what is guaranteed. The **Value** is the rule or the measured
-    number. **Enforced** says what keeps it true, and **Evidence** links to the tests and the
-    source. The summary counts each category by how it is enforced.
+    Each category opens with a short index; click an ID for its details. The details say what
+    is guaranteed, the **Value** (the rule or the measured number), what keeps it true
+    (**Enforced**), and the **Evidence**: links to the tests and the source. The summary counts
+    each category by how it is enforced.
   enforcement:
     gated: A test or check runs on every change, and a change that breaks it can't merge.
     nightly: A test checks it every night and reports a failure, but a failure does not block a merge.

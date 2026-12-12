@@ -242,7 +242,7 @@ const fileLink = (f) => `[${f.replace(/#.*$/, '').split('/').pop()}](${REPO}${f}
 const sourceLink = (s) => (s.startsWith('/') ? `[${s.replace(/^\/|\/$/g, '')}](${s})` : fileLink(s));
 const anchor = (c) => `${c.id}-${c.title}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, '');
 
-function evidenceCell(r, ls) {
+function evidenceLines(r, ls) {
   const out = [];
   const seen = new Set();
   for (const e of evidenceOf(r, ls)) {
@@ -252,7 +252,7 @@ function evidenceCell(r, ls) {
     out.push(`${e.kind === 'test' ? 'Test' : 'Check'} (${where}): ${fileLink(e.file)}`);
   }
   for (const s of r.sources || []) out.push(`Source: ${sourceLink(s)}`);
-  return out.join('<br />');
+  return out;
 }
 
 function generated(io = realFs) {
@@ -280,11 +280,21 @@ function generated(io = realFs) {
     L.push(`## ${heading}`, '');
     for (const c of data.categories.filter((x) => x.kind === kind)) {
       L.push(`### ${c.id} ${c.title}`, '', c.intro.trim(), '');
-      L.push('| ID | Requirement | Value | Enforced | Evidence |', '|---|---|---|---|---|');
-      for (const r of byCat(c.id)) {
-        L.push(`| <span id="${r.id.toLowerCase()}">${r.id}</span> | **${cell(r.title)}.** ${cell(r.guarantee)} | ${cell(resolveValue(r.value, io))} | ${LABEL[r.enf]} | ${evidenceCell(r, ls)} |`);
-      }
+      // The index: two columns, the ID leading the title, so it reads on a phone (a column of IDs
+      // alone broke at every hyphen at 390 px). Each ID links to its block below.
+      L.push('| Requirement | Enforced |', '|---|---|');
+      for (const r of byCat(c.id)) L.push(`| [${r.id}](#${r.id.toLowerCase()}) ${cell(r.title)} | ${LABEL[r.enf]} |`);
       L.push('');
+      // The blocks: the guarantee as prose, then three labeled lines. The ID anchor never changes.
+      for (const r of byCat(c.id)) {
+        L.push(`#### <span id="${r.id.toLowerCase()}">${r.id}</span> ${r.title}`, '');
+        L.push(cell(r.guarantee), '');
+        L.push(`- **Value:** ${cell(resolveValue(r.value, io))}`);
+        L.push(`- **Enforced:** ${LABEL[r.enf]}`);
+        const ev = evidenceLines(r, ls);
+        if (ev.length) L.push(`- **Evidence:** ${ev.join('; ')}`);
+        L.push('');
+      }
     }
   }
   L.push('## Known gaps', '', p.gaps_intro.trim(), '');

@@ -17,9 +17,10 @@ CI holds a guarantee yet, [Known gaps](#known-gaps) says so.
 
 Each requirement has an **ID** that never changes, so you can cite it. IDs read `FR`
 (functional) or `NFR` (non-functional), then the category, then a number: `NFR-SEC-003`.
-The **Requirement** says what is guaranteed. The **Value** is the rule or the measured
-number. **Enforced** says what keeps it true, and **Evidence** links to the tests and the
-source. The summary counts each category by how it is enforced.
+Each category opens with a short index; click an ID for its details. The details say what
+is guaranteed, the **Value** (the rule or the measured number), what keeps it true
+(**Enforced**), and the **Evidence**: links to the tests and the source. The summary counts
+each category by how it is enforced.
 
 | Enforced | Meaning |
 |---|---|
@@ -53,72 +54,304 @@ source. The summary counts each category by how it is enforced.
 
 Writing a deck in Markdown.
 
-| ID | Requirement | Value | Enforced | Evidence |
-|---|---|---|---|---|
-| <span id="fr-auth-001">FR-AUTH-001</span> | **Decks are plain Markdown.** A deck is one Markdown file in Lattice Flavored Markdown (LFM). LFM is published as a spec, and conformance cases cover each part of it that a deck can show. | 21 conformance case files | Gated | Test (`unit` job): [lfm-conformance.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/spec/lfm-conformance.test.js)<br />Source: [spec/lfm](/spec/lfm/) |
-| <span id="fr-auth-002">FR-AUTH-002</span> | **Slides use a fixed catalog of layouts.** Each slide picks a layout (a component) or a chart type from a fixed catalog. Every sample of every component passes the linter. | 52 components and 28 chart types | Gated | Test (`unit` job): [skeletons-lint-clean.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/components/skeletons-lint-clean.test.js)<br />Source: [components](https://github.com/Laticent/lattice/blob/main/lib/components) |
-| <span id="fr-auth-003">FR-AUTH-003</span> | **The linter reports in one published format.** The linter reports its findings in one published format, so editors and other tools can show them. | Findings follow the LFM Diagnostic Protocol. | Gated | Test (`unit` job): [diagnostics-schema.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/authoring/diagnostics-schema.test.js)<br />Source: [spec/diagnostics](/spec/diagnostics/) |
-| <span id="fr-auth-004">FR-AUTH-004</span> | **Every shipped deck lints clean.** Every example and sample deck in the repository passes the linter in strict mode. | No error or warning, outside a short list of sanctioned exemptions. | Gated | Check (`lint` job): [lint-deck.js](https://github.com/Laticent/lattice/blob/main/tools/lint-deck.js)<br />Source: [skill.md](https://github.com/Laticent/lattice/blob/main/design/skill.md) |
-| <span id="fr-auth-005">FR-AUTH-005</span> | **Lint fixes keep the file intact.** `lattice lint --fix` replaces outdated settings in place, and keeps the file's line endings and byte-order mark. | CRLF line endings and the byte-order mark survive a fix. | Gated | Test (`unit` job): [lint-command.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/cli/lint-command.test.js)<br />Source: [reference/cli](/reference/cli/) |
+| Requirement | Enforced |
+|---|---|
+| [FR-AUTH-001](#fr-auth-001) Decks are plain Markdown | Gated |
+| [FR-AUTH-002](#fr-auth-002) Slides use a fixed catalog of layouts | Gated |
+| [FR-AUTH-003](#fr-auth-003) The linter reports in one published format | Gated |
+| [FR-AUTH-004](#fr-auth-004) Every shipped deck lints clean | Gated |
+| [FR-AUTH-005](#fr-auth-005) Lint fixes keep the file intact | Gated |
+
+#### <span id="fr-auth-001">FR-AUTH-001</span> Decks are plain Markdown
+
+A deck is one Markdown file in Lattice Flavored Markdown (LFM). LFM is published as a spec, and conformance cases cover each part of it that a deck can show.
+
+- **Value:** 21 conformance case files
+- **Enforced:** Gated
+- **Evidence:** Test (`unit` job): [lfm-conformance.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/spec/lfm-conformance.test.js); Source: [spec/lfm](/spec/lfm/)
+
+#### <span id="fr-auth-002">FR-AUTH-002</span> Slides use a fixed catalog of layouts
+
+Each slide picks a layout (a component) or a chart type from a fixed catalog. Every sample of every component passes the linter.
+
+- **Value:** 52 components and 28 chart types
+- **Enforced:** Gated
+- **Evidence:** Test (`unit` job): [skeletons-lint-clean.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/components/skeletons-lint-clean.test.js); Source: [components](https://github.com/Laticent/lattice/blob/main/lib/components)
+
+#### <span id="fr-auth-003">FR-AUTH-003</span> The linter reports in one published format
+
+The linter reports its findings in one published format, so editors and other tools can show them.
+
+- **Value:** Findings follow the LFM Diagnostic Protocol.
+- **Enforced:** Gated
+- **Evidence:** Test (`unit` job): [diagnostics-schema.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/authoring/diagnostics-schema.test.js); Source: [spec/diagnostics](/spec/diagnostics/)
+
+#### <span id="fr-auth-004">FR-AUTH-004</span> Every shipped deck lints clean
+
+Every example and sample deck in the repository passes the linter in strict mode.
+
+- **Value:** No error or warning, outside a short list of sanctioned exemptions.
+- **Enforced:** Gated
+- **Evidence:** Check (`lint` job): [lint-deck.js](https://github.com/Laticent/lattice/blob/main/tools/lint-deck.js); Source: [skill.md](https://github.com/Laticent/lattice/blob/main/design/skill.md)
+
+#### <span id="fr-auth-005">FR-AUTH-005</span> Lint fixes keep the file intact
+
+`lattice lint --fix` replaces outdated settings in place, and keeps the file's line endings and byte-order mark.
+
+- **Value:** CRLF line endings and the byte-order mark survive a fix.
+- **Enforced:** Gated
+- **Evidence:** Test (`unit` job): [lint-command.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/cli/lint-command.test.js); Source: [reference/cli](/reference/cli/)
 
 ### FR-RND Rendering
 
 Turning Markdown into slides.
 
-| ID | Requirement | Value | Enforced | Evidence |
-|---|---|---|---|---|
-| <span id="fr-rnd-001">FR-RND-001</span> | **A deck with no palette uses the default.** A deck that names no palette uses the default. When several sources name one, the first found wins: the command-line flag, then the `LATTICE_PALETTE` variable, then the deck's `theme:` setting (or its preset's). | Default palette: `cuoio` | Gated | Test (`unit` job): [default-palette.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/palette/default-palette.test.js)<br />Test (`unit` job): [palette-resolution.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/palette/palette-resolution.test.js)<br />Source: [resolve-palette.js](https://github.com/Laticent/lattice/blob/main/lib/core/resolve-palette.js) |
-| <span id="fr-rnd-002">FR-RND-002</span> | **Every brand palette comes in light and dark.** Each brand palette ships a light and a dark version. Four more palettes, one for each kind of color blindness, read the same in either mode. | 14 brand palettes in light and dark, plus 4 color-blind palettes | Gated | Test (`unit` job): [theme-contract.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/palette/theme-contract.test.js)<br />Source: [README.md](https://github.com/Laticent/lattice/blob/main/themes/README.md) |
-| <span id="fr-rnd-003">FR-RND-003</span> | **The command line and the Studio pack the same player.** The command line and the Studio build the self-contained HTML player with one shared packer, so the same input gives the same bytes from either. The two still render slides separately, and those renders are not byte-identical. | Byte-identical player packing. | Gated | Test (`integration` job): [player-host-parity.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/player-host-parity.test.js)<br />Source: [architecture.md](https://github.com/Laticent/lattice/blob/main/engineering/architecture.md) |
-| <span id="fr-rnd-004">FR-RND-004</span> | **Old decks render the same once migrated.** Every shipped deck, written in the older `<!-- @meta -->` comment syntax and migrated with `lattice migrate meta`, renders byte-identical HTML and CSS. Unmigrated, the old syntax no longer sets anything. | Byte-identical HTML and CSS after migration. | Gated | Test (`integration` job): [meta-record-identity.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/invariants/meta-record-identity.test.js)<br />Source: [reference/cli](/reference/cli/) |
-| <span id="fr-rnd-005">FR-RND-005</span> | **Every component renders in light and dark.** Lattice keeps a sample deck for each group of components. Each generated one renders one slide per component plus a title slide, in light and in dark. The two hand-written ones (diagram, legal) have the same slide count in both. | Slides = components + 1, in each mode. | Nightly | Test (nightly): [bucket-galleries.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/components/bucket-galleries.test.js) |
+| Requirement | Enforced |
+|---|---|
+| [FR-RND-001](#fr-rnd-001) A deck with no palette uses the default | Gated |
+| [FR-RND-002](#fr-rnd-002) Every brand palette comes in light and dark | Gated |
+| [FR-RND-003](#fr-rnd-003) The command line and the Studio pack the same player | Gated |
+| [FR-RND-004](#fr-rnd-004) Old decks render the same once migrated | Gated |
+| [FR-RND-005](#fr-rnd-005) Every component renders in light and dark | Nightly |
+
+#### <span id="fr-rnd-001">FR-RND-001</span> A deck with no palette uses the default
+
+A deck that names no palette uses the default. When several sources name one, the first found wins: the command-line flag, then the `LATTICE_PALETTE` variable, then the deck's `theme:` setting (or its preset's).
+
+- **Value:** Default palette: `cuoio`
+- **Enforced:** Gated
+- **Evidence:** Test (`unit` job): [default-palette.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/palette/default-palette.test.js); Test (`unit` job): [palette-resolution.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/palette/palette-resolution.test.js); Source: [resolve-palette.js](https://github.com/Laticent/lattice/blob/main/lib/core/resolve-palette.js)
+
+#### <span id="fr-rnd-002">FR-RND-002</span> Every brand palette comes in light and dark
+
+Each brand palette ships a light and a dark version. Four more palettes, one for each kind of color blindness, read the same in either mode.
+
+- **Value:** 14 brand palettes in light and dark, plus 4 color-blind palettes
+- **Enforced:** Gated
+- **Evidence:** Test (`unit` job): [theme-contract.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/palette/theme-contract.test.js); Source: [README.md](https://github.com/Laticent/lattice/blob/main/themes/README.md)
+
+#### <span id="fr-rnd-003">FR-RND-003</span> The command line and the Studio pack the same player
+
+The command line and the Studio build the self-contained HTML player with one shared packer, so the same input gives the same bytes from either. The two still render slides separately, and those renders are not byte-identical.
+
+- **Value:** Byte-identical player packing.
+- **Enforced:** Gated
+- **Evidence:** Test (`integration` job): [player-host-parity.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/player-host-parity.test.js); Source: [architecture.md](https://github.com/Laticent/lattice/blob/main/engineering/architecture.md)
+
+#### <span id="fr-rnd-004">FR-RND-004</span> Old decks render the same once migrated
+
+Every shipped deck, written in the older `<!-- @meta -->` comment syntax and migrated with `lattice migrate meta`, renders byte-identical HTML and CSS. Unmigrated, the old syntax no longer sets anything.
+
+- **Value:** Byte-identical HTML and CSS after migration.
+- **Enforced:** Gated
+- **Evidence:** Test (`integration` job): [meta-record-identity.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/invariants/meta-record-identity.test.js); Source: [reference/cli](/reference/cli/)
+
+#### <span id="fr-rnd-005">FR-RND-005</span> Every component renders in light and dark
+
+Lattice keeps a sample deck for each group of components. Each generated one renders one slide per component plus a title slide, in light and in dark. The two hand-written ones (diagram, legal) have the same slide count in both.
+
+- **Value:** Slides = components + 1, in each mode.
+- **Enforced:** Nightly
+- **Evidence:** Test (nightly): [bucket-galleries.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/components/bucket-galleries.test.js)
 
 ### FR-EXP Export
 
 The files a deck can become.
 
-| ID | Requirement | Value | Enforced | Evidence |
-|---|---|---|---|---|
-| <span id="fr-exp-001">FR-EXP-001</span> | **The command line exports seven file formats.** `lattice` writes PDF, PowerPoint, OpenDocument, one PNG per slide, a ZIP of slide images, HTML, and `.lattice` files. It refuses any other extension. A path with no extension gets a PDF. Video has its own command (FR-EXP-005). | .pdf .pptx .odp .png .zip .html .lattice | Gated | Test (`integration` job): [export-formats.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/export-formats.test.js)<br />Test (`integration` job): [lattice-output.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/lattice-output.test.js)<br />Source: [reference/cli](/reference/cli/) |
-| <span id="fr-exp-002">FR-EXP-002</span> | **PowerPoint and OpenDocument exports can be editable.** With `--editable`, each slide gets real text boxes over a picture of the slide with its text removed, and the fonts are embedded. Charts, diagrams and equations stay in the picture. | Off by default; one flag turns it on. | Gated | Test (`integration` job): [export-formats.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/export-formats.test.js)<br />Source: [reference/cli](/reference/cli/) |
-| <span id="fr-exp-003">FR-EXP-003</span> | **Speaker notes can be left out.** `--strip-notes` removes every speaker note from every output format. | No note in any format. | Gated | Test (`integration` job): [strip-notes-every-format.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/strip-notes-every-format.test.js)<br />Source: [reference/cli](/reference/cli/) |
-| <span id="fr-exp-004">FR-EXP-004</span> | **A .lattice file carries the whole deck.** A `.lattice` file packs a deck with its photos, review comments and packages. The command line reads it and writes it back with nothing lost, except that a camera photo loses its location data. | Round trip with no package lost. | Gated | Test (`integration` job): [lattice-output.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/lattice-output.test.js)<br />Source: [reference/cli](/reference/cli/) |
-| <span id="fr-exp-005">FR-EXP-005</span> | **Decks export as narrated video.** The video exporter behind `lattice video` renders an MP4 with narration and captions in step with the slides. | 30 frames per second by default. | Gated | Test (`integration` job): [video-export.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/video-export.test.js)<br />Source: [reference/cli](/reference/cli/) |
-| <span id="fr-exp-006">FR-EXP-006</span> | **The HTML player works without JavaScript.** With scripts turned off, the `--player` HTML file still shows one whole slide, moves one slide per swipe, and stacks the slides for reading. | Works with JavaScript off. | Gated | Test (`integration` job): [player-no-js.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/player-no-js.test.js)<br />Source: [reference/cli](/reference/cli/) |
-| <span id="fr-exp-007">FR-EXP-007</span> | **Every PDF names its language and title.** Every exported PDF names its language and its title, taken from the deck's `lang:` and `title:` settings. | PDF `/Lang` and title (WCAG 2.4.2, 3.1.1) | Gated | Test (`integration` job): [export-formats.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/export-formats.test.js) |
+| Requirement | Enforced |
+|---|---|
+| [FR-EXP-001](#fr-exp-001) The command line exports seven file formats | Gated |
+| [FR-EXP-002](#fr-exp-002) PowerPoint and OpenDocument exports can be editable | Gated |
+| [FR-EXP-003](#fr-exp-003) Speaker notes can be left out | Gated |
+| [FR-EXP-004](#fr-exp-004) A .lattice file carries the whole deck | Gated |
+| [FR-EXP-005](#fr-exp-005) Decks export as narrated video | Gated |
+| [FR-EXP-006](#fr-exp-006) The HTML player works without JavaScript | Gated |
+| [FR-EXP-007](#fr-exp-007) Every PDF names its language and title | Gated |
+
+#### <span id="fr-exp-001">FR-EXP-001</span> The command line exports seven file formats
+
+`lattice` writes PDF, PowerPoint, OpenDocument, one PNG per slide, a ZIP of slide images, HTML, and `.lattice` files. It refuses any other extension. A path with no extension gets a PDF. Video has its own command (FR-EXP-005).
+
+- **Value:** .pdf .pptx .odp .png .zip .html .lattice
+- **Enforced:** Gated
+- **Evidence:** Test (`integration` job): [export-formats.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/export-formats.test.js); Test (`integration` job): [lattice-output.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/lattice-output.test.js); Source: [reference/cli](/reference/cli/)
+
+#### <span id="fr-exp-002">FR-EXP-002</span> PowerPoint and OpenDocument exports can be editable
+
+With `--editable`, each slide gets real text boxes over a picture of the slide with its text removed, and the fonts are embedded. Charts, diagrams and equations stay in the picture.
+
+- **Value:** Off by default; one flag turns it on.
+- **Enforced:** Gated
+- **Evidence:** Test (`integration` job): [export-formats.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/export-formats.test.js); Source: [reference/cli](/reference/cli/)
+
+#### <span id="fr-exp-003">FR-EXP-003</span> Speaker notes can be left out
+
+`--strip-notes` removes every speaker note from every output format.
+
+- **Value:** No note in any format.
+- **Enforced:** Gated
+- **Evidence:** Test (`integration` job): [strip-notes-every-format.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/strip-notes-every-format.test.js); Source: [reference/cli](/reference/cli/)
+
+#### <span id="fr-exp-004">FR-EXP-004</span> A .lattice file carries the whole deck
+
+A `.lattice` file packs a deck with its photos, review comments and packages. The command line reads it and writes it back with nothing lost, except that a camera photo loses its location data.
+
+- **Value:** Round trip with no package lost.
+- **Enforced:** Gated
+- **Evidence:** Test (`integration` job): [lattice-output.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/lattice-output.test.js); Source: [reference/cli](/reference/cli/)
+
+#### <span id="fr-exp-005">FR-EXP-005</span> Decks export as narrated video
+
+The video exporter behind `lattice video` renders an MP4 with narration and captions in step with the slides.
+
+- **Value:** 30 frames per second by default.
+- **Enforced:** Gated
+- **Evidence:** Test (`integration` job): [video-export.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/video-export.test.js); Source: [reference/cli](/reference/cli/)
+
+#### <span id="fr-exp-006">FR-EXP-006</span> The HTML player works without JavaScript
+
+With scripts turned off, the `--player` HTML file still shows one whole slide, moves one slide per swipe, and stacks the slides for reading.
+
+- **Value:** Works with JavaScript off.
+- **Enforced:** Gated
+- **Evidence:** Test (`integration` job): [player-no-js.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/player-no-js.test.js); Source: [reference/cli](/reference/cli/)
+
+#### <span id="fr-exp-007">FR-EXP-007</span> Every PDF names its language and title
+
+Every exported PDF names its language and its title, taken from the deck's `lang:` and `title:` settings.
+
+- **Value:** PDF `/Lang` and title (WCAG 2.4.2, 3.1.1)
+- **Enforced:** Gated
+- **Evidence:** Test (`integration` job): [export-formats.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/export-formats.test.js)
 
 ### FR-STU Studio
 
 The Studio editor, on the web and as a desktop app.
 
-| ID | Requirement | Value | Enforced | Evidence |
-|---|---|---|---|---|
-| <span id="fr-stu-001">FR-STU-001</span> | **Live sessions hold up to four people.** A Live session lets people edit one deck at the same time. It holds up to four people, host included, and tells a fifth that it is full. | At most 4 people. | Gated | Test (`docs-test` job): [session.test.ts](https://github.com/Laticent/lattice/blob/main/docs/src/lib/tavola/session.test.ts)<br />Source: [privacy](/privacy/) |
-| <span id="fr-stu-002">FR-STU-002</span> | **The Studio accepts your own AI key.** The Studio's AI features run on the author's own key. It accepts and recognizes keys from four providers. | OpenRouter, OpenAI, Gemini, Anthropic | Gated | Test (`docs-test` job): [key-providers.test.ts](https://github.com/Laticent/lattice/blob/main/docs/src/components/studio/key-providers.test.ts)<br />Source: [2026-11-06-studio-byok-key-lifecycle.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-11-06-studio-byok-key-lifecycle.md) |
-| <span id="fr-stu-003">FR-STU-003</span> | **The Studio runs as a desktop app.** Lattice Studio Desktop wraps the Studio as a native app. Its main window opens only the Studio's own pages, and the only sign-in it allows is OpenRouter's. | Linux only (.deb and AppImage). | Documented | Test (not in CI): [lib.rs](https://github.com/Laticent/lattice/blob/main/desktop/src-tauri/src/lib.rs)<br />Source: [README.md](https://github.com/Laticent/lattice/blob/main/desktop/README.md)<br />Source: [tauri.conf.json](https://github.com/Laticent/lattice/blob/main/desktop/src-tauri/tauri.conf.json) |
+| Requirement | Enforced |
+|---|---|
+| [FR-STU-001](#fr-stu-001) Live sessions hold up to four people | Gated |
+| [FR-STU-002](#fr-stu-002) The Studio accepts your own AI key | Gated |
+| [FR-STU-003](#fr-stu-003) The Studio runs as a desktop app | Documented |
+
+#### <span id="fr-stu-001">FR-STU-001</span> Live sessions hold up to four people
+
+A Live session lets people edit one deck at the same time. It holds up to four people, host included, and tells a fifth that it is full.
+
+- **Value:** At most 4 people.
+- **Enforced:** Gated
+- **Evidence:** Test (`docs-test` job): [session.test.ts](https://github.com/Laticent/lattice/blob/main/docs/src/lib/tavola/session.test.ts); Source: [privacy](/privacy/)
+
+#### <span id="fr-stu-002">FR-STU-002</span> The Studio accepts your own AI key
+
+The Studio's AI features run on the author's own key. It accepts and recognizes keys from four providers.
+
+- **Value:** OpenRouter, OpenAI, Gemini, Anthropic
+- **Enforced:** Gated
+- **Evidence:** Test (`docs-test` job): [key-providers.test.ts](https://github.com/Laticent/lattice/blob/main/docs/src/components/studio/key-providers.test.ts); Source: [2026-11-06-studio-byok-key-lifecycle.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-11-06-studio-byok-key-lifecycle.md)
+
+#### <span id="fr-stu-003">FR-STU-003</span> The Studio runs as a desktop app
+
+Lattice Studio Desktop wraps the Studio as a native app. Its main window opens only the Studio's own pages, and the only sign-in it allows is OpenRouter's.
+
+- **Value:** Linux only (.deb and AppImage).
+- **Enforced:** Documented
+- **Evidence:** Test (not in CI): [lib.rs](https://github.com/Laticent/lattice/blob/main/desktop/src-tauri/src/lib.rs); Source: [README.md](https://github.com/Laticent/lattice/blob/main/desktop/README.md); Source: [tauri.conf.json](https://github.com/Laticent/lattice/blob/main/desktop/src-tauri/tauri.conf.json)
 
 ### FR-CLI Command line
 
 The `lattice` command.
 
-| ID | Requirement | Value | Enforced | Evidence |
-|---|---|---|---|---|
-| <span id="fr-cli-001">FR-CLI-001</span> | **The CLI reference names every option.** Every option the render, packages, video, fmt, migrate, lint and layouts commands accept is in the CLI reference, and the reference lists no option that doesn't exist. | Every option documented, and nothing extra. | Gated | Test (`unit` job): [cli-docs-coverage.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/cli/cli-docs-coverage.test.js)<br />Source: [reference/cli](/reference/cli/) |
-| <span id="fr-cli-002">FR-CLI-002</span> | **Lint exit codes scripts can trust.** `lattice lint` exits 0 when clean, 1 on an error (or, with `--strict`, a warning), and 2 on a usage error such as a missing file. | 0 clean, 1 error, 2 usage | Gated | Test (`unit` job): [lint-command.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/cli/lint-command.test.js)<br />Source: [reference/cli](/reference/cli/) |
-| <span id="fr-cli-003">FR-CLI-003</span> | **Tab completion works in four shells.** Tab completion covers every command and option, in bash, zsh, fish and PowerShell. | 4 shells | Gated | Test (`unit` job): [completion.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/cli/completion.test.js)<br />Source: [reference/cli](/reference/cli/) |
-| <span id="fr-cli-004">FR-CLI-004</span> | **Exports fetch nothing remote by default.** An export loads no remote script, frame, stylesheet or image from the deck unless `--allow-remote` is given. This holds for PDF and images, the HTML file and the player. | Off by default. | Gated | Test (`integration` job): [export-load-lock.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/export-load-lock.test.js)<br />Test (`integration` job): [export-remote-subresource.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/export-remote-subresource.test.js)<br />Source: [reference/cli](/reference/cli/) |
-| <span id="fr-cli-005">FR-CLI-005</span> | **A stuck render is stopped.** A watchdog stops a render step that hangs, so a bad deck can't hang a build. A hung step is retried once, so a run fails after about twice the limit. | 90,000 ms by default (`LATTICE_RENDER_WATCHDOG_MS`) | Gated | Test (`unit` job): [render-guard.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/engine/render-guard.test.js)<br />Source: [reference/cli](/reference/cli/)<br />Source: [lattice.js](https://github.com/Laticent/lattice/blob/main/lattice.js) |
+| Requirement | Enforced |
+|---|---|
+| [FR-CLI-001](#fr-cli-001) The CLI reference names every option | Gated |
+| [FR-CLI-002](#fr-cli-002) Lint exit codes scripts can trust | Gated |
+| [FR-CLI-003](#fr-cli-003) Tab completion works in four shells | Gated |
+| [FR-CLI-004](#fr-cli-004) Exports fetch nothing remote by default | Gated |
+| [FR-CLI-005](#fr-cli-005) A stuck render is stopped | Gated |
+
+#### <span id="fr-cli-001">FR-CLI-001</span> The CLI reference names every option
+
+Every option the render, packages, video, fmt, migrate, lint and layouts commands accept is in the CLI reference, and the reference lists no option that doesn't exist.
+
+- **Value:** Every option documented, and nothing extra.
+- **Enforced:** Gated
+- **Evidence:** Test (`unit` job): [cli-docs-coverage.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/cli/cli-docs-coverage.test.js); Source: [reference/cli](/reference/cli/)
+
+#### <span id="fr-cli-002">FR-CLI-002</span> Lint exit codes scripts can trust
+
+`lattice lint` exits 0 when clean, 1 on an error (or, with `--strict`, a warning), and 2 on a usage error such as a missing file.
+
+- **Value:** 0 clean, 1 error, 2 usage
+- **Enforced:** Gated
+- **Evidence:** Test (`unit` job): [lint-command.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/cli/lint-command.test.js); Source: [reference/cli](/reference/cli/)
+
+#### <span id="fr-cli-003">FR-CLI-003</span> Tab completion works in four shells
+
+Tab completion covers every command and option, in bash, zsh, fish and PowerShell.
+
+- **Value:** 4 shells
+- **Enforced:** Gated
+- **Evidence:** Test (`unit` job): [completion.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/cli/completion.test.js); Source: [reference/cli](/reference/cli/)
+
+#### <span id="fr-cli-004">FR-CLI-004</span> Exports fetch nothing remote by default
+
+An export loads no remote script, frame, stylesheet or image from the deck unless `--allow-remote` is given. This holds for PDF and images, the HTML file and the player.
+
+- **Value:** Off by default.
+- **Enforced:** Gated
+- **Evidence:** Test (`integration` job): [export-load-lock.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/export-load-lock.test.js); Test (`integration` job): [export-remote-subresource.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/export-remote-subresource.test.js); Source: [reference/cli](/reference/cli/)
+
+#### <span id="fr-cli-005">FR-CLI-005</span> A stuck render is stopped
+
+A watchdog stops a render step that hangs, so a bad deck can't hang a build. A hung step is retried once, so a run fails after about twice the limit.
+
+- **Value:** 90,000 ms by default (`LATTICE_RENDER_WATCHDOG_MS`)
+- **Enforced:** Gated
+- **Evidence:** Test (`unit` job): [render-guard.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/engine/render-guard.test.js); Source: [reference/cli](/reference/cli/); Source: [lattice.js](https://github.com/Laticent/lattice/blob/main/lattice.js)
 
 ### FR-PLG Plugins
 
 Extending Lattice with code, and keeping that code contained.
 
-| ID | Requirement | Value | Enforced | Evidence |
-|---|---|---|---|---|
-| <span id="fr-plg-001">FR-PLG-001</span> | **Plugins follow a published contract.** A published spec defines the plugin manifest, how Lattice decides to load a plugin, and what the user agrees to first. Shared test cases check it. | 31 conformance cases | Gated | Test (`unit` job): [plugin-conformance.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/spec/plugin-conformance.test.js)<br />Source: [spec/plugins](/spec/plugins/) |
-| <span id="fr-plg-002">FR-PLG-002</span> | **Plugin code can't run text as code.** Inside the plugin sandbox, `eval`, `Function`, `ShadowRealm` and `setTimeout` with a string argument are blocked. | Every way to run a string as code that the sandbox tests is blocked. | Gated | Test (`unit` job): [code-door.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/cli/code-door.test.js)<br />Source: [spec/plugins](/spec/plugins/) |
-| <span id="fr-plg-003">FR-PLG-003</span> | **Plugin code can't reach the network.** The plugin sandbox blocks every network request. Text layout and measurement still work inside it. | No network from the sandbox. | Gated | Test (`integration` job): [code-sandbox-network.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/code-sandbox-network.test.js)<br />Source: [spec/plugins](/spec/plugins/) |
-| <span id="fr-plg-004">FR-PLG-004</span> | **Plugins can be switched off for one run.** `--disable-plugin <name>` turns a plugin off for one run. An unknown name, or the name of a plugin built into the deck, fails the run. | One flag per plugin. | Gated | Test (`integration` job): [disable-plugin.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/disable-plugin.test.js)<br />Source: [reference/cli](/reference/cli/) |
+| Requirement | Enforced |
+|---|---|
+| [FR-PLG-001](#fr-plg-001) Plugins follow a published contract | Gated |
+| [FR-PLG-002](#fr-plg-002) Plugin code can't run text as code | Gated |
+| [FR-PLG-003](#fr-plg-003) Plugin code can't reach the network | Gated |
+| [FR-PLG-004](#fr-plg-004) Plugins can be switched off for one run | Gated |
+
+#### <span id="fr-plg-001">FR-PLG-001</span> Plugins follow a published contract
+
+A published spec defines the plugin manifest, how Lattice decides to load a plugin, and what the user agrees to first. Shared test cases check it.
+
+- **Value:** 31 conformance cases
+- **Enforced:** Gated
+- **Evidence:** Test (`unit` job): [plugin-conformance.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/spec/plugin-conformance.test.js); Source: [spec/plugins](/spec/plugins/)
+
+#### <span id="fr-plg-002">FR-PLG-002</span> Plugin code can't run text as code
+
+Inside the plugin sandbox, `eval`, `Function`, `ShadowRealm` and `setTimeout` with a string argument are blocked.
+
+- **Value:** Every way to run a string as code that the sandbox tests is blocked.
+- **Enforced:** Gated
+- **Evidence:** Test (`unit` job): [code-door.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/cli/code-door.test.js); Source: [spec/plugins](/spec/plugins/)
+
+#### <span id="fr-plg-003">FR-PLG-003</span> Plugin code can't reach the network
+
+The plugin sandbox blocks every network request. Text layout and measurement still work inside it.
+
+- **Value:** No network from the sandbox.
+- **Enforced:** Gated
+- **Evidence:** Test (`integration` job): [code-sandbox-network.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/code-sandbox-network.test.js); Source: [spec/plugins](/spec/plugins/)
+
+#### <span id="fr-plg-004">FR-PLG-004</span> Plugins can be switched off for one run
+
+`--disable-plugin <name>` turns a plugin off for one run. An unknown name, or the name of a plugin built into the deck, fails the run.
+
+- **Value:** One flag per plugin.
+- **Enforced:** Gated
+- **Evidence:** Test (`integration` job): [disable-plugin.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/disable-plugin.test.js); Source: [reference/cli](/reference/cli/)
 
 ## Non-functional requirements
 
@@ -126,76 +359,284 @@ Extending Lattice with code, and keeping that code contained.
 
 How fast Lattice renders, and how light its website pages are.
 
-| ID | Requirement | Value | Enforced | Evidence |
-|---|---|---|---|---|
-| <span id="nfr-perf-001">NFR-PERF-001</span> | **Key website pages have a JavaScript size limit.** Five key pages of the Lattice website (the Studio, the playground, home, the components page and getting started) each have a hard limit on the JavaScript they load up front. The website build fails if one goes over. | Studio 649,900 bytes; home 163,263 bytes (gzip) | Gated | Check (`docs-build` job): [check-route-budget.mjs](https://github.com/Laticent/lattice/blob/main/docs/scripts/check-route-budget.mjs)<br />Source: [route-budget.json](https://github.com/Laticent/lattice/blob/main/docs/route-budget.json)<br />Source: [2026-09-29-route-budget-soft-hard.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-09-29-route-budget-soft-hard.md) |
-| <span id="nfr-perf-002">NFR-PERF-002</span> | **The Studio preview stays responsive.** The Studio's live preview stays under fixed limits while you move between slides and type, measured with the CPU slowed four times. | Median slide render under 30 ms; median keystroke to updated preview under 70 ms | Nightly | Test (nightly): [studio-preview-perf.spec.ts](https://github.com/Laticent/lattice/blob/main/docs/e2e/studio-preview-perf.spec.ts)<br />Source: [preview-budget.json](https://github.com/Laticent/lattice/blob/main/test/benchmark/preview-budget.json)<br />Source: [2026-08-03-performance-guard.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-08-03-performance-guard.md) |
-| <span id="nfr-perf-003">NFR-PERF-003</span> | **Engine render time is tracked.** The engine's render time for a set of reference decks is recorded as a baseline. A result more than the band slower counts as a regression. | 105.11 ms for 58 slides; 316.61 ms for 348 slides; band 12% | Documented | Source: [baseline.json](https://github.com/Laticent/lattice/blob/main/test/benchmark/baseline.json)<br />Source: [performance.md](https://github.com/Laticent/lattice/blob/main/engineering/workflow/performance.md) |
+| Requirement | Enforced |
+|---|---|
+| [NFR-PERF-001](#nfr-perf-001) Key website pages have a JavaScript size limit | Gated |
+| [NFR-PERF-002](#nfr-perf-002) The Studio preview stays responsive | Nightly |
+| [NFR-PERF-003](#nfr-perf-003) Engine render time is tracked | Documented |
+
+#### <span id="nfr-perf-001">NFR-PERF-001</span> Key website pages have a JavaScript size limit
+
+Five key pages of the Lattice website (the Studio, the playground, home, the components page and getting started) each have a hard limit on the JavaScript they load up front. The website build fails if one goes over.
+
+- **Value:** Studio 649,900 bytes; home 163,263 bytes (gzip)
+- **Enforced:** Gated
+- **Evidence:** Check (`docs-build` job): [check-route-budget.mjs](https://github.com/Laticent/lattice/blob/main/docs/scripts/check-route-budget.mjs); Source: [route-budget.json](https://github.com/Laticent/lattice/blob/main/docs/route-budget.json); Source: [2026-09-29-route-budget-soft-hard.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-09-29-route-budget-soft-hard.md)
+
+#### <span id="nfr-perf-002">NFR-PERF-002</span> The Studio preview stays responsive
+
+The Studio's live preview stays under fixed limits while you move between slides and type, measured with the CPU slowed four times.
+
+- **Value:** Median slide render under 30 ms; median keystroke to updated preview under 70 ms
+- **Enforced:** Nightly
+- **Evidence:** Test (nightly): [studio-preview-perf.spec.ts](https://github.com/Laticent/lattice/blob/main/docs/e2e/studio-preview-perf.spec.ts); Source: [preview-budget.json](https://github.com/Laticent/lattice/blob/main/test/benchmark/preview-budget.json); Source: [2026-08-03-performance-guard.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-08-03-performance-guard.md)
+
+#### <span id="nfr-perf-003">NFR-PERF-003</span> Engine render time is tracked
+
+The engine's render time for a set of reference decks is recorded as a baseline. A result more than the band slower counts as a regression.
+
+- **Value:** 105.11 ms for 58 slides; 316.61 ms for 348 slides; band 12%
+- **Enforced:** Documented
+- **Evidence:** Source: [baseline.json](https://github.com/Laticent/lattice/blob/main/test/benchmark/baseline.json); Source: [performance.md](https://github.com/Laticent/lattice/blob/main/engineering/workflow/performance.md)
 
 ### NFR-SEC Security
 
 How untrusted content and secrets are handled.
 
-| ID | Requirement | Value | Enforced | Evidence |
-|---|---|---|---|---|
-| <span id="nfr-sec-001">NFR-SEC-001</span> | **Untrusted HTML and CSS are cleaned.** Lattice cleans any HTML or CSS a deck or plugin brings before it reaches a rendered page. A build check looks for each of the four ways content can reach a page, and fails one that skips the cleaning. | All 4 paths checked. | Gated | Test (`docs-test` job): [sanitize-slide-html.test.ts](https://github.com/Laticent/lattice/blob/main/docs/src/lib/sanitize-slide-html.test.ts)<br />Check (`lint` job): [check-ownership.js](https://github.com/Laticent/lattice/blob/main/tools/check-ownership.js)<br />Source: [hard-rules.md](https://github.com/Laticent/lattice/blob/main/engineering/hard-rules.md)<br />Source: [2026-08-17-theme-css-is-a-preview-sink.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-08-17-theme-css-is-a-preview-sink.md) |
-| <span id="nfr-sec-002">NFR-SEC-002</span> | **Lattice's own API key stays out of the code.** No website code and no file under `test/` reads Lattice's own OpenRouter key. Only two named nightly workflows may use it. | Zero references in website code and tests. | Gated | Check (`lint` job): [check-ownership.js](https://github.com/Laticent/lattice/blob/main/tools/check-ownership.js)<br />Source: [hard-rules.md](https://github.com/Laticent/lattice/blob/main/engineering/hard-rules.md) |
-| <span id="nfr-sec-003">NFR-SEC-003</span> | **Your AI key is encrypted at rest.** The Studio encrypts a saved AI key with a browser key that can't be exported. What is written to storage does not contain the key. | AES-GCM, 256-bit, with a key that can't be exported | Gated | Test (`docs-test` job): [openrouter-key.test.ts](https://github.com/Laticent/lattice/blob/main/docs/src/lib/openrouter-key.test.ts)<br />Source: [2026-11-06-studio-byok-key-lifecycle.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-11-06-studio-byok-key-lifecycle.md) |
-| <span id="nfr-sec-004">NFR-SEC-004</span> | **Plugins can't read your key.** A third-party plugin running in the Studio cannot read your saved AI key. | Isolated from plugins. | Nightly | Test (nightly): [byok-plugin-isolation.spec.ts](https://github.com/Laticent/lattice/blob/main/docs/e2e/byok-plugin-isolation.spec.ts)<br />Source: [2026-11-06-studio-byok-key-lifecycle.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-11-06-studio-byok-key-lifecycle.md) |
-| <span id="nfr-sec-005">NFR-SEC-005</span> | **Website pages carry a content security policy.** Website pages ship a strict content security policy. The build fails if fewer than the minimum carry one. | At least 199 pages. The Studio page (`/studio/`) does not have one yet. | Gated | Check (`docs-build` job): [csp.mjs](https://github.com/Laticent/lattice/blob/main/docs/scripts/csp.mjs)<br />Source: [csp.mjs](https://github.com/Laticent/lattice/blob/main/docs/scripts/csp.mjs)<br />Source: [3277-p1-csp-remaining-pages.md](https://github.com/Laticent/lattice/blob/main/followups.d/3277-p1-csp-remaining-pages.md) |
+| Requirement | Enforced |
+|---|---|
+| [NFR-SEC-001](#nfr-sec-001) Untrusted HTML and CSS are cleaned | Gated |
+| [NFR-SEC-002](#nfr-sec-002) Lattice's own API key stays out of the code | Gated |
+| [NFR-SEC-003](#nfr-sec-003) Your AI key is encrypted at rest | Gated |
+| [NFR-SEC-004](#nfr-sec-004) Plugins can't read your key | Nightly |
+| [NFR-SEC-005](#nfr-sec-005) Website pages carry a content security policy | Gated |
+
+#### <span id="nfr-sec-001">NFR-SEC-001</span> Untrusted HTML and CSS are cleaned
+
+Lattice cleans any HTML or CSS a deck or plugin brings before it reaches a rendered page. A build check looks for each of the four ways content can reach a page, and fails one that skips the cleaning.
+
+- **Value:** All 4 paths checked.
+- **Enforced:** Gated
+- **Evidence:** Test (`docs-test` job): [sanitize-slide-html.test.ts](https://github.com/Laticent/lattice/blob/main/docs/src/lib/sanitize-slide-html.test.ts); Check (`lint` job): [check-ownership.js](https://github.com/Laticent/lattice/blob/main/tools/check-ownership.js); Source: [hard-rules.md](https://github.com/Laticent/lattice/blob/main/engineering/hard-rules.md); Source: [2026-08-17-theme-css-is-a-preview-sink.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-08-17-theme-css-is-a-preview-sink.md)
+
+#### <span id="nfr-sec-002">NFR-SEC-002</span> Lattice's own API key stays out of the code
+
+No website code and no file under `test/` reads Lattice's own OpenRouter key. Only two named nightly workflows may use it.
+
+- **Value:** Zero references in website code and tests.
+- **Enforced:** Gated
+- **Evidence:** Check (`lint` job): [check-ownership.js](https://github.com/Laticent/lattice/blob/main/tools/check-ownership.js); Source: [hard-rules.md](https://github.com/Laticent/lattice/blob/main/engineering/hard-rules.md)
+
+#### <span id="nfr-sec-003">NFR-SEC-003</span> Your AI key is encrypted at rest
+
+The Studio encrypts a saved AI key with a browser key that can't be exported. What is written to storage does not contain the key.
+
+- **Value:** AES-GCM, 256-bit, with a key that can't be exported
+- **Enforced:** Gated
+- **Evidence:** Test (`docs-test` job): [openrouter-key.test.ts](https://github.com/Laticent/lattice/blob/main/docs/src/lib/openrouter-key.test.ts); Source: [2026-11-06-studio-byok-key-lifecycle.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-11-06-studio-byok-key-lifecycle.md)
+
+#### <span id="nfr-sec-004">NFR-SEC-004</span> Plugins can't read your key
+
+A third-party plugin running in the Studio cannot read your saved AI key.
+
+- **Value:** Isolated from plugins.
+- **Enforced:** Nightly
+- **Evidence:** Test (nightly): [byok-plugin-isolation.spec.ts](https://github.com/Laticent/lattice/blob/main/docs/e2e/byok-plugin-isolation.spec.ts); Source: [2026-11-06-studio-byok-key-lifecycle.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-11-06-studio-byok-key-lifecycle.md)
+
+#### <span id="nfr-sec-005">NFR-SEC-005</span> Website pages carry a content security policy
+
+Website pages ship a strict content security policy. The build fails if fewer than the minimum carry one.
+
+- **Value:** At least 199 pages. The Studio page (`/studio/`) does not have one yet.
+- **Enforced:** Gated
+- **Evidence:** Check (`docs-build` job): [csp.mjs](https://github.com/Laticent/lattice/blob/main/docs/scripts/csp.mjs); Source: [csp.mjs](https://github.com/Laticent/lattice/blob/main/docs/scripts/csp.mjs); Source: [3277-p1-csp-remaining-pages.md](https://github.com/Laticent/lattice/blob/main/followups.d/3277-p1-csp-remaining-pages.md)
 
 ### NFR-PRIV Privacy
 
 What leaves your machine, and what doesn't.
 
-| ID | Requirement | Value | Enforced | Evidence |
-|---|---|---|---|---|
-| <span id="nfr-priv-001">NFR-PRIV-001</span> | **Outside servers are on a reviewed list.** On every website page with a content security policy, the code can only contact outside servers on a reviewed list, and a new one fails the build. Pages without a policy, the Studio among them, are not checked. | OpenRouter, Gemini, four video hosts, and one CDN for on-device models. | Gated | Check (`docs-build` job): [csp.mjs](https://github.com/Laticent/lattice/blob/main/docs/scripts/csp.mjs)<br />Source: [csp.mjs](https://github.com/Laticent/lattice/blob/main/docs/scripts/csp.mjs) |
-| <span id="nfr-priv-002">NFR-PRIV-002</span> | **A backup never holds your OpenRouter key.** A workspace backup is built from a list of allowed fields, so it never contains a saved OpenRouter key. | No OpenRouter key in any backup. | Gated | Test (`docs-test` job): [workspace-backup.test.ts](https://github.com/Laticent/lattice/blob/main/docs/src/components/studio/workspace-backup.test.ts)<br />Source: [faq](/faq/) |
-| <span id="nfr-priv-003">NFR-PRIV-003</span> | **Live sessions go browser to browser.** A Live session sends deck data directly between browsers. No relay (TURN) server carries it. The messages that set up the connection pass through public Nostr relays, encrypted with the secret in the session link, and public STUN servers see each browser's address. | No TURN server. | Documented | Source: [privacy](/privacy/)<br />Source: [live-ice.ts](https://github.com/Laticent/lattice/blob/main/docs/src/components/studio/live/live-ice.ts) |
+| Requirement | Enforced |
+|---|---|
+| [NFR-PRIV-001](#nfr-priv-001) Outside servers are on a reviewed list | Gated |
+| [NFR-PRIV-002](#nfr-priv-002) A backup never holds your OpenRouter key | Gated |
+| [NFR-PRIV-003](#nfr-priv-003) Live sessions go browser to browser | Documented |
+
+#### <span id="nfr-priv-001">NFR-PRIV-001</span> Outside servers are on a reviewed list
+
+On every website page with a content security policy, the code can only contact outside servers on a reviewed list, and a new one fails the build. Pages without a policy, the Studio among them, are not checked.
+
+- **Value:** OpenRouter, Gemini, four video hosts, and one CDN for on-device models.
+- **Enforced:** Gated
+- **Evidence:** Check (`docs-build` job): [csp.mjs](https://github.com/Laticent/lattice/blob/main/docs/scripts/csp.mjs); Source: [csp.mjs](https://github.com/Laticent/lattice/blob/main/docs/scripts/csp.mjs)
+
+#### <span id="nfr-priv-002">NFR-PRIV-002</span> A backup never holds your OpenRouter key
+
+A workspace backup is built from a list of allowed fields, so it never contains a saved OpenRouter key.
+
+- **Value:** No OpenRouter key in any backup.
+- **Enforced:** Gated
+- **Evidence:** Test (`docs-test` job): [workspace-backup.test.ts](https://github.com/Laticent/lattice/blob/main/docs/src/components/studio/workspace-backup.test.ts); Source: [faq](/faq/)
+
+#### <span id="nfr-priv-003">NFR-PRIV-003</span> Live sessions go browser to browser
+
+A Live session sends deck data directly between browsers. No relay (TURN) server carries it. The messages that set up the connection pass through public Nostr relays, encrypted with the secret in the session link, and public STUN servers see each browser's address.
+
+- **Value:** No TURN server.
+- **Enforced:** Documented
+- **Evidence:** Source: [privacy](/privacy/); Source: [live-ice.ts](https://github.com/Laticent/lattice/blob/main/docs/src/components/studio/live/live-ice.ts)
 
 ### NFR-A11Y Accessibility
 
 Decks, the Studio and the website for readers with disabilities.
 
-| ID | Requirement | Value | Enforced | Evidence |
-|---|---|---|---|---|
-| <span id="nfr-a11y-001">NFR-A11Y-001</span> | **Exported HTML passes automated accessibility checks.** The exported HTML, the HTML player and the reading view of the reference deck pass axe, the standard automated accessibility checker, with no violations. Color contrast is checked separately (NFR-A11Y-002, NFR-A11Y-003). | WCAG 2.0 and 2.1, levels A and AA | Gated | Test (`integration` job): [axe-a11y.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/invariants/axe-a11y.test.js)<br />Source: [2026-07-03-semantic-html-accessibility.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-07-03-semantic-html-accessibility.md) |
-| <span id="nfr-a11y-002">NFR-A11Y-002</span> | **Palette text meets WCAG AA contrast.** Every audited text and background pair in every palette meets the WCAG AA contrast ratio. | At least 4.5:1 | Gated | Test (`unit` job): [theme-surface-aa.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/palette/theme-surface-aa.test.js)<br />Source: [guides/themes](/guides/themes/) |
-| <span id="nfr-a11y-003">NFR-A11Y-003</span> | **Text contrast on rendered slides only gets better.** Text on rendered slides is checked for contrast. Known misses are frozen in a list that may only shrink. | 66 known misses frozen | Nightly | Check (nightly): [check-player-contrast.js](https://github.com/Laticent/lattice/blob/main/tools/check-player-contrast.js)<br />Source: [player-contrast.json](https://github.com/Laticent/lattice/blob/main/test/oracle/player-contrast.json) |
-| <span id="nfr-a11y-004">NFR-A11Y-004</span> | **Screen readers can read every chart.** On every chart type's sample slides, every labeled mark has a name a screen reader can reach. | All chart types. | Gated | Test (`unit` job): [chart-a11y-contract.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/components/chart-a11y-contract.test.js)<br />Source: [2026-09-24-chart-accessibility-contract.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-09-24-chart-accessibility-contract.md) |
-| <span id="nfr-a11y-005">NFR-A11Y-005</span> | **The color audit covers all four kinds of color blindness.** The color audit simulates all four kinds of color blindness, protanopia, deuteranopia, tritanopia and achromatopsia. | 4 conditions | Gated | Test (`unit` job): [cvd-audit-achromatopsia.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/palette/cvd-audit-achromatopsia.test.js)<br />Source: [2026-06-16-colour-blindness-accessibility.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-06-16-colour-blindness-accessibility.md) |
-| <span id="nfr-a11y-006">NFR-A11Y-006</span> | **Key website pages pass automated accessibility checks.** Key website pages pass axe at three widths, in light and dark, outside declared exemptions. The open site menu is checked too. | WCAG 2.2 AA at 1440, 820 and 390 px | Nightly | Test (nightly): [axe-site.spec.ts](https://github.com/Laticent/lattice/blob/main/docs/e2e/axe-site.spec.ts)<br />Source: [2026-08-19-website-accessibility-gate.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-08-19-website-accessibility-gate.md) |
+| Requirement | Enforced |
+|---|---|
+| [NFR-A11Y-001](#nfr-a11y-001) Exported HTML passes automated accessibility checks | Gated |
+| [NFR-A11Y-002](#nfr-a11y-002) Palette text meets WCAG AA contrast | Gated |
+| [NFR-A11Y-003](#nfr-a11y-003) Text contrast on rendered slides only gets better | Nightly |
+| [NFR-A11Y-004](#nfr-a11y-004) Screen readers can read every chart | Gated |
+| [NFR-A11Y-005](#nfr-a11y-005) The color audit covers all four kinds of color blindness | Gated |
+| [NFR-A11Y-006](#nfr-a11y-006) Key website pages pass automated accessibility checks | Nightly |
+
+#### <span id="nfr-a11y-001">NFR-A11Y-001</span> Exported HTML passes automated accessibility checks
+
+The exported HTML, the HTML player and the reading view of the reference deck pass axe, the standard automated accessibility checker, with no violations. Color contrast is checked separately (NFR-A11Y-002, NFR-A11Y-003).
+
+- **Value:** WCAG 2.0 and 2.1, levels A and AA
+- **Enforced:** Gated
+- **Evidence:** Test (`integration` job): [axe-a11y.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/invariants/axe-a11y.test.js); Source: [2026-07-03-semantic-html-accessibility.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-07-03-semantic-html-accessibility.md)
+
+#### <span id="nfr-a11y-002">NFR-A11Y-002</span> Palette text meets WCAG AA contrast
+
+Every audited text and background pair in every palette meets the WCAG AA contrast ratio.
+
+- **Value:** At least 4.5:1
+- **Enforced:** Gated
+- **Evidence:** Test (`unit` job): [theme-surface-aa.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/palette/theme-surface-aa.test.js); Source: [guides/themes](/guides/themes/)
+
+#### <span id="nfr-a11y-003">NFR-A11Y-003</span> Text contrast on rendered slides only gets better
+
+Text on rendered slides is checked for contrast. Known misses are frozen in a list that may only shrink.
+
+- **Value:** 66 known misses frozen
+- **Enforced:** Nightly
+- **Evidence:** Check (nightly): [check-player-contrast.js](https://github.com/Laticent/lattice/blob/main/tools/check-player-contrast.js); Source: [player-contrast.json](https://github.com/Laticent/lattice/blob/main/test/oracle/player-contrast.json)
+
+#### <span id="nfr-a11y-004">NFR-A11Y-004</span> Screen readers can read every chart
+
+On every chart type's sample slides, every labeled mark has a name a screen reader can reach.
+
+- **Value:** All chart types.
+- **Enforced:** Gated
+- **Evidence:** Test (`unit` job): [chart-a11y-contract.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/components/chart-a11y-contract.test.js); Source: [2026-09-24-chart-accessibility-contract.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-09-24-chart-accessibility-contract.md)
+
+#### <span id="nfr-a11y-005">NFR-A11Y-005</span> The color audit covers all four kinds of color blindness
+
+The color audit simulates all four kinds of color blindness, protanopia, deuteranopia, tritanopia and achromatopsia.
+
+- **Value:** 4 conditions
+- **Enforced:** Gated
+- **Evidence:** Test (`unit` job): [cvd-audit-achromatopsia.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/palette/cvd-audit-achromatopsia.test.js); Source: [2026-06-16-colour-blindness-accessibility.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-06-16-colour-blindness-accessibility.md)
+
+#### <span id="nfr-a11y-006">NFR-A11Y-006</span> Key website pages pass automated accessibility checks
+
+Key website pages pass axe at three widths, in light and dark, outside declared exemptions. The open site menu is checked too.
+
+- **Value:** WCAG 2.2 AA at 1440, 820 and 390 px
+- **Enforced:** Nightly
+- **Evidence:** Test (nightly): [axe-site.spec.ts](https://github.com/Laticent/lattice/blob/main/docs/e2e/axe-site.spec.ts); Source: [2026-08-19-website-accessibility-gate.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-08-19-website-accessibility-gate.md)
 
 ### NFR-COMPAT Compatibility
 
 Where Lattice runs.
 
-| ID | Requirement | Value | Enforced | Evidence |
-|---|---|---|---|---|
-| <span id="nfr-compat-001">NFR-COMPAT-001</span> | **Lattice runs on a tested Node.js floor.** The command line and engine need a minimum Node.js version. CI runs the installed-package test on that exact version. | Node.js >=22.17.0 | Gated | Test (`unit` job): [ci-node-floor.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/tools/ci-node-floor.test.js)<br />Source: [package.json](https://github.com/Laticent/lattice/blob/main/packages/lattice/package.json) |
-| <span id="nfr-compat-002">NFR-COMPAT-002</span> | **The website and Studio support these browsers.** The website and the Studio support these browsers and newer. A browser that lacks a needed feature sees a notice naming what is missing. | Chrome and Edge 111, Firefox 128, Safari and iOS 16.4, Samsung Internet 22, Opera 97 | Gated | Test (`docs-test` job): [old-browser-notice.test.ts](https://github.com/Laticent/lattice/blob/main/docs/src/lib/old-browser-notice.test.ts)<br />Source: [browser-floor.ts](https://github.com/Laticent/lattice/blob/main/docs/src/lib/browser-floor.ts)<br />Source: [getting-started](/getting-started/) |
-| <span id="nfr-compat-003">NFR-COMPAT-003</span> | **macOS, Windows and iOS have their own suites.** Separate suites check specific export and Studio behaviors on macOS, Windows and the iOS Simulator. | 2 entries in the suite list | Unverified | Source: [platform-suites.json](https://github.com/Laticent/lattice/blob/main/.github/platform-suites.json)<br />Source: [platform-suites.yml](https://github.com/Laticent/lattice/blob/main/.github/workflows/platform-suites.yml) |
+| Requirement | Enforced |
+|---|---|
+| [NFR-COMPAT-001](#nfr-compat-001) Lattice runs on a tested Node.js floor | Gated |
+| [NFR-COMPAT-002](#nfr-compat-002) The website and Studio support these browsers | Gated |
+| [NFR-COMPAT-003](#nfr-compat-003) macOS, Windows and iOS have their own suites | Unverified |
+
+#### <span id="nfr-compat-001">NFR-COMPAT-001</span> Lattice runs on a tested Node.js floor
+
+The command line and engine need a minimum Node.js version. CI runs the installed-package test on that exact version.
+
+- **Value:** Node.js >=22.17.0
+- **Enforced:** Gated
+- **Evidence:** Test (`unit` job): [ci-node-floor.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/tools/ci-node-floor.test.js); Source: [package.json](https://github.com/Laticent/lattice/blob/main/packages/lattice/package.json)
+
+#### <span id="nfr-compat-002">NFR-COMPAT-002</span> The website and Studio support these browsers
+
+The website and the Studio support these browsers and newer. A browser that lacks a needed feature sees a notice naming what is missing.
+
+- **Value:** Chrome and Edge 111, Firefox 128, Safari and iOS 16.4, Samsung Internet 22, Opera 97
+- **Enforced:** Gated
+- **Evidence:** Test (`docs-test` job): [old-browser-notice.test.ts](https://github.com/Laticent/lattice/blob/main/docs/src/lib/old-browser-notice.test.ts); Source: [browser-floor.ts](https://github.com/Laticent/lattice/blob/main/docs/src/lib/browser-floor.ts); Source: [getting-started](/getting-started/)
+
+#### <span id="nfr-compat-003">NFR-COMPAT-003</span> macOS, Windows and iOS have their own suites
+
+Separate suites check specific export and Studio behaviors on macOS, Windows and the iOS Simulator.
+
+- **Value:** 2 entries in the suite list
+- **Enforced:** Unverified
+- **Evidence:** Source: [platform-suites.json](https://github.com/Laticent/lattice/blob/main/.github/platform-suites.json); Source: [platform-suites.yml](https://github.com/Laticent/lattice/blob/main/.github/workflows/platform-suites.yml)
 
 ### NFR-OFFL Offline
 
 Working without a network.
 
-| ID | Requirement | Value | Enforced | Evidence |
-|---|---|---|---|---|
-| <span id="nfr-offl-001">NFR-OFFL-001</span> | **The website installs and works offline.** The website installs as an app. Pages try the network first, then a saved copy, then an offline page. | Network first, then cache, then /offline/ | Nightly | Test (nightly): [pwa.spec.ts](https://github.com/Laticent/lattice/blob/main/docs/e2e/pwa.spec.ts)<br />Source: [sw.js](https://github.com/Laticent/lattice/blob/main/docs/public/sw.js)<br />Source: [2026-07-02-docs-pwa.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-07-02-docs-pwa.md) |
-| <span id="nfr-offl-002">NFR-OFFL-002</span> | **The Studio works offline after one visit.** After one online session, the Studio's panels, editor and presenting open offline. On devices set to save data or battery, the panels are still saved, but presenting and the heaviest tools are not. | Offline after one online session. | Nightly | Test (nightly): [studio-warm-offline.spec.ts](https://github.com/Laticent/lattice/blob/main/docs/e2e/studio-warm-offline.spec.ts)<br />Source: [sw.js](https://github.com/Laticent/lattice/blob/main/docs/public/sw.js) |
-| <span id="nfr-offl-003">NFR-OFFL-003</span> | **Offline image exports match online ones.** An image-set export made in the Studio offline is byte-identical to one made online, in Chromium and Firefox. | Byte-identical. | Nightly | Test (nightly): [studio-export-offline.spec.ts](https://github.com/Laticent/lattice/blob/main/docs/e2e/studio-export-offline.spec.ts) |
+| Requirement | Enforced |
+|---|---|
+| [NFR-OFFL-001](#nfr-offl-001) The website installs and works offline | Nightly |
+| [NFR-OFFL-002](#nfr-offl-002) The Studio works offline after one visit | Nightly |
+| [NFR-OFFL-003](#nfr-offl-003) Offline image exports match online ones | Nightly |
+
+#### <span id="nfr-offl-001">NFR-OFFL-001</span> The website installs and works offline
+
+The website installs as an app. Pages try the network first, then a saved copy, then an offline page.
+
+- **Value:** Network first, then cache, then /offline/
+- **Enforced:** Nightly
+- **Evidence:** Test (nightly): [pwa.spec.ts](https://github.com/Laticent/lattice/blob/main/docs/e2e/pwa.spec.ts); Source: [sw.js](https://github.com/Laticent/lattice/blob/main/docs/public/sw.js); Source: [2026-07-02-docs-pwa.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-07-02-docs-pwa.md)
+
+#### <span id="nfr-offl-002">NFR-OFFL-002</span> The Studio works offline after one visit
+
+After one online session, the Studio's panels, editor and presenting open offline. On devices set to save data or battery, the panels are still saved, but presenting and the heaviest tools are not.
+
+- **Value:** Offline after one online session.
+- **Enforced:** Nightly
+- **Evidence:** Test (nightly): [studio-warm-offline.spec.ts](https://github.com/Laticent/lattice/blob/main/docs/e2e/studio-warm-offline.spec.ts); Source: [sw.js](https://github.com/Laticent/lattice/blob/main/docs/public/sw.js)
+
+#### <span id="nfr-offl-003">NFR-OFFL-003</span> Offline image exports match online ones
+
+An image-set export made in the Studio offline is byte-identical to one made online, in Chromium and Firefox.
+
+- **Value:** Byte-identical.
+- **Enforced:** Nightly
+- **Evidence:** Test (nightly): [studio-export-offline.spec.ts](https://github.com/Laticent/lattice/blob/main/docs/e2e/studio-export-offline.spec.ts)
 
 ### NFR-REL Reliability
 
 Repeatable output, and tests you can trust.
 
-| ID | Requirement | Value | Enforced | Evidence |
-|---|---|---|---|---|
-| <span id="nfr-rel-001">NFR-REL-001</span> | **The same deck exports to the same bytes.** Exporting the same deck twice gives byte-identical PDF and player files. `SOURCE_DATE_EPOCH` sets the timestamp they carry. | Byte-identical | Gated | Test (`integration` job): [pdf-reproducible.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/pdf-reproducible.test.js)<br />Test (`integration` job): [player-reproducible.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/player-reproducible.test.js) |
-| <span id="nfr-rel-002">NFR-REL-002</span> | **Renders still match the approved versions.** Fresh renders of the reference decks are compared, pixel by pixel, with approved PDFs kept in the repository. | Pixel diff with a small anti-aliasing tolerance | Nightly | Check (nightly): [regression-gate.mjs](https://github.com/Laticent/lattice/blob/main/tools/regression-gate.mjs)<br />Source: [regression-gate.mjs](https://github.com/Laticent/lattice/blob/main/tools/regression-gate.mjs) |
-| <span id="nfr-rel-003">NFR-REL-003</span> | **Tests never retry.** The browser test config and every browser test set `retries: 0`, so a failed test fails instead of passing on a second try. | `retries: 0` | Gated | Test (`unit` job): [flaky-test-census.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/tools/flaky-test-census.test.js)<br />Source: [playwright.config.ts](https://github.com/Laticent/lattice/blob/main/docs/playwright.config.ts)<br />Source: [2026-11-06-flaky-tests.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-11-06-flaky-tests.md) |
+| Requirement | Enforced |
+|---|---|
+| [NFR-REL-001](#nfr-rel-001) The same deck exports to the same bytes | Gated |
+| [NFR-REL-002](#nfr-rel-002) Renders still match the approved versions | Nightly |
+| [NFR-REL-003](#nfr-rel-003) Tests never retry | Gated |
+
+#### <span id="nfr-rel-001">NFR-REL-001</span> The same deck exports to the same bytes
+
+Exporting the same deck twice gives byte-identical PDF and player files. `SOURCE_DATE_EPOCH` sets the timestamp they carry.
+
+- **Value:** Byte-identical
+- **Enforced:** Gated
+- **Evidence:** Test (`integration` job): [pdf-reproducible.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/pdf-reproducible.test.js); Test (`integration` job): [player-reproducible.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/player-reproducible.test.js)
+
+#### <span id="nfr-rel-002">NFR-REL-002</span> Renders still match the approved versions
+
+Fresh renders of the reference decks are compared, pixel by pixel, with approved PDFs kept in the repository.
+
+- **Value:** Pixel diff with a small anti-aliasing tolerance
+- **Enforced:** Nightly
+- **Evidence:** Check (nightly): [regression-gate.mjs](https://github.com/Laticent/lattice/blob/main/tools/regression-gate.mjs); Source: [regression-gate.mjs](https://github.com/Laticent/lattice/blob/main/tools/regression-gate.mjs)
+
+#### <span id="nfr-rel-003">NFR-REL-003</span> Tests never retry
+
+The browser test config and every browser test set `retries: 0`, so a failed test fails instead of passing on a second try.
+
+- **Value:** `retries: 0`
+- **Enforced:** Gated
+- **Evidence:** Test (`unit` job): [flaky-test-census.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/tools/flaky-test-census.test.js); Source: [playwright.config.ts](https://github.com/Laticent/lattice/blob/main/docs/playwright.config.ts); Source: [2026-11-06-flaky-tests.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-11-06-flaky-tests.md)
 
 ## Known gaps
 
