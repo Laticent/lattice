@@ -102,7 +102,7 @@
     "fuse.js": "^7.5.0",
     "harfbuzzjs": "^0.10.3",
     "hast-util-from-html": "^2.0.3",
-    "hast-util-select": "^6.0.5",
+    "hast-util-select": "^7.0.0",
     "hast-util-to-mdast": "^10.1.4",
     "html-to-image": "^1.11.13",
     "jspdf": "^4.2.1",
