@@ -93,11 +93,15 @@ export function ChangeCard({ edits, states, source, kind = 'review', note, onApp
 		settlingRef.current = true;
 		setSettling(true);
 		if (row != null) pending_.current = { row, kind };
-		run();
-		settleTimer.current = window.setTimeout(() => {
-			settlingRef.current = false;
-			setSettling(false);
-		}, SETTLE_MS);
+		// The release starts whatever `run` does: an action that throws must not leave the card's buttons dead.
+		try {
+			run();
+		} finally {
+			settleTimer.current = window.setTimeout(() => {
+				settlingRef.current = false;
+				setSettling(false);
+			}, SETTLE_MS);
+		}
 	};
 	const off = disabled || settling;
 	// biome-ignore lint/correctness/useExhaustiveDependencies: a change of row states, then the end of the settle (a disabled button takes no focus), is the moment to move focus.
