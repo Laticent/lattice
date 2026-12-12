@@ -81,9 +81,11 @@ the caller asks for (today's `scrollToProviders` becomes "open Settings at Other
 - One definition, two renderers: `docs/src/components/studio/studio-menu.ts` names the groups and rows;
   the tablet and desktop dropdown and the phone drawer both draw from it, and `studio-menu.test.ts` pins
   the order. Tools shows only on the tablet: the desktop has the Craft rail, the phone its bottom bar.
-- Theme, Light / dark and Show me open as side submenus on tablet and desktop, and as doors in the phone
-  drawer, so the top level stays one short list. The desktop's Show me lists every tour; the tablet drops
-  the two that need desktop chrome.
+- Theme, Light / dark and Show me drill in at every width: the row swaps the menu's contents for that list,
+  with a Back row on top (doors in the phone drawer). Not Radix side submenus: their code ships in the eager
+  chunk with the dropdown, and cost /studio/ 1.5 KB gzip over the route budget. The tablet and desktop
+  menu's body (`StudioMenuBody.tsx`) loads on the first hover, focus or press of ☰ and is warmed with the
+  other panels. The desktop's Show me lists every tour; the tablet drops the two that need desktop chrome.
 - `⌘,` (Ctrl+,) opens Settings, and the Keyboard shortcuts list names it.
 - The phone bar's button is named "Slide & deck" but captioned "Deck": the full name wrapped to two lines in
   its 48 px cell and made the bar 13 px taller. It opens at deck scope, and the name contains the caption.

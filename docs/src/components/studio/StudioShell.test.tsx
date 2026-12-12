@@ -1181,19 +1181,22 @@ describe('StudioShell — topbar information architecture', () => {
 		expect(screen.queryByRole('button', { name: 'Settings' })).not.toBeInTheDocument();
 	});
 
-	it('compact: ⋯ holds Library, Settings, and Theme and Light / dark as side submenus', async () => {
+	it('compact: ⋯ holds Library and Settings, and Theme drills in with a Back row', async () => {
 		setViewport('tablet');
 		const user = setup();
 		await user.click(screen.getByRole('button', { name: 'More controls' }));
 		const menu = within(await findPopup('menu'));
-		expect(menu.getByRole('menuitem', { name: 'Library' })).toBeInTheDocument();
+		expect(await menu.findByRole('menuitem', { name: 'Library' })).toBeInTheDocument();
 		expect(menu.getByRole('menuitem', { name: /^Settings/ })).toBeInTheDocument();
 		// The "Search / commands" row is gone: the pill is the launcher at every width now.
 		expect(menu.queryByRole('menuitem', { name: /Search \/ commands/ })).not.toBeInTheDocument();
-		// Themes open to the side now (2026-12-12): the top level stays one short list instead of a
-		// 20-row scroll. The phone, where a side menu would overflow, uses the drawer's Theme door.
+		// Theme DRILLS IN (2026-12-12): the list replaces the rows, with Back on top, as the phone drawer's
+		// doors do. Not a side submenu: Radix's submenu code rides the eager chunk this menu's body stays out of.
 		await user.click(menu.getByRole('menuitem', { name: 'Theme' }));
 		expect(await screen.findByRole('menuitem', { name: 'Indaco' })).toBeInTheDocument();
+		expect(screen.queryByRole('menuitem', { name: 'Library' })).not.toBeInTheDocument();
+		await user.click(screen.getByRole('menuitem', { name: 'Back' }));
+		expect(await screen.findByRole('menuitem', { name: 'Library' })).toBeInTheDocument();
 		expect(screen.getByRole('menuitem', { name: 'Light / dark' })).toHaveAttribute('aria-haspopup', 'menu');
 	});
 

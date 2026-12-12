@@ -17,8 +17,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
 	DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
-	DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuShortcut,
-	DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger,
+	DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { HelpTip } from '@/components/ui/help-tip';
 import { Input } from '@/components/ui/input';
@@ -171,7 +170,7 @@ import { COMMENTS_EVENT, importComments, listComments, mergeSessionComments, set
 import { activeSlideCorners, SLIDE_CORNERS } from './slide-corners-catalog';
 import { deckCaption, sizeRatio } from './slide-size';
 import { hasDrawnFence } from './slide-thumb';
-import { STUDIO_MENU_LABEL, type StudioMenuRowId, studioMenu } from './studio-menu';
+import type { StudioMenuRowId } from './studio-menu';
 
 // The chat's draft preview, loaded on first use: it is a second renderer, and only an author previewing an AI
 // change needs it (the Studio's eager bundle is budgeted, docs/route-budget.json).
@@ -190,10 +189,10 @@ import { STORAGE_REFUSED_EVENT } from './storage-events';
 import { runFormatCode, type StudioCommand } from './studio-commands';
 import { commitSource, historyInput, isMacLike, LOAD, type SourceIntent, type StampedIntent, slideBoundary, timed, type UndoVerb, undoChord, undoOwner } from './studio-filo';
 import { deckOutputLang, languageLabel, resolveSupported } from './studio-language';
-import { chatPanel, crashReportPanel, DIAGRAMS_USED_KEY, drawerPanel, FOUNDRY_USED_KEY, lensesPanel, libraryPanel, liveCornerPanel, liveLobbyPanel, livePanel, livePillPanel, livePointersPanel, STUDIO_PANELS, sharePanel, slidePickerPanel, slideSettingsPanel, workspacePanel } from './studio-panels';
+import { chatPanel, crashReportPanel, DIAGRAMS_USED_KEY, drawerPanel, FOUNDRY_USED_KEY, lensesPanel, libraryPanel, liveCornerPanel, liveLobbyPanel, livePanel, livePillPanel, livePointersPanel, menuBodyPanel, STUDIO_PANELS, sharePanel, slidePickerPanel, slideSettingsPanel, workspacePanel } from './studio-panels';
 import { type Checkpoint, checkpointMeta, createDeck, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckVaultSettled, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, FLUSH_EVENT, hasAnswerAfterConnect, hasStoredPosture, loadActiveDeck, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, newDeckFromQuery, onSourceWriteError, type Posture, relabelCheckpoint, resolveTitle, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, saveSourceSum, setDeckLabel, setDeckWebOrigins, shouldNudgeBackup, slideCountLabel, storedTitleFor, syncDerivedTitle, titleFromSource } from './studio-store';
 import { CONTENT_SWITCH_TOKENS, CONTENT_SWITCHES, type ContentSwitch, type SwitchState, switchState } from './switch-controls';
-import { BUILTIN_PALETTES, ThemeMenuItems, themeSelectGroups } from './ThemePicker';
+import { BUILTIN_PALETTES, themeSelectGroups } from './ThemePicker';
 import { deleteStudioTheme, listStudioThemes, type StudioTheme } from './theme-library';
 import { DEGRADED_TOAST_MS } from './toast-duration';
 import { DEFAULT_TOUR, TOURS, tourMeta } from './tours';
@@ -8729,17 +8728,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	 * control is gone at every width — so the menu shows everything again.
 	 */
 	const twin = (atWidth: string) => (searchExpanded ? undefined : atWidth);
-	// The ☰ menu at tablet and desktop width: the rows `studioMenu` names, in its groups (one list at every
-	// width; the phone drawer draws the same groups). Theme, Light / dark and Show me open to the side as
-	// submenus, so the top level stays one short list instead of a 30-row scroll of themes and tours.
-	const menuIcon: Record<StudioMenuRowId, React.ReactNode> = {
-		present: <Play className="size-4" />, share: <Share2 className="size-4" />, search: <TextSearch className="size-4" />,
-		'fix-all': <ListChecks className="size-4" />, find: <TextSearch className="size-4" />, coach: <Gauge className="size-4" />,
-		chat: <ChatIcon className="size-4" />, inspector: <SlidersHorizontal className="size-4" />, library: <FileBox className="size-4" />,
-		lenses: <LensIcon className="size-4" />, history: <History className="size-4" />, live: <UsersRound className="size-4" />,
-		theme: <Palette className="size-4" />, mode: <SunMoon className="size-4" />, 'show-me': <MonitorPlay className="size-4" />,
-		shortcuts: <Keyboard className="size-4" />, feedback: <FeedbackIcon className="size-4" />, settings: <SettingsCog className="size-4" />,
-	};
+	// The ☰ menu at tablet and desktop width. Its body (StudioMenuBody.tsx: the rows `studioMenu` names,
+	// with Theme, Light / dark and Show me drilling in) loads on the first hover, focus or press of ☰, so
+	// none of it rides /studio/'s eager bundle. The handlers live here, where the state is.
 	const menuRun: Partial<Record<StudioMenuRowId, () => void>> = {
 		present: openPresent,
 		share: () => setShareOpen(true),
@@ -8755,73 +8746,34 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		feedback: () => setFeedbackOpen(true),
 		settings: () => setWorkspaceOpen(true),
 	};
+	const menuRunWrapped = Object.fromEntries(Object.entries(menuRun).map(([k, fn]) => [k, fromOverflow(fn as () => void)])) as typeof menuRun;
 	// Present and Share are inline from `md` up; their rows hide there (CSS, so the skeleton can match).
-	const menuTwin: Partial<Record<StudioMenuRowId, string>> = { present: 'md:hidden', share: 'md:hidden' };
-	const menuGroups = studioMenu({ width: bp === 'tablet' ? 'tablet' : 'desktop', tours: toursOn && !demoActive });
-	const menuRow = (id: StudioMenuRowId) => {
-		const label = STUDIO_MENU_LABEL[id];
-		if (id === 'theme') {
-			return (
-				<DropdownMenuSub key={id}>
-					<DropdownMenuSubTrigger>{menuIcon[id]}{label}</DropdownMenuSubTrigger>
-					<DropdownMenuSubContent className="max-h-[70vh] w-56 overflow-y-auto p-1">
-						<ThemeMenuItems palette={palette} onPick={(name) => { setCmdOpen(false); applyPalette(name); }} saved={savedMenu} />
-					</DropdownMenuSubContent>
-				</DropdownMenuSub>
-			);
-		}
-		if (id === 'mode') {
-			return (
-				<DropdownMenuSub key={id}>
-					<DropdownMenuSubTrigger>{menuIcon[id]}{label}</DropdownMenuSubTrigger>
-					<DropdownMenuSubContent className="w-40 p-1">
-						<DropdownMenuRadioGroup value={mode} onValueChange={(v) => { if (v !== mode) fromOverflow(toggleMode)(); }}>
-							<DropdownMenuRadioItem value="light"><Sun className="size-4" />Light</DropdownMenuRadioItem>
-							<DropdownMenuRadioItem value="dark"><Moon className="size-4" />Dark</DropdownMenuRadioItem>
-						</DropdownMenuRadioGroup>
-					</DropdownMenuSubContent>
-				</DropdownMenuSub>
-			);
-		}
-		if (id === 'show-me') {
-			return (
-				<DropdownMenuSub key={id}>
-					<DropdownMenuSubTrigger>{menuIcon[id]}{label}</DropdownMenuSubTrigger>
-					<DropdownMenuSubContent className="max-h-[70vh] w-64 overflow-y-auto p-1">
-						{/* The desktop lists every tour; the tablet drops the two that need the desktop's own chrome. */}
-						{TOURS.filter((t) => bp === 'desktop' || !t.desktopOnly).map((t) => (
-							<DropdownMenuItem key={t.id} data-tour={t.id} onSelect={fromOverflow(() => showMe(t.id))} className="flex-col items-start gap-0.5 py-2">
-								<span className="font-medium">{t.label}</span>
-								<span className="text-[12px] text-muted-foreground">{t.description}</span>
-							</DropdownMenuItem>
-						))}
-					</DropdownMenuSubContent>
-				</DropdownMenuSub>
-			);
-		}
-		const run = menuRun[id];
-		if (!run) return null;
-		return (
-			<DropdownMenuItem key={id} onSelect={fromOverflow(run)} className={menuTwin[id] ? twin(menuTwin[id]) : undefined}>
-				{menuIcon[id]}{label}
-				{id === 'settings' && <DropdownMenuShortcut>{isMacLike() ? '⌘,' : 'Ctrl+,'}</DropdownMenuShortcut>}
-			</DropdownMenuItem>
-		);
-	};
+	const menuTwin = (id: StudioMenuRowId) => (id === 'present' || id === 'share' ? twin('md:hidden') : undefined);
 	const overflowMenu = (
 		<DropdownMenu>
 			<DropdownMenuTrigger asChild>
-				<Button variant="ghost" size="icon-sm" aria-label="More controls" data-demo="menu" data-inline-search-keep-open="" className="shrink-0"><MenuIcon className="size-[18px]" /></Button>
+				<Button variant="ghost" size="icon-sm" aria-label="More controls" data-demo="menu" data-inline-search-keep-open="" className="shrink-0" onPointerEnter={() => void menuBodyPanel.load()} onFocus={() => void menuBodyPanel.load()} onPointerDown={() => void menuBodyPanel.load()}><MenuIcon className="size-[18px]" /></Button>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end" data-inline-search-keep-open="" className="w-56 overflow-hidden p-0">
 				<ScrollFade className="max-h-[70vh] overflow-y-auto p-1">
-					{menuGroups.map((g, i) => (
-						<React.Fragment key={g.id}>
-							{i > 0 && g.id !== 'here' && <DropdownMenuSeparator className={i === 1 && menuGroups[0].id === 'here' ? twin('md:hidden') : undefined} />}
-							{g.label && <DropdownMenuLabel>{g.label}</DropdownMenuLabel>}
-							{g.rows.map(menuRow)}
-						</React.Fragment>
-					))}
+					<PanelLoader panel={menuBodyPanel} shell={() => null}>
+						{(Body) => (
+							<Body
+								width={bp === 'tablet' ? 'tablet' : 'desktop'}
+								tours={TOURS}
+								toursOn={toursOn && !demoActive}
+								run={menuRunWrapped}
+								twin={menuTwin}
+								palette={palette}
+								saved={savedMenu}
+								onPickTheme={(name) => { setCmdOpen(false); applyPalette(name); }}
+								mode={mode === 'dark' ? 'dark' : 'light'}
+								onPickMode={(m) => { if (m !== mode) fromOverflow(toggleMode)(); }}
+								onStartTour={(id) => fromOverflow(() => showMe(id))()}
+								mac={isMacLike()}
+							/>
+						)}
+					</PanelLoader>
 				</ScrollFade>
 			</DropdownMenuContent>
 		</DropdownMenu>
