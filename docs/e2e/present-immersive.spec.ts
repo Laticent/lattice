@@ -60,9 +60,30 @@ test('@webkit-phone a sideways phone gives Present the whole screen, with chrome
 			}),
 		)
 		.toBeLessThanOrEqual(2);
+	// The chrome folds back 2.8 s after the last touch (PresentOverlay `wake`) and the captions drop with it, so on a loaded
+	// machine the steps since the Play tap can outlast it: 381 against a dock top of 324 once in a loaded webkit-phone run.
+	// So a claim about the chrome "while it shows" first makes sure it shows: one read of the dock's state (its class flips
+	// in the same commit as the caption lift) and, when it has folded, a tap on the slide to bring it back (HARD RULE #32).
+	const slideCenter = async () => {
+		const f = await frame.boundingBox();
+		return { x: (f?.x ?? 0) + (f?.width ?? 0) / 2, y: (f?.y ?? 0) + (f?.height ?? 0) / 2 };
+	};
+	const whileShown = (check: (s: { dockTop: number; ccBottom: number | null }) => string) =>
+		expect.poll(async () => {
+			const s = await dialog.evaluate((d) => {
+				const dock = d.querySelector('[data-present-chrome="dock"]') as HTMLElement;
+				const band = d.querySelector('[data-present-cc-over] .latt-cc-band[data-shown="1"]');
+				return { shown: dock.classList.contains('pointer-events-auto'), dockTop: dock.getBoundingClientRect().top, ccBottom: band ? band.getBoundingClientRect().bottom : null };
+			});
+			if (!s.shown) {
+				const c = await slideCenter();
+				await page.touchscreen.tap(c.x, c.y);
+				return 'the chrome had folded; tapped to bring it back';
+			}
+			return check(s);
+		});
 	// Lifted clear of the floating controls while they show.
-	const dockTop = (await dialog.locator('[data-present-chrome="dock"]').boundingBox())?.y ?? 0;
-	await expect.poll(async () => { const b = await cc.boundingBox(); return (b?.y ?? 0) + (b?.height ?? 0); }).toBeLessThanOrEqual(dockTop + 1);
+	await whileShown((s) => (s.ccBottom !== null && s.ccBottom <= s.dockTop + 1 ? 'clear' : `caption bottom ${s.ccBottom}, dock top ${s.dockTop}`)).toBe('clear');
 	await page.screenshot({ path: test.info().outputPath('immersive-captions-revealed.png') });
 	const ratio = async () => {
 		const f = await frame.boundingBox();
@@ -76,8 +97,11 @@ test('@webkit-phone a sideways phone gives Present the whole screen, with chrome
 	expect(small).toBeLessThan(0.03);
 	await page.setViewportSize({ width: 932, height: 430 });
 	await expect.poll(ratio).toBeCloseTo(small, 3);
-	// A second tap on the slide hides it again at once.
-	await page.touchscreen.tap(466, 215);
+	// A second tap on the slide hides it again at once. It must be showing for that to mean anything: a tap on folded
+	// chrome brings it back, and the timer would then fade it and pass this for the wrong reason.
+	await whileShown(() => 'shown').toBe('shown');
+	const c = await slideCenter();
+	await page.touchscreen.tap(c.x, c.y);
 	await expect(top).toHaveCSS('opacity', '0');
 	await page.screenshot({ path: test.info().outputPath('immersive-captions-faded.png') });
 	// Turning back to portrait restores the docked layout.
