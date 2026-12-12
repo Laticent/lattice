@@ -1,5 +1,5 @@
 import { confirmPhotoFormat } from './photo-format';
-import { CHROME, expect, gotoStudio, persistedSource, test, typeDeck } from './studio-fixture';
+import { CHROME, expect, gotoStudio, LIVE_PREVIEW, persistedSource, test, typeDeck } from './studio-fixture';
 
 // The photo verdict (lib/core/photo-contrast.mjs, photo-verdict.ts): text on a photo that does not reach 4.5:1 in the
 // live preview is flagged, in the Coach AND in the editor, with one message and one fix button that both views share.
@@ -659,4 +659,28 @@ test('the ink tooltip opens inside the editor, not under the Studio bars @webkit
 	expect(t && s, 'the tooltip and the editor have boxes').toBeTruthy();
 	expect(t!.y, `the tooltip's top (${Math.round(t!.y)}) is hidden above the editor's top (${Math.round(s!.y)})`).toBeGreaterThanOrEqual(s!.y - 1);
 	expect(t!.y + t!.height, 'the tooltip runs past the editor\'s bottom').toBeLessThanOrEqual(s!.y + s!.height + 1);
+});
+
+// The owner's iPhone (Firefox, 2026-12-12): with the caret on one slide, a tap on ANOTHER slide's photo warning moves the
+// caret and opens its tooltip in the same tap. The tooltip opened before the caret's move reached the preview, judged its
+// slide "not on screen", showed the estimate from the photo file, and never watched for the measured verdict, so when the
+// preview drew and measured that slide the tooltip went on saying "Estimated from the photo file" beside the Coach's
+// finding. Here the same order is made on purpose: the second slide's tooltip opens while the caret is on the first, then
+// the caret moves to the second (the keyboard, so the pointer and the tooltip stay put) and the preview measures it.
+test('a tooltip opened before its slide is on screen takes the measured words when it is', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await gotoStudio(page);
+	await typeDeck(page, `${DARK_PHOTO_DECK}\n---\n\n${DARK_PHOTO_DECK.replace('A quiet harbor.', 'A second harbor.').split('---\n\n').pop()}`);
+	await page.locator('.cm-line', { hasText: 'A quiet harbor.' }).first().click();
+	// The preview shows the first slide (the caret's move has landed), so the second slide's tooltip opens off screen.
+	await expect(page.frameLocator(LIVE_PREVIEW).locator('section h2').first()).toHaveText('A quiet harbor.', { timeout: 20_000 });
+	await page.locator('.cm-lintRange-warning').nth(1).hover();
+	const tip = page.locator('.cm-tooltip-lint');
+	// It opens on lint's words: with the photo file's estimate, or the answer kept from the first slide's read (both slides
+	// show the same photo). Either way the old tooltip never watched for this slide's measure.
+	await expect(tip.locator('.cm-diagnosticAction').first()).toBeVisible({ timeout: 20_000 });
+	await expect(tip).toContainText('A full-bleed card at 0%');
+	await page.keyboard.press('ControlOrMeta+End');
+	await expect(tip).toContainText('The text on this photo reads at', { timeout: 30_000 });
+	await expect(tip).not.toContainText('Estimated from the photo file');
 });

@@ -179,11 +179,13 @@ export function inkFixNode(message: string, h: Handles): HTMLElement {
 		show(measured);
 		return root;
 	}
-	// Opened before the slide on screen was measured: when the measured verdict lands, this tooltip takes it, words and
-	// button, so it never goes on saying something other than the Coach while it stays open. The words change in a
-	// message already sized for them (`reserveMessage`), so the tooltip neither resizes nor moves.
+	// Opened before this slide was measured: when the measured verdict lands, this tooltip takes it, words and button, so it
+	// never goes on saying something other than the Coach while it stays open. The words change in a message already sized
+	// for them (`reserveMessage`), so the tooltip neither resizes nor moves. Whether the slide is on screen NOW does not
+	// matter: a tap on another slide's warning opens the tooltip before the caret's move reaches the preview, and the
+	// preview then draws and measures this slide (the owner's iPhone, 2026-12-12: the estimate stayed on screen).
 	let settled = false;
-	if (h.onScreen()) {
+	{
 		const words = reserveMessage(text, text.textContent ?? message);
 		// As long as the tooltip is open, however late: a phone reads the photo far slower than a desktop, and on the owner's
 		// iPhone a watch that gave up after ten seconds left lint's words on screen beside the Coach's finding (2026-12-12).
