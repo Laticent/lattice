@@ -36,32 +36,42 @@ to register listeners for specific facts? we want people to get notified and rea
 **Revised after the adversarial trio** the owner asked for (#4073, comment 7644501519, graded MEDIUM at `c83bba1`). Every one
 of its eleven items is answered here; §9 maps each to the section that answers it.
 
-**What it builds on.** Spine slice 1 (Lente A's PR #4077, pushed at `d75158f`) gives the `Doc` a lazy, generic facts hook,
-read here from `docs/src/lib/lente/doc.ts` at that commit:
+**What it builds on.** Spine slice 1 (Lente A's PR #4077) gives the `Doc` a lazy, generic facts hook. After the trio it was
+fixed to see what other units and the front matter pass in. Quoted exactly from `docs/src/lib/lente/doc.ts` at `b9a91b7`:
 
 ```ts
-interface DocRules {
-  tags: LensTagCarrier;
-  facts?(unitText: string): Readonly<Record<string, unknown>>;   // called once per distinct unit text, cached on its fingerprint
+export interface DocRules {
+	tags: LensTagCarrier;
+	inputs?(i: number, unitText: (j: number) => string): string;
+	facts?(unitText: string, from: { context: string; inputs: string }): Readonly<Record<string, unknown>>;
+	deckFacts?(context: string): Readonly<Record<string, unknown>>;
+}
+export interface Change {
+	readonly revision: string;
+	readonly base: string;
+	readonly slides: { readonly added: SlideId[]; readonly removed: SlideId[]; readonly moved: SlideId[]; readonly edited: SlideId[] };
+	readonly sections: { readonly changed: boolean };
+	readonly context: { readonly changed: boolean };
+	// … lenses, land
 }
 // Doc
-fingerprint(i: number): string;   // 'sha256:' + the unit's normalized text
-facts(lensId?: LensId): { id: SlideId; facts: Readonly<Record<string, unknown>> }[];   // unit order; no fold
-// Change, from doc.type: { revision, base, slides: { added, removed, moved, edited }, sections, lenses, land? }
+facts(lensId?: LensId): { deck: Readonly<Record<string, unknown>>; units: { id: SlideId; facts: Readonly<Record<string, unknown>> }[] };
 ```
 
-**What this design needs from that hook, and Lente A is adding** (the trio's items 1 and 2, sent to #4077's session): a
-unit's facts may depend on what other units and the front matter pass in, so the hook must see them.
+How the design's names map onto it, and what the Doc does with each (`doc.ts:432-464` at `b9a91b7`):
 
-| Needed | Why |
-|---|---|
-| `inputs(u)`, a string of what other units pass into unit `u` (carried `class`, `background-*`, link definitions) | `@meta{class=divider, carry}` on slide 1 makes slides 2 and 3 render as `divider`, while their own text says `content` (reproduced by the trio). A cache keyed on the unit's text alone answers wrong |
-| `context(text)`, the deck-wide inputs (the front matter minus `lenses:`, deck styles) | the front matter is no unit; deck facts and every resolved slide fact read it |
-| `Change.context: { changed: boolean }` | an edit to the front matter can move every slide's resolved facts while `slides.*` stays empty |
+| This note says | The hook | The Doc |
+|---|---|---|
+| `inputs(u)`: what other units pass into slide `u` (a carried class) | `rules.inputs?(i, unitText)` | hashed into the unit's memo key |
+| `context(text)`: the deck-wide inputs | `from.context`, the front matter's text | hashed (first 16 hex of SHA-256) into every key |
+| own and resolved slide facts (§2.2) | `rules.facts?(unitText, { context, inputs })` | memo key `fingerprint|ctxHash[|inputsHash]` |
+| deck facts (§2.1) | `rules.deckFacts?(context)` | cached as `deck|ctxHash` |
+| the front-matter signal (§4.1) | `Change.context.changed` | true when the front matter's text differs |
 
-**Pending:** the signatures quoted above are `d75158f`'s, the hook as it is today, which does **not** yet carry `inputs(u)`,
-`context(text)` or `Change.context`. This quote does not match the hook the design needs; when #4077 pushes the fix, this
-section quotes the fixed hook exactly (§9, item 11).
+The memo is cleared when it grows past `2 × units + 64` entries. Two consequences for the build: the hook's single `facts`
+callback returns both parts, so F2 splits own from resolved inside the adapter (own read once per fingerprint, resolved per
+key); and `context` is the whole front matter, `lenses:` included, so an edit to the lens registry recomputes every slide's
+facts once. That costs about 23 ms cold at 1,000 slides (§6), off the typing path; F2 measures it.
 
 ## The answer in eight lines
 
@@ -674,7 +684,7 @@ A slice that would settle a reader disagreement waits for the owner's answer to 
 
 | # | Item | Answered in |
 |---|---|---|
-| 1 | Cache key and context: own vs resolved, `section` to derived, a front-matter signal | §2.2, §2.3, "What it builds on" (`Change.context`), §4.1 |
+| 1 | Cache key and context: own vs resolved, `section` to derived, a front-matter signal | §2.2, §2.3, "What it builds on" (`b9a91b7`: `inputs`, `context`, `Change.context`), §4.1 |
 | 2 | A seam for deck facts | §2.1 (`context()`) |
 | 3 | A small hand-named catalog, `deck.setting(key)`, effective only via resolvers, a lockfile | §2.1, §3.3 |
 | 4 | Forward compatibility: `{unknown, catalog}`, raw records, unrecognized values, pinning, the rule contradiction | §2.1, §2.2, §3 rules 1, 4–6, §3.1 |
@@ -684,7 +694,7 @@ A slice that would settle a reader disagreement waits for the owner's answer to 
 | 8 | Listener semantics | §2 (canonical data), §4.1 |
 | 9 | `shown` and `written` | §2.3 |
 | 10 | All slices in one PR, deletions named, #34 proofs, disagreements to the owner | §7, §8 questions 1–5 |
-| 11 | Counts (159 rows; always-needed modules), `d75158f`, author text and a null-prototype `deck.raw`, the content hash, title by reference, a real future key | §1, §5, "What it builds on", §2, §2.1, §3 rule 3, §2.2, §3.1 |
+| 11 | Counts (159 rows; always-needed modules), the hook quoted exactly at `b9a91b7`, author text and a null-prototype `deck.raw`, the content hash, title by reference, a real future key | §1, §5, "What it builds on", §2, §2.1, §3 rule 3, §2.2, §3.1 |
 
 ## Appendix A. The bench prototype
 
