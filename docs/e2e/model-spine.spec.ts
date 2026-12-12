@@ -478,10 +478,18 @@ test('@crosswidth @webkit-tablet @gecko a chat model the config retires stops ch
 		await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
 		ws = await showWorkspaceAi(page);
 	} else {
-		await expect(async () => {
+		// One level per press, each press waiting for its own effect, so a lost Escape fails instead of being pressed
+		// again (F9): first out of the composer, then one open sheet per press.
+		const typing = () => page.evaluate(() => !!document.activeElement?.closest('textarea, input, [contenteditable="true"]'));
+		if (await typing()) {
 			await page.keyboard.press('Escape');
-			await expect(page.locator('[data-slot="sheet-overlay"][data-state="open"]')).toHaveCount(0, { timeout: 1000 });
-		}).toPass({ timeout: 10_000 });
+			await expect.poll(typing, { message: 'the first Escape leaves the composer' }).toBe(false);
+		}
+		const sheets = page.locator('[data-slot="sheet-overlay"][data-state="open"]');
+		for (let open = await sheets.count(); open > 0; open--) {
+			await page.keyboard.press('Escape');
+			await expect(sheets, 'each Escape closes one sheet').toHaveCount(open - 1);
+		}
 		ws = await openWorkspaceAi(page);
 	}
 	await expect(ws.chat.getByTestId('chat-model-card-state')).toHaveText('Model retired');
@@ -530,7 +538,7 @@ const FAKE_KOKORO = fakeKokoroModule({ progress: 42, listVoices: true });
  *  held the voice is ready and the read has not chosen, the order that made the pill read "Captions" (#3823). */
 async function playFirstRead(page: Page, context: BrowserContext, { holdSpeechCatalog = false } = {}) {
 	await seed(page, { 'lattice-studio-voice-selection': SEL({ source: 'device', provider: 'kokoro', model: '', voice: 'af_heart' }) }, { promptApi: false });
-	await context.route('https://esm.run/kokoro-js', (route) => route.fulfill({ status: 200, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: FAKE_KOKORO }));
+	await context.route('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm', (route) => route.fulfill({ status: 200, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: FAKE_KOKORO }));
 	await mockOpenRouter(page);
 	let release = () => {};
 	if (holdSpeechCatalog) {

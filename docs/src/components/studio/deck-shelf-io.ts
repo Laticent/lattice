@@ -108,7 +108,41 @@ export async function hydrate(): Promise<void> {
 	const dv = await shelfEngine();
 	S.setVault(dv ? 'yes' : 'no');
 	if (!dv) return;
-	const { texts, unreadable } = await dv.readAll();
+	// Watch BEFORE the read: another tab's save that lands between the read and a watch started after it would be
+	// lost for good, since this tab already holds the older text and nothing reads it again (the two-tab e2e under
+	// load, #33). What the watch hears while the read runs waits in `heardEarly` and is read once the shelf is built.
+	const heardEarly = new Set<string>();
+	let live = false;
+	const onChange = (id: string) => {
+		if (chains.has(id)) return; // this tab's own save is in flight: its result carries the merge
+		// The shelf as the read starts: an edit typed while the read was out (a save not queued yet, or a newer read's
+		// result) makes this result stale, and applying it would roll the editor back (the checker's finding 1).
+		const seen = S.shelf.get(id)?.text;
+		void dv
+			.readDeck(id)
+			.then((t) => {
+				if (chains.has(id) || S.shelf.get(id)?.text !== seen) return;
+				if (t !== null && S.isVaultDeck(id) && !S.hasLegacySource(id)) heardDeck(id, t);
+			})
+			.catch(() => {});
+	};
+	stopWatch?.();
+	// This call's own stop, so a failed read below never stops a newer hydrate's watch (the checker's finding 2).
+	const stop = dv.watch((id) => {
+		if (live) onChange(id);
+		else heardEarly.add(id);
+	});
+	stopWatch = stop;
+	let read: Awaited<ReturnType<typeof dv.readAll>>;
+	try {
+		read = await dv.readAll();
+	} catch (err) {
+		// No shelf was built, so nothing will drain `heardEarly`: stop the watch rather than leave it buffering.
+		stop();
+		if (stopWatch === stop) stopWatch = null;
+		throw err;
+	}
+	const { texts, unreadable } = read;
 	const index = S.loadIndex();
 	let changed = false;
 	for (const [id, text] of texts) {
@@ -153,15 +187,8 @@ export async function hydrate(): Promise<void> {
 	}
 	const active = S.loadActiveDeck()?.deckId;
 	if (active) S.writeBootCache(active);
-	stopWatch = dv.watch((id) => {
-		if (chains.has(id)) return; // this tab's own save is in flight: its result carries the merge
-		void dv
-			.readDeck(id)
-			.then((t) => {
-				if (t !== null && S.isVaultDeck(id) && !S.hasLegacySource(id)) heardDeck(id, t);
-			})
-			.catch(() => {});
-	});
+	live = true;
+	for (const id of heardEarly) onChange(id);
 	if (!pagehideOn && typeof addEventListener === 'function') {
 		pagehideOn = true;
 		addEventListener('pagehide', () => void shelfEngine().then((e) => e?.promoteAll()).catch(() => {}));

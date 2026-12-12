@@ -304,7 +304,8 @@ The Studio's real-browser e2e suite (`docs/e2e/*.spec.ts`, driven by
 sandbox specs, `code-packages.spec.ts` and `web-images.spec.ts`, also run in that workflow's own
 `security` job, on Chromium, Gecko and WebKit with no retries: the whole suite overran its
 45-minute step on most nights, and a leak must not wait on a suite that never reaches it. `player-host-parity.spec.ts` has its own
-`player-parity` job for the same reason (Chromium only, about 2 minutes of tests).
+`player-parity` job for the same reason (Chromium only, two parts on two runners: the 27-deck corpus without
+`system-design-foundations` in about 9 minutes, and that 234-slide deck alone in about 6).
 `filo-live.spec.ts` runs in Firefox only in the `firefox-webrtc` job, inside Playwright's
 container image (`mcr.microsoft.com/playwright:v<pin>-noble`): on the bare GitHub runner Firefox
 finds no network address for WebRTC, and the spec skips Firefox on CI unless

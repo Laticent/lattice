@@ -17,7 +17,8 @@ export interface PhotoBatchResult {
 	described: number;
 }
 
-export async function importPhotoBatch(files: File[], scope: string, format: PhotoFormat): Promise<PhotoBatchResult> {
+/** `webSource`: for a picture imported from another site, the address it came from (MediaRecord `webSource`). */
+export async function importPhotoBatch(files: File[], scope: string, format: PhotoFormat, opts: { webSource?: (file: File) => string | undefined } = {}): Promise<PhotoBatchResult> {
 	const taken = new Set((await listMedia()).flatMap(namesOf));
 	const out: PhotoBatchResult = { saved: [], renamed: [], failed: [], described: 0 };
 	for (const file of files) {
@@ -27,7 +28,8 @@ export async function importPhotoBatch(files: File[], scope: string, format: Pho
 			const wanted = rec.name;
 			rec.name = uniqueName(rec.name, taken);
 			if (rec.name !== wanted) out.renamed.push(`“${wanted}” was taken, so ${file.name} is “${rec.name}”`);
-			await saveMedia(rec, Date.now());
+			const webSource = opts.webSource?.(file);
+			await saveMedia(webSource ? { ...rec, webSource } : rec, Date.now());
 			taken.add(rec.name);
 			out.saved.push(rec.name);
 			if (rec.fileCaption) out.described++;

@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, type Page, test } from '@playwright/test';
 import { pageSettler } from './barriers';
+import { gotoStudio, SHARE_EXPORTS, setEditorContent } from './studio-fixture';
 
 // THE STRICT CSP HOLDS ON THE PAGES THAT CARRY IT (#3207, stage 1; docs/scripts/csp.mjs).
 //
@@ -84,8 +85,8 @@ async function watchViolations(page: Page) {
 // since stage 2, the pages that build a slide preview: a component page, the function-plot plugin
 // page (its figure draws in the draw host's sandboxed frame, which needs `'unsafe-eval'` the page
 // itself never grants) and the Playground.
-// (Not Cadenza or Suono: their voice code imports a runtime from esm.run, whose own requests no
-// scan of ours can list, so csp.mjs leaves them without a policy.) The landing page is in the
+// (Not Cadenza or Suono: csp.mjs holds them back by name until a change drives their on-device voices
+// under the policy. The Studio is below, driven through its exports.) The landing page is in the
 // every-page cell below, which walks every route that carries the policy.
 const REPRESENTATIVE = ['/getting-started/', '/comparison/', '/features/', '/plugins/math/learn/', '/libraries/lente/', '/offline/', '/components/chart/bar/', '/plugins/function-plot/', '/playground/'];
 
@@ -151,20 +152,98 @@ test('@smoke @crosswidth @webkit-phone @webkit-tablet @gecko search, the palette
 // LOADING IS NOT USING. The first version of this spec only loaded pages, and review found two
 // features a policy broke without a sound: Calco's PPTX export (HarfBuzz builds code from strings
 // through an alias no text search sees; the export hung at "Embedding fonts…") and the voice
-// demos' cloud calls. csp.mjs now exempts both kinds, and these two tests are the run-time guard
-// for what static analysis cannot see.
+// demos' cloud calls. These tests drive the features themselves: they are the run-time guard for
+// what static analysis cannot see.
 
-// Calco is exempt (it evaluates code). This pins the feature itself, so a later change that
-// gives the page a policy, or breaks the export another way, fails here.
+// Calco carries the policy since its font subsetter moved into a same-origin worker, which starts with no policy of its
+// own (docs/src/components/studio/export/font-subset-worker.js; HarfBuzz's woff2 decoder builds code from strings).
+// This pins the feature itself: the fonts really are embedded, under the policy, with nothing refused.
 test('@smoke Calco’s PowerPoint export embeds its fonts', async ({ page }) => {
+	const violations = await watchViolations(page);
 	await page.goto('/libraries/calco/');
-	await expect(page.locator(CSP_META)).toHaveCount(0);
+	await expect(page.locator(CSP_META)).toHaveCount(1);
 	await page.locator('#pptxBtn').click();
 	// The signal is Calco's own status line, written when the file is done ("… · N fonts
 	// embedded · K KB"). Rasterizing and subsetting takes a few seconds on a CI runner.
 	await expect(page.locator('#status')).toContainText(/fonts embedded/, { timeout: 60_000 });
 	const fonts = Number((await page.locator('#status').textContent())?.match(/(\d+) fonts embedded/)?.[1] ?? 0);
 	expect(fonts).toBeGreaterThan(0);
+	expect(await violations()).toEqual([]);
+});
+
+// THE STUDIO, UNDER ITS POLICY (#3581 slice C; engineering/decisions/2026-12-11-studio-csp.md). Each export is where the
+// policy bit before, so each is driven to a FILE and the file is read, because each failure was quiet:
+//   - PDF: the glyph subsetter's woff2 decoder builds code from strings. Refused on the page, every face failed, and
+//     the PDF drew its words as pictures: still a PDF, still "ready". So the file must hold an embedded font program.
+//   - PowerPoint: the same subsetter, for Calco's embedded faces ("Embedding fonts…" hung). The file must embed one.
+//   - Webpage: the prune lays the assembled player out in a frame and probes what its script made. As a srcdoc the frame
+//     inherited the page's policy and the player's script never ran. It now opens through the player frame shell; the
+//     player's own policy must be in the file, the prune must have run (the file is small), and no frame may report a
+//     refusal. That its fonts were subset to the CLI's bytes is test/integration/export/player-host-parity.test.js's.
+// The file is read from the download. An iPhone or iPad user agent saves through the share sheet instead (download.js),
+// which export-filenames.spec.ts drives; here the page is told it is not iOS, so it downloads, on the project's own
+// engine and box.
+const STUDIO_DECK = [
+	'<!-- @meta{layout=title} -->\n\n# Atlas expansion plan\n\n`Growth · FY27`\n\nThree markets, one playbook.',
+	'## Why now\n\n- First\n  - Demand is already there.\n- Second\n  - The platform is ready.',
+].join('\n\n---\n\n');
+
+async function exportedBytes(page: Page, format: 'pdf' | 'pptx' | 'webpage'): Promise<Buffer> {
+	const { row, confirm } = SHARE_EXPORTS[format];
+	await page.getByRole('button', { name: 'Share', exact: true }).first().click();
+	const dialog = page.getByRole('dialog');
+	await dialog.getByRole('button', { name: row }).click();
+	// The editable PowerPoint is the one that embeds fonts (Calco's font host); the picture-only file draws the page.
+	if (format === 'pptx') {
+		const editable = dialog.getByRole('switch', { name: 'Editable text' });
+		if ((await editable.getAttribute('aria-checked')) !== 'true') await editable.click();
+	}
+	const download = page.waitForEvent('download', { timeout: 240_000 });
+	await dialog.getByRole('button', { name: confirm as RegExp }).click();
+	const bytes = fs.readFileSync((await (await download).path()) as string);
+	// The sheet stays open after an export, and while it is open the rest of the Studio is inert.
+	if (await dialog.isVisible()) await page.keyboard.press('Escape');
+	await expect(dialog).toBeHidden();
+	return bytes;
+}
+
+test('@smoke @crosswidth @webkit-phone @webkit-tablet @gecko the Studio’s PDF, PowerPoint and Webpage exports run under the CSP', async ({ page }) => {
+	test.setTimeout(900_000);
+	const violations = await watchViolations(page);
+	await page.addInitScript(() => {
+		// Not iOS (download.js `isIOSLike`): the export downloads instead of waiting on the share sheet.
+		Object.defineProperty(navigator, 'platform', { configurable: true, get: () => 'Linux x86_64' });
+		Object.defineProperty(navigator, 'userAgent', { configurable: true, get: () => navigator.appVersion.replace(/iPhone|iPad|iPod/g, 'X11') });
+	});
+	// Type at desktop width, where the editor is on screen (a phone shows the preview first), then export from the
+	// project's own box.
+	const target = page.viewportSize() ?? { width: 1440, height: 900 };
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await gotoStudio(page);
+	await expect(page.locator(CSP_META)).toHaveCount(1);
+	await setEditorContent(page, STUDIO_DECK);
+	await page.setViewportSize(target);
+
+	// An embedded TrueType program: the subsetter ran. Without it every word is a picture and there is none. Read through
+	// pdf-lib, because the writer packs its objects into compressed object streams.
+	const { PDFDocument, PDFDict, PDFName } = await import('pdf-lib');
+	const pdf = await PDFDocument.load(await exportedBytes(page, 'pdf'));
+	const fontFiles = pdf.context.enumerateIndirectObjects().filter(([, o]) => o instanceof PDFDict && o.has(PDFName.of('FontFile2'))).length;
+	expect(fontFiles, 'the PDF embeds no font: its words were drawn as pictures').toBeGreaterThan(0);
+
+	const pptx = await exportedBytes(page, 'pptx');
+	const JSZip = (await import('jszip')).default;
+	const zip = await JSZip.loadAsync(pptx);
+	expect(Object.keys(zip.files).filter((f) => /^ppt\/fonts\/.+\.fntdata$/.test(f)).length, 'the PowerPoint embeds no font').toBeGreaterThan(0);
+
+	const html = (await exportedBytes(page, 'webpage')).toString('utf8');
+	expect(html).toMatch(/<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/);
+	expect(html).toContain('Atlas expansion plan');
+	// The prune ran: it probes the player in its frame and drops the visual contract's unused rules, taking the file from
+	// ~1.6 MB toward ~0.4 MB (share-export.ts). A frame that could not open ships the whole player, with no refusal to show.
+	expect(html.length, 'the Webpage export shipped the unpruned player: its frame did not open').toBeLessThan(1_000_000);
+
+	expect(await violations()).toEqual([]);
 });
 
 // Every control on every library demo that carries a policy, pressed once. A demo is a page of

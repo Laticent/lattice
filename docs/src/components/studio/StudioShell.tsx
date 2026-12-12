@@ -2632,10 +2632,28 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			window.clearTimeout(t);
 		};
 	}, [source, deck.id]);
-	const allowWebOrigins = React.useCallback((origins: string[]) => {
-		setDeckWebOrigins(deck.id, [...new Set([...deckWebOrigins(deck.id), ...origins])]);
-		setWebAllowedFor({ id: deck.id, origins: deckWebOrigins(deck.id) });
-	}, [deck.id]);
+	// "Import them" (the owner's ruling on #3581, 2026-12-11): the Studio's policy admits no other site's picture, so
+	// each one is fetched once through the sealed picture frame, kept in the Library, and the deck points at the copy
+	// (web-image-import.ts). The rewrite lands only in the deck it was asked for, as one undoable step.
+	const [webImporting, setWebImporting] = React.useState(false);
+	const importWebPictures = React.useCallback((origins: string[]) => {
+		const refs = webSummary.urls ?? [];
+		if (!refs.length) return;
+		const forDeck = deck.id;
+		// Remembered for this deck and these sites, as "Load them" was: a diagram's link draws once its site is allowed.
+		setDeckWebOrigins(forDeck, [...new Set([...deckWebOrigins(forDeck), ...origins])]);
+		setWebAllowedFor({ id: forDeck, origins: deckWebOrigins(forDeck) });
+		setWebImporting(true);
+		void import('./web-image-import')
+			.then(async (m) => {
+				const result = await m.importWebPictures(refs, origins);
+				if (result.imported.length && deckIdRef.current === forDeck) setSource((s) => m.withImportedPictures(s, result.imported), { label: 'Import web pictures', origin: 'studio' });
+				const { title, detail } = m.describeImport(result);
+				if (title) notify(title, { description: detail || undefined, duration: result.failed.length ? 12_000 : 6_000 });
+			})
+			.catch(() => notify('Pictures could not be imported.', { description: 'Try again, or download them and drop them into the Library.', duration: 8_000 }))
+			.finally(() => setWebImporting(false));
+	}, [webSummary, deck.id, setSource]);
 	const blockWebOrigins = React.useCallback(() => {
 		setDeckWebOrigins(deck.id, []);
 		setWebAllowedFor({ id: deck.id, origins: [] });
@@ -8286,7 +8304,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					<Button size="xs" variant="ghost" onClick={() => live.actions.follow(null)}>Stop</Button>
 				</div>
 			)}
-			<WebImagesNotice summary={webSummary} allowed={webAllowed} onLoad={allowWebOrigins} onBlock={blockWebOrigins} />
+			<WebImagesNotice summary={webSummary} allowed={webAllowed} busy={webImporting} onImport={importWebPictures} onBlock={blockWebOrigins} />
 			{codeStamp && (
 				<React.Suspense fallback={null}>
 					<CodePackagesNotice source={source} stamp={codeStamp} onApproved={onCodeApproved} onWrite={outsideWrite} />

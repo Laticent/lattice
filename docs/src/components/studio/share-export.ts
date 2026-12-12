@@ -723,7 +723,11 @@ export async function shareHtmlPlayer(
 	onStatus?.('Embedding images…');
 	const { inlineUrlMedia, browserFetchDataUri, describeMissingMedia, sourceHasWebPictures } = await import('../../../../lib/export/inline-url-media.mjs');
 	const mediaCache = new Map();
-	const fetchDataUri = browserFetchDataUri(fetch.bind(globalThis), { ownOrigin: location.origin, followRedirects: embedWebPictures });
+	// Another site's picture comes through the sealed picture frame (lib/packages/image-fetch-shell.mjs): the
+	// Studio's own policy admits no other site, by the owner's ruling (#3581, 2026-12-11). This site's own pictures
+	// still come through the page's fetch.
+	const fetchImpl = embedWebPictures ? (await import('@/lib/web-image-fetch')).framedFetch(location.origin) : fetch.bind(globalThis);
+	const fetchDataUri = browserFetchDataUri(fetchImpl, { ownOrigin: location.origin, followRedirects: embedWebPictures });
 	const withMedia = (html: string) => inlineUrlMedia(html, { baseUrl: document.baseURI, origins: [location.origin], anyWebOrigin: embedWebPictures, fetchDataUri, cache: mediaCache });
 	const media = await withMedia(out.html);
 	const placed = remoteRef.blockWebImages(media.html, []);
