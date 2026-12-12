@@ -19,7 +19,7 @@
  * @property {string} now ISO time the snapshot was taken (the only clock this module reads)
  * @property {string} [me] this session's `session_<id>` (cc:boot's ROLE line; the CLI fills it)
  * @property {object[]} [triggers] list_triggers rows (cc:boot); absent means not read, never none
- * @property {(string|{from?: string, ask: string})[]} [asks] ❓ items sent to the command center (cc:boot); absent means not read
+ * @property {(string|{from?: string, ask: string})[]} [asks] ❓ items sent to the command center with no card on a PR (cc:boot); absent means not read
  * @property {object[]} sessions get_session / list_sessions records: id, title, tags,
  *   session_status, external_metadata (context_usage, unpushed_work, current_branches,
  *   post_turn_summary), post_turn_summary
@@ -27,6 +27,7 @@
  *   ("open"|"merged"|"closed"), draft, head, created_at, merged_at, ci ("success"|…),
  *   mergeable_state, card: { level, pick, graded_by, raise_it, body } | null, living: { body } | null,
  *   holder: { sha, session, actor } | null (the tip's baton holder, tools/relay-core.js `tipHolder`),
+ *   decision: { body, at } | null (the newest ❓ decision card), armed_at, head_pushed_at (cc:boot),
  *   pushed_at }
  * @property {{ utilization: number|null, resets_at: string|null, read_at?: string, samples: {at:string, utilization:number}[] }} [usage]
  * @property {Record<string, { prsDone?: boolean, liveChildren?: number, batonsHeld?: number, logged?: boolean, callsLeft?: number }>} [facts]
@@ -799,10 +800,21 @@ export function boot(snap) {
   // center's live run, 2026-12-12: 0 shown, at least 5 open). A session row with no post_turn_summary
   // was not read, and the ❓ items the command center holds come only from `snap.asks`.
   const others = live.filter((s) => !tagsOf(s).commandCenter);
+  // The ❓ cards on open PRs are read from GitHub, so a fresh command center that never received the
+  // old one's `ask #N` lines still sees them (decision-card.md: the card on the PR is the durable copy).
+  const cards = cardsOf(snap)
+    .filter((r) => r.pr.state === 'open' && r.pr.decision?.body)
+    .map((r) => {
+      const d = r.pr.decision;
+      const subject = (/❓ Decisions — (.+)/.exec(d.body) || [])[1] || 'decision';
+      const waiting = cardField(d.body, 'waiting');
+      return `  ❓ #${r.n} ${clip(subject, 36)}${waiting ? `: ${waiting}` : ''} (card of ${String(d.at || '').slice(0, 10) || '?'}; check it is still open)`;
+    });
   const asks = [
     ...others
-      .filter((s) => tagsOf(s).needsOwner || summaryOf(s).status_category === 'need_input' || summaryOf(s).needs_action)
+      .filter((s) => tagsOf(s).needsOwner || summaryOf(s).status_category === 'need_input')
       .map((s) => `  ${clip(nameOf(s), 34)}: ${clip(summaryOf(s).needs_action || summaryOf(s).status_detail || 'waits on you', 60)}`),
+    ...cards,
     ...(snap.asks || []).map((a) => `  ${clip(typeof a === 'string' ? a : `${a.from || '❓'}: ${a.ask || ''}`, 96)}`),
   ];
   const unreadRows = others.filter((s) => !s.post_turn_summary && !s.external_metadata?.post_turn_summary);
@@ -847,9 +859,10 @@ export function boot(snap) {
   let next;
   if (readOnly) next = 'stay read-only: tag, arm, start and act on nothing until the owner says in this session that it is the command center (.claude/skills/fleet/SKILL.md, "One command center"); then untag the old holder in the same step';
   else if (stale.length) next = `act on none of the ${stale.length} stale claim(s) above; route each as its line says, then look again`;
+  // Unread owner questions come before any round: asking now would need a second round for them.
+  else if (unread.length) next = 'read what OWNER QUESTIONS marks not read, then ask everything in ONE round';
   else if (asks.length) next = 'put the open owner questions to the owner in ONE AskUserQuestion round (command-center.md, "a blocker or a ❓ card arrives")';
   else if (ready.length) next = `run /queue and send its merge question as built (${ready.length} ready)`;
-  else if (unread.length) next = 'read what OWNER QUESTIONS marks not read before you decide nothing waits on the owner';
   else if (!Array.isArray(snap.triggers)) next = 'read list_triggers before you create any scheduled task';
   else if (!tasks.length) next = 'create the check-in (.claude/skills/fleet/SKILL.md, "Auto-archive"), then wait for the owner';
   else next = 'nothing waits on you: wait for the owner or the next check-in';

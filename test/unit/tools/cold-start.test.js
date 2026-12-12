@@ -103,17 +103,17 @@ describe('cc:boot', () => {
     assert.deepEqual(core.staleClaims(snap), [], 'neither armed nor queued: nothing to stop');
   });
 
-  test('NEXT follows the order: stale claims, owner questions, ready merges, unread data, the check-in', () => {
+  test('NEXT follows the order: stale claims, owner questions, ready merges, the check-in', () => {
     const snap = planted();
     assert.match(core.boot(snap), /^NEXT act on none of the 4 stale claim/m);
     snap.prs = { 3690: snap.prs['3690'] };
+    snap.asks = [];
+    snap.sessions = snap.sessions.filter((s) => s.id !== 'session_DESK'); // the one row with no summary
     assert.match(core.boot(snap), /^NEXT put the open owner questions/m);
     snap.sessions = snap.sessions.filter((s) => s.id !== 'session_W1');
-    snap.asks = [];
     assert.match(core.boot(snap), /^NEXT run \/queue/m);
     snap.prs = {};
-    assert.match(core.boot(snap), /^NEXT read what OWNER QUESTIONS marks not read/m, 'session_DESK has no post_turn_summary');
-    snap.sessions = snap.sessions.filter((s) => s.id !== 'session_DESK');
+    assert.match(core.boot(snap), /^NEXT nothing waits on you/m);
     snap.triggers = [];
     assert.match(core.boot(snap), /^NEXT create the check-in/m);
   });
@@ -138,12 +138,24 @@ describe('cc:boot', () => {
     assert.doesNotMatch(text, /create the check-in/);
   });
 
-  test('owner questions come from needs_action and from the asks the command center holds', () => {
+  test('owner questions: ❓ cards on PRs are read even when a fresh command center has no asks', () => {
     const snap = planted();
-    snap.sessions.find((s) => s.id === 'session_W3').post_turn_summary = { status_category: 'completed', needs_action: 'sign off the export renders' };
+    snap.asks = [];
     const text = core.boot(snap);
-    assert.match(text, /^ {2}✏️ Renames · Q4: sign off the export renders$/m);
-    assert.match(text, /^ {2}🧹 Stale Desk: close #3523\? superseded by #3990$/m);
+    assert.match(text, /^ {2}❓ #3700 renames q5 export check: 1 decision \(card of 2026-11-30; check it is still open\)$/m);
+    // A worker's needs_action alone is its own next step, not an owner question: /queue and the board agree.
+    snap.sessions.find((s) => s.id === 'session_W3').post_turn_summary = { status_category: 'completed', needs_action: 'rebase later' };
+    const owner = (text) => text.slice(text.indexOf('OWNER QUESTIONS'), text.indexOf('READY MERGES'));
+    assert.doesNotMatch(owner(core.boot(snap)), /rebase later/);
+    snap.asks = [{ from: '🧹 Stale Desk', ask: 'close #3523?' }];
+    assert.match(core.boot(snap), /^ {2}🧹 Stale Desk: close #3523\?$/m);
+  });
+
+  test('NEXT reads unread owner questions before any round, the merge question included', () => {
+    const snap = planted();
+    snap.prs = { 3690: snap.prs['3690'], 3700: snap.prs['3700'] };
+    delete snap.asks;
+    assert.match(core.boot(snap), /^NEXT read what OWNER QUESTIONS marks not read, then ask everything in ONE round$/m, 'found ones and ready PRs wait');
   });
 
   test('ROLE: another live holder makes NEXT read-only, ahead of everything else', () => {

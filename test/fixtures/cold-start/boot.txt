@@ -6,8 +6,9 @@ BOARD (5 live)
   working      🧪 Flake · cache race: seeding the clock [session_FLAKY]
   idle         🔁 Workflow Desk [session_DESK]
   idle         ✏️ Renames · Q4 [session_W3]
-OWNER QUESTIONS (2 found, more not read)
+OWNER QUESTIONS (3 found, more not read)
   🔁 Workflow · Conflicts: merge #3690
+  ❓ #3700 renames q5 export check: 1 decision (card of 2026-11-30; check it is still open)
   🧹 Stale Desk: close #3523? superseded by #3990
   not read for 1 session(s): their rows carry no post_turn_summary; read each with get_session
 READY MERGES (2)

@@ -46,7 +46,7 @@ const CACHE = path.join(ROOT, '.scratch', 'cc-query-cache.json');
 const USAGE = path.join(ROOT, '.scratch', 'cc-usage.json');
 /** tools/merge-question.mjs's record of what the owner was already asked, at which head and level. */
 const ASKED = path.join(ROOT, '.scratch', 'merge-asked.json');
-const CACHE_VERSION = 2; // 2: each PR carries its tip `holder` (2026-12-01)
+const CACHE_VERSION = 3; // 2: each PR carries its tip `holder` (2026-12-01); 3: and its newest ❓ `decision` card (#4062)
 const CONCURRENCY = 6;
 
 function parseArgs(argv) {
@@ -109,6 +109,8 @@ async function prFacts(reader, repo, n) {
   const living = comments.find((c) => (c.body || '').startsWith(MARKER) && c.user?.login === login);
   // The newest 🗺️ plan card, for the oracle's stale-plan check.
   const plan = comments.filter((c) => /^```\n🗺️ Plan/m.test(c.body || '')).pop();
+  // The newest ❓ decision card: where a worker's owner question lives (decision-card.md), read by cc:boot.
+  const decision = comments.filter((c) => /^```\n❓ Decisions — /m.test(c.body || '')).pop();
   const ci = (runs.check_runs || [])
     .filter((r) => r.app?.slug === 'github-actions')
     .sort((a, b) => String(b.started_at || '').localeCompare(String(a.started_at || '')))[0];
@@ -120,6 +122,7 @@ async function prFacts(reader, repo, n) {
     card: card ? { body: card.body } : null,
     living: living ? { body: living.body } : null,
     plan: plan ? { body: plan.body, at: plan.updated_at } : null,
+    decision: decision ? { body: decision.body, at: decision.updated_at } : null,
     // The baton's holder, as `npm run baton` reads it: /archive judges a held baton by the verdict, not the comment's text.
     holder: tipHolder(commits, p.head.sha),
   };
