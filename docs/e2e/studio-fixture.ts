@@ -41,10 +41,11 @@ export const CHROME = {
 	deckSettingsAt: {
 		/** 820px: the overflow menu that replaces the scope rail. */
 		tabletMenu: 'More controls',
-		/** 820px: the item inside that menu. */
-		tabletItem: 'Settings — deck & slide',
-		/** 390px: a first-class button in the bottom bar — no menu in front of it. */
-		mobileButton: 'Settings',
+		/** 820px: the item inside that menu (its Tools group). */
+		tabletItem: 'Slide & deck',
+		/** 390px: a first-class button in the bottom bar — no menu in front of it. Was "Settings" until
+		 *  2026-12-12; "Settings" is the app's Settings window now (studio-settings-ia.md §2). */
+		mobileButton: 'Slide & deck',
 	},
 	/**
 	 * The Inspector's pill-tab names, per scope. They are the LOCATION of nearly every
@@ -144,8 +145,9 @@ export const CHROME = {
 	/** The workspace launcher in the top bar — the wordmark + chevron that opens Decks /
 	 *  Foundry / Import. It used to be the brand mark too; `brandHome` is the mark now. */
 	workspaceLauncher: 'Lattice — workspace launcher',
-	/** The workspace-settings sheet trigger. */
-	workspaceSettings: 'Workspace settings',
+	/** The Settings window's Craft-rail button (and the ☰ row's name). Was "Workspace settings" until
+	 *  2026-12-12. Use `openSettings`, which finds it at every width and stop. */
+	workspaceSettings: 'Settings',
 	/** The version-history sheet trigger — DECK checkpoints. Distinct from an ASSET's
 	 *  earlier versions (`assetVersions`), which is deliberately not named "Version
 	 *  history" so this bare, substring-matched literal stays unambiguous. */
@@ -167,10 +169,8 @@ export const CHROME = {
 	/** The dialog/sheet every launcher opens — `SlidePicker`'s own title. */
 	addSlideDialog: 'New slide',
 	/**
-	 * "Send feedback" — a 1-tap header button on tablet AND desktop, at the same tail
-	 * slot in both headers (directly above Settings in the right-hand run), so it holds
-	 * position across the Read/Write/Craft dial. On MOBILE there is no header button:
-	 * it is a `role="button"` row inside the StudioDrawer, behind `moreControls`.
+	 * "Send feedback" — a row in the ☰ menu at every width since 2026-12-12 (a `menuitem` in the tablet and
+	 * desktop "More controls" menu, a `role="button"` row in the phone's StudioDrawer). No header button.
 	 */
 	feedback: 'Send feedback',
 	/**
@@ -447,6 +447,71 @@ export async function settingsSection(page: Page, label: string): Promise<void> 
 	if (await back.isVisible()) await back.click();
 	await sheet.getByRole('navigation', { name: 'Settings sections' }).getByRole('button', { name: new RegExp(`^${label}`) }).click();
 	await expect(sheet.getByRole('heading', { name: label, exact: true })).toBeVisible();
+}
+
+/**
+ * Open the Settings window at any width and stop, as a person does: the Craft rail's Settings button
+ * where the rail shows, else the ☰ menu's Settings row (the tablet and desktop "More controls" menu, or
+ * the phone's drawer). Since 2026-12-12 there is no header gear (studio-settings-ia.md §4).
+ */
+export async function openSettings(page: Page): Promise<void> {
+	const rail = page.getByRole('button', { name: CHROME.workspaceSettings, exact: true }).filter({ visible: true });
+	if (await rail.count()) return rail.first().click();
+	const phone = page.getByRole('button', { name: CHROME.moreControls, exact: true }).filter({ visible: true });
+	if (await phone.count()) {
+		await phone.first().click();
+		await page.getByRole('dialog', { name: CHROME.moreControls }).getByRole('button', { name: /^Settings/ }).click();
+		return;
+	}
+	await page.getByRole('button', { name: CHROME.searchOverflow, exact: true }).filter({ visible: true }).first().click();
+	await page.getByRole('menuitem', { name: /^Settings/ }).click();
+}
+
+/** Open the ☰ menu at any width: the phone's drawer ("Menu") or the tablet and desktop "More controls". */
+export async function openStudioMenu(page: Page): Promise<void> {
+	await page.getByRole('button', { name: /^(Menu|More controls)$/ }).filter({ visible: true }).first().click();
+}
+
+const onPhone = async (page: Page) => (await page.getByRole('button', { name: CHROME.moreControls, exact: true }).filter({ visible: true }).count()) > 0;
+
+/** Open "Show me", the guided-tour list, from the ☰ menu (a side submenu, or the phone drawer's door). Rows carry `data-tour`. */
+export async function openShowMe(page: Page): Promise<void> {
+	const phone = await onPhone(page);
+	await openStudioMenu(page);
+	if (phone) await page.getByRole('dialog', { name: CHROME.moreControls }).getByRole('button', { name: /^Show me/ }).click();
+	else await page.getByRole('menuitem', { name: 'Show me' }).click();
+}
+
+/** Pick a Studio theme by its label from the ☰ menu's Theme submenu (the phone drawer's Theme door). */
+export async function pickTheme(page: Page, label: string): Promise<void> {
+	const phone = await onPhone(page);
+	await openStudioMenu(page);
+	if (phone) {
+		const drawer = page.getByRole('dialog', { name: CHROME.moreControls });
+		await drawer.getByRole('button', { name: /^Theme/ }).click();
+		await drawer.getByRole('button', { name: new RegExp(`^${label}`) }).first().click();
+	} else {
+		await page.getByRole('menuitem', { name: 'Theme' }).click();
+		await page.getByRole('menuitem', { name: label }).click();
+	}
+}
+
+/** Set light or dark from the ☰ menu's Light / dark submenu (the phone drawer's door). Closes the menu after. */
+export async function setMode(page: Page, mode: 'light' | 'dark'): Promise<void> {
+	const phone = await onPhone(page);
+	await openStudioMenu(page);
+	const name = mode === 'dark' ? 'Dark' : 'Light';
+	if (phone) {
+		const drawer = page.getByRole('dialog', { name: CHROME.moreControls });
+		await drawer.getByRole('button', { name: /^Light \/ dark/ }).click();
+		await drawer.getByRole('button', { name, exact: true }).click();
+		await page.keyboard.press('Escape');
+		await page.keyboard.press('Escape');
+	} else {
+		await page.getByRole('menuitem', { name: 'Light / dark' }).click();
+		await page.getByRole('menuitemradio', { name }).click();
+	}
+	await expect(page.locator('html')).toHaveAttribute('data-mode', mode);
 }
 
 export function readStorage(page: Page, key: string): Promise<string | null> {

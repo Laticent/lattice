@@ -109,7 +109,7 @@ const commands = [
 	fc.constant(cmd('reshape → reader view', (u) => reshape(u))),
 	fc.constant(cmd('clear lens', (u) => clearLens(u))),
 	fc.constant(cmd('Share open/close', (u) => openClose(u, () => clickLabel(u, 'Share')))),
-	fc.constant(cmd('Workspace open/close', (u) => openClose(u, () => clickLabel(u, 'Workspace settings')))),
+	fc.constant(cmd('Workspace open/close', (u) => openClose(u, () => clickLabel(u, 'Settings')))),
 	fc.constant(cmd('Present open/close', (u) => openClose(u, () => clickLabel(u, 'Present')))),
 	fc.constant(cmd('⌘K open/close', (u) => openClose(u, () => u.keyboard('{Meta>}k{/Meta}')))),
 	fc.constant(

@@ -76,6 +76,22 @@ the caller asks for (today's `scrollToProviders` becomes "open Settings at Other
   control is inline in the header (Present, Share), its ☰ twin hides. One rule, not three menus.
 - The Craft rail's "Setup" becomes "Settings"; the phone bar's "Settings" becomes "Slide & deck".
 
+### As built (PR 2)
+
+- One definition, two renderers: `docs/src/components/studio/studio-menu.ts` names the groups and rows;
+  the tablet and desktop dropdown and the phone drawer both draw from it, and `studio-menu.test.ts` pins
+  the order. Tools shows only on the tablet: the desktop has the Craft rail, the phone its bottom bar.
+- Theme, Light / dark and Show me open as side submenus on tablet and desktop, and as doors in the phone
+  drawer, so the top level stays one short list. The desktop's Show me lists every tour; the tablet drops
+  the two that need desktop chrome.
+- `⌘,` (Ctrl+,) opens Settings, and the Keyboard shortcuts list names it.
+- Tours: the Welcome and Read tours point their theme beat at ☰. The Welcome tour's light-to-dark beat and
+  its clip ("light or dark is one click") are gone: it is two clicks now. The two lessons already fall back
+  to "in the menu" when the switch is not inline.
+- Open item: the Craft tour's recorded lines still say "Setup" (and "general options"). New wording needs a
+  recording run with the OpenRouter key (`tools/record-lesson-voice.mjs`), which this branch's session
+  does not hold.
+
 ## 5. Rejected
 
 - **Five tabs** (AI · Studio · Export · Data · Advanced in today's side panel): cheapest, but providers

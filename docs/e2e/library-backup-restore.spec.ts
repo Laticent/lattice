@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
 import JSZip from 'jszip';
-import { CHROME, expect, expectNotice, gotoStudio, settingsSection, test } from './studio-fixture';
+import { CHROME, expect, expectNotice, gotoStudio, openSettings, settingsSection, test } from './studio-fixture';
 
 // A real workspace backup, restored on an empty device, brings back every Library item.
 //
@@ -70,7 +70,7 @@ test('a real backup restored on an empty device brings back every Library item @
 	await page.keyboard.press('Escape');
 
 	// Back up through the real sheet.
-	await page.getByRole('button', { name: 'Workspace settings', exact: true }).first().click();
+	await openSettings(page);
 	await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
 	await settingsSection(page, 'Storage and backup');
 	const pending = page.waitForEvent('download', { timeout: 120_000 });
@@ -86,7 +86,7 @@ test('a real backup restored on an empty device brings back every Library item @
 	const fresh = await ctx.newPage();
 	try {
 		await gotoStudio(fresh);
-		await fresh.getByRole('button', { name: 'Workspace settings', exact: true }).first().click();
+		await openSettings(fresh);
 		await expect(fresh.getByRole('dialog', { name: 'Settings' })).toBeVisible();
 		await settingsSection(fresh, 'Storage and backup');
 		await fresh.getByLabel('Restore a workspace backup').setInputFiles(backupPath);

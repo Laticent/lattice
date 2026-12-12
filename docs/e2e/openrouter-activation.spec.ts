@@ -1,6 +1,6 @@
 import { fakeKey } from '../src/test/fake-key';
 import { storedOpenRouterRaw } from './openrouter-key-helper';
-import { expect, gotoStudio, settingsSection, test } from './studio-fixture';
+import { expect, gotoStudio, openSettings, settingsSection, test } from './studio-fixture';
 
 // A KEY A SIGN-IN JUST MADE READS "ACTIVATING", NOT "KEY REJECTED".
 //
@@ -36,12 +36,7 @@ async function mockOpenRouter(page: Page, state: { accept: boolean }) {
 }
 
 async function openAiTab(page: Page, section = 'OpenRouter') {
-	const header = page.locator('button[aria-label="Workspace settings"]:visible');
-	if (await header.count()) await header.first().click();
-	else {
-		await page.getByRole('button', { name: /^(Menu|More controls)$/ }).click();
-		await page.getByRole('menuitem', { name: 'Workspace settings' }).click();
-	}
+	await openSettings(page);
 	await settingsSection(page, section);
 }
 

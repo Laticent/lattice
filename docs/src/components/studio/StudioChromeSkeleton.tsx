@@ -1,5 +1,5 @@
 import {
-	ChevronDown, FileSliders, FileText, Gauge, History, ListChecks, Menu as MenuIcon, MonitorPlay, Moon, MoreHorizontal, Palette, PanelLeftClose, PanelRightClose, Play, Redo2, Search, Settings as SettingsCog, Shapes, Share2, SlidersHorizontal, TextSearch, Undo2,
+	ChevronDown, FileSliders, FileText, Gauge, History, ListChecks, Menu as MenuIcon, MoreHorizontal, PanelLeftClose, PanelRightClose, Play, Redo2, Search, Shapes, Share2, SlidersHorizontal, TextSearch, Undo2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Kbd } from '@/components/ui/kbd';
@@ -7,7 +7,7 @@ import { Separator } from '@/components/ui/separator';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { ACTIVITY_RAIL_CLOSED, ActivityRail, BAR_RULE, BarIcon, ComposeSkeleton, DECK_META_SLOT, EDIT_FIT, EDIT_MODES, EditModeToggle, EditorSkeleton, HOME_HREF, PostureDial, SlideNavigator } from './chrome-parts';
-import { ChatIcon, FeedbackIcon, PreviewIcon } from './icons';
+import { ChatIcon, PreviewIcon } from './icons';
 import { LatticeMark } from './LatticeMark';
 import { LENSES } from './lens-picker';
 
@@ -63,7 +63,7 @@ function ActionBar() {
 			<span aria-hidden="true" className="my-2 w-px shrink-0 bg-border" />
 			<BarIcon variant="bar" label="Toggle Coach" hint="Coach — deterministic deck assessment" caption="Coach" onClick={NOOP}><Gauge className="size-[17px]" /></BarIcon>
 			<BarIcon variant="bar" label="Toggle Chat" hint="Chat — AI conversation about your deck" caption="Chat" onClick={NOOP}><ChatIcon className="size-[17px]" /></BarIcon>
-			<BarIcon variant="bar" label="Settings" hint="Settings — deck & slide" caption="Settings" onClick={NOOP}><SlidersHorizontal className="size-[17px]" /></BarIcon>
+			<BarIcon variant="bar" label="Slide & deck" hint="Slide & deck settings" caption="Slide & deck" onClick={NOOP}><SlidersHorizontal className="size-[17px]" /></BarIcon>
 			<span aria-hidden="true" className="my-2 w-px shrink-0 bg-border" />
 			<BarIcon variant="bar" tone="solid" label="Present" hint="Present" caption="Present" onClick={NOOP}><Play className="size-[17px]" /></BarIcon>
 			<BarIcon variant="bar" tone="outline" label="Share" hint="Share" caption="Share" onClick={NOOP}><Share2 className="size-[17px]" /></BarIcon>
@@ -148,10 +148,10 @@ function StopDial() {
  *   or NOT BE DRAWN AT ALL.
  *
  * The asymmetry is why "not drawn" is the safe default: omitting a control costs a hole in the
- * shell, while drawing one the app deletes shifts every sibling after it. The tours button is
- * the worked example — gated on a persisted preference (`lattice-tour-enabled`), it was drawn
- * unconditionally, and anyone who had turned tours off got a phantom control plus a 44px slide
- * of the three controls after it at hand-off. It is now a seeded flag (`data-ssr-no-tours`).
+ * shell, while drawing one the app deletes shifts every sibling after it. The header's old tours
+ * button was the worked example: gated on a persisted preference (`lattice-tour-enabled`), it was
+ * drawn unconditionally, and anyone who had turned tours off got a phantom control plus a 44px
+ * slide of the controls after it at hand-off. (It moved into the ☰ menu on 2026-12-12.)
  *
  * Before adding a control, find the app's gate for it in StudioShell and classify it: width →
  * a media query here; stop → a `data-ssr-stop` rule; anything else (a preference, a flag, an
@@ -218,15 +218,13 @@ export function StudioChromeSkeleton({ deckTitle }: { deckTitle: string }) {
 				</span>
 				<div className="flex-1" />
 
-				{/* PHONE tail: mode · undo · redo · workspace settings · menu. Below 700 the app still uses the
+				{/* PHONE tail: undo · redo · menu (light/dark and Settings live in the menu). Below 700 the app still uses the
 				    Eight-Cell Bar and the StudioDrawer, so this tier is untouched by the width
 				    ladder above it. */}
 				<span className="contents min-[700px]:hidden">
-					<Button variant="ghost" size="icon-sm" aria-label="Switch to dark mode" className="ssr-mode-to-dark"><Moon className="size-[18px]" /></Button>
 					<Button variant="ghost" size="icon-sm" aria-label="Undo" className="max-[359px]:hidden" disabled><Undo2 className="size-[18px]" /></Button>
 					<Button variant="ghost" size="icon-sm" aria-label="Redo" className="max-[359px]:hidden" disabled><Redo2 className="size-[18px]" /></Button>
-					<Button variant="ghost" size="icon-sm" aria-label="Workspace settings"><SettingsCog className="size-[18px]" /></Button>
-					<Button variant="ghost" size="icon-sm" aria-label="Menu"><MenuIcon className="size-[18px]" /></Button>
+					<Button variant="ghost" size="icon-sm" aria-label="Menu" data-demo="menu"><MenuIcon className="size-[18px]" /></Button>
 				</span>
 
 				{/* ≥700: ONE TAIL, ONE LADDER. This was three tails, then two — phone, tablet and
@@ -237,26 +235,20 @@ export function StudioChromeSkeleton({ deckTitle }: { deckTitle: string }) {
 				    desktop window, a tablet at the same width, and a dial step all draw the same
 				    row — and the skeleton has to say the same thing or parity fails on every
 				    control right of the deck pill.
-				    The ladder, first to leave the row: theme + tours (xl) → feedback (lg) →
-				    Present/Share (md). Search and the menu never leave.
-				    ONE rule in this run, not two: it closes the utilities band before the verbs.
-				    It is `min-[1100px]` and not `xl`, matching the app's `!compact` gate — at
-				    1100–1279 the appearance box and tours are gone but the band still closes. */}
+				    The ladder: Present/Share leave the row below md. Search and the menu never leave.
+				    Theme, light/dark, tours and feedback live in the menu at every width since
+				    2026-12-12 (studio-settings-ia.md §4).
+				    ONE rule in this run: it closes the utilities band before the verbs, at the
+				    app's `!compact` gate (`min-[1100px]`). */}
 				<span className="hidden min-[700px]:contents">
 					<button type="button" aria-label="Search or run ⌘K, command palette" aria-keyshortcuts="Meta+K Control+K" data-demo="search" className="flex h-8 shrink-0 items-center gap-2 rounded-md border border-border bg-card px-2 text-[13px] text-[var(--text-body)] xl:px-3">
 						<Search className="size-4 shrink-0" /><span className="hidden xl:inline">Search or run…</span>{' '}
 						<Kbd className="ml-2 hidden xl:inline-block">⌘K</Kbd>
 					</button>
-					<span className="hidden h-8 items-center rounded-md border border-border bg-background p-[3px] xl:flex">
-						<Button variant="ghost" size="icon-sm" className="size-[26px]" aria-label="Theme"><Palette className="size-[18px]" /></Button>
-						<Button variant="ghost" size="icon-sm" aria-label="Switch to dark mode" className="ssr-mode-to-dark size-[26px]"><Moon className="size-[18px]" /></Button>
-					</span>
-					<Button variant="ghost" size="icon-sm" aria-label="Show me — guided tours" className="ssr-tours hidden text-[var(--text-body)] xl:inline-flex"><MonitorPlay className="size-[18px]" /></Button>
 					<Separator orientation="vertical" className={cn(BAR_RULE, 'hidden min-[1100px]:block')} />
 					<Button size="sm" className="hidden gap-1.5 px-2 md:inline-flex lg:px-3" aria-label="Present"><Play className="size-4" /><span className="hidden lg:inline">Present</span></Button>
 					<Button variant="outline" size="sm" className="hidden gap-1.5 px-2 md:inline-flex lg:px-3" aria-label="Share"><Share2 className="size-4" /><span className="hidden lg:inline">Share</span></Button>
-					<Button variant="ghost" size="icon-sm" aria-label="Send feedback" className="hidden lg:inline-flex"><FeedbackIcon className="size-[18px]" /></Button>
-					<Button variant="ghost" size="icon-sm" aria-label="More controls"><MenuIcon className="size-[18px]" /></Button>
+					<Button variant="ghost" size="icon-sm" aria-label="More controls" data-demo="menu"><MenuIcon className="size-[18px]" /></Button>
 				</span>
 			</div>
 

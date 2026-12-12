@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { insertVia } from './compose-insert';
-import { expect, gotoStudio, persistedSource, setEditorContent, test } from './studio-fixture';
+import { expect, gotoStudio, persistedSource, setEditorContent, setMode, test } from './studio-fixture';
 
 /**
  * COMPOSE — the spark editor at phone width (390px, touch). The editor is a bottom sheet here, the slide bar
@@ -30,7 +30,7 @@ for (const mode of ['light', 'dark'] as const) {
 		await page.getByRole('button', { name: COMPOSE, exact: true }).first().click();
 		await page.locator('.cs-host .ProseMirror').waitFor();
 		await page.locator('.cs-slide').first().waitFor();
-		if (mode === 'dark') await page.getByRole('button', { name: 'Switch to dark mode' }).first().click();
+		if (mode === 'dark') await setMode(page, 'dark');
 		await page.setViewportSize({ width: 390, height: 844 });
 		// On a phone each pane is a tab; the resize lands on Preview.
 		await page.getByRole('button', { name: COMPOSE, exact: true }).first().tap();

@@ -144,8 +144,11 @@ async function setupWithCatalog() {
 describe('Studio — every top-bar control responds', () => {
 	it('the palette dropdown applies a Studio theme to the document', async () => {
 		const user = await setup();
-		await user.click(screen.getByRole('button', { name: 'Theme' }));
-		await user.click(await within(await findPopup('menu')).findByRole('menuitem', { name: /burgundy/i }));
+		// Theme lives in the ☰ menu as a side submenu (2026-12-12-studio-settings-ia.md §4). fireEvent for the
+		// pick: jsdom has no layout, so user-event's pointer move would leave the submenu's grace area.
+		await user.click(screen.getByRole('button', { name: 'More controls' }));
+		await user.click(await within(await findPopup('menu')).findByRole('menuitem', { name: 'Theme' }));
+		fireEvent.click(await screen.findByRole('menuitem', { name: /burgundy/i }));
 		expect(document.documentElement.getAttribute('data-palette')).toBe('burgundy');
 	});
 
@@ -871,8 +874,10 @@ describe('Studio — Inspector controls respond', () => {
 	it('the top-bar control toggles light / dark mode', async () => {
 		const user = await setup();
 		document.documentElement.setAttribute('data-mode', 'light');
-		// The top-bar mode toggle flips the document's data-mode (light-dark() resolves off it).
-		await user.click((await within(await findRegion(REGION.topBar)).findAllByRole('button', { name: 'Switch to dark mode' }))[0]);
+		// Light / dark sits in the ☰ menu (2026-12-12) and flips the document's data-mode (light-dark() resolves off it).
+		await user.click(within(await findRegion(REGION.topBar)).getByRole('button', { name: 'More controls' }));
+		await user.click(await within(await findPopup('menu')).findByRole('menuitem', { name: 'Light / dark' }));
+		fireEvent.click(await screen.findByRole('menuitemradio', { name: 'Dark' }));
 		expect(document.documentElement.getAttribute('data-mode')).toBe('dark');
 	});
 

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import JSZip from 'jszip';
 import type { Notice } from './notices';
 import { logPolicyRefusals } from './policy-refusals';
-import { expect, expectNotice, gotoStudio, pressNotice, settingsSection, test } from './studio-fixture';
+import { expect, expectNotice, gotoStudio, openSettings, pressNotice, settingsSection, test } from './studio-fixture';
 
 // A WORKSPACE BACKUP FROM SOMEONE ELSE MEETS THE SAME GATES AS A LIBRARY ZIP (HARD RULE #22 +
 // #23; followups.d/2336-p3-packages-trio-followups.md item 12).
@@ -78,7 +78,7 @@ test('a hostile workspace backup restores everything else and names what it refu
 	await probe.close();
 	const control = hits.splice(0);
 
-	await page.getByRole('button', { name: 'Workspace settings', exact: true }).first().click();
+	await openSettings(page);
 	await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
 	await settingsSection(page, 'Storage and backup');
 	// The restore reloads the Studio 1.1 s after its notice (BackupRestore.tsx), so the wait for

@@ -48,6 +48,12 @@ in the top bar (it is not shown on a phone-width screen):
 | **Write** | "Write — editor + preview" | Editor beside the live preview |
 | **Craft** | "Craft — every panel" | Adds the activity rail and docked panels |
 
+The top bar holds the deck switcher, the dial, search, **Present**, **Share** and the
+**☰ menu**. The ☰ menu is one list at every width: Deck (Library, Reader views, Version
+history, Live), Look (Theme, Light / dark), Help (Show me, Keyboard shortcuts, Send
+feedback), then Settings. On a tablet a Tools group (Coach, Chat, Slide & deck) leads it;
+on a phone the bottom bar's "Slide & deck" opens the slide and deck settings.
+
 The dial is saved and only moves when you move it. ⌘. (Ctrl+.) quiets the
 screen to Write for this session without changing the saved stop; Esc clears
 it. Opening a Craft-only panel from Read or Write raises the screen to Craft
@@ -85,7 +91,7 @@ Studio remembers which one the author picked.
 | Views | "Reader views — a subset of the deck for one kind of reader" | Lenses: one deck, shown differently per audience (see the `lens` skill). |
 | Slide | "Slide settings — this slide only" | This slide's look and speaker notes. |
 | Deck | "Deck settings — the whole deck" | Theme, preset, color mode, size, venue, mode, finish (see the `restyle-deck` skill). |
-| Setup | "Workspace settings" | Settings: a sidebar of sections. AI first (OpenRouter, Models, Other providers, Spend and limits, How AI writes), then Studio, Present and export, Storage and backup (including "Backup & restore"), Tours and help, Advanced. |
+| Settings | "Settings" | Settings (also ⌘, or Ctrl+,, and the last row of the ☰ menu): a sidebar of sections. AI first (OpenRouter, Models, Other providers, Spend and limits, How AI writes), then Studio, Present and export, Storage and backup (including "Backup & restore"), Tours and help, Advanced. |
 
 **Command palette verbs** (labels as the palette shows them; some appear only
 when they would do something):
@@ -97,7 +103,7 @@ when they would do something):
 - Check and fix: "Coach — check this deck", "Fix all issues", "Format code blocks"
 - Look: "Switch light / dark mode", "Slide settings — look, notes"
 - Elsewhere: "Reshape for a reader", "Library — saved themes & components",
-  "Foundry — Theme & Component Studio", "Workspace settings",
+  "Foundry — Theme & Component Studio", "Settings",
   "Read as an article", "Focus mode — just editor & preview",
   "Keyboard shortcuts", "Watch demo — the Studio drives itself", "Send feedback"
 
@@ -345,7 +351,7 @@ We recommend Denver, where a third of the waitlist lives.
    would act: "Fix all issues" needs a fixable finding, "Format code blocks"
    needs a code fence, "Delete slide" needs more than one slide.
 4. **Treating browser storage as safe.** It is best-effort; back up.
-5. **Confusing the light/dark toggle with the deck's color mode.** The toggle
+5. **Confusing light / dark with the deck's color mode.** The ☰ menu's Light / dark
    changes the Studio's display; the Deck panel's Color mode writes the deck.
 6. **Asking the chat to do something only a control can.** Import, export,
    present and settings are the author's clicks.

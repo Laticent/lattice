@@ -35,7 +35,6 @@ export const TOUR_LINES = {
 	fixAll: 'Some problems have one sure fix, like a slide with no heading. Fix all applies every one of them. Undo takes them back.',
 	reshape: 'Reshape shows the slide you wrote in a different layout. Same words, a new arrangement.',
 	theme: 'A theme sets the colors and type for the whole deck. Your words stay exactly where they are.',
-	mode: 'And light or dark is one click.',
 	posture: 'Read shows only the slides. Write is what you see now. Craft opens every panel, including the coach and the assistant.',
 	search: 'Press command K, or click here, to search everything. Every command, every slide, every lesson.',
 	present: 'When you’re ready, Present plays the deck full screen.',
