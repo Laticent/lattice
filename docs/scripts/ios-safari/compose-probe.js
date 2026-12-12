@@ -156,7 +156,7 @@ async function latticeComposeProbe() {
 				await frame();
 				const b = pill()?.getBoundingClientRect();
 				const now = b && b.width ? `${Math.round(b.left)},${Math.round(b.width)}` : '';
-				// The ENABLED chip count proves the caret moved: a heading offers one style, an eyebrow line three, a list item
+				// The ENABLED chip count proves the caret moved: a heading offers one style, an eyebrow line two, a list item
 				// none. Since #3962 the toolbar draws all six styles on every slide and disables the ones the block cannot take,
 				// so counting every button reads six at every stop; a style folded into the More menu keeps its disabled state.
 				if (now && now === last) return `${now} (${slide.querySelectorAll(':scope > .cs-slide-bar .cs-fmt-btn:not(:disabled)').length} chips)`;
