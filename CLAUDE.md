@@ -13,8 +13,8 @@ themes (`themes/<name>/<name>.css`) supply the tokens.
 
 This file is an **index**. Each line is the operative rule plus a pointer; the full text and the
 rationale live in the pointed-to doc, and **the pointed-to text is binding**. Read it before
-non-trivial work in its area, **by section**: `grep -n '^## ' <doc>`, then `sed -n 'A,Bp'`. Ten docs
-it routes to are 14k tokens or more (`engineering/development.md` §Context cost).
+non-trivial work in its area, **by section**: `grep -n '^## ' <doc>`, then `sed -n 'A,Bp'`. Fourteen docs
+it routes to are 14k tokens or more (`engineering/development/context-cost.md`).
 
 ---
 
@@ -65,7 +65,7 @@ For anything a human sees, "it renders" is the floor; the rubric is
 `engineering/decisions/2026-06-06-layout-audit/`. Rebuild and **look**
 (`npm run look -- <deck|pdf|url>`, then `SendUserFile`), run `tools/pixel-check.js`, fix what's short.
 Visual QA, sweeps included: `engineering/visual-review.md`. Website changes need screenshots at
-1440, 820 and 390px (`engineering/development.md`). **Export changes STOP for my sign-off**: a change to
+1440, 820 and 390px (`engineering/development/docs-site.md`). **Export changes STOP for my sign-off**: a change to
 exported bytes ships dark and light renders of a demo deck to me first.
 
 ## MAKER-CHECKER and MODEL POLICY
@@ -97,7 +97,7 @@ binds. Read the section before working near the rule: `grep -n '^### #' engineer
 - **#10 — Record every user-visible change in a changeset.** Never edit a `CHANGELOG.md`. *(gated)*
 - **#13 — Commit messages are `area(scope): short summary`**; PRs follow the template.
 - **#14 — A hook failure is a root cause to fix, never a `--no-verify` to skip.**
-- **#15 — Don't reinvent — reuse, for tooling AND UI.** Grep `dist/engineering/capabilities.md` first; extend `docs/src/components/ui/`.
+- **#15 — Don't reinvent — reuse, for tooling AND UI.** Grep `dist/engineering/capabilities/` first; extend `docs/src/components/ui/`.
 - **#16 — Rebase an open PR only when it CONFLICTS with `main`.** `npm run queue:precheck` decides; never on drift, never from a watch.
 - **#17 — One feature = one branch → one PR; never a stacked PR chain.**
 
@@ -139,7 +139,7 @@ binds. Read the section before working near the rule: `grep -n '^### #' engineer
 | Branching, decks, merge, desks, relay (start a branch: `workflow/relay.md` §Relay + `npm run baton -- take`) | `engineering/workflow.md` |
 | Node, scripts, tests, hooks, CI, the sandbox · waiting on a slow job | `engineering/development.md` (§Waiting: `tools/wait-for.sh`, never a bare sleep loop) |
 | Writing or fixing a test | `engineering/testing.md`, then `engineering/decisions/2026-11-06-flaky-tests.md` |
-| Something behaving strangely | `dist/engineering/gotchas.md` (symptoms) → one `engineering/gotchas/<topic>.md`; or `grep -rn <term> engineering/gotchas/` |
+| Something behaving strangely | grep `dist/engineering/gotchas/` (symptoms) → one `engineering/gotchas/<topic>.md`; or `grep -rn <term> engineering/gotchas/` |
 | Where X lives · engine internals · vs Marp | `dist/engineering/codemap.md` · `engineering/architecture.md` · `engineering/marp-independence.md` |
 | Cascade / `@layer` · z-planes | `engineering/cascade.md` · `design/forms.md` §5.2 + `lib/base/base.tokens.css` § depth axis |
 | A fixed element that must hold position | `engineering/jank.md` + `npm run check:jank` |
@@ -152,11 +152,11 @@ binds. Read the section before working near the rule: `grep -n '^### #' engineer
 | Styling a chart | `engineering/chart-styling.md` |
 | Deck-authoring contract · base modifiers · front-matter registers | `design/skill.md` · `lib/base/base.docs.md` · `lib/base/base.registers.docs.md` |
 | One component · picking one | `lib/components/<bucket>/<name>/<name>.docs.md` · `dist/docs/components.pick.md` (`dist/` is generated: `npm run build`), and `AGENTS.md` |
-| Existing tools · algorithms we ship | `dist/engineering/capabilities.md` (grep it) · `engineering/science.md` |
+| Existing tools · algorithms we ship | grep `dist/engineering/capabilities/` · `engineering/science.md` |
 | Visual QA · quality assessment · the 10/10 rubric | `engineering/quality-assessment.md` · `engineering/decisions/2026-06-06-layout-audit/` · `engineering/visual-review.md` |
 | Orchestration · model policy | `engineering/orchestration.md` · `engineering/model-policy.md` |
 | Vetrina tours · release · Studio succession | `docs/src/lib/vetrina/README.md` + `engineering/decisions/2026-07-05-vetrina-walkthrough-library.md` · `RELEASE.md` · `engineering/decisions/2026-07-03-studio-succession.md` |
-| Investigation notes | `dist/engineering/decisions.md` (grep), or `grep -rln <term> engineering/decisions/` |
+| Investigation notes | grep `dist/engineering/decisions/`, or `grep -rln <term> engineering/decisions/` |
 
 Buckets: anchor, statement, inventory, comparison, progression, evidence, imagery, chart, diagram, math,
 code, legal, connect, layout.

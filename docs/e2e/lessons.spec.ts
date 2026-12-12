@@ -196,7 +196,7 @@ test('opening Coach offers its lesson once, and never again', async ({ page }) =
 // result runs (it did nothing on `main`: the tap blurred the field, the sheet shrank 54px and the
 // row slid out from under the finger), and a lesson completes on a phone — were verified only in
 // Chromium with mouse clicks. WebKit is not installed in the sandbox; run this through the nightly
-// workflow's `spec` input (engineering/development.md §Studio e2e suite).
+// workflow's `spec` input (engineering/development/docs-site.md §Studio e2e suite).
 test.describe('on an iPhone, by touch @webkit-phone', () => {
 	async function tapSearch(page: import('@playwright/test').Page, q: string): Promise<void> {
 		await page.getByRole('button', { name: 'Menu' }).tap();

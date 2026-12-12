@@ -150,7 +150,7 @@ never turn "passed in headless" into "works on iOS."
   localhost. The visual loop is: serve → `npm run look -- <url>` →
   view the PNG with the Read tool (renders inline) or `SendUserFile`.
 - **Mitigation:** Documented as a first-class loop in
-  `engineering/development.md` § "Previewing the docs site (Astro) +
+  `engineering/development/docs-site.md` § "Previewing the docs site (Astro) +
   screenshots" and summarized in `CLAUDE.md` § "You CAN see the web app".
   The reusable tool is `npm run look` (`engineering/visual-review.md`).
 - **Triggered by:** Any change to `docs/src/**` you want to eyeball.

@@ -16,7 +16,7 @@ npm run look -- http://127.0.0.1:4321/ --zoom 1,2 --storage lattice-docs-palette
 `npm run look` (`tools/look.mjs`) writes PNGs to `.scratch/look/<name>/`, each at most 1920px on its
 long side, and prints one `wrote <path> <w>x<h>` line per image. Open every one at full size with
 `Read`, or send it with `SendUserFile`. A deck renders through this repo's own engine (#1); a page
-needs a server already running (`engineering/development.md` § Previewing the docs site).
+needs a server already running (`engineering/development/docs-site.md` § Previewing the docs site).
 
 `look` is a thin layer over **the design kit's capture script**,
 `design/kit/src/review-screen/scripts/capture.mjs` (and its Python twin, `capture.py`). It is the

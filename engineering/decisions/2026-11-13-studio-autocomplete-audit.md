@@ -110,7 +110,7 @@ The bigger miss in the CSS editors is the token system. Every color and type siz
 ## 5. The plan
 
 Five slices, in the order that unblocks the most. Each slice ships on its own with e2e coverage in the real Studio
-(`engineering/development.md` §Studio e2e suite) and passes the HARD RULE #34 checks for each new test.
+(`engineering/development/docs-site.md` §Studio e2e suite) and passes the HARD RULE #34 checks for each new test.
 
 ### Slice 1 — One completer, two editors
 

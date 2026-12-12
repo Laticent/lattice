@@ -4,7 +4,10 @@
 
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
-const { slugify, parseHeadings, collect, render, rowFor, billedRow, rowCostProblems, strayGuideEntries, main, ROW_CAP, LINK_BASE } = require('../../../tools/build-gotchas-index');
+const { slugify, parseHeadings, collect, render, rowFor, billedRow, rowCostProblems, strayGuideEntries, main, ROW_CAP, LINK_BASE, AREA_LINK_BASE } = require('../../../tools/build-gotchas-index');
+
+// The root page and every topic page, as one text, for assertions about what the index says at all.
+const flat = ({ root, parts }) => [root, ...parts.map((p) => p.body)].join('\n');
 
 // A fixture topic, shaped like what collect() returns — including the anchor map,
 // which is what rowFor reads.
@@ -52,19 +55,27 @@ describe('gotchas-index', () => {
       topic('charts.md', 'Charts', ['Pie wedges misalign', 'Caption is swallowed']),
       topic('css.md', 'CSS', ['A reset declaration does nothing']),
     ];
-    const out = render(topics);
+    const rendered = render(topics);
+    const out = flat(rendered);
 
-    test('one heading per topic, linking to the topic file', () => {
-      assert.match(out, /### \[Charts\]\(\.\.\/\.\.\/engineering\/gotchas\/charts\.md\)/);
-      assert.match(out, /### \[CSS\]\(\.\.\/\.\.\/engineering\/gotchas\/css\.md\)/);
+    test('one page per topic, titled with a link to the topic file', () => {
+      assert.deepEqual(rendered.parts.map((p) => p.slug), ['charts', 'css']);
+      assert.match(rendered.parts[0].body, /^# \[Charts\]\(\.\.\/\.\.\/\.\.\/engineering\/gotchas\/charts\.md\)$/m);
+      assert.match(rendered.parts[1].body, /^# \[CSS\]\(\.\.\/\.\.\/\.\.\/engineering\/gotchas\/css\.md\)$/m);
     });
     test('one row per entry, linking to the entry anchor', () => {
-      assert.match(out, /- \[Pie wedges misalign\]\(\.\.\/\.\.\/engineering\/gotchas\/charts\.md#pie-wedges-misalign\)/);
+      assert.match(rendered.parts[0].body, /- \[Pie wedges misalign\]\(\.\.\/\.\.\/\.\.\/engineering\/gotchas\/charts\.md#pie-wedges-misalign\)/);
+    });
+    // The root page is the one CLAUDE.md routes to: it lists topic pages, never rows.
+    test('the root page lists each topic page and carries no rows', () => {
+      assert.ok(!rendered.root.split('\n').some((l) => l.startsWith('- ')));
+      assert.match(rendered.root, /\| Charts \| \[gotchas\/charts\.md\]\(gotchas\/charts\.md\) \| 2 \|/);
     });
     // The output lives in dist/engineering/; the cap governs the heading an author writes,
     // so the constant link prefix is added at render time and never billed.
     test('the row cap measures the row without the link prefix', () => {
       assert.equal(LINK_BASE, '../../engineering/');
+      assert.equal(AREA_LINK_BASE, '../../../engineering/', 'topic pages sit one folder deeper than the root');
       assert.ok(!rowFor(topics[0], 'Pie wedges misalign').includes(LINK_BASE));
     });
     test('the closing line carries no totals', () => {
@@ -167,7 +178,7 @@ describe('gotchas-index', () => {
       const { code, err } = capture(() => main([], { dir, out, guide }));
       assert.equal(code, 0, 'write must not fail an install');
       assert.match(err, /over the 280 cap/, 'it must still say why');
-      assert.match(fsx.readFileSync(out, 'utf8'), /A short symptom/);
+      assert.match(fsx.readFileSync(pathx.join(pathx.dirname(out), 'gotchas', 'ci.md'), 'utf8'), /A short symptom/);
     });
 
     test('check mode REFUSES the same row', () => {
@@ -182,12 +193,37 @@ describe('gotchas-index', () => {
     test('an in-cap corpus writes and then checks clean', () => {
       const { dir, out, guide } = fixture(['A short symptom']);
       assert.equal(main([], { dir, out, guide }), 0, 'write must succeed');
-      assert.match(fsx.readFileSync(out, 'utf8'), /- \[A short symptom\]\(\.\.\/\.\.\/engineering\/gotchas\/ci\.md#a-short-symptom\)/);
+      assert.match(fsx.readFileSync(out, 'utf8'), /\(gotchas\/ci\.md\)/, 'the root page lists the topic page');
+      assert.match(
+        fsx.readFileSync(pathx.join(pathx.dirname(out), 'gotchas', 'ci.md'), 'utf8'),
+        /- \[A short symptom\]\(\.\.\/\.\.\/\.\.\/engineering\/gotchas\/ci\.md#a-short-symptom\)/,
+      );
       assert.equal(main(['--check'], { dir, out, guide }), 0, 'check must then pass');
     });
 
     // Check reads the SOURCES only. With no committed output, a check that read the
     // output would fail every fresh checkout.
+    test('check refuses a root page over its cap', () => {
+      const { dir, out, guide } = fixture(['A short symptom']);
+      const { code, err } = capture(() => main(['--check'], { dir, out, guide, rootCap: 100 }));
+      assert.equal(code, 1);
+      assert.match(err, /gotchas root page is \d+ bytes, over the 100-byte cap/);
+    });
+
+    test('a topic over the page cap is cut into pages in its own order, each listed on the root', () => {
+      const many = Array.from({ length: 120 }, (_, i) => `Symptom ${String(i).padStart(3, '0')} ${'word '.repeat(30)}`);
+      const { dir, out, guide } = fixture(many);
+      assert.equal(main([], { dir, out, guide }), 0);
+      const pages = fsx.readdirSync(pathx.join(pathx.dirname(out), 'gotchas')).sort();
+      assert.ok(pages.length > 1 && pages.every((p) => /^ci-\d+\.md$/.test(p)), pages.join());
+      const root = fsx.readFileSync(out, 'utf8');
+      for (const p of pages) assert.ok(root.includes(`(gotchas/${p})`), p);
+      const rows = pages.flatMap((p) => fsx.readFileSync(pathx.join(pathx.dirname(out), 'gotchas', p), 'utf8').split('\n').filter((l) => l.startsWith('- ')));
+      assert.equal(rows.length, 120);
+      assert.match(rows[0], /Symptom 000/);
+      assert.match(rows[119], /Symptom 119/);
+    });
+
     test('check never reads the output, so a missing output is fine', () => {
       const { dir, out, guide } = fixture(['A short symptom']);
       assert.ok(!fsx.existsSync(out));
@@ -215,8 +251,8 @@ describe('gotchas-index', () => {
       const fs2 = require('node:fs');
       const path2 = require('node:path');
       const root = path2.join(__dirname, '../../../engineering');
-      const index = render(topics);
-      const rows = [...index.matchAll(/^- \[(.+)\]\(\.\.\/\.\.\/engineering\/gotchas\/([^)#]+)#([^)]+)\)$/gm)];
+      const index = flat(render(topics));
+      const rows = [...index.matchAll(/^- \[(.+)\]\(\.\.\/\.\.\/\.\.\/engineering\/gotchas\/([^)#]+)#([^)]+)\)$/gm)];
       assert.ok(rows.length >= 100, `expected the full index, parsed ${rows.length} rows`);
       const anchorsOf = new Map();
       for (const [, , file] of rows) {
@@ -324,8 +360,8 @@ describe('gotchas-index', () => {
         (d) => collect(d),
       );
       assert.deepEqual(errors, []);
-      const row = render(topics).split('\n').find((l) => l.startsWith('- '));
-      assert.match(md.render(row), /<a href="\.\.\/\.\.\/engineering\/gotchas\/f\.md#/, `row did not render as a link: ${row}`);
+      const row = flat(render(topics)).split('\n').find((l) => l.startsWith('- '));
+      assert.match(md.render(row), /<a href="\.\.\/\.\.\/\.\.\/engineering\/gotchas\/f\.md#/, `row did not render as a link: ${row}`);
     });
 
     test('a folder README is skipped, not treated as a malformed topic', () => {

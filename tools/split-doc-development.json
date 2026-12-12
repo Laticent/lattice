@@ -1,0 +1,97 @@
+{
+  "_about": "The map tools/split-doc.mjs cuts engineering/development.md by: each `## ` heading goes to exactly one file under engineering/development/, grouped by when a session needs it. A heading missing from this map stops the run. `.github/` is excluded so the split edits no CI file; a `development.md §X` reference left there resolves through the index table.",
+  "doc": "engineering/development.md",
+  "dir": "engineering/development",
+  "intro": "How the project is built, tested, linted, and shipped — every tool, every\nscript, every hook in one place. For *workflow* (branching, feature decks,\nPR process, the two-renderer rule, the share-the-PDF rule), see\n`workflow.md`. This file is the *tooling* counterpart.\n\nSource-of-truth lives in the config files (`biome.jsonc`, `lefthook.yml`,\n`.c8rc.json`, `.nvmrc`, `jsconfig.json`, `.github/workflows/ci.yml`,\n`tools/affected-tests.js`). This doc explains the *why* and the *when*.\n\nThis file is the index. Each topic lives in its own file under `engineering/development/`: open the one you need, then read it by section (`grep -n '^## ' <file>`). A `development.md §X` reference written before the split names the topic file that holds §X in the table below.",
+  "files": [
+    {
+      "file": "setup.md",
+      "title": "Development — setup, Node and npm scripts",
+      "when": "Getting started: the quick reference, the Node floor, npm scripts, the editor",
+      "sections": [
+        "Quick reference",
+        "Node version policy",
+        "npm scripts",
+        "Editor setup"
+      ]
+    },
+    {
+      "file": "tests.md",
+      "title": "Development — tests and coverage",
+      "when": "Where a test goes, which tests a change runs, coverage, the integration cache",
+      "sections": [
+        "Test layout",
+        "Affected tests",
+        "Coverage (c8)",
+        "Integration test cache"
+      ]
+    },
+    {
+      "file": "lint-hooks.md",
+      "title": "Development — lint and hooks",
+      "when": "Biome, and the lefthook pre-commit and pre-push hooks",
+      "sections": [
+        "Lint (Biome)",
+        "Hooks (lefthook)"
+      ]
+    },
+    {
+      "file": "ci.md",
+      "title": "Development — CI and waiting on slow jobs",
+      "when": "The CI workflow, and waiting on a slow job with `tools/wait-for.sh`",
+      "sections": [
+        "CI",
+        "Waiting for a slow job"
+      ]
+    },
+    {
+      "file": "platform-suites.md",
+      "title": "Development — platform suites",
+      "when": "The macOS, Windows and Android suites",
+      "sections": [
+        "Platform suites (macOS, Windows and Android)"
+      ]
+    },
+    {
+      "file": "docs-site.md",
+      "title": "Development — the docs site and screenshots",
+      "when": "Running the docs site (Astro) and taking screenshots",
+      "sections": [
+        "Previewing the docs site (Astro) + screenshots"
+      ]
+    },
+    {
+      "file": "context-cost.md",
+      "title": "Development — context cost",
+      "when": "What a turn bills, and how to read cheaply",
+      "sections": [
+        "Context cost — what a turn actually bills"
+      ]
+    },
+    {
+      "file": "cross-cutting.md",
+      "title": "Development — cross-cutting rules",
+      "when": "\"When you do X, also do Y\": components, manifests, lint rules, themes, test scripts, Node bumps",
+      "sections": [
+        "Cross-cutting rules"
+      ]
+    }
+  ],
+  "exclude": [
+    "^CHANGELOG\\.md$",
+    "/CHANGELOG\\.md$",
+    "^backlog\\.d/",
+    "^\\.changeset/",
+    "^changelog\\.d/",
+    "^changelog/",
+    "^dist/",
+    "^tools/split-doc",
+    "^test/unit/tools/split-doc",
+    "^test/fixtures/",
+    "^test/benchmark/fixtures/",
+    "^\\.github/",
+    "package-lock\\.json$"
+  ],
+  "bareRefFiles": [],
+  "codeEdits": []
+}
