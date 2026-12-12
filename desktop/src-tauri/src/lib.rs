@@ -7,6 +7,7 @@
 //! Why the split is drawn here: engineering/decisions/2026-09-24-lattice-studio-desktop.md.
 
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
 use percent_encoding::percent_decode_str;
@@ -129,10 +130,18 @@ async fn sign_in(app: tauri::AppHandle, url: String, callback: String) -> Result
     // So the window moves to the new sign-in page, and its answer goes to the new call; the old
     // call's channel closes and it returns `None`. (Closing the window and building a new one
     // fails: the close is only queued, so the label is still taken when the new one is built.)
+    let open = app.get_webview_window(SIGN_IN_LABEL);
+    // A window that is already closing still answers to its label until it is destroyed. Taking
+    // it over would send the new call to a window about to vanish, whose `Destroyed` would then
+    // answer the new call `None`. So a call in that gap ends as closed at once and leaves the
+    // waiting slot alone; the next Connect finds the label free and opens a fresh window.
+    if open.is_some() && CLOSING.load(Ordering::SeqCst) {
+        return Ok(None);
+    }
     let (tx, rx) = tokio::sync::oneshot::channel::<Option<String>>();
     *PENDING.lock().map_err(|e| e.to_string())? = Some(Pending { tx, callback: callback_url });
 
-    if let Some(open) = app.get_webview_window(SIGN_IN_LABEL) {
+    if let Some(open) = open {
         let _ = open.navigate(start);
         let _ = open.unminimize();
         let _ = open.set_focus();
@@ -145,6 +154,7 @@ async fn sign_in(app: tauri::AppHandle, url: String, callback: String) -> Result
             .center()
             .on_navigation(move |nav| {
                 if pending_callback().is_some_and(|cb| is_callback(nav, &cb)) {
+                    CLOSING.store(true, Ordering::SeqCst);
                     answer(Some(nav.to_string()));
                     if let Some(w) = on_nav_app.get_webview_window(SIGN_IN_LABEL) {
                         let _ = w.close();
@@ -168,10 +178,14 @@ async fn sign_in(app: tauri::AppHandle, url: String, callback: String) -> Result
             })
             .build()
             .map_err(|e| e.to_string())?;
-        window.on_window_event(|event| {
-            if matches!(event, WindowEvent::Destroyed) {
+        CLOSING.store(false, Ordering::SeqCst);
+        window.on_window_event(|event| match event {
+            WindowEvent::CloseRequested { .. } => CLOSING.store(true, Ordering::SeqCst),
+            WindowEvent::Destroyed => {
                 answer(None);
+                CLOSING.store(false, Ordering::SeqCst);
             }
+            _ => {}
         });
     }
 
@@ -186,6 +200,9 @@ struct Pending {
 }
 
 static PENDING: Mutex<Option<Pending>> = Mutex::new(None);
+
+/// True from the moment the sign-in window starts to close until it is destroyed.
+static CLOSING: AtomicBool = AtomicBool::new(false);
 
 /// Answer the waiting call, once.
 fn answer(value: Option<String>) {
