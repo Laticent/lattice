@@ -21,6 +21,26 @@ function stubFocusVisible(visible: boolean, hovered = false, canHover = true) {
 
 afterEach(() => vi.restoreAllMocks());
 
+// jsdom runs no animations, so the stylesheet's fade is stubbed: Radix's Presence reads `animationName` and keeps a
+// closing hint mounted while one runs. `animate-none!` (what a press adds) reads as no animation.
+function stubFade() {
+	const real = window.getComputedStyle;
+	vi.spyOn(window, 'getComputedStyle').mockImplementation((el: Element, pseudo?: string | null) => {
+		const style = real.call(window, el, pseudo);
+		if (el.getAttribute('data-slot') !== 'tooltip-content') return style;
+		return new Proxy(style, {
+			get(target, key) {
+				if (key === 'animationName') {
+					if (String(el.className).includes('animate-none!') && el.getAttribute('data-state') === 'closed') return 'none';
+					return el.getAttribute('data-state') === 'closed' ? 'exit' : 'enter';
+				}
+				const v = Reflect.get(target, key);
+				return typeof v === 'function' ? v.bind(target) : v;
+			},
+		});
+	});
+}
+
 describe('Tip', () => {
 	it('opens on a keyboard focus', async () => {
 		stubFocusVisible(true);
@@ -105,21 +125,7 @@ describe('Tip', () => {
 		// animations, so the stylesheet's fade is stubbed: Radix's Presence reads `animationName` and keeps a closing
 		// hint mounted while one runs. `animate-none!` is what the press adds.
 		stubFocusVisible(true);
-		const real = window.getComputedStyle;
-		vi.spyOn(window, 'getComputedStyle').mockImplementation((el: Element, pseudo?: string | null) => {
-			const style = real.call(window, el, pseudo);
-			if (el.getAttribute('data-slot') !== 'tooltip-content') return style;
-			return new Proxy(style, {
-				get(target, key) {
-					if (key === 'animationName') {
-						if (String(el.className).includes('animate-none!') && el.getAttribute('data-state') === 'closed') return 'none';
-						return el.getAttribute('data-state') === 'closed' ? 'exit' : 'enter';
-					}
-					const v = Reflect.get(target, key);
-					return typeof v === 'function' ? v.bind(target) : v;
-				},
-			});
-		});
+		stubFade();
 		render(<Tip label="Version history — save & restore snapshots"><button type="button">Version history</button></Tip>);
 		const button = screen.getByRole('button', { name: 'Version history' });
 		await act(async () => button.focus());
@@ -131,5 +137,22 @@ describe('Tip', () => {
 		await act(async () => button.focus());
 		await screen.findByRole('tooltip');
 		expect(document.querySelector('[data-slot="tooltip-content"]')?.className).not.toContain('animate-none!');
+	});
+	it('closes at once on a pointer press too, where Radix closes on the pointerdown', async () => {
+		// Radix closes an open hint on `pointerdown`, before the click. Marked only on the click, the close had already
+		// started its fade, and switching the fade off mid-way meant its `animationend` never came: the hint stayed
+		// mounted, closed, and still took Escape (a mouse click or a tap; the checker on #4079).
+		stubFocusVisible(true);
+		stubFade();
+		render(<Tip label="Version history — save & restore snapshots"><button type="button">Version history</button></Tip>);
+		const button = screen.getByRole('button', { name: 'Version history' });
+		await act(async () => button.focus());
+		await screen.findByRole('tooltip');
+		await act(async () => {
+			fireEvent.pointerDown(button, { pointerType: 'mouse', button: 0 });
+			fireEvent.pointerUp(button, { pointerType: 'mouse', button: 0 });
+			fireEvent.click(button);
+		});
+		expect(document.querySelector('[data-slot="tooltip-content"]')).toBeNull();
 	});
 });

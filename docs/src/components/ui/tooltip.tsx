@@ -217,9 +217,13 @@ function KeyboardFocusTip({
   // sheet stayed open: Version history on the iPad Simulator (sheet-focus-probe.js, second open), and a keyboard user who
   // presses Enter, then Escape, inside the fade. So the close a press asks for skips the fade (`animate-none!`: the `!`
   // beats `animate-out`, which comes later in the sheet at the same specificity; panel.tsx `NO_ENTER` is the open-side
-  // twin), Radix's Presence unmounts the hint in the same commit, and the next open fades as usual.
+  // twin), Radix's Presence unmounts the hint in the same commit, and the next open fades as usual. A pointer press is
+  // marked on its `pointerdown`, the event Radix closes an open hint on (before the click); marked only on the click, the
+  // fade had already started, and turning it off mid-way meant its `animationend` never came, so the hint stayed mounted.
+  // The capture phase runs before Radix's handler, so the mark and the close land in one commit. The click covers a
+  // keyboard press (Enter or Space), which sends no pointerdown.
   const [pressed, setPressed] = React.useState(false)
-  const onClickCapture = React.useCallback(() => setPressed(true), [])
+  const onPress = React.useCallback(() => setPressed(true), [])
   const onFocusCapture = React.useCallback((e: React.FocusEvent) => {
     let keyboard = true
     try {
@@ -262,7 +266,8 @@ function KeyboardFocusTip({
         ref={hintRef}
         onFocusCapture={onFocusCapture}
         onPointerEnter={onPointerEnter}
-        onClickCapture={onClickCapture}
+        onPointerDownCapture={onPress}
+        onClickCapture={onPress}
         {...(describes || alsoDescribedBy || description === null
           ? { "aria-describedby": [describes ? hintId : null, alsoDescribedBy].filter(Boolean).join(" ") || undefined }
           : {})}
