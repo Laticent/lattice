@@ -237,9 +237,9 @@ GitHub App can write to it; no new secret.
 - **The switch.** `CABINA_PUBLISHED`, **off**. While it is off, the assembler writes no `cabina/`
   folder, and `publish-kits.yml` asks the App for a token to, and pushes to, only the folders the
   assembler wrote. Turning it on is a one-line change that merges on the owner's word.
-- **Verified 2026-12-12:** `claude plugin validate`, `marketplace add` and `install cabina@cabina` on a
-  generated copy, through Claude Code's own plugin loader; all 23 skills and 15 agents load as
-  `cabina:*` ([`evals/install-cabina.txt`](2026-12-09-agentic-process-kit/evals/install-cabina.txt)).
+- **Verified 2026-12-12:** on a generated copy, `claude plugin validate` lists all 23 skills and 15
+  agents as `cabina:*`, and `marketplace add` and `install cabina@cabina` install and enable the plugin
+  through Claude Code's own plugin manager; no live session used a `cabina:*` skill ([`evals/install-cabina.txt`](2026-12-09-agentic-process-kit/evals/install-cabina.txt)).
   The earlier [`install.txt`](2026-12-09-agentic-process-kit/evals/install.txt) is the same check
   under the old name.
 - **Before the switch goes on,** every claim in the README and the repository description must hold
