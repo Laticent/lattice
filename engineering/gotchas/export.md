@@ -28,12 +28,15 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   rules) serializes 314 empty declarations, and 29 rules change in a round trip, the slide's own section rule among them.
 - **Mitigation:** read a `<style>` by its `textContent`, never by its rules, and a `blob:` sheet by its source, as
   `lib/core/slide-camera.mjs` `pageSource` and `readLinkedSources` do; cut a subset from the source text, as `slideCss`
-  does. The Studio links the engine sheet as a `blob:`, so its captures carry the source since 2026-12-12 (on 97 Studio
-  slides the pictures were byte-identical either way: no engine rule depended on a dropped shorthand). A linked sheet the
-  camera cannot read as source (not a `blob:`, or revoked) still falls back to its rules' text.
+  does. The Studio links the engine sheet as a `blob:`, so its captures carry the source since 2026-12-12 (on 96 Studio
+  slides the PNGs were byte-identical either way: no engine rule depended on a dropped shorthand). The camera fetches the
+  blob with its own page's `fetch`: the Studio frame (opaque origin, CSP `connect-src 'self'`) is refused even its own blob.
+  A linked sheet the camera cannot read as source (not a `blob:`, revoked, or edited so its rule count no longer matches
+  the source's) still falls back to its rules' text.
 - **Triggered by:** the slide camera's per-slide sheet (`sheet: 'slide'`), whose first cut was built from the CSSOM and
   failed `test/integration/export/slide-camera-slide-sheet.test.js` on every gallery slide. Guarded by
-  `test/integration/export/slide-camera-linked-source.test.js`, a `blob:` sheet whose `var()` shorthand only the source keeps.
+  `test/integration/export/slide-camera-linked-source.test.js`: a `blob:` sheet whose `var()` shorthand only the source
+  keeps, an edited sheet, and a Studio-shaped frame that may not fetch its own blob.
 - **Removable when:** Chrome serializes pending-substitution shorthands losslessly.
 
 ## A Studio PowerPoint export from WebKit has no pictures and says "PowerPoint ready."
