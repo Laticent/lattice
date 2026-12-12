@@ -276,7 +276,13 @@ and needs the owner's export sign-off.
   by hand returns nothing and leaves the Connect button ready. One sign-in runs at a time. The
   page answers a second Connect itself (`busy`, in `sign-in.js`), so a second `sign_in` comes
   only from a page that reloaded while the window was open: the window moves to that page's new
-  sign-in address and answers it, and the older call ends as closed. A provider's own popup (`window.open`) loads in the same
+  sign-in address and answers it, and the older call ends as closed. Two edges: a call that
+  arrives while the window is closing ends as closed at once (the next Connect opens a fresh
+  window), and each waiting call records the id of the window serving it, so a window's late
+  `Destroyed` never answers a call made for the next window. One edge is left as is: if the old
+  page's sign-in reaches the callback in the instant before the window moves, the new page gets
+  a code made for the old page's challenge, OpenRouter refuses it, and the Studio says the
+  sign-in did not connect. Nothing hangs and no key crosses pages. A provider's own popup (`window.open`) loads in the same
   window instead of a bare engine window. The callback is
   `http://localhost:3000/lattice-studio/oauth`, an address nothing serves: the window never
   loads it.

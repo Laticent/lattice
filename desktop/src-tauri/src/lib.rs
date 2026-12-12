@@ -7,7 +7,7 @@
 //! Why the split is drawn here: engineering/decisions/2026-09-24-lattice-studio-desktop.md.
 
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Mutex;
 
 use percent_encoding::percent_decode_str;
@@ -138,8 +138,20 @@ async fn sign_in(app: tauri::AppHandle, url: String, callback: String) -> Result
     if open.is_some() && CLOSING.load(Ordering::SeqCst) {
         return Ok(None);
     }
+    // Each window has an id, and the waiting call records the window that serves it. A window
+    // answers only its own caller, so the `Destroyed` of a window already gone cannot answer a
+    // call made for the next one. (Tauri drops the label before it runs `Destroyed`, so a new
+    // call can land in that gap and open a fresh window.)
+    let window_id = match &open {
+        Some(_) => SERVING.load(Ordering::SeqCst),
+        None => {
+            let id = WINDOW_SEQ.fetch_add(1, Ordering::SeqCst) + 1;
+            SERVING.store(id, Ordering::SeqCst);
+            id
+        }
+    };
     let (tx, rx) = tokio::sync::oneshot::channel::<Option<String>>();
-    *PENDING.lock().map_err(|e| e.to_string())? = Some(Pending { tx, callback: callback_url });
+    *PENDING.lock().map_err(|e| e.to_string())? = Some(Pending { tx, callback: callback_url, window: window_id });
 
     if let Some(open) = open {
         let _ = open.navigate(start);
@@ -155,7 +167,7 @@ async fn sign_in(app: tauri::AppHandle, url: String, callback: String) -> Result
             .on_navigation(move |nav| {
                 if pending_callback().is_some_and(|cb| is_callback(nav, &cb)) {
                     CLOSING.store(true, Ordering::SeqCst);
-                    answer(Some(nav.to_string()));
+                    answer(window_id, Some(nav.to_string()));
                     if let Some(w) = on_nav_app.get_webview_window(SIGN_IN_LABEL) {
                         let _ = w.close();
                     }
@@ -179,10 +191,10 @@ async fn sign_in(app: tauri::AppHandle, url: String, callback: String) -> Result
             .build()
             .map_err(|e| e.to_string())?;
         CLOSING.store(false, Ordering::SeqCst);
-        window.on_window_event(|event| match event {
+        window.on_window_event(move |event| match event {
             WindowEvent::CloseRequested { .. } => CLOSING.store(true, Ordering::SeqCst),
             WindowEvent::Destroyed => {
-                answer(None);
+                answer(window_id, None);
                 CLOSING.store(false, Ordering::SeqCst);
             }
             _ => {}
@@ -193,10 +205,12 @@ async fn sign_in(app: tauri::AppHandle, url: String, callback: String) -> Result
     Ok(rx.await.unwrap_or(None))
 }
 
-/// The call waiting on the sign-in window, and the callback it registered.
+/// The call waiting on the sign-in window, the callback it registered, and the id of the
+/// window that serves it.
 struct Pending {
     tx: tokio::sync::oneshot::Sender<Option<String>>,
     callback: Url,
+    window: u64,
 }
 
 static PENDING: Mutex<Option<Pending>> = Mutex::new(None);
@@ -204,10 +218,17 @@ static PENDING: Mutex<Option<Pending>> = Mutex::new(None);
 /// True from the moment the sign-in window starts to close until it is destroyed.
 static CLOSING: AtomicBool = AtomicBool::new(false);
 
-/// Answer the waiting call, once.
-fn answer(value: Option<String>) {
-    if let Some(p) = PENDING.lock().ok().and_then(|mut g| g.take()) {
-        let _ = p.tx.send(value);
+/// The last window id handed out, and the id of the window open now.
+static WINDOW_SEQ: AtomicU64 = AtomicU64::new(0);
+static SERVING: AtomicU64 = AtomicU64::new(0);
+
+/// Answer the waiting call, once, if window `window` is the one serving it.
+fn answer(window: u64, value: Option<String>) {
+    let Ok(mut slot) = PENDING.lock() else { return };
+    if slot.as_ref().is_some_and(|p| p.window == window) {
+        if let Some(p) = slot.take() {
+            let _ = p.tx.send(value);
+        }
     }
 }
 
@@ -369,16 +390,19 @@ mod tests {
     fn a_newer_call_takes_the_answer_and_the_older_one_ends() {
         let cb = Url::parse("http://localhost:3000/lattice-studio/oauth").unwrap();
         let (old_tx, mut old_rx) = tokio::sync::oneshot::channel();
-        *PENDING.lock().unwrap() = Some(Pending { tx: old_tx, callback: cb.clone() });
+        *PENDING.lock().unwrap() = Some(Pending { tx: old_tx, callback: cb.clone(), window: 1 });
         let (new_tx, mut new_rx) = tokio::sync::oneshot::channel();
-        *PENDING.lock().unwrap() = Some(Pending { tx: new_tx, callback: cb.clone() });
+        *PENDING.lock().unwrap() = Some(Pending { tx: new_tx, callback: cb.clone(), window: 2 });
         // The replaced caller's channel is closed: it ends as `None` (closed), never hangs.
         assert!(old_rx.try_recv().is_err());
         assert_eq!(pending_callback(), Some(cb));
-        answer(Some("http://localhost:3000/lattice-studio/oauth?code=abc".into()));
+        // The old window's `Destroyed` arrives late: it must not answer the call window 2 serves.
+        answer(1, None);
+        assert!(new_rx.try_recv().is_err(), "window 1 answered window 2's caller");
+        answer(2, Some("http://localhost:3000/lattice-studio/oauth?code=abc".into()));
         assert_eq!(new_rx.try_recv().unwrap().as_deref(), Some("http://localhost:3000/lattice-studio/oauth?code=abc"));
         // Answered once: a later close finds no one waiting.
-        answer(None);
+        answer(2, None);
         assert_eq!(pending_callback(), None);
     }
 
