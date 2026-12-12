@@ -42,7 +42,9 @@ themable in any palette — see the [component reference](/components/).
   deck's palette automatically — no per-diagram styling.
 - **Version control.** A deck is text. A normal `git diff` shows what
   changed between revisions, the way it does for code.
-- **Accessibility built in.** Contrast is WCAG AA across every component.
+- **Accessibility built in.** Every palette's text colors meet WCAG AA,
+  checked on every change. Each night, the shipped decks that changed are
+  checked against a list of known misses that can only shrink.
 - **No account, no telemetry.** Lattice runs in your browser tab, on
   your laptop or in your build system. Fully offline-capable.
 

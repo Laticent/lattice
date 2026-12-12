@@ -15,7 +15,8 @@ A Markdown slide-deck engine for boardroom-quality decks — PDF, HTML, PPTX, OD
 Lattice produces decks where every slide is a deliberate component
 (title, diagram, verdict-grid, and dozens more), all themed through a
 single CSS palette and rendered to your delivery format with no manual
-formatting work. Decks read as ink-on-paper and pass WCAG AA throughout.
+formatting work. Decks read as ink-on-paper, and every palette's text colors
+meet WCAG AA contrast.
 
 You author every slide as plain Markdown — bullet lists, tables, fenced
 code, `$…$` math — and Lattice renders it in the visual vocabulary your
@@ -66,8 +67,11 @@ and what the name means — is at
   `laguna`, `magnolia`, `mustard`, and `onyx` — most with a paired dark-canvas
   variant. Authors pick one in front matter (`theme: indaco`). Each
   supplies pale fills, saturated brand borders, and dark ink; saturated
-  red is reserved for alarm states. WCAG AA verified across every
-  text-bearing surface. Four additional **color-blind-safe** palettes
+  red is reserved for alarm states. A test checks each palette's text colors
+  against WCAG AA on every change, on the slide and on cards. Each night, the
+  shipped decks that changed are checked against a list of known misses that
+  can only shrink.
+  Four additional **color-blind-safe** palettes
   (`a11y-deuteranopia`, `a11y-protanopia`, `a11y-tritanopia`,
   `a11y-achromatopsia`) re-tune the categorical hues for the common
   color-vision deficiencies and are selectable in the picker. Preview them all in the
