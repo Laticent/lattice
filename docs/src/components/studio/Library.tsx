@@ -17,7 +17,7 @@ import { componentZipName, finishZipName, packBundle, packComponent, packFinish,
 import type { BackupBusy } from './BackupRestore';
 import { deleteStudioComponent, listStudioComponents, type StudioComponent } from './component-library';
 import { DeleteBtn } from './delete-btn';
-import { downloadBlob, iosNeedsShareSheet } from './download';
+import { downloadBlob, saveReportsItself } from './download';
 import { generateSwatch } from './finish-generate';
 import { deleteStudioFinish, listStudioFinishes, type StudioFinish } from './finish-library';
 import type { ImportRefusal } from './import-gate';
@@ -59,10 +59,11 @@ function download(blob: Blob, filename: string) {
 	downloadBlob(filename, blob);
 }
 
-// On iOS the Save toast is the confirmation (download.js); a "Shared …" beside it would be a
-// second toast claiming a save that still waits on a tap.
+// On iOS the Save toast is the confirmation, and in the desktop app the save dialog is (download.js
+// `saveReportsItself`); a "Shared …" beside either would be a second toast claiming a save that
+// still waits on a tap or a dialog.
 function sharedNotice(message: string) {
-	if (!iosNeedsShareSheet()) notify(message);
+	if (!saveReportsItself()) notify(message);
 }
 
 // Honest, free date label for a reference-doc card (the record's addedAt).
@@ -847,7 +848,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 			try { pdf = await renderThemeShowcase(options, t); } catch { pdf = null; } // showcase is best-effort
 			download(await packTheme(t, pdf), themeZipName(t));
 			if (pdf) sharedNotice(`Shared ${t.label} (with showcase PDF).`);
-			else notify(`${iosNeedsShareSheet() ? 'Ready' : 'Shared'}: ${t.label} (showcase skipped — engine busy).`);
+			else notify(`${saveReportsItself() ? 'Ready' : 'Shared'}: ${t.label} (showcase skipped — engine busy).`);
 		} catch {
 			notify('Could not build the theme zip.', { tone: 'error' });
 		} finally {

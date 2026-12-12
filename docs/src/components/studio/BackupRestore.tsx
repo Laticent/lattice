@@ -1,7 +1,7 @@
 import { Download, SlidersHorizontal, Upload } from 'lucide-react';
 import * as React from 'react';
 import { notify } from '@/lib/notify';
-import { iosNeedsShareSheet } from './download';
+import { saveReportsItself } from './download';
 import { lastBackupAt, markBackupTaken } from './studio-store';
 import { DEGRADED_TOAST_MS } from './toast-duration';
 import type { PackReport } from './workspace-backup';
@@ -62,9 +62,9 @@ export function BackupRestore({ open, busy, onBusyChange, disabled = false, chil
 			// restore in full when it won't (followups.d/2336 item 17b, the owner's call: warn, still
 			// save), and the warning stays up long enough to read.
 			const gaps = backupRestoreGaps(report);
-			const verb = iosNeedsShareSheet() ? 'Backup ready' : 'Backup downloaded';
+			const verb = saveReportsItself() ? 'Backup ready' : 'Backup downloaded';
 			if (gaps.length) notify(`${verb}, but some items won't restore.`, { description: `${gaps.join('; and ')}. Keep the original files, or remove some and back up again.`, duration: DEGRADED_TOAST_MS });
-			else if (!iosNeedsShareSheet()) notify('Backup downloaded — your whole workspace, yours to keep.');
+			else if (!saveReportsItself()) notify('Backup downloaded — your whole workspace, yours to keep.');
 		} catch (e) {
 			notify(`Backup failed: ${(e as Error)?.message || 'unknown error'}`, { tone: 'error' });
 		} finally {
