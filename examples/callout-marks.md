@@ -143,4 +143,4 @@ A callout on a picture now picks its mark: a frame, a ring, corners, an underlin
 
 ![The Lattice Studio, writing a deck](media/studio-craft.png)
 
-`@callout{[{"Present, plate", x=79-87, y=0.3-5.7}, {"Pager, plain", x=80-94, y=6-11, label=plain}, {"New slide, tag", x=90-99.4, y=83.8-90.4, label=tag, color=cat-5}], mark=box}`
+`@callout{[{"Present, plate", x=79-87, y=0.3-5.7, label=plate}, {"Pager, plain", x=80-94, y=6-11}, {"New slide, tag", x=90-99.4, y=83.8-90.4, label=tag, color=cat-5}], mark=box}`

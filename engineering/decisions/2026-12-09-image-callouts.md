@@ -315,4 +315,6 @@ page holds `data-placed` until its answer is drawn; no answer means pins.
 **Weight and labels.** Strokes are lighter by default (a mark 1.75 over a 3.5 edge, a leader 1.25 over a 3, at HD),
 set against the slide in container units. `weight=fine|regular|bold` multiplies every stroke by 0.7, 1 or 1.4.
 `label=plate|plain|tag` sets a lane label or a key entry on a backing, alone with an edge of the slide's background,
-or on a pill of the callout's color; a chip keeps its plate, since it sits on the picture.
+or on a pill of the callout's color; a chip keeps its plate, since it sits on the picture. **Default `plain`** (owner,
+2026-12-12, "the best decision, not legacy baggage"): a label beside a picture sits on the slide's own ground and needs
+no box; the key keeps its plate unless every entry asks for one look.

@@ -240,7 +240,7 @@ test('weight= and label= read per callout and per record, and only a word off th
   const r = readPictureCallouts('@callout{[{A, for=C3, weight=Bold}, {B, for=D4, label=tag}, {C, for=E5}], weight=fine, label=plain}');
   assert.equal(r.diagnostics.length, 0, JSON.stringify(r.diagnostics));
   assert.deepEqual(r.callouts.map((c) => [c.weight, c.label]), [['bold', 'plain'], ['fine', 'tag'], ['fine', 'plain']]);
-  const html = applyPictureCallouts(slide('@callout{[{A, for=C3, weight=bold, label=tag}, {B, for=D4, weight=regular, label=plate}]}'));
+  const html = applyPictureCallouts(slide('@callout{[{A, for=C3, weight=bold, label=tag}, {B, for=D4, weight=regular, label=plain}]}'));
   assert.deepEqual(modelOf(html).callouts.map((c) => [c.weight, c.label]), [['bold', 'tag'], [undefined, undefined]], 'the defaults write nothing');
 });
 
