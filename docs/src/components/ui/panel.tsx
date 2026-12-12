@@ -12,7 +12,6 @@ import {
 import { useOverlayBack } from '@/lib/overlay-back';
 import { useIsPhone } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';
-import { Stack } from './stack';
 
 // panel.tsx — the shared drawer/panel grammar the Studio is migrating onto.
 //
@@ -1155,9 +1154,11 @@ export function PanelSection({
 	children: React.ReactNode;
 }) {
 	return (
-		// A `Stack`, not `space-y-2`: space-y is margin, and landing.css resets every h1-h3 to
-		// `margin: 0` outside any layer, so the head sat flush on the first row. See stack.tsx.
-		<Stack as="section" gap="2" className={className}>
+		// Stack's own classes, not `space-y-2`: space-y is margin, and landing.css resets every
+		// h1-h3 to `margin: 0` outside any layer, so the head sat flush on the first row (see
+		// stack.tsx). Written inline, not as <Stack>, because this file ships in the eager chunk
+		// on every docs route and the import cost 98 gzip bytes there.
+		<section className={cn('flex min-w-0 flex-col gap-2', className)}>
 			{label ? (
 				<h3
 					className={cn(
@@ -1187,6 +1188,6 @@ export function PanelSection({
 				</h3>
 			) : null}
 			{children}
-		</Stack>
+		</section>
 	);
 }
