@@ -455,6 +455,9 @@ export async function settingsSection(page: Page, label: string): Promise<void> 
  * the phone's drawer). Since 2026-12-12 there is no header gear (studio-settings-ia.md §4).
  */
 export async function openSettings(page: Page): Promise<void> {
+	// Wait for the chrome first: after a reload none of the three is drawn yet, and a count of zero then would
+	// pick the wrong route.
+	await expect(page.getByRole('button', { name: /^(Settings|Menu|More controls)$/ }).filter({ visible: true }).first()).toBeVisible();
 	const rail = page.getByRole('button', { name: CHROME.workspaceSettings, exact: true }).filter({ visible: true });
 	if (await rail.count()) return rail.first().click();
 	const phone = page.getByRole('button', { name: CHROME.moreControls, exact: true }).filter({ visible: true });

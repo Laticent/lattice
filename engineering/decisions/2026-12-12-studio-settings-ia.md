@@ -85,6 +85,8 @@ the caller asks for (today's `scrollToProviders` becomes "open Settings at Other
   drawer, so the top level stays one short list. The desktop's Show me lists every tour; the tablet drops
   the two that need desktop chrome.
 - `⌘,` (Ctrl+,) opens Settings, and the Keyboard shortcuts list names it.
+- The phone bar's button is named "Slide & deck" but captioned "Deck": the full name wrapped to two lines in
+  its 48 px cell and made the bar 13 px taller. It opens at deck scope, and the name contains the caption.
 - Tours: the Welcome and Read tours point their theme beat at ☰. The Welcome tour's light-to-dark beat and
   its clip ("light or dark is one click") are gone: it is two clicks now. The two lessons already fall back
   to "in the menu" when the switch is not inline.

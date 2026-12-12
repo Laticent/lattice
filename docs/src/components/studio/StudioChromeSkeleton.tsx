@@ -63,7 +63,7 @@ function ActionBar() {
 			<span aria-hidden="true" className="my-2 w-px shrink-0 bg-border" />
 			<BarIcon variant="bar" label="Toggle Coach" hint="Coach — deterministic deck assessment" caption="Coach" onClick={NOOP}><Gauge className="size-[17px]" /></BarIcon>
 			<BarIcon variant="bar" label="Toggle Chat" hint="Chat — AI conversation about your deck" caption="Chat" onClick={NOOP}><ChatIcon className="size-[17px]" /></BarIcon>
-			<BarIcon variant="bar" label="Slide & deck" hint="Slide & deck settings" caption="Slide & deck" onClick={NOOP}><SlidersHorizontal className="size-[17px]" /></BarIcon>
+			<BarIcon variant="bar" label="Slide & deck" hint="Slide & deck settings" caption="Deck" onClick={NOOP}><SlidersHorizontal className="size-[17px]" /></BarIcon>
 			<span aria-hidden="true" className="my-2 w-px shrink-0 bg-border" />
 			<BarIcon variant="bar" tone="solid" label="Present" hint="Present" caption="Present" onClick={NOOP}><Play className="size-[17px]" /></BarIcon>
 			<BarIcon variant="bar" tone="outline" label="Share" hint="Share" caption="Share" onClick={NOOP}><Share2 className="size-[17px]" /></BarIcon>

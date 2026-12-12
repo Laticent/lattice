@@ -1216,7 +1216,7 @@ describe('StudioShell — topbar information architecture', () => {
 		// Every cell carries a persistent visible caption, not just an aria-label.
 		expect(within(paneBar).getByRole('button', { name: 'Markdown source' })).toHaveTextContent('Source');
 		expect(within(paneBar).getByRole('button', { name: 'Toggle Coach' })).toHaveTextContent('Coach');
-		expect(within(paneBar).getByRole('button', { name: 'Slide & deck' })).toHaveTextContent('Slide & deck');
+		expect(within(paneBar).getByRole('button', { name: 'Slide & deck' })).toHaveTextContent('Deck');
 		// The header keeps the launcher, the deck switcher, undo/redo and ☰ (light/dark moved into ☰).
 		expect(screen.getByRole('button', { name: 'Lattice — workspace launcher' })).toBeInTheDocument();
 		expect(screen.getByRole('button', { name: /Q3 Board Review/ })).toBeInTheDocument();
