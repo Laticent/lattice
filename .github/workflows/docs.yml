@@ -71,6 +71,13 @@ jobs:
         with:
           path: docs
           node-version: 22
+      # A broken search index blocks the deploy (owner's call, 2026-12-12). Starlight runs Pagefind inside
+      # `astro build`; this fails when the index is missing, empty, truncated, or holds fewer pages than
+      # the built pages that carry data-pagefind-body. withastro/action has already uploaded the Pages
+      # artifact, but the deploy job below needs this job green, so nothing publishes.
+      - name: Check the search index built whole
+        run: npm run check:search-index
+        working-directory: docs
 
   deploy:
     needs: build
