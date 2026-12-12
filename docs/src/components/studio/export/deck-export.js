@@ -73,6 +73,7 @@ import { applyFontsOverride, applyImagesOverride } from './images-override.js';
 import { collectSlideTextRuns } from './pdf-text-extract.js';
 import { sharedPictureEncoder } from './picture-encoder-pool.js';
 import { settleSlideDraw } from './settled-canvas.js';
+import { blobToDataUri, clearDataUriMemo, studioDataUri } from './studio-data-uri.js';
 
 const { resolveOverflowMarker, stripMarkerForLevel } = overflowMarkerCore;
 const { runExportLayoutPasses } = exportLayoutCore;
@@ -1538,41 +1539,7 @@ export { captureStyleProperties };
 // out again with the page's own stylesheet instead of copying computed styles, so there is no style to drift: against a
 // native Chrome screenshot, at most 0.0065% of pixels differ by more than 8 levels (html-to-image: 4.3% on average).
 // `face` is 'export' for the PDF's photo layer and 'screen' for the picture formats (PowerPoint, LibreOffice, PNG).
-const dataUriMemo = new Map();
-// Bounded by size, not by count: an iPhone photo is megabytes of base64, and the keys are one-off blob: URLs that never hit again after the export.
-const MEMO_MAX_CHARS = 24_000_000;
-let memoChars = 0;
-function clearDataUriMemo() {
-	dataUriMemo.clear();
-	memoChars = 0;
-}
-function blobToDataUri(blob) {
-	return new Promise((resolve, reject) => {
-		const r = new FileReader();
-		r.onload = () => resolve(r.result);
-		r.onerror = () => reject(r.error);
-		r.readAsDataURL(blob);
-	});
-}
-/** A picture's address to a data: URI: same-origin, blob: and data: only. A web image outside the deck's allow-list is never fetched from the author's machine (sweepWebRefsForCapture has already swapped it for a placeholder). */
-async function studioDataUri(url) {
-	if (url.startsWith('data:')) return url;
-	if (!/^blob:/.test(url) && new URL(url, location.href).origin !== location.origin) throw new Error('web asset: not fetched');
-	if (dataUriMemo.has(url)) return dataUriMemo.get(url);
-	const r = await fetch(url);
-	if (!r.ok) throw new Error(`image fetch ${r.status}`);
-	const uri = await blobToDataUri(await r.blob());
-	while (dataUriMemo.size && memoChars + uri.length > MEMO_MAX_CHARS) {
-		const [oldest, value] = dataUriMemo.entries().next().value;
-		dataUriMemo.delete(oldest);
-		memoChars -= value.length;
-	}
-	if (uri.length <= MEMO_MAX_CHARS) {
-		dataUriMemo.set(url, uri);
-		memoChars += uri.length;
-	}
-	return uri;
-}
+// Pictures are read by `studioDataUri` (studio-data-uri.js), whose reader the slide map's posters share.
 function shootSection(section, pixelRatio, fontEmbedCSS, log, face, { hostFamilies = null } = {}) {
 	return captureSlideCanvas(section, {
 		// Only the one-slide look sets it (`rasterizeSlidePreview`): its sheet carries every face the slide draws. Exports leave it unset.

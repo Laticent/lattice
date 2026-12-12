@@ -12,11 +12,14 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   with the slice's `fill` implied, and html-to-image copies every listed property onto the clone, so the ribbon's
   gradient border image paints the middle of the box too. WebKit's clone path copies `cssText` instead. The export
   never meets it: `withCaptureFixups` writes the live (offscreen) node, whose computed alias then reads `none` as well.
-- **Fix:** when a capture styles the CLONE rather than the node, override `webkitBorderImage: 'none'` before the ribbon
-  strip (`docs/src/components/studio/pool-capture.ts`, with `ribbonCaptureStyle` from `export/capture-ribbon.js`).
+- **Mitigation (retired 2026-12-11):** the map's posters overrode `webkitBorderImage: 'none'` and repainted the ribbon as
+  a strip (`export/capture-ribbon.js`). They now draw through the shared slide camera (`lib/core/slide-camera.mjs`),
+  which copies no style, and the workaround was removed with that change. An html-to-image capture that styles a clone
+  would still need both.
 - **Triggered by:** the poster capture's right-slide e2e (`docs/e2e/studio-map-posters.spec.ts`), which samples each
   poster's pixels; the first capture draft passed only an existence check.
-- **Removable when:** html-to-image stops copying vendor-prefixed shorthand aliases.
+- **Removable when:** removed: no Studio capture styles an html-to-image clone any more (the posters moved to the camera).
+- **Commits:** the poster tier (#3045); retired by the chart-poster fix (`fix/studio-chart-posters`, 2026-12-11).
 
 ## A stylesheet rebuilt from Chrome's `cssText` draws differently from the one it came from
 
