@@ -50,3 +50,60 @@ test('a rebuild with nothing to change leaves dist/ in place and stages nothing 
   assert.deepEqual([...new Set(created)], [], 'the second build created a staging folder in the library folder');
   assert.deepEqual(fs.readdirSync(LIB).filter((n) => n.startsWith('.dist.tmp-')), []);
 });
+
+// THE SWAP SURVIVES ONE FAILED RENAME, AND dist/ IS NEVER ABSENT (installStaging, #4123). Files are renamed into dist/ one by
+// one. A rename that fails once (EBUSY from a scanner on Windows) must not leave every retry failing on a file the first
+// attempt already moved, with dist/ half new and half old (the card checker's finding on #4123). Driven on temp folders,
+// with the failure injected, so it passes or fails on the code alone (HARD RULE #32).
+const os = require('node:os');
+const { installStaging, readTree } = require('../../../tools/lib/build-workspace-lib.js');
+
+function tree(dir, files) {
+  for (const [rel, body] of Object.entries(files)) {
+    fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
+    fs.writeFileSync(path.join(dir, rel), body);
+  }
+}
+
+test('a rename that fails once mid-swap is resumed, and dist/ ends as the new build', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'swap-'));
+  const dist = path.join(root, 'dist');
+  const staging = path.join(root, 'staging');
+  tree(dist, { 'index.mjs': 'old', 'index.d.ts': 'old', 'sub/a.d.ts': 'old', 'gone.d.ts': 'old' });
+  tree(staging, { 'index.mjs': 'new', 'index.d.ts': 'new', 'sub/a.d.ts': 'new' });
+  const real = fs.renameSync;
+  let calls = 0;
+  fs.renameSync = (a, b) => {
+    if (++calls === 2) throw Object.assign(new Error('EBUSY (injected)'), { code: 'EBUSY' });
+    return real(a, b);
+  };
+  try {
+    installStaging(staging, dist);
+    assert.deepEqual(Object.fromEntries(readTree(dist)), { 'index.d.ts': 'new', 'index.mjs': 'new', [path.join('sub', 'a.d.ts')]: 'new' });
+  } finally {
+    fs.renameSync = real;
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('a path that changed kind between builds swaps in, and dist/ stays present throughout', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'swap-'));
+  const dist = path.join(root, 'dist');
+  const staging = path.join(root, 'staging');
+  tree(dist, { 'types/index.d.ts': 'old dir', 'flat.d.ts': 'old file' });
+  tree(staging, { types: 'now a file', 'flat.d.ts/inner.d.ts': 'now a dir' });
+  const real = fs.renameSync;
+  let sawDist = true;
+  fs.renameSync = (a, b) => {
+    sawDist &&= fs.existsSync(dist);
+    return real(a, b);
+  };
+  try {
+    installStaging(staging, dist);
+    assert.equal(sawDist, true, 'dist/ existed at every rename');
+    assert.deepEqual(Object.fromEntries(readTree(dist)), { [path.join('flat.d.ts', 'inner.d.ts')]: 'now a dir', types: 'now a file' });
+  } finally {
+    fs.renameSync = real;
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
