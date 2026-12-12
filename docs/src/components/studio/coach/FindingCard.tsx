@@ -1,6 +1,6 @@
 import { AlertTriangle, Check, Info, OctagonAlert, Sparkles, X } from 'lucide-react';
 import type * as React from 'react';
-import { FireOnceButton } from '@/components/ui/fire-once-button';
+import { FireOnceButton } from '@/components/ui/button';
 import { Tip } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { DiffCard } from '../diff-card';

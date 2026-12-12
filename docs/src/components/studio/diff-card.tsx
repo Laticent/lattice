@@ -1,7 +1,7 @@
 import { Check, X } from 'lucide-react';
 import * as React from 'react';
 import { diffLines } from '@/components/studio/ai/mastro-edits.js';
-import { FireOnceButton } from '@/components/ui/fire-once-button';
+import { FireOnceButton } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { DiffRow } from './mastro';
 

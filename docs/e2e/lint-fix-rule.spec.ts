@@ -153,3 +153,48 @@ for (const [label, w, h, touch] of [
 		expect(src.split('first').length - 1, 'the note appears once').toBe(1);
 	});
 }
+
+// The toolbar's "Fix all issues" stays on screen while its run loads and works, so it is the fix button a second press
+// can reach longest: disabled from the first press until the run ends (it comes back then: `rearm="settled"`), and the
+// double press fixes the deck once. Its own `disabled` also turns on when nothing is left to fix, so only "disabled while
+// the retired keys were still there" proves the guard. Touch runs at an iPad Pro's landscape width: narrower, the button
+// moves into More.
+const THREE_NOTES = '---\ntitle: Notes\n---\n\n# One\n\n<!-- say: first -->\n\n---\n\n# Two\n\n<!-- say: second -->\n\n---\n\n# Three\n\n<!-- say: third -->\n';
+
+for (const [label, w, h, touch] of [
+	['by mouse at 1440', 1440, 900, false],
+	['by touch at 1366 @webkit-phone', 1366, 1024, true],
+] as const) {
+	test(`Fix all issues is disabled from its first press, and a double press fixes once, ${label}`, async ({ page }) => {
+		test.setTimeout(90_000);
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await gotoStudio(page);
+		await setEditorContent(page, THREE_NOTES);
+		await expect.poll(() => persistedSource(page)).toContain('say: third');
+		await page.setViewportSize({ width: w, height: h });
+		const fixAll = page.getByRole('button', { name: 'Fix all issues', exact: true }).filter({ visible: true }).first();
+		await expect(fixAll).toBeEnabled({ timeout: 30_000 });
+		await fixAll.evaluate((b) => {
+			const win = window as unknown as { __spent: boolean };
+			win.__spent = false;
+			new MutationObserver(() => {
+				const unfixed = document.querySelector('.cm-content')?.textContent?.includes('say:');
+				if ((b as HTMLButtonElement).disabled && unfixed) win.__spent = true;
+			}).observe(b, { attributes: true, attributeFilter: ['disabled'] });
+		});
+		await fixAll.scrollIntoViewIfNeeded();
+		const b = (await fixAll.boundingBox())!;
+		const x = b.x + b.width / 2;
+		const y = b.y + b.height / 2;
+		if (touch) {
+			await page.touchscreen.tap(x, y);
+			await page.touchscreen.tap(x, y);
+		} else {
+			await page.mouse.dblclick(x, y);
+		}
+		await expect.poll(() => persistedSource(page), { timeout: 30_000 }).not.toContain('say:');
+		expect(await page.evaluate(() => (window as unknown as { __spent: boolean }).__spent), 'Fix all issues stayed pressable after its first press, until the fixes landed').toBe(true);
+		const src = await persistedSource(page);
+		for (const word of ['first', 'second', 'third']) expect(src.split(word).length - 1, `"${word}" appears once`).toBe(1);
+	});
+}

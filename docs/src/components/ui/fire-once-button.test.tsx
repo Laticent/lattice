@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { FireOnceButton } from './fire-once-button';
+import { FireOnceButton } from './button';
 
 // A fix button fires once (fire-once-button.tsx). The ref check holds two clicks that land before React re-renders.
 describe('FireOnceButton', () => {
