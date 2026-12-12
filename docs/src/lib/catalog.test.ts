@@ -26,8 +26,8 @@ function split(text: string) {
 }
 
 describe('catalog content', () => {
-	it('has the eighteen libraries and eleven plugins', () => {
-		expect(files.filter((f) => f.kind === 'libraries')).toHaveLength(18);
+	it('has the nineteen libraries and eleven plugins', () => {
+		expect(files.filter((f) => f.kind === 'libraries')).toHaveLength(19);
 		expect(files.filter((f) => f.kind === 'plugins')).toHaveLength(11);
 	});
 

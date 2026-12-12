@@ -46,6 +46,9 @@ const EXPECTED_UNCOMMITTED = new Set([
   // Measured 2026-10-22 (touch a marker, run it alone, `find -newer`): its entire write set is
   // lib/core/callout-browser-bundle.generated.js, which .gitignore carries, the same contract as the dagre string.
   'build-callout-browser.js',
+  // Measured 2026-12-09 (run it alone, `git status --ignored`): its entire write set is
+  // lib/export/picture-callouts-page.generated.js, which .gitignore carries.
+  'build-cartiglio-bundle.js',
   // Measured 2026-11-10 (touch a marker, run it alone, `find -newer`): its entire write set is dist/lattice-vscode-min.css,
   // dist/lattice-vscode-bundle-min.css, dist/lattice-vscode-stub.css and dist/lattice-vscode-bundle-stub.css, all under the
   // ignored dist/.
@@ -95,6 +98,9 @@ const EXPECTED_UNCOMMITTED = new Set([
   'build-veduta-lib.js',
   // Its whole write set is docs/src/lib/cenno/dist/, covered by docs/.gitignore's `dist/`.
   'build-cenno-lib.js',
+  // Measured 2026-12-09 against a timestamped tree: its whole write set is docs/src/lib/cartiglio/dist/,
+  // covered by docs/.gitignore's `dist/`.
+  'build-cartiglio-lib.js',
   // Its whole write set is docs/src/lib/filo/dist/, covered by docs/.gitignore's `dist/`.
   'build-filo-lib.js',
   // Its whole write set is docs/src/lib/mosaico/dist/, covered by docs/.gitignore's `dist/`.

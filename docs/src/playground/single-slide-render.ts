@@ -101,6 +101,33 @@ const { rewriteCssUrls } = cssTokensLib;
 // Module-level so one gate covers every renderer instance on the page.
 let scaleSuspended = false;
 const scaleTargets = new Map<HTMLElement, () => void>();
+
+// The author grid over every picture (the Studio's "Show callout grid", lib/transformers/picture-callouts.js). Module-
+// level like the scale gate: one switch covers every live frame, and each fit brings a new document in line with it.
+let calloutGridOn = false;
+const gridFrames = new Set<HTMLIFrameElement>();
+type GridWindow = Window & { __latticeCalloutGrid?: (on: boolean) => unknown };
+function syncCalloutGrid(fr: HTMLIFrameElement): void {
+	try {
+		const root = fr.contentDocument?.documentElement;
+		if (!root || root.hasAttribute('data-callout-grid') === calloutGridOn) return;
+		(fr.contentWindow as GridWindow | null)?.__latticeCalloutGrid?.(calloutGridOn);
+	} catch {
+		/* a torn-down frame has no pictures to grid */
+	}
+}
+export function setCalloutGrid(on: boolean): void {
+	calloutGridOn = on;
+	for (const fr of gridFrames) {
+		if (fr.isConnected) syncCalloutGrid(fr);
+		else gridFrames.delete(fr);
+	}
+}
+/** Track a live frame for the grid switch, dropping frames that left the page (thumbnails, pooled frames). */
+function trackGridFrame(fr: HTMLIFrameElement): void {
+	for (const old of gridFrames) if (!old.isConnected) gridFrames.delete(old);
+	gridFrames.add(fr);
+}
 export function suspendScaleObservers(on: boolean): void {
 	scaleSuspended = on;
 	if (on) return;
@@ -1799,6 +1826,13 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 			// Stamped on the frame's root on every fit, so a resize or a new document keeps it.
 			try {
 				fr.contentDocument?.documentElement?.style.setProperty('--slide-edge-k', String(slideEdgeK(w)));
+				trackGridFrame(fr);
+				// The grid's names and lines at a constant SCREEN size: the slide is scaled to fit, so 13 slide pixels can
+				// read as 7. Cartiglio's tokens take the size; the frame's root carries it, as it does the edge.
+				const k = geom.width / w;
+				fr.contentDocument?.documentElement?.style.setProperty('--cartiglio-grid-size', `${(12 * k).toFixed(2)}px`);
+				fr.contentDocument?.documentElement?.style.setProperty('--cartiglio-grid-line-width', `${k.toFixed(3)}px`);
+				syncCalloutGrid(fr);
 			} catch {
 				/* a torn-down or cross-origin frame has no edge to size */
 			}

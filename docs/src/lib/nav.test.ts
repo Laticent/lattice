@@ -84,8 +84,8 @@ describe('nav model', () => {
 		for (const s of sections) expect(isCurrent(docs, `/lattice/${s}/`, BASE), `/${s}/ should mark Docs`).toBe(true);
 	});
 
-	it('lists every workspace library, Battuta, Ordito, Lastra and Segno Languages included, and LTT under Specs', () => {
-		expect(labels(librariesNav(url))).toEqual(['Suono', 'Cadenza', 'Vetrina', 'Lente', 'Trama', 'Segno', 'Calco', 'Tavola', 'Fuoco', 'Mosaico', 'Veduta', 'Fluido', 'Filo', 'Squadra', 'Battuta', 'Ordito', 'Lastra', 'Segno Languages']);
+	it('lists every workspace library, Battuta, Ordito, Lastra, Segno Languages and Cartiglio included, and LTT under Specs', () => {
+		expect(labels(librariesNav(url))).toEqual(['Suono', 'Cadenza', 'Vetrina', 'Lente', 'Trama', 'Segno', 'Calco', 'Tavola', 'Fuoco', 'Mosaico', 'Veduta', 'Fluido', 'Filo', 'Squadra', 'Battuta', 'Ordito', 'Lastra', 'Segno Languages', 'Cartiglio']);
 		expect(labels(specsNav(url))).toEqual(['LFM 1.0', 'Diagnostic Protocol', 'LTT 1.0']);
 		for (const s of specsNav(url)) expect(s.href).toMatch(/\/spec\/[a-z]+\/$/);
 	});

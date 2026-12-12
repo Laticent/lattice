@@ -148,6 +148,27 @@ function articleThemeWarmFor(themeBase: string, after: Promise<unknown>, quiet: 
 	return warm;
 }
 
+// THE CHART KERNELS the deck on screen draws (#3893's Welcome deck, nightly 48636639299). The docs site's ESM engine carries no
+// chart kernels; `render-engine.ts` loads the ones a deck names before it renders (`ensure-charts.ts`). The preview renders
+// only the slide on screen, so a chart on slide 3 is never fetched online, and offline the reading view, which renders the
+// whole deck in this page, threw a ChunkLoadError ("This deck could not be turned into an article"). This loads them the
+// way that render will, through the same loader, so the files land in the service worker's cache. The deck on screen only,
+// like the plugin libraries above: a deck opened later loads its own online. After the first slide, which has loaded the
+// engine and whose own boot these must not compete with. Dynamic imports, for the static-import rule in the header.
+let chartKernelWarm: { source: string; warm: Warmable } | null = null;
+function chartKernelWarmFor(source: string, after: Promise<unknown>): Warmable {
+	if (chartKernelWarm?.source === source) return chartKernelWarm.warm;
+	const warm = warmable(async () => {
+		await after;
+		const PG = window.LatticePlayground;
+		if (!PG) return;
+		const { ensureCalloutLayer, ensureCharts } = await import('@/lib/ensure-charts');
+		await Promise.all([ensureCharts(PG.chartsNeeded?.(source) ?? []), ensureCalloutLayer(PG.calloutsNeeded?.(source) ?? false)]);
+	});
+	chartKernelWarm = { source, warm };
+	return warm;
+}
+
 export type WarmUpInputs = {
 	/** `lazy-panel.tsx` › warmPanels: the idle scheduling. */
 	warmPanels: (queue: ReadonlyArray<Warmable>) => () => void;
@@ -200,7 +221,7 @@ export function startStudioWarmUp({ warmPanels, source, diagramRuntimeUrl, found
 	if (diagramLibs.length) diagramLibWarm ??= warmable(() => Promise.all(diagramLibs.map((u) => fetch(u))));
 	const surfaces = saveData
 		? []
-		: [composeWarm, presentWarm, readArticleWarm, ...libraries, ...(diagramLibs.length && diagramLibWarm ? [diagramLibWarm] : [])];
+		: [composeWarm, presentWarm, readArticleWarm, chartKernelWarmFor(source, firstSlide), ...libraries, ...(diagramLibs.length && diagramLibWarm ? [diagramLibWarm] : [])];
 	// The theme step waits for a quiet moment, as the fonts do, so it goes with them at the end: anywhere earlier it
 	// would hold back every warm-up queued behind it while the author keeps typing.
 	const theme = !saveData && themeBase ? [articleThemeWarmFor(themeBase, firstSlide, quiet)] : [];

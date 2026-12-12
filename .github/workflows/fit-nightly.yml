@@ -32,6 +32,15 @@ name: Fit nightly (per-component split ratchet)
 # (run 40839485067, 2026-10-29). The ratchet counts authored slides only, so the edits bought
 # the nightly nothing.
 #
+# ONE LEG PER VENUE (owner, 2026-12-06). Phone took the single job to 50-59 minutes on a green
+# night, and 3 of 8 nights (2026-11-28, 12-04, 12-06) were killed at the 75-minute cap with no
+# verdict: 1,710 renders at an unchanged ~1.3 s each, already 4 at a time on the runner's 4 cores,
+# so nothing in the job could go faster. Each venue now sweeps in two `fit` legs, one per half of
+# the sources (`--shard`), and each leg blesses only its own cells; `fit-report` joins the six bless
+# files (tools/fit-ratchet-join.js --legs 6) and
+# gives the night ONE verdict against every cell the committed baseline names. A leg that dies
+# writes no file, so its cells read NOT SCORED: a lost leg is "no verdict", never a clean night.
+#
 # `--edits none` IS PART OF THE BASELINE. A gallery renders as one deck, and its perturbed
 # copies sit between the authored slides, so dropping them moves a few counts by one (and lets
 # the diagram gallery render at all). Bless with the same flags this step runs.
@@ -39,8 +48,8 @@ name: Fit nightly (per-component split ratchet)
 # BLESS FROM A RUNNER, NOT A LAPTOP. A few split pages cut text just past the probe's 12 px
 # tolerance, so a small font-metric difference moves a count between machines: the first runner
 # run disagreed with a sandbox bless by one slide in two cells (run 40856957057). So every run
-# also writes the baseline it measured into its artifact (`baseline.json`), and a re-bless copies that file over
-# `test/fit/baseline.json` rather than blessing locally. Measured with `--edits none` on
+# also writes the baseline it measured into its artifact (`joined/baseline.json`, the six legs joined), and a
+# re-bless copies that file over `test/fit/baseline.json` rather than blessing locally. Measured with `--edits none` on
 # ubuntu-latest: 1,596 s to render, 661 s to score, 38 minutes for the job.
 #
 # REPORT-ONLY, deliberately, as `2026-06-28-experience-gating-playwright.md` §3 requires of a
@@ -67,9 +76,18 @@ concurrency:
 jobs:
   fit:
     runs-on: ubuntu-24.04
-    # 38 minutes measured (COST above); 75 leaves room for a slower runner. Without a ceiling a hung
-    # render would inherit GitHub's 360-minute default.
-    timeout-minutes: 75
+    strategy:
+      fail-fast: false # one venue's leg failing must not cancel the other two's measurements
+      matrix:
+        venue: [laptop, hall, phone] # fit-report's LEGS must name every venue x shard
+        shard: [1, 2] # every 2nd source deck from the 1st or the 2nd (fit-harness.js --shard)
+    # A leg is a sixth of the 1,710 renders. Before the split one job took 50-59 minutes on a green
+    # night (2026-11-28 to 12-06) and past 75 on a slow runner. Split by venue alone, a leg took
+    # 29-30 minutes on one run and up to 41.5 on another (runs 47678286622, 47673373606): the
+    # same work, a slower runner. Near the cap the owner's rule is to cut the time, not raise the
+    # cap (engineering/development.md, 2026-11-12), so each venue's sources are halved.
+    # Without a ceiling a hung render would inherit GitHub's 360-minute default.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -106,22 +124,88 @@ jobs:
           fi
           echo "path=$CHROME" >> "$GITHUB_OUTPUT"
 
-      # `if …; then`, never a bare pipeline and `${PIPESTATUS[0]}`: GitHub runs steps under
-      # `bash -e`, which would kill the step before the exit code is read
-      # (overflow-nightly.yml, perf-nightly.yml). Exit 1 is a count that rose, 3 a cell the
-      # baseline scores that this run did not (a render failed, a gallery was rejected), 2 the
-      # harness itself failing.
-      - name: Fit sweep (report-only)
-        id: sweep
+      # The leg's own ratchet lines are for its log only; `fit-report` gives the verdict, from all
+      # six legs' bless files. So a leg never fails on a count: it measures, blesses its venue's
+      # cells for its half of the sources into leg/baseline.json, and uploads. A harness that dies writes no bless file, which
+      # is exactly what fit-report reads as NOT SCORED.
+      - name: Fit sweep, one venue, half its sources (report-only)
         env:
           PUPPETEER_EXECUTABLE_PATH: ${{ steps.chrome.outputs.path }}
           CHROME_PATH: ${{ steps.chrome.outputs.path }}
+          VENUE: ${{ matrix.venue }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          set -uo pipefail
+          mkdir -p leg
+          npm run --silent fit:harness -- --sizes square,portrait,story --venues "$VENUE" --shard "$SHARD/2" --packs none --edits none \
+            --out "$RUNNER_TEMP/fit" --ratchet test/fit/baseline.json --bless leg/baseline.json 2>&1 | grep -v 'bus.cc\|object_proxy' | tee leg/report.txt || true
+          cp "$RUNNER_TEMP/fit/report.md" leg/ 2>/dev/null || true
+
+      - name: Upload the leg
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fit-nightly-leg-${{ matrix.venue }}-${{ matrix.shard }}
+          path: leg/
+          if-no-files-found: warn
+          retention-days: 14
+
+  # Joins the legs and owns the rolling issue, as studio-e2e-nightly.yml's e2e-report does for its shards.
+  fit-report:
+    needs: [fit]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read # download the legs' artifacts
+      issues: write # open / append the rolling tracking issue
+    env:
+      VENUES: laptop hall phone # the fit matrix's venues
+      LEGS: laptop-1 laptop-2 hall-1 hall-2 phone-1 phone-2 # every venue x shard the matrix runs
+    steps:
+      # The join needs only the pure ratchet module and the committed baseline: no npm ci.
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/fit-ratchet-join.js
+            tools/lib/fit-harness/ratchet.js
+            test/fit/baseline.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Download every leg
+        uses: actions/download-artifact@v4
+        with:
+          pattern: fit-nightly-leg-*
+          path: legs
+
+      # `if …; then`, never a bare pipeline and `${PIPESTATUS[0]}`: GitHub runs steps under
+      # `bash -e`, which would kill the step before the exit code is read
+      # (overflow-nightly.yml, perf-nightly.yml). Exit 1 is a count that rose, 3 a cell the
+      # baseline scores that this run did not (a leg died, a render failed, a gallery was
+      # rejected), 2 the join itself failing.
+      - name: Join the legs into one verdict
+        id: sweep
         run: |
           set -uo pipefail
           REPORT="$GITHUB_WORKSPACE/fit-nightly-report.txt"
-          CODE=0
-          if npm run --silent fit:harness -- --sizes square,portrait,story --venues laptop,hall,phone --packs none --edits none \
-               --out "$RUNNER_TEMP/fit" --ratchet test/fit/baseline.json --bless "$RUNNER_TEMP/fit/baseline.json" 2>&1 | grep -v 'bus.cc\|object_proxy' | tee "$REPORT"; then CODE=0; else CODE=$?; fi
+          : > "$REPORT"
+          FILES=()
+          N=0
+          for l in $LEGS; do
+            N=$((N + 1))
+            if [ -f "legs/fit-nightly-leg-$l/baseline.json" ]; then
+              FILES+=("legs/fit-nightly-leg-$l/baseline.json")
+              line=$(grep -E '^[0-9]+ source decks' "legs/fit-nightly-leg-$l/report.txt" 2>/dev/null || echo 'scored (no timing line)')
+              echo "leg $l: $line" >> "$REPORT"
+            else
+              echo "leg $l: NO BASELINE — the leg timed out, failed or never ran; its cells read NOT SCORED below" >> "$REPORT"
+            fi
+          done
+          mkdir -p joined
+          if node tools/fit-ratchet-join.js --ratchet test/fit/baseline.json --venues "${VENUES// /,}" --legs "$N" --out joined/baseline.json "${FILES[@]}" 2>&1 | tee -a "$REPORT"; then CODE=0; else CODE=$?; fi
           echo "code=$CODE" >> "$GITHUB_OUTPUT"
           # NOT SCORED wins over everything: a verdict over galleries that did not render is not
           # a verdict (exit 3, ratchet.js). Clean needs exit 0 AND the clean marker AND no
@@ -146,7 +230,7 @@ jobs:
           {
             echo '### Fit nightly — per-component split ratchet'
             echo '```'
-            { grep -E '^[0-9]+ source decks' "$GITHUB_WORKSPACE/fit-nightly-report.txt"; sed -n '/^fit ratchet/,$p' "$GITHUB_WORKSPACE/fit-nightly-report.txt" | grep -E '^fit ratchet|^- ' | head -n 80; } || echo '(no report)'
+            { grep -E '^leg ' "$GITHUB_WORKSPACE/fit-nightly-report.txt"; sed -n '/^fit ratchet/,$p' "$GITHUB_WORKSPACE/fit-nightly-report.txt" | grep -E '^fit ratchet|^- ' | head -n 80; } || echo '(no report)'
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -157,8 +241,9 @@ jobs:
           name: fit-nightly-${{ github.run_id }}
           path: |
             fit-nightly-report.txt
-            ${{ runner.temp }}/fit/report.md
-            ${{ runner.temp }}/fit/baseline.json
+            joined/baseline.json
+            legs/*/report.txt
+            legs/*/report.md
           if-no-files-found: warn
           retention-days: 14
 
@@ -186,14 +271,15 @@ jobs:
               finding)
                 echo "A component's clipped, unreadable or lost-content slides rose above \`test/fit/baseline.json\` on \`main@${{ github.sha }}\`."
                 echo ""
-                echo "Fix the component, or, if the change is deliberate and the slide is right, re-bless: copy \`baseline.json\` from this run's artifact"
+                echo "Fix the component, or, if the change is deliberate and the slide is right, re-bless: copy \`joined/baseline.json\` from this run's artifact"
                 echo "(\`fit-nightly-${{ github.run_id }}\`) over \`test/fit/baseline.json\`. It was measured on this runner, which a laptop bless is not."
                 echo "and justify the new count in the PR."
                 ;;
               broken)
-                echo "Some galleries were NOT SCORED on \`main@${{ github.sha }}\`: a render failed, or the harness rejected a gallery's markup."
+                echo "Some galleries were NOT SCORED on \`main@${{ github.sha }}\`: a leg died, a render failed, or the harness rejected a gallery's markup."
                 echo "This is not a ratchet finding, and the run is not green: nothing is known about those galleries."
                 echo "If the gap is deliberate (a gallery the split cannot render yet), re-bless records it as known; otherwise fix the render."
+                echo "Never re-bless from a night where a leg reads NO BASELINE: that night writes no joined baseline, because one without a leg would drop that leg's cells from the committed file."
                 ;;
               *)
                 echo "The sweep did NOT reach a verdict on \`main@${{ github.sha }}\` — exit \`${CODE:-unknown}\`."
@@ -202,7 +288,7 @@ jobs:
             esac
             echo ""
             echo '```'
-            { grep -E '^[0-9]+ source decks' "$GITHUB_WORKSPACE/fit-nightly-report.txt"; sed -n '/^fit ratchet/,$p' "$GITHUB_WORKSPACE/fit-nightly-report.txt" | grep -E '^fit ratchet|^- ' | head -n 80; } || echo '(no report)'
+            { grep -E '^leg ' "$GITHUB_WORKSPACE/fit-nightly-report.txt"; sed -n '/^fit ratchet/,$p' "$GITHUB_WORKSPACE/fit-nightly-report.txt" | grep -E '^fit ratchet|^- ' | head -n 80; } || echo '(no report)'
             echo '```'
             echo ""
             echo "_Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}._"

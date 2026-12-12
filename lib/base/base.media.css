@@ -350,3 +350,81 @@ section [data-lattice-media][data-finish="meridian"] .lat-media-finish::before {
 }
 
 /* ── PRINT ── the layers are blend modes, which a vector PDF keeps; nothing here changes for print. */
+
+/* ── CALLOUTS ON A PICTURE ── the labels the engine writes beside a panel (lib/core/picture-callouts.js) and the marks
+ * the page draws after layout (lib/transformers/picture-callouts-place.js, Cartiglio's overlay). The overlay sits over
+ * the photo and under the words (`--z-content`, ahead of the text card in source, which paints over it if they ever met;
+ * the layout keeps them apart). Engineering/decisions/2026-12-09-image-callouts.md § 4. */
+section > .picture-callouts,
+section > .picture-callouts-art {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-content);
+  pointer-events: none;
+  /* Cartiglio's colors from the deck's palette: its own defaults are system colors, for a host with no tokens. */
+  --cartiglio-accent: var(--accent);
+  --cartiglio-on-accent: var(--on-accent);
+  --cartiglio-leader: var(--text-muted);
+}
+section > .picture-callouts {
+  list-style: none;
+  padding: 0;
+  font-size: var(--fs-body-compact);
+  line-height: 1.25;
+  color: var(--text-body);
+}
+/* Until the page places the list, it is read but not seen: a number with nothing to point at would mislead. The
+ * measuring state lets each label take its own width (an absolutely placed box in a zero-width parent would shrink to
+ * its longest word). */
+section > .picture-callouts:not([data-placed]):not([data-placing]) { clip-path: inset(50%); }
+section > .picture-callouts[data-placing] { visibility: hidden; }
+section > .picture-callouts > .picture-callout {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  inline-size: max-content;
+  max-inline-size: 16em;
+}
+section > .picture-callouts[data-placing] > .picture-callout { inset-block-start: 0; inset-inline-start: 0; }
+section > .picture-callouts > .picture-callout[data-align="end"] { flex-direction: row-reverse; text-align: end; }
+section > .picture-callouts > .picture-callout[data-drawn="false"] { display: none; }
+.picture-callout-n {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 1.6em;
+  block-size: 1.6em;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+/* `detail=` is the hover card's and the speaker's, not the label's (§ 4.5). */
+.picture-callout-detail { position: absolute; clip-path: inset(50%); inline-size: 1px; block-size: 1px; overflow: hidden; }
+/* A chip: a frosted plate on the photo, number first. */
+section > .picture-callouts[data-style="chip"] > .picture-callout {
+  padding: 0.35em 0.75em 0.35em 0.35em;
+  border-radius: var(--radius-full);
+  background: color-mix(in oklab, var(--bg) 84%, transparent);
+  backdrop-filter: blur(6px);
+  color: var(--text-heading);
+  font-weight: 600;
+}
+/* Pins and a key: the list becomes the key, a plate on the picture's lower edge, away from the text card. */
+section > .picture-callouts[data-style="pin"] {
+  inset: auto;
+  inset-inline-start: var(--picture-callouts-key-x, 0);
+  inset-block-start: var(--picture-callouts-key-y, 0);
+  inline-size: max-content;
+  display: grid;
+  gap: 0.3em;
+  padding: 0.6em 0.8em;
+  max-inline-size: 22em;
+  border-radius: var(--radius-md);
+  background: color-mix(in oklab, var(--bg) 88%, transparent);
+  backdrop-filter: blur(6px);
+}
+section > .picture-callouts[data-style="pin"] > .picture-callout { position: static; inline-size: auto; }
