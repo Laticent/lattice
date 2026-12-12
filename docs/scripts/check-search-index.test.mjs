@@ -64,6 +64,8 @@ describe('hasPagefindBody', () => {
 		expect(hasPagefindBody('<script>const t = "<main data-pagefind-body>";</script><main>x</main>')).toBe(false);
 		expect(hasPagefindBody('<!-- <main data-pagefind-body> --><main>x</main>')).toBe(false);
 		expect(hasPagefindBody('<script type="module">1</script><main data-pagefind-body>x</main>')).toBe(true);
+		expect(hasPagefindBody('<script>"<main data-pagefind-body>"</script\t\n bar><main>x</main>')).toBe(false);
+		expect(hasPagefindBody('<!-- <main data-pagefind-body> --!><main>x</main>')).toBe(false);
 	});
 });
 

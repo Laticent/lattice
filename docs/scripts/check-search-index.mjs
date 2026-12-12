@@ -31,7 +31,7 @@ export const entryPath = (dist = DIST) => path.join(dist, 'pagefind', 'pagefind-
 // The attribute on a tag, not the words in prose: a code sample shows `&lt;main data-pagefind-body>`.
 // Script bodies and comments go first: a tag written there is text to Pagefind, not an element.
 const PAGEFIND_BODY = /<[a-zA-Z][^>]*\sdata-pagefind-body(?=[\s=/>])/;
-const NOT_MARKUP = /<!--[\s\S]*?-->|(<script\b[^>]*>)[\s\S]*?<\/script\s*>/gi;
+const NOT_MARKUP = /<!--[\s\S]*?--!?>|(<script\b[^>]*>)[\s\S]*?<\/script\b[^>]*>/gi;
 
 /** True when one page's HTML marks an element `data-pagefind-body`. Pure. */
 export const hasPagefindBody = (html) => PAGEFIND_BODY.test(html.replace(NOT_MARKUP, '$1'));
