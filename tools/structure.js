@@ -762,6 +762,17 @@ function insideParts(edges, files) {
 }
 
 /** Everything --check fails on, as one message per problem; [] when the structure holds. */
+// An unresolved import into a build-made bundle (the `site/bundles` part: docs/src/playground/*.generated.*) is a checkout
+// that has not been built since the bundle was added, not a moved file. It still fails, and says what to do: a vague
+// "moved or misspelled" sent a session chasing an import path that was right (owner, 2026-12-12, command center event
+// ca3ab2e7). `u` is `importer -> specifier`, the specifier relative to the importer or `@/` (docs/src/).
+function unresolvedProblem(u) {
+  const [from, spec] = u.split(' -> ');
+  const target = spec?.startsWith('@/') ? path.posix.join('docs/src', spec.slice(2)) : spec ? path.posix.normalize(path.posix.join(path.posix.dirname(from), spec)) : '';
+  if (partOf(target)?.name === 'site/bundles') return `import resolves to a file the build creates, and this checkout has not built it yet: ${u}\n      run \`npm run build\`, then push again`;
+  return `import resolves to no file (moved or misspelled): ${u}`;
+}
+
 function structureProblems(result) {
   const problems = [];
   for (const l of result.loops) problems.push(`part loop: ${l.members.join(' <-> ')}${l.cut.length ? `\n      cut one of:\n        ${l.cut.join('\n        ')}` : ''}`);
@@ -788,7 +799,7 @@ function structureProblems(result) {
   for (const e of result.selfImports || []) problems.push(`imports the repository by its package name, which the gate cannot follow; import it by path: ${e}`);
   for (const e of result.excludedImports || []) problems.push(`imports a file the gate does not read (tests, examples and other excluded trees hide their edges; only tools/ may): ${e}`);
   for (const f of result.unmapped) problems.push(`file belongs to no part (add it to PARTS in tools/structure.js): ${f}`);
-  for (const u of result.unresolved || []) problems.push(`import resolves to no file (moved or misspelled): ${u}`);
+  for (const u of result.unresolved || []) problems.push(unresolvedProblem(u));
   for (const f of result.unread) problems.push(`dependency-cruiser read no imports from a file that has some (a parse error hides its edges): ${f}`);
   return problems;
 }

@@ -373,3 +373,22 @@ test('the live manifests: every hostApi entry is a file in its plugin folder', (
   const { pluginManifests } = require('../../../tools/structure.js');
   for (const files of pluginManifests().hostApi.values()) for (const f of files) assert.ok(fs.existsSync(path.join(__dirname, '../../..', f)), `${f} is listed in hostApi but does not exist`);
 });
+
+// A missing build-made bundle is an unbuilt checkout, not a moved file: the check still fails and says what to do. Every
+// other unresolved import keeps "moved or misspelled" (owner, 2026-12-12, command center event ca3ab2e7).
+test('an unresolved import fails, and names a missing build-made bundle as unbuilt', () => {
+  const r = run(graph([['lib/core/a.js', []]]));
+  const one = (u) => structureProblems({ ...r, unresolved: [u] });
+  for (const u of ['docs/src/components/studio/export/font-subset-jobs.js -> ../../../playground/player-fonts.generated.js', 'docs/src/components/studio/x.ts -> @/playground/player-core.generated.js']) {
+    const p = one(u);
+    assert.equal(p.length, 1, `${u} still fails`);
+    assert.match(p[0], /a file the build creates, and this checkout has not built it yet/);
+    assert.match(p[0], /run `npm run build`, then push again/);
+    assert.doesNotMatch(p[0], /moved or misspelled/);
+  }
+  for (const u of ['docs/src/components/studio/x.ts -> ./no-such-file.js', 'docs/src/components/studio/x.ts -> @/playground/editor-typo.js', 'lib/core/a.js -> ./b.generated.js']) {
+    const p = one(u);
+    assert.equal(p.length, 1, `${u} still fails`);
+    assert.match(p[0], /^import resolves to no file \(moved or misspelled\): /);
+  }
+});
