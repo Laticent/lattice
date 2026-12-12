@@ -133,3 +133,41 @@ describe('resolveTikTokSrc (injected fetch — no network)', () => {
 		assert.equal(await resolveTikTokSrc('https://www.tiktok.com/t/x/', oembed('<blockquote>no id here</blockquote>')), null);
 	});
 });
+
+describe('play (through installVideoBridge): the desktop app hands the video to the browser', () => {
+	// A poster anchor inside the video plugin's own figure, as ownPoster checks it.
+	const poster = {
+		getAttribute: (n) => (n === 'href' ? 'https://www.youtube.com/watch?v=aqz-KE-bpKQ' : null),
+		closest: (sel) => (sel.startsWith('a.video-poster') || sel.startsWith('figure.video-embed') ? poster : null),
+	};
+	function withHost(desktop, run) {
+		const made = [];
+		const saved = { window: globalThis.window, document: globalThis.document };
+		globalThis.window = desktop ? { __TAURI_INTERNALS__: { invoke: async () => null } } : {};
+		// Records every element play() builds; the build stops at the first unstubbed call.
+		globalThis.document = { activeElement: null, createElement: (tag) => { made.push(tag); throw new Error('stub'); } };
+		try {
+			return { result: run(), made };
+		} finally {
+			globalThis.window = saved.window;
+			globalThis.document = saved.document;
+		}
+	}
+
+	test('in the desktop app, a poster tap returns false before building a player, so the guard opens a tab', async () => {
+		const { installVideoBridge } = await load();
+		const win = {};
+		installVideoBridge(win);
+		const { result, made } = withHost(true, () => win.__videoPlay(poster));
+		assert.equal(result, false);
+		assert.deepEqual(made, []);
+	});
+
+	test('on the web, the same tap starts building the in-page player', async () => {
+		const { installVideoBridge } = await load();
+		const win = {};
+		installVideoBridge(win);
+		const { made } = withHost(false, () => win.__videoPlay(poster));
+		assert.deepEqual(made, ['div']);
+	});
+});

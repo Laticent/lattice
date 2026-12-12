@@ -42,6 +42,8 @@ Everything inside the window is the Studio's own UI. Add Rust only for a job a w
 cannot do, and add its JavaScript half to `docs/src/lib/platform.js` in the same change.
 
 The engine (WebKitGTK) shows itself only where an outside website needs it:
-OpenRouter's sign-in, in its own window. The main window never navigates away from the
+OpenRouter's sign-in, in its own window. A video poster opens the video's page in the
+default browser, because YouTube and Vimeo players refuse to play inside the app
+(`playsEmbeddedVideo` in `docs/src/lib/host.js`). The main window never navigates away from the
 Studio, and the engine's right-click menu keeps only the editing actions. WebKitGTK binds no
 browser shortcuts of its own, so the Studio's Ctrl+F and Ctrl+P are the only ones.

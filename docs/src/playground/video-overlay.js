@@ -47,6 +47,7 @@
 export { embedSrc, isEmbeddable, providerShape } from '../../../lib/core/video-providers.mjs';
 
 import { embedSrc, PROVIDERS, providerFor, providerShape } from '../../../lib/core/video-providers.mjs';
+import { playsEmbeddedVideo } from '../lib/host.js';
 import { frameGeom } from './frame-geom.js';
 
 /** A row by key — the async TikTok path and the Instagram origin check read theirs. */
@@ -144,7 +145,7 @@ function close() {
 
 // Called (from a preview iframe's link guard) with the tapped poster anchor.
 // Returns true if we're handling it (a player mounted, or an async TikTok resolve
-// is in flight), false if the provider isn't embeddable (→ the guard opens a tab).
+// is in flight), false if the provider isn't embeddable or the host can't play one (→ the guard opens a tab).
 //
 // A CENTERED LIGHTBOX, not a tiny player pinned over the poster: on mobile the
 // poster's rect is small, so a pinned player gave the controls at a size too small
@@ -154,6 +155,8 @@ function play(poster) {
 	try {
 		// The guard in the frame already checks, but the frame is page code: ask again here, in the parent, before an embed is built.
 		if (!ownPoster(poster)) return false;
+		// The desktop app cannot host a provider's player (host.js says why): the caller opens the video's page in a tab, which the app hands to the browser.
+		if (!playsEmbeddedVideo()) return false;
 		const href = poster?.getAttribute ? poster.getAttribute('href') : null;
 		const direct = embedSrc(href); // YouTube/Vimeo: id is in the URL (sync)
 		if (!direct && !isTikTok(href)) return false; // not embeddable → guard opens the tab

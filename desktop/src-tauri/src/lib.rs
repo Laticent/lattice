@@ -83,7 +83,9 @@ fn extension_of(name: &str) -> Option<String> {
 /// Is `url` one of the app's own pages, or a frame the Studio builds itself? The app is
 /// served as `tauri://localhost` (Linux, macOS) or `http://tauri.localhost` (Windows);
 /// previews and exports use `about:srcdoc`, `blob:` and `data:` frames. Slides cannot carry
-/// iframes (the sanitizer forbids them), so no third-party frame needs a pass here.
+/// iframes (the sanitizer forbids them), and in the app a video poster opens the video's page
+/// in the browser instead of mounting the provider's player (`playsEmbeddedVideo` in
+/// `docs/src/lib/host.js` says why), so no third-party frame needs a pass here.
 fn is_app_url(url: &Url, dev_url: Option<&Url>) -> bool {
     match url.scheme() {
         "tauri" | "about" | "blob" | "data" => true,
