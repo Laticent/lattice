@@ -1,6 +1,7 @@
 import { AlertTriangle, Check, Info, OctagonAlert, Sparkles, X } from 'lucide-react';
-import type * as React from 'react';
+import * as React from 'react';
 import { Tip } from '@/components/ui/tooltip';
+import { guardFireOnce } from '@/lib/fire-once.js';
 import { cn } from '@/lib/utils';
 import { DiffCard } from '../diff-card';
 import type { Finding } from '../mastro';
@@ -56,6 +57,10 @@ export function FindingCard({
 	pinLabel?: string | null;
 	onPin?: (pin: Fix) => void;
 }): React.ReactElement {
+	// The card's fix buttons fire once (data-fire-once): the guard disables one after its first press, and a state change
+	// (working, proposed, a new finding) swaps in a fresh, keyed button. Installed here too, for a Coach used without the
+	// editor on screen (lib/fire-once.js; idempotent).
+	React.useEffect(() => guardFireOnce(document), []);
 	const deckLevel = !finding.slide;
 	const SevIcon = sevIcon(finding.severity);
 	const working = state?.phase === 'working' ? state : null;
@@ -82,7 +87,9 @@ export function FindingCard({
 				<p className="mt-1 text-[12px] leading-snug text-foreground">{finding.message}</p>
 				{pin && pinLabel && onPin && (
 					<div className="mt-2 flex flex-wrap items-center gap-1.5">
-						<button type="button" onClick={() => onPin(pin)} className="inline-flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--accent)_22%,transparent)] bg-[var(--accent-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent)]">
+						{/* Spent until the finding changes: a new reading (another ratio, another fix) is a fresh button. Pressing an unchanged
+						    one again would write the same pin, so a dead button there is honest (lib/fire-once.js). */}
+						<button type="button" data-fire-once key={`pin-${pin}-${finding.message}`} onClick={() => onPin(pin)} className="disabled:opacity-60 inline-flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--accent)_22%,transparent)] bg-[var(--accent-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent)]">
 							{pinLabel}
 						</button>
 					</div>
@@ -97,7 +104,7 @@ export function FindingCard({
 							</span>
 						) : proposed ? (
 							<>
-								<button type="button" onClick={onApply} className="inline-flex items-center gap-1 rounded-full bg-[var(--accent)] px-2.5 py-1 text-[11px] font-semibold text-[var(--on-accent)]">
+								<button type="button" data-fire-once key="apply" onClick={onApply} className="disabled:opacity-60 inline-flex items-center gap-1 rounded-full bg-[var(--accent)] px-2.5 py-1 text-[11px] font-semibold text-[var(--on-accent)]">
 									<Check className="size-3" />
 									Apply
 								</button>
@@ -109,12 +116,12 @@ export function FindingCard({
 						) : stale ? (
 							<>
 								<span className="text-[11px] font-medium text-[var(--warn,#9a6a00)]">Slide changed — the draft is out of date.</span>
-								<button type="button" onClick={onFix} className="inline-flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--accent)_22%,transparent)] bg-[var(--accent-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent)]">
+								<button type="button" data-fire-once key="redraft" onClick={onFix} className="disabled:opacity-60 inline-flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--accent)_22%,transparent)] bg-[var(--accent-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent)]">
 									Re-draft
 								</button>
 							</>
 						) : (
-							<button type="button" onClick={onFix} className="inline-flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--accent)_22%,transparent)] bg-[var(--accent-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent)]">
+							<button type="button" data-fire-once key="fix" onClick={onFix} className="disabled:opacity-60 inline-flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--accent)_22%,transparent)] bg-[var(--accent-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent)]">
 								{costLabel}
 							</button>
 						)}

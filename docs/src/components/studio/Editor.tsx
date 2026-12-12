@@ -13,6 +13,7 @@ import { externalInlineKinds, externalPluginsVersion, findingsToDiagnostics, sub
 import { type FormatResult, formatCode, wantsFormat } from '@/lib/ensure-code-format';
 import { cmFindExtension, cmFindTarget } from '@/lib/find-replace';
 import type { FindTarget } from '@/lib/find-types';
+import { guardFireOnce, onceDiagnostics } from '@/lib/fire-once.js';
 import type { Focus, FocusHub } from '@/lib/fuoco/hub';
 import { partAt, unitAt } from '@/lib/fuoco/outline';
 import { notify } from '@/lib/notify';
@@ -216,7 +217,7 @@ function makeLinter(known: Set<string>, report?: (view: EditorView, findings: Ar
 		// fixable — which is what the pre-existing `unknownComponents` gate assumed too.
 		// Reporting keeps the two lint paths saying the same thing to the shell.
 		report?.(view, out.map(() => ({ autofixable: true })));
-		return out;
+		return onceDiagnostics(out);
 	});
 }
 
@@ -386,7 +387,8 @@ function frameSlide(v: EditorView, from: number, caret: number) {
 export type EditorHandle = {
 	/** The caret's column as Source sees it: a raw column in its Markdown line, which the other editor converts. */
 	caretColumn: () => CarriedColumn;
-	fixAll: () => void;
+	/** Resolves when the run has ended (applied, refused or stale), so a Fix all button can come back then. */
+	fixAll: () => Promise<void>;
 	/** Pretty-print every code block a formatter reads, except `format=off`, as one undoable edit
 	 *  (lib/authoring/code-format/). Resolves with what changed and what was left alone, or null
 	 *  when no editor is mounted or the deck changed while the formatters ran. */
@@ -649,10 +651,10 @@ export const Editor = React.forwardRef<EditorHandle, {
 	// FIX ALL, for the toolbar (every rule) and for a lint card's "Fix all N in this deck" (`only`, one rule): every
 	// fix in one undoable edit. One run at a time: a second press while the passes run would start a second run on the
 	// same text, and its result would then read as stale against the first run's write.
-	const runFixAll = React.useCallback((v: EditorView, sets: VocabSets, only?: string[]) => {
-		if (fixAllRunningRef.current) return;
+	const runFixAll = React.useCallback((v: EditorView, sets: VocabSets, only?: string[]): Promise<void> => {
+		if (fixAllRunningRef.current) return Promise.resolve();
 		fixAllRunningRef.current = true;
-		(async () => {
+		return (async () => {
 			const core = lintCoreNow() || (await loadLintCore());
 			if (!core) return;
 			// The fix driver is a chunk of its own, fetched on the first press (lint-core `loadFixDriver`).
@@ -879,7 +881,8 @@ export const Editor = React.forwardRef<EditorHandle, {
 							}
 						}
 					}
-					return measured.length ? diags.concat(measured).sort((x, y) => x.from - y.from || x.to - y.to) : diags;
+					// Every card's fix fires once, however it is pressed (lib/fire-once.js).
+					return onceDiagnostics(measured.length ? diags.concat(measured).sort((x, y) => x.from - y.from || x.to - y.to) : diags);
 				}, { hideOn: (tr, from, to) => keepInkTooltip?.(tr, from, to) ?? null, needsRefresh: wantsRelint })
 			: makeLinter(known, reportLint);
 	};
@@ -986,12 +989,9 @@ export const Editor = React.forwardRef<EditorHandle, {
 		},
 		fixAll() {
 			const v = viewRef.current;
-			if (!v) return;
+			if (!v) return Promise.resolve();
 			// Real lint: apply every autofixable lint-core finding in one undoable pass.
-			if (useRealLint && vocabSets && known.size > 0) {
-				runFixAll(v, vocabSets);
-				return;
-			}
+			if (useRealLint && vocabSets && known.size > 0) return runFixAll(v, vocabSets);
 			// Fallback: swap each unknown record layout for its nearest known suggestion.
 			let text = docString(v.state.doc);
 			CLASS_RE.lastIndex = 0;
@@ -1001,6 +1001,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 			if (text !== docString(v.state.doc)) {
 				v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: text }, annotations: editAs.of({ label: 'Fix all', origin: 'lint' }) });
 			}
+			return Promise.resolve();
 		},
 		getSelection(): EditorSelection {
 			const v = viewRef.current;
@@ -1287,6 +1288,8 @@ export const Editor = React.forwardRef<EditorHandle, {
 					],
 			};
 			const view = new EditorView({ parent: hostRef.current, state: EditorState.create(seed) });
+			// Every lint fix button in this page fires once (lib/fire-once.js): idempotent, so each new view may call it.
+			guardFireOnce(view.dom.ownerDocument);
 			viewRef.current = view;
 			onViewRef.current?.();
 			// THE LATEST-REF BELONGS TO THE COMPONENT, NOT THE VIEW, so a new view leaves it holding
