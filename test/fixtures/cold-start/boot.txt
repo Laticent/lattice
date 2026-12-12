@@ -1,0 +1,29 @@
+BOOT · command center · 2026-11-30T16:00:00Z
+ROLE yours
+BOARD (5 live)
+  needs you    🔁 Workflow · Conflicts #3690: merge #3690 [session_W1]
+  working      ✏️ Renames · Q5 #3700: raising the card [session_W2]
+  working      🧪 Flake · cache race: seeding the clock [session_FLAKY]
+  idle         🔁 Workflow Desk [session_DESK]
+  idle         ✏️ Renames · Q4 [session_W3]
+OWNER QUESTIONS (3 found, more to check)
+  🔁 Workflow · Conflicts: merge #3690
+  ❓ #3700 renames q5 export check: 1 decision (card of 2026-11-30)
+  🧹 Stale Desk: close #3523? superseded by #3990
+  not read for 1 session(s): their rows carry no post_turn_summary; read each with get_session
+READY MERGES (2)
+  VERY HIGH #3690 npm run conflicts @ d8b3613
+  HIGH      #3700 renames q5 @ aaaa111
+ARMED OR QUEUED (1)
+  #4103 auto-merge armed @ ffff111
+STALE CLAIMS (4)
+  stale card: #3701 card does not name head cccc222: ask its session to re-grade; never merge on it
+  stale card: #4101 card does not name head 1111aaa: ask its session to re-grade; never merge on it
+  no artifact: #4102 card says "tested on a real iPhone and iPad, all…" with no artifact: treat it as UNVERIFIED and ask for the artifact (#23)
+  expired approval: #4103 was armed before its head ffff111 was pushed: node tools/stop-merges.mjs 4103, then ask about this head
+SCHEDULED TASKS (2)
+  Command center check-in: next 2026-11-30T18:09:00Z
+  Usage watch: next 2026-11-30T18:07:00Z
+BUDGETS today: command center 2/4 · flaky 1/4 · workflow 1/4
+USAGE 30% of the week, resets 2026-12-05T00:00:00Z
+NEXT act on none of the 4 stale claim(s) above; route each as its line says, then look again

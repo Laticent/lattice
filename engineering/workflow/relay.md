@@ -200,7 +200,7 @@ none. Only a comment that **starts** with the marker and was written by our own 
 that quotes the marker, or a stranger's comment on this public repository, does not. On a relay branch
 this comment **is** the 🎯 continuation brief: a session going idle does not post a second one.
 
-**Where a fresh session looks first** is that comment. A relay line of work always has an open PR (the draft
+**Where a fresh session looks first** is that comment; `npm run pickup -- <branch>` prints it with the baton and the first action. A relay line of work always has an open PR (the draft
 opens on its first push, rule 6), because the board finds work only through open PRs. `npm run baton -- take`
 refuses a branch that exists without one, and `npm run baton -- status` says when the PR is missing or
 closed. `npm run relay` lists every open PR's living
